@@ -1465,7 +1465,7 @@ test('R10 Git 检查点恢复：检查点被破坏时 checkpoint verify 退出�
   assert.equal(idOf(rec.checkpoint?.latest), id, '§11 第 6 步：校验的是最新的检查点（带 --no-wip，没有新建检查点）');
   assert.equal(rec.checkpoint?.ok, false, '§11 第 6 步：最新检查点校验不过时 checkpoint.ok=false');
   assert.ok(
-    (rec.checkpoint?.problems ?? []).some((x) => x?.code === 'checkpoint_tag_missing'),
+    mentions(rec.checkpoint?.problems, 'checkpoint_tag_missing'),
     `§11 checkpoint.problems 应包含 checkpoint_tag_missing，实际 ${JSON.stringify(rec.checkpoint?.problems)}`,
   );
 

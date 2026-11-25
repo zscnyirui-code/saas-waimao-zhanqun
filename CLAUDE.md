@@ -44,9 +44,9 @@
 
 ## 5. 本机环境的硬限制（实测，详见 docs/ENVIRONMENT.md）
 
-- Bash 沙盒内：**不能监听端口或 Unix 套接字，不能连 localhost，不能写 `.git/`**，只能写项目目录与 `$TMPDIR`。
+- Bash 沙盒内：**不能监听端口或 Unix 套接字，不能连 localhost**，只能写项目目录与 `$TMPDIR`。普通的 Git 提交可以在沙盒内做；`.git/config`、`.git/hooks`、`.git/worktrees` 受保护。
 - 真实 PostgreSQL 18 只能在沙盒外运行：用 Preview 通道启动 `stack`（`.claude/launch.json` → `tools/dev/stack.mjs`）。沙盒内通过心跳文件 `.eng/runtime/services.json` 看状态。
-- 沙盒内的数据库测试用进程内的 PGlite（`TEST_DB=pglite`，默认）；连真实库的测试、所有 Git 写操作（提交、打标签）需要对那一条命令单独申请脱离沙盒。
+- 沙盒内的数据库测试用进程内的 PGlite（`TEST_DB=pglite`，默认）；连真实库的命令（`node tools/dev/with-db-env.mjs --real -- …`、数据库导出）需要对那一条命令单独申请脱离沙盒。脱离沙盒的命令里不要写带命令替换的 `rm`。
 - 子代理与 Workflow 的 Agent **必须显式指定 `model: 'fable'`**（全局设置把其余档位映射到了不可用的模型）。
 - 依赖安装走项目内的 store（`pnpm-workspace.yaml` 已配置）；每个 node 进程在 stderr 打的 `failed to copy trust settings` 是沙盒噪声，可忽略。
 - 没有 Docker / OrbStack / Homebrew；项目内工具链在 `.tools/`（PostgreSQL 18 + pgvector，经 micromamba 安装）。
@@ -57,7 +57,7 @@
 node tools/eng/cli.mjs recover          # 新会话恢复
 node tools/eng/cli.mjs status           # 概览
 node tools/eng/cli.mjs next             # 下一批可做的任务
-node tools/eng/cli.mjs checkpoint save --note "…" --commit   # 检查点（需脱离沙盒才能写 Git）
+node tools/eng/cli.mjs checkpoint save --note "…" --commit   # 正式检查点：提交并打 cp/ 标签
 node tools/eng/cli.mjs render           # 重新生成 TASKS / PROGRESS / HANDOVER / BLOCKERS / TRACEABILITY
 pnpm test                               # 全部单元与集成测试（PGlite）
 pnpm accept                             # 统一验收脚本

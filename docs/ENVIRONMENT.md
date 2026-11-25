@@ -35,7 +35,7 @@
 | 独立 CLI | 2.1.220 存在于 nvm 目录，**本项目不依赖它** |
 | 当前模型 | 系统声明为 Fable 5.2（`claude-fable-5-2`）；推理强度 `max`；自动压缩窗口 786,432 tokens |
 | 模型映射异常 | `~/.claude/settings.json` 的 `env` 里把 `ANTHROPIC_MODEL`、`ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL`、`CLAUDE_CODE_SUBAGENT_MODEL` 都设成了 `deepseek-flash`。主会话不受影响；**子代理的默认档位和 opus / sonnet / haiku 档位全部报“模型不存在”**，实测只有 `fable` 档可用 |
-| 权限模式 | 工具侧无法直接读到；本次会话里 4 条申请脱离沙盒的命令都通过了审批闸门 |
+| 权限模式 | 工具侧无法直接读到；本次会话里申请脱离沙盒的命令都通过了审批闸门。唯一被拒的是一条带命令替换的 `rm -rf "$(…)"`——内置安全检查不允许，改成字面路径后通过 |
 
 能力实测：
 
@@ -56,7 +56,7 @@
 | 行为 | 结果 |
 |---|---|
 | 写项目目录、`$TMPDIR`（`/tmp/claude-501`） | 允许 |
-| 写项目的 `.git/`（含 `git init`、提交、打标签、改配置） | **拒绝**：`Operation not permitted`。临时目录里的 Git 仓库不受影响 |
+| 写项目的 `.git/` | 会话开始时仓库还不存在，整个 `.git/` 都被拒绝（`git init` 与头两次提交是逐条申请脱离沙盒做的）；仓库建好、沙盒配置刷新之后，提交、打标签、更新引用都可以在沙盒内做。`.git/config`、`.git/hooks`、`.git/worktrees` 始终受保护，项目目录里嵌套的仓库也一样（所以恢复演练的目标目录放 `$TMPDIR`，不要放项目里） |
 | 写 `.claude/skills`、`.claude/hooks`、`.claude/settings*.json`、`.claude/launch.json` | Bash 拒绝；用文件写入工具可以 |
 | 写用户主目录（`~/.npm`、`~/.cache`、`~/Library` 等） | 拒绝——所以依赖缓存都改到了项目内的 `.tools/` |
 | 监听 TCP 端口、Unix 套接字 | **拒绝**（EPERM） |
@@ -72,7 +72,8 @@
 1. **服务一律经 Preview 通道启动**：`stack` 托管 PostgreSQL 18 和各应用，每 5 秒把状态写到 `.eng/runtime/services.json`，沙盒里靠这个文件看状态。
 2. **沙盒内的测试不依赖端口**：数据库用进程内的 PGlite，接口测试直接调处理函数。
 3. **浏览器端到端**：用内置 Browser 面板对着 Preview 起的服务做。
-4. **Git 写操作与连真实数据库的命令**：逐条申请脱离沙盒，过审批闸门。
+4. **连真实数据库的命令**（真实库上的测试、迁移状态、数据库导出）：逐条申请脱离沙盒，过审批闸门。普通的 Git 提交在沙盒内做；改 Git 配置、建 worktree 要脱离沙盒。
+5. `os.uptime()` 在沙盒里被拒绝（EPERM）：工程状态系统判断“是否重启过”时退而用单调时钟，实测两种算法结果一致。
 
 想减少审批次数：所有者可以在自己的 Claude Code 设置里加 `sandbox.network.allowLocalBinding: true`（立即生效，不用重启），沙盒内就能监听和连接本机端口。这属于安全设置，我不会自己改。它解决不了 `shmget`，所以真实 PostgreSQL 仍然要经 Preview 通道运行。
 
