@@ -1,10 +1,10 @@
 // 校验：同一套校验用在三处——模型输出进库之前、编辑器保存时、发布质检时（C1-02、C2-09、C6-02）。
 // 这里只做结构层面的检查；“事实是否已确认”“声明扫描”“断链探测”在 packages/guards 里，它们要查库。
 
-import { type FactRefLocation, scanFactRefs, type SiteLocale } from '@platform/core'
+import { type FactRefLocation, MAX_CONTENT_DEPTH, scanFactRefs, type SiteLocale } from '@platform/core'
 import type { z } from 'zod'
 import type { BlockRegistry } from './block.ts'
-import { type ComponentData, componentSchema, isValidRoute, type PageData, type PageType, pageDataSchema, pageDocumentSchema, REQUIRED_PAGE_TYPES, SINGLETON_PAGE_TYPES, walkBlocks } from './page.ts'
+import { type ComponentData, componentSchema, isValidRoute, PAGE_TYPES, type PageData, type PageType, pageDataSchema, pageDocumentSchema, REQUIRED_PAGE_TYPES, SINGLETON_PAGE_TYPES, walkBlocks } from './page.ts'
 import { type SiteSettings, siteSettingsSchema } from './site.ts'
 
 export type IssueLevel = 'error' | 'warning'
@@ -27,6 +27,35 @@ const toPointer = (base: string, path: readonly PropertyKey[]): string => base +
 const zodIssues = (error: z.ZodError, base: string, code: string, extra: Partial<Issue> = {}): Issue[] =>
   error.issues.map((i) => ({ level: 'error' as const, code, pointer: toPointer(base, i.path), message: i.message, ...extra }))
 
+/** 会碰到对象原型的键名。JSON.parse 出来的 "__proto__" 是个普通的键，但各种库对它的处理不一致，干脆不许出现。 */
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/**
+ * 在做任何别的校验之前先看一眼原始 JSON：嵌套不能太深，键名不能碰原型。
+ * 数据来自模型输出、导入器和编辑器的保存请求，不能信任它的形状；这里不递归，嵌套再深也不会把调用栈撑爆。
+ */
+function inspectJson(root: unknown, base: string): Issue[] {
+  const issues: Issue[] = []
+  const stack: [unknown, string, number][] = [[root, base, 0]]
+  while (stack.length > 0 && issues.length < 20) {
+    const [node, pointer, depth] = stack.pop() as [unknown, string, number]
+    if (node === null || typeof node !== 'object') continue
+    if (depth >= MAX_CONTENT_DEPTH) {
+      issues.push({ level: 'error', code: 'too_deep', pointer, message: `data is nested deeper than ${MAX_CONTENT_DEPTH} levels` })
+      continue
+    }
+    if (Array.isArray(node)) {
+      for (let i = node.length - 1; i >= 0; i--) stack.push([node[i], `${pointer}/${i}`, depth + 1])
+      continue
+    }
+    for (const key of Object.keys(node)) {
+      if (FORBIDDEN_KEYS.has(key)) issues.push({ level: 'error', code: 'forbidden_key', pointer: `${pointer}/${escapePointer(key)}`, message: `key ${key} is not allowed` })
+      else stack.push([(node as Record<string, unknown>)[key], `${pointer}/${escapePointer(key)}`, depth + 1])
+    }
+  }
+  return issues
+}
+
 export interface PageValidation {
   ok: boolean
   issues: Issue[]
@@ -42,6 +71,11 @@ export interface PageValidation {
 /** 校验单种语言的页面数据 */
 export function validatePageData(input: unknown, registry: BlockRegistry): PageValidation {
   const out: PageValidation = { ok: false, issues: [], data: null, blockCount: 0, blockTypes: [], inquiryEntries: 0, factRefs: [] }
+  const hostile = inspectJson(input, '')
+  if (hostile.length > 0) {
+    out.issues.push(...hostile)
+    return out
+  }
   const parsed = pageDataSchema.safeParse(input)
   if (!parsed.success) {
     out.issues.push(...zodIssues(parsed.error, '', 'invalid_shape'))
@@ -127,12 +161,29 @@ export interface SiteValidation {
   settings: SiteSettings | null
   /** 页面编号 → 语言 → 引用到的事实 */
   factRefs: { pageId: string; locale: SiteLocale; refs: FactRefLocation[] }[]
+  /** 站点设置里引用到的事实（联系方式等绑定公司事实），位置从 /settings 起算。发布质检核对事实时要连同它一起查 */
+  settingsFactRefs: FactRefLocation[]
   inquiryEntries: number
 }
 
-/** 找出一份 JSON 里所有“像链接 / 像图片”的对象：属性已经过结构校验，这里按形状认就够了 */
-function collectTargets(root: unknown, base: string): { pointer: string; kind: 'page' | 'product' | 'category' | 'asset'; id: string }[] {
-  const found: { pointer: string; kind: 'page' | 'product' | 'category' | 'asset'; id: string }[] = []
+type TargetKind = 'page' | 'product' | 'category' | 'asset'
+const TARGET_KEYS: Record<string, TargetKind> = {
+  pageId: 'page',
+  pageIds: 'page',
+  productId: 'product',
+  productIds: 'product',
+  categoryId: 'category',
+  categoryIds: 'category',
+  assetId: 'asset',
+  assetIds: 'asset',
+}
+
+/**
+ * 找出一份 JSON 里所有指向页面、产品、分类、素材的编号。属性已经过结构校验，这里按键名认：
+ * 不管它出现在链接里、图片里，还是“手工挑选的产品”这样的编号列表里。
+ */
+function collectTargets(root: unknown, base: string): { pointer: string; kind: TargetKind; id: string }[] {
+  const found: { pointer: string; kind: TargetKind; id: string }[] = []
   const walk = (node: unknown, pointer: string): void => {
     if (node === null || typeof node !== 'object') return
     if (Array.isArray(node)) {
@@ -141,12 +192,17 @@ function collectTargets(root: unknown, base: string): { pointer: string; kind: '
       })
       return
     }
-    const o = node as Record<string, unknown>
-    if (o.kind === 'page' && typeof o.pageId === 'string') found.push({ pointer, kind: 'page', id: o.pageId })
-    else if (o.kind === 'product' && typeof o.productId === 'string') found.push({ pointer, kind: 'product', id: o.productId })
-    else if (o.kind === 'category' && typeof o.categoryId === 'string') found.push({ pointer, kind: 'category', id: o.categoryId })
-    if (typeof o.assetId === 'string') found.push({ pointer, kind: 'asset', id: o.assetId })
-    for (const [k, v] of Object.entries(o)) walk(v, `${pointer}/${escapePointer(k)}`)
+    for (const [k, v] of Object.entries(node)) {
+      const here = `${pointer}/${escapePointer(k)}`
+      const kind = TARGET_KEYS[k]
+      // 单个编号报在它所在的对象上（那个链接、那张图片）；编号列表报到具体是第几个
+      if (kind && typeof v === 'string') found.push({ pointer, kind, id: v })
+      else if (kind && Array.isArray(v)) {
+        v.forEach((id, i) => {
+          if (typeof id === 'string') found.push({ pointer: `${here}/${i}`, kind, id })
+        })
+      } else walk(v, here)
+    }
   }
   walk(root, base)
   return found
@@ -157,21 +213,39 @@ function collectTargets(root: unknown, base: string): { pointer: string; kind: '
  * 发布质检的“必需区块缺失”“缺隐私政策或联系方式”（C6-02）就是这里的 error。
  */
 export function validateSite(input: { settings: unknown; pages: readonly SitePageInput[] }, registry: BlockRegistry, known: KnownIds = {}): SiteValidation {
-  const out: SiteValidation = { ok: false, issues: [], settings: null, factRefs: [], inquiryEntries: 0 }
+  const out: SiteValidation = { ok: false, issues: [], settings: null, factRefs: [], settingsFactRefs: [], inquiryEntries: 0 }
   const push = (level: IssueLevel, code: string, pointer: string, message: string): void => {
     out.issues.push({ level, code, pointer, message })
   }
 
+  // 页面清单本身也是不可信输入（C2-02 由模型给出）：条目不像样的先报出来并排除，后面的处理只碰合格的条目，不会抛 TypeError
+  const rawPages: readonly unknown[] = Array.isArray(input.pages) ? input.pages : []
+  if (!Array.isArray(input.pages)) push('error', 'invalid_shape', '/pages', 'pages must be an array')
+  const pages: SitePageInput[] = []
+  for (const [i, p] of rawPages.entries()) {
+    const e = p as Partial<SitePageInput> | null
+    const ok = !!e && typeof e === 'object' && typeof e.id === 'string' && e.id.length > 0 && typeof e.route === 'string' && (PAGE_TYPES as readonly unknown[]).includes(e.type)
+    if (ok) pages.push(e as SitePageInput)
+    else push('error', 'invalid_page_entry', `/pages/${i}`, 'a page entry needs a non-empty string id, a string route and a known page type')
+  }
+
+  // 站点设置和每一页的文档都先过一遍原始 JSON 的检查；有问题就到此为止，后面的递归处理不碰这份数据
+  const hostile = [...inspectJson(input.settings, '/settings'), ...pages.flatMap((p) => inspectJson(p.document, `/pages/${p.id}/document`))]
+  if (hostile.length > 0) {
+    out.issues.push(...hostile)
+    return out
+  }
   const parsed = siteSettingsSchema.safeParse(input.settings)
   if (!parsed.success) out.issues.push(...zodIssues(parsed.error, '/settings', 'invalid_shape'))
   const settings = parsed.success ? parsed.data : null
   out.settings = settings
+  if (settings) out.settingsFactRefs = scanFactRefs(settings).refs.map((r) => ({ pointer: `/settings${r.pointer}`, factId: r.factId }))
 
   // 页面清单
   const byId = new Map<string, SitePageInput>()
   const routes = new Map<string, string>()
   const typeCount = new Map<PageType, number>()
-  for (const p of input.pages) {
+  for (const p of pages) {
     const base = `/pages/${p.id}`
     if (byId.has(p.id)) push('error', 'duplicate_page_id', base, `page id ${p.id} appears more than once`)
     byId.set(p.id, p)
@@ -237,16 +311,17 @@ export function validateSite(input: { settings: unknown; pages: readonly SitePag
   if (settings) checkTargets(settings, '/settings')
 
   // 每一页、每种语言
-  for (const p of input.pages) {
+  for (const p of pages) {
     const base = `/pages/${p.id}`
     const doc = pageDocumentSchema.safeParse(p.document)
     if (!doc.success) {
-      // 文档外壳不对时，逐种语言单独校验，尽量把具体位置报出来
       const raw = p.document as { schemaVersion?: unknown; locales?: Record<string, unknown> } | null
-      if (!raw || typeof raw !== 'object' || raw.schemaVersion !== 1 || !raw.locales || typeof raw.locales !== 'object') {
-        out.issues.push(...zodIssues(doc.error, `${base}/document`, 'invalid_shape'))
-        continue
-      }
+      const shellOk = !!raw && typeof raw === 'object' && raw.schemaVersion === 1 && !!raw.locales && typeof raw.locales === 'object' && !Array.isArray(raw.locales)
+      // 外壳层面的问题（版本不对、多了结构之外的键、语言代码不认识）在这里报；
+      // 某种语言的页面数据内部的问题留给下面逐种语言校验，位置报得更准
+      const shellIssues = doc.error.issues.filter((i) => !(i.path[0] === 'locales' && i.path.length >= 3))
+      if (!shellOk || shellIssues.length > 0) out.issues.push(...shellIssues.map((i) => ({ level: 'error' as const, code: 'invalid_shape', pointer: toPointer(`${base}/document`, i.path), message: i.message })))
+      if (!shellOk) continue
     }
     const localesInDoc = Object.entries(((p.document as { locales: Record<string, unknown> }).locales ?? {}) as Record<string, unknown>)
     const present = new Set(localesInDoc.map(([l]) => l))

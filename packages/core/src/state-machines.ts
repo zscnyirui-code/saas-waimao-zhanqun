@@ -1,5 +1,5 @@
 // 状态机汇总（共用规范 §5.1）。状态的取值就是数据库里对应字段的取值；
-// packages/core/tests 里有一条测试核对两边一致。流转规则只在这里定义一处。
+// 状态取值与数据库 CHECK 约束的一致性由 packages/db/tests/core-alignment.test.ts 核对（随 FRZ-04 全量建表补上）。流转规则只在这里定义一处。
 
 import type { Permission } from './authz.ts'
 import { AppError } from './errors.ts'
@@ -257,6 +257,10 @@ export const walletMachine = defineMachine({
 
 /** 由可用余额推出钱包状态。余额与阈值用同一个单位（钱包币种的百万分之一）。 */
 export function walletState(availableMicros: number, lowThresholdMicros: number): 'FUNDED' | 'LOW' | 'EMPTY' {
+  // ADR-0006：金额处处断言是安全整数。余额算坏了（NaN、无穷大、小数）不能判成有余额，否则自动任务会照跑。
+  if (!Number.isSafeInteger(availableMicros) || !Number.isSafeInteger(lowThresholdMicros)) {
+    throw new AppError('invalid_input', 'wallet balance and low-balance threshold must be safe integers in micros')
+  }
   if (availableMicros <= 0) return 'EMPTY'
   return availableMicros < lowThresholdMicros ? 'LOW' : 'FUNDED'
 }
@@ -297,6 +301,8 @@ export type MachineKey = keyof typeof MACHINES
 // ---------------------------------------------------------------- 查询
 
 function find<S extends string>(m: Machine<S>, from: S, to: S): Transition<S> | undefined {
+  // “任意”指的是这个状态机里列出的状态：不认识的状态既不能当起点，也不能当终点
+  if (!m.states.includes(from) || !m.states.includes(to)) return undefined
   const exact = m.transitions.find((t) => t.from === from && t.to === to)
   if (exact) return exact
   if (m.terminal.includes(from) || from === to) return undefined

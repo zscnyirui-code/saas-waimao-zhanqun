@@ -22,10 +22,10 @@
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 | TR-000011、TR-000016 |  |
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010 |  |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010、TR-000020 |  |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000012、TR-000013、TR-000014 |  |
-| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  | lead-f2fa22a5 |  |  |
-| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f2fa22a5 | TR-000015、TR-000017 |  |
+| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  | lead-f2fa22a5 | TR-000027、TR-000028、TR-000029 |  |
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f2fa22a5 | TR-000017、TR-000018、TR-000019 |  |
 
 ## 就绪（ready）· 3
 

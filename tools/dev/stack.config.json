@@ -1,3 +1,13 @@
 {
-  "apps": []
+  "apps": [
+    {
+      "name": "admin",
+      "cwd": "apps/admin",
+      "cmd": "node",
+      "args": ["node_modules/next/dist/bin/next", "dev", "--port", "3100"],
+      "port": 3100,
+      "db": "admin",
+      "env": { "NEXT_TELEMETRY_DISABLED": "1" }
+    }
+  ]
 }

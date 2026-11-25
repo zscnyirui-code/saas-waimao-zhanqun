@@ -72,6 +72,24 @@ describe('纯文本字段（C1-07：商户不能插入任意 HTML 或脚本）',
     expect(accepts(text, value)).toBe(true)
   })
 
+  // C5-01、C5-02：R1 的英文、简体、繁体，加上 R2 候选的各种语言，正常的文字都不该被当成控制字符拒掉
+  it.each([
+    ['繁体中文', '高天井燈具，適用於倉庫與廠房'],
+    ['西班牙语', 'Fabricación de iluminación LED — señalética'],
+    ['德语', 'Größe und Maße für Büroräume'],
+    ['法语', 'Éclairage intérieur à haute efficacité'],
+    ['葡萄牙语', 'Iluminação de baixo consumo'],
+    ['阿拉伯语（从右到左）', 'مصنع إضاءة LED'],
+    ['俄语', 'Светодиодные светильники'],
+    ['日语', '高天井照明器具のメーカー'],
+    ['越南语（带组合声调符号）', 'Đèn LED nhà xưởng tiết kiệm điện'],
+    ['印尼语', 'Lampu sorot LED untuk gudang'],
+    ['用零宽连接符拼成的表情', '👨‍👩‍👧 family business'],
+    ['不换行空格', 'Shenzhen City'],
+  ])('不误伤各语言的正常文字：%s', (_name, value) => {
+    expect(accepts(text, value)).toBe(true)
+  })
+
   it.each([
     ['空字符 NUL', 'abc\u0000def'],
     ['响铃 BEL', 'abc\u0007def'],
@@ -83,9 +101,20 @@ describe('纯文本字段（C1-07：商户不能插入任意 HTML 或脚本）',
     expect(accepts(text, value)).toBe(false)
   })
 
+  it('C1 区的控制字符（U+0080 到 U+009F）同样是控制字符，也拒绝', () => {
+    // Unicode 的控制字符（Cc 类）是 U+0000–U+001F、U+007F–U+009F；HTML 标准同样不允许文本里出现后一段
+    const c1 = ['\u0080', '\u0085', '\u008d', '\u009b', '\u009f']
+    const leaked = c1.filter((ch) => accepts(text, `abc${ch}def`)).map((ch) => `U+${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
+    expect(leaked).toEqual([])
+  })
+
   it('换行和制表符是正常排版，不算要拒绝的控制字符', () => {
     expect(accepts(text, 'Line one\nLine two')).toBe(true)
     expect(accepts(text, 'Model\tPower')).toBe(true)
+  })
+
+  it('从 Windows 上粘贴来的换行（回车加换行）同样是正常排版', () => {
+    expect(accepts(text, 'Line one\r\nLine two')).toBe(true)
   })
 
   it('长度受限（C2-08：标题、描述长度受组件限制）', () => {

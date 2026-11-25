@@ -7,12 +7,14 @@
       "files": [
         "packages/db/**"
       ],
+      "finished_at": "2026-11-25T22:42:08.173Z",
       "heartbeat_at": "2026-11-25T18:38:40.587Z",
       "id": "lead-f2fa22a5",
       "registered_at": "2026-11-25T18:38:40.587Z",
       "role": "lead",
       "session": "f2fa22a5-f511-4a29-9fd8-dd3fd1fd11f2",
-      "status": "active",
+      "status": "interrupted",
+      "summary": "recover：stale_lock",
       "task": "FRZ-03"
     }
   },
@@ -303,13 +305,61 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000012": {
+      "commit_requested": false,
+      "id": "CP-000012",
+      "note": "全量建表 Workflow（wf_204de527-911）已在后台启动：九组、三条通道；脚本存了一份在 tools/workflows/frz04-schema.workflow.js。数据层复审、core 与 sitespec 的验收测试、工程状态其余测试套件仍在后台。新增文档：SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE；服务栈崩溃演练有了自动化脚本与证据 TR-000020",
+      "saved_at": "2026-11-25T20:10:48.150Z",
+      "seq": 539,
+      "sha256": "896be6a87e3654af01dba1df74051ac18812e340edc9c06440e64662f0512fee",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
+    },
+    "CP-000013": {
+      "commit_requested": false,
+      "id": "CP-000013",
+      "note": "上下文压缩前自动保存",
+      "saved_at": "2026-11-25T22:29:40.108Z",
+      "seq": 541,
+      "sha256": "a7bbb526619898c207941a322c093fb711180380a1ba1a39ae018b2b5bae11f9",
+      "task": null,
+      "trigger": "pre_compact",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000014": {
+      "commit_requested": false,
+      "id": "CP-000014",
+      "note": "恢复前保全未提交改动",
+      "saved_at": "2026-11-25T22:42:07.362Z",
+      "seq": 542,
+      "sha256": "8e0a4f38043d767916a5fb6bd6ef80d68d53048c8307e1297ee7bf80c688f63e",
+      "task": null,
+      "trigger": "recover",
+      "wip_requested": true,
+      "write_error": null
+    },
+    "CP-000015": {
+      "commit_requested": false,
+      "id": "CP-000015",
+      "note": "core 11 处、sitespec 8 处缺陷修复（两包 2295 项通过，证据 TR-000021…29）；31 条规格裁定写入 docs/spec/rulings.md；引入 modern-web-guidance（锁定 1.0.0、离线、关遥测，ADR-0007、项目技能）；libvips 许可豁免；后台骨架浏览器验证通过（run-app.mjs）；子代理改用 claude-opus-5-5",
+      "saved_at": "2026-11-25T23:05:46.002Z",
+      "seq": 566,
+      "sha256": "f9b7fedfcde484578c7146f6001e2a9886e8c3b863e81c49629d9e9e774f0e0e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 11,
     "BK": 1,
-    "CP": 11,
-    "TR": 17
+    "CP": 15,
+    "TR": 29
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -341,7 +391,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "2cf1b6ab45479df0ebaa4642929adda9323caf390ae763af47ecd25ad63854d2",
+  "head": "a54a13652655c8709ca86664462ec2a169a3898a3a694bd5f695cb5e6fc61dfe",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10050,7 +10100,7 @@
     }
   },
   "schema": 1,
-  "seq": 533,
+  "seq": 566,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10290,7 +10340,7 @@
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
-      "attempts": 1,
+      "attempts": 2,
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:03.926Z",
       "deps": [],
@@ -10300,8 +10350,9 @@
       ],
       "fps": [],
       "id": "ENG-01",
-      "in_progress_since": "2026-11-25T18:38:40.797Z",
+      "in_progress_since": "2026-11-25T22:42:55.873Z",
       "kind": "infra",
+      "last_claimed_by": "lead-f2fa22a5",
       "notes": [
         {
           "actor": "session:f2fa22a5",
@@ -10312,7 +10363,7 @@
       "priority": "P0",
       "status": "in_progress",
       "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份",
-      "updated_at": "2026-11-25T18:51:00.481Z"
+      "updated_at": "2026-11-25T22:42:55.873Z"
     },
     "ENG-02": {
       "accept": "recovery-acceptance 的 R01–R12 全部通过；真实项目上演练一次恢复并留证据",
@@ -10371,22 +10422,24 @@
     },
     "ENG-05": {
       "accept": "stack 启动后数据库就绪、迁移自动应用、心跳文件可读；崩溃自动重启",
-      "attempts": 1,
+      "attempts": 2,
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:03.988Z",
       "deps": [],
       "evidence": [
-        "TR-000010"
+        "TR-000010",
+        "TR-000020"
       ],
       "fps": [],
       "id": "ENG-05",
-      "in_progress_since": "2026-11-25T18:38:40.870Z",
+      "in_progress_since": "2026-11-25T22:42:55.987Z",
       "kind": "infra",
+      "last_claimed_by": "lead-f2fa22a5",
       "notes": [],
       "priority": "P0",
       "status": "in_progress",
       "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）",
-      "updated_at": "2026-11-25T18:38:40.870Z"
+      "updated_at": "2026-11-25T22:42:55.987Z"
     },
     "ENG-06": {
       "accept": "真实项目做一次 backup create → verify → restore 到新目录 → 其中 verify 通过",
@@ -10520,7 +10573,7 @@
     },
     "FRZ-03": {
       "accept": "基线脚本的 17 项断言在 PGlite 与真实 PostgreSQL 18 上都通过；迁移器的失败回滚、防篡改有测试",
-      "attempts": 2,
+      "attempts": 3,
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:04.122Z",
       "deps": [
@@ -10537,14 +10590,15 @@
       ],
       "fps": [],
       "id": "FRZ-03",
-      "in_progress_since": "2026-11-25T19:43:53.415Z",
+      "in_progress_since": "2026-11-25T22:42:55.760Z",
       "kind": "freeze",
+      "last_claimed_by": "lead-f2fa22a5",
       "module": "J1",
       "notes": [],
       "priority": "P0",
       "status": "in_progress",
       "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）",
-      "updated_at": "2026-11-25T19:43:53.415Z"
+      "updated_at": "2026-11-25T22:42:55.760Z"
     },
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
@@ -10557,30 +10611,53 @@
       "fps": [],
       "id": "FRZ-04",
       "kind": "freeze",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "session:f2fa22a5",
+          "text": "先行启动（风险自担）：FRZ-03 的三条高危已修复并有变异实验与真实库证据，复审（wf_3666e2dc）尚未结束。建表只依赖迁移约定与保护函数，复审结论不太会动到它们；若动到，由集成阶段统一调整。FRZ-03 完成后立即补认领。Workflow 脚本：九组、三条并行通道。",
+          "ts": "2026-11-25T20:10:39.348Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-25T18:37:05.962Z"
+      "updated_at": "2026-11-25T20:10:39.348Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
-      "attempts": 1,
+      "attempts": 2,
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:04.158Z",
       "deps": [
         "FRZ-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000021",
+        "TR-000022",
+        "TR-000023",
+        "TR-000024",
+        "TR-000025",
+        "TR-000026",
+        "TR-000027",
+        "TR-000028",
+        "TR-000029"
+      ],
       "fps": [],
       "id": "FRZ-05",
-      "in_progress_since": "2026-11-25T19:00:50.631Z",
+      "in_progress_since": "2026-11-25T22:42:55.643Z",
       "kind": "freeze",
-      "notes": [],
+      "last_claimed_by": "lead-f2fa22a5",
+      "notes": [
+        {
+          "actor": "session:f2fa22a5",
+          "text": "TR-000022/24/26 的套件名被 zsh 的 :t 修饰符截坏（应为 core:tsc 等），已用正确名字重记",
+          "ts": "2026-11-25T22:59:59.961Z"
+        }
+      ],
       "priority": "P0",
       "status": "in_progress",
       "title": "共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型",
-      "updated_at": "2026-11-25T19:00:50.631Z"
+      "updated_at": "2026-11-25T22:59:59.961Z"
     },
     "FRZ-06": {
       "accept": "九个开源系统与各外部服务各有一个接口、一个可用实现；适配器契约测试通过",
@@ -10621,7 +10698,7 @@
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
-      "attempts": 1,
+      "attempts": 2,
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:04.217Z",
       "deps": [
@@ -10629,18 +10706,21 @@
       ],
       "evidence": [
         "TR-000015",
-        "TR-000017"
+        "TR-000017",
+        "TR-000018",
+        "TR-000019"
       ],
       "fps": [],
       "id": "FRZ-08",
-      "in_progress_since": "2026-11-25T19:53:10.819Z",
+      "in_progress_since": "2026-11-25T22:42:56.098Z",
       "kind": "freeze",
+      "last_claimed_by": "lead-f2fa22a5",
       "module": "J3",
       "notes": [],
       "priority": "P0",
       "status": "in_progress",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-25T19:53:10.819Z"
+      "updated_at": "2026-11-25T22:42:56.098Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换",
@@ -10654,11 +10734,27 @@
       "fps": [],
       "id": "FRZ-09",
       "kind": "freeze",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "session:f2fa22a5",
+          "text": "先做技术验证（未认领，等 FRZ-03、FRZ-05 完成后补认领）：apps/admin 最小骨架，验证 Next.js 16 消费工作区的 .ts 源码包、经服务栈启动、连库、中英文切换、浏览器可见",
+          "ts": "2026-11-25T20:13:44.018Z"
+        },
+        {
+          "actor": "session:f2fa22a5",
+          "text": "现代 Web 指南：navbar（当前页用 aria-current 加竖条/横条标识，不只靠颜色；强制颜色模式下用边框）、form-factor-adaptation（触屏点击目标 44px、底栏让出安全区、320px 宽不溢出、标题 text-wrap: balance）。按这两份改了 apps/admin 的外壳与 globals.css",
+          "ts": "2026-11-25T23:03:01.501Z"
+        },
+        {
+          "actor": "session:f2fa22a5",
+          "text": "技术验证通过（2026-11-25，浏览器实测）：Next.js 16.4.6 直接消费工作区的 .ts 源码包；经 tools/dev/run-app.mjs 以 app_login_admin 连真实 PG（进程角色只有 app_user）；中英文切换（Cookie，html lang 跟着变）；跳转链接与焦点框；手机尺寸底栏 44px、当前项横条、无横向溢出。偏离指南一处：全局 overflow-wrap 用 break-word 而非 anywhere（anywhere 把网格 auto 列挤成逐字折行，实测）。服务栈暂不重启：启动会自动迁移真实库，而 FRZ-04 的迁移还没审完。",
+          "ts": "2026-11-25T23:05:35.364Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-11-25T18:37:06.101Z"
+      "updated_at": "2026-11-25T23:05:35.364Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12892,6 +12988,186 @@
       "started_at": "2026-11-25T19:59:25.809Z",
       "suite": "lint",
       "task": "FRZ-08"
+    },
+    "TR-000018": {
+      "cmd": "node tools/accept/dep-audit.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 13726,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000018",
+      "log": "evidence/TR-000018.log",
+      "recorded_at": "2026-11-25T20:02:04.846Z",
+      "result": "pass",
+      "started_at": "2026-11-25T20:01:51.108Z",
+      "suite": "dep-audit",
+      "task": "FRZ-08"
+    },
+    "TR-000019": {
+      "cmd": "node --test tools/accept/tests/gates.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 413,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000019",
+      "log": "evidence/TR-000019.log",
+      "recorded_at": "2026-11-25T20:02:05.350Z",
+      "result": "pass",
+      "started_at": "2026-11-25T20:02:04.932Z",
+      "suite": "gates-2",
+      "task": "FRZ-08"
+    },
+    "TR-000020": {
+      "cmd": "node tools/accept/drill-stack.mjs --crash",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3765,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000020",
+      "log": "evidence/TR-000020.log",
+      "recorded_at": "2026-11-25T20:10:10.033Z",
+      "result": "pass",
+      "started_at": "2026-11-25T20:10:06.262Z",
+      "suite": "stack-crash-drill",
+      "task": "ENG-05"
+    },
+    "TR-000021": {
+      "cmd": "./node_modules/.bin/vitest run",
+      "cwd": "packages/core",
+      "dirty": true,
+      "duration_ms": 880,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000021",
+      "log": "evidence/TR-000021.log",
+      "recorded_at": "2026-11-25T22:59:45.340Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:44.448Z",
+      "suite": "core:vitest",
+      "task": "FRZ-05"
+    },
+    "TR-000022": {
+      "cmd": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/core",
+      "dirty": true,
+      "duration_ms": 524,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000022",
+      "log": "evidence/TR-000022.log",
+      "recorded_at": "2026-11-25T22:59:45.978Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:45.444Z",
+      "suite": "coresc",
+      "task": "FRZ-05"
+    },
+    "TR-000023": {
+      "cmd": "./node_modules/.bin/vitest run",
+      "cwd": "packages/sitespec",
+      "dirty": true,
+      "duration_ms": 1314,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000023",
+      "log": "evidence/TR-000023.log",
+      "recorded_at": "2026-11-25T22:59:47.407Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:46.083Z",
+      "suite": "sitespec:vitest",
+      "task": "FRZ-05"
+    },
+    "TR-000024": {
+      "cmd": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/sitespec",
+      "dirty": true,
+      "duration_ms": 603,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000024",
+      "log": "evidence/TR-000024.log",
+      "recorded_at": "2026-11-25T22:59:48.124Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:47.511Z",
+      "suite": "sitespecsc",
+      "task": "FRZ-05"
+    },
+    "TR-000025": {
+      "cmd": "./node_modules/.bin/vitest run",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 596,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000025",
+      "log": "evidence/TR-000025.log",
+      "recorded_at": "2026-11-25T22:59:48.831Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:48.225Z",
+      "suite": "i18n:vitest",
+      "task": "FRZ-05"
+    },
+    "TR-000026": {
+      "cmd": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 435,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000026",
+      "log": "evidence/TR-000026.log",
+      "recorded_at": "2026-11-25T22:59:49.380Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:48.935Z",
+      "suite": "i18nsc",
+      "task": "FRZ-05"
+    },
+    "TR-000027": {
+      "cmd": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/core",
+      "dirty": true,
+      "duration_ms": 699,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000027",
+      "log": "evidence/TR-000027.log",
+      "recorded_at": "2026-11-25T22:59:58.542Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:57.830Z",
+      "suite": "core:tsc",
+      "task": "FRZ-05"
+    },
+    "TR-000028": {
+      "cmd": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/sitespec",
+      "dirty": true,
+      "duration_ms": 629,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000028",
+      "log": "evidence/TR-000028.log",
+      "recorded_at": "2026-11-25T22:59:59.287Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:58.650Z",
+      "suite": "sitespec:tsc",
+      "task": "FRZ-05"
+    },
+    "TR-000029": {
+      "cmd": "./node_modules/.bin/tsc -p tsconfig.json --noEmit",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 449,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000029",
+      "log": "evidence/TR-000029.log",
+      "recorded_at": "2026-11-25T22:59:59.854Z",
+      "result": "pass",
+      "started_at": "2026-11-25T22:59:59.395Z",
+      "suite": "i18n:tsc",
+      "task": "FRZ-05"
     }
   }
 }

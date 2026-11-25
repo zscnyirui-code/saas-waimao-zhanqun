@@ -529,3 +529,96 @@ export function checkEventChain(root) {
   }
   return { count: lines.length, head, problems };
 }
+
+// ---------------------------------------------------------------------------
+// Git、打包文件与目录的观察辅助（检查点与备份用例用）
+// ---------------------------------------------------------------------------
+
+/** 在临时目录里的仓库解析一个引用（可带 ^{commit} 等后缀）；解析不到返回 null。 */
+export function revParse(dir, ref) {
+  const r = gitIn(dir, ['rev-parse', '--verify', '--quiet', ref], { check: false });
+  return r.code === 0 ? r.stdout.trim() : null;
+}
+
+/** 列出 .tar.gz 里的条目（去掉开头的 ./ 与结尾的 /，按字典序）。不能用 tar 列出时抛错。 */
+export function tarEntries(file) {
+  const abs = assertInTmp(file);
+  const r = spawnSync('tar', ['-tzf', abs], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) {
+    throw new Error(`${path.basename(abs)} 不能用 tar -tzf 列出（退出码 ${r.status}）：${r.stderr ?? r.error}`);
+  }
+  return r.stdout
+    .split('\n')
+    .map((l) => l.replace(/^\.\//, '').replace(/\/$/, ''))
+    .filter((l) => l.length > 0 && l !== '.')
+    .sort();
+}
+
+/** 把 .tar.gz 解到 dest（两者都必须在临时目录里；dest 不存在时自动创建）。解包失败时抛错。 */
+export function tarExtract(file, dest) {
+  const abs = assertInTmp(file);
+  const out = assertInTmp(dest);
+  fs.mkdirSync(out, { recursive: true });
+  const r = spawnSync('tar', ['-xzf', abs, '-C', out], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) {
+    throw new Error(`${path.basename(abs)} 不能用 tar -xzf 解开（退出码 ${r.status}）：${r.stderr ?? r.error}`);
+  }
+  return out;
+}
+
+/** 递归列出目录下所有普通文件的相对路径（/ 分隔，按字典序）；不跟随符号链接。目录不存在时返回 []。 */
+export function listFilesRecursive(dir) {
+  const top = assertInTmp(dir);
+  if (!fs.existsSync(top)) return [];
+  const out = [];
+  const walk = (d, rel) => {
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      const r = rel ? `${rel}/${ent.name}` : ent.name;
+      if (ent.isDirectory()) walk(path.join(d, ent.name), r);
+      else if (ent.isFile()) out.push(r);
+    }
+  };
+  walk(top, '');
+  return out.sort();
+}
+
+/**
+ * 把一棵目录树设为只读（去掉每个目录的写权限，文件本身不动），用来模拟“沙盒禁止写 .git”。
+ * Git 的一切写入都要在目录里新建锁文件，所以目录只读就足以让它写失败。
+ *
+ * 返回恢复函数（幂等，可以多次调用）；用例结束前必须调用，否则临时目录删不掉。
+ * 当前进程不受权限约束（例如以 root 运行）时无法模拟：恢复原状并返回 null，由调用方跳过用例。
+ */
+export function makeTreeReadOnly(dir) {
+  const top = assertInTmp(dir);
+  const dirs = [];
+  const walk = (d) => {
+    dirs.push([d, fs.statSync(d).mode & 0o7777]);
+    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+      if (ent.isDirectory()) walk(path.join(d, ent.name));
+    }
+  };
+  walk(top);
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    for (const [d, mode] of dirs) {
+      try {
+        fs.chmodSync(d, mode);
+      } catch {
+        // 目录可能已被删掉，忽略
+      }
+    }
+  };
+  for (const [d, mode] of dirs) fs.chmodSync(d, mode & ~0o222);
+  const probe = path.join(top, `.eng-test-probe-${process.pid}`);
+  try {
+    fs.writeFileSync(probe, 'x');
+    fs.rmSync(probe, { force: true });
+    restore();
+    return null;
+  } catch {
+    return restore;
+  }
+}

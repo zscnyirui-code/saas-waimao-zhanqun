@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+/* 设计变量：颜色、圆角、字体。界面里只用这些变量，不写死颜色值。 */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-line: #d9dee5;
+  --color-ink: #161b22;
+  --color-ink-muted: #56606d;
+  --color-brand: #0b57d0;
+  --color-brand-strong: #0842a0;
+  --color-on-brand: #ffffff;
+  --color-brand-soft: #e8f0fe;
+  --color-ok: #146c2e;
+  --color-ok-soft: #e6f4ea;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fef3d6;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fce8e6;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  /* 长单词、长网址折行，320 像素宽时也不把页面撑宽（WCAG 1.4.10）。
+     指南 form-factor-adaptation 写的是 anywhere，但 anywhere 会把内容的最小宽度压到一个字符，
+     网格里 auto 宽度的列会因此把旁边的列挤成逐字折行（实测后台状态卡片如此）。全局用 break-word（不影响最小宽度），
+     放用户长字符串（网址、邮箱）的弹性或网格子项，局部加 min-w-0 与 overflow-wrap: anywhere。 */
+  overflow-wrap: break-word;
+}
+
+/* 标题避免孤字；不支持的浏览器照常折行，不需要回退 */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+/* 键盘操作时焦点必须看得见 */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* 点击目标：至少 24×24，触屏至少 44×44（WCAG 2.5.8 / 2.5.5；指南 form-factor-adaptation）。句中的链接不在此列。 */
+:root {
+  --target-size: 24px;
+}
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}
+:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), nav a) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+/* 强制颜色模式（Windows 高对比度）会去掉背景色：当前页的标识改用边框，仍然看得见（指南 navbar） */
+@media (forced-colors: active) {
+  [aria-current="page"] {
+    border-color: CanvasText !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
