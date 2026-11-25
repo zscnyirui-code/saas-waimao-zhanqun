@@ -297,6 +297,8 @@ export type MachineKey = keyof typeof MACHINES
 // ---------------------------------------------------------------- 查询
 
 function find<S extends string>(m: Machine<S>, from: S, to: S): Transition<S> | undefined {
+  // “任意”指的是这个状态机里列出的状态：不认识的状态既不能当起点，也不能当终点
+  if (!m.states.includes(from) || !m.states.includes(to)) return undefined
   const exact = m.transitions.find((t) => t.from === from && t.to === to)
   if (exact) return exact
   if (m.terminal.includes(from) || from === to) return undefined

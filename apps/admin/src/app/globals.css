@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+/* 设计变量：颜色、圆角、字体。界面里只用这些变量，不写死颜色值。 */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-line: #d9dee5;
+  --color-ink: #161b22;
+  --color-ink-muted: #56606d;
+  --color-brand: #0b57d0;
+  --color-brand-strong: #0842a0;
+  --color-on-brand: #ffffff;
+  --color-brand-soft: #e8f0fe;
+  --color-ok: #146c2e;
+  --color-ok-soft: #e6f4ea;
+  --color-warn: #8a5300;
+  --color-warn-soft: #fef3d6;
+  --color-danger: #b3261e;
+  --color-danger-soft: #fce8e6;
+
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 键盘操作时焦点必须看得见 */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -90,26 +90,48 @@ export interface FactRefScan {
 
 const escapePointer = (segment: string): string => segment.replace(/~/g, '~0').replace(/\//g, '~1')
 
-/** 深度遍历任意 JSON，找出全部事实引用及其位置 */
+/**
+ * 深度遍历任意 JSON，找出全部事实引用及其位置（按文档顺序）。
+ * 内容可能来自模型或导入器，不能信任它的形状：这里用显式的栈而不是递归，嵌套再深也不会把调用栈撑爆。
+ */
 export function scanFactRefs(root: unknown): FactRefScan {
   const out: FactRefScan = { refs: [], malformed: [] }
-  const walk = (node: unknown, pointer: string): void => {
-    if (node === null || typeof node !== 'object') return
+  const stack: [unknown, string][] = [[root, '']]
+  while (stack.length > 0) {
+    const [node, pointer] = stack.pop() as [unknown, string]
+    if (node === null || typeof node !== 'object') continue
     if (Array.isArray(node)) {
-      node.forEach((item, i) => {
-        walk(item, `${pointer}/${i}`)
-      })
-      return
+      // 倒着压栈，弹出来就是正序
+      for (let i = node.length - 1; i >= 0; i--) stack.push([node[i], `${pointer}/${i}`])
+      continue
     }
     if (Object.hasOwn(node, FACT_REF_KEY)) {
       if (isFactRef(node)) out.refs.push({ pointer, factId: node.$fact.toLowerCase() })
       else out.malformed.push(pointer)
-      return
+      continue
     }
-    for (const [k, v] of Object.entries(node)) walk(v, `${pointer}/${escapePointer(k)}`)
+    const entries = Object.entries(node)
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const [k, v] = entries[i] as [string, unknown]
+      stack.push([v, `${pointer}/${escapePointer(k)}`])
+    }
   }
-  walk(root, '')
   return out
+}
+
+/** 允许的最大嵌套层数。正常的页面、帖子、报价远用不到这么深；超过的一律当作恶意或损坏的数据。 */
+export const MAX_CONTENT_DEPTH = 64
+
+/** JSON 的嵌套层数是否在限度之内（不递归） */
+export function withinDepth(root: unknown, max: number = MAX_CONTENT_DEPTH): boolean {
+  const stack: [unknown, number][] = [[root, 0]]
+  while (stack.length > 0) {
+    const [node, depth] = stack.pop() as [unknown, number]
+    if (node === null || typeof node !== 'object') continue
+    if (depth >= max) return false
+    for (const v of Array.isArray(node) ? node : Object.values(node)) stack.push([v, depth + 1])
+  }
+  return true
 }
 
 /** 校验时需要的事实信息 */
@@ -208,6 +230,8 @@ export interface ResolveOptions extends FormatFactOptions {
  * 只要有一个引用不可用就抛 fact_unconfirmed——宁可渲染失败，也不把未确认的值放出去。
  */
 export function resolveFactRefs<T>(content: T, facts: ReadonlyMap<string, ResolvableFact>, opts: ResolveOptions): T {
+  // 下面的替换是递归的：先确认嵌套层数在限度之内，免得被恶意构造的深层数据撑爆调用栈
+  if (!withinDepth(content)) throw new AppError('validation_failed', `content is nested deeper than ${MAX_CONTENT_DEPTH} levels`)
   const problems = checkFactRefs(content, facts, opts.today)
   if (problems.length > 0) throw new AppError('fact_unconfirmed', `${problems.length} fact reference(s) cannot be used`, { problems })
   const walk = (node: unknown, pointer: string): unknown => {
