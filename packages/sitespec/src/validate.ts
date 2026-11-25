@@ -1,7 +1,7 @@
 // 校验：同一套校验用在三处——模型输出进库之前、编辑器保存时、发布质检时（C1-02、C2-09、C6-02）。
 // 这里只做结构层面的检查；“事实是否已确认”“声明扫描”“断链探测”在 packages/guards 里，它们要查库。
 
-import { type FactRefLocation, scanFactRefs, type SiteLocale } from '@platform/core'
+import { type FactRefLocation, MAX_CONTENT_DEPTH, scanFactRefs, type SiteLocale } from '@platform/core'
 import type { z } from 'zod'
 import type { BlockRegistry } from './block.ts'
 import { type ComponentData, componentSchema, isValidRoute, type PageData, type PageType, pageDataSchema, pageDocumentSchema, REQUIRED_PAGE_TYPES, SINGLETON_PAGE_TYPES, walkBlocks } from './page.ts'
@@ -27,6 +27,35 @@ const toPointer = (base: string, path: readonly PropertyKey[]): string => base +
 const zodIssues = (error: z.ZodError, base: string, code: string, extra: Partial<Issue> = {}): Issue[] =>
   error.issues.map((i) => ({ level: 'error' as const, code, pointer: toPointer(base, i.path), message: i.message, ...extra }))
 
+/** 会碰到对象原型的键名。JSON.parse 出来的 "__proto__" 是个普通的键，但各种库对它的处理不一致，干脆不许出现。 */
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+
+/**
+ * 在做任何别的校验之前先看一眼原始 JSON：嵌套不能太深，键名不能碰原型。
+ * 数据来自模型输出、导入器和编辑器的保存请求，不能信任它的形状；这里不递归，嵌套再深也不会把调用栈撑爆。
+ */
+function inspectJson(root: unknown, base: string): Issue[] {
+  const issues: Issue[] = []
+  const stack: [unknown, string, number][] = [[root, base, 0]]
+  while (stack.length > 0 && issues.length < 20) {
+    const [node, pointer, depth] = stack.pop() as [unknown, string, number]
+    if (node === null || typeof node !== 'object') continue
+    if (depth >= MAX_CONTENT_DEPTH) {
+      issues.push({ level: 'error', code: 'too_deep', pointer, message: `data is nested deeper than ${MAX_CONTENT_DEPTH} levels` })
+      continue
+    }
+    if (Array.isArray(node)) {
+      for (let i = node.length - 1; i >= 0; i--) stack.push([node[i], `${pointer}/${i}`, depth + 1])
+      continue
+    }
+    for (const key of Object.keys(node)) {
+      if (FORBIDDEN_KEYS.has(key)) issues.push({ level: 'error', code: 'forbidden_key', pointer: `${pointer}/${escapePointer(key)}`, message: `key ${key} is not allowed` })
+      else stack.push([(node as Record<string, unknown>)[key], `${pointer}/${escapePointer(key)}`, depth + 1])
+    }
+  }
+  return issues
+}
+
 export interface PageValidation {
   ok: boolean
   issues: Issue[]
@@ -42,6 +71,11 @@ export interface PageValidation {
 /** 校验单种语言的页面数据 */
 export function validatePageData(input: unknown, registry: BlockRegistry): PageValidation {
   const out: PageValidation = { ok: false, issues: [], data: null, blockCount: 0, blockTypes: [], inquiryEntries: 0, factRefs: [] }
+  const hostile = inspectJson(input, '')
+  if (hostile.length > 0) {
+    out.issues.push(...hostile)
+    return out
+  }
   const parsed = pageDataSchema.safeParse(input)
   if (!parsed.success) {
     out.issues.push(...zodIssues(parsed.error, '', 'invalid_shape'))
@@ -162,6 +196,12 @@ export function validateSite(input: { settings: unknown; pages: readonly SitePag
     out.issues.push({ level, code, pointer, message })
   }
 
+  // 站点设置和每一页的文档都先过一遍原始 JSON 的检查；有问题就到此为止，后面的递归处理不碰这份数据
+  const hostile = [...inspectJson(input.settings, '/settings'), ...input.pages.flatMap((p) => inspectJson(p.document, `/pages/${p.id}/document`))]
+  if (hostile.length > 0) {
+    out.issues.push(...hostile)
+    return out
+  }
   const parsed = siteSettingsSchema.safeParse(input.settings)
   if (!parsed.success) out.issues.push(...zodIssues(parsed.error, '/settings', 'invalid_shape'))
   const settings = parsed.success ? parsed.data : null

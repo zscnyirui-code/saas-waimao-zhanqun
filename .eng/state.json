@@ -303,13 +303,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000012": {
+      "commit_requested": false,
+      "id": "CP-000012",
+      "note": "全量建表 Workflow（wf_204de527-911）已在后台启动：九组、三条通道；脚本存了一份在 tools/workflows/frz04-schema.workflow.js。数据层复审、core 与 sitespec 的验收测试、工程状态其余测试套件仍在后台。新增文档：SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE；服务栈崩溃演练有了自动化脚本与证据 TR-000020",
+      "saved_at": "2026-11-25T20:10:48.150Z",
+      "seq": 539,
+      "sha256": "896be6a87e3654af01dba1df74051ac18812e340edc9c06440e64662f0512fee",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 11,
     "BK": 1,
-    "CP": 11,
-    "TR": 17
+    "CP": 12,
+    "TR": 20
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -341,7 +353,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "2cf1b6ab45479df0ebaa4642929adda9323caf390ae763af47ecd25ad63854d2",
+  "head": "bdfaed4de7a9fa218e9987230529b9685b1016516b0b1dbcf395c8464f0ee6b3",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10050,7 +10062,7 @@
     }
   },
   "schema": 1,
-  "seq": 533,
+  "seq": 539,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10376,7 +10388,8 @@
       "created_at": "2026-11-25T18:37:03.988Z",
       "deps": [],
       "evidence": [
-        "TR-000010"
+        "TR-000010",
+        "TR-000020"
       ],
       "fps": [],
       "id": "ENG-05",
@@ -10557,11 +10570,17 @@
       "fps": [],
       "id": "FRZ-04",
       "kind": "freeze",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "session:f2fa22a5",
+          "text": "先行启动（风险自担）：FRZ-03 的三条高危已修复并有变异实验与真实库证据，复审（wf_3666e2dc）尚未结束。建表只依赖迁移约定与保护函数，复审结论不太会动到它们；若动到，由集成阶段统一调整。FRZ-03 完成后立即补认领。Workflow 脚本：九组、三条并行通道。",
+          "ts": "2026-11-25T20:10:39.348Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-25T18:37:05.962Z"
+      "updated_at": "2026-11-25T20:10:39.348Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -10629,7 +10648,9 @@
       ],
       "evidence": [
         "TR-000015",
-        "TR-000017"
+        "TR-000017",
+        "TR-000018",
+        "TR-000019"
       ],
       "fps": [],
       "id": "FRZ-08",
@@ -10638,9 +10659,9 @@
       "module": "J3",
       "notes": [],
       "priority": "P0",
-      "status": "in_progress",
+      "status": "under_review",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-25T19:53:10.819Z"
+      "updated_at": "2026-11-25T20:02:13.398Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换",
@@ -12892,6 +12913,51 @@
       "started_at": "2026-11-25T19:59:25.809Z",
       "suite": "lint",
       "task": "FRZ-08"
+    },
+    "TR-000018": {
+      "cmd": "node tools/accept/dep-audit.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 13726,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000018",
+      "log": "evidence/TR-000018.log",
+      "recorded_at": "2026-11-25T20:02:04.846Z",
+      "result": "pass",
+      "started_at": "2026-11-25T20:01:51.108Z",
+      "suite": "dep-audit",
+      "task": "FRZ-08"
+    },
+    "TR-000019": {
+      "cmd": "node --test tools/accept/tests/gates.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 413,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000019",
+      "log": "evidence/TR-000019.log",
+      "recorded_at": "2026-11-25T20:02:05.350Z",
+      "result": "pass",
+      "started_at": "2026-11-25T20:02:04.932Z",
+      "suite": "gates-2",
+      "task": "FRZ-08"
+    },
+    "TR-000020": {
+      "cmd": "node tools/accept/drill-stack.mjs --crash",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3765,
+      "exit_code": 0,
+      "git_head": "0d704a754b34047e8e5baf9015d42fcc2d336490",
+      "id": "TR-000020",
+      "log": "evidence/TR-000020.log",
+      "recorded_at": "2026-11-25T20:10:10.033Z",
+      "result": "pass",
+      "started_at": "2026-11-25T20:10:06.262Z",
+      "suite": "stack-crash-drill",
+      "task": "ENG-05"
     }
   }
 }

@@ -83,6 +83,13 @@ describe('纯文本字段（C1-07：商户不能插入任意 HTML 或脚本）',
     expect(accepts(text, value)).toBe(false)
   })
 
+  it('C1 区的控制字符（U+0080 到 U+009F）同样是控制字符，也拒绝', () => {
+    // Unicode 的控制字符（Cc 类）是 U+0000–U+001F、U+007F–U+009F；HTML 标准同样不允许文本里出现后一段
+    const c1 = ['\u0080', '\u0085', '\u008d', '\u009b', '\u009f']
+    const leaked = c1.filter((ch) => accepts(text, `abc${ch}def`)).map((ch) => `U+${ch.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`)
+    expect(leaked).toEqual([])
+  })
+
   it('换行和制表符是正常排版，不算要拒绝的控制字符', () => {
     expect(accepts(text, 'Line one\nLine two')).toBe(true)
     expect(accepts(text, 'Model\tPower')).toBe(true)
