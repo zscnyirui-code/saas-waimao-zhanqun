@@ -72,9 +72,12 @@ export const themeOverridesSchema = z.strictObject({
 })
 export type ThemeOverrides = z.infer<typeof themeOverridesSchema>
 
+/** 只留下真正给了值的覆盖项：编辑器里把某个颜色“恢复默认”时，表单状态里这一项是 undefined，不能把主题的值抹掉 */
+const definedOnly = <T extends object>(o: T | undefined): Partial<T> => (o ? (Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>) : {})
+
 export function applyOverrides(tokens: ThemeTokens, overrides: ThemeOverrides | undefined): ThemeTokens {
   if (!overrides) return tokens
-  return { ...tokens, color: { ...tokens.color, ...overrides.color }, font: { ...tokens.font, ...overrides.font } }
+  return { ...tokens, color: { ...tokens.color, ...definedOnly(overrides.color) }, font: { ...tokens.font, ...definedOnly(overrides.font) } }
 }
 
 // ---------------------------------------------------------------- 对比度
@@ -114,7 +117,11 @@ export function checkContrast(tokens: ThemeTokens): ContrastProblem[] {
   const out: ContrastProblem[] = []
   for (const [pair, fg, bg] of pairs) {
     const ratio = contrastRatio(fg, bg)
-    if (ratio < 4.5) out.push({ pair, ratio: Math.round(ratio * 100) / 100, required: 4.5 })
+    // 不是 #rrggbb 的颜色会算出 NaN：按不达标处理（“NaN < 4.5”为假，不能因此放过）
+    if (!(ratio >= 4.5)) {
+      // WCAG 对 1.4.3 的说明：算出的对比度不得四舍五入。报出的值向下截到两位小数，保证不达标时一定小于要求值（4.4999 报 4.49，不报 4.5）
+      out.push({ pair, ratio: Number.isNaN(ratio) ? 0 : Math.floor(ratio * 100) / 100, required: 4.5 })
+    }
   }
   return out
 }

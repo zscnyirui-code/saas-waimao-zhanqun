@@ -17,7 +17,8 @@
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "lint": "biome check .",
+    "lint": "biome lint .",
+    "format:check": "biome format .",
     "format": "biome format --write .",
     "db:migrate": "pnpm --filter @platform/db run migrate",
     "db:test": "pnpm --filter @platform/db run test",
@@ -26,9 +27,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.0",
+    "modern-web-guidance": "1.0.0",
+    "tsx": "^4.23.0",
     "turbo": "^2.11.0",
     "typescript": "^7.0.0",
-    "tsx": "^4.23.0",
     "vitest": "^5.1.0"
   }
 }

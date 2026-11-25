@@ -1,0 +1,11 @@
+✓ eng backup create --label ENG-06 演练
+  备份目录：/Users/shao/外贸站群/.backups/trade-platform/BK-20261125-231428
+  排除的密钥类文件：（无）
+✓ eng backup verify /Users/shao/外贸站群/.backups/trade-platform/BK-20261125-231428
+✓ eng backup restore /Users/shao/外贸站群/.backups/trade-platform/BK-20261125-231428 --to /tmp/claude-501/eng-restore-drill-KRBbDm/project
+  事件日志：恢复出 569 条，与原项目一致
+✓ eng verify --root /tmp/claude-501/eng-restore-drill-KRBbDm/project
+✓ eng recover --root /tmp/claude-501/eng-restore-drill-KRBbDm/project
+✓ eng audit --root /tmp/claude-501/eng-restore-drill-KRBbDm/project
+
+演练通过：备份 /Users/shao/外贸站群/.backups/trade-platform/BK-20261125-231428 → 恢复到 /tmp/claude-501/eng-restore-drill-KRBbDm/project；恢复后的 verify、recover、audit 都通过。

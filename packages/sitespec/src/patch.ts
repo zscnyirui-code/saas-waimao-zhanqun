@@ -12,16 +12,18 @@ const pointer = z
   .max(600)
   .refine((p) => p === '' || p.startsWith('/'), 'must be a JSON Pointer')
 
+// RFC 6902 §4：操作对象里没有为该操作定义的成员必须忽略——所以用会丢掉多余成员的 z.object，而不是 strictObject。
 export const patchOpSchema = z.discriminatedUnion('op', [
-  z.strictObject({ op: z.literal('add'), path: pointer, value: z.unknown() }),
-  z.strictObject({ op: z.literal('remove'), path: pointer }),
-  z.strictObject({ op: z.literal('replace'), path: pointer, value: z.unknown() }),
-  z.strictObject({ op: z.literal('move'), from: pointer, path: pointer }),
-  z.strictObject({ op: z.literal('copy'), from: pointer, path: pointer }),
-  z.strictObject({ op: z.literal('test'), path: pointer, value: z.unknown() }),
+  z.object({ op: z.literal('add'), path: pointer, value: z.unknown() }),
+  z.object({ op: z.literal('remove'), path: pointer }),
+  z.object({ op: z.literal('replace'), path: pointer, value: z.unknown() }),
+  z.object({ op: z.literal('move'), from: pointer, path: pointer }),
+  z.object({ op: z.literal('copy'), from: pointer, path: pointer }),
+  z.object({ op: z.literal('test'), path: pointer, value: z.unknown() }),
 ])
 export type PatchOp = z.infer<typeof patchOpSchema>
-export const patchSchema = z.array(patchOpSchema).min(1).max(200)
+// 空补丁合法（RFC 6902 §3 没有至少一条的要求）：模型判断“这条指令不改页面”时给出的就是空补丁（C4-05）
+export const patchSchema = z.array(patchOpSchema).max(200)
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
 
@@ -115,7 +117,11 @@ export function applyPatch<T>(document: T, ops: readonly PatchOp[]): T {
         }
         break
       case 'move': {
-        if (op.path === op.from) break
+        // RFC 6902 §4.4：from 必须存在，即使它和 path 是同一个位置（这时移动等于不变）
+        if (op.path === op.from) {
+          getAt(doc, path, i)
+          break
+        }
         if (op.path.startsWith(`${op.from}/`)) fail(i, 'cannot move a value into itself')
         const value = removeAt(doc, parsePointer(op.from), i)
         doc = addAt(doc, path, value, i)
@@ -144,6 +150,9 @@ function blocksById(data: Pick<PageData, 'content'>, registry: BlockRegistry): M
   return map
 }
 
+/** 模型的补丁只许动区块列表和页面属性：/content、/root/props 本身（整体替换）及其下的位置。/contents、/root/propsX 这种前缀相同的不算。 */
+const isEditablePath = (p: string): boolean => p === '/content' || p.startsWith('/content/') || p === '/root/props' || p.startsWith('/root/props/')
+
 export interface GuardedPatchResult {
   data: PageData
   validation: PageValidation
@@ -154,11 +163,14 @@ export interface GuardedPatchResult {
  * details 里带原因，调用方据此让模型重试或告诉商户改不了。
  */
 export function applyGuardedPatch(page: PageData, ops: readonly PatchOp[], registry: BlockRegistry, opts: { lockedBlockIds?: readonly string[] } = {}): GuardedPatchResult {
-  for (const [i, op] of ops.entries()) {
-    const touched = [op.path, 'from' in op ? op.from : null].filter((p): p is string => p !== null)
-    for (const p of touched) if (!(p.startsWith('/content') || p.startsWith('/root/props/'))) fail(i, 'a patch may only touch /content and /root/props')
+  // 补丁来自模型，是不可信输入：先过结构校验，结构不对一律按 validation_failed 报（调用方据此重试，C4-08），不能先读 op.path 抛别的异常
+  const parsed = patchSchema.safeParse(ops)
+  if (!parsed.success) throw new AppError('validation_failed', 'invalid patch', { issues: parsed.error.issues })
+  for (const [i, op] of parsed.data.entries()) {
+    const touched = op.op === 'move' || op.op === 'copy' ? [op.path, op.from] : [op.path]
+    for (const p of touched) if (!isEditablePath(p)) fail(i, 'a patch may only touch /content and /root/props')
   }
-  const next = applyPatch(page, ops)
+  const next = applyPatch(page, parsed.data)
   const validation = validatePageData(next, registry)
   if (!validation.ok || !validation.data) throw new AppError('validation_failed', 'patched page is not valid', { issues: validation.issues.filter((x) => x.level === 'error') })
   const locked = opts.lockedBlockIds ?? []
