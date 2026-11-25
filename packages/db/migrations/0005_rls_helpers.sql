@@ -79,7 +79,12 @@ CREATE TABLE table_registry (
   note        text
 );
 COMMENT ON TABLE table_registry IS 'INTERNAL：迁移与登记用的内部表。每张业务表在建表的同一个迁移里登记一行。';
-SELECT app_secure_platform_table('table_registry');
+-- 内部表由迁移（表的所有者）写入，所以启用行级安全但不强制：所有者能写，应用角色里只有运营角色能读。
+-- 业务表（TENANT、PLATFORM）一律强制，所有者自己也读不到。
+ALTER TABLE table_registry ENABLE ROW LEVEL SECURITY;
+CREATE POLICY platform_read ON table_registry FOR SELECT TO app_platform USING (true);
+REVOKE ALL ON table_registry FROM PUBLIC, app_user, app_public, app_platform;
+GRANT SELECT ON table_registry TO app_platform;
 
 -- 基线里有三张平台表只做了授权、没有启用行级安全：补齐，使“每张业务表都强制行级安全”没有例外
 SELECT app_secure_platform_table('staff_account');
@@ -91,7 +96,8 @@ CREATE TABLE IF NOT EXISTS schema_migration (
   sha256     text NOT NULL,
   applied_at timestamptz NOT NULL DEFAULT now()
 );
-REVOKE ALL ON schema_migration FROM PUBLIC;
+ALTER TABLE schema_migration ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON schema_migration FROM PUBLIC, app_user, app_public, app_platform;
 
 INSERT INTO table_registry (table_name, kind, module, append_only, note) VALUES
   ('table_registry', 'INTERNAL', 'BASE', false, '表的登记簿'),

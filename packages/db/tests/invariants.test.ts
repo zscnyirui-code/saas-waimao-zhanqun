@@ -23,10 +23,8 @@ const kindOf = (name: string) => registry.find((r) => r.table_name === name)?.ki
 
 beforeAll(async () => {
   t = await createTestDb()
-  // table_registry 自己强制了行级安全，所有者也读不到；切到运营角色读
-  await t.admin.exec('SET ROLE app_platform')
+  // 登记簿是内部表：启用了行级安全但不强制，所有者（迁移）能读写
   registry = await q<Reg>('SELECT table_name, kind, module, append_only, public_read FROM table_registry ORDER BY table_name')
-  await t.admin.exec('RESET ROLE')
 })
 afterAll(async () => {
   await t.close()
@@ -53,6 +51,10 @@ describe('全库不变量', () => {
     )
     const bad = rows.filter((r) => kindOf(r.name) !== 'INTERNAL' && !(r.rls && r.force)).map((r) => r.name)
     expect(bad, '这些表没有启用或没有强制行级安全').toEqual([])
+    // 内部表只有迁移写，不强制；但也必须启用行级安全，并且只能是这两张
+    const internal = rows.filter((r) => kindOf(r.name) === 'INTERNAL')
+    expect(internal.map((r) => r.name).sort()).toEqual(['schema_migration', 'table_registry'])
+    expect(internal.filter((r) => !r.rls).map((r) => r.name), '内部表也要启用行级安全').toEqual([])
   })
 
   it('租户表有 tenant_id，商户角色的每条策略都限定在当前租户或当前用户', async () => {
@@ -159,6 +161,50 @@ describe('全库不变量', () => {
        WHERE table_schema = 'public' AND (column_name LIKE '%\\_minor' OR column_name LIKE '%\\_micros') AND data_type NOT IN ('bigint', 'integer')`,
     )
     expect(money.map((c) => `${c.table_name}.${c.column_name}:${c.data_type}`), '以 _minor / _micros 结尾的列必须是整数').toEqual([])
+  })
+
+  it('时间一律带时区：没有 timestamp without time zone 的列', async () => {
+    const cols = await q<{ table_name: string; column_name: string }>(
+      `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public' AND data_type = 'timestamp without time zone'`,
+    )
+    expect(cols.map((c) => `${c.table_name}.${c.column_name}`), '这些列要改成 timestamptz：不带时区的时间在不同驱动、不同机器上会被解释成不同的时刻').toEqual([])
+  })
+
+  it('各类进程的登录角色：能登录、不继承、什么表权限都没有，只能切到自己那几个角色', async () => {
+    const want: Record<string, string[]> = {
+      app_login: ['app_platform', 'app_public', 'app_user'],
+      app_login_admin: ['app_user'],
+      app_login_edge: ['app_public'],
+      app_login_ops: ['app_platform'],
+      app_login_worker: ['app_platform', 'app_user'],
+    }
+    const rows = await q<{ login: string; canlogin: boolean; inherit: boolean; super: boolean; bypass: boolean; createrole: boolean; settable: string[] | null; inheritable: number; grants: number }>(
+      `SELECT r.rolname::text AS login, r.rolcanlogin AS canlogin, r.rolinherit AS inherit, r.rolsuper AS super, r.rolbypassrls AS bypass, r.rolcreaterole AS createrole,
+              (SELECT array_agg(g.rolname::text ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid AND m.set_option) AS settable,
+              (SELECT count(*)::int FROM pg_auth_members m WHERE m.member = r.oid AND m.inherit_option) AS inheritable,
+              (SELECT count(*)::int FROM information_schema.role_table_grants t WHERE t.grantee = r.rolname AND t.table_schema = 'public') AS grants
+       FROM pg_roles r WHERE r.rolname LIKE 'app\_login%' ORDER BY 1`,
+    )
+    expect(rows.map((r) => r.login)).toEqual(Object.keys(want).sort())
+    for (const r of rows) {
+      expect({ login: r.login, canlogin: r.canlogin, inherit: r.inherit, super: r.super, bypass: r.bypass, createrole: r.createrole, inheritable: r.inheritable, grants: r.grants }).toEqual({
+        login: r.login, canlogin: true, inherit: false, super: false, bypass: false, createrole: false, inheritable: 0, grants: 0,
+      })
+      expect(r.settable ?? [], `${r.login} 可切换的角色`).toEqual(want[r.login])
+    }
+  })
+
+  it('库所有者能切到三个角色做数据修复，但不继承它们的权限', async () => {
+    const rows = await q<{ role: string; inherit: boolean; set: boolean }>(
+      `SELECT g.rolname::text AS role, bool_or(m.inherit_option) AS inherit, bool_or(m.set_option) AS set
+       FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid JOIN pg_roles o ON o.oid = m.member
+       WHERE o.rolname = session_user AND g.rolname IN ('app_user', 'app_public', 'app_platform') GROUP BY 1 ORDER BY 1`,
+    )
+    expect(rows).toEqual([
+      { role: 'app_platform', inherit: false, set: true },
+      { role: 'app_public', inherit: false, set: true },
+      { role: 'app_user', inherit: false, set: true },
+    ])
   })
 
   it('三个行级安全角色不能登录、不是超级用户、不能绕过行级安全；登录角色不继承权限', async () => {

@@ -8,9 +8,8 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 76 |
-| 就绪 | 5 |
-| 进行中 | 2 |
-| 待审查 | 1 |
+| 就绪 | 4 |
+| 进行中 | 4 |
 | 已完成 | 2 |
 
 需求覆盖：本轮 596 个功能点，已验证 0，已验收 0，覆盖率 0.0%。已实现待验证 0。
@@ -19,6 +18,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000009 | 2026-11-25T18:58:58.872Z | manual |  | 文档修正：沙盒内可以直接提交 Git；检查点技能同步更新；压缩后恢复流程核对无差异 |
 | CP-000008 | 2026-11-25T18:58:07.824Z | recover |  | 恢复前保全未提交改动 |
 | CP-000007 | 2026-11-25T18:54:53.370Z | pre_compact |  | 上下文压缩前自动保存 |
 | CP-000006 | 2026-11-25T18:53:36.761Z | work_unit |  | 恢复验收 35 项全过（独立测试查出并修复 2 处缺陷）；会话 Hooks；全库不变量测试；数据库约定、架构、需求文档；真实项目的备份恢复与服务崩溃演练已预演通过 |
@@ -32,6 +32,9 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000014 | 2026-11-25T19:44:07.633Z | FRZ-03 | db-real-pg18 | pass | node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test |
+| TR-000013 | 2026-11-25T19:43:59.045Z | FRZ-03 | db-typecheck | pass | pnpm --filter @platform/db run typecheck |
+| TR-000012 | 2026-11-25T19:43:58.192Z | FRZ-03 | db-pglite-bridge | pass | pnpm --filter @platform/db run test |
 | TR-000011 | 2026-11-25T18:51:00.418Z | ENG-01 | recovery-acceptance-R01-R12 | pass | node --test tools/eng/tests/recovery-acceptance.test.mjs |
 | TR-000010 | 2026-11-25T18:44:53.534Z | ENG-05 | stack-heartbeat | pass | node -e "\nconst fs=require('fs');const s=JSON.parse(fs.readFileSync('.eng/runtime/services.json','utf8'));const age=(Date.now()-Date.parse(s.updated_at))/1000;\nconst pg=s.services.find(x=>x.name==='postgres'),mg=s.services.find(x=>x.name==='migrate');\nconsole.log('心跳',age.toFixed(1)+' 秒前；postgres',pg&&pg.status,pg&&pg.detail,'；migrate',mg&&mg.status,mg&&mg.detail);\nif(!(age<15&&pg&&pg.status==='running'&&mg&&mg.status==='done'))process.exit(1)" |
 | TR-000009 | 2026-11-25T18:44:53.389Z | ENG-04 | hooks-selfcheck | pass | node tools/accept/check-engineering.mjs hooks launch |
@@ -39,7 +42,4 @@
 | TR-000007 | 2026-11-25T18:39:34.524Z | FRZ-03 | db-pglite | pass | pnpm --filter @platform/db run test |
 | TR-000006 | 2026-11-25T18:39:24.980Z | FRZ-03 | db-real-pg18 | pass | node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test |
 | TR-000005 | 2026-11-25T18:39:12.471Z | FRZ-03 | db-real-pg18 | pass | node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test |
-| TR-000004 | 2026-11-25T18:39:04.279Z | FRZ-03 | db-pglite | pass | pnpm --filter @platform/db run test |
-| TR-000003 | 2026-11-25T18:39:01.276Z | FRZ-02 | spec-import | pass | sh -c "node tools/accept/check-links.mjs docs/spec && test \"$(ls docs/spec/modules \| wc -l \| tr -d \" \")\" = 60 && test \"$(ls docs/spec/lines \| wc -l \| tr -d \" \")\" = 19 && test \"$(ls docs/spec/later \| wc -l \| tr -d \" \")\" = 9 && cmp -s docs/spec/manifest.json claude/任务卡/manifest.json && echo \"60 个模块卡、19 张线卡、9 张以后再做的卡、manifest 与原件一致\"" |
-| TR-000002 | 2026-11-25T18:39:00.965Z | FRZ-01 | toolchain | pass | sh -c "node_modules/.bin/tsc --version && node_modules/.bin/biome --version && node_modules/.bin/vitest --version && node_modules/.bin/turbo --version && pnpm --filter @platform/db run typecheck" |
 <!-- eng:auto:end -->

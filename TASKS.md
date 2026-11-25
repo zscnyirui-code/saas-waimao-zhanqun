@@ -7,34 +7,29 @@
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 76 |
-| 就绪（ready） | 5 |
-| 进行中（in_progress） | 2 |
+| 就绪（ready） | 4 |
+| 进行中（in_progress） | 4 |
 | 已中断（interrupted） | 0 |
-| 待审查（under_review） | 1 |
+| 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 0 |
 | 已通过（passed） | 0 |
 | 已完成（completed） | 2 |
 
-## 进行中（in_progress）· 2
+## 进行中（in_progress）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 | TR-000011 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010 |  |
+| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000012、TR-000013、TR-000014 |  |
+| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  | lead-f2fa22a5 |  |  |
 
-## 待审查（under_review）· 1
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000005、TR-000006、TR-000007 |  |
-
-## 就绪（ready）· 5
+## 就绪（ready）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  |  |  |  |
 | FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 |  |  |  |
 | M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点） | module | P0 | FRZ-01 | J1 |  |  |  |
 | M-J2 | 模块 J2 多模型协作规程（R1，9 个功能点） | module | P0 | FRZ-02 | J2 |  |  |  |

@@ -3,6 +3,7 @@
 //   asTenant   → 角色 app_user：只看得见 app.tenant_id 指定的租户
 //   asPublic   → 角色 app_public：买家端，只能读已发布内容、写入询盘
 //   asPlatform → 角色 app_platform：运营台，可跨租户；调用方必须给出员工与理由，由业务层写审计日志
+// 一个进程只开放它用得到的入口（买家端进程只有 asPublic），其余入口调用即报错。
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type { Driver, Queryable } from './driver.ts'
 
@@ -22,7 +23,8 @@ export interface PlatformCtx {
   /** 只操作某一个租户时填上，策略里可据此进一步收紧 */
   tenantId?: string | null
 }
-export type DbRole = 'app_user' | 'app_public' | 'app_platform'
+export const DB_ROLES = ['app_user', 'app_public', 'app_platform'] as const
+export type DbRole = (typeof DB_ROLES)[number]
 
 export interface Tx extends Queryable {
   readonly role: DbRole
@@ -31,7 +33,8 @@ export interface Tx extends Queryable {
 }
 
 export interface Db {
-  readonly driver: Driver
+  /** 这个入口开放了哪些角色 */
+  readonly roles: readonly DbRole[]
   asTenant<T>(ctx: TenantCtx, fn: (tx: Tx) => Promise<T>): Promise<T>
   asPublic<T>(ctx: PublicCtx, fn: (tx: Tx) => Promise<T>): Promise<T>
   asPlatform<T>(ctx: PlatformCtx, fn: (tx: Tx) => Promise<T>): Promise<T>
@@ -43,36 +46,52 @@ function assertUuid(v: string, what: string): string {
   return v.toLowerCase()
 }
 
-export function createDb(driver: Driver): Db {
-  const active = new AsyncLocalStorage<true>()
+export interface CreateDbOptions {
+  /** 这个进程允许用的角色；不传则三个都允许（测试与本机的全功能进程） */
+  roles?: readonly DbRole[]
+}
+
+export function createDb(driver: Driver, opts: CreateDbOptions = {}): Db {
+  const roles = Object.freeze([...(opts.roles ?? DB_ROLES)])
+  // 标记“当前异步上下文里正开着一个事务”。存的是对象：事务一结束就置 done，
+  // 这样事务回调里启动的后续异步工作（定时器等）不会一直被当成“还在事务里”。
+  const active = new AsyncLocalStorage<{ done: boolean }>()
 
   async function scoped<T>(
     role: DbRole,
     settings: { tenantId: string | null; userId: string | null; staffId: string | null; reason: string | null },
     fn: (tx: Tx) => Promise<T>,
   ): Promise<T> {
-    if (active.getStore()) {
+    if (!roles.includes(role)) throw new Error(`这个进程没有开放数据库角色 ${role}`)
+    const current = active.getStore()
+    if (current && !current.done) {
       // 嵌套会在 PGlite 上死锁，在真实库上会悄悄换成另一个连接、破坏事务语义
       throw new Error('不允许在数据库事务里再开一个带上下文的事务；请把 tx 传下去')
     }
-    return active.run(true, () =>
-      driver.transaction(async (q) => {
-        // 角色名是常量，不接受外部输入
-        await q.query(`SET LOCAL ROLE ${role}`)
-        await q.query(
-          `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
-                  set_config('app.staff_id', $3, true), set_config('app.access_reason', $4, true)`,
-          [settings.tenantId ?? '', settings.userId ?? '', settings.staffId ?? '', settings.reason ?? ''],
-        )
-        const tx: Tx = { role, tenantId: settings.tenantId, userId: settings.userId, query: q.query.bind(q) }
-        return fn(tx)
-      }),
-    )
+    const marker = { done: false }
+    return active.run(marker, async () => {
+      try {
+        return await driver.transaction(async (q) => {
+          // 角色名是常量，不接受外部输入
+          await q.query(`SET LOCAL ROLE ${role}`)
+          await q.query(
+            `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
+                    set_config('app.staff_id', $3, true), set_config('app.access_reason', $4, true)`,
+            [settings.tenantId ?? '', settings.userId ?? '', settings.staffId ?? '', settings.reason ?? ''],
+          )
+          // q 在事务结束时由驱动置为失效，tx 带出回调之后再用会直接报错
+          const tx: Tx = { role, tenantId: settings.tenantId, userId: settings.userId, query: (text, params) => q.query(text, params) }
+          return await fn(tx)
+        })
+      } finally {
+        marker.done = true
+      }
+    })
   }
 
   // 三个入口都是 async：参数校验失败也以 rejected Promise 的形式返回，调用方只需要处理一种错误路径
   return {
-    driver,
+    roles,
     async asTenant(ctx, fn) {
       const tenantId = assertUuid(ctx.tenantId, 'tenantId')
       const userId = ctx.userId ? assertUuid(ctx.userId, 'userId') : null

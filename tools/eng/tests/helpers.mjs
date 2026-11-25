@@ -12,7 +12,7 @@
 // - `figma upsert` 的 `--json` 是带值的选项，请用 runText()（它不会再追加全局的 --json）。
 
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -140,6 +140,116 @@ export function runEng(root, args, { env, input, json = false, cwd, timeout = 12
     spawnError: r.error ? String(r.error.message ?? r.error) : null,
     args: full,
   };
+}
+
+/**
+ * 拼出 cli.mjs 之后的完整参数：<args…> --root <root> [--json]。
+ * 参数里出现 `--` 时，全局选项插在它之前（与 runEng 的拼法相同）。
+ */
+export function engArgv(root, args, { json = false } = {}) {
+  const absRoot = assertInTmp(root);
+  const list = args.map(String);
+  const globalOpts = ['--root', absRoot, ...(json ? ['--json'] : [])];
+  const dd = list.indexOf('--');
+  return dd === -1 ? [...list, ...globalOpts] : [...list.slice(0, dd), ...globalOpts, ...list.slice(dd)];
+}
+
+/**
+ * 异步起一个 eng 子进程，不等它结束就返回（并发与崩溃用例用）。命令行的拼法与 runEng 相同。
+ *
+ * 返回 {pid, args, done, kill, exited}：
+ * - done            ：Promise，子进程结束（或启动失败）后兑现为与 runEng 同形状的结果
+ *                     {code, json, stdout, stderr, signal, spawnError, args}，另加 {pid, timedOut}；永不拒绝。
+ * - kill(signal)    ：给子进程发信号（默认 SIGKILL），返回是否发出；子进程已结束时返回 false。
+ * - exited()        ：子进程是否已经结束。
+ *
+ * timeout 只是防止用例挂死的保险（到点 SIGKILL，结果里 timedOut=true），不是被测行为的一部分。
+ */
+export function spawnEng(root, args, { env, json = false, cwd, timeout = 120_000 } = {}) {
+  const absRoot = assertInTmp(root);
+  const full = engArgv(absRoot, args, { json });
+  const workdir = cwd ?? (fs.existsSync(absRoot) ? absRoot : path.dirname(absRoot));
+  const child = spawn(process.execPath, [CLI, ...full], {
+    cwd: workdir,
+    env: childEnv(env),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+
+  let stdout = '';
+  let stderr = '';
+  let finished = false;
+  let timedOut = false;
+  let spawnError = null;
+  let exitInfo = null;
+  child.stdout?.setEncoding('utf8');
+  child.stderr?.setEncoding('utf8');
+  child.stdout?.on('data', (d) => {
+    stdout += d;
+  });
+  child.stderr?.on('data', (d) => {
+    stderr += d;
+  });
+
+  const done = new Promise((resolve) => {
+    let guard = null;
+    let grace = null;
+    const finish = (code, signal) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(guard);
+      clearTimeout(grace);
+      let parsed = null;
+      try {
+        parsed = JSON.parse(stdout);
+      } catch {
+        parsed = null;
+      }
+      resolve({
+        code: code ?? null,
+        json: parsed,
+        stdout,
+        stderr,
+        signal: signal ?? null,
+        spawnError,
+        args: full,
+        pid: child.pid ?? null,
+        timedOut,
+      });
+    };
+    guard = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+      // 进程已死但输出管道被别的进程占着不关时，也不能让用例一直挂着。
+      grace = setTimeout(() => finish(exitInfo?.code ?? null, exitInfo?.signal ?? 'SIGKILL'), 2_000);
+    }, timeout);
+    child.on('error', (e) => {
+      spawnError = String(e?.message ?? e);
+      if (child.pid === undefined) finish(null, null);
+    });
+    child.on('exit', (code, signal) => {
+      exitInfo = { code, signal };
+    });
+    child.on('close', (code, signal) => finish(code, signal));
+  });
+
+  return {
+    pid: child.pid ?? null,
+    args: full,
+    done,
+    kill: (signal = 'SIGKILL') => (finished || exitInfo !== null ? false : child.kill(signal)),
+    exited: () => finished || exitInfo !== null,
+  };
+}
+
+/**
+ * 等若干毫秒的真实时间。只给并发 / 崩溃用例“挑一个时刻”用；
+ * 不许用它去等被测程序的超时（ttl、锁失效一律用 ENG_NOW 推进）。
+ */
+export function pause(ms) {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 /** 在临时目录里的某个目录执行 git。默认失败即抛错；{check:false} 时返回退出码由调用方判断。 */
@@ -376,4 +486,46 @@ export function eventLines(root) {
   const file = path.join(assertInTmp(root), '.eng', 'events.jsonl');
   if (!fs.existsSync(file)) return [];
   return fs.readFileSync(file, 'utf8').split('\n').filter((l) => l.length > 0);
+}
+
+/**
+ * 不借助被测程序，独立按规格 §2.1 核对事件日志：
+ * - 每行一个 JSON，文件以换行结束（否则最后一行是半行）；
+ * - seq 从 1 开始连续递增；
+ * - prev 等于上一条的 hash（第一条是 64 个 0）；
+ * - hash = sha256( prev + "\n" + canonical({seq,ts,type,actor,session,data}) )。
+ * 返回 {count, head, problems:[文字说明]}；count 是行数，head 是最后一条事件的 hash（没有事件时为 null）。
+ */
+export function checkEventChain(root) {
+  const file = path.join(assertInTmp(root), '.eng', 'events.jsonl');
+  if (!fs.existsSync(file)) return { count: 0, head: null, problems: ['events.jsonl 不存在'] };
+  const text = fs.readFileSync(file, 'utf8');
+  const problems = [];
+  if (text.length > 0 && !text.endsWith('\n')) problems.push('最后一行没有以换行结束（半行）');
+  const lines = text.split('\n').filter((l) => l.length > 0);
+  let prev = '0'.repeat(64);
+  let head = null;
+  let n = 0;
+  for (const line of lines) {
+    n += 1;
+    let e = null;
+    try {
+      e = JSON.parse(line);
+    } catch {
+      e = null;
+    }
+    if (e === null || typeof e !== 'object') {
+      problems.push(`第 ${n} 行不是合法的 JSON 对象`);
+      break;
+    }
+    if (e.seq !== n) problems.push(`第 ${n} 行的 seq 是 ${JSON.stringify(e.seq)}，应为 ${n}（seq 从 1 开始连续递增）`);
+    if (e.prev !== prev) problems.push(`第 ${n} 行的 prev 与上一条的 hash 不衔接`);
+    const expected = sha256(
+      `${e.prev}\n${canonical({ seq: e.seq, ts: e.ts, type: e.type, actor: e.actor, session: e.session, data: e.data })}`,
+    );
+    if (e.hash !== expected) problems.push(`第 ${n} 行的 hash 与按 §2.1 重算的结果不一致`);
+    prev = typeof e.hash === 'string' ? e.hash : prev;
+    head = prev;
+  }
+  return { count: lines.length, head, problems };
 }

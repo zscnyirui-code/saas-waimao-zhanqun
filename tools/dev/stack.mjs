@@ -55,15 +55,48 @@ function heartbeat() {
   }
   try { writeAtomic(HEARTBEAT, JSON.stringify(body, null, 2)) } catch {}
 }
+/** 集群一旦建好就不能自动重生的密钥：数据库超级用户口令、字段加密密钥 */
+const BOUND_KEYS = ['pg_superuser_password', 'field_encryption_key']
+const SECRET_KEYS = ['pg_superuser_password', 'pg_owner_password', 'pg_app_password', 'pg_edge_password', 'pg_admin_password', 'pg_ops_password', 'pg_worker_password', 'session_secret', 'field_encryption_key']
 function loadSecrets() {
   let s = {}
-  try { s = JSON.parse(fs.readFileSync(SECRETS, 'utf8')) } catch {}
+  if (fs.existsSync(SECRETS)) {
+    // 文件在、却读不出来：绝不能当它不存在而整份重新生成——那会让已有的数据库连不上、已加密的字段再也解不开
+    try { s = JSON.parse(fs.readFileSync(SECRETS, 'utf8')) } catch (e) {
+      throw new Error(`.data/secrets.json 存在但读不出来或不是合法的 JSON（${e.message}）。请修好它或从备份恢复；本进程不会覆盖它。`)
+    }
+    if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('.data/secrets.json 的内容不是一个对象。请修好它或从备份恢复；本进程不会覆盖它。')
+  }
+  const clusterExists = fs.existsSync(path.join(PG_DATA, 'PG_VERSION'))
+  const lost = BOUND_KEYS.filter((k) => !s[k])
+  if (clusterExists && lost.length) {
+    throw new Error(`数据库目录 .data/pg 已经存在，但 .data/secrets.json 里缺少 ${lost.join('、')}。这些值不能重新生成（旧数据会连不上或解不开）：请从备份恢复 secrets.json。`)
+  }
   let changed = false
-  for (const k of ['pg_superuser_password', 'pg_owner_password', 'pg_app_password', 'session_secret', 'field_encryption_key']) {
+  for (const k of SECRET_KEYS) {
     if (!s[k]) { s[k] = crypto.randomBytes(32).toString('base64url'); changed = true }
   }
-  if (changed) { fs.mkdirSync(DATA, { recursive: true }); writeAtomic(SECRETS, JSON.stringify(s, null, 2)); fs.chmodSync(SECRETS, 0o600) }
+  if (changed) {
+    fs.mkdirSync(DATA, { recursive: true })
+    const tmp = `${SECRETS}.tmp-${process.pid}`
+    fs.writeFileSync(tmp, JSON.stringify(s, null, 2), { mode: 0o600 })
+    fs.renameSync(tmp, SECRETS)
+  }
+  // 每次启动都核对权限：只有本人可读写
+  if ((fs.statSync(SECRETS).mode & 0o077) !== 0) fs.chmodSync(SECRETS, 0o600)
   return s
+}
+/** 本地算出 SCRAM-SHA-256 口令摘要：发给数据库的是摘要，明文口令不进 SQL、不进日志（与 packages/db/src/scram.ts 同一算法） */
+function scramVerifier(password, salt = crypto.randomBytes(16), iterations = 4096) {
+  const salted = crypto.pbkdf2Sync(password.normalize('NFKC'), salt, iterations, 32, 'sha256')
+  const clientKey = crypto.createHmac('sha256', salted).update('Client Key').digest()
+  const storedKey = crypto.createHash('sha256').update(clientKey).digest()
+  const serverKey = crypto.createHmac('sha256', salted).update('Server Key').digest()
+  return `SCRAM-SHA-256$${iterations}:${salt.toString('base64')}$${storedKey.toString('base64')}:${serverKey.toString('base64')}`
+}
+function scramMatches(verifier, password) {
+  const m = /^SCRAM-SHA-256\$(\d+):([A-Za-z0-9+/=]+)\$/.exec(verifier || '')
+  return !!m && scramVerifier(password, Buffer.from(m[2], 'base64'), Number(m[1])) === verifier
 }
 function portOpen(port, host = '127.0.0.1', timeout = 800) {
   return new Promise((resolve) => {
@@ -79,10 +112,22 @@ async function waitPort(port, ms) {
 }
 function pgEnv(secrets, user = 'postgres') {
   const pw = user === 'postgres' ? secrets.pg_superuser_password : user === 'app_owner' ? secrets.pg_owner_password : secrets.pg_app_password
-  return { ...process.env, PGPASSWORD: pw, PGHOST: '127.0.0.1', PGPORT: String(PGPORT), PGUSER: user, LC_ALL: 'C', TZ: 'UTC' }
+  // PGREQUIREAUTH：对方不用 SCRAM 认证就不连，免得把口令明文交给一个冒名占着端口的程序
+  return { ...process.env, PGPASSWORD: pw, PGHOST: '127.0.0.1', PGPORT: String(PGPORT), PGUSER: user, PGREQUIREAUTH: 'scram-sha-256', LC_ALL: 'C', TZ: 'UTC' }
 }
+/** SQL 经标准输入交给 psql，不放在命令行参数里；出错信息用简略格式，不带出语句上下文 */
 function psql(secrets, db, sql, user = 'postgres') {
-  return spawnSync(path.join(PG_BIN, 'psql'), ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, '-At', '-c', sql], { env: pgEnv(secrets, user), encoding: 'utf8' })
+  return spawnSync(path.join(PG_BIN, 'psql'), ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=terse', '-d', db, '-At', '-f', '-'], { env: pgEnv(secrets, user), encoding: 'utf8', input: sql })
+}
+/** 端口上的监听者是不是我们自己的数据库：比对数据目录里的 postmaster.pid（第 1 行进程号，第 4 行端口） */
+function ownPostmasterAlive() {
+  try {
+    const lines = fs.readFileSync(path.join(PG_DATA, 'postmaster.pid'), 'utf8').split('\n')
+    const pid = Number(lines[0]); const port = Number(lines[3])
+    if (!Number.isInteger(pid) || pid <= 0 || port !== PGPORT) return false
+    process.kill(pid, 0)
+    return true
+  } catch { return false }
 }
 function lit(s) { return `'${String(s).replace(/'/g, "''")}'` }
 
@@ -94,7 +139,11 @@ async function startPostgres(secrets) {
   }
   fs.mkdirSync(LOG_DIR, { recursive: true })
   if (await portOpen(PGPORT)) {
-    s.status = 'external'; s.detail = `端口 ${PGPORT} 上已有数据库在运行，本进程不接管`; log('postgres', s.detail)
+    if (!ownPostmasterAlive()) {
+      // 不认识的程序占着端口：不向它发送任何口令
+      s.status = 'failed'; s.detail = `端口 ${PGPORT} 被别的程序占用，而且不是本项目 .data/pg 的数据库；换端口（PGPORT）或先停掉它`; log('postgres', s.detail); return false
+    }
+    s.status = 'external'; s.detail = `端口 ${PGPORT} 上是上一次留下的本项目数据库，本进程不接管它的生命周期`; log('postgres', s.detail)
   } else {
     if (!fs.existsSync(path.join(PG_DATA, 'PG_VERSION'))) {
       log('postgres', '首次启动：初始化数据目录 .data/pg')
@@ -110,15 +159,26 @@ async function startPostgres(secrets) {
     s.status = 'running'; s.detail = ''
   }
   // 库与角色（幂等）。应用连接用的角色与行级安全角色由 packages/db 的迁移负责。
+  // 库所有者：跑迁移、建测试库。不是超级用户。口令只在变了的时候才改，发过去的是摘要。
+  const current = psql(secrets, 'postgres', "SELECT coalesce((SELECT rolpassword FROM pg_authid WHERE rolname = 'app_owner'), '')")
+  if (current.status !== 0) { log('postgres', '读不到角色信息：' + (current.stderr || '').trim()); s.detail = '连不上数据库'; return false }
+  const ownerPassword = scramMatches((current.stdout || '').trim(), secrets.pg_owner_password) ? '' : ` PASSWORD '${scramVerifier(secrets.pg_owner_password)}'`
   const steps = [
-    // 库所有者：跑迁移、建测试库。不是超级用户
-    ['postgres', `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='app_owner') THEN CREATE ROLE app_owner LOGIN CREATEROLE CREATEDB PASSWORD ${lit(secrets.pg_owner_password)}; ELSE ALTER ROLE app_owner LOGIN CREATEROLE CREATEDB PASSWORD ${lit(secrets.pg_owner_password)}; END IF; END $$;`],
-    // 角色是整个集群共用的：如果行级安全角色已经被别的身份建过，让库所有者能管理它们，否则迁移里的授权会失败
-    ['postgres', `DO $$ DECLARE r text; BEGIN FOREACH r IN ARRAY ARRAY['app_user','app_public','app_platform','app_login'] LOOP IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN EXECUTE format('GRANT %I TO app_owner WITH ADMIN OPTION', r); END IF; END LOOP; END $$;`],
+    ['postgres', `DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='app_owner') THEN CREATE ROLE app_owner LOGIN CREATEROLE CREATEDB${ownerPassword}; ELSE ALTER ROLE app_owner LOGIN CREATEROLE CREATEDB NOSUPERUSER NOBYPASSRLS${ownerPassword}; END IF; END $$;`],
+    // 角色是整个集群共用的。PG16 起，角色是谁建的会影响库所有者自动得到哪些资格；这里把选项写全，
+    // 不管角色当初由谁创建，结果都一样：所有者能管理它们、能切到三个行级安全角色，但不继承任何权限。
+    ['postgres', `DO $$ DECLARE r text; BEGIN
+      FOREACH r IN ARRAY ARRAY['app_user','app_public','app_platform'] LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN EXECUTE format('GRANT %I TO app_owner WITH ADMIN OPTION, INHERIT FALSE, SET TRUE', r); END IF;
+      END LOOP;
+      FOR r IN SELECT rolname FROM pg_roles WHERE rolname = 'app_login' OR rolname LIKE 'app!_login!_%' ESCAPE '!' LOOP
+        EXECUTE format('GRANT %I TO app_owner WITH ADMIN OPTION, INHERIT FALSE, SET FALSE', r);
+      END LOOP;
+    END $$;`],
     // 新建的库（包括测试时临时建的库）都自带 pgvector
     ['template1', 'CREATE EXTENSION IF NOT EXISTS vector'],
   ]
-  for (const [db, sql] of steps) { const r = psql(secrets, db, sql); if (r.status !== 0) { log('postgres', '建角色失败：' + (r.stderr || '').trim()); s.detail = '建角色失败'; return s.status !== 'failed' } }
+  for (const [db, sql] of steps) { const r = psql(secrets, db, sql); if (r.status !== 0) { log('postgres', '建角色失败：' + (r.stderr || '').trim()); s.detail = '建角色失败'; return false } }
   const exists = psql(secrets, 'postgres', `SELECT 1 FROM pg_database WHERE datname=${lit(DB_NAME)}`)
   if ((exists.stdout || '').trim() !== '1') {
     const r = psql(secrets, 'postgres', `CREATE DATABASE "${DB_NAME}" OWNER app_owner`)
@@ -153,9 +213,11 @@ function runMigrations(secrets) {
   const script = path.join(ROOT, 'packages', 'db', 'scripts', 'migrate.ts')
   const s = svc('migrate', 'job')
   if (!fs.existsSync(script)) { s.status = 'skipped'; s.detail = 'packages/db 还没有迁移脚本'; return true }
-  const env = { ...process.env, DATABASE_URL: `postgres://app_owner:${encodeURIComponent(secrets.pg_owner_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
-    PG_SUPERUSER_URL: `postgres://postgres:${encodeURIComponent(secrets.pg_superuser_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
-    PG_APP_PASSWORD: secrets.pg_app_password }
+  // 迁移只拿到库所有者的连接串和各登录角色的口令；超级用户的口令不给它
+  const env = { ...process.env, DATABASE_OWNER_URL: `postgres://app_owner:${encodeURIComponent(secrets.pg_owner_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
+    PG_APP_PASSWORD: secrets.pg_app_password, PG_EDGE_PASSWORD: secrets.pg_edge_password, PG_ADMIN_PASSWORD: secrets.pg_admin_password,
+    PG_OPS_PASSWORD: secrets.pg_ops_password, PG_WORKER_PASSWORD: secrets.pg_worker_password }
+  for (const k of ['DATABASE_URL', 'PLATFORM_DB_ONLY_RANGE', 'PGPASSWORD']) env[k] = undefined
   const r = spawnSync(process.execPath, [script, 'up', '--json'], { cwd: ROOT, env, encoding: 'utf8' })
   ;(r.stderr || '').split('\n').filter(Boolean).slice(-40).forEach((l) => log('migrate', l))
   s.started_at = now()
@@ -180,6 +242,13 @@ function runMigrations(secrets) {
 }
 
 // ---------- 应用进程 ----------
+const DB_LOGINS = {
+  edge: { role: 'app_login_edge', secret: 'pg_edge_password' },
+  admin: { role: 'app_login_admin', secret: 'pg_admin_password' },
+  ops: { role: 'app_login_ops', secret: 'pg_ops_password' },
+  worker: { role: 'app_login_worker', secret: 'pg_worker_password' },
+  all: { role: 'app_login', secret: 'pg_app_password' },
+}
 function loadApps() {
   try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')).apps || [] } catch { return [] }
 }
@@ -189,8 +258,12 @@ function startApp(def, secrets) {
   if (!fs.existsSync(path.join(cwd, 'package.json'))) { s.status = 'skipped'; s.detail = `${def.cwd} 还不存在`; return }
   const env = { ...process.env, NODE_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1', TURBO_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1',
     APP_PROFILE: 'local', PORT: String(def.port), PGPORT: String(PGPORT),
-    DATABASE_URL: `postgres://app_login:${encodeURIComponent(secrets.pg_app_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
     SESSION_SECRET: secrets.session_secret, FIELD_ENCRYPTION_KEY: secrets.field_encryption_key, ...(def.env || {}) }
+  // 每类进程用自己的登录角色连库（packages/db/src/connect.ts 的 DB_ENTRIES）；不需要数据库的应用不给连接串
+  const login = DB_LOGINS[def.db]
+  if (def.db && !login) { s.status = 'failed'; s.detail = `stack.config.json 里 ${def.name} 的 db 写法不对：${def.db}`; return }
+  if (login) { env.DB_ENTRY = def.db; env.DATABASE_URL = `postgres://${login.role}:${encodeURIComponent(secrets[login.secret])}@127.0.0.1:${PGPORT}/${DB_NAME}` }
+  for (const k of ['DATABASE_OWNER_URL', 'PGPASSWORD']) env[k] = undefined
   const launch = () => {
     const p = spawn(def.cmd, def.args || [], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
     s.proc = p; s.pid = p.pid; s.started_at = now(); s.status = 'starting'
@@ -258,7 +331,8 @@ async function stopAll(server) {
 
 async function main() {
   fs.mkdirSync(LOG_DIR, { recursive: true }); fs.mkdirSync(RUNTIME, { recursive: true })
-  const secrets = loadSecrets()
+  let secrets
+  try { secrets = loadSecrets() } catch (e) { process.stderr.write(`stack | ${e.message}\n`); process.exit(1) }
   const server = serve()
   process.on('SIGTERM', () => stopAll(server)); process.on('SIGINT', () => stopAll(server)); process.on('SIGHUP', () => stopAll(server))
   setInterval(heartbeat, 5000).unref?.(); heartbeat()
@@ -268,7 +342,7 @@ async function main() {
   heartbeat()
   for (const def of loadApps()) {
     if (ONLY.length && !ONLY.includes(def.name)) continue
-    if (def.needs_db && !(pgOk && migOk)) { const s = svc(def.name, 'app', { port: def.port }); s.status = 'skipped'; s.detail = '数据库未就绪'; continue }
+    if ((def.needs_db || def.db) && !(pgOk && migOk)) { const s = svc(def.name, 'app', { port: def.port }); s.status = 'skipped'; s.detail = '数据库未就绪'; continue }
     startApp(def, secrets)
   }
   heartbeat()

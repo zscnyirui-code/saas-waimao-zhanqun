@@ -279,18 +279,30 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000010": {
+      "commit_requested": true,
+      "id": "CP-000010",
+      "note": "数据层按独立审查的 21 条发现修复：事务句柄失效、提交与残留校验、测试身份对齐线上、每类进程一个登录角色、迁移器加固、口令发摘要；沙盒两种引擎 83 项与真实库 59 项通过，15 个变异全被抓到；新增 packages/core（权限矩阵、状态机、金额、事实、事件）",
+      "saved_at": "2026-11-25T19:45:06.023Z",
+      "seq": 528,
+      "sha256": "8d4d884fead9936ae53e411dfe663668c000d95026654ad4ff08c42a445278f5",
+      "task": "FRZ-03",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 11,
     "BK": 1,
-    "CP": 9,
-    "TR": 11
+    "CP": 10,
+    "TR": 14
   },
   "db": {
-    "migrated_at": "2026-11-25T18:37:52.806Z",
-    "migration_version": "0004_roles.sql",
-    "updated_at": "2026-11-25T18:37:52.849Z"
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
   },
   "env": {
     "arch": "arm64",
@@ -317,7 +329,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "c84b936433908f9ad54a25cbeaa8bb520637b250470946b0badec9a1aeca422e",
+  "head": "0e610c3dee26a9c21938886a1ad6225075f9f34e296048108db43ad63ac21fe6",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10026,7 +10038,7 @@
     }
   },
   "schema": 1,
-  "seq": 521,
+  "seq": 528,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10495,7 +10507,7 @@
     },
     "FRZ-03": {
       "accept": "基线脚本的 17 项断言在 PGlite 与真实 PostgreSQL 18 上都通过；迁移器的失败回滚、防篡改有测试",
-      "attempts": 1,
+      "attempts": 2,
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:04.122Z",
       "deps": [
@@ -10505,18 +10517,21 @@
         "TR-000004",
         "TR-000005",
         "TR-000006",
-        "TR-000007"
+        "TR-000007",
+        "TR-000012",
+        "TR-000013",
+        "TR-000014"
       ],
       "fps": [],
       "id": "FRZ-03",
-      "in_progress_since": "2026-11-25T18:39:01.478Z",
+      "in_progress_since": "2026-11-25T19:43:53.415Z",
       "kind": "freeze",
       "module": "J1",
       "notes": [],
       "priority": "P0",
-      "status": "under_review",
+      "status": "in_progress",
       "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）",
-      "updated_at": "2026-11-25T18:39:34.587Z"
+      "updated_at": "2026-11-25T19:43:53.415Z"
     },
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
@@ -10537,7 +10552,8 @@
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:04.158Z",
       "deps": [
         "FRZ-01"
@@ -10545,12 +10561,13 @@
       "evidence": [],
       "fps": [],
       "id": "FRZ-05",
+      "in_progress_since": "2026-11-25T19:00:50.631Z",
       "kind": "freeze",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型",
-      "updated_at": "2026-11-25T18:39:01.099Z"
+      "updated_at": "2026-11-25T19:00:50.631Z"
     },
     "FRZ-06": {
       "accept": "九个开源系统与各外部服务各有一个接口、一个可用实现；适配器契约测试通过",
@@ -12767,6 +12784,51 @@
       "started_at": "2026-11-25T18:50:29.576Z",
       "suite": "recovery-acceptance-R01-R12",
       "task": "ENG-01"
+    },
+    "TR-000012": {
+      "cmd": "pnpm --filter @platform/db run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4693,
+      "exit_code": 0,
+      "git_head": "edbfcd43f816a715a4059b2bd248706f7f8e29b9",
+      "id": "TR-000012",
+      "log": "evidence/TR-000012.log",
+      "recorded_at": "2026-11-25T19:43:58.192Z",
+      "result": "pass",
+      "started_at": "2026-11-25T19:43:53.492Z",
+      "suite": "db-pglite-bridge",
+      "task": "FRZ-03"
+    },
+    "TR-000013": {
+      "cmd": "pnpm --filter @platform/db run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 782,
+      "exit_code": 0,
+      "git_head": "edbfcd43f816a715a4059b2bd248706f7f8e29b9",
+      "id": "TR-000013",
+      "log": "evidence/TR-000013.log",
+      "recorded_at": "2026-11-25T19:43:59.045Z",
+      "result": "pass",
+      "started_at": "2026-11-25T19:43:58.256Z",
+      "suite": "db-typecheck",
+      "task": "FRZ-03"
+    },
+    "TR-000014": {
+      "cmd": "node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4280,
+      "exit_code": 0,
+      "git_head": "edbfcd43f816a715a4059b2bd248706f7f8e29b9",
+      "id": "TR-000014",
+      "log": "evidence/TR-000014.log",
+      "recorded_at": "2026-11-25T19:44:07.633Z",
+      "result": "pass",
+      "started_at": "2026-11-25T19:44:03.348Z",
+      "suite": "db-real-pg18",
+      "task": "FRZ-03"
     }
   }
 }

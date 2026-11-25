@@ -31,9 +31,14 @@ const url = (user, pw, name = db) => `postgres://${user}:${encodeURIComponent(pw
 const env = {
   ...process.env,
   PGPORT: port,
+  // 应用用的登录角色（全功能的那个，只在本机和测试里用）
   DATABASE_URL: url('app_login', secrets.pg_app_password),
+  DB_ENTRY: 'all',
+  // 迁移用的库所有者
   DATABASE_OWNER_URL: url('app_owner', secrets.pg_owner_password),
+  // 测试：所有者负责建临时库和跑迁移，应用入口用登录角色连同一个临时库
   TEST_DATABASE_URL: url('app_owner', secrets.pg_owner_password, 'postgres'),
+  TEST_APP_DATABASE_URL: url('app_login', secrets.pg_app_password, 'postgres'),
   SESSION_SECRET: secrets.session_secret,
   FIELD_ENCRYPTION_KEY: secrets.field_encryption_key,
 }

@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { createTestDb, type TestDb } from '../src/testing.ts'
+import { createDb } from '../src/client.ts'
+import { ConnectionStateError, TransactionAbortedError, TransactionClosedError } from '../src/driver.ts'
+import { createTestDb, type TestDb, type TestEngine, testEngine } from '../src/testing.ts'
 
 const A = 'aaaaaaaa-0000-4000-8000-000000000001'
 const B = 'bbbbbbbb-0000-4000-8000-000000000002'
@@ -7,10 +9,13 @@ const UA = 'aaaaaaaa-1111-4000-8000-000000000001'
 const UB = 'bbbbbbbb-1111-4000-8000-000000000002'
 const STAFF = 'cccccccc-0000-4000-8000-000000000009'
 
-describe('带上下文的数据访问层', () => {
+// 沙盒里两种引擎都跑：直接驱动 PGlite，以及经内存桥走真实的 node-postgres 驱动。TEST_DB=real 时只跑真实库。
+const ENGINES: TestEngine[] = testEngine() === 'real' ? ['real'] : ['pglite', 'bridge']
+
+describe.each(ENGINES)('带上下文的数据访问层（%s）', (engine) => {
   let t: TestDb
   beforeAll(async () => {
-    t = await createTestDb()
+    t = await createTestDb({ engine })
     await t.admin.exec(`
       SET ROLE app_platform;
       INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version) VALUES
@@ -26,18 +31,32 @@ describe('带上下文的数据访问层', () => {
     await t.close()
   })
 
-  it('测试库的引擎与 TEST_DB 的设定一致', async () => {
-    const wantReal = (process.env.TEST_DB ?? 'pglite') === 'real'
-    expect(t.kind).toBe(wantReal ? 'pg' : 'pglite')
-    const v = await t.admin.query<{ version: string }>('SELECT version() AS version')
-    // PGlite 的版本串里带有 “PGlite”；真实库没有
-    expect(/pglite/i.test(v.rows[0]?.version ?? '')).toBe(!wantReal)
+  const countInquiries = async (tenantId: string): Promise<number> =>
+    (await t.db.asTenant({ tenantId }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM inquiry'))).rows[0]?.n ?? -1
+
+  it('测试库的引擎与设定一致', async () => {
+    expect(t.engine).toBe(engine)
+    expect(t.kind).toBe(engine === 'pglite' ? 'pglite' : 'pg')
+  })
+
+  it('身份与线上一致：迁移和造数据用的是不带超级权限的库所有者，应用事务里是登录角色', async () => {
+    const owner = await t.admin.query<{ s: string; super: boolean; bypass: boolean }>(
+      'SELECT session_user::text AS s, r.rolsuper AS super, r.rolbypassrls AS bypass FROM pg_roles r WHERE r.rolname = session_user',
+    )
+    expect(owner.rows[0]).toEqual({ s: 'app_owner', super: false, bypass: false })
+    const app = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ s: string; c: string }>('SELECT session_user::text AS s, current_user::text AS c'))
+    expect(app.rows[0]).toEqual({ s: 'app_login', c: 'app_user' })
+  })
+
+  it('库所有者不切角色时，被强制的行级安全挡住，一行业务数据也读不到', async () => {
+    const r = await t.admin.query<{ n: number }>('SELECT count(*)::int AS n FROM tenant')
+    expect(r.rows[0]?.n).toBe(0)
+    const i = await t.admin.query<{ n: number }>('SELECT count(*)::int AS n FROM inquiry')
+    expect(i.rows[0]?.n).toBe(0)
   })
 
   it('asTenant 只看得见自己租户的数据', async () => {
-    const rows = await t.db.asTenant({ tenantId: A, userId: UA }, (tx) =>
-      tx.query<{ tenant_id: string; message: string }>('SELECT tenant_id, message FROM inquiry'),
-    )
+    const rows = await t.db.asTenant({ tenantId: A, userId: UA }, (tx) => tx.query<{ tenant_id: string; message: string }>('SELECT tenant_id, message FROM inquiry'))
     expect(rows.rows).toHaveLength(1)
     expect(rows.rows[0]?.tenant_id).toBe(A)
     const tenants = await t.db.asTenant({ tenantId: B, userId: UB }, (tx) => tx.query<{ id: string }>('SELECT id FROM tenant'))
@@ -46,14 +65,11 @@ describe('带上下文的数据访问层', () => {
 
   it('用甲的身份写乙的数据被数据库拒绝', async () => {
     await expect(
-      t.db.asTenant({ tenantId: A, userId: UA }, (tx) =>
-        tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1,'WEB_FORM','hack')", [B]),
-      ),
+      t.db.asTenant({ tenantId: A, userId: UA }, (tx) => tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1,'WEB_FORM','hack')", [B])),
     ).rejects.toThrow(/row-level security/i)
-    const upd = await t.db.asTenant({ tenantId: A, userId: UA }, (tx) =>
-      tx.query("UPDATE inquiry SET message = 'tampered' WHERE tenant_id = $1", [B]),
-    )
+    const upd = await t.db.asTenant({ tenantId: A, userId: UA }, (tx) => tx.query("UPDATE inquiry SET message = 'tampered' WHERE tenant_id = $1", [B]))
     expect(upd.rowCount).toBe(0)
+    expect(await countInquiries(B)).toBe(1)
   })
 
   it('事务里抛错会回滚', async () => {
@@ -63,24 +79,53 @@ describe('带上下文的数据访问层', () => {
         throw new Error('boom')
       }),
     ).rejects.toThrow('boom')
-    const n = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM inquiry'))
-    expect(n.rows[0]?.n).toBe(1)
+    expect(await countInquiries(A)).toBe(1)
+  })
+
+  it('事务里有语句出错、被业务代码接住之后，不会假装提交成功', async () => {
+    await expect(
+      t.db.asTenant({ tenantId: A, userId: UA }, async (tx) => {
+        await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1,'WEB_FORM','lost write')", [A])
+        await tx.query('SELECT 1/0').catch(() => {}) // “出错就忽略”的写法
+        return 'looks fine'
+      }),
+    ).rejects.toBeInstanceOf(TransactionAbortedError)
+    expect(await countInquiries(A)).toBe(1)
+  })
+
+  it('tx 带出回调之后不能再用，不会落进别的租户的事务里', async () => {
+    let leaked: { query: (sql: string) => Promise<unknown> } | null = null
+    await t.db.asTenant({ tenantId: A, userId: UA }, async (tx) => {
+      leaked = tx
+      await tx.query('SELECT 1')
+    })
+    const stale = leaked as unknown as { query: (sql: string) => Promise<unknown> }
+    await expect(stale.query('SELECT 1')).rejects.toBeInstanceOf(TransactionClosedError)
+    // 乙的事务进行中，甲泄漏出去的 tx 也不能借道
+    const seen = await t.db.asTenant({ tenantId: B, userId: UB }, async (tx) => {
+      await expect(stale.query('SELECT message FROM inquiry')).rejects.toBeInstanceOf(TransactionClosedError)
+      return tx.query<{ tid: string }>('SELECT app_tenant_id()::text AS tid')
+    })
+    expect(seen.rows[0]?.tid).toBe(B)
+  })
+
+  it('事务里用会话级的 SET ROLE 会被发现，残留不会带给下一个事务', async () => {
+    await expect(t.db.asPlatform({ staffId: STAFF, reason: '测试会话级角色残留' }, (tx) => tx.query('SET ROLE app_platform'))).rejects.toBeInstanceOf(ConnectionStateError)
+    const after = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ c: string; n: number }>('SELECT current_user::text AS c, (SELECT count(*)::int FROM inquiry) AS n'))
+    expect(after.rows[0]).toEqual({ c: 'app_user', n: 1 })
   })
 
   it('事务结束后角色与租户设置不残留', async () => {
     await t.db.asTenant({ tenantId: A, userId: UA }, (tx) => tx.query('SELECT 1'))
-    const r = await t.admin.query<{ role: string; tenant: string | null }>(
-      "SELECT current_user::text AS role, nullif(current_setting('app.tenant_id', true), '') AS tenant",
+    const r = await t.admin.query<{ role: string; current: string; tenant: string | null }>(
+      "SELECT current_setting('role') AS role, current_user::text AS current, nullif(current_setting('app.tenant_id', true), '') AS tenant",
     )
-    expect(r.rows[0]?.role).not.toBe('app_user')
-    expect(r.rows[0]?.tenant ?? null).toBeNull()
+    expect(r.rows[0]).toEqual({ role: 'none', current: 'app_owner', tenant: null })
   })
 
   it('tx 上能读到当前角色与租户', async () => {
     const seen = await t.db.asTenant({ tenantId: A, userId: UA }, async (tx) => {
-      const r = await tx.query<{ role: string; tid: string; uid: string }>(
-        'SELECT current_user::text AS role, app_tenant_id()::text AS tid, app_user_id()::text AS uid',
-      )
+      const r = await tx.query<{ role: string; tid: string; uid: string }>('SELECT current_user::text AS role, app_tenant_id()::text AS tid, app_user_id()::text AS uid')
       return { tx: { role: tx.role, tenantId: tx.tenantId, userId: tx.userId }, row: r.rows[0] }
     })
     expect(seen.tx).toEqual({ role: 'app_user', tenantId: A, userId: UA })
@@ -92,28 +137,47 @@ describe('带上下文的数据访问层', () => {
     await expect(t.db.asPublic({ tenantId: 'not-a-uuid' }, (tx) => tx.query('SELECT 1'))).rejects.toThrow(/UUID/)
   })
 
-  it('不允许嵌套开事务', async () => {
-    await expect(
-      t.db.asTenant({ tenantId: A }, () => t.db.asTenant({ tenantId: B }, (tx) => tx.query('SELECT 1'))),
-    ).rejects.toThrow(/不允许/)
-    // 出错之后还能正常用
+  it('不允许嵌套开事务；事务结束后，在它里面启动的后续工作可以正常开新事务', async () => {
+    await expect(t.db.asTenant({ tenantId: A }, () => t.db.asTenant({ tenantId: B }, (tx) => tx.query('SELECT 1')))).rejects.toThrow(/不允许/)
     const ok = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
     expect(ok.rows[0]?.one).toBe(1)
+    // 事务回调里排了一个定时器，等事务提交后再开一个新事务：不应被当成嵌套
+    let later: Promise<number> | null = null
+    await t.db.asTenant({ tenantId: A }, async (tx) => {
+      await tx.query('SELECT 1')
+      later = new Promise<number>((resolve, reject) => {
+        setTimeout(() => {
+          countInquiries(B).then(resolve, reject)
+        }, 30)
+      })
+    })
+    expect(await (later as unknown as Promise<number>)).toBe(1)
   })
 
   it('asPlatform 可跨租户，但必须写明理由', async () => {
     await expect(t.db.asPlatform({ staffId: STAFF, reason: ' ' }, (tx) => tx.query('SELECT 1'))).rejects.toThrow(/理由/)
     const r = await t.db.asPlatform({ staffId: STAFF, reason: '处理工单 #1' }, (tx) =>
-      tx.query<{ n: number; staff: string; why: string }>(
-        'SELECT (SELECT count(*)::int FROM inquiry) AS n, app_staff_id()::text AS staff, app_access_reason() AS why',
+      tx.query<{ c: string; n: number; staff: string; why: string }>(
+        'SELECT current_user::text AS c, (SELECT count(*)::int FROM inquiry) AS n, app_staff_id()::text AS staff, app_access_reason() AS why',
       ),
     )
-    expect(r.rows[0]).toEqual({ n: 2, staff: STAFF, why: '处理工单 #1' })
+    expect(r.rows[0]).toEqual({ c: 'app_platform', n: 2, staff: STAFF, why: '处理工单 #1' })
   })
 
-  it('asPublic 默认没有任何表权限', async () => {
-    await expect(t.db.asPublic({ tenantId: A }, (tx) => tx.query('SELECT * FROM inquiry'))).rejects.toThrow(/permission denied/i)
-    await expect(t.db.asPublic({ tenantId: A }, (tx) => tx.query('SELECT * FROM tenant'))).rejects.toThrow(/permission denied/i)
+  it('asPublic 确实切到了买家端角色，而且默认没有任何表权限', async () => {
+    const who = await t.db.asPublic({ tenantId: A }, (tx) => tx.query<{ c: string }>('SELECT current_user::text AS c'))
+    expect(who.rows[0]?.c).toBe('app_public')
+    await expect(t.db.asPublic({ tenantId: A }, (tx) => tx.query('SELECT * FROM inquiry'))).rejects.toThrow(/permission denied for table inquiry/i)
+    await expect(t.db.asPublic({ tenantId: A }, (tx) => tx.query('SELECT * FROM tenant'))).rejects.toThrow(/permission denied for table tenant/i)
+  })
+
+  it('进程没有开放的角色，调用即报错', async () => {
+    const edgeOnly = createDb(t.appDriver, { roles: ['app_public'] })
+    expect(edgeOnly.roles).toEqual(['app_public'])
+    await expect(edgeOnly.asTenant({ tenantId: A }, (tx) => tx.query('SELECT 1'))).rejects.toThrow(/没有开放/)
+    await expect(edgeOnly.asPlatform({ staffId: STAFF, reason: '不该成功' }, (tx) => tx.query('SELECT 1'))).rejects.toThrow(/没有开放/)
+    const ok = await edgeOnly.asPublic({ tenantId: A }, (tx) => tx.query<{ c: string }>('SELECT current_user::text AS c'))
+    expect(ok.rows[0]?.c).toBe('app_public')
   })
 
   it('并发的事务互不串上下文', async () => {

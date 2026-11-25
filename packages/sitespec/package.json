@@ -1,0 +1,24 @@
+{
+  "name": "@platform/sitespec",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "站点配置：站点设置、页面数据、区块的结构定义（Zod 是唯一来源）、校验、迁移、补丁、导出给模型用的 JSON Schema",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}
