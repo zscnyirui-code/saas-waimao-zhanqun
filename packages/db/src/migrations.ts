@@ -25,11 +25,25 @@ export interface MigrationStatus {
 
 const NAME_RE = /^\d{4}_[a-z0-9_]+\.sql$/
 
+/**
+ * 只取“基线 + 某一段编号”的迁移，供各域并行开发时单独验证自己的那一段。
+ * 环境变量 PLATFORM_DB_ONLY_RANGE 形如 "0300-0399"；不设则取全部。基线是编号小于 0100 的文件。
+ */
+export function inActiveRange(fileName: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  const range = env.PLATFORM_DB_ONLY_RANGE
+  if (!range) return true
+  const m = /^(\d{4})-(\d{4})$/.exec(range)
+  if (!m) throw new Error(`PLATFORM_DB_ONLY_RANGE 写法不对（应为 0300-0399）：${range}`)
+  const n = Number(fileName.slice(0, 4))
+  return n < 100 || (n >= Number(m[1]) && n <= Number(m[2]))
+}
+
 export function loadMigrations(dir: string = MIGRATIONS_DIR): MigrationFile[] {
-  const names = readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()
-  for (const n of names) {
+  const all = readdirSync(dir).filter((n) => n.endsWith('.sql')).sort()
+  for (const n of all) {
     if (!NAME_RE.test(n)) throw new Error(`迁移文件名不合规范（应为 0001_xxx.sql）：${n}`)
   }
+  const names = all.filter((n) => inActiveRange(n))
   return names.map((name) => {
     const sql = readFileSync(join(dir, name), 'utf8')
     if (/^\s*(BEGIN|COMMIT|ROLLBACK)\s*;\s*$/im.test(sql)) {

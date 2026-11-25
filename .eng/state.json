@@ -16,7 +16,17 @@
       "task": "FRZ-03"
     }
   },
-  "backups": {},
+  "backups": {
+    "BK-20261125-185153": {
+      "created_at": "2026-11-25T18:51:53.686Z",
+      "dir": "/Users/shao/外贸站群/.backups/trade-platform/BK-20261125-185153",
+      "git_head": "a4b31f108c2eb43d097883a84ffbf0ca2beea820",
+      "has_db": true,
+      "id": "BK-20261125-185153",
+      "label": "恢复演练（预演）",
+      "size": 1422172
+    }
+  },
   "blockers": {
     "B-001": {
       "affects": [],
@@ -173,13 +183,73 @@
       "trigger": "work_unit",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000002": {
+      "commit_requested": false,
+      "id": "CP-000002",
+      "note": "上下文压缩前自动保存",
+      "saved_at": "2026-11-25T18:40:07.357Z",
+      "seq": 507,
+      "sha256": "f3fca20c18d83883ad6b8da9b9ad7d52478d54c56c9184c2537acd152dd49287",
+      "task": null,
+      "trigger": "pre_compact",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000003": {
+      "commit_requested": false,
+      "id": "CP-000003",
+      "note": "上下文压缩前自动保存",
+      "saved_at": "2026-11-25T18:40:35.785Z",
+      "seq": 508,
+      "sha256": "6f32990d55f687b6e5ccfc5d46e4b43311b8dd217f70368f8a7135065544d262",
+      "task": null,
+      "trigger": "pre_compact",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000004": {
+      "commit_requested": false,
+      "id": "CP-000004",
+      "note": "上下文压缩前自动保存",
+      "saved_at": "2026-11-25T18:41:08.693Z",
+      "seq": 509,
+      "sha256": "2438a79f4c7cbb6fc7682df25792243a8adc01405a8a80edb9ffb02497fa9ad0",
+      "task": null,
+      "trigger": "pre_compact",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000005": {
+      "commit_requested": false,
+      "id": "CP-000005",
+      "note": "上下文压缩前自动保存",
+      "saved_at": "2026-11-25T18:44:53.153Z",
+      "seq": 511,
+      "sha256": "9dc3621d49023bd8f2edd20264cf00df1d1ca00108b3bd04c3d9a2fc36647445",
+      "task": null,
+      "trigger": "pre_compact",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000006": {
+      "commit_requested": true,
+      "id": "CP-000006",
+      "note": "恢复验收 35 项全过（独立测试查出并修复 2 处缺陷）；会话 Hooks；全库不变量测试；数据库约定、架构、需求文档；真实项目的备份恢复与服务崩溃演练已预演通过",
+      "saved_at": "2026-11-25T18:53:36.761Z",
+      "seq": 518,
+      "sha256": "868f7847ebfa95beed8af140c82b42fee28aa8e344cc61923657bc01d0cb4502",
+      "task": null,
+      "trigger": "work_unit",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 11,
-    "BK": 0,
-    "CP": 1,
-    "TR": 7
+    "BK": 1,
+    "CP": 6,
+    "TR": 11
   },
   "db": {
     "migrated_at": "2026-11-25T18:37:52.806Z",
@@ -211,7 +281,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "fae37b979df9fae8a584eb370ad6a8ba1e31b42674752ac2af90f7bb59986336",
+  "head": "b8e88a20b9ca1de50cbcaa5b4bd4ce4d6a4cdfeedc632d73e71e001aa55ab181",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -9920,7 +9990,7 @@
     }
   },
   "schema": 1,
-  "seq": 504,
+  "seq": 518,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10164,16 +10234,24 @@
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:03.926Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000011"
+      ],
       "fps": [],
       "id": "ENG-01",
       "in_progress_since": "2026-11-25T18:38:40.797Z",
       "kind": "infra",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "session:f2fa22a5",
+          "text": "独立验收测试首轮 31/35；修复两处实现缺陷后 35/35：figma upsert 的 --json 载荷被当成布尔开关；日志首行损坏且无完好副本时 repair 把状态“修复”成空（改为退出码 3，要求 --from）。规格已同步。",
+          "ts": "2026-11-25T18:51:00.481Z"
+        }
+      ],
       "priority": "P0",
       "status": "in_progress",
       "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份",
-      "updated_at": "2026-11-25T18:38:40.797Z"
+      "updated_at": "2026-11-25T18:51:00.481Z"
     },
     "ENG-02": {
       "accept": "recovery-acceptance 的 R01–R12 全部通过；真实项目上演练一次恢复并留证据",
@@ -10199,7 +10277,9 @@
       "deps": [
         "ENG-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000008"
+      ],
       "fps": [],
       "id": "ENG-03",
       "kind": "infra",
@@ -10216,7 +10296,9 @@
       "deps": [
         "ENG-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000009"
+      ],
       "fps": [],
       "id": "ENG-04",
       "kind": "infra",
@@ -10232,7 +10314,9 @@
       "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:03.988Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000010"
+      ],
       "fps": [],
       "id": "ENG-05",
       "in_progress_since": "2026-11-25T18:38:40.870Z",
@@ -10329,6 +10413,8 @@
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
       "attempts": 1,
+      "checkpoint": "CP-000001",
+      "completed_at": "2026-11-25T18:40:07.095Z",
       "created_at": "2026-11-25T18:37:04.086Z",
       "deps": [],
       "evidence": [
@@ -10344,13 +10430,15 @@
       "notes": [],
       "passed_at": "2026-11-25T18:39:01.099Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo）",
-      "updated_at": "2026-11-25T18:39:01.099Z"
+      "updated_at": "2026-11-25T18:40:07.095Z"
     },
     "FRZ-02": {
       "accept": "60 张模块卡、19 张线卡、共用规范、manifest 已导入；内部链接全部可达",
       "attempts": 1,
+      "checkpoint": "CP-000001",
+      "completed_at": "2026-11-25T18:40:07.160Z",
       "created_at": "2026-11-25T18:37:04.103Z",
       "deps": [],
       "evidence": [
@@ -10365,9 +10453,9 @@
       "notes": [],
       "passed_at": "2026-11-25T18:39:01.415Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "规格导入 docs/spec（J2-01、J2-02）",
-      "updated_at": "2026-11-25T18:39:01.415Z"
+      "updated_at": "2026-11-25T18:40:07.160Z"
     },
     "FRZ-03": {
       "accept": "基线脚本的 17 项断言在 PGlite 与真实 PostgreSQL 18 上都通过；迁移器的失败回滚、防篡改有测试",
@@ -12583,6 +12671,66 @@
       "started_at": "2026-11-25T18:39:31.797Z",
       "suite": "db-pglite",
       "task": "FRZ-03"
+    },
+    "TR-000008": {
+      "cmd": "node tools/accept/check-engineering.mjs skills",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 88,
+      "exit_code": 0,
+      "git_head": "a4b31f108c2eb43d097883a84ffbf0ca2beea820",
+      "id": "TR-000008",
+      "log": "evidence/TR-000008.log",
+      "recorded_at": "2026-11-25T18:44:52.783Z",
+      "result": "pass",
+      "started_at": "2026-11-25T18:44:52.689Z",
+      "suite": "skills-selfcheck",
+      "task": "ENG-03"
+    },
+    "TR-000009": {
+      "cmd": "node tools/accept/check-engineering.mjs hooks launch",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 491,
+      "exit_code": 0,
+      "git_head": "a4b31f108c2eb43d097883a84ffbf0ca2beea820",
+      "id": "TR-000009",
+      "log": "evidence/TR-000009.log",
+      "recorded_at": "2026-11-25T18:44:53.389Z",
+      "result": "pass",
+      "started_at": "2026-11-25T18:44:52.894Z",
+      "suite": "hooks-selfcheck",
+      "task": "ENG-04"
+    },
+    "TR-000010": {
+      "cmd": "node -e \"\\nconst fs=require('fs');const s=JSON.parse(fs.readFileSync('.eng/runtime/services.json','utf8'));const age=(Date.now()-Date.parse(s.updated_at))/1000;\\nconst pg=s.services.find(x=>x.name==='postgres'),mg=s.services.find(x=>x.name==='migrate');\\nconsole.log('心跳',age.toFixed(1)+' 秒前；postgres',pg&&pg.status,pg&&pg.detail,'；migrate',mg&&mg.status,mg&&mg.detail);\\nif(!(age<15&&pg&&pg.status==='running'&&mg&&mg.status==='done'))process.exit(1)\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 80,
+      "exit_code": 0,
+      "git_head": "a4b31f108c2eb43d097883a84ffbf0ca2beea820",
+      "id": "TR-000010",
+      "log": "evidence/TR-000010.log",
+      "recorded_at": "2026-11-25T18:44:53.534Z",
+      "result": "pass",
+      "started_at": "2026-11-25T18:44:53.450Z",
+      "suite": "stack-heartbeat",
+      "task": "ENG-05"
+    },
+    "TR-000011": {
+      "cmd": "node --test tools/eng/tests/recovery-acceptance.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 30836,
+      "exit_code": 0,
+      "git_head": "a4b31f108c2eb43d097883a84ffbf0ca2beea820",
+      "id": "TR-000011",
+      "log": "evidence/TR-000011.log",
+      "recorded_at": "2026-11-25T18:51:00.418Z",
+      "result": "pass",
+      "started_at": "2026-11-25T18:50:29.576Z",
+      "suite": "recovery-acceptance-R01-R12",
+      "task": "ENG-01"
     }
   }
 }

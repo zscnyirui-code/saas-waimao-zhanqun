@@ -251,7 +251,7 @@ audit       # 状态记录与真实情况是否一致
 错误码：`project_missing`、`events_missing`、`torn_tail`、`chain_broken`、`seq_gap`、`state_missing`、`state_unparseable`、`state_mismatch`（重放结果与快照不一致）、`checkpoint_hash_mismatch`、`checkpoint_file_missing`。
 `state_behind` 只是警告。有 problems 时退出码 5。`verify` 不修改任何文件。
 
-**repair** 依次做：截掉半行；重建快照；日志中段损坏时，把坏文件移入 `quarantine/`，按顺序找一份完好的日志——`git show HEAD:.eng/events.jsonl`、最新的 `cp/*` 标签里的那份、`--from <文件>` 指定的那份——取其中哈希链完整且最长的一份恢复，并追加一条 `repair.restored` 事件，写明恢复到的 seq 和丢失的范围。`--json` → `{actions:[…], restored_from, lost_after_seq}`。修不好退出码 3。
+**repair** 依次做：截掉半行；重建快照；日志中段损坏时，把坏文件复制到 `quarantine/`，在这些副本里找完好的日志——`--from <文件>` 指定的那份、`git show HEAD:.eng/events.jsonl`、最近几个 `cp/*` 标签里的那份、损坏文件自身完好的前缀（非空时）——取其中哈希链完整且最长的一份恢复（一样长时按上面的顺序），并追加一条 `repair.restored` 事件，写明恢复到的 seq 和丢失的范围。`--json` → `{actions:[…], restored_from, lost_after_seq}`。一份完好的副本都找不到（或只能恢复出零条事件）时不做任何恢复，退出码 3，由人用 `--from` 指定。
 
 **audit** `--json` → `{ok, problems:[{code,subject,detail}]}`，有问题退出码 5。检查：
 
@@ -321,6 +321,7 @@ render      # 重新生成给人看的文档（见 12.1）
 env snapshot | env check
 db set [--migration-version v] [--migrated-at ts] [--backup-at ts] [--note t] | db show
 figma upsert --kind file|page|component|token_set --id <id> --json '<对象>' | figma remove --kind k --id i | figma show
+        # 这里的 --json 后面跟的是载荷（以 { 开头）；想同时要 JSON 输出，再单独加一个 --json
 session start      # 给会话启动 Hook 用：打印一段简短的中文状态和“先走恢复流程”的提示。永远退出码 0，1 秒内返回，只读
 session end        # 给会话结束 Hook 用：做一次不提交的检查点（trigger=session_end）。永远退出码 0
 backup create [--dest d] [--label t] | backup list | backup verify <目录> | backup restore <目录> --to <新目录> | backup prune [--keep n]

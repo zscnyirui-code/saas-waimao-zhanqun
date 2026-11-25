@@ -3,7 +3,9 @@
     "doc": "docs/ARCHITECTURE.md",
     "version": "A1"
   },
-  "backup": {},
+  "backup": {
+    "db_dump_cmd": "node tools/dev/db-backup.mjs dump"
+  },
   "baseline": {
     "file": "claude/方案/外贸AI建站平台-开发方案-V4.4.md",
     "version": "V4.4"

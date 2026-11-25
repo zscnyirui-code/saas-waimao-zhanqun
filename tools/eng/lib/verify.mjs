@@ -108,9 +108,13 @@ export function repair(ctx, o = {}) {
     if (!ev.exists || ev.broken) {
       const prefix = ev.events
       const cands = candidatesFor(ctx, o.from && o.from !== true ? o.from : null)
-      cands.push({ source: 'damaged-file-prefix', events: prefix })
+      // 损坏文件自身完好的前缀也算一份副本，但空的不算：什么都恢复不出来不叫修好
+      if (prefix.length > 0) cands.push({ source: 'damaged-file-prefix', events: prefix })
       cands.sort((a, b) => b.events.length - a.events.length)
       const best = cands[0]
+      if (!best || best.events.length === 0) {
+        throw new EngError('repair_failed', '事件日志损坏，且找不到任何完好的副本（Git 的 HEAD、cp/* 检查点标签里都没有，损坏文件也没有完好的前缀）。请用 repair --from <完好的 events.jsonl> 指定一份，例如从备份的 eng-state.tar.gz 里取。', 3)
+      }
       if (ev.exists) {
         const q = quarantine(ctx, ctx.p.events, 'broken')
         actions.push(`损坏的事件日志已复制到 ${path.relative(ctx.root, q)}`)

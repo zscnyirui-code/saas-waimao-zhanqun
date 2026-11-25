@@ -266,7 +266,9 @@ export function figmaUpsert(ctx, o) {
   const id = reqOpt(o, 'id')
   if (typeof id !== 'string' || id.length > 200 || /[\0-\x1f]/.test(id)) throw usage('--id 不合法', 'invalid_id')
   let obj
-  try { obj = JSON.parse(reqOpt(o, 'json')) } catch { throw usage('--json 后面要跟一个 JSON 对象') }
+  const payload = o['json-payload'] ?? (typeof o.json === 'string' ? o.json : undefined)
+  if (payload === undefined) throw usage('缺少载荷：--json \'{"name":"…"}\'')
+  try { obj = JSON.parse(payload) } catch { throw usage('--json 后面要跟一个 JSON 对象') }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw usage('--json 后面要跟一个 JSON 对象')
   return mutate(ctx, (state, emit) => {
     emit('figma.upserted', { kind, id, obj })

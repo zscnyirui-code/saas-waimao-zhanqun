@@ -1,0 +1,199 @@
+  ---
+  duration_ms: 1459.693959
+  type: 'test'
+  ...
+# Subtest: R03 模拟上下文丢失：项目不是 Git 仓库时 recover 仍给出完整报告（git.available=false）
+ok 5 - R03 模拟上下文丢失：项目不是 Git 仓库时 recover 仍给出完整报告（git.available=false）
+  ---
+  duration_ms: 445.214
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：A 的心跳超过 ttl，recover 标为 interrupted（stale_lock），B 认领成功
+ok 6 - R04 Agent 中断后的任务接管：A 的心跳超过 ttl，recover 标为 interrupted（stale_lock），B 认领成功
+  ---
+  duration_ms: 798.490791
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：ENG_BOOT 改变（重启过），recover 标为 interrupted（stale_lock），B 认领成功
+ok 7 - R04 Agent 中断后的任务接管：ENG_BOOT 改变（重启过），recover 标为 interrupted（stale_lock），B 认领成功
+  ---
+  duration_ms: 799.329875
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：recover --assume-dead <session>，标为 interrupted（assume_dead），B 认领成功
+ok 8 - R04 Agent 中断后的任务接管：recover --assume-dead <session>，标为 interrupted（assume_dead），B 认领成功
+  ---
+  duration_ms: 807.212167
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：--assume-dead 只命中指定会话，all 命中全部；没命中的活锁不碰
+ok 9 - R04 Agent 中断后的任务接管：--assume-dead 只命中指定会话，all 命中全部；没命中的活锁不碰
+  ---
+  duration_ms: 1830.450917
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：活锁不可被抢（locked，带 --steal 也不行），recover 也不碰
+ok 10 - R04 Agent 中断后的任务接管：活锁不可被抢（locked，带 --steal 也不行），recover 也不碰
+  ---
+  duration_ms: 841.39275
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：死锁（超过 ttl）不带 --steal 报 stale_lock，带 --steal 成功
+ok 11 - R04 Agent 中断后的任务接管：死锁（超过 ttl）不带 --steal 报 stale_lock，带 --steal 成功
+  ---
+  duration_ms: 468.071459
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：死锁（boot 不同）不带 --steal 报 stale_lock，带 --steal 成功
+ok 12 - R04 Agent 中断后的任务接管：死锁（boot 不同）不带 --steal 报 stale_lock，带 --steal 成功
+  ---
+  duration_ms: 459.442667
+  type: 'test'
+  ...
+# Subtest: R04 Agent 中断后的任务接管：数字型 boot 相差不超过 2 视为同一次开机（锁仍是活的）
+ok 13 - R04 Agent 中断后的任务接管：数字型 boot 相差不超过 2 视为同一次开机（锁仍是活的）
+  ---
+  duration_ms: 377.653625
+  type: 'test'
+  ...
+# Subtest: R05 存在未提交代码时的安全恢复：recover 不改文件、不动索引 / HEAD / 分支，并把未提交内容保全到 refs/eng/wip/CP-…
+ok 14 - R05 存在未提交代码时的安全恢复：recover 不改文件、不动索引 / HEAD / 分支，并把未提交内容保全到 refs/eng/wip/CP-…
+  ---
+  duration_ms: 861.3695
+  type: 'test'
+  ...
+# Subtest: R05 存在未提交代码时的安全恢复：--dry-run 只报告不执行，--no-wip 不做快照
+ok 15 - R05 存在未提交代码时的安全恢复：--dry-run 只报告不执行，--no-wip 不做快照
+  ---
+  duration_ms: 1136.004917
+  type: 'test'
+  ...
+# Subtest: R06 本地服务停止后的恢复：runtime/services.json 缺失时 services.fresh=false
+ok 16 - R06 本地服务停止后的恢复：runtime/services.json 缺失时 services.fresh=false
+  ---
+  duration_ms: 500.535291
+  type: 'test'
+  ...
+# Subtest: R06 本地服务停止后的恢复：updated_at 过期（超过 15 秒）时 services.fresh=false
+ok 17 - R06 本地服务停止后的恢复：updated_at 过期（超过 15 秒）时 services.fresh=false
+  ---
+  duration_ms: 827.316125
+  type: 'test'
+  ...
+# Subtest: R06 本地服务停止后的恢复：updated_at 在 15 秒内时 services.fresh=true，心跳停止后变回 false
+ok 18 - R06 本地服务停止后的恢复：updated_at 在 15 秒内时 services.fresh=true，心跳停止后变回 false
+  ---
+  duration_ms: 1506.218667
+  type: 'test'
+  ...
+# Subtest: R07 开发环境丢失后的恢复：有 package.json 且 node_modules 被删时，env check 与 recover.env 的 missing 能报告
+ok 19 - R07 开发环境丢失后的恢复：有 package.json 且 node_modules 被删时，env check 与 recover.env 的 missing 能报告
+  ---
+  duration_ms: 1814.4775
+  type: 'test'
+  ...
+# Subtest: R07 开发环境丢失后的恢复：工具版本与上次 env snapshot 不同时，env check 与 recover.env 的 diffs 能报告
+ok 20 - R07 开发环境丢失后的恢复：工具版本与上次 env snapshot 不同时，env check 与 recover.env 的 diffs 能报告
+  ---
+  duration_ms: 1183.405417
+  type: 'test'
+  ...
+# Subtest: R08 数据库迁移状态检查：db set 之后 db show 与 recover.db 能读回，之后保存的检查点清单里带上 db
+ok 21 - R08 数据库迁移状态检查：db set 之后 db show 与 recover.db 能读回，之后保存的检查点清单里带上 db
+  ---
+  duration_ms: 674.449542
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：state.json 被截断成非法 JSON → verify 报 state_unparseable，读状态时自愈
+ok 22 - R09 损坏状态文件的恢复：state.json 被截断成非法 JSON → verify 报 state_unparseable，读状态时自愈
+  ---
+  duration_ms: 364.781708
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：state.json 被删除 → verify 报 state_missing，repair 重建快照
+ok 23 - R09 损坏状态文件的恢复：state.json 被删除 → verify 报 state_missing，repair 重建快照
+  ---
+  duration_ms: 394.1765
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：events.jsonl 末尾有半行 → verify 只报 torn_tail，写命令隔离原文件、截掉半行后继续
+ok 24 - R09 损坏状态文件的恢复：events.jsonl 末尾有半行 → verify 只报 torn_tail，写命令隔离原文件、截掉半行后继续
+  ---
+  duration_ms: 399.963833
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：events.jsonl 末尾有半行 → repair 截掉半行
+ok 25 - R09 损坏状态文件的恢复：events.jsonl 末尾有半行 → repair 截掉半行
+  ---
+  duration_ms: 384.346542
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：快照被删且日志末尾有半行时，recover 第 1 步自愈并记下做了什么
+ok 26 - R09 损坏状态文件的恢复：快照被删且日志末尾有半行时，recover 第 1 步自愈并记下做了什么
+  ---
+  duration_ms: 657.875291
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：events.jsonl 中段被改坏 → verify 报 chain_broken，其它命令退出码 3，repair 从 Git 里完好的日志恢复
+ok 27 - R09 损坏状态文件的恢复：events.jsonl 中段被改坏 → verify 报 chain_broken，其它命令退出码 3，repair 从 Git 里完好的日志恢复
+  ---
+  duration_ms: 756.463291
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：events.jsonl 中段被改坏时 recover 调用同样的修复逻辑，不必先手工 repair
+ok 28 - R09 损坏状态文件的恢复：events.jsonl 中段被改坏时 recover 调用同样的修复逻辑，不必先手工 repair
+  ---
+  duration_ms: 1001.396416
+  type: 'test'
+  ...
+# Subtest: R09 损坏状态文件的恢复：中段损坏且没有任何完好副本时 repair / recover 退出码 3，repair --from <完好副本> 可恢复
+ok 29 - R09 损坏状态文件的恢复：中段损坏且没有任何完好副本时 repair / recover 退出码 3，repair --from <完好副本> 可恢复
+  ---
+  duration_ms: 437.59575
+  type: 'test'
+  ...
+# Subtest: R10 Git 检查点恢复：checkpoint save --commit 后继续改文件，verify 通过并给出 drift，restore 到新目录且不动当前工作区
+ok 30 - R10 Git 检查点恢复：checkpoint save --commit 后继续改文件，verify 通过并给出 drift，restore 到新目录且不动当前工作区
+  ---
+  duration_ms: 911.251875
+  type: 'test'
+  ...
+# Subtest: R10 Git 检查点恢复：--wip 检查点不动索引 / 工作区 / 分支，restore 取回当时未提交的内容
+ok 31 - R10 Git 检查点恢复：--wip 检查点不动索引 / 工作区 / 分支，restore 取回当时未提交的内容
+  ---
+  duration_ms: 764.3185
+  type: 'test'
+  ...
+# Subtest: R10 Git 检查点恢复：检查点被破坏时 checkpoint verify 退出码 5，recover 如实报告但不因此失败
+ok 32 - R10 Git 检查点恢复：检查点被破坏时 checkpoint verify 退出码 5，recover 如实报告但不因此失败
+  ---
+  duration_ms: 1186.484416
+  type: 'test'
+  ...
+# Subtest: R11 本地备份恢复：backup create → verify 通过 → 篡改后 verify 退出码 5 → 用未篡改的备份 restore 到新目录
+ok 33 - R11 本地备份恢复：backup create → verify 通过 → 篡改后 verify 退出码 5 → 用未篡改的备份 restore 到新目录
+  ---
+  duration_ms: 1300.654334
+  type: 'test'
+  ...
+# Subtest: R11 本地备份恢复：备份目录的组成符合 §12.2，密钥文件不进备份而 .env.example 在
+ok 34 - R11 本地备份恢复：备份目录的组成符合 §12.2，密钥文件不进备份而 .env.example 在
+  ---
+  duration_ms: 770.407875
+  type: 'test'
+  ...
+# Subtest: R12 Figma 设计状态重新识别：upsert 文件 / 页面 / 组件后 figma show 与 recover.figma 能列出并带 reverify_required=true，重复 upsert 不产生重复
+ok 35 - R12 Figma 设计状态重新识别：upsert 文件 / 页面 / 组件后 figma show 与 recover.figma 能列出并带 reverify_required=true，重复 upsert 不产生重复
+  ---
+  duration_ms: 803.7285
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30752.740625

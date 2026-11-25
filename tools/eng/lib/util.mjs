@@ -106,6 +106,10 @@ export function parseArgs(argv) {
       if (eq >= 0) {
         val = key.slice(eq + 1)
         key = key.slice(0, eq)
+      } else if (key === 'json' && i + 1 < argv.length && /^\s*[{[]/.test(argv[i + 1])) {
+        // --json 有两个意思：单独出现是“输出 JSON”；后面跟一个 JSON 对象时是 figma upsert 的载荷（规格 §12）
+        key = 'json-payload'
+        val = argv[++i]
       } else if (BOOL_FLAGS.has(key)) {
         val = true
       } else {

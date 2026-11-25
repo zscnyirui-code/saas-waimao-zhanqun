@@ -14,15 +14,15 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 0 |
-| 已通过（passed） | 2 |
-| 已完成（completed） | 0 |
+| 已通过（passed） | 0 |
+| 已完成（completed） | 2 |
 
 ## 进行中（in_progress）· 2
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 |  |  |
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 |  |  |
+| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 | TR-000011 |  |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010 |  |
 
 ## 待审查（under_review）· 1
 
@@ -50,8 +50,8 @@
 | CH-4 | 主链路 4：导入到确认到建站（端到端） | chain | P0 | M-A3、M-A4、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C4、M-H1、M-H3、M-H4、M-H5、M-J3 |  |  |  |  |
 | CH-5 | 主链路 5：停用一个租户，九个系统里的数据全部删除（端到端） | chain | P0 | M-A1、M-A2、M-A5、M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-G1、M-H1、M-H2、M-H5、M-H6、M-I1、M-I2、M-I3、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
 | ENG-02 | 恢复能力验收：十二个中断场景实测通过 | infra | P0 | ENG-01 |  |  |  |  |
-| ENG-03 | 项目级恢复 Skills（八个） | infra | P0 | ENG-01 |  |  |  |  |
-| ENG-04 | 会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点 | infra | P0 | ENG-01 |  |  |  |  |
+| ENG-03 | 项目级恢复 Skills（八个） | infra | P0 | ENG-01 |  |  | TR-000008 |  |
+| ENG-04 | 会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点 | infra | P0 | ENG-01 |  |  | TR-000009 |  |
 | ENG-06 | 本地备份与恢复演练 | infra | P0 | ENG-01 |  |  |  |  |
 | FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | freeze | P0 | FRZ-03 |  |  |  |  |
 | FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | freeze | P0 | FRZ-04、FRZ-05 | J5 |  |  |  |
@@ -121,9 +121,9 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 2
+## 已完成（completed）· 2
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 |  |
-| FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 |  |
+| FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 | CP-000001 |
+| FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 | CP-000001 |

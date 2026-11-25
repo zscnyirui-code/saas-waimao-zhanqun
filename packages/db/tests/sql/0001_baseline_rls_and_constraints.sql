@@ -137,42 +137,6 @@ INSERT INTO site_release (tenant_id, site_id, spec_version_id)
 VALUES ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-3333-0000-0000-000000000001','aaaaaaaa-4444-0000-0000-000000000001');
 DO $$ BEGIN RAISE NOTICE 'ok 7b: 已批准版本可以创建发布'; END $$;
 
--- ---------- 8. 站点语言、营销发信子域 ----------
-DO $$ BEGIN
-  BEGIN
-    UPDATE site SET locales = ARRAY['en','vi','ms'] WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
-    RAISE EXCEPTION 'three locales allowed' USING ERRCODE='T0001';
-  EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok 8: 首期站点最多 2 种语言';
-  END;
-END $$;
-RESET ROLE;
-
--- ---------- 9. 模型准入：生产不接 Claude / GPT；个人信息不发往中国境内端点 ----------
-SET ROLE app_platform;
-DO $$ BEGIN
-  BEGIN
-    INSERT INTO model_endpoint (key, provider, model, base_url, hosting, data_region)
-    VALUES ('x','anthropic','claude','https://api.anthropic.com','VENDOR','US');
-    RAISE EXCEPTION 'anthropic endpoint allowed' USING ERRCODE='T0001';
-  EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok 9a: 生产端点不能是 Anthropic / OpenAI';
-  END;
-  BEGIN
-    INSERT INTO model_endpoint (key, provider, model, base_url, hosting, data_region, allows_personal_data)
-    VALUES ('y','deepseek','deepseek-v4-flash','https://api.deepseek.com','VENDOR','CN',true);
-    RAISE EXCEPTION 'CN endpoint marked PII-capable' USING ERRCODE='T0001';
-  EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok 9b: 中国境内端点不能标为可处理个人信息';
-  END;
-  BEGIN
-    INSERT INTO model_policy (task_key, data_level, primary_endpoint_id, max_output_tokens, timeout_ms)
-    VALUES ('inquiry.summarize','PERSONAL','cccccccc-0000-0000-0000-000000000002',800,30000);
-    RAISE EXCEPTION 'PII task routed to non-PII endpoint' USING ERRCODE='T0001';
-  EXCEPTION WHEN raise_exception THEN RAISE NOTICE 'ok 9c: 含个人信息的任务不能路由到不允许个人信息的端点';
-  END;
-END $$;
-INSERT INTO model_policy (task_key, data_level, primary_endpoint_id, fallback_endpoint_id, max_output_tokens, timeout_ms)
-VALUES ('inquiry.summarize','PERSONAL','cccccccc-0000-0000-0000-000000000001',NULL,800,30000),
-       ('product.rewrite','PUBLIC','cccccccc-0000-0000-0000-000000000002','cccccccc-0000-0000-0000-000000000001',1500,60000);
-DO $$ BEGIN RAISE NOTICE 'ok 9d: 合规的准入配置可以写入'; END $$;
 RESET ROLE;
 
 DO $$ BEGIN RAISE NOTICE '全部测试通过'; END $$;

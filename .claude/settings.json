@@ -1,0 +1,50 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_USE_SYSTEM_CA=0 node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/cli.mjs\" --root \"${CLAUDE_PROJECT_DIR:-.}\" session start 2>/dev/null || true",
+            "timeout": 10,
+            "statusMessage": "读取工程状态…"
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_USE_SYSTEM_CA=0 node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/cli.mjs\" --root \"${CLAUDE_PROJECT_DIR:-.}\" checkpoint save --if-changed --trigger pre_compact --note \"上下文压缩前自动保存\" >/dev/null 2>&1 || true",
+            "timeout": 20,
+            "statusMessage": "压缩前保存检查点…"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_USE_SYSTEM_CA=0 node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/cli.mjs\" --root \"${CLAUDE_PROJECT_DIR:-.}\" checkpoint save --if-changed --trigger turn_end --note \"回合结束自动保存\" >/dev/null 2>&1 || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "NODE_USE_SYSTEM_CA=0 node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/cli.mjs\" --root \"${CLAUDE_PROJECT_DIR:-.}\" checkpoint save --if-changed --trigger session_end --note \"会话结束自动保存\" >/dev/null 2>&1 || true",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}
