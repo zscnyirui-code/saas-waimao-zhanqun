@@ -1,0 +1,230 @@
+{
+  "actor": "session:f2fa22a5",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T18:37:52.806Z",
+    "migration_version": "0004_roles.sql",
+    "updated_at": "2026-11-25T18:37:52.849Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "db066e3e8bb8da5d94e1b5aec394ca161ca57097",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".claude/skills/checkpoint/SKILL.md",
+        "status": "M"
+      },
+      {
+        "path": "CLAUDE.md",
+        "status": "M"
+      },
+      {
+        "path": "docs/ENVIRONMENT.md",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/tests/recovery-acceptance.test.mjs",
+        "status": "M"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "db066e3e8bb8da5d94e1b5aec394ca161ca57097",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000007",
+  "note": "上下文压缩前自动保存",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃"
+    ],
+    "recommended_next": [
+      "FRZ-05",
+      "FRZ-08",
+      "M-J1",
+      "M-J2",
+      "ENG-09"
+    ]
+  },
+  "saved_at": "2026-11-25T18:54:53.370Z",
+  "schema": 1,
+  "services": {
+    "services": [
+      {
+        "detail": "PostgreSQL 18.7 · 库 platform",
+        "kind": "database",
+        "name": "postgres",
+        "pid": 89108,
+        "port": 54329,
+        "restarts": 1,
+        "started_at": "2026-11-25T18:52:35.983Z",
+        "status": "running",
+        "url": "postgres://app_owner@127.0.0.1:54329/platform"
+      },
+      {
+        "detail": "本次应用 4 个迁移，最新 0004_roles.sql",
+        "kind": "job",
+        "name": "migrate",
+        "pid": null,
+        "port": null,
+        "restarts": 0,
+        "started_at": "2026-11-25T18:37:52.805Z",
+        "status": "done",
+        "url": null
+      }
+    ],
+    "updated_at": "2026-11-25T18:54:52.554Z"
+  },
+  "session": "f2fa22a5-f511-4a29-9fd8-dd3fd1fd11f2",
+  "sha256": "412e188e9dd1a1fcefe6f907b29b37e84dfcfa37639ec96ea21ae2773fdd98c8",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 2,
+      "in_progress": 2,
+      "pending": 76,
+      "ready": 5,
+      "under_review": 1
+    },
+    "in_progress": [
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "FRZ-05",
+      "FRZ-08",
+      "M-J1",
+      "M-J2",
+      "ENG-09"
+    ]
+  },
+  "tests": {
+    "failing": [],
+    "last": [
+      {
+        "id": "TR-000011",
+        "result": "pass",
+        "suite": "recovery-acceptance-R01-R12",
+        "task": "ENG-01"
+      },
+      {
+        "id": "TR-000010",
+        "result": "pass",
+        "suite": "stack-heartbeat",
+        "task": "ENG-05"
+      },
+      {
+        "id": "TR-000009",
+        "result": "pass",
+        "suite": "hooks-selfcheck",
+        "task": "ENG-04"
+      },
+      {
+        "id": "TR-000008",
+        "result": "pass",
+        "suite": "skills-selfcheck",
+        "task": "ENG-03"
+      },
+      {
+        "id": "TR-000007",
+        "result": "pass",
+        "suite": "db-pglite",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000006",
+        "result": "pass",
+        "suite": "db-real-pg18",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000005",
+        "result": "pass",
+        "suite": "db-real-pg18",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000004",
+        "result": "pass",
+        "suite": "db-pglite",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000003",
+        "result": "pass",
+        "suite": "spec-import",
+        "task": "FRZ-02"
+      },
+      {
+        "id": "TR-000002",
+        "result": "pass",
+        "suite": "toolchain",
+        "task": "FRZ-01"
+      }
+    ]
+  },
+  "trigger": "pre_compact"
+}
