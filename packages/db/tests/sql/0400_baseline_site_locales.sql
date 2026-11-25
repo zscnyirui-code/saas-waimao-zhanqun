@@ -1,10 +1,8 @@
--- 从基线断言里拆出来的第 8 项：站点语言数上限。
--- 方案 §6 已决定“site 语言数上限放开”：C 域的迁移改掉这条约束时，同步改写本文件的断言。
-
 -- =====================================================================
--- 租户隔离与关键约束的自动化测试
--- 运行：psql -v ON_ERROR_STOP=1 -f 0001_init.sql -f 0002_rls.sql -f tests/rls_and_constraints_test.sql
--- 任何一条失败都会以 SQLSTATE T0001 报错退出。
+-- 基线断言第 8 项“站点语言数”的新规则（0400_c1_site.sql 之后）：
+-- 方案 §6 决定“site 语言数上限放开”。取值改为 packages/core/src/locale.ts 的 SITE_LOCALES，
+-- 至少一种、不重复、默认语言必须是已开的语言之一。
+-- 任何一条不满足都以 SQLSTATE T0001 报错退出。
 -- =====================================================================
 SET client_min_messages = notice;
 
@@ -19,35 +17,73 @@ INSERT INTO user_account (id, email, display_name) VALUES
 INSERT INTO membership (tenant_id, user_id, role) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001','OWNER'),
  ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000002','OWNER');
-INSERT INTO source_file (id, tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key) VALUES
- ('aaaaaaaa-2222-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','PDF','catalog.pdf','application/pdf',1000, repeat('a',64),'t/a/catalog.pdf'),
- ('bbbbbbbb-2222-0000-0000-000000000002','bbbbbbbb-0000-0000-0000-000000000002','PDF','catalog.pdf','application/pdf',1000, repeat('b',64),'t/b/catalog.pdf');
 INSERT INTO site (id, tenant_id) VALUES
  ('aaaaaaaa-3333-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001'),
  ('bbbbbbbb-3333-0000-0000-000000000002','bbbbbbbb-0000-0000-0000-000000000002');
-INSERT INTO site_spec_version (id, tenant_id, site_id, version, schema_version, spec, author_type, status) VALUES
- ('aaaaaaaa-4444-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-3333-0000-0000-000000000001',1,'1.0','{}','AI','DRAFT');
-INSERT INTO inquiry (tenant_id, channel, message, buyer_email) VALUES
- ('aaaaaaaa-0000-0000-0000-000000000001','WEB_FORM','Need 200 pumps','buyer1@example.com'),
- ('bbbbbbbb-0000-0000-0000-000000000002','WEB_FORM','Need 50 sofas','buyer2@example.com');
-INSERT INTO model_endpoint (id, key, provider, model, base_url, hosting, data_region, allows_personal_data) VALUES
- ('cccccccc-0000-0000-0000-000000000001','selfhost-sg','self-hosted','qwen-open-weights','https://llm.internal/v1','SELF_HOSTED','SG',true),
- ('cccccccc-0000-0000-0000-000000000002','deepseek-official','deepseek','deepseek-v4-flash','https://api.deepseek.com','VENDOR','CN',false);
 RESET ROLE;
 
 SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
 
--- ---------- 8. 站点语言、营销发信子域 ----------
+-- ---------- 8a. 上限放开：R1 的三个版本，以及更多语言 ----------
+UPDATE site SET locales = ARRAY['en','zh-CN','zh-TW'] WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+UPDATE site SET locales = ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko']
+ WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+DO $$ BEGIN
+  IF (SELECT cardinality(locales) FROM site WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001') <> 15 THEN
+    RAISE EXCEPTION 'site locales not stored' USING ERRCODE='T0001'; END IF;
+  RAISE NOTICE 'ok 8a: 语言数不再限制为 2，SITE_LOCALES 全部 15 种都能开';
+END $$;
+
+-- ---------- 8b. 取值、重复、空、默认语言 ----------
 DO $$ BEGIN
   BEGIN
-    UPDATE site SET locales = ARRAY['en','vi','ms'] WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
-    RAISE EXCEPTION 'three locales allowed' USING ERRCODE='T0001';
-  EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok 8: 首期站点最多 2 种语言';
+    UPDATE site SET locales = ARRAY['en','xx'] WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+    RAISE EXCEPTION 'unknown locale accepted' USING ERRCODE='T0001';
+  EXCEPTION WHEN check_violation THEN NULL;
   END;
+  BEGIN  -- 大小写也要对：zh-cn 不是 SITE_LOCALES 里的写法
+    UPDATE site SET locales = ARRAY['en','zh-cn'] WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+    RAISE EXCEPTION 'lower-case zh-cn accepted' USING ERRCODE='T0001';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE site SET locales = ARRAY['en','zh-CN','en'] WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+    RAISE EXCEPTION 'duplicate locale accepted' USING ERRCODE='T0001';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE site SET locales = ARRAY['en', NULL] WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+    RAISE EXCEPTION 'null locale accepted' USING ERRCODE='T0001';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN
+    UPDATE site SET locales = '{}' WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+    RAISE EXCEPTION 'empty locales accepted' USING ERRCODE='T0001';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  BEGIN  -- 默认语言 en 不在清单里
+    UPDATE site SET locales = ARRAY['zh-CN','zh-TW'] WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+    RAISE EXCEPTION 'default locale outside locales accepted' USING ERRCODE='T0001';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
+  RAISE NOTICE 'ok 8b: 不认识的语言、重复、空元素、空清单、默认语言不在清单里，都被拒绝';
+END $$;
+
+-- 默认语言改成简体中文、只开中文两个版本：合法
+UPDATE site SET locales = ARRAY['zh-CN','zh-TW'], default_locale = 'zh-CN' WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
+DO $$ BEGIN RAISE NOTICE 'ok 8c: 默认语言与清单一起改，可以不含英文'; END $$;
+
+-- ---------- 8d. 只改得到本租户的站点 ----------
+UPDATE site SET locales = ARRAY['en','vi'] WHERE id = 'bbbbbbbb-3333-0000-0000-000000000002';
+RESET ROLE;
+SET ROLE app_platform;
+DO $$ BEGIN
+  IF (SELECT locales FROM site WHERE id = 'bbbbbbbb-3333-0000-0000-000000000002') <> ARRAY['en']::text[] THEN
+    RAISE EXCEPTION 'cross-tenant site update' USING ERRCODE='T0001'; END IF;
+  RAISE NOTICE 'ok 8d: 改别的租户的站点语言不生效';
 END $$;
 RESET ROLE;
-
 
 DO $$ BEGIN RAISE NOTICE '全部测试通过'; END $$;

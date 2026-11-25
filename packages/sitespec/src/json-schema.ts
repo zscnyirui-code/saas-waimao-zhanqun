@@ -24,10 +24,16 @@ export function blockPropsJsonSchema(def: BlockDefinition): Json {
   return { ...schema, properties }
 }
 
-/** 一个区块实例：{ type, props: { id, …属性 } } */
+/**
+ * 一个区块实例：{ type, props: { id, _v?, …属性 } }
+ * 版本号的约定：没写 _v 的区块按第 1 版处理（存量数据就是这么存的，validate.ts 与 migrate.ts 都按这条）。
+ * 所以第 1 版的区块 _v 可写可不写；升过版本的区块在 Schema 里要求写明当前版本号——
+ * 否则模型照 Schema 写出的当前结构会被校验器当成第 1 版，要求先迁移，迁移又会把已是当前结构的属性再改一遍（C1-08）。
+ */
 function blockInstanceSchema(def: BlockDefinition): Json {
   const props = blockPropsJsonSchema(def)
   const required = new Set<string>([...((props.required as string[] | undefined) ?? []), 'id'])
+  if (def.version > 1) required.add('_v')
   return {
     type: 'object',
     title: def.label.en,
@@ -39,7 +45,7 @@ function blockInstanceSchema(def: BlockDefinition): Json {
       props: {
         ...props,
         required: [...required],
-        properties: { id: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,80}$' }, ...(props.properties as Json) },
+        properties: { id: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,80}$' }, _v: { const: def.version }, ...(props.properties as Json) },
       },
     },
   }

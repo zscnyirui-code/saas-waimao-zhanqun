@@ -69,15 +69,23 @@ async function main(): Promise<number> {
           if (!json) process.stdout.write(`已应用 ${name}（${ms} 毫秒）\n`)
         },
       })
-      // 登录角色的口令不进迁移文件，由这里按环境变量设置；发给服务器的是摘要，不是明文
+      // 登录角色的口令不进迁移文件，由这里按环境变量设置；发给服务器的是摘要，不是明文。
+      // app_login 能切到全部三个行级安全角色，只给本机开发和测试用：不是本机环境（APP_PROFILE 不是 local）时
+      // 不给它设口令，并且禁止它登录——线上每类进程只用自己的登录角色。
+      const local = (process.env.APP_PROFILE ?? 'local') === 'local'
       const set: string[] = []
       for (const [role, envName] of Object.entries(LOGIN_PASSWORD_ENV)) {
         const pw = process.env[envName]
         if (!pw) continue
+        if (role === 'app_login' && !local) throw new Error(`APP_PROFILE=${process.env.APP_PROFILE} 时不能给 app_login 设口令（它只给本机开发和测试用）；请去掉 ${envName}`)
         await driver.exec(alterRolePasswordSql(role, pw))
         set.push(role)
       }
-      out({ ok: true, ...r, passwords_set: set }, r.applied.length ? `完成：本次应用 ${r.applied.length} 个，最新 ${r.latest}` : `没有待应用的迁移，最新 ${r.latest ?? '（无）'}`)
+      if (!local) await driver.exec('ALTER ROLE app_login NOLOGIN')
+      out(
+        { ok: true, ...r, passwords_set: set, app_login_disabled: !local },
+        r.applied.length ? `完成：本次应用 ${r.applied.length} 个，最新 ${r.latest}` : `没有待应用的迁移，最新 ${r.latest ?? '（无）'}`,
+      )
       return 0
     }
     out({ ok: false, error: `unknown command ${cmd}` }, `未知命令：${cmd}（可用：status、up）`)

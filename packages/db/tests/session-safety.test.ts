@@ -1,0 +1,129 @@
+// 会话安全：事务结束后连接上不能留下任何会带给下一个请求的会话级状态；事务进行中连接断了不能把进程带崩。
+// 来自数据层复审（FRZ-03 第二轮）的两条中危与几条低危，每条都配一个能抓住退化的用例。
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { ConnectionStateError, isTransactionControl, TransactionControlError } from '../src/driver.ts'
+import { createTestDb, type TestDb, type TestEngine, testEngine } from '../src/testing.ts'
+
+const A = '00000000-0000-4000-8000-0000000000a1'
+const B = '00000000-0000-4000-8000-0000000000b2'
+const STAFF = '00000000-0000-4000-8000-0000000000f1'
+const ENGINES: TestEngine[] = testEngine() === 'real' ? ['real'] : ['pglite', 'bridge']
+
+describe('事务控制语句的识别', () => {
+  it('结束或开始事务的语句被认出来（大小写、开头的注释与空白都不影响）', () => {
+    for (const s of ['COMMIT', 'commit', ' COMMIT WORK', 'ROLLBACK', 'rollback work', 'END', 'end transaction', 'ABORT', 'BEGIN', 'begin isolation level serializable', 'START TRANSACTION', "PREPARE TRANSACTION 'x'", '-- 注释\nCOMMIT', '/* 注释 */ rollback', '/* a */ /* b */\n -- c\n end'])
+      expect(isTransactionControl(s), s).toBe(true)
+  })
+  it('部分回滚与普通语句不算', () => {
+    for (const s of ['SAVEPOINT a', 'RELEASE SAVEPOINT a', 'ROLLBACK TO SAVEPOINT a', 'rollback to a', 'ROLLBACK WORK TO SAVEPOINT a', 'ROLLBACK TRANSACTION TO a', 'SELECT 1', "SELECT 'commit'", 'INSERT INTO t VALUES (1)', 'beginning', 'ending', 'committed'])
+      expect(isTransactionControl(s), s).toBe(false)
+  })
+})
+
+describe.each(ENGINES)('会话安全（%s）', (engine) => {
+  let t: TestDb
+  beforeAll(async () => {
+    t = await createTestDb({ engine })
+    await t.admin.exec(`
+      SET ROLE app_platform;
+      INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version) VALUES
+        ('${A}','tenant-a','A Co','甲公司','MY','lighting','1.0'),
+        ('${B}','tenant-b','B Co','乙公司','SG','appliance','1.0');
+      RESET ROLE;`)
+  })
+  afterAll(async () => {
+    await t.close()
+  })
+
+  const tempRelations = async (): Promise<number> =>
+    (await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM pg_catalog.pg_class WHERE relnamespace = pg_catalog.pg_my_temp_schema()'))).rows[0]?.n ?? -1
+  const inquiriesOf = async (tenantId: string): Promise<number> =>
+    (await t.db.asTenant({ tenantId }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM inquiry'))).rows[0]?.n ?? -1
+
+  it('事务里建的临时表在提交后被发现：报错并注明数据已提交，下一个事务里看不到它', async () => {
+    const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query('CREATE TEMP TABLE leaked_probe (x int)')).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(ConnectionStateError)
+    expect((err as ConnectionStateError).committed).toBe(true)
+    expect((err as Error).message).toMatch(/临时/)
+    expect(await tempRelations()).toBe(0)
+  })
+
+  it('同名临时表盖不住真表：事务里 pg_temp 排在搜索路径最后，写入落进真表', async () => {
+    const before = await inquiriesOf(A)
+    const err = await t.db
+      .asTenant({ tenantId: A }, async (tx) => {
+        await tx.query('CREATE TEMP TABLE inquiry (tenant_id uuid, channel text, message text)')
+        await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'shadow?')", [A])
+      })
+      .catch((e: unknown) => e)
+    // 写入落进了真表（提交了），临时表本身随后被残留检查发现
+    expect(err).toBeInstanceOf(ConnectionStateError)
+    expect(await inquiriesOf(A)).toBe(before + 1)
+    expect(await tempRelations()).toBe(0)
+  })
+
+  it('会话级地改租户设置会被发现', async () => {
+    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query("SELECT set_config('app.tenant_id', $1, false)", [B]))).rejects.toBeInstanceOf(ConnectionStateError)
+    const seen = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ t: string }>("SELECT current_setting('app.tenant_id', true) AS t"))
+    expect(seen.rows[0]?.t).toBe(A)
+  })
+
+  it('会话级地改 search_path、statement_timeout 会被发现，并且不留给下一个事务', async () => {
+    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query("SELECT set_config('search_path', 'pg_temp, public', false)"))).rejects.toThrow(/search_path/)
+    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('SET statement_timeout = 4321'))).rejects.toThrow(/statement_timeout/)
+    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ st: string }>("SELECT current_setting('statement_timeout') AS st"))
+    expect(r.rows[0]?.st).not.toBe('4321ms')
+  })
+
+  it('提交后还开着的游标（WITH HOLD）会被发现', async () => {
+    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('DECLARE held_probe CURSOR WITH HOLD FOR SELECT 1'))).rejects.toThrow(/游标/)
+  })
+
+  it('会话级咨询锁会被发现，并且被释放', async () => {
+    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('SELECT pg_advisory_lock(424242)'))).rejects.toThrow(/咨询锁/)
+    const held = await t.admin.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_locks WHERE locktype = 'advisory' AND objid = 424242")
+    expect(held.rows[0]?.n).toBe(0)
+  })
+
+  it('回调里自己发 COMMIT / ROLLBACK 被拒绝，事务照常由驱动回滚', async () => {
+    const before = await inquiriesOf(A)
+    await expect(
+      t.db.asTenant({ tenantId: A }, async (tx) => {
+        await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'half')", [A])
+        await tx.query('COMMIT')
+      }),
+    ).rejects.toBeInstanceOf(TransactionControlError)
+    expect(await inquiriesOf(A)).toBe(before)
+    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('/* x */ rollback'))).rejects.toBeInstanceOf(TransactionControlError)
+  })
+
+  it('部分回滚（SAVEPOINT / ROLLBACK TO）照常可用', async () => {
+    const before = await inquiriesOf(A)
+    await t.db.asTenant({ tenantId: A }, async (tx) => {
+      await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'kept')", [A])
+      await tx.query('SAVEPOINT s1')
+      await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'undone')", [A])
+      await tx.query('ROLLBACK TO SAVEPOINT s1')
+    })
+    expect(await inquiriesOf(A)).toBe(before + 1)
+  })
+
+  it.runIf(engine === 'bridge')('事务进行中连接断了：事务以错误结束，进程不退出，之后的事务照常', async () => {
+    const breakAll = t.breakConnections
+    if (!breakAll) throw new Error('bridge 引擎应当提供 breakConnections')
+    await expect(
+      t.db.asTenant({ tenantId: A }, async (tx) => {
+        await tx.query('SELECT 1')
+        await breakAll()
+        await tx.query('SELECT 2')
+      }),
+    ).rejects.toThrow()
+    const r = await t.db.asPlatform({ staffId: STAFF, reason: '断连之后的连通性检查' }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM tenant'))
+    expect(r.rows[0]?.n).toBe(2)
+  })
+
+  it.runIf(engine !== 'pglite')('int8[] 带非 1 下界的前缀、date[] 带空值，pg 驱动照样解析', async () => {
+    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ a: unknown; d: unknown }>("SELECT '[0:2]={1,2,3}'::int8[] AS a, ARRAY['2026-01-02'::date, NULL] AS d"))
+    expect(r.rows[0]).toEqual({ a: [1, 2, 3], d: ['2026-01-02', null] })
+  })
+})

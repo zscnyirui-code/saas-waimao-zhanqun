@@ -1,0 +1,32 @@
+{
+  "name": "@platform/admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "商户后台（渐进式网页应用，手机优先）",
+  "scripts": {
+    "dev": "next dev --port 3100",
+    "build": "next build",
+    "start": "next start --port 3100",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/db": "workspace:*",
+    "@platform/i18n": "workspace:*",
+    "@platform/sitespec": "workspace:*",
+    "next": "^16.4.6",
+    "next-intl": "^4.15.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.0"
+  }
+}

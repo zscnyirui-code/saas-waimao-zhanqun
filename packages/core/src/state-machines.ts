@@ -1,5 +1,5 @@
 // 状态机汇总（共用规范 §5.1）。状态的取值就是数据库里对应字段的取值；
-// packages/core/tests 里有一条测试核对两边一致。流转规则只在这里定义一处。
+// 状态取值与数据库 CHECK 约束的一致性由 packages/db/tests/core-alignment.test.ts 核对（随 FRZ-04 全量建表补上）。流转规则只在这里定义一处。
 
 import type { Permission } from './authz.ts'
 import { AppError } from './errors.ts'
@@ -120,7 +120,11 @@ export const domainMachine = defineMachine({
   ],
 })
 
-/** 询盘：新 → 处理中 → 已报价 → 洽谈中 → 成交、流失；任意 → 垃圾。垃圾可由系统判定，误判可由人捞回。 */
+/**
+ * 询盘：新 → 处理中 → 已报价 → 洽谈中 → 成交、流失；任意 → 垃圾。误判可由人捞回。
+ * 系统判垃圾只发生在入库那一刻（D1-04 的反垃圾手段都在入库时，判了进隔离箱），所以系统只能把“新”判成垃圾；
+ * 进入处理流程以后只有人能标垃圾（D2-09）。否则系统误判会把已报价、已成交的询盘标成垃圾，30 天后被删（D2-11）。裁定 R-032。
+ */
 export const inquiryMachine = defineMachine({
   key: 'inquiry',
   storage: { table: 'inquiry', column: 'status' },
@@ -144,7 +148,8 @@ export const inquiryMachine = defineMachine({
     { from: 'WON', to: 'NEGOTIATING', by: ['human'], permission: 'inquiry.reply', note: '标错了，改回来' },
     { from: 'LOST', to: 'IN_PROGRESS', by: ['human'], permission: 'inquiry.reply', note: '买家又回来了' },
     { from: 'SPAM', to: 'NEW', by: ['human'], permission: 'inquiry.reply', note: '系统误判，人工捞回' },
-    { from: '*', to: 'SPAM', by: ['human', 'system'], permission: 'inquiry.reply' },
+    { from: 'NEW', to: 'SPAM', by: ['human', 'system'], permission: 'inquiry.reply', note: '入库时的反垃圾判定，或人工标记' },
+    { from: '*', to: 'SPAM', by: ['human'], permission: 'inquiry.reply', note: '进入处理流程后只有人能标垃圾' },
   ],
 })
 
@@ -257,6 +262,11 @@ export const walletMachine = defineMachine({
 
 /** 由可用余额推出钱包状态。余额与阈值用同一个单位（钱包币种的百万分之一）。 */
 export function walletState(availableMicros: number, lowThresholdMicros: number): 'FUNDED' | 'LOW' | 'EMPTY' {
+  // ADR-0006：金额处处断言是安全整数。余额算坏了（NaN、无穷大、小数）不能判成有余额，否则自动任务会照跑。
+  // 这两个数来自服务端的账本与设置，坏了是内部数据错误（500，触发告警），不是调用方的输入错误
+  if (!Number.isSafeInteger(availableMicros) || !Number.isSafeInteger(lowThresholdMicros)) {
+    throw new AppError('internal', 'wallet balance and low-balance threshold must be safe integers in micros', { availableMicros: String(availableMicros), lowThresholdMicros: String(lowThresholdMicros) })
+  }
   if (availableMicros <= 0) return 'EMPTY'
   return availableMicros < lowThresholdMicros ? 'LOW' : 'FUNDED'
 }
@@ -297,6 +307,8 @@ export type MachineKey = keyof typeof MACHINES
 // ---------------------------------------------------------------- 查询
 
 function find<S extends string>(m: Machine<S>, from: S, to: S): Transition<S> | undefined {
+  // “任意”指的是这个状态机里列出的状态：不认识的状态既不能当起点，也不能当终点
+  if (!m.states.includes(from) || !m.states.includes(to)) return undefined
   const exact = m.transitions.find((t) => t.from === from && t.to === to)
   if (exact) return exact
   if (m.terminal.includes(from) || from === to) return undefined

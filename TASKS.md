@@ -21,11 +21,11 @@
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 | TR-000011、TR-000016 |  |
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010 |  |
-| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000012、TR-000013、TR-000014 |  |
-| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  | lead-f2fa22a5 |  |  |
-| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f2fa22a5 | TR-000015、TR-000017 |  |
+| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 | TR-000011、TR-000016、TR-000034 |  |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010、TR-000020 |  |
+| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000031、TR-000032、TR-000033 |  |
+| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  | lead-f2fa22a5 | TR-000027、TR-000028、TR-000029 |  |
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f2fa22a5 | TR-000017、TR-000018、TR-000019 |  |
 
 ## 就绪（ready）· 3
 
@@ -47,7 +47,7 @@
 | ENG-02 | 恢复能力验收：十二个中断场景实测通过 | infra | P0 | ENG-01 |  |  |  |  |
 | ENG-03 | 项目级恢复 Skills（八个） | infra | P0 | ENG-01 |  |  | TR-000008 |  |
 | ENG-04 | 会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点 | infra | P0 | ENG-01 |  |  | TR-000009 |  |
-| ENG-06 | 本地备份与恢复演练 | infra | P0 | ENG-01 |  |  |  |  |
+| ENG-06 | 本地备份与恢复演练 | infra | P0 | ENG-01 |  |  | TR-000030 |  |
 | FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | freeze | P0 | FRZ-03 |  |  |  |  |
 | FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | freeze | P0 | FRZ-04、FRZ-05 | J5 |  |  |  |
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | freeze | P0 | FRZ-03、FRZ-05 |  |  |  |  |

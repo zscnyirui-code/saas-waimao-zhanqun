@@ -20,6 +20,8 @@ export type Actor = z.infer<typeof actorSchema>
 export const SYSTEM_ACTOR: Actor = Object.freeze({ type: 'SYSTEM', id: null })
 
 const id = z.uuid()
+/** 三位大写字母的 ISO 4217 币种，与 money.ts 的 isCurrencyCode、数据库约束 currency ~ '^[A-Z]{3}$' 同一种写法 */
+const currency = z.string().regex(/^[A-Z]{3}$/, 'currency must be a three-letter upper-case ISO 4217 code')
 const o = <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape)
 
 interface EventDef<S extends z.ZodType = z.ZodType> {
@@ -47,13 +49,13 @@ export const EVENTS = {
   'cn_consent.revoked': def('撤回了境内处理同意书', o({ consent_id: id })),
 
   // ---- 钱包与计费
-  'wallet.topped_up': def('充值入账', o({ topup_id: id, currency: z.string().length(3), amount_minor: z.number().int(), method: z.enum(['ONLINE', 'MANUAL']) }), true),
-  'wallet.low_balance': def('余额低于提醒阈值', o({ available_micros: z.number().int(), currency: z.string().length(3) }), true),
-  'wallet.empty': def('余额为零：自动任务暂停', o({ currency: z.string().length(3) }), true),
-  'wallet.restored': def('充值后恢复', o({ currency: z.string().length(3) })),
+  'wallet.topped_up': def('充值入账', o({ topup_id: id, currency, amount_minor: z.number().int().positive(), method: z.enum(['ONLINE', 'MANUAL']) }), true),
+  'wallet.low_balance': def('余额低于提醒阈值', o({ available_micros: z.number().int(), currency }), true),
+  'wallet.empty': def('余额为零：自动任务暂停', o({ currency }), true),
+  'wallet.restored': def('充值后恢复', o({ currency })),
   'wallet.auto_topup_failed': def('自动充值失败', o({ reason: z.string().max(300) }), true),
   'budget.reached': def('某项预算用尽，该项自动化暂停', o({ scope: z.string(), period: z.string() }), true),
-  'usage.charged': def('记了一笔消耗', o({ charge_id: id, task_key: z.string(), amount_micros: z.number().int(), currency: z.string().length(3) })),
+  'usage.charged': def('记了一笔消耗', o({ charge_id: id, task_key: z.string(), amount_micros: z.number().int(), currency })),
   'refund_request.decided': def('钱包退款申请有了结果', o({ request_id: id, result: z.enum(['APPROVED', 'REJECTED']) }), true),
 
   // ---- 企业数字资产
@@ -88,7 +90,7 @@ export const EVENTS = {
   'quote.viewed': def('买家查看了报价', o({ quote_id: id })),
   'quote.accepted': def('买家接受了报价', o({ quote_id: id }), true),
   'quote.expired': def('报价过期', o({ quote_id: id })),
-  'payment_request.created': def('发起了收款请求', o({ payment_request_id: id, currency: z.string().length(3), amount_minor: z.number().int().positive() })),
+  'payment_request.created': def('发起了收款请求', o({ payment_request_id: id, currency, amount_minor: z.number().int().positive() })),
   'payment.succeeded': def('收款到账', o({ payment_request_id: id }), true),
   'payment.failed': def('收款失败', o({ payment_request_id: id, reason: z.string().max(300).optional() }), true),
   'payment.refunded': def('已退款', o({ payment_request_id: id, refund_id: id })),

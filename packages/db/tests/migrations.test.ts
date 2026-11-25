@@ -135,6 +135,9 @@ describe('读取迁移文件', () => {
       'CREATE TABLE x (id int);\nABORT;',
       'CREATE TABLE x (id int);\nROLLBACK;',
       '/* 说明 */ commit;',
+      // 标识符里带 $（x$y$）不是美元引号的开头，后面的 COMMIT 不能被当成引号里的内容漏掉
+      'CREATE TABLE x$y$ (id int);\nCOMMIT;',
+      'CREATE TABLE t (a$b$ int); COMMIT;',
     ]
     for (const sql of rejected) {
       expect(hasTransactionControl(sql), sql).toBe(true)
@@ -152,6 +155,9 @@ describe('读取迁移文件', () => {
       "COMMENT ON TABLE pg_class IS E'it\\'s; ROLLBACK;';",
       'CREATE TABLE "end" (id int); CREATE TABLE begin_log (id int);',
       "DO $$ BEGIN IF true THEN PERFORM 1; END IF; END $$;",
+      // 标签可以带数字（$a1$），函数体里的 BEGIN、END 不算
+      "DO $a1$ BEGIN PERFORM 1; END $a1$;",
+      "CREATE FUNCTION h() RETURNS void LANGUAGE plpgsql AS $fn_2$\nBEGIN\n  PERFORM 1;\nEND;\n$fn_2$;",
     ]
     for (const sql of accepted) {
       expect(hasTransactionControl(sql), sql).toBe(false)

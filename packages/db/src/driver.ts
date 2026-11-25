@@ -43,9 +43,20 @@ export class TransactionAbortedError extends Error {
   }
 }
 export class ConnectionStateError extends Error {
-  constructor(detail: string) {
-    super(`事务结束后连接上残留了角色或租户设置（${detail}）：事务里不允许用会话级的 SET ROLE / SET`)
+  /** 残留是在提交之后才查出来的：数据已经提交，调用方不要重试这笔业务 */
+  readonly committed: boolean
+  constructor(detail: string, committed = false) {
+    super(
+      `事务结束后连接上残留了会话级状态（${detail}）：事务里不允许用会话级的 SET、SET ROLE、临时表、WITH HOLD 游标、LISTEN、会话级咨询锁。连接已丢弃。${committed ? '这笔事务的数据已经提交，不要重试。' : ''}`,
+    )
     this.name = 'ConnectionStateError'
+    this.committed = committed
+  }
+}
+export class TransactionControlError extends Error {
+  constructor(statement: string) {
+    super(`事务由驱动管理，回调里不能自己结束或开始事务：${statement.slice(0, 40)}（要部分回滚请用 SAVEPOINT 与 ROLLBACK TO SAVEPOINT）`)
+    this.name = 'TransactionControlError'
   }
 }
 
@@ -60,22 +71,39 @@ function parseInt8(value: string): number {
 }
 const asIs = (value: string): string => value
 
-/** 解析元素不带引号的数组字面量：{1,2,NULL}、{{1,2},{3,4}}。只用于 int8[] 和 date[]。 */
+/**
+ * 解析数组字面量：{1,2,NULL}、{{1,2},{3,4}}、带引号的元素 {"a b","NULL"}（带引号的 NULL 是字符串，不是空值）、
+ * 非 1 下界的前缀 [0:2]={1,2,3}（下界信息丢掉，按 JS 数组从 0 开始）。只用于 int8[] 和 date[]。
+ */
 function parseSimpleArray<T>(literal: string, element: (v: string) => T): unknown[] {
   let i = 0
+  if (literal.startsWith('[')) {
+    const eq = literal.indexOf('=')
+    if (eq < 0) throw new Error(`数组字面量不完整：${literal}`)
+    i = eq + 1
+  }
   const parse = (): unknown[] => {
     const out: unknown[] = []
     i++ // {
     let token = ''
     let hasToken = false
+    let quoted = false
     const flush = (): void => {
-      if (hasToken) out.push(token === 'NULL' ? null : element(token))
+      if (hasToken) out.push(!quoted && token === 'NULL' ? null : element(token))
       token = ''
       hasToken = false
+      quoted = false
     }
     for (; i < literal.length; i++) {
       const ch = literal[i]
-      if (ch === '{') {
+      if (ch === '"') {
+        quoted = true
+        hasToken = true
+        for (i++; i < literal.length && literal[i] !== '"'; i++) {
+          if (literal[i] === '\\') i++
+          token += literal[i]
+        }
+      } else if (ch === '{') {
         out.push(parse())
       } else if (ch === '}') {
         flush()
@@ -126,11 +154,35 @@ export function createPgPool(config: pg.PoolConfig): pg.Pool {
 
 // ---------------------------------------------------------------- 事务句柄
 
+/** 去掉开头的空白与注释后，是不是结束或开始事务的语句（query 只收单条语句，看开头就够）。SAVEPOINT、RELEASE、ROLLBACK TO 不在此列。 */
+export function isTransactionControl(text: string): boolean {
+  let s = text
+  for (;;) {
+    const t = s.replace(/^\s+/, '')
+    if (t.startsWith('--')) {
+      const nl = t.indexOf('\n')
+      s = nl < 0 ? '' : t.slice(nl + 1)
+    } else if (t.startsWith('/*')) {
+      const end = t.indexOf('*/')
+      s = end < 0 ? '' : t.slice(end + 2)
+    } else {
+      s = t
+      break
+    }
+  }
+  return /^(begin|start\s+transaction|commit|end|abort|rollback(?!\s+(work\s+|transaction\s+)?to\b)|prepare\s+transaction)\b/i.test(s)
+}
+
 function guard(run: Queryable['query']): { q: Queryable; close(): void } {
   let open = true
   return {
     q: {
-      query: ((text: string, params?: readonly unknown[]) => (open ? run(text, params) : Promise.reject(new TransactionClosedError()))) as Queryable['query'],
+      query: ((text: string, params?: readonly unknown[]) => {
+        if (!open) return Promise.reject(new TransactionClosedError())
+        // 回调里自己发 COMMIT / ROLLBACK：前半段已提交，后半段跑在事务与租户上下文之外——直接拒绝
+        if (typeof text === 'string' && isTransactionControl(text)) return Promise.reject(new TransactionControlError(text))
+        return run(text, params)
+      }) as Queryable['query'],
     },
     close: () => {
       open = false
@@ -138,12 +190,57 @@ function guard(run: Queryable['query']): { q: Queryable; close(): void } {
   }
 }
 
-const STATE_SQL = "SELECT current_setting('role') AS role, coalesce(current_setting('app.tenant_id', true), '') AS tenant"
-interface StateRow {
-  role: string
-  tenant: string
+/** 这些会话设置在事务结束后必须回到这条连接开始时的样子（基线在连接第一次用于事务时记下） */
+const BASELINE_SETTINGS = [
+  'search_path',
+  'statement_timeout',
+  'lock_timeout',
+  'idle_in_transaction_session_timeout',
+  'default_transaction_read_only',
+  'default_transaction_isolation',
+  'TimeZone',
+  'DateStyle',
+  'IntervalStyle',
+  'bytea_output',
+  'extra_float_digits',
+] as const
+type Baseline = Record<(typeof BASELINE_SETTINGS)[number], string>
+const BASELINE_SQL = `SELECT ${BASELINE_SETTINGS.map((k, i) => `current_setting('${k}') AS s${i}`).join(', ')}`
+const APP_KEYS = ['app.tenant_id', 'app.user_id', 'app.staff_id', 'app.access_reason'] as const
+const STATE_SQL = `SELECT current_setting('role') AS role,
+  ${APP_KEYS.map((k, i) => `coalesce(current_setting('${k}', true), '') AS a${i}`).join(', ')},
+  (SELECT count(*) FROM pg_catalog.pg_class WHERE relnamespace = pg_catalog.pg_my_temp_schema())::int AS temp_relations,
+  (SELECT count(*) FROM pg_catalog.pg_cursors)::int AS cursors,
+  (SELECT count(*) FROM pg_catalog.pg_listening_channels())::int AS listening,
+  (SELECT count(*) FROM pg_catalog.pg_locks WHERE pid = pg_catalog.pg_backend_pid() AND locktype = 'advisory')::int AS advisory_locks,
+  ${BASELINE_SETTINGS.map((k, i) => `current_setting('${k}') AS s${i}`).join(', ')}`
+type StateRow = Record<string, string | number>
+const toBaseline = (row: Record<string, unknown> | undefined): Baseline | null => {
+  if (!row) return null
+  const out = {} as Baseline
+  BASELINE_SETTINGS.forEach((k, i) => {
+    out[k] = String(row[`s${i}`])
+  })
+  return out
 }
-const dirty = (s: StateRow | undefined): string | null => (!s ? '读不到连接状态' : s.role !== 'none' ? `role=${s.role}` : s.tenant !== '' ? 'app.tenant_id 非空' : null)
+function dirty(s: StateRow | undefined, baseline: Baseline | null): string | null {
+  if (!s) return '读不到连接状态'
+  const problems: string[] = []
+  if (s.role !== 'none') problems.push(`role=${s.role}`)
+  APP_KEYS.forEach((k, i) => {
+    if (s[`a${i}`] !== '') problems.push(`${k} 非空`)
+  })
+  if (Number(s.temp_relations) > 0) problems.push(`有 ${s.temp_relations} 个临时表或临时对象`)
+  if (Number(s.cursors) > 0) problems.push(`有 ${s.cursors} 个没关的游标`)
+  if (Number(s.listening) > 0) problems.push('还在 LISTEN')
+  if (Number(s.advisory_locks) > 0) problems.push(`持有 ${s.advisory_locks} 把会话级咨询锁`)
+  if (baseline) {
+    BASELINE_SETTINGS.forEach((k, i) => {
+      if (String(s[`s${i}`]) !== baseline[k]) problems.push(`${k} 由 ${baseline[k]} 变成了 ${s[`s${i}`]}`)
+    })
+  }
+  return problems.length ? problems.join('，') : null
+}
 
 export interface DriverOptions {
   /**
@@ -155,8 +252,29 @@ export interface DriverOptions {
 
 // ---------------------------------------------------------------- 真实 PostgreSQL
 
+/**
+ * 借出连接期间挂一个 error 监听：事务进行中数据库重启、主备切换、网络中断、或会话被
+ * idle_in_transaction_session_timeout 掐断时，pg 会在连接对象上发 error 事件；没人监听就是未处理的事件，整个进程退出。
+ * 出过错的连接不放回池里。
+ */
+function borrow(c: pg.PoolClient): { failed(): boolean; release(destroy: boolean): void } {
+  let failed = false
+  const onError = (): void => {
+    failed = true
+  }
+  c.on('error', onError)
+  return {
+    failed: () => failed,
+    release(destroy: boolean) {
+      c.removeListener('error', onError)
+      c.release(destroy || failed ? true : undefined)
+    },
+  }
+}
+
 export function pgDriver(pool: pg.Pool, opts: DriverOptions = {}): Driver {
   const begin = opts.txPreamble ? `BEGIN; ${opts.txPreamble}` : 'BEGIN'
+  const baselines = new WeakMap<pg.PoolClient, Baseline>()
   const run = async <R>(c: pg.Pool | pg.PoolClient, text: string, params?: readonly unknown[]): Promise<QueryResult<R>> => {
     // 一律走扩展协议：即使没有参数，也不允许一条 query 里塞多条语句
     // （queryMode 是 pg 8.9 起支持的选项，类型声明里还没有）
@@ -169,6 +287,7 @@ export function pgDriver(pool: pg.Pool, opts: DriverOptions = {}): Driver {
     query: (text, params) => run(pool, text, params),
     async exec(sql: string) {
       const c = await pool.connect()
+      const b = borrow(c)
       let destroy = false
       try {
         await c.query(sql)
@@ -179,24 +298,30 @@ export function pgDriver(pool: pg.Pool, opts: DriverOptions = {}): Driver {
         })
         throw e
       } finally {
-        c.release(destroy ? true : undefined)
+        b.release(destroy)
       }
     },
     async transaction<T>(fn: (q: Queryable) => Promise<T>): Promise<T> {
       const c = await pool.connect()
+      const b = borrow(c)
       let destroy = false
       const end = async (verb: 'COMMIT' | 'ROLLBACK'): Promise<string> => {
         // 结束事务和检查连接状态放在一次往返里
         const res = (await c.query(`${verb}; ${STATE_SQL}`)) as unknown as pg.QueryResult[]
-        const problem = dirty(res[1]?.rows[0] as StateRow | undefined)
+        const tag = res[0]?.command ?? ''
+        const problem = dirty(res[1]?.rows[0] as StateRow | undefined, baselines.get(c) ?? null)
         if (problem) {
           destroy = true
-          throw new ConnectionStateError(problem)
+          throw new ConnectionStateError(problem, verb === 'COMMIT' && tag === 'COMMIT')
         }
-        return res[0]?.command ?? ''
+        return tag
       }
       const g = guard((text, params) => run(c, text, params))
       try {
+        if (!baselines.has(c)) {
+          const base = toBaseline((await c.query(BASELINE_SQL)).rows[0] as Record<string, unknown> | undefined)
+          if (base) baselines.set(c, base)
+        }
         await c.query(begin)
         let out: T
         try {
@@ -222,21 +347,26 @@ export function pgDriver(pool: pg.Pool, opts: DriverOptions = {}): Driver {
         g.close()
         throw e
       } finally {
-        // 状态不明的连接不放回池里，避免把残留的角色与租户设置带给下一个请求
-        c.release(destroy ? true : undefined)
+        // 状态不明的连接不放回池里，避免把残留的会话状态带给下一个请求
+        b.release(destroy)
       }
     },
     async withSessionLock<T>(key: number, fn: () => Promise<T>): Promise<T> {
+      // 注意：持锁期间独占池里的一条连接，fn 里要再取连接，池的上限至少要是 2
       const c = await pool.connect()
+      const b = borrow(c)
+      let destroy = false
       try {
         await c.query('SELECT pg_advisory_lock($1)', [key])
         try {
           return await fn()
         } finally {
-          await c.query('SELECT pg_advisory_unlock($1)', [key]).catch(() => {})
+          await c.query('SELECT pg_advisory_unlock($1)', [key]).catch(() => {
+            destroy = true
+          })
         }
       } finally {
-        c.release()
+        b.release(destroy)
       }
     },
     async close() {
@@ -264,6 +394,7 @@ export function createSerialQueue(): SerialQueue {
 
 export function pgliteDriver(db: PGlite, opts: DriverOptions & { queue?: SerialQueue } = {}): Driver {
   const queue = opts.queue ?? createSerialQueue()
+  let baseline: Baseline | null = null
   const raw: Queryable['query'] = async <R>(text: string, params?: readonly unknown[]) => {
     const r = await db.query<R>(text, params as unknown[] | undefined)
     return { rows: r.rows, rowCount: r.rows.length > 0 ? r.rows.length : (r.affectedRows ?? 0) }
@@ -284,15 +415,17 @@ export function pgliteDriver(db: PGlite, opts: DriverOptions & { queue?: SerialQ
       queue.run(async () => {
         const end = async (verb: 'COMMIT' | 'ROLLBACK'): Promise<string> => {
           const res = await db.exec(`${verb}; ${STATE_SQL}`)
-          const problem = dirty(res[1]?.rows[0] as StateRow | undefined)
+          const tag = (res[0] as { command?: string } | undefined)?.command ?? ''
+          const problem = dirty(res[1]?.rows[0] as StateRow | undefined, baseline)
           if (problem) {
-            // 只有一个会话，没法像连接池那样把它扔掉：复位之后照样报错
-            await db.exec("RESET ROLE; SELECT set_config('app.tenant_id', '', false), set_config('app.user_id', '', false), set_config('app.staff_id', '', false), set_config('app.access_reason', '', false)").catch(() => {})
-            throw new ConnectionStateError(problem)
+            // 只有一个会话，没法像连接池那样把它扔掉：逐项复位到基线之后照样报错
+            await resetSession(db, baseline).catch(() => {})
+            throw new ConnectionStateError(problem, verb === 'COMMIT' && tag === 'COMMIT')
           }
-          return (res[0] as { command?: string } | undefined)?.command ?? ''
+          return tag
         }
         const g = guard(raw)
+        if (!baseline) baseline = toBaseline((await db.query(BASELINE_SQL)).rows[0] as Record<string, unknown> | undefined)
         await db.exec('BEGIN')
         let out: T
         try {
@@ -311,6 +444,17 @@ export function pgliteDriver(db: PGlite, opts: DriverOptions & { queue?: SerialQ
     withSessionLock: (_key, fn) => fn(),
     close: () => db.close(),
   }
+}
+
+/** PGlite 的单个会话上把残留状态逐项复位（DISCARD ALL 会连会话身份一起重置，测试夹具的身份就丢了，所以不用它） */
+async function resetSession(db: PGlite, baseline: Baseline | null): Promise<void> {
+  await db.exec('RESET ROLE')
+  await db.exec('DISCARD TEMP')
+  await db.exec('CLOSE ALL')
+  await db.exec('UNLISTEN *')
+  await db.exec('SELECT pg_advisory_unlock_all()')
+  await db.exec(`SELECT ${APP_KEYS.map((k) => `set_config('${k}', '', false)`).join(', ')}`)
+  if (baseline) for (const k of BASELINE_SETTINGS) await db.query('SELECT set_config($1, $2, false)', [k, baseline[k]])
 }
 
 /** 让一个驱动的每次调用都经过给定的排队器（测试里同一个 PGlite 会话上挂两种驱动时用） */

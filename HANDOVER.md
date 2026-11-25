@@ -2,11 +2,18 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
+## 人工补充（2026-11-25）
+
+- **Fable 额度用尽到 2026-11-29 13:00 PST**：子代理在 Workflow 里写 `model: 'claude-opus-5-5'`（CLAUDE.md 第 5 节）。被上限打断的 Workflow 用 `resumeFromRunId` 续跑。
+- **FRZ-04 的迁移审完、集成之前不要重启服务栈**：`stack` 启动时会自动把 `packages/db/migrations` 全部应用到真实开发库，而 0100 以后的文件还在由 Agent 编写。要在浏览器里看某个应用，用 Preview 通道的单独配置（例如 `admin`，经 `tools/dev/run-app.mjs`，不跑迁移）。
+- 后台运行中的 Workflow：建表九组（`tools/workflows/frz04-schema.workflow.js`）、数据层复审（`tools/workflows/re-review-db-layer.workflow.js`）、eng 测试补齐（`tools/workflows/eng-acceptance-tests.workflow.js`）、FRZ-05 与现代 Web 指南接入的独立审查。结果以各自 journal.jsonl 为准。
+- 规格裁定集中在 `docs/spec/rulings.md`；可复用的多 Agent 流程在 `.claude/workflows/`（`module-pipeline`、`independent-review`）。
+
 <!-- eng:auto:start -->
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000010（2026-11-25T19:45:06.023Z）数据层按独立审查的 21 条发现修复：事务句柄失效、提交与残留校验、测试身份对齐线上、每类进程一个登录角色、迁移器加固、口令发摘要；沙盒两种引擎 83 项与真实库 59 项通过，15 个变异全被抓到；新增 packages/core（权限矩阵、状态机、金额、事实、事件）
+- 最近检查点：CP-000018（2026-11-25T23:17:12.070Z）统一验收 pnpm accept（tools/accept/run.mjs，15/15 必过项通过，跳过正被改动的 db/eng 测试）；可复用 Workflow：module-pipeline、independent-review 与脚本检查 check-workflows；ENG-06 备份恢复演练通过（TR-000030）；后台外壳按现代 Web 指南改进；文档同步（ARCHITECTURE、TESTING、ACCEPTANCE、SECURITY、HANDOVER 人工区）
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
@@ -38,6 +45,8 @@
 | B-009 | external_review | 种子商户资料与评估集还没有 | 所有者提供经商户书面同意的资料；在此之前我用自己编写的合成资料做评估集。 |
 | B-010 | external_review | 法律模板、兼职评审与渗透测试 | 所有者安排。系统侧我先放占位模板并标明未经法律审核。 |
 | B-011 | owner_approval | 企业验证与制裁筛查的服务商未选型 | 所有者选定服务商并提供凭据；在此之前用沙盒适配器加人工审核队列。 |
+| B-012 | owner_approval | 几条规格裁定会影响商业结果，请所有者确认（不阻塞开发） | 所有者逐条回复“同意”或给出改判；不回复则按现裁定执行 |
+| B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |
 
 ### 推荐的下一批任务
 
