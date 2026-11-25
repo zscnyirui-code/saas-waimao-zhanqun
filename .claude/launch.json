@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "probe",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["/tmp/claude-501/sbx/srv.mjs"],
+      "port": 48761
+    }
+  ]
+}
