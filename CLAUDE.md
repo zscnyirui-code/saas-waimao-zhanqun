@@ -1,0 +1,72 @@
+# 外贸 AI 建站与经营平台 · 项目长期规则
+
+多租户 SaaS：商户交资料 → 事实可追溯的外贸官网 → 接询盘、出报价、发起收款、按授权自动发社媒。
+本文件只放长期有效的规则；细节在各自的文档里，不要往这里堆。
+
+## 1. 新会话第一件事：恢复，不是重新规划
+
+1. 运行 `node tools/eng/cli.mjs recover`（或用 `project-recovery` 技能），读它给出的报告和下一步。
+2. 再读 `HANDOVER.md`、`BLOCKERS.md`。需要细节时才去读 `TASKS.md`、`PROGRESS.md`。
+3. 从 `node tools/eng/cli.mjs next` 给出的最高优先级任务继续干。**不要**重新分析需求、重新设计架构、重做已通过验收的工作。
+
+项目状态独立于任何聊天记录：事实来源是 `.eng/`（事件日志）+ Git + 真实代码与测试。状态记录和实际不一致时，以代码和测试证据为准，并用 `eng audit` 把差异修正。
+
+## 2. 事实来源
+
+| 内容 | 位置 |
+|---|---|
+| 需求基线（已确认，109 条决策，60 个模块、596 个功能点） | `claude/方案/外贸AI建站平台-开发方案-V4.4.md` |
+| 模块规格（实现与验收以此为准） | `docs/spec/modules/`、`docs/spec/00-共用规范.md`、`docs/spec/manifest.json` |
+| 工程状态（任务、需求追踪、证据、检查点） | `.eng/`，规格见 `docs/engineering/ENG-STATE-SPEC.md` |
+| 架构与决策 | `docs/ARCHITECTURE.md`、`docs/ADR/` |
+| 真实环境与限制 | `docs/ENVIRONMENT.md` |
+
+`claude/`、`gpt/`、`gemini/`、`Claude outputs/` 是所有者的历史研究输入，**只读，不移动、不改写**。
+
+## 3. 六条不让步的架构原则（方案 §1）
+
+1. 事实账本先于一切生成：对外内容里的参数、证书、数字都必须引用商户确认过的事实。
+2. 模型提方案，程序做决定：模型只输出受约束的 JSON，由确定性程序校验、过闸门、再执行。
+3. 全自动必须建立在书面授权和闸门之上，且随时可一键停。
+4. 平台不碰钱，也不碰卡号。
+5. 租户隔离写在数据库里（行级安全、组合外键、路由守卫），不写在提示词里。
+6. 有高星开源就用，没有再自己写；每个外部系统都经适配器接入。
+
+## 4. 每个任务的固定流程
+
+`task claim` → 读模块规格 → **验收测试先写（由不负责实现的 Agent 写，实现者不许改测试）** → 实现 → 独立审查 → `eng test run` 留证据 → `task set --status passed` → `checkpoint save --commit` → `task set --status completed` → `eng render`。
+
+- 没有通过真实测试的功能不许标 `passed`；假实现（沙盒适配器）不许写成“真实集成”。
+- 不许为了让测试通过而删掉业务校验、安全控制或租户隔离。
+- 新表必须带 `tenant_id`、行级安全策略和跨租户测试；金额用最小货币单位的整数加币种；只增不改的表不给应用角色改删权限。
+- 模块之间只经 `packages/core` 导出的接口调用；外部服务一律经 `packages/adapters`；对外副作用一律经工作流并带幂等键。
+- 产品的模型调用只走 `packages/ai-gateway`，与开发用的 Claude 订阅完全分离。
+
+## 5. 本机环境的硬限制（实测，详见 docs/ENVIRONMENT.md）
+
+- Bash 沙盒内：**不能监听端口或 Unix 套接字，不能连 localhost，不能写 `.git/`**，只能写项目目录与 `$TMPDIR`。
+- 真实 PostgreSQL 18 只能在沙盒外运行：用 Preview 通道启动 `stack`（`.claude/launch.json` → `tools/dev/stack.mjs`）。沙盒内通过心跳文件 `.eng/runtime/services.json` 看状态。
+- 沙盒内的数据库测试用进程内的 PGlite（`TEST_DB=pglite`，默认）；连真实库的测试、所有 Git 写操作（提交、打标签）需要对那一条命令单独申请脱离沙盒。
+- 子代理与 Workflow 的 Agent **必须显式指定 `model: 'fable'`**（全局设置把其余档位映射到了不可用的模型）。
+- 依赖安装走项目内的 store（`pnpm-workspace.yaml` 已配置）；每个 node 进程在 stderr 打的 `failed to copy trust settings` 是沙盒噪声，可忽略。
+- 没有 Docker / OrbStack / Homebrew；项目内工具链在 `.tools/`（PostgreSQL 18 + pgvector，经 micromamba 安装）。
+
+## 6. 常用命令
+
+```bash
+node tools/eng/cli.mjs recover          # 新会话恢复
+node tools/eng/cli.mjs status           # 概览
+node tools/eng/cli.mjs next             # 下一批可做的任务
+node tools/eng/cli.mjs checkpoint save --note "…" --commit   # 检查点（需脱离沙盒才能写 Git）
+node tools/eng/cli.mjs render           # 重新生成 TASKS / PROGRESS / HANDOVER / BLOCKERS / TRACEABILITY
+pnpm test                               # 全部单元与集成测试（PGlite）
+pnpm accept                             # 统一验收脚本
+```
+
+## 7. 不经所有者批准不做的事
+
+真实资金支出；系统级安装与管理员权限；第三方账户 OAuth 授权；用真实社媒、邮箱、支付账户或生产数据测试；向真实用户发任何营销内容；生产部署；修改全局或安全配置；访问项目目录之外的私人文件、密钥、钥匙串；把项目资料上传到未批准的第三方服务。需要批准的事项集中写进 `BLOCKERS.md`，不逐条打断。
+
+## 8. 沟通
+
+与所有者一律用简体中文；代码、命令、路径、技术术语保持原样。汇报如实：测试没过就说没过，没验证就说没验证。

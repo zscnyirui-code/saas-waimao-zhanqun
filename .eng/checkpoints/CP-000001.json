@@ -1,0 +1,872 @@
+{
+  "actor": "session:f2fa22a5",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T18:37:52.806Z",
+    "migration_version": "0004_roles.sql",
+    "updated_at": "2026-11-25T18:37:52.849Z"
+  },
+  "done_since_last": [
+    "FRZ-01",
+    "FRZ-02"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "28c3c639d144524fb68d70f9b5db9a8a44162e1b",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".claude/launch.json",
+        "status": "M"
+      },
+      {
+        "path": ".claude/skills/agent-recovery/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/checkpoint/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/database-recovery/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/environment-recovery/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/figma-state-recovery/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/project-bootstrap/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/project-recovery/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".claude/skills/task-continuation/SKILL.md",
+        "status": "??"
+      },
+      {
+        "path": ".eng/events.jsonl",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000001.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000002.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000003.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000004.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000005.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000006.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000007.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/project.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "??"
+      },
+      {
+        "path": ".env.example",
+        "status": "??"
+      },
+      {
+        "path": "BLOCKERS.md",
+        "status": "??"
+      },
+      {
+        "path": "CLAUDE.md",
+        "status": "??"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "??"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "??"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "??"
+      },
+      {
+        "path": "biome.json",
+        "status": "??"
+      },
+      {
+        "path": "docs/ADR/0001-本机运行形态-不依赖容器.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/ADR/0002-数据库-PostgreSQL18与PGlite.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/ADR/0003-九个开源系统-适配器优先.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/ADR/0004-工程状态-事件日志加派生快照.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/ADR/0005-仓库布局与工具链.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/ENVIRONMENT.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/TRACEABILITY.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/ENG-STATE-SPEC.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/00-共用规范.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/01-开工总表.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/D6-展会与线下.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/E5-平台佣金.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/F5-互动管理.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/F6-内容中心.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/F7-合规的主动开发.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/F8-营销活动与落地页.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/G5-搜索表现.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/G6-数据导出与接口.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/later/I8-代理商与开放连接.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第01线-身份与租户.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第02线-钱包与计费.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第03线-模型网关与守卫.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第04线-工作流与授权.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第05线-进件与导入.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第06线-事实与产品.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第07线-素材与行业包.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第08线-建站.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第09线-编辑器.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第10线-发布与托管.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第11线-询盘与通知.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第12线-向导与验证.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第13线-运营与治理.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第14线-评估与测试.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第15线-社媒.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第16线-媒体制作.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第17线-站点客服.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第18线-报价与收款.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/lines/第19线-客户与洞察.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/manifest.json",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A1-注册与登录.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A2-组织-成员与权限.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A3-自助开通向导.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A4-企业验证与信任分级.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A5-钱包与按量计费.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A6-通知中心.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/A7-帮助与支持.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B1-资料进件与解析.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B2-事实账本.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B3-企业与品牌档案.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B4-产品信息管理.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B5-素材库.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B6-行业包-灯饰与小家电全品类.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/B7-术语库与翻译记忆.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C1-站点配置与组件库.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C10-合规组件与法律页面.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C2-AI-建站.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C3-可视化编辑器.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C4-AI-对话改站.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C5-多语言与本地化.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C6-发布-版本与自动质检.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C7-买家站点渲染与托管.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C8-域名与证书.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/C9-搜索与-AI-搜索可见性.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/D1-询盘入口.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/D2-询盘收件箱.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/D3-回复助手与邮件通道.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/D4-客户与线索.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/D5-站点-AI-客服.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/E1-报价单与形式发票.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/E2-支付机构连接.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/E3-收款单与里程碑.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/E4-对账-退款与争议.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/F1-社媒账号连接.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/F2-内容计划.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/F3-自动发布与闸门.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/F4-媒体制作.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/G1-站点统计.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/G2-询盘漏斗与归因.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/G3-社媒效果回流.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/G4-经营周报.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H1-模型网关与模型选择.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H2-工作流.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H3-提示词与评估.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H4-检索与知识.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H5-安全护栏.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H6-自主度与常设授权.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/H7-经营助手-对话入口.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I1-平台运营台.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I2-信任与安全.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I3-审计日志.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I4-计量与成本.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I5-合规运营.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I6-可观测性-备份与安全工程.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/I7-平台官网与获客.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/J1-仓库与工程规范.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/J2-多模型协作规程.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/J3-测试与质量门禁.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/J4-环境与发布.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/spec/modules/J5-开源组件的选用与治理.md",
+        "status": "??"
+      },
+      {
+        "path": "package.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/migrations/0001_init.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/migrations/0002_rls.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/migrations/0003_vector.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/migrations/0004_roles.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/package.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/scripts/migrate.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/client.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/connect.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/driver.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/migrations.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/testing.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/tests/baseline.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/tests/client.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/tests/migrations.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/tests/sql/0001_baseline_rls_and_constraints.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/tsconfig.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/vitest.config.ts",
+        "status": "??"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "status": "??"
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "status": "??"
+      },
+      {
+        "path": "tools/accept/check-links.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/dev/stack.config.json",
+        "status": "??"
+      },
+      {
+        "path": "tools/dev/stack.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/dev/with-db-env.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/cli.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/backup.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/checkpoint.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/git.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/readonly.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/records.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/recover.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/reducer.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/render.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/store.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/tasks.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/util.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/lib/verify.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/seed/seed-tasks.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/tests/helpers.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tsconfig.base.json",
+        "status": "??"
+      },
+      {
+        "path": "turbo.json",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "in_progress_op": null,
+    "tag": "cp/CP-000001",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "28c3c639d144524fb68d70f9b5db9a8a44162e1b",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000001",
+  "note": "工程底座第一批：状态系统 CLI、八个恢复技能、开发服务栈与本机 PostgreSQL 18、单仓骨架、规格导入、数据访问层（PGlite 与真实库双通过）",
+  "pending_ops": [
+    "ENG-01：等独立编写的验收测试（tools/eng/tests，后台 Agent 在写）到位后跑通并修实现",
+    "FRZ-03：数据访问层待独立审查后才能标 passed",
+    "ENG-04：会话 Hooks 还没配置（.claude/settings.json）",
+    "ENG-06：真实项目的备份恢复演练还没做"
+  ],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃"
+    ],
+    "recommended_next": [
+      "FRZ-05",
+      "FRZ-08",
+      "M-J1",
+      "M-J2",
+      "ENG-09"
+    ]
+  },
+  "saved_at": "2026-11-25T18:39:50.988Z",
+  "schema": 1,
+  "services": {
+    "services": [
+      {
+        "detail": "PostgreSQL 18.7 · 库 platform",
+        "kind": "database",
+        "name": "postgres",
+        "pid": 56285,
+        "port": 54329,
+        "restarts": 0,
+        "started_at": "2026-11-25T18:37:52.189Z",
+        "status": "running",
+        "url": "postgres://app_owner@127.0.0.1:54329/platform"
+      },
+      {
+        "detail": "本次应用 4 个迁移，最新 0004_roles.sql",
+        "kind": "job",
+        "name": "migrate",
+        "pid": null,
+        "port": null,
+        "restarts": 0,
+        "started_at": "2026-11-25T18:37:52.805Z",
+        "status": "done",
+        "url": null
+      }
+    ],
+    "updated_at": "2026-11-25T18:39:47.222Z"
+  },
+  "session": "f2fa22a5-f511-4a29-9fd8-dd3fd1fd11f2",
+  "sha256": "d94d2a8c33e1a2fdac1f98e9e03c749702451997cc96844364cab7d51efc7e13",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "in_progress": 2,
+      "passed": 2,
+      "pending": 76,
+      "ready": 5,
+      "under_review": 1
+    },
+    "in_progress": [
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "FRZ-05",
+      "FRZ-08",
+      "M-J1",
+      "M-J2",
+      "ENG-09"
+    ]
+  },
+  "tests": {
+    "failing": [],
+    "last": [
+      {
+        "id": "TR-000007",
+        "result": "pass",
+        "suite": "db-pglite",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000006",
+        "result": "pass",
+        "suite": "db-real-pg18",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000005",
+        "result": "pass",
+        "suite": "db-real-pg18",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000004",
+        "result": "pass",
+        "suite": "db-pglite",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000003",
+        "result": "pass",
+        "suite": "spec-import",
+        "task": "FRZ-02"
+      },
+      {
+        "id": "TR-000002",
+        "result": "pass",
+        "suite": "toolchain",
+        "task": "FRZ-01"
+      },
+      {
+        "id": "TR-000001",
+        "result": "pass",
+        "suite": "toolchain",
+        "task": "FRZ-01"
+      }
+    ]
+  },
+  "trigger": "work_unit"
+}

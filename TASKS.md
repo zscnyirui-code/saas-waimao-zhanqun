@@ -1,0 +1,129 @@
+# 任务清单
+
+> 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
+
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 86 个任务
+
+| 状态 | 数量 |
+|---|---|
+| 等待依赖（pending） | 76 |
+| 就绪（ready） | 5 |
+| 进行中（in_progress） | 2 |
+| 已中断（interrupted） | 0 |
+| 待审查（under_review） | 1 |
+| 测试中（testing） | 0 |
+| 失败（failed） | 0 |
+| 外部阻塞（blocked） | 0 |
+| 已通过（passed） | 2 |
+| 已完成（completed） | 0 |
+
+## 进行中（in_progress）· 2
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 |  |  |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 |  |  |
+
+## 待审查（under_review）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000005、TR-000006、TR-000007 |  |
+
+## 就绪（ready）· 5
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| FRZ-05 | 共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型 | freeze | P0 | FRZ-01 |  |  |  |  |
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 |  |  |  |
+| M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点） | module | P0 | FRZ-01 | J1 |  |  |  |
+| M-J2 | 模块 J2 多模型协作规程（R1，9 个功能点） | module | P0 | FRZ-02 | J2 |  |  |  |
+| ENG-09 | 持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE | infra | P1 |  |  |  |  |  |
+
+## 等待依赖（pending）· 76
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| CH-1 | 主链路 1：注册到发布（端到端） | chain | P0 | M-A1、M-A2、M-A3、M-A4、M-A5、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C3、M-C4、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-H1、M-H2、M-H3、M-H4、M-H5、M-H6、M-I3、M-I4、M-J3 |  |  |  |  |
+| CH-2 | 主链路 2：入账到扣费到对账（端到端） | chain | P0 | M-A5、M-G1、M-H1、M-H5、M-I1、M-I2、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
+| CH-3 | 主链路 3：询盘到通知到回复（端到端） | chain | P0 | M-A6、M-C5、M-C6、M-C7、M-C8、M-C9、M-C10、M-D1、M-D2、M-D3、M-D5、M-H1、M-H5、M-J3 |  |  |  |  |
+| CH-4 | 主链路 4：导入到确认到建站（端到端） | chain | P0 | M-A3、M-A4、M-A7、M-B1、M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-C1、M-C2、M-C4、M-H1、M-H3、M-H4、M-H5、M-J3 |  |  |  |  |
+| CH-5 | 主链路 5：停用一个租户，九个系统里的数据全部删除（端到端） | chain | P0 | M-A1、M-A2、M-A5、M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-G1、M-H1、M-H2、M-H5、M-H6、M-I1、M-I2、M-I3、M-I4、M-I5、M-I6、M-I7、M-J3 |  |  |  |  |
+| ENG-02 | 恢复能力验收：十二个中断场景实测通过 | infra | P0 | ENG-01 |  |  |  |  |
+| ENG-03 | 项目级恢复 Skills（八个） | infra | P0 | ENG-01 |  |  |  |  |
+| ENG-04 | 会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点 | infra | P0 | ENG-01 |  |  |  |  |
+| ENG-06 | 本地备份与恢复演练 | infra | P0 | ENG-01 |  |  |  |  |
+| FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | freeze | P0 | FRZ-03 |  |  |  |  |
+| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | freeze | P0 | FRZ-04、FRZ-05 | J5 |  |  |  |
+| FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | freeze | P0 | FRZ-03、FRZ-05 |  |  |  |  |
+| M-A1 | 模块 A1 注册与登录（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | A1 |  |  |  |
+| M-A2 | 模块 A2 组织、成员与权限（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A1 | A2 |  |  |  |
+| M-A3 | 模块 A3 自助开通向导（R1，18 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B1、M-C2、M-A5 | A3 |  |  |  |
+| M-A4 | 模块 A4 企业验证与信任分级（R1，13 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A4 |  |  |  |
+| M-A5 | 模块 A5 钱包与按量计费（R1，24 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A5 |  |  |  |
+| M-A7 | 模块 A7 帮助与支持（R1，7 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A7 |  |  |  |
+| M-B1 | 模块 B1 资料进件与解析（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-H2 | B1 |  |  |  |
+| M-B2 | 模块 B2 事实账本（R1，14 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | B2 |  |  |  |
+| M-B3 | 模块 B3 企业与品牌档案（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B3 |  |  |  |
+| M-B4 | 模块 B4 产品信息管理（R1，13 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B4 |  |  |  |
+| M-B5 | 模块 B5 素材库（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | B5 |  |  |  |
+| M-B6 | 模块 B6 行业包：灯饰与小家电全品类（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B6 |  |  |  |
+| M-B7 | 模块 B7 术语库与翻译记忆（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2 | B7 |  |  |  |
+| M-C1 | 模块 C1 站点配置与组件库（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-B6 | C1 |  |  |  |
+| M-C10 | 模块 C10 合规组件与法律页面（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C10 |  |  |  |
+| M-C2 | 模块 C2 AI 建站（R1，12 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1、M-H1、M-H3 | C2 |  |  |  |
+| M-C3 | 模块 C3 可视化编辑器（R1，15 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C3 |  |  |  |
+| M-C4 | 模块 C4 AI 对话改站（R1，9 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C2 | C4 |  |  |  |
+| M-C5 | 模块 C5 多语言与本地化（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1、M-B7 | C5 |  |  |  |
+| M-C6 | 模块 C6 发布、版本与自动质检（R1，12 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C1 | C6 |  |  |  |
+| M-C7 | 模块 C7 买家站点渲染与托管（R1，12 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C6 | C7 |  |  |  |
+| M-C8 | 模块 C8 域名与证书（R1，13 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C7 | C8 |  |  |  |
+| M-C9 | 模块 C9 搜索与 AI 搜索可见性（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-C7 | C9 |  |  |  |
+| M-H1 | 模块 H1 模型网关与模型选择（R1，26 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | H1 |  |  |  |
+| M-H2 | 模块 H2 工作流（R1，10 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | H2 |  |  |  |
+| M-H3 | 模块 H3 提示词与评估（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H1 | H3 |  |  |  |
+| M-H4 | 模块 H4 检索与知识（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-B2、M-H1 | H4 |  |  |  |
+| M-H5 | 模块 H5 安全护栏（R1，7 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H1 | H5 |  |  |  |
+| M-H6 | 模块 H6 自主度与常设授权（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H2 | H6 |  |  |  |
+| M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
+| M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
+| M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点） | module | P0 | FRZ-08 | J3 |  |  |  |
+| M-J4 | 模块 J4 环境与发布（R1，0 个功能点） | module | P0 | ENG-05 | J4 |  |  |  |
+| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点） | module | P0 | FRZ-06 | J5 |  |  |  |
+| ENG-07 | 可复用的项目级 Workflows 与 Agent 规程 | infra | P1 | ENG-01 |  |  |  |  |
+| ENG-08 | 统一验收脚本 tools/accept | infra | P1 | ENG-01 |  |  |  |  |
+| M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
+| M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
+| M-D2 | 模块 D2 询盘收件箱（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D1 | D2 |  |  |  |
+| M-D3 | 模块 D3 回复助手与邮件通道（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-H1 | D3 |  |  |  |
+| M-G1 | 模块 G1 站点统计（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
+| M-I1 | 模块 I1 平台运营台（R1，9 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2、M-I3 | I1 |  |  |  |
+| M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
+| M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
+| M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 |  |  |  |
+| M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| CH-6 | 主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端） | chain | P2 | M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-F1、M-F2、M-F3、M-F4、M-H1、M-H2、M-H5、M-H6、M-I3、M-J3 |  |  |  |  |
+| CH-7 | 主链路 7：报价到收款到对账到退款（沙箱）（端到端） | chain | P2 | M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-J3 |  |  |  |  |
+| ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  |  |  |
+| FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | freeze | P2 | FRZ-06 | J5 |  |  |  |
+| M-D4 | 模块 D4 客户与线索（R2，7 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2 | D4 |  |  |  |
+| M-D5 | 模块 D5 站点 AI 客服（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-H4 | D5 |  |  |  |
+| M-E1 | 模块 E1 报价单与形式发票（R2，11 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D4、M-B4 | E1 |  |  |  |
+| M-E2 | 模块 E2 支付机构连接（R2，15 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | E2 |  |  |  |
+| M-E3 | 模块 E3 收款单与里程碑（R2，10 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-E1、M-E2 | E3 |  |  |  |
+| M-E4 | 模块 E4 对账、退款与争议（R2，6 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-E3 | E4 |  |  |  |
+| M-F1 | 模块 F1 社媒账号连接（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-A2 | F1 |  |  |  |
+| M-F2 | 模块 F2 内容计划（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F1、M-B2、M-H1 | F2 |  |  |  |
+| M-F3 | 模块 F3 自动发布与闸门（R2，16 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F2、M-H6 | F3 |  |  |  |
+| M-F4 | 模块 F4 媒体制作（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-B5 | F4 |  |  |  |
+| M-G2 | 模块 G2 询盘漏斗与归因（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-G1 | G2 |  |  |  |
+| M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
+| M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
+| M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
+
+## 已通过（passed）· 2
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 |  |
+| FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 |  |

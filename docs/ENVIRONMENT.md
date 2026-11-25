@@ -1,0 +1,96 @@
+# 本机开发环境（实测）
+
+检测时间：2026-11-25。下面每一条都来自实际命令的输出，不是假设。环境变化后用 `node tools/eng/cli.mjs env snapshot` 重新记录。
+
+## 1. 硬件与系统
+
+| 项目 | 实测值 |
+|---|---|
+| 机型 / CPU | MacBook Air，Apple M3，8 个逻辑核心（arm64） |
+| 内存 | 16 GB |
+| 磁盘 | 926 GB，已用 131 GB，可用 771 GB |
+| 系统 | macOS 27.2.1（Darwin 27.2.0） |
+| 外接卷 | 无（`/Volumes` 下只有系统盘）——没有独立的物理备份盘 |
+
+## 2. 已有的工具
+
+| 工具 | 版本 | 说明 |
+|---|---|---|
+| Git | 2.54.0（Apple Git） | 没有全局身份；已设仓库级身份 `shao <shao@users.noreply.local>`，可随时改 |
+| Node.js | 22.23.2（PATH 上的默认）；nvm 里另有 24.16.0 | 项目用 PATH 上的 22 |
+| pnpm | 11.21.0 | 已用 `packageManager` 字段锁定 |
+| npm / bun | 10.9.8 / 1.4.0 | 不用作项目包管理器 |
+| Python | 系统 3.9.6；`~/.local/bin/python3.11` | 解析服务（Docling / PaddleOCR）需要时再经 micromamba 装独立环境 |
+| SQLite / jq / ripgrep | 3.54.0 / 1.7.1 / 15.0.0 | |
+| Xcode 命令行工具 | 已装 | |
+| 浏览器 | Google Chrome、Safari；Claude Desktop 内置 Browser | |
+| **没有** | Homebrew、Docker、OrbStack、Colima、Podman、psql、Redis、uv、gh、Go、Rust、Java 运行时 | 见第 6 节 |
+
+## 3. Claude Desktop Code
+
+| 项目 | 实测值 |
+|---|---|
+| Claude Desktop | 7.37095.0（`CLAUDE_CODE_ENTRYPOINT=claude-desktop`） |
+| 内嵌的 Claude Code 运行时 / Agent SDK | 2.1.331 / 0.3.331 |
+| 独立 CLI | 2.1.220 存在于 nvm 目录，**本项目不依赖它** |
+| 当前模型 | 系统声明为 Fable 5.2（`claude-fable-5-2`）；推理强度 `max`；自动压缩窗口 786,432 tokens |
+| 模型映射异常 | `~/.claude/settings.json` 的 `env` 里把 `ANTHROPIC_MODEL`、`ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL`、`CLAUDE_CODE_SUBAGENT_MODEL` 都设成了 `deepseek-flash`。主会话不受影响；**子代理的默认档位和 opus / sonnet / haiku 档位全部报“模型不存在”**，实测只有 `fable` 档可用 |
+| 权限模式 | 工具侧无法直接读到；本次会话里 4 条申请脱离沙盒的命令都通过了审批闸门 |
+
+能力实测：
+
+| 能力 | 状态 | 证据 |
+|---|---|---|
+| Dynamic Workflows（Workflow 工具） | 可用 | 已运行 `model-probe`、`eng-foundation` |
+| Subagents | 可用，但必须显式 `model: 'fable'` | `model-probe` 的结果 |
+| Skills | 可用（项目级 `.claude/skills/`） | 见 `.claude/skills/` |
+| Hooks | 可用（会话启动 Hook 已观察到插件注入的内容） | 项目级配置见 `.claude/settings.json` |
+| 内置 Browser 与 Preview | 可用 | `stack` 服务经 `.claude/launch.json` 启动，状态页已在面板里打开并读回 |
+| MCP | Figma 官方服务已连接；另有日历、云盘、Shopify 等与本项目无关的连接器 | 工具清单 |
+| Git Worktree | 可用（临时目录实测）；Workflow 的 `isolation: 'worktree'` 未实测 | |
+| Claude in Chrome、Computer Use、定时任务 | 工具存在，未实测，暂不依赖 | |
+| CLI 专有的 Agent Teams、非交互模式 | 不使用 | |
+
+## 4. Bash 沙盒的边界（实测）
+
+| 行为 | 结果 |
+|---|---|
+| 写项目目录、`$TMPDIR`（`/tmp/claude-501`） | 允许 |
+| 写项目的 `.git/`（含 `git init`、提交、打标签、改配置） | **拒绝**：`Operation not permitted`。临时目录里的 Git 仓库不受影响 |
+| 写 `.claude/skills`、`.claude/hooks`、`.claude/settings*.json`、`.claude/launch.json` | Bash 拒绝；用文件写入工具可以 |
+| 写用户主目录（`~/.npm`、`~/.cache`、`~/Library` 等） | 拒绝——所以依赖缓存都改到了项目内的 `.tools/` |
+| 监听 TCP 端口、Unix 套接字 | **拒绝**（EPERM） |
+| 连接 `127.0.0.1` 上的端口、连接 Unix 套接字 | **拒绝** |
+| SysV 共享内存（`shmget`） | **拒绝**——PostgreSQL 连 `initdb` 都跑不了 |
+| 查看、发信号给别的命令启动的进程 | 拒绝 |
+| `nohup … &` 之类的后台常驻 | 起不来 |
+| 访问外网 | 经过滤代理，按命令声明的域名放行；已实测 `registry.npmjs.org`、`conda.anaconda.org`、`github.com` 可达 |
+| Preview 通道启动的服务（`.claude/launch.json`） | 在沙盒之外：能监听端口、能跑 PostgreSQL；它的 `TMPDIR` 是系统默认值，不是 `/tmp/claude-501` |
+
+由此得出的做法：
+
+1. **服务一律经 Preview 通道启动**：`stack` 托管 PostgreSQL 18 和各应用，每 5 秒把状态写到 `.eng/runtime/services.json`，沙盒里靠这个文件看状态。
+2. **沙盒内的测试不依赖端口**：数据库用进程内的 PGlite，接口测试直接调处理函数。
+3. **浏览器端到端**：用内置 Browser 面板对着 Preview 起的服务做。
+4. **Git 写操作与连真实数据库的命令**：逐条申请脱离沙盒，过审批闸门。
+
+想减少审批次数：所有者可以在自己的 Claude Code 设置里加 `sandbox.network.allowLocalBinding: true`（立即生效，不用重启），沙盒内就能监听和连接本机端口。这属于安全设置，我不会自己改。它解决不了 `shmget`，所以真实 PostgreSQL 仍然要经 Preview 通道运行。
+
+## 5. 我装了什么（全部在项目目录内，删掉 `.tools/` 即恢复原状）
+
+| 内容 | 来源 | 大小 | 校验 |
+|---|---|---|---|
+| micromamba 2.10.0（`.tools/bin/micromamba`） | `github.com/mamba-org/micromamba-releases` 官方发布页 | 15.6 MB | SHA-256 与发布页公布的一致：`c547639f…670c4c01` |
+| PostgreSQL 18.7 + pgvector 0.8.6（`.tools/pg`） | conda-forge（`conda.anaconda.org`），arm64 原生 | 约 220 MB（含依赖） | 由 micromamba 按包哈希校验 |
+| Node 依赖（`node_modules`、`.tools/pnpm-store`） | `registry.npmjs.org` | 见 `pnpm-lock.yaml` | 锁文件带完整性哈希；只装发布满 14 天的版本 |
+
+没有做任何系统级安装，没有用过管理员权限，没有改过全局配置。
+
+## 6. 资源规划
+
+16 GB 内存、8 核、没有容器运行时，据此：
+
+- **不在本机拉起九个自托管开源系统**（Logto、LiteLLM、Lago、Novu、Chatwoot、Trigger.dev、Umami、Langfuse、Hyperswitch）。它们合计需要的内存超过这台机器，而且都要容器。做法见 `docs/ADR/0003`。
+- 常驻：PostgreSQL（约 150 MB）+ 服务栈监管进程（约 60 MB）。按需：一次只开一到两个 Next.js 开发服务（每个约 0.8–1.5 GB）。
+- Agent 并发：2–3 个工作 Agent；重型任务（构建、端到端）不与多个 Agent 同时跑。
+- 磁盘充裕（771 GB），本地备份保留最近 10 份没有压力；但备份与项目在同一块盘上，见 `BLOCKERS.md`。
