@@ -75,30 +75,49 @@ export function quarantine(ctx, file, label) {
 // ---------- 全局写锁（用真实时钟判断失效，与 ENG_NOW 无关）----------
 const LOCK_STALE_MS = 30_000
 const LOCK_WAIT_MS = 10_000
+/**
+ * 全局写锁是否已失效：按锁文件里的 at 与当前时间（nowIso，测试里可由 ENG_NOW 覆盖）比较。
+ * 锁文件内容不完整（持有者在“创建文件”和“写入内容”之间被杀）时没有 at 可看：
+ * 正常的持有者创建后立刻写入，所以文件存在超过 2 秒仍读不出 at，就说明持有者已经不在了。
+ */
+function stateLockIsStale(ctx) {
+  let raw
+  let mtimeMs
+  try {
+    mtimeMs = fs.statSync(ctx.p.stateLock).mtimeMs
+    raw = fs.readFileSync(ctx.p.stateLock, 'utf8')
+  } catch {
+    return false // 刚好被释放了，回去重新抢
+  }
+  let at = Number.NaN
+  try {
+    at = Date.parse(JSON.parse(raw).at)
+  } catch {}
+  if (Number.isNaN(at)) return Date.now() - mtimeMs > 2000
+  return Date.parse(nowIso()) - at > LOCK_STALE_MS
+}
+
 export function acquireStateLock(ctx) {
   fs.mkdirSync(ctx.p.locks, { recursive: true })
   const deadline = Date.now() + LOCK_WAIT_MS
   for (;;) {
     try {
       const fd = fs.openSync(ctx.p.stateLock, 'wx')
-      fs.writeSync(fd, JSON.stringify({ pid: process.pid, session: ctx.session, actor: ctx.actor, at: new Date().toISOString() }))
+      fs.writeSync(fd, JSON.stringify({ pid: process.pid, session: ctx.session, actor: ctx.actor, at: nowIso() }))
       fs.closeSync(fd)
       return
     } catch (e) {
       if (e.code !== 'EEXIST') throw e
     }
-    // 锁已存在：超过 30 秒视为失效。用改名抢占，保证多个等待者里只有一个能清掉它
-    try {
-      const st = fs.statSync(ctx.p.stateLock)
-      if (Date.now() - st.mtimeMs > LOCK_STALE_MS) {
-        const grave = `${ctx.p.stateLock}.stale-${process.pid}-${Date.now()}`
-        try {
-          fs.renameSync(ctx.p.stateLock, grave)
-          fs.rmSync(grave, { force: true })
-          continue
-        } catch {}
-      }
-    } catch {}
+    // 锁已存在：at 超过 30 秒视为失效（规格 §3）。用改名抢占，保证多个等待者里只有一个能清掉它
+    if (stateLockIsStale(ctx)) {
+      const grave = `${ctx.p.stateLock}.stale-${process.pid}-${Date.now()}`
+      try {
+        fs.renameSync(ctx.p.stateLock, grave)
+        fs.rmSync(grave, { force: true })
+        continue
+      } catch {}
+    }
     if (Date.now() > deadline) throw conflict('state_locked', '状态正被另一个进程写入，等待 10 秒后仍未释放')
     sleepSync(20 + Math.floor(Math.random() * 80))
   }

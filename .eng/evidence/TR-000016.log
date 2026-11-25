@@ -1,0 +1,199 @@
+  ---
+  duration_ms: 395.212958
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 2 / §4.2：task set --status passed --evidence TR-… 指向本任务的有效 pass 记录时成功
+ok 138 - §4.1 规则 2 / §4.2：task set --status passed --evidence TR-… 指向本任务的有效 pass 记录时成功
+  ---
+  duration_ms: 443.2005
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 2：用 --evidence 显式指定一条过期的 pass 记录也不行
+ok 139 - §4.1 规则 2：用 --evidence 显式指定一条过期的 pass 记录也不行
+  ---
+  duration_ms: 571.001167
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 3：一个检查点都没有时 passed → completed 报 checkpoint_required、退出码 4
+ok 140 - §4.1 规则 3：一个检查点都没有时 passed → completed 报 checkpoint_required、退出码 4
+  ---
+  duration_ms: 441.963375
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 3：不指定 --checkpoint 时只认晚于 passed 的检查点，并关联其中最新的一个
+ok 141 - §4.1 规则 3：不指定 --checkpoint 时只认晚于 passed 的检查点，并关联其中最新的一个
+  ---
+  duration_ms: 707.705334
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 3：--checkpoint 指向不存在的检查点被拒；指向存在的检查点成功
+ok 142 - §4.1 规则 3：--checkpoint 指向不存在的检查点被拒；指向存在的检查点成功
+  ---
+  duration_ms: 643.193291
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 3：显式 --checkpoint 只要求检查点存在，并且关联的就是指定的那个而不是最新的
+ok 143 - §4.1 规则 3：显式 --checkpoint 只要求检查点存在，并且关联的就是指定的那个而不是最新的
+  ---
+  duration_ms: 551.226166
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 4：--force --reason 可以强行走流转表之外的路，事件里记 forced:true
+ok 144 - §4.1 规则 4：--force --reason 可以强行走流转表之外的路，事件里记 forced:true
+  ---
+  duration_ms: 447.510375
+  type: 'test'
+  ...
+# Subtest: §4.1 规则 4：--force 不带 --reason 不能强行流转
+ok 145 - §4.1 规则 4：--force 不带 --reason 不能强行流转
+  ---
+  duration_ms: 182.99675
+  type: 'test'
+  ...
+# Subtest: §4.1 流转表：passed → in_progress 需 --reason，不带被拒、带了成功
+ok 146 - §4.1 流转表：passed → in_progress 需 --reason，不带被拒、带了成功
+  ---
+  duration_ms: 527.441292
+  type: 'test'
+  ...
+# Subtest: §4.1 流转表：completed → in_progress 需 --reason，不带被拒、带了成功
+ok 147 - §4.1 流转表：completed → in_progress 需 --reason，不带被拒、带了成功
+  ---
+  duration_ms: 620.7905
+  type: 'test'
+  ...
+# Subtest: §1 / §4：不带 --json 时退出码不变（成功 0、exists / invalid_transition / evidence_required 为 4、dep_unknown 为 1）
+ok 148 - §1 / §4：不带 --json 时退出码不变（成功 0、exists / invalid_transition / evidence_required 为 4、dep_unknown 为 1）
+  ---
+  duration_ms: 454.910833
+  type: 'test'
+  ...
+# Subtest: §4：attempts 是进入 in_progress 的次数，in_progress_since 是最近一次进入的时间
+ok 149 - §4：attempts 是进入 in_progress 的次数，in_progress_since 是最近一次进入的时间
+  ---
+  duration_ms: 908.044333
+  type: 'test'
+  ...
+# Subtest: §4 完整生命周期（Git 仓库里）：ready → in_progress → under_review → testing → passed → completed → 重开
+ok 150 - §4 完整生命周期（Git 仓库里）：ready → in_progress → under_review → testing → passed → completed → 重开
+  ---
+  duration_ms: 912.512666
+  type: 'test'
+  ...
+# Subtest: §4.2 task add：各选项落到 Task 字段上；task show --json 是 {task, lock}
+ok 151 - §4.2 task add：各选项落到 Task 字段上；task show --json 是 {task, lock}
+  ---
+  duration_ms: 305.339542
+  type: 'test'
+  ...
+# Subtest: §4 task add：priority 默认 P2；deps / fps / notes / evidence 默认为空；attempts 为 0
+ok 152 - §4 task add：priority 默认 P2；deps / fps / notes / evidence 默认为空；attempts 为 0
+  ---
+  duration_ms: 150.593041
+  type: 'test'
+  ...
+# Subtest: §4 task add：八种 kind、四种 priority 都能用
+ok 153 - §4 task add：八种 kind、四种 priority 都能用
+  ---
+  duration_ms: 478.143625
+  type: 'test'
+  ...
+# Subtest: §4.2 task add：ID 已存在时报 exists、退出码 4，原任务不变
+ok 154 - §4.2 task add：ID 已存在时报 exists、退出码 4，原任务不变
+  ---
+  duration_ms: 218.144417
+  type: 'test'
+  ...
+# Subtest: §1 ID 字符集：[A-Za-z0-9._-] 里的字符都能用在任务 ID 上
+ok 155 - §1 ID 字符集：[A-Za-z0-9._-] 里的字符都能用在任务 ID 上
+  ---
+  duration_ms: 177.538167
+  type: 'test'
+  ...
+# Subtest: §1 ID 字符集：带字符集之外字符的任务 ID 被 task add 拒绝，不产生任务
+ok 156 - §1 ID 字符集：带字符集之外字符的任务 ID 被 task add 拒绝，不产生任务
+  ---
+  duration_ms: 395.222875
+  type: 'test'
+  ...
+# Subtest: §4.2 task dep add / rm：改动 deps，并按规则 1 重新计算就绪
+ok 157 - §4.2 task dep add / rm：改动 deps，并按规则 1 重新计算就绪
+  ---
+  duration_ms: 311.928458
+  type: 'test'
+  ...
+# Subtest: §4.2 task dep add：依赖不存在时报 dep_unknown、退出码 1
+ok 158 - §4.2 task dep add：依赖不存在时报 dep_unknown、退出码 1
+  ---
+  duration_ms: 174.276834
+  type: 'test'
+  ...
+# Subtest: §4.2 task dep add：成环时报 dep_cycle、退出码 4（两个任务互相依赖、三个任务绕一圈）；不成环的菱形依赖照常可加
+ok 159 - §4.2 task dep add：成环时报 dep_cycle、退出码 4（两个任务互相依赖、三个任务绕一圈）；不成环的菱形依赖照常可加
+  ---
+  duration_ms: 420.066
+  type: 'test'
+  ...
+# Subtest: §4.2 task dep add：任务依赖自己也是成环，报 dep_cycle、退出码 4
+ok 160 - §4.2 task dep add：任务依赖自己也是成环，报 dep_cycle、退出码 4
+  ---
+  duration_ms: 172.633708
+  type: 'test'
+  ...
+# Subtest: §4 task note：notes 的每条是 {ts,actor,text}，只保留最近 20 条
+ok 161 - §4 task note：notes 的每条是 {ts,actor,text}，只保留最近 20 条
+  ---
+  duration_ms: 1326.33125
+  type: 'test'
+  ...
+# Subtest: §4.2 next：就绪任务先按 priority、再按 id 排序
+ok 162 - §4.2 next：就绪任务先按 priority、再按 id 排序
+  ---
+  duration_ms: 369.153458
+  type: 'test'
+  ...
+# Subtest: §4.2 next：resumable 是 interrupted 与 failed 的任务；ready 只含就绪任务
+ok 163 - §4.2 next：resumable 是 interrupted 与 failed 的任务；ready 只含就绪任务
+  ---
+  duration_ms: 1361.686292
+  type: 'test'
+  ...
+# Subtest: §4.2 next：--limit 默认 10，按排序后的顺序截取
+ok 164 - §4.2 next：--limit 默认 10，按排序后的顺序截取
+  ---
+  duration_ms: 749.983166
+  type: 'test'
+  ...
+# Subtest: §4.2 task list：--status（可多个）、--kind、--module 过滤
+ok 165 - §4.2 task list：--status（可多个）、--kind、--module 过滤
+  ---
+  duration_ms: 546.430916
+  type: 'test'
+  ...
+# Subtest: §4.2 task block：把 pending / ready / in_progress / interrupted / failed 的任务变成 blocked
+ok 166 - §4.2 task block：把 pending / ready / in_progress / interrupted / failed 的任务变成 blocked
+  ---
+  duration_ms: 1005.717625
+  type: 'test'
+  ...
+# Subtest: §4.2 task unblock：依赖已满足回到 ready，依赖未满足回到 pending；blocked 不受自动就绪影响
+ok 167 - §4.2 task unblock：依赖已满足回到 ready，依赖未满足回到 pending；blocked 不受自动就绪影响
+  ---
+  duration_ms: 523.779333
+  type: 'test'
+  ...
+# Subtest: §4.2 task block：只对未完成的任务有效，completed 的任务不能 block
+ok 168 - §4.2 task block：只对未完成的任务有效，completed 的任务不能 block
+  ---
+  duration_ms: 511.807792
+  type: 'test'
+  ...
+1..168
+# tests 168
+# suites 0
+# pass 168
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 46065.033542

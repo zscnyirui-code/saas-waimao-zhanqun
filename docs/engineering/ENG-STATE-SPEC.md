@@ -66,7 +66,7 @@
 
 ## 3. 并发与原子性
 
-- **全局写锁**：所有会写状态的命令先拿 `locks/state.lock`。用 `open(path,'wx')` 独占创建，内容 `{pid,session,actor,at}`。拿不到就抖动退避（20–100 ms）重试，最多等 10 秒，超时退出码 4（`state_locked`）。锁文件的 `at` 超过 30 秒视为失效，删掉重拿。命令结束（含异常）必须释放。**长时间操作（跑测试、打备份、调 git）不许持锁**，只在读改写状态的那一小段持锁。
+- **全局写锁**：所有会写状态的命令先拿 `locks/state.lock`。用 `open(path,'wx')` 独占创建，内容 `{pid,session,actor,at}`。拿不到就抖动退避（20–100 ms）重试，最多等 10 秒，超时退出码 4（`state_locked`）。锁文件的 `at` 超过 30 秒视为失效，删掉重拿。`at` 用的是和事件时间戳同一个时钟（`ENG_NOW` 能覆盖），失效与否只看 `at`，不看持有者进程是否还活着。锁文件内容不完整（持有者在创建文件和写入内容之间被杀）时没有 `at` 可看：文件存在超过 2 秒仍读不出 `at`，同样视为失效。命令结束（含异常）必须释放。**长时间操作（跑测试、打备份、调 git）不许持锁**，只在读改写状态的那一小段持锁。
 - **追加事件**：持锁后先核对日志最后一行与快照的衔接，再用 `O_APPEND` 的一次 `write` 追加整行并 `fsync`。
 - **原子写快照**：写同目录临时文件 → `fsync` → `rename` → `fsync` 目录。
 - **崩溃后的状态**：
@@ -367,6 +367,6 @@ tools/eng/tests/*.test.mjs   验收测试（node:test），黑盒：只通过命
 tools/eng/tests/helpers.mjs  测试辅助：建临时项目、跑命令
 ```
 
-- 测试命令：`node --test tools/eng/tests/`。
+- 测试命令：`node --test "tools/eng/tests/*.test.mjs"`（或 `pnpm test:eng`）。Node 22.23 不再把目录参数展开成其中的测试文件，所以要写成带通配符的形式。
 - 每个测试用例在 `$TMPDIR` 下建独立的临时目录（需要 Git 时在里面 `git init`），用 `--root` 或 `ENG_ROOT` 指过去，结束后清理。**测试不得读写真实项目的 `.eng/` 与 `.git/`。**
 - 测试里用 `ENG_NOW`、`ENG_SESSION`、`ENG_BOOT`、`ENG_ACTOR` 控制时间与身份。

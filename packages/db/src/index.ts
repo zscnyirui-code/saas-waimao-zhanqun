@@ -3,4 +3,4 @@
 export { type CreateDbOptions, type Db, DB_ROLES, type DbRole, type PlatformCtx, type PublicCtx, type TenantCtx, type Tx } from './client.ts'
 export { type ConnectOptions, connectFromEnv, DB_ENTRIES, type DbEntry } from './connect.ts'
 export { ConnectionStateError, type Queryable, type QueryResult, TransactionAbortedError, TransactionClosedError } from './driver.ts'
-export { type MigrateResult, type MigrationFile, type MigrationStatus } from './migrations.ts'
+export type { MigrateResult, MigrationFile, MigrationStatus } from './migrations.ts'

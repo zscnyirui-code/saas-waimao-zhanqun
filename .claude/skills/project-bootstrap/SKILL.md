@@ -38,7 +38,7 @@ description: 在一台新机器上、从备份恢复出来的新目录里、或�
 
    ```bash
    pnpm test                               # 沙盒内全部测试（PGlite）
-   node --test tools/eng/tests/            # 工程状态系统自身的验收测试
+   node --test "tools/eng/tests/*.test.mjs"   # 工程状态系统自身的验收测试（目录要写成通配符）
    node tools/eng/cli.mjs env snapshot     # 记录这台机器的环境
    node tools/eng/cli.mjs recover          # 给出当前状态与下一步
    ```

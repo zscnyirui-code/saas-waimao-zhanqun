@@ -197,7 +197,7 @@ function spawnPostgres(s) {
     '-c', 'shared_buffers=128MB', '-c', 'max_connections=100', '-c', 'timezone=UTC', '-c', 'log_timezone=UTC', '-c', 'log_min_messages=warning']
   const p = spawn(path.join(PG_BIN, 'postgres'), args, { env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' }, stdio: ['ignore', 'pipe', 'pipe'] })
   s.proc = p; s.pid = p.pid; s.started_at = now(); s.status = 'starting'
-  const onData = (d) => String(d).split('\n').filter(Boolean).forEach((l) => log('postgres', l))
+  const onData = (d) => { for (const l of String(d).split('\n').filter(Boolean)) log('postgres', l) }
   p.stdout.on('data', onData); p.stderr.on('data', onData)
   p.on('exit', (code, sig) => {
     s.pid = null
@@ -219,7 +219,7 @@ function runMigrations(secrets) {
     PG_OPS_PASSWORD: secrets.pg_ops_password, PG_WORKER_PASSWORD: secrets.pg_worker_password }
   for (const k of ['DATABASE_URL', 'PLATFORM_DB_ONLY_RANGE', 'PGPASSWORD']) env[k] = undefined
   const r = spawnSync(process.execPath, [script, 'up', '--json'], { cwd: ROOT, env, encoding: 'utf8' })
-  ;(r.stderr || '').split('\n').filter(Boolean).slice(-40).forEach((l) => log('migrate', l))
+  for (const l of (r.stderr || '').split('\n').filter(Boolean).slice(-40)) log('migrate', l)
   s.started_at = now()
   let out = null
   try { out = JSON.parse((r.stdout || '').trim().split('\n').pop()) } catch {}
@@ -267,7 +267,7 @@ function startApp(def, secrets) {
   const launch = () => {
     const p = spawn(def.cmd, def.args || [], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
     s.proc = p; s.pid = p.pid; s.started_at = now(); s.status = 'starting'
-    const onData = (d) => String(d).split('\n').filter(Boolean).forEach((l) => log(def.name, l))
+    const onData = (d) => { for (const l of String(d).split('\n').filter(Boolean)) log(def.name, l) }
     p.stdout.on('data', onData); p.stderr.on('data', onData)
     p.on('error', (e) => { s.status = 'failed'; s.detail = e.message; log(def.name, '启动失败：' + e.message) })
     p.on('exit', (code, sig) => {

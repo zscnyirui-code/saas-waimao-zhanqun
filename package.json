@@ -10,7 +10,10 @@
   },
   "scripts": {
     "eng": "node tools/eng/cli.mjs",
-    "test:eng": "node --test tools/eng/tests/",
+    "test:eng": "node --test \"tools/eng/tests/*.test.mjs\"",
+    "test:gates": "node --test \"tools/accept/tests/*.test.mjs\"",
+    "gate:license": "node tools/accept/license-gate.mjs",
+    "gate:secrets": "node tools/accept/secret-scan.mjs",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",

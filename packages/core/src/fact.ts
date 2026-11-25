@@ -96,7 +96,9 @@ export function scanFactRefs(root: unknown): FactRefScan {
   const walk = (node: unknown, pointer: string): void => {
     if (node === null || typeof node !== 'object') return
     if (Array.isArray(node)) {
-      node.forEach((item, i) => walk(item, `${pointer}/${i}`))
+      node.forEach((item, i) => {
+        walk(item, `${pointer}/${i}`)
+      })
       return
     }
     if (Object.hasOwn(node, FACT_REF_KEY)) {

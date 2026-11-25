@@ -103,7 +103,7 @@ async function migratedPglite(files: MigrationFile[], useCache: boolean): Promis
 
 /** 只留最近的几份快照：迁移每改一次就多一份，不清理会涨到几个 GB */
 function pruneCache(keep: string): void {
-  const KEEP = 4
+  const KEEP = 12
   const mtime = (p: string): number => {
     try {
       return statSync(p).mtimeMs

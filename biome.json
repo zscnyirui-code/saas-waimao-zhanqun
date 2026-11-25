@@ -16,17 +16,35 @@
       "!**/dist",
       "!**/.next",
       "!**/node_modules",
-      "!docs/spec"
+      "!docs/spec",
+      "!**/*.md",
+      "!**/*.sql"
     ]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 160 },
   "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "trailingCommas": "all" } },
   "linter": {
     "enabled": true,
     "rules": {
       "recommended": true,
-      "suspicious": { "noExplicitAny": "warn" },
-      "style": { "noNonNullAssertion": "warn" }
+      "suspicious": {
+        "noExplicitAny": "warn",
+        "noUndeclaredEnvVars": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "warn",
+        "useTemplate": "off"
+      }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/tests/**", "**/*.test.ts", "**/*.test.mjs"],
+      "linter": {
+        "rules": {
+          "suspicious": { "noAssignInExpressions": "off", "useIterableCallbackReturn": "off", "noTemplateCurlyInString": "off" }
+        }
+      }
+    }
+  ]
 }

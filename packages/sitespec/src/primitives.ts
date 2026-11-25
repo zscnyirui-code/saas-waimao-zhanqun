@@ -104,10 +104,10 @@ export const richTextSchema = z.strictObject({
     )
     .max(400),
 })
-export type RichText = z.infer<typeof richTextSchema>
+export type RichTextDoc = z.infer<typeof richTextSchema>
 
 /** 把富文本压成纯文字：给声明扫描、搜索描述、字数检查用。事实引用留一个占位。 */
-export function richTextToPlain(doc: RichText, factPlaceholder = '▢'): string {
+export function richTextToPlain(doc: RichTextDoc, factPlaceholder = '▢'): string {
   const line = (nodes: z.infer<typeof inlines>): string => nodes.map((n) => ('text' in n ? n.text : factPlaceholder)).join('')
   return doc.blocks
     .map((b) => ('items' in b ? b.items.map(line).join('\n') : line(b.children)))

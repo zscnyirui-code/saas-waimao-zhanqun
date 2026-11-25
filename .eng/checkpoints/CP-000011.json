@@ -1,0 +1,368 @@
+{
+  "actor": "session:f2fa22a5",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "7845cbb8553219add4d987f294a442fc2372920e",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".claude/skills/project-bootstrap/SKILL.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": "biome.json",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/ENG-STATE-SPEC.md",
+        "status": "M"
+      },
+      {
+        "path": "package.json",
+        "status": "M"
+      },
+      {
+        "path": "packages/core/src/fact.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/src/testing.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/tests/invariants.test.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/block.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/primitives.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/validate.ts",
+        "status": "M"
+      },
+      {
+        "path": "tools/dev/stack.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/lib/backup.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/lib/records.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/lib/store.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/lib/util.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/tests/agents-concurrency.test.mjs",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000015.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000016.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000017.log",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/src/blocks/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/src/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/src/json-schema.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/tests/block.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/tests/core-blocks.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/tests/helpers.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/tests/primitives.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "tools/accept/license-gate.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/accept/license-waivers.json",
+        "status": "??"
+      },
+      {
+        "path": "tools/accept/secret-scan.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/accept/tests/gates.test.mjs",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "in_progress_op": null,
+    "tag": "cp/CP-000011",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "7845cbb8553219add4d987f294a442fc2372920e",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000011",
+  "note": "质量门禁：许可闸门与密钥扫描（13 项测试）、规范检查清零；packages/sitespec 写完并自测；工程状态的全局写锁按规格改为看 at（独立测试查出），三套独立测试 168 项通过",
+  "pending_ops": [
+    "FRZ-08：还差依赖漏洞扫描（pnpm audit 要联网）和统一格式化（等测试作者写完文件后跑 biome format --write）",
+    "FRZ-05：等后台 Workflow wf_9900ea3e 写完 core 与 sitespec 的验收测试，跑通后记证据",
+    "FRZ-03：等复审 Workflow wf_3666e2dc 的结论",
+    "ENG-01：独立测试还差 evidence-reqs（在写）、checkpoint-backup、render-audit-misc 三个套件"
+  ],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃"
+    ],
+    "recommended_next": [
+      "M-J1",
+      "M-J2",
+      "ENG-09"
+    ]
+  },
+  "saved_at": "2026-11-25T19:59:26.223Z",
+  "schema": 1,
+  "services": {
+    "services": [
+      {
+        "detail": "PostgreSQL 18.7 · 库 platform",
+        "kind": "database",
+        "name": "postgres",
+        "pid": 14700,
+        "port": 54329,
+        "restarts": 0,
+        "started_at": "2026-11-25T19:41:28.925Z",
+        "status": "running",
+        "url": "postgres://app_owner@127.0.0.1:54329/platform"
+      },
+      {
+        "detail": "本次应用 2 个迁移，最新 0006_login_roles.sql",
+        "kind": "job",
+        "name": "migrate",
+        "pid": null,
+        "port": null,
+        "restarts": 0,
+        "started_at": "2026-11-25T19:41:29.544Z",
+        "status": "done",
+        "url": null
+      }
+    ],
+    "updated_at": "2026-11-25T19:59:24.311Z"
+  },
+  "session": "f2fa22a5-f511-4a29-9fd8-dd3fd1fd11f2",
+  "sha256": "2e5229301b8bede20745b2fe4118445709a67f0f9519f03b2cc7f59c0464292d",
+  "task": null,
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 2,
+      "in_progress": 5,
+      "pending": 76,
+      "ready": 3
+    },
+    "in_progress": [
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-05",
+        "title": "共享结构定稿：站点配置、事实引用、领域事件、内部接口的类型"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-08",
+        "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "M-J1",
+      "M-J2",
+      "ENG-09"
+    ]
+  },
+  "tests": {
+    "failing": [],
+    "last": [
+      {
+        "id": "TR-000017",
+        "result": "pass",
+        "suite": "lint",
+        "task": "FRZ-08"
+      },
+      {
+        "id": "TR-000016",
+        "result": "pass",
+        "suite": "eng-acceptance-3-suites",
+        "task": "ENG-01"
+      },
+      {
+        "id": "TR-000015",
+        "result": "pass",
+        "suite": "gates",
+        "task": "FRZ-08"
+      },
+      {
+        "id": "TR-000014",
+        "result": "pass",
+        "suite": "db-real-pg18",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000013",
+        "result": "pass",
+        "suite": "db-typecheck",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000012",
+        "result": "pass",
+        "suite": "db-pglite-bridge",
+        "task": "FRZ-03"
+      },
+      {
+        "id": "TR-000011",
+        "result": "pass",
+        "suite": "recovery-acceptance-R01-R12",
+        "task": "ENG-01"
+      },
+      {
+        "id": "TR-000010",
+        "result": "pass",
+        "suite": "stack-heartbeat",
+        "task": "ENG-05"
+      },
+      {
+        "id": "TR-000009",
+        "result": "pass",
+        "suite": "hooks-selfcheck",
+        "task": "ENG-04"
+      },
+      {
+        "id": "TR-000008",
+        "result": "pass",
+        "suite": "skills-selfcheck",
+        "task": "ENG-03"
+      }
+    ]
+  },
+  "trigger": "manual"
+}

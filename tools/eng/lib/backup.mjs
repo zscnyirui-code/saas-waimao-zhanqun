@@ -28,7 +28,11 @@ function fileSha(file) {
   try {
     const buf = Buffer.allocUnsafe(1 << 20)
     let n
-    while ((n = fs.readSync(fd, buf, 0, buf.length, null)) > 0) h.update(buf.subarray(0, n))
+    for (;;) {
+      n = fs.readSync(fd, buf, 0, buf.length, null)
+      if (n <= 0) break
+      h.update(buf.subarray(0, n))
+    }
   } finally {
     fs.closeSync(fd)
   }
@@ -141,7 +145,7 @@ export function backupCreate(ctx, o) {
   return { backup: record, manifest }
 }
 
-export function backupVerify(ctx, dir) {
+export function backupVerify(_ctx, dir) {
   if (!dir) throw usage('用法：backup verify <目录>')
   const d = path.resolve(dir)
   const problems = []

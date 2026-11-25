@@ -291,13 +291,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000011": {
+      "commit_requested": true,
+      "id": "CP-000011",
+      "note": "质量门禁：许可闸门与密钥扫描（13 项测试）、规范检查清零；packages/sitespec 写完并自测；工程状态的全局写锁按规格改为看 at（独立测试查出），三套独立测试 168 项通过",
+      "saved_at": "2026-11-25T19:59:26.223Z",
+      "seq": 533,
+      "sha256": "2e5229301b8bede20745b2fe4118445709a67f0f9519f03b2cc7f59c0464292d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 11,
     "BK": 1,
-    "CP": 10,
-    "TR": 14
+    "CP": 11,
+    "TR": 17
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -329,7 +341,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "0e610c3dee26a9c21938886a1ad6225075f9f34e296048108db43ad63ac21fe6",
+  "head": "2cf1b6ab45479df0ebaa4642929adda9323caf390ae763af47ecd25ad63854d2",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10038,7 +10050,7 @@
     }
   },
   "schema": 1,
-  "seq": 528,
+  "seq": 533,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10283,7 +10295,8 @@
       "created_at": "2026-11-25T18:37:03.926Z",
       "deps": [],
       "evidence": [
-        "TR-000011"
+        "TR-000011",
+        "TR-000016"
       ],
       "fps": [],
       "id": "ENG-01",
@@ -10608,21 +10621,26 @@
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "lead-f2fa22a5",
       "created_at": "2026-11-25T18:37:04.217Z",
       "deps": [
         "FRZ-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000015",
+        "TR-000017"
+      ],
       "fps": [],
       "id": "FRZ-08",
+      "in_progress_since": "2026-11-25T19:53:10.819Z",
       "kind": "freeze",
       "module": "J3",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-25T18:39:01.099Z"
+      "updated_at": "2026-11-25T19:53:10.819Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换",
@@ -12829,6 +12847,51 @@
       "started_at": "2026-11-25T19:44:03.348Z",
       "suite": "db-real-pg18",
       "task": "FRZ-03"
+    },
+    "TR-000015": {
+      "cmd": "node --test tools/accept/tests/gates.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 396,
+      "exit_code": 0,
+      "git_head": "7845cbb8553219add4d987f294a442fc2372920e",
+      "id": "TR-000015",
+      "log": "evidence/TR-000015.log",
+      "recorded_at": "2026-11-25T19:53:11.297Z",
+      "result": "pass",
+      "started_at": "2026-11-25T19:53:10.895Z",
+      "suite": "gates",
+      "task": "FRZ-08"
+    },
+    "TR-000016": {
+      "cmd": "node --test tools/eng/tests/recovery-acceptance.test.mjs tools/eng/tests/tasks.test.mjs tools/eng/tests/agents-concurrency.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 46149,
+      "exit_code": 0,
+      "git_head": "7845cbb8553219add4d987f294a442fc2372920e",
+      "id": "TR-000016",
+      "log": "evidence/TR-000016.log",
+      "recorded_at": "2026-11-25T19:59:25.746Z",
+      "result": "pass",
+      "started_at": "2026-11-25T19:58:39.590Z",
+      "suite": "eng-acceptance-3-suites",
+      "task": "ENG-01"
+    },
+    "TR-000017": {
+      "cmd": "./node_modules/.bin/biome lint .",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 210,
+      "exit_code": 0,
+      "git_head": "7845cbb8553219add4d987f294a442fc2372920e",
+      "id": "TR-000017",
+      "log": "evidence/TR-000017.log",
+      "recorded_at": "2026-11-25T19:59:26.024Z",
+      "result": "pass",
+      "started_at": "2026-11-25T19:59:25.809Z",
+      "suite": "lint",
+      "task": "FRZ-08"
     }
   }
 }

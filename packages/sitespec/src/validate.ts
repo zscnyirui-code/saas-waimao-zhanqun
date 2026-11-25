@@ -136,7 +136,9 @@ function collectTargets(root: unknown, base: string): { pointer: string; kind: '
   const walk = (node: unknown, pointer: string): void => {
     if (node === null || typeof node !== 'object') return
     if (Array.isArray(node)) {
-      node.forEach((n, i) => walk(n, `${pointer}/${i}`))
+      node.forEach((n, i) => {
+        walk(n, `${pointer}/${i}`)
+      })
       return
     }
     const o = node as Record<string, unknown>
@@ -191,7 +193,9 @@ export function validateSite(input: { settings: unknown; pages: readonly SitePag
     const walkLocalized = (node: unknown, pointer: string): void => {
       if (node === null || typeof node !== 'object') return
       if (Array.isArray(node)) {
-        node.forEach((n, i) => walkLocalized(n, `${pointer}/${i}`))
+        node.forEach((n, i) => {
+          walkLocalized(n, `${pointer}/${i}`)
+        })
         return
       }
       for (const [k, v] of Object.entries(node)) {

@@ -183,7 +183,7 @@ describe('全库不变量', () => {
               (SELECT array_agg(g.rolname::text ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid AND m.set_option) AS settable,
               (SELECT count(*)::int FROM pg_auth_members m WHERE m.member = r.oid AND m.inherit_option) AS inheritable,
               (SELECT count(*)::int FROM information_schema.role_table_grants t WHERE t.grantee = r.rolname AND t.table_schema = 'public') AS grants
-       FROM pg_roles r WHERE r.rolname LIKE 'app\_login%' ORDER BY 1`,
+       FROM pg_roles r WHERE r.rolname LIKE 'app!_login%' ESCAPE '!' ORDER BY 1`,
     )
     expect(rows.map((r) => r.login)).toEqual(Object.keys(want).sort())
     for (const r of rows) {

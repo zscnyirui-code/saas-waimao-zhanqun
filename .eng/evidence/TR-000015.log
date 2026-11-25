@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: 许可分类：宽松许可直接可用，传染性许可有条件，限制多租户与托管的禁用
+ok 1 - 许可分类：宽松许可直接可用，传染性许可有条件，限制多租户与托管的禁用
+  ---
+  duration_ms: 0.807291
+  type: 'test'
+  ...
+# Subtest: 许可表达式：OR 可以任选其一，AND 都得满足
+ok 2 - 许可表达式：OR 可以任选其一，AND 都得满足
+  ---
+  duration_ms: 0.121292
+  type: 'test'
+  ...
+# Subtest: 闸门拦下禁用许可的依赖，命令退出码为 5
+ok 3 - 闸门拦下禁用许可的依赖，命令退出码为 5
+  ---
+  duration_ms: 26.008292
+  type: 'test'
+  ...
+# Subtest: 没有声明许可的依赖被拦下
+ok 4 - 没有声明许可的依赖被拦下
+  ---
+  duration_ms: 0.544667
+  type: 'test'
+  ...
+# Subtest: 有条件的许可：没有豁免不过；豁免要写明理由和批准人；禁用的不能豁免
+ok 5 - 有条件的许可：没有豁免不过；豁免要写明理由和批准人；禁用的不能豁免
+  ---
+  duration_ms: 0.566083
+  type: 'test'
+  ...
+# Subtest: 自托管系统的组件清单同样过闸门
+ok 6 - 自托管系统的组件清单同样过闸门
+  ---
+  duration_ms: 23.706292
+  type: 'test'
+  ...
+# Subtest: 能认出 pnpm 的目录结构，并输出软件物料清单
+ok 7 - 能认出 pnpm 的目录结构，并输出软件物料清单
+  ---
+  duration_ms: 24.431833
+  type: 'test'
+  ...
+# Subtest: 本仓库当前安装的依赖全部过闸门
+ok 8 - 本仓库当前安装的依赖全部过闸门
+  ---
+  duration_ms: 32.952625
+  type: 'test'
+  ...
+# Subtest: 扫描器认得出各类密钥，输出里打了码
+ok 9 - 扫描器认得出各类密钥，输出里打了码
+  ---
+  duration_ms: 1.166209
+  type: 'test'
+  ...
+# Subtest: 占位符、引用环境变量、说明文字不算密钥
+ok 10 - 占位符、引用环境变量、说明文字不算密钥
+  ---
+  duration_ms: 0.46975
+  type: 'test'
+  ...
+# Subtest: 行尾标了 secret-scan:allow 的那一行放过
+ok 11 - 行尾标了 secret-scan:allow 的那一行放过
+  ---
+  duration_ms: 0.08175
+  type: 'test'
+  ...
+# Subtest: 扫一个目录：拦下提交进来的密钥，命令退出码为 5，报出文件和行号；跳过锁文件、二进制和 node_modules
+ok 12 - 扫一个目录：拦下提交进来的密钥，命令退出码为 5，报出文件和行号；跳过锁文件、二进制和 node_modules
+  ---
+  duration_ms: 50.857
+  type: 'test'
+  ...
+# Subtest: 本仓库当前没有提交进来的密钥
+ok 13 - 本仓库当前没有提交进来的密钥
+  ---
+  duration_ms: 112.513125
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 316.328083

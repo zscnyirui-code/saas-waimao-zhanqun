@@ -1,0 +1,4 @@
+{
+  "_说明": "有条件可用的许可（AGPL、GPL、LGPL 等）和认不出来的许可，逐个在这里写明怎么用、谁批准的，许可闸门才放行。禁用的许可不能豁免。每一项：name、version（可省，省略表示所有版本）、license（与包里声明的一字不差）、reason、approved_by、date。",
+  "waivers": []
+}

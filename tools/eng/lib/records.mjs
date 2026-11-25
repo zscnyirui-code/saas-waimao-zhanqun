@@ -178,7 +178,8 @@ export function reqStatsOf(state) {
   let good = 0
   for (const r of reqs) {
     by_status[r.status] = (by_status[r.status] || 0) + 1
-    const m = (by_module[r.module] ||= { total: 0, verified: 0, accepted: 0 })
+    by_module[r.module] ||= { total: 0, verified: 0, accepted: 0 }
+    const m = by_module[r.module]
     m.total++
     if (r.status === 'verified') m.verified++
     if (r.status === 'accepted') m.accepted++
@@ -264,6 +265,7 @@ export function figmaUpsert(ctx, o) {
   const kind = reqOpt(o, 'kind')
   if (!FIGMA_KINDS[kind]) throw usage(`--kind 只能是 ${Object.keys(FIGMA_KINDS).join(' | ')}`)
   const id = reqOpt(o, 'id')
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: 就是要拒绝带控制字符的编号
   if (typeof id !== 'string' || id.length > 200 || /[\0-\x1f]/.test(id)) throw usage('--id 不合法', 'invalid_id')
   let obj
   const payload = o['json-payload'] ?? (typeof o.json === 'string' ? o.json : undefined)

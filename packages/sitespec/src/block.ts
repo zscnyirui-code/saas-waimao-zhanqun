@@ -1,7 +1,7 @@
 // 区块（组件）的定义与注册表。每个区块的属性结构只用 Zod 写一次（C1-02）：
 // 编辑器字段、模型输出校验、发布校验、TypeScript 类型都由它生成。
 
-import { z } from 'zod'
+import type { z } from 'zod'
 
 export const BLOCK_GROUPS = ['layout', 'navigation', 'hero', 'product', 'trust', 'conversion', 'content', 'company', 'compliance'] as const
 export type BlockGroup = (typeof BLOCK_GROUPS)[number]

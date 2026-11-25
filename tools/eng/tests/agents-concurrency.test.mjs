@@ -549,6 +549,31 @@ test('§5 agent finish --result failed / interrupted：under_review、testing �
   );
 });
 
+test('§5 agent finish --result failed：名下有多个进行中的任务时全部变 interrupted 并删锁，别的 Agent 的任务不动', (t) => {
+  const p = setup(t);
+  for (const id of ['T1', 'T2', 'T3']) addTask(p, id, A(0));
+
+  claimOk(p, 'T1', 'A1', A(0));
+  okData(
+    claim(p, 'T2', 'A1', A(0)),
+    '§5 task claim T2 --agent A1：claim 的前提只有任务状态（ready）与任务锁；A1 已持有 T1 的锁不妨碍它再认领 T2',
+  );
+  setOk(p, 'T2', 'testing', A(10));
+  claimOk(p, 'T3', 'B1', B(10));
+  assertLocked(p, 'T1', 'A1', A(10), '准备阶段：A1 名下的 T1（in_progress）');
+  assertLocked(p, 'T2', 'A1', A(10), '准备阶段：A1 名下的 T2（testing）');
+
+  okData(finish(p, 'A1', 'failed', A(20)), '§5 agent finish --id A1 --result failed');
+
+  for (const id of ['T1', 'T2']) {
+    const s = assertUnlocked(p, id, A(20), `§5 agent finish --result failed 之后，A1 名下的 ${id}`);
+    assert.equal(s.task.status, 'interrupted', `§5：failed 会把它名下仍在进行中的任务都变为 interrupted（${id}）`);
+  }
+  const s3 = assertLocked(p, 'T3', 'B1', A(20), '§5 A1 finish 之后，别的 Agent（B1）的 T3');
+  assert.equal(s3.task.status, 'in_progress', '§5 A1 的 finish 不应影响别的 Agent 的任务');
+  assert.equal(agentOf(p, 'A1', '§5 agent finish 之后').status, 'failed', '§5 Agent.status 应为 failed');
+});
+
 test('§5 agent finish --result failed / interrupted：已经被 task set 移出进行中状态的任务保持原状态', (t) => {
   const p = setup(t);
   addTask(p, 'T1', A(0));

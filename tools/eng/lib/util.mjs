@@ -116,7 +116,10 @@ export function parseArgs(argv) {
         if (i + 1 >= argv.length) throw usage(`选项 --${key} 缺少取值`)
         val = argv[++i]
       }
-      if (MULTI_FLAGS.has(key)) (opts[key] ||= []).push(val)
+      if (MULTI_FLAGS.has(key)) {
+        opts[key] ||= []
+        opts[key].push(val)
+      }
       else opts[key] = val
     } else pos.push(a)
   }
