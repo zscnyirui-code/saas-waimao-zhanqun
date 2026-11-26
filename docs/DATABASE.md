@@ -52,8 +52,12 @@
 | 一条 `query` | 只能有一条语句；多语句只有迁移和测试脚本的 `exec` 能用 |
 | 事务句柄 `tx` | 事务结束即失效：带出回调再用会报 `TransactionClosedError`，不会落进别的事务 |
 | 事务里语句出错 | 不能接住了当没事——PostgreSQL 的事务此时已中止，提交会报 `TransactionAbortedError`。要忽略某个错误，就别让它发生（`ON CONFLICT DO NOTHING` 之类） |
-| 事务里的 `SET` | 只许 `SET LOCAL`。会话级的 `SET ROLE` 等会被发现（`ConnectionStateError`），那条连接直接丢弃 |
+| 事务里的 `SET` | 只许 `SET LOCAL`。事务结束时驱动在同一次往返里检查连接：角色、`app.*` 上下文、临时表、`WITH HOLD` 游标、`LISTEN`、会话级咨询锁，以及 `search_path`、各类超时、只读、隔离级别、时区与日期格式是否偏离这条连接的基线。有残留就报 `ConnectionStateError`，那条连接直接丢弃（PGlite 只有一个会话，逐项复位）。错误的 `committed` 为真表示数据已经提交，**不要重试** |
+| 搜索路径 | 每个带上下文的事务把 `search_path` 设成 `public, pg_temp`：临时表排在最后，同名临时表盖不住真表 |
+| 自己结束事务 | 回调里发 `COMMIT`、`ROLLBACK`、`END`、`BEGIN` 等直接报 `TransactionControlError`（事务照常回滚）。部分回滚用 `SAVEPOINT` 与 `ROLLBACK TO SAVEPOINT` |
+| 连接中途断开 | 数据库重启、网络中断、会话被超时掐断时，借出的连接上有错误监听：事务以错误结束，进程不退出，出过错的连接不放回池里 |
 | 嵌套 | 不允许在事务里再开带上下文的事务；把 `tx` 传下去 |
+| 连接池上限 | 迁移器持咨询锁时独占一条连接，池的上限至少要是 2 |
 
 ## 3. 建表约定
 
@@ -67,7 +71,7 @@
    - `SELECT app_make_append_only('表名');` 只增不改（流水、事件、审计）。
 4. **每张新表在同一个迁移里登记**：`INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES (…);`，`kind` 取 `TENANT` 或 `PLATFORM`，`module` 写方案里的模块编号。（`INTERNAL` 只有迁移器自己的两张表：`schema_migration`、`table_registry`，它们启用行级安全但不强制，因为要由迁移写入。）
 5. **买家端权限**逐表手写，并把登记簿里的 `public_read` 设为真。策略必须限定 `tenant_id = app_tenant_id()`，再加业务条件（例如“已发布”）；能授列级权限就不授整表。不给 `DELETE`。
-6. **枚举**用 `text` 加 `CHECK (col IN (…))`，取值用大写下划线。所有状态字段都要有这个约束。**状态的取值以 `packages/core/src/state-machines.ts` 为准**（它对应共用规范 5.1 节的十二个状态机），角色的取值以 `packages/core/src/authz.ts` 为准；`packages/core/tests` 里有测试核对两边一致。
+6. **枚举**用 `text` 加 `CHECK (col IN (…))`，取值用大写下划线。所有状态字段都要有这个约束。**状态的取值以 `packages/core/src/state-machines.ts` 为准**（它对应共用规范 5.1 节的十二个状态机），角色的取值以 `packages/core/src/authz.ts` 为准；两边一致由 `packages/db/tests/core-alignment.test.ts` 核对（随 FRZ-04 全量建表补上，在此之前基线迁移里的旧取值还没跟上）。
 7. **金额**分两种单位（ADR-0006）：
    - 经过支付机构的钱（报价、收款、充值、退款）：`<名称>_minor bigint` 存最小货币单位，配 `currency text CHECK (currency ~ '^[A-Z]{3}$')`。
    - 模型用量的成本与钱包流水：`<名称>_micros bigint`，单位是币种的百万分之一（成本以美元计：1 美元 = 1,000,000）。单次模型调用常常不足一分钱，按分取整会多扣。

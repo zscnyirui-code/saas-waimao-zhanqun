@@ -79,7 +79,10 @@ function skeleton(sql: string): string {
       i = end === -1 ? sql.length : end + 1
       out += '""'
     } else {
-      const tag = /^\$[A-Za-z_]*\$/.exec(rest)?.[0]
+      // 美元引号：$$ 或 $标签$，标签是标识符（字母或下划线开头，后面可以有数字）。
+      // 紧跟在标识符字符后面的 $ 不是美元引号的开头（标识符里可以有 $，例如 a$b$），$1 这类是参数占位符。
+      const prev = i > 0 ? (sql[i - 1] as string) : ''
+      const tag = sql[i] === '$' && !/[\p{L}\p{N}_$]/u.test(prev) ? /^\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$/.exec(rest)?.[0] : undefined
       if (tag) {
         const end = sql.indexOf(tag, i + tag.length)
         i = end === -1 ? sql.length : end + tag.length

@@ -42,8 +42,12 @@ export async function assertAppIdentity(pool: { query: (sql: string) => Promise<
              WHERE n.nspname = 'public' AND c.relowner = r.oid) AS owns_tables,
            (SELECT count(*)::int FROM information_schema.role_table_grants g
              WHERE g.grantee = session_user AND g.table_schema = 'public') AS direct_grants,
-           (SELECT array_agg(g.rolname::text ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid
-             WHERE m.member = r.oid AND m.set_option) AS settable
+           -- 能切到的角色要按成员关系递归算：甲能切到乙、乙又能切到丙，甲就能经乙切到丙（只沿 SET 选项为真的边）
+           (WITH RECURSIVE reach(oid) AS (
+              SELECT m.roleid FROM pg_auth_members m WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = session_user) AND m.set_option
+              UNION
+              SELECT m.roleid FROM pg_auth_members m JOIN reach ON m.member = reach.oid WHERE m.set_option
+            ) SELECT array_agg(g.rolname::text ORDER BY g.rolname) FROM reach JOIN pg_roles g ON g.oid = reach.oid) AS settable
     FROM pg_roles r WHERE r.rolname = session_user`)
   const id = r.rows[0] as Identity | undefined
   if (!id) throw new Error('读不到数据库连接的身份')

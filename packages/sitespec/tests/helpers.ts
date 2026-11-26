@@ -68,3 +68,109 @@ export function deepFreeze<T>(value: T): T {
   }
   return value
 }
+
+// ---------------------------------------------------------------- 整站
+
+export const PAGE_IDS = {
+  home: uuid(0x101),
+  contact: uuid(0x102),
+  privacy: uuid(0x103),
+  terms: uuid(0x104),
+  notFound: uuid(0x105),
+  about: uuid(0x106),
+  product: uuid(0x107),
+  category: uuid(0x108),
+  factory: uuid(0x109),
+  oem: uuid(0x10a),
+  downloads: uuid(0x10b),
+  faq: uuid(0x10c),
+} as const
+
+export interface TestSitePage {
+  id: string
+  type: string
+  route: string
+  document: unknown
+}
+
+export interface TestSettings {
+  schemaVersion: number
+  theme: { id: string; overrides?: unknown }
+  defaultLocale: string
+  locales: string[]
+  header: {
+    logo: unknown
+    nav: { label: Record<string, string>; link?: unknown; children?: { label: Record<string, string>; link: unknown }[] }[]
+    languageSwitcher: boolean
+    inquiryButton: { enabled: boolean; label: Record<string, string> }
+  }
+  footer: {
+    columns: { title: Record<string, string>; links: { label: Record<string, string>; link: unknown }[] }[]
+    legal: { privacyPageId: string; termsPageId: string; morePageIds?: string[] }
+    copyright: Record<string, string>
+    social: { platform: string; url: string }[]
+    aiNotice: boolean
+  }
+  contact: Record<string, unknown>
+  seo: { titleTemplate: Record<string, string>; defaultDescription: Record<string, string>; ogImage?: unknown }
+  analytics: Record<string, unknown>
+}
+
+/** 一页的文档：每种语言一份数据。content 传函数时按语言各造一份。 */
+export const makeDocument = (locales: readonly string[], content: (locale: string) => unknown[] = () => []) => ({
+  schemaVersion: 1,
+  locales: Object.fromEntries(locales.map((l) => [l, makePage(content(l), `Page (${l})`)])),
+})
+
+export const makeSitePage = (id: string, type: string, route: string, locales: readonly string[], content: (locale: string) => unknown[] = () => []): TestSitePage => ({
+  id,
+  type,
+  route,
+  document: makeDocument(locales, content),
+})
+
+/** 英文为默认语言、另有简体中文的站点设置；页头的询盘按钮开着 */
+export const makeSettings = (): TestSettings => ({
+  schemaVersion: 1,
+  theme: { id: 'lighting-studio' },
+  defaultLocale: 'en',
+  locales: ['en', 'zh-CN'],
+  header: {
+    logo: null,
+    nav: [
+      { label: { en: 'Home', 'zh-CN': '首页' }, link: { kind: 'page', pageId: PAGE_IDS.home } },
+      { label: { en: 'Contact', 'zh-CN': '联系我们' }, link: { kind: 'page', pageId: PAGE_IDS.contact } },
+    ],
+    languageSwitcher: true,
+    inquiryButton: { enabled: true, label: { en: 'Get a quote', 'zh-CN': '获取报价' } },
+  },
+  footer: {
+    columns: [{ title: { en: 'Company', 'zh-CN': '公司' }, links: [{ label: { en: 'Contact', 'zh-CN': '联系我们' }, link: { kind: 'page', pageId: PAGE_IDS.contact } }] }],
+    legal: { privacyPageId: PAGE_IDS.privacy, termsPageId: PAGE_IDS.terms },
+    copyright: { en: 'Example Lighting Co., Ltd.', 'zh-CN': '示例照明有限公司' },
+    social: [],
+    aiNotice: false,
+  },
+  contact: { email: 'sales@example.com' },
+  seo: {
+    titleTemplate: { en: '%s | Example Lighting', 'zh-CN': '%s | 示例照明' },
+    defaultDescription: { en: 'LED lighting manufacturer.', 'zh-CN': 'LED 照明制造商。' },
+  },
+  analytics: {},
+})
+
+/** 只有必需页面的最小站点：首页、联系、隐私政策、使用条款、404 */
+export const makeSite = (): { settings: TestSettings; pages: TestSitePage[] } => {
+  const settings = makeSettings()
+  const l = settings.locales
+  return {
+    settings,
+    pages: [
+      makeSitePage(PAGE_IDS.home, 'HOME', '/', l),
+      makeSitePage(PAGE_IDS.contact, 'CONTACT', '/contact', l),
+      makeSitePage(PAGE_IDS.privacy, 'PRIVACY', '/privacy', l),
+      makeSitePage(PAGE_IDS.terms, 'TERMS', '/terms', l),
+      makeSitePage(PAGE_IDS.notFound, 'NOT_FOUND', '/404', l),
+    ],
+  }
+}

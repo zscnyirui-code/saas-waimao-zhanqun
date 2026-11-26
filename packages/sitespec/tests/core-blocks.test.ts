@@ -102,6 +102,11 @@ describe('首批区块的清单', () => {
     expect(byZh(zh).label['zh-CN']).toBe(zh)
   })
 
+  it('已定义的区块都出自规格的组件清单：中文名和清单里的叫法一致', () => {
+    const listed = new Set(SPEC_COMPONENTS.map(([zh]) => zh))
+    expect(CORE_BLOCKS.map((d) => d.label['zh-CN']).filter((zh) => !listed.has(zh))).toEqual([])
+  })
+
   it('已定义的区块，分组与规格的组件清单一致', () => {
     const checked: string[] = []
     for (const [zh, group] of SPEC_COMPONENTS) {
