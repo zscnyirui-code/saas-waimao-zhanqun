@@ -79,7 +79,11 @@ function skeleton(sql: string): string {
       i = end === -1 ? sql.length : end + 1
       out += '""'
     } else {
-      const tag = /^\$[A-Za-z_]*\$/.exec(rest)?.[0]
+      // 美元引号：$$ 或 $标签$，标签是标识符（字母或下划线开头，后面可以有数字）。
+      // 紧跟在标识符字符后面的 $ 不是美元引号的开头（标识符里可以有 $，例如 a$b$），$1 这类是参数占位符。
+      const prev = i > 0 ? (sql[i - 1] as string) : ''
+      // PostgreSQL 把任何非 ASCII 字符都当作标识符字符（不只是字母），标签里也可以有：这里与它保持一致
+      const tag = sql[i] === '$' && !/[A-Za-z0-9_$\u{80}-\u{10FFFF}]/u.test(prev) ? /^\$(?:[A-Za-z_\u{80}-\u{10FFFF}][A-Za-z0-9_\u{80}-\u{10FFFF}]*)?\$/u.exec(rest)?.[0] : undefined
       if (tag) {
         const end = sql.indexOf(tag, i + tag.length)
         i = end === -1 ? sql.length : end + tag.length

@@ -30,6 +30,8 @@ export interface TestDb {
   kind: 'pglite' | 'pg'
   /** 以所有者身份执行一段多语句 SQL，并收集 NOTICE */
   execWithNotices(sql: string): Promise<string[]>
+  /** 只有 bridge 引擎有：把所有连接以错误断开（模拟数据库重启、网络中断），并复位后端会话 */
+  breakConnections?: () => Promise<void>
   close(): Promise<void>
 }
 
@@ -138,11 +140,14 @@ interface Bridge {
   stream: () => Duplex
   /** 等所有管道把已经收到的数据处理完（包括连接终止时的会话复位） */
   idle(): Promise<void>
+  /** 把所有管道以错误销毁，像网络中断那样；后端会话随之复位（未结束的事务回滚） */
+  breakAll(): Promise<void>
 }
 
 /** 每条“连接”都是内存里的一条管道，另一头是同一个 PGlite 会话 */
 function createBridge(db: PGlite): Bridge {
   const chains = new Set<{ current: Promise<unknown> }>()
+  const live = new Set<Duplex>()
   const stream = (): Duplex => {
     let started = false
     const state = { current: Promise.resolve() as Promise<unknown> }
@@ -186,6 +191,8 @@ function createBridge(db: PGlite): Bridge {
         state.current = chain
       },
     })
+    live.add(s)
+    s.on('close', () => live.delete(s))
     const sock = s as Duplex & Record<string, unknown>
     sock.connect = () => {
       setImmediate(() => s.emit('connect'))
@@ -199,6 +206,12 @@ function createBridge(db: PGlite): Bridge {
       // 先让出一轮事件循环，让连接池把“终止”写进管道，再等各条管道处理完
       await new Promise((resolve) => setImmediate(resolve))
       await Promise.all([...chains].map((c) => c.current.catch(() => {})))
+    },
+    async breakAll() {
+      for (const s of [...live]) s.destroy(new Error('模拟网络中断：连接被对端重置'))
+      await Promise.all([...chains].map((c) => c.current.catch(() => {})))
+      // 真实的后端会话随连接一起消失；这里共用一个会话，显式复位
+      for (const sql of ['ROLLBACK', 'DISCARD ALL', AS_OWNER]) await db.exec(sql).catch(() => {})
     },
   }
 }
@@ -235,9 +248,10 @@ export async function createTestDb(opts: CreateTestDbOptions = {}): Promise<Test
   const admin = pgliteDriver(pglite, { queue })
   let app: Driver
   let pool: pg.Pool | null = null
+  let bridge: Bridge | null = null
   if (engine === 'bridge') {
     // 只有一个后端会话，连接池也只能有一条连接
-    const bridge = createBridge(pglite)
+    bridge = createBridge(pglite)
     pool = createPgPool({ max: 1, stream: bridge.stream as unknown as pg.PoolConfig['stream'], host: 'inmemory', user: 'app_login', database: 'postgres' })
     app = serialized(settleAfterError(pgDriver(pool, { txPreamble: AS_APP_LOGIN }), bridge), queue)
   } else {
@@ -247,6 +261,7 @@ export async function createTestDb(opts: CreateTestDbOptions = {}): Promise<Test
     db: createDb(app),
     admin,
     appDriver: app,
+    ...(bridge ? { breakConnections: () => (bridge as Bridge).breakAll() } : {}),
     engine,
     kind: engine === 'bridge' ? 'pg' : 'pglite',
     execWithNotices: (sql: string) =>

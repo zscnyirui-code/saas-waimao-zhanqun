@@ -90,26 +90,64 @@ export interface FactRefScan {
 
 const escapePointer = (segment: string): string => segment.replace(/~/g, '~0').replace(/\//g, '~1')
 
-/** 深度遍历任意 JSON，找出全部事实引用及其位置 */
+/**
+ * 深度遍历任意 JSON，找出全部事实引用及其位置（按文档顺序）。
+ * 内容可能来自模型或导入器，不能信任它的形状：这里用显式的栈而不是递归，嵌套再深也不会把调用栈撑爆。
+ */
 export function scanFactRefs(root: unknown): FactRefScan {
   const out: FactRefScan = { refs: [], malformed: [] }
-  const walk = (node: unknown, pointer: string): void => {
-    if (node === null || typeof node !== 'object') return
+  // 栈里放两种帧：进入某个节点，以及离开某个对象（离开时把它从“当前路径”上拿掉）。
+  // 从 JSON 解析出来的内容不会有环；进程内直接传进来的对象可能有。只有真正的环（对象出现在自己的祖先里）记为畸形并不再深入，
+  // 否则这个循环永远停不下来；同一个对象被两处共用但不成环（例如迁移函数把同一个引用复制到两个属性），两处都照常扫描（裁定 R-033）。
+  type Frame = { node: unknown; pointer: string } | { leave: object }
+  const stack: Frame[] = [{ node: root, pointer: '' }]
+  const onPath = new Set<object>()
+  while (stack.length > 0) {
+    const frame = stack.pop() as Frame
+    if ('leave' in frame) {
+      onPath.delete(frame.leave)
+      continue
+    }
+    const { node, pointer } = frame
+    if (node === null || typeof node !== 'object') continue
+    if (onPath.has(node)) {
+      out.malformed.push(pointer)
+      continue
+    }
+    onPath.add(node)
+    stack.push({ leave: node })
     if (Array.isArray(node)) {
-      node.forEach((item, i) => {
-        walk(item, `${pointer}/${i}`)
-      })
-      return
+      // 倒着压栈，弹出来就是正序
+      for (let i = node.length - 1; i >= 0; i--) stack.push({ node: node[i], pointer: `${pointer}/${i}` })
+      continue
     }
     if (Object.hasOwn(node, FACT_REF_KEY)) {
       if (isFactRef(node)) out.refs.push({ pointer, factId: node.$fact.toLowerCase() })
       else out.malformed.push(pointer)
-      return
+      continue
     }
-    for (const [k, v] of Object.entries(node)) walk(v, `${pointer}/${escapePointer(k)}`)
+    const entries = Object.entries(node)
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const [k, v] = entries[i] as [string, unknown]
+      stack.push({ node: v, pointer: `${pointer}/${escapePointer(k)}` })
+    }
   }
-  walk(root, '')
   return out
+}
+
+/** 允许的最大嵌套层数。正常的页面、帖子、报价远用不到这么深；超过的一律当作恶意或损坏的数据。 */
+export const MAX_CONTENT_DEPTH = 64
+
+/** JSON 的嵌套层数是否在限度之内（不递归） */
+export function withinDepth(root: unknown, max: number = MAX_CONTENT_DEPTH): boolean {
+  const stack: [unknown, number][] = [[root, 0]]
+  while (stack.length > 0) {
+    const [node, depth] = stack.pop() as [unknown, number]
+    if (node === null || typeof node !== 'object') continue
+    if (depth >= max) return false
+    for (const v of Array.isArray(node) ? node : Object.values(node)) stack.push([v, depth + 1])
+  }
+  return true
 }
 
 /** 校验时需要的事实信息 */
@@ -119,16 +157,25 @@ export interface FactState {
   valid_until: string | null
 }
 
-export type FactRefProblemReason = 'malformed' | 'missing' | 'not_confirmed' | 'expired'
+/** invalid_validity：事实的有效期不是真实存在的 YYYY-MM-DD，看不出过没过期（数据损坏），按不可用处理 */
+export type FactRefProblemReason = 'malformed' | 'missing' | 'not_confirmed' | 'expired' | 'invalid_validity'
 export interface FactRefProblem {
   pointer: string
   factId: string | null
   reason: FactRefProblemReason
 }
 
-/** 这条事实今天能不能对外用：已确认，且没过有效期（有效期当天仍算有效） */
+/**
+ * 这条事实今天能不能对外用：已确认，且没到期。
+ * - valid_until 是到期日：B2-10“到期当天事实转为已过期”，所以到期当天起就不能用（today < valid_until 才算有效）。
+ * - 失败关闭：today 或 valid_until 不是真实存在的 YYYY-MM-DD 日期时，看不出过没过期，一律判不可用。
+ */
 export function isFactUsable(fact: FactState, today: string): boolean {
-  return fact.status === 'CONFIRMED' && (fact.valid_until === null || fact.valid_until >= today)
+  if (fact.status !== 'CONFIRMED') return false
+  if (typeof today !== 'string' || !isRealDate(today)) return false
+  if (fact.valid_until === null) return true
+  if (typeof fact.valid_until !== 'string' || !isRealDate(fact.valid_until)) return false
+  return today < fact.valid_until
 }
 
 /**
@@ -143,6 +190,7 @@ export function checkFactRefs(content: unknown, facts: ReadonlyMap<string, FactS
     const f = facts.get(ref.factId)
     if (!f) problems.push({ ...ref, reason: 'missing' })
     else if (f.status !== 'CONFIRMED') problems.push({ ...ref, reason: f.status === 'EXPIRED' ? 'expired' : 'not_confirmed' })
+    else if (f.valid_until !== null && (typeof f.valid_until !== 'string' || !isRealDate(f.valid_until))) problems.push({ ...ref, reason: 'invalid_validity' })
     else if (!isFactUsable(f, today)) problems.push({ ...ref, reason: 'expired' })
   }
   return problems
@@ -163,9 +211,43 @@ export interface FormatFactOptions {
   enumLabels?: Readonly<Record<string, string>>
 }
 
-/** 把事实的值按语言格式化成给买家看的文字 */
+/**
+ * 把数写成不带指数的十进制字符串，位数与 String(n) 相同（能还原成同一个数的最短写法）：5e-7 → "0.0000005"。
+ * 不能直接把 number 交给 Intl.NumberFormat 并放开小数位：它会展开二进制的近似值（1.23456789 会写成 1.23456788999999989…）。
+ */
+export function toPlainDecimal(n: number): string {
+  // 事实的值在入库时已经校验过是有限的数；这里遇到非有限的数是内部数据错误
+  if (!Number.isFinite(n)) throw new AppError('internal', 'number must be finite', { value: String(n) })
+  if (Object.is(n, -0)) return '0'
+  const s = String(n)
+  const m = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(s)
+  if (!m) return s
+  const [, sign = '', int = '', frac = '', exp = '0'] = m
+  const digits = int + frac
+  const point = int.length + Number(exp)
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`
+  if (point >= digits.length) return `${sign}${digits}${'0'.repeat(point - digits.length)}`
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`
+}
+
+/** 把事实的值按语言格式化成给买家看的文字。只换小数点和千分位的写法，不改数值（C5-03：数值不翻译，按地区格式化）。 */
 export function formatFactValue(value: FactValue, locale: string, opts: FormatFactOptions = {}): string {
-  const num = (n: number): string => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(n)
+  // 用到数值时才构造格式器：文本、枚举、布尔值不依赖 Intl，语言标签写坏了也照常返回。
+  // 交给 Intl 的是十进制字符串（按十进制精确处理），小数位放到 Intl 的上限 100 位；超过 100 位的数显示不了原值，宁可报错也不四舍五入。
+  let fmt: Intl.NumberFormat | null = null
+  const num = (n: number): string => {
+    const plain = toPlainDecimal(n)
+    const fraction = plain.split('.')[1] ?? ''
+    if (fraction.length > 100) throw new AppError('invalid_input', 'number has more than 100 decimal places and cannot be shown without rounding', { value: plain.slice(0, 40) })
+    if (!fmt) {
+      try {
+        fmt = new Intl.NumberFormat(locale, { maximumFractionDigits: 100 })
+      } catch {
+        throw new AppError('invalid_input', `invalid locale: ${locale}`)
+      }
+    }
+    return fmt.format(plain as Intl.StringNumericLiteral)
+  }
   const withUnit = (text: string, u?: string): string => (u ? `${text} ${u}` : text)
   switch (value.t) {
     case 'text':
@@ -179,8 +261,15 @@ export function formatFactValue(value: FactValue, locale: string, opts: FormatFa
     }
     case 'enum':
       return opts.enumLabels?.[value.code] ?? value.code
-    case 'date':
-      return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${value.date}T00:00:00Z`))
+    case 'date': {
+      let df: Intl.DateTimeFormat
+      try {
+        df = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' })
+      } catch {
+        throw new AppError('invalid_input', `invalid locale: ${locale}`)
+      }
+      return df.format(new Date(`${value.date}T00:00:00Z`))
+    }
     case 'boolean': {
       const pair = YES_NO[baseOf(locale)] ?? (YES_NO.en as [string, string])
       return value.b ? pair[0] : pair[1]
@@ -208,6 +297,8 @@ export interface ResolveOptions extends FormatFactOptions {
  * 只要有一个引用不可用就抛 fact_unconfirmed——宁可渲染失败，也不把未确认的值放出去。
  */
 export function resolveFactRefs<T>(content: T, facts: ReadonlyMap<string, ResolvableFact>, opts: ResolveOptions): T {
+  // 下面的替换是递归的：先确认嵌套层数在限度之内，免得被恶意构造的深层数据撑爆调用栈
+  if (!withinDepth(content)) throw new AppError('validation_failed', `content is nested deeper than ${MAX_CONTENT_DEPTH} levels`)
   const problems = checkFactRefs(content, facts, opts.today)
   if (problems.length > 0) throw new AppError('fact_unconfirmed', `${problems.length} fact reference(s) cannot be used`, { problems })
   const walk = (node: unknown, pointer: string): unknown => {
@@ -219,7 +310,11 @@ export function resolveFactRefs<T>(content: T, facts: ReadonlyMap<string, Resolv
       return opts.replace ? opts.replace(fact, { pointer, factId: id }) : formatFactValue(fact.value, opts.locale, opts)
     }
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(node)) out[k] = walk(v, `${pointer}/${escapePointer(k)}`)
+    for (const [k, v] of Object.entries(node)) {
+      // out['__proto__'] = … 会换掉结果对象的原型（内容就能往结果里“继承”属性）。正常内容不会有这个键，有就整份拒绝。
+      if (k === '__proto__') throw new AppError('validation_failed', `content contains a forbidden key "__proto__" at ${pointer || '/'}`)
+      out[k] = walk(v, `${pointer}/${escapePointer(k)}`)
+    }
     return out
   }
   return walk(content, '') as T

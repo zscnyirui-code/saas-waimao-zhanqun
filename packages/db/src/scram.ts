@@ -25,3 +25,37 @@ export function alterRolePasswordSql(role: string, password: string): string {
   if (!/^[a-z_][a-z0-9_]{0,62}$/.test(role)) throw new Error(`角色名不合法：${role}`)
   return `ALTER ROLE ${role} PASSWORD '${scramVerifier(password)}'`
 }
+
+/** 各登录角色的口令从这些环境变量来；没设的不动 */
+export const LOGIN_PASSWORD_ENV: Readonly<Record<string, string>> = {
+  app_login: 'PG_APP_PASSWORD',
+  app_login_edge: 'PG_EDGE_PASSWORD',
+  app_login_admin: 'PG_ADMIN_PASSWORD',
+  app_login_ops: 'PG_OPS_PASSWORD',
+  app_login_worker: 'PG_WORKER_PASSWORD',
+}
+
+export interface LoginPasswordPlan {
+  /** 要设口令的登录角色与口令（发给服务器时转成 SCRAM 摘要） */
+  set: [role: string, password: string][]
+  /** 要禁止登录的角色：不是本机档位时，全功能的 app_login 一律 NOLOGIN */
+  disable: string[]
+}
+
+/**
+ * 迁移之后要对登录角色做什么。app_login 能切到全部三个行级安全角色，只给本机开发和测试用：
+ * 只有显式写了 APP_PROFILE=local 才给它设口令；没写或写了别的都按线上处理——拒绝设口令，并禁止它登录。
+ */
+export function planLoginPasswords(env: Readonly<Record<string, string | undefined>>): LoginPasswordPlan {
+  const local = env.APP_PROFILE === 'local'
+  const set: [string, string][] = []
+  for (const [role, name] of Object.entries(LOGIN_PASSWORD_ENV)) {
+    const pw = env[name]
+    if (!pw) continue
+    if (role === 'app_login' && !local) {
+      throw new Error(`APP_PROFILE=${env.APP_PROFILE ?? '（未设置）'} 时不能给 app_login 设口令（它只给本机开发和测试用，本机请显式设 APP_PROFILE=local）；请去掉 ${name}`)
+    }
+    set.push([role, pw])
+  }
+  return { set, disable: local ? [] : ['app_login'] }
+}

@@ -9,9 +9,12 @@ export const idSchema = z.uuid()
 
 /** 像 HTML 标签的东西：<b>、</div>、<!-- -->。渲染时本来就会转义，这里拒绝是为了让模型和导入器别往里塞标记。 */
 const TAG_LIKE = /<\/?[a-zA-Z!][^>]*>/
-/** 除换行和制表符之外的控制字符 */
+/**
+ * 不该出现在文案里的字符：除换行和制表符之外的控制字符（C0 区、DEL、C1 区），
+ * 以及能颠倒显示顺序的双向控制符（U+202A–U+202E、U+2066–U+2069，常被用来伪装文字）。
+ */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: 就是要找控制字符
-const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/
+const CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‪-‮⁦-⁩]/
 
 /** 纯文本字段 */
 export const plainText = (max: number, min = 0) =>

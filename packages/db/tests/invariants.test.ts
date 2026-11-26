@@ -221,4 +221,13 @@ describe('全库不变量', () => {
       } else expect(r.rolcanlogin, `${r.rolname} 不应能直接登录`).toBe(false)
     }
   })
+
+  it('三个行级安全角色不是任何角色的成员，彼此之间也没有成员关系（否则登录角色能经它们一层层切到别的角色）', async () => {
+    const edges = await q<{ member: string; role: string }>(
+      `SELECT mr.rolname AS member, rr.rolname AS role FROM pg_auth_members m
+         JOIN pg_roles mr ON mr.oid = m.member JOIN pg_roles rr ON rr.oid = m.roleid
+        WHERE mr.rolname IN ('app_user', 'app_public', 'app_platform') ORDER BY 1, 2`,
+    )
+    expect(edges).toEqual([])
+  })
 })

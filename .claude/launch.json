@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["tools/dev/stack.mjs"],
       "port": 4000
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tools/dev/run-app.mjs", "admin"],
+      "port": 3100
     }
   ]
 }

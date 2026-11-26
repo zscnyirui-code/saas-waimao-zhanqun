@@ -1,0 +1,13 @@
+ERROR: failed to copy trust settings of system certificate-25291
+ERROR: failed to copy trust settings of system certificate-25291
+ERROR: failed to copy trust settings of system certificate-25291
+ERROR: failed to copy trust settings of system certificate-25291
+
+ RUN  v5.1.0 /Users/shao/外贸站群/packages/i18n
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  16:26:34
+   Duration  291ms (transform 66%, import 29%, tests 3%, worker 2%)
+

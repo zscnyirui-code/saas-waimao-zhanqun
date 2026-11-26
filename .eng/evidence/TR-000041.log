@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.0 /Users/shao/外贸站群/packages/db
+
+
+ Test Files  7 passed (7)
+      Tests  95 passed | 2 skipped (97)
+   Start at  16:35:32
+   Duration  4.21s (tests 97%, import 2%)
+

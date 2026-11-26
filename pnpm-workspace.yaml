@@ -13,6 +13,9 @@ minimumReleaseAge: 20160
 
 # 默认不执行依赖的安装脚本；确有需要的逐个列在这里（true 才执行），并在 docs/SECURITY.md 登记原因。
 allowBuilds:
+  # 这两个的预编译二进制随可选依赖发布，安装脚本只做兜底的源码编译，不需要执行
+  '@parcel/watcher': false
+  '@swc/core': false
   esbuild: true
   sharp: true
 

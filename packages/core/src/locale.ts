@@ -29,18 +29,42 @@ export const isCountryCode = (v: unknown): v is string => typeof v === 'string' 
 export const LAUNCH_COUNTRIES = ['VN', 'MY', 'SG'] as const
 
 /**
- * 按“请求的语言 → 可用的语言”挑一个：先精确匹配，再按主语言匹配，最后用兜底。
- * 用于后台语言协商与买家站点的语言回退（C5）。
+ * 中文按书写系统归到简体或繁体：请求的是这些写法时，对到可用清单里的 zh-CN 或 zh-TW（裁定 R-014、R-034）。
+ * 不带书写系统和地区的 zh 按 CLDR 的 likely subtags 归到简体（zh-Hans），不随站点语言清单的顺序变化。
+ */
+const ZH_BY_SCRIPT: Readonly<Record<string, 'zh-CN' | 'zh-TW'>> = {
+  zh: 'zh-CN',
+  'zh-hant': 'zh-TW',
+  'zh-hk': 'zh-TW',
+  'zh-mo': 'zh-TW',
+  'zh-hans': 'zh-CN',
+  'zh-sg': 'zh-CN',
+  'zh-my': 'zh-CN',
+}
+
+/**
+ * 按“请求的语言 → 可用的语言”挑一个，用于后台语言协商与买家站点的语言回退（C5）。
+ * 按偏好的先后逐项去对（RFC 4647 §3.4 Lookup）：对每一项，先精确匹配，再逐段截短（zh-Hant-TW → zh-Hant → zh），
+ * 中文再按书写系统归类，最后才找主语言相同的可用语言（en-GB 对到 en-US）；这一项对不上才看下一项。都对不上用兜底。
+ * 大小写不敏感，返回可用清单里的写法；空串和通配符 * 跳过。
  */
 export function pickLocale<T extends string>(requested: readonly string[], available: readonly T[], fallback: T): T {
-  for (const r of requested) {
-    const exact = available.find((a) => a.toLowerCase() === r.toLowerCase())
-    if (exact) return exact
-  }
-  for (const r of requested) {
-    const base = r.split('-')[0]?.toLowerCase()
-    const hit = available.find((a) => a.split('-')[0]?.toLowerCase() === base)
-    if (hit) return hit
+  const byLower = new Map<string, T>(available.map((a) => [a.toLowerCase(), a]))
+  for (const raw of requested) {
+    if (typeof raw !== 'string') continue
+    const tag = raw.trim().toLowerCase()
+    if (tag === '' || tag === '*') continue
+    const parts = tag.split('-')
+    for (let n = parts.length; n >= 1; n--) {
+      const prefix = parts.slice(0, n).join('-')
+      const hit = byLower.get(prefix)
+      if (hit) return hit
+      const zh = ZH_BY_SCRIPT[prefix]
+      const zhHit = zh ? byLower.get(zh.toLowerCase()) : undefined
+      if (zhHit) return zhHit
+    }
+    const sameBase = available.find((a) => a.split('-')[0]?.toLowerCase() === parts[0])
+    if (sameBase) return sameBase
   }
   return fallback
 }

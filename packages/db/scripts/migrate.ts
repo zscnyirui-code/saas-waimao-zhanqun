@@ -5,20 +5,11 @@
 // 这个脚本永远应用全部迁移：只验证某一段编号是测试的事（PLATFORM_DB_ONLY_RANGE），带着那个变量来会被拒绝。
 import { createPgPool, pgDriver } from '../src/driver.ts'
 import { migrateUp, migrationStatus } from '../src/migrations.ts'
-import { alterRolePasswordSql } from '../src/scram.ts'
+import { alterRolePasswordSql, planLoginPasswords } from '../src/scram.ts'
 
 const cmd = process.argv[2] ?? 'status'
 const json = process.argv.includes('--json')
 const url = process.env.DATABASE_OWNER_URL
-
-/** 各登录角色的口令从这些环境变量来；没设的不动 */
-const LOGIN_PASSWORD_ENV: Record<string, string> = {
-  app_login: 'PG_APP_PASSWORD',
-  app_login_edge: 'PG_EDGE_PASSWORD',
-  app_login_admin: 'PG_ADMIN_PASSWORD',
-  app_login_ops: 'PG_OPS_PASSWORD',
-  app_login_worker: 'PG_WORKER_PASSWORD',
-}
 
 function out(obj: unknown, text: string) {
   process.stdout.write(json ? `${JSON.stringify(obj)}\n` : `${text}\n`)
@@ -69,15 +60,15 @@ async function main(): Promise<number> {
           if (!json) process.stdout.write(`已应用 ${name}（${ms} 毫秒）\n`)
         },
       })
-      // 登录角色的口令不进迁移文件，由这里按环境变量设置；发给服务器的是摘要，不是明文
-      const set: string[] = []
-      for (const [role, envName] of Object.entries(LOGIN_PASSWORD_ENV)) {
-        const pw = process.env[envName]
-        if (!pw) continue
-        await driver.exec(alterRolePasswordSql(role, pw))
-        set.push(role)
-      }
-      out({ ok: true, ...r, passwords_set: set }, r.applied.length ? `完成：本次应用 ${r.applied.length} 个，最新 ${r.latest}` : `没有待应用的迁移，最新 ${r.latest ?? '（无）'}`)
+      // 登录角色的口令不进迁移文件，由这里按环境变量设置；发给服务器的是摘要，不是明文。
+      // 只有显式 APP_PROFILE=local 才给全功能的 app_login 设口令；否则禁止它登录（规则见 planLoginPasswords）
+      const plan = planLoginPasswords(process.env)
+      for (const [role, pw] of plan.set) await driver.exec(alterRolePasswordSql(role, pw))
+      for (const role of plan.disable) await driver.exec(`ALTER ROLE ${role} NOLOGIN`)
+      out(
+        { ok: true, ...r, passwords_set: plan.set.map(([role]) => role), logins_disabled: plan.disable },
+        r.applied.length ? `完成：本次应用 ${r.applied.length} 个，最新 ${r.latest}` : `没有待应用的迁移，最新 ${r.latest ?? '（无）'}`,
+      )
       return 0
     }
     out({ ok: false, error: `unknown command ${cmd}` }, `未知命令：${cmd}（可用：status、up）`)

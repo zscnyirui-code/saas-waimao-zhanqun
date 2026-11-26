@@ -49,7 +49,7 @@ export function isValidRoute(route: string, type: PageType): boolean {
   if (!segments.every((s) => SEGMENT.test(s))) return false
   if ((SITE_LOCALES as readonly string[]).some((l) => l.toLowerCase() === segments[0])) return false // 第一段不能和语言前缀撞
   const params = segments.filter((s) => s === ':slug').length
-  return TEMPLATE_PAGE_TYPES.includes(type) ? params === 1 && segments[segments.length - 1] === ':slug' : params === 0
+  return TEMPLATE_PAGE_TYPES.includes(type) ? params === 1 && segments.length >= 2 && segments[segments.length - 1] === ':slug' : params === 0
 }
 
 export const componentSchema = z.strictObject({

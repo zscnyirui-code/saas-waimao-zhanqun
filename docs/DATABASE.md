@@ -52,8 +52,13 @@
 | 一条 `query` | 只能有一条语句；多语句只有迁移和测试脚本的 `exec` 能用 |
 | 事务句柄 `tx` | 事务结束即失效：带出回调再用会报 `TransactionClosedError`，不会落进别的事务 |
 | 事务里语句出错 | 不能接住了当没事——PostgreSQL 的事务此时已中止，提交会报 `TransactionAbortedError`。要忽略某个错误，就别让它发生（`ON CONFLICT DO NOTHING` 之类） |
-| 事务里的 `SET` | 只许 `SET LOCAL`。会话级的 `SET ROLE` 等会被发现（`ConnectionStateError`），那条连接直接丢弃 |
+| 事务里的 `SET` | 只许 `SET LOCAL`。事务结束后驱动检查连接：角色、`app.*` 上下文、临时表与临时函数、`WITH HOLD` 游标、`LISTEN`、会话级咨询锁、预备语句，以及**全部会话级来源的设置**（`pg_settings` 里 `source = 'session'` 的，与这条连接第一次用于事务时的样子比；不按清单逐项比，清单外的 `client_encoding`、`row_security` 等同样拦得住；配置文件来源的不算，服务器重载配置不会误报）。有残留就报 `ConnectionStateError`，那条连接直接丢弃（PGlite 只有一个会话，逐项复位）。提交与检查分两次往返：`committed` 为真表示数据已经提交，**不要重试**；提交本身出错则一定没提交 |
+| 搜索路径 | 每个带上下文的事务把 `search_path` 设成 `public, pg_temp`：临时表排在最后，同名临时表盖不住真表 |
+| 自己结束事务 | 回调里发 `COMMIT`、`ROLLBACK`、`END`、`BEGIN` 等直接报 `TransactionControlError`（事务照常回滚）；开头的空白、分号、行注释与可嵌套的块注释都会先跳过再判断。部分回滚用 `SAVEPOINT` 与 `ROLLBACK TO SAVEPOINT` |
+| 连接中途断开 | 数据库重启、网络中断、会话被超时掐断时，借出的连接上有错误监听：事务以错误结束，进程不退出，出过错的连接不放回池里 |
 | 嵌套 | 不允许在事务里再开带上下文的事务；把 `tx` 传下去 |
+| 连接池上限 | 迁移器持咨询锁时独占一条连接，池的上限至少要是 2 |
+| 检查的开销 | 每个事务结束多一次往返，并查一次 `pg_locks`、`pg_settings`。压测时要评估高并发下的开销（`pg_locks` 会短暂持有锁管理器的分区锁） |
 
 ## 3. 建表约定
 
@@ -67,7 +72,7 @@
    - `SELECT app_make_append_only('表名');` 只增不改（流水、事件、审计）。
 4. **每张新表在同一个迁移里登记**：`INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES (…);`，`kind` 取 `TENANT` 或 `PLATFORM`，`module` 写方案里的模块编号。（`INTERNAL` 只有迁移器自己的两张表：`schema_migration`、`table_registry`，它们启用行级安全但不强制，因为要由迁移写入。）
 5. **买家端权限**逐表手写，并把登记簿里的 `public_read` 设为真。策略必须限定 `tenant_id = app_tenant_id()`，再加业务条件（例如“已发布”）；能授列级权限就不授整表。不给 `DELETE`。
-6. **枚举**用 `text` 加 `CHECK (col IN (…))`，取值用大写下划线。所有状态字段都要有这个约束。**状态的取值以 `packages/core/src/state-machines.ts` 为准**（它对应共用规范 5.1 节的十二个状态机），角色的取值以 `packages/core/src/authz.ts` 为准；`packages/core/tests` 里有测试核对两边一致。
+6. **枚举**用 `text` 加 `CHECK (col IN (…))`，取值用大写下划线。所有状态字段都要有这个约束。**状态的取值以 `packages/core/src/state-machines.ts` 为准**（它对应共用规范 5.1 节的十二个状态机），角色的取值以 `packages/core/src/authz.ts` 为准；两边一致由 `packages/db/tests/core-alignment.test.ts` 核对（随 FRZ-04 全量建表补上，在此之前基线迁移里的旧取值还没跟上）。
 7. **金额**分两种单位（ADR-0006）：
    - 经过支付机构的钱（报价、收款、充值、退款）：`<名称>_minor bigint` 存最小货币单位，配 `currency text CHECK (currency ~ '^[A-Z]{3}$')`。
    - 模型用量的成本与钱包流水：`<名称>_micros bigint`，单位是币种的百万分之一（成本以美元计：1 美元 = 1,000,000）。单次模型调用常常不足一分钱，按分取整会多扣。
@@ -128,6 +133,7 @@ node tools/dev/db-reset.mjs --yes-drop-local-dev-db     # 需脱离沙盒；只�
 | `tests/invariants.test.ts` | **全库不变量**：每张表都登记、都强制行级安全；租户表的策略都限定租户；租户表之间的外键都带 `tenant_id`；买家端只在登记过的表上有权限；只增不改的表没有改删权限；没有浮点金额；没有不带时区的时间；各登录角色只能切到自己那几个角色；所有者不继承 |
 | `tests/sql/NNNN_<名称>.sql` | 每个迁移文件配一个同编号的 SQL 断言脚本：跨租户读写被拒、关键约束、状态取值、只增不改、唯一键防重放。写法照 `0001_baseline_rls_and_constraints.sql`：`DO` 块里不满足就 `RAISE EXCEPTION … USING ERRCODE='T0001'`，满足就 `RAISE NOTICE 'ok N: …'`，最后一条 NOTICE 是 `全部测试通过` |
 | `tests/client.test.ts` | 带上下文的入口：隔离、回滚、句柄失效、提交校验、残留检测、嵌套、入口开放范围 |
+| `tests/session-safety.test.ts` | 会话安全：各类残留（临时对象、游标、LISTEN、咨询锁、预备语句、清单外的会话设置）、同名临时表、回调里的事务控制语句、事务中途断连、pg 驱动的 exec 与咨询锁、数组字面量 |
 | `tests/driver.test.ts` | 两种驱动的取值与传参语义一致 |
 | `tests/migrations.test.ts` | 迁移器：原子性、不许改、不许删、顺序、事务控制语句、编号段 |
 | `tests/connect.test.ts` | 启动时的连接身份核对；口令摘要与 PostgreSQL 自己算的一致 |

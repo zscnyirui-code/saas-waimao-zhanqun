@@ -173,7 +173,11 @@ export const TRUST_REQUIREMENTS = {
 export type TrustCapability = keyof typeof TRUST_REQUIREMENTS
 
 export function trustAllows(level: TrustLevel, capability: TrustCapability): boolean {
-  return TRUST_LEVELS.indexOf(level) >= TRUST_LEVELS.indexOf(TRUST_REQUIREMENTS[capability])
+  // 没登记门槛的能力、不认识的等级一律不放行：默认拒绝，而不是默认对 T0 开放
+  if (!Object.hasOwn(TRUST_REQUIREMENTS, capability)) return false
+  const have = TRUST_LEVELS.indexOf(level)
+  const need = TRUST_LEVELS.indexOf(TRUST_REQUIREMENTS[capability])
+  return have >= 0 && need >= 0 && have >= need
 }
 
 export function assertTrust(level: TrustLevel, capability: TrustCapability): void {
@@ -216,5 +220,8 @@ export type AutonomousAction = keyof typeof ACTION_AUTONOMY
 
 /** 商户想把某个动作调到某个等级，是否允许 */
 export function autonomyAllowed(action: AutonomousAction, level: AutonomyLevel): boolean {
-  return AUTONOMY_LEVELS.indexOf(level) <= AUTONOMY_LEVELS.indexOf(ACTION_AUTONOMY[action].max)
+  // 不认识的动作、不认识的等级（包括本方案不提供的 L3）一律不允许
+  if (!Object.hasOwn(ACTION_AUTONOMY, action)) return false
+  const want = AUTONOMY_LEVELS.indexOf(level)
+  return want >= 0 && want <= AUTONOMY_LEVELS.indexOf(ACTION_AUTONOMY[action].max)
 }

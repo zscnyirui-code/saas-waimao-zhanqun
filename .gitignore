@@ -35,3 +35,6 @@ playwright-report/
 test-results/
 *.log
 !.eng/evidence/*.log
+
+# --- 测试运行器的本地结果缓存 ---
+.vitest/
