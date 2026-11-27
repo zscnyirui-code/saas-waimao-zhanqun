@@ -23,7 +23,10 @@
     "db:migrate": "pnpm --filter @platform/db run migrate",
     "db:test": "pnpm --filter @platform/db run test",
     "accept": "node tools/accept/run.mjs",
-    "stack": "node tools/dev/stack.mjs"
+    "stack": "node tools/dev/stack.mjs",
+    "relay:status": "node tools/eng/agy-relay.mjs status",
+    "relay:switch": "node tools/eng/agy-relay.mjs switch",
+    "relay:continue": "node tools/eng/agy-relay.mjs kickoff"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.0",

@@ -34,6 +34,16 @@
 
 `@platform/sitespec` 导出站点配置的结构定义与工具：字段类型、区块定义与注册表、页面与整站校验、区块版本迁移、JSON Patch 与给模型用的受限补丁、主题与对比度、导出给模型的 JSON Schema。
 
+`@platform/industry-packs` 导出纯数据驱动的行业包注册表与引擎（`GLOBAL_ATTRIBUTES`、`LIGHTING_PACK`、`APPLIANCE_PACK`、`createDefaultIndustryRegistry`、`resolveAttributesForCategory`、`evaluateIndustryClaims`、`generateOnboardingConfig`、`diffPackVersions`）。
+
+`@platform/guards` 导出确定性安全与合规闸门（`checkInputLimits`、`detectPromptInjection`、`wrapUntrustedData`、`buildBuyerSafeContext`、`scanClaimsAndOutput`、`computeTextSimilarity`、`evaluateSocialPublishGates`、`runSiteReleaseQa`）。
+
+`@platform/ai-gateway` 对接 `@platform/core` 的 `ModelGateway` 接口，导出五条硬规则路由（`selectModelEndpoint`）、双向 PII 脱敏与还原（`redactPiiText` / `restorePiiText` / `redactPiiPayload` / `restorePiiPayload`）与网关执行器（`createModelGateway`）。
+
+`@platform/workflows` 导出持久化工作流执行器与自动运行前置守卫（`assertMinimalWorkflowPayload`、`createWorkflowEngine`、`createAutopilotGuard`）。
+
+`@platform/adapters` 导出外部系统统一契约、9 项开源组件目录与本地 `builtin` / `sandbox` 套件（`OSS_COMPONENT_CATALOG`、`resolveAppProfile`、`assertSandboxAllowed`、`assertNoCardholderData`、`createProvisionOrchestrator`、`createAdapterSuite`）。
+
 `@platform/db` 的主入口只导出带角色与租户上下文的数据库入口（`connectFromEnv`、`asTenant` / `asPublic` / `asPlatform`）和相关的错误类型。
 
 ## 3. 约定（适用于以后的全部对外接口）

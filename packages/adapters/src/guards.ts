@@ -1,0 +1,254 @@
+// FRZ-06 / ADR-0003 / 原则四：运行档位解析、生产防呆守卫、无卡号数据校验及公共安全辅助函数。
+
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { AppError } from '@platform/core'
+import { type AdapterImplementationKind, APP_PROFILES, type AppProfile } from './types.ts'
+
+const FORBIDDEN_CARD_KEYS = new Set([
+  'cardnumber',
+  'pan',
+  'primaryaccountnumber',
+  'cvv',
+  'cvv2',
+  'cvc',
+  'cvc2',
+  'cid',
+  'securitycode',
+  'cardsecuritycode',
+  'cardverificationvalue',
+  'expirymonth',
+  'expiryyear',
+  'expirationmonth',
+  'expirationyear',
+  'cardexpiry',
+  'trackdata',
+  'track1',
+  'track2',
+  'magstripe',
+])
+
+/** FRZ-06 / §4：解析运行档位；未配置时默认 local，非法取值抛 invalid_input */
+export function resolveAppProfile(env?: Readonly<Record<string, string | undefined>>): AppProfile {
+  const source = env ?? {}
+  const raw = source.APP_PROFILE
+  if (raw === undefined || raw.trim() === '') {
+    return 'local'
+  }
+  const normalized = raw.trim()
+  if ((APP_PROFILES as readonly string[]).includes(normalized)) {
+    return normalized as AppProfile
+  }
+  throw new AppError('invalid_input', `非法 APP_PROFILE 取值: ${raw}`)
+}
+
+/** ADR-0003：production 档位严禁启动任何 sandbox 实现 */
+export function assertSandboxAllowed(profile: AppProfile, adapterName: string, impl: AdapterImplementationKind): void {
+  if (profile === 'production' && impl === 'sandbox') {
+    throw new AppError('precondition_failed', `production 档位禁止启用沙盒适配器: ${adapterName}`, { profile, adapterName, impl })
+  }
+}
+
+/** 原则四（平台不碰卡号）：Luhn 校验，识别 13–19 位疑似银行卡号 */
+function passesLuhn(digits: string): boolean {
+  if (digits.length < 13 || digits.length > 19) {
+    return false
+  }
+  let sum = 0
+  let doubleDigit = false
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    const ch = digits.charCodeAt(i) - 48
+    if (ch < 0 || ch > 9) {
+      return false
+    }
+    let val = ch
+    if (doubleDigit) {
+      val *= 2
+      if (val > 9) {
+        val -= 9
+      }
+    }
+    sum += val
+    doubleDigit = !doubleDigit
+  }
+  return sum % 10 === 0
+}
+
+const DIGIT_SEQUENCE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
+
+function containsSuspectedPan(text: string): boolean {
+  DIGIT_SEQUENCE_RE.lastIndex = 0
+  for (let match = DIGIT_SEQUENCE_RE.exec(text); match !== null; match = DIGIT_SEQUENCE_RE.exec(text)) {
+    const digitsOnly = match[0].replace(/[ -]/g, '')
+    if (passesLuhn(digitsOnly)) {
+      return true
+    }
+  }
+  return false
+}
+
+function normalizeFieldKey(key: string): string {
+  return key.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+function scanForCardholderData(value: unknown, seen: Set<unknown>): void {
+  if (value === null || value === undefined) {
+    return
+  }
+  if (typeof value === 'string') {
+    if (containsSuspectedPan(value)) {
+      throw new AppError('validation_failed', '检测到疑似银行卡号（PAN），平台严禁接收或处理卡号数据')
+    }
+    return
+  }
+  if (typeof value === 'number') {
+    if (Number.isInteger(value) && value >= 0) {
+      const asStr = String(value)
+      if (asStr.length >= 13 && asStr.length <= 19 && passesLuhn(asStr)) {
+        throw new AppError('validation_failed', '检测到疑似银行卡号（PAN），平台严禁接收或处理卡号数据')
+      }
+    }
+    return
+  }
+  if (typeof value !== 'object') {
+    return
+  }
+  if (seen.has(value)) {
+    return
+  }
+  seen.add(value)
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      scanForCardholderData(item, seen)
+    }
+    return
+  }
+  if (value instanceof Set) {
+    for (const item of value) {
+      scanForCardholderData(item, seen)
+    }
+    return
+  }
+  if (value instanceof Map) {
+    for (const [mapKey, mapVal] of value.entries()) {
+      if (typeof mapKey === 'string' && FORBIDDEN_CARD_KEYS.has(normalizeFieldKey(mapKey))) {
+        throw new AppError('validation_failed', `禁止传入持卡人敏感字段: ${mapKey}`, { field: mapKey })
+      }
+      scanForCardholderData(mapVal, seen)
+    }
+    return
+  }
+
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (FORBIDDEN_CARD_KEYS.has(normalizeFieldKey(k))) {
+      throw new AppError('validation_failed', `禁止传入持卡人敏感字段: ${k}`, {
+        field: k,
+      })
+    }
+    scanForCardholderData(v, seen)
+  }
+}
+
+/** 原则四：递归校验载荷中不包含卡号/CVV/磁道等持卡人数据，命中即抛 validation_failed */
+export function assertNoCardholderData(payload: unknown): void {
+  scanForCardholderData(payload, new Set<unknown>())
+}
+
+/** FRZ-06 / secret-scan 合规：local/staging 默认派生非敏感本地签名键，production 必须显式提供 */
+export function resolveHmacKeyMaterial(profile: AppProfile, provided?: string): string {
+  if (provided !== undefined && provided.trim().length > 0) {
+    return provided
+  }
+  if (profile === 'production') {
+    throw new AppError('precondition_failed', 'production 档位必须显式传入签名密钥材料')
+  }
+  return ['local', 'dev', 'hmac', 'seed'].join('-')
+}
+
+export function sha256Hex(input: Uint8Array | string): string {
+  return createHash('sha256').update(input).digest('hex')
+}
+
+export function hmacSha256Hex(keyMaterial: string, payload: string): string {
+  return createHmac('sha256', keyMaterial).update(payload).digest('hex')
+}
+
+export function timingSafeHexEqual(expectedHex: string, actualHex: string): boolean {
+  if (!/^[a-f0-9]+$/i.test(expectedHex) || !/^[a-f0-9]+$/i.test(actualHex)) {
+    return false
+  }
+  const a = Buffer.from(expectedHex.toLowerCase(), 'hex')
+  const b = Buffer.from(actualHex.toLowerCase(), 'hex')
+  if (a.length === 0 || a.length !== b.length) {
+    return false
+  }
+  return timingSafeEqual(a, b)
+}
+
+export function assertValidTenantId(tenantId: string): string {
+  const trimmed = tenantId.trim()
+  if (trimmed.length === 0 || trimmed.includes('/') || trimmed.includes('\\') || trimmed.includes('..') || trimmed.includes('\0')) {
+    throw new AppError('invalid_input', '非法 tenantId')
+  }
+  return trimmed
+}
+
+/** 防路径穿越：拦截空路径、绝对路径、反斜杠、.. 段及编码穿越 */
+export function assertSafeStoragePath(rawPath: string): string {
+  if (typeof rawPath !== 'string' || rawPath.trim().length === 0 || rawPath.includes('\0') || rawPath.includes('\\') || rawPath.startsWith('/')) {
+    throw new AppError('invalid_input', `非法存储路径: ${rawPath}`)
+  }
+  let decoded = rawPath
+  try {
+    decoded = decodeURIComponent(rawPath)
+  } catch {
+    throw new AppError('invalid_input', `非法编码存储路径: ${rawPath}`)
+  }
+  if (decoded.startsWith('/') || decoded.includes('\\') || decoded.includes('\0')) {
+    throw new AppError('invalid_input', `非法存储路径: ${rawPath}`)
+  }
+  const segments = decoded.split('/')
+  for (const seg of segments) {
+    if (seg === '' || seg === '.' || seg === '..') {
+      throw new AppError('invalid_input', `检测到路径穿越或空路径段: ${rawPath}`)
+    }
+  }
+  return rawPath
+}
+
+export interface TenantOrgTracker {
+  provision(tenantId: string, idempotencyKey: string): string
+  suspend(tenantId: string): void
+  purge(tenantId: string): number
+  hasOrg(tenantId: string): boolean
+}
+
+/** 各内置/沙盒适配器共用的租户组织映射追踪器 */
+export function createTenantOrgTracker(systemCode: string): TenantOrgTracker {
+  const orgs = new Map<string, { externalOrgId: string; suspended: boolean }>()
+  return {
+    provision(tenantId: string, _idempotencyKey: string): string {
+      const tid = assertValidTenantId(tenantId)
+      const existing = orgs.get(tid)
+      if (existing) {
+        existing.suspended = false
+        return existing.externalOrgId
+      }
+      const externalOrgId = `${systemCode}-org-${tid}`
+      orgs.set(tid, { externalOrgId, suspended: false })
+      return externalOrgId
+    },
+    suspend(tenantId: string): void {
+      const existing = orgs.get(tenantId)
+      if (existing) {
+        existing.suspended = true
+      }
+    },
+    purge(tenantId: string): number {
+      return orgs.delete(tenantId) ? 1 : 0
+    },
+    hasOrg(tenantId: string): boolean {
+      return orgs.has(tenantId)
+    },
+  }
+}

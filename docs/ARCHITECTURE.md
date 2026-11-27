@@ -46,18 +46,18 @@
 | `packages/core` | 领域服务，模块之间唯一允许的调用面 | 共享内核已实现并过独立验收测试（错误码、权限矩阵、十二个状态机、金额、事实引用、领域事件、数据分级、语言、内部接口类型）；领域服务随各模块补上 |
 | `packages/sitespec` | 站点配置与全部组件的结构定义（类型与 JSON Schema） | 已实现结构、校验、补丁、主题、Schema 导出与首批 16 个区块；其余区块随 C1 补上 |
 | `packages/blocks` | 买家站点的 React 组件与主题 | 未开始 |
-| `packages/ai-gateway` | 模型网关、路由函数、脱敏、计量 | 未开始 |
-| `packages/workflows` | 工作流定义与持久化执行 | 未开始 |
-| `packages/guards` | 事实校验、声明扫描、七道闸门、发布质检 | 未开始 |
-| `packages/adapters` | 外部系统的适配器 | 未开始 |
-| `packages/tenancy` | 开户编排、租户与外部系统的映射 | 未开始 |
-| `packages/industry-packs` | 灯饰、小家电两个数据包 | 未开始 |
+| `packages/ai-gateway` | 模型网关、路由函数、脱敏、计量 | 已实现纯后端核心引擎与 109 项独立验收测试（五条硬规则路由、双向 PII 脱敏、JSON Schema 重试、主备切换与钱包加价计量）；真实端点凭据与数据库落表随 FRZ-04 / B-005 接入 |
+| `packages/workflows` | 工作流定义与持久化执行 | 已实现工作流执行器、最小载荷守卫、断点续跑、逆序补偿、租户公平并发、人工审批超时与 `AutopilotGuard`（22 项独立验收测试通过）；数据库存储适配器随 FRZ-04 接入 |
+| `packages/guards` | 事实校验、声明扫描、七道闸门、发布质检 | 已实现 H5 输入与防注入护栏、买家安全上下文裁剪、F3 七道社媒闸门与 C6 整站发布质检引擎（124 项独立验收测试通过） |
+| `packages/adapters` | 外部系统的适配器 | 已实现统一适配器契约、9 项开源组件目录、跨系统租户开户/级联删除编排器及 `local` 档位 `builtin`/`sandbox` 实现（含 `production` 禁入与零卡号守卫，14 项测试通过） |
+| `packages/tenancy` | 开户编排、租户与外部系统的映射 | 跨系统映射与编排器已在 `@platform/adapters` 落地；独立领域包封装待后续批次 |
+| `packages/industry-packs` | 灯饰、小家电两个数据包 | 已实现纯数据驱动引擎、通用层属性及灯饰（6 细分）、小家电（4 细分）完整数据包与种子评估集分配（25 项独立验收测试通过） |
 | `packages/i18n` | 后台与通知的文案（zh-CN、en） | 已有骨架、中英文文案与语言协商；文案随各模块补上 |
 | `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库、健康检查接口及 4 项接口测试）；www、ops 未开始 |
 | `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 未开始 |
 | `apps/renderer` | 把站点配置渲染成静态文件 | 未开始 |
 | `apps/parser` | Python 解析服务（Docling、PaddleOCR） | 未开始；先用进程内解析器覆盖有文本层的 PDF、表格、Word、网页 |
-| `tools/eng`、`tools/dev`、`tools/accept` | 工程状态、多模型协作工具（`collab.mjs`）、开发服务栈、默认本地验收（`pnpm accept`） | 已实现（含 `M-J2` 协作契约检验），构建和在线依赖审计可通过参数单独启用 |
+| `tools/eng`、`tools/dev`、`tools/accept` | 工程状态、多模型协作工具（`collab.mjs`）、双池与跨账号接力（`agy-relay.mjs`）、开发服务栈、默认本地验收（`pnpm accept`） | 已实现（含 `M-J2` 协作契约检验与 `.agents/hooks.json` 自动切池接力），构建和在线依赖审计可通过参数单独启用 |
 | `.claude/workflows` | 可复用的多 Agent 流程：模块开发流水线、独立审查（按名调用，见 ENG-07） | 已实现 |
 
 各包直接导出 TypeScript 源码，不设构建步骤：Node 22 直接运行，Vitest 与 Next.js 各自转译。相对导入写明 `.ts` 扩展名，只用可擦除的语法。

@@ -2,21 +2,21 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-11-27 · 三 AI 协同交接（Gemini 已落盘 → Claude / Codex 自动接续）
+## 2026-11-27 · 三 AI 协同与双池/跨账号自动接力交接（第一至三批后端包已落盘）
 
-**Claude 恢复后直接接续 `FRZ-09` 的 Figma 设计；Codex 无需重复铺垫，可直接按分工表接手测试/收口。** 本地仓库已完成分批提交（只本地、未推远端），工作区干净；三 AI 协同规程与任务备注已入 `.eng/` 与 Git。
+**Claude 恢复后直接接续 `FRZ-09` 的 Figma 设计；任何模型池（Google Gemini / Claude）或切换新账号后收到“继续”，均无需额外提示，直接从下述待办队列接手。** 工作区全部改动已通过统一门禁并分批提交到本地 Git `main`（未推送远端）。
 
-1. **Claude 接手 `FRZ-09`（11/29 13:05 PST 唤醒后首步）：**
-   - 核对 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json`（当前账本为空）。
-   - 按 `CLAUDE.md` 第 4 节调用官方 Figma MCP 查找或创建商户后台外壳与首页桌面/移动设计稿、共用组件和设计变量，完成后用 `figma upsert` 登记再按稿实现 `apps/admin` 并做截图对照。
-   - **警告**：`FRZ-04`（`0100..0940` 迁移）完成审定与 `0950..0970` 整合前，**勿重启会自动迁移真实库的 `stack`**；预览后台单独使用 `admin`。
-2. **Gemini 已完成并落地的交付（可直接复用）：**
-   - **`M-J2`（多模型协作规程）与 `ENG-09`（八份持久化工程文档）均已完成**：落地 `docs/engineering/MULTI-MODEL-COLLAB.md`、`tools/eng/collab.mjs`、`m-j2-collab.test.mjs`（9/9，`TR-000053`，`J2-01..09` 均 `verified`）；校准 `ARCHITECTURE/TESTING/DEPLOYMENT/ACCEPTANCE` 与代码对齐并过 `eng-09-docs.test.mjs`（5/5，`TR-000055`）。
-   - **`M-J1` 本机部分已落地**：新增 `docs/engineering/REPO-CONVENTIONS.md` 与 `m-j1-repo-spec.test.mjs`（4/4，`TR-000056`）；因目前只用本地 Git、无远程 CI/MR 预览环境，暂按诚实原则置为 `blocked` 待后续接入远端。
-   - **`FRZ-03`/`FRZ-04` 审计与 41 条拍板已落盘**：见 `docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md`。所有者已于 11/27 批准“41 条全部按默认值”，108 条裁定可直接并入 `docs/spec/rulings.md` 整合；FRZ-03 第 6 轮 PGlite/Bridge/tsc 全绿，待沙盒外 `with-db-env.mjs --real` 复验。
-3. **协同下一步优先级：**
-   - **Claude**：先推进 `FRZ-09` Figma 设计，并统筹收口 `ENG-01`/`FRZ-08`/`FRZ-03`（真库复验）与 `FRZ-04` 整合。
-   - **Codex / Gemini**：等 `FRZ-04` 落定后按 J2-03 为 `FRZ-06` 与业务模块先写验收测试并开展交叉评审。
+1. **Claude 原会话恢复首步（11/29 13:05 PST 唤醒）：**
+   - 运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json`，调用官方 Figma MCP 完成商户后台桌面/移动设计稿与变量，用 `figma upsert` 登记后实现 `apps/admin`；并统筹收口持锁中的 `ENG-01`/`ENG-05`/`FRZ-03`（真库复验）/`FRZ-08` 与 `FRZ-04`（`0950..0970` 整合，41 条复核项已获所有者确认“全部按默认值”）。
+   - **警告**：`FRZ-04` 整合完成前，**勿重启会自动迁移真实库的 `stack`**；预览后台单独用 `admin`。
+2. **本轮全自动完成的三大批次纯后端包（J2-03 独立测试锁 `verify-tests` 全部 `ok:true`）：**
+   - **第一批 `PKG-01`（已完成）**：`@platform/industry-packs`（B6 纯数据驱动行业包引擎 + 灯饰 6 细分/小家电 4 细分数据包，25/25 通过，`TR-000058`）+ `@platform/guards`（H5 防注入与输出扫描 + F3 社媒七道闸门 + C6 整站发布质检，124/124 通过，`TR-000059`）。
+   - **第二批 `PKG-02`（已完成）**：`@platform/ai-gateway`（H1 五条硬规则路由、双向 PII 脱敏、Zod JSON Schema 重试、主备切换与加价计量，109/109 通过，`TR-000060`）+ `@platform/workflows`（H2 持久化工作流引擎、断点续跑、逆序 Saga 补偿、公平并发与 H6 `AutopilotGuard`，22/22 通过，`TR-000061`）。
+   - **第三批 `PKG-03`（已完成）**：`@platform/adapters`（FRZ-06/J5 统一适配器、9 项开源组件目录、跨系统开户/级联删除编排器与 `local` 档 `builtin`/`sandbox` 实现，14/14 通过，`TR-000062`）。
+3. **双池额度自动切换与跨账号无感接力已启用（`.agents/hooks.json` + `tools/eng/agy-relay.mjs`，4/4 通过，`TR-000063`）：**
+   - 当前池额度预警或 429 限流时自动切另一模型池（Google 池 ⇄ Claude 池）拉起新会话续跑；双池均耗尽时熔断为 `AWAITING_ACCOUNT_SWITCH`，切换新账号后输入 `继续` 或运行 `pnpm relay:continue` 即自动解除冷却并从 `PKG-04`（`packages/tenancy` 与领域服务层）继续推进。
+
+## 2026-11-27 · 早期三 AI 协同交接存档
 
 ## 2026-11-27 · Codex 给 Claude 的交接（历史详细摘要）
 

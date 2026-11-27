@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini 完成第一至三批五个后端包与双池跨账号接力</title>
+</head>
+<body>
+  <main>
+    <h1>Gemini 完成第一至三批五个后端包与双池跨账号接力</h1>
+    <p><a href="../总览.html">返回任务卡总览</a> · <a href="../../DEVELOPMENT.html">开发记录</a> · <a href="../../HANDOVER.md">会话交接</a></p>
+    <section>
+      <h2>交付概览</h2>
+      <ul>
+        <li><strong>第一批（PKG-01）：</strong><code>@platform/industry-packs</code>（B6，25 项测试，<a href="../../.eng/evidence/TR-000058.log">TR-000058</a>）+ <code>@platform/guards</code>（H5 / F3 / C6，124 项测试，<a href="../../.eng/evidence/TR-000059.log">TR-000059</a>）。</li>
+        <li><strong>第二批（PKG-02）：</strong><code>@platform/ai-gateway</code>（H1，109 项测试，<a href="../../.eng/evidence/TR-000060.log">TR-000060</a>）+ <code>@platform/workflows</code>（H2 / H6，22 项测试，<a href="../../.eng/evidence/TR-000061.log">TR-000061</a>）。</li>
+        <li><strong>第三批（PKG-03）：</strong><code>@platform/adapters</code>（FRZ-06 / J5，14 项测试，<a href="../../.eng/evidence/TR-000062.log">TR-000062</a>）。</li>
+        <li><strong>双池额度切换与跨账号自动接力：</strong><code>.agents/hooks.json</code> + <code>tools/eng/agy-relay.mjs</code> + <code>.agents/skills/dual-pool-relay/SKILL.md</code>（4 项测试，<a href="../../.eng/evidence/TR-000063.log">TR-000063</a>），支持 Google Gemini 池与 Claude 池自动故障转移及切换新账号后零提示续跑。</li>
+      </ul>
+    </section>
+    <section>
+      <h2>隔离与防冲突保证</h2>
+      <ul>
+        <li>未触碰 Claude 负责的 <code>apps/admin</code> 前端代码、<code>FRZ-09</code> Figma 设计及 <code>lead-f2fa22a5</code> 持锁任务。</li>
+        <li>未修改任何既有数据库迁移或 <code>@platform/core</code>、<code>@platform/sitespec</code> 已冻结对外接口签名。</li>
+        <li>全部 5 个包的测试文件均通过 <code>node tools/eng/collab.mjs verify-tests</code> SHA-256 防篡改核验。</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "dual-pool-and-account-relay": {
+    "enabled": true,
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh ./run-hook.sh hook session-start",
+        "timeout": 12
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "sh ./run-hook.sh hook pre-invocation",
+        "timeout": 5
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "sh ./run-hook.sh hook stop",
+        "timeout": 20
+      }
+    ]
+  }
+}

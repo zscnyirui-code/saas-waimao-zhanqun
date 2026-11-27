@@ -57,7 +57,7 @@
 | FRZ-03 | 数据访问层与迁移器 | 进行中，真实库全量验证待收尾 | 第四轮基线复测中，PGlite 与内存桥共 135 项通过、3 项跳过（[TR-000042](.eng/evidence/TR-000042.log)）。真实 PostgreSQL 18 有 95 项通过、2 项跳过（[TR-000041](.eng/evidence/TR-000041.log)）。数据库包类型检查通过（[TR-000043](.eng/evidence/TR-000043.log)） |
 | FRZ-04 | 全量建表（约 150 张表） | 九组 58 份业务迁移及对应断言已落盘；108 条裁定（含 41 条复核项）已获所有者全部按默认值确认，待跨域外键整合与真实 PostgreSQL 全量验证 | [迁移目录](packages/db/migrations/) · [SQL 断言](packages/db/tests/sql/) · [审计与裁定清单](docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md) |
 | FRZ-05 | 共享结构（权限矩阵、状态机、金额、事实、事件、站点配置） | 完成 | core 1123 项、sitespec 1481 项、i18n 7 项及三包类型检查通过（TR-000035 至 TR-000040），检查点 CP-000022。34 条规格裁定见 [裁定记录](docs/spec/rulings.md) |
-| FRZ-06 | 外部系统的适配器接口 | 未开始 | — |
+| FRZ-06 | 外部系统的适配器接口 | 本地契约与 `builtin`/`sandbox` 实现已落地（`PKG-03`），待与业务模块及 `FRZ-04` 联调后正式收口 | `@platform/adapters` 14 项独立验收测试通过（[TR-000062](.eng/evidence/TR-000062.log)），覆盖 `production` 禁入、零卡号拦截、Webhook 验签与 10 次重放幂等、跨系统级联清除 |
 | FRZ-07 | 九个开源系统的部署与最小验证 | **本机做不了**（没有容器运行时），见 `BLOCKERS.md` | — |
 | FRZ-08 | 质量门禁 | 已实现，任务进行中 | 许可闸门与密钥扫描的历史复测见 [TR-000019](.eng/evidence/TR-000019.log)，依赖漏洞历史扫描见 [TR-000018](.eng/evidence/TR-000018.log)。统一验收结果以本机最新报告为准 |
 | FRZ-09 | 五个应用的骨架 | 商户后台已做技术验证，正式应用骨架验收待完成 | 任务备注已有连库、中英文切换、键盘与手机布局的实测记录。商户后台正式验收须有可编辑 Figma 稿及桌面、移动端的 Figma 与浏览器截图对照，见 [项目规则](CLAUDE.md#frz-09-商户后台设计与实现) |

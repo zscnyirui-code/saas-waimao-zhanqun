@@ -1,0 +1,26 @@
+{
+  "name": "@platform/guards",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "H5 安全护栏、B2/C6/F3 事实与声明扫描、社媒自动发布七道程序闸门、网站发布自动质检引擎",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/industry-packs": "workspace:*",
+    "@platform/sitespec": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

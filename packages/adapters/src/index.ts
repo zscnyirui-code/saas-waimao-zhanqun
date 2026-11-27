@@ -1,0 +1,64 @@
+// @platform/adapters（FRZ-06 / J5）：外部系统适配器契约、组件治理清单、跨系统租户编排与套件工厂。
+
+import { createBuiltinAuthAdapter, createBuiltinEdgeKvAdapter, createBuiltinStorageAdapter, createSandboxCustomDomainAdapter } from './auth-storage-edge.ts'
+import { OSS_COMPONENT_CATALOG } from './catalog.ts'
+import { assertSandboxAllowed, resolveAppProfile, resolveHmacKeyMaterial } from './guards.ts'
+import { createSandboxKybAdapter, createSandboxMailAdapter, createSandboxPaymentAdapter, createSandboxSocialAdapter } from './mail-payment-social-kyb.ts'
+import { createProvisionOrchestrator } from './orchestrator.ts'
+import type { AppProfile, PlatformAdapterSuite } from './types.ts'
+
+export { OSS_COMPONENT_CATALOG } from './catalog.ts'
+export {
+  assertNoCardholderData,
+  assertSandboxAllowed,
+  resolveAppProfile,
+} from './guards.ts'
+export { createProvisionOrchestrator } from './orchestrator.ts'
+export * from './types.ts'
+
+/** FRZ-06 / ADR-0003：按运行档位构建外部系统适配器套件并注册跨系统租户生命周期编排 */
+export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?: string }): PlatformAdapterSuite {
+  const profile = opts?.profile ?? resolveAppProfile()
+
+  // ADR-0003：当前套件中外部付费系统仍使用 sandbox 实现，production 档位立即拦截
+  const customDomain = createSandboxCustomDomainAdapter()
+  const mail = createSandboxMailAdapter()
+  const hmacKeyMaterial = resolveHmacKeyMaterial(profile, opts?.signingSecret)
+  const payment = createSandboxPaymentAdapter(hmacKeyMaterial)
+  const social = createSandboxSocialAdapter()
+  const kyb = createSandboxKybAdapter()
+
+  assertSandboxAllowed(profile, 'customDomain', customDomain.impl)
+  assertSandboxAllowed(profile, 'mail', mail.impl)
+  assertSandboxAllowed(profile, 'payment', payment.impl)
+  assertSandboxAllowed(profile, 'social', social.impl)
+  assertSandboxAllowed(profile, 'kyb', kyb.impl)
+
+  const auth = createBuiltinAuthAdapter(profile)
+  const storage = createBuiltinStorageAdapter(hmacKeyMaterial)
+  const edgeKv = createBuiltinEdgeKvAdapter()
+
+  const orchestrator = createProvisionOrchestrator()
+  orchestrator.registerSystem(auth)
+  orchestrator.registerSystem(storage)
+  orchestrator.registerSystem(edgeKv)
+  orchestrator.registerSystem(customDomain)
+  orchestrator.registerSystem(mail)
+  orchestrator.registerSystem(payment)
+  orchestrator.registerSystem(social)
+  orchestrator.registerSystem(kyb)
+
+  return {
+    profile,
+    components: OSS_COMPONENT_CATALOG,
+    orchestrator,
+    auth,
+    storage,
+    edgeKv,
+    customDomain,
+    mail,
+    payment,
+    social,
+    kyb,
+  }
+}

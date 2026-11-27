@@ -1,0 +1,12 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/guards[39m
+
+ [32m✓[39m tests/h5-guardrails.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m tests/f3-social-gates.test.ts [2m([22m[2m55 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m tests/c6-release-qa.test.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m124 passed[39m[22m[90m (124)[39m
+[2m   Start at [22m 13:21:29
+[2m   Duration [22m 265ms[2m (import 43%, tests 33%, transform 24%, worker 1%)[22m
+

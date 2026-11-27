@@ -1,0 +1,460 @@
+// FRZ-06 / R-106 / ADR-0003：认证（Logto builtin）、对象存储（Cloudflare R2 builtin）、
+// 边缘 KV（Cloudflare KV builtin）与自定义域名（sandbox）适配器实现。
+
+import { randomBytes, randomInt, randomUUID } from 'node:crypto'
+import { AppError } from '@platform/core'
+import { assertSafeStoragePath, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import type { AppProfile, AuthAdapter, CustomDomainAdapter, EdgeKvAdapter, EdgeRoutePointer, ObjectStorageAdapter, StoredObjectMeta } from './types.ts'
+
+// ---------------------------------------------------------------- 1. AuthAdapter (Logto builtin)
+
+interface OtpChallenge {
+  readonly email: string
+  readonly codeHash: string
+  readonly expiresAtMs: number
+  used: boolean
+}
+
+interface StoredSession {
+  readonly sessionId: string
+  readonly tenantId: string
+  readonly userId: string
+  readonly expiresAtMs: number
+}
+
+export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter {
+  const orgs = createTenantOrgTracker('logto')
+  const otpChallenges = new Map<string, OtpChallenge>()
+  const sessions = new Map<string, StoredSession>()
+
+  return {
+    systemCode: 'logto',
+    impl: 'builtin',
+
+    async provisionTenant(tenantId: string, idempotencyKey: string) {
+      return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
+    },
+
+    async suspendTenant(tenantId: string) {
+      orgs.suspend(tenantId)
+      await this.revokeTenantSessions(tenantId)
+    },
+
+    async purgeTenantData(tenantId: string) {
+      const revoked = await this.revokeTenantSessions(tenantId)
+      const orgRemoved = orgs.purge(tenantId)
+      return {
+        deletedCount: revoked + orgRemoved,
+        proofId: `proof-logto-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
+      }
+    },
+
+    async hasAnyTenantData(tenantId: string) {
+      if (orgs.hasOrg(tenantId)) {
+        return true
+      }
+      for (const s of sessions.values()) {
+        if (s.tenantId === tenantId) {
+          return true
+        }
+      }
+      return false
+    },
+
+    async issueEmailOtp(email: string) {
+      const normalized = email.trim().toLowerCase()
+      if (!normalized.includes('@')) {
+        throw new AppError('invalid_input', '邮箱格式无效')
+      }
+      const challengeId = randomUUID()
+      const code = String(randomInt(100000, 1000000))
+      otpChallenges.set(challengeId, {
+        email: normalized,
+        codeHash: sha256Hex(code),
+        expiresAtMs: Date.now() + 10 * 60 * 1000,
+        used: false,
+      })
+      return profile === 'local' ? { challengeId, codeForLocalDevOnly: code } : { challengeId }
+    },
+
+    async verifyEmailOtp(challengeId: string, code: string) {
+      const record = otpChallenges.get(challengeId)
+      if (!record || record.used || Date.now() > record.expiresAtMs) {
+        return { verified: false }
+      }
+      const matched = timingSafeHexEqual(record.codeHash, sha256Hex(code.trim()))
+      if (!matched) {
+        return { verified: false }
+      }
+      record.used = true
+      return { verified: true, email: record.email }
+    },
+
+    async createSession(input: { tenantId: string; userId: string; ttlSec: number }) {
+      const tid = assertValidTenantId(input.tenantId)
+      const uid = input.userId.trim()
+      if (!uid || !Number.isFinite(input.ttlSec) || input.ttlSec <= 0) {
+        throw new AppError('invalid_input', '会话创建参数非法')
+      }
+      const sessionId = randomUUID()
+      // 会话仅持久化令牌摘要（SHA-256），不保存明文会话凭据
+      const rawToken = randomBytes(32).toString('hex')
+      const tokenHash = sha256Hex(rawToken)
+      sessions.set(tokenHash, {
+        sessionId,
+        tenantId: tid,
+        userId: uid,
+        expiresAtMs: Date.now() + Math.floor(input.ttlSec * 1000),
+      })
+      return { sessionId, tokenHash }
+    },
+
+    async verifySession(tokenHash: string) {
+      const session = sessions.get(tokenHash)
+      if (!session) {
+        return null
+      }
+      if (Date.now() > session.expiresAtMs) {
+        sessions.delete(tokenHash)
+        return null
+      }
+      return { tenantId: session.tenantId, userId: session.userId }
+    },
+
+    async revokeTenantSessions(tenantId: string) {
+      let count = 0
+      for (const [hash, session] of sessions.entries()) {
+        if (session.tenantId === tenantId) {
+          sessions.delete(hash)
+          count += 1
+        }
+      }
+      return count
+    },
+  }
+}
+
+// ---------------------------------------------------------------- 2. ObjectStorageAdapter (Cloudflare R2 builtin)
+
+interface StoredObjectEntry {
+  readonly meta: StoredObjectMeta
+  readonly body: Uint8Array
+}
+
+export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStorageAdapter {
+  const orgs = createTenantOrgTracker('cloudflare-r2')
+  const objects = new Map<string, StoredObjectEntry>()
+
+  return {
+    systemCode: 'cloudflare-r2',
+    impl: 'builtin',
+
+    async provisionTenant(tenantId: string, idempotencyKey: string) {
+      return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
+    },
+
+    async suspendTenant(tenantId: string) {
+      orgs.suspend(tenantId)
+    },
+
+    async purgeTenantData(tenantId: string) {
+      let deletedCount = orgs.purge(tenantId)
+      for (const [key, entry] of objects.entries()) {
+        if (entry.meta.tenantId === tenantId) {
+          objects.delete(key)
+          deletedCount += 1
+        }
+      }
+      return {
+        deletedCount,
+        proofId: `proof-r2-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
+      }
+    },
+
+    async hasAnyTenantData(tenantId: string) {
+      if (orgs.hasOrg(tenantId)) {
+        return true
+      }
+      for (const entry of objects.values()) {
+        if (entry.meta.tenantId === tenantId) {
+          return true
+        }
+      }
+      return false
+    },
+
+    async putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta> {
+      const tid = assertValidTenantId(input.tenantId)
+      const safePath = assertSafeStoragePath(input.path)
+      const bytes = typeof input.body === 'string' ? new TextEncoder().encode(input.body) : new Uint8Array(input.body)
+      const key = `${tid}/${safePath}`
+      const meta: StoredObjectMeta = {
+        key,
+        tenantId: tid,
+        sizeBytes: bytes.byteLength,
+        sha256: sha256Hex(bytes),
+        contentType: input.contentType,
+      }
+      objects.set(key, { meta, body: bytes })
+      return meta
+    },
+
+    async getObject(input: { tenantId: string; path: string }) {
+      const tid = assertValidTenantId(input.tenantId)
+      const safePath = assertSafeStoragePath(input.path)
+      const key = `${tid}/${safePath}`
+      const entry = objects.get(key)
+      if (!entry || entry.meta.tenantId !== tid) {
+        return null
+      }
+      return {
+        body: new Uint8Array(entry.body),
+        meta: entry.meta,
+      }
+    },
+
+    createSignedReadUrl(input: { tenantId: string; path: string; expiresInSec: number; nowMs?: number }): string {
+      const tid = assertValidTenantId(input.tenantId)
+      const safePath = assertSafeStoragePath(input.path)
+      if (!Number.isFinite(input.expiresInSec) || input.expiresInSec <= 0) {
+        throw new AppError('invalid_input', '签名链接有效期必须大于 0')
+      }
+      const baseMs = input.nowMs ?? Date.now()
+      const expMs = baseMs + Math.floor(input.expiresInSec * 1000)
+      const sig = hmacSha256Hex(hmacKeyMaterial, `${tid}\n${safePath}\n${expMs}`)
+      const url = new URL('https://storage.local/read')
+      url.searchParams.set('tenantId', tid)
+      url.searchParams.set('path', safePath)
+      url.searchParams.set('exp', String(expMs))
+      url.searchParams.set('sig', sig)
+      return url.toString()
+    },
+
+    verifySignedReadUrl(urlStr: string, nowMs?: number) {
+      try {
+        const url = new URL(urlStr)
+        const tenantId = url.searchParams.get('tenantId')
+        const path = url.searchParams.get('path')
+        const expRaw = url.searchParams.get('exp')
+        const sig = url.searchParams.get('sig')
+        if (!tenantId || !path || !expRaw || !sig) {
+          return { valid: false }
+        }
+        assertValidTenantId(tenantId)
+        assertSafeStoragePath(path)
+        const expMs = Number(expRaw)
+        if (!Number.isFinite(expMs) || String(expMs) !== expRaw) {
+          return { valid: false }
+        }
+        const currentMs = nowMs ?? Date.now()
+        if (currentMs > expMs) {
+          return { valid: false }
+        }
+        const expectedSig = hmacSha256Hex(hmacKeyMaterial, `${tenantId}\n${path}\n${expMs}`)
+        if (!timingSafeHexEqual(expectedSig, sig)) {
+          return { valid: false }
+        }
+        return { valid: true, tenantId, path }
+      } catch {
+        return { valid: false }
+      }
+    },
+  }
+}
+
+// ---------------------------------------------------------------- 3. EdgeKvAdapter (Cloudflare KV builtin)
+
+function normalizeHostname(hostname: string): string {
+  const normalized = hostname.trim().toLowerCase()
+  if (!normalized || normalized.includes('/') || normalized.includes('..')) {
+    throw new AppError('invalid_input', `非法主机名: ${hostname}`)
+  }
+  return normalized
+}
+
+export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter {
+  const orgs = createTenantOrgTracker('cloudflare-kv')
+  const routes = new Map<string, EdgeRoutePointer>()
+
+  return {
+    systemCode: 'cloudflare-kv',
+    impl: 'builtin',
+
+    async provisionTenant(tenantId: string, idempotencyKey: string) {
+      return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
+    },
+
+    async suspendTenant(tenantId: string) {
+      orgs.suspend(tenantId)
+    },
+
+    async purgeTenantData(tenantId: string) {
+      let deletedCount = orgs.purge(tenantId)
+      for (const [host, pointer] of routes.entries()) {
+        if (pointer.tenantId === tenantId) {
+          routes.delete(host)
+          deletedCount += 1
+        }
+      }
+      return {
+        deletedCount,
+        proofId: `proof-kv-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
+      }
+    },
+
+    async hasAnyTenantData(tenantId: string) {
+      if (orgs.hasOrg(tenantId)) {
+        return true
+      }
+      for (const pointer of routes.values()) {
+        if (pointer.tenantId === tenantId) {
+          return true
+        }
+      }
+      return false
+    },
+
+    async putRoute(pointer: EdgeRoutePointer) {
+      const tid = assertValidTenantId(pointer.tenantId)
+      const hostname = normalizeHostname(pointer.hostname)
+      routes.set(hostname, {
+        hostname,
+        tenantId: tid,
+        releaseId: pointer.releaseId,
+        storagePrefix: pointer.storagePrefix,
+      })
+    },
+
+    async resolveHost(hostname: string) {
+      const normalized = normalizeHostname(hostname)
+      return routes.get(normalized) ?? null
+    },
+
+    async deleteRoute(hostname: string, tenantId: string) {
+      const tid = assertValidTenantId(tenantId)
+      const normalized = normalizeHostname(hostname)
+      const existing = routes.get(normalized)
+      if (!existing) {
+        return
+      }
+      if (existing.tenantId !== tid) {
+        throw new AppError('forbidden', '禁止跨租户删除边缘路由指针')
+      }
+      routes.delete(normalized)
+    },
+
+    /** R-106：以数据库 edge_route 真相表为准增量对账修复边缘 KV */
+    async reconcileWithTruth(truthRoutes: readonly EdgeRoutePointer[]) {
+      const truthMap = new Map<string, EdgeRoutePointer>()
+      for (const item of truthRoutes) {
+        const hostname = normalizeHostname(item.hostname)
+        truthMap.set(hostname, {
+          hostname,
+          tenantId: assertValidTenantId(item.tenantId),
+          releaseId: item.releaseId,
+          storagePrefix: item.storagePrefix,
+        })
+      }
+
+      let added = 0
+      let updated = 0
+      let removed = 0
+
+      for (const [hostname, truth] of truthMap.entries()) {
+        const current = routes.get(hostname)
+        if (!current) {
+          routes.set(hostname, truth)
+          added += 1
+        } else if (current.tenantId !== truth.tenantId || current.releaseId !== truth.releaseId || current.storagePrefix !== truth.storagePrefix) {
+          routes.set(hostname, truth)
+          updated += 1
+        }
+      }
+
+      for (const hostname of [...routes.keys()]) {
+        if (!truthMap.has(hostname)) {
+          routes.delete(hostname)
+          removed += 1
+        }
+      }
+
+      return { added, updated, removed }
+    },
+  }
+}
+
+// ---------------------------------------------------------------- 4. CustomDomainAdapter (sandbox)
+
+interface DomainSslRequest {
+  readonly tenantId: string
+  readonly hostname: string
+  readonly txtRecordName: string
+  readonly txtRecordValue: string
+  readonly status: 'PENDING_DNS' | 'ACTIVE'
+}
+
+export function createSandboxCustomDomainAdapter(): CustomDomainAdapter {
+  const orgs = createTenantOrgTracker('cloudflare-domains')
+  const requests = new Map<string, DomainSslRequest>()
+
+  return {
+    systemCode: 'cloudflare-domains',
+    impl: 'sandbox',
+    sandbox: true,
+
+    async provisionTenant(tenantId: string, idempotencyKey: string) {
+      return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
+    },
+
+    async suspendTenant(tenantId: string) {
+      orgs.suspend(tenantId)
+    },
+
+    async purgeTenantData(tenantId: string) {
+      let deletedCount = orgs.purge(tenantId)
+      for (const [key, req] of requests.entries()) {
+        if (req.tenantId === tenantId) {
+          requests.delete(key)
+          deletedCount += 1
+        }
+      }
+      return {
+        deletedCount,
+        proofId: `proof-domains-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
+      }
+    },
+
+    async hasAnyTenantData(tenantId: string) {
+      if (orgs.hasOrg(tenantId)) {
+        return true
+      }
+      for (const req of requests.values()) {
+        if (req.tenantId === tenantId) {
+          return true
+        }
+      }
+      return false
+    },
+
+    async requestHostnameSsl(input: { tenantId: string; hostname: string }) {
+      const tid = assertValidTenantId(input.tenantId)
+      const hostname = normalizeHostname(input.hostname)
+      const txtRecordName = `_cf-custom-hostname.${hostname}`
+      const txtRecordValue = `sandbox-verify-${sha256Hex(`${tid}:${hostname}`).slice(0, 24)}`
+      const record: DomainSslRequest = {
+        tenantId: tid,
+        hostname,
+        txtRecordName,
+        txtRecordValue,
+        status: 'PENDING_DNS',
+      }
+      requests.set(`${tid}\0${hostname}`, record)
+      return {
+        sandbox: true,
+        txtRecordName,
+        txtRecordValue,
+        status: record.status,
+      }
+    },
+  }
+}

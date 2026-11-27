@@ -10,6 +10,7 @@
 | 等待依赖 | 76 |
 | 进行中 | 4 |
 | 外部阻塞 | 1 |
+| 已通过 | 3 |
 | 已完成 | 5 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 0。
@@ -33,14 +34,14 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000063 | 2026-11-27T21:21:31.399Z | PKG-03 | agy-dual-pool-relay | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/agy-relay.test.mjs |
+| TR-000062 | 2026-11-27T21:21:31.112Z | PKG-03 | adapters | pass | ./packages/adapters/node_modules/.bin/vitest run --root packages/adapters |
+| TR-000061 | 2026-11-27T21:21:30.649Z | PKG-02 | workflows | pass | ./packages/workflows/node_modules/.bin/vitest run --root packages/workflows |
+| TR-000060 | 2026-11-27T21:21:30.177Z | PKG-02 | ai-gateway | pass | ./packages/ai-gateway/node_modules/.bin/vitest run --root packages/ai-gateway |
+| TR-000059 | 2026-11-27T21:21:29.740Z | PKG-01 | guards | pass | ./packages/guards/node_modules/.bin/vitest run --root packages/guards |
+| TR-000058 | 2026-11-27T21:21:29.203Z | PKG-01 | industry-packs | pass | ./packages/industry-packs/node_modules/.bin/vitest run --root packages/industry-packs |
 | TR-000057 | 2026-11-27T20:13:00.315Z | ENG-09 | accept:after-eng09 | pass | env -u PLATFORM_DB_ONLY_RANGE TEST_DB=pglite node tools/accept/run.mjs |
 | TR-000056 | 2026-11-27T20:09:58.292Z | M-J1 | mj1:repo-conventions | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/m-j1-repo-spec.test.mjs |
 | TR-000055 | 2026-11-27T20:09:36.675Z | ENG-09 | eng09:docs-consistency | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/eng-09-docs.test.mjs |
 | TR-000054 | 2026-11-27T20:02:13.276Z | M-J2 | accept:after-m-j2 | pass | env -u PLATFORM_DB_ONLY_RANGE TEST_DB=pglite node tools/accept/run.mjs |
-| TR-000053 | 2026-11-27T19:58:13.873Z | M-J2 | j2:collab-spec | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/m-j2-collab.test.mjs |
-| TR-000052 | 2026-11-27T19:57:29.447Z | M-J2 | j2:collab-spec | error | node --test tools/eng/tests/m-j2-collab.test.mjs |
-| TR-000051 | 2026-11-27T18:45:33.606Z | ENG-08 | accept:admin-health-and-recovery | pass | node tools/accept/run.mjs |
-| TR-000050 | 2026-11-27T18:42:18.852Z | ENG-06 | recovery:backup-restore | pass | node tools/accept/drill-backup.mjs |
-| TR-000049 | 2026-11-27T18:42:16.043Z | ENG-04 | recovery:hooks | pass | node tools/accept/check-engineering.mjs hooks |
-| TR-000048 | 2026-11-27T18:42:14.750Z | ENG-03 | recovery:skills | pass | node tools/accept/check-engineering.mjs skills |
 <!-- eng:auto:end -->
