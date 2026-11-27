@@ -378,6 +378,7 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
       ...state,
       status: state.pendingBatches?.some((b) => b.status !== 'done') ? 'ACTIVE' : state.status === 'AWAITING_ACCOUNT_SWITCH' ? 'IDLE' : state.status,
       exhaustedPools: nextExhausted,
+      coordinatorConversationId: state.coordinatorConversationId || payload.conversationId || null,
       lastConversationId: payload.conversationId || state.lastConversationId,
       lastModelName: modelName || state.lastModelName,
     })
@@ -444,6 +445,21 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
     const shouldFailover = config.autoRelayEnabled && (quotaHit.matched || (state.pendingProactiveSwitch && hasUnfinishedQueue))
 
     if (!shouldFailover) {
+      // 仅对主协调会话且所有后台子智能体/任务均已空闲（fullyIdle === true）时启用未完队列自动续跑
+      const isCoordinatorSession = Boolean(state.coordinatorConversationId && payload.conversationId === state.coordinatorConversationId)
+      if (
+        isCoordinatorSession &&
+        payload.fullyIdle === true &&
+        config.autoRelayEnabled &&
+        hasUnfinishedQueue &&
+        !payload.continuationActive &&
+        !payload.error
+      ) {
+        return {
+          decision: 'continue',
+          reason: '待办批次队列仍有未完成项（见 .eng/runtime/relay-state.json），请勿停下等待人工提示，立即继续推进下一波次纯后端开发与验收！',
+        }
+      }
       return { decision: 'stop' }
     }
 

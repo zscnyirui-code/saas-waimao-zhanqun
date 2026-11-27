@@ -1,0 +1,25 @@
+{
+  "name": "@platform/catalog-facts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "B2/B3/B4/B5/B7 事实账本唯一真相引擎、证书到期撤下、企业档案、PIM多规格产品与术语翻译记忆",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/guards": "workspace:*",
+    "@platform/industry-packs": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

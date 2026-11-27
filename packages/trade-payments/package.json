@@ -1,0 +1,24 @@
+{
+  "name": "@platform/trade-payments",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "E1/E2/E3/E4 人工必审报价单与防篡改形式发票、收款账户24h冷静期、里程碑收款单、乱序Webhook容忍与小时级对账、退款与拒付争议",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

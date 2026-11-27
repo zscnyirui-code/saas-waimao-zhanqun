@@ -801,13 +801,169 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000047": {
+      "commit_requested": false,
+      "id": "CP-000047",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:04:11.530Z",
+      "seq": 742,
+      "sha256": "8985e3e1ba6bc40171f143ca97f46b692f07652fc18b76a81daf57d540186ed3",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000048": {
+      "commit_requested": false,
+      "id": "CP-000048",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:24:51.988Z",
+      "seq": 749,
+      "sha256": "0b333c07d09aec9f624addea62a30292bfc1c10f4dbf09326aa6712ae36aee24",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000049": {
+      "commit_requested": false,
+      "id": "CP-000049",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:25:12.667Z",
+      "seq": 750,
+      "sha256": "9943ed51360c10e7ed00eafb8f0b917ad71156e36d76d21d563e1641463a90c6",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000050": {
+      "commit_requested": false,
+      "id": "CP-000050",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:25:18.322Z",
+      "seq": 751,
+      "sha256": "3bd5182042242f4c393aa1bc220b318ba03dc0601cda02525ca4d2308de300d6",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000051": {
+      "commit_requested": false,
+      "id": "CP-000051",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:25:30.088Z",
+      "seq": 758,
+      "sha256": "27fa0d25e3f31f6489c00e31518993c48ef850abc6e89e1c61341cd556c84c62",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000052": {
+      "commit_requested": false,
+      "id": "CP-000052",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:26:19.655Z",
+      "seq": 759,
+      "sha256": "5273eb285fc7ccf2dfbbc121133ae279705ee37b6a7d202f326c52d7426c6050",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000053": {
+      "commit_requested": false,
+      "id": "CP-000053",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:29:01.495Z",
+      "seq": 760,
+      "sha256": "e33281ae4e592f843deb54f9ff66e5c119c1ea865a2760f3c6ffe11ee832d777",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000054": {
+      "commit_requested": false,
+      "id": "CP-000054",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:29:33.108Z",
+      "seq": 761,
+      "sha256": "c1e3ff66dcb262e2a0d3dfe69cb938ef4daf43e1dc56344a45ff130c578c1a9a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000055": {
+      "commit_requested": false,
+      "id": "CP-000055",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:31:56.050Z",
+      "seq": 762,
+      "sha256": "b7574c87d6c70b39c6c984e5207fd478d4242e86794a9634ee61c831713d6b79",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000056": {
+      "commit_requested": false,
+      "id": "CP-000056",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:32:10.889Z",
+      "seq": 763,
+      "sha256": "f3fd3e5f2ccf1425af6be3faae5b71ad7a35a0c349c1f408ec8bf1fa53ea6449",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000057": {
+      "commit_requested": false,
+      "id": "CP-000057",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:33:43.564Z",
+      "seq": 780,
+      "sha256": "22499d32726fc70bee729345fe81a422737953e16d41eb6aefd4bfec99889482",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000058": {
+      "commit_requested": false,
+      "id": "CP-000058",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:37:38.086Z",
+      "seq": 785,
+      "sha256": "dbfc80df39fea1e1a6cb3de4f64dc45c01cc6125d53b13f19cf11a07bffac37d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000059": {
+      "commit_requested": true,
+      "id": "CP-000059",
+      "note": "完成第七至十二批核心业务纯后端包（PKG-07..12：parser/catalog-facts/site-engine/crm-inquiries/trade-payments/growth-ops）",
+      "saved_at": "2026-11-27T22:43:23.020Z",
+      "seq": 790,
+      "sha256": "67a53dae574db16813c7e7bdabbec323e6d17b9399a4e90e5fde16a26208e6e0",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 46,
-    "TR": 66
+    "CP": 59,
+    "TR": 72
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -839,7 +995,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "f106b1791d929aa180f9f742028e28d746253ca8052574f556db990550a4ffb9",
+  "head": "30f8a68497cd62c9a76c792eaf72b65d87bbad7fd3da92a0248dbf2c0b4cc0ff",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10629,7 +10785,7 @@
     }
   },
   "schema": 1,
-  "seq": 741,
+  "seq": 790,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -13640,6 +13796,120 @@
       "status": "completed",
       "title": "纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4）",
       "updated_at": "2026-11-27T22:03:40.185Z"
+    },
+    "PKG-07": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:22:19.251Z",
+      "deps": [],
+      "evidence": [
+        "TR-000067"
+      ],
+      "fps": [],
+      "id": "PKG-07",
+      "in_progress_since": "2026-11-27T22:22:19.470Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg7",
+      "notes": [],
+      "passed_at": "2026-11-27T22:33:19.582Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第七批：apps/parser（B1 进程内安全解析器、脱宏防炸弹与五源候选事实导入管线）",
+      "updated_at": "2026-11-27T22:33:19.582Z"
+    },
+    "PKG-08": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:22:19.328Z",
+      "deps": [],
+      "evidence": [
+        "TR-000068"
+      ],
+      "fps": [],
+      "id": "PKG-08",
+      "in_progress_since": "2026-11-27T22:22:19.547Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg8",
+      "notes": [],
+      "passed_at": "2026-11-27T22:33:19.809Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第八批：packages/catalog-facts（B2/B3/B4/B5/B7 事实账本人类确认铁律、证书到期撤下、PIM与术语记忆）",
+      "updated_at": "2026-11-27T22:33:19.809Z"
+    },
+    "PKG-09": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:22:19.398Z",
+      "deps": [],
+      "evidence": [
+        "TR-000069"
+      ],
+      "fps": [],
+      "id": "PKG-09",
+      "in_progress_since": "2026-11-27T22:22:19.623Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg9",
+      "notes": [],
+      "passed_at": "2026-11-27T22:33:20.055Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第九批：packages/site-engine（C2/C4/C5/C7/C8/C9/C10 边缘路由Cookie隔离、防仿冒域名、JSON-LD与受限改站）",
+      "updated_at": "2026-11-27T22:33:20.055Z"
+    },
+    "PKG-10": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:25:29.323Z",
+      "deps": [],
+      "evidence": [
+        "TR-000071"
+      ],
+      "fps": [],
+      "id": "PKG-10",
+      "in_progress_since": "2026-11-27T22:25:29.534Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg10",
+      "notes": [],
+      "passed_at": "2026-11-27T22:34:04.967Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十批：packages/crm-inquiries（A6/D1..D5 通知降级、询盘反垃圾与可靠投递、收件箱分配、回复助手与AI客服）",
+      "updated_at": "2026-11-27T22:34:04.967Z"
+    },
+    "PKG-11": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:25:29.395Z",
+      "deps": [],
+      "evidence": [
+        "TR-000072"
+      ],
+      "fps": [],
+      "id": "PKG-11",
+      "in_progress_since": "2026-11-27T22:25:29.610Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg11",
+      "notes": [],
+      "passed_at": "2026-11-27T22:43:20.399Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十一批：packages/trade-payments（E1..E4 人工必审报价单、防诈骗改户冷静期、里程碑收款、乱序对账与拒付争议）",
+      "updated_at": "2026-11-27T22:43:20.399Z"
+    },
+    "PKG-12": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:25:29.465Z",
+      "deps": [],
+      "evidence": [
+        "TR-000070"
+      ],
+      "fps": [],
+      "id": "PKG-12",
+      "in_progress_since": "2026-11-27T22:25:29.684Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg12",
+      "notes": [],
+      "passed_at": "2026-11-27T22:33:20.284Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十二批：packages/growth-ops（F1..G4/I1..I6 社媒计划、无Cookie统计归因、SHA-256哈希链审计、风控冻结与SLO探针）",
+      "updated_at": "2026-11-27T22:33:20.284Z"
     }
   },
   "tests": {
@@ -14657,6 +14927,102 @@
       "started_at": "2026-11-27T21:59:02.826Z",
       "suite": "ai-gateway-h3-h4",
       "task": "PKG-06",
+      "worktree": "."
+    },
+    "TR-000067": {
+      "cmd": "./apps/parser/node_modules/.bin/vitest run --root apps/parser",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 319,
+      "exit_code": 0,
+      "git_head": "7d8abdbfa381f9e0c1852131b65f11237b3fd387",
+      "id": "TR-000067",
+      "log": "evidence/TR-000067.log",
+      "recorded_at": "2026-11-27T22:33:18.101Z",
+      "result": "pass",
+      "started_at": "2026-11-27T22:33:17.775Z",
+      "suite": "parser",
+      "task": "PKG-07",
+      "worktree": "."
+    },
+    "TR-000068": {
+      "cmd": "./packages/catalog-facts/node_modules/.bin/vitest run --root packages/catalog-facts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 272,
+      "exit_code": 0,
+      "git_head": "7d8abdbfa381f9e0c1852131b65f11237b3fd387",
+      "id": "TR-000068",
+      "log": "evidence/TR-000068.log",
+      "recorded_at": "2026-11-27T22:33:18.489Z",
+      "result": "pass",
+      "started_at": "2026-11-27T22:33:18.211Z",
+      "suite": "catalog-facts",
+      "task": "PKG-08",
+      "worktree": "."
+    },
+    "TR-000069": {
+      "cmd": "./packages/site-engine/node_modules/.bin/vitest run --root packages/site-engine",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 313,
+      "exit_code": 0,
+      "git_head": "7d8abdbfa381f9e0c1852131b65f11237b3fd387",
+      "id": "TR-000069",
+      "log": "evidence/TR-000069.log",
+      "recorded_at": "2026-11-27T22:33:18.917Z",
+      "result": "pass",
+      "started_at": "2026-11-27T22:33:18.598Z",
+      "suite": "site-engine",
+      "task": "PKG-09",
+      "worktree": "."
+    },
+    "TR-000070": {
+      "cmd": "./packages/growth-ops/node_modules/.bin/vitest run --root packages/growth-ops",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 301,
+      "exit_code": 0,
+      "git_head": "7d8abdbfa381f9e0c1852131b65f11237b3fd387",
+      "id": "TR-000070",
+      "log": "evidence/TR-000070.log",
+      "recorded_at": "2026-11-27T22:33:19.341Z",
+      "result": "pass",
+      "started_at": "2026-11-27T22:33:19.032Z",
+      "suite": "growth-ops",
+      "task": "PKG-12",
+      "worktree": "."
+    },
+    "TR-000071": {
+      "cmd": "./packages/crm-inquiries/node_modules/.bin/vitest run --root packages/crm-inquiries",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 327,
+      "exit_code": 0,
+      "git_head": "7d8abdbfa381f9e0c1852131b65f11237b3fd387",
+      "id": "TR-000071",
+      "log": "evidence/TR-000071.log",
+      "recorded_at": "2026-11-27T22:34:04.737Z",
+      "result": "pass",
+      "started_at": "2026-11-27T22:34:04.404Z",
+      "suite": "crm-inquiries",
+      "task": "PKG-10",
+      "worktree": "."
+    },
+    "TR-000072": {
+      "cmd": "./packages/trade-payments/node_modules/.bin/vitest run --root packages/trade-payments",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 720,
+      "exit_code": 0,
+      "git_head": "7d8abdbfa381f9e0c1852131b65f11237b3fd387",
+      "id": "TR-000072",
+      "log": "evidence/TR-000072.log",
+      "recorded_at": "2026-11-27T22:39:47.632Z",
+      "result": "pass",
+      "started_at": "2026-11-27T22:39:46.904Z",
+      "suite": "trade-payments",
+      "task": "PKG-11",
       "worktree": "."
     }
   }

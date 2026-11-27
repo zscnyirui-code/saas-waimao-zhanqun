@@ -1,0 +1,26 @@
+{
+  "name": "@platform/crm-inquiries",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A6/D1/D2/D3/D4/D5 通知降级、询盘反垃圾与可靠落库、收件箱自动分配、事实绑定回复草稿、客户合并与站点AI客服",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/ai-gateway": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/guards": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

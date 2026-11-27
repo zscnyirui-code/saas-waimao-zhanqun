@@ -79,6 +79,28 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  apps/parser:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../../packages/guards
+      '@platform/industry-packs':
+        specifier: workspace:*
+        version: link:../../packages/industry-packs
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/adapters:
     dependencies:
       '@platform/core':
@@ -117,11 +139,58 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/catalog-facts:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/industry-packs':
+        specifier: workspace:*
+        version: link:../industry-packs
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/core:
     dependencies:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/crm-inquiries:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/ai-gateway':
+        specifier: workspace:*
+        version: link:../ai-gateway
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -151,6 +220,31 @@ importers:
       '@types/pg':
         specifier: ^8.11.0
         version: 8.23.1
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/growth-ops:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/industry-packs':
+        specifier: workspace:*
+        version: link:../industry-packs
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
       typescript:
         specifier: ^7.0.0
         version: 7.0.2
@@ -218,6 +312,86 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/orchestration:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/ai-gateway':
+        specifier: workspace:*
+        version: link:../ai-gateway
+      '@platform/catalog-facts':
+        specifier: workspace:*
+        version: link:../catalog-facts
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/crm-inquiries':
+        specifier: workspace:*
+        version: link:../crm-inquiries
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/industry-packs':
+        specifier: workspace:*
+        version: link:../industry-packs
+      '@platform/parser':
+        specifier: workspace:*
+        version: link:../../apps/parser
+      '@platform/site-engine':
+        specifier: workspace:*
+        version: link:../site-engine
+      '@platform/sitespec':
+        specifier: workspace:*
+        version: link:../sitespec
+      '@platform/tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      '@platform/trade-payments':
+        specifier: workspace:*
+        version: link:../trade-payments
+      '@platform/workflows':
+        specifier: workspace:*
+        version: link:../workflows
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/site-engine:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/sitespec':
+        specifier: workspace:*
+        version: link:../sitespec
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/sitespec:
     dependencies:
       '@platform/core':
@@ -238,6 +412,25 @@ importers:
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
   packages/tenancy:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/trade-payments:
     dependencies:
       '@platform/adapters':
         specifier: workspace:*

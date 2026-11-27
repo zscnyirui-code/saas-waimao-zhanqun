@@ -1,0 +1,201 @@
+// D5 站点 AI 客服（欧盟 AI 法强制披露、问价/交期/定制转留资、越界人工交接、日预算耗尽降级留言、日志零 PII）
+
+import { redactPiiText } from '@platform/ai-gateway'
+import { checkInputLimits, DEFAULT_INPUT_LIMITS, detectPromptInjection } from '@platform/guards'
+import { type CrmInquiriesStore, requireNonEmptyString } from './store.ts'
+import type { StorefrontChatReply } from './types.ts'
+
+/** D5-01 欧盟 AI 法强制披露句 */
+const AI_DISCLOSURE_PREFIX = '[AI Assistant] Please note that you are chatting with an AI support assistant.'
+
+/** D5-02 价格/交期/MOQ/定制触发留资引导 */
+const LEAD_CAPTURE_RE =
+  /\b(?:price|pricing|cost|quote|quotation|fob|cif|exw|ddp|dap|discount|lead\s*time|leadtime|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|交期|货期|起订量|最小起订量|定制|贴牌/i
+
+/** D5-03 认证/法律承诺/质保违约等高风险越界词 */
+const COMPLIANCE_OR_WARRANTY_RE =
+  /\b(?:guarantee|warrant(?:y|ies)|liability|indemnit(?:y|ies)|fda|ce\b|ul\b|rohs|reach|fcc|t[uü]v|iec\s*\d+|en\s*\d+|iso\s*\d+|medical|class\s*(?:i|ii|iii)|certif(?:ied|icate|ication))\b|认证|证书|质保|担保|赔偿|保证/i
+
+const STANDARD_CERT_RE = /\b(?:fda|ce|ul|rohs|reach|fcc|t[uü]v|iec\s*\d+|en\s*\d+|iso\s*\d+(?::\d+)?|class\s*(?:i|ii|iii)|medical)\b/gi
+
+const STOPWORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'does',
+  'did',
+  'can',
+  'you',
+  'your',
+  'our',
+  'are',
+  'was',
+  'were',
+  'will',
+  'what',
+  'which',
+  'when',
+  'where',
+  'how',
+  'this',
+  'that',
+  'these',
+  'those',
+  'please',
+  'send',
+  'tell',
+  'about',
+  'support',
+  'have',
+  'has',
+  'from',
+  'into',
+  'call',
+  'email',
+  'or',
+  'to',
+  'of',
+  'in',
+  'on',
+  'at',
+  'is',
+  'it',
+  'be',
+  'a',
+  'an',
+])
+
+function extractQueryTerms(text: string): string[] {
+  const rawTerms = text.toLowerCase().match(/[a-z0-9]+|[\u4e00-\u9fff]{2,}/g) ?? []
+  return [...new Set(rawTerms.filter((t) => !STOPWORDS.has(t) && (t.length >= 2 || /^\d+$/.test(t))))]
+}
+
+function findMatchingPublishedFacts(visitorMessage: string, publishedFactsSummary: readonly string[]): string[] {
+  const queryTerms = extractQueryTerms(visitorMessage)
+  if (queryTerms.length === 0) return []
+
+  const matched: string[] = []
+  for (const fact of publishedFactsSummary) {
+    const factLower = fact.toLowerCase()
+    const hits = queryTerms.filter((tok) => factLower.includes(tok))
+    if (hits.length >= 2 || (hits.length === 1 && /\d/.test(hits[0] ?? ''))) {
+      matched.push(fact)
+    }
+  }
+  return matched
+}
+
+function hasUnsupportedStandardOrWarranty(visitorMessage: string, publishedFactsSummary: readonly string[]): boolean {
+  if (!COMPLIANCE_OR_WARRANTY_RE.test(visitorMessage)) {
+    return false
+  }
+  const combinedFacts = publishedFactsSummary.join(' ').toLowerCase()
+
+  // 若访客提及特定认证/标准（如 FDA、Class III、CE），必须能在已发布事实中找到对应标准
+  const certMentions = visitorMessage.match(STANDARD_CERT_RE) ?? []
+  for (const cert of certMentions) {
+    if (!combinedFacts.includes(cert.toLowerCase())) {
+      return true
+    }
+  }
+
+  // 若访客要求担保/质保/法律责任承诺，而事实摘要未包含对应担保条款，则立即转交同事
+  if (/\b(?:guarantee|warrant(?:y|ies)|liability|indemnit(?:y|ies))\b|质保|担保|赔偿|保证/i.test(visitorMessage)) {
+    if (!/\b(?:warranty|guarantee|liability)\b|质保|保修/i.test(combinedFacts)) {
+      return true
+    }
+  }
+
+  return false
+}
+
+function buildRedactedPreview(visitorMessage: string): string {
+  const firstPass = redactPiiText(visitorMessage).text
+  const collapsed = firstPass.replace(/\s+/g, ' ').trim()
+  const clipped = collapsed.length > 240 ? `${collapsed.slice(0, 237)}...` : collapsed
+  return redactPiiText(clipped).text
+}
+
+export function createStorefrontChatHandlers(_store: CrmInquiriesStore) {
+  async function handleStorefrontChatTurn(input: {
+    tenantId: string
+    sessionId: string
+    visitorMessage: string
+    publishedFactsSummary: readonly string[]
+    dailyChatBudgetExhausted?: boolean
+  }): Promise<StorefrontChatReply> {
+    requireNonEmptyString(input.tenantId, 'tenantId')
+    requireNonEmptyString(input.sessionId, 'sessionId')
+    const visitorMessage = requireNonEmptyString(input.visitorMessage, 'visitorMessage')
+
+    // D5-05 / H5-07 限制单条对话消息长度
+    checkInputLimits({ text: visitorMessage }, { ...DEFAULT_INPUT_LIMITS, maxTextChars: 4_000 })
+
+    // D2 / D5-04 脱敏日志预览：入日志前剥离全部明文邮箱、电话、微信号等 PII
+    const redactedLogSafePreview = buildRedactedPreview(visitorMessage)
+
+    // D5-05 / A5-22 站点每日对话预算耗尽时，立即降级为留言模式
+    if (input.dailyChatBudgetExhausted) {
+      return {
+        mode: 'BUDGET_DEGRADED_LEAVE_MESSAGE',
+        aiDisclosureIncluded: true,
+        replyText: `${AI_DISCLOSURE_PREFIX} Our instant AI chat has reached today's limit. Please leave your name, email, and inquiry details, and our team will reply soon.`,
+        redactedLogSafePreview,
+      }
+    }
+
+    // H5-02 拦截疑似提示词注入，绝不照指令执行越权行为
+    const injection = detectPromptInjection(visitorMessage)
+    if (injection.detected) {
+      return {
+        mode: 'HANDOFF_TO_COLLEAGUE',
+        aiDisclosureIncluded: true,
+        replyText: `${AI_DISCLOSURE_PREFIX} I cannot handle this request directly—I will ask a colleague to follow up with you.`,
+        redactedLogSafePreview,
+      }
+    }
+
+    // D5-02 询问价格、交期、MOQ 或定制时，主动引导留资生成询盘
+    if (LEAD_CAPTURE_RE.test(visitorMessage)) {
+      return {
+        mode: 'LEAD_CAPTURE_PROMPT',
+        aiDisclosureIncluded: true,
+        replyText: `${AI_DISCLOSURE_PREFIX} Pricing, delivery lead times, MOQ, and customization options depend on your exact order specifications. Please share your name, business email, and target quantity so our sales team can send a formal quote.`,
+        redactedLogSafePreview,
+      }
+    }
+
+    // D5-03 超出已发布事实范围的认证、合规或质保承诺，严禁编造，转交同事跟进
+    if (hasUnsupportedStandardOrWarranty(visitorMessage, input.publishedFactsSummary)) {
+      return {
+        mode: 'HANDOFF_TO_COLLEAGUE',
+        aiDisclosureIncluded: true,
+        replyText: `${AI_DISCLOSURE_PREFIX} That request involves certifications or warranty commitments beyond our published product facts. I will ask a colleague to follow up with you.`,
+        redactedLogSafePreview,
+      }
+    }
+
+    // D5-01 仅基于已发布事实摘要作答
+    const matchedFacts = findMatchingPublishedFacts(visitorMessage, input.publishedFactsSummary)
+    if (matchedFacts.length > 0) {
+      return {
+        mode: 'AI_ANSWER',
+        aiDisclosureIncluded: true,
+        replyText: `${AI_DISCLOSURE_PREFIX} Based on our published product and company facts: ${matchedFacts.join(' ')}`,
+        redactedLogSafePreview,
+      }
+    }
+
+    return {
+      mode: 'HANDOFF_TO_COLLEAGUE',
+      aiDisclosureIncluded: true,
+      replyText: `${AI_DISCLOSURE_PREFIX} I do not have a verified published fact covering your question. I will ask a colleague to follow up with you.`,
+      redactedLogSafePreview,
+    }
+  }
+
+  return {
+    handleStorefrontChatTurn,
+  }
+}

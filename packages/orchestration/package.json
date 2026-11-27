@@ -1,0 +1,36 @@
+{
+  "name": "@platform/orchestration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A3 自助开通向导、A7 一键自助诊断与帮助支持、H7 经营助手对话编排及 CH-1..CH-7 全平台纯后端主链路集成运行时",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/ai-gateway": "workspace:*",
+    "@platform/catalog-facts": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/crm-inquiries": "workspace:*",
+    "@platform/growth-ops": "workspace:*",
+    "@platform/guards": "workspace:*",
+    "@platform/industry-packs": "workspace:*",
+    "@platform/parser": "workspace:*",
+    "@platform/site-engine": "workspace:*",
+    "@platform/sitespec": "workspace:*",
+    "@platform/tenancy": "workspace:*",
+    "@platform/trade-payments": "workspace:*",
+    "@platform/workflows": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

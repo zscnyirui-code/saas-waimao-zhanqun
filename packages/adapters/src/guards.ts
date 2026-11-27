@@ -73,11 +73,13 @@ function passesLuhn(digits: string): boolean {
   return sum % 10 === 0
 }
 
+const RFC4122_UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const DIGIT_SEQUENCE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
 
 function containsSuspectedPan(text: string): boolean {
+  const scrubbed = text.replace(RFC4122_UUID_RE, ' ')
   DIGIT_SEQUENCE_RE.lastIndex = 0
-  for (let match = DIGIT_SEQUENCE_RE.exec(text); match !== null; match = DIGIT_SEQUENCE_RE.exec(text)) {
+  for (let match = DIGIT_SEQUENCE_RE.exec(scrubbed); match !== null; match = DIGIT_SEQUENCE_RE.exec(scrubbed)) {
     const digitsOnly = match[0].replace(/[ -]/g, '')
     if (passesLuhn(digitsOnly)) {
       return true

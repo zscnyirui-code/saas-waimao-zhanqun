@@ -1,0 +1,26 @@
+{
+  "name": "@platform/growth-ops",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "F1/F2/F4/G1..G4/I1/I2/I3/I5/I6 社媒账号与周内容计划、无Cookie隐私统计与归因周报、SHA-256哈希链只增不改审计账本、运营风控冻结、合规导出删除与SLO探针",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/guards": "workspace:*",
+    "@platform/industry-packs": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}
