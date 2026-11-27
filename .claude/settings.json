@@ -8,6 +8,22 @@
             "command": "NODE_USE_SYSTEM_CA=0 node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/cli.mjs\" --root \"${CLAUDE_PROJECT_DIR:-.}\" session start 2>/dev/null || true",
             "timeout": 10,
             "statusMessage": "读取工程状态…"
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/handoff-context.mjs\"",
+            "timeout": 3
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/tools/eng/handoff-context.mjs\"",
+            "timeout": 3
           }
         ]
       }

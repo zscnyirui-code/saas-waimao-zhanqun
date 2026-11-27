@@ -7,6 +7,8 @@ description: 选取并推进下一个开发任务，或接着做一个中断、�
 
 ## 选任务
 
+收到“继续”时先核对 `HANDOVER.md` 顶部的当前交接和相关任务备注，接上已经授权且依赖允许的第一项未完工作。没有这样的事项时再查队列。
+
 ```bash
 node tools/eng/cli.mjs next --json
 ```
@@ -31,7 +33,8 @@ node tools/eng/cli.mjs next --json
 
 固定流程（`CLAUDE.md` 第 4 节）：验收测试先写 → 实现 → 独立审查 → 留证据。
 
-- 模块级的任务用项目工作流 `feature-dev`（`.claude/workflows/`）：测试作者、实现者、审查者是三个不同的 Agent，实现者不许改测试。Agent 必须显式 `model: 'fable'`；并发 2–3 个；每个 Agent 只动自己名下的目录。
+- 模块级任务用 `Workflow` 工具按名调用 [module-pipeline](../../workflows/module-pipeline.js)。在 `args.modules` 传入模块编号数组，并按 `CLAUDE.md` 第 5 节在 `args.model` 显式指定当前可用的模型。Fable 额度可用时，工具输入示例为 `{"name":"module-pipeline","args":{"modules":["A1"],"model":"fable"}}`。
+  测试作者、实现者、审查者是三个不同的 Agent，实现者不许改测试。并发 2–3 个，每个 Agent 只动自己名下的目录。
 - 小修小补可以自己直接做，但测试与审查两步不能省。
 - 每做完一小段有意义的进展：`node tools/eng/cli.mjs task note <ID> --text "…"`，并做一次轻量检查点。长任务期间定期 `agent heartbeat`，否则锁会过期。
 - 需求追踪跟着走：`node tools/eng/cli.mjs req set <功能点> --status implemented --task <ID> --code <路径> --test <路径>`。

@@ -5,6 +5,7 @@ import { byPriority, latestCheckpointId } from './checkpoint.mjs'
 import { reqStatsOf } from './records.mjs'
 import { ACTIVE, STATUSES } from './reducer.mjs'
 import { loadState, readProject, writeAtomic } from './store.mjs'
+import { EngError } from './util.mjs'
 
 const START = '<!-- eng:auto:start -->'
 const END = '<!-- eng:auto:end -->'
@@ -13,34 +14,55 @@ const STATUS_ZH = {
   failed: '失败', blocked: '外部阻塞', passed: '已通过', completed: '已完成',
 }
 const REQ_ZH = { planned: '计划中', in_progress: '开发中', implemented: '已实现', verified: '已验证', accepted: '已验收', blocked: '阻塞', deferred: '以后再做', dropped: '不做' }
-const cell = (v) => String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ')
+/**
+ * 生成的文本里不许出现 HTML 注释的开头（决定 5）：自动区标记本身就是 HTML 注释，标题、命令里带着标记字面量原样写进去，
+ * 会让文件里多出标记、下一次 render 认错自动区。一律把 "<!--" 写成 "&lt;!--"（Markdown 里显示的仍是 "<!--"）。
+ */
+const escapeMarkers = (s) => String(s).split('<!--').join('&lt;!--')
+const cell = (v) => escapeMarkers(String(v ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' '))
 const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)]
 const pct = (x) => `${(x * 100).toFixed(1)}%`
 const byId = (a, b) => a.id.localeCompare(b.id, 'en', { numeric: true })
+const countOf = (text, s) => text.split(s).length - 1
+
+/** 读文件；不存在返回 null。别的读错误照常抛出：读不出来的文件不能当成不存在而被覆盖 */
+function readOrNull(file) {
+  try {
+    return fs.readFileSync(file, 'utf8')
+  } catch (e) {
+    if (e.code === 'ENOENT') return null
+    throw new EngError('render_unreadable', `读不了 ${file}（${e.code ?? e.message}），没有改动它`, 1)
+  }
+}
 
 function writeIfChanged(file, text) {
-  try {
-    if (fs.readFileSync(file, 'utf8') === text) return false
-  } catch {}
+  if (readOrNull(file) === text) return false
   writeAtomic(file, text)
   return true
 }
 
-function upsertAuto(file, title, intro, auto) {
-  const block = `${START}\n${auto.trimEnd()}\n${END}`
-  let text
-  try {
-    text = fs.readFileSync(file, 'utf8')
-  } catch {
-    text = null
-  }
-  if (text === null) return writeIfChanged(file, `# ${title}\n\n${intro}\n\n${block}\n`)
-  const s = text.indexOf(START)
-  const e = text.indexOf(END)
-  let next
-  if (s >= 0 && e > s) next = text.slice(0, s) + block + text.slice(e + END.length)
-  else next = `${text.replace(/\s*$/, '')}\n\n${block}\n`
-  return writeIfChanged(file, next)
+/**
+ * 只替换自动区（规格 §12.1、决定 5）。文件里的标记必须是下面两种之一：
+ * - 恰好一个开始标记和一个结束标记，开始在前：替换两者之间的内容；
+ * - 一个标记都没有：在文件末尾追加自动区。
+ * 其余情况（缺一个、多个、顺序颠倒）一律不改这个文件，返回问题，由 render 报出来——绝不删标记之外的人工内容。
+ * 返回 {changed, problem}。
+ */
+function upsertAuto(file, rel, title, intro, auto) {
+  const block = `${START}\n${escapeMarkers(auto.trimEnd())}\n${END}`
+  const text = readOrNull(file)
+  if (text === null) return { changed: writeIfChanged(file, `# ${title}\n\n${intro}\n\n${block}\n`), problem: null }
+  const s = countOf(text, START)
+  const e = countOf(text, END)
+  if (s === 0 && e === 0) return { changed: writeIfChanged(file, `${text.replace(/\s*$/, '')}\n\n${block}\n`), problem: null }
+  const i = text.indexOf(START)
+  const j = text.indexOf(END)
+  if (s === 1 && e === 1 && i < j) return { changed: writeIfChanged(file, text.slice(0, i) + block + text.slice(j + END.length)), problem: null }
+  const why = s === 1 && e === 1 ? '结束标记在开始标记之前'
+    : s === 0 ? `只有结束标记（${e} 个），缺开始标记`
+      : e === 0 ? `只有开始标记（${s} 个），缺结束标记`
+        : `开始标记 ${s} 个、结束标记 ${e} 个，应各恰好一个`
+  return { changed: false, problem: { code: 'render_markers_invalid', file: rel, detail: `${rel} 的自动区标记不成对：${why}；这个文件没有改动` } }
 }
 
 function tasksDoc(state, project) {
@@ -83,7 +105,17 @@ function handoverAuto(state, project) {
   const active = tasks.filter((t) => ACTIVE.has(t.status)).sort(byId)
   L.push('### 进行中的任务', '', ...(active.length ? table(['ID', '标题', '状态', 'Agent', '分支', 'worktree'], active.map((t) => [t.id, t.title, STATUS_ZH[t.status], t.claimed_by ?? '', t.branch ?? '', t.worktree ?? ''])) : ['没有。']), '')
   const stopped = tasks.filter((t) => t.status === 'interrupted' || t.status === 'failed').sort(byPriority)
-  L.push('### 中断或失败、等待接续的任务', '', ...(stopped.length ? table(['ID', '标题', '状态', '原因', '上一个 Agent'], stopped.map((t) => [t.id, t.title, STATUS_ZH[t.status], t.status_reason ?? '', t.last_claimed_by ?? ''])) : ['没有。']), '')
+  // 分支与 worktree：任务记录里有就用（agent register 时记下的），否则看上一个 Agent 的登记；都没有写“—”（锁里不记这两项）
+  const lastAgent = (t) => {
+    const id = t.last_claimed_by ?? t.claimed_by
+    const a = id && Object.hasOwn(state.agents, id) ? state.agents[id] : null
+    return a && a.task === t.id ? a : null
+  }
+  const orDash = (v) => (v === undefined || v === null || v === '' ? '—' : v)
+  L.push('### 中断或失败、等待接续的任务', '', ...(stopped.length ? table(['ID', '标题', '状态', '原因', '上一个 Agent', '分支', 'worktree'], stopped.map((t) => {
+    const a = lastAgent(t)
+    return [t.id, t.title, STATUS_ZH[t.status], t.status_reason ?? '', t.last_claimed_by ?? '', orDash(t.branch ?? a?.branch), orDash(t.worktree ?? a?.worktree)]
+  })) : ['没有。']), '')
   const open = Object.values(state.blockers).filter((b) => b.status === 'open').sort(byId)
   L.push('### 未解决的阻塞项', '', ...(open.length ? table(['编号', '类型', '事项', '需要谁做什么'], open.map((b) => [b.id, b.kind, b.title, b.needs ?? ''])) : ['没有。']), '')
   const ready = tasks.filter((t) => t.status === 'ready').sort(byPriority).slice(0, 10)
@@ -127,13 +159,26 @@ export function render(ctx) {
   const state = loadState(ctx)
   const project = readProject(ctx)
   const root = ctx.root
+  const files = ['TASKS.md', 'PROGRESS.md', 'HANDOVER.md', 'BLOCKERS.md', 'docs/TRACEABILITY.md']
   const changed = []
+  const problems = []
   const mark = (rel, did) => { if (did) changed.push(rel) }
-  mark('TASKS.md', writeIfChanged(path.join(root, 'TASKS.md'), tasksDoc(state, project)))
-  mark('PROGRESS.md', upsertAuto(path.join(root, 'PROGRESS.md'), '开发进度', '自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的内容写在自动区之外。', progressAuto(state)))
-  mark('HANDOVER.md', upsertAuto(path.join(root, 'HANDOVER.md'), '会话交接', '自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。', handoverAuto(state, project)))
-  mark('BLOCKERS.md', upsertAuto(path.join(root, 'BLOCKERS.md'), '阻塞事项', '自动区由 `node tools/eng/cli.mjs render` 维护；需要所有者处理的事项集中写在这里。', blockersAuto(state)))
+  const zone = (rel, title, intro, auto) => {
+    const r = upsertAuto(path.join(root, rel), rel, title, intro, auto)
+    mark(rel, r.changed)
+    if (r.problem) problems.push(r.problem)
+  }
+  mark('TASKS.md', writeIfChanged(path.join(root, 'TASKS.md'), escapeMarkers(tasksDoc(state, project))))
+  zone('PROGRESS.md', '开发进度', '自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的内容写在自动区之外。', progressAuto(state))
+  zone('HANDOVER.md', '会话交接', '自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。', handoverAuto(state, project))
+  zone('BLOCKERS.md', '阻塞事项', '自动区由 `node tools/eng/cli.mjs render` 维护；需要所有者处理的事项集中写在这里。', blockersAuto(state))
   fs.mkdirSync(path.join(root, 'docs'), { recursive: true })
-  mark('docs/TRACEABILITY.md', writeIfChanged(path.join(root, 'docs', 'TRACEABILITY.md'), traceDoc(state, project)))
-  return { files: ['TASKS.md', 'PROGRESS.md', 'HANDOVER.md', 'BLOCKERS.md', 'docs/TRACEABILITY.md'], changed }
+  mark('docs/TRACEABILITY.md', writeIfChanged(path.join(root, 'docs', 'TRACEABILITY.md'), escapeMarkers(traceDoc(state, project))))
+  if (problems.length) {
+    // 其余文件照常生成；标记坏掉的文件原样不动，以非零退出码报出来，等人修好标记（决定 5）
+    const fix = `请把标记修成恰好一个 ${START} 在前、一个 ${END} 在后（或两个都删掉，让 render 在文件末尾追加自动区），再重新运行 render。`
+    const rest = changed.length ? `其余文件已更新：${changed.join('、')}。` : '其余文件没有变化。'
+    throw new EngError('render_markers_invalid', `${problems.map((p) => p.detail).join('；')}。${fix}${rest}`, 1, { files, changed, problems })
+  }
+  return { files, changed }
 }

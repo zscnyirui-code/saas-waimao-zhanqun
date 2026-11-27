@@ -37,9 +37,9 @@ description: 恢复本项目的开发状态并继续未完成的任务。新会�
    | `checkpoint.ok` 为假 | 用 `checkpoint` 技能补一个新的检查点；旧的坏检查点不要删 |
    | `env.diffs` / `env.missing` 不为空，或 `services.fresh` 为假 | 用 `environment-recovery` 技能 |
    | `db` 里的迁移版本与 `packages/db/migrations/` 对不上 | 用 `database-recovery` 技能 |
-   | `figma.files` 不为空且接下来要做设计 | 用 `figma-state-recovery` 技能 |
+   | 接下来要做 Figma 设计、恢复并补登记，或按 Figma 稿实现界面 | 用 `figma-state-recovery` 技能核对真实文件，即使 `figma.files` 为空 |
 
-4. **恢复任务队列并开工。** `node tools/eng/cli.mjs next` 给出就绪任务和可接续的任务（`interrupted`、`failed` 排在前面考虑）。选依赖已满足、优先级最高的一个，用 `task-continuation` 技能继续。
+4. **恢复任务并开工。** 用户要求继续时，从 `HANDOVER.md` 顶部人工交接的下一步开始，核对任务备注与适用的依赖。有具体新指令时按本轮指令执行。当前交接没有可推进事项时，用 `node tools/eng/cli.mjs next` 查看就绪和可接续的任务，再用 `task-continuation` 继续。
 
 5. **给所有者一段话的汇报**：现在在哪个阶段、发现并处理了什么、接着做哪个任务、有没有新的待批事项。然后直接干，不等回复。
 

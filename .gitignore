@@ -17,9 +17,15 @@ coverage/
 .cache/
 
 # --- 环境变量与密钥：只允许提交模板 ---
+# 与 tools/eng/lib/secret-paths.mjs 的 SECRET_GITIGNORE_LINES 逐条对应（有测试核对）；检查点与备份也按那份清单排除这些文件
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
 
 # --- 工程状态系统的瞬时文件（锁、运行时心跳），其余 .eng/ 内容必须入库 ---
 .eng/runtime/
@@ -35,3 +41,6 @@ playwright-report/
 test-results/
 *.log
 !.eng/evidence/*.log
+
+# --- 测试运行器的本地结果缓存 ---
+.vitest/

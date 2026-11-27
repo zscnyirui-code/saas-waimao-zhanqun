@@ -17,6 +17,11 @@ if (sep < 0 || sep === argv.length - 1) {
 }
 const flags = new Set(argv.slice(0, sep))
 const cmd = argv.slice(sep + 1)
+// 这里注入的是本机开发库的连接信息（含只给本机用的全功能登录角色 app_login），只用于本机档位
+if ((process.env.APP_PROFILE ?? 'local') !== 'local') {
+  process.stderr.write(`APP_PROFILE 是 ${process.env.APP_PROFILE}：这个工具只注入本机开发库的连接信息，只用于 APP_PROFILE=local\n`)
+  process.exit(2)
+}
 
 let secrets
 try {
@@ -30,6 +35,9 @@ const db = process.env.PGDATABASE || 'platform'
 const url = (user, pw, name = db) => `postgres://${user}:${encodeURIComponent(pw)}@127.0.0.1:${port}/${name}`
 const env = {
   ...process.env,
+  // 显式给出本机档位：全功能入口 all（connectFromEnv）与迁移脚本给 app_login 设口令，都只认显式的 APP_PROFILE=local，
+  // 没写就按线上处理（迁移脚本会把 app_login 设成 NOLOGIN）
+  APP_PROFILE: 'local',
   PGPORT: port,
   // 应用用的登录角色（全功能的那个，只在本机和测试里用）
   DATABASE_URL: url('app_login', secrets.pg_app_password),

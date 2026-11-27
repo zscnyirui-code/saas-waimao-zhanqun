@@ -38,7 +38,19 @@ export function initialState() {
   }
 }
 
-export const depsSatisfied = (state, task) => task.deps.every((d) => state.tasks[d] && DONE.has(state.tasks[d].status))
+/** 只取对象自己的属性：ID 是 constructor、toString 之类的名字时不能命中 Object.prototype */
+const own = (obj, key) => (obj != null && key != null && Object.hasOwn(obj, key) ? obj[key] : undefined)
+
+export const depsSatisfied = (state, task) => task.deps.every((d) => DONE.has(own(state.tasks, d)?.status))
+
+/**
+ * rid 是不是任务 t 当前有效的通过证据（规格 §4.1 规则 2）：记录存在、属于 t（TestRun.task 等于 t.id）、
+ * result=pass、记录时间不早于 t 最近一次进入 in_progress 的时间。
+ */
+export function isValidPassEvidence(state, t, rid) {
+  const r = own(state.tests, rid)
+  return !!r && r.task === t.id && r.result === 'pass' && (!t.in_progress_since || r.recorded_at >= t.in_progress_since)
+}
 
 /** 自动就绪：依赖全部通过的 pending → ready；依赖不满足的 ready → pending */
 function recomputeReadiness(state, ts) {
@@ -92,13 +104,14 @@ export function applyEvent(state, ev) {
     case 'task.added': {
       state.tasks[d.id] = {
         id: d.id, title: d.title, kind: d.kind || 'feature', priority: d.priority || 'P2', status: 'pending',
-        deps: d.deps || [], module: d.module, line: d.line, fps: d.fps || [], accept: d.accept, parent: d.parent,
+        // 数组复制一份：状态不能与事件对象共用数组，否则后续的 push 会改到事件，同一批事件重放第二次就不一样了
+        deps: [...(d.deps || [])], module: d.module, line: d.line, fps: [...(d.fps || [])], accept: d.accept, parent: d.parent,
         created_at: ts, updated_at: ts, attempts: 0, notes: [], evidence: [],
       }
       break
     }
     case 'task.status': {
-      const t = state.tasks[d.id]
+      const t = own(state.tasks, d.id)
       if (!t) break
       setStatus(t, d.to, ts, d)
       if (d.forced) t.last_forced = { at: ts, to: d.to, reason: d.reason }
@@ -106,19 +119,19 @@ export function applyEvent(state, ev) {
       break
     }
     case 'task.claimed': {
-      const t = state.tasks[d.id]
+      const t = own(state.tasks, d.id)
       if (!t) break
       setStatus(t, 'in_progress', ts, { agent: d.agent })
       break
     }
     case 'task.interrupted': {
-      const t = state.tasks[d.id]
+      const t = own(state.tasks, d.id)
       if (!t) break
       setStatus(t, 'interrupted', ts, { reason: d.reason })
       break
     }
     case 'task.noted': {
-      const t = state.tasks[d.id]
+      const t = own(state.tasks, d.id)
       if (!t) break
       t.notes.push({ ts, actor: ev.actor, text: d.text })
       if (t.notes.length > 20) t.notes.splice(0, t.notes.length - 20)
@@ -126,28 +139,28 @@ export function applyEvent(state, ev) {
       break
     }
     case 'task.dep_added': {
-      const t = state.tasks[d.id]
-      if (t && !t.deps.includes(d.dep)) t.deps.push(d.dep)
+      const t = own(state.tasks, d.id)
+      if (t && !t.deps.includes(d.dep)) t.deps = [...t.deps, d.dep]
       break
     }
     case 'task.dep_removed': {
-      const t = state.tasks[d.id]
+      const t = own(state.tasks, d.id)
       if (t) t.deps = t.deps.filter((x) => x !== d.dep)
       break
     }
     case 'task.patched': {
-      const t = state.tasks[d.id]
+      const t = own(state.tasks, d.id)
       if (t) Object.assign(t, d.patch, { updated_at: ts })
       break
     }
     case 'agent.registered': {
-      const prev = state.agents[d.id]
+      const prev = own(state.agents, d.id)
       state.agents[d.id] = {
         id: d.id, role: d.role, task: d.task, session: ev.session, boot: d.boot, branch: d.branch, worktree: d.worktree,
         files: d.files || [], expects: d.expects, accept: d.accept, status: 'active',
         registered_at: prev?.registered_at || ts, heartbeat_at: ts,
       }
-      const t = state.tasks[d.task]
+      const t = own(state.tasks, d.task)
       if (t && (d.branch || d.worktree)) {
         if (d.branch) t.branch = d.branch
         if (d.worktree) t.worktree = d.worktree
@@ -155,7 +168,7 @@ export function applyEvent(state, ev) {
       break
     }
     case 'agent.heartbeat': {
-      const a = state.agents[d.id]
+      const a = own(state.agents, d.id)
       if (a) {
         a.heartbeat_at = ts
         if (d.note) a.last_note = d.note
@@ -163,7 +176,7 @@ export function applyEvent(state, ev) {
       break
     }
     case 'agent.finished': {
-      const a = state.agents[d.id]
+      const a = own(state.agents, d.id)
       if (a) {
         a.status = d.result
         a.finished_at = ts
@@ -175,20 +188,20 @@ export function applyEvent(state, ev) {
       const r = d.run
       state.tests[r.id] = { ...r, recorded_at: ts }
       state.counters.TR = Math.max(state.counters.TR, Number(r.id.slice(3)))
-      const t = state.tasks[r.task]
+      const t = own(state.tasks, r.task)
       if (t && !t.evidence.includes(r.id)) t.evidence.push(r.id)
       break
     }
     case 'req.imported': {
       for (const u of d.upserts || []) {
-        const prev = state.requirements[u.id]
+        const prev = own(state.requirements, u.id)
         if (prev) Object.assign(prev, { title: u.title, module: u.module, module_name: u.module_name, domain: u.domain, line: u.line, release: u.release, this_round: u.this_round, updated_at: ts })
         else state.requirements[u.id] = { ...u, status: u.this_round ? 'planned' : 'deferred', code: [], tests: [], evidence: [], updated_at: ts }
       }
       break
     }
     case 'req.updated': {
-      const r = state.requirements[d.id]
+      const r = own(state.requirements, d.id)
       if (!r) break
       if (d.status) r.status = d.status
       if (d.task !== undefined) r.task = d.task
@@ -204,7 +217,7 @@ export function applyEvent(state, ev) {
       break
     }
     case 'blocker.resolved': {
-      const b = state.blockers[d.id]
+      const b = own(state.blockers, d.id)
       if (b) Object.assign(b, { status: 'resolved', resolved_at: ts, resolution: d.resolution })
       break
     }
@@ -214,7 +227,7 @@ export function applyEvent(state, ev) {
       break
     }
     case 'checkpoint.updated': {
-      const c = state.checkpoints[d.id]
+      const c = own(state.checkpoints, d.id)
       if (c) Object.assign(c, { sha256: d.sha256, write_error: d.write_error ?? null, commit_requested: d.commit_requested ?? c.commit_requested, wip_requested: d.wip_requested ?? c.wip_requested })
       break
     }
@@ -224,7 +237,7 @@ export function applyEvent(state, ev) {
     }
     case 'figma.upserted': {
       const bucket = state.figma[FIGMA_KINDS[d.kind]]
-      if (bucket) bucket[d.id] = { ...(bucket[d.id] || {}), ...d.obj, id: d.id, updated_at: ts }
+      if (bucket) bucket[d.id] = { ...(own(bucket, d.id) || {}), ...d.obj, id: d.id, updated_at: ts }
       break
     }
     case 'figma.removed': {

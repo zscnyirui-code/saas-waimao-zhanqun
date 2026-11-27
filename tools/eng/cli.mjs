@@ -7,7 +7,7 @@ import { gitSummary } from './lib/git.mjs'
 import * as rec from './lib/records.mjs'
 import { recover, reportText } from './lib/recover.mjs'
 import { render } from './lib/render.mjs'
-import { initProject, loadState, makeCtx, readEvents, readProject } from './lib/store.mjs'
+import { ensureInitialized, hasPriorState, initProject, loadState, makeCtx, readEvents, readProject } from './lib/store.mjs'
 import * as tk from './lib/tasks.mjs'
 import { deriveStateReadOnly } from './lib/readonly.mjs'
 import { assertId, EngError, fail, intOpt, parseArgs, reqOpt, usage } from './lib/util.mjs'
@@ -30,7 +30,15 @@ const HELP = `用法：node tools/eng/cli.mjs <命令> [参数] [--json] [--root
 
 规格见 docs/engineering/ENG-STATE-SPEC.md`
 
-/** 每个处理函数返回 { data, text?, exitCode? } */
+/**
+ * 校验类命令（verify / audit / checkpoint verify / backup verify）的结果：没过时退出码 5，
+ * --json 的外层信封 ok:false 并带 error（§1），校验结果仍原样放在 data 里（problems 照常可读）。
+ */
+function checked(r, code, message, text) {
+  return r.ok ? { data: r, text } : { data: r, text, exitCode: 5, error: { code, message } }
+}
+
+/** 每个处理函数返回 { data, text?, exitCode?, error? }；带 error 时 --json 输出 {ok:false,error,data} */
 async function dispatch(ctx, pos, o, rest) {
   const [c1, c2, c3, c4, c5] = pos
   const sub = (list) => { if (!list.includes(c2)) throw usage(`用法：${c1} ${list.join('|')}`) }
@@ -41,6 +49,8 @@ async function dispatch(ctx, pos, o, rest) {
     }
     case 'project': {
       sub(['show', 'set'])
+      // project.json 丢了而原来的状态还在：退出码 3、提示 recover / repair，不能说成“还没有初始化”把人引去 init（§10）
+      ensureInitialized(ctx)
       if (c2 === 'show') {
         const p = readProject(ctx)
         if (!p) throw fail('project_missing', '还没有初始化')
@@ -136,7 +146,7 @@ async function dispatch(ctx, pos, o, rest) {
         if (!id) throw fail('not_found', '还没有检查点')
         assertId(id, '检查点 ID')
         const r = cp.checkpointVerify(ctx, id)
-        return { data: r, text: r.ok ? `检查点 ${id} 完好${r.drift ? `；之后的提交 ${r.drift.commits_since ?? '未知'} 个，未提交文件 ${r.drift.dirty_files} 个` : ''}` : `检查点 ${id} 校验未通过：\n${problemsText(r.problems)}`, exitCode: r.ok ? 0 : 5 }
+        return checked(r, 'checkpoint_verify_failed', `检查点 ${id} 校验未通过（${r.problems.length} 处）`, r.ok ? `检查点 ${id} 完好${r.drift ? `；之后的提交 ${r.drift.commits_since ?? '未知'} 个，未提交文件 ${r.drift.dirty_files} 个` : ''}` : `检查点 ${id} 校验未通过：\n${problemsText(r.problems)}`)
       }
       if (!c3) throw usage(`用法：checkpoint ${c2} <CP>`)
       assertId(c3, '检查点 ID')
@@ -147,15 +157,16 @@ async function dispatch(ctx, pos, o, rest) {
     }
     case 'verify': {
       const r = verify(ctx)
-      return { data: r, text: r.ok ? `状态文件完好：${r.events} 条事件${r.warnings.length ? `\n提示：\n${problemsText(r.warnings)}` : ''}` : `状态文件有问题：\n${problemsText(r.problems)}\n运行 repair 修复。`, exitCode: r.ok ? 0 : 5 }
+      return checked(r, 'verify_failed', `状态文件有 ${r.problems.length} 处问题，运行 repair 修复`, r.ok ? `状态文件完好：${r.events} 条事件${r.warnings.length ? `\n提示：\n${problemsText(r.warnings)}` : ''}` : `状态文件有问题：\n${problemsText(r.problems)}\n运行 repair 修复。`)
     }
     case 'repair': {
       const r = repair(ctx, o)
-      return { data: r, text: r.actions.length ? `已修复：\n${r.actions.map((a) => `  - ${a}`).join('\n')}` : '没有需要修复的地方。' }
+      const left = r.remaining_problems?.length ? `\n仍有问题（repair 管不了，需要手工处理）：\n${problemsText(r.remaining_problems)}` : ''
+      return { data: r, text: `${r.actions.length ? `已修复：\n${r.actions.map((a) => `  - ${a}`).join('\n')}` : left ? 'repair 没有可做的修复。' : '没有需要修复的地方。'}${left}` }
     }
     case 'audit': {
       const r = audit(ctx)
-      return { data: r, text: r.ok ? '状态记录与实际一致。' : `发现 ${r.problems.length} 处不一致：\n${problemsText(r.problems)}`, exitCode: r.ok ? 0 : 5 }
+      return checked(r, 'audit_failed', `状态记录与实际有 ${r.problems.length} 处不一致`, r.ok ? '状态记录与实际一致。' : `发现 ${r.problems.length} 处不一致：\n${problemsText(r.problems)}`)
     }
     case 'recover': {
       const r = recover(ctx, o)
@@ -185,9 +196,11 @@ async function dispatch(ctx, pos, o, rest) {
     }
     case 'backup': {
       sub(['create', 'list', 'verify', 'restore', 'prune'])
+      // 要读 project.json 的两个子命令：丢失时同样提示 recover / repair（§10）；verify、restore 用来取回状态，不拦
+      if (c2 === 'create' || c2 === 'prune') ensureInitialized(ctx)
       if (c2 === 'create') { const r = backup.backupCreate(ctx, o); return { data: r, text: `备份 ${r.backup.id} 已生成：${r.backup.dir}（${(r.backup.size / 1024).toFixed(0)} KB，${r.backup.has_db ? '含' : '不含'}数据库）${r.manifest.excluded_secrets.length ? `\n已排除密钥文件：${r.manifest.excluded_secrets.join('、')}` : ''}${r.manifest.notes.length ? `\n注意：${r.manifest.notes.join('；')}` : ''}` } }
       if (c2 === 'list') { const r = backup.backupList(ctx, o); return { data: r, text: r.backups.map((b) => `${b.id}  ${b.created_at}  ${b.exists ? '在' : '已不在磁盘上'}  ${b.dir}`).join('\n') || '还没有备份。' } }
-      if (c2 === 'verify') { const r = backup.backupVerify(ctx, c3); return { data: r, text: r.ok ? `备份完好（${r.files} 个文件）` : `备份校验未通过：\n${problemsText(r.problems)}`, exitCode: r.ok ? 0 : 5 } }
+      if (c2 === 'verify') { const r = backup.backupVerify(ctx, c3); return checked(r, 'backup_verify_failed', `备份校验未通过（${r.problems?.length ?? 0} 处）`, r.ok ? `备份完好（${r.files} 个文件）` : `备份校验未通过：\n${problemsText(r.problems)}`) }
       if (c2 === 'restore') { const r = backup.backupRestore(ctx, c3, o); return { data: r, text: `已恢复到 ${r.restored_to}；其中的状态文件${r.verify_ok ? '校验通过' : '校验未通过'}。原项目目录没有被改动。` } }
       const r = backup.backupPrune(ctx, o)
       return { data: r, text: `保留 ${r.kept} 份，删除 ${r.removed.length} 份。` }
@@ -207,20 +220,55 @@ async function dispatch(ctx, pos, o, rest) {
   }
 }
 
-/** 会话启动 Hook：只读、极快、永不失败 */
+/** 按会话续期任务锁；失败（目录不存在、没有权限等）一律不影响命令本身 */
+function renewQuietly(ctx, waitMs) {
+  try {
+    tk.renewSessionLocks(ctx, { waitMs })
+  } catch (e) {
+    if (process.env.ENG_DEBUG) process.stderr.write(`续期任务锁失败：${e?.message ?? e}\n`)
+  }
+}
+
+/** 会话启动 Hook：不写事件、极快、永不失败（本会话任务锁的续期在 main 里统一做） */
 function sessionStart(ctx) {
   try {
-    if (!fs.existsSync(ctx.p.project)) return { data: { initialized: false }, text: '[工程状态] 这个目录还没有初始化工程状态系统。' }
-    const project = readProject(ctx)
+    const projectLost = !fs.existsSync(ctx.p.project)
+    if (projectLost && !hasPriorState(ctx)) return { data: { initialized: false }, text: '[工程状态] 这个目录还没有初始化工程状态系统。' }
+    const L = []
+    const flags = {}
+    let project = null
+    if (projectLost) {
+      // project.json 丢了、原来的状态还在：这是状态损坏，不是没初始化——先 recover / repair，不要 init（§10、§12）
+      flags.project_missing = true
+      L.push('[工程状态] ⚠ .eng/project.json 丢失，但 .eng/ 里原来的状态还在：这是状态损坏，不是没初始化。先运行 node tools/eng/cli.mjs recover（会尝试从 Git 或检查点取回）或 repair；不要运行 init——它会新建一份，丢掉原来的阶段、基线与备份配置。')
+    } else {
+      let why = null
+      try {
+        project = readProject(ctx)
+        if (!project || typeof project !== 'object' || Array.isArray(project)) why = '内容不是 JSON 对象'
+      } catch (e) {
+        why = e.message
+      }
+      if (why) {
+        project = null
+        flags.project_unparseable = true
+        L.push(`[工程状态] ⚠ .eng/project.json 已损坏（${why}）。先运行 node tools/eng/cli.mjs recover 或 repair（能从 Git 或检查点取回就取回）；不要运行 init。`)
+      }
+    }
     const ev = readEvents(ctx)
-    if (ev.broken) return { data: { initialized: true, corrupted: true }, text: `[工程状态] ⚠ 事件日志损坏（${ev.broken.detail}）。先运行：node tools/eng/cli.mjs repair` }
+    if (ev.broken) {
+      L.push(`[工程状态] ⚠ 事件日志损坏（${ev.broken.detail}）。先运行：node tools/eng/cli.mjs repair`)
+      return { data: { initialized: true, corrupted: true, ...flags }, text: L.join('\n') }
+    }
     const state = deriveStateReadOnly(ctx, ev.events)
     const counts = {}
     const tasks = Object.values(state.tasks)
     for (const t of tasks) counts[t.status] = (counts[t.status] || 0) + 1
     const g = gitSummary(ctx.root, { maxFiles: 5 })
     const cpId = cp.latestCheckpointId(state)
-    const L = [`[工程状态] ${project?.name} · 需求基线 ${project?.baseline?.version ?? '—'} · 阶段 ${project?.phase ?? '—'}`]
+    // project.json 读不到时，项目名取事件日志第一条 project.init 记的
+    const name = project?.name ?? ev.events.find((e) => e.type === 'project.init')?.data?.name ?? '（项目信息缺失）'
+    L.push(`[工程状态] ${name} · 需求基线 ${project?.baseline?.version ?? '—'} · 阶段 ${project?.phase ?? '—'}`)
     L.push(`任务：${Object.entries(counts).map(([k, n]) => `${STATUS_ZH[k] ?? k} ${n}`).join('，') || '（空）'}`)
     const active = tasks.filter((t) => ['in_progress', 'under_review', 'testing', 'interrupted'].includes(t.status))
     if (active.length) L.push(`上次未收尾的任务：${active.slice(0, 8).map((t) => `${t.id}（${STATUS_ZH[t.status]}）`).join('、')}`)
@@ -228,8 +276,10 @@ function sessionStart(ctx) {
     if (g.available && g.dirty) L.push(`工作区有 ${g.changed_count} 个未提交的文件。`)
     const open = Object.values(state.blockers).filter((b) => b.status === 'open').length
     if (open) L.push(`有 ${open} 个阻塞项等所有者处理（见 BLOCKERS.md）。`)
-    L.push('→ 新会话先恢复，不要重新规划：使用 project-recovery 技能，或运行 `node tools/eng/cli.mjs recover`，然后按它给出的“下一步”继续。')
-    return { data: { initialized: true, counts, checkpoint_latest: cpId, dirty: g.dirty }, text: L.join('\n') }
+    L.push(project
+      ? '→ 新会话先恢复，不要重新规划：使用 project-recovery 技能，或运行 `node tools/eng/cli.mjs recover`，然后按它给出的“下一步”继续。'
+      : '→ 先按上面的提示运行 `node tools/eng/cli.mjs recover` 取回 project.json，再按它给出的“下一步”继续；不要重新规划，也不要 init。')
+    return { data: { initialized: true, ...flags, counts, checkpoint_latest: cpId, dirty: g.dirty }, text: L.join('\n') }
   } catch (e) {
     return { data: { initialized: true, error: e.message }, text: `[工程状态] 读取失败：${e.message}。请运行 node tools/eng/cli.mjs verify` }
   }
@@ -245,8 +295,14 @@ async function main() {
       return 0
     }
     const ctx = makeCtx(opts)
+    // 本会话的任务锁随任何命令自动续期（§5）；会话启动 Hook 要 1 秒内返回，只等很短的时间
+    const hook = pos[0] === 'session' && pos[1] === 'start'
+    const started = Date.now()
+    renewQuietly(ctx, hook ? 300 : 2000)
     const r = await dispatch(ctx, pos, opts, rest)
-    if (json) process.stdout.write(`${JSON.stringify({ ok: true, data: r.data ?? {} })}\n`)
+    // 跑了很久的命令（test run、backup create 等）结束时再续一次
+    if (!hook && Date.now() - started > 60_000) renewQuietly(ctx, 2000)
+    if (json) process.stdout.write(`${JSON.stringify(r.error ? { ok: false, error: r.error, data: r.data ?? {} } : { ok: true, data: r.data ?? {} })}\n`)
     else if (r.text) process.stdout.write(`${r.text}\n`)
     return r.exitCode ?? 0
   } catch (e) {

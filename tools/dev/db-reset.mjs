@@ -55,9 +55,12 @@ psql('postgres', `CREATE DATABASE "${DB}" OWNER app_owner`)
 psql(DB, 'CREATE EXTENSION IF NOT EXISTS vector')
 process.stdout.write(`${before === '1' ? '已删除并重建' : '已新建'}数据库 ${DB}\n`)
 
-// 迁移由不带超级权限的库所有者执行；超级用户的口令不交给迁移脚本
+// 迁移由不带超级权限的库所有者执行；超级用户的口令不交给迁移脚本。
+// APP_PROFILE=local 要显式给：迁移脚本只在本机档位下才给全功能的 app_login 设口令（并恢复它的 LOGIN），
+// 没写就按线上处理，会在动库之前拒绝（因为这里给了 PG_APP_PASSWORD）
 const menv = {
   ...process.env,
+  APP_PROFILE: 'local',
   DATABASE_OWNER_URL: `postgres://app_owner:${encodeURIComponent(secrets.pg_owner_password)}@127.0.0.1:${PORT}/${DB}`,
   PG_APP_PASSWORD: secrets.pg_app_password,
   PG_EDGE_PASSWORD: secrets.pg_edge_password,

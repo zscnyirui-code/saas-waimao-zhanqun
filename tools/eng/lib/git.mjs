@@ -46,6 +46,71 @@ export function changedFiles(root) {
   return r.status === 0 ? parsePorcelainZ(r.stdout) : []
 }
 
+/**
+ * 未提交改动的全部条目 [{x, y, path}]：x 是索引相对 HEAD 的状态，y 是工作区相对索引的状态（porcelain v1 的两个字符，
+ * 未跟踪为 '??'）。不截断、不配对改名（改名的两端各算一条），含未跟踪且未被忽略的文件；同一路径可能出现两条
+ * （例如 git rm --cached 之后的 'D ' 与 '??'）。env 可带 GIT_INDEX_FILE，按那个索引比较。
+ * 检查点用它找出要从 Git 写入里排除的密钥类路径；拿不到结果时抛错（宁可不写 Git，也不能不加过滤地 add -A）。
+ */
+export function statusEntries(root, { env } = {}) {
+  const r = git(root, ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames'], { env })
+  if (r.status !== 0) throw new Error(`git status 失败：${r.stderr || r.error?.message || `退出码 ${r.status}`}`)
+  const out = []
+  for (const entry of r.stdout.split('\0')) if (entry.length > 3) out.push({ x: entry[0], y: entry[1], path: entry.slice(3) })
+  return out
+}
+
+/** statusEntries 涉及的路径（去重） */
+export function statusPaths(root, { env } = {}) {
+  return [...new Set(statusEntries(root, { env }).map((e) => e.path))]
+}
+
+/**
+ * 索引里与 HEAD 不同的路径（没有 HEAD 时是索引里的全部路径）。env 可带 GIT_INDEX_FILE 指向临时索引。
+ * deletions:false 时不列删除（--diff-filter=d），只列新增、修改、类型变化这些会往 Git 里写内容的条目。
+ */
+export function stagedPaths(root, { env, deletions = true } = {}) {
+  const r = git(root, ['diff', '--cached', '--name-only', '-z', '--no-renames', ...(deletions ? [] : ['--diff-filter=d'])], { env })
+  if (r.status !== 0) throw new Error(`git diff --cached 失败：${r.stderr || r.error?.message || `退出码 ${r.status}`}`)
+  return r.stdout.split('\0').filter(Boolean)
+}
+
+/** 索引里是否有未解决的冲突条目（stage 1–3） */
+export function hasUnmerged(root) {
+  const r = git(root, ['ls-files', '--unmerged', '-z'])
+  return r.status === 0 && r.stdout.length > 0
+}
+
+const realOr = (p) => {
+  try { return fs.realpathSync(p) } catch { return path.resolve(p) }
+}
+
+/**
+ * dir 所在的 Git 工作树：{top, gitDir, commonDir, linked}，路径都解析过符号链接。
+ * linked=true 表示 linked worktree（git-dir 与 git-common-dir 不同）。不在任何工作树里时返回 null。
+ */
+export function worktreeOf(dir) {
+  const r = git(dir, ['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-dir', '--git-common-dir'])
+  if (r.status !== 0) return null
+  const [top, gitDir, commonDir] = r.stdout.split('\n').map((s) => s.trim())
+  if (!top || !gitDir || !commonDir) return null
+  const wt = { top: realOr(top), gitDir: realOr(gitDir), commonDir: realOr(commonDir) }
+  return { ...wt, linked: wt.gitDir !== wt.commonDir }
+}
+
+/** 引用里已经用过的最大编号：在 patterns 指定的命名空间里找名字以 <prefix>-<数字> 结尾的引用 */
+export function maxRefNumber(root, patterns, prefix) {
+  const r = git(root, ['for-each-ref', '--format=%(refname)', ...patterns])
+  if (r.status !== 0) return 0
+  const re = new RegExp(`/${prefix}-(\\d+)$`)
+  let max = 0
+  for (const line of r.stdout.split('\n')) {
+    const m = re.exec(line.trim())
+    if (m) max = Math.max(max, Number(m[1]))
+  }
+  return max
+}
+
 export function worktrees(root) {
   const r = git(root, ['worktree', 'list', '--porcelain'])
   if (r.status !== 0) return []

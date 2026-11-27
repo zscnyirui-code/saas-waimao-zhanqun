@@ -11,6 +11,7 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildAppEnv } from './app-env.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const DATA = path.join(ROOT, '.data')
@@ -60,17 +61,22 @@ const BOUND_KEYS = ['pg_superuser_password', 'field_encryption_key']
 const SECRET_KEYS = ['pg_superuser_password', 'pg_owner_password', 'pg_app_password', 'pg_edge_password', 'pg_admin_password', 'pg_ops_password', 'pg_worker_password', 'session_secret', 'field_encryption_key']
 function loadSecrets() {
   let s = {}
-  if (fs.existsSync(SECRETS)) {
+  // secrets.json 不进备份（docs/SECURITY.md 第 3 节）：报错只能让人修好它，或换回所有者离线另存的那份
+  const OFFLINE = '这个文件不在任何备份里：请修好它，或换回你离线另存的那份（见 docs/SECURITY.md 第 3 节）'
+  const present = fs.existsSync(SECRETS)
+  if (present) {
     // 文件在、却读不出来：绝不能当它不存在而整份重新生成——那会让已有的数据库连不上、已加密的字段再也解不开
     try { s = JSON.parse(fs.readFileSync(SECRETS, 'utf8')) } catch (e) {
-      throw new Error(`.data/secrets.json 存在但读不出来或不是合法的 JSON（${e.message}）。请修好它或从备份恢复；本进程不会覆盖它。`)
+      throw new Error(`.data/secrets.json 存在但读不出来或不是合法的 JSON（${e.message}）。本进程不会覆盖它。${OFFLINE}。`)
     }
-    if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error('.data/secrets.json 的内容不是一个对象。请修好它或从备份恢复；本进程不会覆盖它。')
+    if (!s || typeof s !== 'object' || Array.isArray(s)) throw new Error(`.data/secrets.json 的内容不是一个对象。本进程不会覆盖它。${OFFLINE}。`)
   }
   const clusterExists = fs.existsSync(path.join(PG_DATA, 'PG_VERSION'))
   const lost = BOUND_KEYS.filter((k) => !s[k])
   if (clusterExists && lost.length) {
-    throw new Error(`数据库目录 .data/pg 已经存在，但 .data/secrets.json 里缺少 ${lost.join('、')}。这些值不能重新生成（旧数据会连不上或解不开）：请从备份恢复 secrets.json。`)
+    const what = present ? `.data/secrets.json 里缺少 ${lost.join('、')}` : '.data/secrets.json 不见了'
+    throw new Error(`数据库目录 .data/pg 已经存在，但 ${what}。${lost.join('、')} 不能重新生成（旧数据会连不上或解不开），本进程不会凭空生成新的 secrets.json。` +
+      `secrets.json 不在任何备份里：请放回你离线另存的那份；没有另存的话，按 docs/SECURITY.md 第 3 节重设数据库超级用户口令，已加密的字段将无法解密。`)
   }
   let changed = false
   for (const k of SECRET_KEYS) {
@@ -214,7 +220,8 @@ function runMigrations(secrets) {
   const s = svc('migrate', 'job')
   if (!fs.existsSync(script)) { s.status = 'skipped'; s.detail = 'packages/db 还没有迁移脚本'; return true }
   // 迁移只拿到库所有者的连接串和各登录角色的口令；超级用户的口令不给它
-  const env = { ...process.env, DATABASE_OWNER_URL: `postgres://app_owner:${encodeURIComponent(secrets.pg_owner_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
+  // APP_PROFILE=local 要显式给：迁移脚本只在本机档位下才给全功能的 app_login 设口令，没写就按线上处理（禁止它登录）
+  const env = { ...process.env, APP_PROFILE: 'local', DATABASE_OWNER_URL: `postgres://app_owner:${encodeURIComponent(secrets.pg_owner_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
     PG_APP_PASSWORD: secrets.pg_app_password, PG_EDGE_PASSWORD: secrets.pg_edge_password, PG_ADMIN_PASSWORD: secrets.pg_admin_password,
     PG_OPS_PASSWORD: secrets.pg_ops_password, PG_WORKER_PASSWORD: secrets.pg_worker_password }
   for (const k of ['DATABASE_URL', 'PLATFORM_DB_ONLY_RANGE', 'PGPASSWORD']) env[k] = undefined
@@ -242,13 +249,6 @@ function runMigrations(secrets) {
 }
 
 // ---------- 应用进程 ----------
-const DB_LOGINS = {
-  edge: { role: 'app_login_edge', secret: 'pg_edge_password' },
-  admin: { role: 'app_login_admin', secret: 'pg_admin_password' },
-  ops: { role: 'app_login_ops', secret: 'pg_ops_password' },
-  worker: { role: 'app_login_worker', secret: 'pg_worker_password' },
-  all: { role: 'app_login', secret: 'pg_app_password' },
-}
 function loadApps() {
   try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')).apps || [] } catch { return [] }
 }
@@ -256,14 +256,11 @@ function startApp(def, secrets) {
   const cwd = path.join(ROOT, def.cwd || '.')
   const s = svc(def.name, 'app', { port: def.port, url: `http://localhost:${def.port}${def.path || '/'}` })
   if (!fs.existsSync(path.join(cwd, 'package.json'))) { s.status = 'skipped'; s.detail = `${def.cwd} 还不存在`; return }
-  const env = { ...process.env, NODE_ENV: 'development', NEXT_TELEMETRY_DISABLED: '1', TURBO_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1',
-    APP_PROFILE: 'local', PORT: String(def.port), PGPORT: String(PGPORT),
-    SESSION_SECRET: secrets.session_secret, FIELD_ENCRYPTION_KEY: secrets.field_encryption_key, ...(def.env || {}) }
-  // 每类进程用自己的登录角色连库（packages/db/src/connect.ts 的 DB_ENTRIES）；不需要数据库的应用不给连接串
-  const login = DB_LOGINS[def.db]
-  if (def.db && !login) { s.status = 'failed'; s.detail = `stack.config.json 里 ${def.name} 的 db 写法不对：${def.db}`; return }
-  if (login) { env.DB_ENTRY = def.db; env.DATABASE_URL = `postgres://${login.role}:${encodeURIComponent(secrets[login.secret])}@127.0.0.1:${PGPORT}/${DB_NAME}` }
-  for (const k of ['DATABASE_OWNER_URL', 'PGPASSWORD']) env[k] = undefined
+  // 环境变量与 run-app.mjs 共用 app-env.mjs 的 buildAppEnv：每类进程用自己的登录角色连库，不需要数据库的应用不给连接串，
+  // 库所有者连接串与超级用户口令绝不交给应用
+  const built = buildAppEnv({ baseEnv: process.env, def, secrets, pgPort: PGPORT, dbName: DB_NAME })
+  if (!built.ok) { s.status = 'failed'; s.detail = built.message; return }
+  const env = built.env
   const launch = () => {
     const p = spawn(def.cmd, def.args || [], { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] })
     s.proc = p; s.pid = p.pid; s.started_at = now(); s.status = 'starting'

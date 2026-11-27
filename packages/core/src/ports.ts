@@ -188,4 +188,9 @@ export interface PageQuery {
   /** 1 到 100 */
   limit?: number
 }
-export const clampLimit = (limit: number | undefined, fallback = 20): number => Math.min(100, Math.max(1, Math.trunc(limit ?? fallback)))
+/** 分页大小收敛到 1 到 100 的整数（docs/API.md §3）。不是数（例如查询参数 "abc" 转出来的 NaN）时用默认值。 */
+export const clampLimit = (limit: number | undefined, fallback = 20): number => {
+  const pick = (v: unknown): number | null => (typeof v === 'number' && !Number.isNaN(v) ? v : null)
+  const n = pick(limit) ?? pick(fallback) ?? 20
+  return Math.min(100, Math.max(1, Math.trunc(n)))
+}

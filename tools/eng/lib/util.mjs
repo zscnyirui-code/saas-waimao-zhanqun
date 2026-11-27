@@ -19,8 +19,19 @@ const ID_RE = /^[A-Za-z0-9._-]+$/
 
 export function assertId(v, what = 'ID') {
   if (typeof v !== 'string' || !ID_RE.test(v)) throw usage(`${what} 不合法：只能包含字母、数字、点、下划线、连字符`, 'invalid_id')
+  // __proto__ 赋值到普通对象上会改掉它的原型，不能当 ID（constructor、toString 之类按普通 ID 处理，取值一律走 getOwn）
+  if (v === '__proto__') throw usage(`${what} 不合法：__proto__ 是保留名`, 'invalid_id')
   return v
 }
+
+/**
+ * 按键取对象自己的属性；键不存在（含原型链上的 constructor、toString 等）返回 undefined。
+ * 状态里的 tasks、agents、tests、checkpoints、requirements 都是普通对象，凡是按用户给的 ID 取值都要用它。
+ */
+export const getOwn = (obj, key) => (obj != null && key != null && Object.hasOwn(obj, key) ? obj[key] : undefined)
+
+/** 随机令牌（锁文件里用来认人） */
+export const randomToken = () => crypto.randomBytes(16).toString('hex')
 
 /** 键递归排序后序列化，不加空白 */
 export function canonical(x) {

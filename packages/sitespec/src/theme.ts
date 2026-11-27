@@ -43,15 +43,18 @@ export const themeTokensSchema = z.strictObject({
 })
 export type ThemeTokens = z.infer<typeof themeTokensSchema>
 
+/** R1 内置的两个行业。行业是数据（行业包的键），不是写死的枚举：B6 要求“不改代码、只加数据就能跑通第三个行业”（裁定 R-024） */
 export const INDUSTRIES = ['lighting', 'small_appliance'] as const
-export type Industry = (typeof INDUSTRIES)[number]
+export type Industry = string
+/** 行业键的写法：小写字母开头，小写字母、数字、下划线，2 到 40 位。是否真有这个行业包，由行业包注册表核对 */
+export const industryKeySchema = z.string().regex(/^[a-z][a-z0-9_]{1,39}$/, 'industry must be a lower-case key such as lighting')
 
 export const themeSchema = z.strictObject({
   /** 例如 lighting-studio */
   id: z.string().regex(/^[a-z][a-z0-9-]{2,39}$/),
   version: z.number().int().positive(),
   name: z.strictObject({ 'zh-CN': z.string().min(1).max(40), en: z.string().min(1).max(40) }),
-  industry: z.enum(INDUSTRIES),
+  industry: industryKeySchema,
   tokens: themeTokensSchema,
   /** 版式：这些决定页面骨架，三套主题在这里必须各不相同 */
   layout: z.strictObject({
@@ -72,14 +75,21 @@ export const themeOverridesSchema = z.strictObject({
 })
 export type ThemeOverrides = z.infer<typeof themeOverridesSchema>
 
+/** 只留下真正给了值的覆盖项：编辑器里把某个颜色“恢复默认”时，表单状态里这一项是 undefined，不能把主题的值抹掉 */
+const definedOnly = <T extends object>(o: T | undefined): Partial<T> => (o ? (Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>) : {})
+
 export function applyOverrides(tokens: ThemeTokens, overrides: ThemeOverrides | undefined): ThemeTokens {
   if (!overrides) return tokens
-  return { ...tokens, color: { ...tokens.color, ...overrides.color }, font: { ...tokens.font, ...overrides.font } }
+  return { ...tokens, color: { ...tokens.color, ...definedOnly(overrides.color) }, font: { ...tokens.font, ...definedOnly(overrides.font) } }
 }
 
 // ---------------------------------------------------------------- 对比度
 
+const HEX6 = /^#[0-9a-fA-F]{6}$/
+
 function luminance(color: string): number {
+  // parseInt 会解析前缀（#00000g 读成黑色），所以先整串校验；不是 #rrggbb 就算不出来（NaN），调用方按不达标处理
+  if (typeof color !== 'string' || !HEX6.test(color)) return Number.NaN
   const channel = (i: number): number => {
     const c = Number.parseInt(color.slice(i, i + 2), 16) / 255
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
@@ -114,7 +124,11 @@ export function checkContrast(tokens: ThemeTokens): ContrastProblem[] {
   const out: ContrastProblem[] = []
   for (const [pair, fg, bg] of pairs) {
     const ratio = contrastRatio(fg, bg)
-    if (ratio < 4.5) out.push({ pair, ratio: Math.round(ratio * 100) / 100, required: 4.5 })
+    // 不是 #rrggbb 的颜色会算出 NaN：按不达标处理（“NaN < 4.5”为假，不能因此放过）
+    if (!(ratio >= 4.5)) {
+      // WCAG 对 1.4.3 的说明：算出的对比度不得四舍五入。报出的值向下截到两位小数，保证不达标时一定小于要求值（4.4999 报 4.49，不报 4.5）
+      out.push({ pair, ratio: Number.isNaN(ratio) ? 0 : Math.floor(ratio * 100) / 100, required: 4.5 })
+    }
   }
   return out
 }
