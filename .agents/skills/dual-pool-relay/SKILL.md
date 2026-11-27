@@ -7,7 +7,14 @@ description: Google Gemini 池与 Claude 池双池额度自动切换、自动接
 
 本仓库已在 `.agents/hooks.json` 与 `tools/eng/agy-relay.mjs` 内置**全自动双池切换 + 跨账号无感接力机制**，所有进度、测试锁与待办批次均落盘在仓库本地 `.eng/` 与 `HANDOVER.md`，不绑定任何单一会话或单一账号。
 
-## 1. 本账号双池自动切换（Google Gemini 池 ↔ Claude 池，零人工介入）
+## 0. 已知限制（2026-11-27 实测）
+
+- **钩子不能更换当前会话的模型。** 官方 hooks 只能注入消息、放行或阻止停止，改不了模型。当前会话要换池，得在界面里切换模型（切换后上下文不丢，`PreInvocation` 会继续注入交接）。
+- **钩子进程拿不到 `ANTIGRAVITY_LS_ADDRESS`。** 所以 `Stop` 钩子即使识别出额度耗尽，也无法新建接力会话。11/27 21:33 实测：识别出 Gemini 池耗尽并选定 Claude，但拉起失败。现在会如实记为 `RELAY_LAUNCH_FAILED`，不再误报“双池耗尽”。
+- **钩子拿不到额度百分比。** 面板上的剩余额度（如 7.9%）不在 hook 载荷里，主动预警只能按本会话 token 估算。
+- **真正可靠的自动接力是由 Agent 主动发起**：还有余量时，Agent 在自己的终端运行 `pnpm relay:switch -- --reason quota_low`（终端里有 LS 地址，实测能新建会话）。
+
+## 1. 本账号双池切换（Google Gemini 池 ↔ Claude 池）
 
 1. **自动被动兜底（`Stop` 钩子）**：
    - 每回合结束自动执行 `checkpoint save --if-changed`，确保无进度丢失。

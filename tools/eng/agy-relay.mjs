@@ -27,12 +27,12 @@ export const DEFAULT_DUAL_POOL_CONFIG = {
     google: {
       label: 'Google Gemini Pool',
       actor: 'gemini',
-      models: ['gemini-4-carbon-high', 'gemini-4-hydrogen-high', 'pro', 'flash'],
+      models: ['gemini-4-carbon-high', 'gemini-4-hydrogen-high', 'gemini-3.8-flash-high'],
     },
     claude: {
       label: 'Claude Pool (Antigravity 3P)',
       actor: 'claude',
-      models: ['claude-sonnet-5-5-high', 'claude-opus-4-6-thinking', 'claude-sonnet-4-6-thinking'],
+      models: ['claude-opus-5-5-medium', 'claude-sonnet-5-5-high', 'claude-opus-5-5-high'],
     },
   },
 }
@@ -363,7 +363,7 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
     const isNewSession = Boolean(payload.conversationId && payload.conversationId !== state.lastConversationId)
     // 跨账号切换或新开会话时：自动解除上一账号的 AWAITING_ACCOUNT_SWITCH 双池耗尽熔断，无缝恢复接力能力
     const nextExhausted = { ...(state.exhaustedPools || {}) }
-    if (isNewSession && state.status === 'AWAITING_ACCOUNT_SWITCH') {
+    if (isNewSession && (state.status === 'AWAITING_ACCOUNT_SWITCH' || state.status === 'RELAY_LAUNCH_FAILED')) {
       delete nextExhausted.google
       delete nextExhausted.claude
     }
@@ -503,7 +503,10 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
 
     saveRelayState(root, {
       ...intermediateState,
-      status: launchRes.ok ? 'RELAYED' : 'AWAITING_ACCOUNT_SWITCH',
+      // 钩子进程拿不到 ANTIGRAVITY_LS_ADDRESS 时无法新建会话：如实记为拉起失败，而不是误报“双池耗尽”
+      status: launchRes.ok ? 'RELAYED' : 'RELAY_LAUNCH_FAILED',
+      lastLaunchError: launchRes.ok ? null : (launchRes.error ?? 'launch_failed'),
+      pendingRelayTarget: launchRes.ok ? null : { pool: target.targetPool, model: target.targetModel },
       hopHistory,
       lastRelayAtIso: new Date(nowMs).toISOString(),
     })

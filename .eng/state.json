@@ -669,12 +669,36 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000036": {
+      "commit_requested": false,
+      "id": "CP-000036",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:29:04.086Z",
+      "seq": 703,
+      "sha256": "f5f503c50bd3fc33485b8c4306b7feff55b0da0f947352e8deda9c06ce375a35",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000037": {
+      "commit_requested": true,
+      "id": "CP-000037",
+      "note": "修正双池接力：Claude 模型ID、钩子拉起失败如实记录、补充已知限制说明",
+      "saved_at": "2026-11-27T21:36:04.534Z",
+      "seq": 704,
+      "sha256": "2bdd4503b158ba6aa72da6fbbf2990bba49096bf6c142d035368c2e51c6bc54b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 35,
+    "CP": 37,
     "TR": 63
   },
   "db": {
@@ -707,7 +731,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "176fd7afc590db1308c57c6bc4cd024784ef08b4084d1653dada221c0e405aa8",
+  "head": "efc74b3b2a14b4ee67f16b828452af93295b580c6010c6e6c056c5b657d354f7",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10497,7 +10521,7 @@
     }
   },
   "schema": 1,
-  "seq": 702,
+  "seq": 704,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
