@@ -1,0 +1,25 @@
+统一验收：20 个步骤（2026-11-27T18:43:26.684Z）
+  ✓ workspace:scripts  passed  0.0s
+  ✓ typecheck:core  passed  0.4s
+  ✓ typecheck:db  passed  0.1s
+  ✓ typecheck:i18n  passed  0.2s
+  ✓ typecheck:sitespec  passed  0.3s
+  ✓ typecheck:admin  passed  0.1s
+  ✓ lint  passed  0.2s
+  ✓ test:core  passed  0.9s
+  ✓ test:db  passed  24.6s
+  ✓ test:i18n  passed  0.3s
+  ✓ test:sitespec  passed  0.8s
+  ✓ test:admin  passed  0.2s
+  ✓ test:eng  passed  84.7s
+  ✓ test:gates  passed  12.1s
+  ✓ gate:license  passed  0.1s
+  ✓ gate:secrets  passed  0.3s
+  ✓ check:engineering  passed  1.2s
+  ✓ check:links  passed  0.0s
+  ✓ check:workflows  passed  0.1s
+  ✓ eng:verify  passed  0.1s
+
+结论：必过项全部通过（20/20）
+
+报告：.eng/runtime/accept/latest.md

@@ -2,13 +2,14 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改用 `eng req set …`。
 
-需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）。功能点共 647 个，本轮 596 个；已验证 0，已验收 0，本轮覆盖率 0.0%。
+需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）。功能点共 647 个，本轮 596 个；已验证 9，已验收 0，本轮覆盖率 1.5%。
 
 状态含义：计划中 → 开发中 → 已实现（代码写完，还没有通过的测试证据）→ 已验证（有通过的测试证据和真实存在的测试文件）→ 已验收（所有者或阶段验收确认）。
 
 | 状态 | 数量 |
 |---|---|
-| 计划中 | 596 |
+| 计划中 | 587 |
+| 已验证 | 9 |
 | 以后再做 | 51 |
 
 ## 按模块汇总
@@ -79,7 +80,7 @@
 | I6 | 可观测性、备份与安全工程 | 13 | 11 | 0 | 0 |
 | I7 | 平台官网与获客 | 13 | 5 | 0 | 0 |
 | I8 | 代理商与开放连接 |  | 4 | 0 | 0 |
-| J2 | 多模型协作规程 | 0 | 9 | 0 | 0 |
+| J2 | 多模型协作规程 | 0 | 9 | 9 | 0 |
 | J5 | 开源组件的选用与治理 | 0 | 15 | 0 | 0 |
 
 ## A1 注册与登录
@@ -1029,15 +1030,15 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| J2-01 | 唯一规格来源 | R1 | 计划中 |  |  |  |  |
-| J2-02 | 任务卡 | R1 | 计划中 |  |  |  |  |
-| J2-03 | 先写验收测试 | R1 | 计划中 |  |  |  |  |
-| J2-04 | 交叉评审 | R1 | 计划中 |  |  |  |  |
-| J2-05 | 分歧处理 | R1 | 计划中 |  |  |  |  |
-| J2-06 | 上下文包 | R1 | 计划中 |  |  |  |  |
-| J2-07 | 合并门禁 | R1 | 计划中 |  |  |  |  |
-| J2-08 | 不给真实数据 | R1 | 计划中 |  |  |  |  |
-| J2-09 | 方案汇总 | R1 | 计划中 |  |  |  |  |
+| J2-01 | 唯一规格来源 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-02 | 任务卡 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-03 | 先写验收测试 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-04 | 交叉评审 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-05 | 分歧处理 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-06 | 上下文包 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-07 | 合并门禁 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-08 | 不给真实数据 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
+| J2-09 | 方案汇总 | R1 | 已验证 | M-J2 | docs/engineering/MULTI-MODEL-COLLAB.md<br>tools/eng/collab.mjs | tools/eng/tests/m-j2-collab.test.mjs | TR-000053 |
 
 ## J5 开源组件的选用与治理
 

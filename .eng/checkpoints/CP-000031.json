@@ -1,0 +1,539 @@
+{
+  "actor": "gemini",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [
+    "M-J2"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "fa7094c6a12ed8a4ee63713deeef08cda6d2f12c",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "BLOCKERS.md",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": "docs/TRACEABILITY.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000012.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000013.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000014.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000015.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000016.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000017.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000018.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000019.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000020.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000021.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000022.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000023.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000024.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000025.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000026.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000027.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000028.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000029.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000030.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000018.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000019.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000020.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000021.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000022.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000023.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000024.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000025.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000026.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000027.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000028.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000029.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000030.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000031.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000032.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000033.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000034.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000035.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000036.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000037.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000038.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000039.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000040.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000041.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000042.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000043.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000044.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000045.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000046.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000047.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000048.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000049.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000050.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000051.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000052.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000053.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000054.log",
+        "status": "??"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/MULTI-MODEL-COLLAB.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/templates/cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/templates/task-card.md",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/collab.mjs",
+        "status": "??"
+      },
+      {
+        "path": "tools/eng/tests/m-j2-collab.test.mjs",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-Claude开发进度核对.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-Codex改动交接给Claude.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-ENG-03-恢复技能证据核对.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-ENG-04-会话Hooks证据核对.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-ENG-06-备份恢复证据核对.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-FRZ-09-Figma交付规则.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-Gemini完成M-J2与数据库审计及本地入库.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-商户后台健康接口自动化测试.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-基础验收与交接文档同步.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-工程状态测试夹具修正.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-27-模块开发工作流入口校正.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/总览.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/进行中/2026-11-27-Claude本地会话自动读取交接.html",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/进行中/2026-11-27-Claude额度恢复后续跑Figma.html",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000031",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/Users/shao/外贸站群",
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "fa7094c6a12ed8a4ee63713deeef08cda6d2f12c",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000031",
+  "note": "M-J2 多模型协作规程完成（TR-000053/54）、FRZ-03/04 审计与 41 条待定清单落盘、本地分批提交与三 AI 自动交接就绪",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "M-J1",
+      "ENG-09"
+    ]
+  },
+  "saved_at": "2026-11-27T20:03:33.120Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "nosession",
+  "sha256": "20a42b40b6a3b1bc00c60151a3c2db9646c18ad1d0176070341f6bcaa25c40cc",
+  "task": "M-J2",
+  "tasks": {
+    "blocked": [],
+    "counts": {
+      "completed": 3,
+      "in_progress": 4,
+      "passed": 1,
+      "pending": 76,
+      "ready": 2
+    },
+    "in_progress": [
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-08",
+        "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "M-J1",
+      "ENG-09"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000054",
+        "result": "pass",
+        "suite": "accept:after-m-j2",
+        "task": "M-J2"
+      },
+      {
+        "id": "TR-000053",
+        "result": "pass",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      },
+      {
+        "id": "TR-000051",
+        "result": "pass",
+        "suite": "accept:admin-health-and-recovery",
+        "task": "ENG-08"
+      },
+      {
+        "id": "TR-000050",
+        "result": "pass",
+        "suite": "recovery:backup-restore",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000049",
+        "result": "pass",
+        "suite": "recovery:hooks",
+        "task": "ENG-04"
+      },
+      {
+        "id": "TR-000048",
+        "result": "pass",
+        "suite": "recovery:skills",
+        "task": "ENG-03"
+      },
+      {
+        "id": "TR-000047",
+        "result": "pass",
+        "suite": "admin:health-contract",
+        "task": "FRZ-09"
+      },
+      {
+        "id": "TR-000046",
+        "result": "pass",
+        "suite": "docs:links-after-acceptance-sync",
+        "task": "ENG-09"
+      },
+      {
+        "id": "TR-000045",
+        "result": "pass",
+        "suite": "workflows:syntax-after-continuation-guide",
+        "task": "ENG-07"
+      }
+    ]
+  },
+  "trigger": "manual"
+}
