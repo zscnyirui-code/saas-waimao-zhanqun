@@ -10,6 +10,7 @@
 | 等待依赖 | 76 |
 | 进行中 | 4 |
 | 外部阻塞 | 1 |
+| 已通过 | 3 |
 | 已完成 | 8 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 0。
@@ -18,21 +19,24 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000043 | 2026-11-27T21:57:29.607Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000042 | 2026-11-27T21:51:49.964Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000041 | 2026-11-27T21:51:21.912Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000040 | 2026-11-27T21:50:37.998Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000039 | 2026-11-27T21:49:59.088Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000038 | 2026-11-27T21:36:21.400Z | turn_end |  | Antigravity(claude) 回合结束自动检查点 |
+| CP-000037 | 2026-11-27T21:36:04.534Z | manual |  | 修正双池接力：Claude 模型ID、钩子拉起失败如实记录、补充已知限制说明 |
+| CP-000036 | 2026-11-27T21:29:04.086Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000035 | 2026-11-27T21:28:10.684Z | manual |  | 标记 PKG-01..03 正式完成并刷新 TASKS/PROGRESS/HANDOVER 视图 |
 | CP-000034 | 2026-11-27T21:27:46.446Z | manual |  | 全自动完成第一至三批五个后端包(PKG-01..03, 294项测试)与Google+Claude双池/跨账号自动接力(30/30统一验收通过) |
-| CP-000033 | 2026-11-27T20:13:22.482Z | manual | ENG-09 | ENG-09 八份工程文档校准完成（TR-000055/57），M-J1 本机规范校验通过（TR-000056，待远端CI） |
-| CP-000032 | 2026-11-27T20:06:58.505Z | manual |  | 登记所有者确认 FRZ-04 41 条裁定全部按默认值并更新交接 |
-| CP-000031 | 2026-11-27T20:03:33.120Z | manual | M-J2 | M-J2 多模型协作规程完成（TR-000053/54）、FRZ-03/04 审计与 41 条待定清单落盘、本地分批提交与三 AI 自动交接就绪 |
-| CP-000030 | 2026-11-27T10:23:42.533Z | session_end |  | 会话结束自动保存 |
-| CP-000029 | 2026-11-26T08:05:50.678Z | turn_end |  | 回合结束自动保存 |
-| CP-000028 | 2026-11-26T04:45:12.204Z | turn_end |  | 回合结束自动保存 |
-| CP-000027 | 2026-11-26T03:57:21.798Z | pre_compact |  | 上下文压缩前自动保存 |
-| CP-000026 | 2026-11-26T03:03:32.899Z | turn_end |  | 回合结束自动保存 |
-| CP-000025 | 2026-11-26T01:12:36.335Z | pre_compact |  | 上下文压缩前自动保存 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000066 | 2026-11-27T21:59:03.152Z | PKG-06 | ai-gateway-h3-h4 | pass | ./packages/ai-gateway/node_modules/.bin/vitest run --root packages/ai-gateway |
+| TR-000065 | 2026-11-27T21:59:02.668Z | PKG-05 | adapters-wallet-ledger | pass | ./packages/adapters/node_modules/.bin/vitest run --root packages/adapters |
+| TR-000064 | 2026-11-27T21:59:02.136Z | PKG-04 | tenancy | pass | ./packages/tenancy/node_modules/.bin/vitest run --root packages/tenancy |
 | TR-000063 | 2026-11-27T21:21:31.399Z | PKG-03 | agy-dual-pool-relay | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/agy-relay.test.mjs |
 | TR-000062 | 2026-11-27T21:21:31.112Z | PKG-03 | adapters | pass | ./packages/adapters/node_modules/.bin/vitest run --root packages/adapters |
 | TR-000061 | 2026-11-27T21:21:30.649Z | PKG-02 | workflows | pass | ./packages/workflows/node_modules/.bin/vitest run --root packages/workflows |
@@ -40,7 +44,4 @@
 | TR-000059 | 2026-11-27T21:21:29.740Z | PKG-01 | guards | pass | ./packages/guards/node_modules/.bin/vitest run --root packages/guards |
 | TR-000058 | 2026-11-27T21:21:29.203Z | PKG-01 | industry-packs | pass | ./packages/industry-packs/node_modules/.bin/vitest run --root packages/industry-packs |
 | TR-000057 | 2026-11-27T20:13:00.315Z | ENG-09 | accept:after-eng09 | pass | env -u PLATFORM_DB_ONLY_RANGE TEST_DB=pglite node tools/accept/run.mjs |
-| TR-000056 | 2026-11-27T20:09:58.292Z | M-J1 | mj1:repo-conventions | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/m-j1-repo-spec.test.mjs |
-| TR-000055 | 2026-11-27T20:09:36.675Z | ENG-09 | eng09:docs-consistency | pass | /Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/eng-09-docs.test.mjs |
-| TR-000054 | 2026-11-27T20:02:13.276Z | M-J2 | accept:after-m-j2 | pass | env -u PLATFORM_DB_ONLY_RANGE TEST_DB=pglite node tools/accept/run.mjs |
 <!-- eng:auto:end -->

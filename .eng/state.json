@@ -693,13 +693,109 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000038": {
+      "commit_requested": false,
+      "id": "CP-000038",
+      "note": "Antigravity(claude) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:36:21.400Z",
+      "seq": 705,
+      "sha256": "22b7a94ad0eaee48e6a8a6ea2316f4bf48f22a8248ad2ce0062e2bc89115139a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000039": {
+      "commit_requested": false,
+      "id": "CP-000039",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:49:59.088Z",
+      "seq": 712,
+      "sha256": "f2617832490981d8e1ef8bc04f88aa83ce8eb73a0ea7da02753eb15a4681a0be",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000040": {
+      "commit_requested": false,
+      "id": "CP-000040",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:50:37.998Z",
+      "seq": 713,
+      "sha256": "7e37bbd05c8a7f429ccbc663f019bc62f76c108cc701628070b7e2f8dbb4f2bf",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000041": {
+      "commit_requested": false,
+      "id": "CP-000041",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:51:21.912Z",
+      "seq": 714,
+      "sha256": "1c5ece6fba218c3781388f43abf510c31e3f21ecb394140a5038de5424148d2b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000042": {
+      "commit_requested": false,
+      "id": "CP-000042",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:51:49.964Z",
+      "seq": 715,
+      "sha256": "d0b7e3711fb0d5272af913759a060275c9c3ecc6e7ed4d90ce44593e264af273",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000043": {
+      "commit_requested": false,
+      "id": "CP-000043",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T21:57:29.607Z",
+      "seq": 716,
+      "sha256": "40724bfb93ad985d7ff1c000ab81cee5ff5a24d86bc1a876c67c926d7602d6b8",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000044": {
+      "commit_requested": false,
+      "id": "CP-000044",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:00:58.752Z",
+      "seq": 736,
+      "sha256": "e93795c26a6f28ed58fb33633ac021f50065897af46670a7d61c5b611cd450c9",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000045": {
+      "commit_requested": true,
+      "id": "CP-000045",
+      "note": "全自动完成第四至六批纯后端核心引擎(PKG-04..06, 新增76项测试, 32/32统一验收通过)",
+      "saved_at": "2026-11-27T22:03:39.721Z",
+      "seq": 737,
+      "sha256": "39509ef1de7b06ffbf68d306049abaa686ee8a2032f6d017e339ae47fe088aaa",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 37,
-    "TR": 63
+    "CP": 45,
+    "TR": 66
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -731,7 +827,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "efc74b3b2a14b4ee67f16b828452af93295b580c6010c6e6c056c5b657d354f7",
+  "head": "2dd211c83a98c5fbf3a05d1f09a00d2ef7e7344acb539d60121e40813a59f584",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10521,7 +10617,7 @@
     }
   },
   "schema": 1,
-  "seq": 704,
+  "seq": 737,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -11318,11 +11414,17 @@
       "kind": "module",
       "line": 1,
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "OTP 登录频控、注册自动建租户与外部系统开户、步进重认证已在 packages/tenancy 落地并通过独立验收测试（TR-000064，PKG-04）。",
+          "ts": "2026-11-27T22:00:38.495Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 A1 注册与登录（R1，15 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.139Z"
+      "updated_at": "2026-11-27T22:00:38.495Z"
     },
     "M-A2": {
       "accept": "docs/spec/modules/ 里 A2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11350,11 +11452,17 @@
       "kind": "module",
       "line": 1,
       "module": "A2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "六角色权限矩阵后端守卫、7天邀请、5人免费上限、唯一OWNER保护、24h所有权转让冷静期、询盘范围与联系方式脱敏、支持2h只读代入已在 packages/tenancy 落地（TR-000064，PKG-04）。",
+          "ts": "2026-11-27T22:00:38.561Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 A2 组织、成员与权限（R1，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.218Z"
+      "updated_at": "2026-11-27T22:00:38.561Z"
     },
     "M-A3": {
       "accept": "docs/spec/modules/ 里 A3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11429,11 +11537,17 @@
       "kind": "module",
       "line": 12,
       "module": "A4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "首充前置 KYB 验证、按次扣费、制裁筛查（修复马来西亚 Sdn Bhd 误报）、T0/T1/T2 能力解锁与 RESTRICTED 证照读取审计已在 packages/tenancy 落地（TR-000064，PKG-04）。",
+          "ts": "2026-11-27T22:00:38.629Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 A4 企业验证与信任分级（R1，13 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.426Z"
+      "updated_at": "2026-11-27T22:00:38.629Z"
     },
     "M-A5": {
       "accept": "docs/spec/modules/ 里 A5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11476,11 +11590,17 @@
       "kind": "module",
       "line": 2,
       "module": "A5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "预付钱包账本、10次重放幂等、50并发零透支余额闸、1.5倍结算熔断、五币种汇率折算、补偿金不可退与原路扣手续费退款已在 packages/adapters/src/wallet-ledger.ts 落地（24项专项测试，TR-000065，PKG-05）。",
+          "ts": "2026-11-27T22:00:38.695Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 A5 钱包与按量计费（R1，24 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.510Z"
+      "updated_at": "2026-11-27T22:00:38.695Z"
     },
     "M-A6": {
       "accept": "docs/spec/modules/ 里 A6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12851,11 +12971,17 @@
       "kind": "module",
       "line": 8,
       "module": "H3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "提示词多模型变体版本库、评估集书面同意校验、developer_debug 禁读 holdout 终测集、灰度质量信号对比与 96 例三源提示注入回归语料已在 packages/ai-gateway/src/prompts-eval.ts 落地（TR-000066，PKG-06）。",
+          "ts": "2026-11-27T22:00:38.831Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 H3 提示词与评估（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.087Z"
+      "updated_at": "2026-11-27T22:00:38.831Z"
     },
     "M-H4": {
       "accept": "docs/spec/modules/ 里 H4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12881,11 +13007,17 @@
       "kind": "module",
       "line": 8,
       "module": "H4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "参数/证书直查事实账本路由、强制租户隔离 BM25+向量混合检索、BUYER_PUBLIC 可见性过滤、平台知识库过期告警与引用 chunkId 溯源已在 packages/ai-gateway/src/retrieval.ts 落地（TR-000066，PKG-06）。",
+          "ts": "2026-11-27T22:00:38.901Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 H4 检索与知识（R1，6 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.176Z"
+      "updated_at": "2026-11-27T22:00:38.901Z"
     },
     "M-H5": {
       "accept": "docs/spec/modules/ 里 H5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13107,11 +13239,17 @@
       "kind": "module",
       "line": 2,
       "module": "I4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "余额闸与账本流水每日零误差对账及供应商账单 1%（100 bps）偏差告警已在 packages/adapters/src/wallet-ledger.ts 落地（TR-000065，PKG-05）。",
+          "ts": "2026-11-27T22:00:38.761Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 I4 计量与成本（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.832Z"
+      "updated_at": "2026-11-27T22:00:38.761Z"
     },
     "M-I5": {
       "accept": "docs/spec/modules/ 里 I5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13427,6 +13565,63 @@
       "status": "completed",
       "title": "纯后端第三批：packages/adapters（FRZ-06/J5 外部系统适配器契约与 local 档位 builtin/sandbox 实现）",
       "updated_at": "2026-11-27T21:28:10.393Z"
+    },
+    "PKG-04": {
+      "attempts": 1,
+      "created_at": "2026-11-27T21:48:40.315Z",
+      "deps": [],
+      "evidence": [
+        "TR-000064"
+      ],
+      "fps": [],
+      "id": "PKG-04",
+      "in_progress_since": "2026-11-27T21:48:40.544Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg4",
+      "notes": [],
+      "passed_at": "2026-11-27T22:00:37.980Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第四批：packages/tenancy（A1/A2/A4/CH-5 身份、成员权限、KYB 信任分级与跨系统租户编排）",
+      "updated_at": "2026-11-27T22:00:37.980Z"
+    },
+    "PKG-05": {
+      "attempts": 1,
+      "created_at": "2026-11-27T21:48:40.397Z",
+      "deps": [],
+      "evidence": [
+        "TR-000065"
+      ],
+      "fps": [],
+      "id": "PKG-05",
+      "in_progress_since": "2026-11-27T21:48:40.626Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg5",
+      "notes": [],
+      "passed_at": "2026-11-27T22:00:38.202Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第五批：packages/adapters 预付钱包账本、50并发余额闸、五币种汇率与对账引擎（A5/I4）",
+      "updated_at": "2026-11-27T22:00:38.202Z"
+    },
+    "PKG-06": {
+      "attempts": 1,
+      "created_at": "2026-11-27T21:48:40.468Z",
+      "deps": [],
+      "evidence": [
+        "TR-000066"
+      ],
+      "fps": [],
+      "id": "PKG-06",
+      "in_progress_since": "2026-11-27T21:48:40.710Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg6",
+      "notes": [],
+      "passed_at": "2026-11-27T22:00:38.426Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4）",
+      "updated_at": "2026-11-27T22:00:38.426Z"
     }
   },
   "tests": {
@@ -14396,6 +14591,54 @@
       "started_at": "2026-11-27T21:21:31.218Z",
       "suite": "agy-dual-pool-relay",
       "task": "PKG-03",
+      "worktree": "."
+    },
+    "TR-000064": {
+      "cmd": "./packages/tenancy/node_modules/.bin/vitest run --root packages/tenancy",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 336,
+      "exit_code": 0,
+      "git_head": "65e4f4392f04e1abbb3fca18a29bb9fa4c3fc6c9",
+      "id": "TR-000064",
+      "log": "evidence/TR-000064.log",
+      "recorded_at": "2026-11-27T21:59:02.136Z",
+      "result": "pass",
+      "started_at": "2026-11-27T21:59:01.793Z",
+      "suite": "tenancy",
+      "task": "PKG-04",
+      "worktree": "."
+    },
+    "TR-000065": {
+      "cmd": "./packages/adapters/node_modules/.bin/vitest run --root packages/adapters",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 402,
+      "exit_code": 0,
+      "git_head": "65e4f4392f04e1abbb3fca18a29bb9fa4c3fc6c9",
+      "id": "TR-000065",
+      "log": "evidence/TR-000065.log",
+      "recorded_at": "2026-11-27T21:59:02.668Z",
+      "result": "pass",
+      "started_at": "2026-11-27T21:59:02.248Z",
+      "suite": "adapters-wallet-ledger",
+      "task": "PKG-05",
+      "worktree": "."
+    },
+    "TR-000066": {
+      "cmd": "./packages/ai-gateway/node_modules/.bin/vitest run --root packages/ai-gateway",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 320,
+      "exit_code": 0,
+      "git_head": "65e4f4392f04e1abbb3fca18a29bb9fa4c3fc6c9",
+      "id": "TR-000066",
+      "log": "evidence/TR-000066.log",
+      "recorded_at": "2026-11-27T21:59:03.152Z",
+      "result": "pass",
+      "started_at": "2026-11-27T21:59:02.826Z",
+      "suite": "ai-gateway-h3-h4",
+      "task": "PKG-06",
       "worktree": "."
     }
   }

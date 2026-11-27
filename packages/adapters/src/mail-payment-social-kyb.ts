@@ -462,7 +462,8 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter {
 // ---------------------------------------------------------------- 6. KybScreeningAdapter (sandbox)
 
 const SANCTIONED_COUNTRIES = new Set(['KP', 'IR', 'SY', 'CU', 'RU', 'BY'])
-const SANCTION_KEYWORD_RE = /\b(?:sanction(?:ed)?|ofac|sdn|restricted|embargo)\b/i
+// 排除马来西亚企业常见法定后缀 Sdn Bhd / Sdn. Bhd.，避免误判为 OFAC SDN 制裁名单
+const SANCTION_KEYWORD_RE = /\b(?:sanction(?:ed)?|ofac|sdn(?!\s*\.?\s*bhd\b)|restricted|embargo)\b/i
 
 export function createSandboxKybAdapter(): KybScreeningAdapter {
   const orgs = createTenantOrgTracker('kyb-screening')

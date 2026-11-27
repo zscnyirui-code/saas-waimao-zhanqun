@@ -15,6 +15,7 @@ export {
 } from './guards.ts'
 export { createProvisionOrchestrator } from './orchestrator.ts'
 export * from './types.ts'
+export * from './wallet-ledger.ts'
 
 /** FRZ-06 / ADR-0003：按运行档位构建外部系统适配器套件并注册跨系统租户生命周期编排 */
 export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?: string }): PlatformAdapterSuite {

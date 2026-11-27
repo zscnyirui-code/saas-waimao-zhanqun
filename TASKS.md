@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 89 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 92 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 0 |
+| 已通过（passed） | 3 |
 | 已完成（completed） | 8 |
 
 ## 进行中（in_progress）· 4
@@ -112,6 +112,14 @@
 | M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
+
+## 已通过（passed）· 3
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| PKG-04 | 纯后端第四批：packages/tenancy（A1/A2/A4/CH-5 身份、成员权限、KYB 信任分级与跨系统租户编排） | feature | P0 |  |  |  | TR-000064 |  |
+| PKG-05 | 纯后端第五批：packages/adapters 预付钱包账本、50并发余额闸、五币种汇率与对账引擎（A5/I4） | feature | P0 |  |  |  | TR-000065 |  |
+| PKG-06 | 纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4） | feature | P0 |  |  |  | TR-000066 |  |
 
 ## 已完成（completed）· 8
 

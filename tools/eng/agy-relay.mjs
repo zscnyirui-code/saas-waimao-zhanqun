@@ -67,44 +67,51 @@ export function isQuotaOrCapacityExhaustion({ terminationReason = '', error = ''
   return { matched: false, kind: null }
 }
 
-/** 扫描当前会话 transcript.jsonl 评估是否逼近单会话额度/上下文阈值 */
-export function inspectTranscriptUsage(transcriptPath, cfg = DEFAULT_DUAL_POOL_CONFIG) {
+/** 扫描当前会话 transcript.jsonl 评估是否逼近单会话额度/上下文阈值（扣除切号/重置时的历史基线） */
+export function inspectTranscriptUsage(transcriptPath, cfg = DEFAULT_DUAL_POOL_CONFIG, baseline = { tokens: 0, steps: 0 }) {
   if (!transcriptPath || !fs.existsSync(transcriptPath)) {
-    return { nearLimit: false, totalTokens: 0, steps: 0, reason: null }
+    return { nearLimit: false, totalTokens: 0, steps: 0, deltaTokens: 0, deltaSteps: 0, reason: null }
   }
   try {
     const stat = fs.statSync(transcriptPath)
-    if (stat.size > 16 * 1024 * 1024) {
-      return { nearLimit: true, totalTokens: 0, steps: 0, reason: 'transcript_size_limit' }
+    if (stat.size > 32 * 1024 * 1024) {
+      return { nearLimit: true, totalTokens: 0, steps: 0, deltaTokens: 0, deltaSteps: 0, reason: 'transcript_size_limit' }
     }
     const lines = fs.readFileSync(transcriptPath, 'utf8').split('\n').filter(Boolean)
+    const startIdx = Math.max(0, Number(baseline?.steps || 0))
     let totalTokens = 0
+    let deltaTokens = 0
     let quotaWarningSeen = false
-    for (const line of lines) {
+    for (let i = 0; i < lines.length; i++) {
       try {
-        const row = JSON.parse(line)
+        const row = JSON.parse(lines[i])
         const uncachedIn = Math.max(0, Number(row.input_tokens || 0) - Number(row.cache_read_tokens || 0))
-        totalTokens += uncachedIn + Number(row.output_tokens || 0)
-        if (row.status === 'ERROR' || row.error) {
-          const check = isQuotaOrCapacityExhaustion({ error: String(row.error || row.content || '') })
-          if (check.matched) quotaWarningSeen = true
+        const t = uncachedIn + Number(row.output_tokens || 0)
+        totalTokens += t
+        if (i >= startIdx) {
+          deltaTokens += t
+          if (row.status === 'ERROR' || row.error) {
+            const check = isQuotaOrCapacityExhaustion({ error: String(row.error || row.content || '') })
+            if (check.matched) quotaWarningSeen = true
+          }
         }
       } catch {
         // 忽略单行解析异常
       }
     }
+    const deltaSteps = Math.max(0, lines.length - startIdx)
     if (quotaWarningSeen) {
-      return { nearLimit: true, totalTokens, steps: lines.length, reason: 'substep_quota_warning' }
+      return { nearLimit: true, totalTokens, steps: lines.length, deltaTokens, deltaSteps, reason: 'substep_quota_warning' }
     }
-    if (totalTokens >= cfg.proactiveUncachedTokensLimit) {
-      return { nearLimit: true, totalTokens, steps: lines.length, reason: 'proactive_token_threshold' }
+    if (deltaTokens >= cfg.proactiveUncachedTokensLimit) {
+      return { nearLimit: true, totalTokens, steps: lines.length, deltaTokens, deltaSteps, reason: 'proactive_token_threshold' }
     }
-    if (lines.length >= cfg.proactiveStepLimit) {
-      return { nearLimit: true, totalTokens, steps: lines.length, reason: 'proactive_step_threshold' }
+    if (deltaSteps >= cfg.proactiveStepLimit) {
+      return { nearLimit: true, totalTokens, steps: lines.length, deltaTokens, deltaSteps, reason: 'proactive_step_threshold' }
     }
-    return { nearLimit: false, totalTokens, steps: lines.length, reason: null }
+    return { nearLimit: false, totalTokens, steps: lines.length, deltaTokens, deltaSteps, reason: null }
   } catch {
-    return { nearLimit: false, totalTokens: 0, steps: 0, reason: null }
+    return { nearLimit: false, totalTokens: 0, steps: 0, deltaTokens: 0, deltaSteps: 0, reason: null }
   }
 }
 
@@ -401,7 +408,7 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
   }
 
   if (eventName === 'pre-invocation') {
-    const usage = inspectTranscriptUsage(payload.transcriptPath, config)
+    const usage = inspectTranscriptUsage(payload.transcriptPath, config, state.transcriptBaseline)
     if (usage.nearLimit && config.autoRelayEnabled && (state.pendingBatches || []).some((b) => b.status !== 'done')) {
       saveRelayState(root, {
         ...state,
@@ -412,7 +419,7 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
         injectSteps: [
           {
             systemMessage: {
-              systemMessage: `[双池额度预警 · ${usage.reason}] 当前会话累计消耗已达预警线（tokens=${usage.totalTokens}, steps=${usage.steps}）。请立即将手头已完成改动做一次安全保存（checkpoint），随后结束本回合或执行 \`node tools/eng/agy-relay.mjs switch --reason ${usage.reason}\`，Stop 钩子将自动拉起另一模型池会话无感接力！`,
+              systemMessage: `[双池额度预警 · ${usage.reason}] 当前窗口新增消耗已达预警线（deltaTokens=${usage.deltaTokens}, deltaSteps=${usage.deltaSteps}）。请立即将手头已完成改动做一次安全保存（checkpoint），随后在终端执行 \`pnpm relay:switch -- --reason ${usage.reason}\` 自动拉起另一模型池会话无感接力！`,
             },
           },
         ],

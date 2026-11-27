@@ -46,7 +46,7 @@ node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test
 | 层（J3） | 现在有什么 | 状态 |
 |---|---|---|
 | 类型与静态检查 | 各包 `tsc`（严格模式）；Biome 规范检查；许可闸门；密钥扫描；依赖漏洞扫描 | 已有 |
-| 单元测试 | `packages/core`（1123 项）、`packages/sitespec`（1481 项）、`packages/i18n`（7 项）、`packages/industry-packs`（25 项）、`packages/guards`（124 项）、`packages/ai-gateway`（109 项）、`packages/workflows`（22 项）、`packages/adapters`（14 项） | 均遵循 J2-03 独立 TDD 编写并经 `lock-tests` 校验通过，详见 [验收记录](../ACCEPTANCE.md#22-工程底座) |
+| 单元测试 | `packages/core`（1123 项）、`packages/sitespec`（1481 项）、`packages/i18n`（7 项）、`packages/industry-packs`（25 项）、`packages/guards`（124 项）、`packages/ai-gateway`（138 项）、`packages/workflows`（22 项）、`packages/adapters`（38 项）、`packages/tenancy`（23 项） | 均遵循 J2-03 独立 TDD 编写并经 `lock-tests` 校验通过，详见 [验收记录](../ACCEPTANCE.md#22-工程底座) |
 | 商户后台健康接口 | 用替身模拟数据库连接及事务，直接调用 `GET /api/health` 的处理器。覆盖租户和公开角色探测成功、连接失败及查询失败 | 4 项通过，已接入默认验收的 `test:admin`。[专项记录](../.eng/evidence/TR-000047.log) |
 | 数据库测试 | 全库不变量、SQL 断言、数据访问层、驱动语义、迁移器、连接身份。覆盖 PGlite、内存桥和真实 PostgreSQL 18 | 基线已有三种引擎的验证记录。九组迁移及相应 SQL 断言已经写入，跨域整合与真实 PostgreSQL 全量通过待 FRZ-04 验证 |
 | 工程状态系统 | 十二项恢复验收（R01–R12）、任务流转、Agent 与并发、崩溃注入、多模型协作规程（M-J2 9 项） | 已有（由独立 Agent / 协作者写） |

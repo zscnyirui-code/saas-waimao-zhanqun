@@ -2,19 +2,21 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-11-27 · 三 AI 协同与双池/跨账号自动接力交接（第一至三批后端包已落盘）
+## 2026-11-27 · 三 AI 协同与双池/跨账号交接（第一至六批共 6 个纯后端核心包已全部落盘）
 
-**Claude 恢复后直接接续 `FRZ-09` 的 Figma 设计；任何模型池（Google Gemini / Claude）或切换新账号后收到“继续”，均无需额外提示，直接从下述待办队列接手。** 工作区全部改动已通过统一门禁并分批提交到本地 Git `main`（未推送远端）。
+**Claude 恢复后直接接续 `FRZ-09` 的 Figma 设计；任何模型池或切换新账号收到“继续”，无需额外铺垫，直接按架构与账本推进后续数据库对接或应用骨架。** 全仓 32 步 `pnpm accept` 门禁全绿，改动均已提交本地 Git `main`（未推送远端）。
 
 1. **Claude 原会话恢复首步（11/29 13:05 PST 唤醒）：**
-   - 运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json`，调用官方 Figma MCP 完成商户后台桌面/移动设计稿与变量，用 `figma upsert` 登记后实现 `apps/admin`；并统筹收口持锁中的 `ENG-01`/`ENG-05`/`FRZ-03`（真库复验）/`FRZ-08` 与 `FRZ-04`（`0950..0970` 整合，41 条复核项已获所有者确认“全部按默认值”）。
+   - 运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json`，调用官方 Figma MCP 完成商户后台桌面/移动设计稿，用 `figma upsert` 登记后实现 `apps/admin`；并收口持锁中的 `ENG-01`/`ENG-05`/`FRZ-03`（真库复验）/`FRZ-08` 与 `FRZ-04`（`0950..0970` 整合，41 条复核项已获所有者确认“全部按默认值”）。
    - **警告**：`FRZ-04` 整合完成前，**勿重启会自动迁移真实库的 `stack`**；预览后台单独用 `admin`。
-2. **本轮全自动完成的三大批次纯后端包（J2-03 独立测试锁 `verify-tests` 全部 `ok:true`）：**
-   - **第一批 `PKG-01`（已完成）**：`@platform/industry-packs`（B6 纯数据驱动行业包引擎 + 灯饰 6 细分/小家电 4 细分数据包，25/25 通过，`TR-000058`）+ `@platform/guards`（H5 防注入与输出扫描 + F3 社媒七道闸门 + C6 整站发布质检，124/124 通过，`TR-000059`）。
-   - **第二批 `PKG-02`（已完成）**：`@platform/ai-gateway`（H1 五条硬规则路由、双向 PII 脱敏、Zod JSON Schema 重试、主备切换与加价计量，109/109 通过，`TR-000060`）+ `@platform/workflows`（H2 持久化工作流引擎、断点续跑、逆序 Saga 补偿、公平并发与 H6 `AutopilotGuard`，22/22 通过，`TR-000061`）。
-   - **第三批 `PKG-03`（已完成）**：`@platform/adapters`（FRZ-06/J5 统一适配器、9 项开源组件目录、跨系统开户/级联删除编排器与 `local` 档 `builtin`/`sandbox` 实现，14/14 通过，`TR-000062`）。
-3. **双池额度自动切换与跨账号无感接力已启用（`.agents/hooks.json` + `tools/eng/agy-relay.mjs`，4/4 通过，`TR-000063`）：**
-   - 当前池额度预警或 429 限流时自动切另一模型池（Google 池 ⇄ Claude 池）拉起新会话续跑；双池均耗尽时熔断为 `AWAITING_ACCOUNT_SWITCH`，切换新账号后输入 `继续` 或运行 `pnpm relay:continue` 即自动解除冷却并从 `PKG-04`（`packages/tenancy` 与领域服务层）继续推进。
+2. **已完成落地的六大批次纯后端核心包（共新增 370 项独立 TDD 测试全绿，8 份测试锁 `verify-tests` 全部 `ok:true`）：**
+   - **`PKG-01`（第一批）**：`@platform/industry-packs`（B6，25 项，`TR-000058`）+ `@platform/guards`（H5/F3/C6，124 项，`TR-000059`）。
+   - **`PKG-02`（第二批）**：`@platform/ai-gateway` H1 路由/脱敏/计量（109 项，`TR-000060`）+ `@platform/workflows`（H2/H6，22 项，`TR-000061`）。
+   - **`PKG-03`（第三批）**：`@platform/adapters` FRZ-06/J5 外部系统套件（14 项，`TR-000062`）+ 双池/跨账号接力（4 项，`TR-000063`）。
+   - **`PKG-04`（第四批）**：`@platform/tenancy`（A1 OTP 频控与步进验证 + A2 六角色权限守卫/24h 所有权转让/支持代入 + A4 首充后 KYB 验证/信任分级/受控证照审计 + CH-5 跨系统停用清除，23 项，`TR-000064`；同步修复 `@platform/adapters` 马来西亚 `Sdn Bhd` 误触制裁词问题）。
+   - **`PKG-05`（第五批）**：`@platform/adapters` `BuiltinWalletLedger`（A5/I4 预付钱包、50 并发零透支余额闸、10 次重放幂等、五币种汇率误差 ≤1 最小单位、1.5 倍熔断、补偿金不可退与每日对账，新增 24 项、全包 38 项，`TR-000065`）。
+   - **`PKG-06`（第六批）**：`@platform/ai-gateway` H3 提示词评估防泄漏门禁 + 96 例注入回归集 + H4 事实优先多租户混合检索（新增 29 项、全包 138 项，`TR-000066`）。
+3. **下一步协同方向**：待 `FRZ-04` 数据库迁移整合完成后，可将上述 6 个纯后端包与 `@platform/db` 事务仓储层对接，或继续推进 `B1`/`B2`（进程内资料解析与事实账本领域引擎）、`C1` 剩余区块定义。
 
 ## 2026-11-27 · 早期三 AI 协同交接存档
 
@@ -38,7 +40,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000034（2026-11-27T21:27:46.446Z）全自动完成第一至三批五个后端包(PKG-01..03, 294项测试)与Google+Claude双池/跨账号自动接力(30/30统一验收通过)
+- 最近检查点：CP-000043（2026-11-27T21:57:29.607Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务

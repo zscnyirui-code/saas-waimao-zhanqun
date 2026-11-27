@@ -38,11 +38,13 @@
 
 `@platform/guards` 导出确定性安全与合规闸门（`checkInputLimits`、`detectPromptInjection`、`wrapUntrustedData`、`buildBuyerSafeContext`、`scanClaimsAndOutput`、`computeTextSimilarity`、`evaluateSocialPublishGates`、`runSiteReleaseQa`）。
 
-`@platform/ai-gateway` 对接 `@platform/core` 的 `ModelGateway` 接口，导出五条硬规则路由（`selectModelEndpoint`）、双向 PII 脱敏与还原（`redactPiiText` / `restorePiiText` / `redactPiiPayload` / `restorePiiPayload`）与网关执行器（`createModelGateway`）。
+`@platform/ai-gateway` 对接 `@platform/core` 的 `ModelGateway` 接口，导出五条硬规则路由（`selectModelEndpoint`）、双向 PII 脱敏与还原（`redactPiiText` / `restorePiiText` / `redactPiiPayload` / `restorePiiPayload`）、网关执行器（`createModelGateway`）、提示词版本库与评估防泄漏门禁及 96 例注入语料（`createPromptEvalRegistry`、`BUILTIN_ATTACK_CORPUS`）以及事实优先多租户混合检索（`createKnowledgeRetrievalEngine`）。
 
 `@platform/workflows` 导出持久化工作流执行器与自动运行前置守卫（`assertMinimalWorkflowPayload`、`createWorkflowEngine`、`createAutopilotGuard`）。
 
-`@platform/adapters` 导出外部系统统一契约、9 项开源组件目录与本地 `builtin` / `sandbox` 套件（`OSS_COMPONENT_CATALOG`、`resolveAppProfile`、`assertSandboxAllowed`、`assertNoCardholderData`、`createProvisionOrchestrator`、`createAdapterSuite`）。
+`@platform/adapters` 导出外部系统统一契约、9 项开源组件目录、本地 `builtin` / `sandbox` 套件（`OSS_COMPONENT_CATALOG`、`resolveAppProfile`、`assertSandboxAllowed`、`assertNoCardholderData`、`createProvisionOrchestrator`、`createAdapterSuite`）以及预付钱包与并发余额闸账本引擎（`createBuiltinWalletLedger`、`THIRD_PARTY_UNIT_COSTS_MICROS_USD`）。
+
+`@platform/tenancy` 导出租户身份、成员角色权限守卫、24 小时所有权转让、支持代入、KYB 企业验证与信任分级及跨系统停用清除服务（`createTenancyService`）。
 
 `@platform/db` 的主入口只导出带角色与租户上下文的数据库入口（`connectFromEnv`、`asTenant` / `asPublic` / `asPlatform`）和相关的错误类型。
 

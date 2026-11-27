@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-27">2026-11-27</time> · 跨账号无缝接力完成第四至六批纯后端核心引擎（PKG-04 至 PKG-06，新增 76 项测试全绿）</h3>
+      <p>切换账号恢复额度后直接读取本地账本接力推进，继续严格遵循 <code>J2-03</code> 测试与实现隔离规程，完成第四至六批纯后端核心引擎交付（累计新增独立验收测试达 <strong>370 项</strong>）：</p>
+      <p><strong>第四批（<code>PKG-04</code>）：</strong>新建 <a href="packages/tenancy/src/index.ts">@platform/tenancy</a>（覆盖 <code>A1</code> OTP 登录频控与步进重认证、<code>A2</code> 六角色全量权限守卫与 24h 所有权转让冷静期及支持限时只读代入、<code>A4</code> 首充后启动 KYB 企业验证/信任等级解锁/受控证照读取强制审计、<code>CH-5</code> 跨九系统停用级联清除，23/23 通过，<a href=".eng/evidence/TR-000064.log">TR-000064</a>），并在交叉联调中捕获并修复了 <code>@platform/adapters</code> 沙盒制裁筛查对马来西亚公司法定后缀 <code>Sdn Bhd</code> 的误判问题。</p>
+      <p><strong>第五批（<code>PKG-05</code>）：</strong>在 <a href="packages/adapters/src/wallet-ledger.ts">@platform/adapters</a> 落地 <code>BuiltinWalletLedger</code>（覆盖 <code>A5</code>/<code>I4</code> 注册零赠金、五币种锁定、10 USD 门槛、银行流水全局唯一防重、10 次重放幂等、50 并发原子余额闸零透支、1.5 倍结算熔断、五币种汇率往返误差 &le; 1 最小货币单位、运营补偿不可退、原路扣费退款及每日对账/供应商 1% 偏差告警，全包 38/38 通过，<a href=".eng/evidence/TR-000065.log">TR-000065</a>）。</p>
+      <p><strong>第六批（<code>PKG-06</code>）：</strong>在 <a href="packages/ai-gateway/src/index.ts">@platform/ai-gateway</a> 增量落地 <code>H3</code> 提示词版本库、<code>holdout</code> 终测集防泄漏门禁、灰度质量信号对比与 96 例三源注入回归语料，以及 <code>H4</code> 事实优先直查、强制租户隔离 BM25+向量混合检索与引用溯源（全包 138/138 通过，<a href=".eng/evidence/TR-000066.log">TR-000066</a>）。同时修正 <code>agy-relay.mjs</code> 支持同会话跨账号切号后的增量 Token 基线校准。<a href="任务进度/已完成/2026-11-27-Gemini完成第四至六批纯后端引擎.html">本次任务卡</a> · <a href="任务进度/总览.html">任务总览</a></p>
+      <p>回退方式：改动限定于 <code>packages/tenancy</code>、<code>packages/adapters</code>、<code>packages/ai-gateway</code>、<code>tools/eng/agy-relay.mjs</code> 及工程文档，未触碰前端与数据库迁移，可按本地 Git 检查点安全回退。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-27">2026-11-27</time> · Gemini 全自动交付第一至三批五个纯后端核心包，并落地 Google+Claude 双池切换与跨账号自动接力</h3>
       <p>遵循 <code>J2-03</code> 测试与实现跨主体隔离规程（先由独立测试智能体编写验收测试并经 <code>lock-tests</code> 锁定 SHA-256，再由独立实现智能体按难度分档在 <code>src/</code> 实现并通过 <code>verify-tests</code> 防篡改核验），全自动完成三批共五个纯后端包（总计新增 <strong>294 项</strong>独立验收测试全部通过）：</p>
       <p><strong>第一批（<code>PKG-01</code>）：</strong><code>@platform/industry-packs</code>（B6 纯数据驱动行业包引擎、通用属性及灯饰 6 细分、小家电 4 细分数据包，25/25 通过，<a href=".eng/evidence/TR-000058.log">TR-000058</a>）与 <code>@platform/guards</code>（H5 输入与 10 类提示注入护栏、F3 社媒自动发布七道程序闸门含 52 种违规帖拦截、C6 网站发布自动质检含 32 种阻断草稿，124/124 通过，<a href=".eng/evidence/TR-000059.log">TR-000059</a>）。</p>
