@@ -11,12 +11,12 @@
    - 按 `CLAUDE.md` 第 4 节调用官方 Figma MCP 查找或创建商户后台外壳与首页桌面/移动设计稿、共用组件和设计变量，完成后用 `figma upsert` 登记再按稿实现 `apps/admin` 并做截图对照。
    - **警告**：`FRZ-04`（`0100..0940` 迁移）完成审定与 `0950..0970` 整合前，**勿重启会自动迁移真实库的 `stack`**；预览后台单独使用 `admin`。
 2. **Gemini 已完成并落地的交付（可直接复用）：**
-   - **`M-J2`（多模型协作规程）已完成**：落地 `docs/engineering/MULTI-MODEL-COLLAB.md`、任务卡/交叉评审模板、`tools/eng/collab.mjs`（`context-pack` / `lock-tests` / `verify-tests` / `verify-review` / `check-j2`）及 `tools/eng/tests/m-j2-collab.test.mjs`（9/9 通过，`TR-000053`，`J2-01..J2-09` 均 `verified`）。后续所有模块按 J2-03/J2-04 实行“测试作者 ≠ 实现者 ≠ 评审者”。
-   - **`FRZ-03`/`FRZ-04` 审计与裁定拍板已落盘**：见 `docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md`。实测 FRZ-03 第 6 轮 PGlite/Bridge/tsc 全绿，`testing.ts` 已根治 `frz03-r5-real.log` 两项真库错误，待沙盒外运行 `with-db-env.mjs --real` 复验；58 份业务迁移 205 张表全登记、0 内部跨域外键，已列出 8 项 `0950` 前置缺口、15 处 `R-035`、33 处 `R-038` 待改位置。**所有者已于 11/27 正式批准“41 条全部按默认值”，108 条裁定（R-035..R-142）可直接并入 `docs/spec/rulings.md` 执行整合。**
-   - **本地 Git 已分批清洁入库**：原有 297+ 未提交改动已按“基线与工具链 / FRZ-03 数据层 / FRZ-04 迁移初稿 / M-J2 与状态检查点”四批提交到 `main`。
+   - **`M-J2`（多模型协作规程）与 `ENG-09`（八份持久化工程文档）均已完成**：落地 `docs/engineering/MULTI-MODEL-COLLAB.md`、`tools/eng/collab.mjs`、`m-j2-collab.test.mjs`（9/9，`TR-000053`，`J2-01..09` 均 `verified`）；校准 `ARCHITECTURE/TESTING/DEPLOYMENT/ACCEPTANCE` 与代码对齐并过 `eng-09-docs.test.mjs`（5/5，`TR-000055`）。
+   - **`M-J1` 本机部分已落地**：新增 `docs/engineering/REPO-CONVENTIONS.md` 与 `m-j1-repo-spec.test.mjs`（4/4，`TR-000056`）；因目前只用本地 Git、无远程 CI/MR 预览环境，暂按诚实原则置为 `blocked` 待后续接入远端。
+   - **`FRZ-03`/`FRZ-04` 审计与 41 条拍板已落盘**：见 `docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md`。所有者已于 11/27 批准“41 条全部按默认值”，108 条裁定可直接并入 `docs/spec/rulings.md` 整合；FRZ-03 第 6 轮 PGlite/Bridge/tsc 全绿，待沙盒外 `with-db-env.mjs --real` 复验。
 3. **协同下一步优先级：**
    - **Claude**：先推进 `FRZ-09` Figma 设计，并统筹收口 `ENG-01`/`FRZ-08`/`FRZ-03`（真库复验）与 `FRZ-04` 整合。
-   - **Codex / Gemini**：可随时认领就绪的 `M-J1`、`ENG-09`，或等 `FRZ-04` 落定后按 J2-03 为 `FRZ-06` 与业务模块先写验收测试。
+   - **Codex / Gemini**：等 `FRZ-04` 落定后按 J2-03 为 `FRZ-06` 与业务模块先写验收测试并开展交叉评审。
 
 ## 2026-11-27 · Codex 给 Claude 的交接（历史详细摘要）
 
@@ -38,7 +38,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000031（2026-11-27T20:03:33.120Z）M-J2 多模型协作规程完成（TR-000053/54）、FRZ-03/04 审计与 41 条待定清单落盘、本地分批提交与三 AI 自动交接就绪
+- 最近检查点：CP-000032（2026-11-27T20:06:58.505Z）登记所有者确认 FRZ-04 41 条裁定全部按默认值并更新交接
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
@@ -74,10 +74,7 @@
 
 ### 推荐的下一批任务
 
-| ID | 优先级 | 标题 | 验收条件 |
-|---|---|---|---|
-| M-J1 | P0 | 模块 J1 仓库与工程规范（R1，0 个功能点） | docs/spec/modules/ 里 J1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
-| ENG-09 | P1 | 持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE | 各文档与实际代码一致；链接可达 |
+没有就绪的任务。
 
 ### 恢复指令
 

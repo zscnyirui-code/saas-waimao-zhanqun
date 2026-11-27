@@ -7,14 +7,14 @@
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 76 |
-| 就绪（ready） | 2 |
+| 就绪（ready） | 0 |
 | 进行中（in_progress） | 4 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 0 |
-| 已通过（passed） | 0 |
+| 外部阻塞（blocked） | 1 |
+| 已通过（passed） | 1 |
 | 已完成（completed） | 4 |
 
 ## 进行中（in_progress）· 4
@@ -26,12 +26,11 @@
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000041、TR-000042、TR-000043 |  |
 | FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f2fa22a5 | TR-000017、TR-000018、TR-000019 |  |
 
-## 就绪（ready）· 2
+## 外部阻塞（blocked）· 1
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点） | module | P0 | FRZ-01 | J1 |  |  |  |
-| ENG-09 | 持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE | infra | P1 |  |  |  | TR-000046 |  |
+| M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点）（本机单仓规范与自动化校验已通过（TR-000056），仅剩远程合并队列与 MR 预览环境待开通代码托管平台后补齐） | module | P0 | FRZ-01 | J1 |  | TR-000056 |  |
 
 ## 等待依赖（pending）· 76
 
@@ -113,6 +112,12 @@
 | M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
+
+## 已通过（passed）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| ENG-09 | 持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE | infra | P1 |  |  |  | TR-000046、TR-000055 |  |
 
 ## 已完成（completed）· 4
 

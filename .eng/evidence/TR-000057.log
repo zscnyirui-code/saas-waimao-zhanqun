@@ -1,0 +1,28 @@
+# 统一验收报告
+
+- 时间：2026-11-27T20:10:13.918Z → 2026-11-27T20:12:52.441Z
+- 结论：必过项全部通过（20/20）
+
+| 步骤 | 类型 | 必过 | 结果 | 用时 |
+|---|---|---|---|---|
+| workspace:scripts | policy | 是 | passed | 0.0s |
+| typecheck:core | typecheck | 是 | passed | 0.4s |
+| typecheck:db | typecheck | 是 | passed | 0.1s |
+| typecheck:i18n | typecheck | 是 | passed | 0.3s |
+| typecheck:sitespec | typecheck | 是 | passed | 0.4s |
+| typecheck:admin | typecheck | 是 | passed | 0.2s |
+| lint | lint | 是 | passed | 0.2s |
+| test:core | test | 是 | passed | 0.9s |
+| test:db | test | 是 | passed | 26.9s |
+| test:i18n | test | 是 | passed | 0.3s |
+| test:sitespec | test | 是 | passed | 0.8s |
+| test:admin | test | 是 | passed | 0.3s |
+| test:eng | test | 是 | passed | 89.8s |
+| test:gates | test | 是 | passed | 35.8s |
+| gate:license | gate | 是 | passed | 0.1s |
+| gate:secrets | gate | 是 | passed | 0.3s |
+| check:engineering | gate | 是 | passed | 1.6s |
+| check:links | gate | 是 | passed | 0.0s |
+| check:workflows | gate | 是 | passed | 0.2s |
+| eng:verify | gate | 是 | passed | 0.1s |
+

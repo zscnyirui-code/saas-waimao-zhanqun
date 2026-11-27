@@ -53,11 +53,11 @@
 | `packages/tenancy` | 开户编排、租户与外部系统的映射 | 未开始 |
 | `packages/industry-packs` | 灯饰、小家电两个数据包 | 未开始 |
 | `packages/i18n` | 后台与通知的文案（zh-CN、en） | 已有骨架、中英文文案与语言协商；文案随各模块补上 |
-| `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库）；www、ops 未开始 |
+| `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库、健康检查接口及 4 项接口测试）；www、ops 未开始 |
 | `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 未开始 |
 | `apps/renderer` | 把站点配置渲染成静态文件 | 未开始 |
 | `apps/parser` | Python 解析服务（Docling、PaddleOCR） | 未开始；先用进程内解析器覆盖有文本层的 PDF、表格、Word、网页 |
-| `tools/eng`、`tools/dev`、`tools/accept` | 工程状态、开发服务栈、默认本地验收（`pnpm accept`） | 已实现，构建和在线依赖审计可通过参数单独启用 |
+| `tools/eng`、`tools/dev`、`tools/accept` | 工程状态、多模型协作工具（`collab.mjs`）、开发服务栈、默认本地验收（`pnpm accept`） | 已实现（含 `M-J2` 协作契约检验），构建和在线依赖审计可通过参数单独启用 |
 | `.claude/workflows` | 可复用的多 Agent 流程：模块开发流水线、独立审查（按名调用，见 ENG-07） | 已实现 |
 
 各包直接导出 TypeScript 源码，不设构建步骤：Node 22 直接运行，Vitest 与 Next.js 各自转译。相对导入写明 `.ts` 扩展名，只用可擦除的语法。

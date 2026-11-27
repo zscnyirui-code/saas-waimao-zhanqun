@@ -3,15 +3,15 @@
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
-      "finished_at": "2026-11-27T19:59:15.470Z",
-      "heartbeat_at": "2026-11-27T19:57:05.463Z",
+      "finished_at": "2026-11-27T20:09:58.031Z",
+      "heartbeat_at": "2026-11-27T20:09:16.117Z",
       "id": "gemini-h4",
       "registered_at": "2026-11-27T19:57:05.463Z",
       "role": "Gemini 4 Hydrogen 协作者",
       "session": "nosession",
       "status": "done",
-      "summary": "完成 M-J2 规程、FRZ-03/04 审计与三 AI 协同交接",
-      "task": "M-J2"
+      "summary": "完成 ENG-09 文档一致性校准与测试",
+      "task": "ENG-09"
     },
     "lead-f2fa22a5": {
       "accept": "基线断言在 PGlite 与真实 PostgreSQL 18 上通过",
@@ -633,13 +633,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000033": {
+      "commit_requested": true,
+      "id": "CP-000033",
+      "note": "ENG-09 八份工程文档校准完成（TR-000055/57），M-J1 本机规范校验通过（TR-000056，待远端CI）",
+      "saved_at": "2026-11-27T20:13:22.482Z",
+      "seq": 668,
+      "sha256": "66c5c7acb1093eabebd3391e4541b93822a6f0b693faa3c95ca868ec7937a655",
+      "task": "ENG-09",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 32,
-    "TR": 54
+    "CP": 33,
+    "TR": 57
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -671,7 +683,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "9bbccd59d10d55d7dece3e22ed4994ade254294121ebbec95859e3096b158a45",
+  "head": "2619326d551b416d136fd204bb6c352ec74ebfc0f035552483e09bc056b7eed8",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10461,7 +10473,7 @@
     }
   },
   "schema": 1,
-  "seq": 655,
+  "seq": 668,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10895,15 +10907,19 @@
     },
     "ENG-09": {
       "accept": "各文档与实际代码一致；链接可达",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:04.052Z",
       "deps": [],
       "evidence": [
-        "TR-000046"
+        "TR-000046",
+        "TR-000055",
+        "TR-000057"
       ],
       "fps": [],
       "id": "ENG-09",
+      "in_progress_since": "2026-11-27T20:09:16.034Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-h4",
       "notes": [
         {
           "actor": "gemini",
@@ -10911,10 +10927,11 @@
           "ts": "2026-11-27T20:02:13.695Z"
         }
       ],
+      "passed_at": "2026-11-27T20:09:57.965Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE",
-      "updated_at": "2026-11-27T20:02:13.695Z"
+      "updated_at": "2026-11-27T20:09:57.965Z"
     },
     "ENG-10": {
       "accept": "Figma 文件已建并登记；令牌以代码为准同步；恢复流程能重新识别",
@@ -13106,15 +13123,19 @@
     },
     "M-J1": {
       "accept": "docs/spec/modules/ 里 J1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:05.514Z",
       "deps": [
         "FRZ-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000056"
+      ],
       "fps": [],
       "id": "M-J1",
+      "in_progress_since": "2026-11-27T20:09:58.096Z",
       "kind": "module",
+      "last_claimed_by": "gemini-j1",
       "line": 0,
       "module": "J1",
       "notes": [
@@ -13122,12 +13143,18 @@
           "actor": "gemini",
           "text": "Gemini 同步（2026-11-27）：M-J2 多模型协作规程已完成并落地；本地 Git 已分批整理提交。M-J1 仍处于 ready，待 FRZ-04 落定或后续认领补齐 CI/预览门禁定义。",
           "ts": "2026-11-27T20:02:13.629Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "本机阶段已完成：新增 docs/engineering/REPO-CONVENTIONS.md 与 tools/eng/tests/m-j1-repo-spec.test.mjs（4/4 通过，TR-000056）。按诚实汇报原则，J1 完成定义中的“远程合并队列生效与 PR/MR 预览环境”当前仅本地 Git 仓库尚无法验证，标记为 blocked 等代码托管平台开通后补齐完成。",
+          "ts": "2026-11-27T20:09:58.363Z"
         }
       ],
       "priority": "P0",
-      "status": "ready",
+      "status": "blocked",
+      "status_reason": "本机单仓规范与自动化校验已通过（TR-000056），仅剩远程合并队列与 MR 预览环境待开通代码托管平台后补齐",
       "title": "模块 J1 仓库与工程规范（R1，0 个功能点）",
-      "updated_at": "2026-11-27T20:02:13.629Z"
+      "updated_at": "2026-11-27T20:09:58.439Z"
     },
     "M-J2": {
       "accept": "docs/spec/modules/ 里 J2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -14063,6 +14090,55 @@
       "suite": "accept:after-m-j2",
       "summary": "接入 M-J2 后的全量本地统一验收 20/20 全绿",
       "task": "M-J2",
+      "worktree": "."
+    },
+    "TR-000055": {
+      "cmd": "/Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/eng-09-docs.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 120,
+      "exit_code": 0,
+      "git_head": "399a265a314f31bc2c1a24686ae2903b27f32faf",
+      "id": "TR-000055",
+      "log": "evidence/TR-000055.log",
+      "recorded_at": "2026-11-27T20:09:36.675Z",
+      "result": "pass",
+      "started_at": "2026-11-27T20:09:36.548Z",
+      "suite": "eng09:docs-consistency",
+      "task": "ENG-09",
+      "worktree": "."
+    },
+    "TR-000056": {
+      "cmd": "/Users/shao/.nvm/versions/node/v24.16.0/bin/node --test tools/eng/tests/m-j1-repo-spec.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 74,
+      "exit_code": 0,
+      "git_head": "399a265a314f31bc2c1a24686ae2903b27f32faf",
+      "id": "TR-000056",
+      "log": "evidence/TR-000056.log",
+      "recorded_at": "2026-11-27T20:09:58.292Z",
+      "result": "pass",
+      "started_at": "2026-11-27T20:09:58.212Z",
+      "suite": "mj1:repo-conventions",
+      "task": "M-J1",
+      "worktree": "."
+    },
+    "TR-000057": {
+      "cmd": "env -u PLATFORM_DB_ONLY_RANGE TEST_DB=pglite node tools/accept/run.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "399a265a314f31bc2c1a24686ae2903b27f32faf",
+      "id": "TR-000057",
+      "log": "evidence/TR-000057.log",
+      "recorded_at": "2026-11-27T20:13:00.315Z",
+      "result": "pass",
+      "started_at": "2026-11-27T20:13:00.307Z",
+      "suite": "accept:after-eng09",
+      "summary": "ENG-09 文档校准与 M-J1 本机检验接入后的全量统一验收 20/20 全绿",
+      "task": "ENG-09",
       "worktree": "."
     }
   }

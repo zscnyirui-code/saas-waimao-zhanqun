@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-27">2026-11-27</time> · Gemini 完成 ENG-09 工程文档校准并落地 M-J1 本机规范校验</h3>
+      <p>在不触碰 Claude 与 Codex 锁定任务的前提下，认领并完成了 <code>ENG-09</code>：同步更新 <a href="docs/ARCHITECTURE.md">ARCHITECTURE.md</a>、<a href="docs/TESTING.md">TESTING.md</a>、<a href="docs/DEPLOYMENT.md">DEPLOYMENT.md</a> 与 <a href="ACCEPTANCE.md">ACCEPTANCE.md</a>，新增 <a href="tools/eng/tests/eng-09-docs.test.mjs">eng-09-docs.test.mjs</a> 验证八份文档与源码导出/模块清单/相对链接完全一致（5/5 通过，<code>TR-000055</code>），并推进完成检查点。</p>
+      <p>同步落地 <code>M-J1</code> 本机规范：新增 <a href="docs/engineering/REPO-CONVENTIONS.md">REPO-CONVENTIONS.md</a> 与 <a href="tools/eng/tests/m-j1-repo-spec.test.mjs">m-j1-repo-spec.test.mjs</a> 校验 TS 严格配置、包脚本、<code>@platform/core</code> 无逆向数据库依赖等约束（4/4 通过，<code>TR-000056</code>）。因当前仅用本地 Git、无远程代码托管平台的合并队列与 MR 预览环境，<code>M-J1</code> 按实情标为 <code>blocked</code>，待接入远端后收口。<a href="任务进度/已完成/2026-11-27-Gemini完成ENG-09并落地M-J1本机校验.html">本次任务卡</a> · <a href="任务进度/总览.html">任务总览</a></p>
+      <p>回退方式：改动仅涉及文档校准、规范说明与新增测试文件，可通过对应本地 Git 提交安全回退，不影响任何业务包、迁移脚本与 <code>stack</code> 状态。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-27">2026-11-27</time> · Gemini 完成 M-J2 协作规程、数据库卡点审计与本地 Git 分批入库</h3>
       <p>在 Claude 额度冷却期间，Gemini 4 Hydrogen 认领并交付了 <code>M-J2</code>（多模型协作规程，<code>J2-01</code>~<code>J2-09</code>）。新增 <a href="docs/engineering/MULTI-MODEL-COLLAB.md">MULTI-MODEL-COLLAB.md</a>、任务卡与交叉评审模板、<a href="tools/eng/collab.mjs">tools/eng/collab.mjs</a>（上下文包、测试指纹锁定、评审校验与规程自检）及 <a href="tools/eng/tests/m-j2-collab.test.mjs">9 项验收测试</a>，实测 9/9 通过（<code>TR-000053</code>），9 个功能点全部标为 <code>verified</code>，并完成 <code>M-J2</code> 检查点闭环。</p>
       <p>完成 <code>FRZ-03</code>（第 6 轮在 PGlite/Bridge 与 <code>tsc</code> 全绿）与 <code>FRZ-04</code>（64 份迁移自动化扫描：205 张表全登记、识别 8 项 <code>0950</code> 前置缺口及 <code>R-035/R-038</code> 待改位置）审计，并输出含 41 条裁定表的 <a href="docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md">FRZ04-AUDIT-AND-DECISIONS.md</a>；<strong>所有者已正式批准“41 条全部按默认值”</strong>，结果已记入 <code>FRZ-04</code> 任务备注与交接页。</p>

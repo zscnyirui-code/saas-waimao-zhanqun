@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini 完成 ENG-09 并落地 M-J1 本机校验</title>
+</head>
+<body>
+  <main>
+    <h1>Gemini 完成 ENG-09 并落地 M-J1 本机校验</h1>
+    <h2>任务目标</h2>
+    <p>在不影响 Claude（FRZ-09/FRZ-03）与 Codex 既定任务锁的前提下，自主认领并完成就绪的 <code>ENG-09</code>（工程文档校准），同时落地 <code>M-J1</code>（仓库与工程规范）的本机校验与边界守卫。</p>
+    <h2>已完成</h2>
+    <ul>
+      <li><strong>ENG-09（持久化工程文档）完成：</strong> 同步更新 <a href="../../docs/ARCHITECTURE.md">ARCHITECTURE.md</a>、<a href="../../docs/TESTING.md">TESTING.md</a>、<a href="../../docs/DEPLOYMENT.md">DEPLOYMENT.md</a> 与 <a href="../../ACCEPTANCE.md">ACCEPTANCE.md</a>，新增 <a href="../../tools/eng/tests/eng-09-docs.test.mjs">eng-09-docs.test.mjs</a> 验证八份文档完整性、导出接口一致、模块全集对齐及全仓链接可达（5/5 通过，<code>TR-000055</code>）。</li>
+      <li><strong>M-J1（仓库与工程规范）本机落地：</strong> 新增 <a href="../../docs/engineering/REPO-CONVENTIONS.md">REPO-CONVENTIONS.md</a> 与 <a href="../../tools/eng/tests/m-j1-repo-spec.test.mjs">m-j1-repo-spec.test.mjs</a> 验证 TS 严格模式、包脚本规范、<code>@platform/core</code> 领域纯净性及工具链配置（4/4 通过，<code>TR-000056</code>）。</li>
+    </ul>
+    <h2>未完成</h2>
+    <ul>
+      <li><code>M-J1</code> 完成定义中的“远程合并队列与 MR 预览环境”依赖外部代码托管平台，当前仅使用本地 Git 仓库，故按事实标记为 <code>blocked</code>，待后续接入托管平台时补齐完成。</li>
+    </ul>
+  </main>
+</body>
+</html>
