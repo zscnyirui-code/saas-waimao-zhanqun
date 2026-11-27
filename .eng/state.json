@@ -683,7 +683,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "2619326d551b416d136fd204bb6c352ec74ebfc0f035552483e09bc056b7eed8",
+  "head": "2001d19389cbf94d4910ab03cd3706e5a1b7acdee7f08c6ca75361eb67469c5e",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10473,7 +10473,7 @@
     }
   },
   "schema": 1,
-  "seq": 668,
+  "seq": 669,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10908,6 +10908,8 @@
     "ENG-09": {
       "accept": "各文档与实际代码一致；链接可达",
       "attempts": 1,
+      "checkpoint": "CP-000033",
+      "completed_at": "2026-11-27T20:13:22.762Z",
       "created_at": "2026-11-25T18:37:04.052Z",
       "deps": [],
       "evidence": [
@@ -10929,9 +10931,9 @@
       ],
       "passed_at": "2026-11-27T20:09:57.965Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE",
-      "updated_at": "2026-11-27T20:09:57.965Z"
+      "updated_at": "2026-11-27T20:13:22.762Z"
     },
     "ENG-10": {
       "accept": "Figma 文件已建并登记；令牌以代码为准同步；恢复流程能重新识别",
