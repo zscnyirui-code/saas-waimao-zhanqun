@@ -659,7 +659,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "04f4e3fa98d83f163a5b0a75d200b10c884da7e9442d7163b3336c48cf420a12",
+  "head": "f13b7e2c556807d0b05af59924524b316b3d97da96496722c387c25c0200bb61",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10449,7 +10449,7 @@
     }
   },
   "schema": 1,
-  "seq": 652,
+  "seq": 653,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -13115,6 +13115,8 @@
     "M-J2": {
       "accept": "docs/spec/modules/ 里 J2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
       "attempts": 1,
+      "checkpoint": "CP-000031",
+      "completed_at": "2026-11-27T20:03:33.370Z",
       "created_at": "2026-11-25T18:37:05.534Z",
       "deps": [
         "FRZ-02"
@@ -13144,9 +13146,9 @@
       "notes": [],
       "passed_at": "2026-11-27T19:59:15.402Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "模块 J2 多模型协作规程（R1，9 个功能点）",
-      "updated_at": "2026-11-27T19:59:15.402Z"
+      "updated_at": "2026-11-27T20:03:33.370Z"
     },
     "M-J3": {
       "accept": "docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
