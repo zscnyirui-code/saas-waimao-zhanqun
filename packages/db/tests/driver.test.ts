@@ -31,6 +31,14 @@ describe.each(ENGINES)('驱动的取值与传参语义（%s）', (engine) => {
     expect(r.rows[0]).toEqual({ num: '1.50', s: '12' })
   })
 
+  // 第四轮审查 L9、L17：pg 驱动原先把 numeric[] 经过浮点解析（丢精度）、把 interval[] 解析成对象，PGlite 下两者都是字符串
+  it('L9 L17 numeric[] 与 interval[] 的元素是字符串：不经过浮点、不丢精度，空值是 null', async () => {
+    const r = await run<{ na: unknown; ia: unknown }>(
+      "SELECT ARRAY[1.10, 12345678901234567890.123456789, NULL]::numeric[] AS na, ARRAY['1 day'::interval, NULL, '1 day 02:00:00'::interval] AS ia",
+    )
+    expect(r.rows[0]).toEqual({ na: ['1.10', '12345678901234567890.123456789', null], ia: ['1 day', null, '1 day 02:00:00'] })
+  })
+
   it('日期是 YYYY-MM-DD 字符串，不随进程时区偏移；时间戳是 Date', async () => {
     const r = await run<{ d: unknown; da: unknown; ts: unknown; iv: unknown }>(
       "SELECT DATE '2026-03-01' AS d, ARRAY[DATE '2026-03-01', NULL] AS da, TIMESTAMPTZ '2026-03-01T12:00:00Z' AS ts, INTERVAL '1 day 2 hours' AS iv",

@@ -74,9 +74,12 @@ export function createDb(driver: Driver, opts: CreateDbOptions = {}): Db {
         return await driver.transaction(async (q) => {
           // 角色名是常量，不接受外部输入
           await q.query(`SET LOCAL ROLE ${role}`)
+          // search_path 里把 pg_temp 明确放到最后：不列出来时临时表所在的模式会被最先查找，
+          // 一张同名临时表就能盖住真表、截获写入（连接池里残留的临时表另由驱动的残留检查拦下）
           await q.query(
             `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
-                    set_config('app.staff_id', $3, true), set_config('app.access_reason', $4, true)`,
+                    set_config('app.staff_id', $3, true), set_config('app.access_reason', $4, true),
+                    set_config('search_path', 'public, pg_temp', true)`,
             [settings.tenantId ?? '', settings.userId ?? '', settings.staffId ?? '', settings.reason ?? ''],
           )
           // q 在事务结束时由驱动置为失效，tx 带出回调之后再用会直接报错

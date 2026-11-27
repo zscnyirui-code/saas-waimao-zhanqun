@@ -3,22 +3,15 @@
 //   node packages/db/scripts/migrate.ts up [--json]
 // 沙盒里连不了本机端口：由开发服务栈（tools/dev/stack.mjs）在启动时调用，或对这条命令单独申请脱离沙盒。
 // 这个脚本永远应用全部迁移：只验证某一段编号是测试的事（PLATFORM_DB_ONLY_RANGE），带着那个变量来会被拒绝。
+// APP_PROFILE=local（本机档位）只能连本机的库（localhost、127.0.0.1、::1 或 Unix 套接字），否则在连库之前就拒绝。
+// 某个迁移的 COMMIT 结果不明（连接在提交途中断了）时以 1 退出并提示：先 status 核对，再决定是否重跑 up。
 import { createPgPool, pgDriver } from '../src/driver.ts'
 import { migrateUp, migrationStatus } from '../src/migrations.ts'
-import { alterRolePasswordSql } from '../src/scram.ts'
+import { alterRolePasswordSql, type LoginPasswordPlan, localProfileTargetProblem, planLoginPasswords } from '../src/scram.ts'
 
 const cmd = process.argv[2] ?? 'status'
 const json = process.argv.includes('--json')
 const url = process.env.DATABASE_OWNER_URL
-
-/** 各登录角色的口令从这些环境变量来；没设的不动 */
-const LOGIN_PASSWORD_ENV: Record<string, string> = {
-  app_login: 'PG_APP_PASSWORD',
-  app_login_edge: 'PG_EDGE_PASSWORD',
-  app_login_admin: 'PG_ADMIN_PASSWORD',
-  app_login_ops: 'PG_OPS_PASSWORD',
-  app_login_worker: 'PG_WORKER_PASSWORD',
-}
 
 function out(obj: unknown, text: string) {
   process.stdout.write(json ? `${JSON.stringify(obj)}\n` : `${text}\n`)
@@ -32,6 +25,24 @@ async function main(): Promise<number> {
   if (!url) {
     out({ ok: false, error: 'missing DATABASE_OWNER_URL' }, '缺少 DATABASE_OWNER_URL（库所有者的连接串）。应用用的 DATABASE_URL 是另一个身份，不能拿来跑迁移。')
     return 2
+  }
+  // 本机档位会恢复全功能 app_login 的登录：只许连本机的库。在连库之前就查，不论哪个命令、给没给口令
+  const notLocal = localProfileTargetProblem(url, process.env)
+  if (notLocal) {
+    out({ ok: false, error: notLocal }, `失败（没有连库，没有应用任何迁移）：${notLocal}`)
+    return 2
+  }
+  // 登录角色的口令计划在连库之前就算好：档位不对（例如没写 APP_PROFILE=local 却给了 app_login 的口令）时先失败，
+  // 一个迁移都不应用、哪个角色都不改。规则见 planLoginPasswords
+  let plan: LoginPasswordPlan | null = null
+  if (cmd === 'up') {
+    try {
+      plan = planLoginPasswords(process.env)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      out({ ok: false, error: msg }, `失败（没有应用任何迁移）：${msg}`)
+      return 2
+    }
   }
   const pool = createPgPool({ connectionString: url, max: 3, connectionTimeoutMillis: 10_000 })
   const driver = pgDriver(pool)
@@ -63,21 +74,20 @@ async function main(): Promise<number> {
       )
       return s.modified.length || s.missing.length ? 5 : 0
     }
-    if (cmd === 'up') {
+    if (cmd === 'up' && plan) {
       const r = await migrateUp(driver, {
         onApply: (name, ms) => {
           if (!json) process.stdout.write(`已应用 ${name}（${ms} 毫秒）\n`)
         },
       })
-      // 登录角色的口令不进迁移文件，由这里按环境变量设置；发给服务器的是摘要，不是明文
-      const set: string[] = []
-      for (const [role, envName] of Object.entries(LOGIN_PASSWORD_ENV)) {
-        const pw = process.env[envName]
-        if (!pw) continue
-        await driver.exec(alterRolePasswordSql(role, pw))
-        set.push(role)
-      }
-      out({ ok: true, ...r, passwords_set: set }, r.applied.length ? `完成：本次应用 ${r.applied.length} 个，最新 ${r.latest}` : `没有待应用的迁移，最新 ${r.latest ?? '（无）'}`)
+      // 登录角色的口令不进迁移文件，由这里按环境变量设置；发给服务器的是摘要，不是明文。
+      // 只有显式 APP_PROFILE=local 才给全功能的 app_login 设口令，并恢复它的 LOGIN；否则禁止它登录
+      for (const [role, pw] of plan.set) await driver.exec(alterRolePasswordSql(role, pw, { login: plan.login.includes(role) }))
+      for (const role of plan.disable) await driver.exec(`ALTER ROLE ${role} NOLOGIN`)
+      out(
+        { ok: true, ...r, passwords_set: plan.set.map(([role]) => role), logins_enabled: plan.login, logins_disabled: plan.disable },
+        r.applied.length ? `完成：本次应用 ${r.applied.length} 个，最新 ${r.latest}` : `没有待应用的迁移，最新 ${r.latest ?? '（无）'}`,
+      )
       return 0
     }
     out({ ok: false, error: `unknown command ${cmd}` }, `未知命令：${cmd}（可用：status、up）`)
