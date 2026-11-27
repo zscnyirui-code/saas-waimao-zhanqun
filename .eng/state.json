@@ -657,12 +657,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000035": {
+      "commit_requested": true,
+      "id": "CP-000035",
+      "note": "标记 PKG-01..03 正式完成并刷新 TASKS/PROGRESS/HANDOVER 视图",
+      "saved_at": "2026-11-27T21:28:10.684Z",
+      "seq": 702,
+      "sha256": "15db4aa9321f1aedee872f16a58a991149653a1a2260778a8d3ad56fe7ec62a2",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 34,
+    "CP": 35,
     "TR": 63
   },
   "db": {
@@ -695,7 +707,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "49b6293b6f1745d10efb0ba0c5de3a712e92a1d8124dc7f2b551ad96ef0754ee",
+  "head": "176fd7afc590db1308c57c6bc4cd024784ef08b4084d1653dada221c0e405aa8",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10485,7 +10497,7 @@
     }
   },
   "schema": 1,
-  "seq": 698,
+  "seq": 702,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -13322,6 +13334,8 @@
     },
     "PKG-01": {
       "attempts": 1,
+      "checkpoint": "CP-000034",
+      "completed_at": "2026-11-27T21:28:10.241Z",
       "created_at": "2026-11-27T21:04:29.557Z",
       "deps": [
         "FRZ-05"
@@ -13338,12 +13352,14 @@
       "notes": [],
       "passed_at": "2026-11-27T21:23:29.933Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第一批：packages/industry-packs（B6）与 packages/guards（H5/F3/C6 确定性守卫与闸门）",
-      "updated_at": "2026-11-27T21:23:29.933Z"
+      "updated_at": "2026-11-27T21:28:10.241Z"
     },
     "PKG-02": {
       "attempts": 1,
+      "checkpoint": "CP-000034",
+      "completed_at": "2026-11-27T21:28:10.321Z",
       "created_at": "2026-11-27T21:04:29.641Z",
       "deps": [
         "FRZ-05"
@@ -13360,12 +13376,14 @@
       "notes": [],
       "passed_at": "2026-11-27T21:23:30.165Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二批：packages/ai-gateway（H1 路由/脱敏/计量）与 packages/workflows（H2/H6 幂等工作流与授权）",
-      "updated_at": "2026-11-27T21:23:30.165Z"
+      "updated_at": "2026-11-27T21:28:10.321Z"
     },
     "PKG-03": {
       "attempts": 1,
+      "checkpoint": "CP-000034",
+      "completed_at": "2026-11-27T21:28:10.393Z",
       "created_at": "2026-11-27T21:04:29.723Z",
       "deps": [
         "FRZ-05"
@@ -13382,9 +13400,9 @@
       "notes": [],
       "passed_at": "2026-11-27T21:23:30.397Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第三批：packages/adapters（FRZ-06/J5 外部系统适配器契约与 local 档位 builtin/sandbox 实现）",
-      "updated_at": "2026-11-27T21:23:30.397Z"
+      "updated_at": "2026-11-27T21:28:10.393Z"
     }
   },
   "tests": {
