@@ -12,7 +12,7 @@
     <article>
       <h3><time datetime="2026-11-27">2026-11-27</time> · Gemini 完成 M-J2 协作规程、数据库卡点审计与本地 Git 分批入库</h3>
       <p>在 Claude 额度冷却期间，Gemini 4 Hydrogen 认领并交付了 <code>M-J2</code>（多模型协作规程，<code>J2-01</code>~<code>J2-09</code>）。新增 <a href="docs/engineering/MULTI-MODEL-COLLAB.md">MULTI-MODEL-COLLAB.md</a>、任务卡与交叉评审模板、<a href="tools/eng/collab.mjs">tools/eng/collab.mjs</a>（上下文包、测试指纹锁定、评审校验与规程自检）及 <a href="tools/eng/tests/m-j2-collab.test.mjs">9 项验收测试</a>，实测 9/9 通过（<code>TR-000053</code>），9 个功能点全部标为 <code>verified</code>，并完成 <code>M-J2</code> 检查点闭环。</p>
-      <p>完成 <code>FRZ-03</code>（第 6 轮在 PGlite/Bridge 与 <code>tsc</code> 全绿）与 <code>FRZ-04</code>（64 份迁移自动化扫描：205 张表全登记、识别 8 项 <code>0950</code> 前置缺口及 <code>R-035/R-038</code> 待改位置）审计，并输出含 41 条待所有者确认极简决策表的 <a href="docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md">FRZ04-AUDIT-AND-DECISIONS.md</a>。</p>
+      <p>完成 <code>FRZ-03</code>（第 6 轮在 PGlite/Bridge 与 <code>tsc</code> 全绿）与 <code>FRZ-04</code>（64 份迁移自动化扫描：205 张表全登记、识别 8 项 <code>0950</code> 前置缺口及 <code>R-035/R-038</code> 待改位置）审计，并输出含 41 条裁定表的 <a href="docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md">FRZ04-AUDIT-AND-DECISIONS.md</a>；<strong>所有者已正式批准“41 条全部按默认值”</strong>，结果已记入 <code>FRZ-04</code> 任务备注与交接页。</p>
       <p>将积压未提交改动按基线、<code>FRZ-03</code>、<code>FRZ-04</code> 初稿及本轮 <code>M-J2</code> 检查点分四批在本地 Git <code>main</code> 安全提交（未推送远端），并已更新 <a href="HANDOVER.md">HANDOVER.md</a> 顶部自动注入区段，确保 Claude（11/29 恢复）与 Codex 无需额外提示即可自动承接。<a href="任务进度/已完成/2026-11-27-Gemini完成M-J2与数据库审计及本地入库.html">本次任务卡</a> · <a href="任务进度/总览.html">任务总览</a></p>
       <p>回退方式：本次所有改动均已按职责分批落盘为本地独立 Git commit，可用 <code>git log -n 6</code> 查看并按需回退，业务迁移正文与历史输入目录均未改写。<code>FRZ-04</code> 整合前仍勿重启会自动迁移真实库的 <code>stack</code>。</p>
     </article>

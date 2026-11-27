@@ -12,7 +12,7 @@
    - **警告**：`FRZ-04`（`0100..0940` 迁移）完成审定与 `0950..0970` 整合前，**勿重启会自动迁移真实库的 `stack`**；预览后台单独使用 `admin`。
 2. **Gemini 已完成并落地的交付（可直接复用）：**
    - **`M-J2`（多模型协作规程）已完成**：落地 `docs/engineering/MULTI-MODEL-COLLAB.md`、任务卡/交叉评审模板、`tools/eng/collab.mjs`（`context-pack` / `lock-tests` / `verify-tests` / `verify-review` / `check-j2`）及 `tools/eng/tests/m-j2-collab.test.mjs`（9/9 通过，`TR-000053`，`J2-01..J2-09` 均 `verified`）。后续所有模块按 J2-03/J2-04 实行“测试作者 ≠ 实现者 ≠ 评审者”。
-   - **`FRZ-03`/`FRZ-04` 审计已落盘**：见 `docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md`。实测 FRZ-03 第 6 轮 PGlite/Bridge/tsc 全绿，`testing.ts` 已根治 `frz03-r5-real.log` 两项真库错误，待沙盒外运行 `with-db-env.mjs --real` 复验；58 份业务迁移 205 张表全登记、0 内部跨域外键，已列出 8 项 `0950` 前置缺口、15 处 `R-035`、33 处 `R-038` 待改位置，以及 **41 条待所有者确认极简决策表**。
+   - **`FRZ-03`/`FRZ-04` 审计与裁定拍板已落盘**：见 `docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md`。实测 FRZ-03 第 6 轮 PGlite/Bridge/tsc 全绿，`testing.ts` 已根治 `frz03-r5-real.log` 两项真库错误，待沙盒外运行 `with-db-env.mjs --real` 复验；58 份业务迁移 205 张表全登记、0 内部跨域外键，已列出 8 项 `0950` 前置缺口、15 处 `R-035`、33 处 `R-038` 待改位置。**所有者已于 11/27 正式批准“41 条全部按默认值”，108 条裁定（R-035..R-142）可直接并入 `docs/spec/rulings.md` 执行整合。**
    - **本地 Git 已分批清洁入库**：原有 297+ 未提交改动已按“基线与工具链 / FRZ-03 数据层 / FRZ-04 迁移初稿 / M-J2 与状态检查点”四批提交到 `main`。
 3. **协同下一步优先级：**
    - **Claude**：先推进 `FRZ-09` Figma 设计，并统筹收口 `ENG-01`/`FRZ-08`/`FRZ-03`（真库复验）与 `FRZ-04` 整合。

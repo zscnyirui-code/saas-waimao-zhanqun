@@ -621,12 +621,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000032": {
+      "commit_requested": true,
+      "id": "CP-000032",
+      "note": "登记所有者确认 FRZ-04 41 条裁定全部按默认值并更新交接",
+      "saved_at": "2026-11-27T20:06:58.505Z",
+      "seq": 655,
+      "sha256": "6e2acf6c1c7193e26c63983140d634b5538a9b29d52924dc7cec4373d44f8d8b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 31,
+    "CP": 32,
     "TR": 54
   },
   "db": {
@@ -659,7 +671,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "f13b7e2c556807d0b05af59924524b316b3d97da96496722c387c25c0200bb61",
+  "head": "9bbccd59d10d55d7dece3e22ed4994ade254294121ebbec95859e3096b158a45",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10449,7 +10461,7 @@
     }
   },
   "schema": 1,
-  "seq": 653,
+  "seq": 655,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -11030,12 +11042,17 @@
           "actor": "session:f2fa22a5",
           "text": "集成清单（随各组交回补充）：①app_auth 授给 app_login_admin、app_login_ops、app_login（新迁移 0955），同步 connect.ts 的 DB_ENTRIES、client.ts 加 asAuth、不变量测试；查找策略由 USING(true) 收紧为只放出事务级设置 app.lookup_* 对应的那一行（user_account 按邮箱/手机、session 按令牌哈希、invite 按哈希），asAuth 负责设置；②跨域外键汇总进 0950_cross_domain_fks.sql（g1 三条、g2 一条，其余组待交回）；③归属：gateway_key 归 H1（0200）、channel_account 归 A 段 0146（D 段按 (tenant_id, channel_account_id) 引用）、ticket/feedback/help_article 归 A7（0140）、cost_daily 归 I4（0153），G、I 段不得重复建；④tests/sql/0530_d5_conversation.sql 第 110 行的假令牌改成 test- 开头（密钥扫描误报）；⑤packages/db 加 @platform/core 开发依赖，写 core-alignment.test.ts（状态机、角色、数据级别、信任等级、事实取值与 CHECK 约束一致）；⑥A1-02 注册即建租户由工作流进程（app_platform）在一个事务里完成，app_auth 不碰业务表；⑦各组 open_questions 统一裁定写进 rulings.md；⑧全量在 PGlite、内存桥、真实 PG 上跑通后再重启服务栈",
           "ts": "2026-11-26T00:13:12.157Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "所有者已正式确认（2026-11-27）：FRZ-04 统稿草案（.eng/runtime/review/frz04-rulings-draft.md）中 41 条需复核裁定全部按默认值执行（含 R-041..R-140），共 108 条裁定（R-035..R-142）可直接并入 docs/spec/rulings.md 并执行整合，无需等待额外商业确认。审计与整合顺序见 docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md。",
+          "ts": "2026-11-27T20:06:33.580Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-26T00:13:12.157Z"
+      "updated_at": "2026-11-27T20:06:33.580Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
