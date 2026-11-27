@@ -14,8 +14,8 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 3 |
-| 已完成（completed） | 8 |
+| 已通过（passed） | 0 |
+| 已完成（completed） | 11 |
 
 ## 进行中（in_progress）· 4
 
@@ -113,15 +113,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 3
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| PKG-04 | 纯后端第四批：packages/tenancy（A1/A2/A4/CH-5 身份、成员权限、KYB 信任分级与跨系统租户编排） | feature | P0 |  |  |  | TR-000064 |  |
-| PKG-05 | 纯后端第五批：packages/adapters 预付钱包账本、50并发余额闸、五币种汇率与对账引擎（A5/I4） | feature | P0 |  |  |  | TR-000065 |  |
-| PKG-06 | 纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4） | feature | P0 |  |  |  | TR-000066 |  |
-
-## 已完成（completed）· 8
+## 已完成（completed）· 11
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -133,3 +125,6 @@
 | PKG-01 | 纯后端第一批：packages/industry-packs（B6）与 packages/guards（H5/F3/C6 确定性守卫与闸门） | infra | P0 | FRZ-05 |  |  | TR-000058、TR-000059 | CP-000034 |
 | PKG-02 | 纯后端第二批：packages/ai-gateway（H1 路由/脱敏/计量）与 packages/workflows（H2/H6 幂等工作流与授权） | infra | P0 | FRZ-05 |  |  | TR-000060、TR-000061 | CP-000034 |
 | PKG-03 | 纯后端第三批：packages/adapters（FRZ-06/J5 外部系统适配器契约与 local 档位 builtin/sandbox 实现） | infra | P0 | FRZ-05 |  |  | TR-000062、TR-000063 | CP-000034 |
+| PKG-04 | 纯后端第四批：packages/tenancy（A1/A2/A4/CH-5 身份、成员权限、KYB 信任分级与跨系统租户编排） | feature | P0 |  |  |  | TR-000064 | CP-000045 |
+| PKG-05 | 纯后端第五批：packages/adapters 预付钱包账本、50并发余额闸、五币种汇率与对账引擎（A5/I4） | feature | P0 |  |  |  | TR-000065 | CP-000045 |
+| PKG-06 | 纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4） | feature | P0 |  |  |  | TR-000066 | CP-000045 |

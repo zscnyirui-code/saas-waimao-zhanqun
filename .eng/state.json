@@ -789,12 +789,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000046": {
+      "commit_requested": true,
+      "id": "CP-000046",
+      "note": "标记 PKG-04..06 正式完成并刷新 TASKS/PROGRESS/HANDOVER 视图",
+      "saved_at": "2026-11-27T22:03:40.545Z",
+      "seq": 741,
+      "sha256": "b1fb99342b771eee96aef860ef17ec7c724bbb9a09cad694f4af33b3f2669535",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 45,
+    "CP": 46,
     "TR": 66
   },
   "db": {
@@ -827,7 +839,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "2dd211c83a98c5fbf3a05d1f09a00d2ef7e7344acb539d60121e40813a59f584",
+  "head": "f106b1791d929aa180f9f742028e28d746253ca8052574f556db990550a4ffb9",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10617,7 +10629,7 @@
     }
   },
   "schema": 1,
-  "seq": 737,
+  "seq": 741,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -13568,6 +13580,8 @@
     },
     "PKG-04": {
       "attempts": 1,
+      "checkpoint": "CP-000045",
+      "completed_at": "2026-11-27T22:03:40.003Z",
       "created_at": "2026-11-27T21:48:40.315Z",
       "deps": [],
       "evidence": [
@@ -13581,12 +13595,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:00:37.980Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第四批：packages/tenancy（A1/A2/A4/CH-5 身份、成员权限、KYB 信任分级与跨系统租户编排）",
-      "updated_at": "2026-11-27T22:00:37.980Z"
+      "updated_at": "2026-11-27T22:03:40.003Z"
     },
     "PKG-05": {
       "attempts": 1,
+      "checkpoint": "CP-000045",
+      "completed_at": "2026-11-27T22:03:40.103Z",
       "created_at": "2026-11-27T21:48:40.397Z",
       "deps": [],
       "evidence": [
@@ -13600,12 +13616,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:00:38.202Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第五批：packages/adapters 预付钱包账本、50并发余额闸、五币种汇率与对账引擎（A5/I4）",
-      "updated_at": "2026-11-27T22:00:38.202Z"
+      "updated_at": "2026-11-27T22:03:40.103Z"
     },
     "PKG-06": {
       "attempts": 1,
+      "checkpoint": "CP-000045",
+      "completed_at": "2026-11-27T22:03:40.185Z",
       "created_at": "2026-11-27T21:48:40.468Z",
       "deps": [],
       "evidence": [
@@ -13619,9 +13637,9 @@
       "notes": [],
       "passed_at": "2026-11-27T22:00:38.426Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4）",
-      "updated_at": "2026-11-27T22:00:38.426Z"
+      "updated_at": "2026-11-27T22:03:40.185Z"
     }
   },
   "tests": {
