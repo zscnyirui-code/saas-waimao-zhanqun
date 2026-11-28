@@ -1,0 +1,36 @@
+{
+  "name": "@platform/launch-readiness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "开发方案 V4.4 §8.4 上线前九项检查一键实测核验引擎与 20 家合成种子商户（灯饰10+小家电10）基准评估套件",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "PLATFORM_DB_ONLY_RANGE=0001..0006 vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/ai-gateway": "workspace:*",
+    "@platform/api-server": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/db": "workspace:*",
+    "@platform/db-repositories": "workspace:*",
+    "@platform/guards": "workspace:*",
+    "@platform/industry-packs": "workspace:*",
+    "@platform/orchestration": "workspace:*",
+    "@platform/oss-governance": "workspace:*",
+    "@platform/renderer": "workspace:*",
+    "@platform/scheduler": "workspace:*",
+    "@platform/storefront-worker": "workspace:*",
+    "@platform/webhooks-and-channels": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

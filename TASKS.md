@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 103 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 107 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 0 |
+| 已通过（passed） | 4 |
 | 已完成（completed） | 22 |
 
 ## 进行中（in_progress）· 4
@@ -112,6 +112,15 @@
 | M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
+
+## 已通过（passed）· 4
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| PKG-18 | 纯后端第十八批：packages/db-repositories（基于 @platform/db PGlite/Bridge 双引擎与 RLS 0001..0006 的真实 SQL 持久化仓储桥接） | feature | P0 |  |  |  | TR-000081 |  |
+| PKG-19 | 纯后端第十九批：packages/scheduler（八大后台定时巡检守护引擎：租约互斥锁、单任务死信隔离与全链路自动巡检） | feature | P0 |  |  |  | TR-000080 |  |
+| PKG-20 | 纯后端第二十批：packages/webhooks-and-channels（R-057 脱敏 suppression_list 守卫、发信投诉率熔断与社媒/入站会话回调验签） | feature | P0 |  |  |  | TR-000079 |  |
+| PKG-21 | 纯后端第二十一批：packages/launch-readiness 与 launch-check.mjs（方案 §8.4 上线前九项检查一键实测核验与 20 家合成种子商户评估） | infra | P0 |  |  |  | TR-000082 |  |
 
 ## 已完成（completed）· 22
 

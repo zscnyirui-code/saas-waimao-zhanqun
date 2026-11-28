@@ -1,0 +1,187 @@
+// @platform/scheduler 入口：分布式租约互斥锁、八大定时巡检执行、单任务故障隔离与死信队列记录。
+
+import { randomUUID } from 'node:crypto'
+import { performance } from 'node:perf_hooks'
+import { AppError } from '@platform/core'
+import { executeScheduledJob } from './jobs.ts'
+import {
+  type DeadLetterEntry,
+  type JobExecutionOutcome,
+  type PlatformScheduler,
+  type PlatformSchedulerDeps,
+  SCHEDULED_JOB_KEYS,
+  type ScheduledJobKey,
+} from './types.ts'
+
+export * from './types.ts'
+
+const DEFAULT_LEASE_TTL_MS = 60_000
+
+interface JobLease {
+  readonly holderId: string
+  readonly expiresAtMs: number
+}
+
+function normalizeHolderId(holderId: string): string {
+  const trimmed = holderId.trim()
+  if (trimmed.length === 0) {
+    throw new AppError('invalid_input', 'holderId must be a non-empty string')
+  }
+  return trimmed
+}
+
+export function createPlatformScheduler(deps: PlatformSchedulerDeps): PlatformScheduler {
+  const now = deps.now ?? (() => new Date())
+  const leaseTtlMs = deps.leaseTtlMs ?? DEFAULT_LEASE_TTL_MS
+  if (!Number.isFinite(leaseTtlMs) || leaseTtlMs <= 0) {
+    throw new AppError('invalid_input', 'leaseTtlMs must be a positive finite number')
+  }
+
+  const leases = new Map<ScheduledJobKey, JobLease>()
+  const customHooks = new Map<ScheduledJobKey, () => Promise<void> | void>()
+  const deadLetters: DeadLetterEntry[] = []
+
+  const tryAcquireJobLease: PlatformScheduler['tryAcquireJobLease'] = (jobKey, holderId) => {
+    const normalizedHolder = normalizeHolderId(holderId)
+    const nowMs = now().getTime()
+    const existing = leases.get(jobKey)
+
+    if (existing && nowMs < existing.expiresAtMs) {
+      if (existing.holderId === normalizedHolder) {
+        leases.set(jobKey, {
+          holderId: normalizedHolder,
+          expiresAtMs: nowMs + leaseTtlMs,
+        })
+        return true
+      }
+      return false
+    }
+
+    leases.set(jobKey, {
+      holderId: normalizedHolder,
+      expiresAtMs: nowMs + leaseTtlMs,
+    })
+    return true
+  }
+
+  const releaseJobLease: PlatformScheduler['releaseJobLease'] = (jobKey, holderId) => {
+    const normalizedHolder = normalizeHolderId(holderId)
+    const existing = leases.get(jobKey)
+    if (existing && existing.holderId === normalizedHolder) {
+      leases.delete(jobKey)
+    }
+  }
+
+  const recordJobAudit = async (params: {
+    jobKey: ScheduledJobKey
+    holderId: string
+    action: 'scheduler.job_succeeded' | 'scheduler.job_failed_isolated'
+    metadata: Record<string, unknown>
+  }): Promise<void> => {
+    try {
+      await deps.runtime.growthOps.auditLedger.record({
+        tenantId: null,
+        actor: { type: 'SYSTEM', id: params.holderId },
+        action: params.action,
+        targetType: 'scheduled_job',
+        targetId: params.jobKey,
+        metadata: params.metadata,
+      })
+    } catch {
+      // 审计写入异常不得破坏单任务故障隔离契约
+    }
+  }
+
+  const runJob: PlatformScheduler['runJob'] = async (jobKey, opts) => {
+    const holderId = opts?.holderId !== undefined ? normalizeHolderId(opts.holderId) : `scheduler-${randomUUID()}`
+
+    if (!tryAcquireJobLease(jobKey, holderId)) {
+      return {
+        jobKey,
+        status: 'SKIPPED_LOCKED',
+        durationMs: 0,
+        summary: {},
+      }
+    }
+
+    const startPerf = performance.now()
+    try {
+      const hook = customHooks.get(jobKey)
+      if (hook) {
+        await hook()
+      }
+
+      const summary = await executeScheduledJob(jobKey, deps, now, {
+        hoursInactiveForOnboarding: opts?.hoursInactiveForOnboarding,
+      })
+      const durationMs = Math.max(0, Math.round(performance.now() - startPerf))
+
+      await recordJobAudit({
+        jobKey,
+        holderId,
+        action: 'scheduler.job_succeeded',
+        metadata: {
+          durationMs,
+          summary,
+        },
+      })
+
+      return {
+        jobKey,
+        status: 'SUCCEEDED',
+        durationMs,
+        summary,
+      }
+    } catch (error) {
+      const durationMs = Math.max(0, Math.round(performance.now() - startPerf))
+      const errorMessage = error instanceof Error ? error.message : String(error)
+
+      deadLetters.push({
+        jobKey,
+        occurredAtIso: now().toISOString(),
+        errorMessage,
+      })
+
+      await recordJobAudit({
+        jobKey,
+        holderId,
+        action: 'scheduler.job_failed_isolated',
+        metadata: {
+          durationMs,
+          errorMessage,
+        },
+      })
+
+      return {
+        jobKey,
+        status: 'FAILED_ISOLATED',
+        durationMs,
+        summary: {},
+        errorMessage,
+      }
+    } finally {
+      releaseJobLease(jobKey, holderId)
+    }
+  }
+
+  const runAllDueJobs: PlatformScheduler['runAllDueJobs'] = async (opts) => {
+    const outcomes: JobExecutionOutcome[] = []
+    for (const jobKey of SCHEDULED_JOB_KEYS) {
+      outcomes.push(await runJob(jobKey, opts))
+    }
+    return outcomes
+  }
+
+  return {
+    registerCustomJobHook(jobKey, hook) {
+      customHooks.set(jobKey, hook)
+    },
+    tryAcquireJobLease,
+    releaseJobLease,
+    runJob,
+    runAllDueJobs,
+    listDeadLetters() {
+      return [...deadLetters]
+    },
+  }
+}

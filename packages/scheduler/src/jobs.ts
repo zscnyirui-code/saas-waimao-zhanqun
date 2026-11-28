@@ -1,0 +1,240 @@
+// 全平台八大定时巡检任务执行器（B2-10 证书到期、C8 孤儿CNAME清扫、E2 冷静期激活、E3 小时级对账、I6 合成探针、D2 超时与留存清理、A3 流失提醒、A5/I3 日终对账与摘要）。
+
+import { randomUUID } from 'node:crypto'
+import { performance } from 'node:perf_hooks'
+import { AppError } from '@platform/core'
+import type { PlatformSchedulerDeps, ScheduledJobKey } from './types.ts'
+
+const PLATFORM_SITE_ROOT_DOMAIN = 'sites.neutral-host.test'
+
+export interface JobRunOptions {
+  readonly hoursInactiveForOnboarding?: number
+}
+
+export async function executeScheduledJob(
+  jobKey: ScheduledJobKey,
+  deps: PlatformSchedulerDeps,
+  now: () => Date,
+  opts?: JobRunOptions,
+): Promise<Readonly<Record<string, unknown>>> {
+  const tenantIds = deps.getKnownTenantIds()
+  const { runtime } = deps
+
+  switch (jobKey) {
+    case 'CERT_EXPIRY_SWEEP': {
+      const today = now().toISOString().slice(0, 10)
+      let expiredFactCount = 0
+      let reminder30DaysCount = 0
+      let reminder7DaysCount = 0
+      let affectedPageCount = 0
+      let cancelledSocialPostCount = 0
+
+      for (const tenantId of tenantIds) {
+        const res = await runtime.catalogFacts.runCertificateExpirySweep(tenantId, today)
+        expiredFactCount += res.expiredFactIds.length
+        reminder30DaysCount += res.reminder30DaysCertIds.length
+        reminder7DaysCount += res.reminder7DaysCertIds.length
+        affectedPageCount += res.affectedPageIdsToRepublish.length
+        cancelledSocialPostCount += res.cancelledSocialPostIds.length
+      }
+
+      return {
+        checkedTenants: tenantIds.length,
+        expiredFactCount,
+        reminder30DaysCount,
+        reminder7DaysCount,
+        affectedPageCount,
+        cancelledSocialPostCount,
+      }
+    }
+
+    case 'DANGLING_DOMAIN_SWEEP': {
+      const activeTenantIds = new Set<string>()
+      for (const tenantId of tenantIds) {
+        const tenant = runtime.tenancy.getTenant(tenantId)
+        if (!tenant || tenant.status === 'ACTIVE') {
+          activeTenantIds.add(tenantId)
+        }
+      }
+
+      const externalHostnames = deps.getExternalPointedHostnames ? deps.getExternalPointedHostnames() : []
+      const res = await runtime.siteEngine.sweepDanglingDomains(activeTenantIds, externalHostnames)
+
+      return {
+        activeTenantCount: activeTenantIds.size,
+        unboundCount: res.unboundHostnames.length,
+        unboundHostnames: res.unboundHostnames,
+      }
+    }
+
+    case 'PAYOUT_COOLDOWN_ACTIVATION': {
+      let activatedCount = 0
+      for (const tenantId of tenantIds) {
+        const activated = runtime.tradePayments.activateMaturedPayoutAccounts(tenantId)
+        activatedCount += activated.length
+      }
+
+      return {
+        checkedTenants: tenantIds.length,
+        activatedCount,
+      }
+    }
+
+    case 'PAYMENT_HOURLY_RECONCILE': {
+      let repairedCount = 0
+      for (const tenantId of tenantIds) {
+        const res = await runtime.tradePayments.reconcilePendingPaymentsWithAdapter(tenantId)
+        repairedCount += res.repairedCount
+      }
+
+      return {
+        checkedTenants: tenantIds.length,
+        repairedCount,
+      }
+    }
+
+    case 'SYNTHETIC_STOREFRONT_PROBE': {
+      let probedTenants = 0
+      let unhealthyTenants = 0
+      const nowMs = now().getTime()
+
+      for (const tenantId of tenantIds) {
+        const tenant = runtime.tenancy.getTenant(tenantId)
+        if (tenant?.status !== 'ACTIVE') {
+          continue
+        }
+
+        const candidateHost = `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
+        const pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
+        if (!pointer || pointer.tenantId !== tenantId) {
+          continue
+        }
+
+        const pageStart = performance.now()
+        const pageRes = await runtime.siteEngine.handleStorefrontRequest(
+          {
+            method: 'GET',
+            hostname: candidateHost,
+            pathname: '/',
+          },
+          nowMs,
+        )
+        const pageLatencyMs = Math.max(0, Math.round(performance.now() - pageStart))
+        runtime.growthOps.recordSyntheticProbe({
+          tenantId,
+          target: 'HOMEPAGE',
+          statusCode: pageRes.status,
+          latencyMs: pageLatencyMs,
+        })
+
+        const inquiryStart = performance.now()
+        let inquiryStatusCode = 200
+        try {
+          const inqRes = await runtime.crmInquiries.submitInquiry({
+            tenantId,
+            idempotencyKey: `sched-probe-${tenantId}-${nowMs}-${randomUUID()}`,
+            entryKind: 'CONTACT_FORM',
+            buyerName: 'Platform Synthetic Probe',
+            buyerEmail: 'probe@diagnostics.example.com',
+            companyName: 'Synthetic Monitor',
+            message: 'Scheduled synthetic probe verifying storefront inquiry intake pipeline.',
+            turnstileVerified: true,
+            hasValidMxRecord: true,
+            sourceIpForRateLimit: '198.51.100.10',
+            resolvedCountryCode: 'SG',
+            syntheticProbe: true,
+          })
+          if (!inqRes.inquiry.syntheticProbe || inqRes.inquiry.quarantinedAsSpam) {
+            inquiryStatusCode = 500
+          }
+        } catch {
+          inquiryStatusCode = 500
+        }
+        const inquiryLatencyMs = Math.max(0, Math.round(performance.now() - inquiryStart))
+        runtime.growthOps.recordSyntheticProbe({
+          tenantId,
+          target: 'INQUIRY_API',
+          statusCode: inquiryStatusCode,
+          latencyMs: inquiryLatencyMs,
+        })
+
+        probedTenants += 1
+        const slo = runtime.growthOps.evaluateTenantSlo(tenantId)
+        if (!slo.healthy) {
+          unhealthyTenants += 1
+        }
+      }
+
+      return {
+        checkedTenants: tenantIds.length,
+        probedTenants,
+        unhealthyTenants,
+      }
+    }
+
+    case 'INQUIRY_SLA_AND_RETENTION': {
+      let overdueCount = 0
+      let deletedSpam = 0
+      let deletedExpiredNormal = 0
+
+      for (const tenantId of tenantIds) {
+        const purged = runtime.crmInquiries.purgeExpiredInquiries(tenantId)
+        deletedSpam += purged.deletedSpam
+        deletedExpiredNormal += purged.deletedExpiredNormal
+
+        const overdue = runtime.crmInquiries.findOverdueUnrespondedInquiries(tenantId)
+        overdueCount += overdue.length
+      }
+
+      return {
+        checkedTenants: tenantIds.length,
+        overdueCount,
+        deletedSpam,
+        deletedExpiredNormal,
+        totalPurged: deletedSpam + deletedExpiredNormal,
+      }
+    }
+
+    case 'ONBOARDING_CHURN_REMINDER': {
+      const hoursInactive = opts?.hoursInactiveForOnboarding ?? 0
+      let remindersSent = 0
+
+      for (const tenantId of tenantIds) {
+        const res = runtime.orchestration.evaluateOnboardingChurnReminders(tenantId, hoursInactive)
+        if (res.shouldSendReminder) {
+          remindersSent += 1
+        }
+      }
+
+      return {
+        checkedTenants: tenantIds.length,
+        remindersSent,
+      }
+    }
+
+    case 'DAILY_LEDGER_AND_AUDIT_DIGEST': {
+      const walletReport = runtime.wallet.reconcileDaily()
+      if (!walletReport.ok) {
+        throw new AppError('internal', 'daily wallet reconciliation detected ledger mismatch')
+      }
+
+      const integrity = runtime.growthOps.auditLedger.verifyChainIntegrity()
+      if (!integrity.intact) {
+        throw new AppError('internal', `audit hash chain integrity broken at seq ${String(integrity.brokenAtSeq)}`)
+      }
+
+      const today = now().toISOString().slice(0, 10)
+      const digest = runtime.growthOps.auditLedger.exportDailyDigest(today)
+
+      return {
+        date: digest.date,
+        auditCount: digest.count,
+        tipHash: digest.tipHash,
+        chainIntact: integrity.intact,
+        totalAuditRecords: integrity.totalRecords,
+        walletOk: walletReport.ok,
+        walletCheckedTenants: walletReport.checkedTenants,
+      }
+    }
+  }
+}

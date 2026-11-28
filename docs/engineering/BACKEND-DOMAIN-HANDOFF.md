@@ -40,6 +40,10 @@
 | `PKG-15` | [`packages/api-server`](../../packages/api-server/src/index.ts) | `createPlatformApiServer` | 商户后台与运营台过程路由器、零裸接口权限声明、会话租户强绑定（剥离伪造 `tenantId`）、`VIEWER` 脱敏与 24 错误码 HTTP 映射 | 全域后台与运营接口入口 | `locks-api-server-tests.json` |
 | `PKG-16` | [`apps/renderer`](../../apps/renderer/src/index.ts) | `createStaticSiteRenderer` | `C1` 完整 40+ 外贸 B2B 区块扩展注册表、行业各 3 套差异化主题（WCAG 2.2 AA）、`C7` 服务端确定性静态快照/离线搜索索引编译与 CWV 性能预算审计 | `0400_c1`、`0420_c6`、`0440_c7` | `locks-renderer-tests.json` |
 | `PKG-17` | [`packages/oss-governance`](../../packages/oss-governance/src/index.ts)、[`infra/selfhosted`](../../infra/selfhosted/selfhosted-stack.json) | `createOssGovernanceEngine` | `J5`/`FRZ-07` 九个有状态自托管系统 `@sha256` 摘要锁定编排、14 天冷静期、排除 `enterprise`、出网白名单、密钥隔离审计与 CycloneDX 1.5 SBOM 生成 | `0145_j5_oss_tenancy.sql` | `locks-oss-governance-tests.json` |
+| `PKG-18` | [`packages/db-repositories`](../../packages/db-repositories/src/index.ts) | `createPgDatabaseRepositories` | 基于 `@platform/db`（`pglite` + `bridge` 双驱动与 RLS `0001..0006`）的真实 SQL 仓储：租户建档、事实账本与引用、站点唯一 `LIVE` 发布、询盘幂等与只增不改 `audit_log` | `0001..0006` 真库实测通过 | `locks-db-repositories-tests.json` |
+| `PKG-19` | [`packages/scheduler`](../../packages/scheduler/src/index.ts) | `createPlatformScheduler` | 八大后台定时巡检守护引擎：分布式租约互斥锁、单任务故障死信隔离及证书/域名/冷静期/对账/探针/留存/流失提醒/日终摘要巡检 | 对接全域定时批处理 | `locks-scheduler-tests.json` |
+| `PKG-20` | [`packages/webhooks-and-channels`](../../packages/webhooks-and-channels/src/index.ts) | `createWebhooksAndChannelsHub` | `R-057` 零明文 SHA-256 脱敏 `suppression_list` 墓碑守卫、发信投诉率熔断、社媒回执验签幂等与入站会话防注入包裹 | `0154`、`0500`、`0720`、`0930` | `locks-webhooks-and-channels-tests.json` |
+| `PKG-21` | [`packages/launch-readiness`](../../packages/launch-readiness/src/index.ts)、[`launch-check.mjs`](../../tools/accept/launch-check.mjs) | `createLaunchReadinessRunner` | 方案 V4.4 §8.4 上线前九项检查一键实测引擎（`pnpm launch:check`）与 20 家合成种子商户（灯饰 10 + 小家电 10）全链路评估 | 全平台上线门禁 | `locks-launch-readiness-tests.json` |
 
 ---
 

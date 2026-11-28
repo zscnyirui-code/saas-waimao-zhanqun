@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gemini 完成第 18 至 21 批真库仓储、定时调度、全渠道守卫与九项上线核验</title>
+</head>
+<body>
+  <main>
+    <h1>Gemini 完成第 18 至 21 批真库 SQL 仓储、定时调度、全渠道压制守卫与方案 §8.4 九项上线核验（PKG-18 至 PKG-21）</h1>
+    <p><a href="../总览.html">返回任务卡总览</a> · <a href="../../DEVELOPMENT.html">开发记录</a> · <a href="../../HANDOVER.md">会话交接</a> · <a href="../../docs/engineering/BACKEND-DOMAIN-HANDOFF.md">纯后端交接蓝图</a></p>
+    <section>
+      <h2>交付概览</h2>
+      <ul>
+        <li><strong>第十八批（PKG-18）：</strong><code>@platform/db-repositories</code>（基于 <code>@platform/db</code> PGlite 与 Bridge 双驱动及 PostgreSQL <code>FORCE RLS</code> 基线表的真实 SQL 仓储：租户建档、事实账本与引用、站点唯一 LIVE 发布、询盘幂等与只增不改 <code>audit_log</code>，20 项测试，<a href="../../.eng/evidence/TR-000081.log">TR-000081</a>）。</li>
+        <li><strong>第十九批（PKG-19）：</strong><code>@platform/scheduler</code>（八大后台定时巡检守护引擎：分布式租约互斥锁、单任务故障死信隔离及证书/孤儿域名/冷静期/对账/探针/留存/流失提醒/日终摘要巡检，18 项测试，<a href="../../.eng/evidence/TR-000080.log">TR-000080</a>）。</li>
+        <li><strong>第二十批（PKG-20）：</strong><code>@platform/webhooks-and-channels</code>（<code>R-057</code> 零明文 SHA-256 脱敏 <code>suppression_list</code> 墓碑守卫、发信投诉率超标熔断、社媒回执验签幂等与多渠道入站消息 H5 防注入包裹，19 项测试，<a href="../../.eng/evidence/TR-000079.log">TR-000079</a>）。</li>
+        <li><strong>第二十一批（PKG-21）：</strong><code>@platform/launch-readiness</code> 与 <code>tools/accept/launch-check.mjs</code>（<code>pnpm launch:check</code> 方案 §8.4 上线前九项检查一键实测核验与 20 家合成种子商户全链路基准评估，14 项测试，<a href="../../.eng/evidence/TR-000082.log">TR-000082</a>）。</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

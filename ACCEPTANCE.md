@@ -68,7 +68,7 @@
 
 ### 2.3 模块（60 个）
 
-需求追踪矩阵中，本轮 596 个功能点已正式标 `verified` **9 个**（`J2-01` 至 `J2-09`）。其余全部纯后端业务域、边缘网关、后台过程路由、47 区块静态渲染器与开源治理引擎已分十七批（`PKG-01` 至 `PKG-17`）全部实现并通过 **614 项**新增独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000078](.eng/evidence/TR-000078.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的正式勾选仍待 `FRZ-04` 真库迁移合拢与 `FRZ-09` 前端应用界面挂载后统一验收。
+需求追踪矩阵中，本轮 596 个功能点已正式标 `verified` **9 个**（`J2-01` 至 `J2-09`）。其余全部纯后端业务域、边缘网关、后台过程路由、47 区块静态渲染器、开源治理、PostgreSQL 真库基线仓储桥接、八大后台定时调度、全渠道 `R-057` 脱敏压制守卫及九项上线核验引擎已分二十一批（`PKG-01` 至 `PKG-21`）全部实现并通过 **685 项**新增独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000082](.eng/evidence/TR-000082.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的正式勾选仍待 `FRZ-04` 真库迁移合拢与 `FRZ-09` 前端应用界面挂载后统一验收。
 
 ### 2.4 七条主链路
 
@@ -77,17 +77,19 @@
 
 ### 2.5 上线前的九项检查（方案 §8.4）
 
+已提供一键核验脚本 `pnpm launch:check`（[`tools/accept/launch-check.mjs`](tools/accept/launch-check.mjs)，底层由 [`@platform/launch-readiness`](packages/launch-readiness/src/index.ts) 驱动，证据 [TR-000082](.eng/evidence/TR-000082.log)），每次运行实时探测全部九项门槛并输出 `.eng/runtime/accept/launch-readiness.md`：
+
 | 检查项 | 结果 |
 |---|---|
-| 模块验收 | 纯后端内核 13 批已过独立单测与集成测试（`TR-000058`–`TR-000074`）；带前端界面与真库的模块整体验收待 `FRZ-04`/`FRZ-09` |
-| 主链路 | 纯后端 `local` 档七条主链路全绿（[TR-000074](.eng/evidence/TR-000074.log)）；浏览器全栈走查未开始 |
-| 租户隔离 | 自己的库：基线表通过（全库不变量加跨租户断言），领域层跨租户隔离与 `CH-5` 外部清除已通过（[TR-000064](.eng/evidence/TR-000064.log)、[TR-000074](.eng/evidence/TR-000074.log)）；各域真库表随 `FRZ-04`。九个开源系统：本机做不了 |
-| 钱包 | 本机 `BuiltinWalletLedger` 50 并发零透支、10 次重放幂等、五币种汇率与每日对账已通过（[TR-000065](.eng/evidence/TR-000065.log)）；真实数据库并发锁复验待 `FRZ-04` |
-| 模型质量 | 做不了：要种子商户资料做评估集（`H3` 防泄漏门禁与 96 例注入回归已在 [TR-000066](.eng/evidence/TR-000066.log) 通过） |
-| 守卫 | `H5` 防注入护栏、`C6` 发布质检与 `H1` 五硬规则路由已通过（[TR-000059](.eng/evidence/TR-000059.log)、[TR-000060](.eng/evidence/TR-000060.log)） |
-| 社媒 | `F3` 七道程序闸门与 `local` 沙盒发帖已通过（[TR-000059](.eng/evidence/TR-000059.log)、[TR-000074](.eng/evidence/TR-000074.log)）；真实聚合商沙箱待凭据（`B-007`） |
-| 收款 | 零卡号拦截、改户 24h 冷静期、10 次重放幂等、主动补单与零抽佣退款已在本地沙盒通过（[TR-000072](.eng/evidence/TR-000072.log)）；真实支付沙箱待凭据（`B-007`） |
-| 回滚 | 工作流逆序补偿与静态站点版本切换指针已在纯后端验证（[TR-000061](.eng/evidence/TR-000061.log)、[TR-000069](.eng/evidence/TR-000069.log)）；生产容器回滚演练未开始 |
+| 模块验收 | 本机 `LOCAL_VERIFIED`（21 批后端/边缘/渲染/真库仓储/治理模块与哈希链自检全绿）；带前端界面与 `0950` 全表的整体验收待 `FRZ-04`/`FRZ-09` |
+| 主链路 | 本机 `LOCAL_VERIFIED`（`CH-1..CH-7` 七条主链路纯后端端到端 7/7 实测通过，[TR-000074](.eng/evidence/TR-000074.log)、[TR-000082](.eng/evidence/TR-000082.log)）；浏览器全栈走查待 `FRZ-09` |
+| 租户隔离 | `PARTIAL_EXTERNAL_BLOCKED`：本机 PostgreSQL PGlite/Bridge `FORCE RLS` 基线表与真实仓储（[TR-000081](.eng/evidence/TR-000081.log)）及领域/API 跨租户拦截全部通过；九个自托管开源系统真实容器隔离受 `B-004` 阻塞 |
+| 钱包 | 本机 `LOCAL_VERIFIED`（`BuiltinWalletLedger` 50 并发零透支、10 次重放幂等、五币种汇率与每日对账 0 误差，[TR-000065](.eng/evidence/TR-000065.log)、[TR-000082](.eng/evidence/TR-000082.log)） |
+| 模型质量 | `PARTIAL_EXTERNAL_BLOCKED`：96 例注入攻击语料 100% 隔离与 20 家合成种子商户（灯饰 10 + 小家电 10）静态编译/C6/CWV 基准 20/20 通过（[TR-000082](.eng/evidence/TR-000082.log)）；真实模型端点与 20 家授权商户资料受 `B-005`、`B-009` 阻塞 |
+| 守卫 | 本机 `LOCAL_VERIFIED`（`H5` 防注入护栏、`C6` 发布质检、双向 PII 脱敏与 `H1` 五硬规则路由全绿，[TR-000059](.eng/evidence/TR-000059.log)、[TR-000082](.eng/evidence/TR-000082.log)） |
+| 社媒 | `PARTIAL_EXTERNAL_BLOCKED`：`F3` 七道程序闸门、沙盒发帖与回调验签幂等已通过（[TR-000059](.eng/evidence/TR-000059.log)、[TR-000079](.eng/evidence/TR-000079.log)）；真实聚合商沙箱受 `B-007` 阻塞 |
+| 收款 | `PARTIAL_EXTERNAL_BLOCKED`：零卡号 PAN 拦截、改户 24h 冷静期、10 次重放幂等、主动补单与零抽佣退款已通过（[TR-000072](.eng/evidence/TR-000072.log)、[TR-000082](.eng/evidence/TR-000082.log)）；真实支付沙箱受 `B-007` 阻塞 |
+| 回滚 | 本机 `LOCAL_VERIFIED`（C7 静态站点版本指针回滚与 H2 工作流逆序 Saga 补偿实测通过，[TR-000082](.eng/evidence/TR-000082.log)） |
 
 ## 3. 本机验不了的
 
@@ -103,6 +105,7 @@
 
 ```bash
 pnpm accept                        # 一条命令跑完全部必过项，报告在 .eng/runtime/accept/latest.md
+pnpm launch:check                  # 一键实测方案 §8.4 上线前九项检查与 20 家合成商户基准，报告在 .eng/runtime/accept/launch-readiness.md
 node tools/eng/cli.mjs recover --dry-run # 检查恢复报告
 node tools/eng/cli.mjs audit       # 标了“通过”的任务是否都有有效证据
 node tools/accept/check-links.mjs # 工程文档相对链接

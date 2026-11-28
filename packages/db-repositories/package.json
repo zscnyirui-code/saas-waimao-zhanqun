@@ -1,0 +1,24 @@
+{
+  "name": "@platform/db-repositories",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "基于 @platform/db (PostgreSQL / PGlite + RLS 行级安全与组合外键) 的真实 SQL 持久化仓储桥接层：租户、事实账本、站点版本发布、询盘与只增不改审计日志",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "PLATFORM_DB_ONLY_RANGE=0001..0006 vitest run"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/db": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

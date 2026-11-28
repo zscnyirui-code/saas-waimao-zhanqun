@@ -1,0 +1,183 @@
+// C1/C6 站点版本审批与唯一 LIVE 发布切换、D1/D2 询盘幂等落库与 RLS 租户隔离列表仓储实现。
+
+import { AppError } from '@platform/core'
+import type { Db } from '@platform/db'
+import { assertNonEmptyText, assertUuidInput, insertAuditLog, mapInquiryRow, type SqlInquiryRow, toJsonbParam } from './helpers.ts'
+import type { PgDatabaseRepositories, PgSiteReleaseSummary } from './types.ts'
+
+const INQUIRY_SELECT_COLUMNS = 'id, tenant_id, channel, external_ref, buyer_name, buyer_email, buyer_country, message, status'
+
+export function createSiteAndInquiryRepositories(
+  db: Db,
+): Pick<PgDatabaseRepositories, 'publishApprovedSiteReleaseInDb' | 'insertInquiryInDb' | 'listTenantInquiriesFromDb'> {
+  const publishApprovedSiteReleaseInDb: PgDatabaseRepositories['publishApprovedSiteReleaseInDb'] = async (input) => {
+    const tenantId = assertUuidInput(input.tenantId, 'tenantId')
+    const userId = assertUuidInput(input.userId, 'userId')
+    const defaultLocale = assertNonEmptyText(input.defaultLocale, 'defaultLocale')
+    const storagePrefix = assertNonEmptyText(input.storagePrefix, 'storagePrefix')
+    const locales = [...input.locales]
+    const schemaVersion =
+      typeof input.specJson.schemaVersion === 'string' && input.specJson.schemaVersion.trim().length > 0 ? input.specJson.schemaVersion.trim() : '1.0'
+
+    return db.asTenant({ tenantId, userId }, async (tx) => {
+      const siteRes = await tx.query<{ id: string }>(
+        `INSERT INTO site (tenant_id, default_locale, locales, status)
+         VALUES ($1::uuid, $2, $3::text[], 'DRAFT')
+         ON CONFLICT (tenant_id) DO UPDATE
+           SET default_locale = EXCLUDED.default_locale,
+               locales = EXCLUDED.locales
+         RETURNING id`,
+        [tenantId, defaultLocale, locales],
+      )
+      const siteId = siteRes.rows[0]?.id
+      if (!siteId) {
+        throw new AppError('internal', 'failed to initialize site record')
+      }
+
+      const verRes = await tx.query<{ next_version: number }>(
+        `SELECT (coalesce(max(version), 0) + 1)::int AS next_version
+         FROM site_spec_version
+         WHERE site_id = $1::uuid`,
+        [siteId],
+      )
+      const nextVersion = verRes.rows[0]?.next_version ?? 1
+
+      const specRes = await tx.query<{ id: string }>(
+        `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
+         VALUES ($1::uuid, $2::uuid, $3::int, $4, $5::jsonb, 'OWNER', $6::uuid, 'APPROVED')
+         RETURNING id`,
+        [tenantId, siteId, nextVersion, schemaVersion, toJsonbParam(input.specJson), userId],
+      )
+      const specVersionId = specRes.rows[0]?.id
+      if (!specVersionId) {
+        throw new AppError('internal', 'failed to insert approved site_spec_version')
+      }
+
+      const readyReleaseRes = await tx.query<{ id: string }>(
+        `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
+         VALUES ($1::uuid, $2::uuid, $3::uuid, 'READY', $4, $5::jsonb, $6::uuid, now())
+         RETURNING id`,
+        [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+      )
+      const releaseId = readyReleaseRes.rows[0]?.id
+      if (!releaseId) {
+        throw new AppError('internal', 'failed to create site_release')
+      }
+
+      await tx.query(
+        `UPDATE site_release
+         SET status = 'SUPERSEDED'
+         WHERE site_id = $1::uuid AND status = 'LIVE'`,
+        [siteId],
+      )
+
+      const liveReleaseRes = await tx.query<{
+        id: string
+        status: PgSiteReleaseSummary['status']
+        storage_prefix: string | null
+      }>(
+        `UPDATE site_release
+         SET status = 'LIVE'
+         WHERE id = $1::uuid
+         RETURNING id, status, storage_prefix`,
+        [releaseId],
+      )
+      const liveRow = liveReleaseRes.rows[0]
+      if (!liveRow) {
+        throw new AppError('internal', 'failed to promote site_release to LIVE')
+      }
+
+      await tx.query(
+        `UPDATE site
+         SET current_release_id = $2::uuid,
+             status = 'LIVE'
+         WHERE id = $1::uuid`,
+        [siteId, liveRow.id],
+      )
+
+      await insertAuditLog(tx, {
+        tenantId,
+        actor: { type: 'USER', id: userId },
+        action: 'release.publish',
+        targetType: 'SITE_RELEASE',
+        targetId: liveRow.id,
+        metadata: {
+          siteId,
+          specVersionId,
+          version: nextVersion,
+          storagePrefix,
+        },
+      })
+
+      return {
+        siteId,
+        specVersionId,
+        releaseId: liveRow.id,
+        status: liveRow.status,
+        storagePrefix: liveRow.storage_prefix,
+      }
+    })
+  }
+
+  const insertInquiryInDb: PgDatabaseRepositories['insertInquiryInDb'] = async (input) => {
+    const tenantId = assertUuidInput(input.tenantId, 'tenantId')
+    const userId = input.userId ? assertUuidInput(input.userId, 'userId') : null
+    const externalRef = assertNonEmptyText(input.externalRef, 'externalRef')
+    const message = assertNonEmptyText(input.message, 'message')
+
+    return db.asTenant({ tenantId, userId }, async (tx) => {
+      const insertRes = await tx.query<SqlInquiryRow>(
+        `INSERT INTO inquiry (tenant_id, channel, external_ref, buyer_name, buyer_email, buyer_country, message)
+         VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (tenant_id, channel, external_ref) DO NOTHING
+         RETURNING ${INQUIRY_SELECT_COLUMNS}`,
+        [tenantId, input.channel, externalRef, input.buyerName, input.buyerEmail, input.buyerCountry, message],
+      )
+      const inserted = insertRes.rows[0]
+      if (inserted) {
+        return {
+          inquiry: mapInquiryRow(inserted),
+          deduplicated: false,
+        }
+      }
+
+      const existingRes = await tx.query<SqlInquiryRow>(
+        `SELECT ${INQUIRY_SELECT_COLUMNS}
+         FROM inquiry
+         WHERE tenant_id = $1::uuid
+           AND channel = $2
+           AND external_ref = $3`,
+        [tenantId, input.channel, externalRef],
+      )
+      const existing = existingRes.rows[0]
+      if (!existing) {
+        throw new AppError('internal', 'failed to resolve deduplicated inquiry row')
+      }
+
+      return {
+        inquiry: mapInquiryRow(existing),
+        deduplicated: true,
+      }
+    })
+  }
+
+  const listTenantInquiriesFromDb: PgDatabaseRepositories['listTenantInquiriesFromDb'] = async (tenantId, userId) => {
+    const validTenantId = assertUuidInput(tenantId, 'tenantId')
+    const validUserId = userId ? assertUuidInput(userId, 'userId') : null
+
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+      const res = await tx.query<SqlInquiryRow>(
+        `SELECT ${INQUIRY_SELECT_COLUMNS}
+         FROM inquiry
+         ORDER BY received_at DESC, created_at DESC, id ASC`,
+      )
+      return res.rows.map(mapInquiryRow)
+    })
+  }
+
+  return {
+    publishApprovedSiteReleaseInDb,
+    insertInquiryInDb,
+    listTenantInquiriesFromDb,
+  }
+}

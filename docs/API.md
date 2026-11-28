@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 后台内部接口 | 商户后台、运营台的前端 | 类型安全的远程过程调用（`@platform/api-server` `handleAdminFetch` / `handleOpsFetch`） | 纯后端过程路由器与 16 个核心过程已实现（`PKG-15`）；Next.js 前端挂载随 `FRZ-09` |
 | 买家端接口 | 买家站点上的表单、统计、聊天窗，同域的 `/_api/*` | REST / Web Fetch（`@platform/storefront-worker`） | 已实现（`POST /_api/inquiry`、`POST /_api/pageview`、`POST /_api/chat`、`GET /_api/quote/:token`、`GET /_api/invoice-verify/:token`、`GET /_api/health`） |
-| 回调接口 | 支付机构、社媒聚合商、邮件服务、会话中枢，`api.<品牌域>` | REST / Web Fetch（`@platform/storefront-worker`） | 已实现支付机构回调 `POST /webhooks/payment`（HMAC 验签、零卡号拦截、10 次重放幂等）；其余外部渠道随凭据开通扩展 |
+| 回调接口 | 支付机构、社媒聚合商、邮件服务、会话中枢，`api.<品牌域>` | REST / Web Fetch（`@platform/storefront-worker` + `@platform/webhooks-and-channels`） | 已实现支付回调 `POST /webhooks/payment`、邮件退信/投诉与 `R-057` 脱敏压制守卫、社媒聚合商效果回流及多渠道入站消息验签幂等与防注入包裹 |
 
 模块之间不走网络：同一个进程里经 `packages/core` 导出的类型和函数调用（下面第 2 节）。
 
@@ -67,6 +67,14 @@
 `@platform/renderer`（`apps/renderer`）导出 C1 完整 40+ 区块注册表、行业各 3 套差异化主题与 C7 服务端确定性静态站点编译器及性能预算审计器（`createStaticSiteRenderer`）。
 
 `@platform/oss-governance` 导出 J5 九个有状态自托管开源系统的摘要锁定、出网白名单、密钥隔离、排除 `enterprise` 目录审计器与 CycloneDX 1.5 SBOM 生成引擎（`createOssGovernanceEngine`）。
+
+`@platform/db-repositories` 导出对接 `@platform/db`（PostgreSQL / PGlite + RLS）的真实 SQL 持久化仓储（`createPgDatabaseRepositories`），覆盖租户建档、事实账本与使用引用、站点唯一 `LIVE` 版本发布、询盘幂等落库及 `audit_log` 只增不改写入。
+
+`@platform/scheduler` 导出全平台八大后台定时巡检守护引擎（`createPlatformScheduler`），提供分布式租约互斥锁与单任务死信隔离。
+
+`@platform/webhooks-and-channels` 导出邮件退信/投诉回调与 `R-057` 脱敏 `suppression_list` 守卫、发信投诉率熔断、社媒回执验签幂等及多渠道入站防注入总线（`createWebhooksAndChannelsHub`）。
+
+`@platform/launch-readiness` 导出方案 §8.4 上线前九项检查实测器与 20 家合成种子商户评估套件（`createLaunchReadinessRunner`，命令行入口 `pnpm launch:check`）。
 
 `@platform/db` 的主入口只导出带角色与租户上下文的数据库入口（`connectFromEnv`、`asTenant` / `asPublic` / `asPlatform`）和相关的错误类型。
 

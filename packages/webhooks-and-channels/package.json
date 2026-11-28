@@ -1,0 +1,26 @@
+{
+  "name": "@platform/webhooks-and-channels",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "R-057 邮件退信/投诉不再发送名单（suppression_list）守卫、发信信誉熔断、F3/G3 社媒聚合商回调验签与多渠道入站消息防注入路由",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/growth-ops": "workspace:*",
+    "@platform/guards": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

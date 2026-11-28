@@ -23,6 +23,7 @@
     "db:migrate": "pnpm --filter @platform/db run migrate",
     "db:test": "pnpm --filter @platform/db run test",
     "accept": "node tools/accept/run.mjs",
+    "launch:check": "node tools/accept/launch-check.mjs",
     "stack": "node tools/dev/stack.mjs",
     "relay:status": "node tools/eng/agy-relay.mjs status",
     "relay:switch": "node tools/eng/agy-relay.mjs switch",

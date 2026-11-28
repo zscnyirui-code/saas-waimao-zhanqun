@@ -329,6 +329,25 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/db-repositories:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/growth-ops:
     dependencies:
       '@platform/adapters':
@@ -414,6 +433,61 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/launch-readiness:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/ai-gateway':
+        specifier: workspace:*
+        version: link:../ai-gateway
+      '@platform/api-server':
+        specifier: workspace:*
+        version: link:../api-server
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
+      '@platform/db-repositories':
+        specifier: workspace:*
+        version: link:../db-repositories
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/industry-packs':
+        specifier: workspace:*
+        version: link:../industry-packs
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../orchestration
+      '@platform/oss-governance':
+        specifier: workspace:*
+        version: link:../oss-governance
+      '@platform/renderer':
+        specifier: workspace:*
+        version: link:../../apps/renderer
+      '@platform/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
+      '@platform/storefront-worker':
+        specifier: workspace:*
+        version: link:../../apps/storefront-worker
+      '@platform/webhooks-and-channels':
+        specifier: workspace:*
+        version: link:../webhooks-and-channels
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/orchestration:
     dependencies:
       '@platform/adapters':
@@ -477,6 +551,25 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/scheduler:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../orchestration
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -559,6 +652,31 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/webhooks-and-channels:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

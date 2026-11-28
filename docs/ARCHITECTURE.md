@@ -43,6 +43,7 @@
 | 目录 | 职责 | 现状 |
 |---|---|---|
 | `packages/db` | SQL 迁移、行级安全、数据访问层、数据库测试 | 已有基线和数据访问层。九组共 58 份业务迁移及配套 SQL 断言已落盘，跨域集成和整套真库验收仍待完成 |
+| `packages/db-repositories` | 基于 `@platform/db` 的真实 SQL 持久化仓储桥接层 | 已实现对接基线表（`0001..0006`）与 PostgreSQL RLS 的租户建档、事实账本（人类确认铁律与唯一确认值替换）、`fact_usage`、站点唯一 `LIVE` 版本发布、询盘幂等落库及 `audit_log` 只增不改仓储（在 `pglite` 与 `bridge` 双引擎下共 20 项测试通过） |
 | `packages/core` | 领域服务，模块之间唯一允许的调用面 | 共享内核已实现并过独立验收测试（错误码、权限矩阵、十二个状态机、金额、事实引用、领域事件、数据分级、语言、内部接口类型）；领域服务随各模块补上 |
 | `packages/sitespec` | 站点配置与全部组件的结构定义（类型与 JSON Schema） | 已实现结构、校验、补丁、主题、Schema 导出与首批 16 个区块；其余区块随 C1 补上 |
 | `packages/blocks` | 买家站点的 React 组件与主题 | 未开始 |
@@ -60,6 +61,9 @@
 | `packages/orchestration` | 自助开通向导、一键自助诊断、经营助手及全平台纯后端集成运行时 | 已实现 A3 11 步开通向导/所有权声明/最低就绪/水印禁发/最多 2 次提醒、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100 句意图路由及 CH-1..CH-7 七条主链路纯后端端到端装配（27 项独立验收测试通过） |
 | `packages/api-server` | 商户后台与平台运营台过程路由器、强制权限守卫与错误码映射 | 已实现零裸接口注册守卫、会话租户强绑定（自动剥离伪造 `tenantId`）、24 错误码 HTTP 精确映射与中英公开文案、幂等重放缓存、游标分页、`VIEWER` 联系方式脱敏及 16 个预置后台/运营过程（23 项独立验收测试通过） |
 | `packages/oss-governance`、`infra/selfhosted` | 九个有状态自托管开源系统加固编排、许可/出网/密钥隔离审计与 SBOM | 已实现 `infra/selfhosted/` 九系统 `@sha256` 摘要锁定编排定义、14 天冷静期与 LiteLLM/Chatwoot 排除 `enterprise` 审计、模型密钥最小隔离、出网白名单校验及 CycloneDX 1.5 SBOM 自动生成器（18 项独立验收测试通过；真实容器拉起受本机 `B-004` 阻塞） |
+| `packages/scheduler` | 全平台八大后台定时巡检与批处理守护引擎 | 已实现分布式租约互斥锁、单任务故障隔离进死信队列及证书到期撤下、孤儿 CNAME 清扫、收款户冷静期激活、小时级支付补单、5 分钟合成探针、询盘超时与留存清理、向导流失提醒、每日账本与哈希链摘要八大定时巡检（18 项独立验收测试通过） |
+| `packages/webhooks-and-channels` | 邮件退信/投诉不再发送名单、社媒回执与多渠道入站消息总线 | 已实现 `R-057` 零明文 SHA-256 脱敏 `suppression_list` 墓碑守卫、D3 发信投诉率超标自动熔断、社媒发布与互动回执验签幂等及 WhatsApp/邮件/Zalo 入站消息 H5 防注入包裹（19 项独立验收测试通过） |
+| `packages/launch-readiness`、`tools/accept/launch-check.mjs` | 方案 §8.4 上线前九项检查一键实测引擎与 20 家合成商户基准 | 已实现覆盖九项上线门槛的实时探测与 20 家合成种子商户（灯饰 10 + 小家电 10）从事实确认到静态编译与 C6/CWV 全链路评估（14 项独立验收测试通过） |
 | `packages/i18n` | 后台与通知的文案（zh-CN、en） | 已有骨架、中英文文案与语言协商；文案随各模块补上 |
 | `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库、健康检查接口及 4 项接口测试）；后端过程处理器已在 `packages/api-server` 就绪，前端界面待随 `FRZ-09` 完成 |
 | `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 已实现兼容 Node 与 Workers 的无状态 Fetch 边缘网关（静态快照与安全头、`/_api/inquiry`、`/_api/pageview`、`/_api/chat`、`/_api/quote/:token`、`/_api/invoice-verify/:token` 及 `POST /webhooks/payment` 验签幂等，22 项独立验收测试通过） |

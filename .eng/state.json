@@ -1197,13 +1197,133 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000080": {
+      "commit_requested": false,
+      "id": "CP-000080",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:30:49.021Z",
+      "seq": 904,
+      "sha256": "9b080c875b8a503bc1d63e9bff1a1d67fa31954d145f891a2eca3304f52892e2",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000081": {
+      "commit_requested": false,
+      "id": "CP-000081",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:42:11.492Z",
+      "seq": 913,
+      "sha256": "39716801048fcfcf122a1399f2fe620eeaa515a5ba893000a73ff59da1d292dc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000082": {
+      "commit_requested": false,
+      "id": "CP-000082",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:42:38.418Z",
+      "seq": 914,
+      "sha256": "f43780e2e5d66ce1b8ebeccdf7a3b2fc31f8a3e8876b419f30a235a58e5e195a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000083": {
+      "commit_requested": false,
+      "id": "CP-000083",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:44:30.998Z",
+      "seq": 915,
+      "sha256": "4fa8de06e76abd923faa988d9c3a28e6a3a9ddcc0066973b985dea53dc24882b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000084": {
+      "commit_requested": false,
+      "id": "CP-000084",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:45:36.900Z",
+      "seq": 916,
+      "sha256": "c58117152b67dcdf70e62e79d67ceefb2f1ee7057b01c7d52890735ccc944498",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000085": {
+      "commit_requested": false,
+      "id": "CP-000085",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:46:58.653Z",
+      "seq": 924,
+      "sha256": "418742d5737e6de9984b6e3f22a931351eab5cd4b8a70efacc29733577cfb64a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000086": {
+      "commit_requested": false,
+      "id": "CP-000086",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:47:32.566Z",
+      "seq": 931,
+      "sha256": "f1b7f9dd9f41b9f28b270f9fbc134b15b344c79ff6027c8dce204ca449455548",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000087": {
+      "commit_requested": false,
+      "id": "CP-000087",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:49:28.861Z",
+      "seq": 932,
+      "sha256": "f9d2d4b4cd05c09a99b16f8b7938bb6576ffdcdcd5b384f7466ce4f1446f3ffc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000088": {
+      "commit_requested": false,
+      "id": "CP-000088",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:50:14.774Z",
+      "seq": 938,
+      "sha256": "1e308bd74a6c2891fce57fb30c22efbbba75ceb53d2d75926fa50c514d9b9db5",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000089": {
+      "commit_requested": true,
+      "id": "CP-000089",
+      "note": "完成第18至21批核心交付（db-repositories/scheduler/webhooks-and-channels/launch-readiness）并通过全仓 62/62 pnpm accept 统一门禁",
+      "saved_at": "2026-11-28T05:56:06.225Z",
+      "seq": 943,
+      "sha256": "6142505e63d21ab7ebe9772ddf6ec12e727fd634074edb9ae5e2ac62f0dc29a3",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 79,
-    "TR": 78
+    "CP": 89,
+    "TR": 82
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1235,7 +1355,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "bc9fb2dbe0e9d141c9c9939fd67ab0bbb77f474174c3c08585dd741b389ac0a6",
+  "head": "7aa947dd9335e9de939cc30e0dd0a9c53784346e736bfd9792278a8c3d0919dc",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -11025,7 +11145,7 @@
     }
   },
   "schema": 1,
-  "seq": 903,
+  "seq": 943,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -11660,12 +11780,17 @@
           "actor": "gemini",
           "text": "所有者已正式确认（2026-11-27）：FRZ-04 统稿草案（.eng/runtime/review/frz04-rulings-draft.md）中 41 条需复核裁定全部按默认值执行（含 R-041..R-140），共 108 条裁定（R-035..R-142）可直接并入 docs/spec/rulings.md 并执行整合，无需等待额外商业确认。审计与整合顺序见 docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md。",
           "ts": "2026-11-27T20:06:33.580Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "基于已应用基线迁移（0001..0006）与 PostgreSQL RLS 的真实 SQL 持久化仓储桥接层已在 packages/db-repositories 实现，并在 pglite 与 bridge 双驱动下通过 20 项测试；待 FRZ-04 整合 0007 与 0945..0970 后可直接扩展其余业务表。",
+          "ts": "2026-11-28T05:49:49.490Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-27T20:06:33.580Z"
+      "updated_at": "2026-11-28T05:49:49.490Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -12975,12 +13100,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
           "ts": "2026-11-27T22:44:43.312Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "全渠道回调验签、R-057 脱敏不再发送名单（suppression_list）、D3 投诉率超标熔断、社媒回执幂等与入站消息防注入包裹已在 packages/webhooks-and-channels 实现并通过 19 项独立 TDD 测试。",
+          "ts": "2026-11-28T05:46:07.601Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 D3 回复助手与邮件通道（R1，11 个功能点）",
-      "updated_at": "2026-11-27T22:44:43.312Z"
+      "updated_at": "2026-11-28T05:46:07.601Z"
     },
     "M-D4": {
       "accept": "docs/spec/modules/ 里 D4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13477,12 +13607,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
           "ts": "2026-11-27T22:44:44.121Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "全渠道回调验签、R-057 脱敏不再发送名单（suppression_list）、D3 投诉率超标熔断、社媒回执幂等与入站消息防注入包裹已在 packages/webhooks-and-channels 实现并通过 19 项独立 TDD 测试。",
+          "ts": "2026-11-28T05:46:07.669Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 G3 社媒效果回流（R2，5 个功能点）",
-      "updated_at": "2026-11-27T22:44:44.121Z"
+      "updated_at": "2026-11-28T05:46:07.669Z"
     },
     "M-G4": {
       "accept": "docs/spec/modules/ 里 G4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13605,12 +13740,17 @@
           "actor": "gemini",
           "text": "持久化工作流引擎（最小载荷校验、步骤幂等、崩溃断点续跑、逆序 Saga 补偿、多租户公平并发、审批超时）与 H6 AutopilotGuard 已在 packages/workflows 落地并通过 22 项测试（TR-000061，任务 PKG-02）。",
           "ts": "2026-11-27T21:24:13.331Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "八大后台定时巡检守护引擎（分布式租约互斥锁、单任务故障死信隔离及证书/域名/冷静期/对账/探针/留存/流失提醒/日终摘要巡检）已在 packages/scheduler 实现并通过 18 项独立 TDD 测试。",
+          "ts": "2026-11-28T05:47:21.743Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 H2 工作流（R1，10 个功能点）",
-      "updated_at": "2026-11-27T21:24:13.331Z"
+      "updated_at": "2026-11-28T05:47:21.743Z"
     },
     "M-H3": {
       "accept": "docs/spec/modules/ 里 H3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13977,12 +14117,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
           "ts": "2026-11-27T22:44:44.487Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "全渠道回调验签、R-057 脱敏不再发送名单（suppression_list）、D3 投诉率超标熔断、社媒回执幂等与入站消息防注入包裹已在 packages/webhooks-and-channels 实现并通过 19 项独立 TDD 测试。",
+          "ts": "2026-11-28T05:46:07.738Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I5 合规运营（R1，14 个功能点）",
-      "updated_at": "2026-11-27T22:44:44.487Z"
+      "updated_at": "2026-11-28T05:46:07.738Z"
     },
     "M-I6": {
       "accept": "docs/spec/modules/ 里 I6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -14016,12 +14161,17 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
           "ts": "2026-11-27T22:44:44.554Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "八大后台定时巡检守护引擎（分布式租约互斥锁、单任务故障死信隔离及证书/域名/冷静期/对账/探针/留存/流失提醒/日终摘要巡检）已在 packages/scheduler 实现并通过 18 项独立 TDD 测试。",
+          "ts": "2026-11-28T05:47:21.810Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）",
-      "updated_at": "2026-11-27T22:44:44.554Z"
+      "updated_at": "2026-11-28T05:47:21.810Z"
     },
     "M-I7": {
       "accept": "docs/spec/modules/ 里 I7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -14568,6 +14718,82 @@
       "status": "completed",
       "title": "纯后端第十七批：packages/oss-governance 与 infra/selfhosted（J5/FRZ-07 九系统摘要锁定、出网白名单、密钥隔离、排除 enterprise 与 CycloneDX SBOM）",
       "updated_at": "2026-11-28T05:29:44.349Z"
+    },
+    "PKG-18": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:39:13.107Z",
+      "deps": [],
+      "evidence": [
+        "TR-000081"
+      ],
+      "fps": [],
+      "id": "PKG-18",
+      "in_progress_since": "2026-11-28T05:39:13.179Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg18",
+      "notes": [],
+      "passed_at": "2026-11-28T05:49:49.419Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十八批：packages/db-repositories（基于 @platform/db PGlite/Bridge 双引擎与 RLS 0001..0006 的真实 SQL 持久化仓储桥接）",
+      "updated_at": "2026-11-28T05:49:49.419Z"
+    },
+    "PKG-19": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:39:13.259Z",
+      "deps": [],
+      "evidence": [
+        "TR-000080"
+      ],
+      "fps": [],
+      "id": "PKG-19",
+      "in_progress_since": "2026-11-28T05:39:13.331Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg19",
+      "notes": [],
+      "passed_at": "2026-11-28T05:47:21.674Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十九批：packages/scheduler（八大后台定时巡检守护引擎：租约互斥锁、单任务死信隔离与全链路自动巡检）",
+      "updated_at": "2026-11-28T05:47:21.674Z"
+    },
+    "PKG-20": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:39:13.411Z",
+      "deps": [],
+      "evidence": [
+        "TR-000079"
+      ],
+      "fps": [],
+      "id": "PKG-20",
+      "in_progress_since": "2026-11-28T05:39:13.482Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg20",
+      "notes": [],
+      "passed_at": "2026-11-28T05:46:07.530Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第二十批：packages/webhooks-and-channels（R-057 脱敏 suppression_list 守卫、发信投诉率熔断与社媒/入站会话回调验签）",
+      "updated_at": "2026-11-28T05:46:07.530Z"
+    },
+    "PKG-21": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:39:13.562Z",
+      "deps": [],
+      "evidence": [
+        "TR-000082"
+      ],
+      "fps": [],
+      "id": "PKG-21",
+      "in_progress_since": "2026-11-28T05:39:13.633Z",
+      "kind": "infra",
+      "last_claimed_by": "gemini-pkg21",
+      "notes": [],
+      "passed_at": "2026-11-28T05:52:34.695Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第二十一批：packages/launch-readiness 与 launch-check.mjs（方案 §8.4 上线前九项检查一键实测核验与 20 家合成种子商户评估）",
+      "updated_at": "2026-11-28T05:52:34.695Z"
     }
   },
   "tests": {
@@ -15777,6 +16003,70 @@
       "started_at": "2026-11-28T05:24:04.205Z",
       "suite": "renderer",
       "task": "PKG-16",
+      "worktree": "."
+    },
+    "TR-000079": {
+      "cmd": "./packages/webhooks-and-channels/node_modules/.bin/vitest run --root packages/webhooks-and-channels",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 589,
+      "exit_code": 0,
+      "git_head": "7890fdf307508277f042e8be70ce333f11172d9d",
+      "id": "TR-000079",
+      "log": "evidence/TR-000079.log",
+      "recorded_at": "2026-11-28T05:46:07.243Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:46:06.642Z",
+      "suite": "webhooks-and-channels",
+      "task": "PKG-20",
+      "worktree": "."
+    },
+    "TR-000080": {
+      "cmd": "./packages/scheduler/node_modules/.bin/vitest run --root packages/scheduler",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 473,
+      "exit_code": 0,
+      "git_head": "7890fdf307508277f042e8be70ce333f11172d9d",
+      "id": "TR-000080",
+      "log": "evidence/TR-000080.log",
+      "recorded_at": "2026-11-28T05:47:21.426Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:47:20.944Z",
+      "suite": "scheduler",
+      "task": "PKG-19",
+      "worktree": "."
+    },
+    "TR-000081": {
+      "cmd": "./packages/db-repositories/node_modules/.bin/vitest run --root packages/db-repositories",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1969,
+      "exit_code": 0,
+      "git_head": "7890fdf307508277f042e8be70ce333f11172d9d",
+      "id": "TR-000081",
+      "log": "evidence/TR-000081.log",
+      "recorded_at": "2026-11-28T05:49:49.182Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:49:47.203Z",
+      "suite": "db-repositories",
+      "task": "PKG-18",
+      "worktree": "."
+    },
+    "TR-000082": {
+      "cmd": "./packages/launch-readiness/node_modules/.bin/vitest run --root packages/launch-readiness",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3091,
+      "exit_code": 0,
+      "git_head": "7890fdf307508277f042e8be70ce333f11172d9d",
+      "id": "TR-000082",
+      "log": "evidence/TR-000082.log",
+      "recorded_at": "2026-11-28T05:52:34.455Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:52:31.355Z",
+      "suite": "launch-readiness",
+      "task": "PKG-21",
       "worktree": "."
     }
   }
