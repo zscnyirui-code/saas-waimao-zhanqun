@@ -2,17 +2,16 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-11-27 · 三 AI 协同交接（全平台 21 批后端、边缘网关、过程路由、静态渲染、真库仓储、定时调度与九项上线核验全部收官）
+## 2026-11-27 · 三 AI 协同交接（全平台 25 批非前端工程全量收官、596 功能点追踪矩阵全映射、70 步统一门禁全绿）
 
-**Claude 恢复后直接接续 `FRZ-09`（Figma 设计与前端页面）及 `FRZ-04`（真库迁移合拢），无需任何额外口头铺垫。** 全平台非前端工程已分二十一批（`PKG-01..21`）全部通过 **62 步 `pnpm accept` 统一门禁**与 `pnpm launch:check` 九项上线核验，提交本地 Git `main`（未推送远端）。映射总表见 [BACKEND-DOMAIN-HANDOFF.md](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)。
+**Claude 恢复后直接接续 `FRZ-09`（Figma 设计与前端页面）及 `FRZ-04`（真库迁移合拢），无需任何额外提示。** 全平台非前端工程已分二十五批（`PKG-01..25`）全部通过 **70 步 `pnpm accept` 统一门禁**与 `pnpm launch:check` 九项上线核验，提交本地 Git `main`（未推送远端）。映射总表见 [BACKEND-DOMAIN-HANDOFF.md](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)。
 
 1. **Claude / Codex 恢复首步：**
-   - **前端与 Figma（`FRZ-09`）**：运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json` 完成商户后台 Figma 稿与 `apps/admin`、`apps/www`、`apps/ops`、`packages/blocks` 界面；后台与运营台接口直接挂载 `@platform/api-server` 的 `handleAdminFetch` / `handleOpsFetch`（写前端前经 `node tools/dev/mwg.mjs search` 查现代 Web 指南）。
-   - **数据库合拢（`FRZ-04`）与持锁底座**：收口 `lead-f2fa22a5` 持锁的 `ENG-01`/`ENG-05`/`FRZ-03`/`FRZ-08`；所有者已确认 `FRZ-04` **41 条待定裁定全部按默认值执行**（见 [FRZ04-AUDIT-AND-DECISIONS.md](docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md)）。**警告**：`FRZ-04` 整合前**勿重启会自动迁移真实库的 `stack`**。
-2. **已交付的 21 批纯后端与底座资产（累计新增 685 项独立 TDD 测试全绿，23 份 `locks-*-tests.json` 全部 `ok:true`）：**
-   - **`PKG-01..06`**：`@platform/industry-packs`（B6，25 项）、`@platform/guards`（H5/F3/C6，124 项）、`@platform/ai-gateway`（H1/H3/H4，138 项）、`@platform/workflows`（H2/H6，22 项）、`@platform/adapters`（FRZ-06/A5/I4 适配器与 50 并发钱包账本，38 项）、`@platform/tenancy`（A1/A2/A4/CH-5，23 项）及双池/跨账号自动接力（`TR-000058..66`）。
-   - **`PKG-07..13`**：`@platform/parser`（B1 脱宏防炸弹与五源导入，18 项）、`@platform/catalog-facts`（B2..B7 人类确认铁律/证书撤下/PIM/术语，21 项）、`@platform/site-engine`（C2..C10 边缘路由/防仿冒域名/JSON-LD，28 项）、`@platform/crm-inquiries`（A6/D1..D5 反垃圾/免邮保底/收件箱/AI披露客服，24 项）、`@platform/trade-payments`（E1..E4 人工必审报价/24h冷静期/10次重放幂等/2FA退款，21 项）、`@platform/growth-ops`（F1..G4/I1..I6 社媒计划/无Cookie归因/SHA-256审计链/SLO，22 项）、`@platform/orchestration`（A3/A7/H7 及 `CH-1..CH-7` 七主链路联调，27 项，`TR-000067..74`）。
-   - **`PKG-14..21`**：`@platform/storefront-worker`（买家边缘 Fetch 网关与 Webhook，22 项）、`@platform/api-server`（后台/运营台强制权限过程路由，23 项）、`@platform/renderer`（C1 47 区块 + 6 套 WCAG 主题 + C7 静态快照编译与 CWV 审计，20 项）、`@platform/oss-governance` + `infra/selfhosted/`（J5 九系统 `@sha256` 编排与 CycloneDX SBOM，18 项）、`@platform/db-repositories`（PGlite/Bridge 真库 RLS 仓储，20 项）、`@platform/scheduler`（八大定时巡检守护，18 项）、`@platform/webhooks-and-channels`（`R-057` 脱敏压制守卫与投诉熔断，19 项）、`@platform/launch-readiness`（`pnpm launch:check` 九项上线核验与 20 家合成商户基准，14 项，`TR-000075..82`）。
+   - **前端与 Figma（`FRZ-09`）**：运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json` 完成商户后台 Figma 稿及 `apps/admin`、`apps/www`、`apps/ops`、`packages/blocks` 界面（开写前经 `node tools/dev/mwg.mjs search` 查现代 Web 指南）；编辑器画布直接对接 `@platform/editor-engine`，官网直接消费 `@platform/marketing-funnel`，后台/运营台挂载 `@platform/api-server` 或 `@platform/local-server`。
+   - **数据库合拢（`FRZ-04`）与持锁底座**：收口 `lead-f2fa22a5` 持锁的 `ENG-01`/`ENG-05`/`FRZ-03`/`FRZ-08`；所有者已确认 `FRZ-04` **41 条待定裁定全部按默认值执行**（可用 `@platform/migration-auditor` 一键核验 64 份迁移整合进度）。**警告**：`FRZ-04` 整合前**勿重启会自动迁移真实库的 `stack`**。
+2. **已交付的 25 批非前端资产与全量追踪矩阵（新增 753 项 TDD 测试全绿，28 份 `locks-*-tests.json` 全部 `ok:true`；本轮 596 功能点中 108 项纯后端确定性功能点标 `verified`，488 项标 `implemented` 并挂齐代码/测试/证据）：**
+   - **`PKG-01..13`**：`industry-packs`、`guards`（125 项）、`ai-gateway`（138 项）、`workflows`、`adapters`（含 50 并发钱包账本）、`tenancy`、`parser`、`catalog-facts`、`site-engine`、`crm-inquiries`、`trade-payments`、`growth-ops`、`orchestration`（`CH-1..CH-7` 七主链路端到端）及双池自动接力（`TR-000058..74`）。
+   - **`PKG-14..25`**：`storefront-worker`、`api-server`、`renderer`（47 区块 + 6 主题 + CWV）、`oss-governance` + `infra/selfhosted/`、`db-repositories`（PGlite/Bridge 真库 RLS 仓储）、`scheduler`（8 大巡检）、`webhooks-and-channels`（`R-057` 脱敏压制守卫）、`launch-readiness`（9 项上线检查 + 20 家合成商户）、`editor-engine`（C3 无头编辑器状态机与排他锁 + `R-111`/`R-112`）、`marketing-funnel`（I7 官网双语自举与注册漏斗）、`migration-auditor`（64 份 SQL 只读静态审计）、`local-server`（零端口多主机全栈 Fetch 集群，`TR-000075..86`）。
 
 ## 2026-11-27 · 第一至六批交接存档
 
@@ -38,7 +37,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000089（2026-11-28T05:56:06.225Z）完成第18至21批核心交付（db-repositories/scheduler/webhooks-and-channels/launch-readiness）并通过全仓 62/62 pnpm accept 统一门禁
+- 最近检查点：CP-000100（2026-11-28T07:09:52.312Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务

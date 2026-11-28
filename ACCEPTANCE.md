@@ -68,11 +68,11 @@
 
 ### 2.3 模块（60 个）
 
-需求追踪矩阵中，本轮 596 个功能点已正式标 `verified` **9 个**（`J2-01` 至 `J2-09`）。其余全部纯后端业务域、边缘网关、后台过程路由、47 区块静态渲染器、开源治理、PostgreSQL 真库基线仓储桥接、八大后台定时调度、全渠道 `R-057` 脱敏压制守卫及九项上线核验引擎已分二十一批（`PKG-01` 至 `PKG-21`）全部实现并通过 **685 项**新增独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000082](.eng/evidence/TR-000082.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的正式勾选仍待 `FRZ-04` 真库迁移合拢与 `FRZ-09` 前端应用界面挂载后统一验收。
+需求追踪矩阵（`docs/TRACEABILITY.md`）中，本轮 596 个功能点已全部建立真实代码、测试与证据映射：其中无前端与外部未开通凭据依赖的纯后端/数据/治理确定性功能点已正式标为 `verified` **108 个**（覆盖率 **18.1%**），其余需与 `FRZ-04` 真库迁移、`FRZ-09` 前端界面或外部凭据联调的功能点诚实标为 `implemented` **488 个**。全平台非前端工程已分二十五批（`PKG-01` 至 `PKG-25`）全部实现并通过 **753 项**新增独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000086](.eng/evidence/TR-000086.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的最终勾选待 `FRZ-04` 真库合拢与 `FRZ-09` 前端界面挂载后统一验收。
 
-### 2.4 七条主链路
+### 2.4 七条主链路与零端口多主机全栈联调
 
-- **纯后端领域与沙盒适配器端到端联调（`local` 档 `builtin`/`sandbox`）**：已在 [`packages/orchestration`](packages/orchestration/tests/orchestration.test.ts) 跑通全部七条核心主链路（`CH-1` 注册首充进件确认质检发布、`CH-2` 多币种入账扣费与每日对账、`CH-3` 询盘反垃圾免邮保底与事实回复、`CH-4` 五源带声明导入确认与安全补丁改站、`CH-5` 停用租户跨系统数据全清、`CH-6` 常设授权周计划过七道闸门沙箱发帖与归因、`CH-7` T2 报价人工批准、10 次重放幂等/主动补单与 2FA 退款），27/27 通过（[TR-000074](.eng/evidence/TR-000074.log)）。
+- **纯后端领域与沙盒适配器端到端联调（`local` 档 `builtin`/`sandbox`）**：已在 [`packages/orchestration`](packages/orchestration/tests/orchestration.test.ts) 跑通全部七条核心主链路（`CH-1` 至 `CH-7`，27/27 通过，[TR-000074](.eng/evidence/TR-000074.log)），并在 [`packages/local-server`](packages/local-server/tests/local-server.test.ts) 通过零端口多主机 Web Fetch 跑通 `admin` / `ops` / `www` / `webhooks` / 买家站点跨主机 HTTP 端到端闭环（14/14 通过，[TR-000085](.eng/evidence/TR-000085.log)）。
 - **内置浏览器对着本机全套服务栈与真实数据库的端到端走查**：未开始（待 `FRZ-04` 与 `FRZ-09` 应用页面完成后执行）。
 
 ### 2.5 上线前的九项检查（方案 §8.4）

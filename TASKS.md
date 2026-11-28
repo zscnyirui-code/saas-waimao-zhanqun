@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 107 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 111 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 0 |
+| 已通过（passed） | 4 |
 | 已完成（completed） | 26 |
 
 ## 进行中（in_progress）· 4
@@ -112,6 +112,15 @@
 | M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
+
+## 已通过（passed）· 4
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| PKG-22 | 纯后端第二十二批：packages/editor-engine（C3 无头可视化编辑器状态机、排他编辑锁、事实防直改、撤销重做、7天预览与 R-111/R-112 裁定） | feature | P0 |  |  |  | TR-000084 |  |
+| PKG-23 | 纯后端第二十三批：packages/marketing-funnel（I7 官网自举中英双语 SiteSpec 编译核验、I7-04 注册获客漏斗与租户可移植导出包） | feature | P0 |  |  |  | TR-000083 |  |
+| PKG-24 | 纯后端第二十四批：packages/migration-auditor（FRZ-04 64份数据库迁移只读静态审计器：表登记、RLS、追加表权限与前置条件核验） | infra | P0 |  |  |  | TR-000086 |  |
+| PKG-25 | 纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环） | feature | P0 |  |  |  | TR-000085 |  |
 
 ## 已完成（completed）· 26
 

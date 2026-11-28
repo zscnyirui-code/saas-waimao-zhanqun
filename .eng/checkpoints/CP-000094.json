@@ -1,0 +1,326 @@
+{
+  "actor": "cli",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "2fcd4c8680a7a341a04384b7583ed9c8d1497f10",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "status": "M"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000091.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000092.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000093.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/editor-engine/package.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/editor-engine/src/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/editor-engine/src/types.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/editor-engine/tests/editor-engine.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/editor-engine/tsconfig.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/local-server/package.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/local-server/src/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/local-server/src/types.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/local-server/tsconfig.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/marketing-funnel/package.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/marketing-funnel/src/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/marketing-funnel/src/types.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/marketing-funnel/tests/marketing-funnel.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/marketing-funnel/tsconfig.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/migration-auditor/package.json",
+        "status": "??"
+      },
+      {
+        "path": "packages/migration-auditor/src/index.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/migration-auditor/src/types.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/migration-auditor/tests/migration-auditor.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/migration-auditor/tsconfig.json",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/Users/shao/外贸站群",
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "2fcd4c8680a7a341a04384b7583ed9c8d1497f10",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000094",
+  "note": "Antigravity(google) 回合结束自动检查点",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": []
+  },
+  "saved_at": "2026-11-28T06:07:28.934Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "nosession",
+  "sha256": "c7420f382ffff1c5eaf9bb272a1c3b2958635acc4cbcdfcfe54fbde9272c57d5",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 1,
+      "completed": 26,
+      "in_progress": 8,
+      "pending": 76
+    },
+    "in_progress": [
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      },
+      {
+        "claimed_by": "lead-f2fa22a5",
+        "id": "FRZ-08",
+        "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）"
+      },
+      {
+        "claimed_by": "gemini-pkg22",
+        "id": "PKG-22",
+        "title": "纯后端第二十二批：packages/editor-engine（C3 无头可视化编辑器状态机、排他编辑锁、事实防直改、撤销重做、7天预览与 R-111/R-112 裁定）"
+      },
+      {
+        "claimed_by": "gemini-pkg23",
+        "id": "PKG-23",
+        "title": "纯后端第二十三批：packages/marketing-funnel（I7 官网自举中英双语 SiteSpec 编译核验、I7-04 注册获客漏斗与租户可移植导出包）"
+      },
+      {
+        "claimed_by": "gemini-pkg24",
+        "id": "PKG-24",
+        "title": "纯后端第二十四批：packages/migration-auditor（FRZ-04 64份数据库迁移只读静态审计器：表登记、RLS、追加表权限与前置条件核验）"
+      },
+      {
+        "claimed_by": "gemini-pkg25",
+        "id": "PKG-25",
+        "title": "纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环）"
+      }
+    ],
+    "interrupted": [],
+    "next": []
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000082",
+        "result": "pass",
+        "suite": "launch-readiness",
+        "task": "PKG-21"
+      },
+      {
+        "id": "TR-000081",
+        "result": "pass",
+        "suite": "db-repositories",
+        "task": "PKG-18"
+      },
+      {
+        "id": "TR-000080",
+        "result": "pass",
+        "suite": "scheduler",
+        "task": "PKG-19"
+      },
+      {
+        "id": "TR-000079",
+        "result": "pass",
+        "suite": "webhooks-and-channels",
+        "task": "PKG-20"
+      },
+      {
+        "id": "TR-000078",
+        "result": "pass",
+        "suite": "renderer",
+        "task": "PKG-16"
+      },
+      {
+        "id": "TR-000077",
+        "result": "pass",
+        "suite": "api-server",
+        "task": "PKG-15"
+      },
+      {
+        "id": "TR-000076",
+        "result": "pass",
+        "suite": "storefront-worker",
+        "task": "PKG-14"
+      },
+      {
+        "id": "TR-000075",
+        "result": "pass",
+        "suite": "oss-governance",
+        "task": "PKG-17"
+      },
+      {
+        "id": "TR-000074",
+        "result": "pass",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}

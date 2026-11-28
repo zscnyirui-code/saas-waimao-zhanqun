@@ -10,37 +10,38 @@
 | 等待依赖 | 76 |
 | 进行中 | 4 |
 | 外部阻塞 | 1 |
+| 已通过 | 4 |
 | 已完成 | 26 |
 
-需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 0。
+需求覆盖：本轮 596 个功能点，已验证 108，已验收 0，覆盖率 18.1%。已实现待验证 488。
 
 ### 最近的检查点
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
-| CP-000089 | 2026-11-28T05:56:06.225Z | manual |  | 完成第18至21批核心交付（db-repositories/scheduler/webhooks-and-channels/launch-readiness）并通过全仓 62/62 pnpm accept 统一门禁 |
-| CP-000088 | 2026-11-28T05:50:14.774Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000087 | 2026-11-28T05:49:28.861Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000086 | 2026-11-28T05:47:32.566Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000085 | 2026-11-28T05:46:58.653Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000084 | 2026-11-28T05:45:36.900Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000083 | 2026-11-28T05:44:30.998Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000082 | 2026-11-28T05:42:38.418Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000081 | 2026-11-28T05:42:11.492Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000080 | 2026-11-28T05:30:49.021Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000100 | 2026-11-28T07:09:52.312Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000099 | 2026-11-28T07:09:13.524Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000098 | 2026-11-28T07:06:47.447Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000097 | 2026-11-28T07:03:21.909Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000096 | 2026-11-28T07:03:01.731Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000095 | 2026-11-28T06:59:35.749Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000094 | 2026-11-28T06:07:28.934Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000093 | 2026-11-28T06:07:06.410Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000092 | 2026-11-28T06:06:56.824Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000091 | 2026-11-28T06:06:37.492Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000086 | 2026-11-28T07:10:35.465Z | PKG-24 | migration-auditor | pass | ./packages/migration-auditor/node_modules/.bin/vitest run --root packages/migration-auditor |
+| TR-000085 | 2026-11-28T07:09:51.506Z | PKG-25 | local-server | pass | ./packages/local-server/node_modules/.bin/vitest run --root packages/local-server |
+| TR-000084 | 2026-11-28T07:06:41.371Z | PKG-22 | editor-engine | pass | ./packages/editor-engine/node_modules/.bin/vitest run --root packages/editor-engine |
+| TR-000083 | 2026-11-28T07:03:10.687Z | PKG-23 | marketing-funnel | pass | ./packages/marketing-funnel/node_modules/.bin/vitest run --root packages/marketing-funnel |
 | TR-000082 | 2026-11-28T05:52:34.455Z | PKG-21 | launch-readiness | pass | ./packages/launch-readiness/node_modules/.bin/vitest run --root packages/launch-readiness |
 | TR-000081 | 2026-11-28T05:49:49.182Z | PKG-18 | db-repositories | pass | ./packages/db-repositories/node_modules/.bin/vitest run --root packages/db-repositories |
 | TR-000080 | 2026-11-28T05:47:21.426Z | PKG-19 | scheduler | pass | ./packages/scheduler/node_modules/.bin/vitest run --root packages/scheduler |
 | TR-000079 | 2026-11-28T05:46:07.243Z | PKG-20 | webhooks-and-channels | pass | ./packages/webhooks-and-channels/node_modules/.bin/vitest run --root packages/webhooks-and-channels |
 | TR-000078 | 2026-11-28T05:24:04.899Z | PKG-16 | renderer | pass | ./apps/renderer/node_modules/.bin/vitest run --root apps/renderer |
 | TR-000077 | 2026-11-28T05:20:31.847Z | PKG-15 | api-server | pass | ./packages/api-server/node_modules/.bin/vitest run --root packages/api-server |
-| TR-000076 | 2026-11-28T05:18:04.960Z | PKG-14 | storefront-worker | pass | ./apps/storefront-worker/node_modules/.bin/vitest run --root apps/storefront-worker |
-| TR-000075 | 2026-11-28T05:16:10.185Z | PKG-17 | oss-governance | pass | ./packages/oss-governance/node_modules/.bin/vitest run --root packages/oss-governance |
-| TR-000074 | 2026-11-28T04:58:04.555Z | PKG-13 | orchestration | pass | ./packages/orchestration/node_modules/.bin/vitest run --root packages/orchestration |
-| TR-000073 | 2026-11-28T04:56:55.588Z | PKG-13 | orchestration | fail | ./packages/orchestration/node_modules/.bin/vitest run --root packages/orchestration |
 <!-- eng:auto:end -->

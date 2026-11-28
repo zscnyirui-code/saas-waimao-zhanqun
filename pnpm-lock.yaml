@@ -348,6 +348,31 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/editor-engine:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/renderer':
+        specifier: workspace:*
+        version: link:../../apps/renderer
+      '@platform/sitespec':
+        specifier: workspace:*
+        version: link:../sitespec
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/growth-ops:
     dependencies:
       '@platform/adapters':
@@ -477,6 +502,102 @@ importers:
       '@platform/webhooks-and-channels':
         specifier: workspace:*
         version: link:../webhooks-and-channels
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/local-server:
+    dependencies:
+      '@platform/api-server':
+        specifier: workspace:*
+        version: link:../api-server
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/db-repositories':
+        specifier: workspace:*
+        version: link:../db-repositories
+      '@platform/editor-engine':
+        specifier: workspace:*
+        version: link:../editor-engine
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/marketing-funnel':
+        specifier: workspace:*
+        version: link:../marketing-funnel
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../orchestration
+      '@platform/renderer':
+        specifier: workspace:*
+        version: link:../../apps/renderer
+      '@platform/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
+      '@platform/sitespec':
+        specifier: workspace:*
+        version: link:../sitespec
+      '@platform/storefront-worker':
+        specifier: workspace:*
+        version: link:../../apps/storefront-worker
+      '@platform/webhooks-and-channels':
+        specifier: workspace:*
+        version: link:../webhooks-and-channels
+    devDependencies:
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/marketing-funnel:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../guards
+      '@platform/renderer':
+        specifier: workspace:*
+        version: link:../../apps/renderer
+      '@platform/sitespec':
+        specifier: workspace:*
+        version: link:../sitespec
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/migration-auditor:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

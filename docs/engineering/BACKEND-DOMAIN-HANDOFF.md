@@ -8,14 +8,14 @@
 
 ## 一、只读红线遵守核验
 
-本轮纯后端连续开发（`PKG-01` 至 `PKG-13`）严格遵守项目红线：
-1. **未触碰前端与持锁目录**：`apps/admin`、`packages/db/migrations/*`、`packages/core/src/*`、`packages/sitespec/src/*` 及历史归档目录（`claude/`、`gpt/`、`gemini/`、`Claude outputs/`、`docs/spec/`）保持零改动；
+本轮纯后端连续开发（`PKG-01` 至 `PKG-25`）严格遵守项目红线：
+1. **未触碰前端与持锁目录**：`apps/admin`、`apps/www`、`apps/ops`、`packages/blocks`、`packages/db/migrations/*`、`packages/core/src/*`、`packages/sitespec/src/*` 及历史归档目录（`claude/`、`gpt/`、`gemini/`、`Claude outputs/`、`docs/spec/`）保持零改动；
 2. **未抢占 `lead-f2fa22a5` 持锁任务**：`ENG-01`、`ENG-05`、`FRZ-03`、`FRZ-08` 原锁完整保留；
-3. **100% 遵循 `J2-03` 测试先行与防篡改锁**：全部 13 批纯后端包均由独立测试子代理先写验收测试，通过 `node tools/eng/collab.mjs lock-tests` 锁定 SHA-256 指纹于 `.eng/runtime/locks-*-tests.json`，再由独立实现子代理编码并通过 `verify-tests` 校验零篡改。
+3. **100% 遵循 `J2-03` 测试先行与防篡改锁**：全部 25 批纯后端与底座包均由独立测试子代理先写验收测试，通过 `node tools/eng/collab.mjs lock-tests` 锁定 28 份 SHA-256 指纹于 `.eng/runtime/locks-*-tests.json`，再由独立实现子代理编码并通过 `verify-tests` 校验零篡改。
 
 ---
 
-## 二、全平台 13 个纯后端包与 60 模块 / SQL 迁移段映射总表
+## 二、全平台 25 批纯后端与联调包对 60 模块 / SQL 迁移段映射总表
 
 所有业务模块在应用层均已收敛至统一装配入口 [`@platform/orchestration`](../../packages/orchestration/src/index.ts) 的 `createPlatformBackendRuntime()`，前端 `tRPC` 或 `Hono REST` 路由只需注入会话解析出的 `TenantContext` 即可调用，无需重写业务状态机、并发锁或安全闸门。
 
@@ -44,6 +44,10 @@
 | `PKG-19` | [`packages/scheduler`](../../packages/scheduler/src/index.ts) | `createPlatformScheduler` | 八大后台定时巡检守护引擎：分布式租约互斥锁、单任务故障死信隔离及证书/域名/冷静期/对账/探针/留存/流失提醒/日终摘要巡检 | 对接全域定时批处理 | `locks-scheduler-tests.json` |
 | `PKG-20` | [`packages/webhooks-and-channels`](../../packages/webhooks-and-channels/src/index.ts) | `createWebhooksAndChannelsHub` | `R-057` 零明文 SHA-256 脱敏 `suppression_list` 墓碑守卫、发信投诉率熔断、社媒回执验签幂等与入站会话防注入包裹 | `0154`、`0500`、`0720`、`0930` | `locks-webhooks-and-channels-tests.json` |
 | `PKG-21` | [`packages/launch-readiness`](../../packages/launch-readiness/src/index.ts)、[`launch-check.mjs`](../../tools/accept/launch-check.mjs) | `createLaunchReadinessRunner` | 方案 V4.4 §8.4 上线前九项检查一键实测引擎（`pnpm launch:check`）与 20 家合成种子商户（灯饰 10 + 小家电 10）全链路评估 | 全平台上线门禁 | `locks-launch-readiness-tests.json` |
+| `PKG-22` | [`packages/editor-engine`](../../packages/editor-engine/src/index.ts) | `createVisualEditorEngine` | `C3` 无头可视化编辑器状态机（`C3-01..15`：排他编辑锁、事实绑定防直改与解绑扫描、AI 图禁入实拍位、撤销重做、7 天预览、`R-112` 一键作废与 `R-111` 禁删已发布页） | `0410_c3_page.sql`、`0400_c1_site.sql` | `locks-editor-engine-tests.json` |
+| `PKG-23` | [`packages/marketing-funnel`](../../packages/marketing-funnel/src/index.ts) | `createPlatformMarketingFunnelService` | `I7` 官网中英双语自举 `SiteSpec` 编译与 CWV/质检核验（`I7-01..03`）、`I7-04` 四阶段注册获客漏斗及步进验证 SHA-256 租户导出包 | `0800_g1`、`0946_i7`（待合入） | `locks-marketing-funnel-tests.json` |
+| `PKG-24` | [`packages/migration-auditor`](../../packages/migration-auditor/src/index.ts) | `createMigrationAuditor` | `FRZ-04` 64 份 SQL 迁移脚本只读静态词法审计器（205 张表登记核对、`SECURITY DEFINER` 搜索路径、只增不改权限、跨段外键拦截与 9 项前置就绪度报告） | 只读扫描 `0001..0940` | `locks-migration-auditor-tests.json` |
+| `PKG-25` | [`packages/local-server`](../../packages/local-server/src/index.ts) | `createLocalPlatformCluster` | 零端口多主机 Web Fetch 全栈联调集群（统一承载 `admin` / `ops` / `www` / `webhooks` / 买家边缘站，贯通编辑器改站、一键编译发布、询盘、回调、定时调度与紧急冻结） | 全栈零端口 HTTP 集成闭环 | `locks-local-server-tests.json` |
 
 ---
 

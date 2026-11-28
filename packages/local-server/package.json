@@ -1,0 +1,34 @@
+{
+  "name": "@platform/local-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "PLATFORM_DB_ONLY_RANGE=0001..0006 vitest run"
+  },
+  "dependencies": {
+    "@platform/api-server": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/db-repositories": "workspace:*",
+    "@platform/editor-engine": "workspace:*",
+    "@platform/guards": "workspace:*",
+    "@platform/marketing-funnel": "workspace:*",
+    "@platform/orchestration": "workspace:*",
+    "@platform/renderer": "workspace:*",
+    "@platform/scheduler": "workspace:*",
+    "@platform/sitespec": "workspace:*",
+    "@platform/storefront-worker": "workspace:*",
+    "@platform/webhooks-and-channels": "workspace:*"
+  },
+  "devDependencies": {
+    "@platform/db": "workspace:*",
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}
