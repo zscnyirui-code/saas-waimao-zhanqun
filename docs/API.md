@@ -46,6 +46,20 @@
 
 `@platform/tenancy` 导出租户身份、成员角色权限守卫、24 小时所有权转让、支持代入、KYB 企业验证与信任分级及跨系统停用清除服务（`createTenancyService`）。
 
+`@platform/parser`（`apps/parser`）导出进程内无外网安全进件解析、脱宏防炸弹与五源候选事实导入引擎（`createIntakeParserEngine`）。
+
+`@platform/catalog-facts` 导出事实账本（人类确认铁律与冲突分组）、企业证书与到期撤下联动、产品 PIM、素材第三方水印门禁及术语锁与翻译记忆服务（`createCatalogFactsService`）。
+
+`@platform/site-engine` 导出受限对话补丁改站、多语言过期追踪、边缘静态站点托管与 Cookie/管理域隔离、同形异义防仿冒子域名与 TXT 先验后切自定义域、孤儿 CNAME 清扫及 JSON-LD / Sitemap / Robots 生成服务（`createSiteEngine`）。
+
+`@platform/crm-inquiries` 导出欠费免费邮件保底通知、买家询盘反垃圾与可靠投递、收件箱轮询分配与 2FA CSV 导出、事实绑定回复草稿、客户线索及欧盟 AI 法披露客服服务（`createCrmInquiriesService`）。
+
+`@platform/trade-payments` 导出收款账户变更 24 小时冷静期、形式发票防篡改二维码、人工必审报价单与修订作废、里程碑托管收款、Webhook 10 次重放幂等与乱序容忍、小时级主动对账补单、零平台抽佣结算及财务 2FA 原路退款服务（`createTradePaymentsService`）。
+
+`@platform/growth-ops` 导出社媒连接与周内容计划、C2PA 媒体披露门禁、无 Cookie 访问统计与归因周报、SHA-256 不可篡改哈希链审计账本（`createImmutableAuditLedger`）、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR 权利工单及 5 分钟探针 SLO 服务（`createGrowthOpsService`）。
+
+`@platform/orchestration` 导出全平台 13 包统一纯后端装配运行时（`createPlatformBackendRuntime`），涵盖 A3 11 步自助开通向导、A7 四项一键自助诊断与零写副作用帮助问答、H7 经营助手（严格继承成员 RBAC 权限、外部副作用动作强制走 H6 待确认卡、100 句意图分类路由）及 CH-1 至 CH-7 七条核心主链路集成编排。
+
 `@platform/db` 的主入口只导出带角色与租户上下文的数据库入口（`connectFromEnv`、`asTenant` / `asPublic` / `asPlatform`）和相关的错误类型。
 
 ## 3. 约定（适用于以后的全部对外接口）

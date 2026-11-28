@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 92 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 99 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,8 +14,8 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 0 |
-| 已完成（completed） | 11 |
+| 已通过（passed） | 1 |
+| 已完成（completed） | 17 |
 
 ## 进行中（in_progress）· 4
 
@@ -113,7 +113,13 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已完成（completed）· 11
+## 已通过（passed）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| PKG-13 | 纯后端第十三批：packages/orchestration（A3 自助开通向导、A7 一键诊断与帮助支持、H7 经营助手 RBAC/确认卡及 CH-1..CH-7 七条主链路端到端真实联调） | feature | P0 |  |  |  | TR-000073、TR-000074 |  |
+
+## 已完成（completed）· 17
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -128,3 +134,9 @@
 | PKG-04 | 纯后端第四批：packages/tenancy（A1/A2/A4/CH-5 身份、成员权限、KYB 信任分级与跨系统租户编排） | feature | P0 |  |  |  | TR-000064 | CP-000045 |
 | PKG-05 | 纯后端第五批：packages/adapters 预付钱包账本、50并发余额闸、五币种汇率与对账引擎（A5/I4） | feature | P0 |  |  |  | TR-000065 | CP-000045 |
 | PKG-06 | 纯后端第六批：packages/ai-gateway 提示词评估防泄漏门禁、90例注入回归与多租户混合检索（H3/H4） | feature | P0 |  |  |  | TR-000066 | CP-000045 |
+| PKG-07 | 纯后端第七批：apps/parser（B1 进程内安全解析器、脱宏防炸弹与五源候选事实导入管线） | feature | P0 |  |  |  | TR-000067 | CP-000059 |
+| PKG-08 | 纯后端第八批：packages/catalog-facts（B2/B3/B4/B5/B7 事实账本人类确认铁律、证书到期撤下、PIM与术语记忆） | feature | P0 |  |  |  | TR-000068 | CP-000059 |
+| PKG-09 | 纯后端第九批：packages/site-engine（C2/C4/C5/C7/C8/C9/C10 边缘路由Cookie隔离、防仿冒域名、JSON-LD与受限改站） | feature | P0 |  |  |  | TR-000069 | CP-000059 |
+| PKG-10 | 纯后端第十批：packages/crm-inquiries（A6/D1..D5 通知降级、询盘反垃圾与可靠投递、收件箱分配、回复助手与AI客服） | feature | P0 |  |  |  | TR-000071 | CP-000059 |
+| PKG-11 | 纯后端第十一批：packages/trade-payments（E1..E4 人工必审报价单、防诈骗改户冷静期、里程碑收款、乱序对账与拒付争议） | feature | P0 |  |  |  | TR-000072 | CP-000059 |
+| PKG-12 | 纯后端第十二批：packages/growth-ops（F1..G4/I1..I6 社媒计划、无Cookie统计归因、SHA-256哈希链审计、风控冻结与SLO探针） | feature | P0 |  |  |  | TR-000070 | CP-000059 |

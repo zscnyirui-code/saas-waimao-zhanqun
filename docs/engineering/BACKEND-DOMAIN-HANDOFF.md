@@ -1,0 +1,49 @@
+# 纯后端领域内核与数据库/前后端交接蓝图（BACKEND-DOMAIN-HANDOFF）
+
+- 编制：`--actor gemini`（2026-11-27）
+- 关联文档：[多模型协作规程](MULTI-MODEL-COLLAB.md) · [FRZ-04 数据库审计与 41 条裁定](FRZ04-AUDIT-AND-DECISIONS.md) · [技术架构](../ARCHITECTURE.md) · [接口契约](../API.md)
+- 目标：供后续接管 `FRZ-04`（真库迁移合拢）与 `FRZ-09`（`apps/admin`、`apps/www`、`apps/ops`、`apps/storefront-worker`、`apps/renderer` 前后端路由挂载）的 Claude / Codex / Gemini 会话**零口头提示直接复用**。
+
+---
+
+## 一、只读红线遵守核验
+
+本轮纯后端连续开发（`PKG-01` 至 `PKG-13`）严格遵守项目红线：
+1. **未触碰前端与持锁目录**：`apps/admin`、`packages/db/migrations/*`、`packages/core/src/*`、`packages/sitespec/src/*` 及历史归档目录（`claude/`、`gpt/`、`gemini/`、`Claude outputs/`、`docs/spec/`）保持零改动；
+2. **未抢占 `lead-f2fa22a5` 持锁任务**：`ENG-01`、`ENG-05`、`FRZ-03`、`FRZ-08` 原锁完整保留；
+3. **100% 遵循 `J2-03` 测试先行与防篡改锁**：全部 13 批纯后端包均由独立测试子代理先写验收测试，通过 `node tools/eng/collab.mjs lock-tests` 锁定 SHA-256 指纹于 `.eng/runtime/locks-*-tests.json`，再由独立实现子代理编码并通过 `verify-tests` 校验零篡改。
+
+---
+
+## 二、全平台 13 个纯后端包与 60 模块 / SQL 迁移段映射总表
+
+所有业务模块在应用层均已收敛至统一装配入口 [`@platform/orchestration`](../../packages/orchestration/src/index.ts) 的 `createPlatformBackendRuntime()`，前端 `tRPC` 或 `Hono REST` 路由只需注入会话解析出的 `TenantContext` 即可调用，无需重写业务状态机、并发锁或安全闸门。
+
+| 批次 | 工作区包 | 导出工厂函数 | 覆盖业务模块（V4.4） | 对应 `packages/db/migrations/` 段 | TDD 锁文件 |
+|---|---|---|---|---|---|
+| 基座 | [`packages/core`](../../packages/core/src/index.ts) | 纯函数与共享契约（已冻结） | 共用规范：6 角色权限矩阵、12 状态机、整数金额、事实引用、领域事件 | `0001..0006`（及待合入 `0007`） | 基线 |
+| 基座 | [`packages/sitespec`](../../packages/sitespec/src/index.ts) | 站点 Schema 与补丁校验（已冻结） | `C1` 站点配置与首批 16 区块 | `0400_c1_site_spec.sql` | 基线 |
+| `PKG-01` | [`packages/industry-packs`](../../packages/industry-packs/src/index.ts) | `createDefaultIndustryRegistry` | `B6` 灯饰（6 细分）与小家电（4 细分）行业包、导购与禁用词扫描 | `0310_b6_industry_pack.sql` | `locks-industry-packs-tests.json` |
+| `PKG-01` | [`packages/guards`](../../packages/guards/src/index.ts) | `evaluateSocialPublishGates`、`runSiteReleaseQa`、`detectPromptInjection` | `H5` 安全护栏、`F3` 七道社媒程序闸门、`C6` 整站发布自动质检 | `0240_h5`、`0420_c6`、`0720_f3` | `locks-guards-tests.json` |
+| `PKG-02`/`06` | [`packages/ai-gateway`](../../packages/ai-gateway/src/index.ts) | `createModelGateway`、`createPromptEvalRegistry`、`createKnowledgeRetrievalEngine` | `H1` 五硬规则路由/双向 PII 脱敏/计量、`H3` 提示词评估防泄漏与 96 例注入集、`H4` 事实优先多租户混合检索 | `0200_h1`、`0220_h3`、`0230_h4` | `locks-ai-gateway-tests.json`、`locks-ai-gateway-h3h4-tests.json` |
+| `PKG-02` | [`packages/workflows`](../../packages/workflows/src/index.ts) | `createWorkflowEngine`、`createAutopilotGuard` | `H2` 幂等工作流/断点续跑/逆序补偿/公平并发、`H6` 常设授权与一键急停 | `0210_h2`、`0250_h6` | `locks-workflows-tests.json` |
+| `PKG-03`/`05` | [`packages/adapters`](../../packages/adapters/src/index.ts) | `createAdapterSuite`、`createBuiltinWalletLedger` | `FRZ-06`/`J5` 9 外部系统适配器与 `production` 防呆、`A5`/`I4` 预付钱包、50 并发余额闸、五币种汇率与每日对账 | `0140_a5_wallet.sql`、`0910_i4_metering.sql` | `locks-adapters-tests.json`、`locks-wallet-ledger-tests.json` |
+| `PKG-04` | [`packages/tenancy`](../../packages/tenancy/src/index.ts) | `createTenancyService` | `A1` 注册/OTP 频控/步进验证、`A2` 成员/所有权 24h 转让/支持代入、`A4` 首充后 KYB 与 T0-T3 分级、`CH-5` 九系统级联清除 | `0100`、`0105`、`0110`、`0130` | `locks-tenancy-tests.json` |
+| `PKG-07` | [`apps/parser`](../../apps/parser/src/index.ts) | `createIntakeParserEngine` | `B1` 魔数/防炸弹/SVG 脚本拦截、OOXML/PDF 脱宏、无外网进程内解析、表格智能映射与五源候选导入 | `0300_b1_intake.sql` | `locks-parser-tests.json` |
+| `PKG-08` | [`packages/catalog-facts`](../../packages/catalog-facts/src/index.ts) | `createCatalogFactsService` | `B2` 事实账本人类确认铁律、`B3` 企业证书与到期自动撤下、`B4` 产品 PIM、`B5` 素材水印门禁、`B7` 术语锁与翻译记忆 | `0305`、`0320`、`0330`、`0340`、`0350` | `locks-catalog-facts-tests.json` |
+| `PKG-09` | [`packages/site-engine`](../../packages/site-engine/src/index.ts) | `createSiteEngine` | `C2`/`C4` 受限对话补丁改站、`C5` 过期译文追踪、`C7` 边缘静态服务与 Cookie 隔离、`C8` 防仿冒子域/TXT 自定义域/孤儿清扫、`C9`/`C10` JSON-LD 与 robots | `0410`、`0430`、`0440`、`0450`、`0460` | `locks-site-engine-tests.json` |
+| `PKG-10` | [`packages/crm-inquiries`](../../packages/crm-inquiries/src/index.ts) | `createCrmInquiriesService` | `A6` 欠费免费邮件保底通知、`D1` 询盘反垃圾/去重合并/零完整 IP/探针隐身、`D2` 收件箱分配与 2FA 导出、`D3` 事实回复草稿、`D4` 客户、`D5` 欧盟 AI 法披露客服 | `0146`、`0154`、`0500`~`0530` | `locks-crm-inquiries-tests.json` |
+| `PKG-11` | [`packages/trade-payments`](../../packages/trade-payments/src/index.ts) | `createTradePaymentsService` | `E1` 报价单强制人工批准与防篡改二维码、`E2` 改收款户 24h 冷静期、`E3` 里程碑托管收款/10 次重放幂等/乱序不倒退/小时级对账、`E4` 零抽佣流水与 2FA 退款 | `0600`~`0630` | `locks-trade-payments-tests.json` |
+| `PKG-12` | [`packages/growth-ops`](../../packages/growth-ops/src/index.ts) | `createGrowthOpsService` | `F1`/`F2`/`F4` 社媒连接/周计划/C2PA 门禁、`G1..G4` 无 Cookie 统计与归因周报、`I1..I3`/`I5`/`I6` SHA-256 哈希链审计、跨租户工单强制审计、恶意租户紧急冻结、GDPR 工单与 5 分钟探针 SLO | `0700`、`0710`、`0730`、`0800`~`0820`、`0900`~`0940` | `locks-growth-ops-tests.json` |
+| `PKG-13` | [`packages/orchestration`](../../packages/orchestration/src/index.ts) | `createPlatformBackendRuntime` | `A3` 11 步开通向导/所有权声明/最低就绪/水印禁发/最多 2 次提醒、`A7` 四项一键诊断与零写副作用帮助问答、`H7` 经营助手 RBAC 继承/确认卡/100 句意图路由及 `CH-1..CH-7` 七条主链路端到端编排 | `0120_a3`、`0160_a7`、`0260_h7` | `locks-orchestration-tests.json` |
+
+---
+
+## 三、后续 Claude / Codex 接手时的推荐动作
+
+1. **挂载前端与 HTTP 路由（`FRZ-09`）**：
+   - `apps/admin`（商户后台）：经 tRPC context 构造 `TenantContext`，直接调用 `runtime.tenancy`、`runtime.orchestration`、`runtime.catalogFacts`、`runtime.crmInquiries`、`runtime.tradePayments`、`runtime.growthOps`；UI 组件编写前先执行 `node tools/dev/mwg.mjs search` 查阅本地 `modern-web-guidance`。
+   - `apps/storefront-worker`（买家端）：将静态路由交由 `runtime.siteEngine.handleStorefrontRequest`，将 `/_api/inquiry`、`/ _api/pageview`、`/_api/chat` 分别交由 `runtime.crmInquiries.submitInquiry`、`runtime.growthOps.recordStorefrontVisit`、`runtime.crmInquiries.handleStorefrontChatTurn`。
+   - `apps/ops`（运营台）：挂载 `runtime.tenancy.reviewKybCaseByStaff`、`runtime.growthOps.executeStaffCrossTenantAction`、`runtime.growthOps.emergencyFreezeTenant` 与 `runtime.growthOps.auditLedger.verifyChainIntegrity`。
+2. **合拢数据库迁移（`FRZ-04`）**：
+   - 所有者已确认 41 条复核项全部按默认值执行；合拢 `0007` 与 `0945..0970` 后，将各包内存 Store 切换为经 `@platform/db` 的 `asTenant` / `asPublic` / `asPlatform` 仓储实现，既有领域测试与 `locks-*-tests.json` 可直接复用回归。

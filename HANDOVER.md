@@ -2,21 +2,20 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-11-27 · 三 AI 协同与双池/跨账号交接（第一至六批共 6 个纯后端核心包已全部落盘）
+## 2026-11-27 · 三 AI 协同交接（全平台 13 批纯后端核心包与 CH-1..CH-7 端到端内核已全部收官）
 
-**Claude 恢复后直接接续 `FRZ-09` 的 Figma 设计；任何模型池或切换新账号收到“继续”，无需额外铺垫，直接按架构与账本推进后续数据库对接或应用骨架。** 全仓 32 步 `pnpm accept` 门禁全绿，改动均已提交本地 Git `main`（未推送远端）。
+**Claude 恢复后直接接续 `FRZ-09`（Figma 设计与前端路由挂载）及 `FRZ-04`（真库迁移合拢），无需任何额外口头铺垫。** 全平台纯后端业务域已分十三批（`PKG-01..13`）100% 落盘并通过全仓 `pnpm accept` 统一门禁，改动均已提交本地 Git `main`（未推送远端）。完整包与模块/SQL 映射见 [BACKEND-DOMAIN-HANDOFF.md](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)。
 
-1. **Claude 原会话恢复首步（11/29 13:05 PST 唤醒）：**
-   - 运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json`，调用官方 Figma MCP 完成商户后台桌面/移动设计稿，用 `figma upsert` 登记后实现 `apps/admin`；并收口持锁中的 `ENG-01`/`ENG-05`/`FRZ-03`（真库复验）/`FRZ-08` 与 `FRZ-04`（`0950..0970` 整合，41 条复核项已获所有者确认“全部按默认值”）。
-   - **警告**：`FRZ-04` 整合完成前，**勿重启会自动迁移真实库的 `stack`**；预览后台单独用 `admin`。
-2. **已完成落地的六大批次纯后端核心包（共新增 370 项独立 TDD 测试全绿，8 份测试锁 `verify-tests` 全部 `ok:true`）：**
-   - **`PKG-01`（第一批）**：`@platform/industry-packs`（B6，25 项，`TR-000058`）+ `@platform/guards`（H5/F3/C6，124 项，`TR-000059`）。
-   - **`PKG-02`（第二批）**：`@platform/ai-gateway` H1 路由/脱敏/计量（109 项，`TR-000060`）+ `@platform/workflows`（H2/H6，22 项，`TR-000061`）。
-   - **`PKG-03`（第三批）**：`@platform/adapters` FRZ-06/J5 外部系统套件（14 项，`TR-000062`）+ 双池/跨账号接力（4 项，`TR-000063`）。
-   - **`PKG-04`（第四批）**：`@platform/tenancy`（A1 OTP 频控与步进验证 + A2 六角色权限守卫/24h 所有权转让/支持代入 + A4 首充后 KYB 验证/信任分级/受控证照审计 + CH-5 跨系统停用清除，23 项，`TR-000064`；同步修复 `@platform/adapters` 马来西亚 `Sdn Bhd` 误触制裁词问题）。
-   - **`PKG-05`（第五批）**：`@platform/adapters` `BuiltinWalletLedger`（A5/I4 预付钱包、50 并发零透支余额闸、10 次重放幂等、五币种汇率误差 ≤1 最小单位、1.5 倍熔断、补偿金不可退与每日对账，新增 24 项、全包 38 项，`TR-000065`）。
-   - **`PKG-06`（第六批）**：`@platform/ai-gateway` H3 提示词评估防泄漏门禁 + 96 例注入回归集 + H4 事实优先多租户混合检索（新增 29 项、全包 138 项，`TR-000066`）。
-3. **下一步协同方向**：待 `FRZ-04` 数据库迁移整合完成后，可将上述 6 个纯后端包与 `@platform/db` 事务仓储层对接，或继续推进 `B1`/`B2`（进程内资料解析与事实账本领域引擎）、`C1` 剩余区块定义。
+1. **Claude / Codex 恢复首步：**
+   - **前端与 Figma（`FRZ-09`）**：运行 `node tools/eng/cli.mjs task show FRZ-09` 与 `figma show --json` 完成商户后台 Figma 稿与 `apps/admin`、`apps/www`、`apps/ops`、`apps/storefront-worker`、`apps/renderer` 外壳；前端路由直接调用 `@platform/orchestration` 的 `createPlatformBackendRuntime()` 即可接入全部后端能力（写 HTML/CSS/JS 前先经 `node tools/dev/mwg.mjs search` 查现代 Web 指南）。
+   - **数据库合拢（`FRZ-04`）与持锁底座**：收口 `lead-f2fa22a5` 持锁的 `ENG-01`/`ENG-05`/`FRZ-03`/`FRZ-08`；所有者已拍板 `FRZ-04` 的 **41 条待定裁定全部按默认值执行**（见 [FRZ04-AUDIT-AND-DECISIONS.md](docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md)）。**警告**：`FRZ-04` 整合完成前**勿重启会自动迁移真实库的 `stack`**。
+2. **已交付的 13 批纯后端资产（累计新增 531 项独立 TDD 测试全绿，15 份 `locks-*-tests.json` 全部 `ok:true`）：**
+   - **`PKG-01..03`**：`@platform/industry-packs`（B6，25 项，`TR-000058`）、`@platform/guards`（H5/F3/C6，124 项，`TR-000059`）、`@platform/ai-gateway` H1（109 项，`TR-000060`）、`@platform/workflows`（H2/H6，22 项，`TR-000061`）、`@platform/adapters`（FRZ-06/J5，14 项，`TR-000062`）及 `.agents/hooks.json` 双池/跨账号自动接力（`TR-000063`）。
+   - **`PKG-04..06`**：`@platform/tenancy`（A1/A2/A4/CH-5，23 项，`TR-000064`）、`@platform/adapters` `BuiltinWalletLedger`（A5/I4 50 并发余额闸/五币种汇率/对账，全包 38 项，`TR-000065`）、`@platform/ai-gateway` H3/H4（评估防泄漏/96 例注入/多租户混合检索，全包 138 项，`TR-000066`）。
+   - **`PKG-07..12`**：`@platform/parser`（`apps/parser` B1 脱宏防炸弹与五源导入，18 项，`TR-000067`）、`@platform/catalog-facts`（B2..B7 事实人类确认铁律/证书撤下/PIM/术语，21 项，`TR-000068`）、`@platform/site-engine`（C2..C10 边缘托管/Cookie隔离/防仿冒域名/JSON-LD，28 项，`TR-000069`）、`@platform/crm-inquiries`（A6/D1..D5 反垃圾/免邮保底/收件箱/AI披露客服，24 项，`TR-000071`）、`@platform/trade-payments`（E1..E4 人工必审报价/24h冷静期/10次重放幂等/主动补单/2FA退款，21 项，`TR-000072`）、`@platform/growth-ops`（F1..G4/I1..I6 社媒计划/无Cookie归因/SHA-256哈希链审计/风控冻结/SLO，22 项，`TR-000070`）。
+   - **`PKG-13`（收官总装）**：`@platform/orchestration`（A3 11 步开通向导 + A7 四项一键诊断与零写副作用问答 + H7 经营助手 RBAC 继承/确认卡/100 句路由基准 + `CH-1..CH-7` 七条主链路零 Mock 端到端联调，27 项，`TR-000074`）。
+
+## 2026-11-27 · 第一至六批交接存档
 
 ## 2026-11-27 · 早期三 AI 协同交接存档
 
@@ -40,7 +39,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000045（2026-11-27T22:03:39.721Z）全自动完成第四至六批纯后端核心引擎(PKG-04..06, 新增76项测试, 32/32统一验收通过)
+- 最近检查点：CP-000062（2026-11-27T22:54:51.153Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务

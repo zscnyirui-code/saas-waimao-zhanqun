@@ -7,7 +7,7 @@ import type { Permission, TenantContext } from '@platform/core'
 import type { CrmInquiriesService } from '@platform/crm-inquiries'
 import type { GrowthOpsService } from '@platform/growth-ops'
 import type { IndustryPackRegistry } from '@platform/industry-packs'
-import type { ExternalImportSourceKind, IntakeParserEngine } from '@platform/parser'
+import type { ImportSourceKind, IntakeParserEngine } from '@platform/parser'
 import type { SiteEngine } from '@platform/site-engine'
 import type { TenancyService } from '@platform/tenancy'
 import type { TradePaymentsService } from '@platform/trade-payments'
@@ -59,7 +59,7 @@ export interface ReadinessCheckResult {
 
 export interface OnboardingSourceImportInput {
   readonly tenantId: string
-  readonly sourceKind: ExternalImportSourceKind
+  readonly sourceKind: ImportSourceKind
   readonly sourceUrlOrRef: string
   readonly ownershipAttested: boolean
   readonly robotsDisallowed?: boolean
@@ -182,7 +182,10 @@ export interface PlatformOrchestrationService {
   enableSampleWatermarkPreview(ctx: TenantContext): OnboardingSessionState
   clearSampleDataForRealPublish(ctx: TenantContext): OnboardingSessionState
   assertPublishAllowedFromWizard(tenantId: string): void
-  evaluateOnboardingChurnReminders(tenantId: string, hoursSinceLastActive: number): {
+  evaluateOnboardingChurnReminders(
+    tenantId: string,
+    hoursSinceLastActive: number,
+  ): {
     readonly shouldSendReminder: boolean
     readonly totalRemindersSent: number
   }
@@ -200,10 +203,7 @@ export interface PlatformOrchestrationService {
     readonly executedSideEffects: 0
     readonly refusedWriteAttempt: boolean
   }
-  submitNegativeGenerationFeedback(
-    ctx: TenantContext,
-    input: { scene: string; traceId: string; rawReasonText: string },
-  ): H3NegativeFeedbackRecord
+  submitNegativeGenerationFeedback(ctx: TenantContext, input: { scene: string; traceId: string; rawReasonText: string }): H3NegativeFeedbackRecord
   listH3FeedbackCandidates(tenantId: string): readonly H3NegativeFeedbackRecord[]
   escalateSupportTicket(ctx: TenantContext, input: { subject: string; domainHostname?: string }): Promise<SupportEscalationTicket>
 

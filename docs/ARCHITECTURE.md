@@ -52,11 +52,17 @@
 | `packages/adapters` | 外部系统的适配器 | 已实现统一适配器契约、9 项开源组件目录、跨系统租户编排、`local` 档 `builtin`/`sandbox` 套件及 A5/I4 预付钱包账本、50 并发余额闸、五币种汇率折算与每日对账引擎（38 项独立验收测试通过） |
 | `packages/tenancy` | 开户编排、租户与外部系统的映射 | 已实现 A1 注册/OTP 频控/步进验证、A2 六角色权限矩阵守卫/24h 所有权转让/支持代入、A4 首充后 KYB 验证/信任分级/受控证照审计及 CH-5 跨系统停用清除（23 项独立验收测试通过） |
 | `packages/industry-packs` | 灯饰、小家电两个数据包 | 已实现纯数据驱动引擎、通用层属性及灯饰（6 细分）、小家电（4 细分）完整数据包与种子评估集分配（25 项独立验收测试通过） |
+| `packages/catalog-facts` | 事实账本、企业档案、产品 PIM、素材库与术语记忆 | 已实现 B2 人类确认铁律与冲突检测、B3 企业证书与到期自动撤下联动、B4 多变体产品目录、B5 素材第三方水印门禁及 B7 术语锁定与翻译记忆（21 项独立验收测试通过） |
+| `packages/site-engine` | 网站受限改站、边缘静态路由、域名证书与 SEO | 已实现 C2/C4 受限补丁改站、C5 过期译文追踪、C7 边缘静态托管与 Cookie/管理域隔离、C8 同形异义防仿冒子域名/TXT 自定义域/孤儿 CNAME 清扫及 C9/C10 JSON-LD 与 robots（28 项独立验收测试通过） |
+| `packages/crm-inquiries` | 通知中心、询盘反垃圾、收件箱、回复草稿与 AI 客服 | 已实现 A6 欠费免费邮件保底通知、D1 询盘反垃圾/幂等去重/短时合并/零完整 IP 留存/合成探针隐身、D2 收件箱分配与 2FA 导出、D3 事实绑定回复草稿、D4 客户线索及 D5 欧盟 AI 法披露客服（24 项独立验收测试通过） |
+| `packages/trade-payments` | 报价单与形式发票、收款户保护、里程碑收款与对账退款 | 已实现 E1 报价单强制人工批准与防篡改二维码、E2 收款账户变更 24h 冷静期、E3 里程碑托管收款与 Webhook 10 次重放幂等/乱序不倒退/主动对账补单及 E4 零平台抽佣流水与 2FA 退款（21 项独立验收测试通过） |
+| `packages/growth-ops` | 社媒计划、无 Cookie 统计归因、哈希链审计与风控合规 | 已实现 F1/F2/F4 社媒连接/周计划/C2PA 披露门禁、G1..G4 无 Cookie 访问统计与归因周报、I3 SHA-256 不可篡改哈希链审计账本、I1/I2 跨租户工单强制审计与恶意租户一键紧急冻结及 I5/I6 GDPR 权利工单与 5 分钟探针 SLO（22 项独立验收测试通过） |
+| `packages/orchestration` | 自助开通向导、一键自助诊断、经营助手及全平台纯后端集成运行时 | 已实现 A3 11 步开通向导/所有权声明/最低就绪/水印禁发/最多 2 次提醒、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100 句意图路由及 CH-1..CH-7 七条主链路纯后端端到端装配（27 项独立验收测试通过） |
 | `packages/i18n` | 后台与通知的文案（zh-CN、en） | 已有骨架、中英文文案与语言协商；文案随各模块补上 |
 | `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库、健康检查接口及 4 项接口测试）；www、ops 未开始 |
-| `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 未开始 |
+| `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 未开始（核心边缘路由与安全头逻辑已在 `packages/site-engine` 实现，待挂载 Worker 外壳） |
 | `apps/renderer` | 把站点配置渲染成静态文件 | 未开始 |
-| `apps/parser` | Python 解析服务（Docling、PaddleOCR） | 未开始；先用进程内解析器覆盖有文本层的 PDF、表格、Word、网页 |
+| `apps/parser` | 进件安全校验、脱宏防炸弹与无外网进程内资料解析器 | 已实现 B1 魔数/防炸弹/SVG 脚本拦截、OOXML/PDF 脱宏、进程内文档分块解析、智能表格映射与五源候选事实导入管线（18 项独立验收测试通过）；重版式 OCR 容器服务随生产档位接入 |
 | `tools/eng`、`tools/dev`、`tools/accept` | 工程状态、多模型协作工具（`collab.mjs`）、双池与跨账号接力（`agy-relay.mjs`）、开发服务栈、默认本地验收（`pnpm accept`） | 已实现（含 `M-J2` 协作契约检验与 `.agents/hooks.json` 自动切池接力），构建和在线依赖审计可通过参数单独启用 |
 | `.claude/workflows` | 可复用的多 Agent 流程：模块开发流水线、独立审查（按名调用，见 ENG-07） | 已实现 |
 
@@ -91,20 +97,20 @@
 
 | 能力 | 生产档位的目标系统 | 本机档位 | 状态 |
 |---|---|---|---|
-| 登录与组织 | Logto | `builtin`：邮箱验证码、会话、两步验证、邀请 | 未开始 |
-| 模型网关 | LiteLLM | `builtin`：OpenAI 兼容客户端、路由、主备、计量 | 未开始 |
-| 计量与钱包 | Lago | `builtin`：自建账本 | 未开始 |
-| 通知 | Novu | `builtin`：渠道适配层；邮件落到本机收件箱沙盒 | 未开始 |
-| 收件箱与会话 | Chatwoot | `builtin`：最小收件箱 | 未开始 |
-| 工作流 | Trigger.dev | `builtin`：建在 `workflow_run`、`workflow_step` 上的持久化执行器 | 未开始 |
-| 站点统计 | Umami | `builtin`：自建事件表 | 未开始 |
-| 提示词与评估 | Langfuse | `builtin`：自建调用记录与评估表 | 未开始 |
-| 收款编排 | Hyperswitch（PayPal）；Airwallex 直连 | `sandbox`：假的支付机构，回调可重放 | 未开始 |
-| 模型端点 | DeepSeek、阿里云百炼国际站、Anthropic、OpenAI | `sandbox`：确定性的假模型，按任务返回符合 Schema 的 JSON | 未开始 |
-| 社媒 | bundle.social | `sandbox` | 未开始 |
-| 对象存储与边缘 | Cloudflare（边缘存储、KV、Workers、自定义域名） | 本地目录实现同一接口 | 未开始 |
-| 邮件、短信、推送 | Amazon SES、各国短信通道、Web Push | 本机收件箱沙盒 | 未开始 |
-| 企业验证与制裁筛查 | 待选型 | `sandbox` 加人工审核队列 | 未开始 |
+| 登录与组织 | Logto | `builtin`：邮箱验证码、会话、两步验证、邀请 | 本机 `builtin` 已实现（`packages/adapters` + `packages/tenancy`） |
+| 模型网关 | LiteLLM | `builtin`：OpenAI 兼容客户端、路由、主备、计量 | 本机 `builtin` 已实现（`packages/ai-gateway`） |
+| 计量与钱包 | Lago | `builtin`：自建账本 | 本机 `builtin` 已实现（`packages/adapters` `BuiltinWalletLedger`） |
+| 通知 | Novu | `builtin`：渠道适配层；邮件落到本机收件箱沙盒 | 本机 `sandbox` 已实现（`packages/adapters` + `packages/crm-inquiries`） |
+| 收件箱与会话 | Chatwoot | `builtin`：最小收件箱 | 本机 `builtin` 已实现（`packages/crm-inquiries`） |
+| 工作流 | Trigger.dev | `builtin`：建在 `workflow_run`、`workflow_step` 上的持久化执行器 | 本机 `builtin` 已实现（`packages/workflows`） |
+| 站点统计 | Umami | `builtin`：自建事件表 | 本机 `builtin` 已实现（`packages/growth-ops`） |
+| 提示词与评估 | Langfuse | `builtin`：自建调用记录与评估表 | 本机 `builtin` 已实现（`packages/ai-gateway`） |
+| 收款编排 | Hyperswitch（PayPal）；Airwallex 直连 | `sandbox`：假的支付机构，回调可重放 | 本机 `sandbox` 已实现（`packages/adapters` + `packages/trade-payments`） |
+| 模型端点 | DeepSeek、阿里云百炼国际站、Anthropic、OpenAI | `sandbox`：确定性的假模型，按任务返回符合 Schema 的 JSON | 本机确定性网关已实现（`packages/ai-gateway`） |
+| 社媒 | bundle.social | `sandbox` | 本机 `sandbox` 已实现（`packages/adapters` + `packages/growth-ops`） |
+| 对象存储与边缘 | Cloudflare（边缘存储、KV、Workers、自定义域名） | 本地目录/内存实现同一接口 | 本机 `builtin` / `sandbox` 已实现（`packages/adapters` + `packages/site-engine`） |
+| 邮件、短信、推送 | Amazon SES、各国短信通道、Web Push | 本机收件箱沙盒 | 本机 `sandbox` 已实现（`packages/adapters`） |
+| 企业验证与制裁筛查 | 待选型 | `sandbox` 加人工审核队列 | 本机 `sandbox` 已实现（`packages/adapters` + `packages/tenancy`） |
 
 **产品的模型推理与开发用的 Claude 订阅完全分离。**网关只读取 `.env` 里配置给产品的密钥；没有密钥的端点不启用。
 

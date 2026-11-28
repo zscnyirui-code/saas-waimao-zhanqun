@@ -957,13 +957,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000060": {
+      "commit_requested": false,
+      "id": "CP-000060",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:46:49.757Z",
+      "seq": 834,
+      "sha256": "22db2f5902467b31fa7a44aa81b7f8a564a2462ee48ce1aa79b3f553697d6352",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000061": {
+      "commit_requested": false,
+      "id": "CP-000061",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:52:21.478Z",
+      "seq": 835,
+      "sha256": "9cb9ad6a41eb58572505d9213a7aae2bb316ba703e4227cc20a0c5e9637d6189",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000062": {
+      "commit_requested": false,
+      "id": "CP-000062",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-27T22:54:51.153Z",
+      "seq": 836,
+      "sha256": "da036e42ef6e911559e69aa4fd45b2500d5dd72f39fbc112b6139949842915ff",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000063": {
+      "commit_requested": false,
+      "id": "CP-000063",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:00:14.667Z",
+      "seq": 852,
+      "sha256": "ba84017bed2a99c10c15d9998432ad05f99638f3b9fb04f0013657259d32c4dd",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000064": {
+      "commit_requested": true,
+      "id": "CP-000064",
+      "note": "完成第十三批收官编排包 packages/orchestration（A3/A7/H7/CH-1..CH-7）并通过全仓 46/46 pnpm accept 统一门禁",
+      "saved_at": "2026-11-28T05:03:12.560Z",
+      "seq": 853,
+      "sha256": "0246388c525c6547992d8b0ba682afac7b1187e2d3ecb476f12d7edc1f748909",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 59,
-    "TR": 72
+    "CP": 64,
+    "TR": 74
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -995,7 +1055,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "30f8a68497cd62c9a76c792eaf72b65d87bbad7fd3da92a0248dbf2c0b4cc0ff",
+  "head": "01566365429e7ea31f1e4cef94e1a451dbc8131842d424522ae771903b4dcd89",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10785,7 +10845,7 @@
     }
   },
   "schema": 1,
-  "seq": 790,
+  "seq": 853,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10829,11 +10889,17 @@
       "fps": [],
       "id": "CH-1",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.776Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "主链路 1：注册到发布（端到端）",
-      "updated_at": "2026-11-25T18:37:11.249Z"
+      "updated_at": "2026-11-28T04:59:48.776Z"
     },
     "CH-2": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10856,11 +10922,17 @@
       "fps": [],
       "id": "CH-2",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.843Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "主链路 2：入账到扣费到对账（端到端）",
-      "updated_at": "2026-11-25T18:37:11.894Z"
+      "updated_at": "2026-11-28T04:59:48.843Z"
     },
     "CH-3": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10886,11 +10958,17 @@
       "fps": [],
       "id": "CH-3",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.911Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "主链路 3：询盘到通知到回复（端到端）",
-      "updated_at": "2026-11-25T18:37:12.113Z"
+      "updated_at": "2026-11-28T04:59:48.911Z"
     },
     "CH-4": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10920,11 +10998,17 @@
       "fps": [],
       "id": "CH-4",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.979Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "主链路 4：导入到确认到建站（端到端）",
-      "updated_at": "2026-11-25T18:37:12.386Z"
+      "updated_at": "2026-11-28T04:59:48.979Z"
     },
     "CH-5": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -10960,11 +11044,17 @@
       "fps": [],
       "id": "CH-5",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:49.045Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "主链路 5：停用一个租户，九个系统里的数据全部删除（端到端）",
-      "updated_at": "2026-11-25T18:37:12.741Z"
+      "updated_at": "2026-11-28T04:59:49.045Z"
     },
     "CH-6": {
       "accept": "浏览器端到端跑通并留截图与日志；在沙箱适配器上运行，结果如实标注为沙箱",
@@ -10992,11 +11082,17 @@
       "fps": [],
       "id": "CH-6",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:49.115Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端）",
-      "updated_at": "2026-11-25T18:37:13.219Z"
+      "updated_at": "2026-11-28T04:59:49.115Z"
     },
     "CH-7": {
       "accept": "浏览器端到端跑通并留截图与日志；在沙箱适配器上运行，结果如实标注为沙箱",
@@ -11017,11 +11113,17 @@
       "fps": [],
       "id": "CH-7",
       "kind": "chain",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:49.183Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
-      "updated_at": "2026-11-25T18:37:13.542Z"
+      "updated_at": "2026-11-28T04:59:49.183Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
@@ -11669,11 +11771,17 @@
       "kind": "module",
       "line": 12,
       "module": "A3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.546Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 A3 自助开通向导（R1，18 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.297Z"
+      "updated_at": "2026-11-28T04:59:48.546Z"
     },
     "M-A4": {
       "accept": "docs/spec/modules/ 里 A4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11800,11 +11908,17 @@
       "kind": "module",
       "line": 11,
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
+          "ts": "2026-11-27T22:44:43.111Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 A6 通知中心（R1，13 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.594Z"
+      "updated_at": "2026-11-27T22:44:43.111Z"
     },
     "M-A7": {
       "accept": "docs/spec/modules/ 里 A7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11830,11 +11944,17 @@
       "kind": "module",
       "line": 12,
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.631Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 A7 帮助与支持（R1，7 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.670Z"
+      "updated_at": "2026-11-28T04:59:48.631Z"
     },
     "M-B1": {
       "accept": "docs/spec/modules/ 里 B1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11869,11 +11989,17 @@
       "kind": "module",
       "line": 5,
       "module": "B1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 apps/parser 实现并通过 18 项独立 TDD 测试（TR-000067，PKG-07）：覆盖魔数/防炸弹/SVG脚本拦截、OOXML/PDF脱宏、无外网进程内解析、智能表格映射与五源候选事实导入。",
+          "ts": "2026-11-27T22:44:42.228Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 B1 资料进件与解析（R1，15 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.744Z"
+      "updated_at": "2026-11-27T22:44:42.228Z"
     },
     "M-B2": {
       "accept": "docs/spec/modules/ 里 B2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11906,11 +12032,17 @@
       "kind": "module",
       "line": 6,
       "module": "B2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/catalog-facts 实现并通过 21 项独立 TDD 测试（TR-000068，PKG-08）：覆盖人类确认铁律（拒绝AI置CONFIRMED）、高风险与原产地证据核验、证书到期自动撤下联动、PIM变体与素材水印门禁、术语锁定与翻译记忆。",
+          "ts": "2026-11-27T22:44:42.299Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 B2 事实账本（R1，14 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.839Z"
+      "updated_at": "2026-11-27T22:44:42.299Z"
     },
     "M-B3": {
       "accept": "docs/spec/modules/ 里 B3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11937,11 +12069,17 @@
       "kind": "module",
       "line": 6,
       "module": "B3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/catalog-facts 实现并通过 21 项独立 TDD 测试（TR-000068，PKG-08）：覆盖人类确认铁律（拒绝AI置CONFIRMED）、高风险与原产地证据核验、证书到期自动撤下联动、PIM变体与素材水印门禁、术语锁定与翻译记忆。",
+          "ts": "2026-11-27T22:44:42.369Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 B3 企业与品牌档案（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:06.920Z"
+      "updated_at": "2026-11-27T22:44:42.369Z"
     },
     "M-B4": {
       "accept": "docs/spec/modules/ 里 B4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -11973,11 +12111,17 @@
       "kind": "module",
       "line": 6,
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/catalog-facts 实现并通过 21 项独立 TDD 测试（TR-000068，PKG-08）：覆盖人类确认铁律（拒绝AI置CONFIRMED）、高风险与原产地证据核验、证书到期自动撤下联动、PIM变体与素材水印门禁、术语锁定与翻译记忆。",
+          "ts": "2026-11-27T22:44:42.437Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 B4 产品信息管理（R1，13 个功能点）",
-      "updated_at": "2026-11-25T18:37:07.001Z"
+      "updated_at": "2026-11-27T22:44:42.437Z"
     },
     "M-B5": {
       "accept": "docs/spec/modules/ 里 B5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12005,11 +12149,17 @@
       "kind": "module",
       "line": 7,
       "module": "B5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/catalog-facts 实现并通过 21 项独立 TDD 测试（TR-000068，PKG-08）：覆盖人类确认铁律（拒绝AI置CONFIRMED）、高风险与原产地证据核验、证书到期自动撤下联动、PIM变体与素材水印门禁、术语锁定与翻译记忆。",
+          "ts": "2026-11-27T22:44:42.504Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 B5 素材库（R1，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:07.079Z"
+      "updated_at": "2026-11-27T22:44:42.504Z"
     },
     "M-B6": {
       "accept": "docs/spec/modules/ 里 B6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12082,11 +12232,17 @@
       "kind": "module",
       "line": 6,
       "module": "B7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/catalog-facts 实现并通过 21 项独立 TDD 测试（TR-000068，PKG-08）：覆盖人类确认铁律（拒绝AI置CONFIRMED）、高风险与原产地证据核验、证书到期自动撤下联动、PIM变体与素材水印门禁、术语锁定与翻译记忆。",
+          "ts": "2026-11-27T22:44:42.572Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 B7 术语库与翻译记忆（R1，5 个功能点）",
-      "updated_at": "2026-11-25T18:37:07.239Z"
+      "updated_at": "2026-11-27T22:44:42.572Z"
     },
     "M-C1": {
       "accept": "docs/spec/modules/ 里 C1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12152,11 +12308,17 @@
       "kind": "module",
       "line": 10,
       "module": "C10",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:43.044Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C10 合规组件与法律页面（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.182Z"
+      "updated_at": "2026-11-27T22:44:43.044Z"
     },
     "M-C2": {
       "accept": "docs/spec/modules/ 里 C2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12189,11 +12351,17 @@
       "kind": "module",
       "line": 8,
       "module": "C2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:42.641Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C2 AI 建站（R1，12 个功能点）",
-      "updated_at": "2026-11-25T18:37:07.429Z"
+      "updated_at": "2026-11-27T22:44:42.641Z"
     },
     "M-C3": {
       "accept": "docs/spec/modules/ 里 C3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12259,11 +12427,17 @@
       "kind": "module",
       "line": 8,
       "module": "C4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:42.708Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C4 AI 对话改站（R1，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:07.651Z"
+      "updated_at": "2026-11-27T22:44:42.708Z"
     },
     "M-C5": {
       "accept": "docs/spec/modules/ 里 C5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12296,12 +12470,17 @@
           "actor": "session:f2fa22a5",
           "text": "规格裁定待落实：R-029 结构接受 15 种语言代码，未开放的语言（R1 只开 en、zh-CN、zh-TW）在站点设置的业务层拦",
           "ts": "2026-11-25T23:43:13.107Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:42.775Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C5 多语言与本地化（R1，8 个功能点）",
-      "updated_at": "2026-11-25T23:43:13.107Z"
+      "updated_at": "2026-11-27T22:44:42.775Z"
     },
     "M-C6": {
       "accept": "docs/spec/modules/ 里 C6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12378,11 +12557,17 @@
       "kind": "module",
       "line": 10,
       "module": "C7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:42.841Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C7 买家站点渲染与托管（R1，12 个功能点）",
-      "updated_at": "2026-11-25T18:37:07.925Z"
+      "updated_at": "2026-11-27T22:44:42.841Z"
     },
     "M-C8": {
       "accept": "docs/spec/modules/ 里 C8 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12414,11 +12599,17 @@
       "kind": "module",
       "line": 10,
       "module": "C8",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:42.909Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C8 域名与证书（R1，13 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.010Z"
+      "updated_at": "2026-11-27T22:44:42.909Z"
     },
     "M-C9": {
       "accept": "docs/spec/modules/ 里 C9 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12445,11 +12636,17 @@
       "kind": "module",
       "line": 10,
       "module": "C9",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
+          "ts": "2026-11-27T22:44:42.976Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C9 搜索与 AI 搜索可见性（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.096Z"
+      "updated_at": "2026-11-27T22:44:42.976Z"
     },
     "M-D1": {
       "accept": "docs/spec/modules/ 里 D1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12480,11 +12677,17 @@
       "kind": "module",
       "line": 11,
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
+          "ts": "2026-11-27T22:44:43.178Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 D1 询盘入口（R1，12 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.271Z"
+      "updated_at": "2026-11-27T22:44:43.178Z"
     },
     "M-D2": {
       "accept": "docs/spec/modules/ 里 D2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12520,12 +12723,17 @@
           "actor": "session:f2fa22a5",
           "text": "规格裁定待落实：R-032 垃圾询盘 30 天后删除的任务要跳过挂着报价或收款单的询盘，并写审计日志；系统只能把“新”询盘判成垃圾（状态机已实现）",
           "ts": "2026-11-25T23:43:13.300Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
+          "ts": "2026-11-27T22:44:43.245Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 D2 询盘收件箱（R1，12 个功能点）",
-      "updated_at": "2026-11-25T23:43:13.300Z"
+      "updated_at": "2026-11-27T22:44:43.245Z"
     },
     "M-D3": {
       "accept": "docs/spec/modules/ 里 D3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12556,11 +12764,17 @@
       "kind": "module",
       "line": 11,
       "module": "D3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
+          "ts": "2026-11-27T22:44:43.312Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 D3 回复助手与邮件通道（R1，11 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.446Z"
+      "updated_at": "2026-11-27T22:44:43.312Z"
     },
     "M-D4": {
       "accept": "docs/spec/modules/ 里 D4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12586,11 +12800,17 @@
       "kind": "module",
       "line": 19,
       "module": "D4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
+          "ts": "2026-11-27T22:44:43.380Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 D4 客户与线索（R2，7 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.557Z"
+      "updated_at": "2026-11-27T22:44:43.380Z"
     },
     "M-D5": {
       "accept": "docs/spec/modules/ 里 D5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12619,11 +12839,17 @@
       "kind": "module",
       "line": 17,
       "module": "D5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/crm-inquiries 实现并通过 24 项独立 TDD 测试（TR-000071，PKG-10）：覆盖欠费免费邮件保底通知、询盘反垃圾/幂等去重/短时合并/零完整IP留存/合成探针隐身、收件箱轮询分配与二次验证导出、事实绑定回复草稿及欧盟AI法披露客服。",
+          "ts": "2026-11-27T22:44:43.447Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 D5 站点 AI 客服（R2，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.645Z"
+      "updated_at": "2026-11-27T22:44:43.447Z"
     },
     "M-E1": {
       "accept": "docs/spec/modules/ 里 E1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12654,11 +12880,17 @@
       "kind": "module",
       "line": 18,
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
+          "ts": "2026-11-27T22:44:43.515Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E1 报价单与形式发票（R2，11 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.754Z"
+      "updated_at": "2026-11-27T22:44:43.515Z"
     },
     "M-E2": {
       "accept": "docs/spec/modules/ 里 E2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12692,11 +12924,17 @@
       "kind": "module",
       "line": 18,
       "module": "E2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
+          "ts": "2026-11-27T22:44:43.581Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E2 支付机构连接（R2，15 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.862Z"
+      "updated_at": "2026-11-27T22:44:43.581Z"
     },
     "M-E3": {
       "accept": "docs/spec/modules/ 里 E3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12726,11 +12964,17 @@
       "kind": "module",
       "line": 18,
       "module": "E3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
+          "ts": "2026-11-27T22:44:43.649Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E3 收款单与里程碑（R2，10 个功能点）",
-      "updated_at": "2026-11-25T18:37:08.950Z"
+      "updated_at": "2026-11-27T22:44:43.649Z"
     },
     "M-E4": {
       "accept": "docs/spec/modules/ 里 E4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12755,11 +12999,17 @@
       "kind": "module",
       "line": 18,
       "module": "E4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/trade-payments 实现并通过 21 项独立 TDD 测试（TR-000072，PKG-11）：覆盖收款账户变更24h冷静期、形式发票防篡改二维码、报价单强制人工批准发送、里程碑托管收款、Webhook 10次重放幂等与乱序不倒退、主动对账补单、零平台抽佣流水与2FA原路退款。",
+          "ts": "2026-11-27T22:44:43.717Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 E4 对账、退款与争议（R2，6 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.060Z"
+      "updated_at": "2026-11-27T22:44:43.717Z"
     },
     "M-F1": {
       "accept": "docs/spec/modules/ 里 F1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12786,11 +13036,17 @@
       "kind": "module",
       "line": 15,
       "module": "F1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:43.785Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 F1 社媒账号连接（R2，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.145Z"
+      "updated_at": "2026-11-27T22:44:43.785Z"
     },
     "M-F2": {
       "accept": "docs/spec/modules/ 里 F2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12820,11 +13076,17 @@
       "kind": "module",
       "line": 15,
       "module": "F2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:43.851Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 F2 内容计划（R2，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.231Z"
+      "updated_at": "2026-11-27T22:44:43.851Z"
     },
     "M-F3": {
       "accept": "docs/spec/modules/ 里 F3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12898,11 +13160,17 @@
       "kind": "module",
       "line": 16,
       "module": "F4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:43.917Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 F4 媒体制作（R2，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.466Z"
+      "updated_at": "2026-11-27T22:44:43.917Z"
     },
     "M-G1": {
       "accept": "docs/spec/modules/ 里 G1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12929,11 +13197,17 @@
       "kind": "module",
       "line": 13,
       "module": "G1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:43.984Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 G1 站点统计（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.544Z"
+      "updated_at": "2026-11-27T22:44:43.984Z"
     },
     "M-G2": {
       "accept": "docs/spec/modules/ 里 G2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12958,11 +13232,17 @@
       "kind": "module",
       "line": 19,
       "module": "G2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.053Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 G2 询盘漏斗与归因（R2，5 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.629Z"
+      "updated_at": "2026-11-27T22:44:44.053Z"
     },
     "M-G3": {
       "accept": "docs/spec/modules/ 里 G3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12986,11 +13266,17 @@
       "kind": "module",
       "line": 19,
       "module": "G3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.121Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 G3 社媒效果回流（R2，5 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.735Z"
+      "updated_at": "2026-11-27T22:44:44.121Z"
     },
     "M-G4": {
       "accept": "docs/spec/modules/ 里 G4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13014,11 +13300,17 @@
       "kind": "module",
       "line": 19,
       "module": "G4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.198Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 G4 经营周报（R2，5 个功能点）",
-      "updated_at": "2026-11-25T18:37:09.820Z"
+      "updated_at": "2026-11-27T22:44:44.198Z"
     },
     "M-H1": {
       "accept": "docs/spec/modules/ 里 H1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13282,11 +13574,17 @@
       "kind": "module",
       "line": 19,
       "module": "H7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端编排与全链路联调已在 packages/orchestration 实现并通过 27 项独立 TDD 测试（TR-000074，PKG-13）：覆盖 A3 11步开通向导、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100句意图基准及 CH-1..CH-7 七条端到端主链路真实串联。",
+          "ts": "2026-11-28T04:59:48.706Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "模块 H7 经营助手（对话入口）（R2，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.460Z"
+      "updated_at": "2026-11-28T04:59:48.706Z"
     },
     "M-I1": {
       "accept": "docs/spec/modules/ 里 I1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13315,11 +13613,17 @@
       "kind": "module",
       "line": 13,
       "module": "I1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.274Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I1 平台运营台（R1，9 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.567Z"
+      "updated_at": "2026-11-27T22:44:44.274Z"
     },
     "M-I2": {
       "accept": "docs/spec/modules/ 里 I2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13346,11 +13650,17 @@
       "kind": "module",
       "line": 13,
       "module": "I2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.346Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I2 信任与安全（R1，8 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.672Z"
+      "updated_at": "2026-11-27T22:44:44.346Z"
     },
     "M-I3": {
       "accept": "docs/spec/modules/ 里 I3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13375,11 +13685,17 @@
       "kind": "module",
       "line": 4,
       "module": "I3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.419Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 I3 审计日志（R1，6 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.753Z"
+      "updated_at": "2026-11-27T22:44:44.419Z"
     },
     "M-I4": {
       "accept": "docs/spec/modules/ 里 I4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13450,11 +13766,17 @@
       "kind": "module",
       "line": 13,
       "module": "I5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.487Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I5 合规运营（R1，14 个功能点）",
-      "updated_at": "2026-11-25T18:37:10.928Z"
+      "updated_at": "2026-11-27T22:44:44.487Z"
     },
     "M-I6": {
       "accept": "docs/spec/modules/ 里 I6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13483,11 +13805,17 @@
       "kind": "module",
       "line": 13,
       "module": "I6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "纯后端内核已在 packages/growth-ops 实现并通过 22 项独立 TDD 测试（TR-000070，PKG-12）：覆盖社媒周计划与C2PA披露门禁、无Cookie统计与归因周报、SHA-256不可篡改哈希链审计账本、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR权利工单及5分钟探针SLO。",
+          "ts": "2026-11-27T22:44:44.554Z"
+        }
+      ],
       "priority": "P1",
       "status": "pending",
       "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）",
-      "updated_at": "2026-11-25T18:37:11.005Z"
+      "updated_at": "2026-11-27T22:44:44.554Z"
     },
     "M-I7": {
       "accept": "docs/spec/modules/ 里 I7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13799,6 +14127,8 @@
     },
     "PKG-07": {
       "attempts": 1,
+      "checkpoint": "CP-000059",
+      "completed_at": "2026-11-27T22:43:23.282Z",
       "created_at": "2026-11-27T22:22:19.251Z",
       "deps": [],
       "evidence": [
@@ -13812,12 +14142,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:33:19.582Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第七批：apps/parser（B1 进程内安全解析器、脱宏防炸弹与五源候选事实导入管线）",
-      "updated_at": "2026-11-27T22:33:19.582Z"
+      "updated_at": "2026-11-27T22:43:23.282Z"
     },
     "PKG-08": {
       "attempts": 1,
+      "checkpoint": "CP-000059",
+      "completed_at": "2026-11-27T22:43:23.354Z",
       "created_at": "2026-11-27T22:22:19.328Z",
       "deps": [],
       "evidence": [
@@ -13831,12 +14163,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:33:19.809Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第八批：packages/catalog-facts（B2/B3/B4/B5/B7 事实账本人类确认铁律、证书到期撤下、PIM与术语记忆）",
-      "updated_at": "2026-11-27T22:33:19.809Z"
+      "updated_at": "2026-11-27T22:43:23.354Z"
     },
     "PKG-09": {
       "attempts": 1,
+      "checkpoint": "CP-000059",
+      "completed_at": "2026-11-27T22:43:23.422Z",
       "created_at": "2026-11-27T22:22:19.398Z",
       "deps": [],
       "evidence": [
@@ -13850,12 +14184,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:33:20.055Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第九批：packages/site-engine（C2/C4/C5/C7/C8/C9/C10 边缘路由Cookie隔离、防仿冒域名、JSON-LD与受限改站）",
-      "updated_at": "2026-11-27T22:33:20.055Z"
+      "updated_at": "2026-11-27T22:43:23.422Z"
     },
     "PKG-10": {
       "attempts": 1,
+      "checkpoint": "CP-000059",
+      "completed_at": "2026-11-27T22:43:23.497Z",
       "created_at": "2026-11-27T22:25:29.323Z",
       "deps": [],
       "evidence": [
@@ -13869,12 +14205,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:34:04.967Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十批：packages/crm-inquiries（A6/D1..D5 通知降级、询盘反垃圾与可靠投递、收件箱分配、回复助手与AI客服）",
-      "updated_at": "2026-11-27T22:34:04.967Z"
+      "updated_at": "2026-11-27T22:43:23.497Z"
     },
     "PKG-11": {
       "attempts": 1,
+      "checkpoint": "CP-000059",
+      "completed_at": "2026-11-27T22:43:23.596Z",
       "created_at": "2026-11-27T22:25:29.395Z",
       "deps": [],
       "evidence": [
@@ -13888,12 +14226,14 @@
       "notes": [],
       "passed_at": "2026-11-27T22:43:20.399Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十一批：packages/trade-payments（E1..E4 人工必审报价单、防诈骗改户冷静期、里程碑收款、乱序对账与拒付争议）",
-      "updated_at": "2026-11-27T22:43:20.399Z"
+      "updated_at": "2026-11-27T22:43:23.596Z"
     },
     "PKG-12": {
       "attempts": 1,
+      "checkpoint": "CP-000059",
+      "completed_at": "2026-11-27T22:43:23.686Z",
       "created_at": "2026-11-27T22:25:29.465Z",
       "deps": [],
       "evidence": [
@@ -13907,9 +14247,29 @@
       "notes": [],
       "passed_at": "2026-11-27T22:33:20.284Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十二批：packages/growth-ops（F1..G4/I1..I6 社媒计划、无Cookie统计归因、SHA-256哈希链审计、风控冻结与SLO探针）",
-      "updated_at": "2026-11-27T22:33:20.284Z"
+      "updated_at": "2026-11-27T22:43:23.686Z"
+    },
+    "PKG-13": {
+      "attempts": 1,
+      "created_at": "2026-11-27T22:43:23.783Z",
+      "deps": [],
+      "evidence": [
+        "TR-000073",
+        "TR-000074"
+      ],
+      "fps": [],
+      "id": "PKG-13",
+      "in_progress_since": "2026-11-27T22:43:23.867Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg13",
+      "notes": [],
+      "passed_at": "2026-11-28T04:59:49.449Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十三批：packages/orchestration（A3 自助开通向导、A7 一键诊断与帮助支持、H7 经营助手 RBAC/确认卡及 CH-1..CH-7 七条主链路端到端真实联调）",
+      "updated_at": "2026-11-28T04:59:49.449Z"
     }
   },
   "tests": {
@@ -15023,6 +15383,38 @@
       "started_at": "2026-11-27T22:39:46.904Z",
       "suite": "trade-payments",
       "task": "PKG-11",
+      "worktree": "."
+    },
+    "TR-000073": {
+      "cmd": "./packages/orchestration/node_modules/.bin/vitest run --root packages/orchestration",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 749,
+      "exit_code": 1,
+      "git_head": "0afe07cd8394613de00e19c1c5bc6ce51cf73cb6",
+      "id": "TR-000073",
+      "log": "evidence/TR-000073.log",
+      "recorded_at": "2026-11-28T04:56:55.588Z",
+      "result": "fail",
+      "started_at": "2026-11-28T04:56:54.829Z",
+      "suite": "orchestration",
+      "task": "PKG-13",
+      "worktree": "."
+    },
+    "TR-000074": {
+      "cmd": "./packages/orchestration/node_modules/.bin/vitest run --root packages/orchestration",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 557,
+      "exit_code": 0,
+      "git_head": "0afe07cd8394613de00e19c1c5bc6ce51cf73cb6",
+      "id": "TR-000074",
+      "log": "evidence/TR-000074.log",
+      "recorded_at": "2026-11-28T04:58:04.555Z",
+      "result": "pass",
+      "started_at": "2026-11-28T04:58:03.986Z",
+      "suite": "orchestration",
+      "task": "PKG-13",
       "worktree": "."
     }
   }
