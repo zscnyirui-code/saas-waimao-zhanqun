@@ -2172,12 +2172,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000158": {
+      "commit_requested": true,
+      "id": "CP-000158",
+      "note": "同步 ENG-11 结项状态视图",
+      "saved_at": "2026-11-28T19:29:35.691Z",
+      "seq": 2762,
+      "sha256": "08a715d1f3ca5e7e11c8cdf55db3f7c428e3c3d654ad1247bdbb0ccab864d084",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 157,
+    "CP": 158,
     "TR": 109
   },
   "db": {
@@ -2210,7 +2222,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "df1caa5538550e978a12dc591fe9ef126a947e61b9b0f57a510fa5fd83bbaa81",
+  "head": "1a2483721232d8080650820e792fa8882148da86bde86aed4b86502c085d96b7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17027,7 +17039,7 @@
     }
   },
   "schema": 1,
-  "seq": 2760,
+  "seq": 2762,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17551,6 +17563,8 @@
     "ENG-11": {
       "accept": "Claude 与 Gemini 两侧注入的上下文都含从 .eng/state.json 自动生成的进行中/已中断/就绪/最近完成/最新检查点；agy-relay 读真实状态文件；检查点提交带 Eng-Actor 且非 Claude 的提交不带 Claude 署名；Antigravity 的 eng 命令署名为 gemini；测试锁定清单不能写进被忽略的 .eng/runtime/；独立验收测试与统一验收通过",
       "attempts": 2,
+      "checkpoint": "CP-000157",
+      "completed_at": "2026-11-28T19:29:35.246Z",
       "created_at": "2026-11-28T16:38:24.914Z",
       "deps": [],
       "evidence": [
@@ -17589,9 +17603,9 @@
       ],
       "passed_at": "2026-11-28T19:29:34.611Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "多 Agent 交接一致性：注入全员实时进度、Gemini 钩子读真实状态、提交署名、测试锁入库",
-      "updated_at": "2026-11-28T19:29:34.611Z"
+      "updated_at": "2026-11-28T19:29:35.246Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
