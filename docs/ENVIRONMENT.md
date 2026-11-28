@@ -33,7 +33,7 @@
 | Claude Desktop | 7.37095.0（`CLAUDE_CODE_ENTRYPOINT=claude-desktop`） |
 | 内嵌的 Claude Code 运行时 / Agent SDK | 2.1.331 / 0.3.331 |
 | 独立 CLI | 2.1.220 存在于 nvm 目录，**本项目不依赖它** |
-| 当前模型 | 2026-11-25：Fable 5.2（`claude-fable-5-2`）；2026-11-28：Opus 5.5（`claude-opus-5-5`）。推理强度 `max`，来自全局设置 `CLAUDE_CODE_EFFORT_LEVEL=max`；自动压缩窗口 786,432 tokens（11-25 实测） |
+| 当前模型 | 2026-11-25：Fable 5.2（`claude-fable-5-2`）；2026-11-28：Opus 5.5（`claude-opus-5-5`）。推理强度原为 `max`（全局设置 `CLAUDE_CODE_EFFORT_LEVEL=max`），2026-11-28 已去掉：新会话的主会话用模型默认强度（Opus 5.5 为 `medium`），子代理按 `.claude/agents/` 的定义分档；自动压缩窗口 786,432 tokens（11-25 实测） |
 | 模型映射（B-001） | 2026-11-25：`~/.claude/settings.json` 的 `env` 把 `ANTHROPIC_MODEL`、`ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL`、`CLAUDE_CODE_SUBAGENT_MODEL` 都设成了 `deepseek-flash`，子代理只有 `fable` 档可用。**2026-11-28 核实已解除**：全局、项目、本地设置和进程环境里都没有这五个键，用 `opus` 档位起的子代理实测可用 |
 | 权限模式 | 工具侧无法直接读到；本次会话里申请脱离沙盒的命令都通过了审批闸门。唯一被拒的是一条带命令替换的 `rm -rf "$(…)"`——内置安全检查不允许，改成字面路径后通过 |
 

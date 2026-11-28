@@ -2,7 +2,7 @@ export const meta = {
   name: 'module-pipeline',
   description: '模块开发流水线：独立写验收测试 → 实现（不许改测试）→ 多视角独立审查与反驳核验 → 有上限的修复 → 交总控验收',
   whenToUse:
-    '按 docs/spec/modules 的模块卡实现一个或几个模块时。args: { modules: ["A1"], where?: "代码放在哪些目录的说明", ui?: true（默认开：多数模块都有后台界面；纯后端模块传 false）, maxFixRounds?: 2, parallel?: false, model?: "claude-opus-5-5", notes?: "总控补充的要求" }',
+    '按 docs/spec/modules 的模块卡实现一个或几个模块时。args: { modules: ["A1"], where?: "代码放在哪些目录的说明", ui?: true（默认开：多数模块都有后台界面；纯后端模块传 false）, maxFixRounds?: 2, parallel?: false, model?: "完整模型 ID；传了就所有步骤统一用它，不传时写测试、裁定、审查、核验用 claude-opus-5-5，实现与修复用 claude-sonnet-5-5", notes?: "总控补充的要求" }',
   phases: [
     { title: 'Tests', detail: '不负责实现的 Agent 按模块卡写验收测试，交出测试文件的 sha256' },
     { title: 'Implement', detail: '实现者让测试全绿；不许改测试，有异议写进 test_disputes' },
@@ -18,8 +18,9 @@ export const meta = {
 const A = args || {}
 const MODULES = Array.isArray(A.modules) ? A.modules.filter((m) => typeof m === 'string' && /^[A-J]\d{1,2}$/.test(m)) : []
 if (MODULES.length === 0) throw new Error('args.modules 必填，写模块编号，例如 { modules: ["A1", "A2"] }')
-// Fable 额度可用时传 model: 'fable'；额度用尽期间用完整模型 ID（见 CLAUDE.md 第 5 节）
-const MODEL = typeof A.model === 'string' && A.model ? A.model : 'claude-opus-5-5'
+// 按步骤分档（CLAUDE.md 第 5 节）：写测试、裁定异议、审查、核验用 Opus；实现与修复用 Sonnet。传了 args.model 时所有步骤统一用它
+const TIER = { strong: 'claude-opus-5-5', build: 'claude-sonnet-5-5' }
+const pick = (tier) => (typeof A.model === 'string' && A.model ? A.model : TIER[tier])
 const MAX_FIX = Number.isInteger(A.maxFixRounds) ? Math.max(0, Math.min(A.maxFixRounds, 3)) : 2
 // 多数模块都有后台界面（模块完成标准要求后台文案中英文齐全），所以默认按有界面处理；纯后端模块显式传 ui: false
 const UI = A.ui !== false
@@ -162,14 +163,14 @@ ${hashList(t.test_files)}
 const blocking = (fs) => fs.filter((f) => f.severity === 'high' || f.severity === 'medium')
 
 async function reviewRound(m, t, round) {
-  const reviews = await parallel(LENSES.map((lens) => () => agent(reviewPrompt(m, lens, t), { label: `review:${m}:${lens.key}:r${round}`, phase: 'Review', schema: REVIEW_SCHEMA, model: MODEL, effort: 'high' })))
+  const reviews = await parallel(LENSES.map((lens) => () => agent(reviewPrompt(m, lens, t), { label: `review:${m}:${lens.key}:r${round}`, phase: 'Review', schema: REVIEW_SCHEMA, model: pick('strong'), effort: 'high' })))
   const ok = reviews.filter(Boolean)
   const all = ok.flatMap((r) => r.findings)
   // 只有明确填了 true 才算没改过；false 或没填都按“被改过或无法确认”处理
   const testsTouched = ok.some((r) => r.tests_untouched !== true)
   // 高、中级发现逐条交给反驳者核验；低级发现原样带回给总控
   const toVerify = blocking(all)
-  const verdicts = await parallel(toVerify.map((f, i) => () => agent(verifyPrompt(m, f), { label: `verify:${m}:r${round}:${i + 1}`, phase: 'Review', schema: VERDICT_SCHEMA, model: MODEL, effort: 'medium' })))
+  const verdicts = await parallel(toVerify.map((f, i) => () => agent(verifyPrompt(m, f), { label: `verify:${m}:r${round}:${i + 1}`, phase: 'Review', schema: VERDICT_SCHEMA, model: pick('strong'), effort: 'medium' })))
   // 按下标对回原发现：反驳者失败（返回空）的发现不能丢，记为“未核验”，与成立的发现一样挡住放行
   const confirmed = []
   const refuted = []
@@ -188,20 +189,20 @@ const toFix = (review) => [...review.confirmed, ...review.unverified.map((f) => 
 
 async function runModule(m) {
   log(`${m}：开始写验收测试`)
-  let tests = await agent(testsPrompt(m), { label: `tests:${m}`, phase: 'Tests', schema: TESTS_SCHEMA, model: MODEL, effort: 'medium' })
+  let tests = await agent(testsPrompt(m), { label: `tests:${m}`, phase: 'Tests', schema: TESTS_SCHEMA, model: pick('strong'), effort: 'medium' })
   if (!tests) return { module: m, status: 'failed', stage: 'tests' }
 
   log(`${m}：${tests.test_count} 条测试，开始实现`)
-  let impl = await agent(implPrompt(m, tests), { label: `implement:${m}`, phase: 'Implement', schema: IMPL_SCHEMA, model: MODEL, effort: 'medium' })
+  let impl = await agent(implPrompt(m, tests), { label: `implement:${m}`, phase: 'Implement', schema: IMPL_SCHEMA, model: pick('build'), effort: 'medium' })
   if (!impl) return { module: m, status: 'failed', stage: 'implement', tests }
 
   let disputes = null
   if (impl.test_disputes.length > 0) {
     log(`${m}：实现者对 ${impl.test_disputes.length} 条测试有异议，交测试作者裁定`)
-    disputes = await agent(disputePrompt(m, tests, impl), { label: `disputes:${m}`, phase: 'Disputes', schema: DISPUTE_SCHEMA, model: MODEL, effort: 'medium' })
+    disputes = await agent(disputePrompt(m, tests, impl), { label: `disputes:${m}`, phase: 'Disputes', schema: DISPUTE_SCHEMA, model: pick('strong'), effort: 'medium' })
     if (!disputes) return { module: m, status: 'failed', stage: 'disputes', tests, impl }
     tests = { ...tests, test_files: disputes.test_files }
-    const again = await agent(implPrompt(m, tests), { label: `implement:${m}:after-disputes`, phase: 'Implement', schema: IMPL_SCHEMA, model: MODEL, effort: 'medium' })
+    const again = await agent(implPrompt(m, tests), { label: `implement:${m}:after-disputes`, phase: 'Implement', schema: IMPL_SCHEMA, model: pick('build'), effort: 'medium' })
     if (!again) return { module: m, status: 'failed', stage: 'implement-after-disputes', tests, impl, disputes }
     impl = again
   }
@@ -215,7 +216,7 @@ async function runModule(m) {
     const items = review.tests_touched
       ? [...toFix(review), { severity: 'high', file: tests.test_files.map((f) => f.path).join('、'), summary: '测试文件被实现者改动过，或审查者无法确认（sha256 对不上或没有核对）', evidence: '审查者比对哈希', how_verified: '实测', suggested_fix: '核对测试文件与测试作者交付的哈希；被改过就恢复原样，改实现而不是改测试' }]
       : toFix(review)
-    const fix = await agent(fixPrompt(m, tests, items, round), { label: `fix:${m}:r${round}`, phase: 'Fix', schema: FIX_SCHEMA, model: MODEL, effort: 'medium' })
+    const fix = await agent(fixPrompt(m, tests, items, round), { label: `fix:${m}:r${round}`, phase: 'Fix', schema: FIX_SCHEMA, model: pick('build'), effort: 'medium' })
     fixes.push({ round, fix })
     if (!fix) break
     review = await reviewRound(m, tests, round)

@@ -1932,12 +1932,36 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000140": {
+      "commit_requested": false,
+      "id": "CP-000140",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T15:53:46.783Z",
+      "seq": 2724,
+      "sha256": "2be7d8640432f597a93826ea7bd0f3ff789e1e818772a8d71bc9a0c9fd084517",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000141": {
+      "commit_requested": true,
+      "id": "CP-000141",
+      "note": "模型与推理强度按任务自动选：去掉全局 CLAUDE_CODE_EFFORT_LEVEL=max（它会压过子代理定义的 effort）；新增 .claude/agents 六个分档子代理（eng-clerk/spec-implementer/test-author/reviewer/security-reviewer/architect）；module-pipeline 按步骤分档（写测试、裁定、审查、核验用 Opus，实现与修复用 Sonnet）；CLAUDE.md 第 5 节与 ENVIRONMENT.md 同步",
+      "saved_at": "2026-11-28T16:26:04.487Z",
+      "seq": 2725,
+      "sha256": "cf857aa6004c65b2b36b1753cb99f420df4456db7d6035a942fef1617d80294c",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 139,
+    "CP": 141,
     "TR": 104
   },
   "db": {
@@ -1970,7 +1994,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "2492da28aadb8067935aa4646bd2a635eb125f3b584cb1220e9122cf06b122e9",
+  "head": "f66acc0b672dbc31e688c77bbcaaeb9fd98e923abda631896c34cd0c3f597f81",
   "requirements": {
     "A1-01": {
       "code": [
@@ -16787,7 +16811,7 @@
     }
   },
   "schema": 1,
-  "seq": 2723,
+  "seq": 2725,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
