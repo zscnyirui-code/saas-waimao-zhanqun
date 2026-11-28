@@ -172,10 +172,10 @@ describe('全库不变量', () => {
 
   it('各类进程的登录角色：能登录、不继承、什么表权限都没有，只能切到自己那几个角色', async () => {
     const want: Record<string, string[]> = {
-      app_login: ['app_platform', 'app_public', 'app_user'],
-      app_login_admin: ['app_user'],
+      app_login: ['app_auth', 'app_platform', 'app_public', 'app_user'],
+      app_login_admin: ['app_auth', 'app_user'],
       app_login_edge: ['app_public'],
-      app_login_ops: ['app_platform'],
+      app_login_ops: ['app_auth', 'app_platform'],
       app_login_worker: ['app_platform', 'app_user'],
     }
     const rows = await q<{ login: string; canlogin: boolean; inherit: boolean; super: boolean; bypass: boolean; createrole: boolean; settable: string[] | null; inheritable: number; grants: number }>(
@@ -192,26 +192,34 @@ describe('全库不变量', () => {
       })
       expect(r.settable ?? [], `${r.login} 可切换的角色`).toEqual(want[r.login])
     }
+    const retentionHolders = await q<{ login: string }>(
+      `SELECT r.rolname::text AS login FROM pg_roles r
+       WHERE r.rolname LIKE 'app!_login%' ESCAPE '!' AND pg_has_role(r.rolname, 'app_retention', 'MEMBER')
+       ORDER BY 1`,
+    )
+    expect(retentionHolders, '任何登录角色均不能拥有或继承 app_retention').toEqual([])
   })
 
-  it('库所有者能切到三个角色做数据修复，但不继承它们的权限', async () => {
+  it('库所有者能切到五个无登录角色做数据修复，但不继承它们的权限', async () => {
     const rows = await q<{ role: string; inherit: boolean; set: boolean }>(
       `SELECT g.rolname::text AS role, bool_or(m.inherit_option) AS inherit, bool_or(m.set_option) AS set
        FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid JOIN pg_roles o ON o.oid = m.member
-       WHERE o.rolname = session_user AND g.rolname IN ('app_user', 'app_public', 'app_platform') GROUP BY 1 ORDER BY 1`,
+       WHERE o.rolname = session_user AND g.rolname IN ('app_user', 'app_public', 'app_platform', 'app_auth', 'app_retention') GROUP BY 1 ORDER BY 1`,
     )
     expect(rows).toEqual([
+      { role: 'app_auth', inherit: false, set: true },
       { role: 'app_platform', inherit: false, set: true },
       { role: 'app_public', inherit: false, set: true },
+      { role: 'app_retention', inherit: false, set: true },
       { role: 'app_user', inherit: false, set: true },
     ])
   })
 
-  it('三个行级安全角色不能登录、不是超级用户、不能绕过行级安全；登录角色不继承权限', async () => {
+  it('五个行级安全与专用角色不能登录、不是超级用户、不能绕过行级安全；登录角色不继承权限', async () => {
     const roles = await q<{ rolname: string; rolcanlogin: boolean; rolsuper: boolean; rolbypassrls: boolean; rolinherit: boolean }>(
-      `SELECT rolname, rolcanlogin, rolsuper, rolbypassrls, rolinherit FROM pg_roles WHERE rolname IN ('app_user', 'app_public', 'app_platform', 'app_login') ORDER BY 1`,
+      `SELECT rolname, rolcanlogin, rolsuper, rolbypassrls, rolinherit FROM pg_roles WHERE rolname IN ('app_user', 'app_public', 'app_platform', 'app_auth', 'app_retention', 'app_login') ORDER BY 1`,
     )
-    expect(roles.map((r) => r.rolname)).toEqual(['app_login', 'app_platform', 'app_public', 'app_user'])
+    expect(roles.map((r) => r.rolname)).toEqual(['app_auth', 'app_login', 'app_platform', 'app_public', 'app_retention', 'app_user'])
     for (const r of roles) {
       expect(r.rolsuper, `${r.rolname} 不应是超级用户`).toBe(false)
       expect(r.rolbypassrls, `${r.rolname} 不应能绕过行级安全`).toBe(false)
@@ -222,12 +230,30 @@ describe('全库不变量', () => {
     }
   })
 
-  it('三个行级安全角色不是任何角色的成员，彼此之间也没有成员关系（否则登录角色能经它们一层层切到别的角色）', async () => {
+  it('五个无登录角色不是任何角色的成员，彼此之间也没有成员关系（否则登录角色能经它们一层层切到别的角色）', async () => {
     const edges = await q<{ member: string; role: string }>(
       `SELECT mr.rolname AS member, rr.rolname AS role FROM pg_auth_members m
          JOIN pg_roles mr ON mr.oid = m.member JOIN pg_roles rr ON rr.oid = m.roleid
-        WHERE mr.rolname IN ('app_user', 'app_public', 'app_platform') ORDER BY 1, 2`,
+        WHERE mr.rolname IN ('app_user', 'app_public', 'app_platform', 'app_auth', 'app_retention') ORDER BY 1, 2`,
     )
     expect(edges).toEqual([])
+  })
+
+  it('R-037 public 模式下所有 SECURITY DEFINER 函数固定 search_path 且属主在允许名单内', async () => {
+    const allowedOwners = new Set(['app_owner', 'app_platform', 'app_auth', 'app_retention'])
+    const defs = await q<{ name: string; owner: string; proconfig: string[] | null }>(
+      `SELECT p.proname || '(' || oidvectortypes(p.proargtypes) || ')' AS name,
+              pg_get_userbyid(p.proowner)::text AS owner,
+              p.proconfig
+       FROM pg_proc p
+       JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public' AND p.prosecdef = true
+       ORDER BY 1`,
+    )
+    expect(defs.length).toBeGreaterThan(0)
+    const badSearchPath = defs.filter((f) => !(f.proconfig ?? []).some((c) => /^search_path=public,\s*pg_temp$/.test(c))).map((f) => `${f.name} (${JSON.stringify(f.proconfig)})`)
+    const badOwner = defs.filter((f) => !allowedOwners.has(f.owner)).map((f) => `${f.name} (owner=${f.owner})`)
+    expect(badSearchPath, 'SECURITY DEFINER 函数必须显式设置 search_path=public, pg_temp').toEqual([])
+    expect(badOwner, 'SECURITY DEFINER 函数属主超出白名单').toEqual([])
   })
 })

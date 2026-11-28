@@ -66,6 +66,17 @@
       "status": "interrupted",
       "summary": "recover：stale_lock",
       "task": "ENG-11"
+    },
+    "lead-f721b41f-e12": {
+      "boot": "29924487",
+      "files": [],
+      "heartbeat_at": "2026-11-28T20:32:03.285Z",
+      "id": "lead-f721b41f-e12",
+      "registered_at": "2026-11-28T20:32:03.285Z",
+      "role": "lead",
+      "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
+      "status": "active",
+      "task": "ENG-12"
     }
   },
   "backups": {
@@ -2394,12 +2405,96 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000175": {
+      "commit_requested": false,
+      "id": "CP-000175",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:10:55.436Z",
+      "seq": 2846,
+      "sha256": "c04b361bcd4e30abc3459d35cb62502c2fff74b3dcd6828a54b91c879a6ffcd1",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000176": {
+      "commit_requested": false,
+      "id": "CP-000176",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:13:36.203Z",
+      "seq": 2847,
+      "sha256": "577e50ab22f90777e8bfb41ff5fd346068424dfea29c13ab3a4a21a6c0d822e6",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000177": {
+      "commit_requested": false,
+      "id": "CP-000177",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T20:15:28.075Z",
+      "seq": 2848,
+      "sha256": "7a4bc638495087e346b748e0097c09647a8d5317fb9c0b8b8d1931f9f2feb966",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000178": {
+      "commit_requested": false,
+      "id": "CP-000178",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:23:18.252Z",
+      "seq": 2849,
+      "sha256": "d3d9b9a6cd2d3528d579c8db859d312fccdb9af972c3087b5a81b44a0cd03662",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000179": {
+      "commit_requested": false,
+      "id": "CP-000179",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T20:23:50.447Z",
+      "seq": 2850,
+      "sha256": "e0c2efa99e053a9ea87d75eafbd6ce0874b5831306b1df5afcce81db45de89cf",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000180": {
+      "commit_requested": false,
+      "id": "CP-000180",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:33:33.205Z",
+      "seq": 2854,
+      "sha256": "3d5edbf9cdc563c4a2310d5c2dd95b0d20e8d22e7b69baf17db0f5be1e3630f8",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000181": {
+      "commit_requested": false,
+      "id": "CP-000181",
+      "note": "接手前保全 Gemini（额度耗尽）在 FRZ-04 的未提交成果：裁定并入规格文档、验收测试编写中",
+      "saved_at": "2026-11-28T20:44:20.871Z",
+      "seq": 2855,
+      "sha256": "fad08ad1ef065070a1e46d318d81a47d3f4879cb06d01913bae0ad8a6b065753",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 174,
+    "CP": 181,
     "TR": 124
   },
   "db": {
@@ -2432,7 +2527,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "6f5a2243af130b07ce0b691455dceb6288cb269943b8b65ad20e8f587df1551d",
+  "head": "c4c402f03c0cf862f00ae49770a000806dcc1e192873eab1c1319621062c1467",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17249,7 +17344,7 @@
     }
   },
   "schema": 1,
-  "seq": 2845,
+  "seq": 2855,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17864,6 +17959,23 @@
       "status": "completed",
       "title": "多 Agent 交接一致性：注入全员实时进度、Gemini 钩子读真实状态、提交署名、测试锁入库",
       "updated_at": "2026-11-28T19:29:35.246Z"
+    },
+    "ENG-12": {
+      "accept": "Claude 与 Gemini 两侧注入都附「[文件动态 · 自动生成]」段：未提交改动列出文件、状态与最后修改时间（排除 .eng/ 与生成视图）；任务锁列出持有者、心跳与是否过期；最近 5 次提交列出 Eng-Actor 署名与改动文件；不是 git 仓库或 git 不可用时不输出也不报错；独立验收测试与统一验收通过",
+      "attempts": 1,
+      "claimed_by": "lead-f721b41f-e12",
+      "created_at": "2026-11-28T20:32:03.201Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-12",
+      "in_progress_since": "2026-11-28T20:32:03.368Z",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件）",
+      "updated_at": "2026-11-28T20:32:03.368Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",

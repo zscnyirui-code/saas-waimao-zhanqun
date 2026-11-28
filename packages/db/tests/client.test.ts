@@ -7,7 +7,35 @@ const A = 'aaaaaaaa-0000-4000-8000-000000000001'
 const B = 'bbbbbbbb-0000-4000-8000-000000000002'
 const UA = 'aaaaaaaa-1111-4000-8000-000000000001'
 const UB = 'bbbbbbbb-1111-4000-8000-000000000002'
+const UC_SUSPENDED = 'cccccccc-1111-4000-8000-000000000003'
 const STAFF = 'cccccccc-0000-4000-8000-000000000009'
+const SYSTEM_STAFF = '00000000-0000-4000-8000-000000000000'
+const STAFF_ACTION_ID = 'dddddddd-0000-4000-8000-000000000001'
+
+interface Frz04Tx {
+  readonly role: string
+  readonly tenantId: string | null
+  readonly userId: string | null
+  query<R = Record<string, unknown>>(text: string, params?: readonly unknown[]): Promise<{ rows: R[]; rowCount: number }>
+}
+
+interface Frz04Db {
+  asAuth<T>(
+    ctx: { userId?: string | null; lookup?: { email?: string; phone?: string; tokenHash?: string; idpSubject?: string } },
+    fn: (tx: Frz04Tx) => Promise<T>,
+  ): Promise<T>
+  asSystem<T>(ctx: { workflowKey: string; runId: string; tenantId?: string | null }, fn: (tx: Frz04Tx) => Promise<T>): Promise<T>
+  asPlatform<T>(
+    ctx: { staffId: string; reason: string; tenantId?: string | null; staffActionId?: string | null },
+    fn: (tx: Frz04Tx) => Promise<T>,
+  ): Promise<T>
+  asTenant<T>(
+    ctx: { tenantId: string; userId?: string | null; actor?: 'MEMBER' | 'SYSTEM' | 'BUYER'; readOnly?: boolean },
+    fn: (tx: Frz04Tx) => Promise<T>,
+  ): Promise<T>
+}
+
+type Frz04CreateDb = (driver: TestDb['appDriver'], opts?: { roles?: readonly string[]; entry?: 'edge' | 'admin' | 'ops' | 'worker' | 'all' }) => Frz04Db
 
 // 沙盒里两种引擎都跑：直接驱动 PGlite，以及经内存桥走真实的 node-postgres 驱动。TEST_DB=real 时只跑真实库。
 const ENGINES: TestEngine[] = testEngine() === 'real' ? ['real'] : ['pglite', 'bridge']
