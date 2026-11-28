@@ -25,7 +25,7 @@
 
 - 独立测试作者：`<actor>`
 - 实现者：`<actor>`（必须与测试作者不同）
-- 锁定命令：`node tools/eng/collab.mjs lock-tests <测试文件路径...> --out <清单.json>`
+- 锁定命令：`node tools/eng/collab.mjs lock-tests <测试文件路径...> --out .eng/test-locks/<名称>-tests.json`
 - 核验命令：`node tools/eng/collab.mjs verify-tests <清单.json>`
 
 ## 5. 完成前必跑门禁（J2-07）

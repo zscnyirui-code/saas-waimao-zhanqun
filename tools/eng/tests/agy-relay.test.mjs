@@ -21,13 +21,15 @@ function makeTempWorkspace() {
     '# 工程交接\n\n## 2026-11-27 现场交接\n\n已完成 PKG-01..03，下一步准备后续后端模块。\n\n<!-- eng:auto:start -->\n',
     'utf8',
   )
+  // ENG-11：真实状态在 .eng/state.json（tasks 以任务 ID 为键），.eng/tasks.json 并不存在
   fs.writeFileSync(
-    path.join(dir, '.eng', 'tasks.json'),
+    path.join(dir, '.eng', 'state.json'),
     JSON.stringify({
-      tasks: [
-        { id: 'PKG-01', title: '行业包与护栏', status: 'completed' },
-        { id: 'PKG-04', title: '后续批次任务', status: 'ready' },
-      ],
+      tasks: {
+        'PKG-01': { id: 'PKG-01', title: '行业包与护栏', status: 'completed' },
+        'PKG-04': { id: 'PKG-04', title: '后续批次任务', status: 'ready' },
+      },
+      checkpoints: {},
     }),
     'utf8',
   )

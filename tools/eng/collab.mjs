@@ -5,14 +5,17 @@
 // - verify-tests <manifest>              校验独立测试未被实现者篡改
 // - verify-review <report.md>            校验 J2-04 交叉评审报告结构与角色分离
 // - check-j2 [--json]                    校验 J2-01 至 J2-09 规程契约是否完整落地
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const REAL_ROOT = fs.realpathSync(ROOT)
 
 const EXCLUDED_HISTORY_DIRS = ['claude', 'gpt', 'gemini', 'Claude outputs']
+const FORBIDDEN_LOCK_DIRS = ['.eng/runtime', '.eng/locks', '.eng/quarantine']
 const REQUIRED_REVIEW_SECTIONS = ['租户隔离', '权限矩阵', '幂等性', '错误处理', '敏感数据', '规格逐条对照']
 
 function sha256File(absPath) {
@@ -24,13 +27,48 @@ function relPath(p) {
   return path.relative(ROOT, p).split(path.sep).join('/')
 }
 
+function resolveRealPath(targetPath, depth = 0) {
+  if (depth > 40) throw new Error(`路径符号链接层级过深：${targetPath}`)
+  let cur = path.resolve(targetPath)
+  const tail = []
+  for (;;) {
+    try {
+      return path.join(fs.realpathSync(cur), ...tail)
+    } catch (e) {
+      if (!e || (e.code !== 'ENOENT' && e.code !== 'ENOTDIR')) throw e
+    }
+    // 悬空符号链接也按目标路径继续解析，防止经不存在目标逃逸出根目录
+    try {
+      if (fs.lstatSync(cur).isSymbolicLink()) {
+        const linkTarget = path.resolve(path.dirname(cur), fs.readlinkSync(cur))
+        return path.join(resolveRealPath(linkTarget, depth + 1), ...tail)
+      }
+    } catch {}
+    const up = path.dirname(cur)
+    if (up === cur) return path.resolve(targetPath)
+    tail.unshift(path.basename(cur))
+    cur = up
+  }
+}
+
 function resolveInsideRoot(inputPath) {
-  const abs = path.resolve(ROOT, inputPath)
-  const rel = path.relative(ROOT, abs)
+  const abs = resolveRealPath(path.resolve(ROOT, inputPath))
+  const rel = path.relative(REAL_ROOT, abs)
   if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
     throw new Error(`路径必须在项目根目录内：${inputPath}`)
   }
   return { abs, rel: rel.split(path.sep).join('/') }
+}
+
+function isGitIgnored(rel) {
+  const hasGit = fs.existsSync(path.join(REAL_ROOT, '.git'))
+  const hasIgnore = fs.existsSync(path.join(REAL_ROOT, '.gitignore'))
+  if (!hasGit && !hasIgnore) return false
+  const res = spawnSync('git', ['check-ignore', '-q', '--no-index', '--', rel], {
+    cwd: REAL_ROOT,
+    stdio: 'ignore',
+  })
+  return res.status === 0
 }
 
 function findModuleCard(moduleId) {
@@ -52,7 +90,9 @@ function readManifestModule(moduleId) {
 }
 
 export function buildContextPack(moduleId) {
-  const id = String(moduleId || '').trim().toUpperCase()
+  const id = String(moduleId || '')
+    .trim()
+    .toUpperCase()
   if (!/^[A-J]\d{1,2}$/.test(id)) {
     throw new Error(`模块编号格式不正确（应如 A1、J2）：${moduleId}`)
   }
@@ -110,7 +150,11 @@ export function lockTests(fileArgs, outFile) {
     files: entries,
   }
   if (outFile) {
-    const { abs } = resolveInsideRoot(outFile)
+    const { abs, rel } = resolveInsideRoot(outFile)
+    // ENG-11：.eng/runtime/、.eng/locks/、.eng/quarantine/ 及其他被 .gitignore 忽略的路径不会入库，换机或清理后就无法证明测试没被改过
+    if (FORBIDDEN_LOCK_DIRS.some((dir) => rel === dir || rel.startsWith(`${dir}/`)) || isGitIgnored(rel)) {
+      throw new Error(`锁定清单不能写进被 .gitignore 忽略的路径（${rel}，不会入库）：请写到 .eng/test-locks/，例如 --out .eng/test-locks/<名称>-tests.json`)
+    }
     fs.mkdirSync(path.dirname(abs), { recursive: true })
     fs.writeFileSync(abs, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
   }
@@ -249,9 +293,31 @@ function main() {
       return
     }
     if (cmd === 'lock-tests') {
-      const outIdx = cleanArgs.indexOf('--out')
-      const outFile = outIdx >= 0 ? cleanArgs[outIdx + 1] : null
-      const files = cleanArgs.slice(1).filter((_, i) => outIdx < 0 || (i + 1 !== outIdx && i + 1 !== outIdx + 1))
+      const restArgs = argv.slice(1)
+      let outFile = null
+      const files = []
+      for (let i = 0; i < restArgs.length; i++) {
+        const arg = restArgs[i]
+        if (arg === '--json') continue
+        if (arg === '--out') {
+          const val = restArgs[i + 1]
+          if (!val || val.startsWith('--')) {
+            throw new Error('用法：--out 后必须提供输出文件路径，例如 --out .eng/test-locks/<名称>-tests.json')
+          }
+          outFile = val
+          i++
+          continue
+        }
+        if (arg.startsWith('--out=')) {
+          const val = arg.slice('--out='.length)
+          if (!val) {
+            throw new Error('用法：--out 后必须提供输出文件路径，例如 --out .eng/test-locks/<名称>-tests.json')
+          }
+          outFile = val
+          continue
+        }
+        files.push(arg)
+      }
       const res = lockTests(files, outFile)
       print(res)
       return
@@ -278,9 +344,7 @@ function main() {
       if (!res.ok) process.exitCode = 5
       return
     }
-    process.stderr.write(
-      '用法：node tools/eng/collab.mjs <context-pack|lock-tests|verify-tests|verify-review|check-j2> [参数] [--json]\n',
-    )
+    process.stderr.write('用法：node tools/eng/collab.mjs <context-pack|lock-tests|verify-tests|verify-review|check-j2> [参数] [--json]\n')
     process.exitCode = 2
   } catch (e) {
     if (jsonFlag) process.stdout.write(`${JSON.stringify({ ok: false, error: e.message })}\n`)

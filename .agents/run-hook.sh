@@ -26,4 +26,8 @@ if [ -z "$NODE_BIN" ]; then
   exit 0
 fi
 
+# ENG-11：钩子进程拿不到 ANTIGRAVITY_* 变量，钩子里起的 eng 命令（回合结束自动检查点等）以前都署名成 cli
+ENG_ACTOR="${ENG_ACTOR:-gemini}"
+export ENG_ACTOR
+
 exec "$NODE_BIN" "$REPO_ROOT/tools/eng/agy-relay.mjs" "$@" --root "$REPO_ROOT"

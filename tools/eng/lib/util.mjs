@@ -64,10 +64,25 @@ export const nowMs = () => Date.parse(nowIso())
 export function sessionId() {
   return process.env.ENG_SESSION || process.env.CLAUDE_CODE_SESSION_ID || 'nosession'
 }
+function cleanActor(v) {
+  if (typeof v !== 'string') return ''
+  let out = ''
+  for (const ch of v) {
+    const code = ch.charCodeAt(0)
+    out += code < 0x20 || code === 0x7f ? ' ' : ch
+  }
+  return out.replace(/\s+/g, ' ').trim()
+}
+
 export function actorId(opts = {}) {
-  if (typeof opts.actor === 'string' && opts.actor) return opts.actor
-  if (process.env.ENG_ACTOR) return process.env.ENG_ACTOR
-  if (process.env.CLAUDE_CODE_SESSION_ID) return `session:${process.env.CLAUDE_CODE_SESSION_ID.slice(0, 8)}`
+  const optActor = cleanActor(opts?.actor)
+  if (optActor) return optActor
+  const envActor = cleanActor(process.env.ENG_ACTOR)
+  if (envActor) return envActor
+  // ENG-11：Antigravity（Gemini）的终端带这两个变量；以前它不带 actor 的命令都署名成了 cli
+  if (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_PROJECT_ID) return 'gemini'
+  const claudeSid = cleanActor(process.env.CLAUDE_CODE_SESSION_ID)
+  if (claudeSid) return `session:${claudeSid.slice(0, 8)}`
   return 'cli'
 }
 export function bootId() {
@@ -95,7 +110,20 @@ export function sleepSync(ms) {
 }
 
 const BOOL_FLAGS = new Set([
-  'json', 'force', 'steal', 'commit', 'wip', 'no-git', 'dry-run', 'no-wip', 'active', 'open', 'latest', 'help', 'if-changed', 'no-db',
+  'json',
+  'force',
+  'steal',
+  'commit',
+  'wip',
+  'no-git',
+  'dry-run',
+  'no-wip',
+  'active',
+  'open',
+  'latest',
+  'help',
+  'if-changed',
+  'no-db',
 ])
 const MULTI_FLAGS = new Set(['todo'])
 
@@ -130,13 +158,18 @@ export function parseArgs(argv) {
       if (MULTI_FLAGS.has(key)) {
         opts[key] ||= []
         opts[key].push(val)
-      }
-      else opts[key] = val
+      } else opts[key] = val
     } else pos.push(a)
   }
   return { pos, opts, rest }
 }
-export const csv = (v) => (typeof v === 'string' ? v.split(',').map((s) => s.trim()).filter(Boolean) : [])
+export const csv = (v) =>
+  typeof v === 'string'
+    ? v
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    : []
 export function reqOpt(opts, key) {
   const v = opts[key]
   if (v === undefined || v === true || v === '') throw usage(`缺少必填选项 --${key}`)

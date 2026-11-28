@@ -20,7 +20,7 @@
 - 调用：`node tools/eng/cli.mjs <command> [subcommand] [args] [options]`。
 - 根目录解析顺序：`--root <dir>` ＞ 环境变量 `ENG_ROOT` ＞ Git 主工作区根（`git rev-parse --path-format=absolute --git-common-dir` 的上一级，保证任何 worktree 里都写同一份状态）＞ 当前目录。状态目录是 `<root>/.eng`。
 - 时钟：环境变量 `ENG_NOW`（ISO 8601）覆盖当前时间，供测试用。
-- 操作者 actor：`--actor` ＞ `ENG_ACTOR` ＞ `session:<CLAUDE_CODE_SESSION_ID 前 8 位>` ＞ `cli`。
+- 操作者 actor：`--actor` ＞ `ENG_ACTOR` ＞ Antigravity 环境（`ANTIGRAVITY_LS_ADDRESS` 或 `ANTIGRAVITY_PROJECT_ID` 非空时为 `gemini`）＞ `session:<CLAUDE_CODE_SESSION_ID 前 8 位>` ＞ `cli`。
 - 会话 session：`ENG_SESSION` ＞ `CLAUDE_CODE_SESSION_ID` ＞ `nosession`。
 - 开机标识 boot：`ENG_BOOT`（测试用，任意字符串）＞ `String(Math.round((Date.now()/1000 - os.uptime())/60))`。两个数字型 boot 相差不超过 2 视为同一次开机；非数字按字符串相等比较。
 - 输出：默认是给人看的中文文本；带 `--json` 时 **stdout 只输出一个 JSON 文档**：成功 `{"ok":true,"data":{…}}`，失败 `{"ok":false,"error":{"code":"…","message":"…"}}`。诊断信息一律走 stderr。
@@ -270,7 +270,7 @@ checkpoint commit <CP>                # 重试之前失败的 Git 写入
   - 调用者在 linked worktree 里（根目录或任何子目录），或 `<root>` 本身是 linked worktree：错误码 `linked_worktree`。在 worktree 里请用 git 自己提交，合并回主分支之后再到主工作区做正式检查点；只想保全 worktree 里的未提交改动，用 `--wip`。
   - Git 有做到一半的操作（`in_progress_op` 非空：合并、变基、拣选、还原、bisect），或索引里有未解决的冲突：错误码 `git_op_in_progress`。否则 `git add -A` 会把冲突文件当成已解决，`git commit` 会替人把合并、变基等做完；应先由人决定继续还是中止。`--wip` 不动 HEAD 与索引，照常可做。
 - **密钥类文件不进 Git**：`--commit`、`--wip`（包括 `recover` 自动做的 WIP 快照）都不把密钥类路径写进索引或对象。哪些路径算密钥类，全项目只看 `tools/eng/lib/secret-paths.mjs` 的 `isSecretPath`（`.env`、`.env.*`（`.env.example` 除外）、`*.pem`、`*.key`、`*.p12`、`id_rsa*`、`id_ed25519*`）。做法：`git add -A` 时用 pathspec 排除带新内容的密钥类路径（未跟踪且没被忽略的文件，以及工作区或暂存区里的新增、修改、类型变化），它们的内容根本不进对象库；之后再查一遍暂存区，残留的密钥新增或修改（例如用户自己 `git add` 过的）撤回 HEAD 的样子——已跟踪的保持 HEAD 的版本，未跟踪的移出索引。**删除不算**：已入库的密钥类文件被 `git rm`、`git rm --cached` 或直接删掉时，删除照常写进提交与快照（删除不往 Git 里写任何密钥内容），不撤回，也不记进 `excluded_secrets`。要排除的路径按这次 `add` 所用的索引算（`--commit` 是真实索引，`--wip` 是内容为 HEAD 的临时索引），只点名 `add -A` 真会收进去的路径（已在那个索引里，或未跟踪且没被忽略）；被忽略又不在那个索引里的路径 `add -A` 本来就不收，不点名——点名了 `git add` 会报 “paths are ignored” 而失败。被排除的路径记在 `git.excluded_secrets`（不写 Git 的检查点为 `[]`），并在 stderr 提示；Git 写入时发现的比清单里记的多，补进清单并记一条 `checkpoint.updated`。项目根的 `.gitignore` 同样要含 `SECRET_GITIGNORE_LINES` 的全部条目（有测试核对）。
-- `--commit`：`git add -A`（排除密钥类路径）→ `git commit -m "checkpoint(CP-000001): <note>"` → `git tag cp/CP-000001`（不带 `-f`：标签已存在就算 Git 写入失败，绝不移动旧标签）。提交哈希不回写清单，读的时候用标签解析。没有改动可提交时仍然打标签（指向当前 HEAD）。
+- `--commit`：`git add -A`（排除密钥类路径）→ `git commit -m "checkpoint(CP-000001): <note>"` → `git tag cp/CP-000001`（不带 `-f`：标签已存在就算 Git 写入失败，绝不移动旧标签）。提交哈希不回写清单，读的时候用标签解析。没有改动可提交时仍然打标签（指向当前 HEAD）。提交信息固定带 `Eng-Actor: <actor>` 尾注；AI 合著尾注优先取环境变量 `ENG_COMMIT_TRAILER`（设为空串或纯空白表示不加），未设时仅当 `actor` 为 `claude` 或 `session:…` 时附加 `project.json` 的 `commit_trailer`。
 - `--wip`：**不动索引、不动工作区、不动分支**。用临时索引（`GIT_INDEX_FILE`）`read-tree HEAD` → `git add -A`（排除密钥类路径）→ `write-tree` → `commit-tree`（父提交是该工作树的 HEAD，没有 HEAD 就无父）→ `git update-ref` 新建 `refs/eng/wip/CP-000001`（只许新建：引用已存在就算 Git 写入失败，绝不改指）。
 - Git 写入失败（例如沙盒禁止写 `.git`）**不算命令失败**：清单保留，`git.write_error` 写明原因，退出码 0，`--json` 里 `git_written:false`。之后可用 `checkpoint commit <CP>` 重试 Git 那几步：先按现在的工作区重算 `excluded_secrets`、清掉 `write_error`，再写 Git；上次已经写成的部分（标签或 WIP 引用已存在）不重做、不移动。重试提交同样受上面的前置条件约束，WIP 快照的是清单里 `git.worktree` 记的工作树（旧清单没有这一项时是 `<root>`）。
 - 没有 Git 仓库或带 `--no-git`：`git.available=false`，其余照常。

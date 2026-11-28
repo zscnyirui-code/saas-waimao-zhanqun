@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-27T21:10:37.460Z",
+  "files": [
+    {
+      "path": "packages/guards/tests/h5-guardrails.test.ts",
+      "sha256": "907632b45c1cb6ea994ed3108ce94d3a11b98e03883bdb2537da869ab63073b7"
+    },
+    {
+      "path": "packages/guards/tests/f3-social-gates.test.ts",
+      "sha256": "aca3ea9b8df60ded98d28c57cb0dbb612729787ca45ed92cddb75fa93e56a2e5"
+    },
+    {
+      "path": "packages/guards/tests/c6-release-qa.test.ts",
+      "sha256": "75020e5cad2d1eec10cf700b7a0367d1d169142f8a2a944afe1278a534a5f129"
+    }
+  ]
+}

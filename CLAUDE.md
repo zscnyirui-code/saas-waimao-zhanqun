@@ -6,7 +6,7 @@
 ## 1. 新会话第一件事：恢复，不是重新规划
 
 1. 运行 `node tools/eng/cli.mjs recover`（或用 `project-recovery` 技能），读它给出的报告和下一步。
-2. 再读 `HANDOVER.md`、`BLOCKERS.md`。需要细节时才去读 `TASKS.md`、`PROGRESS.md`。
+2. 再读 `HANDOVER.md`、`BLOCKERS.md`。需要细节时才去读 `TASKS.md`、`PROGRESS.md`。会话注入里的“[工程状态 · 自动生成]”段来自 `.eng/state.json`，覆盖 Claude、Gemini、Codex 全部 Agent；它与手写交接冲突时以它和 `eng status` 为准，接手前先确认别的 Agent 有没有在做或刚做完同一件事。
    交出工作的一方更新 `HANDOVER.md` 的第一个二级标题区段，写明改动、证据、仍待执行的下一步，并用 `task note` 关联工程任务。该区段随本地 Claude Code 会话启动、恢复和每次提交消息自动进入上下文，所以控制在 15 行以内：只写关键路径、下一步和禁忌，细节放链接；进度数字只引用 `eng status` 与 `docs/TRACEABILITY.md`，不手写；区段里的所有者指示原样保留，直到所有者撤销。接手者完成这一步后及时更新同一区段。
 3. 用户说“继续”时，先接续最新人工交接里已授权、依赖允许的未完工作。用户另有具体指令时以本轮指令为准。没有明确交接事项时，再从 `node tools/eng/cli.mjs next` 给出的就绪任务继续。
 
@@ -35,7 +35,9 @@
 
 ## 4. 每个任务的固定流程
 
-`task claim` → 读模块规格 → **验收测试先写（由不负责实现的 Agent 写，实现者不许改测试）** → 实现 → 独立审查 → `eng test run` 留证据 → `task set --status passed` → `checkpoint save --commit` → `task set --status completed` → `eng render`。
+`task claim` → 读模块规格 → **验收测试先写（由不负责实现的 Agent 写，实现者不许改测试）** → 实现 → 独立审查 → `eng test run` 留证据 → `task set --status passed` → 在 `DEVELOPMENT.html` 变更记录顶部写一条（与 Gemini、Codex 共用这份日志） → `checkpoint save --commit` → `task set --status completed` → `eng render`。
+
+- 一切工程记录经 `node tools/eng/cli.mjs` 并带 `--actor claude`；测试锁定清单写在 `.eng/test-locks/`（随检查点入库）。只认领 `eng next` 列出的任务，确需新任务先 `task add` 登记依赖。
 
 - 没有通过真实测试的功能不许标 `passed`；假实现（沙盒适配器）不许写成“真实集成”。
 - 不许为了让测试通过而删掉业务校验、安全控制或租户隔离。

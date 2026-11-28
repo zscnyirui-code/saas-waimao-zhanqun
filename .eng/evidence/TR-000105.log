@@ -1,0 +1,199 @@
+      ...
+    # Subtest: C2 返回值带 stateSummary 字段，等于 stateSummary(root)
+    ok 2 - C2 返回值带 stateSummary 字段，等于 stateSummary(root)
+      ---
+      duration_ms: 0.792666
+      type: 'test'
+      ...
+    # Subtest: C3 只有 .eng/tasks.json、没有 state.json 时不再读它：全部为空，不抛异常
+    ok 3 - C3 只有 .eng/tasks.json、没有 state.json 时不再读它：全部为空，不抛异常
+      ---
+      duration_ms: 0.818208
+      type: 'test'
+      ...
+    # Subtest: C4 Gemini 的接力提示词里能看到 state.json 中的进行中与就绪任务
+    ok 4 - C4 Gemini 的接力提示词里能看到 state.json 中的进行中与就绪任务
+      ---
+      duration_ms: 0.860458
+      type: 'test'
+      ...
+    # Subtest: C5 Gemini 侧 SessionStart 注入的 systemMessage 含 stateSummary(root)（ENG-11 验收标准）
+    ok 5 - C5 Gemini 侧 SessionStart 注入的 systemMessage 含 stateSummary(root)（ENG-11 验收标准）
+      ---
+      duration_ms: 1.421292
+      type: 'test'
+      ...
+    1..5
+ok 3 - C agy-relay 的 summarizeWorkspaceProgress 读真实状态文件 .eng/state.json
+  ---
+  duration_ms: 5.663
+  type: 'suite'
+  ...
+# Subtest: D 检查点提交带 Eng-Actor 行，AI 合著尾注按 ENG_COMMIT_TRAILER 与 actor 决定
+    # Subtest: D1 --actor claude：Eng-Actor: claude，加项目配置的尾注
+    ok 1 - D1 --actor claude：Eng-Actor: claude，加项目配置的尾注
+      ---
+      duration_ms: 463.445417
+      type: 'test'
+      ...
+    # Subtest: D2 ENG_ACTOR=claude（不带 --actor）：同样加项目配置的尾注
+    ok 2 - D2 ENG_ACTOR=claude（不带 --actor）：同样加项目配置的尾注
+      ---
+      duration_ms: 522.931792
+      type: 'test'
+      ...
+    # Subtest: D3 只有 CLAUDE_CODE_SESSION_ID：Eng-Actor: session:前 8 位，加项目配置的尾注
+    ok 3 - D3 只有 CLAUDE_CODE_SESSION_ID：Eng-Actor: session:前 8 位，加项目配置的尾注
+      ---
+      duration_ms: 493.261459
+      type: 'test'
+      ...
+    # Subtest: D4 --actor gemini：Eng-Actor: gemini，不加 Claude 署名
+    ok 4 - D4 --actor gemini：Eng-Actor: gemini，不加 Claude 署名
+      ---
+      duration_ms: 451.905791
+      type: 'test'
+      ...
+    # Subtest: D5 --actor codex：Eng-Actor: codex，不加 Claude 署名
+    ok 5 - D5 --actor codex：Eng-Actor: codex，不加 Claude 署名
+      ---
+      duration_ms: 461.058333
+      type: 'test'
+      ...
+    # Subtest: D6 没有任何身份信息（actor 为 cli）：Eng-Actor: cli，不加尾注
+    ok 6 - D6 没有任何身份信息（actor 为 cli）：Eng-Actor: cli，不加尾注
+      ---
+      duration_ms: 445.587625
+      type: 'test'
+      ...
+    # Subtest: D7 其他 actor（ENG_ACTOR=tester）：Eng-Actor: tester，不加尾注
+    ok 7 - D7 其他 actor（ENG_ACTOR=tester）：Eng-Actor: tester，不加尾注
+      ---
+      duration_ms: 544.202792
+      type: 'test'
+      ...
+    # Subtest: D8 Antigravity 终端里（有 ANTIGRAVITY_PROJECT_ID，也有 Claude 会话 ID）不带 actor：Eng-Actor: gemini，不加 Claude 署名
+    ok 8 - D8 Antigravity 终端里（有 ANTIGRAVITY_PROJECT_ID，也有 Claude 会话 ID）不带 actor：Eng-Actor: gemini，不加 Claude 署名
+      ---
+      duration_ms: 463.819083
+      type: 'test'
+      ...
+    # Subtest: D9 设了 ENG_COMMIT_TRAILER 就用它：actor 为 gemini 时也加这一条
+    ok 9 - D9 设了 ENG_COMMIT_TRAILER 就用它：actor 为 gemini 时也加这一条
+      ---
+      duration_ms: 456.9575
+      type: 'test'
+      ...
+    # Subtest: D10 ENG_COMMIT_TRAILER 优先于项目配置：actor 为 claude 时只加环境变量给的尾注
+    ok 10 - D10 ENG_COMMIT_TRAILER 优先于项目配置：actor 为 claude 时只加环境变量给的尾注
+      ---
+      duration_ms: 453.052041
+      type: 'test'
+      ...
+    # Subtest: D11 ENG_COMMIT_TRAILER 为空串：不加任何尾注（actor 为 claude 也不加），Eng-Actor 照样有
+    ok 11 - D11 ENG_COMMIT_TRAILER 为空串：不加任何尾注（actor 为 claude 也不加），Eng-Actor 照样有
+      ---
+      duration_ms: 451.671125
+      type: 'test'
+      ...
+    1..11
+ok 4 - D 检查点提交带 Eng-Actor 行，AI 合著尾注按 ENG_COMMIT_TRAILER 与 actor 决定
+  ---
+  duration_ms: 5208.13375
+  type: 'suite'
+  ...
+# Subtest: E actorId：--actor → ENG_ACTOR → Antigravity 环境为 gemini → CLAUDE_CODE_SESSION_ID → cli
+    # Subtest: E1 --actor 最优先（其余变量都设了也一样）
+    ok 1 - E1 --actor 最优先（其余变量都设了也一样）
+      ---
+      duration_ms: 0.541916
+      type: 'test'
+      ...
+    # Subtest: E2 没有 --actor 时 ENG_ACTOR 优先于 Antigravity 与 Claude 会话
+    ok 2 - E2 没有 --actor 时 ENG_ACTOR 优先于 Antigravity 与 Claude 会话
+      ---
+      duration_ms: 0.12575
+      type: 'test'
+      ...
+    # Subtest: E3 有 ANTIGRAVITY_LS_ADDRESS 时为 gemini（即使也有 CLAUDE_CODE_SESSION_ID）
+    ok 3 - E3 有 ANTIGRAVITY_LS_ADDRESS 时为 gemini（即使也有 CLAUDE_CODE_SESSION_ID）
+      ---
+      duration_ms: 0.06175
+      type: 'test'
+      ...
+    # Subtest: E4 只有 ANTIGRAVITY_PROJECT_ID 时也为 gemini
+    ok 4 - E4 只有 ANTIGRAVITY_PROJECT_ID 时也为 gemini
+      ---
+      duration_ms: 0.053167
+      type: 'test'
+      ...
+    # Subtest: E5 只有 CLAUDE_CODE_SESSION_ID 时为 session:前 8 位
+    ok 5 - E5 只有 CLAUDE_CODE_SESSION_ID 时为 session:前 8 位
+      ---
+      duration_ms: 0.199333
+      type: 'test'
+      ...
+    # Subtest: E6 什么都没有时为 cli
+    ok 6 - E6 什么都没有时为 cli
+      ---
+      duration_ms: 0.048667
+      type: 'test'
+      ...
+    # Subtest: E7 经 eng 命令黑盒验证：Antigravity 终端里不带 actor 的事件署名为 gemini，--actor 仍最优先
+    ok 7 - E7 经 eng 命令黑盒验证：Antigravity 终端里不带 actor 的事件署名为 gemini，--actor 仍最优先
+      ---
+      duration_ms: 434.683125
+      type: 'test'
+      ...
+    1..7
+ok 5 - E actorId：--actor → ENG_ACTOR → Antigravity 环境为 gemini → CLAUDE_CODE_SESSION_ID → cli
+  ---
+  duration_ms: 435.7915
+  type: 'suite'
+  ...
+# Subtest: F collab.mjs lock-tests：锁定清单不能写进被忽略的 .eng/runtime/
+    # Subtest: F1 --out .eng/runtime/<文件>：报错、退出码非 0、错误信息提到 .eng/test-locks/，不写文件
+    ok 1 - F1 --out .eng/runtime/<文件>：报错、退出码非 0、错误信息提到 .eng/test-locks/，不写文件
+      ---
+      duration_ms: 118.5975
+      type: 'test'
+      ...
+    # Subtest: F2 带 --json 时同样拒绝：退出码非 0，输出里说明应改用 .eng/test-locks/
+    ok 2 - F2 带 --json 时同样拒绝：退出码非 0，输出里说明应改用 .eng/test-locks/
+      ---
+      duration_ms: 116.204833
+      type: 'test'
+      ...
+    # Subtest: F3 其他写法指向 .eng/runtime/ 也拒绝：./ 前缀、带 .. 的路径、绝对路径
+    ok 3 - F3 其他写法指向 .eng/runtime/ 也拒绝：./ 前缀、带 .. 的路径、绝对路径
+      ---
+      duration_ms: 159.556959
+      type: 'test'
+      ...
+    # Subtest: F4 --out .eng/test-locks/<文件>：照常写出，清单里是测试文件的 SHA-256
+    ok 4 - F4 --out .eng/test-locks/<文件>：照常写出，清单里是测试文件的 SHA-256
+      ---
+      duration_ms: 99.302417
+      type: 'test'
+      ...
+    # Subtest: F5 前提核对：项目 .gitignore 忽略 .eng/runtime/、不忽略 .eng/test-locks/（锁定清单能入库）
+    ok 5 - F5 前提核对：项目 .gitignore 忽略 .eng/runtime/、不忽略 .eng/test-locks/（锁定清单能入库）
+      ---
+      duration_ms: 98.435417
+      type: 'test'
+      ...
+    1..5
+ok 6 - F collab.mjs lock-tests：锁定清单不能写进被忽略的 .eng/runtime/
+  ---
+  duration_ms: 592.22
+  type: 'suite'
+  ...
+1..6
+# tests 49
+# suites 6
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7416.65725

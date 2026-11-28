@@ -38,7 +38,7 @@
 ### J2-03 · 先写验收测试（测试作者 ≠ 实现者）
 - 业务模块或关键基线任务严格实行**测试与实现分离**：
   - 由不负责实现的模型（或工作流中的独立测试 Agent）依据 `docs/spec/modules/*.md` 与 `rulings.md` 先行编写验收测试；
-  - 写完立即用 `node tools/eng/collab.mjs lock-tests <test-files...> --out <manifest.json>` 记录测试文件 SHA-256 指纹并登记到任务备注；
+  - 写完立即用 `node tools/eng/collab.mjs lock-tests <test-files...> --out .eng/test-locks/<名称>-tests.json` 记录测试文件 SHA-256 指纹并登记到任务备注；
   - 负责实现的模型**禁止修改验收测试文件**；合并前通过 `node tools/eng/collab.mjs verify-tests <manifest.json>` 核验 SHA-256 未被篡改；
   - 若实现者认为测试与规格矛盾，走争议裁定（记录在 `test_disputes` 或任务备注），仅可由测试作者或总控修改测试，同时同步更新 SHA-256 清单与 `docs/spec/rulings.md`。
 

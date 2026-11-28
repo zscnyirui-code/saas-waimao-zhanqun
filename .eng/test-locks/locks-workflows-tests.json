@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-27T21:07:10.668Z",
+  "files": [
+    {
+      "path": "packages/workflows/tests/workflows.test.ts",
+      "sha256": "61dcb035d83ed8cad36d1057524235b13769f68381136eb89b165c8e39ae277a"
+    },
+    {
+      "path": "packages/workflows/tests/autopilot-guard.test.ts",
+      "sha256": "24e605072d5ddde4e64beae04df9eccde74e9111ccb6041dc8f7cd771dc22b26"
+    }
+  ]
+}

@@ -3,7 +3,21 @@ import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { changedFiles, git, gitSummary, hasUnmerged, headOf, identityEnv, inProgressOp, isRepo, maxRefNumber, resolveCommit, stagedPaths, statusEntries, worktreeOf } from './git.mjs'
+import {
+  changedFiles,
+  git,
+  gitSummary,
+  hasUnmerged,
+  headOf,
+  identityEnv,
+  inProgressOp,
+  isRepo,
+  maxRefNumber,
+  resolveCommit,
+  stagedPaths,
+  statusEntries,
+  worktreeOf,
+} from './git.mjs'
 import { ACTIVE, DONE } from './reducer.mjs'
 import { isSecretPath } from './secret-paths.mjs'
 import { loadState, mutate, readProject, warn, writeAtomic } from './store.mjs'
@@ -24,7 +38,11 @@ export function readServices(ctx, { freshMs = 15_000 } = {}) {
   try {
     const s = JSON.parse(fs.readFileSync(path.join(ctx.p.runtime, 'services.json'), 'utf8'))
     const age = Date.parse(nowIso()) - Date.parse(s.updated_at)
-    return { fresh: Number.isFinite(age) && age >= -5000 && age <= freshMs, updated_at: s.updated_at ?? null, services: Array.isArray(s.services) ? s.services : [] }
+    return {
+      fresh: Number.isFinite(age) && age >= -5000 && age <= freshMs,
+      updated_at: s.updated_at ?? null,
+      services: Array.isArray(s.services) ? s.services : [],
+    }
   } catch {
     return { fresh: false, updated_at: null, services: [] }
   }
@@ -35,39 +53,70 @@ function buildManifest(ctx, state, project, id, o, gitInfo) {
   const counts = {}
   for (const t of tasks) counts[t.status] = (counts[t.status] || 0) + 1
   const brief = (t) => ({ id: t.id, title: t.title, claimed_by: t.claimed_by ?? null })
-  const prev = Object.values(state.checkpoints).filter((c) => c.id !== id).sort((a, b) => (a.id < b.id ? 1 : -1))[0]
+  const prev = Object.values(state.checkpoints)
+    .filter((c) => c.id !== id)
+    .sort((a, b) => (a.id < b.id ? 1 : -1))[0]
   const doneSince = tasks
     .filter((t) => DONE.has(t.status) && (!prev || (t.passed_at || t.completed_at || '') >= prev.saved_at))
-    .map((t) => t.id).sort()
+    .map((t) => t.id)
+    .sort()
   const tests = Object.values(state.tests).sort((a, b) => (a.id < b.id ? 1 : -1))
   const ready = tasks.filter((t) => t.status === 'ready').sort(byPriority)
   const resumable = tasks.filter((t) => t.status === 'interrupted' || t.status === 'failed').sort(byPriority)
   const svc = readServices(ctx, { freshMs: 60_000 })
   const m = {
-    schema: 1, id, saved_at: o.ts, trigger: o.trigger || 'manual', note: o.note, actor: ctx.actor, session: ctx.session, task: o.task ?? null,
-    baseline_version: project?.baseline?.version ?? null, architecture_version: project?.architecture?.version ?? null, phase: project?.phase ?? null,
+    schema: 1,
+    id,
+    saved_at: o.ts,
+    trigger: o.trigger || 'manual',
+    note: o.note,
+    actor: ctx.actor,
+    session: ctx.session,
+    task: o.task ?? null,
+    baseline_version: project?.baseline?.version ?? null,
+    architecture_version: project?.architecture?.version ?? null,
+    phase: project?.phase ?? null,
     git: {
-      available: gitInfo.available, base_head: gitInfo.head, branch: gitInfo.branch, dirty: gitInfo.dirty,
-      changed_files: gitInfo.changed_files, worktrees: gitInfo.worktrees, in_progress_op: gitInfo.in_progress_op,
+      available: gitInfo.available,
+      base_head: gitInfo.head,
+      branch: gitInfo.branch,
+      dirty: gitInfo.dirty,
+      changed_files: gitInfo.changed_files,
+      worktrees: gitInfo.worktrees,
+      in_progress_op: gitInfo.in_progress_op,
       // 上面这些 Git 信息描述的、Git 写入落在的那个工作树（在 linked worktree 里运行命令行的 --wip 时就是那个 worktree）
       worktree: gitInfo.worktree ?? null,
-      commit_requested: !!o.commit, tag: o.commit ? cpTag(id) : null,
-      wip_requested: !!o.wip, wip_ref: o.wip ? cpWipRef(id) : null,
+      commit_requested: !!o.commit,
+      tag: o.commit ? cpTag(id) : null,
+      wip_requested: !!o.wip,
+      wip_ref: o.wip ? cpWipRef(id) : null,
       // 有未提交改动、但没有写进这次 Git 提交或快照的密钥类路径（规格 §9；清单见 secret-paths.mjs）
       excluded_secrets: o.commit || o.wip ? o.excludedSecrets || [] : [],
       write_error: null,
     },
     tasks: {
-      counts, in_progress: tasks.filter((t) => ACTIVE.has(t.status)).map(brief), interrupted: tasks.filter((t) => t.status === 'interrupted').map(brief),
-      blocked: tasks.filter((t) => t.status === 'blocked').map(brief), next: ready.slice(0, 10).map((t) => t.id),
+      counts,
+      in_progress: tasks.filter((t) => ACTIVE.has(t.status)).map(brief),
+      interrupted: tasks.filter((t) => t.status === 'interrupted').map(brief),
+      blocked: tasks.filter((t) => t.status === 'blocked').map(brief),
+      next: ready.slice(0, 10).map((t) => t.id),
     },
-    done_since_last: doneSince, pending_ops: o.todo || [],
+    done_since_last: doneSince,
+    pending_ops: o.todo || [],
     tests: {
       last: tests.slice(0, 10).map((r) => ({ id: r.id, task: r.task, suite: r.suite, result: r.result })),
-      failing: tests.filter((r) => r.result !== 'pass').slice(0, 10).map((r) => ({ id: r.id, task: r.task, suite: r.suite, result: r.result })),
+      failing: tests
+        .filter((r) => r.result !== 'pass')
+        .slice(0, 10)
+        .map((r) => ({ id: r.id, task: r.task, suite: r.suite, result: r.result })),
     },
-    blockers_open: Object.values(state.blockers).filter((b) => b.status === 'open').map((b) => b.id).sort(),
-    env: state.env || {}, db: state.db || {}, services: svc.fresh ? { updated_at: svc.updated_at, services: svc.services } : { status: 'unknown' },
+    blockers_open: Object.values(state.blockers)
+      .filter((b) => b.status === 'open')
+      .map((b) => b.id)
+      .sort(),
+    env: state.env || {},
+    db: state.db || {},
+    services: svc.fresh ? { updated_at: svc.updated_at, services: svc.services } : { status: 'unknown' },
     resume: {
       preconditions: [
         ...(gitInfo.dirty ? ['工作区有未提交改动：先确认归属，不要丢弃'] : []),
@@ -100,7 +149,11 @@ function maxManifestNumber(ctx) {
 function fsyncDir(dir) {
   try {
     const fd = fs.openSync(dir, 'r')
-    try { fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+    try {
+      fs.fsyncSync(fd)
+    } finally {
+      fs.closeSync(fd)
+    }
   } catch {}
 }
 
@@ -181,15 +234,24 @@ function assertCommitAllowed(ctx, places, op) {
   const { root, caller } = places
   if (root?.linked || (caller && caller.top !== root.top)) {
     const wt = root?.linked ? root.top : caller.top
-    throw conflict('linked_worktree', `当前在 linked worktree（${wt}）里：正式检查点（--commit）只在主工作区做，不在 worktree 里提交。请在 worktree 里用 git 自己提交，合并回主分支之后再到主工作区运行 checkpoint save --commit；只想保全 worktree 里的未提交改动，用 checkpoint save --wip。`)
+    throw conflict(
+      'linked_worktree',
+      `当前在 linked worktree（${wt}）里：正式检查点（--commit）只在主工作区做，不在 worktree 里提交。请在 worktree 里用 git 自己提交，合并回主分支之后再到主工作区运行 checkpoint save --commit；只想保全 worktree 里的未提交改动，用 checkpoint save --wip。`,
+    )
   }
   const dir = root?.top ?? ctx.root
   const opNow = op ?? inProgressOp(dir)
   if (opNow) {
-    throw conflict('git_op_in_progress', `Git 有做到一半的 ${opNow}：正式检查点会把冲突文件当成已解决、替你把它做完，所以拒绝。先弄清楚再决定继续还是中止（${OP_HINT[opNow] ?? '继续或中止它'}），之后再做正式检查点；要先保全现场，用 checkpoint save --wip（不动 HEAD 与索引）。`)
+    throw conflict(
+      'git_op_in_progress',
+      `Git 有做到一半的 ${opNow}：正式检查点会把冲突文件当成已解决、替你把它做完，所以拒绝。先弄清楚再决定继续还是中止（${OP_HINT[opNow] ?? '继续或中止它'}），之后再做正式检查点；要先保全现场，用 checkpoint save --wip（不动 HEAD 与索引）。`,
+    )
   }
   if (hasUnmerged(dir)) {
-    throw conflict('git_op_in_progress', '索引里有未解决的冲突：正式检查点会把带冲突标记的文件当成已解决提交进去，所以拒绝。先解决冲突（或放弃这些改动）再做正式检查点；要先保全现场，用 checkpoint save --wip（不动 HEAD 与索引）。')
+    throw conflict(
+      'git_op_in_progress',
+      '索引里有未解决的冲突：正式检查点会把带冲突标记的文件当成已解决提交进去，所以拒绝。先解决冲突（或放弃这些改动）再做正式检查点；要先保全现场，用 checkpoint save --wip（不动 HEAD 与索引）。',
+    )
   }
 }
 
@@ -223,7 +285,16 @@ function gitWrites(ctx, id, m, { retry = false } = {}) {
   const wipDir = m.git.worktree || commitDir
   const idEnv = identityEnv(ctx.root)
   const project = readProject(ctx)
-  const trailer = process.env.ENG_COMMIT_TRAILER ?? project?.commit_trailer ?? ''
+  // ENG-11：提交署名随执行者走。总带一行 Eng-Actor；AI 合著尾注优先用 ENG_COMMIT_TRAILER（空串或纯空白表示不加），
+  // 否则只在 Claude 提交时（--actor claude 或 Claude Code 会话 session:…）加项目配置的 commit_trailer，Gemini、Codex 等的提交不再署 Claude 的名
+  const actor =
+    String(ctx.actor || 'cli')
+      .replace(/[\r\n]+/g, ' ')
+      .trim() || 'cli'
+  const isClaude = actor === 'claude' || actor.startsWith('session:')
+  const rawCoauthor = process.env.ENG_COMMIT_TRAILER !== undefined ? process.env.ENG_COMMIT_TRAILER : isClaude ? (project?.commit_trailer ?? '') : ''
+  const coauthor = String(rawCoauthor).trim()
+  const trailer = [`Eng-Actor: ${actor}`, coauthor].filter(Boolean).join('\n')
   const out = { commit: null, wip_commit: null, error: null, excluded: [...(m.git.excluded_secrets || [])] }
   const run = (dir, args, { env, input } = {}) => {
     const r = git(dir, args, { env: { ...idEnv, ...env }, input })
@@ -242,7 +313,10 @@ function gitWrites(ctx, id, m, { retry = false } = {}) {
     run(dir, ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], { env: { ...env, ...PATHSPEC_MAGIC }, input: nulList(specs) })
     const staged = stagedPaths(dir, { env, deletions: false }).filter(isSecretPath)
     if (staged.length) {
-      run(dir, ['reset', '-q', '--pathspec-from-file=-', '--pathspec-file-nul'], { env: { ...env, ...PATHSPEC_MAGIC }, input: nulList(staged.map((p) => `:(top,literal)${p}`)) })
+      run(dir, ['reset', '-q', '--pathspec-from-file=-', '--pathspec-file-nul'], {
+        env: { ...env, ...PATHSPEC_MAGIC },
+        input: nulList(staged.map((p) => `:(top,literal)${p}`)),
+      })
       const left = stagedPaths(dir, { env, deletions: false }).filter(isSecretPath)
       if (left.length) throw new Error(`没能把密钥类文件撤出暂存区：${left.join('、')}`)
     }
@@ -313,7 +387,10 @@ function finishGitWrites(ctx, id, m, res) {
   const ex = m.git.excluded_secrets || []
   if (!res.error && ex.length) {
     const shown = ex.length > 20 ? `${ex.slice(0, 20).join('、')} 等 ${ex.length} 个` : ex.join('、')
-    warn(ctx, `检查点 ${id} 没有把这些密钥类文件（或它们未提交的改动）写进 Git：${shown}。未跟踪的请写进 .gitignore；已入库的在提交与快照里保持 HEAD 的版本，要停止跟踪就用 git rm --cached 并写进 .gitignore（删除会照常写进检查点）。`)
+    warn(
+      ctx,
+      `检查点 ${id} 没有把这些密钥类文件（或它们未提交的改动）写进 Git：${shown}。未跟踪的请写进 .gitignore；已入库的在提交与快照里保持 HEAD 的版本，要停止跟踪就用 git rm --cached 并写进 .gitignore（删除会照常写进检查点）。`,
+    )
   }
 }
 
@@ -329,7 +406,7 @@ export function checkpointSave(ctx, o) {
   // - 程序内的调用（例如 recover 第 3 步的自动保全）不看当前目录，默认快照 <root> 所在的工作树：recover 判断
   //   “有没有未提交改动”看的就是它，在 linked worktree 里运行 recover 也一样。
   // - o.worktree 明确指定快照哪个工作树（要与 <root> 属于同一个仓库），优先于上面两条。
-  const callerWip = wip && !o.worktree && (o.callerWorktree ?? (ctx.opts?.wip === true))
+  const callerWip = wip && !o.worktree && (o.callerWorktree ?? ctx.opts?.wip === true)
   // 调用者所在的工作树只在要写 Git 时才用得上（普通检查点每个回合都由 Hook 做，少跑几条 git）
   const places = useGit ? gitPlaces(ctx, { caller: commit || callerWip }) : null
   // 不快照调用者所在的工作树时，Git 信息描述状态目录所在的工作树（<root>）
@@ -349,8 +426,11 @@ export function checkpointSave(ctx, o) {
     const last = Object.values(state.checkpoints).sort((a, b) => (a.id < b.id ? 1 : -1))[0]
     if (last && state.seq === last.seq) {
       let prev = null
-      try { prev = JSON.parse(fs.readFileSync(cpFile(ctx, last.id), 'utf8')) } catch {}
-      const sig = (g) => canonical({ h: g?.base_head ?? g?.head ?? null, f: (g?.changed_files || []).map((f) => `${f.status} ${f.path}`).filter((s) => !s.includes('.eng/')) })
+      try {
+        prev = JSON.parse(fs.readFileSync(cpFile(ctx, last.id), 'utf8'))
+      } catch {}
+      const sig = (g) =>
+        canonical({ h: g?.base_head ?? g?.head ?? null, f: (g?.changed_files || []).map((f) => `${f.status} ${f.path}`).filter((s) => !s.includes('.eng/')) })
       if (prev && sig(prev.git) === sig({ base_head: gitInfo.head, changed_files: gitInfo.changed_files })) {
         return { skipped: true, checkpoint: prev, git_written: false, commit: null, wip_commit: null }
       }
@@ -375,7 +455,15 @@ export function checkpointSave(ctx, o) {
     const newId = `CP-${pad(Math.max(state.counters.CP, maxManifestNumber(ctx), refMax) + 1, 6)}`
     manifest = buildManifest(ctx, state, project, newId, { ...o, commit, wip, ts, excludedSecrets }, gitInfo)
     createManifestFile(cpFile(ctx, newId), pretty(manifest))
-    emit('checkpoint.saved', { id: newId, note: o.note, trigger: manifest.trigger, task: manifest.task, sha256: manifest.sha256, commit_requested: manifest.git.commit_requested, wip_requested: manifest.git.wip_requested })
+    emit('checkpoint.saved', {
+      id: newId,
+      note: o.note,
+      trigger: manifest.trigger,
+      task: manifest.task,
+      sha256: manifest.sha256,
+      commit_requested: manifest.git.commit_requested,
+      wip_requested: manifest.git.wip_requested,
+    })
     return newId
   })
   let res = { commit: null, wip_commit: null, error: null }
@@ -448,11 +536,19 @@ export function manifestProblems(ctx, id, opts = {}) {
     return { manifest: null, problems }
   }
   if (m.sha256 !== manifestHash(m)) problems.push({ code: 'checkpoint_hash_mismatch', detail: `${id} 的清单内容与它记录的 sha256 不一致` })
-  if (m.id !== id) problems.push({ code: 'checkpoint_hash_mismatch', detail: `${id}.json 里的 id 是 ${JSON.stringify(m.id ?? null)}，与文件名不符（清单被改动，或被别的检查点的清单顶替）` })
+  if (m.id !== id)
+    problems.push({
+      code: 'checkpoint_hash_mismatch',
+      detail: `${id}.json 里的 id 是 ${JSON.stringify(m.id ?? null)}，与文件名不符（清单被改动，或被别的检查点的清单顶替）`,
+    })
   if (Object.hasOwn(opts, 'recorded')) {
     const rec = opts.recorded
     if (!rec) problems.push({ code: 'checkpoint_hash_mismatch', detail: `事件日志里没有 ${id} 的保存记录，无从核对这份清单（可能是事件回滚之前留下的旧清单）` })
-    else if (rec.sha256 !== m.sha256) problems.push({ code: 'checkpoint_hash_mismatch', detail: `${id} 的清单 sha256 与事件里记录的不一致（事件记录 ${String(rec.sha256).slice(0, 12)}…，清单 ${String(m.sha256).slice(0, 12)}…）：清单在保存之后被改动或顶替` })
+    else if (rec.sha256 !== m.sha256)
+      problems.push({
+        code: 'checkpoint_hash_mismatch',
+        detail: `${id} 的清单 sha256 与事件里记录的不一致（事件记录 ${String(rec.sha256).slice(0, 12)}…，清单 ${String(m.sha256).slice(0, 12)}…）：清单在保存之后被改动或顶替`,
+      })
   }
   return { manifest: m, problems }
 }
@@ -507,7 +603,9 @@ export function assertFreshTarget(ctx, to) {
     let cur = path.resolve(x)
     const tail = []
     for (;;) {
-      try { return path.join(fs.realpathSync(cur), ...tail) } catch {}
+      try {
+        return path.join(fs.realpathSync(cur), ...tail)
+      } catch {}
       const up = path.dirname(cur)
       if (up === cur) return path.resolve(x)
       tail.unshift(path.basename(cur))
