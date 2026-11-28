@@ -16,12 +16,14 @@
     "gemini-lead": {
       "boot": "29924487",
       "files": [],
+      "finished_at": "2026-11-28T20:05:24.932Z",
       "heartbeat_at": "2026-11-28T19:43:06.694Z",
       "id": "gemini-lead",
       "registered_at": "2026-11-28T18:59:37.746Z",
       "role": "lead",
       "session": "nosession",
-      "status": "active",
+      "status": "done",
+      "summary": "FRZ-03 结项",
       "task": "FRZ-03"
     },
     "lead-f2fa22a5": {
@@ -2358,12 +2360,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000172": {
+      "commit_requested": true,
+      "id": "CP-000172",
+      "note": "同步 FRZ-03 结项状态视图（FRZ-04 与 FRZ-09 转为就绪）",
+      "saved_at": "2026-11-28T20:05:25.557Z",
+      "seq": 2841,
+      "sha256": "fec7178e08df02cfef37c90cc925111a941d75ed94d6d5167594437fc9233c86",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 171,
+    "CP": 172,
     "TR": 124
   },
   "db": {
@@ -2396,7 +2410,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "1b1b39cc8b61bb4c10868d2eecf87e35b21e3851c545252877cb965fb6377265",
+  "head": "7df74862a139488b985ab2eb2e59bc71523ffde6c5e28bdf7b202a84d9fa4a8b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17213,7 +17227,7 @@
     }
   },
   "schema": 1,
-  "seq": 2838,
+  "seq": 2841,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17879,6 +17893,8 @@
     "FRZ-03": {
       "accept": "基线脚本的 17 项断言在 PGlite 与真实 PostgreSQL 18 上都通过；迁移器的失败回滚、防篡改有测试",
       "attempts": 4,
+      "checkpoint": "CP-000171",
+      "completed_at": "2026-11-28T20:05:24.796Z",
       "created_at": "2026-11-25T18:37:04.122Z",
       "deps": [
         "FRZ-01"
@@ -17923,9 +17939,9 @@
       ],
       "passed_at": "2026-11-28T20:05:24.195Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）",
-      "updated_at": "2026-11-28T20:05:24.195Z"
+      "updated_at": "2026-11-28T20:05:24.796Z"
     },
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
