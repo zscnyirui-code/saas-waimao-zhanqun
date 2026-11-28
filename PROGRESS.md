@@ -10,8 +10,7 @@
 | 等待依赖 | 76 |
 | 进行中 | 4 |
 | 外部阻塞 | 1 |
-| 已通过 | 1 |
-| 已完成 | 17 |
+| 已完成 | 18 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 0。
 
@@ -19,6 +18,8 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000064 | 2026-11-28T05:03:12.560Z | manual |  | 完成第十三批收官编排包 packages/orchestration（A3/A7/H7/CH-1..CH-7）并通过全仓 46/46 pnpm accept 统一门禁 |
+| CP-000063 | 2026-11-28T05:00:14.667Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000062 | 2026-11-27T22:54:51.153Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000061 | 2026-11-27T22:52:21.478Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000060 | 2026-11-27T22:46:49.757Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -27,8 +28,6 @@
 | CP-000057 | 2026-11-27T22:33:43.564Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000056 | 2026-11-27T22:32:10.889Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000055 | 2026-11-27T22:31:56.050Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000054 | 2026-11-27T22:29:33.108Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000053 | 2026-11-27T22:29:01.495Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 

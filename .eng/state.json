@@ -1017,12 +1017,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000065": {
+      "commit_requested": true,
+      "id": "CP-000065",
+      "note": "归档 PKG-13 完成状态并同步全仓交接视图",
+      "saved_at": "2026-11-28T05:03:13.290Z",
+      "seq": 855,
+      "sha256": "703d9657bf787f3620cb57a8375c18339de526af32b83ca21fc6843f43dce771",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 64,
+    "CP": 65,
     "TR": 74
   },
   "db": {
@@ -1055,7 +1067,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "01566365429e7ea31f1e4cef94e1a451dbc8131842d424522ae771903b4dcd89",
+  "head": "7434e2a27dd8855f859e9cb4c4ed80b2c17b29dc83f3c6a432a80b45aa6dbaa9",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10845,7 +10857,7 @@
     }
   },
   "schema": 1,
-  "seq": 853,
+  "seq": 855,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -14253,6 +14265,8 @@
     },
     "PKG-13": {
       "attempts": 1,
+      "checkpoint": "CP-000064",
+      "completed_at": "2026-11-28T05:03:12.883Z",
       "created_at": "2026-11-27T22:43:23.783Z",
       "deps": [],
       "evidence": [
@@ -14267,9 +14281,9 @@
       "notes": [],
       "passed_at": "2026-11-28T04:59:49.449Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十三批：packages/orchestration（A3 自助开通向导、A7 一键诊断与帮助支持、H7 经营助手 RBAC/确认卡及 CH-1..CH-7 七条主链路端到端真实联调）",
-      "updated_at": "2026-11-28T04:59:49.449Z"
+      "updated_at": "2026-11-28T05:03:12.883Z"
     }
   },
   "tests": {
