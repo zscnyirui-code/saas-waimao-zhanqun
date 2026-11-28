@@ -33,12 +33,14 @@
     "lead-f721b41f": {
       "boot": "29924487",
       "files": [],
+      "finished_at": "2026-11-28T15:52:45.018Z",
       "heartbeat_at": "2026-11-28T15:34:42.180Z",
       "id": "lead-f721b41f",
       "registered_at": "2026-11-28T15:34:42.180Z",
       "role": "lead",
       "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
-      "status": "active",
+      "status": "done",
+      "summary": "FRZ-08 收口：accept 执行各包自己的 test 脚本，三个包脚本修正，B-001 解除，交接规则精简",
       "task": "FRZ-08"
     }
   },
@@ -1918,12 +1920,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000139": {
+      "commit_requested": true,
+      "id": "CP-000139",
+      "note": "同步 FRZ-08 结项状态视图（M-J3 转为就绪）",
+      "saved_at": "2026-11-28T15:52:54.545Z",
+      "seq": 2723,
+      "sha256": "54d43855c2f62f24b1786232048e49c9e3f1be636235cff31eb358cbae9a52e7",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 138,
+    "CP": 139,
     "TR": 104
   },
   "db": {
@@ -1956,7 +1970,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "9ee995336106a1ff72fbfd7aae0b5922ae3d5cfd68ea8243c5fe25a1198644b3",
+  "head": "2492da28aadb8067935aa4646bd2a635eb125f3b584cb1220e9122cf06b122e9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -16773,7 +16787,7 @@
     }
   },
   "schema": 1,
-  "seq": 2720,
+  "seq": 2723,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17521,6 +17535,8 @@
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
       "attempts": 3,
+      "checkpoint": "CP-000138",
+      "completed_at": "2026-11-28T15:52:36.738Z",
       "created_at": "2026-11-25T18:37:04.217Z",
       "deps": [
         "FRZ-01"
@@ -17567,9 +17583,9 @@
       ],
       "passed_at": "2026-11-28T15:51:40.321Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-28T15:51:40.321Z"
+      "updated_at": "2026-11-28T15:52:36.738Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
