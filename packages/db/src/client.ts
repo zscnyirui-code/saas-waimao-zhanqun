@@ -79,7 +79,8 @@ export function createDb(driver: Driver, opts: CreateDbOptions = {}): Db {
           await q.query(
             `SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true),
                     set_config('app.staff_id', $3, true), set_config('app.access_reason', $4, true),
-                    set_config('search_path', 'public, pg_temp', true)`,
+                    set_config('search_path', 'public, pg_temp', true),
+                    set_config('row_security', 'on', true)`,
             [settings.tenantId ?? '', settings.userId ?? '', settings.staffId ?? '', settings.reason ?? ''],
           )
           // q 在事务结束时由驱动置为失效，tx 带出回调之后再用会直接报错

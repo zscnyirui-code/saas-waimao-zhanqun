@@ -51,10 +51,21 @@ export interface LoginPasswordPlan {
 /** 本机档位认的主机名：回环地址。另外，以 / 开头的主机是 Unix 套接字所在的目录，同样算本机 */
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '::1'])
 
+/** 剥离单个主机标记的外层方括号（[...]) 与可选的 :port 后缀，同时保留 IPv6（如 ::1）与 Unix 套接字路径（以 / 开头） */
+function normalizeHostToken(raw: string): string {
+  const h = raw.trim()
+  if (!h || h.startsWith('/')) return h
+  const bracketed = /^\[([^\]]+)\](?::\d+)?$/.exec(h)
+  if (bracketed) return bracketed[1] as string
+  const hostPort = /^([^:]+):\d+$/.exec(h)
+  if (hostPort) return hostPort[1] as string
+  return h.replace(/^\[(.*)\]$/, '$1')
+}
+
 /**
- * 连接串最终连向的主机，按 node-postgres（pg-connection-string）的规则解析：URL 的 ?host= 参数优先，其次是 URL 里的主机名
- * （%2F 编码的路径就是 Unix 套接字目录）；都没写时 node-postgres 取 PGHOST，再没有就是 localhost。整串以 / 开头的是套接字目录。
- * libpq 的多主机写法（逗号分隔）拆开逐个返回。认不出的写法返回 null。
+ * 连接串最终连向的主机，按 node-postgres（pg-connection-string）的规则解析：URL 的 ?host= 参数优先（含重复 ?host=），
+ * 其次是 URL 里的主机名（%2F 编码的路径就是 Unix 套接字目录）；都没写时 node-postgres 取 PGHOST，再没有就是 localhost。
+ * 整串以 / 开头的是套接字目录。libpq 的多主机写法（逗号分隔）拆开逐个返回。认不出的写法返回 null。
  */
 export function connectionHosts(url: string, env: Readonly<Record<string, string | undefined>> = {}): string[] | null {
   if (url.startsWith('/')) return [url.split(' ')[0] as string]
@@ -73,18 +84,28 @@ export function connectionHosts(url: string, env: Readonly<Record<string, string
   }
   if (u.protocol === 'socket:') return [decodeURI(u.pathname)]
   if (u.protocol !== 'postgres:' && u.protocol !== 'postgresql:') return null
-  let host = u.searchParams.get('host') ?? ''
-  if (!host && !noHost) {
-    try {
-      host = decodeURIComponent(u.hostname)
-    } catch {
-      return null
+  const queryHosts = u.searchParams
+    .getAll('host')
+    .map((h) => h.trim())
+    .filter(Boolean)
+  let rawHosts: string[]
+  if (queryHosts.length > 0) {
+    rawHosts = queryHosts
+  } else {
+    let host = ''
+    if (!noHost) {
+      try {
+        host = decodeURIComponent(u.hostname)
+      } catch {
+        return null
+      }
     }
+    if (!host) host = env.PGHOST || 'localhost'
+    rawHosts = [host]
   }
-  if (!host) host = env.PGHOST || 'localhost'
-  return host
-    .split(',')
-    .map((h) => h.trim().replace(/^\[(.*)\]$/, '$1'))
+  return rawHosts
+    .flatMap((part) => part.split(','))
+    .map(normalizeHostToken)
     .filter(Boolean)
 }
 
@@ -119,7 +140,9 @@ export function planLoginPasswords(env: Readonly<Record<string, string | undefin
     const pw = env[name]
     if (!pw) continue
     if (role === 'app_login' && !local) {
-      throw new Error(`APP_PROFILE=${env.APP_PROFILE ?? '（未设置）'} 时不能给 app_login 设口令（它只给本机开发和测试用，本机请显式设 APP_PROFILE=local）；请去掉 ${name}`)
+      throw new Error(
+        `APP_PROFILE=${env.APP_PROFILE ?? '（未设置）'} 时不能给 app_login 设口令（它只给本机开发和测试用，本机请显式设 APP_PROFILE=local）；请去掉 ${name}`,
+      )
     }
     set.push([role, pw])
   }

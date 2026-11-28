@@ -39,6 +39,8 @@ interface Identity {
   other_deps: string[] | null
   presets: string[] | null
   lc_messages: string | null
+  row_security: string | null
+  session_replication_role: string | null
 }
 
 /** 报错里最多列出几个对象（库所有者拥有几百个对象，全列出来没法读） */
@@ -54,8 +56,26 @@ const listed = (items: string[]): string => `[${items.slice(0, LIST_LIMIT).join(
  *     同样作用于登录角色）：不许有 app.* 键和 PRESET_FORBIDDEN 里的键，别的放行（例如运维给整个库设的 statement_timeout、TimeZone）。
  * 键名不区分大小写比较（PostgreSQL 的参数名本来就不区分）。报错只列键名，不列值。
  */
-const LOGIN_PRESET_ALLOWED = ['statement_timeout', 'lock_timeout', 'idle_in_transaction_session_timeout', 'idle_session_timeout', 'transaction_timeout', 'work_mem', 'application_name', 'jit'] as const
-const PRESET_FORBIDDEN = ['role', 'session_authorization', 'search_path', 'session_replication_role', 'row_security', 'default_transaction_read_only', 'default_transaction_isolation'] as const
+const LOGIN_PRESET_ALLOWED = [
+  'statement_timeout',
+  'lock_timeout',
+  'idle_in_transaction_session_timeout',
+  'idle_session_timeout',
+  'transaction_timeout',
+  'work_mem',
+  'application_name',
+  'jit',
+] as const
+const PRESET_FORBIDDEN = [
+  'role',
+  'session_authorization',
+  'search_path',
+  'session_replication_role',
+  'row_security',
+  'default_transaction_read_only',
+  'default_transaction_isolation',
+  'default_transaction_deferrable',
+] as const
 const sqlList = (items: readonly string[]): string => items.map((s) => `'${s}'`).join(', ')
 
 /**
@@ -141,7 +161,9 @@ export async function assertAppIdentity(pool: { query: (sql: string) => Promise<
                   OR (s.setrole = 0 AND s.setdatabase IN (0, (SELECT oid FROM db))
                       AND (pg_catalog.lower(pg_catalog.split_part(c.cfg, '=', 1)) LIKE 'app.%'
                            OR pg_catalog.lower(pg_catalog.split_part(c.cfg, '=', 1)) IN (${sqlList(PRESET_FORBIDDEN)})))) p) AS presets,
-           pg_catalog.current_setting('lc_messages') AS lc_messages
+           pg_catalog.current_setting('lc_messages') AS lc_messages,
+           pg_catalog.current_setting('row_security') AS row_security,
+           pg_catalog.current_setting('session_replication_role') AS session_replication_role
     FROM pg_catalog.pg_roles r WHERE r.rolname = session_user`)
   const id = r.rows[0] as Identity | undefined
   if (!id) throw new Error('读不到数据库连接的身份')
@@ -159,9 +181,11 @@ export async function assertAppIdentity(pool: { query: (sql: string) => Promise<
   if (id.owns_tables > 0) problems.push(`拥有 ${id.owns_tables} 张表（多半是库所有者的连接串）`)
   if (id.owns_other > 0) problems.push(`拥有 ${id.owns_other} 个函数、模式、类型或数据库`)
   if (id.direct_grants > 0) problems.push('被直接授予了表权限')
-  if ((id.other_deps ?? []).length > 0) problems.push(`拥有或被直接授权的对象 ${listed(id.other_deps ?? [])}（登录角色不能拥有任何对象；直接授权只放行当前数据库上的 CONNECT 与 TEMPORARY）`)
+  if ((id.other_deps ?? []).length > 0)
+    problems.push(`拥有或被直接授权的对象 ${listed(id.other_deps ?? [])}（登录角色不能拥有任何对象；直接授权只放行当前数据库上的 CONNECT 与 TEMPORARY）`)
   const actual = [...(id.member_of ?? [])].sort()
-  if (expected.join(',') !== actual.join(',')) problems.push(`可切换的角色（按成员关系闭包算，含只能继承、不能切换的）是 [${actual.join(', ')}]，这类进程应当是 [${expected.join(', ')}]`)
+  if (expected.join(',') !== actual.join(','))
+    problems.push(`可切换的角色（按成员关系闭包算，含只能继承、不能切换的）是 [${actual.join(', ')}]，这类进程应当是 [${expected.join(', ')}]`)
   else if ((id.not_settable ?? []).length > 0) problems.push(`切不到 [${(id.not_settable ?? []).join(', ')}]`)
   if ((id.presets ?? []).length > 0) {
     problems.push(
@@ -169,8 +193,16 @@ export async function assertAppIdentity(pool: { query: (sql: string) => Promise<
     )
   }
   const lc = String(id.lc_messages ?? '')
-  if (!ENGLISH_MESSAGES_RE.test(lc)) problems.push(`服务器消息语言 lc_messages 是 '${lc}'，不是英文：提交结果的分类要靠英文的严重级别，请在服务器配置里设 lc_messages = 'C'`)
-  if (problems.length) throw new Error(`数据库连接身份 ${id.login} 不能用于 ${entry} 进程：${problems.join('；')}。应用要用登录角色 ${DB_ENTRIES[entry].login} 的连接串（DATABASE_URL）。`)
+  if (!ENGLISH_MESSAGES_RE.test(lc))
+    problems.push(`服务器消息语言 lc_messages 是 '${lc}'，不是英文：提交结果的分类要靠英文的严重级别，请在服务器配置里设 lc_messages = 'C'`)
+  const rowSecurity = String(id.row_security ?? '')
+  if (rowSecurity.toLowerCase() !== 'on') problems.push(`当前会话的 row_security 是 '${rowSecurity}'（必须为 'on'）`)
+  const replRole = String(id.session_replication_role ?? '')
+  if (replRole.toLowerCase() !== 'origin') problems.push(`当前会话的 session_replication_role 是 '${replRole}'（必须为 'origin'）`)
+  if (problems.length)
+    throw new Error(
+      `数据库连接身份 ${id.login} 不能用于 ${entry} 进程：${problems.join('；')}。应用要用登录角色 ${DB_ENTRIES[entry].login} 的连接串（DATABASE_URL）。`,
+    )
 }
 
 export interface ConnectOptions {
@@ -182,7 +214,8 @@ export interface ConnectOptions {
 export async function connectFromEnv(opts: ConnectOptions): Promise<Db> {
   const env = opts.env ?? process.env
   // 全功能入口能切到全部三个行级安全角色，只给本机开发和测试用；线上每类进程只用自己的入口
-  if (opts.entry === 'all' && env.APP_PROFILE !== 'local') throw new Error(`全功能入口 all 只在 APP_PROFILE=local 时可用（现在是 ${env.APP_PROFILE ?? '未设置'}）；应用进程请用 edge、admin、ops 或 worker`)
+  if (opts.entry === 'all' && env.APP_PROFILE !== 'local')
+    throw new Error(`全功能入口 all 只在 APP_PROFILE=local 时可用（现在是 ${env.APP_PROFILE ?? '未设置'}）；应用进程请用 edge、admin、ops 或 worker`)
   const url = env.DATABASE_URL
   if (!url) throw new Error('缺少 DATABASE_URL（应用登录角色的连接串；迁移用的是另一个变量 DATABASE_OWNER_URL）')
   const pool = createPgPool({

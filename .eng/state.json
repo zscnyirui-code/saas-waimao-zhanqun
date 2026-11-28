@@ -16,15 +16,13 @@
     "gemini-lead": {
       "boot": "29924487",
       "files": [],
-      "finished_at": "2026-11-28T19:43:05.953Z",
-      "heartbeat_at": "2026-11-28T19:38:47.844Z",
+      "heartbeat_at": "2026-11-28T19:43:06.694Z",
       "id": "gemini-lead",
       "registered_at": "2026-11-28T18:59:37.746Z",
       "role": "lead",
       "session": "nosession",
-      "status": "done",
-      "summary": "ENG-01..04, 06..08 全部收口",
-      "task": "ENG-08"
+      "status": "active",
+      "task": "FRZ-03"
     },
     "lead-f2fa22a5": {
       "accept": "基线断言在 PGlite 与真实 PostgreSQL 18 上通过",
@@ -2288,13 +2286,85 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000166": {
+      "commit_requested": false,
+      "id": "CP-000166",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:45:51.036Z",
+      "seq": 2827,
+      "sha256": "f006ecc167419ae83fd7810cb30a910b77aaa2596d953d7ec5f67c30d74b2200",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000167": {
+      "commit_requested": false,
+      "id": "CP-000167",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:53:39.638Z",
+      "seq": 2828,
+      "sha256": "f4174c115ce7fe3b391c4d24a30eae18ee643c899a8b6767b9e30e5264f4dd06",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000168": {
+      "commit_requested": false,
+      "id": "CP-000168",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:56:17.120Z",
+      "seq": 2829,
+      "sha256": "07e9e4e5821cddd35f7c5c7b19155547dbe2651ec2a687eb63204a1f90ff245a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000169": {
+      "commit_requested": false,
+      "id": "CP-000169",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:58:00.164Z",
+      "seq": 2830,
+      "sha256": "86206bd068e3cb411c73e31856f310e85059822805326569f276143bfd7ae4e7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000170": {
+      "commit_requested": false,
+      "id": "CP-000170",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T20:01:48.152Z",
+      "seq": 2832,
+      "sha256": "200e5a59da476b82ecf41d8334c9b9ada3d3f58574cdfe9e3deb478493d6d282",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000171": {
+      "commit_requested": true,
+      "id": "CP-000171",
+      "note": "FRZ-03 收口：跨模型安全审查加固与 pglite/bridge/真实 PostgreSQL 18.7 全量通过（解锁 FRZ-04 与 FRZ-09）",
+      "saved_at": "2026-11-28T20:05:24.449Z",
+      "seq": 2838,
+      "sha256": "79267001f468c9af5b773244995daf08bf65e93b28b120c04bb45554627115e9",
+      "task": "FRZ-03",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 165,
-    "TR": 119
+    "CP": 171,
+    "TR": 124
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -2326,7 +2396,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "ece2bf38ebb25b817250ad5f865b34f83e7e535769caaf2f8e48c7366b57b486",
+  "head": "1b1b39cc8b61bb4c10868d2eecf87e35b21e3851c545252877cb965fb6377265",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17143,7 +17213,7 @@
     }
   },
   "schema": 1,
-  "seq": 2821,
+  "seq": 2838,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17808,7 +17878,7 @@
     },
     "FRZ-03": {
       "accept": "基线脚本的 17 项断言在 PGlite 与真实 PostgreSQL 18 上都通过；迁移器的失败回滚、防篡改有测试",
-      "attempts": 3,
+      "attempts": 4,
       "created_at": "2026-11-25T18:37:04.122Z",
       "deps": [
         "FRZ-01"
@@ -17826,26 +17896,36 @@
         "TR-000033",
         "TR-000041",
         "TR-000042",
-        "TR-000043"
+        "TR-000043",
+        "TR-000120",
+        "TR-000121",
+        "TR-000122",
+        "TR-000123",
+        "TR-000124"
       ],
       "fps": [],
       "id": "FRZ-03",
-      "in_progress_since": "2026-11-25T22:42:55.760Z",
+      "in_progress_since": "2026-11-28T19:43:06.791Z",
       "kind": "freeze",
-      "last_claimed_by": "lead-f2fa22a5",
+      "last_claimed_by": "gemini-lead",
       "module": "J1",
       "notes": [
         {
           "actor": "gemini",
           "text": "Gemini 核查（2026-11-27）：第六轮在沙盒双引擎（PGlite/Bridge）与 tsc 全通过；已核对 testing.ts 通过模板库咨询锁与 drainSessions 无 FORCE 删库根治 frz03-r5-real.log 两项报错。仍待沙盒外运行 with-db-env.mjs --real 复验，并将在 FRZ-04 整合时处理 app.buyer_token 等遗留项（见 docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md）。",
           "ts": "2026-11-27T20:02:13.353Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "完成第六轮 J2-04 安全审查（docs/engineering/reviews/FRZ-03-cross-review.md）与两项参数/运行期防御加固（21/21 锁定测试），在 pglite（TR-000120）、bridge（TR-000121）及隔离临时 PostgreSQL 18.7（基线 TR-000122 + 全量 64 份迁移 309 passed TR-000123）与全仓统一验收 78/78（TR-000124）全部通过。",
+          "ts": "2026-11-28T20:05:23.882Z"
         }
       ],
+      "passed_at": "2026-11-28T20:05:24.195Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）",
-      "updated_at": "2026-11-28T08:40:51.837Z"
+      "updated_at": "2026-11-28T20:05:24.195Z"
     },
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
@@ -17886,9 +17966,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T20:05:24.195Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -18090,9 +18170,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T20:05:24.195Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -23351,6 +23431,86 @@
       "started_at": "2026-11-28T19:38:47.976Z",
       "suite": "accept",
       "task": "ENG-08",
+      "worktree": "."
+    },
+    "TR-000120": {
+      "cmd": "sh -c \"PLATFORM_DB_ONLY_RANGE=0001-0006 TEST_DB=pglite pnpm --filter @platform/db run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9882,
+      "exit_code": 0,
+      "git_head": "857e9bf383669736556cce4ca3e19157a28ea810",
+      "id": "TR-000120",
+      "log": "evidence/TR-000120.log",
+      "recorded_at": "2026-11-28T19:44:21.924Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:44:12.014Z",
+      "suite": "db-pglite-r6",
+      "task": "FRZ-03",
+      "worktree": "."
+    },
+    "TR-000121": {
+      "cmd": "sh -c \"PLATFORM_DB_ONLY_RANGE=0001-0006 TEST_DB=bridge pnpm --filter @platform/db run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 10462,
+      "exit_code": 0,
+      "git_head": "857e9bf383669736556cce4ca3e19157a28ea810",
+      "id": "TR-000121",
+      "log": "evidence/TR-000121.log",
+      "recorded_at": "2026-11-28T19:44:32.575Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:44:22.091Z",
+      "suite": "db-bridge-r6",
+      "task": "FRZ-03",
+      "worktree": "."
+    },
+    "TR-000122": {
+      "cmd": "sh -c \"PLATFORM_DB_ONLY_RANGE=0001-0006 node /Users/shao/.gemini/antigravity/brain/75a6bf1e-44d6-41cc-b37e-2246eafc4019/scratch/run-ephemeral-pg18.mjs -- pnpm --filter @platform/db run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9283,
+      "exit_code": 0,
+      "git_head": "857e9bf383669736556cce4ca3e19157a28ea810",
+      "id": "TR-000122",
+      "log": "evidence/TR-000122.log",
+      "recorded_at": "2026-11-28T19:45:11.892Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:45:02.582Z",
+      "suite": "db-real-pg18-r6",
+      "task": "FRZ-03",
+      "worktree": "."
+    },
+    "TR-000123": {
+      "cmd": "node /Users/shao/.gemini/antigravity/brain/75a6bf1e-44d6-41cc-b37e-2246eafc4019/scratch/run-ephemeral-pg18.mjs -- pnpm --filter @platform/db run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 28781,
+      "exit_code": 0,
+      "git_head": "857e9bf383669736556cce4ca3e19157a28ea810",
+      "id": "TR-000123",
+      "log": "evidence/TR-000123.log",
+      "recorded_at": "2026-11-28T20:01:21.512Z",
+      "result": "pass",
+      "started_at": "2026-11-28T20:00:52.707Z",
+      "suite": "db-real-pg18-full",
+      "task": "FRZ-03",
+      "worktree": "."
+    },
+    "TR-000124": {
+      "cmd": "pnpm accept",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 196598,
+      "exit_code": 0,
+      "git_head": "857e9bf383669736556cce4ca3e19157a28ea810",
+      "id": "TR-000124",
+      "log": "evidence/TR-000124.log",
+      "recorded_at": "2026-11-28T20:04:38.285Z",
+      "result": "pass",
+      "started_at": "2026-11-28T20:01:21.666Z",
+      "suite": "accept",
+      "task": "FRZ-03",
       "worktree": "."
     }
   }
