@@ -84,8 +84,21 @@
 | micromamba 2.10.0（`.tools/bin/micromamba`） | `github.com/mamba-org/micromamba-releases` 官方发布页 | 15.6 MB | SHA-256 与发布页公布的一致：`c547639f…670c4c01` |
 | PostgreSQL 18.7 + pgvector 0.8.6（`.tools/pg`） | conda-forge（`conda.anaconda.org`），arm64 原生 | 约 220 MB（含依赖） | 由 micromamba 按包哈希校验 |
 | Node 依赖（`node_modules`、`.tools/pnpm-store`） | `registry.npmjs.org` | 见 `pnpm-lock.yaml` | 锁文件带完整性哈希；只装发布满 14 天的版本 |
+| GitHub CLI 2.104.0（`.tools/bin/gh`，2026-11-28） | `github.com/cli/cli` 官方发布页，arm64 | 约 50 MB | SHA-256 与发布页的 `gh_2.104.0_checksums.txt` 一致；选发布满 14 天的版本 |
 
-没有做任何系统级安装，没有用过管理员权限，没有改过全局配置。
+没有做任何系统级安装，没有用过管理员权限，没有改过全局 Git 配置。
+
+### 云端仓库与自动推送（2026-11-28 所有者批准）
+
+| 项目 | 现状 |
+|---|---|
+| 远端 | `origin` = `https://github.com/zscnyirui-code/saas-waimao-zhanqun.git`，**私有** |
+| 登录 | `gh auth login --web`（设备码），账号 `zscnyirui-code`，令牌在 macOS 钥匙串，权限 `repo`、`read:org`、`gist`。沙盒内读不到钥匙串，用 `gh` 和推送都要在沙盒外 |
+| 凭据 | 只写在本仓库的 `.git/config`：`credential.https://github.com.helper = !…/.tools/bin/gh auth git-credential`；全局 Git 配置未改 |
+| 自动推送 | LaunchAgent `local.trade-platform.autopush`（`~/Library/LaunchAgents/local.trade-platform.autopush.plist`），登录后先跑一次，之后每 10 分钟运行 `tools/dev/autopush.sh`：快进推送 `main`、`cp/*` 标签与 `refs/eng/wip/*`，远端分叉时只记日志、不强推 |
+| 日志 | `.eng/runtime/autopush.log`（只记推送了什么和失败原因），`.eng/runtime/autopush.stderr.log` |
+| 停用 | `launchctl bootout gui/$(id -u)/local.trade-platform.autopush`，再删除上面的 plist |
+| 不在云端的 | 未提交的改动、`.tools/`、`.data/`（数据库）、`.backups/`、`.eng/runtime/`；所以 B-003（独立于本机磁盘的备份）只解决了“已提交历史”这一部分 |
 
 ## 6. 资源规划
 
