@@ -72,6 +72,8 @@
 - 字段加密的实现与密钥轮换（I6）。
 - 外部渗透测试（方案决策 56：公开发布前做，见 `BLOCKERS.md`）。
 
-## 5. 发现问题怎么办
+## 5. 发现问题怎么办与标准事件响应手册（I6-11）
+
+生产五类高危安全与可用性事件的标准化止血、取证与监管报告流程见 [标准事件响应操作手册（Runbooks）](engineering/runbooks/README.md)。
 
 安全相关的发现写进工程状态：能马上修的记在对应任务上（`node tools/eng/cli.mjs task note <ID> --text "…"`），要所有者或外部条件才能解决的登记成阻塞项（`node tools/eng/cli.mjs blocker add --title "…" --kind other`）。修复时先写能复现它的测试。独立审查的结论和处理结果记在对应任务的证据里。

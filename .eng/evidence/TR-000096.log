@@ -1,0 +1,32 @@
+Scope: 3 of 35 workspace projects
+packages/ai-gateway test$ vitest run
+packages/site-engine test$ vitest run
+apps/parser test$ vitest run
+packages/ai-gateway test: [1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/ai-gateway[39m
+packages/site-engine test: [1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/site-engine[39m
+apps/parser test: [1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/apps/parser[39m
+packages/ai-gateway test:  [32m✓[39m tests/h4-retrieval.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+packages/ai-gateway test:  [32m✓[39m tests/h3-prompts-eval.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+packages/ai-gateway test:  [32m✓[39m tests/routing-and-redaction.test.ts [2m([22m[2m102 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+packages/ai-gateway test:  [32m✓[39m tests/gateway.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+apps/parser test:  [32m✓[39m tests/pkg36-async-ocr-pipeline.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+packages/site-engine test:  [32m✓[39m tests/pkg36-domain-mail-batch-glossary.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+packages/site-engine test:  [32m✓[39m tests/pkg31-release-and-ai-builder.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+apps/parser test:  [32m✓[39m tests/parser.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+apps/parser test: [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+apps/parser test: [2m      Tests [22m [1m[32m24 passed[39m[22m[90m (24)[39m
+apps/parser test: [2m   Start at [22m 07:23:59
+apps/parser test: [2m   Duration [22m 387ms[2m (import 69%, transform 25%, tests 5%, worker 1%)[22m
+packages/ai-gateway test:  [32m✓[39m tests/pkg36-streaming-batch-onboarding.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+packages/ai-gateway test: [2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+packages/ai-gateway test: [2m      Tests [22m [1m[32m148 passed[39m[22m[90m (148)[39m
+packages/ai-gateway test: [2m   Start at [22m 07:23:59
+packages/ai-gateway test: [2m   Duration [22m 395ms[2m (import 62%, transform 20%, tests 15%, worker 3%)[22m
+packages/site-engine test:  [32m✓[39m tests/site-engine.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+apps/parser test: Done
+packages/site-engine test: [2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+packages/site-engine test: [2m      Tests [22m [1m[32m50 passed[39m[22m[90m (50)[39m
+packages/site-engine test: [2m   Start at [22m 07:23:59
+packages/site-engine test: [2m   Duration [22m 401ms[2m (import 55%, transform 30%, tests 13%, worker 2%)[22m
+packages/ai-gateway test: Done
+packages/site-engine test: Done

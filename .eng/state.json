@@ -1737,13 +1737,133 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000125": {
+      "commit_requested": false,
+      "id": "CP-000125",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T14:48:39.748Z",
+      "seq": 2602,
+      "sha256": "0d45c79ba8cf5528e1afbfc99c111eb0a3001e10b34af198fa629a3aee3f4d82",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000126": {
+      "commit_requested": false,
+      "id": "CP-000126",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:11:30.678Z",
+      "seq": 2611,
+      "sha256": "8e20419d6bf3d6f56842489b4834445d92a6b91479390286e0360deffa4b14ca",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000127": {
+      "commit_requested": false,
+      "id": "CP-000127",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:14:25.586Z",
+      "seq": 2612,
+      "sha256": "be552f379a4725342bbcb2990367dc7f1e58dfbe27aba81fa0e86bba661d523c",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000128": {
+      "commit_requested": false,
+      "id": "CP-000128",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T15:20:07.521Z",
+      "seq": 2613,
+      "sha256": "068c8f75616169d3b59d5527d2c1aa6d297f3da749e6a1c9e3dd8435de1f33aa",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000129": {
+      "commit_requested": false,
+      "id": "CP-000129",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:22:18.932Z",
+      "seq": 2617,
+      "sha256": "544635ec63d3e79c157b5e061a4094d847883ccc1804681d0a4e10fd6041efa1",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000130": {
+      "commit_requested": false,
+      "id": "CP-000130",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:23:51.525Z",
+      "seq": 2618,
+      "sha256": "9de7f4a90f8870e9ab03489c8bfe56a4c29509d396ab62107fa340ab0aca0276",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000131": {
+      "commit_requested": false,
+      "id": "CP-000131",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:24:06.015Z",
+      "seq": 2622,
+      "sha256": "f957a87b047cf0e9b4dd45e3d5efd7e675c26d5912301b65b681173e5e164d5d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000132": {
+      "commit_requested": false,
+      "id": "CP-000132",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:26:21.220Z",
+      "seq": 2626,
+      "sha256": "575c392dae92a8660ab1e12bc40425cb0647bf584f841110b088210ce83fc7dd",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000133": {
+      "commit_requested": false,
+      "id": "CP-000133",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:29:38.152Z",
+      "seq": 2696,
+      "sha256": "e879b4604415998a23cc529a31f7805f90134a60bc9e14b50473e63d5b3a2f19",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000134": {
+      "commit_requested": true,
+      "id": "CP-000134",
+      "note": "闭环交付 PKG-34..37（基线28张表100%真库SQL+RLS接通、2FA与税务发票、流式错峰网关、异步OCR、运营全景与5份Runbooks）并通过78/78步门禁",
+      "saved_at": "2026-11-28T15:32:56.850Z",
+      "seq": 2697,
+      "sha256": "1eff752bffd8fc354cb5cb45544924a71a8d56112408c78f13a8093683e00e0f",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 124,
-    "TR": 94
+    "CP": 134,
+    "TR": 98
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1775,7 +1895,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "fca3136857ab392dc631431f4bb664fc7ab6845127dde154175619ed1ef733bf",
+  "head": "f733d912d32114daec5e9a8555a1252ea93d4d4fbe9cb22b1e55e5e314c69fe0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -1848,26 +1968,28 @@
     },
     "A1-04": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000097"
       ],
       "id": "A1-04",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按浏览器语言与时区初始化租户区域偏好及登录地理记录",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-04",
       "tests": [
         "packages/tenancy/tests/tenancy.test.ts"
       ],
       "this_round": true,
       "title": "地区信号",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.367Z"
     },
     "A1-05": {
       "code": [
@@ -1894,26 +2016,28 @@
     },
     "A1-06": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000097"
       ],
       "id": "A1-06",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 仅 user_account 表 two_factor_enabled 字段与 store.ts twoFactorEnabled:false 布尔占位，无 TOTP/通行密钥绑定与核验代码",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-04",
       "tests": [
         "packages/tenancy/tests/tenancy.test.ts"
       ],
       "this_round": true,
       "title": "两步验证",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.421Z"
     },
     "A1-07": {
       "code": [
@@ -1940,40 +2064,44 @@
     },
     "A1-08": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000097"
       ],
       "id": "A1-08",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现 10 个一次性恢复码生成核销及所有者丢失第二因素后的 72 小时冷却申诉与全员通知",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-04",
       "tests": [
         "packages/tenancy/tests/tenancy.test.ts"
       ],
       "this_round": true,
       "title": "账号恢复",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.456Z"
     },
     "A1-09": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000098"
       ],
       "id": "A1-09",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] guards/c6-release-qa.ts 校验五份必签协议集合，但缺注册时按版本落库记录签署及重大更新重签拦截",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-04",
@@ -1982,44 +2110,48 @@
       ],
       "this_round": true,
       "title": "法律文件接受",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:27:59.809Z"
     },
     "A1-10": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000097"
       ],
       "id": "A1-10",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现内测邀请码开关、使用次数上限与到期时间校验",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-04",
       "tests": [
         "packages/tenancy/tests/tenancy.test.ts"
       ],
       "this_round": true,
       "title": "内测邀请码",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.491Z"
     },
     "A1-11": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000097"
       ],
       "id": "A1-11",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] auth-and-org.ts 实现连续 5 次错误锁定账号与 OTP 限流；缺新地区登录邮件提醒",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-04",
@@ -2028,7 +2160,7 @@
       ],
       "this_round": true,
       "title": "登录保护",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.519Z"
     },
     "A1-12": {
       "code": [
@@ -2101,26 +2233,28 @@
     },
     "A1-15": {
       "code": [
-        "packages/tenancy/src/auth-and-org.ts"
+        "packages/tenancy/src/auth-and-org.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000064"
+        "TR-000064",
+        "TR-000097"
       ],
       "id": "A1-15",
       "line": 1,
       "module": "A1",
       "module_name": "注册与登录",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现手机号短信验证码登录及按钱包扣费的短信回退通道（仅 wallet-types 预留 sms_otp 单价常量）",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-04",
       "tests": [
         "packages/tenancy/tests/tenancy.test.ts"
       ],
       "this_round": true,
       "title": "手机号登录",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.549Z"
     },
     "A2-01": {
       "code": [
@@ -2331,17 +2465,19 @@
     },
     "A3-01": {
       "code": [
-        "packages/orchestration/src/onboarding.ts"
+        "packages/orchestration/src/onboarding.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000074"
+        "TR-000074",
+        "TR-000098"
       ],
       "id": "A3-01",
       "line": 12,
       "module": "A3",
       "module_name": "自助开通向导",
-      "note": "[2026-11-28全量复核 A|DB=MEM|UI=NO|EXT=N/A] orchestration/onboarding.ts 实现 11 步固定向导状态机（选行业→传资料→确认事实→选主题→预览→质检→发布等）；缺前端向导页面",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-13",
@@ -2350,7 +2486,7 @@
       ],
       "this_round": true,
       "title": "步骤",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:27:59.841Z"
     },
     "A3-02": {
       "code": [
@@ -2561,26 +2697,28 @@
     },
     "A3-11": {
       "code": [
-        "packages/orchestration/src/onboarding.ts"
+        "packages/orchestration/src/onboarding.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000074"
+        "TR-000074",
+        "TR-000098"
       ],
       "id": "A3-11",
       "line": 12,
       "module": "A3",
       "module_name": "自助开通向导",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现发布后后台首页任务中心渐进清单（绑域名、补更多产品、企业验证、连社媒）",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-13",
       "tests": [
         "packages/orchestration/tests/orchestration.test.ts"
       ],
       "this_round": true,
       "title": "任务中心",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:27:59.872Z"
     },
     "A3-12": {
       "code": [
@@ -3113,26 +3251,28 @@
     },
     "A5-04": {
       "code": [
-        "packages/adapters/src/wallet-ledger.ts"
+        "packages/adapters/src/wallet-ledger.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000065"
+        "TR-000065",
+        "TR-000097"
       ],
       "id": "A5-04",
       "line": 2,
       "module": "A5",
       "module_name": "钱包与按量计费",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现带生效日期的公开价目表版本管理及上调价格提前 30 天通知机制",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-05",
       "tests": [
         "packages/adapters/tests/wallet-ledger.test.ts"
       ],
       "this_round": true,
       "title": "价目表",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.584Z"
     },
     "A5-05": {
       "code": [
@@ -3182,26 +3322,28 @@
     },
     "A5-07": {
       "code": [
-        "packages/adapters/src/wallet-ledger.ts"
+        "packages/adapters/src/wallet-ledger.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000065"
+        "TR-000065",
+        "TR-000097"
       ],
       "id": "A5-07",
       "line": 2,
       "module": "A5",
       "module_name": "钱包与按量计费",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现低于阈值自动扣卡充值、每月次数上限与连续失败转手动逻辑",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-05",
       "tests": [
         "packages/adapters/tests/wallet-ledger.test.ts"
       ],
       "this_round": true,
       "title": "自动充值",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.615Z"
     },
     "A5-08": {
       "code": [
@@ -3458,26 +3600,28 @@
     },
     "A5-19": {
       "code": [
-        "packages/adapters/src/wallet-ledger.ts"
+        "packages/adapters/src/wallet-ledger.ts",
+        "packages/tenancy/src/security-and-billing-pro.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000065"
+        "TR-000065",
+        "TR-000097"
       ],
       "id": "A5-19",
       "line": 2,
       "module": "A5",
       "module_name": "钱包与按量计费",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按马来西亚公司主体及税号信息开具正式充值发票/税务电子发票（仅 E4-06 有静态文案提示）",
+      "note": "PKG-35 已实现地区信号与新国家登录告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码与 72h 所有者申诉冷却、邀请码、短信 OTP 扣费、提前 30 天涨价价目表守卫、自动充值熔断及 MY(SST+MyInvois)/US 正式充值发票；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-05",
       "tests": [
         "packages/adapters/tests/wallet-ledger.test.ts"
       ],
       "this_round": true,
       "title": "发票与收据",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.652Z"
     },
     "A5-20": {
       "code": [],
@@ -3612,18 +3756,20 @@
     "A6-01": {
       "code": [
         "packages/crm-inquiries/src/spam-and-intake.ts",
-        "packages/crm-inquiries/src/notifications-hub-impl.ts"
+        "packages/crm-inquiries/src/notifications-hub-impl.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "A",
       "evidence": [
         "TR-000071",
-        "TR-000094"
+        "TR-000094",
+        "TR-000098"
       ],
       "id": "A6-01",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-10",
@@ -3632,7 +3778,7 @@
       ],
       "this_round": true,
       "title": "渠道",
-      "updated_at": "2026-11-28T14:37:12.436Z"
+      "updated_at": "2026-11-28T15:27:59.901Z"
     },
     "A6-02": {
       "code": [
@@ -4244,26 +4390,28 @@
     },
     "B1-07": {
       "code": [
-        "apps/parser/src/index.ts"
+        "apps/parser/src/index.ts",
+        "apps/parser/src/async-ocr-pipeline.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000067"
+        "TR-000067",
+        "TR-000096"
       ],
       "id": "B1-07",
       "line": 5,
       "module": "B1",
       "module_name": "资料进件与解析",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=N/A|EXT=SANDBOX] 未接入真实 PaddleOCR 识别扫描件/海报图片文字（仅类型预留）",
+      "note": "PKG-36 已实现排队中->解析中->部分完成/已完成/失败异步解析状态机、可插拔 OCR 接口与单页故障跳过继续机制；待接真实 PaddleOCR 容器与上传进度 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-07",
       "tests": [
         "apps/parser/tests/parser.test.ts"
       ],
       "this_round": true,
       "title": "文字识别",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.854Z"
     },
     "B1-08": {
       "code": [
@@ -4359,26 +4507,28 @@
     },
     "B1-12": {
       "code": [
-        "apps/parser/src/index.ts"
+        "apps/parser/src/index.ts",
+        "apps/parser/src/async-ocr-pipeline.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000067"
+        "TR-000067",
+        "TR-000096"
       ],
       "id": "B1-12",
       "line": 5,
       "module": "B1",
       "module_name": "资料进件与解析",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] upload-inspector.ts 直接硬编码 status:\"COMPLETED\"，未实现排队中→解析中→已完成/失败异步状态机与单页失败跳过继续机制",
+      "note": "PKG-36 已实现排队中->解析中->部分完成/已完成/失败异步解析状态机、可插拔 OCR 接口与单页故障跳过继续机制；待接真实 PaddleOCR 容器与上传进度 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-07",
       "tests": [
         "apps/parser/tests/parser.test.ts"
       ],
       "this_round": true,
       "title": "处理状态",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.884Z"
     },
     "B1-13": {
       "code": [
@@ -4776,18 +4926,20 @@
     "B3-01": {
       "code": [
         "packages/catalog-facts/src/pim-and-assets.ts",
-        "packages/catalog-facts/src/brand-profile-impl.ts"
+        "packages/catalog-facts/src/brand-profile-impl.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "B",
       "evidence": [
         "TR-000068",
-        "TR-000093"
+        "TR-000093",
+        "TR-000098"
       ],
       "id": "B3-01",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -4796,7 +4948,7 @@
       ],
       "this_round": true,
       "title": "公司档案",
-      "updated_at": "2026-11-28T14:37:11.320Z"
+      "updated_at": "2026-11-28T15:27:59.931Z"
     },
     "B3-02": {
       "code": [
@@ -4851,18 +5003,20 @@
     "B3-04": {
       "code": [
         "packages/catalog-facts/src/pim-and-assets.ts",
-        "packages/catalog-facts/src/brand-profile-impl.ts"
+        "packages/catalog-facts/src/brand-profile-impl.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "B",
       "evidence": [
         "TR-000068",
-        "TR-000093"
+        "TR-000093",
+        "TR-000098"
       ],
       "id": "B3-04",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -4871,7 +5025,7 @@
       ],
       "this_round": true,
       "title": "品牌标识",
-      "updated_at": "2026-11-28T14:37:11.400Z"
+      "updated_at": "2026-11-28T15:27:59.959Z"
     },
     "B3-05": {
       "code": [
@@ -4991,18 +5145,20 @@
     "B4-01": {
       "code": [
         "packages/catalog-facts/src/pim-and-assets.ts",
-        "packages/catalog-facts/src/pim-pro-impl.ts"
+        "packages/catalog-facts/src/pim-pro-impl.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "B",
       "evidence": [
         "TR-000068",
-        "TR-000093"
+        "TR-000093",
+        "TR-000098"
       ],
       "id": "B4-01",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -5011,21 +5167,23 @@
       ],
       "this_round": true,
       "title": "分类",
-      "updated_at": "2026-11-28T14:37:11.572Z"
+      "updated_at": "2026-11-28T15:27:59.987Z"
     },
     "B4-02": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000098"
       ],
       "id": "B4-02",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] pim-and-assets.ts upsertProduct 支持基础型号/状态/主图与关联素材，但缺行业属性组完整挂载、卖点、应用场景与说明书关联",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -5034,7 +5192,7 @@
       ],
       "this_round": true,
       "title": "产品主数据",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.016Z"
     },
     "B4-03": {
       "code": [
@@ -5311,17 +5469,19 @@
     },
     "B5-01": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000098"
       ],
       "id": "B5-01",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 A|DB=MEM|UI=NO|EXT=N/A] pim-and-assets.ts + editor-engine + f3-social-gates 强制标记素材来源（实拍/图库/AI）并在全链路拦截 AI 图作产品主图或工厂/证书实拍",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -5330,7 +5490,7 @@
       ],
       "this_round": true,
       "title": "素材来源标记",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.046Z"
     },
     "B5-02": {
       "code": [
@@ -5875,17 +6035,19 @@
     },
     "B7-01": {
       "code": [
-        "packages/catalog-facts/src/glossary.ts"
+        "packages/catalog-facts/src/glossary.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000098"
       ],
       "id": "B7-01",
       "line": 6,
       "module": "B7",
       "module_name": "术语库与翻译记忆",
-      "note": "[2026-11-28全量复核 A|DB=MEM|UI=NO|EXT=N/A] catalog-facts/glossary.ts 完整实现租户词库（行业种子导入、型号/品牌词锁定不翻、禁用词表）；缺后台词库管理 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -5894,7 +6056,7 @@
       ],
       "this_round": true,
       "title": "术语",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.077Z"
     },
     "B7-02": {
       "code": [
@@ -5967,26 +6129,28 @@
     },
     "B7-05": {
       "code": [
-        "packages/catalog-facts/src/glossary.ts"
+        "packages/catalog-facts/src/glossary.ts",
+        "packages/site-engine/src/domain-health-and-batch-patch.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000096"
       ],
       "id": "B7-05",
       "line": 6,
       "module": "B7",
       "module_name": "术语库与翻译记忆",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现词条修改后反向检索全站已发布页面与帖子中旧译文位置并列单供商户选择更新",
+      "note": "PKG-36 已实现跨多页批量改站预览与整批一键回退、DNS 漂移/SSL 临期/HTTPS 健康探测、旧域路径批量 301 映射、SPF/DKIM/DMARC 指引（营销强制独立子域+未验通回退代发域）及术语修改全站反向扫描；待补后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "变更联动",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.916Z"
     },
     "C1-01": {
       "code": [
@@ -7112,26 +7276,28 @@
     },
     "C4-05": {
       "code": [
-        "packages/site-engine/src/patch-and-seo.ts"
+        "packages/site-engine/src/patch-and-seo.ts",
+        "packages/site-engine/src/domain-health-and-batch-patch.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000096"
       ],
       "id": "C4-05",
       "line": 8,
       "module": "C4",
       "module_name": "AI 对话改站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现跨多页批量改站指令拆解、逐页汇总确认与整批一键回退机制",
+      "note": "PKG-36 已实现跨多页批量改站预览与整批一键回退、DNS 漂移/SSL 临期/HTTPS 健康探测、旧域路径批量 301 映射、SPF/DKIM/DMARC 指引（营销强制独立子域+未验通回退代发域）及术语修改全站反向扫描；待补后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "不能碰事实值",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.945Z"
     },
     "C4-06": {
       "code": [
@@ -8027,17 +8193,19 @@
     },
     "C8-02": {
       "code": [
-        "packages/site-engine/src/domains.ts"
+        "packages/site-engine/src/domains.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000098"
       ],
       "id": "C8-02",
       "line": 10,
       "module": "C8",
       "module_name": "域名与证书",
-      "note": "[2026-11-28全量复核 A|DB=MEM|UI=NO|EXT=SANDBOX] domains.ts requestCustomDomain 强制校验 T1 信任等级门槛与每租户自定义域名数量上限",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-09",
@@ -8046,7 +8214,7 @@
       ],
       "this_round": true,
       "title": "绑定自有域名",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.107Z"
     },
     "C8-03": {
       "code": [
@@ -8142,26 +8310,28 @@
     },
     "C8-07": {
       "code": [
-        "packages/site-engine/src/domains.ts"
+        "packages/site-engine/src/domains.ts",
+        "packages/site-engine/src/domain-health-and-batch-patch.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000096"
       ],
       "id": "C8-07",
       "line": 10,
       "module": "C8",
       "module_name": "域名与证书",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现持续监测 DNS 解析漂移/证书临期/HTTPS 异常并主动推送告警（仅 A7-03 支持手动点检）",
+      "note": "PKG-36 已实现跨多页批量改站预览与整批一键回退、DNS 漂移/SSL 临期/HTTPS 健康探测、旧域路径批量 301 映射、SPF/DKIM/DMARC 指引（营销强制独立子域+未验通回退代发域）及术语修改全站反向扫描；待补后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "主域与跳转",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.975Z"
     },
     "C8-08": {
       "code": [
@@ -8188,26 +8358,28 @@
     },
     "C8-09": {
       "code": [
-        "packages/site-engine/src/domains.ts"
+        "packages/site-engine/src/domains.ts",
+        "packages/site-engine/src/domain-health-and-batch-patch.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000096"
       ],
       "id": "C8-09",
       "line": 10,
       "module": "C8",
       "module_name": "域名与证书",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现换绑域名时抓出旧站路径清单、批量生成新旧路径映射表并保留旧域 301 跳转迁移工具",
+      "note": "PKG-36 已实现跨多页批量改站预览与整批一键回退、DNS 漂移/SSL 临期/HTTPS 健康探测、旧域路径批量 301 映射、SPF/DKIM/DMARC 指引（营销强制独立子域+未验通回退代发域）及术语修改全站反向扫描；待补后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "健康监控",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.003Z"
     },
     "C8-10": {
       "code": [
@@ -8257,49 +8429,53 @@
     },
     "C8-12": {
       "code": [
-        "packages/site-engine/src/domains.ts"
+        "packages/site-engine/src/domains.ts",
+        "packages/site-engine/src/domain-health-and-batch-patch.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000096"
       ],
       "id": "C8-12",
       "line": 10,
       "module": "C8",
       "module_name": "域名与证书",
-      "note": "[2026-11-28全量复核 D|DB=N/A|UI=N/A|EXT=N/A] 架构域名隔离约束（平台预览子域根域名与主品牌官网域名分开），代码中已使用独立配置项，待生产真实购置双域名落实",
+      "note": "PKG-36 已实现跨多页批量改站预览与整批一键回退、DNS 漂移/SSL 临期/HTTPS 健康探测、旧域路径批量 301 映射、SPF/DKIM/DMARC 指引（营销强制独立子域+未验通回退代发域）及术语修改全站反向扫描；待补后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "邮件解析",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.032Z"
     },
     "C8-13": {
       "code": [
-        "packages/site-engine/src/domains.ts"
+        "packages/site-engine/src/domains.ts",
+        "packages/site-engine/src/domain-health-and-batch-patch.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000096"
       ],
       "id": "C8-13",
       "line": 10,
       "module": "C8",
       "module_name": "域名与证书",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现引导商户为自有域名配置 SPF/DKIM/DMARC 发信认证及未配置时自动回退平台代发域名的双轨发信逻辑",
+      "note": "PKG-36 已实现跨多页批量改站预览与整批一键回退、DNS 漂移/SSL 临期/HTTPS 健康探测、旧域路径批量 301 映射、SPF/DKIM/DMARC 指引（营销强制独立子域+未验通回退代发域）及术语修改全站反向扫描；待补后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "企业邮箱指引",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.061Z"
     },
     "C9-01": {
       "code": [
@@ -8898,18 +9074,20 @@
     "D2-06": {
       "code": [
         "packages/crm-inquiries/src/inbox-and-reply.ts",
-        "packages/crm-inquiries/src/reply-assistant-impl.ts"
+        "packages/crm-inquiries/src/reply-assistant-impl.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "D",
       "evidence": [
         "TR-000071",
-        "TR-000094"
+        "TR-000094",
+        "TR-000098"
       ],
       "id": "D2-06",
       "line": 11,
       "module": "D2",
       "module_name": "询盘收件箱",
-      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-10",
@@ -8918,7 +9096,7 @@
       ],
       "this_round": true,
       "title": "内部协作",
-      "updated_at": "2026-11-28T14:37:12.661Z"
+      "updated_at": "2026-11-28T15:28:00.137Z"
     },
     "D2-07": {
       "code": [
@@ -10939,49 +11117,53 @@
     },
     "F1-04": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F1-04",
       "line": 15,
       "module": "F1",
       "module_name": "社媒账号连接",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现连接前各平台前置条件检查提示（如 IG 专业账号关联主页）及连接后发帖权限探针验证",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "前置检查",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.089Z"
     },
     "F1-05": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F1-05",
       "line": 15,
       "module": "F1",
       "module_name": "社媒账号连接",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 虽保存 tokenExpiresAtIso 并有闸门 7 accountHealthy 入参检查，但未实现自动巡检临期/受限账号并主动通知商户及暂停自动发布的监控器",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "健康监控",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.117Z"
     },
     "F1-06": {
       "code": [
@@ -11670,118 +11852,128 @@
     },
     "F4-01": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F4-01",
       "line": 16,
       "module": "F4",
       "module_name": "媒体制作",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未实现用程序排版引擎将品牌模板 + 实拍图 + 事实文字渲染导出为社媒图片文件的合成器",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "图文卡片",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.145Z"
     },
     "F4-02": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F4-02",
       "line": 16,
       "module": "F4",
       "module_name": "媒体制作",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未实现按平台自动裁剪渲染 1:1、4:5、9:16、16:9、2:3 五种比例图文卡片能力",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "多比例",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.172Z"
     },
     "F4-03": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F4-03",
       "line": 16,
       "module": "F4",
       "module_name": "媒体制作",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未实现多图轮播帖分页合成渲染器",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "多图帖",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.201Z"
     },
     "F4-04": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F4-04",
       "line": 16,
       "module": "F4",
       "module_name": "媒体制作",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未实现用实拍图合成 15-30 秒竖版轮播短视频（加字幕、品牌片头片尾、配乐）的音视频渲染管线",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "短视频",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.229Z"
     },
     "F4-05": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F4-05",
       "line": 16,
       "module": "F4",
       "module_name": "媒体制作",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现平台授权商用曲库管理与各平台商用音乐限制规则库",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "音乐",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.259Z"
     },
     "F4-06": {
       "code": [
@@ -11869,26 +12061,28 @@
     },
     "F4-10": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "F4-10",
       "line": 16,
       "module": "F4",
       "module_name": "媒体制作",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现可替换生成式视频供应商适配器及商户可见视频模型选择器",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "视频供应商可替换",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.288Z"
     },
     "F5-01": {
       "code": [],
@@ -12452,26 +12646,28 @@
     },
     "G2-05": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "G2-05",
       "line": 19,
       "module": "G2",
       "module_name": "询盘漏斗与归因",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现“开始填表但未提交流失率过高时自动提示精简表单字段”的检测器",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "流失提示",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.319Z"
     },
     "G3-01": {
       "code": [
@@ -12521,72 +12717,78 @@
     },
     "G3-03": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000095"
       ],
       "id": "G3-03",
       "line": 19,
       "module": "G3",
       "module_name": "社媒效果回流",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=N/A|EXT=N/A] 未实现按内容支柱、类型、时段汇总历史表现并回写作为 F2 下一期计划权重的反馈闭环",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "回写计划",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.348Z"
     },
     "G3-04": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000095"
       ],
       "id": "G3-04",
       "line": 19,
       "module": "G3",
       "module_name": "社媒效果回流",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现各社媒平台投入（帖数、模型与按条成本）与产出（访问、询盘）对比报表",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "平台对比",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.376Z"
     },
     "G3-05": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000095"
       ],
       "id": "G3-05",
       "line": 19,
       "module": "G3",
       "module_name": "社媒效果回流",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未实现社媒看板对平台不提供指标明确标注缺口说明的视图模型",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "缺口说明",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.404Z"
     },
     "G4-01": {
       "code": [
@@ -12665,49 +12867,53 @@
     },
     "G4-04": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "G4-04",
       "line": 19,
       "module": "G4",
       "module_name": "经营周报",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] scheduler 尚未编排每周一按商户时区自动发送周报邮件与站内信任务",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "发送",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.433Z"
     },
     "G4-05": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "G4-05",
       "line": 19,
       "module": "G4",
       "module_name": "经营周报",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] buildWeeklyDigest 仅返回纯数值结构体，未实现按收件人后台语言渲染多语周报正文",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "语言",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.461Z"
     },
     "G5-01": {
       "code": [],
@@ -13054,17 +13260,19 @@
     },
     "H1-12": {
       "code": [
-        "packages/ai-gateway/src/gateway.ts"
+        "packages/ai-gateway/src/gateway.ts",
+        "packages/ai-gateway/src/streaming-batch-and-onboarding.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000060"
+        "TR-000060",
+        "TR-000096"
       ],
       "id": "H1-12",
       "line": 3,
       "module": "H1",
       "module_name": "模型网关与模型选择",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] gateway.ts 支持按 taskKey 读取主备模型配置，但缺“标准/高质量”两套一键预设、7 大任务分类配置模型及展示价格/评估分的后台选模型界面",
+      "note": "PKG-36 已实现单请求超时中断与流式分块输出（首 chunk 前故障自动切备）、DeepSeek 错峰与 Batch 50% 折扣调度、标准/高质量预设、新模型三步上架门禁及境内同意书台账与站点供应商披露；待连真实 LiteLLM 与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13073,7 +13281,7 @@
       ],
       "this_round": true,
       "title": "商户选模型",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.681Z"
     },
     "H1-13": {
       "code": [
@@ -13146,17 +13354,19 @@
     },
     "H1-16": {
       "code": [
-        "packages/ai-gateway/src/gateway.ts"
+        "packages/ai-gateway/src/gateway.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000060"
+        "TR-000060",
+        "TR-000098"
       ],
       "id": "H1-16",
       "line": 3,
       "module": "H1",
       "module_name": "模型网关与模型选择",
-      "note": "[2026-11-28全量复核 A|DB=MEM|UI=N/A|EXT=N/A] gateway.ts 精确记录输入/输出/缓存 token 或单元数、原始成本、加价收费额与延迟，实时向钱包扣费且默认不落盘提示词与回复正文",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13165,21 +13375,23 @@
       ],
       "this_round": true,
       "title": "计量",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.166Z"
     },
     "H1-17": {
       "code": [
-        "packages/ai-gateway/src/gateway.ts"
+        "packages/ai-gateway/src/gateway.ts",
+        "packages/ai-gateway/src/streaming-batch-and-onboarding.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000060"
+        "TR-000060",
+        "TR-000096"
       ],
       "id": "H1-17",
       "line": 3,
       "module": "H1",
       "module_name": "模型网关与模型选择",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=N/A|EXT=N/A] 【原标 verified 失实】gateway.ts 实现了有限次重试与主备端点自动切换，但未实现单次请求超时中断（AbortController/timeout）与流式输出（Streaming）接口",
+      "note": "PKG-36 已实现单请求超时中断与流式分块输出（首 chunk 前故障自动切备）、DeepSeek 错峰与 Batch 50% 折扣调度、标准/高质量预设、新模型三步上架门禁及境内同意书台账与站点供应商披露；待连真实 LiteLLM 与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13188,7 +13400,7 @@
       ],
       "this_round": true,
       "title": "可靠性",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.710Z"
     },
     "H1-18": {
       "code": [
@@ -13215,17 +13427,19 @@
     },
     "H1-19": {
       "code": [
-        "packages/ai-gateway/src/gateway.ts"
+        "packages/ai-gateway/src/gateway.ts",
+        "packages/ai-gateway/src/streaming-batch-and-onboarding.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000060"
+        "TR-000060",
+        "TR-000096"
       ],
       "id": "H1-19",
       "line": 3,
       "module": "H1",
       "module_name": "模型网关与模型选择",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=N/A|EXT=N/A] 【原标 verified 失实】gateway.ts 仅支持 cachedTokens 缓存半价计费；未实现不赶时间任务排入 DeepSeek 非高峰时段调度及受限供应商批处理（Batch API）通道",
+      "note": "PKG-36 已实现单请求超时中断与流式分块输出（首 chunk 前故障自动切备）、DeepSeek 错峰与 Batch 50% 折扣调度、标准/高质量预设、新模型三步上架门禁及境内同意书台账与站点供应商披露；待连真实 LiteLLM 与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13234,7 +13448,7 @@
       ],
       "this_round": true,
       "title": "降本手段",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.738Z"
     },
     "H1-20": {
       "code": [
@@ -13284,17 +13498,19 @@
     },
     "H1-22": {
       "code": [
-        "packages/ai-gateway/src/gateway.ts"
+        "packages/ai-gateway/src/gateway.ts",
+        "packages/ai-gateway/src/streaming-batch-and-onboarding.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000060"
+        "TR-000060",
+        "TR-000096"
       ],
       "id": "H1-22",
       "line": 3,
       "module": "H1",
       "module_name": "模型网关与模型选择",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 【原标 verified 偏宽】routing.ts 强制校验 CnProcessingConsentSnapshot 覆盖具体境内供应商且撤回立即阻断非公开数据，但缺所有者签署/撤回持久化接口及商户站点隐私说明自动同步在用供应商列表",
+      "note": "PKG-36 已实现单请求超时中断与流式分块输出（首 chunk 前故障自动切备）、DeepSeek 错峰与 Batch 50% 折扣调度、标准/高质量预设、新模型三步上架门禁及境内同意书台账与站点供应商披露；待连真实 LiteLLM 与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13303,7 +13519,7 @@
       ],
       "this_round": true,
       "title": "境内处理同意书",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.768Z"
     },
     "H1-23": {
       "code": [
@@ -13330,17 +13546,19 @@
     },
     "H1-24": {
       "code": [
-        "packages/ai-gateway/src/gateway.ts"
+        "packages/ai-gateway/src/gateway.ts",
+        "packages/ai-gateway/src/streaming-batch-and-onboarding.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000060"
+        "TR-000060",
+        "TR-000096"
       ],
       "id": "H1-24",
       "line": 3,
       "module": "H1",
       "module_name": "模型网关与模型选择",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 端点定义支持 evalScores 与价格登记，但缺新模型上架“登记→跑评估集达标→填价目”三步准入自动化门禁与商户可见跑分展示页",
+      "note": "PKG-36 已实现单请求超时中断与流式分块输出（首 chunk 前故障自动切备）、DeepSeek 错峰与 Batch 50% 折扣调度、标准/高质量预设、新模型三步上架门禁及境内同意书台账与站点供应商披露；待连真实 LiteLLM 与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13349,7 +13567,7 @@
       ],
       "this_round": true,
       "title": "接入所有模型",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.797Z"
     },
     "H1-25": {
       "code": [
@@ -13495,17 +13713,19 @@
     },
     "H2-05": {
       "code": [
-        "packages/workflows/src/engine.ts"
+        "packages/workflows/src/engine.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000061"
+        "TR-000061",
+        "TR-000098"
       ],
       "id": "H2-05",
       "line": 4,
       "module": "H2",
       "module_name": "工作流",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] engine.ts 在内存中维护运行与步骤状态查询（getRun/listApprovals），但尚未写入 PostgreSQL 状态镜像表供后台与运营台读取",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13514,21 +13734,23 @@
       ],
       "this_round": true,
       "title": "状态镜像",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.196Z"
     },
     "H2-06": {
       "code": [
-        "packages/workflows/src/engine.ts"
+        "packages/workflows/src/engine.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000061"
+        "TR-000061",
+        "TR-000098"
       ],
       "id": "H2-06",
       "line": 4,
       "module": "H2",
       "module_name": "工作流",
-      "note": "[2026-11-28全量复核 A|DB=MEM|UI=NO|EXT=N/A] engine.ts 完整实现 wait_approval 人工审批挂起、resolveApproval 批准/拒绝恢复及 processApprovalTimeouts 超时自动继续或拒绝补偿",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13537,7 +13759,7 @@
       ],
       "this_round": true,
       "title": "人工等待点",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.243Z"
     },
     "H2-07": {
       "code": [
@@ -14419,40 +14641,44 @@
     },
     "I1-01": {
       "code": [
-        "packages/api-server/src/builtin-procedures.ts"
+        "packages/api-server/src/builtin-procedures.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000077"
+        "TR-000077",
+        "TR-000095"
       ],
       "id": "I1-01",
       "line": 13,
       "module": "I1",
       "module_name": "平台运营台",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现平台运营台租户搜索与单租户全景视图（状态/钱包/信任等级/模型资格/用量/工作流失败汇总）接口及中文界面",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-15",
       "tests": [
         "packages/api-server/tests/api-server.test.ts"
       ],
       "this_round": true,
       "title": "租户总览",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.488Z"
     },
     "I1-02": {
       "code": [
-        "packages/api-server/src/builtin-procedures.ts"
+        "packages/api-server/src/builtin-procedures.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000077"
+        "TR-000077",
+        "TR-000095"
       ],
       "id": "I1-02",
       "line": 13,
       "module": "I1",
       "module_name": "平台运营台",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 各域分散存在 KYB 复核、收款风控标记与合规工单内存结构，但未实现统一的五大运营待办队列、马来西亚时区与中文运营台界面",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-15",
@@ -14461,7 +14687,7 @@
       ],
       "this_round": true,
       "title": "五个队列",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.517Z"
     },
     "I1-03": {
       "code": [
@@ -14488,49 +14714,53 @@
     },
     "I1-04": {
       "code": [
-        "packages/api-server/src/builtin-procedures.ts"
+        "packages/api-server/src/builtin-procedures.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000077"
+        "TR-000077",
+        "TR-000095"
       ],
       "id": "I1-04",
       "line": 13,
       "module": "I1",
       "module_name": "平台运营台",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按租户、按灰度比例、按行业动态开启功能的 Feature Flag 服务",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-15",
       "tests": [
         "packages/api-server/tests/api-server.test.ts"
       ],
       "this_round": true,
       "title": "功能开关",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.546Z"
     },
     "I1-05": {
       "code": [
-        "packages/api-server/src/builtin-procedures.ts"
+        "packages/api-server/src/builtin-procedures.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000077"
+        "TR-000077",
+        "TR-000095"
       ],
       "id": "I1-05",
       "line": 13,
       "module": "I1",
       "module_name": "平台运营台",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现运营台动态启停模型端点、修改路由预算与录入商户受限供应商资格判定的管理接口与界面",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-15",
       "tests": [
         "packages/api-server/tests/api-server.test.ts"
       ],
       "this_round": true,
       "title": "模型管理",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.575Z"
     },
     "I1-06": {
       "code": [
@@ -14557,26 +14787,28 @@
     },
     "I1-07": {
       "code": [
-        "packages/api-server/src/builtin-procedures.ts"
+        "packages/api-server/src/builtin-procedures.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000077"
+        "TR-000077",
+        "TR-000095"
       ],
       "id": "I1-07",
       "line": 13,
       "module": "I1",
       "module_name": "平台运营台",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现向全部或指定条件商户发送站内公告系统",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-15",
       "tests": [
         "packages/api-server/tests/api-server.test.ts"
       ],
       "this_round": true,
       "title": "公告",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.603Z"
     },
     "I1-08": {
       "code": [
@@ -14695,26 +14927,28 @@
     },
     "I2-04": {
       "code": [
-        "packages/growth-ops/src/ops-and-slo.ts"
+        "packages/growth-ops/src/ops-and-slo.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "I2-04",
       "line": 13,
       "module": "I2",
       "module_name": "信任与安全",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现版权与商标侵权投诉受理、单页下线与反通知（Counter-Notice）线上流转状态机",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "侵权通知",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.632Z"
     },
     "I2-05": {
       "code": [
@@ -14787,26 +15021,28 @@
     },
     "I2-08": {
       "code": [
-        "packages/growth-ops/src/ops-and-slo.ts"
+        "packages/growth-ops/src/ops-and-slo.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "I2-08",
       "line": 13,
       "module": "I2",
       "module_name": "信任与安全",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现执法与监管机构协查来函受理登记与留档流程",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "官方请求",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.662Z"
     },
     "I3-01": {
       "code": [
@@ -14949,18 +15185,20 @@
     "I4-01": {
       "code": [
         "packages/adapters/src/wallet-ledger.ts",
-        "packages/growth-ops/src/privacy-funnel-attribution.ts"
+        "packages/growth-ops/src/privacy-funnel-attribution.ts",
+        "packages/db-repositories/src/extended-sql-repos.ts"
       ],
       "domain": "I",
       "evidence": [
         "TR-000065",
-        "TR-000092"
+        "TR-000092",
+        "TR-000098"
       ],
       "id": "I4-01",
       "line": 2,
       "module": "I4",
       "module_name": "计量与成本",
-      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
+      "note": "PKG-34 已在 pglite + bridge 双驱动上接通对应 0001_init.sql 真实 PostgreSQL + FORCE RLS 数据表读写与复合外键/触发器校验；待 FRZ-04 合拢与 apps/admin 前端接线",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-05",
@@ -14969,7 +15207,7 @@
       ],
       "this_round": true,
       "title": "成本归集",
-      "updated_at": "2026-11-28T14:37:13.708Z"
+      "updated_at": "2026-11-28T15:28:00.311Z"
     },
     "I4-02": {
       "code": [
@@ -15159,49 +15397,53 @@
     },
     "I5-02": {
       "code": [
-        "packages/growth-ops/src/ops-and-slo.ts"
+        "packages/growth-ops/src/ops-and-slo.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "I5-02",
       "line": 13,
       "module": "I5",
       "module_name": "合规运营",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现系统内结构化数据地图台账（每类数据用途、依据、存放地、接收方、保留期限登记查询）",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "数据地图",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.691Z"
     },
     "I5-03": {
       "code": [
-        "packages/growth-ops/src/ops-and-slo.ts"
+        "packages/growth-ops/src/ops-and-slo.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "I5-03",
       "line": 13,
       "module": "I5",
       "module_name": "合规运营",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未在官网或后台生成公开子处理方（Sub-processors）清单页及变更提前通知订阅机制",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "子处理方",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.720Z"
     },
     "I5-04": {
       "code": [
@@ -15228,26 +15470,28 @@
     },
     "I5-05": {
       "code": [
-        "packages/growth-ops/src/ops-and-slo.ts"
+        "packages/growth-ops/src/ops-and-slo.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000095"
       ],
       "id": "I5-05",
       "line": 13,
       "module": "I5",
       "module_name": "合规运营",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现数据泄露事件发现→定级→按马（72h/7d）/新（3d）/越（72h）法定时限倒计时报告与通知商户的响应追踪器",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "泄露响应",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.750Z"
     },
     "I5-06": {
       "code": [
@@ -15450,17 +15694,19 @@
     },
     "I5-15": {
       "code": [
-        "packages/growth-ops/src/ops-and-slo.ts"
+        "packages/growth-ops/src/ops-and-slo.ts",
+        "packages/ai-gateway/src/streaming-batch-and-onboarding.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000096"
       ],
       "id": "I5-15",
       "line": 13,
       "module": "I5",
       "module_name": "合规运营",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] ai-gateway 校验境内处理同意书快照，但缺签署/版本/撤回持久化台账与商户站点隐私说明自动列出在用模型供应商及数据所在地功能",
+      "note": "PKG-36 已实现单请求超时中断与流式分块输出（首 chunk 前故障自动切备）、DeepSeek 错峰与 Batch 50% 折扣调度、标准/高质量预设、新模型三步上架门禁及境内同意书台账与站点供应商披露；待连真实 LiteLLM 与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-12",
@@ -15469,7 +15715,7 @@
       ],
       "this_round": true,
       "title": "境内处理同意书",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:00.825Z"
     },
     "I6-01": {
       "code": [
@@ -15682,49 +15928,53 @@
     },
     "I6-10": {
       "code": [
-        "packages/scheduler/src/jobs.ts"
+        "packages/scheduler/src/jobs.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000080"
+        "TR-000080",
+        "TR-000095"
       ],
       "id": "I6-10",
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] 未在官网或 `/.well-known/security.txt` 公布安全漏洞联系方式与披露政策",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "漏洞披露",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.781Z"
     },
     "I6-11": {
       "code": [
-        "packages/scheduler/src/jobs.ts"
+        "packages/scheduler/src/jobs.ts",
+        "docs/engineering/runbooks/README.md"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000080"
+        "TR-000080",
+        "TR-000095"
       ],
       "id": "I6-11",
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=N/A|EXT=N/A] 未在 `docs/` 下编写五份标准事件响应操作手册（Runbooks：站点不可用、数据泄露、支付异常、社媒被封、模型中断）",
+      "note": "PKG-37 已在 docs/engineering/runbooks/ 完整编写站点不可用、疑似数据泄露(72h/3d)、支付异常、社媒被封、模型中断五份标准事件响应操作手册并挂接 docs/SECURITY.md",
       "release": "R1",
-      "status": "planned",
+      "status": "implemented",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "事件响应手册",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:27:59.775Z"
     },
     "I7-01": {
       "code": [
@@ -16391,26 +16641,28 @@
     },
     "J5-13": {
       "code": [
-        "packages/oss-governance/src/index.ts"
+        "packages/oss-governance/src/index.ts",
+        "packages/growth-ops/src/media-studio-and-ops-panorama.ts"
       ],
       "domain": "J",
       "evidence": [
-        "TR-000075"
+        "TR-000075",
+        "TR-000095"
       ],
       "id": "J5-13",
       "line": 0,
       "module": "J5",
       "module_name": "开源组件的选用与治理",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=N/A|EXT=N/A] 【原标 verified 失实】尚未建立每季度复查上游活跃度、许可证变更与安全通告的自动化检查任务或复查记录台账",
+      "note": "PKG-37 已实现社媒前置/健康检查、四比例 SVG 卡片排版、2-10 图轮播、15-30s 视频分镜与正版音乐白名单硬拦截、漏斗流失诊断、支柱权重重平衡、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/security.txt 与季度开源复查；待补运营台与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-17",
       "tests": [
         "packages/oss-governance/tests/oss-governance.test.ts"
       ],
       "this_round": true,
       "title": "定期复查",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T15:28:01.811Z"
     },
     "J5-14": {
       "code": [
@@ -16460,7 +16712,7 @@
     }
   },
   "schema": 1,
-  "seq": 2601,
+  "seq": 2697,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -20522,6 +20774,161 @@
       "status": "completed",
       "title": "纯后端第三十三批：growth-ops 与 workflows 扩展（F2 四周滚动日历14天不重样与30%促销上限、G1-G4 每日盐UV/七步漏斗/双轨归因/行动周报、H2 W1-W15 全量注册、H6 晋升守卫与 I4/I6 毛利告警分级）",
       "updated_at": "2026-11-28T14:47:48.507Z"
+    },
+    "PKG-34": {
+      "accept": "packages/db-repositories 新增 pkg34 真库 SQL + RLS 双引擎验收测试全绿且零迁移改动",
+      "attempts": 1,
+      "created_at": "2026-11-28T15:06:49.927Z",
+      "deps": [],
+      "evidence": [
+        "TR-000098"
+      ],
+      "fps": [
+        "A1-09",
+        "A3-01",
+        "A3-11",
+        "A6-01",
+        "B3-01",
+        "B3-04",
+        "B4-01",
+        "B4-02",
+        "B5-01",
+        "B7-01",
+        "C8-02",
+        "C8-12",
+        "C8-13",
+        "D2-06",
+        "H1-02",
+        "H1-13",
+        "H1-16",
+        "H2-05",
+        "H2-06",
+        "I4-01"
+      ],
+      "id": "PKG-34",
+      "in_progress_since": "2026-11-28T15:06:50.257Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T15:27:59.695Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十四批：db-repositories 真库扩展（在 PGlite/Bridge + FORCE RLS 上跑通其余 20 张基线业务表：协议/企业品牌/目录素材/域名邮箱/通知/向导/工作流审批/模型策略触发器/计量订阅）",
+      "updated_at": "2026-11-28T15:27:59.695Z"
+    },
+    "PKG-35": {
+      "accept": "packages/tenancy 新增 pkg35 独立锁定验收测试全绿",
+      "attempts": 1,
+      "created_at": "2026-11-28T15:06:50.018Z",
+      "deps": [],
+      "evidence": [
+        "TR-000097"
+      ],
+      "fps": [
+        "A1-04",
+        "A1-06",
+        "A1-08",
+        "A1-09",
+        "A1-10",
+        "A1-11",
+        "A1-15",
+        "A5-04",
+        "A5-07",
+        "A5-19"
+      ],
+      "id": "PKG-35",
+      "in_progress_since": "2026-11-28T15:06:50.369Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T15:25:25.820Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十五批：tenancy 安全与计费治理扩展（A1-04/06/08/09/10/15 地区信号、RFC6238 TOTP 2FA、10个恢复码+72h申诉、协议重签、邀请码、短信OTP；A5-04/07/19 提前30天价目表、自动充值熔断与税务发票）",
+      "updated_at": "2026-11-28T15:25:25.820Z"
+    },
+    "PKG-36": {
+      "accept": "ai-gateway / parser / site-engine 新增 pkg36 独立锁定验收测试全绿",
+      "attempts": 1,
+      "created_at": "2026-11-28T15:06:50.098Z",
+      "deps": [],
+      "evidence": [
+        "TR-000096"
+      ],
+      "fps": [
+        "B1-07",
+        "B1-12",
+        "B7-05",
+        "C4-05",
+        "C8-07",
+        "C8-09",
+        "C8-12",
+        "C8-13",
+        "H1-12",
+        "H1-17",
+        "H1-19",
+        "H1-22",
+        "H1-24",
+        "I5-15"
+      ],
+      "id": "PKG-36",
+      "in_progress_since": "2026-11-28T15:06:50.485Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T15:24:00.150Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十六批：ai-gateway + parser + site-engine 扩展（H1-12/17/19/22/24 超时流式、错峰Batch、境内同意台账与新模型三步准入；B1-07/12 异步OCR状态机；C4-05 多页补丁回退、C8-07/09/13 域名健康与SPF/DKIM、B7-05 词条反向联动）",
+      "updated_at": "2026-11-28T15:24:00.150Z"
+    },
+    "PKG-37": {
+      "accept": "packages/growth-ops 新增 pkg37 独立锁定验收测试全绿且五份安全手册落盘无断链",
+      "attempts": 1,
+      "created_at": "2026-11-28T15:06:50.177Z",
+      "deps": [],
+      "evidence": [
+        "TR-000095"
+      ],
+      "fps": [
+        "F1-04",
+        "F1-05",
+        "F4-01",
+        "F4-02",
+        "F4-03",
+        "F4-04",
+        "F4-05",
+        "F4-10",
+        "G2-05",
+        "G3-03",
+        "G3-04",
+        "G3-05",
+        "G4-04",
+        "G4-05",
+        "I1-01",
+        "I1-02",
+        "I1-04",
+        "I1-05",
+        "I1-07",
+        "I2-04",
+        "I2-08",
+        "I5-02",
+        "I5-03",
+        "I5-05",
+        "I6-10",
+        "I6-11",
+        "J5-13"
+      ],
+      "id": "PKG-37",
+      "in_progress_since": "2026-11-28T15:06:50.577Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T15:22:01.057Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
+      "updated_at": "2026-11-28T15:22:01.057Z"
     }
   },
   "tests": {
@@ -21987,6 +22394,70 @@
       "started_at": "2026-11-28T14:34:12.124Z",
       "suite": "vitest",
       "task": "PKG-32",
+      "worktree": "."
+    },
+    "TR-000095": {
+      "cmd": "pnpm --filter @platform/growth-ops run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 708,
+      "exit_code": 0,
+      "git_head": "74ffccf3c7f37db2b48be06d9327fe3c3d2816b9",
+      "id": "TR-000095",
+      "log": "evidence/TR-000095.log",
+      "recorded_at": "2026-11-28T15:22:00.865Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:22:00.139Z",
+      "suite": "vitest",
+      "task": "PKG-37",
+      "worktree": "."
+    },
+    "TR-000096": {
+      "cmd": "pnpm --filter @platform/ai-gateway --filter @platform/parser --filter @platform/site-engine run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 877,
+      "exit_code": 0,
+      "git_head": "74ffccf3c7f37db2b48be06d9327fe3c3d2816b9",
+      "id": "TR-000096",
+      "log": "evidence/TR-000096.log",
+      "recorded_at": "2026-11-28T15:23:59.893Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:23:58.997Z",
+      "suite": "vitest",
+      "task": "PKG-36",
+      "worktree": "."
+    },
+    "TR-000097": {
+      "cmd": "pnpm --filter @platform/tenancy run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 620,
+      "exit_code": 0,
+      "git_head": "74ffccf3c7f37db2b48be06d9327fe3c3d2816b9",
+      "id": "TR-000097",
+      "log": "evidence/TR-000097.log",
+      "recorded_at": "2026-11-28T15:25:25.599Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:25:24.961Z",
+      "suite": "vitest",
+      "task": "PKG-35",
+      "worktree": "."
+    },
+    "TR-000098": {
+      "cmd": "pnpm --filter @platform/db-repositories run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3070,
+      "exit_code": 0,
+      "git_head": "74ffccf3c7f37db2b48be06d9327fe3c3d2816b9",
+      "id": "TR-000098",
+      "log": "evidence/TR-000098.log",
+      "recorded_at": "2026-11-28T15:27:59.513Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:27:56.422Z",
+      "suite": "vitest",
+      "task": "PKG-34",
       "worktree": "."
     }
   }

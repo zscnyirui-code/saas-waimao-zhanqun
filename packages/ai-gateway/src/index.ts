@@ -6,4 +6,5 @@ export { redactPiiPayload, redactPiiText, restorePiiPayload, restorePiiText } fr
 export { BUILTIN_ATTACK_CORPUS, createPromptEvalRegistry } from './prompts-eval.ts'
 export { createKnowledgeRetrievalEngine } from './retrieval.ts'
 export { selectModelEndpoint } from './routing.ts'
+export * from './streaming-batch-and-onboarding.ts'
 export * from './types.ts'

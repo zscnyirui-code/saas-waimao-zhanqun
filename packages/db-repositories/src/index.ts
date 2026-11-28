@@ -6,6 +6,7 @@ import { createSiteAndInquiryRepositories } from './site-and-inquiry-repo.ts'
 import { createTenantAndAuditRepositories } from './tenant-and-audit-repo.ts'
 import type { PgDatabaseRepositories } from './types.ts'
 
+export * from './extended-sql-repos.ts'
 export * from './types.ts'
 
 export function createPgDatabaseRepositories(db: Db): PgDatabaseRepositories {

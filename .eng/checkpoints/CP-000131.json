@@ -1,0 +1,390 @@
+{
+  "actor": "cli",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [
+    "PKG-36"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "74ffccf3c7f37db2b48be06d9327fe3c3d2816b9",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "apps/parser/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "docs/SECURITY.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/ai-gateway/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db-repositories/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/growth-ops/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/site-engine/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/tenancy/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000125.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000126.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000127.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000128.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000129.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000130.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000095.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000096.log",
+        "status": "??"
+      },
+      {
+        "path": "apps/parser/src/async-ocr-pipeline.ts",
+        "status": "??"
+      },
+      {
+        "path": "apps/parser/tests/pkg36-async-ocr-pipeline.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/runbooks/01-site-outage.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/runbooks/02-data-breach.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/runbooks/03-payment-anomaly.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/runbooks/04-social-account-ban.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/runbooks/05-model-provider-outage.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/runbooks/README.md",
+        "status": "??"
+      },
+      {
+        "path": "packages/ai-gateway/src/streaming-batch-and-onboarding.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/ai-gateway/tests/pkg36-streaming-batch-onboarding.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db-repositories/src/extended-catalog-and-site-repo.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db-repositories/src/extended-ops-and-workflow-repo.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db-repositories/src/extended-sql-repos.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/db-repositories/tests/pkg34-extended-20-tables.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/src/media-studio-and-ops-panorama.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/src/media-studio-impl.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/src/ops-panorama-impl.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/tests/pkg37-media-studio-and-ops-panorama.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/site-engine/src/domain-health-and-batch-patch.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/site-engine/tests/pkg36-domain-mail-batch-glossary.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/tenancy/src/billing-and-tax-guards.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/tenancy/src/security-and-billing-pro.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/tenancy/src/totp-and-recovery.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/tenancy/tests/pkg35-security-2fa-billing.test.ts",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/Users/shao/外贸站群",
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "74ffccf3c7f37db2b48be06d9327fe3c3d2816b9",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000131",
+  "note": "Antigravity(google) 回合结束自动检查点",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ENG-01",
+      "ENG-05",
+      "FRZ-03",
+      "FRZ-08"
+    ]
+  },
+  "saved_at": "2026-11-28T15:24:06.015Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "nosession",
+  "sha256": "f957a87b047cf0e9b4dd45e3d5efd7e675c26d5912301b65b681173e5e164d5d",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 1,
+      "completed": 38,
+      "in_progress": 2,
+      "interrupted": 4,
+      "passed": 2,
+      "pending": 76
+    },
+    "in_progress": [
+      {
+        "claimed_by": "gemini-main",
+        "id": "PKG-34",
+        "title": "纯后端第三十四批：db-repositories 真库扩展（在 PGlite/Bridge + FORCE RLS 上跑通其余 20 张基线业务表：协议/企业品牌/目录素材/域名邮箱/通知/向导/工作流审批/模型策略触发器/计量订阅）"
+      },
+      {
+        "claimed_by": "gemini-main",
+        "id": "PKG-35",
+        "title": "纯后端第三十五批：tenancy 安全与计费治理扩展（A1-04/06/08/09/10/15 地区信号、RFC6238 TOTP 2FA、10个恢复码+72h申诉、协议重签、邀请码、短信OTP；A5-04/07/19 提前30天价目表、自动充值熔断与税务发票）"
+      }
+    ],
+    "interrupted": [
+      {
+        "claimed_by": null,
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-08",
+        "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）"
+      }
+    ],
+    "next": []
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000096",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-36"
+      },
+      {
+        "id": "TR-000095",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-37"
+      },
+      {
+        "id": "TR-000094",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-32"
+      },
+      {
+        "id": "TR-000093",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-30"
+      },
+      {
+        "id": "TR-000092",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-33"
+      },
+      {
+        "id": "TR-000091",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-31"
+      },
+      {
+        "id": "TR-000090",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-29"
+      },
+      {
+        "id": "TR-000089",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-28"
+      },
+      {
+        "id": "TR-000088",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-27"
+      },
+      {
+        "id": "TR-000087",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-26"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}

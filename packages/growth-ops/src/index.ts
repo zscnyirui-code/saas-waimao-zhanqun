@@ -7,6 +7,7 @@ import type { GrowthOpsService } from './types.ts'
 
 export { createImmutableAuditLedger } from './audit-ledger.ts'
 export * from './calendar-analytics-pro.ts'
+export * from './media-studio-and-ops-panorama.ts'
 export * from './types.ts'
 
 /** 创建增长运营与治理服务实例（内置独立 I3 哈希链审计账本） */

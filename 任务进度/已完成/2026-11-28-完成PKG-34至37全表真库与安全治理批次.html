@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>完成 PKG-34 至 PKG-37 全表真库仓储与安全运营治理批次</title>
+</head>
+<body>
+  <main>
+    <h1>2026-11-28 · 完成 PKG-34 至 PKG-37 全表真库仓储与安全运营治理批次</h1>
+    <p>状态：已完成 · 执行主体：Gemini（<code>--actor gemini</code>）</p>
+    <h2>交付概要</h2>
+    <ul>
+      <li><strong><code>PKG-34</code>（<a href="../../packages/db-repositories/src/extended-sql-repos.ts">@platform/db-repositories</a>，48/48 通过，<code>TR-000098</code>）：</strong>在 <code>pglite</code> 与 <code>bridge</code> 双驱动 + <code>FORCE RLS</code> 之上接通 <code>0001_init.sql</code> 其余全部 20 张真实 PostgreSQL 数据表（使基线 28 张表 100% 具备真库 SQL 仓储覆盖），验证复合租户外键、AI 图禁冒充实拍 SQL CHECK、营销邮件独立子域 CHECK 及 <code>model_policy_pii_guard</code> 数据库触发器。</li>
+      <li><strong><code>PKG-35</code>（<a href="../../packages/tenancy/src/security-and-billing-pro.ts">@platform/tenancy</a>，40/40 通过，<code>TR-000097</code>）：</strong>实现地区信号与异地登录告警、RFC 6238 TOTP 两步验证防重放、10 个 SHA-256 恢复码与 72h 所有者申诉冷却、协议重大更新重签、内测邀请码、短信 OTP 扣费、提前 30 天涨价通知守卫、自动充值熔断及马/美双主体税务电子发票（含 MyInvois 结构）。</li>
+      <li><strong><code>PKG-36</code>（<a href="../../packages/ai-gateway/src/streaming-batch-and-onboarding.ts">@platform/ai-gateway</a> + <a href="../../apps/parser/src/async-ocr-pipeline.ts">@platform/parser</a> + <a href="../../packages/site-engine/src/domain-health-and-batch-patch.ts">@platform/site-engine</a>，222/222 通过，<code>TR-000096</code>）：</strong>实现模型单请求超时中断与流式分块输出、DeepSeek 错峰与 Batch 半价调度、新模型三步上架准入、境内处理同意书台账；异步 OCR 状态机与单页故障跳过；多页批量补丁一键回退、域名健康探测、旧域路径批量 301、SPF/DKIM/DMARC 指引及术语修改全站反向扫描。</li>
+      <li><strong><code>PKG-37</code>（<a href="../../packages/growth-ops/src/media-studio-and-ops-panorama.ts">@platform/growth-ops</a> + <a href="../../docs/engineering/runbooks/README.md">五份标准 Runbooks</a>，56/56 通过，<code>TR-000095</code>）：</strong>实现四比例防 XSS SVG 卡片排版、2-10 图轮播、15-30s 视频时间轴与正版音乐白名单硬拦截、社媒效果回写权重、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h数据泄露倒计时/RFC 9116 <code>security.txt</code>、季度开源复查及五份安全事件响应手册。</li>
+    </ul>
+    <p><a href="../总览.html">返回任务总览</a> · <a href="../../DEVELOPMENT.html">查看开发记录</a></p>
+  </main>
+</body>
+</html>

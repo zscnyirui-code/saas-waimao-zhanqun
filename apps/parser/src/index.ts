@@ -6,6 +6,7 @@ import { importProductTableRows, suggestTableColumnMappings } from './table-impo
 import type { IntakeParserEngine } from './types.ts'
 import { createUploadRegistryStore } from './upload-inspector.ts'
 
+export * from './async-ocr-pipeline.ts'
 export * from './types.ts'
 
 /** 构建 B1 进程内进件与解析引擎实例（无网络沙箱，按实例维护租户隔离文件状态） */
