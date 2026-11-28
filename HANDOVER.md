@@ -38,7 +38,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000088（2026-11-28T05:50:14.774Z）Antigravity(google) 回合结束自动检查点
+- 最近检查点：CP-000089（2026-11-28T05:56:06.225Z）完成第18至21批核心交付（db-repositories/scheduler/webhooks-and-channels/launch-readiness）并通过全仓 62/62 pnpm accept 统一门禁
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务

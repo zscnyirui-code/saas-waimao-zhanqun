@@ -1317,12 +1317,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000090": {
+      "commit_requested": true,
+      "id": "CP-000090",
+      "note": "归档 PKG-18..21 已完成状态并刷新工程账本",
+      "saved_at": "2026-11-28T05:56:07.175Z",
+      "seq": 948,
+      "sha256": "ef9d41796be5b83bf4a7fe1fe2a2b529fcf71511dd1a897a4573c7cf42170344",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 89,
+    "CP": 90,
     "TR": 82
   },
   "db": {
@@ -1355,7 +1367,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "7aa947dd9335e9de939cc30e0dd0a9c53784346e736bfd9792278a8c3d0919dc",
+  "head": "1487050a5f5addfb0abc1cfa979d760f38f898ca9b9e319ec09aa1ddb3241989",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -11145,7 +11157,7 @@
     }
   },
   "schema": 1,
-  "seq": 943,
+  "seq": 948,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -14721,6 +14733,8 @@
     },
     "PKG-18": {
       "attempts": 1,
+      "checkpoint": "CP-000089",
+      "completed_at": "2026-11-28T05:56:06.509Z",
       "created_at": "2026-11-28T05:39:13.107Z",
       "deps": [],
       "evidence": [
@@ -14734,12 +14748,14 @@
       "notes": [],
       "passed_at": "2026-11-28T05:49:49.419Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十八批：packages/db-repositories（基于 @platform/db PGlite/Bridge 双引擎与 RLS 0001..0006 的真实 SQL 持久化仓储桥接）",
-      "updated_at": "2026-11-28T05:49:49.419Z"
+      "updated_at": "2026-11-28T05:56:06.509Z"
     },
     "PKG-19": {
       "attempts": 1,
+      "checkpoint": "CP-000089",
+      "completed_at": "2026-11-28T05:56:06.585Z",
       "created_at": "2026-11-28T05:39:13.259Z",
       "deps": [],
       "evidence": [
@@ -14753,12 +14769,14 @@
       "notes": [],
       "passed_at": "2026-11-28T05:47:21.674Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十九批：packages/scheduler（八大后台定时巡检守护引擎：租约互斥锁、单任务死信隔离与全链路自动巡检）",
-      "updated_at": "2026-11-28T05:47:21.674Z"
+      "updated_at": "2026-11-28T05:56:06.585Z"
     },
     "PKG-20": {
       "attempts": 1,
+      "checkpoint": "CP-000089",
+      "completed_at": "2026-11-28T05:56:06.666Z",
       "created_at": "2026-11-28T05:39:13.411Z",
       "deps": [],
       "evidence": [
@@ -14772,12 +14790,14 @@
       "notes": [],
       "passed_at": "2026-11-28T05:46:07.530Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十批：packages/webhooks-and-channels（R-057 脱敏 suppression_list 守卫、发信投诉率熔断与社媒/入站会话回调验签）",
-      "updated_at": "2026-11-28T05:46:07.530Z"
+      "updated_at": "2026-11-28T05:56:06.666Z"
     },
     "PKG-21": {
       "attempts": 1,
+      "checkpoint": "CP-000089",
+      "completed_at": "2026-11-28T05:56:06.746Z",
       "created_at": "2026-11-28T05:39:13.562Z",
       "deps": [],
       "evidence": [
@@ -14791,9 +14811,9 @@
       "notes": [],
       "passed_at": "2026-11-28T05:52:34.695Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十一批：packages/launch-readiness 与 launch-check.mjs（方案 §8.4 上线前九项检查一键实测核验与 20 家合成种子商户评估）",
-      "updated_at": "2026-11-28T05:52:34.695Z"
+      "updated_at": "2026-11-28T05:56:06.746Z"
     }
   },
   "tests": {

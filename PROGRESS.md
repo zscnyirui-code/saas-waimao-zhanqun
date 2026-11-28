@@ -10,8 +10,7 @@
 | 等待依赖 | 76 |
 | 进行中 | 4 |
 | 外部阻塞 | 1 |
-| 已通过 | 4 |
-| 已完成 | 22 |
+| 已完成 | 26 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 0。
 
@@ -19,6 +18,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000089 | 2026-11-28T05:56:06.225Z | manual |  | 完成第18至21批核心交付（db-repositories/scheduler/webhooks-and-channels/launch-readiness）并通过全仓 62/62 pnpm accept 统一门禁 |
 | CP-000088 | 2026-11-28T05:50:14.774Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000087 | 2026-11-28T05:49:28.861Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000086 | 2026-11-28T05:47:32.566Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -28,7 +28,6 @@
 | CP-000082 | 2026-11-28T05:42:38.418Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000081 | 2026-11-28T05:42:11.492Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000080 | 2026-11-28T05:30:49.021Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000079 | 2026-11-28T05:29:45.002Z | manual |  | 归档 PKG-14..17 完成状态并同步全仓 22 包交接视图 |
 
 ### 最近的测试记录
 
