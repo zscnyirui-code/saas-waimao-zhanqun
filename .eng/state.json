@@ -1725,12 +1725,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000124": {
+      "commit_requested": true,
+      "id": "CP-000124",
+      "note": "同步 PKG-30..33 结项状态视图与追踪矩阵",
+      "saved_at": "2026-11-28T14:47:48.910Z",
+      "seq": 2601,
+      "sha256": "48f131709a42531e37c87e352718d3de9bd68d02f7bf2c76ad72956de888902e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 123,
+    "CP": 124,
     "TR": 94
   },
   "db": {
@@ -1763,7 +1775,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "d33454a645fc4d152aad1e8cfebdde2b43d32c34836b1d7a0e3a8b0bfd504bbd",
+  "head": "fca3136857ab392dc631431f4bb664fc7ab6845127dde154175619ed1ef733bf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -16448,7 +16460,7 @@
     }
   },
   "schema": 1,
-  "seq": 2596,
+  "seq": 2601,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -20324,6 +20336,8 @@
     "PKG-30": {
       "accept": "packages/catalog-facts 新增 pkg30-b3-b4-b5 独立锁定验收测试全绿且既有 API 100% 兼容",
       "attempts": 1,
+      "checkpoint": "CP-000123",
+      "completed_at": "2026-11-28T14:47:48.250Z",
       "created_at": "2026-11-28T12:59:59.314Z",
       "deps": [],
       "evidence": [
@@ -20363,13 +20377,15 @@
       "notes": [],
       "passed_at": "2026-11-28T14:32:21.613Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第三十批：catalog-facts 扩展（B3 企业品牌档案全集、B4 三级分类/装柜/价格策略/完整度/规格书/版本历史、B5 多尺寸裁剪/场景一致性/引用删保护）",
-      "updated_at": "2026-11-28T14:32:21.613Z"
+      "updated_at": "2026-11-28T14:47:48.250Z"
     },
     "PKG-31": {
       "accept": "apps/renderer 与 packages/site-engine 新增 pkg31 独立锁定验收测试全绿且遵循 MWG 指南",
       "attempts": 1,
+      "checkpoint": "CP-000123",
+      "completed_at": "2026-11-28T14:47:48.336Z",
       "created_at": "2026-11-28T12:59:59.443Z",
       "deps": [],
       "evidence": [
@@ -20405,13 +20421,15 @@
       ],
       "passed_at": "2026-11-28T14:31:37.905Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第三十一批：renderer 与 site-engine 扩展（C5-03 hreflang、C9-01 OG卡片、C10-02 同意前零加载横幅、C6-12 增量构建、C6-07/09/11 冒烟自愈回滚与 C2 AI 建站规划器）",
-      "updated_at": "2026-11-28T14:31:37.905Z"
+      "updated_at": "2026-11-28T14:47:48.336Z"
     },
     "PKG-32": {
       "accept": "packages/crm-inquiries 新增 pkg32 独立锁定验收测试全绿且既有 API 100% 兼容",
       "attempts": 1,
+      "checkpoint": "CP-000123",
+      "completed_at": "2026-11-28T14:47:48.420Z",
       "created_at": "2026-11-28T12:59:59.572Z",
       "deps": [],
       "evidence": [
@@ -20448,13 +20466,15 @@
       "notes": [],
       "passed_at": "2026-11-28T14:34:13.010Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第三十二批：crm-inquiries 扩展（A6 14类事件六渠道免打扰与15分钟一次性签名链接、D2 内部协作、D3 双语对照/线程归并/WA24h窗/跟进、D4 分级黑名单与买家PII级联擦除）",
-      "updated_at": "2026-11-28T14:34:13.010Z"
+      "updated_at": "2026-11-28T14:47:48.420Z"
     },
     "PKG-33": {
       "accept": "packages/growth-ops 与 packages/workflows 新增 pkg33 独立锁定验收测试全绿且既有 API 100% 兼容",
       "attempts": 1,
+      "checkpoint": "CP-000123",
+      "completed_at": "2026-11-28T14:47:48.507Z",
       "created_at": "2026-11-28T12:59:59.707Z",
       "deps": [],
       "evidence": [
@@ -20499,9 +20519,9 @@
       "notes": [],
       "passed_at": "2026-11-28T14:31:58.809Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第三十三批：growth-ops 与 workflows 扩展（F2 四周滚动日历14天不重样与30%促销上限、G1-G4 每日盐UV/七步漏斗/双轨归因/行动周报、H2 W1-W15 全量注册、H6 晋升守卫与 I4/I6 毛利告警分级）",
-      "updated_at": "2026-11-28T14:31:58.809Z"
+      "updated_at": "2026-11-28T14:47:48.507Z"
     }
   },
   "tests": {
