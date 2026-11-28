@@ -12,7 +12,7 @@
     <article>
       <h3><time datetime="2026-11-28">2026-11-28</time> · Claude：本机仓库上云并自动同步到 GitHub 私有仓库 saas-waimao-zhanqun</h3>
       <p>按所有者指示把本地仓库接入云端：在项目工具目录装入 GitHub CLI 2.104.0（官方发布页下载，SHA-256 校验通过，不做系统级安装），经浏览器设备码登录账号 <code>zscnyirui-code</code>，新建<strong>私有</strong>仓库 <a href="https://github.com/zscnyirui-code/saas-waimao-zhanqun">zscnyirui-code/saas-waimao-zhanqun</a>（GitHub 仓库名不支持中文，中文名“saas外贸站群”写在仓库描述里），推送了全部提交历史、38 个检查点标签与 10 个保全快照。上传前核对过：历史里从未提交过 <code>.env</code> 或密钥类文件，打包体积约 5 MB。</p>
-      <p>自动同步：LaunchAgent <code>local.trade-platform.autopush</code> 登录后先跑一次，之后每 10 分钟运行 <a href="tools/dev/autopush.sh">tools/dev/autopush.sh</a>，把 <code>main</code>、<code>cp/*</code> 与 <code>refs/eng/wip/*</code> 快进推送到云端；Claude、Gemini、Codex 谁提交都会被推上去，远端分叉时只记日志、不强推。凭据只写在本仓库的 Git 配置里，全局配置未改。规则已写进 AGENTS.md 与 CLAUDE.md：Agent 不手动 push、不 force push。细节与停用方法见 <a href="docs/ENVIRONMENT.md">docs/ENVIRONMENT.md</a>。</p>
+      <p>自动同步：LaunchAgent <code>local.trade-platform.autopush</code> 登录后先跑一次，之后每 10 分钟运行 <a href="tools/dev/autopush.sh">tools/dev/autopush.sh</a>，把 <code>main</code>、<code>cp/*</code> 与 <code>refs/eng/wip/*</code> 快进推送到云端；Claude、Gemini、Codex 谁提交都会被推上去，远端分叉时只记日志、不强推。推送改用仓库专用的 SSH 部署密钥（只能访问这一个仓库，与桌面 Claude app、CLI、Gemini 各自登录的账号无关，也不依赖 <code>gh</code> 登录；GitHub 主机指纹已与官方核对；重建用 <a href="tools/dev/setup-deploy-key.sh">tools/dev/setup-deploy-key.sh</a>），只配在本仓库的 Git 配置里，全局 Git 与 SSH 配置未改。规则已写进 AGENTS.md 与 CLAUDE.md：Agent 不手动 push、不 force push。细节与停用方法见 <a href="docs/ENVIRONMENT.md">docs/ENVIRONMENT.md</a>。</p>
     </article>
     <article>
       <h3><time datetime="2026-11-28">2026-11-28</time> · Gemini：完成 FRZ-03 数据访问层与迁移器跨模型安全审查加固、隔离真实 PostgreSQL 18.7 全量复验并正式收口（解锁 FRZ-04 与 FRZ-09）</h3>

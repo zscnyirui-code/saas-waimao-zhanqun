@@ -56,7 +56,7 @@
 ## 5. 本机环境的硬限制（实测，详见 docs/ENVIRONMENT.md）
 
 - Bash 沙盒内：**不能监听端口或 Unix 套接字，不能连 localhost**，只能写项目目录与 `$TMPDIR`。普通的 Git 提交可以在沙盒内做；`.git/config`、`.git/hooks`、`.git/worktrees` 受保护。
-- 云端仓库：GitHub 私有仓库 `zscnyirui-code/saas-waimao-zhanqun`（所有者 2026-11-28 批准上云）。提交后由 LaunchAgent `local.trade-platform.autopush` 每 10 分钟运行 `tools/dev/autopush.sh` 自动快进推送 `main`、`cp/*` 与 `refs/eng/wip/*`，会话里不手动 push、不 force push。`gh` 在 `.tools/bin/gh`，登录令牌存在 macOS 钥匙串里，只有沙盒外的命令能用。
+- 云端仓库：GitHub 私有仓库 `zscnyirui-code/saas-waimao-zhanqun`（所有者 2026-11-28 批准上云）。提交后由 LaunchAgent `local.trade-platform.autopush` 每 10 分钟运行 `tools/dev/autopush.sh` 自动快进推送 `main`、`cp/*` 与 `refs/eng/wip/*`，会话里不手动 push、不 force push。推送用仓库专用的 SSH 部署密钥（`~/.ssh/saas-waimao-zhanqun_deploy`，只能访问这一个仓库，与任何 Claude 账号或 `gh` 登录无关，重建用 `tools/dev/setup-deploy-key.sh`）；`.tools/bin/gh` 只用于管理仓库，令牌在 macOS 钥匙串，沙盒外才能用。
 - 真实 PostgreSQL 18 只能在沙盒外运行：用 Preview 通道启动 `stack`（`.claude/launch.json` → `tools/dev/stack.mjs`）。沙盒内通过心跳文件 `.eng/runtime/services.json` 看状态。
 - 沙盒内的数据库测试用进程内的 PGlite（`TEST_DB=pglite`，默认）；连真实库的命令（`node tools/dev/with-db-env.mjs --real -- …`、数据库导出）需要对那一条命令单独申请脱离沙盒。脱离沙盒的命令里不要写带命令替换的 `rm`。
 - **模型与推理强度按任务自动选，不需要人工切换。** 派子代理一律用 `.claude/agents/` 里的类型，模型和强度写在定义里，调用时不要另传 `model`（会覆盖定义）：机械杂务用 `eng-clerk`（haiku · low）；按规格实现与修复用 `spec-implementer`（sonnet · medium）；独立验收测试用 `test-author`（opus · medium）；只读审查用 `reviewer`（opus · medium），涉及 RLS、租户隔离、权限、钱包、收款、密钥时用 `security-reviewer`（opus · high）；跨模块架构难题用 `architect`（fable · high，Fable 额度用尽时由主会话处理）。一两条命令就能做完的事主会话直接做，不派子代理。Workflow 的 `agent()` 按同样分档写完整模型 ID 和 `effort`（`check-workflows` 门禁不收档位别名）。

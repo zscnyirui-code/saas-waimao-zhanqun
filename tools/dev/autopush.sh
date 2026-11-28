@@ -31,7 +31,7 @@ out="$(git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=60 push --porcelain o
   'refs/heads/main:refs/heads/main' 'refs/tags/cp/*:refs/tags/cp/*' 'refs/eng/wip/*:refs/eng/wip/*' 2>&1)"
 rc=$?
 if [ "$rc" -ne 0 ]; then
-  log "推送失败（退出码 $rc）：$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-500)"
+  log "推送失败（退出码 ${rc}）：$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-500)"
   exit 0
 fi
 # --porcelain 每个引用一行：标志、制表符、源:目标。标志为空格（快进）、*（新建）时表示这次真的推了东西；=（已是最新）不记

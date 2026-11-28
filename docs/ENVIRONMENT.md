@@ -92,10 +92,11 @@
 
 | 项目 | 现状 |
 |---|---|
-| 远端 | `origin` = `https://github.com/zscnyirui-code/saas-waimao-zhanqun.git`，**私有** |
-| 登录 | `gh auth login --web`（设备码），账号 `zscnyirui-code`，令牌在 macOS 钥匙串，权限 `repo`、`read:org`、`gist`。沙盒内读不到钥匙串，用 `gh` 和推送都要在沙盒外 |
-| 凭据 | 只写在本仓库的 `.git/config`：`credential.https://github.com.helper = !…/.tools/bin/gh auth git-credential`；全局 Git 配置未改 |
-| 自动推送 | LaunchAgent `local.trade-platform.autopush`（`~/Library/LaunchAgents/local.trade-platform.autopush.plist`），登录后先跑一次，之后每 10 分钟运行 `tools/dev/autopush.sh`：快进推送 `main`、`cp/*` 标签与 `refs/eng/wip/*`，远端分叉时只记日志、不强推 |
+| 远端 | `origin` = `git@github.com:zscnyirui-code/saas-waimao-zhanqun.git`（SSH），**私有** |
+| 推送凭据 | 仓库专用的可写**部署密钥** `~/.ssh/saas-waimao-zhanqun_deploy`（ed25519，GitHub 上标题 `autopush@shaos-MacBook-Air`），只能访问这一个仓库；和桌面 Claude app、CLI、Gemini 各自登录的是哪个账号无关，也不依赖 `gh` 登录。GitHub 主机公钥固定在 `~/.ssh/known_hosts_github_saas-waimao-zhanqun`（ED25519 指纹 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU`，与 `api.github.com/meta` 一致）。只在本仓库 `.git/config` 设了 `core.sshCommand`，全局 Git 与 SSH 配置未改 |
+| 重建与撤销 | 重建或换机：`sh tools/dev/setup-deploy-key.sh`（可重复执行）；撤销：仓库 Settings → Deploy keys 删除 `autopush@…`，再删除本机的密钥文件 |
+| 管理仓库 | `gh auth login --web`（设备码），账号 `zscnyirui-code`，令牌在 macOS 钥匙串，权限 `repo`、`read:org`、`gist`，只用于建仓、登记部署密钥等管理操作，推送不用它，可以随时 `gh auth logout`。沙盒内读不到钥匙串，`gh` 只能在沙盒外用 |
+| 自动推送 | LaunchAgent `local.trade-platform.autopush`（`~/Library/LaunchAgents/local.trade-platform.autopush.plist`），登录后先跑一次，之后每 10 分钟运行 `tools/dev/autopush.sh`：经部署密钥快进推送 `main`、`cp/*` 标签与 `refs/eng/wip/*`，远端分叉时只记日志、不强推 |
 | 日志 | `.eng/runtime/autopush.log`（只记推送了什么和失败原因），`.eng/runtime/autopush.stderr.log` |
 | 停用 | `launchctl bootout gui/$(id -u)/local.trade-platform.autopush`，再删除上面的 plist |
 | 不在云端的 | 未提交的改动、`.tools/`、`.data/`（数据库）、`.backups/`、`.eng/runtime/`；所以 B-003（独立于本机磁盘的备份）只解决了“已提交历史”这一部分 |
