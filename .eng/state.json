@@ -16,13 +16,13 @@
     "gemini-lead": {
       "boot": "29924487",
       "files": [],
-      "heartbeat_at": "2026-11-28T18:59:37.746Z",
+      "heartbeat_at": "2026-11-28T19:29:36.054Z",
       "id": "gemini-lead",
       "registered_at": "2026-11-28T18:59:37.746Z",
       "role": "lead",
       "session": "nosession",
       "status": "active",
-      "task": "ENG-11"
+      "task": "ENG-01"
     },
     "lead-f2fa22a5": {
       "accept": "基线断言在 PGlite 与真实 PostgreSQL 18 上通过",
@@ -2184,13 +2184,49 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000159": {
+      "commit_requested": false,
+      "id": "CP-000159",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:31:58.571Z",
+      "seq": 2765,
+      "sha256": "48469c181b3e404fdf8223797b98444985e162d926e268e3d0c54e7a589b95a3",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000160": {
+      "commit_requested": false,
+      "id": "CP-000160",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:33:45.588Z",
+      "seq": 2766,
+      "sha256": "56155d5d800a919082f8158253ecdc33acd5a30d937fd8401e7964daa101fd27",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000161": {
+      "commit_requested": true,
+      "id": "CP-000161",
+      "note": "ENG-01 收口：27 条确认发现逐条核验闭环、补充 #22/L12 回归测试并锁定 10 份 r1 清单（501/501 test:eng、119/119 test:gates）",
+      "saved_at": "2026-11-28T19:36:36.682Z",
+      "seq": 2773,
+      "sha256": "d41770c723e29d3475bdba79bda22c0d499bda4942492294f7d6000839027cf0",
+      "task": "ENG-01",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 158,
-    "TR": 109
+    "CP": 161,
+    "TR": 111
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -2222,7 +2258,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "1a2483721232d8080650820e792fa8882148da86bde86aed4b86502c085d96b7",
+  "head": "cd65235b1911acae40d424009c618c37121276a65a1a60ad3cd7bc0a29311404",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17039,7 +17075,7 @@
     }
   },
   "schema": 1,
-  "seq": 2762,
+  "seq": 2773,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17321,20 +17357,22 @@
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
-      "attempts": 2,
+      "attempts": 3,
       "created_at": "2026-11-25T18:37:03.926Z",
       "deps": [],
       "evidence": [
         "TR-000011",
         "TR-000016",
         "TR-000034",
-        "TR-000044"
+        "TR-000044",
+        "TR-000110",
+        "TR-000111"
       ],
       "fps": [],
       "id": "ENG-01",
-      "in_progress_since": "2026-11-25T22:42:55.873Z",
+      "in_progress_since": "2026-11-28T19:29:36.143Z",
       "kind": "infra",
-      "last_claimed_by": "lead-f2fa22a5",
+      "last_claimed_by": "gemini-lead",
       "notes": [
         {
           "actor": "session:f2fa22a5",
@@ -17345,13 +17383,18 @@
           "actor": "gemini",
           "text": "Gemini 核查（2026-11-27）：本地统一验收 TR-000051 及接入 M-J2 后的 20/20 均通过；保留 lead-f2fa22a5 锁等待其正式收口并解锁 ENG-02..08。",
           "ts": "2026-11-27T20:02:13.424Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "已完成 .eng/runtime/review/eng-tooling-r1.json 全部 27 条确认发现与 31 条低级发现逐条源码与回归测试对位核验（docs/engineering/ENG01-R1-VERIFICATION.md，跨模型评审 docs/engineering/reviews/ENG-01-cross-review.md），补齐 #22 与 L12 工作流回归测试（10/10）并锁定 10 份 r1 回归测试清单（.eng/test-locks/locks-eng01-r1-tests.json）；test:eng 501/501（TR-000110）与 test:gates 119/119（TR-000111）全绿。",
+          "ts": "2026-11-28T19:36:36.183Z"
         }
       ],
+      "passed_at": "2026-11-28T19:36:36.472Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份",
-      "updated_at": "2026-11-28T08:40:51.837Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-02": {
       "accept": "recovery-acceptance 的 R01–R12 全部通过；真实项目上演练一次恢复并留证据",
@@ -17366,9 +17409,9 @@
       "kind": "infra",
       "notes": [],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "恢复能力验收：十二个中断场景实测通过",
-      "updated_at": "2026-11-25T18:37:05.789Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-03": {
       "accept": "八个 SKILL.md 存在、格式正确、引用的命令都真实存在",
@@ -17392,9 +17435,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "项目级恢复 Skills（八个）",
-      "updated_at": "2026-11-27T19:02:17.768Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-04": {
       "accept": "settings.json 合法；每条 Hook 命令经管道测试；会话启动 Hook 只读且不失败",
@@ -17418,9 +17461,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点",
-      "updated_at": "2026-11-27T19:02:17.884Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-05": {
       "accept": "stack 启动后数据库就绪、迁移自动应用、心跳文件可读；崩溃自动重启",
@@ -17465,9 +17508,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "本地备份与恢复演练",
-      "updated_at": "2026-11-27T19:02:17.990Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-07": {
       "accept": ".claude/workflows 下的工作流可按名调用；有输入、输出、重试上限与终止条件",
@@ -17484,9 +17527,9 @@
       "kind": "infra",
       "notes": [],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "可复用的项目级 Workflows 与 Agent 规程",
-      "updated_at": "2026-11-25T18:37:05.876Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-08": {
       "accept": "pnpm accept 一条命令跑完类型检查、规范检查、全部测试、许可闸门、密钥扫描，并输出报告",
@@ -17509,9 +17552,9 @@
         }
       ],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "统一验收脚本 tools/accept",
-      "updated_at": "2026-11-27T19:02:18.102Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-09": {
       "accept": "各文档与实际代码一致；链接可达",
@@ -17556,9 +17599,9 @@
       "kind": "infra",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "Figma 项目文件、设计令牌与状态登记",
-      "updated_at": "2026-11-25T18:37:05.919Z"
+      "updated_at": "2026-11-28T19:36:36.472Z"
     },
     "ENG-11": {
       "accept": "Claude 与 Gemini 两侧注入的上下文都含从 .eng/state.json 自动生成的进行中/已中断/就绪/最近完成/最新检查点；agy-relay 读真实状态文件；检查点提交带 Eng-Actor 且非 Claude 的提交不带 Claude 署名；Antigravity 的 eng 命令署名为 gemini；测试锁定清单不能写进被忽略的 .eng/runtime/；独立验收测试与统一验收通过",
@@ -23039,6 +23082,38 @@
       "started_at": "2026-11-28T19:24:38.659Z",
       "suite": "accept",
       "task": "ENG-11",
+      "worktree": "."
+    },
+    "TR-000110": {
+      "cmd": "pnpm test:eng",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 103899,
+      "exit_code": 0,
+      "git_head": "78587973d0b19829b9fe9a23eedf005b71843e4c",
+      "id": "TR-000110",
+      "log": "evidence/TR-000110.log",
+      "recorded_at": "2026-11-28T19:35:39.827Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:33:55.902Z",
+      "suite": "test:eng",
+      "task": "ENG-01",
+      "worktree": "."
+    },
+    "TR-000111": {
+      "cmd": "pnpm test:gates",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 34114,
+      "exit_code": 0,
+      "git_head": "78587973d0b19829b9fe9a23eedf005b71843e4c",
+      "id": "TR-000111",
+      "log": "evidence/TR-000111.log",
+      "recorded_at": "2026-11-28T19:36:14.100Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:35:39.962Z",
+      "suite": "test:gates",
+      "task": "ENG-01",
       "worktree": "."
     }
   }
