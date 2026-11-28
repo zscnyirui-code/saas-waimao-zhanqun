@@ -16,13 +16,13 @@
     "gemini-lead": {
       "boot": "29924487",
       "files": [],
-      "heartbeat_at": "2026-11-28T19:29:36.054Z",
+      "heartbeat_at": "2026-11-28T19:38:47.844Z",
       "id": "gemini-lead",
       "registered_at": "2026-11-28T18:59:37.746Z",
       "role": "lead",
       "session": "nosession",
       "status": "active",
-      "task": "ENG-01"
+      "task": "ENG-08"
     },
     "lead-f2fa22a5": {
       "accept": "基线断言在 PGlite 与真实 PostgreSQL 18 上通过",
@@ -113,6 +113,24 @@
       "id": "BK-20261127-184216",
       "label": "ENG-06 演练",
       "size": 4341103
+    },
+    "BK-20261128-193826": {
+      "created_at": "2026-11-28T19:38:26.863Z",
+      "dir": "/Users/shao/外贸站群/.backups/trade-platform/BK-20261128-193826",
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "has_db": false,
+      "id": "BK-20261128-193826",
+      "label": "ENG-06 演练",
+      "size": 5383161
+    },
+    "BK-20261128-193844": {
+      "created_at": "2026-11-28T19:38:44.428Z",
+      "dir": "/Users/shao/外贸站群/.backups/trade-platform/BK-20261128-193844",
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "has_db": false,
+      "id": "BK-20261128-193844",
+      "label": "ENG-06 演练",
+      "size": 5385070
     }
   },
   "blockers": {
@@ -2220,13 +2238,49 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000162": {
+      "commit_requested": false,
+      "id": "CP-000162",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:37:36.869Z",
+      "seq": 2776,
+      "sha256": "0c106eb24e958834ddbf640bef236d6698378f8d7462dc2fc954baf297d02aa4",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000163": {
+      "commit_requested": false,
+      "id": "CP-000163",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T19:39:18.860Z",
+      "seq": 2793,
+      "sha256": "5cfa627155fa44561cd05815a1080f5e884103e38a145de1b3bc5b5385f021eb",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000164": {
+      "commit_requested": true,
+      "id": "CP-000164",
+      "note": "整批收口 ENG-02、ENG-03、ENG-04、ENG-06、ENG-07、ENG-08 六个工程底座里程碑（备份恢复演练与 78/78 统一验收通过）",
+      "saved_at": "2026-11-28T19:43:05.095Z",
+      "seq": 2813,
+      "sha256": "6b93ef57a4b4c5a1418a76c0e09fefb694f997cb94d36fa7337d50677e1ea6ea",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
-    "BK": 5,
-    "CP": 161,
-    "TR": 111
+    "BK": 7,
+    "CP": 164,
+    "TR": 119
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -2258,7 +2312,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "cd65235b1911acae40d424009c618c37121276a65a1a60ad3cd7bc0a29311404",
+  "head": "49f306d61993bb92a03784bfe589a1f0c07f4cbbffc129a6e34dd8304806afba",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17075,7 +17129,7 @@
     }
   },
   "schema": 1,
-  "seq": 2773,
+  "seq": 2813,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17358,6 +17412,8 @@
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
       "attempts": 3,
+      "checkpoint": "CP-000161",
+      "completed_at": "2026-11-28T19:36:36.967Z",
       "created_at": "2026-11-25T18:37:03.926Z",
       "deps": [],
       "evidence": [
@@ -17392,41 +17448,50 @@
       ],
       "passed_at": "2026-11-28T19:36:36.472Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:36:36.967Z"
     },
     "ENG-02": {
       "accept": "recovery-acceptance 的 R01–R12 全部通过；真实项目上演练一次恢复并留证据",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:03.943Z",
       "deps": [
         "ENG-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000112",
+        "TR-000113"
+      ],
       "fps": [],
       "id": "ENG-02",
+      "in_progress_since": "2026-11-28T19:37:15.885Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-lead",
       "notes": [],
+      "passed_at": "2026-11-28T19:43:03.407Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "恢复能力验收：十二个中断场景实测通过",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:43:03.407Z"
     },
     "ENG-03": {
       "accept": "八个 SKILL.md 存在、格式正确、引用的命令都真实存在",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:03.957Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
         "TR-000008",
-        "TR-000048"
+        "TR-000048",
+        "TR-000114"
       ],
       "fps": [],
       "id": "ENG-03",
+      "in_progress_since": "2026-11-28T19:37:57.420Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-lead",
       "notes": [
         {
           "actor": "codex",
@@ -17434,25 +17499,29 @@
           "ts": "2026-11-27T19:02:17.768Z"
         }
       ],
+      "passed_at": "2026-11-28T19:43:03.703Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "项目级恢复 Skills（八个）",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:43:03.703Z"
     },
     "ENG-04": {
       "accept": "settings.json 合法；每条 Hook 命令经管道测试；会话启动 Hook 只读且不失败",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:03.973Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
         "TR-000009",
-        "TR-000049"
+        "TR-000049",
+        "TR-000115"
       ],
       "fps": [],
       "id": "ENG-04",
+      "in_progress_since": "2026-11-28T19:37:57.760Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-lead",
       "notes": [
         {
           "actor": "codex",
@@ -17460,10 +17529,11 @@
           "ts": "2026-11-27T19:02:17.884Z"
         }
       ],
+      "passed_at": "2026-11-28T19:43:04.011Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:43:04.011Z"
     },
     "ENG-05": {
       "accept": "stack 启动后数据库就绪、迁移自动应用、心跳文件可读；崩溃自动重启",
@@ -17488,18 +17558,22 @@
     },
     "ENG-06": {
       "accept": "真实项目做一次 backup create → verify → restore 到新目录 → 其中 verify 通过",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:04.003Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
         "TR-000030",
-        "TR-000050"
+        "TR-000050",
+        "TR-000117",
+        "TR-000118"
       ],
       "fps": [],
       "id": "ENG-06",
+      "in_progress_since": "2026-11-28T19:38:26.646Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-lead",
       "notes": [
         {
           "actor": "codex",
@@ -17507,43 +17581,51 @@
           "ts": "2026-11-27T19:02:17.990Z"
         }
       ],
+      "passed_at": "2026-11-28T19:43:04.316Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "本地备份与恢复演练",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:43:04.316Z"
     },
     "ENG-07": {
       "accept": ".claude/workflows 下的工作流可按名调用；有输入、输出、重试上限与终止条件",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:04.018Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
-        "TR-000045"
+        "TR-000045",
+        "TR-000116"
       ],
       "fps": [],
       "id": "ENG-07",
+      "in_progress_since": "2026-11-28T19:38:01.117Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-lead",
       "notes": [],
+      "passed_at": "2026-11-28T19:43:04.606Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "可复用的项目级 Workflows 与 Agent 规程",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:43:04.606Z"
     },
     "ENG-08": {
       "accept": "pnpm accept 一条命令跑完类型检查、规范检查、全部测试、许可闸门、密钥扫描，并输出报告",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:04.035Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
-        "TR-000051"
+        "TR-000051",
+        "TR-000119"
       ],
       "fps": [],
       "id": "ENG-08",
+      "in_progress_since": "2026-11-28T19:38:47.750Z",
       "kind": "infra",
+      "last_claimed_by": "gemini-lead",
       "notes": [
         {
           "actor": "codex",
@@ -17551,10 +17633,11 @@
           "ts": "2026-11-27T19:02:18.102Z"
         }
       ],
+      "passed_at": "2026-11-28T19:43:04.881Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "统一验收脚本 tools/accept",
-      "updated_at": "2026-11-28T19:36:36.472Z"
+      "updated_at": "2026-11-28T19:43:04.881Z"
     },
     "ENG-09": {
       "accept": "各文档与实际代码一致；链接可达",
@@ -23114,6 +23197,134 @@
       "started_at": "2026-11-28T19:35:39.962Z",
       "suite": "test:gates",
       "task": "ENG-01",
+      "worktree": "."
+    },
+    "TR-000112": {
+      "cmd": "node --test tools/eng/tests/recovery-acceptance.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 40261,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000112",
+      "log": "evidence/TR-000112.log",
+      "recorded_at": "2026-11-28T19:37:56.311Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:37:16.027Z",
+      "suite": "recovery-r01-r12",
+      "task": "ENG-02",
+      "worktree": "."
+    },
+    "TR-000113": {
+      "cmd": "node tools/eng/cli.mjs recover --dry-run",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 853,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000113",
+      "log": "evidence/TR-000113.log",
+      "recorded_at": "2026-11-28T19:37:57.317Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:37:56.444Z",
+      "suite": "recover-dry-run",
+      "task": "ENG-02",
+      "worktree": "."
+    },
+    "TR-000114": {
+      "cmd": "node tools/accept/check-engineering.mjs skills",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 65,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000114",
+      "log": "evidence/TR-000114.log",
+      "recorded_at": "2026-11-28T19:37:57.668Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:37:57.584Z",
+      "suite": "check-skills",
+      "task": "ENG-03",
+      "worktree": "."
+    },
+    "TR-000115": {
+      "cmd": "sh -c \"node tools/accept/check-engineering.mjs hooks && node --test tools/accept/tests/handoff-hooks.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3106,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000115",
+      "log": "evidence/TR-000115.log",
+      "recorded_at": "2026-11-28T19:38:01.017Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:37:57.892Z",
+      "suite": "check-hooks",
+      "task": "ENG-04",
+      "worktree": "."
+    },
+    "TR-000116": {
+      "cmd": "sh -c \"node tools/accept/check-workflows.mjs && node --test tools/accept/tests/r1-f-workflow-pipeline.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 285,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000116",
+      "log": "evidence/TR-000116.log",
+      "recorded_at": "2026-11-28T19:38:01.560Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:38:01.257Z",
+      "suite": "check-workflows",
+      "task": "ENG-07",
+      "worktree": "."
+    },
+    "TR-000117": {
+      "cmd": "node tools/accept/drill-backup.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3176,
+      "exit_code": 1,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000117",
+      "log": "evidence/TR-000117.log",
+      "recorded_at": "2026-11-28T19:38:29.989Z",
+      "result": "fail",
+      "started_at": "2026-11-28T19:38:26.794Z",
+      "suite": "drill-backup",
+      "task": "ENG-06",
+      "worktree": "."
+    },
+    "TR-000118": {
+      "cmd": "node tools/accept/drill-backup.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3290,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000118",
+      "log": "evidence/TR-000118.log",
+      "recorded_at": "2026-11-28T19:38:47.662Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:38:44.353Z",
+      "suite": "drill-backup",
+      "task": "ENG-06",
+      "worktree": "."
+    },
+    "TR-000119": {
+      "cmd": "pnpm accept",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 195176,
+      "exit_code": 0,
+      "git_head": "e775b081884a573081c1a61b133568f1c7893549",
+      "id": "TR-000119",
+      "log": "evidence/TR-000119.log",
+      "recorded_at": "2026-11-28T19:42:03.172Z",
+      "result": "pass",
+      "started_at": "2026-11-28T19:38:47.976Z",
+      "suite": "accept",
+      "task": "ENG-08",
       "worktree": "."
     }
   }

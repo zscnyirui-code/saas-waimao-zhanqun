@@ -1,0 +1,89 @@
+# 恢复报告 · 外贸 AI 建站与经营平台
+
+- 生成时间：2026-11-28T19:37:57.291Z
+- 阶段：foundation · 需求基线：V4.4 · 架构：A1
+
+> 演练（--dry-run）：只报告、没有做任何改动——第 3 步（保全未提交改动）、第 4 步（标记中断任务）都没有执行，状态文件也没有修复。
+
+## 下一步（按顺序）
+
+1. 工作区有 1 个未提交的文件（.eng/ 之外）：先确认属于哪个任务，不要丢弃
+2. 有 1 个任务正由其他会话持有，不要碰：ENG-02
+3. 状态记录与实际有 1 处不一致：逐条核对并修正（node tools/eng/cli.mjs audit）
+4. 开发服务栈没有心跳：需要数据库或页面时，用 Preview 启动 stack
+5. 有 12 个未解决的阻塞项等所有者处理，见 BLOCKERS.md
+6. 继续任务 ENG-05「开发服务栈与本机 PostgreSQL 18（Preview 通道）」（interrupted）：按 task-continuation 技能
+7. 这是演练（--dry-run）：第 3、4 步只报告、没有执行；去掉 --dry-run 再运行一次才会真的保全与标记
+
+## 状态文件
+
+完好。
+
+## Git
+
+- 分支 main @ e775b08188
+- 未提交文件：共 5 个（.eng/ 之外 1 个）
+  - M .eng/events.jsonl
+  - M .eng/state.json
+  - ?? .eng/checkpoints/CP-000162.json
+  - ?? .eng/evidence/TR-000112.log
+  - ?? docs/engineering/reviews/ENG-02-to-08-cross-review.md
+
+## 任务
+
+其他会话持有中（未触碰）：
+- ENG-02：gemini-lead，会话 nosession，心跳 41 秒前
+
+可接续：
+- ENG-05 [P0] 开发服务栈与本机 PostgreSQL 18（Preview 通道）（interrupted）
+- FRZ-03 [P0] 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）（interrupted）
+
+就绪：
+- ENG-03 [P0] 项目级恢复 Skills（八个）
+- ENG-04 [P0] 会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点
+- ENG-06 [P0] 本地备份与恢复演练
+- M-J3 [P0] 模块 J3 测试与质量门禁（R1，0 个功能点）
+- ENG-07 [P1] 可复用的项目级 Workflows 与 Agent 规程
+- ENG-08 [P1] 统一验收脚本 tools/accept
+- ENG-10 [P2] Figma 项目文件、设计令牌与状态登记
+
+## 核对
+
+不一致之处：
+- agent_active_task_mismatch · gemini-lead：Agent 仍是 active，但它的任务 ENG-01 不在进行中
+
+## 检查点
+
+最新 CP-000162：完好；之后的提交 0 个，未提交文件 5 个
+
+## 环境与服务
+
+依赖目录齐全。
+服务栈心跳：无或已过期
+- postgres：stopped（端口 54329）
+- migrate：done
+
+## 数据库
+
+迁移版本：0006_login_roles.sql；迁移时间：2026-11-25T19:41:29.546Z；最近备份：未记录
+
+## Figma
+
+还没有登记任何 Figma 文件。
+
+## 未解决的阻塞项
+
+- B-002（owner_approval）沙盒不允许监听和连接本机端口
+- B-003（owner_approval）没有独立于项目磁盘的备份位置
+- B-004（owner_approval）九个自托管开源系统在本机无法拉起验证
+- B-005（external_credential）产品推理用的模型接口密钥都还没有
+- B-006（external_credential）Cloudflare、云主机、域名都还没有
+- B-007（external_credential）社媒聚合商、支付沙箱、视频模型接口都还没有
+- B-008（external_credential）发信、短信与消息渠道都还没有
+- B-009（external_review）种子商户资料与评估集还没有
+- B-010（external_review）法律模板、兼职评审与渗透测试
+- B-011（owner_approval）企业验证与制裁筛查的服务商未选型
+- B-012（owner_approval）几条规格裁定会影响商业结果，请所有者确认（不阻塞开发）
+- B-013（owner_approval）可选：在项目设置里禁止用 npx 调用 modern-web-guidance
+
+
