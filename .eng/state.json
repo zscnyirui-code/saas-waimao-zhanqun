@@ -1185,12 +1185,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000079": {
+      "commit_requested": true,
+      "id": "CP-000079",
+      "note": "归档 PKG-14..17 完成状态并同步全仓 22 包交接视图",
+      "saved_at": "2026-11-28T05:29:45.002Z",
+      "seq": 903,
+      "sha256": "e57a95897511f27a42d9e86aa3a6c210cd62c2ccd26adcdc09c5bdf7b609969f",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 78,
+    "CP": 79,
     "TR": 78
   },
   "db": {
@@ -1223,7 +1235,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "1014bfb54c10b3fe962beb9f4502c5369d7cc5247e5392e5618f44fc7d757579",
+  "head": "bc9fb2dbe0e9d141c9c9939fd67ab0bbb77f474174c3c08585dd741b389ac0a6",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -11013,7 +11025,7 @@
     }
   },
   "schema": 1,
-  "seq": 898,
+  "seq": 903,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -14475,6 +14487,8 @@
     },
     "PKG-14": {
       "attempts": 1,
+      "checkpoint": "CP-000078",
+      "completed_at": "2026-11-28T05:29:43.953Z",
       "created_at": "2026-11-28T05:12:31.516Z",
       "deps": [],
       "evidence": [
@@ -14488,12 +14502,14 @@
       "notes": [],
       "passed_at": "2026-11-28T05:18:05.387Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十四批：apps/storefront-worker（C7/D1/D5/G1/E1/E3 买家站点边缘 Worker、/_api/* REST 网关与外部 Webhook 验签入口）",
-      "updated_at": "2026-11-28T05:18:05.387Z"
+      "updated_at": "2026-11-28T05:29:43.953Z"
     },
     "PKG-15": {
       "attempts": 1,
+      "checkpoint": "CP-000078",
+      "completed_at": "2026-11-28T05:29:44.100Z",
       "created_at": "2026-11-28T05:12:31.714Z",
       "deps": [],
       "evidence": [
@@ -14507,12 +14523,14 @@
       "notes": [],
       "passed_at": "2026-11-28T05:20:32.207Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十五批：packages/api-server（后台与运营台过程路由器、强制权限声明守卫、会话租户绑定、VIEWER 脱敏与标准 HTTP 错误映射）",
-      "updated_at": "2026-11-28T05:20:32.207Z"
+      "updated_at": "2026-11-28T05:29:44.100Z"
     },
     "PKG-16": {
       "attempts": 1,
+      "checkpoint": "CP-000078",
+      "completed_at": "2026-11-28T05:29:44.221Z",
       "created_at": "2026-11-28T05:12:31.908Z",
       "deps": [],
       "evidence": [
@@ -14526,12 +14544,14 @@
       "notes": [],
       "passed_at": "2026-11-28T05:24:05.271Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "第十六批：apps/renderer（C1 完整 40 区块与行业各 3 套差异化主题 + C7 服务端静态快照/搜索索引编译与 Core Web Vitals 预算审计）",
-      "updated_at": "2026-11-28T05:24:05.271Z"
+      "updated_at": "2026-11-28T05:29:44.221Z"
     },
     "PKG-17": {
       "attempts": 1,
+      "checkpoint": "CP-000078",
+      "completed_at": "2026-11-28T05:29:44.349Z",
       "created_at": "2026-11-28T05:12:32.102Z",
       "deps": [],
       "evidence": [
@@ -14545,9 +14565,9 @@
       "notes": [],
       "passed_at": "2026-11-28T05:16:10.547Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第十七批：packages/oss-governance 与 infra/selfhosted（J5/FRZ-07 九系统摘要锁定、出网白名单、密钥隔离、排除 enterprise 与 CycloneDX SBOM）",
-      "updated_at": "2026-11-28T05:16:10.547Z"
+      "updated_at": "2026-11-28T05:29:44.349Z"
     }
   },
   "tests": {

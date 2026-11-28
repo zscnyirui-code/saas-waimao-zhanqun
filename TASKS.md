@@ -14,8 +14,8 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 4 |
-| 已完成（completed） | 18 |
+| 已通过（passed） | 0 |
+| 已完成（completed） | 22 |
 
 ## 进行中（in_progress）· 4
 
@@ -113,16 +113,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 4
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| PKG-14 | 纯后端第十四批：apps/storefront-worker（C7/D1/D5/G1/E1/E3 买家站点边缘 Worker、/_api/* REST 网关与外部 Webhook 验签入口） | feature | P0 |  |  |  | TR-000076 |  |
-| PKG-15 | 纯后端第十五批：packages/api-server（后台与运营台过程路由器、强制权限声明守卫、会话租户绑定、VIEWER 脱敏与标准 HTTP 错误映射） | feature | P0 |  |  |  | TR-000077 |  |
-| PKG-16 | 第十六批：apps/renderer（C1 完整 40 区块与行业各 3 套差异化主题 + C7 服务端静态快照/搜索索引编译与 Core Web Vitals 预算审计） | feature | P0 |  |  |  | TR-000078 |  |
-| PKG-17 | 纯后端第十七批：packages/oss-governance 与 infra/selfhosted（J5/FRZ-07 九系统摘要锁定、出网白名单、密钥隔离、排除 enterprise 与 CycloneDX SBOM） | infra | P0 |  |  |  | TR-000075 |  |
-
-## 已完成（completed）· 18
+## 已完成（completed）· 22
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -144,3 +135,7 @@
 | PKG-11 | 纯后端第十一批：packages/trade-payments（E1..E4 人工必审报价单、防诈骗改户冷静期、里程碑收款、乱序对账与拒付争议） | feature | P0 |  |  |  | TR-000072 | CP-000059 |
 | PKG-12 | 纯后端第十二批：packages/growth-ops（F1..G4/I1..I6 社媒计划、无Cookie统计归因、SHA-256哈希链审计、风控冻结与SLO探针） | feature | P0 |  |  |  | TR-000070 | CP-000059 |
 | PKG-13 | 纯后端第十三批：packages/orchestration（A3 自助开通向导、A7 一键诊断与帮助支持、H7 经营助手 RBAC/确认卡及 CH-1..CH-7 七条主链路端到端真实联调） | feature | P0 |  |  |  | TR-000073、TR-000074 | CP-000064 |
+| PKG-14 | 纯后端第十四批：apps/storefront-worker（C7/D1/D5/G1/E1/E3 买家站点边缘 Worker、/_api/* REST 网关与外部 Webhook 验签入口） | feature | P0 |  |  |  | TR-000076 | CP-000078 |
+| PKG-15 | 纯后端第十五批：packages/api-server（后台与运营台过程路由器、强制权限声明守卫、会话租户绑定、VIEWER 脱敏与标准 HTTP 错误映射） | feature | P0 |  |  |  | TR-000077 | CP-000078 |
+| PKG-16 | 第十六批：apps/renderer（C1 完整 40 区块与行业各 3 套差异化主题 + C7 服务端静态快照/搜索索引编译与 Core Web Vitals 预算审计） | feature | P0 |  |  |  | TR-000078 | CP-000078 |
+| PKG-17 | 纯后端第十七批：packages/oss-governance 与 infra/selfhosted（J5/FRZ-07 九系统摘要锁定、出网白名单、密钥隔离、排除 enterprise 与 CycloneDX SBOM） | infra | P0 |  |  |  | TR-000075 | CP-000078 |
