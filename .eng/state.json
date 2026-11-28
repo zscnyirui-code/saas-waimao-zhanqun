@@ -1485,12 +1485,108 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000104": {
+      "commit_requested": false,
+      "id": "CP-000104",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:17:06.482Z",
+      "seq": 1817,
+      "sha256": "f5fad467b89b08c99a01b0d437e960e9f1474530fb2bac7fd6e2099bcce74efc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000105": {
+      "commit_requested": false,
+      "id": "CP-000105",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:33:47.833Z",
+      "seq": 1827,
+      "sha256": "4bad01ddc38d75f50954c6a7c2f42373f7fee56bb75be89694b220d37e0df6b2",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000106": {
+      "commit_requested": false,
+      "id": "CP-000106",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:37:14.448Z",
+      "seq": 1828,
+      "sha256": "a83f4bb6a6ce51843dd6480f0e43ac07f7b67507f9db0c335da131f7f4391012",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000107": {
+      "commit_requested": false,
+      "id": "CP-000107",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:39:14.648Z",
+      "seq": 1829,
+      "sha256": "ae4632b2f7f4ceb03c8b0360eb3381716ee78b6f182fd65eeed5ee3e89a9e883",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000108": {
+      "commit_requested": false,
+      "id": "CP-000108",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:42:05.807Z",
+      "seq": 1830,
+      "sha256": "2b30f7fbed237f2ac60706fcaf89322cad06f2c0becafbe5f2ead1e633a4bfa7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000109": {
+      "commit_requested": false,
+      "id": "CP-000109",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:43:58.645Z",
+      "seq": 1831,
+      "sha256": "c00e3ea230ec0436d5e9adbfec591bb868918c5949a76ca27a3093804b3ddf3d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000110": {
+      "commit_requested": false,
+      "id": "CP-000110",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T07:45:07.268Z",
+      "seq": 1832,
+      "sha256": "755d775624d7ad4d02b96b4a3f76c2eee6d3d795131f74ea1c04c3c3bd940796",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000111": {
+      "commit_requested": false,
+      "id": "CP-000111",
+      "note": "恢复前保全未提交改动",
+      "saved_at": "2026-11-28T08:40:51.419Z",
+      "seq": 1833,
+      "sha256": "9f1b743ea39a649d35aa726cff07674d42faf8c7c78c70c2aebe55fcd48cd864",
+      "task": null,
+      "trigger": "recover",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 103,
+    "CP": 111,
     "TR": 86
   },
   "db": {
@@ -1523,7 +1619,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "92a2fb9ea7b4159b088aebf8d6624c932267c598d02ce5fa28b88cf699ff8a17",
+  "head": "d2d33894daacf5f06af7edf731a213d72ba4f943116d5e63add9e9b540a6c82b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -16010,7 +16106,7 @@
     }
   },
   "schema": 1,
-  "seq": 1816,
+  "seq": 1833,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -19755,6 +19851,80 @@
       "status": "completed",
       "title": "纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环）",
       "updated_at": "2026-11-28T07:16:40.231Z"
+    },
+    "PKG-26": {
+      "accept": "packages/storage-and-media 独立 TDD 测试全绿且落实 §5.7 全部租户隔离约束",
+      "attempts": 1,
+      "claimed_by": "gemini-pkg26",
+      "created_at": "2026-11-28T07:32:34.456Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "PKG-26",
+      "in_progress_since": "2026-11-28T07:32:34.770Z",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫）",
+      "updated_at": "2026-11-28T07:32:34.770Z"
+    },
+    "PKG-27": {
+      "accept": "packages/rpc-client 独立 TDD 测试全绿且覆盖全业务域 RBAC/步进验证/幂等/错误映射",
+      "attempts": 1,
+      "claimed_by": "gemini-pkg27",
+      "created_at": "2026-11-28T07:32:34.541Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "PKG-27",
+      "in_progress_since": "2026-11-28T07:32:34.855Z",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK）",
+      "updated_at": "2026-11-28T07:32:34.855Z"
+    },
+    "PKG-28": {
+      "accept": "packages/transactional-docs 独立 TDD 测试全绿且遵循 MWG responsive-table 与 sanitize-untrusted-html",
+      "attempts": 1,
+      "claimed_by": "gemini-pkg28",
+      "created_at": "2026-11-28T07:32:34.619Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "PKG-28",
+      "in_progress_since": "2026-11-28T07:32:34.939Z",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已按 modern-web-guidance 检索并遵循指南 ID：responsive-table（语义表格 thead/tbody/th scope 与可滚动区域 tabindex/aria-labelledby）、sanitize-untrusted-html（服务端纵深防 XSS 实体转义与禁用内联脚本事件）",
+          "ts": "2026-11-28T07:32:35.103Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板）",
+      "updated_at": "2026-11-28T07:32:35.103Z"
+    },
+    "PKG-29": {
+      "accept": "packages/perf-and-chaos 独立 TDD 高并发与混沌压测全绿且零透支/零静默覆盖/零会话残留",
+      "attempts": 1,
+      "claimed_by": "gemini-pkg29",
+      "created_at": "2026-11-28T07:32:34.696Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "PKG-29",
+      "in_progress_since": "2026-11-28T07:32:35.021Z",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测）",
+      "updated_at": "2026-11-28T07:32:35.021Z"
     }
   },
   "tests": {
