@@ -14,8 +14,8 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 4 |
-| 已完成（completed） | 26 |
+| 已通过（passed） | 0 |
+| 已完成（completed） | 30 |
 
 ## 进行中（in_progress）· 4
 
@@ -113,16 +113,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 4
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| PKG-22 | 纯后端第二十二批：packages/editor-engine（C3 无头可视化编辑器状态机、排他编辑锁、事实防直改、撤销重做、7天预览与 R-111/R-112 裁定） | feature | P0 |  |  |  | TR-000084 |  |
-| PKG-23 | 纯后端第二十三批：packages/marketing-funnel（I7 官网自举中英双语 SiteSpec 编译核验、I7-04 注册获客漏斗与租户可移植导出包） | feature | P0 |  |  |  | TR-000083 |  |
-| PKG-24 | 纯后端第二十四批：packages/migration-auditor（FRZ-04 64份数据库迁移只读静态审计器：表登记、RLS、追加表权限与前置条件核验） | infra | P0 |  |  |  | TR-000086 |  |
-| PKG-25 | 纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环） | feature | P0 |  |  |  | TR-000085 |  |
-
-## 已完成（completed）· 26
+## 已完成（completed）· 30
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -152,3 +143,7 @@
 | PKG-19 | 纯后端第十九批：packages/scheduler（八大后台定时巡检守护引擎：租约互斥锁、单任务死信隔离与全链路自动巡检） | feature | P0 |  |  |  | TR-000080 | CP-000089 |
 | PKG-20 | 纯后端第二十批：packages/webhooks-and-channels（R-057 脱敏 suppression_list 守卫、发信投诉率熔断与社媒/入站会话回调验签） | feature | P0 |  |  |  | TR-000079 | CP-000089 |
 | PKG-21 | 纯后端第二十一批：packages/launch-readiness 与 launch-check.mjs（方案 §8.4 上线前九项检查一键实测核验与 20 家合成种子商户评估） | infra | P0 |  |  |  | TR-000082 | CP-000089 |
+| PKG-22 | 纯后端第二十二批：packages/editor-engine（C3 无头可视化编辑器状态机、排他编辑锁、事实防直改、撤销重做、7天预览与 R-111/R-112 裁定） | feature | P0 |  |  |  | TR-000084 | CP-000102 |
+| PKG-23 | 纯后端第二十三批：packages/marketing-funnel（I7 官网自举中英双语 SiteSpec 编译核验、I7-04 注册获客漏斗与租户可移植导出包） | feature | P0 |  |  |  | TR-000083 | CP-000102 |
+| PKG-24 | 纯后端第二十四批：packages/migration-auditor（FRZ-04 64份数据库迁移只读静态审计器：表登记、RLS、追加表权限与前置条件核验） | infra | P0 |  |  |  | TR-000086 | CP-000102 |
+| PKG-25 | 纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环） | feature | P0 |  |  |  | TR-000085 | CP-000102 |

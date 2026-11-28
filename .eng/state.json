@@ -1473,12 +1473,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000103": {
+      "commit_requested": true,
+      "id": "CP-000103",
+      "note": "归档 PKG-22..25 已完成状态并刷新全仓交接账本",
+      "saved_at": "2026-11-28T07:16:40.607Z",
+      "seq": 1816,
+      "sha256": "b2b2a5fe7e3bc08844ccdc9c45e077dae1dfa7543bbe3281e21319fa101f91ed",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 102,
+    "CP": 103,
     "TR": 86
   },
   "db": {
@@ -1511,7 +1523,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "a28daf45e9768a18f4f4f6205af91d512d2e4d0aecc9366023e2ff223d8318ac",
+  "head": "92a2fb9ea7b4159b088aebf8d6624c932267c598d02ce5fa28b88cf699ff8a17",
   "requirements": {
     "A1-01": {
       "code": [
@@ -15998,7 +16010,7 @@
     }
   },
   "schema": 1,
-  "seq": 1811,
+  "seq": 1816,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -19659,6 +19671,8 @@
     "PKG-22": {
       "accept": "packages/editor-engine 独立 TDD 测试全绿且覆盖 C3-01..15 及 R-111/R-112",
       "attempts": 1,
+      "checkpoint": "CP-000102",
+      "completed_at": "2026-11-28T07:16:39.868Z",
       "created_at": "2026-11-28T06:05:40.499Z",
       "deps": [],
       "evidence": [
@@ -19672,13 +19686,15 @@
       "notes": [],
       "passed_at": "2026-11-28T07:06:41.624Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十二批：packages/editor-engine（C3 无头可视化编辑器状态机、排他编辑锁、事实防直改、撤销重做、7天预览与 R-111/R-112 裁定）",
-      "updated_at": "2026-11-28T07:06:41.624Z"
+      "updated_at": "2026-11-28T07:16:39.868Z"
     },
     "PKG-23": {
       "accept": "packages/marketing-funnel 独立 TDD 测试全绿且覆盖 I7-01..04 及步进验证导出",
       "attempts": 1,
+      "checkpoint": "CP-000102",
+      "completed_at": "2026-11-28T07:16:39.966Z",
       "created_at": "2026-11-28T06:05:40.574Z",
       "deps": [],
       "evidence": [
@@ -19692,13 +19708,15 @@
       "notes": [],
       "passed_at": "2026-11-28T07:03:10.932Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十三批：packages/marketing-funnel（I7 官网自举中英双语 SiteSpec 编译核验、I7-04 注册获客漏斗与租户可移植导出包）",
-      "updated_at": "2026-11-28T07:03:10.932Z"
+      "updated_at": "2026-11-28T07:16:39.966Z"
     },
     "PKG-24": {
       "accept": "packages/migration-auditor 独立 TDD 测试全绿且对 packages/db/migrations 零字节改动",
       "attempts": 1,
+      "checkpoint": "CP-000102",
+      "completed_at": "2026-11-28T07:16:40.083Z",
       "created_at": "2026-11-28T06:05:40.646Z",
       "deps": [],
       "evidence": [
@@ -19712,13 +19730,15 @@
       "notes": [],
       "passed_at": "2026-11-28T07:10:35.724Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十四批：packages/migration-auditor（FRZ-04 64份数据库迁移只读静态审计器：表登记、RLS、追加表权限与前置条件核验）",
-      "updated_at": "2026-11-28T07:10:35.724Z"
+      "updated_at": "2026-11-28T07:16:40.083Z"
     },
     "PKG-25": {
       "accept": "packages/local-server 独立 TDD 测试全绿并在零端口 Fetch 下跑通全平台多域名端到端闭环",
       "attempts": 1,
+      "checkpoint": "CP-000102",
+      "completed_at": "2026-11-28T07:16:40.231Z",
       "created_at": "2026-11-28T06:05:40.715Z",
       "deps": [],
       "evidence": [
@@ -19732,9 +19752,9 @@
       "notes": [],
       "passed_at": "2026-11-28T07:09:51.777Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环）",
-      "updated_at": "2026-11-28T07:09:51.777Z"
+      "updated_at": "2026-11-28T07:16:40.231Z"
     }
   },
   "tests": {

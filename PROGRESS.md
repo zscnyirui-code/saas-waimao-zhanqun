@@ -10,8 +10,7 @@
 | 等待依赖 | 76 |
 | 进行中 | 4 |
 | 外部阻塞 | 1 |
-| 已通过 | 4 |
-| 已完成 | 26 |
+| 已完成 | 30 |
 
 需求覆盖：本轮 596 个功能点，已验证 108，已验收 0，覆盖率 18.1%。已实现待验证 488。
 
@@ -19,6 +18,8 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000102 | 2026-11-28T07:16:39.599Z | manual |  | 完成第22至25批收官交付（editor-engine/marketing-funnel/migration-auditor/local-server）及596功能点追踪矩阵同步，通过全仓 70/70 pnpm accept 统一门禁 |
+| CP-000101 | 2026-11-28T07:13:13.988Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000100 | 2026-11-28T07:09:52.312Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000099 | 2026-11-28T07:09:13.524Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000098 | 2026-11-28T07:06:47.447Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -27,8 +28,6 @@
 | CP-000095 | 2026-11-28T06:59:35.749Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000094 | 2026-11-28T06:07:28.934Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000093 | 2026-11-28T06:07:06.410Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000092 | 2026-11-28T06:06:56.824Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000091 | 2026-11-28T06:06:37.492Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
