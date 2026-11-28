@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-28T06:54:40.580Z",
+  "files": [
+    {
+      "path": "packages/migration-auditor/tests/migration-auditor.test.ts",
+      "sha256": "d0133203090d0792fed30adffc3dce20d8957a40506fcb7a44fe9aceec9662db"
+    }
+  ]
+}

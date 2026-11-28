@@ -70,7 +70,8 @@ export function assertInTmp(p) {
 
 /**
  * 子进程环境：
- * - 去掉外面带进来的 ENG_*、GIT_*、CLAUDE_CODE_SESSION_ID，避免真实环境干扰；
+ * - 去掉外面带进来的 ENG_*、GIT_*、ANTIGRAVITY_*、CLAUDE_CODE_SESSION_ID，避免真实环境干扰
+ *   （ENG-11 起 actor 解析会看 ANTIGRAVITY_LS_ADDRESS / ANTIGRAVITY_PROJECT_ID，在 Antigravity 终端里跑测试也不能串进来）；
  * - 隔离全局 / 系统 Git 配置，并阻止 Git 向临时目录之上寻找仓库；
  * - NODE_USE_SYSTEM_CA=0；
  * - 再叠加默认的 ENG_* 与单次调用的覆盖（值为 undefined / null 表示删除该变量）。
@@ -78,7 +79,7 @@ export function assertInTmp(p) {
 export function childEnv(overrides = {}) {
   const env = {};
   for (const [k, v] of Object.entries(process.env)) {
-    if (k.startsWith('ENG_') || k.startsWith('GIT_')) continue;
+    if (k.startsWith('ENG_') || k.startsWith('GIT_') || k.startsWith('ANTIGRAVITY_')) continue;
     if (k === 'CLAUDE_CODE_SESSION_ID' || k === 'NODE_TEST_CONTEXT') continue;
     env[k] = v;
   }

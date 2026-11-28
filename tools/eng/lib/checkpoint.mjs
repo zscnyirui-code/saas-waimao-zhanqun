@@ -223,7 +223,12 @@ function gitWrites(ctx, id, m, { retry = false } = {}) {
   const wipDir = m.git.worktree || commitDir
   const idEnv = identityEnv(ctx.root)
   const project = readProject(ctx)
-  const trailer = process.env.ENG_COMMIT_TRAILER ?? project?.commit_trailer ?? ''
+  // ENG-11：提交署名随执行者走。总带一行 Eng-Actor；AI 合著尾注优先用 ENG_COMMIT_TRAILER（空串表示不加），
+  // 否则只在 Claude 提交时（--actor claude 或 Claude Code 会话 session:…）加项目配置的 commit_trailer，Gemini、Codex 等的提交不再署 Claude 的名
+  const actor = String(ctx.actor || 'cli')
+  const isClaude = actor === 'claude' || actor.startsWith('session:')
+  const coauthor = process.env.ENG_COMMIT_TRAILER !== undefined ? process.env.ENG_COMMIT_TRAILER : isClaude ? (project?.commit_trailer ?? '') : ''
+  const trailer = [`Eng-Actor: ${actor}`, coauthor].filter(Boolean).join('\n')
   const out = { commit: null, wip_commit: null, error: null, excluded: [...(m.git.excluded_secrets || [])] }
   const run = (dir, args, { env, input } = {}) => {
     const r = git(dir, args, { env: { ...idEnv, ...env }, input })

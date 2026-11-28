@@ -32,7 +32,7 @@ description: Google Gemini 池与 Claude 池双池额度自动切换、自动接
 
 所有者切换到新 Antigravity 账号后，有两种零成本恢复方式（任选其一，无需解释任何项目背景）：
 1. **在聊天框直接输入 `继续`（推荐）**：
-   - `.agents/hooks.json` 的 `SessionStart` 钩子会在新账号会话启动第 0 秒自动清除旧账号冷却标记，并把 `HANDOVER.md` 顶部现场、`.eng/tasks.json` 状态及待办批次队列完整注入系统消息，新账号 Agent 自动接棒。
+   - `.agents/hooks.json` 的 `SessionStart` 钩子会在新账号会话启动第 0 秒自动清除旧账号冷却标记，并把 `HANDOVER.md` 顶部现场、从 `.eng/state.json` 自动生成的全员工程状态（ENG-11 起；此前误读不存在的 `.eng/tasks.json`，任务状态一直为空）及待办批次队列注入系统消息，新账号 Agent 自动接棒。
 2. **或在终端一键执行**：
    ```sh
    pnpm relay:continue

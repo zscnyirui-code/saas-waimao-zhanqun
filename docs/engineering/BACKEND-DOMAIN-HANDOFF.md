@@ -19,7 +19,7 @@
 本轮纯后端连续开发（`PKG-01` 至 `PKG-25`）严格遵守项目红线：
 1. **未触碰前端与持锁目录**：`apps/admin`、`apps/www`、`apps/ops`、`packages/blocks`、`packages/db/migrations/*`、`packages/core/src/*`、`packages/sitespec/src/*` 及历史归档目录（`claude/`、`gpt/`、`gemini/`、`Claude outputs/`、`docs/spec/`）保持零改动；
 2. **未抢占 `lead-f2fa22a5` 持锁任务**：`ENG-01`、`ENG-05`、`FRZ-03`、`FRZ-08` 原锁完整保留；
-3. **100% 遵循 `J2-03` 测试先行与防篡改锁**：全部 25 批纯后端与底座包均由独立测试子代理先写验收测试，通过 `node tools/eng/collab.mjs lock-tests` 锁定 28 份 SHA-256 指纹于 `.eng/runtime/locks-*-tests.json`，再由独立实现子代理编码并通过 `verify-tests` 校验零篡改。
+3. **100% 遵循 `J2-03` 测试先行与防篡改锁**：全部 25 批纯后端与底座包均由独立测试子代理先写验收测试，通过 `node tools/eng/collab.mjs lock-tests` 锁定 28 份 SHA-256 指纹于 `.eng/test-locks/locks-*-tests.json`（2026-11-28 起入库；此前放在被忽略的 .eng/runtime/），再由独立实现子代理编码并通过 `verify-tests` 校验零篡改。
 
 ---
 

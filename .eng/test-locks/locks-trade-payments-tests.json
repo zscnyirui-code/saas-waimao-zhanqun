@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-27T22:32:14.680Z",
+  "files": [
+    {
+      "path": "packages/trade-payments/tests/trade-payments.test.ts",
+      "sha256": "6187c53fb90f8ce3211352ab0b50d5321822e1e06373c1703a7466e735482a6b"
+    }
+  ]
+}

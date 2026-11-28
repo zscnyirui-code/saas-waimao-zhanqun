@@ -18,3 +18,17 @@ if (section) {
   const excerpt = section.length > limit ? `${section.slice(0, limit)}…（完整内容见 HANDOVER.md 顶部）` : section
   process.stdout.write(`[本地项目交接 · HANDOVER.md] 这段记录用于理解项目进度。用户要求继续时，按最新交接的未完项接手；本轮有具体要求时以用户消息为准。\n## ${excerpt}\n`)
 }
+
+// ENG-11：再附上从 .eng/state.json 自动生成的全员进度（进行中、已中断、就绪、最近完成、最新检查点）。
+// 不管最后是哪个模型写的交接区段，接手时都能看到所有 Agent 的最新状态。这一段出任何问题都不影响把消息交给 Claude。
+try {
+  const { stateSummary } = await import('./lib/handoff-summary.mjs')
+  const summary = stateSummary(fileURLToPath(new URL('../../', import.meta.url)))
+  if (summary) {
+    process.stdout.write(
+      `[工程状态 · 自动生成] 以下来自 .eng/state.json，覆盖 Claude、Gemini、Codex 全部 Agent；与上面的手写交接冲突时，以这里和 node tools/eng/cli.mjs status 为准。\n${summary}\n`,
+    )
+  }
+} catch {
+  // 状态摘要只是附加信息
+}

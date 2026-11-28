@@ -42,7 +42,10 @@ test('J2-03 先写验收测试：锁定测试指纹后可检测篡改且拒绝�
     const manifestRel = path.relative(ROOT, path.join(tmpDir, 'lock.json'))
     fs.writeFileSync(fakeTest, 'import assert from "node:assert/strict";\nassert.equal(1, 1);\n', 'utf8')
 
-    const locked = lockTests([path.relative(ROOT, fakeTest)], manifestRel)
+    // ENG-11：锁定清单不许写进被忽略的 .eng/runtime/（eng11-handoff-sync.test.mjs F 组）。
+    // 这里只验证指纹与篡改检测：清单由测试自己写到临时目录，不经 lockTests 的输出参数。
+    const locked = lockTests([path.relative(ROOT, fakeTest)])
+    fs.writeFileSync(path.join(ROOT, manifestRel), `${JSON.stringify(locked, null, 2)}\n`, 'utf8')
     assert.equal(locked.files.length, 1)
     assert.equal(verifyTests(manifestRel).ok, true)
 

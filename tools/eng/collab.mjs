@@ -110,7 +110,11 @@ export function lockTests(fileArgs, outFile) {
     files: entries,
   }
   if (outFile) {
-    const { abs } = resolveInsideRoot(outFile)
+    const { abs, rel } = resolveInsideRoot(outFile)
+    // ENG-11：.eng/runtime/ 被 .gitignore，清单写在那里不会入库，换机或清理后就无法证明测试没被改过
+    if (rel === '.eng/runtime' || rel.startsWith('.eng/runtime/')) {
+      throw new Error('锁定清单不能写进被 .gitignore 的 .eng/runtime/（不会入库）：请写到 .eng/test-locks/，例如 --out .eng/test-locks/<名称>-tests.json')
+    }
     fs.mkdirSync(path.dirname(abs), { recursive: true })
     fs.writeFileSync(abs, `${JSON.stringify(payload, null, 2)}\n`, 'utf8')
   }

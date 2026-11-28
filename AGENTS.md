@@ -7,8 +7,11 @@
 3. **遵守多模型分层与防冲突规程**：详见 [MULTI-MODEL-COLLAB.md](docs/engineering/MULTI-MODEL-COLLAB.md)：
    - 认领任务与追加备注一律显式带 `--actor <claude|codex|gemini>`；
    - **只读红线**：禁止擅自修改 `claude/`、`gpt/`、`gemini/`、`Claude outputs/` 历史目录；禁止修改已应用的数据库迁移与已冻结的 `@platform/core`、`@platform/sitespec` 既有对外接口签名；未获授权不触碰他人持锁目录（如 Claude 负责的前端 `apps/admin` 与 `FRZ-09` Figma）；
-   - **测试先行（TDD / J2-03）**：先根据 `docs/spec/modules/*.md` 编写独立验收测试并锁定 SHA-256（`node tools/eng/collab.mjs lock-tests`），再编写实现直到全绿；
+   - **测试先行（TDD / J2-03）**：先根据 `docs/spec/modules/*.md` 编写独立验收测试并锁定 SHA-256（`node tools/eng/collab.mjs lock-tests <测试文件...> --out .eng/test-locks/<名称>-tests.json`，清单随检查点入库；写进被忽略的 `.eng/runtime/` 会被拒绝），再编写实现直到全绿；
    - **前端指南**：凡涉及 HTML/CSS/浏览器端 JS，开写前必须经 `node tools/dev/mwg.mjs search|retrieve` 查阅本地 `modern-web-guidance`（纯后端不查）；
    - **双池额度切换与跨账号自动接力**（详见 [dual-pool-relay](.agents/skills/dual-pool-relay/SKILL.md)）：本仓已挂载 `.agents/hooks.json` 生命周期钩子（`SessionStart` / `PreInvocation` / `Stop`）。Google Gemini 池与 Claude 池均可承担后端开发；当任一模型池额度逼近上限或子智能体报 429/配额不足时，立即执行 `pnpm relay:switch -- --reason quota_low`（或由 `Stop` 钩子兜底）自动切换到另一模型池接力，无需人工介入；若双池均耗尽，切换新账号后输入 `继续` 或运行 `pnpm relay:continue` 即可自动解除旧账号冷却并无缝续跑；
    - **交接区段**：HANDOVER.md 顶部区段控制在 15 行以内，只写关键路径、下一步和禁忌，细节放链接；进度数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)，不手写。区段里写明的所有者指示（如 2026-11-28 起“暂停新开 `PKG-*` 批次，先打通 `FRZ-03 → FRZ-04` 关键路径”）在更新交接时原样保留，直到所有者撤销；
-   - **交付闭环**：代码修改后必须通过 `pnpm accept` 统一门禁，更新 [HANDOVER.md](HANDOVER.md) 顶部区段与 [DEVELOPMENT.html](DEVELOPMENT.html)，并在本地 Git 提交检查点（当前只使用本地 Git，不推送远端）。
+   - **唯一进度源**：任务、功能点、测试证据、检查点只经 `node tools/eng/cli.mjs` 记录并带 `--actor`（Antigravity 终端和钩子会自动署名 `gemini`）；HANDOVER、TASKS、PROGRESS、TRACEABILITY 由 `eng render` 生成；[DEVELOPMENT.html](DEVELOPMENT.html) 与 `任务进度/` 是给所有者看的日志，不作为接手依据；
+   - **接手先看全员进度**：Claude 与 Gemini 两侧的会话注入都自动附上从 `.eng/state.json` 生成的“[工程状态 · 自动生成]”段（进行中、已中断、就绪、最近完成、最新检查点，覆盖全部 Agent）。它和 HANDOVER 手写区段冲突时，以它和 `eng status` 为准；
+   - **任务只从任务图来**：只认领 `node tools/eng/cli.mjs next` 列出的任务；确需新任务先 `task add` 登记并写明依赖，不在任务图之外另开批次；
+   - **交付闭环**：代码修改后必须通过 `pnpm accept` 统一门禁，更新 [HANDOVER.md](HANDOVER.md) 顶部区段，在 [DEVELOPMENT.html](DEVELOPMENT.html) 变更记录顶部写一条（Claude、Gemini、Codex 都写同一份），把 `任务进度/进行中/` 里对应的卡片移到 `已完成/`，并在本地 Git 提交检查点（当前只使用本地 Git，不推送远端）。怀疑有改动没进主线时，运行 `node tools/dev/check-snapshots.mjs`。

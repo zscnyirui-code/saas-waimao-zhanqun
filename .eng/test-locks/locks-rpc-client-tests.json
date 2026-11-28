@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-28T07:42:39.965Z",
+  "files": [
+    {
+      "path": "packages/rpc-client/tests/rpc-client.test.ts",
+      "sha256": "84373e645e6c58874114ee8c62d9d14b198d40ce3bb46170092bed1142c4d244"
+    }
+  ]
+}

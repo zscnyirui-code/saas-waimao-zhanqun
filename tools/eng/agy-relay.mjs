@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stateSummary } from './lib/handoff-summary.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_ROOT = path.resolve(HERE, '..', '..')
@@ -123,7 +124,8 @@ function pathsForRoot(root) {
     configFile: path.join(runtimeDir, 'relay-config.json'),
     stateFile: path.join(runtimeDir, 'relay-state.json'),
     handoverFile: path.join(root, 'HANDOVER.md'),
-    tasksFile: path.join(root, '.eng', 'tasks.json'),
+    // ENG-11：工程状态在 .eng/state.json；以前这里写的 .eng/tasks.json 根本不存在，读取失败被吞掉，Gemini 一直看不到任务
+    engStateFile: path.join(root, '.eng', 'state.json'),
   }
 }
 
@@ -179,7 +181,7 @@ export function saveRelayState(root, nextState) {
 
 /** 读取本地未完成工程任务摘要 + HANDOVER.md 顶部交接区段 */
 export function summarizeWorkspaceProgress(root = DEFAULT_ROOT) {
-  const { handoverFile, tasksFile } = pathsForRoot(root)
+  const { handoverFile, engStateFile } = pathsForRoot(root)
   let handoverExcerpt = ''
   try {
     const manual = fs.readFileSync(handoverFile, 'utf8').split('<!-- eng:auto:start -->', 1)[0]
@@ -193,12 +195,15 @@ export function summarizeWorkspaceProgress(root = DEFAULT_ROOT) {
   const ready = []
   let completedCount = 0
   try {
-    const raw = JSON.parse(fs.readFileSync(tasksFile, 'utf8'))
-    const list = Array.isArray(raw?.tasks) ? raw.tasks : Array.isArray(raw) ? raw : []
+    const raw = JSON.parse(fs.readFileSync(engStateFile, 'utf8'))
+    // state.json 的 tasks 是以任务 ID 为键的对象
+    const list = raw?.tasks && typeof raw.tasks === 'object' ? Object.values(raw.tasks) : []
     for (const t of list) {
+      if (!t || typeof t !== 'object') continue
+      const owner = t.claimed_by || t.last_claimed_by
       if (t.status === 'completed' || t.status === 'passed') completedCount++
       else if (['in_progress', 'under_review', 'testing'].includes(t.status)) {
-        inProgress.push(`${t.id}(${t.title || ''}${t.owner ? ` · owner:${t.owner}` : ''})`)
+        inProgress.push(`${t.id}(${t.title || ''}${owner ? ` · owner:${owner}` : ''})`)
       } else if (t.status === 'ready') {
         ready.push(`${t.id}(${t.title || ''})`)
       }
@@ -206,7 +211,7 @@ export function summarizeWorkspaceProgress(root = DEFAULT_ROOT) {
   } catch {
     // 忽略任务账本读取异常
   }
-  return { handoverExcerpt, inProgress, ready, completedCount }
+  return { handoverExcerpt, inProgress, ready, completedCount, stateSummary: stateSummary(root) }
 }
 
 /** 选择下一棒的模型池与模型 ID；若双池均在冷却期内则触发跨账号等待熔断 */
@@ -249,7 +254,7 @@ export function buildRelayPrompt({ root = DEFAULT_ROOT, targetPool, targetModel,
   const pending = (state.pendingBatches || []).filter((b) => b.status !== 'done')
   const pendingLines = pending.length
     ? pending.map((b, idx) => `${idx + 1}. [${b.status || 'pending'}] ${b.id}: ${b.title}`).join('\n')
-    : '（按 .eng/tasks.json 中当前可认领的纯后端就绪任务与 HANDOVER.md 顶部未完项继续推进）'
+    : '（按 node tools/eng/cli.mjs next 列出的就绪任务与 HANDOVER.md 顶部未完项继续推进；不在任务图之外另开批次）'
 
   return [
     `[Antigravity 双池/跨账号自动任务接力 · 目标池: ${targetPool} · 模型: ${targetModel} · 触发原因: ${triggerReason}]`,
@@ -266,6 +271,7 @@ export function buildRelayPrompt({ root = DEFAULT_ROOT, targetPool, targetModel,
     progress.inProgress.length ? `### 账本进行中任务\n${progress.inProgress.join('、')}` : '',
     progress.ready.length ? `### 账本就绪任务\n${progress.ready.join('、')}` : '',
     progress.handoverExcerpt ? `\n### HANDOVER.md 最新现场摘录\n## ${progress.handoverExcerpt}` : '',
+    progress.stateSummary ? `\n### 工程状态 · 自动生成（来自 .eng/state.json，覆盖全部 Agent）\n${progress.stateSummary}` : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -396,6 +402,10 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
     }
     if (progress.handoverExcerpt) {
       msgLines.push(`\n## ${progress.handoverExcerpt}`)
+    }
+    // ENG-11：附上从 .eng/state.json 自动生成的全员进度，Gemini 也能看到 Claude、Codex 的最新状态
+    if (progress.stateSummary) {
+      msgLines.push(`\n[工程状态 · 自动生成] 以下来自 .eng/state.json，覆盖全部 Agent；与上面的手写交接冲突时以这里和 node tools/eng/cli.mjs status 为准。\n${progress.stateSummary}`)
     }
     return {
       injectSteps: [

@@ -42,6 +42,17 @@
       "status": "done",
       "summary": "FRZ-08 收口：accept 执行各包自己的 test 脚本，三个包脚本修正，B-001 解除，交接规则精简",
       "task": "FRZ-08"
+    },
+    "lead-f721b41f-e11": {
+      "boot": "29924487",
+      "files": [],
+      "heartbeat_at": "2026-11-28T16:38:24.998Z",
+      "id": "lead-f721b41f-e11",
+      "registered_at": "2026-11-28T16:38:24.998Z",
+      "role": "lead",
+      "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
+      "status": "active",
+      "task": "ENG-11"
     }
   },
   "backups": {
@@ -1956,13 +1967,109 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000142": {
+      "commit_requested": false,
+      "id": "CP-000142",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T16:26:26.820Z",
+      "seq": 2726,
+      "sha256": "7efe16ffe99c7074da3401dba75bcd52acf3bf6808e7be6ed1c6eef397f36e44",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000143": {
+      "commit_requested": false,
+      "id": "CP-000143",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T16:41:26.605Z",
+      "seq": 2730,
+      "sha256": "c485fc2ad973cd5065eede9cb3d6f8d704b846ab1c48cc5c68237f86f648680b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000144": {
+      "commit_requested": false,
+      "id": "CP-000144",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T16:44:33.396Z",
+      "seq": 2731,
+      "sha256": "d88f0fbda683897f9b6f9ba71ea0b069ff84f76250efa604a42cd0e852784cad",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000145": {
+      "commit_requested": false,
+      "id": "CP-000145",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T16:49:15.003Z",
+      "seq": 2732,
+      "sha256": "20b51724a7ed0d89a85cf6bc235700ef427be12bf96e79164258379ba8ca4542",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000146": {
+      "commit_requested": false,
+      "id": "CP-000146",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T16:55:25.381Z",
+      "seq": 2733,
+      "sha256": "c6ec1d4f5740bc5d1687ef3cc9a7c7e1a2149f3f2a0ed16862c2050da7bad184",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000147": {
+      "commit_requested": false,
+      "id": "CP-000147",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T17:07:50.135Z",
+      "seq": 2736,
+      "sha256": "b04c2882a1b4036b90e639c71bfda436c3451b275ddeed299fcc7ba2e402af21",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000148": {
+      "commit_requested": false,
+      "id": "CP-000148",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T17:09:00.464Z",
+      "seq": 2738,
+      "sha256": "323f78cddc578803f06619916e005d1cbf11fad2a036305984d3edfefb9555a8",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000149": {
+      "commit_requested": false,
+      "id": "CP-000149",
+      "note": "恢复前保全未提交改动",
+      "saved_at": "2026-11-28T18:59:36.584Z",
+      "seq": 2739,
+      "sha256": "85706bb6f4849603d4cf15f5e1e3df0b49f7cb42677b911df6299e6c9019e1c3",
+      "task": null,
+      "trigger": "recover",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 141,
-    "TR": 104
+    "CP": 149,
+    "TR": 106
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1994,7 +2101,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "f66acc0b672dbc31e688c77bbcaaeb9fd98e923abda631896c34cd0c3f597f81",
+  "head": "1903b7c84adef08dd84bcd9e5353ed5f39c1604cde61c17ada9953ecb593cf79",
   "requirements": {
     "A1-01": {
       "code": [
@@ -16811,7 +16918,7 @@
     }
   },
   "schema": 1,
-  "seq": 2725,
+  "seq": 2739,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17331,6 +17438,32 @@
       "status": "pending",
       "title": "Figma 项目文件、设计令牌与状态登记",
       "updated_at": "2026-11-25T18:37:05.919Z"
+    },
+    "ENG-11": {
+      "accept": "Claude 与 Gemini 两侧注入的上下文都含从 .eng/state.json 自动生成的进行中/已中断/就绪/最近完成/最新检查点；agy-relay 读真实状态文件；检查点提交带 Eng-Actor 且非 Claude 的提交不带 Claude 署名；Antigravity 的 eng 命令署名为 gemini；测试锁定清单不能写进被忽略的 .eng/runtime/；独立验收测试与统一验收通过",
+      "attempts": 1,
+      "claimed_by": "lead-f721b41f-e11",
+      "created_at": "2026-11-28T16:38:24.914Z",
+      "deps": [],
+      "evidence": [
+        "TR-000105",
+        "TR-000106"
+      ],
+      "fps": [],
+      "id": "ENG-11",
+      "in_progress_since": "2026-11-28T16:38:25.087Z",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "独立验收测试（test-author 子代理，实现者未改）：tools/eng/tests/eng11-handoff-sync.test.mjs 49 条（A stateSummary 13、B 注入钩子 8、C agy-relay 5、D 提交署名 11、E actor 解析 7、F 锁定清单路径 5），未改实现时 9 过 40 失败；测试作者按新规格改了 agy-relay.test.mjs 夹具（tasks.json→state.json）、m-j2-collab.test.mjs（清单不经 lockTests 写进 runtime）、helpers.mjs（子进程去掉 ANTIGRAVITY_*）。四个文件已锁定：.eng/test-locks/locks-eng11-tests.json。",
+          "ts": "2026-11-28T17:03:49.488Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "多 Agent 交接一致性：注入全员实时进度、Gemini 钩子读真实状态、提交署名、测试锁入库",
+      "updated_at": "2026-11-28T17:03:49.488Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -22684,6 +22817,38 @@
       "started_at": "2026-11-28T15:45:04.592Z",
       "suite": "accept",
       "task": "FRZ-08",
+      "worktree": "."
+    },
+    "TR-000105": {
+      "cmd": "node --test tools/eng/tests/eng11-handoff-sync.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 7451,
+      "exit_code": 0,
+      "git_head": "937569da2e3b00d1304bba46e2f31dfae5886bac",
+      "id": "TR-000105",
+      "log": "evidence/TR-000105.log",
+      "recorded_at": "2026-11-28T17:06:33.005Z",
+      "result": "pass",
+      "started_at": "2026-11-28T17:06:25.536Z",
+      "suite": "eng11-handoff-sync",
+      "task": "ENG-11",
+      "worktree": "."
+    },
+    "TR-000106": {
+      "cmd": "pnpm test:eng",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 91895,
+      "exit_code": 0,
+      "git_head": "937569da2e3b00d1304bba46e2f31dfae5886bac",
+      "id": "TR-000106",
+      "log": "evidence/TR-000106.log",
+      "recorded_at": "2026-11-28T17:08:24.739Z",
+      "result": "pass",
+      "started_at": "2026-11-28T17:06:52.825Z",
+      "suite": "test:eng",
+      "task": "ENG-11",
       "worktree": "."
     }
   }

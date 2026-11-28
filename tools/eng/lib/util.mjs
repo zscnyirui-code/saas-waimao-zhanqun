@@ -67,6 +67,8 @@ export function sessionId() {
 export function actorId(opts = {}) {
   if (typeof opts.actor === 'string' && opts.actor) return opts.actor
   if (process.env.ENG_ACTOR) return process.env.ENG_ACTOR
+  // ENG-11：Antigravity（Gemini）的终端带这两个变量；以前它不带 actor 的命令都署名成了 cli
+  if (process.env.ANTIGRAVITY_LS_ADDRESS || process.env.ANTIGRAVITY_PROJECT_ID) return 'gemini'
   if (process.env.CLAUDE_CODE_SESSION_ID) return `session:${process.env.CLAUDE_CODE_SESSION_ID.slice(0, 8)}`
   return 'cli'
 }

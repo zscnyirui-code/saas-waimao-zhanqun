@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-28T15:43:37.382Z",
+  "files": [
+    {
+      "path": "tools/accept/tests/frz08-test-script-honored.test.mjs",
+      "sha256": "46c3f2ef3645cf86fd7b78065f83ef1c6ee1b4f6271281d10c13d72249670bb0"
+    }
+  ]
+}

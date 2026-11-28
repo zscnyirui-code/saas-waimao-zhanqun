@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-28T07:39:30.732Z",
+  "files": [
+    {
+      "path": "packages/storage-and-media/tests/storage-and-media.test.ts",
+      "sha256": "91d1f13d14f38a767562abd00741a2f25f3a0d15cefa2cdbc40ba42211956e0b"
+    }
+  ]
+}
