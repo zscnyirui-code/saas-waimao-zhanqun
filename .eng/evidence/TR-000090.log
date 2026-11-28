@@ -1,0 +1,14 @@
+$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/perf-and-chaos[39m
+
+ [32m✓[39m tests/perf-and-chaos.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 5004[2mms[22m[39m
+   [32m✓[39m @platform/perf-and-chaos — 高并发竞态、混沌故障注入、九系统隔离与 PGlite 会话零残留验收套件 [2m(14)[22m
+     [33m[2m✓[22m[39m 12. 真实 PGlite 默认 >= 30 次跨租户成功与故意抛错回滚交错事务：零跨租户串租泄漏且零会话 GUC 变量残留[33m 2791[2mms[22m[39m
+     [33m[2m✓[22m[39m 13. 真实 PGlite 自定义 36 次跨租户交错回滚压测：异常回滚真实注入且复用连接上 GUC 与行级安全隔离零污染[33m 2155[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m14 passed[39m[22m[90m (14)[39m
+[2m   Start at [22m 04:58:08
+[2m   Duration [22m 5.48s[2m (tests 93%, import 4%, transform 2%)[22m
+

@@ -126,13 +126,14 @@ export function createGlossaryHandlers(
       const token = `${prefix}${i}__`
       protectedText += text.slice(cursor, span.start) + token
       restoreMap.set(token, span.restoreValue)
+      restoreMap.set(`__GLOSSARY_${i}__`, span.restoreValue)
       cursor = span.end
     }
     protectedText += text.slice(cursor)
 
     const restore = (translatedText: string): string => {
       if (restoreMap.size === 0) return translatedText
-      const tokenRe = new RegExp(`${escapeRegExp(prefix)}\\d+__`, 'g')
+      const tokenRe = new RegExp(`(?:${escapeRegExp(prefix)}|__GLOSSARY_)\\d+__`, 'g')
       return translatedText.replace(tokenRe, (matchedToken) => restoreMap.get(matchedToken) ?? matchedToken)
     }
 

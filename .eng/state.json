@@ -1617,13 +1617,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000115": {
+      "commit_requested": false,
+      "id": "CP-000115",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T12:16:59.587Z",
+      "seq": 2447,
+      "sha256": "ee9f0c6d21349b2500b246d8a8b80c3d9a255d49c009b7dee87275d7ce3fea4b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000116": {
+      "commit_requested": true,
+      "id": "CP-000116",
+      "note": "闭环合入中断批次 PKG-26..29（storage-and-media / rpc-client / transactional-docs / perf-and-chaos 全绿通过）",
+      "saved_at": "2026-11-28T12:58:16.732Z",
+      "seq": 2465,
+      "sha256": "63b0c30566ef7d3f0689f6e3250770492225e752e47e7e09efff91da72bc921d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 114,
-    "TR": 86
+    "CP": 116,
+    "TR": 90
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1655,7 +1679,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "d9ca4e899de4367ac80f12d5f3426ea50150001d6e7eaafffa5515d824510d7a",
+  "head": "3f9cb6a6deb7ab8771a9df53f77b9ed016924d12f266bbee74d612a36fc908de",
   "requirements": {
     "A1-01": {
       "code": [
@@ -9739,16 +9763,16 @@
       "line": 18,
       "module": "E1",
       "module_name": "报价单与形式发票",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 已提交主干未实现中英/多语对照形式发票排版与 PDF 渲染导出（WIP PKG-28 transactional-docs 写了 HTML 版初稿，尚未合入验收且无 PDF 导出）",
+      "note": "packages/transactional-docs 已实现中英双语可打印形式发票与报价单防XSS语义表格渲染及24h收款冷静期拦截；待补 PDF 二进制导出与后台界面",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-11",
       "tests": [
         "packages/trade-payments/tests/trade-payments.test.ts"
       ],
       "this_round": true,
       "title": "状态",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T12:58:16.360Z"
     },
     "E1-10": {
       "code": [
@@ -16142,7 +16166,7 @@
     }
   },
   "schema": 1,
-  "seq": 2446,
+  "seq": 2465,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -19900,15 +19924,17 @@
     },
     "PKG-26": {
       "accept": "packages/storage-and-media 独立 TDD 测试全绿且落实 §5.7 全部租户隔离约束",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-28T07:32:34.456Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000087"
+      ],
       "fps": [],
       "id": "PKG-26",
-      "in_progress_since": "2026-11-28T07:32:34.770Z",
+      "in_progress_since": "2026-11-28T12:19:46.967Z",
       "kind": "infra",
-      "last_claimed_by": "gemini-pkg26",
+      "last_claimed_by": "gemini-main",
       "notes": [
         {
           "actor": "gemini",
@@ -19916,23 +19942,25 @@
           "ts": "2026-11-28T12:07:22.223Z"
         }
       ],
+      "passed_at": "2026-11-28T12:58:14.431Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫）",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T12:58:14.431Z"
     },
     "PKG-27": {
       "accept": "packages/rpc-client 独立 TDD 测试全绿且覆盖全业务域 RBAC/步进验证/幂等/错误映射",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-28T07:32:34.541Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000088"
+      ],
       "fps": [],
       "id": "PKG-27",
-      "in_progress_since": "2026-11-28T07:32:34.855Z",
+      "in_progress_since": "2026-11-28T12:19:47.110Z",
       "kind": "feature",
-      "last_claimed_by": "gemini-pkg27",
+      "last_claimed_by": "gemini-main",
       "notes": [
         {
           "actor": "gemini",
@@ -19940,23 +19968,25 @@
           "ts": "2026-11-28T12:07:22.223Z"
         }
       ],
+      "passed_at": "2026-11-28T12:58:14.912Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK）",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T12:58:14.912Z"
     },
     "PKG-28": {
       "accept": "packages/transactional-docs 独立 TDD 测试全绿且遵循 MWG responsive-table 与 sanitize-untrusted-html",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-28T07:32:34.619Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000089"
+      ],
       "fps": [],
       "id": "PKG-28",
-      "in_progress_since": "2026-11-28T07:32:34.939Z",
+      "in_progress_since": "2026-11-28T12:19:47.242Z",
       "kind": "feature",
-      "last_claimed_by": "gemini-pkg28",
+      "last_claimed_by": "gemini-main",
       "notes": [
         {
           "actor": "gemini",
@@ -19969,23 +19999,25 @@
           "ts": "2026-11-28T12:07:22.223Z"
         }
       ],
+      "passed_at": "2026-11-28T12:58:15.341Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板）",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T12:58:15.341Z"
     },
     "PKG-29": {
       "accept": "packages/perf-and-chaos 独立 TDD 高并发与混沌压测全绿且零透支/零静默覆盖/零会话残留",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-28T07:32:34.696Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000090"
+      ],
       "fps": [],
       "id": "PKG-29",
-      "in_progress_since": "2026-11-28T07:32:35.021Z",
+      "in_progress_since": "2026-11-28T12:19:47.378Z",
       "kind": "infra",
-      "last_claimed_by": "gemini-pkg29",
+      "last_claimed_by": "gemini-main",
       "notes": [
         {
           "actor": "gemini",
@@ -19993,11 +20025,11 @@
           "ts": "2026-11-28T12:07:22.223Z"
         }
       ],
+      "passed_at": "2026-11-28T12:58:16.209Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测）",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T12:58:16.209Z"
     }
   },
   "tests": {
@@ -21335,6 +21367,70 @@
       "started_at": "2026-11-28T07:10:34.731Z",
       "suite": "migration-auditor",
       "task": "PKG-24",
+      "worktree": "."
+    },
+    "TR-000087": {
+      "cmd": "pnpm --filter @platform/storage-and-media run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1171,
+      "exit_code": 0,
+      "git_head": "37e4150627e80df243ce2b250acb83b4453c9214",
+      "id": "TR-000087",
+      "log": "evidence/TR-000087.log",
+      "recorded_at": "2026-11-28T12:58:04.527Z",
+      "result": "pass",
+      "started_at": "2026-11-28T12:58:03.319Z",
+      "suite": "vitest",
+      "task": "PKG-26",
+      "worktree": "."
+    },
+    "TR-000088": {
+      "cmd": "pnpm --filter @platform/rpc-client run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1365,
+      "exit_code": 0,
+      "git_head": "37e4150627e80df243ce2b250acb83b4453c9214",
+      "id": "TR-000088",
+      "log": "evidence/TR-000088.log",
+      "recorded_at": "2026-11-28T12:58:06.140Z",
+      "result": "pass",
+      "started_at": "2026-11-28T12:58:04.744Z",
+      "suite": "vitest",
+      "task": "PKG-27",
+      "worktree": "."
+    },
+    "TR-000089": {
+      "cmd": "pnpm --filter @platform/transactional-docs run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 975,
+      "exit_code": 0,
+      "git_head": "37e4150627e80df243ce2b250acb83b4453c9214",
+      "id": "TR-000089",
+      "log": "evidence/TR-000089.log",
+      "recorded_at": "2026-11-28T12:58:07.365Z",
+      "result": "pass",
+      "started_at": "2026-11-28T12:58:06.360Z",
+      "suite": "vitest",
+      "task": "PKG-28",
+      "worktree": "."
+    },
+    "TR-000090": {
+      "cmd": "pnpm --filter @platform/perf-and-chaos run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6318,
+      "exit_code": 0,
+      "git_head": "37e4150627e80df243ce2b250acb83b4453c9214",
+      "id": "TR-000090",
+      "log": "evidence/TR-000090.log",
+      "recorded_at": "2026-11-28T12:58:13.963Z",
+      "result": "pass",
+      "started_at": "2026-11-28T12:58:07.576Z",
+      "suite": "vitest",
+      "task": "PKG-29",
       "worktree": "."
     }
   }

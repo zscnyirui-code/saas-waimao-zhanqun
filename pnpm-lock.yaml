@@ -683,6 +683,89 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/perf-and-chaos:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
+      '@platform/db-repositories':
+        specifier: workspace:*
+        version: link:../db-repositories
+      '@platform/editor-engine':
+        specifier: workspace:*
+        version: link:../editor-engine
+      '@platform/local-server':
+        specifier: workspace:*
+        version: link:../local-server
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../orchestration
+      '@platform/workflows':
+        specifier: workspace:*
+        version: link:../workflows
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/rpc-client:
+    dependencies:
+      '@platform/api-server':
+        specifier: workspace:*
+        version: link:../api-server
+      '@platform/catalog-facts':
+        specifier: workspace:*
+        version: link:../catalog-facts
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/editor-engine':
+        specifier: workspace:*
+        version: link:../editor-engine
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
+      '@platform/marketing-funnel':
+        specifier: workspace:*
+        version: link:../marketing-funnel
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../orchestration
+      '@platform/scheduler':
+        specifier: workspace:*
+        version: link:../scheduler
+      '@platform/site-engine':
+        specifier: workspace:*
+        version: link:../site-engine
+      '@platform/trade-payments':
+        specifier: workspace:*
+        version: link:../trade-payments
+      '@platform/webhooks-and-channels':
+        specifier: workspace:*
+        version: link:../webhooks-and-channels
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/scheduler:
     dependencies:
       '@platform/core':
@@ -746,6 +829,25 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  packages/storage-and-media:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/tenancy:
     dependencies:
       '@platform/adapters':
@@ -773,6 +875,28 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../core
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/transactional-docs:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
+      '@platform/trade-payments':
+        specifier: workspace:*
+        version: link:../trade-payments
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

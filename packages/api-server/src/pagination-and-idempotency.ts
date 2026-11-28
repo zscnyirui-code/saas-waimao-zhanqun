@@ -63,7 +63,7 @@ export function computeCanonicalPayloadHash(payload: Record<string, unknown>): s
 }
 
 export function extractIdempotencyKey(request: Request, sanitizedInput: Record<string, unknown>): string | null {
-  const headerKey = request.headers.get('x-idempotency-key')
+  const headerKey = request.headers.get('x-idempotency-key') ?? request.headers.get('idempotency-key')
   if (typeof headerKey === 'string' && headerKey.trim().length > 0) {
     return headerKey.trim()
   }
