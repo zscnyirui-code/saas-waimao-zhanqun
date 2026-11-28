@@ -16,12 +16,14 @@
     "gemini-lead": {
       "boot": "29924487",
       "files": [],
+      "finished_at": "2026-11-28T19:43:05.953Z",
       "heartbeat_at": "2026-11-28T19:38:47.844Z",
       "id": "gemini-lead",
       "registered_at": "2026-11-28T18:59:37.746Z",
       "role": "lead",
       "session": "nosession",
-      "status": "active",
+      "status": "done",
+      "summary": "ENG-01..04, 06..08 全部收口",
       "task": "ENG-08"
     },
     "lead-f2fa22a5": {
@@ -2274,12 +2276,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000165": {
+      "commit_requested": true,
+      "id": "CP-000165",
+      "note": "同步 ENG-02..08 结项状态视图",
+      "saved_at": "2026-11-28T19:43:06.334Z",
+      "seq": 2821,
+      "sha256": "e4b265c33ee1e30b8b2d7ea558580fbef3c8a38a17a8b031bd5df7bc2ea83506",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 164,
+    "CP": 165,
     "TR": 119
   },
   "db": {
@@ -2312,7 +2326,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "49f306d61993bb92a03784bfe589a1f0c07f4cbbffc129a6e34dd8304806afba",
+  "head": "ece2bf38ebb25b817250ad5f865b34f83e7e535769caaf2f8e48c7366b57b486",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17129,7 +17143,7 @@
     }
   },
   "schema": 1,
-  "seq": 2813,
+  "seq": 2821,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17455,6 +17469,8 @@
     "ENG-02": {
       "accept": "recovery-acceptance 的 R01–R12 全部通过；真实项目上演练一次恢复并留证据",
       "attempts": 1,
+      "checkpoint": "CP-000164",
+      "completed_at": "2026-11-28T19:43:05.366Z",
       "created_at": "2026-11-25T18:37:03.943Z",
       "deps": [
         "ENG-01"
@@ -17471,13 +17487,15 @@
       "notes": [],
       "passed_at": "2026-11-28T19:43:03.407Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "恢复能力验收：十二个中断场景实测通过",
-      "updated_at": "2026-11-28T19:43:03.407Z"
+      "updated_at": "2026-11-28T19:43:05.366Z"
     },
     "ENG-03": {
       "accept": "八个 SKILL.md 存在、格式正确、引用的命令都真实存在",
       "attempts": 1,
+      "checkpoint": "CP-000164",
+      "completed_at": "2026-11-28T19:43:05.466Z",
       "created_at": "2026-11-25T18:37:03.957Z",
       "deps": [
         "ENG-01"
@@ -17501,13 +17519,15 @@
       ],
       "passed_at": "2026-11-28T19:43:03.703Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "项目级恢复 Skills（八个）",
-      "updated_at": "2026-11-28T19:43:03.703Z"
+      "updated_at": "2026-11-28T19:43:05.466Z"
     },
     "ENG-04": {
       "accept": "settings.json 合法；每条 Hook 命令经管道测试；会话启动 Hook 只读且不失败",
       "attempts": 1,
+      "checkpoint": "CP-000164",
+      "completed_at": "2026-11-28T19:43:05.585Z",
       "created_at": "2026-11-25T18:37:03.973Z",
       "deps": [
         "ENG-01"
@@ -17531,9 +17551,9 @@
       ],
       "passed_at": "2026-11-28T19:43:04.011Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "会话 Hooks：启动时状态与恢复提示、压缩前与结束时自动检查点",
-      "updated_at": "2026-11-28T19:43:04.011Z"
+      "updated_at": "2026-11-28T19:43:05.585Z"
     },
     "ENG-05": {
       "accept": "stack 启动后数据库就绪、迁移自动应用、心跳文件可读；崩溃自动重启",
@@ -17559,6 +17579,8 @@
     "ENG-06": {
       "accept": "真实项目做一次 backup create → verify → restore 到新目录 → 其中 verify 通过",
       "attempts": 1,
+      "checkpoint": "CP-000164",
+      "completed_at": "2026-11-28T19:43:05.685Z",
       "created_at": "2026-11-25T18:37:04.003Z",
       "deps": [
         "ENG-01"
@@ -17583,13 +17605,15 @@
       ],
       "passed_at": "2026-11-28T19:43:04.316Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "本地备份与恢复演练",
-      "updated_at": "2026-11-28T19:43:04.316Z"
+      "updated_at": "2026-11-28T19:43:05.685Z"
     },
     "ENG-07": {
       "accept": ".claude/workflows 下的工作流可按名调用；有输入、输出、重试上限与终止条件",
       "attempts": 1,
+      "checkpoint": "CP-000164",
+      "completed_at": "2026-11-28T19:43:05.773Z",
       "created_at": "2026-11-25T18:37:04.018Z",
       "deps": [
         "ENG-01"
@@ -17606,13 +17630,15 @@
       "notes": [],
       "passed_at": "2026-11-28T19:43:04.606Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "可复用的项目级 Workflows 与 Agent 规程",
-      "updated_at": "2026-11-28T19:43:04.606Z"
+      "updated_at": "2026-11-28T19:43:05.773Z"
     },
     "ENG-08": {
       "accept": "pnpm accept 一条命令跑完类型检查、规范检查、全部测试、许可闸门、密钥扫描，并输出报告",
       "attempts": 1,
+      "checkpoint": "CP-000164",
+      "completed_at": "2026-11-28T19:43:05.859Z",
       "created_at": "2026-11-25T18:37:04.035Z",
       "deps": [
         "ENG-01"
@@ -17635,9 +17661,9 @@
       ],
       "passed_at": "2026-11-28T19:43:04.881Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "统一验收脚本 tools/accept",
-      "updated_at": "2026-11-28T19:43:04.881Z"
+      "updated_at": "2026-11-28T19:43:05.859Z"
     },
     "ENG-09": {
       "accept": "各文档与实际代码一致；链接可达",
