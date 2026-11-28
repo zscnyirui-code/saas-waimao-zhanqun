@@ -1,0 +1,1019 @@
+// C7-01/02/07/10 确定性静态站点快照编译器：事实确认拦截与多语言格式化、HTML 转义、图片优先级、按需交互脚本、哈希样式与离线搜索索引。
+
+import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
+import {
+  AppError,
+  type FactRecord,
+  formatFactValue,
+  isFactUsable,
+  isRtl,
+  type ResolvableFact,
+  resolveFactRefs,
+  type SiteLocale,
+  type TrustLevel,
+  trustAllows,
+} from '@platform/core'
+import type { StorefrontServingState } from '@platform/site-engine'
+import {
+  applyOverrides,
+  type BlockRegistry,
+  type ComponentData,
+  type Link,
+  type PageData,
+  type SitePageInput,
+  type SiteSettings,
+  type Theme,
+  type ThemeTokens,
+  validateSite,
+} from '@platform/sitespec'
+import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
+
+export interface CompileInput {
+  readonly tenantId: string
+  readonly releaseId: string
+  readonly baseUrl: string
+  readonly trustLevel: TrustLevel
+  readonly servingState?: StorefrontServingState
+  readonly today: string
+  readonly site: SiteSpec
+  readonly theme: Theme
+  readonly confirmedFacts: ReadonlyMap<string, FactRecord>
+  readonly assets: ReadonlyMap<string, RenderAssetMeta>
+}
+
+interface CompileContext {
+  readonly settings: SiteSettings
+  readonly locale: SiteLocale
+  readonly pagesById: ReadonlyMap<string, SitePageInput>
+  readonly confirmedFacts: ReadonlyMap<string, FactRecord>
+  readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly today: string
+  readonly theme: Theme
+  lcpAssigned: boolean
+}
+
+const FONT_STACK: Record<string, string> = {
+  system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+  inter: '"Inter", system-ui, -apple-system, sans-serif',
+  'noto-sans': '"Noto Sans", system-ui, sans-serif',
+  'noto-serif': '"Noto Serif", Georgia, serif',
+  'source-sans': '"Source Sans 3", system-ui, sans-serif',
+  'ibm-plex-sans': '"IBM Plex Sans", system-ui, sans-serif',
+  manrope: '"Manrope", system-ui, sans-serif',
+}
+
+const SHADOW_VALUE: Record<ThemeTokens['shadow'], string> = {
+  none: 'none',
+  soft: '0 4px 16px rgba(15, 23, 42, 0.08)',
+  strong: '0 10px 30px rgba(15, 23, 42, 0.18)',
+}
+
+const SECTION_PADDING: Record<ThemeTokens['spacing']['section'], string> = {
+  compact: '2rem',
+  normal: '3.5rem',
+  spacious: '5rem',
+}
+
+function sha256Short(input: string): string {
+  return createHash('sha256').update(input, 'utf8').digest('hex').slice(0, 12)
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+}
+
+function sanitizeHref(raw: string): string {
+  const trimmed = raw.trim()
+  if (/^(?:https?:|mailto:|tel:|\/|#)/i.test(trimmed)) {
+    return trimmed
+  }
+  return '#'
+}
+
+function localizeText(map: Partial<Record<SiteLocale, string>> | undefined, locale: SiteLocale, defaultLocale: SiteLocale, fallback = ''): string {
+  if (!map) return fallback
+  const direct = map[locale]
+  if (typeof direct === 'string' && direct.length > 0) return direct
+  const def = map[defaultLocale]
+  if (typeof def === 'string' && def.length > 0) return def
+  const first = Object.values(map).find((v) => typeof v === 'string' && v.length > 0)
+  return first ?? fallback
+}
+
+function localizedRoute(route: string, locale: SiteLocale, defaultLocale: SiteLocale): string {
+  const clean = route.startsWith('/') ? route : `/${route}`
+  if (locale === defaultLocale) return clean
+  return clean === '/' ? `/${locale}` : `/${locale}${clean}`
+}
+
+function routeToFilePath(route: string, pageType: SitePageInput['type'], locale: SiteLocale, defaultLocale: SiteLocale): string {
+  if (pageType === 'NOT_FOUND') {
+    return locale === defaultLocale ? '404.html' : `${locale}/404.html`
+  }
+  const locRoute = localizedRoute(route, locale, defaultLocale)
+  const trimmed = locRoute.replace(/^\/+|\/+$/g, '')
+  return trimmed.length === 0 ? 'index.html' : `${trimmed}/index.html`
+}
+
+function resolveLinkHref(link: Link | undefined, ctx: CompileContext): { href: string; external: boolean } {
+  if (!link) return { href: '#', external: false }
+  switch (link.kind) {
+    case 'page': {
+      const target = ctx.pagesById.get(link.pageId)
+      if (!target) return { href: '#', external: false }
+      return { href: localizedRoute(target.route, ctx.locale, ctx.settings.defaultLocale), external: false }
+    }
+    case 'product':
+      return { href: localizedRoute(`/products/${link.productId}`, ctx.locale, ctx.settings.defaultLocale), external: false }
+    case 'category':
+      return { href: localizedRoute(`/categories/${link.categoryId}`, ctx.locale, ctx.settings.defaultLocale), external: false }
+    case 'url':
+      return { href: sanitizeHref(link.href), external: Boolean(link.newTab) }
+    case 'inquiry':
+      return { href: '#inquiry', external: false }
+  }
+}
+
+function asString(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
+}
+
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : []
+}
+
+function renderResolvedImage(
+  imageInput: unknown,
+  ctx: CompileContext,
+  opts: { isLcpCandidate?: boolean; isSecondaryHidden?: boolean; isLogo?: boolean; className?: string },
+): string {
+  const imgObj = asRecord(imageInput)
+  const assetId = asString(imgObj.assetId)
+  if (!assetId) return ''
+  const asset = ctx.assets.get(assetId)
+  const src = asset ? asset.publicPath : `/media/${assetId}.webp`
+  const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
+  const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
+  const rawAlt = asString(imgObj.alt)
+  const alt = rawAlt.trim().length > 0 ? rawAlt : (asset?.altText ?? '')
+  const attrs: string[] = [`src="${escapeHtml(src)}"`, `alt="${escapeHtml(alt)}"`, `width="${width}"`, `height="${height}"`, 'decoding="async"']
+  if (opts.className) {
+    attrs.push(`class="${escapeHtml(opts.className)}"`)
+  }
+  if (opts.isLogo) {
+    attrs.push('data-brand-logo="true"')
+  } else if (opts.isLcpCandidate && !ctx.lcpAssigned) {
+    ctx.lcpAssigned = true
+    attrs.push('fetchpriority="high"')
+  } else if (opts.isSecondaryHidden) {
+    attrs.push('fetchpriority="low"', 'loading="lazy"')
+  } else {
+    attrs.push('loading="lazy"')
+  }
+  return `<img ${attrs.join(' ')}>`
+}
+
+function renderInlineNodes(nodes: readonly unknown[], ctx: CompileContext): string {
+  return nodes
+    .map((node) => {
+      if (typeof node === 'string') return escapeHtml(node)
+      const obj = asRecord(node)
+      const text = asString(obj.text)
+      if (!text) return ''
+      let html = escapeHtml(text)
+      if (obj.bold === true) html = `<strong>${html}</strong>`
+      if (obj.italic === true) html = `<em>${html}</em>`
+      if (obj.link && typeof obj.link === 'object') {
+        const { href, external } = resolveLinkHref(obj.link as Link, ctx)
+        const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
+        html = `<a href="${escapeHtml(href)}"${rel}>${html}</a>`
+      }
+      return html
+    })
+    .join('')
+}
+
+function renderRichText(docInput: unknown, ctx: CompileContext): string {
+  const doc = asRecord(docInput)
+  const blocks = asArray(doc.blocks)
+  return blocks
+    .map((rawBlock) => {
+      const b = asRecord(rawBlock)
+      switch (b.type) {
+        case 'p':
+          return `<p>${renderInlineNodes(asArray(b.children), ctx)}</p>`
+        case 'h': {
+          const level = b.level === 2 || b.level === 3 || b.level === 4 ? b.level : 2
+          return `<h${level}>${renderInlineNodes(asArray(b.children), ctx)}</h${level}>`
+        }
+        case 'ul':
+          return `<ul>${asArray(b.items)
+            .map((item) => `<li>${renderInlineNodes(asArray(item), ctx)}</li>`)
+            .join('')}</ul>`
+        case 'ol':
+          return `<ol>${asArray(b.items)
+            .map((item) => `<li>${renderInlineNodes(asArray(item), ctx)}</li>`)
+            .join('')}</ol>`
+        case 'quote':
+          return `<blockquote>${renderInlineNodes(asArray(b.children), ctx)}</blockquote>`
+        default:
+          return ''
+      }
+    })
+    .join('')
+}
+
+function richTextToPlainResolved(docInput: unknown): string {
+  const doc = asRecord(docInput)
+  const blocks = asArray(doc.blocks)
+  const line = (nodes: unknown[]): string =>
+    nodes
+      .map((n) => {
+        if (typeof n === 'string') return n
+        const obj = asRecord(n)
+        return asString(obj.text)
+      })
+      .join('')
+  return blocks
+    .map((rawBlock) => {
+      const b = asRecord(rawBlock)
+      if (Array.isArray(b.items)) {
+        return b.items.map((item) => line(asArray(item))).join(' ')
+      }
+      return line(asArray(b.children))
+    })
+    .join(' ')
+}
+
+function renderButton(btnInput: unknown, ctx: CompileContext, className = 'btn btn-primary'): string {
+  const btn = asRecord(btnInput)
+  const label = asString(btn.label)
+  if (!label) return ''
+  const { href, external } = resolveLinkHref(btn.link as Link | undefined, ctx)
+  const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
+  return `<a class="${escapeHtml(className)}" href="${escapeHtml(href)}"${rel}>${escapeHtml(label)}</a>`
+}
+
+function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): string {
+  return blocks.map((raw) => renderBlock(raw as ComponentData, ctx)).join('\n')
+}
+
+function renderBlock(block: ComponentData, ctx: CompileContext): string {
+  const props = asRecord(block.props)
+  const idAttr = asString(props.id) ? ` id="${escapeHtml(asString(props.id))}"` : ''
+
+  switch (block.type) {
+    case 'Section': {
+      const bg = asString(props.background, 'default')
+      const width = asString(props.width, 'container')
+      const padding = asString(props.padding, 'normal')
+      const anchor = asString(props.anchor)
+      const secId = anchor ? ` id="${escapeHtml(anchor)}"` : idAttr
+      return `<section${secId} class="block-section bg-${escapeHtml(bg)} width-${escapeHtml(width)} pad-${escapeHtml(padding)}"><div class="container">${renderBlockList(asArray(props.children), ctx)}</div></section>`
+    }
+    case 'Columns': {
+      const ratio = asString(props.ratio, '1:1')
+      const first = renderBlockList(asArray(props.first), ctx)
+      const second = renderBlockList(asArray(props.second), ctx)
+      const third = renderBlockList(asArray(props.third), ctx)
+      return `<div${idAttr} class="block-columns" data-ratio="${escapeHtml(ratio)}"><div class="col">${first}</div><div class="col">${second}</div>${third ? `<div class="col">${third}</div>` : ''}</div>`
+    }
+    case 'Grid': {
+      const title = asString(props.title)
+      const cols = typeof props.columns === 'number' ? props.columns : 3
+      return `<section${idAttr} class="block-grid cols-${cols}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="grid-items">${renderBlockList(asArray(props.items), ctx)}</div></section>`
+    }
+    case 'Spacer': {
+      const size = asString(props.size, 'md')
+      const hasDivider = props.divider === true
+      return `<div${idAttr} class="block-spacer spacer-${escapeHtml(size)}"${hasDivider ? ' data-divider="true"' : ''}>${hasDivider ? '<hr>' : ''}</div>`
+    }
+    case 'Divider': {
+      const label = asString(props.label)
+      return `<div${idAttr} class="block-divider"><hr>${label ? `<span>${escapeHtml(label)}</span>` : ''}</div>`
+    }
+    case 'Hero': {
+      const eyebrow = asString(props.eyebrow)
+      const headline = asString(props.headline)
+      const subheadline = asString(props.subheadline)
+      const align = asString(props.align, 'start')
+      const media = asRecord(props.media)
+      const variant = ctx.theme.blockVariants.Hero ?? ctx.theme.layout.hero
+      let mediaHtml = ''
+      if (media.kind === 'image') {
+        mediaHtml = `<div class="hero-media">${renderResolvedImage(media.image, ctx, { isLcpCandidate: true, className: 'hero-img' })}</div>`
+      } else if (media.kind === 'carousel') {
+        const slides = asArray(media.images)
+          .map((img, idx) => {
+            const imgTag = renderResolvedImage(img, ctx, {
+              isLcpCandidate: idx === 0,
+              isSecondaryHidden: idx > 0,
+              className: 'hero-carousel-img',
+            })
+            return `<div class="carousel-slide${idx === 0 ? ' is-active' : ''}" data-slide-index="${idx}">${imgTag}</div>`
+          })
+          .join('')
+        mediaHtml = `<div class="hero-media hero-carousel" data-carousel="true"><div class="carousel-track">${slides}</div><div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="Previous slide">&lsaquo;</button><button type="button" class="carousel-next" aria-label="Next slide">&rsaquo;</button></div></div>`
+      } else if (media.kind === 'video') {
+        const video = asRecord(media.video)
+        const poster = renderResolvedImage(media.poster, ctx, { isLcpCandidate: true, className: 'hero-poster' })
+        mediaHtml = `<div class="hero-media video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${poster}</div>`
+      }
+      const actionsHtml =
+        props.primaryAction || props.secondaryAction
+          ? `<div class="hero-actions">${renderButton(props.primaryAction, ctx, 'btn btn-primary')}${renderButton(props.secondaryAction, ctx, 'btn btn-secondary')}</div>`
+          : ''
+      return `<section${idAttr} class="block-hero hero-${escapeHtml(variant)} align-${escapeHtml(align)}"><div class="container hero-inner"><div class="hero-copy">${eyebrow ? `<p class="eyebrow">${escapeHtml(eyebrow)}</p>` : ''}<h1>${escapeHtml(headline)}</h1>${subheadline ? `<p class="subheadline">${escapeHtml(subheadline)}</p>` : ''}${actionsHtml}</div>${mediaHtml}</div></section>`
+    }
+    case 'FeatureStrip': {
+      const items = asArray(props.items)
+        .map((raw) => {
+          const item = asRecord(raw)
+          const text = asString(item.text)
+          return `<div class="feature-item" data-icon="${escapeHtml(asString(item.icon))}"><h3>${escapeHtml(asString(item.title))}</h3>${text ? `<p>${escapeHtml(text)}</p>` : ''}</div>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-feature-strip"><div class="container grid-strip">${items}</div></section>`
+    }
+    case 'FactoryStats': {
+      const title = asString(props.title)
+      const items = asArray(props.items)
+        .map((raw) => {
+          const item = asRecord(raw)
+          return `<div class="stat-card"><dt>${escapeHtml(asString(item.label))}</dt><dd>${escapeHtml(asString(item.value))}</dd></div>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-factory-stats"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<dl class="stats-grid">${items}</dl></div></section>`
+    }
+    case 'SpecTable': {
+      const title = asString(props.title)
+      const source = asRecord(props.source)
+      const rows =
+        source.kind === 'rows'
+          ? asArray(source.rows)
+              .map((raw) => {
+                const row = asRecord(raw)
+                return `<tr><th scope="row">${escapeHtml(asString(row.label))}</th><td>${escapeHtml(asString(row.value))}</td></tr>`
+              })
+              .join('')
+          : ''
+      const striped = props.striped === true ? ' is-striped' : ''
+      return `<section${idAttr} class="block-spec-table"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table class="spec-table${striped}"><tbody>${rows}</tbody></table></div></section>`
+    }
+    case 'CertificateWall': {
+      const title = asString(props.title)
+      const source = asRecord(props.source)
+      let certItems: string[] = []
+      if (source.kind === 'selected') {
+        certItems = asArray(source.certificates).map((val) => `<li>${escapeHtml(asString(val))}</li>`)
+      } else {
+        const validCerts = [...ctx.confirmedFacts.values()]
+          .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, ctx.today))
+          .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+        certItems = validCerts.map((f) => `<li>${escapeHtml(formatFactValue(f.value, ctx.locale))}</li>`)
+      }
+      return `<section${idAttr} class="block-certificate-wall"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="cert-list">${certItems.join('')}</ul></div></section>`
+    }
+    case 'RichText': {
+      const width = asString(props.width, 'normal')
+      return `<section${idAttr} class="block-richtext width-${escapeHtml(width)}"><div class="container prose">${renderRichText(props.content, ctx)}</div></section>`
+    }
+    case 'Image': {
+      const imgHtml = renderResolvedImage(props.image, ctx, { className: 'content-img' })
+      const caption = asString(props.caption)
+      const wrapped =
+        props.link && typeof props.link === 'object' ? `<a href="${escapeHtml(resolveLinkHref(props.link as Link, ctx).href)}">${imgHtml}</a>` : imgHtml
+      return `<figure${idAttr} class="block-image container">${wrapped}${caption ? `<figcaption>${escapeHtml(caption)}</figcaption>` : ''}</figure>`
+    }
+    case 'Video': {
+      const title = asString(props.title, 'Video')
+      const video = asRecord(props.video)
+      const posterHtml = props.poster ? renderResolvedImage(props.poster, ctx, { className: 'video-poster' }) : ''
+      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2><div class="video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${posterHtml}</div></section>`
+    }
+    case 'Faq': {
+      const title = asString(props.title)
+      const items = asArray(props.items)
+        .map((raw) => {
+          const item = asRecord(raw)
+          return `<details class="faq-item"><summary>${escapeHtml(asString(item.question))}</summary><div class="faq-answer">${renderRichText(item.answer, ctx)}</div></details>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-faq"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${items}</div></section>`
+    }
+    case 'InquiryForm': {
+      const blockId = asString(props.id, 'inquiry')
+      const title = asString(props.title, 'Send us an inquiry')
+      const intro = asString(props.intro)
+      const extraFields = asArray(props.extraFields).map((f) => asString(f))
+      const submitLabel = asString(props.submitLabel, 'Send Inquiry')
+      const successMsg = asString(props.successMessage, 'Thank you.')
+      const consentText = asString(props.consentText)
+      const extraInputs = extraFields
+        .map((field) => {
+          const fieldId = `${blockId}-${field}`
+          const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+          const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
+          return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
+        })
+        .join('')
+      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+    }
+    case 'ContactForm': {
+      const blockId = asString(props.id, 'contact-form')
+      const title = asString(props.title, 'Contact Us')
+      const intro = asString(props.intro)
+      const submitLabel = asString(props.submitLabel, 'Send Message')
+      const consentText = asString(props.consentText)
+      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">Phone</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">Subject</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">Message</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+    }
+    case 'InquiryBar': {
+      const text = asString(props.text)
+      const btnLabel = asString(props.buttonLabel)
+      return `<aside${idAttr} class="block-inquiry-bar"><div class="container bar-inner"><span>${escapeHtml(text)}</span><a href="#inquiry" class="btn btn-accent">${escapeHtml(btnLabel)}</a></div></aside>`
+    }
+    case 'CtaBanner': {
+      const headline = asString(props.headline)
+      const text = asString(props.text)
+      return `<section${idAttr} class="block-cta-banner"><div class="container"><h2>${escapeHtml(headline)}</h2>${text ? `<p>${escapeHtml(text)}</p>` : ''}${renderButton(props.action, ctx, 'btn btn-accent')}</div></section>`
+    }
+    case 'InquiryCart': {
+      const title = asString(props.title, 'Inquiry List')
+      const emptyText = asString(props.emptyText)
+      const submitLabel = asString(props.submitLabel, 'Request Quote')
+      const consentText = asString(props.consentText)
+      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><label><input type="checkbox" name="consent" required> ${escapeHtml(consentText)}</label><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button></form></div></section>`
+    }
+    case 'WhatsAppButton': {
+      const label = asString(props.label, 'Chat on WhatsApp')
+      const wa = asString(ctx.settings.contact.whatsapp)
+      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}` : '#inquiry'
+      return `<div${idAttr} class="block-whatsapp pos-${escapeHtml(asString(props.position, 'inline'))}"><a class="btn btn-accent" href="${escapeHtml(href)}">${escapeHtml(label)}</a></div>`
+    }
+    case 'Breadcrumb': {
+      const homeLabel = asString(props.homeLabel, 'Home')
+      const items = asArray(props.items)
+        .map((raw) => {
+          const item = asRecord(raw)
+          const label = asString(item.label)
+          if (item.link && typeof item.link === 'object') {
+            const { href } = resolveLinkHref(item.link as Link, ctx)
+            return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
+          }
+          return `<li><span>${escapeHtml(label)}</span></li>`
+        })
+        .join('')
+      return `<nav${idAttr} aria-label="Breadcrumb" class="block-breadcrumb container"><ol><li><a href="${escapeHtml(localizedRoute('/', ctx.locale, ctx.settings.defaultLocale))}">${escapeHtml(homeLabel)}</a></li>${items}</ol></nav>`
+    }
+    case 'ProductGrid':
+    case 'CategoryGrid':
+    case 'RelatedProducts': {
+      const title = asString(props.title)
+      const items = asArray(props.items)
+        .map((raw) => {
+          const item = asRecord(raw)
+          const img = item.image ? renderResolvedImage(item.image, ctx, { className: 'card-img' }) : ''
+          return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></section>`
+    }
+    case 'ProductGallery':
+    case 'FactoryGallery': {
+      const title = asString(props.title)
+      const list = block.type === 'ProductGallery' ? asArray(props.images) : asArray(props.items)
+      const imgs = list
+        .map((raw) => {
+          if (block.type === 'ProductGallery') {
+            return `<figure>${renderResolvedImage(raw, ctx, { className: 'gallery-img' })}</figure>`
+          }
+          const item = asRecord(raw)
+          const cap = asString(item.caption)
+          return `<figure>${renderResolvedImage(item.image, ctx, { className: 'gallery-img' })}${cap ? `<figcaption>${escapeHtml(cap)}</figcaption>` : ''}</figure>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-gallery container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="gallery-grid">${imgs}</div></section>`
+    }
+    case 'ComparisonTable':
+    case 'DataTable': {
+      const title = asString(props.title)
+      const headers =
+        block.type === 'ComparisonTable' ? ['Feature', ...asArray(props.columns).map((c) => asString(c))] : asArray(props.headers).map((c) => asString(c))
+      const thead = `<thead><tr>${headers.map((h) => `<th scope="col">${escapeHtml(h)}</th>`).join('')}</tr></thead>`
+      const tbody = asArray(props.rows)
+        .map((raw) => {
+          if (block.type === 'ComparisonTable') {
+            const row = asRecord(raw)
+            const vals = asArray(row.values)
+              .map((v) => `<td>${escapeHtml(asString(v))}</td>`)
+              .join('')
+            return `<tr><th scope="row">${escapeHtml(asString(row.feature))}</th>${vals}</tr>`
+          }
+          return `<tr>${asArray(raw)
+            .map((cell) => `<td>${escapeHtml(asString(cell))}</td>`)
+            .join('')}</tr>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-table container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<table>${thead}<tbody>${tbody}</tbody></table></section>`
+    }
+    case 'DownloadList': {
+      const title = asString(props.title)
+      const items = asArray(props.items)
+        .map((raw) => {
+          const item = asRecord(raw)
+          const { href } = resolveLinkHref(item.link as Link | undefined, ctx)
+          return `<li><a href="${escapeHtml(href)}">${escapeHtml(asString(item.title))} (${escapeHtml(asString(item.fileType))})</a></li>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-downloads container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul>${items}</ul></section>`
+    }
+    case 'AboutStory': {
+      const title = asString(props.title)
+      const summary = asString(props.summary)
+      const img = props.image ? renderResolvedImage(props.image, ctx, { className: 'about-img' }) : ''
+      return `<section${idAttr} class="block-about container"><h2>${escapeHtml(title)}</h2><p class="lead">${escapeHtml(summary)}</p>${img}<div class="prose">${renderRichText(props.story, ctx)}</div></section>`
+    }
+    case 'OemProcess': {
+      const title = asString(props.title)
+      const steps = asArray(props.steps)
+        .map((raw) => {
+          const s = asRecord(raw)
+          return `<li><strong>${escapeHtml(String(s.stepNumber ?? ''))}. ${escapeHtml(asString(s.title))}</strong><p>${escapeHtml(asString(s.description))}</p></li>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-oem container"><h2>${escapeHtml(title)}</h2><ol>${steps}</ol></section>`
+    }
+    case 'StaticMap': {
+      const title = asString(props.title)
+      const address = asString(props.address)
+      const img = props.mapImage ? renderResolvedImage(props.mapImage, ctx, { className: 'map-img' }) : ''
+      return `<section${idAttr} class="block-map container"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(address)}</p>${img}</section>`
+    }
+    case 'LegalDocument': {
+      const title = asString(props.title)
+      const disclaimer = asString(props.templateDisclaimer)
+      return `<article${idAttr} class="block-legal container"><h1>${escapeHtml(title)}</h1><p class="disclaimer">${escapeHtml(disclaimer)}</p><div class="prose">${renderRichText(props.body, ctx)}</div></article>`
+    }
+    case 'CookieNotice': {
+      const msg = asString(props.message)
+      return `<aside${idAttr} class="block-cookie-notice container"><p>${escapeHtml(msg)}</p></aside>`
+    }
+    case 'AiDisclosureBadge': {
+      return `<p${idAttr} class="block-ai-badge container"><span>${escapeHtml(asString(props.label))}</span></p>`
+    }
+    default: {
+      const title = asString(props.title) || asString(props.headline)
+      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}</section>`
+    }
+  }
+}
+
+function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileContext): string {
+  const parts: string[] = []
+  const visit = (list: readonly unknown[]): void => {
+    for (const raw of list) {
+      const block = raw as ComponentData
+      const props = asRecord(block.props)
+      for (const key of ['eyebrow', 'headline', 'subheadline', 'title', 'intro', 'summary', 'text', 'address', 'caption', 'templateDisclaimer']) {
+        const val = props[key]
+        if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
+      }
+      if (props.content) parts.push(richTextToPlainResolved(props.content))
+      if (props.story) parts.push(richTextToPlainResolved(props.story))
+      if (props.body) parts.push(richTextToPlainResolved(props.body))
+      if (Array.isArray(props.items)) {
+        for (const item of props.items) {
+          if (item && typeof item === 'object') {
+            const rec = item as Record<string, unknown>
+            if (typeof rec.type === 'string' && rec.props) {
+              visit([rec])
+            } else {
+              for (const k of ['label', 'title', 'text', 'value', 'question', 'heading', 'quote', 'company', 'name', 'caption']) {
+                if (typeof rec[k] === 'string') parts.push(rec[k] as string)
+              }
+              if (rec.answer) parts.push(richTextToPlainResolved(rec.answer))
+              if (rec.body) parts.push(richTextToPlainResolved(rec.body))
+              if (rec.content) parts.push(richTextToPlainResolved(rec.content))
+            }
+          }
+        }
+      }
+      const source = asRecord(props.source)
+      if (Array.isArray(source.rows)) {
+        for (const row of source.rows) {
+          const r = asRecord(row)
+          if (typeof r.label === 'string') parts.push(r.label)
+          if (typeof r.value === 'string') parts.push(r.value)
+        }
+      }
+      if (block.type === 'CertificateWall' && source.kind === 'all') {
+        for (const f of ctx.confirmedFacts.values()) {
+          if (f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, ctx.today)) {
+            parts.push(formatFactValue(f.value, ctx.locale))
+          }
+        }
+      }
+      for (const slotKey of ['children', 'first', 'second', 'third']) {
+        if (Array.isArray(props[slotKey])) visit(props[slotKey] as unknown[])
+      }
+    }
+  }
+  visit(blocks)
+  return parts.join(' ').replace(/\s+/g, ' ').trim()
+}
+
+function extractKeywords(title: string, excerpt: string): string[] {
+  const tokens = `${title} ${excerpt}`
+    .toLowerCase()
+    .split(/[^a-z0-9\u4e00-\u9fff]+/i)
+    .filter((w) => w.length >= 2)
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const t of tokens) {
+    if (!seen.has(t)) {
+      seen.add(t)
+      out.push(t)
+      if (out.length >= 16) break
+    }
+  }
+  return out
+}
+
+function buildThemeCss(theme: Theme, settings: SiteSettings): string {
+  const t = applyOverrides(theme.tokens, settings.theme.overrides)
+  const c = t.color
+  const headingFont = FONT_STACK[t.font.heading] ?? FONT_STACK.system
+  const bodyFont = FONT_STACK[t.font.body] ?? FONT_STACK.system
+  const pad = SECTION_PADDING[t.spacing.section]
+  const shadow = SHADOW_VALUE[t.shadow]
+
+  return [
+    `:root {`,
+    `  --color-primary: ${c.primary};`,
+    `  --color-on-primary: ${c.onPrimary};`,
+    `  --color-accent: ${c.accent};`,
+    `  --color-on-accent: ${c.onAccent};`,
+    `  --color-bg: ${c.background};`,
+    `  --color-surface: ${c.surface};`,
+    `  --color-text: ${c.text};`,
+    `  --color-text-muted: ${c.textMuted};`,
+    `  --color-border: ${c.border};`,
+    `  --font-heading: ${headingFont};`,
+    `  --font-body: ${bodyFont};`,
+    `  --font-size-base: ${t.font.baseSize}px;`,
+    `  --font-scale: ${t.font.scale};`,
+    `  --heading-weight: ${t.font.headingWeight};`,
+    `  --radius-sm: ${t.radius.sm}px;`,
+    `  --radius-md: ${t.radius.md}px;`,
+    `  --radius-lg: ${t.radius.lg}px;`,
+    `  --space-unit: ${t.spacing.unit}px;`,
+    `  --section-pad: ${pad};`,
+    `  --container-max: ${t.spacing.container}px;`,
+    `  --shadow-card: ${shadow};`,
+    `}`,
+    `*, *::before, *::after { box-sizing: border-box; }`,
+    `body { margin: 0; font-family: var(--font-body); font-size: var(--font-size-base); line-height: 1.6; color: var(--color-text); background: var(--color-bg); }`,
+    `h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--heading-weight); line-height: 1.25; margin: 0 0 0.75rem; }`,
+    `img { max-width: 100%; height: auto; display: block; }`,
+    `.container { width: 100%; max-width: var(--container-max); margin: 0 auto; padding-inline: 1rem; }`,
+    `.site-header { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding-block: 1rem; }`,
+    `.header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }`,
+    `.nav-list { list-style: none; display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; }`,
+    `.nav-list a { color: var(--color-text); text-decoration: none; font-weight: 500; }`,
+    `.site-main > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
+    `.btn { display: inline-block; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
+    `.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }`,
+    `.btn-accent { background: var(--color-accent); color: var(--color-on-accent); }`,
+    `.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }`,
+    `.hero-carousel .carousel-slide { display: none; }`,
+    `.hero-carousel .carousel-slide.is-active { display: block; }`,
+    `.stats-grid, .grid-strip, .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }`,
+    `.stat-card, .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow-card); }`,
+    `table { width: 100%; border-collapse: collapse; margin-top: 1rem; }`,
+    `th, td { border: 1px solid var(--color-border); padding: 0.65rem 0.85rem; text-align: start; }`,
+    `.is-striped tbody tr:nth-child(even) { background: var(--color-surface); }`,
+    `.form-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }`,
+    `.form-field input, .form-field textarea { padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); }`,
+    `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
+    `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
+    `.site-footer a { color: var(--color-text); }`,
+  ].join('\n')
+}
+
+function buildInteractiveJs(flags: { hasForm: boolean; hasCarousel: boolean; hasLangSwitcher: boolean; hasCart: boolean }): string {
+  const parts: string[] = ['(function () {', '  "use strict";']
+  if (flags.hasCarousel) {
+    parts.push(
+      '  document.querySelectorAll("[data-carousel]").forEach(function (root) {',
+      '    var slides = root.querySelectorAll(".carousel-slide");',
+      '    if (slides.length < 2) return;',
+      '    var idx = 0;',
+      '    function show(n) {',
+      '      slides[idx].classList.remove("is-active");',
+      '      idx = (n + slides.length) % slides.length;',
+      '      slides[idx].classList.add("is-active");',
+      '    }',
+      '    var prev = root.querySelector(".carousel-prev");',
+      '    var next = root.querySelector(".carousel-next");',
+      '    if (prev) prev.addEventListener("click", function () { show(idx - 1); });',
+      '    if (next) next.addEventListener("click", function () { show(idx + 1); });',
+      '  });',
+    )
+  }
+  if (flags.hasForm) {
+    parts.push(
+      '  document.querySelectorAll("form[data-inquiry-form]").forEach(function (form) {',
+      '    form.addEventListener("submit", function (ev) {',
+      '      ev.preventDefault();',
+      '      var status = form.querySelector(".form-status");',
+      '      var body = new FormData(form);',
+      '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
+      '        .then(function (r) { if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || "Submitted") : "Error"; })',
+      '        .catch(function () { if (status) status.textContent = "Network error"; });',
+      '    });',
+      '  });',
+    )
+  }
+  if (flags.hasLangSwitcher) {
+    parts.push(
+      '  document.querySelectorAll("[data-lang-select]").forEach(function (sel) {',
+      '    sel.addEventListener("change", function () {',
+      '      if (sel.value) window.location.assign(sel.value);',
+      '    });',
+      '  });',
+    )
+  }
+  if (flags.hasCart) {
+    parts.push('  document.querySelectorAll("[data-inquiry-cart]").forEach(function (cart) {', '    cart.setAttribute("data-cart-ready", "true");', '  });')
+  }
+  parts.push('})();')
+  return parts.join('\n')
+}
+
+function detectInteractiveNeeds(
+  settings: SiteSettings,
+  pages: readonly SitePageInput[],
+  registry: BlockRegistry,
+): { hasForm: boolean; hasCarousel: boolean; hasLangSwitcher: boolean; hasCart: boolean } {
+  let hasForm = false
+  let hasCarousel = false
+  let hasCart = false
+  const hasLangSwitcher = settings.header.languageSwitcher && settings.locales.length > 1
+
+  const scanBlocks = (list: readonly unknown[]): void => {
+    for (const raw of list) {
+      if (!raw || typeof raw !== 'object') continue
+      const blk = raw as ComponentData
+      const props = asRecord(blk.props)
+      if (blk.type === 'InquiryForm' || blk.type === 'ContactForm') hasForm = true
+      if (blk.type === 'InquiryCart') hasCart = true
+      if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
+      if ((blk.type === 'ProductGallery' || blk.type === 'FactoryGallery') && props.layout === 'carousel') hasCarousel = true
+      const def = registry.get(blk.type)
+      for (const s of def?.slots ?? []) {
+        if (Array.isArray(props[s])) scanBlocks(props[s] as unknown[])
+      }
+    }
+  }
+
+  for (const page of pages) {
+    const doc = asRecord(page.document)
+    const locales = asRecord(doc.locales)
+    for (const loc of settings.locales) {
+      const pageData = locales[loc]
+      if (pageData && typeof pageData === 'object') {
+        scanBlocks(asArray((pageData as PageData).content))
+      }
+    }
+  }
+
+  return { hasForm, hasCarousel, hasLangSwitcher, hasCart }
+}
+
+function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
+  const { settings, locale, theme } = ctx
+  const defLoc = settings.defaultLocale
+  const homeHref = localizedRoute('/', locale, defLoc)
+  const logoHtml = settings.header.logo ? renderResolvedImage(settings.header.logo, ctx, { isLogo: true, className: 'brand-logo' }) : '<span>Home</span>'
+  const navHtml = settings.header.nav
+    .map((item) => {
+      const label = localizeText(item.label, locale, defLoc, 'Link')
+      const { href } = resolveLinkHref(item.link, ctx)
+      return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
+    })
+    .join('')
+
+  let langHtml = ''
+  if (settings.header.languageSwitcher && settings.locales.length > 1) {
+    const links = settings.locales
+      .map((loc) => {
+        const href = localizedRoute(currentPage.route, loc, defLoc)
+        const current = loc === locale ? ' aria-current="page"' : ''
+        return `<a href="${escapeHtml(href)}"${current}>${escapeHtml(loc.toUpperCase())}</a>`
+      })
+      .join(' ')
+    langHtml = `<div class="lang-switcher" data-lang-switcher="true">${links}</div>`
+  }
+
+  const inquiryBtnHtml = settings.header.inquiryButton.enabled
+    ? `<a class="btn btn-primary" href="#inquiry">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
+    : ''
+
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}">${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
+}
+
+function renderFooter(ctx: CompileContext): string {
+  const { settings, locale, theme } = ctx
+  const defLoc = settings.defaultLocale
+
+  const colsHtml = settings.footer.columns
+    .map((col) => {
+      const title = localizeText(col.title, locale, defLoc)
+      const links = col.links
+        .map((l) => {
+          const { href, external } = resolveLinkHref(l.link, ctx)
+          const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
+          return `<li><a href="${escapeHtml(href)}"${rel}>${escapeHtml(localizeText(l.label, locale, defLoc))}</a></li>`
+        })
+        .join('')
+      return `<div class="footer-col"><h2>${escapeHtml(title)}</h2><ul>${links}</ul></div>`
+    })
+    .join('')
+
+  const privacyPage = ctx.pagesById.get(settings.footer.legal.privacyPageId)
+  const termsPage = ctx.pagesById.get(settings.footer.legal.termsPageId)
+  const privacyHref = privacyPage ? localizedRoute(privacyPage.route, locale, defLoc) : '/privacy'
+  const termsHref = termsPage ? localizedRoute(termsPage.route, locale, defLoc) : '/terms'
+
+  const contactItems: string[] = []
+  if (typeof settings.contact.email === 'string') contactItems.push(`<span>${escapeHtml(settings.contact.email)}</span>`)
+  if (typeof settings.contact.phone === 'string') contactItems.push(`<span>${escapeHtml(settings.contact.phone)}</span>`)
+  if (typeof settings.contact.address === 'string') contactItems.push(`<span>${escapeHtml(settings.contact.address)}</span>`)
+
+  const copyright = localizeText(settings.footer.copyright, locale, defLoc)
+  const aiNote = settings.footer.aiNotice ? '<p class="ai-notice">Some visual materials may be AI-assisted.</p>' : ''
+
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">Terms of Use</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+}
+
+export function compileStaticSiteRelease(input: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
+  const validation = validateSite({ settings: input.site.settings, pages: input.site.pages }, registry)
+  if (!validation.ok || !validation.settings) {
+    const firstError = validation.issues.find((i) => i.level === 'error')
+    throw new AppError('validation_failed', firstError?.message ?? 'invalid site specification', {
+      issues: validation.issues.filter((i) => i.level === 'error'),
+    })
+  }
+
+  const servingState: StorefrontServingState = input.servingState ?? 'NORMAL'
+  const baseUrl = input.baseUrl.trim().replace(/\/+$/, '')
+
+  const resolvableFacts = new Map<string, ResolvableFact>()
+  for (const [id, fact] of input.confirmedFacts.entries()) {
+    resolvableFacts.set(id.toLowerCase(), {
+      status: fact.status,
+      valid_until: fact.validUntil,
+      value: fact.value,
+    })
+  }
+
+  const pagesById = new Map<string, SitePageInput>()
+  for (const page of input.site.pages) {
+    pagesById.set(page.id, page)
+  }
+
+  const files: Record<string, { readonly content: string; readonly contentType: string }> = {}
+
+  const cssContent = buildThemeCss(input.theme, validation.settings)
+  const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
+  files[hashedCssPath] = { content: cssContent, contentType: 'text/css; charset=utf-8' }
+
+  const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry)
+  let hashedInteractiveJsPath: string | null = null
+  let interactiveScriptGzipBytes = 0
+  if (needs.hasForm || needs.hasCarousel || needs.hasLangSwitcher || needs.hasCart) {
+    const jsContent = buildInteractiveJs(needs)
+    hashedInteractiveJsPath = `assets/site.${sha256Short(jsContent)}.js`
+    interactiveScriptGzipBytes = gzipSync(Buffer.from(jsContent, 'utf8')).byteLength
+    files[hashedInteractiveJsPath] = { content: jsContent, contentType: 'application/javascript; charset=utf-8' }
+  }
+
+  const siteNoindex = !trustAllows(input.trustLevel, 'site.indexable') || servingState !== 'NORMAL'
+  const sitemapRoutes: string[] = []
+  let searchDocumentsCount = 0
+
+  for (const locale of validation.settings.locales) {
+    const resolvedSettings = resolveFactRefs(validation.settings, resolvableFacts, { locale, today: input.today })
+    const searchDocs: SearchIndexDocument[] = []
+
+    for (const page of input.site.pages) {
+      const doc = asRecord(page.document)
+      const localesMap = asRecord(doc.locales)
+      const rawPageData = (localesMap[locale] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
+      if (!rawPageData) continue
+
+      const resolvedPage = resolveFactRefs(rawPageData, resolvableFacts, { locale, today: input.today })
+      const ctx: CompileContext = {
+        settings: resolvedSettings,
+        locale,
+        pagesById,
+        confirmedFacts: input.confirmedFacts,
+        assets: input.assets,
+        today: input.today,
+        theme: input.theme,
+        lcpAssigned: false,
+      }
+
+      const rootTitle = resolvedPage.root.props.title
+      const titleTpl = localizeText(resolvedSettings.seo.titleTemplate, locale, resolvedSettings.defaultLocale, '%s')
+      const fullTitle = titleTpl.includes('%s') ? titleTpl.replace('%s', rootTitle) : `${rootTitle} | ${titleTpl}`
+      const desc = resolvedPage.root.props.description ?? localizeText(resolvedSettings.seo.defaultDescription, locale, resolvedSettings.defaultLocale)
+      const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
+      const canonicalUrl = `${baseUrl}${route}`
+      const pageNoindex = siteNoindex || page.type === 'NOT_FOUND' || resolvedPage.root.props.noindex === true
+      const robotsContent = pageNoindex ? 'noindex, nofollow' : 'index, follow'
+
+      const headerHtml = renderHeader(ctx, page)
+      const mainHtml = renderBlockList(resolvedPage.content, ctx)
+      const footerHtml = renderFooter(ctx)
+      const scriptTag = hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(hashedInteractiveJsPath)}" defer></script>` : ''
+
+      const html = [
+        '<!doctype html>',
+        `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
+        '<head>',
+        '<meta charset="utf-8">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        `<title>${escapeHtml(fullTitle)}</title>`,
+        desc ? `<meta name="description" content="${escapeHtml(desc)}">` : '',
+        `<meta name="robots" content="${robotsContent}">`,
+        `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
+        `<link rel="stylesheet" href="/${escapeHtml(hashedCssPath)}">`,
+        '</head>',
+        '<body>',
+        headerHtml,
+        `<main id="main-content" class="site-main">${mainHtml}</main>`,
+        footerHtml + scriptTag,
+        '</body>',
+        '</html>',
+      ]
+        .filter(Boolean)
+        .join('\n')
+
+      const filePath = routeToFilePath(page.route, page.type, locale, resolvedSettings.defaultLocale)
+      files[filePath] = { content: html, contentType: 'text/html; charset=utf-8' }
+
+      const isIndexablePage = page.type !== 'NOT_FOUND' && resolvedPage.root.props.noindex !== true && !page.route.includes(':slug')
+      if (isIndexablePage) {
+        sitemapRoutes.push(route)
+        const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
+        const rawExcerpt = plainBody || desc || rootTitle
+        const excerpt = rawExcerpt.length > 220 ? `${rawExcerpt.slice(0, 217)}...` : rawExcerpt
+        searchDocs.push({
+          id: `${locale}:${page.id}`,
+          route,
+          locale,
+          title: rootTitle,
+          excerpt,
+          keywords: extractKeywords(rootTitle, excerpt),
+        })
+      }
+    }
+
+    searchDocumentsCount += searchDocs.length
+    files[`search-index.${locale}.json`] = {
+      content: JSON.stringify(searchDocs),
+      contentType: 'application/json; charset=utf-8',
+    }
+  }
+
+  files['robots.txt'] = {
+    content: siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml`,
+    contentType: 'text/plain; charset=utf-8',
+  }
+
+  const sitemapEntries = sitemapRoutes
+    .map((r) => `  <url>\n    <loc>${escapeXml(`${baseUrl}${r}`)}</loc>\n    <lastmod>${escapeXml(input.today)}</lastmod>\n  </url>`)
+    .join('\n')
+  files['sitemap.xml'] = {
+    content: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries}\n</urlset>`,
+    contentType: 'application/xml; charset=utf-8',
+  }
+
+  return {
+    files,
+    hashedCssPath,
+    hashedInteractiveJsPath,
+    interactiveScriptGzipBytes,
+    searchDocumentsCount,
+  }
+}

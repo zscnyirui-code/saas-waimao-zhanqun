@@ -1,0 +1,27 @@
+{
+  "name": "@platform/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "C1/C7/C9 纯服务端确定性静态站点快照编译器、40区块扩展注册表、行业各3套差异化主题、站内离线搜索索引与性能预算校验器",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/core": "workspace:*",
+    "@platform/guards": "workspace:*",
+    "@platform/site-engine": "workspace:*",
+    "@platform/sitespec": "workspace:*",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

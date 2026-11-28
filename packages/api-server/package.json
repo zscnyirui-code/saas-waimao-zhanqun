@@ -1,0 +1,31 @@
+{
+  "name": "@platform/api-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "商户后台与平台运营台纯后端过程路由器：强制声明权限守卫、会话租户上下文绑定、跨租户隔离、VIEWER 脱敏与标准错误码 HTTP 映射",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/ai-gateway": "workspace:*",
+    "@platform/catalog-facts": "workspace:*",
+    "@platform/core": "workspace:*",
+    "@platform/crm-inquiries": "workspace:*",
+    "@platform/growth-ops": "workspace:*",
+    "@platform/orchestration": "workspace:*",
+    "@platform/tenancy": "workspace:*",
+    "@platform/trade-payments": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

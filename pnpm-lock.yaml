@@ -101,6 +101,68 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
+  apps/renderer:
+    dependencies:
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@platform/guards':
+        specifier: workspace:*
+        version: link:../../packages/guards
+      '@platform/site-engine':
+        specifier: workspace:*
+        version: link:../../packages/site-engine
+      '@platform/sitespec':
+        specifier: workspace:*
+        version: link:../../packages/sitespec
+      zod:
+        specifier: ^4.0.0
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  apps/storefront-worker:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../../packages/adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@platform/crm-inquiries':
+        specifier: workspace:*
+        version: link:../../packages/crm-inquiries
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../../packages/growth-ops
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../../packages/orchestration
+      '@platform/site-engine':
+        specifier: workspace:*
+        version: link:../../packages/site-engine
+      '@platform/trade-payments':
+        specifier: workspace:*
+        version: link:../../packages/trade-payments
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
   packages/adapters:
     dependencies:
       '@platform/core':
@@ -128,6 +190,46 @@ importers:
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/api-server:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/ai-gateway':
+        specifier: workspace:*
+        version: link:../ai-gateway
+      '@platform/catalog-facts':
+        specifier: workspace:*
+        version: link:../catalog-facts
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
+      '@platform/crm-inquiries':
+        specifier: workspace:*
+        version: link:../crm-inquiries
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
+      '@platform/orchestration':
+        specifier: workspace:*
+        version: link:../orchestration
+      '@platform/tenancy':
+        specifier: workspace:*
+        version: link:../tenancy
+      '@platform/trade-payments':
+        specifier: workspace:*
+        version: link:../trade-payments
     devDependencies:
       '@types/node':
         specifier: ^22.0.0
@@ -356,6 +458,25 @@ importers:
       '@platform/workflows':
         specifier: workspace:*
         version: link:../workflows
+    devDependencies:
+      '@types/node':
+        specifier: ^22.0.0
+        version: 22.20.5
+      typescript:
+        specifier: ^7.0.0
+        version: 7.0.2
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
+
+  packages/oss-governance:
+    dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@platform/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: ^22.0.0

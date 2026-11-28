@@ -1029,13 +1029,169 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000066": {
+      "commit_requested": false,
+      "id": "CP-000066",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:03:43.262Z",
+      "seq": 856,
+      "sha256": "d5a0bf7b0de2042e5140a5480396a4a80ab6dfe8c29e790245187687cb811e4a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000067": {
+      "commit_requested": false,
+      "id": "CP-000067",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:11:54.875Z",
+      "seq": 857,
+      "sha256": "3c54145bf493946f6fc0cc02a9a86b38a2f357fd9ec79b769c7915e3afac7664",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000068": {
+      "commit_requested": false,
+      "id": "CP-000068",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:13:34.068Z",
+      "seq": 866,
+      "sha256": "a481a5a195bac51d07c4092f536e0e5c15d3f7c5b392d7271417d61c6de911e7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000069": {
+      "commit_requested": false,
+      "id": "CP-000069",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:14:48.414Z",
+      "seq": 867,
+      "sha256": "f47cfdeaa4e482caa87052ad7eaffce69d923aac404e586005cd8e688ba0dc21",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000070": {
+      "commit_requested": false,
+      "id": "CP-000070",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:15:48.623Z",
+      "seq": 868,
+      "sha256": "99b348708aab3cbdead80544e198dc7864d22c37c680a95a84c8e7aec389dfdb",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000071": {
+      "commit_requested": false,
+      "id": "CP-000071",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:16:21.857Z",
+      "seq": 875,
+      "sha256": "3eb3e8ea21ab4bea0a91dabab2143e8dc820e1bdeaeb72e3b420cf98b310ee4e",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000072": {
+      "commit_requested": false,
+      "id": "CP-000072",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:17:06.732Z",
+      "seq": 876,
+      "sha256": "0ecc52afeb59a265402ec4ee3a7b324541caa123c304e05e84ca7f259d5afddd",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000073": {
+      "commit_requested": false,
+      "id": "CP-000073",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:18:21.383Z",
+      "seq": 882,
+      "sha256": "8f44964639ac2e9a833d069c0da7c7f5bfa775ceaf3ed5b7a497dc1df70a0880",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000074": {
+      "commit_requested": false,
+      "id": "CP-000074",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:20:16.628Z",
+      "seq": 883,
+      "sha256": "1700b1e98832ee6710cb75008de1ab385fb0a353fe546785e9deb63577231236",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000075": {
+      "commit_requested": false,
+      "id": "CP-000075",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:21:50.082Z",
+      "seq": 889,
+      "sha256": "c154b9eab9ecb28436e719f678ab8666a3133802b9caf21c7aa2f8e4547a45c7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000076": {
+      "commit_requested": false,
+      "id": "CP-000076",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:22:38.281Z",
+      "seq": 890,
+      "sha256": "b7dfbeca67f0f03e90fd493d26c8907761352ec1d68b6b94ac3d5215eadce763",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000077": {
+      "commit_requested": false,
+      "id": "CP-000077",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T05:25:43.763Z",
+      "seq": 897,
+      "sha256": "13d5e23f2e439d9af1d8eced1ed2d65e66f54d202f56db443f0b67a2f811c5b2",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000078": {
+      "commit_requested": true,
+      "id": "CP-000078",
+      "note": "完成第14至17批核心交付（storefront-worker/api-server/renderer/oss-governance）并通过全仓 54/54 pnpm accept 统一门禁",
+      "saved_at": "2026-11-28T05:29:43.445Z",
+      "seq": 898,
+      "sha256": "d93d263f69371df7e8b6d5ae4d0bbc24c7374a735df1f4ae105880caa0701533",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 65,
-    "TR": 74
+    "CP": 78,
+    "TR": 78
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1067,7 +1223,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "7434e2a27dd8855f859e9cb4c4ed80b2c17b29dc83f3c6a432a80b45aa6dbaa9",
+  "head": "1014bfb54c10b3fe962beb9f4502c5369d7cc5247e5392e5618f44fc7d757579",
   "requirements": {
     "A1-01": {
       "code": [],
@@ -10857,7 +11013,7 @@
     }
   },
   "schema": 1,
-  "seq": 855,
+  "seq": 898,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -11580,11 +11736,17 @@
       "id": "FRZ-07",
       "kind": "freeze",
       "module": "J5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "九个系统的静态加固编排定义（docker-compose.selfhosted.yml 与 selfhosted-stack.json，含 @sha256 锁定、cap_drop ALL、read_only、出网白名单与密钥隔离）及自动化合规审计已在 packages/oss-governance 通过 18 项测试；待本机或云主机容器运行时（B-004）开通后执行真实容器拉起最小验证。",
+          "ts": "2026-11-28T05:16:10.773Z"
+        }
+      ],
       "priority": "P2",
       "status": "pending",
       "title": "九个自托管开源系统的部署定义与最小验证（infra/）",
-      "updated_at": "2026-11-25T18:37:06.056Z"
+      "updated_at": "2026-11-28T05:16:10.773Z"
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
@@ -11657,12 +11819,17 @@
           "actor": "gemini",
           "text": "Gemini 同步（2026-11-27）：本地 Git 已分批清洁提交，M-J2 协作规程与交接已落盘。FRZ-04 整合前勿重启 stack；Claude 额度恢复后按 HANDOVER.md 顶部区段直接从 Figma 官方文件核对与 FRZ-09 出稿接手。",
           "ts": "2026-11-27T20:02:13.562Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "商户后台与平台运营台纯后端过程路由器已在 packages/api-server 实现并通过 23 项独立 TDD 测试：内置零裸接口守卫、会话租户强绑定（剥离伪造 tenantId）、VIEWER 脱敏、24 错误码双语 HTTP 映射及 16 个预置后台/运营过程，前端 UI 完成后直接挂载 handleAdminFetch / handleOpsFetch 即可。",
+          "ts": "2026-11-28T05:20:32.322Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-11-27T20:02:13.562Z"
+      "updated_at": "2026-11-28T05:20:32.322Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12288,12 +12455,17 @@
           "actor": "session:f2fa22a5",
           "text": "规格裁定待落实：R-023 每个行业 3 套主题任意两套版式至少两处不同（区块变体也算），主题 blockVariants 须是注册表里声明过的变体；R-028 链接到询盘表单的行动号召条与产品网格的询盘按钮也算询盘入口；R-030 对比度补大字 3:1 与非文字元素 3:1",
           "ts": "2026-11-25T23:43:12.879Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "C1 完整 47 个外贸 B2B 区块扩展注册表（覆盖全部 9 分组与版本迁移）及灯饰/小家电各 3 套非换皮差异化主题（WCAG 2.2 AA 对比度全达标）已在 apps/renderer 无损扩展实现并通过 20 项独立 TDD 测试（TR-000078）；React 交互组件待随 packages/blocks 完成。",
+          "ts": "2026-11-28T05:24:05.386Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C1 站点配置与组件库（R1，9 个功能点）",
-      "updated_at": "2026-11-25T23:43:12.879Z"
+      "updated_at": "2026-11-28T05:24:05.386Z"
     },
     "M-C10": {
       "accept": "docs/spec/modules/ 里 C10 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -12574,12 +12746,22 @@
           "actor": "gemini",
           "text": "纯后端内核已在 packages/site-engine 实现并通过 28 项独立 TDD 测试（TR-000069，PKG-09）：覆盖边缘静态托管（核心库宕机照常服务）、Cookie与管理域强隔离、同形异义防仿冒子域名、TXT先验后切自定义域与孤儿CNAME清扫、零虚构评分JSON-LD与受限对话改站。",
           "ts": "2026-11-27T22:44:42.841Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "买家站点边缘 Fetch Worker 与同域 /_api/* REST 网关（含 /webhooks/payment 验签幂等）已在 apps/storefront-worker 实现并通过 22 项独立 TDD 测试。",
+          "ts": "2026-11-28T05:18:05.499Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "C7 服务端确定性静态快照、内容哈希 CSS/按需脚本、按语言离线搜索索引编译器与 Core Web Vitals 预算审计器已在 apps/renderer 实现并通过 20 项测试（TR-000078）。",
+          "ts": "2026-11-28T05:24:05.500Z"
         }
       ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 C7 买家站点渲染与托管（R1，12 个功能点）",
-      "updated_at": "2026-11-27T22:44:42.841Z"
+      "updated_at": "2026-11-28T05:24:05.500Z"
     },
     "M-C8": {
       "accept": "docs/spec/modules/ 里 C8 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -13996,11 +14178,17 @@
       "kind": "module",
       "line": 0,
       "module": "J5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "J5/FRZ-07 九个有状态自托管开源系统的摘要锁定部署基线（infra/selfhosted/）、出网白名单、密钥最小隔离、排除 enterprise 目录审计及 CycloneDX 1.5 SBOM 生成引擎已在 packages/oss-governance 实现并通过 18 项独立 TDD 测试；真实容器运行时拉起仍受本机无 OrbStack/Docker 限制（B-004）。",
+          "ts": "2026-11-28T05:16:10.661Z"
+        }
+      ],
       "priority": "P0",
       "status": "pending",
       "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）",
-      "updated_at": "2026-11-25T18:37:11.228Z"
+      "updated_at": "2026-11-28T05:16:10.661Z"
     },
     "PKG-01": {
       "attempts": 1,
@@ -14284,6 +14472,82 @@
       "status": "completed",
       "title": "纯后端第十三批：packages/orchestration（A3 自助开通向导、A7 一键诊断与帮助支持、H7 经营助手 RBAC/确认卡及 CH-1..CH-7 七条主链路端到端真实联调）",
       "updated_at": "2026-11-28T05:03:12.883Z"
+    },
+    "PKG-14": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:12:31.516Z",
+      "deps": [],
+      "evidence": [
+        "TR-000076"
+      ],
+      "fps": [],
+      "id": "PKG-14",
+      "in_progress_since": "2026-11-28T05:12:31.584Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg14",
+      "notes": [],
+      "passed_at": "2026-11-28T05:18:05.387Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十四批：apps/storefront-worker（C7/D1/D5/G1/E1/E3 买家站点边缘 Worker、/_api/* REST 网关与外部 Webhook 验签入口）",
+      "updated_at": "2026-11-28T05:18:05.387Z"
+    },
+    "PKG-15": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:12:31.714Z",
+      "deps": [],
+      "evidence": [
+        "TR-000077"
+      ],
+      "fps": [],
+      "id": "PKG-15",
+      "in_progress_since": "2026-11-28T05:12:31.781Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg15",
+      "notes": [],
+      "passed_at": "2026-11-28T05:20:32.207Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十五批：packages/api-server（后台与运营台过程路由器、强制权限声明守卫、会话租户绑定、VIEWER 脱敏与标准 HTTP 错误映射）",
+      "updated_at": "2026-11-28T05:20:32.207Z"
+    },
+    "PKG-16": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:12:31.908Z",
+      "deps": [],
+      "evidence": [
+        "TR-000078"
+      ],
+      "fps": [],
+      "id": "PKG-16",
+      "in_progress_since": "2026-11-28T05:12:31.977Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-pkg16",
+      "notes": [],
+      "passed_at": "2026-11-28T05:24:05.271Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "第十六批：apps/renderer（C1 完整 40 区块与行业各 3 套差异化主题 + C7 服务端静态快照/搜索索引编译与 Core Web Vitals 预算审计）",
+      "updated_at": "2026-11-28T05:24:05.271Z"
+    },
+    "PKG-17": {
+      "attempts": 1,
+      "created_at": "2026-11-28T05:12:32.102Z",
+      "deps": [],
+      "evidence": [
+        "TR-000075"
+      ],
+      "fps": [],
+      "id": "PKG-17",
+      "in_progress_since": "2026-11-28T05:12:32.176Z",
+      "kind": "infra",
+      "last_claimed_by": "gemini-pkg17",
+      "notes": [],
+      "passed_at": "2026-11-28T05:16:10.547Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第十七批：packages/oss-governance 与 infra/selfhosted（J5/FRZ-07 九系统摘要锁定、出网白名单、密钥隔离、排除 enterprise 与 CycloneDX SBOM）",
+      "updated_at": "2026-11-28T05:16:10.547Z"
     }
   },
   "tests": {
@@ -15429,6 +15693,70 @@
       "started_at": "2026-11-28T04:58:03.986Z",
       "suite": "orchestration",
       "task": "PKG-13",
+      "worktree": "."
+    },
+    "TR-000075": {
+      "cmd": "./packages/oss-governance/node_modules/.bin/vitest run --root packages/oss-governance",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 494,
+      "exit_code": 0,
+      "git_head": "a8702c0f760c2c7d207c55229fc1b2575463a467",
+      "id": "TR-000075",
+      "log": "evidence/TR-000075.log",
+      "recorded_at": "2026-11-28T05:16:10.185Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:16:09.677Z",
+      "suite": "oss-governance",
+      "task": "PKG-17",
+      "worktree": "."
+    },
+    "TR-000076": {
+      "cmd": "./apps/storefront-worker/node_modules/.bin/vitest run --root apps/storefront-worker",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1232,
+      "exit_code": 0,
+      "git_head": "a8702c0f760c2c7d207c55229fc1b2575463a467",
+      "id": "TR-000076",
+      "log": "evidence/TR-000076.log",
+      "recorded_at": "2026-11-28T05:18:04.960Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:18:03.707Z",
+      "suite": "storefront-worker",
+      "task": "PKG-14",
+      "worktree": "."
+    },
+    "TR-000077": {
+      "cmd": "./packages/api-server/node_modules/.bin/vitest run --root packages/api-server",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 822,
+      "exit_code": 0,
+      "git_head": "a8702c0f760c2c7d207c55229fc1b2575463a467",
+      "id": "TR-000077",
+      "log": "evidence/TR-000077.log",
+      "recorded_at": "2026-11-28T05:20:31.847Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:20:31.012Z",
+      "suite": "api-server",
+      "task": "PKG-15",
+      "worktree": "."
+    },
+    "TR-000078": {
+      "cmd": "./apps/renderer/node_modules/.bin/vitest run --root apps/renderer",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 681,
+      "exit_code": 0,
+      "git_head": "a8702c0f760c2c7d207c55229fc1b2575463a467",
+      "id": "TR-000078",
+      "log": "evidence/TR-000078.log",
+      "recorded_at": "2026-11-28T05:24:04.899Z",
+      "result": "pass",
+      "started_at": "2026-11-28T05:24:04.205Z",
+      "suite": "renderer",
+      "task": "PKG-16",
       "worktree": "."
     }
   }

@@ -1,0 +1,107 @@
+// @platform/storefront-worker：C7 边缘静态托管、域隔离与 Cookie 剥离 + D1/D5/G1/E1 同域 /_api/* 网关 + E3 Webhook 验签入口。
+
+import { AppError } from '@platform/core'
+import { handleApiRequest } from './api.ts'
+import { buildSafeResponseHeaders, DEFAULT_MAX_JSON_BODY_BYTES, errorResponse, extractRequestHostname, jsonResponse, normalizeHostname } from './http.ts'
+import type { StorefrontWorkerApp, StorefrontWorkerConfig } from './types.ts'
+import { handlePaymentWebhookRequest } from './webhook.ts'
+
+export * from './types.ts'
+
+export function createStorefrontWorker(config: StorefrontWorkerConfig): StorefrontWorkerApp {
+  const webhookApiDomain = normalizeHostname(config.webhookApiDomain)
+  const adminControlPlaneDomain = normalizeHostname(config.adminControlPlaneDomain)
+  const maxJsonBodyBytes =
+    typeof config.maxJsonBodyBytes === 'number' && Number.isFinite(config.maxJsonBodyBytes) && config.maxJsonBodyBytes > 0
+      ? Math.floor(config.maxJsonBodyBytes)
+      : DEFAULT_MAX_JSON_BODY_BYTES
+  const nowMs = config.nowMs ?? (() => Date.now())
+
+  return {
+    async fetch(request: Request): Promise<Response> {
+      try {
+        let url: URL
+        try {
+          url = new URL(request.url)
+        } catch {
+          throw new AppError('invalid_input', 'Malformed request URL')
+        }
+
+        const hostname = extractRequestHostname(request, url)
+
+        // C7-05：严格域隔离，严禁在管理控制面域名响应任何买家页面或买家接口
+        if (adminControlPlaneDomain && hostname === adminControlPlaneDomain) {
+          return jsonResponse(
+            403,
+            {
+              code: 'forbidden',
+              message: 'Storefront traffic is not served on the admin control plane domain',
+            },
+            { noindex: true },
+          )
+        }
+
+        // E3：外部支付机构 Webhook 网关
+        if (url.pathname === '/webhooks/payment') {
+          return await handlePaymentWebhookRequest({
+            request,
+            hostname,
+            webhookApiDomain,
+            runtime: config.runtime,
+            maxJsonBodyBytes,
+          })
+        }
+
+        // D1/D5/G1/E1：买家端同域 /_api/* REST 接口
+        if (url.pathname === '/_api' || url.pathname.startsWith('/_api/')) {
+          return await handleApiRequest({
+            request,
+            url,
+            hostname,
+            runtime: config.runtime,
+            maxJsonBodyBytes,
+          })
+        }
+
+        // C7：静态站点边缘托管（仅允许 GET / HEAD）
+        const method = request.method.toUpperCase()
+        if (method !== 'GET' && method !== 'HEAD') {
+          return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+        }
+
+        const query: Record<string, string> = {}
+        for (const [key, value] of url.searchParams.entries()) {
+          query[key] = value
+        }
+
+        const safeHeaders: Record<string, string> = {}
+        for (const [key, value] of request.headers.entries()) {
+          const lower = key.toLowerCase()
+          if (lower === 'cookie' || lower === 'authorization') continue
+          safeHeaders[lower] = value
+        }
+
+        const edgeRes = await config.runtime.siteEngine.handleStorefrontRequest(
+          {
+            method,
+            hostname,
+            pathname: url.pathname,
+            query,
+            headers: safeHeaders,
+          },
+          nowMs(),
+        )
+
+        const headers = buildSafeResponseHeaders(edgeRes.headers)
+        const emptyBody =
+          method === 'HEAD' || edgeRes.status === 204 || edgeRes.status === 304 || (edgeRes.status >= 300 && edgeRes.status < 400 && !edgeRes.body)
+        return new Response(emptyBody ? null : edgeRes.body, {
+          status: edgeRes.status,
+          headers,
+        })
+      } catch (err) {
+        return errorResponse(err)
+      }
+    },
+  }
+}

@@ -58,10 +58,12 @@
 | `packages/trade-payments` | 报价单与形式发票、收款户保护、里程碑收款与对账退款 | 已实现 E1 报价单强制人工批准与防篡改二维码、E2 收款账户变更 24h 冷静期、E3 里程碑托管收款与 Webhook 10 次重放幂等/乱序不倒退/主动对账补单及 E4 零平台抽佣流水与 2FA 退款（21 项独立验收测试通过） |
 | `packages/growth-ops` | 社媒计划、无 Cookie 统计归因、哈希链审计与风控合规 | 已实现 F1/F2/F4 社媒连接/周计划/C2PA 披露门禁、G1..G4 无 Cookie 访问统计与归因周报、I3 SHA-256 不可篡改哈希链审计账本、I1/I2 跨租户工单强制审计与恶意租户一键紧急冻结及 I5/I6 GDPR 权利工单与 5 分钟探针 SLO（22 项独立验收测试通过） |
 | `packages/orchestration` | 自助开通向导、一键自助诊断、经营助手及全平台纯后端集成运行时 | 已实现 A3 11 步开通向导/所有权声明/最低就绪/水印禁发/最多 2 次提醒、A7 四项一键诊断与零写副作用帮助问答、H7 经营助手 RBAC 继承/确认卡/100 句意图路由及 CH-1..CH-7 七条主链路纯后端端到端装配（27 项独立验收测试通过） |
+| `packages/api-server` | 商户后台与平台运营台过程路由器、强制权限守卫与错误码映射 | 已实现零裸接口注册守卫、会话租户强绑定（自动剥离伪造 `tenantId`）、24 错误码 HTTP 精确映射与中英公开文案、幂等重放缓存、游标分页、`VIEWER` 联系方式脱敏及 16 个预置后台/运营过程（23 项独立验收测试通过） |
+| `packages/oss-governance`、`infra/selfhosted` | 九个有状态自托管开源系统加固编排、许可/出网/密钥隔离审计与 SBOM | 已实现 `infra/selfhosted/` 九系统 `@sha256` 摘要锁定编排定义、14 天冷静期与 LiteLLM/Chatwoot 排除 `enterprise` 审计、模型密钥最小隔离、出网白名单校验及 CycloneDX 1.5 SBOM 自动生成器（18 项独立验收测试通过；真实容器拉起受本机 `B-004` 阻塞） |
 | `packages/i18n` | 后台与通知的文案（zh-CN、en） | 已有骨架、中英文文案与语言协商；文案随各模块补上 |
-| `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库、健康检查接口及 4 项接口测试）；www、ops 未开始 |
-| `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 未开始（核心边缘路由与安全头逻辑已在 `packages/site-engine` 实现，待挂载 Worker 外壳） |
-| `apps/renderer` | 把站点配置渲染成静态文件 | 未开始 |
+| `apps/admin`、`apps/www`、`apps/ops` | 三个 Next.js 应用，互不共享 Cookie | admin 已有技术验证骨架（外壳、中英文切换、连库、健康检查接口及 4 项接口测试）；后端过程处理器已在 `packages/api-server` 就绪，前端界面待随 `FRZ-09` 完成 |
+| `apps/storefront-worker` | 买家站点的路由与买家端接口入口；同一份代码跑在本机 Node 与 Cloudflare Workers | 已实现兼容 Node 与 Workers 的无状态 Fetch 边缘网关（静态快照与安全头、`/_api/inquiry`、`/_api/pageview`、`/_api/chat`、`/_api/quote/:token`、`/_api/invoice-verify/:token` 及 `POST /webhooks/payment` 验签幂等，22 项独立验收测试通过） |
+| `apps/renderer` | 把站点配置渲染成静态文件 | 已实现 C1 完整 40+ 外贸 B2B 区块扩展注册表、灯饰与小家电各 3 套非换皮差异化主题（WCAG 2.2 AA 对比度达标）、C7 服务端确定性静态 HTML/内容哈希 CSS/按需脚本/离线搜索索引编译器与 Core Web Vitals 性能预算审计（20 项独立验收测试通过） |
 | `apps/parser` | 进件安全校验、脱宏防炸弹与无外网进程内资料解析器 | 已实现 B1 魔数/防炸弹/SVG 脚本拦截、OOXML/PDF 脱宏、进程内文档分块解析、智能表格映射与五源候选事实导入管线（18 项独立验收测试通过）；重版式 OCR 容器服务随生产档位接入 |
 | `tools/eng`、`tools/dev`、`tools/accept` | 工程状态、多模型协作工具（`collab.mjs`）、双池与跨账号接力（`agy-relay.mjs`）、开发服务栈、默认本地验收（`pnpm accept`） | 已实现（含 `M-J2` 协作契约检验与 `.agents/hooks.json` 自动切池接力），构建和在线依赖审计可通过参数单独启用 |
 | `.claude/workflows` | 可复用的多 Agent 流程：模块开发流水线、独立审查（按名调用，见 ENG-07） | 已实现 |

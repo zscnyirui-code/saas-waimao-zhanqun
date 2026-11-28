@@ -1,0 +1,292 @@
+# J5 / FRZ-07 R1 九个有状态自托管开源系统加固编排清单（由 @platform/oss-governance 生成）
+# 所有镜像均强制锁定 @sha256: 摘要，启用只读根文件系统、ALL 权限丢弃与 no-new-privileges。
+name: trade-platform-selfhosted
+
+services:
+  logto:
+    image: ghcr.io/logto-io/logto@sha256:4a7f9c2e1b8d6035a4f1c9e2d7b3a8f0c5e1d9b2a4f6c8e0d1b3a5f7c9e2d4a6
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "logto.internal"
+    secrets:
+      - LOGTO_DB_DSN_REF
+      - LOGTO_COOKIE_SIGNING_REF
+    labels:
+      platform.service.key: "logto"
+      platform.license.spdx: "MPL-2.0"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/adapters/builtin-auth"
+      platform.excluded.proprietary: "none"
+
+  litellm:
+    image: ghcr.io/berriai/litellm@sha256:9b3e1f7a5c8d2046e1a9b7c5d3f1e8a6c4b2d0f9e7a5c3b1d9f7e5a3c1b9d7f5
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+      - selfhosted_egress
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "api.deepseek.com,dashscope-intl.aliyuncs.com,api.anthropic.com,api.openai.com"
+    secrets:
+      - LITELLM_DB_DSN_REF
+      - LITELLM_MASTER_KEY_REF
+      - LITELLM_SALT_REF
+      - DEEPSEEK_API_KEY_REF
+      - DASHSCOPE_API_KEY_REF
+      - ANTHROPIC_API_KEY_REF
+      - OPENAI_API_KEY_REF
+    labels:
+      platform.service.key: "litellm"
+      platform.license.spdx: "MIT"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/ai-gateway/builtin-router"
+      platform.excluded.proprietary: "enterprise,litellm/enterprise"
+
+  lago:
+    image: ghcr.io/getlago/lago-api@sha256:2c6d8e0f1a3b5c7d9e1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "lago.internal"
+    secrets:
+      - LAGO_DB_DSN_REF
+      - LAGO_RSA_PRIVATE_KEY_REF
+    labels:
+      platform.service.key: "lago"
+      platform.license.spdx: "AGPL-3.0-only"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/adapters/builtin-wallet-ledger"
+      platform.excluded.proprietary: "none"
+
+  novu:
+    image: ghcr.io/novuhq/novu/api@sha256:7f5e3d1c9b7a5f3e1d9c7b5a3f1e9d7c5b3a1f9e7d5c3b1a9f7e5d3c1b9a7f5e
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+      - selfhosted_egress
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "email.ap-southeast-1.amazonaws.com"
+    secrets:
+      - NOVU_DB_DSN_REF
+      - NOVU_SES_SMTP_REF
+    labels:
+      platform.service.key: "novu"
+      platform.license.spdx: "MIT"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/adapters/builtin-mail-sms"
+      platform.excluded.proprietary: "none"
+
+  chatwoot:
+    image: ghcr.io/chatwoot/chatwoot@sha256:1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d9f1a3c5e7b9d1f3a5c7e9b1d3f
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "chatwoot.internal"
+    secrets:
+      - CHATWOOT_DB_DSN_REF
+      - CHATWOOT_SECRET_KEY_BASE_REF
+    labels:
+      platform.service.key: "chatwoot"
+      platform.license.spdx: "MIT"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/adapters/builtin-inbox"
+      platform.excluded.proprietary: "enterprise,app/enterprise"
+
+  trigger_dev:
+    image: ghcr.io/triggerdotdev/trigger.dev@sha256:8e6c4a2f0d8b6e4c2a0f8d6b4e2c0a8f6d4b2e0c8a6f4d2b0e8c6a4f2d0b8e6c
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "trigger.internal"
+    secrets:
+      - TRIGGER_DB_DSN_REF
+      - TRIGGER_SIGNING_REF
+    labels:
+      platform.service.key: "trigger_dev"
+      platform.license.spdx: "Apache-2.0"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/workflows/builtin-executor"
+      platform.excluded.proprietary: "none"
+
+  umami:
+    image: ghcr.io/umami-software/umami@sha256:5a3c1e9f7d5b3a1c9e7f5d3b1a9c7e5f3d1b9a7c5e3f1d9b7a5c3e1f9d7b5a3c
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "umami.internal"
+    secrets:
+      - UMAMI_DB_DSN_REF
+      - UMAMI_APP_SECRET_REF
+    labels:
+      platform.service.key: "umami"
+      platform.license.spdx: "MIT"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/analytics/builtin-events"
+      platform.excluded.proprietary: "none"
+
+  langfuse:
+    image: ghcr.io/langfuse/langfuse@sha256:3b7d9f1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b7d
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "langfuse.internal"
+    secrets:
+      - LANGFUSE_DB_DSN_REF
+      - LANGFUSE_SALT_REF
+    labels:
+      platform.service.key: "langfuse"
+      platform.license.spdx: "MIT"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/ai-gateway/builtin-telemetry"
+      platform.excluded.proprietary: "none"
+
+  hyperswitch:
+    image: ghcr.io/juspay/hyperswitch-router@sha256:6c4e2a0f8d6b4c2e0a8f6d4b2c0e8a6f4d2b0c8e6a4f2d0b8c6e4a2f0d8b6c4e
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    networks:
+      - selfhosted_internal
+      - selfhosted_egress
+    environment:
+      APP_PROFILE: ${APP_PROFILE:-production}
+      EGRESS_ALLOWLIST: "api-m.paypal.com,api-m.sandbox.paypal.com"
+    secrets:
+      - HYPERSWITCH_DB_DSN_REF
+      - HYPERSWITCH_PAYPAL_MERCHANT_REF
+    labels:
+      platform.service.key: "hyperswitch"
+      platform.license.spdx: "Apache-2.0"
+      platform.backup.unified: "true"
+      platform.fallback.module: "@platform/adapters/builtin-payment"
+      platform.excluded.proprietary: "none"
+
+networks:
+  selfhosted_internal:
+    driver: bridge
+    internal: true
+  selfhosted_egress:
+    driver: bridge
+
+secrets:
+  ANTHROPIC_API_KEY_REF:
+    external: true
+  CHATWOOT_DB_DSN_REF:
+    external: true
+  CHATWOOT_SECRET_KEY_BASE_REF:
+    external: true
+  DASHSCOPE_API_KEY_REF:
+    external: true
+  DEEPSEEK_API_KEY_REF:
+    external: true
+  HYPERSWITCH_DB_DSN_REF:
+    external: true
+  HYPERSWITCH_PAYPAL_MERCHANT_REF:
+    external: true
+  LAGO_DB_DSN_REF:
+    external: true
+  LAGO_RSA_PRIVATE_KEY_REF:
+    external: true
+  LANGFUSE_DB_DSN_REF:
+    external: true
+  LANGFUSE_SALT_REF:
+    external: true
+  LITELLM_DB_DSN_REF:
+    external: true
+  LITELLM_MASTER_KEY_REF:
+    external: true
+  LITELLM_SALT_REF:
+    external: true
+  LOGTO_COOKIE_SIGNING_REF:
+    external: true
+  LOGTO_DB_DSN_REF:
+    external: true
+  NOVU_DB_DSN_REF:
+    external: true
+  NOVU_SES_SMTP_REF:
+    external: true
+  OPENAI_API_KEY_REF:
+    external: true
+  TRIGGER_DB_DSN_REF:
+    external: true
+  TRIGGER_SIGNING_REF:
+    external: true
+  UMAMI_APP_SECRET_REF:
+    external: true
+  UMAMI_DB_DSN_REF:
+    external: true

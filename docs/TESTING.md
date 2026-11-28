@@ -46,11 +46,11 @@ node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test
 | 层（J3） | 现在有什么 | 状态 |
 |---|---|---|
 | 类型与静态检查 | 各包 `tsc`（严格模式）；Biome 规范检查；许可闸门；密钥扫描；依赖漏洞扫描 | 已有 |
-| 单元测试 | `packages/core`（1123 项）、`packages/sitespec`（1481 项）、`packages/i18n`（7 项）、`packages/industry-packs`（25 项）、`packages/guards`（124 项）、`packages/ai-gateway`（138 项）、`packages/workflows`（22 项）、`packages/adapters`（38 项）、`packages/tenancy`（23 项）、`apps/parser`（18 项）、`packages/catalog-facts`（21 项）、`packages/site-engine`（28 项）、`packages/crm-inquiries`（24 项）、`packages/trade-payments`（21 项）、`packages/growth-ops`（22 项）、`packages/orchestration`（27 项） | 均遵循 J2-03 独立 TDD 编写并经 `lock-tests` 校验通过，详见 [验收记录](../ACCEPTANCE.md#22-工程底座) |
+| 单元测试 | `packages/core`（1123 项）、`packages/sitespec`（1481 项）、`packages/i18n`（7 项）、`packages/industry-packs`（25 项）、`packages/guards`（124 项）、`packages/ai-gateway`（138 项）、`packages/workflows`（22 项）、`packages/adapters`（38 项）、`packages/tenancy`（23 项）、`apps/parser`（18 项）、`packages/catalog-facts`（21 项）、`packages/site-engine`（28 项）、`packages/crm-inquiries`（24 项）、`packages/trade-payments`（21 项）、`packages/growth-ops`（22 项）、`packages/orchestration`（27 项）、`apps/storefront-worker`（22 项）、`packages/api-server`（23 项）、`apps/renderer`（20 项）、`packages/oss-governance`（18 项） | 均遵循 J2-03 独立 TDD 编写并经 `lock-tests` 校验通过，详见 [验收记录](../ACCEPTANCE.md#22-工程底座) |
 | 商户后台健康接口 | 用替身模拟数据库连接及事务，直接调用 `GET /api/health` 的处理器。覆盖租户和公开角色探测成功、连接失败及查询失败 | 4 项通过，已接入默认验收的 `test:admin`。[专项记录](../.eng/evidence/TR-000047.log) |
 | 数据库测试 | 全库不变量、SQL 断言、数据访问层、驱动语义、迁移器、连接身份。覆盖 PGlite、内存桥和真实 PostgreSQL 18 | 基线已有三种引擎的验证记录。九组迁移及相应 SQL 断言已经写入，跨域整合与真实 PostgreSQL 全量通过待 FRZ-04 验证 |
 | 工程状态系统 | 十二项恢复验收（R01–R12）、任务流转、Agent 与并发、崩溃注入、多模型协作规程（M-J2 9 项） | 已有（由独立 Agent / 协作者写） |
-| 集成测试 | 纯后端跨包权限/跨租户访问、适配器契约及 `CH-1..CH-7` 七条核心主链路纯后端端到端联调已在 `packages/orchestration` 跑通（27 项）；HTTP 路由挂载层待随 `FRZ-09` 补齐 | 纯后端已就绪（`local` 档 `builtin`/`sandbox`） |
+| 集成测试 | 纯后端跨包权限/跨租户访问、适配器契约、`CH-1..CH-7` 七条主链路端到端联调（`packages/orchestration` 27 项）、后台/运营台 HTTP 过程路由（`packages/api-server` 23 项）及买家边缘 Worker 与 Webhook 验签网关（`apps/storefront-worker` 22 项）均已全绿 | 已实现（`local` 档 `builtin`/`sandbox`） |
 | 端到端测试 | 七条主链路：纯后端业务状态机与适配器联调已全绿（`packages/orchestration`）；用内置浏览器对着本机全套服务栈跑 UI 端到端待 `FRZ-09` 与 `FRZ-04` 完成后执行 | 纯后端已完成，浏览器端待 `FRZ-09` |
 | 视觉回归 | 组件与主题的截图对比。FRZ-09 商户后台须留存桌面和移动端的 Figma 与浏览器截图对照 | 待验证 |
 | 模型评估 | 各任务的评估集 | 未开始（要种子商户资料，见 `BLOCKERS.md`） |

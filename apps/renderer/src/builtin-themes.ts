@@ -1,0 +1,246 @@
+// C1-04 预置行业主题库：lighting 3 套 + small_appliance 3 套（均满足 WCAG 2.2 AA 4.5:1 对比度且同行业任意两套 layoutDistance >= 2）。
+
+import { type Theme, themeSchema } from '@platform/sitespec'
+
+const RAW_THEMES: readonly Theme[] = [
+  {
+    id: 'lighting-studio',
+    version: 1,
+    name: { 'zh-CN': '照明工作室', en: 'Lighting Studio' },
+    industry: 'lighting',
+    tokens: {
+      color: {
+        primary: '#0b4f8a',
+        onPrimary: '#ffffff',
+        accent: '#8a3b0b',
+        onAccent: '#ffffff',
+        background: '#ffffff',
+        surface: '#f4f6f8',
+        text: '#141a21',
+        textMuted: '#4a5568',
+        border: '#cbd5e1',
+      },
+      font: {
+        heading: 'inter',
+        body: 'system',
+        baseSize: 16,
+        scale: 1.25,
+        headingWeight: 700,
+      },
+      radius: { sm: 4, md: 8, lg: 16 },
+      spacing: { unit: 8, section: 'normal', container: 1200 },
+      shadow: 'soft',
+    },
+    layout: {
+      header: 'classic',
+      hero: 'full-bleed',
+      productCard: 'image-top',
+      footer: 'columns',
+    },
+    blockVariants: {
+      Hero: 'full-bleed',
+      ProductGrid: 'image-top',
+    },
+  },
+  {
+    id: 'lighting-architectural',
+    version: 1,
+    name: { 'zh-CN': '建筑光影', en: 'Architectural Light' },
+    industry: 'lighting',
+    tokens: {
+      color: {
+        primary: '#1f2937',
+        onPrimary: '#ffffff',
+        accent: '#7c2d12',
+        onAccent: '#ffffff',
+        background: '#fafaf9',
+        surface: '#f0efec',
+        text: '#1c1917',
+        textMuted: '#57534e',
+        border: '#d6d3d1',
+      },
+      font: {
+        heading: 'noto-serif',
+        body: 'source-sans',
+        baseSize: 17,
+        scale: 1.3,
+        headingWeight: 600,
+      },
+      radius: { sm: 0, md: 2, lg: 6 },
+      spacing: { unit: 6, section: 'spacious', container: 1320 },
+      shadow: 'none',
+    },
+    layout: {
+      header: 'centered',
+      hero: 'split',
+      productCard: 'side-by-side',
+      footer: 'compact',
+    },
+    blockVariants: {
+      Hero: 'split',
+      ProductGrid: 'side-by-side',
+    },
+  },
+  {
+    id: 'lighting-industrial',
+    version: 1,
+    name: { 'zh-CN': '工业强光', en: 'Industrial High-Bay' },
+    industry: 'lighting',
+    tokens: {
+      color: {
+        primary: '#f59e0b',
+        onPrimary: '#111827',
+        accent: '#38bdf8',
+        onAccent: '#0f172a',
+        background: '#0f172a',
+        surface: '#1e293b',
+        text: '#f8fafc',
+        textMuted: '#cbd5e1',
+        border: '#334155',
+      },
+      font: {
+        heading: 'ibm-plex-sans',
+        body: 'ibm-plex-sans',
+        baseSize: 16,
+        scale: 1.2,
+        headingWeight: 800,
+      },
+      radius: { sm: 2, md: 4, lg: 8 },
+      spacing: { unit: 4, section: 'compact', container: 1280 },
+      shadow: 'strong',
+    },
+    layout: {
+      header: 'split',
+      hero: 'boxed',
+      productCard: 'overlay',
+      footer: 'centered',
+    },
+    blockVariants: {
+      Hero: 'boxed',
+      ProductGrid: 'overlay',
+    },
+  },
+  {
+    id: 'appliance-minimal',
+    version: 1,
+    name: { 'zh-CN': '极简家电', en: 'Minimal Appliance' },
+    industry: 'small_appliance',
+    tokens: {
+      color: {
+        primary: '#0f766e',
+        onPrimary: '#ffffff',
+        accent: '#1d4ed8',
+        onAccent: '#ffffff',
+        background: '#ffffff',
+        surface: '#f1f5f9',
+        text: '#0f172a',
+        textMuted: '#475569',
+        border: '#cbd5e1',
+      },
+      font: {
+        heading: 'manrope',
+        body: 'inter',
+        baseSize: 16,
+        scale: 1.25,
+        headingWeight: 700,
+      },
+      radius: { sm: 6, md: 12, lg: 20 },
+      spacing: { unit: 8, section: 'spacious', container: 1200 },
+      shadow: 'soft',
+    },
+    layout: {
+      header: 'classic',
+      hero: 'full-bleed',
+      productCard: 'image-top',
+      footer: 'columns',
+    },
+    blockVariants: {
+      Hero: 'full-bleed',
+      ProductGrid: 'image-top',
+    },
+  },
+  {
+    id: 'appliance-warmhome',
+    version: 1,
+    name: { 'zh-CN': '暖居厨电', en: 'Warm Kitchen' },
+    industry: 'small_appliance',
+    tokens: {
+      color: {
+        primary: '#9a3412',
+        onPrimary: '#ffffff',
+        accent: '#3f6212',
+        onAccent: '#ffffff',
+        background: '#fffdf9',
+        surface: '#f7f1e8',
+        text: '#292018',
+        textMuted: '#5c4d3f',
+        border: '#dfd3c3',
+      },
+      font: {
+        heading: 'noto-sans',
+        body: 'noto-sans',
+        baseSize: 16,
+        scale: 1.2,
+        headingWeight: 600,
+      },
+      radius: { sm: 8, md: 16, lg: 24 },
+      spacing: { unit: 6, section: 'normal', container: 1140 },
+      shadow: 'soft',
+    },
+    layout: {
+      header: 'centered',
+      hero: 'split',
+      productCard: 'side-by-side',
+      footer: 'compact',
+    },
+    blockVariants: {
+      Hero: 'split',
+      ProductGrid: 'side-by-side',
+    },
+  },
+  {
+    id: 'appliance-precision',
+    version: 1,
+    name: { 'zh-CN': '精密智造', en: 'Precision Engineering' },
+    industry: 'small_appliance',
+    tokens: {
+      color: {
+        primary: '#1e3a8a',
+        onPrimary: '#ffffff',
+        accent: '#b91c1c',
+        onAccent: '#ffffff',
+        background: '#f8fafc',
+        surface: '#e2e8f0',
+        text: '#0f172a',
+        textMuted: '#334155',
+        border: '#94a3b8',
+      },
+      font: {
+        heading: 'ibm-plex-sans',
+        body: 'source-sans',
+        baseSize: 15,
+        scale: 1.33,
+        headingWeight: 700,
+      },
+      radius: { sm: 2, md: 6, lg: 10 },
+      spacing: { unit: 4, section: 'compact', container: 1360 },
+      shadow: 'strong',
+    },
+    layout: {
+      header: 'split',
+      hero: 'boxed',
+      productCard: 'overlay',
+      footer: 'centered',
+    },
+    blockVariants: {
+      Hero: 'boxed',
+      ProductGrid: 'overlay',
+    },
+  },
+]
+
+export const BUILTIN_THEMES: readonly Theme[] = Object.freeze(RAW_THEMES.map((t) => Object.freeze(themeSchema.parse(t))))
+
+export function getThemesForIndustry(industry: string): readonly Theme[] {
+  return BUILTIN_THEMES.filter((t) => t.industry === industry)
+}

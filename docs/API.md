@@ -6,9 +6,9 @@
 
 | 接口 | 谁调用 | 形式 | 状态 |
 |---|---|---|---|
-| 后台内部接口 | 商户后台、运营台的前端 | 类型安全的远程调用（tRPC）：改接口时编译器会报错 | 未开始（随 FRZ-09） |
-| 买家端接口 | 买家站点上的表单、统计、聊天窗，同域的 `/_api/*` | REST（Hono）：稳定、可写成文档 | 未开始（随 D1、G1、D5） |
-| 回调接口 | 支付机构、社媒聚合商、邮件服务、会话中枢，`api.<品牌域>` | REST（Hono）：验签、幂等 | 未开始（随 E3、F3、D3） |
+| 后台内部接口 | 商户后台、运营台的前端 | 类型安全的远程过程调用（`@platform/api-server` `handleAdminFetch` / `handleOpsFetch`） | 纯后端过程路由器与 16 个核心过程已实现（`PKG-15`）；Next.js 前端挂载随 `FRZ-09` |
+| 买家端接口 | 买家站点上的表单、统计、聊天窗，同域的 `/_api/*` | REST / Web Fetch（`@platform/storefront-worker`） | 已实现（`POST /_api/inquiry`、`POST /_api/pageview`、`POST /_api/chat`、`GET /_api/quote/:token`、`GET /_api/invoice-verify/:token`、`GET /_api/health`） |
+| 回调接口 | 支付机构、社媒聚合商、邮件服务、会话中枢，`api.<品牌域>` | REST / Web Fetch（`@platform/storefront-worker`） | 已实现支付机构回调 `POST /webhooks/payment`（HMAC 验签、零卡号拦截、10 次重放幂等）；其余外部渠道随凭据开通扩展 |
 
 模块之间不走网络：同一个进程里经 `packages/core` 导出的类型和函数调用（下面第 2 节）。
 
@@ -59,6 +59,14 @@
 `@platform/growth-ops` 导出社媒连接与周内容计划、C2PA 媒体披露门禁、无 Cookie 访问统计与归因周报、SHA-256 不可篡改哈希链审计账本（`createImmutableAuditLedger`）、跨租户工单强制审计、恶意租户一键紧急冻结、GDPR 权利工单及 5 分钟探针 SLO 服务（`createGrowthOpsService`）。
 
 `@platform/orchestration` 导出全平台 13 包统一纯后端装配运行时（`createPlatformBackendRuntime`），涵盖 A3 11 步自助开通向导、A7 四项一键自助诊断与零写副作用帮助问答、H7 经营助手（严格继承成员 RBAC 权限、外部副作用动作强制走 H6 待确认卡、100 句意图分类路由）及 CH-1 至 CH-7 七条核心主链路集成编排。
+
+`@platform/api-server` 导出商户后台与平台运营台过程路由器（`createPlatformApiServer`），强制每个过程声明权限与读写模式，自动从会话绑定 `TenantContext`（剥离伪造 `tenantId`），内置幂等重放缓存、游标分页、`VIEWER` 联系方式脱敏及 24 个错误码到 HTTP 状态与中英文公开提示的映射。
+
+`@platform/storefront-worker`（`apps/storefront-worker`）导出标准 Web Fetch 边缘网关（`createStorefrontWorker`），统一承载买家静态站点快照、同域 `/_api/*` 买家端接口与独立域名 `/webhooks/payment` 验签幂等回调。
+
+`@platform/renderer`（`apps/renderer`）导出 C1 完整 40+ 区块注册表、行业各 3 套差异化主题与 C7 服务端确定性静态站点编译器及性能预算审计器（`createStaticSiteRenderer`）。
+
+`@platform/oss-governance` 导出 J5 九个有状态自托管开源系统的摘要锁定、出网白名单、密钥隔离、排除 `enterprise` 目录审计器与 CycloneDX 1.5 SBOM 生成引擎（`createOssGovernanceEngine`）。
 
 `@platform/db` 的主入口只导出带角色与租户上下文的数据库入口（`connectFromEnv`、`asTenant` / `asPublic` / `asPlatform`）和相关的错误类型。
 

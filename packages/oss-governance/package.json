@@ -1,0 +1,24 @@
+{
+  "name": "@platform/oss-governance",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "J5/FRZ-07 九个自托管开源系统部署定义审计（@sha256摘要锁定、出网白名单、密钥隔离、排除enterprise专有目录）与 CycloneDX SBOM 生成器",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@platform/adapters": "workspace:*",
+    "@platform/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.0",
+    "vitest": "^5.1.0"
+  }
+}

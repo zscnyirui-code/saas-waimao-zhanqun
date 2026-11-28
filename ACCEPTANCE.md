@@ -57,10 +57,10 @@
 | FRZ-03 | 数据访问层与迁移器 | 进行中，真实库全量验证待收尾 | 第四轮基线复测中，PGlite 与内存桥共 135 项通过、3 项跳过（[TR-000042](.eng/evidence/TR-000042.log)）。真实 PostgreSQL 18 有 95 项通过、2 项跳过（[TR-000041](.eng/evidence/TR-000041.log)）。数据库包类型检查通过（[TR-000043](.eng/evidence/TR-000043.log)） |
 | FRZ-04 | 全量建表（约 150 张表） | 九组 58 份业务迁移及对应断言已落盘；108 条裁定（含 41 条复核项）已获所有者全部按默认值确认，待跨域外键整合与真实 PostgreSQL 全量验证 | [迁移目录](packages/db/migrations/) · [SQL 断言](packages/db/tests/sql/) · [审计与裁定清单](docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md) |
 | FRZ-05 | 共享结构（权限矩阵、状态机、金额、事实、事件、站点配置） | 完成 | core 1123 项、sitespec 1481 项、i18n 7 项及三包类型检查通过（TR-000035 至 TR-000040），检查点 CP-000022。34 条规格裁定见 [裁定记录](docs/spec/rulings.md) |
-| FRZ-06 | 外部系统的适配器接口 | 本地契约与 `builtin`/`sandbox` 实现已落地（`PKG-03`），待与业务模块及 `FRZ-04` 联调后正式收口 | `@platform/adapters` 14 项独立验收测试通过（[TR-000062](.eng/evidence/TR-000062.log)），覆盖 `production` 禁入、零卡号拦截、Webhook 验签与 10 次重放幂等、跨系统级联清除 |
-| FRZ-07 | 九个开源系统的部署与最小验证 | **本机做不了**（没有容器运行时），见 `BLOCKERS.md` | — |
+| FRZ-06 | 外部系统的适配器接口 | 本地契约与 `builtin`/`sandbox` 实现已落地（`PKG-03`），待与真库 `FRZ-04` 联调后收口 | `@platform/adapters` 38 项独立验收测试通过（[TR-000062](.eng/evidence/TR-000062.log)、[TR-000065](.eng/evidence/TR-000065.log)），覆盖 `production` 禁入、零卡号拦截、Webhook 验签与 10 次重放幂等、跨系统级联清除与并发钱包账本 |
+| FRZ-07 | 九个开源系统的部署与最小验证 | 九个系统的 `@sha256` 摘要锁定编排定义（[`infra/selfhosted/`](infra/selfhosted/docker-compose.selfhosted.yml)）、出网白名单、密钥隔离、排除 `enterprise` 审计与 CycloneDX 1.5 SBOM 生成器已落地（`PKG-17`，[TR-000075](.eng/evidence/TR-000075.log)）；**真实容器拉起在本机做不了**（无容器运行时，见 `B-004`） | [治理审计证据](.eng/evidence/TR-000075.log) |
 | FRZ-08 | 质量门禁 | 已实现，任务进行中 | 许可闸门与密钥扫描的历史复测见 [TR-000019](.eng/evidence/TR-000019.log)，依赖漏洞历史扫描见 [TR-000018](.eng/evidence/TR-000018.log)。统一验收结果以本机最新报告为准 |
-| FRZ-09 | 五个应用的骨架 | 商户后台已做技术验证，正式应用骨架验收待完成 | 任务备注已有连库、中英文切换、键盘与手机布局的实测记录。商户后台正式验收须有可编辑 Figma 稿及桌面、移动端的 Figma 与浏览器截图对照，见 [项目规则](CLAUDE.md#frz-09-商户后台设计与实现) |
+| FRZ-09 | 五个应用的骨架 | 商户后台健康探针、买家边缘网关（`apps/storefront-worker`）、静态站点编译器（`apps/renderer`）及后台/运营台纯后端过程路由器（`packages/api-server`）均已实现；商户后台 Figma 与前端页面待完成 | `storefront-worker` 22 项（[TR-000076](.eng/evidence/TR-000076.log)）、`api-server` 23 项（[TR-000077](.eng/evidence/TR-000077.log)）、`renderer` 20 项（[TR-000078](.eng/evidence/TR-000078.log)）。商户后台正式视觉验收须有可编辑 Figma 稿及截图对照，见 [项目规则](CLAUDE.md#frz-09-商户后台设计与实现) |
 
 2026-11-27 修正工程状态测试的样例需求关联后，默认本地验收通过 19/19 步。同日新增商户后台健康接口测试后，默认验收通过 **20/20** 步，包括 `test:admin` 的 4 个用例；随后完成 `M-J2`（多模型协作规程）9 项验收测试并再次通过 **20/20** 统一验收。数据库测试使用 PGlite，报告中没有跳过的必过步骤。[此前验收](.eng/evidence/TR-000044.log) · [后台专项](.eng/evidence/TR-000047.log) · [20/20 验收](.eng/evidence/TR-000051.log) · [M-J2 专项](.eng/evidence/TR-000053.log) · [最新统一验收](.eng/evidence/TR-000054.log)
 
@@ -68,7 +68,7 @@
 
 ### 2.3 模块（60 个）
 
-需求追踪矩阵中，本轮 596 个功能点已正式标 `verified` **9 个**（`J2-01` 至 `J2-09`）。其余全部纯后端业务域（A1–A7、B1–B7、C2/C4–C10、D1–D5、E1–E4、F1–F4、G1–G4、H1–H7、I1–I6、J5）的领域服务、状态机与本地 `builtin`/`sandbox` 适配器内核已分十三批（`PKG-01` 至 `PKG-13`）全部实现并通过 **531 项**独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000074](.eng/evidence/TR-000074.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的正式勾选仍待 `FRZ-04` 真库迁移合拢与 `FRZ-09` 前端应用界面挂载后统一验收。
+需求追踪矩阵中，本轮 596 个功能点已正式标 `verified` **9 个**（`J2-01` 至 `J2-09`）。其余全部纯后端业务域、边缘网关、后台过程路由、47 区块静态渲染器与开源治理引擎已分十七批（`PKG-01` 至 `PKG-17`）全部实现并通过 **614 项**新增独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000078](.eng/evidence/TR-000078.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的正式勾选仍待 `FRZ-04` 真库迁移合拢与 `FRZ-09` 前端应用界面挂载后统一验收。
 
 ### 2.4 七条主链路
 
