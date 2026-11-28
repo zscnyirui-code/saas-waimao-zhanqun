@@ -71,6 +71,16 @@ export interface CatalogFactsStore {
   readonly tenants: Map<string, TenantBucket>
 }
 
+const SERVICE_STORES = new WeakMap<object, CatalogFactsStore>()
+
+export function registerCatalogServiceStore(service: object, store: CatalogFactsStore): void {
+  SERVICE_STORES.set(service, store)
+}
+
+export function lookupCatalogServiceStore(service: object): CatalogFactsStore | undefined {
+  return SERVICE_STORES.get(service)
+}
+
 export function createCatalogFactsStore(audit: AuditSink): CatalogFactsStore {
   return {
     audit,

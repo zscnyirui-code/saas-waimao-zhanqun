@@ -648,6 +648,19 @@ function extractKeywords(title: string, excerpt: string): string[] {
   return out
 }
 
+interface InteractiveNeeds {
+  readonly hasForm: boolean
+  readonly hasCarousel: boolean
+  readonly hasLangSwitcher: boolean
+  readonly hasCart: boolean
+  readonly ga4MeasurementId: string | null
+  readonly metaPixelId: string | null
+}
+
+function hasAnyInteractiveNeed(needs: InteractiveNeeds): boolean {
+  return needs.hasForm || needs.hasCarousel || needs.hasLangSwitcher || needs.hasCart || needs.ga4MeasurementId !== null || needs.metaPixelId !== null
+}
+
 function buildThemeCss(theme: Theme, settings: SiteSettings): string {
   const t = applyOverrides(theme.tokens, settings.theme.overrides)
   const c = t.color
@@ -706,10 +719,15 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
+    `.cookie-consent-bar { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 0.65rem; box-shadow: var(--shadow-card); }`,
+    `.cookie-consent-bar[hidden] { display: none; }`,
+    `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
+    `.consent-text { margin: 0; font-size: 0.9rem; color: var(--color-text); }`,
+    `.consent-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }`,
   ].join('\n')
 }
 
-function buildInteractiveJs(flags: { hasForm: boolean; hasCarousel: boolean; hasLangSwitcher: boolean; hasCart: boolean }): string {
+function buildInteractiveJs(flags: InteractiveNeeds): string {
   const parts: string[] = ['(function () {', '  "use strict";']
   if (flags.hasCarousel) {
     parts.push(
@@ -755,19 +773,65 @@ function buildInteractiveJs(flags: { hasForm: boolean; hasCarousel: boolean; has
   if (flags.hasCart) {
     parts.push('  document.querySelectorAll("[data-inquiry-cart]").forEach(function (cart) {', '    cart.setAttribute("data-cart-ready", "true");', '  });')
   }
+  if (flags.ga4MeasurementId !== null || flags.metaPixelId !== null) {
+    parts.push('  var analyticsLoaded = false;', '  function loadConsentedAnalytics() {', '    if (analyticsLoaded) return;', '    analyticsLoaded = true;')
+    if (flags.ga4MeasurementId !== null) {
+      const safeGa4 = JSON.stringify(flags.ga4MeasurementId)
+      parts.push(
+        `    var gaId = ${safeGa4};`,
+        '    var gaScript = document.createElement("script");',
+        '    gaScript.async = true;',
+        '    gaScript.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(gaId);',
+        '    document.head.appendChild(gaScript);',
+        '    window.dataLayer = window.dataLayer || [];',
+        '    function gtag() { window.dataLayer.push(arguments); }',
+        '    gtag("js", new Date());',
+        '    gtag("config", gaId);',
+      )
+    }
+    if (flags.metaPixelId !== null) {
+      const safePixel = JSON.stringify(flags.metaPixelId)
+      parts.push(
+        `    var pixelId = ${safePixel};`,
+        '    var fbScript = document.createElement("script");',
+        '    fbScript.async = true;',
+        '    fbScript.src = "https://connect.facebook.net/en_US/fbevents.js";',
+        '    fbScript.setAttribute("data-meta-pixel-id", pixelId);',
+        '    document.head.appendChild(fbScript);',
+      )
+    }
+    parts.push(
+      '  }',
+      '  document.querySelectorAll("[data-cookie-consent-banner]").forEach(function (banner) {',
+      '    var rejectBtn = banner.querySelector("[data-consent-reject]");',
+      '    var acceptBtn = banner.querySelector("[data-consent-accept]");',
+      '    if (rejectBtn) {',
+      '      rejectBtn.addEventListener("click", function () {',
+      '        banner.setAttribute("hidden", "");',
+      '      });',
+      '    }',
+      '    if (acceptBtn) {',
+      '      acceptBtn.addEventListener("click", function () {',
+      '        banner.setAttribute("hidden", "");',
+      '        loadConsentedAnalytics();',
+      '      });',
+      '    }',
+      '  });',
+    )
+  }
   parts.push('})();')
   return parts.join('\n')
 }
 
-function detectInteractiveNeeds(
-  settings: SiteSettings,
-  pages: readonly SitePageInput[],
-  registry: BlockRegistry,
-): { hasForm: boolean; hasCarousel: boolean; hasLangSwitcher: boolean; hasCart: boolean } {
+function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry): InteractiveNeeds {
   let hasForm = false
   let hasCarousel = false
   let hasCart = false
   const hasLangSwitcher = settings.header.languageSwitcher && settings.locales.length > 1
+  const ga4Raw = settings.analytics.ga4MeasurementId?.trim() ?? ''
+  const pixelRaw = settings.analytics.metaPixelId?.trim() ?? ''
+  const ga4MeasurementId = ga4Raw.length > 0 ? ga4Raw : null
+  const metaPixelId = pixelRaw.length > 0 ? pixelRaw : null
 
   const scanBlocks = (list: readonly unknown[]): void => {
     for (const raw of list) {
@@ -796,7 +860,45 @@ function detectInteractiveNeeds(
     }
   }
 
-  return { hasForm, hasCarousel, hasLangSwitcher, hasCart }
+  return { hasForm, hasCarousel, hasLangSwitcher, hasCart, ga4MeasurementId, metaPixelId }
+}
+
+const CONSENT_COPY: Partial<Record<SiteLocale, { message: string; accept: string; reject: string }>> = {
+  en: {
+    message: 'We use optional analytics cookies only with your explicit consent.',
+    accept: 'Accept',
+    reject: 'Decline',
+  },
+  de: {
+    message: 'Wir verwenden optionale Analyse-Cookies nur mit Ihrer Zustimmung.',
+    accept: 'Akzeptieren',
+    reject: 'Ablehnen',
+  },
+  ar: {
+    message: 'نستخدم ملفات تعريف الارتباط التحليلية الاختيارية بموافقتك فقط.',
+    accept: 'قبول',
+    reject: 'رفض',
+  },
+  'zh-CN': {
+    message: '我们仅在征得您同意后启用可选的访问统计分析。',
+    accept: '接受',
+    reject: '拒绝',
+  },
+  'zh-TW': {
+    message: '我們僅在徵得您同意後啟用可選的造訪統計分析。',
+    accept: '接受',
+    reject: '拒絕',
+  },
+}
+
+function renderConsentBanner(locale: SiteLocale, hasConsentBanner: boolean): string {
+  if (!hasConsentBanner) return ''
+  const copy = CONSENT_COPY[locale] ?? {
+    message: 'We use optional analytics cookies only with your explicit consent.',
+    accept: 'Accept',
+    reject: 'Decline',
+  }
+  return `<aside class="cookie-consent-bar" role="region" aria-label="Cookie consent" data-cookie-consent-banner="true"><div class="container consent-inner"><p class="consent-text">${escapeHtml(copy.message)}</p><div class="consent-actions"><button type="button" class="btn btn-secondary" data-consent-reject="true">${escapeHtml(copy.reject)}</button><button type="button" class="btn btn-primary" data-consent-accept="true">${escapeHtml(copy.accept)}</button></div></div></aside>`
 }
 
 function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
@@ -865,7 +967,22 @@ function renderFooter(ctx: CompileContext): string {
   return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">Terms of Use</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
-export function compileStaticSiteRelease(input: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
+export interface PreparedCompilePlan {
+  readonly validatedSettings: SiteSettings
+  readonly servingState: StorefrontServingState
+  readonly baseUrl: string
+  readonly resolvableFacts: ReadonlyMap<string, ResolvableFact>
+  readonly pagesById: ReadonlyMap<string, SitePageInput>
+  readonly cssContent: string
+  readonly hashedCssPath: string
+  readonly jsContent: string | null
+  readonly hashedInteractiveJsPath: string | null
+  readonly interactiveScriptGzipBytes: number
+  readonly hasConsentBanner: boolean
+  readonly siteNoindex: boolean
+}
+
+export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry): PreparedCompilePlan {
   const validation = validateSite({ settings: input.site.settings, pages: input.site.pages }, registry)
   if (!validation.ok || !validation.settings) {
     const firstError = validation.issues.find((i) => i.level === 'error')
@@ -891,101 +1008,209 @@ export function compileStaticSiteRelease(input: CompileInput, registry: BlockReg
     pagesById.set(page.id, page)
   }
 
-  const files: Record<string, { readonly content: string; readonly contentType: string }> = {}
-
   const cssContent = buildThemeCss(input.theme, validation.settings)
   const hashedCssPath = `assets/site.${sha256Short(cssContent)}.css`
-  files[hashedCssPath] = { content: cssContent, contentType: 'text/css; charset=utf-8' }
 
   const needs = detectInteractiveNeeds(validation.settings, input.site.pages, registry)
+  let jsContent: string | null = null
   let hashedInteractiveJsPath: string | null = null
   let interactiveScriptGzipBytes = 0
-  if (needs.hasForm || needs.hasCarousel || needs.hasLangSwitcher || needs.hasCart) {
-    const jsContent = buildInteractiveJs(needs)
+  if (hasAnyInteractiveNeed(needs)) {
+    jsContent = buildInteractiveJs(needs)
     hashedInteractiveJsPath = `assets/site.${sha256Short(jsContent)}.js`
     interactiveScriptGzipBytes = gzipSync(Buffer.from(jsContent, 'utf8')).byteLength
-    files[hashedInteractiveJsPath] = { content: jsContent, contentType: 'application/javascript; charset=utf-8' }
   }
 
+  const hasConsentBanner = needs.ga4MeasurementId !== null || needs.metaPixelId !== null
   const siteNoindex = !trustAllows(input.trustLevel, 'site.indexable') || servingState !== 'NORMAL'
+
+  return {
+    validatedSettings: validation.settings,
+    servingState,
+    baseUrl,
+    resolvableFacts,
+    pagesById,
+    cssContent,
+    hashedCssPath,
+    jsContent,
+    hashedInteractiveJsPath,
+    interactiveScriptGzipBytes,
+    hasConsentBanner,
+    siteNoindex,
+  }
+}
+
+export function resolvePageFilePath(route: string, pageType: SitePageInput['type'], locale: SiteLocale, defaultLocale: SiteLocale): string {
+  return routeToFilePath(route, pageType, locale, defaultLocale)
+}
+
+export function resolveLocalizedPageRoute(route: string, locale: SiteLocale, defaultLocale: SiteLocale): string {
+  return localizedRoute(route, locale, defaultLocale)
+}
+
+export function formatSitemapXml(baseUrl: string, sitemapRoutes: readonly string[], today: string): string {
+  const sitemapEntries = sitemapRoutes
+    .map((r) => `  <url>\n    <loc>${escapeXml(`${baseUrl}${r}`)}</loc>\n    <lastmod>${escapeXml(today)}</lastmod>\n  </url>`)
+    .join('\n')
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries}\n</urlset>`
+}
+
+export interface CompiledPageLocaleOutput {
+  readonly filePath: string
+  readonly html: string
+  readonly isIndexablePage: boolean
+  readonly route: string
+  readonly searchDoc: SearchIndexDocument | null
+}
+
+export function compileSinglePageForLocale(
+  input: CompileInput,
+  plan: PreparedCompilePlan,
+  resolvedSettings: SiteSettings,
+  locale: SiteLocale,
+  page: SitePageInput,
+): CompiledPageLocaleOutput | null {
+  const doc = asRecord(page.document)
+  const localesMap = asRecord(doc.locales)
+  const rawPageData = (localesMap[locale] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
+  if (!rawPageData) return null
+
+  const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
+  const ctx: CompileContext = {
+    settings: resolvedSettings,
+    locale,
+    pagesById: plan.pagesById,
+    confirmedFacts: input.confirmedFacts,
+    assets: input.assets,
+    today: input.today,
+    theme: input.theme,
+    lcpAssigned: false,
+  }
+
+  const rootTitle = resolvedPage.root.props.title
+  const titleTpl = localizeText(resolvedSettings.seo.titleTemplate, locale, resolvedSettings.defaultLocale, '%s')
+  const fullTitle = titleTpl.includes('%s') ? titleTpl.replace('%s', rootTitle) : `${rootTitle} | ${titleTpl}`
+  const desc = resolvedPage.root.props.description ?? localizeText(resolvedSettings.seo.defaultDescription, locale, resolvedSettings.defaultLocale)
+  const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
+  const canonicalUrl = `${plan.baseUrl}${route}`
+  const pageNoindex = plan.siteNoindex || page.type === 'NOT_FOUND' || resolvedPage.root.props.noindex === true
+  const robotsContent = pageNoindex ? 'noindex, nofollow' : 'index, follow'
+  const isIndexablePage = page.type !== 'NOT_FOUND' && resolvedPage.root.props.noindex !== true && !page.route.includes(':slug')
+
+  // C5-03：对可收录的页面生成所有语言的双向 hreflang 与 x-default 标签；404 与 noindex 页绝不输出
+  let hreflangLinksHtml = ''
+  if (!pageNoindex && isIndexablePage) {
+    const alternateTags = resolvedSettings.locales.map((loc) => {
+      const altHref = `${plan.baseUrl}${localizedRoute(page.route, loc, resolvedSettings.defaultLocale)}`
+      return `<link rel="alternate" hreflang="${escapeHtml(loc)}" href="${escapeHtml(altHref)}">`
+    })
+    const xDefaultHref = `${plan.baseUrl}${localizedRoute(page.route, resolvedSettings.defaultLocale, resolvedSettings.defaultLocale)}`
+    alternateTags.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(xDefaultHref)}">`)
+    hreflangLinksHtml = alternateTags.join('\n')
+  }
+
+  // C9-01：Open Graph 标签（标题、描述、地址、类型、语言，以及可选的 ogImage，全部严格 HTML 转义）
+  const ogTags: string[] = [
+    `<meta property="og:title" content="${escapeHtml(fullTitle)}">`,
+    ...(desc ? [`<meta property="og:description" content="${escapeHtml(desc)}">`] : []),
+    `<meta property="og:url" content="${escapeHtml(canonicalUrl)}">`,
+    '<meta property="og:type" content="website">',
+    `<meta property="og:locale" content="${escapeHtml(locale)}">`,
+  ]
+  const ogImgRef = resolvedPage.root.props.ogImage ?? resolvedSettings.seo.ogImage
+  if (ogImgRef?.assetId) {
+    const ogAsset = input.assets.get(ogImgRef.assetId)
+    const rawPath = ogAsset ? ogAsset.publicPath : `/media/${ogImgRef.assetId}.webp`
+    const ogImageUrl = /^https?:\/\//i.test(rawPath) ? rawPath : `${plan.baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`
+    ogTags.push(`<meta property="og:image" content="${escapeHtml(ogImageUrl)}">`)
+    const ogAlt = ogImgRef.alt.trim().length > 0 ? ogImgRef.alt : (ogAsset?.altText ?? '')
+    if (ogAlt.length > 0) {
+      ogTags.push(`<meta property="og:image:alt" content="${escapeHtml(ogAlt)}">`)
+    }
+  }
+
+  const headerHtml = renderHeader(ctx, page)
+  const mainHtml = renderBlockList(resolvedPage.content, ctx)
+  const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
+  const footerHtml = renderFooter(ctx)
+  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+
+  const html = [
+    '<!doctype html>',
+    `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(fullTitle)}</title>`,
+    desc ? `<meta name="description" content="${escapeHtml(desc)}">` : '',
+    `<meta name="robots" content="${robotsContent}">`,
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
+    hreflangLinksHtml,
+    ogTags.join('\n'),
+    `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
+    '</head>',
+    '<body>',
+    headerHtml,
+    `<main id="main-content" class="site-main">${mainHtml}</main>`,
+    consentHtml,
+    footerHtml + scriptTag,
+    '</body>',
+    '</html>',
+  ]
+    .filter(Boolean)
+    .join('\n')
+
+  const filePath = routeToFilePath(page.route, page.type, locale, resolvedSettings.defaultLocale)
+  let searchDoc: SearchIndexDocument | null = null
+  if (isIndexablePage) {
+    const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
+    const rawExcerpt = plainBody || desc || rootTitle
+    const excerpt = rawExcerpt.length > 220 ? `${rawExcerpt.slice(0, 217)}...` : rawExcerpt
+    searchDoc = {
+      id: `${locale}:${page.id}`,
+      route,
+      locale,
+      title: rootTitle,
+      excerpt,
+      keywords: extractKeywords(rootTitle, excerpt),
+    }
+  }
+
+  return {
+    filePath,
+    html,
+    isIndexablePage,
+    route,
+    searchDoc,
+  }
+}
+
+export function compileStaticSiteRelease(input: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
+  const plan = prepareCompilePlan(input, registry)
+  const files: Record<string, { readonly content: string; readonly contentType: string }> = {}
+
+  files[plan.hashedCssPath] = { content: plan.cssContent, contentType: 'text/css; charset=utf-8' }
+  if (plan.hashedInteractiveJsPath && plan.jsContent !== null) {
+    files[plan.hashedInteractiveJsPath] = { content: plan.jsContent, contentType: 'application/javascript; charset=utf-8' }
+  }
+
   const sitemapRoutes: string[] = []
   let searchDocumentsCount = 0
 
-  for (const locale of validation.settings.locales) {
-    const resolvedSettings = resolveFactRefs(validation.settings, resolvableFacts, { locale, today: input.today })
+  for (const locale of plan.validatedSettings.locales) {
+    const resolvedSettings = resolveFactRefs(plan.validatedSettings, plan.resolvableFacts, { locale, today: input.today })
     const searchDocs: SearchIndexDocument[] = []
 
     for (const page of input.site.pages) {
-      const doc = asRecord(page.document)
-      const localesMap = asRecord(doc.locales)
-      const rawPageData = (localesMap[locale] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
-      if (!rawPageData) continue
+      const compiledPage = compileSinglePageForLocale(input, plan, resolvedSettings, locale, page)
+      if (!compiledPage) continue
 
-      const resolvedPage = resolveFactRefs(rawPageData, resolvableFacts, { locale, today: input.today })
-      const ctx: CompileContext = {
-        settings: resolvedSettings,
-        locale,
-        pagesById,
-        confirmedFacts: input.confirmedFacts,
-        assets: input.assets,
-        today: input.today,
-        theme: input.theme,
-        lcpAssigned: false,
-      }
-
-      const rootTitle = resolvedPage.root.props.title
-      const titleTpl = localizeText(resolvedSettings.seo.titleTemplate, locale, resolvedSettings.defaultLocale, '%s')
-      const fullTitle = titleTpl.includes('%s') ? titleTpl.replace('%s', rootTitle) : `${rootTitle} | ${titleTpl}`
-      const desc = resolvedPage.root.props.description ?? localizeText(resolvedSettings.seo.defaultDescription, locale, resolvedSettings.defaultLocale)
-      const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
-      const canonicalUrl = `${baseUrl}${route}`
-      const pageNoindex = siteNoindex || page.type === 'NOT_FOUND' || resolvedPage.root.props.noindex === true
-      const robotsContent = pageNoindex ? 'noindex, nofollow' : 'index, follow'
-
-      const headerHtml = renderHeader(ctx, page)
-      const mainHtml = renderBlockList(resolvedPage.content, ctx)
-      const footerHtml = renderFooter(ctx)
-      const scriptTag = hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(hashedInteractiveJsPath)}" defer></script>` : ''
-
-      const html = [
-        '<!doctype html>',
-        `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
-        '<head>',
-        '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
-        `<title>${escapeHtml(fullTitle)}</title>`,
-        desc ? `<meta name="description" content="${escapeHtml(desc)}">` : '',
-        `<meta name="robots" content="${robotsContent}">`,
-        `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
-        `<link rel="stylesheet" href="/${escapeHtml(hashedCssPath)}">`,
-        '</head>',
-        '<body>',
-        headerHtml,
-        `<main id="main-content" class="site-main">${mainHtml}</main>`,
-        footerHtml + scriptTag,
-        '</body>',
-        '</html>',
-      ]
-        .filter(Boolean)
-        .join('\n')
-
-      const filePath = routeToFilePath(page.route, page.type, locale, resolvedSettings.defaultLocale)
-      files[filePath] = { content: html, contentType: 'text/html; charset=utf-8' }
-
-      const isIndexablePage = page.type !== 'NOT_FOUND' && resolvedPage.root.props.noindex !== true && !page.route.includes(':slug')
-      if (isIndexablePage) {
-        sitemapRoutes.push(route)
-        const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
-        const rawExcerpt = plainBody || desc || rootTitle
-        const excerpt = rawExcerpt.length > 220 ? `${rawExcerpt.slice(0, 217)}...` : rawExcerpt
-        searchDocs.push({
-          id: `${locale}:${page.id}`,
-          route,
-          locale,
-          title: rootTitle,
-          excerpt,
-          keywords: extractKeywords(rootTitle, excerpt),
-        })
+      files[compiledPage.filePath] = { content: compiledPage.html, contentType: 'text/html; charset=utf-8' }
+      if (compiledPage.isIndexablePage) {
+        sitemapRoutes.push(compiledPage.route)
+        if (compiledPage.searchDoc) {
+          searchDocs.push(compiledPage.searchDoc)
+        }
       }
     }
 
@@ -997,23 +1222,20 @@ export function compileStaticSiteRelease(input: CompileInput, registry: BlockReg
   }
 
   files['robots.txt'] = {
-    content: siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${baseUrl}/sitemap.xml`,
+    content: plan.siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${plan.baseUrl}/sitemap.xml`,
     contentType: 'text/plain; charset=utf-8',
   }
 
-  const sitemapEntries = sitemapRoutes
-    .map((r) => `  <url>\n    <loc>${escapeXml(`${baseUrl}${r}`)}</loc>\n    <lastmod>${escapeXml(input.today)}</lastmod>\n  </url>`)
-    .join('\n')
   files['sitemap.xml'] = {
-    content: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapEntries}\n</urlset>`,
+    content: formatSitemapXml(plan.baseUrl, sitemapRoutes, input.today),
     contentType: 'application/xml; charset=utf-8',
   }
 
   return {
     files,
-    hashedCssPath,
-    hashedInteractiveJsPath,
-    interactiveScriptGzipBytes,
+    hashedCssPath: plan.hashedCssPath,
+    hashedInteractiveJsPath: plan.hashedInteractiveJsPath,
+    interactiveScriptGzipBytes: plan.interactiveScriptGzipBytes,
     searchDocumentsCount,
   }
 }

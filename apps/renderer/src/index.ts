@@ -6,6 +6,8 @@ import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
 import { auditCompiledReleasePerformance } from './perf-audit.ts'
 import type { StaticSiteRenderer } from './types.ts'
 
+export { type CompileInput, compileStaticSiteRelease } from './compiler.ts'
+export * from './incremental.ts'
 export * from './types.ts'
 
 export function createStaticSiteRenderer(): StaticSiteRenderer {

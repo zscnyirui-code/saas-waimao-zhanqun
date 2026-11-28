@@ -2,22 +2,22 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 115 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 119 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 76 |
 | 就绪（ready） | 0 |
 | 进行中（in_progress） | 0 |
-| 已中断（interrupted） | 8 |
+| 已中断（interrupted） | 4 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
-| 已通过（passed） | 0 |
-| 已完成（completed） | 30 |
+| 已通过（passed） | 4 |
+| 已完成（completed） | 34 |
 
-## 已中断（interrupted）· 8
+## 已中断（interrupted）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -25,10 +25,6 @@
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）（stale_lock） | freeze | P0 | FRZ-01 | J1 |  | TR-000041、TR-000042、TR-000043 |  |
 | FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）（stale_lock） | freeze | P0 | FRZ-01 | J3 |  | TR-000017、TR-000018、TR-000019 |  |
-| PKG-26 | 纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫）（stale_lock） | infra | P0 |  |  |  |  |  |
-| PKG-27 | 纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK）（stale_lock） | feature | P0 |  |  |  |  |  |
-| PKG-28 | 纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板）（stale_lock） | feature | P0 |  |  |  |  |  |
-| PKG-29 | 纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测）（stale_lock） | infra | P0 |  |  |  |  |  |
 
 ## 外部阻塞（blocked）· 1
 
@@ -117,7 +113,16 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已完成（completed）· 30
+## 已通过（passed）· 4
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| PKG-30 | 纯后端第三十批：catalog-facts 扩展（B3 企业品牌档案全集、B4 三级分类/装柜/价格策略/完整度/规格书/版本历史、B5 多尺寸裁剪/场景一致性/引用删保护） | feature | P0 |  |  |  | TR-000093 |  |
+| PKG-31 | 纯后端第三十一批：renderer 与 site-engine 扩展（C5-03 hreflang、C9-01 OG卡片、C10-02 同意前零加载横幅、C6-12 增量构建、C6-07/09/11 冒烟自愈回滚与 C2 AI 建站规划器） | feature | P0 |  |  |  | TR-000091 |  |
+| PKG-32 | 纯后端第三十二批：crm-inquiries 扩展（A6 14类事件六渠道免打扰与15分钟一次性签名链接、D2 内部协作、D3 双语对照/线程归并/WA24h窗/跟进、D4 分级黑名单与买家PII级联擦除） | feature | P0 |  |  |  | TR-000094 |  |
+| PKG-33 | 纯后端第三十三批：growth-ops 与 workflows 扩展（F2 四周滚动日历14天不重样与30%促销上限、G1-G4 每日盐UV/七步漏斗/双轨归因/行动周报、H2 W1-W15 全量注册、H6 晋升守卫与 I4/I6 毛利告警分级） | feature | P0 |  |  |  | TR-000092 |  |
+
+## 已完成（completed）· 34
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -151,3 +156,7 @@
 | PKG-23 | 纯后端第二十三批：packages/marketing-funnel（I7 官网自举中英双语 SiteSpec 编译核验、I7-04 注册获客漏斗与租户可移植导出包） | feature | P0 |  |  |  | TR-000083 | CP-000102 |
 | PKG-24 | 纯后端第二十四批：packages/migration-auditor（FRZ-04 64份数据库迁移只读静态审计器：表登记、RLS、追加表权限与前置条件核验） | infra | P0 |  |  |  | TR-000086 | CP-000102 |
 | PKG-25 | 纯后端第二十五批：packages/local-server（零端口多主机 Web Fetch 全栈联调集群：Admin/Ops/WWW/Storefront/Webhooks/Scheduler 闭环） | feature | P0 |  |  |  | TR-000085 | CP-000102 |
+| PKG-26 | 纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫） | infra | P0 |  |  |  | TR-000087 | CP-000116 |
+| PKG-27 | 纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK） | feature | P0 |  |  |  | TR-000088 | CP-000116 |
+| PKG-28 | 纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板） | feature | P0 |  |  |  | TR-000089 | CP-000116 |
+| PKG-29 | 纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测） | infra | P0 |  |  |  | TR-000090 | CP-000116 |

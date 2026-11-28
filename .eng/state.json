@@ -1641,13 +1641,97 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000117": {
+      "commit_requested": false,
+      "id": "CP-000117",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T13:05:48.279Z",
+      "seq": 2479,
+      "sha256": "d9af9bc7805f188f44baa02815a8df87016feb7ba2d5b20e6c514f63a5f66c4a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000118": {
+      "commit_requested": false,
+      "id": "CP-000118",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T14:19:38.000Z",
+      "seq": 2480,
+      "sha256": "6315f97fe5029be1270fd10367e18126881b4dd9630057c2427eaa9d3338266d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000119": {
+      "commit_requested": false,
+      "id": "CP-000119",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T14:31:38.595Z",
+      "seq": 2484,
+      "sha256": "5e4a27363da3f5c752f7892f1216a476628fe46a4e3f92369b4a92fcc8d8e1dd",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000120": {
+      "commit_requested": false,
+      "id": "CP-000120",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T14:32:14.389Z",
+      "seq": 2488,
+      "sha256": "00fd384964b4eb9a8d5ea5a3872d35e8a4639432726bb782ad9ba60184934ec0",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000121": {
+      "commit_requested": false,
+      "id": "CP-000121",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T14:32:37.320Z",
+      "seq": 2492,
+      "sha256": "cac525cc650c76335fa4316e342e630c4f5bccded0294f3d716015c5b169c9f4",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000122": {
+      "commit_requested": false,
+      "id": "CP-000122",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T14:38:54.867Z",
+      "seq": 2595,
+      "sha256": "3315cae0068c109bd79c65e01f6627dc2ebaf3738c522a8cb8e312f2fea4ef55",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000123": {
+      "commit_requested": true,
+      "id": "CP-000123",
+      "note": "闭环交付 PKG-30..33 四大空心缺口批次并通过全仓 78/78 步统一验收门禁",
+      "saved_at": "2026-11-28T14:47:47.949Z",
+      "seq": 2596,
+      "sha256": "b9dda25a4147b41e4b5e5cae613836d57cd812fa5e0e8461272053113277f62d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 116,
-    "TR": 90
+    "CP": 123,
+    "TR": 94
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1679,7 +1763,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "3f9cb6a6deb7ab8771a9df53f77b9ed016924d12f266bbee74d612a36fc908de",
+  "head": "d33454a645fc4d152aad1e8cfebdde2b43d32c34836b1d7a0e3a8b0bfd504bbd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -3515,17 +3599,19 @@
     },
     "A6-01": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-01",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=SANDBOX] 仅实现邮件沙盒适配器与 D1 付费推送/免费邮件二元降级；缺站内信列表、浏览器推送、PWA 推送、Telegram、WhatsApp、微信六渠道完整编排",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-10",
@@ -3534,7 +3620,7 @@
       ],
       "this_round": true,
       "title": "渠道",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.436Z"
     },
     "A6-02": {
       "code": [
@@ -3561,86 +3647,94 @@
     },
     "A6-03": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-03",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现 14 类标准通知事件注册表与统一分发中心（仅零散分布在 D1/A3/B2）",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "事件目录",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.463Z"
     },
     "A6-04": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-04",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按成员配置渠道偏好、免打扰时段（按个人时区）及安全通知豁免免打扰逻辑",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "个人偏好",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.489Z"
     },
     "A6-05": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-05",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现同类非紧急通知短时间窗口合并发送",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "询盘升级",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.517Z"
     },
     "A6-06": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-06",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=SANDBOX] crm-inquiries 实现钱包不足降级免费邮件，但缺主渠道投递失败自动切换备用渠道重试链",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-10",
@@ -3649,21 +3743,23 @@
       ],
       "this_round": true,
       "title": "送达保障",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.546Z"
     },
     "A6-07": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/transactional-docs/src/index.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000089"
       ],
       "id": "A6-07",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] transactional-docs（WIP 未提交）含中英模板，但已提交主干未实现按收件人后台语言自动渲染全部通知模板",
+      "note": "PKG-28 已合入中英双语后台通知与 15 语种买家询盘回执 HTML 渲染（含阿语 RTL 与防 XSS 转义）；待接真实发信服务与后台界面",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-10",
@@ -3672,44 +3768,48 @@
       ],
       "this_round": true,
       "title": "模板",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.236Z"
     },
     "A6-08": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-08",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现 15 分钟有效、一次性使用的通知内签名快捷操作链接（仅站点预览有 7 天签名链接）",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "一键操作链接",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.572Z"
     },
     "A6-09": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-09",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] webhooks-and-channels 对入站退订与审计日志做了邮箱哈希脱敏，但缺统一出站通知载荷脱敏器（仅摘要不含买家全量隐私）",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-10",
@@ -3718,30 +3818,32 @@
       ],
       "this_round": true,
       "title": "摘要",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.601Z"
     },
     "A6-10": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/crm-inquiries/src/notifications-hub-impl.ts"
       ],
       "domain": "A",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "A6-10",
       "line": 11,
       "module": "A6",
       "module_name": "通知中心",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现付费 WhatsApp Business 模板通知独立开关及失败不扣费回退邮件编排",
+      "note": "PKG-32 已实现 14 类通知事件目录、六渠道编排、个人时区免打扰与安全事件穿透、短时合并发送、故障回退链、WhatsApp 失败零扣费降级、15 分钟一次性签名快捷链接及出站隐私脱敏；待接自托管 Novu 与后台偏好 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "WhatsApp 通知",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.631Z"
     },
     "A6-11": {
       "code": [
@@ -4013,17 +4115,19 @@
     },
     "B1-02": {
       "code": [
-        "apps/parser/src/index.ts"
+        "apps/parser/src/index.ts",
+        "packages/storage-and-media/src/index.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000067"
+        "TR-000067",
+        "TR-000087"
       ],
       "id": "B1-02",
       "line": 5,
       "module": "B1",
       "module_name": "资料进件与解析",
-      "note": "[2026-11-28全量复核 B|DB=SQL|UI=NO|EXT=SANDBOX] upload-inspector.ts + db-repositories/registerSourceFileInDb 实现 SHA-256 去重与记录；已提交主干缺对象存储预签名直传与断点续传（WIP PKG-26 有初稿）",
+      "note": "PKG-26 已合入租户对象存储预签名上传下载、R-061 10GB 配额、JPEG/PNG EXIF/GPS 二进制剥离与 C2PA 清单；待接真实 S3/R2 与后台上传 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-07",
@@ -4032,7 +4136,7 @@
       ],
       "this_round": true,
       "title": "上传",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.149Z"
     },
     "B1-03": {
       "code": [
@@ -4289,17 +4393,19 @@
     },
     "B1-14": {
       "code": [
-        "apps/parser/src/index.ts"
+        "apps/parser/src/index.ts",
+        "packages/storage-and-media/src/index.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000067"
+        "TR-000067",
+        "TR-000087"
       ],
       "id": "B1-14",
       "line": 5,
       "module": "B1",
       "module_name": "资料进件与解析",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] upload-inspector.ts 检测 JPEG EXIF APP1 段标志，但已提交主干未剥离二进制 GPS/EXIF 字节（WIP PKG-26 image-scrubber.ts 实现了剥离但尚未合入验收）",
+      "note": "PKG-26 已合入租户对象存储预签名上传下载、R-061 10GB 配额、JPEG/PNG EXIF/GPS 二进制剥离与 C2PA 清单；待接真实 S3/R2 与后台上传 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-07",
@@ -4308,7 +4414,7 @@
       ],
       "this_round": true,
       "title": "防提示注入",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.177Z"
     },
     "B1-15": {
       "code": [
@@ -4657,187 +4763,203 @@
     },
     "B3-01": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-01",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 仅可存泛化 COMPANY 事实，catalog-facts 未实现结构化企业基本资料表单模型（简介、产能、打样周期、工厂定位）及界面",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "公司档案",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.320Z"
     },
     "B3-02": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-02",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现企业级默认贸易条件（FOB/CIF/DDP、装运港、付款方式）档案管理及向报价单自动预填联动",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "贸易条款",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.347Z"
     },
     "B3-03": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-03",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] SiteSettings 仅有静态 contact 字段，未实现按联系方式逐项控制“是否在站点公开”的档案开关",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "联系方式",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.373Z"
     },
     "B3-04": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-04",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现上传标志后自动生成深色底版、浅色底版与站点浏览器图标（favicon）派生能力",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "品牌标识",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.400Z"
     },
     "B3-05": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-05",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现从企业标志图像自动提取主色与辅色色板功能",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "品牌色与字体",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.427Z"
     },
     "B3-06": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-06",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现企业级语气档位（稳重工程/现代品牌/亲和贸易）与租户全局必用词/禁用词档案管理（仅社媒计划入参有局部字段）",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "品牌语气",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.457Z"
     },
     "B3-07": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-07",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现基于已确认企业事实起草多长度版本企业故事工作流",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "公司故事",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.485Z"
     },
     "B3-08": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B3-08",
       "line": 6,
       "module": "B3",
       "module_name": "企业与品牌档案",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按外观/车间/产线/检测室/仓库/展会/团队七类分组管理实景图集并校验必含实拍图功能",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "工厂与团队图库",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.514Z"
     },
     "B3-09": {
       "code": [],
@@ -4856,26 +4978,28 @@
     },
     "B4-01": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-01",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] pim-and-assets.ts 仅 143 行，未实现最多三级产品分类树、拖拽排序与多分类挂载",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "分类",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.572Z"
     },
     "B4-02": {
       "code": [
@@ -4902,17 +5026,19 @@
     },
     "B4-03": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-03",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] upsertProduct 支持基础 variants 列表校验，但缺变体参数继承父产品与差异对比表格自动生成逻辑",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -4921,168 +5047,182 @@
       ],
       "this_round": true,
       "title": "规格变体",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.600Z"
     },
     "B4-04": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-04",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现单品尺寸毛净重、装箱数、外箱体积、装柜估算与出口参考海关编码管理",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "包装与物流信息",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.627Z"
     },
     "B4-05": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-05",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现产品价格三种展示策略（公开阶梯价/参考区间/仅询价）及价格过期自动降级为“询价获取最新报价”",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "价格展示",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.656Z"
     },
     "B4-06": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-06",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现 IES/LDT 配光文件、3D/CAD 图纸等工程附件专属管理与详情页下载绑定",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "媒体与文件",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.685Z"
     },
     "B4-07": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-07",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现产品目录级多语言标题/卖点/正文独立存储与待更新标记（当前仅编辑器页面级有 C5 staleLocales）",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "多语言文案",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.714Z"
     },
     "B4-08": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-08",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现单品完整度评分计算及低于门槛禁止发布的目录门禁（仅 A3-03 检查整站至少 3 个产品）",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "完整度",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.744Z"
     },
     "B4-09": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-09",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现产品批量改分类、批量上下架、批量触发翻译与目录导出",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "批量操作",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.771Z"
     },
     "B4-10": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-10",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现同系列、配件、替代型号产品间关联关系管理",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "关联",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.798Z"
     },
     "B4-11": {
       "code": [
@@ -5109,49 +5249,53 @@
     },
     "B4-12": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-12",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现用当前有效事实动态生成带品牌版式与二维码的可下载产品规格书 PDF",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "规格书生成",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.829Z"
     },
     "B4-13": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/pim-pro-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B4-13",
       "line": 6,
       "module": "B4",
       "module_name": "产品信息管理",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现产品级每次保存版本快照与一键恢复旧版（仅页面编辑器 C3 有版本栈）",
+      "note": "PKG-30 已实现三级分类树、父属性继承与 SKU 差异矩阵、外箱 CBM 与 20GP/40GP/40HQ 装柜测算、三类价格策略与过期降级询价、五类工程附件、多语文案过期追踪、完整度上架门禁、批量操作、关联型号、带二维码规格书 HTML 与产品版本栈；待补 SQL 落表与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "版本历史",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.858Z"
     },
     "B5-01": {
       "code": [
@@ -5178,95 +5322,103 @@
     },
     "B5-02": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/media-studio-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B5-02",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现图片上传后真实转码生成多尺寸 WebP/AVIF 派生图与焦点裁剪（renderer 仅拼路径字符串）",
+      "note": "PKG-30 已实现 6 档响应式焦点裁剪规格、多语 Alt 草稿与人工确认、白底抠图守卫、AI 场景前景像素哈希不变性校验、视频 HLS/WebVTT 多语字幕清单及线上已发布页引用禁删守卫；待接真实二进制编解码容器与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "派生图",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.888Z"
     },
     "B5-03": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/media-studio-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B5-03",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现 AI 自动生成各语言图片 alt 替代文本供商户确认流程",
+      "note": "PKG-30 已实现 6 档响应式焦点裁剪规格、多语 Alt 草稿与人工确认、白底抠图守卫、AI 场景前景像素哈希不变性校验、视频 HLS/WebVTT 多语字幕清单及线上已发布页引用禁删守卫；待接真实二进制编解码容器与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "替代文本",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.917Z"
     },
     "B5-04": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/media-studio-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B5-04",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现基础裁剪调亮与产品抠图换白底图像编辑管线",
+      "note": "PKG-30 已实现 6 档响应式焦点裁剪规格、多语 Alt 草稿与人工确认、白底抠图守卫、AI 场景前景像素哈希不变性校验、视频 HLS/WebVTT 多语字幕清单及线上已发布页引用禁删守卫；待接真实二进制编解码容器与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "基础修图",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.947Z"
     },
     "B5-05": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/media-studio-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B5-05",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现基于实拍抠图的 AI 场景图合成、像素级主体一致性校验与自动写入 AI 元数据管线（仅下游闸门检查标记位）",
+      "note": "PKG-30 已实现 6 档响应式焦点裁剪规格、多语 Alt 草稿与人工确认、白底抠图守卫、AI 场景前景像素哈希不变性校验、视频 HLS/WebVTT 多语字幕清单及线上已发布页引用禁删守卫；待接真实二进制编解码容器与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "场景合成",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.974Z"
     },
     "B5-06": {
       "code": [
@@ -5316,40 +5468,44 @@
     },
     "B5-08": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/media-studio-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B5-08",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现视频上传自动转码、抽帧封面生成与多语言字幕轨生成",
+      "note": "PKG-30 已实现 6 档响应式焦点裁剪规格、多语 Alt 草稿与人工确认、白底抠图守卫、AI 场景前景像素哈希不变性校验、视频 HLS/WebVTT 多语字幕清单及线上已发布页引用禁删守卫；待接真实二进制编解码容器与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-08",
       "tests": [
         "packages/catalog-facts/tests/catalog-facts.test.ts"
       ],
       "this_round": true,
       "title": "视频处理",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.002Z"
     },
     "B5-09": {
       "code": [
-        "packages/catalog-facts/src/pim-and-assets.ts"
+        "packages/catalog-facts/src/pim-and-assets.ts",
+        "packages/catalog-facts/src/media-studio-impl.ts"
       ],
       "domain": "B",
       "evidence": [
-        "TR-000068"
+        "TR-000068",
+        "TR-000093"
       ],
       "id": "B5-09",
       "line": 7,
       "module": "B5",
       "module_name": "素材库",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] upload-inspector.ts 实现 SHA-256 哈希去重，但缺素材使用位置反向追踪与“被线上页面引用时阻止删除”的素材库级守卫",
+      "note": "PKG-30 已实现 6 档响应式焦点裁剪规格、多语 Alt 草稿与人工确认、白底抠图守卫、AI 场景前景像素哈希不变性校验、视频 HLS/WebVTT 多语字幕清单及线上已发布页引用禁删守卫；待接真实二进制编解码容器与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-08",
@@ -5358,7 +5514,7 @@
       ],
       "this_round": true,
       "title": "检索与清理",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.030Z"
     },
     "B6-01": {
       "code": [
@@ -6052,26 +6208,28 @@
     },
     "C10-02": {
       "code": [
-        "packages/site-engine/src/edge-serving.ts"
+        "packages/site-engine/src/edge-serving.ts",
+        "apps/renderer/src/compiler.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C10-02",
       "line": 10,
       "module": "C10",
       "module_name": "合规组件与法律页面",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=NO|EXT=N/A] SiteSettings 虽预留 analytics.ga4Id/metaPixelId 字段，但 compiler.ts 未实现同意横幅（接受/拒绝同等显眼）与用户同意前阻断加载第三方脚本机制",
+      "note": "PKG-31 已按 MWG 指南实现非阻断式隐私同意横幅（接受/拒绝同等显著），未同意前零加载第三方追踪脚本，未配统计 ID 时零弹窗",
       "release": "R1",
-      "status": "planned",
+      "status": "implemented",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "Cookie 同意",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.088Z"
     },
     "C10-03": {
       "code": [
@@ -6213,49 +6371,53 @@
     },
     "C2-01": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-01",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按企业资料与产品数自动规划全站栏目导航树的 AI 站点规划器（local-server/site-publisher 仅补齐 5 张固定兜底合规页）",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "输入",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.061Z"
     },
     "C2-02": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-02",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现基于行业包预设为每个页面自动挑选区块组合与顺序的生成管线",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "站点规划",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.091Z"
     },
     "C2-03": {
       "code": [
@@ -6282,26 +6444,28 @@
     },
     "C2-04": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-04",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现从商户素材库自动为各页面槽位配图及缺图插入占位提示的自动配图器",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "默认页面集",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.122Z"
     },
     "C2-05": {
       "code": [
@@ -6328,118 +6492,128 @@
     },
     "C2-06": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-06",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现某几项事实缺失时自动隐藏对应区块而非编造文案的建站裁剪器",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "无素材不造假",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.163Z"
     },
     "C2-07": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-07",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现从产品常见问题与询盘记录自动生成问答页草稿管线（仅行业包提供静态 faqSeeds）",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "素材匹配",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.201Z"
     },
     "C2-08": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-08",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现 R2 技术选型文章生成器",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "文案",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.237Z"
     },
     "C2-09": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-09",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按页、按区块或单段重新生成而不影响手工修改区域的局部重生成工作流（editor-engine 仅有模板字符串拼接示例）",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "生成后自检",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.276Z"
     },
     "C2-10": {
       "code": [
-        "packages/site-engine/src/index.ts"
+        "packages/site-engine/src/index.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C2-10",
       "line": 8,
       "module": "C2",
       "module_name": "AI 建站",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现整站级跨租户页面文案相似度去重检测（仅 F3-04 社媒帖子实现了跨租户余弦相似度检测）",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "多版式",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.313Z"
     },
     "C2-11": {
       "code": [
@@ -7102,26 +7276,28 @@
     },
     "C5-03": {
       "code": [
-        "packages/site-engine/src/patch-and-seo.ts"
+        "packages/site-engine/src/patch-and-seo.ts",
+        "apps/renderer/src/compiler.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C5-03",
       "line": 10,
       "module": "C5",
       "module_name": "多语言与本地化",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=YES|EXT=N/A] 【重要漏项】renderer/compiler.ts 第 950-969 行仅输出 `<link rel=\"canonical\">`，未输出多语言互指 `<link rel=\"alternate\" hreflang=\"...\">` 与 `x-default` 标签！",
+      "note": "PKG-31 已在 apps/renderer/src/compiler.ts 完整实现多语言互指 <link rel=\"alternate\" hreflang=\"...\"> 与 x-default 标签编译输出（404 与 noindex 页自动豁免）",
       "release": "R2",
-      "status": "planned",
+      "status": "implemented",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "翻译流程",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.016Z"
     },
     "C5-04": {
       "code": [
@@ -7394,17 +7570,19 @@
     },
     "C6-07": {
       "code": [
-        "packages/guards/src/c6-release-qa.ts"
+        "packages/guards/src/c6-release-qa.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000091"
       ],
       "id": "C6-07",
       "line": 10,
       "module": "C6",
       "module_name": "发布、版本与自动质检",
-      "note": "[2026-11-28全量复核 B|DB=SQL|UI=N/A|EXT=SANDBOX] 【原标 verified 失实】site-engine/publishStaticRelease 实现写对象存储新目录与切换边缘 KV 指针，但未实现关键页面缓存预热与切换后自动线上冒烟检查",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-01",
@@ -7413,7 +7591,7 @@
       ],
       "this_round": true,
       "title": "不可变版本",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.346Z"
     },
     "C6-08": {
       "code": [
@@ -7440,26 +7618,28 @@
     },
     "C6-09": {
       "code": [
-        "packages/guards/src/c6-release-qa.ts"
+        "packages/guards/src/c6-release-qa.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000091"
       ],
       "id": "C6-09",
       "line": 10,
       "module": "C6",
       "module_name": "发布、版本与自动质检",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 【原标 verified 严重失实】未实现保留最近 10 个版本淘汰策略、一键回滚封装函数及“冒烟检查失败自动切回上一版本并告警”逻辑",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-01",
       "tests": [
         "packages/guards/tests/c6-release-qa.test.ts"
       ],
       "this_round": true,
       "title": "失败自愈",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.377Z"
     },
     "C6-10": {
       "code": [
@@ -7486,17 +7666,19 @@
     },
     "C6-11": {
       "code": [
-        "packages/guards/src/c6-release-qa.ts"
+        "packages/guards/src/c6-release-qa.ts",
+        "packages/site-engine/src/release-and-ai-builder.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000091"
       ],
       "id": "C6-11",
       "line": 10,
       "module": "C6",
       "module_name": "发布、版本与自动质检",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 【原标 verified 失实】editor-engine 有 draftVersion 与 diffVersions，但未记录线上已发布版本号做“有未发布改动”精确标记与草稿 vs 线上版对比",
+      "note": "PKG-31 已实现关键页预热、冒烟失败自动切回上一版并告警、保留最近 10 版淘汰、草稿 vs 线上路由差异摘要，以及 AI 建站栏目树规划、行业区块选型、缺事实自动藏区块、实拍配图、FAQ/选型指南草稿、单区块局部重生成与跨租户整站相似度守卫；待接真实大模型端点与后台 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-01",
@@ -7505,30 +7687,32 @@
       ],
       "this_round": true,
       "title": "变更摘要",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.405Z"
     },
     "C6-12": {
       "code": [
-        "packages/guards/src/c6-release-qa.ts"
+        "packages/guards/src/c6-release-qa.ts",
+        "apps/renderer/src/incremental.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000091"
       ],
       "id": "C6-12",
       "line": 10,
       "module": "C6",
       "module_name": "发布、版本与自动质检",
-      "note": "[2026-11-28全量复核 C|DB=N/A|UI=N/A|EXT=N/A] 【原标 verified 严重失实】apps/renderer/compiler.ts 每次均全量重编整站所有语言所有页面，完全未实现只重算受影响页面的增量构建",
+      "note": "PKG-31 已在 apps/renderer/src/incremental.ts 实现 compileIncrementalSiteRelease 增量构建（单页/单事实变更仅重编受影响页，全局变更自动全量重编且与全量产物字节级等价）",
       "release": "R2",
-      "status": "planned",
+      "status": "implemented",
       "task": "PKG-01",
       "tests": [
         "packages/guards/tests/c6-release-qa.test.ts"
       ],
       "this_round": true,
       "title": "增量构建",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.119Z"
     },
     "C7-01": {
       "code": [
@@ -8107,26 +8291,28 @@
     },
     "C9-01": {
       "code": [
-        "packages/site-engine/src/patch-and-seo.ts"
+        "packages/site-engine/src/patch-and-seo.ts",
+        "apps/renderer/src/compiler.ts"
       ],
       "domain": "C",
       "evidence": [
-        "TR-000069"
+        "TR-000069",
+        "TR-000091"
       ],
       "id": "C9-01",
       "line": 10,
       "module": "C9",
       "module_name": "搜索与 AI 搜索可见性",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=YES|EXT=N/A] compiler.ts 输出独立 title、meta description、canonical 与 robots；缺 Open Graph (og:*) 社交分享预览卡片标签输出",
+      "note": "PKG-31 已在 apps/renderer/src/compiler.ts 补齐 og:title/og:description/og:url/og:type/og:locale/og:image 全套 Open Graph 标签与防 XSS 转义",
       "release": "R1",
-      "status": "in_progress",
+      "status": "implemented",
       "task": "PKG-09",
       "tests": [
         "packages/site-engine/tests/site-engine.test.ts"
       ],
       "this_round": true,
       "title": "基础项",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.054Z"
     },
     "C9-02": {
       "code": [
@@ -8467,17 +8653,19 @@
     },
     "D1-08": {
       "code": [
-        "packages/crm-inquiries/src/spam-and-intake.ts"
+        "packages/crm-inquiries/src/spam-and-intake.ts",
+        "packages/transactional-docs/src/index.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000089"
       ],
       "id": "D1-08",
       "line": 11,
       "module": "D1",
       "module_name": "询盘入口",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=SANDBOX] spam-and-intake.ts sendBuyerAutoReceipt 发送英文回执并容忍退订拦截；已提交主干尚未按买家提交页面语种切换多语言回执（WIP PKG-28 有实现）",
+      "note": "PKG-28 已合入中英双语后台通知与 15 语种买家询盘回执 HTML 渲染（含阿语 RTL 与防 XSS 转义）；待接真实发信服务与后台界面",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-10",
@@ -8486,7 +8674,7 @@
       ],
       "this_round": true,
       "title": "买家回执",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.207Z"
     },
     "D1-09": {
       "code": [
@@ -8697,26 +8885,28 @@
     },
     "D2-06": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D2-06",
       "line": 11,
       "module": "D2",
       "module_name": "询盘收件箱",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现询盘内部备注、成员 @提及与跟进提醒时间待办功能",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "内部协作",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.661Z"
     },
     "D2-07": {
       "code": [
@@ -8881,72 +9071,78 @@
     },
     "D3-02": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-02",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现长询盘与往来历史自动提炼买家摘要及自动语种识别",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "不替商户承诺",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.689Z"
     },
     "D3-03": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-03",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现同时输出买家语言回复草稿与供商户核对的中文对照双语视图",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "多种语气",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.716Z"
     },
     "D3-04": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-04",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现从回复界面一键勾选该产品已核实规格书、证书与实拍图作为附件",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "发送方式一",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.744Z"
     },
     "D3-05": {
       "code": [
@@ -8973,95 +9169,103 @@
     },
     "D3-06": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-06",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现商户自有邮箱发信与入站回复邮件线程归并（Thread-ID/In-Reply-To）到同一询盘会话",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "人工确认",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.770Z"
     },
     "D3-07": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-07",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现 WhatsApp Business 24 小时会话窗计时器与超窗禁用自由文本改走审批模板控制",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "模板",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.798Z"
     },
     "D3-08": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-08",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现报价发出 3 天/7 天未读或未回时自动起草跟进草稿提醒业务员确认功能",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "附件",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.833Z"
     },
     "D3-09": {
       "code": [
-        "packages/webhooks-and-channels/src/hub.ts"
+        "packages/webhooks-and-channels/src/hub.ts",
+        "packages/crm-inquiries/src/reply-assistant-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000079"
+        "TR-000079",
+        "TR-000094"
       ],
       "id": "D3-09",
       "line": 11,
       "module": "D3",
       "module_name": "回复助手与邮件通道",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现商户级常用回复片段模板库管理",
+      "note": "PKG-32 已实现询盘内部备注与 @提及、多语识别与诉求提炼、双语对照回复草稿（L1 锁定+已核实附件过滤）、In-Reply-To/References 邮件线程归并、WhatsApp 24h 会话窗守卫、3天/7天未读报价跟进草稿及快捷片段库；待补 SQL 落表与后台收件箱 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-20",
       "tests": [
         "packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts"
       ],
       "this_round": true,
       "title": "跟进提醒",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.863Z"
     },
     "D3-10": {
       "code": [
@@ -9149,17 +9353,19 @@
     },
     "D4-02": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/crm-contacts-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D4-02",
       "line": 19,
       "module": "D4",
       "module_name": "客户与线索",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] ContactRecord 仅含 id/email/name/companyDomain/inquiryCount 五个基础字段；缺职位、多联系方式、来源帖子、标签及报价收款聚合视图",
+      "note": "PKG-32 已实现企业域名联系人聚合、客户五级标签与黑名单自动垃圾隔离、步进验证防注入筛选导出、HMAC 签名出站 CRM Webhook 及买家 PII 跨联系人/询盘/聊天一键级联擦除与压制哈希墓碑；待补 SQL 落表与后台 CRM 界面",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-10",
@@ -9168,21 +9374,23 @@
       ],
       "this_round": true,
       "title": "商机",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.892Z"
     },
     "D4-03": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/crm-contacts-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D4-03",
       "line": 19,
       "module": "D4",
       "module_name": "客户与线索",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 仅存 inferredCompanyDomain 字符串，未实现同一公司域名下多位联系人归并展示为公司档案及补充公开公司资料",
+      "note": "PKG-32 已实现企业域名联系人聚合、客户五级标签与黑名单自动垃圾隔离、步进验证防注入筛选导出、HMAC 签名出站 CRM Webhook 及买家 PII 跨联系人/询盘/聊天一键级联擦除与压制哈希墓碑；待补 SQL 落表与后台 CRM 界面",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-10",
@@ -9191,76 +9399,82 @@
       ],
       "this_round": true,
       "title": "时间线",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.920Z"
     },
     "D4-04": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/crm-contacts-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D4-04",
       "line": 19,
       "module": "D4",
       "module_name": "客户与线索",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现客户分级标签（重点/一般/观望/同行/黑名单）及黑名单邮箱联动自动隔离后续询盘",
+      "note": "PKG-32 已实现企业域名联系人聚合、客户五级标签与黑名单自动垃圾隔离、步进验证防注入筛选导出、HMAC 签名出站 CRM Webhook 及买家 PII 跨联系人/询盘/聊天一键级联擦除与压制哈希墓碑；待补 SQL 落表与后台 CRM 界面",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "任务与提醒",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.949Z"
     },
     "D4-05": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/crm-contacts-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D4-05",
       "line": 19,
       "module": "D4",
       "module_name": "客户与线索",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按标签、国家、意向筛选客户列表界面与联系人独立 CSV 导出接口（目前仅导出询盘 CSV）",
+      "note": "PKG-32 已实现企业域名联系人聚合、客户五级标签与黑名单自动垃圾隔离、步进验证防注入筛选导出、HMAC 签名出站 CRM Webhook 及买家 PII 跨联系人/询盘/聊天一键级联擦除与压制哈希墓碑；待补 SQL 落表与后台 CRM 界面",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "分组与标签",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:12.978Z"
     },
     "D4-06": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/crm-contacts-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D4-06",
       "line": 19,
       "module": "D4",
       "module_name": "客户与线索",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现新询盘/状态变更主动推送外部 CRM 的出站 Webhook 连接器",
+      "note": "PKG-32 已实现企业域名联系人聚合、客户五级标签与黑名单自动垃圾隔离、步进验证防注入筛选导出、HMAC 签名出站 CRM Webhook 及买家 PII 跨联系人/询盘/聊天一键级联擦除与压制哈希墓碑；待补 SQL 落表与后台 CRM 界面",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-10",
       "tests": [
         "packages/crm-inquiries/tests/crm-inquiries.test.ts"
       ],
       "this_round": true,
       "title": "导入",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.007Z"
     },
     "D4-07": {
       "code": [],
@@ -9279,17 +9493,19 @@
     },
     "D4-08": {
       "code": [
-        "packages/crm-inquiries/src/inbox-and-reply.ts"
+        "packages/crm-inquiries/src/inbox-and-reply.ts",
+        "packages/crm-inquiries/src/crm-contacts-impl.ts"
       ],
       "domain": "D",
       "evidence": [
-        "TR-000071"
+        "TR-000071",
+        "TR-000094"
       ],
       "id": "D4-08",
       "line": 19,
       "module": "D4",
       "module_name": "客户与线索",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] webhooks-and-channels recordBuyerErasureSuppressionTombstone + ops-and-slo DSR 工单已实现退订墓碑哈希留存，但缺一键级联擦除某买家在联系人、询盘与聊天记录中全部明文 PII 的编排动作",
+      "note": "PKG-32 已实现企业域名联系人聚合、客户五级标签与黑名单自动垃圾隔离、步进验证防注入筛选导出、HMAC 签名出站 CRM Webhook 及买家 PII 跨联系人/询盘/聊天一键级联擦除与压制哈希墓碑；待补 SQL 落表与后台 CRM 界面",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-10",
@@ -9298,7 +9514,7 @@
       ],
       "this_round": true,
       "title": "数据权利",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.035Z"
     },
     "D5-01": {
       "code": [
@@ -9592,26 +9808,28 @@
     },
     "E1-02": {
       "code": [
-        "packages/trade-payments/src/payout-and-quotes.ts"
+        "packages/trade-payments/src/payout-and-quotes.ts",
+        "packages/catalog-facts/src/brand-profile-impl.ts"
       ],
       "domain": "E",
       "evidence": [
-        "TR-000072"
+        "TR-000072",
+        "TR-000093"
       ],
       "id": "E1-02",
       "line": 18,
       "module": "E1",
       "module_name": "报价单与形式发票",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现从询盘与产品目录自动预填报价草稿（且对过期参考价留空提示人工填写）的预填器",
+      "note": "PKG-30 已实现企业档案数值同步 B2 事实与待同步页面追踪、默认贸易条款与报价预填、公开联系方式开关、Logo 深浅底/Favicon 派生、WCAG 取色对比度、语气词库、事实驱动三版故事及 7 组实拍工厂相册；待补 SQL 落表与后台 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-11",
       "tests": [
         "packages/trade-payments/tests/trade-payments.test.ts"
       ],
       "this_round": true,
       "title": "样品单",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.543Z"
     },
     "E1-03": {
       "code": [
@@ -10839,17 +11057,19 @@
     },
     "F2-01": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-01",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] generateWeeklyContentPlan 消费行业包内容支柱与 CONFIRMED 事实，但未结合产品目录、素材库、节日展会日历与历史互动权重",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -10858,21 +11078,23 @@
       ],
       "this_round": true,
       "title": "输入",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.063Z"
     },
     "F2-02": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-02",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] generateWeeklyContentPlan 仅生成单周基础排期槽位，未实现滚动四周日历及各平台差异化默认周频（FB/IG 3、LI 2、Pin 5、短视频 1-2、X 3）",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -10881,44 +11103,48 @@
       ],
       "this_round": true,
       "title": "四周日历",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.092Z"
     },
     "F2-03": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-03",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现同一产品 14 天内不重复排期与促销类内容占比不超过 30% 的多样性约束算法",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "多样性规则",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.121Z"
     },
     "F2-04": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-04",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] SocialPostCandidate 定义平台、类型、文本、标签、媒体等结构，但 PlannedSocialSlot 仅生成槽位骨架，未产出完整帖子草稿对象",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -10927,44 +11153,48 @@
       ],
       "this_round": true,
       "title": "单条帖子的构成",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.149Z"
     },
     "F2-05": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-05",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现调用大模型按各平台长度、语气与标签上限分别改写文案的生成器（仅 F3-03 在发布前做规则拦截）",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "按平台改写",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.176Z"
     },
     "F2-06": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-06",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=N/A|EXT=N/A] f3-social-gates 拦截 X 正文带链接，但未实现计划生成阶段为 FB/LI/Pin 自动拼装 UTM 追踪参数及 IG 不放正文链接的链接生成器",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -10973,44 +11203,48 @@
       ],
       "this_round": true,
       "title": "链接策略",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.203Z"
     },
     "F2-07": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-07",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] generateWeeklyContentPlan 使用固定 UTC 小时偏移（9 + pIdx%8），未实现按目标买方市场时区优选活跃时段",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "发布时间",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.230Z"
     },
     "F2-08": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-08",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] f3-social-gates 拦截禁发日期 blackoutDates、glossary 拦截禁用词，但缺商户设定重点推广产品与不想谈话题的内容计划偏好配置",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -11019,30 +11253,32 @@
       ],
       "this_round": true,
       "title": "商户设定",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.257Z"
     },
     "F2-09": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "F2-09",
       "line": 15,
       "module": "F2",
       "module_name": "内容计划",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现检测计划所需素材缺口并自动生成发给商户的拍摄清单与拍摄指引",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "素材缺口",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.285Z"
     },
     "F3-01": {
       "code": [
@@ -11253,26 +11489,28 @@
     },
     "F3-10": {
       "code": [
-        "packages/guards/src/f3-social-gates.ts"
+        "packages/guards/src/f3-social-gates.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000092"
       ],
       "id": "F3-10",
       "line": 15,
       "module": "F3",
       "module_name": "自动发布与闸门",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现每周一推送本周待发帖子预告（支持单条一键移除/修改）及附带本周预计消耗与上周实际消耗通知",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-01",
       "tests": [
         "packages/guards/tests/f3-social-gates.test.ts"
       ],
       "this_round": true,
       "title": "每周预告",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.313Z"
     },
     "F3-11": {
       "code": [
@@ -11322,17 +11560,19 @@
     },
     "F3-13": {
       "code": [
-        "packages/guards/src/f3-social-gates.ts"
+        "packages/guards/src/f3-social-gates.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000092"
       ],
       "id": "F3-13",
       "line": 15,
       "module": "F3",
       "module_name": "自动发布与闸门",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 闸门六与 autopilot.ts 支持 tenantPausedAll 一键暂停开关，cancelAllPlannedSlotsForTenant 支持取消排期；缺后台首页显眼开关 UI",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-01",
@@ -11341,21 +11581,23 @@
       ],
       "this_round": true,
       "title": "一键停止",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.341Z"
     },
     "F3-14": {
       "code": [
-        "packages/guards/src/f3-social-gates.ts"
+        "packages/guards/src/f3-social-gates.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000092"
       ],
       "id": "F3-14",
       "line": 15,
       "module": "F3",
       "module_name": "自动发布与闸门",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=SANDBOX] SandboxSocialAdapter 定义 deletePost 接口，fact-ledger 追踪引用帖子的事实变更，但缺后台一键远程删帖与事实变更后待处理已发帖列表界面",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-01",
@@ -11364,21 +11606,23 @@
       ],
       "this_round": true,
       "title": "事后处理",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.369Z"
     },
     "F3-15": {
       "code": [
-        "packages/guards/src/f3-social-gates.ts"
+        "packages/guards/src/f3-social-gates.ts",
+        "packages/growth-ops/src/rolling-calendar-state.ts"
       ],
       "domain": "F",
       "evidence": [
-        "TR-000059"
+        "TR-000059",
+        "TR-000092"
       ],
       "id": "F3-15",
       "line": 15,
       "module": "F3",
       "module_name": "自动发布与闸门",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] evaluateSocialPublishGates 输出完整七道闸门结构化报告与引用事实列表，但缺与模型调用记录、提示词版本、授权编号及平台回传 URL 合并落盘的已发帖留痕表",
+      "note": "PKG-33 已实现四周滚动内容日历（同产品 >=14 天不重样、硬广促销 <=30%、目标市场时区、UTM 自动拼接、缺图补拍清单、周一费用预览）及最多 3 次重试与发布溯源台账；待接真实社媒聚合商与日历 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-01",
@@ -11387,7 +11631,7 @@
       ],
       "this_round": true,
       "title": "留痕",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.396Z"
     },
     "F3-16": {
       "code": [
@@ -11906,17 +12150,19 @@
     },
     "G1-01": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G1-01",
       "line": 13,
       "module": "G1",
       "module_name": "站点统计",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] growth-ops/social-and-analytics.ts + storefront-worker `/_api/pageview` 记录基础页面访问；缺产品浏览、文件下载、表单开始、WhatsApp/邮箱/电话点击及语言切换细分事件采集",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-12",
@@ -11925,21 +12171,23 @@
       ],
       "this_round": true,
       "title": "事件",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.424Z"
     },
     "G1-02": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G1-02",
       "line": 13,
       "module": "G1",
       "module_name": "站点统计",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] recordStorefrontVisit 严格返回 `setCookieHeader: null` 不种任何 Cookie 且不落盘 IP，但未实现“每日盐 + IP + UA”哈希独立访客（UV）去重",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-12",
@@ -11948,7 +12196,7 @@
       ],
       "this_round": true,
       "title": "不用 Cookie",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.452Z"
     },
     "G1-03": {
       "code": [
@@ -11998,17 +12246,19 @@
     },
     "G1-05": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G1-05",
       "line": 13,
       "module": "G1",
       "module_name": "站点统计",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] buildWeeklyDigest 计算总访问、爬虫过滤数、询盘数与转化率，缺独立访客数、来源拆解、热门产品、国家分布统计及后台看板 UI",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-12",
@@ -12017,7 +12267,7 @@
       ],
       "this_round": true,
       "title": "看板",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.480Z"
     },
     "G1-06": {
       "code": [
@@ -12090,17 +12340,19 @@
     },
     "G2-01": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G2-01",
       "line": 19,
       "module": "G2",
       "module_name": "询盘漏斗与归因",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 仅统计总访问→总询盘一步转化率（marketing-funnel 另有平台自身注册漏斗），未实现商户站点“访问→看产品→开始填表→提交→有效询盘→报价→收款”七步全漏斗",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -12109,44 +12361,48 @@
       ],
       "this_round": true,
       "title": "漏斗",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.507Z"
     },
     "G2-02": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G2-02",
       "line": 19,
       "module": "G2",
       "module_name": "询盘漏斗与归因",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按渠道、国家、产品、落地页、帖子五维交叉拆分的归因报表",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "拆分维度",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.534Z"
     },
     "G2-03": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G2-03",
       "line": 19,
       "module": "G2",
       "module_name": "询盘漏斗与归因",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] InquiryRecord 保存本次访问 sourceSocialPostId，但未实现同一买家 30 天内首次来源（First-Touch）双轨另存逻辑",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -12155,30 +12411,32 @@
       ],
       "this_round": true,
       "title": "归因规则",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.565Z"
     },
     "G2-04": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G2-04",
       "line": 19,
       "module": "G2",
       "module_name": "询盘漏斗与归因",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] D2 记录了 firstRespondedAtIso，但未实现首次响应时长分布统计及其与成交率（WON）相关性分析",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "响应时效",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.594Z"
     },
     "G2-05": {
       "code": [
@@ -12320,17 +12578,19 @@
     },
     "G4-01": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G4-01",
       "line": 19,
       "module": "G4",
       "module_name": "经营周报",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] buildWeeklyDigest 汇总访问、爬虫过滤、询盘、社媒归因与转化率；缺响应时效与热门产品排行段落",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-12",
@@ -12339,53 +12599,57 @@
       ],
       "this_round": true,
       "title": "内容",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.623Z"
     },
     "G4-02": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G4-02",
       "line": 19,
       "module": "G4",
       "module_name": "经营周报",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 各子模块虽有超时询盘/临期证书/待确认事实查询，但周报生成器未将其聚合成待办事项清单",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "待办",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.651Z"
     },
     "G4-03": {
       "code": [
-        "packages/growth-ops/src/social-and-analytics.ts"
+        "packages/growth-ops/src/social-and-analytics.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "G",
       "evidence": [
-        "TR-000070"
+        "TR-000070",
+        "TR-000092"
       ],
       "id": "G4-03",
       "line": 19,
       "module": "G4",
       "module_name": "经营周报",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现基于真实数据依据生成最多三条可执行建议（数据不足不硬给）的周报建议器",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-12",
       "tests": [
         "packages/growth-ops/tests/growth-ops.test.ts"
       ],
       "this_round": true,
       "title": "三条建议",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.680Z"
     },
     "G4-04": {
       "code": [
@@ -13123,17 +13387,19 @@
     },
     "H2-01": {
       "code": [
-        "packages/workflows/src/engine.ts"
+        "packages/workflows/src/engine.ts",
+        "packages/workflows/src/standard-workflows-and-autonomy.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000061"
+        "TR-000061",
+        "TR-000092"
       ],
       "id": "H2-01",
       "line": 4,
       "module": "H2",
       "module_name": "工作流",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] 【原标 verified 失实】workflows/types.ts 定义了 W1..W10 枚举键且引擎支持注册运行，但生产代码中尚未将 W1..W10 十条具体业务工作流的完整步骤逐一注册落地",
+      "note": "PKG-33 已完成 W1..W15 全部 15 条标准多步工作流注册（含幂等键、W4/W13 人工审批挂起与拒绝逆向补偿）、连续无差错晋升 L2 守卫及按单个动作/行业细粒度平台暂停开关；待接自托管 Trigger.dev 与状态镜像落表",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13142,21 +13408,23 @@
       ],
       "this_round": true,
       "title": "工作流清单",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.791Z"
     },
     "H2-02": {
       "code": [
-        "packages/workflows/src/engine.ts"
+        "packages/workflows/src/engine.ts",
+        "packages/workflows/src/standard-workflows-and-autonomy.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000061"
+        "TR-000061",
+        "TR-000092"
       ],
       "id": "H2-02",
       "line": 4,
       "module": "H2",
       "module_name": "工作流",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=N/A] 【原标 verified 失实】同上，仅定义了 W11..W15 五个枚举键与通用引擎，尚未注册对应的具体业务编排步骤",
+      "note": "PKG-33 已完成 W1..W15 全部 15 条标准多步工作流注册（含幂等键、W4/W13 人工审批挂起与拒绝逆向补偿）、连续无差错晋升 L2 守卫及按单个动作/行业细粒度平台暂停开关；待接自托管 Trigger.dev 与状态镜像落表",
       "release": "R2",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13165,7 +13433,7 @@
       ],
       "this_round": true,
       "title": "R2 新增",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.820Z"
     },
     "H2-03": {
       "code": [
@@ -13905,17 +14173,19 @@
     },
     "H6-04": {
       "code": [
-        "packages/workflows/src/autopilot.ts"
+        "packages/workflows/src/autopilot.ts",
+        "packages/workflows/src/standard-workflows-and-autonomy.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000061"
+        "TR-000061",
+        "TR-000092"
       ],
       "id": "H6-04",
       "line": 4,
       "module": "H6",
       "module_name": "自主度与常设授权",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=NO|EXT=N/A] 【原标 verified 偏宽】autopilot.ts 实现商户级全停、商户按动作停与平台全局暂停，但缺“平台级按单个功能、按单个行业暂停”的细粒度开关与界面",
+      "note": "PKG-33 已完成 W1..W15 全部 15 条标准多步工作流注册（含幂等键、W4/W13 人工审批挂起与拒绝逆向补偿）、连续无差错晋升 L2 守卫及按单个动作/行业细粒度平台暂停开关；待接自托管 Trigger.dev 与状态镜像落表",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-02",
@@ -13924,30 +14194,32 @@
       ],
       "this_round": true,
       "title": "停止开关",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.847Z"
     },
     "H6-05": {
       "code": [
-        "packages/workflows/src/autopilot.ts"
+        "packages/workflows/src/autopilot.ts",
+        "packages/workflows/src/standard-workflows-and-autonomy.ts"
       ],
       "domain": "H",
       "evidence": [
-        "TR-000061"
+        "TR-000061",
+        "TR-000092"
       ],
       "id": "H6-05",
       "line": 4,
       "module": "H6",
       "module_name": "自主度与常设授权",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 【原标 verified 失实】TenantAutonomyState 虽有 customLevels 字段，但未实现统计历史无差错执行次数并在达标后才允许从 L1 升级到 L2 的晋升守卫",
+      "note": "PKG-33 已完成 W1..W15 全部 15 条标准多步工作流注册（含幂等键、W4/W13 人工审批挂起与拒绝逆向补偿）、连续无差错晋升 L2 守卫及按单个动作/行业细粒度平台暂停开关；待接自托管 Trigger.dev 与状态镜像落表",
       "release": "R2",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-02",
       "tests": [
         "packages/workflows/tests/autopilot-guard.test.ts"
       ],
       "this_round": true,
       "title": "升级路径",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.876Z"
     },
     "H7-01": {
       "code": [
@@ -14664,49 +14936,53 @@
     },
     "I4-01": {
       "code": [
-        "packages/adapters/src/wallet-ledger.ts"
+        "packages/adapters/src/wallet-ledger.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000065"
+        "TR-000065",
+        "TR-000092"
       ],
       "id": "I4-01",
       "line": 2,
       "module": "I4",
       "module_name": "计量与成本",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 仅记录模型调用与第三方按次扣费，未实现按租户逐项归集 OCR、对象存储、CDN 流量、域名、聚合商分摊与邮件全口径成本台账",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-05",
       "tests": [
         "packages/adapters/tests/wallet-ledger.test.ts"
       ],
       "this_round": true,
       "title": "成本归集",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.708Z"
     },
     "I4-02": {
       "code": [
-        "packages/adapters/src/wallet-ledger.ts"
+        "packages/adapters/src/wallet-ledger.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000065"
+        "TR-000065",
+        "TR-000092"
       ],
       "id": "I4-02",
       "line": 2,
       "module": "I4",
       "module_name": "计量与成本",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=N/A] 未实现按租户、功能、模型、行业四维统计模型收入、原始成本与毛利率报表",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-05",
       "tests": [
         "packages/adapters/tests/wallet-ledger.test.ts"
       ],
       "this_round": true,
       "title": "收入与毛利",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.736Z"
     },
     "I4-03": {
       "code": [
@@ -15231,26 +15507,28 @@
     },
     "I6-03": {
       "code": [
-        "packages/scheduler/src/jobs.ts"
+        "packages/scheduler/src/jobs.ts",
+        "packages/growth-ops/src/privacy-funnel-attribution.ts"
       ],
       "domain": "I",
       "evidence": [
-        "TR-000080"
+        "TR-000080",
+        "TR-000092"
       ],
       "id": "I6-03",
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "[2026-11-28全量复核 C|DB=MEM|UI=NO|EXT=SANDBOX] 未实现将告警严格分为“四类半夜叫人（站点大面积不可用/询盘丢失/支付回调积压/疑似数据泄露）”与“其余进工作时间队列”的告警路由器",
+      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
       "release": "R1",
-      "status": "planned",
+      "status": "in_progress",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "告警分级",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:13.763Z"
     },
     "I6-04": {
       "code": [
@@ -15982,17 +16260,19 @@
     },
     "J5-08": {
       "code": [
-        "packages/oss-governance/src/index.ts"
+        "packages/oss-governance/src/index.ts",
+        "packages/perf-and-chaos/src/index.ts"
       ],
       "domain": "J",
       "evidence": [
-        "TR-000075"
+        "TR-000075",
+        "TR-000090"
       ],
       "id": "J5-08",
       "line": 0,
       "module": "J5",
       "module_name": "开源组件的选用与治理",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=SANDBOX] adapters/orchestrator.ts createProvisionOrchestrator 实现开户/停用/恢复/清理可重试与对账编排，但底层尚未连接真实九大外部有状态系统 API 且缺 SQL 映射表落盘",
+      "note": "PKG-29 已合入九大外部系统跨租户隔离、瞬时故障重试收口、R-053 90天/7年墓碑状态机与 PGlite 会话零残留压测；待连真实外部容器与 SQL 落表",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-17",
@@ -16001,21 +16281,23 @@
       ],
       "this_round": true,
       "title": "租户映射与开户编排",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.265Z"
     },
     "J5-09": {
       "code": [
-        "packages/oss-governance/src/index.ts"
+        "packages/oss-governance/src/index.ts",
+        "packages/perf-and-chaos/src/index.ts"
       ],
       "domain": "J",
       "evidence": [
-        "TR-000075"
+        "TR-000075",
+        "TR-000090"
       ],
       "id": "J5-09",
       "line": 0,
       "module": "J5",
       "module_name": "开源组件的选用与治理",
-      "note": "[2026-11-28全量复核 B|DB=MEM|UI=N/A|EXT=SANDBOX] ProvisionOrchestrator purge 规定任一子系统未清完则整体不算完成，但尚未连接真实外部九系统的导出与擦除接口",
+      "note": "PKG-29 已合入九大外部系统跨租户隔离、瞬时故障重试收口、R-053 90天/7年墓碑状态机与 PGlite 会话零残留压测；待连真实外部容器与 SQL 落表",
       "release": "R1",
       "status": "in_progress",
       "task": "PKG-17",
@@ -16024,7 +16306,7 @@
       ],
       "this_round": true,
       "title": "数据联动",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-11-28T14:37:11.293Z"
     },
     "J5-10": {
       "code": [
@@ -16166,7 +16448,7 @@
     }
   },
   "schema": 1,
-  "seq": 2465,
+  "seq": 2596,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -19925,6 +20207,8 @@
     "PKG-26": {
       "accept": "packages/storage-and-media 独立 TDD 测试全绿且落实 §5.7 全部租户隔离约束",
       "attempts": 2,
+      "checkpoint": "CP-000116",
+      "completed_at": "2026-11-28T12:58:17.185Z",
       "created_at": "2026-11-28T07:32:34.456Z",
       "deps": [],
       "evidence": [
@@ -19944,13 +20228,15 @@
       ],
       "passed_at": "2026-11-28T12:58:14.431Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫）",
-      "updated_at": "2026-11-28T12:58:14.431Z"
+      "updated_at": "2026-11-28T12:58:17.185Z"
     },
     "PKG-27": {
       "accept": "packages/rpc-client 独立 TDD 测试全绿且覆盖全业务域 RBAC/步进验证/幂等/错误映射",
       "attempts": 2,
+      "checkpoint": "CP-000116",
+      "completed_at": "2026-11-28T12:58:17.352Z",
       "created_at": "2026-11-28T07:32:34.541Z",
       "deps": [],
       "evidence": [
@@ -19970,13 +20256,15 @@
       ],
       "passed_at": "2026-11-28T12:58:14.912Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK）",
-      "updated_at": "2026-11-28T12:58:14.912Z"
+      "updated_at": "2026-11-28T12:58:17.352Z"
     },
     "PKG-28": {
       "accept": "packages/transactional-docs 独立 TDD 测试全绿且遵循 MWG responsive-table 与 sanitize-untrusted-html",
       "attempts": 2,
+      "checkpoint": "CP-000116",
+      "completed_at": "2026-11-28T12:58:17.531Z",
       "created_at": "2026-11-28T07:32:34.619Z",
       "deps": [],
       "evidence": [
@@ -20001,13 +20289,15 @@
       ],
       "passed_at": "2026-11-28T12:58:15.341Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板）",
-      "updated_at": "2026-11-28T12:58:15.341Z"
+      "updated_at": "2026-11-28T12:58:17.531Z"
     },
     "PKG-29": {
       "accept": "packages/perf-and-chaos 独立 TDD 高并发与混沌压测全绿且零透支/零静默覆盖/零会话残留",
       "attempts": 2,
+      "checkpoint": "CP-000116",
+      "completed_at": "2026-11-28T12:58:17.686Z",
       "created_at": "2026-11-28T07:32:34.696Z",
       "deps": [],
       "evidence": [
@@ -20027,9 +20317,191 @@
       ],
       "passed_at": "2026-11-28T12:58:16.209Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测）",
-      "updated_at": "2026-11-28T12:58:16.209Z"
+      "updated_at": "2026-11-28T12:58:17.686Z"
+    },
+    "PKG-30": {
+      "accept": "packages/catalog-facts 新增 pkg30-b3-b4-b5 独立锁定验收测试全绿且既有 API 100% 兼容",
+      "attempts": 1,
+      "created_at": "2026-11-28T12:59:59.314Z",
+      "deps": [],
+      "evidence": [
+        "TR-000093"
+      ],
+      "fps": [
+        "B3-01",
+        "B3-02",
+        "B3-03",
+        "B3-04",
+        "B3-05",
+        "B3-06",
+        "B3-07",
+        "B3-08",
+        "B4-01",
+        "B4-03",
+        "B4-04",
+        "B4-05",
+        "B4-06",
+        "B4-07",
+        "B4-08",
+        "B4-09",
+        "B4-10",
+        "B4-12",
+        "B4-13",
+        "B5-02",
+        "B5-03",
+        "B5-04",
+        "B5-05",
+        "B5-08",
+        "B5-09"
+      ],
+      "id": "PKG-30",
+      "in_progress_since": "2026-11-28T12:59:59.837Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T14:32:21.613Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十批：catalog-facts 扩展（B3 企业品牌档案全集、B4 三级分类/装柜/价格策略/完整度/规格书/版本历史、B5 多尺寸裁剪/场景一致性/引用删保护）",
+      "updated_at": "2026-11-28T14:32:21.613Z"
+    },
+    "PKG-31": {
+      "accept": "apps/renderer 与 packages/site-engine 新增 pkg31 独立锁定验收测试全绿且遵循 MWG 指南",
+      "attempts": 1,
+      "created_at": "2026-11-28T12:59:59.443Z",
+      "deps": [],
+      "evidence": [
+        "TR-000091"
+      ],
+      "fps": [
+        "C2-01",
+        "C2-02",
+        "C2-04",
+        "C2-06",
+        "C2-07",
+        "C2-08",
+        "C2-09",
+        "C2-10",
+        "C5-03",
+        "C6-07",
+        "C6-09",
+        "C6-11",
+        "C6-12",
+        "C9-01",
+        "C10-02"
+      ],
+      "id": "PKG-31",
+      "in_progress_since": "2026-11-28T12:59:59.980Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已按 modern-web-guidance 检索并遵循指南 ID：privacy（第三方追踪脚本同意前零加载与最小化收集）、content-first-noise-reduction（非阻断式横幅与接受/拒绝同等显著无暗黑模式）",
+          "ts": "2026-11-28T13:00:26.740Z"
+        }
+      ],
+      "passed_at": "2026-11-28T14:31:37.905Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十一批：renderer 与 site-engine 扩展（C5-03 hreflang、C9-01 OG卡片、C10-02 同意前零加载横幅、C6-12 增量构建、C6-07/09/11 冒烟自愈回滚与 C2 AI 建站规划器）",
+      "updated_at": "2026-11-28T14:31:37.905Z"
+    },
+    "PKG-32": {
+      "accept": "packages/crm-inquiries 新增 pkg32 独立锁定验收测试全绿且既有 API 100% 兼容",
+      "attempts": 1,
+      "created_at": "2026-11-28T12:59:59.572Z",
+      "deps": [],
+      "evidence": [
+        "TR-000094"
+      ],
+      "fps": [
+        "A6-01",
+        "A6-03",
+        "A6-04",
+        "A6-05",
+        "A6-06",
+        "A6-08",
+        "A6-09",
+        "A6-10",
+        "D2-06",
+        "D3-02",
+        "D3-03",
+        "D3-04",
+        "D3-06",
+        "D3-07",
+        "D3-08",
+        "D3-09",
+        "D4-02",
+        "D4-03",
+        "D4-04",
+        "D4-05",
+        "D4-06",
+        "D4-08"
+      ],
+      "id": "PKG-32",
+      "in_progress_since": "2026-11-28T13:00:00.121Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T14:34:13.010Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十二批：crm-inquiries 扩展（A6 14类事件六渠道免打扰与15分钟一次性签名链接、D2 内部协作、D3 双语对照/线程归并/WA24h窗/跟进、D4 分级黑名单与买家PII级联擦除）",
+      "updated_at": "2026-11-28T14:34:13.010Z"
+    },
+    "PKG-33": {
+      "accept": "packages/growth-ops 与 packages/workflows 新增 pkg33 独立锁定验收测试全绿且既有 API 100% 兼容",
+      "attempts": 1,
+      "created_at": "2026-11-28T12:59:59.707Z",
+      "deps": [],
+      "evidence": [
+        "TR-000092"
+      ],
+      "fps": [
+        "F2-01",
+        "F2-02",
+        "F2-03",
+        "F2-04",
+        "F2-05",
+        "F2-06",
+        "F2-07",
+        "F2-08",
+        "F2-09",
+        "F3-10",
+        "F3-13",
+        "F3-14",
+        "F3-15",
+        "G1-01",
+        "G1-02",
+        "G1-05",
+        "G2-01",
+        "G2-02",
+        "G2-03",
+        "G2-04",
+        "G4-01",
+        "G4-02",
+        "G4-03",
+        "H2-01",
+        "H2-02",
+        "H6-04",
+        "H6-05",
+        "I4-01",
+        "I4-02",
+        "I6-03"
+      ],
+      "id": "PKG-33",
+      "in_progress_since": "2026-11-28T13:00:00.257Z",
+      "kind": "feature",
+      "last_claimed_by": "gemini-main",
+      "notes": [],
+      "passed_at": "2026-11-28T14:31:58.809Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "纯后端第三十三批：growth-ops 与 workflows 扩展（F2 四周滚动日历14天不重样与30%促销上限、G1-G4 每日盐UV/七步漏斗/双轨归因/行动周报、H2 W1-W15 全量注册、H6 晋升守卫与 I4/I6 毛利告警分级）",
+      "updated_at": "2026-11-28T14:31:58.809Z"
     }
   },
   "tests": {
@@ -21431,6 +21903,70 @@
       "started_at": "2026-11-28T12:58:07.576Z",
       "suite": "vitest",
       "task": "PKG-29",
+      "worktree": "."
+    },
+    "TR-000091": {
+      "cmd": "pnpm --filter @platform/site-engine --filter @platform/renderer run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1057,
+      "exit_code": 0,
+      "git_head": "2214925b7b94ef56d9b43d82c90f0685928bb9d1",
+      "id": "TR-000091",
+      "log": "evidence/TR-000091.log",
+      "recorded_at": "2026-11-28T14:31:37.715Z",
+      "result": "pass",
+      "started_at": "2026-11-28T14:31:36.640Z",
+      "suite": "vitest",
+      "task": "PKG-31",
+      "worktree": "."
+    },
+    "TR-000092": {
+      "cmd": "pnpm --filter @platform/growth-ops --filter @platform/workflows run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 810,
+      "exit_code": 0,
+      "git_head": "2214925b7b94ef56d9b43d82c90f0685928bb9d1",
+      "id": "TR-000092",
+      "log": "evidence/TR-000092.log",
+      "recorded_at": "2026-11-28T14:31:58.628Z",
+      "result": "pass",
+      "started_at": "2026-11-28T14:31:57.794Z",
+      "suite": "vitest",
+      "task": "PKG-33",
+      "worktree": "."
+    },
+    "TR-000093": {
+      "cmd": "pnpm --filter @platform/catalog-facts run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 627,
+      "exit_code": 0,
+      "git_head": "2214925b7b94ef56d9b43d82c90f0685928bb9d1",
+      "id": "TR-000093",
+      "log": "evidence/TR-000093.log",
+      "recorded_at": "2026-11-28T14:32:21.437Z",
+      "result": "pass",
+      "started_at": "2026-11-28T14:32:20.794Z",
+      "suite": "vitest",
+      "task": "PKG-30",
+      "worktree": "."
+    },
+    "TR-000094": {
+      "cmd": "pnpm --filter @platform/crm-inquiries run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 689,
+      "exit_code": 0,
+      "git_head": "2214925b7b94ef56d9b43d82c90f0685928bb9d1",
+      "id": "TR-000094",
+      "log": "evidence/TR-000094.log",
+      "recorded_at": "2026-11-28T14:34:12.837Z",
+      "result": "pass",
+      "started_at": "2026-11-28T14:34:12.124Z",
+      "suite": "vitest",
+      "task": "PKG-32",
       "worktree": "."
     }
   }

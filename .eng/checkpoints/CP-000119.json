@@ -1,0 +1,371 @@
+{
+  "actor": "cli",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-001",
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [
+    "PKG-31"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "2214925b7b94ef56d9b43d82c90f0685928bb9d1",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/compiler.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "docs/TRACEABILITY.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/catalog-facts/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/catalog-facts/src/store.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/crm-inquiries/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/growth-ops/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/site-engine/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/workflows/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000117.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000118.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000091.log",
+        "status": "??"
+      },
+      {
+        "path": "apps/renderer/src/incremental.ts",
+        "status": "??"
+      },
+      {
+        "path": "apps/renderer/tests/pkg31-renderer-seo-consent-incremental.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/catalog-facts/src/brand-catalog-studio.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/catalog-facts/src/brand-profile-impl.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/catalog-facts/src/media-studio-impl.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/catalog-facts/src/pim-pro-impl.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/catalog-facts/src/studio-state.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/catalog-facts/tests/pkg30-b3-b4-b5.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/crm-inquiries/src/notifications-and-crm-pro.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/crm-inquiries/tests/pkg32-a6-d2-d3-d4.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/src/calendar-analytics-pro.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/src/privacy-funnel-attribution.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/src/rolling-calendar-state.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/growth-ops/tests/pkg33-calendar-analytics-economics.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/site-engine/src/release-and-ai-builder.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/site-engine/tests/pkg31-release-and-ai-builder.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/workflows/src/standard-workflows-and-autonomy.ts",
+        "status": "??"
+      },
+      {
+        "path": "packages/workflows/tests/pkg33-standard-workflows-and-autonomy.test.ts",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/Users/shao/外贸站群",
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "2214925b7b94ef56d9b43d82c90f0685928bb9d1",
+        "path": "/Users/shao/外贸站群"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000119",
+  "note": "Antigravity(google) 回合结束自动检查点",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ENG-01",
+      "ENG-05",
+      "FRZ-03",
+      "FRZ-08"
+    ]
+  },
+  "saved_at": "2026-11-28T14:31:38.595Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "nosession",
+  "sha256": "5e4a27363da3f5c752f7892f1216a476628fe46a4e3f92369b4a92fcc8d8e1dd",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 1,
+      "completed": 34,
+      "in_progress": 3,
+      "interrupted": 4,
+      "passed": 1,
+      "pending": 76
+    },
+    "in_progress": [
+      {
+        "claimed_by": "gemini-main",
+        "id": "PKG-30",
+        "title": "纯后端第三十批：catalog-facts 扩展（B3 企业品牌档案全集、B4 三级分类/装柜/价格策略/完整度/规格书/版本历史、B5 多尺寸裁剪/场景一致性/引用删保护）"
+      },
+      {
+        "claimed_by": "gemini-main",
+        "id": "PKG-32",
+        "title": "纯后端第三十二批：crm-inquiries 扩展（A6 14类事件六渠道免打扰与15分钟一次性签名链接、D2 内部协作、D3 双语对照/线程归并/WA24h窗/跟进、D4 分级黑名单与买家PII级联擦除）"
+      },
+      {
+        "claimed_by": "gemini-main",
+        "id": "PKG-33",
+        "title": "纯后端第三十三批：growth-ops 与 workflows 扩展（F2 四周滚动日历14天不重样与30%促销上限、G1-G4 每日盐UV/七步漏斗/双轨归因/行动周报、H2 W1-W15 全量注册、H6 晋升守卫与 I4/I6 毛利告警分级）"
+      }
+    ],
+    "interrupted": [
+      {
+        "claimed_by": null,
+        "id": "ENG-01",
+        "title": "工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-03",
+        "title": "数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-08",
+        "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）"
+      }
+    ],
+    "next": []
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000091",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-31"
+      },
+      {
+        "id": "TR-000090",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-29"
+      },
+      {
+        "id": "TR-000089",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-28"
+      },
+      {
+        "id": "TR-000088",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-27"
+      },
+      {
+        "id": "TR-000087",
+        "result": "pass",
+        "suite": "vitest",
+        "task": "PKG-26"
+      },
+      {
+        "id": "TR-000086",
+        "result": "pass",
+        "suite": "migration-auditor",
+        "task": "PKG-24"
+      },
+      {
+        "id": "TR-000085",
+        "result": "pass",
+        "suite": "local-server",
+        "task": "PKG-25"
+      },
+      {
+        "id": "TR-000084",
+        "result": "pass",
+        "suite": "editor-engine",
+        "task": "PKG-22"
+      },
+      {
+        "id": "TR-000083",
+        "result": "pass",
+        "suite": "marketing-funnel",
+        "task": "PKG-23"
+      },
+      {
+        "id": "TR-000082",
+        "result": "pass",
+        "suite": "launch-readiness",
+        "task": "PKG-21"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}

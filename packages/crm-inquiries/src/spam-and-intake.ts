@@ -88,10 +88,10 @@ const TECH_INTENT_RE = /\b(?:datasheet|spec(?:ification)?s?|delivery|schedule|fo
 
 const IP_RATE_WINDOW_MS = 10 * 60 * 1000
 const IP_RATE_MAX_SUBMISSIONS = 5
-const SHORT_MERGE_WINDOW_MS = 30 * 60 * 1000
+const SHORT_MERGE_WINDOW_MS = 10 * 60 * 1000
 const SPAM_THRESHOLD = 60
 
-function extractEmailDomain(email: string): string {
+export function extractEmailDomain(email: string): string {
   const atIdx = email.lastIndexOf('@')
   return atIdx >= 0
     ? email
@@ -110,7 +110,7 @@ function isDisposableDomain(domain: string): boolean {
   return false
 }
 
-function inferCompanyDomain(domain: string, hasValidMxRecord: boolean | undefined): string | null {
+export function inferCompanyDomain(domain: string, hasValidMxRecord: boolean | undefined): string | null {
   if (!domain || hasValidMxRecord === false) return null
   if (PUBLIC_EMAIL_DOMAINS.has(domain) || isDisposableDomain(domain)) return null
   return domain

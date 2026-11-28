@@ -8,9 +8,9 @@
 
 | 状态 | 数量 |
 |---|---|
-| 计划中 | 160 |
-| 开发中 | 316 |
-| 已实现 | 111 |
+| 计划中 | 94 |
+| 开发中 | 378 |
+| 已实现 | 115 |
 | 已验证 | 9 |
 | 以后再做 | 51 |
 
@@ -194,16 +194,16 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| A6-01 | 渠道 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
+| A6-01 | 渠道 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
 | A6-02 | 网页推送 | R1 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-03 | 事件目录 | R1 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-04 | 个人偏好 | R1 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-05 | 询盘升级 | R1 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-06 | 送达保障 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-07 | 模板 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-08 | 一键操作链接 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-09 | 摘要 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| A6-10 | WhatsApp 通知 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
+| A6-03 | 事件目录 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| A6-04 | 个人偏好 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| A6-05 | 询盘升级 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| A6-06 | 送达保障 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| A6-07 | 模板 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/transactional-docs/src/index.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000089 |
+| A6-08 | 一键操作链接 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| A6-09 | 摘要 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| A6-10 | WhatsApp 通知 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/crm-inquiries/src/notifications-hub-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
 | A6-11 | 微信通知 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | A6-12 | Zalo 通知 | R3 | 以后再做 |  |  |  |  |
 | A6-13 | Telegram 通知 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
@@ -226,7 +226,7 @@
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
 | B1-01 | 支持的格式 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
-| B1-02 | 上传 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
+| B1-02 | 上传 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts<br>packages/storage-and-media/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067、TR-000087 |
 | B1-03 | 安全处理 | R1 | 已实现 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
 | B1-04 | 去重 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
 | B1-05 | 文件分类 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
@@ -238,7 +238,7 @@
 | B1-11 | 数据定级 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
 | B1-12 | 处理状态 | R1 | 计划中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
 | B1-13 | 删除联动 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
-| B1-14 | 防提示注入 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
+| B1-14 | 防提示注入 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts<br>packages/storage-and-media/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067、TR-000087 |
 | B1-15 | 导入器 | R1 | 开发中 | PKG-07 | apps/parser/src/index.ts | apps/parser/tests/parser.test.ts | TR-000067 |
 
 ## B2 事实账本
@@ -264,47 +264,47 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| B3-01 | 公司档案 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-02 | 贸易条款 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-03 | 联系方式 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-04 | 品牌标识 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-05 | 品牌色与字体 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-06 | 品牌语气 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-07 | 公司故事 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B3-08 | 工厂与团队图库 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
+| B3-01 | 公司档案 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-02 | 贸易条款 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-03 | 联系方式 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-04 | 品牌标识 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-05 | 品牌色与字体 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-06 | 品牌语气 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-07 | 公司故事 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B3-08 | 工厂与团队图库 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
 | B3-09 | 多品牌 | R3 | 以后再做 |  |  |  |  |
 
 ## B4 产品信息管理
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| B4-01 | 分类 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
+| B4-01 | 分类 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
 | B4-02 | 产品主数据 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-03 | 规格变体 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-04 | 包装与物流信息 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-05 | 价格展示 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-06 | 媒体与文件 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-07 | 多语言文案 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-08 | 完整度 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-09 | 批量操作 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-10 | 关联 | R2 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
+| B4-03 | 规格变体 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-04 | 包装与物流信息 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-05 | 价格展示 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-06 | 媒体与文件 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-07 | 多语言文案 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-08 | 完整度 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-09 | 批量操作 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-10 | 关联 | R2 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
 | B4-11 | 目标市场认证提示 | R1 | 已实现 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-12 | 规格书生成 | R2 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B4-13 | 版本历史 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
+| B4-12 | 规格书生成 | R2 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B4-13 | 版本历史 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/pim-pro-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
 
 ## B5 素材库
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
 | B5-01 | 素材来源标记 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B5-02 | 派生图 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B5-03 | 替代文本 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B5-04 | 基础修图 | R1 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B5-05 | 场景合成 | R2 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
+| B5-02 | 派生图 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/media-studio-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B5-03 | 替代文本 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/media-studio-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B5-04 | 基础修图 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/media-studio-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B5-05 | 场景合成 | R2 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/media-studio-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
 | B5-06 | 内容凭证 | R2 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
 | B5-07 | 侵权提示 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B5-08 | 视频处理 | R2 | 计划中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
-| B5-09 | 检索与清理 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068 |
+| B5-08 | 视频处理 | R2 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/media-studio-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
+| B5-09 | 检索与清理 | R1 | 开发中 | PKG-08 | packages/catalog-facts/src/pim-and-assets.ts<br>packages/catalog-facts/src/media-studio-impl.ts | packages/catalog-facts/tests/catalog-facts.test.ts | TR-000068、TR-000093 |
 
 ## B6 行业包：灯饰与小家电全品类
 
@@ -354,16 +354,16 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| C2-01 | 输入 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-02 | 站点规划 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
+| C2-01 | 输入 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
+| C2-02 | 站点规划 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
 | C2-03 | 页面生成 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-04 | 默认页面集 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
+| C2-04 | 默认页面集 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
 | C2-05 | 产品页用模板 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-06 | 无素材不造假 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-07 | 素材匹配 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-08 | 文案 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-09 | 生成后自检 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C2-10 | 多版式 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
+| C2-06 | 无素材不造假 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
+| C2-07 | 素材匹配 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
+| C2-08 | 文案 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
+| C2-09 | 生成后自检 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
+| C2-10 | 多版式 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
 | C2-11 | 局部重新生成 | R1 | 计划中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C2-12 | 预算 | R1 | 开发中 | PKG-09 | packages/site-engine/src/index.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 
@@ -408,7 +408,7 @@
 |---|---|---|---|---|---|---|---|
 | C5-01 | 语言结构 | R1 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C5-02 | 语言清单 | R2 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C5-03 | 翻译流程 | R2 | 计划中 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
+| C5-03 | 翻译流程 | R2 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts<br>apps/renderer/src/compiler.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
 | C5-04 | 地址结构 | R2 | 开发中 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C5-05 | 翻译状态 | R2 | 开发中 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C5-06 | 质量检查 | R2 | 开发中 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
@@ -426,12 +426,12 @@
 | C6-04 | 质检报告 | R1 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
 | C6-05 | 谁来发布 | R1 | 已实现 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
 | C6-06 | 自动同步类发布 | R2 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
-| C6-07 | 不可变版本 | R1 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
+| C6-07 | 不可变版本 | R1 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059、TR-000091 |
 | C6-08 | 回滚 | R1 | 已实现 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
-| C6-09 | 失败自愈 | R1 | 计划中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
+| C6-09 | 失败自愈 | R1 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059、TR-000091 |
 | C6-10 | 定时发布 | R2 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
-| C6-11 | 变更摘要 | R1 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
-| C6-12 | 增量构建 | R2 | 计划中 | PKG-01 | packages/guards/src/c6-release-qa.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059 |
+| C6-11 | 变更摘要 | R1 | 开发中 | PKG-01 | packages/guards/src/c6-release-qa.ts<br>packages/site-engine/src/release-and-ai-builder.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059、TR-000091 |
+| C6-12 | 增量构建 | R2 | 已实现 | PKG-01 | packages/guards/src/c6-release-qa.ts<br>apps/renderer/src/incremental.ts | packages/guards/tests/c6-release-qa.test.ts | TR-000059、TR-000091 |
 
 ## C7 买家站点渲染与托管
 
@@ -472,7 +472,7 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| C9-01 | 基础项 | R1 | 开发中 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
+| C9-01 | 基础项 | R1 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts<br>apps/renderer/src/compiler.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
 | C9-02 | 结构化数据 | R1 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C9-03 | 分享卡片 | R1 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C9-04 | 面向 AI 搜索 | R1 | 已实现 | PKG-09 | packages/site-engine/src/patch-and-seo.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
@@ -487,7 +487,7 @@
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
 | C10-01 | 法律页面生成 | R1 | 已实现 | PKG-09 | packages/site-engine/src/edge-serving.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
-| C10-02 | Cookie 同意 | R1 | 计划中 | PKG-09 | packages/site-engine/src/edge-serving.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
+| C10-02 | Cookie 同意 | R1 | 已实现 | PKG-09 | packages/site-engine/src/edge-serving.ts<br>apps/renderer/src/compiler.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069、TR-000091 |
 | C10-03 | 表单同意 | R1 | 已实现 | PKG-09 | packages/site-engine/src/edge-serving.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C10-04 | AI 标注 | R2 | 开发中 | PKG-09 | packages/site-engine/src/edge-serving.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
 | C10-05 | 举报入口 | R1 | 开发中 | PKG-09 | packages/site-engine/src/edge-serving.ts | packages/site-engine/tests/site-engine.test.ts | TR-000069 |
@@ -506,7 +506,7 @@
 | D1-05 | 来源归因 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D1-06 | 可靠投递 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D1-07 | 每日自测 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D1-08 | 买家回执 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
+| D1-08 | 买家回执 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts<br>packages/transactional-docs/src/index.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000089 |
 | D1-09 | 信息补全 | R1 | 已实现 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D1-10 | 质量评分 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D1-11 | WhatsApp 记录 | R1 | 计划中 | PKG-10 | packages/crm-inquiries/src/spam-and-intake.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
@@ -521,7 +521,7 @@
 | D2-03 | 状态 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D2-04 | 分配 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D2-05 | 响应计时 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D2-06 | 内部协作 | R1 | 计划中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
+| D2-06 | 内部协作 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
 | D2-07 | 合并重复 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D2-08 | 个人数据保护 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
 | D2-09 | 快捷操作 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
@@ -534,14 +534,14 @@
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
 | D3-01 | 起草回复 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-02 | 不替商户承诺 | R1 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-03 | 多种语气 | R1 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-04 | 发送方式一 | R1 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
+| D3-02 | 不替商户承诺 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
+| D3-03 | 多种语气 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
+| D3-04 | 发送方式一 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
 | D3-05 | 发送方式二 | R1 | 已实现 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-06 | 人工确认 | R1 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-07 | 模板 | R1 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-08 | 附件 | R2 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
-| D3-09 | 跟进提醒 | R2 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
+| D3-06 | 人工确认 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
+| D3-07 | 模板 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
+| D3-08 | 附件 | R2 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
+| D3-09 | 跟进提醒 | R2 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts<br>packages/crm-inquiries/src/reply-assistant-impl.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079、TR-000094 |
 | D3-10 | 发送保护 | R1 | 开发中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
 | D3-11 | 回复回流 | R2 | 计划中 | PKG-20 | packages/webhooks-and-channels/src/hub.ts | packages/webhooks-and-channels/tests/webhooks-and-channels.test.ts | TR-000079 |
 | D3-12 | 连接商户邮箱 | R4 | 以后再做 |  |  |  |  |
@@ -551,13 +551,13 @@
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
 | D4-01 | 联系人与公司 | R1 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D4-02 | 商机 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D4-03 | 时间线 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D4-04 | 任务与提醒 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D4-05 | 分组与标签 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
-| D4-06 | 导入 | R2 | 计划中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
+| D4-02 | 商机 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/crm-contacts-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| D4-03 | 时间线 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/crm-contacts-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| D4-04 | 任务与提醒 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/crm-contacts-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| D4-05 | 分组与标签 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/crm-contacts-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
+| D4-06 | 导入 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/crm-contacts-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
 | D4-07 | 名片识别 | R3 | 以后再做 |  |  |  |  |
-| D4-08 | 数据权利 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071 |
+| D4-08 | 数据权利 | R2 | 开发中 | PKG-10 | packages/crm-inquiries/src/inbox-and-reply.ts<br>packages/crm-inquiries/src/crm-contacts-impl.ts | packages/crm-inquiries/tests/crm-inquiries.test.ts | TR-000071、TR-000094 |
 
 ## D5 站点 AI 客服
 
@@ -587,14 +587,14 @@
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
 | E1-01 | 报价内容 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
-| E1-02 | 样品单 | R2 | 计划中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
+| E1-02 | 样品单 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts<br>packages/catalog-facts/src/brand-profile-impl.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072、TR-000093 |
 | E1-03 | AI 预填 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-04 | 人工批准 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-05 | 单据生成 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-06 | 在线查看 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-07 | 版本 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-08 | 形式发票上的收款信息 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
-| E1-09 | 状态 | R2 | 计划中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
+| E1-09 | 状态 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-10 | 条款模板 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 | E1-11 | 不代算税费 | R2 | 开发中 | PKG-11 | packages/trade-payments/src/payout-and-quotes.ts | packages/trade-payments/tests/trade-payments.test.ts | TR-000072 |
 
@@ -674,15 +674,15 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| F2-01 | 输入 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-02 | 四周日历 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-03 | 多样性规则 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-04 | 单条帖子的构成 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-05 | 按平台改写 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-06 | 链接策略 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-07 | 发布时间 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-08 | 商户设定 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| F2-09 | 素材缺口 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
+| F2-01 | 输入 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-02 | 四周日历 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-03 | 多样性规则 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-04 | 单条帖子的构成 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-05 | 按平台改写 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-06 | 链接策略 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-07 | 发布时间 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-08 | 商户设定 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| F2-09 | 素材缺口 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
 
 ## F3 自动发布与闸门
 
@@ -697,12 +697,12 @@
 | F3-07 | 闸门六：日历 | R2 | 已实现 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
 | F3-08 | 闸门七：授权与状态 | R2 | 已实现 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
 | F3-09 | TikTok 例外 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
-| F3-10 | 每周预告 | R2 | 计划中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
+| F3-10 | 每周预告 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059、TR-000092 |
 | F3-11 | 发布与重试 | R2 | 计划中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
 | F3-12 | 自动暂停 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
-| F3-13 | 一键停止 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
-| F3-14 | 事后处理 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
-| F3-15 | 留痕 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
+| F3-13 | 一键停止 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059、TR-000092 |
+| F3-14 | 事后处理 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059、TR-000092 |
+| F3-15 | 留痕 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts<br>packages/growth-ops/src/rolling-calendar-state.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059、TR-000092 |
 | F3-16 | 新商户的默认设置 | R2 | 开发中 | PKG-01 | packages/guards/src/f3-social-gates.ts | packages/guards/tests/f3-social-gates.test.ts | TR-000059 |
 
 ## F4 媒体制作
@@ -762,11 +762,11 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| G1-01 | 事件 | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G1-02 | 不用 Cookie | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
+| G1-01 | 事件 | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| G1-02 | 不用 Cookie | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
 | G1-03 | 地理 | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
 | G1-04 | 过滤 | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G1-05 | 看板 | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
+| G1-05 | 看板 | R1 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
 | G1-06 | 存储 | R1 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
 | G1-07 | 第三方统计 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
 | G1-08 | 实现 | R1 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
@@ -775,10 +775,10 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| G2-01 | 漏斗 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G2-02 | 拆分维度 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G2-03 | 归因规则 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G2-04 | 响应时效 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
+| G2-01 | 漏斗 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| G2-02 | 拆分维度 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| G2-03 | 归因规则 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| G2-04 | 响应时效 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
 | G2-05 | 流失提示 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
 
 ## G3 社媒效果回流
@@ -795,9 +795,9 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| G4-01 | 内容 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G4-02 | 待办 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
-| G4-03 | 三条建议 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
+| G4-01 | 内容 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| G4-02 | 待办 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
+| G4-03 | 三条建议 | R2 | 开发中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070、TR-000092 |
 | G4-04 | 发送 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
 | G4-05 | 语言 | R2 | 计划中 | PKG-12 | packages/growth-ops/src/social-and-analytics.ts | packages/growth-ops/tests/growth-ops.test.ts | TR-000070 |
 
@@ -852,8 +852,8 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| H2-01 | 工作流清单 | R1 | 开发中 | PKG-02 | packages/workflows/src/engine.ts | packages/workflows/tests/workflows.test.ts | TR-000061 |
-| H2-02 | R2 新增 | R2 | 开发中 | PKG-02 | packages/workflows/src/engine.ts | packages/workflows/tests/workflows.test.ts | TR-000061 |
+| H2-01 | 工作流清单 | R1 | 开发中 | PKG-02 | packages/workflows/src/engine.ts<br>packages/workflows/src/standard-workflows-and-autonomy.ts | packages/workflows/tests/workflows.test.ts | TR-000061、TR-000092 |
+| H2-02 | R2 新增 | R2 | 开发中 | PKG-02 | packages/workflows/src/engine.ts<br>packages/workflows/src/standard-workflows-and-autonomy.ts | packages/workflows/tests/workflows.test.ts | TR-000061、TR-000092 |
 | H2-03 | 步骤幂等 | R1 | 开发中 | PKG-02 | packages/workflows/src/engine.ts | packages/workflows/tests/workflows.test.ts | TR-000061 |
 | H2-04 | 负载只带编号 | R1 | 已实现 | PKG-02 | packages/workflows/src/engine.ts | packages/workflows/tests/workflows.test.ts | TR-000061 |
 | H2-05 | 状态镜像 | R1 | 开发中 | PKG-02 | packages/workflows/src/engine.ts | packages/workflows/tests/workflows.test.ts | TR-000061 |
@@ -906,8 +906,8 @@
 | H6-01 | 四个等级 | R1 | 已实现 | PKG-02 | packages/workflows/src/autopilot.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061 |
 | H6-02 | 各动作的等级 | R1 | 已实现 | PKG-02 | packages/workflows/src/autopilot.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061 |
 | H6-03 | 授权记录 | R2 | 开发中 | PKG-02 | packages/workflows/src/autopilot.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061 |
-| H6-04 | 停止开关 | R1 | 开发中 | PKG-02 | packages/workflows/src/autopilot.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061 |
-| H6-05 | 升级路径 | R2 | 计划中 | PKG-02 | packages/workflows/src/autopilot.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061 |
+| H6-04 | 停止开关 | R1 | 开发中 | PKG-02 | packages/workflows/src/autopilot.ts<br>packages/workflows/src/standard-workflows-and-autonomy.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061、TR-000092 |
+| H6-05 | 升级路径 | R2 | 开发中 | PKG-02 | packages/workflows/src/autopilot.ts<br>packages/workflows/src/standard-workflows-and-autonomy.ts | packages/workflows/tests/autopilot-guard.test.ts | TR-000061、TR-000092 |
 
 ## H7 经营助手（对话入口）
 
@@ -964,8 +964,8 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| I4-01 | 成本归集 | R1 | 计划中 | PKG-05 | packages/adapters/src/wallet-ledger.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065 |
-| I4-02 | 收入与毛利 | R1 | 计划中 | PKG-05 | packages/adapters/src/wallet-ledger.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065 |
+| I4-01 | 成本归集 | R1 | 开发中 | PKG-05 | packages/adapters/src/wallet-ledger.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065、TR-000092 |
+| I4-02 | 收入与毛利 | R1 | 开发中 | PKG-05 | packages/adapters/src/wallet-ledger.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065、TR-000092 |
 | I4-03 | 计量对账 | R1 | 开发中 | PKG-05 | packages/adapters/src/wallet-ledger.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065 |
 | I4-04 | 异常告警 | R1 | 开发中 | PKG-05 | packages/adapters/src/wallet-ledger.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065 |
 | I4-05 | 滥用识别 | R1 | 开发中 | PKG-05 | packages/adapters/src/wallet-ledger.ts | packages/adapters/tests/wallet-ledger.test.ts | TR-000065 |
@@ -999,7 +999,7 @@
 |---|---|---|---|---|---|---|---|
 | I6-01 | 日志与追踪 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-02 | 服务目标 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
-| I6-03 | 告警分级 | R1 | 计划中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
+| I6-03 | 告警分级 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080、TR-000092 |
 | I6-04 | 备份与恢复 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-05 | 密钥与加密 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-06 | 应用安全基线 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
@@ -1053,8 +1053,8 @@
 | J5-05 | 版本锁定与延迟升级 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-06 | 出网白名单 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-07 | 密钥隔离 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
-| J5-08 | 租户映射与开户编排 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
-| J5-09 | 数据联动 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
+| J5-08 | 租户映射与开户编排 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/perf-and-chaos/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000090 |
+| J5-09 | 数据联动 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/perf-and-chaos/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000090 |
 | J5-10 | 备份与恢复 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-11 | 接入方式 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-12 | 二次开发的界线 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |

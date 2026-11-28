@@ -6,6 +6,7 @@ import { createPatchAndSeoHandlers } from './patch-and-seo.ts'
 import { createSiteEngineState } from './shared.ts'
 import type { SiteEngine, SiteEngineDeps } from './types.ts'
 
+export * from './release-and-ai-builder.ts'
 export * from './types.ts'
 
 export function createSiteEngine(deps: SiteEngineDeps): SiteEngine {

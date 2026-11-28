@@ -74,6 +74,16 @@ export function createCrmInquiriesStore(deps: CrmInquiriesDeps): CrmInquiriesSto
   }
 }
 
+const crmServiceStores = new WeakMap<object, CrmInquiriesStore>()
+
+export function registerCrmServiceStore(service: object, store: CrmInquiriesStore): void {
+  crmServiceStores.set(service, store)
+}
+
+export function getRegisteredCrmServiceStore(service: object): CrmInquiriesStore | undefined {
+  return crmServiceStores.get(service)
+}
+
 export function cloneInquiry(rec: MutableInquiry | InquiryRecord): InquiryRecord {
   return {
     ...rec,
@@ -83,7 +93,14 @@ export function cloneInquiry(rec: MutableInquiry | InquiryRecord): InquiryRecord
 }
 
 export function cloneContact(rec: MutableContact): ContactRecord {
-  return { ...rec }
+  return {
+    id: rec.id,
+    tenantId: rec.tenantId,
+    email: rec.email,
+    name: rec.name,
+    companyDomain: rec.companyDomain,
+    inquiryCount: rec.inquiryCount,
+  }
 }
 
 export function requireNonEmptyString(value: string, fieldName: string): string {
