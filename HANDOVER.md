@@ -2,7 +2,31 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-11-27 · 三 AI 协同交接（全平台 25 批非前端工程全量收官、596 功能点追踪矩阵全映射、70 步统一门禁全绿）
+## 2026-11-28 · 全量 596 功能点源码复核校准与三 AI 无提示接手交接（真实总完成度约 28.5%–32.6%）
+
+**任何会话（Claude / GPT Codex / Gemini）启动或收到“继续”时，无需所有者额外提示，直接按本节真实进度与角色分工接续开发。** 全量逐点复核台账见 [FP-AUDIT-2026-11-28.md](docs/engineering/FP-AUDIT-2026-11-28.md)，需求矩阵见 [TRACEABILITY.md](docs/TRACEABILITY.md)。
+
+### 1. 真实开发进度基准（已回调修正 `.eng/state.json` 虚高标记）
+- **产品真实总完成度**：**约 28.5%–32.6%**（Claude 抽样与 Gemini 596/596 全量逐条源码核查结论一致；`main` 既有 70 步 `pnpm accept` 门禁全绿）。
+- **596 个本轮功能点真实账本分布**（原标 `108 verified + 488 implemented` 已按源码实况回调）：
+  - **`verified`：9 个（1.5%）**——仅正式完成交叉评审闭环的 `M-J2`（`J2-01..09`）；原标 108 个 `verified` 中查出 27 个半实现/未写虚标项已全部降级。
+  - **`implemented`：111 个（18.6%）**——纯数据行业包、SiteSpec 契约、静态编译器、安全护栏与门禁等纯代码自身已完整无缺口项（待走 `M-*` 模块评审升 `verified`）。
+  - **`in_progress`：316 个（53.0%）**——核心规则已写但仍在内存 `Map`、缺后台 UI 或跑在本地沙盒替身（128 个），以及仅写一半子规则的半实现项（188 个）。
+  - **`planned`：160 个（26.8%）**——完全未写或仅字段占位（145 个，重灾区：`B3` 企业档案 8/8 未写、`B4` 目录 10/13 未写、`B5` 媒体 5/9 未写、`C2` AI 建站器 9/12 未写、`A6` 通知 9/13 未写、`D3` AI 回复 8/11 未写、`F4` 合成 7/9 未写、`G1-G4` 漏斗周报 12/23 未写，及 `C5-03` 缺 `hreflang`、`C6-09` 缺自动回滚、`C6-12` 缺增量构建），外加线下法务/选型条款（15 个）。
+- **三大结构性缺口**：① **真库落表率 7.1%**（393 个有状态点仅 28 个走 SQL，365 个在内存 `Map`）；② **后台前端界面 0%**（345 个需 `apps/admin` 或运营台界面的功能点待建）；③ **外部与九大自托管容器真实连通 0/93**（全为本地沙盒替身，受 `B-004..B-011` 约束）。
+
+### 2. 三模型免提示直接接手分工（严格按 `task claim` 防冲突）
+1. **Claude（`--actor claude`）优先接手**：
+   - **收口已中断底座**：`recover` 后重认领并完成 `ENG-01`、`ENG-05`、`FRZ-03`、`FRZ-08`。
+   - **合拢数据库迁移（`FRZ-04`）**：所有者已批 **41 条裁定全按默认值**（见 [FRZ04-AUDIT-AND-DECISIONS.md](docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md)，可用 `@platform/migration-auditor` 校验 64 份 SQL）。**红线：`FRZ-04` 合拢前切勿重启自动迁移真库的 `stack`。**
+   - **推进商户后台设计与界面（`FRZ-09`）**：按 `CLAUDE.md §4` 经官方 Figma MCP 出稿并实现 `apps/admin`（前端开写前必查 `node tools/dev/mwg.mjs`），挂载 `@platform/orchestration` / `@platform/api-server`。
+2. **GPT / Codex（`--actor codex`）与 Gemini（`--actor gemini`）优先接手**：
+   - **补齐纯后端空心模块与漏项**：优先补齐 `B3`、`B4`、`B5`、`C2`、`C5-03`（`hreflang`）、`C6-09/12`、`A6`、`D3`、`F4`、`G1-G4`、`I1/I4` 及 `H2-01/02` 15 条工作流步骤（先写测试并用 `collab.mjs lock-tests` 锁哈希）。
+   - **推进内存 Store 换真库 SQL**：在表结构就绪模块上用 `@platform/db`（`pglite`/`bridge` + RLS）替换内存 `Map`，按正规 `M-*` 模块逐个交叉评审收口。
+   - **可选续完 `PKG-26..29`**：快照保全于 `refs/eng/wip/CP-000111` 与 `.eng/runtime/wip-pkg26-29/`。
+3. **诚实铁律**：未接真库/UI/真实外接或未过 `J2-04` 交叉评审的功能点严禁标 `verified`；沙盒替身保持 `in_progress`。
+
+## 2026-11-27 · 历史交接存档（注：原 596 功能点状态标记偏宽，已于 2026-11-28 回调修正）
 
 **Claude 恢复后直接接续 `FRZ-09`（Figma 设计与前端页面）及 `FRZ-04`（真库迁移合拢），无需任何额外提示。** 全平台非前端工程已分二十五批（`PKG-01..25`）全部通过 **70 步 `pnpm accept` 统一门禁**与 `pnpm launch:check` 九项上线核验，提交本地 Git `main`（未推送远端）。映射总表见 [BACKEND-DOMAIN-HANDOFF.md](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)。
 
@@ -37,21 +61,25 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000102（2026-11-28T07:16:39.599Z）完成第22至25批收官交付（editor-engine/marketing-funnel/migration-auditor/local-server）及596功能点追踪矩阵同步，通过全仓 70/70 pnpm accept 统一门禁
+- 最近检查点：CP-000113（2026-11-28T12:08:39.252Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
 
-| ID | 标题 | 状态 | Agent | 分支 | worktree |
-|---|---|---|---|---|---|
-| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | 进行中 | lead-f2fa22a5 |  |  |
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | 进行中 | lead-f2fa22a5 |  |  |
-| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | 进行中 | lead-f2fa22a5 |  |  |
-| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | 进行中 | lead-f2fa22a5 |  |  |
+没有。
 
 ### 中断或失败、等待接续的任务
 
-没有。
+| ID | 标题 | 状态 | 原因 | 上一个 Agent | 分支 | worktree |
+|---|---|---|---|---|---|---|
+| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
+| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
+| PKG-26 | 纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫） | 已中断 | stale_lock | gemini-pkg26 | — | — |
+| PKG-27 | 纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK） | 已中断 | stale_lock | gemini-pkg27 | — | — |
+| PKG-28 | 纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板） | 已中断 | stale_lock | gemini-pkg28 | — | — |
+| PKG-29 | 纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测） | 已中断 | stale_lock | gemini-pkg29 | — | — |
 
 ### 未解决的阻塞项
 

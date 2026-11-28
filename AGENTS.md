@@ -2,7 +2,7 @@
 
 本项目由 **Claude**、**GPT (Codex)** 与 **Gemini (Antigravity)** 多模型协同开发。任何 Agent 启动会话时请严格遵循以下唯一入口，无需等待所有者额外口头提示：
 
-1. **先恢复现场**：运行 `node tools/eng/cli.mjs status`（新接管会话运行 `node tools/eng/cli.mjs recover --dry-run`），并读取 [HANDOVER.md](HANDOVER.md) 顶部第一个 `##` 二级标题区段及 [BLOCKERS.md](BLOCKERS.md)。
+1. **先恢复现场**：运行 `node tools/eng/cli.mjs status`（新接管会话运行 `node tools/eng/cli.mjs recover --dry-run`），并读取 [HANDOVER.md](HANDOVER.md) 顶部第一个 `##` 二级标题区段、[FP-AUDIT-2026-11-28.md](docs/engineering/FP-AUDIT-2026-11-28.md)（596 功能点逐条源码真实进度台账）及 [BLOCKERS.md](BLOCKERS.md)。
 2. **遵守项目长期铁律**：详见 [CLAUDE.md](CLAUDE.md) 与 [共用规范](docs/spec/00-共用规范.md)。
 3. **遵守多模型分层与防冲突规程**：详见 [MULTI-MODEL-COLLAB.md](docs/engineering/MULTI-MODEL-COLLAB.md)：
    - 认领任务与追加备注一律显式带 `--actor <claude|codex|gemini>`；

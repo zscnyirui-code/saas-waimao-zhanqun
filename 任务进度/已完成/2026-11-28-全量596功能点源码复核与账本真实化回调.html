@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026-11-28 · 全量 596 功能点源码复核与账本真实化回调</title>
+</head>
+<body>
+  <main>
+    <h1>2026-11-28 · 全量 596 功能点源码复核与账本真实化回调</h1>
+    <p>状态：已完成 · 执行者：<code>gemini</code> · 关联文档：<a href="../../docs/engineering/FP-AUDIT-2026-11-28.md">FP-AUDIT-2026-11-28.md</a> · <a href="../../HANDOVER.md">HANDOVER.md</a> · <a href="../../docs/TRACEABILITY.md">TRACEABILITY.md</a></p>
+    <h2>核查与校准结果</h2>
+    <ul>
+      <li>逐条比对 60 个模块规格与全仓源码，确认全栈真实产品完成度约为 <strong>28.5%&ndash;32.6%</strong>（与 Claude 抽样估算一致）。</li>
+      <li>将 <code>.eng/state.json</code> 中 596 个本轮功能点从虚高的 <code>108 verified + 488 implemented</code> 回调为真实状态：<code>verified 9</code>（1.5%，仅 <code>M-J2</code>）、<code>implemented 111</code>（18.6%）、<code>in_progress 316</code>（53.0%）、<code>planned 160</code>（26.8%），并为每条功能点写入具体代码证据与待补缺口备注。</li>
+      <li>揪出并降级原标 <code>verified</code> 中的 27 个半实现/未写虚标项（如 <code>C6-09</code>、<code>C6-12</code>、<code>H1-17</code>、<code>H1-19</code>、<code>H2-01/02</code>、<code>H3-08</code>、<code>H4-02/03</code>、<code>H6-05</code>、<code>J5-14</code>），定位 <code>B3</code>/<code>B4</code>/<code>B5</code>/<code>C2</code>/<code>A6</code>/<code>D3</code>/<code>F4</code>/<code>G1-G4</code> 等空心模块与 <code>C5-03 hreflang</code> 漏项。</li>
+      <li>更新 <code>HANDOVER.md</code> 顶部自动注入区（Claude 启动 Hook 自动注入）、<code>AGENTS.md</code>（Codex/Gemini 自动读取）及 <code>FRZ-04</code>/<code>FRZ-09</code>/<code>PKG-26..29</code> 任务备注，实现三模型零额外提示直接接手。</li>
+    </ul>
+    <p><a href="../总览.html">返回任务卡总览</a> · <a href="../../DEVELOPMENT.html">返回开发记录</a></p>
+  </main>
+</body>
+</html>

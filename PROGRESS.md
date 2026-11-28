@@ -8,26 +8,26 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 76 |
-| 进行中 | 4 |
+| 已中断 | 8 |
 | 外部阻塞 | 1 |
 | 已完成 | 30 |
 
-需求覆盖：本轮 596 个功能点，已验证 108，已验收 0，覆盖率 18.1%。已实现待验证 488。
+需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 111。
 
 ### 最近的检查点
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
-| CP-000102 | 2026-11-28T07:16:39.599Z | manual |  | 完成第22至25批收官交付（editor-engine/marketing-funnel/migration-auditor/local-server）及596功能点追踪矩阵同步，通过全仓 70/70 pnpm accept 统一门禁 |
-| CP-000101 | 2026-11-28T07:13:13.988Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000100 | 2026-11-28T07:09:52.312Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000099 | 2026-11-28T07:09:13.524Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000098 | 2026-11-28T07:06:47.447Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000097 | 2026-11-28T07:03:21.909Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000096 | 2026-11-28T07:03:01.731Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000095 | 2026-11-28T06:59:35.749Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000094 | 2026-11-28T06:07:28.934Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000093 | 2026-11-28T06:07:06.410Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000113 | 2026-11-28T12:08:39.252Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000112 | 2026-11-28T08:48:43.051Z | turn_end |  | 回合结束自动保存 |
+| CP-000111 | 2026-11-28T08:40:51.419Z | recover |  | 恢复前保全未提交改动 |
+| CP-000110 | 2026-11-28T07:45:07.268Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000109 | 2026-11-28T07:43:58.645Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000108 | 2026-11-28T07:42:05.807Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000107 | 2026-11-28T07:39:14.648Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000106 | 2026-11-28T07:37:14.448Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000105 | 2026-11-28T07:33:47.833Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000104 | 2026-11-28T07:17:06.482Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 

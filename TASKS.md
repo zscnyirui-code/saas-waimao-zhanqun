@@ -2,14 +2,14 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 111 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 115 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 76 |
 | 就绪（ready） | 0 |
-| 进行中（in_progress） | 4 |
-| 已中断（interrupted） | 0 |
+| 进行中（in_progress） | 0 |
+| 已中断（interrupted） | 8 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
@@ -17,14 +17,18 @@
 | 已通过（passed） | 0 |
 | 已完成（completed） | 30 |
 
-## 进行中（in_progress）· 4
+## 已中断（interrupted）· 8
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  | lead-f2fa22a5 | TR-000016、TR-000034、TR-000044 |  |
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  | lead-f2fa22a5 | TR-000010、TR-000020 |  |
-| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 | lead-f2fa22a5 | TR-000041、TR-000042、TR-000043 |  |
-| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f2fa22a5 | TR-000017、TR-000018、TR-000019 |  |
+| ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份（stale_lock） | infra | P0 |  |  |  | TR-000016、TR-000034、TR-000044 |  |
+| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
+| FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）（stale_lock） | freeze | P0 | FRZ-01 | J1 |  | TR-000041、TR-000042、TR-000043 |  |
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）（stale_lock） | freeze | P0 | FRZ-01 | J3 |  | TR-000017、TR-000018、TR-000019 |  |
+| PKG-26 | 纯后端第二十六批：packages/storage-and-media（ARCHITECTURE §5.7 租户隔离对象存储、预签名上传下载、R-061 10GB配额、EXIF脱敏、C2PA清单与缓存队列键守卫）（stale_lock） | infra | P0 |  |  |  |  |  |
+| PKG-27 | 纯后端第二十七批：packages/rpc-client（全业务域 35+ 过程扩展挂载与供 FRZ-09 前端零样板调用的类型安全 Admin/Ops RPC 客户端 SDK）（stale_lock） | feature | P0 |  |  |  |  |  |
+| PKG-28 | 纯后端第二十八批：packages/transactional-docs（E1 可打印形式发票与报价单防XSS语义表格渲染、中英双语后台通知与 15 语种买家回执模板）（stale_lock） | feature | P0 |  |  |  |  |  |
+| PKG-29 | 纯后端第二十九批：packages/perf-and-chaos（ARCHITECTURE §5.8 九系统跨租户隔离与 R-053 墓碑状态机、100并发钱包/编辑器竞态、乱序回调混沌与 PGlite 会话泄漏压测）（stale_lock） | infra | P0 |  |  |  |  |  |
 
 ## 外部阻塞（blocked）· 1
 
