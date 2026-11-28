@@ -92,6 +92,7 @@ node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test
 - 已选的必过项全部通过且至少跑了一项必过检查时，命令返回成功。完整验收还需确认报告的 `skipped_required` 为空。
 - `--with-audit`、`--with-build` 显式要的步骤都是必过项。依赖漏洞扫描有高危及以上的通告即不通过；没能完成扫描（离线）记为 `unverified`（没有验证），同样不算通过；中低危通告写进报告的 `advisory`，不算失败。
 - 工作区里每个包（`apps/*`、`packages/*`）都要提供 `typecheck` 或 `test` 脚本。两者都缺且包的 `package.json` 未声明 `"acceptance": { "exempt": "<理由>" }` 时，`workspace:scripts` 检查失败。只缺一项时，报告会列出包名，并跳过该项。`apps/admin` 的类型检查和测试都随默认验收运行，构建使用 `--with-build`。
+- 各包的 `test:<包>` 步骤执行包自己 `package.json` 里的 `test` 脚本，和 `build:<应用>` 一样用 `/bin/sh -c <脚本>`，PATH 依次是包的 `node_modules/.bin`、根目录的 `node_modules/.bin`、原 PATH。脚本里的环境变量前缀照样生效，所以 `pnpm --filter <包> run test` 跑不通时，统一验收也会失败（FRZ-08；以前直接调 vitest，绕过了脚本）。类型检查仍直接调 `tsc -p tsconfig.json --noEmit`。
 
 **工程底座自检（`check-engineering.mjs`）**：会话 Hook 不在项目本身上执行。每条命令都在临时目录里一次性的最小项目上执行（`eng init` 建出状态，`--root` 与 `CLAUDE_PROJECT_DIR` 都指向它），去掉末尾吞输出、吞退出码的 `>/dev/null 2>&1 || true` 再判定：退出码必须为 0；SessionStart 要有“[工程状态]”提示、3 秒内返回、只读，事件日志损坏时也照样退出 0、只读；PreCompact、Stop、SessionEnd 都要有保存检查点的命令，在新项目上第一次执行必须写出一个检查点，`checkpoint save` 紧接着再执行一次（什么都没变）必须报告“没有变化”、不写新检查点。命令里写死项目绝对路径的不执行，直接报问题。
 

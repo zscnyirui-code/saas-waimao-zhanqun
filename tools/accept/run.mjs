@@ -125,13 +125,17 @@ function auditOutcome(r) {
 
 function buildSteps(pkgs, missing) {
   const steps = []
+  // 执行包自己的脚本时用的 PATH：包的 node_modules/.bin 优先，其次根目录的，最后是原来的 PATH
+  const scriptPath = (p) => [bin(p.dir, ''), bin(ROOT, ''), process.env.PATH ?? ''].join(path.delimiter)
   steps.push({ name: 'workspace:scripts', kind: 'policy', required: true, check: () => scriptsPolicy(missing) })
   for (const p of pkgs) {
     if (hasTypecheck(p)) steps.push({ name: `typecheck:${p.short}`, kind: 'typecheck', cwd: p.rel, cmd: bin(p.dir, 'tsc'), args: ['-p', 'tsconfig.json', '--noEmit'], required: true })
   }
   steps.push({ name: 'lint', kind: 'lint', cwd: '.', cmd: bin(ROOT, 'biome'), args: ['lint', '.'], required: true })
   for (const p of pkgs) {
-    if (hasTest(p)) steps.push({ name: `test:${p.short}`, kind: 'test', cwd: p.rel, cmd: bin(p.dir, 'vitest'), args: ['run'], required: true, timeoutMs: 20 * 60_000 })
+    // 执行包自己 package.json 里的 test 脚本（与 build 步骤同一种做法），脚本里的环境变量前缀照样生效。
+    // 以前直接调 node_modules/.bin/vitest run、绕过了脚本，脚本写坏了也照样通过（FRZ-08，PLATFORM_DB_ONLY_RANGE 的编号段写法）
+    if (hasTest(p)) steps.push({ name: `test:${p.short}`, kind: 'test', cwd: p.rel, cmd: '/bin/sh', args: ['-c', p.scripts.test], env: { PATH: scriptPath(p) }, required: true, timeoutMs: 20 * 60_000 })
   }
   const globTests = (dir) =>
     fs.existsSync(path.join(ROOT, dir))
@@ -155,8 +159,7 @@ function buildSteps(pkgs, missing) {
   steps.push({ name: 'gate:audit', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/dep-audit.mjs', '--json'], required: true, optIn: '--with-audit', outcome: auditOutcome })
   for (const p of pkgs) {
     if (p.group !== 'apps' || !p.scripts.build) continue
-    const PATH = [bin(p.dir, ''), bin(ROOT, ''), process.env.PATH ?? ''].join(path.delimiter)
-    steps.push({ name: `build:${p.short}`, kind: 'build', cwd: p.rel, cmd: '/bin/sh', args: ['-c', p.scripts.build], env: { PATH }, required: true, optIn: '--with-build', timeoutMs: 20 * 60_000 })
+    steps.push({ name: `build:${p.short}`, kind: 'build', cwd: p.rel, cmd: '/bin/sh', args: ['-c', p.scripts.build], env: { PATH: scriptPath(p) }, required: true, optIn: '--with-build', timeoutMs: 20 * 60_000 })
   }
   return steps
 }

@@ -2,6 +2,16 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
+## 2026-11-28 · 所有者指示：暂停新 PKG 批次，先打通关键路径
+
+- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，Codex / Gemini 只做在途收尾和只读交叉评审，不新开任务。
+- **关键路径**：`ENG-01` 收口 → `FRZ-03` 真实 PostgreSQL 复验 → `FRZ-04` 合拢 64 份迁移（41 条裁定已按默认值确认）→ 几十个 `M-*` 同时就绪，再分给 Codex / Gemini 并行。
+- **本轮已做（Claude，lead-f721b41f）**：`FRZ-08` 收口：`pnpm accept` 改为执行各包自己的 test 脚本（独立测试 5/5、门禁自测 109/109、统一验收 78/78，TR-000102..104）；修好三个包 test 脚本的编号段写法（TR-000099..101）。B-001 实测已解除，CLAUDE.md 第 5 节改为按任务分档选模型。
+- **下一步**：`ENG-01`。11-25 独立审查 `.eng/runtime/review/eng-tooling-r1.json` 确认的 23 条 `tools/eng` 问题（9 条高危）没有逐条修复记录，逐条核对后才能标 passed。`FRZ-08` 留下的两条 plausible 见任务备注。
+- **禁忌**：`FRZ-04` 合拢前不重启 `stack`（它会把全部迁移自动应用到真库），`FRZ-03` 的真库复验方案待定；未接真库或 UI 的功能点不标 `verified`。AGENTS.md 的“双池耗尽换新账号”与 CLAUDE.md 的“不换账户”冲突，待所有者裁定。
+- **数字只看** `node tools/eng/cli.mjs status` 和 [TRACEABILITY.md](docs/TRACEABILITY.md)，其他文档里手写的进度数字不作数。
+- 本区段来自所有者指示：后续更新交接时保留“暂停新 PKG 批次”这一条，直到所有者撤销；区段控制在 15 行以内。
+
 ## 2026-11-28 · 全量复核校准后连续闭环 PKG-26..37 十二批次与三 AI 免提示交接（真实总完成度约 42%–46%）
 
 **任何会话（Claude / GPT Codex / Gemini）启动或收到“继续”时，无需所有者额外提示，直接按本节真实进度与角色分工接续开发。** 审计台账见 [FP-AUDIT-2026-11-28.md](docs/engineering/FP-AUDIT-2026-11-28.md)，追踪矩阵见 [TRACEABILITY.md](docs/TRACEABILITY.md)。
@@ -55,12 +65,14 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000134（2026-11-28T15:32:56.850Z）闭环交付 PKG-34..37（基线28张表100%真库SQL+RLS接通、2FA与税务发票、流式错峰网关、异步OCR、运营全景与5份Runbooks）并通过78/78步门禁
+- 最近检查点：CP-000136（2026-11-28T15:38:36.967Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
 
-没有。
+| ID | 标题 | 状态 | Agent | 分支 | worktree |
+|---|---|---|---|---|---|
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | 进行中 | lead-f721b41f |  |  |
 
 ### 中断或失败、等待接续的任务
 
@@ -69,13 +81,11 @@
 | ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
-| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
 
 ### 未解决的阻塞项
 
 | 编号 | 类型 | 事项 | 需要谁做什么 |
 |---|---|---|---|
-| B-001 | environment | 全局设置把子代理模型映射成了不存在的 deepseek-flash | 所有者删掉这五行（或改成账户里真实可用的模型）。这是全局配置，我不改。 |
 | B-002 | owner_approval | 沙盒不允许监听和连接本机端口 | 可选：所有者在 Claude Code 设置里加 sandbox.network.allowLocalBinding: true（立即生效）。属于安全设置，我不改。不加也能继续，只是审批次数多。 |
 | B-003 | owner_approval | 没有独立于项目磁盘的备份位置 | 所有者指定一个独立的备份位置（外接硬盘或另一块盘上的目录），并允许写入；之后用 project set --backup-dest 配置。 |
 | B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | 所有者决定：是否批准安装 OrbStack（系统级安装）；是否提供一台内存 32 GB 以上的开发主机或云主机做集成验证。 |

@@ -29,6 +29,17 @@
       "status": "interrupted",
       "summary": "recover：stale_lock",
       "task": "FRZ-03"
+    },
+    "lead-f721b41f": {
+      "boot": "29924487",
+      "files": [],
+      "heartbeat_at": "2026-11-28T15:34:42.180Z",
+      "id": "lead-f721b41f",
+      "registered_at": "2026-11-28T15:34:42.180Z",
+      "role": "lead",
+      "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
+      "status": "active",
+      "task": "FRZ-08"
     }
   },
   "backups": {
@@ -86,7 +97,9 @@
       "kind": "environment",
       "needs": "所有者删掉这五行（或改成账户里真实可用的模型）。这是全局配置，我不改。",
       "opened_at": "2026-11-25T18:37:39.151Z",
-      "status": "open",
+      "resolution": "2026-11-28 核实已解除：~/.claude/settings.json、项目 .claude/settings.json 与进程环境里都已没有 ANTHROPIC_MODEL、ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL、CLAUDE_CODE_SUBAGENT_MODEL；用 Agent 工具的 opus 档位起的独立测试子代理实测可用（写出 tools/accept/tests/frz08-test-script-honored.test.mjs）。CLAUDE.md 第 5 节已改为按任务分档。",
+      "resolved_at": "2026-11-28T15:41:51.714Z",
+      "status": "resolved",
       "title": "全局设置把子代理模型映射成了不存在的 deepseek-flash"
     },
     "B-002": {
@@ -1869,13 +1882,49 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000136": {
+      "commit_requested": false,
+      "id": "CP-000136",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T15:38:36.967Z",
+      "seq": 2709,
+      "sha256": "7db5236d950db3d6001640a0c098d5032ace04fad6b1f9ee1d802d2c24d6e8ad",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000137": {
+      "commit_requested": false,
+      "id": "CP-000137",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T15:45:51.779Z",
+      "seq": 2714,
+      "sha256": "8d7ff77a043e52f9099b225528ca676aabbdeaa4a7aa867b2dfd5f7b710406f9",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000138": {
+      "commit_requested": true,
+      "id": "CP-000138",
+      "note": "FRZ-08 收口：pnpm accept 改为执行各包自己的 test 脚本（独立测试 5/5、门禁自测 109/109、统一验收 78/78）；修正三个包 test 脚本的迁移编号段写法；B-001 核实解除，CLAUDE.md 第 5 节改为按任务分档；按所有者指示暂停新 PKG 批次并精简交接区段；ACCEPTANCE 去掉过期的手写进度数字",
+      "saved_at": "2026-11-28T15:52:26.863Z",
+      "seq": 2720,
+      "sha256": "a535b6a4373ff0eff34f2b09c7a2abe3dcb3861a602ef779e57ff9f18d2e82e1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 5,
-    "CP": 135,
-    "TR": 98
+    "CP": 138,
+    "TR": 104
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -1907,7 +1956,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "0271bead8877dc40a35b8f59f01a918cee16a619b112f6bf1e08b2e9e138f939",
+  "head": "9ee995336106a1ff72fbfd7aae0b5922ae3d5cfd68ea8243c5fe25a1198644b3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -16724,7 +16773,7 @@
     }
   },
   "schema": 1,
-  "seq": 2702,
+  "seq": 2720,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17471,7 +17520,7 @@
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
-      "attempts": 2,
+      "attempts": 3,
       "created_at": "2026-11-25T18:37:04.217Z",
       "deps": [
         "FRZ-01"
@@ -17480,26 +17529,47 @@
         "TR-000015",
         "TR-000017",
         "TR-000018",
-        "TR-000019"
+        "TR-000019",
+        "TR-000099",
+        "TR-000100",
+        "TR-000101",
+        "TR-000102",
+        "TR-000103",
+        "TR-000104"
       ],
       "fps": [],
       "id": "FRZ-08",
-      "in_progress_since": "2026-11-25T22:42:56.098Z",
+      "in_progress_since": "2026-11-28T15:34:42.275Z",
       "kind": "freeze",
-      "last_claimed_by": "lead-f2fa22a5",
+      "last_claimed_by": "lead-f721b41f",
       "module": "J3",
       "notes": [
         {
           "actor": "gemini",
           "text": "Gemini 核查（2026-11-27）：质量门禁自测与许可/密钥/Workflow 检查在统一验收 20/20 全通过，等待原认领者收口。",
           "ts": "2026-11-27T20:02:13.491Z"
+        },
+        {
+          "actor": "claude",
+          "text": "接手收口（所有者 2026-11-28 指示：暂停新 PKG 批次、先收口中断任务）。补充范围：pnpm accept 的 test:<包> 步骤绕过了包自己的 test 脚本，藏住了 db-repositories、launch-readiness、local-server 三个包脚本里 PLATFORM_DB_ONLY_RANGE=0001..0006 的写法错误（解析器只认 0001-0006，单包测试直接报错、48 项全跳过）。已把三处改成 0001-0006；accept 改为执行包自己的 test 脚本，验收测试由独立 Agent 编写。",
+          "ts": "2026-11-28T15:34:55.708Z"
+        },
+        {
+          "actor": "claude",
+          "text": "独立验收测试（opus 子代理编写，实现者未改）：tools/accept/tests/frz08-test-script-honored.test.mjs，5 条用例；在未改动的 run.mjs 上用例 1、2、4、5 失败、用例 3 通过。已锁定 SHA-256：.eng/runtime/locks-frz08-tests.json。",
+          "ts": "2026-11-28T15:43:37.540Z"
+        },
+        {
+          "actor": "claude",
+          "text": "实现：tools/accept/run.mjs 的 test:<包> 步骤改为 /bin/sh -c <包的 test 脚本>，PATH 为包 .bin → 根 .bin → 原 PATH，与 build 步骤共用 scriptPath；docs/TESTING.md 第 7 节同步。证据：TR-000102 新测试 5/5、TR-000103 门禁自测 109/109、TR-000104 统一验收 78/78（各包按自己的脚本执行）、TR-000099..101 三个修过的包 48/14/14。独立审查（opus 子代理，只读）：confirmed 0；plausible 2 条记为后续项——① 复合脚本（&&、管道）超时只杀 /bin/sh，孙进程会成孤儿（现有脚本都是简单命令，bash 直接 exec，暂不触发）；② hasTest 只判真值，\"test\": true 会变成 sh -c true 直接通过，建议加 typeof === 'string'。两条都要先由独立 Agent 补测试再改。另核对 11-25 审查 eng-tooling-r1 里与本任务相关的 #14/#27（check-engineering 改为在 mkdtemp 临时项目里执行并去掉吞退出码的尾巴，check-engineering.mjs:73/141）与 #20（.env 非空值、4000 字符长行分块，secret-scan.mjs:41/64）已在代码中修复，对应 r1-e-* 测试在 TR-000103 中通过。",
+          "ts": "2026-11-28T15:51:16.897Z"
         }
       ],
+      "passed_at": "2026-11-28T15:51:40.321Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-28T08:40:51.837Z"
+      "updated_at": "2026-11-28T15:51:40.321Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
@@ -19877,9 +19947,9 @@
       "module": "J3",
       "notes": [],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "模块 J3 测试与质量门禁（R1，0 个功能点）",
-      "updated_at": "2026-11-25T18:37:11.188Z"
+      "updated_at": "2026-11-28T15:51:40.321Z"
     },
     "M-J4": {
       "accept": "docs/spec/modules/ 里 J4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -22478,6 +22548,102 @@
       "started_at": "2026-11-28T15:27:56.422Z",
       "suite": "vitest",
       "task": "PKG-34",
+      "worktree": "."
+    },
+    "TR-000099": {
+      "cmd": "pnpm --filter @platform/db-repositories run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2938,
+      "exit_code": 0,
+      "git_head": "22c39d35ce69ad2ac491a8dea7a468b07df65687",
+      "id": "TR-000099",
+      "log": "evidence/TR-000099.log",
+      "recorded_at": "2026-11-28T15:34:58.824Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:34:55.867Z",
+      "suite": "pkg-script:db-repositories",
+      "task": "FRZ-08",
+      "worktree": "."
+    },
+    "TR-000100": {
+      "cmd": "pnpm --filter @platform/launch-readiness run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3828,
+      "exit_code": 0,
+      "git_head": "22c39d35ce69ad2ac491a8dea7a468b07df65687",
+      "id": "TR-000100",
+      "log": "evidence/TR-000100.log",
+      "recorded_at": "2026-11-28T15:35:02.819Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:34:58.974Z",
+      "suite": "pkg-script:launch-readiness",
+      "task": "FRZ-08",
+      "worktree": "."
+    },
+    "TR-000101": {
+      "cmd": "pnpm --filter @platform/local-server run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 932,
+      "exit_code": 0,
+      "git_head": "22c39d35ce69ad2ac491a8dea7a468b07df65687",
+      "id": "TR-000101",
+      "log": "evidence/TR-000101.log",
+      "recorded_at": "2026-11-28T15:35:03.926Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:35:02.974Z",
+      "suite": "pkg-script:local-server",
+      "task": "FRZ-08",
+      "worktree": "."
+    },
+    "TR-000102": {
+      "cmd": "node --test tools/accept/tests/frz08-test-script-honored.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2204,
+      "exit_code": 0,
+      "git_head": "22c39d35ce69ad2ac491a8dea7a468b07df65687",
+      "id": "TR-000102",
+      "log": "evidence/TR-000102.log",
+      "recorded_at": "2026-11-28T15:44:14.979Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:44:12.747Z",
+      "suite": "frz08-test-script-honored",
+      "task": "FRZ-08",
+      "worktree": "."
+    },
+    "TR-000103": {
+      "cmd": "pnpm test:gates",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 29123,
+      "exit_code": 0,
+      "git_head": "22c39d35ce69ad2ac491a8dea7a468b07df65687",
+      "id": "TR-000103",
+      "log": "evidence/TR-000103.log",
+      "recorded_at": "2026-11-28T15:44:54.335Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:44:25.176Z",
+      "suite": "test:gates",
+      "task": "FRZ-08",
+      "worktree": "."
+    },
+    "TR-000104": {
+      "cmd": "pnpm accept",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 297283,
+      "exit_code": 0,
+      "git_head": "22c39d35ce69ad2ac491a8dea7a468b07df65687",
+      "id": "TR-000104",
+      "log": "evidence/TR-000104.log",
+      "recorded_at": "2026-11-28T15:50:01.907Z",
+      "result": "pass",
+      "started_at": "2026-11-28T15:45:04.592Z",
+      "suite": "accept",
+      "task": "FRZ-08",
       "worktree": "."
     }
   }

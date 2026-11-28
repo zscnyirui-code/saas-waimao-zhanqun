@@ -5,11 +5,10 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 13
+### 未解决 · 12
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
-| B-001 | environment | 全局设置把子代理模型映射成了不存在的 deepseek-flash | ~/.claude/settings.json 的 env 里：ANTHROPIC_MODEL、ANTHROPIC_DEFAULT_OPUS_MODEL、ANTHROPIC_DEFAULT_SONNET_MODEL、ANTHROPIC_DEFAULT_HAIKU_MODEL、CLAUDE_CODE_SUBAGENT_MODEL 都是 deepseek-flash。实测子代理的默认档位和 opus、sonnet、haiku 档位全部报模型不存在，只有 fable 档可用。现在所有子代理都只能用最贵的档位，机械性任务没法降档。 | 所有者删掉这五行（或改成账户里真实可用的模型）。这是全局配置，我不改。 |  | 2026-11-25T18:37:39.151Z |
 | B-002 | owner_approval | 沙盒不允许监听和连接本机端口 | 数据库与各应用只能经 Preview 通道运行；连真实数据库的测试和所有 Git 写操作要逐条申请脱离沙盒。详见 docs/ENVIRONMENT.md 第 4 节。 | 可选：所有者在 Claude Code 设置里加 sandbox.network.allowLocalBinding: true（立即生效）。属于安全设置，我不改。不加也能继续，只是审批次数多。 |  | 2026-11-25T18:37:39.216Z |
 | B-003 | owner_approval | 没有独立于项目磁盘的备份位置 | /Volumes 下没有外接卷；沙盒只允许写项目目录，所以备份目前只能落在项目内的 .backups/，与项目在同一块盘上，防不了磁盘损坏。当前阶段不使用云端 Git 与云存储。 | 所有者指定一个独立的备份位置（外接硬盘或另一块盘上的目录），并允许写入；之后用 project set --backup-dest 配置。 | ENG-06 | 2026-11-25T18:37:39.278Z |
 | B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | Logto、LiteLLM、Lago、Novu、Chatwoot、Trigger.dev、Umami、Langfuse、Hyperswitch 都需要容器运行时，合计内存超过这台 16 GB 的机器。本机档位先用方案 §8.2 写明的退路实现（见 docs/ADR/0003），产品功能不缺，缺的是在这九个系统上的集成验证。 | 所有者决定：是否批准安装 OrbStack（系统级安装）；是否提供一台内存 32 GB 以上的开发主机或云主机做集成验证。 | FRZ-07、CH-5 | 2026-11-25T18:37:39.340Z |
@@ -23,7 +22,9 @@
 | B-012 | owner_approval | 几条规格裁定会影响商业结果，请所有者确认（不阻塞开发） | 已按下列裁定实现并继续开发，所有者改判后再调整：R-001 事实到期当天起停止对外展示（宁早不晚）；R-002 中会影响结果的几条流转：企业验证 通过→审核中（复核期间信任等级）、询盘 成交→洽谈中与流失→处理中（漏斗统计）、收款 争议中→成功或已退款；R-009 退款只归所有者与财务，不能单独授权；R-032 系统只能把“新”询盘判成垃圾，之后只有人能标；另有可选项：粤语标签（yue、yue-HK）目前落到兜底语言，是否归到繁体。详见 docs/spec/rulings.md。 | 所有者逐条回复“同意”或给出改判；不回复则按现裁定执行 | FRZ-05、M-B2、M-A4、M-D2、M-E3、M-A2 | 2026-11-25T23:43:35.034Z |
 | B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 现在靠项目技能与 CLAUDE.md 要求只经 tools/dev/mwg.mjs 调用（锁定版本、关遥测）。若要在工具层面兜底，可在项目的 Claude Code 设置里给 npx *modern-web-guidance* 与 pnpx *modern-web-guidance* 加 deny 规则。这是改权限配置，我不自行修改。 | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |  | 2026-11-25T23:43:35.135Z |
 
-### 已解决 · 0
+### 已解决 · 1
 
-没有。
+| 编号 | 类型 | 事项 | 解决方式 | 解决时间 |
+|---|---|---|---|---|
+| B-001 | environment | 全局设置把子代理模型映射成了不存在的 deepseek-flash | 2026-11-28 核实已解除：~/.claude/settings.json、项目 .claude/settings.json 与进程环境里都已没有 ANTHROPIC_MODEL、ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL、CLAUDE_CODE_SUBAGENT_MODEL；用 Agent 工具的 opus 档位起的独立测试子代理实测可用（写出 tools/accept/tests/frz08-test-script-honored.test.mjs）。CLAUDE.md 第 5 节已改为按任务分档。 | 2026-11-28T15:41:51.714Z |
 <!-- eng:auto:end -->

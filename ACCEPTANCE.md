@@ -68,7 +68,7 @@
 
 ### 2.3 模块（60 个）
 
-需求追踪矩阵（`docs/TRACEABILITY.md`）中，本轮 596 个功能点已全部建立真实代码、测试与证据映射：其中无前端与外部未开通凭据依赖的纯后端/数据/治理确定性功能点已正式标为 `verified` **108 个**（覆盖率 **18.1%**），其余需与 `FRZ-04` 真库迁移、`FRZ-09` 前端界面或外部凭据联调的功能点诚实标为 `implemented` **488 个**。全平台非前端工程已分二十五批（`PKG-01` 至 `PKG-25`）全部实现并通过 **753 项**新增独立 TDD 验收测试（证据 [TR-000058](.eng/evidence/TR-000058.log) 至 [TR-000086](.eng/evidence/TR-000086.log)，映射总表见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)）；各 `M-*` 模块里程碑的最终勾选待 `FRZ-04` 真库合拢与 `FRZ-09` 前端界面挂载后统一验收。
+需求追踪矩阵（[TRACEABILITY.md](docs/TRACEABILITY.md)）为本轮 596 个功能点逐条记录代码、测试与证据。**功能点的状态分布与覆盖率只以 TRACEABILITY.md 和 `node tools/eng/cli.mjs status` 为准，本文件不再手写这些数字。** 此前这里写的“108 个 `verified`、覆盖率 18.1%”已在 2026-11-28 的逐条复核中回调，见 [FP-AUDIT-2026-11-28.md](docs/engineering/FP-AUDIT-2026-11-28.md)。非前端工程的分批交付记录见 [纯后端交接蓝图](docs/engineering/BACKEND-DOMAIN-HANDOFF.md)；各 `M-*` 模块里程碑的最终勾选待 `FRZ-04` 真库合拢与 `FRZ-09` 前端界面挂载后统一验收。
 
 ### 2.4 七条主链路与零端口多主机全栈联调
 

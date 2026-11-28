@@ -8,8 +8,8 @@
 |---|---|
 | 等待依赖（pending） | 76 |
 | 就绪（ready） | 0 |
-| 进行中（in_progress） | 0 |
-| 已中断（interrupted） | 4 |
+| 进行中（in_progress） | 1 |
+| 已中断（interrupted） | 3 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
@@ -17,14 +17,19 @@
 | 已通过（passed） | 0 |
 | 已完成（completed） | 42 |
 
-## 已中断（interrupted）· 4
+## 进行中（in_progress）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 | lead-f721b41f | TR-000099、TR-000100、TR-000101 |  |
+
+## 已中断（interrupted）· 3
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份（stale_lock） | infra | P0 |  |  |  | TR-000016、TR-000034、TR-000044 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务）（stale_lock） | freeze | P0 | FRZ-01 | J1 |  | TR-000041、TR-000042、TR-000043 |  |
-| FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）（stale_lock） | freeze | P0 | FRZ-01 | J3 |  | TR-000017、TR-000018、TR-000019 |  |
 
 ## 外部阻塞（blocked）· 1
 

@@ -1,0 +1,10 @@
+$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
+
+ RUN  v5.1.0 /Users/shao/外贸站群/packages/local-server
+
+
+ Test Files  1 passed (1)
+      Tests  14 passed (14)
+   Start at  07:35:03
+   Duration  553ms (transform 47%, tests 27%, import 25%)
+

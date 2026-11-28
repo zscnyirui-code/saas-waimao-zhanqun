@@ -7,7 +7,7 @@
 
 1. 运行 `node tools/eng/cli.mjs recover`（或用 `project-recovery` 技能），读它给出的报告和下一步。
 2. 再读 `HANDOVER.md`、`BLOCKERS.md`。需要细节时才去读 `TASKS.md`、`PROGRESS.md`。
-   交出工作的一方更新 `HANDOVER.md` 的第一个二级标题区段，写明改动、证据、仍待执行的下一步，并用 `task note` 关联工程任务。该区段随本地 Claude Code 会话启动、恢复和每次提交消息自动进入上下文。接手者完成这一步后及时更新同一区段。
+   交出工作的一方更新 `HANDOVER.md` 的第一个二级标题区段，写明改动、证据、仍待执行的下一步，并用 `task note` 关联工程任务。该区段随本地 Claude Code 会话启动、恢复和每次提交消息自动进入上下文，所以控制在 15 行以内：只写关键路径、下一步和禁忌，细节放链接；进度数字只引用 `eng status` 与 `docs/TRACEABILITY.md`，不手写；区段里的所有者指示原样保留，直到所有者撤销。接手者完成这一步后及时更新同一区段。
 3. 用户说“继续”时，先接续最新人工交接里已授权、依赖允许的未完工作。用户另有具体指令时以本轮指令为准。没有明确交接事项时，再从 `node tools/eng/cli.mjs next` 给出的就绪任务继续。
 
 项目状态独立于任何聊天记录：事实来源是 `.eng/`（事件日志）+ Git + 真实代码与测试。状态记录和实际不一致时，以代码和测试证据为准，并用 `eng audit` 把差异修正。
@@ -56,7 +56,7 @@
 - Bash 沙盒内：**不能监听端口或 Unix 套接字，不能连 localhost**，只能写项目目录与 `$TMPDIR`。普通的 Git 提交可以在沙盒内做；`.git/config`、`.git/hooks`、`.git/worktrees` 受保护。
 - 真实 PostgreSQL 18 只能在沙盒外运行：用 Preview 通道启动 `stack`（`.claude/launch.json` → `tools/dev/stack.mjs`）。沙盒内通过心跳文件 `.eng/runtime/services.json` 看状态。
 - 沙盒内的数据库测试用进程内的 PGlite（`TEST_DB=pglite`，默认）；连真实库的命令（`node tools/dev/with-db-env.mjs --real -- …`、数据库导出）需要对那一条命令单独申请脱离沙盒。脱离沙盒的命令里不要写带命令替换的 `rm`。
-- 子代理与 Workflow 的 Agent **必须显式指定模型**：全局设置把默认档位和 opus、sonnet、haiku 档位都映射到了不存在的 deepseek-flash（B-001），省略或写档位别名都会报模型不存在。Fable 额度可用时写 `model: 'fable'`；Fable 额度用尽期间（本轮到 2026-11-29 13:00 PST）在 Workflow 的 `agent()` 里写完整模型 ID `model: 'claude-opus-5-5'`（2026-11-25 实测可用；Agent 工具只接受档位别名，这期间用不了，改用 Workflow）。同时指定 `effort: 'medium'`（困难的审查用 `high`）：继承会话的最高推理强度时，Agent 会长时间空想、写不出东西。提示词里要求它小步推进、写一个文件跑一次。
+- 子代理与 Workflow 的 Agent **必须显式指定模型**，按任务分档：机械性工作（render、证据登记、文档同步、格式修复）用 haiku；按规格实现用 sonnet；独立审查和验收测试编写用 opus；只有跨模块架构难题才用 fable。Agent 工具写档位别名（`haiku`、`sonnet`、`opus`、`fable`）；Workflow 的 `agent()` 写完整模型 ID（`claude-haiku-5-5`、`claude-sonnet-5-5`、`claude-opus-5-5`、`claude-fable-5-2`），`check-workflows` 门禁不收档位别名。Workflow 里同时写 `effort: 'medium'`（涉及 RLS、钱包、收款的审查用 `high`）；Agent 工具设不了强度，会继承会话的强度。继承最高推理强度时，Agent 会长时间空想、写不出东西，所以提示词里要求它小步推进、写一个文件跑一次。（B-001 的模型映射已于 2026-11-28 核实解除。）
 - 碰到用量上限就停在那里等重置，不换账户、不硬重试；Workflow 里被上限打断的 Agent 用 `resumeFromRunId` 续跑，已完成的会从缓存取回。
 - 依赖安装走项目内的 store（`pnpm-workspace.yaml` 已配置）；每个 node 进程在 stderr 打的 `failed to copy trust settings` 是沙盒噪声，可忽略。
 - 沙盒内**不要用 `pnpm exec`**（它会反复尝试联网而挂住）：用包里的 `./node_modules/.bin/<工具>`，或 `pnpm --filter <包> run <脚本>`。要联网的命令（装依赖、漏洞扫描）给那一条命令声明放行 `registry.npmjs.org`。
