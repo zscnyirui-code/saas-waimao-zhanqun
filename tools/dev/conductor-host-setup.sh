@@ -34,7 +34,7 @@ env_get() {
 }
 
 git_auth_args() {
-  local token="$1"
+  local token="$1" # secret-scan:allow 变量赋值，值来自 env 文件，不是明文密钥
   [ -n "$token" ] || return 0
   printf '%s\n' "-c" "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$token" | base64 -w0)"
 }
