@@ -2687,13 +2687,61 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000196": {
+      "commit_requested": false,
+      "id": "CP-000196",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T21:29:16.079Z",
+      "seq": 2926,
+      "sha256": "539f6fcf89f88b5c5c78704b40c31322e3854b8dc66c74212360b2188adf40a5",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000197": {
+      "commit_requested": false,
+      "id": "CP-000197",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T21:43:12.105Z",
+      "seq": 2927,
+      "sha256": "300c827afde6b053d48fc2566e4271a8dca165cc0623af294f7387b25f88810e",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000198": {
+      "commit_requested": false,
+      "id": "CP-000198",
+      "note": "会话结束自动保存",
+      "saved_at": "2026-11-29T23:13:48.289Z",
+      "seq": 2928,
+      "sha256": "afffbed440190ffc2b18b1c0aadc5f5a3034237934cc5ea96d3f0aff2e1c25cf",
+      "task": null,
+      "trigger": "session_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000199": {
+      "commit_requested": true,
+      "id": "CP-000199",
+      "note": "FRZ-04 完成：7 份整合迁移与锁定断言全绿；统一验收 78/78（TR-000136）；实现与文档已落 main",
+      "saved_at": "2026-11-29T23:29:24.189Z",
+      "seq": 2932,
+      "sha256": "1f5e8dd1cc3f28e53478fc65b2544d0005b62284e1373d0b3aeca5a5520e2d20",
+      "task": "FRZ-04",
+      "trigger": "task_completed",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 195,
-    "TR": 135
+    "CP": 199,
+    "TR": 136
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -2725,7 +2773,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "bb07940e54b41e20d8dd010415ba00110ea76eb27be1735d477e6d1b9a0ee23c",
+  "head": "8851c80d8dedcc11f3a59858383b770472372d1c9ab9652d7e44c2ced84a1f6c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17542,7 +17590,7 @@
     }
   },
   "schema": 1,
-  "seq": 2925,
+  "seq": 2932,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18411,17 +18459,18 @@
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
       "attempts": 2,
-      "claimed_by": "lead-f721b41f-f04",
       "created_at": "2026-11-25T18:37:04.140Z",
       "deps": [
         "FRZ-03"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000136"
+      ],
       "fps": [],
       "id": "FRZ-04",
       "in_progress_since": "2026-11-28T20:44:21.697Z",
       "kind": "freeze",
-      "last_claimed_by": "gemini-lead",
+      "last_claimed_by": "lead-f721b41f-f04",
       "notes": [
         {
           "actor": "session:f2fa22a5",
@@ -18479,10 +18528,12 @@
           "ts": "2026-11-29T19:50:08.069Z"
         }
       ],
+      "passed_at": "2026-11-29T23:29:18.334Z",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "passed",
+      "status_reason": "统一验收 78/78 全绿；7 份整合迁移与锁定断言全部通过；实现已提交 main 499b7af",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T19:50:08.069Z"
+      "updated_at": "2026-11-29T23:29:18.334Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -18549,9 +18600,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架",
-      "updated_at": "2026-11-27T21:24:13.402Z"
+      "updated_at": "2026-11-29T23:29:18.334Z"
     },
     "FRZ-07": {
       "accept": "每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项",
@@ -24280,6 +24331,23 @@
       "started_at": "2026-11-29T17:07:58.230Z",
       "suite": "regression",
       "task": "ENG-15",
+      "worktree": "."
+    },
+    "TR-000136": {
+      "cmd": "caffeinate -i pnpm accept",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "499b7af0b85bf1089f334be182edae0fe6e6eb72",
+      "id": "TR-000136",
+      "log": "evidence/TR-000136.log",
+      "recorded_at": "2026-11-29T23:29:01.505Z",
+      "result": "pass",
+      "started_at": "2026-11-29T23:29:01.482Z",
+      "suite": "accept",
+      "summary": "必过项全部通过（78/78）；报告 .eng/runtime/accept/latest.md（2026-11-29T23:23:56Z→23:27:14Z）",
+      "task": "FRZ-04",
       "worktree": "."
     }
   }

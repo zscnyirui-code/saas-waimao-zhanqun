@@ -1,0 +1,280 @@
+{
+  "actor": "session:55f211bc",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+    "branch": "main",
+    "changed_files": [
+      {
+        "path": "packages/db/migrations/0100_a_tenant_staff.sql",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/src/client.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/src/connect.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/src/driver.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/src/index.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/db/migrations/0955_auth_and_retention.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/migrations/0960_identity_and_tombstone.sql",
+        "status": "??"
+      },
+      {
+        "path": "packages/db/src/entries.ts",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-11-29-开发进度与记录一致性核查.html",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/Users/shao/外贸站群",
+    "worktrees": [
+      {
+        "branch": "main",
+        "head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+        "path": "/Users/shao/外贸站群"
+      },
+      {
+        "branch": null,
+        "head": "b6e08642af6b471068805b228b542bd378175b07",
+        "path": "/Users/shao/.codex/worktrees/pr-two-review/外贸站群"
+      },
+      {
+        "branch": "claude/multi-model-pipeline-setup-89cc47",
+        "head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+        "path": "/Users/shao/外贸站群/.claude/worktrees/multi-model-pipeline-setup-89cc47"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000196",
+  "note": "回合结束自动保存",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ENG-05",
+      "FRZ-09",
+      "M-J3",
+      "XR-ENG-12",
+      "XR-FRZ-08",
+      "XR-ENG-13",
+      "XR-ENG-15",
+      "ENG-10"
+    ]
+  },
+  "saved_at": "2026-11-29T21:29:16.079Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "55f211bc-2c63-498b-99a2-aeae733f9f3e",
+  "sha256": "539f6fcf89f88b5c5c78704b40c31322e3854b8dc66c74212360b2188adf40a5",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 2,
+      "completed": 53,
+      "in_progress": 1,
+      "interrupted": 1,
+      "passed": 2,
+      "pending": 66,
+      "ready": 7
+    },
+    "in_progress": [
+      {
+        "claimed_by": "lead-f721b41f-f04",
+        "id": "FRZ-04",
+        "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试"
+      }
+    ],
+    "interrupted": [
+      {
+        "claimed_by": null,
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      }
+    ],
+    "next": [
+      "FRZ-09",
+      "M-J3",
+      "XR-ENG-12",
+      "XR-FRZ-08",
+      "XR-ENG-13",
+      "XR-ENG-15",
+      "ENG-10"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000135",
+        "result": "pass",
+        "suite": "regression",
+        "task": "ENG-15"
+      },
+      {
+        "id": "TR-000134",
+        "result": "pass",
+        "suite": "acceptance",
+        "task": "ENG-15"
+      },
+      {
+        "id": "TR-000133",
+        "result": "pass",
+        "suite": "gates-lint-secrets",
+        "task": "ENG-13"
+      },
+      {
+        "id": "TR-000132",
+        "result": "pass",
+        "suite": "test-eng",
+        "task": "ENG-13"
+      },
+      {
+        "id": "TR-000131",
+        "result": "pass",
+        "suite": "eng13-conductor",
+        "task": "ENG-13"
+      },
+      {
+        "id": "TR-000130",
+        "result": "pass",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000129",
+        "result": "pass",
+        "suite": "eng12-file-activity-r2",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000128",
+        "result": "pass",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000126",
+        "result": "pass",
+        "suite": "test:eng",
+        "task": "ENG-12"
+      }
+    ]
+  },
+  "trigger": "turn_end"
+}
