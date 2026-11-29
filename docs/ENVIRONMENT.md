@@ -110,3 +110,27 @@
 - Agent 并发：2–3 个工作 Agent；重型任务（构建、端到端）不与多个 Agent 同时跑。
 - 磁盘充裕（771 GB），本地备份保留最近 10 份没有压力；但备份与项目在同一块盘上，见 `BLOCKERS.md`。
 - `.data/secrets.json`（本机数据库口令、字段加密密钥）不在任何备份里，要由所有者离线另存；丢了的后果与补救见 `docs/SECURITY.md` 第 3 节。
+
+## 7. 云服务器（2026-11-29 实测）
+
+所有者让 GPT 在 Mac 上照 `/mnt/project-files/host/cloud-host-runbook.txt` 执行，下面是它回传的报告。Claude 的云端会话连不上这台机器的 SSH（只能走 HTTPS 代理），所以这里的数字都来自报告，Claude 没有亲自登录核对。
+
+| 项目 | 实测值 |
+|---|---|
+| 地址 / 系统 | 38.55.254.22，Ubuntu 24.04.5 LTS，x86_64 |
+| 资源 | 16 核，31 GB 内存，根分区可用 267 GB |
+| 账号 | 项目跑在不带 sudo 的 `agents` 用户下；仓库在 `/home/agents/saas-waimao-zhanqun` |
+| 防火墙 | ufw 开启，入站只放行 22/tcp |
+| 克隆方式 | `agents` 用户专用的只读部署密钥（Host 别名 `github-saas`）；GitHub ED25519 主机指纹已核对 |
+| 工具 | Node v22.23.5，pnpm 11.21.0（corepack），项目内 `.tools/pg` 为 PostgreSQL 18.7 + pgvector 0.8.6（micromamba，校验和通过） |
+| 服务栈 | `tools/dev/stack.mjs` 后台运行；PostgreSQL 与管理端在跑，迁移全部应用 |
+
+验证结果（克隆时 HEAD 为 `87baca5`）：
+
+- 真库测试：`@platform/db` 309 通过、1 跳过；`@platform/db-repositories` 24 通过。
+- 服务栈演练：`drill-stack.mjs` 与 `--crash` 都退出 0，数据库被强杀后自动拉起，已提交数据还在。
+- 全量验收第一次 77/78：`test:launch-readiness` 有 9 个用例超过 5000 ms 超时；单独复跑这一步通过，源码和超时都没改。原因还没查，猜测是首次运行冷启动、又和服务栈同时跑；查清前，这台机器上的全量验收不算稳定通过。
+- 第一次 `pnpm install` 因网络超时失败，重试通过。
+- 还没做：手册第 7 步（Docker）、第 8 步（自托管运行器）。
+
+安全状态：所有者选择暂不配置 SSH 密钥登录，root 仍可用密码登录，22 端口对公网开放。这个 root 密码出现过在聊天记录里。建议尽快换密码，并按手册第 0、2 步改成只允许密钥登录。
