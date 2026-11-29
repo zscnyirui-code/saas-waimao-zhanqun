@@ -1,7 +1,7 @@
 # 多 AI 调度器（conductor）规格 v1 · ENG-13
 
 - 目的：不依赖任何聊天会话，按任务图把任务持续派给 Claude、Codex（GPT）、Gemini、DeepSeek 的无头命令行，人只做最终验收。
-- 部署：云端为主（Claude Code 云端容器 → 次日起云主机），所有者的 Mac 在线时作为额外工位。所有者批准记录：2026-11-29（改代码、DeepSeek 读取仓库代码、额度用完一律等重置不换账号）。
+- 部署：云端为主（Claude Code 云端容器 → 次日起云主机），所有者的 Mac 在线时作为额外工位，也可以顶替总控（第 16 节）。所有者批准记录：2026-11-29（改代码、DeepSeek 读取仓库代码、额度用完一律等重置不换账号）。
 - 执行方案：[多AI全自动开发执行方案](https://claude.ai/artifact/L4aGbzGwuw95N2YaoU22Ne)。本文件是实现与验收的唯一规格。
 
 ## 0. 总则
@@ -394,3 +394,90 @@ CLI 侧（端到端验证）对应的不变式：
 19. 总控名下、本进程没在跑的租约，一律当残留收回（P1）。
 20. 远端工位交回的交叉评审，在租约能验签之前不自动生效：总控不把评审任务发上看板，也不接受远端的评审租约（`integration.trustRemoteReviews` 为 true 时才接受，N2、N12）。
 21. 工位推分支之前先跑密钥扫描；替工位提交时，写测试的只提交测试路径、评审的只提交评审报告（P4）。
+
+## 16. 各自分支传输（v2，`leases.mode === 'branch'`）
+
+所有者 2026-11-29 14:50Z 决定。起因：Claude Code 云端会话推 `refs/eng/board` 被会话的 GitHub 代理拒绝（HTTP 403），读取任意引用都可以。推断每个云端会话只能推平台分配给它的那一个分支（形如 `claude/<slug>`）。同日所有者要求本地机器一起接入：本地机器可以当工位，也可以顶替总控。第 14 节的 `refs/eng/*` 传输保留为 `leases.mode === 'git'`，默认仍是它；第 15 节的全部核对在本节照样生效。
+
+### 16.1 谁推什么
+
+| 角色 | 推送 | 读取 |
+|---|---|---|
+| 总控（同一时间只有一个在做主） | 只推目标分支 T（`integration.target`） | T、各工位分支 |
+| 工位 | 只推自己的工位分支 S，且只做快进推送 | T |
+
+- **工位分支 S**：云端会话用平台分配的会话分支（环境变量 `CONDUCTOR_SESSION_BRANCH`）；本地机器缺省用 `worker/<工位名>`，经仓库部署密钥推送，不经云端代理。总控只扫 `leases.branchPrefixes`（缺省 `["claude/", "worker/"]`）下的分支，跳过 T 本身，每轮最多 `leases.maxSessions`（缺省 50）个。
+- **看板** 是 T 上的文件 `.eng/board.json`，由总控提交。工位取 T 后读这个文件，不自己算任务图。
+- **工位状态** 是 S 的最新提交的提交说明：首行 `conductor: …`，另有恰好一行 `Conductor-State: <单行 JSON>`。
+
+### 16.2 看板 `.eng/board.json`
+
+`boardPayload(...)`（第 14.7 节）的结果再加这些字段。`targetSha` 填 `null`：看板提交本身就在 T 上，工位以取到的 T 为基线；填 T 的提交会让每次看板提交都改变看板内容。
+
+- `version: 2`
+- `integrator: { id, host, epoch, since } | null`：当前做主的总控。`id` 是总控的工位名。
+- `claims: { <任务>: { worker, branch, role, family, tier, at, task, history } }`：总控已接受的认领。`task` 是任务快照（字段同 `ready` 的每项），`history` 是该任务的派工历史（同 `history` 的每项）：认领后任务就不在 `ready` 里了，工位开工要用这两项。
+- `acks: { <工位>: { sha, task, verdict, reason? } }`：总控对该工位某个状态提交的处理结论。`verdict` 取 `accepted`（认领被接受）、`rejected`（认领或结果被拒）、`settled`（结果已落账）、`expired`（认领过期被收回）。`reason` 经 `scrubModelText` 清洗。
+- `workers: { <工位>: <分支> }`：工位名和工位分支的绑定，第一次见到时写入，之后不变。所有者在 `integration.sessionWorkers`（`{ <工位>: <分支> }`）里登记过的，以登记为准。
+
+总控只在看板内容（不看 `generatedAt`）变了时才提交。提交只含 `.eng/board.json` 一个文件，用调度器身份、`--no-verify`，在合并锁里做，做完推 T。工位续约不会让看板变，所以不产生 T 上的提交。
+
+### 16.3 工位状态与一次任务的来回
+
+工位状态：`{ worker, plan, families, caps, renewedAt, pools, lease }`。`lease` 为 `null` 表示空闲，否则是 `{ task, state, role, family, tier, model, headSha?, result? }`。`state` 取 `claim`、`running`、`done`、`failed`、`quota` 之一。
+
+1. 工位空闲，从看板的 `ready` 里去掉 `claims` 已有的任务后跑 `planTick`，取第一个派工，推状态 `claim`。一个工位一次只做一个任务；要并行就多开工位。
+2. 总控每轮对每个工位分支调用 `sessionAction`。接受时在 `.eng` 里认领，写 `claims[任务]` 和 `acks[工位] = { sha: 该提交, verdict: 'accepted' }`。拒绝时只写 `acks`。核对与第 15.8 节的远端租约相同：任务在范围里、在看板上、角色由总控重算、家族与档位过路由硬规则、远端评审默认不收。
+3. 工位看到自己的认领被接受（`workerStep` 返回 `start`），推状态 `running`，开工；每 `renewMs`（缺省 `ttlMs / 3`）推一次新的 `running` 状态续约。过期按总控自己观察到的提交变化计时（与第 15.8 节 Q7 相同），过期后收回任务为 `interrupted`，写 `acks = { verdict: 'expired' }`。
+4. 干完后，工位推结果提交：两个父提交 `[S 的当前提交, 工作提交]`，树取 S 当前提交的树，状态 `done`，`headSha` 为工作提交。失败或额度耗尽推状态 `failed` 或 `quota`，只有一个父提交。
+5. 总控确认 `headSha` 存在、并且是 S 当前提交的祖先后，把本地分支 `agent/<工位>/<任务>` 指到它，之后与第 14、15 节的合并完全相同。落账后删掉 `claims[任务]`，写 `acks = { verdict: 'settled' }`。写测试的结果不合进 T，历史里的 `testsBranch` 记工位分支 S（测试提交是 S 的祖先，S 只追加不改写），实现者的工位从 S 取测试提交。绊线触发时结果原样留着，认领和结论都不动，等人工。
+6. 工位看到结论后回到空闲。
+
+除了第一次（S 在远端还不存在时以 T 的提交为父），工位的每个状态提交都以远端 S 的当前提交为父，所以推送总是快进，不用 `--force`。
+
+### 16.4 总控做主与顶替
+
+- 同一时间只有看板 `integrator` 写的那个总控做主。其他以 `integrator` 模式运行的总控（例如所有者在线的 Mac）待命：照样读看板和各工位分支，但不接受、不合并、不提交。
+- **顶替**：看板没有 `integrator`（第一次运行，或做主的用 `yield` 让位），或者有工位的状态提交（`claim`、`done`、`failed`、`quota`）已经超过 `integration.takeoverAfterMs`（缺省 30 分钟）没有结论，就由待命的总控接手。接手时把 `integrator` 改成自己、`epoch` 加 1，提交并推 T。两个同时接手的，推送只能有一个快进成功，失败的一方重新读看板后继续待命。
+- 接手前本地 T 必须与远端 T 相同，或者是远端 T 的祖先（这时先快进）。本地 T 有没推上去的提交时不接手，登记阻塞等人工。
+- 做主的总控发现远端 T 的看板写的是别的总控时，停止做主，转为待命；本地有没推上去的提交时登记阻塞。
+- 不抢占：云端回来时，本地在做主，云端也只待命，直到本地让位或停下。要让云端重新做主，在本地运行 `node tools/eng/conductor.mjs yield`。
+
+### 16.5 函数接口（`tools/eng/conductor/session.mjs`，纯函数）
+
+- `STATE_PREFIX = 'Conductor-State: '`
+- `formatSessionState(state) → string`：`state` 不是普通对象（是 `null`、数组或非对象）时抛 `TypeError`。返回 `conductor: <摘要>\n\nConductor-State: <JSON.stringify(state)>\n`。摘要：`lease` 为空时是 `<worker> 空闲`，否则是 `<worker> <lease.state> <lease.task>`；摘要里的控制字符去掉，长度截到 100 个字符。
+- `parseSessionState(message) → object | null`：`message` 不是字符串，或长度超过 65536，返回 `null`。按 `\n` 分行，以 `STATE_PREFIX` 开头的行必须恰好一行，否则返回 `null`。该行去掉前缀和行尾空白后按 JSON 解析，解析失败或结果不是普通对象（`null`、数组、数字、字符串）都返回 `null`。`parseSessionState(formatSessionState(s))` 与 `s` 深相等。
+- `sessionBranches(lsRemoteOut, { prefixes = ['claude/', 'worker/'], target, max = 50 }) → [{ branch, sha }]`：解析 `git ls-remote` 的输出（每行 `<sha>\t<引用>`），只留 `refs/heads/` 下、分支名以某个前缀开头、`sha` 是 40 位小写十六进制、分支名不等于 `target` 的。分支名同 `sessionStateProblems` 的分支规则，不合规的去掉。按分支名升序，最多 `max` 个。
+- `sessionStateProblems(state, { branch, target, prefixes = ['claude/', 'worker/'], bindings = {}, allow = null }) → string[]`：返回问题列表（中文），没有问题返回 `[]`。
+  - `state` 不是普通对象 → 只返回 `['状态不是对象']`。
+  - `worker` 不合法 → 问题。规则与第 15.8 节的工位名相同：`/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/`，不含 `..`，不以 `.lock` 结尾。
+  - 分支：必须以某个前缀开头，不等于 `target`，只含 `A-Za-z0-9._/-`，长度不超过 200，不含 `..` 或 `//`，不以 `/` 或 `.lock` 结尾 → 否则问题。
+  - `allow` 是对象时，`allow[worker] !== branch` → 问题（没登记）。`allow` 是对象时不看 `bindings`。
+  - `allow` 不是对象时：`bindings[worker]` 存在且不等于 `branch` → 问题（已绑定在别的分支）；另有别的工位 `w` 满足 `bindings[w] === branch` → 问题（分支已归别的工位）。
+  - `lease` 为 `undefined` 或 `null` 时，不再检查 `lease`。
+  - 否则 `lease` 必须是普通对象；`task` 合法（规则同工位名）；`state` 属于 `claim|running|done|failed|quota`（必填，不给缺省值）；`family` 属于 `FAMILIES`；`tier` 属于 `strong|build|light`；`role` 属于 `test|implement|review`；`state === 'done'` 时 `headSha` 是 40 位小写十六进制。每条不满足的各报一个问题。
+- `sessionAction({ board, worker, tipSha, state }) → { action, task?, reason? }`：总控对一个工位分支当前提交的处理。`claims = board?.claims ?? {}`，`acks = board?.acks ?? {}`，`mine` 是 `claims` 里 `worker` 等于本工位的任务（按任务编号升序）。按顺序判断：
+  1. `acks[worker]?.sha === tipSha` → `{ action: 'skip' }`（已处理过）。
+  2. `lease` 为空：`mine` 非空 → `{ action: 'drop-claim', task: mine[0], reason }`，否则 `{ action: 'idle' }`。
+  3. `mine` 里有不等于 `lease.task` 的任务 → `{ action: 'drop-claim', task: 第一个这样的任务, reason }`。调用方放回该任务后，用更新过的看板再算一次。
+  4. `lease.state === 'claim'`：`claims[task]` 存在且 `worker` 不是本工位 → `{ action: 'reject', task, reason }`（理由里有对方工位名）；存在且是本工位 → `{ action: 'track', task }`；不存在 → `{ action: 'claim', task }`。
+  5. `lease.state === 'running'`：`claims[task]?.worker === worker` → `{ action: 'track', task }`，否则 `{ action: 'reject', task, reason }`。
+  6. `done`、`failed`、`quota`：`claims[task]?.worker === worker` → `{ action: 'settle', task }`，否则 `{ action: 'reject', task, reason }`。
+- `workerStep({ board, worker, tipSha, state, localRunning = [], nowMs, renewMs }) → { action, task? }`：工位每轮该做什么。`lease = state?.lease ?? null`，`ack = board?.acks?.[worker]`，`acked = !!tipSha && ack?.sha === tipSha`。
+  - `lease` 为空 → `{ action: 'plan' }`。
+  - `claim`：没 `acked` → `wait`；`acked`、`ack.verdict === 'accepted'` 且 `board.claims?.[task]?.worker === worker` → `start`；其他情况 → `clear`（被拒，可以在同一轮重新挑任务）。
+  - `running`：`localRunning` 里没有这个任务 → `abandon`（工位重启过，活已丢）；`acked` 且 `ack.verdict` 是 `expired` 或 `rejected` → `abandon`；`nowMs - (state.renewedAt ?? 0) >= renewMs` → `renew`；否则 `wait`。
+  - `done`、`failed`、`quota`：`acked` → `clear`，否则 `wait`。
+  - 返回值除 `plan` 外都带 `task`。`abandon` 表示推空闲状态，由总控放回任务。
+- `integratorRole({ board, me, unackedForMs = null, takeoverAfterMs = 1800000 }) → 'active' | 'standby' | 'takeover'`：`board?.integrator` 为空 → `takeover`；`board.integrator.id === me` → `active`；`unackedForMs` 是数字且 `>= takeoverAfterMs` → `takeover`；否则 `standby`。`unackedForMs` 由调用方按自己的时钟算：取所有通过 `sessionStateProblems` 的工位里，等结论等得最久的那个（`sessionAction` 不是 `skip`、`idle`，也不是 `running` 状态的 `track`），再与“远端 T 上次变化到现在”取较小值。做主的总控在合并时 T 会动，所以它忙着跑门禁时不会被顶替；没人等结论时为 `null`。
+- `boardChanged(prev, next) → boolean`：`prev` 为空时为 `true`；否则把两者去掉顶层 `generatedAt`，再按键名排序（任意深度）序列化后比较，不同为 `true`。数组保持原顺序。
+
+### 16.6 CLI 侧的不变式（端到端验证）
+
+22. 各自分支模式下，总控只推 T，工位只推自己的 S。工位推送一律是快进，没有 `--force`。端到端试跑里，远端用钩子只放行每个推送者自己的分支，并记下全部推送引用来核对。
+23. 看板提交只改 `.eng/board.json`；看板内容没变不提交；工位续约不产生 T 上的提交。
+24. 同一个状态提交只处理一次（`acks` 加上进程内的在办集合）；结果的 `headSha` 必须存在、并且是工位分支当前提交的祖先。
+25. 工位名和分支的绑定写在看板 `workers` 里，第一次见到时写入；所有者登记的 `integration.sessionWorkers` 优先。别的分支冒用已绑定的工位名会被丢弃并记日志。
+26. 同一时间只有一个总控做主（第 16.4 节）；待命的总控不写 `.eng`、不提交、不推送。
+27. 本地机器上，工位和总控都在 Claude Code 沙盒外运行（Mac 用 LaunchAgent），用仓库专用的部署密钥推送；总控在别处做主时，本地会话不在本地 `main` 上写 `eng`（第 13 节“事件日志只有一个写入方”）。

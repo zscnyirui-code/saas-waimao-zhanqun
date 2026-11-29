@@ -2,11 +2,12 @@
 // 多 AI 调度器 CLI（规格 docs/engineering/CONDUCTOR-SPEC.md 第 11、14、15 节）。
 // 调度器本身不调用模型做决定：读任务图 → 选工位 → 派活 → 判结果 → 合并或冷却/重试/失败。
 //
-//   node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] [--for 分钟] | halt | resume | reset <任务>
+//   node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] [--for 分钟] | halt | resume | yield | reset <任务>
 //        [--mode solo|integrator|worker] [--json] [--root 目录]
 //
 // 模式（第 14.1 节）：solo 一台机器包办；integrator 全局一个，发布看板、收结果、合并、写 .eng；
 // worker 每人每账号一个，只认领、干活、推自己的分支（agent/<工位>/<任务>），不写 .eng。
+// leases.mode = branch（第 16 节）：看板是目标分支上的 .eng/board.json，工位只推自己的一个分支（云端会话分支或 worker/<工位>）。
 
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
@@ -57,6 +58,16 @@ import {
   violationAction,
 } from './conductor/safety.mjs'
 import { scanDiff } from './conductor/scan.mjs'
+import {
+  boardChanged,
+  formatSessionState,
+  integratorRole,
+  parseSessionState,
+  sessionAction,
+  sessionBranches,
+  sessionStateProblems,
+  workerStep,
+} from './conductor/session.mjs'
 import { runSupervised } from './conductor/supervise.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -89,13 +100,14 @@ const LOG_FILE = path.join(RUNTIME, 'conductor.log')
 const RUNS_DIR = path.join(RUNTIME, 'runs')
 const HISTORY_FILE = path.join(ROOT, '.eng', 'conductor-history.json')
 const STOP_FILE = path.join(ROOT, '.eng', 'STOP')
+const RUN_PID_FILE = path.join(ROOT, '.eng', 'runtime', 'conductor-run.json')
 const ENG_CLI = path.join(ROOT, 'tools', 'eng', 'cli.mjs')
 const BOARD_REF = 'refs/eng/board'
 const WORKERS_PREFIX = 'refs/eng/workers/'
 // eng render 生成的状态视图：主工作区里它们有改动不算“别人在改代码”
 const GENERATED_VIEWS = new Set(['TASKS.md', 'PROGRESS.md', 'HANDOVER.md', 'BLOCKERS.md', 'docs/TRACEABILITY.md'])
 // eng 与调度器自己写的状态文件（Q9：只忽略这些，.eng 下其他改动照样算主工作区被改）
-const ENG_WRITTEN = new Set(['.eng/events.jsonl', '.eng/state.json', '.eng/project.json', '.eng/conductor-history.json', '.eng/STOP'])
+const ENG_WRITTEN = new Set(['.eng/events.jsonl', '.eng/state.json', '.eng/project.json', '.eng/conductor-history.json', '.eng/STOP', '.eng/board.json'])
 const ENG_WRITTEN_DIRS = ['.eng/evidence/', '.eng/checkpoints/', '.eng/locks/', '.eng/runtime/', '.eng/quarantine/']
 
 // ---------------------------------------------------------------- 凭据：机器人令牌只进调度器自己的 git
@@ -224,7 +236,8 @@ function getConfig() {
       c = applyPlanProfile(c, plan)
       if (c.warning) log(c.warning)
     }
-    if (MODE !== 'solo') c.leases = { ...(c.leases ?? {}), mode: 'git' }
+    // 多工位：refs/eng/* 传输（git，第 14 节）或各自分支传输（branch，第 16 节）
+    if (MODE !== 'solo') c.leases = { ...(c.leases ?? {}), mode: (process.env.CONDUCTOR_LEASES || c.leases?.mode) === 'branch' ? 'branch' : 'git' }
     // 云端会话里没有持久的本机配置文件：单任务墙钟上限可以用环境变量给（分钟）
     const wallMin = Number(process.env.CONDUCTOR_WALL_MIN)
     if (Number.isFinite(wallMin) && wallMin > 0) c.wallMs = wallMin * 60_000
@@ -1269,7 +1282,7 @@ async function settle({ d, task, wt, config, agentId, exec }) {
   // 合并之后的记账、检查点、推送都在合并锁里做（N9）
   const after = (m) => {
     updateHistory(d.taskId, { quotaStreak: 0, mergeRequeues: 0 })
-    if (d.role === 'test') return afterTestAccepted({ d, agentId, merged: m, result, branch: wt.branch })
+    if (d.role === 'test') return afterTestAccepted({ d, agentId, merged: m, result, branch: wt.sessionBranch ?? wt.branch })
     if (d.role === 'implement') return afterImplementMerged({ d, task, agentId, merged: m, result, config })
     return afterReviewMerged({ d, agentId, merged: m, result, config })
   }
@@ -1596,6 +1609,51 @@ function publishHeartbeat(config, running) {
   return r.ok
 }
 
+/** 测试分支名能不能拿来 fetch：git 模式只认 agent/<工位>/<任务>，各自分支模式再认工位分支 */
+function fetchableTestsBranch(b, config) {
+  const v = String(b ?? '')
+  if (/^agent\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(v)) return true
+  return (
+    isBranchMode(config) &&
+    sessionBranches(`${'0'.repeat(40)}\trefs/heads/${v}`, { prefixes: sessionPrefixes(config), target: config.integration?.target ?? 'main' }).length === 1
+  )
+}
+
+/** 工位干一个任务：取基线、建工作区、装依赖、跑模型、扫密钥。两种传输共用；ctx.wt 由调用方清理 */
+async function workOnTask(d, config, task, board, ctx, onRenew) {
+  const remote = config.leases?.remote ?? 'origin'
+  // 基线：看板里的目标提交（各自分支模式下就是取到的目标分支）；实现角色用写测试那次的提交
+  const target = board.target ?? config.integration?.target ?? 'main'
+  git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${target}:refs/conductor/target`])
+  let base = board.targetSha && git(ROOT, ['cat-file', '-e', `${board.targetSha}^{commit}`], { allowFail: true }).ok ? board.targetSha : 'refs/conductor/target'
+  const h = d.history ?? {}
+  if (d.role === 'implement' && h.testsSha) {
+    // 实现必须从锁定测试的提交长出来（或它已在目标分支里）；取不到就交回失败，不退回目标分支（N5）
+    const testsSha = String(h.testsSha)
+    if (!/^[0-9a-f]{40}$/.test(testsSha)) throw new StepError(`看板里 ${d.taskId} 的测试提交不合法`)
+    const merged = () => git(ROOT, ['merge-base', '--is-ancestor', testsSha, 'refs/conductor/target'], { allowFail: true }).ok
+    const have = () => git(ROOT, ['cat-file', '-e', `${testsSha}^{commit}`], { allowFail: true }).ok
+    if (!have() && h.testsBranch && fetchableTestsBranch(h.testsBranch, config))
+      git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${h.testsBranch}:refs/conductor/tests/${d.taskId}`], { allowFail: true })
+    if (!(have() && merged())) {
+      if (!have()) throw new StepError(`${d.taskId} 的测试提交 ${testsSha.slice(0, 10)} 取不到`)
+      base = testsSha
+    }
+  }
+  const wt = ensureWorktree({ root: ROOT, task: d.taskId, actor: WORKER, base, dir: wtBase(config) })
+  ctx.wt = wt
+  if (!(await installDeps(wt.path, config))) log(`${d.taskId}：工作区装依赖失败，工位自行处理`)
+  const exec = await executeAgent({ d, task, wt, config, hist: h, onRenew })
+  poolsAfterRun(d.family, exec, config)
+  log(`结果 ${d.taskId}：${exec.outcome}（退出码 ${exec.run.code}，${Math.round(exec.run.durationMs / 1000)} 秒，约 ${exec.cost.toFixed(3)} 美元）`)
+  const result = exec.result ? { summary: exec.result.summary, tests: exec.result.tests, files: exec.result.files, questions: exec.result.questions } : {}
+  if (exec.outcome !== 'done') return { exec, result }
+  // 推之前先扫一遍新增内容里的密钥（P4）
+  git(wt.path, ['reset', '--hard', '--quiet'])
+  const headSha = gitOut(wt.path, ['rev-parse', 'HEAD'])
+  return { exec, result, headSha, base, leaks: scanChangedForSecrets(wt.path, base, headSha) }
+}
+
 async function runAsWorker(d, config, task, board) {
   const remote = config.leases?.remote ?? 'origin'
   const ttl = config.leases?.ttlMs ?? 15 * 60_000
@@ -1624,59 +1682,675 @@ async function runAsWorker(d, config, task, board) {
     if (!r.ok) log(`交回 ${d.taskId} 的结果失败：租约已不在自己手里（可能已被总控收回）`)
     return r.ok
   }
-  let wt = null
+  const ctx = {}
   try {
-    // 基线：看板里的目标提交；实现角色用写测试那次的提交
-    const target = board.target ?? config.integration?.target ?? 'main'
-    git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${target}:refs/conductor/target`])
-    let base =
-      board.targetSha && git(ROOT, ['cat-file', '-e', `${board.targetSha}^{commit}`], { allowFail: true }).ok ? board.targetSha : 'refs/conductor/target'
-    const h = d.history ?? {}
-    if (d.role === 'implement' && h.testsSha) {
-      // 实现必须从锁定测试的提交长出来（或它已在目标分支里）；取不到就交回失败，不退回目标分支（N5）
-      const testsSha = String(h.testsSha)
-      if (!/^[0-9a-f]{40}$/.test(testsSha)) throw new StepError(`看板里 ${d.taskId} 的测试提交不合法`)
-      const merged = () => git(ROOT, ['merge-base', '--is-ancestor', testsSha, 'refs/conductor/target'], { allowFail: true }).ok
-      const have = () => git(ROOT, ['cat-file', '-e', `${testsSha}^{commit}`], { allowFail: true }).ok
-      if (!have() && h.testsBranch && /^agent\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(String(h.testsBranch)))
-        git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${h.testsBranch}:refs/conductor/tests/${d.taskId}`], { allowFail: true })
-      if (!(have() && merged())) {
-        if (!have()) throw new StepError(`${d.taskId} 的测试提交 ${testsSha.slice(0, 10)} 取不到`)
-        base = testsSha
-      }
-    }
-    wt = ensureWorktree({ root: ROOT, task: d.taskId, actor: WORKER, base, dir: wtBase(config) })
-    if (!(await installDeps(wt.path, config))) log(`${d.taskId}：工作区装依赖失败，工位自行处理`)
-    const exec = await executeAgent({
-      d,
-      task,
-      wt,
-      config,
-      hist: h,
-      onRenew: () => renewLease({ repoDir: ROOT, remote, task: d.taskId, holder: WORKER, nowMs: Date.now(), ttlMs: ttl, extra: { state: 'running' } }),
-    })
-    poolsAfterRun(d.family, exec, config)
-    log(`结果 ${d.taskId}：${exec.outcome}（退出码 ${exec.run.code}，${Math.round(exec.run.durationMs / 1000)} 秒，约 ${exec.cost.toFixed(3)} 美元）`)
-    const result = exec.result ? { summary: exec.result.summary, tests: exec.result.tests, files: exec.result.files, questions: exec.result.questions } : {}
-    if (exec.outcome === 'quota') {
+    const w = await workOnTask(d, config, task, board, ctx, () =>
+      renewLease({ repoDir: ROOT, remote, task: d.taskId, holder: WORKER, nowMs: Date.now(), ttlMs: ttl, extra: { state: 'running' } }),
+    )
+    if (w.exec.outcome === 'quota') {
       const pools = readJson(POOLS_FILE, { pools: {} })
-      return report('quota', { result: { ...result, outcome: 'quota' }, cooldownUntil: pools.pools?.[d.family]?.cooldownUntil ?? null })
+      return report('quota', { result: { ...w.result, outcome: 'quota' }, cooldownUntil: pools.pools?.[d.family]?.cooldownUntil ?? null })
     }
-    if (exec.outcome !== 'done') return report('failed', { result: { ...result, outcome: exec.outcome, code: exec.run.code } })
-    // 推自己的分支（命名空间 agent/<工位>/ 归本工位所有，可以覆盖）；推之前先扫一遍新增内容里的密钥（P4）
-    git(wt.path, ['reset', '--hard', '--quiet'])
-    const headSha = gitOut(wt.path, ['rev-parse', 'HEAD'])
-    const leaks = scanChangedForSecrets(wt.path, base, headSha)
-    if (leaks) return report('failed', { result: { ...result, outcome: 'error', summary: `工位改动里有疑似密钥，没有推送：${modelText(leaks, 300)}` } })
-    const p = git(wt.path, ['push', '--quiet', '--force', remote, `${headSha}:refs/heads/${branch}`], { allowFail: true })
-    if (!p.ok) return report('failed', { result: { ...result, outcome: 'error', summary: `推不上工位分支 ${branch}：${p.err.slice(-200)}` } })
-    report('done', { result: { ...result, outcome: 'done' }, headSha, branch })
+    if (w.exec.outcome !== 'done') return report('failed', { result: { ...w.result, outcome: w.exec.outcome, code: w.exec.run.code } })
+    if (w.leaks) return report('failed', { result: { ...w.result, outcome: 'error', summary: `工位改动里有疑似密钥，没有推送：${modelText(w.leaks, 300)}` } })
+    // 推自己的分支（命名空间 agent/<工位>/ 归本工位所有，可以覆盖）
+    const p = git(ctx.wt.path, ['push', '--quiet', '--force', remote, `${w.headSha}:refs/heads/${branch}`], { allowFail: true })
+    if (!p.ok) return report('failed', { result: { ...w.result, outcome: 'error', summary: `推不上工位分支 ${branch}：${p.err.slice(-200)}` } })
+    report('done', { result: { ...w.result, outcome: 'done' }, headSha: w.headSha, branch })
   } catch (e) {
     log(`派工 ${d.taskId} 出错：${e instanceof StepError ? e.message : (e?.stack ?? e)}`)
     report('failed', { result: { outcome: 'error', summary: modelText(`工位异常：${e?.message ?? String(e)}`, 500) } })
   } finally {
-    if (wt) removeWorktree({ root: ROOT, path: wt.path })
+    if (ctx.wt) removeWorktree({ root: ROOT, path: ctx.wt.path })
   }
+}
+
+// ---------------------------------------------------------------- 各自分支传输（第 16 节，leases.mode === 'branch'）
+// 云端会话只能推自己的那一个分支：看板是目标分支上的 .eng/board.json（总控提交），
+// 工位的认领、续约、结果都是自己分支上的提交（提交说明里的 Conductor-State）。
+const BOARD_FILE = '.eng/board.json'
+const BOARD_STATE_FILES = ['.eng/events.jsonl', '.eng/state.json', '.eng/project.json', '.eng/conductor-history.json']
+const BOARD_MAX = 1024 * 1024
+const isBranchMode = (config) => config?.leases?.mode === 'branch'
+const sessionPrefixes = (config) =>
+  Array.isArray(config.leases?.branchPrefixes) && config.leases.branchPrefixes.length ? config.leases.branchPrefixes : ['claude/', 'worker/']
+// 工位自己的分支：云端会话用平台分配的会话分支，本地机器缺省 worker/<工位名>
+const SELF_BRANCH = process.env.CONDUCTOR_SESSION_BRANCH || (WORKER ? `worker/${WORKER}` : '')
+const CONDUCTOR_IDENT = {
+  GIT_AUTHOR_NAME: 'conductor',
+  GIT_AUTHOR_EMAIL: 'conductor@localhost',
+  GIT_COMMITTER_NAME: 'conductor',
+  GIT_COMMITTER_EMAIL: 'conductor@localhost',
+}
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
+
+/** 本地 git，带额外环境（提交身份） */
+function gitWith(cwd, args, extraEnv) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...LOCAL_GIT_ENV, ...extraEnv } })
+  return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: scrub((r.stderr ?? '').trim()) }
+}
+
+/** 某个提交里的看板；没有、太大或不是 JSON 对象时返回 null */
+function boardAt(rev) {
+  const size = git(ROOT, ['cat-file', '-s', `${rev}:${BOARD_FILE}`], { allowFail: true })
+  if (!size.ok || !(Number(size.out) <= BOARD_MAX)) return null
+  const s = git(ROOT, ['show', `${rev}:${BOARD_FILE}`], { allowFail: true })
+  if (!s.ok) return null
+  try {
+    const b = JSON.parse(s.out)
+    return isObj(b) ? b : null
+  } catch {
+    return null
+  }
+}
+
+/** 工位状态里的额度与能力（与第 14 节心跳同样的内容） */
+function workerFacts(config) {
+  const pools = readJson(POOLS_FILE, { pools: {} })
+  const now = Date.now()
+  return {
+    plan: process.env.CONDUCTOR_PLAN || config.host?.plan || null,
+    families: detectHostFamilies(config),
+    caps: hostCaps(config),
+    pools: Object.fromEntries(FAMILIES.map((f) => [f, { cooldownUntil: pools.pools?.[f]?.cooldownUntil > now ? pools.pools[f].cooldownUntil : null }])),
+  }
+}
+
+// ---------------------------------------------------------------- 工位一侧
+let selfChain = Promise.resolve()
+/** 自己分支的推送串行做：续约与交结果不能同时追加提交 */
+function withSelfLock(fn) {
+  const run = selfChain.then(fn)
+  selfChain = run.catch(() => {})
+  return run
+}
+// 被总控收回、或工位重启后放弃的任务：模型跑完也不交结果
+const abandoned = new Set()
+const clearedLogged = new Set()
+
+/** 远端自己分支的当前提交与状态；分支还不存在时 sha 为 null */
+function readSelf(config) {
+  const remote = config.leases?.remote ?? 'origin'
+  const ref = `refs/heads/${SELF_BRANCH}`
+  const r = git(ROOT, ['ls-remote', remote, ref], { allowFail: true })
+  if (!r.ok) throw new StepError(`读不到自己的工位分支 ${SELF_BRANCH}：${r.err.slice(-200)}`)
+  const has = r.out.split('\n').some((l) => l.split('\t')[1] === ref)
+  if (!has) return { sha: null, state: null }
+  const f = git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+${ref}:refs/conductor/self`], { allowFail: true })
+  if (!f.ok) throw new StepError(`取不回自己的工位分支 ${SELF_BRANCH}：${f.err.slice(-200)}`)
+  const sha = gitOut(ROOT, ['rev-parse', 'refs/conductor/self'])
+  return { sha, state: parseSessionState(git(ROOT, ['log', '-1', '--format=%B', sha], { allowFail: true }).out) }
+}
+
+/** 在自己分支上追加一个状态提交并快进推送（不用 --force）；workSha 是结果提交的第二个父提交 */
+function pushSelfState(config, lease, workSha = null) {
+  const remote = config.leases?.remote ?? 'origin'
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const { sha: tip } = readSelf(config)
+    const parent = tip ?? gitOut(ROOT, ['rev-parse', 'refs/conductor/target'])
+    const tree = gitOut(ROOT, ['rev-parse', `${parent}^{tree}`])
+    const state = { worker: WORKER, ...workerFacts(config), renewedAt: Date.now(), lease: lease ?? null }
+    const c = gitWith(ROOT, ['commit-tree', tree, '-p', parent, ...(workSha ? ['-p', workSha] : []), '-m', formatSessionState(state)], {
+      ...CONDUCTOR_IDENT,
+      GIT_AUTHOR_NAME: `conductor ${WORKER}`,
+    })
+    if (!c.ok) throw new StepError(`写状态提交失败：${c.err.slice(-200)}`)
+    const p = git(ROOT, ['push', '--quiet', remote, `${c.out}:refs/heads/${SELF_BRANCH}`], { allowFail: true })
+    if (p.ok) return { ok: true, sha: c.out, state }
+    log(`推自己的工位分支 ${SELF_BRANCH} 失败（第 ${attempt} 次）：${p.err.slice(-200)}`)
+  }
+  return { ok: false }
+}
+
+const noPlan = () => ({ plan: { dispatch: [], skipped: [], wakeAt: null }, started: [] })
+
+async function sessionWorkerTick(config, { running, inflight }) {
+  const remote = config.leases?.remote ?? 'origin'
+  const target = config.integration?.target ?? 'main'
+  if (!git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${target}:refs/conductor/target`], { allowFail: true }).ok) {
+    log(`取不到目标分支 ${target}`)
+    return noPlan()
+  }
+  const board = boardAt('refs/conductor/target')
+  if (board?.version !== 2) {
+    log(`目标分支 ${target} 上还没有看板（总控没在跑？）`)
+    return noPlan()
+  }
+  return withSelfLock(async () => {
+    const { sha: tipSha, state } = readSelf(config)
+    const ttl = config.leases?.ttlMs ?? 900_000
+    const step = workerStep({
+      board,
+      worker: WORKER,
+      tipSha,
+      state,
+      localRunning: [...running.keys()],
+      nowMs: Date.now(),
+      renewMs: config.leases?.renewMs ?? Math.round(ttl / 3),
+    })
+    const lease = state?.lease ?? null
+    if (step.action === 'wait') return noPlan()
+    if (step.action === 'renew') {
+      pushSelfState(config, { ...lease, state: 'running' })
+      return noPlan()
+    }
+    if (step.action === 'abandon') {
+      if (running.has(step.task)) abandoned.add(step.task)
+      log(`放弃 ${step.task}：${running.has(step.task) ? '总控已收回' : '本工位重启过，活已丢'}，交回空闲状态`)
+      pushSelfState(config, null)
+      return noPlan()
+    }
+    if (step.action === 'start') {
+      const claim = board.claims?.[lease.task] ?? {}
+      const d = {
+        taskId: lease.task,
+        role: lease.role,
+        family: lease.family,
+        tier: lease.tier,
+        model: lease.model,
+        history: isObj(claim.history) ? claim.history : (board.history?.[lease.task] ?? {}),
+      }
+      const r = pushSelfState(config, { ...lease, state: 'running' })
+      if (!r.ok) return noPlan()
+      log(`认领被接受，开工 ${d.taskId} → ${d.family}:${d.tier}（${modelText(d.model, 80)}），角色 ${d.role}`)
+      running.set(d.taskId, { taskId: d.taskId, family: d.family })
+      inflight.add(d.taskId)
+      const task = isObj(claim.task) ? claim.task : (board.ready ?? []).find((t) => t.id === d.taskId)
+      const started = [
+        runAsSessionWorker(d, config, task, board, r.state.lease)
+          .catch((e) => log(`派工 ${d.taskId} 出错：${e?.stack ?? e}`))
+          .finally(() => {
+            running.delete(d.taskId)
+            inflight.delete(d.taskId)
+            abandoned.delete(d.taskId)
+          }),
+      ]
+      return { plan: { dispatch: [d], skipped: [], wakeAt: null }, started }
+    }
+    if (step.action === 'clear' && state?.lease?.state === 'claim') {
+      const ack = board.acks?.[WORKER] ?? {}
+      const why = ack.verdict === 'expired' ? '认领过期，已被总控收回' : `没被接受：${modelText(ack.reason ?? '', 300)}`
+      if (!clearedLogged.has(tipSha)) log(`认领 ${step.task} ${why}`)
+      clearedLogged.add(tipSha)
+    }
+    // plan 或 clear：空闲，挑一个任务申请认领（一个工位一次只做一个）
+    if (isStopped() || running.size > 0) return noPlan()
+    const claimed = new Set(Object.keys(isObj(board.claims) ? board.claims : {}))
+    const ready = (board.ready ?? []).filter((t) => !claimed.has(t.id) && !inflight.has(t.id) && !board.history?.[t.id]?.exhausted)
+    const plan = planTick({
+      ready,
+      running: [],
+      config: { ...config, maxConcurrent: 1 },
+      pools: readJson(POOLS_FILE, { pools: {} }),
+      nowMs: Date.now(),
+      history: board.history ?? {},
+      fanout: board.fanout ?? {},
+      hostCaps: hostCaps(config),
+      hostFamilies: detectHostFamilies(config),
+      stopped: isStopped(),
+    })
+    const d = plan.dispatch[0]
+    if (!d) return { plan, started: [] }
+    const r = pushSelfState(config, { task: d.taskId, state: 'claim', role: d.role, family: d.family, tier: d.tier, model: d.model })
+    if (r.ok) log(`申请认领 ${d.taskId} → ${d.family}:${d.tier}（${d.model}），角色 ${d.role}，等总控接受`)
+    return { plan: { dispatch: [], skipped: plan.skipped, wakeAt: null }, started: [] }
+  })
+}
+
+async function runAsSessionWorker(d, config, task, board, lease) {
+  const ctx = {}
+  const finish = (state, extra = {}, workSha = null) =>
+    withSelfLock(async () => {
+      if (abandoned.has(d.taskId)) return log(`${d.taskId} 已被收回，不交结果`)
+      const { state: now } = readSelf(config)
+      if (now?.lease?.task !== d.taskId || now?.lease?.state !== 'running') return log(`${d.taskId} 已不是自己分支上在做的任务，不交结果`)
+      const r = pushSelfState(config, { ...lease, state, ...extra }, workSha)
+      if (!r.ok) log(`交回 ${d.taskId} 的结果失败：推不上自己的工位分支`)
+    })
+  try {
+    const w = await workOnTask(d, config, task, board, ctx, () => {})
+    if (w.exec.outcome === 'quota') return finish('quota', { result: { ...w.result, outcome: 'quota' } })
+    if (w.exec.outcome !== 'done') return finish('failed', { result: { ...w.result, outcome: w.exec.outcome, code: w.exec.run.code } })
+    if (w.leaks) return finish('failed', { result: { ...w.result, outcome: 'error', summary: `工位改动里有疑似密钥，没有推送：${modelText(w.leaks, 300)}` } })
+    return finish('done', { result: { ...w.result, outcome: 'done' }, headSha: w.headSha }, w.headSha)
+  } catch (e) {
+    log(`派工 ${d.taskId} 出错：${e instanceof StepError ? e.message : (e?.stack ?? e)}`)
+    return finish('failed', { result: { outcome: 'error', summary: modelText(`工位异常：${e?.message ?? String(e)}`, 500) } })
+  } finally {
+    if (ctx.wt) removeWorktree({ root: ROOT, path: ctx.wt.path })
+  }
+}
+
+// ---------------------------------------------------------------- 总控一侧
+// 做主时的协调字段（integrator、epoch、claims、acks、workers）；看板的其余部分每次提交时重算
+let sessionBoard = null
+let sessionRole = null
+// 工位分支 → 最近一次看到的提交、解析出的状态、第一次看到它的时间（按总控自己的时钟，Q7）
+const sessionSeen = new Map()
+// 认领中的任务 → 最近一次看到它的状态提交与时间：过期按观察计时
+const sessionWatch = new Map()
+let remoteTargetSeen = { sha: null, at: Date.now() }
+const loggedOnce = new Set()
+const logOnce = (key, msg) => {
+  if (loggedOnce.has(key)) return
+  loggedOnce.add(key)
+  log(msg)
+}
+
+const coordination = (b) => ({
+  epoch: Number.isInteger(b?.epoch) ? b.epoch : 0,
+  integrator: isObj(b?.integrator) ? b.integrator : null,
+  claims: isObj(b?.claims) ? { ...b.claims } : {},
+  acks: isObj(b?.acks) ? { ...b.acks } : {},
+  workers: isObj(b?.workers) ? { ...b.workers } : {},
+})
+
+/** 看板全文：就绪任务每次重算，协调字段取 sessionBoard */
+function buildSessionBoard(config, inflight) {
+  const target = config.integration?.target ?? 'main'
+  const hist = loadHistory()
+  const claims = sessionBoard.claims
+  const ready = readyTasks(config).filter((t) => !hist[t.id]?.exhausted && !claims[t.id] && !inflight.has(t.id))
+  // 交叉评审默认不上看板（N2、N12）
+  const trustReviews = config.integration?.trustRemoteReviews === true
+  const onBoard = isStopped() ? [] : ready.filter((t) => trustReviews || classifyTask(t, config) !== 'review')
+  const now = Date.now()
+  for (const t of onBoard) boarded.set(t.id, now)
+  for (const [id, at] of boarded) if (at < now - 24 * 3600_000) boarded.delete(id)
+  const base = boardPayload({
+    ready: onBoard,
+    history: Object.fromEntries(onBoard.map((t) => [t.id, boardHistory(hist, t.id)])),
+    fanout: computeFanout(),
+    target,
+    targetSha: null,
+    nowMs: now,
+  })
+  return { ...base, version: 2, ...sessionBoard }
+}
+const boardHistory = (hist, id) => ({ ...historyFor(hist, id), lastSummary: modelText(hist[id]?.lastSummary) })
+const taskSnapshot = (t) => (t ? { id: t.id, title: t.title, kind: t.kind, priority: t.priority, accept: t.accept, status: t.status } : null)
+
+/** 看板变了才提交（只含 .eng/board.json）并推目标分支；在合并锁里调用 */
+function commitBoard(config, inflight, msg) {
+  if (!sessionBoard) return false
+  const next = buildSessionBoard(config, inflight)
+  if (!boardChanged(boardAt('HEAD'), next)) return true
+  assertTargetUnmoved(config)
+  writeJson(path.join(ROOT, BOARD_FILE), next)
+  // 工程状态与看板一起提交：认领、放回这些状态变化总伴随看板变化，接手的总控快进后就能看到（单写入方）
+  const paths = [BOARD_FILE, ...BOARD_STATE_FILES.filter((f) => fs.existsSync(path.join(ROOT, f)))]
+  const add = git(ROOT, ['add', '--', ...paths], { allowFail: true })
+  const c = add.ok ? gitWith(ROOT, ['commit', '--quiet', '--no-verify', '-m', msg, '--', ...paths], CONDUCTOR_IDENT) : add
+  if (!c.ok) {
+    log(`提交看板失败：${c.err.slice(-300)}`)
+    git(ROOT, ['checkout', '--quiet', 'HEAD', '--', BOARD_FILE], { allowFail: true })
+    return false
+  }
+  noteTarget(config)
+  pushTarget(config)
+  return true
+}
+
+/** 扫各工位分支：提交变了才取回、解析 */
+function scanSessions(config) {
+  const remote = config.leases?.remote ?? 'origin'
+  const target = config.integration?.target ?? 'main'
+  const r = git(ROOT, ['ls-remote', '--heads', remote], { allowFail: true })
+  if (!r.ok) {
+    log(`列不出远端分支：${r.err.slice(-200)}`)
+    return []
+  }
+  const now = Date.now()
+  const present = new Set()
+  const out = []
+  for (const { branch, sha } of sessionBranches(r.out, { prefixes: sessionPrefixes(config), target, max: config.leases?.maxSessions ?? 50 })) {
+    present.add(branch)
+    let seen = sessionSeen.get(branch)
+    if (!seen || seen.sha !== sha) {
+      const local = `refs/conductor/sessions/${branch}`
+      if (!git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${branch}:${local}`], { allowFail: true }).ok) continue
+      if (gitOut(ROOT, ['rev-parse', local]) !== sha) continue // 取的时候又变了：下一轮再看
+      seen = { sha, state: parseSessionState(git(ROOT, ['log', '-1', '--format=%B', sha], { allowFail: true }).out), firstSeenAt: now }
+      sessionSeen.set(branch, seen)
+    }
+    if (seen.state) out.push({ branch, ...seen })
+  }
+  for (const b of sessionSeen.keys()) if (!present.has(b)) sessionSeen.delete(b)
+  return out
+}
+
+const sessionProblems = (s, board, config) =>
+  sessionStateProblems(s.state, {
+    branch: s.branch,
+    target: config.integration?.target ?? 'main',
+    prefixes: sessionPrefixes(config),
+    bindings: isObj(board?.workers) ? board.workers : {},
+    allow: isObj(config.integration?.sessionWorkers) ? config.integration.sessionWorkers : null,
+  })
+
+/** 等结论等得最久的时长，与远端目标分支上次变化到现在取较小值（第 16.5 节） */
+function unackedFor(sessions, board, config, now) {
+  let oldest = null
+  for (const s of sessions) {
+    if (sessionProblems(s, board, config).length) continue
+    const a = sessionAction({ board, worker: s.state.worker, tipSha: s.sha, state: s.state })
+    if (a.action === 'skip' || a.action === 'idle' || (a.action === 'track' && s.state.lease?.state === 'running')) continue
+    const waited = now - s.firstSeenAt
+    if (oldest === null || waited > oldest) oldest = waited
+  }
+  return oldest === null ? null : Math.min(oldest, now - remoteTargetSeen.at)
+}
+
+/** 放回一个会话认领（任务回到 to），删掉认领 */
+function releaseSessionClaim(task, to, reason) {
+  const c = sessionBoard.claims[task]
+  if (c) {
+    const agentId = `${c.worker}.${c.family}`
+    const t = taskStatus(task)
+    if (t?.claimed_by === agentId && ['in_progress', 'testing', 'under_review'].includes(t.status))
+      engTry(['task', 'release', task, '--agent', agentId, '--to', to, '--reason', modelText(reason, 300)], 'conductor', '放回任务')
+    delete sessionBoard.claims[task]
+  }
+  sessionWatch.delete(task)
+}
+
+/** 第 16.4 节：接手做总控。本地目标分支必须等于远端或是它的祖先 */
+function takeOver(config, board) {
+  const target = config.integration?.target ?? 'main'
+  const remoteSha = git(ROOT, ['rev-parse', '--verify', '--quiet', 'refs/conductor/remote-target'], { allowFail: true }).out || null
+  const localSha = targetSha(config)
+  if (remoteSha && localSha !== remoteSha) {
+    if (!isAncestor(ROOT, localSha, remoteSha)) {
+      logOnce(`takeover-diverged-${localSha}`, `不接手：本地 ${target} 有没推上去的提交（${String(localSha).slice(0, 10)}），需人工处理`)
+      engTry(
+        ['blocker', 'add', '--title', `调度器总控 ${WORKER} 不能接手：本地 ${target} 与远端分叉`, '--detail', `本地 ${localSha}，远端 ${remoteSha}`],
+        'conductor',
+        '登记阻塞',
+      )
+      return false
+    }
+    assertRootReady(config)
+    // 上一任留下、没随看板提交的工程状态（只有认领续期这类）属于旧任期：丢掉，以远端为准
+    const stale = [...BOARD_STATE_FILES, ...GENERATED_VIEWS].filter((f) => git(ROOT, ['diff', '--quiet', 'HEAD', '--', f], { allowFail: true }).ok === false)
+    if (stale.length) {
+      log(`接手前丢掉本地上一任期没提交的状态文件改动：${stale.join('、')}`)
+      git(ROOT, ['checkout', '--quiet', 'HEAD', '--', ...stale])
+    }
+    git(ROOT, ['merge', '--ff-only', '--quiet', 'refs/conductor/remote-target'])
+    noteTarget(config)
+  }
+  const prev = coordination(boardAt('HEAD') ?? board)
+  const epoch = prev.epoch + 1
+  sessionBoard = { ...prev, epoch, integrator: { id: WORKER, host: HOST, epoch, since: Date.now() } }
+  if (!commitBoard(config, new Set(), `调度器：${WORKER} 接手做总控（第 ${epoch} 任）`)) {
+    sessionBoard = null
+    return false
+  }
+  // 推不上去（别人同时接手）：下一轮按远端看板待命
+  log(`接手做总控（第 ${epoch} 任，主机 ${HOST}）`)
+  return true
+}
+
+async function sessionIntegratorTick(config, { running, inflight }) {
+  const remote = config.integration?.remote ?? 'origin'
+  const target = config.integration?.target ?? 'main'
+  const now = Date.now()
+  let remoteBoard = null
+  if (git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${target}:refs/conductor/remote-target`], { allowFail: true }).ok) {
+    const sha = gitOut(ROOT, ['rev-parse', 'refs/conductor/remote-target'])
+    if (sha !== remoteTargetSeen.sha) remoteTargetSeen = { sha, at: now }
+    remoteBoard = boardAt('refs/conductor/remote-target')
+  }
+  const roleBoard = remoteBoard ?? boardAt('HEAD')
+  const sessions = isTripped() ? [] : scanSessions(config)
+  const role = integratorRole({
+    board: roleBoard,
+    me: WORKER,
+    unackedForMs: unackedFor(sessions, roleBoard, config, now),
+    takeoverAfterMs: config.integration?.takeoverAfterMs ?? 1_800_000,
+  })
+  if (role !== 'active') {
+    if (sessionRole === 'active') {
+      log(`远端看板的总控是 ${modelText(roleBoard?.integrator?.id ?? '无', 80)}：本总控转为待命`)
+      const localSha = targetSha(config)
+      if (remoteTargetSeen.sha && !isAncestor(ROOT, localSha, remoteTargetSeen.sha))
+        engTry(
+          [
+            'blocker',
+            'add',
+            '--title',
+            `调度器总控 ${WORKER} 让位时本地 ${target} 有没推上去的提交`,
+            '--detail',
+            `本地 ${localSha}，远端 ${remoteTargetSeen.sha}`,
+          ],
+          'conductor',
+          '登记阻塞',
+        )
+      sessionBoard = null
+    }
+    sessionRole = role === 'takeover' ? 'standby' : role
+    if (role === 'takeover' && !isStopped() && !isTripped() && inflight.size === 0 && running.size === 0) {
+      if (await withMergeLock(async () => takeOver(config, roleBoard))) sessionRole = 'active'
+    } else
+      logOnce(
+        `standby-${roleBoard?.integrator?.id}-${roleBoard?.integrator?.epoch}`,
+        `待命：现在做主的总控是 ${modelText(roleBoard?.integrator?.id ?? '无', 80)}`,
+      )
+    return noPlan()
+  }
+  if (sessionRole !== 'active' || !sessionBoard) {
+    sessionBoard = coordination(boardAt('HEAD') ?? roleBoard)
+    if (sessionBoard.integrator?.id !== WORKER) {
+      // 远端说是我、本地看板不是：本地落后于远端，不自动跟进（N11）
+      logOnce(`behind-${remoteTargetSeen.sha}`, `远端看板写的总控是本机，但本地 ${target} 的看板不是：本地落后，需人工处理`)
+      sessionBoard = null
+      return noPlan()
+    }
+    sessionRole = 'active'
+  }
+  if (inflight.size === 0) {
+    await withMergeLock(async () => syncTarget(config))
+    if (running.size === 0 && !isStopped()) reconcileReviews(config)
+  }
+  const hist = loadHistory()
+  const readyNow = readyTasks(config)
+  const tasksById = new Map(readyNow.map((t) => [t.id, t]))
+  const boardable = new Set(readyNow.filter((t) => !hist[t.id]?.exhausted).map((t) => t.id))
+  for (const s of sessions) processSession(s, config, inflight, tasksById, boardable)
+  sweepSessionClaims(sessions, config, inflight)
+  await withMergeLock(async () => commitBoard(config, inflight, `调度器：看板（${Object.keys(sessionBoard?.claims ?? {}).length} 项在做）`))
+  return soloTick(config, { running, inflight: new Set([...inflight, ...Object.keys(sessionBoard?.claims ?? {})]) })
+}
+
+/** 认领过期：工位分支的提交 ttl 内没变（按总控自己的时钟观察，Q7），收回任务、写 expired 结论 */
+function sweepSessionClaims(sessions, config, inflight) {
+  if (!sessionBoard) return
+  const ttl = config.leases?.ttlMs ?? 900_000
+  const now = Date.now()
+  for (const [task, c] of Object.entries(sessionBoard.claims)) {
+    if (inflight.has(task)) continue
+    const s = sessions.find((x) => x.branch === c?.branch)
+    const tip = s?.sha ?? null
+    const w = sessionWatch.get(task)
+    if (!w || w.sha !== tip) {
+      sessionWatch.set(task, { sha: tip, at: now })
+      continue
+    }
+    if (now - w.at <= ttl) continue
+    log(`收回 ${task}：工位 ${c.worker} ${Math.round((now - w.at) / 60_000)} 分钟没有新的状态提交`)
+    releaseSessionClaim(task, 'interrupted', `工位 ${c.worker} 的认领过期`)
+    if (tip && s.state?.worker === c.worker) sessionBoard.acks[c.worker] = { sha: tip, task, verdict: 'expired' }
+  }
+}
+
+/** 第 16.3 节：总控处理一个工位分支的当前提交（改 sessionBoard，由调用方提交） */
+function processSession(s, config, inflight, tasksById, boardable) {
+  const { branch, sha, state } = s
+  if (!sessionBoard) return
+  const problems = sessionProblems(s, sessionBoard, config)
+  if (problems.length) {
+    logOnce(`bad-${branch}-${sha}`, `忽略工位分支 ${branch}：${problems.map((p) => modelText(p, 200)).join('；')}`)
+    return
+  }
+  const worker = state.worker
+  if (!isObj(config.integration?.sessionWorkers) && !sessionBoard.workers[worker]) {
+    sessionBoard.workers[worker] = branch
+    log(`绑定工位 ${worker} ↔ 分支 ${branch}`)
+  }
+  const lease = state.lease ?? null
+  const ack = (verdict, task, reason) => {
+    sessionBoard.acks[worker] = { sha, task, verdict, ...(reason ? { reason: modelText(reason, 300) } : {}) }
+  }
+  for (let round = 0; round < 3; round++) {
+    const a = sessionAction({ board: sessionBoard, worker, tipSha: sha, state })
+    if (a.task && inflight.has(a.task)) return // 结果还在落账：等它完
+    const compat = lease
+      ? { task: lease.task, holder: worker, family: lease.family, tier: lease.tier, role: lease.role, model: lease.model, state: 'running' }
+      : null
+    switch (a.action) {
+      case 'skip':
+      case 'idle':
+        return
+      case 'drop-claim':
+        log(`放回 ${a.task}：${modelText(a.reason, 200)}`)
+        releaseSessionClaim(a.task, 'interrupted', a.reason)
+        continue
+      case 'reject':
+        ack('rejected', a.task, a.reason)
+        log(`拒绝工位 ${worker} 的 ${a.task}：${modelText(a.reason, 200)}`)
+        return
+      case 'claim': {
+        const p = vetRemoteLease(compat, lease.task, config, boardable)
+        if (p.length) {
+          ack('rejected', a.task, p.join('；'))
+          log(`拒绝工位 ${worker} 认领 ${a.task}：${p.map((x) => modelText(x, 200)).join('；')}`)
+          return
+        }
+        if (!trackRemote(compat, config)) {
+          ack('rejected', a.task, '任务当前状态不能认领')
+          return
+        }
+        sessionBoard.claims[a.task] = {
+          worker,
+          branch,
+          role: lease.role,
+          family: lease.family,
+          tier: lease.tier,
+          at: Date.now(),
+          task: taskSnapshot(tasksById.get(a.task) ?? taskStatus(a.task)),
+          history: boardHistory(loadHistory(), a.task),
+        }
+        sessionWatch.set(a.task, { sha, at: Date.now() })
+        ack('accepted', a.task)
+        log(`接受工位 ${worker} 认领 ${a.task}（${lease.family}:${lease.tier}，${lease.role}）`)
+        return
+      }
+      case 'track':
+        // 过期由 sweepSessionClaims 按观察计时统一处理（认领被接受后工位没开工也算）
+        if (lease.state === 'claim') ack('accepted', a.task)
+        else trackRemote(compat, config)
+        return
+      case 'settle': {
+        const p = vetRemoteLease(compat, lease.task, config, boardable)
+        if (p.length) {
+          log(`拒绝工位 ${worker} 交回的 ${a.task}：${p.map((x) => modelText(x, 200)).join('；')}`)
+          releaseSessionClaim(a.task, 'ready', '交回的结果没通过总控核对')
+          ack('rejected', a.task, p.join('；'))
+          return
+        }
+        inflight.add(a.task)
+        integrateSession({ worker, branch, sha, lease, config, tasksById })
+          .catch((e) => log(`处理工位 ${worker} 的 ${a.task} 出错：${e?.stack ?? e}`))
+          .then(async (outcome) => {
+            if (outcome === 'hold' || !sessionBoard) return // 绊线：原样留着等人工
+            delete sessionBoard.claims[a.task]
+            sessionWatch.delete(a.task)
+            sessionBoard.acks[worker] = { sha, task: a.task, verdict: outcome === 'error' || outcome === undefined ? 'rejected' : 'settled' }
+            inflight.delete(a.task)
+            await withMergeLock(async () => commitBoard(config, inflight, `调度器：落账 ${a.task}（工位 ${worker}）`))
+          })
+          .catch((e) => log(`落账后提交看板失败：${e?.message ?? e}`))
+          .finally(() => {
+            inflight.delete(a.task)
+            engTry(['render'], 'conductor', '渲染状态视图')
+          })
+        return
+      }
+      default:
+        return
+    }
+  }
+}
+
+/** 取回结果、核对、走第 14、15 节的合并；返回 settle 的结果（'hold' 表示绊线） */
+async function integrateSession({ worker, branch, sha, lease, config, tasksById }) {
+  const agentId = `${worker}.${lease.family}`
+  const localBranch = `agent/${worker}/${lease.task}`
+  const task = tasksById.get(lease.task) ?? taskStatus(lease.task)
+  const d = {
+    taskId: lease.task,
+    role: lease.role,
+    family: lease.family,
+    tier: lease.tier,
+    model: modelText(lease.model, 80),
+    history: historyFor(loadHistory(), lease.task),
+    implementer: lease.role === 'review' ? implementerOfReview(task) : null,
+  }
+  const failedAs = ['timeout', 'stalled', 'error'].includes(lease.result?.outcome) ? lease.result.outcome : 'error'
+  const exec = {
+    outcome: lease.state === 'done' ? 'done' : lease.state === 'quota' ? 'quota' : failedAs,
+    result: cleanResult({ ...(isObj(lease.result) ? lease.result : {}), status: 'done' }),
+  }
+  let wt = { path: null, branch: localBranch, sessionBranch: branch }
+  try {
+    if (exec.outcome === 'done') {
+      // 结果提交必须在工位分支上（是状态提交的祖先），核对完才动本地分支（N10）
+      const head = lease.headSha
+      if (!git(ROOT, ['cat-file', '-e', `${head}^{commit}`], { allowFail: true }).ok)
+        throw new StepError(`工位分支 ${branch} 里没有报的结果提交 ${head.slice(0, 10)}`)
+      if (!isAncestor(ROOT, head, sha)) throw new StepError(`结果提交 ${head.slice(0, 10)} 不在工位分支 ${branch} 上`)
+      git(ROOT, ['branch', '-f', localBranch, head])
+      const dir = path.join(wtBase(config), '_incoming', worker)
+      const wtPath = path.join(dir, lease.task)
+      if (fs.existsSync(wtPath)) removeWorktree({ root: ROOT, path: wtPath })
+      wt = { ...ensureWorktree({ root: ROOT, task: lease.task, actor: worker, base: head, dir }), sessionBranch: branch }
+      if (wt.branch !== localBranch) throw new StepError(`工位分支名不合约定：${localBranch}`)
+    }
+    log(`收到工位 ${worker} 的结果 ${lease.task}（${lease.family}:${lease.tier}，${lease.role}）：${exec.outcome}`)
+    // settle 成功时没有返回值：这里统一成 settled，异常与核对失败是 error，绊线是 hold
+    return (await settle({ d, task, wt, config, agentId, exec })) === 'hold' ? 'hold' : 'settled'
+  } catch (e) {
+    log(`处理工位 ${worker} 的结果 ${lease.task} 出错：${e instanceof StepError ? e.message : (e?.stack ?? e)}`)
+    if (isTripped()) return 'hold'
+    settleFailure({ d, agentId, kind: 'reject', outcome: 'error', reason: e?.message ?? String(e), result: exec.result, config, branch: localBranch })
+    return 'error'
+  } finally {
+    if (wt?.path && fs.existsSync(wt.path)) removeWorktree({ root: ROOT, path: wt.path })
+  }
+}
+
+/** 第 16.4 节：做主的总控让位（先 halt 等调度器退出再用） */
+async function yieldIntegrator() {
+  const config = getConfig()
+  if (!isBranchMode(config)) throw new StepError('只有各自分支模式（leases.mode = branch）才有让位')
+  const pid = readJson(RUN_PID_FILE, null)?.pid
+  if (pid && pid !== process.pid) {
+    try {
+      process.kill(pid, 0)
+      throw new StepError(`调度器还在运行（进程 ${pid}）：先 halt，等它退出再让位`)
+    } catch (e) {
+      if (e instanceof StepError) throw e
+    }
+  }
+  assertRootReady(config)
+  noteTarget(config)
+  return withMergeLock(async () => {
+    const b = boardAt('HEAD')
+    if (b?.integrator?.id !== WORKER) return `本总控（${WORKER}）没在做主，不用让位`
+    sessionBoard = { ...coordination(b), integrator: null }
+    if (!commitBoard(config, new Set(), `调度器：${WORKER} 让出总控`)) throw new StepError('提交看板失败')
+    return '已让出总控：下一个以 integrator 模式运行的总控（待命的或新启动的）会在它的下一轮接手'
+  })
 }
 
 // ---------------------------------------------------------------- 一轮
@@ -1872,12 +2546,21 @@ async function workerTick(config, { running, inflight }) {
 }
 
 function tickFor(mode) {
-  return mode === 'worker' ? workerTick : mode === 'integrator' ? integratorTick : soloTick
+  if (mode === 'worker') return (cfg, st) => (isBranchMode(cfg) ? sessionWorkerTick(cfg, st) : workerTick(cfg, st))
+  if (mode === 'integrator') return (cfg, st) => (isBranchMode(cfg) ? sessionIntegratorTick(cfg, st) : integratorTick(cfg, st))
+  return soloTick
 }
 
 function preflight(config) {
   if (MODE === 'worker') {
     if (!process.env.CONDUCTOR_WORKER) throw new StepError('工位模式必须设 CONDUCTOR_WORKER（例如 shaoyi-cloud-claude1）')
+    if (isBranchMode(config)) {
+      const target = config.integration?.target ?? 'main'
+      if (sessionBranches(`${'0'.repeat(40)}\trefs/heads/${SELF_BRANCH}`, { prefixes: sessionPrefixes(config), target }).length !== 1)
+        throw new StepError(
+          `各自分支模式的工位分支 ${JSON.stringify(SELF_BRANCH)} 不合规：云端会话设 CONDUCTOR_SESSION_BRANCH 为本会话分配的分支，本地机器缺省用 worker/<工位名>；前缀要在 ${sessionPrefixes(config).join('、')} 里，且不能是目标分支 ${target}`,
+        )
+    }
   } else assertRootReady(config)
 }
 
@@ -1892,6 +2575,10 @@ async function runLoop(intervalSec, forMinutes) {
     `调度器启动（主机 ${HOST}，能力 ${hostCaps(config0).join(',')}，家族 ${detectHostFamilies(config0).join(',') || '无'}，档位 ${process.env.CONDUCTOR_PLAN || config0.host?.plan || '未声明'}）`,
   )
   const tickFn = tickFor(MODE)
+  writeJson(RUN_PID_FILE, { pid: process.pid, at: Date.now(), mode: MODE })
+  process.on('exit', () => {
+    if (readJson(RUN_PID_FILE, null)?.pid === process.pid) fs.rmSync(RUN_PID_FILE, { force: true })
+  })
   for (;;) {
     let sleepMs = intervalSec * 1000
     try {
@@ -1902,11 +2589,13 @@ async function runLoop(intervalSec, forMinutes) {
       }
       if (isStopped() && running.size === 0 && inflight.size === 0) {
         log(draining ? '时长到了，已无在跑任务，退出（重新启动即可接着干）' : '看到 STOP，已无在跑任务，退出')
-        if (MODE === 'worker') publishHeartbeat(getConfig(), running)
+        if (MODE === 'worker' && !isBranchMode(getConfig())) publishHeartbeat(getConfig(), running)
+        if (readJson(RUN_PID_FILE, null)?.pid === process.pid) fs.rmSync(RUN_PID_FILE, { force: true })
         return
       }
       const cfg = getConfig()
-      if (MODE !== 'worker' && running.size === 0 && inflight.size === 0 && !isStopped()) reconcileReviews(cfg)
+      // 各自分支模式下只有做主的总控写 .eng（补登评审在它的一轮里做）
+      if (MODE !== 'worker' && !isBranchMode(cfg) && running.size === 0 && inflight.size === 0 && !isStopped()) reconcileReviews(cfg)
       const { plan } = await tickFn(cfg, { running, inflight })
       if (plan.dispatch.length === 0 && running.size === 0 && plan.wakeAt) {
         sleepMs = Math.max(sleepMs, Math.min(plan.wakeAt - Date.now(), 30 * 60_000))
@@ -1953,7 +2642,28 @@ function status() {
       .filter(([, h]) => h?.exhausted)
       .map(([id]) => id),
   }
-  if (MODE !== 'solo' || flag('--remote')) {
+  if (MODE !== 'solo' && isBranchMode(config)) {
+    const remote = config.leases?.remote ?? 'origin'
+    const target = config.integration?.target ?? 'main'
+    git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${target}:refs/conductor/target`], { allowFail: true })
+    const b = boardAt('refs/conductor/target') ?? boardAt(target)
+    out.integrator = b?.integrator ?? null
+    out.leases = Object.entries(isObj(b?.claims) ? b.claims : {}).map(([task, c]) => ({
+      task,
+      holder: c.worker,
+      state: 'claimed',
+      family: c.family,
+      role: c.role,
+    }))
+    out.workers = Object.entries(isObj(b?.workers) ? b.workers : {}).map(([worker, branch]) => ({
+      worker,
+      branch,
+      plan: null,
+      families: [],
+      running: Object.keys(b.claims ?? {}).filter((t) => b.claims[t]?.worker === worker),
+    }))
+    if (MODE === 'worker') out.selfBranch = SELF_BRANCH
+  } else if (MODE !== 'solo' || flag('--remote')) {
     const remote = config.leases?.remote ?? 'origin'
     out.leases = listLeases({ repoDir: ROOT, remote }).map((l) => ({
       task: l.task,
@@ -1986,7 +2696,7 @@ const humanPlan = (p) =>
   ].join('\n')
 
 const USAGE =
-  '用法：node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] [--for 分钟] | halt | resume | reset <任务>  [--mode solo|integrator|worker] [--json] [--root 目录]'
+  '用法：node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] [--for 分钟] | halt | resume | yield | reset <任务>  [--mode solo|integrator|worker] [--json] [--root 目录]'
 
 try {
   switch (cmd) {
@@ -2026,7 +2736,7 @@ try {
       if (Number.isInteger(max)) config.maxConcurrent = max
       if (!dryRun && MODE !== 'worker') {
         noteTarget(config)
-        reconcileReviews(config)
+        if (!isBranchMode(config)) reconcileReviews(config)
       }
       const fn = dryRun ? soloTick : tickFor(MODE)
       const { plan, started } = await fn(config, { running, inflight, dryRun })
@@ -2042,6 +2752,9 @@ try {
     case 'halt':
       fs.writeFileSync(STOP_FILE, `${new Date().toISOString()} 一键停\n`)
       console.log('已写 .eng/STOP：调度器不再派新任务，在跑的任务结束后退出')
+      break
+    case 'yield':
+      console.log(await yieldIntegrator())
       break
     case 'resume':
       fs.rmSync(STOP_FILE, { force: true })

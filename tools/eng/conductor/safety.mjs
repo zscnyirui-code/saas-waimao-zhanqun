@@ -131,7 +131,7 @@ export function parseVerdict(text) {
 
 // ---------------------------------------------------------------- 15.5 合并前的路径检查
 
-const STATE_FILES = new Set(['.eng/events.jsonl', '.eng/state.json', '.eng/project.json', '.eng/conductor-history.json', '.eng/STOP'])
+const STATE_FILES = new Set(['.eng/events.jsonl', '.eng/state.json', '.eng/project.json', '.eng/conductor-history.json', '.eng/STOP', '.eng/board.json'])
 const STATE_DIRS = ['.eng/checkpoints/', '.eng/evidence/', '.eng/runtime/']
 const GATE_FILES = new Set([
   'package.json',

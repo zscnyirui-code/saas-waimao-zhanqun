@@ -2698,7 +2698,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "5e8a58555dfad13026d72f10a71e41a8e6e70fdbadb1cac21a3c95a4260ef6d3",
+  "head": "042a078ac72509c6c3a794cba7318d872eafd4642ee3be9f14b80229bc3c50dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17515,7 +17515,7 @@
     }
   },
   "schema": 1,
-  "seq": 2904,
+  "seq": 2907,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18206,6 +18206,29 @@
       "status": "passed",
       "title": "云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动",
       "updated_at": "2026-11-29T14:36:32.404Z"
+    },
+    "ENG-14": {
+      "accept": "规格 CONDUCTOR-SPEC 第 16 节：session.mjs 纯函数有独立锁定测试且全过；端到端试跑在只放行各自分支的远端上跑通认领、续约、结果、过期、拒绝与总控顶替；第 15 节全部核对照样生效",
+      "attempts": 1,
+      "claimed_by": "claude-thread-8qwfrx",
+      "created_at": "2026-11-29T14:55:00.937Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-14",
+      "in_progress_since": "2026-11-29T14:55:07.116Z",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "所有者 2026-11-29 14:50Z 在决策卡选“改走各自会话分支”，并要求本地机器也接入、可顶替总控。承接 ENG-13（passed，等 XR-ENG-13）。规格：CONDUCTOR-SPEC 第 16 节。",
+          "ts": "2026-11-29T14:55:07.229Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控",
+      "updated_at": "2026-11-29T14:55:07.229Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
