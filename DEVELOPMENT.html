@@ -10,6 +10,25 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：多 AI 调度器 conductor（ENG-13）v1.4，经三轮安全复审，等交叉评审</h3>
+      <p><strong>做了什么：</strong>按所有者批准的“云端为主、本地为辅”方案，写了 <a href="tools/eng/conductor.mjs">tools/eng/conductor.mjs</a> 与 <code>tools/eng/conductor/*.mjs</code>（规格 <a href="docs/engineering/CONDUCTOR-SPEC.md">CONDUCTOR-SPEC.md</a>）。三种模式：单机 solo；全局一个总控 integrator，发布看板、核对与合并、写 <code>.eng</code>；每人每账号一个工位 worker，在自己的 Claude Code 云端会话里认领、干活、推 <code>agent/&lt;工位&gt;/&lt;任务&gt;</code> 分支。交接全放在 GitHub 的 <code>refs/eng/board</code>、<code>refs/eng/leases/*</code>、<code>refs/eng/workers/*</code> 上。路由守住“测试作者、实现者、评审者三方分离”和“DeepSeek 不碰安全面与评审”，额度用完只冷却、等重置，不换账号。工位接入步骤见 <a href="docs/engineering/CONDUCTOR-WORKERS.md">CONDUCTOR-WORKERS.md</a>。</p>
+      <p><strong>安全：</strong>独立安全审查做了三轮，第二轮 N1–N12、第三轮 C1–C6 里能用代码修的都已修好（规格 15.5–15.9）。主要措施：</p>
+      <ul>
+        <li>合并的是检查过的那个提交本身。</li>
+        <li>总控按自己的记录重算角色、按路由硬规则核对工位自报的家族，远端交回的交叉评审暂不接受。</li>
+        <li>先检查、后装依赖，装依赖一律 <code>--ignore-scripts</code>。</li>
+        <li>锁定测试从可信提交读，别的任务的锁定测试谁都不能改。</li>
+        <li>改了依赖、测试配置、门禁、模型配置、<code>.gitattributes</code>，或者导入时退出进程的分支，一律转人工。</li>
+        <li>门禁或工位改了主工作区就触发绊线：写 STOP 并登记阻塞。</li>
+      </ul>
+      <p><strong>证据：</strong><code>eng13-*</code> 锁定测试 370 条全部通过（<a href=".eng/evidence/TR-000131.log">TR-000131</a>；其中 77 条由独立测试作者按 15.8、15.9 节先写），<code>test:eng</code> 929 条通过、0 失败（<a href=".eng/evidence/TR-000132.log">TR-000132</a>），门禁测试、规范检查、密钥扫描通过（<a href=".eng/evidence/TR-000133.log">TR-000133</a>）。端到端用本地裸仓库模拟 GitHub，一总控两工位走完“写测试 → 实现 → 交叉评审 → completed”，23 个攻击场景都按预期拦下。真实模型只用 Claude Haiku 跑过两个小任务。</p>
+      <p><strong>还没做的：</strong></p>
+      <ul>
+        <li>交叉评审登记为 <code>XR-ENG-13</code>，须 Gemini 或 Codex 认领；评审通过前 ENG-13 停在 <code>passed</code>。</li>
+        <li>两项要靠部署来防，等所有者决定：工位、门禁与总控是同一系统用户（云端容器里都是 root）；共用机器人令牌时，看板与租约没有签名。</li>
+      </ul>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：会话注入加文件级动态（ENG-12）；接手 Gemini 的 FRZ-04</h3>
       <p><strong>ENG-12：</strong>Claude 与 Gemini 两侧的会话注入都多了「[文件动态 · 自动生成]」段：未提交改动（哪些文件正在被改、状态与最后修改时间，排除 <code>.eng/</code> 与生成视图）、任务锁（持有者、心跳、是否有效，口径与工程 CLI 的 lockIsLive 一致）、最近 5 次提交（按 <code>Eng-Actor</code> 署名列出谁改了哪些文件）。所有 AI 共用一个工作区，动手改文件前就能看到别人正在改什么，不需要推送和合并。实现见 <a href="tools/eng/lib/handoff-files.mjs">tools/eng/lib/handoff-files.mjs</a>：git 三次调用共用 1.2 秒预算、用 <code>--no-optional-locks</code> 不写索引、控制字符替换成「?」防伪造、每行限长且每项完整。独立验收测试 60/60（<a href=".eng/evidence/TR-000129.log">TR-000129</a>，含审查后补的 22 条回归用例），统一验收 76/76（<a href=".eng/evidence/TR-000130.log">TR-000130</a>，跳过受 FRZ-04 未完成测试影响的 test:db、test:migration-auditor）。</p>
       <p><strong>FRZ-04 接手：</strong>所有者告知 Gemini 额度耗尽后由 Claude 接手；接手前保全快照 <code>refs/eng/wip/CP-000181</code>。已完成 core 按 R-062/R-090 补常量与 <code>0007_core_mirror.sql</code>（由 core 生成，core-alignment 9/9）；独立测试作者补齐并锁定其余验收测试，并按负责人裁定修正 Gemini 测试里的错误。整合迁移与按段修正进行中（尚未提交）。</p>

@@ -2,14 +2,15 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-11-28 · 所有者指示：暂停新 PKG 批次，先打通关键路径
+## 2026-11-29 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多 AI 调度器（ENG-13）已就绪
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
 - **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
 - **已收口**：`FRZ-08`、`ENG-11`、`ENG-01..04, ENG-06..08`、`FRZ-03`（证据 TR-000105..124）。本机仓库已自动同步到 GitHub 私有仓库（部署密钥，见 docs/ENVIRONMENT.md）。
 - **FRZ-04（2026-11-28 起由 Claude 接手，Gemini 额度耗尽）**：已完成 core 按 R-062/R-090 改常量、`0007_core_mirror.sql`（由 `packages/db/scripts/gen-core-mirror.ts` 生成，core-alignment 9/9）。**验收测试已全部写完并锁定**：`.eng/test-locks/locks-frz04-tests.json`（21 个文件），裁定与待办清单在 `task show FRZ-04` 最后两条备注。**下一步：实现**，依次 0945/0946/0950 → 0955 → 0100..0940 按段修正 → 0960/0965/0970 → db/src，再三引擎收口。半成品未提交（单独提交 0007 会让旧版 migration-auditor 测试变红），已保全在 `refs/eng/wip/CP-000192`。
 - **ENG-12（文件级动态注入）已收口**：两侧注入都带「[文件动态 · 自动生成]」段（未提交改动、任务锁、最近提交），动手改文件前先看它（TR-000129/130）。
-- **禁忌**：`FRZ-04` 合拢前不重启 `stack`（它会把全部迁移自动应用到 `.data/pg` 真库）；未接真库或 UI 的功能点不标 `verified`。AGENTS.md 的“双池耗尽换新账号”与 CLAUDE.md 的“不换账户”冲突，待所有者裁定。
+- **调度器 ENG-13（v1.4，passed，等 `XR-ENG-13` 由 Gemini 或 Codex 评审）**：`node tools/eng/conductor.mjs status|run --mode solo|integrator|worker`。规格见 [CONDUCTOR-SPEC.md](docs/engineering/CONDUCTOR-SPEC.md)，工位接入见 [CONDUCTOR-WORKERS.md](docs/engineering/CONDUCTOR-WORKERS.md)。总控运行期间不要在它的主工作区里改文件（会触发绊线、写 STOP）；内容以“绊线”开头的 `.eng/STOP` 要人工核对后再删。
+- **禁忌**：`FRZ-04` 合拢前不重启 `stack`（它会把全部迁移自动应用到 `.data/pg` 真库）；未接真库或 UI 的功能点不标 `verified`。额度用完一律等重置、不换账号（所有者 2026-11-29 裁定，覆盖 AGENTS.md 的旧说法）。
 - **数字只看** `node tools/eng/cli.mjs status` 和 [TRACEABILITY.md](docs/TRACEABILITY.md)，其他文档里手写的进度数字不作数。
 - 本区段来自所有者指示：后续更新交接时保留“暂停新 PKG 批次”这一条，直到所有者撤销；区段控制在 15 行以内。
 
@@ -106,6 +107,7 @@
 | M-J3 | P0 | 模块 J3 测试与质量门禁（R1，0 个功能点） | docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
 | XR-ENG-12 | P0 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12 |
 | XR-FRZ-08 | P0 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08 |
+| XR-ENG-13 | P1 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-13-cross-review.md，覆盖 J2-04 六维，重点看 CONDUCTOR-SPEC 第 14、15 节与三轮安全复审的修复；collab.mjs verify-review 通过；高、中级发现重开 ENG-13 |
 | ENG-10 | P2 | Figma 项目文件、设计令牌与状态登记 | Figma 文件已建并登记；令牌以代码为准同步；恢复流程能重新识别 |
 
 ### 恢复指令

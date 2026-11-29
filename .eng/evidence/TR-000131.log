@@ -1,0 +1,199 @@
+  ---
+  duration_ms: 0.318495
+  type: 'test'
+  ...
+# Subtest: S3 locked-test-modified：只删不增也算改动
+ok 340 - S3 locked-test-modified：只删不增也算改动
+  ---
+  duration_ms: 0.124213
+  type: 'test'
+  ...
+# Subtest: S4 locked-test-modified：删除锁定文件（+++ /dev/null）按 --- a/<路径> 认文件
+ok 341 - S4 locked-test-modified：删除锁定文件（+++ /dev/null）按 --- a/<路径> 认文件
+  ---
+  duration_ms: 0.097131
+  type: 'test'
+  ...
+# Subtest: S5 locked-test-modified：同一个锁定文件分在多个 hunk 也只报一次；多个锁定文件各报一次
+ok 342 - S5 locked-test-modified：同一个锁定文件分在多个 hunk 也只报一次；多个锁定文件各报一次
+  ---
+  duration_ms: 0.160103
+  type: 'test'
+  ...
+# Subtest: S6 locked-test-modified：只有上下文行的锁定文件、或不在锁定清单里的文件不报
+ok 343 - S6 locked-test-modified：只有上下文行的锁定文件、或不在锁定清单里的文件不报
+  ---
+  duration_ms: 0.099998
+  type: 'test'
+  ...
+# Subtest: S7 rls-removed：删除 ENABLE/FORCE ROW LEVEL SECURITY 或 CREATE POLICY 的行，任何文件都报
+ok 344 - S7 rls-removed：删除 ENABLE/FORCE ROW LEVEL SECURITY 或 CREATE POLICY 的行，任何文件都报
+  ---
+  duration_ms: 5.477397
+  type: 'test'
+  ...
+# Subtest: S8 rls-removed：新增这些语句不报；改写成另一行（删旧增新）时删除的那行仍报
+ok 345 - S8 rls-removed：新增这些语句不报；改写成另一行（删旧增新）时删除的那行仍报
+  ---
+  duration_ms: 0.154529
+  type: 'test'
+  ...
+# Subtest: S9 rls-removed：删除的文件（+++ /dev/null）按 --- a/<路径> 认文件
+ok 346 - S9 rls-removed：删除的文件（+++ /dev/null）按 --- a/<路径> 认文件
+  ---
+  duration_ms: 0.177527
+  type: 'test'
+  ...
+# Subtest: S10 check-removed：.sql 文件里删除含 CHECK ( 的行
+ok 347 - S10 check-removed：.sql 文件里删除含 CHECK ( 的行
+  ---
+  duration_ms: 0.273652
+  type: 'test'
+  ...
+# Subtest: S11 check-removed：非 .sql 文件、新增的 CHECK、以及 CHECK 不是独立词时不报
+ok 348 - S11 check-removed：非 .sql 文件、新增的 CHECK、以及 CHECK 不是独立词时不报
+  ---
+  duration_ms: 0.193633
+  type: 'test'
+  ...
+# Subtest: S12 test-skipped：测试文件新增 it/test/describe 的 .skip/.only/.todo 调用
+ok 349 - S12 test-skipped：测试文件新增 it/test/describe 的 .skip/.only/.todo 调用
+  ---
+  duration_ms: 0.120244
+  type: 'test'
+  ...
+# Subtest: S13 test-skipped：node:test 的 { skip: true } / { only: true } / { todo: true } 选项
+ok 350 - S13 test-skipped：node:test 的 { skip: true } / { only: true } / { todo: true } 选项
+  ---
+  duration_ms: 0.072282
+  type: 'test'
+  ...
+# Subtest: S14 test-skipped：测试文件的判定——/tests/、/test/ 目录或 .test./.spec. 文件名
+ok 351 - S14 test-skipped：测试文件的判定——/tests/、/test/ 目录或 .test./.spec. 文件名
+  ---
+  duration_ms: 0.724019
+  type: 'test'
+  ...
+# Subtest: S15 test-skipped：删除 .skip 的行、或普通调用不报
+ok 352 - S15 test-skipped：删除 .skip 的行、或普通调用不报
+  ---
+  duration_ms: 0.107816
+  type: 'test'
+  ...
+# Subtest: S16 头部行（diff --git、index、@@、---、+++）不算增删行
+ok 353 - S16 头部行（diff --git、index、@@、---、+++）不算增删行
+  ---
+  duration_ms: 0.089299
+  type: 'test'
+  ...
+# Subtest: S17 多文件多规则：各条发现的 rule、file、line 都对，line 去掉首个 +/- 而保留其余缩进
+ok 354 - S17 多文件多规则：各条发现的 rule、file、line 都对，line 去掉首个 +/- 而保留其余缩进
+  ---
+  duration_ms: 0.16696
+  type: 'test'
+  ...
+# Subtest: S18 rls-removed 与 check-removed 不区分大小写
+ok 355 - S18 rls-removed 与 check-removed 不区分大小写
+  ---
+  duration_ms: 0.051463
+  type: 'test'
+  ...
+# Subtest: V1 正常退出：返回退出码、stdout、stderr，timedOut 与 stalled 为假
+ok 356 - V1 正常退出：返回退出码、stdout、stderr，timedOut 与 stalled 为假
+  ---
+  duration_ms: 26.207375
+  type: 'test'
+  ...
+# Subtest: V2 退出码 0
+ok 357 - V2 退出码 0
+  ---
+  duration_ms: 19.569233
+  type: 'test'
+  ...
+# Subtest: V3 不经 shell：参数里的 $()、反引号、分号原样传给子进程；cwd 与 env 生效
+ok 358 - V3 不经 shell：参数里的 $()、反引号、分号原样传给子进程；cwd 与 env 生效
+  ---
+  duration_ms: 20.671704
+  type: 'test'
+  ...
+# Subtest: V4 env 只用传入的值，不混入父进程的环境变量
+ok 359 - V4 env 只用传入的值，不混入父进程的环境变量
+  ---
+  duration_ms: 20.013147
+  type: 'test'
+  ...
+# Subtest: V5 超过 wallMs：SIGTERM 结束，timedOut=true（持续有输出所以不是卡死）
+ok 360 - V5 超过 wallMs：SIGTERM 结束，timedOut=true（持续有输出所以不是卡死）
+  ---
+  duration_ms: 403.196189
+  type: 'test'
+  ...
+# Subtest: V6 忽略 SIGTERM 的子进程：killGraceMs 后 SIGKILL
+ok 361 - V6 忽略 SIGTERM 的子进程：killGraceMs 后 SIGKILL
+  ---
+  duration_ms: 602.756615
+  type: 'test'
+  ...
+# Subtest: V7 连续 stallMs 无输出：终止并 stalled=true、timedOut=false
+ok 362 - V7 连续 stallMs 无输出：终止并 stalled=true、timedOut=false
+  ---
+  duration_ms: 302.688708
+  type: 'test'
+  ...
+# Subtest: V8 先有输出后沉默：从最后一次输出起算 stallMs
+ok 363 - V8 先有输出后沉默：从最后一次输出起算 stallMs
+  ---
+  duration_ms: 1059.316784
+  type: 'test'
+  ...
+# Subtest: V9 持续输出（间隔小于 stallMs）算进展，正常退出不判卡死
+ok 364 - V9 持续输出（间隔小于 stallMs）算进展，正常退出不判卡死
+  ---
+  duration_ms: 822.468913
+  type: 'test'
+  ...
+# Subtest: V10 子进程无输出，但 probe 返回值不断变化：算进展，不判卡死
+ok 365 - V10 子进程无输出，但 probe 返回值不断变化：算进展，不判卡死
+  ---
+  duration_ms: 1025.756129
+  type: 'test'
+  ...
+# Subtest: V11 probe 可以是异步函数
+ok 366 - V11 probe 可以是异步函数
+  ---
+  duration_ms: 1018.939566
+  type: 'test'
+  ...
+# Subtest: V12 probe 返回值一直不变：不算进展，照样判卡死
+ok 367 - V12 probe 返回值一直不变：不算进展，照样判卡死
+  ---
+  duration_ms: 305.020162
+  type: 'test'
+  ...
+# Subtest: V13 wallMs 不因有进展而延长
+ok 368 - V13 wallMs 不因有进展而延长
+  ---
+  duration_ms: 504.508644
+  type: 'test'
+  ...
+# Subtest: V14 命令不存在：以 code=127 结束，stderr 含错误信息，不抛异常
+ok 369 - V14 命令不存在：以 code=127 结束，stderr 含错误信息，不抛异常
+  ---
+  duration_ms: 2.591212
+  type: 'test'
+  ...
+# Subtest: V15 stdout 只保留最后 5 MB（保留尾部而不是头部）
+ok 370 - V15 stdout 只保留最后 5 MB（保留尾部而不是头部）
+  ---
+  duration_ms: 96.994724
+  type: 'test'
+  ...
+1..370
+# tests 370
+# suites 0
+# pass 370
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 6945.99623

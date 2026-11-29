@@ -8,10 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 66 |
-| 就绪 | 5 |
+| 就绪 | 6 |
 | 进行中 | 1 |
 | 已中断 | 1 |
 | 外部阻塞 | 1 |
+| 已通过 | 1 |
 | 已完成 | 53 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 116。
@@ -35,6 +36,9 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000133 | 2026-11-29T14:36:13.122Z | ENG-13 | gates-lint-secrets | pass | sh -c "pnpm test:gates && pnpm lint && pnpm gate:secrets" |
+| TR-000132 | 2026-11-29T14:35:57.470Z | ENG-13 | test-eng | pass | pnpm test:eng |
+| TR-000131 | 2026-11-29T14:34:18.775Z | ENG-13 | eng13-conductor | pass | node --test tools/eng/tests/eng13-*.test.mjs |
 | TR-000130 | 2026-11-29T05:27:53.287Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
 | TR-000129 | 2026-11-29T05:22:22.849Z | ENG-12 | eng12-file-activity-r2 | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
 | TR-000128 | 2026-11-29T00:18:28.364Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
@@ -42,7 +46,4 @@
 | TR-000126 | 2026-11-28T21:03:34.714Z | ENG-12 | test:eng | pass | pnpm test:eng |
 | TR-000125 | 2026-11-28T21:01:39.144Z | ENG-12 | eng12-file-activity | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
 | TR-000124 | 2026-11-28T20:04:38.285Z | FRZ-03 | accept | pass | pnpm accept |
-| TR-000123 | 2026-11-28T20:01:21.512Z | FRZ-03 | db-real-pg18-full | pass | node /Users/shao/.gemini/antigravity/brain/75a6bf1e-44d6-41cc-b37e-2246eafc4019/scratch/run-ephemeral-pg18.mjs -- pnpm --filter @platform/db run test |
-| TR-000122 | 2026-11-28T19:45:11.892Z | FRZ-03 | db-real-pg18-r6 | pass | sh -c "PLATFORM_DB_ONLY_RANGE=0001-0006 node /Users/shao/.gemini/antigravity/brain/75a6bf1e-44d6-41cc-b37e-2246eafc4019/scratch/run-ephemeral-pg18.mjs -- pnpm --filter @platform/db run test" |
-| TR-000121 | 2026-11-28T19:44:32.575Z | FRZ-03 | db-bridge-r6 | pass | sh -c "PLATFORM_DB_ONLY_RANGE=0001-0006 TEST_DB=bridge pnpm --filter @platform/db run test" |
 <!-- eng:auto:end -->
