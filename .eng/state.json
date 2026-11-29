@@ -16,12 +16,14 @@
     "gemini-lead": {
       "boot": "29924487",
       "files": [],
+      "finished_at": "2026-11-28T20:44:21.497Z",
       "heartbeat_at": "2026-11-28T20:05:26.042Z",
       "id": "gemini-lead",
       "registered_at": "2026-11-28T18:59:37.746Z",
       "role": "lead",
       "session": "nosession",
-      "status": "active",
+      "status": "interrupted",
+      "summary": "额度耗尽中断：FRZ-04 已完成裁定并入规格文档，验收测试编写到一半（packages/db/tests 下 core-alignment、0945、0955 等，未提交）",
       "task": "FRZ-04"
     },
     "lead-f2fa22a5": {
@@ -66,6 +68,28 @@
       "status": "interrupted",
       "summary": "recover：stale_lock",
       "task": "ENG-11"
+    },
+    "lead-f721b41f-e12": {
+      "boot": "29924487",
+      "files": [],
+      "heartbeat_at": "2026-11-28T20:32:03.285Z",
+      "id": "lead-f721b41f-e12",
+      "registered_at": "2026-11-28T20:32:03.285Z",
+      "role": "lead",
+      "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
+      "status": "active",
+      "task": "ENG-12"
+    },
+    "lead-f721b41f-f04": {
+      "boot": "29924487",
+      "files": [],
+      "heartbeat_at": "2026-11-28T20:44:21.604Z",
+      "id": "lead-f721b41f-f04",
+      "registered_at": "2026-11-28T20:44:21.604Z",
+      "role": "lead",
+      "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
+      "status": "active",
+      "task": "FRZ-04"
     }
   },
   "backups": {
@@ -2394,13 +2418,205 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000175": {
+      "commit_requested": false,
+      "id": "CP-000175",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:10:55.436Z",
+      "seq": 2846,
+      "sha256": "c04b361bcd4e30abc3459d35cb62502c2fff74b3dcd6828a54b91c879a6ffcd1",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000176": {
+      "commit_requested": false,
+      "id": "CP-000176",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:13:36.203Z",
+      "seq": 2847,
+      "sha256": "577e50ab22f90777e8bfb41ff5fd346068424dfea29c13ab3a4a21a6c0d822e6",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000177": {
+      "commit_requested": false,
+      "id": "CP-000177",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T20:15:28.075Z",
+      "seq": 2848,
+      "sha256": "7a4bc638495087e346b748e0097c09647a8d5317fb9c0b8b8d1931f9f2feb966",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000178": {
+      "commit_requested": false,
+      "id": "CP-000178",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:23:18.252Z",
+      "seq": 2849,
+      "sha256": "d3d9b9a6cd2d3528d579c8db859d312fccdb9af972c3087b5a81b44a0cd03662",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000179": {
+      "commit_requested": false,
+      "id": "CP-000179",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-11-28T20:23:50.447Z",
+      "seq": 2850,
+      "sha256": "e0c2efa99e053a9ea87d75eafbd6ce0874b5831306b1df5afcce81db45de89cf",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000180": {
+      "commit_requested": false,
+      "id": "CP-000180",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:33:33.205Z",
+      "seq": 2854,
+      "sha256": "3d5edbf9cdc563c4a2310d5c2dd95b0d20e8d22e7b69baf17db0f5be1e3630f8",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000181": {
+      "commit_requested": false,
+      "id": "CP-000181",
+      "note": "接手前保全 Gemini（额度耗尽）在 FRZ-04 的未提交成果：裁定并入规格文档、验收测试编写中",
+      "saved_at": "2026-11-28T20:44:20.871Z",
+      "seq": 2855,
+      "sha256": "fad08ad1ef065070a1e46d318d81a47d3f4879cb06d01913bae0ad8a6b065753",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
+    },
+    "CP-000182": {
+      "commit_requested": false,
+      "id": "CP-000182",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T20:51:06.252Z",
+      "seq": 2861,
+      "sha256": "65b1d792db742d59c6390be5ee7f5101daf81c3dcd75a3bb8df9459d4ace1315",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000183": {
+      "commit_requested": false,
+      "id": "CP-000183",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T21:02:21.612Z",
+      "seq": 2864,
+      "sha256": "fb7672740b882b0d3b8c9bb4083b166d53be452efd663e2550731af0885c2815",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000184": {
+      "commit_requested": false,
+      "id": "CP-000184",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-28T21:04:46.189Z",
+      "seq": 2866,
+      "sha256": "dc8fe56024cc7384af0e7361a5a4a1c07890fb3c024a2e032489349c18f4a18a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000185": {
+      "commit_requested": false,
+      "id": "CP-000185",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T00:16:16.780Z",
+      "seq": 2869,
+      "sha256": "f587fcab8cd2701f7cf3ef3e9cff24f7bee6f78d4e382fd6df736e5a47681b21",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000186": {
+      "commit_requested": false,
+      "id": "CP-000186",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T00:21:51.397Z",
+      "seq": 2871,
+      "sha256": "45c7db32b5e49e7f16701cee4928cbf3a2d07763fb6a9a6a3691e6c8dd0fb6a0",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000187": {
+      "commit_requested": false,
+      "id": "CP-000187",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T05:12:29.667Z",
+      "seq": 2872,
+      "sha256": "20926a53a3a31a0871b3d8d754133a9a88da6d1c8c6863cb1e9da3c5638e8eb1",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000188": {
+      "commit_requested": false,
+      "id": "CP-000188",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T05:17:04.478Z",
+      "seq": 2874,
+      "sha256": "a2f6e1774ed0a298674be4c373b96d8f0535df96c9cfcd089fb4721b1ca7d761",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000189": {
+      "commit_requested": false,
+      "id": "CP-000189",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T05:22:50.436Z",
+      "seq": 2877,
+      "sha256": "76f61ef34e0be495caabe87d640d8a6a619a91f74347efa63ee37489515cec4d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000190": {
+      "commit_requested": false,
+      "id": "CP-000190",
+      "note": "ENG-12 已提交（e102da7）；保全 FRZ-04 半成品：core 常量、0007_core_mirror、生成器、测试作者补齐并锁定的测试与裁定修正中的测试",
+      "saved_at": "2026-11-29T05:29:21.755Z",
+      "seq": 2882,
+      "sha256": "e6ce78a695668cc5120abca464f6b655bfc6e1e01158fd352d966dbe58b92acb",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 174,
-    "TR": 124
+    "CP": 190,
+    "TR": 130
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -2432,7 +2648,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "6f5a2243af130b07ce0b691455dceb6288cb269943b8b65ad20e8f587df1551d",
+  "head": "a80b9ad022b3b8b54287f03ae0f99b15a04e75666ae98f7c8f326f399ddba2b4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17249,7 +17465,7 @@
     }
   },
   "schema": 1,
-  "seq": 2845,
+  "seq": 2882,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17865,6 +18081,42 @@
       "title": "多 Agent 交接一致性：注入全员实时进度、Gemini 钩子读真实状态、提交署名、测试锁入库",
       "updated_at": "2026-11-28T19:29:35.246Z"
     },
+    "ENG-12": {
+      "accept": "Claude 与 Gemini 两侧注入都附「[文件动态 · 自动生成]」段：未提交改动列出文件、状态与最后修改时间（排除 .eng/ 与生成视图）；任务锁列出持有者、心跳与是否过期；最近 5 次提交列出 Eng-Actor 署名与改动文件；不是 git 仓库或 git 不可用时不输出也不报错；独立验收测试与统一验收通过",
+      "attempts": 1,
+      "created_at": "2026-11-28T20:32:03.201Z",
+      "deps": [],
+      "evidence": [
+        "TR-000125",
+        "TR-000126",
+        "TR-000127",
+        "TR-000128",
+        "TR-000129",
+        "TR-000130"
+      ],
+      "fps": [],
+      "id": "ENG-12",
+      "in_progress_since": "2026-11-28T20:32:03.368Z",
+      "kind": "infra",
+      "last_claimed_by": "lead-f721b41f-e12",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "独立验收测试（test-author 子代理）：tools/eng/tests/eng12-file-activity.test.mjs 38 条（A fileActivitySummary 27、B 钩子 6、C relay 5），未实现时 2 过 36 失败；55 个变异全部被抓到。已锁定 .eng/test-locks/locks-eng12-tests.json。",
+          "ts": "2026-11-28T21:00:16.933Z"
+        },
+        {
+          "actor": "claude",
+          "text": "独立审查（reviewer 子代理）：confirmed 5 条 + 次要 3 条，已全部修复：①git 三次调用共用 1.2 秒总预算（钩子超时 3 秒）；②两列（X/Y）任一为 R/C 都跳过原路径；③文件名、锁的 agent/task、提交署名里的控制字符（Cc 含 C1 与 U+2028/2029）替换成 ?；④每行限长（未提交改动 ≤380、任务锁 ≤160、整段 ≤800，逐项减少、每项完整）；⑤锁有效性与 lockIsLive 同口径（含 boot、ttl 缺省 1800）；次要：合并提交、折行尾注 unfold、冲突状态标「冲突」；另修提交文件名改用 git log -z（原样、不被加引号转义）。规格修订由负责人裁定后交 test-author 改测试：60 条（新增 22 条回归），变异检验无存活；重锁 .eng/test-locks/locks-eng12-tests.json；60/60（TR-000129）。实现中发现：写文件时 \\u2028/\\u2029 转义被转成真字符导致正则断开，已改用 fromCharCode 构造。",
+          "ts": "2026-11-29T05:22:45.057Z"
+        }
+      ],
+      "passed_at": "2026-11-29T05:28:16.434Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件）",
+      "updated_at": "2026-11-29T05:28:16.434Z"
+    },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
       "attempts": 1,
@@ -17967,8 +18219,8 @@
     },
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
-      "attempts": 1,
-      "claimed_by": "gemini-lead",
+      "attempts": 2,
+      "claimed_by": "lead-f721b41f-f04",
       "created_at": "2026-11-25T18:37:04.140Z",
       "deps": [
         "FRZ-03"
@@ -17976,8 +18228,9 @@
       "evidence": [],
       "fps": [],
       "id": "FRZ-04",
-      "in_progress_since": "2026-11-28T20:05:26.157Z",
+      "in_progress_since": "2026-11-28T20:44:21.697Z",
       "kind": "freeze",
+      "last_claimed_by": "gemini-lead",
       "notes": [
         {
           "actor": "session:f2fa22a5",
@@ -18003,12 +18256,27 @@
           "actor": "gemini",
           "text": "[2026-11-28全量复核交接] 经 596 功能点逐条源码复核（docs/engineering/FP-AUDIT-2026-11-28.md）：393 个有状态功能点中仅 28 个接通 SQL 落表，365 个仍在内存 Map；所有者已批 41 条裁定全按默认值（docs/engineering/FRZ04-AUDIT-AND-DECISIONS.md），合拢 64 份迁移前切勿重启自动迁移真库的 stack，可用 @platform/migration-auditor 辅助核验。",
           "ts": "2026-11-28T12:07:22.223Z"
+        },
+        {
+          "actor": "claude",
+          "text": "Claude 接手（所有者告知 Gemini 额度耗尽）。接手时现场：裁定已并入 docs/spec/rulings.md 与 docs/DATABASE.md；Gemini 写了一半的验收测试（core-alignment.test.ts 9 条、tests/sql/0945_platform_tables_and_fks.sql、tests/sql/0955_auth_and_retention.sql，及 client/invariants/migration-auditor 测试改动）已原样锁定到 .eng/test-locks/locks-frz04-gemini-tests.json，基线为失败（实现未开始）。分工：Gemini 视为测试作者；剩余测试（0960/0965/0970、0100..0940 按段修正、每张租户表跨租户拒绝）由 Claude 的独立 test-author 补齐后再锁；Claude 负责实现。保全快照 refs/eng/wip/CP-000181。",
+          "ts": "2026-11-28T20:45:52.391Z"
+        },
+        {
+          "actor": "claude",
+          "text": "进度：①core 按 R-062 补 TRUST_REQUIREMENTS（psp.connect、payment.collect_offline 为 T1）、按 R-090 新增 GRANT_MAX_DAYS（五个 L2 动作各 90 天），core 1135/1135；②新增 packages/db/scripts/gen-core-mirror.ts，由 core 常量生成 migrations/0007_core_mirror.sql（14 个函数：角色/员工角色/信任等级/数据级别/站点与后台语言列表、权限矩阵、信任门槛、自主度上限、常设授权天数、app_trust_at_least、app_member_role、app_member_can、app_is_program_session；成员函数用 to_jsonb/to_regclass 兼容单段测试，0960 再换直接引用），Gemini 锁定的 core-alignment 9/9 通过；③现有 19 个枚举 CHECK 与 core 零偏差。下一步：0945/0946/0950、0955 与按段修正，待 test-author 补齐并锁定其余测试。",
+          "ts": "2026-11-29T00:16:12.860Z"
+        },
+        {
+          "actor": "claude",
+          "text": "测试补齐：test-author 新增并锁定 11 个文件（.eng/test-locks/locks-frz04-tests.json，verify ok）：core 的 authz/grant-max-days；db 的 frz04-schema-contract（47）、frz04-legacy-patterns（21）、frz04-tenant-isolation（152 张租户表逐表探测）、frz04-session-identity（pglite+bridge）；tests/sql 的 0960×2、0965×2、0970。负责人裁定（Gemini 已锁测试的问题，由测试作者修改后重锁）：①tests/sql/0945：第 148/151 行 UUID 改成合法 5 段并与第 158 行一致；升 T1 前先造已通过的企业验证；先建 SOCIAL_AUTOMATION 2026-11 的 legal_document_version 行；3b/3f 接受 42501/23514/P0001/23503 并核对数据未变。②tests/sql/0955：1c 按本库惯例接受 42501；函数名 app_purge_expired_login_events() 与系统账号固定编号 00000000-0000-4000-8000-000000000000 采纳为接口约定（写入 DATABASE.md，所有测试统一用）。③migration-auditor：按整合清单 7 份整合迁移，总数 72、业务 65。④client.test.ts：按 R-035 asTenant 的 actor 必填，补上调用并把只声明未用的类型变成真用例。⑤core-alignment 的 3 参 app_member_can 与 R-038 的 2 参：0007 用 mode 默认值兼容，维持。⑥既有 0450/0204/0730/0800 断言脚本按新裁定更新造数（T1+企业验证、已接受条款、前 10 条确认、SIGNUP 只进官网租户）。⑦未覆盖项待补测试：R-072、R-070、R-131、R-096、R-088、R-101、R-129、R-065、R-046、R-045 延时、R-044 员工操作挂接、0950 其余外键、core 对齐缺项（app_platform_default、app_event_emitters、工作流键、I2-01 常量、autonomy_setting、3 张表数据级别）。另：FRZ04-AUDIT 2.1 称 price_tier 唯一约束已存在系误报（实为 product_variant），实际 0/9 已具备。",
+          "ts": "2026-11-29T05:16:44.334Z"
         }
       ],
       "priority": "P0",
       "status": "in_progress",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-28T20:05:26.157Z"
+      "updated_at": "2026-11-29T05:16:44.334Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -23551,6 +23819,102 @@
       "started_at": "2026-11-28T20:01:21.666Z",
       "suite": "accept",
       "task": "FRZ-03",
+      "worktree": "."
+    },
+    "TR-000125": {
+      "cmd": "node --test tools/eng/tests/eng12-file-activity.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6836,
+      "exit_code": 0,
+      "git_head": "6fb7c963440266b177e32e01c6238121696988db",
+      "id": "TR-000125",
+      "log": "evidence/TR-000125.log",
+      "recorded_at": "2026-11-28T21:01:39.144Z",
+      "result": "pass",
+      "started_at": "2026-11-28T21:01:32.292Z",
+      "suite": "eng12-file-activity",
+      "task": "ENG-12",
+      "worktree": "."
+    },
+    "TR-000126": {
+      "cmd": "pnpm test:eng",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 94808,
+      "exit_code": 0,
+      "git_head": "6fb7c963440266b177e32e01c6238121696988db",
+      "id": "TR-000126",
+      "log": "evidence/TR-000126.log",
+      "recorded_at": "2026-11-28T21:03:34.714Z",
+      "result": "pass",
+      "started_at": "2026-11-28T21:01:59.887Z",
+      "suite": "test:eng",
+      "task": "ENG-12",
+      "worktree": "."
+    },
+    "TR-000127": {
+      "cmd": "pnpm accept --skip test:db,test:migration-auditor,test:core",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 141308,
+      "exit_code": 1,
+      "git_head": "6fb7c963440266b177e32e01c6238121696988db",
+      "id": "TR-000127",
+      "log": "evidence/TR-000127.log",
+      "recorded_at": "2026-11-29T00:14:49.820Z",
+      "result": "fail",
+      "started_at": "2026-11-29T00:12:28.493Z",
+      "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+      "task": "ENG-12",
+      "worktree": "."
+    },
+    "TR-000128": {
+      "cmd": "pnpm accept --skip test:db,test:migration-auditor",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 143990,
+      "exit_code": 0,
+      "git_head": "6fb7c963440266b177e32e01c6238121696988db",
+      "id": "TR-000128",
+      "log": "evidence/TR-000128.log",
+      "recorded_at": "2026-11-29T00:18:28.364Z",
+      "result": "pass",
+      "started_at": "2026-11-29T00:16:04.355Z",
+      "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor)",
+      "task": "ENG-12",
+      "worktree": "."
+    },
+    "TR-000129": {
+      "cmd": "node --test tools/eng/tests/eng12-file-activity.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 26443,
+      "exit_code": 0,
+      "git_head": "6fb7c963440266b177e32e01c6238121696988db",
+      "id": "TR-000129",
+      "log": "evidence/TR-000129.log",
+      "recorded_at": "2026-11-29T05:22:22.849Z",
+      "result": "pass",
+      "started_at": "2026-11-29T05:21:56.373Z",
+      "suite": "eng12-file-activity-r2",
+      "task": "ENG-12",
+      "worktree": "."
+    },
+    "TR-000130": {
+      "cmd": "pnpm accept --skip test:db,test:migration-auditor",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 316797,
+      "exit_code": 0,
+      "git_head": "6fb7c963440266b177e32e01c6238121696988db",
+      "id": "TR-000130",
+      "log": "evidence/TR-000130.log",
+      "recorded_at": "2026-11-29T05:27:53.287Z",
+      "result": "pass",
+      "started_at": "2026-11-29T05:22:36.456Z",
+      "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor)",
+      "task": "ENG-12",
       "worktree": "."
     }
   }

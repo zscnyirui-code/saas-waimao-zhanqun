@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-28T20:45:52.295Z",
+  "files": [
+    {
+      "path": "packages/db/tests/core-alignment.test.ts",
+      "sha256": "7780e7c7a1c30110d4bcafb5d64dd744f249012fefa1fe0f1fc75e20439ce23f"
+    },
+    {
+      "path": "packages/db/tests/sql/0945_platform_tables_and_fks.sql",
+      "sha256": "c8b4c197640b3292a4ba33daa20898b45a54af9090521d39cb7b582358b69360"
+    },
+    {
+      "path": "packages/db/tests/sql/0955_auth_and_retention.sql",
+      "sha256": "af4a230942dd6f3c4cad052b232da508649a10883a1444823b32cb701b09acb5"
+    },
+    {
+      "path": "packages/db/tests/client.test.ts",
+      "sha256": "bb043b8d19bebfca662174844e672ce083f1f0c88ede5aefd56cc3699e4c3397"
+    },
+    {
+      "path": "packages/db/tests/invariants.test.ts",
+      "sha256": "ce924f1d63e1b00f0da9fa6b5cee2353bb14e7f5d26e8aad2e1c749a44788619"
+    },
+    {
+      "path": "packages/migration-auditor/tests/migration-auditor.test.ts",
+      "sha256": "6626866dff6387ff109558d8701c692634bd1a108ca37612568c6c558abcd96c"
+    }
+  ]
+}
