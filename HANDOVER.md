@@ -4,10 +4,10 @@
 
 ## 2026-11-29 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
-- **11-28 晚停手的 Mac 会话（Ultra 账号）**：先读 [HANDOVER-2026-11-29-mac-resume.md](docs/engineering/HANDOVER-2026-11-29-mac-resume.md)，先保全本地 FRZ-04 未提交改动再同步 main；接上后删掉这一行。
+- **11-28 晚停手的 Mac 会话（Ultra 账号）**：先读 [HANDOVER-2026-11-29-mac-resume.md](docs/engineering/HANDOVER-2026-11-29-mac-resume.md)，先保全本地未提交改动再同步 main；`22ddea1` 让 main 的锁定测试检查变红，修法见该文件第 5 节；接上后删掉这一行。
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
 - **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
-- **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已锁定，**实现进行中、尚未提交**：所有者 Mac 工作区有未提交的实现改动；锁定清单 `locks-frz04-tests.json`、13 个锁定测试文件、`0007_core_mirror.sql` 与 R-035..R-142 裁定文本都**还不在 main**，只在 `refs/eng/wip/CP-000192`。持有者提交时一并入库，再跑完整 `pnpm accept` 留 TR。顺序与裁定见 `task show FRZ-04` 备注。
+- **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已锁定，锁定清单、21 个锁定测试、`0007_core_mirror.sql` 与 R-035..R-142 已于 `22ddea1` 半成品入库；0945..0970 迁移实现仍未做或未提交。完成后跑完整 `pnpm accept` 留 TR。顺序与裁定见 `task show FRZ-04` 备注。
 - **多模型协作（ENG-15，passed，等 `XR-ENG-15` 由 Codex 或 Gemini 评审）**：所有者 11-29 选定改用 GitHub 原生加官方 Action，取代自写的 ENG-14（已阻塞停用）；ENG-13 只留作单机备用（等 `XR-ENG-13`）。规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，所有者设置 [owner-setup.md](docs/engineering/agents/owner-setup.md)。PR #2 已于 11-29 合并进 main；**所有者按 owner-setup 配置并设 `AGENTS_ENABLED=1` 之前流水线不运行**（私有仓库要 GitHub Pro 才有环境密钥和规则集；命令版 `/mnt/project-files/host/pipeline-setup-runbook.txt` 第 2 版，等回传 `pipeline-report.txt`）。Claude 工位用成员各自 claude.ai 账号里的定时任务，不收集成员的订阅令牌（服务器上跑 Claude 只用 Console API 密钥）。
 - **云服务器（38.55.254.22）**：云端会话连不上它的 SSH；所有者让 GPT 在 Mac 上按 `/mnt/project-files/host/cloud-host-runbook.txt` 部署，真库测试与演练已通过，实测见 `docs/ENVIRONMENT.md` 第 7 节；root 密码登录仍开着，要所有者改密码并关掉。FRZ-07 的九个镜像摘要是占位值（见 `task show FRZ-07` 备注），拉起前要换成真实值。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 锁定测试只能经所有者批准的 PR 改；规则集打开后本地会话也要走 PR、不再直推 main。`FRZ-04` 合拢前不重启 `stack`；未接真库或 UI 的功能点不标 `verified`。额度用完一律等重置、不换账号（所有者 2026-11-29 裁定）。

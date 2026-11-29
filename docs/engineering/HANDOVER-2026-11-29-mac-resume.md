@@ -1,11 +1,13 @@
 # 交接：给 11-28 晚停手的 Mac 会话（2026-11-29 写）
 
 读者：所有者 Mac 上原来负责本项目的 Claude Code 会话（Ultra 账号，提交作者 `shao`）。你最后一次提交是 `19f2005`（2026-11-28 21:45 PST），之后额度用完。
-这段时间所有者在 claude.ai 的云端会话里继续推进，那边的聊天你看不到，**所有结果都已在 GitHub 的 `main` 上**（截至 `bcb4ccc`）。读完本文件就能接上，细节按链接去看。
+这段时间所有者在 claude.ai 的云端会话里继续推进，那边的聊天你看不到，**所有结果都已在 GitHub 的 `main` 上**（截至 `22ddea1`）。
+
+> **11-29 20:59 UTC 更新**：所有者在 Mac 上让 DeepSeek 把 FRZ-04 半成品直接提交进了 main（`22ddea1`：锁定清单 `locks-frz04-tests.json`、21 个锁定测试、`0007_core_mirror.sql`、core 权限常量、`rulings.md` R-035..R-142）。0945..0970 的迁移实现**不在**这次提交里。这次提交改了 `packages/db/tests/client.test.ts` 与 `invariants.test.ts`，它们同时在旧的 `locks-frz03-db-tests.json` 里，所以 **main 上 `agents-ci` 的锁定测试检查现在是红的**；见第 5 节。读完本文件就能接上，细节按链接去看。
 
 ## 1. 先做：保全本地改动，再同步 main
 
-你的 Mac 工作区有 **FRZ-04 的未提交实现**，云端看不到，丢了就没了。按顺序：
+FRZ-04 的测试与部分实现已在 `22ddea1` 入库；Mac 工作区若**还有**没提交的改动，云端看不到，丢了就没了。按顺序：
 
 1. `git status`，看清有哪些未提交文件。
 2. `node tools/eng/cli.mjs checkpoint save --wip --note "FRZ-04 实现进行中，同步 main 前保全" --actor claude`，确认输出里有 `refs/eng/wip/...`（沙盒内写不了 `.git/`，这一条要申请脱离沙盒，见 ADR-0004）。
@@ -44,7 +46,8 @@
 
 ## 5. 当前任务状态（以 `node tools/eng/cli.mjs status` 为准）
 
-- **FRZ-04（P0，进行中，锁在你名下 `lead-f721b41f-f04`）**：验收测试已全部锁定（21 个文件，`locks-frz04-tests.json`），实现在你的 Mac 工作区里、未提交。锁定清单、13 个锁定测试文件、`0007_core_mirror.sql`、`rulings.md` 的 R-035..R-142 都**还不在 main**，只在 `refs/eng/wip/CP-000192`。实现顺序与待办见 `task show FRZ-04` 最后几条备注（A：0945/0946/0950 → 0955 → 0100..0940 按段修正 → 0960/0965/0970 → `packages/db/src`；B：actor 必填后要测试作者改的测试；C：裁定 ⑦ 未覆盖项补测试）。
+- **FRZ-04（P0，进行中，锁在你名下 `lead-f721b41f-f04`）**：验收测试已全部锁定并于 `22ddea1` 入库（21 个文件，`locks-frz04-tests.json` 校验通过），同时入库的还有 `0007_core_mirror.sql`、core 权限常量和 `rulings.md` R-035..R-142。0945..0970 的迁移和 `packages/db/src` 的改动还没做或没提交。
+- **main 的 CI 红了**：`locks-frz03-db-tests.json` 仍锁着 `client.test.ts`、`invariants.test.ts` 的旧哈希，而 FRZ-04 按裁定改了这两个文件并在 `locks-frz04-tests.json` 里重锁。要由测试作者（不是实现者）把 FRZ-03 清单里这两条标为由 FRZ-04 接管或重锁，并在 FRZ-04 备注里说明；这是改 `.eng/`，走 PR 让所有者批。在这之前所有 PR 的 `agents-ci` 都会红。实现顺序与待办见 `task show FRZ-04` 最后几条备注（A：0945/0946/0950 → 0955 → 0100..0940 按段修正 → 0960/0965/0970 → `packages/db/src`；B：actor 必填后要测试作者改的测试；C：裁定 ⑦ 未覆盖项补测试）。
 - **ENG-05**：已中断（stale_lock，`lead-f2fa22a5`）。
 - **就绪**：FRZ-09（Figma 与 `apps/admin`，可与 FRZ-04 并行）、M-J3、XR-ENG-12、XR-FRZ-08、XR-ENG-13、XR-ENG-15、ENG-10。四个 XR 必须由 Codex 或 Gemini 做（B-014），Claude 只登记不代做。
 - 最近一次完整 `pnpm accept` 留证是 TR-000124（11-28，78/78）；11-29 的提交只跑了部分门禁。
@@ -62,9 +65,10 @@
 ## 7. 下一步
 
 1. 完成第 1 节的保全与同步。
-2. 继续 FRZ-04 实现，直到 21 个锁定文件全绿；把锁定清单、锁定测试、`rulings.md` 与实现一起提交（建议在分支上开 PR）；跑完整 `pnpm accept` 留 TR；`task set --status passed`；登记 `XR-FRZ-04`（`--kind review`，实现方 claude）。
-3. 有余力时并行 FRZ-09（按 CLAUDE.md 第 4 节的 Figma 流程）。
-4. 更新 `HANDOVER.md` 第一个区段（15 行以内），删掉其中指向本文件的那一行。
+2. 先修好上面说的 FRZ-03 锁定清单冲突（让测试作者做），让 main 的 `agents-ci` 回到绿。
+3. 继续 FRZ-04 实现，直到 21 个锁定文件全绿；在分支上提交并开 PR；跑完整 `pnpm accept` 留 TR；`task set --status passed`；登记 `XR-FRZ-04`（`--kind review`，实现方 claude）。
+4. 有余力时并行 FRZ-09（按 CLAUDE.md 第 4 节的 Figma 流程）。
+5. 更新 `HANDOVER.md` 第一个区段（15 行以内），删掉其中指向本文件的那一行。
 
 ## 8. 禁忌
 
