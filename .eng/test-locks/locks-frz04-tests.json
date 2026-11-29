@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "created_at": "2026-11-29T05:30:26.230Z",
+  "files": [
+    {
+      "path": "packages/core/tests/authz.test.ts",
+      "sha256": "df826fb62064173eb4fc8526ec1636a5e73e0abf3801b0b861e5cac0f8a3121f"
+    },
+    {
+      "path": "packages/core/tests/grant-max-days.test.ts",
+      "sha256": "9dbb6507b9017ff3ee6e2d4e946aa53c0645c562dbb69b99520c5b747e485e0d"
+    },
+    {
+      "path": "packages/db/tests/client.test.ts",
+      "sha256": "dd7983876b5330ca91109262443356c1c1ac9eb09f43cfc88b8ae2f8aaf78918"
+    },
+    {
+      "path": "packages/db/tests/core-alignment.test.ts",
+      "sha256": "7780e7c7a1c30110d4bcafb5d64dd744f249012fefa1fe0f1fc75e20439ce23f"
+    },
+    {
+      "path": "packages/db/tests/frz04-legacy-patterns.test.ts",
+      "sha256": "3bd8bb2228091035004ea52a95b5a8c86ddc0b3e9de17435bc61e23665f1a041"
+    },
+    {
+      "path": "packages/db/tests/frz04-schema-contract.test.ts",
+      "sha256": "64d8e868da2a8b6ded1ae3d1e6c7b20b645bbefe91cd6b177980b3333eb16f03"
+    },
+    {
+      "path": "packages/db/tests/frz04-session-identity.test.ts",
+      "sha256": "21c591c7ce266559cc95e1de866865b056fc0c4a2030d10a87bac5daaa640590"
+    },
+    {
+      "path": "packages/db/tests/frz04-tenant-isolation.test.ts",
+      "sha256": "98610ae00e1e64bc45a606f570c77a5e04d2fe721678f6f5852fa811a95d1308"
+    },
+    {
+      "path": "packages/db/tests/invariants.test.ts",
+      "sha256": "ce924f1d63e1b00f0da9fa6b5cee2353bb14e7f5d26e8aad2e1c749a44788619"
+    },
+    {
+      "path": "packages/db/tests/sql/0204_h6_autonomy.sql",
+      "sha256": "bdd141ebb523fc0749fe2ddeceb080ee2c501934ce8616de797b1f6506740c7a"
+    },
+    {
+      "path": "packages/db/tests/sql/0450_c8_domain.sql",
+      "sha256": "6cfd0bea28a6ea3f8b20e855f2b755d158f5acf071bb50ed945dee64be39958b"
+    },
+    {
+      "path": "packages/db/tests/sql/0730_f3_publish_gates.sql",
+      "sha256": "3884e8469bf8a2cdb350204b470017dbf175137d9843fc2c0d36983d04eb3aae"
+    },
+    {
+      "path": "packages/db/tests/sql/0800_g1_analytics.sql",
+      "sha256": "63f855b240ae49003787544faa86ed87b11850c19c0ed04d1ec44c32376a0c6f"
+    },
+    {
+      "path": "packages/db/tests/sql/0945_platform_tables_and_fks.sql",
+      "sha256": "35c64b1698679aa4f4f6fce7cd9773d8a267a3c7bdc6f40e4d4eeb6050d4d522"
+    },
+    {
+      "path": "packages/db/tests/sql/0955_auth_and_retention.sql",
+      "sha256": "cc1670497f4dae6f6d1987f4a2b66af0a096b0ab565ea904792280431918174f"
+    },
+    {
+      "path": "packages/db/tests/sql/0960_identity_and_tombstone.sql",
+      "sha256": "b481243036913f1fc2f04647dd57b735db4139829293eab3d660f9970a64cac5"
+    },
+    {
+      "path": "packages/db/tests/sql/0960_retention_channel.sql",
+      "sha256": "f16f33bece2f02e18046958dfd644502c5a5857eae6a40f06def4854ea7ee86e"
+    },
+    {
+      "path": "packages/db/tests/sql/0965_posting_inquiry_page.sql",
+      "sha256": "014609d793aa967d5bd9b362b6143ea67c46620f5c855f7d416a49d08292792c"
+    },
+    {
+      "path": "packages/db/tests/sql/0965_trust_terms_and_status.sql",
+      "sha256": "7a0bb59533422dbedbde432709fd14522e5a26d2862f9de498829cf56f009172"
+    },
+    {
+      "path": "packages/db/tests/sql/0970_events_and_audit.sql",
+      "sha256": "89d45c2b51474f2d0cdd3386fc9da61b6a98742837f549d9f1faa9e37b787579"
+    },
+    {
+      "path": "packages/migration-auditor/tests/migration-auditor.test.ts",
+      "sha256": "097182bdec8570cd726b65a7acff5f9ba32711e0499d2e85f0171a59008936e1"
+    }
+  ]
+}

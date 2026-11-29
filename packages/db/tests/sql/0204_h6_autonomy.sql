@@ -19,6 +19,21 @@ INSERT INTO membership (tenant_id, user_id, role) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001','OWNER'),
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000003','ADMIN'),
  ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000002','OWNER');
+-- FRZ-04 裁定：签社媒常设授权要 T1（R-062）并已接受当前版本的社媒自动化授权书（R-066）；T1 之前要有已通过的企业验证（0130）。
+-- 以平台程序（系统员工账号，固定编号）造数。
+SELECT set_config('app.staff_id', '00000000-0000-4000-8000-000000000000', false), set_config('app.access_reason', 'system:frz04.seed:autonomy-0204', false);
+INSERT INTO kyb_case (tenant_id, status, registration_country, registration_no, legal_name, legal_representative, registered_address,
+                      submitted_at, decided_at, approved_at) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000001','APPROVED','VN','0312345678','Pump VN Co., Ltd.','Nguyen Van Bom','12 Nguyen Hue, Ho Chi Minh City', now(), now(), now()),
+ ('bbbbbbbb-0000-0000-0000-000000000002','APPROVED','MY','202401234568','Furniture MY Sdn Bhd','Tan Sofa','8 Jalan Sultan, Kuala Lumpur', now(), now(), now());
+UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now()
+ WHERE id IN ('aaaaaaaa-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002');
+INSERT INTO legal_document_version (doc_type, version, effective_at, requires_reacceptance) VALUES
+ ('SOCIAL_AUTOMATION', '2026-11', now() - interval '1 day', true);
+INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000001','SOCIAL_AUTOMATION','2026-11','aaaaaaaa-1111-0000-0000-000000000001'),
+ ('bbbbbbbb-0000-0000-0000-000000000002','SOCIAL_AUTOMATION','2026-11','bbbbbbbb-1111-0000-0000-000000000002');
+SELECT set_config('app.staff_id', '', false), set_config('app.access_reason', '', false);
 -- 租户 B 的一份授权；租户 A 一份已经过了有效期、还没被标成到期的授权
 INSERT INTO autopilot_grant (id, tenant_id, action, scope_key, valid_from, valid_until, signed_by, signed_at) VALUES
  ('b6000000-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','social.post','FACEBOOK', now(), now() + interval '90 days','bbbbbbbb-1111-0000-0000-000000000002', now()),
@@ -49,8 +64,12 @@ DO $$ BEGIN
     INSERT INTO autopilot_grant (tenant_id, action, scope_key, valid_until, signed_by)
     VALUES ('aaaaaaaa-0000-0000-0000-000000000001','social.post','FACEBOOK', now() + interval '90 days','aaaaaaaa-1111-0000-0000-000000000001');
     RAISE EXCEPTION 'two active grants for one action and scope' USING ERRCODE='T0001';
-  EXCEPTION WHEN unique_violation THEN NULL;
+  -- R-090 把“一个 ACTIVE”的唯一索引换成区间不重叠触发器：拒绝可能是 23505、23P01、23514 或 P0001；核对确实只留一份
+  EXCEPTION WHEN unique_violation OR exclusion_violation OR check_violation OR raise_exception THEN NULL;
   END;
+  IF (SELECT count(*) FROM autopilot_grant WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001' AND action = 'social.post'
+        AND scope_key = 'FACEBOOK' AND status = 'ACTIVE') <> 1 THEN
+    RAISE EXCEPTION 'more than one active grant for one action and scope' USING ERRCODE='T0001'; END IF;
   BEGIN
     INSERT INTO autopilot_grant (tenant_id, action, scope_key, valid_until, signed_by, status)
     VALUES ('aaaaaaaa-0000-0000-0000-000000000001','social.post','X', now() + interval '90 days','aaaaaaaa-1111-0000-0000-000000000001','PAUSED');
@@ -332,11 +351,19 @@ DO $$ BEGIN
     INSERT INTO autopilot_grant (tenant_id, action, scope_key, valid_until, signed_by)
     VALUES ('aaaaaaaa-0000-0000-0000-000000000001','social.post','TIKTOK', now() + interval '90 days','bbbbbbbb-1111-0000-0000-000000000002');
     RAISE EXCEPTION 'cross-tenant grant insert' USING ERRCODE='T0001';
-  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  -- 0965 的信任等级、条款核对是 BEFORE 触发器，可能先于行级安全拦下（看不到甲的租户行）；都算被拒，再核对没有写进去
+  EXCEPTION WHEN insufficient_privilege OR check_violation OR raise_exception THEN NULL;
   END;
   IF app_automation_paused_by('bbbbbbbb-0000-0000-0000-000000000002','social.post') IS NOT NULL THEN
     RAISE EXCEPTION 'tenant A pause leaked to tenant B' USING ERRCODE='T0001'; END IF;
   RAISE NOTICE 'ok 3e: 租户 B 读不到、改不了租户 A 的授权、等级和暂停，也签不进租户 A；租户 A 的暂停不影响租户 B';
+END $$;
+RESET ROLE;
+SET ROLE app_platform;
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM autopilot_grant WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001' AND scope_key = 'TIKTOK'
+               AND signed_by = 'bbbbbbbb-1111-0000-0000-000000000002') THEN
+    RAISE EXCEPTION 'rejected cross-tenant grant was written anyway' USING ERRCODE='T0001'; END IF;
 END $$;
 RESET ROLE;
 

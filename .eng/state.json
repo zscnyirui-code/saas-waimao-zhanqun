@@ -2612,12 +2612,36 @@
       "trigger": "manual",
       "wip_requested": true,
       "write_error": null
+    },
+    "CP-000191": {
+      "commit_requested": false,
+      "id": "CP-000191",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T05:29:38.360Z",
+      "seq": 2885,
+      "sha256": "352aaf0c6091e3103e31641e77b4eadf0fa5ba48a543d849c71eed489dbdddcf",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000192": {
+      "commit_requested": false,
+      "id": "CP-000192",
+      "note": "FRZ-04 测试阶段完成并锁定（21 个文件）；实现待开始",
+      "saved_at": "2026-11-29T05:30:40.083Z",
+      "seq": 2887,
+      "sha256": "9197a9f82d8f572412cc1f326d403a7fd066fc1ded936473f401bcf10faa63b0",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 190,
+    "CP": 192,
     "TR": 130
   },
   "db": {
@@ -2650,7 +2674,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "1128249c90b6368f553b89d22ace7f4328248770e3643a553a5d2dc8895924c7",
+  "head": "6062d92499d13d9451986b23a9b975b8a2f38356b9190979824629187c61aa47",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17467,7 +17491,7 @@
     }
   },
   "schema": 1,
-  "seq": 2884,
+  "seq": 2887,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18275,12 +18299,17 @@
           "actor": "claude",
           "text": "测试补齐：test-author 新增并锁定 11 个文件（.eng/test-locks/locks-frz04-tests.json，verify ok）：core 的 authz/grant-max-days；db 的 frz04-schema-contract（47）、frz04-legacy-patterns（21）、frz04-tenant-isolation（152 张租户表逐表探测）、frz04-session-identity（pglite+bridge）；tests/sql 的 0960×2、0965×2、0970。负责人裁定（Gemini 已锁测试的问题，由测试作者修改后重锁）：①tests/sql/0945：第 148/151 行 UUID 改成合法 5 段并与第 158 行一致；升 T1 前先造已通过的企业验证；先建 SOCIAL_AUTOMATION 2026-11 的 legal_document_version 行；3b/3f 接受 42501/23514/P0001/23503 并核对数据未变。②tests/sql/0955：1c 按本库惯例接受 42501；函数名 app_purge_expired_login_events() 与系统账号固定编号 00000000-0000-4000-8000-000000000000 采纳为接口约定（写入 DATABASE.md，所有测试统一用）。③migration-auditor：按整合清单 7 份整合迁移，总数 72、业务 65。④client.test.ts：按 R-035 asTenant 的 actor 必填，补上调用并把只声明未用的类型变成真用例。⑤core-alignment 的 3 参 app_member_can 与 R-038 的 2 参：0007 用 mode 默认值兼容，维持。⑥既有 0450/0204/0730/0800 断言脚本按新裁定更新造数（T1+企业验证、已接受条款、前 10 条确认、SIGNUP 只进官网租户）。⑦未覆盖项待补测试：R-072、R-070、R-131、R-096、R-088、R-101、R-129、R-065、R-046、R-045 延时、R-044 员工操作挂接、0950 其余外键、core 对齐缺项（app_platform_default、app_event_emitters、工作流键、I2-01 常量、autonomy_setting、3 张表数据级别）。另：FRZ04-AUDIT 2.1 称 price_tier 唯一约束已存在系误报（实为 product_variant），实际 0/9 已具备。",
           "ts": "2026-11-29T05:16:44.334Z"
+        },
+        {
+          "actor": "claude",
+          "text": "测试阶段完成：裁定 ①②③④⑥ 已由 test-author 落实；锁定清单合并为唯一的 .eng/test-locks/locks-frz04-tests.json（21 个文件，含 Gemini 未改的 core-alignment、invariants），旧的 locks-frz04-gemini-tests.json 停用。现在失败的用例都在等实现，没有因测试本身出错而中止的。待办：A）实现，按序 0945/0946/0950 → 0955 → 0100..0940 按段修正（R-035/R-038/语言清单/2.1 前置项）→ 0960/0965/0970 → packages/db/src（asTenant 的 actor 必填、asAuth、asSystem、APP_KEYS、DB_ENTRIES、只读代入、request_id）；B）actor 必填后另需测试作者改：packages/db/tests 的 session-safety（34 处）、session-residue（17）、commit-outcome（2），packages/db-repositories 的两个测试（8+12），db-repositories 源码也要随之补 actor；C）裁定 ⑦ 未覆盖项补测试。注意：单独提交 0007 会让仓库里旧版 migration-auditor 测试（断言 64 份）变红，FRZ-04 整体完成前不提交，靠 WIP 检查点保全。",
+          "ts": "2026-11-29T05:30:39.552Z"
         }
       ],
       "priority": "P0",
       "status": "in_progress",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T05:16:44.334Z"
+      "updated_at": "2026-11-29T05:30:39.552Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
