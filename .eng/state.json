@@ -2699,12 +2699,24 @@
       "trigger": "turn_end",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000198": {
+      "commit_requested": false,
+      "id": "CP-000198",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T21:26:34.511Z",
+      "seq": 2927,
+      "sha256": "4f35389c365f3ece9827ea92a10583d17e679ec86af95dd60acb83d9e978bdea",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 197,
+    "CP": 198,
     "TR": 135
   },
   "db": {
@@ -2737,7 +2749,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "7806848f9e8fcaff86fd3f72de753f78b14526020b16af1e48a6de624e7080ff",
+  "head": "215cbc29affc96e6af0bec2a8ba1156a36ecfc8561fc72be14040c3c7698e5e9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17554,7 +17566,7 @@
     }
   },
   "schema": 1,
-  "seq": 2926,
+  "seq": 2927,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
