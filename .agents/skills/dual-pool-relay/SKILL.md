@@ -1,6 +1,6 @@
 ---
 name: dual-pool-relay
-description: Google Gemini 池与 Claude 池双池额度自动切换、自动接力及跨账号无感恢复开发技能。当模型额度逼近上限、子智能体报限流/配额不足、或切换到新账号继续开发时使用。
+description: Google Gemini 池与 Claude 池双池额度自动切换与自动接力技能；双池都耗尽时等额度重置后续跑，不换账号。当模型额度逼近上限、子智能体报限流/配额不足、或额度重置后继续开发时使用。
 ---
 
 # 双池额度自动切换与跨账号任务接力（Dual-Pool & Cross-Account Relay）
@@ -26,18 +26,20 @@ description: Google Gemini 池与 Claude 池双池额度自动切换、自动接
      ```
      即可立即保存检查点并自动在另一可用模型池创建接力会话继续执行。
 
-## 2. 双池均耗尽 → 切换到新账号后的自动化继续开发
+## 2. 双池均耗尽 → 等额度重置，不换账号
+
+**所有者 2026-11-29 裁定：额度用完一律停在那里等重置，不换账号、不硬重试**（与 CLAUDE.md 第 5 节一致）。下面的状态名 `AWAITING_ACCOUNT_SWITCH` 是旧实现留下的名字，含义按“等待额度重置”理解；不要为了续跑去换账号。云端调度器（[CONDUCTOR-SPEC](../../../docs/engineering/CONDUCTOR-SPEC.md)）会记住各池的重置时间，到点自动续派。
 
 当本账号的 Google 池与 Claude 池在窗口期内均耗尽时，熔断器会将 `.eng/runtime/relay-state.json` 置为 `AWAITING_ACCOUNT_SWITCH`（绝不死循环空转）。
 
-所有者切换到新 Antigravity 账号后，有两种零成本恢复方式（任选其一，无需解释任何项目背景）：
+额度重置后，有两种零成本恢复方式（任选其一，无需解释任何项目背景）：
 1. **在聊天框直接输入 `继续`（推荐）**：
-   - `.agents/hooks.json` 的 `SessionStart` 钩子会在新账号会话启动第 0 秒自动清除旧账号冷却标记，并把 `HANDOVER.md` 顶部现场、从 `.eng/state.json` 自动生成的全员工程状态（ENG-11 起；此前误读不存在的 `.eng/tasks.json`，任务状态一直为空）及待办批次队列注入系统消息，新账号 Agent 自动接棒。
+   - `.agents/hooks.json` 的 `SessionStart` 钩子会在会话启动第 0 秒清除冷却标记，并把 `HANDOVER.md` 顶部现场、从 `.eng/state.json` 自动生成的全员工程状态（ENG-11 起；此前误读不存在的 `.eng/tasks.json`，任务状态一直为空）及待办批次队列注入系统消息，Agent 自动接棒。
 2. **或在终端一键执行**：
    ```sh
    pnpm relay:continue
    ```
-   自动在新账号下携带完整交接指令拉起新开发会话。
+   携带完整交接指令拉起新开发会话（同一账号，额度重置之后）。
 
 ## 3. 常用命令
 
@@ -51,6 +53,6 @@ node tools/eng/agy-relay.mjs set-queue --goal "后端核心包持续开发" --ba
 # 手动/主动触发切池接力（Google <-> Claude）
 node tools/eng/agy-relay.mjs switch --reason quota_low
 
-# 切换新账号后一键拉起接力会话
+# 额度重置后一键拉起接力会话（不换账号）
 node tools/eng/agy-relay.mjs kickoff
 ```

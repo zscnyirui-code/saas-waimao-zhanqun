@@ -2686,7 +2686,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "a6f63dfd2189d9f9c2042d531c7796e758dc33977b1ed4786f33e7384c22586b",
+  "head": "224627b2c7b9e81ac3a72f2fc7823f09d803745712f3c7073aa9235ea050224b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17503,7 +17503,7 @@
     }
   },
   "schema": 1,
-  "seq": 2893,
+  "seq": 2896,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18161,6 +18161,29 @@
       "status": "completed",
       "title": "会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件）",
       "updated_at": "2026-11-29T05:44:07.899Z"
+    },
+    "ENG-13": {
+      "accept": "按 docs/engineering/CONDUCTOR-SPEC.md：路由遵守测试作者≠实现者≠评审者且 DeepSeek 不碰安全面与评审；额度耗尽只冷却等重置、不换账号；看门狗按墙钟与无进展终止；每任务独立 worktree 与 agent/<actor>/<任务> 分支；合并前跑门禁、核测试锁、反偷懒扫描；runner 只注入本家凭据；STOP 一键停；独立验收测试与 pnpm test:eng 通过",
+      "attempts": 1,
+      "claimed_by": "claude-cloud-8qwfrx",
+      "created_at": "2026-11-29T12:41:11.184Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-13",
+      "in_progress_since": "2026-11-29T12:41:11.294Z",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "独立验收测试（test-author 子代理）：tools/eng/tests/eng13-conductor-*.test.mjs 10 个文件 195 条，已锁定 .eng/test-locks/locks-eng13-tests.json。偏差记录：实现与测试并行写成（J2-03 要求测试先行），测试作者在写测试期间看到实现文件陆续出现；测试未被实现方改动，锁定后实现修正 1 处真缺陷（outcome O5：额度文字应只看 stderr+stdout 拼接后的最后 4000 字符），另按测试作者提的规格问题补了两处：ready 重复编号去重、diff 区块内以 --- 开头的删除行不当头部。195/195 通过。",
+          "ts": "2026-11-29T12:56:06.569Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动",
+      "updated_at": "2026-11-29T12:56:06.569Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
