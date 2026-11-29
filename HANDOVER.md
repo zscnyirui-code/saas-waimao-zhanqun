@@ -6,14 +6,17 @@
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
 - **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
-- **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已全部锁定（`.eng/test-locks/locks-frz04-tests.json`），**下一步：实现**，顺序与裁定见 `task show FRZ-04` 最后两条备注；半成品在 `refs/eng/wip/CP-000192`。
+- **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已锁定，**实现进行中、尚未提交**：所有者 Mac 工作区有未提交的实现改动；锁定清单 `locks-frz04-tests.json`、13 个锁定测试文件、`0007_core_mirror.sql` 与 R-035..R-142 裁定文本都**还不在 main**，只在 `refs/eng/wip/CP-000192`。持有者提交时一并入库，再跑完整 `pnpm accept` 留 TR。顺序与裁定见 `task show FRZ-04` 备注。
 - **多模型协作（ENG-15，passed，等 `XR-ENG-15` 由 Codex 或 Gemini 评审）**：所有者 11-29 选定改用 GitHub 原生加官方 Action，取代自写的 ENG-14（已阻塞停用）；ENG-13 只留作单机备用（等 `XR-ENG-13`）。规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，所有者设置 [owner-setup.md](docs/engineering/agents/owner-setup.md)。PR #2 已于 11-29 合并进 main；**所有者按 owner-setup 配置并设 `AGENTS_ENABLED=1` 之前流水线不运行**。Claude 工位用成员各自 claude.ai 账号里的定时任务，不收集成员的订阅令牌（服务器上跑 Claude 只用 Console API 密钥）。
 - **云服务器（38.55.254.22）**：云端会话连不上它的 SSH；所有者让 GPT 在 Mac 上按 `/mnt/project-files/host/cloud-host-runbook.txt` 执行（密钥登录、关密码登录、只读部署密钥、真库验收、可选 Docker 与自托管运行器），等回传 `report.txt` 后更新 `docs/ENVIRONMENT.md`。FRZ-07 的九个镜像摘要是占位值（见 `task show FRZ-07` 备注），拉起前要换成真实值。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 锁定测试只能经所有者批准的 PR 改；规则集打开后本地会话也要走 PR、不再直推 main。`FRZ-04` 合拢前不重启 `stack`；未接真库或 UI 的功能点不标 `verified`。额度用完一律等重置、不换账号（所有者 2026-11-29 裁定）。
-- **数字只看** `node tools/eng/cli.mjs status` 和 [TRACEABILITY.md](docs/TRACEABILITY.md)，其他文档里手写的进度数字不作数。
+- **数字只看** `node tools/eng/cli.mjs status` 和 [TRACEABILITY.md](docs/TRACEABILITY.md)，其他文档里手写的进度数字不作数。下方 11-28 区段的“真实总完成度 42%–46%”没有计算依据，**已撤回**；9 个 `verified` 全是 J2 工程规范点，产品功能点 `verified` 为 0。2026-11-29 核对的 19 处差异与处置见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)。
+- **交叉评审缺位**已登记 B-014：4 个 XR 无人认领，ENG-15 流水线开启后由 Codex/Gemini 认领。最近一次完整 `pnpm accept` 留证是 TR-000124（11-28，78/78）；11-29 的提交只跑了部分门禁。
 - 本区段来自所有者指示：后续更新交接时保留“暂停新 PKG 批次”这一条，直到所有者撤销；区段控制在 15 行以内。
 
-## 2026-11-28 · 全量复核校准后连续闭环 PKG-26..37 十二批次与三 AI 免提示交接（真实总完成度约 42%–46%）
+## 2026-11-28 · 全量复核校准后连续闭环 PKG-26..37 十二批次与三 AI 免提示交接（历史存档）
+
+> **2026-11-29 更正**：本区段的“真实总完成度约 42%–46%”没有计算过程，也没有在 PKG-26..37 之后重审，已撤回；唯一的逐点审计 [FP-AUDIT](docs/engineering/FP-AUDIT-2026-11-28.md) 是 28.5%–32.6%，且写于 PKG-26..37 之前。“基线 28 张表 100% 接通”不准：`0001_init.sql` 有 36 张表，`db-repositories` 源码按静态检索有 35 张带 SQL 引用（`staff_account` 没有），逐表测试覆盖未核实。“三 AI 免提示直接接手”一节已被上方 11-29 所有者指示取代。
 
 **任何会话（Claude / GPT Codex / Gemini）启动或收到“继续”时，无需所有者额外提示，直接按本节真实进度与角色分工接续开发。** 审计台账见 [FP-AUDIT-2026-11-28.md](docs/engineering/FP-AUDIT-2026-11-28.md)，追踪矩阵见 [TRACEABILITY.md](docs/TRACEABILITY.md)。
 
@@ -22,9 +25,9 @@
   - **`PKG-26..29`**：`storage-and-media`（预签名、10GB 配额、EXIF 脱敏、C2PA）、`rpc-client`（44+ 过程挂载与 Admin/Ops SDK）、`transactional-docs`（中英形式发票与 15 语种买家回执）、`perf-and-chaos`（100 并发钱包、50 并发编辑器、40x 乱序回调、九系统隔离+`R-053` 墓碑与真 PGlite 36 次回滚零残留压测）。
   - **`PKG-30..33`（填平六大纯后端空心模块）**：`catalog-facts`（`B3` 企业品牌档案全集、`B4` 三级分类/装柜/价格到期降级/完整度门禁/带二维码规格书/版本栈、`B5` 6 档裁剪/前景哈希不变性/线上引用禁删）；`renderer`+`site-engine`（`C5-03` 双向 `hreflang`、`C9-01` OG 标签、`C10-02` 同意前零加载非阻断横幅、`C6-12` 增量构建、`C6-07/09/11` 预热+冒烟失败自动回滚+保留 10 版及 `C2` AI 建站器）；`crm-inquiries`（`A6` 14 类事件六渠道免打扰安全穿透+15 分钟一次性短链、`D2-06` 内部备注、`D3` 双语回复/线程归并/WA 24h 窗/报价跟进、`D4` 域名聚合/黑名单隔离/买家 PII 一键级联擦除）；`growth-ops`+`workflows`（`F2/F3` 四周滚动日历 14 天不重样+`<=30%` 促销+3 次重试溯源、`G1-G4` 每日盐 UV/七步漏斗/30 天双轨归因/3 建议双语周报、`H2` `W1..W15` 全量注册、`H6` 零差错升 L2 守卫、`I4/I6` 毛利与四类半夜叫人告警路由）。
   - **`PKG-34..37`（基线 28 张表 100% 真库 SQL 接通 + 安全合规全景）**：① `db-repositories` 在 `pglite`+`bridge` 双驱动与 `FORCE RLS` 上接通 `0001_init.sql` 其余全部 **20 张真实 PostgreSQL 数据表**（28/28 基线表全覆盖，实测复合外键、AI 图禁实拍 CHECK、营销独立子域 CHECK 与 `model_policy_pii_guard` 触发器）；② `tenancy` 实现地区信号与异地告警、RFC 6238 TOTP 2FA 防重放、10 个哈希恢复码+72h 所有者申诉冷却、邀请码、短信 OTP、提前 30 天涨价守卫、自动充值熔断与马/美税务电子发票；③ `ai-gateway`+`parser`+`site-engine` 实现请求超时流式切备、DeepSeek 错峰与 Batch 半价、新模型三步准入、境内同意台账、异步 OCR 状态机、多页补丁整批回退、域名健康与 SPF/DKIM/DMARC、词条反向扫描；④ `growth-ops` 实现四比例 SVG 卡片/多图轮播/15-30s 视频分镜与正版曲库白名单、运营台 360 全景/吉隆坡时区五队列/FeatureFlag/侵权反通知/数据地图/30天子处理方/72h泄露倒计时/`security.txt`、季度开源复查及 [五份安全响应 Runbooks](docs/engineering/runbooks/README.md)。
-- **596 个本轮功能点最新诚实账本分布**（真实总完成度由 ~28.5%–32.6% 提升至 **~42%–46%**）：
+- **596 个本轮功能点最新诚实账本分布**（原写“真实总完成度提升至 42%–46%”，已撤回，见本区段开头更正）：
   - **`verified`：9 个（1.5%）** · **`implemented`：116 个（19.5%）** · **`in_progress`：420 个（70.5%）** · **`planned`：51 个（8.6%，由 160 项压降至 51 项，主要剩纯前端 UI 项与 15 项线下法务/选型条款）**。
-- **三大剩余主瓶颈**：① `FRZ-04` 后续域迁移合拢（基线 28 张表已 100% 接通真库 SQL）；② `apps/admin` 后台前端界面（0%，待 `FRZ-09` 实现，可直接消费 `@platform/rpc-client`）；③ 外部凭据与九大有状态容器真实拉起（0/93，受 `B-004..B-011` 约束）。
+- **三大剩余主瓶颈**：① `FRZ-04` 后续域迁移合拢（原写“基线 28 张表 100% 接通”，已更正，见本区段开头）；② `apps/admin` 后台前端界面（0%，待 `FRZ-09` 实现，可直接消费 `@platform/rpc-client`）；③ 外部凭据与九大有状态容器真实拉起（0/93，受 `B-004..B-011` 约束）。
 
 ### 2. 三模型免提示直接接手分工（严格按 `task claim` 防冲突）
 1. **Claude（`--actor claude`）优先接手**：① `recover` 后收口 `ENG-01`/`ENG-05`/`FRZ-03`/`FRZ-08`；② 合拢 `FRZ-04` 64 份迁移（41 条裁定全按默认值，**合拢前勿重启自动迁移真库的 `stack`**）；③ 推进 `FRZ-09` Figma 出稿与 `apps/admin` 实现。
@@ -97,6 +100,7 @@
 | B-011 | owner_approval | 企业验证与制裁筛查的服务商未选型 | 所有者选定服务商并提供凭据；在此之前用沙盒适配器加人工审核队列。 |
 | B-012 | owner_approval | 几条规格裁定会影响商业结果，请所有者确认（不阻塞开发） | 所有者逐条回复“同意”或给出改判；不回复则按现裁定执行 |
 | B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |
+| B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 
 ### 推荐的下一批任务
 
