@@ -7,7 +7,7 @@
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
 - **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
 - **已收口**：`FRZ-08`、`ENG-11`、`ENG-01..04, ENG-06..08`、`FRZ-03`（证据 TR-000105..124）。本机仓库已自动同步到 GitHub 私有仓库（部署密钥，见 docs/ENVIRONMENT.md）。
-- **FRZ-04（2026-11-28 起由 Claude 接手，Gemini 额度耗尽）**：已完成 core 按 R-062/R-090 改常量、`0007_core_mirror.sql`（由 `packages/db/scripts/gen-core-mirror.ts` 生成，core-alignment 9/9）。Gemini 写的测试锁在 `.eng/test-locks/locks-frz04-gemini-tests.json`；独立 test-author 正在补其余测试（0960/0965/0970、按段修正、跨租户隔离、会话身份），写完锁到 `locks-frz04-tests.json`。**下一步**：按锁定测试依次实现 0945/0946/0950 → 0955 → 0100..0940 按段修正 → 0960/0965/0970 → db/src，再三引擎收口。工作区里这些测试按设计会失败，提交时只按路径提交已完成部分。
+- **FRZ-04（2026-11-28 起由 Claude 接手，Gemini 额度耗尽）**：已完成 core 按 R-062/R-090 改常量、`0007_core_mirror.sql`（由 `packages/db/scripts/gen-core-mirror.ts` 生成，core-alignment 9/9）。**验收测试已全部写完并锁定**：`.eng/test-locks/locks-frz04-tests.json`（21 个文件），裁定与待办清单在 `task show FRZ-04` 最后两条备注。**下一步：实现**，依次 0945/0946/0950 → 0955 → 0100..0940 按段修正 → 0960/0965/0970 → db/src，再三引擎收口。半成品未提交（单独提交 0007 会让旧版 migration-auditor 测试变红），已保全在 `refs/eng/wip/CP-000192`。
 - **ENG-12（文件级动态注入）已收口**：两侧注入都带「[文件动态 · 自动生成]」段（未提交改动、任务锁、最近提交），动手改文件前先看它（TR-000129/130）。
 - **禁忌**：`FRZ-04` 合拢前不重启 `stack`（它会把全部迁移自动应用到 `.data/pg` 真库）；未接真库或 UI 的功能点不标 `verified`。AGENTS.md 的“双池耗尽换新账号”与 CLAUDE.md 的“不换账户”冲突，待所有者裁定。
 - **数字只看** `node tools/eng/cli.mjs status` 和 [TRACEABILITY.md](docs/TRACEABILITY.md)，其他文档里手写的进度数字不作数。
