@@ -247,7 +247,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 ## 4. 安全要点
 
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
-   `AGENTS_WRITEBACK_TOKEN`：只给写回推 main，是规则集里除所有者以外唯一的放行身份（另一个机器人账号的细粒度令牌或 GitHub App），同样没有 Workflows 权限。
+   写回身份：一个只有 Contents 读写的 GitHub App（`AGENTS_WRITEBACK_APP_ID` 与私钥 `AGENTS_WRITEBACK_APP_KEY`，workflow 用 `actions/create-github-app-token` 现换一小时令牌），是规则集里除所有者以外唯一的放行身份，同样没有 Workflows 权限。GitHub 文档列出的放行对象是角色、团队、App（REST 里还有部署密钥和用户，但个人仓库能不能加单个用户没写清），所以用文档明确支持的 App。
    两个令牌和模型密钥都放在只允许 `main` 部署的 Environment `agents` 里；用到它们的作业声明 `environment: agents`，从别的分支手动触发的 workflow 拿不到。
    规则集要求每个 PR 至少 1 个批准，试点期 CODEOWNERS 的 `*` 让每个 PR 都要所有者批准（机器人能批准别人开的 PR，不能只靠批准数；owner-setup.md 第一节）。
 2. **策略检查**（`agents-policy`，`pull_request_target`，必需检查）：运行基线分支的代码。先用 API 读 PR 现在的说明、标签与提交（事件里的可能是旧的），
@@ -271,7 +271,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
    - `push`：全新检出，不执行仓库脚本，关掉 LFS 下载。核对补丁哈希与 `record` 的输出一致（防止别人抢先上传同名工件）；`git apply --index` 之后按**应用后的实际结果**
      （`git diff --cached --raw -z --no-renames`）检查：只许新增或修改模式为 `100644` 的普通文件，路径只能是 `.eng/` 下的 `events.jsonl`、`state.json`、
      `conductor-history.json`、`github-writeback.json`、`checkpoints/*`、`evidence/*` 与状态视图（任何一段以 `.git` 开头都不行）；
-     `.eng/events.jsonl` 只许修改，且旧内容必须是新内容的前缀。通过后用 `AGENTS_WRITEBACK_TOKEN` 推 main。`record` 里有 PR 写回失败时，照样推其余的，最后报红。
+     `.eng/events.jsonl` 只许修改，且旧内容必须是新内容的前缀。通过后用写回 App 的令牌推 main。`record` 里有 PR 写回失败时，照样推其余的，最后报红。
    - `next`：同步与分派，和 `agents-dispatch` 共用一个并发组。同步与分派只认 `github-actions[bot]` 建的 Issue。
 5. **Action 工位**（`agents-work`）：`prepare` 只读；`agent` 只有模型密钥与只读令牌，不用依赖缓存，结果文件树（不含 `.git`、`node_modules`、`.tools`）当数据上传；
    `publish` 在新机器上用基线提交里的 `tools/eng` 运行：结果树超过 200 MB 或含普通文件和目录以外的东西就拒绝，拷入时不带设备与特殊文件，关掉 LFS 过滤器，
