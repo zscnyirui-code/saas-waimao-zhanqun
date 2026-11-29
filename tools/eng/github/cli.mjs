@@ -99,6 +99,25 @@ async function gh(method, url, body) {
   const next = /<([^>]+)>;\s*rel="next"/.exec(r.headers.get('link') ?? '')?.[1] ?? null
   return { data: text ? JSON.parse(text) : null, next }
 }
+// 要贴的标签不存在时，GitHub 会把整次请求拒掉（422）：贴之前先把缺的标签建出来（GITHUB_TOKEN 有 issues: write 就能建）
+const LABEL_COLORS = { agents: '0e8a16', role: 'c5def5', family: 'bfdadc', tier: 'd4c5f9', prio: 'fbca04', lane: '1d76db' }
+const knownLabels = new Set()
+async function ensureLabels(names) {
+  for (const name of new Set(names)) {
+    if (knownLabels.has(name)) continue
+    try {
+      await gh('GET', `/labels/${encodeURIComponent(name)}`)
+    } catch (e) {
+      if (!/失败：404\b/.test(String(e?.message))) throw e
+      const color = LABEL_COLORS[name.split(':')[0]] ?? 'ededed'
+      // 并发时别的运行可能刚建好：422 already_exists 当成功
+      await gh('POST', '/labels', { name, color }).catch((err) => {
+        if (!/失败：422\b/.test(String(err?.message))) throw err
+      })
+    }
+    knownLabels.add(name)
+  }
+}
 async function ghAll(url, max = 2000, { strict = false } = {}) {
   const out = []
   let next = url
@@ -290,6 +309,7 @@ async function sync() {
     })
     await gh('PATCH', `/issues/${c.number}`, { state: 'closed', state_reason: 'not_planned' })
   }
+  await ensureLabels([...plan.relabel.flatMap((r) => r.add), ...plan.create.flatMap((c) => c.labels)])
   // 家族与档位以正文标记为准：改标签时把正文一起换成新的
   const wantByKey = new Map(wanted.map((w) => [`${w.task.id}#${w.role}`, w]))
   for (const r of plan.relabel) {
@@ -311,6 +331,7 @@ async function dispatch() {
   if (!flag('--apply')) return plan
   const kinds = new Map((r.workers ?? []).map((w) => [w.name, w.kind]))
   for (const s of plan.stale) await gh('DELETE', `/issues/${s.number}/labels/${encodeURIComponent(`lane:${s.lane}`)}`).catch(() => {})
+  await ensureLabels(plan.assign.map((a) => `lane:${a.lane}`))
   for (const a of plan.assign) {
     await gh('POST', `/issues/${a.number}/labels`, { labels: [`lane:${a.lane}`] })
     // 用 GITHUB_TOKEN 贴的标签不会触发别的 workflow；Action 工位直接用 workflow_dispatch 叫起（GitHub 允许）

@@ -10,6 +10,17 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：按开通手册的评审修正流水线（ENG-15）</h3>
+      <p><strong>为什么：</strong>所有者上传了对流水线开通手册的评审。逐条对照代码核实后，确认有三处会让流水线第一次运行就卡住或白花钱。</p>
+      <ul>
+        <li>缺标签：GitHub 建 Issue 或贴标签时，只要有一个标签不存在就整次拒掉。<code>sync</code>、<code>dispatch</code> 现在贴之前先把缺的标签建出来。</li>
+        <li>Codex 不接活：<code>agents-work</code> 由分派用 <code>GITHUB_TOKEN</code> 叫起，触发者是 <code>github-actions[bot]</code>，而 <code>codex-action</code> 默认拒绝机器人。已加 <code>allow-bots: true</code>。</li>
+        <li>失败后卡死或反复重派：新增 <code>release</code> 作业。任一作业失败或被取消时，给 Issue 贴 <code>agents:hold</code>、摘掉 <code>lane:</code> 并留言。</li>
+      </ul>
+      <p><strong>还查到：</strong>个人账号的私有仓库要 GitHub Pro 才有环境密钥、部署分支限制和规则集；个人账号没有推送规则集；协作者用不了细粒度令牌，机器人令牌改用经典令牌（只勾 <code>repo</code>）。这些都写进了 <a href="docs/engineering/agents/owner-setup.md">owner-setup.md</a> 和开通手册第 2 版。</p>
+      <p><strong>证据：</strong>ENG-15 的 199 个测试全过；lint、check:workflows、check:links、check:engineering、gate:secrets 通过；用模拟的 GitHub 接口跑过 <code>sync --apply</code>、<code>dispatch --apply</code>，标签先建，再建 Issue、分派。写回这一整圈还没真跑过，等第一个机器人 PR。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：多模型协作改走 GitHub 原生（ENG-15），取代自写的分支传输（ENG-14）</h3>
       <p><strong>为什么：</strong>所有者问“为什么不拿开源的改”。调研后发现，高星的多 Agent 编排器都只管一台机器，管不了多人多账号各自的云端会话。能对上的是 GitHub 原生的 Issue、PR、规则集，加上各家的官方接入：Claude Code 定时任务、<code>openai/codex-action</code>、<code>google-github-actions/run-gemini-cli</code>。所有者在决策卡上选定“改用 GitHub 原生加开源 Action”（ADR-0008）。</p>
       <p><strong>做了什么：</strong>只写了三层不跑模型的薄代码，放在 <a href="tools/eng/github/">tools/eng/github/</a>：</p>
