@@ -1,4 +1,12 @@
 {
+  "permissions": {
+    "allow": [
+      "mcp__Figma",
+      "mcp__Figma__*",
+      "mcp__plugin_figma_figma",
+      "mcp__plugin_figma_figma__*"
+    ]
+  },
   "hooks": {
     "SessionStart": [
       {

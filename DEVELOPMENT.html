@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：FRZ-09 Figma 设计稿 v1（全部页面）</h3>
+      <p><strong>为什么：</strong>所有者要求“基于文档先做前端，把所有页面在 Figma 出了，配色符合 SaaS”。原 Figma 账本为空，云端会话在所有者团队下新建了项目专用文件。</p>
+      <p><strong>做了什么：</strong>在 <a href="https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK">Figma 文件</a> 里写入 44 个可编辑 Frame：商户后台桌面 23 个（按共用规范 5.4 的全部导航，加编辑器、经营助手、报价单编辑）、移动端 6 个（底部五入口）、登录与开通 6 个、平台官网 2 个、运营台 4 个、买家站点模板 3 个。配色与圆角直接取自 <code>apps/admin/src/app/globals.css</code>，做成变量集 Tokens v1（另加侧栏深色两色），并做了 7 个文字样式和 7 个组件（按钮、状态标签、导航项、表单字段、数据卡片、底部导航项、待办行）。状态一律“文字＋颜色”，不只靠颜色。项目 <code>.claude/settings.json</code> 加了 Figma MCP 免询问的许可规则（所有者要求）。</p>
+      <p><strong>证据：</strong>Figma 截图逐屏自查过，修了空占位框撑高、组件高度塌陷、表格文字溢出；<code>figma upsert</code> 登记了 1 个文件、44 个页面、7 个组件、1 个令牌集。<strong>没做：</strong><code>apps/admin</code> 按稿实现与浏览器截图对照（FRZ-09 下一步），所以 FRZ-09 仍是进行中。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：按开通手册的评审修正流水线（ENG-15）</h3>
       <p><strong>为什么：</strong>所有者上传了对流水线开通手册的评审。逐条对照代码核实后，确认有三处会让流水线第一次运行就卡住或白花钱。</p>
       <ul>

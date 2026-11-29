@@ -5,7 +5,8 @@
 ## 2026-11-29 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
-- **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
+- **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行。
+- **FRZ-09（进行中，claude）**：Figma 设计稿 v1 已写入[真实文件](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK)，44 个可编辑 Frame（后台桌面 23、移动 6、登录开通 6、官网 2、运营台 4、买家站点 3）＋ Tokens v1 变量＋ 7 个组件，已 `figma upsert` 登记。**下一步**：查 `mwg` 后按 Frame 实现 `apps/admin`，做 Figma 与浏览器同视口截图对照；侧栏两色是新令牌，要补进 `globals.css`。
 - **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已锁定，**实现进行中、尚未提交**：所有者 Mac 工作区有未提交的实现改动；锁定清单 `locks-frz04-tests.json`、13 个锁定测试文件、`0007_core_mirror.sql` 与 R-035..R-142 裁定文本都**还不在 main**，只在 `refs/eng/wip/CP-000192`。持有者提交时一并入库，再跑完整 `pnpm accept` 留 TR。顺序与裁定见 `task show FRZ-04` 备注。
 - **多模型协作（ENG-15，passed，等 `XR-ENG-15` 由 Codex 或 Gemini 评审）**：所有者 11-29 选定改用 GitHub 原生加官方 Action，取代自写的 ENG-14（已阻塞停用）；ENG-13 只留作单机备用（等 `XR-ENG-13`）。规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，所有者设置 [owner-setup.md](docs/engineering/agents/owner-setup.md)。PR #2 已于 11-29 合并进 main；**所有者按 owner-setup 配置并设 `AGENTS_ENABLED=1` 之前流水线不运行**（私有仓库要 GitHub Pro 才有环境密钥和规则集；命令版 `/mnt/project-files/host/pipeline-setup-runbook.txt` 第 2 版，等回传 `pipeline-report.txt`）。Claude 工位用成员各自 claude.ai 账号里的定时任务，不收集成员的订阅令牌（服务器上跑 Claude 只用 Console API 密钥）。
 - **云服务器（38.55.254.22）**：云端会话连不上它的 SSH；所有者让 GPT 在 Mac 上按 `/mnt/project-files/host/cloud-host-runbook.txt` 部署，真库测试与演练已通过，实测见 `docs/ENVIRONMENT.md` 第 7 节；root 密码登录仍开着，要所有者改密码并关掉。FRZ-07 的九个镜像摘要是占位值（见 `task show FRZ-07` 备注），拉起前要换成真实值。
@@ -76,13 +77,14 @@
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
-| FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | 进行中 | lead-f721b41f-f04 |  |  |
+| FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 进行中 | claude-cloud-figma |  |  |
 
 ### 中断或失败、等待接续的任务
 
 | ID | 标题 | 状态 | 原因 | 上一个 Agent | 分支 | worktree |
 |---|---|---|---|---|---|---|
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
+| FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | 已中断 | no_lock | lead-f721b41f-f04 | — | — |
 
 ### 未解决的阻塞项
 
@@ -106,7 +108,6 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| FRZ-09 | P0 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。 |
 | M-J3 | P0 | 模块 J3 测试与质量门禁（R1，0 个功能点） | docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
 | XR-ENG-12 | P0 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12 |
 | XR-FRZ-08 | P0 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08 |
