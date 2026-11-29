@@ -2710,7 +2710,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "7e1d0cdbc99a7515958dc14efd5f200ab93fe6dc3db8bb668c29b09188a3fe16",
+  "head": "b284bc29d9c59e104c36914a8bcbbd3cb869cd2e7f2ff05b32d66e82fc26ba39",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17527,7 +17527,7 @@
     }
   },
   "schema": 1,
-  "seq": 2918,
+  "seq": 2919,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18264,13 +18264,18 @@
           "actor": "claude",
           "text": "GitHub 原生流水线实现完：tools/eng/github/（plan.mjs 纯函数 + cli.mjs）、.github/workflows/agents-*.yml、CODEOWNERS、workers.json；规格 docs/engineering/AGENTS-ON-GITHUB.md（3.1–3.14、第 4 节）、ADR-0008、owner-setup.md、claude-routine.md。三批锁定测试 locks-eng15-tests/-trust-tests/-paths-tests 共 199 条（独立 test-author 写）；证据 TR-000134（验收）、TR-000135（全量回归）。三轮 security-reviewer：H1–H4、M1–M8、L1–L4/L6，第二轮 H-A..H-D、M-A..M-C，第三轮 N-1..N-6 均已修；第三轮之后的修复未再做第四轮独立复查，交给 XR-ENG-15。未在真实仓库试点：run-gemini-cli、codex-action 输入名、去 sudo、pull_request_target 检查挂载提交、规则集 0/1 批准语义待核实。ENG-14 由本任务取代。",
           "ts": "2026-11-29T17:10:12.748Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-11-29 开通前修正：写回身份改为 GitHub App（agents-writeback.yml 的 push 作业用 actions/create-github-app-token@v2 现换一小时令牌，变量 AGENTS_WRITEBACK_APP_ID、密钥 AGENTS_WRITEBACK_APP_KEY），因为 GitHub 文档只明确支持把角色、团队、App 放进规则集放行名单，个人仓库能否放单个机器人用户没写清。机器人开 PR 的令牌保留，补充：个人仓库协作者选不到细粒度令牌时用只勾 repo 的经典令牌。已实测：agents-policy 合并后首跑正常，检查挂在 PR head 提交上；agents:manual 由所有者身份贴上即放行（Claude 会话也是所有者身份，需所有者知情）。开通命令版手册：/mnt/project-files/host/pipeline-setup-runbook.txt。",
+          "ts": "2026-11-29T19:23:54.951Z"
         }
       ],
       "passed_at": "2026-11-29T17:10:12.653Z",
       "priority": "P0",
       "status": "passed",
       "title": "多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入",
-      "updated_at": "2026-11-29T17:10:12.748Z"
+      "updated_at": "2026-11-29T19:23:54.951Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
