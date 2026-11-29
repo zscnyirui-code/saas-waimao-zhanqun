@@ -2660,12 +2660,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000195": {
+      "commit_requested": true,
+      "id": "CP-000195",
+      "note": "ENG-15 GitHub 原生流水线 passed：三批锁定测试 199 条、三轮安全审查修复、证据 TR-000134/135、登记 XR-ENG-15",
+      "saved_at": "2026-11-29T17:11:07.410Z",
+      "seq": 2917,
+      "sha256": "262027cee6f6cd3b0c3a8010076b359841a429bd999d496a751f8d9d23dfe201",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 194,
+    "CP": 195,
     "TR": 135
   },
   "db": {
@@ -2698,7 +2710,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "04f17b01eb4923a172f85751b905d43e42f1a4f767148b9cc456e70eacd2b67a",
+  "head": "83b6cf14af93e09967cc7529a2a408e30050076c274dc6ff53a267860c57495b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17515,7 +17527,7 @@
     }
   },
   "schema": 1,
-  "seq": 2916,
+  "seq": 2917,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
