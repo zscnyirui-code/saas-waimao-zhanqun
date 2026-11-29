@@ -7,7 +7,8 @@
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
 - **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
 - **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已全部锁定（`.eng/test-locks/locks-frz04-tests.json`），**下一步：实现**，顺序与裁定见 `task show FRZ-04` 最后两条备注；半成品在 `refs/eng/wip/CP-000192`。
-- **多模型协作（ENG-15，passed，等 `XR-ENG-15` 由 Codex 或 Gemini 评审）**：所有者 11-29 选定改用 GitHub 原生加官方 Action，取代自写的 ENG-14（已阻塞停用）；ENG-13 只留作单机备用（等 `XR-ENG-13`）。规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，所有者设置 [owner-setup.md](docs/engineering/agents/owner-setup.md)。代码在分支 `claude/project-thread-8qwfrx` 的 PR 里，**所有者合并并按 owner-setup 配置之前流水线不运行**。
+- **多模型协作（ENG-15，passed，等 `XR-ENG-15` 由 Codex 或 Gemini 评审）**：所有者 11-29 选定改用 GitHub 原生加官方 Action，取代自写的 ENG-14（已阻塞停用）；ENG-13 只留作单机备用（等 `XR-ENG-13`）。规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，所有者设置 [owner-setup.md](docs/engineering/agents/owner-setup.md)。PR #2 已于 11-29 合并进 main；**所有者按 owner-setup 配置并设 `AGENTS_ENABLED=1` 之前流水线不运行**。Claude 工位用成员各自 claude.ai 账号里的定时任务，不收集成员的订阅令牌（服务器上跑 Claude 只用 Console API 密钥）。
+- **云服务器（38.55.254.22）**：云端会话连不上它的 SSH；所有者让 GPT 在 Mac 上按 `/mnt/project-files/host/cloud-host-runbook.txt` 执行（密钥登录、关密码登录、只读部署密钥、真库验收、可选 Docker 与自托管运行器），等回传 `report.txt` 后更新 `docs/ENVIRONMENT.md`。FRZ-07 的九个镜像摘要是占位值（见 `task show FRZ-07` 备注），拉起前要换成真实值。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 锁定测试只能经所有者批准的 PR 改；规则集打开后本地会话也要走 PR、不再直推 main。`FRZ-04` 合拢前不重启 `stack`；未接真库或 UI 的功能点不标 `verified`。额度用完一律等重置、不换账号（所有者 2026-11-29 裁定）。
 - **数字只看** `node tools/eng/cli.mjs status` 和 [TRACEABILITY.md](docs/TRACEABILITY.md)，其他文档里手写的进度数字不作数。
 - 本区段来自所有者指示：后续更新交接时保留“暂停新 PKG 批次”这一条，直到所有者撤销；区段控制在 15 行以内。
@@ -65,7 +66,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000194（2026-11-29T14:37:09.177Z）ENG-13 调度器 v1.4：三轮安全复审修复、证据 TR-000131..133、登记 XR-ENG-13
+- 最近检查点：CP-000195（2026-11-29T17:11:07.410Z）ENG-15 GitHub 原生流水线 passed：三批锁定测试 199 条、三轮安全审查修复、证据 TR-000134/135、登记 XR-ENG-15
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
