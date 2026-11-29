@@ -448,13 +448,17 @@ describe('谁能改谁的角色（§5.2 成员与角色；A2-04 所有权转让�
 // ---------------------------------------------------------------- 信任等级（A4-01 至 A4-04）
 
 //    能力                       代码里的键                  T0     T1     T2     出处
+// R-062（FRZ-04 统稿，所有者已确认默认值）补两项：连接支付机构（含新增收款账户与付款链接、沙箱收款，E2-01）要 T1；
+// 银行转账与付款链接这两种线下收款要 T1（A4-02 规定 T0 不能收款，它们又不属在线收款）；经支付机构的正式收款维持 T2（A4-04）。
 const 信任门槛: readonly (readonly [string, TrustCapability, boolean, boolean, boolean, string])[] = [
   ['发布到平台子域名', 'site.publish_subdomain', true, true, true, 'A4-02'],
   ['解除 noindex，可被收录', 'site.indexable', false, true, true, 'A4-02、A4-03'],
   ['绑自有域名', 'domain.bind_custom', false, true, true, 'A4-02、A4-03'],
   ['开社媒自动发布', 'social.autopublish', false, true, true, 'A4-02、A4-03'],
   ['展示证书徽章', 'site.certificate_badge', false, true, true, 'A4-03'],
-  ['在线收款', 'payment.collect_online', false, false, true, 'A4-02、A4-04'],
+  ['经支付机构的正式收款（在线收款）', 'payment.collect_online', false, false, true, 'A4-02、A4-04、R-062'],
+  ['连接支付机构、新增收款账户与付款链接、沙箱收款', 'psp.connect', false, true, true, 'E2-01、R-062'],
+  ['线下收款（银行转账、付款链接）', 'payment.collect_offline', false, true, true, 'A4-02、R-062'],
 ]
 
 describe('信任等级各能力的门槛（A4-01 至 A4-04）', () => {

@@ -45,20 +45,21 @@ afterEach(() => {
 })
 
 describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
-  it('1. 真实迁移目录应包含 64 份脚本（6 份基线 + 58 份业务）且分段归类准确', () => {
+  // 裁定（FRZ-04 负责人）：按整合清单 7 份整合迁移（0945、0946、0950、0955、0960、0965、0970），总数 72、业务 65
+  it('1. 真实迁移目录应包含 72 份脚本（7 份基线 + 65 份业务）且分段归类准确', () => {
     const auditor = createMigrationAuditor()
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
 
     expect(report.migrationsDir).toBe(REAL_MIGRATIONS_DIR)
-    expect(report.totalFiles).toBe(64)
-    expect(report.baselineFilesCount).toBe(6)
-    expect(report.businessFilesCount).toBe(58)
-    expect(report.files).toHaveLength(64)
+    expect(report.totalFiles).toBe(72)
+    expect(report.baselineFilesCount).toBe(7)
+    expect(report.businessFilesCount).toBe(65)
+    expect(report.files).toHaveLength(72)
 
     const baselineFiles = report.files.filter((file) => file.segment === 'BASELINE')
     const businessFiles = report.files.filter((file) => file.segment === 'BUSINESS')
-    expect(baselineFiles).toHaveLength(6)
-    expect(businessFiles).toHaveLength(58)
+    expect(baselineFiles).toHaveLength(7)
+    expect(businessFiles).toHaveLength(65)
     for (const file of baselineFiles) {
       expect(file.numericPrefix).toBeLessThan(100)
     }
@@ -73,7 +74,7 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
     const afterHashes = hashDirectorySqlFiles(REAL_MIGRATIONS_DIR)
 
-    expect(afterHashes.size).toBe(64)
+    expect(afterHashes.size).toBe(72)
     for (const [fileName, beforeDigest] of beforeHashes.entries()) {
       expect(afterHashes.get(fileName)).toBe(beforeDigest)
     }
@@ -109,32 +110,31 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     expect(report.prematureCrossDomainForeignKeys).toEqual([])
   })
 
-  it('6. 准确检出 FRZ-04 存量 app_user_id() IS NULL 遗留检查（含 0154_a6_notification.sql）', () => {
+  it('6. 0154_a6_notification.sql 不再遗留 app_user_id() IS NULL（已收敛为 app_is_program_session()）', () => {
     const auditor = createMigrationAuditor()
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
 
-    expect(report.legacyAppUserNullCount).toBeGreaterThan(0)
     const notificationFile = report.files.find((file) => file.fileName === '0154_a6_notification.sql')
     expect(notificationFile).toBeDefined()
-    expect(notificationFile?.legacyNullUserChecksCount).toBeGreaterThanOrEqual(10)
+    expect(notificationFile?.legacyNullUserChecksCount).toBe(0)
   })
 
-  it('7. 准确检出 FRZ-04 存量硬编码 15 种语言列表字面量', () => {
+  it('7. 真实仓库已消除硬编码 15 种语言列表字面量（hardcodedLocaleLiteralCount === 0）', () => {
     const auditor = createMigrationAuditor()
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
 
-    expect(report.hardcodedLocaleLiteralCount).toBeGreaterThan(0)
+    expect(report.hardcodedLocaleLiteralCount).toBe(0)
     const profileFile = report.files.find((file) => file.fileName === '0350_b3_profile.sql')
     const analyticsFile = report.files.find((file) => file.fileName === '0800_g1_analytics.sql')
-    expect(profileFile?.hardcodedLocaleListCount).toBeGreaterThan(0)
-    expect(analyticsFile?.hardcodedLocaleListCount).toBeGreaterThan(0)
+    expect(profileFile?.hardcodedLocaleListCount).toBe(0)
+    expect(analyticsFile?.hardcodedLocaleListCount).toBe(0)
   })
 
-  it('8. frz04Prerequisites 应核验 R-035/R-051/R-094/R-123/R-131 并区分 price_tier 已满足与其余待补项', () => {
+  it('8. frz04Prerequisites 全部 9/9 项均已在 SQL 中满足（pendingChecks 为空）', () => {
     const auditor = createMigrationAuditor()
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
 
-    expect(report.frz04Prerequisites.length).toBeGreaterThanOrEqual(6)
+    expect(report.frz04Prerequisites).toHaveLength(9)
     expect(hasRulingRef(report.frz04Prerequisites, 'R-035')).toBe(true)
     expect(hasRulingRef(report.frz04Prerequisites, 'R-051')).toBe(true)
     expect(hasRulingRef(report.frz04Prerequisites, 'R-094')).toBe(true)
@@ -146,9 +146,7 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     expect(priceTierCheck?.alreadyPresentInSql).toBe(true)
 
     const pendingChecks = report.frz04Prerequisites.filter((item) => !item.alreadyPresentInSql)
-    expect(pendingChecks.length).toBeGreaterThanOrEqual(5)
-    expect(pendingChecks.some((item) => item.targetFile === '0146_d5_channel_account.sql')).toBe(true)
-    expect(pendingChecks.some((item) => item.targetFile === '0610_e1_quote.sql')).toBe(true)
+    expect(pendingChecks).toEqual([])
   })
 
   it('9. 准确识别只增不改表（0151_a5_wallet_ledger.sql 与 0900_i3_audit_log.sql）与 RLS 保护表', () => {
@@ -172,8 +170,8 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     expect(markdown).toContain('#')
     expect(markdown).toContain('|')
     expect(markdown).toMatch(/\|[\s:-]+\|/)
-    expect(markdown).toContain('64')
-    expect(markdown).toContain('58')
+    expect(markdown).toContain('72')
+    expect(markdown).toContain('65')
     expect(markdown).toContain('R-131')
     expect(markdown).toMatch(/结论|核验|审计/)
   })

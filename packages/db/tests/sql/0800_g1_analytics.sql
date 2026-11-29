@@ -17,6 +17,9 @@ INSERT INTO user_account (id, email, display_name) VALUES
 INSERT INTO membership (tenant_id, user_id, role) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001','OWNER'),
  ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000002','OWNER');
+-- FRZ-04 裁定（R-141）：SIGNUP、ONBOARDING_COMPLETED、FIRST_TOPUP 只能写进官网租户（platform_site）；丙就是平台官网
+INSERT INTO platform_site (singleton, tenant_id) VALUES (true, 'cccccccc-0000-0000-0000-000000000003')
+ON CONFLICT (singleton) DO UPDATE SET tenant_id = EXCLUDED.tenant_id;
 
 -- =====================================================================
 -- 1. 分区：当前 UTC 月和后两个月都在；维护函数可重复调用，只授权给平台
@@ -112,7 +115,8 @@ DO $$ BEGIN
   BEGIN
     INSERT INTO analytics_event (tenant_id, event_type) VALUES ('aaaaaaaa-0000-0000-0000-000000000001','SIGNUP');
     RAISE EXCEPTION 'public wrote a server-side funnel event' USING ERRCODE='T0001';
-  EXCEPTION WHEN insufficient_privilege OR check_violation THEN RAISE NOTICE 'ok 2e: 买家端写不了注册漏斗这类服务端事件';
+  -- R-141 的 BEFORE 触发器（只许写进官网租户）可能先于约束拦下，报 P0001 也算
+  EXCEPTION WHEN insufficient_privilege OR check_violation OR raise_exception THEN RAISE NOTICE 'ok 2e: 买家端写不了注册漏斗这类服务端事件';
   END;
   BEGIN
     INSERT INTO analytics_event (tenant_id, event_type, visitor_hash, page_path)
