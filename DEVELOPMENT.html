@@ -10,6 +10,13 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：FRZ-04 数据模型统稿完成，统一验收 78/78 全绿</h3>
+      <p><strong>为什么：</strong>下游 55 个产品模块都要建在这套数据模型上。此前 FRZ-04 只有半成品：7 份整合迁移还没落地、15 种语言的清单硬编码在各处、大量策略把“没设用户”当成程序会话、跨域外键与保留期/审计/事件等裁定还没进库；锁定验收测试先写后锁，验收一真跑就大面积失败。</p>
+      <p><strong>改了什么：</strong>七份整合迁移全部落地：0945 受限目的地与平台表守卫、0946 平台官网租户、0950 跨域组合外键与 R-053、0955 auth 角色与保留期、0960 系统员工/账号注销/租户墓碑/清理通道、0965 发布与信任联动、0970 事件发件箱与自动审计。现有迁移按段修正：9 项前置检查、语言清单收敛到 <code>app_site_locales()</code>、<code>app_user_id() IS NULL</code> 收敛到 <code>app_is_program_session()</code>，并补齐统稿新增表与约束。<code>packages/db</code> 客户端改为会话身份（MEMBER/SYSTEM/BUYER）与 <code>asAuth</code>/<code>asPlatform</code>/<code>asSystem</code>，其余包与旧 SQL 断言脚本按新模型适配。</p>
+      <p><strong>证据：</strong>migration-auditor 16/16（72 份迁移、业务 65）；<code>packages/db</code> 17/17 文件 499 通过/6 跳过；<code>pnpm accept</code> 必过项 <strong>78/78 全部通过</strong>（<code>TR-000136</code>，提交 <code>499b7af</code>，检查点 <code>CP-000199</code>）。另修了 ENG-12 两个机器抖动：git 时间预算 1.4 秒、临时仓库关闭自动 gc，A29c 与临时目录清理不再偶发红。</p>
+      <p><strong>仍待：</strong>真实 PostgreSQL 18 的全量迁移与演练应在服务栈里补跑一次；4 个 XR 交叉评审待 Codex/Gemini 认领（B-014）；<code>cp/CP-000175</code> 之后的标签推送依赖本机 autopush。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：按开通手册的评审修正流水线（ENG-15）</h3>
       <p><strong>为什么：</strong>所有者上传了对流水线开通手册的评审。逐条对照代码核实后，确认有三处会让流水线第一次运行就卡住或白花钱。</p>
       <ul>

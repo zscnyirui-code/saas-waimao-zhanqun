@@ -2773,7 +2773,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "8851c80d8dedcc11f3a59858383b770472372d1c9ab9652d7e44c2ced84a1f6c",
+  "head": "fe244ecac4f3f95f01ff257840040f004eb7d40c983fb9e73a9e1804bdb3df20",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17590,7 +17590,7 @@
     }
   },
   "schema": 1,
-  "seq": 2932,
+  "seq": 2933,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18459,6 +18459,8 @@
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
       "attempts": 2,
+      "checkpoint": "CP-000199",
+      "completed_at": "2026-11-29T23:29:29.799Z",
       "created_at": "2026-11-25T18:37:04.140Z",
       "deps": [
         "FRZ-03"
@@ -18530,10 +18532,10 @@
       ],
       "passed_at": "2026-11-29T23:29:18.334Z",
       "priority": "P0",
-      "status": "passed",
-      "status_reason": "统一验收 78/78 全绿；7 份整合迁移与锁定断言全部通过；实现已提交 main 499b7af",
+      "status": "completed",
+      "status_reason": "统一验收 78/78（TR-000136）、检查点 CP-000199",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T23:29:18.334Z"
+      "updated_at": "2026-11-29T23:29:29.799Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",

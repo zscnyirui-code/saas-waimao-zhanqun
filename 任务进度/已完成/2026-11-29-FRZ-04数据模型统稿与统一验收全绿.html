@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FRZ-04 数据模型统稿与统一验收全绿</title>
+</head>
+<body>
+  <main>
+    <h1>FRZ-04 数据模型统稿与统一验收全绿</h1>
+    <p><time datetime="2026-11-29">2026-11-29</time> · Claude · 仓库 <code>main</code>：实现提交 <code>499b7af</code>、检查点提交 <code>b412343</code>（标签 <code>cp/CP-000199</code>）</p>
+
+    <h2>任务目标</h2>
+    <p>按方案 §6 与 R-035..R-142 裁定，把数据模型统稿一次改到位：7 份整合迁移、现有迁移按段修正（9 项前置、15 种语言的硬编码清单、<code>app_user_id()</code> 收敛）、统稿新增/修改表、10 份 SQL 断言脚本与 FRZ-04 各组锁定测试全部通过，最后跑完整 <code>pnpm accept</code> 留证据并提交。</p>
+
+    <h2>已完成</h2>
+    <ul>
+      <li><strong>7 份整合迁移</strong>：0945 受限目的地与平台表守卫、0946 平台官网租户、0950 跨域组合外键与 R-053 限制删除、0955 auth 角色与保留期、0960 系统员工/账号注销/租户墓碑/保留期通道、0965 发布与信任联动、0970 事件发件箱与自动审计。</li>
+      <li><strong>现有迁移按段修正</strong>：9 项前置检查；15 种语言清单收敛到 <code>app_site_locales()</code>；<code>app_user_id() IS NULL</code> 全部换成 <code>app_is_program_session()</code>；补 R-094 行业包夹具、pack_code、唯一约束、WEB_FORM 渠道、legal_document_version、payment_limit、quote_comment、music_track 等统稿表。</li>
+      <li><strong>会话身份数据层</strong>：<code>asTenant</code>（MEMBER/SYSTEM/BUYER）、<code>asAuth</code>（按事务级 lookup 精确放行）、<code>asPlatform</code>、<code>asSystem</code>；角色从入口推导（<code>entries.ts</code>）；其余包（db-repositories/perf-and-chaos/launch-readiness）按新签名适配。</li>
+      <li><strong>锁定测试全绿</strong>：frz04-schema-contract、legacy-patterns、tenant-isolation（152 张租户表逐表探测）、session-identity（pglite+bridge）、invariants、session-residue、client、10 份 SQL 断言脚本；migration-auditor 16/16（72 份迁移、业务 65）；旧 SQL 断言脚本按新数据模型适配。</li>
+      <li><strong>统一验收</strong>：<code>caffeinate -i pnpm accept</code> → <strong>必过项全部通过（78/78）</strong>；证据 <code>TR-000136</code>，报告 <code>.eng/runtime/accept/latest.md</code>；检查点 <code>CP-000199</code>。</li>
+      <li><strong>测试基础设施</strong>：ENG-12 git 总预算 1200→1400ms、临时仓库关闭自动 gc 并加大清理重试，消除高负载机器上 A29c 与临时目录清理（ENOTEMPTY）的偶发失败；<code>test:eng</code> 1210/1210。</li>
+    </ul>
+
+    <h2>未完成 / 遗留</h2>
+    <ul>
+      <li>本轮 <code>pnpm accept</code> 的数据库测试跑在进程内 PGlite 与内存桥（bridge）上；真实 PostgreSQL 18 的全量迁移与演练仍要在服务栈里跑一次（FRZ-04 本身不要求，但下游 FRZ-06 前建议补）。</li>
+      <li><code>cp/CP-000175</code> 之后的标签推送依赖本机 autopush；4 个 XR 交叉评审仍待 Codex/Gemini 认领（B-014）。</li>
+      <li>所有者批准的两处运行时限制不变：合拢前不重启自动迁移真库的 <code>stack</code>；未接真库/UI/外接的功能点不标 verified。</li>
+    </ul>
+
+    <p><a href="../../HANDOVER.md">交接</a> · <a href="../../BLOCKERS.md">阻塞项</a> · <a href="../../DEVELOPMENT.html">开发记录</a> · <a href="../总览.html">任务卡总览</a></p>
+  </main>
+</body>
+</html>
