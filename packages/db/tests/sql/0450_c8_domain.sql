@@ -13,6 +13,24 @@ SET ROLE app_platform;
 INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','pump-vn','Pump VN Co., Ltd.','越南水泵厂','VN','machinery','1.0'),
  ('bbbbbbbb-0000-0000-0000-000000000002','furniture-my','Furniture MY Sdn Bhd','马来西亚家具厂','MY','furniture','1.0');
+-- FRZ-04 裁定：绑定自有域名要 T1（R-062），T1 之前要有已通过的企业验证（0130）；商户操作以本租户在任所有者的成员会话进行（R-035、R-038）。
+-- 甲的自有域名上限由平台调到 5（R-061 默认 2 个）：本脚本要验证“没解绑的域名全平台唯一”等规则，不让数量上限先拦下。
+-- 以平台程序（系统员工账号，固定编号）造数。
+INSERT INTO user_account (id, email, display_name) VALUES
+ ('aaaaaaaa-1111-0000-0000-000000000001','boss@pump.example','甲老板'),
+ ('bbbbbbbb-1111-0000-0000-000000000002','boss@sofa.example','乙老板');
+INSERT INTO membership (tenant_id, user_id, role) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001','OWNER'),
+ ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000002','OWNER');
+SELECT set_config('app.staff_id', '00000000-0000-4000-8000-000000000000', false), set_config('app.access_reason', 'system:frz04.seed:domain-0450', false);
+INSERT INTO kyb_case (tenant_id, status, registration_country, registration_no, legal_name, legal_representative, registered_address,
+                      submitted_at, decided_at, approved_at) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000001','APPROVED','VN','0312345678','Pump VN Co., Ltd.','Nguyen Van Bom','12 Nguyen Hue, Ho Chi Minh City', now(), now(), now()),
+ ('bbbbbbbb-0000-0000-0000-000000000002','APPROVED','MY','202401234568','Furniture MY Sdn Bhd','Tan Sofa','8 Jalan Sultan, Kuala Lumpur', now(), now(), now());
+UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now()
+ WHERE id IN ('aaaaaaaa-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002');
+UPDATE tenant SET free_limit_custom_domains = 5 WHERE id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SELECT set_config('app.staff_id', '', false), set_config('app.access_reason', '', false);
 INSERT INTO site (id, tenant_id) VALUES
  ('aaaaaaaa-3333-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001'),
  ('bbbbbbbb-3333-0000-0000-000000000002','bbbbbbbb-0000-0000-0000-000000000002');
@@ -23,6 +41,8 @@ RESET ROLE;
 -- ---------- 1. 商户绑定域名 ----------
 SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+SET app.initiator = 'MEMBER';
 INSERT INTO site_domain (id, tenant_id, site_id, hostname, is_primary) VALUES
  ('aaaaaaaa-dddd-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-3333-0000-0000-000000000001','www.pump.example', true),
  ('aaaaaaaa-dddd-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-3333-0000-0000-000000000001','pump.example', false);
@@ -126,6 +146,8 @@ RESET ROLE;
 -- ---------- 3. 商户：异常后重新验证、解绑 ----------
 SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+SET app.initiator = 'MEMBER';
 UPDATE site_domain SET status = 'VERIFYING' WHERE id = 'aaaaaaaa-dddd-0000-0000-000000000001';
 DO $$ BEGIN
   IF (SELECT failure_reason FROM site_domain WHERE id = 'aaaaaaaa-dddd-0000-0000-000000000001') IS NOT NULL THEN
@@ -217,6 +239,8 @@ RESET ROLE;
 -- ---------- 5. 商户只读检查记录；跨租户 ----------
 SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+SET app.initiator = 'MEMBER';
 DO $$
 DECLARE n int;
 BEGIN

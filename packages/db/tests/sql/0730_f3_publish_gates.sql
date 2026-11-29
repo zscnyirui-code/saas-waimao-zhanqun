@@ -17,6 +17,27 @@ INSERT INTO user_account (id, email, display_name) VALUES
 INSERT INTO membership (tenant_id, user_id, role) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001','OWNER'),
  ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000002','OWNER');
+-- FRZ-04 裁定：签社媒常设授权要 T1（R-062）并已接受当前版本的社媒自动化授权书（R-066）；T1 之前要有已通过的企业验证（0130）。
+-- 原来的授权编号占位建成真实记录（0950 外键），并按平台各一份：排期时授权的 scope_key 必须等于帖子平台（R-135）。
+-- 以平台程序（系统员工账号，固定编号）造数；另建一位平台管理员给钱包人工入账（R-046）。
+INSERT INTO user_account (id, email, display_name) VALUES ('e7300000-1111-4000-8000-000000000001','finance@platform.example','平台管理员');
+INSERT INTO staff_account (user_id, role) VALUES ('e7300000-1111-4000-8000-000000000001','PLATFORM_ADMIN');
+SELECT set_config('app.staff_id', '00000000-0000-4000-8000-000000000000', false), set_config('app.access_reason', 'system:frz04.seed:posting-0730', false);
+INSERT INTO kyb_case (tenant_id, status, registration_country, registration_no, legal_name, legal_representative, registered_address,
+                      submitted_at, decided_at, approved_at) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000001','APPROVED','VN','0312345679','Lamp VN Co., Ltd.','Nguyen Van Den','9 Le Loi, Ho Chi Minh City', now(), now(), now()),
+ ('bbbbbbbb-0000-0000-0000-000000000002','APPROVED','MY','202401234569','Fan MY Sdn Bhd','Tan Kipas','3 Jalan Ampang, Kuala Lumpur', now(), now(), now());
+UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now() WHERE id IN ('aaaaaaaa-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002');
+INSERT INTO legal_document_version (doc_type, version, effective_at, requires_reacceptance) VALUES
+ ('SOCIAL_AUTOMATION', '2026-11', now() - interval '1 day', true);
+INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by) VALUES
+ ('aaaaaaaa-0000-0000-0000-000000000001','SOCIAL_AUTOMATION','2026-11','aaaaaaaa-1111-0000-0000-000000000001'), ('bbbbbbbb-0000-0000-0000-000000000002','SOCIAL_AUTOMATION','2026-11','bbbbbbbb-1111-0000-0000-000000000002');
+INSERT INTO autopilot_grant (id, tenant_id, action, scope_key, valid_until, signed_by) VALUES
+ ('a6600000-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','social.post','FACEBOOK', now() + interval '60 days','aaaaaaaa-1111-0000-0000-000000000001'),
+ ('a6600000-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','social.post','INSTAGRAM', now() + interval '60 days','aaaaaaaa-1111-0000-0000-000000000001'),
+ ('a6600000-0000-0000-0000-000000000003','aaaaaaaa-0000-0000-0000-000000000001','social.post','TIKTOK', now() + interval '60 days','aaaaaaaa-1111-0000-0000-000000000001'),
+ ('b6600000-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','social.post','FACEBOOK', now() + interval '60 days','bbbbbbbb-1111-0000-0000-000000000002');
+SELECT set_config('app.staff_id', '', false), set_config('app.access_reason', '', false);
 INSERT INTO social_connection (id, tenant_id, provider, external_team_id) VALUES
  ('a1100000-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','BUNDLE_SOCIAL','team-a'),
  ('b1100000-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','BUNDLE_SOCIAL','team-b');
@@ -76,6 +97,33 @@ WHERE id = 'a4300000-0000-0000-0000-000000000001';
 INSERT INTO social_post_media (tenant_id, post_id, position, asset_id, video_job_id) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000006',1,'a5000000-0000-0000-0000-000000000060','a4300000-0000-0000-0000-000000000001');
 UPDATE social_post SET ai_label = true WHERE id = 'a7000000-0000-0000-0000-000000000006';
+RESET ROLE;
+
+-- FRZ-04 裁定（R-135 ⑤）：插入发布尝试要钱包可用余额大于 0：两个租户各开美元钱包、人工入账 50 美元（入账挂员工操作，R-044）
+SET ROLE app_user;
+SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+INSERT INTO wallet (tenant_id, currency, created_by) VALUES ('aaaaaaaa-0000-0000-0000-000000000001','USD','aaaaaaaa-1111-0000-0000-000000000001');
+INSERT INTO topup (id, tenant_id, currency, method, amount_minor, created_by) VALUES ('a7300000-7000-4000-8000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','USD','MANUAL',5000,'aaaaaaaa-1111-0000-0000-000000000001');
+SET app.tenant_id = 'bbbbbbbb-0000-0000-0000-000000000002';
+SET app.user_id   = 'bbbbbbbb-1111-0000-0000-000000000002';
+INSERT INTO wallet (tenant_id, currency, created_by) VALUES ('bbbbbbbb-0000-0000-0000-000000000002','USD','bbbbbbbb-1111-0000-0000-000000000002');
+INSERT INTO topup (id, tenant_id, currency, method, amount_minor, created_by) VALUES ('b7300000-7000-4000-8000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','USD','MANUAL',5000,'bbbbbbbb-1111-0000-0000-000000000002');
+-- 乙开通时选“一开始就全自动”（R-132：initial_confirm_count 只有 10 或 0）：乙的帖子仍由程序排期
+INSERT INTO content_plan_setting (tenant_id, initial_confirm_count, updated_by) VALUES ('bbbbbbbb-0000-0000-0000-000000000002', 0, 'bbbbbbbb-1111-0000-0000-000000000002');
+SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+RESET ROLE;
+SET ROLE app_platform;
+SELECT set_config('app.staff_id', 'e7300000-1111-4000-8000-000000000001', false), set_config('app.access_reason', 'FRZ-04 验收造数：人工入账', false);
+INSERT INTO staff_action (id, staff_id, tenant_id, action_type, target_type, target_ref, reason, idempotency_key) VALUES
+ ('a7300000-5a00-4000-8000-000000000001','e7300000-1111-4000-8000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','MANUAL_TOPUP','topup','a7300000-7000-4000-8000-000000000001','造数：银行流水已到账','frz04-0730-topup-a-0001'),
+ ('b7300000-5a00-4000-8000-000000000001','e7300000-1111-4000-8000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','MANUAL_TOPUP','topup','b7300000-7000-4000-8000-000000000001','造数：银行流水已到账','frz04-0730-topup-b-0001');
+SELECT set_config('app.staff_action_id', 'a7300000-5a00-4000-8000-000000000001', false);
+UPDATE topup SET status = 'CREDITED', bank_reference = 'FRZ04-0730-A-0001', credited_by = 'e7300000-1111-4000-8000-000000000001' WHERE id = 'a7300000-7000-4000-8000-000000000001';
+SELECT set_config('app.staff_action_id', 'b7300000-5a00-4000-8000-000000000001', false);
+UPDATE topup SET status = 'CREDITED', bank_reference = 'FRZ04-0730-B-0001', credited_by = 'e7300000-1111-4000-8000-000000000001' WHERE id = 'b7300000-7000-4000-8000-000000000001';
+SELECT set_config('app.staff_action_id', '', false), set_config('app.staff_id', '', false), set_config('app.access_reason', '', false);
 RESET ROLE;
 
 -- ---------- 1. 闸门结果：形状、按版本、只增不改 ----------
@@ -338,6 +386,32 @@ DO $$ BEGIN
   RAISE NOTICE 'ok 3: 被拦截要有那道闸门在当前版本上没通过的记录；重写两次仍不过就拦下，每一版的结论都留着；被拦截是终态';
 END $$;
 
+-- FRZ-04 裁定（R-132）：本租户成员本人确认过的帖子满 10 条（initial_confirm_count 默认 10），程序才能自动排期。
+-- 先让甲的成员确认 10 条（确认即排期，之后取消；取消的也计入），不挂到下面断言用到的帖子上
+INSERT INTO social_post (id, tenant_id, content_plan_id, social_account_id, platform, media_type, language, publish_at)
+SELECT ('a7300000-c000-4000-8000-0000000000' || lpad(n::text, 2, '0'))::uuid, 'aaaaaaaa-0000-0000-0000-000000000001', 'a6000000-0000-0000-0000-000000000001',
+       'a1200000-0000-0000-0000-000000000001', 'FACEBOOK', 'TEXT_ONLY', 'en', timestamptz '2026-12-01 01:00+00' + make_interval(hours => n)
+  FROM generate_series(1, 10) AS n;
+UPDATE social_post SET status = 'GENERATED', caption = 'Confirmed seed ' || right(id::text, 2), generation_model = 'qwen-open-weights', prompt_version = 'social.caption@3'
+ WHERE id::text LIKE 'a7300000-c000-%';
+INSERT INTO gate_result (tenant_id, post_id, post_revision, run_id, gate, passed, rule_version)
+SELECT p.tenant_id, p.id, p.content_revision, ('a7390000-c000-4000-8000-' || right(p.id::text, 12))::uuid, g, true, 'rules@1'
+  FROM social_post p, unnest(ARRAY['FACT','PLATFORM_RULE','UNIQUENESS','MEDIA','QUOTA','CALENDAR','AUTHORIZATION']) AS g
+ WHERE p.id::text LIKE 'a7300000-c000-%';
+UPDATE social_post SET status = 'GATE_PASSED', autopilot_grant_id = 'a6600000-0000-0000-0000-000000000001' WHERE id::text LIKE 'a7300000-c000-%';
+RESET ROLE;
+SET ROLE app_user;
+SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
+SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+UPDATE social_post SET status = 'SCHEDULED' WHERE id::text LIKE 'a7300000-c000-%';
+UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'MERCHANT' WHERE id::text LIKE 'a7300000-c000-%';
+DO $$ BEGIN
+  IF (SELECT count(*) FROM social_post WHERE id::text LIKE 'a7300000-c000-%' AND confirmed_at IS NOT NULL AND status = 'CANCELLED') <> 10 THEN
+    RAISE EXCEPTION 'seed: ten member-confirmed posts expected' USING ERRCODE='T0001'; END IF;
+END $$;
+RESET ROLE;
+SET ROLE app_platform;
+
 -- ---------- 4. 排期：授权必填；要确认的帖子必须成员本人确认 ----------
 DO $$ BEGIN
   BEGIN  -- 没有所依据的常设授权
@@ -361,7 +435,10 @@ SELECT 'aaaaaaaa-0000-0000-0000-000000000001', p.id, p.content_revision,
 FROM social_post p, unnest(ARRAY['FACT','PLATFORM_RULE','UNIQUENESS','MEDIA','QUOTA','CALENDAR','AUTHORIZATION']) AS g
 WHERE p.id IN ('a7000000-0000-0000-0000-000000000003','a7000000-0000-0000-0000-000000000004','a7000000-0000-0000-0000-000000000005',
                'a7000000-0000-0000-0000-000000000006','a7000000-0000-0000-0000-000000000008');
-UPDATE social_post SET status = 'GATE_PASSED', autopilot_grant_id = 'a6600000-0000-0000-0000-000000000001'
+UPDATE social_post SET status = 'GATE_PASSED',
+       autopilot_grant_id = CASE platform WHEN 'TIKTOK' THEN 'a6600000-0000-0000-0000-000000000003'::uuid
+                                          WHEN 'INSTAGRAM' THEN 'a6600000-0000-0000-0000-000000000002'::uuid
+                                          ELSE 'a6600000-0000-0000-0000-000000000001'::uuid END
 WHERE id IN ('a7000000-0000-0000-0000-000000000003','a7000000-0000-0000-0000-000000000004','a7000000-0000-0000-0000-000000000005',
              'a7000000-0000-0000-0000-000000000006','a7000000-0000-0000-0000-000000000008');
 DO $$ BEGIN
@@ -624,8 +701,10 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE tablename = 'social_post' AND indexname = 'social_post_queued_by_grant'
                  AND indexdef LIKE '%autopilot_grant_id%' AND indexdef LIKE '%GATE_PASSED%' AND indexdef LIKE '%SCHEDULED%') THEN
     RAISE EXCEPTION 'queued-by-grant index missing' USING ERRCODE='T0001'; END IF;
+  -- 授权按平台各一份（R-135）：撤销甲的 Facebook、Instagram、TikTok 三份授权，按授权取消排队中的帖子
   UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'GRANT_ENDED'
-  WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001' AND autopilot_grant_id = 'a6600000-0000-0000-0000-000000000001'
+  WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001'
+    AND autopilot_grant_id IN ('a6600000-0000-0000-0000-000000000001', 'a6600000-0000-0000-0000-000000000002', 'a6600000-0000-0000-0000-000000000003')
     AND status IN ('GATE_PASSED', 'SCHEDULED');
   GET DIAGNOSTICS n = ROW_COUNT;
   -- P3、P4、P6、P8 排队中；P1 已发布、P5 已失败、P2 还没有授权编号

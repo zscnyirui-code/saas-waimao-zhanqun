@@ -168,6 +168,11 @@ export const TRUST_REQUIREMENTS = {
   'domain.bind_custom': 'T1',
   'social.autopublish': 'T1',
   'site.certificate_badge': 'T1',
+  /** 连接支付机构、新增收款账户与付款链接、沙箱收款（E2-01，R-062） */
+  'psp.connect': 'T1',
+  /** 线下收款：银行转账与付款链接（A4-02 规定 T0 不能收款，这两种又不属在线收款；R-062，所有者已确认默认值） */
+  'payment.collect_offline': 'T1',
+  /** 经支付机构的正式收款（A4-04、R-062） */
   'payment.collect_online': 'T2',
 } as const satisfies Record<string, TrustLevel>
 export type TrustCapability = keyof typeof TRUST_REQUIREMENTS
@@ -217,6 +222,18 @@ export const ACTION_AUTONOMY = {
   'data.export': { default: 'L0', max: 'L0' },
 } as const satisfies Record<string, { default: AutonomyLevel; max: AutonomyLevel }>
 export type AutonomousAction = keyof typeof ACTION_AUTONOMY
+
+/**
+ * 常设授权的最长有效天数（R-090，所有者已确认默认值）：只有上限为 L2 的动作能签常设授权；
+ * social.post 依 F3-01 不超过 90 天，其余动作默认同样不超过 90 天。库内镜像 app_grant_max_days() 由 core-alignment 测试核对。
+ */
+export const GRANT_MAX_DAYS = {
+  'site.publish_fact_sync': 90,
+  'social.post': 90,
+  'inquiry.auto_receipt': 90,
+  'article.publish': 90,
+  'social.reply_comment': 90,
+} as const satisfies Partial<Record<AutonomousAction, number>>
 
 /** 商户想把某个动作调到某个等级，是否允许 */
 export function autonomyAllowed(action: AutonomousAction, level: AutonomyLevel): boolean {
