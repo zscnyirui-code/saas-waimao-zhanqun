@@ -24,7 +24,8 @@
 ## 2. 约定
 
 **标签**：`agents`（同步出来的 Issue）、`role:test|implement|review`、`family:<家族>`、`tier:strong|build|light`、
-`prio:P0..P3`、`lane:<工位名>`（分派给谁）、`agents:hold`（所有者手动暂停这一个 Issue，不分派）。
+`prio:P0..P3`、`lane:<工位名>`（分派给谁）、`agents:hold`（这一个 Issue 暂不分派：所有者手动贴，或 `agents-work` 失败、被取消时自动贴）。
+要贴的标签不存在时 GitHub 会把整次请求拒掉（422），所以 `sync`、`dispatch` 贴之前先把缺的标签建出来。
 
 **工位名**：`^[a-z0-9][a-z0-9-]{0,38}$`。名单在 `.github/agents/workers.json`（所有者维护，CODEOWNERS 保护）；
 `owners` 是能认领人工 PR 的登录名（3.14）：
@@ -249,6 +250,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
    写回身份：一个只有 Contents 读写的 GitHub App（`AGENTS_WRITEBACK_APP_ID` 与私钥 `AGENTS_WRITEBACK_APP_KEY`，workflow 用 `actions/create-github-app-token` 现换一小时令牌），是规则集里除所有者以外唯一的放行身份，同样没有 Workflows 权限。GitHub 文档列出的放行对象是角色、团队、App（REST 里还有部署密钥和用户，但个人仓库能不能加单个用户没写清），所以用文档明确支持的 App。
    两个令牌和模型密钥都放在只允许 `main` 部署的 Environment `agents` 里；用到它们的作业声明 `environment: agents`，从别的分支手动触发的 workflow 拿不到。
+   个人账号的私有仓库要 GitHub Pro 才有 Environment、环境密钥、部署分支限制和规则集；免费套餐下这些都不生效，不能打开流水线。
    规则集要求每个 PR 至少 1 个批准，试点期 CODEOWNERS 的 `*` 让每个 PR 都要所有者批准（机器人能批准别人开的 PR，不能只靠批准数；owner-setup.md 第一节）。
 2. **策略检查**（`agents-policy`，`pull_request_target`，必需检查）：运行基线分支的代码。先用 API 读 PR 现在的说明、标签与提交（事件里的可能是旧的），
    提交与事件对不上就不通过、等下一次。把 PR 的提交 `git fetch` 进来只当数据读（`git diff --raw -z`、`git diff --no-ext-diff --no-textconv`、`git ls-tree`），
@@ -276,11 +278,13 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 5. **Action 工位**（`agents-work`）：`prepare` 只读；`agent` 只有模型密钥与只读令牌，不用依赖缓存，结果文件树（不含 `.git`、`node_modules`、`.tools`）当数据上传；
    `publish` 在新机器上用基线提交里的 `tools/eng` 运行：结果树超过 200 MB 或含普通文件和目录以外的东西就拒绝，拷入时不带设备与特殊文件，关掉 LFS 过滤器，
    用 3.9、3.13、3.5、3.10 预检，再对改动的文本文件和模型说明做密钥扫描（safety.mjs 的 `redact` 能遮住任何东西就拒绝；超过 2 MB 或含 NUL 的文件不扫），
-   通过后才用 `AGENTS_BOT_TOKEN` 推分支、开 PR。Gemini 的官方 Action 把密钥放在模型能读到的环境变量里，核实它的沙盒与设置之前不放进名单。模型平台上设每日花费上限。
+   通过后才用 `AGENTS_BOT_TOKEN` 推分支、开 PR。
+   `agents-work` 只由分派用 `GITHUB_TOKEN` 叫起，触发者是 `github-actions[bot]`，所以 `codex-action` 要 `allow-bots: true`（它默认拒绝机器人触发）。
+   任何一个作业失败或被取消，`release` 作业给 Issue 贴 `agents:hold`、摘掉 `lane:<工位>` 并留言附运行链接：不摘工位会一直算忙，只摘不贴又会被下一轮重派、反复花钱。Gemini 的官方 Action 把密钥放在模型能读到的环境变量里，核实它的沙盒与设置之前不放进名单。模型平台上设花费上限和提醒（OpenAI 的项目预算按月算）。
 6. **CODEOWNERS**：`.github/`、`.claude/` 等代理配置目录、`tools/`、`.eng/`、所有者的研究目录、代理说明文件、git 与 LFS 属性文件、依赖清单与测试、构建配置。
    3.10 的 `human` 项都在这些路径里，规则集打开“Require review from Code Owners”后要所有者批准才能合并。CODEOWNERS 区分大小写，大小写变体由 3.13 拒绝。
 7. **仍然存在的风险**（试点时看）：
    - 测试可以被“读环境变量、在测试里走另一条路”的业务代码绕过，这只能靠交叉评审。
-   - `verify` 作业里合并进来的代码能联网。去掉 sudo 的做法、`pull_request_target` 检查挂在哪个提交上、`codex-action` 的输入名，都要在试点里核实。
+   - `verify` 作业里合并进来的代码能联网。去掉 sudo 的做法、`codex-action` 的输入名，要在试点里核实。`pull_request_target` 检查挂在 PR 的 head 提交上，已在 PR #3、#4 实测；写回整圈还没真跑过。
    - Actions 的版本标签没有钉到提交哈希（试点跑通后钉）。`cp/*` 检查点标签要靠标签规则集保护。
    - 本地会话和写回同时追加事件日志时可能冲突（owner-setup.md 第四节）。

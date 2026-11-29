@@ -2725,7 +2725,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "996b94238e36acfafadaecf21292e6462f8576ec726dc345a15647cb9816c68f",
+  "head": "bb07940e54b41e20d8dd010415ba00110ea76eb27be1735d477e6d1b9a0ee23c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17542,7 +17542,7 @@
     }
   },
   "schema": 1,
-  "seq": 2924,
+  "seq": 2925,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18295,13 +18295,18 @@
           "actor": "claude",
           "text": "2026-11-29 开通前修正：写回身份改为 GitHub App（agents-writeback.yml 的 push 作业用 actions/create-github-app-token@v2 现换一小时令牌，变量 AGENTS_WRITEBACK_APP_ID、密钥 AGENTS_WRITEBACK_APP_KEY），因为 GitHub 文档只明确支持把角色、团队、App 放进规则集放行名单，个人仓库能否放单个机器人用户没写清。机器人开 PR 的令牌保留，补充：个人仓库协作者选不到细粒度令牌时用只勾 repo 的经典令牌。已实测：agents-policy 合并后首跑正常，检查挂在 PR head 提交上；agents:manual 由所有者身份贴上即放行（Claude 会话也是所有者身份，需所有者知情）。开通命令版手册：/mnt/project-files/host/pipeline-setup-runbook.txt。",
           "ts": "2026-11-29T19:23:54.951Z"
+        },
+        {
+          "actor": "claude",
+          "text": "按所有者上传的开通手册评审（2026-11-29）修正：sync/dispatch 贴标签前先建缺的标签（GitHub 缺标签整次 422）；agents-work 的 codex-action 加 allow-bots: true（触发者是 github-actions[bot]，默认拒绝）；新增 release 作业，任一作业失败或取消时贴 agents:hold、摘 lane、留言，避免工位一直算忙或反复重派。用模拟 GitHub 接口跑过 sync、dispatch：标签先建、XR-ENG-12 派给 codex。owner-setup 与设计文档补：私有仓库的环境与规则集要 GitHub Pro、机器人令牌用经典令牌（只勾 repo）、个人账号没有推送规则集、出问题时的处理。开通手册第 2 版在项目文件 host/pipeline-setup-runbook.txt（加了套餐预检、App 核对、B9 写回整圈演练、急停连带取消正在跑的任务）。",
+          "ts": "2026-11-29T20:12:38.191Z"
         }
       ],
       "passed_at": "2026-11-29T17:10:12.653Z",
       "priority": "P0",
       "status": "passed",
       "title": "多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入",
-      "updated_at": "2026-11-29T19:23:54.951Z"
+      "updated_at": "2026-11-29T20:12:38.191Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",

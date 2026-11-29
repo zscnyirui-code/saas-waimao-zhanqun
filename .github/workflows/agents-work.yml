@@ -85,6 +85,9 @@ jobs:
         if: needs.prepare.outputs.family == 'codex'
         uses: openai/codex-action@v1
         with:
+          # 这个 workflow 只由 agents-dispatch 用 GITHUB_TOKEN 叫起，触发者是 github-actions[bot]；
+          # codex-action 默认只放行有写权限的用户、拒绝机器人，所以要显式放行（能 workflow_dispatch 的本来就要有写权限）
+          allow-bots: true
           openai-api-key: ${{ secrets.OPENAI_API_KEY }}
           prompt-file: ${{ runner.temp }}/agents/prompt.md
           permission-profile: ':workspace'
@@ -169,3 +172,29 @@ jobs:
           WORKER: ${{ inputs.worker }}
           BASE: ${{ needs.prepare.outputs.base }}
           AGENTS_STOP: ${{ vars.AGENTS_STOP }}
+
+  # 任何一个作业失败或被取消：摘掉 lane 标签、贴 agents:hold 并留言。
+  # 不摘的话工位会一直算“忙”（每个工位同时只接 maxPerWorker 个）；只摘不贴 hold 的话下一轮又会把同一个任务派出去，反复花钱。
+  # 所有者看过原因后摘掉 agents:hold，下一轮分派会重新派。
+  release:
+    needs: [prepare, agent, publish]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: 摘分派、贴 agents:hold、留言
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+          WORKER: ${{ inputs.worker }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$ISSUE" in ''|*[!0-9]*) echo "::error::Issue 编号不对"; exit 1 ;; esac
+          case "$WORKER" in ''|*[!A-Za-z0-9_-]*) echo "::error::工位名不对"; exit 1 ;; esac
+          # 先贴 hold 再摘 lane：摘标签会触发分派，到那时这个 Issue 已经不会再被派
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels" -f "labels[]=agents:hold" > /dev/null
+          gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$ISSUE/labels/lane:$WORKER" > /dev/null || true
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$ISSUE/comments" > /dev/null \
+            -f body="工位 $WORKER 这次没做完（运行记录：$RUN_URL），已摘掉分派并贴上 agents:hold。看过原因后摘掉 agents:hold，下一轮分派会重新派。"

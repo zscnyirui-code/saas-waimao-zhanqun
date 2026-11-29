@@ -10,6 +10,17 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：按开通手册的评审修正流水线（ENG-15）</h3>
+      <p><strong>为什么：</strong>所有者上传了对流水线开通手册的评审。逐条对照代码核实后，确认有三处会让流水线第一次运行就卡住或白花钱。</p>
+      <ul>
+        <li>缺标签：GitHub 建 Issue 或贴标签时，只要有一个标签不存在就整次拒掉。<code>sync</code>、<code>dispatch</code> 现在贴之前先把缺的标签建出来。</li>
+        <li>Codex 不接活：<code>agents-work</code> 由分派用 <code>GITHUB_TOKEN</code> 叫起，触发者是 <code>github-actions[bot]</code>，而 <code>codex-action</code> 默认拒绝机器人。已加 <code>allow-bots: true</code>。</li>
+        <li>失败后卡死或反复重派：新增 <code>release</code> 作业。任一作业失败或被取消时，给 Issue 贴 <code>agents:hold</code>、摘掉 <code>lane:</code> 并留言。</li>
+      </ul>
+      <p><strong>还查到：</strong>个人账号的私有仓库要 GitHub Pro 才有环境密钥、部署分支限制和规则集；个人账号没有推送规则集；协作者用不了细粒度令牌，机器人令牌改用经典令牌（只勾 <code>repo</code>）。这些都写进了 <a href="docs/engineering/agents/owner-setup.md">owner-setup.md</a> 和开通手册第 2 版。</p>
+      <p><strong>证据：</strong>ENG-15 的 199 个测试全过；lint、check:workflows、check:links、check:engineering、gate:secrets 通过；用模拟的 GitHub 接口跑过 <code>sync --apply</code>、<code>dispatch --apply</code>，标签先建，再建 Issue、分派。写回这一整圈还没真跑过，等第一个机器人 PR。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：核对进度记录与代码，修正 19 处不一致</h3>
       <p><strong>为什么：</strong>开启多模型流水线之前，所有者要求文档、生成视图与仓库真实状态一致。另一个 AI 在 Mac 上列出 19 处差异，Claude 在云端逐条对照 main（<code>340aa8e</code>）核实，逐条结论见 <a href="任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html">一致性修正</a>。</p>
       <p><strong>改了什么：</strong>HANDOVER 撤回无依据的“真实总完成度 42%–46%”，FRZ-04 阶段改为“实现进行中、未提交”；本页与 HANDOVER 更正“28 张表”口径，旧的“108 verified”条目标作废；FP-AUDIT 加注写于 PKG-26..37 之前、<code>apps/admin</code> 实为 1 个页面加 1 个健康检查接口；任务卡总览计数与失效链接修正；登记 B-014（交叉评审无第二模型认领）；ENG-05、ENG-12、FRZ-08、FRZ-04 补备注；<code>eng render</code> 重新生成交接与阻塞视图（CP-000195 在 main 上本已更新，审计看到的是落后的 Mac 工作区）。</p>
