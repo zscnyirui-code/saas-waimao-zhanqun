@@ -369,3 +369,28 @@ CLI 侧（不单测，端到端验证）对应的不变式补到 15.7 之后：
 13. 工位跑完后，调度器替它提交工作区里未提交的改动（排除 `.conductor/` 与状态文件），这样不能自己提交的命令行也能交活（Q1）。
 14. 每次运行前后核对主工作区的调度配置、`.git/hooks`、`.git/config` 的指纹，有变化就写 STOP、登记阻塞、停止合并（N7 的绊线；真正的隔离要靠操作系统层面的沙盒与独立用户）。
 15. 远端目标分支默认不自动跟进（`integration.syncFromRemote` 默认 false，N11）；调度器自己调 git 一律关掉钩子与 fsmonitor（N6）。
+
+### 15.9 第三轮安全复查之后增加的检查（v1.4）
+
+第三轮复查（C1–C6、P1–P6）里能写成纯函数的，同样放在 `safety.mjs`，动作都由调用方按 `violationAction` 的约定处理：`needs_human` 不自动合并，`reject` 计一次失败。
+
+- `extraGateViolations({ changed = [] }) → [{ path, rule }]`，三条规则都转人工：
+  - `unsafe-path`：路径里有控制字符（码点小于 0x20 或等于 0x7f）、双引号 `"` 或反斜杠 `\`。理由：git 会给这类路径加引号或转义，按名字做的检查会漏。
+  - `agent-config`：任意深度的 `CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`.mcp.json`，以及任意一段目录名是 `.claude`、`.agents`、`.gemini`、`.codex` 的路径。理由：这些文件会被以后的模型会话当成指令加载。
+  - `git-attributes`：任意深度的 `.gitattributes`、`.gitmodules`。理由：它们能让差异显示成二进制，扫描看不见改动。
+  - 同一路径同一规则只报一次；一个路径可以同时命中多条规则，各报一次。
+- `exitCallViolations({ diff = '' }) → [{ path, rule: 'process-exit' }]`：统一差异里，非测试文件（`isTestPath` 为假）新增的行（以 `+` 开头、不是 `+++` 头）含 `process.exit(`、`process.reallyExit(`、`process.abort(`（点号与括号之间允许空白），每个文件报一次，转人工。理由：模块在导入时退出进程，`node --test` 会把锁定测试报成通过。文件名取 `diff --git a/x b/<路径>` 头里 ` b/` 之后的部分，有 `+++ b/<路径>` 时以它为准（与 15.5 的 `gate-script` 同一解析）；删除文件（`+++ /dev/null`）不报。
+- `lockedTestViolations({ role, taskId, changed = [], lockedPaths = [], manifests = [] }) → [{ path, rule }]`，三条规则都拒绝：
+  - `other-locked-test`：`changed` 里出现在 `lockedPaths`（目标分支上全部锁定清单列出的文件）里的路径。
+  - `manifest-modified`：`changed` 里出现在 `manifests`（目标分支上已有的锁定清单路径）里的路径。
+  - `foreign-manifest`：`changed` 里 `.eng/test-locks/` 下、不在 `manifests` 里的新路径；写测试角色（`role === 'test'`）新增的、文件名是本任务清单（`locks-<id>-tests.json` 或以 `locks-<id>-` 开头，`id` 是 `taskId` 小写、或再去掉连字符）且以 `.json` 结尾的除外。
+  - 同一路径只按上面的顺序报第一条命中的规则。
+
+CLI 侧（端到端验证）对应的不变式：
+
+16. 调度器取改动路径一律用 `git diff --name-only -z`，取差异一律带 `--text --no-ext-diff --no-textconv`；调度器自己的本地 git 命令不读全局与系统配置（`GIT_CONFIG_GLOBAL=/dev/null`、`GIT_CONFIG_NOSYSTEM=1`）、不认替换对象（`GIT_NO_REPLACE_OBJECTS=1`），机器人令牌只给联网的命令（C1、C2、C5、N6）。
+17. 每次合并前用目标分支上的全部锁定清单核对改动（C3）；本机工位跑过的工作区，门禁前删掉 `node_modules` 重装（C4）。
+18. 主工作区的指纹再加上 `.git/info/` 下的文件，以及标了 skip-worktree 或 assume-unchanged 的已入库文件（C5）；检查点前也核对目标分支没被别人动过。
+19. 总控名下、本进程没在跑的租约，一律当残留收回（P1）。
+20. 远端工位交回的交叉评审，在租约能验签之前不自动生效：总控不把评审任务发上看板，也不接受远端的评审租约（`integration.trustRemoteReviews` 为 true 时才接受，N2、N12）。
+21. 工位推分支之前先跑密钥扫描；替工位提交时，写测试的只提交测试路径、评审的只提交评审报告（P4）。

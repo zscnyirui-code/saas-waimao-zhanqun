@@ -315,3 +315,102 @@ export function verdictLineProblems(text) {
   if (parseVerdict(text) === null) out.push('评审结论缺失或互相矛盾（必须恰好一个 APPROVED 或 CHANGES_REQUESTED）')
   return out
 }
+
+// ---------------------------------------------------------------- 15.9 第三轮复查之后的检查
+
+// 按小写比较：macOS 默认的文件系统不区分大小写，.Claude/ 一样会被加载
+const AGENT_FILES = new Set(['claude.md', 'agents.md', 'gemini.md', '.mcp.json'])
+const AGENT_DIRS = new Set(['.claude', '.agents', '.gemini', '.codex'])
+const GIT_META = new Set(['.gitattributes', '.gitmodules'])
+
+function hasUnsafeChar(p) {
+  for (const ch of p) {
+    const c = ch.codePointAt(0)
+    if (c < 0x20 || c === 0x7f || ch === '"' || ch === '\\') return true
+  }
+  return false
+}
+
+function collector() {
+  const out = []
+  const seen = new Set()
+  const add = (path, rule) => {
+    const k = `${path}\u0000${rule}`
+    if (seen.has(k)) return
+    seen.add(k)
+    out.push({ path, rule })
+  }
+  return { out, add }
+}
+
+export function extraGateViolations({ changed = [] } = {}) {
+  const { out, add } = collector()
+  for (const p of changed ?? []) {
+    if (!p || typeof p !== 'string') continue
+    const parts = p.split('/')
+    const name = parts[parts.length - 1]
+    if (hasUnsafeChar(p)) add(p, 'unsafe-path')
+    const lower = name.toLowerCase()
+    if (AGENT_FILES.has(lower) || parts.slice(0, -1).some((s) => AGENT_DIRS.has(s.toLowerCase()))) add(p, 'agent-config')
+    if (GIT_META.has(lower)) add(p, 'git-attributes')
+  }
+  return out
+}
+
+/** 统一差异里每个文件新增的行（删除的文件不算） */
+function addedLines(diff, onAdded) {
+  let file = null
+  let inHeader = false
+  for (const line of String(diff ?? '').split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      const m = / b\/(.+)$/.exec(line)
+      file = m ? m[1] : null
+      inHeader = true
+      continue
+    }
+    if (inHeader) {
+      if (line.startsWith('+++ ')) {
+        const p = line.slice(4).trim()
+        file = p === '/dev/null' ? null : p.replace(/^b\//, '')
+        continue
+      }
+      if (line.startsWith('--- ')) continue
+      if (line.startsWith('@@')) inHeader = false
+      else continue
+    }
+    if (file && line.startsWith('+')) onAdded(file, line.slice(1))
+  }
+}
+
+const EXIT_CALL = /process\s*\.\s*(?:exit|reallyExit|abort)\s*\(/
+
+export function exitCallViolations({ diff = '' } = {}) {
+  const { out, add } = collector()
+  addedLines(diff, (file, text) => {
+    if (!isTestPath(file) && EXIT_CALL.test(text)) add(file, 'process-exit')
+  })
+  return out
+}
+
+const LOCKS_DIR = '.eng/test-locks/'
+
+export function lockedTestViolations({ role, taskId, changed = [], lockedPaths = [], manifests = [] } = {}) {
+  const { out, add } = collector()
+  const locked = new Set(lockedPaths ?? [])
+  const existing = new Set(manifests ?? [])
+  const a = String(taskId ?? '').toLowerCase()
+  const keys = [...new Set([a, a.replaceAll('-', '')])].filter(Boolean)
+  const ownManifest = (p) => {
+    const base = p.slice(LOCKS_DIR.length)
+    return !base.includes('/') && base.endsWith('.json') && keys.some((k) => base === `locks-${k}-tests.json` || base.startsWith(`locks-${k}-`))
+  }
+  const seen = new Set()
+  for (const p of changed ?? []) {
+    if (!p || typeof p !== 'string' || seen.has(p)) continue
+    seen.add(p)
+    if (locked.has(p)) add(p, 'other-locked-test')
+    else if (existing.has(p)) add(p, 'manifest-modified')
+    else if (p.startsWith(LOCKS_DIR) && !(role === 'test' && ownManifest(p))) add(p, 'foreign-manifest')
+  }
+  return out
+}

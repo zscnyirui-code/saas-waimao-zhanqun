@@ -34,12 +34,16 @@ import { classifyExit, decideNext } from './conductor/outcome.mjs'
 import { planTick } from './conductor/plan.mjs'
 import { coolDown, earliestWake, isAvailable, recordSpend } from './conductor/pools.mjs'
 import { buildTaskPrompt } from './conductor/prompt.mjs'
-import { chooseAgent, implementerOfReview, roleFor } from './conductor/routing.mjs'
+import { chooseAgent, classifyTask, implementerOfReview, roleFor } from './conductor/routing.mjs'
 import { buildCommand } from './conductor/runners.mjs'
 import {
   changedPathViolations,
+  exitCallViolations,
+  extraGateViolations,
   hardenAgentCommand,
+  isTestPath,
   leaseShapeProblems,
+  lockedTestViolations,
   manifestViolations,
   parseVerdict,
   redact,
@@ -114,7 +118,6 @@ const SECRETS = [
   ...secretValues(process.env, [...ALL_KEYS]),
   ...(ROBOT_TOKEN ? [ROBOT_TOKEN, Buffer.from(`x-access-token:${ROBOT_TOKEN}`, 'utf8').toString('base64')] : []),
 ]
-if (ROBOT_TOKEN) Object.assign(process.env, robotGitEnv(ROBOT_TOKEN, process.env))
 delete process.env.CONDUCTOR_GITHUB_TOKEN
 delete process.env.CONDUCTOR_GITHUB_TOKEN_FILE
 
@@ -135,9 +138,24 @@ function appendGitConfig(env, pairs) {
 const NO_HOOKS = [
   ['core.hooksPath', '/dev/null'],
   ['core.fsmonitor', 'false'],
+  ['core.quotePath', 'false'],
 ]
+// 关全局与系统配置之前先记下提交身份（rebase、检查点要用）
+const gitIdent = (() => {
+  const get = (k) => spawnSync('git', ['config', '--get', k], { encoding: 'utf8' }).stdout?.trim() || ''
+  const name = get('user.name') || 'conductor'
+  const email = get('user.email') || 'conductor@localhost'
+  return { GIT_AUTHOR_NAME: name, GIT_AUTHOR_EMAIL: email, GIT_COMMITTER_NAME: name, GIT_COMMITTER_EMAIL: email }
+})()
 Object.assign(process.env, appendGitConfig(process.env, NO_HOOKS))
 process.env.GIT_TERMINAL_PROMPT = '0'
+process.env.GIT_NO_REPLACE_OBJECTS = '1'
+// 本地 git 命令：不读全局、系统配置（diff.external、签名程序等都在那里），不认替换对象，不带令牌（C5、N6）
+const LOCAL_GIT_HARDEN = { GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', GIT_NO_REPLACE_OBJECTS: '1', ...gitIdent }
+const LOCAL_GIT_ENV = { ...process.env, ...LOCAL_GIT_HARDEN }
+// 联网命令（fetch、push、ls-remote）才带机器人令牌；git.mjs 的租约操作用 process.env
+if (ROBOT_TOKEN) Object.assign(process.env, robotGitEnv(ROBOT_TOKEN, process.env))
+const NET_GIT = new Set(['fetch', 'push', 'ls-remote', 'clone', 'pull'])
 // 工位里的 git push 到任何 http(s)、ssh 地址都改写成推不出去的地址（Q2；origin 的 pushurl 已由 agentGitEnv 封住）
 const AGENT_NO_PUSH = ['https://', 'http://', 'ssh://', 'git@'].map((p) => ['url.conductor-no-push://disabled/.pushInsteadOf', p])
 
@@ -230,7 +248,7 @@ function eng(args, actor = 'conductor') {
   const base = envFor(lastGoodConfig)
   const r = spawnSync(process.execPath, [ENG_CLI, '--root', ROOT, '--actor', actor, ...args, '--json'], {
     encoding: 'utf8',
-    env: { ...base, ...appendGitConfig(base, NO_HOOKS) },
+    env: { ...base, ...appendGitConfig(base, NO_HOOKS), ...LOCAL_GIT_HARDEN },
     maxBuffer: 64 * 1024 * 1024,
   })
   let j = null
@@ -284,6 +302,8 @@ function spawnAsync(command, args, { cwd, env, timeoutMs } = {}) {
     })
     child.on('close', (code) => {
       if (t) clearTimeout(t)
+      // 正常退出后也清掉同组里留下的后台进程（门禁不能留守护进程等检查过了再动手，C5）
+      killAll()
       resolve({ code: code ?? 1, stdout: out, stderr: err })
     })
   })
@@ -327,7 +347,8 @@ async function engTestRun({ taskId, suite, cwd, command, actor, config }) {
 
 // ---------------------------------------------------------------- git（调度器自己用；环境里有机器人令牌）
 function git(cwd, args, { allowFail = false } = {}) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env: process.env })
+  const env = NET_GIT.has(args[0]) ? process.env : LOCAL_GIT_ENV
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, env })
   if (r.status !== 0 && !allowFail) throw new StepError(`git ${args[0]} 失败：${scrub((r.stderr || '').trim().slice(-400))}`)
   return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: scrub((r.stderr ?? '').trim()) }
 }
@@ -337,7 +358,12 @@ const rootBranch = () => git(ROOT, ['rev-parse', '--abbrev-ref', 'HEAD'], { allo
 /** 主工作区里除 .eng 与生成视图以外的未提交改动 */
 function rootDirt() {
   // -z：不转义、不去首空格；改名项后面多跟一个原路径
-  const r = spawnSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const r = spawnSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: LOCAL_GIT_ENV,
+  })
   const parts = (r.stdout ?? '').split('\0')
   const paths = []
   for (let i = 0; i < parts.length; i++) {
@@ -370,8 +396,24 @@ function rootFingerprint() {
     hooks = fs.readdirSync(path.join(ROOT, '.git', 'hooks')).sort()
   } catch {}
   for (const n of hooks) add(`hook:${n}`, path.join(ROOT, '.git', 'hooks', n))
+  let info = []
+  try {
+    info = fs.readdirSync(path.join(ROOT, '.git', 'info')).sort()
+  } catch {}
+  for (const n of info) add(`info:${n}`, path.join(ROOT, '.git', 'info', n))
   h.update(`dirt\0${rootDirt().sort().join('\0')}`)
+  h.update(`hidden\0${hiddenTracked().join('\0')}`)
   return h.digest('hex')
+}
+
+/** 标了 skip-worktree 或 assume-unchanged 的已入库文件：改了它们 git status 看不出来（C5） */
+function hiddenTracked() {
+  const r = spawnSync('git', ['ls-files', '-v', '-z'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: LOCAL_GIT_ENV })
+  return (r.stdout ?? '')
+    .split('\0')
+    .filter((e) => e.length > 2 && (e[0] === 'S' || (e[0] >= 'a' && e[0] <= 'z')))
+    .map((e) => e.slice(2))
+    .sort()
 }
 
 function trip(where, detail) {
@@ -423,6 +465,11 @@ function assertRootReady(config) {
   const dirt = rootDirt()
   if (dirt.length)
     throw new StepError(`主工作区有未提交的改动（${dirt.slice(0, 5).join('、')}${dirt.length > 5 ? ' 等' : ''}）：先提交或移走，调度器的检查点会把它们一起提交`)
+  const hidden = hiddenTracked()
+  if (hidden.length)
+    throw new StepError(
+      `主工作区有标了 skip-worktree 或 assume-unchanged 的文件（${hidden.slice(0, 5).join('、')}）：改动会被藏起来，先用 git update-index 取消标记`,
+    )
 }
 
 // ---------------------------------------------------------------- 本机能力
@@ -574,16 +621,36 @@ async function installDeps(wtPath, config) {
 
 /** 工位跑完没提交的改动，调度器替它提交（Q1：有的命令行在链接工作区里提交不了）。状态文件与 .conductor 不提交 */
 function commitLeftovers(wtPath, d) {
-  const st = git(wtPath, ['status', '--porcelain', '--untracked-files=all'], { allowFail: true })
-  if (!st.ok || !st.out) return false
-  const excludes = [...ENG_WRITTEN, ...ENG_WRITTEN_DIRS.map((x) => x.replace(/\/$/, '')), '.conductor'].map((x) => `:(exclude)${x}`)
-  git(wtPath, ['add', '-A', '--', '.', ...excludes], { allowFail: true })
+  const st = spawnSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: wtPath, encoding: 'utf8', env: LOCAL_GIT_ENV })
+  const parts = (st.stdout ?? '').split('\0')
+  const paths = []
+  for (let i = 0; i < parts.length; i++) {
+    const e = parts[i]
+    if (e.length < 4) continue
+    paths.push(e.slice(3))
+    if (e[0] === 'R' || e[0] === 'C') i++
+  }
+  // 写测试的只提交测试路径，评审的只提交评审报告；状态文件与 .conductor 一律不提交（P4）
+  const keep = paths.filter((p) => {
+    if (ENG_WRITTEN.has(p) || ENG_WRITTEN_DIRS.some((x) => p.startsWith(x)) || p.startsWith('.conductor/')) return false
+    if (d.role === 'test') return isTestPath(p)
+    if (d.role === 'review') return p.startsWith('docs/engineering/reviews/')
+    return true
+  })
+  if (keep.length === 0) return false
+  const add = spawnSync('git', ['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], {
+    cwd: wtPath,
+    input: keep.join('\0'),
+    encoding: 'utf8',
+    env: LOCAL_GIT_ENV,
+  })
+  if (add.status !== 0) log(`替工位暂存改动失败：${scrub((add.stderr ?? '').slice(-200))}`)
   if (!git(wtPath, ['diff', '--cached', '--name-only'], { allowFail: true }).out) return false
   const c = spawnSync('git', ['commit', '--quiet', '--no-verify', '-m', `调度器代工位提交：${d.taskId}（${d.role}，${d.family}:${d.tier}）`], {
     cwd: wtPath,
     encoding: 'utf8',
     env: {
-      ...process.env,
+      ...LOCAL_GIT_ENV,
       GIT_AUTHOR_NAME: 'conductor',
       GIT_AUTHOR_EMAIL: 'conductor@localhost',
       GIT_COMMITTER_NAME: 'conductor',
@@ -701,10 +768,39 @@ async function crossProcessLock(fn) {
 const reject = (reason) => ({ ok: false, kind: 'reject', reason })
 const requeue = (reason) => ({ ok: false, kind: 'requeue', reason })
 const isAncestor = (cwd, a, b) => git(cwd, ['merge-base', '--is-ancestor', a, b], { allowFail: true }).ok
-const diffNames = (cwd, range) =>
-  gitOut(cwd, ['diff', '--name-only', ...range])
-    .split('\n')
-    .filter(Boolean)
+// 路径一律 -z（不加引号、不转义，C1）；差异一律按文本、不走外部差异与 textconv（C2）
+const diffNames = (cwd, range) => {
+  const r = spawnSync('git', ['diff', '--name-only', '-z', '--no-renames', ...range], {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+    env: LOCAL_GIT_ENV,
+  })
+  if (r.status !== 0) throw new StepError(`git diff 失败：${scrub((r.stderr ?? '').slice(-300))}`)
+  return (r.stdout ?? '').split('\0').filter(Boolean)
+}
+const SAFE_DIFF = ['diff', '--text', '--no-ext-diff', '--no-textconv', '--no-renames']
+const diffText = (cwd, range) => gitOut(cwd, [...SAFE_DIFF, ...range])
+
+/** 目标分支上全部锁定清单与它们锁定的文件（C3），按提交缓存 */
+const lockIndexCache = new Map()
+function targetLockIndex(cwd, ref) {
+  const sha = gitOut(cwd, ['rev-parse', ref])
+  if (lockIndexCache.has(sha)) return lockIndexCache.get(sha)
+  const manifests = git(cwd, ['ls-tree', '-r', '--name-only', '-z', sha, '--', '.eng/test-locks/'], { allowFail: true })
+    .out.split('\0')
+    .filter((n) => n.endsWith('.json'))
+  const lockedPaths = []
+  for (const m of manifests) {
+    try {
+      for (const f of JSON.parse(gitOut(cwd, ['show', `${sha}:${m}`])).files ?? []) if (f?.path) lockedPaths.push(f.path)
+    } catch {}
+  }
+  const idx = { manifests, lockedPaths }
+  lockIndexCache.clear()
+  lockIndexCache.set(sha, idx)
+  return idx
+}
 const AUTHOR_RE = (label) => new RegExp(`${label}[^：:\\n]*[：:]\\s*\`?([A-Za-z0-9_.-]+)\`?`, 'i')
 
 /** 任务的锁定清单，从可信的提交里读（N5）：<ref>:.eng/test-locks/locks-<id>-*.json */
@@ -749,7 +845,8 @@ async function integrate({ d, wt, config, actor, after }) {
     if (d.role !== 'test') assertTargetUnmoved(config)
     // 0. 只看已提交的内容（C1、P6）：丢掉工位钩子留下的脏文件和未跟踪文件
     git(wt.path, ['reset', '--hard', '--quiet'])
-    git(wt.path, ['clean', '-fdxq', '-e', 'node_modules'])
+    // 连 node_modules 一起清掉（C4：本机工位可能改过里面的工具），检查通过后重装
+    git(wt.path, ['clean', '-fdxq'])
     fs.mkdirSync(path.join(wt.path, '.eng', 'runtime'), { recursive: true })
 
     const ahead = gitOut(wt.path, ['rev-list', '--count', `${target}..HEAD`])
@@ -772,7 +869,7 @@ async function integrate({ d, wt, config, actor, after }) {
       const range = trusted === target ? [`${target}...HEAD`] : [trusted, 'HEAD']
       const touched = diffNames(wt.path, range).filter((p) => p.startsWith('.eng/test-locks/') || lockedPaths.includes(p))
       if (touched.length) return reject(`改了锁定测试或锁定清单：${touched.join('、')}`)
-      const findings = scanDiff(gitOut(wt.path, ['diff', ...range]), { lockedPaths })
+      const findings = scanDiff(diffText(wt.path, range), { lockedPaths })
       if (findings.length) return reject(`反偷懒扫描：${findings.map((f) => `${f.rule} ${f.file}`).join('；')}`)
     }
     // 2. 写测试不合并、不 rebase（测试分支是实现的基线）；其他角色 rebase 到目标分支
@@ -787,12 +884,24 @@ async function integrate({ d, wt, config, actor, after }) {
     const vettedSha = gitOut(wt.path, ['rev-parse', 'HEAD'])
     // 3. 路径检查（目标分支到 vettedSha 的全部改动）：门禁与调度规则、依赖与测试配置 → 转人工（N4）
     const changed = diffNames(wt.path, [`${target}...${vettedSha}`])
-    const diff = gitOut(wt.path, ['diff', `${target}...${vettedSha}`])
-    const violations = [...changedPathViolations({ role: d.role, changed, diff }), ...manifestViolations({ changed })]
-    let act = violationAction(violations.filter((v) => v.rule !== 'package-manifest' && v.rule !== 'test-config'))
-    if (act === 'ok' && violations.length) act = 'needs_human'
+    const diff = diffText(wt.path, [`${target}...${vettedSha}`])
+    // 别的任务的锁定测试与已有的锁定清单，谁都不能改（C3）
+    const lockIdx = targetLockIndex(wt.path, target)
+    const ownLocks = new Set(locks.map((m) => m.name))
+    const lockViolations = lockedTestViolations({
+      role: d.role,
+      taskId: d.taskId,
+      changed: changed.filter((p) => !ownLocks.has(p)),
+      lockedPaths: lockIdx.lockedPaths,
+      manifests: lockIdx.manifests,
+    })
+    if (lockViolations.length) return reject(`改了锁定测试或锁定清单：${lockViolations.map((v) => `${v.rule} ${v.path}`).join('；')}`)
+    const human = [...manifestViolations({ changed }), ...extraGateViolations({ changed }), ...exitCallViolations({ diff })]
+    const violations = [...changedPathViolations({ role: d.role, changed, diff }), ...human]
+    let act = violationAction(violations.filter((v) => !human.includes(v)))
+    if (act === 'ok' && human.length) act = 'needs_human'
     const vText = violations.map((v) => `${v.rule} ${v.path}`).join('；')
-    if (act === 'needs_human') return { ok: false, kind: 'needs_human', reason: `改了门禁、调度规则、依赖或测试配置：${vText}` }
+    if (act === 'needs_human') return { ok: false, kind: 'needs_human', reason: `改了门禁、调度规则、依赖、测试配置或模型配置：${vText}` }
     if (act === 'reject') return reject(`路径检查：${vText}`)
     if (d.role === 'implement') {
       for (const m of locks) {
@@ -836,9 +945,7 @@ async function integrate({ d, wt, config, actor, after }) {
       if (reviewer === expectedImpl) return reject(`评审家族与实现家族相同（${reviewer}）`)
     }
     // 5. 检查都过了才装依赖（N3）；依赖清单没变（变了已转人工），装的就是目标分支那一套
-    if (!fs.existsSync(path.join(wt.path, 'node_modules'))) {
-      if (!(await installDeps(wt.path, config))) return requeue('门禁前装依赖失败')
-    }
+    if (!(await installDeps(wt.path, config))) return requeue('门禁前装依赖失败')
     // 6. 门禁（记录即证据）；门禁前后核对主工作区（N7）与工位分支（N1）
     let gateCmds
     if (d.role === 'review') gateCmds = [`node tools/eng/collab.mjs verify-review ${report}`]
@@ -894,12 +1001,13 @@ function checkpoint(note, taskId) {
     log(`跳过检查点：主工作区有别人的未提交改动（${dirt.slice(0, 3).join('、')}）`)
     return null
   }
+  if (lastGoodConfig) assertTargetUnmoved(lastGoodConfig)
   const r = engTry(
     ['checkpoint', 'save', '--note', note, ...(taskId ? ['--task', taskId] : []), '--trigger', 'conductor', '--commit'],
     'conductor',
     '保存检查点',
   )
-  if (lastGoodConfig) noteTarget(lastGoodConfig)
+  if (r.ok && lastGoodConfig) noteTarget(lastGoodConfig)
   return r.ok ? r.data : null
 }
 
@@ -936,7 +1044,16 @@ function afterTestAccepted({ d, agentId, merged, result, branch }) {
 
 /** 登记交叉评审任务，并在历史里记下它评的是哪一次合并（Q8 补登靠这个） */
 function registerReview({ taskId, family, task, mergedSha }) {
-  const ids = (eng(['task', 'list']).data?.tasks ?? []).map((t) => t.id)
+  const list = eng(['task', 'list'])
+  if (!list.ok) throw new StepError(`读任务列表失败：${list.error}`)
+  const tasks = list.data?.tasks ?? []
+  const open = tasks.find((x) => x.id.startsWith('XR-') && reviewedTaskOf(x.id) === taskId && !['completed', 'failed', 'blocked'].includes(x.status))
+  if (open) {
+    updateHistory(taskId, { xr: open.id, xrFor: mergedSha })
+    log(`${taskId} 已有未完成的交叉评审 ${open.id}，沿用`)
+    return open.id
+  }
+  const ids = tasks.map((t) => t.id)
   const xr = reviewTaskId(taskId, ids)
   const reviewers = ['codex', 'gemini', 'claude'].filter((f) => f !== family)
   engMust(
@@ -966,16 +1083,13 @@ function registerReview({ taskId, family, task, mergedSha }) {
 /** 已合并、已 passed 却没登记交叉评审的任务（上次合并后落账中断），每轮补登（Q8） */
 function reconcileReviews(config) {
   const hist = loadHistory()
-  const tasks = eng(['task', 'list']).data?.tasks ?? []
+  const list = eng(['task', 'list'])
+  if (!list.ok) return
+  const tasks = list.data?.tasks ?? []
   for (const t of tasks) {
     const h = hist[t.id]
     if (t.status !== 'passed' || t.id.startsWith('XR-') || !h?.implementer || !h.mergedSha || h.xrFor === h.mergedSha) continue
     if (!inScope(config, t.id)) continue
-    const open = tasks.find((x) => x.id.startsWith('XR-') && reviewedTaskOf(x.id) === t.id && x.status !== 'completed')
-    if (open) {
-      updateHistory(t.id, { xr: open.id, xrFor: h.mergedSha })
-      continue
-    }
     try {
       const xr = registerReview({ taskId: t.id, family: h.implementer, task: t, mergedSha: h.mergedSha })
       log(`补登交叉评审 ${xr}（${t.id} 已合并但上次没登记上）`)
@@ -1308,6 +1422,8 @@ function vetRemoteLease(lease, refTask, config, boardable) {
   const h = historyFor(hist, id)
   const role = roleFor(task, config, h)
   if (lease.role !== role) return [`${id} 现在的角色是 ${role}，租约报的是 ${lease.role}`]
+  // 租约验签之前，远端工位的身份（家族）核实不了：交叉评审不接受远端的（N2、N12）
+  if (role === 'review' && config.integration?.trustRemoteReviews !== true) return [`${id} 是交叉评审，远端工位交回的评审暂不接受`]
   let raw
   try {
     raw = loadConfig(ROOT)
@@ -1423,6 +1539,41 @@ async function integrateRemote(lease, config, tasksById) {
 }
 
 // ---------------------------------------------------------------- 工位模式（第 14.4 节）
+/** 用本机（可信）的密钥扫描器扫 base..head 新增与修改的文件；有疑似密钥时返回说明，否则 null */
+function scanChangedForSecrets(wtPath, base, head) {
+  const r = spawnSync('git', ['diff', '--name-only', '-z', '--no-renames', '--diff-filter=d', `${base}..${head}`], {
+    cwd: wtPath,
+    encoding: 'utf8',
+    env: LOCAL_GIT_ENV,
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  const files = (r.stdout ?? '').split('\0').filter(Boolean)
+  if (files.length === 0) return null
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'conductor-scan-'))
+  try {
+    for (const f of files) {
+      const b = spawnSync('git', ['show', `${head}:${f}`], { cwd: wtPath, env: LOCAL_GIT_ENV, maxBuffer: 256 * 1024 * 1024 })
+      if (b.status !== 0) continue
+      const dest = path.join(tmp, f)
+      if (!dest.startsWith(`${tmp}${path.sep}`)) continue
+      fs.mkdirSync(path.dirname(dest), { recursive: true })
+      fs.writeFileSync(dest, b.stdout)
+    }
+    const s = spawnSync(process.execPath, [path.join(ROOT, 'tools', 'accept', 'secret-scan.mjs'), '--dir', tmp, '--json'], {
+      encoding: 'utf8',
+      env: envFor(lastGoodConfig),
+    })
+    if (s.status === 0) return null
+    let j = null
+    try {
+      j = JSON.parse(s.stdout)
+    } catch {}
+    return (j?.findings ?? []).map((f) => `${f.file}:${f.line ?? ''} ${f.rule}`).join('；') || `扫描器退出码 ${s.status}`
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+}
+
 function publishHeartbeat(config, running) {
   const pools = readJson(POOLS_FILE, { pools: {} })
   const now = Date.now()
@@ -1509,9 +1660,11 @@ async function runAsWorker(d, config, task, board) {
       return report('quota', { result: { ...result, outcome: 'quota' }, cooldownUntil: pools.pools?.[d.family]?.cooldownUntil ?? null })
     }
     if (exec.outcome !== 'done') return report('failed', { result: { ...result, outcome: exec.outcome, code: exec.run.code } })
-    // 推自己的分支（命名空间 agent/<工位>/ 归本工位所有，可以覆盖）
+    // 推自己的分支（命名空间 agent/<工位>/ 归本工位所有，可以覆盖）；推之前先扫一遍新增内容里的密钥（P4）
     git(wt.path, ['reset', '--hard', '--quiet'])
     const headSha = gitOut(wt.path, ['rev-parse', 'HEAD'])
+    const leaks = scanChangedForSecrets(wt.path, base, headSha)
+    if (leaks) return report('failed', { result: { ...result, outcome: 'error', summary: `工位改动里有疑似密钥，没有推送：${modelText(leaks, 300)}` } })
     const p = git(wt.path, ['push', '--quiet', '--force', remote, `${headSha}:refs/heads/${branch}`], { allowFail: true })
     if (!p.ok) return report('failed', { result: { ...result, outcome: 'error', summary: `推不上工位分支 ${branch}：${p.err.slice(-200)}` } })
     report('done', { result: { ...result, outcome: 'done' }, headSha, branch })
@@ -1554,13 +1707,15 @@ function publishBoard(config, inflight) {
   const hist = loadHistory()
   const leased = new Set(listLeases({ repoDir: ROOT, remote }).map((l) => l.task))
   const ready = readyTasks(config).filter((t) => !hist[t.id]?.exhausted && !leased.has(t.id) && !inflight.has(t.id))
-  const onBoard = isStopped() ? [] : ready
+  // 交叉评审不上看板：远端工位的家族核实不了（N2、N12），由本机或人工做
+  const trustReviews = config.integration?.trustRemoteReviews === true
+  const onBoard = isStopped() ? [] : ready.filter((t) => trustReviews || classifyTask(t, config) !== 'review')
   const now = Date.now()
   for (const t of onBoard) boarded.set(t.id, now)
   for (const [id, at] of boarded) if (at < now - 24 * 3600_000) boarded.delete(id)
   const board = boardPayload({
     ready: onBoard,
-    history: Object.fromEntries(ready.map((t) => [t.id, { ...historyFor(hist, t.id), lastSummary: modelText(hist[t.id]?.lastSummary) }])),
+    history: Object.fromEntries(onBoard.map((t) => [t.id, { ...historyFor(hist, t.id), lastSummary: modelText(hist[t.id]?.lastSummary) }])),
     fanout: computeFanout(),
     target,
     targetSha: gitOut(ROOT, ['rev-parse', target]),
@@ -1608,7 +1763,22 @@ async function integratorTick(config, { running, inflight }) {
   const present = new Set()
   for (const { lease, refTask } of isTripped() ? [] : remoteLeases(config)) {
     present.add(refTask)
-    if (lease.holder === WORKER || inflight.has(refTask)) continue
+    if (inflight.has(refTask)) continue
+    if (lease.holder === WORKER) {
+      // 总控自己名下、本进程没在跑的租约是上次崩溃留下的（或别人冒名写的）：收回（P1）
+      if (!running.has(refTask)) {
+        const t = taskStatus(refTask)
+        if (t?.claimed_by?.startsWith(`${WORKER}.`) && ['in_progress', 'testing', 'under_review'].includes(t.status))
+          engTry(
+            ['task', 'release', refTask, '--agent', t.claimed_by, '--to', 'interrupted', '--reason', '总控上次退出时留下的认领'],
+            'conductor',
+            '收回残留认领',
+          )
+        dropLease({ repoDir: ROOT, remote, task: refTask, expectSha: lease.sha })
+        log(`收回残留租约 ${refTask}（总控自己名下，本进程没在跑）`)
+      }
+      continue
+    }
     const prev = leaseSeen.get(refTask)
     if (!prev || prev.sha !== lease.sha) leaseSeen.set(refTask, { sha: lease.sha, at: now })
     const problems = vetRemoteLease(lease, refTask, config, boardable)
