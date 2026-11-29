@@ -2741,7 +2741,7 @@
     "B": 14,
     "BK": 7,
     "CP": 199,
-    "TR": 136
+    "TR": 137
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -2773,7 +2773,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "fe244ecac4f3f95f01ff257840040f004eb7d40c983fb9e73a9e1804bdb3df20",
+  "head": "4060c79129376e403e484b9c7fbe0ef21f26ef6574fa31296c02dbc408a1eb7a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17590,7 +17590,7 @@
     }
   },
   "schema": 1,
-  "seq": 2933,
+  "seq": 2934,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18466,7 +18466,8 @@
         "FRZ-03"
       ],
       "evidence": [
-        "TR-000136"
+        "TR-000136",
+        "TR-000137"
       ],
       "fps": [],
       "id": "FRZ-04",
@@ -24349,6 +24350,23 @@
       "started_at": "2026-11-29T23:29:01.482Z",
       "suite": "accept",
       "summary": "必过项全部通过（78/78）；报告 .eng/runtime/accept/latest.md（2026-11-29T23:23:56Z→23:27:14Z）",
+      "task": "FRZ-04",
+      "worktree": "."
+    },
+    "TR-000137": {
+      "cmd": "caffeinate -i pnpm accept",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "a67e9ccd0fb1801eb2abbb9a9828219d9c5a1077",
+      "id": "TR-000137",
+      "log": "evidence/TR-000137.log",
+      "recorded_at": "2026-11-29T23:34:46.912Z",
+      "result": "pass",
+      "started_at": "2026-11-29T23:34:46.890Z",
+      "suite": "accept-final",
+      "summary": "提交后复跑：必过项全部通过（78/78），报告 .eng/runtime/accept/latest.md",
       "task": "FRZ-04",
       "worktree": "."
     }
