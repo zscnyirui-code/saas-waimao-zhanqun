@@ -330,6 +330,21 @@
       "opened_at": "2026-11-25T23:43:35.135Z",
       "status": "open",
       "title": "可选：在项目设置里禁止用 npx 调用 modern-web-guidance"
+    },
+    "B-014": {
+      "affects": [
+        "XR-ENG-12",
+        "XR-ENG-13",
+        "XR-ENG-15",
+        "XR-FRZ-08"
+      ],
+      "detail": "XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html",
+      "id": "B-014",
+      "kind": "external_review",
+      "needs": "所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR",
+      "opened_at": "2026-11-29T19:50:07.477Z",
+      "status": "open",
+      "title": "交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR"
     }
   },
   "checkpoints": {
@@ -2675,7 +2690,7 @@
     }
   },
   "counters": {
-    "B": 13,
+    "B": 14,
     "BK": 7,
     "CP": 195,
     "TR": 135
@@ -2710,7 +2725,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "e8e72bac9aec51b4f229bedfdfbe89f7f9c063a1e57bba0d3860dd9cff464b4f",
+  "head": "bb07940e54b41e20d8dd010415ba00110ea76eb27be1735d477e6d1b9a0ee23c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17527,7 +17542,7 @@
     }
   },
   "schema": 1,
-  "seq": 2920,
+  "seq": 2925,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -17953,12 +17968,18 @@
       "in_progress_since": "2026-11-25T22:42:55.987Z",
       "kind": "infra",
       "last_claimed_by": "lead-f2fa22a5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "2026-11-29 一致性核对：本任务从 stale_lock 中断后一直无人收口。新证据（未登记成 TR）：云服务器 38.55.254.22 在 87baca5 上跑 tools/dev/stack.mjs，drill-stack.mjs 与 --crash 都退出 0、数据库被强杀后自动拉起（docs/ENVIRONMENT.md §7）。收口步骤：在能跑真库的机器上 task claim ENG-05，用 eng test run 重跑 drill-stack（含 --crash）留 TR，再按 §4 走 passed→XR。注意 FRZ-04 合拢前不在 Mac 上重启 stack。见 任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html",
+          "ts": "2026-11-29T19:50:07.615Z"
+        }
+      ],
       "priority": "P0",
       "status": "interrupted",
       "status_reason": "stale_lock",
       "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）",
-      "updated_at": "2026-11-28T08:40:51.837Z"
+      "updated_at": "2026-11-29T19:50:07.615Z"
     },
     "ENG-06": {
       "accept": "真实项目做一次 backup create → verify → restore 到新目录 → 其中 verify 通过",
@@ -18178,13 +18199,18 @@
           "actor": "claude",
           "text": "偏差记录：本任务只经 Claude 同家族子代理独立审查就合入并标完成，未按 J2-04/J2-07 由另一个模型交叉评审（当时 Gemini 额度耗尽，Claude Code 内无法直接调用 Gemini/Codex）。已补登 XR-ENG-12，待 gemini 或 codex 认领；有高、中级发现即重开本任务。",
           "ts": "2026-11-29T05:44:07.899Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-11-29 一致性核对：本任务在交叉评审进固定流程（19f2005）之前已标 completed，XR-ENG-12 至今未开始。按现行 CLAUDE.md §4 应停在 passed；没有改回状态，只登记阻塞 B-014。XR-ENG-12 发现高、中级问题时重开本任务。",
+          "ts": "2026-11-29T19:50:07.747Z"
         }
       ],
       "passed_at": "2026-11-29T05:28:16.434Z",
       "priority": "P0",
       "status": "completed",
       "title": "会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件）",
-      "updated_at": "2026-11-29T05:44:07.899Z"
+      "updated_at": "2026-11-29T19:50:07.747Z"
     },
     "ENG-13": {
       "accept": "按 docs/engineering/CONDUCTOR-SPEC.md：路由遵守测试作者≠实现者≠评审者且 DeepSeek 不碰安全面与评审；额度耗尽只冷却等重置、不换账号；看门狗按墙钟与无进展终止；每任务独立 worktree 与 agent/<actor>/<任务> 分支；合并前跑门禁、核测试锁、反偷懒扫描；runner 只注入本家凭据；STOP 一键停；独立验收测试与 pnpm test:eng 通过",
@@ -18273,14 +18299,14 @@
         {
           "actor": "claude",
           "text": "按所有者上传的开通手册评审（2026-11-29）修正：sync/dispatch 贴标签前先建缺的标签（GitHub 缺标签整次 422）；agents-work 的 codex-action 加 allow-bots: true（触发者是 github-actions[bot]，默认拒绝）；新增 release 作业，任一作业失败或取消时贴 agents:hold、摘 lane、留言，避免工位一直算忙或反复重派。用模拟 GitHub 接口跑过 sync、dispatch：标签先建、XR-ENG-12 派给 codex。owner-setup 与设计文档补：私有仓库的环境与规则集要 GitHub Pro、机器人令牌用经典令牌（只勾 repo）、个人账号没有推送规则集、出问题时的处理。开通手册第 2 版在项目文件 host/pipeline-setup-runbook.txt（加了套餐预检、App 核对、B9 写回整圈演练、急停连带取消正在跑的任务）。",
-          "ts": "2026-11-29T20:07:15.758Z"
+          "ts": "2026-11-29T20:12:38.191Z"
         }
       ],
       "passed_at": "2026-11-29T17:10:12.653Z",
       "priority": "P0",
       "status": "passed",
       "title": "多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入",
-      "updated_at": "2026-11-29T20:07:15.758Z"
+      "updated_at": "2026-11-29T20:12:38.191Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -18446,12 +18472,17 @@
           "actor": "claude",
           "text": "交叉评审安排（J2-04/J2-07，2026-11-29）：FRZ-04 涉及迁移、行级安全、租户隔离与会话身份，实现由 Claude 做，实现通过后登记 XR-FRZ-04，由 Gemini 或 Codex 按六维模板交叉评审；评审通过前本任务停在 passed。",
           "ts": "2026-11-29T05:45:01.245Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-11-29 一致性核对（云端会话）：main（340aa8e）上没有 locks-frz04-tests.json、13 个锁定测试文件、0007_core_mirror.sql，docs/spec/rulings.md 只到 R-034；这些都在 GitHub 的 refs/eng/wip/CP-000192（21 文件锁定清单、rulings 到 R-142）。所有者 Mac 工作区另有未提交的实现改动，云端看不到。持有者提交时把锁定清单、21 个锁定文件、rulings.md 与实现一起入库，再跑完整 pnpm accept 留 TR。HANDOVER 的“下一步：实现”已改为“实现进行中（未提交）”。",
+          "ts": "2026-11-29T19:50:08.069Z"
         }
       ],
       "priority": "P0",
       "status": "in_progress",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T05:45:01.245Z"
+      "updated_at": "2026-11-29T19:50:08.069Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -18603,13 +18634,18 @@
           "actor": "claude",
           "text": "偏差记录：本任务只经 Claude 同家族子代理独立审查就合入并标完成，未按 J2-04/J2-07 由另一个模型交叉评审（当时 Gemini 额度耗尽，Claude Code 内无法直接调用 Gemini/Codex）。已补登 XR-FRZ-08，待 gemini 或 codex 认领；有高、中级发现即重开本任务。",
           "ts": "2026-11-29T05:44:07.748Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-11-29 一致性核对：同 ENG-12，completed 早于交叉评审规则，XR-FRZ-08 未开始，登记在 B-014；有高、中级发现就重开。",
+          "ts": "2026-11-29T19:50:07.910Z"
         }
       ],
       "passed_at": "2026-11-28T15:51:40.321Z",
       "priority": "P0",
       "status": "completed",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-29T05:44:07.748Z"
+      "updated_at": "2026-11-29T19:50:07.910Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
