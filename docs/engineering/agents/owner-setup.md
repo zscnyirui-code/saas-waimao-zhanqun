@@ -7,8 +7,12 @@
 
 | 身份 | 给谁用 | 权限 | 放进规则集放行名单？ |
 |---|---|---|---|
-| 开 PR 的机器人账号，令牌叫 `AGENTS_BOT_TOKEN` | Codex 工位开 PR；成员的 Claude 定时任务在 claude.ai 上连的也是这个账号 | 只给本仓库 Contents、Pull requests、Issues 读写；**不给 Workflows** | **不放** |
-| 写回身份，令牌叫 `AGENTS_WRITEBACK_TOKEN` | 只给“合并后写回 .eng 推 main”这一步 | 另一个机器人账号的细粒度令牌（或一个 GitHub App），只给本仓库 Contents 读写；**不给 Workflows** | **放** |
+| 开 PR 的机器人账号，令牌叫 `AGENTS_BOT_TOKEN` | Codex 工位开 PR；成员的 Claude 定时任务在 claude.ai 上连的也是这个账号 | 一个专用的 GitHub 账号，加为本仓库协作者（Write）。令牌优先用细粒度令牌（本仓库 Contents、Pull requests、Issues 读写）；个人仓库的协作者如果在细粒度令牌里选不到本仓库，就用经典令牌，只勾 `repo`。**不给 Workflows** | **不放** |
+| 写回身份：一个 GitHub App（App ID 放环境变量 `AGENTS_WRITEBACK_APP_ID`，私钥放环境密钥 `AGENTS_WRITEBACK_APP_KEY`） | 只给“合并后写回 .eng 推 main”这一步；workflow 每次现换一小时有效的令牌 | 只给 Repository permissions → Contents 读写；**不给 Workflows**；只装在本仓库 | **放**（GitHub 文档明确支持把 App 放进放行名单；个人仓库能不能放单个机器人用户没写清，所以写回用 App） |
+
+建写回 App：头像菜单 → Settings → Developer settings → GitHub Apps → New GitHub App；Homepage URL 填本仓库地址，Webhook 取消 Active，
+Repository permissions 只把 Contents 设为 Read and write，Where can this GitHub App be installed 选 Only on this account；建好后记下 App ID，
+Generate a private key 下载 .pem，再 Install App → Only select repositories → 本仓库。.pem 放进环境密钥后从电脑上删掉。
 
 开 PR 的机器人是大家共用的，它的令牌也可能被成员的定时任务（模型）用到，所以不能只靠“它不会合并”：
 规则集要求每个 PR 至少 1 个批准，PR 的作者不能批准自己的 PR；但机器人能批准**别人**开的 PR。所以试点期 CODEOWNERS 第一行是
@@ -21,7 +25,7 @@
 | 1 | Pull requests | 审过本线程的 PR，先给它贴 `agents:manual` 标签（`claude/` 分支或改了 `.eng/` 的人工 PR 都要你本人贴，否则策略检查不让过），再合并进 main。按 Issue 事件和定时触发的 workflow，GitHub 只认默认分支上的文件 |
 | 2 | Settings → Actions → General | Workflow permissions 选 “Read repository contents and packages permissions”（默认只读）；**不要**勾 “Allow GitHub Actions to create and approve pull requests” |
 | 3 | Settings → Environments → New environment | 建 `agents`；Deployment branches 选 “Selected branches”，只加 `main`。下面的密钥都加在这个环境里，不加在仓库级 Secrets 里 |
-| 4 | 环境 `agents` → Secrets | 加 `AGENTS_BOT_TOKEN`、`AGENTS_WRITEBACK_TOKEN`（第一节）和 `OPENAI_API_KEY`（Codex 按量计费，先在 OpenAI 平台设每日花费上限） |
+| 4 | 环境 `agents` → Secrets 与 Variables | Secrets 加 `AGENTS_BOT_TOKEN`、`AGENTS_WRITEBACK_APP_KEY`（App 私钥 .pem 的全文）和 `OPENAI_API_KEY`（Codex 按量计费，先在 OpenAI 平台设每日花费上限）；Variables 加 `AGENTS_WRITEBACK_APP_ID` |
 | 5 | Settings → Rules → Rulesets | 按第三节建 |
 | 6 | Issues → Labels | 建 `agents:manual`、`agents:hold`、`agents:stop`（其余标签流水线自己会贴） |
 | 7 | Settings → Secrets and variables → Actions → Variables | 试点时加 `AGENTS_ENABLED=1`；要停时加 `AGENTS_STOP=1`，同时开一个带 `agents:stop` 标签的 Issue（成员的定时任务看到它就不干活） |
@@ -31,7 +35,7 @@
 ## 三、规则集
 
 **分支规则集，目标 `main`**
-- Enforcement：Active。Bypass list：写回身份（Always）；Repository admin 角色（For pull requests only，给你合并自己的 PR 用：你不能批准自己的 PR）。
+- Enforcement：Active。Bypass list：写回 App（Always）；Repository admin 角色（For pull requests only，给你合并自己的 PR 用：你不能批准自己的 PR）。
 - Restrict deletions、Block force pushes：打开。
 - Require a pull request before merging：打开。
   - Required approvals：1。

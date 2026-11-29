@@ -5,7 +5,7 @@
 #   record  另一台机器、同一个提交，不装依赖、不跑业务代码，只跑 tools/eng（CODEOWNERS 保护）：逐个 PR 过写回闸门，
 #           写 .eng；pnpm accept 的证据是对 verify 结果的核对。改动打成补丁当数据上传，补丁的哈希作为作业输出。
 #   push    全新检出、不执行仓库里的任何脚本：核对补丁哈希，应用后按实际结果检查（只许新增或修改 .eng/ 与状态视图下的普通文件，
-#           事件日志只许在末尾追加），再用写回令牌推 main。
+#           事件日志只许在末尾追加），再用写回 App 的一小时令牌推 main。
 #   next    同步与分派下一批（与 agents-dispatch 共用并发组）。
 # 并发组里只留一个排队的运行，更早排队的会被 GitHub 取消；所以任何合并、每小时一次都会触发，由 scan 扫最近合并的 PR 补齐。
 name: agents-writeback
@@ -139,10 +139,18 @@ jobs:
     env:
       GIT_LFS_SKIP_SMUDGE: '1'
     steps:
+      # 写回身份是一个 GitHub App（规则集放行名单只认角色、App 与部署密钥，个人仓库加不了单个机器人用户）。
+      # 令牌一小时过期，只给本仓库的 Contents 写权限。
+      - id: wb-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.AGENTS_WRITEBACK_APP_ID }}
+          private-key: ${{ secrets.AGENTS_WRITEBACK_APP_KEY }}
+          permission-contents: write
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.verify.outputs.sha }}
-          token: ${{ secrets.AGENTS_WRITEBACK_TOKEN }}
+          token: ${{ steps.wb-token.outputs.token }}
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.record.outputs.artifact }}
