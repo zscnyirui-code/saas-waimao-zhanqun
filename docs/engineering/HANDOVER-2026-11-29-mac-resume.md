@@ -49,7 +49,8 @@ FRZ-04 的测试与部分实现已在 `22ddea1` 入库；Mac 工作区若**还�
 - **FRZ-04（P0，进行中，锁在你名下 `lead-f721b41f-f04`）**：验收测试已全部锁定并于 `22ddea1` 入库（21 个文件，`locks-frz04-tests.json` 校验通过），同时入库的还有 `0007_core_mirror.sql`、core 权限常量和 `rulings.md` R-035..R-142。0945..0970 的迁移和 `packages/db/src` 的改动还没做或没提交。
 - **main 的 CI 红了**：`locks-frz03-db-tests.json` 仍锁着 `client.test.ts`、`invariants.test.ts` 的旧哈希，而 FRZ-04 按裁定改了这两个文件并在 `locks-frz04-tests.json` 里重锁。要由测试作者（不是实现者）把 FRZ-03 清单里这两条标为由 FRZ-04 接管或重锁，并在 FRZ-04 备注里说明；这是改 `.eng/`，走 PR 让所有者批。在这之前所有 PR 的 `agents-ci` 都会红。实现顺序与待办见 `task show FRZ-04` 最后几条备注（A：0945/0946/0950 → 0955 → 0100..0940 按段修正 → 0960/0965/0970 → `packages/db/src`；B：actor 必填后要测试作者改的测试；C：裁定 ⑦ 未覆盖项补测试）。
 - **ENG-05**：已中断（stale_lock，`lead-f2fa22a5`）。
-- **就绪**：FRZ-09（Figma 与 `apps/admin`，可与 FRZ-04 并行）、M-J3、XR-ENG-12、XR-FRZ-08、XR-ENG-13、XR-ENG-15、ENG-10。四个 XR 必须由 Codex 或 Gemini 做（B-014），Claude 只登记不代做。
+- **FRZ-09（进行中，锁在云端会话 `claude-cloud-figma`）**：PR #9、#10 已合并。Figma 设计稿 v1 已写入[真实文件](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK)，44 个可编辑 Frame 加 Tokens v1 变量和 7 个组件，已 `figma upsert` 登记；下一步是按 Frame 实现 `apps/admin`。不要和那边重复做，接手前先看 `eng status`。
+- **就绪**：M-J3、XR-ENG-12、XR-FRZ-08、XR-ENG-13、XR-ENG-15、ENG-10。四个 XR 必须由 Codex 或 Gemini 做（B-014），Claude 只登记不代做。
 - 最近一次完整 `pnpm accept` 留证是 TR-000124（11-28，78/78）；11-29 的提交只跑了部分门禁。
 - 9 个 `verified` 全是 J2 工程规范点，产品功能点 `verified` 为 0。
 
@@ -67,7 +68,7 @@ FRZ-04 的测试与部分实现已在 `22ddea1` 入库；Mac 工作区若**还�
 1. 完成第 1 节的保全与同步。
 2. 先修好上面说的 FRZ-03 锁定清单冲突（让测试作者做），让 main 的 `agents-ci` 回到绿。
 3. 继续 FRZ-04 实现，直到 21 个锁定文件全绿；在分支上提交并开 PR；跑完整 `pnpm accept` 留 TR；`task set --status passed`；登记 `XR-FRZ-04`（`--kind review`，实现方 claude）。
-4. 有余力时并行 FRZ-09（按 CLAUDE.md 第 4 节的 Figma 流程）。
+4. FRZ-09 已由云端会话推进中（见第 5 节），除非所有者让你接手，否则不碰。
 5. 更新 `HANDOVER.md` 第一个区段（15 行以内），删掉其中指向本文件的那一行。
 
 ## 8. 禁忌
