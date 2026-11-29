@@ -71,7 +71,7 @@
 ### J2-07 · 合并门禁
 - 任何模型的代码改动**不得未检直接并入主干**：
   1. **持续集成本地统一验收全绿**：`pnpm accept`（全部必过步骤通过，包含 `typecheck`、`lint`、各包测试、`gate:license`、`gate:secrets`、`check:engineering`、`check:links`、`check:workflows`、`eng:verify`）；
-  2. **交叉评审通过**：具备非实现作者的评审记录且无未解决的高/中级发现；
+  2. **交叉评审通过**：具备非实现作者的评审记录且无未解决的高/中级发现；实现者完成后登记 `XR-<任务>` 评审任务由另一个模型认领（2026-11-29 起）。单工作区说明：所有模型共用一个工作区和 `main` 分支，已过测试与预审的改动可以按路径提交备份（不扫入别人的半成品），但交叉评审通过前原任务停在 `passed`，不算合入完成；
   3. **证据与本地检查点闭环**：`eng test run --task <ID>` 留存真实输出证据 → `task set --status passed` → `checkpoint save --commit`（本地 Git，不强推远端）→ `task set --status completed` → `eng render`。
 
 ### J2-08 · 不给真实数据

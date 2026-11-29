@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 125 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 127 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 66 |
-| 就绪（ready） | 3 |
+| 就绪（ready） | 5 |
 | 进行中（in_progress） | 1 |
 | 已中断（interrupted） | 1 |
 | 待审查（under_review） | 0 |
@@ -29,12 +29,14 @@
 |---|---|---|---|---|---|---|---|---|
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
 
-## 就绪（ready）· 3
+## 就绪（ready）· 5
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047 |  |
 | M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点） | module | P0 | FRZ-08 | J3 |  |  |  |
+| XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  |  |  |
+| XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  |  |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  |  |  |
 
 ## 外部阻塞（blocked）· 1

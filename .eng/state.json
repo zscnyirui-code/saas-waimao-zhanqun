@@ -2636,12 +2636,24 @@
       "trigger": "manual",
       "wip_requested": true,
       "write_error": null
+    },
+    "CP-000193": {
+      "commit_requested": false,
+      "id": "CP-000193",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T05:31:26.953Z",
+      "seq": 2888,
+      "sha256": "5d9481ffba5c2862af420f5eb31c827335bf171fb2c295f7e87a1198b9680ff7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 13,
     "BK": 7,
-    "CP": 192,
+    "CP": 193,
     "TR": 130
   },
   "db": {
@@ -2674,7 +2686,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "6062d92499d13d9451986b23a9b975b8a2f38356b9190979824629187c61aa47",
+  "head": "a6f63dfd2189d9f9c2042d531c7796e758dc33977b1ed4786f33e7384c22586b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17491,7 +17503,7 @@
     }
   },
   "schema": 1,
-  "seq": 2887,
+  "seq": 2893,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18137,13 +18149,18 @@
           "actor": "claude",
           "text": "独立审查（reviewer 子代理）：confirmed 5 条 + 次要 3 条，已全部修复：①git 三次调用共用 1.2 秒总预算（钩子超时 3 秒）；②两列（X/Y）任一为 R/C 都跳过原路径；③文件名、锁的 agent/task、提交署名里的控制字符（Cc 含 C1 与 U+2028/2029）替换成 ?；④每行限长（未提交改动 ≤380、任务锁 ≤160、整段 ≤800，逐项减少、每项完整）；⑤锁有效性与 lockIsLive 同口径（含 boot、ttl 缺省 1800）；次要：合并提交、折行尾注 unfold、冲突状态标「冲突」；另修提交文件名改用 git log -z（原样、不被加引号转义）。规格修订由负责人裁定后交 test-author 改测试：60 条（新增 22 条回归），变异检验无存活；重锁 .eng/test-locks/locks-eng12-tests.json；60/60（TR-000129）。实现中发现：写文件时 \\u2028/\\u2029 转义被转成真字符导致正则断开，已改用 fromCharCode 构造。",
           "ts": "2026-11-29T05:22:45.057Z"
+        },
+        {
+          "actor": "claude",
+          "text": "偏差记录：本任务只经 Claude 同家族子代理独立审查就合入并标完成，未按 J2-04/J2-07 由另一个模型交叉评审（当时 Gemini 额度耗尽，Claude Code 内无法直接调用 Gemini/Codex）。已补登 XR-ENG-12，待 gemini 或 codex 认领；有高、中级发现即重开本任务。",
+          "ts": "2026-11-29T05:44:07.899Z"
         }
       ],
       "passed_at": "2026-11-29T05:28:16.434Z",
       "priority": "P0",
       "status": "completed",
       "title": "会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件）",
-      "updated_at": "2026-11-29T05:29:22.531Z"
+      "updated_at": "2026-11-29T05:44:07.899Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -18304,12 +18321,17 @@
           "actor": "claude",
           "text": "测试阶段完成：裁定 ①②③④⑥ 已由 test-author 落实；锁定清单合并为唯一的 .eng/test-locks/locks-frz04-tests.json（21 个文件，含 Gemini 未改的 core-alignment、invariants），旧的 locks-frz04-gemini-tests.json 停用。现在失败的用例都在等实现，没有因测试本身出错而中止的。待办：A）实现，按序 0945/0946/0950 → 0955 → 0100..0940 按段修正（R-035/R-038/语言清单/2.1 前置项）→ 0960/0965/0970 → packages/db/src（asTenant 的 actor 必填、asAuth、asSystem、APP_KEYS、DB_ENTRIES、只读代入、request_id）；B）actor 必填后另需测试作者改：packages/db/tests 的 session-safety（34 处）、session-residue（17）、commit-outcome（2），packages/db-repositories 的两个测试（8+12），db-repositories 源码也要随之补 actor；C）裁定 ⑦ 未覆盖项补测试。注意：单独提交 0007 会让仓库里旧版 migration-auditor 测试（断言 64 份）变红，FRZ-04 整体完成前不提交，靠 WIP 检查点保全。",
           "ts": "2026-11-29T05:30:39.552Z"
+        },
+        {
+          "actor": "claude",
+          "text": "交叉评审安排（J2-04/J2-07，2026-11-29）：FRZ-04 涉及迁移、行级安全、租户隔离与会话身份，实现由 Claude 做，实现通过后登记 XR-FRZ-04，由 Gemini 或 Codex 按六维模板交叉评审；评审通过前本任务停在 passed。",
+          "ts": "2026-11-29T05:45:01.245Z"
         }
       ],
       "priority": "P0",
       "status": "in_progress",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T05:30:39.552Z"
+      "updated_at": "2026-11-29T05:45:01.245Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -18451,13 +18473,18 @@
           "actor": "claude",
           "text": "实现：tools/accept/run.mjs 的 test:<包> 步骤改为 /bin/sh -c <包的 test 脚本>，PATH 为包 .bin → 根 .bin → 原 PATH，与 build 步骤共用 scriptPath；docs/TESTING.md 第 7 节同步。证据：TR-000102 新测试 5/5、TR-000103 门禁自测 109/109、TR-000104 统一验收 78/78（各包按自己的脚本执行）、TR-000099..101 三个修过的包 48/14/14。独立审查（opus 子代理，只读）：confirmed 0；plausible 2 条记为后续项——① 复合脚本（&&、管道）超时只杀 /bin/sh，孙进程会成孤儿（现有脚本都是简单命令，bash 直接 exec，暂不触发）；② hasTest 只判真值，\"test\": true 会变成 sh -c true 直接通过，建议加 typeof === 'string'。两条都要先由独立 Agent 补测试再改。另核对 11-25 审查 eng-tooling-r1 里与本任务相关的 #14/#27（check-engineering 改为在 mkdtemp 临时项目里执行并去掉吞退出码的尾巴，check-engineering.mjs:73/141）与 #20（.env 非空值、4000 字符长行分块，secret-scan.mjs:41/64）已在代码中修复，对应 r1-e-* 测试在 TR-000103 中通过。",
           "ts": "2026-11-28T15:51:16.897Z"
+        },
+        {
+          "actor": "claude",
+          "text": "偏差记录：本任务只经 Claude 同家族子代理独立审查就合入并标完成，未按 J2-04/J2-07 由另一个模型交叉评审（当时 Gemini 额度耗尽，Claude Code 内无法直接调用 Gemini/Codex）。已补登 XR-FRZ-08，待 gemini 或 codex 认领；有高、中级发现即重开本任务。",
+          "ts": "2026-11-29T05:44:07.748Z"
         }
       ],
       "passed_at": "2026-11-28T15:51:40.321Z",
       "priority": "P0",
       "status": "completed",
       "title": "质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02）",
-      "updated_at": "2026-11-28T15:52:36.738Z"
+      "updated_at": "2026-11-29T05:44:07.748Z"
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
@@ -21907,6 +21934,36 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "XR-ENG-12": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12",
+      "attempts": 0,
+      "created_at": "2026-11-29T05:44:07.597Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-12",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态",
+      "updated_at": "2026-11-29T05:44:07.597Z"
+    },
+    "XR-FRZ-08": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
+      "attempts": 0,
+      "created_at": "2026-11-29T05:44:07.439Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FRZ-08",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正",
+      "updated_at": "2026-11-29T05:44:07.439Z"
     }
   },
   "tests": {

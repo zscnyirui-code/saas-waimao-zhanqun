@@ -66,7 +66,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000190（2026-11-29T05:29:21.755Z）ENG-12 已提交（e102da7）；保全 FRZ-04 半成品：core 常量、0007_core_mirror、生成器、测试作者补齐并锁定的测试与裁定修正中的测试
+- 最近检查点：CP-000193（2026-11-29T05:31:26.953Z）回合结束自动保存
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
@@ -104,6 +104,8 @@
 |---|---|---|---|
 | FRZ-09 | P0 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。 |
 | M-J3 | P0 | 模块 J3 测试与质量门禁（R1，0 个功能点） | docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
+| XR-ENG-12 | P0 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12 |
+| XR-FRZ-08 | P0 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08 |
 | ENG-10 | P2 | Figma 项目文件、设计令牌与状态登记 | Figma 文件已建并登记；令牌以代码为准同步；恢复流程能重新识别 |
 
 ### 恢复指令
