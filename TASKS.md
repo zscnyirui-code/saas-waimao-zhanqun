@@ -2,20 +2,26 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 124 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 125 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 66 |
-| 就绪（ready） | 4 |
-| 进行中（in_progress） | 0 |
+| 就绪（ready） | 3 |
+| 进行中（in_progress） | 1 |
 | 已中断（interrupted） | 1 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 1 |
 | 已通过（passed） | 0 |
-| 已完成（completed） | 52 |
+| 已完成（completed） | 53 |
+
+## 进行中（in_progress）· 1
+
+| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
+|---|---|---|---|---|---|---|---|---|
+| FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | freeze | P0 | FRZ-03 |  | lead-f721b41f-f04 |  |  |
 
 ## 已中断（interrupted）· 1
 
@@ -23,11 +29,10 @@
 |---|---|---|---|---|---|---|---|---|
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
 
-## 就绪（ready）· 4
+## 就绪（ready）· 3
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| FRZ-04 | 数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试 | freeze | P0 | FRZ-03 |  |  |  |  |
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047 |  |
 | M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点） | module | P0 | FRZ-08 | J3 |  |  |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  |  |  |
@@ -109,7 +114,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已完成（completed）· 52
+## 已完成（completed）· 53
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -122,6 +127,7 @@
 | ENG-08 | 统一验收脚本 tools/accept | infra | P1 | ENG-01 |  |  | TR-000051、TR-000119 | CP-000164 |
 | ENG-09 | 持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE | infra | P1 |  |  |  | TR-000046、TR-000055、TR-000057 | CP-000033 |
 | ENG-11 | 多 Agent 交接一致性：注入全员实时进度、Gemini 钩子读真实状态、提交署名、测试锁入库 | infra | P0 |  |  |  | TR-000107、TR-000108、TR-000109 | CP-000157 |
+| ENG-12 | 会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件） | infra | P0 |  |  |  | TR-000128、TR-000129、TR-000130 | CP-000190 |
 | FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 | CP-000001 |
 | FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 | CP-000001 |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 |  | TR-000122、TR-000123、TR-000124 | CP-000171 |

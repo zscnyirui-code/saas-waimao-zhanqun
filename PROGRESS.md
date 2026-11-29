@@ -8,10 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 66 |
-| 就绪 | 4 |
+| 就绪 | 3 |
+| 进行中 | 1 |
 | 已中断 | 1 |
 | 外部阻塞 | 1 |
-| 已完成 | 52 |
+| 已完成 | 53 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 116。
 
@@ -19,29 +20,29 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
-| CP-000171 | 2026-11-28T20:05:24.449Z | manual | FRZ-03 | FRZ-03 收口：跨模型安全审查加固与 pglite/bridge/真实 PostgreSQL 18.7 全量通过（解锁 FRZ-04 与 FRZ-09） |
-| CP-000170 | 2026-11-28T20:01:48.152Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000169 | 2026-11-28T19:58:00.164Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000168 | 2026-11-28T19:56:17.120Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000167 | 2026-11-28T19:53:39.638Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000166 | 2026-11-28T19:45:51.036Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000165 | 2026-11-28T19:43:06.334Z | manual |  | 同步 ENG-02..08 结项状态视图 |
-| CP-000164 | 2026-11-28T19:43:05.095Z | manual |  | 整批收口 ENG-02、ENG-03、ENG-04、ENG-06、ENG-07、ENG-08 六个工程底座里程碑（备份恢复演练与 78/78 统一验收通过） |
-| CP-000163 | 2026-11-28T19:39:18.860Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000162 | 2026-11-28T19:37:36.869Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000190 | 2026-11-29T05:29:21.755Z | manual |  | ENG-12 已提交（e102da7）；保全 FRZ-04 半成品：core 常量、0007_core_mirror、生成器、测试作者补齐并锁定的测试与裁定修正中的测试 |
+| CP-000189 | 2026-11-29T05:22:50.436Z | turn_end |  | 回合结束自动保存 |
+| CP-000188 | 2026-11-29T05:17:04.478Z | turn_end |  | 回合结束自动保存 |
+| CP-000187 | 2026-11-29T05:12:29.667Z | turn_end |  | 回合结束自动保存 |
+| CP-000186 | 2026-11-29T00:21:51.397Z | turn_end |  | 回合结束自动保存 |
+| CP-000185 | 2026-11-29T00:16:16.780Z | turn_end |  | 回合结束自动保存 |
+| CP-000184 | 2026-11-28T21:04:46.189Z | turn_end |  | 回合结束自动保存 |
+| CP-000183 | 2026-11-28T21:02:21.612Z | turn_end |  | 回合结束自动保存 |
+| CP-000182 | 2026-11-28T20:51:06.252Z | turn_end |  | 回合结束自动保存 |
+| CP-000181 | 2026-11-28T20:44:20.871Z | manual |  | 接手前保全 Gemini（额度耗尽）在 FRZ-04 的未提交成果：裁定并入规格文档、验收测试编写中 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000130 | 2026-11-29T05:27:53.287Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
+| TR-000129 | 2026-11-29T05:22:22.849Z | ENG-12 | eng12-file-activity-r2 | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
+| TR-000128 | 2026-11-29T00:18:28.364Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
+| TR-000127 | 2026-11-29T00:14:49.820Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core) | fail | pnpm accept --skip test:db,test:migration-auditor,test:core |
+| TR-000126 | 2026-11-28T21:03:34.714Z | ENG-12 | test:eng | pass | pnpm test:eng |
+| TR-000125 | 2026-11-28T21:01:39.144Z | ENG-12 | eng12-file-activity | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
 | TR-000124 | 2026-11-28T20:04:38.285Z | FRZ-03 | accept | pass | pnpm accept |
 | TR-000123 | 2026-11-28T20:01:21.512Z | FRZ-03 | db-real-pg18-full | pass | node /Users/shao/.gemini/antigravity/brain/75a6bf1e-44d6-41cc-b37e-2246eafc4019/scratch/run-ephemeral-pg18.mjs -- pnpm --filter @platform/db run test |
 | TR-000122 | 2026-11-28T19:45:11.892Z | FRZ-03 | db-real-pg18-r6 | pass | sh -c "PLATFORM_DB_ONLY_RANGE=0001-0006 node /Users/shao/.gemini/antigravity/brain/75a6bf1e-44d6-41cc-b37e-2246eafc4019/scratch/run-ephemeral-pg18.mjs -- pnpm --filter @platform/db run test" |
 | TR-000121 | 2026-11-28T19:44:32.575Z | FRZ-03 | db-bridge-r6 | pass | sh -c "PLATFORM_DB_ONLY_RANGE=0001-0006 TEST_DB=bridge pnpm --filter @platform/db run test" |
-| TR-000120 | 2026-11-28T19:44:21.924Z | FRZ-03 | db-pglite-r6 | pass | sh -c "PLATFORM_DB_ONLY_RANGE=0001-0006 TEST_DB=pglite pnpm --filter @platform/db run test" |
-| TR-000119 | 2026-11-28T19:42:03.172Z | ENG-08 | accept | pass | pnpm accept |
-| TR-000118 | 2026-11-28T19:38:47.662Z | ENG-06 | drill-backup | pass | node tools/accept/drill-backup.mjs |
-| TR-000117 | 2026-11-28T19:38:29.989Z | ENG-06 | drill-backup | fail | node tools/accept/drill-backup.mjs |
-| TR-000116 | 2026-11-28T19:38:01.560Z | ENG-07 | check-workflows | pass | sh -c "node tools/accept/check-workflows.mjs && node --test tools/accept/tests/r1-f-workflow-pipeline.test.mjs" |
-| TR-000115 | 2026-11-28T19:38:01.017Z | ENG-04 | check-hooks | pass | sh -c "node tools/accept/check-engineering.mjs hooks && node --test tools/accept/tests/handoff-hooks.test.mjs" |
 <!-- eng:auto:end -->
