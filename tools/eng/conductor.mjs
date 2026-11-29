@@ -33,6 +33,7 @@ import { classifyExit, decideNext } from './conductor/outcome.mjs'
 import { planTick } from './conductor/plan.mjs'
 import { coolDown, earliestWake, isAvailable, recordSpend } from './conductor/pools.mjs'
 import { buildTaskPrompt } from './conductor/prompt.mjs'
+import { implementerOfReview } from './conductor/routing.mjs'
 import { buildCommand } from './conductor/runners.mjs'
 import {
   changedPathViolations,
@@ -257,13 +258,17 @@ const rootBranch = () => git(ROOT, ['rev-parse', '--abbrev-ref', 'HEAD'], { allo
 
 /** 主工作区里除 .eng 与生成视图以外的未提交改动 */
 function rootDirt() {
-  const r = git(ROOT, ['status', '--porcelain', '--untracked-files=all'], { allowFail: true })
-  return r.out
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => l.slice(3).replace(/^"|"$/g, ''))
-    .map((p) => (p.includes(' -> ') ? p.split(' -> ')[1] : p))
-    .filter((p) => !p.startsWith('.eng/') && !GENERATED_VIEWS.has(p))
+  // -z：不转义、不去首空格；改名项后面多跟一个原路径
+  const r = spawnSync('git', ['status', '--porcelain', '-z', '--untracked-files=all'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+  const parts = (r.stdout ?? '').split('\0')
+  const paths = []
+  for (let i = 0; i < parts.length; i++) {
+    const e = parts[i]
+    if (e.length < 4) continue
+    paths.push(e.slice(3))
+    if (e[0] === 'R' || e[0] === 'C') i++
+  }
+  return paths.filter((p) => !p.startsWith('.eng/') && !GENERATED_VIEWS.has(p))
 }
 
 /** solo 与 integrator 写 .eng、合并、存检查点：主工作区必须就在目标分支上、且没有别人的未提交改动（C10） */
@@ -362,8 +367,10 @@ function updateHistory(id, patch) {
 function inScope(config, id) {
   const inc = config?.tasks?.include
   const exc = config?.tasks?.exclude ?? ['PKG-']
-  if (Array.isArray(inc) && inc.length && !inc.some((p) => id.startsWith(p))) return false
-  return !exc.some((p) => id.startsWith(p))
+  // 交叉评审跟着被评审的任务走
+  const ids = [id, reviewedTaskOf(id)]
+  if (Array.isArray(inc) && inc.length && !ids.some((x) => inc.some((p) => x.startsWith(p)))) return false
+  return !ids.some((x) => exc.some((p) => x.startsWith(p)))
 }
 
 function readyTasks(config) {
@@ -416,7 +423,8 @@ async function installDeps(wtPath, config) {
 async function executeAgent({ d, task, wt, config, hist, onRenew }) {
   fs.rmSync(path.join(wt.path, '.conductor', 'result.json'), { force: true })
   const lockedTests = d.role === 'implement' ? lockedPathsIn(wt.path, d.taskId) : []
-  const prompt = buildTaskPrompt({ task, role: d.role, worktree: wt.path, lockedTests, handoff: hist.lastSummary, family: d.family })
+  const implementer = d.role === 'review' ? (implementerOfReview(task) ?? loadHistory()[reviewedTaskOf(d.taskId)]?.implementer ?? null) : null
+  const prompt = buildTaskPrompt({ task, role: d.role, worktree: wt.path, lockedTests, handoff: hist.lastSummary, family: d.family, implementer })
   const built = buildCommand({ family: d.family, model: d.model, prompt, baseEnv: process.env, config })
   const { cmd: c, args, env } = hardenAgentCommand({ family: d.family, ...built, config })
   const renew = onRenew ? setInterval(onRenew, Math.max(60_000, config.leases?.renewMs ?? 300_000)) : null
@@ -515,7 +523,24 @@ async function integrate({ d, wt, config, actor }) {
 
     const ahead = gitOut(wt.path, ['rev-list', '--count', `${target}..HEAD`])
     if (ahead === '0') return reject('工位分支没有新提交')
-    // 1. 写测试不合并、不 rebase（测试分支是实现的基线）；其他角色 rebase 到目标分支
+    const hist = d.history ?? {}
+    const lockedPaths = d.role === 'test' ? [] : lockedPathsIn(wt.path, d.taskId)
+    // 1. 实现角色先单独看自己的改动：分支从写测试那次提交长出来时，范围是 testsSha..HEAD，
+    //    否则是目标分支到 HEAD。锁定测试与锁定清单在这个范围里不能有任何改动
+    if (d.role === 'implement') {
+      // 测试提交已经在目标分支里（重做、或测试本来就合在目标上）时，自己的改动就是 target...HEAD
+      const isAnc = (a, b) => git(wt.path, ['merge-base', '--is-ancestor', a, b], { allowFail: true }).ok
+      const fromTests = hist.testsSha && !isAnc(hist.testsSha, target) && isAnc(hist.testsSha, 'HEAD')
+      const range = fromTests ? [hist.testsSha, 'HEAD'] : [`${target}...HEAD`]
+      const own = gitOut(wt.path, ['diff', '--name-only', ...range])
+        .split('\n')
+        .filter(Boolean)
+      const touched = own.filter((p) => p.startsWith('.eng/test-locks/') || lockedPaths.includes(p))
+      if (touched.length) return reject(`改了锁定测试或锁定清单：${touched.join('、')}`)
+      const findings = scanDiff(gitOut(wt.path, ['diff', ...range]), { lockedPaths })
+      if (findings.length) return reject(`反偷懒扫描：${findings.map((f) => `${f.rule} ${f.file}`).join('；')}`)
+    }
+    // 2. 写测试不合并、不 rebase（测试分支是实现的基线）；其他角色 rebase 到目标分支
     if (d.role !== 'test') {
       const rb = git(wt.path, ['rebase', '--quiet', target], { allowFail: true })
       if (!rb.ok) {
@@ -523,7 +548,7 @@ async function integrate({ d, wt, config, actor }) {
         return reject(`rebase 到 ${target} 冲突`)
       }
     }
-    // 2. 路径检查与反偷懒扫描
+    // 3. 路径检查（目标分支到 HEAD 的全部改动）与反偷懒扫描
     const changed = gitOut(wt.path, ['diff', '--name-only', `${target}...HEAD`])
       .split('\n')
       .filter(Boolean)
@@ -533,20 +558,8 @@ async function integrate({ d, wt, config, actor }) {
     const vText = violations.map((v) => `${v.rule} ${v.path}`).join('；')
     if (act === 'needs_human') return { ok: false, kind: 'needs_human', reason: `改了门禁或调度规则：${vText}` }
     if (act === 'reject') return reject(`路径检查：${vText}`)
-
-    const hist = d.history ?? {}
     if (d.role === 'implement') {
-      // 锁定清单与锁定测试：相对写测试那次提交（或目标分支）不能有任何改动
-      const base = hist.testsSha && git(wt.path, ['cat-file', '-e', `${hist.testsSha}^{commit}`], { allowFail: true }).ok ? hist.testsSha : null
-      const manifests = lockManifestsIn(wt.path, d.taskId)
-      const lockedPaths = lockedPathsIn(wt.path, d.taskId)
-      if (base) {
-        const touched = git(wt.path, ['diff', '--name-only', base, 'HEAD', '--', '.eng/test-locks/', ...lockedPaths]).out
-        if (touched) return reject(`改了锁定测试或锁定清单：${touched.split('\n').join('、')}`)
-      } else if (changed.some((p) => p.startsWith('.eng/test-locks/'))) return reject('实现工位改了 .eng/test-locks/')
-      const findings = scanDiff(diff, { lockedPaths })
-      if (findings.length) return reject(`反偷懒扫描：${findings.map((f) => `${f.rule} ${f.file}`).join('；')}`)
-      for (const m of manifests) {
+      for (const m of lockManifestsIn(wt.path, d.taskId)) {
         const v = spawnSync(process.execPath, ['tools/eng/collab.mjs', 'verify-tests', m], { cwd: wt.path, encoding: 'utf8', env: envFor(config) })
         if (v.status !== 0) return reject(`测试锁核对失败：${m}`)
       }
@@ -563,7 +576,7 @@ async function integrate({ d, wt, config, actor }) {
       }
     }
 
-    // 3. 门禁（记录即证据）
+    // 4. 门禁（记录即证据）
     let report = null
     let gateCmds
     if (d.role === 'review') {
@@ -605,7 +618,7 @@ async function integrate({ d, wt, config, actor }) {
     const headSha = gitOut(wt.path, ['rev-parse', 'HEAD'])
     if (d.role === 'test') return { ok: true, evidence: tr.id, headSha }
 
-    // 4. 快进合并到目标分支（主工作区就在目标分支上，启动时已核对）
+    // 5. 快进合并到目标分支（主工作区就在目标分支上，启动时已核对）
     if (rootBranch() !== target) return { ok: false, kind: 'requeue', reason: `主工作区不在 ${target} 上，暂不合并` }
     const dirt = rootDirt()
     if (dirt.length) return { ok: false, kind: 'requeue', reason: `主工作区有别人的未提交改动（${dirt.slice(0, 3).join('、')}），暂不合并` }
@@ -855,6 +868,8 @@ function baseFor(d, config) {
   const target = config.integration?.target ?? 'main'
   const h = d.history ?? {}
   if (d.role === 'implement' && h.testsSha) {
+    // 测试提交已经合进目标分支（交叉评审打回后重做）：从目标分支开始，不能退回到旧的测试提交
+    if (git(ROOT, ['merge-base', '--is-ancestor', h.testsSha, target], { allowFail: true }).ok) return target
     if (!git(ROOT, ['cat-file', '-e', `${h.testsSha}^{commit}`], { allowFail: true }).ok && h.testsBranch) {
       git(ROOT, ['fetch', '--quiet', '--no-tags', config.leases?.remote ?? 'origin', `+refs/heads/${h.testsBranch}:refs/conductor/tests/${d.taskId}`], {
         allowFail: true,
@@ -1054,7 +1069,8 @@ async function runAsWorker(d, config, task, board) {
     const h = d.history ?? {}
     if (d.role === 'implement' && h.testsSha && h.testsBranch) {
       git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${h.testsBranch}:refs/conductor/tests/${d.taskId}`], { allowFail: true })
-      if (git(ROOT, ['cat-file', '-e', `${h.testsSha}^{commit}`], { allowFail: true }).ok) base = h.testsSha
+      const merged = git(ROOT, ['merge-base', '--is-ancestor', h.testsSha, 'refs/conductor/target'], { allowFail: true }).ok
+      if (!merged && git(ROOT, ['cat-file', '-e', `${h.testsSha}^{commit}`], { allowFail: true }).ok) base = h.testsSha
     }
     wt = ensureWorktree({ root: ROOT, task: d.taskId, actor: WORKER, base, dir: wtBase(config) })
     await installDeps(wt.path, config)

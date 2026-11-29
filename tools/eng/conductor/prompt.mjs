@@ -1,6 +1,6 @@
 // 任务提示（规格第 7 节）：派给工位的完整指令；工位只拿到这一份，不依赖任何聊天记录。
 
-export function buildTaskPrompt({ task, role, worktree, lockedTests = [], handoff, family } = {}) {
+export function buildTaskPrompt({ task, role, worktree, lockedTests = [], handoff, family, implementer } = {}) {
   const id = String(task?.id ?? '')
   const lines = [
     `你是本项目多 AI 调度器派出的工位，负责任务 ${id}（角色：${role}）。全程用简体中文。`,
@@ -38,6 +38,7 @@ export function buildTaskPrompt({ task, role, worktree, lockedTests = [], handof
       `- 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/${target}-cross-review.md，`,
       `  并经 node tools/eng/collab.mjs verify-review docs/engineering/reviews/${target}-cross-review.md 检查。`,
       '- 不改实现代码，也不改评审报告以外的任何文件；发现按高、中、低分级写清楚。',
+      ...(implementer ? [`- 报告里“实现作者”写 ${implementer}。`] : []),
       ...(family ? [`- 报告里“评审作者”写 ${family}；“评审结论”单独一行，只写 APPROVED 或 CHANGES_REQUESTED 之一。`] : []),
       '',
     )
