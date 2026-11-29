@@ -1,5 +1,7 @@
 # 多 AI 调度器（conductor）规格 v1 · ENG-13
 
+> **2026-11-29 起**：多人多账号的协作（第 14–16 节）改走 GitHub 原生，见 [AGENTS-ON-GITHUB.md](AGENTS-ON-GITHUB.md)（ENG-15，ADR-0008）；第 16 节停用。单机调度（第 1–13 节）保留为备用。
+
 - 目的：不依赖任何聊天会话，按任务图把任务持续派给 Claude、Codex（GPT）、Gemini、DeepSeek 的无头命令行，人只做最终验收。
 - 部署：云端为主（Claude Code 云端容器 → 次日起云主机），所有者的 Mac 在线时作为额外工位，也可以顶替总控（第 16 节）。所有者批准记录：2026-11-29（改代码、DeepSeek 读取仓库代码、额度用完一律等重置不换账号）。
 - 执行方案：[多AI全自动开发执行方案](https://claude.ai/artifact/L4aGbzGwuw95N2YaoU22Ne)。本文件是实现与验收的唯一规格。

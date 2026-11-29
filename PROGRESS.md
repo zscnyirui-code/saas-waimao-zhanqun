@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 66 |
-| 就绪 | 6 |
+| 就绪 | 7 |
 | 进行中 | 1 |
 | 已中断 | 1 |
-| 外部阻塞 | 1 |
-| 已通过 | 1 |
+| 外部阻塞 | 2 |
+| 已通过 | 2 |
 | 已完成 | 53 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 116。
@@ -21,6 +21,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000194 | 2026-11-29T14:37:09.177Z | manual | ENG-13 | ENG-13 调度器 v1.4：三轮安全复审修复、证据 TR-000131..133、登记 XR-ENG-13 |
 | CP-000193 | 2026-11-29T05:31:26.953Z | turn_end |  | 回合结束自动保存 |
 | CP-000192 | 2026-11-29T05:30:40.083Z | manual |  | FRZ-04 测试阶段完成并锁定（21 个文件）；实现待开始 |
 | CP-000191 | 2026-11-29T05:29:38.360Z | turn_end |  | 回合结束自动保存 |
@@ -30,12 +31,13 @@
 | CP-000187 | 2026-11-29T05:12:29.667Z | turn_end |  | 回合结束自动保存 |
 | CP-000186 | 2026-11-29T00:21:51.397Z | turn_end |  | 回合结束自动保存 |
 | CP-000185 | 2026-11-29T00:16:16.780Z | turn_end |  | 回合结束自动保存 |
-| CP-000184 | 2026-11-28T21:04:46.189Z | turn_end |  | 回合结束自动保存 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000135 | 2026-11-29T17:09:58.108Z | ENG-15 | regression | pass | sh -c "pnpm test:eng && pnpm test:gates && pnpm lint && pnpm gate:secrets && pnpm gate:license" |
+| TR-000134 | 2026-11-29T17:07:58.111Z | ENG-15 | acceptance | pass | node --test tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs |
 | TR-000133 | 2026-11-29T14:36:13.122Z | ENG-13 | gates-lint-secrets | pass | sh -c "pnpm test:gates && pnpm lint && pnpm gate:secrets" |
 | TR-000132 | 2026-11-29T14:35:57.470Z | ENG-13 | test-eng | pass | pnpm test:eng |
 | TR-000131 | 2026-11-29T14:34:18.775Z | ENG-13 | eng13-conductor | pass | node --test tools/eng/tests/eng13-*.test.mjs |
@@ -44,6 +46,4 @@
 | TR-000128 | 2026-11-29T00:18:28.364Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
 | TR-000127 | 2026-11-29T00:14:49.820Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core) | fail | pnpm accept --skip test:db,test:migration-auditor,test:core |
 | TR-000126 | 2026-11-28T21:03:34.714Z | ENG-12 | test:eng | pass | pnpm test:eng |
-| TR-000125 | 2026-11-28T21:01:39.144Z | ENG-12 | eng12-file-activity | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
-| TR-000124 | 2026-11-28T20:04:38.285Z | FRZ-03 | accept | pass | pnpm accept |
 <!-- eng:auto:end -->

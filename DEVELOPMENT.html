@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：多模型协作改走 GitHub 原生（ENG-15），取代自写的分支传输（ENG-14）</h3>
+      <p><strong>为什么：</strong>所有者问“为什么不拿开源的改”。调研后发现，高星的多 Agent 编排器都只管一台机器，管不了多人多账号各自的云端会话。能对上的是 GitHub 原生的 Issue、PR、规则集，加上各家的官方接入：Claude Code 定时任务、<code>openai/codex-action</code>、<code>google-github-actions/run-gemini-cli</code>。所有者在决策卡上选定“改用 GitHub 原生加开源 Action”（ADR-0008）。</p>
+      <p><strong>做了什么：</strong>只写了三层不跑模型的薄代码，放在 <a href="tools/eng/github/">tools/eng/github/</a>：</p>
+      <ul>
+        <li>就绪任务同步成 Issue 并分派（<code>agents-dispatch</code>）。</li>
+        <li>PR 策略检查（<code>agents-policy</code>，必需检查）。</li>
+        <li>合并后写回 <code>.eng</code>（<code>agents-writeback</code>，全仓唯一写 <code>.eng</code> 的地方）。</li>
+      </ul>
+      <p>Codex 工位走 <code>agents-work</code>。所有判断都在 <code>plan.mjs</code> 的纯函数里，规格见 <a href="docs/engineering/AGENTS-ON-GITHUB.md">AGENTS-ON-GITHUB.md</a>。所有者要做的设置见 <a href="docs/engineering/agents/owner-setup.md">owner-setup.md</a>，成员接入见 <a href="docs/engineering/agents/claude-routine.md">claude-routine.md</a>。流水线默认关闭，由 <code>AGENTS_ENABLED</code> 打开、<code>AGENTS_STOP</code> 急停；策略检查和 CI 不受这两个开关控制，始终把关。</p>
+      <p><strong>安全：</strong>做了三轮独立安全审查，高级问题已经清零，第三轮的中级问题也已修完。主要措施：</p>
+      <ul>
+        <li>开 PR 的机器人和写回推 main 的身份分开。试点期每个 PR 都要所有者批准。</li>
+        <li>密钥放进只允许 main 使用的 Environment。</li>
+        <li>写回分四台机器：
+          <ul>
+            <li>合并进来的代码只在没有仓库令牌、已去掉 sudo 的那台上跑测试；</li>
+            <li>写 <code>.eng</code> 的那台不装依赖；</li>
+            <li>推 main 的那台先核对补丁哈希，再按应用后的结果检查，事件日志只许追加。</li>
+          </ul>
+        </li>
+        <li>策略检查和写回只认流水线自己建、自己分派的 Issue，以及合并前过了检查、之后没改过说明的 PR。</li>
+        <li>大小写变体路径、符号链接、子模块、改已有测试，一律拒绝。</li>
+        <li>没有标记的 PR 改了 <code>.eng</code>、锁定测试或代理配置，要所有者认领。</li>
+        <li>复用单机调度器已锁定测试的改动检查。</li>
+      </ul>
+      <p><strong>测试：</strong>三批验收测试都由独立的 Agent 先写好并锁定：<code>locks-eng15-tests.json</code>、<code>-trust-tests.json</code>、<code>-paths-tests.json</code>，共 199 条，全部通过。<code>test:eng</code> 1208 条通过、2 条跳过；门禁自测 119/119；lint、密钥扫描、许可闸门都通过。另外用假的 GitHub 接口端到端跑了策略检查的 7 个场景。证据为 TR-000134（验收）和 TR-000135（全量回归）。</p>
+      <p><strong>未验证：</strong>还没在真实仓库里跑过，要等所有者合并、配置后试点。以下几项要在试点里核实：</p>
+      <ul>
+        <li><code>run-gemini-cli</code> 的沙盒（所以 gemini 暂不进名单）；</li>
+        <li><code>codex-action</code> 的输入名；</li>
+        <li>托管运行器上能否去掉 sudo；</li>
+        <li><code>pull_request_target</code> 的检查挂在哪个提交上。</li>
+      </ul>
+      <p>第三轮之后的修复没有再做第四轮独立复查，交给 <code>XR-ENG-15</code>。ENG-15 停在 passed，等 Codex 或 Gemini 交叉评审。ENG-14 已阻塞停用，代码留在提交 fecf032 里备查。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：多 AI 调度器 conductor（ENG-13）v1.4，经三轮安全复审，等交叉评审</h3>
       <p><strong>做了什么：</strong>按所有者批准的“云端为主、本地为辅”方案，写了 <a href="tools/eng/conductor.mjs">tools/eng/conductor.mjs</a> 与 <code>tools/eng/conductor/*.mjs</code>（规格 <a href="docs/engineering/CONDUCTOR-SPEC.md">CONDUCTOR-SPEC.md</a>）。三种模式：单机 solo；全局一个总控 integrator，发布看板、核对与合并、写 <code>.eng</code>；每人每账号一个工位 worker，在自己的 Claude Code 云端会话里认领、干活、推 <code>agent/&lt;工位&gt;/&lt;任务&gt;</code> 分支。交接全放在 GitHub 的 <code>refs/eng/board</code>、<code>refs/eng/leases/*</code>、<code>refs/eng/workers/*</code> 上。路由守住“测试作者、实现者、评审者三方分离”和“DeepSeek 不碰安全面与评审”，额度用完只冷却、等重置，不换账号。工位接入步骤见 <a href="docs/engineering/CONDUCTOR-WORKERS.md">CONDUCTOR-WORKERS.md</a>。</p>
       <p><strong>安全：</strong>独立安全审查做了三轮，第二轮 N1–N12、第三轮 C1–C6 里能用代码修的都已修好（规格 15.5–15.9）。主要措施：</p>

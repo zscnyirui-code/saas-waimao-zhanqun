@@ -1,0 +1,36 @@
+# 多模型流水线：PR 的 CI（必需检查 agents-ci）。跑 PR 的代码，所以不带任何密钥，令牌只读。
+# 改这份文件的 PR 会被 agents-policy 拒（.github/ 是禁区），人改的要 CODEOWNERS 批准。
+name: agents-ci
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agents-ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agents-ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      # 不用依赖缓存：main 作用域的缓存可能被写回的 verify 作业里合并进来的代码写坏
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - name: 锁定的测试没被改
+        run: |
+          for f in .eng/test-locks/*.json; do
+            node tools/eng/collab.mjs verify-tests "$f"
+          done
+      - name: 全量验收（pnpm accept）
+        run: pnpm accept

@@ -1,0 +1,52 @@
+# 多模型流水线（ENG-15，规格 docs/engineering/AGENTS-ON-GITHUB.md 第 4 节第 6 条）：
+# 改这些路径的 PR 要所有者批准（规则集里打开“Require review from Code Owners”才生效）。后面的规则覆盖前面的。
+
+# 试点期兜底：每个 PR 都要所有者批（共用的机器人能批准别人开的 PR，不能只靠“至少 1 个批准”）。跑顺后可以去掉这一行
+*                        @zscnyirui-code
+
+# 流水线、代理配置、门禁与工程工具
+/.github/                @zscnyirui-code
+/.claude/                @zscnyirui-code
+/.agents/                @zscnyirui-code
+/.gemini/                @zscnyirui-code
+/.codex/                 @zscnyirui-code
+/tools/                  @zscnyirui-code
+.mcp.json                @zscnyirui-code
+CLAUDE.md                @zscnyirui-code
+AGENTS.md                @zscnyirui-code
+GEMINI.md                @zscnyirui-code
+.gitattributes           @zscnyirui-code
+.gitmodules              @zscnyirui-code
+.lfsconfig               @zscnyirui-code
+
+# 工程状态与锁定清单（写测试的 PR 新增锁定清单也要所有者批）
+/.eng/                   @zscnyirui-code
+
+# 所有者的研究输入（只读）
+/claude/                 @zscnyirui-code
+/gpt/                    @zscnyirui-code
+/gemini/                 @zscnyirui-code
+/Claude?outputs/         @zscnyirui-code
+
+# 依赖清单与测试、构建配置（任何目录下）
+package.json             @zscnyirui-code
+pnpm-lock.yaml           @zscnyirui-code
+pnpm-workspace.yaml      @zscnyirui-code
+.npmrc                   @zscnyirui-code
+.pnpmfile.cjs            @zscnyirui-code
+turbo.json               @zscnyirui-code
+biome.json               @zscnyirui-code
+biome.jsonc              @zscnyirui-code
+tsconfig*.json           @zscnyirui-code
+vitest.config.*          @zscnyirui-code
+vitest.workspace.*       @zscnyirui-code
+vite.config.*            @zscnyirui-code
+vite.workspace.*         @zscnyirui-code
+jest.config.*            @zscnyirui-code
+jest.workspace.*         @zscnyirui-code
+playwright.config.*      @zscnyirui-code
+playwright.workspace.*   @zscnyirui-code
+.mocharc.*               @zscnyirui-code
+.nvmrc                   @zscnyirui-code
+.node-version            @zscnyirui-code
+.mwgrc                   @zscnyirui-code

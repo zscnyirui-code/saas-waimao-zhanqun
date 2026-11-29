@@ -1,0 +1,286 @@
+# 多模型协作走 GitHub 原生（ENG-15）
+
+所有者 2026-11-29 15:36Z 在决策卡选定“改用 GitHub 原生加开源 Action”：任务、认领、结果、门禁、合并都交给 GitHub，
+各家模型用官方现成的接入方式，我们只写三层确定性的薄代码。取代 ENG-14（自写的各自分支传输，停用）。
+方案正文（给所有者看的）：Claude Doc《调度器改造方案：GitHub 原生加开源 Action》。
+
+## 1. 谁做什么
+
+| 环节 | 用什么 | 代码 |
+|---|---|---|
+| 任务板 | GitHub Issues，标签见第 2 节 | 原生 |
+| 同步与分派 | `.github/workflows/agents-dispatch.yml`：按 `eng next` 与历史，把就绪任务发成 Issue，给每个 Issue 贴一个 `lane:<工位>` | `tools/eng/github/` |
+| Claude 工位 | 每人 claude.ai 账号里的 Claude Code 定时任务（模板 `docs/engineering/agents/claude-routine.md`） | 原生 |
+| Codex、Gemini 工位 | `agents-work.yml`：`openai/codex-action`、`google-github-actions/run-gemini-cli`，由分派流程用 workflow_dispatch 叫起（gemini 核实沙盒前不进名单，见第 4 节第 5 条） | 官方 Action |
+| 策略检查 | `agents-policy.yml`（`pull_request_target`，跑基线分支上的代码，只把 PR 当数据读，不执行 PR 代码） | `tools/eng/github/` |
+| CI | `agents-ci.yml`（`pull_request`，跑 PR 代码，不带密钥，只读令牌） | 复用 `pnpm` 脚本 |
+| 交叉评审 | 实现 PR 合并后登记 `XR-*`，由分派交给实现方以外的家族，评审结果也是一个 PR | 同上 |
+| 合并 | 规则集：必须经 PR、`agents-policy` 与 `agents-ci` 通过；敏感路径要 CODEOWNERS（所有者）批准 | 原生 |
+| 写回 .eng | `agents-writeback.yml`：任何合并与每小时一次触发，先扫有没有待写回的 PR；串行（并发组里排队的运行会被取消，靠下一次扫描补齐），只有它写 `.eng`；门禁在单独的 `verify` 机器上跑 | `tools/eng/github/` |
+| 停 | 仓库变量 `AGENTS_STOP=1`：同步、分派、工位、写回都不做，策略检查拒绝流水线的 PR；成员的定时任务看到带 `agents:stop` 标签的 Issue 就不干活 | 原生 |
+
+同步、分派、工位、写回在仓库变量 `AGENTS_ENABLED` 不为 `1` 时什么都不做；策略检查和 CI 不受它控制，始终把关。
+
+## 2. 约定
+
+**标签**：`agents`（同步出来的 Issue）、`role:test|implement|review`、`family:<家族>`、`tier:strong|build|light`、
+`prio:P0..P3`、`lane:<工位名>`（分派给谁）、`agents:hold`（所有者手动暂停这一个 Issue，不分派）。
+
+**工位名**：`^[a-z0-9][a-z0-9-]{0,38}$`。名单在 `.github/agents/workers.json`（所有者维护，CODEOWNERS 保护）；
+`owners` 是能认领人工 PR 的登录名（3.14）：
+
+```json
+{ "version": 1, "maxPerWorker": 1, "owners": ["zscnyirui-code"],
+  "workers": [
+    { "name": "shaoyi-max-1", "kind": "claude-routine", "families": ["claude"], "tiers": ["strong", "build", "light"] },
+    { "name": "codex", "kind": "action", "families": ["codex"] },
+    { "name": "gemini", "kind": "action", "families": ["gemini"] } ] }
+```
+
+**Issue 标记**：Issue 正文里恰好一行
+`<!-- agents-task {"task":"ENG-15","role":"implement","family":"claude","tier":"strong","avoid":["w1"]} -->`。
+`avoid` 是不能接这个任务的工位（例如写测试的工位不能接实现），可省略。
+
+**PR 标记**：PR 说明里恰好一行
+`<!-- agents-pr {"task":"ENG-15","role":"implement","family":"claude","tier":"strong","worker":"shaoyi-max-1","issue":12} -->`。
+没有这行的 PR 不是流水线的 PR：策略检查只查 3.13、3.14，其余由规则集、CODEOWNERS 与人工合并把关。
+
+## 3. 纯函数接口（`tools/eng/github/plan.mjs`）
+
+不读文件、不联网、不看时钟；输入相同，输出相同（数组顺序也相同）。家族取 `tools/eng/conductor/defaults.mjs` 的 `FAMILIES`。
+
+- 任务编号：`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`。角色：`test`、`implement`、`review`。档位：`strong`、`build`、`light`。
+
+### 3.1 标记
+
+- `formatIssueMarker(m)` → 一行字符串 `<!-- agents-task <JSON> -->`，JSON 只含 `task, role, family, tier, avoid`（`avoid` 缺省为 `[]`）。
+- `parseIssueMarker(body)` → `{ task, role, family, tier, avoid }` 或 `null`。以下任一情况返回 `null`：`body` 不是字符串；长度超过 65536；
+  标记出现次数不是恰好 1；JSON 解析失败或不是普通对象；任一字段不合上面的格式；`avoid` 不是工位名数组。多余字段忽略。
+  `avoid` 省略时读出 `[]`。
+- `formatPrMarker(m)`、`parsePrMarker(body)`：同上，前缀 `agents-pr`，字段 `task, role, family, tier, worker, issue`；
+  `worker` 是工位名，`issue` 是正整数。
+
+### 3.2 `taskIssue({ task, role, family, tier, avoid })`
+
+`task` 是 `{ id, title, priority?, accept? }`。返回 `{ title, body, labels }`：
+- `title` = `[<id>] <title>`，超过 256 个字符截断为 256。
+- `labels` = `['agents', 'role:<role>', 'family:<family>', 'tier:<tier>', 'prio:<priority 或 P2>']`。
+- `body` 第一行是 `formatIssueMarker(...)`，之后含验收标准原文（`accept`）和指向本文档的说明；`parseIssueMarker(body)` 能读回同样的标记。
+
+### 3.3 `planSync({ wanted, issues, maxCreate = 20 })`
+
+- `wanted`：`[{ task, role, family, tier, avoid }]`，`task` 同 3.2。键 = `<task.id>#<role>`。
+- `issues`：`[{ number, state: 'open'|'closed', title, body, labels: [string] }]`。只看带 `agents` 标签的；其余忽略。
+- 返回 `{ create, close, relabel, invalid }`：
+  1. 带 `agents` 标签、开着、标记读不出来的 Issue：编号放进 `invalid`（升序），不动它。
+  2. 同一个键有多个开着的 Issue：留编号最小的，其余进 `close`，`reason: 'duplicate'`。
+  3. 开着的 Issue 键不在 `wanted` 里：进 `close`，`reason: 'not-ready'`（有没有 lane 都关：任务被阻塞或角色已完成）。
+  4. 键在 `wanted` 里、已有开着的 Issue：没有 `lane:` 标签且家族或档位与 `wanted` 不同时，进 `relabel`
+     `{ number, add: ['family:x','tier:y'] 中变了的, remove: [旧的] }`；有 lane 的不动。
+     家族与档位以正文里的标记为准：执行方处理 `relabel` 时，同时把正文换成这个任务新的 `taskIssue(...).body`。
+  5. 键在 `wanted` 里、没有开着的 Issue：`create` 一项 `taskIssue(...)` 的结果。按优先级（P0 最先，缺省 P2）再按任务编号排序，最多 `maxCreate` 项。
+  - `close` 按编号升序，每项 `{ number, reason }`。同一个编号不会同时出现在两个列表里。
+  - 键不在 `wanted` 里又有重复时：编号最小的记 `not-ready`，其余记 `duplicate`。任务编号的比较一律用字符串字典序。
+
+### 3.4 `planDispatch({ issues, roster })`
+
+- `roster` 是 `workers.json` 的内容。名字不合格式或没有 `families` 的工位忽略；`maxPerWorker` 缺省 1。
+- 候选：开着、带 `agents`、标记合法、没有任何 `lane:` 标签、没有 `agents:hold` 的 Issue。按 `prio:` 标签（P0 最先，没有算 P2）再按编号升序。
+- 每个工位的负载 = 开着的、带 `lane:<它>` 的 agents Issue 数。
+- 一个候选能给的工位：`families` 含标记的家族；工位写了 `tiers` 时须含标记的档位；不在标记的 `avoid` 里；负载小于 `maxPerWorker`。
+  取负载最小的，负载相同取名字字典序最小的；分出去后它的负载加一。
+- 返回 `{ assign: [{ number, lane }], stale: [{ number, lane }] }`，`lane` 是工位名（不带 `lane:` 前缀）；`assign` 按候选的顺序。`stale`：开着的 agents Issue 带着名单里没有的 `lane:x`（工位已移除），按编号升序。
+  一个 Issue 带多个 `lane:` 标签时，每个都按这条判断；名单里因名字或 `families` 不合格被忽略的工位，它的 lane 也算 `stale`。
+
+### 3.5 `policyProblems({ pr, issue, files, lockedPaths })`
+
+检查一个带 PR 标记的 PR。返回问题列表（字符串数组，空 = 通过）。
+- `pr`：`{ body, headRef }`；`issue`：`{ number, state, body, labels }` 或 `null`；
+  `files`：`[{ path, status: 'added'|'modified'|'removed'|'renamed', previous? }]`（`renamed` 的旧路径在 `previous`）；
+  `lockedPaths`：所有锁定清单里列出的测试文件路径数组。
+- 规则：
+  1. `parsePrMarker(pr.body)` 为 `null` → 只返回一条问题，其余不查。
+  2. `headRef` 须以 `claude/` 或 `agent/` 开头。
+  3. `issue` 须存在、开着、编号等于标记的 `issue`，`parseIssueMarker(issue.body)` 的 `task`、`role`、`family` 与 PR 标记相同，带 `lane:<worker>` 标签。
+  4. 所有角色都不能碰（任何状态，含 `renamed` 的旧路径）：`.github/`、`.claude/`、任何目录下名为 `CLAUDE.md`、`AGENTS.md`、`GEMINI.md` 的文件、
+     `claude/`、`gpt/`、`gemini/`、`Claude outputs/`、`tools/accept/`、`tools/eng/github/`、`tools/eng/collab.mjs`、
+     `.eng/` 下除了第 5 条允许的以外的一切。
+  5. `test`：只能新增 `.eng/test-locks/` 下的文件（`added`），且至少新增一个；其余改动都必须是测试路径：
+     路径段里有 `test`、`tests`、`__tests__`、`fixtures`，或文件名形如 `*.test.*`、`*.spec.*`（文件名就叫 `test.ts` 不算）。
+  6. 所有角色都不能改、删、改名 `lockedPaths` 里的任何文件（写测试的 PR 也不能借机改别的任务已锁定的测试）；
+     `implement` 不能在 `.eng/test-locks/` 下新增文件。
+  7. `review`：只能新增或修改恰好一个文件 `docs/engineering/reviews/<被评任务>-cross-review.md`；被评任务 = 去掉 `XR-` 前缀（`reviewedTaskOf`）。
+  8. 文件数为 0 → 一条问题。
+
+### 3.6 `writebackSteps({ marker, task, history, mergedSha, review })`
+
+PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记；`task` 是 eng 里的任务（`{ id, status, priority, title }`）；
+`history` 是 `.eng/conductor-history.json` 里这个任务的记录（可空）；`review` 是 `collab.mjs verify-review` 的结果（仅评审角色）。
+返回步骤数组，每步是下面之一，执行方按顺序做，任一步失败就停（测试断言步骤的种类、顺序和关键参数，不断言备注与检查点的文字）：
+- `{ kind: 'eng', args: [...] }`：`node tools/eng/cli.mjs --actor <worker>.<family> <args>`（`--actor` 由执行方补，不在 `args` 里）；
+- `{ kind: 'test-run', task, suite, command }`：`eng test run`，结果编号代入之后出现的字符串 `'$EVIDENCE'`；
+- `{ kind: 'history', task, patch }`：合并进历史记录；
+- `{ kind: 'checkpoint', note }`。
+
+代理编号 `agentId` = `<worker>.<family>`。
+
+- `test`：`history`（`testsLocked: true, testAuthor: family, testTier: tier, testAuthorWorker: worker, testsSha: mergedSha`）→
+  `eng task note`（写明作者与合并提交）。不认领、不改状态。
+- `implement`：`eng task claim <id> --agent <agentId>` → `test-run`（`suite: 'gate'`, `command: 'pnpm accept'`）→
+  `eng task set <id> --status testing` → `eng task set <id> --status passed --evidence $EVIDENCE` →
+  `history`（`implementer, implementerTier, implementerWorker, mergedSha`）→ `eng task note` → `checkpoint`。
+  登记交叉评审由下一轮同步做（已 passed、有 `mergedSha`、还没有 XR 的任务）。
+- `review`：`review.ok !== true`，或 `verdict` 不是 `APPROVED`、`CHANGES_REQUESTED` 之一时，只返回一步 `{ kind: 'error', message }`。
+  `test-run` 的 `task` 是 `<XR>`（证据给 XR 的 passed 用）。否则（`<XR>` = `marker.task`，`<被评>` = `reviewedTaskOf(<XR>)`）：
+  `eng task claim <XR> --agent <agentId>` → `test-run`（`suite: 'review'`，
+  `command: 'node tools/eng/collab.mjs verify-review docs/engineering/reviews/<被评>-cross-review.md'`）→
+  `eng task set <XR> --status testing` → `eng task set <XR> --status passed --evidence $EVIDENCE` → `eng task set <XR> --status completed` →
+  - `APPROVED`：`eng task set <被评> --status completed`；
+  - `CHANGES_REQUESTED`：`eng task set <被评> --status in_progress --agent <agentId> --reason <说明>` →
+    `eng task release <被评> --agent <agentId> --to ready --reason <说明>` → `history`（被评任务 `{ failures: 0, xrVerdict: 'CHANGES_REQUESTED' }`）；
+  → `history`（`<XR>`：`{ reviewer: family, verdict }`）→ `checkpoint`。
+
+### 3.7 `wantedFromReady({ ready, history, config, roster })`
+
+把就绪任务变成 `planSync` 的 `wanted`。`ready` 是 `eng next` 的任务数组（`{ id, title, kind, priority, accept, status }`），
+`history` 是整个历史对象（按任务编号），`config` 是调度器配置（`loadConfig` 的结果），`roster` 同 3.4。按 `ready` 的顺序，每个任务：
+- `config.placement[id]` 存在且不是 `'cloud'`（如 `local-only`、`heavy`）→ 跳过；`history[id].exhausted` 为真 → 跳过。
+- `role` = `roleFor(task, config, history[id])`（`tools/eng/conductor/routing.mjs`）。
+- `chooseAgent({ task, role, config, pools: { pools: {} }, nowMs: 0, history: history[id], hostFamilies })`，`hostFamilies` = 名单里合格工位的家族并集；
+  `family` 为空 → 跳过。否则得到 `family`、`tier`。
+- `avoid`：`implement` 取 `[history[id].testAuthorWorker]`，`test` 取 `[history[id].implementerWorker]`；评审、没有历史或历史里没有这个字段时取 `[]`。
+- 产出 `{ task: { id, title, priority, accept }, role, family, tier, avoid }`。
+
+### 3.8 `pendingReviews({ tasks, history })`
+
+要登记的交叉评审。`tasks` 是全部任务。对每个 `status` 为 `passed`、编号不以 `XR-` 开头、`history[id].mergedSha` 存在、
+`history[id].xrFor !== history[id].mergedSha` 的任务：如果已有一个未完成（状态不是 `completed`、`failed`、`blocked`）且
+`reviewedTaskOf(x.id) === id` 的 `XR-` 任务，产出 `{ task: id, xr: 它的编号, existing: true, implementer }`；
+（有多个时取 `tasks` 里排在最前的那个）；否则产出 `{ task: id, xr: reviewTaskId(id, 全部编号), existing: false, implementer }`（`implementer` = `history[id].implementer ?? null`）。
+按任务编号排序。`reviewTaskId`、`reviewedTaskOf` 取自 `tools/eng/conductor/safety.mjs`。
+
+### 3.9 `parseRawDiff(text)`
+
+读 `git diff --raw -z -M`（含 `--cached`）的输出，给策略检查和 `publish` 用（不用按行切、不受引号与特殊文件名影响）。
+- 输入是一串以 NUL 分隔的字段：每条记录先是一个以 `:` 开头的头字段 `:<旧模式> <新模式> <旧哈希> <新哈希> <状态>`，
+  之后是一个路径；状态以 `R` 或 `C` 开头时（后面跟相似度数字）是两个路径（旧、新）。末尾可以有一个空字段（最后的 NUL）。
+- 返回 `[{ path, status, previous?, mode }]`，按输入顺序：
+  - `A` → `added`；`D` → `removed`；`R<数字>` → `renamed`（`previous` = 旧路径，`path` = 新路径）；`C<数字>` → `added`（`path` = 新路径，不带 `previous`）；
+    `M`、`T` → `modified`。
+  - `mode`：新模式（6 位八进制字符串，如 `'100644'`、`'120000'`）；`removed` 取旧模式。
+- 输入是空字符串 → `[]`。不是字符串、头字段格式不对（不是 `:` 开头、不是 5 段、模式不是 6 位八进制、状态不在上面的范围）、
+  路径缺失或为空 → 返回 `null`（调用方按失败处理）。路径原样保留（可含空格、制表符、换行、引号）。
+  只允许末尾一个空字段（多一个按头字段不对处理）；`M100` 这类带数字的 `M`、`A`、`D` 不在范围内；哈希不检查格式。
+
+### 3.10 `changeFindings({ role, task, files, diff, lockedPaths, lockManifests })`
+
+在 3.5 之外再查一遍改动，复用单机调度器已有、已锁定测试的检查（`tools/eng/conductor/safety.mjs`）。返回 `{ reject, human }`，两个字符串数组：
+`reject` 非空 = 策略检查不通过；`human` 非空 = 可以过，但这些改动要所有者批准（CODEOWNERS 与规则集落实；策略检查在摘要里列出）。
+- `role`、`task`：PR 标记里的角色与任务编号；`files`：同 3.5（可带 `mode`）；`diff`：同一改动的统一差异文本（`git diff`，可空）；
+  `lockedPaths`：同 3.5；`lockManifests`：基线上已有的锁定清单路径（`.eng/test-locks/*.json`）。
+- `changed` = 每个文件的 `path`，加上 `renamed` 的 `previous`。
+- 进 `reject` 的：
+  1. `extraGateViolations({ changed })` 的每一条（`unsafe-path` 路径含控制字符或引号反斜杠、`agent-config` 代理配置目录与文件、`git-attributes`）。
+  2. `changedPathViolations({ role, changed, diff })` 里 `rule` 为 `state-file` 的。
+  3. `exitCallViolations({ diff })` 的每一条（非测试代码里新加 `process.exit` 之类）。
+  4. `lockedTestViolations({ role, taskId: task, changed, lockedPaths, manifests: lockManifests })` 的每一条。
+  5. 不是 `removed`、`mode` 为 `'120000'`（符号链接）或 `'160000'`（子模块）的文件。
+  6. `role` 为 `implement` 时：`status` 不是 `added`、且 `path` 或 `previous` 满足 safety.mjs 的 `isTestPath` 的文件（实现不能改、删、改名已有的测试）。
+- 进 `human` 的：`changedPathViolations` 里 `rule` 为 `gate-definition`、`gate-script` 的，`manifestViolations({ changed })` 的每一条
+  （依赖清单、测试与构建配置、`tools/dev/`）。
+- 每条字符串都含那个路径。同一个路径同一条规则只出一条（不同规则各出一条，例如实现改了已锁定的测试，第 4、6 条各一条）；
+  `reject` 和 `human` 各自按产生顺序（先按上面的规则顺序，`human` 里 `changedPathViolations` 的在 `manifestViolations` 的之前，同一规则内按 `files` 顺序）。
+
+### 3.11 `trustProblems({ marker, issue, roster, wanted, laneActor, botLogin })`
+
+策略检查只认由流水线自己建、自己分派的 Issue（成员手建一个带标记的 Issue、自己贴 lane，都不算）。返回问题列表（空 = 通过）。
+- `marker`：PR 标记（3.1 读出的）；`issue`：`{ number, state, body, labels, author, isPr }` 或 `null`（`author` 是建 Issue 的登录名）；
+  `roster` 同 3.4；`wanted` 是当前的 `wantedFromReady(...)`；`laneActor`：最近一次给这个 Issue 贴 `lane:<marker.worker>` 的登录名（没有为 `null`）；
+  `botLogin` 缺省 `'github-actions[bot]'`。
+- 规则：
+  1. `issue` 为 `null` → 只返回一条问题。
+  2. `issue.isPr` 为真；没有 `agents` 标签；`author !== botLogin`；`laneActor !== botLogin` → 各一条。
+  3. 名单里（按 3.4 的合格工位）没有 `marker.worker`；有，但 `families` 不含 `marker.family`；写了 `tiers` 却不含 `marker.tier` → 各一条。
+  4. `wanted` 里没有 `task.id === marker.task` 且 `role === marker.role` 的项 → 一条（这一步现在不需要做了）；有，但 `family` 不同，或 `avoid` 含 `marker.worker` → 各一条。
+     档位不同不算问题（档位由名单那条管）；Issue 的状态与编号由 3.5 管，这里不查。
+
+### 3.12 `writebackGate({ pr, marker, issue, policyRuns, lastEditedAt, history })`
+
+写回前确认这个已合并的 PR 确实过了策略检查、而且合并后说明没被改过。返回问题列表（空 = 可以写回）。
+- `pr`：`{ number, baseRef, headRef, headSha, mergedAt }`；`marker`：从 PR 说明读出的标记或 `null`；`issue`：同 3.11 或 `null`；
+  `policyRuns`：`[{ name, headSha, app, conclusion, startedAt, completedAt }]`（这个提交上的检查运行，`app` 是应用的 slug）；
+  `lastEditedAt`：PR 说明最后一次被编辑的时间（ISO 字符串，没编辑过为 `null`）；`history` 是整个历史对象。时间都是 ISO 字符串，比较用 `Date.parse`。
+- 规则：
+  1. `marker` 为 `null` → 只返回一条问题。
+  2. `baseRef !== 'main'`；`headRef` 不以 `claude/` 或 `agent/` 开头 → 各一条。
+  3. 只看 `name === 'agents-policy'`、`headSha === pr.headSha`、`app === 'github-actions'`、`completedAt` 存在且不晚于 `mergedAt` 的运行；
+     取 `completedAt` 最晚的一个（相同时取数组里靠后的）。没有 → 一条；它的 `conclusion !== 'success'` → 一条；
+     `lastEditedAt` 存在且晚于它的 `startedAt` → 一条（说明在最后一次检查开始之后被改过，含合并之后改的）。
+  4. `issue` 为 `null`，或编号不等于 `marker.issue`，或 `parseIssueMarker(issue.body)` 的 `task`、`role`、`family` 与标记不同 → 一条。
+  5. `role` 为 `review`，且 `history[reviewedTaskOf(marker.task)].implementer` 存在并等于 `marker.family` → 一条（不能自己评自己）。
+- 补充：没有可用运行时只出一条，不再看编辑时间；`conclusion` 为 `null` 算不是 `success`；第 4 条几处同时不对也只出一条；`baseRef` 严格等于 `'main'`。
+
+### 3.13 `pathProblems({ files, basePaths })`
+
+所有者在不区分大小写的文件系统（macOS 默认）上拉代码时，`Tools/eng/x.mjs` 会落进已有的 `tools/` 目录、覆盖受保护的文件，
+而 GitHub 上的检查和 CODEOWNERS 都区分大小写。这一条对所有 PR（带不带标记都查）和 `publish` 都用。返回问题列表（空 = 通过）。
+- `files`：同 3.5；`basePaths`：基线树里全部文件的路径（`git ls-tree -r --name-only`）。
+- 已有路径集合 `E` = `basePaths` 加上它们的每一级上级目录（`a/b/c.txt` 给出 `a`、`a/b`、`a/b/c.txt`）。
+- 新路径 = `status` 为 `added` 或 `renamed` 的 `path`。对每个新路径 `p`，看它的每一级前缀 `q`（从第一段到 `p` 本身）：
+  1. `q` 在 `E` 里 → 看下一级；`q` 不在 `E` 里、但 `E` 里有一项转成小写后等于 `q` 的小写 → 一条问题（含 `p`），这个 `p` 不再往下看。
+  2. `q` 不在 `E` 里，且别的新路径的某一级前缀 `q2` 满足 `q2 !== q`、小写相同 → 一条问题（含 `p`），这个 `p` 不再往下看。
+  每个 `p` 最多一条。
+- 任何状态的文件（含 `renamed` 的 `previous`），文件名转小写后是 `.lfsconfig` → 一条问题（含路径）。
+- 顺序：按 `files` 的顺序；同一个文件先出大小写的那条。
+
+### 3.14 `manualProblems({ headRef, files, lockedPaths, manualBy, owners })`
+
+没有 agents-pr 标记（说明里也没有 `agents-pr` 字样）的 PR 用这一条。返回问题列表（空 = 通过）。
+- `headRef`：PR 的分支名；`files`、`lockedPaths`：同 3.5；`manualBy`：PR 现在带着 `agents:manual` 标签时，最近一次贴它的登录名，否则 `null`；
+  `owners`：名单 `workers.json` 里的 `owners`（登录名数组，缺省 `[]`）。
+- `manualBy` 不为 `null` 且在 `owners` 里 → 返回 `[]`（所有者认领了这个人工 PR）。否则：
+  1. `headRef` 以 `claude/` 或 `agent/` 开头 → 一条问题（流水线分支必须带标记，或由所有者贴 `agents:manual`）。
+  2. 每个 `path`（含 `renamed` 的 `previous`）以 `.eng/` 开头的 → 一条问题（含路径）；
+  3. 每个在 `lockedPaths` 里的 `path`（含 `previous`）→ 一条问题（含路径）。
+  同一个路径同一条规则只出一条；按规则顺序，同一规则内按 `files` 顺序（同一个文件先 `path` 后 `previous`）。
+
+## 4. 安全要点
+
+1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
+   `AGENTS_WRITEBACK_TOKEN`：只给写回推 main，是规则集里除所有者以外唯一的放行身份（另一个机器人账号的细粒度令牌或 GitHub App），同样没有 Workflows 权限。
+   两个令牌和模型密钥都放在只允许 `main` 部署的 Environment `agents` 里；用到它们的作业声明 `environment: agents`，从别的分支手动触发的 workflow 拿不到。
+   规则集要求每个 PR 至少 1 个批准，试点期 CODEOWNERS 的 `*` 让每个 PR 都要所有者批准（机器人能批准别人开的 PR，不能只靠批准数；owner-setup.md 第一节）。
+2. **策略检查**（`agents-policy`，`pull_request_target`，必需检查）：运行基线分支的代码。先用 API 读 PR 现在的说明、标签与提交（事件里的可能是旧的），
+   提交与事件对不上就不通过、等下一次。把 PR 的提交 `git fetch` 进来只当数据读（`git diff --raw -z`、`git diff --no-ext-diff --no-textconv`、`git ls-tree`），
+   绝不检出、执行 PR 代码，不把 PR 文本拼进 shell。所有 PR 都过 3.13；没有标记的再过 3.14；带标记的过 3.5、3.11、3.10。
+   - 仓库变量 `AGENTS_STOP=1` 时，带标记或流水线分支的 PR 一律不通过。
+   - `agents:manual` 只在贴它的人是名单 `owners` 里的人时算数；没标记的 PR 改代理配置或 git 属性文件（按小写比较）也要所有者认领。
+   - 要靠“最后一次贴标签的人”下结论时（3.11、3.14），事件记录读不完（超过 3000 条）就按不通过处理。
+   - 输出里的路径与模型文字先去掉控制字符；`::error::` 按 GitHub 的规则转义；写进评论的放在代码块里。
+3. **CI**（`agents-ci`，`pull_request`）：跑 PR 代码，`contents: read`，不引用任何密钥。
+4. **写回**分四个作业：
+   - `scan`：只用 API 看有没有已合并、带标记、还没写回的 PR，没有就后面全跳过。
+   - `verify`：检出合并后的 main，先去掉 sudo，再装依赖、跑 `pnpm accept`。合并进来的代码只在这台机器上跑；它没有仓库令牌，也不写 `.eng`。
+     去掉 sudo 只是降低它拿到 Actions 运行令牌的机会，不能杜绝（它还能改后置步骤的脚本、读后置步骤进程的环境）；拿到也只能上传工件、写缓存：
+     补丁工件名带随机后缀、`push` 只认 `record` 输出的哈希，CI 与这里都不用依赖缓存。
+   - `record`：另一台机器、同一个提交，**不装依赖、不跑合并进来的业务代码**，只跑 `tools/eng`（CODEOWNERS 保护）。逐个 PR：合并提交不在这次验收的提交里的，
+     留给下一次（不记进已写回）；先过 3.12（检查运行只认路径为 `.github/workflows/agents-policy.yml`、经 `pull_request_target` 跑出来、
+     运行记录里列的 PR 是这一个且目标是 main 的；别的 workflow 里同名的作业不算。评审家族没有历史记录时按 XR 标题里的“实现 <家族>”补上，
+     还是不知道就不写回），再按 3.6 写 `.eng`。PR 说明写的是 `Refs #N`，Issue 由写回之后的同步按“这一步已不需要”关闭，免得合并到写回之间重复派活。`pnpm accept` 这一步的证据是对 `verify` 作业结果的核对
+     （`cli.mjs attest`：结果为 success 且提交一致才退出 0，输出里写明运行链接与提交），不在这台机器上重跑。改动打成补丁当数据上传，补丁的 sha256 作为作业输出。
+   - `push`：全新检出，不执行仓库脚本，关掉 LFS 下载。核对补丁哈希与 `record` 的输出一致（防止别人抢先上传同名工件）；`git apply --index` 之后按**应用后的实际结果**
+     （`git diff --cached --raw -z --no-renames`）检查：只许新增或修改模式为 `100644` 的普通文件，路径只能是 `.eng/` 下的 `events.jsonl`、`state.json`、
+     `conductor-history.json`、`github-writeback.json`、`checkpoints/*`、`evidence/*` 与状态视图（任何一段以 `.git` 开头都不行）；
+     `.eng/events.jsonl` 只许修改，且旧内容必须是新内容的前缀。通过后用 `AGENTS_WRITEBACK_TOKEN` 推 main。`record` 里有 PR 写回失败时，照样推其余的，最后报红。
+   - `next`：同步与分派，和 `agents-dispatch` 共用一个并发组。同步与分派只认 `github-actions[bot]` 建的 Issue。
+5. **Action 工位**（`agents-work`）：`prepare` 只读；`agent` 只有模型密钥与只读令牌，不用依赖缓存，结果文件树（不含 `.git`、`node_modules`、`.tools`）当数据上传；
+   `publish` 在新机器上用基线提交里的 `tools/eng` 运行：结果树超过 200 MB 或含普通文件和目录以外的东西就拒绝，拷入时不带设备与特殊文件，关掉 LFS 过滤器，
+   用 3.9、3.13、3.5、3.10 预检，再对改动的文本文件和模型说明做密钥扫描（safety.mjs 的 `redact` 能遮住任何东西就拒绝；超过 2 MB 或含 NUL 的文件不扫），
+   通过后才用 `AGENTS_BOT_TOKEN` 推分支、开 PR。Gemini 的官方 Action 把密钥放在模型能读到的环境变量里，核实它的沙盒与设置之前不放进名单。模型平台上设每日花费上限。
+6. **CODEOWNERS**：`.github/`、`.claude/` 等代理配置目录、`tools/`、`.eng/`、所有者的研究目录、代理说明文件、git 与 LFS 属性文件、依赖清单与测试、构建配置。
+   3.10 的 `human` 项都在这些路径里，规则集打开“Require review from Code Owners”后要所有者批准才能合并。CODEOWNERS 区分大小写，大小写变体由 3.13 拒绝。
+7. **仍然存在的风险**（试点时看）：
+   - 测试可以被“读环境变量、在测试里走另一条路”的业务代码绕过，这只能靠交叉评审。
+   - `verify` 作业里合并进来的代码能联网。去掉 sudo 的做法、`pull_request_target` 检查挂在哪个提交上、`codex-action` 的输入名，都要在试点里核实。
+   - Actions 的版本标签没有钉到提交哈希（试点跑通后钉）。`cp/*` 检查点标签要靠标签规则集保护。
+   - 本地会话和写回同时追加事件日志时可能冲突（owner-setup.md 第四节）。

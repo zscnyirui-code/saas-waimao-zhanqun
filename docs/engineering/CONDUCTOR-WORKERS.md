@@ -1,5 +1,7 @@
 # 多工位上手：让另一个账号或本地机器加入调度器
 
+> **已被取代（2026-11-29）**：多人多账号协作改走 GitHub 原生，见 [AGENTS-ON-GITHUB.md](AGENTS-ON-GITHUB.md)、[ADR-0008](../ADR/0008-多模型协作走GitHub原生.md)、成员接入 [agents/claude-routine.md](agents/claude-routine.md)。下面第 16 节“各自分支”的方式停用（ENG-14），只留作记录。
+
 调度器规格见 [CONDUCTOR-SPEC.md](CONDUCTOR-SPEC.md) 第 14–16 节。这里只写操作步骤。**现在用的是第 16 节的“各自分支”方式**（所有者 2026-11-29 选定）：Claude Code 云端会话只能推平台分配给它的那一个分支，推 `refs/eng/*` 会被会话代理拒绝（HTTP 403，实测）。
 
 ## 谁做什么
