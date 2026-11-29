@@ -608,9 +608,12 @@ function costFromStdout(stdout) {
 /** 装依赖：一律 --ignore-scripts，限时并能连同子进程一起杀（N3、Q5）。返回是否成功 */
 async function installDeps(wtPath, config) {
   if (config.install === false) return true
+  // 工作区里的相对 storeDir 指向空目录：用主工作区那份 store，免得每次都从网上拉
+  const store = config.storeDir ?? path.join(ROOT, '.tools', 'pnpm-store')
+  const storeArgs = fs.existsSync(store) ? ['--store-dir', store] : []
   const r = await runSupervised({
     cmd: 'pnpm',
-    args: ['install', '--frozen-lockfile', '--prefer-offline', '--ignore-scripts'],
+    args: ['install', '--frozen-lockfile', '--prefer-offline', '--ignore-scripts', ...storeArgs],
     cwd: wtPath,
     env: envFor(config),
     wallMs: 30 * 60_000,
