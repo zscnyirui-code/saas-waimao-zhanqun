@@ -2,7 +2,7 @@
 // 多 AI 调度器 CLI（规格 docs/engineering/CONDUCTOR-SPEC.md 第 11、14、15 节）。
 // 调度器本身不调用模型做决定：读任务图 → 选工位 → 派活 → 判结果 → 合并或冷却/重试/失败。
 //
-//   node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] | halt | resume | reset <任务>
+//   node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] [--for 分钟] | halt | resume | reset <任务>
 //        [--mode solo|integrator|worker] [--json] [--root 目录]
 //
 // 模式（第 14.1 节）：solo 一台机器包办；integrator 全局一个，发布看板、收结果、合并、写 .eng；
@@ -124,7 +124,9 @@ const writeJson = (f, v) => {
   fs.renameSync(tmp, f)
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-const isStopped = () => fs.existsSync(STOP_FILE) || String(process.env.CONDUCTOR_ENABLED ?? '').toLowerCase() === 'false'
+// draining：run --for 到点前不再派新任务（云端会话里的后台命令有时长上限）
+let draining = false
+const isStopped = () => draining || fs.existsSync(STOP_FILE) || String(process.env.CONDUCTOR_ENABLED ?? '').toLowerCase() === 'false'
 
 class StepError extends Error {}
 
@@ -139,6 +141,9 @@ function getConfig() {
       if (c.warning) log(c.warning)
     }
     if (MODE !== 'solo') c.leases = { ...(c.leases ?? {}), mode: 'git' }
+    // 云端会话里没有持久的本机配置文件：单任务墙钟上限可以用环境变量给（分钟）
+    const wallMin = Number(process.env.CONDUCTOR_WALL_MIN)
+    if (Number.isFinite(wallMin) && wallMin > 0) c.wallMs = wallMin * 60_000
     lastGoodConfig = c
     return c
   } catch (e) {
@@ -289,8 +294,10 @@ function commandExists(c) {
 
 /** 本机可用的模型家族：命令在 PATH 里，且有凭据或登录态 */
 function detectHostFamilies(config) {
-  const listed = process.env.CONDUCTOR_FAMILIES ?? config.host?.families
-  if (listed !== undefined && listed !== null) return (Array.isArray(listed) ? listed : String(listed).split(',')).map((s) => s.trim()).filter(Boolean)
+  // 环境变量留空等于没设（安装脚本生成的 env 文件里默认是空的）
+  const listed = process.env.CONDUCTOR_FAMILIES || config.host?.families
+  if (listed !== undefined && listed !== null && listed !== '')
+    return (Array.isArray(listed) ? listed : String(listed).split(',')).map((s) => s.trim()).filter(Boolean)
   const env = process.env
   const anyKey = (f) => (config.pools[f]?.keys ?? []).some((k) => env[k])
   const home = os.homedir()
@@ -303,7 +310,7 @@ function detectHostFamilies(config) {
 }
 
 const hostCaps = (config) => {
-  const v = process.env.CONDUCTOR_HOST_CAPS ?? config.host?.caps
+  const v = process.env.CONDUCTOR_HOST_CAPS || config.host?.caps
   if (!v) return ['cloud']
   return (Array.isArray(v) ? v : String(v).split(',')).map((s) => s.trim()).filter(Boolean)
 }
@@ -1128,27 +1135,47 @@ async function soloTick(config, { running, inflight, dryRun = false, max } = {})
   return { plan, started }
 }
 
-async function integratorTick(config, { running, inflight }) {
+/** 看板：远端工位只从这里拿任务。已有租约、正在落账的任务不上板；STOP 时发空板 */
+function publishBoard(config, inflight) {
   const remote = config.leases?.remote ?? 'origin'
   const target = config.integration?.target ?? 'main'
   const hist = loadHistory()
-  const ready = readyTasks(config).filter((t) => !hist[t.id]?.exhausted)
-  const tasksById = new Map(ready.map((t) => [t.id, t]))
-  const history = Object.fromEntries(ready.map((t) => [t.id, historyFor(hist, t.id)]))
-  const leases = listLeases({ repoDir: ROOT, remote })
-  const leased = new Set(leases.map((l) => l.task))
-  // 1. 看板：远端工位只从这里拿任务
+  const leased = new Set(listLeases({ repoDir: ROOT, remote }).map((l) => l.task))
+  const ready = readyTasks(config).filter((t) => !hist[t.id]?.exhausted && !leased.has(t.id) && !inflight.has(t.id))
   const board = boardPayload({
-    ready: isStopped() ? [] : ready.filter((t) => !leased.has(t.id) && !inflight.has(t.id)),
-    history,
+    ready: isStopped() ? [] : ready,
+    history: Object.fromEntries(ready.map((t) => [t.id, historyFor(hist, t.id)])),
     fanout: computeFanout(),
     target,
     targetSha: gitOut(ROOT, ['rev-parse', target]),
     nowMs: Date.now(),
   })
   if (!publishJsonRef({ repoDir: ROOT, remote, ref: BOARD_REF, payload: board }).ok) log('看板推不上去：检查机器人令牌与网络放行')
-  // 2. 远端租约
-  for (const a of leaseActions(leases, Date.now())) {
+  return leased
+}
+
+/** 总控先跟上远端目标分支（别人合进来的提交）；分叉了就只记日志，不动手 */
+function syncTarget(config) {
+  const target = config.integration?.target ?? 'main'
+  const remote = config.integration?.remote ?? 'origin'
+  if (!git(ROOT, ['fetch', '--quiet', '--no-tags', remote, `+refs/heads/${target}:refs/conductor/remote-target`], { allowFail: true }).ok) {
+    // 远端还没有这个目标分支（例如第一次用 auto/integration）：允许推送时先推上去，工位才有基线可取
+    if (config.integration?.push) pushTarget(config)
+    return
+  }
+  const ahead = git(ROOT, ['rev-list', '--count', `${target}..refs/conductor/remote-target`], { allowFail: true }).out
+  if (!ahead || ahead === '0') return
+  const ff = git(ROOT, ['merge', '--ff-only', '--quiet', 'refs/conductor/remote-target'], { allowFail: true })
+  if (ff.ok) log(`跟上远端 ${target}：快进 ${ahead} 个提交`)
+  else log(`跟不上远端 ${target}（远端多 ${ahead} 个提交）：${ff.err.slice(-200)}。总控运行期间别人不要直接往 ${target} 写 .eng；需人工处理`)
+}
+
+async function integratorTick(config, { running, inflight }) {
+  const remote = config.leases?.remote ?? 'origin'
+  if (inflight.size === 0) syncTarget(config)
+  const tasksById = new Map(readyTasks(config).map((t) => [t.id, t]))
+  // 1. 远端租约：收结果、收回过期的、登记在做的
+  for (const a of leaseActions(listLeases({ repoDir: ROOT, remote }), Date.now())) {
     if (a.holder === WORKER || inflight.has(a.task)) continue
     if (a.action === 'track') trackRemote(a.lease, config)
     else if (a.action === 'expire') {
@@ -1169,12 +1196,19 @@ async function integratorTick(config, { running, inflight }) {
         .finally(() => {
           inflight.delete(a.task)
           engTry(['render'], 'conductor', '渲染状态视图')
+          // 落完账马上换板，工位不用多等一轮
+          try {
+            publishBoard(config, inflight)
+          } catch (e) {
+            log(`换板失败：${e.message}`)
+          }
         })
     }
   }
-  // 3. 总控自己带的家族
-  const exclude = new Set([...inflight, ...leased])
-  return soloTick(config, { running, inflight: exclude })
+  // 2. 看板
+  const leased = publishBoard(config, inflight)
+  // 3. 总控自己带的家族（同样经租约，避免与远端工位撞车）
+  return soloTick(config, { running, inflight: new Set([...inflight, ...leased]) })
 }
 
 async function workerTick(config, { running, inflight }) {
@@ -1228,11 +1262,12 @@ function preflight(config) {
   } else assertRootReady(config)
 }
 
-async function runLoop(intervalSec) {
+async function runLoop(intervalSec, forMinutes) {
   const running = new Map()
   const inflight = new Set()
   const config0 = getConfig()
   preflight(config0)
+  const deadline = Number.isFinite(forMinutes) && forMinutes > 0 ? Date.now() + forMinutes * 60_000 : null
   log(
     `调度器启动（主机 ${HOST}，能力 ${hostCaps(config0).join(',')}，家族 ${detectHostFamilies(config0).join(',') || '无'}，档位 ${process.env.CONDUCTOR_PLAN || config0.host?.plan || '未声明'}）`,
   )
@@ -1240,8 +1275,13 @@ async function runLoop(intervalSec) {
   for (;;) {
     let sleepMs = intervalSec * 1000
     try {
+      // 剩下的时间不够跑完一个任务（墙钟上限 + 10 分钟合并余量）就不再派新的
+      if (deadline && !draining && Date.now() + (getConfig().wallMs ?? 0) + 10 * 60_000 > deadline) {
+        draining = true
+        log(`--for ${forMinutes} 分钟快到了：不再派新任务，等在跑的结束后退出`)
+      }
       if (isStopped() && running.size === 0 && inflight.size === 0) {
-        log('看到 STOP，已无在跑任务，退出')
+        log(draining ? '时长到了，已无在跑任务，退出（重新启动即可接着干）' : '看到 STOP，已无在跑任务，退出')
         if (MODE === 'worker') publishHeartbeat(getConfig(), running)
         return
       }
@@ -1325,7 +1365,7 @@ const humanPlan = (p) =>
   ].join('\n')
 
 const USAGE =
-  '用法：node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] | halt | resume | reset <任务>  [--mode solo|integrator|worker] [--json] [--root 目录]'
+  '用法：node tools/eng/conductor.mjs status | plan | tick [--max N] [--dry-run] | run [--interval 秒] [--for 分钟] | halt | resume | reset <任务>  [--mode solo|integrator|worker] [--json] [--root 目录]'
 
 try {
   switch (cmd) {
@@ -1372,7 +1412,7 @@ try {
       break
     }
     case 'run':
-      await runLoop(Number(opt('--interval', '60')))
+      await runLoop(Number(opt('--interval', '60')), opt('--for') ? Number(opt('--for')) : undefined)
       break
     case 'halt':
       fs.writeFileSync(STOP_FILE, `${new Date().toISOString()} 一键停\n`)
