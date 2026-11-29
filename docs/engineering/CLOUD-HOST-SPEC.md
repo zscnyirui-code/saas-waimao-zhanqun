@@ -36,6 +36,8 @@
 ## 4. 账号与安全
 
 - 建一个专用的非 root 用户 `conductor`，调度器和工位都以它运行；不给 sudo。
+  - 第二轮安全复审（2026-11-29）指出：调度器与工位里的模型同一个系统用户时，模型理论上读得到机器人令牌（进程环境、令牌文件），也改得到总控的主工作区，调度器的绊线只能事后发现。上线多工位之前，所有者要在两种做法里选一种：给工位进程单独的系统用户或沙盒（调度器以 `conductor` 运行，工位以 `conductor-agent` 运行，令牌文件只对 `conductor` 可读）；或者云主机上只跑总控、不跑工位，工位都放在各人自己的 Claude Code 云端会话里。
+  - 令牌优先用文件给：`CONDUCTOR_GITHUB_TOKEN_FILE=/etc/conductor/github-token`（权限 0600），这样它不出现在进程的初始环境里。
 - 只允许 SSH 密钥登录，关闭密码登录与 root 登录；入站只开 22 端口（或改用 Tailscale 一类内网，入站全关）。不对公网开放任何 Web 端口。
 - 凭据放 `/etc/conductor/<家族>.env`，属主 `conductor`、权限 0600；不进仓库、不进日志。每个工位进程只注入它自己那一家的凭据（规格第 6 节）。
 - GitHub：给调度器一个只限 `zscnyirui-code/saas-waimao-zhanqun` 的写权限（GitHub App 或细粒度令牌，权限 contents + pull requests）。现有部署密钥留给本地 Mac。
