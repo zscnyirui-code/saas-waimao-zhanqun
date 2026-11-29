@@ -4,6 +4,7 @@
 
 ## 2026-11-29 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
+- **11-28 晚停手的 Mac 会话（Ultra 账号）**：先读 [HANDOVER-2026-11-29-mac-resume.md](docs/engineering/HANDOVER-2026-11-29-mac-resume.md)，先保全本地 FRZ-04 未提交改动再同步 main；接上后删掉这一行。
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能。`FRZ-04` 合拢前，不在任务图外新开批次。
 - **关键路径**：`FRZ-04` 合拢迁移与跨域外键/角色收紧（41 条裁定已按默认值确认）→ 解锁下游 `FRZ-06` 与 55 个 `M-*` 模块并行（`FRZ-09` 已就绪可由 Claude 推进 Figma）。
 - **FRZ-04（2026-11-28 起由 Claude 接手）**：验收测试已锁定，**实现进行中、尚未提交**：所有者 Mac 工作区有未提交的实现改动；锁定清单 `locks-frz04-tests.json`、13 个锁定测试文件、`0007_core_mirror.sql` 与 R-035..R-142 裁定文本都**还不在 main**，只在 `refs/eng/wip/CP-000192`。持有者提交时一并入库，再跑完整 `pnpm accept` 留 TR。顺序与裁定见 `task show FRZ-04` 备注。
