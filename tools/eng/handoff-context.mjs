@@ -32,3 +32,16 @@ try {
 } catch {
   // 状态摘要只是附加信息
 }
+
+// ENG-12：再附上文件级动态（未提交改动、任务锁、最近提交）。所有 Agent 共用一个工作区，动手前先看有没有别人正在改同一处。
+try {
+  const { fileActivitySummary } = await import('./lib/handoff-files.mjs')
+  const files = fileActivitySummary(fileURLToPath(new URL('../../', import.meta.url)))
+  if (files) {
+    process.stdout.write(
+      `[文件动态 · 自动生成] 以下来自 git 工作区与最近提交；Claude、Gemini、Codex 共用这个工作区，改文件前先看有没有别的 Agent 正在改同一处。\n${files}\n`,
+    )
+  }
+} catch {
+  // 文件动态只是附加信息
+}

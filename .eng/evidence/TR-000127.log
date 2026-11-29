@@ -1,0 +1,94 @@
+$ node tools/accept/run.mjs --skip test:db,test:migration-auditor,test:core
+统一验收：75 个步骤（2026-11-29T00:12:28.755Z）
+  ✓ workspace:scripts  passed  0.0s
+  ✓ typecheck:adapters  passed  0.3s
+  ✓ typecheck:ai-gateway  passed  0.2s
+  ✓ typecheck:api-server  passed  0.3s
+  ✓ typecheck:catalog-facts  passed  0.3s
+  ✗ typecheck:core  failed  0.3s
+  ✓ typecheck:crm-inquiries  passed  0.3s
+  ✗ typecheck:db  failed  0.2s
+  ✓ typecheck:db-repositories  passed  0.2s
+  ✓ typecheck:editor-engine  passed  0.3s
+  ✓ typecheck:growth-ops  passed  0.3s
+  ✓ typecheck:guards  passed  0.3s
+  ✓ typecheck:i18n  passed  0.2s
+  ✓ typecheck:industry-packs  passed  0.3s
+  ✓ typecheck:launch-readiness  passed  0.4s
+  ✓ typecheck:local-server  passed  0.3s
+  ✓ typecheck:marketing-funnel  passed  0.3s
+  ✓ typecheck:migration-auditor  passed  0.1s
+  ✓ typecheck:orchestration  passed  0.3s
+  ✓ typecheck:oss-governance  passed  0.2s
+  ✓ typecheck:perf-and-chaos  passed  0.3s
+  ✓ typecheck:rpc-client  passed  0.3s
+  ✓ typecheck:scheduler  passed  0.3s
+  ✓ typecheck:site-engine  passed  0.3s
+  ✓ typecheck:sitespec  passed  0.3s
+  ✓ typecheck:storage-and-media  passed  0.2s
+  ✓ typecheck:tenancy  passed  0.2s
+  ✓ typecheck:trade-payments  passed  0.2s
+  ✓ typecheck:transactional-docs  passed  0.3s
+  ✓ typecheck:webhooks-and-channels  passed  0.3s
+  ✓ typecheck:workflows  passed  0.3s
+  ✓ typecheck:admin  passed  0.2s
+  ✓ typecheck:parser  passed  0.3s
+  ✓ typecheck:renderer  passed  0.3s
+  ✓ typecheck:storefront-worker  passed  0.3s
+  ✓ lint  passed  0.3s
+  ✓ test:adapters  passed  0.3s
+  ✓ test:ai-gateway  passed  0.4s
+  ✓ test:api-server  passed  0.5s
+  ✓ test:catalog-facts  passed  0.3s
+  ✓ test:crm-inquiries  passed  0.4s
+  ✓ test:db-repositories  passed  2.3s
+  ✓ test:editor-engine  passed  0.5s
+  ✓ test:growth-ops  passed  0.4s
+  ✓ test:guards  passed  0.5s
+  ✓ test:i18n  passed  0.3s
+  ✓ test:industry-packs  passed  0.3s
+  ✓ test:launch-readiness  passed  3.3s
+  ✓ test:local-server  passed  0.6s
+  ✓ test:marketing-funnel  passed  0.5s
+  ✓ test:orchestration  passed  0.5s
+  ✓ test:oss-governance  passed  0.3s
+  ✓ test:perf-and-chaos  passed  2.2s
+  ✓ test:rpc-client  passed  0.5s
+  ✓ test:scheduler  passed  0.4s
+  ✓ test:site-engine  passed  0.3s
+  ✓ test:sitespec  passed  0.9s
+  ✓ test:storage-and-media  passed  0.3s
+  ✓ test:tenancy  passed  0.3s
+  ✓ test:trade-payments  passed  0.3s
+  ✓ test:transactional-docs  passed  0.3s
+  ✓ test:webhooks-and-channels  passed  0.3s
+  ✓ test:workflows  passed  0.4s
+  ✓ test:admin  passed  0.3s
+  ✓ test:parser  passed  0.3s
+  ✓ test:renderer  passed  0.4s
+  ✓ test:storefront-worker  passed  0.4s
+  ✓ test:eng  passed  94.3s
+  ✓ test:gates  passed  15.8s
+  ✓ gate:license  passed  0.1s
+  ✓ gate:secrets  passed  0.5s
+  ✓ check:engineering  passed  1.8s
+  ✓ check:links  passed  0.0s
+  ✓ check:workflows  passed  0.1s
+  ✓ eng:verify  passed  0.1s
+
+结论：有 2 个必过项没过：typecheck:core（failed）、typecheck:db（failed）
+跳过的必过项：test:core、test:db、test:migration-auditor
+
+--- typecheck:core 输出尾部 ---
+tests/authz.test.ts(460,31): error TS2322: Type '"psp.connect"' is not assignable to type '"domain.bind_custom" | "payment.collect_online" | "site.certificate_badge" | "site.indexable" | "site.publish_subdomain" | "social.autopublish"'.
+tests/authz.test.ts(461,23): error TS2820: Type '"payment.collect_offline"' is not assignable to type '"domain.bind_custom" | "payment.collect_online" | "site.certificate_badge" | "site.indexable" | "site.publish_subdomain" | "social.autopublish"'. Did you mean '"payment.collect_online"'?
+
+
+
+--- typecheck:db 输出尾部 ---
+scripts/gen-core-mirror.ts(9,3): error TS2305: Module '"../../core/src/index.ts"' has no exported member 'GRANT_MAX_DAYS'.
+
+
+
+报告：.eng/runtime/accept/latest.md
+[ELIFECYCLE] Command failed with exit code 1.

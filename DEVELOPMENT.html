@@ -10,6 +10,11 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：会话注入加文件级动态（ENG-12）；接手 Gemini 的 FRZ-04</h3>
+      <p><strong>ENG-12：</strong>Claude 与 Gemini 两侧的会话注入都多了「[文件动态 · 自动生成]」段：未提交改动（哪些文件正在被改、状态与最后修改时间，排除 <code>.eng/</code> 与生成视图）、任务锁（持有者、心跳、是否有效，口径与工程 CLI 的 lockIsLive 一致）、最近 5 次提交（按 <code>Eng-Actor</code> 署名列出谁改了哪些文件）。所有 AI 共用一个工作区，动手改文件前就能看到别人正在改什么，不需要推送和合并。实现见 <a href="tools/eng/lib/handoff-files.mjs">tools/eng/lib/handoff-files.mjs</a>：git 三次调用共用 1.2 秒预算、用 <code>--no-optional-locks</code> 不写索引、控制字符替换成「?」防伪造、每行限长且每项完整。独立验收测试 60/60（<a href=".eng/evidence/TR-000129.log">TR-000129</a>，含审查后补的 22 条回归用例），统一验收 76/76（<a href=".eng/evidence/TR-000130.log">TR-000130</a>，跳过受 FRZ-04 未完成测试影响的 test:db、test:migration-auditor）。</p>
+      <p><strong>FRZ-04 接手：</strong>所有者告知 Gemini 额度耗尽后由 Claude 接手；接手前保全快照 <code>refs/eng/wip/CP-000181</code>。已完成 core 按 R-062/R-090 补常量与 <code>0007_core_mirror.sql</code>（由 core 生成，core-alignment 9/9）；独立测试作者补齐并锁定其余验收测试，并按负责人裁定修正 Gemini 测试里的错误。整合迁移与按段修正进行中（尚未提交）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-28">2026-11-28</time> · Claude：本机仓库上云并自动同步到 GitHub 私有仓库 saas-waimao-zhanqun</h3>
       <p>按所有者指示把本地仓库接入云端：在项目工具目录装入 GitHub CLI 2.104.0（官方发布页下载，SHA-256 校验通过，不做系统级安装），经浏览器设备码登录账号 <code>zscnyirui-code</code>，新建<strong>私有</strong>仓库 <a href="https://github.com/zscnyirui-code/saas-waimao-zhanqun">zscnyirui-code/saas-waimao-zhanqun</a>（GitHub 仓库名不支持中文，中文名“saas外贸站群”写在仓库描述里），推送了全部提交历史、38 个检查点标签与 10 个保全快照。上传前核对过：历史里从未提交过 <code>.env</code> 或密钥类文件，打包体积约 5 MB。</p>
       <p>自动同步：LaunchAgent <code>local.trade-platform.autopush</code> 登录后先跑一次，之后每 10 分钟运行 <a href="tools/dev/autopush.sh">tools/dev/autopush.sh</a>，把 <code>main</code>、<code>cp/*</code> 与 <code>refs/eng/wip/*</code> 快进推送到云端；Claude、Gemini、Codex 谁提交都会被推上去，远端分叉时只记日志、不强推。推送改用仓库专用的 SSH 部署密钥（只能访问这一个仓库，与桌面 Claude app、CLI、Gemini 各自登录的账号无关，也不依赖 <code>gh</code> 登录；GitHub 主机指纹已与官方核对；重建用 <a href="tools/dev/setup-deploy-key.sh">tools/dev/setup-deploy-key.sh</a>），只配在本仓库的 Git 配置里，全局 Git 与 SSH 配置未改。规则已写进 AGENTS.md 与 CLAUDE.md：Agent 不手动 push、不 force push。细节与停用方法见 <a href="docs/ENVIRONMENT.md">docs/ENVIRONMENT.md</a>。</p>

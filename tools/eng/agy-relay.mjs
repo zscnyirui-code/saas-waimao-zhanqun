@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { fileActivitySummary } from './lib/handoff-files.mjs'
 import { stateSummary } from './lib/handoff-summary.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -211,7 +212,7 @@ export function summarizeWorkspaceProgress(root = DEFAULT_ROOT) {
   } catch {
     // 忽略任务账本读取异常
   }
-  return { handoverExcerpt, inProgress, ready, completedCount, stateSummary: stateSummary(root) }
+  return { handoverExcerpt, inProgress, ready, completedCount, stateSummary: stateSummary(root), fileActivity: fileActivitySummary(root) }
 }
 
 /** 选择下一棒的模型池与模型 ID；若双池均在冷却期内则触发跨账号等待熔断 */
@@ -272,6 +273,7 @@ export function buildRelayPrompt({ root = DEFAULT_ROOT, targetPool, targetModel,
     progress.ready.length ? `### 账本就绪任务\n${progress.ready.join('、')}` : '',
     progress.handoverExcerpt ? `\n### HANDOVER.md 最新现场摘录\n## ${progress.handoverExcerpt}` : '',
     progress.stateSummary ? `\n### 工程状态 · 自动生成（来自 .eng/state.json，覆盖全部 Agent）\n${progress.stateSummary}` : '',
+    progress.fileActivity ? `\n### 文件动态 · 自动生成（来自 git 工作区与最近提交）\n${progress.fileActivity}` : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -406,6 +408,10 @@ export async function handleHookEvent(eventName, payload = {}, opts = {}) {
     // ENG-11：附上从 .eng/state.json 自动生成的全员进度，Gemini 也能看到 Claude、Codex 的最新状态
     if (progress.stateSummary) {
       msgLines.push(`\n[工程状态 · 自动生成] 以下来自 .eng/state.json，覆盖全部 Agent；与上面的手写交接冲突时以这里和 node tools/eng/cli.mjs status 为准。\n${progress.stateSummary}`)
+    }
+    // ENG-12：附上文件级动态，Gemini 改文件前也能看到别的 Agent 正在改哪些文件
+    if (progress.fileActivity) {
+      msgLines.push(`\n[文件动态 · 自动生成] 以下来自 git 工作区与最近提交；所有 Agent 共用这个工作区，改文件前先看有没有别人正在改同一处。\n${progress.fileActivity}`)
     }
     return {
       injectSteps: [
