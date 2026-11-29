@@ -2687,12 +2687,48 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000197": {
+      "commit_requested": false,
+      "id": "CP-000197",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T21:25:51.937Z",
+      "seq": 2926,
+      "sha256": "c4bb47f5426a7183a9e3a4a6f68b06c69e213c45310276edd302ae4aa4294f08",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000198": {
+      "commit_requested": false,
+      "id": "CP-000198",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T21:26:34.511Z",
+      "seq": 2927,
+      "sha256": "4f35389c365f3ece9827ea92a10583d17e679ec86af95dd60acb83d9e978bdea",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000199": {
+      "commit_requested": false,
+      "id": "CP-000199",
+      "note": "回合结束自动保存",
+      "saved_at": "2026-11-29T21:27:17.418Z",
+      "seq": 2928,
+      "sha256": "cae948871b471eedb8cf7b07876d21a267e1b35bfa138e27356511814ba4ea0e",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 195,
+    "CP": 199,
     "TR": 135
   },
   "db": {
@@ -2725,7 +2761,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "bb07940e54b41e20d8dd010415ba00110ea76eb27be1735d477e6d1b9a0ee23c",
+  "head": "97bca947fa708c6c30f5621505a3a8d9b14eee18cdac6d10d436bca5b5252fd0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17542,7 +17578,7 @@
     }
   },
   "schema": 1,
-  "seq": 2925,
+  "seq": 2928,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
