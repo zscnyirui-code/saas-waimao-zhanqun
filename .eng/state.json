@@ -85,12 +85,14 @@
     "lead-f721b41f-f04": {
       "boot": "29924487",
       "files": [],
+      "finished_at": "2026-11-29T22:33:32.481Z",
       "heartbeat_at": "2026-11-28T20:44:21.604Z",
       "id": "lead-f721b41f-f04",
       "registered_at": "2026-11-28T20:44:21.604Z",
       "role": "lead",
       "session": "f721b41f-4b6c-41c2-9a00-69aa352f2f74",
-      "status": "active",
+      "status": "interrupted",
+      "summary": "recover：no_lock",
       "task": "FRZ-04"
     }
   },
@@ -2720,12 +2722,680 @@
     }
   },
   "figma": {
-    "components": {},
-    "files": {},
-    "pages": {},
-    "token_sets": {}
+    "components": {
+      "3:20": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "3:20",
+        "name": "Button",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.404Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=3-20"
+      },
+      "3:36": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "3:36",
+        "name": "Badge",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.504Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=3-36"
+      },
+      "3:47": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "3:47",
+        "name": "NavItem",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.605Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=3-47"
+      },
+      "4:17": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "4:17",
+        "name": "TextField",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.703Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=4-17"
+      },
+      "4:18": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "4:18",
+        "name": "StatCard",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.794Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=4-18"
+      },
+      "4:30": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "4:30",
+        "name": "TabBarItem",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.891Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=4-30"
+      },
+      "4:31": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "4:31",
+        "name": "TodoRow",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.995Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=4-31"
+      }
+    },
+    "files": {
+      "7mr9fvY1SlHWP3QUu2ndvK": {
+        "design_version": "1",
+        "id": "7mr9fvY1SlHWP3QUu2ndvK",
+        "name": "外贸AI建站平台 · 商户后台设计稿（FRZ-09）",
+        "status": "designed",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:58.193Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK"
+      }
+    },
+    "pages": {
+      "10:1362": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "10:1362",
+        "name": "D17 钱包与用量",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.013Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1362",
+        "viewport": "desktop-1440"
+      },
+      "10:1580": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "10:1580",
+        "name": "D18 设置·成员与权限",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.115Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1580",
+        "viewport": "desktop-1440"
+      },
+      "10:1956": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "10:1956",
+        "name": "D19 设置·企业验证",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.211Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1956",
+        "viewport": "desktop-1440"
+      },
+      "10:2114": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "10:2114",
+        "name": "D20 设置·审计日志",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.337Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-2114",
+        "viewport": "desktop-1440"
+      },
+      "11:1623": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "11:1623",
+        "name": "D21 可视化编辑器",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.450Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=11-1623",
+        "viewport": "desktop-1440"
+      },
+      "11:1724": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "11:1724",
+        "name": "D22 经营助手",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.562Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=11-1724",
+        "viewport": "desktop-1440"
+      },
+      "11:1849": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "11:1849",
+        "name": "D23 报价单编辑",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.663Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=11-1849",
+        "viewport": "desktop-1440"
+      },
+      "12:173": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "12:173",
+        "name": "M03 询盘详情",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.983Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-173",
+        "viewport": "mobile-390"
+      },
+      "12:2": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "12:2",
+        "name": "M01 首页",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.773Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-2",
+        "viewport": "mobile-390"
+      },
+      "12:244": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "12:244",
+        "name": "M04 网站",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.124Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-244",
+        "viewport": "mobile-390"
+      },
+      "12:339": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "12:339",
+        "name": "M05 营销",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.227Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-339",
+        "viewport": "mobile-390"
+      },
+      "12:421": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "12:421",
+        "name": "M06 更多",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.349Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-421",
+        "viewport": "mobile-390"
+      },
+      "12:85": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "12:85",
+        "name": "M02 询盘",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:01.882Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-85",
+        "viewport": "mobile-390"
+      },
+      "13:112": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "13:112",
+        "name": "L04 开通向导·上传资料",
+        "status": "designed",
+        "surface": "auth",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.814Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-112",
+        "viewport": "desktop-1440"
+      },
+      "13:170": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "13:170",
+        "name": "L05 开通向导·生成网站",
+        "status": "designed",
+        "surface": "auth",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.914Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-170",
+        "viewport": "desktop-1440"
+      },
+      "13:2": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "13:2",
+        "name": "L01 登录",
+        "status": "designed",
+        "surface": "auth",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.470Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-2",
+        "viewport": "desktop-1440"
+      },
+      "13:222": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "13:222",
+        "name": "L06 手机登录",
+        "status": "designed",
+        "surface": "auth",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.021Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-222",
+        "viewport": "mobile-390"
+      },
+      "13:40": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "13:40",
+        "name": "L02 注册",
+        "status": "designed",
+        "surface": "auth",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.588Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-40",
+        "viewport": "desktop-1440"
+      },
+      "13:79": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "13:79",
+        "name": "L03 两步验证",
+        "status": "designed",
+        "surface": "auth",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:02.715Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-79",
+        "viewport": "desktop-1440"
+      },
+      "15:119": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "15:119",
+        "name": "W02 平台官网·价格",
+        "status": "designed",
+        "surface": "platform-site",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.208Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=15-119",
+        "viewport": "desktop-1440"
+      },
+      "15:2": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "15:2",
+        "name": "W01 平台官网·首页",
+        "status": "designed",
+        "surface": "platform-site",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.114Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=15-2",
+        "viewport": "desktop-1440"
+      },
+      "16:184": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "16:184",
+        "name": "O02 租户",
+        "status": "designed",
+        "surface": "ops",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.402Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=16-184",
+        "viewport": "desktop-1440"
+      },
+      "16:2": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "16:2",
+        "name": "O01 运营总览",
+        "status": "designed",
+        "surface": "ops",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.306Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=16-2",
+        "viewport": "desktop-1440"
+      },
+      "16:391": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "16:391",
+        "name": "O03 信任与安全",
+        "status": "designed",
+        "surface": "ops",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.505Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=16-391",
+        "viewport": "desktop-1440"
+      },
+      "16:532": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "16:532",
+        "name": "O04 模型网关与成本",
+        "status": "designed",
+        "surface": "ops",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.601Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=16-532",
+        "viewport": "desktop-1440"
+      },
+      "17:2": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "17:2",
+        "name": "B01 买家站点·首页",
+        "status": "designed",
+        "surface": "buyer-site",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.724Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=17-2",
+        "viewport": "desktop-1440"
+      },
+      "17:203": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "17:203",
+        "name": "B03 买家站点·手机产品页",
+        "status": "designed",
+        "surface": "buyer-site",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.935Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=17-203",
+        "viewport": "mobile-390"
+      },
+      "17:91": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "17:91",
+        "name": "B02 买家站点·产品详情",
+        "status": "designed",
+        "surface": "buyer-site",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:03.820Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=17-91",
+        "viewport": "desktop-1440"
+      },
+      "5:2": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "5:2",
+        "name": "D01 首页",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.092Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=5-2",
+        "viewport": "desktop-1440"
+      },
+      "6:113": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "6:113",
+        "name": "D02 询盘收件箱",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.194Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-113",
+        "viewport": "desktop-1440"
+      },
+      "6:329": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "6:329",
+        "name": "D03 客户",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.310Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-329",
+        "viewport": "desktop-1440"
+      },
+      "6:578": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "6:578",
+        "name": "D04 报价与收款",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.422Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-578",
+        "viewport": "desktop-1440"
+      },
+      "7:1044": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "7:1044",
+        "name": "D08 网站·发布记录",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.940Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=7-1044",
+        "viewport": "desktop-1440"
+      },
+      "7:342": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "7:342",
+        "name": "D05 网站·页面",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.553Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=7-342",
+        "viewport": "desktop-1440"
+      },
+      "7:629": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "7:629",
+        "name": "D06 网站·主题",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.680Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=7-629",
+        "viewport": "desktop-1440"
+      },
+      "7:793": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "7:793",
+        "name": "D07 网站·域名",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:58:59.811Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=7-793",
+        "viewport": "desktop-1440"
+      },
+      "8:1205": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "8:1205",
+        "name": "D11 素材",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.322Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-1205",
+        "viewport": "desktop-1440"
+      },
+      "8:1398": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "8:1398",
+        "name": "D12 营销·账号",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.427Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-1398",
+        "viewport": "desktop-1440"
+      },
+      "8:727": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "8:727",
+        "name": "D09 产品",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.080Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-727",
+        "viewport": "desktop-1440"
+      },
+      "8:971": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "8:971",
+        "name": "D10 资料与事实",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.222Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-971",
+        "viewport": "desktop-1440"
+      },
+      "9:1035": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "9:1035",
+        "name": "D13 营销·内容计划",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.571Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1035",
+        "viewport": "desktop-1440"
+      },
+      "9:1255": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "9:1255",
+        "name": "D14 营销·帖子",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.691Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1255",
+        "viewport": "desktop-1440"
+      },
+      "9:1468": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "9:1468",
+        "name": "D15 营销·自动化授权",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.820Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1468",
+        "viewport": "desktop-1440"
+      },
+      "9:1692": {
+        "design_version": "1",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "9:1692",
+        "name": "D16 数据",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-11-29T22:59:00.916Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1692",
+        "viewport": "desktop-1440"
+      }
+    },
+    "token_sets": {
+      "tokens-v1": {
+        "collection": "VariableCollectionId:2:8",
+        "effect_styles": 1,
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "tokens-v1",
+        "name": "Tokens v1 · apps/admin globals.css",
+        "source": "apps/admin/src/app/globals.css",
+        "text_styles": 7,
+        "updated_at": "2026-11-29T22:58:58.308Z",
+        "variables": 28,
+        "version": "1"
+      }
+    }
   },
-  "head": "bb07940e54b41e20d8dd010415ba00110ea76eb27be1735d477e6d1b9a0ee23c",
+  "head": "d314ce0223ed81723ff19d7f457510b80e6840d2804025256ac02646cb90f0d0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17542,7 +18212,7 @@
     }
   },
   "schema": 1,
-  "seq": 2925,
+  "seq": 2983,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18411,7 +19081,6 @@
     "FRZ-04": {
       "accept": "§6 列出的每张表都已建或有记录在案的处理；每张租户表有跨租户读写被拒的断言；真实库上全量迁移通过",
       "attempts": 2,
-      "claimed_by": "lead-f721b41f-f04",
       "created_at": "2026-11-25T18:37:04.140Z",
       "deps": [
         "FRZ-03"
@@ -18421,7 +19090,7 @@
       "id": "FRZ-04",
       "in_progress_since": "2026-11-28T20:44:21.697Z",
       "kind": "freeze",
-      "last_claimed_by": "gemini-lead",
+      "last_claimed_by": "lead-f721b41f-f04",
       "notes": [
         {
           "actor": "session:f2fa22a5",
@@ -18480,9 +19149,10 @@
         }
       ],
       "priority": "P0",
-      "status": "in_progress",
+      "status": "interrupted",
+      "status_reason": "no_lock",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T19:50:08.069Z"
+      "updated_at": "2026-11-29T22:33:32.481Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -18649,7 +19319,8 @@
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-cloud-figma",
       "created_at": "2026-11-25T18:37:04.236Z",
       "deps": [
         "FRZ-03",
@@ -18660,6 +19331,7 @@
       ],
       "fps": [],
       "id": "FRZ-09",
+      "in_progress_since": "2026-11-29T22:34:22.211Z",
       "kind": "freeze",
       "notes": [
         {
@@ -18696,12 +19368,17 @@
           "actor": "gemini",
           "text": "[2026-11-28全量复核交接] 经 596 功能点逐条源码复核（docs/engineering/FP-AUDIT-2026-11-28.md）：全仓产品真实完成度约 28.5%-32.6%，345 个需商户后台/运营台界面的功能点在 apps/admin 中完成度为 0%（旧账本 596/596 已回调为 verified:9, implemented:111, in_progress:316, planned:160）。请按 CLAUDE.md §4 先完成 Figma 可编辑稿再实现界面，开写前查 node tools/dev/mwg.mjs。",
           "ts": "2026-11-28T12:07:22.223Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-11-29 云端会话：Figma 设计稿第 1 版已写入真实文件 https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK （团队 yi shao's team）。7 个页面分组共 44 个可编辑 Frame：商户后台桌面 23（D01–D23，覆盖共用规范 5.4 全部导航项＋编辑器、经营助手、报价单编辑）、移动 6（M01–M06，底部五入口）、登录与开通 6、平台官网 2、运营台 4、买家站点模板 3。变量集 Tokens v1 = apps/admin/src/app/globals.css 的 15 个颜色＋侧栏 2 色＋圆角/间距 11 个；7 个文字样式（Noto Sans SC）；7 个组件（Button/Badge/NavItem/TextField/StatCard/TabBarItem/TodoRow）。已用 figma upsert 登记（44 page、7 component、1 token_set）。未做：apps/admin 按稿实现、浏览器截图对照、modern-web-guidance 查询（属实现阶段）；sidebar 两色是新增令牌，代码里尚无对应变量，实现时补进 globals.css。",
+          "ts": "2026-11-29T22:59:14.163Z"
         }
       ],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-11-28T20:05:24.195Z"
+      "updated_at": "2026-11-29T22:59:14.163Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
