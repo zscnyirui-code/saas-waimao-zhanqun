@@ -1,6 +1,8 @@
 // 无人值守的安全边界（规格第 15 节）：环境变量白名单、工位命令加固、日志遮盖、评审编号与结论、合并前路径检查。
 // 全部是纯函数：不读文件、不读时钟、不起进程。
 
+import { FAMILIES } from './defaults.mjs'
+
 // ---------------------------------------------------------------- 15.1 环境变量
 
 const BASE_ENV_KEYS = [
@@ -220,4 +222,96 @@ export function violationAction(violations = []) {
   if (!violations || violations.length === 0) return 'ok'
   if (violations.some((v) => v.rule === 'gate-definition' || v.rule === 'gate-script')) return 'needs_human'
   return 'reject'
+}
+
+// ---------------------------------------------------------------- 15.8 第二轮复审之后的检查
+
+const MANIFEST_NAMES = new Set(['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.npmrc', '.pnpmfile.cjs'])
+const TEST_CONFIG_NAME =
+  /^(?:(?:vitest|vite|jest|playwright)\.(?:config|workspace)\.(?:js|mjs|cjs|ts|mts|cts)|tsconfig[^/]*\.json|turbo\.json|biome\.jsonc?|\.mocharc\..+|\.nvmrc|\.node-version)$/
+
+export function manifestViolations({ changed = [] } = {}) {
+  const out = []
+  const seen = new Set()
+  for (const p of changed ?? []) {
+    if (!p || typeof p !== 'string') continue
+    const name = p.split('/').pop() ?? ''
+    let rule = null
+    if (MANIFEST_NAMES.has(name)) rule = 'package-manifest'
+    else if (TEST_CONFIG_NAME.test(name) || p.startsWith('tools/dev/')) rule = 'test-config'
+    if (!rule) continue
+    const k = `${p}\u0000${rule}`
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push({ path: p, rule })
+  }
+  return out
+}
+
+const LEASE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/
+const LEASE_FAMILIES = FAMILIES
+const LEASE_TIERS = ['strong', 'build', 'light']
+const LEASE_ROLES = ['test', 'implement', 'review']
+const LEASE_STATES = ['running', 'done', 'failed', 'quota']
+const SHA40 = /^[0-9a-f]{40}$/
+
+const idProblem = (label, v) => {
+  if (typeof v !== 'string' || !LEASE_ID.test(v)) return `${label} 不合法：${JSON.stringify(v)}`
+  if (v.includes('..')) return `${label} 含 ..：${v}`
+  if (v.endsWith('.lock')) return `${label} 以 .lock 结尾：${v}`
+  return null
+}
+
+export function leaseShapeProblems(lease, refTask) {
+  if (!lease || typeof lease !== 'object' || Array.isArray(lease)) return ['租约不是对象']
+  const out = []
+  if (lease.task !== refTask) out.push(`task 与引用名不一致：${JSON.stringify(lease.task)} ≠ ${JSON.stringify(refTask)}`)
+  const tp = idProblem('任务编号', lease.task)
+  if (tp) out.push(tp)
+  const hp = idProblem('holder', lease.holder)
+  if (hp) out.push(hp)
+  if (!LEASE_FAMILIES.includes(lease.family)) out.push(`未知 family：${JSON.stringify(lease.family)}`)
+  if (!LEASE_TIERS.includes(lease.tier)) out.push(`未知 tier：${JSON.stringify(lease.tier)}`)
+  if (!LEASE_ROLES.includes(lease.role)) out.push(`未知 role：${JSON.stringify(lease.role)}`)
+  const state = lease.state === undefined ? 'running' : lease.state
+  if (!LEASE_STATES.includes(state)) out.push(`未知 state：${JSON.stringify(lease.state)}`)
+  const expected = `agent/${lease.holder}/${lease.task}`
+  if (state === 'done') {
+    if (lease.branch !== expected) out.push(`branch 必须是 ${expected}：${JSON.stringify(lease.branch)}`)
+    if (typeof lease.headSha !== 'string' || !SHA40.test(lease.headSha)) out.push(`headSha 不是 40 位小写十六进制：${JSON.stringify(lease.headSha)}`)
+  } else if (lease.branch !== undefined && lease.branch !== expected) {
+    out.push(`branch 必须是 ${expected}：${JSON.stringify(lease.branch)}`)
+  }
+  return out
+}
+
+const TRUNCATED = '…（已截断）'
+
+export function scrubModelText(text, { max = 1500, secrets = [] } = {}) {
+  if (text === null || text === undefined) return ''
+  let s = redact(String(text), secrets)
+  s = s.replace(/\r\n/g, '\n')
+  // 去掉除换行、制表以外的 C0 控制字符与 DEL（不用正则：规范检查不收控制字符范围）
+  let kept = ''
+  for (const ch of s) {
+    const c = ch.codePointAt(0)
+    if (c === 0x0a || c === 0x09 || (c > 0x1f && c !== 0x7f)) kept += ch
+  }
+  s = kept
+  if (s.length > max) s = s.slice(0, max) + TRUNCATED
+  return s
+}
+
+const STRICT_VERDICT_LINE = /^[ \t]*(?:[-*][ \t]*)?评审结论[ \t]*[:：][ \t]*`?(APPROVED|CHANGES_REQUESTED)`?[ \t]*$/
+
+export function verdictLineProblems(text) {
+  const out = []
+  const lines = String(text ?? '').split('\n')
+  lines.forEach((raw, i) => {
+    const line = raw.replace(/\r$/, '')
+    if (!line.includes('评审结论')) return
+    if (!STRICT_VERDICT_LINE.test(line)) out.push(`第 ${i + 1} 行的评审结论不是严格格式：${line.trim().slice(0, 120)}`)
+  })
+  if (parseVerdict(text) === null) out.push('评审结论缺失或互相矛盾（必须恰好一个 APPROVED 或 CHANGES_REQUESTED）')
+  return out
 }

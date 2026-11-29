@@ -342,3 +342,30 @@
 5. 主循环每轮包在 `try/catch` 里；配置读坏时沿用上一份好的配置（C7）。
 6. 检查点只在主工作区当前分支就是目标分支、且除 `.eng` 与生成的状态视图外没有未提交改动时保存；启动时不满足就拒绝以 `solo`/`integrator` 运行（C10）。
 7. 评审任务合入后由调度器自己跑 `collab.mjs verify-review`，并用 `parseVerdict` 取结论；两者都要成立，且报告里的“评审作者”含派工家族名，才算评审完成（P5）。
+
+### 15.8 第二轮安全复审之后增加的检查（v1.3）
+
+第二轮复审（N1–N12、Q1–Q9）里能写成纯函数的，同样放在 `safety.mjs`。
+
+- `manifestViolations({ changed = [] }) → [{ path, rule }]`：依赖与测试配置的改动，调度器一律转人工（不自动合并）。
+  - `package-manifest`：任意深度的 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`.npmrc`、`.pnpmfile.cjs`（新增、修改、删除都算）。理由：装依赖会执行生命周期脚本，依赖本身也是供应链入口。
+  - `test-config`：任意深度的 `vitest|vite|jest|playwright` 的 `.config.*` 或 `.workspace.*`（扩展名 `js`、`mjs`、`cjs`、`ts`、`mts`、`cts`），`tsconfig*.json`，`turbo.json`，`biome.json`，`biome.jsonc`，`.mocharc.*`，`.nvmrc`，`.node-version`；以及 `tools/dev/` 下的文件。理由：这些文件能让锁定测试不跑或被替换。
+  - 同一路径同一规则只报一次；一个路径可以同时命中两条规则以外的情况不存在（两条规则的文件名不重叠）。
+- `leaseShapeProblems(lease, refTask) → string[]`：总控对远端租约的形状校验，返回问题列表（空表示通过）。`lease` 不是对象时返回一条问题。逐项：
+  - `lease.task` 必须等于引用名后缀 `refTask`；任务编号与 `holder` 都要匹配 `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`，且不含 `..`、不以 `.lock` 结尾；
+  - `family` 属于第 1 节的四个家族；`tier` 属于 `strong`、`build`、`light`；`role` 属于 `test`、`implement`、`review`；
+  - `state` 缺省视为 `running`，给了就必须属于 `running`、`done`、`failed`、`quota`；
+  - `state === 'done'` 时 `branch` 必须等于 `agent/<holder>/<task>`，`headSha` 必须是 40 位小写十六进制；其他状态下给了 `branch` 也必须等于它。
+- `scrubModelText(text, { max = 1500, secrets = [] } = {}) → string`：模型写的文本（result 摘要、问题、交接）进日志、租约、eng 备注、看板之前都经它：先 `redact(text, secrets)`；再去掉除换行、制表以外的控制字符（`\r\n` 变 `\n`，单独的 `\r` 去掉）；超过 `max` 个字符时截到 `max` 并在末尾加 `…（已截断）`。`null`/`undefined` 返回 `''`，非字符串按 `String()`。
+- `verdictLineProblems(text) → string[]`：评审报告里所有含“评审结论”的行，都必须是 `parseVerdict` 认可的严格结论行，否则每行报一条问题（带行号，从 1 起）；`parseVerdict(text)` 为 `null` 时另报一条。返回空列表才算结论可信（Q6：防止一行不严格的 CHANGES_REQUESTED 被另一行严格的 APPROVED 盖过）。模板原行也算不严格的行。
+
+CLI 侧（不单测，端到端验证）对应的不变式补到 15.7 之后：
+
+8. 路径与依赖检查通过后才装依赖，装依赖一律 `--ignore-scripts`，并经 `runSupervised` 限时（N3、Q5）。
+9. 记下检查通过的提交 `vettedSha`；门禁结束后 HEAD 必须仍是它、工作区必须干净；合并的是 `vettedSha` 本身（N1）。
+10. 实现角色：有 `testsSha` 时 HEAD 必须包含它（或它已在目标分支里），取不到就失败、不退回目标分支；锁定清单从 `testsSha`（或目标分支）的树里读，不从工位树里读（N5）。
+11. 总控只接受自己最近发布过的看板上的任务；用自己的历史重算角色，用路由硬规则核对家族与档位；评审报告的“评审作者”必须等于租约家族、“实现作者”必须等于历史里的实现家族（N2）。
+12. 合并后的记账与检查点都在合并锁里做；合并阶段的重排队计数，连续 3 次按失败处理（N9）；已合并但没登记交叉评审的任务每轮补登（Q8）。
+13. 工位跑完后，调度器替它提交工作区里未提交的改动（排除 `.conductor/` 与状态文件），这样不能自己提交的命令行也能交活（Q1）。
+14. 每次运行前后核对主工作区的调度配置、`.git/hooks`、`.git/config` 的指纹，有变化就写 STOP、登记阻塞、停止合并（N7 的绊线；真正的隔离要靠操作系统层面的沙盒与独立用户）。
+15. 远端目标分支默认不自动跟进（`integration.syncFromRemote` 默认 false，N11）；调度器自己调 git 一律关掉钩子与 fsmonitor（N6）。
