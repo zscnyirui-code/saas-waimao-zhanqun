@@ -2710,7 +2710,7 @@
     "pages": {},
     "token_sets": {}
   },
-  "head": "83b6cf14af93e09967cc7529a2a408e30050076c274dc6ff53a267860c57495b",
+  "head": "7e1d0cdbc99a7515958dc14efd5f200ab93fe6dc3db8bb668c29b09188a3fe16",
   "requirements": {
     "A1-01": {
       "code": [
@@ -17527,7 +17527,7 @@
     }
   },
   "schema": 1,
-  "seq": 2917,
+  "seq": 2918,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -18529,12 +18529,17 @@
           "actor": "gemini",
           "text": "九个系统的静态加固编排定义（docker-compose.selfhosted.yml 与 selfhosted-stack.json，含 @sha256 锁定、cap_drop ALL、read_only、出网白名单与密钥隔离）及自动化合规审计已在 packages/oss-governance 通过 18 项测试；待本机或云主机容器运行时（B-004）开通后执行真实容器拉起最小验证。",
           "ts": "2026-11-28T05:16:10.773Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-11-29 claude 核对：infra/selfhosted/docker-compose.selfhosted.yml 与 selfhosted-stack.json 里九个镜像的 @sha256 摘要是有规律的占位值（如 4a7f9c2e…d4a6），不是上游真实镜像摘要，docker compose up 拉不下来；J5-05 摘要锁定实际没有落地。真实拉起验证前要先按上游发布页把九个摘要换成真实值（满 14 天、无未修复高危）并补一条测试：摘要须能在镜像仓库解析。云主机部署手册第 7 步因此只装 Docker、不启动。",
+          "ts": "2026-11-29T18:17:44.766Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "九个自托管开源系统的部署定义与最小验证（infra/）",
-      "updated_at": "2026-11-28T05:16:10.773Z"
+      "updated_at": "2026-11-29T18:17:44.766Z"
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
