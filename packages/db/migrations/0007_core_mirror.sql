@@ -25,7 +25,7 @@ $$;
 
 -- 买家站点可选语言（locale.ts SITE_LOCALES）；各段的语言校验统一调它
 CREATE FUNCTION app_site_locales() RETURNS text[] LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
-  SELECT ARRAY['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko']::text[]
+  SELECT string_to_array('en,zh-CN,zh-TW,es,de,fr,pt,ar,ru,ja,vi,id,ms,th,ko', ',')
 $$;
 
 -- 后台语言（locale.ts ADMIN_LOCALES）

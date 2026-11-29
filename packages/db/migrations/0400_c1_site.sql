@@ -50,7 +50,7 @@ END $$;
 
 ALTER TABLE site
   ADD CONSTRAINT site_locales_check
-    CHECK (locales <@ ARRAY['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko']::text[]),
+    CHECK (locales <@ app_site_locales()),
   ADD CONSTRAINT site_locales_not_empty CHECK (cardinality(locales) >= 1),
   ADD CONSTRAINT site_locales_distinct CHECK (c_text_array_distinct(locales));
 -- 基线的 CHECK (default_locale = ANY (locales)) 保留：默认语言必须是已开的语言之一。
@@ -147,3 +147,7 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('component_registry', 'PLATFORM', 'C1', false, false, '组件登记，部署时从代码同步，商户只读');
 UPDATE table_registry SET note = '商户只能写语言与站点设置；状态、当前版本指针归平台（0400）' WHERE table_name = 'site';
 UPDATE table_registry SET note = '已废弃（0400）：由 page 与 page_version 取代，保留不删' WHERE table_name = 'site_spec_version';
+
+
+-- ---------- R-108：site.status 废弃不删，站点状态以 tenant.site_status 为准 ----------
+COMMENT ON COLUMN site.status IS '废弃（R-108）：站点状态统一看 tenant.site_status；本列保留但不再读写';

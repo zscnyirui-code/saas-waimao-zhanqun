@@ -42,6 +42,15 @@ UPDATE site_release SET status = 'LIVE', published_at = now()
 UPDATE site SET current_release_id = 'aaaaaaaa-9999-0000-0000-000000000001' WHERE id = 'aaaaaaaa-3333-0000-0000-000000000001';
 UPDATE site SET current_release_id = 'bbbbbbbb-9999-0000-0000-000000000001' WHERE id = 'bbbbbbbb-3333-0000-0000-000000000002';
 -- 自有域名：A 的 www 与根域已生效；old 从没生效；gone 生效过但已解绑。B 的 www 已生效
+-- R-062：T0 不能绑自有域名；夹具租户先升到 T1（造数时关掉租户触发器）
+RESET ROLE;
+ALTER TABLE tenant DISABLE TRIGGER USER;
+SET ROLE app_platform;
+UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now(), free_limit_custom_domains = 10, site_status = 'NORMAL'
+ WHERE id IN ('aaaaaaaa-0000-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002');
+RESET ROLE;
+ALTER TABLE tenant ENABLE TRIGGER USER;
+SET ROLE app_platform;
 INSERT INTO site_domain (id, tenant_id, site_id, hostname, is_primary) VALUES
  ('aaaaaaaa-dddd-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-3333-0000-0000-000000000001','www.pump.example', true),
  ('aaaaaaaa-dddd-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-3333-0000-0000-000000000001','pump.example', false),

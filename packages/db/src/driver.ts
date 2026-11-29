@@ -311,7 +311,21 @@ export const SESSION_SETTINGS_SQL = `(SELECT coalesce(string_agg(name || '=' || 
  *   app.tenant_id、app.user_id、app.staff_id、app.access_reason  带上下文的事务开头由 client.ts 设置
  *   app.buyer_token  买家凭链接查看报价：业务代码在事务里 set_config('app.buyer_token', 令牌, true)，0610 的策略按它的哈希放行
  */
-export const APP_KEYS = ['app.tenant_id', 'app.user_id', 'app.staff_id', 'app.access_reason', 'app.buyer_token'] as const
+export const APP_KEYS = [
+  'app.tenant_id',
+  'app.user_id',
+  'app.staff_id',
+  'app.access_reason',
+  'app.buyer_token',
+  'app.initiator',
+  'app.lookup_hash',
+  'app.lookup_email',
+  'app.lookup_phone',
+  'app.lookup_idp_subject',
+  'app.request_id',
+  'app.session_id',
+  'app.staff_action_id',
+] as const
 /**
  * 只在事务内使用、事务结束即失效、不经过带上下文的事务的 app.* 键：残留检查管不到它们，也不需要管。
  *   app.migration_token  迁移器自己的暗号（migrations.ts）：同一次 exec 的 BEGIN…COMMIT 里以 set_config(…, true) 设下、

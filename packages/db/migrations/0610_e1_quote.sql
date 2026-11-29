@@ -97,8 +97,6 @@ CREATE TABLE quote (
   accepted_at        timestamptz,
   expired_at         timestamptz,
   revised_at         timestamptz,
-  buyer_comment      text CHECK (length(buyer_comment) <= 2000),     -- 买家在查看页留的言（E1-06）
-  buyer_commented_at timestamptz,
   pii_purge_after    date NOT NULL DEFAULT ((now() AT TIME ZONE 'UTC') + interval '12 months')::date,
   created_by         uuid REFERENCES user_account(id),              -- AI 预填的草稿为空
   created_at         timestamptz NOT NULL DEFAULT now(),
@@ -117,8 +115,7 @@ CREATE TABLE quote (
   CONSTRAINT quote_accepted_shape CHECK ((status = 'ACCEPTED') = (accepted_at IS NOT NULL)),
   CONSTRAINT quote_expired_shape CHECK ((status = 'EXPIRED') = (expired_at IS NOT NULL)),
   CONSTRAINT quote_revised_shape CHECK ((status = 'REVISED') = (revised_at IS NOT NULL)),
-  CONSTRAINT quote_incoterm_place_needs_term CHECK (incoterm_place IS NULL OR incoterm IS NOT NULL),
-  CONSTRAINT quote_comment_has_time CHECK (buyer_comment IS NULL OR buyer_commented_at IS NOT NULL)
+  CONSTRAINT quote_incoterm_place_needs_term CHECK (incoterm_place IS NULL OR incoterm IS NOT NULL)
 );
 -- 同一份单据：买家看得到的版本同时只有一个；进行中的修订草稿同时只有一个；一个令牌只指向一个买家看得到的版本
 CREATE UNIQUE INDEX quote_one_visible_version ON quote (tenant_id, kind, number_year, number_seq)
@@ -140,7 +137,6 @@ COMMENT ON COLUMN quote.total_minor IS '各行合计（quote_line.amount_minor�
 COMMENT ON COLUMN quote.public_token_hash IS '买家查看链接里令牌的 SHA-256（令牌本身不存）。新版本沿用上一版的令牌，所以链接永远指向最新版（E1-07）；换一个或清空就作废旧链接';
 COMMENT ON COLUMN quote.prefill_sources IS 'E1-03 AI 预填时逐项的取值来源（字段 → 来源：询盘条目、阶梯价、事实、人工），没有依据的字段留空不填';
 COMMENT ON COLUMN quote.payout_account_id IS 'E1-08 形式发票上的收款账户：只能选已锁定（冷静期已过、在用）的账户，发送时核对';
-COMMENT ON COLUMN quote.buyer_comment IS 'PII：买家在查看页留的言，可能含个人信息；到 pii_purge_after 由平台的保留期任务置空';
 COMMENT ON COLUMN quote.pii_purge_after IS '清理依据：到期由保留期任务把买家留言等个人数据置空（单据本身是交易记录，按财务记录的期限保留）。默认 12 个月（§5.5 正常询盘与客户）';
 COMMENT ON COLUMN quote.inquiry_id IS 'E1-01 关联的询盘：D 域 inquiry (tenant_id, id)，外键由集成迁移加（ON DELETE SET NULL (inquiry_id)）';
 COMMENT ON COLUMN quote.contact_id IS 'E1-01 关联的客户：D 域 contact (tenant_id, id)，外键由集成迁移加（ON DELETE SET NULL (contact_id)）';
@@ -156,11 +152,11 @@ DECLARE
   v_unpriced  int;
   v_year      smallint;
   -- 买家能动的列，以及由下面的流转来盖的时间
-  buyer_cols  text[] := ARRAY['status', 'buyer_comment', 'buyer_commented_at', 'last_viewed_at', 'first_viewed_at', 'accepted_at',
+  buyer_cols  text[] := ARRAY['status', 'last_viewed_at', 'first_viewed_at', 'accepted_at',
                               'updated_at', 'number'];
   -- 已发出的版本里还能变的列：状态与流转时间、买家链接、清理日期、被删除时置空的询盘与联系人、平台抹掉的买家留言
   frozen_skip text[] := ARRAY['status', 'expired_at', 'revised_at', 'public_token_hash', 'pii_purge_after', 'inquiry_id',
-                              'contact_id', 'buyer_comment', 'updated_at', 'number'];
+                              'contact_id', 'updated_at', 'number'];
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.status <> 'DRAFT' THEN
@@ -172,7 +168,7 @@ BEGIN
     END IF;
     -- 后台会话里的人要有“创建报价”的角色（packages/core 的 quote.create：所有者、管理员、业务、财务）
     IF current_user = 'app_user' AND app_user_id() IS NOT NULL THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'ADMIN', 'SALES', 'FINANCE'], '创建报价');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['quote.create'], '创建报价');
     END IF;
     NEW.number_year := NULL;
     NEW.number_seq := NULL;
@@ -201,8 +197,6 @@ BEGIN
     NEW.accepted_at := NULL;
     NEW.expired_at := NULL;
     NEW.revised_at := NULL;
-    NEW.buyer_comment := NULL;
-    NEW.buyer_commented_at := NULL;
     NEW.total_minor := 0;
     NEW.created_at := now();
     RETURN NEW;
@@ -221,7 +215,6 @@ BEGIN
     END IF;
     NEW.first_viewed_at := OLD.first_viewed_at;
     NEW.accepted_at := OLD.accepted_at;
-    NEW.buyer_commented_at := OLD.buyer_commented_at;
     NEW.last_viewed_at := now();
     -- 买家对已发送的报价有任何动作，都至少算“已查看”
     IF OLD.status = 'SENT' AND NEW.status = 'SENT' THEN
@@ -239,21 +232,14 @@ BEGIN
         NEW.accepted_at := now();
       END IF;
     END IF;
-    IF NEW.buyer_comment IS DISTINCT FROM OLD.buyer_comment THEN
-      IF NEW.buyer_comment IS NULL OR btrim(NEW.buyer_comment) = '' THEN
-        RAISE EXCEPTION '留言不能为空';
-      END IF;
-      NEW.buyer_commented_at := now();
-    END IF;
     RETURN NEW;
   END IF;
 
   -- ---- 商户与平台 ----
   -- 买家留下的痕迹只能由买家写；平台只能按保留期把买家留言置空
-  IF ROW(NEW.first_viewed_at, NEW.last_viewed_at, NEW.accepted_at, NEW.buyer_commented_at)
-     IS DISTINCT FROM ROW(OLD.first_viewed_at, OLD.last_viewed_at, OLD.accepted_at, OLD.buyer_commented_at)
-     OR (NEW.buyer_comment IS DISTINCT FROM OLD.buyer_comment AND NOT (is_platform AND NEW.buyer_comment IS NULL)) THEN
-    RAISE EXCEPTION '买家的查看、接受与留言只能由买家写（平台只能按保留期把留言置空）' USING ERRCODE = '42501';
+  IF ROW(NEW.first_viewed_at, NEW.last_viewed_at, NEW.accepted_at)
+     IS DISTINCT FROM ROW(OLD.first_viewed_at, OLD.last_viewed_at, OLD.accepted_at) THEN
+    RAISE EXCEPTION '买家的查看与接受只能由买家写' USING ERRCODE = '42501';
   END IF;
   IF NEW.status IS DISTINCT FROM OLD.status AND NEW.status IN ('VIEWED', 'ACCEPTED') THEN
     RAISE EXCEPTION '已查看、已接受只能由买家推动' USING ERRCODE = '42501';
@@ -289,7 +275,7 @@ BEGIN
     IF is_platform THEN
       RAISE EXCEPTION '报价只能由商户里有报价权限的成员批准并发送' USING ERRCODE = '42501';
     END IF;
-    PERFORM e_require_member(NEW.tenant_id, NEW.approved_by, ARRAY['OWNER', 'ADMIN', 'SALES'], '批准并发送报价');
+    PERFORM e_require_member(NEW.tenant_id, NEW.approved_by, ARRAY['quote.send'], '批准并发送报价');
     SELECT count(*), count(*) FILTER (WHERE l.unit_price_minor IS NULL) INTO v_lines, v_unpriced
     FROM quote_line l WHERE l.tenant_id = NEW.tenant_id AND l.quote_id = NEW.id;
     IF v_lines = 0 THEN
@@ -328,7 +314,7 @@ BEGIN
     IF is_platform THEN
       RAISE EXCEPTION '修订报价要由商户成员本人操作' USING ERRCODE = '42501';
     END IF;
-    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'ADMIN', 'SALES', 'FINANCE'], '修订报价');
+    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['quote.create'], '修订报价');
     IF NOT EXISTS (SELECT 1 FROM quote q WHERE q.tenant_id = NEW.tenant_id AND q.revises_quote_id = NEW.id) THEN
       RAISE EXCEPTION '标为已修订之前要先建好新版本（E1-07）';
     END IF;
@@ -371,9 +357,9 @@ CREATE POLICY buyer_respond ON quote FOR UPDATE TO app_public
          AND (status = 'ACCEPTED' OR (status IN ('SENT', 'VIEWED') AND valid_until > now())))
   WITH CHECK (tenant_id = app_tenant_id() AND public_token_hash = e_buyer_token_hash() AND status IN ('VIEWED', 'ACCEPTED'));
 GRANT SELECT (id, tenant_id, kind, number, revision, status, locale, currency, total_minor, valid_until, sent_at,
-              first_viewed_at, last_viewed_at, accepted_at, buyer_comment, buyer_commented_at)
+              first_viewed_at, last_viewed_at, accepted_at)
   ON quote TO app_public;
-GRANT UPDATE (status, buyer_comment, last_viewed_at) ON quote TO app_public;
+GRANT UPDATE (status, last_viewed_at) ON quote TO app_public;
 
 -- ---------- 3. quote_line ----------
 CREATE TABLE quote_line (
@@ -672,3 +658,34 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('quote_line', 'TENANT', 'E1', false, false, '行项目：合计由生成列精确复算；只有草稿能改'),
   ('quote_version', 'TENANT', 'E1', false, true, '发出版本：写入后任何角色不能改；随报价删除。买家端凭报价的令牌按列读'),
   ('order_lite', 'TENANT', 'E1', false, false, '从已接受的报价转成的订单与跟踪；商户不能删');
+
+
+-- ---------- R-123：quote 的 (tenant_id, id, payout_account_id) 唯一约束（payment_request 三列外键的目标） ----------
+ALTER TABLE quote ADD CONSTRAINT quote_tenant_id_id_payout_account_id_key UNIQUE (tenant_id, id, payout_account_id);
+
+
+-- ---------- R-128：报价留言独立成表（TENANT，E1；买家端可写） ----------
+CREATE TABLE quote_comment (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id   uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
+  quote_id    uuid NOT NULL,
+  body        text NOT NULL CHECK (length(btrim(body)) BETWEEN 1 AND 2000),
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id),
+  FOREIGN KEY (tenant_id, quote_id) REFERENCES quote (tenant_id, id) ON DELETE CASCADE
+);
+ALTER TABLE quote_comment ENABLE ROW LEVEL SECURITY;
+ALTER TABLE quote_comment FORCE ROW LEVEL SECURITY;
+CREATE POLICY platform_all ON quote_comment TO app_platform USING (true) WITH CHECK (true);
+CREATE POLICY tenant_rows ON quote_comment TO app_user USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+CREATE POLICY buyer_insert ON quote_comment FOR INSERT TO app_public WITH CHECK (tenant_id = app_tenant_id());
+CREATE POLICY buyer_read ON quote_comment FOR SELECT TO app_public USING (tenant_id = app_tenant_id());
+GRANT SELECT, INSERT, DELETE ON quote_comment TO app_platform;
+GRANT SELECT, INSERT ON quote_comment TO app_user;
+REVOKE ALL ON quote_comment FROM app_public;
+GRANT SELECT ON quote_comment TO app_public;
+GRANT INSERT (tenant_id, quote_id, body) ON quote_comment TO app_public;
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('quote_comment', 'TENANT', 'E1', false, true, 'R-128 报价留言：买家按列插入 tenant_id/quote_id/body，不能改不能删');
+COMMENT ON TABLE quote_comment IS 'E1 报价查看页的买家留言（R-128）：从 quote 拆出来，买家只能插入；平台只能按保留期删除、不能改写';
+REVOKE UPDATE ON quote_comment FROM app_platform;

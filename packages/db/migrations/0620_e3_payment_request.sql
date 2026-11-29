@@ -113,7 +113,7 @@ BEGIN
     END IF;
     -- 后台会话里的人要有“创建收款请求”的角色（packages/core 的 payment_request.create：所有者、管理员、业务、财务）
     IF current_user = 'app_user' AND app_user_id() IS NOT NULL THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'ADMIN', 'SALES', 'FINANCE'], '生成付款计划');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['payment_request.create'], '生成付款计划');
     END IF;
     IF NOT EXISTS (SELECT 1 FROM quote q WHERE q.tenant_id = NEW.tenant_id AND q.id = NEW.quote_id AND q.status IN ('SENT', 'VIEWED', 'ACCEPTED')) THEN
       RAISE EXCEPTION '只能由已发出且仍有效的报价或形式发票生成付款计划（E3-01）';
@@ -254,7 +254,7 @@ BEGIN
     END IF;
     -- 后台会话里的人要有“创建收款请求”的角色（packages/core 的 payment_request.create：所有者、管理员、业务、财务）
     IF current_user = 'app_user' AND app_user_id() IS NOT NULL THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'ADMIN', 'SALES', 'FINANCE'], '创建收款请求');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['payment_request.create'], '创建收款请求');
     END IF;
     IF NEW.expires_at <= now() THEN
       RAISE EXCEPTION '到期时间要晚于现在（E3-03）';
@@ -389,7 +389,7 @@ BEGIN
     IF NEW.status = 'SUCCEEDED' THEN
       IF NEW.reconciled_by IS NOT NULL THEN
         -- E3-09、R-005：商户标记已收要所有者或财务本人，并填备注（备注与核销人成对，见约束）
-        PERFORM e_require_member(NEW.tenant_id, NEW.reconciled_by, ARRAY['OWNER', 'FINANCE'], '核销收款');
+        PERFORM e_require_member(NEW.tenant_id, NEW.reconciled_by, ARRAY['payment.reconcile'], '核销收款');
       ELSIF NEW.bank_txn_ref IS NOT NULL AND NEW.method = 'BANK_TRANSFER' THEN
         -- E3-09：按金额与附言自动匹配到流水（接了 Airwallex 的商户），由平台的对账任务写
         IF NOT is_platform THEN
@@ -594,7 +594,7 @@ BEGIN
     RAISE EXCEPTION '水单不允许从 % 变成 %', OLD.status, NEW.status;
   END IF;
   -- 审核水单就是核销的一部分：所有者或财务本人（R-005）
-  PERFORM e_require_member(NEW.tenant_id, NEW.reviewed_by, ARRAY['OWNER', 'FINANCE'], '审核水单');
+  PERFORM e_require_member(NEW.tenant_id, NEW.reviewed_by, ARRAY['payment.reconcile'], '审核水单');
   NEW.reviewed_at := now();
   RETURN NEW;
 END $$;
@@ -620,3 +620,21 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('payment_request', 'TENANT', 'E3', false, true, '收款请求（paymentRequestMachine）：回调推动、人工核销、平台复核；商户不能删。买家端凭报价令牌按列读，状态与复核限定'),
   ('payment_event', 'TENANT', 'E3', true, false, '支付事件：只增不改；(tenant_id, provider, provider_event_id) 唯一防重放；载荷拒收卡号与个人信息；不随租户级联删除；商户只读'),
   ('bank_transfer_claim', 'TENANT', 'E3', false, true, '水单与付款凭证：不推动收款状态；所有者或财务审核。买家端只能按列 INSERT（策略限定租户、待付、令牌可见），读不到');
+
+
+-- ---------- R-126：每租户收款限额（TENANT，E3；平台写、商户只读） ----------
+CREATE TABLE payment_limit (
+  tenant_id              uuid PRIMARY KEY REFERENCES tenant(id) ON DELETE CASCADE,
+  basis                  text NOT NULL DEFAULT 'NEW_MERCHANT' CHECK (basis IN ('NEW_MERCHANT', 'HISTORY', 'STAFF_OVERRIDE')),
+  single_max_usd_minor   bigint NOT NULL DEFAULT 0 CHECK (single_max_usd_minor >= 0),
+  daily_max_usd_minor    bigint NOT NULL DEFAULT 0 CHECK (daily_max_usd_minor >= 0),
+  staff_action_id        uuid,
+  collection_paused_at   timestamptz,
+  pause_reason           text,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  updated_at             timestamptz NOT NULL DEFAULT now()
+);
+SELECT app_secure_tenant_table('payment_limit', 'SELECT');
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('payment_limit', 'TENANT', 'E3', false, false, 'R-126 每租户一行收款限额：美元最小单位，basis NEW_MERCHANT/HISTORY/STAFF_OVERRIDE；平台写商户只读');
+COMMENT ON TABLE payment_limit IS 'E3 收款限额（R-126）：每租户一行，平台写，商户只读';

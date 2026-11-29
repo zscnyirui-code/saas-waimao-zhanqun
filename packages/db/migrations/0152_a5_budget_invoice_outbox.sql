@@ -117,3 +117,20 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('invoice_ref', 'TENANT', 'A5', false, false, '发票与收据的引用；商户只读；财务记录，不随租户级联删除'),
   ('billing_customer_map', 'TENANT', 'A5', false, false, '租户与计费系统客户的对应、对平结果；商户只读'),
   ('usage_event_outbox', 'TENANT', 'A5', false, false, '用量事件发件箱；商户侧只能写入待发的');
+
+
+-- ---------- R-075：计费控制表（PLATFORM，A5） ----------
+CREATE TABLE billing_control (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  control_key   text NOT NULL UNIQUE CHECK (control_key ~ '^[a-z][a-z0-9_]{1,63}$'),
+  enabled       boolean NOT NULL DEFAULT false,
+  threshold_micros bigint CHECK (threshold_micros IS NULL OR threshold_micros >= 0),
+  note          text,
+  updated_by    uuid,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+SELECT app_secure_platform_table('billing_control');
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('billing_control', 'PLATFORM', 'A5', false, false, 'R-075 计费控制：平台维护的闸门与阈值；商户不可见');
+COMMENT ON TABLE billing_control IS 'A5 计费控制（R-075）：平台维护的开关与阈值';

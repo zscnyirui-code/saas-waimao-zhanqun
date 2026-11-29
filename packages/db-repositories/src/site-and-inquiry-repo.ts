@@ -19,7 +19,7 @@ export function createSiteAndInquiryRepositories(
     const schemaVersion =
       typeof input.specJson.schemaVersion === 'string' && input.specJson.schemaVersion.trim().length > 0 ? input.specJson.schemaVersion.trim() : '1.0'
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const siteRes = await tx.query<{ id: string }>(
         `INSERT INTO site (tenant_id, default_locale, locales, status)
          VALUES ($1::uuid, $2, $3::text[], 'DRAFT')
@@ -125,7 +125,7 @@ export function createSiteAndInquiryRepositories(
     const externalRef = assertNonEmptyText(input.externalRef, 'externalRef')
     const message = assertNonEmptyText(input.message, 'message')
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const insertRes = await tx.query<SqlInquiryRow>(
         `INSERT INTO inquiry (tenant_id, channel, external_ref, buyer_name, buyer_email, buyer_country, message)
          VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)
@@ -165,7 +165,7 @@ export function createSiteAndInquiryRepositories(
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
 
-    return db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlInquiryRow>(
         `SELECT ${INQUIRY_SELECT_COLUMNS}
          FROM inquiry

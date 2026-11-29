@@ -124,7 +124,8 @@ DECLARE
   today date := (now() AT TIME ZONE 'UTC')::date;
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF NEW.pii_purge_after IS NULL THEN
+    -- R-056：商户/买家插入时给的清理日期一律忽略；平台程序可以按租户设置写
+    IF current_user <> 'app_platform' OR NEW.pii_purge_after IS NULL THEN
       NEW.pii_purge_after := CASE
         WHEN NEW.status = 'SPAM' OR NEW.is_test THEN today + 30
         ELSE ((NEW.received_at AT TIME ZONE 'UTC') + interval '12 months')::date
@@ -146,7 +147,11 @@ BEGIN
   -- 状态进出“垃圾”时，这条语句没有自己指定清理日期的，由这里改写
   IF NEW.status IS DISTINCT FROM OLD.status AND NEW.pii_purge_after IS NOT DISTINCT FROM OLD.pii_purge_after THEN
     IF NEW.status = 'SPAM' THEN
-      NEW.pii_purge_after := today + 30;
+      -- R-120：挂着报价的询盘标成垃圾时不缩短清理日期（报价要按正常保留期）
+      IF to_regclass('public.quote') IS NULL OR NOT EXISTS (
+           SELECT 1 FROM quote q WHERE q.tenant_id = NEW.tenant_id AND q.inquiry_id = NEW.id) THEN
+        NEW.pii_purge_after := today + 30;
+      END IF;
     ELSIF OLD.status = 'SPAM' THEN
       NEW.pii_purge_after := greatest(((NEW.received_at AT TIME ZONE 'UTC') + interval '12 months')::date, today + 30);
     END IF;

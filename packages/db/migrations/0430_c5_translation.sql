@@ -15,9 +15,9 @@ CREATE TABLE translation_status (
   tenant_id         uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
   page_id           uuid NOT NULL,
   locale            text NOT NULL
-                    CHECK (locale IN ('en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko')),
+                    CHECK (locale = ANY (app_site_locales())),
   source_locale     text NOT NULL
-                    CHECK (source_locale IN ('en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko')),
+                    CHECK (source_locale = ANY (app_site_locales())),
   status            text NOT NULL CHECK (status IN ('UP_TO_DATE', 'STALE', 'MANUAL_LOCKED')),
   source_version_id uuid,
   created_at        timestamptz NOT NULL DEFAULT now(),

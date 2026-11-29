@@ -39,7 +39,7 @@ export function createFactRepositories(
     const storageKey = assertNonEmptyText(input.storageKey, 'storageKey')
     const kind = inferSourceFileKind(mimeType, fileName)
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string }>(
         `INSERT INTO source_file (tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, uploaded_by)
          VALUES ($1::uuid, $2, $3, $4, $5::bigint, $6, $7, $8::uuid)
@@ -66,7 +66,7 @@ export function createFactRepositories(
     const validUntil = assertOptionalDateString(input.validUntil, 'validUntil')
     const unit = 'unit' in validatedValue ? (validatedValue.unit ?? null) : null
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlFactRow>(
         `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, source_file_id, status, valid_until)
          VALUES ($1::uuid, $2, $3::uuid, $4, $5::jsonb, $6, $7, $8::uuid, 'DRAFT', $9::date)
@@ -91,7 +91,7 @@ export function createFactRepositories(
     }
     const actorUserId = assertUuidInput(input.actor.id, 'actor.id')
 
-    return db.asTenant({ tenantId, userId: actorUserId }, async (tx) => {
+    return db.asTenant({ tenantId, userId: actorUserId, actor: actorUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const existingRes = await tx.query<SqlFactRow>(
         `SELECT ${FACT_SELECT_COLUMNS}
          FROM fact
@@ -175,7 +175,7 @@ export function createFactRepositories(
         const out = new Map<string, FactRecord>()
         if (validIds.length === 0) return out
 
-        const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+        const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           const res = await tx.query<SqlFactRow>(
             `SELECT ${FACT_SELECT_COLUMNS}
              FROM fact
@@ -198,7 +198,7 @@ export function createFactRepositories(
         }
         const normalizedSubjectId = subjectId === null ? null : subjectId.toLowerCase()
 
-        const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+        const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           const res = await tx.query<SqlFactRow>(
             `SELECT ${FACT_SELECT_COLUMNS}
              FROM fact
@@ -231,7 +231,7 @@ export function createFactRepositories(
         }
         const specVersionId = assertUuidInput(consumer.id, 'consumer.id')
 
-        await db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+        await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           await tx.query('DELETE FROM fact_usage WHERE spec_version_id = $1::uuid', [specVersionId])
 
           for (const ref of refs) {

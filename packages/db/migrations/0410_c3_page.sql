@@ -30,7 +30,7 @@ CREATE FUNCTION c_page_route_ok(route text, page_type text) RETURNS boolean LANG
     WHEN route !~ '^(/([a-z0-9]+(-[a-z0-9]+)*|:slug))+$' THEN false
     -- 保留前缀 /_api、/_assets、/_next 含下划线，上面那条已经拦下；/cdn-cgi 要单独拦
     WHEN route = '/cdn-cgi' OR route LIKE '/cdn-cgi/%' THEN false
-    WHEN split_part(route, '/', 2) IN ('en', 'zh-cn', 'zh-tw', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko') THEN false
+    WHEN lower(split_part(route, '/', 2)) = ANY (SELECT lower(x) FROM unnest(app_site_locales()) AS x) THEN false
     WHEN page_type IN ('CATEGORY', 'PRODUCT', 'ARTICLE') THEN route ~ '^(/[a-z0-9]+(-[a-z0-9]+)*)*/:slug$'
     ELSE strpos(route, ':slug') = 0
   END
@@ -74,7 +74,7 @@ CREATE TABLE page (
   FOREIGN KEY (tenant_id, site_id) REFERENCES site (tenant_id, id) ON DELETE CASCADE,
   CONSTRAINT page_route_check CHECK (c_page_route_ok(route, page_type)),
   CONSTRAINT page_draft_document_check
-    CHECK (c_page_document_ok(draft_data, ARRAY['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko']::text[]))
+    CHECK (c_page_document_ok(draft_data, app_site_locales()))
 );
 -- 一个站点只能有一个的页面（SINGLETON_PAGE_TYPES：除 LEGAL、CUSTOM 以外的类型）
 CREATE UNIQUE INDEX page_singleton_type ON page (site_id, page_type)
@@ -133,7 +133,7 @@ CREATE TABLE page_version (
   UNIQUE (page_id, version),
   FOREIGN KEY (tenant_id, page_id) REFERENCES page (tenant_id, id) ON DELETE CASCADE,
   CONSTRAINT page_version_document_check
-    CHECK (c_page_document_ok(data, ARRAY['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko']::text[])),
+    CHECK (c_page_document_ok(data, app_site_locales())),
   CHECK (author_type <> 'USER' OR author_id IS NOT NULL)
 );
 CREATE INDEX page_version_history ON page_version (tenant_id, page_id, version DESC);

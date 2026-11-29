@@ -104,7 +104,7 @@ BEGIN
   RAISE NOTICE 'ok 3a: 商户改不了信任等级、站点状态、租户状态、核验时间、免费上限、子域名、所在国';
 
   UPDATE tenant SET display_name_zh = '越南灯具厂（新）', legal_name = 'Lamp Vietnam Co., Ltd.', admin_locales = ARRAY['zh-CN','en','vi'],
-                    industry_pack = 'lighting', industry_pack_version = '1.1', sales_sees_own_inquiries_only = true;
+                    industry_pack = 'lighting', industry_pack_version = '1.0', sales_sees_own_inquiries_only = true;
   GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'profile update touched % rows', n USING ERRCODE='T0001'; END IF;
   RAISE NOTICE 'ok 3b: 商户可以改自己租户的资料列，而且只改到自己这一行';

@@ -309,6 +309,16 @@ DO $$ BEGIN
 END $$;
 
 -- ---------- 5. 对 AI 结果的反馈 ----------
+-- 0950 的 feedback -> model_call 组合外键：先造一次模型调用的父行
+RESET ROLE;
+SET ROLE app_platform;
+INSERT INTO model_endpoint (id, key, provider, model, base_url, hosting, data_region) VALUES
+ ('dddddddd-1817-0000-0000-000000000001', 'frz14-a7-feedback', 'deepseek', 'deepseek-v4', 'https://api.deepseek.example', 'VENDOR', 'SG');
+INSERT INTO model_call (id, tenant_id, endpoint_id, task_key, data_level, prompt_version, status)
+VALUES ('dddddddd-1818-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001',
+        'dddddddd-1817-0000-0000-000000000001', 'site.patch', 'PUBLIC', 'site.patch@1', 'OK');
+RESET ROLE;
+SET ROLE app_user;
 INSERT INTO feedback (tenant_id, user_id, task_key, model_call_id, subject_type, subject_id, reason, comment) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001','site.patch','dddddddd-1818-0000-0000-000000000001','PAGE_VERSION','dddddddd-1919-0000-0000-000000000001','OFF_BRAND','太像广告了');
 DO $$

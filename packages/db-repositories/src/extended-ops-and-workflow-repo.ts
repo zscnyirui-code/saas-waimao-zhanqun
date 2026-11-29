@@ -82,7 +82,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const actorId = input.actorId === undefined || input.actorId === null ? null : assertUuidInput(input.actorId, 'actorId')
     const userId = input.actorType === 'USER' && actorId !== null ? actorId : null
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string; type: string }>(
         `INSERT INTO inquiry_event (tenant_id, inquiry_id, type, actor_type, actor_id, payload, created_at)
          VALUES (
@@ -118,7 +118,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validInquiryId = assertUuidInput(inquiryId, 'inquiryId')
 
-    return db.asTenant({ tenantId: validTenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string; type: string; payload: unknown }>(
         `SELECT id, type, payload
          FROM inquiry_event
@@ -139,7 +139,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const userId = assertUuidInput(input.userId, 'userId')
     const address = assertNonEmptyText(input.address, 'address')
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string; channel: string; address: string }>(
         `INSERT INTO notification_binding (tenant_id, user_id, channel, address)
          VALUES ($1::uuid, $2::uuid, $3, $4)
@@ -166,7 +166,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const templateKey = assertNonEmptyText(input.templateKey, 'templateKey')
     const dedupeKey = assertNonEmptyText(input.dedupeKey, 'dedupeKey')
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const insertRes = await tx.query<{ id: string }>(
         `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key)
          VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6)
@@ -269,7 +269,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
   const getTenantOnboardingFromDb: ExtendedPgRepositories['getTenantOnboardingFromDb'] = async (tenantId) => {
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
 
-    return db.asTenant({ tenantId: validTenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const projRes = await tx.query<{ id: string; stage: string }>('SELECT id, stage FROM onboarding_project WHERE tenant_id = $1::uuid', [validTenantId])
       const projRow = projRes.rows[0]
       if (!projRow) {
@@ -300,7 +300,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const idempotencyKey = assertNonEmptyText(input.idempotencyKey, 'idempotencyKey')
     const triggerParam = toJsonbParam(input.triggerInfo ?? {})
 
-    return db.asTenant({ tenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const insertRes = await tx.query<SqlWorkflowRunRow>(
         `INSERT INTO workflow_run (tenant_id, workflow_key, workflow_version, trigger_info, budget_micros, idempotency_key)
          VALUES ($1::uuid, $2, $3, $4::jsonb, $5::bigint, $6)
@@ -340,7 +340,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const userId =
       input.approval && isValidUuid(input.approval.requestedFromUserId) ? assertUuidInput(input.approval.requestedFromUserId, 'requestedFromUserId') : null
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const stepRes = await tx.query<{ id: string }>(
         `INSERT INTO workflow_step (tenant_id, run_id, step_key, kind, status, attempt, started_at, finished_at)
          VALUES (
@@ -486,7 +486,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const taskKey = assertNonEmptyText(input.taskKey, 'taskKey')
     const promptVersion = assertNonEmptyText(input.promptVersion, 'promptVersion')
 
-    return db.asTenant({ tenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string }>(
         `INSERT INTO model_call (tenant_id, endpoint_id, task_key, data_level, prompt_version, input_tokens, output_tokens, cost_micros, status)
          VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6::int, $7::int, $8::bigint, $9)
@@ -563,7 +563,7 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
   const listTenantUsageRecordsFromDb: ExtendedPgRepositories['listTenantUsageRecordsFromDb'] = async (tenantId) => {
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
 
-    return db.asTenant({ tenantId: validTenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ meter: string; period_date: string; quantity: number | string }>(
         `SELECT meter, to_char(period_date, 'YYYY-MM-DD') AS period_date, quantity
          FROM usage_record

@@ -27,7 +27,7 @@
 CREATE TABLE industry_pack (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code       text NOT NULL UNIQUE CHECK (code ~ '^[a-z][a-z0-9_]{1,39}$'),
-  names      jsonb NOT NULL CHECK (b_locale_map_ok(names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])
+  names      jsonb NOT NULL CHECK (b_locale_map_ok(names, app_site_locales())
                                    AND names ? 'zh-CN' AND names ? 'en'),
   enabled    boolean NOT NULL DEFAULT true,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -49,7 +49,7 @@ CREATE TABLE pack_version (
   status              text NOT NULL DEFAULT 'DRAFT' CHECK (status IN ('DRAFT', 'PUBLISHED', 'RETIRED')),
   based_on_version_id uuid,
   changelog           jsonb NOT NULL DEFAULT '{}'
-                      CHECK (b_locale_map_ok(changelog, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])),
+                      CHECK (b_locale_map_ok(changelog, app_site_locales())),
   content_pillars     jsonb CHECK (content_pillars IS NULL OR jsonb_typeof(content_pillars) = 'array'),
   published_at        timestamptz,
   published_by        uuid REFERENCES user_account(id),
@@ -125,7 +125,7 @@ CREATE TABLE pack_category (
   code            text NOT NULL CHECK (code ~ '^[a-z][a-z0-9_]{1,63}$'),
   parent_id       uuid,
   level           smallint NOT NULL CHECK (level BETWEEN 1 AND 3),
-  names           jsonb NOT NULL CHECK (b_locale_map_ok(names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])
+  names           jsonb NOT NULL CHECK (b_locale_map_ok(names, app_site_locales())
                                         AND names ? 'zh-CN' AND names ? 'en'),
   risk_flags      text[] NOT NULL DEFAULT '{}'
                   CHECK (risk_flags <@ ARRAY['LITHIUM_BATTERY','WIRELESS','FOOD_CONTACT','HEALTH_CLAIM','HEATING','BLADE','CHILDREN']),
@@ -188,7 +188,7 @@ CREATE TABLE attribute_def (
   enum_options     jsonb,
   required         boolean NOT NULL DEFAULT false,
   risk_level       text NOT NULL CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH')),
-  names            jsonb NOT NULL CHECK (b_locale_map_ok(names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])
+  names            jsonb NOT NULL CHECK (b_locale_map_ok(names, app_site_locales())
                                          AND names ? 'zh-CN' AND names ? 'en'),
   sort_order       int NOT NULL DEFAULT 0,
   created_at       timestamptz NOT NULL DEFAULT now(),
@@ -220,7 +220,7 @@ CREATE TABLE custom_attribute_def (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id     uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
   key           text NOT NULL CHECK (key ~ '^x_[a-z0-9_]{1,61}$'),
-  names         jsonb NOT NULL CHECK (b_locale_map_ok(names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])
+  names         jsonb NOT NULL CHECK (b_locale_map_ok(names, app_site_locales())
                                       AND names <> '{}'::jsonb),
   subject_types text[] NOT NULL DEFAULT ARRAY['PRODUCT','VARIANT']
                 CHECK (cardinality(subject_types) >= 1
@@ -266,7 +266,7 @@ CREATE TABLE cert_matrix (
   pack_category_id uuid,
   cert_code        text NOT NULL CHECK (cert_code ~ '^[A-Z0-9][A-Z0-9_]{1,31}$'),
   notes            jsonb NOT NULL DEFAULT '{}'
-                   CHECK (b_locale_map_ok(notes, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])),
+                   CHECK (b_locale_map_ok(notes, app_site_locales())),
   sort_order       int NOT NULL DEFAULT 0,
   FOREIGN KEY (pack_version_id, pack_category_id) REFERENCES pack_category (pack_version_id, id),
   CONSTRAINT cert_matrix_uq UNIQUE NULLS NOT DISTINCT (pack_version_id, market, pack_category_id, cert_code)
@@ -294,7 +294,7 @@ CREATE TABLE claim_rule (
                     CHECK (required_evidence <@ ARRAY['CERTIFICATE','TEST_REPORT','ORIGIN_PROOF','AUTHORIZATION_LETTER',
                                                       'PURCHASE_PROOF','DIRECTORY_LISTING','PATENT','REGISTRATION','OTHER']),
   severity          text NOT NULL DEFAULT 'BLOCK' CHECK (severity IN ('BLOCK', 'WARN')),
-  message           jsonb NOT NULL CHECK (b_locale_map_ok(message, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])
+  message           jsonb NOT NULL CHECK (b_locale_map_ok(message, app_site_locales())
                                           AND message ? 'zh-CN' AND message ? 'en'),
   UNIQUE (pack_version_id, rule_key),
   FOREIGN KEY (pack_version_id, pack_category_id) REFERENCES pack_category (pack_version_id, id),
@@ -319,9 +319,9 @@ CREATE TRIGGER claim_rule_frozen BEFORE INSERT OR UPDATE OR DELETE ON claim_rule
 CREATE TABLE pack_term (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   pack_version_id  uuid NOT NULL REFERENCES pack_version(id) ON DELETE CASCADE,
-  source_locale    text NOT NULL CHECK (source_locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+  source_locale    text NOT NULL CHECK (source_locale = ANY (app_site_locales())),
   source_term      text NOT NULL CHECK (btrim(source_term) <> ''),
-  locale           text NOT NULL CHECK (locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+  locale           text NOT NULL CHECK (locale = ANY (app_site_locales())),
   target           text NOT NULL CHECK (btrim(target) <> ''),
   do_not_translate boolean NOT NULL DEFAULT false,
   note             text,
@@ -347,3 +347,43 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('cert_matrix', 'PLATFORM', 'B6', false, false, '认证矩阵；商户可读'),
   ('claim_rule', 'PLATFORM', 'B6', false, false, '声明措辞规则；商户可读'),
   ('pack_term', 'PLATFORM', 'B6', false, false, '行业术语种子；商户可读');
+
+
+-- ---------- R-094：pack_version 增加 pack_code 与 (pack_code, version) 唯一约束 ----------
+ALTER TABLE pack_version ADD COLUMN pack_code text;
+UPDATE pack_version v SET pack_code = p.code FROM industry_pack p WHERE p.id = v.pack_id;
+ALTER TABLE pack_version ALTER COLUMN pack_code SET NOT NULL;
+CREATE OR REPLACE FUNCTION trg_pack_version_fill_pack_code() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.pack_code IS NULL THEN
+    SELECT code INTO NEW.pack_code FROM industry_pack WHERE id = NEW.pack_id;
+  END IF;
+  IF NEW.pack_code IS NULL THEN
+    RAISE EXCEPTION 'pack_version.pack_code 无法从行业包补全' USING ERRCODE = '23502';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER pack_version_fill_pack_code BEFORE INSERT ON pack_version
+  FOR EACH ROW EXECUTE FUNCTION trg_pack_version_fill_pack_code();
+ALTER TABLE pack_version ADD CONSTRAINT pack_version_pack_code_version_key UNIQUE (pack_code, version);
+ALTER TABLE industry_pack ADD CONSTRAINT industry_pack_id_code_key UNIQUE (id, code);
+ALTER TABLE pack_version ADD CONSTRAINT pack_version_pack_code_fkey
+  FOREIGN KEY (pack_id, pack_code) REFERENCES industry_pack (id, code);
+COMMENT ON COLUMN pack_version.pack_code IS 'R-094 冗余的行业包代码：跨域外键与按代码查版本用；插入时由行业包补全';
+
+
+-- ---------- R-094 第 5 款：测试与开发公共夹具的五个行业包（PUBLISHED 1.0） ----------
+SET LOCAL ROLE app_platform;
+INSERT INTO industry_pack (code, names) VALUES
+  ('lighting', '{"zh-CN":"灯饰","en":"Lighting"}'),
+  ('small_appliance', '{"zh-CN":"小家电","en":"Small appliance"}'),
+  ('appliance', '{"zh-CN":"家电","en":"Home appliance"}'),
+  ('machinery', '{"zh-CN":"机械","en":"Machinery"}'),
+  ('furniture', '{"zh-CN":"家具","en":"Furniture"}')
+ON CONFLICT (code) DO NOTHING;
+INSERT INTO pack_version (pack_id, version, status, changelog, published_at)
+SELECT p.id, '1.0', 'PUBLISHED', '{"zh-CN":"初始版本","en":"Initial release"}', now()
+  FROM industry_pack p
+ WHERE p.code IN ('lighting', 'small_appliance', 'appliance', 'machinery', 'furniture')
+ON CONFLICT (pack_id, version) DO NOTHING;
+RESET ROLE;

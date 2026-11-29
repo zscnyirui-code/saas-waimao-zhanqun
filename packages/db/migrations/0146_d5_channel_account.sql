@@ -15,7 +15,7 @@
 CREATE TABLE channel_account (
   id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id           uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
-  channel             text NOT NULL CHECK (channel IN ('WEB_CHAT', 'WHATSAPP', 'TELEGRAM', 'EMAIL')),
+  channel             text NOT NULL CHECK (channel IN ('WEB_FORM', 'WEB_CHAT', 'WHATSAPP', 'TELEGRAM', 'EMAIL')),
   label               text NOT NULL CHECK (length(btrim(label)) > 0),     -- 后台里显示的名字，例如“官网聊天窗”“越南主号”
   address             text,                                                -- 渠道那头的身份：WhatsApp 号码（E.164）、Telegram 机器人的用户名、回流用的收件邮箱；聊天窗为空
   provider_account_id text,                                                -- 渠道平台那边的编号：WhatsApp 的号码编号、Telegram 机器人编号
@@ -114,3 +114,8 @@ GRANT SELECT (id, tenant_id, channel, label, address, provider_account_id, hub_i
 
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
   ('channel_account', 'TENANT', 'D5', false, false, '租户与渠道账户的对应（按方案 §6 与 J5 的租户映射一起建）；令牌存密文，商户读不到令牌列；只由平台写');
+
+
+-- ---------- R-051：渠道账户增加 WEB_FORM，并给会话的三列外键提供 UNIQUE 目标 ----------
+ALTER TABLE channel_account ADD CONSTRAINT channel_account_tenant_id_id_channel_key UNIQUE (tenant_id, id, channel);
+COMMENT ON COLUMN channel_account.channel IS 'D3/D5 渠道：WEB_FORM 网站询盘表单；WEB_CHAT 站点聊天窗；WHATSAPP；TELEGRAM；EMAIL';

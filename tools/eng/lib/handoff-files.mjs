@@ -13,7 +13,7 @@ const LINE_MAX = { changed: 380, locks: 160 }
 const MAX_PATH = 120
 const MAX_COMMIT_PATH = 60
 // 钩子整体超时只有 3 秒（.claude/settings.json），git 三次调用合计不超过这个预算，用完就跳过剩下的
-const GIT_BUDGET_MS = 1200
+const GIT_BUDGET_MS = 1400
 // 与 tools/eng/lib/tasks.mjs 的 DEFAULT_TTL 一致
 const DEFAULT_TTL_SEC = 1800
 // .eng/ 由工程 CLI 维护，这几份视图由 eng render 生成：每回合都会变，列出来只是噪声

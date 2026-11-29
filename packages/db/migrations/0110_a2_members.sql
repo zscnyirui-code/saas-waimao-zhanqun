@@ -225,7 +225,7 @@ BEGIN
 
   IF OLD.status = 'REQUESTED' AND NEW.status IN ('APPROVED', 'DENIED') THEN
     -- 同意与拒绝只能出自商户：必须是商户请求（app_user），而且是当前登录的那位成员本人
-    IF current_user <> 'app_user' OR app_user_id() IS NULL OR NEW.decided_by IS DISTINCT FROM app_user_id() THEN
+    IF current_user <> 'app_user' OR app_is_program_session() OR NEW.decided_by IS DISTINCT FROM app_user_id() THEN
       RAISE EXCEPTION '代入只能由商户成员本人同意或拒绝' USING ERRCODE = '42501';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM membership m

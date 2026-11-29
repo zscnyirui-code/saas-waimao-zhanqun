@@ -99,7 +99,7 @@ BEGIN
   IF ROW(NEW.appeal_text, NEW.appeal_submitted_by, NEW.appeal_submitted_at)
      IS DISTINCT FROM ROW(OLD.appeal_text, OLD.appeal_submitted_by, OLD.appeal_submitted_at) THEN
     IF OLD.appeal_submitted_at IS NOT NULL THEN RAISE EXCEPTION '每个处置只能申诉一次'; END IF;
-    IF current_user <> 'app_user' OR app_user_id() IS NULL OR NEW.appeal_submitted_by IS DISTINCT FROM app_user_id() THEN
+    IF current_user <> 'app_user' OR app_is_program_session() OR NEW.appeal_submitted_by IS DISTINCT FROM app_user_id() THEN
       RAISE EXCEPTION '申诉只能由商户成员以自己的名义提交' USING ERRCODE = '42501';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = NEW.tenant_id AND m.user_id = NEW.appeal_submitted_by) THEN

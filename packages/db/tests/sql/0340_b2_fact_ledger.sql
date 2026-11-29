@@ -22,7 +22,7 @@ INSERT INTO membership (tenant_id, user_id, role) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000003','ADMIN'),
  ('bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000001','OWNER');
 -- 行业包：租户 A 锁定在 lighting 1.0
-INSERT INTO industry_pack (id, code, names) VALUES ('e3400000-0000-0000-0000-000000000001','lighting','{"zh-CN":"灯饰","en":"Lighting"}');
+INSERT INTO industry_pack (id, code, names) VALUES ('e3400000-0000-0000-0000-000000000001','fixture_lighting','{"zh-CN":"灯饰","en":"Lighting"}');
 INSERT INTO pack_version (id, pack_id, version) VALUES ('e3410000-0000-0000-0000-000000000001','e3400000-0000-0000-0000-000000000001','1.0');
 INSERT INTO pack_category (id, pack_version_id, code, names, risk_flags) VALUES
  ('e3420000-0000-0000-0000-000000000001','e3410000-0000-0000-0000-000000000001','solar','{"zh-CN":"太阳能","en":"Solar"}','{LITHIUM_BATTERY}');
@@ -35,6 +35,7 @@ INSERT INTO claim_rule (pack_version_id, rule_key, kind, pack_category_id, attri
   '{"zh-CN":"带锂电池的产品，电池参数按高风险","en":"Battery claims are high risk"}');
 UPDATE pack_version SET status = 'PUBLISHED', published_at = now(), changelog = '{"zh-CN":"首版","en":"Initial"}'
 WHERE id = 'e3410000-0000-0000-0000-000000000001';
+UPDATE tenant SET industry_pack = 'fixture_lighting', industry_pack_version = '1.0' WHERE id = 'aaaaaaaa-0000-0000-0000-000000000001';
 INSERT INTO custom_attribute_def (tenant_id, key, names, value_type, risk_level) VALUES
  ('aaaaaaaa-0000-0000-0000-000000000001','x_lumen_maintenance','{"zh-CN":"光通维持率"}','number','HIGH');
 -- 产品：A 的太阳能灯在“太阳能”品类下

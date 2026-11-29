@@ -79,7 +79,7 @@ BEGIN
     RETURN false;
   END IF;
   FOR e IN SELECT key, value FROM jsonb_each(m) LOOP
-    IF NOT (e.key = ANY (ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])) THEN RETURN false; END IF;
+    IF NOT (e.key = ANY (app_site_locales())) THEN RETURN false; END IF;
     IF jsonb_typeof(e.value) <> 'array' OR jsonb_array_length(e.value) > 500 THEN RETURN false; END IF;
     IF EXISTS (SELECT 1 FROM jsonb_array_elements(e.value) AS t
                WHERE jsonb_typeof(t) <> 'string' OR btrim(t #>> '{}') = '' OR length(t #>> '{}') > 100) THEN
@@ -94,15 +94,15 @@ END $$;
 -- ---------------------------------------------------------------------
 ALTER TABLE company_profile
   ADD COLUMN legal_names        jsonb NOT NULL DEFAULT '{}'
-    CHECK (b_locale_map_ok(legal_names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])),
+    CHECK (b_locale_map_ok(legal_names, app_site_locales())),
   ADD COLUMN short_names        jsonb NOT NULL DEFAULT '{}'
-    CHECK (b_locale_map_ok(short_names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])),
+    CHECK (b_locale_map_ok(short_names, app_site_locales())),
   ADD COLUMN registered_address text,
   ADD COLUMN factory_address    text,
   ADD COLUMN trade_terms        jsonb NOT NULL DEFAULT '{}' CHECK (b_trade_terms_ok(trade_terms)),
   ADD COLUMN contacts           jsonb NOT NULL DEFAULT '{}' CHECK (b_contacts_ok(contacts)),
   ADD COLUMN story              jsonb NOT NULL DEFAULT '{}'
-    CHECK (b_locale_map_ok(story, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])),
+    CHECK (b_locale_map_ok(story, app_site_locales())),
   ADD COLUMN story_confirmed_by uuid REFERENCES user_account(id),
   ADD COLUMN story_confirmed_at timestamptz;
 ALTER TABLE company_profile

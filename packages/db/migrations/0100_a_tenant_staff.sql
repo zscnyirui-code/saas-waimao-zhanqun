@@ -90,4 +90,29 @@ COMMENT ON TABLE staff_account IS 'I1 平台员工（运营台账号）。商户
 COMMENT ON COLUMN staff_account.role IS 'I1-08 员工角色：PLATFORM_ADMIN、OPERATIONS、SUPPORT、FINANCE_OPS、REVIEWER。基线里的 CONSULTANT 已并入 SUPPORT';
 
 UPDATE table_registry SET note = '租户自身：策略是 id = app_tenant_id()。商户只有资料列的修改权（0100）' WHERE table_name = 'tenant';
-UPDATE table_registry SET note = '平台员工，商户不可见。role 取 STAFF_ROLES（0100）' WHERE table_name = 'staff_account';
+UPDATE table_registry SET note = '平台员工，商户不可见。role 取 STAFF_ROLES（0100）；is_system 是 0960 的系统员工' WHERE table_name = 'staff_account';
+
+-- ---------- FRZ-04 前置（R-035、R-053、R-059、R-061、R-094） ----------
+-- 集成清单 2.1：0950/0960 依赖的列与唯一约束先在 0100 里补齐。
+ALTER TABLE staff_account ADD COLUMN is_system boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN staff_account.is_system IS 'R-035 系统员工账号标识：仅一个，编号固定 00000000-0000-4000-8000-000000000000（0960）';
+
+ALTER TABLE tenant
+  ADD COLUMN closed_at timestamptz,
+  ADD COLUMN purged_at timestamptz,
+  ADD COLUMN time_zone text NOT NULL DEFAULT 'Asia/Kuala_Lumpur'
+    CHECK (time_zone ~ '^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+){0,2}$');
+ALTER TABLE tenant ALTER COLUMN industry_pack DROP NOT NULL;
+ALTER TABLE tenant ALTER COLUMN industry_pack_version DROP NOT NULL;
+ALTER TABLE tenant ADD CONSTRAINT tenant_industry_pack_pair
+  CHECK ((industry_pack IS NULL) = (industry_pack_version IS NULL));
+ALTER TABLE tenant ADD CONSTRAINT tenant_industry_pack_required
+  CHECK (status = 'ONBOARDING' OR industry_pack IS NOT NULL);
+ALTER TABLE tenant ADD CONSTRAINT tenant_free_limit_sites_single_site
+  CHECK (free_limit_sites IS NULL OR free_limit_sites <= 1);
+GRANT UPDATE (time_zone) ON tenant TO app_user;
+
+COMMENT ON COLUMN tenant.closed_at IS 'R-053 租户下线的时刻（墓碑）：slug 不释放、不能重新启用；purged_at 只能记在已下线的租户上';
+COMMENT ON COLUMN tenant.purged_at IS 'R-053 租户数据清理完成的时刻；清理后不能重新启用、slug 不能改';
+COMMENT ON COLUMN tenant.time_zone IS 'R-059 租户时区（做站点的“今天”用）：所有者与管理员可改，见 app_tenant_today()';
+

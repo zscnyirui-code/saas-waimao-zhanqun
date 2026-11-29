@@ -92,8 +92,8 @@ SET ROLE app_platform;
 INSERT INTO render_job (id, tenant_id, template_id, kind, aspect_ratio, target_platform, input, idempotency_key) VALUES
  ('a4200000-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','d4100000-0000-0000-0000-000000000001','CARD','4:5','INSTAGRAM','{"facts":[{"id":"f1","text":"IP65"}]}','render:post-1:page-1'),
  ('a4200000-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','d4100000-0000-0000-0000-000000000001','CARD','1:1','FACEBOOK','{}','render:post-2:page-1');
-INSERT INTO render_job (id, tenant_id, template_id, kind, aspect_ratio, target_platform, input, duration_seconds, music_track_ref, contains_ai_media, idempotency_key) VALUES
- ('a4200000-0000-0000-0000-000000000003','aaaaaaaa-0000-0000-0000-000000000001','d4100000-0000-0000-0000-000000000002','SLIDESHOW_VIDEO','9:16','TIKTOK','{}',20,'library:track-1',true,'render:post-3:video');
+INSERT INTO render_job (id, tenant_id, template_id, kind, aspect_ratio, target_platform, input, duration_seconds, music_track_id, contains_ai_media, idempotency_key) VALUES
+ ('a4200000-0000-0000-0000-000000000003','aaaaaaaa-0000-0000-0000-000000000001','d4100000-0000-0000-0000-000000000002','SLIDESHOW_VIDEO','9:16','TIKTOK','{}',20,'e7100000-0000-4000-8000-000000000001',true,'render:post-3:video');
 -- 另一个租户可以用同样写法的幂等键
 INSERT INTO render_job (id, tenant_id, template_id, kind, aspect_ratio, target_platform, input, idempotency_key) VALUES
  ('b4200000-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','d4100000-0000-0000-0000-000000000001','CARD','1:1','FACEBOOK','{}','render:post-1:page-1');
@@ -123,8 +123,8 @@ DO $$ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN  -- 卡片没有音乐
-    INSERT INTO render_job (tenant_id, template_id, kind, aspect_ratio, target_platform, input, music_track_ref, idempotency_key)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','d4100000-0000-0000-0000-000000000001','CARD','1:1','FACEBOOK','{}','library:x','render:card-music');
+    INSERT INTO render_job (tenant_id, template_id, kind, aspect_ratio, target_platform, input, music_track_id, idempotency_key)
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','d4100000-0000-0000-0000-000000000001','CARD','1:1','FACEBOOK','{}','e7100000-0000-4000-8000-000000000001','render:card-music');
     RAISE EXCEPTION 'card with music' USING ERRCODE='T0001';
   EXCEPTION WHEN check_violation THEN NULL;
   END;

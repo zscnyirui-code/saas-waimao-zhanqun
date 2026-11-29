@@ -322,14 +322,11 @@ SELECT app_secure_tenant_table('sanction_screening', '');
 -- 只有本租户在任的所有者看得到、动得了企业验证的三张表（权限矩阵“企业验证”一行）。
 -- 这是在“限定本租户”之外再加的一道：两条都满足才放行。没带用户身份的后台任务要用平台角色。
 CREATE POLICY owner_only ON kyb_case AS RESTRICTIVE FOR ALL TO app_user
-  USING (EXISTS (SELECT 1 FROM membership m
-                 WHERE m.tenant_id = app_tenant_id() AND m.user_id = app_user_id() AND m.role = 'OWNER' AND m.status = 'ACTIVE'));
+  USING (app_member_can(app_tenant_id(), 'kyb.manage'));
 CREATE POLICY owner_only ON kyb_document AS RESTRICTIVE FOR ALL TO app_user
-  USING (EXISTS (SELECT 1 FROM membership m
-                 WHERE m.tenant_id = app_tenant_id() AND m.user_id = app_user_id() AND m.role = 'OWNER' AND m.status = 'ACTIVE'));
+  USING (app_member_can(app_tenant_id(), 'kyb.manage'));
 CREATE POLICY owner_only ON beneficial_owner AS RESTRICTIVE FOR ALL TO app_user
-  USING (EXISTS (SELECT 1 FROM membership m
-                 WHERE m.tenant_id = app_tenant_id() AND m.user_id = app_user_id() AND m.role = 'OWNER' AND m.status = 'ACTIVE'));
+  USING (app_member_can(app_tenant_id(), 'kyb.manage'));
 
 -- ---------- tenant：信任等级升级要有已通过的企业验证 ----------
 -- T1 的含义是“企业已验证”，T2 在它之上再加支付机构审核（A4-01）。新租户一律从 T0 开始。

@@ -29,7 +29,7 @@ CREATE TABLE onboarding_session (
   target_markets        text[] NOT NULL DEFAULT '{}'                                    -- 目标市场：ISO 国家代码
                         CHECK (array_position(target_markets, NULL) IS NULL AND array_to_string(target_markets, ',') ~ '^([A-Z]{2}(,[A-Z]{2})*)?$'),
   site_locales          text[] NOT NULL DEFAULT '{}'                                    -- 站点语言，取值与 packages/core 的 SITE_LOCALES 一致
-                        CHECK (site_locales <@ ARRAY['en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko']::text[]),
+                        CHECK (site_locales <@ app_site_locales()),
   started_by            uuid REFERENCES user_account(id),
   started_at            timestamptz NOT NULL DEFAULT now(),
   last_activity_at      timestamptz NOT NULL DEFAULT now(),                             -- 流失挽回从这里起算（A3-12）

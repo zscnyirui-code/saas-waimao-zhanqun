@@ -86,7 +86,7 @@ DECLARE
 BEGIN
   IF TG_OP = 'INSERT' THEN
     -- L0：只能人做，而且是所有者或财务本人、刚过两步验证（E4-03）
-    PERFORM e_require_member(NEW.tenant_id, NEW.requested_by, ARRAY['OWNER', 'FINANCE'], '退款');
+    PERFORM e_require_member(NEW.tenant_id, NEW.requested_by, ARRAY['refund.create'], '退款');
     PERFORM e_require_recent_mfa(NEW.requested_mfa_at, '退款');
     IF NEW.status <> 'PENDING' THEN
       RAISE EXCEPTION '退款只能从“已发起”开始';
@@ -233,7 +233,7 @@ BEGIN
       RAISE EXCEPTION '证据已经提交，清单不能再改';
     END IF;
     IF NOT is_platform THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '整理争议证据');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['refund.create'], '整理争议证据');
     END IF;
   END IF;
   NEW.evidence_submitted_at := OLD.evidence_submitted_at;
@@ -248,7 +248,7 @@ BEGIN
         RAISE EXCEPTION '标记已提交要写明是谁提交的';
       END IF;
     ELSE
-      PERFORM e_require_member(NEW.tenant_id, NEW.submitted_by, ARRAY['OWNER', 'FINANCE'], '提交争议证据');
+      PERFORM e_require_member(NEW.tenant_id, NEW.submitted_by, ARRAY['refund.create'], '提交争议证据');
     END IF;
     IF OLD.evidence_due_at IS NOT NULL AND now() > OLD.evidence_due_at THEN
       RAISE EXCEPTION '已过证据提交截止时间（%）', OLD.evidence_due_at;

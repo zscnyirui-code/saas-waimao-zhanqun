@@ -33,7 +33,7 @@ ALTER TABLE asset
   ADD COLUMN rights_confirmed_by     uuid REFERENCES user_account(id),
   ADD COLUMN rights_confirmed_at     timestamptz,
   ADD COLUMN alt_text                jsonb NOT NULL DEFAULT '{}'
-    CHECK (b_locale_map_ok(alt_text, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko'])),
+    CHECK (b_locale_map_ok(alt_text, app_site_locales())),
   ADD COLUMN focal_x                 numeric(4,3) CHECK (focal_x BETWEEN 0 AND 1),
   ADD COLUMN focal_y                 numeric(4,3) CHECK (focal_y BETWEEN 0 AND 1),
   ADD COLUMN source_file_id          uuid,
@@ -115,7 +115,7 @@ CREATE TABLE asset_rendition (
   format       text NOT NULL CHECK (format IN ('WEBP', 'AVIF', 'JPEG', 'PNG', 'SVG', 'ICO', 'MP4', 'WEBM', 'VTT')),
   width        int CHECK (width > 0),
   height       int CHECK (height > 0),
-  locale       text CHECK (locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+  locale       text CHECK (locale = ANY (app_site_locales())),
   storage_key  text NOT NULL,
   mime_type    text NOT NULL,
   size_bytes   bigint NOT NULL CHECK (size_bytes >= 0),
@@ -184,3 +184,7 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('asset_rendition', 'TENANT', 'B5', false, false, '素材的派生文件；同一规格只一份'),
   ('asset_rights', 'TENANT', 'B5', false, false, '素材的权利记录');
 UPDATE table_registry SET note = 'B5 素材；来源加授权图库，加权利确认、替代文本、焦点等（0320）' WHERE table_name = 'asset';
+
+
+-- ---------- R-131：asset 的 (tenant_id, id, sha256) 唯一约束（供跨域组合外键） ----------
+ALTER TABLE asset ADD CONSTRAINT asset_tenant_id_id_sha256_key UNIQUE (tenant_id, id, sha256);

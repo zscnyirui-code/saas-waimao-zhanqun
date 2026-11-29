@@ -40,6 +40,28 @@ INSERT INTO notification_pref (tenant_id, user_id, event_type, channels) VALUES
 INSERT INTO notification (id, tenant_id, user_id, template_key, payload, dedupe_key, event_type)
 VALUES ('b7000000-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-1111-0000-0000-000000000002',
         'inquiry.received', '{"country":"DE"}', 'evt-b-1', 'inquiry.received');
+-- 通知里的一键操作指向社媒帖子：造父数据（组合外键 (tenant_id, post_id)）
+INSERT INTO social_connection (id, tenant_id, provider, external_team_id) VALUES
+ ('f1100000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'BUNDLE_SOCIAL', 'team-a6-notify'),
+ ('f1100000-0000-4000-8000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'BUNDLE_SOCIAL', 'team-a6-notify-b');
+INSERT INTO social_account (id, tenant_id, connection_id, provider, platform, external_account_id) VALUES
+ ('f1200000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f1100000-0000-4000-8000-000000000001', 'BUNDLE_SOCIAL', 'FACEBOOK', 'fb-a6-notify'),
+ ('f1200000-0000-4000-8000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', 'f1100000-0000-4000-8000-000000000002', 'BUNDLE_SOCIAL', 'FACEBOOK', 'fb-a6-notify-b');
+INSERT INTO content_plan (id, tenant_id, week_start) VALUES
+ ('f6000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', '2026-11-30'),
+ ('f6000000-0000-4000-8000-000000000002', 'bbbbbbbb-0000-0000-0000-000000000002', '2026-11-30');
+INSERT INTO social_post (id, tenant_id, content_plan_id, social_account_id, platform, media_type, language, publish_at) VALUES
+ ('f1000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f6000000-0000-4000-8000-000000000001',
+  'f1200000-0000-4000-8000-000000000001', 'FACEBOOK', 'TEXT_ONLY', 'en', now() + interval '3 days'),
+ ('f1000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'f6000000-0000-4000-8000-000000000001',
+  'f1200000-0000-4000-8000-000000000001', 'FACEBOOK', 'TEXT_ONLY', 'en', now() + interval '4 days'),
+ ('f1000000-0000-4000-8000-000000000003', 'bbbbbbbb-0000-0000-0000-000000000002', 'f6000000-0000-4000-8000-000000000002',
+  'f1200000-0000-4000-8000-000000000002', 'FACEBOOK', 'TEXT_ONLY', 'en', now() + interval '5 days'),
+ ('f1000000-0000-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'f6000000-0000-4000-8000-000000000001',
+  'f1200000-0000-4000-8000-000000000001', 'FACEBOOK', 'TEXT_ONLY', 'en', now() + interval '3 days'),
+ ('f1000000-0000-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'f6000000-0000-4000-8000-000000000001',
+  'f1200000-0000-4000-8000-000000000001', 'FACEBOOK', 'TEXT_ONLY', 'en', now() + interval '4 days');
+
 RESET ROLE;
 
 -- =====================================================================
@@ -87,16 +109,20 @@ DO $$ BEGIN
 END $$;
 -- 系统（没有 app.user_id）：替验证通过的成员落绑定
 RESET app.user_id;
+SET app.initiator = 'SYSTEM';
 INSERT INTO notification_binding (tenant_id, user_id, channel, address)
 VALUES ('aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000003','WHATSAPP','+60123450003');
+SET app.initiator = '';
 DO $$ BEGIN
   BEGIN  -- 不是甲的成员
     INSERT INTO notification_binding (tenant_id, user_id, channel, address)
     VALUES ('aaaaaaaa-0000-0000-0000-000000000001','cccccccc-1111-0000-0000-000000000004','EMAIL','outsider@example.com');
     RAISE EXCEPTION 'binding for a non-member' USING ERRCODE='T0001';
-  EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'ok 1e: 只能给本租户的成员绑渠道（组合外键指向成员关系）';
+  EXCEPTION WHEN foreign_key_violation OR insufficient_privilege THEN RAISE NOTICE 'ok 1e: 空用户会话绑不了别人的渠道（R-041 收紧后由行级安全拦，组合外键仍兜底）';
   END;
+  PERFORM set_config('app.initiator', 'SYSTEM', true);
   IF (SELECT count(*) FROM notification_binding) <> 3 THEN RAISE EXCEPTION 'system should see all 3 bindings of tenant A' USING ERRCODE='T0001'; END IF;
+  PERFORM set_config('app.initiator', '', true);
 END $$;
 SET app.user_id = 'aaaaaaaa-1111-0000-0000-000000000003';
 DO $$
@@ -215,6 +241,7 @@ BEGIN
   RAISE NOTICE 'ok 2g: 业务员看得到租户级设置和自己的偏好，看不到也改不了老板的';
 END $$;
 RESET app.user_id;
+SET app.initiator = 'SYSTEM';
 DO $$ BEGIN
   IF (SELECT count(*) FROM notification_pref) <> 6 THEN RAISE EXCEPTION 'dispatcher should read every preference row of tenant A' USING ERRCODE='T0001'; END IF;
   IF (SELECT channels FROM notification_pref WHERE user_id = 'aaaaaaaa-1111-0000-0000-000000000001' AND event_type = '*') <> '{WEB_PUSH,EMAIL}' THEN
@@ -223,7 +250,7 @@ DO $$ BEGIN
     INSERT INTO notification_pref (tenant_id, user_id, event_type, channels)
     VALUES ('aaaaaaaa-0000-0000-0000-000000000001','cccccccc-1111-0000-0000-000000000004','*','{EMAIL}');
     RAISE EXCEPTION 'preference for a non-member' USING ERRCODE='T0001';
-  EXCEPTION WHEN foreign_key_violation THEN RAISE NOTICE 'ok 2h: 分发任务读得到全租户的偏好；非成员设不了偏好';
+  EXCEPTION WHEN foreign_key_violation OR insufficient_privilege THEN RAISE NOTICE 'ok 2h: 分发任务读得到全租户的偏好；非成员设不了偏好（R-041 后由行级安全拦）';
   END;
 END $$;
 RESET ROLE;
@@ -292,6 +319,7 @@ RESET ROLE;
 SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 RESET app.user_id;   -- 通知分发任务
+SET app.initiator = 'SYSTEM';
 INSERT INTO notification (id, tenant_id, user_id, template_key, payload, dedupe_key, event_type, event_id) VALUES
  ('a7000000-0000-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-1111-0000-0000-000000000001',
   'inquiry.received', '{"country":"DE","product":"LED 面板灯","qty":500}', 'evt-1', 'inquiry.received', 'e0000000-0000-0000-0000-000000000001'),
@@ -604,32 +632,32 @@ BEGIN
     RAISE EXCEPTION 'default lifetime should be 15 minutes' USING ERRCODE='T0001'; END IF;
   BEGIN  -- 高风险动作不能做成一键链接
     INSERT INTO notification_action (tenant_id, notification_id, action, post_id, token_hash)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','REFUND_CREATE', gen_random_uuid(), sha256('token-x1'::bytea));
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','REFUND_CREATE', 'f1000000-0000-4000-8000-000000000002', sha256('token-x1'::bytea));
     RAISE EXCEPTION 'high-risk one-click action accepted' USING ERRCODE='T0001';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
     INSERT INTO notification_action (tenant_id, notification_id, action, post_id, token_hash, expires_at)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', gen_random_uuid(), sha256('token-x2'::bytea), now() + interval '16 minutes');
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', 'f1000000-0000-4000-8000-000000000002', sha256('token-x2'::bytea), now() + interval '16 minutes');
     RAISE EXCEPTION 'link valid for more than 15 minutes' USING ERRCODE='T0001';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
     INSERT INTO notification_action (tenant_id, notification_id, action, post_id, token_hash)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', gen_random_uuid(), sha256('token-0001'::bytea));
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', 'f1000000-0000-4000-8000-000000000002', sha256('token-0001'::bytea));
     RAISE EXCEPTION 'token reused' USING ERRCODE='T0001';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
   BEGIN
     INSERT INTO notification_action (tenant_id, notification_id, action, post_id, token_hash, created_at, expires_at)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', gen_random_uuid(), sha256('token-x3'::bytea),
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', 'f1000000-0000-4000-8000-000000000002', sha256('token-x3'::bytea),
             now() + interval '1 hour', now() + interval '1 hour 10 minutes');
     RAISE EXCEPTION 'link created in the future' USING ERRCODE='T0001';
   EXCEPTION WHEN raise_exception THEN NULL;
   END;
   BEGIN
     INSERT INTO notification_action (tenant_id, notification_id, action, post_id, token_hash)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', gen_random_uuid(), '\x00'::bytea);
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001','a7000000-0000-0000-0000-000000000004','POST_CANCEL', 'f1000000-0000-4000-8000-000000000002', '\x00'::bytea);
     RAISE EXCEPTION 'token hash of the wrong length' USING ERRCODE='T0001';
   EXCEPTION WHEN check_violation THEN RAISE NOTICE 'ok 6a: 只允许撤下帖子、确认发布；最长 15 分钟；令牌只存 32 字节哈希且不重复；生成时间不能在将来';
   END;
@@ -660,7 +688,7 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   BEGIN
-    UPDATE notification_action SET post_id = gen_random_uuid() WHERE id = 'a9000000-0000-0000-0000-000000000002';
+    UPDATE notification_action SET post_id = 'f1000000-0000-4000-8000-000000000002' WHERE id = 'a9000000-0000-0000-0000-000000000002';
     RAISE EXCEPTION 'link retargeted' USING ERRCODE='T0001';
   EXCEPTION WHEN raise_exception THEN RAISE NOTICE 'ok 6c: 过期的链接用不了；链接指向的帖子不许改';
   END;
@@ -741,7 +769,7 @@ BEGIN
   END;
   BEGIN
     INSERT INTO notification_action (tenant_id, notification_id, action, post_id, token_hash)
-    VALUES ('bbbbbbbb-0000-0000-0000-000000000002','b7000000-0000-0000-0000-000000000001','POST_CANCEL', gen_random_uuid(), sha256('x-tenant'::bytea));
+    VALUES ('bbbbbbbb-0000-0000-0000-000000000002','b7000000-0000-0000-0000-000000000001','POST_CANCEL', 'f1000000-0000-4000-8000-000000000003', sha256('x-tenant'::bytea));
     RAISE EXCEPTION 'cross-tenant action link' USING ERRCODE='T0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;

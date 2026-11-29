@@ -22,8 +22,8 @@ async function seeded(engine: TestEngine): Promise<TestDb> {
 }
 
 const write = (t: TestDb, message: string) =>
-  t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ ok: number }>("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', $2) RETURNING 1 AS ok", [A, message]))
-const readOnlyNow = (t: TestDb) => t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ ro: string }>("SELECT current_setting('transaction_read_only') AS ro"))
+  t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ ok: number }>("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', $2) RETURNING 1 AS ok", [A, message]))
+const readOnlyNow = (t: TestDb) => t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ ro: string }>("SELECT current_setting('transaction_read_only') AS ro"))
 
 describe.each(ENGINES)('L2 事务级参数不是会话残留（%s）', (engine) => {
   let t: TestDb
@@ -36,7 +36,7 @@ describe.each(ENGINES)('L2 事务级参数不是会话残留（%s）', (engine) 
 
   // 放在最前面：在还没被污染的会话上确认 default_transaction_* 仍在比较之列
   it('L2 会话级的 SET SESSION CHARACTERISTICS 仍会被发现（default_transaction_read_only），之后的事务照常可写', async () => {
-    const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query('SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY')).catch((e: unknown) => e)
+    const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY')).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ConnectionStateError)
     expect((err as Error).message).toMatch(/default_transaction_read_only/)
     expect((await write(t, 'after-session-characteristics')).rows[0]?.ok).toBe(1)
@@ -44,14 +44,14 @@ describe.each(ENGINES)('L2 事务级参数不是会话残留（%s）', (engine) 
   })
 
   it('L2 回调里 SET TRANSACTION READ ONLY（不带 LOCAL）不报错、确实生效；之后的事务照常，而且不是只读的', async () => {
-    const seen = await t.db.asTenant({ tenantId: A }, async (tx) => {
+    const seen = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
       await tx.query('SELECT 1')
       await tx.query('SET TRANSACTION READ ONLY')
       return (await tx.query<{ ro: string }>("SELECT current_setting('transaction_read_only') AS ro")).rows[0]?.ro
     })
     expect(seen).toBe('on')
     for (let i = 0; i < 3; i++) {
-      const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
+      const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
       expect(r.rows[0]?.one).toBe(1)
     }
     expect((await write(t, 'after-set-transaction-read-only')).rows[0]?.ok).toBe(1)
@@ -60,7 +60,7 @@ describe.each(ENGINES)('L2 事务级参数不是会话残留（%s）', (engine) 
 
   it('L2 回调里 SET TRANSACTION READ WRITE 不报错，之后的事务照常', async () => {
     await expect(
-      t.db.asTenant({ tenantId: A }, async (tx) => {
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('SELECT 1')
         await tx.query('SET TRANSACTION READ WRITE')
       }),
@@ -75,7 +75,7 @@ describe.each(ENGINES)('L2 事务级参数不是会话残留（%s）', (engine) 
     })
     expect(seen).toEqual({ iso: 'serializable', ro: 'on', d: 'on' })
     // 下一个事务回到各自的默认值（default_transaction_*），不带上一个事务的设置
-    const next = await t.db.asTenant({ tenantId: A }, (tx) =>
+    const next = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) =>
       tx.query<{ iso: string; diso: string; ro: string; d: string; dd: string }>(
         "SELECT current_setting('transaction_isolation') AS iso, current_setting('default_transaction_isolation') AS diso, current_setting('transaction_read_only') AS ro, current_setting('transaction_deferrable') AS d, current_setting('default_transaction_deferrable') AS dd",
       ),
@@ -105,11 +105,11 @@ describe.each(ENGINES)('L4 L11 临时模式里的任何对象都算残留（%s�
   ]
   for (const [label, ddl, probe] of cases) {
     it(`L4 L11 ${label}留在连接上会被发现（数据已提交），下一个事务里看不到它`, async () => {
-      const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query(ddl)).catch((e: unknown) => e)
+      const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query(ddl)).catch((e: unknown) => e)
       expect(err).toBeInstanceOf(ConnectionStateError)
       expect((err as ConnectionStateError).committed).toBe(true)
       expect((err as Error).message).toMatch(/临时/)
-      const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ n: number }>(probe))
+      const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ n: number }>(probe))
       expect(r.rows[0]?.n).toBe(0)
     })
   }
@@ -118,10 +118,10 @@ describe.each(ENGINES)('L4 L11 临时模式里的任何对象都算残留（%s�
     expect(Array.isArray(APP_KEYS)).toBe(true)
     const leaked = 'l11-leak-probe-0123456789abcdef'
     for (const key of APP_KEYS) {
-      const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query('SELECT set_config($1, $2, false)', [key, leaked])).catch((e: unknown) => e)
+      const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('SELECT set_config($1, $2, false)', [key, leaked])).catch((e: unknown) => e)
       expect(err, key).toBeInstanceOf(ConnectionStateError)
       expect((err as Error).message, key).toContain(key)
-      const seen = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ v: string }>("SELECT coalesce(current_setting($1, true), '') AS v", [key]))
+      const seen = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ v: string }>("SELECT coalesce(current_setting($1, true), '') AS v", [key]))
       expect(seen.rows[0]?.v, key).not.toBe(leaked)
     }
   })
@@ -216,14 +216,14 @@ describe.each(ENGINES)('G2 会话级的 SET SESSION CHARACTERISTICS（隔离级�
     await t.close()
   })
   const defaults = () =>
-    t.db.asTenant({ tenantId: A }, (tx) =>
+    t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) =>
       tx.query<{ iso: string; diso: string; dd: string }>(
         "SELECT current_setting('transaction_isolation') AS iso, current_setting('default_transaction_isolation') AS diso, current_setting('default_transaction_deferrable') AS dd",
       ),
     )
 
   it('G2 回调里 SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE：报 ConnectionStateError（default_transaction_isolation），之后的事务回到 read committed', async () => {
-    const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query('SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE')).catch((e: unknown) => e)
+    const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('SET SESSION CHARACTERISTICS AS TRANSACTION ISOLATION LEVEL SERIALIZABLE')).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ConnectionStateError)
     expect((err as Error).message).toMatch(/default_transaction_isolation/)
     expect((await defaults()).rows[0]).toEqual({ iso: 'read committed', diso: 'read committed', dd: 'off' })
@@ -231,7 +231,7 @@ describe.each(ENGINES)('G2 会话级的 SET SESSION CHARACTERISTICS（隔离级�
   })
 
   it('G2 回调里 SET SESSION CHARACTERISTICS AS TRANSACTION DEFERRABLE：报 ConnectionStateError（default_transaction_deferrable），之后的事务不带它', async () => {
-    const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query('SET SESSION CHARACTERISTICS AS TRANSACTION DEFERRABLE')).catch((e: unknown) => e)
+    const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('SET SESSION CHARACTERISTICS AS TRANSACTION DEFERRABLE')).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ConnectionStateError)
     expect((err as Error).message).toMatch(/default_transaction_deferrable/)
     expect((await defaults()).rows[0]).toEqual({ iso: 'read committed', diso: 'read committed', dd: 'off' })
@@ -264,7 +264,7 @@ describe.each(ENGINES)('L9 回调抛错走回滚路径时同样查残留（%s；
     (await t.admin.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_catalog.pg_locks WHERE locktype = 'advisory' AND objid = $1", [key])).rows[0]?.n ?? -1
   const nextIsClean = async (): Promise<void> => {
     for (let i = 0; i < 3; i++) {
-      const r = await t.db.asTenant({ tenantId: A }, (tx) =>
+      const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) =>
         tx.query<{ st: string; p: number }>("SELECT current_setting('statement_timeout') AS st, (SELECT count(*)::int FROM pg_catalog.pg_prepared_statements WHERE name LIKE 'l9\\_%') AS p"),
       )
       expect(r.rows[0]?.st).not.toBe('4321ms')
@@ -281,7 +281,7 @@ describe.each(ENGINES)('L9 回调抛错走回滚路径时同样查残留（%s；
   it('L9 回调里设了会话级参数、拿了会话级咨询锁之后抛错：锁被释放，参数不带给下一个事务，下一个事务照常', async () => {
     const probe = '探针：L9 设参数、持锁之后回调抛错'
     const err = await t.db
-      .asTenant({ tenantId: A }, async (tx) => {
+      .asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('SET statement_timeout = 4321')
         await tx.query('SELECT pg_advisory_lock(919191)')
         throw new Error(probe)
@@ -295,7 +295,7 @@ describe.each(ENGINES)('L9 回调抛错走回滚路径时同样查残留（%s；
   it('L9 回调里 PREPARE 之后抛错：预备语句不带给下一个事务，下一个事务照常', async () => {
     const probe = '探针：L9 PREPARE 之后回调抛错'
     const err = await t.db
-      .asTenant({ tenantId: A }, async (tx) => {
+      .asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('PREPARE l9_probe AS SELECT 1')
         throw new Error(probe)
       })

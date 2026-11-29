@@ -22,8 +22,8 @@ INSERT INTO membership (tenant_id, user_id, role) VALUES
 
 -- ---------- 1. 行业包与版本 ----------
 INSERT INTO industry_pack (id, code, names) VALUES
- ('e6000000-0000-0000-0000-000000000001','lighting','{"zh-CN":"灯饰","en":"Lighting"}'),
- ('e6000000-0000-0000-0000-000000000002','small_appliance','{"zh-CN":"小家电","en":"Small appliances"}');
+ ('e6000000-0000-0000-0000-000000000001','fixture_lighting','{"zh-CN":"灯饰","en":"Lighting"}'),
+ ('e6000000-0000-0000-0000-000000000002','fixture_small_appliance','{"zh-CN":"小家电","en":"Small appliances"}');
 INSERT INTO pack_version (id, pack_id, version) VALUES
  ('e6100000-0000-0000-0000-000000000001','e6000000-0000-0000-0000-000000000001','1.0'),
  ('e6100000-0000-0000-0000-000000000002','e6000000-0000-0000-0000-000000000002','1.0');
@@ -33,7 +33,7 @@ DO $$ BEGIN
     RAISE EXCEPTION 'bad pack code accepted' USING ERRCODE='T0001';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
-  INSERT INTO industry_pack (code, names) VALUES ('furniture','{"zh-CN":"家具","en":"Furniture"}');
+  INSERT INTO industry_pack (code, names) VALUES ('fixture_furniture','{"zh-CN":"家具","en":"Furniture"}');
   BEGIN  -- 名称至少要有简体中文与英文
     INSERT INTO industry_pack (code, names) VALUES ('textile','{"zh-CN":"纺织"}');
     RAISE EXCEPTION 'pack without english name' USING ERRCODE='T0001';

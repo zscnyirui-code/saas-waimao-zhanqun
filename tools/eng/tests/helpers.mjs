@@ -279,6 +279,10 @@ export function configRepo(dir) {
   gitIn(dir, ['config', 'user.email', 'eng-test@example.invalid']);
   gitIn(dir, ['config', 'commit.gpgsign', 'false']);
   gitIn(dir, ['config', 'tag.gpgsign', 'false']);
+  // 临时仓库不做自动 gc / 后台维护：否则清理临时目录时后台进程还在写 .git/objects，
+  // rmSync 会偶尔撞上 ENOTEMPTY（accept 全量跑时更容易复现）
+  gitIn(dir, ['config', 'gc.auto', '0']);
+  gitIn(dir, ['config', 'maintenance.auto', 'false']);
 }
 
 // ---------------------------------------------------------------------------
@@ -305,7 +309,7 @@ export function makeProject({ git = true, init = true } = {}) {
   const root = path.join(base, 'proj');
 
   const cleanup = () => {
-    fs.rmSync(base, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    fs.rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
 
   const abs = (rel = '.') => {

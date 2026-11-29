@@ -545,12 +545,12 @@ export async function runCheck03TenantIsolation(): Promise<LaunchCheckItemResult
       RESET ROLE;
     `)
 
-    const rowsSeenByA = await testDb.db.asTenant({ tenantId: tenantA, userId: userA }, (tx) => tx.query<{ tenant_id: string }>('SELECT tenant_id FROM inquiry'))
+    const rowsSeenByA = await testDb.db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, (tx) => tx.query<{ tenant_id: string }>('SELECT tenant_id FROM inquiry'))
     const selfReadOnlyA = rowsSeenByA.rows.length === 1 && rowsSeenByA.rows[0]?.tenant_id === tenantA
 
     let crossInsertBlockedByRls = false
     try {
-      await testDb.db.asTenant({ tenantId: tenantA, userId: userA }, (tx) =>
+      await testDb.db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, (tx) =>
         tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'cross-tenant-hack')", [tenantB]),
       )
     } catch (err) {
@@ -559,7 +559,7 @@ export async function runCheck03TenantIsolation(): Promise<LaunchCheckItemResult
       }
     }
 
-    const crossUpdate = await testDb.db.asTenant({ tenantId: tenantA, userId: userA }, (tx) =>
+    const crossUpdate = await testDb.db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, (tx) =>
       tx.query("UPDATE inquiry SET message = 'tampered' WHERE tenant_id = $1", [tenantB]),
     )
     const crossUpdateZero = (crossUpdate.rowCount ?? 0) === 0

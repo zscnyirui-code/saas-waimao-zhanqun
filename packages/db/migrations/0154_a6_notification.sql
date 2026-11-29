@@ -90,11 +90,11 @@ COMMENT ON COLUMN notification.error IS '废弃：基线“每个渠道一行”
 
 -- 本人或系统：商户请求只读得到、改得了自己的通知；分发任务（没有 app.user_id）照常
 CREATE POLICY own_or_system_read ON notification AS RESTRICTIVE FOR SELECT TO app_user
-  USING (app_user_id() IS NULL OR user_id = app_user_id());
+  USING (app_is_program_session() OR user_id = app_user_id());
 CREATE POLICY own_or_system_update ON notification AS RESTRICTIVE FOR UPDATE TO app_user
-  USING (app_user_id() IS NULL OR user_id = app_user_id()) WITH CHECK (app_user_id() IS NULL OR user_id = app_user_id());
+  USING (app_is_program_session() OR user_id = app_user_id()) WITH CHECK (app_is_program_session() OR user_id = app_user_id());
 CREATE POLICY own_or_system_delete ON notification AS RESTRICTIVE FOR DELETE TO app_user
-  USING (app_user_id() IS NULL OR user_id = app_user_id());
+  USING (app_is_program_session() OR user_id = app_user_id());
 
 UPDATE table_registry SET module = 'A6', note = '通知：一人一行，就是站内消息；站外送达看 notification_delivery。商户请求只看得到自己的' WHERE table_name = 'notification';
 
@@ -128,7 +128,7 @@ ALTER TABLE notification_binding ADD CONSTRAINT notification_binding_member_fkey
   FOREIGN KEY (tenant_id, user_id) REFERENCES membership (tenant_id, user_id) ON DELETE CASCADE;
 CREATE TRIGGER notification_binding_touch BEFORE UPDATE ON notification_binding FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
 CREATE POLICY own_or_system ON notification_binding AS RESTRICTIVE FOR ALL TO app_user
-  USING (app_user_id() IS NULL OR user_id = app_user_id()) WITH CHECK (app_user_id() IS NULL OR user_id = app_user_id());
+  USING (app_is_program_session() OR user_id = app_user_id()) WITH CHECK (app_is_program_session() OR user_id = app_user_id());
 
 COMMENT ON TABLE notification_binding IS 'A6 成员绑定的站外通知渠道：邮件、WhatsApp、Telegram、微信（A6-01、A6-10、A6-11、A6-13）。每人每个渠道一个地址；网页推送不在这里，在 push_subscription';
 COMMENT ON COLUMN notification_binding.address IS 'PII：邮箱、手机号（E.164）、Telegram 的 chat_id 或微信的 openid。清理依据：绑定解除即删除；成员被移除时级联删除';
@@ -178,7 +178,7 @@ CREATE TRIGGER push_subscription_stamp BEFORE INSERT OR UPDATE ON push_subscript
 
 SELECT app_secure_tenant_table('push_subscription');
 CREATE POLICY own_or_system ON push_subscription AS RESTRICTIVE FOR ALL TO app_user
-  USING (app_user_id() IS NULL OR user_id = app_user_id()) WITH CHECK (app_user_id() IS NULL OR user_id = app_user_id());
+  USING (app_is_program_session() OR user_id = app_user_id()) WITH CHECK (app_is_program_session() OR user_id = app_user_id());
 CREATE INDEX push_subscription_by_user ON push_subscription (tenant_id, user_id) WHERE status = 'ACTIVE';
 
 -- ---------------------------------------------------------------------
@@ -220,9 +220,20 @@ CREATE TRIGGER notification_pref_touch BEFORE UPDATE ON notification_pref FOR EA
 
 SELECT app_secure_tenant_table('notification_pref');
 -- 本人或系统：租户级的行谁都能读（管理员才能改，由接口按权限守）；个人的行只有本人能读写
-CREATE POLICY own_or_system ON notification_pref AS RESTRICTIVE FOR ALL TO app_user
-  USING (user_id IS NULL OR app_user_id() IS NULL OR user_id = app_user_id())
-  WITH CHECK (user_id IS NULL OR app_user_id() IS NULL OR user_id = app_user_id());
+-- R-041：租户级行（user_id 为空）人人可读，但只有 member.manage 或程序会话能写；个人行只有本人能写
+CREATE POLICY own_or_system ON notification_pref AS RESTRICTIVE FOR SELECT TO app_user
+  USING (app_is_program_session() OR user_id IS NULL OR user_id = app_user_id());
+CREATE POLICY own_or_system_write ON notification_pref AS RESTRICTIVE FOR INSERT TO app_user
+  WITH CHECK (app_is_program_session()
+         OR (user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage'))
+         OR user_id = app_user_id());
+CREATE POLICY own_or_system_update ON notification_pref AS RESTRICTIVE FOR UPDATE TO app_user
+  USING (user_id IS NULL OR user_id = app_user_id())
+  WITH CHECK (app_is_program_session()
+         OR (user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage'))
+         OR user_id = app_user_id());
+CREATE POLICY own_or_system_delete ON notification_pref AS RESTRICTIVE FOR DELETE TO app_user
+  USING (user_id IS NULL OR user_id = app_user_id());
 
 -- ---------------------------------------------------------------------
 -- 5. notification_delivery：每个站外渠道的送达记录（A6-06）
@@ -376,9 +387,9 @@ CREATE TRIGGER notification_delivery_rollup AFTER INSERT OR UPDATE OF status, se
 SELECT app_secure_tenant_table('notification_delivery', 'SELECT, INSERT, UPDATE');
 -- 本人或系统：商户请求只能动自己那条通知的送达记录（例如“发一条测试通知”）
 CREATE POLICY own_or_system ON notification_delivery AS RESTRICTIVE FOR ALL TO app_user
-  USING (app_user_id() IS NULL OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_delivery.tenant_id
+  USING (app_is_program_session() OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_delivery.tenant_id
                                           AND n.id = notification_delivery.notification_id AND n.user_id = app_user_id()))
-  WITH CHECK (app_user_id() IS NULL OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_delivery.tenant_id
+  WITH CHECK (app_is_program_session() OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_delivery.tenant_id
                                                AND n.id = notification_delivery.notification_id AND n.user_id = app_user_id()));
 
 -- ---------------------------------------------------------------------
@@ -431,9 +442,9 @@ CREATE TRIGGER notification_action_guard BEFORE INSERT OR UPDATE ON notification
 
 SELECT app_secure_tenant_table('notification_action', 'SELECT, INSERT, UPDATE');   -- 不给删除：过期链接由平台任务清理
 CREATE POLICY own_or_system ON notification_action AS RESTRICTIVE FOR ALL TO app_user
-  USING (app_user_id() IS NULL OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_action.tenant_id
+  USING (app_is_program_session() OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_action.tenant_id
                                           AND n.id = notification_action.notification_id AND n.user_id = app_user_id()))
-  WITH CHECK (app_user_id() IS NULL OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_action.tenant_id
+  WITH CHECK (app_is_program_session() OR EXISTS (SELECT 1 FROM notification n WHERE n.tenant_id = notification_action.tenant_id
                                                AND n.id = notification_action.notification_id AND n.user_id = app_user_id()));
 
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES

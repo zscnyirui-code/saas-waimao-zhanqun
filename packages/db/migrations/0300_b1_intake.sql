@@ -84,12 +84,13 @@ END $$;
 
 -- 是否是该租户未停用的成员；p_roles 为空表示不限角色。
 -- A 域（0110）给 membership 加了 status 列；本段单独验证时那一列还不存在，所以经 to_jsonb 读，缺了按 ACTIVE。
-CREATE FUNCTION b_member_has_role(p_tenant uuid, p_user uuid, p_roles text[]) RETURNS boolean LANGUAGE sql STABLE AS $$
-  SELECT p_user IS NOT NULL AND EXISTS (
-    SELECT 1 FROM membership m
-    WHERE m.tenant_id = p_tenant AND m.user_id = p_user
-      AND (p_roles IS NULL OR m.role = ANY (p_roles))
-      AND coalesce(to_jsonb(m) ->> 'status', 'ACTIVE') = 'ACTIVE')
+CREATE FUNCTION b_member_has_role(p_tenant uuid, p_user uuid, p_perms text[]) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT p_user IS NOT NULL AND p_user = app_user_id()
+     AND EXISTS (SELECT 1 FROM membership m
+                  WHERE m.tenant_id = p_tenant AND m.user_id = p_user AND m.status = 'ACTIVE')
+     AND (p_perms IS NULL OR EXISTS (
+           SELECT 1 FROM unnest(p_perms) AS r(perm)
+            WHERE app_member_can(p_tenant, r.perm)))
 $$;
 
 -- “谁确认的 / 谁声明的”必须是登录的那个人本人。
@@ -116,7 +117,7 @@ BEGIN
     new_v := to_jsonb(NEW) ->> col;
     old_v := CASE WHEN TG_OP = 'UPDATE' THEN to_jsonb(OLD) ->> col END;
     IF new_v IS NOT NULL AND new_v IS DISTINCT FROM old_v THEN
-      IF app_user_id() IS NULL OR new_v <> app_user_id()::text THEN
+      IF app_is_program_session() OR new_v <> app_user_id()::text THEN
         RAISE EXCEPTION '%.% 只能填当前登录的用户本人', TG_TABLE_NAME, col USING ERRCODE = '42501';
       END IF;
       IF NOT b_member_has_role(NEW.tenant_id, app_user_id(), NULL) THEN

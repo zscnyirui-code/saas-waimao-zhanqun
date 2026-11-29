@@ -34,7 +34,7 @@ END $$;
 ALTER TABLE product_category
   ADD COLUMN pack_category_code text CHECK (pack_category_code ~ '^[a-z][a-z0-9_]{1,63}$'),
   ADD COLUMN names              jsonb NOT NULL DEFAULT '{}'
-    CHECK (b_locale_map_ok(names, ARRAY['en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko']));
+    CHECK (b_locale_map_ok(names, app_site_locales()));
 ALTER TABLE product_category ADD CONSTRAINT product_category_parent_not_self CHECK (parent_id IS NULL OR parent_id <> id);
 COMMENT ON TABLE product_category IS 'B4 产品分类（B4-01）：由行业包预置、商户可改，最多三级，不能成环';
 COMMENT ON COLUMN product_category.pack_category_code IS 'B4-01、B6 对应行业包里的哪个品类（pack_category.code）：属性模板、必填属性、认证提示从那里取。按代码而不是编号引用，升级行业包版本时照样对得上';
@@ -119,7 +119,7 @@ CREATE TABLE product_copy (
   id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id      uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
   product_id     uuid NOT NULL,
-  locale         text NOT NULL CHECK (locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+  locale         text NOT NULL CHECK (locale = ANY (app_site_locales())),
   title          text NOT NULL CHECK (btrim(title) <> ''),
   description    text,
   selling_points text[] NOT NULL DEFAULT '{}',
@@ -313,3 +313,21 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
 UPDATE table_registry SET note = 'B4 产品分类；最多三级，按代码对应行业包品类（0330）' WHERE table_name = 'product_category';
 UPDATE table_registry SET note = 'B4 产品主数据；参数都是事实（0330）' WHERE table_name = 'product';
 UPDATE table_registry SET note = 'B4 产品媒体；主图与证书图只能用实拍（0330）' WHERE table_name = 'product_asset';
+
+
+-- ---------- R-131：price_tier 的 (tenant_id, product_id, id) 唯一约束 ----------
+ALTER TABLE price_tier ADD CONSTRAINT price_tier_tenant_id_product_id_id_key UNIQUE (tenant_id, product_id, id);
+
+
+-- ---------- R-095：产品设置（TENANT，B4） ----------
+CREATE TABLE product_setting (
+  tenant_id      uuid PRIMARY KEY REFERENCES tenant(id) ON DELETE CASCADE,
+  price_display  text NOT NULL DEFAULT 'AUTO' CHECK (price_display IN ('AUTO', 'INQUIRY')),
+  show_moq       boolean NOT NULL DEFAULT true,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now()
+);
+SELECT app_secure_tenant_table('product_setting');
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('product_setting', 'TENANT', 'B4', false, false, 'R-095 产品设置：每租户一行，价格展示 AUTO/INQUIRY');
+COMMENT ON TABLE product_setting IS 'B4 产品设置（R-095）：每租户一行；price_display 默认 AUTO';

@@ -104,11 +104,25 @@ END $$;
 -- ---------- 3. 商户填报、上传、提交 ----------
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
+-- R-063：企业验证提交前要有一笔已入账充值；造数时临时关掉钱包与充值的用户触发器
+RESET ROLE;
+ALTER TABLE wallet DISABLE TRIGGER USER;
+ALTER TABLE topup DISABLE TRIGGER USER;
+SET ROLE app_platform;
+INSERT INTO wallet (tenant_id, currency, remittance_code) VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'USD', 'FRZ13A1');
+INSERT INTO topup (tenant_id, currency, method, status, amount_minor, credited_micros, bank_reference, credited_by, credited_at)
+VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'USD', 'MANUAL', 'CREDITED', 1000,
+        1000 * a5_micros_per_minor('USD'), 'FRZ13-BANK-0001', 'aaaaaaaa-1111-0000-0000-000000000001', now());
+RESET ROLE;
+ALTER TABLE topup ENABLE TRIGGER USER;
+ALTER TABLE wallet ENABLE TRIGGER USER;
+SET ROLE app_user;
+
 DO $$
 DECLARE k kyb_case;
 BEGIN
   BEGIN  -- 什么都没传就提交
-    UPDATE kyb_case SET status = 'IN_REVIEW' WHERE id = 'aaaaaaaa-1313-0000-0000-000000000001';
+UPDATE kyb_case SET status = 'IN_REVIEW' WHERE id = 'aaaaaaaa-1313-0000-0000-000000000001';
     RAISE EXCEPTION 'submitted without documents' USING ERRCODE='T0001';
   EXCEPTION WHEN raise_exception THEN NULL;
   END;
@@ -458,6 +472,9 @@ END $$;
 
 -- ---------- 8. 取值、清理、删除 ----------
 DO $$ BEGIN
+  -- R-048 企业验证资料读取闸：这段用系统账号（平台程序）造数与校验，豁免读取闸
+  PERFORM set_config('app.staff_id', '00000000-0000-4000-8000-000000000000', true);
+  PERFORM set_config('app.access_reason', 'system:frz04.seed:kyb-0130', true);
   BEGIN
     INSERT INTO kyb_case (tenant_id, status) VALUES ('cccccccc-0000-0000-0000-000000000003', 'PENDING');
     RAISE EXCEPTION 'unknown kyb status' USING ERRCODE='T0001';

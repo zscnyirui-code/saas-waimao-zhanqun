@@ -315,3 +315,31 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('login_event', 'PLATFORM', 'A1', true, false, '登录与认证事件，只增不改；商户可读本人和本租户成员的');
 UPDATE table_registry SET note = '全局身份：只对本人和同租户成员可见。商户请求只能改资料列；认证流程可查找、新建（0105）' WHERE table_name = 'user_account';
 UPDATE table_registry SET note = '法律文件的接受记录：不可改，商户不可删（0105）' WHERE table_name = 'legal_acceptance';
+
+
+-- ---------- R-066：法务文档版本表（PLATFORM，A1/I5）与签字类型扩充 ----------
+CREATE TABLE legal_document_version (
+  doc_type               text NOT NULL CHECK (doc_type IN ('TERMS', 'DPA', 'PRIVACY', 'AI_NOTICE', 'AUP', 'SOCIAL_AUTOMATION', 'PAYMENT_TERMS')),
+  version                text NOT NULL CHECK (length(btrim(version)) > 0),
+  effective_at           timestamptz NOT NULL,
+  requires_reacceptance  boolean NOT NULL DEFAULT false,
+  summary                text,
+  created_at             timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (doc_type, version)
+);
+SELECT app_secure_platform_table('legal_document_version', true);
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('legal_document_version', 'PLATFORM', 'A1', false, false, 'R-066 法务文档版本：条款、DPA、隐私、AI 说明、AUP、社媒自动化、支付条款；商户可读');
+COMMENT ON TABLE legal_document_version IS 'A1/I5 法务文档版本（R-066）：平台维护，商户可读；签字记在 legal_acceptance';
+DO $$
+DECLARE c text; n int := 0;
+BEGIN
+  FOR c IN SELECT con.conname FROM pg_constraint con
+    WHERE con.conrelid = 'legal_acceptance'::regclass AND con.contype = 'c'
+      AND con.conkey = ARRAY[(SELECT a.attnum FROM pg_attribute a WHERE a.attrelid = con.conrelid AND a.attname = 'doc_type')]
+  LOOP EXECUTE format('ALTER TABLE legal_acceptance DROP CONSTRAINT %I', c); n := n + 1; END LOOP;
+  IF n <> 1 THEN RAISE EXCEPTION 'legal_acceptance.doc_type 上应恰好一条 CHECK，实际 %', n; END IF;
+END $$;
+ALTER TABLE legal_acceptance ADD CONSTRAINT legal_acceptance_doc_type_check
+  CHECK (doc_type IN ('TERMS', 'DPA', 'PRIVACY', 'AI_NOTICE', 'AUP', 'SOCIAL_AUTOMATION', 'PAYMENT_TERMS'));
+ALTER TABLE legal_acceptance ALTER COLUMN doc_type DROP NOT NULL;

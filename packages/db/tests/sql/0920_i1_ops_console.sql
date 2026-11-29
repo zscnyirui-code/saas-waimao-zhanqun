@@ -28,9 +28,15 @@ INSERT INTO abuse_report (id, tenant_id, source, category, target_url, descripti
 -- =====================================================================
 INSERT INTO ops_queue_item (id, queue, tenant_id, abuse_report_id, title, priority) VALUES
  ('99999999-0000-0000-0000-000000000001','ABUSE_REPORT','aaaaaaaa-0000-0000-0000-000000000001','dddddddd-0000-0000-0000-000000000001','举报：仿牌灯具','HIGH');
+-- 0950 的 ops_queue_item -> ticket 组合外键与 R-043 类别一致性：先造工单
+INSERT INTO ticket (id, tenant_id, category, subject, source) VALUES
+ ('aaaaaaaa-7171-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'BILLING_DISPUTE', '账单争议', 'STAFF'),
+ ('aaaaaaaa-7171-0000-0000-000000000002', 'aaaaaaaa-0000-0000-0000-000000000001', 'SITE', '工单：域名验证不过', 'STAFF');
 INSERT INTO ops_queue_item (queue, tenant_id, ticket_id, title) VALUES
  ('BILLING_DISPUTE','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-7171-0000-0000-000000000001','账单争议：11 月 20 日的一笔改站消耗'),
  ('TICKET','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-7171-0000-0000-000000000002','工单：域名验证不过');
+INSERT INTO kyb_case (id, tenant_id) VALUES
+ ('bbbbbbbb-4b4b-0000-0000-000000000001', 'bbbbbbbb-0000-0000-0000-000000000002');
 INSERT INTO ops_queue_item (queue, tenant_id, kyb_case_id, title) VALUES
  ('KYB_EXCEPTION','bbbbbbbb-0000-0000-0000-000000000002','bbbbbbbb-4b4b-0000-0000-000000000001','企业验证例外：受益人信息不一致');
 INSERT INTO ops_queue_item (queue, tenant_id, title, context) VALUES

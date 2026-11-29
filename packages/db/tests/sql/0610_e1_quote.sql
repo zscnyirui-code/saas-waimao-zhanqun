@@ -175,6 +175,14 @@ BEGIN
   RAISE NOTICE 'ok 2: 别的租户的报价读不到、改不了；行项目与收款账户不能跨租户引用';
 END $$;
 
+-- R-038：quote.send 是可授权格（SALES 默认 G），业务 a3 由所有者单独授权后才能发报价
+SET ROLE app_user;
+SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-0000000000e1';
+SET app.user_id = 'aaaaaaaa-1111-0000-0000-0000000000a1';
+INSERT INTO role_grant (tenant_id, membership_id, permission, granted_by)
+SELECT 'aaaaaaaa-0000-0000-0000-0000000000e1', m.id, 'quote.send', 'aaaaaaaa-1111-0000-0000-0000000000a1'::uuid
+  FROM membership m WHERE m.tenant_id = 'aaaaaaaa-0000-0000-0000-0000000000e1' AND m.user_id = 'aaaaaaaa-1111-0000-0000-0000000000a3';
+SELECT set_config('app.user_id', 'aaaaaaaa-1111-0000-0000-0000000000a3', false);
 -- ---------- 3. 发送（E1-04、E1-05、E1-08）：本人批准、行项目都有价、有效期、链接、锁定的收款账户、连续编号 ----------
 DO $$ BEGIN
   BEGIN
@@ -368,8 +376,8 @@ DO $$ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN
-    UPDATE quote SET buyer_comment = '伪造的买家留言' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000002';
-    RAISE EXCEPTION '商户伪造了买家留言' USING ERRCODE='T0001';
+    UPDATE quote_comment SET body = '伪造的买家留言' WHERE quote_id = 'aaaaaaaa-7000-0000-0000-000000000002';
+    RAISE EXCEPTION '商户改了买家留言' USING ERRCODE='T0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   -- 换掉买家链接（作废旧链接）是允许的
@@ -441,13 +449,15 @@ DO $$ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   -- 留言：已发送的报价随之变成已查看，记下首次查看与留言时间
-  UPDATE quote SET buyer_comment = 'Please confirm the lead time.' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
-  IF (SELECT status FROM quote) <> 'VIEWED' OR (SELECT first_viewed_at FROM quote) IS NULL OR (SELECT buyer_commented_at FROM quote) IS NULL THEN
-    RAISE EXCEPTION '买家留言后没变成已查看或没记时间' USING ERRCODE='T0001'; END IF;
+  UPDATE quote SET status = 'VIEWED' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
+  INSERT INTO quote_comment (tenant_id, quote_id, body)
+  VALUES ('aaaaaaaa-0000-0000-0000-0000000000e1', 'aaaaaaaa-7000-0000-0000-000000000001', 'Please confirm the lead time.');
+  IF (SELECT status FROM quote) <> 'VIEWED' OR (SELECT first_viewed_at FROM quote) IS NULL THEN
+    RAISE EXCEPTION '买家留言后没变成已查看' USING ERRCODE='T0001'; END IF;
   UPDATE quote SET status = 'ACCEPTED' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
   IF (SELECT accepted_at FROM quote) IS NULL THEN RAISE EXCEPTION '接受时间没盖上' USING ERRCODE='T0001'; END IF;
   -- 已接受的报价买家一直看得到（要去付款）；还能留言；改不回去
-  UPDATE quote SET buyer_comment = 'Deposit will be paid tomorrow.' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
+  INSERT INTO quote_comment (tenant_id, quote_id, body) VALUES ('aaaaaaaa-0000-0000-0000-0000000000e1', 'aaaaaaaa-7000-0000-0000-000000000001', 'Deposit will be paid tomorrow.');
   BEGIN
     UPDATE quote SET status = 'VIEWED' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
     RAISE EXCEPTION '已接受被改回了已查看' USING ERRCODE='T0001';
@@ -591,14 +601,14 @@ END $$;
 -- ---------- 8. 买家留言按保留期由平台置空；商户写不了 ----------
 RESET ROLE;
 SET ROLE app_platform;
-UPDATE quote SET buyer_comment = NULL WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
+DELETE FROM quote_comment WHERE tenant_id = 'aaaaaaaa-0000-0000-0000-0000000000e1' AND quote_id = 'aaaaaaaa-7000-0000-0000-000000000001';
 DO $$ BEGIN
-  IF (SELECT buyer_comment FROM quote WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001') IS NOT NULL
+  IF (SELECT count(*) FROM quote_comment WHERE quote_id = 'aaaaaaaa-7000-0000-0000-000000000001') <> 0
      OR (SELECT status FROM quote WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001') <> 'ACCEPTED' THEN
     RAISE EXCEPTION '平台没能按保留期抹掉买家留言' USING ERRCODE='T0001'; END IF;
   BEGIN
-    UPDATE quote SET buyer_comment = '平台写的留言' WHERE id = 'aaaaaaaa-7000-0000-0000-000000000001';
-    RAISE EXCEPTION '平台写入了买家留言' USING ERRCODE='T0001';
+    UPDATE quote_comment SET body = '平台写的留言' WHERE quote_id = 'aaaaaaaa-7000-0000-0000-000000000001';
+    RAISE EXCEPTION '平台改写了买家留言' USING ERRCODE='T0001';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN

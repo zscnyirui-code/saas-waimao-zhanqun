@@ -27,7 +27,7 @@ INSERT INTO staff_account (user_id, role) VALUES ('eeeeeeee-1111-0000-0000-00000
 INSERT INTO retention_policy (data_category, country, retention, anchor, is_minimum, note)
 VALUES ('KYB_DOCUMENT', 'VN', interval '5 years', 'RELATIONSHIP_END', true, '越南：线下确定的期限');
 DO $$ BEGIN
-  IF (SELECT count(*) FROM retention_policy WHERE country IS NULL) <> 12 THEN
+  IF (SELECT count(*) FROM retention_policy WHERE country IS NULL) <> 23 THEN
     RAISE EXCEPTION 'default retention rows missing' USING ERRCODE='T0001'; END IF;
   IF (SELECT retention FROM retention_policy WHERE data_category = 'SPAM_INQUIRY') <> interval '30 days'
      OR (SELECT retention FROM retention_policy WHERE data_category = 'AUDIT_LOG' AND is_minimum) <> interval '24 months'
@@ -178,6 +178,8 @@ END $$;
 RESET app.tenant_id;
 
 SET ROLE app_platform;
+INSERT INTO ticket (id, tenant_id, category, subject, source) VALUES
+ ('aaaaaaaa-7171-0000-0000-000000000001', 'aaaaaaaa-0000-0000-0000-000000000001', 'DATA_SUBJECT_REQUEST', '买家要求查阅数据', 'STAFF');
 INSERT INTO data_subject_request (id, tenant_id, ticket_id, request_type, subject_kind, jurisdiction, requester_email, subject_user_id) VALUES
  ('d5d5d5d5-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','aaaaaaaa-7171-0000-0000-000000000001','PORTABILITY','MERCHANT_USER','MY',
   'sales@lamp.example','aaaaaaaa-1111-0000-0000-000000000002');
@@ -399,8 +401,8 @@ SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
 DO $$ BEGIN
-  IF (SELECT count(*) FROM retention_policy) <> 13 OR (SELECT count(*) FROM subprocessor) <> 3 THEN
-    RAISE EXCEPTION 'merchant should read retention policies and subprocessors' USING ERRCODE='T0001'; END IF;
+  IF (SELECT count(*) FROM retention_policy) <> 24 OR (SELECT count(*) FROM subprocessor) <> 3 THEN
+    RAISE EXCEPTION 'merchant should read retention policies and subprocessors: r=%, s=%', (SELECT count(*) FROM retention_policy), (SELECT count(*) FROM subprocessor) USING ERRCODE='T0001'; END IF;
   BEGIN
     UPDATE retention_policy SET retention = interval '1 day';
     RAISE EXCEPTION 'merchant changed retention' USING ERRCODE='T0001';

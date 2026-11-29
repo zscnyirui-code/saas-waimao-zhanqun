@@ -31,14 +31,14 @@ END $$;
 
 ALTER TABLE glossary_term
   ADD COLUMN source_locale    text NOT NULL DEFAULT 'zh-CN'
-    CHECK (source_locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+    CHECK (source_locale = ANY (app_site_locales())),
   ADD COLUMN do_not_translate boolean NOT NULL DEFAULT false,
   ADD COLUMN origin           text NOT NULL DEFAULT 'MERCHANT' CHECK (origin IN ('PACK_SEED', 'MERCHANT', 'FACT')),
   ADD COLUMN created_at       timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN updated_at       timestamptz NOT NULL DEFAULT now();
 ALTER TABLE glossary_term
   ADD CONSTRAINT glossary_term_locale_check
-    CHECK (locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+    CHECK (locale = ANY (app_site_locales())),
   ADD CONSTRAINT glossary_term_cross_language CHECK (locale <> source_locale),
   ADD CONSTRAINT glossary_term_not_blank CHECK (btrim(source_term) <> '' AND btrim(target) <> ''),
   -- 禁译词（B7-02）：译法就是原词
@@ -60,9 +60,9 @@ CREATE TRIGGER glossary_term_touch BEFORE UPDATE ON glossary_term
 CREATE TABLE translation_memory (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id     uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
-  source_locale text NOT NULL CHECK (source_locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+  source_locale text NOT NULL CHECK (source_locale = ANY (app_site_locales())),
   source_text   text NOT NULL CHECK (btrim(source_text) <> ''),
-  target_locale text NOT NULL CHECK (target_locale IN ('en','zh-CN','zh-TW','es','de','fr','pt','ar','ru','ja','vi','id','ms','th','ko')),
+  target_locale text NOT NULL CHECK (target_locale = ANY (app_site_locales())),
   target_text   text NOT NULL CHECK (btrim(target_text) <> ''),
   confirmed_by  uuid NOT NULL REFERENCES user_account(id),
   confirmed_at  timestamptz NOT NULL DEFAULT now(),

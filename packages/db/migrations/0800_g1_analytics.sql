@@ -44,7 +44,7 @@ CREATE TABLE analytics_event (
                                     AND length(referrer_host) <= 253),  -- 只存来源域名，不存完整网址
   utm            jsonb       NOT NULL DEFAULT '{}',                    -- 推广参数：source / medium / campaign / term / content
   page_path      text        CHECK (page_path ~ '^/[^?#[:space:]]*$' AND length(page_path) <= 1024),  -- 只存路径，不带查询串
-  locale         text        CHECK (locale IN ('en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko')),
+  locale         text        CHECK (locale = ANY (app_site_locales())),
   country        char(2)     CHECK (country ~ '^[A-Z]{2}$'),            -- G1-03 只到国家
   product_id     uuid,                                                 -- 看的哪个产品（product，软引用：明细保留期与产品无关，产品删了明细照留）
   asset_id       uuid,                                                 -- 下载的哪个文件（asset，软引用，理由同上）
@@ -219,7 +219,7 @@ CREATE TABLE analytics_daily (
     WHEN 'PRODUCT'      THEN dimension_value ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     WHEN 'POST'         THEN dimension_value ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     WHEN 'LANDING_PAGE' THEN dimension_value ~ '^/[^?#[:space:]]*$' AND length(dimension_value) <= 1024
-    WHEN 'LOCALE'       THEN dimension_value IN ('en', 'zh-CN', 'zh-TW', 'es', 'de', 'fr', 'pt', 'ar', 'ru', 'ja', 'vi', 'id', 'ms', 'th', 'ko')
+    WHEN 'LOCALE'       THEN dimension_value = ANY (app_site_locales())
     ELSE length(dimension_value) BETWEEN 1 AND 200                        -- UTM_SOURCE、UTM_CAMPAIGN
   END)
 );

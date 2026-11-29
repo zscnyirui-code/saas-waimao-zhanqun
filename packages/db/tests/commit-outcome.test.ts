@@ -393,7 +393,7 @@ describe('L8 内存桥（真实 node-postgres ↔ PGlite）：回调执行期间
     let err: unknown
     try {
       err = await t.db
-        .asTenant({ tenantId: A }, async (tx) => {
+        .asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
           await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'l8-never-committed')", [A])
           await breakAll()
           // 回调接着做别的事（让出事件循环）：node-postgres 在下一轮才在连接上发出 error，这里等它发出之后再返回，
@@ -414,7 +414,7 @@ describe('L8 内存桥（真实 node-postgres ↔ PGlite）：回调执行期间
     expect((err as Error).message).not.toContain('COMMIT 已发出')
     // 连接上记录的错误：管道被销毁时的那个错误，或 node-postgres 随后报的连接意外终止
     expect((err as Error).message).toMatch(/模拟网络中断|Connection terminated/)
-    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ n: number }>("SELECT count(*)::int AS n FROM inquiry WHERE message = 'l8-never-committed'"))
+    const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ n: number }>("SELECT count(*)::int AS n FROM inquiry WHERE message = 'l8-never-committed'"))
     expect(r.rows[0]?.n).toBe(0)
   })
 })

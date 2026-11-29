@@ -89,7 +89,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
 
     // 验证底层 PostgreSQL UNIQUE (tenant_id, doc_type, doc_version) 唯一约束真实生效
     await expect(
-      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
         tx.query(
           `INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by)
            VALUES ($1::uuid, 'TERMS', '2026.11', $2::uuid)`,
@@ -182,7 +182,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
     ).rejects.toThrow()
 
     // 租户 B 通过 RLS 查询 company_profile 与 brand 看不到租户 A 的任何记录
-    const bSeeProfiles = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B }, (tx) =>
+    const bSeeProfiles = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B, actor: 'MEMBER' }, (tx) =>
       tx.query<{ tenant_id: string }>('SELECT tenant_id FROM company_profile'),
     )
     expect(bSeeProfiles.rows).toHaveLength(0)
@@ -398,7 +398,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
       }),
     ).rejects.toThrow()
 
-    const boundRowsA = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+    const boundRowsA = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
       tx.query<{ asset_id: string; role: string }>('SELECT asset_id, role FROM product_asset WHERE product_id = $1::uuid', [productA.id]),
     )
     expect(boundRowsA.rows).toEqual([{ asset_id: assetA.id, role: 'MAIN' }])
@@ -480,7 +480,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
 
     // 底层 PostgreSQL 部分唯一索引 site_domain_one_primary 严禁同站点并存两条 is_primary = true
     await expect(
-      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
         tx.query(
           `INSERT INTO site_domain (tenant_id, site_id, hostname, is_primary)
            VALUES ($1::uuid, $2::uuid, 'dup-primary.alpha-lighting.example', true)`,
@@ -501,12 +501,12 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
       // 若仓储直接透传 site_domain_one_primary 唯一索引冲突亦符合契约
     }
 
-    const primaryCountRes = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+    const primaryCountRes = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
       tx.query<{ n: number }>('SELECT count(*)::int AS n FROM site_domain WHERE site_id = $1::uuid AND is_primary = true', [siteA1.siteId]),
     )
     expect(primaryCountRes.rows[0]?.n).toBe(1)
 
-    const bSeeDomains = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B }, (tx) => tx.query<{ hostname: string }>('SELECT hostname FROM site_domain'))
+    const bSeeDomains = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B, actor: 'MEMBER' }, (tx) => tx.query<{ hostname: string }>('SELECT hostname FROM site_domain'))
     expect(bSeeDomains.rows).toHaveLength(0)
   }, 30_000)
 
@@ -667,7 +667,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
     expect(otherTenantPush.deduplicated).toBe(false)
     expect(otherTenantPush.notificationId).not.toBe(firstPush.notificationId)
 
-    const countInA = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+    const countInA = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
       tx.query<{ n: number }>("SELECT count(*)::int AS n FROM notification WHERE dedupe_key = 'inq-alert:seed-inq-a:v1'"),
     )
     expect(countInA.rows[0]?.n).toBe(1)
@@ -723,13 +723,13 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
     expect(viewA?.checklist.some((c) => c.key === 'product_sheet_uploaded')).toBe(false)
 
     // 核对 time_entry 表真实落库 45 + 30 = 75 分钟，且 app_user 被 REVOKE 写权限
-    const minutesRes = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+    const minutesRes = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
       tx.query<{ total: number }>('SELECT coalesce(sum(minutes), 0)::int AS total FROM time_entry'),
     )
     expect(minutesRes.rows[0]?.total).toBe(75)
 
     await expect(
-      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
         tx.query("UPDATE onboarding_project SET stage = 'LAUNCHED' WHERE tenant_id = $1::uuid", [TENANT_A]),
       ),
     ).rejects.toThrow(/permission denied/i)
@@ -788,7 +788,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
     expect(humanStep.approvalId).toBeTruthy()
 
     // 租户 B 不可见租户 A 的运行实例、步骤与审批请求
-    const bVisibility = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B }, async (tx) => {
+    const bVisibility = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B, actor: 'MEMBER' }, async (tx) => {
       const runs = await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM workflow_run')
       const steps = await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM workflow_step')
       const approvals = await tx.query<{ n: number }>('SELECT count(*)::int AS n FROM approval_request')
@@ -937,7 +937,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
     })
     expect(callA.callId).toBeTruthy()
 
-    const bSeeCalls = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B }, (tx) => tx.query<{ id: string }>('SELECT id FROM model_call'))
+    const bSeeCalls = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B, actor: 'MEMBER' }, (tx) => tx.query<{ id: string }>('SELECT id FROM model_call'))
     expect(bSeeCalls.rows).toHaveLength(0)
 
     const usage1 = await ext.incrementUsageAndUpsertSubscriptionByPlatform({
@@ -996,7 +996,7 @@ describe.each(ENGINES)('PKG-34 — 0001_init 其余 20 张真实 PostgreSQL 数�
 
     // 租户角色篡改 usage_record 或 subscription 被 PostgreSQL REVOKE 权限拒绝
     await expect(
-      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) => tx.query('UPDATE usage_record SET quantity = 0 WHERE tenant_id = $1::uuid', [TENANT_A])),
+      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) => tx.query('UPDATE usage_record SET quantity = 0 WHERE tenant_id = $1::uuid', [TENANT_A])),
     ).rejects.toThrow(/permission denied/i)
   }, 30_000)
 })

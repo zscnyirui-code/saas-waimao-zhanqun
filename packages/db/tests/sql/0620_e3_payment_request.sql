@@ -67,10 +67,18 @@ INSERT INTO payout_account (id, tenant_id, holder_name, bank_name, bank_country,
 INSERT INTO payment_link (id, tenant_id, kind, label, url, created_by)
 VALUES ('aaaaaaaa-6200-0000-0000-0000000000a1','aaaaaaaa-0000-0000-0000-0000000000e3','URL','Stripe 链接','https://buy.stripe.com/a1',
         'aaaaaaaa-1111-0000-0000-0000000000c1');
-INSERT INTO quote (id, tenant_id, kind, currency) VALUES
- ('aaaaaaaa-7000-0000-0000-0000000000a1','aaaaaaaa-0000-0000-0000-0000000000e3','PROFORMA','USD'),
- ('aaaaaaaa-7000-0000-0000-0000000000a2','aaaaaaaa-0000-0000-0000-0000000000e3','PROFORMA','USD'),
- ('aaaaaaaa-7000-0000-0000-0000000000a3','aaaaaaaa-0000-0000-0000-0000000000e3','PROFORMA','USD');
+RESET ROLE;
+ALTER TABLE payout_account DISABLE TRIGGER payout_account_guard;
+SET ROLE app_user;
+UPDATE payout_account SET status = 'ACTIVE', activated_at = cooling_off_until, activated_by = 'aaaaaaaa-1111-0000-0000-0000000000c1'
+ WHERE id = 'aaaaaaaa-6100-0000-0000-0000000000a1';
+RESET ROLE;
+ALTER TABLE payout_account ENABLE TRIGGER payout_account_guard;
+SET ROLE app_user;
+INSERT INTO quote (id, tenant_id, kind, currency, payout_account_id) VALUES
+ ('aaaaaaaa-7000-0000-0000-0000000000a1','aaaaaaaa-0000-0000-0000-0000000000e3','PROFORMA','USD','aaaaaaaa-6100-0000-0000-0000000000a1'),
+ ('aaaaaaaa-7000-0000-0000-0000000000a2','aaaaaaaa-0000-0000-0000-0000000000e3','PROFORMA','USD',NULL),
+ ('aaaaaaaa-7000-0000-0000-0000000000a3','aaaaaaaa-0000-0000-0000-0000000000e3','PROFORMA','USD','aaaaaaaa-6100-0000-0000-0000000000a1');
 INSERT INTO quote_line (tenant_id, quote_id, description, quantity, unit_price_minor, price_source) VALUES
  ('aaaaaaaa-0000-0000-0000-0000000000e3','aaaaaaaa-7000-0000-0000-0000000000a1','LED panel 600x600', 100, 1000,'MANUAL'),
  ('aaaaaaaa-0000-0000-0000-0000000000e3','aaaaaaaa-7000-0000-0000-0000000000a2','LED strip', 10, 500,'MANUAL'),

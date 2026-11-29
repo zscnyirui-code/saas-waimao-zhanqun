@@ -87,6 +87,21 @@ CREATE TRIGGER media_template_touch_updated_at BEFORE UPDATE ON media_template
 SELECT app_secure_platform_table('media_template', true);
 
 -- ---------------------------------------------------------------------
+-- 1b. music_track：授权曲库（R-138，PLATFORM/F4）
+-- ---------------------------------------------------------------------
+CREATE TABLE music_track (
+  id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  track_code        text NOT NULL UNIQUE CHECK (track_code ~ '^[a-z0-9][a-z0-9._-]{1,63}$'),
+  title             text NOT NULL CHECK (length(btrim(title)) > 0),
+  artist            text,
+  license_note      text NOT NULL CHECK (length(btrim(license_note)) > 0),
+  duration_seconds  int CHECK (duration_seconds IS NULL OR duration_seconds > 0),
+  created_at        timestamptz NOT NULL DEFAULT now()
+);
+SELECT app_secure_platform_table('music_track', true);
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('music_track', 'PLATFORM', 'F4', false, false, 'R-138 授权曲库：平台维护，商户只读；渲染任务按外键引用');
+COMMENT ON TABLE music_track IS 'F4 授权曲库（R-138）：只用取得授权的曲目';
 -- 2. render_job：程序排版渲染
 -- ---------------------------------------------------------------------
 CREATE TABLE render_job (
@@ -98,7 +113,7 @@ CREATE TABLE render_job (
   target_platform   text NOT NULL CHECK (target_platform IN ('FACEBOOK', 'INSTAGRAM', 'LINKEDIN', 'PINTEREST', 'YOUTUBE', 'TIKTOK', 'X', 'THREADS')),
   input             jsonb NOT NULL CHECK (jsonb_typeof(input) = 'object'),   -- 实拍图编号、事实编号与事实文字、品牌 Token 的快照、多图帖的页码；不放个人数据
   duration_seconds  int CHECK (duration_seconds BETWEEN 15 AND 30),         -- F4-04 轮播短视频 15–30 秒
-  music_track_ref   text CHECK (music_track_ref IS NULL OR length(btrim(music_track_ref)) BETWEEN 1 AND 200),   -- F4-05 授权曲库里的曲目
+  music_track_id    uuid REFERENCES music_track(id),                        -- F4-05 授权曲库里的曲目（R-138 外键）
   contains_ai_media boolean NOT NULL DEFAULT false,                          -- 输入里有 AI 编辑或生成的素材
   idempotency_key   text NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 200),
   status            text NOT NULL DEFAULT 'QUEUED' CHECK (status IN ('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED')),
@@ -118,7 +133,7 @@ CREATE TABLE render_job (
   UNIQUE (tenant_id, id, output_asset_id),          -- 供帖子素材连同产出一起引用：引用的素材必然是这个任务的产出
   UNIQUE (tenant_id, idempotency_key),              -- 同一个幂等键只渲染一次，重试不会多出一份
   CONSTRAINT render_job_video_shape CHECK ((kind = 'SLIDESHOW_VIDEO') = (duration_seconds IS NOT NULL)),
-  CONSTRAINT render_job_music_only_video CHECK (music_track_ref IS NULL OR kind = 'SLIDESHOW_VIDEO'),
+  CONSTRAINT render_job_music_only_video CHECK (music_track_id IS NULL OR kind = 'SLIDESHOW_VIDEO'),
   -- 成功 = 有产出 + 文字逐字一致 + 规格校验通过 + 含 AI 素材时已写标记（没做比对的空值也不算通过）
   CONSTRAINT render_job_succeeded_shape CHECK (
     status <> 'SUCCEEDED'
@@ -135,7 +150,7 @@ CREATE INDEX render_job_by_output ON render_job (tenant_id, output_asset_id) WHE
 COMMENT ON TABLE render_job IS 'F4 渲染任务（F4-01 至 F4-07）：用品牌模板加实拍图加事实文字程序排版，不用图像生成模型。一张卡片（多图帖每页一个任务）或一条 15–30 秒轮播短视频。成功必须文字与事实值逐字一致、平台规格校验通过、含 AI 素材时已写机器可读标记。带成本与幂等键；商户只读，由平台角色（渲染工作流）写。清理依据：随租户删除';
 COMMENT ON COLUMN render_job.status IS 'QUEUED 排队 → RUNNING 渲染中 → SUCCEEDED 成功 / FAILED 失败（终态）；排队中也可能直接失败';
 COMMENT ON COLUMN render_job.cost_micros IS '渲染的成本，单位是美元的百万分之一（ADR-0006）；向商户扣费由 A5 按价目另记';
-COMMENT ON COLUMN render_job.music_track_ref IS 'F4-05 只用取得授权的曲库；这里记曲库与曲目编号，例如 library:track-id。各平台对商用音乐的限制在规则库里，由规格校验与闸门二检查';
+COMMENT ON COLUMN render_job.music_track_id IS 'F4-05 只用取得授权的曲库（R-138 外键到 music_track）';
 
 CREATE FUNCTION trg_render_job_guard() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
@@ -164,9 +179,9 @@ BEGIN
   END IF;
 
   IF ROW(NEW.id, NEW.tenant_id, NEW.template_id, NEW.kind, NEW.aspect_ratio, NEW.target_platform, NEW.input, NEW.duration_seconds,
-         NEW.music_track_ref, NEW.contains_ai_media, NEW.idempotency_key, NEW.created_at)
+         NEW.music_track_id, NEW.contains_ai_media, NEW.idempotency_key, NEW.created_at)
      IS DISTINCT FROM ROW(OLD.id, OLD.tenant_id, OLD.template_id, OLD.kind, OLD.aspect_ratio, OLD.target_platform, OLD.input, OLD.duration_seconds,
-         OLD.music_track_ref, OLD.contains_ai_media, OLD.idempotency_key, OLD.created_at) THEN
+         OLD.music_track_id, OLD.contains_ai_media, OLD.idempotency_key, OLD.created_at) THEN
     RAISE EXCEPTION '渲染任务的输入不可改；要换输入另建一个任务（新的幂等键）';
   END IF;
   IF OLD.status IN ('SUCCEEDED', 'FAILED') THEN
@@ -333,3 +348,9 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('media_template', 'PLATFORM', 'F4', false, false, '卡片与轮播短视频的版式；平台数据，商户可读；启用后冻结，改版出新版本'),
   ('render_job', 'TENANT', 'F4', false, false, '程序排版渲染；成功必须文字逐字一致、规格通过、AI 素材已标记；带成本与幂等键；商户只读'),
   ('video_job', 'TENANT', 'F4', false, false, '生成式视频；每条商户本人确认后才生成；成功必须抽帧比对通过并已标记；带预估与实际成本和幂等键');
+
+-- 授权曲库的最小夹具：渲染任务外键指向它
+SET LOCAL ROLE app_platform;
+INSERT INTO music_track (id, track_code, title, license_note) VALUES
+  ('e7100000-0000-4000-8000-000000000001', 'track_calm_01', 'Calm', '授权曲库：内部授权');
+RESET ROLE;

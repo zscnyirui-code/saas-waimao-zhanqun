@@ -9,14 +9,8 @@
 import { createDb, type Db, type DbRole } from './client.ts'
 import { createPgPool, pgDriver } from './driver.ts'
 
-export const DB_ENTRIES = {
-  edge: { login: 'app_login_edge', roles: ['app_public'] },
-  admin: { login: 'app_login_admin', roles: ['app_user'] },
-  ops: { login: 'app_login_ops', roles: ['app_platform'] },
-  worker: { login: 'app_login_worker', roles: ['app_user', 'app_platform'] },
-  all: { login: 'app_login', roles: ['app_user', 'app_public', 'app_platform'] },
-} as const satisfies Record<string, { login: string; roles: readonly DbRole[] }>
-export type DbEntry = keyof typeof DB_ENTRIES
+import { DB_ENTRIES, type DbEntry } from './entries.ts'
+export { DB_ENTRIES, type DbEntry }
 
 interface Identity {
   login: string

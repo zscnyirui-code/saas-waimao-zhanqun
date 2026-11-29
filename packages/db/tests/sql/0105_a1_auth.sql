@@ -102,6 +102,7 @@ END $$;
 DO $$
 DECLARE v_code uuid;
 BEGIN
+  PERFORM set_config('app.lookup_hash', encode(sha256('BETA-ONE'::bytea), 'hex'), true);
   -- 没设当前用户，也能按哈希查到邀请码（注册发生在有账号之前）
   SELECT id INTO v_code FROM invite_code
    WHERE code_hash = sha256('BETA-ONE'::bytea) AND disabled_at IS NULL AND (expires_at IS NULL OR expires_at > now()) AND used_count < max_uses;
@@ -159,6 +160,7 @@ BEGIN
     RAISE EXCEPTION 'used_count decreased' USING ERRCODE='T0001';
   EXCEPTION WHEN raise_exception THEN NULL;
   END;
+  PERFORM set_config('app.lookup_hash', encode(sha256('BETA-TWO'::bytea), 'hex'), true);
   BEGIN
     UPDATE invite_code SET used_count = used_count + 2 WHERE id = 'eeeeeeee-0000-0000-0000-000000000004';
     RAISE EXCEPTION 'used_count jumped by two' USING ERRCODE='T0001';
@@ -219,6 +221,7 @@ BEGIN
 END $$;
 -- 认出用户之前：按令牌哈希能查到会话
 RESET app.user_id;
+SELECT set_config('app.lookup_hash', encode(sha256('token-of-b'::bytea), 'hex'), true);
 DO $$ BEGIN
   IF (SELECT user_id FROM session WHERE token_hash = sha256('token-of-b'::bytea)) IS DISTINCT FROM 'bbbbbbbb-1111-0000-0000-000000000002'::uuid THEN
     RAISE EXCEPTION 'session lookup by token hash failed' USING ERRCODE='T0001'; END IF;
@@ -530,16 +533,22 @@ END $$;
 
 -- ---------- 8. 法律文件接受记录：五类文件，不可改，商户不可删，跨租户写不进 ----------
 SET ROLE app_user;
+-- R-066：法务文档版本先登记，再记接受
+RESET ROLE;
+SET ROLE app_platform;
+INSERT INTO legal_document_version (doc_type, version, effective_at) SELECT d, v, now() FROM unnest(ARRAY['TERMS', 'PRIVACY', 'DPA', 'AI_NOTICE', 'AUP']) AS d, unnest(ARRAY['2026-11', '2027-01']) AS v ON CONFLICT (doc_type, version) DO NOTHING;
+RESET ROLE;
+SET ROLE app_user;
 SET app.tenant_id = 'aaaaaaaa-0000-0000-0000-000000000001';
 SET app.user_id   = 'aaaaaaaa-1111-0000-0000-000000000001';
 INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by, ip)
 SELECT 'aaaaaaaa-0000-0000-0000-000000000001', d, '2026-11', 'aaaaaaaa-1111-0000-0000-000000000001', '203.0.113.7'
-FROM unnest(ARRAY['TERMS', 'PRIVACY', 'DPA', 'AI_TERMS', 'AUP']) AS d;
+FROM unnest(ARRAY['TERMS', 'PRIVACY', 'DPA', 'AI_NOTICE', 'AUP']) AS d;
 DO $$ BEGIN
   BEGIN
     INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by)
-    VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'AI_NOTICE', '2026-11', 'aaaaaaaa-1111-0000-0000-000000000001');
-    RAISE EXCEPTION 'old doc_type AI_NOTICE accepted' USING ERRCODE='T0001';
+    VALUES ('aaaaaaaa-0000-0000-0000-000000000001', 'AI_TERMS', '2026-11', 'aaaaaaaa-1111-0000-0000-000000000001');
+    RAISE EXCEPTION 'old doc_type AI_TERMS accepted' USING ERRCODE='T0001';
   EXCEPTION WHEN check_violation THEN NULL;
   END;
   RAISE NOTICE 'ok 8a: 五类法律文件都能记录接受；旧的 AI_NOTICE 取值已不存在';

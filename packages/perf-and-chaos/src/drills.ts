@@ -548,7 +548,7 @@ export function createPlatformChaosAndResilienceSuiteImpl(): PlatformChaosAndRes
           if (shouldRollback) {
             let caught = false
             try {
-              await testDb.db.asTenant({ tenantId: activeTenant, userId: activeUser }, async (tx) => {
+              await testDb.db.asTenant({ tenantId: activeTenant, userId: activeUser, actor: 'MEMBER' }, async (tx) => {
                 await tx.query(
                   `INSERT INTO inquiry (tenant_id, channel, external_ref, buyer_name, buyer_email, message)
                    VALUES ($1, 'WEB_FORM', $2, 'Rollback Probe', 'rollback@probe.example', 'Must not survive rollback')`,
@@ -587,7 +587,7 @@ export function createPlatformChaosAndResilienceSuiteImpl(): PlatformChaosAndRes
           }
 
           // 2) 立即切换至另一租户 RLS 会话查询，确认看不到他租户数据且看不到已回滚脏行
-          const crossCheck = await testDb.db.asTenant({ tenantId: otherTenant, userId: otherUser }, async (tx) => {
+          const crossCheck = await testDb.db.asTenant({ tenantId: otherTenant, userId: otherUser, actor: 'MEMBER' }, async (tx) => {
             const leaked = await tx.query<{ cnt: number }>(`SELECT count(*)::int AS cnt FROM inquiry WHERE tenant_id <> $1`, [otherTenant])
             const rolledBack = await tx.query<{ cnt: number }>(`SELECT count(*)::int AS cnt FROM inquiry WHERE external_ref LIKE 'rb-ref-%'`)
             return {

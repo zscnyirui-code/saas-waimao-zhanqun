@@ -136,7 +136,7 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
     })
     expect(provB.tenantId).toBe(PROV_TENANT_B)
 
-    const tenantASummary = await t.db.asTenant({ tenantId: PROV_TENANT_A, userId: PROV_OWNER_A }, async (tx) => {
+    const tenantASummary = await t.db.asTenant({ tenantId: PROV_TENANT_A, userId: PROV_OWNER_A, actor: 'MEMBER' }, async (tx) => {
       const tenantRes = await tx.query<{ id: string; country: string; industry_pack: string }>('SELECT id, country, industry_pack FROM tenant')
       const memberRes = await tx.query<{ role: string; user_id: string }>('SELECT role, user_id FROM membership')
       return { tenants: tenantRes.rows, members: memberRes.rows }
@@ -385,7 +385,7 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
     const usageRecorderA = repos.factUsageRecorderForTenant(TENANT_A, USER_A)
     await usageRecorderA.replaceUsages({ type: 'PAGE_VERSION', id: releaseA.specVersionId }, [{ factId: draftFact.id, pointer: '/pages/0/hero/experience' }])
 
-    const usageRowsA = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+    const usageRowsA = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
       tx.query<{ tenant_id: string; fact_id: string; spec_version_id: string; json_pointer: string }>(
         'SELECT tenant_id, fact_id, spec_version_id, json_pointer FROM fact_usage WHERE spec_version_id = $1',
         [releaseA.specVersionId],
@@ -400,7 +400,7 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
       },
     ])
 
-    const crossReadUsage = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B }, (tx) =>
+    const crossReadUsage = await t.db.asTenant({ tenantId: TENANT_B, userId: USER_B, actor: 'MEMBER' }, (tx) =>
       tx.query('SELECT id FROM fact_usage WHERE spec_version_id = $1', [releaseA.specVersionId]),
     )
     expect(crossReadUsage.rows).toHaveLength(0)
@@ -466,7 +466,7 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
     expect(v2.status).toBe('LIVE')
     expect(v2.storagePrefix).toBe('tenants/c6/v2')
 
-    const dbState = await t.db.asTenant({ tenantId: TENANT_C6, userId: OWNER_C6 }, async (tx) => {
+    const dbState = await t.db.asTenant({ tenantId: TENANT_C6, userId: OWNER_C6, actor: 'MEMBER' }, async (tx) => {
       const releases = await tx.query<{ id: string; status: string }>('SELECT id, status FROM site_release WHERE site_id = $1', [v1.siteId])
       const site = await tx.query<{ current_release_id: string | null }>('SELECT current_release_id FROM site WHERE id = $1', [v1.siteId])
       const specs = await tx.query<{ id: string; status: string }>('SELECT id, status FROM site_spec_version WHERE site_id = $1', [v1.siteId])
@@ -480,7 +480,7 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
     expect(dbState.specs.every((s) => s.status === 'APPROVED')).toBe(true)
 
     await expect(
-      t.db.asTenant({ tenantId: TENANT_C6, userId: OWNER_C6 }, async (tx) => {
+      t.db.asTenant({ tenantId: TENANT_C6, userId: OWNER_C6, actor: 'MEMBER' }, async (tx) => {
         const draftSpec = await tx.query<{ id: string }>(
           `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
            VALUES ($1, $2, 99, '1.0', '{"pages":[]}'::jsonb, 'OWNER', $3, 'DRAFT')
@@ -528,7 +528,7 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
     expect(second.deduplicated).toBe(true)
     expect(second.inquiry.id).toBe(first.inquiry.id)
 
-    const countRes = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) =>
+    const countRes = await t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) =>
       tx.query<{ n: number }>("SELECT count(*)::int AS n FROM inquiry WHERE channel = 'WEB_FORM' AND external_ref = 'ext-dedupe-001'"),
     )
     expect(countRes.rows[0]?.n).toBe(1)
@@ -604,11 +604,11 @@ describe.each(ENGINES)('@platform/db-repositories — 真实 SQL 仓储与 RLS �
     expect(logsB.some((l) => l.action === 'audit.alpha_only_event')).toBe(false)
 
     await expect(
-      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) => tx.query('DELETE FROM audit_log WHERE tenant_id = $1', [TENANT_A])),
+      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) => tx.query('DELETE FROM audit_log WHERE tenant_id = $1', [TENANT_A])),
     ).rejects.toThrow(/permission denied/i)
 
     await expect(
-      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A }, (tx) => tx.query("UPDATE audit_log SET action = 'tampered' WHERE tenant_id = $1", [TENANT_A])),
+      t.db.asTenant({ tenantId: TENANT_A, userId: USER_A, actor: 'MEMBER' }, (tx) => tx.query("UPDATE audit_log SET action = 'tampered' WHERE tenant_id = $1", [TENANT_A])),
     ).rejects.toThrow(/permission denied/i)
   }, 30_000)
 })

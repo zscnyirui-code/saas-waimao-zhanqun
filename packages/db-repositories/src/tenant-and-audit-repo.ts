@@ -70,7 +70,7 @@ export function createTenantAndAuditRepositories(db: Db): Pick<PgDatabaseReposit
       if (entry.tenantId !== null && db.roles.includes('app_user')) {
         const tenantId = assertUuidInput(entry.tenantId, 'tenantId')
         const userId = entry.actor.type === 'USER' && isValidUuid(entry.actor.id) ? entry.actor.id.toLowerCase() : null
-        await db.asTenant({ tenantId, userId }, async (tx) => {
+        await db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           await insertAuditLog(tx, entry)
         })
         return
@@ -87,7 +87,7 @@ export function createTenantAndAuditRepositories(db: Db): Pick<PgDatabaseReposit
   const listTenantAuditLogsFromDb: PgDatabaseRepositories['listTenantAuditLogsFromDb'] = async (tenantId, userId) => {
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
-    return db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string; action: string; actor_type: string }>(
         `SELECT id, action, actor_type
          FROM audit_log

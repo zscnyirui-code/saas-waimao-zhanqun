@@ -253,6 +253,7 @@ DECLARE
   v record;
   n int;
 BEGIN
+  PERFORM set_config('app.lookup_hash', encode(sha256('invite-token-1'::bytea), 'hex'), true);
   SELECT id, tenant_id, role, status INTO v FROM member_invite WHERE token_hash = sha256('invite-token-1'::bytea);
   IF v.tenant_id IS DISTINCT FROM 'aaaaaaaa-0000-0000-0000-000000000001'::uuid OR v.role <> 'FINANCE' THEN
     RAISE EXCEPTION 'invite lookup by token hash failed' USING ERRCODE='T0001'; END IF;
@@ -267,10 +268,12 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
   BEGIN
+    PERFORM set_config('app.lookup_hash', encode(sha256('invite-token-old'::bytea), 'hex'), true);
     UPDATE member_invite SET status = 'ACCEPTED', accepted_by = app_user_id() WHERE id = 'aaaaaaaa-8888-0000-0000-000000000009';
     RAISE EXCEPTION 'expired invite accepted' USING ERRCODE='T0001';
   EXCEPTION WHEN raise_exception THEN NULL;
   END;
+  PERFORM set_config('app.lookup_hash', encode(sha256('invite-token-1'::bytea), 'hex'), true);
   UPDATE member_invite SET status = 'ACCEPTED', accepted_by = app_user_id() WHERE id = v.id;
   GET DIAGNOSTICS n = ROW_COUNT;
   IF n <> 1 THEN RAISE EXCEPTION 'invite not accepted' USING ERRCODE='T0001'; END IF;

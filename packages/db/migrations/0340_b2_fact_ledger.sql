@@ -349,7 +349,7 @@ BEGIN
     END IF;
     -- 拒绝同样只能是人：商户角色下要有登录用户，并且他有事实确认权限
     IF OLD.status = 'DRAFT' AND NEW.status = 'REJECTED' AND current_user = 'app_user'
-       AND NOT b_member_has_role(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'ADMIN', 'EDITOR']) THEN
+       AND NOT b_member_has_role(NEW.tenant_id, app_user_id(), ARRAY['fact.manage']) THEN
       RAISE EXCEPTION '候选事实只能由有事实确认权限的人拒绝（工作流和模型不能拒绝）' USING ERRCODE = '42501';
     END IF;
     -- 3) 原文件被删除（外键置空）时记下时刻；这个标记不能另外伪造
@@ -390,11 +390,11 @@ BEGIN
   v_confirm := NEW.status = 'CONFIRMED' AND (TG_OP = 'INSERT' OR OLD.status <> 'CONFIRMED');
   IF v_confirm AND NEW.confirmed_by IS NOT NULL AND NEW.confirmed_at IS NOT NULL THEN
     -- 只有人能确认：商户角色下确认人就是当前登录用户本人
-    IF current_user = 'app_user' AND (app_user_id() IS NULL OR NEW.confirmed_by <> app_user_id()) THEN
+    IF current_user = 'app_user' AND (app_is_program_session() OR NEW.confirmed_by <> app_user_id()) THEN
       RAISE EXCEPTION '事实只能由当前登录的人本人确认（工作流和模型不能确认事实）' USING ERRCODE = '42501';
     END IF;
     -- 确认人必须是这个租户里有事实确认权限的成员（权限矩阵“资料上传、事实确认”：所有者、管理员、编辑）
-    IF NOT b_member_has_role(NEW.tenant_id, NEW.confirmed_by, ARRAY['OWNER', 'ADMIN', 'EDITOR']) THEN
+    IF NOT b_member_has_role(NEW.tenant_id, NEW.confirmed_by, ARRAY['fact.manage']) THEN
       RAISE EXCEPTION '确认人不是这个租户里有事实确认权限的成员' USING ERRCODE = '42501';
     END IF;
     -- 高风险事实：要有通过一致性检查、而且文件或证书还在的证据（B2-05、B2-06）
@@ -541,3 +541,22 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('fact_evidence', 'TENANT', 'B2', false, false, '事实的证据与一致性检查；检查结论只有平台能写');
 UPDATE table_registry SET note = 'B2 事实账本；只有人能确认、高风险要证据、已确认的冻结（0340）' WHERE table_name = 'fact';
 UPDATE table_registry SET note = 'B2 使用追踪；consumer_type + consumer_id，旧列 spec_version_id 可空（0340）' WHERE table_name = 'fact_usage';
+
+
+-- ---------- R-098：事实推导来源（TENANT，B2） ----------
+CREATE TABLE fact_derivation_source (
+  tenant_id       uuid NOT NULL REFERENCES tenant(id) ON DELETE CASCADE,
+  fact_id         uuid NOT NULL,
+  source_fact_id  uuid NOT NULL,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (fact_id, source_fact_id),
+  CONSTRAINT fact_derivation_source_not_self CHECK (fact_id <> source_fact_id),
+  CONSTRAINT fact_derivation_source_fact_fkey FOREIGN KEY (tenant_id, fact_id)
+    REFERENCES fact (tenant_id, id) ON DELETE CASCADE,
+  CONSTRAINT fact_derivation_source_source_fkey FOREIGN KEY (tenant_id, source_fact_id)
+    REFERENCES fact (tenant_id, id)
+);
+SELECT app_secure_tenant_table('fact_derivation_source');
+INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
+  ('fact_derivation_source', 'TENANT', 'B2', false, false, 'R-098 事实推导来源：fact_id 随事实级联删，source_fact_id 限制删除，禁止自引用');
+COMMENT ON TABLE fact_derivation_source IS 'B2 事实推导来源（R-098）：哪些来源事实推导出了这条事实';

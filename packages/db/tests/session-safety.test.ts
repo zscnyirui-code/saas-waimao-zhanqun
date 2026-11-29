@@ -75,12 +75,12 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   })
 
   const tempRelations = async (): Promise<number> =>
-    (await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM pg_catalog.pg_class WHERE relnamespace = pg_catalog.pg_my_temp_schema()'))).rows[0]?.n ?? -1
+    (await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM pg_catalog.pg_class WHERE relnamespace = pg_catalog.pg_my_temp_schema()'))).rows[0]?.n ?? -1
   const inquiriesOf = async (tenantId: string): Promise<number> =>
-    (await t.db.asTenant({ tenantId }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM inquiry'))).rows[0]?.n ?? -1
+    (await t.db.asTenant({ tenantId, actor: 'SYSTEM' }, (tx) => tx.query<{ n: number }>('SELECT count(*)::int AS n FROM inquiry'))).rows[0]?.n ?? -1
 
   it('事务里建的临时表在提交后被发现：报错并注明数据已提交，下一个事务里看不到它', async () => {
-    const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query('CREATE TEMP TABLE leaked_probe (x int)')).catch((e: unknown) => e)
+    const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('CREATE TEMP TABLE leaked_probe (x int)')).catch((e: unknown) => e)
     expect(err).toBeInstanceOf(ConnectionStateError)
     expect((err as ConnectionStateError).committed).toBe(true)
     expect((err as Error).message).toMatch(/临时/)
@@ -90,7 +90,7 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   it('同名临时表盖不住真表：事务里 pg_temp 排在搜索路径最后，写入落进真表', async () => {
     const before = await inquiriesOf(A)
     const err = await t.db
-      .asTenant({ tenantId: A }, async (tx) => {
+      .asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('CREATE TEMP TABLE inquiry (tenant_id uuid, channel text, message text)')
         await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'shadow?')", [A])
       })
@@ -102,15 +102,15 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   })
 
   it('会话级地改租户设置会被发现', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query("SELECT set_config('app.tenant_id', $1, false)", [B]))).rejects.toBeInstanceOf(ConnectionStateError)
-    const seen = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ t: string }>("SELECT current_setting('app.tenant_id', true) AS t"))
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query("SELECT set_config('app.tenant_id', $1, false)", [B]))).rejects.toBeInstanceOf(ConnectionStateError)
+    const seen = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ t: string }>("SELECT current_setting('app.tenant_id', true) AS t"))
     expect(seen.rows[0]?.t).toBe(A)
   })
 
   it('会话级地改 search_path、statement_timeout 会被发现，并且不留给下一个事务', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query("SELECT set_config('search_path', 'pg_temp, public', false)"))).rejects.toThrow(/search_path/)
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('SET statement_timeout = 4321'))).rejects.toThrow(/statement_timeout/)
-    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ st: string }>("SELECT current_setting('statement_timeout') AS st"))
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query("SELECT set_config('search_path', 'pg_temp, public', false)"))).rejects.toThrow(/search_path/)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('SET statement_timeout = 4321'))).rejects.toThrow(/statement_timeout/)
+    const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ st: string }>("SELECT current_setting('statement_timeout') AS st"))
     expect(r.rows[0]?.st).not.toBe('4321ms')
   })
 
@@ -120,19 +120,19 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
     const sqls = ['SET row_security = off', 'SET array_nulls = off', ...(version >= 170000 ? ["SET transaction_timeout = '5min'"] : [])]
     for (const sql of sqls) {
       const name = (sql.match(/SET (\w+)/) as RegExpMatchArray)[1] as string
-      const err = await t.db.asTenant({ tenantId: A }, (tx) => tx.query(sql)).catch((e: unknown) => e)
+      const err = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query(sql)).catch((e: unknown) => e)
       expect(err, sql).toBeInstanceOf(ConnectionStateError)
       expect((err as Error).message, sql).toMatch(new RegExp(name))
     }
     // row_security=off 若残留，下一个事务的普通查询会报 query would be affected by row-level security policy
     expect(await inquiriesOf(A)).toBeGreaterThanOrEqual(0)
-    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ rs: string; an: string }>("SELECT current_setting('row_security') AS rs, current_setting('array_nulls') AS an"))
+    const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ rs: string; an: string }>("SELECT current_setting('row_security') AS rs, current_setting('array_nulls') AS an"))
     expect(r.rows[0]).toEqual({ rs: 'on', an: 'on' })
   })
 
   it('client_encoding 被改了会被发现，下一个租户写入的中文不会变乱码', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query("SET client_encoding = 'LATIN1'"))).rejects.toThrow(/client_encoding/)
-    const r = await t.db.asTenant({ tenantId: B }, async (tx) => {
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query("SET client_encoding = 'LATIN1'"))).rejects.toThrow(/client_encoding/)
+    const r = await t.db.asTenant({ tenantId: B, actor: 'SYSTEM' }, async (tx) => {
       await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', '需要灯具')", [B])
       return tx.query<{ n: number; o: number }>("SELECT length(message) AS n, octet_length(message) AS o FROM inquiry WHERE message = '需要灯具'")
     })
@@ -140,11 +140,11 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   })
 
   it('预备语句（PREPARE）与临时函数留在连接上会被发现', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('PREPARE leaked_stmt AS SELECT 1'))).rejects.toThrow(/预备语句/)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('PREPARE leaked_stmt AS SELECT 1'))).rejects.toThrow(/预备语句/)
     await expect(
-      t.db.asTenant({ tenantId: A }, (tx) => tx.query('CREATE FUNCTION pg_temp.leak_probe() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$')),
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('CREATE FUNCTION pg_temp.leak_probe() RETURNS int LANGUAGE sql AS $$ SELECT 1 $$')),
     ).rejects.toThrow(/临时/)
-    const r = await t.db.asTenant({ tenantId: A }, (tx) =>
+    const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) =>
       tx.query<{ p: number; f: number }>(
         'SELECT (SELECT count(*)::int FROM pg_prepared_statements) AS p, (SELECT count(*)::int FROM pg_proc WHERE pronamespace = pg_my_temp_schema()) AS f',
       ),
@@ -153,18 +153,18 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   })
 
   it('还在 LISTEN 会被发现', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('LISTEN leaked_channel'))).rejects.toThrow(/LISTEN/)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('LISTEN leaked_channel'))).rejects.toThrow(/LISTEN/)
   })
 
   it('会话级地改用户、员工、访问理由这些上下文也会被发现', async () => {
     for (const key of ['app.user_id', 'app.staff_id', 'app.access_reason']) {
-      await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query("SELECT set_config($1, 'x', false)", [key])), key).rejects.toThrow(new RegExp(key.replace('.', '\\.')))
+      await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query("SELECT set_config($1, 'x', false)", [key])), key).rejects.toThrow(new RegExp(key.replace('.', '\\.')))
     }
   })
 
   it('事务因先前的错误没能提交时，残留错误注明“没有提交”（committed 为假）', async () => {
     const err = await t.db
-      .asTenant({ tenantId: A }, async (tx) => {
+      .asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('SELECT pg_advisory_lock(515151)')
         await tx.query('SELECT 1/0').catch(() => {})
       })
@@ -174,11 +174,11 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   })
 
   it('提交后还开着的游标（WITH HOLD）会被发现', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('DECLARE held_probe CURSOR WITH HOLD FOR SELECT 1'))).rejects.toThrow(/游标/)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('DECLARE held_probe CURSOR WITH HOLD FOR SELECT 1'))).rejects.toThrow(/游标/)
   })
 
   it('会话级咨询锁会被发现，并且被释放', async () => {
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('SELECT pg_advisory_lock(424242)'))).rejects.toThrow(/咨询锁/)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('SELECT pg_advisory_lock(424242)'))).rejects.toThrow(/咨询锁/)
     // 真实库上被丢弃的连接要等后端进程退出才放锁：轮询最多 5 秒
     let n = -1
     for (let i = 0; i < 50; i++) {
@@ -192,18 +192,18 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   it('回调里自己发 COMMIT / ROLLBACK 被拒绝，事务照常由驱动回滚', async () => {
     const before = await inquiriesOf(A)
     await expect(
-      t.db.asTenant({ tenantId: A }, async (tx) => {
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'half')", [A])
         await tx.query('COMMIT')
       }),
     ).rejects.toBeInstanceOf(TransactionControlError)
     expect(await inquiriesOf(A)).toBe(before)
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('/* x */ rollback'))).rejects.toBeInstanceOf(TransactionControlError)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('/* x */ rollback'))).rejects.toBeInstanceOf(TransactionControlError)
   })
 
   it('部分回滚（SAVEPOINT / ROLLBACK TO）照常可用', async () => {
     const before = await inquiriesOf(A)
-    await t.db.asTenant({ tenantId: A }, async (tx) => {
+    await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
       await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'kept')", [A])
       await tx.query('SAVEPOINT s1')
       await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'undone')", [A])
@@ -222,7 +222,7 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
     process.on('uncaughtException', onUncaught)
     try {
       await expect(
-      t.db.asTenant({ tenantId: A }, async (tx) => {
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('SELECT 1')
         await breakAll()
         await tx.query('SELECT 2')
@@ -244,7 +244,7 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
     await expect(t.appDriver.exec('SELECT 1')).resolves.toBeUndefined()
     await expect(t.appDriver.exec('BEGIN;\nSELECT 1;\nSELECT 1/0;\nCOMMIT;')).rejects.toThrow()
     await expect(t.appDriver.exec('SELECT 1')).resolves.toBeUndefined()
-    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
+    const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
     expect(r.rows[0]?.one).toBe(1)
   })
 
@@ -263,18 +263,18 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   it('L7 回调里发 PREPARE/**/TRANSACTION、START/**/TRANSACTION 被拒绝（TransactionControlError），事务照常回滚', async () => {
     const before = await inquiriesOf(A)
     await expect(
-      t.db.asTenant({ tenantId: A }, async (tx) => {
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'prepared?')", [A])
         await tx.query("PREPARE/**/TRANSACTION 'l7_probe'")
       }),
     ).rejects.toBeInstanceOf(TransactionControlError)
-    await expect(t.db.asTenant({ tenantId: A }, (tx) => tx.query('START/**/TRANSACTION'))).rejects.toBeInstanceOf(TransactionControlError)
+    await expect(t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query('START/**/TRANSACTION'))).rejects.toBeInstanceOf(TransactionControlError)
     expect(await inquiriesOf(A)).toBe(before)
   })
 
   it('L19 部分回滚的关键字之间夹注释（ROLLBACK/*c*/TO s1、ROLLBACK -- c 换行 TO s1）照常可用', async () => {
     const before = await inquiriesOf(A)
-    await t.db.asTenant({ tenantId: A }, async (tx) => {
+    await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
       await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'kept-l19')", [A])
       await tx.query('SAVEPOINT s1')
       await tx.query("INSERT INTO inquiry (tenant_id, channel, message) VALUES ($1, 'WEB_FORM', 'undone-l19-a')", [A])
@@ -289,7 +289,7 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
   // 会话级咨询锁、预备语句不随回滚消失：不查就会把它们留给同一条连接上的下一个请求
   it.runIf(engine !== 'pglite')('L10 回调拿了会话级咨询锁之后抛错：锁被释放（或连接被丢弃），下一个事务照常', async () => {
     await expect(
-      t.db.asTenant({ tenantId: A }, async (tx) => {
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('SELECT pg_advisory_lock(616161)')
         throw new Error('探针：持锁之后回调抛错')
       }),
@@ -303,26 +303,26 @@ describe.each(ENGINES)('会话安全（%s）', (engine) => {
     }
     expect(n).toBe(0)
     for (let i = 0; i < 3; i++) {
-      const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
+      const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ one: number }>('SELECT 1 AS one'))
       expect(r.rows[0]?.one).toBe(1)
     }
   })
 
   it.runIf(engine !== 'pglite')('L10 回调里 PREPARE 之后抛错：预备语句不留给下一个事务，下一个事务照常', async () => {
     await expect(
-      t.db.asTenant({ tenantId: A }, async (tx) => {
+      t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, async (tx) => {
         await tx.query('PREPARE l10_probe AS SELECT 1')
         throw new Error('探针：PREPARE 之后回调抛错')
       }),
     ).rejects.toThrow()
     for (let i = 0; i < 3; i++) {
-      const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ p: number }>("SELECT count(*)::int AS p FROM pg_prepared_statements WHERE name = 'l10_probe'"))
+      const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ p: number }>("SELECT count(*)::int AS p FROM pg_prepared_statements WHERE name = 'l10_probe'"))
       expect(r.rows[0]?.p).toBe(0)
     }
   })
 
   it.runIf(engine !== 'pglite')('int8[] 带非 1 下界的前缀、date[] 带空值，pg 驱动照样解析', async () => {
-    const r = await t.db.asTenant({ tenantId: A }, (tx) => tx.query<{ a: unknown; d: unknown }>("SELECT '[0:2]={1,2,3}'::int8[] AS a, ARRAY['2026-01-02'::date, NULL] AS d"))
+    const r = await t.db.asTenant({ tenantId: A, actor: 'SYSTEM' }, (tx) => tx.query<{ a: unknown; d: unknown }>("SELECT '[0:2]={1,2,3}'::int8[] AS a, ARRAY['2026-01-02'::date, NULL] AS d"))
     expect(r.rows[0]).toEqual({ a: [1, 2, 3], d: ['2026-01-02', null] })
   })
 })

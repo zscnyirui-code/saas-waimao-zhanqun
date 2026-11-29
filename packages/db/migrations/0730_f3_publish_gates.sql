@@ -273,3 +273,8 @@ CREATE INDEX social_post_published_recent ON social_post (platform, published_at
 INSERT INTO table_registry (table_name, kind, module, append_only, public_read, note) VALUES
   ('gate_result', 'TENANT', 'F3', true, false, '七道闸门的结果，按轮、按帖子内容版本记；只由程序写；只增不改；不随租户级联删除'),
   ('post_attempt', 'TENANT', 'F3', false, false, '发布尝试；幂等键按帖子生成；一次成功、一次在途、最多 4 次；外部编号唯一；商户只读，谁都删不掉');
+
+
+-- ---------- R-134：发布尝试的投递方式只有直接发布 / 草稿箱 ----------
+ALTER TABLE post_attempt ADD COLUMN delivery text NOT NULL DEFAULT 'PUBLISH' CHECK (delivery IN ('PUBLISH', 'DRAFT_INBOX'));
+COMMENT ON COLUMN post_attempt.delivery IS 'R-134 投递方式：PUBLISH 直接发布；DRAFT_INBOX 发到平台草稿箱等人工确认';

@@ -83,7 +83,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const userId = assertUuidInput(input.userId, 'userId')
     const docVersion = assertNonEmptyText(input.docVersion, 'docVersion')
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const insertRes = await tx.query<{ id: string; doc_type: string; doc_version: string }>(
         `INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by)
          VALUES ($1::uuid, $2, $3, $4::uuid)
@@ -122,7 +122,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
 
-    return db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ doc_type: string; doc_version: string; accepted_by: string }>(
         `SELECT doc_type, doc_version, accepted_by
          FROM legal_acceptance
@@ -142,7 +142,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const businessModels = [...input.businessModels]
     const targetMarkets = [...input.targetMarkets]
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{
         tenant_id: string
         business_models: string[]
@@ -181,7 +181,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const isFactualDepiction = input.isFactualDepiction ?? false
     const aiModel = input.aiModel ?? null
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlAssetRow>(
         `INSERT INTO asset (tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, is_factual_depiction, ai_model)
          VALUES ($1::uuid, $2, $3, $4, $5, $6::bigint, $7, $8::boolean, $9)
@@ -210,7 +210,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const userId = input.userId ? assertUuidInput(input.userId, 'userId') : null
     const logoAssetId = input.logoAssetId === null ? null : assertUuidInput(input.logoAssetId, 'logoAssetId')
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ tenant_id: string; logo_asset_id: string | null; tone: string }>(
         `INSERT INTO brand (tenant_id, logo_asset_id, design_tokens, tone, updated_at)
          VALUES ($1::uuid, $2::uuid, $3::jsonb, $4, now())
@@ -242,7 +242,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const slug = assertNonEmptyText(input.slug, 'slug')
     const sortOrder = input.sortOrder ?? 0
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlCategoryRow>(
         `INSERT INTO product_category (tenant_id, parent_id, name_zh, slug, sort_order)
          VALUES ($1::uuid, $2::uuid, $3, $4, $5::int)
@@ -278,7 +278,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const slug = assertNonEmptyText(input.slug, 'slug')
     const status = input.status ?? 'DRAFT'
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlProductRow>(
         `INSERT INTO product (tenant_id, category_id, sku, model_no, name_zh, slug, status, updated_at)
          VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, now())
@@ -306,7 +306,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const productId = assertUuidInput(input.productId, 'productId')
     const assetId = assertUuidInput(input.assetId, 'assetId')
 
-    await db.asTenant({ tenantId, userId }, async (tx) => {
+    await db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       await tx.query(
         `INSERT INTO product_asset (tenant_id, product_id, asset_id, role)
          VALUES ($1::uuid, $2::uuid, $3::uuid, $4)
@@ -321,7 +321,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
 
-    return db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<SqlProductRow>(
         `SELECT id, tenant_id, category_id, sku, model_no, name_zh, slug, status
          FROM product
@@ -339,7 +339,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const target = assertNonEmptyText(input.target, 'target')
     const note = input.note ?? null
 
-    return db.asTenant({ tenantId, userId }, async (tx) => {
+    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res = await tx.query<{ id: string; source_zh: string; locale: string; target: string }>(
         `INSERT INTO glossary_term (tenant_id, source_zh, locale, target, note)
          VALUES ($1::uuid, $2, $3, $4, $5)
@@ -366,7 +366,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
 
-    return db.asTenant({ tenantId: validTenantId, userId: validUserId }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       const res =
         locale !== undefined
           ? await tx.query<{ source_zh: string; locale: string; target: string }>(
@@ -394,7 +394,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const resolvedLocale = defaultLocale !== undefined ? assertNonEmptyText(defaultLocale, 'defaultLocale') : 'en'
 
-    return db.asTenant({ tenantId: validTenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const insertRes = await tx.query<{ id: string }>(
         `INSERT INTO site (tenant_id, default_locale, locales, status)
          VALUES ($1::uuid, $2, $3::text[], 'DRAFT')
@@ -422,7 +422,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const hostname = assertNonEmptyText(input.hostname, 'hostname')
     const status = input.status ?? 'PENDING_DNS'
 
-    return db.asTenant({ tenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       if (input.isPrimary) {
         await tx.query(
           `UPDATE site_domain
@@ -463,7 +463,7 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const sendingSubdomain = input.sendingSubdomain ?? null
     const expectedRecordsParam = toJsonbParam(input.expectedRecords)
 
-    return db.asTenant({ tenantId, userId: null }, async (tx) => {
+    return db.asTenant({ tenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
       const existingRes = await tx.query<{ id: string }>(
         `SELECT id
          FROM mail_dns_setup

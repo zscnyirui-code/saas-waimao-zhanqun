@@ -358,9 +358,9 @@ DO $$ BEGIN
     RAISE EXCEPTION '同一条旧账户有了两个进行中的替换' USING ERRCODE='T0001';
   EXCEPTION WHEN unique_violation THEN NULL;
   END;
-  SET LOCAL app.user_id = 'aaaaaaaa-1111-0000-0000-0000000000e2';  -- 管理员收到通知，取消可疑的替换
+  SET LOCAL app.user_id = 'aaaaaaaa-1111-0000-0000-0000000000e1';  -- 所有者收到通知，取消可疑的替换（R-038：psp.manage 不给管理员）
   UPDATE payout_account SET status = 'CANCELLED' WHERE id = 'aaaaaaaa-6100-0000-0000-000000000002';
-  IF (SELECT cancelled_by FROM payout_account WHERE id = 'aaaaaaaa-6100-0000-0000-000000000002') <> 'aaaaaaaa-1111-0000-0000-0000000000e2' THEN
+  IF (SELECT cancelled_by FROM payout_account WHERE id = 'aaaaaaaa-6100-0000-0000-000000000002') <> 'aaaaaaaa-1111-0000-0000-0000000000e1' THEN
     RAISE EXCEPTION '取消人没记下' USING ERRCODE='T0001'; END IF;
   BEGIN
     UPDATE payout_account SET status = 'PENDING' WHERE id = 'aaaaaaaa-6100-0000-0000-000000000002';

@@ -18,6 +18,9 @@ INSERT INTO membership (id, tenant_id, user_id, role) VALUES
 INSERT INTO site (id, tenant_id) VALUES
  ('aaaaaaaa-3333-0000-0000-000000000001','aaaaaaaa-0000-0000-0000-000000000001'),
  ('bbbbbbbb-3333-0000-0000-000000000002','bbbbbbbb-0000-0000-0000-000000000002');
+INSERT INTO channel_account (id, tenant_id, channel, label) VALUES
+ ('bbbbbbbb-5555-0000-0000-00000000000a','bbbbbbbb-0000-0000-0000-000000000002','WHATSAPP','B WhatsApp'),
+ ('aaaaaaaa-5555-0000-0000-00000000000a','aaaaaaaa-0000-0000-0000-000000000001','WEB_CHAT','A chat');
 INSERT INTO conversation (id, tenant_id, channel, channel_account_id, site_id, hub_conversation_id, handled_by) VALUES
  ('bbbbbbbb-9999-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','WHATSAPP','bbbbbbbb-5555-0000-0000-00000000000a',NULL,'hub-b-1','AI');
 INSERT INTO message (tenant_id, conversation_id, sender_type, channel, body, external_message_id) VALUES

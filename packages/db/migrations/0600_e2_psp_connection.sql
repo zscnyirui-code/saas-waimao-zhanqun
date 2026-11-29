@@ -34,12 +34,10 @@ BEGIN
   IF p_user IS NULL OR app_user_id() IS DISTINCT FROM p_user THEN
     RAISE EXCEPTION '%必须由当前登录的成员本人操作', p_action USING ERRCODE = '42501';
   END IF;
-  -- 停用的成员不算：A2（0110）给 membership 加了 status（ACTIVE、SUSPENDED）。这里经 to_jsonb 取这一列，
-  -- 这样在只应用“基线加本段”的测试库里（还没有这一列）也能执行，那时视为在用
-  IF NOT EXISTS (SELECT 1 FROM membership m
-                 WHERE m.tenant_id = p_tenant AND m.user_id = p_user AND m.role = ANY (p_roles)
-                   AND coalesce(to_jsonb(m) ->> 'status', 'ACTIVE') = 'ACTIVE') THEN
-    RAISE EXCEPTION '%需要以下角色之一（且成员未被停用）：%', p_action, array_to_string(p_roles, '、') USING ERRCODE = '42501';
+  -- R-038：不再内联角色清单，统一经 app_member_can 判定权限（可授权格由 role_grant 决定）
+  IF NOT EXISTS (SELECT 1 FROM unnest(p_roles) AS r(perm)
+                 WHERE app_member_can(p_tenant, r.perm)) THEN
+    RAISE EXCEPTION '%：当前成员没有这项权限', p_action USING ERRCODE = '42501';
   END IF;
 END $$;
 
@@ -110,7 +108,7 @@ DECLARE
   is_platform boolean := current_user = 'app_platform';
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    PERFORM e_require_member(NEW.tenant_id, NEW.connected_by, ARRAY['OWNER', 'FINANCE'], '连接支付机构');
+    PERFORM e_require_member(NEW.tenant_id, NEW.connected_by, ARRAY['psp.manage'], '连接支付机构');
     IF NEW.status <> 'ACTIVE' OR NEW.mode <> 'TEST' THEN
       RAISE EXCEPTION '新连接只能以“测试模式、在用”建立：先用沙箱走通全流程再切正式（E2-10）';
     END IF;
@@ -137,13 +135,13 @@ BEGIN
     IF is_platform THEN
       RAISE EXCEPTION '平台不能改商户的支付机构凭据' USING ERRCODE = '42501';
     END IF;
-    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '更换支付机构凭据');
+    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '更换支付机构凭据');
   END IF;
   -- 外部编号与回调密钥：平台的开户流程可以写；商户这边同样只有所有者、财务
   IF NEW.status <> 'DISCONNECTED' AND NOT is_platform
      AND ROW(NEW.webhook_secret_enc, NEW.connector_ref, NEW.external_account_id)
          IS DISTINCT FROM ROW(OLD.webhook_secret_enc, OLD.connector_ref, OLD.external_account_id) THEN
-    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '修改支付机构连接');
+    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '修改支付机构连接');
   END IF;
 
   -- 模式：只能从测试切到正式，由商户的所有者或财务本人切（沙箱里是否收成功过由 0620 的触发器核对）
@@ -154,7 +152,7 @@ BEGIN
     IF is_platform THEN
       RAISE EXCEPTION '切到正式模式要由商户的所有者或财务本人操作' USING ERRCODE = '42501';
     END IF;
-    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '切到正式模式');
+    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '切到正式模式');
     IF OLD.status <> 'ACTIVE' OR NEW.status <> 'ACTIVE' THEN
       RAISE EXCEPTION '只有在用的连接能切到正式模式';
     END IF;
@@ -192,7 +190,7 @@ BEGIN
         RAISE EXCEPTION '平台断开连接要写明操作的员工';
       END IF;
     ELSE
-      PERFORM e_require_member(NEW.tenant_id, NEW.disconnected_by, ARRAY['OWNER', 'FINANCE'], '断开支付机构');
+      PERFORM e_require_member(NEW.tenant_id, NEW.disconnected_by, ARRAY['psp.manage'], '断开支付机构');
     END IF;
     PERFORM e_require_recent_mfa(NEW.disconnect_mfa_at, '断开支付机构');
     NEW.disconnected_at := now();
@@ -323,7 +321,7 @@ DECLARE
   v_old_status text;
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    PERFORM e_require_member(NEW.tenant_id, NEW.created_by, ARRAY['OWNER', 'FINANCE'], '新增或更换收款账户');
+    PERFORM e_require_member(NEW.tenant_id, NEW.created_by, ARRAY['psp.manage'], '新增或更换收款账户');
     PERFORM e_require_recent_mfa(NEW.created_mfa_at, '新增或更换收款账户');
     IF NEW.status <> 'PENDING' THEN
       RAISE EXCEPTION '收款账户只能从冷静期开始，24 小时后才能用';
@@ -366,7 +364,7 @@ BEGIN
     IF OLD.status <> 'PENDING' THEN
       RAISE EXCEPTION '只有冷静期中的账户需要所有者同意';
     END IF;
-    PERFORM e_require_member(NEW.tenant_id, NEW.owner_approved_by, ARRAY['OWNER'], '同意启用收款账户');
+    IF app_member_role(NEW.tenant_id, NEW.owner_approved_by) <> 'OWNER' THEN RAISE EXCEPTION '同意启用收款账户只能由所有者操作' USING ERRCODE = '42501'; END IF;
     NEW.owner_approved_at := now();
   END IF;
 
@@ -375,7 +373,7 @@ BEGIN
     IF is_platform THEN
       RAISE EXCEPTION '平台不改商户收款账户的名称' USING ERRCODE = '42501';
     END IF;
-    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '修改收款账户名称');
+    PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '修改收款账户名称');
   END IF;
 
   -- 状态时间与操作人只由下面的流转来盖
@@ -394,7 +392,7 @@ BEGIN
       RAISE EXCEPTION '冷静期还没结束（到 %），收款账户还不能用', OLD.cooling_off_until;
     END IF;
     IF NOT is_platform THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '启用收款账户');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '启用收款账户');
     END IF;
     IF NEW.owner_approved_by IS NULL
        AND NOT EXISTS (SELECT 1 FROM membership m WHERE m.tenant_id = NEW.tenant_id AND m.user_id = NEW.created_by AND m.role = 'OWNER') THEN
@@ -409,13 +407,13 @@ BEGIN
   ELSIF OLD.status = 'PENDING' AND NEW.status = 'CANCELLED' THEN
     -- 冷静期内发现可疑：所有者、管理员、财务都能取消（通知的就是全部管理员），平台也能
     IF NOT is_platform THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'ADMIN', 'FINANCE'], '取消更换收款账户');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '取消更换收款账户');
     END IF;
     NEW.cancelled_at := now();
     NEW.cancelled_by := actor;
   ELSIF OLD.status = 'ACTIVE' AND NEW.status = 'RETIRED' THEN
     IF NOT is_platform THEN
-      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['OWNER', 'FINANCE'], '停用收款账户');
+      PERFORM e_require_member(NEW.tenant_id, app_user_id(), ARRAY['psp.manage'], '停用收款账户');
     END IF;
     NEW.retired_at := now();
     NEW.retired_by := actor;

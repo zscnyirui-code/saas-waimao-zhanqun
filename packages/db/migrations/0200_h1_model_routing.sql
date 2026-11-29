@@ -586,3 +586,21 @@ INSERT INTO table_registry (table_name, kind, module, append_only, public_read, 
   ('cn_processing_consent', 'TENANT',   'H1', false, false, '签署后只能撤回，不能改内容；商户不能删'),
   ('model_choice',          'TENANT',   'H1', false, false, NULL),
   ('gateway_key',           'TENANT',   'H1', false, false, '商户只读；key_enc 是密文');
+
+
+-- ---------- §6“修改” R-062：数据级别含 RESTRICTED；端点有限制类别 ----------
+DO $$
+DECLARE r record; n int;
+BEGIN
+  FOR r IN SELECT con.conname, con.conrelid::regclass::text AS tbl
+    FROM pg_constraint con
+    WHERE con.contype = 'c' AND con.conkey = ARRAY[(SELECT a.attnum FROM pg_attribute a WHERE a.attrelid = con.conrelid AND a.attname = 'data_level')]
+      AND con.conrelid IN ('model_policy'::regclass, 'model_call'::regclass)
+  LOOP
+    EXECUTE format('ALTER TABLE %s DROP CONSTRAINT %I', r.tbl, r.conname);
+  END LOOP;
+END $$;
+ALTER TABLE model_policy ADD CONSTRAINT model_policy_data_level_check
+  CHECK (data_level IN ('PUBLIC', 'INTERNAL', 'PERSONAL', 'RESTRICTED'));
+ALTER TABLE model_call ADD CONSTRAINT model_call_data_level_check
+  CHECK (data_level IN ('PUBLIC', 'INTERNAL', 'PERSONAL', 'RESTRICTED'));
