@@ -28,6 +28,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+// 运行时目录不入库：全新克隆（CI、写回的 verify 作业）里没有它，而有些测试（m-j2-collab 的 J2-03、J2-04）直接往里写。
+// 在跑任何步骤之前建好，免得这类测试只在全新克隆里失败。
+fs.mkdirSync(path.join(ROOT, '.eng', 'runtime'), { recursive: true })
 const args = process.argv.slice(2)
 const KNOWN_FLAGS = ['--only', '--skip', '--with-audit', '--with-build', '--json']
 const flag = (name) => args.includes(name)

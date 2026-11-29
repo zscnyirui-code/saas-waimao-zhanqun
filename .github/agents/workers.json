@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "maxPerWorker": 1,
+  "owners": ["zscnyirui-code"],
+  "workers": [{ "name": "codex", "kind": "action", "families": ["codex"] }]
+}

@@ -1,0 +1,44 @@
+# 多模型流水线：就绪任务同步成 Issue，并分派给工位（ENG-15，docs/engineering/AGENTS-ON-GITHUB.md）。
+# 仓库变量 AGENTS_ENABLED 不为 1、或 AGENTS_STOP 为 1 时什么都不做。不跑模型、不执行 PR 代码。
+name: agents-dispatch
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  issues:
+    types: [closed, unlabeled]
+
+permissions: {}
+
+concurrency:
+  group: agents-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    if: vars.AGENTS_ENABLED == '1' && vars.AGENTS_STOP != '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 同步就绪任务到 Issue
+        run: node tools/eng/github/cli.mjs sync --apply
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AGENTS_STOP: ${{ vars.AGENTS_STOP }}
+      - name: 分派
+        run: node tools/eng/github/cli.mjs dispatch --apply
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AGENTS_STOP: ${{ vars.AGENTS_STOP }}

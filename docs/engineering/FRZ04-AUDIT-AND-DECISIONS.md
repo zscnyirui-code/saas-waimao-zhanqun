@@ -1,7 +1,7 @@
 # FRZ-03 与 FRZ-04 数据库现状审计及 41 条待定裁定清单
 
 - 审计人：Gemini 4 Hydrogen（`--actor gemini`，2026-11-27）
-- 依据：[开发方案 V4.4](../../claude/方案/外贸AI建站平台-开发方案-V4.4.md) · [FRZ-04 统稿草案](../../.eng/runtime/review/frz04-rulings-draft.md) · [数据库约定](../DATABASE.md)
+- 依据：[开发方案 V4.4](../../claude/方案/外贸AI建站平台-开发方案-V4.4.md) · FRZ-04 统稿草案（本机运行目录 `.eng/runtime/review/frz04-rulings-draft.md`，不入库） · [数据库约定](../DATABASE.md)
 - 范围：只读审计，未改写 58 份业务迁移正文（`packages/db/migrations/0100..0940`）及现有 PGlite 通过基线。
 
 ---
@@ -15,7 +15,7 @@
    - **问题 2（`DROP DATABASE ... WITH (FORCE)` 报 `permission denied to terminate process`）**：第 6 轮 `dropDatabase()` 已改为先调用 `drainSessions()` 等待最多 10 秒让池内连接退出，再执行不带 `FORCE` 的 `DROP DATABASE IF EXISTS`（仅超时仍有泄漏会话时才尝试 `WITH (FORCE)` 并明确报错）。
 3. **待办收尾（仍卡在真实库环境）**：
    - 需在沙盒外确认 PostgreSQL 18 运行后，单独放行执行：`node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/db run test`，验证第 6 轮真实 PG18 全绿；
-   - 确认 [frz03-r5.json](../../.eng/runtime/review/frz03-r5.json) 中指出的 `app.buyer_token`（`0610_e1_quote.sql` 读取但尚未在 `driver.ts` 的 `APP_KEYS` 或 `TX_ONLY_KEYS` 统一收敛，FRZ-04 整合 `driver.ts` 时顺带纳入）等 5 条细节。
+   - 确认 `frz03-r5.json`（本机运行目录 `.eng/runtime/review/`，不入库） 中指出的 `app.buyer_token`（`0610_e1_quote.sql` 读取但尚未在 `driver.ts` 的 `APP_KEYS` 或 `TX_ONLY_KEYS` 统一收敛，FRZ-04 整合 `driver.ts` 时顺带纳入）等 5 条细节。
 
 ---
 
