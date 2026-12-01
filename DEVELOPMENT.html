@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Claude：买家站补齐购买、咨询、外贸专属、浮层与展示区块，加交互状态、动效规范和手机版</h3>
+      <p><strong>为什么：</strong>所有者指出组件库缺购买、咨询等大量细节，也没有动效，并要求对照主流建站器、B2B 站和外贸型网站自查补齐。</p>
+      <p><strong>做了什么：</strong>Figma 新增 7 个组件集（Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、Mobile），总计 39 类区块、172 种样式；新页“12 交互状态与动效”含 9 个带原型交互的 UI 组件、动效规范和浮点变量集 Site Motion；10 个行业 × 8 页模板接入新区块并按行业本地化，T01 加 5 个手机页；模块图更新。清单见 <a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a> §1.6。</p>
+      <p><strong>证据：</strong>逐组件、逐模板截图核对，图在项目共享目录 <code>design-review/site-blocks/</code>（12–18）。只有设计稿，代码渲染归 C1-BLK2、C3-PUCK，未实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-01">2026-12-01</time> · Claude：买家站组件库扩到 33 类 120 种样式，10 个行业模板按组件重拼 80 页，区块可单独换样式</h3>
       <p><strong>为什么：</strong>所有者要求模板网站改成可拖拽的组件化设计：参考主流建站器给全区块清单（含视频、社媒外链、分享、邮件订阅、自动客服），极简操作，稳定开源优先且可商用，并能用一句话指挥 AI 修改模块。</p>
       <p><strong>做了什么：</strong>Figma 新建组件库（33 个组件集、120 种样式、6 套主题变量）、模块图、10 行业 × 8 页模板和页面结构图，以及桌面与手机编辑器界面（拖拽、换样式、AI 修改预览与撤销），清单和开源许可见 <a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a>。代码侧 C1-VAR：区块实例新增保留属性 <code>_variant</code>，校验、迁移、模型 JSON Schema、AI 补丁和渲染器 Hero 都认它。补区块类型（C1-BLK2）和 Puck 编辑器界面（C3-PUCK）已登记为后续任务。</p>

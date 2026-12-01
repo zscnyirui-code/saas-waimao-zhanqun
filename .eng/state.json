@@ -5688,7 +5688,7 @@
       }
     }
   },
-  "head": "a3a7941d871481d30b9ab6e9fb8cc2b85cb4b0c1fd59e8b727756aa5917e7be4",
+  "head": "23efd8c43ccca888d21ff50a0392d4a4ea8388848ee4f1b054e08dc85cefe8fa",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20505,7 +20505,7 @@
     }
   },
   "schema": 1,
-  "seq": 3209,
+  "seq": 3210,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -20523,12 +20523,17 @@
           "actor": "claude",
           "text": "来自 C1-VAR 预审：渲染器 Hero 的 hero-split/boxed/full-bleed 目前没有 CSS 差异，单区块换样式无可见效果；ProductGrid/CategoryGrid/RelatedProducts 不读主题或实例变体。补区块时一并补各变体样式。",
           "ts": "2026-12-01T20:45:06.361Z"
+        },
+        {
+          "actor": "claude",
+          "text": "12/01 第二轮设计补齐：新组件集 Site/Purchase 121:1382、Consult 122:1406、Catalog 123:1484、Global Trade 124:1439、Overlays 125:1264、Showcase 126:1214、Mobile 129:1273；交互与动效页 127:254（Site Motion 变量 128:254）。实现时一并落渲染与动效 CSS，见 SITE-BLOCKS §1.6。",
+          "ts": "2026-12-01T21:22:24.139Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
-      "updated_at": "2026-12-01T20:45:06.361Z"
+      "updated_at": "2026-12-01T21:22:24.139Z"
     },
     "C1-VAR": {
       "attempts": 1,

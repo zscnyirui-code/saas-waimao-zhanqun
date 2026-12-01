@@ -44,6 +44,30 @@ Figma 文件：`7mr9fvY1SlHWP3QUu2ndvK`。工程任务：DSN-BLK（设计）、C
 
 每个模板 8 页：首页、产品列表、产品详情、工厂与关于、OEM、认证、FAQ 与资料、联系。其余节点以 Figma 页 112:254 为准。
 
+### 1.6 第二轮补齐（12/01 晚）：购买、咨询、外贸专属、浮层、交互状态、动效、手机版
+
+所有者指出“缺购买模块、咨询模块等很多细节，动态效果也没有”，并要求对照主流建站器、B2B 站和外贸型网站自查。盘点后一次补齐：
+
+| 组件集（页 96:266 第二排） | 节点 | 样式 |
+|---|---|---|
+| Site/Purchase | 121:1382 | Buy Box、Sample Checkout、Sticky Bar、Quick View、Order Tracking、Trade Terms |
+| Site/Consult | 122:1406 | Modal、Book a Call、RFQ Wizard、Contact Dock、Callback、Regional Sales、Sample Request |
+| Site/Catalog | 123:1484 | Filter Sidebar、List View、Pagination、No Results、Buyer Reviews、Compare Tray |
+| Site/Global Trade | 124:1439 | Export Map、Distributor Program、OEM Configurator、Quality Control、Packaging & Shipping、Factory Tour、Warranty & Support、Certificate Verify |
+| Site/Overlays | 125:1264 | Mobile Menu、Search、Lightbox、Video Modal、Subscribe Popup、Language & Currency、Toasts |
+| Site/Showcase | 126:1214 | Logo Marquee、Before After、Event Countdown、Press & Awards、Tabs、Video Testimonial |
+| Site/Mobile | 129:1273 | 390 宽：Header、Hero、Product Grid、Buy Box（底部固定栏）、Filter Sheet、Contact Bar、Footer、Stats、Categories、Inquiry Form、FAQ、Certificates |
+
+合计 39 类区块 + 手机样式、172 种样式；模块图 115:17588 已加 4 组（购买与询价、外贸专属、浮层与展示、手机版）。
+
+**规格边界**：购买类只做样品费与定金，经支付服务商托管的结账链接付款，平台不碰卡号（E3-11，原则 4）；不做零售购物车。买家评价只能来自已核实订单（事实账本）。模板里的价格、MOQ 是示例值。视频点击后才加载（C1-07），不引第三方脚本（C1-05），营销订阅单独同意（C10-03），AI 客服必须标明是 AI（D5）。
+
+**交互状态与动效（页 127:254“12 交互状态与动效”）**：UI/Button 127:299（主次 × 默认/悬停/按下/聚焦/禁用/加载/完成）、Nav Link 127:560、Input 127:387（默认/聚焦/已填/出错/成功/禁用）、Product Card 127:350、Accordion 127:402、Tabs 127:445、Carousel 127:483（3 秒轮播）、Drawer 127:532、Toast 127:545，全部带 Figma 原型交互（悬停、按下、点击、定时）。动效规范 128:262：浮点变量集 `Site Motion`（`VariableCollectionId:128:254`：press 80、hover 120、state 200、overlay 320、slide 480 ms，reveal 位移 16、弹窗起始缩放 0.96），缓动 `cubic-bezier(0.2,0,0,1)`，16 种动效模式各带“减少动态效果”降级。演示画板 128:492 已设为原型起点“动效演示”，在 Figma 里点 ▶ 即可看。网页版实时演示另发 Artifact（私有链接，在线程里）。
+
+**模板接入**：10 个行业的 8 页都插入了新区块（首页：Logo Marquee、Event Countdown、Export Map；列表：Filter Sidebar + Pagination；详情：Buy Box、Trade Terms、Buyer Reviews；工厂：Factory Tour、Quality Control；OEM：OEM Configurator、Packaging、Sample Request；认证：Certificate Verify、Warranty；资料：Distributor Program；联系：Book a Call、Regional Sales、Callback），文字、图片、价格按行业替换，正则扫描 T02–T10 无照明残留。T01 另有 5 个手机页：首页 130:16817、列表 130:16997、筛选弹层 130:17073、详情 130:17126、联系 130:17226。
+
+**仍未做（代码）**：以上都是设计稿；渲染器区块和编辑器分别归 C1-BLK2、C3-PUCK。动效 CSS 应按 `Site Motion` 变量落到 `packages/ui`，与 C1-BLK2 一起做。
+
 ## 2. 与代码的对应和缺口
 
 渲染器现有约 46 种区块（`apps/renderer`，定义在 `packages/sitespec/src/blocks`）。设计组件与代码的关系：
@@ -87,5 +111,5 @@ Figma 文件：`7mr9fvY1SlHWP3QUu2ndvK`。工程任务：DSN-BLK（设计）、C
 | 任务 | 内容 | 依赖 |
 |---|---|---|
 | C1-VAR | 区块实例保留属性 `_variant`：校验、迁移、JSON Schema、AI 补丁、渲染器 Hero | — |
-| C1-BLK2 | 补 Social、Subscribe、Announcement、Pricing、Cases、Utility、Page Header 区块类型与各样式渲染 | C1-VAR |
+| C1-BLK2 | 补 Social、Subscribe、Announcement、Pricing、Cases、Utility、Page Header 区块类型与各样式渲染；第二轮新增的 Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、手机样式，以及按 `Site Motion` 变量的动效 CSS | C1-VAR |
 | C3-PUCK | 后台接 Puck：区块库、样式网格、手机简易模式、AI 预览与撤销 | C1-VAR |

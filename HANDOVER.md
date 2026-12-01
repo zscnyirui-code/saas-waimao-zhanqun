@@ -8,7 +8,7 @@
 - **关键路径**：`FRZ-04` 已完成（`TR-000136`，待 `XR-FRZ-04`）→ 解锁 `FRZ-06` 与 `M-J3`；`ENG-10` 已通过（`TR-000138`，待 `XR-ENG-10`）。
 - **FRZ-09（进行中，`gemini` · 额度暂停断点）**：全站 200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 已升级 `Tokens v2` 双集合 16 主题（`globals.css` 已同步）、三层拟物光影、36 枚 `Lucide` 矢量图标主组件及 8/9 业务组语义图标装配；**恢复后下一步**直接按 [断点续跑指令](docs/engineering/FIGMA-RESUME-PROMPT.md) 完成 `45:2` 装配、多主题换肤动效台与截图验收。
 - **多模型协作（ENG-15，待 `XR-ENG-15`）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
-- **买家站组件化（12-01，Claude）**：Figma 组件库 33 类 120 样式、10 行业 × 8 页模板、编辑器 6 屏已完成（DSN-BLK，清单 [SITE-BLOCKS](docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md)）；`C1-VAR`（区块 `_variant`）已通过待 `XR-C1-VAR`，其后 `C1-BLK2` 补区块与变体样式、`C3-PUCK` 接编辑器。
+- **买家站组件化（12-01，Claude）**：Figma 组件库 39 类 172 样式（含购买、咨询、外贸专属、浮层、手机版）、交互与动效页 127:254、10 行业 × 8 页模板、编辑器 6 屏已完成（DSN-BLK，清单 [SITE-BLOCKS](docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md)）；`C1-VAR`（区块 `_variant`）已通过待 `XR-C1-VAR`，其后 `C1-BLK2` 补区块与变体样式、`C3-PUCK` 接编辑器。
 - **云服务器（38.55.254.22）**：真库演练已通过（见 `docs/ENVIRONMENT.md` §7）；root 密码登录待关，`FRZ-07` 镜像摘要拉起前换真实值，真库全量迁移待按指示补跑。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
 - **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（历史手写百分比已撤回，见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
