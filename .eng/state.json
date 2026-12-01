@@ -2809,12 +2809,36 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000206": {
+      "commit_requested": false,
+      "id": "CP-000206",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T12:50:07.266Z",
+      "seq": 3161,
+      "sha256": "c4ee2631c3a1d248bd018788008ddf967ba1993f7aa4ef27ac4d6ce1d586b8cb",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000207": {
+      "commit_requested": true,
+      "id": "CP-000207",
+      "note": "FRZ-09：三轮复盘补齐二级具体操作页与细分弹窗（D49-53/P06/OX12-15），全站 Figma 达 200 页 v5",
+      "saved_at": "2026-12-01T12:56:37.993Z",
+      "seq": 3174,
+      "sha256": "cb4098aaae9f6a02704e2c680fd25d1e8513d2ff50cae4764190460d5a3768db",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 205,
+    "CP": 207,
     "TR": 138
   },
   "db": {
@@ -2916,16 +2940,16 @@
     },
     "files": {
       "7mr9fvY1SlHWP3QUu2ndvK": {
-        "design_version": "4",
+        "design_version": "5",
         "id": "7mr9fvY1SlHWP3QUu2ndvK",
         "libraries": [
           "Simple Design System (figma/sds, MIT)"
         ],
-        "name": "外贸AI建站平台 · 全站 596 功能点零死角设计稿 v4（190 页）",
+        "name": "外贸AI建站平台 · 全站 596 功能点零死角设计稿 v5（200 页）",
         "status": "designed",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:48:50.876Z",
+        "updated_at": "2026-12-01T12:56:34.897Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK"
       }
     },
@@ -5205,6 +5229,136 @@
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=5-2",
         "viewport": "desktop-1440"
       },
+      "60:5241": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "60:5241",
+        "name": "D49 询盘垃圾隔离箱、自动分配规则与退信抑制名单 · Inquiry Rules",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=60-5241",
+        "viewport": "desktop-1440"
+      },
+      "60:5324": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "60:5324",
+        "name": "D50 常驻 AI 经营助手抽屉（带权限确认卡）与支持工单聊天 · Copilot & Ticket Chat",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=60-5324",
+        "viewport": "desktop-1440"
+      },
+      "60:5412": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "60:5412",
+        "name": "D51 收款渠道凭据配置、沙箱过关切正式与白名单链接页 · PSP Onboarding",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=60-5412",
+        "viewport": "desktop-1440"
+      },
+      "60:5495": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "60:5495",
+        "name": "D52 编辑器具体操作 · 素材选图防伪拦截、行内 AI 改写与版本差异恢复",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=60-5495",
+        "viewport": "desktop-1440"
+      },
+      "60:5581": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "60:5581",
+        "name": "D53 产品批量操作、完整度上架门禁与自定义属性管理 · Batch & Attributes",
+        "status": "designed",
+        "surface": "admin",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=60-5581",
+        "viewport": "desktop-1440"
+      },
+      "61:55": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "61:55",
+        "name": "P06 买家端 · 外部白名单付款链接跳付 & 已退款/争议中状态页",
+        "status": "designed",
+        "surface": "buyer-checkout",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=61-55",
+        "viewport": "desktop-1440"
+      },
+      "62:7514": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "62:7514",
+        "name": "OX12 询盘重复会话合并确认与 3/7/14 天跟进草稿弹窗",
+        "status": "designed",
+        "surface": "admin-overlay",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=62-7514",
+        "viewport": "desktop-1440"
+      },
+      "62:7538": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "62:7538",
+        "name": "OX13 钱包未用余额原路退款与单笔消耗账单争议申诉弹窗",
+        "status": "designed",
+        "surface": "admin-overlay",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=62-7538",
+        "viewport": "desktop-1440"
+      },
+      "62:7562": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "62:7562",
+        "name": "OX14 绑定域名第 1 步 · NS 域名商识别、TXT 验证与保护 MX 弹窗",
+        "status": "designed",
+        "surface": "admin-overlay",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=62-7562",
+        "viewport": "desktop-1440"
+      },
+      "62:7586": {
+        "design_version": "5",
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "62:7586",
+        "name": "OX15 Telegram 通知扫码绑定、AI 结果不满意反馈与注销租户弹窗",
+        "status": "designed",
+        "surface": "admin-overlay",
+        "task": "FRZ-09",
+        "tokens_version": "1",
+        "updated_at": "2026-12-01T12:56:34.897Z",
+        "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=62-7586",
+        "viewport": "desktop-1440"
+      },
       "6:113": {
         "design_version": "1",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
@@ -5417,7 +5571,7 @@
       }
     }
   },
-  "head": "1db82584b09001cd46ae85f17a76632f71d1d44cacd1f159ff42791a3c08c97e",
+  "head": "3ece5dec7cea076d6f1a741a701fe42f4ff08846af61444064211f572dad0281",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20234,7 +20388,7 @@
     }
   },
   "schema": 1,
-  "seq": 3160,
+  "seq": 3174,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21432,12 +21586,17 @@
           "actor": "gemini",
           "text": "2026-12-01（gemini）：经对 596 个功能点逐条复核，二轮补齐剩余 32 个遗漏页面与弹窗（L07-12 向导与安全恢复、W03-08 官网公开价目/案例/帮助/状态/15m短链、B06-12 买家独立站默认12页集与合规/停用页、D43-48 品牌/AI场景合成/翻译矩阵/商机发货/漏斗周报/诊断工单、M08-09 手机简易编辑与TikTok显式同意、O09-10 评估准入与夜间告警治理、OX9-11 事实冲突/1.5x熔断/转让举报弹窗），全站 Figma 账本已达 190 个可编辑页面（v4）并完成截图抽检。",
           "ts": "2026-12-01T12:48:50.979Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "2026-12-01（gemini）：完成三轮二级操作面补完（新增 D49-53、P06、OX12-15 共 10 页），全站 Figma 账本已达 200 个可编辑页面（v5，总计本会话新增补齐 72 个缺失页面与弹窗）。",
+          "ts": "2026-12-01T12:56:34.994Z"
         }
       ],
       "priority": "P0",
       "status": "in_progress",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-12-01T12:48:50.979Z"
+      "updated_at": "2026-12-01T12:56:34.994Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",

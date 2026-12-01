@@ -6,7 +6,7 @@
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已授权 Gemini 连接 Figma 并接手前端与设计任务）。
 - **关键路径**：`FRZ-04` 已完成（`499b7af`，`TR-000136` 78/78 全绿，待 `XR-FRZ-04`）→ 解锁 `FRZ-06` 与 `M-J3`；`ENG-10` 已通过（`TR-000138`，待 `XR-ENG-10`）。
-- **FRZ-09（进行中，`gemini`）**：已对 596 个功能点逐条复核并在真实 [Figma 文件](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 补齐两批共 **62 个缺失页**（含支付闭环 `P01-05`、询盘聊天 `D33-34/B04-05`、向导 `L07-12`、官网 `W03-08`、买家默认页集 `B06-12`、后台深层与移动页 `D35-48/M07-09`、运营台 `O05-10`、弹窗 `OX1-11`，全账本 **190 页 v4**，见 [缺失页与提示词](docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md)）；**下一步**按 Frame 实现前端代码并截图对照。
+- **FRZ-09（进行中，`gemini`）**：已对 596 个功能点做三轮零死角复核并在真实 [Figma 文件](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 补齐三批共 **72 个缺失页**（覆盖支付闭环 `P01-06`、询盘聊天 `D33-34/D49-50/B04-05`、向导 `L07-12`、官网 `W03-08`、买家默认页集 `B06-12`、后台深层与移动页 `D35-53/M07-09`、运营台 `O05-10`、弹窗 `OX1-15`，全账本 **200 页 v5**，见 [缺失页与提示词](docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md)）；**下一步**按 Frame 实现前端代码并截图对照。
 - **多模型协作（ENG-15，待 `XR-ENG-15`）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **云服务器（38.55.254.22）**：真库演练已通过（见 `docs/ENVIRONMENT.md` §7）；root 密码登录待关，`FRZ-07` 镜像摘要拉起前换真实值，真库全量迁移待按指示补跑。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000204（2026-12-01T12:29:39.228Z）Antigravity(google) 回合结束自动检查点
+- 最近检查点：CP-000206（2026-12-01T12:50:07.266Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
