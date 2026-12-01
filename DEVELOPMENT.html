@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：连接官方 Figma 梳理并补齐 30 个缺失核心页面（支付闭环/询盘回复/实时聊天/后台与运营操作/安全弹窗），全账本达 158 页 v3</h3>
+      <p><strong>为什么：</strong>所有者授权接手前端与 Figma 任务，要求全面梳理当前缺失的弹窗、支付页、询盘、聊天、后台具体操作等页面，编写设计提示词并通过 Figma 完成页面设计。经连接真实文件（<code>7mr9fvY1SlHWP3QUu2ndvK</code>）与 V4.4 六十模块逐项差集比对，原 128 页主要覆盖一级列表与商户钱包弹窗，缺少买家侧贸易报价/托管支付全链路、询盘详情与双语起草、多渠道实时客服坐席与买家聊天窗、后台深层操作台、运营台审批台及安全重认证弹窗。</p>
+      <p><strong>做了什么：</strong>输出结构化梳理与分场景提示词规范 <a href="docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md">FIGMA-MISSING-PAGES-AND-PROMPTS.md</a>；严格绑定 <code>Tokens v1</code> 变量集并复用 7 个核心组件实例，在真实 Figma 文件中新建 <code>09 报价与买家支付闭环</code> 分组（<code>P01–P05</code>：在线形式发票 PI、Airwallex/PayPal 托管跳付收银台与银行水单上传、扫码防电诈收款账户核验页、支付结果三态页、手机买家收银台），在商户后台补齐 <code>D33–D42</code> 十个深层工作台（询盘双语起草、Web/WhatsApp/TG 实时客服坐席、资料解析列映射、事实批量核验、AI 对话改站 Diff、发布前七道 QA 闸门、社媒短视频分镜台、对账与拒付争议举证、工作流审批、模型路由与 DSAR）与 <code>M07</code> 手机客服接管，在买家站点补齐 <code>B04–B05</code>（AI 在线客服双态窗与多产品询盘车），在运营台补齐 <code>O05–O08</code>，在弹窗页补齐 <code>OX1–OX8</code>；同步将侧栏与圆角令牌写回 <code>apps/admin/src/app/globals.css</code>，并将全量 158 个真实页面登记入库。</p>
+      <p><strong>证据：</strong>Figma 实测截图逐批核验无溢出、无塌陷、状态文字+颜色双标识齐全；<code>ENG-10</code> 自动化校验通过（<code>TR-000138</code>，标 <code>passed</code> 并登记 <code>XR-ENG-10</code>）；下一步按 158 页设计稿推进 <code>FRZ-09</code> 代码实现与浏览器截图对照。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：连接 GitHub 合并远端主线（PR #9/#10）、校准 .eng 事件链与测试锁并同步进度</h3>
       <p><strong>为什么：</strong>本机 <code>main</code> 在完成 FRZ-04 终验（<code>71f347b</code>，领先 4 提交）期间，GitHub 远端合并了 PR #10（Figma MCP 许可规则）与 PR #9（FRZ-09 Figma 设计稿 v1，<code>ec0db26</code>，领先 5 提交），导致本机 <code>autopush</code> 快进推送被拒；同时 FRZ-04 提交适配了 9 个旧测试文件但未同步更新对应的 5 份 <code>.eng/test-locks/*.json</code> 哈希清单。</p>
       <p><strong>做了什么：</strong>拉取并合并 <code>origin/main</code>，在公共祖先 <code>22ddea1</code>（<code>seq: 2925</code>）之上无损重算合并远端 58 条事件与本机 FRZ-04 终验 9 条事件的哈希链及 <code>state.json</code>；独立逐行复核 FRZ-04 关联的 9 个测试文件变更无弱化断言后，重锁 5 份测试锁定清单使全仓 46 份清单 100% 校验通过；按 FRZ-04 交接约定登记 <code>XR-FRZ-04</code> 交叉评审任务，运行 <code>eng render</code> 刷新全套进度视图并通过 <code>autopush.sh</code> 同步回 GitHub。</p>

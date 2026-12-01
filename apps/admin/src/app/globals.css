@@ -19,9 +19,12 @@
   --color-warn-soft: #fef3d6;
   --color-danger: #b3261e;
   --color-danger-soft: #fce8e6;
+  --color-sidebar: #0f1b2d;
+  --color-sidebar-ink: #c9d3e1;
 
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
+  --radius-pill: 9999px;
 }
 
 html {
