@@ -100,3 +100,8 @@
 3. “发布网站的渲染器是手写字符串拼接，肯定不行”：`apps/renderer/src/compiler.ts` 要改为组件化渲染（区块组件 + 服务端渲染成静态 HTML），需登记任务并写 ADR。
 
 进度：`prototypes/site-v2/` 已写 index.html、theme.css（6 主题=daisyUI 变量）、helpers.part.js、data.part.js、pages.js（31 页 + 组件总览）。**待续**：写 app.js（外壳填充、路由与页面切换、搜索弹窗、cookieconsent、AI 客服、订阅弹窗、主题切换）→ 合并 data.part + helpers.part 为 core.js → Playwright 跑全部路由（无报错、无横向滚动）→ 截图 → 发 Artifact → 登记渲染器重构任务与 ADR → 更新 SITE-BLOCKS 选型表 → 提交 → 汇报。旧手写版在 Artifact 7HkVm33wiXELkiWo2BE14n，作废。
+
+### 6.1 范围更正（所有者 12/01 14:00 当地时间）
+
+所有者原话：“全站原型包含所有的前后台，包含所有的细节按钮、UI交互、动态效果，是一整套……而不是只有个别页面或者一部分。”
+续做时**先扩清单再做**：除买家站 31 页外，补齐商户后台（apps/admin，14 项侧栏全部页面，Figma 约 200 页，见 FIGMA-DESIGN-POLISH 与 AppSidebar 79:7476）、运营台（OpsSidebar 88:2037）、手机端、可视化编辑器（页 116:254，Puck）、报价收款页、登录注册与引导等全部页面；每页的按钮状态、表单、空/加载/出错/成功、浮层与动效。后台同样用开源组件（React 侧 shadcn/ui + Radix，或与前台统一 daisyUI，续做时定一个并写进选型），原型为一套可互相跳转的整站。
