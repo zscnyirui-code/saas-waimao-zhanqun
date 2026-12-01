@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：逐行扫描 596 个功能点二轮查漏补缺，再补齐 32 个遗漏页面与弹窗，全站 Figma 达 190 页零死角覆盖（v4）</h3>
+      <p><strong>为什么：</strong>所有者追问是否仍有遗漏页面。经对 <code>A1–I7</code> 全部 60 份规格文档与 <code>00-共用规范.md</code> §5.4 做全量机械交叉对账，如实查出此前 158 页仍遗漏了开通向导前后步骤与账号恢复（<code>L07–L12</code>）、官网公开价目表/案例/帮助/状态页/15m短链（<code>W03–W08</code>）、买家独立站默认 12 页集剩余页与法律/停用页（<code>B06–B12</code>）、后台品牌设置/AI场景合成/翻译矩阵/商机发货/漏斗周报/诊断工单与移动端简易改站/TikTok同意（<code>D43–D48</code>、<code>M08–M09</code>），以及运营台评估准入/夜间告警与事实冲突裁决弹窗（<code>O09–O10</code>、<code>OX9–OX11</code>）共 32 项。</p>
+      <p><strong>做了什么：</strong>在真实 Figma 文件各对应分组中完整生成上述 32 个可编辑 Frame（全部绑定 <code>Tokens v1</code> 变量并复用核心组件实例），将清单与条款对应表追加至 <a href="docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md">FIGMA-MISSING-PAGES-AND-PROMPTS.md</a>，并将全站 <strong>190 个真实节点</strong>登记至 <code>.eng</code> 账本（<code>design_version: 4</code>）。</p>
+      <p><strong>证据：</strong><code>figma show</code> 页面数 190，实测抽检截图（<code>L10</code>、<code>B06</code>）排版整洁零溢出，全套工程与链接门禁通过并同步至 GitHub。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：连接官方 Figma 梳理并补齐 30 个缺失核心页面（支付闭环/询盘回复/实时聊天/后台与运营操作/安全弹窗），全账本达 158 页 v3</h3>
       <p><strong>为什么：</strong>所有者授权接手前端与 Figma 任务，要求全面梳理当前缺失的弹窗、支付页、询盘、聊天、后台具体操作等页面，编写设计提示词并通过 Figma 完成页面设计。经连接真实文件（<code>7mr9fvY1SlHWP3QUu2ndvK</code>）与 V4.4 六十模块逐项差集比对，原 128 页主要覆盖一级列表与商户钱包弹窗，缺少买家侧贸易报价/托管支付全链路、询盘详情与双语起草、多渠道实时客服坐席与买家聊天窗、后台深层操作台、运营台审批台及安全重认证弹窗。</p>
       <p><strong>做了什么：</strong>输出结构化梳理与分场景提示词规范 <a href="docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md">FIGMA-MISSING-PAGES-AND-PROMPTS.md</a>；严格绑定 <code>Tokens v1</code> 变量集并复用 7 个核心组件实例，在真实 Figma 文件中新建 <code>09 报价与买家支付闭环</code> 分组（<code>P01–P05</code>：在线形式发票 PI、Airwallex/PayPal 托管跳付收银台与银行水单上传、扫码防电诈收款账户核验页、支付结果三态页、手机买家收银台），在商户后台补齐 <code>D33–D42</code> 十个深层工作台（询盘双语起草、Web/WhatsApp/TG 实时客服坐席、资料解析列映射、事实批量核验、AI 对话改站 Diff、发布前七道 QA 闸门、社媒短视频分镜台、对账与拒付争议举证、工作流审批、模型路由与 DSAR）与 <code>M07</code> 手机客服接管，在买家站点补齐 <code>B04–B05</code>（AI 在线客服双态窗与多产品询盘车），在运营台补齐 <code>O05–O08</code>，在弹窗页补齐 <code>OX1–OX8</code>；同步将侧栏与圆角令牌写回 <code>apps/admin/src/app/globals.css</code>，并将全量 158 个真实页面登记入库。</p>
