@@ -25,6 +25,7 @@
   "nav": {
     "home": "首页",
     "inquiries": "询盘",
+    "liveChat": "实时客服",
     "customers": "客户",
     "quotes": "报价与收款",
     "site": "网站",
@@ -40,6 +41,7 @@
     "marketingPlans": "计划",
     "marketingPosts": "帖子",
     "marketingGrants": "授权",
+    "automation": "自动化",
     "analytics": "数据",
     "wallet": "钱包与用量",
     "settings": "设置",

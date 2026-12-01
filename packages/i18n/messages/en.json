@@ -25,6 +25,7 @@
   "nav": {
     "home": "Home",
     "inquiries": "Inquiries",
+    "liveChat": "Live chat",
     "customers": "Customers",
     "quotes": "Quotes & payments",
     "site": "Website",
@@ -40,6 +41,7 @@
     "marketingPlans": "Plans",
     "marketingPosts": "Posts",
     "marketingGrants": "Authorizations",
+    "automation": "Automation",
     "analytics": "Analytics",
     "wallet": "Wallet & usage",
     "settings": "Settings",

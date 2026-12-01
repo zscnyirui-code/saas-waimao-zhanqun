@@ -3,20 +3,41 @@ import type { Messages } from '@platform/i18n'
 
 export type NavKey = keyof Messages['nav']
 
+/** 有图标的一级入口（图标见 nav-icons.tsx） */
+export type NavIconKey =
+  | 'home'
+  | 'inquiries'
+  | 'liveChat'
+  | 'customers'
+  | 'quotes'
+  | 'site'
+  | 'products'
+  | 'facts'
+  | 'assets'
+  | 'marketing'
+  | 'automation'
+  | 'analytics'
+  | 'wallet'
+  | 'settings'
+  | 'more'
+
 export interface NavItem {
   key: NavKey
+  icon?: NavIconKey
   href: string
   children?: NavItem[]
 }
 
-/** 桌面端左侧导航 */
+/** 桌面端左侧导航：14 项，与 Figma 统一侧栏 AppSidebar 一致（共用规范 5.4） */
 export const DESKTOP_NAV: NavItem[] = [
-  { key: 'home', href: '/' },
-  { key: 'inquiries', href: '/inquiries' },
-  { key: 'customers', href: '/customers' },
-  { key: 'quotes', href: '/quotes' },
+  { key: 'home', icon: 'home', href: '/' },
+  { key: 'inquiries', icon: 'inquiries', href: '/inquiries' },
+  { key: 'liveChat', icon: 'liveChat', href: '/live-chat' },
+  { key: 'customers', icon: 'customers', href: '/customers' },
+  { key: 'quotes', icon: 'quotes', href: '/quotes' },
   {
     key: 'site',
+    icon: 'site',
     href: '/site',
     children: [
       { key: 'sitePages', href: '/site/pages' },
@@ -25,11 +46,12 @@ export const DESKTOP_NAV: NavItem[] = [
       { key: 'siteReleases', href: '/site/releases' },
     ],
   },
-  { key: 'products', href: '/products' },
-  { key: 'facts', href: '/facts' },
-  { key: 'assets', href: '/assets' },
+  { key: 'products', icon: 'products', href: '/products' },
+  { key: 'facts', icon: 'facts', href: '/facts' },
+  { key: 'assets', icon: 'assets', href: '/assets' },
   {
     key: 'marketing',
+    icon: 'marketing',
     href: '/marketing',
     children: [
       { key: 'marketingAccounts', href: '/marketing/accounts' },
@@ -38,16 +60,17 @@ export const DESKTOP_NAV: NavItem[] = [
       { key: 'marketingGrants', href: '/marketing/grants' },
     ],
   },
-  { key: 'analytics', href: '/analytics' },
-  { key: 'wallet', href: '/wallet' },
-  { key: 'settings', href: '/settings' },
+  { key: 'automation', icon: 'automation', href: '/automation' },
+  { key: 'analytics', icon: 'analytics', href: '/analytics' },
+  { key: 'wallet', icon: 'wallet', href: '/wallet' },
+  { key: 'settings', icon: 'settings', href: '/settings' },
 ]
 
 /** 手机端底部五个入口：首页、询盘、网站、营销、更多 */
 export const MOBILE_NAV: NavItem[] = [
-  { key: 'home', href: '/' },
-  { key: 'inquiries', href: '/inquiries' },
-  { key: 'site', href: '/site' },
-  { key: 'marketing', href: '/marketing' },
-  { key: 'more', href: '/more' },
+  { key: 'home', icon: 'home', href: '/' },
+  { key: 'inquiries', icon: 'inquiries', href: '/inquiries' },
+  { key: 'site', icon: 'site', href: '/site' },
+  { key: 'marketing', icon: 'marketing', href: '/marketing' },
+  { key: 'more', icon: 'more', href: '/more' },
 ]

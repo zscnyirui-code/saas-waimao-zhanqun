@@ -40,8 +40,20 @@
 - `28:2` 开源基础页型与 T01–T10 行业模板本轮未动。
 - 对照图：项目共享目录 `design-review/compare-mobile.png`、`compare-O01-ops-overview.png`、`compare-O05-ops-tenant.png`、`compare-P01-quote.png`、`compare-P03-verify.png`、`compare-B05-rfq.png`。
 
+## 第四轮（同日）：行业模板、产品图、代码对齐
+
+- 插画：自绘 21 张扁平产品插画（每个行业一张主图、一张产品图、一张卡片图，灯饰站另有 6 张），放在新页面“插画素材 Illustrations”（`94:254`）。全部是自己画的矢量再转成图片，没有用付费的 AI 生图，也没有下载外部图片。
+- 行业模板 T01–T10（`28:2`）：灰色图片占位全部换成对应行业插画；T03、T08、T09 的“工厂/实验室”卡片用工厂插画；顶栏和页脚的 Figma 标志换成各模板的品牌字标，深色模板字标为白色。
+- 买家站 B01–B03 和 V01、V02 两套变体：图片占位换成灯饰插画；Cookie 横幅挪到左下角，不再挡住页尾标题。
+- 代码：
+  - `apps/admin/src/app/globals.css`：去掉 4 种极性 × 4 种强调色的多主题、按钮内高光与彩色光晕、悬停位移与缩放；只保留与 Figma 01 Slate Daylight 一致的单一浅色主题，补上 `surface-muted`、`surface-hover`、`line-strong`、`ink-subtle`、`focus-ring`、`scrim`、`info`、`info-soft`；`color-scheme` 改为 `light`，避免深色系统下原生控件变黑而页面仍是浅色（mwg: `dark-mode`）。
+  - `apps/admin/src/components/nav.ts`、`nav-icons.tsx`、`app-shell.tsx`：桌面导航改为 14 项（新增“实时客服”“自动化”），每项配 Lucide 图标（路径取自 Figma 图标组件）；侧栏改为深色、当前项为品牌色底，与 AppSidebar 一致；手机底部导航加图标，与 TabBar 一致。
+  - `packages/i18n/messages/*.json` 新增 `nav.liveChat`、`nav.automation`；`docs/spec/00-共用规范.md` §5.4 同步为 14 项（实时客服对应 D5 的人工接管，自动化对应 H2 与 H6），**规格改动请所有者复核**。
+  - 运营台目前没有前端应用，OpsSidebar 的菜单等运营台开工时再落到代码。
+- 验证：`@platform/admin` 类型检查与测试、`@platform/i18n` 测试通过，lint 无新增告警，密钥扫描和许可闸门通过；本地启动后台截图见 `design-review/after/code-admin-desktop.png`、`code-admin-mobile.png`，键盘焦点在深色侧栏上可见。
+
 ## 仍待做
 
 1. 页面里个别手搭的下拉、标签页，逐步换成 Select、Tab 组件。
-2. `apps/admin/src/app/globals.css` 收敛回单主题，并加上本次新增的语义变量；代码侧导航改成 14 项菜单，运营台导航按 OpsSidebar。
-3. 买家站图片占位换成真实或生成的产品图；T01–T10 行业模板按同一套组件过一遍。
+2. 插画是统一风格的占位图，商户上线时换成实拍图。
+3. 运营台前端开工时按 OpsSidebar 落地菜单。
