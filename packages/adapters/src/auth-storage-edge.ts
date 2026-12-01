@@ -22,7 +22,7 @@ interface StoredSession {
   readonly expiresAtMs: number
 }
 
-export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter {
+export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('logto')
   const otpChallenges = new Map<string, OtpChallenge>()
   const sessions = new Map<string, StoredSession>()
@@ -30,6 +30,8 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter {
   return {
     systemCode: 'logto',
     impl: 'builtin',
+    replaceGuide:
+      '切换至自托管 Logto 时：在 createRemoteLogtoAdapter 中对接 LOGTO_ENDPOINT (/oidc 与 Management API Organizations)，保持 AuthAdapter 接口与本地 session 镜像同步。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -141,13 +143,15 @@ interface StoredObjectEntry {
   readonly body: Uint8Array
 }
 
-export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStorageAdapter {
+export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStorageAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('cloudflare-r2')
   const objects = new Map<string, StoredObjectEntry>()
 
   return {
     systemCode: 'cloudflare-r2',
     impl: 'builtin',
+    replaceGuide:
+      '切换至生产 Cloudflare R2 时：实现 S3 兼容客户端对接 R2_ENDPOINT / R2_BUCKET 并注入 R2_ACCESS_KEY_ID 与 R2_SECRET_ACCESS_KEY，保留租户前缀隔离与防穿越校验。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -272,13 +276,15 @@ function normalizeHostname(hostname: string): string {
   return normalized
 }
 
-export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter {
+export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('cloudflare-kv')
   const routes = new Map<string, EdgeRoutePointer>()
 
   return {
     systemCode: 'cloudflare-kv',
     impl: 'builtin',
+    replaceGuide:
+      '切换至生产 Cloudflare Workers KV 时：对接 CLOUDFLARE_KV_NAMESPACE_ID REST/Binding 接口，继续由 edge_route 真相表定期调用 reconcileWithTruth 对账。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -393,7 +399,7 @@ interface DomainSslRequest {
   readonly status: 'PENDING_DNS' | 'ACTIVE'
 }
 
-export function createSandboxCustomDomainAdapter(): CustomDomainAdapter {
+export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('cloudflare-domains')
   const requests = new Map<string, DomainSslRequest>()
 
@@ -401,6 +407,8 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter {
     systemCode: 'cloudflare-domains',
     impl: 'sandbox',
     sandbox: true,
+    replaceGuide:
+      '切换至生产 Cloudflare for SaaS 时：对接 zones/:zone_id/custom_hostnames 接口申请 TXT DCV 与自动 SSL 证书，并在 createAdapterSuite 切换为 cloud_live。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }

@@ -2,26 +2,20 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 134 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 135 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 65 |
-| 就绪（ready） | 8 |
-| 进行中（in_progress） | 1 |
+| 等待依赖（pending） | 62 |
+| 就绪（ready） | 7 |
+| 进行中（in_progress） | 0 |
 | 已中断（interrupted） | 1 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 2 |
-| 已通过（passed） | 3 |
-| 已完成（completed） | 54 |
-
-## 进行中（in_progress）· 1
-
-| ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
-|---|---|---|---|---|---|---|---|---|
-| FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | freeze | P0 | FRZ-03、FRZ-05 |  | gemini | TR-000047 |  |
+| 已通过（passed） | 2 |
+| 已完成（completed） | 61 |
 
 ## 已中断（interrupted）· 1
 
@@ -29,17 +23,16 @@
 |---|---|---|---|---|---|---|---|---|
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
 
-## 就绪（ready）· 8
+## 就绪（ready）· 7
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | freeze | P0 | FRZ-04、FRZ-05 | J5 |  |  |  |
+| FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案（所有者指示由 claude 接手页面设计） | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047 |  |
 | M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点） | module | P0 | FRZ-08 | J3 |  |  |  |
-| XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  |  |  |
-| XR-FRZ-04 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | review | P0 | FRZ-04 |  |  |  |  |
-| XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  |  |  |
-| XR-ENG-13 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | review | P1 | ENG-13 |  |  |  |  |
-| XR-ENG-15 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | review | P1 | ENG-15 |  |  |  |  |
+| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点） | module | P0 | FRZ-06 | J5 |  |  |  |
+| XR-FRZ-06 | 交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现 | review | P0 | FRZ-06 |  |  |  |  |
+| M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 |  |  |  |
+| FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | freeze | P2 | FRZ-06 | J5 |  |  |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  |  |  |
 
 ## 外部阻塞（blocked）· 2
@@ -49,7 +42,7 @@
 | ENG-14 | 调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控（所有者 2026-11-29 15:36Z 在决策卡选“改用 GitHub 原生加开源 Action”：自写的各自分支传输停用、不合入，由 ENG-15 取代。代码与锁定测试保留在提交 fecf032 备查，安全复查 C1–C9 随之作废。） | feature | P1 |  |  |  |  |  |
 | M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点）（本机单仓规范与自动化校验已通过（TR-000056），仅剩远程合并队列与 MR 预览环境待开通代码托管平台后补齐） | module | P0 | FRZ-01 | J1 |  | TR-000056 |  |
 
-## 等待依赖（pending）· 65
+## 等待依赖（pending）· 62
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -90,7 +83,6 @@
 | M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
 | M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点） | module | P0 | ENG-05 | J4 |  |  |  |
-| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点） | module | P0 | FRZ-06 | J5 |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
 | M-D2 | 模块 D2 询盘收件箱（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D1 | D2 |  |  |  |
@@ -99,11 +91,9 @@
 | M-I1 | 模块 I1 平台运营台（R1，9 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2、M-I3 | I1 |  |  |  |
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
-| M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
 | CH-6 | 主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端） | chain | P2 | M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-F1、M-F2、M-F3、M-F4、M-H1、M-H2、M-H5、M-H6、M-I3、M-J3 |  |  |  |  |
 | CH-7 | 主链路 7：报价到收款到对账到退款（沙箱）（端到端） | chain | P2 | M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-J3 |  |  |  |  |
-| FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | freeze | P2 | FRZ-06 | J5 |  |  |  |
 | M-D4 | 模块 D4 客户与线索（R2，7 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2 | D4 |  |  |  |
 | M-D5 | 模块 D5 站点 AI 客服（R2，9 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D2、M-H4 | D5 |  |  |  |
 | M-E1 | 模块 E1 报价单与形式发票（R2，11 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-D4、M-B4 | E1 |  |  |  |
@@ -119,15 +109,14 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 3
+## 已通过（passed）· 2
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138 |  |
-| ENG-13 | 云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动 | infra | P0 |  |  |  | TR-000131、TR-000132、TR-000133 |  |
-| ENG-15 | 多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入 | feature | P0 | ENG-13 |  |  | TR-000134、TR-000135 |  |
+| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | freeze | P0 | FRZ-04、FRZ-05 | J5 |  | TR-000144、TR-000145 |  |
 
-## 已完成（completed）· 54
+## 已完成（completed）· 61
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -141,6 +130,8 @@
 | ENG-09 | 持久化工程文档：PRD、ARCHITECTURE、API、DATABASE、SECURITY、TESTING、DEPLOYMENT、ACCEPTANCE | infra | P1 |  |  |  | TR-000046、TR-000055、TR-000057 | CP-000033 |
 | ENG-11 | 多 Agent 交接一致性：注入全员实时进度、Gemini 钩子读真实状态、提交署名、测试锁入库 | infra | P0 |  |  |  | TR-000107、TR-000108、TR-000109 | CP-000157 |
 | ENG-12 | 会话注入加文件级动态：未提交改动（文件、最后修改时间、任务锁持有者）与最近提交（谁改了哪些文件） | infra | P0 |  |  |  | TR-000128、TR-000129、TR-000130 | CP-000190 |
+| ENG-13 | 云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动 | infra | P0 |  |  |  | TR-000131、TR-000132、TR-000133 | CP-000217 |
+| ENG-15 | 多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入 | feature | P0 | ENG-13 |  |  | TR-000134、TR-000135 | CP-000217 |
 | FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 | CP-000001 |
 | FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 | CP-000001 |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 |  | TR-000122、TR-000123、TR-000124 | CP-000171 |
@@ -185,3 +176,8 @@
 | PKG-35 | 纯后端第三十五批：tenancy 安全与计费治理扩展（A1-04/06/08/09/10/15 地区信号、RFC6238 TOTP 2FA、10个恢复码+72h申诉、协议重签、邀请码、短信OTP；A5-04/07/19 提前30天价目表、自动充值熔断与税务发票） | feature | P0 |  |  |  | TR-000097 | CP-000134 |
 | PKG-36 | 纯后端第三十六批：ai-gateway + parser + site-engine 扩展（H1-12/17/19/22/24 超时流式、错峰Batch、境内同意台账与新模型三步准入；B1-07/12 异步OCR状态机；C4-05 多页补丁回退、C8-07/09/13 域名健康与SPF/DKIM、B7-05 词条反向联动） | feature | P0 |  |  |  | TR-000096 | CP-000134 |
 | PKG-37 | 纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks） | feature | P0 |  |  |  | TR-000095 | CP-000134 |
+| XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  | TR-000140 | CP-000217 |
+| XR-ENG-13 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | review | P1 | ENG-13 |  |  | TR-000141 | CP-000217 |
+| XR-ENG-15 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | review | P1 | ENG-15 |  |  | TR-000142 | CP-000217 |
+| XR-FRZ-04 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | review | P0 | FRZ-04 |  |  | TR-000143 | CP-000217 |
+| XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  | TR-000139 | CP-000217 |

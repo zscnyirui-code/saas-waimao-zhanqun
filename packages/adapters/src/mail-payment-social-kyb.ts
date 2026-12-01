@@ -17,16 +17,18 @@ import type {
 
 // ---------------------------------------------------------------- 3. MailSmsAdapter (sandbox)
 
-export function createSandboxMailAdapter(): MailSmsAdapter {
-  const orgs = createTenantOrgTracker('novu')
+export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceGuide: string } {
+  const orgs = createTenantOrgTracker('ses-mail')
   const suppressions = new Map<string, Set<string>>()
   const inboxByTenant = new Map<string, OutboundMailMessage[]>()
   const idempotencyMap = new Map<string, OutboundMailMessage>()
 
   return {
-    systemCode: 'novu',
+    systemCode: 'ses-mail',
     impl: 'sandbox',
     sandbox: true,
+    replaceGuide:
+      '切换至生产 Amazon SES 与短信通道时：实现 createCloudLiveMailAdapter 对接 SESv2 SendEmail 与退信 SNS Webhook，配置 SES_REGION / SES_ACCESS_KEY 并保持退订压制拦截。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -141,7 +143,7 @@ export function createSandboxMailAdapter(): MailSmsAdapter {
 
 const VALID_PAYMENT_STATUSES = new Set<HostedPaymentSession['status']>(['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'])
 
-export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAdapter {
+export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('hyperswitch')
   const sessions = new Map<string, HostedPaymentSession>()
   const checkoutIdem = new Map<string, string>()
@@ -154,6 +156,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
     systemCode: 'hyperswitch',
     impl: 'sandbox',
     sandbox: true,
+    replaceGuide:
+      '切换至自托管 Hyperswitch 或 PayPal/Airwallex 生产托管收银台时：对接 /payments 跳付创建与 Webhook HMAC 验签，严守原则四绝不接收或落盘任何持卡人卡号/CVV。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -358,7 +362,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
 
 // ---------------------------------------------------------------- 5. SocialAggregatorAdapter (bundle.social sandbox)
 
-export function createSandboxSocialAdapter(): SocialAggregatorAdapter {
+export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('bundle-social')
   const postsById = new Map<string, PublishedSocialPost>()
   const postIdem = new Map<string, PublishedSocialPost>()
@@ -367,6 +371,8 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter {
     systemCode: 'bundle-social',
     impl: 'sandbox',
     sandbox: true,
+    replaceGuide:
+      '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -465,7 +471,7 @@ const SANCTIONED_COUNTRIES = new Set(['KP', 'IR', 'SY', 'CU', 'RU', 'BY'])
 // 排除马来西亚企业常见法定后缀 Sdn Bhd / Sdn. Bhd.，避免误判为 OFAC SDN 制裁名单
 const SANCTION_KEYWORD_RE = /\b(?:sanction(?:ed)?|ofac|sdn(?!\s*\.?\s*bhd\b)|restricted|embargo)\b/i
 
-export function createSandboxKybAdapter(): KybScreeningAdapter {
+export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('kyb-screening')
   const screenings = new Map<string, { tenantId: string; screeningRef: string; sanctionHit: boolean }>()
 
@@ -473,6 +479,8 @@ export function createSandboxKybAdapter(): KybScreeningAdapter {
     systemCode: 'kyb-screening',
     impl: 'sandbox',
     sandbox: true,
+    replaceGuide:
+      '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }

@@ -2917,13 +2917,109 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000215": {
+      "commit_requested": false,
+      "id": "CP-000215",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T15:53:47.289Z",
+      "seq": 3184,
+      "sha256": "bf72c4f273fc6cbf68821600b7949ee313f4050ef49cf0c4914127fb190c7c4f",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000216": {
+      "commit_requested": false,
+      "id": "CP-000216",
+      "note": "Antigravity(claude) 回合结束自动检查点",
+      "saved_at": "2026-12-01T20:26:32.059Z",
+      "seq": 3192,
+      "sha256": "fbe60b9586ce10a7ffe7640ce5513a9f3ec85f9cfb50dcb863f2678570ffc987",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000217": {
+      "commit_requested": false,
+      "id": "CP-000217",
+      "note": "review: 完成 XR-FRZ-04/08、XR-ENG-12/13/15 五项独立交叉评审",
+      "saved_at": "2026-12-01T20:41:11.281Z",
+      "seq": 3208,
+      "sha256": "d9a867e031d8f8d28063e2837a236328a509068bbb799837d5ce1b4355e62032",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000218": {
+      "commit_requested": false,
+      "id": "CP-000218",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T20:42:52.398Z",
+      "seq": 3217,
+      "sha256": "cc958b40cc0b8fa77624704f570e02d3b11e9ba68b790713916f7266143b996f",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000219": {
+      "commit_requested": false,
+      "id": "CP-000219",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T20:48:25.600Z",
+      "seq": 3218,
+      "sha256": "9308659faf13797c3e75d12e8bb1f73200373d5f3eb38baff89905a6196815b9",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000220": {
+      "commit_requested": false,
+      "id": "CP-000220",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T20:58:45.738Z",
+      "seq": 3225,
+      "sha256": "6fbef5feec98a704a692ccc6db88eab67eed7d90a630ca6d9816b4dbc069bc80",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000221": {
+      "commit_requested": false,
+      "id": "CP-000221",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T21:04:30.996Z",
+      "seq": 3227,
+      "sha256": "f12f9e12297ab64c74c5130aabb9dc81563cb99d2463c6963e1fda4fffbf8106",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000222": {
+      "commit_requested": true,
+      "id": "CP-000222",
+      "note": "feat(FRZ-06,XR): 释放 FRZ-09 锁交接 claude；完成 5 项跨模型交叉评审；补齐 FRZ-06 九大开源系统与外部服务共 18 个适配器契约并解锁下游模块",
+      "saved_at": "2026-12-01T21:07:12.708Z",
+      "seq": 3228,
+      "sha256": "76732e287a9397b6e8d91ed67288d3e46854cdc1b13c0fa344a8f1f3f4e102ac",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 214,
-    "TR": 138
+    "CP": 222,
+    "TR": 145
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -5655,7 +5751,7 @@
       }
     }
   },
-  "head": "37ac8b5628f6749e4b71f89eda39d492cac16a52fcf65fa89b8963aed5d5f97c",
+  "head": "9bea538fb1998a52b269b1bbb6ea93c96bca043d8d6a1e1a49f1144ee5cbbeaa",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20472,7 +20568,7 @@
     }
   },
   "schema": 1,
-  "seq": 3183,
+  "seq": 3228,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21150,6 +21246,8 @@
     "ENG-13": {
       "accept": "按 docs/engineering/CONDUCTOR-SPEC.md：路由遵守测试作者≠实现者≠评审者且 DeepSeek 不碰安全面与评审；额度耗尽只冷却等重置、不换账号；看门狗按墙钟与无进展终止；每任务独立 worktree 与 agent/<actor>/<任务> 分支；合并前跑门禁、核测试锁、反偷懒扫描；runner 只注入本家凭据；STOP 一键停；独立验收测试与 pnpm test:eng 通过",
       "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.902Z",
       "created_at": "2026-11-29T12:41:11.184Z",
       "deps": [],
       "evidence": [
@@ -21176,9 +21274,9 @@
       ],
       "passed_at": "2026-11-29T14:36:22.745Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动",
-      "updated_at": "2026-11-29T14:36:32.404Z"
+      "updated_at": "2026-12-01T20:41:11.902Z"
     },
     "ENG-14": {
       "accept": "规格 CONDUCTOR-SPEC 第 16 节：session.mjs 纯函数有独立锁定测试且全过；端到端试跑在只放行各自分支的远端上跑通认领、续约、结果、过期、拒绝与总控顶替；第 15 节全部核对照样生效",
@@ -21207,6 +21305,8 @@
     "ENG-15": {
       "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md：tools/eng/github 纯函数（任务转 Issue、同步计划、分派、PR 策略检查、合并后写回计划）有独立锁定测试且全过；workflow 默认关闭（仓库变量 AGENTS_ENABLED 不为 1 即跳过）、权限最小、策略检查用基线代码且不执行 PR 代码、PR 代码拿不到密钥；Claude 定时任务模板与成员接入说明齐全；所有者合并到 main 并配置后用 XR-ENG-13 与一个小任务试点跑通",
       "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.991Z",
       "created_at": "2026-11-29T15:45:15.086Z",
       "deps": [
         "ENG-13"
@@ -21239,9 +21339,9 @@
       ],
       "passed_at": "2026-11-29T17:10:12.653Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入",
-      "updated_at": "2026-11-29T20:12:38.191Z"
+      "updated_at": "2026-12-01T20:41:11.991Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -21476,28 +21576,44 @@
     },
     "FRZ-06": {
       "accept": "九个开源系统与各外部服务各有一个接口、一个可用实现；适配器契约测试通过",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:04.177Z",
       "deps": [
         "FRZ-04",
         "FRZ-05"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000144",
+        "TR-000145"
+      ],
       "fps": [],
       "id": "FRZ-06",
+      "in_progress_since": "2026-12-01T20:41:43.702Z",
       "kind": "freeze",
+      "last_claimed_by": "gemini",
       "module": "J5",
       "notes": [
         {
           "actor": "gemini",
           "text": "外部系统统一适配器接口、9 项开源组件治理目录、跨系统租户开户/级联清除编排器及 local 档位 builtin/sandbox 实现（含 production 沙盒禁入与支付零卡号守卫）已在 packages/adapters 落地并通过 14 项测试（TR-000062，任务 PKG-03）。",
           "ts": "2026-11-27T21:24:13.402Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "补齐全部 9 大开源系统（Logto/LiteLLM/Lago/Novu/Chatwoot/Trigger.dev/Umami/Langfuse/Hyperswitch）与 9 大外部服务共 18 个统一适配器契约、J5-11 replaceGuide 与级联清退编排；独立验收测试锁定于 .eng/test-locks/locks-frz06-full-contract-tests.json，60/60 全绿（TR-000144），登记 XR-FRZ-06 待 claude 或 codex 评审。",
+          "ts": "2026-12-01T20:54:28.179Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "J2-03 测试作者将 Turnstile 正向测试假令牌加 test- 前缀以消除 secret-scan 误报（零断言弱化），已同步更新 locks-frz06-full-contract-tests.json。",
+          "ts": "2026-12-01T21:04:09.346Z"
         }
       ],
+      "passed_at": "2026-12-01T20:53:51.392Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架",
-      "updated_at": "2026-11-29T23:29:18.334Z"
+      "updated_at": "2026-12-01T21:04:09.346Z"
     },
     "FRZ-07": {
       "accept": "每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项",
@@ -21524,9 +21640,9 @@
         }
       ],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "九个自托管开源系统的部署定义与最小验证（infra/）",
-      "updated_at": "2026-11-29T18:17:44.766Z"
+      "updated_at": "2026-12-01T20:53:51.392Z"
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
@@ -21596,7 +21712,6 @@
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
       "attempts": 2,
-      "claimed_by": "gemini",
       "created_at": "2026-11-25T18:37:04.236Z",
       "deps": [
         "FRZ-03",
@@ -21609,7 +21724,7 @@
       "id": "FRZ-09",
       "in_progress_since": "2026-12-01T11:49:24.776Z",
       "kind": "freeze",
-      "last_claimed_by": "claude-cloud-figma",
+      "last_claimed_by": "gemini",
       "notes": [
         {
           "actor": "session:f2fa22a5",
@@ -21685,12 +21800,18 @@
           "actor": "gemini",
           "text": "暂停断点已保存：Figma 已落地 Tokens v2 双集合 4x4=16 套正交主题（globals.css 同步）、三层拟物阴影、36 枚 Lucide 矢量图标主组件（65:2）及 8/9 业务分组语义图标装配；续跑指令与全部真实 Node/Mode/Property ID 台账见 docs/engineering/FIGMA-RESUME-PROMPT.md。",
           "ts": "2026-12-01T15:01:20.451Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "按所有者指示，页面设计已转交 claude 接手；gemini 释放 FRZ-09 任务锁并转向交叉评审与纯后端关键路径（FRZ-06）。",
+          "ts": "2026-12-01T20:24:23.818Z"
         }
       ],
       "priority": "P0",
-      "status": "in_progress",
+      "status": "ready",
+      "status_reason": "所有者指示由 claude 接手页面设计",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-12-01T15:01:20.451Z"
+      "updated_at": "2026-12-01T20:24:23.903Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -23893,9 +24014,9 @@
         }
       ],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）",
-      "updated_at": "2026-11-28T05:47:21.810Z"
+      "updated_at": "2026-12-01T20:53:51.392Z"
     },
     "M-I7": {
       "accept": "docs/spec/modules/ 里 I7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -24072,9 +24193,9 @@
         }
       ],
       "priority": "P0",
-      "status": "pending",
+      "status": "ready",
       "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）",
-      "updated_at": "2026-11-28T05:16:10.661Z"
+      "updated_at": "2026-12-01T20:53:51.392Z"
     },
     "PKG-01": {
       "attempts": 1,
@@ -25104,84 +25225,136 @@
     },
     "XR-ENG-12": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.537Z",
       "created_at": "2026-11-29T05:44:07.597Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000140"
+      ],
       "fps": [],
       "id": "XR-ENG-12",
+      "in_progress_since": "2026-12-01T20:24:30.132Z",
       "kind": "review",
+      "last_claimed_by": "gemini",
       "notes": [],
+      "passed_at": "2026-12-01T20:40:32.073Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态",
-      "updated_at": "2026-11-29T05:44:07.597Z"
+      "updated_at": "2026-12-01T20:41:11.537Z"
     },
     "XR-ENG-13": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-13-cross-review.md，覆盖 J2-04 六维，重点看 CONDUCTOR-SPEC 第 14、15 节与三轮安全复审的修复；collab.mjs verify-review 通过；高、中级发现重开 ENG-13",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.626Z",
       "created_at": "2026-11-29T14:36:32.293Z",
       "deps": [
         "ENG-13"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000141"
+      ],
       "fps": [],
       "id": "XR-ENG-13",
+      "in_progress_since": "2026-12-01T20:24:30.227Z",
       "kind": "review",
+      "last_claimed_by": "gemini",
       "notes": [],
+      "passed_at": "2026-12-01T20:40:39.756Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4",
-      "updated_at": "2026-11-29T14:36:32.293Z"
+      "updated_at": "2026-12-01T20:41:11.626Z"
     },
     "XR-ENG-15": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-15-cross-review.md，覆盖 J2-04 六维；重点看 tools/eng/github/、.github/workflows/agents-*.yml 与规格第 4 节；collab.mjs verify-review 通过；高、中级发现重开 ENG-15",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.724Z",
       "created_at": "2026-11-29T17:10:12.865Z",
       "deps": [
         "ENG-15"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000142"
+      ],
       "fps": [],
       "id": "XR-ENG-15",
+      "in_progress_since": "2026-12-01T20:24:30.325Z",
       "kind": "review",
+      "last_claimed_by": "gemini",
       "notes": [],
+      "passed_at": "2026-12-01T20:40:40.499Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生",
-      "updated_at": "2026-11-29T17:10:12.865Z"
+      "updated_at": "2026-12-01T20:41:11.724Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.814Z",
       "created_at": "2026-12-01T11:12:51.953Z",
       "deps": [
         "FRZ-04"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000143"
+      ],
       "fps": [],
       "id": "XR-FRZ-04",
+      "in_progress_since": "2026-12-01T20:24:29.940Z",
+      "kind": "review",
+      "last_claimed_by": "gemini",
+      "notes": [],
+      "passed_at": "2026-12-01T20:41:11.118Z",
+      "priority": "P0",
+      "status": "completed",
+      "title": "交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口",
+      "updated_at": "2026-12-01T20:41:11.814Z"
+    },
+    "XR-FRZ-06": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06",
+      "attempts": 0,
+      "created_at": "2026-12-01T20:54:46.791Z",
+      "deps": [
+        "FRZ-06"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FRZ-06",
       "kind": "review",
       "notes": [],
       "priority": "P0",
       "status": "ready",
-      "title": "交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口",
-      "updated_at": "2026-12-01T11:12:51.953Z"
+      "title": "交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现",
+      "updated_at": "2026-12-01T20:54:46.791Z"
     },
     "XR-FRZ-08": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000217",
+      "completed_at": "2026-12-01T20:41:11.445Z",
       "created_at": "2026-11-29T05:44:07.439Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000139"
+      ],
       "fps": [],
       "id": "XR-FRZ-08",
+      "in_progress_since": "2026-12-01T20:24:30.038Z",
       "kind": "review",
+      "last_claimed_by": "gemini",
       "notes": [],
+      "passed_at": "2026-12-01T20:39:42.984Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正",
-      "updated_at": "2026-11-29T05:44:07.439Z"
+      "updated_at": "2026-12-01T20:41:11.445Z"
     }
   },
   "tests": {
@@ -27353,6 +27526,118 @@
       "started_at": "2026-12-01T12:10:46.037Z",
       "suite": "eng10-figma-tokens-and-ledger",
       "task": "ENG-10",
+      "worktree": "."
+    },
+    "TR-000139": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz08-tests.json && node --test tools/accept/tests/frz08-test-script-honored.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-08-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5753,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000139",
+      "log": "evidence/TR-000139.log",
+      "recorded_at": "2026-12-01T20:39:00.939Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:38:55.168Z",
+      "suite": "review",
+      "task": "XR-FRZ-08",
+      "worktree": "."
+    },
+    "TR-000140": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng12-tests.json && node --test tools/eng/tests/eng12-file-activity.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-12-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 17984,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000140",
+      "log": "evidence/TR-000140.log",
+      "recorded_at": "2026-12-01T20:40:31.914Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:40:13.910Z",
+      "suite": "review",
+      "task": "XR-ENG-12",
+      "worktree": "."
+    },
+    "TR-000141": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-safety2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-safety3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-fleet-tests.json && node --test tools/eng/tests/eng13-*.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-13-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 7258,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000141",
+      "log": "evidence/TR-000141.log",
+      "recorded_at": "2026-12-01T20:40:39.573Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:40:32.294Z",
+      "suite": "review",
+      "task": "XR-ENG-13",
+      "worktree": "."
+    },
+    "TR-000142": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-trust-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-paths-tests.json && node --test tools/eng/tests/eng15-*.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-15-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 306,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000142",
+      "log": "evidence/TR-000142.log",
+      "recorded_at": "2026-12-01T20:40:40.332Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:40:40.004Z",
+      "suite": "review",
+      "task": "XR-ENG-15",
+      "worktree": "."
+    },
+    "TR-000143": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz04-tests.json && pnpm --filter @platform/db run test && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-04-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 30193,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000143",
+      "log": "evidence/TR-000143.log",
+      "recorded_at": "2026-12-01T20:41:10.953Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:40:40.735Z",
+      "suite": "review",
+      "task": "XR-FRZ-04",
+      "worktree": "."
+    },
+    "TR-000144": {
+      "cmd": "pnpm --filter @platform/adapters run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 501,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000144",
+      "log": "evidence/TR-000144.log",
+      "recorded_at": "2026-12-01T20:53:51.229Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:53:50.710Z",
+      "suite": "adapters",
+      "task": "FRZ-06",
+      "worktree": "."
+    },
+    "TR-000145": {
+      "cmd": "pnpm --filter @platform/adapters run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 577,
+      "exit_code": 0,
+      "git_head": "e3c17aae4afc5cc54a61bd976289d92afedfe25b",
+      "id": "TR-000145",
+      "log": "evidence/TR-000145.log",
+      "recorded_at": "2026-12-01T20:58:25.167Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:58:24.570Z",
+      "suite": "adapters",
+      "task": "FRZ-06",
       "worktree": "."
     }
   }

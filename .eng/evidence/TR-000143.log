@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "checked": 21,
+  "mismatches": []
+}
+$ vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/db[39m
+
+ [32m✓[39m tests/commit-outcome.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 5103[2mms[22m[39m
+ [32m✓[39m tests/frz03-r6-security-hardening.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 5400[2mms[22m[39m
+ [32m✓[39m tests/frz04-tenant-isolation.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 6361[2mms[22m[39m
+   [32m✓[39m 每张租户表：用甲租户的身份读写乙租户的数据被拒（逐表生成） [2m(3)[22m
+     [33m[2m✓[22m[39m 登记为 TENANT 的表逐一探测：读、改、删乙的行一行也碰不到，插入或改成乙的行以 42501 被拒[33m 4408[2mms[22m[39m
+ [32m✓[39m tests/connect.test.ts [2m([22m[2m62 tests[22m[2m)[22m[33m 7010[2mms[22m[39m
+ [32m✓[39m tests/session-safety.test.ts [2m([22m[2m51 tests[22m[2m | [22m[33m6 skipped[39m[2m)[22m[33m 3740[2mms[22m[39m
+ [32m✓[39m tests/client.test.ts [2m([22m[2m46 tests[22m[2m)[22m[33m 3362[2mms[22m[39m
+ [32m✓[39m tests/driver.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 3036[2mms[22m[39m
+ [32m✓[39m tests/frz04-session-identity.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 3117[2mms[22m[39m
+ [32m✓[39m tests/frz04-legacy-patterns.test.ts [2m([22m[2m21 tests[22m[2m)[22m[33m 1874[2mms[22m[39m
+ [32m✓[39m tests/frz04-schema-contract.test.ts [2m([22m[2m47 tests[22m[2m)[22m[33m 1834[2mms[22m[39m
+ [32m✓[39m tests/docs-contract.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m tests/invariants.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 1860[2mms[22m[39m
+ [32m✓[39m tests/core-alignment.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1199[2mms[22m[39m
+ [32m✓[39m tests/session-residue.test.ts [2m([22m[2m37 tests[22m[2m)[22m[33m 12135[2mms[22m[39m
+ [32m✓[39m tests/migrate-script.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 848[2mms[22m[39m
+   [32m✓[39m L5 本机工具显式传 APP_PROFILE=local [2m(4)[22m
+     [33m[2m✓[22m[39m L5 tools/dev/db-reset.mjs：交给迁移脚本的环境里 APP_PROFILE=local（调用者没设也一样）[33m 477[2mms[22m[39m
+ [32m✓[39m tests/migrations.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 12999[2mms[22m[39m
+   [32m✓[39m 迁移器 [2m(6)[22m
+     [33m[2m✓[22m[39m 仓库里的全部迁移能由不带超级权限的库所有者从零按顺序应用，重复执行不做任何事[33m 5068[2mms[22m[39m
+     [33m[2m✓[22m[39m 迁移失败时整个文件回滚，不留半截结构，也不登记[33m 1738[2mms[22m[39m
+     [33m[2m✓[22m[39m 已应用的迁移被改动时拒绝继续[33m 2349[2mms[22m[39m
+     [33m[2m✓[22m[39m 已应用的迁移被删掉或改名时拒绝继续：改个文件名绕不过“已应用的不许改”[33m 1734[2mms[22m[39m
+     [33m[2m✓[22m[39m 新迁移的编号必须比已应用的都大[33m 1075[2mms[22m[39m
+     [33m[2m✓[22m[39m 文件自己结束了事务时如实报告，不谎称“已回滚”[33m 518[2mms[22m[39m
+   [32m✓[39m L4 迁移器：最后一步 COMMIT 出错，按与驱动 M1 相同的分类 [2m(10)[22m
+     [33m[2m✓[22m[39m L4 PGlite 上 COMMIT 时才查出的延迟约束冲突（服务器拒绝提交）：报“失败，已回滚”，表不存在，也没有登记[33m 497[2mms[22m[39m
+ [32m✓[39m tests/baseline.test.ts [2m([22m[2m69 tests[22m[2m)[22m[33m 29570[2mms[22m[39m
+   [32m✓[39m SQL 断言脚本：行级安全与约束 [2m(69)[22m
+     [32m✓[39m 0001_baseline_rls_and_constraints.sql [2m(1)[22m
+       [33m[2m✓[22m[39m 全部断言通过[33m 430[2mms[22m[39m
+     [32m✓[39m 0120_a3_onboarding.sql [2m(1)[22m
+       [33m[2m✓[22m[39m 全部断言通过[33m 389[2mms[22m[39m
+     [32m✓[39m 0920_i1_ops_console.sql [2m(1)[22m
+       [33m[2m✓[22m[39m 全部断言通过[33m 1235[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m17 passed[39m[22m[90m (17)[39m
+[2m      Tests [22m [1m[32m499 passed[39m[22m[2m | [22m[33m6 skipped[39m[90m (505)[39m
+[2m   Start at [22m 12:40:41
+[2m   Duration [22m 29.71s[2m (tests 98%, import 1%)[22m
+
+{
+  "ok": true,
+  "implementer": "claude",
+  "reviewer": "gemini",
+  "verdict": "APPROVED",
+  "problems": []
+}

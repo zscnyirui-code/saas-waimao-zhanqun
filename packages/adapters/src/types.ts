@@ -1,6 +1,6 @@
 // FRZ-06 / J5 外部系统的统一适配器接口、组件治理清单、租户编排与 local 档位 builtin/sandbox 契约。
 // 遵循 ADR-0003 与 ARCHITECTURE.md §4、§6：
-//   - APP_PROFILE='local'：9 个开源系统走 builtin，外部付费账号服务走确定性 sandbox（结果必带 sandbox: true）
+//   - APP_PROFILE='local'：9 个开源系统走 builtin（Hyperswitch 托管跳付走确定性 sandbox），外部付费账号服务走确定性 sandbox（结果必带 sandbox: true）
 //   - APP_PROFILE='production'：任何 sandbox 实现拒绝启动并抛 precondition_failed
 //   - 平台不碰钱也不碰卡号（原则四）：支付适配器绝不接收、存储或返回任何卡号/CVV 字段
 
@@ -24,7 +24,7 @@ export interface OssComponentEntry {
   readonly allowedEgressDomains: readonly string[]
 }
 
-// ---------------------------------------------------------------- J5-08 / J5-09 跨系统租户映射、开户与级联删除编排
+// ---------------------------------------------------------------- J5-08 / J5-09 / J5-11 跨系统租户映射、开户与级联删除编排
 
 export interface ExternalTenantMapping {
   readonly tenantId: string
@@ -58,6 +58,7 @@ export interface ProvisionOrchestrator {
 
 export interface AuthAdapter extends TenantSystemLifecycle {
   readonly impl: AdapterImplementationKind
+  readonly replaceGuide?: string
   issueEmailOtp(email: string): Promise<{ challengeId: string; codeForLocalDevOnly?: string }>
   verifyEmailOtp(challengeId: string, code: string): Promise<{ verified: boolean; email?: string }>
   createSession(input: { tenantId: string; userId: string; ttlSec: number }): Promise<{ sessionId: string; tokenHash: string }>
@@ -77,6 +78,7 @@ export interface StoredObjectMeta {
 
 export interface ObjectStorageAdapter extends TenantSystemLifecycle {
   readonly impl: AdapterImplementationKind
+  readonly replaceGuide?: string
   putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta>
   getObject(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   createSignedReadUrl(input: { tenantId: string; path: string; expiresInSec: number; nowMs?: number }): string
@@ -92,6 +94,7 @@ export interface EdgeRoutePointer {
 
 export interface EdgeKvAdapter extends TenantSystemLifecycle {
   readonly impl: AdapterImplementationKind
+  readonly replaceGuide?: string
   putRoute(pointer: EdgeRoutePointer): Promise<void>
   resolveHost(hostname: string): Promise<EdgeRoutePointer | null>
   deleteRoute(hostname: string, tenantId: string): Promise<void>
@@ -102,6 +105,7 @@ export interface EdgeKvAdapter extends TenantSystemLifecycle {
 export interface CustomDomainAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
+  readonly replaceGuide?: string
   requestHostnameSsl(input: { tenantId: string; hostname: string }): Promise<{
     readonly sandbox: boolean
     readonly txtRecordName: string
@@ -110,7 +114,7 @@ export interface CustomDomainAdapter extends TenantSystemLifecycle {
   }>
 }
 
-// ---------------------------------------------------------------- 3. 邮件与短信收件箱沙盒（SES / SMS / Novu builtin+sandbox）
+// ---------------------------------------------------------------- 3. 邮件与短信收件箱沙盒（SES / SMS sandbox）
 
 export interface OutboundMailMessage {
   readonly id: string
@@ -125,6 +129,7 @@ export interface OutboundMailMessage {
 export interface MailSmsAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
+  readonly replaceGuide?: string
   addSuppression(tenantId: string, email: string): Promise<void>
   sendMail(input: {
     tenantId: string
@@ -164,6 +169,7 @@ export interface WebhookProcessResult {
 export interface PaymentAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
+  readonly replaceGuide?: string
   createHostedCheckout(input: {
     tenantId: string
     requestId: string
@@ -200,6 +206,7 @@ export interface PublishedSocialPost {
 export interface SocialAggregatorAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
+  readonly replaceGuide?: string
   publishPost(input: {
     tenantId: string
     platform: string
@@ -214,6 +221,7 @@ export interface SocialAggregatorAdapter extends TenantSystemLifecycle {
 export interface KybScreeningAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
+  readonly replaceGuide?: string
   screenEntity(input: {
     tenantId: string
     legalName: string
@@ -227,16 +235,231 @@ export interface KybScreeningAdapter extends TenantSystemLifecycle {
   }>
 }
 
+// ---------------------------------------------------------------- 6. 其余七个核心开源系统适配器契约（ADR-0003 builtin）
+
+export interface ModelGatewayAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  issueTenantVirtualKey(input: {
+    tenantId: string
+    monthlyBudgetMinor: number
+    idempotencyKey: string
+  }): Promise<{ keyId: string; maskedKey: string; deduplicated: boolean }>
+  completeChat(input: {
+    tenantId: string
+    taskKey: string
+    primaryModel: string
+    fallbackModel: string
+    dataLevel: DataLevel
+    promptText: string
+    simulatePrimaryFailure?: boolean
+  }): Promise<{
+    modelUsed: string
+    fallbackTriggered: boolean
+    promptTokens: number
+    completionTokens: number
+    callId: string
+  }>
+  listTenantCalls(tenantId: string): readonly { callId: string; taskKey: string; modelUsed: string }[]
+}
+
+export interface BillingMeterAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  creditTenantWallet(input: {
+    tenantId: string
+    currency: 'USD'
+    amountMicros: bigint
+    idempotencyKey: string
+  }): Promise<{ balanceMicros: bigint; deduplicated: boolean }>
+  recordMeteredUsage(input: {
+    tenantId: string
+    metricCode: string
+    costMicros: bigint
+    idempotencyKey: string
+  }): Promise<{ chargeId: string; remainingMicros: bigint; deduplicated: boolean }>
+  getTenantBalance(tenantId: string, currency?: 'USD'): Promise<bigint>
+}
+
+export interface NotificationHubAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  setQuietHours(tenantId: string, enabled: boolean): Promise<void>
+  triggerWorkflow(input: {
+    tenantId: string
+    eventKey: string
+    recipient: string
+    channel: 'EMAIL' | 'IN_APP' | 'SMS' | 'WHATSAPP'
+    isSecurityCritical?: boolean
+    idempotencyKey: string
+  }): Promise<{ deliveryId: string; status: 'SENT' | 'DEFERRED_QUIET_HOURS'; deduplicated: boolean }>
+  listDeliveries(tenantId: string): readonly {
+    deliveryId: string
+    eventKey: string
+    status: 'SENT' | 'DEFERRED_QUIET_HOURS'
+  }[]
+}
+
+export interface InboxSyncAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  openConversation(input: {
+    tenantId: string
+    channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'
+    buyerHandle: string
+    idempotencyKey: string
+  }): Promise<{ conversationId: string; deduplicated: boolean }>
+  appendMessage(input: {
+    tenantId: string
+    conversationId: string
+    sender: 'BUYER' | 'AI' | 'AGENT'
+    body: string
+    idempotencyKey: string
+  }): Promise<{ messageId: string; deduplicated: boolean }>
+  listConversations(tenantId: string): readonly {
+    conversationId: string
+    buyerHandle: string
+    messageCount: number
+  }[]
+}
+
+export interface WorkflowRuntimeAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  triggerTask(input: {
+    tenantId: string
+    workflowKey: string
+    payload: Record<string, unknown>
+    requiresApproval?: boolean
+    idempotencyKey: string
+  }): Promise<{ runId: string; status: 'COMPLETED' | 'WAITING_APPROVAL'; deduplicated: boolean }>
+  approveRun(input: {
+    tenantId: string
+    runId: string
+    approvedByUserId: string
+  }): Promise<{ runId: string; status: 'COMPLETED' }>
+  listRuns(tenantId: string): readonly {
+    runId: string
+    workflowKey: string
+    status: 'COMPLETED' | 'WAITING_APPROVAL'
+  }[]
+}
+
+export interface SiteAnalyticsAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  recordPageView(input: {
+    tenantId: string
+    siteId: string
+    pathname: string
+    visitorDailyHash: string
+    countryCode?: string
+    rawIpOrEmailForbidden?: string
+  }): Promise<{ eventId: string }>
+  summarizeSite(tenantId: string, siteId: string): Promise<{ pageViews: number; uniqueVisitors: number }>
+}
+
+export interface LlmObservabilityAdapter extends TenantSystemLifecycle {
+  readonly impl: AdapterImplementationKind
+  readonly replaceGuide: string
+  registerPromptVersion(input: {
+    tenantId: string
+    promptName: string
+    template: string
+    idempotencyKey: string
+  }): Promise<{ versionId: string; versionNumber: number; deduplicated: boolean }>
+  recordTrace(input: {
+    tenantId: string
+    traceName: string
+    model: string
+    redactedInput: string
+    latencyMs: number
+  }): Promise<{ traceId: string }>
+  recordEvalScore(input: { tenantId: string; traceId: string; metric: string; score: number }): Promise<void>
+  listTraces(tenantId: string): readonly {
+    traceId: string
+    traceName: string
+    scores: Record<string, number>
+  }[]
+}
+
+// ---------------------------------------------------------------- 7. 其余三个外部云/付费服务沙盒适配器契约（Turnstile / Messaging / Video）
+
+export interface TurnstileCaptchaAdapter extends TenantSystemLifecycle {
+  readonly impl: 'sandbox' | 'cloud_live'
+  readonly sandbox: boolean
+  readonly replaceGuide: string
+  verifyToken(input: {
+    tenantId: string
+    token: string
+    remoteAction?: string
+  }): Promise<{ verified: boolean; sandbox: boolean; challengeId: string }>
+}
+
+export interface MessagingChannelAdapter extends TenantSystemLifecycle {
+  readonly impl: 'sandbox' | 'cloud_live'
+  readonly sandbox: boolean
+  readonly replaceGuide: string
+  sendChannelMessage(input: {
+    tenantId: string
+    channel: 'WHATSAPP' | 'TELEGRAM' | 'WECHAT'
+    recipientHandle: string
+    text: string
+    within24hWindow?: boolean
+    isApprovedTemplate?: boolean
+    idempotencyKey: string
+  }): Promise<{ deliveryId: string; deduplicated: boolean; sandbox: boolean }>
+  listSentMessages(tenantId: string): readonly {
+    deliveryId: string
+    channel: string
+    recipientHandle: string
+    sandbox: boolean
+  }[]
+}
+
+export interface VideoGenerationAdapter extends TenantSystemLifecycle {
+  readonly impl: 'sandbox' | 'cloud_live'
+  readonly sandbox: boolean
+  readonly replaceGuide: string
+  submitVideoJob(input: {
+    tenantId: string
+    storyboardId: string
+    durationSec: number
+    aspectRatio: '9:16' | '16:9' | '1:1'
+    idempotencyKey: string
+  }): Promise<{
+    jobId: string
+    status: 'SUCCEEDED'
+    durationSec: number
+    previewAssetKey: string
+    deduplicated: boolean
+    sandbox: boolean
+  }>
+  getVideoJob(tenantId: string, jobId: string): { jobId: string; status: 'SUCCEEDED'; sandbox: boolean } | null
+}
+
+// ---------------------------------------------------------------- 8. 全平台外部适配器套件
+
 export interface PlatformAdapterSuite {
   readonly profile: AppProfile
   readonly components: readonly OssComponentEntry[]
   readonly orchestrator: ProvisionOrchestrator
-  readonly auth: AuthAdapter
-  readonly storage: ObjectStorageAdapter
-  readonly edgeKv: EdgeKvAdapter
-  readonly customDomain: CustomDomainAdapter
-  readonly mail: MailSmsAdapter
-  readonly payment: PaymentAdapter
-  readonly social: SocialAggregatorAdapter
-  readonly kyb: KybScreeningAdapter
+  readonly auth: AuthAdapter & { readonly replaceGuide: string }
+  readonly storage: ObjectStorageAdapter & { readonly replaceGuide: string }
+  readonly edgeKv: EdgeKvAdapter & { readonly replaceGuide: string }
+  readonly customDomain: CustomDomainAdapter & { readonly replaceGuide: string }
+  readonly mail: MailSmsAdapter & { readonly replaceGuide: string }
+  readonly payment: PaymentAdapter & { readonly replaceGuide: string }
+  readonly social: SocialAggregatorAdapter & { readonly replaceGuide: string }
+  readonly kyb: KybScreeningAdapter & { readonly replaceGuide: string }
+  readonly modelGateway: ModelGatewayAdapter
+  readonly billing: BillingMeterAdapter
+  readonly notification: NotificationHubAdapter
+  readonly inbox: InboxSyncAdapter
+  readonly workflow: WorkflowRuntimeAdapter
+  readonly analytics: SiteAnalyticsAdapter
+  readonly observability: LlmObservabilityAdapter
+  readonly turnstile: TurnstileCaptchaAdapter
+  readonly messaging: MessagingChannelAdapter
+  readonly videoModel: VideoGenerationAdapter
 }

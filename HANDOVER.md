@@ -4,10 +4,10 @@
 
 ## 2026-12-01 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
-- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已授权 Gemini 连接 Figma 并接手前端与设计任务）。
-- **关键路径**：`FRZ-04` 已完成（`TR-000136`，待 `XR-FRZ-04`）→ 解锁 `FRZ-06` 与 `M-J3`；`ENG-10` 已通过（`TR-000138`，待 `XR-ENG-10`）。
-- **FRZ-09（进行中，`gemini` · 额度暂停断点）**：全站 200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 已升级 `Tokens v2` 双集合 16 主题（`globals.css` 已同步）、三层拟物光影、36 枚 `Lucide` 矢量图标主组件及 8/9 业务组语义图标装配；**恢复后下一步**直接按 [断点续跑指令](docs/engineering/FIGMA-RESUME-PROMPT.md) 完成 `45:2` 装配、多主题换肤动效台与截图验收。
-- **多模型协作（ENG-15，待 `XR-ENG-15`）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
+- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 锁已释放就绪；Gemini 专注交叉评审与纯后端关键路径）。
+- **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项跨模型交叉评审已全部通过闭环（见 `docs/engineering/reviews/`）；`FRZ-06`（9 大开源系统 + 9 大外部服务共 18 适配器契约，`TR-000144`）已通过并登记 `XR-FRZ-06`，解锁 `M-J5`、`M-I6`、`FRZ-07`。
+- **FRZ-09（就绪，转交 `claude`）**：200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 及 [前期升级断点](docs/engineering/FIGMA-RESUME-PROMPT.md) 已落盘，由 Claude 全权推进页面设计与前端代码；`ENG-10` 待 `XR-ENG-10`、`FRZ-06` 待 `XR-FRZ-06`（均由 `claude` 或 `codex` 审）。
+- **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **云服务器（38.55.254.22）**：真库演练已通过（见 `docs/ENVIRONMENT.md` §7）；root 密码登录待关，`FRZ-07` 镜像摘要拉起前换真实值，真库全量迁移待按指示补跑。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
 - **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（历史手写百分比已撤回，见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
@@ -68,14 +68,12 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000213（2026-12-01T15:02:01.779Z）Antigravity(google) 回合结束自动检查点
+- 最近检查点：CP-000220（2026-12-01T20:58:45.738Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
 
-| ID | 标题 | 状态 | Agent | 分支 | worktree |
-|---|---|---|---|---|---|
-| FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 进行中 | gemini |  |  |
+没有。
 
 ### 中断或失败、等待接续的任务
 
@@ -105,13 +103,12 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| FRZ-06 | P0 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | 九个开源系统与各外部服务各有一个接口、一个可用实现；适配器契约测试通过 |
+| FRZ-09 | P0 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。 |
 | M-J3 | P0 | 模块 J3 测试与质量门禁（R1，0 个功能点） | docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
-| XR-ENG-12 | P0 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12 |
-| XR-FRZ-04 | P0 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04 |
-| XR-FRZ-08 | P0 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08 |
-| XR-ENG-13 | P1 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-13-cross-review.md，覆盖 J2-04 六维，重点看 CONDUCTOR-SPEC 第 14、15 节与三轮安全复审的修复；collab.mjs verify-review 通过；高、中级发现重开 ENG-13 |
-| XR-ENG-15 | P1 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-15-cross-review.md，覆盖 J2-04 六维；重点看 tools/eng/github/、.github/workflows/agents-*.yml 与规格第 4 节；collab.mjs verify-review 通过；高、中级发现重开 ENG-15 |
+| M-J5 | P0 | 模块 J5 开源组件的选用与治理（R1，15 个功能点） | docs/spec/modules/ 里 J5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
+| XR-FRZ-06 | P0 | 交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06 |
+| M-I6 | P1 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点） | docs/spec/modules/ 里 I6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
+| FRZ-07 | P2 | 九个自托管开源系统的部署定义与最小验证（infra/） | 每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项 |
 | XR-ENG-10 | P2 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过 |
 
 ### 恢复指令
