@@ -2,6 +2,7 @@
 // 编辑器字段、模型输出校验、发布校验、TypeScript 类型都由它生成。
 
 import type { z } from 'zod'
+import { BLOCK_VARIANT } from './page.ts'
 
 export const BLOCK_GROUPS = ['layout', 'navigation', 'hero', 'product', 'trust', 'conversion', 'content', 'company', 'compliance'] as const
 export type BlockGroup = (typeof BLOCK_GROUPS)[number]
@@ -46,7 +47,10 @@ export function defineBlock<S extends z.ZodObject>(def: BlockDefinition<S>): Blo
   if (!/^[A-Z][A-Za-z0-9]{1,39}$/.test(def.type)) fail('type must be PascalCase')
   if (!Number.isInteger(def.version) || def.version < 1) fail('version must be a positive integer')
   const shape = def.props.shape as Record<string, unknown>
-  for (const reserved of ['id', '_v']) if (Object.hasOwn(shape, reserved)) fail(`props must not declare ${reserved}`)
+  for (const reserved of ['id', '_v', '_variant']) if (Object.hasOwn(shape, reserved)) fail(`props must not declare ${reserved}`)
+  const variants = def.variants ?? []
+  for (const v of variants) if (!BLOCK_VARIANT.test(v)) fail(`variant ${v} must match ${BLOCK_VARIANT}`)
+  if (new Set(variants).size !== variants.length) fail('variants must be unique')
   for (const s of def.slots ?? []) if (!Object.hasOwn(shape, s)) fail(`slot ${s} is not declared in props`)
   const parsed = def.props.safeParse(def.defaults)
   if (!parsed.success) fail(`defaults do not satisfy props: ${JSON.stringify(parsed.error.issues.slice(0, 3))}`)

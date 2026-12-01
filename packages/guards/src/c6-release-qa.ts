@@ -15,6 +15,7 @@ const IMAGE_BYTES_WARNING_LIMIT = 2 * 1024 * 1024
 const NON_PROSE_KEYS = new Set([
   'id',
   '_v',
+  '_variant',
   'kind',
   'type',
   'align',

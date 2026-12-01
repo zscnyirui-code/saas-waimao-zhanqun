@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Claude：买家站组件库扩到 33 类 120 种样式，10 个行业模板按组件重拼 80 页，区块可单独换样式</h3>
+      <p><strong>为什么：</strong>所有者要求模板网站改成可拖拽的组件化设计：参考主流建站器给全区块清单（含视频、社媒外链、分享、邮件订阅、自动客服），极简操作，稳定开源优先且可商用，并能用一句话指挥 AI 修改模块。</p>
+      <p><strong>做了什么：</strong>Figma 新建组件库（33 个组件集、120 种样式、6 套主题变量）、模块图、10 行业 × 8 页模板和页面结构图，以及桌面与手机编辑器界面（拖拽、换样式、AI 修改预览与撤销），清单和开源许可见 <a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a>。代码侧 C1-VAR：区块实例新增保留属性 <code>_variant</code>，校验、迁移、模型 JSON Schema、AI 补丁和渲染器 Hero 都认它。补区块类型（C1-BLK2）和 Puck 编辑器界面（C3-PUCK）已登记为后续任务。</p>
+      <p><strong>证据：</strong>独立作者写的 50 条验收测试已锁定（<code>.eng/test-locks/locks-c1-var-tests.json</code>），<code>@platform/sitespec</code> 1524 条、<code>@platform/renderer</code> 38 条测试通过，类型检查通过；Figma 截图在项目共享目录 <code>design-review/site-blocks/</code>。交叉评审 XR-C1-VAR 待 Gemini 或 Codex 认领。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-01">2026-12-01</time> · Claude：Figma 全站细节补齐与组件统一，后台配色和导航与设计稿对齐</h3>
       <p><strong>为什么：</strong>所有者对 Figma 设计不满意：缺细节、配色、弹窗和按钮状态，组件不统一；要求保留骨架、不要过时设计，方案和节奏交给 Claude，只看最终结果。</p>
       <p><strong>做了什么：</strong>四轮改稿，记录在 <a href="docs/engineering/FIGMA-DESIGN-POLISH-2026-12-01.md">FIGMA-DESIGN-POLISH-2026-12-01.md</a>：补齐表单、浮层、反馈组件和按钮状态；后台、弹窗、手机端、运营台、买家站、报价收款页和 10 套行业模板统一外壳与组件，清理开发编号；自绘产品插画替换图片占位。代码侧 <code>globals.css</code> 收敛为单一浅色主题并补新语义变量，后台导航改为 14 项带图标的深色侧栏，规格 §5.4 同步。</p>

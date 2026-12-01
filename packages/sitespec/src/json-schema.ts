@@ -45,7 +45,13 @@ function blockInstanceSchema(def: BlockDefinition): Json {
       props: {
         ...props,
         required: [...required],
-        properties: { id: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,80}$' }, _v: { const: def.version }, ...(props.properties as Json) },
+        properties: {
+          id: { type: 'string', pattern: '^[A-Za-z0-9_-]{1,80}$' },
+          _v: { const: def.version },
+          // 有样式可选的区块才给模型 _variant（C1-VAR）；不写就按主题
+          ...(def.variants && def.variants.length > 0 ? { _variant: { enum: [...def.variants] } } : {}),
+          ...(props.properties as Json),
+        },
       },
     },
   }

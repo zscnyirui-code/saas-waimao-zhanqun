@@ -2917,13 +2917,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000215": {
+      "commit_requested": true,
+      "id": "CP-000215",
+      "note": "买家站组件库与模板设计稿（DSN-BLK）；C1-VAR 区块实例 _variant 通过，待 XR-C1-VAR",
+      "saved_at": "2026-12-01T20:45:26.124Z",
+      "seq": 3208,
+      "sha256": "3e498314ade9e624d9d00c199258247d0ae2e25ac753227e13dc6b6d4c3121bb",
+      "task": "C1-VAR",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 214,
-    "TR": 138
+    "CP": 215,
+    "TR": 143
   },
   "db": {
     "migrated_at": "2026-11-25T19:41:29.546Z",
@@ -3089,6 +3101,20 @@
         "updated_at": "2026-11-29T22:59:01.337Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-2114",
         "viewport": "desktop-1440"
+      },
+      "112:254": {
+        "id": "112:254",
+        "name": "10 模板网站 · 组件拼装",
+        "note": "10 行业 × 8 页 = 80 页，结构图 115:18694",
+        "task": "DSN-BLK",
+        "updated_at": "2026-12-01T20:42:21.423Z"
+      },
+      "116:254": {
+        "id": "116:254",
+        "name": "11 可视化编辑器 · 拖拽与 AI 修改",
+        "note": "E1 116:255 E2 116:672 E3 116:1031 M1 117:254 M2 117:527 M3 117:648",
+        "task": "DSN-BLK",
+        "updated_at": "2026-12-01T20:42:21.540Z"
       },
       "11:1623": {
         "design_version": "1",
@@ -5586,6 +5612,13 @@
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-971",
         "viewport": "desktop-1440"
       },
+      "96:266": {
+        "id": "96:266",
+        "name": "网站组件库 Site Blocks",
+        "note": "33 组件集 120 变体，模块图 115:17588",
+        "task": "DSN-BLK",
+        "updated_at": "2026-12-01T20:42:21.285Z"
+      },
       "9:1035": {
         "design_version": "1",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
@@ -5655,7 +5688,7 @@
       }
     }
   },
-  "head": "37ac8b5628f6749e4b71f89eda39d492cac16a52fcf65fa89b8963aed5d5f97c",
+  "head": "e7302c827f32bcbb5f5c252231d1e40d9847eefb999c359356e3ad481929d673",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20472,8 +20505,88 @@
     }
   },
   "schema": 1,
-  "seq": 3183,
+  "seq": 3208,
   "tasks": {
+    "C1-BLK2": {
+      "attempts": 0,
+      "created_at": "2026-12-01T20:37:37.874Z",
+      "deps": [
+        "C1-VAR"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-BLK2",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "来自 C1-VAR 预审：渲染器 Hero 的 hero-split/boxed/full-bleed 目前没有 CSS 差异，单区块换样式无可见效果；ProductGrid/CategoryGrid/RelatedProducts 不读主题或实例变体。补区块时一并补各变体样式。",
+          "ts": "2026-12-01T20:45:06.361Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
+      "updated_at": "2026-12-01T20:45:06.361Z"
+    },
+    "C1-VAR": {
+      "attempts": 1,
+      "created_at": "2026-12-01T20:37:37.765Z",
+      "deps": [],
+      "evidence": [
+        "TR-000139",
+        "TR-000140",
+        "TR-000142",
+        "TR-000143"
+      ],
+      "fps": [],
+      "id": "C1-VAR",
+      "in_progress_since": "2026-12-01T20:37:40.034Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-thread-b4kea0",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts 与 apps/renderer/src/compiler.ts（Hero）。验收测试由 test-author 独立编写并锁定 locks-c1-var-tests.json；sitespec 1524、renderer 38 通过。同家族预审已做，等 XR-C1-VAR。",
+          "ts": "2026-12-01T20:42:06.555Z"
+        },
+        {
+          "actor": "claude",
+          "text": "同家族预审（reviewer）完成：无阻断问题。已按预审补 defineBlock 变体名格式与去重检查、editor-engine 与 guards 的非正文键加 _variant、C1 规格 C1-04 写明 _variant 规则与变体只增不删。遗留：Hero 各变体 CSS 尚无差异、ProductGrid 等未读 _variant（转 C1-BLK2）；编辑器应拒改 _ 开头键与 id（转 C3-PUCK）。",
+          "ts": "2026-12-01T20:45:06.234Z"
+        }
+      ],
+      "passed_at": "2026-12-01T20:42:12.869Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座）",
+      "updated_at": "2026-12-01T20:45:06.234Z"
+    },
+    "C3-PUCK": {
+      "attempts": 0,
+      "created_at": "2026-12-01T20:37:37.987Z",
+      "deps": [
+        "C1-VAR"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PUCK",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "来自 C1-VAR 预审：editor-engine 内联 AI 改写可改任意字符串键（含 _variant、id），接 Puck 时拒绝 _ 开头键与 id，样式只经样式网格改。",
+          "ts": "2026-12-01T20:45:06.482Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销",
+      "updated_at": "2026-12-01T20:45:06.482Z"
+    },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
       "attempts": 0,
@@ -20751,6 +20864,32 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "DSN-BLK": {
+      "attempts": 1,
+      "created_at": "2026-12-01T20:37:37.660Z",
+      "deps": [],
+      "evidence": [
+        "TR-000141"
+      ],
+      "fps": [],
+      "id": "DSN-BLK",
+      "in_progress_since": "2026-12-01T20:42:12.976Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-thread-b4kea0",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Figma 7mr9fvY1SlHWP3QUu2ndvK：组件库页 96:266（33 组件集/120 变体，模块图 115:17588），模板页 112:254（80 页，结构图 115:18694），编辑器页 E1 116:255 E2 116:672 E3 116:1031 M1 117:254 M2 117:527 M3 117:648；主题变量集 96:254 六模式。清单见 docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md",
+          "ts": "2026-12-01T20:42:13.080Z"
+        }
+      ],
+      "passed_at": "2026-12-01T20:42:21.765Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "网站组件库设计稿：33 类 120 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏（Figma）",
+      "updated_at": "2026-12-01T20:42:21.765Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
@@ -25085,6 +25224,23 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-C1-VAR": {
+      "attempts": 0,
+      "created_at": "2026-12-01T20:42:01.877Z",
+      "deps": [
+        "C1-VAR"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C1-VAR",
+      "kind": "review",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C1-VAR（实现方 Claude）：区块实例 _variant 单独换样式",
+      "updated_at": "2026-12-01T20:42:12.869Z"
+    },
     "XR-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -27353,6 +27509,87 @@
       "started_at": "2026-12-01T12:10:46.037Z",
       "suite": "eng10-figma-tokens-and-ledger",
       "task": "ENG-10",
+      "worktree": "."
+    },
+    "TR-000139": {
+      "cmd": "pnpm --filter @platform/sitespec run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2122,
+      "exit_code": 0,
+      "git_head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+      "id": "TR-000139",
+      "log": "evidence/TR-000139.log",
+      "recorded_at": "2026-12-01T20:41:44.943Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:41:42.784Z",
+      "suite": "sitespec",
+      "task": "C1-VAR",
+      "worktree": "."
+    },
+    "TR-000140": {
+      "cmd": "pnpm --filter @platform/renderer run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1398,
+      "exit_code": 0,
+      "git_head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+      "id": "TR-000140",
+      "log": "evidence/TR-000140.log",
+      "recorded_at": "2026-12-01T20:41:46.525Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:41:45.085Z",
+      "suite": "renderer",
+      "task": "C1-VAR",
+      "worktree": "."
+    },
+    "TR-000141": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+      "id": "TR-000141",
+      "log": "evidence/TR-000141.log",
+      "recorded_at": "2026-12-01T20:42:21.658Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:42:21.617Z",
+      "suite": "figma-screenshot-review",
+      "summary": "Figma 截图逐张核对：33 组件集 120 变体、80 页模板、模块图与结构图、编辑器 6 屏无塌陷、溢出和残留行业文字；截图在 design-review/site-blocks/",
+      "task": "DSN-BLK",
+      "worktree": "."
+    },
+    "TR-000142": {
+      "cmd": "pnpm --filter @platform/sitespec run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2314,
+      "exit_code": 0,
+      "git_head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+      "id": "TR-000142",
+      "log": "evidence/TR-000142.log",
+      "recorded_at": "2026-12-01T20:45:02.752Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:45:00.395Z",
+      "suite": "sitespec",
+      "task": "C1-VAR",
+      "worktree": "."
+    },
+    "TR-000143": {
+      "cmd": "sh -c \"pnpm --filter @platform/editor-engine run test && pnpm --filter @platform/guards run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3148,
+      "exit_code": 0,
+      "git_head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+      "id": "TR-000143",
+      "log": "evidence/TR-000143.log",
+      "recorded_at": "2026-12-01T20:45:06.092Z",
+      "result": "pass",
+      "started_at": "2026-12-01T20:45:02.888Z",
+      "suite": "editor-engine+guards",
+      "task": "C1-VAR",
       "worktree": "."
     }
   }

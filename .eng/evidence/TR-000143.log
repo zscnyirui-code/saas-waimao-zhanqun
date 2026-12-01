@@ -1,0 +1,20 @@
+$ vitest run
+
+ RUN  v5.1.0 /home/user/saas-waimao-zhanqun/packages/editor-engine
+
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+   Start at  20:45:03
+   Duration  383ms (import 54%, transform 25%, tests 20%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.1.0 /home/user/saas-waimao-zhanqun/packages/guards
+
+
+ Test Files  4 passed (4)
+      Tests  125 passed (125)
+   Start at  20:45:05
+   Duration  626ms (import 49%, tests 33%, transform 16%, worker 1%)
+

@@ -1,0 +1,330 @@
+{
+  "actor": "claude",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-004",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014"
+  ],
+  "db": {
+    "migrated_at": "2026-11-25T19:41:29.546Z",
+    "migration_version": "0006_login_roles.sql",
+    "updated_at": "2026-11-25T19:41:29.590Z"
+  },
+  "done_since_last": [
+    "C1-VAR",
+    "DSN-BLK"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+    "branch": "claude/project-thread-b4kea0",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/compiler.ts",
+        "status": "M"
+      },
+      {
+        "path": "docs/spec/modules/C1-站点配置与组件库.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/editor-engine/src/engine.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/guards/src/c6-release-qa.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/block.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/json-schema.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/migrate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/page.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/validate.ts",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000139.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000140.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000141.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000142.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000143.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/test-locks/locks-c1-var-tests.json",
+        "status": "??"
+      },
+      {
+        "path": "apps/renderer/tests/c1-var-hero-variant.test.ts",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md",
+        "status": "??"
+      },
+      {
+        "path": "packages/sitespec/tests/variant.test.ts",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000215",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/home/user/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/project-thread-b4kea0",
+        "head": "9f65346ee9d9f80a3f7be7be1e3a5f0001df0725",
+        "path": "/home/user/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000215",
+  "note": "买家站组件库与模板设计稿（DSN-BLK）；C1-VAR 区块实例 _variant 通过，待 XR-C1-VAR",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "ENG-05",
+      "FRZ-06",
+      "M-J3",
+      "XR-ENG-12",
+      "XR-FRZ-04",
+      "XR-FRZ-08",
+      "C1-BLK2",
+      "C3-PUCK",
+      "XR-C1-VAR",
+      "XR-ENG-13"
+    ]
+  },
+  "saved_at": "2026-12-01T20:45:26.124Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "ee8d3a4d-ce7d-5697-a69e-e68efbefbca8",
+  "sha256": "3e498314ade9e624d9d00c199258247d0ae2e25ac753227e13dc6b6d4c3121bb",
+  "task": "C1-VAR",
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 2,
+      "completed": 54,
+      "in_progress": 1,
+      "interrupted": 1,
+      "passed": 5,
+      "pending": 65,
+      "ready": 11
+    },
+    "in_progress": [
+      {
+        "claimed_by": "gemini",
+        "id": "FRZ-09",
+        "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案"
+      }
+    ],
+    "interrupted": [
+      {
+        "claimed_by": null,
+        "id": "ENG-05",
+        "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）"
+      }
+    ],
+    "next": [
+      "FRZ-06",
+      "M-J3",
+      "XR-ENG-12",
+      "XR-FRZ-04",
+      "XR-FRZ-08",
+      "C1-BLK2",
+      "C3-PUCK",
+      "XR-C1-VAR",
+      "XR-ENG-13",
+      "XR-ENG-15"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000143",
+        "result": "pass",
+        "suite": "editor-engine+guards",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000142",
+        "result": "pass",
+        "suite": "sitespec",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000141",
+        "result": "pass",
+        "suite": "figma-screenshot-review",
+        "task": "DSN-BLK"
+      },
+      {
+        "id": "TR-000140",
+        "result": "pass",
+        "suite": "renderer",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000139",
+        "result": "pass",
+        "suite": "sitespec",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000138",
+        "result": "pass",
+        "suite": "eng10-figma-tokens-and-ledger",
+        "task": "ENG-10"
+      },
+      {
+        "id": "TR-000137",
+        "result": "pass",
+        "suite": "accept-final",
+        "task": "FRZ-04"
+      },
+      {
+        "id": "TR-000136",
+        "result": "pass",
+        "suite": "accept",
+        "task": "FRZ-04"
+      },
+      {
+        "id": "TR-000135",
+        "result": "pass",
+        "suite": "regression",
+        "task": "ENG-15"
+      },
+      {
+        "id": "TR-000134",
+        "result": "pass",
+        "suite": "acceptance",
+        "task": "ENG-15"
+      }
+    ]
+  },
+  "trigger": "manual"
+}
