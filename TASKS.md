@@ -2,20 +2,20 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 134 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 139 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 65 |
-| 就绪（ready） | 8 |
+| 就绪（ready） | 11 |
 | 进行中（in_progress） | 1 |
 | 已中断（interrupted） | 1 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 2 |
-| 已通过（passed） | 3 |
-| 已完成（completed） | 54 |
+| 已通过（passed） | 4 |
+| 已完成（completed） | 55 |
 
 ## 进行中（in_progress）· 1
 
@@ -29,7 +29,7 @@
 |---|---|---|---|---|---|---|---|---|
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道）（stale_lock） | infra | P0 |  |  |  | TR-000010、TR-000020 |  |
 
-## 就绪（ready）· 8
+## 就绪（ready）· 11
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -38,6 +38,9 @@
 | XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  |  |  |
 | XR-FRZ-04 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | review | P0 | FRZ-04 |  |  |  |  |
 | XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  |  |  |
+| C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
+| C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  |  |  |
+| XR-C1-VAR | 交叉评审 C1-VAR（实现方 Claude）：区块实例 _variant 单独换样式 | review | P1 | C1-VAR | C1 |  |  |  |
 | XR-ENG-13 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | review | P1 | ENG-13 |  |  |  |  |
 | XR-ENG-15 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | review | P1 | ENG-15 |  |  |  |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  |  |  |
@@ -119,18 +122,20 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 3
+## 已通过（passed）· 4
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| C1-VAR | 区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座） | feature | P1 |  | C1 |  | TR-000140、TR-000142、TR-000143 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138 |  |
 | ENG-13 | 云端为主的多AI调度器（conductor）：路由、额度冷却等重置、看门狗、每任务工作区、合并队列、四个模型驱动 | infra | P0 |  |  |  | TR-000131、TR-000132、TR-000133 |  |
 | ENG-15 | 多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入 | feature | P0 | ENG-13 |  |  | TR-000134、TR-000135 |  |
 
-## 已完成（completed）· 54
+## 已完成（completed）· 55
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| DSN-BLK | 网站组件库设计稿：33 类 120 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏（Figma） | feature | P1 |  | C1 |  | TR-000141 | CP-000215 |
 | ENG-01 | 工程状态系统 CLI（tools/eng）：事件日志、任务与锁、证据、检查点、恢复、备份 | infra | P0 |  |  |  | TR-000044、TR-000110、TR-000111 | CP-000161 |
 | ENG-02 | 恢复能力验收：十二个中断场景实测通过 | infra | P0 | ENG-01 |  |  | TR-000112、TR-000113 | CP-000164 |
 | ENG-03 | 项目级恢复 Skills（八个） | infra | P0 | ENG-01 |  |  | TR-000008、TR-000048、TR-000114 | CP-000164 |

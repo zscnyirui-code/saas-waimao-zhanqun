@@ -5688,7 +5688,7 @@
       }
     }
   },
-  "head": "e7302c827f32bcbb5f5c252231d1e40d9847eefb999c359356e3ad481929d673",
+  "head": "a3a7941d871481d30b9ab6e9fb8cc2b85cb4b0c1fd59e8b727756aa5917e7be4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20505,7 +20505,7 @@
     }
   },
   "schema": 1,
-  "seq": 3208,
+  "seq": 3209,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -20867,6 +20867,8 @@
     },
     "DSN-BLK": {
       "attempts": 1,
+      "checkpoint": "CP-000215",
+      "completed_at": "2026-12-01T20:45:26.431Z",
       "created_at": "2026-12-01T20:37:37.660Z",
       "deps": [],
       "evidence": [
@@ -20887,9 +20889,9 @@
       ],
       "passed_at": "2026-12-01T20:42:21.765Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "网站组件库设计稿：33 类 120 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏（Figma）",
-      "updated_at": "2026-12-01T20:42:21.765Z"
+      "updated_at": "2026-12-01T20:45:26.431Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",

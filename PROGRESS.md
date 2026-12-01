@@ -8,12 +8,12 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 8 |
+| 就绪 | 11 |
 | 进行中 | 1 |
 | 已中断 | 1 |
 | 外部阻塞 | 2 |
-| 已通过 | 3 |
-| 已完成 | 54 |
+| 已通过 | 4 |
+| 已完成 | 55 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 116。
 
@@ -21,6 +21,8 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000215 | 2026-12-01T20:45:26.124Z | manual | C1-VAR | 买家站组件库与模板设计稿（DSN-BLK）；C1-VAR 区块实例 _variant 通过，待 XR-C1-VAR |
+| CP-000214 | 2026-12-01T15:53:18.038Z | manual |  | docs(FRZ-09): 同步补齐 DEVELOPMENT.html、任务进度卡与 Figma 升级断点文档至 GitHub 主线 |
 | CP-000213 | 2026-12-01T15:02:01.779Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000212 | 2026-12-01T15:01:44.249Z | manual |  | wip(FRZ-09): 保存 Figma 16 主题 + 36 枚 Lucide 矢量图标库升级断点与一键续跑指令 |
 | CP-000211 | 2026-12-01T14:35:50.587Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -29,21 +31,19 @@
 | CP-000208 | 2026-12-01T12:57:24.467Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000207 | 2026-12-01T12:56:37.993Z | manual |  | FRZ-09：三轮复盘补齐二级具体操作页与细分弹窗（D49-53/P06/OX12-15），全站 Figma 达 200 页 v5 |
 | CP-000206 | 2026-12-01T12:50:07.266Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000205 | 2026-12-01T12:49:17.520Z | manual |  | FRZ-09：逐条扫描 596 功能点二轮补齐剩余 32 个遗漏页面与弹窗，全站 Figma 账本达 190 页 v4 |
-| CP-000204 | 2026-12-01T12:29:39.228Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000143 | 2026-12-01T20:45:06.092Z | C1-VAR | editor-engine+guards | pass | sh -c "pnpm --filter @platform/editor-engine run test && pnpm --filter @platform/guards run test" |
+| TR-000142 | 2026-12-01T20:45:02.752Z | C1-VAR | sitespec | pass | pnpm --filter @platform/sitespec run test |
+| TR-000141 | 2026-12-01T20:42:21.658Z | DSN-BLK | figma-screenshot-review | pass |  |
+| TR-000140 | 2026-12-01T20:41:46.525Z | C1-VAR | renderer | pass | pnpm --filter @platform/renderer run test |
+| TR-000139 | 2026-12-01T20:41:44.943Z | C1-VAR | sitespec | pass | pnpm --filter @platform/sitespec run test |
 | TR-000138 | 2026-12-01T12:10:48.749Z | ENG-10 | eng10-figma-tokens-and-ledger | pass | sh -c "pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/admin run test && node -e \"const fs=require(\\\"fs\\\"); const css=fs.readFileSync(\\\"apps/admin/src/app/globals.css\\\",\\\"utf8\\\"); for(const k of [\\\"--color-sidebar\\\",\\\"--color-sidebar-ink\\\",\\\"--radius-pill\\\"]) if(!css.includes(k)) throw new Error(\\\"missing \\\"+k); const st=JSON.parse(fs.readFileSync(\\\".eng/state.json\\\",\\\"utf8\\\")); if(Object.keys(st.figma.pages).length < 158) throw new Error(\\\"pages < 158\\\"); console.log(\\\"ENG-10 verified: pages=\\\", Object.keys(st.figma.pages).length);\"" |
 | TR-000137 | 2026-11-29T23:34:46.912Z | FRZ-04 | accept-final | pass | caffeinate -i pnpm accept |
 | TR-000136 | 2026-11-29T23:29:01.505Z | FRZ-04 | accept | pass | caffeinate -i pnpm accept |
 | TR-000135 | 2026-11-29T17:09:58.108Z | ENG-15 | regression | pass | sh -c "pnpm test:eng && pnpm test:gates && pnpm lint && pnpm gate:secrets && pnpm gate:license" |
 | TR-000134 | 2026-11-29T17:07:58.111Z | ENG-15 | acceptance | pass | node --test tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs |
-| TR-000133 | 2026-11-29T14:36:13.122Z | ENG-13 | gates-lint-secrets | pass | sh -c "pnpm test:gates && pnpm lint && pnpm gate:secrets" |
-| TR-000132 | 2026-11-29T14:35:57.470Z | ENG-13 | test-eng | pass | pnpm test:eng |
-| TR-000131 | 2026-11-29T14:34:18.775Z | ENG-13 | eng13-conductor | pass | node --test tools/eng/tests/eng13-*.test.mjs |
-| TR-000130 | 2026-11-29T05:27:53.287Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
-| TR-000129 | 2026-11-29T05:22:22.849Z | ENG-12 | eng12-file-activity-r2 | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
 <!-- eng:auto:end -->

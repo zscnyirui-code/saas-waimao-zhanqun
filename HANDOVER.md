@@ -69,7 +69,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000213（2026-12-01T15:02:01.779Z）Antigravity(google) 回合结束自动检查点
+- 最近检查点：CP-000215（2026-12-01T20:45:26.124Z）买家站组件库与模板设计稿（DSN-BLK）；C1-VAR 区块实例 _variant 通过，待 XR-C1-VAR
 - 数据库迁移版本：0006_login_roles.sql
 
 ### 进行中的任务
@@ -111,9 +111,11 @@
 | XR-ENG-12 | P0 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12 |
 | XR-FRZ-04 | P0 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04 |
 | XR-FRZ-08 | P0 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08 |
+| C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
+| C3-PUCK | P1 | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 |  |
+| XR-C1-VAR | P1 | 交叉评审 C1-VAR（实现方 Claude）：区块实例 _variant 单独换样式 |  |
 | XR-ENG-13 | P1 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-13-cross-review.md，覆盖 J2-04 六维，重点看 CONDUCTOR-SPEC 第 14、15 节与三轮安全复审的修复；collab.mjs verify-review 通过；高、中级发现重开 ENG-13 |
 | XR-ENG-15 | P1 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-15-cross-review.md，覆盖 J2-04 六维；重点看 tools/eng/github/、.github/workflows/agents-*.yml 与规格第 4 节；collab.mjs verify-review 通过；高、中级发现重开 ENG-15 |
-| XR-ENG-10 | P2 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过 |
 
 ### 恢复指令
 
