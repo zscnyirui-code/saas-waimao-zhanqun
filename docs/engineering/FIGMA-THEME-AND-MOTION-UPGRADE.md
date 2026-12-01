@@ -63,3 +63,15 @@
    - 新建 `00 多主题实时切换与动态交互预览台`，同屏放置 4 张完整业务大屏（后台首页、实时聊天坐席、买家托管收银台、灯饰独立站），分别显式绑定 4 套不同 `Polarity × Brand` 组合，并配置 `SET_VARIABLE_MODE` + `SMART_ANIMATE`（`CUSTOM_SPRING`, `bounce: 0.18`）可交互主题切换器。
 4. **Figma 原生时间轴微动效（`figma.motion` Keyframes）**：
    - 遵循 `mwg: motion` 只动画化合成器属性（`OPACITY`、`TRANSLATION_Y`、`SCALE_XY`）：为看板指标卡配置错峰入场，为实时客服 AI 在线指示灯与防电诈安全核验盾牌配置柔和呼吸脉冲关键帧。
+
+---
+
+## 4. `Lucide` 开源矢量图标体系与全站智能语义装配（`lucide-icons/lucide`，ISC 协议）
+
+- **单层 `Vector` 色彩绑定继承架构**：在 `00 设计令牌与组件` 创建 **36 枚正版 `Lucide` 可编辑矢量图标主组件**（展示框 `65:2`），每枚图标经 `figma.flatten` 合并为唯一同名子节点 `"Vector"`，确保在 `Button`、`NavItem`、`TabBarItem`、`Badge` 中通过 `INSTANCE_SWAP` 切换任意图标时，**100% 保留主按钮 `on-brand`、次按钮 `ink`、幽灵按钮 `brand`、侧栏 `sidebar-ink` 的语义颜色绑定**。
+- **7 大根主组件原位无损升级**：
+  - `Button` (`3:20`)：暴露 `showIcon#65:0` 与 `icon#65:9`，主/次/幽灵/危险 8 个变体均配备前置矢量图标槽位；
+  - `Badge` (`3:36`)：5 种状态替换为对应语义矢量图标（`Clock` / `Sparkles` / `CheckCircle2` / `AlertTriangle` / `XCircle`）；
+  - `NavItem` (`3:47`) & `TabBarItem` (`4:30`)：替换旧几何占位符为模块矢量图标槽位；
+  - `StatCard` (`4:18`)、`TodoRow` (`4:31`)、`TextField` (`4:17`)：原位保留原 `TEXT` 节点（零文案丢失）并注入右上角品牌柔底徽标、增长箭头、列表右箭头与输入框前置图标。
+- **断点与一键续跑状态**：详见 [FIGMA-RESUME-PROMPT.md](FIGMA-RESUME-PROMPT.md)。

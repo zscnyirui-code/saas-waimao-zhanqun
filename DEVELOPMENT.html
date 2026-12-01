@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：升级 Figma 全站 Tokens v2 十六套正交主题、三层静谧拟物光影与 36 枚 Lucide 矢量图标库（保存断点）</h3>
+      <p><strong>为什么：</strong>所有者指出既有 200 页 Figma 骨架配色固定老旧且缺少按钮/导航矢量图标，要求结合 GitHub 高星开源设计系统实操方案，以低成本高杠杆方式升级多配色切换、主流视觉光影、动态效果与全套按钮导航图标，并在额度耗尽前安全保存进度与续跑指令。</p>
+      <p><strong>做了什么：</strong>输出方案 <a href="docs/engineering/FIGMA-THEME-AND-MOTION-UPGRADE.md">FIGMA-THEME-AND-MOTION-UPGRADE.md</a> 与续跑台账 <a href="docs/engineering/FIGMA-RESUME-PROMPT.md">FIGMA-RESUME-PROMPT.md</a>；在真实 Figma 文件与 <code>apps/admin/src/app/globals.css</code> 同步落地 <code>Tokens v2 · Surface &amp; Polarity</code>（4 极性）× <code>Brand Accent · 外贸行业品牌色</code>（4 品牌色）共 16 套正交主题及三层静谧拟物光影；在 <code>00 设计令牌与组件</code> 构建 36 枚单层 <code>Vector</code> 正版 <code>Lucide</code> 矢量图标主组件（<code>65:2</code>），原位升级全部 7 个根主组件并完成 8/9 业务分组共 1,400+ 个实例的智能语义图标装配。</p>
+      <p><strong>证据：</strong>Figma 实测截图核验 36 枚图标与按钮色彩同步无误，<code>@platform/admin</code> 类型检查、单测与全仓 lint 全绿；剩余最后 1 个分组（<code>45:2</code>）与多主题动态总控台收尾指令已固化入库。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：三轮显微镜级操作面复盘，再补齐 10 个二级操作面与细分弹窗，全站 Figma 达 200 页整封版（v5）</h3>
       <p><strong>为什么：</strong>针对弹窗、支付、询盘、聊天、后台具体操作五个维度做二级/三级交互动作复盘，进一步补齐按钮触发后的细分操作面（垃圾隔离箱与分配规则、常驻 AI 助手抽屉与工单会话、支付渠道沙箱过关切正式、白名单外部付款链接与已退款终态、编辑器实拍选图守卫与版本差异恢复、产品批量完整度上架门禁、询盘去重合并/跟进弹窗、未用余额退款/争议弹窗、域名第 1 步 TXT/保护 MX 弹窗、Telegram 绑定/AI反馈/注销租户弹窗）。</p>
       <p><strong>做了什么：</strong>在真实 Figma 文件生成 <code>D49–D53</code>、<code>P06</code> 与 <code>OX12–OX15</code> 共 10 个可编辑 Frame，追加至 <a href="docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md">FIGMA-MISSING-PAGES-AND-PROMPTS.md</a>，将全站 <strong>200 个真实节点</strong>登记至 <code>.eng</code> 账本（<code>design_version: 5</code>）并同步至 GitHub。</p>

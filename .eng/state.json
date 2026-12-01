@@ -2893,12 +2893,36 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000213": {
+      "commit_requested": false,
+      "id": "CP-000213",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T15:02:01.779Z",
+      "seq": 3182,
+      "sha256": "70cfebf54e1c01396696670b78ed410ab6d4b089f25f50f4d6004b38aea60a7e",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000214": {
+      "commit_requested": true,
+      "id": "CP-000214",
+      "note": "docs(FRZ-09): 同步补齐 DEVELOPMENT.html、任务进度卡与 Figma 升级断点文档至 GitHub 主线",
+      "saved_at": "2026-12-01T15:53:18.038Z",
+      "seq": 3183,
+      "sha256": "a86bcc0233fb9d71b774ddc4d35b6484707d8f5f0aec10f7a1afe7254a994935",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 212,
+    "CP": 214,
     "TR": 138
   },
   "db": {
@@ -5631,7 +5655,7 @@
       }
     }
   },
-  "head": "be3ce67571c13e9fae3872a4df9393a47ef685a12fa874ad95ae7fb4b44b0499",
+  "head": "37ac8b5628f6749e4b71f89eda39d492cac16a52fcf65fa89b8963aed5d5f97c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20448,7 +20472,7 @@
     }
   },
   "schema": 1,
-  "seq": 3181,
+  "seq": 3183,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
