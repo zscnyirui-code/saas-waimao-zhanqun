@@ -10,11 +10,23 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：连接 GitHub 合并远端主线（PR #9/#10）、校准 .eng 事件链与测试锁并同步进度</h3>
+      <p><strong>为什么：</strong>本机 <code>main</code> 在完成 FRZ-04 终验（<code>71f347b</code>，领先 4 提交）期间，GitHub 远端合并了 PR #10（Figma MCP 许可规则）与 PR #9（FRZ-09 Figma 设计稿 v1，<code>ec0db26</code>，领先 5 提交），导致本机 <code>autopush</code> 快进推送被拒；同时 FRZ-04 提交适配了 9 个旧测试文件但未同步更新对应的 5 份 <code>.eng/test-locks/*.json</code> 哈希清单。</p>
+      <p><strong>做了什么：</strong>拉取并合并 <code>origin/main</code>，在公共祖先 <code>22ddea1</code>（<code>seq: 2925</code>）之上无损重算合并远端 58 条事件与本机 FRZ-04 终验 9 条事件的哈希链及 <code>state.json</code>；独立逐行复核 FRZ-04 关联的 9 个测试文件变更无弱化断言后，重锁 5 份测试锁定清单使全仓 46 份清单 100% 校验通过；按 FRZ-04 交接约定登记 <code>XR-FRZ-04</code> 交叉评审任务，运行 <code>eng render</code> 刷新全套进度视图并通过 <code>autopush.sh</code> 同步回 GitHub。</p>
+      <p><strong>证据：</strong><code>eng verify</code> 零错误通过，46 份 <code>collab.mjs verify-tests</code> 全绿，链接/工程/工作流/密钥/许可证门禁全过，本机 <code>main</code> 与 <code>origin/main</code> 及 <code>cp/*</code> 标签恢复一致。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：FRZ-04 数据模型统稿完成，统一验收 78/78 全绿</h3>
       <p><strong>为什么：</strong>下游 55 个产品模块都要建在这套数据模型上。此前 FRZ-04 只有半成品：7 份整合迁移还没落地、15 种语言的清单硬编码在各处、大量策略把“没设用户”当成程序会话、跨域外键与保留期/审计/事件等裁定还没进库；锁定验收测试先写后锁，验收一真跑就大面积失败。</p>
       <p><strong>改了什么：</strong>七份整合迁移全部落地：0945 受限目的地与平台表守卫、0946 平台官网租户、0950 跨域组合外键与 R-053、0955 auth 角色与保留期、0960 系统员工/账号注销/租户墓碑/清理通道、0965 发布与信任联动、0970 事件发件箱与自动审计。现有迁移按段修正：9 项前置检查、语言清单收敛到 <code>app_site_locales()</code>、<code>app_user_id() IS NULL</code> 收敛到 <code>app_is_program_session()</code>，并补齐统稿新增表与约束。<code>packages/db</code> 客户端改为会话身份（MEMBER/SYSTEM/BUYER）与 <code>asAuth</code>/<code>asPlatform</code>/<code>asSystem</code>，其余包与旧 SQL 断言脚本按新模型适配。</p>
       <p><strong>证据：</strong>migration-auditor 16/16（72 份迁移、业务 65）；<code>packages/db</code> 17/17 文件 499 通过/6 跳过；<code>pnpm accept</code> 必过项 <strong>78/78 全部通过</strong>（<code>TR-000136</code>，提交 <code>499b7af</code>，检查点 <code>CP-000199</code>）。另修了 ENG-12 两个机器抖动：git 时间预算 1.4 秒、临时仓库关闭自动 gc，A29c 与临时目录清理不再偶发红。</p>
       <p><strong>仍待：</strong>真实 PostgreSQL 18 的全量迁移与演练应在服务栈里补跑一次；4 个 XR 交叉评审待 Codex/Gemini 认领（B-014）；<code>cp/CP-000175</code> 之后的标签推送依赖本机 autopush。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：FRZ-09 Figma 设计稿 v1（全部页面）</h3>
+      <p><strong>为什么：</strong>所有者要求“基于文档先做前端，把所有页面在 Figma 出了，配色符合 SaaS”。原 Figma 账本为空，云端会话在所有者团队下新建了项目专用文件。</p>
+      <p><strong>做了什么：</strong>在 <a href="https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK">Figma 文件</a> 里写入 44 个可编辑 Frame：商户后台桌面 23 个（按共用规范 5.4 的全部导航，加编辑器、经营助手、报价单编辑）、移动端 6 个（底部五入口）、登录与开通 6 个、平台官网 2 个、运营台 4 个、买家站点模板 3 个。配色与圆角直接取自 <code>apps/admin/src/app/globals.css</code>，做成变量集 Tokens v1（另加侧栏深色两色），并做了 7 个文字样式和 7 个组件（按钮、状态标签、导航项、表单字段、数据卡片、底部导航项、待办行）。状态一律“文字＋颜色”，不只靠颜色。项目 <code>.claude/settings.json</code> 加了 Figma MCP 免询问的许可规则（所有者要求）。</p>
+      <p><strong>证据：</strong>Figma 截图逐屏自查过，修了空占位框撑高、组件高度塌陷、表格文字溢出；<code>figma upsert</code> 登记了 1 个文件、44 个页面、7 个组件、1 个令牌集。<strong>没做：</strong><code>apps/admin</code> 按稿实现与浏览器截图对照（FRZ-09 下一步），所以 FRZ-09 仍是进行中。</p>
     </article>
     <article>
       <h3><time datetime="2026-11-29">2026-11-29</time> · Claude：按开通手册的评审修正流水线（ENG-15）</h3>

@@ -8,7 +8,8 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 8 |
+| 就绪 | 7 |
+| 进行中 | 1 |
 | 已中断 | 1 |
 | 外部阻塞 | 2 |
 | 已通过 | 2 |
@@ -35,6 +36,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000137 | 2026-11-29T23:34:46.912Z | FRZ-04 | accept-final | pass | caffeinate -i pnpm accept |
 | TR-000136 | 2026-11-29T23:29:01.505Z | FRZ-04 | accept | pass | caffeinate -i pnpm accept |
 | TR-000135 | 2026-11-29T17:09:58.108Z | ENG-15 | regression | pass | sh -c "pnpm test:eng && pnpm test:gates && pnpm lint && pnpm gate:secrets && pnpm gate:license" |
 | TR-000134 | 2026-11-29T17:07:58.111Z | ENG-15 | acceptance | pass | node --test tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs |
@@ -44,5 +46,4 @@
 | TR-000130 | 2026-11-29T05:27:53.287Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
 | TR-000129 | 2026-11-29T05:22:22.849Z | ENG-12 | eng12-file-activity-r2 | pass | node --test tools/eng/tests/eng12-file-activity.test.mjs |
 | TR-000128 | 2026-11-29T00:18:28.364Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor) | pass | pnpm accept --skip test:db,test:migration-auditor |
-| TR-000127 | 2026-11-29T00:14:49.820Z | ENG-12 | accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core) | fail | pnpm accept --skip test:db,test:migration-auditor,test:core |
 <!-- eng:auto:end -->
