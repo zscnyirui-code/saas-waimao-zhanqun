@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "created_at": "2026-11-28T19:45:29.303Z",
+  "created_at": "2026-12-01T11:11:24.456Z",
   "files": [
     {
       "path": "packages/db/tests/baseline.test.ts",
@@ -8,11 +8,11 @@
     },
     {
       "path": "packages/db/tests/client.test.ts",
-      "sha256": "a9dfa0120588cb610373e887dfbf511095d5a9a343d57c1f7fe1755d88eb6643"
+      "sha256": "dd7983876b5330ca91109262443356c1c1ac9eb09f43cfc88b8ae2f8aaf78918"
     },
     {
       "path": "packages/db/tests/commit-outcome.test.ts",
-      "sha256": "d15713fbe74056309c5a159273d2da32be976b8b8f9f160ce46cdea748d8384b"
+      "sha256": "ff7d0786a872433f44fc872ffd8f599f6120e476d908a0b84717946c9384dfab"
     },
     {
       "path": "packages/db/tests/connect.test.ts",
@@ -28,7 +28,7 @@
     },
     {
       "path": "packages/db/tests/invariants.test.ts",
-      "sha256": "a55a9cf4c22825e908bfd90dadd4d4ef1366d6ebcdaa0f10f15b7d7ff0cecf1e"
+      "sha256": "ce924f1d63e1b00f0da9fa6b5cee2353bb14e7f5d26e8aad2e1c749a44788619"
     },
     {
       "path": "packages/db/tests/migrate-script.test.ts",
@@ -40,11 +40,11 @@
     },
     {
       "path": "packages/db/tests/session-residue.test.ts",
-      "sha256": "21295b0a62c9da2cef038682a8271456af57d92af20acde995d3b6a9662fca76"
+      "sha256": "21aeb61e5a10f3369ab17fd000fe22c02196a79178663401c7f7f0264e6c02d7"
     },
     {
       "path": "packages/db/tests/session-safety.test.ts",
-      "sha256": "28a366d108042ab550d6808e79af4e9becb2238828de3ed72aee1561cb5ceac6"
+      "sha256": "5d5d7a3dcfe17ec62e0f1eac299cca4ecfb3f1437e10bced147003b9b984dbe3"
     }
   ]
 }

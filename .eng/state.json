@@ -2737,12 +2737,36 @@
       "trigger": "task_completed",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000200": {
+      "commit_requested": false,
+      "id": "CP-000200",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T11:13:30.576Z",
+      "seq": 2995,
+      "sha256": "038677e5b9a3f8e6b0a1837294b711d4ce7ade8ee6ae3410d0bd9b57cfd6924b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000201": {
+      "commit_requested": true,
+      "id": "CP-000201",
+      "note": "同步 GitHub origin/main（PR #9/#10），独立复核重锁 FRZ-04 关联的 5 份测试清单并登记 XR-FRZ-04",
+      "saved_at": "2026-12-01T11:14:29.428Z",
+      "seq": 2996,
+      "sha256": "9d66d11deeddcfe00ab3c556935d1b9984cb6cef53dcdca3d0a4ae5567321946",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 199,
+    "CP": 201,
     "TR": 137
   },
   "db": {
@@ -3443,7 +3467,7 @@
       }
     }
   },
-  "head": "13331cf82aeb9e627149f45ced5e15600656408212a87ffaed0a83d04e7786c2",
+  "head": "b6c498845597524579ed5cf7b62b4f9474423d9c33edc491b94d4072883e669d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -18260,7 +18284,7 @@
     }
   },
   "schema": 1,
-  "seq": 2992,
+  "seq": 2996,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -19199,6 +19223,11 @@
           "actor": "claude",
           "text": "2026-11-29 一致性核对（云端会话）：main（340aa8e）上没有 locks-frz04-tests.json、13 个锁定测试文件、0007_core_mirror.sql，docs/spec/rulings.md 只到 R-034；这些都在 GitHub 的 refs/eng/wip/CP-000192（21 文件锁定清单、rulings 到 R-142）。所有者 Mac 工作区另有未提交的实现改动，云端看不到。持有者提交时把锁定清单、21 个锁定文件、rulings.md 与实现一起入库，再跑完整 pnpm accept 留 TR。HANDOVER 的“下一步：实现”已改为“实现进行中（未提交）”。",
           "ts": "2026-11-29T19:50:08.069Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "2026-12-01（gemini）：合并远端 origin/main（PR #9/#10）后，独立逐行复核 499b7af 关联的 9 个旧测试文件变更无弱化断言，已重锁 5 份 .eng/test-locks/*.json 使全仓 46 份清单 100% 通过校验，并登记 XR-FRZ-04 就绪待评。",
+          "ts": "2026-12-01T11:12:52.101Z"
         }
       ],
       "passed_at": "2026-11-29T23:29:18.334Z",
@@ -19206,7 +19235,7 @@
       "status": "completed",
       "status_reason": "统一验收 78/78（TR-000136）、检查点 CP-000199",
       "title": "数据模型按方案 §6 改到位：全部新表、修改、行级安全与隔离测试",
-      "updated_at": "2026-11-29T23:29:29.799Z"
+      "updated_at": "2026-12-01T11:12:52.101Z"
     },
     "FRZ-05": {
       "accept": "packages/sitespec 与 packages/core 的类型与 JSON Schema 有测试；示例数据通过校验，非法数据被拒",
@@ -22875,6 +22904,23 @@
       "status": "ready",
       "title": "交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生",
       "updated_at": "2026-11-29T17:10:12.865Z"
+    },
+    "XR-FRZ-04": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
+      "attempts": 0,
+      "created_at": "2026-12-01T11:12:51.953Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FRZ-04",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口",
+      "updated_at": "2026-12-01T11:12:51.953Z"
     },
     "XR-FRZ-08": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
