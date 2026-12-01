@@ -98,5 +98,40 @@
     "SALES": "Sales",
     "FINANCE": "Finance",
     "VIEWER": "Viewer"
+  },
+  "ossGovernance": {
+    "title": "Open-Source & External System Governance",
+    "catalogTab": "Component Catalog & Selection",
+    "provisioningTab": "Cross-System Tenant Mappings",
+    "sbomExport": "Export CycloneDX SBOM",
+    "quarterlyReview": "Record Quarterly Security & License Review",
+    "reviewDueNotice": "{count} adopted components are due for their 90-day review.",
+    "statusAdopted": "Adopted",
+    "statusCandidate": "Candidate",
+    "statusRejected": "Rejected",
+    "statusRetired": "Retired",
+    "licensePermissive": "Permissive (direct commercial use)",
+    "licenseConditional": "Conditional copyleft (network-isolated service only)",
+    "licenseForbidden": "Forbidden (multi-tenant SaaS restricted)",
+    "actionProvision": "Provision across systems",
+    "actionSuspend": "Suspend across systems",
+    "actionResume": "Resume across systems",
+    "actionDelete": "Cascade purge tenant data",
+    "actionReconcile": "Reconcile tenant mappings"
+  },
+  "observabilitySecurity": {
+    "title": "Observability, Backup Drills & Security Engineering",
+    "sloTitle": "Service Level Objectives (SLO)",
+    "sloHealthy": "All core objectives met",
+    "sloBreached": "{count} SLO breaches detected",
+    "alertPager24x7": "24/7 critical on-call pager",
+    "alertWorkHours": "Business-hours operations queue",
+    "drillTitle": "Recovery & Breach Drill Ledger",
+    "drillBackupRestore": "Backup restore drill (PITR / Snapshot)",
+    "drillBreachResponse": "Data breach response drill",
+    "drillDurationMinutes": "Drill duration: {minutes} minutes",
+    "keyRotationTitle": "Envelope Encryption & Master Key Rotation",
+    "ssrfBlocked": "Outbound request to private or cloud metadata address blocked.",
+    "securityTxtTitle": "Vulnerability Disclosure Policy (security.txt)"
   }
 }

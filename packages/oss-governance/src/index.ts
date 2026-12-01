@@ -7,6 +7,7 @@ import type { OssGovernanceEngine } from './types.ts'
 
 export { auditSelfHostedSpecs } from './audit.ts'
 export { renderSelfHostedComposeYaml } from './compose.ts'
+export * from './db-governance.ts'
 export { classifyLicensePolicy } from './license-policy.ts'
 export { generateCycloneDxSbom } from './sbom.ts'
 export { loadDefaultSelfHostedSpecs } from './specs.ts'

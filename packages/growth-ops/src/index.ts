@@ -7,6 +7,7 @@ import type { GrowthOpsService } from './types.ts'
 
 export { createImmutableAuditLedger } from './audit-ledger.ts'
 export * from './calendar-analytics-pro.ts'
+export * from './i6-security-observability.ts'
 export * from './media-studio-and-ops-panorama.ts'
 export * from './types.ts'
 

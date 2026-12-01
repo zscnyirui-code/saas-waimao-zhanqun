@@ -98,5 +98,40 @@
     "SALES": "业务",
     "FINANCE": "财务",
     "VIEWER": "只读"
+  },
+  "ossGovernance": {
+    "title": "开源组件与外部系统治理",
+    "catalogTab": "组件台账与选型",
+    "provisioningTab": "跨系统租户映射",
+    "sbomExport": "导出 CycloneDX 物料清单",
+    "quarterlyReview": "登记季度安全与许可复查",
+    "reviewDueNotice": "有 {count} 个在用组件已满 90 天待复查。",
+    "statusAdopted": "采用中",
+    "statusCandidate": "候选评估",
+    "statusRejected": "不予采用",
+    "statusRetired": "已退出",
+    "licensePermissive": "宽松许可（可直接商用）",
+    "licenseConditional": "条件许可（仅限独立进程网络隔离调用）",
+    "licenseForbidden": "禁用许可（禁止多租户托管）",
+    "actionProvision": "跨系统开户",
+    "actionSuspend": "跨系统停用",
+    "actionResume": "跨系统恢复",
+    "actionDelete": "级联删除数据",
+    "actionReconcile": "映射一致性对账"
+  },
+  "observabilitySecurity": {
+    "title": "可观测性、备份演练与安全工程",
+    "sloTitle": "服务等级目标（SLO）",
+    "sloHealthy": "全部核心指标达标",
+    "sloBreached": "检测到 {count} 项服务目标告警",
+    "alertPager24x7": "全天候紧急寻呼（半夜叫人）",
+    "alertWorkHours": "工作时间运维队列",
+    "drillTitle": "恢复与泄露响应演练记录",
+    "drillBackupRestore": "备份恢复演练（PITR / 快照）",
+    "drillBreachResponse": "数据泄露应急演练",
+    "drillDurationMinutes": "演练耗时：{minutes} 分钟",
+    "keyRotationTitle": "信封加密与主密钥轮换",
+    "ssrfBlocked": "已拦截指向内网或云元数据地址的外部请求。",
+    "securityTxtTitle": "安全漏洞披露政策（security.txt）"
   }
 }

@@ -14,9 +14,11 @@
   },
   "dependencies": {
     "@platform/adapters": "workspace:*",
-    "@platform/core": "workspace:*"
+    "@platform/core": "workspace:*",
+    "@platform/db": "workspace:*"
   },
   "devDependencies": {
+    "@platform/i18n": "workspace:*",
     "@types/node": "^22.0.0",
     "typescript": "^7.0.0",
     "vitest": "^5.1.0"
