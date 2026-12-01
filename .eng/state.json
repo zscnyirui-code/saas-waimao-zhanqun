@@ -2833,12 +2833,36 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000208": {
+      "commit_requested": false,
+      "id": "CP-000208",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T12:57:24.467Z",
+      "seq": 3175,
+      "sha256": "321df9f55c8c2c1cf4f1427f9db74e32780a6dc3e470fa4d358f554c067cd23b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000209": {
+      "commit_requested": true,
+      "id": "CP-000209",
+      "note": "同步更新任务进度卡片、自动检查点与全站 200 页 Figma v5 交付闭环上 Git",
+      "saved_at": "2026-12-01T13:56:21.422Z",
+      "seq": 3176,
+      "sha256": "80637fc50368c7842076c234328e4b4b5de65e85b5a91edb659c2ec161c1ce7d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 207,
+    "CP": 209,
     "TR": 138
   },
   "db": {
@@ -5571,7 +5595,7 @@
       }
     }
   },
-  "head": "3ece5dec7cea076d6f1a741a701fe42f4ff08846af61444064211f572dad0281",
+  "head": "616effeedd0bd360275c9074d422a907a78b1b3309b62951f673f642de7fa6a7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20388,7 +20412,7 @@
     }
   },
   "schema": 1,
-  "seq": 3174,
+  "seq": 3176,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
