@@ -57,7 +57,8 @@
     "factsToConfirm": "待确认的事实",
     "postsToConfirm": "待确认的帖子",
     "qaFailures": "未通过的质检项",
-    "expiring": "到期提醒"
+    "expiring": "到期提醒",
+    "todoEmptyHint": "新询盘、待确认的事实和到期提醒会出现在这里。"
   },
   "status": {
     "systemTitle": "系统状态",

@@ -57,7 +57,8 @@
     "factsToConfirm": "Facts to confirm",
     "postsToConfirm": "Posts to confirm",
     "qaFailures": "Failed quality checks",
-    "expiring": "Expiring soon"
+    "expiring": "Expiring soon",
+    "todoEmptyHint": "New inquiries, facts to confirm and expiry reminders will show up here."
   },
   "status": {
     "systemTitle": "System status",

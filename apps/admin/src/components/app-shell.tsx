@@ -6,8 +6,11 @@ import { setLocale } from '@/app/actions'
 import { DESKTOP_NAV, MOBILE_NAV } from './nav'
 import { NavIcon } from './nav-icons'
 
+/** 语言切换上的简写：用各语言自己的写法，不随界面语言翻译 */
+const LOCALE_SHORT: Record<(typeof ENABLED_ADMIN_LOCALES)[number], string> = { 'zh-CN': '中', en: 'EN' }
+
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
-export async function AppShell({ current, children }: { current: string; children: ReactNode }) {
+export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
   const t = await getTranslations()
   const locale = await getLocale()
   const isCurrent = (href: string): boolean => (href === '/' ? current === '/' : current === href || current.startsWith(`${href}/`))
@@ -54,23 +57,27 @@ export async function AppShell({ current, children }: { current: string; childre
       </aside>
 
       <div className="flex min-h-dvh flex-col">
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3">
-          <div className="text-sm font-semibold md:hidden">{t('common.appName')}</div>
+        <header className="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 md:px-8">
+          {/* 手机端顶栏显示当前页标题（与 Figma M01 一致）；桌面端标题在正文里 */}
+          <div className="truncate text-lg font-semibold md:hidden">{title}</div>
           <div className="hidden md:block" />
-          <form action={setLocale} className="flex flex-wrap items-center gap-2">
-            <label htmlFor="locale" className="text-sm text-ink-muted">
-              {t('common.language')}
-            </label>
-            <select id="locale" name="locale" defaultValue={locale} className="rounded-[var(--radius-control)] border border-line bg-surface px-2 py-1.5 text-sm">
-              {ENABLED_ADMIN_LOCALES.map((l) => (
-                <option key={l} value={l}>
-                  {t(`locale.${l}`)}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-sm hover:bg-canvas">
-              {t('common.confirm')}
-            </button>
+          {/* 语言切换：两个提交按钮，不需要脚本也能用 */}
+          <form action={setLocale} aria-label={t('common.language')} className="flex shrink-0 items-center rounded-[var(--radius-control)] border border-line bg-surface-muted p-0.5">
+            {ENABLED_ADMIN_LOCALES.map((l) => (
+              <button
+                key={l}
+                type="submit"
+                name="locale"
+                value={l}
+                lang={l}
+                aria-pressed={l === locale}
+                title={t(`locale.${l}`)}
+                className="ui-interactive rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[var(--shadow-card)]"
+              >
+                <span aria-hidden="true">{LOCALE_SHORT[l]}</span>
+                <span className="sr-only">{t(`locale.${l}`)}</span>
+              </button>
+            ))}
           </form>
         </header>
 
