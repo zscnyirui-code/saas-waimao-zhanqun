@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-theme="studio">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>买家站全站原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- 开源组件：daisyUI 5（MIT）+ Tailwind CSS 4（MIT）；PhotoSwipe（MIT）；vanilla-cookieconsent（MIT） -->
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5.0.43/daisyui.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/vanilla-cookieconsent@3.1.0/dist/cookieconsent.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11/dist/index.global.js"></script>
+<link href="theme.css" rel="stylesheet">
+</head>
+<body class="bg-base-100 text-base-content">
+
+<div class="bg-secondary text-secondary-content text-sm wrap py-2"><div class="in flex flex-wrap items-center gap-2">
+ <b>全站动效原型 · 开源组件搭建</b><span class="opacity-80">示例公司与数据。组件来自 daisyUI、Motion、Embla、PhotoSwipe、CountUp、cookieconsent、Lucide。</span><span class="flex-1"></span>
+ <label class="flex items-center gap-2">页面 <select id="jump" class="select select-sm w-44"></select></label>
+ <div class="join" id="themes" aria-label="Theme"></div>
+</div></div>
+
+<div class="bg-neutral text-neutral-content text-sm" id="ann"><div class="wrap"><div class="in flex items-center h-9 gap-3"><div class="flex-1 text-center relative h-5 overflow-hidden" aria-live="polite" id="annmsg"></div><button class="btn btn-ghost btn-xs btn-circle" id="annx" aria-label="Close announcement"><i data-lucide="x" class="size-4"></i></button></div></div></div>
+
+<header id="hdr" class="sticky top-0 z-40 bg-base-100/90 backdrop-blur wrap" style="top:env(safe-area-inset-top,0px)"><div class="in navbar px-0 min-h-[4.5rem] gap-2">
+ <div class="navbar-start w-auto gap-1">
+  <label for="dMenu" class="btn btn-ghost btn-square lg:hidden" aria-label="Menu"><i data-lucide="menu"></i></label>
+  <a href="#/" class="flex items-center gap-2 font-bold tracking-widest text-[15px] whitespace-nowrap"><span class="size-7 rounded-field bg-primary"></span>ACME LIGHTING</a>
+ </div>
+ <nav class="navbar-center hidden lg:flex flex-1 justify-center" aria-label="Main"><ul class="menu menu-horizontal gap-1" id="mainnav"></ul></nav>
+ <div class="navbar-end w-auto ml-auto gap-1">
+  <button class="btn btn-ghost btn-square" data-open-search aria-label="Search"><i data-lucide="search"></i></button>
+  <div class="dropdown dropdown-end hidden md:block"><div tabindex="0" role="button" class="btn btn-ghost btn-sm" id="langb">EN · USD<i data-lucide="chevron-down" class="size-4"></i></div><ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-50 w-56 p-2 shadow-lg border border-base-300" id="langm"></ul></div>
+  <a href="#/compare" class="btn btn-ghost btn-square indicator" aria-label="Compare"><span class="indicator-item badge badge-secondary badge-sm" id="cmpCount">2</span><i data-lucide="git-compare"></i></a>
+  <label for="dList" class="btn btn-ghost btn-square indicator" id="openList" aria-label="Inquiry list"><span class="indicator-item badge badge-accent badge-sm" id="badge">2</span><i data-lucide="shopping-bag"></i></label>
+  <a href="#/rfq" class="btn btn-primary btn-sm hidden md:inline-flex">Get a Quote</a>
+ </div>
+</div></header>
+
+<main id="view" tabindex="-1" class="min-h-[60vh]"></main>
+
+<footer class="bg-neutral text-neutral-content wrap pt-12 pb-6 mt-10"><div class="in">
+ <div class="footer sm:footer-horizontal gap-8">
+  <aside class="max-w-xs"><a href="#/" class="flex items-center gap-2 font-bold tracking-widest"><span class="size-7 rounded-field bg-primary"></span>ACME LIGHTING</a><p class="opacity-80">LED lighting for projects and brands. Ningbo, China, since 2008.</p><div class="flex gap-2" id="soc"></div></aside>
+  <nav><h6 class="footer-title">Products</h6><div id="fcats" class="grid gap-2"></div></nav>
+  <nav><h6 class="footer-title">Company</h6><a class="link link-hover" href="#/about">About</a><a class="link link-hover" href="#/factory-tour">Factory tour</a><a class="link link-hover" href="#/quality">Quality</a><a class="link link-hover" href="#/cases">Cases</a><a class="link link-hover" href="#/distributor">Distributors</a></nav>
+  <nav><h6 class="footer-title">Help</h6><a class="link link-hover" href="#/faq">FAQ</a><a class="link link-hover" href="#/downloads">Downloads</a><a class="link link-hover" href="#/track">Track order</a><a class="link link-hover" href="#/contact">Contact</a><a class="link link-hover" href="#/kit">Components</a></nav>
+  <form id="fsub" novalidate class="w-full sm:w-72"><h6 class="footer-title">Product news, monthly</h6><div class="join w-full"><input type="email" required class="input validator join-item w-full text-base-content" placeholder="you@company.com" aria-label="Email"><button class="btn btn-primary join-item">Subscribe</button></div><p class="validator-hint hidden">Enter a valid email</p><p class="text-xs opacity-70 mt-1">Separate from inquiries. Unsubscribe any time.</p></form>
+ </div>
+ <div class="flex flex-wrap gap-4 text-xs opacity-70 border-t border-white/10 mt-8 pt-5"><span>© 2026 Acme Lighting (sample company)</span><span class="flex-1"></span><a class="link link-hover" href="#/legal/privacy">Privacy</a><a class="link link-hover" href="#/legal/cookies">Cookies</a><a class="link link-hover" href="#/legal/terms">Terms</a><button class="link link-hover" data-cookie-prefs>Cookie settings</button></div>
+</div></footer>
+
+<div class="dock dock-sm md:hidden z-30 bg-base-100 border-t border-base-300" id="qbar">
+ <a href="#/"><i data-lucide="house" class="size-5"></i><span class="dock-label">Home</span></a>
+ <a href="#/products"><i data-lucide="layout-grid" class="size-5"></i><span class="dock-label">Products</span></a>
+ <label for="dList" class="indicator"><i data-lucide="shopping-bag" class="size-5"></i><span class="dock-label">Inquiry</span></label>
+ <a href="#/rfq" class="text-primary"><i data-lucide="send" class="size-5"></i><span class="dock-label">Quote</span></a>
+</div>
+
+<!-- 抽屉：daisyUI drawer -->
+<div class="drawer drawer-end z-50"><input id="dList" type="checkbox" class="drawer-toggle"><div class="drawer-content"></div>
+ <div class="drawer-side"><label for="dList" class="drawer-overlay" aria-label="Close"></label>
+  <div class="bg-base-100 min-h-full w-[min(400px,92vw)] p-5 flex flex-col gap-3" style="padding-top:calc(1.25rem + env(safe-area-inset-top,0px))"><div class="flex items-center"><b class="text-lg flex-1">Inquiry list</b><label for="dList" class="btn btn-ghost btn-sm btn-circle" aria-label="Close"><i data-lucide="x"></i></label></div><ul class="list flex-1 overflow-auto" id="items"></ul><a class="btn btn-outline" href="#/inquiry-list" data-close>Edit quantities</a><a class="btn btn-primary" href="#/rfq" data-close id="sendAll">Send one inquiry for all</a></div></div></div>
+<div class="drawer z-50"><input id="dMenu" type="checkbox" class="drawer-toggle"><div class="drawer-content"></div>
+ <div class="drawer-side"><label for="dMenu" class="drawer-overlay" aria-label="Close"></label>
+  <div class="bg-base-100 min-h-full w-80 p-4 flex flex-col gap-2" style="padding-top:calc(1rem + env(safe-area-inset-top,0px))"><div class="flex items-center mb-2"><b class="flex-1">Menu</b><label for="dMenu" class="btn btn-ghost btn-sm btn-circle" aria-label="Close"><i data-lucide="x"></i></label></div><ul class="menu w-full text-base p-0" id="mnav"></ul><div class="join mt-2" id="mlang"></div><a href="#/rfq" class="btn btn-primary mt-auto" data-close>Get a Quote</a></div></div></div>
+
+<!-- 弹窗：daisyUI modal（原生 dialog） -->
+<dialog class="modal modal-bottom sm:modal-middle" id="dlg"><div class="modal-box max-w-3xl"><form method="dialog"><button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2" aria-label="Close">✕</button></form><div class="body"></div></div><form method="dialog" class="modal-backdrop"><button>close</button></form></dialog>
+<dialog class="modal modal-top" id="search"><div class="modal-box max-w-3xl mx-auto rounded-t-none"><label class="input input-lg w-full"><i data-lucide="search" class="opacity-50"></i><input id="sq" type="search" class="grow" placeholder="Search products, model numbers, articles" autocomplete="off"><kbd class="kbd kbd-sm">Esc</kbd></label><ul class="menu w-full mt-3 p-0" id="sugg"></ul></div><form method="dialog" class="modal-backdrop"><button>close</button></form></dialog>
+
+<div class="toast toast-top toast-end z-[90]" id="toasts" style="top:calc(80px + env(safe-area-inset-top,0px))"></div>
+
+<!-- 联系浮条 + AI 客服 -->
+<div class="fixed z-40 flex flex-col items-end gap-2" style="right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px))" id="fabs">
+ <button class="btn btn-circle shadow-md opacity-0 pointer-events-none" id="totop" aria-label="Back to top"><i data-lucide="arrow-up"></i></button>
+ <div class="dropdown dropdown-top dropdown-end"><div tabindex="0" role="button" class="btn btn-circle shadow-md" aria-label="Contact options"><i data-lucide="message-circle-more"></i></div><ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box w-64 p-2 shadow-lg border border-base-300 mb-2"><li><a href="#/contact"><i data-lucide="phone" class="size-4"></i>WhatsApp +86 138 0000 0000</a></li><li><a href="#/contact"><i data-lucide="mail" class="size-4"></i>sales@acme-lighting.example</a></li><li><a href="#/book"><i data-lucide="calendar" class="size-4"></i>Book a 15-min call</a></li></ul></div>
+ <button class="btn btn-primary btn-circle btn-lg shadow-lg" id="chatb" aria-label="Chat with our AI assistant" aria-expanded="false"><span class="absolute inline-flex size-full rounded-full bg-primary opacity-40 animate-ping" id="ping"></span><i data-lucide="bot" class="relative"></i></button>
+</div>
+<section id="chat" class="fixed z-50 card bg-base-100 border border-base-300 shadow-2xl w-[min(370px,calc(100vw-32px))] h-[min(520px,70dvh)] hidden" style="right:max(16px,env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px))" aria-label="AI assistant">
+ <div class="bg-primary text-primary-content p-4 rounded-t-box"><b>Acme assistant</b> <span class="badge badge-sm">AI</span><div class="text-xs opacity-85">I am an AI assistant. A person can take over any time.</div></div>
+ <div class="flex-1 overflow-auto p-3" id="msgs"><div class="chat chat-start"><div class="chat-bubble">Hi! Ask me about MOQ, samples, certificates or lead time.</div></div><div class="flex flex-wrap gap-1 mt-2" id="asks"></div></div>
+ <form id="chatf" class="join p-3 border-t border-base-300"><input class="input join-item w-full" placeholder="Type a question" aria-label="Message"><button class="btn btn-primary join-item">Send</button></form>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.525.0/dist/umd/lucide.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/motion@12.23.0/dist/motion.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/embla-carousel@8.6.0/embla-carousel.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/embla-carousel-autoplay@8.6.0/embla-carousel-autoplay.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/countup.js@2.9.0/dist/countUp.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/vanilla-cookieconsent@3.1.0/dist/cookieconsent.umd.js"></script>
+<script src="core.js"></script>
+<script src="pages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
