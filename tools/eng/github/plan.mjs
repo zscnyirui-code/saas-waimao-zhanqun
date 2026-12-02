@@ -577,3 +577,35 @@ export function manualProblems({ headRef, files = [], lockedPaths = [], manualBy
   for (const p of uniq) if (locked.has(p)) out.push(`没有流水线标记的 PR 改了锁定的测试 ${p}：要所有者贴 agents:manual`)
   return out
 }
+
+// ---------------------------------------------------------------- 3.15 工位自驱 PR
+
+export function formatAutoMarker(m) {
+  return `<!-- agents-auto ${JSON.stringify({ task: m.task, worker: m.worker })} -->`
+}
+
+export function parseAutoMarker(body) {
+  const v = parseMarker(body, 'agents-auto')
+  if (!v || !isTask(v.task) || !isWorker(v.worker)) return null
+  return { task: v.task, worker: v.worker }
+}
+
+export function autoProblems({ marker, headRef, files = [], lockedPaths = [], lockManifests = [], roster, author, sameRepo } = {}) {
+  if (!isObj(marker)) return ['自驱 PR 的说明里要有恰好一行合法的 agents-auto 标记']
+  const out = []
+  const head = String(headRef ?? '')
+  if (!(head.startsWith('claude/') || head.startsWith('agent/'))) out.push('自驱 PR 的分支要以 claude/ 或 agent/ 开头')
+  const listed = rosterWorkers(roster).some((w) => w.name === marker.worker && w.kind === 'claude-routine')
+  if (!listed) out.push(`工位 ${String(marker.worker)} 不是名单里的 claude-routine 工位`)
+  if (typeof author !== 'string' || author.toLowerCase() !== marker.worker) out.push(`自驱 PR 要由工位 ${String(marker.worker)} 对应的 GitHub 账号自己开`)
+  if (sameRepo !== true) out.push('自驱 PR 的分支要在本仓库里（fork 来的不算）')
+  const list = Array.isArray(files) ? files : []
+  if (list.length === 0) out.push('PR 没有任何改动')
+  const paths = []
+  for (const f of list) for (const p of [f?.path, f?.status === 'renamed' ? f.previous : null]) if (typeof p === 'string' && !paths.includes(p)) paths.push(p)
+  const locked = new Set(Array.isArray(lockedPaths) ? lockedPaths : [])
+  for (const p of paths) if (locked.has(p)) out.push(`自驱 PR 改了锁定的测试 ${p}`)
+  const manifests = new Set(Array.isArray(lockManifests) ? lockManifests : [])
+  for (const p of paths) if (manifests.has(p)) out.push(`自驱 PR 改了已有的锁定清单 ${p}（只能新增清单）`)
+  return out
+}

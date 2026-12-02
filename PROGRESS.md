@@ -7,8 +7,9 @@
 
 | 状态 | 任务数 |
 |---|---|
-| 等待依赖 | 61 |
+| 等待依赖 | 62 |
 | 就绪 | 10 |
+| 进行中 | 1 |
 | 外部阻塞 | 2 |
 | 已通过 | 8 |
 | 已完成 | 61 |
@@ -34,6 +35,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000152 | 2026-12-02T22:09:41.414Z | ENG-17 | acceptance | pass | node --test tools/eng/tests/eng17-auto-pr.test.mjs tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs |
 | TR-000151 | 2026-12-02T16:57:15.730Z | FRZ-07 | selfhosted-9-systems | pass | sh -c "pnpm --filter @platform/oss-governance test && node tools/accept/drill-selfhosted.mjs --verify-report infra/selfhosted/verification-report.json" |
 | TR-000150 | 2026-12-02T07:34:31.575Z | M-J4 | migration-auditor | pass | pnpm --filter @platform/migration-auditor run test |
 | TR-000149 | 2026-12-02T07:20:18.774Z | ENG-05 | drill-stack | pass | node tools/accept/drill-stack.mjs --crash |
@@ -43,5 +45,4 @@
 | TR-000145 | 2026-12-01T20:58:25.167Z | FRZ-06 | adapters | pass | pnpm --filter @platform/adapters run test |
 | TR-000144 | 2026-12-01T20:53:51.229Z | FRZ-06 | adapters | pass | pnpm --filter @platform/adapters run test |
 | TR-000143 | 2026-12-01T20:41:10.953Z | XR-FRZ-04 | review | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz04-tests.json && pnpm --filter @platform/db run test && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-04-cross-review.md" |
-| TR-000142 | 2026-12-01T20:40:40.332Z | XR-ENG-15 | review | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-trust-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-paths-tests.json && node --test tools/eng/tests/eng15-*.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-15-cross-review.md" |
 <!-- eng:auto:end -->

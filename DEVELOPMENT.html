@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：工位自驱 PR 不再要求贴 agents:manual（ENG-17，全部自动合并）</h3>
+      <p><strong>为什么：</strong>项目里在决策卡选定“全部自动合并”：成员的 Claude 定时任务自己领任务、开 PR，检查全绿后自己合并，不想每个 PR 都人工贴标签、点合并。</p>
+      <p><strong>做了什么：</strong><code>tools/eng/github/plan.mjs</code> 新增 <code>parseAutoMarker</code>、<code>formatAutoMarker</code>、<code>autoProblems</code>，<code>cli.mjs policy</code> 对带 <code>agents-auto</code> 标记的 PR 走 3.13 加 3.15（规格见 <a href="docs/engineering/AGENTS-ON-GITHUB.md">AGENTS-ON-GITHUB.md</a> 3.15）。按安全审查补了三条：开 PR 的账号必须就是名单里的工位、分支必须在本仓库、基线里已有的锁定清单不能改删。成员接入说明见 <a href="docs/engineering/agents/claude-auto-routine.md">claude-auto-routine.md</a>。</p>
+      <p><strong>证据：</strong>独立 test-author 写的 48 条锁定测试全过，原 eng15 三批 199 条不改且全过，<code>pnpm test:eng</code> 1256 通过、<code>pnpm test:gates</code> 119 通过。<strong>未验证</strong>：<code>cli.mjs policy</code> 的分流接线没有自动化测试，也没在真实 PR 上跑过（策略检查跑的是 main 上的代码，要合并后才生效）；安全审查建议的拒绝符号链接与子模块、自驱 PR 密钥扫描、部署密钥隔离没有做。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：加测试服务器自动部署（ENG-16，合并到 main 后经 GitHub Actions SSH 部署后台与数据库）</h3>
       <p><strong>为什么：</strong>所有者要求 PR 合并后自动部署到云主机，组员不必登录服务器。云端会话连不了 SSH，所以初始化和部署都由 GitHub Actions 执行。</p>
       <p><strong>做了什么：</strong>新增 <a href="infra/deploy/README.md">infra/deploy/</a>（<code>server-init.sh</code> 系统初始化、<code>deploy.sh</code> 部署、<code>run-admin.mjs</code> 以生产构建运行后台、<code>ci-ssh-setup.sh</code> 核对主机指纹）与 <code>.github/workflows/deploy.yml</code>、<code>deploy-init.yml</code>。数据库沿用 <code>tools/dev/stack.mjs</code>（只起库与迁移），后台只监听本机，经 nginx 80 端口加访问密码对外。仅为测试环境，<code>APP_PROFILE=local</code>。</p>

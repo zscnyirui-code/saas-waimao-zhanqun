@@ -1,0 +1,199 @@
+  ---
+  duration_ms: 0.098204
+  type: 'test'
+  ...
+# Subtest: 规则 2：headRef 不以 claude/ 或 agent/ 开头 → 一条问题
+ok 217 - 规则 2：headRef 不以 claude/ 或 agent/ 开头 → 一条问题
+  ---
+  duration_ms: 0.090213
+  type: 'test'
+  ...
+# Subtest: 规则 3：worker 在名单里但 kind 不是 claude-routine → 一条问题（含工位名）
+ok 218 - 规则 3：worker 在名单里但 kind 不是 claude-routine → 一条问题（含工位名）
+  ---
+  duration_ms: 0.057258
+  type: 'test'
+  ...
+# Subtest: 规则 3：worker 不在名单里 → 一条问题（含工位名）
+ok 219 - 规则 3：worker 不在名单里 → 一条问题（含工位名）
+  ---
+  duration_ms: 0.035266
+  type: 'test'
+  ...
+# Subtest: 规则 3：roster 缺失或 workers 不是数组 → 一条问题（含工位名）
+ok 220 - 规则 3：roster 缺失或 workers 不是数组 → 一条问题（含工位名）
+  ---
+  duration_ms: 0.077241
+  type: 'test'
+  ...
+# Subtest: 规则 3：名单条目 kind 缺失或写成别的 → 不算 claude-routine
+ok 221 - 规则 3：名单条目 kind 缺失或写成别的 → 不算 claude-routine
+  ---
+  duration_ms: 0.071367
+  type: 'test'
+  ...
+# Subtest: 规则 3：名单里名字不合格式的工位算不在名单里
+ok 222 - 规则 3：名单里名字不合格式的工位算不在名单里
+  ---
+  duration_ms: 0.713963
+  type: 'test'
+  ...
+# Subtest: 规则 3：families 缺失、为空数组或不是数组的工位算不在名单里
+ok 223 - 规则 3：families 缺失、为空数组或不是数组的工位算不在名单里
+  ---
+  duration_ms: 0.107552
+  type: 'test'
+  ...
+# Subtest: 规则 3：合格的 claude-routine 工位，families 是任何家族都通过（自驱不按家族、档位筛）
+ok 224 - 规则 3：合格的 claude-routine 工位，families 是任何家族都通过（自驱不按家族、档位筛）
+  ---
+  duration_ms: 0.048652
+  type: 'test'
+  ...
+# Subtest: 规则 3：同名的另一个条目合格即可（不合格条目不影响）
+ok 225 - 规则 3：同名的另一个条目合格即可（不合格条目不影响）
+  ---
+  duration_ms: 0.043929
+  type: 'test'
+  ...
+# Subtest: 规则 4：author 缺失或不是字符串 → 一条问题
+ok 226 - 规则 4：author 缺失或不是字符串 → 一条问题
+  ---
+  duration_ms: 0.065365
+  type: 'test'
+  ...
+# Subtest: 规则 4：author 与 marker.worker 不同名 → 一条问题
+ok 227 - 规则 4：author 与 marker.worker 不同名 → 一条问题
+  ---
+  duration_ms: 0.049532
+  type: 'test'
+  ...
+# Subtest: 规则 4：author 大小写不同但转小写后相同 → 通过
+ok 228 - 规则 4：author 大小写不同但转小写后相同 → 通过
+  ---
+  duration_ms: 0.041225
+  type: 'test'
+  ...
+# Subtest: 规则 4：author 冒用名单里另一个合格 claude-routine 工位也不行
+ok 229 - 规则 4：author 冒用名单里另一个合格 claude-routine 工位也不行
+  ---
+  duration_ms: 0.086541
+  type: 'test'
+  ...
+# Subtest: 规则 5：sameRepo 不是 true（false、undefined、字符串 true、1、null）→ 一条问题
+ok 230 - 规则 5：sameRepo 不是 true（false、undefined、字符串 true、1、null）→ 一条问题
+  ---
+  duration_ms: 0.074196
+  type: 'test'
+  ...
+# Subtest: 规则 6：文件数为 0 → 一条问题
+ok 231 - 规则 6：文件数为 0 → 一条问题
+  ---
+  duration_ms: 0.037663
+  type: 'test'
+  ...
+# Subtest: 规则 7：改、删、新增锁定路径 → 每个一条（含路径）
+ok 232 - 规则 7：改、删、新增锁定路径 → 每个一条（含路径）
+  ---
+  duration_ms: 0.0524
+  type: 'test'
+  ...
+# Subtest: 规则 7：renamed 的 previous 是锁定路径 → 一条（含旧路径）
+ok 233 - 规则 7：renamed 的 previous 是锁定路径 → 一条（含旧路径）
+  ---
+  duration_ms: 0.035898
+  type: 'test'
+  ...
+# Subtest: 规则 7：renamed 的新旧路径都锁定 → 两条，先 path 后 previous
+ok 234 - 规则 7：renamed 的新旧路径都锁定 → 两条，先 path 后 previous
+  ---
+  duration_ms: 0.086423
+  type: 'test'
+  ...
+# Subtest: 规则 7：同一路径只出一条，按 files 顺序
+ok 235 - 规则 7：同一路径只出一条，按 files 顺序
+  ---
+  duration_ms: 0.050495
+  type: 'test'
+  ...
+# Subtest: 规则 7：未锁定的路径、只是前缀相似的路径不算
+ok 236 - 规则 7：未锁定的路径、只是前缀相似的路径不算
+  ---
+  duration_ms: 0.03726
+  type: 'test'
+  ...
+# Subtest: 规则 7：lockedPaths 为空时锁定规则不触发
+ok 237 - 规则 7：lockedPaths 为空时锁定规则不触发
+  ---
+  duration_ms: 0.033676
+  type: 'test'
+  ...
+# Subtest: 规则 8：基线清单被 modified、removed → 每个一条（含路径）
+ok 238 - 规则 8：基线清单被 modified、removed → 每个一条（含路径）
+  ---
+  duration_ms: 0.045309
+  type: 'test'
+  ...
+# Subtest: 规则 8：基线清单作为 renamed 的 previous → 一条（含旧路径）
+ok 239 - 规则 8：基线清单作为 renamed 的 previous → 一条（含旧路径）
+  ---
+  duration_ms: 0.034743
+  type: 'test'
+  ...
+# Subtest: 规则 8：新增清单（不在 lockManifests 里）不报
+ok 240 - 规则 8：新增清单（不在 lockManifests 里）不报
+  ---
+  duration_ms: 0.032236
+  type: 'test'
+  ...
+# Subtest: 规则 8：lockManifests 缺省按 [] 处理
+ok 241 - 规则 8：lockManifests 缺省按 [] 处理
+  ---
+  duration_ms: 0.037909
+  type: 'test'
+  ...
+# Subtest: 规则 8：同一路径只出一条，按 files 顺序，同一文件先 path 后 previous
+ok 242 - 规则 8：同一路径只出一条，按 files 顺序，同一文件先 path 后 previous
+  ---
+  duration_ms: 0.054101
+  type: 'test'
+  ...
+# Subtest: 规则 7 的问题全部排在规则 8 之前（即使清单文件在 files 里更靠前）
+ok 243 - 规则 7 的问题全部排在规则 8 之前（即使清单文件在 files 里更靠前）
+  ---
+  duration_ms: 0.046034
+  type: 'test'
+  ...
+# Subtest: 顺序：规则 2 → 3 → 4 → 5 → 7 → 8
+ok 244 - 顺序：规则 2 → 3 → 4 → 5 → 7 → 8
+  ---
+  duration_ms: 0.082956
+  type: 'test'
+  ...
+# Subtest: 顺序：规则 2 → 3 → 4 → 5 → 6（文件数为 0 排在 sameRepo 之后）
+ok 245 - 顺序：规则 2 → 3 → 4 → 5 → 6（文件数为 0 排在 sameRepo 之后）
+  ---
+  duration_ms: 0.054461
+  type: 'test'
+  ...
+# Subtest: 同一工位的问题只出一条（规则 3 不随文件数重复）
+ok 246 - 同一工位的问题只出一条（规则 3 不随文件数重复）
+  ---
+  duration_ms: 0.037185
+  type: 'test'
+  ...
+# Subtest: autoProblems：纯函数，不改输入，同样输入同样输出
+ok 247 - autoProblems：纯函数，不改输入，同样输入同样输出
+  ---
+  duration_ms: 0.461741
+  type: 'test'
+  ...
+1..247
+# tests 247
+# suites 0
+# pass 247
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 148.844073
