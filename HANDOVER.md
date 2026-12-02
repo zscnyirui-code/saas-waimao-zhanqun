@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000243（2026-12-02T22:56:48.643Z）feat(FRZ-09): 应用骨架——后台本机登录与空首页、官网与运营台骨架、买家站点与渲染器本机启动；健康检查改 app_auth 探库
+- 最近检查点：CP-000244（2026-12-02T23:25:59.131Z）review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -100,16 +100,16 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| M-A1 | P0 | 模块 A1 注册与登录（R1，15 个功能点） | docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
+| FIX-FRZ-06 | P0 | 修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试） |  |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-17 | P0 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review |
-| XR-FRZ-06 | P0 | 交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06 |
 | XR-FRZ-09 | P0 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） |  |
 | XR-M-J3 | P0 | 交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-J4 | P0 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-J5 | P0 | 交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex） |  |
 | ENG-16 | P1 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | 所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台 |
-| M-I7 | P1 | 模块 I7 平台官网与获客（R1，4 个功能点） | docs/spec/modules/ 里 I7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
+| XR-M-I6 | P1 | 交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex） |  |
+| XR-ENG-10 | P2 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过 |
 
 ### 恢复指令
 

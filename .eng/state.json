@@ -6052,7 +6052,7 @@
       }
     }
   },
-  "head": "122f18604ea46b0b1d9f33057a93e206cd99206075f3fc4c8c37aefb2b35a19b",
+  "head": "954b98b4fa508074d36fb4c516ba57e7f98a3b32f3ba9bc9cc0911d08b047a63",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20870,7 +20870,7 @@
     }
   },
   "schema": 1,
-  "seq": 3329,
+  "seq": 3330,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -25783,6 +25783,8 @@
     "XR-FRZ-06": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06",
       "attempts": 1,
+      "checkpoint": "CP-000244",
+      "completed_at": "2026-12-02T23:25:59.438Z",
       "created_at": "2026-12-01T20:54:46.791Z",
       "deps": [
         "FRZ-06"
@@ -25804,9 +25806,9 @@
       ],
       "passed_at": "2026-12-02T23:25:22.864Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现",
-      "updated_at": "2026-12-02T23:25:34.837Z"
+      "updated_at": "2026-12-02T23:25:59.438Z"
     },
     "XR-FRZ-07": {
       "accept": "非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review",
