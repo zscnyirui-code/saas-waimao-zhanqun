@@ -16,7 +16,10 @@
     "language": "Language",
     "skipToContent": "Skip to content",
     "sandboxBadge": "Sandbox",
-    "sandboxNotice": "This is a sandbox stand-in, not the real external service."
+    "sandboxNotice": "This is a sandbox stand-in, not the real external service.",
+    "notConnected": "Not connected yet",
+    "signedInAs": "Signed in",
+    "userMenu": "Account"
   },
   "locale": {
     "zh-CN": "简体中文",
@@ -58,7 +61,23 @@
     "postsToConfirm": "Posts to confirm",
     "qaFailures": "Failed quality checks",
     "expiring": "Expiring soon",
-    "todoEmptyHint": "New inquiries, facts to confirm and expiry reminders will show up here."
+    "todoEmptyHint": "New inquiries, facts to confirm and expiry reminders will show up here.",
+    "greeting": "Hello",
+    "subtitle": "Start with what needs your decision; automation handles the rest within what you have authorized.",
+    "statInquiries": "Inquiries this week",
+    "statConversion": "Qualified inquiry rate",
+    "statQuoted": "Quoted and won",
+    "statVisitors": "Site visitors",
+    "statPending": "Shown once the module is connected",
+    "viewAll": "All tasks",
+    "automationTitle": "Automation",
+    "automationOff": "No automation is turned on yet.",
+    "siteTitle": "Website",
+    "siteNotPublished": "Your website has not been published yet.",
+    "recentInquiries": "Latest inquiries",
+    "recentEmpty": "No inquiries yet.",
+    "openInbox": "Open inbox",
+    "countPending": "Pending"
   },
   "status": {
     "systemTitle": "System status",
@@ -168,5 +187,40 @@
     "dbExpandMigrateContract": "3-Phase DB Migration (Expand → Dual-Write & Migrate → Contract)",
     "canaryStageNotice": "Current canary traffic stage: {percent}%",
     "canaryAutoRollback": "SLO threshold breached — automatically rolled back to {version}"
+  },
+  "auth": {
+    "title": "Sign in",
+    "subtitle": "Sign in with a code sent to your work email.",
+    "email": "Work email",
+    "emailHint": "We will send the code to this address.",
+    "code": "Verification code",
+    "codeHint": "Enter the 6-digit code. It is valid for 10 minutes.",
+    "sendCode": "Send code",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "changeEmail": "Use a different email",
+    "codeSentTo": "We sent a code to {email}.",
+    "invalidEmail": "That email address does not look right. Please check it and try again.",
+    "invalidCode": "The code is wrong or has expired. Enter it again or send a new one.",
+    "unavailable": "Sign-in is not connected in this environment yet.",
+    "devCodeNotice": "Local development does not send email. Your code is: {code}",
+    "localOnlyNotice": "This is the local development sign-in. It uses a built-in stand-in, not the production identity service.",
+    "heroTitle": "Send us your materials, get an export website where every claim is traceable.",
+    "heroPoint1": "Upload your catalog; AI extracts the specs and nothing goes live until you confirm",
+    "heroPoint2": "Inquiries, quotes and payments in one place",
+    "heroPoint3": "Social posts go out under your authorization, and you can stop them any time",
+    "legalNotice": "By signing in you agree to the Terms of Service and the Privacy Policy."
+  },
+  "www": {
+    "title": "Trade Site & Growth Platform",
+    "tagline": "Send us your materials and get an export website where every claim is traceable. Inquiries, quotes and payments in one place.",
+    "cta": "Go to merchant admin",
+    "skeletonNotice": "This is the app skeleton of the platform website. The real pages ship with module I7."
+  },
+  "ops": {
+    "title": "Platform operations",
+    "subtitle": "For platform staff. Signs in separately from the merchant admin.",
+    "notConnected": "Sign-in and features of the operations console are not connected yet (module I1).",
+    "skeletonNotice": "This is the app skeleton of the operations console."
   }
 }
