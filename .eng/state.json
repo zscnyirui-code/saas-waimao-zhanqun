@@ -3267,13 +3267,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000244": {
+      "commit_requested": false,
+      "id": "CP-000244",
+      "note": "恢复前保全未提交改动",
+      "saved_at": "2026-12-02T23:09:08.564Z",
+      "seq": 3413,
+      "sha256": "7125c23af83fb3f5bf5c8c020b312af13d293d7fd1c38cab45d5c9c583c4b389",
+      "task": null,
+      "trigger": "recover",
+      "wip_requested": true,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 243,
-    "TR": 165
+    "CP": 244,
+    "TR": 169
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -5995,17 +6007,29 @@
         "effect_styles": 1,
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "tokens-v1",
-        "name": "Tokens v1 · apps/admin globals.css（已双向同步 sidebar 与 radius-pill）",
-        "source": "apps/admin/src/app/globals.css",
-        "status": "verified",
+        "name": "Tokens v1 · apps/admin globals.css @9dc43fe（手工登记，非自动同步；已被代码改动取代）",
+        "source": null,
+        "source_commit": "9dc43fe",
+        "status": "superseded",
+        "superseded_by": "tokens-v2",
         "text_styles": 7,
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-02T23:09:07.991Z",
         "variables": 28,
         "version": "1"
+      },
+      "tokens-v2": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "tokens-v2",
+        "name": "Tokens v2 · apps/admin globals.css（以代码为准登记；未与 Figma 变量重新核对，无自动同步）",
+        "source": "apps/admin/src/app/globals.css",
+        "source_sha256": "28bb00bcf83f3c365e8883d3904c4edad32f0d25b53a65679559305cb835f0e1",
+        "status": "code_baseline",
+        "updated_at": "2026-12-02T23:09:08.150Z",
+        "version": "2"
       }
     }
   },
-  "head": "6c60d691d60847f98aefe4bd068ba25d43aabec51128c1d39a5874a3864b2736",
+  "head": "3218d8273a16c6052d83be18a59961fb39e0cac1decba7f189f65d7b467d0ce8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20823,7 +20847,7 @@
     }
   },
   "schema": 1,
-  "seq": 3409,
+  "seq": 3424,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21385,19 +21409,19 @@
     "ENG-10": {
       "accept": "Figma 文件已建并登记；令牌以代码为准同步；恢复流程能重新识别",
       "attempts": 2,
-      "claimed_by": "claude",
       "created_at": "2026-11-25T18:37:04.070Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
-        "TR-000138"
+        "TR-000138",
+        "TR-000167"
       ],
       "fps": [],
       "id": "ENG-10",
       "in_progress_since": "2026-12-02T22:45:24.115Z",
       "kind": "infra",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -21405,11 +21429,11 @@
           "ts": "2026-12-02T22:45:20.201Z"
         }
       ],
+      "passed_at": "2026-12-02T23:11:31.367Z",
       "priority": "P2",
-      "status": "in_progress",
-      "status_reason": "XR-ENG-10 交叉评审 CHANGES_REQUESTED，修复见 FIX-ENG-10",
+      "status": "passed",
       "title": "Figma 项目文件、设计令牌与状态登记",
-      "updated_at": "2026-12-02T22:45:24.115Z"
+      "updated_at": "2026-12-02T23:11:31.367Z"
     },
     "ENG-11": {
       "accept": "Claude 与 Gemini 两侧注入的上下文都含从 .eng/state.json 自动生成的进行中/已中断/就绪/最近完成/最新检查点；agy-relay 读真实状态文件；检查点提交带 Eng-Actor 且非 Claude 的提交不带 Claude 署名；Antigravity 的 eng 命令署名为 gemini；测试锁定清单不能写进被忽略的 .eng/runtime/；独立验收测试与统一验收通过",
@@ -21662,19 +21686,30 @@
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 ENG-10 重新留证据，登记新的 XR 由非修复方评审",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-02T22:45:20.315Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000166"
+      ],
       "fps": [],
       "id": "FIX-ENG-10",
+      "in_progress_since": "2026-12-02T23:05:03.953Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "修复 XR-ENG-10 两条中级：figma upsert 为令牌集自动记录源文件 SHA-256，recover 报告 token_drift/token_unhashed 并给出提示（独立测试 locks-fix-eng10-tests 7 条）；tokens-v1 标 superseded，按当前 globals.css 登记 tokens-v2（code_baseline，未与 Figma 重新核对）；文档更正“双向同步”说法。低级发现（200 页无截图证据、viewport 命名不统一）未处理。",
+          "ts": "2026-12-02T23:11:23.111Z"
+        }
+      ],
       "parent": "ENG-10",
+      "passed_at": "2026-12-02T23:11:23.011Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 ENG-10 交叉评审发现（2 中）",
-      "updated_at": "2026-12-02T22:45:20.315Z"
+      "updated_at": "2026-12-02T23:11:23.111Z"
     },
     "FIX-FRZ-06": {
       "accept": "按 docs/engineering/reviews/FRZ-06-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 FRZ-06 重新留证据，登记新的 XR 由非修复方评审",
@@ -21743,7 +21778,9 @@
       "claimed_by": "claude",
       "created_at": "2026-12-02T22:45:17.847Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000168"
+      ],
       "fps": [],
       "id": "FIX-M-J3",
       "in_progress_since": "2026-12-02T23:01:00.440Z",
@@ -21751,9 +21788,9 @@
       "notes": [],
       "parent": "M-J3",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "testing",
       "title": "修复 M-J3 交叉评审发现（6 中）",
-      "updated_at": "2026-12-02T23:01:00.440Z"
+      "updated_at": "2026-12-02T23:11:31.634Z"
     },
     "FIX-M-J4": {
       "accept": "按 docs/engineering/reviews/M-J4-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J4 重新留证据，登记新的 XR 由非修复方评审",
@@ -24648,7 +24685,8 @@
         "FRZ-08"
       ],
       "evidence": [
-        "TR-000148"
+        "TR-000148",
+        "TR-000169"
       ],
       "fps": [],
       "id": "M-J3",
@@ -26079,6 +26117,23 @@
       "status": "completed",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
       "updated_at": "2026-12-02T22:45:46.879Z"
+    },
+    "XR2-ENG-10": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-02T23:11:31.511Z",
+      "deps": [
+        "FIX-ENG-10"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR2-ENG-10",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
+      "updated_at": "2026-12-02T23:11:31.511Z"
     },
     "XR2-FRZ-06": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-cross-review.md，核对 docs/engineering/reviews/FRZ-06-cross-review.md 全部高中级发现已修；范围 packages/adapters/src、packages/tenancy/src 及锁定清单 locks-fix-frz06-tests、locks-fix-frz06-prereview-tests；collab.mjs verify-review 通过",
@@ -28733,6 +28788,70 @@
       "started_at": "2026-12-02T23:03:09.016Z",
       "suite": "unit",
       "task": "M-J4",
+      "worktree": "."
+    },
+    "TR-000166": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng10-tests.json && node --test tools/eng/tests/fix-eng10-token-drift.test.mjs && pnpm test:eng\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 116512,
+      "exit_code": 0,
+      "git_head": "cb1b07146dc81af35d175cace615f3d5da71dc21",
+      "id": "TR-000166",
+      "log": "evidence/TR-000166.log",
+      "recorded_at": "2026-12-02T23:11:16.609Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:09:20.057Z",
+      "suite": "unit",
+      "task": "FIX-ENG-10",
+      "worktree": "."
+    },
+    "TR-000167": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng10-tests.json && node --test tools/eng/tests/fix-eng10-token-drift.test.mjs && node tools/eng/cli.mjs figma show\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3244,
+      "exit_code": 0,
+      "git_head": "cb1b07146dc81af35d175cace615f3d5da71dc21",
+      "id": "TR-000167",
+      "log": "evidence/TR-000167.log",
+      "recorded_at": "2026-12-02T23:11:26.506Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:11:23.225Z",
+      "suite": "unit",
+      "task": "ENG-10",
+      "worktree": "."
+    },
+    "TR-000168": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-launch-readiness-tests.json && pnpm --filter @platform/launch-readiness run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 10174,
+      "exit_code": 0,
+      "git_head": "cb1b07146dc81af35d175cace615f3d5da71dc21",
+      "id": "TR-000168",
+      "log": "evidence/TR-000168.log",
+      "recorded_at": "2026-12-02T23:11:41.997Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:11:31.783Z",
+      "suite": "unit",
+      "task": "FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000169": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-launch-readiness-tests.json && pnpm --filter @platform/launch-readiness run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8591,
+      "exit_code": 0,
+      "git_head": "cb1b07146dc81af35d175cace615f3d5da71dc21",
+      "id": "TR-000169",
+      "log": "evidence/TR-000169.log",
+      "recorded_at": "2026-12-02T23:11:50.757Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:11:42.130Z",
+      "suite": "unit",
+      "task": "M-J3",
       "worktree": "."
     }
   }

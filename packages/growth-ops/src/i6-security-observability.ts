@@ -111,6 +111,11 @@ export interface SecurityAndObservabilityService {
     rawUrl: string,
     resolveIps?: (hostname: string) => Promise<readonly string[]>,
   ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }>
+  assertSafeRedirectTarget(
+    fromUrl: string,
+    location: string,
+    resolveIps?: (hostname: string) => Promise<readonly string[]>,
+  ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }>
   encodeHtmlOutput(raw: string): string
   verifyCsrfTokenPair(cookieToken: string, headerToken: string): boolean
   consumeTenantRateLimit(input: { tenantId: string; bucket: string; maxRequests: number; windowMs: number; nowMs?: number }): {
@@ -150,38 +155,71 @@ const SENSITIVE_KEY_NAMES = new Set([
 
 const CRITICAL_24X7_ALERTS = new Set(['BUYER_SITE_MASS_OUTAGE', 'INQUIRY_LOSS', 'PAYMENT_WEBHOOK_BACKLOG', 'SUSPECTED_DATA_BREACH'])
 
-const DANGEROUS_EXTENSIONS = new Set([
-  '.exe',
-  '.dll',
-  '.bat',
-  '.cmd',
-  '.com',
-  '.msi',
-  '.scr',
-  '.ps1',
-  '.vbs',
-  '.js',
-  '.mjs',
-  '.cjs',
-  '.sh',
-  '.bash',
-  '.jar',
-  '.php',
-  '.jsp',
-  '.asp',
-  '.aspx',
-  '.html',
-  '.htm',
-])
+/** 上传白名单：扩展名 -> 允许的声明 MIME（二者必须一致） */
+const UPLOAD_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
+  '.png': ['image/png'],
+  '.jpg': ['image/jpeg'],
+  '.jpeg': ['image/jpeg'],
+  '.gif': ['image/gif'],
+  '.pdf': ['application/pdf'],
+  '.svg': ['image/svg+xml'],
+  '.txt': ['text/plain'],
+  '.csv': ['text/csv'],
+}
+
+function decodeNumericEntities(text: string): string {
+  return text
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => safeFromCodePoint(Number.parseInt(h, 16)))
+    .replace(/&#(\d+);?/g, (_, d: string) => safeFromCodePoint(Number.parseInt(d, 10)))
+    .replace(/&colon;/gi, ':')
+    .replace(/&tab;|&newline;/gi, '')
+}
+
+function safeFromCodePoint(cp: number): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ''
+}
 
 const EMAIL_REDACT_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
-const PHONE_REDACT_RE = /\+[1-9]\d{6,14}\b/g
 const UUID_PLACEHOLDER_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const CARD_CANDIDATE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
+
+const SENSITIVE_KEY_FRAGMENTS = [
+  'token',
+  'secret',
+  'password',
+  'passwd',
+  'apikey',
+  'privatekey',
+  'masterkey',
+  'accesskey',
+  'authorization',
+  'credential',
+  'cookie',
+  'sessionid',
+  'sessionkey',
+  // 个人数据键
+  'buyername',
+  'contactname',
+  'phone',
+  'mobile',
+  'email',
+  'address',
+]
 
 function normalizeKeyForRedact(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]/g, '')
 }
+
+function isSensitiveKey(key: string): boolean {
+  const norm = normalizeKeyForRedact(key)
+  if (SENSITIVE_KEY_NAMES.has(norm) || norm === 'pwd') return true
+  return SENSITIVE_KEY_FRAGMENTS.some((frag) => norm.includes(frag))
+}
+
+const BEARER_REDACT_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi
+const QUERY_SECRET_RE = /([?&;](?:access_token|refresh_token|id_token|token|sig|signature|api_key|apikey|client_secret|secret|password)=)[^&\s#"'<>]+/gi
+const INTL_PHONE_RE = /\+\d[\d .-]{5,17}\d/g
+const BARE_PHONE_RE = /(?<![\w.-])\d{10,11}(?![\w.-])/g
 
 function redactTextValue(raw: string): string {
   const preservedUuids: string[] = []
@@ -192,9 +230,12 @@ function redactTextValue(raw: string): string {
   })
 
   const scrubbed = withPlaceholders
+    .replace(BEARER_REDACT_RE, 'Bearer [REDACTED_TOKEN]')
+    .replace(QUERY_SECRET_RE, '$1[REDACTED_TOKEN]')
     .replace(EMAIL_REDACT_RE, '[REDACTED_EMAIL]')
-    .replace(PHONE_REDACT_RE, '[REDACTED_PHONE]')
     .replace(CARD_CANDIDATE_RE, '[REDACTED_CARD]')
+    .replace(INTL_PHONE_RE, '[REDACTED_PHONE]')
+    .replace(BARE_PHONE_RE, '[REDACTED_PHONE]')
 
   return scrubbed.replace(/__UUID_SLOT_(\d+)__/g, (_, idxStr) => preservedUuids[Number(idxStr)] ?? '')
 }
@@ -216,7 +257,7 @@ function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
 
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-    if (SENSITIVE_KEY_NAMES.has(normalizeKeyForRedact(k))) {
+    if (isSensitiveKey(k)) {
       out[k] = '[REDACTED_SECRET]'
     } else {
       out[k] = redactRecursive(v, seen)
@@ -320,6 +361,9 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
       if (!ver) {
         throw new AppError('invalid_input', '主密钥版本号不能为空')
       }
+      if (keks.has(ver)) {
+        throw new AppError('conflict', `主密钥版本号已存在，不可覆盖: ${ver}`)
+      }
       keks.set(ver, deriveKek(keyMaterial))
       currentVersion = ver
     },
@@ -362,33 +406,85 @@ function isDisallowedIpv4(ip: string): boolean {
   if (a === 192 && b === 168) return true
   if (a === 100 && b >= 64 && b <= 127) return true // CGNAT
   if (a === 192 && b === 0 && (c === 0 || c === 2)) return true
+  if (a === 192 && b === 88 && c === 99) return true
   if (a === 198 && (b === 18 || b === 19 || b === 51)) return true
   if (a === 203 && b === 0 && c === 113) return true
   if (a >= 224) return true // 多播与保留段
   return false
 }
 
+function parseIpv6Bytes(ip: string): number[] | null {
+  let text = ip
+  const tail: number[] = []
+  const lastColon = text.lastIndexOf(':')
+  const maybeV4 = text.slice(lastColon + 1)
+  if (maybeV4.includes('.')) {
+    if (isIP(maybeV4) !== 4) return null
+    const v4 = maybeV4.split('.').map(Number)
+    tail.push((((v4[0] ?? 0) << 8) | (v4[1] ?? 0)) & 0xffff, (((v4[2] ?? 0) << 8) | (v4[3] ?? 0)) & 0xffff)
+    text = text.slice(0, lastColon + 1) + '0:0'
+  }
+  const halves = text.split('::')
+  if (halves.length > 2) return null
+  const toGroups = (part: string): number[] | null => {
+    if (part === '') return []
+    const out: number[] = []
+    for (const g of part.split(':')) {
+      if (!/^[0-9a-f]{1,4}$/.test(g)) return null
+      out.push(Number.parseInt(g, 16))
+    }
+    return out
+  }
+  const head = toGroups(halves[0] ?? '')
+  const rest = halves.length === 2 ? toGroups(halves[1] ?? '') : []
+  if (!head || !rest) return null
+  let groups: number[]
+  if (halves.length === 2) {
+    const fill = 8 - head.length - rest.length
+    if (fill < 1) return null
+    groups = [...head, ...new Array<number>(fill).fill(0), ...rest]
+  } else {
+    groups = head
+  }
+  if (groups.length !== 8) return null
+  if (tail.length === 2) {
+    groups[6] = tail[0] ?? 0
+    groups[7] = tail[1] ?? 0
+  }
+  return groups.flatMap((g) => [(g >> 8) & 0xff, g & 0xff])
+}
+
+function isDisallowedIpv6(ip: string): boolean {
+  const b = parseIpv6Bytes(ip)
+  if (!b) return true
+  const v4 = (o: number): string => `${b[o]}.${b[o + 1]}.${b[o + 2]}.${b[o + 3]}`
+  const zeroUpTo = (n: number): boolean => b.slice(0, n).every((x) => x === 0)
+  if (zeroUpTo(10)) {
+    // ::/128、::1、::/96 IPv4 兼容、::ffff:0:0/96 IPv4 映射
+    if (b[10] === 0xff && b[11] === 0xff) return isDisallowedIpv4(v4(12))
+    if (b[10] === 0 && b[11] === 0) return true
+  }
+  if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b) {
+    // 64:ff9b::/96 NAT64 校验内嵌 IPv4；64:ff9b:1::/48 本地用途一律拒绝
+    if (b.slice(4, 12).every((x) => x === 0)) return isDisallowedIpv4(v4(12))
+    return true
+  }
+  if (b[0] === 0x20 && b[1] === 0x02) return isDisallowedIpv4(v4(2)) // 6to4 2002::/16
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x00) return true // Teredo 2001::/32
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x0d && b[3] === 0xb8) return true // 文档 2001:db8::/32
+  if (b[0] === 0x01 && b[1] === 0x00 && b.slice(2, 8).every((x) => x === 0)) return true // 100::/64 丢弃前缀
+  if (((b[0] ?? 0) & 0xfe) === 0xfc) return true // fc00::/7
+  if (b[0] === 0xfe && ((b[1] ?? 0) & 0xc0) >= 0x80) return true // fe80::/10 与 fec0::/10
+  if (b[0] === 0xff) return true // 多播
+  return false
+}
+
 function isDisallowedIpAddress(rawIp: string): boolean {
   const ip = rawIp.trim().toLowerCase()
+  if (ip.includes('%')) return true
   const ver = isIP(ip)
-  if (ver === 4) {
-    return isDisallowedIpv4(ip)
-  }
-  if (ver === 6) {
-    if (ip === '::' || ip === '::1') return true
-    if (ip.startsWith('fc') || ip.startsWith('fd')) return true // ULA fc00::/7
-    if (ip.startsWith('fe8') || ip.startsWith('fe9') || ip.startsWith('fea') || ip.startsWith('feb')) return true // fe80::/10
-    if (ip.startsWith('ff')) return true // 多播
-    if (ip.startsWith('2001:db8:')) return true // 文档保留段
-    if (ip.startsWith('::ffff:')) {
-      const mapped = ip.slice('::ffff:'.length)
-      if (isIP(mapped) === 4) {
-        return isDisallowedIpv4(mapped)
-      }
-      return true
-    }
-    return false
-  }
+  if (ver === 4) return isDisallowedIpv4(ip)
+  if (ver === 6) return isDisallowedIpv6(ip)
   return true
 }
 
@@ -409,6 +505,72 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
   let ssrfBlockedCount = 0
   let rateLimitedCount = 0
 
+  const assertSafeUrl = async (
+    rawUrl: string,
+    resolveIps?: (hostname: string) => Promise<readonly string[]>,
+  ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }> => {
+    const rejectSsrf = (reason: string): never => {
+      ssrfBlockedCount += 1
+      throw new AppError('forbidden', `SSRF 安全拦截：${reason}`)
+    }
+
+    let parsed: URL
+    try {
+      parsed = new URL(rawUrl)
+    } catch {
+      return rejectSsrf('URL 语法不合法')
+    }
+
+    if (parsed.protocol !== 'https:') {
+      return rejectSsrf(`仅允许 https 公网协议，已拦截 ${parsed.protocol}`)
+    }
+    if (parsed.username || parsed.password) {
+      return rejectSsrf('禁止在外部请求 URL 中携带内嵌凭据')
+    }
+
+    const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+    if (
+      !host ||
+      host === 'localhost' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host === 'metadata.google.internal'
+    ) {
+      return rejectSsrf(`禁止访问内部主机名: ${host}`)
+    }
+
+    let ips: readonly string[]
+    if (isIP(host) !== 0) {
+      ips = [host]
+    } else {
+      try {
+        if (resolveIps) {
+          ips = await resolveIps(host)
+        } else {
+          const records = await lookup(host, { all: true })
+          ips = records.map((r) => r.address)
+        }
+      } catch {
+        return rejectSsrf(`DNS 解析失败: ${host}`)
+      }
+    }
+
+    if (ips.length === 0) {
+      return rejectSsrf(`主机名未解析出有效公网 IP: ${host}`)
+    }
+    for (const ip of ips) {
+      if (isDisallowedIpAddress(ip)) {
+        return rejectSsrf(`目标解析结果包含内网、环回或云元数据地址: ${ip}`)
+      }
+    }
+
+    return {
+      normalizedUrl: parsed.toString(),
+      verifiedIps: [...ips],
+    }
+  }
+
   return {
     redactSensitivePayload(payload) {
       return redactRecursive(payload, new WeakSet<object>())
@@ -423,7 +585,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         tenantId: input.tenantId,
         requestId: input.requestId,
         traceId: input.traceId,
-        event: input.event,
+        event: redactTextValue(input.event),
         sanitizedContext: sanitized,
       }
       logs.push(entry)
@@ -606,67 +768,17 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       })
     },
 
-    async assertSafePublicWebhookOrFetchUrl(rawUrl, resolveIps) {
-      const rejectSsrf = (reason: string): never => {
-        ssrfBlockedCount += 1
-        throw new AppError('forbidden', `SSRF 安全拦截：${reason}`)
-      }
+    assertSafePublicWebhookOrFetchUrl: assertSafeUrl,
 
-      let parsed: URL
+    async assertSafeRedirectTarget(fromUrl, location, resolveIps) {
+      let target: URL
       try {
-        parsed = new URL(rawUrl)
+        target = new URL(location, fromUrl)
       } catch {
-        return rejectSsrf('URL 语法不合法')
+        ssrfBlockedCount += 1
+        throw new AppError('forbidden', 'SSRF 安全拦截：重定向目标不合法')
       }
-
-      if (parsed.protocol !== 'https:') {
-        return rejectSsrf(`仅允许 https 公网协议，已拦截 ${parsed.protocol}`)
-      }
-      if (parsed.username || parsed.password) {
-        return rejectSsrf('禁止在外部请求 URL 中携带内嵌凭据')
-      }
-
-      const host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase()
-      if (
-        !host ||
-        host === 'localhost' ||
-        host.endsWith('.localhost') ||
-        host.endsWith('.local') ||
-        host.endsWith('.internal') ||
-        host === 'metadata.google.internal'
-      ) {
-        return rejectSsrf(`禁止访问内部主机名: ${host}`)
-      }
-
-      let ips: readonly string[]
-      if (isIP(host) !== 0) {
-        ips = [host]
-      } else {
-        try {
-          if (resolveIps) {
-            ips = await resolveIps(host)
-          } else {
-            const records = await lookup(host, { all: true })
-            ips = records.map((r) => r.address)
-          }
-        } catch {
-          return rejectSsrf(`DNS 解析失败: ${host}`)
-        }
-      }
-
-      if (ips.length === 0) {
-        return rejectSsrf(`主机名未解析出有效公网 IP: ${host}`)
-      }
-      for (const ip of ips) {
-        if (isDisallowedIpAddress(ip)) {
-          return rejectSsrf(`目标解析结果包含内网、环回或云元数据地址: ${ip}`)
-        }
-      }
-
-      return {
-        normalizedUrl: parsed.toString(),
-        verifiedIps: [...ips],
-      }
+      return assertSafeUrl(target.toString(), resolveIps)
     },
 
     encodeHtmlOutput(raw) {
@@ -713,8 +825,13 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       const lowerName = input.fileName.trim().toLowerCase()
       const dotIdx = lowerName.lastIndexOf('.')
       const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : ''
-      if (DANGEROUS_EXTENSIONS.has(ext)) {
-        return { safe: false, reason: `禁止上传可执行或主动脚本扩展名: ${ext}` }
+      const allowedMimes = UPLOAD_ALLOWLIST[ext]
+      if (!allowedMimes) {
+        return { safe: false, reason: `扩展名不在上传白名单内: ${ext || '(无扩展名)'}` }
+      }
+      const mime = (input.declaredMime.split(';')[0] ?? '').trim().toLowerCase()
+      if (!allowedMimes.includes(mime)) {
+        return { safe: false, reason: `声明 MIME ${mime || '(空)'} 与扩展名 ${ext} 不一致或不在白名单内` }
       }
 
       // 拦截常见原生可执行文件魔数（PE MZ / ELF / Mach-O / Shebang）
@@ -728,18 +845,23 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         return { safe: false, reason: '检测到可执行二进制或脚本文件头魔数' }
       }
 
-      const mime = input.declaredMime.trim().toLowerCase()
       if (mime === 'image/png' && !startsWithBytes(input.bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
         return { safe: false, reason: 'PNG 文件签名魔数与声明 MIME 不一致' }
+      }
+      if (mime === 'image/jpeg' && !startsWithBytes(input.bytes, [0xff, 0xd8, 0xff])) {
+        return { safe: false, reason: 'JPEG 文件签名魔数与声明 MIME 不一致' }
+      }
+      if (mime === 'image/gif' && !startsWithBytes(input.bytes, [0x47, 0x49, 0x46, 0x38])) {
+        return { safe: false, reason: 'GIF 文件签名魔数与声明 MIME 不一致' }
       }
       if (mime === 'application/pdf' && !startsWithBytes(input.bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
         return { safe: false, reason: 'PDF 文件头签名与声明 MIME 不一致' }
       }
 
-      if (mime === 'image/svg+xml' || ext === '.svg') {
-        const text = new TextDecoder('utf-8', { fatal: false }).decode(input.bytes)
-        if (/<\s*script\b|javascript:|on[a-z]+\s*=|<\s*foreignObject\b/i.test(text)) {
-          return { safe: false, reason: 'SVG 含有内嵌脚本或事件处理器，已在沙箱拦截' }
+      if (mime === 'image/svg+xml' || mime === 'text/plain' || mime === 'text/csv') {
+        const text = decodeNumericEntities(new TextDecoder('utf-8', { fatal: false }).decode(input.bytes))
+        if (/<\s*script\b|javascript:|vbscript:|\bon[a-z]+\s*=|<\s*foreignObject\b|<\s*(?:html|iframe|object|embed)\b|<!ENTITY/i.test(text)) {
+          return { safe: false, reason: '内容含有内嵌脚本、事件处理器或主动内容，已在沙箱拦截' }
         }
       }
 
@@ -747,6 +869,11 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     },
 
     renderSecurityTxt(input) {
+      for (const v of [input.contactEmail, input.policyUrl, input.expiresIso]) {
+        if (/[\r\n]/.test(v)) {
+          throw new AppError('invalid_input', 'security.txt 字段不得包含换行符')
+        }
+      }
       return [
         `Contact: mailto:${input.contactEmail.trim()}`,
         `Expires: ${input.expiresIso.trim()}`,
