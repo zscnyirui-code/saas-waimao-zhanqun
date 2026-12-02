@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：完成 7 项 Gemini 实现的交叉评审，全部 CHANGES_REQUESTED，原任务重开（XR-FRZ-06、XR-M-J3、XR-M-J4、XR-M-J5、XR-M-I6、XR-FRZ-07、XR-ENG-10）</h3>
+      <p><strong>为什么：</strong>这 7 项已标 <code>passed</code>，按 CLAUDE.md §4 须由非实现方交叉评审后才能 <code>completed</code>。</p>
+      <p><strong>做了什么：</strong>按 J2-04 六维逐项评审，报告在 <a href="docs/engineering/reviews/">docs/engineering/reviews/</a>（<code>FRZ-06</code>、<code>M-J3</code>、<code>M-J4</code>、<code>M-J5</code>、<code>M-I6</code>、<code>FRZ-07</code>、<code>ENG-10</code> 各一份）。高级发现 2 条：FRZ-06 在 <code>APP_PROFILE=production</code> 下无参 <code>createAdapterSuite()</code> 仍启用沙盒与公开固定密钥，伪造支付回调被接受；M-J5 执行记录查询不限定租户与动作，可用甲的 requestId 让乙的删除“成功”而数据仍在。其余中级发现集中在：反例未测（支付状态倒退、退款无上限、路由跨租户覆盖、SSRF 与上传绕过、金丝雀无终态）、模拟或进程内实现被写成“真库”“真实系统”、验收测试由实现方自写自锁（J2-03）。原任务改回 <code>in_progress</code>，修复登记为 <code>FIX-*</code>。</p>
+      <p><strong>证据：</strong>各锁定清单 <code>verify-tests</code> 通过、各包测试全绿（60、23、24、37、72 项）；反例用独立脚本在内存实现与 PGlite 上复现；评审报告 <code>verify-review</code> 通过（TR-000153..159）。<strong>未验证</strong>：FRZ-07 真实容器无法在云端重跑，只读了代码并抽查 3 个镜像摘要可解析；ENG-10 无 Figma 访问，只核对仓库记录。另发现 <code>docs/ENVIRONMENT.md</code> 记有云主机公网 IP 与登录方式（既有问题，未改，见 FRZ-07 评审第 5 节）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：工位自驱 PR 不再要求贴 agents:manual（ENG-17，全部自动合并）</h3>
       <p><strong>为什么：</strong>项目里在决策卡选定“全部自动合并”：成员的 Claude 定时任务自己领任务、开 PR，检查全绿后自己合并，不想每个 PR 都人工贴标签、点合并。</p>
       <p><strong>做了什么：</strong><code>tools/eng/github/plan.mjs</code> 新增 <code>parseAutoMarker</code>、<code>formatAutoMarker</code>、<code>autoProblems</code>，<code>cli.mjs policy</code> 对带 <code>agents-auto</code> 标记的 PR 走 3.13 加 3.15（规格见 <a href="docs/engineering/AGENTS-ON-GITHUB.md">AGENTS-ON-GITHUB.md</a> 3.15）。按安全审查补了三条：开 PR 的账号必须就是名单里的工位、分支必须在本仓库、基线里已有的锁定清单不能改删。成员接入说明见 <a href="docs/engineering/agents/claude-auto-routine.md">claude-auto-routine.md</a>。</p>

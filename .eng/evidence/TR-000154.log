@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "implementer": "gemini",
+  "reviewer": "claude",
+  "verdict": "CHANGES_REQUESTED",
+  "problems": []
+}
