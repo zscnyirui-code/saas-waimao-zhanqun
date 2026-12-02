@@ -25,6 +25,7 @@
   "nav": {
     "home": "首页",
     "inquiries": "询盘",
+    "liveChat": "实时客服",
     "customers": "客户",
     "quotes": "报价与收款",
     "site": "网站",
@@ -40,6 +41,7 @@
     "marketingPlans": "计划",
     "marketingPosts": "帖子",
     "marketingGrants": "授权",
+    "automation": "自动化",
     "analytics": "数据",
     "wallet": "钱包与用量",
     "settings": "设置",
@@ -55,7 +57,8 @@
     "factsToConfirm": "待确认的事实",
     "postsToConfirm": "待确认的帖子",
     "qaFailures": "未通过的质检项",
-    "expiring": "到期提醒"
+    "expiring": "到期提醒",
+    "todoEmptyHint": "新询盘、待确认的事实和到期提醒会出现在这里。"
   },
   "status": {
     "systemTitle": "系统状态",

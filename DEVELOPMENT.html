@@ -34,6 +34,12 @@
       <p><strong>证据：</strong>5 份评审报告全部通过 <code>collab.mjs verify-review</code>，全仓 47 份测试锁清单 SHA-256 100% 校验通过，<code>@platform/adapters</code> 60/60 测试全绿，全仓统一验收门禁 <code>pnpm accept</code> 全部必过项通过。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-01">2026-12-01</time> · Claude：Figma 全站细节补齐与组件统一，后台配色和导航与设计稿对齐</h3>
+      <p><strong>为什么：</strong>所有者对 Figma 设计不满意：缺细节、配色、弹窗和按钮状态，组件不统一；要求保留骨架、不要过时设计，方案和节奏交给 Claude，只看最终结果。</p>
+      <p><strong>做了什么：</strong>四轮改稿，记录在 <a href="docs/engineering/FIGMA-DESIGN-POLISH-2026-12-01.md">FIGMA-DESIGN-POLISH-2026-12-01.md</a>：补齐表单、浮层、反馈组件和按钮状态；后台、弹窗、手机端、运营台、买家站、报价收款页和 10 套行业模板统一外壳与组件，清理开发编号；自绘产品插画替换图片占位。代码侧 <code>globals.css</code> 收敛为单一浅色主题并补新语义变量，后台导航改为 14 项带图标的深色侧栏，规格 §5.4 同步。</p>
+      <p><strong>证据：</strong>Figma 改前改后对照图在项目共享目录 <code>design-review/</code>；<code>@platform/admin</code> 类型检查与测试、<code>@platform/i18n</code> 测试、lint、密钥扫描、许可闸门通过；本地启动后台的桌面和手机截图已核对。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-01">2026-12-01</time> · Gemini：升级 Figma 全站 Tokens v2 十六套正交主题、三层静谧拟物光影与 36 枚 Lucide 矢量图标库（保存断点）</h3>
       <p><strong>为什么：</strong>所有者指出既有 200 页 Figma 骨架配色固定老旧且缺少按钮/导航矢量图标，要求结合 GitHub 高星开源设计系统实操方案，以低成本高杠杆方式升级多配色切换、主流视觉光影、动态效果与全套按钮导航图标，并在额度耗尽前安全保存进度与续跑指令。</p>
       <p><strong>做了什么：</strong>输出方案 <a href="docs/engineering/FIGMA-THEME-AND-MOTION-UPGRADE.md">FIGMA-THEME-AND-MOTION-UPGRADE.md</a> 与续跑台账 <a href="docs/engineering/FIGMA-RESUME-PROMPT.md">FIGMA-RESUME-PROMPT.md</a>；在真实 Figma 文件与 <code>apps/admin/src/app/globals.css</code> 同步落地 <code>Tokens v2 · Surface &amp; Polarity</code>（4 极性）× <code>Brand Accent · 外贸行业品牌色</code>（4 品牌色）共 16 套正交主题及三层静谧拟物光影；在 <code>00 设计令牌与组件</code> 构建 36 枚单层 <code>Vector</code> 正版 <code>Lucide</code> 矢量图标主组件（<code>65:2</code>），原位升级全部 7 个根主组件并完成 8/9 业务分组共 1,400+ 个实例的智能语义图标装配。</p>
