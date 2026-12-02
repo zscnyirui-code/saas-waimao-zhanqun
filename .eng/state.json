@@ -5993,7 +5993,7 @@
       }
     }
   },
-  "head": "b3c31062bbf1095e8335e6fe452feaf975b0d7fd81c6efec129644039d798a4e",
+  "head": "667130b1bd56d274562606cb0cf20960d05c92e591200f0f24230b539d9bb9ae",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20811,7 +20811,7 @@
     }
   },
   "schema": 1,
-  "seq": 3308,
+  "seq": 3315,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -25563,7 +25563,8 @@
     },
     "XR-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-01T12:28:07.368Z",
       "deps": [
         "ENG-10"
@@ -25571,12 +25572,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-ENG-10",
+      "in_progress_since": "2026-12-02T22:39:00.959Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记",
-      "updated_at": "2026-12-01T12:28:07.368Z"
+      "updated_at": "2026-12-02T22:39:00.959Z"
     },
     "XR-ENG-12": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12",
@@ -25691,7 +25693,8 @@
     },
     "XR-FRZ-06": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-01T20:54:46.791Z",
       "deps": [
         "FRZ-06"
@@ -25699,16 +25702,18 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FRZ-06",
+      "in_progress_since": "2026-12-02T22:39:00.353Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现",
-      "updated_at": "2026-12-01T20:54:46.791Z"
+      "updated_at": "2026-12-02T22:39:00.353Z"
     },
     "XR-FRZ-07": {
       "accept": "非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T16:58:00.746Z",
       "deps": [
         "FRZ-07"
@@ -25716,12 +25721,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FRZ-07",
+      "in_progress_since": "2026-12-02T22:39:01.063Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T16:58:00.746Z"
+      "updated_at": "2026-12-02T22:39:01.063Z"
     },
     "XR-FRZ-08": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
@@ -25746,7 +25752,8 @@
       "updated_at": "2026-12-01T20:41:11.445Z"
     },
     "XR-M-I6": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-01T22:08:23.663Z",
       "deps": [
         "M-I6"
@@ -25754,15 +25761,17 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-I6",
+      "in_progress_since": "2026-12-02T22:39:00.793Z",
       "kind": "review",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-01T22:08:23.663Z"
+      "updated_at": "2026-12-02T22:39:00.793Z"
     },
     "XR-M-J3": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T07:18:06.908Z",
       "deps": [
         "M-J3"
@@ -25770,15 +25779,17 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-J3",
+      "in_progress_since": "2026-12-02T22:39:00.508Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T07:18:06.908Z"
+      "updated_at": "2026-12-02T22:39:00.508Z"
     },
     "XR-M-J4": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T07:35:31.371Z",
       "deps": [
         "M-J4"
@@ -25786,15 +25797,17 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-J4",
+      "in_progress_since": "2026-12-02T22:39:00.603Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T07:35:31.371Z"
+      "updated_at": "2026-12-02T22:39:00.603Z"
     },
     "XR-M-J5": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-01T22:06:32.624Z",
       "deps": [
         "M-J5"
@@ -25802,12 +25815,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-J5",
+      "in_progress_since": "2026-12-02T22:39:00.698Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-01T22:06:32.624Z"
+      "updated_at": "2026-12-02T22:39:00.698Z"
     }
   },
   "tests": {
