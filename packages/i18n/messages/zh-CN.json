@@ -16,7 +16,10 @@
     "language": "语言",
     "skipToContent": "跳到正文",
     "sandboxBadge": "沙盒",
-    "sandboxNotice": "当前使用的是沙盒假实现，不是真实的外部服务。"
+    "sandboxNotice": "当前使用的是沙盒假实现，不是真实的外部服务。",
+    "notConnected": "尚未接入",
+    "signedInAs": "已登录",
+    "userMenu": "账户"
   },
   "locale": {
     "zh-CN": "简体中文",
@@ -58,7 +61,23 @@
     "postsToConfirm": "待确认的帖子",
     "qaFailures": "未通过的质检项",
     "expiring": "到期提醒",
-    "todoEmptyHint": "新询盘、待确认的事实和到期提醒会出现在这里。"
+    "todoEmptyHint": "新询盘、待确认的事实和到期提醒会出现在这里。",
+    "greeting": "你好",
+    "subtitle": "先处理需要你决定的事，其余由自动化在授权范围内完成。",
+    "statInquiries": "本周询盘",
+    "statConversion": "有效询盘率",
+    "statQuoted": "报价成交额",
+    "statVisitors": "站点访客",
+    "statPending": "模块接入后显示",
+    "viewAll": "全部待办",
+    "automationTitle": "自动化状态",
+    "automationOff": "还没有开启任何自动化。",
+    "siteTitle": "网站",
+    "siteNotPublished": "还没有发布网站。",
+    "recentInquiries": "最新询盘",
+    "recentEmpty": "还没有收到询盘。",
+    "openInbox": "进入收件箱",
+    "countPending": "待接入"
   },
   "status": {
     "systemTitle": "系统状态",
@@ -168,5 +187,40 @@
     "dbExpandMigrateContract": "数据库三步无损演进（扩结构 → 双写迁移 → 删旧列）",
     "canaryStageNotice": "当前金丝雀流量阶段：{percent}%",
     "canaryAutoRollback": "指标超阈值，已自动回滚至稳定版本 {version}"
+  },
+  "auth": {
+    "title": "登录",
+    "subtitle": "用工作邮箱收一个验证码登录。",
+    "email": "工作邮箱",
+    "emailHint": "验证码会发到这个邮箱。",
+    "code": "验证码",
+    "codeHint": "输入 6 位数字验证码，10 分钟内有效。",
+    "sendCode": "发送验证码",
+    "signIn": "登录",
+    "signOut": "退出登录",
+    "changeEmail": "换一个邮箱",
+    "codeSentTo": "验证码已发到 {email}。",
+    "invalidEmail": "邮箱格式不对，请检查后再试。",
+    "invalidCode": "验证码不对或已过期，请重新输入或重新发送。",
+    "unavailable": "当前环境还没接入正式登录，暂时不能登录。",
+    "devCodeNotice": "开发与测试环境不发邮件，验证码是：{code}",
+    "localOnlyNotice": "这是开发与测试环境的登录，用的是内置实现，不是正式的身份服务。",
+    "heroTitle": "交资料，得一个事实可追溯的外贸官网。",
+    "heroPoint1": "上传产品目录，AI 抽取参数，你确认后才上线",
+    "heroPoint2": "询盘、报价、收款在一个地方处理",
+    "heroPoint3": "社媒按授权自动发布，随时一键停止",
+    "legalNotice": "登录即表示同意服务条款和隐私政策。"
+  },
+  "www": {
+    "title": "外贸建站与经营平台",
+    "tagline": "交资料，得一个事实可追溯的外贸官网；接询盘、出报价、发起收款，都在一个地方。",
+    "cta": "进入商户后台",
+    "skeletonNotice": "这是官网的应用骨架，正式页面随 I7 模块上线。"
+  },
+  "ops": {
+    "title": "平台运营台",
+    "subtitle": "平台员工使用，与商户后台分开登录。",
+    "notConnected": "运营台的登录与各项功能还没接入（I1 模块）。",
+    "skeletonNotice": "这是运营台的应用骨架。"
   }
 }
