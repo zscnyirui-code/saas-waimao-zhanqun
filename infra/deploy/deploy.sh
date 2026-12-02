@@ -14,7 +14,7 @@ say() { printf '\n== %s\n' "$*"; }
 say "pnpm（版本取 package.json 的 packageManager）"
 WANT="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
 if [ "$(pnpm -v 2>/dev/null || true)" != "$WANT" ]; then
-  sudo -n /usr/local/bin/npm install -g --silent "pnpm@$WANT"
+  sudo -n "$(command -v npm)" install -g --silent "pnpm@$WANT"
 fi
 echo "node $(node -v) · pnpm $(pnpm -v)"
 
@@ -45,7 +45,8 @@ for _ in $(seq 1 90); do
 done
 if [ "$ok" != 1 ]; then
   echo "数据库或迁移没有就绪。最近的日志：" >&2
-  tail -n 40 .data/logs/migrate.log .data/logs/postgres.log 2>/dev/null >&2 || true
+  { tail -n 40 .data/logs/migrate.log .data/logs/postgres.log 2>/dev/null || true; } >&2
+  sudo -n /usr/bin/journalctl -u waimao-stack.service -n 20 --no-pager >&2 || true
   exit 1
 fi
 

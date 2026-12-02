@@ -41,8 +41,16 @@ Host deploy-target
 CFG
 
 ssh deploy-target true || { echo "::error::密钥登录失败：检查 DEPLOY_SSH_KEY 是否是 deploy 用户的那把私钥"; exit 1; }
-if [ "${SKIP_INIT_CHECK:-0}" != 1 ] && ! ssh deploy-target 'test -f /srv/waimao/.initialized'; then
-  echo "::warning::服务器还没有初始化，这次不部署。请所有者先在 Actions 页面运行一次 deploy-init（输入 init）"
-  out ready=false; exit 0
+if [ "${SKIP_INIT_CHECK:-0}" != 1 ]; then
+  want="$(sed -n 's/^INIT_VERSION=//p' infra/deploy/server-init.sh | head -n 1)"
+  have="$(ssh deploy-target 'cat /srv/waimao/.initialized 2>/dev/null || true')"
+  if [ -z "$have" ]; then
+    echo "::warning::服务器还没有初始化，这次不部署。请所有者先在 Actions 页面运行一次 deploy-init（输入 init）"
+    out ready=false; exit 0
+  fi
+  if [ "$have" != "$want" ]; then
+    echo "::warning::服务器的初始化内容有更新（需要版本 $want），这次不部署。请所有者在 Actions 页面再运行一次 deploy-init（输入 init），然后重新运行 deploy"
+    out ready=false; exit 0
+  fi
 fi
 out ready=true

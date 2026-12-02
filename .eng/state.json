@@ -5993,7 +5993,7 @@
       }
     }
   },
-  "head": "483b6e8f72add5a2df5e1894c28749387f3364d4238158659118d734c5364b05",
+  "head": "b3c31062bbf1095e8335e6fe452feaf975b0d7fd81c6efec129644039d798a4e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20811,7 +20811,7 @@
     }
   },
   "schema": 1,
-  "seq": 3307,
+  "seq": 3308,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21601,12 +21601,17 @@
           "actor": "claude",
           "text": "实现在 infra/deploy/ 与 .github/workflows/deploy*.yml（所有者 2026-12-02 同意方案）。云端容器连不了 SSH：只做了语法检查、后台构建与 run-admin 启动器试跑，未在服务器上验证，所以不标 passed。待所有者：加仓库密钥 DEPLOY_SSH_KEY、合并 PR、运行 deploy-init。",
           "ts": "2026-12-02T21:39:51.639Z"
+        },
+        {
+          "actor": "claude",
+          "text": "首次真实运行（2026-12-02）：deploy-init 成功；deploy 失败于数据库服务未就绪。原因：服务器原本已有 node（不在 /usr/local/bin），初始化跳过了安装，而 systemd 服务写死 /usr/local/bin/node，报 203/EXEC。修复：服务经 /usr/bin/env node 启动，初始化加版本号并在部署前核对，修正失败日志的重定向。仍未通过，不标 passed。",
+          "ts": "2026-12-02T22:28:25.977Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库",
-      "updated_at": "2026-12-02T21:39:51.639Z"
+      "updated_at": "2026-12-02T22:28:25.977Z"
     },
     "ENG-17": {
       "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md 3.15：parseAutoMarker、formatAutoMarker、autoProblems 有独立锁定测试且全过；cli.mjs policy 对带 agents-auto 标记的 PR 走 3.13 + 3.15，AGENTS_STOP=1 时不通过；原有 eng15 三批锁定测试不改且全过",
