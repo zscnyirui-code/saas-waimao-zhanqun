@@ -118,6 +118,7 @@ export interface CustomDomainAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
+  exportTenantData(tenantId: string): Promise<{ systemCode: string; records: readonly unknown[] }>
   requestHostnameSsl(input: { tenantId: string; hostname: string }): Promise<{
     readonly sandbox: boolean
     readonly txtRecordName: string
@@ -345,11 +346,7 @@ export interface WorkflowRuntimeAdapter extends TenantSystemLifecycle {
     requiresApproval?: boolean
     idempotencyKey: string
   }): Promise<{ runId: string; status: 'COMPLETED' | 'WAITING_APPROVAL'; deduplicated: boolean }>
-  approveRun(input: {
-    tenantId: string
-    runId: string
-    approvedByUserId: string
-  }): Promise<{ runId: string; status: 'COMPLETED' }>
+  approveRun(input: { tenantId: string; runId: string; approvedByUserId: string }): Promise<{ runId: string; status: 'COMPLETED' }>
   listRuns(tenantId: string): readonly {
     runId: string
     workflowKey: string
@@ -380,13 +377,7 @@ export interface LlmObservabilityAdapter extends TenantSystemLifecycle {
     template: string
     idempotencyKey: string
   }): Promise<{ versionId: string; versionNumber: number; deduplicated: boolean }>
-  recordTrace(input: {
-    tenantId: string
-    traceName: string
-    model: string
-    redactedInput: string
-    latencyMs: number
-  }): Promise<{ traceId: string }>
+  recordTrace(input: { tenantId: string; traceName: string; model: string; redactedInput: string; latencyMs: number }): Promise<{ traceId: string }>
   recordEvalScore(input: { tenantId: string; traceId: string; metric: string; score: number }): Promise<void>
   listTraces(tenantId: string): readonly {
     traceId: string
@@ -401,11 +392,7 @@ export interface TurnstileCaptchaAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide: string
-  verifyToken(input: {
-    tenantId: string
-    token: string
-    remoteAction?: string
-  }): Promise<{ verified: boolean; sandbox: boolean; challengeId: string }>
+  verifyToken(input: { tenantId: string; token: string; remoteAction?: string }): Promise<{ verified: boolean; sandbox: boolean; challengeId: string }>
 }
 
 export interface MessagingChannelAdapter extends TenantSystemLifecycle {

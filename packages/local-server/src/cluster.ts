@@ -133,10 +133,10 @@ async function parseJsonObject(request: Request): Promise<Record<string, unknown
   return parsed as Record<string, unknown>
 }
 
-/** 启动守卫：未设 APP_ENV 时按 local 处理；staging / production 必须 ADAPTER_MODE=live，否则失败关闭 */
+/** 启动守卫：档位只读 APP_PROFILE（缺省 local，APP_ENV 忽略）；staging / production 必须 ADAPTER_MODE=live，否则失败关闭 */
 function assertBootEnvironment(): void {
   const env = typeof process !== 'undefined' ? process.env : {}
-  const envKey = env.APP_ENV?.trim() || 'local'
+  const envKey = env.APP_PROFILE?.trim() || 'local'
   assertBootEnvironmentFromConfig({
     config: fileURLToPath(new URL('../../../infra/environments/environments.json', import.meta.url)),
     envKey,

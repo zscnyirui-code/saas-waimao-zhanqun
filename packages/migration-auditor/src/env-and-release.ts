@@ -128,23 +128,109 @@ export interface EnvAndReleaseGovernanceService {
 
 const FLAG_KEY_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/
 
-/** 去注释、折叠空白并转小写，供破坏性语句关键字规则使用（注释替换为空格，防止行内注释拆开关键字绕过） */
-function normalizeSqlForScan(sql: string): string {
-  return sql
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/--[^\n]*/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
+type SqlToken = { readonly kind: 'word' | 'quoted' | 'punct'; readonly text: string }
+
+/** 小型 PostgreSQL 词法器：跳过字符串、引号标识符、美元引号与（嵌套）注释，只返回代码 token */
+function lexSql(sql: string): SqlToken[] {
+  const out: SqlToken[] = []
+  const n = sql.length
+  let i = 0
+  const isWord = (c: string) => /[\p{L}\p{N}_$]/u.test(c)
+  while (i < n) {
+    const c = sql[i] as string
+    const d = sql[i + 1]
+    if (/\s/.test(c)) {
+      i++
+    } else if (c === '-' && d === '-') {
+      while (i < n && sql[i] !== '\n') i++
+    } else if (c === '/' && d === '*') {
+      let depth = 1
+      i += 2
+      while (i < n && depth > 0) {
+        if (sql[i] === '/' && sql[i + 1] === '*') {
+          depth++
+          i += 2
+        } else if (sql[i] === '*' && sql[i + 1] === '/') {
+          depth--
+          i += 2
+        } else i++
+      }
+    } else if (c === "'" || ((c === 'E' || c === 'e') && d === "'")) {
+      const escaped = c !== "'"
+      i += escaped ? 2 : 1
+      while (i < n) {
+        if (escaped && sql[i] === '\\') i += 2
+        else if (sql[i] === "'" && sql[i + 1] === "'") i += 2
+        else if (sql[i] === "'") {
+          i++
+          break
+        } else i++
+      }
+      out.push({ kind: 'quoted', text: "''" })
+    } else if (c === '"') {
+      i++
+      let id = ''
+      while (i < n) {
+        if (sql[i] === '"' && sql[i + 1] === '"') {
+          id += '"'
+          i += 2
+        } else if (sql[i] === '"') {
+          i++
+          break
+        } else id += sql[i++]
+      }
+      out.push({ kind: 'quoted', text: id })
+    } else if (c === '$') {
+      const m = /^\$([\p{L}_][\p{L}\p{N}_]*)?\$/u.exec(sql.slice(i))
+      if (m) {
+        const end = sql.indexOf(m[0], i + m[0].length)
+        i = end < 0 ? n : end + m[0].length
+        out.push({ kind: 'quoted', text: "''" })
+      } else {
+        i++
+        out.push({ kind: 'punct', text: c })
+      }
+    } else if (isWord(c)) {
+      let j = i
+      while (j < n && isWord(sql[j] as string)) j++
+      out.push({ kind: 'word', text: sql.slice(i, j).toLowerCase() })
+      i = j
+    } else {
+      out.push({ kind: 'punct', text: c })
+      i++
+    }
+  }
+  return out
 }
 
-const EXPAND_DESTRUCTIVE_RULES: ReadonlyArray<readonly [RegExp, string]> = [
-  [/\bdrop\b/, 'DROP（列 / 表 / 索引 / 架构 / 视图 / 约束）'],
-  [/\btruncate\b/, 'TRUNCATE'],
-  [/\bdelete\s+from\b/, 'DELETE FROM'],
-  [/\balter\s+table\b.*\balter\s+(column\s+)?[\w"]+\s+(set\s+data\s+)?type\b/, '原位修改列类型（ALTER ... TYPE）'],
-  [/\brename\s+(column|to)\b/, '原位 RENAME'],
-]
+/** EXPAND 阶段破坏性语句检测：基于词法扫描的代码 token，返回违规标签 */
+function findExpandDestructive(sql: string): string[] {
+  const toks = lexSql(sql)
+  const found = new Set<string>()
+  const w = (k: number) => (toks[k]?.kind === 'word' ? toks[k]?.text : undefined)
+  for (let k = 0; k < toks.length; k++) {
+    const t = w(k)
+    if (t === 'drop') found.add('DROP（列 / 表 / 索引 / 架构 / 视图 / 约束）')
+    else if (t === 'truncate') found.add('TRUNCATE')
+    else if (t === 'rename') found.add('RENAME（列 / 约束 / 表改名）')
+    else if (t === 'delete') found.add('DELETE')
+    else if (t === 'do') found.add('DO 块（不可审计）')
+    else if (t === 'execute') found.add('EXECUTE 动态 SQL（不可审计）')
+    else if (t === 'alter' && w(k + 1) === 'table') {
+      for (let j = k + 2; j < toks.length && toks[j]?.text !== ';'; j++) {
+        if (w(j) !== 'type') continue
+        let m = j - 1
+        if (toks[m]?.text === 'data' && toks[m - 1]?.text === 'set') m -= 2
+        // m 指向列标识符，其前为 ALTER [COLUMN]
+        const colTok = toks[m]
+        if (!colTok || colTok.kind === 'punct') continue
+        const before = toks[m - 1]?.text === 'column' ? m - 2 : m - 1
+        if (toks[before]?.kind === 'word' && toks[before]?.text === 'alter') found.add('原位修改列类型（ALTER ... TYPE）')
+      }
+    }
+  }
+  return [...found]
+}
 
 const ENV_KEY_SET: ReadonlySet<string> = new Set(ENVIRONMENT_KEYS)
 
@@ -335,6 +421,9 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
         throw new AppError('invalid_input', '单租户开关覆盖理由至少需要 4 个字符')
       }
 
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(input.tenantId)) {
+        throw new AppError('invalid_input', 'tenantId 必须是合法 uuid')
+      }
       const flagKey = input.flagKey.trim()
       const exists = await db.asPlatform(ctx, async (tx) => {
         const f = await tx.query(`SELECT 1 FROM feature_flag WHERE key = $1`, [flagKey])
@@ -394,10 +483,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
         }
 
         if (step.phase === 'EXPAND') {
-          const scan = normalizeSqlForScan(step.sql)
-          for (const [re, label] of EXPAND_DESTRUCTIVE_RULES) {
-            if (re.test(scan)) violations.push(`EXPAND 阶段禁止破坏性语句：${label}`)
-          }
+          for (const label of findExpandDestructive(step.sql)) violations.push(`EXPAND 阶段禁止破坏性语句：${label}`)
         }
 
         if (step.phase === 'MIGRATE_DUAL_WRITE' && !step.dualWriteFlagKey?.trim()) {

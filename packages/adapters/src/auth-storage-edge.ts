@@ -3,7 +3,16 @@
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
-import { assertSafeStoragePath, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import {
+  assertSafeStoragePath,
+  assertSandboxAllowed,
+  assertValidTenantId,
+  createTenantOrgTracker,
+  hmacSha256Hex,
+  resolveAppProfile,
+  sha256Hex,
+  timingSafeHexEqual,
+} from './guards.ts'
 import type { AppProfile, AuthAdapter, CustomDomainAdapter, EdgeKvAdapter, EdgeRoutePointer, ObjectStorageAdapter, StoredObjectMeta } from './types.ts'
 
 // ---------------------------------------------------------------- 1. AuthAdapter (Logto builtin)
@@ -226,6 +235,7 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
 
     async putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta> {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const safePath = assertSafeStoragePath(input.path)
       const bytes = typeof input.body === 'string' ? new TextEncoder().encode(input.body) : new Uint8Array(input.body)
       const key = `${tid}/${safePath}`
@@ -371,6 +381,7 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
 
     async putRoute(pointer: EdgeRoutePointer) {
       const tid = assertValidTenantId(pointer.tenantId)
+      orgs.assertActive(tid)
       const hostname = normalizeHostname(pointer.hostname)
       const current = routes.get(hostname)
       if (current && current.tenantId !== tid) {
@@ -452,7 +463,8 @@ interface DomainSslRequest {
   readonly status: 'PENDING_DNS' | 'ACTIVE'
 }
 
-export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { readonly replaceGuide: string } {
+export function createSandboxCustomDomainAdapter(opts?: { profile?: AppProfile }): CustomDomainAdapter & { readonly replaceGuide: string } {
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'customDomain', 'sandbox')
   const orgs = createTenantOrgTracker('cloudflare-domains')
   const requests = new Map<string, DomainSslRequest>()
 
@@ -511,6 +523,7 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
 
     async requestHostnameSsl(input: { tenantId: string; hostname: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const hostname = normalizeHostname(input.hostname)
       const txtRecordName = `_cf-custom-hostname.${hostname}`
       const txtRecordValue = `sandbox-verify-${sha256Hex(`${tid}:${hostname}`).slice(0, 24)}`

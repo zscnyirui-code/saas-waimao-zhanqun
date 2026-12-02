@@ -95,6 +95,7 @@ export interface MutableKybCase {
 export interface RegistrationResult {
   readonly tenant: TenantRecord
   readonly owner: MembershipRecord
+  /** 仅首次注册响应与新签发会话的重放响应携带；幂等快照从不保存原始令牌 */
   readonly sessionToken: string
   readonly sessionTokenHash: string
   readonly externalMappings: readonly ExternalTenantMapping[]
@@ -103,7 +104,10 @@ export interface RegistrationResult {
 export interface RegistrationSnapshot {
   readonly userId: string
   readonly tenantSlug: string
-  readonly result: RegistrationResult
+  /** 首次注册消费的 challenge 及其验证码摘要，用于识别“完全相同的请求重放” */
+  readonly challengeId: string
+  readonly codeDigest: string
+  readonly result: Omit<RegistrationResult, 'sessionToken'>
 }
 
 export interface TenancyStore {

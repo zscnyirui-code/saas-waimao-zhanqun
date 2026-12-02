@@ -1,6 +1,6 @@
 // A1 注册、登录、频控与步进重认证 + A2 组织成员、权限矩阵、所有权转让、询盘脱敏与支持代入 + CH-5 租户停用清除
 
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
 import type { AdminLocale, StaffRole, TenantContext } from '@platform/core'
 import {
   AppError,
@@ -73,6 +73,16 @@ function recordWindowHit(buckets: Map<string, number[]>, key: string, nowMs: num
   const list = buckets.get(key) ?? []
   list.push(nowMs)
   buckets.set(key, list)
+}
+
+function registrationCodeDigest(challengeId: string, code: string): string {
+  return createHash('sha256').update(`${challengeId.trim()}\0${code.trim()}`).digest('hex')
+}
+
+function timingSafeEqualHex(a: string, b: string): boolean {
+  const ba = Buffer.from(a, 'hex')
+  const bb = Buffer.from(b, 'hex')
+  return ba.length === bb.length && timingSafeEqual(ba, bb)
 }
 
 async function verifyOtpWithBruteForceGuard(store: TenancyStore, challengeId: string, code: string): Promise<string> {
@@ -182,13 +192,38 @@ export function createAuthAndOrgHandlers(store: TenancyStore): AuthAndOrgService
         throw new AppError('invalid_input', '租户 slug 格式无效，仅允许小写字母、数字与连字符')
       }
 
-      // A1-02 幂等重放：校验通过前先检查幂等快照，避免重复消费同一 OTP
+      // A1-02 幂等重放：任何重放都必须先证明持有有效验证码，快照不保存原始会话令牌
       const cached = store.registrationIdem.get(idempotencyKey)
       if (cached) {
         if (cached.userId !== userId || cached.tenantSlug !== rawSlug) {
           throw new AppError('idempotency_conflict', '相同 idempotencyKey 的注册参数不一致')
         }
-        return cached.result
+        const replayChallengeId = requireNonEmptyString(input.challengeId, 'challengeId')
+        const replayCode = requireNonEmptyString(input.code, 'code')
+        if (replayChallengeId === cached.challengeId) {
+          // 完全相同的请求（challenge 已被首次注册消费）：需验证码匹配，只返回不含令牌的结果
+          const failures = store.otpFailuresByChallenge.get(replayChallengeId) ?? 0
+          if (failures >= OTP_MAX_VERIFY_FAILURES) {
+            throw new AppError('rate_limited', '验证码连续验证失败次数过多，已触发限流保护')
+          }
+          if (!timingSafeEqualHex(registrationCodeDigest(replayChallengeId, replayCode), cached.codeDigest)) {
+            store.otpFailuresByChallenge.set(replayChallengeId, failures + 1)
+            throw new AppError('unauthenticated', '邮箱验证码无效或已过期')
+          }
+          return { ...cached.result } as RegistrationResult & { sessionToken: string }
+        }
+        const replayEmail = await verifyOtpWithBruteForceGuard(store, replayChallengeId, replayCode)
+        const existingOwner = store.membershipsById.get(cached.result.owner.id)
+        if (!existingOwner || existingOwner.email !== replayEmail) {
+          throw new AppError('forbidden', '验证码所属邮箱与注册所有者不一致')
+        }
+        const freshSession = await store.deps.auth.createSession({
+          tenantId: cached.result.tenant.id,
+          userId,
+          ttlSec: SESSION_TTL_SEC,
+        })
+        trackSession(store, cached.result.tenant.id, userId, freshSession.tokenHash)
+        return { ...cached.result, sessionToken: freshSession.token, sessionTokenHash: freshSession.tokenHash }
       }
 
       // 先验 OTP 再检查 slug 冲突，防止未验证用户枚举已占用 slug
@@ -255,10 +290,13 @@ export function createAuthAndOrgHandlers(store: TenancyStore): AuthAndOrgService
         sessionTokenHash: session.tokenHash,
         externalMappings: [...externalMappings],
       }
+      const { sessionToken: _issuedToken, ...snapshotResult } = result
       store.registrationIdem.set(idempotencyKey, {
         userId,
         tenantSlug: rawSlug,
-        result,
+        challengeId: input.challengeId,
+        codeDigest: registrationCodeDigest(input.challengeId, input.code),
+        result: snapshotResult,
       })
       return result
     },

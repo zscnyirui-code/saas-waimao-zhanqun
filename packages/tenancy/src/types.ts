@@ -153,6 +153,10 @@ export interface TenancyServiceDeps {
 export interface TenancyService {
   // A1 注册、OTP 验证登录、频控与步进重认证
   requestLoginOtp(input: { email: string; ip: string }): Promise<{ challengeId: string; codeForLocalDevOnly?: string }>
+  /**
+   * 注意：首次注册返回原始 sessionToken；幂等重放（已消费 challenge 的相同请求）运行时 sessionToken 为 undefined，
+   * 持新 OTP 合法重放则返回新签发令牌。类型保持 string 以兼容既有调用方，调用方须按上述语义判空。
+   */
   registerWithOtp(input: {
     challengeId: string
     code: string
@@ -161,7 +165,13 @@ export interface TenancyService {
     tenantSlug: string
     idempotencyKey: string
     ip?: string | null
-  }): Promise<{ tenant: TenantRecord; owner: MembershipRecord; sessionToken: string; sessionTokenHash: string; externalMappings: readonly ExternalTenantMapping[] }>
+  }): Promise<{
+    tenant: TenantRecord
+    owner: MembershipRecord
+    sessionToken: string
+    sessionTokenHash: string
+    externalMappings: readonly ExternalTenantMapping[]
+  }>
   loginWithOtp(input: {
     challengeId: string
     code: string

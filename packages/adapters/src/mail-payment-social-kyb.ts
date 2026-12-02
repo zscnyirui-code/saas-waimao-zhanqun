@@ -13,6 +13,7 @@ import {
   timingSafeHexEqual,
 } from './guards.ts'
 import type {
+  AppProfile,
   HostedPaymentSession,
   KybScreeningAdapter,
   MailSmsAdapter,
@@ -23,11 +24,11 @@ import type {
   SocialAggregatorAdapter,
   WebhookProcessResult,
 } from './types.ts'
-import type { AppProfile } from './types.ts'
 
 // ---------------------------------------------------------------- 3. MailSmsAdapter (sandbox)
 
-export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceGuide: string } {
+export function createSandboxMailAdapter(opts?: { profile?: AppProfile }): MailSmsAdapter & { readonly replaceGuide: string } {
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'mail', 'sandbox')
   const orgs = createTenantOrgTracker('ses-mail')
   const suppressions = new Map<string, Set<string>>()
   const inboxByTenant = new Map<string, OutboundMailMessage[]>()
@@ -175,10 +176,7 @@ const ALLOWED_PAYMENT_TRANSITIONS: Record<HostedPaymentSession['status'], readon
 
 const VALID_PAYMENT_STATUSES = new Set<HostedPaymentSession['status']>(['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'])
 
-export function createSandboxPaymentAdapter(
-  hmacKeyMaterial: string,
-  opts?: { profile?: AppProfile },
-): PaymentAdapter & { readonly replaceGuide: string } {
+export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { profile?: AppProfile }): PaymentAdapter & { readonly replaceGuide: string } {
   // R6：沙盒工厂自带档位守卫，production 下直接拒绝
   assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'payment', 'sandbox')
   const orgs = createTenantOrgTracker('hyperswitch')
@@ -440,7 +438,8 @@ export function createSandboxPaymentAdapter(
 
 // ---------------------------------------------------------------- 5. SocialAggregatorAdapter (bundle.social sandbox)
 
-export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readonly replaceGuide: string } {
+export function createSandboxSocialAdapter(opts?: { profile?: AppProfile }): SocialAggregatorAdapter & { readonly replaceGuide: string } {
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'social', 'sandbox')
   const orgs = createTenantOrgTracker('bundle-social')
   const postsById = new Map<string, PublishedSocialPost>()
   const postIdem = new Map<string, PublishedSocialPost>()
@@ -449,8 +448,7 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
     systemCode: 'bundle-social',
     impl: 'sandbox',
     sandbox: true,
-    replaceGuide:
-      '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
+    replaceGuide: '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -564,7 +562,8 @@ const SANCTIONED_COUNTRIES = new Set(['KP', 'IR', 'SY', 'CU', 'RU', 'BY'])
 // 排除马来西亚企业常见法定后缀 Sdn Bhd / Sdn. Bhd.，避免误判为 OFAC SDN 制裁名单
 const SANCTION_KEYWORD_RE = /\b(?:sanction(?:ed)?|ofac|sdn(?!\s*\.?\s*bhd\b)|restricted|embargo)\b/i
 
-export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly replaceGuide: string } {
+export function createSandboxKybAdapter(opts?: { profile?: AppProfile }): KybScreeningAdapter & { readonly replaceGuide: string } {
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'kyb', 'sandbox')
   const orgs = createTenantOrgTracker('kyb-screening')
   const screenings = new Map<string, { tenantId: string; screeningRef: string; sanctionHit: boolean }>()
 
@@ -572,8 +571,7 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
     systemCode: 'kyb-screening',
     impl: 'sandbox',
     sandbox: true,
-    replaceGuide:
-      '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
+    replaceGuide: '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }

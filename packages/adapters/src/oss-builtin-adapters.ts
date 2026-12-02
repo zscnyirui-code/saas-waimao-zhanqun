@@ -80,6 +80,7 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
 
     async issueTenantVirtualKey(input: { tenantId: string; monthlyBudgetMinor: number; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!Number.isFinite(input.monthlyBudgetMinor) || input.monthlyBudgetMinor < 0 || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '虚拟网关密钥预算或幂等键非法')
       }
@@ -105,6 +106,7 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       simulatePrimaryFailure?: boolean
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (input.dataLevel === 'RESTRICTED') {
         throw new AppError('forbidden', 'RESTRICTED 级别敏感载荷严禁进入外部大模型网关')
       }
@@ -344,6 +346,7 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.eventKey.trim() || !input.recipient.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '通知工作流参数不能为空')
       }
@@ -450,13 +453,9 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return false
     },
 
-    async openConversation(input: {
-      tenantId: string
-      channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'
-      buyerHandle: string
-      idempotencyKey: string
-    }) {
+    async openConversation(input: { tenantId: string; channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'; buyerHandle: string; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.buyerHandle.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '会话创建参数不能为空')
       }
@@ -478,14 +477,9 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return { conversationId, deduplicated: false }
     },
 
-    async appendMessage(input: {
-      tenantId: string
-      conversationId: string
-      sender: 'BUYER' | 'AI' | 'AGENT'
-      body: string
-      idempotencyKey: string
-    }) {
+    async appendMessage(input: { tenantId: string; conversationId: string; sender: 'BUYER' | 'AI' | 'AGENT'; body: string; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const conv = conversations.get(input.conversationId)
       if (!conv) {
         throw new AppError('not_found', `会话不存在: ${input.conversationId}`)
@@ -586,14 +580,9 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       return false
     },
 
-    async triggerTask(input: {
-      tenantId: string
-      workflowKey: string
-      payload: Record<string, unknown>
-      requiresApproval?: boolean
-      idempotencyKey: string
-    }) {
+    async triggerTask(input: { tenantId: string; workflowKey: string; payload: Record<string, unknown>; requiresApproval?: boolean; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.workflowKey.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', 'workflowKey 与 idempotencyKey 不能为空')
       }
@@ -616,6 +605,7 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
 
     async approveRun(input: { tenantId: string; runId: string; approvedByUserId: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.approvedByUserId.trim()) {
         throw new AppError('invalid_input', '审批人 ID 不能为空')
       }

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-02T22:59:03.396Z",
+  "files": [
+    {
+      "path": "packages/adapters/tests/fix-frz06-prereview-findings.test.ts",
+      "sha256": "77e07c7812053fb7a34371494758efb5fbc41545ac68dd08e189a9d388078f2f"
+    },
+    {
+      "path": "packages/tenancy/tests/fix-frz06-registration-replay.test.ts",
+      "sha256": "b044cb38ee2cdceffc0c1fc2f490e470b1dae53962403413bacbcb72a9490829"
+    }
+  ]
+}
