@@ -448,6 +448,7 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       if (conv.tenantId !== tid) {
         throw new AppError('forbidden', '禁止跨租户向其他商户会话写入消息')
       }
+      orgs.assertActive(tid)
       const idemKey = `${tid}\0${input.conversationId}\0${input.idempotencyKey}`
       const existing = msgIdem.get(idemKey)
       if (existing) {

@@ -75,6 +75,12 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       if (!normalized.includes('@')) {
         throw new AppError('invalid_input', '邮箱格式无效')
       }
+      // 同一邮箱签发新验证码时，此前未用的 challenge 全部作废（次数不能靠换 challenge 重置）
+      for (const prior of otpChallenges.values()) {
+        if (prior.email === normalized) {
+          prior.used = true
+        }
+      }
       const challengeId = randomUUID()
       const code = String(randomInt(100000, 1000000))
       otpChallenges.set(challengeId, {

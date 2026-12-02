@@ -228,27 +228,26 @@ export interface TenantOrgTracker {
 
 /** 各内置/沙盒适配器共用的租户组织映射追踪器 */
 export function createTenantOrgTracker(systemCode: string): TenantOrgTracker {
-  const orgs = new Map<string, { externalOrgId: string; suspended: boolean }>()
+  const orgs = new Map<string, { externalOrgId: string }>()
+  // 停用状态独立于开户记录：从未开户的租户也能被停用；purge 不解除，只有 provision 解除
+  const suspendedTenants = new Set<string>()
   return {
     provision(tenantId: string, _idempotencyKey: string): string {
       const tid = assertValidTenantId(tenantId)
+      suspendedTenants.delete(tid)
       const existing = orgs.get(tid)
       if (existing) {
-        existing.suspended = false
         return existing.externalOrgId
       }
       const externalOrgId = `${systemCode}-org-${tid}`
-      orgs.set(tid, { externalOrgId, suspended: false })
+      orgs.set(tid, { externalOrgId })
       return externalOrgId
     },
     suspend(tenantId: string): void {
-      const existing = orgs.get(assertValidTenantId(tenantId))
-      if (existing) {
-        existing.suspended = true
-      }
+      suspendedTenants.add(assertValidTenantId(tenantId))
     },
     assertActive(tenantId: string): void {
-      if (orgs.get(assertValidTenantId(tenantId))?.suspended) {
+      if (suspendedTenants.has(assertValidTenantId(tenantId))) {
         throw new AppError('forbidden', `租户已停用，拒绝对外副作用: ${tenantId.trim()}`)
       }
     },
