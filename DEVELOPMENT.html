@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：交叉评审 FRZ-06（Gemini 实现的 18 个适配器）——要求修改，FRZ-06 重开</h3>
+      <p><strong>为什么：</strong>FRZ-06 已标 passed，但按 J2-04 要由别家模型交叉评审才能完成；收款、登录、路由这些适配器是后面几十个模块的地基。</p>
+      <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/FRZ-06-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED：高 1 条（未传档位时默认 local、不读环境变量，线上可能退回沙盒和公开签名键），中 7 条（staging 允许沙盒与默认键、跨租户覆盖路由、超额退款、回调状态倒退、同单号覆盖、一键停用不生效、验证码不限次数），低 5 条。附 <a href="docs/engineering/reviews/frz-06/repro.mts">复现脚本</a>。FRZ-06 已退回，登记修复任务 FIX-FRZ-06。</p>
+      <p><strong>证据：</strong><code>TR-000154</code>（verify-review 通过，锁定测试无改动，适配器包 60/60）；复现脚本把 R1 到 R8 全部重现。<strong>未验证</strong>：低级里的三条是读代码推断，没写复现；没有改任何实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：应用骨架（FRZ-09）——后台本机登录到空首页、官网与运营台骨架、买家站点与渲染器本机启动；修好后台健康检查在真库上 503</h3>
       <p><strong>为什么：</strong>FRZ-09 是 50 多个模块任务的前置：各应用能启动，后台能登录到空首页，键盘可操作，中英文切换。测试服务器上后台健康检查因 <code>asTenant</code> 没带 actor 一直 503（协调方转来）。</p>
       <p><strong>做了什么：</strong><code>apps/admin</code> 加邮箱验证码两步登录（只在本机档位，经 <code>@platform/adapters</code> 的内置实现，令牌只存摘要、登出即失效、验证码不可重放、答错 5 次作废）、会话守卫、按 Figma D01/M01 的空首页（不放假数字）与导航占位页；健康检查与首页自检改用认证角色 <code>app_auth</code> 探库，不再依赖在册成员；Cookie 的 Secure 按代理的 <code>X-Forwarded-Proto</code> 决定。新增 <code>apps/www</code>、<code>apps/ops</code> 两个 Next.js 骨架（Cookie 名各不相同）。<code>apps/storefront-worker/src/serve.ts</code> 在本机起买家站点（演示数据），<code>apps/renderer/src/cli.ts</code> 把演示站点渲染到目录。Figma 新建空状态稿 D01b、M01b，对照记录见 <a href="docs/engineering/evidence/frz-09/README.md">evidence/frz-09</a>。</p>
