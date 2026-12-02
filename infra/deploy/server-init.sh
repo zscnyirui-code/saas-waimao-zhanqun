@@ -9,6 +9,8 @@ set -euo pipefail
 APP_USER="${APP_USER:-deploy}"
 BASE=/srv/waimao
 APP="$BASE/app"
+# 初始化内容的版本：改了本脚本里装的东西或 systemd 服务就加一。部署前会核对，对不上就提示重新运行 deploy-init
+INIT_VERSION=2
 say() { printf '\n== %s\n' "$*"; }
 
 [ "$(id -u)" = 0 ] || { echo "错误：要用 sudo 运行" >&2; exit 1; }
@@ -61,6 +63,7 @@ if [ ! -f /etc/systemd/logind.conf.d/10-waimao-keep-ipc.conf ]; then
   systemctl restart systemd-logind
 fi
 
+# node 可能是本脚本装的（/usr/local/bin），也可能是服务器上原有的（/usr/bin），所以服务经 PATH 找它
 say "systemd 服务：waimao-stack（数据库与迁移）、waimao-admin（商户后台）"
 cat >/etc/systemd/system/waimao-stack.service <<UNIT
 [Unit]
@@ -72,7 +75,7 @@ User=$APP_USER
 WorkingDirectory=$APP
 # STACK_ONLY 给一个不存在的应用名：服务栈只起数据库、跑迁移，应用由 waimao-admin 以生产构建方式运行
 Environment=STACK_ONLY=__database_only__ PORT=4000 LC_ALL=C.UTF-8 TZ=UTC
-ExecStart=/usr/local/bin/node tools/dev/stack.mjs
+ExecStart=/usr/bin/env node tools/dev/stack.mjs
 Restart=always
 RestartSec=5
 KillMode=mixed
@@ -91,7 +94,7 @@ Wants=waimao-stack.service
 User=$APP_USER
 WorkingDirectory=$APP
 Environment=LC_ALL=C.UTF-8 TZ=UTC
-ExecStart=/usr/local/bin/node infra/deploy/run-admin.mjs
+ExecStart=/usr/bin/env node infra/deploy/run-admin.mjs
 Restart=always
 RestartSec=5
 
@@ -145,6 +148,8 @@ nginx -t
 systemctl enable nginx >/dev/null 2>&1
 systemctl reload nginx || systemctl restart nginx
 
-date -u +%Y-%m-%dT%H:%M:%SZ >"$BASE/.initialized"
+command -v node >/dev/null && command -v npm >/dev/null || { echo "错误：PATH 里找不到 node 或 npm" >&2; exit 1; }
+systemctl reset-failed waimao-stack.service waimao-admin.service 2>/dev/null || true
+printf '%s\n' "$INIT_VERSION" >"$BASE/.initialized"
 chown "$APP_USER:$APP_USER" "$BASE/.initialized"
 say "初始化完成。下一次合并到 main（或手动运行 deploy 流程）就会部署。"
