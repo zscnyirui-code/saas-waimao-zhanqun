@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-02T23:02:57.516Z",
+  "files": [
+    {
+      "path": "packages/growth-ops/tests/fix-m-i6-review-findings.test.ts",
+      "sha256": "0a9b3181e2af9f3dff5262223c2da838b2db876a40772f4e44fe99ac69ae5122"
+    }
+  ]
+}
