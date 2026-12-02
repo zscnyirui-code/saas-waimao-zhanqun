@@ -13,12 +13,13 @@ import {
   SESSION_TTL_SEC,
   startEmailLogin,
 } from '@/server/auth'
+import { cookieSecure } from '@/server/profile'
 import type { LoginState } from './state'
 
 /** 验证码 10 分钟内有效，记着它的 Cookie 也只留 10 分钟 */
 const CHALLENGE_MAX_AGE_SEC = 10 * 60
 
-const cookieBase = () => ({ httpOnly: true, sameSite: 'lax' as const, path: '/', secure: process.env.NODE_ENV === 'production' })
+const cookieBase = async () => ({ httpOnly: true, sameSite: 'lax' as const, path: '/', secure: await cookieSecure() })
 
 /** 第一步：填邮箱，发验证码 */
 export async function requestCode(_prev: LoginState, formData: FormData): Promise<LoginState> {
@@ -28,7 +29,7 @@ export async function requestCode(_prev: LoginState, formData: FormData): Promis
   try {
     const { challengeId, devCode } = await startEmailLogin(email)
     const store = await cookies()
-    store.set(CHALLENGE_COOKIE, challengeId, { ...cookieBase(), maxAge: CHALLENGE_MAX_AGE_SEC })
+    store.set(CHALLENGE_COOKIE, challengeId, { ...(await cookieBase()), maxAge: CHALLENGE_MAX_AGE_SEC })
     return devCode ? { step: 'code', email, devCode } : { step: 'code', email }
   } catch (e) {
     if (e instanceof AppError && e.code === 'invalid_input') return { step: 'email', email, error: 'invalidEmail' }
@@ -48,7 +49,7 @@ export async function verifyCode(prev: LoginState, formData: FormData): Promise<
   if (!result) {
     return { step: 'code', ...(prev.email ? { email: prev.email } : {}), ...(prev.devCode ? { devCode: prev.devCode } : {}), error: 'invalidCode' }
   }
-  store.set(SESSION_COOKIE, result.token, { ...cookieBase(), maxAge: SESSION_TTL_SEC })
+  store.set(SESSION_COOKIE, result.token, { ...(await cookieBase()), maxAge: SESSION_TTL_SEC })
   store.delete(CHALLENGE_COOKIE)
   redirect('/')
 }

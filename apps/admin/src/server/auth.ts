@@ -9,6 +9,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { createBuiltinAuthAdapter } from '@platform/adapters/auth-storage-edge'
 import { AppError } from '@platform/core'
+import { isLocalProfile } from './profile'
 
 export const SESSION_COOKIE = 'admin_session'
 export const CHALLENGE_COOKIE = 'admin_login_challenge'
@@ -21,6 +22,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const MAX_EMAIL_LENGTH = 254
 /** 同一个验证码最多答错几次（本机骨架的最低防护；正式的限速在 M-A1 的 A1-11） */
 const MAX_CODE_ATTEMPTS = 5
+/** 计数表的上限：伪造的挑战号也会占一条，满了就丢掉最早的，进程内存不会被撑大 */
+const MAX_TRACKED_CHALLENGES = 10_000
 
 type BuiltinAuth = ReturnType<typeof createBuiltinAuthAdapter>
 
@@ -45,8 +48,7 @@ function state(): AuthState {
 const sha256Hex = (s: string): string => createHash('sha256').update(s).digest('hex')
 
 export function isLoginAvailable(): boolean {
-  const profile = process.env.APP_PROFILE
-  return profile === undefined || profile === '' || profile === 'local'
+  return isLocalProfile()
 }
 
 function assertAvailable(): void {
@@ -84,11 +86,14 @@ export async function completeEmailLogin(
   const s = state()
   const failed = s.failedAttempts.get(challengeId) ?? 0
   if (failed >= MAX_CODE_ATTEMPTS) return null
-  const verified = await s.adapter.verifyEmailOtp(challengeId, code)
-  if (!verified.verified || !verified.email) {
-    s.failedAttempts.set(challengeId, failed + 1)
-    return null
+  // 先记一次尝试再去核对：并发提交时每个请求都先占掉一次，不会因为“读旧值、await、写回”丢计数
+  if (!s.failedAttempts.has(challengeId) && s.failedAttempts.size >= MAX_TRACKED_CHALLENGES) {
+    const oldest = s.failedAttempts.keys().next().value
+    if (oldest !== undefined) s.failedAttempts.delete(oldest)
   }
+  s.failedAttempts.set(challengeId, failed + 1)
+  const verified = await s.adapter.verifyEmailOtp(challengeId, code)
+  if (!verified.verified || !verified.email) return null
   s.failedAttempts.delete(challengeId)
   const email = normalizeEmail(verified.email)
   const userId = localUserIdFor(email)

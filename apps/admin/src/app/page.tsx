@@ -10,10 +10,14 @@ import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
 
-async function databaseStatus(tenantId: string): Promise<{ ok: boolean; roles: readonly string[] }> {
+/**
+ * 数据库连通自检：经认证角色（app_auth）开一个空事务，不依赖在册成员。
+ * 本机登录进的是演示租户，库里没有对应成员；按成员会话（asTenant + MEMBER）探测在真实库上必然失败。
+ */
+async function databaseStatus(): Promise<{ ok: boolean; roles: readonly string[] }> {
   try {
     const db = await getDb()
-    await db.asTenant({ tenantId }, (tx) => tx.query('SELECT 1'))
+    await db.asAuth({}, (tx) => tx.query('SELECT 1'))
     return { ok: true, roles: db.roles }
   } catch (e) {
     console.error('[home] database check failed:', e instanceof Error ? e.message : e)
@@ -54,9 +58,9 @@ function Card({ labelledBy, className = '', children }: { labelledBy: string; cl
 }
 
 export default async function HomePage() {
-  const session = await requireSession()
+  await requireSession()
   const t = await getTranslations()
-  const status = await databaseStatus(session.tenantId)
+  const status = await databaseStatus()
 
   return (
     <AppShell current="/" title={t('home.title')}>
@@ -68,8 +72,12 @@ export default async function HomePage() {
 
       {/* 数据卡片：手机两列，桌面四列 */}
       <ul aria-label={t('nav.analytics')} className="grid grid-cols-2 gap-3 md:mt-6 md:grid-cols-4 md:gap-4">
-        {STATS.map((s) => (
-          <li key={s.key} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:p-5">
+        {STATS.map((s, i) => (
+          // 手机端只放前两张（与 Figma M01 一致），桌面端四张
+          <li
+            key={s.key}
+            className={`rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:block md:p-5 ${i >= 2 ? 'hidden' : ''}`}
+          >
             <div className="flex items-start justify-between gap-2">
               <span className="text-sm text-ink-muted">{t(`home.${s.key}`)}</span>
               <span aria-hidden="true" className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-control)] bg-brand-soft text-brand">
@@ -173,7 +181,7 @@ export default async function HomePage() {
             {status.roles.length ? status.roles.join(', ') : t('common.none')}
           </dd>
           <dt className="text-ink-muted">{t('status.profile')}</dt>
-          <dd className="mb-2 sm:mb-0">{process.env.APP_PROFILE ?? 'local'}</dd>
+          <dd className="mb-2 sm:mb-0">{process.env.APP_PROFILE || 'local'}</dd>
         </dl>
       </details>
     </AppShell>

@@ -6,7 +6,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compileStaticSiteRelease } from './compiler.ts'
 import { buildDemoCompileInput } from './demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from './extended-blocks.ts'
@@ -30,7 +30,7 @@ export async function renderDemoSite(outDir: string): Promise<{ outDir: string; 
 
 const invokedDirectly = process.argv[1] !== undefined && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 if (invokedDirectly) {
-  const out = process.argv[2] ?? path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../.data/renderer-demo')
+  const out = process.argv[2] ?? fileURLToPath(new URL('../../../.data/renderer-demo', import.meta.url))
   const res = await renderDemoSite(out)
   console.log(`演示站点已渲染：${res.files.length} 个文件 → ${res.outDir}`)
 }

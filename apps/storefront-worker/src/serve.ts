@@ -61,12 +61,17 @@ async function readBody(req: IncomingMessage): Promise<Uint8Array | undefined> {
 async function toFetchRequest(req: IncomingMessage, hostname: string): Promise<Request> {
   const headers = new Headers()
   for (const [key, value] of Object.entries(req.headers)) {
-    if (value === undefined || key.toLowerCase() === 'host') continue
+    const lower = key.toLowerCase()
+    // 来源地址类的头只认本机连接的真实地址（线上由 Cloudflare 覆盖），客户端自带的一律丢掉
+    if (value === undefined || lower === 'host' || lower.startsWith('cf-') || lower.startsWith('x-forwarded-') || lower === 'x-real-ip') continue
     for (const v of Array.isArray(value) ? value : [value]) headers.append(key, v)
   }
   headers.set('host', hostname)
+  if (req.socket.remoteAddress) headers.set('cf-connecting-ip', req.socket.remoteAddress)
   const body = await readBody(req)
-  return new Request(`https://${hostname}${req.url ?? '/'}`, { method: req.method ?? 'GET', headers, ...(body ? { body } : {}) })
+  // 只取路径与查询串；绝对形式的请求行（GET http://x/ HTTP/1.1）也落在演示站点上
+  const target = new URL(req.url ?? '/', `https://${hostname}`)
+  return new Request(`https://${hostname}${target.pathname}${target.search}`, { method: req.method ?? 'GET', headers, ...(body ? { body } : {}) })
 }
 
 async function writeFetchResponse(res: ServerResponse, response: Response): Promise<void> {
@@ -85,6 +90,7 @@ export async function startStorefrontDevServer(opts?: { port?: number; host?: st
       .then((request) => worker.fetch(request))
       .then((response) => writeFetchResponse(res, response))
       .catch((err: unknown) => {
+        console.error('[storefront-dev] request failed:', err instanceof Error ? err.message : err)
         const status = typeof err === 'object' && err !== null && 'status' in err && err.status === 413 ? 413 : 500
         if (!res.headersSent) {
           res.statusCode = status
