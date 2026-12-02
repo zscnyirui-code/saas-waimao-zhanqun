@@ -3267,13 +3267,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000244": {
+      "commit_requested": true,
+      "id": "CP-000244",
+      "note": "review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06",
+      "saved_at": "2026-12-02T23:25:59.131Z",
+      "seq": 3329,
+      "sha256": "9d78cf437eba460670e72349f38ecc98c325d06265dc243300f1133b4a1ee566",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 243,
-    "TR": 153
+    "CP": 244,
+    "TR": 154
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6040,7 +6052,7 @@
       }
     }
   },
-  "head": "1cd2f4984136abde319157bed2b2d98606f80551cf1e9f8caf12afc9c51f8311",
+  "head": "954b98b4fa508074d36fb4c516ba57e7f98a3b32f3ba9bc9cc0911d08b047a63",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20858,7 +20870,7 @@
     }
   },
   "schema": 1,
-  "seq": 3320,
+  "seq": 3330,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21693,6 +21705,22 @@
       "title": "工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并）",
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
+    "FIX-FRZ-06": {
+      "attempts": 0,
+      "created_at": "2026-12-02T23:25:16.106Z",
+      "deps": [
+        "XR-FRZ-06"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-FRZ-06",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-02T23:25:22.864Z"
+    },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
       "attempts": 1,
@@ -21926,7 +21954,7 @@
     },
     "FRZ-06": {
       "accept": "九个开源系统与各外部服务各有一个接口、一个可用实现；适配器契约测试通过",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-25T18:37:04.177Z",
       "deps": [
         "FRZ-04",
@@ -21938,9 +21966,9 @@
       ],
       "fps": [],
       "id": "FRZ-06",
-      "in_progress_since": "2026-12-01T20:41:43.702Z",
+      "in_progress_since": "2026-12-02T23:25:16.227Z",
       "kind": "freeze",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "module": "J5",
       "notes": [
         {
@@ -21959,11 +21987,11 @@
           "ts": "2026-12-01T21:04:09.346Z"
         }
       ],
-      "passed_at": "2026-12-01T20:53:51.392Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-FRZ-06 修完交叉评审发现后再回到 passed",
       "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架",
-      "updated_at": "2026-12-01T21:04:09.346Z"
+      "updated_at": "2026-12-02T23:25:22.603Z"
     },
     "FRZ-07": {
       "accept": "每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项",
@@ -22229,9 +22257,9 @@
         }
       ],
       "priority": "P0",
-      "status": "ready",
+      "status": "pending",
       "title": "模块 A1 注册与登录（R1，15 个功能点）",
-      "updated_at": "2026-12-02T22:51:37.205Z"
+      "updated_at": "2026-12-02T23:25:16.227Z"
     },
     "M-A2": {
       "accept": "docs/spec/modules/ 里 A2 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -24422,9 +24450,9 @@
       "module": "I7",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "pending",
       "title": "模块 I7 平台官网与获客（R1，4 个功能点）",
-      "updated_at": "2026-12-02T22:51:37.205Z"
+      "updated_at": "2026-12-02T23:25:16.227Z"
     },
     "M-J1": {
       "accept": "docs/spec/modules/ 里 J1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -25754,20 +25782,33 @@
     },
     "XR-FRZ-06": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000244",
+      "completed_at": "2026-12-02T23:25:59.438Z",
       "created_at": "2026-12-01T20:54:46.791Z",
       "deps": [
         "FRZ-06"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000154"
+      ],
       "fps": [],
       "id": "XR-FRZ-06",
+      "in_progress_since": "2026-12-02T23:21:27.084Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成：CHANGES_REQUESTED（高1 中7 低5），报告 docs/engineering/reviews/FRZ-06-cross-review.md，复现 docs/engineering/reviews/frz-06/repro.mts；FRZ-06 退回为阻塞，修复任务 FIX-FRZ-06。",
+          "ts": "2026-12-02T23:25:34.837Z"
+        }
+      ],
+      "passed_at": "2026-12-02T23:25:22.864Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现",
-      "updated_at": "2026-12-01T20:54:46.791Z"
+      "updated_at": "2026-12-02T23:25:59.438Z"
     },
     "XR-FRZ-07": {
       "accept": "非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review",
@@ -28298,6 +28339,22 @@
       "started_at": "2026-12-02T22:49:55.066Z",
       "suite": "frz09-apps",
       "task": "FRZ-09",
+      "worktree": "."
+    },
+    "TR-000154": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-06-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz06-full-contract-tests.json && pnpm --filter @platform/adapters exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1341,
+      "exit_code": 0,
+      "git_head": "73f4e98dfde7e5fbc79e859d62533bcfd55c7a72",
+      "id": "TR-000154",
+      "log": "evidence/TR-000154.log",
+      "recorded_at": "2026-12-02T23:25:15.978Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:25:14.591Z",
+      "suite": "xr-frz06-review",
+      "task": "XR-FRZ-06",
       "worktree": "."
     }
   }

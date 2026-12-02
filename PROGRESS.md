@@ -7,11 +7,11 @@
 
 | 状态 | 任务数 |
 |---|---|
-| 等待依赖 | 59 |
-| 就绪 | 13 |
-| 外部阻塞 | 2 |
-| 已通过 | 10 |
-| 已完成 | 61 |
+| 等待依赖 | 61 |
+| 就绪 | 11 |
+| 外部阻塞 | 3 |
+| 已通过 | 9 |
+| 已完成 | 62 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 129。
 
@@ -19,6 +19,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000244 | 2026-12-02T23:25:59.131Z | manual |  | review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06 |
 | CP-000243 | 2026-12-02T22:56:48.643Z | manual |  | feat(FRZ-09): 应用骨架——后台本机登录与空首页、官网与运营台骨架、买家站点与渲染器本机启动；健康检查改 app_auth 探库 |
 | CP-000242 | 2026-12-02T22:10:03.451Z | manual |  | feat(ENG-17): 工位自驱 PR 策略检查认 agents-auto 标记，绑定工位身份并保护锁定清单 |
 | CP-000241 | 2026-12-02T17:13:05.528Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -28,12 +29,12 @@
 | CP-000237 | 2026-12-02T11:44:43.323Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000236 | 2026-12-02T07:40:28.879Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000235 | 2026-12-02T07:39:50.244Z | manual |  | feat(M-J3,ENG-05,M-J4): 落地九层测试门禁与跨九系统隔离、补跑本机 PG18.7 全量72迁移与强杀恢复演练、落地四套环境与真库功能开关及金丝雀回滚并通过 78/78 验收 |
-| CP-000234 | 2026-12-02T07:36:14.710Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000154 | 2026-12-02T23:25:15.978Z | XR-FRZ-06 | xr-frz06-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-06-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz06-full-contract-tests.json && pnpm --filter @platform/adapters exec vitest run" |
 | TR-000153 | 2026-12-02T22:50:04.105Z | FRZ-09 | frz09-apps | pass | sh -c "cd apps/admin && pnpm exec vitest run && cd ../www && pnpm exec vitest run && cd ../ops && pnpm exec vitest run && cd ../storefront-worker && pnpm exec vitest run && cd ../renderer && pnpm exec vitest run && cd ../../packages/i18n && pnpm exec vitest run && cd ../.. && for f in .eng/test-locks/locks-frz09-*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done" |
 | TR-000152 | 2026-12-02T22:09:41.414Z | ENG-17 | acceptance | pass | node --test tools/eng/tests/eng17-auto-pr.test.mjs tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs |
 | TR-000151 | 2026-12-02T16:57:15.730Z | FRZ-07 | selfhosted-9-systems | pass | sh -c "pnpm --filter @platform/oss-governance test && node tools/accept/drill-selfhosted.mjs --verify-report infra/selfhosted/verification-report.json" |
@@ -43,5 +44,4 @@
 | TR-000147 | 2026-12-01T22:08:03.053Z | M-I6 | growth-ops | pass | pnpm --filter @platform/growth-ops run test |
 | TR-000146 | 2026-12-01T22:03:45.738Z | M-J5 | oss-governance | pass | pnpm --filter @platform/oss-governance run test |
 | TR-000145 | 2026-12-01T20:58:25.167Z | FRZ-06 | adapters | pass | pnpm --filter @platform/adapters run test |
-| TR-000144 | 2026-12-01T20:53:51.229Z | FRZ-06 | adapters | pass | pnpm --filter @platform/adapters run test |
 <!-- eng:auto:end -->
