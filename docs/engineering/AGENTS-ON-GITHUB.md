@@ -245,6 +245,33 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
   3. 每个在 `lockedPaths` 里的 `path`（含 `previous`）→ 一条问题（含路径）。
   同一个路径同一条规则只出一条；按规则顺序，同一规则内按 `files` 顺序（同一个文件先 `path` 后 `previous`）。
 
+### 3.15 工位自驱 PR：`parseAutoMarker(body)`、`formatAutoMarker(m)`、`autoProblems({ marker, headRef, files, lockedPaths, lockManifests, roster, author, sameRepo })`
+
+2026-12-02 项目里在决策卡选定“全部自动合并”（所有者批准合并本节对应的 PR 即表示同意）：成员的 Claude 定时任务自己从 `eng next` 领任务、开 PR，策略检查与 CI 全绿后由工位自己合并，
+不再要所有者贴 `agents:manual`，也不经 Issue 分派（ENG-17）。这类 PR 在说明里写**自驱标记**，恰好一行：
+`<!-- agents-auto {"task":"FRZ-09","worker":"residential-agent"} -->`。
+
+- `formatAutoMarker(m)` → 一行字符串 `<!-- agents-auto <JSON> -->`，JSON 只含 `task, worker`（按这个顺序）。
+- `parseAutoMarker(body)` → `{ task, worker }` 或 `null`。以下任一情况返回 `null`：`body` 不是字符串；长度超过 65536；
+  标记出现次数不是恰好 1；JSON 解析失败或不是普通对象；`task` 不合任务编号格式；`worker` 不合工位名格式。多余字段忽略。
+  `parseAutoMarker(formatAutoMarker(m))` 读回同样的 `task`、`worker`。
+- `autoProblems(...)` 返回问题列表（字符串数组，空 = 通过）。`marker` 是 `parseAutoMarker` 的结果；`files`、`lockedPaths` 同 3.5；`lockManifests` 是基线里已有的锁定清单路径（`.eng/test-locks/*.json`，缺省 `[]`）；
+  `roster` 是 `workers.json` 的内容；`author` 是开 PR 的 GitHub 登录名；`sameRepo` 是 PR 的分支是否就在本仓库里（不是 fork）。
+  1. `marker` 为 `null` → 只返回一条问题，其余不查。
+  2. `headRef` 不以 `claude/` 或 `agent/` 开头 → 一条问题。
+  3. `marker.worker` 不是名单里 `kind` 为 `claude-routine` 的工位（`roster` 缺失、`workers` 不是数组、名字不合格式、没有非空 `families` 数组的工位都算不在名单里）→ 一条问题（含工位名）。
+  4. `author` 不是字符串，或转成小写后不等于 `marker.worker` → 一条问题（工位名就是成员的 GitHub 登录名，别人不能冒用）。
+  5. `sameRepo` 不是 `true` → 一条问题（fork 来的 PR 不算自驱 PR）。
+  6. 文件数为 0 → 一条问题。
+  7. 每个在 `lockedPaths` 里的 `path`（含 `renamed` 的 `previous`）→ 一条问题（含路径）：锁定的测试谁都不能改，自驱 PR 也不例外。
+     同一个路径只出一条，按 `files` 的顺序（同一个文件先 `path` 后 `previous`）。
+  8. 每个在 `lockManifests` 里的 `path`（含 `renamed` 的 `previous`）→ 一条问题（含路径）：基线里已有的锁定清单不能改、删、改名（否则先删清单再改测试就绕过了第 7 条）；
+     新增清单（路径不在 `lockManifests` 里）可以。去重与顺序同第 7 条；第 7 条的问题全部排在第 8 条之前。
+  - 顺序：按上面规则的顺序。除此之外不限制路径：`.eng/`、`.github/`、`tools/`、代理配置等都可以改（这是“全部自动合并”的含义）。
+- 策略检查（`cli.mjs policy`）里的接法：说明里没有 `agents-pr` 字样、但有 `agents-auto` 字样的 PR 走这一条（先过 3.13，再过 3.15，不再过 3.14）；
+  两种字样都有的按流水线 PR 查。`AGENTS_STOP=1` 时自驱 PR 一律不通过。
+  改仓库变量不会重跑已经通过的检查，所以工位在合并前那一刻还要再看一次有没有开着的 `agents:stop` Issue，并且合并时带上检查过的 head 提交（`sha`）。
+
 ## 4. 安全要点
 
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
