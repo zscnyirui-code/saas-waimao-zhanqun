@@ -13,7 +13,11 @@ interface OtpChallenge {
   readonly codeHash: string
   readonly expiresAtMs: number
   used: boolean
+  failedAttempts: number
 }
+
+/** 同一 challenge 答错达到该次数即作废 */
+const MAX_OTP_FAILED_ATTEMPTS = 5
 
 interface StoredSession {
   readonly sessionId: string
@@ -37,12 +41,14 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
       await this.revokeTenantSessions(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       const revoked = await this.revokeTenantSessions(tenantId)
       const orgRemoved = orgs.purge(tenantId)
       return {
@@ -51,7 +57,8 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -75,6 +82,7 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
         codeHash: sha256Hex(code),
         expiresAtMs: Date.now() + 10 * 60 * 1000,
         used: false,
+        failedAttempts: 0,
       })
       return profile === 'local' ? { challengeId, codeForLocalDevOnly: code } : { challengeId }
     },
@@ -86,6 +94,10 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       }
       const matched = timingSafeHexEqual(record.codeHash, sha256Hex(code.trim()))
       if (!matched) {
+        record.failedAttempts += 1
+        if (record.failedAttempts >= MAX_OTP_FAILED_ATTEMPTS) {
+          record.used = true
+        }
         return { verified: false }
       }
       record.used = true
@@ -94,6 +106,7 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
 
     async createSession(input: { tenantId: string; userId: string; ttlSec: number }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const uid = input.userId.trim()
       if (!uid || !Number.isFinite(input.ttlSec) || input.ttlSec <= 0) {
         throw new AppError('invalid_input', '会话创建参数非法')
@@ -123,7 +136,8 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       return { tenantId: session.tenantId, userId: session.userId }
     },
 
-    async revokeTenantSessions(tenantId: string) {
+    async revokeTenantSessions(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let count = 0
       for (const [hash, session] of sessions.entries()) {
         if (session.tenantId === tenantId) {
@@ -157,11 +171,13 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [key, entry] of objects.entries()) {
         if (entry.meta.tenantId === tenantId) {
@@ -175,7 +191,8 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -189,6 +206,7 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
 
     async putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta> {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const safePath = assertSafeStoragePath(input.path)
       const bytes = typeof input.body === 'string' ? new TextEncoder().encode(input.body) : new Uint8Array(input.body)
       const key = `${tid}/${safePath}`
@@ -290,11 +308,13 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [host, pointer] of routes.entries()) {
         if (pointer.tenantId === tenantId) {
@@ -308,7 +328,8 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -322,7 +343,12 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
 
     async putRoute(pointer: EdgeRoutePointer) {
       const tid = assertValidTenantId(pointer.tenantId)
+      orgs.assertActive(tid)
       const hostname = normalizeHostname(pointer.hostname)
+      const existing = routes.get(hostname)
+      if (existing && existing.tenantId !== tid) {
+        throw new AppError('forbidden', '主机名已归属其他租户，禁止跨租户覆盖边缘路由指针')
+      }
       routes.set(hostname, {
         hostname,
         tenantId: tid,
@@ -414,11 +440,13 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [key, req] of requests.entries()) {
         if (req.tenantId === tenantId) {
@@ -432,7 +460,8 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -446,6 +475,7 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
 
     async requestHostnameSsl(input: { tenantId: string; hostname: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const hostname = normalizeHostname(input.hostname)
       const txtRecordName = `_cf-custom-hostname.${hostname}`
       const txtRecordValue = `sandbox-verify-${sha256Hex(`${tid}:${hostname}`).slice(0, 24)}`
