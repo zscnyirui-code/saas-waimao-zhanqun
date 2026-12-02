@@ -542,6 +542,9 @@ importers:
       '@platform/guards':
         specifier: workspace:*
         version: link:../guards
+      '@platform/migration-auditor':
+        specifier: workspace:*
+        version: link:../migration-auditor
       '@platform/marketing-funnel':
         specifier: workspace:*
         version: link:../marketing-funnel

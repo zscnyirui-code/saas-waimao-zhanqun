@@ -13,7 +13,11 @@ interface OtpChallenge {
   readonly codeHash: string
   readonly expiresAtMs: number
   used: boolean
+  failedAttempts: number
 }
+
+/** R5：同一 challenge 连续错误达到此次数后锁定 */
+const MAX_OTP_FAILED_ATTEMPTS = 5
 
 interface StoredSession {
   readonly sessionId: string
@@ -40,6 +44,20 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
       await this.revokeTenantSessions(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const sess of sessions.values()) {
+        if (sess.tenantId === tenantId) {
+          records.push({ kind: 'session', sessionId: sess.sessionId, userId: sess.userId, expiresAtMs: sess.expiresAtMs })
+        }
+      }
+      return { systemCode: 'logto', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -75,6 +93,7 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
         codeHash: sha256Hex(code),
         expiresAtMs: Date.now() + 10 * 60 * 1000,
         used: false,
+        failedAttempts: 0,
       })
       return profile === 'local' ? { challengeId, codeForLocalDevOnly: code } : { challengeId }
     },
@@ -84,8 +103,12 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       if (!record || record.used || Date.now() > record.expiresAtMs) {
         return { verified: false }
       }
+      if (record.failedAttempts >= MAX_OTP_FAILED_ATTEMPTS) {
+        return { verified: false }
+      }
       const matched = timingSafeHexEqual(record.codeHash, sha256Hex(code.trim()))
       if (!matched) {
+        record.failedAttempts += 1
         return { verified: false }
       }
       record.used = true
@@ -94,6 +117,7 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
 
     async createSession(input: { tenantId: string; userId: string; ttlSec: number }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const uid = input.userId.trim()
       if (!uid || !Number.isFinite(input.ttlSec) || input.ttlSec <= 0) {
         throw new AppError('invalid_input', '会话创建参数非法')
@@ -108,10 +132,11 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
         userId: uid,
         expiresAtMs: Date.now() + Math.floor(input.ttlSec * 1000),
       })
-      return { sessionId, tokenHash }
+      return { sessionId, token: rawToken, tokenHash }
     },
 
-    async verifySession(tokenHash: string) {
+    async verifySession(token: string) {
+      const tokenHash = sha256Hex(token)
       const session = sessions.get(tokenHash)
       if (!session) {
         return null
@@ -159,6 +184,18 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const entry of objects.values()) {
+        if (entry.meta.tenantId === tenantId) records.push({ kind: 'object', ...entry.meta })
+      }
+      return { systemCode: 'cloudflare-r2', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -294,6 +331,18 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       orgs.suspend(tenantId)
     },
 
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const pointer of routes.values()) {
+        if (pointer.tenantId === tenantId) records.push({ kind: 'route', ...pointer })
+      }
+      return { systemCode: 'cloudflare-kv', records }
+    },
+
     async purgeTenantData(tenantId: string) {
       let deletedCount = orgs.purge(tenantId)
       for (const [host, pointer] of routes.entries()) {
@@ -323,6 +372,10 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
     async putRoute(pointer: EdgeRoutePointer) {
       const tid = assertValidTenantId(pointer.tenantId)
       const hostname = normalizeHostname(pointer.hostname)
+      const current = routes.get(hostname)
+      if (current && current.tenantId !== tid) {
+        throw new AppError('forbidden', '禁止跨租户覆盖边缘路由指针')
+      }
       routes.set(hostname, {
         hostname,
         tenantId: tid,
@@ -416,6 +469,18 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const req of requests.values()) {
+        if (req.tenantId === tenantId) records.push({ kind: 'hostname_ssl_request', ...req })
+      }
+      return { systemCode: 'cloudflare-domains', records }
     },
 
     async purgeTenantData(tenantId: string) {

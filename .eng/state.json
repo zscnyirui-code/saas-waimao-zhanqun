@@ -6005,7 +6005,7 @@
       }
     }
   },
-  "head": "550f69d6fb61355b78c5d4abfbfcd695ecf1af7378d4412ef4a50547978f8cb3",
+  "head": "4815c805b79eed07f34958f1573304ed4c824bc7cb9e85731d5d97aa9841ab52",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20823,7 +20823,7 @@
     }
   },
   "schema": 1,
-  "seq": 3365,
+  "seq": 3368,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21678,19 +21678,21 @@
     },
     "FIX-FRZ-06": {
       "accept": "按 docs/engineering/reviews/FRZ-06-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 FRZ-06 重新留证据，登记新的 XR 由非修复方评审",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T22:45:17.374Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "FIX-FRZ-06",
+      "in_progress_since": "2026-12-02T22:46:24.336Z",
       "kind": "fix",
       "notes": [],
       "parent": "FRZ-06",
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 FRZ-06 交叉评审发现（1 高 7 中）",
-      "updated_at": "2026-12-02T22:45:17.374Z"
+      "updated_at": "2026-12-02T22:46:24.336Z"
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 FRZ-07 重新留证据，登记新的 XR 由非修复方评审",
@@ -21742,35 +21744,39 @@
     },
     "FIX-M-J4": {
       "accept": "按 docs/engineering/reviews/M-J4-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J4 重新留证据，登记新的 XR 由非修复方评审",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T22:45:18.371Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J4",
+      "in_progress_since": "2026-12-02T22:50:51.547Z",
       "kind": "fix",
       "notes": [],
       "parent": "M-J4",
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J4 交叉评审发现（5 中）",
-      "updated_at": "2026-12-02T22:45:18.371Z"
+      "updated_at": "2026-12-02T22:50:51.547Z"
     },
     "FIX-M-J5": {
       "accept": "按 docs/engineering/reviews/M-J5-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J5 重新留证据，登记新的 XR 由非修复方评审",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T22:45:18.883Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J5",
+      "in_progress_since": "2026-12-02T22:46:24.449Z",
       "kind": "fix",
       "notes": [],
       "parent": "M-J5",
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J5 交叉评审发现（1 高 5 中）",
-      "updated_at": "2026-12-02T22:45:18.883Z"
+      "updated_at": "2026-12-02T22:46:24.449Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",

@@ -2,7 +2,16 @@
 // 社媒聚合沙盒（bundle.social）与企业验证筛查沙盒（KYB）实现。
 
 import { AppError } from '@platform/core'
-import { assertNoCardholderData, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import {
+  assertNoCardholderData,
+  assertSandboxAllowed,
+  assertValidTenantId,
+  createTenantOrgTracker,
+  hmacSha256Hex,
+  resolveAppProfile,
+  sha256Hex,
+  timingSafeHexEqual,
+} from './guards.ts'
 import type {
   HostedPaymentSession,
   KybScreeningAdapter,
@@ -14,6 +23,7 @@ import type {
   SocialAggregatorAdapter,
   WebhookProcessResult,
 } from './types.ts'
+import type { AppProfile } from './types.ts'
 
 // ---------------------------------------------------------------- 3. MailSmsAdapter (sandbox)
 
@@ -36,6 +46,20 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      return {
+        systemCode: 'ses-mail',
+        records: [
+          ...(inboxByTenant.get(tenantId) ?? []).map((m) => ({ kind: 'mail', ...m })),
+          ...[...(suppressions.get(tenantId) ?? [])].map((email) => ({ kind: 'suppression', email })),
+        ] as readonly unknown[],
+      }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -88,6 +112,7 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
 
     async sendMail(input: { tenantId: string; to: string; subject: string; bodyText: string; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const normalizedTo = input.to.trim().toLowerCase()
       if (!normalizedTo || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '收件人与 idempotencyKey 不能为空')
@@ -141,14 +166,27 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
 
 // ---------------------------------------------------------------- 4. PaymentAdapter (Hyperswitch/Airwallex sandbox)
 
+const ALLOWED_PAYMENT_TRANSITIONS: Record<HostedPaymentSession['status'], readonly HostedPaymentSession['status'][]> = {
+  PENDING: ['SUCCEEDED', 'FAILED'],
+  SUCCEEDED: ['REFUNDED'],
+  FAILED: [],
+  REFUNDED: [],
+}
+
 const VALID_PAYMENT_STATUSES = new Set<HostedPaymentSession['status']>(['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'])
 
-export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAdapter & { readonly replaceGuide: string } {
+export function createSandboxPaymentAdapter(
+  hmacKeyMaterial: string,
+  opts?: { profile?: AppProfile },
+): PaymentAdapter & { readonly replaceGuide: string } {
+  // R6：沙盒工厂自带档位守卫，production 下直接拒绝
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'payment', 'sandbox')
   const orgs = createTenantOrgTracker('hyperswitch')
   const sessions = new Map<string, HostedPaymentSession>()
   const checkoutIdem = new Map<string, string>()
   const webhookEvents = new Map<string, WebhookProcessResult>()
   const refundIdem = new Map<string, { refundId: string; status: 'REFUNDED'; sandbox: boolean }>()
+  const refundedMinor = new Map<string, number>()
 
   const sessionKey = (tenantId: string, requestId: string): string => `${tenantId}\0${requestId}`
 
@@ -165,6 +203,21 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const prefix = `${tenantId}\0`
+      const records: unknown[] = []
+      for (const [k, session] of sessions.entries()) {
+        if (k.startsWith(prefix)) {
+          records.push({ kind: 'payment_session', ...session, refundedMinor: refundedMinor.get(k) ?? 0 })
+        }
+      }
+      return { systemCode: 'hyperswitch', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -189,6 +242,11 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       for (const k of [...refundIdem.keys()]) {
         if (k.startsWith(prefix)) {
           refundIdem.delete(k)
+        }
+      }
+      for (const k of [...refundedMinor.keys()]) {
+        if (k.startsWith(prefix)) {
+          refundedMinor.delete(k)
         }
       }
       return {
@@ -222,6 +280,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       // 原则四：先拦截任何卡号/CVV 字段或疑似 PAN
       assertNoCardholderData(input)
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.requestId.trim() || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0 || !input.currency.trim()) {
         throw new AppError('validation_failed', '托管结账参数无效')
       }
@@ -236,6 +295,10 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       }
 
       const sKey = sessionKey(tid, input.requestId)
+      // R2：同一 requestId 换幂等键不得覆盖原支付单
+      if (sessions.has(sKey)) {
+        throw new AppError('idempotency_conflict', `支付单 ${input.requestId} 已存在，不得以新的幂等键覆盖`, { requestId: input.requestId })
+      }
       const session: HostedPaymentSession = {
         requestId: input.requestId,
         tenantId: tid,
@@ -300,17 +363,24 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
         throw new AppError('not_found', `未找到租户 ${tenantId} 的支付单 ${requestId}`)
       }
 
-      sessions.set(sKey, {
-        ...session,
-        status: nextStatus,
-      })
+      // R2：状态单调，PENDING→SUCCEEDED/FAILED→REFUNDED，倒退或越级的回调只记录、不改状态
+      const transitionAllowed = nextStatus !== session.status && ALLOWED_PAYMENT_TRANSITIONS[session.status].includes(nextStatus)
+      if (transitionAllowed) {
+        sessions.set(sKey, {
+          ...session,
+          status: nextStatus,
+        })
+        if (nextStatus === 'REFUNDED') {
+          refundedMinor.set(sKey, session.amountMinor)
+        }
+      }
 
       const result: WebhookProcessResult = {
-        accepted: true,
+        accepted: transitionAllowed || nextStatus === session.status,
         deduplicated: false,
         tenantId,
         requestId,
-        nextStatus,
+        nextStatus: transitionAllowed ? nextStatus : session.status,
         sandbox: true,
       }
       webhookEvents.set(dedupKey, result)
@@ -334,22 +404,30 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       if (!session) {
         throw new AppError('not_found', `未找到租户 ${tid} 的支付单 ${input.requestId}`)
       }
-      if (input.amountMinor > session.amountMinor) {
-        throw new AppError('validation_failed', '退款金额不能超过原收款金额')
-      }
-      if (session.status !== 'SUCCEEDED' && session.status !== 'REFUNDED') {
+      if (session.status !== 'SUCCEEDED') {
         throw new AppError('invalid_state', `当前支付状态 ${session.status} 不允许退款`)
       }
+      const alreadyRefunded = refundedMinor.get(sKey) ?? 0
+      if (alreadyRefunded + input.amountMinor > session.amountMinor) {
+        throw new AppError('validation_failed', '累计退款金额不能超过原收款金额', {
+          refundedMinor: alreadyRefunded,
+          amountMinor: session.amountMinor,
+        })
+      }
+      const totalRefunded = alreadyRefunded + input.amountMinor
+      refundedMinor.set(sKey, totalRefunded)
 
       const refundResult = {
         refundId: `sbx-ref-${sha256Hex(`${tid}:${input.requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
         status: 'REFUNDED' as const,
         sandbox: true,
       }
-      sessions.set(sKey, {
-        ...session,
-        status: 'REFUNDED',
-      })
+      if (totalRefunded === session.amountMinor) {
+        sessions.set(sKey, {
+          ...session,
+          status: 'REFUNDED',
+        })
+      }
       refundIdem.set(rKey, refundResult)
       return refundResult
     },
@@ -380,6 +458,20 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const post of postsById.values()) {
+        if (post.tenantId === tenantId) {
+          records.push({ kind: 'social_post', ...post })
+        }
+      }
+      return { systemCode: 'bundle-social', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -416,6 +508,7 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
 
     async publishPost(input: { tenantId: string; platform: string; text: string; delivery?: 'PUBLISHED' | 'TIKTOK_DRAFT_BOX'; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const platform = input.platform.trim().toLowerCase()
       if (!platform || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '发帖平台与 idempotencyKey 不能为空')
@@ -488,6 +581,20 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const entry of screenings.values()) {
+        if (entry.tenantId === tenantId) {
+          records.push({ kind: 'kyb_screening', ...entry })
+        }
+      }
+      return { systemCode: 'kyb-screening', records }
     },
 
     async purgeTenantData(tenantId: string) {

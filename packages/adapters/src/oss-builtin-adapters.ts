@@ -37,6 +37,19 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       orgs.suspend(tenantId)
     },
 
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const rec of vkeysByIdem.values()) {
+        if (rec.tenantId === tenantId) records.push({ kind: 'virtual_key', ...rec })
+      }
+      for (const call of callsByTenant.get(tenantId) ?? []) records.push({ kind: 'model_call', ...call })
+      return { systemCode: 'litellm', records }
+    },
+
     async purgeTenantData(tenantId: string) {
       let deletedCount = orgs.purge(tenantId)
       const calls = callsByTenant.get(tenantId)
@@ -144,6 +157,30 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      const balance = balances.get(tenantId)
+      if (balance !== undefined) records.push({ kind: 'balance', balanceMicros: balance.toString() })
+      for (const rec of creditIdem.values()) {
+        if (rec.tenantId === tenantId) records.push({ kind: 'credit', amountMicros: rec.amountMicros.toString() })
+      }
+      for (const rec of usageIdem.values()) {
+        if (rec.tenantId === tenantId) {
+          records.push({
+            kind: 'usage',
+            chargeId: rec.chargeId,
+            costMicros: rec.costMicros.toString(),
+            remainingMicros: rec.remainingMicros.toString(),
+          })
+        }
+      }
+      return { systemCode: 'lago', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -258,6 +295,17 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       orgs.suspend(tenantId)
     },
 
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      if (quietHoursByTenant.has(tenantId)) records.push({ kind: 'quiet_hours', enabled: quietHoursByTenant.get(tenantId) })
+      for (const d of deliveriesByTenant.get(tenantId) ?? []) records.push({ kind: 'delivery', ...d })
+      return { systemCode: 'novu', records }
+    },
+
     async purgeTenantData(tenantId: string) {
       let deletedCount = orgs.purge(tenantId)
       if (quietHoursByTenant.delete(tenantId)) deletedCount += 1
@@ -359,6 +407,18 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const c of conversations.values()) {
+        if (c.tenantId === tenantId) records.push({ kind: 'conversation', ...c, messageIds: [...c.messageIds] })
+      }
+      return { systemCode: 'chatwoot', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -488,6 +548,18 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       orgs.suspend(tenantId)
     },
 
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const run of runsById.values()) {
+        if (run.tenantId === tenantId) records.push({ kind: 'workflow_run', ...run })
+      }
+      return { systemCode: 'triggerdev', records }
+    },
+
     async purgeTenantData(tenantId: string) {
       let deletedCount = orgs.purge(tenantId)
       for (const [rid, run] of [...runsById.entries()]) {
@@ -592,6 +664,20 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       orgs.suspend(tenantId)
     },
 
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const bucket of eventsByTenantSite.values()) {
+        if (bucket.tenantId === tenantId) {
+          records.push({ kind: 'site_stats', siteId: bucket.siteId, pageViews: bucket.pageViews, uniqueVisitors: bucket.visitors.size })
+        }
+      }
+      return { systemCode: 'umami', records }
+    },
+
     async purgeTenantData(tenantId: string) {
       let deletedCount = orgs.purge(tenantId)
       for (const [key, bucket] of [...eventsByTenantSite.entries()]) {
@@ -681,6 +767,21 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const v of promptIdem.values()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'prompt_version', ...v })
+      }
+      for (const t of tracesById.values()) {
+        if (t.tenantId === tenantId) records.push({ kind: 'trace', ...t })
+      }
+      return { systemCode: 'langfuse', records }
     },
 
     async purgeTenantData(tenantId: string) {

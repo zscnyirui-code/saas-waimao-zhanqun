@@ -1625,14 +1625,14 @@ describe('板块四：全平台七条核心主链路纯后端真实联调（CH-1
 
   it('CH-5 停用并硬删除租户 → 吊销全部会话 → 跨全部外部系统数据清零且保留脱敏审计记录', async () => {
     const { runtime } = createRuntimeHarness()
-    const { tenant, ownerCtx, sessionTokenHash } = await registerTenantAndOwner(runtime, {
+    const { tenant, ownerCtx, sessionToken } = await registerTenantAndOwner(runtime, {
       email: 'ch5-owner@example.com',
       userId: 'u-ch5-owner',
       tenantName: 'CH5 Purge Co',
       tenantSlug: 'ch5-purge-co',
     })
 
-    expect(await runtime.adapters.auth.verifySession(sessionTokenHash)).not.toBeNull()
+    expect(await runtime.adapters.auth.verifySession(sessionToken)).not.toBeNull()
 
     await runtime.adapters.storage.putObject({
       tenantId: tenant.id,
@@ -1684,7 +1684,7 @@ describe('板块四：全平台七条核心主链路纯后端真实联调（CH-1
     const purgeResult = await runtime.tenancy.deactivateAndPurgeTenant(ownerCtx)
     expect(purgeResult.completed).toBe(true)
     expect(purgeResult.revokedSessions).toBeGreaterThanOrEqual(1)
-    expect(await runtime.adapters.auth.verifySession(sessionTokenHash)).toBeNull()
+    expect(await runtime.adapters.auth.verifySession(sessionToken)).toBeNull()
     expect(runtime.tenancy.getTenant(tenant.id)?.status).toBe('DELETED')
 
     const externalSystems = [

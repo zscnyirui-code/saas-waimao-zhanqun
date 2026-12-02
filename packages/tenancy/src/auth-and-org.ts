@@ -251,6 +251,7 @@ export function createAuthAndOrgHandlers(store: TenancyStore): AuthAndOrgService
       const result: RegistrationResult = {
         tenant: cloneTenant(tenant),
         owner: cloneMembership(owner),
+        sessionToken: session.token,
         sessionTokenHash: session.tokenHash,
         externalMappings: [...externalMappings],
       }
@@ -298,6 +299,7 @@ export function createAuthAndOrgHandlers(store: TenancyStore): AuthAndOrgService
       })
 
       return {
+        sessionToken: session.token,
         sessionTokenHash: session.tokenHash,
         context: buildTenantContext(tenant, membership, {
           requestId: randomUUID(),

@@ -2,12 +2,15 @@
 // 覆盖：Cloudflare Turnstile (turnstile)、即时通讯渠道 (messaging_channels)、视频生成模型 (video_model)。
 
 import { AppError } from '@platform/core'
-import { assertValidTenantId, createTenantOrgTracker, sha256Hex } from './guards.ts'
+import { assertSandboxAllowed, assertValidTenantId, createTenantOrgTracker, resolveAppProfile, sha256Hex } from './guards.ts'
+import type { AppProfile } from './types.ts'
 import type { MessagingChannelAdapter, TurnstileCaptchaAdapter, VideoGenerationAdapter } from './types.ts'
 
 // ---------------------------------------------------------------- 1. TurnstileCaptchaAdapter (sandbox)
 
-export function createSandboxTurnstileAdapter(): TurnstileCaptchaAdapter {
+export function createSandboxTurnstileAdapter(opts?: { profile?: AppProfile }): TurnstileCaptchaAdapter {
+  // R6：沙盒工厂自带档位守卫，production 下直接拒绝
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'turnstile', 'sandbox')
   const orgs = createTenantOrgTracker('turnstile')
   const verificationsByTenant = new Map<string, number>()
 
@@ -24,6 +27,14 @@ export function createSandboxTurnstileAdapter(): TurnstileCaptchaAdapter {
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      return { systemCode: 'turnstile', records: [{ kind: 'turnstile_verification_count', count: verificationsByTenant.get(tenantId) ?? 0 }] as readonly unknown[] }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -68,7 +79,8 @@ interface SentChannelRecord {
   readonly sandbox: boolean
 }
 
-export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
+export function createSandboxMessagingAdapter(opts?: { profile?: AppProfile }): MessagingChannelAdapter {
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'messaging', 'sandbox')
   const orgs = createTenantOrgTracker('messaging_channels')
   const sentByTenant = new Map<string, SentChannelRecord[]>()
   const idemMap = new Map<string, SentChannelRecord>()
@@ -86,6 +98,14 @@ export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      return { systemCode: 'messaging_channels', records: (sentByTenant.get(tenantId) ?? []).map((r) => ({ kind: 'channel_message', ...r })) as readonly unknown[] }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -120,6 +140,7 @@ export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.recipientHandle.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '消息接收方与幂等键不能为空')
       }
@@ -181,7 +202,8 @@ interface StoredVideoJob {
   readonly sandbox: boolean
 }
 
-export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
+export function createSandboxVideoModelAdapter(opts?: { profile?: AppProfile }): VideoGenerationAdapter {
+  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'videoModel', 'sandbox')
   const orgs = createTenantOrgTracker('video_model')
   const jobsById = new Map<string, StoredVideoJob>()
   const jobIdem = new Map<string, StoredVideoJob>()
@@ -199,6 +221,20 @@ export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
 
     async suspendTenant(tenantId: string) {
       orgs.suspend(tenantId)
+    },
+
+    async resumeTenant(tenantId: string) {
+      orgs.resume(tenantId)
+    },
+
+    async exportTenantData(tenantId: string) {
+      const records: unknown[] = []
+      for (const job of jobsById.values()) {
+        if (job.tenantId === tenantId) {
+          records.push({ kind: 'video_job', ...job })
+        }
+      }
+      return { systemCode: 'video_model', records }
     },
 
     async purgeTenantData(tenantId: string) {
@@ -235,6 +271,7 @@ export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!Number.isFinite(input.durationSec) || input.durationSec < 5 || input.durationSec > 60) {
         throw new AppError('validation_failed', '短视频生成时长必须介于 5s 至 60s 之间')
       }

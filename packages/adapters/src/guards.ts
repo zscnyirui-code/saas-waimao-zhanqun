@@ -29,7 +29,7 @@ const FORBIDDEN_CARD_KEYS = new Set([
 
 /** FRZ-06 / §4：解析运行档位；未配置时默认 local，非法取值抛 invalid_input */
 export function resolveAppProfile(env?: Readonly<Record<string, string | undefined>>): AppProfile {
-  const source = env ?? {}
+  const source = env ?? process.env
   const raw = source.APP_PROFILE
   if (raw === undefined || raw.trim() === '') {
     return 'local'
@@ -161,8 +161,8 @@ export function resolveHmacKeyMaterial(profile: AppProfile, provided?: string): 
   if (provided !== undefined && provided.trim().length > 0) {
     return provided
   }
-  if (profile === 'production') {
-    throw new AppError('precondition_failed', 'production 档位必须显式传入签名密钥材料')
+  if (profile !== 'local') {
+    throw new AppError('precondition_failed', `${profile} 档位必须显式传入签名密钥材料，不得回退固定密钥`, { profile })
   }
   return ['local', 'dev', 'hmac', 'seed'].join('-')
 }
@@ -222,6 +222,10 @@ export interface TenantOrgTracker {
   provision(tenantId: string, idempotencyKey: string): string
   suspend(tenantId: string): void
   purge(tenantId: string): number
+  resume(tenantId: string): void
+  isSuspended(tenantId: string): boolean
+  /** 租户已停用时抛 forbidden；未登记的租户视为未停用 */
+  assertActive(tenantId: string): void
   hasOrg(tenantId: string): boolean
 }
 
@@ -248,6 +252,20 @@ export function createTenantOrgTracker(systemCode: string): TenantOrgTracker {
     },
     purge(tenantId: string): number {
       return orgs.delete(tenantId) ? 1 : 0
+    },
+    resume(tenantId: string): void {
+      const existing = orgs.get(tenantId)
+      if (existing) {
+        existing.suspended = false
+      }
+    },
+    isSuspended(tenantId: string): boolean {
+      return orgs.get(tenantId)?.suspended === true
+    },
+    assertActive(tenantId: string): void {
+      if (orgs.get(tenantId)?.suspended === true) {
+        throw new AppError('forbidden', `租户已停用，拒绝写操作: ${systemCode}`, { systemCode })
+      }
     },
     hasOrg(tenantId: string): boolean {
       return orgs.has(tenantId)

@@ -95,6 +95,7 @@ export interface MutableKybCase {
 export interface RegistrationResult {
   readonly tenant: TenantRecord
   readonly owner: MembershipRecord
+  readonly sessionToken: string
   readonly sessionTokenHash: string
   readonly externalMappings: readonly ExternalTenantMapping[]
 }

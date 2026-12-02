@@ -38,6 +38,10 @@ export interface TenantSystemLifecycle {
   readonly systemCode: string
   provisionTenant(tenantId: string, idempotencyKey: string): Promise<{ externalOrgId: string }>
   suspendTenant(tenantId: string): Promise<void>
+  /** J5-08：恢复已停用租户 */
+  resumeTenant?(tenantId: string): Promise<void>
+  /** J5-09：导出本租户在该系统内的全部数据（只含本租户） */
+  exportTenantData?(tenantId: string): Promise<{ systemCode: string; records: readonly unknown[] }>
   purgeTenantData(tenantId: string): Promise<{ deletedCount: number; proofId: string }>
   hasAnyTenantData(tenantId: string): Promise<boolean>
 }
@@ -46,6 +50,13 @@ export interface ProvisionOrchestrator {
   registerSystem(sys: TenantSystemLifecycle): void
   provisionAll(tenantId: string, idempotencyKey: string): Promise<readonly ExternalTenantMapping[]>
   suspendAll(tenantId: string): Promise<void>
+  /** J5-08：恢复租户，映射回到 ACTIVE */
+  resumeAll(tenantId: string): Promise<void>
+  /** J5-09：导出租户在全部已注册系统内的数据 */
+  exportAll(tenantId: string): Promise<{
+    tenantId: string
+    systems: readonly { systemCode: string; records: readonly unknown[] }[]
+  }>
   /** J5-09、CH-5：逐个系统删除并留存凭证；任一系统失败则 completed=false，支持幂等重跑补齐 */
   purgeAll(tenantId: string): Promise<{
     readonly completed: boolean
@@ -61,8 +72,9 @@ export interface AuthAdapter extends TenantSystemLifecycle {
   readonly replaceGuide?: string
   issueEmailOtp(email: string): Promise<{ challengeId: string; codeForLocalDevOnly?: string }>
   verifyEmailOtp(challengeId: string, code: string): Promise<{ verified: boolean; email?: string }>
-  createSession(input: { tenantId: string; userId: string; ttlSec: number }): Promise<{ sessionId: string; tokenHash: string }>
-  verifySession(tokenHash: string): Promise<{ tenantId: string; userId: string } | null>
+  createSession(input: { tenantId: string; userId: string; ttlSec: number }): Promise<{ sessionId: string; token: string; tokenHash: string }>
+  /** 入参为原始令牌；存储只保存其摘要，摘要本身不能当凭据 */
+  verifySession(token: string): Promise<{ tenantId: string; userId: string } | null>
   revokeTenantSessions(tenantId: string): Promise<number>
 }
 

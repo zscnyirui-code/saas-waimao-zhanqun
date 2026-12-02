@@ -161,14 +161,14 @@ export interface TenancyService {
     tenantSlug: string
     idempotencyKey: string
     ip?: string | null
-  }): Promise<{ tenant: TenantRecord; owner: MembershipRecord; sessionTokenHash: string; externalMappings: readonly ExternalTenantMapping[] }>
+  }): Promise<{ tenant: TenantRecord; owner: MembershipRecord; sessionToken: string; sessionTokenHash: string; externalMappings: readonly ExternalTenantMapping[] }>
   loginWithOtp(input: {
     challengeId: string
     code: string
     userId: string
     tenantId: string
     ip?: string | null
-  }): Promise<{ sessionTokenHash: string; context: TenantContext }>
+  }): Promise<{ sessionToken: string; sessionTokenHash: string; context: TenantContext }>
   recordStepUpAuth(ctx: TenantContext): Promise<void>
   assertStepUpFresh(ctx: TenantContext, maxAgeSec?: number): void
 
