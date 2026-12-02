@@ -8,7 +8,7 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 61 |
-| 就绪 | 9 |
+| 就绪 | 10 |
 | 外部阻塞 | 2 |
 | 已通过 | 8 |
 | 已完成 | 61 |
@@ -19,6 +19,9 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000241 | 2026-12-02T17:13:05.528Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000240 | 2026-12-02T17:06:57.220Z | manual | FRZ-07 | feat(FRZ-07): 在云主机拉起全部9个@sha256自托管开源容器并完成租户生命周期与隔离验证，解除B-004 |
+| CP-000239 | 2026-12-02T16:59:38.398Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000238 | 2026-12-02T13:43:47.309Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000237 | 2026-12-02T11:44:43.323Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000236 | 2026-12-02T07:40:28.879Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -26,9 +29,6 @@
 | CP-000234 | 2026-12-02T07:36:14.710Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000233 | 2026-12-02T07:32:31.793Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000232 | 2026-12-02T07:24:45.695Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000231 | 2026-12-02T07:12:19.678Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000230 | 2026-12-02T07:08:45.400Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000229 | 2026-12-01T22:15:09.972Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 

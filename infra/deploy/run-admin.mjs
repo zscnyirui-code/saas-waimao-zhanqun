@@ -1,0 +1,35 @@
+#!/usr/bin/env node
+// 测试服务器上以生产构建方式运行商户后台（next start），由 systemd 的 waimao-admin 服务启动。
+// 环境变量与本机服务栈一致：经 tools/dev/app-env.mjs 的 buildAppEnv 构造（后台用自己的登录角色连库，
+// 库所有者连接串与超级用户口令不交给应用），只多两处：NODE_ENV=production，只监听 127.0.0.1（对外只经 nginx）。
+// 只读 .data/secrets.json，不生成也不改写；数据库由 waimao-stack 服务（tools/dev/stack.mjs）拉起。
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { buildAppEnv } from '../../tools/dev/app-env.mjs'
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const PORT = 3100
+const def = { name: 'admin', port: PORT, db: 'admin', env: { NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } }
+
+let secrets
+try {
+  secrets = JSON.parse(fs.readFileSync(path.join(ROOT, '.data/secrets.json'), 'utf8'))
+} catch (e) {
+  console.error(`.data/secrets.json 读不出来（${e.code ?? e.message}）：先让 waimao-stack 服务启动一次，由它生成密钥并拉起数据库。`)
+  process.exit(3)
+}
+const built = buildAppEnv({ baseEnv: process.env, def, secrets, pgPort: Number(process.env.PGPORT || 54329), dbName: process.env.PGDATABASE || 'platform' })
+if (!built.ok) {
+  console.error(built.message)
+  process.exit(3)
+}
+const cwd = path.join(ROOT, 'apps/admin')
+if (!fs.existsSync(path.join(cwd, '.next', 'BUILD_ID'))) {
+  console.error('apps/admin 还没有构建产物（.next）：先运行 infra/deploy/deploy.sh。')
+  process.exit(4)
+}
+const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(PORT)], { cwd, env: built.env, stdio: 'inherit' })
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig))
+child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)))

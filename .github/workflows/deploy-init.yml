@@ -1,0 +1,45 @@
+# 测试服务器的一次性初始化：装 Node 22、nginx，建目录、systemd 服务和后台访问密码。可重复运行。
+# 只能由所有者在 Actions 页面手动运行，并且要在输入框里填 init 确认。说明见 infra/deploy/README.md。
+name: deploy-init
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 填 init 确认要在服务器上做系统级安装
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test-server
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: ${{ vars.DEPLOY_HOST || '38.55.254.22' }}
+  DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+  DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT || 'SHA256:yxJept/UaFwsCcwnUWiG/ruj3MjbubXtU35pHLwvvgA' }}
+
+jobs:
+  init:
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'init' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: 准备 SSH（核对服务器指纹）
+        id: ssh
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          REQUIRE_KEY: '1'
+          SKIP_INIT_CHECK: '1'
+        run: bash infra/deploy/ci-ssh-setup.sh
+      - name: 初始化服务器
+        run: ssh deploy-target 'sudo -n bash -s' < infra/deploy/server-init.sh
+      - name: 清理密钥
+        if: always()
+        run: rm -rf ~/.ssh/deploy_key
