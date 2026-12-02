@@ -5993,7 +5993,7 @@
       }
     }
   },
-  "head": "483b6e8f72add5a2df5e1894c28749387f3364d4238158659118d734c5364b05",
+  "head": "11605a522c03be84fa9aa51ee047d0dd4e3947f9c5eb420f38397d9d86c31293",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20811,7 +20811,7 @@
     }
   },
   "schema": 1,
-  "seq": 3307,
+  "seq": 3308,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22019,7 +22019,8 @@
     },
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
-      "attempts": 2,
+      "attempts": 3,
+      "claimed_by": "residential-agent",
       "created_at": "2026-11-25T18:37:04.236Z",
       "deps": [
         "FRZ-03",
@@ -22030,7 +22031,7 @@
       ],
       "fps": [],
       "id": "FRZ-09",
-      "in_progress_since": "2026-12-01T11:49:24.776Z",
+      "in_progress_since": "2026-12-02T22:22:35.656Z",
       "kind": "freeze",
       "last_claimed_by": "gemini",
       "notes": [
@@ -22116,10 +22117,9 @@
         }
       ],
       "priority": "P0",
-      "status": "ready",
-      "status_reason": "所有者指示由 claude 接手页面设计",
+      "status": "in_progress",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-12-01T20:24:23.903Z"
+      "updated_at": "2026-12-02T22:22:35.656Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
