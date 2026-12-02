@@ -7,7 +7,7 @@
 
 1. 运行 `node tools/eng/cli.mjs recover`（或用 `project-recovery` 技能），读它给出的报告和下一步。
 2. 再读 `HANDOVER.md`、`BLOCKERS.md`。需要细节时才去读 `TASKS.md`、`PROGRESS.md`。会话注入里的“[工程状态 · 自动生成]”段来自 `.eng/state.json`，覆盖 Claude、Gemini、Codex 全部 Agent；它与手写交接冲突时以它和 `eng status` 为准，接手前先确认别的 Agent 有没有在做或刚做完同一件事。
-   交出工作的一方更新 `HANDOVER.md` 的第一个二级标题区段，写明改动、证据、仍待执行的下一步，并用 `task note` 关联工程任务。该区段随本地 Claude Code 会话启动、恢复和每次提交消息自动进入上下文，所以控制在 15 行以内：只写关键路径、下一步和禁忌，细节放链接；进度数字只引用 `eng status` 与 `docs/TRACEABILITY.md`，不手写；区段里的所有者指示原样保留，直到所有者撤销。接手者完成这一步后及时更新同一区段。
+   交出工作的一方更新 `HANDOVER.md` 的第一个二级标题区段，写明改动、证据、仍待执行的下一步，并用 `task note` 关联工程任务。该区段随 Claude Code 会话启动、恢复和每次提交消息自动进入上下文，所以控制在 15 行以内：只写关键路径、下一步和禁忌，细节放链接；进度数字只引用 `eng status` 与 `docs/TRACEABILITY.md`，不手写；区段里的所有者指示原样保留，直到所有者撤销。接手者完成这一步后及时更新同一区段。
 3. 用户说“继续”时，先接续最新人工交接里已授权、依赖允许的未完工作。用户另有具体指令时以本轮指令为准。没有明确交接事项时，再从 `node tools/eng/cli.mjs next` 给出的就绪任务继续。
 
 项目状态独立于任何聊天记录：事实来源是 `.eng/`（事件日志）+ Git + 真实代码与测试。状态记录和实际不一致时，以代码和测试证据为准，并用 `eng audit` 把差异修正。
@@ -54,20 +54,20 @@
 3. 按 Figma Frame 实现 `apps/admin`，保持键盘操作、中英文切换和响应式。验收必须有实际写入 Figma 的可编辑稿，以及 Figma 和浏览器的桌面、移动端截图对照。记录 Frame 链接、设计与令牌版本、代码路径和对照结果。
 4. 出稿、核对、登记和实现连续推进，无需逐步等待所有者确认。设计可先于 FRZ-09 的代码依赖推进。遇到 Figma 访问、文件创建或写入权限阻塞，按恢复技能留存已完成节点和待续步骤。
 
-## 5. 本机环境的硬限制（实测，详见 docs/ENVIRONMENT.md）
+## 5. 开发环境：云端会话，走分支加 PR（所有者 2026-12-02 指示，已不在本机开发）
 
-- Bash 沙盒内：**不能监听端口或 Unix 套接字，不能连 localhost**，只能写项目目录与 `$TMPDIR`。普通的 Git 提交可以在沙盒内做；`.git/config`、`.git/hooks`、`.git/worktrees` 受保护。
-- 云端仓库：GitHub 私有仓库 `zscnyirui-code/saas-waimao-zhanqun`（所有者 2026-11-28 批准上云）。提交后由 LaunchAgent `local.trade-platform.autopush` 每 10 分钟运行 `tools/dev/autopush.sh` 自动快进推送 `main`、`cp/*` 与 `refs/eng/wip/*`，会话里不手动 push、不 force push。推送用仓库专用的 SSH 部署密钥（`~/.ssh/saas-waimao-zhanqun_deploy`，只能访问这一个仓库，与任何 Claude 账号或 `gh` 登录无关，重建用 `tools/dev/setup-deploy-key.sh`）；`.tools/bin/gh` 只用于管理仓库，令牌在 macOS 钥匙串，沙盒外才能用。
-- 真实 PostgreSQL 18 只能在沙盒外运行：用 Preview 通道启动 `stack`（`.claude/launch.json` → `tools/dev/stack.mjs`）。沙盒内通过心跳文件 `.eng/runtime/services.json` 看状态。
-- 沙盒内的数据库测试用进程内的 PGlite（`TEST_DB=pglite`，默认）；连真实库的命令（`node tools/dev/with-db-env.mjs --real -- …`、数据库导出）需要对那一条命令单独申请脱离沙盒。脱离沙盒的命令里不要写带命令替换的 `rm`。
+- **提交方式**：每个会话在自己的工作分支上提交并 `git push -u origin <分支>`，然后向 `main` 开 PR，由所有者批准后合并。不直接推 `main`，不 force push（分支的 PR 已合并、按最新 `main` 重开同名分支时除外）。原来本机的 LaunchAgent 自动推送（`tools/dev/autopush.sh`）、SSH 部署密钥和钥匙串里的 `gh` 令牌都不再使用。
+- **PR 门禁**：`claude/` 开头的分支会被 `agents-policy` 当作流水线分支，人工发起的 PR 需要所有者贴 `agents:manual` 标签才能通过，Agent 不自己贴。`.github/`、`.claude/`、`tools/`、`CLAUDE.md`、`AGENTS.md` 等路径的改动按 `.github/CODEOWNERS` 由所有者批准。
+- **检查点**：`checkpoint save --commit` 照常在工作分支上提交，随分支一起推送并进 PR。`.claude/settings.json` 的 Stop / PreCompact 钩子会自动保存检查点，提交前先看 `git status`。
+- **容器是临时的**：每次从仓库全新克隆，没推送的提交和未入库的文件会随容器回收丢失，所以完成一个工作单元就提交并推送。全新克隆后先 `pnpm install --frozen-lockfile`，再 `mkdir -p .eng/runtime`（不入库，缺了 `pnpm test:eng` 会有用例失败）。
+- **数据库**：云端容器以 root 运行、没有 Docker，起不了真实 PostgreSQL 18 和 `stack`，测试一律用进程内的 PGlite（`TEST_DB=pglite`，默认）。需要真库或九个自托管容器的验证（`--real`、`drill-stack`）在所有者的云主机上做，没做就如实写“未在真库验证”，不标 `verified`。
+- **密钥**：云端会话拿不到也不索要服务器口令和外部凭据；需要的凭据由所有者配进环境变量，缺的记进 `BLOCKERS.md`。
 - **模型与推理强度按任务自动选，不需要人工切换。** 派子代理一律用 `.claude/agents/` 里的类型，模型和强度写在定义里，调用时不要另传 `model`（会覆盖定义）：机械杂务用 `eng-clerk`（haiku · low）；按规格实现与修复用 `spec-implementer`（sonnet · medium）；独立验收测试用 `test-author`（opus · medium）；只读审查用 `reviewer`（opus · medium），涉及 RLS、租户隔离、权限、钱包、收款、密钥时用 `security-reviewer`（opus · high）；跨模块架构难题用 `architect`（fable · high，Fable 额度用尽时由主会话处理）。一两条命令就能做完的事主会话直接做，不派子代理。Workflow 的 `agent()` 按同样分档写完整模型 ID 和 `effort`（`check-workflows` 门禁不收档位别名）。
 - 全局和项目设置里都不要设 `CLAUDE_CODE_EFFORT_LEVEL`：它的优先级最高，会压过子代理定义里的 `effort`。主会话用模型的默认强度（Opus 5.5 为 `medium`），模型在这个强度内自己决定每一步想多少。（B-001 的模型映射与全局的 `max` 已于 2026-11-28 去掉。）
 - 碰到用量上限就停在那里等重置，不换账户、不硬重试；Workflow 里被上限打断的 Agent 用 `resumeFromRunId` 续跑，已完成的会从缓存取回。
-- 依赖安装走项目内的 store（`pnpm-workspace.yaml` 已配置）；每个 node 进程在 stderr 打的 `failed to copy trust settings` 是沙盒噪声，可忽略。
-- 沙盒内**不要用 `pnpm exec`**（它会反复尝试联网而挂住）：用包里的 `./node_modules/.bin/<工具>`，或 `pnpm --filter <包> run <脚本>`。要联网的命令（装依赖、漏洞扫描）给那一条命令声明放行 `registry.npmjs.org`。
 - `node --test` 的目录参数不会被展开：写成 `node --test "tools/eng/tests/*.test.mjs"` 或用 `pnpm test:eng`。
-- 改文件的多行脚本先用文件写入工具写成脚本文件再运行；内嵌很长的 heredoc 可能被内置安全检查当成看不懂的命令而拒绝。
-- 没有 Docker / OrbStack / Homebrew；项目内工具链在 `.tools/`（PostgreSQL 18 + pgvector，经 micromamba 安装）。
+- 依赖安装走项目内的 store（`pnpm-workspace.yaml` 已配置）。
+- `docs/ENVIRONMENT.md` 记的是原本机 Mac 环境的实测，仅作历史参考；与本节冲突时以本节为准。
 
 ## 6. 常用命令
 
@@ -80,7 +80,7 @@ node tools/eng/cli.mjs render           # 重新生成 TASKS / PROGRESS / HANDOV
 pnpm --filter @platform/db run test     # 各包的测试：db、core、sitespec……（数据库测试默认用进程内引擎）
 pnpm test:eng && pnpm test:gates        # 工程状态系统、质量门禁自身的测试
 pnpm lint && pnpm gate:license && pnpm gate:secrets   # 规范检查、许可闸门、密钥扫描
-node tools/accept/drill-stack.mjs       # 服务栈验收（加 --crash 做崩溃演练；需脱离沙盒）
+node tools/accept/drill-stack.mjs       # 服务栈验收（加 --crash 做崩溃演练；需真实 PostgreSQL，云端容器里跑不了）
 node tools/dev/mwg.mjs search "responsive data table"   # 现代 Web 指南：前端开写前查，再 retrieve "<id>" 读全文
 ```
 
