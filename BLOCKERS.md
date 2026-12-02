@@ -5,13 +5,12 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 13
+### 未解决 · 12
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
 | B-002 | owner_approval | 沙盒不允许监听和连接本机端口 | 数据库与各应用只能经 Preview 通道运行；连真实数据库的测试和所有 Git 写操作要逐条申请脱离沙盒。详见 docs/ENVIRONMENT.md 第 4 节。 | 可选：所有者在 Claude Code 设置里加 sandbox.network.allowLocalBinding: true（立即生效）。属于安全设置，我不改。不加也能继续，只是审批次数多。 |  | 2026-11-25T18:37:39.216Z |
 | B-003 | owner_approval | 没有独立于项目磁盘的备份位置 | /Volumes 下没有外接卷；沙盒只允许写项目目录，所以备份目前只能落在项目内的 .backups/，与项目在同一块盘上，防不了磁盘损坏。当前阶段不使用云端 Git 与云存储。 | 所有者指定一个独立的备份位置（外接硬盘或另一块盘上的目录），并允许写入；之后用 project set --backup-dest 配置。 | ENG-06 | 2026-11-25T18:37:39.278Z |
-| B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | Logto、LiteLLM、Lago、Novu、Chatwoot、Trigger.dev、Umami、Langfuse、Hyperswitch 都需要容器运行时，合计内存超过这台 16 GB 的机器。本机档位先用方案 §8.2 写明的退路实现（见 docs/ADR/0003），产品功能不缺，缺的是在这九个系统上的集成验证。 | 所有者决定：是否批准安装 OrbStack（系统级安装）；是否提供一台内存 32 GB 以上的开发主机或云主机做集成验证。 | FRZ-07、CH-5 | 2026-11-25T18:37:39.340Z |
 | B-005 | external_credential | 产品推理用的模型接口密钥都还没有 | DeepSeek、阿里云百炼国际站、Anthropic、OpenAI（决策 33：云与模型账号都还没有；决策 68：开在美国公司名下）。产品推理必须与开发用的 Claude 订阅分离，所以本机只能用确定性的沙盒模型做联调，模型质量无法核对。 | 所有者开通账号并提供密钥（填进 .env，不入库）。 | M-H1、M-H3、M-C2、M-B1 | 2026-11-25T18:37:39.402Z |
 | B-006 | external_credential | Cloudflare、云主机、域名都还没有 | 买家站点的边缘分发、自定义域名与证书、人机验证、生产部署都依赖它们。本机用同接口的本地实现代替。 | 所有者开通 Cloudflare 与云主机账号，注册品牌域与中性的站点域（方案 §4.1）。 | M-C7、M-C8、M-D1 | 2026-11-25T18:37:39.461Z |
 | B-007 | external_credential | 社媒聚合商、支付沙箱、视频模型接口都还没有 | bundle.social；PayPal 与 Airwallex 的沙箱；视频模型接口。R2 的社媒、收款、媒体制作只能先在沙盒适配器上开发和测试。 | 所有者开通账号并提供沙箱凭据。 | M-F1、M-F3、M-F4、M-E2 | 2026-11-25T18:37:39.523Z |
@@ -23,9 +22,10 @@
 | B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 现在靠项目技能与 CLAUDE.md 要求只经 tools/dev/mwg.mjs 调用（锁定版本、关遥测）。若要在工具层面兜底，可在项目的 Claude Code 设置里给 npx *modern-web-guidance* 与 pnpx *modern-web-guidance* 加 deny 规则。这是改权限配置，我不自行修改。 | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |  | 2026-11-25T23:43:35.135Z |
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 | 2026-11-29T19:50:07.477Z |
 
-### 已解决 · 1
+### 已解决 · 2
 
 | 编号 | 类型 | 事项 | 解决方式 | 解决时间 |
 |---|---|---|---|---|
 | B-001 | environment | 全局设置把子代理模型映射成了不存在的 deepseek-flash | 2026-11-28 核实已解除：~/.claude/settings.json、项目 .claude/settings.json 与进程环境里都已没有 ANTHROPIC_MODEL、ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL、CLAUDE_CODE_SUBAGENT_MODEL；用 Agent 工具的 opus 档位起的独立测试子代理实测可用（写出 tools/accept/tests/frz08-test-script-honored.test.mjs）。CLAUDE.md 第 5 节已改为按任务分档。 | 2026-11-28T15:41:51.714Z |
+| B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | 2026-12-02 已在所有者提供的 31 GiB Linux 云主机安装官方 Docker 29.10.1 + Compose v5.8.1（仅绑本地回环，不开放公网端口），拉起 selfhosted-stack.json 中全部 9 个官方 @sha256 自托管开源容器（logto、litellm、lago、novu、chatwoot、trigger_dev、umami、langfuse、hyperswitch）并通过真实 HTTP API 完成每个系统建租户、做业务动作、按租户删除与对照租户隔离实测（证据 TR-000151，报告 infra/selfhosted/verification-report.json）；本机 16 GB 开发档位继续使用 builtin 退路实现。 | 2026-12-02T16:58:01.085Z |
 <!-- eng:auto:end -->

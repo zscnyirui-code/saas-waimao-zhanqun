@@ -22,5 +22,14 @@
 
 ## 文件说明
 
-- [selfhosted-stack.json](./selfhosted-stack.json)：9 个自托管系统的权威声明清单（供 `@platform/oss-governance` 加载与审计）。
+- [selfhosted-stack.json](./selfhosted-stack.json)：9 个自托管系统的权威声明清单（供 `@platform/oss-governance` 加载与审计，全部锁定上游官方真实可解析 OCI `@sha256` 摘要）。
 - [docker-compose.selfhosted.yml](./docker-compose.selfhosted.yml)：由 `renderSelfHostedComposeYaml()` 导出的容器加固 Compose 定义（启用 `read_only: true`、`cap_drop: [ALL]`、`no-new-privileges:true`）。
+- [verification-report.json](./verification-report.json)：在 31 GiB Linux 云主机（`Docker 29.10.1` + `Compose v5.8.1`）上拉起全部 9 个 `@sha256` 容器并执行“建租户 A/B → 做业务动作 → 按租户删除并核验零残留且对照租户 B 零受影响”的脱敏实测报告（`FRZ-07`）。
+- [verify-stack.sh](./verify-stack.sh) 与 [drill-selfhosted.mjs](../../tools/accept/drill-selfhosted.mjs)：一键拉起复跑脚本与离线/在线双向验收器。
+
+## 真实容器启动适配要点（实测沉淀）
+
+1. **Logto (`1.22.0`)**：内置管理凭证应用 `m-default` 位于 `admin` 租户（端口 `3002`），需将容器内 `ENDPOINT` 与 `ADMIN_ENDPOINT` 分别对齐至 `3001`/`3002`，先向 `:3002/oidc/token` 申请 `https://default.logto.app/api` 的 M2M Token，再调 `:3001/api/organizations`。
+2. **Langfuse (`2.90.0`)**：默认入口脚本会尝试连接 ClickHouse；纯 PostgreSQL 档位需先运行 `prisma migrate deploy --schema=./packages/shared/prisma/schema.prisma`，再设 `LANGFUSE_AUTO_POSTGRES_MIGRATION_DISABLED=true` 启动，租户级联删除后同步清理 Redis API Key 缓存。
+3. **Chatwoot (`3.15.0`)**：官方镜像默认 `Cmd` 为 `["irb"]`，Web 服务需显式指定 `bundle exec rails s -p 3000 -b 0.0.0.0`，并通过 `PlatformApp` 令牌调用 `/platform/api/v1/accounts` 管理租户账户。
+4. **Hyperswitch (`1.110.0`)**：官方 `v1.110.0` 路由镜像默认编译开启 `keymanager_create` 与 `keymanager_mtls`；上游模板 `docker_compose.toml` 中存在货币枚举笔误（`NOR` 需修正为 `NOK`），且需挂载本地 mTLS KeyManager sidecar 响应 `/key/transfer`（设 `key_manager.enabled = false` 后数据加解密仍由本地 `master_key` 完成）。

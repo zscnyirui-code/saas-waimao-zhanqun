@@ -2,15 +2,15 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-12-01 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
+## 2026-12-02 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
-- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 锁已释放就绪；Gemini 专注交叉评审与纯后端关键路径）。
-- **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已全部闭环；纯后端与基础设施关键路径 `FRZ-06`（`TR-000144`）、`M-J5`（`TR-000146`）、`M-I6`（`TR-000147`）、`M-J3`（`TR-000148`）、`ENG-05`（本机 PostgreSQL 18.7 全量 72 迁移应用与 `--crash` 强杀恢复演练，`TR-000149`）、`M-J4`（`TR-000150`）均已通过并登记对应 `XR-*`，中断任务归零。
-- **FRZ-09（就绪，转交 `claude`）**：200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 及 [前期升级断点](docs/engineering/FIGMA-RESUME-PROMPT.md) 已落盘，由 Claude 全权推进前端实现（完成后将自动解锁下游 50+ 个 `M-*` 模块任务）；`XR-ENG-05`、`XR-FRZ-06`、`XR-M-J3`、`XR-M-J4`、`XR-M-J5`、`XR-M-I6`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
+- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 已就绪；Gemini 已打通全部纯后端与容器基础设施关键路径）。
+- **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已闭环；纯后端与基础设施关键路径 `FRZ-06`（`TR-000144`）、`M-J5`（`TR-000146`）、`M-I6`（`TR-000147`）、`M-J3`（`TR-000148`）、`ENG-05`（`TR-000149`）、`M-J4`（`TR-000150`）、`FRZ-07`（云主机拉起全部 9 个 `@sha256` 真实容器并完成建租户/动作/按租户删除隔离验证，`TR-000151`，已解除 `B-004`）已全部通过并登记对应 `XR-*`，中断任务归零。
+- **FRZ-09（就绪，转交 `claude`）**：200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 及 [前期升级断点](docs/engineering/FIGMA-RESUME-PROMPT.md) 已落盘，由 Claude 全权推进前端实现（完成后解锁下游 50+ 个 `M-*` 模块任务）；`XR-ENG-05`、`XR-FRZ-06`、`XR-FRZ-07`、`XR-M-J3`、`XR-M-J4`、`XR-M-J5`、`XR-M-I6`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
-- **本机真库与容器栈**：本机 `.data/pg` PostgreSQL 18.7 已补跑至最新 `0970_events_and_audit.sql`（72/72）；9 大开源系统已换为官方真实 OCI `@sha256` 摘要（容器实际拉起待 `B-004`）。
-- **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
-- **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（历史手写百分比已撤回，见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
+- **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
+- **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁向任何仓库文件或日志写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
+- **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
 - 本区段保留所有者“暂停新 PKG 批次，先打通关键路径”指示直到撤销；严格控制在 15 行以内。
 
 ## 2026-11-28 · 全量复核校准后连续闭环 PKG-26..37 十二批次与三 AI 免提示交接（历史存档）
@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000233（2026-12-02T07:32:31.793Z）Antigravity(google) 回合结束自动检查点
+- 最近检查点：CP-000238（2026-12-02T13:43:47.309Z）Antigravity(google) 回合结束自动检查点
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -85,7 +85,6 @@
 |---|---|---|---|
 | B-002 | owner_approval | 沙盒不允许监听和连接本机端口 | 可选：所有者在 Claude Code 设置里加 sandbox.network.allowLocalBinding: true（立即生效）。属于安全设置，我不改。不加也能继续，只是审批次数多。 |
 | B-003 | owner_approval | 没有独立于项目磁盘的备份位置 | 所有者指定一个独立的备份位置（外接硬盘或另一块盘上的目录），并允许写入；之后用 project set --backup-dest 配置。 |
-| B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | 所有者决定：是否批准安装 OrbStack（系统级安装）；是否提供一台内存 32 GB 以上的开发主机或云主机做集成验证。 |
 | B-005 | external_credential | 产品推理用的模型接口密钥都还没有 | 所有者开通账号并提供密钥（填进 .env，不入库）。 |
 | B-006 | external_credential | Cloudflare、云主机、域名都还没有 | 所有者开通 Cloudflare 与云主机账号，注册品牌域与中性的站点域（方案 §4.1）。 |
 | B-007 | external_credential | 社媒聚合商、支付沙箱、视频模型接口都还没有 | 所有者开通账号并提供沙箱凭据。 |
@@ -108,8 +107,8 @@
 | XR-M-J4 | P0 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-J5 | P0 | 交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-I6 | P1 | 交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex） |  |
-| FRZ-07 | P2 | 九个自托管开源系统的部署定义与最小验证（infra/） | 每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项 |
 | XR-ENG-10 | P2 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过 |
+| XR-FRZ-07 | P2 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | 非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review |
 
 ### 恢复指令
 

@@ -10,30 +10,31 @@
 | 等待依赖 | 61 |
 | 就绪 | 9 |
 | 外部阻塞 | 2 |
-| 已通过 | 7 |
+| 已通过 | 8 |
 | 已完成 | 61 |
 
-需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 128。
+需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 129。
 
 ### 最近的检查点
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000238 | 2026-12-02T13:43:47.309Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000237 | 2026-12-02T11:44:43.323Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000236 | 2026-12-02T07:40:28.879Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000235 | 2026-12-02T07:39:50.244Z | manual |  | feat(M-J3,ENG-05,M-J4): 落地九层测试门禁与跨九系统隔离、补跑本机 PG18.7 全量72迁移与强杀恢复演练、落地四套环境与真库功能开关及金丝雀回滚并通过 78/78 验收 |
+| CP-000234 | 2026-12-02T07:36:14.710Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000233 | 2026-12-02T07:32:31.793Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000232 | 2026-12-02T07:24:45.695Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000231 | 2026-12-02T07:12:19.678Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000230 | 2026-12-02T07:08:45.400Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000229 | 2026-12-01T22:15:09.972Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000228 | 2026-12-01T22:14:00.497Z | manual |  | feat(M-J5,M-I6): 替换九大系统真实官方镜像摘要；落地 J5 三表与 I6 演练账本真库、信封加密与 SSRF 防护并通过全仓 78/78 验收 |
-| CP-000227 | 2026-12-01T22:10:11.016Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000226 | 2026-12-01T21:54:39.158Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000225 | 2026-12-01T21:51:52.681Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000224 | 2026-12-01T21:47:53.084Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000151 | 2026-12-02T16:57:15.730Z | FRZ-07 | selfhosted-9-systems | pass | sh -c "pnpm --filter @platform/oss-governance test && node tools/accept/drill-selfhosted.mjs --verify-report infra/selfhosted/verification-report.json" |
 | TR-000150 | 2026-12-02T07:34:31.575Z | M-J4 | migration-auditor | pass | pnpm --filter @platform/migration-auditor run test |
 | TR-000149 | 2026-12-02T07:20:18.774Z | ENG-05 | drill-stack | pass | node tools/accept/drill-stack.mjs --crash |
 | TR-000148 | 2026-12-02T07:17:53.401Z | M-J3 | launch-readiness | pass | pnpm --filter @platform/launch-readiness run test |
@@ -43,5 +44,4 @@
 | TR-000144 | 2026-12-01T20:53:51.229Z | FRZ-06 | adapters | pass | pnpm --filter @platform/adapters run test |
 | TR-000143 | 2026-12-01T20:41:10.953Z | XR-FRZ-04 | review | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz04-tests.json && pnpm --filter @platform/db run test && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-04-cross-review.md" |
 | TR-000142 | 2026-12-01T20:40:40.332Z | XR-ENG-15 | review | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-trust-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng15-paths-tests.json && node --test tools/eng/tests/eng15-*.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-15-cross-review.md" |
-| TR-000141 | 2026-12-01T20:40:39.573Z | XR-ENG-13 | review | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-safety2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-safety3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng13-fleet-tests.json && node --test tools/eng/tests/eng13-*.test.mjs && node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-13-cross-review.md" |
 <!-- eng:auto:end -->

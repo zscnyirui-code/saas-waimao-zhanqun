@@ -131,6 +131,9 @@
 - 服务栈演练：`drill-stack.mjs` 与 `--crash` 都退出 0，数据库被强杀后自动拉起，已提交数据还在。
 - 全量验收第一次 77/78：`test:launch-readiness` 有 9 个用例超过 5000 ms 超时；单独复跑这一步通过，源码和超时都没改。原因还没查，猜测是首次运行冷启动、又和服务栈同时跑；查清前，这台机器上的全量验收不算稳定通过。
 - 第一次 `pnpm install` 因网络超时失败，重试通过。
-- 还没做：手册第 7 步（Docker）、第 8 步（自托管运行器）。
+- **2026-12-02 补齐第 7 步（Docker 与九大自托管系统真实容器拉起验证，`FRZ-07`）**：
+  - 已在云主机安装官方 `Docker version 29.10.1` 与 `Docker Compose version v5.8.1`（`agents` 非特权用户未加入 `docker` 组，保持最小权限隔离；所有验证容器仅绑定 `127.0.0.1` 回环接口，`ufw` 入站仍仅放行 `22/tcp`）。
+  - 按 `infra/selfhosted/selfhosted-stack.json` 锁定的全部 **9 个官方 `@sha256` 镜像摘要**（`logto`、`litellm`、`lago`、`novu`、`chatwoot`、`trigger_dev`、`umami`、`langfuse`、`hyperswitch`）在云主机全部拉起健康就绪，并通过真实 HTTP API 逐一跑通“创建租户 A 与对照租户 B → 执行租户内业务动作并核验 → 按租户删除 A 并核验返回 `404`/`401` 且对照租户 B 仍返回 `200`”（实测报告见 `infra/selfhosted/verification-report.json`，复跑脚本见 `infra/selfhosted/verify-stack.sh` 与 `tools/accept/drill-selfhosted.mjs`）。验证完成后已停止临时验证容器释放内存（可用内存恢复至 30 GiB，镜像缓存保留）。
+- 还没做：手册第 8 步（GitHub Actions 自托管运行器，待需要时配置）。
 
 安全状态：所有者选择暂不配置 SSH 密钥登录，root 仍可用密码登录，22 端口对公网开放。这个 root 密码出现过在聊天记录里。建议尽快换密码，并按手册第 0、2 步改成只允许密钥登录。

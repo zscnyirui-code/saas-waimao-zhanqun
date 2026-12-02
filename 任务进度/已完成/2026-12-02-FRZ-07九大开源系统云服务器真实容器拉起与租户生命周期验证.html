@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>2026-12-02 · FRZ-07 九大开源系统云服务器真实容器拉起与租户生命周期验证</title>
+</head>
+<body>
+  <main>
+    <h1>2026-12-02 · FRZ-07 九大开源系统云服务器真实容器拉起与租户生命周期验证（解除 B-004）</h1>
+    <p><strong>执行者：</strong>Gemini（<code>--actor gemini</code>） · <strong>证据：</strong><code>TR-000151</code></p>
+    <h2>交付摘要</h2>
+    <ul>
+      <li><strong>容器运行时就位：</strong>在所有者提供的 31 GiB Linux 云主机安装官方 <code>Docker version 29.10.1</code> 与 <code>Docker Compose version v5.8.1</code>，所有验证端口仅监听本机回环接口，公网防火墙保持仅开放 <code>22/tcp</code>。</li>
+      <li><strong>九大 @sha256 容器 9/9 全绿实测：</strong>按 <code>infra/selfhosted/selfhosted-stack.json</code> 拉起全部 9 个官方 OCI <code>@sha256</code> 镜像容器（<code>logto</code>、<code>litellm</code>、<code>lago</code>、<code>novu</code>、<code>chatwoot</code>、<code>trigger_dev</code>、<code>umami</code>、<code>langfuse</code>、<code>hyperswitch</code>），通过真实 HTTP API 逐一验证“建租户 A/B → 做业务动作 → 删除租户 A 零残留（<code>404</code>/<code>401</code>）且对照租户 B 正常（<code>200</code>）”。验证完毕后已停止临时容器释放云主机内存至 30 GiB 可用。</li>
+      <li><strong>资产沉淀与门禁闭环：</strong>独立测试子代理先行锁定 <code>.eng/test-locks/locks-frz07-tests.json</code>（6 项用例），沉淀脱敏报告 <code>infra/selfhosted/verification-report.json</code>、复跑脚本 <code>infra/selfhosted/verify-stack.sh</code> 与验收器 <code>tools/accept/drill-selfhosted.mjs</code>；<code>FRZ-07</code> 推进至 <code>passed</code>，登记 <code>XR-FRZ-07</code>，正式解除阻塞项 <code>B-004</code>。</li>
+    </ul>
+  </main>
+</body>
+</html>

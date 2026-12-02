@@ -9,8 +9,8 @@
 | 状态 | 数量 |
 |---|---|
 | 计划中 | 50 |
-| 开发中 | 409 |
-| 已实现 | 128 |
+| 开发中 | 408 |
+| 已实现 | 129 |
 | 已验证 | 9 |
 | 以后再做 | 51 |
 
@@ -1059,5 +1059,5 @@
 | J5-11 | 接入方式 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-12 | 二次开发的界线 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-13 | 定期复查 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/growth-ops/src/media-studio-and-ops-panorama.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000095 |
-| J5-14 | 分期引入 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
+| J5-14 | 分期引入 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000151 |
 | J5-15 | 高星优先的查找步骤 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |

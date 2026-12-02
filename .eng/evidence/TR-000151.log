@@ -1,0 +1,25 @@
+$ vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/oss-governance[39m
+
+ [32m✓[39m tests/oss-governance.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/frz07-selfhosted-drill.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 641[2mms[22m[39m
+ [32m✓[39m tests/m-j5-db-governance.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 3042[2mms[22m[39m
+   [32m✓[39m M-J5 开源组件选用与治理真库验收套件 [2m(13)[22m
+     [33m[2m✓[22m[39m provisionTenantSystems 支持单系统故障记录并在同一 requestId 重跑时仅重试失败步骤补齐映射（J5-08）[33m 387[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m37 passed[39m[22m[90m (37)[39m
+[2m   Start at [22m 08:57:11
+[2m   Duration [22m 3.60s[2m (tests 82%, import 10%, transform 7%)[22m
+
+✓ [logto] container=a92a6369bac4 digest=b4f99172842d… tenant=xmzus7wtulwt action="bound user hanorqdeahxh to organization" deletedStatus=404 peerStatus=200
+✓ [litellm] container=eb748faa4222 digest=0dd09f405664… tenant=3fb402c4-5172-4ac6-a6f9-358bacc26f49 action="generated & verified team-scoped virtual key" deletedStatus=404 peerStatus=200
+✓ [lago] container=2739eb8e1ee8 digest=e15307189b52… tenant=frz07-cust-a-mx668i4e action="created USD prepaid wallet 5bb8b8da-4468-471a-8139-269e77b83281" deletedStatus=404 peerStatus=200
+✓ [novu] container=cb4799bfe9af digest=1dd89839d3c4… tenant=frz07-novu-a-mx668i4e action="registered tenant subscriber sub-frz07-novu-a-mx668i4e" deletedStatus=404 peerStatus=200
+✓ [chatwoot] container=b4e294bf2b0b digest=d8077dcfdcce… tenant=9 action="created buyer contact inside tenant account" deletedStatus=404 peerStatus=200
+✓ [trigger_dev] container=2f083d6f5d4f digest=c2b0f5e6eb01… tenant=org_a_mx668i4e action="verified /api/v1/whoami & created dev envvar on proj_ref_a_mx668i4e" deletedStatus=401 peerStatus=200
+✓ [umami] container=a86b94757b98 digest=8aa03e872880… tenant=2cabbcb9-5c87-4607-962e-e1b1d347efcb action="recorded cookieless pageview event & verified hard delete in DB" deletedStatus=404 peerStatus=200
+✓ [langfuse] container=feaf6da2af74 digest=45a1ad2aa491… tenant=lf_proj_a_mx668i4e action="created & fetched tenant prompt v1 via Basic Auth" deletedStatus=401 peerStatus=200
+✓ [hyperswitch] container=ab0f7456e192 digest=56a20bf18b28… tenant=frz07_ma_mx668i4e action="issued merchant API key & created zero-PAN customer" deletedStatus=404 peerStatus=200
+✓ 全部 9 个 R1 自托管开源系统 @sha256 容器实测证据核验通过（Docker version 29.10.1, build c48360f）

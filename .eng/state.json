@@ -206,7 +206,9 @@
       "kind": "owner_approval",
       "needs": "所有者决定：是否批准安装 OrbStack（系统级安装）；是否提供一台内存 32 GB 以上的开发主机或云主机做集成验证。",
       "opened_at": "2026-11-25T18:37:39.340Z",
-      "status": "open",
+      "resolution": "2026-12-02 已在所有者提供的 31 GiB Linux 云主机安装官方 Docker 29.10.1 + Compose v5.8.1（仅绑本地回环，不开放公网端口），拉起 selfhosted-stack.json 中全部 9 个官方 @sha256 自托管开源容器（logto、litellm、lago、novu、chatwoot、trigger_dev、umami、langfuse、hyperswitch）并通过真实 HTTP API 完成每个系统建租户、做业务动作、按租户删除与对照租户隔离实测（证据 TR-000151，报告 infra/selfhosted/verification-report.json）；本机 16 GB 开发档位继续使用 builtin 退路实现。",
+      "resolved_at": "2026-12-02T16:58:01.085Z",
+      "status": "resolved",
       "title": "九个自托管开源系统在本机无法拉起验证"
     },
     "B-005": {
@@ -3169,13 +3171,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000236": {
+      "commit_requested": false,
+      "id": "CP-000236",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T07:40:28.879Z",
+      "seq": 3283,
+      "sha256": "be7a5a100625714c6c57eb410c4bcc15e2f5f4a60aea286bd49bafdc92363425",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000237": {
+      "commit_requested": false,
+      "id": "CP-000237",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T11:44:43.323Z",
+      "seq": 3285,
+      "sha256": "2bf9e67ca21ca57f35f3f380ba87aed5f33159ddb0e481605d97afe2644d180f",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000238": {
+      "commit_requested": false,
+      "id": "CP-000238",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T13:43:47.309Z",
+      "seq": 3286,
+      "sha256": "941dc292f34aabdf4f5f4d4e998f05a517661c3bf42d609804924c606e27ccbc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000239": {
+      "commit_requested": false,
+      "id": "CP-000239",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T16:59:38.398Z",
+      "seq": 3294,
+      "sha256": "46984527e2dbd18f6c2f95f20d3ac7a634c020004e5be93f9b3ecf199e86714c",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000240": {
+      "commit_requested": true,
+      "id": "CP-000240",
+      "note": "feat(FRZ-07): 在云主机拉起全部9个@sha256自托管开源容器并完成租户生命周期与隔离验证，解除B-004",
+      "saved_at": "2026-12-02T17:06:57.220Z",
+      "seq": 3295,
+      "sha256": "ae09987f88e162627082895598c23ac43836421b328cc35e114bc7714fbaf3e6",
+      "task": "FRZ-07",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 235,
-    "TR": 150
+    "CP": 240,
+    "TR": 151
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -5907,7 +5969,7 @@
       }
     }
   },
-  "head": "5084e3a450dcda344b19d9c8ffa18ca37739fa65f0777a313d472bbe79595cbb",
+  "head": "c343a78ffa759a02591695dcd4ab75357b1cc412969658db36309b3ce368b046",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20682,7 +20744,8 @@
       ],
       "domain": "J",
       "evidence": [
-        "TR-000075"
+        "TR-000075",
+        "TR-000151"
       ],
       "id": "J5-14",
       "line": 0,
@@ -20690,14 +20753,14 @@
       "module_name": "开源组件的选用与治理",
       "note": "[2026-11-28全量复核 C|DB=N/A|UI=N/A|EXT=SANDBOX] 【原标 verified 严重失实】仅编写了 `infra/selfhosted/selfhosted-stack.json` 静态配置清单与 Compose 渲染函数，9 个有状态容器（Logto/LiteLLM/Lago/Novu/Chatwoot/Trigger.dev/Umami/Langfuse/Hyperswitch）尚未真实拉起运行并通过 §8.2 最小连通验证",
       "release": "R1",
-      "status": "in_progress",
+      "status": "implemented",
       "task": "PKG-17",
       "tests": [
         "packages/oss-governance/tests/oss-governance.test.ts"
       ],
       "this_round": true,
       "title": "分期引入",
-      "updated_at": "2026-12-01T22:03:44.275Z"
+      "updated_at": "2026-12-02T16:58:00.938Z"
     },
     "J5-15": {
       "code": [
@@ -20724,7 +20787,7 @@
     }
   },
   "schema": 1,
-  "seq": 3282,
+  "seq": 3295,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21774,15 +21837,19 @@
     },
     "FRZ-07": {
       "accept": "每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:04.197Z",
       "deps": [
         "FRZ-06"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000151"
+      ],
       "fps": [],
       "id": "FRZ-07",
+      "in_progress_since": "2026-12-02T11:43:05.558Z",
       "kind": "freeze",
+      "last_claimed_by": "gemini",
       "module": "J5",
       "notes": [
         {
@@ -21799,12 +21866,18 @@
           "actor": "gemini",
           "text": "已在 infra/selfhosted/selfhosted-stack.json 与 docker-compose.selfhosted.yml 中将 9 个自托管系统镜像全部替换为 GHCR / Docker Hub 官方稳定版真实可解析 OCI @sha256 摘要；本机容器拉起仍待 B-004 放行。",
           "ts": "2026-12-01T22:03:44.362Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "已在 31 GiB Linux 云主机安装 Docker 29.10.1 + Compose v5.8.1，拉起 selfhosted-stack.json 中全部 9 个真实 @sha256 镜像容器（仅绑本地回环），完成每个系统的建租户 A/B、业务动作、按租户删除零残留及对照租户 B 隔离实测（报告 infra/selfhosted/verification-report.json，验收器 tools/accept/drill-selfhosted.mjs，锁定测试 locks-frz07-tests.json，证据 TR-000151）。",
+          "ts": "2026-12-02T16:58:00.282Z"
         }
       ],
+      "passed_at": "2026-12-02T16:58:00.481Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "九个自托管开源系统的部署定义与最小验证（infra/）",
-      "updated_at": "2026-12-01T22:03:44.362Z"
+      "updated_at": "2026-12-02T16:58:00.481Z"
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
@@ -25538,6 +25611,23 @@
       "title": "交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现",
       "updated_at": "2026-12-01T20:54:46.791Z"
     },
+    "XR-FRZ-07": {
+      "accept": "非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-02T16:58:00.746Z",
+      "deps": [
+        "FRZ-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FRZ-07",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex）",
+      "updated_at": "2026-12-02T16:58:00.746Z"
+    },
     "XR-FRZ-08": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
       "attempts": 1,
@@ -27986,6 +28076,22 @@
       "started_at": "2026-12-02T07:34:30.556Z",
       "suite": "migration-auditor",
       "task": "M-J4",
+      "worktree": "."
+    },
+    "TR-000151": {
+      "cmd": "sh -c \"pnpm --filter @platform/oss-governance test && node tools/accept/drill-selfhosted.mjs --verify-report infra/selfhosted/verification-report.json\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4723,
+      "exit_code": 0,
+      "git_head": "da426efd95d3324e7afcecf449d3dae24319b75a",
+      "id": "TR-000151",
+      "log": "evidence/TR-000151.log",
+      "recorded_at": "2026-12-02T16:57:15.730Z",
+      "result": "pass",
+      "started_at": "2026-12-02T16:57:10.914Z",
+      "suite": "selfhosted-9-systems",
+      "task": "FRZ-07",
       "worktree": "."
     }
   }
