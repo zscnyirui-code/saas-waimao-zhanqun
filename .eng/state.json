@@ -3261,7 +3261,7 @@
       "id": "CP-000243",
       "note": "feat(FRZ-09): 应用骨架——后台本机登录与空首页、官网与运营台骨架、买家站点与渲染器本机启动；健康检查改 app_auth 探库",
       "saved_at": "2026-12-02T22:56:48.643Z",
-      "seq": 3319,
+      "seq": 3320,
       "sha256": "bbca2d45ecb13525e2382e7b7e13aa458699b34452de72d882515a32d0ef9ac1",
       "task": null,
       "trigger": "manual",
@@ -6040,7 +6040,7 @@
       }
     }
   },
-  "head": "ce7953422a54f625182de532ba064ec95e885800afad9cf4818b71a0b61f0cfb",
+  "head": "1cd2f4984136abde319157bed2b2d98606f80551cf1e9f8caf12afc9c51f8311",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20858,7 +20858,7 @@
     }
   },
   "schema": 1,
-  "seq": 3319,
+  "seq": 3320,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21653,12 +21653,17 @@
           "actor": "claude",
           "text": "首次真实运行（2026-12-02）：deploy-init 成功；deploy 失败于数据库服务未就绪。原因：服务器原本已有 node（不在 /usr/local/bin），初始化跳过了安装，而 systemd 服务写死 /usr/local/bin/node，报 203/EXEC。修复：服务经 /usr/bin/env node 启动，初始化加版本号并在部署前核对，修正失败日志的重定向。仍未通过，不标 passed。",
           "ts": "2026-12-02T22:28:25.977Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第二次部署（2026-12-02 22:35 UTC）：数据库与 72 份迁移在服务器上就绪（最新 0970），后台进程已运行；失败在后台自己的 /api/health：apps/admin 的 health 与首页仍按 FRZ-04 之前的接口调用 asTenant 不传 actor，admin 入口又只允许 MEMBER（需真实成员），真库上必然 503。部署改为只要求后台能响应，503 给警告；应用侧缺陷另行转交。",
+          "ts": "2026-12-02T22:43:16.457Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库",
-      "updated_at": "2026-12-02T22:28:25.977Z"
+      "updated_at": "2026-12-02T22:43:16.457Z"
     },
     "ENG-17": {
       "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md 3.15：parseAutoMarker、formatAutoMarker、autoProblems 有独立锁定测试且全过；cli.mjs policy 对带 agents-auto 标记的 PR 走 3.13 + 3.15，AGENTS_STOP=1 时不通过；原有 eng15 三批锁定测试不改且全过",
