@@ -3243,13 +3243,25 @@
       "trigger": "turn_end",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000242": {
+      "commit_requested": true,
+      "id": "CP-000242",
+      "note": "feat(ENG-17): 工位自驱 PR 策略检查认 agents-auto 标记，绑定工位身份并保护锁定清单",
+      "saved_at": "2026-12-02T22:10:03.451Z",
+      "seq": 3307,
+      "sha256": "5fcdbe35ef63c764612fb0b35c4e4e33c3532546261fad1d28e91074c428a895",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 241,
-    "TR": 151
+    "CP": 242,
+    "TR": 152
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -5981,7 +5993,7 @@
       }
     }
   },
-  "head": "f8ea0cbaf9f5d843c52797d29c19e2ebaaf345a9b487ad82c9b6cf5ebec15c39",
+  "head": "483b6e8f72add5a2df5e1894c28749387f3364d4238158659118d734c5364b05",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20799,7 +20811,7 @@
     }
   },
   "schema": 1,
-  "seq": 3296,
+  "seq": 3307,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21574,6 +21586,55 @@
       "status": "completed",
       "title": "多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入",
       "updated_at": "2026-12-01T20:41:11.991Z"
+    },
+    "ENG-16": {
+      "accept": "所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台",
+      "attempts": 0,
+      "created_at": "2026-12-02T21:39:51.540Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-16",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现在 infra/deploy/ 与 .github/workflows/deploy*.yml（所有者 2026-12-02 同意方案）。云端容器连不了 SSH：只做了语法检查、后台构建与 run-admin 启动器试跑，未在服务器上验证，所以不标 passed。待所有者：加仓库密钥 DEPLOY_SSH_KEY、合并 PR、运行 deploy-init。",
+          "ts": "2026-12-02T21:39:51.639Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库",
+      "updated_at": "2026-12-02T21:39:51.639Z"
+    },
+    "ENG-17": {
+      "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md 3.15：parseAutoMarker、formatAutoMarker、autoProblems 有独立锁定测试且全过；cli.mjs policy 对带 agents-auto 标记的 PR 走 3.13 + 3.15，AGENTS_STOP=1 时不通过；原有 eng15 三批锁定测试不改且全过",
+      "attempts": 1,
+      "created_at": "2026-12-02T21:58:56.580Z",
+      "deps": [
+        "ENG-15"
+      ],
+      "evidence": [
+        "TR-000152"
+      ],
+      "fps": [],
+      "id": "ENG-17",
+      "in_progress_since": "2026-12-02T21:59:15.642Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-main",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现完：plan.mjs 新增 parseAutoMarker/formatAutoMarker/autoProblems，cli.mjs policy 接入；规格 AGENTS-ON-GITHUB.md 3.15；成员接入 docs/engineering/agents/claude-auto-routine.md。security-reviewer 预审发现 D1（删锁定清单两步解锁）、D2（工位身份未绑定作者与仓库）已改规格、测试、实现；D3、D4（急停对已绿检查无效、合并未钉 sha）写进工位流程。未做：cli policy 分流的自动化测试、真实 PR 上验证、拒绝符号链接与子模块、自驱 PR 密钥扫描、部署密钥隔离。",
+          "ts": "2026-12-02T22:09:50.536Z"
+        }
+      ],
+      "passed_at": "2026-12-02T22:10:03.284Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并）",
+      "updated_at": "2026-12-02T22:10:03.284Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -25582,6 +25643,23 @@
       "title": "交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生",
       "updated_at": "2026-12-01T20:41:11.724Z"
     },
+    "XR-ENG-17": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-02T22:09:50.735Z",
+      "deps": [
+        "ENG-17"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-17",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-02T22:10:03.284Z"
+    },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
       "attempts": 1,
@@ -28104,6 +28182,22 @@
       "started_at": "2026-12-02T16:57:10.914Z",
       "suite": "selfhosted-9-systems",
       "task": "FRZ-07",
+      "worktree": "."
+    },
+    "TR-000152": {
+      "cmd": "node --test tools/eng/tests/eng17-auto-pr.test.mjs tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 203,
+      "exit_code": 0,
+      "git_head": "90be82f8e4930e48ced4d129950392abd5963ea2",
+      "id": "TR-000152",
+      "log": "evidence/TR-000152.log",
+      "recorded_at": "2026-12-02T22:09:41.414Z",
+      "result": "pass",
+      "started_at": "2026-12-02T22:09:41.177Z",
+      "suite": "acceptance",
+      "task": "ENG-17",
       "worktree": "."
     }
   }

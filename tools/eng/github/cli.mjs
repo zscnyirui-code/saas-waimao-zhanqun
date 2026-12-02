@@ -25,6 +25,8 @@ import {
   changeFindings,
   formatPrMarker,
   manualProblems,
+  autoProblems,
+  parseAutoMarker,
   parseIssueMarker,
   parsePrMarker,
   parseRawDiff,
@@ -389,7 +391,9 @@ async function policy() {
   const labels = (pr.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name))
   const marker = parsePrMarker(body)
   const looksPipeline = Boolean(marker) || body.includes('agents-pr')
-  if (process.env.AGENTS_STOP === '1' && (looksPipeline || isPipelineBranch(headRef))) {
+  // 3.15 工位自驱 PR：没有 agents-pr 字样、但有 agents-auto 字样
+  const looksAuto = !looksPipeline && body.includes('agents-auto')
+  if (process.env.AGENTS_STOP === '1' && (looksPipeline || looksAuto || isPipelineBranch(headRef))) {
     policyReport(['多模型流水线已急停（AGENTS_STOP=1）：流水线的 PR 先不合并'])
     return { pipeline: true, problems: ['stopped'] }
   }
@@ -406,6 +410,23 @@ async function policy() {
   const r = roster()
   // 所有 PR 都查大小写冲突（所有者的 macOS 不区分大小写）
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
+  if (looksAuto) {
+    const sameRepo = typeof pr.head?.repo?.full_name === 'string' && pr.head.repo.full_name === pr.base?.repo?.full_name
+    problems.push(
+      ...autoProblems({
+        marker: parseAutoMarker(body),
+        headRef,
+        files,
+        lockedPaths: locks.lockedPaths,
+        lockManifests: locks.manifests,
+        roster: r,
+        author: pr.user?.login,
+        sameRepo,
+      }),
+    )
+    policyReport(problems, [], '工位自驱 PR（agents-auto 标记）：策略检查与 CI 通过后由工位自己合并，不需要 agents:manual。')
+    return { pipeline: false, auto: true, problems: [...new Set(problems)] }
+  }
   if (!looksPipeline) {
     const owners = Array.isArray(r.owners) ? r.owners : []
     const manualBy = await labelActorOf(pr.number, 'agents:manual', labels)
