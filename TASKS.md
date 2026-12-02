@@ -2,57 +2,51 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 151 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 158 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 61 |
-| 就绪（ready） | 11 |
-| 进行中（in_progress） | 7 |
+| 等待依赖（pending） | 62 |
+| 就绪（ready） | 10 |
+| 进行中（in_progress） | 1 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 2 |
-| 已通过（passed） | 2 |
+| 外部阻塞（blocked） | 3 |
+| 已通过（passed） | 14 |
 | 已完成（completed） | 68 |
 
-## 进行中（in_progress）· 7
+## 进行中（in_progress）· 1
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| ENG-10 | Figma 项目文件、设计令牌与状态登记（XR-ENG-10 交叉评审 CHANGES_REQUESTED，修复见 FIX-ENG-10） | infra | P2 | ENG-01 |  | claude | TR-000138 |  |
-| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架（XR-FRZ-06 交叉评审 CHANGES_REQUESTED，修复见 FIX-FRZ-06） | freeze | P0 | FRZ-04、FRZ-05 | J5 | claude | TR-000144、TR-000145 |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED，修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
-| M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点）（XR-M-I6 交叉评审 CHANGES_REQUESTED，修复见 FIX-M-I6） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 | claude | TR-000147 |  |
-| M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点）（XR-M-J3 交叉评审 CHANGES_REQUESTED，修复见 FIX-M-J3） | module | P0 | FRZ-08 | J3 | claude | TR-000148 |  |
-| M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（XR-M-J4 交叉评审 CHANGES_REQUESTED，修复见 FIX-M-J4） | module | P0 | ENG-05 | J4 | claude | TR-000150 |  |
-| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（XR-M-J5 交叉评审 CHANGES_REQUESTED，修复见 FIX-M-J5） | module | P0 | FRZ-06 | J5 | claude | TR-000146 |  |
 
-## 就绪（ready）· 11
+## 就绪（ready）· 10
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| FIX-FRZ-06 | 修复 FRZ-06 交叉评审发现（1 高 7 中） | fix | P0 |  |  |  |  |  |
-| FIX-M-J3 | 修复 M-J3 交叉评审发现（6 中） | fix | P0 |  |  |  |  |  |
-| FIX-M-J4 | 修复 M-J4 交叉评审发现（5 中） | fix | P0 |  |  |  |  |  |
-| FIX-M-J5 | 修复 M-J5 交叉评审发现（1 高 5 中） | fix | P0 |  |  |  |  |  |
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案（所有者指示由 claude 接手页面设计） | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047 |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-ENG-17 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | review | P0 | ENG-17 |  |  |  |  |
+| XR2-FRZ-06 | 交叉评审 FIX-FRZ-06（修复 claude、原实现 gemini → 评审须为 codex）：适配器生产档位、支付状态机、停用拦截、会话令牌修复 | review | P0 | FIX-FRZ-06 |  |  |  |  |
+| XR2-M-J3 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）：覆盖判定、金字塔、模型评估与如实文案 | review | P0 | FIX-M-J3 |  |  |  |  |
+| XR2-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex）：金丝雀终态、SQL 词法检测、启动守卫 | review | P0 | FIX-M-J4 |  |  |  |  |
+| XR2-M-J5 | 交叉评审 FIX-M-J5（修复 claude、原实现 gemini → 评审须为 codex）：requestId 归属、对账重试、删除复核、导出编排 | review | P0 | FIX-M-J5 |  |  |  |  |
 | ENG-16 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | infra | P1 |  |  |  |  |  |
-| FIX-M-I6 | 修复 M-I6 交叉评审发现（5 中） | fix | P1 |  |  |  |  |  |
-| FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中） | fix | P2 |  |  |  |  |  |
-| FIX-FRZ-07 | 修复 FRZ-07 交叉评审发现（6 中） | fix | P2 |  |  |  |  |  |
+| XR2-M-I6 | 交叉评审 FIX-M-I6（修复 claude、原实现 gemini → 评审须为 codex）：日志脱敏、SSRF、上传检查 | review | P1 | FIX-M-I6 |  |  |  |  |
+| XR2-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 
-## 外部阻塞（blocked）· 2
+## 外部阻塞（blocked）· 3
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-14 | 调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控（所有者 2026-11-29 15:36Z 在决策卡选“改用 GitHub 原生加开源 Action”：自写的各自分支传输停用、不合入，由 ENG-15 取代。代码与锁定测试保留在提交 fecf032 备查，安全复查 C1–C9 随之作废。） | feature | P1 |  |  |  |  |  |
+| FIX-FRZ-07 | 修复 FRZ-07 交叉评审发现（6 中） | fix | P2 |  |  |  |  |  |
 | M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点）（本机单仓规范与自动化校验已通过（TR-000056），仅剩远程合并队列与 MR 预览环境待开通代码托管平台后补齐） | module | P0 | FRZ-01 | J1 |  | TR-000056 |  |
 
-## 等待依赖（pending）· 61
+## 等待依赖（pending）· 62
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -92,6 +86,7 @@
 | M-H6 | 模块 H6 自主度与常设授权（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H2 | H6 |  |  |  |
 | M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
 | M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
+| FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
 | M-D2 | 模块 D2 询盘收件箱（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D1 | D2 |  |  |  |
@@ -118,12 +113,24 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 2
+## 已通过（passed）· 14
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
+| ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000167 |  |
 | ENG-17 | 工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并） | feature | P0 | ENG-15 |  |  | TR-000152 |  |
+| FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中） | fix | P2 |  |  |  | TR-000166 |  |
+| FIX-FRZ-06 | 修复 FRZ-06 交叉评审发现（1 高 7 中） | fix | P0 |  |  |  | TR-000160 |  |
+| FIX-M-I6 | 修复 M-I6 交叉评审发现（5 中） | fix | P1 |  |  |  | TR-000170 |  |
+| FIX-M-J3 | 修复 M-J3 交叉评审发现（6 中） | fix | P0 |  |  |  | TR-000168 |  |
+| FIX-M-J4 | 修复 M-J4 交叉评审发现（5 中） | fix | P0 |  |  |  | TR-000164 |  |
+| FIX-M-J5 | 修复 M-J5 交叉评审发现（1 高 5 中） | fix | P0 |  |  |  | TR-000162 |  |
+| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | freeze | P0 | FRZ-04、FRZ-05 | J5 |  | TR-000144、TR-000145、TR-000161 |  |
+| M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 |  | TR-000147、TR-000171 |  |
+| M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点） | module | P0 | FRZ-08 | J3 |  | TR-000148、TR-000169 |  |
+| M-J4 | 模块 J4 环境与发布（R1，0 个功能点） | module | P0 | ENG-05 | J4 |  | TR-000150、TR-000165 |  |
+| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点） | module | P0 | FRZ-06 | J5 |  | TR-000146、TR-000163 |  |
 
 ## 已完成（completed）· 68
 

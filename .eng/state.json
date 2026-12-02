@@ -349,6 +349,29 @@
       "opened_at": "2026-11-29T19:50:07.477Z",
       "status": "open",
       "title": "交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR"
+    },
+    "B-015": {
+      "affects": [
+        "FIX-FRZ-07",
+        "FRZ-07"
+      ],
+      "detail": "评审 docs/engineering/reviews/FRZ-07-cross-review.md：验收器不保存也不校验原始运行输出、hyperswitch 复跑会失败、实测未用加固参数、部分删除走直接 SQL、子资源残留未断言、出网白名单（J5-06）只是环境变量。云端会话没有 Docker，改动无法验证。",
+      "id": "B-015",
+      "kind": "owner_approval",
+      "needs": "在云主机按修复后的 verify-stack.sh 与 drill-selfhosted.mjs 重跑并提交原始输出；或授权在无法实测的前提下先改脚本",
+      "opened_at": "2026-12-02T23:15:40.437Z",
+      "status": "open",
+      "title": "FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级）"
+    },
+    "B-016": {
+      "affects": [],
+      "detail": "2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，且移除不会清掉历史。",
+      "id": "B-016",
+      "kind": "owner_approval",
+      "needs": "所有者决定：是否从文件中移除、是否关闭 root 密码登录与公网 22 端口、是否需要改写历史",
+      "opened_at": "2026-12-02T23:15:40.550Z",
+      "status": "open",
+      "title": "docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式"
     }
   },
   "checkpoints": {
@@ -3279,13 +3302,25 @@
       "trigger": "recover",
       "wip_requested": true,
       "write_error": null
+    },
+    "CP-000245": {
+      "commit_requested": true,
+      "id": "CP-000245",
+      "note": "6 项交叉评审修复通过（FIX-FRZ-06/M-J5/M-J4/M-J3/M-I6/ENG-10），原任务回到 passed，登记 XR2-* 待 Codex；FIX-FRZ-07 阻塞 B-015",
+      "saved_at": "2026-12-02T23:20:02.127Z",
+      "seq": 3441,
+      "sha256": "ae4d3ccc07ad996a3faa03ceed11fef87e4f28644d1178dbb8bf8e8aac2e1be6",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
-    "B": 14,
+    "B": 16,
     "BK": 7,
-    "CP": 244,
-    "TR": 169
+    "CP": 245,
+    "TR": 171
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6029,7 +6064,7 @@
       }
     }
   },
-  "head": "3218d8273a16c6052d83be18a59961fb39e0cac1decba7f189f65d7b467d0ce8",
+  "head": "a658c7cd058c5cc33fc2338712aa8c1eafb9018463623d6acd1d68fa3d6c27ff",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20847,7 +20882,7 @@
     }
   },
   "schema": 1,
-  "seq": 3424,
+  "seq": 3441,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21750,32 +21785,40 @@
       "notes": [],
       "parent": "FRZ-07",
       "priority": "P2",
-      "status": "ready",
+      "status": "blocked",
       "title": "修复 FRZ-07 交叉评审发现（6 中）",
-      "updated_at": "2026-12-02T22:45:19.818Z"
+      "updated_at": "2026-12-02T23:15:40.681Z"
     },
     "FIX-M-I6": {
       "accept": "按 docs/engineering/reviews/M-I6-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-I6 重新留证据，登记新的 XR 由非修复方评审",
       "attempts": 1,
-      "claimed_by": "claude",
       "created_at": "2026-12-02T22:45:19.333Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000170"
+      ],
       "fps": [],
       "id": "FIX-M-I6",
       "in_progress_since": "2026-12-02T23:01:00.573Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "修复 XR-M-I6 的 F1 日志脱敏、F2 SSRF（IPv6 过渡段、解析结果逐个校验、新增 assertSafeRedirectTarget）、F3 上传（白名单、MIME 一致、拒收 SVG、二进制尾部 HTML、UTF-16/NUL、CSV 公式注入）、F6、F7，以及预审发现的 ReDoS 与脱敏漏网。独立测试 locks-fix-m-i6-tests（35）、locks-fix-m-i6-prereview-tests（43），同家族安全预审一轮。未修、如实登记：F4 CI 默认依赖扫描与静态分析、镜像扫描（改 .github 需所有者批准）；F5 PITR、跨区快照、告警配置、追踪接入（I6-01/03/04/07 已改回 in_progress）；SSRF 仍不钉住连接（无 fetch 封装，DNS 重绑定未防）。",
+          "ts": "2026-12-02T23:19:35.082Z"
+        }
+      ],
       "parent": "M-I6",
+      "passed_at": "2026-12-02T23:19:34.966Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "修复 M-I6 交叉评审发现（5 中）",
-      "updated_at": "2026-12-02T23:01:00.573Z"
+      "updated_at": "2026-12-02T23:19:35.082Z"
     },
     "FIX-M-J3": {
       "accept": "按 docs/engineering/reviews/M-J3-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J3 重新留证据，登记新的 XR 由非修复方评审",
       "attempts": 1,
-      "claimed_by": "claude",
       "created_at": "2026-12-02T22:45:17.847Z",
       "deps": [],
       "evidence": [
@@ -21785,12 +21828,20 @@
       "id": "FIX-M-J3",
       "in_progress_since": "2026-12-02T23:01:00.440Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "修复 XR-M-J3 六条中级：覆盖判定解析规格验收栏（全部 <模块>-AC<n> 或全部功能点编号）并核对锁定摘要；金字塔要求测试文件、活跃用例、CI 可达；模型评估真实比较 expected；结果标注 engine=pglite 与 ossImplKinds，文案与指南如实；补负向用例；RLS 子项避开主键冲突。原锁定测试 m-j3-quality-gates 由独立测试作者去掉 60/60 等虚假断言（主会话裁定），真实仓库覆盖如实为 7/60，allGreen=false。同家族预审通过。余留低级：skip 计数可被括号与 skipIf 骗过；CI 可达未读 vitest include；默认 predict 为门禁自写正则（非真实模型评估）。",
+          "ts": "2026-12-02T23:16:18.914Z"
+        }
+      ],
       "parent": "M-J3",
+      "passed_at": "2026-12-02T23:16:18.820Z",
       "priority": "P0",
-      "status": "testing",
+      "status": "passed",
       "title": "修复 M-J3 交叉评审发现（6 中）",
-      "updated_at": "2026-12-02T23:11:31.634Z"
+      "updated_at": "2026-12-02T23:16:18.914Z"
     },
     "FIX-M-J4": {
       "accept": "按 docs/engineering/reviews/M-J4-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J4 重新留证据，登记新的 XR 由非修复方评审",
@@ -24524,7 +24575,6 @@
     "M-I6": {
       "accept": "docs/spec/modules/ 里 I6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
       "attempts": 2,
-      "claimed_by": "claude",
       "created_at": "2026-11-25T18:37:05.464Z",
       "deps": [
         "FRZ-04",
@@ -24532,7 +24582,8 @@
         "FRZ-06"
       ],
       "evidence": [
-        "TR-000147"
+        "TR-000147",
+        "TR-000171"
       ],
       "fps": [
         "I6-01",
@@ -24550,7 +24601,7 @@
       "id": "M-I6",
       "in_progress_since": "2026-12-02T22:45:23.775Z",
       "kind": "module",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "line": 13,
       "module": "I6",
       "notes": [
@@ -24570,11 +24621,11 @@
           "ts": "2026-12-02T22:45:19.218Z"
         }
       ],
+      "passed_at": "2026-12-02T23:19:35.327Z",
       "priority": "P1",
-      "status": "in_progress",
-      "status_reason": "XR-M-I6 交叉评审 CHANGES_REQUESTED，修复见 FIX-M-I6",
+      "status": "passed",
       "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）",
-      "updated_at": "2026-12-02T22:45:23.775Z"
+      "updated_at": "2026-12-02T23:19:35.327Z"
     },
     "M-I7": {
       "accept": "docs/spec/modules/ 里 I7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -24679,7 +24730,6 @@
     "M-J3": {
       "accept": "docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
       "attempts": 2,
-      "claimed_by": "claude",
       "created_at": "2026-11-25T18:37:05.557Z",
       "deps": [
         "FRZ-08"
@@ -24692,7 +24742,7 @@
       "id": "M-J3",
       "in_progress_since": "2026-12-02T22:45:23.281Z",
       "kind": "module",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "line": 14,
       "module": "J3",
       "notes": [
@@ -24702,11 +24752,11 @@
           "ts": "2026-12-02T22:45:17.738Z"
         }
       ],
+      "passed_at": "2026-12-02T23:16:19.107Z",
       "priority": "P0",
-      "status": "in_progress",
-      "status_reason": "XR-M-J3 交叉评审 CHANGES_REQUESTED，修复见 FIX-M-J3",
+      "status": "passed",
       "title": "模块 J3 测试与质量门禁（R1，0 个功能点）",
-      "updated_at": "2026-12-02T22:45:23.281Z"
+      "updated_at": "2026-12-02T23:16:19.107Z"
     },
     "M-J4": {
       "accept": "docs/spec/modules/ 里 J4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -26151,6 +26201,40 @@
       "status": "ready",
       "title": "交叉评审 FIX-FRZ-06（修复 claude、原实现 gemini → 评审须为 codex）：适配器生产档位、支付状态机、停用拦截、会话令牌修复",
       "updated_at": "2026-12-02T23:02:01.174Z"
+    },
+    "XR2-M-I6": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-cross-review.md；范围 packages/growth-ops/src/i6-security-observability.ts 与锁定清单 locks-fix-m-i6-*；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-02T23:19:35.474Z",
+      "deps": [
+        "FIX-M-I6"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR2-M-I6",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6（修复 claude、原实现 gemini → 评审须为 codex）：日志脱敏、SSRF、上传检查",
+      "updated_at": "2026-12-02T23:19:35.474Z"
+    },
+    "XR2-M-J3": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md；范围 packages/launch-readiness/src/quality-gate-matrix.ts、两份锁定测试（含独立测试作者对原测试的修改）与 QUALITY-GATES-GUIDE.md；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-02T23:16:19.213Z",
+      "deps": [
+        "FIX-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR2-M-J3",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）：覆盖判定、金字塔、模型评估与如实文案",
+      "updated_at": "2026-12-02T23:16:19.213Z"
     },
     "XR2-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；范围 packages/migration-auditor/src/env-and-release.ts、packages/local-server/src/cluster.ts 与锁定清单 locks-fix-m-j4-*；collab.mjs verify-review 通过",
@@ -28852,6 +28936,38 @@
       "started_at": "2026-12-02T23:11:42.130Z",
       "suite": "unit",
       "task": "M-J3",
+      "worktree": "."
+    },
+    "TR-000170": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-i6-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-i6-prereview-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-i6-tests.json && pnpm --filter @platform/growth-ops run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3396,
+      "exit_code": 0,
+      "git_head": "49f3fd1857d7f859e4c59c1d8e0d2dee04b4e1cf",
+      "id": "TR-000170",
+      "log": "evidence/TR-000170.log",
+      "recorded_at": "2026-12-02T23:19:25.459Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:19:22.027Z",
+      "suite": "unit",
+      "task": "FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000171": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-i6-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-i6-prereview-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-i6-tests.json && pnpm --filter @platform/growth-ops run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3134,
+      "exit_code": 0,
+      "git_head": "49f3fd1857d7f859e4c59c1d8e0d2dee04b4e1cf",
+      "id": "TR-000171",
+      "log": "evidence/TR-000171.log",
+      "recorded_at": "2026-12-02T23:19:28.768Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:19:25.593Z",
+      "suite": "unit",
+      "task": "M-I6",
       "worktree": "."
     }
   }

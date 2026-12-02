@@ -2,15 +2,14 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-12-02 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
+## 2026-12-02 · 所有者指示：暂停新 PKG 批次，先打通关键路径；交叉评审发现已修复，待 Codex 复评（PR #22）
 
-- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 已就绪；Gemini 已打通全部纯后端与容器基础设施关键路径）。
-- **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已闭环；纯后端与基础设施关键路径 `FRZ-06`（`TR-000144`）、`M-J5`（`TR-000146`）、`M-I6`（`TR-000147`）、`M-J3`（`TR-000148`）、`ENG-05`（`TR-000149`）、`M-J4`（`TR-000150`）、`FRZ-07`（云主机拉起全部 9 个 `@sha256` 真实容器并完成建租户/动作/按租户删除隔离验证，`TR-000151`，已解除 `B-004`）已全部通过并登记对应 `XR-*`，中断任务归零。
-- **FRZ-09（就绪，转交 `claude`）**：200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 及 [前期升级断点](docs/engineering/FIGMA-RESUME-PROMPT.md) 已落盘，由 Claude 全权推进前端实现（完成后解锁下游 50+ 个 `M-*` 模块任务）；`XR-ENG-05`、`XR-FRZ-06`、`XR-FRZ-07`、`XR-M-J3`、`XR-M-J4`、`XR-M-J5`、`XR-M-I6`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
-- **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
-- **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
-- **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁向任何仓库文件或日志写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
-- **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
+- **方向**：所有 Agent 暂停新开 `PKG-*` 批次，任务一律从 `node tools/eng/cli.mjs next` 认领；`FRZ-09`（商户后台）由另一条 Claude 线推进。
+- **本轮（claude，分支 `claude/project-thread-mt6ura`，PR #22）**：7 项 Gemini 实现的交叉评审全部 CHANGES_REQUESTED（报告见 `docs/engineering/reviews/`，含 2 条高级）。已修复并回到 passed：`FRZ-06`、`M-J5`、`M-J4`、`M-J3`、`M-I6`、`ENG-10`（独立测试锁定在 `locks-fix-*`，证据 TR-000160..171）。
+- **下一步**：Codex 认领 `XR2-FRZ-06`、`XR2-M-J5`、`XR2-M-J4`、`XR2-M-J3`、`XR2-M-I6`、`XR2-ENG-10`，通过后原任务才可 completed；`XR-ENG-05`、`XR-ENG-17` 仍待非 Claude 评审。
+- **阻塞**：`FIX-FRZ-07` 需云主机重跑（B-015）；`docs/ENVIRONMENT.md` 含云主机公网 IP（B-016）；`ENG-16` 等 `DEPLOY_SSH_KEY`；`FU-M-J4-BOOT` 等 FRZ-09。
+- **如实口径**：J5-06/09/15、I6-01/03/04/07 已改回 in_progress；J3 门禁真实覆盖 7/60；适配器与隔离测试全是进程内 builtin/sandbox + PGlite。
+- **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；实现者不改锁定测试，旧测试需改时由独立测试作者执行并重锁；双池额度耗尽等重置、不换账号。
 - 本区段保留所有者“暂停新 PKG 批次，先打通关键路径”指示直到撤销；严格控制在 15 行以内。
 
 ## 2026-11-28 · 全量复核校准后连续闭环 PKG-26..37 十二批次与三 AI 免提示交接（历史存档）
@@ -68,20 +67,14 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000243（2026-12-02T22:45:42.672Z）XR-FRZ-06/M-J3/M-J4/M-J5/M-I6/FRZ-07/ENG-10 交叉评审完成，均 CHANGES_REQUESTED，原任务重开，登记 FIX-*
+- 最近检查点：CP-000244（2026-12-02T23:09:08.564Z）恢复前保全未提交改动
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
-| ENG-10 | Figma 项目文件、设计令牌与状态登记 | 进行中 | claude |  |  |
-| FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架 | 进行中 | claude |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
-| M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点） | 进行中 | claude |  |  |
-| M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点） | 进行中 | claude |  |  |
-| M-J4 | 模块 J4 环境与发布（R1，0 个功能点） | 进行中 | claude |  |  |
-| M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点） | 进行中 | claude |  |  |
 
 ### 中断或失败、等待接续的任务
 
@@ -103,21 +96,23 @@
 | B-012 | owner_approval | 几条规格裁定会影响商业结果，请所有者确认（不阻塞开发） | 所有者逐条回复“同意”或给出改判；不回复则按现裁定执行 |
 | B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
+| B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） | 在云主机按修复后的 verify-stack.sh 与 drill-selfhosted.mjs 重跑并提交原始输出；或授权在无法实测的前提下先改脚本 |
+| B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定：是否从文件中移除、是否关闭 root 密码登录与公网 22 端口、是否需要改写历史 |
 
 ### 推荐的下一批任务
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| FIX-FRZ-06 | P0 | 修复 FRZ-06 交叉评审发现（1 高 7 中） | 按 docs/engineering/reviews/FRZ-06-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 FRZ-06 重新留证据，登记新的 XR 由非修复方评审 |
-| FIX-M-J3 | P0 | 修复 M-J3 交叉评审发现（6 中） | 按 docs/engineering/reviews/M-J3-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J3 重新留证据，登记新的 XR 由非修复方评审 |
-| FIX-M-J4 | P0 | 修复 M-J4 交叉评审发现（5 中） | 按 docs/engineering/reviews/M-J4-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J4 重新留证据，登记新的 XR 由非修复方评审 |
-| FIX-M-J5 | P0 | 修复 M-J5 交叉评审发现（1 高 5 中） | 按 docs/engineering/reviews/M-J5-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-J5 重新留证据，登记新的 XR 由非修复方评审 |
 | FRZ-09 | P0 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。 |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-17 | P0 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review |
+| XR2-FRZ-06 | P0 | 交叉评审 FIX-FRZ-06（修复 claude、原实现 gemini → 评审须为 codex）：适配器生产档位、支付状态机、停用拦截、会话令牌修复 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-cross-review.md，核对 docs/engineering/reviews/FRZ-06-cross-review.md 全部高中级发现已修；范围 packages/adapters/src、packages/tenancy/src 及锁定清单 locks-fix-frz06-tests、locks-fix-frz06-prereview-tests；collab.mjs verify-review 通过 |
+| XR2-M-J3 | P0 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）：覆盖判定、金字塔、模型评估与如实文案 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md；范围 packages/launch-readiness/src/quality-gate-matrix.ts、两份锁定测试（含独立测试作者对原测试的修改）与 QUALITY-GATES-GUIDE.md；collab.mjs verify-review 通过 |
+| XR2-M-J4 | P0 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex）：金丝雀终态、SQL 词法检测、启动守卫 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；范围 packages/migration-auditor/src/env-and-release.ts、packages/local-server/src/cluster.ts 与锁定清单 locks-fix-m-j4-*；collab.mjs verify-review 通过 |
+| XR2-M-J5 | P0 | 交叉评审 FIX-M-J5（修复 claude、原实现 gemini → 评审须为 codex）：requestId 归属、对账重试、删除复核、导出编排 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-cross-review.md，核对 docs/engineering/reviews/M-J5-cross-review.md 高中级发现的修复与如实登记；范围 packages/oss-governance/src/db-governance.ts 与 locks-fix-m-j5-tests；collab.mjs verify-review 通过 |
 | ENG-16 | P1 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | 所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台 |
-| FIX-M-I6 | P1 | 修复 M-I6 交叉评审发现（5 中） | 按 docs/engineering/reviews/M-I6-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 M-I6 重新留证据，登记新的 XR 由非修复方评审 |
-| FIX-ENG-10 | P2 | 修复 ENG-10 交叉评审发现（2 中） | 按 docs/engineering/reviews/ENG-10-cross-review.md 修复全部高、中级发现：独立测试作者先写反例测试并锁定，实现修到全绿；如实改正夸大的 req 状态与文案；修完回到 ENG-10 重新留证据，登记新的 XR 由非修复方评审 |
+| XR2-M-I6 | P1 | 交叉评审 FIX-M-I6（修复 claude、原实现 gemini → 评审须为 codex）：日志脱敏、SSRF、上传检查 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-cross-review.md；范围 packages/growth-ops/src/i6-security-observability.ts 与锁定清单 locks-fix-m-i6-*；collab.mjs verify-review 通过 |
+| XR2-ENG-10 | P2 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过 |
 
 ### 恢复指令
 

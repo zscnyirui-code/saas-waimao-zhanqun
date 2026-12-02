@@ -9,8 +9,8 @@
 | 状态 | 数量 |
 |---|---|
 | 计划中 | 50 |
-| 开发中 | 408 |
-| 已实现 | 129 |
+| 开发中 | 415 |
+| 已实现 | 122 |
 | 已验证 | 9 |
 | 以后再做 | 51 |
 
@@ -997,13 +997,13 @@
 
 | 功能点 | 标题 | 期 | 状态 | 任务 | 代码 | 测试 | 证据 |
 |---|---|---|---|---|---|---|---|
-| I6-01 | 日志与追踪 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
+| I6-01 | 日志与追踪 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-02 | 服务目标 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
-| I6-03 | 告警分级 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080、TR-000092 |
-| I6-04 | 备份与恢复 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
+| I6-03 | 告警分级 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts<br>packages/growth-ops/src/privacy-funnel-attribution.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080、TR-000092 |
+| I6-04 | 备份与恢复 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-05 | 密钥与加密 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-06 | 应用安全基线 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
-| I6-07 | 供应链 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
+| I6-07 | 供应链 | R1 | 开发中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-08 | 隔离测试 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-09 | 渗透测试 | R2 | 计划中 | PKG-19 | packages/scheduler/src/jobs.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080 |
 | I6-10 | 漏洞披露 | R1 | 已实现 | PKG-19 | packages/scheduler/src/jobs.ts<br>packages/growth-ops/src/media-studio-and-ops-panorama.ts | packages/scheduler/tests/scheduler.test.ts | TR-000080、TR-000095 |
@@ -1051,13 +1051,13 @@
 | J5-03 | AGPL 与 GPL 的用法 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-04 | 企业版目录 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-05 | 版本锁定与延迟升级 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
-| J5-06 | 出网白名单 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
+| J5-06 | 出网白名单 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-07 | 密钥隔离 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-08 | 租户映射与开户编排 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/perf-and-chaos/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000090 |
-| J5-09 | 数据联动 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/perf-and-chaos/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000090 |
+| J5-09 | 数据联动 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/perf-and-chaos/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000090 |
 | J5-10 | 备份与恢复 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-11 | 接入方式 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-12 | 二次开发的界线 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
 | J5-13 | 定期复查 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts<br>packages/growth-ops/src/media-studio-and-ops-panorama.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000095 |
 | J5-14 | 分期引入 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075、TR-000151 |
-| J5-15 | 高星优先的查找步骤 | R1 | 已实现 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |
+| J5-15 | 高星优先的查找步骤 | R1 | 开发中 | PKG-17 | packages/oss-governance/src/index.ts | packages/oss-governance/tests/oss-governance.test.ts | TR-000075 |

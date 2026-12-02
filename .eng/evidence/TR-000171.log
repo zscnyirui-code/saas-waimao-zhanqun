@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+
+
+ Test Files  6 passed (6)
+      Tests  150 passed (150)
+   Start at  23:19:26
+   Duration  2.15s (tests 82%, import 14%, transform 4%)
+
