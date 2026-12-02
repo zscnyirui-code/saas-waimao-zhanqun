@@ -3231,12 +3231,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000241": {
+      "commit_requested": false,
+      "id": "CP-000241",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T17:13:05.528Z",
+      "seq": 3296,
+      "sha256": "00a1dbd9a1f5d89c5975447c274b232a8564ae83077432e2ec39b8d75fda9b6c",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 240,
+    "CP": 241,
     "TR": 151
   },
   "db": {
@@ -5969,7 +5981,7 @@
       }
     }
   },
-  "head": "c343a78ffa759a02591695dcd4ab75357b1cc412969658db36309b3ce368b046",
+  "head": "f8ea0cbaf9f5d843c52797d29c19e2ebaaf345a9b487ad82c9b6cf5ebec15c39",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20787,7 +20799,7 @@
     }
   },
   "schema": 1,
-  "seq": 3295,
+  "seq": 3296,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
