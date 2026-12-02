@@ -1,0 +1,51 @@
+# 合并到 main 后自动部署到测试服务器（也可以在 Actions 页面手动运行）。说明见 infra/deploy/README.md。
+# 只在 main 上运行，跑的是已经合并的代码；PR 的代码拿不到部署密钥。
+# 需要仓库密钥 DEPLOY_SSH_KEY（deploy 用户的专用私钥）。没配密钥、或服务器还没初始化时，只给出提示，不算失败。
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-test-server
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: ${{ vars.DEPLOY_HOST || '38.55.254.22' }}
+  DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+  # 服务器 ED25519 主机密钥的指纹：对不上就不连，防止连到冒名的机器
+  DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT || 'SHA256:yxJept/UaFwsCcwnUWiG/ruj3MjbubXtU35pHLwvvgA' }}
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: 准备 SSH（核对服务器指纹）
+        id: ssh
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: bash infra/deploy/ci-ssh-setup.sh
+      - name: 同步代码到服务器
+        if: steps.ssh.outputs.ready == 'true'
+        run: |
+          rsync -az --delete \
+            --exclude='.git/' --exclude='node_modules/' --exclude='.tools/' --exclude='.data/' \
+            --exclude='.env' --exclude='.next/' --exclude='.turbo/' --exclude='.eng/runtime/' --exclude='.eng/locks/' \
+            ./ deploy-target:/srv/waimao/app/
+          printf '%s\n' "$GITHUB_SHA" | ssh deploy-target 'cat > /srv/waimao/app/.deployed-commit'
+      - name: 装依赖、迁移数据库、构建、重启、健康检查
+        if: steps.ssh.outputs.ready == 'true'
+        run: ssh deploy-target 'bash /srv/waimao/app/infra/deploy/deploy.sh'
+      - name: 清理密钥
+        if: always()
+        run: rm -rf ~/.ssh/deploy_key
