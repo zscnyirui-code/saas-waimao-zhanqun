@@ -133,5 +133,37 @@
     "keyRotationTitle": "信封加密与主密钥轮换",
     "ssrfBlocked": "已拦截指向内网或云元数据地址的外部请求。",
     "securityTxtTitle": "安全漏洞披露政策（security.txt）"
+  },
+  "qualityGates": {
+    "title": "九层测试金字塔与质量门禁",
+    "pyramidTab": "九层测试矩阵",
+    "moduleCoverageTab": "六十模块验收覆盖",
+    "crossTenantTab": "跨库与九系统租户隔离",
+    "visualRegressionTab": "区块与多主题回归",
+    "perfBudgetTab": "页面与接口性能预算",
+    "layerStatic": "类型与静态安全扫描",
+    "layerUnit": "纯函数与闸门单元测试",
+    "layerDatabase": "真实 PostgreSQL 约束与行级安全",
+    "layerIntegration": "接口权限与沙箱适配器集成测试",
+    "layerE2e": "七条主链路端到端实测",
+    "layerVisual": "组件与行业主题确定性渲染对比",
+    "layerModelEval": "黄金评测集与提示词回归",
+    "layerAttack": "提示注入、越权与恶意文件拦截",
+    "layerPerf": "页面体积与接口 P95 响应预算",
+    "launchNineChecks": "一键运行上线前九项检查"
+  },
+  "envAndRelease": {
+    "title": "多环境治理、功能开关与金丝雀发布",
+    "envLocal": "本地开发环境",
+    "envPreview": "合并请求预览环境",
+    "envStaging": "预发布同构环境（仅合成数据）",
+    "envProduction": "生产环境",
+    "featureFlagsTitle": "主干开发功能开关（Feature Flags）",
+    "flagDisabledForPendingApproval": "外部资质或渠道未就绪，保持关闭随主干安全上线",
+    "flagRolloutPercent": "灰度开放比例：{percent}%",
+    "flagTenantOverride": "单租户强制覆盖规则",
+    "dbExpandMigrateContract": "数据库三步无损演进（扩结构 → 双写迁移 → 删旧列）",
+    "canaryStageNotice": "当前金丝雀流量阶段：{percent}%",
+    "canaryAutoRollback": "指标超阈值，已自动回滚至稳定版本 {version}"
   }
 }

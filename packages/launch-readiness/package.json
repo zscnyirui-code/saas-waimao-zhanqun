@@ -10,7 +10,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run"
+    "test": "vitest run"
   },
   "dependencies": {
     "@platform/adapters": "workspace:*",
@@ -19,6 +19,7 @@
     "@platform/core": "workspace:*",
     "@platform/db": "workspace:*",
     "@platform/db-repositories": "workspace:*",
+    "@platform/growth-ops": "workspace:*",
     "@platform/guards": "workspace:*",
     "@platform/industry-packs": "workspace:*",
     "@platform/orchestration": "workspace:*",
@@ -29,6 +30,7 @@
     "@platform/webhooks-and-channels": "workspace:*"
   },
   "devDependencies": {
+    "@platform/i18n": "workspace:*",
     "@types/node": "^22.0.0",
     "typescript": "^7.0.0",
     "vitest": "^5.1.0"

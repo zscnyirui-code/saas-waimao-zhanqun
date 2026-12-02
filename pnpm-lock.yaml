@@ -484,6 +484,9 @@ importers:
       '@platform/db-repositories':
         specifier: workspace:*
         version: link:../db-repositories
+      '@platform/growth-ops':
+        specifier: workspace:*
+        version: link:../growth-ops
       '@platform/guards':
         specifier: workspace:*
         version: link:../guards
@@ -509,6 +512,9 @@ importers:
         specifier: workspace:*
         version: link:../webhooks-and-channels
     devDependencies:
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.5
@@ -604,7 +610,13 @@ importers:
       '@platform/core':
         specifier: workspace:*
         version: link:../core
+      '@platform/db':
+        specifier: workspace:*
+        version: link:../db
     devDependencies:
+      '@platform/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@types/node':
         specifier: ^22.0.0
         version: 22.20.5

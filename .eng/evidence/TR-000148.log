@@ -1,0 +1,16 @@
+$ vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/launch-readiness[39m
+
+ [32m✓[39m tests/m-j3-quality-gates.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 1129[2mms[22m[39m
+   [32m✓[39m M-J3 九层测试金字塔、六十模块覆盖与跨系统质量门禁真库验收套件 [2m(9)[22m
+     [33m[2m✓[22m[39m 8. runFullJ3QualityGateSuite 一键汇总九层金字塔、七条主链路与第 48 小时九项检查并更新监控指标[33m 442[2mms[22m[39m
+ [32m✓[39m tests/launch-readiness.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 3038[2mms[22m[39m
+   [32m✓[39m 方案 §8.4 上线前九项检查一键实测核验（CHK_01..CHK_09） [2m(10)[22m
+     [33m[2m✓[22m[39m runAllNineLaunchChecks 按 LAUNCH_CHECK_IDS 严格顺序输出 9 项且本机机制全绿[33m 498[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m23 passed[39m[22m[90m (23)[39m
+[2m   Start at [22m 23:17:50
+[2m   Duration [22m 3.35s[2m (tests 89%, import 6%, transform 4%)[22m
+

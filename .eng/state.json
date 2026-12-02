@@ -3085,18 +3085,102 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000229": {
+      "commit_requested": false,
+      "id": "CP-000229",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-01T22:15:09.972Z",
+      "seq": 3260,
+      "sha256": "159ef3b338940361879f529ede293f465a1da6c4c431bae5dbe110f80ce607b9",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000230": {
+      "commit_requested": false,
+      "id": "CP-000230",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T07:08:45.400Z",
+      "seq": 3261,
+      "sha256": "83b1c03ac2ef35956e14d6d73d1b53bbb8cac78a385530dafdd489d16da8e04f",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000231": {
+      "commit_requested": false,
+      "id": "CP-000231",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T07:12:19.678Z",
+      "seq": 3262,
+      "sha256": "2e49640895e98099dea66bc1b371bbe746a9dbc4e69e9bc46e090844bde9789f",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000232": {
+      "commit_requested": false,
+      "id": "CP-000232",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T07:24:45.695Z",
+      "seq": 3274,
+      "sha256": "35ed6397d8c8d04259918fbc5fc7a8800956a8d227e21ce80e301924d756e380",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000233": {
+      "commit_requested": false,
+      "id": "CP-000233",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T07:32:31.793Z",
+      "seq": 3275,
+      "sha256": "a1b95108afaa0800dc7da243ad49f6cc0c6fd97f8350e14de816eecacb216051",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000234": {
+      "commit_requested": false,
+      "id": "CP-000234",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-02T07:36:14.710Z",
+      "seq": 3281,
+      "sha256": "c007c36f1ff731ce53b4ed1ca8f5796db87b728a83d73cba9cf8c5f8a4f7804b",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000235": {
+      "commit_requested": true,
+      "id": "CP-000235",
+      "note": "feat(M-J3,ENG-05,M-J4): 落地九层测试门禁与跨九系统隔离、补跑本机 PG18.7 全量72迁移与强杀恢复演练、落地四套环境与真库功能开关及金丝雀回滚并通过 78/78 验收",
+      "saved_at": "2026-12-02T07:39:50.244Z",
+      "seq": 3282,
+      "sha256": "9e55ee521e1b0aea8fba42a78c6d530d21d3379e4495e5426506905b04eeccf8",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 228,
-    "TR": 147
+    "CP": 235,
+    "TR": 150
   },
   "db": {
-    "migrated_at": "2026-11-25T19:41:29.546Z",
-    "migration_version": "0006_login_roles.sql",
-    "updated_at": "2026-11-25T19:41:29.590Z"
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "env": {
     "arch": "arm64",
@@ -5823,7 +5907,7 @@
       }
     }
   },
-  "head": "596b897dd2fb4565405e4ce85c443aec1b7115bf44b9b69adf47246319defe6a",
+  "head": "5084e3a450dcda344b19d9c8ffa18ca37739fa65f0777a313d472bbe79595cbb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20640,7 +20724,7 @@
     }
   },
   "schema": 1,
-  "seq": 3258,
+  "seq": 3282,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21054,18 +21138,19 @@
     },
     "ENG-05": {
       "accept": "stack 启动后数据库就绪、迁移自动应用、心跳文件可读；崩溃自动重启",
-      "attempts": 2,
+      "attempts": 3,
       "created_at": "2026-11-25T18:37:03.988Z",
       "deps": [],
       "evidence": [
         "TR-000010",
-        "TR-000020"
+        "TR-000020",
+        "TR-000149"
       ],
       "fps": [],
       "id": "ENG-05",
-      "in_progress_since": "2026-11-25T22:42:55.987Z",
+      "in_progress_since": "2026-12-02T07:19:52.002Z",
       "kind": "infra",
-      "last_claimed_by": "lead-f2fa22a5",
+      "last_claimed_by": "gemini",
       "notes": [
         {
           "actor": "claude",
@@ -21073,11 +21158,11 @@
           "ts": "2026-11-29T19:50:07.615Z"
         }
       ],
+      "passed_at": "2026-12-02T07:21:21.078Z",
       "priority": "P0",
-      "status": "interrupted",
-      "status_reason": "stale_lock",
+      "status": "passed",
       "title": "开发服务栈与本机 PostgreSQL 18（Preview 通道）",
-      "updated_at": "2026-11-29T19:50:07.615Z"
+      "updated_at": "2026-12-02T07:21:21.078Z"
     },
     "ENG-06": {
       "accept": "真实项目做一次 backup create → verify → restore 到新目录 → 其中 verify 通过",
@@ -24202,41 +24287,57 @@
     },
     "M-J3": {
       "accept": "docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:05.557Z",
       "deps": [
         "FRZ-08"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000148"
+      ],
       "fps": [],
       "id": "M-J3",
+      "in_progress_since": "2026-12-01T22:14:00.804Z",
       "kind": "module",
+      "last_claimed_by": "gemini",
       "line": 14,
       "module": "J3",
       "notes": [],
+      "passed_at": "2026-12-02T07:18:06.800Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "模块 J3 测试与质量门禁（R1，0 个功能点）",
-      "updated_at": "2026-11-28T15:51:40.321Z"
+      "updated_at": "2026-12-02T07:18:06.800Z"
     },
     "M-J4": {
       "accept": "docs/spec/modules/ 里 J4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-11-25T18:37:05.577Z",
       "deps": [
         "ENG-05"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000150"
+      ],
       "fps": [],
       "id": "M-J4",
+      "in_progress_since": "2026-12-02T07:22:57.712Z",
       "kind": "module",
+      "last_claimed_by": "gemini",
       "line": 0,
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "四套环境拓扑与启动守卫、PR 预览隔离编排、PostgreSQL 真库 feature_flag/feature_flag_tenant/feature_enabled() 功能开关、三步变更校验及金丝雀自动回滚演练已全绿通过（TR-000150）；远端 Cloudflare/云主机物理预览环境开通受 B-006 阻塞。",
+          "ts": "2026-12-02T07:35:31.278Z"
+        }
+      ],
+      "passed_at": "2026-12-02T07:35:31.177Z",
       "priority": "P0",
-      "status": "pending",
+      "status": "passed",
       "title": "模块 J4 环境与发布（R1，0 个功能点）",
-      "updated_at": "2026-11-25T18:37:11.208Z"
+      "updated_at": "2026-12-02T07:35:31.278Z"
     },
     "M-J5": {
       "accept": "docs/spec/modules/ 里 J5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -25293,6 +25394,22 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-ENG-05": {
+      "attempts": 0,
+      "created_at": "2026-12-02T07:21:21.170Z",
+      "deps": [
+        "ENG-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-05",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方）",
+      "updated_at": "2026-12-02T07:21:21.170Z"
+    },
     "XR-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -25458,6 +25575,38 @@
       "status": "ready",
       "title": "交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex）",
       "updated_at": "2026-12-01T22:08:23.663Z"
+    },
+    "XR-M-J3": {
+      "attempts": 0,
+      "created_at": "2026-12-02T07:18:06.908Z",
+      "deps": [
+        "M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-M-J3",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex）",
+      "updated_at": "2026-12-02T07:18:06.908Z"
+    },
+    "XR-M-J4": {
+      "attempts": 0,
+      "created_at": "2026-12-02T07:35:31.371Z",
+      "deps": [
+        "M-J4"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-M-J4",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex）",
+      "updated_at": "2026-12-02T07:35:31.371Z"
     },
     "XR-M-J5": {
       "attempts": 0,
@@ -27789,6 +27938,54 @@
       "started_at": "2026-12-01T22:08:01.999Z",
       "suite": "growth-ops",
       "task": "M-I6",
+      "worktree": "."
+    },
+    "TR-000148": {
+      "cmd": "pnpm --filter @platform/launch-readiness run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3751,
+      "exit_code": 0,
+      "git_head": "838aac2cd7e8f7902c3d657f638075afeb8e65e1",
+      "id": "TR-000148",
+      "log": "evidence/TR-000148.log",
+      "recorded_at": "2026-12-02T07:17:53.401Z",
+      "result": "pass",
+      "started_at": "2026-12-02T07:17:49.628Z",
+      "suite": "launch-readiness",
+      "task": "M-J3",
+      "worktree": "."
+    },
+    "TR-000149": {
+      "cmd": "node tools/accept/drill-stack.mjs --crash",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3190,
+      "exit_code": 0,
+      "git_head": "838aac2cd7e8f7902c3d657f638075afeb8e65e1",
+      "id": "TR-000149",
+      "log": "evidence/TR-000149.log",
+      "recorded_at": "2026-12-02T07:20:18.774Z",
+      "result": "pass",
+      "started_at": "2026-12-02T07:20:15.560Z",
+      "suite": "drill-stack",
+      "task": "ENG-05",
+      "worktree": "."
+    },
+    "TR-000150": {
+      "cmd": "pnpm --filter @platform/migration-auditor run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 998,
+      "exit_code": 0,
+      "git_head": "838aac2cd7e8f7902c3d657f638075afeb8e65e1",
+      "id": "TR-000150",
+      "log": "evidence/TR-000150.log",
+      "recorded_at": "2026-12-02T07:34:31.575Z",
+      "result": "pass",
+      "started_at": "2026-12-02T07:34:30.556Z",
+      "suite": "migration-auditor",
+      "task": "M-J4",
       "worktree": "."
     }
   }

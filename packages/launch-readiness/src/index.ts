@@ -17,6 +17,7 @@ import {
 import { runSynthetic20MerchantBenchmark } from './synthetic-benchmark.ts'
 import { LAUNCH_CHECK_IDS, type LaunchCheckItemResult, type LaunchReadinessReport, type LaunchReadinessRunner } from './types.ts'
 
+export * from './quality-gate-matrix.ts'
 export * from './types.ts'
 
 export function createLaunchReadinessRunner(): LaunchReadinessRunner {

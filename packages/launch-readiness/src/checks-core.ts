@@ -545,7 +545,9 @@ export async function runCheck03TenantIsolation(): Promise<LaunchCheckItemResult
       RESET ROLE;
     `)
 
-    const rowsSeenByA = await testDb.db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, (tx) => tx.query<{ tenant_id: string }>('SELECT tenant_id FROM inquiry'))
+    const rowsSeenByA = await testDb.db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, (tx) =>
+      tx.query<{ tenant_id: string }>('SELECT tenant_id FROM inquiry'),
+    )
     const selfReadOnlyA = rowsSeenByA.rows.length === 1 && rowsSeenByA.rows[0]?.tenant_id === tenantA
 
     let crossInsertBlockedByRls = false

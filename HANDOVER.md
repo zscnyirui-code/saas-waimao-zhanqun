@@ -5,10 +5,10 @@
 ## 2026-12-01 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 锁已释放就绪；Gemini 专注交叉评审与纯后端关键路径）。
-- **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已全部闭环；`FRZ-06`（`TR-000144`）、`M-J5`（J5 三表真库治理与跨九系统幂等编排，`TR-000146`）、`M-I6`（`drill_record` 真库演练账本、两层信封加密与 SSRF 防护，`TR-000147`）均已通过并登记 `XR-FRZ-06`、`XR-M-J5`、`XR-M-I6`；下一步就绪纯后端任务为 `M-J3`。
-- **FRZ-09（就绪，转交 `claude`）**：200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 及 [前期升级断点](docs/engineering/FIGMA-RESUME-PROMPT.md) 已落盘，由 Claude 全权推进页面设计与前端代码；`XR-FRZ-06`、`XR-M-J5`、`XR-M-I6`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
+- **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已全部闭环；纯后端与基础设施关键路径 `FRZ-06`（`TR-000144`）、`M-J5`（`TR-000146`）、`M-I6`（`TR-000147`）、`M-J3`（`TR-000148`）、`ENG-05`（本机 PostgreSQL 18.7 全量 72 迁移应用与 `--crash` 强杀恢复演练，`TR-000149`）、`M-J4`（`TR-000150`）均已通过并登记对应 `XR-*`，中断任务归零。
+- **FRZ-09（就绪，转交 `claude`）**：200 页 [Figma](https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK) 及 [前期升级断点](docs/engineering/FIGMA-RESUME-PROMPT.md) 已落盘，由 Claude 全权推进前端实现（完成后将自动解锁下游 50+ 个 `M-*` 模块任务）；`XR-ENG-05`、`XR-FRZ-06`、`XR-M-J3`、`XR-M-J4`、`XR-M-J5`、`XR-M-I6`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
-- **云服务器与容器栈**：9 大开源系统在 `infra/selfhosted/` 已全部替换为 GHCR/Docker Hub 官方真实可解析 `@sha256` 摘要；`38.55.254.22` root 密码登录待关，容器实际拉起待 `B-004` 放行。
+- **本机真库与容器栈**：本机 `.data/pg` PostgreSQL 18.7 已补跑至最新 `0970_events_and_audit.sql`（72/72）；9 大开源系统已换为官方真实 OCI `@sha256` 摘要（容器实际拉起待 `B-004`）。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
 - **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（历史手写百分比已撤回，见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
 - 本区段保留所有者“暂停新 PKG 批次，先打通关键路径”指示直到撤销；严格控制在 15 行以内。
@@ -68,8 +68,8 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000226（2026-12-01T21:54:39.158Z）Antigravity(google) 回合结束自动检查点
-- 数据库迁移版本：0006_login_roles.sql
+- 最近检查点：CP-000233（2026-12-02T07:32:31.793Z）Antigravity(google) 回合结束自动检查点
+- 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
@@ -77,9 +77,7 @@
 
 ### 中断或失败、等待接续的任务
 
-| ID | 标题 | 状态 | 原因 | 上一个 Agent | 分支 | worktree |
-|---|---|---|---|---|---|---|
-| ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | 已中断 | stale_lock | lead-f2fa22a5 | — | — |
+没有。
 
 ### 未解决的阻塞项
 
@@ -104,8 +102,10 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | FRZ-09 | P0 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | 各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。 |
-| M-J3 | P0 | 模块 J3 测试与质量门禁（R1，0 个功能点） | docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全 |
+| XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-FRZ-06 | P0 | 交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-06-cross-review.md，覆盖 J2-04 六维；范围 packages/adapters/src/{types,index,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts 及 .eng/test-locks/locks-frz06-full-contract-tests.json；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-06 |
+| XR-M-J3 | P0 | 交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex） |  |
+| XR-M-J4 | P0 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-J5 | P0 | 交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-I6 | P1 | 交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex） |  |
 | FRZ-07 | P2 | 九个自托管开源系统的部署定义与最小验证（infra/） | 每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项 |

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>2026-12-02 · M-J3、ENG-05 与 M-J4 真库与研发体系关键路径全线闭环</title>
+</head>
+<body>
+  <main>
+    <h1>M-J3 九层质量门禁、ENG-05 本机 PostgreSQL 18.7 全量迁移演练与 M-J4 环境发布治理闭环</h1>
+    <p><strong>日期：</strong>2026-12-02 · <strong>执行者：</strong>Gemini（<code>--actor gemini</code>） · <strong>状态：</strong>已通过全仓门禁（<code>passed</code>，待非实现方交叉评审 <code>XR-M-J3</code>、<code>XR-ENG-05</code>、<code>XR-M-J4</code>）</p>
+    <h2>交付要点</h2>
+    <ul>
+      <li><strong>M-J3 九层测试金字塔与跨九系统隔离（<code>TR-000148</code>）：</strong>在 <code>packages/launch-readiness/src/quality-gate-matrix.ts</code> 实现 9 层测试矩阵实存审计、60 个规格模块与 SHA-256 测试锁全覆盖对账、自建 PostgreSQL 真库 + 9 大开源系统联合跨租户隔离核验、18 组合区块×主题确定性渲染快照对比及 CWV 性能预算核验。</li>
+      <li><strong>ENG-05 本机真实 PostgreSQL 18.7 全量迁移与崩溃恢复（<code>TR-000149</code>）：</strong>启动本机 PostgreSQL 18.7 应用全部 72 份 SQL 迁移至最新 <code>0970_events_and_audit.sql</code>，运行 <code>drill-stack.mjs --crash</code> 验证强杀进程自动重启恢复且崩溃前提交数据完整保留，全仓中断任务归零。</li>
+      <li><strong>M-J4 环境拓扑、真库功能开关与金丝雀回滚演练（<code>TR-000150</code>）：</strong>新建 <a href="../../infra/environments/environments.json">environments.json</a> 并在 <code>packages/migration-auditor/src/env-and-release.ts</code> 实现四套环境安全启动守卫、PR 预览隔离编排、基于真库 <code>feature_flag</code> / <code>feature_flag_tenant</code> / <code>feature_enabled()</code> 的四级功能开关、数据库三步变更校验及金丝雀自动回滚演练留证。</li>
+      <li><strong>双语文案与手册：</strong>新增 <code>qualityGates.*</code> 与 <code>envAndRelease.*</code> 中英双语文案，以及 <a href="../../docs/engineering/QUALITY-GATES-GUIDE.md">QUALITY-GATES-GUIDE.md</a>、<a href="../../docs/engineering/ENV-AND-RELEASE-GUIDE.md">ENV-AND-RELEASE-GUIDE.md</a>。</li>
+    </ul>
+  </main>
+</body>
+</html>

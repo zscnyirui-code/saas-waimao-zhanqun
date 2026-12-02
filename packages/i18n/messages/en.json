@@ -133,5 +133,37 @@
     "keyRotationTitle": "Envelope Encryption & Master Key Rotation",
     "ssrfBlocked": "Outbound request to private or cloud metadata address blocked.",
     "securityTxtTitle": "Vulnerability Disclosure Policy (security.txt)"
+  },
+  "qualityGates": {
+    "title": "Nine-Layer Test Pyramid & Quality Gates",
+    "pyramidTab": "9-Layer Test Matrix",
+    "moduleCoverageTab": "60-Module Acceptance Coverage",
+    "crossTenantTab": "DB & 9-System Tenant Isolation",
+    "visualRegressionTab": "Block × Theme Regression",
+    "perfBudgetTab": "Storefront & API Performance Budgets",
+    "layerStatic": "Typecheck & Static Supply-Chain Scans",
+    "layerUnit": "Pure Function & Guard Unit Tests",
+    "layerDatabase": "PostgreSQL Constraints, Triggers & RLS",
+    "layerIntegration": "RPC Authorization & Sandbox Adapter Integration",
+    "layerE2e": "Seven Core Chains End-to-End Verification",
+    "layerVisual": "Block × Theme Deterministic Snapshot Diff",
+    "layerModelEval": "Golden Dataset & Prompt Regression Eval",
+    "layerAttack": "Prompt Injection, Privilege & Malicious Upload Corpus",
+    "layerPerf": "HTML Payload & API P95 Latency Budget",
+    "launchNineChecks": "Run All Nine Pre-Launch Checks"
+  },
+  "envAndRelease": {
+    "title": "Environment Topology, Feature Flags & Canary Releases",
+    "envLocal": "Local Development",
+    "envPreview": "Pull-Request Preview Environment",
+    "envStaging": "Staging (Production-Parity, Synthetic Data Only)",
+    "envProduction": "Production Environment",
+    "featureFlagsTitle": "Trunk-Based Feature Flags",
+    "flagDisabledForPendingApproval": "External approval pending — shipped dark on trunk",
+    "flagRolloutPercent": "Gradual rollout: {percent}%",
+    "flagTenantOverride": "Per-tenant explicit override",
+    "dbExpandMigrateContract": "3-Phase DB Migration (Expand → Dual-Write & Migrate → Contract)",
+    "canaryStageNotice": "Current canary traffic stage: {percent}%",
+    "canaryAutoRollback": "SLO threshold breached — automatically rolled back to {version}"
   }
 }
