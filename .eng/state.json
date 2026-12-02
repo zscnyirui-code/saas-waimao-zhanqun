@@ -6052,7 +6052,7 @@
       }
     }
   },
-  "head": "954b98b4fa508074d36fb4c516ba57e7f98a3b32f3ba9bc9cc0911d08b047a63",
+  "head": "31542071dc63bc870f398af8cf08e6e7fbd2c01d0e20c8bb75a1d4900023c7cd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20870,7 +20870,7 @@
     }
   },
   "schema": 1,
-  "seq": 3330,
+  "seq": 3331,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21706,7 +21706,8 @@
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
     "FIX-FRZ-06": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-02T23:25:16.106Z",
       "deps": [
         "XR-FRZ-06"
@@ -21714,12 +21715,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-FRZ-06",
+      "in_progress_since": "2026-12-02T23:38:58.593Z",
       "kind": "fix",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-02T23:25:22.864Z"
+      "updated_at": "2026-12-02T23:38:58.593Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
