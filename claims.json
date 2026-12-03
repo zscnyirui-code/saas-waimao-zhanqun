@@ -560,6 +560,16 @@
       "claimed_at": "2026-12-03T12:51:41.003Z",
       "heartbeat_at": "2026-12-03T12:52:17.511Z",
       "ttl_sec": 21600
+    },
+    "FU-ENG-17-DOCS": {
+      "task": "FU-ENG-17-DOCS",
+      "agent": "claude-du7ewm-s",
+      "branch": "claude/project-thread-du7ewm-s",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T13:15:05.527Z",
+      "heartbeat_at": "2026-12-03T13:15:05.527Z",
+      "ttl_sec": 21600
     }
   }
 }
