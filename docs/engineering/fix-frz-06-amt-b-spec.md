@@ -22,7 +22,7 @@
 
 `packages/trade-payments/src/milestones-and-reconcile.ts` 的 `reconcilePendingPaymentsWithAdapter`：
 
-1. B1 `SUCCEEDED` 分支改为比较 `session.settledAmountMinor` / `session.settledCurrency` 与收款请求的 `amountMinor` / `currency`（币种大小写不敏感）。实收字段缺失（`null`、非安全整数、非字符串）或不符：跳过该单，不改状态、不记流水、不计数、不抛错。不再以 `session.amountMinor`（应收的回显）作为依据。
+1. B1 `SUCCEEDED` 分支改为比较 `session.settledAmountMinor` / `session.settledCurrency` 与收款请求的 `amountMinor` / `currency`（币种大小写不敏感）。实收字段缺失（`null`、非安全整数、非字符串）或不符：跳过该单，不改状态、不记流水、不计数、不抛错。会话的应收回显 `session.amountMinor` / `session.currency` 仍须与请求一致（已锁定的 FIX-FRZ-06-AMT 用例要求，二者与实收字段同时核对，任一不符即跳过）。
 2. B2 `REFUNDED` 分支同样要求实收字段存在且与请求一致（证明这笔先成功收过款）才处理；否则跳过，规则同 B1。
 3. B3 `REFUNDED` 分支处理时记流水（若无）、状态置 `REFUNDED`、计数，并写一条审计 `payment.reconciled_refunded_from_adapter`（metadata 带 `externalRef`、`amountMinor`）。
 4. B4 只处理本租户的 `PENDING` / `PROCESSING` 单，幂等：重复对账不重复记流水、不重复计数（原有行为保持）。
