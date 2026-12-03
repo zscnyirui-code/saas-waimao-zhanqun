@@ -24,7 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-C"
+    "XR-ENG-17"
   ],
   "env": {
     "arch": "arm64",
@@ -47,20 +47,12 @@
   },
   "git": {
     "available": true,
-    "base_head": "db70839a09e6eef586e24523feaf3d6f192dd0a5",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "d2a37b95d661e8229505d4f76d9033537b48683e",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000195.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000196.log",
-        "status": "A"
       },
       {
         "path": ".eng/state.json",
@@ -71,12 +63,8 @@
         "status": "M"
       },
       {
-        "path": "PROGRESS.md",
-        "status": "M"
-      },
-      {
-        "path": "TASKS.md",
-        "status": "M"
+        "path": ".eng/evidence/TR-000195.log",
+        "status": "??"
       }
     ],
     "commit_requested": true,
@@ -89,15 +77,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "db70839a09e6eef586e24523feaf3d6f192dd0a5",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "d2a37b95d661e8229505d4f76d9033537b48683e",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000261",
-  "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "XR-ENG-17 交叉评审 APPROVED（TR-000195），ENG-17 完成，登记 FU-ENG-17-DOCS（在含 #41 的 main 上重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -108,7 +96,6 @@
     ],
     "recommended_next": [
       "XR-ENG-05",
-      "XR-ENG-17",
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
@@ -116,16 +103,17 @@
       "C3-PUCK",
       "FIX-IMG-CVE",
       "FIX-M-J5-B",
-      "FU-M-J4-BOOT"
+      "FU-M-J4-BOOT",
+      "XR-C1-VAR"
     ]
   },
-  "saved_at": "2026-12-03T09:00:08.448Z",
+  "saved_at": "2026-12-03T08:53:10.201Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "06b6c4fcdc72237615dea1d9c6161b2181f462c9bfecdac48c7bf75e934ee532",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "747bbda11e9825fc8947cace63db3224e564ce0f33345df3b10bd0b6feac8cf0",
   "task": null,
   "tasks": {
     "blocked": [
@@ -172,9 +160,9 @@
     ],
     "counts": {
       "blocked": 8,
-      "completed": 67,
+      "completed": 68,
       "in_progress": 1,
-      "passed": 22,
+      "passed": 21,
       "pending": 61,
       "ready": 28
     },
@@ -188,7 +176,6 @@
     "interrupted": [],
     "next": [
       "XR-ENG-05",
-      "XR-ENG-17",
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
@@ -196,7 +183,8 @@
       "C3-PUCK",
       "FIX-IMG-CVE",
       "FIX-M-J5-B",
-      "FU-M-J4-BOOT"
+      "FU-M-J4-BOOT",
+      "XR-C1-VAR"
     ]
   },
   "tests": {
@@ -228,16 +216,10 @@
     ],
     "last": [
       {
-        "id": "TR-000196",
-        "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
-      },
-      {
         "id": "TR-000195",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "xr-review",
+        "task": "XR-ENG-17"
       },
       {
         "id": "TR-000194",
@@ -286,6 +268,12 @@
         "result": "pass",
         "suite": "growth-ops",
         "task": "FIX-M-I6-CI"
+      },
+      {
+        "id": "TR-000186",
+        "result": "pass",
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6-DNS"
       }
     ]
   },
