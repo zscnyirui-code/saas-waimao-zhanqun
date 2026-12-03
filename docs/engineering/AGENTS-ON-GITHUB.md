@@ -4,6 +4,9 @@
 各家模型用官方现成的接入方式，我们只写三层确定性的薄代码。取代 ENG-14（自写的各自分支传输，停用）。
 方案正文（给所有者看的）：Claude Doc《调度器改造方案：GitHub 原生加开源 Action》。
 
+> **2026-12-03 起的主路径是 3.16“领取即授权”（ENG-19）**：开发全部用 Claude，多位成员的云端 Claude 会话按 `eng-claims` 领取记录开 PR、检查全绿后自己合并，成员接入见 [agents/claude-auto-routine.md](agents/claude-auto-routine.md)。
+> 下面按 Issue 分派的多模型流水线（Codex、Gemini 工位、`agents-pr` 标记、名单）保留但不是主路径，`AGENTS_ENABLED` 不为 `1` 时不运行。
+
 ## 1. 谁做什么
 
 | 环节 | 用什么 | 代码 |
@@ -245,7 +248,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
   3. 每个在 `lockedPaths` 里的 `path`（含 `previous`）→ 一条问题（含路径）。
   同一个路径同一条规则只出一条；按规则顺序，同一规则内按 `files` 顺序（同一个文件先 `path` 后 `previous`）。
 
-### 3.15 工位自驱 PR：`parseAutoMarker(body)`、`formatAutoMarker(m)`、`autoProblems({ marker, headRef, files, lockedPaths, lockManifests, roster, author, sameRepo })`
+### 3.15 工位自驱 PR（已由 3.16 取代，函数保留）：`parseAutoMarker(body)`、`formatAutoMarker(m)`、`autoProblems({ marker, headRef, files, lockedPaths, lockManifests, roster, author, sameRepo })`
 
 2026-12-02 项目里在决策卡选定“全部自动合并”（所有者批准合并本节对应的 PR 即表示同意）：成员的 Claude 定时任务自己从 `eng next` 领任务、开 PR，策略检查与 CI 全绿后由工位自己合并，
 不再要所有者贴 `agents:manual`，也不经 Issue 分派（ENG-17）。这类 PR 在说明里写**自驱标记**，恰好一行：

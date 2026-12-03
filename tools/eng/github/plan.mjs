@@ -609,3 +609,85 @@ export function autoProblems({ marker, headRef, files = [], lockedPaths = [], lo
   for (const p of paths) if (manifests.has(p)) out.push(`自驱 PR 改了已有的锁定清单 ${p}（只能新增清单）`)
   return out
 }
+
+// ---------------------------------------------------------------- 3.16 领取即授权的 PR
+
+const TITLE_TASK_RE = /^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+$/
+
+export function titleTaskIds(title) {
+  if (typeof title !== 'string') return []
+  const out = []
+  for (const m of title.matchAll(/\[([^[\]]*)\]/g)) {
+    const id = m[1]
+    if (id.length <= 64 && TITLE_TASK_RE.test(id) && !out.includes(id)) out.push(id)
+  }
+  return out
+}
+
+const PROTECTED_PREFIXES = ['.github/', 'tools/eng/github/', 'tools/eng/conductor/', 'infra/deploy/', 'infra/environments/']
+const PROTECTED_NAMES = new Set(['claude.md', 'agents.md', 'gemini.md', '.mcp.json', '.gitattributes', '.gitmodules', '.lfsconfig'])
+
+export function isProtectedPath(p) {
+  if (typeof p !== 'string') return false
+  const lower = p.toLowerCase()
+  if (PROTECTED_PREFIXES.some((x) => lower.startsWith(x))) return true
+  const parts = lower.split('/')
+  const name = parts.at(-1)
+  if (PROTECTED_NAMES.has(name)) return true
+  if (name === '.env' || name.startsWith('.env.')) return true
+  return parts.length >= 2 && parts.at(-2) === '.claude' && name.startsWith('settings') && name.endsWith('.json')
+}
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+const mentions = (title, id) => typeof title === 'string' && new RegExp(`(^|[^A-Za-z0-9-])${escRe(id)}($|[^A-Za-z0-9-])`).test(title)
+const ownClaim = (claims, id) => (isObj(claims) && Object.hasOwn(claims, id) && isObj(claims[id]) ? claims[id] : null)
+const WRITE_PERMS = ['admin', 'maintain', 'write']
+
+export function claimedPrProblems({
+  headRef,
+  title,
+  prNumber,
+  author,
+  sameRepo,
+  permission,
+  files = [],
+  lockedPaths = [],
+  lockManifests = [],
+  claims,
+  pulls = [],
+  manualBy = null,
+  owners = [],
+} = {}) {
+  if (typeof manualBy === 'string' && Array.isArray(owners) && owners.includes(manualBy)) return []
+  const out = []
+  const head = String(headRef ?? '')
+  if (!(head.startsWith('claude/') || head.startsWith('agent/'))) out.push('自动合并的 PR 分支要以 claude/ 或 agent/ 开头')
+  if (sameRepo !== true) out.push('PR 的分支要在本仓库里（fork 来的不算）')
+  if (!WRITE_PERMS.includes(permission)) out.push(`开 PR 的账号 ${typeof author === 'string' ? author : '（未知）'} 对本仓库没有写权限（或权限读不到）`)
+  const list = Array.isArray(files) ? files : []
+  if (list.length === 0) out.push('PR 没有任何改动')
+  const tasks = titleTaskIds(title)
+  if (tasks.length === 0) out.push('PR 标题里要写领取的任务编号，形如 [FRZ-09]（先 task claim，再开 PR）')
+  for (const id of tasks) {
+    const c = ownClaim(claims, id)
+    if (!c || typeof c.branch !== 'string' || !c.branch) out.push(`任务 ${id} 在 eng-claims 上没有领取记录：先在本分支运行 task claim ${id}，再触发重跑`)
+    else if (c.branch !== head) out.push(`任务 ${id} 在 eng-claims 上由分支 ${c.branch} 领取，不是本分支`)
+  }
+  for (const id of tasks) {
+    if (!id.startsWith('XR-')) continue
+    const orig = reviewedTaskOf(id)
+    const same =
+      tasks.includes(orig) ||
+      ownClaim(claims, orig)?.branch === head ||
+      (Array.isArray(pulls) ? pulls : []).some((p) => isObj(p) && p.number !== prNumber && p.headRef === head && mentions(p.title, orig))
+    if (same) out.push(`交叉评审 ${id} 不能由实现 ${orig} 的同一个分支来做：换一个会话（分支）评审`)
+  }
+  const paths = []
+  for (const f of list) for (const p of [f?.path, f?.status === 'renamed' ? f.previous : null]) if (typeof p === 'string' && !paths.includes(p)) paths.push(p)
+  const locked = new Set(Array.isArray(lockedPaths) ? lockedPaths : [])
+  for (const p of paths) if (locked.has(p)) out.push(`改了锁定的测试 ${p}`)
+  const manifests = new Set(Array.isArray(lockManifests) ? lockManifests : [])
+  for (const p of paths) if (manifests.has(p)) out.push(`改了已有的锁定清单 ${p}（只能新增清单）`)
+  for (const p of paths) if (isProtectedPath(p)) out.push(`改了受保护的路径 ${p}：要所有者贴 agents:manual`)
+  return out
+}

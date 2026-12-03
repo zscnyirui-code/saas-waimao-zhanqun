@@ -22,11 +22,10 @@ import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { extraGateViolations, redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import {
-  autoProblems,
   changeFindings,
+  claimedPrProblems,
   formatPrMarker,
   manualProblems,
-  parseAutoMarker,
   parseIssueMarker,
   parsePrMarker,
   parseRawDiff,
@@ -36,6 +35,7 @@ import {
   planSync,
   policyProblems,
   taskIssue,
+  titleTaskIds,
   trustProblems,
   wantedFromReady,
   writebackGate,
@@ -380,6 +380,31 @@ async function labelActorOf(number, label, labels) {
 /** 基线树里的全部文件路径（大小写冲突检查用） */
 const treePaths = (rev) => gitRaw(['ls-tree', '-r', '-z', '--name-only', rev]).split('\0').filter(Boolean)
 
+/** 开 PR 的账号对本仓库的权限（admin、maintain、write、triage、read、none）；读不到为 null */
+async function permissionOf(login) {
+  try {
+    const r = await gh('GET', `/collaborators/${encodeURIComponent(login)}/permission`)
+    return typeof r.data?.permission === 'string' ? r.data.permission : null
+  } catch {
+    return null
+  }
+}
+/** eng-claims 分支上 claims.json 的 claims 对象（ENG-18）；读不到为 null */
+async function remoteClaims() {
+  try {
+    const r = await gh('GET', '/contents/claims.json?ref=eng-claims')
+    const d = JSON.parse(Buffer.from(String(r.data?.content ?? ''), 'base64').toString('utf8'))
+    return d && typeof d.claims === 'object' && d.claims !== null && !Array.isArray(d.claims) ? d.claims : null
+  } catch {
+    return null
+  }
+}
+/** 本仓库全部 PR（含已关闭、已合并）的编号、标题、分支：查交叉评审是不是实现分支自己做的 */
+async function allPulls() {
+  const list = await ghAll('/pulls?state=all&per_page=100', 5000, { strict: true })
+  return list.map((p) => ({ number: p?.number, title: p?.title, headRef: p?.head?.ref }))
+}
+
 async function policy() {
   const ev = readJson(opt('--event') ?? process.env.GITHUB_EVENT_PATH, null)
   const evPr = ev?.pull_request
@@ -392,8 +417,8 @@ async function policy() {
   const labels = (pr.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name))
   const marker = parsePrMarker(body)
   const looksPipeline = Boolean(marker) || body.includes('agents-pr')
-  // 3.15 工位自驱 PR：没有 agents-pr 字样、但有 agents-auto 字样
-  const looksAuto = !looksPipeline && body.includes('agents-auto')
+  // 3.16 领取即授权：没有 agents-pr 字样、分支是 claude/ 或 agent/ 的 PR，按 eng-claims 的领取记录放行
+  const looksAuto = !looksPipeline && isPipelineBranch(headRef)
   if (process.env.AGENTS_STOP === '1' && (looksPipeline || looksAuto || isPipelineBranch(headRef))) {
     policyReport(['多模型流水线已急停（AGENTS_STOP=1）：流水线的 PR 先不合并'])
     return { pipeline: true, problems: ['stopped'] }
@@ -413,19 +438,36 @@ async function policy() {
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
   if (looksAuto) {
     const sameRepo = typeof pr.head?.repo?.full_name === 'string' && pr.head.repo.full_name === pr.base?.repo?.full_name
+    const owners = Array.isArray(r.owners) ? r.owners : []
+    const author = pr.user?.login
+    const title = String(pr.title ?? '')
+    const manualBy = await labelActorOf(pr.number, 'agents:manual', labels)
+    // 读不到一律按 null：不放行
+    const permission = typeof author === 'string' ? await permissionOf(author) : null
+    const claims = await remoteClaims()
+    const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
-      ...autoProblems({
-        marker: parseAutoMarker(body),
+      ...claimedPrProblems({
         headRef,
+        title,
+        prNumber: pr.number,
+        author,
+        sameRepo,
+        permission,
         files,
         lockedPaths: locks.lockedPaths,
         lockManifests: locks.manifests,
-        roster: r,
-        author: pr.user?.login,
-        sameRepo,
+        claims,
+        pulls,
+        manualBy,
+        owners,
       }),
     )
-    policyReport(problems, [], '工位自驱 PR（agents-auto 标记）：策略检查与 CI 通过后由工位自己合并，不需要 agents:manual。')
+    policyReport(
+      problems,
+      [],
+      '领取即授权的 PR（3.16）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。受保护路径要所有者贴 agents:manual。',
+    )
     return { pipeline: false, auto: true, problems: [...new Set(problems)] }
   }
   if (!looksPipeline) {
