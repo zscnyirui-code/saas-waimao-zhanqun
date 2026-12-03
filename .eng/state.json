@@ -6088,7 +6088,7 @@
       }
     }
   },
-  "head": "1201a5fd077105ce83dbef0afa199aa1b22017184c12e2f0e3fa9d1f99b7eb4a",
+  "head": "fdff9d0dc992c4c76f4b1b812f8b8bb907b25a4630aa03181a8ea82bbfa214f5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20906,7 +20906,7 @@
     }
   },
   "schema": 1,
-  "seq": 3357,
+  "seq": 3358,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -26035,7 +26035,8 @@
       "updated_at": "2026-12-03T00:38:38.908Z"
     },
     "XR-M-J5": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-01T22:06:32.624Z",
       "deps": [
         "M-J5"
@@ -26043,12 +26044,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-J5",
+      "in_progress_since": "2026-12-03T00:48:38.007Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-01T22:06:32.624Z"
+      "updated_at": "2026-12-03T00:48:38.007Z"
     }
   },
   "tests": {
