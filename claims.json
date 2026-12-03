@@ -540,6 +540,16 @@
       "claimed_at": "2026-12-03T12:31:42.947Z",
       "heartbeat_at": "2026-12-03T12:31:42.947Z",
       "ttl_sec": 21600
+    },
+    "FIX-ENG-18": {
+      "task": "FIX-ENG-18",
+      "agent": "claude-du7ewm-q",
+      "branch": "claude/project-thread-du7ewm-q",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T12:36:59.314Z",
+      "heartbeat_at": "2026-12-03T12:36:59.314Z",
+      "ttl_sec": 21600
     }
   }
 }
