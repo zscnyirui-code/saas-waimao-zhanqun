@@ -6195,7 +6195,7 @@
       }
     }
   },
-  "head": "4536d1a212ada1b2dadb0e960713b1a2497b1680523c2d7a4751cfc5fb58afe0",
+  "head": "1821fb4cd3e45f3f7a16e29d03d9ff1f1ec9898c5aa1e053e0e389cef725316e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21013,7 +21013,7 @@
     }
   },
   "schema": 1,
-  "seq": 3469,
+  "seq": 3471,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21848,6 +21848,24 @@
       "status": "passed",
       "title": "工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并）",
       "updated_at": "2026-12-02T22:10:03.284Z"
+    },
+    "ENG-18": {
+      "accept": "两个分支同时领取同一任务恰好一个成功；next 去掉别的分支已领取或已开 PR 的任务；6 小时无心跳过期可接手；无远端时行为不变",
+      "attempts": 1,
+      "claimed_by": "lead-015KvCAi",
+      "created_at": "2026-12-03T07:18:35.730Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-18",
+      "in_progress_since": "2026-12-03T07:18:41.772Z",
+      "kind": "infra",
+      "module": "ENG",
+      "notes": [],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期",
+      "updated_at": "2026-12-03T07:18:41.772Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",

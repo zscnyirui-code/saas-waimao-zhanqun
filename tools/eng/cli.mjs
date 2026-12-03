@@ -3,6 +3,7 @@
 import fs from 'node:fs'
 import * as backup from './lib/backup.mjs'
 import * as cp from './lib/checkpoint.mjs'
+import * as claims from './lib/claims.mjs'
 import { gitSummary } from './lib/git.mjs'
 import * as rec from './lib/records.mjs'
 import { recover, reportText } from './lib/recover.mjs'
@@ -10,7 +11,7 @@ import { render } from './lib/render.mjs'
 import { ensureInitialized, hasPriorState, initProject, loadState, makeCtx, readEvents, readProject } from './lib/store.mjs'
 import * as tk from './lib/tasks.mjs'
 import { deriveStateReadOnly } from './lib/readonly.mjs'
-import { assertId, EngError, fail, intOpt, parseArgs, reqOpt, usage } from './lib/util.mjs'
+import { assertId, conflict, EngError, fail, intOpt, parseArgs, reqOpt, usage } from './lib/util.mjs'
 import { audit, repair, verify } from './lib/verify.mjs'
 
 const STATUS_ZH = { pending: '等待依赖', ready: '就绪', in_progress: '进行中', interrupted: '已中断', under_review: '待审查', testing: '测试中', failed: '失败', blocked: '外部阻塞', passed: '已通过', completed: '已完成' }
@@ -20,7 +21,8 @@ const problemsText = (ps) => ps.map((p) => `  - ${p.code}${p.subject ? ` · ${p.
 const HELP = `用法：node tools/eng/cli.mjs <命令> [参数] [--json] [--root <目录>]
 
   init / project show|set / status / render / verify / repair / audit / recover
-  task add|list|show|set|claim|release|block|unblock|note|dep        next
+  task add|list|show|set|claim|release|block|unblock|note|dep        next [--local]
+  claims list|renew|release       # 跨分支领取锁（eng-claims 分支，§5.1）
   agent register|heartbeat|finish|list
   test run|record|list          req import|set|list|stats          blocker add|resolve|list
   checkpoint save|list|show|verify|restore|commit
@@ -89,16 +91,44 @@ async function dispatch(ctx, pos, o, rest) {
         for (const n of t.notes || []) L.push(`  · ${n.ts} ${n.actor}：${n.text}`)
         return { data: r, text: L.join('\n') }
       }
-      const fns = { set: tk.taskSet, claim: tk.taskClaim, release: tk.taskRelease, block: tk.taskBlock, unblock: tk.taskUnblock, note: tk.taskNote }
+      if (c2 === 'claim') return taskClaimWithRemote(ctx, c3, o)
+      const fns = { set: tk.taskSet, release: tk.taskRelease, block: tk.taskBlock, unblock: tk.taskUnblock, note: tk.taskNote }
       const r = fns[c2](ctx, c3, o)
-      return { data: r, text: `${taskLine(r.task)}${r.renewed ? '（已续期）' : ''}` }
+      let tail = r.renewed ? '（已续期）' : ''
+      if (c2 === 'release') {
+        // 放弃任务时一并撤掉跨分支领取，别人马上就能领（§5.1）；联网失败只提示，6 小时后也会自动过期
+        const cfg = claims.claimsConfig(ctx)
+        if (cfg.enabled && !o['no-remote-claim']) {
+          const x = claims.release(ctx, cfg, c3, { branch: claims.currentBranch(ctx), agent: o.agent })
+          r.remote_claim = x
+          tail += x.ok ? (x.released ? `；已撤销 ${cfg.branch} 上的领取` : '') : `；没能撤销 ${cfg.branch} 上的领取（${x.error}），它会在过期后自动失效`
+        }
+      }
+      return { data: r, text: `${taskLine(r.task)}${tail}` }
     }
-    case 'next': {
-      const r = tk.next(ctx, o)
-      const L = []
-      if (r.resumable.length) L.push('可接续（中断或失败）：', ...r.resumable.map((t) => `  ${taskLine(t)}`))
-      L.push('就绪：', ...(r.ready.length ? r.ready.map((t) => `  ${taskLine(t)}`) : ['  无']))
-      return { data: r, text: L.join('\n') }
+    case 'next': return nextWithRemote(ctx, o)
+    case 'claims': {
+      sub(['list', 'renew', 'release'])
+      const cfg = claims.claimsConfig(ctx)
+      if (!cfg.enabled) throw fail('claims_disabled', `跨分支领取锁未启用：${cfg.reason}`)
+      const branch = claims.currentBranch(ctx)
+      if (c2 === 'list') {
+        const f = claims.fetchClaims(ctx, cfg)
+        if (!f.ok) throw fail('claims_unreachable', `没能读取 ${cfg.branch}：${f.error}`)
+        const list = Object.values(f.doc.claims).map((c) => ({ ...c, expired: claims.isExpired(c), expires_at: claims.expiresAt(c), mine: claims.isMine(c, { branch }) }))
+        const active = o.all ? list : list.filter((c) => !c.expired)
+        return { data: { branch, claims: active }, text: active.map((c) => `${c.task}  ${c.expired ? '已过期' : '有效'}  ${c.agent}  ${c.branch ?? '—'}  心跳 ${c.heartbeat_at}  到期 ${c.expires_at}${c.mine ? '  （本分支）' : ''}`).join('\n') || '没有有效的领取。' }
+      }
+      if (c2 === 'renew') {
+        const r = claims.renew(ctx, cfg, { branch, agent: o.agent })
+        if (!r.ok) throw fail(r.code, r.error)
+        return { data: r, text: r.renewed.length ? `已续期：${r.renewed.join('、')}` : '本分支名下没有有效的领取。' }
+      }
+      if (!c3) throw usage('用法：claims release <ID> [--agent <agentId>]')
+      const r = claims.release(ctx, cfg, c3, { branch, agent: o.agent })
+      if (!r.ok) throw fail(r.code, r.error)
+      if (r.holder) throw conflict('claimed_elsewhere', `任务 ${c3} 的领取属于 ${r.holder.agent}（分支 ${r.holder.branch}），不能替它撤销`, { holder: r.holder })
+      return { data: r, text: r.released ? `已撤销 ${c3} 的领取` : `${c3} 没有领取记录` }
     }
     case 'agent': {
       sub(['register', 'heartbeat', 'finish', 'list'])
@@ -132,6 +162,7 @@ async function dispatch(ctx, pos, o, rest) {
       sub(['save', 'list', 'show', 'verify', 'restore', 'commit'])
       if (c2 === 'save') {
         const r = cp.checkpointSave(ctx, { note: o.note, task: o.task, trigger: o.trigger, todo: o.todo, commit: !!o.commit, wip: !!o.wip, noGit: !!o['no-git'], ifChanged: !!o['if-changed'] })
+        if (!o['no-git']) renewClaimsQuietly(ctx)
         const g = r.checkpoint.git
         const tail = r.skipped ? '（没有变化，沿用上一个）' : g.write_error ? `；Git 未写入：${g.write_error}` : r.commit ? `；提交 ${r.commit.slice(0, 10)}，标签 ${g.tag}` : r.wip_commit ? `；未提交内容已保全到 ${g.wip_ref}` : ''
         return { data: r, text: `检查点 ${r.checkpoint.id}：${r.checkpoint.note}${tail}` }
@@ -217,6 +248,71 @@ async function dispatch(ctx, pos, o, rest) {
     }
     default:
       throw usage(HELP)
+  }
+}
+
+/**
+ * task claim：先在 eng-claims 分支上抢跨分支领取锁（原子：推送只能快进），抢到了再做本地认领（§5.1）。
+ * 本地认领失败时撤掉刚抢到的远端领取。没有远端或 ENG_CLAIMS=off 时与原来一样只做本地认领。
+ */
+function taskClaimWithRemote(ctx, id, o) {
+  assertId(id, '任务 ID')
+  const cfg = claims.claimsConfig(ctx)
+  const remoteOn = cfg.enabled && !o['no-remote-claim']
+  let remote = null
+  const branch = remoteOn ? claims.currentBranch(ctx) : null
+  if (remoteOn) {
+    const agent = assertId(reqOpt(o, 'agent'), 'Agent ID')
+    tk.taskShow(ctx, id) // 任务不存在时先报 not_found，不去远端占位
+    remote = claims.acquire(ctx, cfg, id, { agent, branch, ttl: intOpt(o, 'claim-ttl', claims.DEFAULT_CLAIM_TTL_SEC), actor: o.actor })
+    if (!remote.ok) throw fail(remote.code, `没能在 ${cfg.branch} 分支上登记领取：${remote.error}。网络恢复后重试；只有确认没有别的 Agent 在并行开发时，才可加 --no-remote-claim 只做本地认领`)
+    if (remote.taken) {
+      const h = remote.holder
+      throw conflict('claimed_elsewhere', `任务 ${id} 已由 ${h.agent} 在分支 ${h.branch ?? '—'} 领取（心跳 ${h.heartbeat_at}，${claims.expiresAt(h)} 前有效），换一个任务`, { holder: h })
+    }
+  }
+  let r
+  try {
+    r = tk.taskClaim(ctx, id, o)
+  } catch (e) {
+    if (remote?.written && !remote.renewed) claims.release(ctx, cfg, id, { branch, agent: o.agent })
+    throw e
+  }
+  if (remote) r.remote_claim = { branch: cfg.branch, claim: remote.claim, renewed: remote.renewed, took_over: remote.took_over }
+  const tail = remote ? `；已在 ${cfg.branch} 登记领取（${claims.expiresAt(remote.claim)} 前有效）。马上提交、推送并开标题含 [${id}] 的草稿 PR` : ''
+  return { data: r, text: `${taskLine(r.task)}${r.renewed ? '（已续期）' : ''}${tail}` }
+}
+
+/** next：本地就绪列表再去掉 eng-claims 上别的分支领着的、以及已有别人开着 PR 的任务（§4.2、§5.1） */
+async function nextWithRemote(ctx, o) {
+  const limit = intOpt(o, 'limit', 10)
+  const cfg = claims.claimsConfig(ctx)
+  const remoteOn = cfg.enabled && !o.local
+  const r = tk.next(ctx, remoteOn ? { ...o, limit: 100000 } : o)
+  const L = []
+  if (remoteOn) {
+    const ids = [...r.ready, ...r.resumable].map((t) => t.id)
+    const { taken, info } = await claims.takenElsewhere(ctx, cfg, ids)
+    const keep = (t) => !taken.has(t.id)
+    r.taken = [...taken].map(([id, v]) => ({ id, ...v }))
+    r.ready = r.ready.filter(keep).slice(0, limit)
+    r.resumable = r.resumable.filter(keep).slice(0, limit)
+    r.remote = info
+    for (const w of info.warnings) L.push(`⚠ ${w}（列表可能含别人正在做的任务，领取时仍会经 ${cfg.branch} 把关）`)
+    if (r.taken.length) L.push('已被别处占着（不要领）：', ...r.taken.map((t) => `  ${t.id}  ${t.via === 'claim' ? `${t.agent} @ ${t.branch}，${t.expires_at} 前有效` : `PR #${t.pr}（${t.branch}）`}`))
+  }
+  if (r.resumable.length) L.push('可接续（中断或失败）：', ...r.resumable.map((t) => `  ${taskLine(t)}`))
+  L.push('就绪：', ...(r.ready.length ? r.ready.map((t) => `  ${taskLine(t)}`) : ['  无']))
+  return { data: r, text: L.join('\n') }
+}
+
+/** 检查点保存后顺带续期本分支在 eng-claims 上的领取（只在心跳超过 30 分钟时联网）；失败不影响命令 */
+function renewClaimsQuietly(ctx) {
+  try {
+    const cfg = claims.claimsConfig(ctx)
+    if (cfg.enabled) claims.renewIfDue(ctx, cfg)
+  } catch (e) {
+    if (process.env.ENG_DEBUG) process.stderr.write(`续期跨分支领取失败：${e?.message ?? e}\n`)
   }
 }
 
