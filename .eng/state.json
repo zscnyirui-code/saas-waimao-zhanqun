@@ -6393,7 +6393,7 @@
       }
     }
   },
-  "head": "72873ac6366106fd81a71c9307894579200bcd1143c0940520a9b1fb4a8a64d5",
+  "head": "dd14a229b31d2cb9f45927eca4c98f5aaa1abf18ab2d3d97435cf0c4e6240ab3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21211,7 +21211,7 @@
     }
   },
   "schema": 1,
-  "seq": 3642,
+  "seq": 3643,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -21269,7 +21269,8 @@
       "updated_at": "2026-12-03T09:15:51.854Z"
     },
     "C3-PUCK": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T08:35:30.567Z",
       "deps": [
         "C1-VAR"
@@ -21277,6 +21278,7 @@
       "evidence": [],
       "fps": [],
       "id": "C3-PUCK",
+      "in_progress_since": "2026-12-03T09:38:20.981Z",
       "kind": "feature",
       "module": "C3",
       "notes": [
@@ -21287,9 +21289,9 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销",
-      "updated_at": "2026-12-03T08:35:54.795Z"
+      "updated_at": "2026-12-03T09:38:20.981Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
