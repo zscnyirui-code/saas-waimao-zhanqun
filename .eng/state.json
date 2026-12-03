@@ -6136,7 +6136,7 @@
       }
     }
   },
-  "head": "daaeca1d53442b218da9fe8ef1680d2ff6287aa7e0d87ba5ab09badb24fbaf59",
+  "head": "499428de6034915741f61ae5d79d48789d30bbde8f0b4f9b97811dd07a758c46",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20954,7 +20954,7 @@
     }
   },
   "schema": 1,
-  "seq": 3409,
+  "seq": 3410,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21880,12 +21880,17 @@
           "actor": "claude",
           "text": "第三轮复核补充：预算或单串截断恰在 URL userinfo 的 @ 之前时，口令前缀残留（应先在略长窗口内脱敏再截断，或遮蔽截断点前未闭合的 scheme://…: 片段）。",
           "ts": "2026-12-03T03:13:15.218Z"
+        },
+        {
+          "actor": "claude",
+          "text": "非实现方 test-author 写并锁定 5 个验收测试文件（core 保留地址段/多语言文件与未知类型嗅探，growth-ops 订单号与 Luhn/占位符/截断残留/告警零宽全角，crm-inquiries Webhook 明文 http/规范化去重/拦截审计），锁定清单 .eng/test-locks/locks-fix-m-i6-b-tests.json；当前 279 条中 195 条失败（均为行为缺失）",
+          "ts": "2026-12-03T04:31:08.778Z"
         }
       ],
       "priority": "P2",
       "status": "in_progress",
       "title": "M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角",
-      "updated_at": "2026-12-03T04:22:38.990Z"
+      "updated_at": "2026-12-03T04:31:08.778Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 0,
