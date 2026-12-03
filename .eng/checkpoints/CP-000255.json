@@ -24,7 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-I6-C"
+    "ENG-18"
   ],
   "env": {
     "arch": "arm64",
@@ -47,9 +47,13 @@
   },
   "git": {
     "available": true,
-    "base_head": "3181bfaab7315220eccf006aaab9ca797df21e26",
-    "branch": "claude/project-thread-mt6ura",
+    "base_head": "53fec4f60d211bdf50b69cec0d70132ed9e85de9",
+    "branch": "tmp-rebuild",
     "changed_files": [
+      {
+        "path": ".claude/skills/task-continuation/SKILL.md",
+        "status": "M"
+      },
       {
         "path": ".eng/events.jsonl",
         "status": "M"
@@ -59,12 +63,24 @@
         "status": "M"
       },
       {
+        "path": ".eng/test-locks/ENG-18-tests.json",
+        "status": "A"
+      },
+      {
+        "path": "AGENTS.md",
+        "status": "M"
+      },
+      {
+        "path": "CLAUDE.md",
+        "status": "M"
+      },
+      {
         "path": "DEVELOPMENT.html",
         "status": "M"
       },
       {
         "path": "HANDOVER.md",
-        "status": "M"
+        "status": "MM"
       },
       {
         "path": "PROGRESS.md",
@@ -73,6 +89,42 @@
       {
         "path": "TASKS.md",
         "status": "M"
+      },
+      {
+        "path": "docs/engineering/ENG-STATE-SPEC.md",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/MULTI-MODEL-COLLAB.md",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/agents/claude-auto-routine.md",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/cli.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/conductor.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/github/cli.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/lib/claims.mjs",
+        "status": "A"
+      },
+      {
+        "path": "tools/eng/lib/util.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/tests/eng18-remote-claims.test.mjs",
+        "status": "A"
       },
       {
         "path": ".eng/evidence/TR-000180.log",
@@ -89,15 +141,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-mt6ura",
-        "head": "3181bfaab7315220eccf006aaab9ca797df21e26",
+        "branch": "tmp-rebuild",
+        "head": "53fec4f60d211bdf50b69cec0d70132ed9e85de9",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000255",
-  "note": "FIX-M-I6-C 通过（TR-000180），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE",
+  "note": "ENG-18 跨分支领取锁通过（TR-000180），登记 XR-ENG-18",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -115,18 +167,18 @@
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-FIX-M-I6",
-      "XR-FIX-M-J3"
+      "XR-ENG-18",
+      "XR-FIX-M-I6"
     ]
   },
-  "saved_at": "2026-12-03T07:59:27.440Z",
+  "saved_at": "2026-12-03T07:35:55.461Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
-  "sha256": "61e2b7c882b2a99c05ea3ea8782660fc6a3fb66686ba38f4894f0b10f0a77f5a",
-  "task": null,
+  "session": "19bdfac2-9bbb-5d7a-863d-2f32add5e0e0",
+  "sha256": "eeb3283363eb0ffcb87435367c7600bee135d3a05f449af78382047a16e67daa",
+  "task": "ENG-18",
   "tasks": {
     "blocked": [
       {
@@ -195,8 +247,8 @@
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-FIX-M-I6",
-      "XR-FIX-M-J3"
+      "XR-ENG-18",
+      "XR-FIX-M-I6"
     ]
   },
   "tests": {
@@ -230,8 +282,8 @@
       {
         "id": "TR-000180",
         "result": "pass",
-        "suite": "core-growth-storage",
-        "task": "FIX-M-I6-C"
+        "suite": "eng18-remote-claims",
+        "task": "ENG-18"
       },
       {
         "id": "TR-000179",

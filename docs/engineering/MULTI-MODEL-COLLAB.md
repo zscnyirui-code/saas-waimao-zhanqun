@@ -16,7 +16,7 @@
 | **GPT 6.2 A (Codex)** | `codex` | 工程底座守护、门禁/夹具校准、本地调度与进度卡 | 维护 `tools/eng`、`tools/accept`、服务栈与 `DEVELOPMENT.html` / `任务进度/` 进度视图及跨会话唤醒调度 |
 | **Gemini 4 Hydrogen** | `gemini` | 独立验收测试先行、跨模型交叉评审、数据库/规格审计、后端核心包与浏览器验收 | 长上下文全局对齐审计、独立子代理核验、内置浏览器端到端检查；不直接调用 Figma MCP |
 
-> **防碰撞铁律**：同一时刻同一个任务或同一批核心文件只能有一个活跃认领者（通过 `node tools/eng/cli.mjs task claim <ID> --agent <agent-id>` 获取任务锁）。未获交接授权前，不擅自修改他人 `in_progress` 任务锁定的代码。
+> **防碰撞铁律**：同一时刻同一个任务或同一批核心文件只能有一个活跃认领者（通过 `node tools/eng/cli.mjs task claim <ID> --agent <agent-id>` 获取任务锁）。未获交接授权前，不擅自修改他人 `in_progress` 任务锁定的代码。各工作分支的 `.eng/` 合并前互不可见，跨分支的互斥靠远端 `eng-claims` 分支上的领取锁和“领到即开含 `[<任务ID>]` 的草稿 PR”（ENG-18，见 [ENG-STATE-SPEC §5.1](ENG-STATE-SPEC.md)）。
 
 ---
 

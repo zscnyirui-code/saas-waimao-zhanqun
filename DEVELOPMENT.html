@@ -16,6 +16,12 @@
       <p><strong>证据：</strong>TR-000180（core 1466、growth-ops 437、storage-and-media 287 条全过）。<strong>未验证与残余</strong>：PDF 检查是启发式，需要完整解析才能发现的写法（如 <code>stream</code> 后超过 256 字节杂字节再换行）未覆盖，彻底方案登记为 <code>FU-M-I6-PDF-NORMALIZE</code>；已知误拦见规格 A⁗；默认 https 路径只在本机自签 TLS 上实测，未访问真实外网。已登记 <code>XR-FIX-M-I6-C</code>，需 Codex 或 Gemini 审。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-18 跨分支领取锁，防止多个 Agent 重复领取同一任务</h3>
+      <p><strong>为什么：</strong>各工作分支的 <code>.eng/</code> 合并前互相看不到，多个 Claude 线领了同一个任务（PR #31 与 #35 撞车）。</p>
+      <p><strong>做了什么：</strong>远端新增 <code>eng-claims</code> 分支记录领取（<code>tools/eng/lib/claims.mjs</code>）。<code>task claim</code> 先在它上面做快进推送，同时推只有一个成功，失败方报 <code>claimed_elsewhere</code>；<code>next</code> 去掉别的分支已领取或已开 PR 的任务；领取 6 小时无心跳过期，<code>checkpoint save</code> 顺带续期，<code>task release</code> 撤销。规格 ENG-STATE-SPEC §5.1，AGENTS.md、CLAUDE.md、task-continuation 技能同步“领到即开 <code>[任务ID]</code> 草稿 PR”。<code>tools/eng/github</code> 与本机 conductor 不走远端领取。独立预审发现同名 Agent 跨分支可改写领取，已改为只按分支判定。</p>
+      <p><strong>证据：</strong>TR-000180（独立测试作者写的 26 条验收用例，本地 bare 仓库模拟两个会话与并发领取）；已在真实仓库创建 <code>eng-claims</code> 并领取 ENG-18。<strong>未验证</strong>：Gemini、Codex 与本机 conductor 环境里的推送权限；交叉评审 XR-ENG-18 待 codex 或 gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-16 测试服务器自动部署核对通过，登记 XR-ENG-16</h3>
       <p><strong>为什么：</strong>所有者已配好部署密钥并运行 deploy-init，合并到 main 自动部署已连续成功，原先的后台 /api/health 503 已随 FRZ-09 骨架改用 app_auth 探库而消失。</p>
       <p><strong>做了什么：</strong>新增 <code>infra/deploy/check-deploy-run.mjs</code>，经 <code>gh api</code> 读 main 最近一次 deploy 运行与日志，核对运行结论、服务器后台健康 JSON（ok:true、db:ok）与不带密码经 nginx 的 401，只输出关键行并遮掉 IP。ENG-16 标为已通过，登记 <code>XR-ENG-16</code> 由 codex 或 gemini 审。</p>

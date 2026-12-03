@@ -26,7 +26,7 @@
    - 不依赖你拿不到的东西：真实 PostgreSQL、外部凭据（BLOCKERS.md 的 B-005 至 B-011）、你的工具里没有的连接器。
    找不到就结束。只做这一个任务。
 5. 立刻占位：从最新 main 建分支 claude/<任务编号小写>-<工位名>，运行
-   node tools/eng/cli.mjs task claim <任务编号> --agent <工位名> --actor claude，提交并推送，向 main 开一个草稿 PR，
+   node tools/eng/cli.mjs task claim <任务编号> --agent <工位名> --actor claude（报 claimed_elsewhere 就回到第 4 步换下一个任务），提交并推送，向 main 开一个草稿 PR，
    标题 “[<任务编号>] <任务标题> @<工位名>”，说明第一行写：
    <!-- agents-auto {"task":"<任务编号>","worker":"<工位名>"} -->
    开完再查一次有没有别的开着的 PR 也以 “[<任务编号>]” 开头且编号比你的小；有就关掉自己的 PR 并结束。
