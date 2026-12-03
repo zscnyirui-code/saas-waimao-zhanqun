@@ -182,7 +182,12 @@ function buildWhere(session: AdminSessionLike, scope: Scope, filter: InquiryFilt
     const like = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
     params.push(like)
     const p = `$${params.length}`
-    conds.push(`(i.buyer_name ILIKE ${p} OR i.buyer_company ILIKE ${p} OR i.buyer_email ILIKE ${p} OR i.subject ILIKE ${p})`)
+    // 看不到联系方式的角色（VIEWER）不许按邮箱搜：否则能靠命中与否逐字猜出被隐藏的邮箱（预审 C1）
+    conds.push(
+      scope.redact
+        ? `(i.buyer_name ILIKE ${p} OR i.buyer_company ILIKE ${p} OR i.subject ILIKE ${p})`
+        : `(i.buyer_name ILIKE ${p} OR i.buyer_company ILIKE ${p} OR i.buyer_email ILIKE ${p} OR i.subject ILIKE ${p})`,
+    )
   }
   if (scope.own) add('i.assignee_id = ?', session.userId)
   return { sql: conds.join(' AND '), params }
@@ -460,7 +465,8 @@ const CSV_HEADER = [
 export function csvCell(value: unknown): string {
   let s = value === null || value === undefined ? '' : value instanceof Date ? value.toISOString() : String(value)
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  // 含分号也加引号：列表分隔符是分号的地区（德、越等）Excel 按分号切分，不加引号会切出以 = 开头的新单元格（预审 P1）
+  return /[",;\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
 export async function exportInquiriesCsv(

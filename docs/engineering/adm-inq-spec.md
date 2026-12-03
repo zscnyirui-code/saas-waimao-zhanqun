@@ -41,3 +41,10 @@
 
 - 由非实现方编写并锁定，新文件 `apps/admin/tests/adm-inq-inquiries.test.ts`，用 `@platform/db/testing` 的 `createTestDb`（进程内 PGlite，已跑全量迁移），参考 `apps/admin/tests/c3-puck-b-pages.test.ts` 造数据的方式。覆盖 A 节全部条目，含跨租户、只看自己、只读隐藏联系方式、非法流转、CSV 转义与公式注入、导出写审计。
 - 只在 PGlite 上跑，未在真实 PostgreSQL 上验证。
+
+## C. 预审补充（安全预审 2026-12-03，补测试见 `apps/admin/tests/adm-inq-review.test.ts`）
+
+1. 看不到联系方式的角色（`redact_contact`）用 `q` 搜索时只匹配买家姓名、公司与标题，不匹配邮箱；否则能按命中与否逐字猜出被隐藏的邮箱（预审 C1，中）。
+2. CSV 单元格含分号也加双引号（列表分隔符为分号的地区，预审 P1）。
+3. 再次验证的失败计数表与登录共用上限（预审 C2）；本机预览库在 `NODE_ENV=production` 下不启用（预审 P3）；导出路由在没有 Origin 时要求 `Sec-Fetch-Site: same-origin`，再次验证抛错按验证失败处理（预审 P6）。
+4. 留到后续：正文与事件 payload 里的联系方式对只读角色的遮蔽（D2-08 后半，预审 P2）；再次验证码加用途区分与限速、按身份服务核对本人邮箱（M-A1，预审 P4）；`@platform/db` 的非成员错误改为带错误码（预审 P5）。

@@ -8,7 +8,8 @@ export const PREVIEW_OWNER_EMAIL = 'owner@demo.local'
 
 export function previewEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const local = env.APP_PROFILE === undefined || env.APP_PROFILE === '' || env.APP_PROFILE === 'local'
-  return local && env.ADMIN_DB === 'pglite'
+  // 生产构建（含 APP_PROFILE=local 的测试服）一律不启用，预审 P3
+  return local && env.ADMIN_DB === 'pglite' && env.NODE_ENV !== 'production'
 }
 
 export async function createPreviewDb(): Promise<Db> {

@@ -156,6 +156,11 @@ export async function verifyStepUp(challengeId: string, code: string, userId: st
   const s = state()
   const failed = s.failedAttempts.get(challengeId) ?? 0
   if (failed >= MAX_CODE_ATTEMPTS) return false
+  // 计数表有上限：挑战号来自 Cookie，可被伪造，满了丢掉最早的一条（与登录路径相同，预审 C2）
+  if (!s.failedAttempts.has(challengeId) && s.failedAttempts.size >= MAX_TRACKED_CHALLENGES) {
+    const oldest = s.failedAttempts.keys().next().value
+    if (oldest !== undefined) s.failedAttempts.delete(oldest)
+  }
   s.failedAttempts.set(challengeId, failed + 1)
   const verified = await s.adapter.verifyEmailOtp(challengeId, code.trim())
   if (!verified.verified || !verified.email) return false

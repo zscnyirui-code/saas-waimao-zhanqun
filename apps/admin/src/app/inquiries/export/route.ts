@@ -17,12 +17,14 @@ export async function POST(req: Request): Promise<Response> {
   if (!session) return NextResponse.json({ error: 'unauthenticated' }, { status: 401 })
   // 只收本站表单：浏览器会带 Origin，跨站来的直接拒绝
   const origin = req.headers.get('origin')
-  if (origin !== null && origin !== new URL(req.url).origin) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const sameSite = req.headers.get('sec-fetch-site')
+  const sameOrigin = origin !== null ? origin === new URL(req.url).origin : sameSite === 'same-origin'
+  if (!sameOrigin) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
   const fd = await req.formData()
   const store = await cookies()
   const challengeId = store.get(STEPUP_COOKIE)?.value ?? ''
   const code = typeof fd.get('code') === 'string' ? (fd.get('code') as string) : ''
-  const ok = await verifyStepUp(challengeId, code, session.userId)
+  const ok = await verifyStepUp(challengeId, code, session.userId).catch(() => false)
   store.delete({ name: STEPUP_COOKIE, path: '/inquiries' })
   if (!ok) return NextResponse.redirect(new URL('/inquiries?export=bad_code', req.url), 303)
   const filter: InquiryFilter = {}
