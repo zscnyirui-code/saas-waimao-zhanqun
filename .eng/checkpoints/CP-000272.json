@@ -25,7 +25,11 @@
     "migration_version": "0970_events_and_audit.sql",
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
-  "done_since_last": [],
+  "done_since_last": [
+    "DSN-BLK3",
+    "DSN-SEO",
+    "FIX-FRZ-09"
+  ],
   "env": {
     "arch": "arm64",
     "cpus": 8,
@@ -47,20 +51,12 @@
   },
   "git": {
     "available": true,
-    "base_head": "0cc3da7b52c1c2b9188236c54619f8c0c1cb5243",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+    "branch": "claude/project-thread-swz5xn",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000208.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000209.log",
-        "status": "A"
       },
       {
         "path": ".eng/state.json",
@@ -71,12 +67,112 @@
         "status": "M"
       },
       {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
         "path": "PROGRESS.md",
         "status": "M"
       },
       {
         "path": "TASKS.md",
         "status": "M"
+      },
+      {
+        "path": "apps/admin/src/instrumentation.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/server/profile.ts",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/SITE-GAP-AUDIT-2026-12-03.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/README.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-BQ01-quote-view.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-RTL01-product-ar.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-motion-presets.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-regional-chat.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-smart-inquiry-form.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-trade-details.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/README.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-MS01-mobile-390.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S01-overview-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S02-page-seo-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S03-redirects-schema-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S04-ai-visibility-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/spec/modules/C7-买家站点渲染与托管.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000208.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000209.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000210.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000211.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000212.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/test-locks/locks-fix-frz09-tests.json",
+        "status": "??"
+      },
+      {
+        "path": "apps/admin/tests/fix-frz09-profile.test.ts",
+        "status": "??"
       }
     ],
     "commit_requested": true,
@@ -89,15 +185,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "0cc3da7b52c1c2b9188236c54619f8c0c1cb5243",
+        "branch": "claude/project-thread-swz5xn",
+        "head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000272",
-  "note": "FIX-M-J5-C 实现合入（任务因 FIX-M-J5 重开而等待依赖，证据已留）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -112,20 +208,20 @@
       "FIX-FRZ-06-B",
       "FIX-M-J5-F",
       "XR-ENG-05",
+      "XR-FIX-FRZ-09",
       "C1-BLK2",
       "C3-PUCK",
-      "FIX-ENG-18",
-      "FIX-IMG-CVE",
-      "FIX-M-I6-E"
+      "DSN-AUTO",
+      "FIX-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T10:12:35.934Z",
+  "saved_at": "2026-12-03T10:07:14.049Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "0744a2ff061a8bde54094fe63decd639598583980b43d1226abd5b0a701aa43a",
+  "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+  "sha256": "c5ca10fe4b6f13a799be7d5777b2d04307142c9cf5d156fce7d1723b6309b89a",
   "task": null,
   "tasks": {
     "blocked": [
@@ -204,9 +300,9 @@
       "blocked": 14,
       "completed": 79,
       "in_progress": 2,
-      "passed": 16,
+      "passed": 19,
       "pending": 63,
-      "ready": 27
+      "ready": 30
     },
     "in_progress": [
       {
@@ -227,11 +323,11 @@
       "FIX-FRZ-06-B",
       "FIX-M-J5-F",
       "XR-ENG-05",
+      "XR-FIX-FRZ-09",
       "C1-BLK2",
       "C3-PUCK",
-      "FIX-ENG-18",
-      "FIX-IMG-CVE",
-      "FIX-M-I6-E"
+      "DSN-AUTO",
+      "FIX-ENG-18"
     ]
   },
   "tests": {
@@ -263,16 +359,34 @@
     ],
     "last": [
       {
+        "id": "TR-000212",
+        "result": "pass",
+        "suite": "next-start-smoke",
+        "task": "FIX-FRZ-09"
+      },
+      {
+        "id": "TR-000211",
+        "result": "pass",
+        "suite": "admin-typecheck",
+        "task": "FIX-FRZ-09"
+      },
+      {
+        "id": "TR-000210",
+        "result": "pass",
+        "suite": "admin",
+        "task": "FIX-FRZ-09"
+      },
+      {
         "id": "TR-000209",
         "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
+        "suite": "figma-screenshot-review",
+        "task": "DSN-BLK3"
       },
       {
         "id": "TR-000208",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "figma-screenshot-review",
+        "task": "DSN-SEO"
       },
       {
         "id": "TR-000207",
@@ -303,24 +417,6 @@
         "result": "pass",
         "suite": "fu-frz09a",
         "task": "FU-FRZ-09-A"
-      },
-      {
-        "id": "TR-000202",
-        "result": "pass",
-        "suite": "xr-c1var-review",
-        "task": "XR-C1-VAR"
-      },
-      {
-        "id": "TR-000201",
-        "result": "pass",
-        "suite": "xr-eng16-review",
-        "task": "XR-ENG-16"
-      },
-      {
-        "id": "TR-000200",
-        "result": "pass",
-        "suite": "xr-eng19-review",
-        "task": "XR-ENG-19"
       }
     ]
   },
