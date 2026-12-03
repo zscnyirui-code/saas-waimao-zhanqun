@@ -637,6 +637,9 @@ importers:
       '@platform/marketing-funnel':
         specifier: workspace:*
         version: link:../marketing-funnel
+      '@platform/migration-auditor':
+        specifier: workspace:*
+        version: link:../migration-auditor
       '@platform/orchestration':
         specifier: workspace:*
         version: link:../orchestration

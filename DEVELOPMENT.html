@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J4 交叉评审发现（FIX-M-J4）</h3>
+      <p><strong>为什么：</strong>已回滚的金丝雀还能放量到 100%，坏指标会被当成健康，破坏性迁移能绕过三步变更校验，生产启动守卫没人调用。</p>
+      <p><strong>做了什么：</strong>修复代码和独立测试移植自另一会话未合并的 PR #22（与最新 main 无冲突）：</p>
+      <ul>
+        <li>金丝雀终态拒绝再评估，同一 <code>releaseId</code> 进行中不能覆盖；指标缺失、NaN、负数一律回滚；</li>
+        <li>EXPAND 阶段改用 SQL 词法器判定破坏性语句，新增查库核对双写开关；</li>
+        <li>新增 <code>assertBootEnvironmentFromConfig</code>，按 <code>APP_PROFILE</code> 与 <code>ADAPTER_MODE</code> 失败关闭，接入 <code>@platform/local-server</code>；</li>
+        <li>开关与租户参数错误改抛 AppError；<a href="docs/engineering/ENV-AND-RELEASE-GUIDE.md">环境与发布指南</a>新增第 4 节，如实标注预览与金丝雀仍是内存模拟。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000160</code>（三份锁定清单 verify-tests 无差异，migration-auditor 98/98，local-server 14/14，类型检查通过）。<strong>未验证</strong>：只在 PGlite 上跑，未在真库验证；预览环境与生产回滚演练仍是内存模拟；<code>backupVerified</code> 仍由调用方声明；后台等生产入口接守卫留给 FU-M-J4-BOOT。交叉评审 XR-FIX-M-J4 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-I6（Gemini 实现的可观测性、备份与安全工程）——要求修改，M-I6 重开</h3>
       <p><strong>为什么：</strong>日志脱敏、上传与 SSRF 防护是对外暴露面的基础安全控制，必须由别家模型审过才能完成。</p>
       <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-I6-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，中级 5 条、低级 2 条。演练账本表的隔离与只增不改没有问题。中级发现是：</p>

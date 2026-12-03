@@ -1,5 +1,16 @@
 {
   "agents": {
+    "claude-0zpn2c": {
+      "boot": "29937734",
+      "files": [],
+      "heartbeat_at": "2026-12-03T02:15:57.059Z",
+      "id": "claude-0zpn2c",
+      "registered_at": "2026-12-03T02:15:57.059Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-J4"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3339,13 +3350,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000250": {
+      "commit_requested": true,
+      "id": "CP-000250",
+      "note": "fix(FIX-M-J4): 金丝雀终态与非法指标回滚、EXPAND 词法判定与双写开关查库、启动守卫接入 local-server（移植自 PR #22）；登记 XR-FIX-M-J4、FU-M-J4-BOOT",
+      "saved_at": "2026-12-03T02:16:49.208Z",
+      "seq": 3386,
+      "sha256": "47e8f3896194537006157b0f9623fdfeac0c4fdcefbe0ea40c9e8c48ed67c5b1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 249,
-    "TR": 159
+    "CP": 250,
+    "TR": 160
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6112,7 +6135,7 @@
       }
     }
   },
-  "head": "97e23adfb1845dadc9473f9d8bc2d2af2577e788e3962f83727ea0d5402d4571",
+  "head": "197e021d4fbfa4f3aab5efc9a49786d0c8eea8eb075c5ca91c1aee3984aa2652",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20953,7 @@
     }
   },
   "schema": 1,
-  "seq": 3377,
+  "seq": 3386,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21825,20 +21848,31 @@
       "updated_at": "2026-12-03T00:21:16.392Z"
     },
     "FIX-M-J4": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T00:38:22.410Z",
       "deps": [
         "XR-M-J4"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000160"
+      ],
       "fps": [],
       "id": "FIX-M-J4",
+      "in_progress_since": "2026-12-03T02:15:57.263Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "修复代码与独立测试（locks-fix-m-j4-tests 46 条、locks-fix-m-j4-prereview-tests 28 条，test-author 所写，实现方未改）移植自未合并的 PR #22 分支 claude/project-thread-mt6ura（cb1b071），与 main 无冲突。覆盖 main 上 M-J4 评审的 P1 终态、P2 非法指标、P4 三步变更词法判定与双写开关查库、P5 启动守卫（只接入 local-server）、低级 releaseId 覆盖。文档：ENV-AND-RELEASE-GUIDE §4 如实标注内存模拟与 PGlite。未做：backupVerified 仍自报、rollbackSql 只判非空、员工角色校验（低）、旧锁定测试里的“真库”字样（锁定文件不可改）；后台生产入口接守卫登记 FU-M-J4-BOOT。证据 TR-000160。预审沿用 #22 的同家族预审（prereview 测试即其发现）。",
+          "ts": "2026-12-03T02:16:36.707Z"
+        }
+      ],
+      "passed_at": "2026-12-03T02:16:43.661Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:38:22.996Z"
+      "updated_at": "2026-12-03T02:16:43.661Z"
     },
     "FIX-M-J5": {
       "attempts": 0,
@@ -22351,6 +22385,24 @@
       "status": "passed",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-02T22:56:48.470Z"
+    },
+    "FU-M-J4-BOOT": {
+      "accept": "apps/admin 等生产入口在启动时按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 配置不合格失败关闭；测试由非实现方先写并锁定",
+      "attempts": 0,
+      "created_at": "2026-12-03T02:16:48.882Z",
+      "deps": [
+        "FRZ-09",
+        "FIX-M-J4"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-J4-BOOT",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
+      "updated_at": "2026-12-03T02:16:48.882Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -25907,6 +25959,23 @@
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T00:04:27.851Z"
     },
+    "XR-FIX-M-J4": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 M-J4-cross-review.md 中级发现的修复；范围 packages/migration-auditor/src/env-and-release.ts、packages/local-server/src/cluster.ts、locks-fix-m-j4-*；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T02:16:48.762Z",
+      "deps": [
+        "FIX-M-J4"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J4",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J4 金丝雀终态、SQL 词法检测、启动守卫（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T02:16:48.762Z"
+    },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
       "attempts": 1,
@@ -28638,6 +28707,22 @@
       "started_at": "2026-12-03T01:07:31.753Z",
       "suite": "xr-m-i6-review",
       "task": "XR-M-I6",
+      "worktree": "."
+    },
+    "TR-000160": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-prereview-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && pnpm --filter @platform/migration-auditor run test && pnpm --filter @platform/local-server run test && pnpm --filter @platform/migration-auditor --filter @platform/local-server exec tsc --noEmit -p .\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 10031,
+      "exit_code": 0,
+      "git_head": "f6107fd9c117118db2b9e6be349cdbd5bb2f067c",
+      "id": "TR-000160",
+      "log": "evidence/TR-000160.log",
+      "recorded_at": "2026-12-03T02:16:22.263Z",
+      "result": "pass",
+      "started_at": "2026-12-03T02:16:12.176Z",
+      "suite": "fix-m-j4",
+      "task": "FIX-M-J4",
       "worktree": "."
     }
   }

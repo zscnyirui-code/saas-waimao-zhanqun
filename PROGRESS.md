@@ -8,9 +8,9 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 61 |
-| 就绪 | 11 |
+| 就绪 | 12 |
 | 外部阻塞 | 7 |
-| 已通过 | 6 |
+| 已通过 | 7 |
 | 已完成 | 66 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 129。
@@ -34,6 +34,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000160 | 2026-12-03T02:16:22.263Z | FIX-M-J4 | fix-m-j4 | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-prereview-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && pnpm --filter @platform/migration-auditor run test && pnpm --filter @platform/local-server run test && pnpm --filter @platform/migration-auditor --filter @platform/local-server exec tsc --noEmit -p ." |
 | TR-000159 | 2026-12-03T01:07:35.615Z | XR-M-I6 | xr-m-i6-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-I6-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-i6-tests.json && pnpm --filter @platform/growth-ops run test && cd packages/growth-ops && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-i6" |
 | TR-000158 | 2026-12-03T00:53:07.013Z | XR-M-J5 | xr-m-j5-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J5-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j5-tests.json && pnpm --filter @platform/oss-governance run test && cd packages/oss-governance && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j5" |
 | TR-000157 | 2026-12-03T00:38:22.290Z | XR-M-J4 | xr-m-j4-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J4-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && pnpm --filter @platform/migration-auditor run test && cd packages/migration-auditor && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j4" |
@@ -43,5 +44,4 @@
 | TR-000153 | 2026-12-02T22:50:04.105Z | FRZ-09 | frz09-apps | pass | sh -c "cd apps/admin && pnpm exec vitest run && cd ../www && pnpm exec vitest run && cd ../ops && pnpm exec vitest run && cd ../storefront-worker && pnpm exec vitest run && cd ../renderer && pnpm exec vitest run && cd ../../packages/i18n && pnpm exec vitest run && cd ../.. && for f in .eng/test-locks/locks-frz09-*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done" |
 | TR-000152 | 2026-12-02T22:09:41.414Z | ENG-17 | acceptance | pass | node --test tools/eng/tests/eng17-auto-pr.test.mjs tools/eng/tests/eng15-github-plan.test.mjs tools/eng/tests/eng15-github-trust.test.mjs tools/eng/tests/eng15-github-paths.test.mjs |
 | TR-000151 | 2026-12-02T16:57:15.730Z | FRZ-07 | selfhosted-9-systems | pass | sh -c "pnpm --filter @platform/oss-governance test && node tools/accept/drill-selfhosted.mjs --verify-report infra/selfhosted/verification-report.json" |
-| TR-000150 | 2026-12-02T07:34:31.575Z | M-J4 | migration-auditor | pass | pnpm --filter @platform/migration-auditor run test |
 <!-- eng:auto:end -->

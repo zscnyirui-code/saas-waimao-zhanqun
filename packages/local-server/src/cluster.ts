@@ -1,5 +1,6 @@
 // PKG-25 全平台零端口 Web Fetch 多主机联调集群核心实现（WWW / Admin / Ops / Webhooks / Storefront 边缘域隔离路由）。
 
+import { fileURLToPath } from 'node:url'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
 import { AppError, SITE_LOCALES, type SiteLocale } from '@platform/core'
 import {
@@ -9,6 +10,7 @@ import {
   type EditorViewportMode,
   type VisualEditorEngine,
 } from '@platform/editor-engine'
+import { assertBootEnvironmentFromConfig } from '@platform/migration-auditor'
 import { createPlatformMarketingFunnelService, type OfficialSiteLocale } from '@platform/marketing-funnel'
 import { createPlatformBackendRuntime } from '@platform/orchestration'
 import { createStaticSiteRenderer } from '@platform/renderer'
@@ -131,7 +133,19 @@ async function parseJsonObject(request: Request): Promise<Record<string, unknown
   return parsed as Record<string, unknown>
 }
 
+/** 启动守卫：档位只读 APP_PROFILE（缺省 local，APP_ENV 忽略）；staging / production 必须 ADAPTER_MODE=live，否则失败关闭 */
+function assertBootEnvironment(): void {
+  const env = typeof process !== 'undefined' ? process.env : {}
+  const envKey = env.APP_PROFILE?.trim() || 'local'
+  assertBootEnvironmentFromConfig({
+    config: fileURLToPath(new URL('../../../infra/environments/environments.json', import.meta.url)),
+    envKey,
+    runtimeEnv: env,
+  })
+}
+
 export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps): LocalPlatformCluster {
+  assertBootEnvironment()
   const now = deps?.now ?? (() => new Date())
   const adminHost = normalizeHost(deps?.hosts?.adminHost ?? DEFAULT_ADMIN_HOST)
   const opsHost = normalizeHost(deps?.hosts?.opsHost ?? DEFAULT_OPS_HOST)
