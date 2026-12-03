@@ -3701,7 +3701,7 @@
     "B": 18,
     "BK": 7,
     "CP": 275,
-    "TR": 215
+    "TR": 216
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6550,7 +6550,7 @@
       }
     }
   },
-  "head": "a81044e58bfb1ccfc2677132b0fbb75e5beb6b5c1e2e213da9526c536fa121eb",
+  "head": "fef9e83410a51f406f9df4d30386958d5b9f16b627e259451b487655c915f3b8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21368,7 +21368,7 @@
     }
   },
   "schema": 1,
-  "seq": 3738,
+  "seq": 3745,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21534,23 +21534,48 @@
     "C3-PUCK-C": {
       "accept": "主题变量改动实时反映在画布与预览；AI 修改只输出受约束补丁、预览后应用、可撤销、成本计到租户；zh-CN 下 Puck 界面无英文残留",
       "attempts": 1,
-      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T10:26:51.510Z",
       "deps": [
         "C3-PUCK-B"
       ],
       "evidence": [
-        "TR-000215"
+        "TR-000215",
+        "TR-000216"
       ],
       "fps": [],
       "id": "C3-PUCK-C",
       "in_progress_since": "2026-12-03T10:27:50.656Z",
       "kind": "feature",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现分支 claude/project-thread-du7ewm-d（PR #54，叠在 #51 上），规格 docs/engineering/c3-puck-c-spec.md。整站样式面板（覆盖项只在会话、服务端重校验、对比度提示、预览反映）；AI 一句话修改：沙盒提议器（确定性规则，非真实模型）+ 服务端 reviewAiProposal（路径白名单、禁整块替换与 copy、逐条规模上限、必需区块/事实绑定/事实区块不可删、列出删除项与根属性变化），应用/撤销/放弃；Puck dictionary 中文化（浏览器核对未见英文残留）。锁定测试 locks-c3-puck-c-tests.json、locks-c3-puck-c-hardening-tests.json；security-reviewer 预审意见已修。截图 docs/engineering/screenshots/c3-puck/c3-c-*.png（修复后的面板未重截）。未在真库验证；真实模型接入、覆盖项入库另立任务。",
+          "ts": "2026-12-03T10:54:52.264Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:54:52.129Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:27:50.656Z"
+      "updated_at": "2026-12-03T10:54:52.264Z"
+    },
+    "C3-PUCK-D": {
+      "accept": "有凭据时 AI 提案经 ai-gateway 产生并计量；无凭据时明确提示并退回沙盒；覆盖项保存后刷新仍在",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:54:52.674Z",
+      "deps": [
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PUCK-D",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
+      "updated_at": "2026-12-03T10:54:52.674Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -23868,6 +23893,23 @@
       "status": "passed",
       "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
       "updated_at": "2026-12-03T09:33:43.871Z"
+    },
+    "FU-SITESPEC-PATCH-SIZE": {
+      "accept": "20 条 copy /content → /content/- 的补丁在 2 秒内被拒且内存不暴涨；正常补丁行为不变",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:54:52.552Z",
+      "deps": [
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-SITESPEC-PATCH-SIZE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:54:52.552Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -27352,6 +27394,23 @@
       "status": "ready",
       "title": "交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51）",
       "updated_at": "2026-12-03T10:27:09.802Z"
+    },
+    "XR-C3-PUCK-C": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-C-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:54:52.397Z",
+      "deps": [
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK-C",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
+      "updated_at": "2026-12-03T10:54:52.397Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -31536,6 +31595,22 @@
       "recorded_at": "2026-12-03T10:42:53.992Z",
       "result": "pass",
       "started_at": "2026-12-03T10:42:44.305Z",
+      "suite": "c3-puck-c",
+      "task": "C3-PUCK-C",
+      "worktree": "."
+    },
+    "TR-000216": {
+      "cmd": "sh -c \"for f in locks-c3-puck-c-tests locks-c3-puck-c-hardening-tests locks-c3-puck-b-tests locks-c3-puck-b-facts-tests locks-c3-puck-tests locks-c3-puck-hardening-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json || exit 1; done && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 8655,
+      "exit_code": 0,
+      "git_head": "a9513c4d91c65051e3863cefa37b127a4fcf86d2",
+      "id": "TR-000216",
+      "log": "evidence/TR-000216.log",
+      "recorded_at": "2026-12-03T10:54:31.684Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:54:22.981Z",
       "suite": "c3-puck-c",
       "task": "C3-PUCK-C",
       "worktree": "."
