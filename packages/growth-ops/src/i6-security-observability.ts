@@ -175,16 +175,16 @@ function redactEmails(text: string): string {
     const labels = host.split('.')
     let ok = labels.length >= 2 && labels.every((x) => /^[A-Za-z0-9-]+$/.test(x)) && /^[A-Za-z]{2,}$/.test(labels[labels.length - 1] as string)
     if (!ok) {
-      // 回退：取最长的合法前缀（label.label...tld）
-      let end = labels.length
-      while (end >= 2) {
-        const cand = labels.slice(0, end)
-        if (cand.every((x) => /^[A-Za-z0-9-]+$/.test(x)) && /^[A-Za-z]{2,}$/.test(cand[end - 1] as string)) {
-          host = cand.join('.')
-          ok = true
-          break
-        }
-        end -= 1
+      // 回退：一次线性扫描，记下最后一个“2 位以上字母组成”的标签位置，取到它为止的前缀
+      let lastTld = -1
+      for (let i = 0; i < labels.length; i += 1) {
+        const lab = labels[i] as string
+        if (!/^[A-Za-z0-9-]+$/.test(lab)) break
+        if (i >= 1 && /^[A-Za-z]{2,}$/.test(lab)) lastTld = i
+      }
+      if (lastTld >= 1) {
+        host = labels.slice(0, lastTld + 1).join('.')
+        ok = true
       }
     }
     if (!ok) continue
