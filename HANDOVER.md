@@ -9,6 +9,7 @@
 - **FRZ-09（已通过，待交叉评审 `XR-FRZ-09`，PR #19）**：后台本机登录→空首页、`apps/www`、`apps/ops` 骨架、买家站点与渲染器本机启动已实现（`TR-000153`），Figma 空状态稿 D01b、M01b 与浏览器截图对照见 [evidence/frz-09](docs/engineering/evidence/frz-09/README.md)；健康检查改用 `app_auth` 探库（修测试服务器 503）。**未在真库验证**；未设 `APP_PROFILE` 时本机登录默认开放，生产部署须设档位（待所有者裁定）。`XR-FRZ-09` 须 codex 或 gemini 审。**FRZ-06 评审发现已由 `FIX-FRZ-06` 修复**（[报告与修复记录](docs/engineering/reviews/FRZ-06-cross-review.md)），待 `XR-FIX-FRZ-06`（codex 或 gemini）通过后 FRZ-06 回到 passed；SUCCEEDED 回调是否强制带金额待所有者定。**M-J3 已被交叉评审退回**（门禁四层恒真或自报，[报告](docs/engineering/reviews/M-J3-cross-review.md)），修复走 `FIX-M-J3`。**M-J4 同样被退回**（金丝雀与启动守卫，[报告](docs/engineering/reviews/M-J4-cross-review.md)），修复走 `FIX-M-J4`。**M-J5 评审发现已由 `FIX-M-J5` 修复**（PR #30，PGlite，未在真库验证），待 `XR-FIX-M-J5`；导出、保留期与 14 天闸门余项走 `FIX-M-J5-B`，低级余项走 `FIX-M-J5-C`。**M-I6 评审发现已由 `FIX-M-I6` 修复**（PR #32），待 `XR-FIX-M-I6`；供应链扫描进 CI 走 `FIX-M-I6-CI`（需所有者批准改 `.github/`），低级项已由 `FIX-M-I6-B` 修复（PR #33，待 `XR-FIX-M-I6-B`），Webhook 默认解析复核、固定 IP fetch 与 PDF 对象流余项走 `FIX-M-I6-C`。其余 `XR-ENG-05`、`XR-FRZ-07`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
 - **Claude 评审线（PR #22 已合并、本 PR 续）**：`FIX-M-J3`、`FIX-M-J4`、`FIX-ENG-10` 已通过，待 Codex 认领 `XR-FIX-M-J3`、`XR-FIX-M-J4`、`XR-FIX-ENG-10`；`XR-FRZ-07` 要求修改，`FIX-FRZ-07` 需云主机重跑（B-015）；B-016 为 `docs/ENVIRONMENT.md` 中的云主机公网 IP；`FU-M-J4-BOOT` 待接入后台启动守卫；J3 门禁真实覆盖 7/60。
 - **ENG-16 测试服务器自动部署（已通过，待 `XR-ENG-16`）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
+- **FIX-M-I6-C（已通过，待 `XR-FIX-M-I6-C`）**：PDF 压缩流检查（启发式，残余归 `FU-M-I6-PDF-NORMALIZE`）与 growth-ops 固定 IP 出站请求（TR-000180）；本线程 PR 带 `agents-auto` 标记、检查全绿后自行合并（所有者 2026-12-03 裁定）。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁向任何仓库文件或日志写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
@@ -70,7 +71,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000253（2026-12-03T07:03:09.736Z）FIX-M-J3、FIX-M-J4 通过（含 main 版评审余项）；登记 XR-FIX-M-J3/M-J4、FU-M-J4-BOOT
+- 最近检查点：CP-000254（2026-12-03T07:13:05.469Z）ENG-16 测试服务器自动部署核对通过（TR-000179），登记 XR-ENG-16
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
