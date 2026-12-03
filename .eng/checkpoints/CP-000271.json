@@ -1,0 +1,332 @@
+{
+  "actor": "claude",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-015",
+    "B-016",
+    "B-017",
+    "B-018"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
+    "branch": "claude/fix-m-j5-c-residential-agent",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000207.log",
+        "status": "A"
+      },
+      {
+        "path": ".eng/evidence/TR-000208.log",
+        "status": "A"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000271",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/fix-m-j5-c-residential-agent",
+        "head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
+        "path": "/workspace/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000271",
+  "note": "FIX-M-J5-C 实现合入（任务因 FIX-M-J5 重开而等待依赖，证据已留）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "FIX-ENG-16",
+      "FIX-ENG-19",
+      "FIX-FRZ-06-B",
+      "FIX-M-J5-F",
+      "XR-ENG-05",
+      "C1-BLK2",
+      "C3-PUCK",
+      "FIX-ENG-18",
+      "FIX-IMG-CVE",
+      "XR-FIX-M-J3"
+    ]
+  },
+  "saved_at": "2026-12-03T09:55:44.115Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
+  "sha256": "a667c50c6473a2324c6f2e24fdd703cffdd46eae24d644077d21a7a7f4085dc5",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-16",
+        "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-18",
+        "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-19",
+        "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-FRZ-06",
+        "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-FRZ-07",
+        "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-J5",
+        "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-I6",
+        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J3",
+        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J4",
+        "title": "模块 J4 环境与发布（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J5",
+        "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 13,
+      "completed": 78,
+      "in_progress": 3,
+      "passed": 17,
+      "pending": 63,
+      "ready": 26
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude-0zpn2c-v",
+        "id": "FIX-M-J5-E",
+        "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）"
+      },
+      {
+        "claimed_by": "claude",
+        "id": "FRZ-07",
+        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
+      },
+      {
+        "claimed_by": "claude-0zpn2c-w",
+        "id": "XR-FIX-M-I6",
+        "title": "交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "FIX-ENG-16",
+      "FIX-ENG-19",
+      "FIX-FRZ-06-B",
+      "FIX-M-J5-F",
+      "XR-ENG-05",
+      "C1-BLK2",
+      "C3-PUCK",
+      "FIX-ENG-18",
+      "FIX-IMG-CVE",
+      "XR-FIX-M-J3"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000208",
+        "result": "pass",
+        "suite": "gates",
+        "task": "FIX-M-J5-C"
+      },
+      {
+        "id": "TR-000207",
+        "result": "pass",
+        "suite": "unit",
+        "task": "FIX-M-J5-C"
+      },
+      {
+        "id": "TR-000206",
+        "result": "pass",
+        "suite": "fu-m-j4-boot",
+        "task": "FU-M-J4-BOOT"
+      },
+      {
+        "id": "TR-000205",
+        "result": "pass",
+        "suite": "fix-m-j5-d-retention",
+        "task": "FIX-M-J5-D"
+      },
+      {
+        "id": "TR-000204",
+        "result": "pass",
+        "suite": "fix-m-j5-b-export",
+        "task": "FIX-M-J5-B"
+      },
+      {
+        "id": "TR-000203",
+        "result": "pass",
+        "suite": "fu-frz09a",
+        "task": "FU-FRZ-09-A"
+      },
+      {
+        "id": "TR-000202",
+        "result": "pass",
+        "suite": "xr-c1var-review",
+        "task": "XR-C1-VAR"
+      },
+      {
+        "id": "TR-000201",
+        "result": "pass",
+        "suite": "xr-eng16-review",
+        "task": "XR-ENG-16"
+      },
+      {
+        "id": "TR-000200",
+        "result": "pass",
+        "suite": "xr-eng19-review",
+        "task": "XR-ENG-19"
+      },
+      {
+        "id": "TR-000199",
+        "result": "pass",
+        "suite": "xr-eng18-review",
+        "task": "XR-ENG-18"
+      }
+    ]
+  },
+  "trigger": "manual"
+}

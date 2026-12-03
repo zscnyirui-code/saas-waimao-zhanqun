@@ -3647,13 +3647,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000271": {
+      "commit_requested": true,
+      "id": "CP-000271",
+      "note": "FIX-M-J5-C 实现合入（任务因 FIX-M-J5 重开而等待依赖，证据已留）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+      "saved_at": "2026-12-03T09:55:44.115Z",
+      "seq": 3681,
+      "sha256": "a667c50c6473a2324c6f2e24fdd703cffdd46eae24d644077d21a7a7f4085dc5",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 270,
-    "TR": 206
+    "CP": 271,
+    "TR": 208
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6460,7 +6472,7 @@
       }
     }
   },
-  "head": "5e9959c5e138f2dd9cde96aee6e6f66abbd2ddb1109441cdcb0b8a27de098175",
+  "head": "d9729011696dbfeabbacfe1d3e053734811766993ec231cf86b5bde71a0440bd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21278,7 +21290,7 @@
     }
   },
   "schema": 1,
-  "seq": 3676,
+  "seq": 3681,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22838,7 +22850,10 @@
       "deps": [
         "FIX-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000207",
+        "TR-000208"
+      ],
       "fps": [],
       "id": "FIX-M-J5-C",
       "kind": "fix",
@@ -22862,12 +22877,17 @@
           "actor": "claude",
           "text": "另一实现留档（claude-0zpn2c，未合入）：本会话在 eng-claims 上线前本地认领并完成了 FIX-M-J5-C（独立锁定测试 29 条、两轮安全预审），发现与 PR #38 重复后撤回。可供 XR-FIX-M-J5-C 评审对照的测试与实现在分支 claude/project-thread-0zpn2c 的提交 3802a9f..278e6cd，尤其预审发现的两条中级：旧持有者在租约被接手后写回覆盖新持有者的 RUNNING 行；外部返回别的租户已映射的编号被当成本租户孤儿写进商户可读审计；以及失去租约时把本租户有效映射编号误记为孤儿。",
           "ts": "2026-12-03T09:33:44.269Z"
+        },
+        {
+          "actor": "claude",
+          "text": "实现与证据见 PR #38（分支 claude/fix-m-j5-c-residential-agent）：证据 TR-000207/TR-000208，本应标 passed，但合入时 FIX-M-J5 已因 XR-FIX-M-J5 要求修改而重开，本任务按依赖退回等待依赖，待 FIX-M-J5（FIX-M-J5-F）完成后由接手者复核测试并标 passed，不要重做；锁定测试 locks-fix-m-j5-c*.json（36 条，非实现方编写）；行为约定 docs/engineering/specs/FIX-M-J5-C.md；安全复核 4 条中级已修。余项：对账仍在单事务里串行调外部（原有）；asPlatform 未拒绝系统员工编号，平台会话可伪造系统审计（另开任务）；租户锁键改 hashtextextended，滚动发布需先停 J5 编排 worker；C1 租约内无条件接管，两执行体反复重试可能互相接管（结果不会错乱）；适配器自身请求超时尚未写进适配器约定；builtin 外部编号嵌租户编号，串租户审计的 externalId 可能带出对方租户编号。未在真库验证。",
+          "ts": "2026-12-03T09:55:43.560Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T09:33:44.269Z"
+      "updated_at": "2026-12-03T09:55:43.560Z"
     },
     "FIX-M-J5-D": {
       "accept": "保留期清理与导出、删除同一编排模式（逐系统 PURGE 步骤、任一未完成不算完成）；发布时间带可核对的上游来源（发布页 URL），锁定时间取数据库 now()；独立测试先写并锁定",
@@ -27437,6 +27457,22 @@
       "title": "交叉评审 FIX-M-J5-B 租户数据逐系统导出与导出/删除互斥（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T09:33:35.840Z"
     },
+    "XR-FIX-M-J5-C": {
+      "attempts": 0,
+      "created_at": "2026-12-03T09:55:43.692Z",
+      "deps": [
+        "FIX-M-J5-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-C",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "交叉评审 FIX-M-J5-C（实现分支 claude/fix-m-j5-c-residential-agent：编排步骤接管与结果围栏、请求锁、重复开户与孤儿、审计去重限定系统、恢复覆盖、运营收尾、外部超时），评审须为另一会话",
+      "updated_at": "2026-12-03T09:55:43.692Z"
+    },
     "XR-FIX-M-J5-D": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-D-cross-review.md；范围 packages/adapters 各 purgeExpiredTenantData 与时钟注入、packages/oss-governance purgeExpiredTenantSystems 与 J5_RETENTION_POLICY、locks-fix-m-j5-d-*；重点跨租户误删、汇总与财务记录不被删、与导出删除互斥；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -30993,6 +31029,38 @@
       "suite": "fu-m-j4-boot",
       "summary": "本分支代码自 TR-000196..198 实跑后未变，只合并了新的 main；上一 head 936ea70 的 agents-ci 全绿，新 head 由 agents-ci 全量验收",
       "task": "FU-M-J4-BOOT",
+      "worktree": "."
+    },
+    "TR-000207": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-round2-tests.json && pnpm --filter @platform/oss-governance run typecheck && pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/launch-readiness run test\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 44174,
+      "exit_code": 0,
+      "git_head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
+      "id": "TR-000207",
+      "log": "evidence/TR-000207.log",
+      "recorded_at": "2026-12-03T09:55:38.207Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:54:53.972Z",
+      "suite": "unit",
+      "task": "FIX-M-J5-C",
+      "worktree": "."
+    },
+    "TR-000208": {
+      "cmd": "sh -c \"pnpm lint && pnpm gate:secrets && pnpm gate:license\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4927,
+      "exit_code": 0,
+      "git_head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
+      "id": "TR-000208",
+      "log": "evidence/TR-000208.log",
+      "recorded_at": "2026-12-03T09:55:43.396Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:55:38.414Z",
+      "suite": "gates",
+      "task": "FIX-M-J5-C",
       "worktree": "."
     }
   }
