@@ -3758,7 +3758,7 @@
     "B": 18,
     "BK": 7,
     "CP": 293,
-    "TR": 219
+    "TR": 220
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "c9b7992b8c5f8888de3ae287d3e0e40f92c594fc41cf5583122241280a36a172",
+  "head": "13602474041c1719c14b40263a5dfe40892998048e5ab44a418c00ee724d464f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3767,
+  "seq": 3768,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23136,7 +23136,9 @@
       "deps": [
         "XR-FU-M-J4-BOOT"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000220"
+      ],
       "fps": [],
       "id": "FIX-M-J4-BOOT-B",
       "in_progress_since": "2026-12-03T12:05:36.332Z",
@@ -31698,6 +31700,22 @@
       "started_at": "2026-12-03T12:05:03.483Z",
       "suite": "xr-fu-m-j4-boot",
       "task": "XR-FU-M-J4-BOOT",
+      "worktree": "."
+    },
+    "TR-000220": {
+      "cmd": "sh -c \"pnpm --filter @platform/migration-auditor --filter @platform/admin --filter @platform/www --filter @platform/ops --filter @platform/local-server run test\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 7798,
+      "exit_code": 0,
+      "git_head": "7d10a0cb9357acc0435a6e65e3cda0067a53093c",
+      "id": "TR-000220",
+      "log": "evidence/TR-000220.log",
+      "recorded_at": "2026-12-03T12:11:50.776Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:11:42.929Z",
+      "suite": "fix-m-j4-boot-b",
+      "task": "FIX-M-J4-BOOT-B",
       "worktree": "."
     }
   }
