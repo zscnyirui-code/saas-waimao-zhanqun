@@ -372,6 +372,16 @@
       "opened_at": "2026-12-03T06:56:38.254Z",
       "status": "open",
       "title": "docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式"
+    },
+    "B-017": {
+      "affects": [],
+      "detail": "apps/admin/src/app/api/health/route.ts:27。对外只应回 ok 与 db。返回格式被锁定测试 apps/admin/tests/health.test.ts 固定，按规则谁都不能改。",
+      "id": "B-017",
+      "kind": "owner_approval",
+      "needs": "所有者裁定：是否允许由非实现方另写新契约测试取代 health.test.ts 的锁定断言，把身份细节挪到需登录的路径",
+      "opened_at": "2026-12-03T09:20:27.387Z",
+      "status": "open",
+      "title": "商户后台 /api/health 不登录即返回数据库登录名、角色清单与运行档位（FRZ-09 评审 M1）"
     }
   },
   "checkpoints": {
@@ -3533,7 +3543,7 @@
     }
   },
   "counters": {
-    "B": 16,
+    "B": 17,
     "BK": 7,
     "CP": 263,
     "TR": 200
@@ -6385,7 +6395,7 @@
       }
     }
   },
-  "head": "981dc947254610eba43492f6a3b1e9f215c7ffaece79d699272d876ffa2a2ff8",
+  "head": "07d0a67138b496ae79501e36ecf4c68420a6e3138ad4de63faad5e9f38a15a76",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21203,7 +21213,7 @@
     }
   },
   "schema": 1,
-  "seq": 3604,
+  "seq": 3605,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,

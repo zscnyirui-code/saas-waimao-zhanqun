@@ -105,6 +105,7 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 | B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） | 在云主机按修复后的脚本重跑并提交原始输出 |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
+| B-017 | owner_approval | 商户后台 /api/health 不登录即返回数据库登录名、角色清单与运行档位（FRZ-09 评审 M1） | 所有者裁定：是否允许由非实现方另写新契约测试取代 health.test.ts 的锁定断言，把身份细节挪到需登录的路径 |
 
 ### 推荐的下一批任务
 
