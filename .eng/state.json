@@ -3824,13 +3824,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000291": {
+      "commit_requested": true,
+      "id": "CP-000291",
+      "note": "ADM-ASSET 通过（TR-000227），登记 XR-ADM-ASSET",
+      "saved_at": "2026-12-03T20:34:08.426Z",
+      "seq": 3873,
+      "sha256": "0740890c0e44ba31da3303c3dbd2e5f436b335a470834edf0e575d8b8391e151",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 290,
-    "TR": 226
+    "CP": 291,
+    "TR": 227
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6717,7 +6729,7 @@
       }
     }
   },
-  "head": "18629e46c456cd61457371fbbd4faa3746e3ae4dee4e924a120b9f5e471be2a9",
+  "head": "a1c679e51283a2461c34830efbe152f95b4da094317a230450ec4b955f8abb98",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21535,26 +21547,29 @@
     }
   },
   "schema": 1,
-  "seq": 3867,
+  "seq": 3873,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.689Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000227"
+      ],
       "fps": [],
       "id": "ADM-ASSET",
       "in_progress_since": "2026-12-03T20:11:26.063Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "B5",
       "notes": [],
+      "passed_at": "2026-12-03T20:33:55.930Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
-      "updated_at": "2026-12-03T20:11:26.063Z"
+      "updated_at": "2026-12-03T20:33:55.930Z"
     },
     "ADM-CRM": {
       "attempts": 1,
@@ -22992,9 +23007,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
-      "updated_at": "2026-12-03T20:29:07.301Z"
+      "updated_at": "2026-12-03T20:33:55.930Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 0,
@@ -27823,6 +27838,22 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-ADM-ASSET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:33:56.069Z",
+      "deps": [
+        "ADM-ASSET"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-ASSET",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-ASSET（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T20:33:56.069Z"
+    },
     "XR-ADM-CRM": {
       "attempts": 0,
       "created_at": "2026-12-03T19:39:56.226Z",
@@ -32408,6 +32439,22 @@
       "started_at": "2026-12-03T20:22:10.488Z",
       "suite": "adm-fact",
       "task": "ADM-FACT",
+      "worktree": "."
+    },
+    "TR-000227": {
+      "cmd": "pnpm -s exec vitest run tests/adm-asset-assets.test.ts tests/adm-asset-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5192,
+      "exit_code": 0,
+      "git_head": "0aa9ab2a12b97b94f7b2891cc4621d3ddb0f99ad",
+      "id": "TR-000227",
+      "log": "evidence/TR-000227.log",
+      "recorded_at": "2026-12-03T20:33:51.379Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:33:46.135Z",
+      "suite": "adm-asset",
+      "task": "ADM-ASSET",
       "worktree": "."
     }
   }
