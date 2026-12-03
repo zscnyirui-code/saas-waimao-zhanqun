@@ -14,9 +14,7 @@
     "B-011",
     "B-012",
     "B-013",
-    "B-014",
-    "B-015",
-    "B-016"
+    "B-014"
   ],
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -24,12 +22,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "ENG-10",
-    "FIX-ENG-10",
-    "FIX-M-I6",
-    "FIX-M-J3",
-    "M-I6",
-    "M-J3"
+    "FIX-FRZ-06"
   ],
   "env": {
     "arch": "arm64",
@@ -52,8 +45,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "49f3fd1857d7f859e4c59c1d8e0d2dee04b4e1cf",
-    "branch": "claude/project-thread-mt6ura",
+    "base_head": "fa7d2bfb2ed37d68321dc6920eac26cc5a3cd97c",
+    "branch": "claude/fix-frz-06-residential-agent",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -61,10 +54,6 @@
       },
       {
         "path": ".eng/state.json",
-        "status": "M"
-      },
-      {
-        "path": "BLOCKERS.md",
         "status": "M"
       },
       {
@@ -76,35 +65,11 @@
         "status": "M"
       },
       {
-        "path": "PROGRESS.md",
+        "path": "docs/engineering/reviews/FRZ-06-cross-review.md",
         "status": "M"
       },
       {
-        "path": "TASKS.md",
-        "status": "M"
-      },
-      {
-        "path": "docs/TRACEABILITY.md",
-        "status": "M"
-      },
-      {
-        "path": "packages/growth-ops/src/i6-security-observability.ts",
-        "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000170.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000171.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/test-locks/locks-fix-m-i6-prereview-tests.json",
-        "status": "??"
-      },
-      {
-        "path": "packages/growth-ops/tests/fix-m-i6-prereview-findings.test.ts",
+        "path": ".eng/evidence/TR-000155.log",
         "status": "??"
       }
     ],
@@ -118,15 +83,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-mt6ura",
-        "head": "49f3fd1857d7f859e4c59c1d8e0d2dee04b4e1cf",
+        "branch": "claude/fix-frz-06-residential-agent",
+        "head": "fa7d2bfb2ed37d68321dc6920eac26cc5a3cd97c",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000245",
-  "note": "6 项交叉评审修复通过（FIX-FRZ-06/M-J5/M-J4/M-J3/M-I6/ENG-10），原任务回到 passed，登记 XR2-* 待 Codex；FIX-FRZ-07 阻塞 B-015",
+  "note": "fix(FIX-FRZ-06): 修复 FRZ-06 交叉评审与安全复核发现，登记 XR-FIX-FRZ-06",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -136,25 +101,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
-      "FRZ-09",
       "XR-ENG-05",
       "XR-ENG-17",
-      "XR2-FRZ-06",
-      "XR2-M-J3",
-      "XR2-M-J4",
-      "XR2-M-J5",
+      "XR-FIX-FRZ-06",
+      "XR-FRZ-09",
+      "XR-M-J3",
+      "XR-M-J4",
+      "XR-M-J5",
       "ENG-16",
-      "XR2-M-I6",
-      "XR2-ENG-10"
+      "XR-M-I6",
+      "XR-ENG-10"
     ]
   },
-  "saved_at": "2026-12-02T23:20:02.127Z",
+  "saved_at": "2026-12-03T00:04:45.979Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
-  "sha256": "ae4d3ccc07ad996a3faa03ceed11fef87e4f28644d1178dbb8bf8e8aac2e1be6",
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "02ffe584c345da25fa45ef0f705296f967b4fda6671262851b541eee75bd898c",
   "task": null,
   "tasks": {
     "blocked": [
@@ -165,8 +130,8 @@
       },
       {
         "claimed_by": null,
-        "id": "FIX-FRZ-07",
-        "title": "修复 FRZ-07 交叉评审发现（6 中）"
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
       },
       {
         "claimed_by": null,
@@ -176,31 +141,24 @@
     ],
     "counts": {
       "blocked": 3,
-      "completed": 68,
-      "in_progress": 1,
-      "passed": 14,
-      "pending": 62,
-      "ready": 10
+      "completed": 62,
+      "passed": 10,
+      "pending": 61,
+      "ready": 11
     },
-    "in_progress": [
-      {
-        "claimed_by": "claude",
-        "id": "FRZ-07",
-        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
-      }
-    ],
+    "in_progress": [],
     "interrupted": [],
     "next": [
-      "FRZ-09",
       "XR-ENG-05",
       "XR-ENG-17",
-      "XR2-FRZ-06",
-      "XR2-M-J3",
-      "XR2-M-J4",
-      "XR2-M-J5",
+      "XR-FIX-FRZ-06",
+      "XR-FRZ-09",
+      "XR-M-J3",
+      "XR-M-J4",
+      "XR-M-J5",
       "ENG-16",
-      "XR2-M-I6",
-      "XR2-ENG-10"
+      "XR-M-I6",
+      "XR-ENG-10"
     ]
   },
   "tests": {
@@ -232,64 +190,64 @@
     ],
     "last": [
       {
-        "id": "TR-000171",
+        "id": "TR-000155",
         "result": "pass",
-        "suite": "unit",
-        "task": "M-I6"
+        "suite": "fix-frz06",
+        "task": "FIX-FRZ-06"
       },
       {
-        "id": "TR-000170",
+        "id": "TR-000154",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-I6"
+        "suite": "xr-frz06-review",
+        "task": "XR-FRZ-06"
       },
       {
-        "id": "TR-000169",
+        "id": "TR-000153",
         "result": "pass",
-        "suite": "unit",
-        "task": "M-J3"
+        "suite": "frz09-apps",
+        "task": "FRZ-09"
       },
       {
-        "id": "TR-000168",
+        "id": "TR-000152",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J3"
+        "suite": "acceptance",
+        "task": "ENG-17"
       },
       {
-        "id": "TR-000167",
+        "id": "TR-000151",
         "result": "pass",
-        "suite": "unit",
-        "task": "ENG-10"
+        "suite": "selfhosted-9-systems",
+        "task": "FRZ-07"
       },
       {
-        "id": "TR-000166",
+        "id": "TR-000150",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-ENG-10"
-      },
-      {
-        "id": "TR-000165",
-        "result": "pass",
-        "suite": "unit",
+        "suite": "migration-auditor",
         "task": "M-J4"
       },
       {
-        "id": "TR-000164",
+        "id": "TR-000149",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J4"
+        "suite": "drill-stack",
+        "task": "ENG-05"
       },
       {
-        "id": "TR-000163",
+        "id": "TR-000148",
         "result": "pass",
-        "suite": "unit",
+        "suite": "launch-readiness",
+        "task": "M-J3"
+      },
+      {
+        "id": "TR-000147",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "M-I6"
+      },
+      {
+        "id": "TR-000146",
+        "result": "pass",
+        "suite": "oss-governance",
         "task": "M-J5"
-      },
-      {
-        "id": "TR-000162",
-        "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5"
       }
     ]
   },

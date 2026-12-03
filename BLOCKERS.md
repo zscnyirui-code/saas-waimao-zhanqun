@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 14
+### 未解决 · 12
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -21,8 +21,6 @@
 | B-012 | owner_approval | 几条规格裁定会影响商业结果，请所有者确认（不阻塞开发） | 已按下列裁定实现并继续开发，所有者改判后再调整：R-001 事实到期当天起停止对外展示（宁早不晚）；R-002 中会影响结果的几条流转：企业验证 通过→审核中（复核期间信任等级）、询盘 成交→洽谈中与流失→处理中（漏斗统计）、收款 争议中→成功或已退款；R-009 退款只归所有者与财务，不能单独授权；R-032 系统只能把“新”询盘判成垃圾，之后只有人能标；另有可选项：粤语标签（yue、yue-HK）目前落到兜底语言，是否归到繁体。详见 docs/spec/rulings.md。 | 所有者逐条回复“同意”或给出改判；不回复则按现裁定执行 | FRZ-05、M-B2、M-A4、M-D2、M-E3、M-A2 | 2026-11-25T23:43:35.034Z |
 | B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 现在靠项目技能与 CLAUDE.md 要求只经 tools/dev/mwg.mjs 调用（锁定版本、关遥测）。若要在工具层面兜底，可在项目的 Claude Code 设置里给 npx *modern-web-guidance* 与 pnpx *modern-web-guidance* 加 deny 规则。这是改权限配置，我不自行修改。 | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |  | 2026-11-25T23:43:35.135Z |
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 | 2026-11-29T19:50:07.477Z |
-| B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） | 评审 docs/engineering/reviews/FRZ-07-cross-review.md：验收器不保存也不校验原始运行输出、hyperswitch 复跑会失败、实测未用加固参数、部分删除走直接 SQL、子资源残留未断言、出网白名单（J5-06）只是环境变量。云端会话没有 Docker，改动无法验证。 | 在云主机按修复后的 verify-stack.sh 与 drill-selfhosted.mjs 重跑并提交原始输出；或授权在无法实测的前提下先改脚本 | FIX-FRZ-07、FRZ-07 | 2026-12-02T23:15:40.437Z |
-| B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，且移除不会清掉历史。 | 所有者决定：是否从文件中移除、是否关闭 root 密码登录与公网 22 端口、是否需要改写历史 |  | 2026-12-02T23:15:40.550Z |
 
 ### 已解决 · 2
 

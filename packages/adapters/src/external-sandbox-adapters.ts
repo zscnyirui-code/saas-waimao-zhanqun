@@ -2,15 +2,12 @@
 // 覆盖：Cloudflare Turnstile (turnstile)、即时通讯渠道 (messaging_channels)、视频生成模型 (video_model)。
 
 import { AppError } from '@platform/core'
-import { assertSandboxAllowed, assertValidTenantId, createTenantOrgTracker, resolveAppProfile, sha256Hex } from './guards.ts'
-import type { AppProfile } from './types.ts'
+import { assertValidTenantId, createTenantOrgTracker, sha256Hex } from './guards.ts'
 import type { MessagingChannelAdapter, TurnstileCaptchaAdapter, VideoGenerationAdapter } from './types.ts'
 
 // ---------------------------------------------------------------- 1. TurnstileCaptchaAdapter (sandbox)
 
-export function createSandboxTurnstileAdapter(opts?: { profile?: AppProfile }): TurnstileCaptchaAdapter {
-  // R6：沙盒工厂自带档位守卫，production 下直接拒绝
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'turnstile', 'sandbox')
+export function createSandboxTurnstileAdapter(): TurnstileCaptchaAdapter {
   const orgs = createTenantOrgTracker('turnstile')
   const verificationsByTenant = new Map<string, number>()
 
@@ -25,19 +22,13 @@ export function createSandboxTurnstileAdapter(opts?: { profile?: AppProfile }): 
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      return { systemCode: 'turnstile', records: [{ kind: 'turnstile_verification_count', count: verificationsByTenant.get(tenantId) ?? 0 }] as readonly unknown[] }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const count = verificationsByTenant.get(tenantId) ?? 0
       if (verificationsByTenant.delete(tenantId)) {
@@ -49,13 +40,15 @@ export function createSandboxTurnstileAdapter(opts?: { profile?: AppProfile }): 
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       return (verificationsByTenant.get(tenantId) ?? 0) > 0
     },
 
     async verifyToken(input: { tenantId: string; token: string; remoteAction?: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       verificationsByTenant.set(tid, (verificationsByTenant.get(tid) ?? 0) + 1)
       const trimmed = input.token.trim()
       const verified = trimmed.length > 0 && trimmed !== 'fail-bot-token'
@@ -79,8 +72,7 @@ interface SentChannelRecord {
   readonly sandbox: boolean
 }
 
-export function createSandboxMessagingAdapter(opts?: { profile?: AppProfile }): MessagingChannelAdapter {
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'messaging', 'sandbox')
+export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
   const orgs = createTenantOrgTracker('messaging_channels')
   const sentByTenant = new Map<string, SentChannelRecord[]>()
   const idemMap = new Map<string, SentChannelRecord>()
@@ -96,19 +88,13 @@ export function createSandboxMessagingAdapter(opts?: { profile?: AppProfile }): 
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      return { systemCode: 'messaging_channels', records: (sentByTenant.get(tenantId) ?? []).map((r) => ({ kind: 'channel_message', ...r })) as readonly unknown[] }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const list = sentByTenant.get(tenantId)
       if (list) {
@@ -125,7 +111,8 @@ export function createSandboxMessagingAdapter(opts?: { profile?: AppProfile }): 
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       return (sentByTenant.get(tenantId)?.length ?? 0) > 0
     },
@@ -202,8 +189,7 @@ interface StoredVideoJob {
   readonly sandbox: boolean
 }
 
-export function createSandboxVideoModelAdapter(opts?: { profile?: AppProfile }): VideoGenerationAdapter {
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'videoModel', 'sandbox')
+export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
   const orgs = createTenantOrgTracker('video_model')
   const jobsById = new Map<string, StoredVideoJob>()
   const jobIdem = new Map<string, StoredVideoJob>()
@@ -219,25 +205,13 @@ export function createSandboxVideoModelAdapter(opts?: { profile?: AppProfile }):
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const job of jobsById.values()) {
-        if (job.tenantId === tenantId) {
-          records.push({ kind: 'video_job', ...job })
-        }
-      }
-      return { systemCode: 'video_model', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [jid, job] of [...jobsById.entries()]) {
         if (job.tenantId === tenantId) {
@@ -255,7 +229,8 @@ export function createSandboxVideoModelAdapter(opts?: { profile?: AppProfile }):
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const job of jobsById.values()) {
         if (job.tenantId === tenantId) return true

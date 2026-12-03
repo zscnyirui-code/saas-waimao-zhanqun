@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev": "node src/serve.ts"
   },
   "dependencies": {
     "@platform/adapters": "workspace:*",
@@ -18,6 +19,7 @@
     "@platform/crm-inquiries": "workspace:*",
     "@platform/growth-ops": "workspace:*",
     "@platform/orchestration": "workspace:*",
+    "@platform/renderer": "workspace:*",
     "@platform/site-engine": "workspace:*",
     "@platform/trade-payments": "workspace:*"
   },

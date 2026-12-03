@@ -24,9 +24,7 @@
 
 ## 2. 全局 SaaS 视觉与工程约束（写入所有 Figma 生成提示词的公共底座）
 
-> **2026-12-02 更正（XR-ENG-10）**：下列色值是 `tokens-v1`（提交 `9dc43fe` 时的 `globals.css`），之后代码已改动，v1 已标为 superseded。现行令牌以 `apps/admin/src/app/globals.css` 为准（登记为 `tokens-v2`，带源文件哈希，`recover` 会报告漂移）；仓库里没有 Figma 与代码之间的自动同步，Figma 变量需人工按代码核对。
-
-1. **严格绑定设计令牌（`Tokens v1 · apps/admin globals.css`，已被 v2 取代，见上方更正）**：
+1. **严格绑定设计令牌（`Tokens v1 · apps/admin globals.css`）**：
    - 背景与容器：`color/canvas` (`#F6F7F9`)、`color/surface` (`#FFFFFF`)、`color/sidebar` (`#0F1B2D`)、`color/sidebar-ink` (`#C9D3E1`)、`color/line` (`#D9DEE5`)。
    - 文字与品牌：`color/ink` (`#161B22`)、`color/ink-muted` (`#56606D`)、`color/brand` (`#0B57D0`)、`color/brand-strong` (`#0842A0`)、`color/brand-soft` (`#E8F0FE`)、`color/on-brand` (`#FFFFFF`)。
    - 语义状态（**严禁只靠颜色区分状态，必须“文字 + 图标/边框 + 颜色”同时呈现**）：`ok` (`#146C2E` / `#E6F4EA`)、`warn` (`#8A5300` / `#FEF3D6`)、`danger` (`#B3261E` / `#FCE8E6`)。

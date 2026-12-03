@@ -1,45 +1,10 @@
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
 $ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/migration-auditor
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
 
 
- Test Files  4 passed (4)
-      Tests  98 passed (98)
-   Start at  23:03:10
-   Duration  3.20s (tests 85%, import 9%, transform 6%)
-
-$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/local-server
-
-
- Test Files  1 passed (1)
-      Tests  14 passed (14)
-   Start at  23:03:14
-   Duration  592ms (import 40%, transform 33%, tests 27%, worker 1%)
+ Test Files  5 passed (5)
+      Tests  126 passed | 3 skipped (129)
+   Start at  03:18:01
+   Duration  555ms (import 53%, transform 23%, tests 21%, worker 2%)
 

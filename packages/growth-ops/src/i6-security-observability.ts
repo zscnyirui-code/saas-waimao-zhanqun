@@ -4,10 +4,9 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { isIP } from 'node:net'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { AppError } from '@platform/core'
+import { AppError, assertResolvedIpsPublic, assertStaticallyPublicUrl, inspectUploadContent } from '@platform/core'
 import type { Db, PlatformCtx } from '@platform/db'
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR'
@@ -111,11 +110,6 @@ export interface SecurityAndObservabilityService {
     rawUrl: string,
     resolveIps?: (hostname: string) => Promise<readonly string[]>,
   ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }>
-  assertSafeRedirectTarget(
-    fromUrl: string,
-    location: string,
-    resolveIps?: (hostname: string) => Promise<readonly string[]>,
-  ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }>
   encodeHtmlOutput(raw: string): string
   verifyCsrfTokenPair(cookieToken: string, headerToken: string): boolean
   consumeTenantRateLimit(input: { tenantId: string; bucket: string; maxRequests: number; windowMs: number; nowMs?: number }): {
@@ -131,132 +125,96 @@ export interface SecurityAndObservabilityService {
   }
 }
 
-const SENSITIVE_KEY_NAMES = new Set([
+/** 键名规范化（小写、去掉非字母数字）后，等于或包含下列片段即视为敏感键 */
+const SENSITIVE_KEY_FRAGMENTS = [
   'authorization',
-  'proxyauthorization',
   'cookie',
-  'setcookie',
   'token',
-  'accesstoken',
-  'refreshtoken',
-  'idtoken',
   'secret',
-  'clientsecret',
-  'webhooksecret',
-  'signingsecret',
   'password',
   'passwd',
-  'pwd',
+  'passphrase',
   'apikey',
-  'xapikey',
   'privatekey',
+  'secretkey',
+  'accesskey',
   'masterkey',
-])
+  'signingkey',
+  'credential',
+  'signature',
+] as const
+const SENSITIVE_KEY_EXACT = new Set(['pwd', 'pass', 'sig', 'auth', 'jwt', 'sessionid', 'sid'])
 
 const CRITICAL_24X7_ALERTS = new Set(['BUYER_SITE_MASS_OUTAGE', 'INQUIRY_LOSS', 'PAYMENT_WEBHOOK_BACKLOG', 'SUSPECTED_DATA_BREACH'])
 
-/** 上传白名单：扩展名 -> 允许的声明 MIME（二者必须一致） */
-const UPLOAD_ALLOWLIST: Readonly<Record<string, readonly string[]>> = {
-  '.png': ['image/png'],
-  '.jpg': ['image/jpeg'],
-  '.jpeg': ['image/jpeg'],
-  '.gif': ['image/gif'],
-  '.pdf': ['application/pdf'],
-  '.txt': ['text/plain'],
-  '.csv': ['text/csv'],
-}
-
-function decodeNumericEntities(text: string): string {
-  return text
-    .replace(/&#x([0-9a-f]+);?/gi, (_, h: string) => safeFromCodePoint(Number.parseInt(h, 16)))
-    .replace(/&#(\d+);?/g, (_, d: string) => safeFromCodePoint(Number.parseInt(d, 10)))
-    .replace(/&colon;/gi, ':')
-    .replace(/&tab;|&newline;/gi, '')
-}
-
-function safeFromCodePoint(cp: number): string {
-  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : ''
-}
-
-const LOCAL_PART_CHAR_RE = /[A-Za-z0-9._%+-]/
-const DOMAIN_CHAR_RE = /[A-Za-z0-9.-]/
-const ASCII_LETTER_RE = /[A-Za-z]/
-
-/** 线性扫描式邮箱脱敏：以 @ 为锚点向两侧扩展，避免正则对长串的二次回溯（ReDoS） */
+/** 邮箱：线性写法。先找 @（含全角与百分号编码），再向左右各扩展一次，不对长字母数字串回溯 */
+const EMAIL_LOCAL_CHAR_RE = /[A-Za-z0-9._+-]/
+const EMAIL_HOST_CHAR_RE = /[A-Za-z0-9.-]/
+const EMAIL_AT_RE = /@|＠|%(?:25)*40/gi
 function redactEmails(text: string): string {
-  if (!text.includes('@')) return text
+  if (!/[@＠]|%(?:25)*40/i.test(text)) return text
   let out = ''
-  let cursor = 0
-  let at = text.indexOf('@')
-  while (at !== -1) {
-    let start = at
-    while (start > cursor && LOCAL_PART_CHAR_RE.test(text.charAt(start - 1))) start -= 1
-    let runEnd = at + 1
-    while (runEnd < text.length && DOMAIN_CHAR_RE.test(text.charAt(runEnd))) runEnd += 1
-    let matchEnd = -1
-    if (start < at) {
-      for (let dot = runEnd - 1; dot > at + 1; dot -= 1) {
-        if (text.charAt(dot) !== '.') continue
-        let letterEnd = dot + 1
-        while (letterEnd < runEnd && ASCII_LETTER_RE.test(text.charAt(letterEnd))) letterEnd += 1
-        if (letterEnd - dot - 1 >= 2) {
-          matchEnd = letterEnd
-          break
-        }
+  let copied = 0
+  let searchFrom = 0
+  EMAIL_AT_RE.lastIndex = 0
+  for (;;) {
+    EMAIL_AT_RE.lastIndex = searchFrom
+    const m = EMAIL_AT_RE.exec(text)
+    if (!m) break
+    const atStart = m.index
+    const atEnd = atStart + m[0].length
+    searchFrom = atEnd
+    let l = atStart
+    while (l > copied && EMAIL_LOCAL_CHAR_RE.test(text[l - 1] as string)) l -= 1
+    let r = atEnd
+    while (r < text.length && EMAIL_HOST_CHAR_RE.test(text[r] as string)) r += 1
+    if (l === atStart) continue
+    // 域名部分：去掉末尾的点，要求形如 label(.label)*.tld（tld 为 2 位以上字母）
+    let host = text.slice(atEnd, r)
+    while (host.endsWith('.') || host.endsWith('-')) host = host.slice(0, -1)
+    const labels = host.split('.')
+    let ok = labels.length >= 2 && labels.every((x) => /^[A-Za-z0-9-]+$/.test(x)) && /^[A-Za-z]{2,}$/.test(labels[labels.length - 1] as string)
+    if (!ok) {
+      // 回退：一次线性扫描，记下最后一个“2 位以上字母组成”的标签位置，取到它为止的前缀
+      let lastTld = -1
+      for (let i = 0; i < labels.length; i += 1) {
+        const lab = labels[i] as string
+        if (!/^[A-Za-z0-9-]+$/.test(lab)) break
+        if (i >= 1 && /^[A-Za-z]{2,}$/.test(lab)) lastTld = i
+      }
+      if (lastTld >= 1) {
+        host = labels.slice(0, lastTld + 1).join('.')
+        ok = true
       }
     }
-    if (matchEnd !== -1) {
-      out += `${text.slice(cursor, start)}[REDACTED_EMAIL]`
-      cursor = matchEnd
-      at = text.indexOf('@', cursor)
-    } else {
-      at = text.indexOf('@', at + 1)
-    }
+    if (!ok) continue
+    out += `${text.slice(copied, l)}[REDACTED_EMAIL]`
+    copied = atEnd + host.length
+    searchFrom = copied
   }
-  return out + text.slice(cursor)
+  return out + text.slice(copied)
 }
-
+const INTL_PHONE_RE = /(?<![\w])(?:\+|00)[1-9][\d\s().-]{5,}\d/g
+const CN_MOBILE_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/g
 const UUID_PLACEHOLDER_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const CARD_CANDIDATE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
+const BEARER_RE = /\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+/gi
+const KV_SECRET_RE =
+  /(["']?)((?:secret[_-]?access[_-]?key|passphrase|token|api[_-]?key|apikey|secret|password|passwd|signature|sig)|authorization)(["']?)(\s*[=:]\s*)(["']?)(?!\[REDACTED)[^\s&"'<>,;]+/gi
+const JWT_LIKE_RE = /(?<![A-Za-z0-9_-])ey[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g
+const PREFIXED_SECRET_RE =
+  /(?<![A-Za-z0-9])(?:(?:sk|pk|rk)_(?:live|test)_|sk-ant-|sk-proj-|whsec_|gh[pousr]_|github_pat_|glpat-|xox[abprs]-|AKIA|ASIA|AIza)[A-Za-z0-9_-]+/g
+const PEM_PRIVATE_KEY_RE = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g
+const AUTH_LINE_RE = /(?<![A-Za-z0-9_-])((?:proxy-)?authorization)(["']?\s*[:=]\s*)[^\r\n]*/gi
+const COOKIE_LINE_RE = /(?<![A-Za-z0-9_-])((?:set-)?cookie)(["']?\s*[:=]\s*)[^\r\n]*/gi
+const URL_USERINFO_RE = /(?<![A-Za-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]*@/gi
+const OAUTH_CODE_RE = /(?<![A-Za-z0-9_])(code=)[^\s&"'<>]+/gi
 
-const SENSITIVE_KEY_FRAGMENTS = [
-  'token',
-  'secret',
-  'password',
-  'passwd',
-  'apikey',
-  'privatekey',
-  'masterkey',
-  'accesskey',
-  'authorization',
-  'credential',
-  'cookie',
-  'sessionid',
-  'sessionkey',
-  'passport',
-  'cardnumber',
-  'creditcard',
-  // 个人数据键
-  'buyername',
-  'contactname',
-  'customername',
-  'fullname',
-  'firstname',
-  'lastname',
-  'surname',
-  'givenname',
-  'familyname',
-  'dateofbirth',
-  'nationalid',
-  'idnumber',
-  'phone',
-  'mobile',
-  'email',
-  'address',
-]
-
-/** 过短的键名只做整词匹配，避免 shipping、mapping 之类被误伤 */
-const SENSITIVE_EXACT_SHORT_KEYS = new Set(['pwd', 'pin', 'otp', 'cvv', 'cvc', 'ssn', 'dob', 'iban'])
+/** 单个字符串脱敏前的长度上限：既消除正则的平方级耗时，也限制日志体积 */
+const MAX_REDACT_TEXT_CHARS = 8192
+const TRUNCATED_MARK = '[TRUNCATED]'
+/** 精确键名放行：模型用量统计，不是令牌（sessionToken 等仍遮蔽） */
+const SENSITIVE_KEY_ALLOW = new Set(['inputtokens', 'outputtokens', 'maxtokens', 'tokenizer'])
 
 function normalizeKeyForRedact(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -264,107 +222,202 @@ function normalizeKeyForRedact(key: string): string {
 
 function isSensitiveKey(key: string): boolean {
   const norm = normalizeKeyForRedact(key)
-  if (SENSITIVE_KEY_NAMES.has(norm) || SENSITIVE_EXACT_SHORT_KEYS.has(norm)) return true
-  return SENSITIVE_KEY_FRAGMENTS.some((frag) => norm.includes(frag))
+  if (SENSITIVE_KEY_ALLOW.has(norm)) return false
+  if (SENSITIVE_KEY_EXACT.has(norm)) return true
+  return SENSITIVE_KEY_FRAGMENTS.some((f) => norm.includes(f))
 }
 
-const BEARER_REDACT_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi
-const BASIC_REDACT_RE = /\bBasic\s+[A-Za-z0-9+/=]{8,}/gi
-const JWT_REDACT_RE = /\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g
-const QUERY_SECRET_RE = /([?&;](?:access_token|refresh_token|id_token|token|sig|signature|api_key|apikey|client_secret|secret|password)=)[^&\s#"'<>]+/gi
-/** 键名关键字紧跟 : 或 =（含 JSON 的 "key":"value"）时遮蔽其值；关键字前不带无界前缀，避免回溯 */
-const KEYWORD_VALUE_RE =
-  /(password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|authorization|credential)("?\s{0,8}[:=]\s{0,8}"?)[^\s"',;&}\]]+/gi
-const INTL_PHONE_RE = /\+\d[\d .-]{5,17}\d/g
-const BARE_PHONE_RE = /(?<![\w.-])\d{10,11}(?![\w.-])/g
-const CN_SPACED_PHONE_RE = /(?<![\w.-])1[3-9]\d[ -]?\d{4}[ -]?\d{4}(?![\w.-])/g
-const NA_SPACED_PHONE_RE = /(?<![\w.-])\d{3}[ -]\d{3}[ -]\d{4}(?![\w.-])/g
+function digitCount(s: string): number {
+  return s.replace(/\D/g, '').length
+}
 
-function redactTextValue(raw: string, seen: WeakSet<object> = new WeakSet<object>()): string {
-  const trimmed = raw.trim()
-  if (trimmed.length >= 2 && (trimmed.startsWith('{') || trimmed.startsWith('['))) {
-    try {
-      const parsed: unknown = JSON.parse(trimmed)
-      if (parsed !== null && typeof parsed === 'object') {
-        return JSON.stringify(redactRecursive(parsed, seen))
-      }
-    } catch {
-      // 不是合法 JSON：按普通文本继续脱敏
-    }
+function hasLineOrControlChar(text: string): boolean {
+  for (const ch of text) {
+    const c = ch.codePointAt(0) ?? 0
+    if (c < 0x20 || c === 0x7f || c === 0x85 || c === 0x2028 || c === 0x2029) return true
   }
+  return false
+}
 
+/** 一次调用的总预算：字符数、节点数、深度。超出的部分以 [TRUNCATED] 标记替代，预算外的原值不输出 */
+const MAX_TOTAL_REDACT_CHARS = 32768
+const MAX_REDACT_NODES = 2000
+const MAX_REDACT_DEPTH = 24
+interface RedactBudget {
+  chars: number
+  nodes: number
+  exhausted: boolean
+}
+function newBudget(): RedactBudget {
+  return { chars: MAX_TOTAL_REDACT_CHARS, nodes: MAX_REDACT_NODES, exhausted: false }
+}
+
+function redactTextValue(input: string, budget?: RedactBudget): string {
+  let limit = MAX_REDACT_TEXT_CHARS
+  if (budget) {
+    limit = Math.min(limit, budget.chars)
+    if (limit <= 0) {
+      budget.exhausted = true
+      return TRUNCATED_MARK
+    }
+    budget.chars -= Math.min(input.length, limit)
+  }
+  const raw = input.length > limit ? `${dropTrailingToken(input.slice(0, limit))}${TRUNCATED_MARK}` : input
+  // 占位符用私用区字符包裹，先把输入里原有的这两个字符换掉，输入里的字面量就无法冒充占位符
   const preservedUuids: string[] = []
-  const withPlaceholders = raw.replace(UUID_PLACEHOLDER_RE, (match) => {
+  const withPlaceholders = raw.replace(SLOT_CHARS_RE, '\uFFFD').replace(UUID_PLACEHOLDER_RE, (match) => {
     const idx = preservedUuids.length
     preservedUuids.push(match)
-    return `__UUID_SLOT_${idx}__`
+    return `${SLOT_OPEN}${idx}${SLOT_CLOSE}`
   })
 
-  const scrubbed = redactEmails(
-    withPlaceholders
-      .replace(BEARER_REDACT_RE, 'Bearer [REDACTED_TOKEN]')
-      .replace(BASIC_REDACT_RE, 'Basic [REDACTED_TOKEN]')
-      .replace(JWT_REDACT_RE, '[REDACTED_TOKEN]')
-      .replace(QUERY_SECRET_RE, '$1[REDACTED_TOKEN]')
-      .replace(KEYWORD_VALUE_RE, '$1$2[REDACTED_SECRET]'),
-  )
-    .replace(CARD_CANDIDATE_RE, '[REDACTED_CARD]')
-    .replace(INTL_PHONE_RE, '[REDACTED_PHONE]')
-    .replace(CN_SPACED_PHONE_RE, '[REDACTED_PHONE]')
-    .replace(NA_SPACED_PHONE_RE, '[REDACTED_PHONE]')
-    .replace(BARE_PHONE_RE, '[REDACTED_PHONE]')
+  const preEmailText = withPlaceholders
+    .replace(PEM_PRIVATE_KEY_RE, '[REDACTED_SECRET]')
+    .replace(AUTH_LINE_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
+    .replace(COOKIE_LINE_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
+    .replace(URL_USERINFO_RE, (_m, scheme: string) => `${scheme}[REDACTED_SECRET]@`)
+    .replace(OAUTH_CODE_RE, (_m, name: string) => `${name}[REDACTED_SECRET]`)
+    .replace(BEARER_RE, (_m, scheme: string) => `${scheme} [REDACTED_SECRET]`)
+    .replace(JWT_LIKE_RE, '[REDACTED_SECRET]')
+    .replace(PREFIXED_SECRET_RE, '[REDACTED_SECRET]')
+    .replace(KV_SECRET_RE, (_m, q1: string, name: string, q2: string, sep: string, q3: string) => `${q1}${name}${q2}${sep}${q3}[REDACTED_SECRET]`)
+  const scrubbed = redactEmails(preEmailText)
+    .replace(INTL_PHONE_RE, (m: string, offset: number, whole: string) => {
+      // 只有不分组的纯数字才可能是单号；中间有空格、点、括号分组的照电话遮
+      if (/^00\d+$/.test(m) && hasReferenceLabelBefore(whole, offset)) return m
+      return digitCount(m) >= 8 && digitCount(m) <= 17 ? '[REDACTED_PHONE]' : m
+    })
+    .replace(CN_MOBILE_RE, '[REDACTED_PHONE]')
+    .replace(CARD_CANDIDATE_RE, (m: string, offset: number, whole: string) => {
+      const digits = m.replace(/\D/g, '')
+      // 卡号不以 0 开头；以 0 开头且前面是订单类标签的纯数字，按单号保留
+      if (digits.startsWith('0') && /^\d+$/.test(m) && hasReferenceLabelBefore(whole, offset)) return m
+      return containsCardNumber(m) ? '[REDACTED_CARD]' : m
+    })
 
-  return scrubbed.replace(/__UUID_SLOT_(\d+)__/g, (_, idxStr) => preservedUuids[Number(idxStr)] ?? '')
+  return scrubbed.replace(SLOT_RESTORE_RE, (_, idxStr: string) => preservedUuids[Number(idxStr)] ?? '')
 }
 
-function setOwn(target: Record<string, unknown>, key: string, value: unknown): void {
-  Object.defineProperty(target, key, { value, enumerable: true, writable: true, configurable: true })
+const SLOT_OPEN = '\uE000'
+const SLOT_CLOSE = '\uE001'
+const SLOT_CHARS_RE = /[\uE000\uE001]/g
+const SLOT_RESTORE_RE = /\uE000(\d+)\uE001/g
+
+/**
+ * 截断前去掉截断点前未结束的那一段非空白串：秘密（JWT、URL 口令、键值口令）被截在中间时，
+ * 剩下的前半段不再能被各条规则识别，整段丢掉，不让片段残留。
+ */
+function dropTrailingToken(head: string): string {
+  // 往回最多退 1024 个字符，退到空白或常见分隔符为止；退不到就丢掉最后 1024 个字符（不会把整段日志丢光）
+  const floor = Math.max(0, head.length - 1024)
+  let i = head.length
+  while (i > floor && !/[\s,;&"'<>]/.test(head[i - 1] as string)) i -= 1
+  let out = head.slice(0, i)
+  // 截断点前是被截开的分组卡号或电话（数字、空格、连字符、括号、加号），残段够 6 位数字也一起丢掉
+  // 只往回看 64 个字符，手写循环，不用带 $ 的正则（长数字串上会平方级回溯）
+  let j = out.length
+  let digits = 0
+  while (j > 0 && out.length - j < 64 && /[\d\s+().-]/.test(out[j - 1] as string)) {
+    if (/\d/.test(out[j - 1] as string)) digits += 1
+    j -= 1
+  }
+  if (digits >= 6) out = out.slice(0, j)
+  return out
 }
 
-/** 输出保证是纯数据：无函数、无 toJSON、二进制只留占位 */
-function redactRecursive(value: unknown, seen: WeakSet<object>): unknown {
+/** 订单、发票、运单等编号标签：其后的 00 开头数字是单号，不是国际长途号码 */
+const REFERENCE_LABEL_BEFORE_RE =
+  /(?:^|[^a-z])(?:order|invoice|ref|reference|po|tracking|订单号?|单号|编号|流水号|发票号|运单号)(?:\s*(?:no|number|num|id)\b)?[\s:：#.]*$/i
+function hasReferenceLabelBefore(text: string, offset: number): boolean {
+  return REFERENCE_LABEL_BEFORE_RE.test(text.slice(Math.max(0, offset - 32), offset))
+}
+
+/**
+ * 候选里是否含卡号：整段 Luhn 通过，或按空格、连字符分组后，任意连续几组拼成 13–19 位且 Luhn 通过
+ * （卡号后面紧跟有效期、CVC 或前面紧挨数量时，整段算不过，但其中的分组仍是卡号）。
+ */
+function containsCardNumber(candidate: string): boolean {
+  const all = candidate.replace(/\D/g, '')
+  if (luhnValid(all)) return true
+  const groups = candidate.split(/[ -]/).filter((g) => g.length > 0)
+  for (let i = 0; i < groups.length; i += 1) {
+    let joined = ''
+    for (let j = i; j < groups.length; j += 1) {
+      joined += groups[j]
+      if (joined.length > 19) break
+      if (joined.length >= 13 && (i > 0 || j < groups.length - 1) && luhnValid(joined)) return true
+    }
+  }
+  return false
+}
+
+function luhnValid(digits: string): boolean {
+  let sum = 0
+  let dbl = false
+  for (let i = digits.length - 1; i >= 0; i -= 1) {
+    let d = digits.charCodeAt(i) - 48
+    if (dbl) {
+      d *= 2
+      if (d > 9) d -= 9
+    }
+    sum += d
+    dbl = !dbl
+  }
+  return digits.length > 0 && sum % 10 === 0
+}
+
+/** 只对当前祖先链做环检测：同一对象被多处引用时每处都独立脱敏；深度与总量受预算约束 */
+function redactRecursive(value: unknown, ancestors: Set<object>, budget: RedactBudget, depth = 0): unknown {
   if (value === null || value === undefined) return value
-  if (typeof value === 'string') return redactTextValue(value, seen)
+  if (typeof value === 'string') return redactTextValue(value, budget)
   if (typeof value === 'bigint') return value.toString()
-  if (typeof value === 'function' || typeof value === 'symbol') return undefined
   if (typeof value !== 'object') return value
 
-  if (ArrayBuffer.isView(value)) return `[BINARY ${value.byteLength} bytes]`
-  if (value instanceof ArrayBuffer) return `[BINARY ${value.byteLength} bytes]`
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString()
-
-  if (seen.has(value)) return '[CIRCULAR]'
-  seen.add(value)
-
+  if (ancestors.has(value)) return '[CIRCULAR]'
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString()
+  }
+  if (depth >= MAX_REDACT_DEPTH || budget.nodes <= 0) {
+    budget.exhausted = true
+    return TRUNCATED_MARK
+  }
+  budget.nodes -= 1
+  ancestors.add(value)
   try {
     if (Array.isArray(value)) {
-      return value.map((item) => {
-        const r = redactRecursive(item, seen)
-        return r === undefined ? null : r
-      })
-    }
-    if (value instanceof Set) {
-      return [...value].map((item) => redactRecursive(item, seen) ?? null)
+      // [name, value] 形式的请求头对：名字敏感则值整体遮蔽
+      if (value.length === 2 && typeof value[0] === 'string' && isSensitiveKey(value[0])) {
+        return [redactTextValue(value[0], budget), '[REDACTED_SECRET]']
+      }
+      const arr: unknown[] = []
+      for (let i = 0; i < value.length; i += 1) {
+        if (budget.nodes <= 0 || budget.chars <= 0) {
+          arr.push(TRUNCATED_MARK)
+          budget.exhausted = true
+          break
+        }
+        arr.push(redactRecursive(value[i], ancestors, budget, depth + 1))
+      }
+      return arr
     }
     if (value instanceof Error) {
-      return { name: value.name, message: redactTextValue(value.message, seen) }
+      return { name: value.name, message: redactTextValue(value.message, budget) }
     }
-
-    const entries: [string, unknown][] =
-      value instanceof Map ? [...value.entries()].map(([k, v]) => [String(k), v]) : Object.entries(value as Record<string, unknown>)
     const out: Record<string, unknown> = {}
-    for (const [k, v] of entries) {
-      if (k === 'toJSON' || typeof v === 'function' || typeof v === 'symbol') continue
-      if (isSensitiveKey(k)) {
-        setOwn(out, k, '[REDACTED_SECRET]')
-      } else {
-        const r = redactRecursive(v, seen)
-        if (r !== undefined) setOwn(out, k, r)
+    for (const k of Object.keys(value as Record<string, unknown>)) {
+      if (budget.nodes <= 0 || budget.chars <= 0) {
+        Object.defineProperty(out, '_truncated', { value: TRUNCATED_MARK, enumerable: true, writable: true, configurable: true })
+        budget.exhausted = true
+        break
       }
+      budget.nodes -= 1
+      const v = (value as Record<string, unknown>)[k]
+      const safe = isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors, budget, depth + 1)
+      Object.defineProperty(out, k, { value: safe, enumerable: true, writable: true, configurable: true })
     }
     return out
   } finally {
-    seen.delete(value)
+    ancestors.delete(value)
   }
 }
 
@@ -463,10 +516,14 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
       if (!ver) {
         throw new AppError('invalid_input', '主密钥版本号不能为空')
       }
-      if (keks.has(ver)) {
-        throw new AppError('conflict', `主密钥版本号已存在，不可覆盖: ${ver}`)
+      const kek = deriveKek(keyMaterial)
+      const existing = keks.get(ver)
+      if (existing) {
+        // 已有版本不许被换材料覆盖；同材料且就是当前激活版本时按幂等处理
+        if (ver === currentVersion && existing.length === kek.length && timingSafeEqual(existing, kek)) return
+        throw new AppError('conflict', `主密钥版本 ${ver} 已存在，不能覆盖或重复激活；请使用新的版本号`)
       }
-      keks.set(ver, deriveKek(keyMaterial))
+      keks.set(ver, kek)
       currentVersion = ver
     },
 
@@ -496,150 +553,6 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
   }
 }
 
-function isDisallowedIpv4(ip: string): boolean {
-  const parts = ip.split('.').map((p) => Number(p))
-  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
-    return true
-  }
-  const [a = 0, b = 0, c = 0] = parts
-  if (a === 0 || a === 10 || a === 127) return true
-  if (a === 169 && b === 254) return true // 链路本地与云元数据 169.254.169.254
-  if (a === 172 && b >= 16 && b <= 31) return true
-  if (a === 192 && b === 168) return true
-  if (a === 100 && b >= 64 && b <= 127) return true // CGNAT
-  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true
-  if (a === 192 && b === 88 && c === 99) return true
-  if (a === 198 && (b === 18 || b === 19 || b === 51)) return true
-  if (a === 203 && b === 0 && c === 113) return true
-  if (a >= 224) return true // 多播与保留段
-  return false
-}
-
-function parseIpv6Bytes(ip: string): number[] | null {
-  let text = ip
-  const tail: number[] = []
-  const lastColon = text.lastIndexOf(':')
-  const maybeV4 = text.slice(lastColon + 1)
-  if (maybeV4.includes('.')) {
-    if (isIP(maybeV4) !== 4) return null
-    const v4 = maybeV4.split('.').map(Number)
-    tail.push((((v4[0] ?? 0) << 8) | (v4[1] ?? 0)) & 0xffff, (((v4[2] ?? 0) << 8) | (v4[3] ?? 0)) & 0xffff)
-    text = text.slice(0, lastColon + 1) + '0:0'
-  }
-  const halves = text.split('::')
-  if (halves.length > 2) return null
-  const toGroups = (part: string): number[] | null => {
-    if (part === '') return []
-    const out: number[] = []
-    for (const g of part.split(':')) {
-      if (!/^[0-9a-f]{1,4}$/.test(g)) return null
-      out.push(Number.parseInt(g, 16))
-    }
-    return out
-  }
-  const head = toGroups(halves[0] ?? '')
-  const rest = halves.length === 2 ? toGroups(halves[1] ?? '') : []
-  if (!head || !rest) return null
-  let groups: number[]
-  if (halves.length === 2) {
-    const fill = 8 - head.length - rest.length
-    if (fill < 1) return null
-    groups = [...head, ...new Array<number>(fill).fill(0), ...rest]
-  } else {
-    groups = head
-  }
-  if (groups.length !== 8) return null
-  if (tail.length === 2) {
-    groups[6] = tail[0] ?? 0
-    groups[7] = tail[1] ?? 0
-  }
-  return groups.flatMap((g) => [(g >> 8) & 0xff, g & 0xff])
-}
-
-function isDisallowedIpv6(ip: string): boolean {
-  const b = parseIpv6Bytes(ip)
-  if (!b) return true
-  const v4 = (o: number): string => `${b[o]}.${b[o + 1]}.${b[o + 2]}.${b[o + 3]}`
-  const zeroUpTo = (n: number): boolean => b.slice(0, n).every((x) => x === 0)
-  if (zeroUpTo(10)) {
-    // ::/128、::1、::/96 IPv4 兼容、::ffff:0:0/96 IPv4 映射
-    if (b[10] === 0xff && b[11] === 0xff) return isDisallowedIpv4(v4(12))
-    if (b[10] === 0 && b[11] === 0) return true
-  }
-  // ::ffff:0:0:0/96 IPv4 转换地址（SIIT，RFC 2765）：校验内嵌 IPv4
-  if (b.slice(0, 8).every((x) => x === 0) && b[8] === 0xff && b[9] === 0xff && b[10] === 0 && b[11] === 0) return isDisallowedIpv4(v4(12))
-  if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b) {
-    // 64:ff9b::/96 NAT64 校验内嵌 IPv4；64:ff9b:1::/48 本地用途一律拒绝
-    if (b.slice(4, 12).every((x) => x === 0)) return isDisallowedIpv4(v4(12))
-    return true
-  }
-  if (b[0] === 0x20 && b[1] === 0x02) return isDisallowedIpv4(v4(2)) // 6to4 2002::/16
-  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x00) return true // Teredo 2001::/32
-  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x0d && b[3] === 0xb8) return true // 文档 2001:db8::/32
-  if (b[0] === 0x01 && b[1] === 0x00 && b.slice(2, 8).every((x) => x === 0)) return true // 100::/64 丢弃前缀
-  if (((b[0] ?? 0) & 0xfe) === 0xfc) return true // fc00::/7
-  if (b[0] === 0xfe && ((b[1] ?? 0) & 0xc0) >= 0x80) return true // fe80::/10 与 fec0::/10
-  if (b[0] === 0xff) return true // 多播
-  return false
-}
-
-function isDisallowedIpAddress(rawIp: string): boolean {
-  const ip = rawIp.trim().toLowerCase()
-  if (ip.includes('%')) return true
-  const ver = isIP(ip)
-  if (ver === 4) return isDisallowedIpv4(ip)
-  if (ver === 6) return isDisallowedIpv6(ip)
-  return true
-}
-
-function startsWithBytes(bytes: Uint8Array, prefix: readonly number[]): boolean {
-  if (bytes.byteLength < prefix.length) return false
-  for (let i = 0; i < prefix.length; i += 1) {
-    if (bytes[i] !== prefix[i]) return false
-  }
-  return true
-}
-
-const BINARY_ACTIVE_CONTENT_RE = /<\s{0,16}(?:html|script|iframe|object|embed|!doctype)|javascript:/i
-const PLAIN_NUMBER_CELL_RE = /^[+-]?\d+(?:\.\d+)?$/
-
-/** 线性解析 CSV（支持引号），任一单元格以 = + - @ 开头（纯数字除外）即判有公式注入风险 */
-function csvHasFormulaCell(text: string): boolean {
-  const isFormula = (cell: string): boolean => {
-    let from = 0
-    while (from < cell.length && cell.charCodeAt(from) <= 0x20) from += 1
-    const c = cell.slice(from)
-    if (c === '' || PLAIN_NUMBER_CELL_RE.test(c.trimEnd())) return false
-    return '=+-@'.includes(c.charAt(0))
-  }
-  let cell = ''
-  let inQuotes = false
-  for (let i = 0; i < text.length; i += 1) {
-    const ch = text.charAt(i)
-    if (inQuotes) {
-      if (ch === '"') {
-        if (text.charAt(i + 1) === '"') {
-          cell += '"'
-          i += 1
-        } else {
-          inQuotes = false
-        }
-      } else {
-        cell += ch
-      }
-    } else if (ch === '"' && cell.trim() === '') {
-      inQuotes = true
-      cell = ''
-    } else if (ch === ',' || ch === ';' || ch === '\t' || ch === '\n' || ch === '\r') {
-      if (isFormula(cell)) return true
-      cell = ''
-    } else {
-      cell += ch
-    }
-  }
-  return isFormula(cell)
-}
-
 /** 创建 M-I6 可观测性、真库演练账本与安全防护基线服务 */
 export function createSecurityAndObservabilityService(opts: { db: Db }): SecurityAndObservabilityService {
   const { db } = opts
@@ -649,81 +562,13 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
   let ssrfBlockedCount = 0
   let rateLimitedCount = 0
 
-  const assertSafeUrl = async (
-    rawUrl: string,
-    resolveIps?: (hostname: string) => Promise<readonly string[]>,
-  ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }> => {
-    const rejectSsrf = (reason: string): never => {
-      ssrfBlockedCount += 1
-      throw new AppError('forbidden', `SSRF 安全拦截：${reason}`)
-    }
-
-    let parsed: URL
-    try {
-      parsed = new URL(rawUrl)
-    } catch {
-      return rejectSsrf('URL 语法不合法')
-    }
-
-    if (parsed.protocol !== 'https:') {
-      return rejectSsrf(`仅允许 https 公网协议，已拦截 ${parsed.protocol}`)
-    }
-    if (parsed.username || parsed.password) {
-      return rejectSsrf('禁止在外部请求 URL 中携带内嵌凭据')
-    }
-
-    let host = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase()
-    // 去掉 FQDN 尾点（localhost. 与 localhost 等价），再查内部主机名黑名单
-    while (host.endsWith('.')) host = host.slice(0, -1)
-    if (
-      !host ||
-      host === 'localhost' ||
-      host.endsWith('.localhost') ||
-      host.endsWith('.local') ||
-      host.endsWith('.internal') ||
-      host === 'metadata.google.internal'
-    ) {
-      return rejectSsrf(`禁止访问内部主机名: ${host}`)
-    }
-
-    let ips: readonly string[]
-    if (isIP(host) !== 0) {
-      ips = [host]
-    } else {
-      try {
-        if (resolveIps) {
-          ips = await resolveIps(host)
-        } else {
-          const records = await lookup(host, { all: true })
-          ips = records.map((r) => r.address)
-        }
-      } catch {
-        return rejectSsrf(`DNS 解析失败: ${host}`)
-      }
-    }
-
-    if (ips.length === 0) {
-      return rejectSsrf(`主机名未解析出有效公网 IP: ${host}`)
-    }
-    for (const ip of ips) {
-      if (isDisallowedIpAddress(ip)) {
-        return rejectSsrf(`目标解析结果包含内网、环回或云元数据地址: ${ip}`)
-      }
-    }
-
-    return {
-      normalizedUrl: parsed.toString(),
-      verifiedIps: [...ips],
-    }
-  }
-
   return {
     redactSensitivePayload(payload) {
-      return redactRecursive(payload, new WeakSet<object>())
+      return redactRecursive(payload, new Set<object>(), newBudget())
     },
 
     emitStructuredLog(input) {
-      const sanitized = (redactRecursive(input.context ?? {}, new WeakSet<object>()) ?? {}) as Record<string, unknown>
+      const sanitized = (redactRecursive(input.context ?? {}, new Set<object>(), newBudget()) ?? {}) as Record<string, unknown>
       const entry: StructuredLogEntry = {
         id: randomUUID(),
         timestampIso: new Date().toISOString(),
@@ -731,7 +576,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         tenantId: input.tenantId,
         requestId: input.requestId,
         traceId: input.traceId,
-        event: redactTextValue(input.event),
+        event: redactTextValue(String(input.event ?? '')),
         sanitizedContext: sanitized,
       }
       logs.push(entry)
@@ -756,11 +601,14 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     },
 
     evaluateSloObjectives(input) {
+      // 任何缺失、非数字、非有限、负数或比例超过 10000 基点的输入都按违约处理（fail-closed）
+      const ratioOk = (v: unknown, floor: number): boolean => typeof v === 'number' && Number.isFinite(v) && v >= floor && v <= 10_000
       const breaches: SloBreachCode[] = []
-      if (input.buyerSiteAvailabilityBps < 9990) breaches.push('BUYER_AVAILABILITY')
-      if (input.inquiryIngestSuccessBps < 9995) breaches.push('INQUIRY_INGEST')
-      if (input.publishSuccessBps < 9900) breaches.push('PUBLISH_SUCCESS')
-      if (input.adminApiP95Ms > 500) breaches.push('ADMIN_API_P95')
+      if (!ratioOk(input?.buyerSiteAvailabilityBps, 9990)) breaches.push('BUYER_AVAILABILITY')
+      if (!ratioOk(input?.inquiryIngestSuccessBps, 9995)) breaches.push('INQUIRY_INGEST')
+      if (!ratioOk(input?.publishSuccessBps, 9900)) breaches.push('PUBLISH_SUCCESS')
+      const p95 = input?.adminApiP95Ms
+      if (!(typeof p95 === 'number' && Number.isFinite(p95) && p95 >= 0 && p95 <= 500)) breaches.push('ADMIN_API_P95')
       return {
         allMet: breaches.length === 0,
         breaches,
@@ -768,7 +616,13 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     },
 
     classifyAlertRouting(alertKind) {
-      if (CRITICAL_24X7_ALERTS.has(alertKind)) {
+      const normalizedKind = String(alertKind ?? '')
+        .normalize('NFKC')
+        .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+        .replace(/[\s\p{Pd}_]+/gu, '_')
+        .replace(/^_+|_+$/g, '')
+        .toUpperCase()
+      if (CRITICAL_24X7_ALERTS.has(normalizedKind)) {
         return { paging: 'WAKE_ONCALL_24X7', queue: 'CRITICAL_PAGER' }
       }
       return { paging: 'WORK_HOURS_ONLY', queue: 'DAYTIME_OPS' }
@@ -914,17 +768,46 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       })
     },
 
-    assertSafePublicWebhookOrFetchUrl: assertSafeUrl,
-
-    async assertSafeRedirectTarget(fromUrl, location, resolveIps) {
-      let target: URL
-      try {
-        target = new URL(location, fromUrl)
-      } catch {
+    async assertSafePublicWebhookOrFetchUrl(rawUrl, resolveIps) {
+      const rejectSsrf = (err: unknown): never => {
         ssrfBlockedCount += 1
-        throw new AppError('forbidden', 'SSRF 安全拦截：重定向目标不合法')
+        throw err instanceof AppError ? err : new AppError('forbidden', 'SSRF 安全拦截：目标校验失败')
       }
-      return assertSafeUrl(target.toString(), resolveIps)
+
+      let check: ReturnType<typeof assertStaticallyPublicUrl>
+      try {
+        check = assertStaticallyPublicUrl(rawUrl, { protocols: ['https:'] })
+      } catch (err) {
+        return rejectSsrf(err)
+      }
+      const { url: parsed, host } = check
+
+      let ips: readonly string[]
+      if (check.literalIp) {
+        ips = [check.literalIp]
+      } else {
+        try {
+          if (resolveIps) {
+            ips = await resolveIps(host)
+          } else {
+            const records = await lookup(host, { all: true })
+            ips = records.map((r) => r.address)
+          }
+        } catch {
+          return rejectSsrf(new AppError('forbidden', `SSRF 安全拦截：DNS 解析失败: ${host}`))
+        }
+      }
+
+      try {
+        assertResolvedIpsPublic(host, ips)
+      } catch (err) {
+        return rejectSsrf(err)
+      }
+
+      return {
+        normalizedUrl: parsed.toString(),
+        verifiedIps: [...ips],
+      }
     },
 
     encodeHtmlOutput(raw) {
@@ -940,8 +823,21 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     },
 
     consumeTenantRateLimit(input) {
+      const badText = (v: unknown): boolean => typeof v !== 'string' || v.trim().length === 0 || v.length > 256
+      if (badText(input?.tenantId) || badText(input?.bucket)) {
+        throw new AppError('invalid_input', '限速参数非法：tenantId、bucket 必须是 1 到 256 字符的非空字符串')
+      }
+      if (typeof input.maxRequests !== 'number' || !Number.isSafeInteger(input.maxRequests) || input.maxRequests < 1) {
+        throw new AppError('invalid_input', '限速参数非法：maxRequests 必须是正整数')
+      }
+      if (typeof input.windowMs !== 'number' || !Number.isFinite(input.windowMs) || input.windowMs <= 0) {
+        throw new AppError('invalid_input', '限速参数非法：windowMs 必须是正数')
+      }
+      if (input.nowMs !== undefined && (typeof input.nowMs !== 'number' || !Number.isFinite(input.nowMs))) {
+        throw new AppError('invalid_input', '限速参数非法：nowMs 必须是有限数字')
+      }
       const now = input.nowMs ?? Date.now()
-      const key = `${input.tenantId}\0${input.bucket}`
+      const key = `${input.tenantId.trim()}\0${input.bucket.trim()}`
       const prev = rateWindows.get(key) ?? []
       const active = prev.filter((ts) => now - ts < input.windowMs)
 
@@ -961,93 +857,46 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
 
     inspectUntrustedUploadInSandbox(input) {
       const maxBytes = input.maxBytes ?? 10 * 1024 * 1024
+      if (typeof maxBytes !== 'number' || !Number.isFinite(maxBytes) || maxBytes <= 0) {
+        throw new AppError('invalid_input', '上传大小上限 maxBytes 必须是有限正数')
+      }
       if (input.bytes.byteLength === 0) {
         return { safe: false, reason: '上传文件内容为空' }
       }
       if (input.bytes.byteLength > maxBytes) {
         return { safe: false, reason: `文件体积超出上限 ${maxBytes} 字节` }
       }
-
-      const lowerName = input.fileName.trim().toLowerCase()
-      const dotIdx = lowerName.lastIndexOf('.')
-      const ext = dotIdx >= 0 ? lowerName.slice(dotIdx) : ''
-      const declaredBase = (input.declaredMime.split(';')[0] ?? '').trim().toLowerCase()
-      if (ext === '.svg' || declaredBase.includes('svg')) {
-        return { safe: false, reason: '一律拒收 SVG 上传（可内嵌脚本、外部引用与样式表）' }
-      }
-      const allowedMimes = UPLOAD_ALLOWLIST[ext]
-      if (!allowedMimes) {
-        return { safe: false, reason: `扩展名不在上传白名单内: ${ext || '(无扩展名)'}` }
-      }
-      const mime = (input.declaredMime.split(';')[0] ?? '').trim().toLowerCase()
-      if (!allowedMimes.includes(mime)) {
-        return { safe: false, reason: `声明 MIME ${mime || '(空)'} 与扩展名 ${ext} 不一致或不在白名单内` }
-      }
-
-      // 拦截常见原生可执行文件魔数（PE MZ / ELF / Mach-O / Shebang）
-      if (
-        startsWithBytes(input.bytes, [0x4d, 0x5a]) ||
-        startsWithBytes(input.bytes, [0x7f, 0x45, 0x4c, 0x46]) ||
-        startsWithBytes(input.bytes, [0xcf, 0xfa, 0xed, 0xfe]) ||
-        startsWithBytes(input.bytes, [0xfe, 0xed, 0xfa, 0xcf]) ||
-        startsWithBytes(input.bytes, [0x23, 0x21])
-      ) {
-        return { safe: false, reason: '检测到可执行二进制或脚本文件头魔数' }
-      }
-
-      if (mime === 'image/png' && !startsWithBytes(input.bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) {
-        return { safe: false, reason: 'PNG 文件签名魔数与声明 MIME 不一致' }
-      }
-      if (mime === 'image/jpeg' && !startsWithBytes(input.bytes, [0xff, 0xd8, 0xff])) {
-        return { safe: false, reason: 'JPEG 文件签名魔数与声明 MIME 不一致' }
-      }
-      if (mime === 'image/gif' && !startsWithBytes(input.bytes, [0x47, 0x49, 0x46, 0x38])) {
-        return { safe: false, reason: 'GIF 文件签名魔数与声明 MIME 不一致' }
-      }
-      if (mime === 'application/pdf' && !startsWithBytes(input.bytes, [0x25, 0x50, 0x44, 0x46, 0x2d])) {
-        return { safe: false, reason: 'PDF 文件头签名与声明 MIME 不一致' }
-      }
-
-      if (mime.startsWith('image/') || mime === 'application/pdf') {
-        // 魔数之后任意位置出现 HTML/脚本标记都视为多语言文件（polyglot）
-        const latin1 = new TextDecoder('latin1').decode(input.bytes)
-        if (BINARY_ACTIVE_CONTENT_RE.test(latin1)) {
-          return { safe: false, reason: '二进制文件内含 HTML 或脚本标记，疑似拼接的多语言文件' }
-        }
-      }
-
-      if (mime === 'text/plain' || mime === 'text/csv') {
-        if (startsWithBytes(input.bytes, [0xff, 0xfe]) || startsWithBytes(input.bytes, [0xfe, 0xff])) {
-          return { safe: false, reason: '文本文件含 UTF-16/UTF-32 字节序标记，仅接受 UTF-8' }
-        }
-        if (input.bytes.includes(0)) {
-          return { safe: false, reason: '文本文件含 NUL 字节' }
-        }
-        const text = decodeNumericEntities(new TextDecoder('utf-8', { fatal: false }).decode(input.bytes))
-        if (/<\s*script\b|javascript:|vbscript:|\bon[a-z]+\s*=|<\s*foreignObject\b|<\s*(?:html|iframe|object|embed)\b|<!ENTITY/i.test(text)) {
-          return { safe: false, reason: '内容含有内嵌脚本、事件处理器或主动内容，已在沙箱拦截' }
-        }
-        if (mime === 'text/csv' && csvHasFormulaCell(new TextDecoder('utf-8', { fatal: false }).decode(input.bytes))) {
-          return { safe: false, reason: 'CSV 单元格以 = + - @ 开头，存在公式注入风险' }
-        }
-      }
-
-      return { safe: true }
+      return inspectUploadContent({ fileName: input.fileName, declaredMime: input.declaredMime, bytes: input.bytes })
     },
 
     renderSecurityTxt(input) {
-      for (const v of [input.contactEmail, input.policyUrl, input.expiresIso]) {
-        if (/[\r\n]/.test(v)) {
-          throw new AppError('invalid_input', 'security.txt 字段不得包含换行符')
+      const clean = (name: string, v: unknown): string => {
+        if (typeof v !== 'string') throw new AppError('invalid_input', `security.txt 字段 ${name} 必须是字符串`)
+        const t = v.trim()
+        if (!t || hasLineOrControlChar(t)) {
+          throw new AppError('invalid_input', `security.txt 字段 ${name} 为空或含换行、控制字符`)
         }
+        return t
       }
-      return [
-        `Contact: mailto:${input.contactEmail.trim()}`,
-        `Expires: ${input.expiresIso.trim()}`,
-        'Preferred-Languages: zh, en',
-        `Policy: ${input.policyUrl.trim()}`,
-        '',
-      ].join('\n')
+      const email = clean('contactEmail', input.contactEmail)
+      if (!/^[^\s@<>:]+@[^\s@<>:]+\.[^\s@<>:]+$/.test(email)) {
+        throw new AppError('invalid_input', 'security.txt 的 contactEmail 不是合法邮箱')
+      }
+      const policy = clean('policyUrl', input.policyUrl)
+      let policyParsed: URL
+      try {
+        policyParsed = new URL(policy)
+      } catch {
+        throw new AppError('invalid_input', 'security.txt 的 policyUrl 不是合法网址')
+      }
+      if (policyParsed.protocol !== 'https:' || /\s/.test(policy)) {
+        throw new AppError('invalid_input', 'security.txt 的 policyUrl 必须是 https:// 网址')
+      }
+      const expires = clean('expiresIso', input.expiresIso)
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(expires) || Number.isNaN(Date.parse(expires))) {
+        throw new AppError('invalid_input', 'security.txt 的 Expires 必须是 ISO 8601 时间')
+      }
+      return [`Contact: mailto:${email}`, `Expires: ${expires}`, 'Preferred-Languages: zh, en', `Policy: ${policy}`, ''].join('\n')
     },
 
     auditIncidentRunbooksAndSupplyChain() {

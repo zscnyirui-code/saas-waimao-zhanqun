@@ -1,10 +1,30 @@
 {
   "schema": 1,
-  "created_at": "2026-12-02T23:02:57.516Z",
+  "created_at": "2026-12-03T02:29:50.885Z",
   "files": [
     {
-      "path": "packages/growth-ops/tests/fix-m-i6-review-findings.test.ts",
-      "sha256": "0a9b3181e2af9f3dff5262223c2da838b2db876a40772f4e44fe99ac69ae5122"
+      "path": "packages/growth-ops/tests/fix-m-i6-redaction.test.ts",
+      "sha256": "2f0163a578d0d587e2de2e99061c1ae805150bb47cedfcf8bc21584364c12742"
+    },
+    {
+      "path": "packages/growth-ops/tests/fix-m-i6-ssrf-upload.test.ts",
+      "sha256": "71edfb9554e924559358fee0cf04a9a1152e1eec97a73b94a6e406c742e85212"
+    },
+    {
+      "path": "packages/growth-ops/tests/fix-m-i6-input-hardening.test.ts",
+      "sha256": "19eb5a7e5317d2f200cfc4bbd024e355c55fccfbe78f97939ad85dfeb4e7c288"
+    },
+    {
+      "path": "packages/crm-inquiries/tests/fix-m-i6-webhook-ssrf.test.ts",
+      "sha256": "9c19def9500219bba90dc46effbd0f9e355cb3d63be6198a043200c0b8da53c0"
+    },
+    {
+      "path": "packages/storage-and-media/tests/fix-m-i6-upload-sandbox.test.ts",
+      "sha256": "bf8bc9292c6d1accae10586c7d2f1742bd60000496c006405107cce748005d97"
+    },
+    {
+      "path": "apps/parser/tests/fix-m-i6-upload-guard.test.ts",
+      "sha256": "a3b4d038f1a43bb67df338c81ba1eebe32e8832074a6e5b362054f497512053e"
     }
   ]
 }

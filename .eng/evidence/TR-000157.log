@@ -1,12 +1,31 @@
 {
   "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
   "implementer": "gemini",
   "reviewer": "claude",
   "verdict": "CHANGES_REQUESTED",
   "problems": []
 }
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/migration-auditor
+
+
+ Test Files  2 passed (2)
+      Tests  24 passed (24)
+   Start at  00:38:17
+   Duration  1.60s (tests 86%, import 8%, transform 5%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/migration-auditor
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  00:38:20
+   Duration  1.61s (tests 89%, import 8%, transform 3%)
+

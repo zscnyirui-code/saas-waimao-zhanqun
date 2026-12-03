@@ -45,23 +45,40 @@ export async function handlePaymentWebhookRequest(ctx: {
   const rawBody = await readBoundedBody(request, maxJsonBodyBytes)
   const signature = request.headers.get('x-webhook-signature') ?? ''
 
-  // 先过适配器 HMAC-SHA256 验签与零卡号/CVV/PAN 扫描
-  const adapterResult = await runtime.adapters.payment.handleWebhook({
-    rawBody,
-    signature,
-  })
-
   let parsed: Record<string, unknown>
   try {
     parsed = JSON.parse(rawBody) as Record<string, unknown>
   } catch {
     throw new AppError('invalid_input', 'Webhook payload must be a valid JSON object')
   }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new AppError('invalid_input', 'Webhook payload must be a valid JSON object')
+  }
+
+  // 核对金额用的 requestId 与入账用的 paymentRequestId 必须是同一张单，不一致一律拒收（不触达适配器与入账）
+  if (typeof parsed.paymentRequestId === 'string' && parsed.paymentRequestId.trim() !== (typeof parsed.requestId === 'string' ? parsed.requestId.trim() : '')) {
+    throw new AppError('invalid_input', 'Webhook paymentRequestId must equal requestId')
+  }
+
+  // 先过适配器 HMAC-SHA256 验签与零卡号/CVV/PAN 扫描
+  const adapterResult = await runtime.adapters.payment.handleWebhook({
+    rawBody,
+    signature,
+  })
 
   const eventId = typeof parsed.eventId === 'string' && parsed.eventId.trim().length > 0 ? parsed.eventId.trim() : await sha256Hex(rawBody)
 
   const paymentRequestId =
     typeof parsed.paymentRequestId === 'string' && parsed.paymentRequestId.trim().length > 0 ? parsed.paymentRequestId.trim() : adapterResult.requestId
+
+  // 适配器拒绝（金额/币种不符、非法状态迁移）的回调不得入账；对 PSP 返回 200，免其重试
+  if (!adapterResult.accepted && !adapterResult.deduplicated) {
+    return jsonResponse(
+      200,
+      { ok: true, accepted: false, deduplicated: false, currentStatus: adapterResult.nextStatus },
+      { noindex: true },
+    )
+  }
 
   const reportedStatus = resolveReportedStatus(parsed, adapterResult.nextStatus)
   if (!reportedStatus) {

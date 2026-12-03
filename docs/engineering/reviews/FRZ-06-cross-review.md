@@ -3,65 +3,87 @@
 - 任务编号：`FRZ-06`
 - 实现作者（actor）：`gemini`
 - 评审作者（actor）：`claude`
-- 评审结论：`CHANGES_REQUESTED`（1 条高级、7 条中级、6 条低级发现）
+- 评审结论：`CHANGES_REQUESTED`（高 1 条、中 7 条、低 5 条；FRZ-06 重开，修复任务 `FIX-FRZ-06`）
 
-评审范围：`packages/adapters/src/{types,index,guards,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts` 及测试，锁定清单 `.eng/test-locks/locks-frz06-full-contract-tests.json`，证据 TR-000144、TR-000145。反例用只依赖内存实现的独立 vitest 脚本复现（R1–R6），未改项目文件。
+评审范围：`main` 上 `packages/adapters/src/{types,index,guards,oss-builtin-adapters,external-sandbox-adapters,auth-storage-edge,mail-payment-social-kyb}.ts`（最后改动 `da02b38`）与 `.eng/test-locks/locks-frz06-full-contract-tests.json`。评审者是 Claude 主会话加一个独立的只读安全审查子代理，未改动任何实现与测试。
+
+所有标“实测”的发现都可以用 [frz-06/repro.mts](frz-06/repro.mts) 复现：`node --experimental-strip-types docs/engineering/reviews/frz-06/repro.mts`。脚本只调用进程内实现，不连外部服务。
 
 ## 1. 租户隔离
 
-- 成立部分：键均带 tenantId 前缀，按租户删除后经 `hasAnyTenantData` 复核，两租户互不误伤。
-- 破口：`putRoute` 不检查主机名是否已归其他租户，可直接覆盖（`auth-storage-edge.ts:323-332`，R3），而同文件 `deleteRoute`（339-350 行）是查归属的；租户停用只写 `suspended` 标志（`guards.ts:243-247`），没有任何适配器读取它，停用后仍可发信、发帖、建会话、发起收款（R4）。
+- 内存表大多按 `tenantId\0key` 分键。`appendMessage`、`approveRun`、`recordEvalScore`、`deleteRoute`、`getVideoJob` 都会校验租户。
+- **中（实测 R2）**：`putRoute` 不检查主机名已归哪个租户（`auth-storage-edge.ts:323-332`）。租户 B 写 `shop-a.com` 能覆盖租户 A 的路由，`resolveHost` 随后指向 B，可以劫持别人的站点。`deleteRoute` 有这个校验，`putRoute` 没有。
+- 低（实测 R8）：`provision`、`put` 会先 trim `tenantId`，`purgeTenantData` 不 trim。用 `' C '` 清退时删除 0 条，`hasAnyTenantData('C')` 仍为真，J5-09 清退不完整。
+- 低（读代码推断，plausible）：`guards.ts:190` 不要求 `tenantId` 是 UUID；全局 ID 用 `${tid}:${x}:${idem}` 拼接后取哈希（如 `mail-payment-social-kyb.ts:431`、`oss-builtin-adapters.ts:533`），带 `:` 的租户号可能与别的租户撞 ID。
 
 ## 2. 权限矩阵
 
-- 适配器层不做角色校验，跨租户审批、写消息、打分均抛 `forbidden`（`oss-builtin-adapters.ts:433,554,762`），可接受；角色校验归 `packages/core` 调用方。
+- **中（实测 R5）**：`suspendAll` 只在 tracker 上记一个标记（`guards.ts:243-248`），没有任何副作用方法检查它。停用后 `sendMail`、`publishPost`、`createSession`、`createHostedCheckout` 照样成功。原则 3 要求“随时可一键停”，在适配器层不成立。
 
 ## 3. 幂等性
 
-- 写操作都带幂等键，Webhook 按 eventId 去重。
-- 支付状态机不做单调校验，乱序回调可让 SUCCEEDED→PENDING、REFUNDED→SUCCEEDED（`mail-payment-social-kyb.ts:297-306`，R2）；退款无累计上限，同一笔 5000 可全额退两次（337-353 行，R2）；同一 requestId 换幂等键可覆盖已成功的支付单（238-251 行，R2）。
+- 各副作用入口都带幂等键，同键重放返回同一结果。
+- **中（实测 R3）**：退款不累计金额（`mail-payment-social-kyb.ts:320-355`）。同一笔 10000 的收款换两个幂等键，各全额退一次，合计退 20000。
+- **中（实测 R3）**：回调不校验状态迁移，也不核对金额和币种（`mail-payment-social-kyb.ts:297-306`）。迟到的 `PENDING` 回调能把 `REFUNDED` 倒退成 `PENDING`。
+- **中（实测 R4）**：同一 `requestId` 换个幂等键再建单，会覆盖已 `SUCCEEDED` 的单（`mail-payment-social-kyb.ts:238-251`），金额、币种、状态都被改写。
 
 ## 4. 错误处理
 
-- 缺省档位不是失败关闭：`resolveAppProfile()` 不传 env 时不读 `process.env`、直接返回 `local`（`guards.ts:31-36`）；`createAdapterSuite()` 不传参时（`index.ts:60`）因此在 `APP_PROFILE=production` 下仍启动沙盒，并回退到公开固定密钥 `local-dev-hmac-seed`（`guards.ts:164-167`），伪造的支付回调被接受并标为 SUCCEEDED（R1）。`packages/launch-readiness/src/quality-gate-matrix.ts:521` 正是这样调用的。
-- 沙盒工厂可被直接导出调用，自身不检查档位；production 下 Turnstile 对任意令牌放行（`index.ts:35-39`、`external-sandbox-adapters.ts:50`，R6）。
+- 错误码是确定的（`AppError` 的统一码）。
+- **高（实测 R1）**：档位解析 fail-open。`resolveAppProfile()` 不读 `process.env`，不传参数就返回 `local`（`guards.ts:31-36`）；`createAdapterSuite()` 无参时也走这条路（`index.ts:60`）。在 `APP_PROFILE=production` 下无参构建，实际拿到的是 local 套件：
+  - 收款是 sandbox，OTP 明文回传；
+  - 签名键退回公开的开发种子（`guards.ts:167`）；
+  - 用这把公开键伪造的支付回调被接受，伪造的存储签名 URL 判为有效。
+  
+  已有调用方这样无参调用，例如 `packages/launch-readiness/src/quality-gate-matrix.ts:521`。`@platform/db` 对“未设置”按线上处理（`db/src/scram.ts:133`），两处方向相反。
 
 ## 5. 敏感数据
 
-- OTP 无失败次数上限（`auth-storage-edge.ts:82-93`，R5 穷举 33 万次成功）。
-- 会话把 tokenHash 本身当持有凭据、原始令牌被丢弃，“只存摘要”注释与实际不符（101-115 行）。
-- 卡号守卫漏拦点号分隔的 PAN、`exp_month`/`csc` 字段、拆成数字数组的卡号（`guards.ts:7-28,77`，R6；目前 extraPayload 不落盘，定为低）。
+- 验签用 `timingSafeEqual`（`guards.ts:178-188`）；卡号按字段名加 Luhn 校验拦截，符合原则 4。
+- **中（实测 R1b）**：`staging` 档同样允许 sandbox，也允许默认 HMAC 键（`guards.ts:45-48、160-168`），回调和签名 URL 都能伪造。这与 `docs/ARCHITECTURE.md` §4“staging 逐个切到真实系统”不符。
+- **中（实测 R6）**：OTP 不计失败次数（`auth-storage-edge.ts:82-93`），错 1000 次后正确码仍然有效，6 位码可以穷举。后台本机登录（FRZ-09）在应用层自己限了 5 次，但适配器本身没有限制。
+- 低（实测 R7）：`createSession` 丢掉了 rawToken，对外返回并用来验证的都是 `tokenHash`（`auth-storage-edge.ts:103-114`，`types.ts:64-65`），“只存摘要”的设计没有生效。
+- 低（读代码推断）：`oss-builtin-adapters.ts:575、627-631` 只拦 IPv4，IPv6 原文可以写进访客哈希字段。
+- 低（读代码推断）：存储签名和支付回调共用一把 HMAC 键（`index.ts:65-66、83`），没有按用途派生子键。
 
 ## 6. 规格逐条对照
 
-- J5-11：18 个适配器都有 `replaceGuide`，满足。
-- J5-08“恢复”、J5-09“导出”在契约中缺失（`types.ts:37-43`）。
-- 锁定测试 60/60 通过、指纹一致，覆盖面不错，但以上反例一条都没覆盖。
+- 18 个适配器和 `replaceGuide` 都齐全，`production` 档会拦截 sandbox（`assertSandboxAllowed`）。
+- 锁定测试未被改动：`verify-tests` 结果 ok，0 处不一致。`@platform/adapters` 60/60 通过，其中 `frz06-full-contract.test.ts` 22/22。
+- 锁定测试缺口：以上发现都没有测试覆盖。缺少的用例包括：无参 `createAdapterSuite` 加环境变量、`staging` 档、退款累计、状态倒退、停用后的副作用、OTP 尝试上限、跨租户写路由。按 J2-03，修复前应由非实现方先补这些测试。
 
 ## 发现清单
 
 | 严重级别 | 文件与行号 | 问题描述 | 验证方式（实测 / 读代码推断） | 修复状态 |
 |---|---|---|---|---|
-| 高 | `guards.ts:31-36,164-167`；`index.ts:60` | `APP_PROFILE=production` 时无参 `createAdapterSuite()` 仍按 local 启动沙盒并用公开固定密钥，伪造支付回调被接受为 SUCCEEDED | 实测 R1 | 待修复 |
-| 中 | `mail-payment-social-kyb.ts:297-306` | 回调状态可倒退（SUCCEEDED→PENDING、REFUNDED→SUCCEEDED） | 实测 R2 | 待修复 |
-| 中 | `mail-payment-social-kyb.ts:337-353` | 退款无累计上限，已 REFUNDED 仍可再退 | 实测 R2 | 待修复 |
-| 中 | `mail-payment-social-kyb.ts:238-251` | 同一 requestId 换幂等键覆盖原单的状态、金额、币种 | 实测 R2 | 待修复 |
-| 中 | `auth-storage-edge.ts:323-332` | 跨租户覆盖边缘路由（主机名劫持） | 实测 R3 | 待修复 |
-| 中 | `guards.ts:243-247`；`types.ts:37-43` | 停用不拦截写操作；契约缺 J5-08 恢复、J5-09 导出 | 实测 R4 + 读代码 | 待修复 |
-| 中 | `auth-storage-edge.ts:82-93,101-115` | OTP 无限次尝试；令牌摘要即凭据 | 实测 R5 + 读代码 | 待修复 |
-| 中 | `index.ts:35-39`；`external-sandbox-adapters.ts:50` | 沙盒工厂自身不检查档位，production 下 Turnstile 放行任意令牌 | 实测 R6 | 待修复 |
-| 低 | `guards.ts:7-28,77` | 卡号守卫漏拦三种变形 | 实测 R6 | 建议 |
-| 低 | `mail-payment-social-kyb.ts:61`；`oss-builtin-adapters.ts:275` | ses-mail 与 novu 的删除证明 ID 相同 | 实测 R6 | 建议 |
-| 低 | `mail-payment-social-kyb.ts:229-236,326-329`；`oss-builtin-adapters.ts:191` | 同一幂等键配不同载荷静默返回旧结果，不报冲突 | 实测 R2e | 建议 |
-| 低 | `index.ts:65,83` | 存储签名链接与支付回调共用一把密钥 | 读代码推断 | 建议 |
-| 低 | 各 `purge` / `hasAnyTenantData` | tenantId 未 trim；复核漏查幂等表；OTP 记录（含邮箱）不按租户清除 | 读代码推断 | 建议 |
-| 低 | `oss-builtin-adapters.ts:575,627-632` | Umami 只拦 IPv4，原始 IPv6 可写入 | 读代码推断 | 建议 |
-
-修复建议：`resolveAppProfile` 缺省读 `process.env`，非 local 档位不回退固定密钥；支付状态单调转移、累计退款上限、requestId 不可覆盖；`putRoute` 校验归属；停用后拒绝写操作；OTP 失败上限，会话返回原始令牌只存摘要；沙盒工厂接收 profile 自行守卫。以上反例由独立测试作者写入新锁定清单。
+| 高 | `packages/adapters/src/guards.ts:31-36`、`index.ts:60` | 档位未传时默认 local，不读环境变量；线上可退回沙盒与公开签名键 | 实测 R1 | 已修（FIX-FRZ-06，TR-000155） |
+| 中 | `guards.ts:45-48、160-168` | staging 允许 sandbox 与默认 HMAC 键 | 实测 R1b | 已修（staging 必须显式密钥；沙盒仍允许，见下） |
+| 中 | `auth-storage-edge.ts:323-332` | `putRoute` 可跨租户覆盖主机名 | 实测 R2 | 已修（FIX-FRZ-06） |
+| 中 | `mail-payment-social-kyb.ts:320-355` | 退款不累计，可超额退款 | 实测 R3 | 已修（FIX-FRZ-06） |
+| 中 | `mail-payment-social-kyb.ts:297-306` | 回调可让状态倒退，不核对金额币种 | 实测 R3 | 已修（FIX-FRZ-06） |
+| 中 | `mail-payment-social-kyb.ts:238-251` | 同一 requestId 换幂等键可覆盖已成功的单 | 实测 R4 | 已修（FIX-FRZ-06） |
+| 中 | `guards.ts:221-255` 与各副作用方法 | 停用后副作用照常执行 | 实测 R5 | 已修（FIX-FRZ-06） |
+| 中 | `auth-storage-edge.ts:82-93` | OTP 不限尝试次数 | 实测 R6 | 已修（FIX-FRZ-06） |
+| 低 | `auth-storage-edge.ts:103-114` | 会话返回摘要而非原始令牌 | 实测 R7 | 建议 |
+| 低 | `guards.ts:243-250` 与各 `purgeTenantData` | 清退不 trim 租户号，清不干净 | 实测 R8 | 已修（FIX-FRZ-06） |
+| 低 | `guards.ts:190` | 租户号不限 UUID，拼接 ID 可能撞号 | 读代码推断 | 建议 |
+| 低 | `oss-builtin-adapters.ts:575、627-631` | 只拦 IPv4 原文 | 读代码推断 | 建议 |
+| 低 | `index.ts:65-66、83` | 签名与回调共用一把键 | 读代码推断 | 建议 |
 
 ## 核验命令记录
 
-- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz06-full-contract-tests.json`（ok，1 个文件，0 处不一致）
-- `pnpm --filter @platform/adapters run test`（3 个文件 60/60 通过）
-- 反例复现：独立 vitest 脚本 R1–R6（只用内存实现）
-- 评审报告结构：`node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-06-cross-review.md`
+- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz06-full-contract-tests.json`（ok，0 处不一致）
+- 包测试：`pnpm --filter @platform/adapters exec vitest run`（60/60）
+- 复现：`node --experimental-strip-types docs/engineering/reviews/frz-06/repro.mts`（R1 到 R8 全部复现）
+- 统一验收门禁：`pnpm accept`（见本次任务收尾记录）
+
+## 修复记录（FIX-FRZ-06，claude，2026-12-03）
+
+- 两轮锁定测试：`locks-fix-frz06-tests.json`（51 条）与 `locks-fix-frz06-round2-tests.json`（适配器、后端运行时、买家站点回调链路），都由非实现方先写。
+- 第一轮复核又发现四处：收款回调在真实链路上被拒后仍入账、后端运行时写死 local 档位、停用对未开户或已清退租户无效、换一个验证码就能绕过次数限制。第二轮一并修复。
+- 仍待决定：
+  - SUCCEEDED 回调强制带金额和币种，与已锁定的 E3、CH-7 用例冲突，相关 3 条断言暂为 `describe.skip`；
+  - staging 仍允许沙盒；
+  - 未设置 `APP_PROFILE` 时仍按 local 处理；
+  - 低级里的幂等缓存不核对参数、`putRoute` 不做 punycode 规范化。
+- 修复本身需交叉评审 `XR-FIX-FRZ-06`，通过后 FRZ-06 才回到 passed。**未在真库验证。**

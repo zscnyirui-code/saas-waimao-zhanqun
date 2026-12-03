@@ -1,6 +1,5 @@
 // 测试证据、需求追踪、阻塞项、项目信息、数据库与 Figma 记录、环境快照、概览。
 import { spawn, spawnSync } from 'node:child_process'
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -707,16 +706,6 @@ export function dbSet(ctx, o) {
 }
 export const dbShow = (ctx) => ({ db: loadState(ctx).db })
 
-/** 项目根相对路径的文件 SHA-256（十六进制小写）；不存在、越出项目根或读取失败返回 null */
-export function sha256OfSource(root, source) {
-  try {
-    const abs = path.resolve(root, source)
-    const rel = path.relative(root, abs)
-    if (rel.startsWith('..') || path.isAbsolute(rel)) return null
-    return crypto.createHash('sha256').update(fs.readFileSync(abs)).digest('hex')
-  } catch { return null }
-}
-
 export function figmaUpsert(ctx, o) {
   const kind = reqOpt(o, 'kind')
   if (!FIGMA_KINDS[kind]) throw usage(`--kind 只能是 ${Object.keys(FIGMA_KINDS).join(' | ')}`)
@@ -728,10 +717,6 @@ export function figmaUpsert(ctx, o) {
   if (payload === undefined) throw usage('缺少载荷：--json \'{"name":"…"}\'')
   try { obj = JSON.parse(payload) } catch { throw usage('--json 后面要跟一个 JSON 对象') }
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw usage('--json 后面要跟一个 JSON 对象')
-  if (kind === 'token_set' && typeof obj.source === 'string' && obj.source && obj.source_sha256 === undefined) {
-    const h = sha256OfSource(ctx.root, obj.source)
-    if (h) obj = { ...obj, source_sha256: h }
-  }
   return mutate(ctx, (state, emit) => {
     emit('figma.upserted', { kind, id, obj })
     return { kind, item: state.figma[FIGMA_KINDS[kind]][id] }

@@ -2,18 +2,8 @@
 // 社媒聚合沙盒（bundle.social）与企业验证筛查沙盒（KYB）实现。
 
 import { AppError } from '@platform/core'
-import {
-  assertNoCardholderData,
-  assertSandboxAllowed,
-  assertValidTenantId,
-  createTenantOrgTracker,
-  hmacSha256Hex,
-  resolveAppProfile,
-  sha256Hex,
-  timingSafeHexEqual,
-} from './guards.ts'
+import { assertNoCardholderData, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
 import type {
-  AppProfile,
   HostedPaymentSession,
   KybScreeningAdapter,
   MailSmsAdapter,
@@ -27,8 +17,7 @@ import type {
 
 // ---------------------------------------------------------------- 3. MailSmsAdapter (sandbox)
 
-export function createSandboxMailAdapter(opts?: { profile?: AppProfile }): MailSmsAdapter & { readonly replaceGuide: string } {
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'mail', 'sandbox')
+export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('ses-mail')
   const suppressions = new Map<string, Set<string>>()
   const inboxByTenant = new Map<string, OutboundMailMessage[]>()
@@ -45,25 +34,13 @@ export function createSandboxMailAdapter(opts?: { profile?: AppProfile }): MailS
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      return {
-        systemCode: 'ses-mail',
-        records: [
-          ...(inboxByTenant.get(tenantId) ?? []).map((m) => ({ kind: 'mail', ...m })),
-          ...[...(suppressions.get(tenantId) ?? [])].map((email) => ({ kind: 'suppression', email })),
-        ] as readonly unknown[],
-      }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const msgs = inboxByTenant.get(tenantId)
       if (msgs) {
@@ -87,7 +64,8 @@ export function createSandboxMailAdapter(opts?: { profile?: AppProfile }): MailS
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -167,24 +145,15 @@ export function createSandboxMailAdapter(opts?: { profile?: AppProfile }): MailS
 
 // ---------------------------------------------------------------- 4. PaymentAdapter (Hyperswitch/Airwallex sandbox)
 
-const ALLOWED_PAYMENT_TRANSITIONS: Record<HostedPaymentSession['status'], readonly HostedPaymentSession['status'][]> = {
-  PENDING: ['SUCCEEDED', 'FAILED'],
-  SUCCEEDED: ['REFUNDED'],
-  FAILED: [],
-  REFUNDED: [],
-}
-
 const VALID_PAYMENT_STATUSES = new Set<HostedPaymentSession['status']>(['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'])
 
-export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { profile?: AppProfile }): PaymentAdapter & { readonly replaceGuide: string } {
-  // R6：沙盒工厂自带档位守卫，production 下直接拒绝
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'payment', 'sandbox')
+export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('hyperswitch')
   const sessions = new Map<string, HostedPaymentSession>()
   const checkoutIdem = new Map<string, string>()
   const webhookEvents = new Map<string, WebhookProcessResult>()
+  const refundedMinorBySession = new Map<string, number>()
   const refundIdem = new Map<string, { refundId: string; status: 'REFUNDED'; sandbox: boolean }>()
-  const refundedMinor = new Map<string, number>()
 
   const sessionKey = (tenantId: string, requestId: string): string => `${tenantId}\0${requestId}`
 
@@ -199,26 +168,13 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const prefix = `${tenantId}\0`
-      const records: unknown[] = []
-      for (const [k, session] of sessions.entries()) {
-        if (k.startsWith(prefix)) {
-          records.push({ kind: 'payment_session', ...session, refundedMinor: refundedMinor.get(k) ?? 0 })
-        }
-      }
-      return { systemCode: 'hyperswitch', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const prefix = `${tenantId}\0`
       for (const k of [...sessions.keys()]) {
@@ -237,14 +193,14 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
           webhookEvents.delete(k)
         }
       }
+      for (const k of [...refundedMinorBySession.keys()]) {
+        if (k.startsWith(prefix)) {
+          refundedMinorBySession.delete(k)
+        }
+      }
       for (const k of [...refundIdem.keys()]) {
         if (k.startsWith(prefix)) {
           refundIdem.delete(k)
-        }
-      }
-      for (const k of [...refundedMinor.keys()]) {
-        if (k.startsWith(prefix)) {
-          refundedMinor.delete(k)
         }
       }
       return {
@@ -253,7 +209,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -293,9 +250,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
       }
 
       const sKey = sessionKey(tid, input.requestId)
-      // R2：同一 requestId 换幂等键不得覆盖原支付单
       if (sessions.has(sKey)) {
-        throw new AppError('idempotency_conflict', `支付单 ${input.requestId} 已存在，不得以新的幂等键覆盖`, { requestId: input.requestId })
+        throw new AppError('conflict', `租户 ${tid} 的支付单 ${input.requestId} 已存在，不能用新的幂等键重复建单`)
       }
       const session: HostedPaymentSession = {
         requestId: input.requestId,
@@ -361,24 +317,38 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
         throw new AppError('not_found', `未找到租户 ${tenantId} 的支付单 ${requestId}`)
       }
 
-      // R2：状态单调，PENDING→SUCCEEDED/FAILED→REFUNDED，倒退或越级的回调只记录、不改状态
-      const transitionAllowed = nextStatus !== session.status && ALLOWED_PAYMENT_TRANSITIONS[session.status].includes(nextStatus)
-      if (transitionAllowed) {
-        sessions.set(sKey, {
-          ...session,
-          status: nextStatus,
-        })
-        if (nextStatus === 'REFUNDED') {
-          refundedMinor.set(sKey, session.amountMinor)
+      // 状态单调前进：PENDING→SUCCEEDED|FAILED，SUCCEEDED→REFUNDED；金额与币种若给出必须与原单一致
+      const allowedNext: Record<HostedPaymentSession['status'], readonly HostedPaymentSession['status'][]> = {
+        PENDING: ['SUCCEEDED', 'FAILED'],
+        SUCCEEDED: ['REFUNDED'],
+        FAILED: [],
+        REFUNDED: [],
+      }
+      const amountMismatch = parsed.amountMinor !== undefined && parsed.amountMinor !== session.amountMinor
+      const currencyMismatch =
+        parsed.currency !== undefined && (typeof parsed.currency !== 'string' || parsed.currency.trim().toUpperCase() !== session.currency)
+      if (amountMismatch || currencyMismatch || !allowedNext[session.status].includes(nextStatus)) {
+        return {
+          accepted: false,
+          deduplicated: false,
+          tenantId,
+          requestId,
+          nextStatus: session.status,
+          sandbox: true,
         }
       }
 
+      sessions.set(sKey, {
+        ...session,
+        status: nextStatus,
+      })
+
       const result: WebhookProcessResult = {
-        accepted: transitionAllowed || nextStatus === session.status,
+        accepted: true,
         deduplicated: false,
         tenantId,
         requestId,
-        nextStatus: transitionAllowed ? nextStatus : session.status,
+        nextStatus,
         sandbox: true,
       }
       webhookEvents.set(dedupKey, result)
@@ -387,6 +357,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
 
     async refundPayment(input: { tenantId: string; requestId: string; amountMinor: number; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.requestId.trim() || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
         throw new AppError('validation_failed', '退款参数无效')
       }
@@ -402,18 +373,22 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
       if (!session) {
         throw new AppError('not_found', `未找到租户 ${tid} 的支付单 ${input.requestId}`)
       }
+      if (input.amountMinor > session.amountMinor) {
+        throw new AppError('validation_failed', '退款金额不能超过原收款金额')
+      }
       if (session.status !== 'SUCCEEDED') {
         throw new AppError('invalid_state', `当前支付状态 ${session.status} 不允许退款`)
       }
-      const alreadyRefunded = refundedMinor.get(sKey) ?? 0
+      const alreadyRefunded = refundedMinorBySession.get(sKey) ?? 0
       if (alreadyRefunded + input.amountMinor > session.amountMinor) {
-        throw new AppError('validation_failed', '累计退款金额不能超过原收款金额', {
+        throw new AppError('invalid_state', '累计退款金额不能超过原收款金额', {
           refundedMinor: alreadyRefunded,
+          requestedMinor: input.amountMinor,
           amountMinor: session.amountMinor,
         })
       }
       const totalRefunded = alreadyRefunded + input.amountMinor
-      refundedMinor.set(sKey, totalRefunded)
+      refundedMinorBySession.set(sKey, totalRefunded)
 
       const refundResult = {
         refundId: `sbx-ref-${sha256Hex(`${tid}:${input.requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
@@ -438,8 +413,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { pr
 
 // ---------------------------------------------------------------- 5. SocialAggregatorAdapter (bundle.social sandbox)
 
-export function createSandboxSocialAdapter(opts?: { profile?: AppProfile }): SocialAggregatorAdapter & { readonly replaceGuide: string } {
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'social', 'sandbox')
+export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('bundle-social')
   const postsById = new Map<string, PublishedSocialPost>()
   const postIdem = new Map<string, PublishedSocialPost>()
@@ -448,31 +422,20 @@ export function createSandboxSocialAdapter(opts?: { profile?: AppProfile }): Soc
     systemCode: 'bundle-social',
     impl: 'sandbox',
     sandbox: true,
-    replaceGuide: '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
+    replaceGuide:
+      '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const post of postsById.values()) {
-        if (post.tenantId === tenantId) {
-          records.push({ kind: 'social_post', ...post })
-        }
-      }
-      return { systemCode: 'bundle-social', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [id, post] of postsById.entries()) {
         if (post.tenantId === tenantId) {
@@ -492,7 +455,8 @@ export function createSandboxSocialAdapter(opts?: { profile?: AppProfile }): Soc
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -562,8 +526,7 @@ const SANCTIONED_COUNTRIES = new Set(['KP', 'IR', 'SY', 'CU', 'RU', 'BY'])
 // 排除马来西亚企业常见法定后缀 Sdn Bhd / Sdn. Bhd.，避免误判为 OFAC SDN 制裁名单
 const SANCTION_KEYWORD_RE = /\b(?:sanction(?:ed)?|ofac|sdn(?!\s*\.?\s*bhd\b)|restricted|embargo)\b/i
 
-export function createSandboxKybAdapter(opts?: { profile?: AppProfile }): KybScreeningAdapter & { readonly replaceGuide: string } {
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'kyb', 'sandbox')
+export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('kyb-screening')
   const screenings = new Map<string, { tenantId: string; screeningRef: string; sanctionHit: boolean }>()
 
@@ -571,31 +534,20 @@ export function createSandboxKybAdapter(opts?: { profile?: AppProfile }): KybScr
     systemCode: 'kyb-screening',
     impl: 'sandbox',
     sandbox: true,
-    replaceGuide: '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
+    replaceGuide:
+      '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const entry of screenings.values()) {
-        if (entry.tenantId === tenantId) {
-          records.push({ kind: 'kyb_screening', ...entry })
-        }
-      }
-      return { systemCode: 'kyb-screening', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [ref, entry] of screenings.entries()) {
         if (entry.tenantId === tenantId) {
@@ -609,7 +561,8 @@ export function createSandboxKybAdapter(opts?: { profile?: AppProfile }): KybScr
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -628,6 +581,7 @@ export function createSandboxKybAdapter(opts?: { profile?: AppProfile }): KybScr
       beneficialOwners: readonly { name: string; residencyCountry: string }[]
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const countryCode = input.country.trim().toUpperCase()
       const hitCountry =
         SANCTIONED_COUNTRIES.has(countryCode) || input.beneficialOwners.some((owner) => SANCTIONED_COUNTRIES.has(owner.residencyCountry.trim().toUpperCase()))

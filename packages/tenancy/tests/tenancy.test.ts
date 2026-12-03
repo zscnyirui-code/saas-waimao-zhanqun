@@ -196,10 +196,8 @@ describe('A1 注册、OTP 登录、限流与步进重认证', () => {
     expect(res.owner.status).toBe('ACTIVE')
     expect(res.sessionTokenHash).toBeTruthy()
 
-    expect(res.sessionToken).toBeTruthy()
-    const verifiedSession = await suite.auth.verifySession(res.sessionToken)
+    const verifiedSession = await suite.auth.verifySession(res.sessionTokenHash)
     expect(verifiedSession).toEqual({ tenantId: res.tenant.id, userId: 'user-owner-1' })
-    expect(await suite.auth.verifySession(res.sessionTokenHash)).toBeNull()
 
     expect(res.externalMappings.length).toBeGreaterThanOrEqual(8)
     expect(res.externalMappings.every((m) => m.tenantId === res.tenant.id && m.status === 'ACTIVE')).toBe(true)
@@ -229,7 +227,7 @@ describe('A1 注册、OTP 登录、限流与步进重认证', () => {
     expect(loggedIn.context.userId).toBe('user-alice')
     expect(loggedIn.context.role).toBe('OWNER')
     expect(loggedIn.context.trustLevel).toBe('T0')
-    expect(await suite.auth.verifySession(loggedIn.sessionToken)).toEqual({
+    expect(await suite.auth.verifySession(loggedIn.sessionTokenHash)).toEqual({
       tenantId: reg.tenant.id,
       userId: 'user-alice',
     })
@@ -557,11 +555,11 @@ describe('A2 组织权限矩阵、成员生命周期、所有权转让与支持�
       userId: 'u-rem-sales',
       tenantId: ownerCtx.tenantId,
     })
-    expect(await suite.auth.verifySession(loginRes.sessionToken)).not.toBeNull()
+    expect(await suite.auth.verifySession(loginRes.sessionTokenHash)).not.toBeNull()
 
     const removal = await service.removeMember(ownerCtx, { targetMembershipId: sales.membership.id })
     expect(removal.revokedSessions).toBeGreaterThanOrEqual(1)
-    expect(await suite.auth.verifySession(loginRes.sessionToken)).toBeNull()
+    expect(await suite.auth.verifySession(loginRes.sessionTokenHash)).toBeNull()
     expect(service.listUserTenants('u-rem-sales')).toHaveLength(0)
 
     await expectAppError(
@@ -1191,7 +1189,7 @@ describe('A4 企业验证 KYB、信任分级与受控证照访问', () => {
 describe('CH-5 / J5-09 租户停用与跨九系统级联清除', () => {
   it('仅 OWNER 可调用 deactivateAndPurgeTenant，吊销全部会话并驱动跨系统级联删除', async () => {
     const { service, suite, audit } = createHarness()
-    const { ownerCtx, tenant, sessionToken } = await registerTenantOwner(service, {
+    const { ownerCtx, tenant, sessionTokenHash } = await registerTenantOwner(service, {
       email: 'purge-owner@example.com',
       userId: 'u-purge-owner',
       tenantName: 'Purge Co',
@@ -1226,7 +1224,7 @@ describe('CH-5 / J5-09 租户停用与跨九系统级联清除', () => {
     expect(result.purgedSystems).toContain('cloudflare-kv')
 
     expect(service.getTenant(tenant.id)?.status).toBe('DELETED')
-    expect(await suite.auth.verifySession(sessionToken)).toBeNull()
+    expect(await suite.auth.verifySession(sessionTokenHash)).toBeNull()
     expect(await suite.storage.hasAnyTenantData(tenant.id)).toBe(false)
     expect(await suite.edgeKv.hasAnyTenantData(tenant.id)).toBe(false)
     expect(suite.orchestrator.getMappings(tenant.id).every((m) => m.status === 'DELETED')).toBe(true)

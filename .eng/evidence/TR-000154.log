@@ -1,12 +1,21 @@
 {
   "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
   "implementer": "gemini",
   "reviewer": "claude",
   "verdict": "CHANGES_REQUESTED",
   "problems": []
 }
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+
+
+ Test Files  3 passed (3)
+      Tests  60 passed (60)
+   Start at  23:25:15
+   Duration  308ms (import 50%, transform 33%, tests 15%, worker 3%)
+

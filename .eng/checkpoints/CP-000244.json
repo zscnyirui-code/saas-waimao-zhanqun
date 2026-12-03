@@ -1,5 +1,5 @@
 {
-  "actor": "session:366a102e",
+  "actor": "claude",
   "architecture_version": "A1",
   "baseline_version": "V4.4",
   "blockers_open": [
@@ -22,12 +22,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-FRZ-06",
-    "FIX-M-J4",
-    "FIX-M-J5",
-    "FRZ-06",
-    "M-J4",
-    "M-J5"
+    "XR-FRZ-06"
   ],
   "env": {
     "arch": "arm64",
@@ -50,8 +45,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "cb1b07146dc81af35d175cace615f3d5da71dc21",
-    "branch": "claude/project-thread-mt6ura",
+    "base_head": "73f4e98dfde7e5fbc79e859d62533bcfd55c7a72",
+    "branch": "claude/xr-frz-06-residential-agent",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -62,65 +57,45 @@
         "status": "M"
       },
       {
-        "path": ".eng/test-locks/locks-m-j3-tests.json",
+        "path": "DEVELOPMENT.html",
         "status": "M"
       },
       {
-        "path": "packages/growth-ops/src/i6-security-observability.ts",
+        "path": "HANDOVER.md",
         "status": "M"
       },
       {
-        "path": "packages/launch-readiness/src/quality-gate-matrix.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/launch-readiness/tests/m-j3-quality-gates.test.ts",
-        "status": "M"
-      },
-      {
-        "path": "tools/eng/lib/records.mjs",
-        "status": "M"
-      },
-      {
-        "path": "tools/eng/lib/recover.mjs",
-        "status": "M"
-      },
-      {
-        "path": ".eng/test-locks/locks-fix-eng10-tests.json",
+        "path": ".eng/evidence/TR-000154.log",
         "status": "??"
       },
       {
-        "path": ".eng/test-locks/locks-fix-m-j3-tests.json",
+        "path": "docs/engineering/reviews/FRZ-06-cross-review.md",
         "status": "??"
       },
       {
-        "path": "packages/launch-readiness/tests/fix-m-j3-review-findings.test.ts",
-        "status": "??"
-      },
-      {
-        "path": "tools/eng/tests/fix-eng10-token-drift.test.mjs",
+        "path": "docs/engineering/reviews/frz-06/repro.mts",
         "status": "??"
       }
     ],
-    "commit_requested": false,
+    "commit_requested": true,
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": null,
-    "wip_ref": "refs/eng/wip/CP-000244",
-    "wip_requested": true,
+    "tag": "cp/CP-000244",
+    "wip_ref": null,
+    "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-mt6ura",
-        "head": "cb1b07146dc81af35d175cace615f3d5da71dc21",
+        "branch": "claude/xr-frz-06-residential-agent",
+        "head": "73f4e98dfde7e5fbc79e859d62533bcfd55c7a72",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000244",
-  "note": "恢复前保全未提交改动",
+  "note": "review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -130,23 +105,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
-      "FRZ-09",
+      "FIX-FRZ-06",
       "XR-ENG-05",
       "XR-ENG-17",
-      "XR2-FRZ-06",
-      "XR2-M-J4",
-      "XR2-M-J5",
+      "XR-FRZ-09",
+      "XR-M-J3",
+      "XR-M-J4",
+      "XR-M-J5",
       "ENG-16",
-      "FIX-FRZ-07"
+      "XR-M-I6",
+      "XR-ENG-10"
     ]
   },
-  "saved_at": "2026-12-02T23:09:08.564Z",
+  "saved_at": "2026-12-02T23:25:59.131Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
-  "sha256": "7125c23af83fb3f5bf5c8c020b312af13d293d7fd1c38cab45d5c9c583c4b389",
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "9d78cf437eba460670e72349f38ecc98c325d06265dc243300f1133b4a1ee566",
   "task": null,
   "tasks": {
     "blocked": [
@@ -157,65 +134,35 @@
       },
       {
         "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
         "id": "M-J1",
         "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
       }
     ],
     "counts": {
-      "blocked": 2,
-      "completed": 68,
-      "in_progress": 7,
-      "passed": 8,
-      "pending": 62,
-      "ready": 8
+      "blocked": 3,
+      "completed": 61,
+      "passed": 10,
+      "pending": 61,
+      "ready": 11
     },
-    "in_progress": [
-      {
-        "claimed_by": "claude",
-        "id": "ENG-10",
-        "title": "Figma 项目文件、设计令牌与状态登记"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FIX-ENG-10",
-        "title": "修复 ENG-10 交叉评审发现（2 中）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FIX-M-I6",
-        "title": "修复 M-I6 交叉评审发现（5 中）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FIX-M-J3",
-        "title": "修复 M-J3 交叉评审发现（6 中）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FRZ-07",
-        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "M-I6",
-        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "M-J3",
-        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
-      }
-    ],
+    "in_progress": [],
     "interrupted": [],
     "next": [
-      "FRZ-09",
+      "FIX-FRZ-06",
       "XR-ENG-05",
       "XR-ENG-17",
-      "XR2-FRZ-06",
-      "XR2-M-J4",
-      "XR2-M-J5",
+      "XR-FRZ-09",
+      "XR-M-J3",
+      "XR-M-J4",
+      "XR-M-J5",
       "ENG-16",
-      "FIX-FRZ-07"
+      "XR-M-I6",
+      "XR-ENG-10"
     ]
   },
   "tests": {
@@ -247,66 +194,66 @@
     ],
     "last": [
       {
-        "id": "TR-000165",
+        "id": "TR-000154",
         "result": "pass",
-        "suite": "unit",
+        "suite": "xr-frz06-review",
+        "task": "XR-FRZ-06"
+      },
+      {
+        "id": "TR-000153",
+        "result": "pass",
+        "suite": "frz09-apps",
+        "task": "FRZ-09"
+      },
+      {
+        "id": "TR-000152",
+        "result": "pass",
+        "suite": "acceptance",
+        "task": "ENG-17"
+      },
+      {
+        "id": "TR-000151",
+        "result": "pass",
+        "suite": "selfhosted-9-systems",
+        "task": "FRZ-07"
+      },
+      {
+        "id": "TR-000150",
+        "result": "pass",
+        "suite": "migration-auditor",
         "task": "M-J4"
       },
       {
-        "id": "TR-000164",
+        "id": "TR-000149",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J4"
+        "suite": "drill-stack",
+        "task": "ENG-05"
       },
       {
-        "id": "TR-000163",
+        "id": "TR-000148",
         "result": "pass",
-        "suite": "unit",
+        "suite": "launch-readiness",
+        "task": "M-J3"
+      },
+      {
+        "id": "TR-000147",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "M-I6"
+      },
+      {
+        "id": "TR-000146",
+        "result": "pass",
+        "suite": "oss-governance",
         "task": "M-J5"
       },
       {
-        "id": "TR-000162",
+        "id": "TR-000145",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5"
-      },
-      {
-        "id": "TR-000161",
-        "result": "pass",
-        "suite": "unit",
+        "suite": "adapters",
         "task": "FRZ-06"
-      },
-      {
-        "id": "TR-000160",
-        "result": "pass",
-        "suite": "unit",
-        "task": "FIX-FRZ-06"
-      },
-      {
-        "id": "TR-000159",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-ENG-10"
-      },
-      {
-        "id": "TR-000158",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-FRZ-07"
-      },
-      {
-        "id": "TR-000157",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-M-I6"
-      },
-      {
-        "id": "TR-000156",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-M-J5"
       }
     ]
   },
-  "trigger": "recover"
+  "trigger": "manual"
 }

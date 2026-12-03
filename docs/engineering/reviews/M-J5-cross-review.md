@@ -1,58 +1,80 @@
-# 交叉评审报告：M-J5 · 开源组件选用与治理真库编排
+# 交叉评审报告：M-J5 · 开源组件的选用与治理（J5-01..J5-15）
 
 - 任务编号：`M-J5`
 - 实现作者（actor）：`gemini`
 - 评审作者（actor）：`claude`
-- 评审结论：`CHANGES_REQUESTED`（1 条高级、5 条中级、2 条低级发现）
+- 评审结论：`CHANGES_REQUESTED`（高 2、中 6、低 2；M-J5 重开，修复任务 `FIX-M-J5`）
 
-评审范围：提交 `838aac2`（CP-000228）新增的 `packages/oss-governance/src/db-governance.ts` 与 `tests/m-j5-db-governance.test.ts`；迁移 `0145_j5_oss_tenancy.sql`（`2fcd4c8`）只作对照。评审时 HEAD `becf588`，证据 TR-000146。反例在仓库副本里用探针测试复现（7/7 跑完），未改项目文件。以下行号无前缀者均指 `db-governance.ts`。
+评审范围：`packages/oss-governance/src/db-governance.ts`，迁移 `0145_j5_oss_tenancy.sql`，种子数据，锁定测试 `packages/oss-governance/tests/m-j5-db-governance.test.ts`（`locks-m-j5-tests.json`），对照 `docs/spec/modules/J5-*.md`。评审者为 Claude 主会话和一个独立只读安全审查子代理，没有改动实现或测试。
+
+复现探针共 5 条：[m-j5/repro.test.ts](m-j5/repro.test.ts)，跑在 PGlite 上。运行方式：`cd packages/oss-governance && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j5`。**未在真库验证。**
 
 ## 1. 租户隔离
 
-- 不通过。三张表均开 FORCE RLS（实测 `relforcerowsecurity=true`），`provision_run` 与 `ext_tenant_map` 带 tenant_id 与组合外键，商户会话读写被拒（测试 567-600 行）。
-- 但 `asSystem` 以 app_platform 身份运行、可见全部租户（探针在租户甲会话里读到甲、乙各 9 行），隔离全靠代码 WHERE 条件；而 621-624、749-752、922-927 行按 `request_id + system` 查已有执行记录，不限定租户和动作，导致发现 1。服务层没有跨租户读取测试。
+- 三张表都带 `tenant_id`，经 `app_secure_tenant_table` 强制 RLS（`0145:185、292`），并有组合外键 `(tenant_id,last_run_id)`（`0145:205`）。
+- **高（实测）**：服务层用平台角色（策略为 `USING(true)`）查已有步骤，只按 `request_id + system` 过滤（`db-governance.ts:621-624、749-751、927`），会串到别的租户的记录。
+  - 租户丙拿租户乙删除请求的 requestId 发起删除，返回 `completed:true`，用的是乙的 runId 和凭证。
+  - 丙在外部系统里的数据其实还在，映射仍是 ACTIVE。
+- 测试里“用甲的凭据读不到乙”只比较了 externalId 是否不同（`test:396-417`），并没有真的去读。
 
 ## 2. 权限矩阵
 
-- 通过。商户角色无权限；平台角色删不掉、改不了已成功的执行记录（测试 603-607 行）。规格不要求员工角色细分。
+- 商户角色没有授权；平台角色收回了 DELETE（`0145:186、293`），`test:567-608` 有实测；成功的步骤由触发器禁止改写（`0145:157`）。
+- 低：`license_class` 由应用写入，数据库不按 SPDX 复核（`db-governance.ts:304`）。
 
 ## 3. 幂等性
 
-- 部分通过。开户失败可只重试失败那一步（测试 328-394 行）；对账不可重试（发现 2）。
+- 库里有唯一约束 `(request_id,system)`，插入触发器还拦截“同一请求换租户或换动作”（`0145:110、146-149`）。
+- **高（实测）**：代码查到 SUCCEEDED 就跳过、不再插入（`:630-640、757-761、929-936`），这样就绕开了那道触发器。
+  - 删除时复用开户的 requestId，会把开户步骤当作删除成功。
+  - 返回 `completed:true` 和 9 条“删除凭证”，凭证编号其实是开户时的外部编号。
+  - 3 个系统里数据仍在，映射仍是 ACTIVE，同时还写了 `j5.tenant.deleted` 审计。
+- **中（实测）**：停用后用同一个 requestId 发恢复，返回 `completed:true, updated 9`，映射却全部仍是 SUSPENDED。
 
 ## 4. 错误处理
 
-- 不通过。`try` 块里一条 SQL 出错会中止整个事务，`catch` 里的后续 SQL 报 “current transaction is aborted”（发现 5）；对账无 `try`，一个系统出错全部回滚（发现 2）。
+- 单个系统失败会记 FAILED，`completed` 为 false（`:681-696、984-988`）。
+- **中（实测）**：删除只遍历已有映射（`:906-913、991`），有两种情况会漏删却报告完成：
+  - 开户时某个系统在外部已建出对象、但调用超时没留映射，删除会漏掉它（实测 umami 数据仍在），却返回 `completed:true`。
+  - 租户一条映射都没有时，删除同样返回 `completed:true`。
+  
+  这违反 J5-09“任一系统没做完就不算完成”。
+- **中（读代码推断）**：9 次外部调用都在同一个数据库事务里（`:604、899`），没有经工作流逐步提交。事务一旦回滚，外部已执行的动作在本地没有记录，还会留下孤儿对象。
 
 ## 5. 敏感数据
 
-- 基本通过。审计 metadata 无个人信息；`last_error` 原样保存适配器报错文本（682 行），低风险。
+- 审计元数据没有敏感字段。
+- 低：`last_error` 原样保存适配器的报错文本（`:686、986`），上游回包可能夹带个人数据。
 
 ## 6. 规格逐条对照
 
-- 基本达标：J5-01（清单字段约束、CycloneDX SBOM）、J5-02、J5-03、J5-04（只检查声明，构建时并未真正排除 enterprise 目录）、J5-07（只测模型密钥）、J5-12、J5-13、J5-14。
-- 部分达标：J5-05（摘要锁定已测，14 天冷静期种子数据写死）、J5-06（只检查声明，无运行时出网限制）、J5-08（开户、停用、恢复、对账都有，缺每系统一组跨租户测试）、J5-09（只做了删除）、J5-10（只有统一备份标记，无恢复演练）、J5-11（只有退出方案字段）、J5-15（字段齐全，数据是假的）。
-- 指纹：`locks-m-j5-tests.json`、`locks-oss-governance-tests.json` 均校验通过。
+- 锁定测试未被改动（`verify-tests` ok）；`@platform/oss-governance` 37/37 通过（其中 m-j5 13 条）。
+- J5-01/02/03/12/15 有真实的拦截断言（`test:173-294`）。
+- J5-04/06/07 只校验配置文件。J5-10 只检查配置里的布尔值，没有季度恢复演练。J5-11 本套件没有断言。J5-14 标为 in_progress，与实际相符。
+- **中**：J5-09 只做了 DELETE，EXPORT 和保留期清理没有实现，却已标为 implemented。
+- **中**：J5-05 的“发布满 14 天”闸门用的是写死的日期和星数（种子数据 `:416-417、440-441`），属于自报。
+- 低：复查时间 `reviewedAt` 可由调用方传入（`:548`），传一个 2099 年的时间，该组件就不再出现在到期复查名单里。应由数据库用 `now()` 记录。
+- 低：测试和检查点写着“真库”，实际跑的是 PGlite；9 个系统接的是 builtin 内存实现和 sandbox，不是真实系统集成。
+- **中（流程，读事件日志推断）**：验收测试由实现方自写，测试与实现在同一个提交 `838aac2` 里；证据 `TR-000146` 记录时 `dirty:true`。
 
 ## 发现清单
 
 | 严重级别 | 文件与行号 | 问题描述 | 验证方式（实测 / 读代码推断） | 修复状态 |
 |---|---|---|---|---|
-| 高 | `db-governance.ts:621-639,749-761,922-937` | 查已有执行记录不带 `tenant_id` 与 `action`，见 SUCCEEDED 即跳过。实测：用租户甲开户的 requestId 删除租户乙，返回 completed=true，9 份“删除凭证”是甲的外部编号，乙的数据与映射仍为 ACTIVE；停用复用开户 requestId 也在未停用时返回成功。迁移触发器“一个请求只属于一个租户、一个动作”的约束因代码提前短路而不起作用。 | 实测 | 待修复 |
-| 中 | `db-governance.ts:834-845` | 对账用同一 requestId 重试撞 `provision_run_request_id_system_key` 唯一约束；任一适配器抛错整个事务回滚、留下 0 条记录，不满足“可重试”；只得出 MATCH/MISSING，不比较外部编号，永不出现 MISMATCH | 实测 | 待修复 |
-| 中 | `db-governance.ts:901-913,991` | 删除只遍历已有映射；无映射的租户（开户失败但外部已部分建好）也返回 completed=true、deletedSystems 为空；删除后不调用 `hasAnyTenantData` 复核，不符合“每个系统里都查不到” | 空映射实测；部分建好为推理 | 待修复 |
-| 中 | `db-governance.ts:416-417,439-441`；`audit.ts:63-77` | 种子数据对 9 个系统写死发布时间、锁定时间、最近提交与星数，不来自 `selfhosted-stack.json` 或实际查询，“满 14 天”约束必然通过，J5-15 选型记录成假数据；stack.json 的 `releaseAgeDays`、`hasUnpatchedHighCve` 为手填，审计只信声明 | 读代码 | 待修复 |
-| 中 | `infra/selfhosted/docker-compose.selfhosted.yml:43,243`；`compose.ts:40` | J5-06 出网白名单只是环境变量 `EGRESS_ALLOWLIST`，无组件读取；出网服务挂在不受限的 `selfhosted_egress` 网络，模型网关可访问任意域名；审计只拦通配符（与 FRZ-07 范围重叠） | 读代码 + grep | 待修复 |
-| 中 | `db-governance.ts:15` | J5-09 导出（EXPORT）与按保留期清理（PURGE）编排未实现，只在类型里出现，但 J5-09 已标 implemented | grep | 待修复 |
-| 低 | `db-governance.ts:668-674` | 映射插入冲突只针对一个唯一索引；`ext_tenant_map_external_uq` 冲突时 catch 里的 UPDATE 报事务已中止 | 实测（删除后再开户） | 建议 |
-| 低 | `tools/accept/license-gate.mjs:229-235` | `infra/components.json` 不存在，读取失败静默返回空列表，CI 许可闸门实际未检查 9 个自托管系统（非 Gemini 代码） | 读代码 + 文件确认 | 建议 |
-
-修复建议：执行记录查询加 `tenant_id` 与 `action`，或 requestId 归属不一致时报错并补反例测试；对账改为每系统独立保存点、可重试并比较外部编号；删除后按系统复核 `hasAnyTenantData`；选型种子数据改从清单与真实查询生成；出网白名单落到网络层；实现 J5-09 导出与清理或把 req 改回未实现。
+| 高 | `packages/oss-governance/src/db-governance.ts:927-936` | 删除复用开户的 requestId，会被当作删除成功 | 实测 | 待修（FIX-M-J5） |
+| 高 | `db-governance.ts:621、749、927` | 已有步骤不按租户和动作过滤，跨租户串用删除凭证 | 实测 | 待修 |
+| 中 | `db-governance.ts:749-761` | 停用后用同一 requestId 恢复，报告成功但实际没恢复 | 实测 | 待修 |
+| 中 | `db-governance.ts:906-913、991` | 删除只遍历已有映射，漏删也报告完成 | 实测 | 待修 |
+| 中 | `db-governance.ts:604、722、899` | 外部副作用放在单个长事务里，回滚后丢记录、留孤儿 | 读代码推断 | 待修（改为工作流逐步提交） |
+| 中 | J5-09 | 导出与保留期清理未实现，却标为 implemented | 读代码 | 待修 |
+| 中 | 种子 `:416-417、440-441` | 14 天闸门用写死的日期，属于自报 | 读代码 | 待修 |
+| 中 | `.eng/test-locks/locks-m-j5-tests.json` | 验收测试由实现方自写 | 读事件日志推断 | 待修（非实现方补写或复核） |
+| 低 | `db-governance.ts:548` | 复查时间可由调用方伪造 | 实测 | 建议 |
+| 低 | 测试标题、检查点说明 | PGlite 写成“真库”，内存实现写成系统集成 | 读代码 | 建议改表述 |
 
 ## 核验命令记录
 
-- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j5-tests.json`、`… locks-oss-governance-tests.json`（均 ok）
-- `pnpm --filter @platform/oss-governance run test`（3 个文件 37/37 通过；TR-000146 时为 31 项，多出 6 项为后续 FRZ-07 测试）
-- `tsc --noEmit`（通过）
-- 反例复现：仓库副本中的探针测试 7/7
-- 评审报告结构：`node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J5-cross-review.md`
+- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j5-tests.json`（ok）
+- 包测试：`pnpm --filter @platform/oss-governance run test`（37/37）
+- 复现：`cd packages/oss-governance && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j5`（5/5 探针复现）
+- 统一验收门禁：`pnpm accept`（见本次任务收尾记录）

@@ -1,25 +1,10 @@
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
 $ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/crm-inquiries
 
 
- Test Files  3 passed (3)
-      Tests  48 passed (48)
-   Start at  23:11:43
-   Duration  7.63s (tests 90%, import 5%, transform 4%)
+ Test Files  5 passed (5)
+      Tests  93 passed (93)
+   Start at  04:43:49
+   Duration  855ms (import 51%, transform 37%, tests 11%, worker 1%)
 

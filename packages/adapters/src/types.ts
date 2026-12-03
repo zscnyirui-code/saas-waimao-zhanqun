@@ -38,10 +38,6 @@ export interface TenantSystemLifecycle {
   readonly systemCode: string
   provisionTenant(tenantId: string, idempotencyKey: string): Promise<{ externalOrgId: string }>
   suspendTenant(tenantId: string): Promise<void>
-  /** J5-08：恢复已停用租户 */
-  resumeTenant?(tenantId: string): Promise<void>
-  /** J5-09：导出本租户在该系统内的全部数据（只含本租户） */
-  exportTenantData?(tenantId: string): Promise<{ systemCode: string; records: readonly unknown[] }>
   purgeTenantData(tenantId: string): Promise<{ deletedCount: number; proofId: string }>
   hasAnyTenantData(tenantId: string): Promise<boolean>
 }
@@ -50,13 +46,6 @@ export interface ProvisionOrchestrator {
   registerSystem(sys: TenantSystemLifecycle): void
   provisionAll(tenantId: string, idempotencyKey: string): Promise<readonly ExternalTenantMapping[]>
   suspendAll(tenantId: string): Promise<void>
-  /** J5-08：恢复租户，映射回到 ACTIVE */
-  resumeAll(tenantId: string): Promise<void>
-  /** J5-09：导出租户在全部已注册系统内的数据 */
-  exportAll(tenantId: string): Promise<{
-    tenantId: string
-    systems: readonly { systemCode: string; records: readonly unknown[] }[]
-  }>
   /** J5-09、CH-5：逐个系统删除并留存凭证；任一系统失败则 completed=false，支持幂等重跑补齐 */
   purgeAll(tenantId: string): Promise<{
     readonly completed: boolean
@@ -72,9 +61,8 @@ export interface AuthAdapter extends TenantSystemLifecycle {
   readonly replaceGuide?: string
   issueEmailOtp(email: string): Promise<{ challengeId: string; codeForLocalDevOnly?: string }>
   verifyEmailOtp(challengeId: string, code: string): Promise<{ verified: boolean; email?: string }>
-  createSession(input: { tenantId: string; userId: string; ttlSec: number }): Promise<{ sessionId: string; token: string; tokenHash: string }>
-  /** 入参为原始令牌；存储只保存其摘要，摘要本身不能当凭据 */
-  verifySession(token: string): Promise<{ tenantId: string; userId: string } | null>
+  createSession(input: { tenantId: string; userId: string; ttlSec: number }): Promise<{ sessionId: string; tokenHash: string }>
+  verifySession(tokenHash: string): Promise<{ tenantId: string; userId: string } | null>
   revokeTenantSessions(tenantId: string): Promise<number>
 }
 
@@ -86,12 +74,14 @@ export interface StoredObjectMeta {
   readonly sizeBytes: number
   readonly sha256: string
   readonly contentType: string
+  /** 原样保存的 Content-Disposition（网关上传一律以 attachment 开头） */
+  readonly contentDisposition?: string
 }
 
 export interface ObjectStorageAdapter extends TenantSystemLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide?: string
-  putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta>
+  putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string; contentDisposition?: string }): Promise<StoredObjectMeta>
   getObject(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   createSignedReadUrl(input: { tenantId: string; path: string; expiresInSec: number; nowMs?: number }): string
   verifySignedReadUrl(url: string, nowMs?: number): { valid: boolean; tenantId?: string; path?: string }
@@ -118,7 +108,6 @@ export interface CustomDomainAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
-  exportTenantData(tenantId: string): Promise<{ systemCode: string; records: readonly unknown[] }>
   requestHostnameSsl(input: { tenantId: string; hostname: string }): Promise<{
     readonly sandbox: boolean
     readonly txtRecordName: string
@@ -346,7 +335,11 @@ export interface WorkflowRuntimeAdapter extends TenantSystemLifecycle {
     requiresApproval?: boolean
     idempotencyKey: string
   }): Promise<{ runId: string; status: 'COMPLETED' | 'WAITING_APPROVAL'; deduplicated: boolean }>
-  approveRun(input: { tenantId: string; runId: string; approvedByUserId: string }): Promise<{ runId: string; status: 'COMPLETED' }>
+  approveRun(input: {
+    tenantId: string
+    runId: string
+    approvedByUserId: string
+  }): Promise<{ runId: string; status: 'COMPLETED' }>
   listRuns(tenantId: string): readonly {
     runId: string
     workflowKey: string
@@ -377,7 +370,13 @@ export interface LlmObservabilityAdapter extends TenantSystemLifecycle {
     template: string
     idempotencyKey: string
   }): Promise<{ versionId: string; versionNumber: number; deduplicated: boolean }>
-  recordTrace(input: { tenantId: string; traceName: string; model: string; redactedInput: string; latencyMs: number }): Promise<{ traceId: string }>
+  recordTrace(input: {
+    tenantId: string
+    traceName: string
+    model: string
+    redactedInput: string
+    latencyMs: number
+  }): Promise<{ traceId: string }>
   recordEvalScore(input: { tenantId: string; traceId: string; metric: string; score: number }): Promise<void>
   listTraces(tenantId: string): readonly {
     traceId: string
@@ -392,7 +391,11 @@ export interface TurnstileCaptchaAdapter extends TenantSystemLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide: string
-  verifyToken(input: { tenantId: string; token: string; remoteAction?: string }): Promise<{ verified: boolean; sandbox: boolean; challengeId: string }>
+  verifyToken(input: {
+    tenantId: string
+    token: string
+    remoteAction?: string
+  }): Promise<{ verified: boolean; sandbox: boolean; challengeId: string }>
 }
 
 export interface MessagingChannelAdapter extends TenantSystemLifecycle {

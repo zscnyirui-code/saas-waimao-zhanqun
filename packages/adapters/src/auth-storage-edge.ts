@@ -3,16 +3,7 @@
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
-import {
-  assertSafeStoragePath,
-  assertSandboxAllowed,
-  assertValidTenantId,
-  createTenantOrgTracker,
-  hmacSha256Hex,
-  resolveAppProfile,
-  sha256Hex,
-  timingSafeHexEqual,
-} from './guards.ts'
+import { assertSafeStoragePath, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
 import type { AppProfile, AuthAdapter, CustomDomainAdapter, EdgeKvAdapter, EdgeRoutePointer, ObjectStorageAdapter, StoredObjectMeta } from './types.ts'
 
 // ---------------------------------------------------------------- 1. AuthAdapter (Logto builtin)
@@ -25,7 +16,7 @@ interface OtpChallenge {
   failedAttempts: number
 }
 
-/** R5：同一 challenge 连续错误达到此次数后锁定 */
+/** 同一 challenge 答错达到该次数即作废 */
 const MAX_OTP_FAILED_ATTEMPTS = 5
 
 interface StoredSession {
@@ -50,26 +41,14 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
       await this.revokeTenantSessions(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const sess of sessions.values()) {
-        if (sess.tenantId === tenantId) {
-          records.push({ kind: 'session', sessionId: sess.sessionId, userId: sess.userId, expiresAtMs: sess.expiresAtMs })
-        }
-      }
-      return { systemCode: 'logto', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       const revoked = await this.revokeTenantSessions(tenantId)
       const orgRemoved = orgs.purge(tenantId)
       return {
@@ -78,7 +57,8 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -94,6 +74,12 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       const normalized = email.trim().toLowerCase()
       if (!normalized.includes('@')) {
         throw new AppError('invalid_input', '邮箱格式无效')
+      }
+      // 同一邮箱签发新验证码时，此前未用的 challenge 全部作废（次数不能靠换 challenge 重置）
+      for (const prior of otpChallenges.values()) {
+        if (prior.email === normalized) {
+          prior.used = true
+        }
       }
       const challengeId = randomUUID()
       const code = String(randomInt(100000, 1000000))
@@ -112,12 +98,12 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       if (!record || record.used || Date.now() > record.expiresAtMs) {
         return { verified: false }
       }
-      if (record.failedAttempts >= MAX_OTP_FAILED_ATTEMPTS) {
-        return { verified: false }
-      }
       const matched = timingSafeHexEqual(record.codeHash, sha256Hex(code.trim()))
       if (!matched) {
         record.failedAttempts += 1
+        if (record.failedAttempts >= MAX_OTP_FAILED_ATTEMPTS) {
+          record.used = true
+        }
         return { verified: false }
       }
       record.used = true
@@ -141,11 +127,10 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
         userId: uid,
         expiresAtMs: Date.now() + Math.floor(input.ttlSec * 1000),
       })
-      return { sessionId, token: rawToken, tokenHash }
+      return { sessionId, tokenHash }
     },
 
-    async verifySession(token: string) {
-      const tokenHash = sha256Hex(token)
+    async verifySession(tokenHash: string) {
       const session = sessions.get(tokenHash)
       if (!session) {
         return null
@@ -157,7 +142,8 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       return { tenantId: session.tenantId, userId: session.userId }
     },
 
-    async revokeTenantSessions(tenantId: string) {
+    async revokeTenantSessions(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let count = 0
       for (const [hash, session] of sessions.entries()) {
         if (session.tenantId === tenantId) {
@@ -191,23 +177,13 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const entry of objects.values()) {
-        if (entry.meta.tenantId === tenantId) records.push({ kind: 'object', ...entry.meta })
-      }
-      return { systemCode: 'cloudflare-r2', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [key, entry] of objects.entries()) {
         if (entry.meta.tenantId === tenantId) {
@@ -221,7 +197,8 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -233,7 +210,7 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       return false
     },
 
-    async putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta> {
+    async putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string; contentDisposition?: string }): Promise<StoredObjectMeta> {
       const tid = assertValidTenantId(input.tenantId)
       orgs.assertActive(tid)
       const safePath = assertSafeStoragePath(input.path)
@@ -245,6 +222,7 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
         sizeBytes: bytes.byteLength,
         sha256: sha256Hex(bytes),
         contentType: input.contentType,
+        ...(input.contentDisposition === undefined ? {} : { contentDisposition: input.contentDisposition }),
       }
       objects.set(key, { meta, body: bytes })
       return meta
@@ -337,23 +315,13 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const pointer of routes.values()) {
-        if (pointer.tenantId === tenantId) records.push({ kind: 'route', ...pointer })
-      }
-      return { systemCode: 'cloudflare-kv', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [host, pointer] of routes.entries()) {
         if (pointer.tenantId === tenantId) {
@@ -367,7 +335,8 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -383,9 +352,9 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       const tid = assertValidTenantId(pointer.tenantId)
       orgs.assertActive(tid)
       const hostname = normalizeHostname(pointer.hostname)
-      const current = routes.get(hostname)
-      if (current && current.tenantId !== tid) {
-        throw new AppError('forbidden', '禁止跨租户覆盖边缘路由指针')
+      const existing = routes.get(hostname)
+      if (existing && existing.tenantId !== tid) {
+        throw new AppError('forbidden', '主机名已归属其他租户，禁止跨租户覆盖边缘路由指针')
       }
       routes.set(hostname, {
         hostname,
@@ -463,8 +432,7 @@ interface DomainSslRequest {
   readonly status: 'PENDING_DNS' | 'ACTIVE'
 }
 
-export function createSandboxCustomDomainAdapter(opts?: { profile?: AppProfile }): CustomDomainAdapter & { readonly replaceGuide: string } {
-  assertSandboxAllowed(opts?.profile ?? resolveAppProfile(), 'customDomain', 'sandbox')
+export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('cloudflare-domains')
   const requests = new Map<string, DomainSslRequest>()
 
@@ -479,23 +447,13 @@ export function createSandboxCustomDomainAdapter(opts?: { profile?: AppProfile }
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const req of requests.values()) {
-        if (req.tenantId === tenantId) records.push({ kind: 'hostname_ssl_request', ...req })
-      }
-      return { systemCode: 'cloudflare-domains', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [key, req] of requests.entries()) {
         if (req.tenantId === tenantId) {
@@ -509,7 +467,8 @@ export function createSandboxCustomDomainAdapter(opts?: { profile?: AppProfile }
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }

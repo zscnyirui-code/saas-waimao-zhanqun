@@ -565,19 +565,19 @@ describe('认证、邮件沙盒、社媒与企业验证沙盒', () => {
     const sessA = await suite.auth.createSession({ tenantId: 'tenant-a', userId: 'u-1', ttlSec: 3600 })
     const sessB = await suite.auth.createSession({ tenantId: 'tenant-b', userId: 'u-2', ttlSec: 3600 })
 
-    expect(await suite.auth.verifySession(sessA.token)).toEqual({
+    expect(await suite.auth.verifySession(sessA.tokenHash)).toEqual({
       tenantId: 'tenant-a',
       userId: 'u-1',
     })
-    expect(await suite.auth.verifySession(sessB.token)).toEqual({
+    expect(await suite.auth.verifySession(sessB.tokenHash)).toEqual({
       tenantId: 'tenant-b',
       userId: 'u-2',
     })
 
     const revokedCount = await suite.auth.revokeTenantSessions('tenant-a')
     expect(revokedCount).toBeGreaterThanOrEqual(1)
-    expect(await suite.auth.verifySession(sessA.token)).toBeNull()
-    expect(await suite.auth.verifySession(sessB.token)).toEqual({
+    expect(await suite.auth.verifySession(sessA.tokenHash)).toBeNull()
+    expect(await suite.auth.verifySession(sessB.tokenHash)).toEqual({
       tenantId: 'tenant-b',
       userId: 'u-2',
     })

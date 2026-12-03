@@ -1,25 +1,13 @@
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
 $ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
 
 
- Test Files  3 passed (3)
-      Tests  48 passed (48)
-   Start at  23:11:32
-   Duration  9.04s (tests 91%, import 5%, transform 4%)
+ Test Files  12 passed (12)
+      Tests  385 passed (385)
+   Start at  04:43:44
+   Duration  4.19s (tests 85%, import 12%, transform 2%)
+
+    Isolate  12 workers spawned · ~119ms startup each (spawn + environment, per file)
+             at least ~357ms faster with isolate: false — reuses workers across files instead of one per file
 

@@ -1,10 +1,24 @@
 // @platform/adapters（FRZ-06 / J5）：外部系统适配器契约、组件治理清单、跨系统租户编排与套件工厂。
 
-import { createBuiltinAuthAdapter, createBuiltinEdgeKvAdapter, createBuiltinStorageAdapter, createSandboxCustomDomainAdapter } from './auth-storage-edge.ts'
+import {
+  createBuiltinAuthAdapter,
+  createBuiltinEdgeKvAdapter,
+  createBuiltinStorageAdapter,
+  createSandboxCustomDomainAdapter,
+} from './auth-storage-edge.ts'
 import { OSS_COMPONENT_CATALOG } from './catalog.ts'
-import { createSandboxMessagingAdapter, createSandboxTurnstileAdapter, createSandboxVideoModelAdapter } from './external-sandbox-adapters.ts'
+import {
+  createSandboxMessagingAdapter,
+  createSandboxTurnstileAdapter,
+  createSandboxVideoModelAdapter,
+} from './external-sandbox-adapters.ts'
 import { assertSandboxAllowed, resolveAppProfile, resolveHmacKeyMaterial } from './guards.ts'
-import { createSandboxKybAdapter, createSandboxMailAdapter, createSandboxPaymentAdapter, createSandboxSocialAdapter } from './mail-payment-social-kyb.ts'
+import {
+  createSandboxKybAdapter,
+  createSandboxMailAdapter,
+  createSandboxPaymentAdapter,
+  createSandboxSocialAdapter,
+} from './mail-payment-social-kyb.ts'
 import { createProvisionOrchestrator } from './orchestrator.ts'
 import {
   createBuiltinBillingMeterAdapter,
@@ -46,15 +60,15 @@ export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?
   const profile = opts?.profile ?? resolveAppProfile()
 
   // ADR-0003：当前套件中外部付费系统使用 sandbox 实现，production 档位立即拦截
-  const customDomain = createSandboxCustomDomainAdapter({ profile })
-  const mail = createSandboxMailAdapter({ profile })
+  const customDomain = createSandboxCustomDomainAdapter()
+  const mail = createSandboxMailAdapter()
   const hmacKeyMaterial = resolveHmacKeyMaterial(profile, opts?.signingSecret)
-  const payment = createSandboxPaymentAdapter(hmacKeyMaterial, { profile })
-  const social = createSandboxSocialAdapter({ profile })
-  const kyb = createSandboxKybAdapter({ profile })
-  const turnstile = createSandboxTurnstileAdapter({ profile })
-  const messaging = createSandboxMessagingAdapter({ profile })
-  const videoModel = createSandboxVideoModelAdapter({ profile })
+  const payment = createSandboxPaymentAdapter(hmacKeyMaterial)
+  const social = createSandboxSocialAdapter()
+  const kyb = createSandboxKybAdapter()
+  const turnstile = createSandboxTurnstileAdapter()
+  const messaging = createSandboxMessagingAdapter()
+  const videoModel = createSandboxVideoModelAdapter()
 
   assertSandboxAllowed(profile, 'customDomain', customDomain.impl)
   assertSandboxAllowed(profile, 'mail', mail.impl)

@@ -10,16 +10,125 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
-      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：修复 6 项交叉评审发现（FIX-FRZ-06、FIX-M-J5、FIX-M-J4、FIX-M-J3、FIX-M-I6、FIX-ENG-10），原任务回到 passed，登记 XR2 待 Codex 评审</h3>
-      <p><strong>为什么：</strong>同日 7 项交叉评审全部要求修改，其中 2 条高级（生产档位启用沙盒与公开密钥；跨租户 requestId 让删除“成功”）。</p>
-      <p><strong>做了什么：</strong>每项先由独立 test-author 按评审报告写反例测试并锁定，再实现，经同家族预审后再补一轮反例与修复。适配器：生产档位读环境、非 local 不回退固定密钥、支付状态单调与退款上限、路由归属、停用后所有写路径拒绝、OTP 锁定、会话只存摘要、沙盒工厂档位守卫、注册重放先验 OTP。J5 编排：requestId 按租户与动作归属、对账可重试与 MISMATCH、删除逐系统复核、导出编排。J4：金丝雀终态、指标失败关闭、SQL 词法器检测破坏性语句、启动守卫（APP_PROFILE、ADAPTER_MODE）接入 local-server。J3 门禁：覆盖判定解析规格验收栏，真实仓库如实为 7/60。I6：日志脱敏、SSRF、上传白名单并拒收 SVG、ReDoS。ENG-10：令牌源文件哈希与 recover 漂移检测。旧锁定测试的改动（会话改用原始令牌、M-J3 去掉 60/60 虚假断言）均由独立测试作者执行并重新锁定。</p>
-      <p><strong>证据：</strong>TR-000160..171，新锁定清单 <code>locks-fix-*</code> 共 10 份。<strong>未验证 / 未完成</strong>：FIX-FRZ-07 需云主机重跑（B-015）；J5-06/09/15、I6-01/03/04/07 已从 implemented 改回 in_progress；启动守卫尚未接入生产入口（FU-M-J4-BOOT，依赖 FRZ-09）；CI 默认依赖扫描未开（改 .github 需所有者）；所有修复都待 Codex 交叉评审（XR2-*），在此之前原任务不标 completed。另登记 B-016：<code>docs/ENVIRONMENT.md</code> 含云主机公网 IP 与登录方式。</p>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：补 M-I6 修复后的安全余项（FIX-M-I6-B）——保留地址段、多语言文件、日志脱敏误遮与残留、告警分级、Webhook 明文与审计</h3>
+      <p><strong>为什么：</strong>FIX-M-I6 之后的安全复核留下一批低级项：少数保留地址段没拦、图片与 PDF 夹带 HTML 或脚本能过上传检查、未知类型只认少数 HTML 开头、单号与非卡号长数字被误遮、截断点处秘密片段残留、告警名夹零宽或全角字符就不叫醒值班、Webhook 能用明文 http 且被拦时不留痕。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理先写并锁定（5 个 <code>fix-m-i6-b-*.test.ts</code>，279 条，<code>.eng/test-locks/locks-fix-m-i6-b-tests.json</code>），实现后经独立安全审查，按其发现再修一轮：</p>
+      <ul>
+        <li><code>packages/core</code> <code>net-safety</code>：补 ::ffff:0:0/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、2001:20::/28、192.88.99.0/24；PNG/JPEG/GIF/WEBP/PDF 整份分块扫描夹带的 HTML 标记（含 UTF-16 写法）与 PDF 的 /JavaScript、/JS、/Launch（含 #xx 转义）；未知类型按 WHATWG HTML 嗅探模式拦；无 BOM 的 UTF-16 按开头与多种解码各扫一遍；</li>
+        <li><code>growth-ops</code> 脱敏：订单类标签后的纯数字单号不当电话遮，卡号按 Luhn（含分组子段）判定，UUID 占位符改私用区字符防注入，截断点前未结束的片段与残段数字一并丢弃，键值凭据正则去掉会平方级回溯的前缀分组；告警名按 NFKC 规范化、去默认可忽略字符、统一破折号与空白；</li>
+        <li><code>crm-inquiries</code> 出站 Webhook：只允许 https，按规范化地址（主机名大小写与结尾点、默认端口、片段、百分号编码）去重，投递被拦写 <code>crm.webhook.delivery_blocked</code> 审计（只记主机名与原因）。</li>
+      </ul>
+      <p>仍未做（登记在 <code>FIX-M-I6-C</code>）：未注入解析器时 Webhook 默认解析复核（需所有者批准解锁旧锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS。已登记 <code>XR-FIX-M-I6-B</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000167</code>～<code>TR-000172</code>（core、growth-ops、crm-inquiries、storage-and-media、adapters、parser 全绿），lint 与密钥扫描通过。<strong>未验证</strong>：没有真实网络、DNS 与对象存储验证；PDF 阅读器与浏览器对样本的实际行为未实测。</p>
     </article>
     <article>
-      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：完成 7 项 Gemini 实现的交叉评审，全部 CHANGES_REQUESTED，原任务重开（XR-FRZ-06、XR-M-J3、XR-M-J4、XR-M-J5、XR-M-I6、XR-FRZ-07、XR-ENG-10）</h3>
-      <p><strong>为什么：</strong>这 7 项已标 <code>passed</code>，按 CLAUDE.md §4 须由非实现方交叉评审后才能 <code>completed</code>。</p>
-      <p><strong>做了什么：</strong>按 J2-04 六维逐项评审，报告在 <a href="docs/engineering/reviews/">docs/engineering/reviews/</a>（<code>FRZ-06</code>、<code>M-J3</code>、<code>M-J4</code>、<code>M-J5</code>、<code>M-I6</code>、<code>FRZ-07</code>、<code>ENG-10</code> 各一份）。高级发现 2 条：FRZ-06 在 <code>APP_PROFILE=production</code> 下无参 <code>createAdapterSuite()</code> 仍启用沙盒与公开固定密钥，伪造支付回调被接受；M-J5 执行记录查询不限定租户与动作，可用甲的 requestId 让乙的删除“成功”而数据仍在。其余中级发现集中在：反例未测（支付状态倒退、退款无上限、路由跨租户覆盖、SSRF 与上传绕过、金丝雀无终态）、模拟或进程内实现被写成“真库”“真实系统”、验收测试由实现方自写自锁（J2-03）。原任务改回 <code>in_progress</code>，修复登记为 <code>FIX-*</code>。</p>
-      <p><strong>证据：</strong>各锁定清单 <code>verify-tests</code> 通过、各包测试全绿（60、23、24、37、72 项）；反例用独立脚本在内存实现与 PGlite 上复现；评审报告 <code>verify-review</code> 通过（TR-000153..159）。<strong>未验证</strong>：FRZ-07 真实容器无法在云端重跑，只读了代码并抽查 3 个镜像摘要可解析；ENG-10 无 Figma 访问，只核对仓库记录。另发现 <code>docs/ENVIRONMENT.md</code> 记有云主机公网 IP 与登录方式（既有问题，未改，见 FRZ-07 评审第 5 节）。</p>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-I6 交叉评审发现（FIX-M-I6）——日志脱敏、上传与 SSRF 防护接入真实路径并防绕过</h3>
+      <p><strong>为什么：</strong>评审实测日志脱敏、上传与 SSRF 防护都能被绕过，而且上传和 SSRF 检查没有任何调用方，等于没装。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分四轮先写并锁定（<code>packages/*/tests/fix-m-i6-*.test.ts</code>），每轮后独立安全审查复跑探针：</p>
+      <ul>
+        <li>出站地址与上传内容的判定收进 <code>packages/core</code> 的 <code>net-safety</code>，覆盖 NAT64、映射与展开写法、6to4、云元数据等；SVG 与 XML 的命名空间脚本、实体、UTF-16 都能识别，嗅探改为线性扫描（原正则能卡死进程）；</li>
+        <li>接入 CRM 出站 Webhook（注册与投递都复核，投递传入已复核的固定 IP 防 DNS 重绑定）和预签名上传（按目录类型白名单，拒绝参数里夹逗号与控制字符并规范化存储，对象写入带 attachment，下载带 nosniff）；</li>
+        <li>日志脱敏改为键名规范化匹配，补值内凭据、手机号、编码邮箱和常见云与模型密钥前缀，单串与单次调用都有长度预算；</li>
+        <li>SLO、限速遇非法输入改为拒绝；告警分级、security.txt、密钥轮换加固。</li>
+      </ul>
+      <p>供应链扫描进 CI 要改 <code>.github/</code>，拆到 <code>FIX-M-I6-CI</code> 等所有者批准；Webhook 在未注入解析器时仍不做解析复核，改默认会打破已锁定的旧测试，需所有者批准解锁，与其余低级项登记在 <code>FIX-M-I6-B</code>。已登记 <code>XR-FIX-M-I6</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000161</code>～<code>TR-000166</code>（core、growth-ops、storage-and-media、crm-inquiries、adapters、parser 全绿，全部锁定清单 verify-tests 无改动，统一验收 82/82，lint 与密钥扫描通过）。<strong>未验证</strong>：没有真实网络与 DNS 验证，存储是 builtin 内存实现，不是真实对象存储集成；目前没有对外下载路由消费这些响应头。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J5 交叉评审发现（FIX-M-J5）——租户开户、停用、删除按租户和动作核对，删除逐系统复核</h3>
+      <p><strong>为什么：</strong>评审实测到别的租户能拿到删除凭证、删除复用开户请求号就算“完成”，外部数据其实还在，这是 J5-09 的合规误报。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分五轮先写并锁定（<code>packages/oss-governance/tests/fix-m-j5-*.test.ts</code>，共 50 条），实现只改 <code>packages/oss-governance/src/db-governance.ts</code>，每轮后由独立安全审查复跑探针：</p>
+      <ul>
+        <li>请求号按租户和动作核对，跨租户、换动作复用一律拒绝（<code>idempotency_conflict</code>），不调外部；租户号、请求号统一小写；</li>
+        <li>删除遍历全部受管系统，清理后逐系统用 <code>hasAnyTenantData</code> 复核，没清干净就不算完成，同号重跑补齐；</li>
+        <li>每个系统各自提交步骤记录，后面出错不回滚前面的记录；</li>
+        <li>删除与开户、恢复按租户咨询锁互斥，删除后以编排记录为墓碑拒绝再开户与恢复（不信审计，商户可写审计）；开户步骤带 15 分钟租约，崩溃残留不会永久挡住删除，重跑时续租；</li>
+        <li>停用遍历全部系统，遇未采用组件记失败继续，已退出系统照常停用；复查时间以数据库为准，不越界也不倒退。</li>
+      </ul>
+      <p>导出、保留期清理和 14 天闸门的真实发布时间拆到 <code>FIX-M-J5-B</code>；步骤并发重复调用外部、原始数据库错误外冒、审计去重可被伪造等低级余项登记在 <code>FIX-M-J5-C</code>。已登记 <code>XR-FIX-M-J5</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000160</code>（oss-governance 87/87，六份锁定清单 verify-tests 无改动，统一验收 82/82，lint 与密钥扫描通过）。<strong>未验证</strong>：全部跑在进程内 PGlite 上，未在真库验证；九个外部系统是 builtin 内存实现和 sandbox，不是真实集成；跨连接并发窗口需真库复核。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-I6（Gemini 实现的可观测性、备份与安全工程）——要求修改，M-I6 重开</h3>
+      <p><strong>为什么：</strong>日志脱敏、上传与 SSRF 防护是对外暴露面的基础安全控制，必须由别家模型审过才能完成。</p>
+      <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-I6-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，中级 5 条、低级 2 条。演练账本表的隔离与只增不改没有问题。中级发现是：</p>
+      <ul>
+        <li>日志脱敏能被键名变体、手机号、编码邮箱绕过；</li>
+        <li>上传与 SSRF 防护没有任何调用方，而且能被 NAT64、伪装 MIME 绕过；</li>
+        <li>SLO 与限速遇到非法输入时放行；</li>
+        <li>供应链扫描没进 CI；</li>
+        <li>验收测试由实现方自写。</li>
+      </ul>
+      <p>M-I6 已退回，修复任务 FIX-M-I6。</p>
+      <p><strong>证据：</strong><code>TR-000159</code>（verify-review 通过，锁定测试无改动，growth-ops 72/72，11 条探针全部复现）。<strong>未验证</strong>：探针跑在 PGlite 上，未在真库验证；没有改任何实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J5（Gemini 实现的开源组件选用与治理）——要求修改，M-J5 重开</h3>
+      <p><strong>为什么：</strong>J5-09 管按租户删除九个系统里的数据，删不干净却报告完成，就是合规事故。</p>
+      <p><strong>做了什么：</strong>写了<a href="docs/engineering/reviews/M-J5-cross-review.md">评审报告</a>，结论是要求修改，高 2 条、中 6 条、低 2 条。</p>
+      <p>高级问题有两条：</p>
+      <ul>
+        <li>删除时复用开户的请求号，会被当作删除成功；</li>
+        <li>查已有步骤时不按租户过滤，一个租户能拿另一个租户的删除凭证“完成”自己的删除。</li>
+      </ul>
+      <p>中级问题包括：</p>
+      <ul>
+        <li>停用后恢复，报告成功但实际没有恢复；</li>
+        <li>没有映射的系统会漏删；</li>
+        <li>外部副作用都放在同一个长事务里；</li>
+        <li>导出和保留期清理没有实现，却标成了已实现；</li>
+        <li>14 天闸门用的是写死的日期；</li>
+        <li>验收测试由实现方自己写。</li>
+      </ul>
+      <p>M-J5 已退回，修复任务登记为 FIX-M-J5。</p>
+      <p><strong>证据：</strong><code>TR-000158</code>：verify-review 通过，锁定测试无改动，oss-governance 37/37 通过，5 条复现探针全部复现。<strong>未验证</strong>：探针跑在 PGlite 上，未在真库验证；没有改任何实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J4（Gemini 实现的环境与发布）——要求修改，M-J4 重开</h3>
+      <p><strong>为什么：</strong>发布回滚与启动守卫是生产安全的最后一道闸，按 J2-04 要别家模型审过才能完成。</p>
+      <p><strong>做了什么：</strong>写了<a href="docs/engineering/reviews/M-J4-cross-review.md">评审报告</a>，结论是要求修改：中级 7 条，低级 2 条。功能开关表的租户隔离没有问题。中级问题如下：</p>
+      <ul>
+        <li>已回滚的金丝雀仍能推进到全量；</li>
+        <li>遥测缺失或为负数时反而放量；</li>
+        <li>三步变更校验能被省略关键字、注释绕过；</li>
+        <li>启动守卫靠调用方自报，且没有任何地方调用；</li>
+        <li>预览环境和金丝雀只是内存模拟，文档却写成已实现；</li>
+        <li>PGlite 测试写成了“真库”；</li>
+        <li>验收测试由实现方自己写。</li>
+      </ul>
+      <p>M-J4 已退回，修复任务登记为 FIX-M-J4。</p>
+      <p><strong>证据：</strong><code>TR-000157</code>：verify-review 通过，锁定测试无改动，migration-auditor 24/24，7 条复现探针全部复现。<strong>未验证</strong>：探针跑在 PGlite 上，未在真库验证；没有改任何实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J3（Gemini 实现的测试与质量门禁）——要求修改，M-J3 重开</h3>
+      <p><strong>为什么：</strong>M-J3 是所有模块上线前要过的质量门禁；门禁本身如果恒真，后面每个模块的“通过”都不可信。</p>
+      <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-J3-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，共中 4 条、低 2 条：</p>
+      <ul>
+        <li>视觉回归没有入库基线；</li>
+        <li>模型评估的打分恒为通过，注入层把正常文本也算作“已隔离”；</li>
+        <li>60 模块覆盖靠手写清单，只看文件是否存在；</li>
+        <li>把内存假实现写成“九大开源系统隔离实测”。</li>
+      </ul>
+      <p>M-J3 已退回，修复任务登记为 FIX-M-J3。</p>
+      <p><strong>证据：</strong><code>TR-000156</code>：verify-review 通过，锁定测试无改动，launch-readiness 23/23。复现脚本在 <code>docs/engineering/reviews/m-j3/</code>。<strong>未验证</strong>：有两条低级发现是读代码推断，没写复现；没有改任何实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 FRZ-06 适配器的评审发现（FIX-FRZ-06）</h3>
+      <p><strong>为什么：</strong>交叉评审发现：线上档位可能退回沙盒和公开签名键；别的租户能抢域名；同一笔收款能重复退；停用后照样能发信和收款；验证码能被穷举。</p>
+      <p><strong>做了什么：</strong>适配器档位改为读环境变量，非本机档位必须显式密钥。域名路由不能跨租户抢占。收款加了单调状态机和累计退款，回调核对金额和币种。停用状态与开户记录分开，所有对外副作用都检查停用。验证码答错 5 次作废，签发新码时作废旧码。买家站点的回调入口在适配器拒收时不入账，核对和入账用同一个单号；后端运行时按档位读 <code>PLATFORM_SIGNING_SECRET</code>。两轮测试都由非实现方先写并锁定。</p>
+      <p><strong>证据：</strong><code>TR-000155</code>；适配器 126 条（另 3 条跳过）、编排 33、买家站点 39、后台 98，其余依赖包全过；验收 82/82。<strong>未验证</strong>：没在真库和真实支付服务上跑；SUCCEEDED 回调强制带金额要改已锁定的旧用例，待所有者定；需 <code>XR-FIX-FRZ-06</code> 交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：交叉评审 FRZ-06（Gemini 实现的 18 个适配器）——要求修改，FRZ-06 重开</h3>
+      <p><strong>为什么：</strong>FRZ-06 已标 passed，但按 J2-04 要由别家模型交叉评审才能完成；收款、登录、路由这些适配器是后面几十个模块的地基。</p>
+      <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/FRZ-06-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED：高 1 条（未传档位时默认 local、不读环境变量，线上可能退回沙盒和公开签名键），中 7 条（staging 允许沙盒与默认键、跨租户覆盖路由、超额退款、回调状态倒退、同单号覆盖、一键停用不生效、验证码不限次数），低 5 条。附 <a href="docs/engineering/reviews/frz-06/repro.mts">复现脚本</a>。FRZ-06 已退回，登记修复任务 FIX-FRZ-06。</p>
+      <p><strong>证据：</strong><code>TR-000154</code>（verify-review 通过，锁定测试无改动，适配器包 60/60）；复现脚本把 R1 到 R8 全部重现。<strong>未验证</strong>：低级里的三条是读代码推断，没写复现；没有改任何实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：应用骨架（FRZ-09）——后台本机登录到空首页、官网与运营台骨架、买家站点与渲染器本机启动；修好后台健康检查在真库上 503</h3>
+      <p><strong>为什么：</strong>FRZ-09 是 50 多个模块任务的前置：各应用能启动，后台能登录到空首页，键盘可操作，中英文切换。测试服务器上后台健康检查因 <code>asTenant</code> 没带 actor 一直 503（协调方转来）。</p>
+      <p><strong>做了什么：</strong><code>apps/admin</code> 加邮箱验证码两步登录（只在本机档位，经 <code>@platform/adapters</code> 的内置实现，令牌只存摘要、登出即失效、验证码不可重放、答错 5 次作废）、会话守卫、按 Figma D01/M01 的空首页（不放假数字）与导航占位页；健康检查与首页自检改用认证角色 <code>app_auth</code> 探库，不再依赖在册成员；Cookie 的 Secure 按代理的 <code>X-Forwarded-Proto</code> 决定。新增 <code>apps/www</code>、<code>apps/ops</code> 两个 Next.js 骨架（Cookie 名各不相同）。<code>apps/storefront-worker/src/serve.ts</code> 在本机起买家站点（演示数据），<code>apps/renderer/src/cli.ts</code> 把演示站点渲染到目录。Figma 新建空状态稿 D01b、M01b，对照记录见 <a href="docs/engineering/evidence/frz-09/README.md">evidence/frz-09</a>。</p>
+      <p><strong>证据：</strong>独立 test-author 写的锁定测试（<code>locks-frz09-tests.json</code>、<code>locks-frz09-health-tests.json</code>）全过，<code>TR-000153</code>；浏览器（生产构建）实测登录、Tab 到跳转链接、中英切换、退出后会话失效、390 宽无横向滚动；安全审查的确认项已修。<strong>未验证</strong>：没在真实 PostgreSQL 与测试服务器上跑；未设 <code>APP_PROFILE</code> 时本机登录默认开放（锁定测试要求如此，生产误部署有风险，待所有者裁定）；登录方式只有邮箱验证码，Logto、密码、通行密钥随 M-A1。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-02">2026-12-02</time> · Claude：工位自驱 PR 不再要求贴 agents:manual（ENG-17，全部自动合并）</h3>

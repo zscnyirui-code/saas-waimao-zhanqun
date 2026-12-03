@@ -1,61 +1,74 @@
-# 交叉评审报告：M-J3 · 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁
+# 交叉评审报告：M-J3 · 测试与质量门禁（九层金字塔、六十模块覆盖、跨系统隔离）
 
 - 任务编号：`M-J3`
 - 实现作者（actor）：`gemini`
 - 评审作者（actor）：`claude`
-- 评审结论：`CHANGES_REQUESTED`（6 条中级、3 条低级发现，无高级）
+- 评审结论：`CHANGES_REQUESTED`（中 4 条、低 2 条；M-J3 重开，修复任务 `FIX-M-J3`）
 
-评审范围：提交 `da426ef`（CP-000235）引入的 `packages/launch-readiness/src/quality-gate-matrix.ts`（新增 891 行）、`tests/m-j3-quality-gates.test.ts`、`src/index.ts`、`package.json`、`docs/engineering/QUALITY-GATES-GUIDE.md`；`checks-core.ts` 只改格式。证据 TR-000148。以下行号无前缀者均指 `quality-gate-matrix.ts`。
+评审范围：`main` 上的 `packages/launch-readiness/src/quality-gate-matrix.ts`（最后改动 `da426ef`），锁定测试 `packages/launch-readiness/tests/m-j3-quality-gates.test.ts`（`locks-m-j3-tests.json`），对照规格 `docs/spec/modules/J3-测试与质量门禁.md` 与 `docs/TESTING.md`。评审由 Claude 主会话与一个独立只读审查子代理完成，没有改动任何实现或测试。
+
+复现脚本：
+- [m-j3/cov.mjs](m-j3/cov.mjs)：模块覆盖对账。
+- [m-j3/inj.mjs](m-j3/inj.mjs)：注入层计数。
+
+运行方式：`node --experimental-strip-types docs/engineering/reviews/m-j3/<脚本>`。
+
+**总体判断：** 门禁能跑，也真的接进了 CI（`agents-ci.yml` 跑 `pnpm accept`，`tools/accept/run.mjs` 跑各包 test 脚本），失败时 CI 会变红。问题在九层里有四层的核心判定是恒真或自报的：视觉回归、模型评估、提示注入、模块覆盖。
 
 ## 1. 租户隔离
 
-- 基本成立：492-518 行的“只见本租户 SELECT”“越租户 UPDATE 0 行”“`ext_tenant_map` 被拒”都是真实执行的查询。
-- 不足：只测 brand 一张表；越租户 INSERT 子项（496-503 行）因 brand 以 `tenant_id` 为主键、乙的行已存在，没有 RLS 也会主键冲突失败，测不出 RLS（低）；九系统隔离（521-579 行）测的是进程内 builtin/sandbox 实现（中，见发现 4）。
+- 自建库部分在 PGlite 上实测了 RLS，但只覆盖 `brand` 一张表和 `ext_tenant_map` 的拒读（`quality-gate-matrix.ts:492-518`）。
+- “跨九系统隔离”断言的对象是 `createAdapterSuite()` 的 builtin 内存实现（`:521-579`），按租户分键的 Map 天然隔离，没有触达任何真实系统。
+- **中**：变更日志（`DEVELOPMENT.html` 中 M-J3 条目）、测试标题（`m-j3-quality-gates.test.ts:100`）、源码注释（`:520`）都写成九大开源系统隔离“实测”。这违反 CLAUDE.md“假实现不许写成真实集成”。真实系统的隔离验证应如实记为未做。
 
 ## 2. 权限矩阵
 
-- 预置数据与登记审计走 `asPlatform` 并带 staffId 与原因（464、581 行），无越权路径。无发现。
+- 基本不适用。唯一相关的是 holdout 拒绝 `developer_debug` 读取，已实测（`:706-713`）。
 
 ## 3. 幂等性
 
-- 每次运行用随机 suffix 新建租户（455-462 行），runId 互不相同，重复运行不冲突；审计每跑一次插一条，可接受。无发现。
+- 不适用。门禁只做核验，每次运行用随机后缀新建租户，不产生对外副作用。
 
 ## 4. 错误处理
 
-- 大体失败关闭：锁文件 JSON 损坏直接抛错（242 行），规格目录缺失抛错，未登记的新模块计为未覆盖（432 行）。
-- 例外：501、513 行空 catch 吞掉任何异常一律当作“被拦截”（低）。
+- 低（读代码推断，plausible）：`catch {}` 把任何异常都当成“已拦截”（`:501-503`、`:513-515`、`:772-774`）。SQL 写错、连接断开也会让 `crossInsertBlocked` 为真。应只把权限拒绝类错误（SQLSTATE `42501` 或 RLS 违规）计为拦截，其余错误判门禁失败。
 
 ## 5. 敏感数据
 
-- 只用 example.com 邮箱与随机 UUID，无密钥。无发现。
+- 不适用。没有密钥，只用了 example 域名的邮箱。
 
 ## 6. 规格逐条对照
 
-- “每层至少一个在跑的样例”：只做 `existsSync`（407 行），不核对 CI 是否执行。
-- “60 模块验收栏测试已写好”：靠硬编码映射（169-230 行），不解析规格“验收”栏。
-- “跨租户覆盖九个开源系统”：实测 `createAdapterSuite()` 返回的 9 个适配器中 8 个 `builtin`、1 个 `sandbox`，无真实系统。
-- 七条主链路、九项检查：调用既有执行器，成立。
-- 锁定测试 9 个用例全为正向路径，门禁坏掉时多数不会失败。
+- 锁定测试未被改动：`verify-tests` 结果 ok，0 处不一致。`@platform/launch-readiness` 23/23 通过。
+- **中 · 视觉回归没有基线**（`:617-659`）：同一进程把同一份代码渲染两次，比较两次的哈希；全仓找不到入库的快照基线，改了主题 CSS 门禁照样是绿的。规格要求“组件×主题截图对比”。
+- **中 · 模型评估与注入层恒真**：
+  - 模型评估：`:722` 的 scorer 固定返回 `passed: true`，不调用任何模型或回放输出。
+  - 注入层：`:733-741` 只检查包裹格式，不检查是否检测到注入。实测语料 96 条全部计为“已隔离”，但真正检测到注入的只有 9 条；拿 90 条正常文本去跑，同样 90/90 计为“已隔离”。
+- **中 · 60 模块覆盖靠手写清单**：
+  - 清单硬编码在 `:169-230`；`:433-439` 只要文件存在、且有任一文件被锁定就算覆盖，不对照规格“验收”一栏的条目。
+  - 实测：A7、C5、G2、G3、J1、J4 映射到的测试文件里根本没出现模块代号。
+  - 多处一个文件同时顶 4 到 5 个模块，例如 `pkg33-calendar-analytics-economics.test.ts` 对应 F2/G2/G3/G4/I4。
+  - J3 自己映射到自己的测试文件。
+  - 因此报出的“60/60 覆盖”是自报。
+- 低 · 性能预算层名不副实：
+  - `:816-818` 计时的是 `runCheck06DeterministicGuards`，不是规格要求的后台关键接口响应时间。
+  - 没有测任何 Core Web Vitals，变更日志却写了“CWV 性能预算”。
+  - 九层样板只用 `existsSync` 检查文件是否存在（`:407`）。
 
 ## 发现清单
 
 | 严重级别 | 文件与行号 | 问题描述 | 验证方式（实测 / 读代码推断） | 修复状态 |
 |---|---|---|---|---|
-| 中 | `quality-gate-matrix.ts:169-230,429-440` | “覆盖”= 映射文件存在且至少一个在锁里；不读各模块验收条目，B3/B4/B5、G2-G4 等共用同一文件，部分映射到 SQL 断言脚本；删掉某模块全部用例只留文件，门禁照样通过 | 实测 + 读代码 | 待修复 |
-| 中 | `quality-gate-matrix.ts:407`；测试 55-73 行 | 金字塔只查样板文件存在，不核对 CI 执行；TYPE_AND_STATIC 层“样例”是 `tools/accept/run.mjs` 脚本；空文件或整体跳过的测试也能过 | 读代码推断 | 待修复 |
-| 中 | `quality-gate-matrix.ts:722` | 模型评估 `scorer` 恒返回 `passed:true`，expected 从不比较，`modelEvalPassed` 不可能为假 | 读代码 | 待修复 |
-| 中 | `quality-gate-matrix.ts:521,550-560`；测试 29、34 行；`QUALITY-GATES-GUIDE.md` §2 | 九系统隔离测的是进程内实现，测试强制 `engine:'pglite'`、`TEST_DB=real` 不起作用，但标题与指南写“真库”“九大开源系统”，违反“假实现不许写成真实集成” | 实测 + 读代码 | 待修复 |
-| 中 | 测试 1-233 行；事件 seq 3259-3265；`DEVELOPMENT.html` 条目 | 实现、锁定测试、证据均由 gemini 同一提交完成，无独立测试作者记录，但变更日志写“按 J2-03 测试先行锁定” | 读事件日志推断 | 待修复 |
-| 中 | 测试 55-202 行 | 全是正向用例，无缺文件、未锁定、RLS 关闭、残留大于 0 等负向用例；把服务方法换成返回常量，除审计计数与文件存在性外断言都能过 | 读代码推断 | 待修复 |
-| 低 | `quality-gate-matrix.ts:496-503` | 越租户 INSERT 子项测不出 RLS（见第 1 节） | 读 `0001_init.sql:132-133` 推断 | 建议 |
-| 低 | `quality-gate-matrix.ts:604-669` | 视觉回归只比较同一进程两次渲染的摘要，无持久基线与截图 | 读代码推断 | 建议 |
-| 低 | `quality-gate-matrix.ts:816-818` | “后台关键接口响应时间”测的是 `runCheck06` 本地耗时，不是接口 | 读代码推断 | 建议 |
-
-修复建议：覆盖判定改为解析规格验收条目或接 TRACEABILITY 的功能点到测试映射；金字塔核对 CI 实际执行清单；模型评估用真实评分；文案如实改为“进程内 builtin/sandbox 适配器、PGlite，未在真库与真实开源系统验证”；补负向用例；由非实现方补写或复核验收测试。
+| 中 | `packages/launch-readiness/src/quality-gate-matrix.ts:617-659` | 视觉回归无入库基线，检测不到回归 | 读代码 + 全仓检索 | 待修（FIX-M-J3） |
+| 中 | `quality-gate-matrix.ts:722、733-741` | 模型评估 scorer 恒真；注入层只验包裹格式，正常文本也计为隔离 | 实测 `m-j3/inj.mjs` | 待修 |
+| 中 | `quality-gate-matrix.ts:169-230、433-439` | 60 模块覆盖靠手写清单与文件存在，不对账验收条目 | 实测 `m-j3/cov.mjs` | 待修 |
+| 中 | `DEVELOPMENT.html` M-J3 条目、`m-j3-quality-gates.test.ts:100`、`quality-gate-matrix.ts:520` | 内存假实现写成“九大开源系统隔离实测” | 读代码 | 待修（改表述，记未验证） |
+| 低 | `quality-gate-matrix.ts:501-503、513-515、772-774` | 任意异常都计为“已拦截” | 读代码推断 | 建议 |
+| 低 | `quality-gate-matrix.ts:407、816-818` | 性能预算不测接口与 CWV；样板只验文件存在 | 读代码 | 建议 |
 
 ## 核验命令记录
 
-- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json`（ok，1 个文件，0 处不一致）
-- `pnpm --filter @platform/launch-readiness run test`（2 个文件 23/23 通过）
-- 独立脚本调用 `auditSixtyModulesAcceptanceCoverage()`（60/60，锁定文件 123 个）与 `createAdapterSuite()`（8 builtin + 1 sandbox）
-- 评审报告结构：`node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J3-cross-review.md`
+- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json`（ok，0 处不一致）
+- 包测试：`pnpm --filter @platform/launch-readiness run test`（23/23）
+- 复现：`node --experimental-strip-types docs/engineering/reviews/m-j3/cov.mjs`、`node --experimental-strip-types docs/engineering/reviews/m-j3/inj.mjs`
+- 统一验收门禁：`pnpm accept`（见本次任务收尾记录）

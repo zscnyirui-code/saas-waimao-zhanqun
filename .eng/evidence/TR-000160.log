@@ -1,70 +1,10 @@
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 2,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
 $ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/oss-governance
 
 
- Test Files  5 passed (5)
-      Tests  113 passed (113)
-   Start at  23:01:37
-   Duration  423ms (import 52%, transform 24%, tests 21%, worker 3%)
-
-$ vitest run
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/tenancy
-
-
- Test Files  3 passed (3)
-      Tests  47 passed (47)
-   Start at  23:01:38
-   Duration  397ms (import 45%, transform 39%, tests 13%, worker 2%)
-
-$ vitest run
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/orchestration
-
-
- Test Files  1 passed (1)
-      Tests  27 passed (27)
-   Start at  23:01:40
-   Duration  724ms (import 44%, transform 33%, tests 22%)
-
-$ vitest run
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
-
-
- Test Files  2 passed (2)
-      Tests  23 passed (23)
-   Start at  23:01:41
-   Duration  6.81s (tests 91%, import 5%, transform 4%)
+ Test Files  9 passed (9)
+      Tests  87 passed (87)
+   Start at  02:03:10
+   Duration  9.71s (tests 94%, import 4%, transform 1%)
 

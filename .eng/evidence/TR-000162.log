@@ -1,30 +1,10 @@
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
 $ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/oss-governance
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
 
 
- Test Files  4 passed (4)
-      Tests  48 passed (48)
-   Start at  23:02:21
-   Duration  2.54s (tests 90%, import 7%, transform 3%)
+ Test Files  10 passed (10)
+      Tests  294 passed (294)
+   Start at  03:17:52
+   Duration  3.77s (tests 88%, import 10%, transform 2%)
 

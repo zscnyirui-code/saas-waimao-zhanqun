@@ -1,0 +1,268 @@
+{
+  "actor": "claude",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [
+    "XR-M-J3"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "944cd1cdf7235dae100015dccff8e44258d7756c",
+    "branch": "claude/xr-m-j3-residential-agent",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000156.log",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/M-J3-cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/m-j3/cov.mjs",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/m-j3/inj.mjs",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000246",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/xr-m-j3-residential-agent",
+        "head": "944cd1cdf7235dae100015dccff8e44258d7756c",
+        "path": "/workspace/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000246",
+  "note": "review(XR-M-J3): M-J3 交叉评审 CHANGES_REQUESTED，退回 M-J3，登记 FIX-M-J3",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FRZ-09",
+      "XR-M-J4",
+      "XR-M-J5",
+      "ENG-16",
+      "FIX-M-J3",
+      "XR-M-I6",
+      "XR-ENG-10"
+    ]
+  },
+  "saved_at": "2026-12-03T00:21:26.347Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "32b42ec7111738422bfc88a190b18b381f537c20a8195f8e60ca890b30908232",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J3",
+        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 4,
+      "completed": 62,
+      "passed": 10,
+      "pending": 61,
+      "ready": 11
+    },
+    "in_progress": [],
+    "interrupted": [],
+    "next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FRZ-09",
+      "XR-M-J4",
+      "XR-M-J5",
+      "ENG-16",
+      "FIX-M-J3",
+      "XR-M-I6",
+      "XR-ENG-10"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000156",
+        "result": "pass",
+        "suite": "xr-m-j3-review",
+        "task": "XR-M-J3"
+      },
+      {
+        "id": "TR-000155",
+        "result": "pass",
+        "suite": "fix-frz06",
+        "task": "FIX-FRZ-06"
+      },
+      {
+        "id": "TR-000154",
+        "result": "pass",
+        "suite": "xr-frz06-review",
+        "task": "XR-FRZ-06"
+      },
+      {
+        "id": "TR-000153",
+        "result": "pass",
+        "suite": "frz09-apps",
+        "task": "FRZ-09"
+      },
+      {
+        "id": "TR-000152",
+        "result": "pass",
+        "suite": "acceptance",
+        "task": "ENG-17"
+      },
+      {
+        "id": "TR-000151",
+        "result": "pass",
+        "suite": "selfhosted-9-systems",
+        "task": "FRZ-07"
+      },
+      {
+        "id": "TR-000150",
+        "result": "pass",
+        "suite": "migration-auditor",
+        "task": "M-J4"
+      },
+      {
+        "id": "TR-000149",
+        "result": "pass",
+        "suite": "drill-stack",
+        "task": "ENG-05"
+      },
+      {
+        "id": "TR-000148",
+        "result": "pass",
+        "suite": "launch-readiness",
+        "task": "M-J3"
+      },
+      {
+        "id": "TR-000147",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "M-I6"
+      }
+    ]
+  },
+  "trigger": "manual"
+}

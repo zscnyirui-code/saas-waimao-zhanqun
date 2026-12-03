@@ -89,9 +89,12 @@ h3 {
     --target-size: 44px;
   }
 }
-:where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), nav a) {
-  min-block-size: var(--target-size);
-  min-inline-size: var(--target-size);
+/* 放进 base 层：Tailwind 的工具类（如 min-h-11）在 utilities 层，未分层的样式会压过任何分层样式，放外面工具类就失效了 */
+@layer base {
+  :where(button, select, textarea, input:not([type="checkbox"], [type="radio"]), nav a) {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
 }
 
 /* 强制颜色模式（Windows 高对比度）会去掉背景色：当前页的标识改用边框，仍然看得见（指南 navbar） */
@@ -105,6 +108,10 @@ h3 {
 /* 交互过渡：只做颜色与阴影的平滑切换，不做位移和缩放；用户要求减少动态效果时关掉（mwg: motion） */
 .ui-interactive {
   @media (prefers-reduced-motion: no-preference) {
-    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+    transition:
+      background-color 150ms ease-out,
+      border-color 150ms ease-out,
+      color 150ms ease-out,
+      box-shadow 150ms ease-out;
   }
 }

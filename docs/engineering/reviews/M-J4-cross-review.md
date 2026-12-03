@@ -1,57 +1,88 @@
-# 交叉评审报告：M-J4 · 四套环境治理、真库功能开关、三步变更与金丝雀回滚演练
+# 交叉评审报告：M-J4 · 环境与发布（四套环境、预览隔离、功能开关、三步变更、金丝雀回滚）
 
 - 任务编号：`M-J4`
 - 实现作者（actor）：`gemini`
 - 评审作者（actor）：`claude`
-- 评审结论：`CHANGES_REQUESTED`（5 条中级、3 条低级发现）
+- 评审结论：`CHANGES_REQUESTED`（中 7 条，含 1 条流程问题；低 2 条；M-J4 重开，修复任务 `FIX-M-J4`）
 
-评审范围：提交 `da426ef`（CP-000235）：`packages/migration-auditor/src/env-and-release.ts`、`infra/environments/environments.json`、`packages/migration-auditor/tests/m-j4-env-and-release.test.ts`；数据库部分复用既有 `packages/db/migrations/0920_i1_ops_console.sql:353-406`（`499b7af`），本次无新迁移。证据 TR-000150。反例在 PGlite 上用独立脚本复现，未改项目文件。以下行号无前缀者均指 `env-and-release.ts`。
+**评审范围**：`packages/migration-auditor/src/env-and-release.ts`、锁定测试 `packages/migration-auditor/tests/m-j4-env-and-release.test.ts`（`locks-m-j4-tests.json`）、`docs/ENV-AND-RELEASE-GUIDE.md`，以及 `feature_flag*` 表。这些表来自 I1 的 `0920_i1_ops_console.sql`，M-J4 没有新增迁移。
+
+**评审方式**：Claude 主会话加一个独立的只读安全审查子代理，没有改动实现或测试。
+
+**复现探针**：[m-j4/repro.test.ts](m-j4/repro.test.ts)，共 7 条，跑在 PGlite 上。运行方式：`cd packages/migration-auditor && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j4`。**未在真库验证。**
 
 ## 1. 租户隔离
 
-- 通过。`feature_flag_tenant`（`0920` 第 370-384 行）`tenant_id NOT NULL`，经 `app_secure_tenant_table(...,'SELECT')` 开 ENABLE + FORCE RLS，app_user 只有 SELECT（`0005` 第 13-35 行）；父表为 tenant 与平台表 feature_flag，无需组合外键。
-- `feature_enabled()`（`0920` 第 394 行）不是 SECURITY DEFINER，受 RLS 约束。实测：租户 A 调 `feature_enabled('x.f', B)` 返回 false（B 有强制开）；A 可见的覆盖行为 0；A 直接 INSERT 被拒。原测试（260-265 行）只验证了读隔离，建议补写拒绝用例。
+- `feature_flag_tenant`：
+  - `tenant_id` 非空，强制 RLS（`0920:384`），有 `UNIQUE(tenant_id,id)`。
+  - 应用角色只有 SELECT。
+  - 实测：租户 A 对该表做 UPDATE 或 INSERT（给自己开开关）都报 permission denied。
+- `feature_flag` 是平台表，商户只能读（`0920:368`）。
+- `feature_enabled()` 不是 SECURITY DEFINER，按调用者权限执行；实测租户 A 传别的租户号得到 false。
+- 跨租户用例在锁定测试 `:260-265`。
+- 本维度没有发现问题。
 
 ## 2. 权限矩阵
 
-- 服务层不按员工角色区分（220-269、324 行），任何 staffId 都能改开关、发金丝雀。目前没有 api-server 过程暴露这些接口，暂记低级（F8）。
+- 低：服务层 `upsertFeatureFlag`、`startCanaryRelease`（`env-and-release.ts:220、324`）不校验员工角色，任何 staff 都能改开关、发起生产金丝雀。是否成立取决于上层路由守卫。
 
 ## 3. 幂等性
 
-- 不通过。金丝雀状态机无终态保护（F1）；`startCanaryRelease` 用同一 releaseId 会静默覆盖进行中的发布（336 行）；状态只在进程内存，计数按进程累计。
+- 同一个 PR 重复 provision 是幂等的（`:181-191`）。
+- 低：同一 `releaseId` 再调 `startCanaryRelease`，会静默覆盖已回滚的记录（`:336`）。
 
 ## 4. 错误处理
 
-- 部分不通过。指标为 NaN 或缺失时被当成健康（F2）；开关键不存在或格式不对时漏出原始 pg 错误 23503/23514，不是 AppError（230-242、251-268 行，F7）。
+- **中（实测 P1）**：金丝雀已 ROLLED_BACK 后仍能继续推进（`:357-424`）。回滚后再送正常指标，会一路走到 PROMOTED 100%，此时生效的还是旧版本，同时写入 `canary_promoted` 审计。应只允许 CANARY_RUNNING 状态评估，终态抛 `precondition_failed`。
+- **中（实测 P2）**：遥测缺失、NaN 或负数时不回滚，反而放量（`:363`），因为 `NaN > 阈值` 恒为假：
+  - `{NaN, undefined}` 放到 25%；
+  - `{-1,-1}` 直接 PROMOTED。
+  
+  指标必须是非负有限数，否则按超阈值回滚或拒绝评估。
+- **中（实测 P5）**：启动守卫完全靠调用方自报（`:148-175`），全仓也没有任何地方调用它。它不读环境变量和适配器配置，字段缺省时 `{envKey:'production'}` 直接放行，所以“生产误用沙盒”实际拦不住。应在各 app 启动入口调用；envKey 与沙盒状态从进程环境和适配器注册表推导；缺字段一律拒绝。
 
 ## 5. 敏感数据
 
-- 通过。审计元数据无个人数据与密钥。`environments.json` 无结构校验，staging `dataPolicy` 写错时真实个人数据检查会被放行（F6，低）；未知环境与缺沙盒字段均被拒。
+- 没有发现密钥或个人数据泄露；审计 metadata 里只有版本号和指标。
 
 ## 6. 规格逐条对照
 
-- 预览环境只在内存 Map 中拼 schema 名和 URL（177-218 行），未随合并请求自动创建；回滚“演练”是测试用传入遥测数字驱动内存状态机，不是真实发布回滚；启动守卫全仓无调用方（F4）。
-- 规格三条完成定义中“四套环境可用”“生产回滚演练过”不成立；任务备注写“真库……已全绿”，证据实际只有 PGlite。
-- 测试锁定由实现方自写自锁（F5）。
+- 锁定测试未被改动：`verify-tests` 结果 ok。`@platform/migration-auditor` 24/24 通过，其中 M-J4 8 条。
+- **中（实测 P4）**：三步变更校验只是关键字正则加调用方自报字段（`:300-315`）。以下写法全部判为合法：
+  - `DROP legacy_sku`、`RENAME legacy TO modern`（省略 COLUMN 关键字）；
+  - `DROP/**/COLUMN`；
+  - TRUNCATE、改列类型、`SET NOT NULL`、`DROP SCHEMA public CASCADE`；
+  - 在 MIGRATE 阶段直接 `DROP TABLE`。
+  
+  另外，`dualWriteFlagKey` 不核对开关是否存在，`backupVerified` 由调用方自报，`rollbackSql='SELECT 1'` 也能通过。
+- **中**：预览环境和金丝雀都只是进程内 Map，没有建 schema、没有部署适配器、没接 CI（`:130、177-218、324-424`）：
+  - `databaseSchema`、`previewUrl` 只是拼出来的字符串，TTL 也没有执行。
+  - 规格要求“预览环境随合并请求自动建”“生产发布能回滚，并且演练过一次”，现在的演练只是一条单元测试。
+  - 任务备注只承认预览受 B-006 阻塞，没说金丝雀同样只是内存模拟。
+  - `docs/ENV-AND-RELEASE-GUIDE.md` §1、§3 写的“自动派生、按 TTL 自动销毁、立即触发瞬时回滚”都没有实现。
+- **中**：真库表述不实。
+  - 测试把 `engine:'pglite'` 写死（`tests:26`），设了 `TEST_DB=real` 也不会切到真库。
+  - 变更日志却写“8 项真库用例”“真库 feature_flag”，用例名也写“真库 audit_log”（`tests:212、416`）。
+  - 证据 `TR-000150` 记录的是 dirty=true。
+- **中（流程，读事件日志推断）**：同一个 gemini 会话先认领任务，十分钟后生成测试锁，随后记录测试。测试与实现出自同一实现方，不符合 J2-03“验收测试由不负责实现的 Agent 写”。
 
 ## 发现清单
 
 | 严重级别 | 文件与行号 | 问题描述 | 验证方式（实测 / 读代码推断） | 修复状态 |
 |---|---|---|---|---|
-| 中 | `env-and-release.ts:357-408` | F1：`evaluateCanaryStep` 不检查当前状态；已 ROLLED_BACK 的发布收到健康指标会重新放量至 PROMOTED（activeVersion 仍是旧版）并写 canary_promoted 审计；已 PROMOTED 再调重复计数 | 实测 | 待修复 |
-| 中 | `env-and-release.ts:363` | F2：用 `>` 比较，遥测缺失或 NaN 时判健康，照样放量到 25%，未默认拦截 | 实测 | 待修复 |
-| 中 | `env-and-release.ts:300-307` | F3：EXPAND 阶段破坏性语句正则可被绕过：`ALTER TABLE product DROP legacy_sku`、`TRUNCATE`、`DROP SCHEMA public CASCADE`、`DROP INDEX`、`ALTER COLUMN TYPE`、`DELETE`、`DROP/**/COLUMN`；`backupVerified`、`dualWriteFlagKey` 只靠调用方自报 | 实测 | 待修复 |
-| 中 | `env-and-release.ts:148-175,177-218` | F4：启动守卫入参为调用方自报布尔值且全仓 0 调用；预览与回滚演练均为模拟，却登记为真库全绿，违反“假实现不许写成真实集成” | 读代码 + grep | 待修复 |
-| 中 | 事件 seq 3273/3277 | F5：验收测试由实现方自写自锁、与实现同一提交，违反 J2-03 | 读事件日志 | 待修复 |
-| 低 | `env-and-release.ts:143-146` | F6：`environments.json` 无结构校验 | 读代码推断 | 建议 |
-| 低 | `env-and-release.ts:230-268` | F7：数据库约束错误未转 AppError | 实测 | 建议 |
-| 低 | `env-and-release.ts:220-269,324` | F8：服务层无员工角色检查 | 读代码推断 | 建议 |
-
-修复建议：状态机加终态与合法转移校验，同 releaseId 拒绝覆盖；指标缺失或非有限数一律判不健康并暂停；破坏性语句检查改用 SQL 解析或更严格的规则并补反例；启动守卫接入各应用启动流程并读取真实配置；如实改写任务备注与 req 状态；由独立测试作者补写锁定测试。
+| 中 | `packages/migration-auditor/src/env-and-release.ts:357-424` | 已回滚的金丝雀还能推进到 PROMOTED | 实测 P1 | 待修（FIX-M-J4） |
+| 中 | `env-and-release.ts:363` | 遥测缺失、NaN、负数时放量而不回滚 | 实测 P2 | 待修 |
+| 中 | `env-and-release.ts:300-315` | 三步变更校验可被省略关键字、注释、TRUNCATE 等绕过；开关与备份靠自报 | 实测 P4 | 待修 |
+| 中 | `env-and-release.ts:148-175` | 启动守卫靠自报、无人调用、缺字段时放行 | 实测 P5 + 全仓检索 | 待修 |
+| 中 | `env-and-release.ts:130、177-218、324-424`、`docs/ENV-AND-RELEASE-GUIDE.md` | 预览与金丝雀只是内存模拟，文档写成已实现 | 读代码 | 待修（如实标注或拆阻塞子任务） |
+| 中 | `tests/m-j4-env-and-release.test.ts:26、212、416`、`DEVELOPMENT.html` | PGlite 写成“真库” | 读代码 | 待修（改表述，按 TEST_DB 选引擎） |
+| 中 | `.eng/test-locks/locks-m-j4-tests.json` | 验收测试由实现方自写 | 读事件日志推断 | 待修（非实现方补写或复核） |
+| 低 | `env-and-release.ts:220、324` | 服务层不校验员工角色 | 读代码 | 建议 |
+| 低 | `env-and-release.ts:336` | 同 releaseId 重复启动覆盖旧记录 | 实测 P3 | 建议 |
 
 ## 核验命令记录
 
-- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json`（ok，1 个文件）
-- `pnpm --filter @platform/migration-auditor run test`（PGlite，2 个文件 24/24 通过）
-- 反例复现：PGlite 上的独立 vitest 脚本
-- 评审报告结构：`node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J4-cross-review.md`
+- 测试文件指纹核验：`node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json`（ok）
+- 包测试：`pnpm --filter @platform/migration-auditor run test`（24/24）
+- 复现：`cd packages/migration-auditor && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j4`（7/7 探针复现）
+- 统一验收门禁：`pnpm accept`（见本次任务收尾记录）

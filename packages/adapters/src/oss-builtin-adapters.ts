@@ -33,24 +33,13 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const rec of vkeysByIdem.values()) {
-        if (rec.tenantId === tenantId) records.push({ kind: 'virtual_key', ...rec })
-      }
-      for (const call of callsByTenant.get(tenantId) ?? []) records.push({ kind: 'model_call', ...call })
-      return { systemCode: 'litellm', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const calls = callsByTenant.get(tenantId)
       if (calls) {
@@ -69,7 +58,8 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       if ((callsByTenant.get(tenantId)?.length ?? 0) > 0) return true
       for (const rec of vkeysByIdem.values()) {
@@ -157,35 +147,13 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      const balance = balances.get(tenantId)
-      if (balance !== undefined) records.push({ kind: 'balance', balanceMicros: balance.toString() })
-      for (const rec of creditIdem.values()) {
-        if (rec.tenantId === tenantId) records.push({ kind: 'credit', amountMicros: rec.amountMicros.toString() })
-      }
-      for (const rec of usageIdem.values()) {
-        if (rec.tenantId === tenantId) {
-          records.push({
-            kind: 'usage',
-            chargeId: rec.chargeId,
-            costMicros: rec.costMicros.toString(),
-            remainingMicros: rec.remainingMicros.toString(),
-          })
-        }
-      }
-      return { systemCode: 'lago', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       if (balances.delete(tenantId)) deletedCount += 1
       for (const [k, v] of [...creditIdem.entries()]) {
@@ -206,7 +174,8 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       if (balances.has(tenantId)) return true
       for (const v of creditIdem.values()) {
@@ -293,22 +262,13 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      if (quietHoursByTenant.has(tenantId)) records.push({ kind: 'quiet_hours', enabled: quietHoursByTenant.get(tenantId) })
-      for (const d of deliveriesByTenant.get(tenantId) ?? []) records.push({ kind: 'delivery', ...d })
-      return { systemCode: 'novu', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       if (quietHoursByTenant.delete(tenantId)) deletedCount += 1
       const list = deliveriesByTenant.get(tenantId)
@@ -326,7 +286,8 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       if (quietHoursByTenant.has(tenantId)) return true
       return (deliveriesByTenant.get(tenantId)?.length ?? 0) > 0
@@ -408,23 +369,13 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const c of conversations.values()) {
-        if (c.tenantId === tenantId) records.push({ kind: 'conversation', ...c, messageIds: [...c.messageIds] })
-      }
-      return { systemCode: 'chatwoot', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [cid, conv] of [...conversations.entries()]) {
         if (conv.tenantId === tenantId) {
@@ -445,7 +396,8 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const conv of conversations.values()) {
         if (conv.tenantId === tenantId) return true
@@ -453,9 +405,13 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return false
     },
 
-    async openConversation(input: { tenantId: string; channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'; buyerHandle: string; idempotencyKey: string }) {
+    async openConversation(input: {
+      tenantId: string
+      channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'
+      buyerHandle: string
+      idempotencyKey: string
+    }) {
       const tid = assertValidTenantId(input.tenantId)
-      orgs.assertActive(tid)
       if (!input.buyerHandle.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '会话创建参数不能为空')
       }
@@ -477,9 +433,14 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return { conversationId, deduplicated: false }
     },
 
-    async appendMessage(input: { tenantId: string; conversationId: string; sender: 'BUYER' | 'AI' | 'AGENT'; body: string; idempotencyKey: string }) {
+    async appendMessage(input: {
+      tenantId: string
+      conversationId: string
+      sender: 'BUYER' | 'AI' | 'AGENT'
+      body: string
+      idempotencyKey: string
+    }) {
       const tid = assertValidTenantId(input.tenantId)
-      orgs.assertActive(tid)
       const conv = conversations.get(input.conversationId)
       if (!conv) {
         throw new AppError('not_found', `会话不存在: ${input.conversationId}`)
@@ -487,6 +448,7 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       if (conv.tenantId !== tid) {
         throw new AppError('forbidden', '禁止跨租户向其他商户会话写入消息')
       }
+      orgs.assertActive(tid)
       const idemKey = `${tid}\0${input.conversationId}\0${input.idempotencyKey}`
       const existing = msgIdem.get(idemKey)
       if (existing) {
@@ -538,23 +500,13 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const run of runsById.values()) {
-        if (run.tenantId === tenantId) records.push({ kind: 'workflow_run', ...run })
-      }
-      return { systemCode: 'triggerdev', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [rid, run] of [...runsById.entries()]) {
         if (run.tenantId === tenantId) {
@@ -572,7 +524,8 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const run of runsById.values()) {
         if (run.tenantId === tenantId) return true
@@ -580,7 +533,13 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       return false
     },
 
-    async triggerTask(input: { tenantId: string; workflowKey: string; payload: Record<string, unknown>; requiresApproval?: boolean; idempotencyKey: string }) {
+    async triggerTask(input: {
+      tenantId: string
+      workflowKey: string
+      payload: Record<string, unknown>
+      requiresApproval?: boolean
+      idempotencyKey: string
+    }) {
       const tid = assertValidTenantId(input.tenantId)
       orgs.assertActive(tid)
       if (!input.workflowKey.trim() || !input.idempotencyKey.trim()) {
@@ -650,25 +609,13 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const bucket of eventsByTenantSite.values()) {
-        if (bucket.tenantId === tenantId) {
-          records.push({ kind: 'site_stats', siteId: bucket.siteId, pageViews: bucket.pageViews, uniqueVisitors: bucket.visitors.size })
-        }
-      }
-      return { systemCode: 'umami', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [key, bucket] of [...eventsByTenantSite.entries()]) {
         if (bucket.tenantId === tenantId) {
@@ -682,7 +629,8 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const bucket of eventsByTenantSite.values()) {
         if (bucket.tenantId === tenantId && bucket.pageViews > 0) return true
@@ -755,26 +703,13 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async resumeTenant(tenantId: string) {
-      orgs.resume(tenantId)
-    },
-
-    async exportTenantData(tenantId: string) {
-      const records: unknown[] = []
-      for (const v of promptIdem.values()) {
-        if (v.tenantId === tenantId) records.push({ kind: 'prompt_version', ...v })
-      }
-      for (const t of tracesById.values()) {
-        if (t.tenantId === tenantId) records.push({ kind: 'trace', ...t })
-      }
-      return { systemCode: 'langfuse', records }
-    },
-
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const prefix = `${tenantId}\0`
       for (const k of [...promptCounters.keys()]) {
@@ -798,7 +733,8 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const v of promptIdem.values()) {
         if (v.tenantId === tenantId) return true

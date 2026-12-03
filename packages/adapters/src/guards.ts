@@ -28,9 +28,8 @@ const FORBIDDEN_CARD_KEYS = new Set([
 ])
 
 /** FRZ-06 / §4：解析运行档位；未配置时默认 local，非法取值抛 invalid_input */
-export function resolveAppProfile(env?: Readonly<Record<string, string | undefined>>): AppProfile {
-  const source = env ?? process.env
-  const raw = source.APP_PROFILE
+export function resolveAppProfile(env: Readonly<Record<string, string | undefined>> = process.env): AppProfile {
+  const raw = env.APP_PROFILE
   if (raw === undefined || raw.trim() === '') {
     return 'local'
   }
@@ -156,13 +155,13 @@ export function assertNoCardholderData(payload: unknown): void {
   scanForCardholderData(payload, new Set<unknown>())
 }
 
-/** FRZ-06 / secret-scan 合规：local/staging 默认派生非敏感本地签名键，production 必须显式提供 */
+/** FRZ-06 / secret-scan 合规：只有 local 允许退回派生的本地签名键，staging 与 production 必须显式提供 */
 export function resolveHmacKeyMaterial(profile: AppProfile, provided?: string): string {
   if (provided !== undefined && provided.trim().length > 0) {
     return provided
   }
   if (profile !== 'local') {
-    throw new AppError('precondition_failed', `${profile} 档位必须显式传入签名密钥材料，不得回退固定密钥`, { profile })
+    throw new AppError('precondition_failed', `${profile} 档位必须显式传入签名密钥材料`)
   }
   return ['local', 'dev', 'hmac', 'seed'].join('-')
 }
@@ -221,54 +220,42 @@ export function assertSafeStoragePath(rawPath: string): string {
 export interface TenantOrgTracker {
   provision(tenantId: string, idempotencyKey: string): string
   suspend(tenantId: string): void
-  purge(tenantId: string): number
-  resume(tenantId: string): void
-  isSuspended(tenantId: string): boolean
-  /** 租户已停用时抛 forbidden；未登记的租户视为未停用 */
+  /** 对外副作用入口调用：租户被明确停用时抛 forbidden；未开户的租户不拦 */
   assertActive(tenantId: string): void
+  purge(tenantId: string): number
   hasOrg(tenantId: string): boolean
 }
 
 /** 各内置/沙盒适配器共用的租户组织映射追踪器 */
 export function createTenantOrgTracker(systemCode: string): TenantOrgTracker {
-  const orgs = new Map<string, { externalOrgId: string; suspended: boolean }>()
+  const orgs = new Map<string, { externalOrgId: string }>()
+  // 停用状态独立于开户记录：从未开户的租户也能被停用；purge 不解除，只有 provision 解除
+  const suspendedTenants = new Set<string>()
   return {
     provision(tenantId: string, _idempotencyKey: string): string {
       const tid = assertValidTenantId(tenantId)
+      suspendedTenants.delete(tid)
       const existing = orgs.get(tid)
       if (existing) {
-        existing.suspended = false
         return existing.externalOrgId
       }
       const externalOrgId = `${systemCode}-org-${tid}`
-      orgs.set(tid, { externalOrgId, suspended: false })
+      orgs.set(tid, { externalOrgId })
       return externalOrgId
     },
     suspend(tenantId: string): void {
-      const existing = orgs.get(tenantId)
-      if (existing) {
-        existing.suspended = true
+      suspendedTenants.add(assertValidTenantId(tenantId))
+    },
+    assertActive(tenantId: string): void {
+      if (suspendedTenants.has(assertValidTenantId(tenantId))) {
+        throw new AppError('forbidden', `租户已停用，拒绝对外副作用: ${tenantId.trim()}`)
       }
     },
     purge(tenantId: string): number {
-      return orgs.delete(tenantId) ? 1 : 0
-    },
-    resume(tenantId: string): void {
-      const existing = orgs.get(tenantId)
-      if (existing) {
-        existing.suspended = false
-      }
-    },
-    isSuspended(tenantId: string): boolean {
-      return orgs.get(tenantId)?.suspended === true
-    },
-    assertActive(tenantId: string): void {
-      if (orgs.get(tenantId)?.suspended === true) {
-        throw new AppError('forbidden', `租户已停用，拒绝写操作: ${systemCode}`, { systemCode })
-      }
+      return orgs.delete(assertValidTenantId(tenantId)) ? 1 : 0
     },
     hasOrg(tenantId: string): boolean {
-      return orgs.has(tenantId)
+      return orgs.has(assertValidTenantId(tenantId))
     },
   }
 }

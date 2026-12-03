@@ -86,7 +86,9 @@ export interface TenantStorageAndMediaGateway {
     readonly ttlSec?: number
   }): Promise<PresignedDownloadGrant>
 
-  verifyAndReadByPresignedDownload(url: string): Promise<{ readonly body: Uint8Array; readonly contentType: string }>
+  verifyAndReadByPresignedDownload(
+    url: string,
+  ): Promise<{ readonly body: Uint8Array; readonly contentType: string; readonly headers: Readonly<Record<string, string>> }>
 
   /** 图像二进制 EXIF/GPS/文本隐私元数据无损剥离（JPEG APP1/APP13/COM 与 PNG eXIf/tEXt/iTXt/zTXt） */
   scrubImagePrivacyMetadata(

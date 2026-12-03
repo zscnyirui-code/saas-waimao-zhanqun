@@ -1,7 +1,6 @@
 // J5-08 / J5-09 / CH-5：跨系统租户开户、停用与级联删除编排器。
 // 任一系统 purge 失败时不中断其余系统，记录失败并返回 completed: false，支持幂等重跑补齐并留存删除证明。
 
-import { AppError } from '@platform/core'
 import { sha256Hex } from './guards.ts'
 import type { ExternalTenantMapping, ProvisionOrchestrator, TenantSystemLifecycle } from './types.ts'
 
@@ -85,35 +84,6 @@ export function createProvisionOrchestrator(): ProvisionOrchestrator {
           })
         }
       }
-    },
-
-    async resumeAll(tenantId: string): Promise<void> {
-      const tenantMap = mappingsByTenant.get(tenantId)
-      for (const sys of systems.values()) {
-        if (!sys.resumeTenant) {
-          throw new AppError('precondition_failed', `${sys.systemCode} 未实现 resumeTenant（J5-08）`, { systemCode: sys.systemCode })
-        }
-        await sys.resumeTenant(tenantId)
-        const existing = tenantMap?.get(sys.systemCode)
-        if (existing && existing.status === 'SUSPENDED') {
-          tenantMap?.set(sys.systemCode, {
-            ...existing,
-            status: 'ACTIVE',
-            updatedAtIso: new Date().toISOString(),
-          })
-        }
-      }
-    },
-
-    async exportAll(tenantId: string) {
-      const out: { systemCode: string; records: readonly unknown[] }[] = []
-      for (const sys of systems.values()) {
-        if (!sys.exportTenantData) {
-          throw new AppError('precondition_failed', `${sys.systemCode} 未实现 exportTenantData（J5-09）`, { systemCode: sys.systemCode })
-        }
-        out.push(await sys.exportTenantData(tenantId))
-      }
-      return { tenantId, systems: out }
     },
 
     async purgeAll(tenantId: string): Promise<{

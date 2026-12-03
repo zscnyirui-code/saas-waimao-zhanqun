@@ -22,13 +22,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "XR-ENG-10",
-    "XR-FRZ-06",
-    "XR-FRZ-07",
-    "XR-M-I6",
-    "XR-M-J3",
-    "XR-M-J4",
-    "XR-M-J5"
+    "FRZ-09"
   ],
   "env": {
     "arch": "arm64",
@@ -51,8 +45,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "becf588ecdef7317353c3832b5b3b6cdaa7d812b",
-    "branch": "claude/project-thread-mt6ura",
+    "base_head": "91c627d07cd68005ea5fec4912553dec15a182ba",
+    "branch": "claude/frz-09-residential-agent",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -67,59 +61,107 @@
         "status": "M"
       },
       {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/app/actions.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/app/api/health/route.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/app/login/actions.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/app/page.tsx",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/components/app-shell.tsx",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/server/auth.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/tests/health.test.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/cli.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/storefront-worker/src/serve.ts",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/evidence/frz-09/browser-L01-login-desktop-1440.png",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/evidence/frz-09/browser-L01-login-mobile-390.png",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/evidence/frz-09/browser-M01-home-mobile-390.png",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/evidence/frz-09/browser-home-en-desktop-1440.png",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/evidence/frz-09/browser-home-en-mobile-390.png",
+        "status": "M"
+      },
+      {
+        "path": "packages/i18n/messages/en.json",
+        "status": "M"
+      },
+      {
+        "path": "packages/i18n/messages/zh-CN.json",
+        "status": "M"
+      },
+      {
         "path": ".eng/evidence/TR-000153.log",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000154.log",
+        "path": ".eng/test-locks/locks-frz09-health-tests.json",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000155.log",
+        "path": "apps/admin/src/server/profile.ts",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000156.log",
+        "path": "apps/admin/tests/frz09-health-pglite.test.ts",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000157.log",
+        "path": "docs/engineering/evidence/frz-09/README.md",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000158.log",
+        "path": "docs/engineering/evidence/frz-09/figma-D01b-empty-desktop-1440.png",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000159.log",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/ENG-10-cross-review.md",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/FRZ-06-cross-review.md",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/FRZ-07-cross-review.md",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/M-I6-cross-review.md",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/M-J3-cross-review.md",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/M-J4-cross-review.md",
-        "status": "??"
-      },
-      {
-        "path": "docs/engineering/reviews/M-J5-cross-review.md",
+        "path": "docs/engineering/evidence/frz-09/figma-M01b-empty-mobile-390.png",
         "status": "??"
       }
     ],
@@ -133,15 +175,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-mt6ura",
-        "head": "becf588ecdef7317353c3832b5b3b6cdaa7d812b",
+        "branch": "claude/frz-09-residential-agent",
+        "head": "91c627d07cd68005ea5fec4912553dec15a182ba",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000243",
-  "note": "XR-FRZ-06/M-J3/M-J4/M-J5/M-I6/FRZ-07/ENG-10 交叉评审完成，均 CHANGES_REQUESTED，原任务重开，登记 FIX-*",
+  "note": "feat(FRZ-09): 应用骨架——后台本机登录与空首页、官网与运营台骨架、买家站点与渲染器本机启动；健康检查改 app_auth 探库",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -151,25 +193,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
-      "FIX-FRZ-06",
-      "FIX-M-J3",
-      "FIX-M-J4",
-      "FIX-M-J5",
-      "FRZ-09",
+      "M-A1",
       "XR-ENG-05",
       "XR-ENG-17",
+      "XR-FRZ-06",
+      "XR-FRZ-09",
+      "XR-M-J3",
+      "XR-M-J4",
+      "XR-M-J5",
       "ENG-16",
-      "FIX-M-I6",
-      "FIX-ENG-10"
+      "M-I7"
     ]
   },
-  "saved_at": "2026-12-02T22:45:42.672Z",
+  "saved_at": "2026-12-02T22:56:48.643Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
-  "sha256": "835d79a3799330abeb7396a013ba5df4ba87407b6372453184522614f0080012",
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "bbca2d45ecb13525e2382e7b7e13aa458699b34452de72d882515a32d0ef9ac1",
   "task": null,
   "tasks": {
     "blocked": [
@@ -187,60 +229,23 @@
     "counts": {
       "blocked": 2,
       "completed": 61,
-      "in_progress": 7,
-      "passed": 9,
-      "pending": 61,
-      "ready": 11
+      "passed": 10,
+      "pending": 59,
+      "ready": 13
     },
-    "in_progress": [
-      {
-        "claimed_by": "claude",
-        "id": "ENG-10",
-        "title": "Figma 项目文件、设计令牌与状态登记"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FRZ-06",
-        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FRZ-07",
-        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "M-I6",
-        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "M-J3",
-        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "M-J4",
-        "title": "模块 J4 环境与发布（R1，0 个功能点）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "M-J5",
-        "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）"
-      }
-    ],
+    "in_progress": [],
     "interrupted": [],
     "next": [
-      "FIX-FRZ-06",
-      "FIX-M-J3",
-      "FIX-M-J4",
-      "FIX-M-J5",
-      "FRZ-09",
+      "M-A1",
       "XR-ENG-05",
       "XR-ENG-17",
+      "XR-FRZ-06",
+      "XR-FRZ-09",
+      "XR-M-J3",
+      "XR-M-J4",
+      "XR-M-J5",
       "ENG-16",
-      "FIX-M-I6",
-      "FIX-ENG-10"
+      "M-I7"
     ]
   },
   "tests": {
@@ -272,46 +277,10 @@
     ],
     "last": [
       {
-        "id": "TR-000159",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-ENG-10"
-      },
-      {
-        "id": "TR-000158",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-FRZ-07"
-      },
-      {
-        "id": "TR-000157",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-M-I6"
-      },
-      {
-        "id": "TR-000156",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-M-J5"
-      },
-      {
-        "id": "TR-000155",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-M-J4"
-      },
-      {
-        "id": "TR-000154",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-M-J3"
-      },
-      {
         "id": "TR-000153",
         "result": "pass",
-        "suite": "review",
-        "task": "XR-FRZ-06"
+        "suite": "frz09-apps",
+        "task": "FRZ-09"
       },
       {
         "id": "TR-000152",
@@ -330,6 +299,42 @@
         "result": "pass",
         "suite": "migration-auditor",
         "task": "M-J4"
+      },
+      {
+        "id": "TR-000149",
+        "result": "pass",
+        "suite": "drill-stack",
+        "task": "ENG-05"
+      },
+      {
+        "id": "TR-000148",
+        "result": "pass",
+        "suite": "launch-readiness",
+        "task": "M-J3"
+      },
+      {
+        "id": "TR-000147",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "M-I6"
+      },
+      {
+        "id": "TR-000146",
+        "result": "pass",
+        "suite": "oss-governance",
+        "task": "M-J5"
+      },
+      {
+        "id": "TR-000145",
+        "result": "pass",
+        "suite": "adapters",
+        "task": "FRZ-06"
+      },
+      {
+        "id": "TR-000144",
+        "result": "pass",
+        "suite": "adapters",
+        "task": "FRZ-06"
       }
     ]
   },

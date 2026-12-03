@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { byPriority, checkpointSave, checkpointVerify, cpWipRef, latestCheckpointId, readServices } from './checkpoint.mjs'
 import { gitSummary } from './git.mjs'
-import { envCheckOf, figmaSummary, sha256OfSource } from './records.mjs'
+import { envCheckOf, figmaSummary } from './records.mjs'
 import { ACTIVE } from './reducer.mjs'
 import { loadState, mutate, readEvents, readProject } from './store.mjs'
 import { isOwnSessionLock, lockIsLive, readLock, removeLockOf, renewSessionLocks } from './tasks.mjs'
@@ -38,7 +38,7 @@ export function recover(ctx, o = {}) {
     git: null, interrupted: [], active_foreign: [], active_own: [], audit: { ok: true, problems: [] },
     checkpoint: { latest: null, ok: true, problems: [], drift: null },
     env: { diffs: [], missing: [] }, services: { fresh: false, services: [] }, db: {},
-    figma: { files: [], counts: {}, reverify_required: true, token_drift: [], token_unhashed: [] }, blockers: { open: [] }, queue: { ready: [], resumable: [] }, next_actions: [],
+    figma: { files: [], counts: {}, reverify_required: true }, blockers: { open: [] }, queue: { ready: [], resumable: [] }, next_actions: [],
   }
   let fatal = null
   try {
@@ -160,15 +160,7 @@ function runSteps(ctx, o, report, dry) {
   report.services = { fresh: svc.fresh, services: svc.services }
   report.db = state.db || {}
   const fg = figmaSummary(state)
-  const token_drift = []
-  const token_unhashed = []
-  for (const ts of fg.token_sets) {
-    if (typeof ts.source !== 'string' || !ts.source) continue
-    if (!ts.source_sha256) { token_unhashed.push(ts.id); continue }
-    const actual = sha256OfSource(ctx.root, ts.source)
-    if (actual !== ts.source_sha256) token_drift.push({ id: ts.id, source: ts.source, recorded: ts.source_sha256, actual })
-  }
-  report.figma = { files: fg.files, counts: fg.counts, reverify_required: true, token_drift, token_unhashed }
+  report.figma = { files: fg.files, counts: fg.counts, reverify_required: true }
   report.blockers = { open: Object.values(state.blockers).filter((b) => b.status === 'open').map((b) => ({ id: b.id, title: b.title, kind: b.kind })) }
 
   // 10. 队列与下一步
@@ -192,8 +184,6 @@ function runSteps(ctx, o, report, dry) {
   if (report.env.diffs.length) na.push(`工具版本与上次记录不同（${report.env.diffs.map((d) => d.tool).join('、')}）：确认无碍后重新 env snapshot`)
   if (!report.services.fresh) na.push('开发服务栈没有心跳：需要数据库或页面时，用 Preview 启动 stack')
   if (fg.files.length) na.push('接着做设计之前，先按 figma-state-recovery 技能回到真实的 Figma 核对')
-  for (const d of token_drift) na.push(`Figma 令牌集 ${d.id} 的源文件 ${d.source} 与登记哈希不一致：核对后重新 figma upsert`)
-  if (token_unhashed.length) na.push(`Figma 令牌集 ${token_unhashed.join('、')} 未登记源文件哈希：重新 figma upsert 补登`)
   if (report.blockers.open.length) na.push(`有 ${report.blockers.open.length} 个未解决的阻塞项等所有者处理，见 BLOCKERS.md`)
   const nextTask = report.queue.resumable[0] || report.queue.ready[0]
   na.push(nextTask ? `继续任务 ${nextTask.id}「${nextTask.title}」（${nextTask.status}）：按 task-continuation 技能` : tasks.length ? '没有可执行的任务：全部完成，或都被阻塞（看 BLOCKERS.md）' : '任务表为空：先导入任务')
