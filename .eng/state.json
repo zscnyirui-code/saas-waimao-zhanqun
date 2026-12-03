@@ -3740,13 +3740,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000276": {
+      "commit_requested": true,
+      "id": "CP-000276",
+      "note": "FIX-M-J3-B 通过（TR-000219），登记 XR-FIX-M-J3-B、FIX-M-J3-C",
+      "saved_at": "2026-12-03T11:34:05.724Z",
+      "seq": 3764,
+      "sha256": "3bdccd5853c38c59239ea4658d935a76a8df63d41436e489a1c9ab85072bba5d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 276,
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "0b2aae6aaf1cf6fb1f77006f470225992ecc1b92b68076ab274f79e4fa14baee",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3764,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23074,20 +23086,47 @@
     },
     "FIX-M-J3-B": {
       "accept": "高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T10:58:33.674Z",
       "deps": [
         "XR-FIX-M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "FIX-M-J3-B",
+      "in_progress_since": "2026-12-03T11:32:56.417Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-0zpn2c-j3b",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "证据 TR-000219；两轮非实现方锁定测试 locks-fix-m-j3-b*.json。修：guards 注入规则收紧（正常外贸文本误报 0/48 与 24 条议价句 0 误报，内置 96 条检出 90）；hidden_markup_payload 改线性预扫描消除 ReDoS（200K 对抗输入 <30ms，原 20KB 约 12s，生产可达入站消息与上传解析）；独立站聊天正常议价走留资不再转人工；模型评估默认路径标 unverified、报告写未接模型；注入门禁加误报率与留出检出率，默认语料标 implementer-authored。余项拆 FIX-M-J3-C：默认路径 modelEvalPassed 仍为 true（锁定 m-j3 第 6 条要求，改需所有者 agents:manual）；独立留出语料须由非实现方编写；正则对改写攻击泛化差（预审自写 22 条改写攻击检出 0/22），需接模型分类器。",
+          "ts": "2026-12-03T11:34:04.648Z"
+        }
+      ],
+      "passed_at": "2026-12-03T11:34:04.990Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:34:04.990Z"
+    },
+    "FIX-M-J3-C": {
+      "attempts": 0,
+      "created_at": "2026-12-03T11:34:05.316Z",
+      "deps": [
+        "FIX-M-J3-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J3-C",
       "kind": "fix",
       "notes": [],
-      "priority": "P0",
+      "priority": "P1",
       "status": "ready",
-      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:58:33.674Z"
+      "title": "FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:34:05.316Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
@@ -27808,6 +27847,22 @@
       "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
       "updated_at": "2026-12-03T10:58:34.800Z"
     },
+    "XR-FIX-M-J3-B": {
+      "attempts": 0,
+      "created_at": "2026-12-03T11:34:05.152Z",
+      "deps": [
+        "FIX-M-J3-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J3-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J3-B 注入规则误报与 ReDoS、聊天议价留资、模型评估未验证标注、注入门禁误报率（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T11:34:05.152Z"
+    },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -31638,6 +31693,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/guards --filter @platform/launch-readiness --filter @platform/ai-gateway --filter @platform/crm-inquiries --filter @platform/webhooks-and-channels --filter ./apps/parser run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 53698,
+      "exit_code": 0,
+      "git_head": "e78daf338e0580a00e46c12268bfc2015ec9ea2d",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T11:33:50.358Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:32:56.594Z",
+      "suite": "fix-m-j3-b",
+      "task": "FIX-M-J3-B",
       "worktree": "."
     }
   }
