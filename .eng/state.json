@@ -3740,13 +3740,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000301": {
+      "commit_requested": true,
+      "id": "CP-000301",
+      "note": "FU-ENG-17-DOCS passed，待交叉评审",
+      "saved_at": "2026-12-03T13:21:04.298Z",
+      "seq": 3763,
+      "sha256": "16a02361e1b222a8198230f20a210cac71bfb2635c521a0e305bc901fe594853",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 301,
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "f681743c5f75c9c5d1e265bb2d33f00674a7a04f0c493d67f74b548bd82246a4",
+  "head": "e088d836d160d1ac998d84ca149c5fb509e3341e38caa7c4ebe1e9b50576d416",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3757,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23810,21 +23822,30 @@
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
       "attempts": 1,
-      "claimed_by": "claude-du7ewm-s",
       "created_at": "2026-12-03T08:53:09.876Z",
       "deps": [
         "XR-ENG-17"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "FU-ENG-17-DOCS",
       "in_progress_since": "2026-12-03T13:15:08.012Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm-s",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "fu-eng-17-docs 14/14、pnpm test:eng 全绿；仅文档与注释改动，行为不变。PR #71 动 tools/，需所有者贴 agents:manual。",
+          "ts": "2026-12-03T13:20:57.830Z"
+        }
+      ],
+      "passed_at": "2026-12-03T13:20:57.681Z",
       "priority": "P3",
-      "status": "in_progress",
+      "status": "passed",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
-      "updated_at": "2026-12-03T13:15:08.012Z"
+      "updated_at": "2026-12-03T13:20:57.830Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -28033,6 +28054,23 @@
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T09:15:03.224Z"
     },
+    "XR-FU-ENG-17-DOCS": {
+      "accept": "按 cross-review 模板评审并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T13:20:57.971Z",
+      "deps": [
+        "FU-ENG-17-DOCS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-ENG-17-DOCS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FU-ENG-17-DOCS（实现分支 claude/project-thread-du7ewm-s）",
+      "updated_at": "2026-12-03T13:20:57.971Z"
+    },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
       "attempts": 0,
@@ -31640,6 +31678,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"node --test tools/eng/tests/fu-eng-17-docs.test.mjs\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 157,
+      "exit_code": 0,
+      "git_head": "f87bf3da9a3e2343ceb395c3732c1353cc7269c4",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T13:20:57.379Z",
+      "result": "pass",
+      "started_at": "2026-12-03T13:20:57.172Z",
+      "suite": "eng",
+      "task": "FU-ENG-17-DOCS",
       "worktree": "."
     }
   }
