@@ -39,7 +39,7 @@
 
 - 一切工程记录经 `node tools/eng/cli.mjs` 并带 `--actor claude`；测试锁定清单写在 `.eng/test-locks/`（随检查点入库）。只认领 `eng next` 列出的任务，确需新任务先 `task add` 登记依赖。
 - **领取防撞车（ENG-18）**：`task claim` 会先在远端 `eng-claims` 分支原子登记，`eng next` 会去掉别的分支已领取或已开 PR 的任务。报 `claimed_elsewhere` 就换任务；报 `claims_unreachable` 先重试，不要随手加 `--no-remote-claim`。领到后立刻提交、推送并开标题含 `[<任务ID>]` 的草稿 PR；放弃时 `task release`。规则见 `docs/engineering/ENG-STATE-SPEC.md` §5.1。
-- **交叉评审（J2-04、J2-07）**：流程里的“独立审查”可以先由同家族独立子代理做，但只算预审。实现者随即登记 `XR-<任务>` 评审任务（`--kind review`，标题写明实现方），由另一个模型（Gemini 或 Codex）认领，按 `docs/engineering/templates/cross-review.md` 写进 `docs/engineering/reviews/<任务>-cross-review.md` 并经 `node tools/eng/collab.mjs verify-review`。交叉评审通过前原任务停在 `passed`、不标 `completed`；有高、中级发现就重开原任务。Claude Code 里调不到别的模型，所以只登记、不跳过。
+- **交叉评审（J2-04、J2-07；ENG-19 起 Claude 互评）**：流程里的“独立审查”先由独立子代理做，只算预审。实现者随即登记 `XR-<任务>` 评审任务（`--kind review`，标题写明实现分支），由**另一个会话**领取：可以是另一个 Claude 云端会话，也可以是 Gemini 或 Codex，唯一的硬条件是评审分支不是实现分支（`agents-policy` 按 `eng-claims` 和实现 PR 核对；评审报告只能放在标题含 `[XR-<任务>]` 的评审 PR 里，实现 PR 不能带）。评审按 `docs/engineering/templates/cross-review.md` 写进 `docs/engineering/reviews/<任务>-cross-review.md` 并经 `node tools/eng/collab.mjs verify-review`；“实现作者”“评审作者”写成 `claude.<分支后缀>` 以示区分。实现 PR 不等评审就可以合并；交叉评审通过前原任务停在 `passed`、不标 `completed`；有高、中级发现就重开原任务。自己实现的任务，自己的会话只登记、不评审。
 
 - 没有通过真实测试的功能不许标 `passed`；假实现（沙盒适配器）不许写成“真实集成”。
 - 不许为了让测试通过而删掉业务校验、安全控制或租户隔离。
@@ -57,8 +57,8 @@
 
 ## 5. 开发环境：云端会话，走分支加 PR（所有者 2026-12-02 指示，已不在本机开发）
 
-- **提交方式**：每个会话在自己的工作分支上提交并 `git push -u origin <分支>`，然后向 `main` 开 PR，由所有者批准后合并。不直接推 `main`，不 force push（分支的 PR 已合并、按最新 `main` 重开同名分支时除外）。原来本机的 LaunchAgent 自动推送（`tools/dev/autopush.sh`）、SSH 部署密钥和钥匙串里的 `gh` 令牌都不再使用。
-- **PR 门禁**：`claude/` 开头的分支会被 `agents-policy` 当作流水线分支，人工发起的 PR 需要所有者贴 `agents:manual` 标签才能通过，Agent 不自己贴。`.github/`、`.claude/`、`tools/`、`CLAUDE.md`、`AGENTS.md` 等路径的改动按 `.github/CODEOWNERS` 由所有者批准。
+- **提交方式**：每个会话在自己的工作分支上提交并 `git push -u origin <分支>`，然后向 `main` 开 PR，检查全绿后自己合并（改了受保护路径的 PR 等所有者贴 `agents:manual`，见下一条）。不直接推 `main`，不 force push（分支的 PR 已合并、按最新 `main` 重开同名分支时除外）。原来本机的 LaunchAgent 自动推送（`tools/dev/autopush.sh`）、SSH 部署密钥和钥匙串里的 `gh` 令牌都不再使用。
+- **PR 门禁（领取即授权，ENG-19）**：`claude/` 分支的 PR 标题写 `[<任务ID>]`，每个编号都要由本分支在 `eng-claims` 上领取（`task claim`），开 PR 的账号对仓库有写权限，`agents-policy` 就放行；它和 `agents-ci` 全绿后由开 PR 的会话自己合并（带上检查过的 head 提交，合并前看一眼有没有开着的 `agents:stop` Issue），不需要所有者批准，也不需要 `agents-auto` 标记或名单登记。只有受保护路径要所有者贴 `agents:manual`（Agent 不自己贴；标签只认贴在当前 head 上的，贴完再推提交要重贴）：`.github/`、`tools/`、根目录的 `package.json`、`.claude/`、`.agents/`、`.gemini/`、`.codex/`、`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`、`.mcp.json`、`.gitattributes`、`.gitmodules`、`.env*`、`infra/deploy/`、`infra/environments/`（规则、工具、部署三类）（与 `.github/CODEOWNERS` 一致）；任务不需要就别碰它们，必须改时单独开 PR，免得卡住其余改动。锁定的测试和已有的锁定清单谁都不能改。规格见 `docs/engineering/AGENTS-ON-GITHUB.md` 3.16。
 - **检查点**：`checkpoint save --commit` 照常在工作分支上提交，随分支一起推送并进 PR。`.claude/settings.json` 的 Stop / PreCompact 钩子会自动保存检查点，提交前先看 `git status`。
 - **容器是临时的**：每次从仓库全新克隆，没推送的提交和未入库的文件会随容器回收丢失，所以完成一个工作单元就提交并推送。全新克隆后先 `pnpm install --frozen-lockfile`，再 `mkdir -p .eng/runtime`（不入库，缺了 `pnpm test:eng` 会有用例失败）。
 - **数据库**：云端容器以 root 运行、没有 Docker，起不了真实 PostgreSQL 18 和 `stack`，测试一律用进程内的 PGlite（`TEST_DB=pglite`，默认）。需要真库或九个自托管容器的验证（`--real`、`drill-stack`）在所有者的云主机上做，没做就如实写“未在真库验证”，不标 `verified`。

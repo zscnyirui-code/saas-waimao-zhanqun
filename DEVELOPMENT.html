@@ -38,6 +38,12 @@
       <p><strong>证据：</strong><code>TR-000183</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-19 领取即授权，多个云端 Claude 自动开 PR、自动合并</h3>
+      <p><strong>为什么：</strong>所有者指示开发全部用 Claude，多位成员的云端会话各自领任务、开 PR，人工尽量不介入。原规则要逐人登记名单、贴 <code>agents:manual</code>、CODEOWNERS 全量批准、交叉评审等 Codex 或 Gemini，处处卡人。</p>
+      <p><strong>做了什么：</strong><code>agents-policy</code> 改为按 <code>eng-claims</code> 领取记录放行（规格 AGENTS-ON-GITHUB 3.16，<code>tools/eng/github/plan.mjs</code> 的 <code>claimedPrProblems</code>）：PR 标题写 <code>[任务编号]</code>、每个编号由本分支领取、开 PR 的账号有写权限即可，检查全绿后会话自己合并。只有“规则、工具、部署”三类受保护路径要所有者贴标签（标签只认贴在当前 head 上的）。交叉评审可由另一个 Claude 分支做，评审报告只能出现在评审 PR 里。CODEOWNERS 去掉全量批准，CLAUDE.md、AGENTS.md、成员接入文档同步；<code>deploy.sh</code> 校验 pnpm 版本串。</p>
+      <p><strong>证据：</strong>独立测试作者写的 87 条验收用例并锁定，独立安全预审的 2 个高级、3 个中级发现已修。<strong>未验证</strong>：新策略检查要合并进 main 后才生效，没有在真实 PR 上跑过（Actions 默认令牌读协作者权限与 activity 接口未实测）；交叉评审 XR-ENG-19 待另一个会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-18 跨分支领取锁，防止多个 Agent 重复领取同一任务</h3>
       <p><strong>为什么：</strong>各工作分支的 <code>.eng/</code> 合并前互相看不到，多个 Claude 线领了同一个任务（PR #31 与 #35 撞车）。</p>
       <p><strong>做了什么：</strong>远端新增 <code>eng-claims</code> 分支记录领取（<code>tools/eng/lib/claims.mjs</code>）。<code>task claim</code> 先在它上面做快进推送，同时推只有一个成功，失败方报 <code>claimed_elsewhere</code>；<code>next</code> 去掉别的分支已领取或已开 PR 的任务；领取 6 小时无心跳过期，<code>checkpoint save</code> 顺带续期，<code>task release</code> 撤销。规格 ENG-STATE-SPEC §5.1，AGENTS.md、CLAUDE.md、task-continuation 技能同步“领到即开 <code>[任务ID]</code> 草稿 PR”。<code>tools/eng/github</code> 与本机 conductor 不走远端领取。独立预审发现同名 Agent 跨分支可改写领取，已改为只按分支判定。</p>

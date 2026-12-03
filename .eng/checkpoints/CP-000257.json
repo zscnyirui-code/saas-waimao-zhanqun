@@ -24,9 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-B",
-    "FIX-M-J5-D",
-    "FU-M-J4-BOOT"
+    "ENG-19"
   ],
   "env": {
     "arch": "arm64",
@@ -49,8 +47,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "8ba82fca3fc6ac689a973d85ad1dd7280ddfc8c6",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "ac71d08cb69fc67e8cc70e04a4c68c0deb2ce1d8",
+    "branch": "claude/project-thread-mgyoit",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -58,10 +56,6 @@
       },
       {
         "path": ".eng/state.json",
-        "status": "M"
-      },
-      {
-        "path": "DEVELOPMENT.html",
         "status": "M"
       },
       {
@@ -75,43 +69,27 @@
       {
         "path": "TASKS.md",
         "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000181.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000182.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000183.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000184.log",
-        "status": "??"
       }
     ],
     "commit_requested": true,
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000258",
+    "tag": "cp/CP-000257",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "8ba82fca3fc6ac689a973d85ad1dd7280ddfc8c6",
+        "branch": "claude/project-thread-mgyoit",
+        "head": "ac71d08cb69fc67e8cc70e04a4c68c0deb2ce1d8",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000258",
-  "note": "合并 main（#36、#37）后重新登记：FIX-M-J5-B（TR-000181）、FIX-M-J5-D（TR-000182）、FU-M-J4-BOOT（TR-000183）通过；撤回与 PR #38 重复的 FIX-M-J5-C 后重跑 TR-000184；登记 XR-FIX-M-J5-B、XR-FIX-M-J5-D、XR-FU-M-J4-BOOT、FIX-M-J5-E",
+  "id": "CP-000257",
+  "note": "ENG-19 标为 passed（TR-000181）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -126,20 +104,20 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
-      "FIX-M-J5-E",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT",
       "XR-ENG-16",
       "XR-ENG-18",
-      "XR-FIX-M-I6",
-      "XR-FIX-M-J3"
+      "XR-ENG-19"
     ]
   },
-  "saved_at": "2026-12-03T07:55:53.034Z",
+  "saved_at": "2026-12-03T08:00:31.946Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "6ac56ebc67aae0120de66961de408c2c573b30c892f8b64b4ee774e4fe13bbda",
+  "session": "b5cc60ce-f489-5d61-a91f-ec25efc0d8e4",
+  "sha256": "2d3e1803e9f2fc6fab101c1bcbb358042e54bcaf041c0b37fd3e5ba42df64016",
   "task": null,
   "tasks": {
     "blocked": [
@@ -188,9 +166,9 @@
       "blocked": 8,
       "completed": 66,
       "in_progress": 1,
-      "passed": 18,
+      "passed": 16,
       "pending": 61,
-      "ready": 19
+      "ready": 18
     },
     "in_progress": [
       {
@@ -206,11 +184,11 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
-      "FIX-M-J5-E",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT",
       "XR-ENG-16",
       "XR-ENG-18",
-      "XR-FIX-M-I6",
-      "XR-FIX-M-J3"
+      "XR-ENG-19"
     ]
   },
   "tests": {
@@ -242,28 +220,10 @@
     ],
     "last": [
       {
-        "id": "TR-000184",
-        "result": "pass",
-        "suite": "fix-m-j5-bd-after-revert",
-        "task": "FIX-M-J5-D"
-      },
-      {
-        "id": "TR-000183",
-        "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
-      },
-      {
-        "id": "TR-000182",
-        "result": "pass",
-        "suite": "fix-m-j5-d-retention",
-        "task": "FIX-M-J5-D"
-      },
-      {
         "id": "TR-000181",
         "result": "pass",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
+        "suite": "eng19-acceptance",
+        "task": "ENG-19"
       },
       {
         "id": "TR-000180",
@@ -300,6 +260,24 @@
         "result": "pass",
         "suite": "unit",
         "task": "FIX-ENG-10"
+      },
+      {
+        "id": "TR-000174",
+        "result": "pass",
+        "suite": "review",
+        "task": "XR-ENG-10"
+      },
+      {
+        "id": "TR-000173",
+        "result": "pass",
+        "suite": "review",
+        "task": "XR-FRZ-07"
+      },
+      {
+        "id": "TR-000172",
+        "result": "pass",
+        "suite": "parser",
+        "task": "FIX-M-I6-B"
       }
     ]
   },
