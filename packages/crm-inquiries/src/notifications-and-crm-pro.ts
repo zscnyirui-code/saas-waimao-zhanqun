@@ -111,6 +111,8 @@ export interface NotificationsAndCrmProDeps {
   readonly signingSecret?: string
   readonly channelSender?: (channel: NotificationChannelKind, recipient: string, payload: string) => Promise<{ readonly ok: boolean }>
   readonly outboundWebhookSender?: (url: string, bodyJson: string, signatureHeader: string) => Promise<{ readonly status: number }>
+  /** 投递前解析商户 Webhook 主机并复核公网（可注入；不注入就不做 DNS，只做静态检查） */
+  readonly resolveWebhookHostIps?: (hostname: string) => Promise<readonly string[]>
   readonly now?: () => Date
 }
 
