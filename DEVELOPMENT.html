@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FIX-M-J5-G 租户停用与重放删除的低级余项</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-J5-F 评审发现：停用卡住超租约后被新恢复取代仍会把商户重新停住；先后判断用事务开始时间，可能被取锁顺序倒置绕过；补停失败与重放删除的补删没有留痕。</p>
+      <p><strong>做了什么：</strong>步骤先后改按取锁时刻；停用在调外部前和写结果前检查之后有无成功恢复，有则作废；补停失败写审计并在返回值里标出；重放删除的复核补删写步骤和审计。预审发现“开户也会作废停用”已改为只认恢复，并补第二轮锁定测试。余低登记 FU-M-J5-G-TAIL。</p>
+      <p><strong>证据：</strong>TR-000221（oss-governance 153/153）。<strong>未验证</strong>：未在真库验证（PGlite 串行，咨询锁并发交错测不到）；待 XR-FIX-M-J5-G。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：XR-FIX-M-J5-F 交叉评审通过</h3>
       <p><strong>为什么：</strong>FIX-M-J5-F（停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核）需由非实现会话交叉评审后才能完成。</p>
       <p><strong>做了什么：</strong>另一会话逐条复核 N1、N2、N3，均失败关闭；结论 APPROVED，FIX-M-J5-F 标完成。低级 7 条，其中 A、B、C、F 登记 FIX-M-J5-G。</p>
