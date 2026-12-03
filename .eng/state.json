@@ -3746,7 +3746,7 @@
     "B": 18,
     "BK": 7,
     "CP": 275,
-    "TR": 218
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "e2a3bbe50e16f45aca19f723a7b06831d4447dae282b9e842ead8f52b88da2bd",
+  "head": "4ee4af3fb733ec0315f8ff8fd3a2ca3d839d7f95e5d555cb6eb8240fd548c5f0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3757,
+  "seq": 3758,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22590,7 +22590,9 @@
       "deps": [
         "XR-ENG-18"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "FIX-ENG-18",
       "in_progress_since": "2026-12-03T12:37:01.609Z",
@@ -31640,6 +31642,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"pnpm test:eng && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-ENG-18.json\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 134092,
+      "exit_code": 0,
+      "git_head": "d2def2f72d379dc61a1a5a8a583b55814403d299",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T12:47:54.032Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:45:39.886Z",
+      "suite": "fix-eng-18",
+      "task": "FIX-ENG-18",
       "worktree": "."
     }
   }
