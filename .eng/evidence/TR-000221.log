@@ -1,0 +1,22 @@
+
+ RUN  v5.1.0 /workspace/wt-m/packages/growth-ops
+
+
+ Test Files  20 passed (20)
+      Tests  739 passed (739)
+   Start at  12:28:51
+   Duration  6.08s (tests 79%, import 19%, transform 1%, worker 1%)
+
+    Isolate  20 workers spawned · ~125ms startup each (spawn + environment, per file)
+             at least ~709ms faster with isolate: false — reuses workers across files instead of one per file
+
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}

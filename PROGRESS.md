@@ -11,7 +11,7 @@
 | 就绪 | 29 |
 | 进行中 | 2 |
 | 外部阻塞 | 15 |
-| 已通过 | 16 |
+| 已通过 | 17 |
 | 已完成 | 86 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -35,6 +35,8 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000221 | 2026-12-03T12:28:57.897Z | FIX-M-I6-F | fix-m-i6-f-r3 | pass | sh -c "cd packages/growth-ops && npx vitest run && cd ../.. && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-M-I6-F-round2.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-M-I6-F-round3.json" |
+| TR-000220 | 2026-12-03T12:07:30.061Z | FIX-M-I6-F | fix-m-i6-f | pass | sh -c "pnpm --filter @platform/growth-ops run test && pnpm --filter @platform/launch-readiness run test" |
 | TR-000219 | 2026-12-03T11:35:39.104Z | XR-FIX-M-I6-E | xr-fix-m-i6-e | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-E-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-i6-e-tests.json >/dev/null && pnpm --filter @platform/growth-ops run test" |
 | TR-000218 | 2026-12-03T10:58:20.948Z | XR-FIX-M-J3 | xr-fix-m-j3-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run" |
 | TR-000217 | 2026-12-03T10:52:01.926Z | XR-FIX-FRZ-09 | xr-fix-frz-09-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test" |
@@ -43,6 +45,4 @@
 | TR-000214 | 2026-12-03T10:29:23.843Z | FIX-M-I6-E | fix-m-i6-e | fail | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter storefront-worker... run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
 | TR-000213 | 2026-12-03T10:29:09.482Z | FIX-M-J5-F | fix-m-j5-f | fail | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
 | TR-000212 | 2026-12-03T10:07:12.930Z | FIX-FRZ-09 | next-start-smoke | pass |  |
-| TR-000211 | 2026-12-03T10:07:12.807Z | FIX-FRZ-09 | admin-typecheck | pass | pnpm --filter @platform/admin run typecheck |
-| TR-000210 | 2026-12-03T10:07:11.500Z | FIX-FRZ-09 | admin | pass | pnpm --filter @platform/admin exec vitest run |
 <!-- eng:auto:end -->

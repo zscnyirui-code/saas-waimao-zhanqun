@@ -3758,7 +3758,7 @@
     "B": 18,
     "BK": 7,
     "CP": 289,
-    "TR": 220
+    "TR": 221
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "fad9ca9143e90fe7cf1ac50a367562de5cce7a59762993ed63c720c1ace419f8",
+  "head": "1e4fa1db1cd6d327d3c5274d5a5b3609a8e7399bff23e671da1953019058ae84",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3767,
+  "seq": 3772,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23045,29 +23045,36 @@
     },
     "FIX-M-I6-F": {
       "attempts": 1,
-      "claimed_by": "claude-du7ewm-m",
       "created_at": "2026-12-03T10:32:40.807Z",
       "deps": [
         "FIX-M-I6-E"
       ],
       "evidence": [
-        "TR-000220"
+        "TR-000220",
+        "TR-000221"
       ],
       "fps": [],
       "id": "FIX-M-I6-F",
       "in_progress_since": "2026-12-03T11:58:56.129Z",
       "kind": "fix",
+      "last_claimed_by": "claude-du7ewm-m",
       "notes": [
         {
           "actor": "claude",
           "text": "XR-FIX-M-I6-E 补充（见 docs/engineering/reviews/FIX-M-I6-E-cross-review.md）：低-A requestId/traceId 校验 String() 却存原值、level 不校验；低-C redactSensitivePayload 不清洗对象键名；低-D IBAN 小写/连字符/全角、15 位与分组身份证、键名黑名单漏报（displayName、realName、consignee、street、city、zip、dob、idNo 等）、Error.message 自由文本、emailAddress/ipAddress 误遮；低-E renderWellKnownSecurityTxt 补字段格式校验（Canonical 须 https、邮箱格式、过期时间在未来），锁定测试补格式断言。",
           "ts": "2026-12-03T11:35:53.573Z"
+        },
+        {
+          "actor": "claude",
+          "text": "三轮安全预审：第一轮中-1 全角折叠漏遮、中-2 键名不计预算、中-3 sanitizeLogId 易绕过（round2 锁定测试修复）；第二轮中-A 长键跳过敏感键名单、中-B 截断点全角号码残留（round3 锁定测试修复）。余留低级记录：NBSP/U+2009/破折号分组与﹫邮箱等未完整 NFKC；sanitizeLogId 冒号下划线分隔号码可放行；放宽前置边界后 SKU 类误遮增多；全角或中文敏感键名不在黑名单；emitStructuredLog 未快照 level/tenantId；security.txt 校验宽松；锁定测试含 2027-11-28 expiresIso 时间炸弹。TR-000221。PR #65",
+          "ts": "2026-12-03T12:29:12.245Z"
         }
       ],
+      "passed_at": "2026-12-03T12:29:12.056Z",
       "priority": "P3",
-      "status": "in_progress",
+      "status": "passed",
       "title": "FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:58:56.129Z"
+      "updated_at": "2026-12-03T12:29:12.245Z"
     },
     "FIX-M-J3": {
       "attempts": 2,
@@ -27815,6 +27822,23 @@
       "title": "交叉评审 FIX-M-I6-E 日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T11:35:54.246Z"
     },
+    "XR-FIX-M-I6-F": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-F-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T12:29:12.422Z",
+      "deps": [
+        "FIX-M-I6-F"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-F",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-F（实现分支 claude/project-thread-du7ewm-m，PR #65）",
+      "updated_at": "2026-12-03T12:29:12.422Z"
+    },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
       "attempts": 1,
@@ -31706,6 +31730,22 @@
       "result": "pass",
       "started_at": "2026-12-03T12:07:16.046Z",
       "suite": "fix-m-i6-f",
+      "task": "FIX-M-I6-F",
+      "worktree": "."
+    },
+    "TR-000221": {
+      "cmd": "sh -c \"cd packages/growth-ops && npx vitest run && cd ../.. && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-M-I6-F-round2.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-M-I6-F-round3.json\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 7071,
+      "exit_code": 0,
+      "git_head": "b6153703bc3f1d154ca5552207c440be3df792c7",
+      "id": "TR-000221",
+      "log": "evidence/TR-000221.log",
+      "recorded_at": "2026-12-03T12:28:57.897Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:28:50.763Z",
+      "suite": "fix-m-i6-f-r3",
       "task": "FIX-M-I6-F",
       "worktree": "."
     }
