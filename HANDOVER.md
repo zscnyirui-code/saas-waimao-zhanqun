@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000244（2026-12-02T23:25:59.131Z）review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06
+- 最近检查点：CP-000245（2026-12-03T00:04:45.979Z）fix(FIX-FRZ-06): 修复 FRZ-06 交叉评审与安全复核发现，登记 XR-FIX-FRZ-06
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -100,9 +100,9 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| FIX-FRZ-06 | P0 | 修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试） |  |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-17 | P0 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review |
+| XR-FIX-FRZ-06 | P0 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） |  |
 | XR-FRZ-09 | P0 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） |  |
 | XR-M-J3 | P0 | 交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-M-J4 | P0 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） |  |
