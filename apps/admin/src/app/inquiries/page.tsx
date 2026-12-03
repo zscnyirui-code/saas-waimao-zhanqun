@@ -4,12 +4,20 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Card } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
-import { countInquiriesByStatus, getInquiry, INQUIRY_STATUSES, inquiryCapabilities, type InquiryFilter, listAssignableMembers, listInquiries } from '@/server/inquiries'
+import {
+  countInquiriesByStatus,
+  getInquiry,
+  INQUIRY_STATUSES,
+  type InquiryFilter,
+  inquiryCapabilities,
+  listAssignableMembers,
+  listInquiries,
+} from '@/server/inquiries'
+import { load } from '@/server/page-load'
 import { requireSession } from '@/server/session'
 import { ActionsPanel } from './actions-panel'
 import { ExportDialog } from './export-dialog'
 import { FilterBar } from './filter-bar'
-import { load } from '@/server/page-load'
 import { filterFrom, hrefWith, one, type SP } from './shared'
 import { BuyerCard, InquiryBody, InquiryListRow, Timeline } from './view'
 

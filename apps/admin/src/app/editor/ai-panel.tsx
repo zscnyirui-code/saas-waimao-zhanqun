@@ -148,7 +148,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             >
               {t('aiApply')}
             </button>
-            <button type="button" className={BTN} onClick={() => {
+            <button
+              type="button"
+              className={BTN}
+              onClick={() => {
                 setResult(null)
                 focusInput()
               }}

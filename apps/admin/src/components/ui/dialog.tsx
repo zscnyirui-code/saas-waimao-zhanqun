@@ -1,9 +1,9 @@
 'use client'
 
+import { X } from 'lucide-react'
 // shadcn/ui Dialog（源码拷入，MIT），基于 Radix Dialog：焦点陷阱、Esc 关闭、关闭后焦点回到触发按钮由 Radix 提供。
 // 动画只动 opacity，且只在 prefers-reduced-motion: no-preference 下开启。
 import { Dialog as DialogPrimitive } from 'radix-ui'
-import { X } from 'lucide-react'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 

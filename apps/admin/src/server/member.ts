@@ -1,6 +1,6 @@
 // 后台各业务页面共用：读取当前会话在本租户的成员身份（角色与单独授权），并按 @platform/core 的权限矩阵判断。
 // 只在调用方已经开好的租户事务里查（db.asTenant），租户号、用户号只取会话。
-import { AppError, accessOf, isRole, type Access, type Member, type Permission, type Role } from '@platform/core'
+import { type Access, AppError, accessOf, isRole, type Member, type Permission, type Role } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 
 export type AdminSessionLike = { tenantId: string; userId: string }

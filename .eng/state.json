@@ -6595,15 +6595,19 @@
         "viewport": "desktop-1440"
       },
       "8:1398": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:1398",
         "name": "D12 营销·账号",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.427Z",
+        "updated_at": "2026-12-03T20:53:32.214Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-1398",
         "viewport": "desktop-1440"
       },
@@ -6649,41 +6653,53 @@
         "updated_at": "2026-12-03T08:35:53.643Z"
       },
       "9:1035": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "9:1035",
         "name": "D13 营销·内容计划",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.571Z",
+        "updated_at": "2026-12-03T20:53:32.403Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1035",
         "viewport": "desktop-1440"
       },
       "9:1255": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "9:1255",
         "name": "D14 营销·帖子",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.691Z",
+        "updated_at": "2026-12-03T20:53:32.536Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1255",
         "viewport": "desktop-1440"
       },
       "9:1468": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "9:1468",
         "name": "D15 营销·自动化授权",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.820Z",
+        "updated_at": "2026-12-03T20:53:32.657Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1468",
         "viewport": "desktop-1440"
       },
@@ -6729,7 +6745,7 @@
       }
     }
   },
-  "head": "ba479c8c08af8dc855ee9650f727c49ded23f2e6bc12b1af6cab4af92c82560b",
+  "head": "2165306638d4d5ead7e3cdf2f2717d9e2027b99657d1486eee46d3b485fc04f5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21547,7 +21563,7 @@
     }
   },
   "schema": 1,
-  "seq": 3879,
+  "seq": 3883,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,

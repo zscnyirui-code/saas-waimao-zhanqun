@@ -6,7 +6,7 @@ import { useActionState, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input, Label } from '@/components/ui/field'
-import { sendExportCodeAction, type StepUpState } from './actions'
+import { type StepUpState, sendExportCodeAction } from './actions'
 
 export function ExportDialog({ filter, badCode }: { filter: Record<string, string>; badCode: boolean }) {
   const t = useTranslations('inquiries')

@@ -4,8 +4,8 @@ import { getDb } from '@/server/db'
 import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { CreateHome } from './create-home'
-import { EditorClient } from './editor-client'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
+import { EditorClient } from './editor-client'
 
 export const dynamic = 'force-dynamic'
 

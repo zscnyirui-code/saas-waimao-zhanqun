@@ -72,7 +72,7 @@ export default async function GrantsPage() {
 
   return (
     <AppShell current="/marketing/grants" title={t('grants.title')}>
-      <div className="grid gap-5">
+      <div className="grid min-w-0 gap-5 [&>*]:min-w-0">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div className="grid gap-1">
             <h1 className="text-2xl font-semibold">{t('grants.title')}</h1>
@@ -112,7 +112,7 @@ export default async function GrantsPage() {
             {status.pauses.map((p) => (
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span>
-                  {t(`pauseScope.${p.scope}`)} · {p.pausedBy?.name || '—'} · {fmt.format(p.pausedAt)}
+                  {t(`pauseScope.${p.scope.replace('.', '_')}`)} · {p.pausedBy?.name || '—'} · {fmt.format(p.pausedAt)}
                   {p.reason ? ` · ${p.reason}` : ''}
                 </span>
                 {caps.canGrant ? (
@@ -137,7 +137,7 @@ export default async function GrantsPage() {
           <h2 className="text-base font-semibold">{t('grants.autonomy')}</h2>
           {autonomy.map((a) => (
             <fieldset key={a.action} className="grid gap-2">
-              <legend className="mb-1 text-sm font-medium">{t(`autonomyAction.${a.action}`)}</legend>
+              <legend className="mb-1 text-sm font-medium">{t(`autonomyAction.${a.action.replace('.', '_')}`)}</legend>
               <ul className="grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr))]">
                 {LEVELS.map((lv) => {
                   const allowed = LEVELS.indexOf(lv) <= LEVELS.indexOf(a.max)
@@ -238,12 +238,12 @@ export default async function GrantsPage() {
           </Card>
         ) : null}
 
-        <Card className="grid gap-3 p-5">
+        <Card className="grid min-w-0 gap-3 p-5">
           <h2 className="text-base font-semibold">{t('grants.signed_list')}</h2>
           {grants.length === 0 ? (
             <p className="text-sm text-ink-muted">{t('grants.none')}</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="relative min-w-0 overflow-x-auto">
               <table className="w-full min-w-[44rem] text-left text-sm">
                 <thead className="bg-surface-muted text-xs text-ink-muted">
                   <tr>
@@ -274,7 +274,7 @@ export default async function GrantsPage() {
                   {grants.map((g) => (
                     <tr key={g.id} className="border-t border-line align-top">
                       <th scope="row" className="px-3 py-3 font-medium">
-                        {t(`autonomyAction.${g.action}`)}
+                        {t(`autonomyAction.${g.action.replace('.', '_')}`)}
                         <div className="text-xs font-normal text-ink-muted">{scopeText(g.scope)}</div>
                       </th>
                       <td className="px-3 py-3">{PLATFORM_LABEL[g.scopeKey] ?? g.scopeKey}</td>

@@ -2,20 +2,20 @@
 // 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
 import { toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
+import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { compileSinglePageForLocale, prepareCompilePlan } from '@platform/renderer/compiler'
+import { buildDemoCompileInput } from '@platform/renderer/demo-site'
+import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
+import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
-import { buildDemoCompileInput } from '@platform/renderer/demo-site'
-import { prepareCompilePlan, compileSinglePageForLocale } from '@platform/renderer/compiler'
-import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
-import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
-import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
-import { getDb } from '@/server/db'
-import { createHomeDraft, loadHomeDraft, missingFactIssues, saveDraft, type SaveDraftResult } from '@/server/pages'
-import { requireSession } from '@/server/session'
 import { createSandboxProposer, reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
-import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
+import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
+import { getDb } from '@/server/db'
+import { createHomeDraft, loadHomeDraft, missingFactIssues, type SaveDraftResult, saveDraft } from '@/server/pages'
+import { requireSession } from '@/server/session'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 
 export type PreviewResult = { ok: true; html: string } | { ok: false; message: string }
@@ -142,7 +142,14 @@ export async function saveDraftAction(pageId: unknown, localeInput: unknown, bas
     const db = await getDb()
     const cur = await loadHomeDraft(db, session, locale)
     if (cur.status !== 'ok' || cur.pageId !== pageId) return { ok: false, issues: ['page not found'] }
-    return await saveDraft(db, session, { pageId, locale, baseVersion, data, requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [], uiLocale: await uiLocaleOf() })
+    return await saveDraft(db, session, {
+      pageId,
+      locale,
+      baseVersion,
+      data,
+      requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [],
+      uiLocale: await uiLocaleOf(),
+    })
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
@@ -181,14 +188,30 @@ export async function themeEditAction(current: unknown, edit: unknown): Promise<
   return {
     ok: true,
     overrides: merged.overrides,
-    colors: { primary: c.primary, accent: c.accent, background: c.background, surface: c.surface, text: c.text, textMuted: c.textMuted, onPrimary: c.onPrimary },
+    colors: {
+      primary: c.primary,
+      accent: c.accent,
+      background: c.background,
+      surface: c.surface,
+      text: c.text,
+      textMuted: c.textMuted,
+      onPrimary: c.onPrimary,
+    },
     fonts: { heading: tokens.font.heading, body: tokens.font.body },
     contrast,
   }
 }
 
 export type AiProposeResult =
-  | { ok: true; sandbox: true; data: Data; summary: string; changed: { id: string; type: string; label: string }[]; removed: { id: string; label: string }[]; rootChanged: boolean }
+  | {
+      ok: true
+      sandbox: true
+      data: Data
+      summary: string
+      changed: { id: string; type: string; label: string }[]
+      removed: { id: string; label: string }[]
+      rootChanged: boolean
+    }
   | { ok: false; issues: string[] }
 
 /** AI 一句话修改：提议与审查都在服务端；必需区块与事实绑定取自库里的页面（无库时用演示页），不信任前端。本机档位用沙盒提议器 */
@@ -222,7 +245,8 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
       const id = b.props.id
-      if (typeof id === 'string' && reviewed.changedBlockIds.includes(id)) changed.push({ id, type: b.type, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
+      if (typeof id === 'string' && reviewed.changedBlockIds.includes(id))
+        changed.push({ id, type: b.type, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
     })
     const removed: { id: string; label: string }[] = []
     walkAll(parsed.page.content as unknown[], (b) => {

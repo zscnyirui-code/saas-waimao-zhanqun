@@ -19,6 +19,7 @@ export async function createPreviewDb(): Promise<Db> {
   await seedPreview(t.admin)
   await seedPreviewQuotes(t.db, t.admin)
   await seedPreviewProducts(t.db, t.admin)
+  await seedPreviewMarketing(t.admin)
   return t.db
 }
 
@@ -499,5 +500,137 @@ export async function seedPreview(admin: Q): Promise<void> {
        ($1, 'NOTE', $4, '展会上交换过名片，偏好意大利语沟通。', 'USER', $3, now() - interval '100 days')`,
       [tenant, co(1), owner, co(3)],
     )
+  })
+}
+
+/** 营销演示数据：社媒账号、本周起的帖子（各状态）、闸门结果、常设授权。租户升 T1 只在这里临时关掉 tenant 的触发器（演示库专用） */
+async function seedPreviewMarketing(admin: Q): Promise<void> {
+  const tenant = LOCAL_DEV_TENANT_ID
+  const owner = localUserIdFor(PREVIEW_OWNER_EMAIL)
+  const DAY = 86_400_000
+  const now = new Date()
+  const monday = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)))
+  const future = (days: number, hour: number) => {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()) + days * DAY + hour * 3_600_000)
+    return d.toISOString()
+  }
+  const id = (n: number) => `00000000-0000-4000-8000-0000000e${String(n).padStart(4, '0')}`
+  const GATES = ['FACT', 'PLATFORM_RULE', 'UNIQUENESS', 'MEDIA', 'QUOTA', 'CALENDAR', 'AUTHORIZATION']
+  await admin.transaction(async (tx) => {
+    await tx.query('ALTER TABLE tenant DISABLE TRIGGER USER')
+    await tx.query('SET LOCAL ROLE app_platform')
+    const up = (await tx.query(`UPDATE tenant SET trust_level = 'T1', kyc_verified_at = now() WHERE id = $1 RETURNING trust_level`, [tenant])) as {
+      rows: { trust_level: string }[]
+    }
+    if (up.rows[0]?.trust_level !== 'T1') throw new Error(`preview: tenant trust not raised (${JSON.stringify(up.rows)})`)
+    await tx.query('RESET ROLE')
+    await tx.query('ALTER TABLE tenant ENABLE TRIGGER USER')
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(
+      `INSERT INTO legal_document_version (doc_type, version, effective_at) VALUES ('SOCIAL_AUTOMATION', '2026-11', now() - interval '10 days') ON CONFLICT DO NOTHING`,
+    )
+    await tx.query(`INSERT INTO legal_acceptance (tenant_id, doc_type, doc_version, accepted_by) VALUES ($1, 'SOCIAL_AUTOMATION', '2026-11', $2)`, [
+      tenant,
+      owner,
+    ])
+    const conn = id(1)
+    await tx.query(`INSERT INTO social_connection (id, tenant_id, provider, external_team_id) VALUES ($1, $2, 'BUNDLE_SOCIAL', 'team-demo')`, [conn, tenant])
+    const accounts: [number, string, string, string | null, number | null][] = [
+      [11, 'TIKTOK', '@acmelighting', 'DRAFT_INBOX', 300],
+      [12, 'FACEBOOK', 'Acme Lighting', null, 400],
+      [13, 'INSTAGRAM', '@acme.lighting', null, 7],
+      [14, 'LINKEDIN', 'Acme Lighting Co.', null, 200],
+    ]
+    for (const [n, platform, name, mode, days] of accounts) {
+      await tx.query(
+        `INSERT INTO social_account (id, tenant_id, connection_id, provider, platform, external_account_id, display_name, tiktok_post_mode, auth_expires_at, connected_by)
+         VALUES ($1, $2, $3, 'BUNDLE_SOCIAL', $4, $5, $6, $7, now() + make_interval(days => $8::int), $9)`,
+        [id(n), tenant, conn, platform, `ext-${n}`, name, mode, days, owner],
+      )
+      await tx.query(`UPDATE social_account SET status = 'ACTIVE' WHERE id = $1`, [id(n)])
+    }
+    await tx.query(`UPDATE social_account SET status = 'EXPIRING' WHERE id = $1`, [id(13)])
+    const grants: [number, string][] = [
+      [21, 'TIKTOK'],
+      [22, 'FACEBOOK'],
+      [23, 'INSTAGRAM'],
+      [24, 'LINKEDIN'],
+    ]
+    for (const [n, platform] of grants) {
+      await tx.query(
+        `INSERT INTO autopilot_grant (id, tenant_id, action, scope_key, scope, limits, valid_until, signed_by)
+         VALUES ($1, $2, 'social.post', $3, '{"mediaTypes":["SINGLE_IMAGE","MULTI_IMAGE","SHORT_VIDEO"],"allowAiImages":false}'::jsonb, '{"weeklyMax":3,"promoShareMax":0.3}'::jsonb,
+                 now() + interval '85 days', $4)`,
+        [id(n), tenant, platform, owner],
+      )
+    }
+    await tx.query(`UPDATE autopilot_grant SET status = 'REVOKED', revoked_at = now(), revoked_by = $2, revoke_reason = '换代理商' WHERE id = $1`, [
+      id(24),
+      owner,
+    ])
+    const plan = id(31)
+    await tx.query(`INSERT INTO content_plan (id, tenant_id, week_start) VALUES ($1, $2, $3::date)`, [plan, tenant, monday.toISOString().slice(0, 10)])
+    await tx.query(`UPDATE content_plan SET status = 'READY', generated_at = now() WHERE id = $1`, [plan])
+    // [编号, 账号, 状态, 发布时间, 主题, 形式, 文案, 促销, 授权, 不通过的闸门]
+    const posts: [number, number, string, string, string, string, string, boolean, number | null, string | null][] = [
+      [
+        41,
+        11,
+        'GATE_PASSED',
+        future(1, 9),
+        'DL-12 安装演示',
+        'SHORT_VIDEO',
+        '3 steps to install a DL-12 downlight. CE & RoHS certified. MOQ 1,000.',
+        false,
+        21,
+        null,
+      ],
+      [42, 13, 'GATE_PASSED', future(2, 13), 'T3 台灯场景图', 'MULTI_IMAGE', 'Warm light for late-night work. Dimmable, USB-C.', false, 23, null],
+      [43, 12, 'GATE_PASSED', future(3, 10), '客户案例：德国', 'SINGLE_IMAGE', 'How a Hamburg retailer cut returns by switching to DL-12.', false, 22, null],
+      [44, 11, 'SCHEDULED', future(4, 9), '工厂产线实拍', 'SHORT_VIDEO', 'Inside our SMT line in Ningbo.', false, 21, null],
+      [45, 14, 'GENERATED', future(5, 8), 'CE/RoHS 认证说明', 'TEXT_ONLY', 'What CE and RoHS mean for your import paperwork.', false, null, null],
+      [46, 13, 'BLOCKED', future(6, 12), '黑五：面板灯 9 折', 'SINGLE_IMAGE', 'Black Friday: 10% off panel lights.', true, null, 'FACT'],
+      [47, 12, 'PLANNED', future(8, 10), '产品对比 #2', 'TEXT_ONLY', '', false, null, null],
+      [48, 11, 'PLANNED', future(10, 9), '产品对比 #4', 'SHORT_VIDEO', '', false, null, null],
+    ]
+    for (const [n, acc, status, when, topic, media, caption, promo, grant, failGate] of posts) {
+      const platform = accounts.find((a) => a[0] === acc)?.[1]
+      await tx.query(
+        `INSERT INTO social_post (id, tenant_id, content_plan_id, social_account_id, platform, media_type, pillar_key, is_promotional, topic, language, target_market, hashtags, publish_at)
+         VALUES ($1, $2, $3, $4, $5, $6, 'product', $7, $8, 'en', 'DE', ARRAY['led','lighting'], $9::timestamptz)`,
+        [id(n), tenant, plan, id(acc), platform, media, promo, topic, when],
+      )
+      const mediaOf: Record<number, number[]> = { 41: [6], 42: [5, 1], 43: [3], 44: [6], 46: [1], 48: [6] }
+      for (const [i, a] of (mediaOf[n] ?? []).entries()) {
+        await tx.query(`INSERT INTO social_post_media (tenant_id, post_id, position, asset_id) VALUES ($1, $2, $3, $4)`, [
+          tenant,
+          id(n),
+          i + 1,
+          `00000000-0000-4000-8000-0000000a${String(a).padStart(4, '0')}`,
+        ])
+      }
+      if (status === 'PLANNED') continue
+      await tx.query(
+        `UPDATE social_post SET status = 'GENERATED', caption = $2, generation_model = 'caption-model-1', prompt_version = 'social.caption@3' WHERE id = $1`,
+        [id(n), caption],
+      )
+      if (status === 'GENERATED') continue
+      const run = id(100 + n)
+      const rev = ((await tx.query(`SELECT content_revision FROM social_post WHERE id = $1`, [id(n)])) as { rows: { content_revision: number }[] }).rows[0]
+        ?.content_revision
+      for (const g of GATES) {
+        const failed = g === failGate
+        await tx.query(
+          `INSERT INTO gate_result (tenant_id, post_id, post_revision, run_id, gate, passed, reason_code, rule_version) VALUES ($1, $2, $3, $4, $5, $6, $7, 'rules@2026.12.1')`,
+          [tenant, id(n), rev, run, g, !failed, failed ? 'unconfirmed_fact' : null],
+        )
+      }
+      if (status === 'BLOCKED') {
+        await tx.query(`UPDATE social_post SET status = 'BLOCKED', blocked_gate = $2 WHERE id = $1`, [id(n), failGate])
+        continue
+      }
+      await tx.query(`UPDATE social_post SET status = 'GATE_PASSED', autopilot_grant_id = $2 WHERE id = $1`, [id(n), grant ? id(grant) : null])
+      if (status === 'SCHEDULED') await tx.query(`UPDATE social_post SET status = 'SCHEDULED' WHERE id = $1`, [id(n)])
+    }
   })
 }

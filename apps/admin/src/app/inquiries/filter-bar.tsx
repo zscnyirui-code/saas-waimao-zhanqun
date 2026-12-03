@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select } from '@/components/ui/field'
-import { QUALITY_TIERS, type InquiryFilter } from '@/server/inquiries'
+import { type InquiryFilter, QUALITY_TIERS } from '@/server/inquiries'
 
 export async function FilterBar({ filter, members }: { filter: InquiryFilter; members: { userId: string; displayName: string }[] }) {
   const t = await getTranslations('inquiries')
