@@ -6393,7 +6393,7 @@
       }
     }
   },
-  "head": "72873ac6366106fd81a71c9307894579200bcd1143c0940520a9b1fb4a8a64d5",
+  "head": "c686ca551248631f90568b4de2d3f1ca0d98066997a02e2a347899f778a5aeb8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21211,7 +21211,7 @@
     }
   },
   "schema": 1,
-  "seq": 3642,
+  "seq": 3643,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22395,7 +22395,8 @@
     },
     "FIX-FRZ-06-B": {
       "accept": "M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T09:14:59.847Z",
       "deps": [
         "XR-FIX-FRZ-06"
@@ -22403,12 +22404,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-FRZ-06-B",
+      "in_progress_since": "2026-12-03T09:26:53.422Z",
       "kind": "fix",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:15:00.602Z"
+      "updated_at": "2026-12-03T09:26:53.422Z"
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
