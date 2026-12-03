@@ -460,6 +460,16 @@
       "claimed_at": "2026-12-03T11:33:30.099Z",
       "heartbeat_at": "2026-12-03T11:33:30.099Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-J5-G": {
+      "task": "FIX-M-J5-G",
+      "agent": "claude-du7ewm-j",
+      "branch": "claude/project-thread-du7ewm-j",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T11:36:02.534Z",
+      "heartbeat_at": "2026-12-03T11:36:02.534Z",
+      "ttl_sec": 21600
     }
   }
 }
