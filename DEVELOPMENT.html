@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：设计稿差距清单，后台 SEO 工作台出稿</h3>
+      <p><strong>为什么：</strong>所有者指出组件、动效太少，设计稿没有对照外贸站的组件、SEO 和流程，漏了很多细节。</p>
+      <p><strong>做了什么：</strong>写了 <a href="docs/engineering/SITE-GAP-AUDIT-2026-12-03.md">差距清单</a>（后台缺 SEO 工作台、外贸特有组件 18 项、流程与动效缺口、开源组件按 npm 实查许可的建议）；登记 DSN-SEO、DSN-AUTO、DSN-BLK3、C1-MOTION、ADM-UI。在 Figma 新增“13 SEO 工作台”页：概览、逐页标题描述与搜索预览、301 跳转与结构化数据、AI 搜索可见性与页面体检 4 屏桌面加 1 屏手机，全部用文件里的组件和变量。</p>
+      <p><strong>证据：</strong>Figma 截图自查，见 <a href="docs/engineering/evidence/dsn-seo/README.md">evidence/dsn-seo</a>。只有设计稿，代码未实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：买家站组件化（区块单独换样式 C1-VAR、组件库设计稿 DSN-BLK）接到最新 main</h3>
       <p><strong>为什么：</strong>所有者要求按 Yi Shao 账号下的 Figma 设计处理 PR #14。#14 与 main 冲突，账本编号已被占用，且按 ENG-19 须由 PR 分支领取任务。</p>
       <p><strong>做了什么：</strong>在 PR #41 里原样取回 #14 的代码、锁定测试、C1 规格与设计清单（<a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a>），区块实例保留属性 <code>_variant</code> 可单独换样式；账本重新登记 DSN-BLK、C1-VAR、C1-BLK2、C3-PUCK、XR-C1-VAR 并在 <code>eng-claims</code> 领取。未完成的原型草稿 <code>site-v2</code> 不过 lint，未带入。</p>

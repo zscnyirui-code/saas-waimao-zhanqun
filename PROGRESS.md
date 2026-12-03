@@ -9,9 +9,9 @@
 |---|---|
 | 等待依赖 | 62 |
 | 就绪 | 31 |
-| 进行中 | 2 |
+| 进行中 | 1 |
 | 外部阻塞 | 8 |
-| 已通过 | 21 |
+| 已通过 | 22 |
 | 已完成 | 67 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -35,6 +35,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000195 | 2026-12-03T08:59:42.677Z | DSN-SEO | figma-screenshot-review | pass |  |
 | TR-000194 | 2026-12-03T08:35:53.493Z | DSN-BLK | figma-structure-check | pass |  |
 | TR-000193 | 2026-12-03T08:35:53.345Z | C1-VAR | typecheck | pass | sh -c "pnpm --filter @platform/sitespec --filter @platform/renderer --filter @platform/editor-engine --filter @platform/guards run typecheck" |
 | TR-000192 | 2026-12-03T08:35:47.745Z | C1-VAR | editor-engine+guards | pass | sh -c "pnpm --filter @platform/editor-engine run test && pnpm --filter @platform/guards run test" |
@@ -44,5 +45,4 @@
 | TR-000188 | 2026-12-03T07:38:23.049Z | FIX-FRZ-06-AMT | accept | pass | node -e "const r=require('./.eng/runtime/accept/latest.json');console.log(JSON.stringify(r.summary));process.exit(r.ok?0:1)" |
 | TR-000187 | 2026-12-03T07:38:19.636Z | FIX-M-I6-CI | growth-ops | pass | pnpm test |
 | TR-000186 | 2026-12-03T07:38:14.014Z | FIX-M-I6-DNS | crm-inquiries | pass | pnpm test |
-| TR-000185 | 2026-12-03T07:38:12.008Z | FIX-FRZ-06-AMT | storefront-worker | pass | pnpm test |
 <!-- eng:auto:end -->

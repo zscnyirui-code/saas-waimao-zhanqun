@@ -3494,13 +3494,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000261": {
+      "commit_requested": true,
+      "id": "CP-000261",
+      "note": "DSN-SEO 后台 SEO 工作台设计稿通过；设计稿差距清单",
+      "saved_at": "2026-12-03T08:59:43.260Z",
+      "seq": 3573,
+      "sha256": "12f462e21793abc80bac8a8a1531363970e70b93effab70cc613a0252dff5e5e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 260,
-    "TR": 194
+    "CP": 261,
+    "TR": 195
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -3836,6 +3848,14 @@
         "updated_at": "2026-12-02T22:49:50.235Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=136-10944",
         "viewport": "mobile-390"
+      },
+      "139:10226": {
+        "id": "139:10226",
+        "name": "13 SEO 工作台 · Search & AI Visibility",
+        "note": "S01 139:10227 概览、S02 139:10465 逐页 SEO、S03 139:10703 跳转与结构化数据、S04 139:10941 AI 搜索与体检、MS01 141:1499 手机",
+        "status": "designed",
+        "task": "DSN-SEO",
+        "updated_at": "2026-12-03T08:59:42.544Z"
       },
       "13:112": {
         "design_version": "1",
@@ -6307,7 +6327,7 @@
       }
     }
   },
-  "head": "4300a12e447cb9f73624fe1e6d6dcda54f517b29444c51794882cee5aee8ea18",
+  "head": "ff033d8a0e9e779d74aeecd5c1cb51b524607170577c16d90762a164fe619499",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21125,7 +21145,7 @@
     }
   },
   "schema": 1,
-  "seq": 3567,
+  "seq": 3573,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21579,20 +21599,29 @@
     "DSN-SEO": {
       "accept": "Figma 文件 7mr9fvY1SlHWP3QUu2ndvK 新增桌面与手机可编辑页，复用 Tokens 与现有组件，截图自查；见 SITE-GAP-AUDIT A1–A5",
       "attempts": 1,
-      "claimed_by": "claude-swz5xn",
       "created_at": "2026-12-03T08:52:35.308Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000195"
+      ],
       "fps": [],
       "id": "DSN-SEO",
       "in_progress_since": "2026-12-03T08:52:38.115Z",
       "kind": "feature",
+      "last_claimed_by": "claude-swz5xn",
       "module": "C9",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Figma 页 139:10226：S01 139:10227、S02 139:10465、S03 139:10703、S04 139:10941、MS01 141:1499；复用 AppSidebar/AppTopbar/Button/Badge/Tab/TextField/Switch/FilterChip 与 Tokens v2 变量。证据 docs/engineering/evidence/dsn-seo/README.md。下一步：DSN-BLK3、DSN-AUTO；代码实现另立任务。",
+          "ts": "2026-12-03T08:59:42.783Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:59:42.990Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
-      "updated_at": "2026-12-03T08:52:38.115Z"
+      "updated_at": "2026-12-03T08:59:42.990Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
@@ -30326,6 +30355,23 @@
       "suite": "figma-structure-check",
       "summary": "2026-12-03 用 Figma MCP（yi shao 账号）读文件 7mr9fvY1SlHWP3QUu2ndvK：页面 96:266/112:254/116:254/127:254 均在；组件库页 41 个 Frame、172 个组件样式（含 Purchase/Consult/Catalog/Global Trade/Overlays/Showcase/Mobile），与 SITE-BLOCKS 清单一致",
       "task": "DSN-BLK",
+      "worktree": "."
+    },
+    "TR-000195": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "da6321de85bc5d0bd1cdc3124db16e7be3b3c3d4",
+      "id": "TR-000195",
+      "log": "evidence/TR-000195.log",
+      "recorded_at": "2026-12-03T08:59:42.677Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:59:42.631Z",
+      "suite": "figma-screenshot-review",
+      "summary": "Figma MCP 写入并截图自查 5 个可编辑 Frame（S01–S04 桌面 1440、MS01 手机 390），组件实例与变量绑定，截图见 docs/engineering/evidence/dsn-seo",
+      "task": "DSN-SEO",
       "worktree": "."
     }
   }
