@@ -130,6 +130,16 @@
       "claimed_at": "2026-12-03T08:34:26.717Z",
       "heartbeat_at": "2026-12-03T08:34:26.717Z",
       "ttl_sec": 21600
+    },
+    "XR-FRZ-09": {
+      "task": "XR-FRZ-09",
+      "agent": "claude-du7ewm",
+      "branch": "claude/project-thread-du7ewm-xr",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T08:36:14.612Z",
+      "heartbeat_at": "2026-12-03T08:36:14.612Z",
+      "ttl_sec": 21600
     }
   }
 }
