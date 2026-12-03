@@ -6112,7 +6112,7 @@
       }
     }
   },
-  "head": "c2afcdda34933c9336f158e4bd7856603bb3846b9688753eabdd02fbc39f35f9",
+  "head": "11f65310c598290afb9c371046ecaa662634811274d1faefdc4af76bfe420a2a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20930,7 @@
     }
   },
   "schema": 1,
-  "seq": 3382,
+  "seq": 3383,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21895,12 +21895,17 @@
           "actor": "claude",
           "text": "第二轮复核补充：同号重跑因兜底统计永不收敛且 failedSystems 为空（R3）；触发器 P0001 与唯一约束 23505 原始错误外冒，应映射为 AppError（R5）；恢复只处理已有映射而停用覆盖全部系统，无映射系统停用后恢复不了（R6）；咨询锁键 hashtext 可能跨租户碰撞（仅排队，不串租户）。探针见 FIX-M-J5 安全复核。",
           "ts": "2026-12-03T01:46:45.180Z"
+        },
+        {
+          "actor": "claude",
+          "text": "成功审计去重仍按 audit_log 判断，商户角色可向本租户 audit_log 追加任意 action/actor_type，若预知 requestId 可伪造一条压掉平台审计；应改按 provision_run 或限定写入方（需迁移）。补一条伪造审计不影响墓碑与去重的测试。",
+          "ts": "2026-12-03T01:52:23.185Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T01:46:45.180Z"
+      "updated_at": "2026-12-03T01:52:23.185Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
