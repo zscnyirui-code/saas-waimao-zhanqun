@@ -2,19 +2,19 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 194 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 196 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 63 |
-| 就绪（ready） | 25 |
+| 就绪（ready） | 26 |
 | 进行中（in_progress） | 1 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 13 |
-| 已通过（passed） | 14 |
+| 已通过（passed） | 15 |
 | 已完成（completed） | 78 |
 
 ## 进行中（in_progress）· 1
@@ -23,7 +23,7 @@
 |---|---|---|---|---|---|---|---|---|
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 25
+## 就绪（ready）· 26
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -33,10 +33,11 @@
 | FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
-| C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  |  |  |
+| C3-PUCK-B | 编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试） | feature | P1 | C3-PUCK |  |  |  |  |
 | FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  |  |  |
+| XR-C3-PUCK | 交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49） | review | P1 | C3-PUCK |  |  |  |  |
 | XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | review | P1 | FIX-M-I6 |  |  |  |  |
 | XR-FIX-M-J3 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J3 |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
@@ -139,10 +140,11 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 14
+## 已通过（passed）· 15
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000204 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
