@@ -260,6 +260,16 @@
       "claimed_at": "2026-12-03T09:06:26.567Z",
       "heartbeat_at": "2026-12-03T09:06:26.567Z",
       "ttl_sec": 21600
+    },
+    "FU-M-I6-PDF-NORMALIZE": {
+      "task": "FU-M-I6-PDF-NORMALIZE",
+      "agent": "claude",
+      "branch": "claude/project-thread-mt6ura",
+      "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T09:09:36.603Z",
+      "heartbeat_at": "2026-12-03T09:09:36.603Z",
+      "ttl_sec": 21600
     }
   }
 }
