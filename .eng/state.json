@@ -6631,7 +6631,7 @@
       }
     }
   },
-  "head": "bd33dbc653a9510ddc381fad41b10a1ba7e31b23aee901a697f92f7d9ba5b83b",
+  "head": "e74317fba35e228c691311b5117cf66c5b8f5b32404b78f74ada4c94a87546a1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21449,7 @@
     }
   },
   "schema": 1,
-  "seq": 3812,
+  "seq": 3813,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 0,
@@ -21469,7 +21469,8 @@
       "updated_at": "2026-12-03T18:54:46.397Z"
     },
     "ADM-CRM": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.128Z",
       "deps": [
         "FRZ-09"
@@ -21477,13 +21478,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-CRM",
+      "in_progress_since": "2026-12-03T19:13:10.195Z",
       "kind": "feature",
       "module": "D4",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：客户页面（联系人、公司、商机、跟进任务）接真实库",
-      "updated_at": "2026-12-03T18:54:45.348Z"
+      "updated_at": "2026-12-03T19:13:10.195Z"
     },
     "ADM-FACT": {
       "attempts": 0,
