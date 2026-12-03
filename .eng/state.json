@@ -6472,7 +6472,7 @@
       }
     }
   },
-  "head": "42792816537bd7cc014b1e68343c8bdb9831905e95a5ae7f0e995deab348cbf7",
+  "head": "48bb9e0ac5c59029461c59a9d44274750e97474e020d81b769cc327a31cacb29",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21290,7 +21290,7 @@
     }
   },
   "schema": 1,
-  "seq": 3684,
+  "seq": 3685,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -27305,6 +27305,8 @@
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
+      "checkpoint": "CP-000271",
+      "completed_at": "2026-12-03T09:51:02.586Z",
       "created_at": "2026-12-03T03:23:24.670Z",
       "deps": [
         "FIX-M-I6"
@@ -27326,9 +27328,9 @@
       ],
       "passed_at": "2026-12-03T09:50:39.899Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T09:50:40.069Z"
+      "updated_at": "2026-12-03T09:51:02.586Z"
     },
     "XR-FIX-M-I6-B": {
       "attempts": 0,
