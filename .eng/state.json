@@ -3351,13 +3351,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000251": {
+      "commit_requested": true,
+      "id": "CP-000251",
+      "note": "FIX-M-I6 通过：脱敏、出站与上传安全判定接入真实路径（无真实网络与对象存储验证）",
+      "saved_at": "2026-12-03T03:23:24.946Z",
+      "seq": 3408,
+      "sha256": "15abba63d8a3a57288a812ba59e911edddd0d96dc752353d48358db3692fd561",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 250,
-    "TR": 160
+    "CP": 251,
+    "TR": 166
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6124,7 +6136,7 @@
       }
     }
   },
-  "head": "4338b0998ef77b3d1522871bcff7bcaade1b15f7d28d95625f66742fb6ca1e51",
+  "head": "1dc40b9fd6bc28fe11890fc6d283f0973bc0b97b99aacee480cc291d676e4cc8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20942,7 +20954,7 @@
     }
   },
   "schema": 1,
-  "seq": 3397,
+  "seq": 3408,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21806,27 +21818,40 @@
     },
     "FIX-M-I6": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T01:07:35.743Z",
       "deps": [
         "XR-M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000161",
+        "TR-000162",
+        "TR-000163",
+        "TR-000164",
+        "TR-000165",
+        "TR-000166"
+      ],
       "fps": [],
       "id": "FIX-M-I6",
       "in_progress_since": "2026-12-03T02:22:19.176Z",
       "kind": "fix",
+      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
           "text": "范围：供应链扫描进 CI 需改 .github/，按 CLAUDE.md 由所有者批准，拆到 FIX-M-I6-CI；本任务修脱敏、SSRF、上传、SLO 与限速、告警分级、security.txt、密钥轮换。",
           "ts": "2026-12-03T02:22:46.838Z"
+        },
+        {
+          "actor": "claude",
+          "text": "证据 TR-000161..166；四轮锁定测试 locks-fix-m-i6*.json；安全复核四轮，高中级均已修；余项拆 FIX-M-I6-B、FIX-M-I6-CI；已登记 XR-FIX-M-I6。",
+          "ts": "2026-12-03T03:23:24.790Z"
         }
       ],
+      "passed_at": "2026-12-03T03:23:24.525Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T02:22:46.838Z"
+      "updated_at": "2026-12-03T03:23:24.790Z"
     },
     "FIX-M-I6-B": {
       "attempts": 0,
@@ -21856,9 +21881,9 @@
         }
       ],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角",
-      "updated_at": "2026-12-03T03:13:15.218Z"
+      "updated_at": "2026-12-03T03:23:24.525Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 0,
@@ -21872,9 +21897,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR",
-      "updated_at": "2026-12-03T02:22:46.694Z"
+      "updated_at": "2026-12-03T03:23:24.525Z"
     },
     "FIX-M-J3": {
       "attempts": 0,
@@ -26039,6 +26064,22 @@
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T00:04:27.851Z"
     },
+    "XR-FIX-M-I6": {
+      "attempts": 0,
+      "created_at": "2026-12-03T03:23:24.670Z",
+      "deps": [
+        "FIX-M-I6"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审",
+      "updated_at": "2026-12-03T03:23:24.670Z"
+    },
     "XR-FIX-M-J5": {
       "attempts": 0,
       "created_at": "2026-12-03T02:08:51.388Z",
@@ -28802,6 +28843,102 @@
       "started_at": "2026-12-03T02:03:09.874Z",
       "suite": "oss-governance",
       "task": "FIX-M-J5",
+      "worktree": "."
+    },
+    "TR-000161": {
+      "cmd": "pnpm --filter @platform/core run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2336,
+      "exit_code": 0,
+      "git_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+      "id": "TR-000161",
+      "log": "evidence/TR-000161.log",
+      "recorded_at": "2026-12-03T03:17:51.598Z",
+      "result": "pass",
+      "started_at": "2026-12-03T03:17:49.226Z",
+      "suite": "core",
+      "task": "FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000162": {
+      "cmd": "pnpm --filter @platform/growth-ops run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4654,
+      "exit_code": 0,
+      "git_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+      "id": "TR-000162",
+      "log": "evidence/TR-000162.log",
+      "recorded_at": "2026-12-03T03:17:56.424Z",
+      "result": "pass",
+      "started_at": "2026-12-03T03:17:51.734Z",
+      "suite": "growth-ops",
+      "task": "FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000163": {
+      "cmd": "pnpm --filter @platform/storage-and-media run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1692,
+      "exit_code": 0,
+      "git_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+      "id": "TR-000163",
+      "log": "evidence/TR-000163.log",
+      "recorded_at": "2026-12-03T03:17:58.307Z",
+      "result": "pass",
+      "started_at": "2026-12-03T03:17:56.576Z",
+      "suite": "storage-and-media",
+      "task": "FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000164": {
+      "cmd": "pnpm --filter @platform/crm-inquiries run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1580,
+      "exit_code": 0,
+      "git_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+      "id": "TR-000164",
+      "log": "evidence/TR-000164.log",
+      "recorded_at": "2026-12-03T03:18:00.112Z",
+      "result": "pass",
+      "started_at": "2026-12-03T03:17:58.466Z",
+      "suite": "crm-inquiries",
+      "task": "FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000165": {
+      "cmd": "pnpm --filter @platform/adapters run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1582,
+      "exit_code": 0,
+      "git_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+      "id": "TR-000165",
+      "log": "evidence/TR-000165.log",
+      "recorded_at": "2026-12-03T03:18:01.879Z",
+      "result": "pass",
+      "started_at": "2026-12-03T03:18:00.256Z",
+      "suite": "adapters",
+      "task": "FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000166": {
+      "cmd": "pnpm --filter @platform/parser run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1427,
+      "exit_code": 0,
+      "git_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+      "id": "TR-000166",
+      "log": "evidence/TR-000166.log",
+      "recorded_at": "2026-12-03T03:18:03.494Z",
+      "result": "pass",
+      "started_at": "2026-12-03T03:18:02.018Z",
+      "suite": "parser",
+      "task": "FIX-M-I6",
       "worktree": "."
     }
   }
