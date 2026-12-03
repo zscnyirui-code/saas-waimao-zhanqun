@@ -3752,12 +3752,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "FIX-M-J4-BOOT-B passed（TR-000221，PR #66）",
+      "saved_at": "2026-12-03T12:17:00.937Z",
+      "seq": 3770,
+      "sha256": "bcdff86489ceaf0842f4fa48babd43d984c0d787702bd65f36d6d94f016d3073",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 293,
+    "CP": 294,
     "TR": 221
   },
   "db": {
@@ -6607,7 +6619,7 @@
       }
     }
   },
-  "head": "fae3889f6ed41993c2c8a5fa426f140f20ff56ac6532709e4edfbbefdb7986a1",
+  "head": "8ceb92da78bcce63ec9107537a0ae43a988e87832cf6d4e773e98747e33afa12",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3769,
+  "seq": 3770,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
