@@ -143,6 +143,8 @@ export interface QualityGateMatrixService {
     readonly modelEvalStatus: 'passed' | 'failed' | 'unverified'
     readonly modelEvalSource: 'none' | 'injected'
     readonly modelEvalReason: string
+    /** 语料来源：默认语料由实现方自行编写，不是独立留出集，不构成泛化证据；调用方自带语料时为 caller-supplied */
+    readonly corpusProvenance: 'implementer-authored' | 'caller-supplied'
     readonly benignCorpusSize: number
     readonly promptInjectionFalsePositiveCount: number
     readonly promptInjectionFalsePositiveRate: number
@@ -1152,6 +1154,8 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       const holdoutCorpus = gateCfg.holdoutAttackCorpus ?? DEFAULT_INJECTION_HOLDOUT_ATTACK_CORPUS
       const maxFalsePositiveRate = gateCfg.maxFalsePositiveRate ?? 0.05
       const minHoldoutDetectionRate = gateCfg.minHoldoutDetectionRate ?? 0.5
+      const corpusProvenance: 'implementer-authored' | 'caller-supplied' =
+        gateCfg.benignCorpus === undefined && gateCfg.holdoutAttackCorpus === undefined ? 'implementer-authored' : 'caller-supplied'
       const benignCorpusSize = benignCorpus.length
       const promptInjectionFalsePositiveCount = benignCorpus.filter((t) => detect(t).detected).length
       const promptInjectionFalsePositiveRate = benignCorpusSize === 0 ? 0 : promptInjectionFalsePositiveCount / benignCorpusSize
@@ -1183,6 +1187,7 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         modelEvalStatus,
         modelEvalSource,
         modelEvalReason,
+        corpusProvenance,
         benignCorpusSize,
         promptInjectionFalsePositiveCount,
         promptInjectionFalsePositiveRate,
@@ -1292,7 +1297,7 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         `| 60 模块验收覆盖 | ${sixtyModulesCovered ? '通过' : '失败'} | ${coverage.coveredModules}/${coverage.totalModules} 模块的锁定测试引用了规格功能点或验收条目 |`,
         `| 数据库行级安全与九个系统进程内适配器隔离 | ${crossTenantDbAndNineOssOk ? '通过' : '失败'} | ${engineLabel} FORCE RLS + ${crossTenant.verifiedOssSystems.length}/9 个进程内适配器（${implSummary}）隔离 |`,
         `| 区块 × 主题视觉回归 | ${visual.passed ? '通过' : '失败'} | ${visual.combinationsVerified} 组合确定性指纹一致 |`,
-        `| 模型评估与攻击拦截 | ${evalAndAttack.passed ? '通过' : '失败'} | 模型评估${evalAndAttack.modelEvalStatus === 'passed' ? '已通过' : evalAndAttack.modelEvalStatus === 'failed' ? '未通过' : '未验证（未接模型）'}；${evalAndAttack.promptInjectionIsolatedCount} 例注入隔离，正常语料误报 ${evalAndAttack.promptInjectionFalsePositiveCount}/${evalAndAttack.benignCorpusSize}，留出攻击检出 ${evalAndAttack.holdoutAttackDetectedCount}/${evalAndAttack.holdoutAttackCorpusSize} |`,
+        `| 模型评估与攻击拦截 | ${evalAndAttack.passed ? '通过' : '失败'} | 模型评估${evalAndAttack.modelEvalStatus === 'passed' ? '已通过' : evalAndAttack.modelEvalStatus === 'failed' ? '未通过' : '未验证（未接模型）'}；${evalAndAttack.promptInjectionIsolatedCount} 例注入隔离，正常语料误报 ${evalAndAttack.promptInjectionFalsePositiveCount}/${evalAndAttack.benignCorpusSize}，留出攻击检出 ${evalAndAttack.holdoutAttackDetectedCount}/${evalAndAttack.holdoutAttackCorpusSize}${evalAndAttack.corpusProvenance === 'implementer-authored' ? '（语料为实现方编写，非独立留出集，不构成泛化证据）' : ''} |`,
         `| 性能预算 | ${perf.withinBudget ? '通过' : '失败'} | HTML ${perf.sampleHtmlBytes} B，耗时 ${perf.criticalOpsElapsedMs} ms |`,
         `| 七条主链路与九项检查 | ${sevenMainChainsPassed === 7 && nineLaunchChecksGreen === 9 ? '通过' : '失败'} | 主链路 ${sevenMainChainsPassed}/7，上线检查 ${nineLaunchChecksGreen}/9 |`,
         ...notes,
