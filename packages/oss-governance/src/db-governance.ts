@@ -313,15 +313,37 @@ function normalizeIds<T extends { tenantId: string; requestId: string }>(raw: T)
   return { ...raw, tenantId: raw.tenantId.trim().toLowerCase(), requestId: raw.requestId.trim().toLowerCase() }
 }
 
-// 该租户存在未完成的 DELETE 编排步骤时，开户与恢复必须被拒；先取租户级咨询锁，与删除的起步事务串行
-async function assertNoDeleteInProgress(tx: Tx, tenantId: string): Promise<void> {
+async function lockTenantLifecycle(tx: Tx, tenantId: string): Promise<void> {
   await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`j5-tenant-lifecycle:${tenantId}`])
+}
+
+// 本租户存在未到终态（非 SUCCEEDED / FAILED）的 PROVISION 或 RESUME 步骤；调用方须已持有租户级咨询锁
+async function hasActiveProvisionOrResume(tx: Tx, tenantId: string): Promise<boolean> {
   const res = await tx.query<{ one: number }>(
-    `SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE' AND status <> 'SUCCEEDED' LIMIT 1`,
+    `SELECT 1 AS one FROM provision_run
+      WHERE tenant_id = $1 AND action IN ('PROVISION', 'RESUME') AND status NOT IN ('SUCCEEDED', 'FAILED') LIMIT 1`,
     [tenantId],
   )
-  if (res.rows.length > 0) {
+  return res.rows.length > 0
+}
+
+// 该租户一旦发起过删除（provision_run 里有 DELETE 步骤：删除起步会一次建好全部系统的步骤），开户与恢复必须被拒：
+// 步骤未全部成功时是“删除进行中”，全部成功时是墓碑（删除不可撤回）。墓碑以 provision_run 为准而不是审计：
+// 商户角色可以向本租户 audit_log 追加任意 action，审计不能作为状态来源；provision_run 商户角色无权写。
+// 先取租户级咨询锁，与删除的起步/收尾事务串行。按租户判断，与 requestId 无关（含旧号重放、大小写变体）
+async function assertNoDeleteInProgress(tx: Tx, tenantId: string): Promise<void> {
+  await lockTenantLifecycle(tx, tenantId)
+  const res = await tx.query<{ pending: number; total: number }>(
+    `SELECT count(*) FILTER (WHERE status <> 'SUCCEEDED')::int AS pending, count(*)::int AS total
+       FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE'`,
+    [tenantId],
+  )
+  const row = res.rows[0]
+  if (row && row.pending > 0) {
     throw new AppError('invalid_state', `租户 ${tenantId} 正在删除外部系统数据，暂不允许开户或恢复`)
+  }
+  if (row && row.total > 0) {
+    throw new AppError('invalid_state', `租户 ${tenantId} 已完成外部系统删除，不允许再开户或恢复`)
   }
 }
 
@@ -641,9 +663,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
 
       return db.asPlatform(ctx, async (tx) => {
         const res = await tx.query<{ id: string; key: string; last_reviewed_at: Date | string }>(
-          // 复查时间不得晚于数据库 now()，也不得倒退（GREATEST 忽略空旧值，旧值为空时直接用 LEAST）
+          // 复查时间不得晚于数据库 now()，也不得倒退；库里修复前写入的未来值先被 LEAST 压回 now()；旧值为空时直接取传入时间（LEAST/GREATEST 会忽略空值，所以用 CASE 区分）
           `UPDATE oss_component
-              SET last_reviewed_at = GREATEST(last_reviewed_at, LEAST($2::timestamptz, now())),
+              SET last_reviewed_at = CASE WHEN last_reviewed_at IS NULL THEN LEAST($2::timestamptz, now())
+                                          ELSE GREATEST(LEAST(last_reviewed_at, now()), LEAST($2::timestamptz, now())) END,
                   review_note = $3
             WHERE key = $1
             RETURNING id, key, last_reviewed_at`,
@@ -804,21 +827,27 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             ORDER BY m.system ASC`,
           [input.tenantId],
         )
-        return mapsRes.rows
+        const compRes = await tx.query<{ key: string; status: OssComponentStatus }>(`SELECT key, status FROM oss_component WHERE kind = 'SYSTEM'`)
+        return { rows: mapsRes.rows, compStatus: new Map(compRes.rows.map((c) => [c.key, c.status])) }
       })
 
       const updatedSystems: string[] = []
       const failedSystems: string[] = []
 
-      const mapBySystem = new Map(maps.map((m) => [m.system, m]))
+      const mapBySystem = new Map(maps.rows.map((m) => [m.system, m]))
       // 停用遍历全部受管系统（外部可能已建出对象却没留映射）；恢复只针对已有映射
-      const targets = input.action === 'SUSPEND' ? MANAGED_R1_SYSTEMS.map((d) => d.dbKey) : maps.map((m) => m.system)
+      const targets = input.action === 'SUSPEND' ? MANAGED_R1_SYSTEMS.map((d) => d.dbKey) : maps.rows.map((m) => m.system)
 
       for (const system of targets) {
         const mapRow = mapBySystem.get(system)
         if (input.action === 'RESUME' && mapRow?.comp_status !== 'ADOPTED') continue
         const descriptor = MANAGED_BY_DB_KEY.get(system)
         if (!descriptor) continue
+        // 停用遍历全部受管系统；组件不是 ADOPTED 时数据库触发器会拦下编排步骤，这里先判断，记为该系统失败，其余系统照常
+        if (input.action === 'SUSPEND' && maps.compStatus.get(system) !== 'ADOPTED') {
+          failedSystems.push(system)
+          continue
+        }
 
         const begin = await db.asSystem(scopedSysCtx, async (tx) => {
           if (input.action === 'RESUME') await assertNoDeleteInProgress(tx, input.tenantId)
@@ -976,7 +1005,13 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
       // 从此刻起开户/恢复被 assertNoDeleteInProgress 拒绝，直到所有步骤 SUCCEEDED
       const begins = await db.asSystem(scopedSysCtx, async (tx) => {
         await assertRequestScope(tx, input.requestId, input.tenantId, 'DELETE')
-        await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`j5-tenant-lifecycle:${input.tenantId}`])
+        await lockTenantLifecycle(tx, input.tenantId)
+        // 与进行中的开户/恢复互斥：必须在建 DELETE 步骤之前、同一事务内判断，被拒则整事务回滚、不留任何步骤。
+        // 注意：开户进程若崩溃，会留下永久 RUNNING 的 PROVISION 步骤而一直挡住删除；
+        // 用同一 requestId 重跑开户即可让该步骤到达终态（SUCCEEDED/FAILED），删除随即解锁。
+        if (await hasActiveProvisionOrResume(tx, input.tenantId)) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的开户或恢复，暂不允许删除`)
+        }
         const out: { descriptor: ManagedSystemDescriptor; begin: BeginStepResult }[] = []
         // J5-09：遍历全部受管系统，不只看已有映射；外部可能已建出对象却没留映射
         for (const descriptor of MANAGED_R1_SYSTEMS) {
@@ -1052,18 +1087,26 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           return res.rows[0]?.c ?? 0
         })
       }
-      const completed = failedSystems.length === 0 && leftover === 0
+      let completed = failedSystems.length === 0 && leftover === 0
       if (completed && deletedSystems.length > 0) {
-        await db.asSystem(scopedSysCtx, (tx) =>
-          auditOncePerRequest(tx, input.requestId, {
+        // 收尾事务（持租户锁）：再确认没有进行中的开户/恢复与未删映射，才写删除审计（即墓碑）；否则不报告完成
+        completed = await db.asSystem(scopedSysCtx, async (tx) => {
+          await lockTenantLifecycle(tx, input.tenantId)
+          if (await hasActiveProvisionOrResume(tx, input.tenantId)) return false
+          const live = await tx.query<{ c: number }>(`SELECT count(*)::int AS c FROM ext_tenant_map WHERE tenant_id = $1 AND status <> 'DELETED'`, [
+            input.tenantId,
+          ])
+          if ((live.rows[0]?.c ?? 0) > 0) return false
+          await auditOncePerRequest(tx, input.requestId, {
             tenantId: input.tenantId,
             actorType: 'SYSTEM',
             action: 'j5.tenant.deleted',
             targetType: 'tenant',
             targetId: input.tenantId,
             metadata: { requestId: input.requestId, deletedCount: deletedSystems.length },
-          }),
-        )
+          })
+          return true
+        })
       }
       return { completed, deletedSystems, failedSystems }
     },
