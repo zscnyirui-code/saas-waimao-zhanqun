@@ -2,6 +2,7 @@
 
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { constants as zlibConstants, inflateSync } from 'node:zlib'
+import { createPdfjsActiveContentScanner } from '@platform/adapters'
 import { AppError, inspectUploadContent } from '@platform/core'
 import { scrubBinaryImagePrivacyMetadata } from './image-scrubber.ts'
 import {
@@ -229,6 +230,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
     throw new AppError('invalid_input', '默认存储配额必须为非负数')
   }
   const nowFn = deps.now ?? (() => new Date())
+  const pdfScanner = deps.pdfScanner ?? createPdfjsActiveContentScanner()
 
   const customQuotas = new Map<string, number>()
   const tenantObjects = new Map<string, Map<string, TrackedObjectEntry>>()
@@ -427,6 +429,14 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       const verdict = inspectUploadContent({ fileName: objectKey, declaredMime: normalizedSigned, bytes: input.body, inflate: (data, max) => inflateSync(data, { maxOutputLength: max, finishFlush: zlibConstants.Z_SYNC_FLUSH }) })
       if (!verdict.safe) {
         throw new AppError('invalid_input', `上传内容未通过安全检查：${verdict.reason ?? '内容与声明类型不符'}`)
+      }
+
+      // FU-M-I6-PDF-NORMALIZE：启发式通过后，PDF 再过 pdf.js 语义扫描（启发式不安全时不会走到这里）
+      if (normalizedSigned.split(';')[0]?.trim().toLowerCase() === 'application/pdf') {
+        const pdfVerdict = await pdfScanner.scan(input.body)
+        if (!pdfVerdict.safe) {
+          throw new AppError('invalid_input', `上传内容未通过 PDF 主动内容扫描：${pdfVerdict.reason}`)
+        }
       }
 
       const scrubbed = gateway.scrubImagePrivacyMetadata(input.body, normalizedSigned)

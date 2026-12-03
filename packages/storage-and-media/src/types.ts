@@ -1,6 +1,6 @@
 // ARCHITECTURE.md §5.7 租户隔离对象存储、短期签名上传/下载链接、R-061 10GB 配额门禁、图像 EXIF/GPS 隐私剥离、C2PA 溯源清单与缓存/队列租户键命名空间契约。
 
-import type { ObjectStorageAdapter } from '@platform/adapters'
+import type { ObjectStorageAdapter, PdfActiveContentScanner } from '@platform/adapters'
 import type { AuditSink } from '@platform/core'
 
 /** R-061 默认免费存储配额：10 GB */
@@ -60,6 +60,8 @@ export interface TenantStorageGatewayDeps {
   readonly signingKeyMaterial?: string
   readonly defaultQuotaBytes?: number
   readonly now?: () => Date
+  /** PDF 主动内容语义扫描器；缺省使用 createPdfjsActiveContentScanner()（FU-M-I6-PDF-NORMALIZE） */
+  readonly pdfScanner?: PdfActiveContentScanner
 }
 
 export interface TenantStorageAndMediaGateway {

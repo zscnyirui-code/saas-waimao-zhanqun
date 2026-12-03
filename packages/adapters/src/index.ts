@@ -138,3 +138,5 @@ export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?
     videoModel,
   }
 }
+export { createPdfjsActiveContentScanner } from './pdf-active-content-scanner.ts'
+export type { PdfActiveContentScanner, PdfFinding, PdfScanVerdict } from './pdf-active-content-scanner.ts'
