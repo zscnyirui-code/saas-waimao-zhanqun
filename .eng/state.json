@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "0a76c23806901ae59dbded2d5d0cbcade784653585b07ba3d3df0ed4c0041606",
+  "head": "4d6cc4299b7aacaa615e05583edab5e4d79bc6d0eab5aa1608450742b9055e14",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3765,
+  "seq": 3766,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -28080,6 +28080,8 @@
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
       "attempts": 1,
+      "checkpoint": "CP-000293",
+      "completed_at": "2026-12-03T12:05:24.780Z",
       "created_at": "2026-12-03T09:33:44.083Z",
       "deps": [
         "FU-M-J4-BOOT"
@@ -28101,9 +28103,9 @@
       ],
       "passed_at": "2026-12-03T12:05:23.762Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T12:05:23.880Z"
+      "updated_at": "2026-12-03T12:05:24.780Z"
     },
     "XR-M-I6": {
       "attempts": 1,
