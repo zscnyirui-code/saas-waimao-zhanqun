@@ -1495,5 +1495,247 @@
       "weeklyMaxN": "≤ {n} per week",
       "l0Pending": "Not in effect yet: the database still treats L0 as auto-within-grant; switching is disabled until fixed"
     }
+  },
+  "wallet": {
+    "title": "Wallet & usage",
+    "subtitle": "Balance, ledger, usage and budgets. The platform never touches money: top up by bank transfer, credited by our team against bank statements.",
+    "reset": "Reset filters",
+    "noMember": "You are not an active member of this workspace.",
+    "dbDown": "The database is unavailable. Please try again later.",
+    "saved": "Saved",
+    "copy": "Copy",
+    "copied": "Copied",
+    "save": "Save",
+    "readOnly": "Your role is read-only. Ask the owner or finance to make changes.",
+    "needWallet": "No wallet yet.",
+    "all": "All",
+    "allScopes": "All budgets",
+    "open": {
+      "title": "Open wallet",
+      "desc": "Choose the wallet currency. It cannot be changed later; top-ups, charges and refunds all settle in it.",
+      "submit": "Open",
+      "done": "Wallet opened",
+      "currency": "Wallet currency",
+      "choose": "Choose a currency",
+      "askOwner": "No wallet yet. Ask the owner or finance to open one."
+    },
+    "currency": {
+      "USD": "US dollar (USD)",
+      "MYR": "Malaysian ringgit (MYR)",
+      "SGD": "Singapore dollar (SGD)",
+      "VND": "Vietnamese dong (VND)",
+      "CNY": "Chinese yuan (CNY)"
+    },
+    "stats": {
+      "balance": "Available balance",
+      "held": "{amount} on hold",
+      "daysLeft": "About {n} days left",
+      "monthUsed": "Used this month",
+      "budgetOf": "{pct}% of {amount} total budget",
+      "noBudget": "No total budget",
+      "lowBalance": "Low-balance alert",
+      "off": "Off",
+      "belowThreshold": "Balance is below the alert line",
+      "autoOn": "Auto top-up on",
+      "autoOff": "Auto top-up off",
+      "invoices": "Invoices & receipts",
+      "invoiceCount": "{n}",
+      "invoiceNote": "Receipts per top-up, invoices monthly"
+    },
+    "setBudget": "Budgets",
+    "topupCta": "Top up",
+    "lowBalanceBanner": "Available balance is below your alert line. Automated tasks may pause when funds run out. Please top up.",
+    "breakdown": "Usage this month",
+    "noUsage": "No usage in this period.",
+    "scope": {
+      "TOTAL": "Total",
+      "SOCIAL": "Social posts",
+      "INQUIRY": "Inquiries",
+      "SITE_CHAT": "Site chat",
+      "WEEKLY_REPORT": "Weekly report",
+      "none": "Other"
+    },
+    "period": {
+      "MONTHLY": "Monthly",
+      "DAILY": "Daily"
+    },
+    "retryNote": "Includes retries {retry} and gate-blocked calls {blocked}: the model actually ran, so they are billed.",
+    "usageDetail": "View usage details",
+    "ledger": "Ledger",
+    "ledgerFilter": "Filter by type",
+    "ledgerKind": {
+      "TOPUP": "Top-up",
+      "COMPENSATION": "Compensation",
+      "ADJUSTMENT": "Adjustment",
+      "REFUND": "Refund",
+      "USAGE": "Usage"
+    },
+    "topupMethod": {
+      "MANUAL": "Bank transfer",
+      "ONLINE": "Online top-up"
+    },
+    "topupStatus": {
+      "PENDING": "Pending",
+      "CREDITED": "Credited",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled",
+      "EXPIRED": "Expired",
+      "REVERSED": "Reversed"
+    },
+    "refundStatus": {
+      "REQUESTED": "Under review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled",
+      "PAID": "Refunded",
+      "FAILED": "Refund failed"
+    },
+    "noLedger": "No ledger entries yet.",
+    "col": {
+      "time": "Time",
+      "kind": "Type",
+      "desc": "Details",
+      "amount": "Amount",
+      "balance": "Balance"
+    },
+    "balanceAfter": "Balance {amount}",
+    "pagination": "Pagination",
+    "prev": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {total}",
+    "tabs": {
+      "label": "Wallet pages",
+      "overview": "Overview",
+      "topup": "Top-up & refunds",
+      "usage": "Usage & budgets",
+      "invoices": "Invoices & pricing"
+    },
+    "topup": {
+      "title": "Top-up & refunds",
+      "subtitle": "Top up by bank transfer until online payment opens.",
+      "transfer": "Bank transfer",
+      "transferDesc": "Transfer {currency} to the account our team provides, and put the reference code below in the payment note. We credit it against the bank statement.",
+      "remittance": "Reference code",
+      "remittanceHint": "The code only identifies your workspace. It is not proof of payment.",
+      "onlineSoon": "Online top-up (cards, wallets) will appear here once it opens. The platform never stores card numbers.",
+      "declare": "Declare a transfer",
+      "declareSubmit": "Submit",
+      "declared": "Recorded. It will be credited once we match the bank statement.",
+      "amount": "Amount ({currency})",
+      "minHint": "At least USD 10 equivalent; up to 5 pending declarations at a time.",
+      "note": "Note (optional)",
+      "records": "Top-up history",
+      "none": "No top-ups yet.",
+      "bankRef": "Ref {ref}"
+    },
+    "refund": {
+      "title": "Refunds",
+      "refundable": "Refundable: {amount}",
+      "rule": "Only unused top-up balance is refundable; compensation credit is not. Approved refunds go back the way they came.",
+      "submit": "Request refund",
+      "done": "Refund requested",
+      "topup": "Related top-up (optional)",
+      "anyTopup": "Not specified",
+      "reason": "Reason (optional)",
+      "payout": "Paid out {amount}"
+    },
+    "settings": {
+      "title": "Wallet settings",
+      "low": "Low-balance alert line ({currency})",
+      "lowHint": "Enter 0 to turn alerts off.",
+      "estimate": "Estimate confirmation threshold ({currency})",
+      "estimateHint": "Tasks estimated above this ask you to confirm first. Leave empty for the platform default.",
+      "platformDefault": "Platform default",
+      "autoOn": "Auto top-up is on (editable once online payment opens).",
+      "autoOff": "Auto top-up needs online payment and can be set once it opens."
+    },
+    "usage": {
+      "title": "Usage & budgets",
+      "subtitle": "Every charge traces back to its task, model, price list version and exchange rate.",
+      "month": "Month",
+      "go": "View",
+      "export": "Export CSV",
+      "exportFailed": "Export failed. Check the month or try again later.",
+      "total": "Total this month",
+      "model": "Model usage",
+      "thirdParty": "Third-party fees",
+      "retryBlocked": "Retries & blocked",
+      "billingRule": "Retries and gate-blocked calls are billed as they ran. Prices are in USD and converted to your wallet currency at the day's rate.",
+      "byTask": "Top features",
+      "detail": "Usage details",
+      "filters": "Usage filters",
+      "retry": "Retry",
+      "blocked": "Blocked",
+      "tokens": "In {input} / out {output} / cached {cached} tokens",
+      "fx": "${usd} × rate {rate}"
+    },
+    "chargeKind": {
+      "MODEL": "Model",
+      "THIRD_PARTY": "Third-party"
+    },
+    "feeType": {
+      "X_POST": "X post",
+      "AGGREGATOR_POST": "Aggregator post",
+      "KYB_CHECK": "Business verification",
+      "SMS": "SMS",
+      "WHATSAPP_MESSAGE": "WhatsApp message"
+    },
+    "unit": {
+      "TOKEN": "{n} tokens",
+      "IMAGE": "{n} images",
+      "VIDEO_SECOND": "{n} s",
+      "COUNT": "{n} calls"
+    },
+    "budget": {
+      "title": "Budgets",
+      "hint": "When a limit is reached, related automated tasks pause instead of overspending. Leave empty for no limit.",
+      "unlimited": "No limit",
+      "progress": "{name} budget used",
+      "limitFor": "{name} limit ({currency})"
+    },
+    "invoices": {
+      "title": "Invoices & pricing",
+      "subtitle": "Invoices, receipts and the price list in effect. No plans or monthly fees: pay as you go.",
+      "list": "Invoices & receipts",
+      "none": "No invoices or receipts yet.",
+      "note": "Receipts are issued when a top-up is credited, invoices monthly. Files become downloadable once our team uploads them.",
+      "docType": {
+        "INVOICE": "Invoice",
+        "RECEIPT": "Receipt"
+      },
+      "voided": "Voided",
+      "period": "{from} to {to}",
+      "tax": "Tax {amount}",
+      "fileReady": "File ready",
+      "filePending": "File pending"
+    },
+    "prices": {
+      "title": "Price list",
+      "version": "Version {version} · effective {date} · {markup}% markup",
+      "none": "No published price list yet.",
+      "rule": "Your price = cost × (1 + markup). Token prices are per million tokens, others per unit, all in USD.",
+      "upcoming": "Version {version} takes effect on {date}.",
+      "upcomingIncrease": "Version {version} takes effect on {date} and includes increases (announced at least 30 days ahead).",
+      "models": "Models",
+      "fees": "Third-party fees",
+      "empty": "No items.",
+      "col": {
+        "model": "Model",
+        "unit": "Unit",
+        "cost": "Cost",
+        "price": "Your price"
+      },
+      "unit": {
+        "TOKEN": "Per 1M tokens",
+        "IMAGE": "Per image",
+        "VIDEO_SECOND": "Per second",
+        "COUNT": "Per call"
+      },
+      "in": "In {v}",
+      "out": "Out {v}",
+      "cached": "Cached {v}",
+      "perCount": "{v} per call",
+      "costIs": "Cost {v}"
+    }
   }
 }
