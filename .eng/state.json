@@ -3701,7 +3701,7 @@
     "B": 18,
     "BK": 7,
     "CP": 275,
-    "TR": 214
+    "TR": 215
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6550,7 +6550,7 @@
       }
     }
   },
-  "head": "8cc1e58d0b41d07308bc643441c796053876d9843a36e33a9b7f0ab730d79d5c",
+  "head": "a81044e58bfb1ccfc2677132b0fbb75e5beb6b5c1e2e213da9526c536fa121eb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21368,7 +21368,7 @@
     }
   },
   "schema": 1,
-  "seq": 3737,
+  "seq": 3738,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21539,7 +21539,9 @@
       "deps": [
         "C3-PUCK-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000215"
+      ],
       "fps": [],
       "id": "C3-PUCK-C",
       "in_progress_since": "2026-12-03T10:27:50.656Z",
@@ -31520,6 +31522,22 @@
       "started_at": "2026-12-03T10:26:51.822Z",
       "suite": "c3-puck-b",
       "task": "C3-PUCK-B",
+      "worktree": "."
+    },
+    "TR-000215": {
+      "cmd": "sh -c \"for f in locks-c3-puck-c-tests locks-c3-puck-b-tests locks-c3-puck-b-facts-tests locks-c3-puck-tests locks-c3-puck-hardening-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json || exit 1; done && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 9631,
+      "exit_code": 0,
+      "git_head": "4623b9d3cc9776fb2e907c632f5dc803c0f29c23",
+      "id": "TR-000215",
+      "log": "evidence/TR-000215.log",
+      "recorded_at": "2026-12-03T10:42:53.992Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:42:44.305Z",
+      "suite": "c3-puck-c",
+      "task": "C3-PUCK-C",
       "worktree": "."
     }
   }
