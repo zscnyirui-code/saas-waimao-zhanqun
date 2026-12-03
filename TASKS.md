@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 211 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 212 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -13,9 +13,9 @@
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 15 |
-| 已通过（passed） | 17 |
-| 已完成（completed） | 84 |
+| 外部阻塞（blocked） | 16 |
+| 已通过（passed） | 16 |
+| 已完成（completed） | 85 |
 
 ## 进行中（in_progress）· 2
 
@@ -39,11 +39,11 @@
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
+| FIX-M-J4-BOOT-B | 修复 XR-FU-M-J4-BOOT 发现：NODE_ENV=production 必须显式设 APP_PROFILE 并放进共用守卫，admin/www/ops 统一（中-1）；守卫失败后 Node 运行时记日志并退出进程、补回指南说明（低-1）；ADAPTER_MODE 去首尾空白与 APP_PROFILE 口径一致（低-2）；环境配置篡改统一抛 precondition_failed（低-3）（先由非实现方补锁定测试） | fix | P1 | XR-FU-M-J4-BOOT |  |  |  |  |
 | XR-FIX-M-I6-E | 交叉评审 FIX-M-I6-E 日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FIX-M-I6-E |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
 | XR-FIX-M-J5-B | 交叉评审 FIX-M-J5-B 租户数据逐系统导出与导出/删除互斥（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FIX-M-J5-B |  |  |  |  |
 | XR-FIX-M-J5-D | 交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FIX-M-J5-D |  |  |  |  |
-| XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-M-J4-BOOT |  |  |  |  |
 | ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  |  |  |
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
@@ -59,7 +59,7 @@
 | FIX-M-I6-F | FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试） | fix | P3 | FIX-M-I6-E |  |  |  |  |
 | FU-ENG-17-DOCS | ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy | fix | P3 | XR-ENG-17 |  |  |  |  |
 
-## 外部阻塞（blocked）· 15
+## 外部阻塞（blocked）· 16
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -73,6 +73,7 @@
 | FIX-M-J3 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）（等 FIX-M-J3-B） | fix | P1 | XR-M-J3 |  |  | TR-000177 |  |
 | FIX-M-J5 | 修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）（等 FIX-M-J5-F（及 FIX-M-J5-B/C）） | fix | P0 | XR-M-J5 |  |  | TR-000160 |  |
 | FRZ-06 | 外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架（等 FIX-FRZ-06 修完交叉评审发现后再回到 passed） | freeze | P0 | FRZ-04、FRZ-05 | J5 |  | TR-000144、TR-000145 |  |
+| FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径（等 FIX-M-J4-BOOT-B） | fix | P1 | FRZ-09 |  |  | TR-000206 |  |
 | M-I6 | 模块 I6 可观测性、备份与安全工程（R1，11 个功能点）（等 FIX-M-I6 修完交叉评审发现后再回到 passed） | module | P1 | FRZ-04、FRZ-05、FRZ-06 | I6 |  | TR-000147 |  |
 | M-J1 | 模块 J1 仓库与工程规范（R1，0 个功能点）（本机单仓规范与自动化校验已通过（TR-000056），仅剩远程合并队列与 MR 预览环境待开通代码托管平台后补齐） | module | P0 | FRZ-01 | J1 |  | TR-000056 |  |
 | M-J3 | 模块 J3 测试与质量门禁（R1，0 个功能点）（等 FIX-M-J3 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-08 | J3 |  | TR-000148 |  |
@@ -147,7 +148,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 17
+## 已通过（passed）· 16
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -165,11 +166,10 @@
 | FIX-M-J5-D | 补 M-J5 余项：J5-09 保留期到期清理逐系统执行留记录；J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录 | fix | P1 | FIX-M-J5-B |  |  | TR-000205 |  |
 | FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  | TR-000213、TR-000215 |  |
 | FU-FRZ-09-A | FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试） | fix | P2 | XR-FRZ-09 |  |  | TR-000203 |  |
-| FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  | TR-000206 |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 84
+## 已完成（completed）· 85
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -253,6 +253,7 @@
 | XR-FRZ-06 | 交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现 | review | P0 | FRZ-06 |  |  | TR-000154 | CP-000244 |
 | XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  | TR-000139 | CP-000217 |
 | XR-FRZ-09 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FRZ-09 |  |  | TR-000198 | CP-000266 |
+| XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-M-J4-BOOT |  |  | TR-000219 | CP-000293 |
 | XR-M-I6 | 交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex） | review | P1 | M-I6 |  |  | TR-000159 | CP-000249 |
 | XR-M-J3 | 交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J3 |  |  | TR-000156 | CP-000246 |
 | XR-M-J4 | 交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex） | review | P0 | M-J4 |  |  | TR-000157 | CP-000247 |

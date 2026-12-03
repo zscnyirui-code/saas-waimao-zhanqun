@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：XR-FU-M-J4-BOOT 交叉评审要求修改</h3>
+      <p><strong>为什么：</strong>FU-M-J4-BOOT（启动守卫接入后台、官网、运营台）需由非实现会话交叉评审。</p>
+      <p><strong>做了什么：</strong>实跑 next build + next start 验证：不合格档位时动态请求一律 500；但官网和运营台生产构建漏设 APP_PROFILE 时按 local 放行（中级），后台已由 FIX-FRZ-09 堵住。原任务重开，修复登记 FIX-M-J4-BOOT-B（同时处理守卫失败不退出进程、ADAPTER_MODE 空白口径、错误码统一）。</p>
+      <p><strong>证据：</strong>TR-000219（admin 156、www 33、ops 33，锁定清单核验通过，报告经 verify-review）。<strong>未验证</strong>：未在测试服务器或 Cloudflare 上验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>
       <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（高 1、中 2、低 4）。原评审的恒真判定大多已改掉（覆盖对账 7/60、视觉基线入库、模型评估真比较、如实标注）。但为过门禁在 guards 新增的注入规则误报严重：50 条正常外贸文本误报 20 条（改动前 0 条），且在独立站聊天、渠道入站、上传解析的生产路径上生效；模型评估默认是手写正则桩却报“通过”；注入门禁用调参语料衡量、不测误报。报告见 <code>docs/engineering/reviews/FIX-M-J3-cross-review.md</code>。</p>
       <p><strong>后续：</strong>FIX-M-J3 重开，登记 P0 的 <code>FIX-M-J3-B</code>。</p>
