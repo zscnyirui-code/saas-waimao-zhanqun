@@ -1,16 +1,10 @@
-{
-  "ok": true,
-  "implementer": "claude.fix-m-j5-residential-agent",
-  "reviewer": "claude.project-thread-du7ewm-xr",
-  "verdict": "CHANGES_REQUESTED",
-  "problems": []
-}
+$ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/oss-governance
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/renderer
 
 
- Test Files  9 passed (9)
-      Tests  87 passed (87)
-   Start at  08:34:51
-   Duration  12.64s (tests 95%, import 4%, transform 1%)
+ Test Files  4 passed (4)
+      Tests  44 passed (44)
+   Start at  08:35:43
+   Duration  911ms (transform 41%, import 31%, tests 27%, worker 1%)
 

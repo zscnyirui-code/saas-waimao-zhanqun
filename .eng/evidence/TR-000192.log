@@ -1,61 +1,20 @@
-{
-  "ok": true,
-  "implementer": "claude.frz-09-residential-agent",
-  "reviewer": "claude.project-thread-du7ewm-xr",
-  "verdict": "APPROVED",
-  "problems": []
-}
+$ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
-
-
- Test Files  5 passed (5)
-      Tests  98 passed (98)
-   Start at  08:51:53
-   Duration  3.22s (tests 88%, import 6%, transform 5%, worker 1%)
-
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/www
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/editor-engine
 
 
  Test Files  1 passed (1)
-      Tests  13 passed (13)
-   Start at  08:51:58
-   Duration  327ms (tests 85%, import 8%, transform 5%, worker 2%)
+      Tests  21 passed (21)
+   Start at  08:35:45
+   Duration  506ms (transform 49%, import 37%, tests 13%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/guards
 
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/ops
-
-
- Test Files  1 passed (1)
-      Tests  13 passed (13)
-   Start at  08:51:59
-   Duration  256ms (tests 86%, import 8%, transform 3%, worker 3%)
-
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/storefront-worker
-
-
- Test Files  6 passed (6)
-      Tests  76 passed (76)
-   Start at  08:52:01
-   Duration  1.54s (import 47%, transform 32%, tests 21%, worker 1%)
-
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/renderer
-
-
- Test Files  3 passed (3)
-      Tests  37 passed (37)
-   Start at  08:52:03
-   Duration  500ms (tests 45%, import 37%, transform 17%, worker 1%)
-
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
-
-
- Test Files  2 passed (2)
-      Tests  19 passed (19)
-   Start at  08:52:05
-   Duration  272ms (import 62%, transform 26%, tests 9%, worker 3%)
+ Test Files  4 passed (4)
+      Tests  125 passed (125)
+   Start at  08:35:47
+   Duration  622ms (import 41%, transform 33%, tests 25%, worker 1%)
 

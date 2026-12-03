@@ -16,8 +16,7 @@
     "B-013",
     "B-014",
     "B-015",
-    "B-016",
-    "B-017"
+    "B-016"
   ],
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -25,8 +24,8 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "XR-FIX-FRZ-06",
-    "XR-FIX-M-J5"
+    "C1-VAR",
+    "DSN-BLK"
   ],
   "env": {
     "arch": "arm64",
@@ -49,8 +48,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "17ed7908b0534c4f21f8c08a0bd1d28296b34b10",
-    "branch": "claude/project-thread-du7ewm-xr",
+    "base_head": "c893195c63ccc64d5bd8126d761932edcbf1b708",
+    "branch": "claude/project-thread-swz5xn",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -61,6 +60,10 @@
         "status": "M"
       },
       {
+        "path": ".eng/test-locks/locks-c1-var-tests.json",
+        "status": "A"
+      },
+      {
         "path": "DEVELOPMENT.html",
         "status": "M"
       },
@@ -69,11 +72,83 @@
         "status": "M"
       },
       {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/compiler.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/tests/c1-var-hero-variant.test.ts",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/SITE-FULL-INVENTORY-2026-12-01.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/spec/modules/C1-站点配置与组件库.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/editor-engine/src/engine.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/guards/src/c6-release-qa.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/block.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/json-schema.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/migrate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/page.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/validate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/tests/variant.test.ts",
+        "status": "A"
+      },
+      {
         "path": ".eng/evidence/TR-000190.log",
         "status": "??"
       },
       {
         "path": ".eng/evidence/TR-000191.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000192.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000193.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000194.log",
         "status": "??"
       }
     ],
@@ -81,21 +156,21 @@
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000261",
+    "tag": "cp/CP-000260",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-xr",
-        "head": "17ed7908b0534c4f21f8c08a0bd1d28296b34b10",
+        "branch": "claude/project-thread-swz5xn",
+        "head": "c893195c63ccc64d5bd8126d761932edcbf1b708",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000261",
-  "note": "XR-FIX-FRZ-06、XR-FIX-M-J5 交叉评审完成（均 CHANGES_REQUESTED），登记 FIX-FRZ-06-B、FIX-M-J5-F、B-017（在含 #39 的 main 上重放）",
+  "id": "CP-000260",
+  "note": "接续 PR #14：C1-VAR、DSN-BLK 通过（TR-000190..TR-000193、TR-000194），待 XR-C1-VAR",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -105,25 +180,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
-      "FIX-FRZ-06-B",
-      "FIX-M-J5-F",
       "XR-ENG-05",
       "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
       "XR-FRZ-09",
+      "C1-BLK2",
+      "C3-PUCK",
       "FIX-IMG-CVE",
-      "FU-M-J4-BOOT",
-      "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19"
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT"
     ]
   },
-  "saved_at": "2026-12-03T08:35:30.410Z",
+  "saved_at": "2026-12-03T08:35:55.437Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "492ae64ebcadc5eba4fab609ba7a1c579d42c419f162fcbfe4b19204841e14d8",
+  "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+  "sha256": "f40728f6b8ca8907a71d8566e098f9edb89ee74bcc1bdf98953283eea3998cc8",
   "task": null,
   "tasks": {
     "blocked": [
@@ -134,18 +209,8 @@
       },
       {
         "claimed_by": null,
-        "id": "FIX-FRZ-06",
-        "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）"
-      },
-      {
-        "claimed_by": null,
         "id": "FIX-FRZ-07",
         "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
-      },
-      {
-        "claimed_by": null,
-        "id": "FIX-M-J5",
-        "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）"
       },
       {
         "claimed_by": null,
@@ -179,12 +244,12 @@
       }
     ],
     "counts": {
-      "blocked": 10,
+      "blocked": 8,
       "completed": 66,
       "in_progress": 1,
-      "passed": 20,
-      "pending": 63,
-      "ready": 23
+      "passed": 22,
+      "pending": 61,
+      "ready": 28
     },
     "in_progress": [
       {
@@ -195,16 +260,16 @@
     ],
     "interrupted": [],
     "next": [
-      "FIX-FRZ-06-B",
-      "FIX-M-J5-F",
       "XR-ENG-05",
       "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
       "XR-FRZ-09",
+      "C1-BLK2",
+      "C3-PUCK",
       "FIX-IMG-CVE",
-      "FU-M-J4-BOOT",
-      "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19"
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT"
     ]
   },
   "tests": {
@@ -236,16 +301,34 @@
     ],
     "last": [
       {
+        "id": "TR-000194",
+        "result": "pass",
+        "suite": "figma-structure-check",
+        "task": "DSN-BLK"
+      },
+      {
+        "id": "TR-000193",
+        "result": "pass",
+        "suite": "typecheck",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000192",
+        "result": "pass",
+        "suite": "editor-engine+guards",
+        "task": "C1-VAR"
+      },
+      {
         "id": "TR-000191",
         "result": "pass",
-        "suite": "xr-fix-m-j5-review",
-        "task": "XR-FIX-M-J5"
+        "suite": "renderer",
+        "task": "C1-VAR"
       },
       {
         "id": "TR-000190",
         "result": "pass",
-        "suite": "xr-fix-frz06-review",
-        "task": "XR-FIX-FRZ-06"
+        "suite": "sitespec",
+        "task": "C1-VAR"
       },
       {
         "id": "TR-000189",
@@ -275,24 +358,6 @@
         "id": "TR-000185",
         "result": "pass",
         "suite": "storefront-worker",
-        "task": "FIX-FRZ-06-AMT"
-      },
-      {
-        "id": "TR-000184",
-        "result": "pass",
-        "suite": "orchestration",
-        "task": "FIX-FRZ-06-AMT"
-      },
-      {
-        "id": "TR-000183",
-        "result": "pass",
-        "suite": "adapters",
-        "task": "FIX-FRZ-06-AMT"
-      },
-      {
-        "id": "TR-000182",
-        "result": "pass",
-        "suite": "trade-payments",
         "task": "FIX-FRZ-06-AMT"
       }
     ]

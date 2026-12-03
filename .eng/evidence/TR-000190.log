@@ -1,34 +1,13 @@
-{
-  "ok": true,
-  "implementer": "claude.fix-frz-06-residential-agent",
-  "reviewer": "claude.project-thread-du7ewm-xr",
-  "verdict": "CHANGES_REQUESTED",
-  "problems": []
-}
+$ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/sitespec
 
 
- Test Files  5 passed (5)
-      Tests  129 passed (129)
-   Start at  08:34:44
-   Duration  702ms (import 42%, transform 42%, tests 14%, worker 1%)
+ Test Files  10 passed (10)
+      Tests  1524 passed (1524)
+   Start at  08:35:40
+   Duration  1.80s (tests 44%, import 37%, transform 18%, worker 1%)
 
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/orchestration
-
-
- Test Files  4 passed (4)
-      Tests  51 passed (51)
-   Start at  08:34:46
-   Duration  1.12s (import 44%, transform 43%, tests 12%, worker 1%)
-
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/storefront-worker
-
-
- Test Files  6 passed (6)
-      Tests  76 passed (76)
-   Start at  08:34:48
-   Duration  1.41s (import 48%, transform 29%, tests 22%, worker 1%)
+    Isolate  10 workers spawned · ~149ms startup each (spawn + environment, per file)
+             at least ~347ms faster with isolate: false — reuses workers across files instead of one per file
 
