@@ -377,9 +377,14 @@
       "branch": "claude/project-thread-swz5xn",
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
-      "claimed_at": "2026-12-03T10:23:46.866Z",
-      "heartbeat_at": "2026-12-03T10:23:59.661Z",
-      "ttl_sec": 21600
+      "claimed_at": "2026-12-03T16:53:10.191Z",
+      "heartbeat_at": "2026-12-03T16:53:10.191Z",
+      "ttl_sec": 21600,
+      "prev": {
+        "agent": "claude-swz5xn",
+        "branch": "claude/project-thread-swz5xn",
+        "heartbeat_at": "2026-12-03T10:23:59.661Z"
+      }
     },
     "C3-PUCK-C": {
       "task": "C3-PUCK-C",
