@@ -333,8 +333,14 @@ async function assertRequestScope(tx: Tx, requestId: string, tenantId: string, a
 }
 
 // 租户与请求标识统一 trim + 小写：SQL、幂等键、外部适配器调用、审计都只用规范化后的值
+// 只接受标准 8-4-4-4-12 写法：PostgreSQL 认为去连字符、加花括号等写法与之相等，但咨询锁键与审计去重按字符串算，必须先统一
+const CANONICAL_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 function normalizeIds<T extends { tenantId: string; requestId: string }>(raw: T): T {
-  return { ...raw, tenantId: raw.tenantId.trim().toLowerCase(), requestId: raw.requestId.trim().toLowerCase() }
+  const tenantId = raw.tenantId.trim().toLowerCase()
+  const requestId = raw.requestId.trim().toLowerCase()
+  if (!CANONICAL_UUID.test(tenantId)) throw new AppError('invalid_input', 'tenantId 必须是标准写法的 uuid')
+  if (!CANONICAL_UUID.test(requestId)) throw new AppError('invalid_input', 'requestId 必须是标准写法的 uuid')
+  return { ...raw, tenantId, requestId }
 }
 
 // 64 位哈希作锁键：降低不同租户碰撞到同一把锁而互相排队的概率（碰撞只会排队，不会串租户）
@@ -350,14 +356,18 @@ const PROVISION_LEASE_MS = PROVISION_LEASE_MINUTES * 60 * 1000
 // 外部调用超时默认 5 分钟，必须明显短于租约：编排不会在租约过期后还在等一个外部调用
 const DEFAULT_EXTERNAL_CALL_TIMEOUT_MS = 5 * 60 * 1000
 
+// 超时只是编排不再等，已发出的外部请求可能还在执行：因超时记 FAILED 的开户/恢复步骤在租约内仍算“进行中”，挡住删除
+const TIMEOUT_MARK = '外部调用超时'
+
 async function hasActiveProvisionOrResume(tx: Tx, tenantId: string): Promise<boolean> {
   const res = await tx.query<{ one: number }>(
     `SELECT 1 AS one FROM provision_run
       WHERE tenant_id = $1 AND action IN ('PROVISION', 'RESUME')
         AND (status = 'PENDING'
-             OR (status = 'RUNNING' AND (started_at IS NULL OR started_at > now() - make_interval(mins => $2::int))))
+             OR (status = 'RUNNING' AND (started_at IS NULL OR started_at > now() - make_interval(mins => $2::int)))
+             OR (status = 'FAILED' AND strpos(last_error, $3) > 0 AND started_at > now() - make_interval(mins => $2::int)))
       LIMIT 1`,
-    [tenantId, PROVISION_LEASE_MINUTES],
+    [tenantId, PROVISION_LEASE_MINUTES, TIMEOUT_MARK],
   )
   return res.rows.length > 0
 }
@@ -397,6 +407,8 @@ async function beginStep(
   tx: Tx,
   p: { tenantId: string; requestId: string; action: ProvisionAction; system: string; idemKey: string; requestedBy?: string | null; reason: string | null },
 ): Promise<BeginStepResult> {
+  // 先取请求锁再查已有步骤：同号并发进入同一系统时串行，后来者看到前者的步骤并接管，而不是撞唯一约束
+  await lockRequest(tx, p.requestId)
   const existingRes = await tx.query<{
     id: string
     status: ProvisionStepStatus
@@ -488,7 +500,7 @@ async function auditOncePerRequest(tx: Tx, requestId: string, input: Parameters<
 function withTimeout<T>(work: Promise<T> | T, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} 外部调用超时（${ms} ms）`)), ms)
+    timer = setTimeout(() => reject(new Error(`${label} ${TIMEOUT_MARK}（${ms} ms）`)), ms)
   })
   return Promise.race([Promise.resolve(work), timeout]).finally(() => {
     if (timer) clearTimeout(timer)
@@ -891,6 +903,24 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
               [input.tenantId, sysKey, descriptor.objectKind],
             )
             const existing = mapRes.rows[0]
+            // 外部返回的编号已挂在别的租户名下：严重的串租户信号。记该系统失败并留审计（不写对方租户信息），其余系统照常
+            const foreign = await tx.query<{ one: number }>(
+              `SELECT 1 AS one FROM ext_tenant_map WHERE system = $1 AND object_kind = $2 AND external_id = $3 AND tenant_id <> $4 LIMIT 1`,
+              [sysKey, descriptor.objectKind, externalId, input.tenantId],
+            )
+            if (foreign.rows.length > 0) {
+              const msg = `${sysKey} 外部返回的编号 ${externalId} 已属于别的租户，拒绝映射`
+              await failStepFenced(tx, b.runId, b.attempts, msg)
+              await appendPlatformAudit(tx, {
+                tenantId: input.tenantId,
+                actorType: 'SYSTEM',
+                action: 'j5.tenant.cross_tenant_external_id',
+                targetType: 'tenant',
+                targetId: input.tenantId,
+                metadata: { requestId: input.requestId, system: sysKey, externalId },
+              })
+              return { system: sysKey, status: 'FAILED', attempts: b.attempts, error: msg }
+            }
             if (existing && existing.external_id !== externalId) {
               // 外部给了一个新对象，而本租户该系统已有映射：新对象是孤儿，记失败并留审计供运营清理，已有映射不动
               const msg = `${sysKey} 外部返回新对象 ${externalId}，与已有映射 ${existing.external_id} 不一致，疑似孤儿对象`
@@ -988,10 +1018,20 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
                 [input.tenantId],
               )
             : { rows: [] as { system: string }[] }
+        // 没有映射的系统恢复时沿用该系统最近一次开户步骤的幂等键，让外部按同一个键去重，不另建对象
+        const provKeyRes =
+          input.action === 'RESUME'
+            ? await tx.query<{ system: string; idempotency_key: string }>(
+                `SELECT DISTINCT ON (system) system, idempotency_key FROM provision_run
+                  WHERE tenant_id = $1 AND action = 'PROVISION' ORDER BY system, created_at DESC`,
+                [input.tenantId],
+              )
+            : { rows: [] as { system: string; idempotency_key: string }[] }
         return {
           rows: mapsRes.rows,
           compStatus: new Map(compRes.rows.map((c) => [c.key, c.status])),
           suspendedSystems: suspendedRes.rows.map((r) => r.system),
+          provisionKeys: new Map(provKeyRes.rows.map((r) => [r.system, r.idempotency_key])),
         }
       })
 
@@ -1042,7 +1082,8 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           if (input.action === 'SUSPEND') {
             await withTimeout(adapter.suspendTenant(input.tenantId), externalCallTimeoutMs, system)
           } else {
-            const r = await withTimeout(adapter.provisionTenant(input.tenantId, begin.idemKey), externalCallTimeoutMs, system)
+            const key = mapRow ? begin.idemKey : (maps.provisionKeys.get(system) ?? begin.idemKey)
+            const r = await withTimeout(adapter.provisionTenant(input.tenantId, key), externalCallTimeoutMs, system)
             resumedRef = typeof r?.externalOrgId === 'string' && r.externalOrgId.trim() ? r.externalOrgId : null
           }
         } catch (err) {
@@ -1052,9 +1093,29 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         if (errMsg === null) {
           const ok = await sys(async (tx) => {
             if (input.action === 'RESUME') await assertNoDeleteInProgress(tx, input.tenantId)
-            if (!(await finishStep(tx, begin.runId, begin.attempts, mapRow?.external_id ?? resumedRef))) return false
-            if (mapRow && mapRow.status !== targetStatus) {
-              await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, begin.runId])
+            if (!(await holdsStep(tx, begin.runId, begin.attempts))) return false
+            // 恢复时外部返回的编号与已有映射不一致：按孤儿处理，记失败并留审计，映射不动
+            if (input.action === 'RESUME' && mapRow && resumedRef && resumedRef !== mapRow.external_id) {
+              const msg = `${system} 恢复时外部返回新对象 ${resumedRef}，与已有映射 ${mapRow.external_id} 不一致，疑似孤儿对象`
+              await failStepFenced(tx, begin.runId, begin.attempts, msg)
+              await appendPlatformAudit(tx, {
+                tenantId: input.tenantId,
+                actorType: 'SYSTEM',
+                action: 'j5.tenant.orphan_detected',
+                targetType: 'tenant',
+                targetId: input.tenantId,
+                metadata: { requestId: input.requestId, system, orphanExternalId: resumedRef, existingExternalId: mapRow.external_id },
+              })
+              return false
+            }
+            await finishStep(tx, begin.runId, begin.attempts, mapRow?.external_id ?? resumedRef)
+            if (mapRow) {
+              // 收尾时重新读当前映射（不用开始时的快照）：并发删除已置 DELETED 的就不再改
+              const cur = await tx.query<{ status: ExtMappingStatus }>(`SELECT status FROM ext_tenant_map WHERE id = $1 FOR UPDATE`, [mapRow.id])
+              const curStatus = cur.rows[0]?.status
+              if (curStatus && curStatus !== 'DELETED' && curStatus !== targetStatus) {
+                await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, begin.runId])
+              }
             }
             return true
           })
