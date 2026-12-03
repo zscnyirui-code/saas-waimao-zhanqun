@@ -6369,7 +6369,7 @@
       }
     }
   },
-  "head": "fecaa6b0fb8c4b9f8c5cab41d3d0246fd30ca563d819653d10a57b9800c6f922",
+  "head": "99f750df632081872cd7e68d9b6bc11b1351677d2e061994a23261c1a35b6dcc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21187,7 +21187,7 @@
     }
   },
   "schema": 1,
-  "seq": 3623,
+  "seq": 3626,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -21214,6 +21214,8 @@
     },
     "C1-VAR": {
       "attempts": 1,
+      "checkpoint": "CP-000265",
+      "completed_at": "2026-12-03T09:05:49.173Z",
       "created_at": "2026-12-03T08:35:30.345Z",
       "deps": [],
       "evidence": [
@@ -21237,9 +21239,10 @@
       ],
       "passed_at": "2026-12-03T08:35:54.795Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
+      "status_reason": "XR-C1-VAR APPROVED（docs/engineering/reviews/C1-VAR-cross-review.md，TR-000201）",
       "title": "区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座）",
-      "updated_at": "2026-12-03T08:35:54.795Z"
+      "updated_at": "2026-12-03T09:05:49.173Z"
     },
     "C3-PUCK": {
       "attempts": 0,
@@ -26739,6 +26742,8 @@
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
       "attempts": 1,
+      "checkpoint": "CP-000265",
+      "completed_at": "2026-12-03T09:05:49.057Z",
       "created_at": "2026-12-03T08:35:55.132Z",
       "deps": [
         "C1-VAR"
@@ -26761,9 +26766,9 @@
       ],
       "passed_at": "2026-12-03T09:05:48.291Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式",
-      "updated_at": "2026-12-03T09:05:48.404Z"
+      "updated_at": "2026-12-03T09:05:49.057Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -26876,6 +26881,8 @@
     "XR-ENG-16": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-16-cross-review.md 并通过 collab.mjs verify-review",
       "attempts": 1,
+      "checkpoint": "CP-000265",
+      "completed_at": "2026-12-03T09:05:48.933Z",
       "created_at": "2026-12-03T07:12:54.458Z",
       "deps": [
         "ENG-16"
@@ -26897,9 +26904,9 @@
       ],
       "passed_at": "2026-12-03T09:05:47.907Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T09:05:48.036Z"
+      "updated_at": "2026-12-03T09:05:48.933Z"
     },
     "XR-ENG-17": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review",
