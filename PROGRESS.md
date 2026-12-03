@@ -11,8 +11,8 @@
 | 就绪 | 28 |
 | 进行中 | 1 |
 | 外部阻塞 | 8 |
-| 已通过 | 21 |
-| 已完成 | 67 |
+| 已通过 | 20 |
+| 已完成 | 69 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000261 | 2026-12-03T08:53:10.201Z | manual |  | XR-ENG-17 交叉评审 APPROVED（TR-000195），ENG-17 完成，登记 FU-ENG-17-DOCS（在含 #41 的 main 上重放） |
 | CP-000260 | 2026-12-03T08:35:55.437Z | manual |  | 接续 PR #14：C1-VAR、DSN-BLK 通过（TR-000190..TR-000193、TR-000194），待 XR-C1-VAR |
 | CP-000259 | 2026-12-03T08:21:02.111Z | manual |  | FIX-M-I6-C 通过（TR-000189），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 #34 的 main 上重放） |
 | CP-000258 | 2026-12-03T08:16:02.860Z | manual |  | 合入最新 main（ENG-18/19）后重放三项裁定的工程记录，accept 82/82 |
@@ -29,12 +30,12 @@
 | CP-000254 | 2026-12-03T07:13:05.469Z | manual |  | ENG-16 测试服务器自动部署核对通过（TR-000179），登记 XR-ENG-16 |
 | CP-000253 | 2026-12-03T07:03:09.736Z | manual |  | FIX-M-J3、FIX-M-J4 通过（含 main 版评审余项）；登记 XR-FIX-M-J3/M-J4、FU-M-J4-BOOT |
 | CP-000252 | 2026-12-03T04:44:38.795Z | manual |  | FIX-M-I6-B 通过：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计（无真实网络与对象存储验证） |
-| CP-000251 | 2026-12-03T03:23:24.946Z | manual |  | FIX-M-I6 通过：脱敏、出站与上传安全判定接入真实路径（无真实网络与对象存储验证） |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000195 | 2026-12-03T08:52:58.805Z | XR-ENG-17 | xr-review | pass | bash -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-17-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng17-tests.json && node --test tools/eng/tests/eng17-auto-pr.test.mjs tools/eng/tests/eng19*.test.mjs \"tools/eng/tests/eng15-github-*.test.mjs\"" |
 | TR-000194 | 2026-12-03T08:35:53.493Z | DSN-BLK | figma-structure-check | pass |  |
 | TR-000193 | 2026-12-03T08:35:53.345Z | C1-VAR | typecheck | pass | sh -c "pnpm --filter @platform/sitespec --filter @platform/renderer --filter @platform/editor-engine --filter @platform/guards run typecheck" |
 | TR-000192 | 2026-12-03T08:35:47.745Z | C1-VAR | editor-engine+guards | pass | sh -c "pnpm --filter @platform/editor-engine run test && pnpm --filter @platform/guards run test" |
@@ -44,5 +45,4 @@
 | TR-000188 | 2026-12-03T07:38:23.049Z | FIX-FRZ-06-AMT | accept | pass | node -e "const r=require('./.eng/runtime/accept/latest.json');console.log(JSON.stringify(r.summary));process.exit(r.ok?0:1)" |
 | TR-000187 | 2026-12-03T07:38:19.636Z | FIX-M-I6-CI | growth-ops | pass | pnpm test |
 | TR-000186 | 2026-12-03T07:38:14.014Z | FIX-M-I6-DNS | crm-inquiries | pass | pnpm test |
-| TR-000185 | 2026-12-03T07:38:12.008Z | FIX-FRZ-06-AMT | storefront-worker | pass | pnpm test |
 <!-- eng:auto:end -->

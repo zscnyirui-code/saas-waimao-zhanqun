@@ -3494,13 +3494,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000261": {
+      "commit_requested": true,
+      "id": "CP-000261",
+      "note": "XR-ENG-17 交叉评审 APPROVED（TR-000195），ENG-17 完成，登记 FU-ENG-17-DOCS（在含 #41 的 main 上重放）",
+      "saved_at": "2026-12-03T08:53:10.201Z",
+      "seq": 3569,
+      "sha256": "747bbda11e9825fc8947cace63db3224e564ce0f33345df3b10bd0b6feac8cf0",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 260,
-    "TR": 194
+    "CP": 261,
+    "TR": 195
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6307,7 +6319,7 @@
       }
     }
   },
-  "head": "6ad1ed4926c9cfce86e07c53e53a41f8d63247fbf7f6664f44115df058de6f3b",
+  "head": "9bf5e8022518f6b5b19d7fec01c5416dd0cf995ed5d5772f75d00a2e5ebe3ce9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21125,7 +21137,7 @@
     }
   },
   "schema": 1,
-  "seq": 3561,
+  "seq": 3570,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22049,6 +22061,8 @@
     "ENG-17": {
       "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md 3.15：parseAutoMarker、formatAutoMarker、autoProblems 有独立锁定测试且全过；cli.mjs policy 对带 agents-auto 标记的 PR 走 3.13 + 3.15，AGENTS_STOP=1 时不通过；原有 eng15 三批锁定测试不改且全过",
       "attempts": 1,
+      "checkpoint": "CP-000260",
+      "completed_at": "2026-12-03T08:53:10.018Z",
       "created_at": "2026-12-02T21:58:56.580Z",
       "deps": [
         "ENG-15"
@@ -22070,9 +22084,9 @@
       ],
       "passed_at": "2026-12-02T22:10:03.284Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并）",
-      "updated_at": "2026-12-02T22:10:03.284Z"
+      "updated_at": "2026-12-03T08:53:10.018Z"
     },
     "ENG-18": {
       "accept": "两个分支同时领取同一任务恰好一个成功；next 去掉别的分支已领取或已开 PR 的任务；6 小时无心跳过期可接手；无远端时行为不变",
@@ -23115,6 +23129,23 @@
       "status": "passed",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-02T22:56:48.470Z"
+    },
+    "FU-ENG-17-DOCS": {
+      "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:53:09.876Z",
+      "deps": [
+        "XR-ENG-17"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-ENG-17-DOCS",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
+      "updated_at": "2026-12-03T08:53:09.876Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -26714,20 +26745,33 @@
     },
     "XR-ENG-17": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000261",
+      "completed_at": "2026-12-03T08:53:12.575Z",
       "created_at": "2026-12-02T22:09:50.735Z",
       "deps": [
         "ENG-17"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000195"
+      ],
       "fps": [],
       "id": "XR-ENG-17",
+      "in_progress_since": "2026-12-03T08:52:58.122Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成：APPROVED（高 1 条为历史问题、已由 ENG-19 修复；低 4、信息 1，转 FU-ENG-17-DOCS）。报告 docs/engineering/reviews/ENG-17-cross-review.md；本地假 GitHub API 上对 55bda0f 与当前 main 各跑 14 个 policy 场景。评审分支 claude/project-thread-mt6ura，实现分支 claude/project-thread-6vmrd6。",
+          "ts": "2026-12-03T08:53:09.758Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:53:09.649Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-02T22:10:03.284Z"
+      "updated_at": "2026-12-03T08:53:12.575Z"
     },
     "XR-ENG-18": {
       "attempts": 0,
@@ -30240,6 +30284,22 @@
       "suite": "figma-structure-check",
       "summary": "2026-12-03 用 Figma MCP（yi shao 账号）读文件 7mr9fvY1SlHWP3QUu2ndvK：页面 96:266/112:254/116:254/127:254 均在；组件库页 41 个 Frame、172 个组件样式（含 Purchase/Consult/Catalog/Global Trade/Overlays/Showcase/Mobile），与 SITE-BLOCKS 清单一致",
       "task": "DSN-BLK",
+      "worktree": "."
+    },
+    "TR-000195": {
+      "cmd": "bash -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-17-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng17-tests.json && node --test tools/eng/tests/eng17-auto-pr.test.mjs tools/eng/tests/eng19*.test.mjs \\\"tools/eng/tests/eng15-github-*.test.mjs\\\"\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 467,
+      "exit_code": 0,
+      "git_head": "d2a37b95d661e8229505d4f76d9033537b48683e",
+      "id": "TR-000195",
+      "log": "evidence/TR-000195.log",
+      "recorded_at": "2026-12-03T08:52:58.805Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:52:58.299Z",
+      "suite": "xr-review",
+      "task": "XR-ENG-17",
       "worktree": "."
     }
   }
