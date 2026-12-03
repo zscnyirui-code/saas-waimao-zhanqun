@@ -44,6 +44,17 @@
       "status": "active",
       "task": "FIX-M-J5-C"
     },
+    "claude-0zpn2c-r": {
+      "boot": "29938023",
+      "files": [],
+      "heartbeat_at": "2026-12-03T07:56:18.004Z",
+      "id": "claude-0zpn2c-r",
+      "registered_at": "2026-12-03T07:56:18.004Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-J5-E"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -6275,7 +6286,7 @@
       }
     }
   },
-  "head": "67d52b2956b5456ad6e47438149f24e225615b6c7e55a8952a0b0a8167d6c0c9",
+  "head": "751c744c0f25ea834968bbf241df8117edcb10f0e38db807504f6c909154920b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21093,7 +21104,7 @@
     }
   },
   "schema": 1,
-  "seq": 3517,
+  "seq": 3519,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22358,7 +22369,8 @@
     },
     "FIX-M-J5-E": {
       "accept": "selfhosted-stack.json 每个系统记录上游发布页 URL 与发布时间（可核对来源，不手填天数）；registerComponentDecision 采用时要求发布时间与来源 URL，锁定时间取数据库 now()、忽略调用方传入；闸门按数据库时间判定；独立测试先写并锁定",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-0zpn2c-r",
       "created_at": "2026-12-03T07:51:35.567Z",
       "deps": [
         "FIX-M-J5-B"
@@ -22366,6 +22378,7 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J5-E",
+      "in_progress_since": "2026-12-03T07:56:20.302Z",
       "kind": "fix",
       "notes": [
         {
@@ -22375,9 +22388,9 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）",
-      "updated_at": "2026-12-03T07:51:35.741Z"
+      "updated_at": "2026-12-03T07:56:20.302Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
