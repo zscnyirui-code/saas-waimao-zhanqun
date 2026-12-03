@@ -213,6 +213,75 @@ async function seedPreviewProducts(db: Db, admin: Q): Promise<void> {
       }
     }
   })
+  // 素材库演示（Figma D11）：实拍、AI 生成、图库、视频、证书扫描件；含待确认权利、重复文件、派生图与字幕
+  const A = await import('./assets')
+  const aid = (n: number) => `00000000-0000-4000-8000-0000000a${String(n).padStart(4, '0')}`
+  await admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    const sha = (n: number) => String(n).padStart(64, 'a')
+    const rows: [number, string, string, string, string, number, number | null, number | null, string | null, string[], string | null, string[], number][] = [
+      [1, 'IMAGE', 'UPLOADED', 'assets/DL-12-front.jpg', 'image/jpeg', 820_000, 2400, 1800, null, ['DL-12', 'white'], null, [], 1],
+      [2, 'IMAGE', 'AI_GENERATED', 'assets/DL-12-lifestyle.jpg', 'image/jpeg', 1_240_000, 2048, 1536, 'image-model-x', ['DL-12', 'scene'], null, [], 2],
+      [3, 'IMAGE', 'UPLOADED', 'assets/factory-line-03.jpg', 'image/jpeg', 2_100_000, 4000, 3000, null, ['factory'], 'WORKSHOP', [], 3],
+      [4, 'DOCUMENT', 'UPLOADED', 'assets/CE-DL-12.pdf', 'application/pdf', 340_000, null, null, null, ['CE'], null, [], 4],
+      [5, 'IMAGE', 'UPLOADED', 'assets/T3-white.png', 'image/png', 610_000, 2000, 2000, null, ['T3'], null, [], 5],
+      [6, 'VIDEO', 'UPLOADED', 'assets/showroom.mp4', 'video/mp4', 48_000_000, 1920, 1080, null, ['showroom'], null, [], 6],
+      [7, 'IMAGE', 'LICENSED_STOCK', 'assets/W8-outdoor.jpg', 'image/jpeg', 1_800_000, 3600, 2400, null, ['outdoor'], null, [], 7],
+      [8, 'IMAGE', 'UPLOADED', 'assets/team-2026.jpg', 'image/jpeg', 2_600_000, 4000, 2667, null, ['team'], 'TEAM', ['FACE'], 8],
+      [9, 'IMAGE', 'AI_EDITED', 'assets/AF-2-kitchen.jpg', 'image/jpeg', 1_100_000, 2048, 1365, 'image-model-x', ['kitchen'], null, [], 9],
+      [10, 'IMAGE', 'UPLOADED', 'assets/PL-66-office.jpg', 'image/jpeg', 1_500_000, 3000, 2000, null, ['PL-6060', 'office'], null, ['THIRD_PARTY_LOGO'], 10],
+      [11, 'IMAGE', 'UPLOADED', 'assets/DL-12-front-copy.jpg', 'image/jpeg', 820_000, 2400, 1800, null, ['DL-12'], null, [], 1],
+    ]
+    for (const [n, kind, origin, key, mime, size, w, h, model, tags, group, issues, shaN] of rows) {
+      await tx.query(
+        `INSERT INTO asset (id, tenant_id, kind, origin, storage_key, mime_type, size_bytes, sha256, width, height, ai_model, tags, gallery_group, rights_issues,
+                            is_factual_depiction, alt_text, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16::jsonb, now() - make_interval(hours => $17))`,
+        [
+          aid(n),
+          LOCAL_DEV_TENANT_ID,
+          kind,
+          origin,
+          key,
+          mime,
+          size,
+          sha(shaN),
+          w,
+          h,
+          model,
+          tags,
+          group,
+          issues,
+          origin === 'UPLOADED' && kind === 'IMAGE',
+          JSON.stringify(
+            n === 1
+              ? { en: '12W recessed LED downlight DL-12, front view', 'zh-CN': '12W 嵌入式 LED 筒灯 DL-12 正面' }
+              : n === 3
+                ? { en: 'SMT production line' }
+                : {},
+          ),
+          n,
+        ],
+      )
+    }
+    await tx.query(
+      `INSERT INTO asset_rendition (tenant_id, asset_id, purpose, format, width, height, storage_key, mime_type, size_bytes)
+       VALUES ($1, $2, 'RESPONSIVE', 'WEBP', 1200, 900, 'assets/r/1-1200.webp', 'image/webp', 96000),
+              ($1, $2, 'RESPONSIVE', 'AVIF', 1200, 900, 'assets/r/1-1200.avif', 'image/avif', 71000)`,
+      [LOCAL_DEV_TENANT_ID, aid(1)],
+    )
+    await tx.query(
+      `INSERT INTO asset_rendition (tenant_id, asset_id, purpose, format, locale, storage_key, mime_type, size_bytes)
+       VALUES ($1, $2, 'SUBTITLE', 'VTT', 'en', 'assets/r/6-en.vtt', 'text/vtt', 2400)`,
+      [LOCAL_DEV_TENANT_ID, aid(6)],
+    )
+  })
+  await A.attachToProduct(db, s, aid(1), { productId: p1, role: 'MAIN' })
+  await A.attachToProduct(db, s, aid(2), { productId: p1, role: 'GALLERY' })
+  await A.attachToProduct(db, s, aid(4), { productId: p1, role: 'CERTIFICATE' })
+  await A.attachToProduct(db, s, aid(5), { productId: p2, role: 'MAIN' })
+  await A.attachToProduct(db, s, aid(5), { productId: panel, role: 'GALLERY' })
+  await A.attachToProduct(db, s, aid(7), { productId: panel, role: 'GALLERY' })
 }
 
 type Q = { transaction(fn: (tx: { query(sql: string, params?: unknown[]): Promise<unknown> }) => Promise<void>): Promise<void> }
