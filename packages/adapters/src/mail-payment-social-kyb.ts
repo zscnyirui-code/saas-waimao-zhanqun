@@ -273,6 +273,10 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       return hmacSha256Hex(hmacKeyMaterial, rawBody)
     },
 
+    verifyWebhookSignature(rawBody: string, signature: string): boolean {
+      return timingSafeHexEqual(hmacSha256Hex(hmacKeyMaterial, rawBody), signature.trim())
+    },
+
     /** E3/E4：HMAC-SHA256 恒定时间验签 + 外部事件幂等去重 */
     async handleWebhook(input: { rawBody: string; signature: string }): Promise<WebhookProcessResult> {
       const expected = hmacSha256Hex(hmacKeyMaterial, input.rawBody)

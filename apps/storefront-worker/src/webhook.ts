@@ -61,15 +61,23 @@ export async function handlePaymentWebhookRequest(ctx: {
   }
 
   // 手续费前置校验：必须在适配器会话被推进之前拒收（否则会话 SUCCEEDED 而服务层拒收，造成“成功无流水”）。
-  // 仅对签名有效的回调生效；签名无效的回调仍交给适配器以 forbidden 拒收。
-  if (runtime.adapters.payment.signWebhookPayload(rawBody) === signature.trim() && parsed.pspFeeMinor !== undefined) {
-    const fee = parsed.pspFeeMinor
-    const status = typeof parsed.reportedStatus === 'string' ? parsed.reportedStatus : parsed.status
-    if (typeof fee !== 'number' || !Number.isSafeInteger(fee) || fee < 0) {
-      throw new AppError('validation_failed', 'pspFeeMinor 必须为非负整数')
+  // 验签复用适配器同一个常量时间验签函数（与 handleWebhook 内部判定完全等价）；签名无效的回调仍交给适配器以 forbidden 拒收。
+  if (runtime.adapters.payment.verifyWebhookSignature(rawBody, signature)) {
+    const rawStatus = parsed.status
+    const rawReported = parsed.reportedStatus
+    const anySucceeded = rawStatus === 'SUCCEEDED' || rawReported === 'SUCCEEDED'
+    // status=SUCCEEDED 而 reportedStatus 明确为 PROCESSING/FAILED/DISPUTED 的矛盾组合：拒收且不推进会话
+    if (rawStatus === 'SUCCEEDED' && typeof rawReported === 'string' && INGESTABLE_STATUSES.has(rawReported as IngestableStatus) && rawReported !== 'SUCCEEDED') {
+      throw new AppError('validation_failed', 'status 与 reportedStatus 互相矛盾')
     }
-    if (status === 'SUCCEEDED' && Number.isSafeInteger(parsed.amountMinor) && fee > (parsed.amountMinor as number)) {
-      throw new AppError('validation_failed', 'pspFeeMinor 不得超过回调金额')
+    if (parsed.pspFeeMinor !== undefined) {
+      const fee = parsed.pspFeeMinor
+      if (typeof fee !== 'number' || !Number.isSafeInteger(fee) || fee < 0) {
+        throw new AppError('validation_failed', 'pspFeeMinor 必须为非负整数')
+      }
+      if (anySucceeded && Number.isSafeInteger(parsed.amountMinor) && fee > (parsed.amountMinor as number)) {
+        throw new AppError('validation_failed', 'pspFeeMinor 不得超过回调金额')
+      }
     }
   }
 
