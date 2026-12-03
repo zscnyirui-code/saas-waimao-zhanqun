@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000275（2026-12-03T10:58:34.419Z）XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B
+- 最近检查点：CP-000301（2026-12-03T13:21:04.298Z）FU-ENG-17-DOCS passed，待交叉评审
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
