@@ -6631,7 +6631,7 @@
       }
     }
   },
-  "head": "5881342c24d67b3c3767ea8eceda4bea9738975990813833d14d4b8a1edb84ac",
+  "head": "bd33dbc653a9510ddc381fad41b10a1ba7e31b23aee901a697f92f7d9ba5b83b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,8 +21449,153 @@
     }
   },
   "schema": 1,
-  "seq": 3783,
+  "seq": 3812,
   "tasks": {
+    "ADM-ASSET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.689Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-ASSET",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
+      "updated_at": "2026-12-03T18:54:46.397Z"
+    },
+    "ADM-CRM": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.128Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CRM",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：客户页面（联系人、公司、商机、跟进任务）接真实库",
+      "updated_at": "2026-12-03T18:54:45.348Z"
+    },
+    "ADM-FACT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.550Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACT",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：事实账本页面（候选确认与拒绝、证书、来源）接真实库",
+      "updated_at": "2026-12-03T18:54:46.123Z"
+    },
+    "ADM-INQ": {
+      "accept": "PGlite 上跨租户、只看自己的、只读角色隐藏联系方式、非法状态流转被拒的验收测试通过；桌面与手机截图",
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
+      "created_at": "2026-12-03T18:54:34.995Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-INQ",
+      "in_progress_since": "2026-12-03T18:54:54.189Z",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "代码叠在 ADM-UI（PR #68）之上：分支 claude/project-thread-ipls24 已合入 #68 与 main；ADM-* 九个任务按模块逐个开叠加 PR，所有者 2026-12-03 指示 PR 先不合并、测试改到云服务器",
+          "ts": "2026-12-03T18:54:47.384Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "商户后台：询盘收件箱页面（列表筛选、详情时间线、状态、分配、备注标签、导出）接真实库",
+      "updated_at": "2026-12-03T18:54:54.189Z"
+    },
+    "ADM-MKT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.823Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MKT",
+      "kind": "feature",
+      "module": "F2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库",
+      "updated_at": "2026-12-03T18:54:46.637Z"
+    },
+    "ADM-PROD": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.419Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-PROD",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：产品页面（列表、详情、新建编辑、规格与阶梯价）接真实库",
+      "updated_at": "2026-12-03T18:54:45.875Z"
+    },
+    "ADM-QUOTE": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.285Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-QUOTE",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：报价页面（列表、详情、新建与明细行、版本）接真实库",
+      "updated_at": "2026-12-03T18:54:45.615Z"
+    },
+    "ADM-SET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:36.092Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SET",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库",
+      "updated_at": "2026-12-03T18:54:47.141Z"
+    },
     "ADM-UI": {
       "attempts": 0,
       "created_at": "2026-12-03T10:06:57.950Z",
@@ -21467,6 +21612,23 @@
       "status": "ready",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-03T10:06:57.950Z"
+    },
+    "ADM-WALLET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T18:54:35.950Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：钱包页面（余额、流水、充值记录、预算）接真实库",
+      "updated_at": "2026-12-03T18:54:46.896Z"
     },
     "C1-BLK2": {
       "attempts": 0,
