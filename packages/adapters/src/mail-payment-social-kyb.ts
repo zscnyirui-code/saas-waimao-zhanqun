@@ -34,11 +34,13 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const msgs = inboxByTenant.get(tenantId)
       if (msgs) {
@@ -62,7 +64,8 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -88,6 +91,7 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
 
     async sendMail(input: { tenantId: string; to: string; subject: string; bodyText: string; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const normalizedTo = input.to.trim().toLowerCase()
       if (!normalizedTo || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '收件人与 idempotencyKey 不能为空')
@@ -148,6 +152,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
   const sessions = new Map<string, HostedPaymentSession>()
   const checkoutIdem = new Map<string, string>()
   const webhookEvents = new Map<string, WebhookProcessResult>()
+  const refundedMinorBySession = new Map<string, number>()
   const refundIdem = new Map<string, { refundId: string; status: 'REFUNDED'; sandbox: boolean }>()
 
   const sessionKey = (tenantId: string, requestId: string): string => `${tenantId}\0${requestId}`
@@ -163,11 +168,13 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const prefix = `${tenantId}\0`
       for (const k of [...sessions.keys()]) {
@@ -186,6 +193,11 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
           webhookEvents.delete(k)
         }
       }
+      for (const k of [...refundedMinorBySession.keys()]) {
+        if (k.startsWith(prefix)) {
+          refundedMinorBySession.delete(k)
+        }
+      }
       for (const k of [...refundIdem.keys()]) {
         if (k.startsWith(prefix)) {
           refundIdem.delete(k)
@@ -197,7 +209,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -222,6 +235,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       // 原则四：先拦截任何卡号/CVV 字段或疑似 PAN
       assertNoCardholderData(input)
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.requestId.trim() || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0 || !input.currency.trim()) {
         throw new AppError('validation_failed', '托管结账参数无效')
       }
@@ -236,6 +250,9 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       }
 
       const sKey = sessionKey(tid, input.requestId)
+      if (sessions.has(sKey)) {
+        throw new AppError('conflict', `租户 ${tid} 的支付单 ${input.requestId} 已存在，不能用新的幂等键重复建单`)
+      }
       const session: HostedPaymentSession = {
         requestId: input.requestId,
         tenantId: tid,
@@ -300,6 +317,27 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
         throw new AppError('not_found', `未找到租户 ${tenantId} 的支付单 ${requestId}`)
       }
 
+      // 状态单调前进：PENDING→SUCCEEDED|FAILED，SUCCEEDED→REFUNDED；金额与币种若给出必须与原单一致
+      const allowedNext: Record<HostedPaymentSession['status'], readonly HostedPaymentSession['status'][]> = {
+        PENDING: ['SUCCEEDED', 'FAILED'],
+        SUCCEEDED: ['REFUNDED'],
+        FAILED: [],
+        REFUNDED: [],
+      }
+      const amountMismatch = parsed.amountMinor !== undefined && parsed.amountMinor !== session.amountMinor
+      const currencyMismatch =
+        parsed.currency !== undefined && (typeof parsed.currency !== 'string' || parsed.currency.trim().toUpperCase() !== session.currency)
+      if (amountMismatch || currencyMismatch || !allowedNext[session.status].includes(nextStatus)) {
+        return {
+          accepted: false,
+          deduplicated: false,
+          tenantId,
+          requestId,
+          nextStatus: session.status,
+          sandbox: true,
+        }
+      }
+
       sessions.set(sKey, {
         ...session,
         status: nextStatus,
@@ -319,6 +357,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
 
     async refundPayment(input: { tenantId: string; requestId: string; amountMinor: number; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.requestId.trim() || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0) {
         throw new AppError('validation_failed', '退款参数无效')
       }
@@ -337,19 +376,31 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       if (input.amountMinor > session.amountMinor) {
         throw new AppError('validation_failed', '退款金额不能超过原收款金额')
       }
-      if (session.status !== 'SUCCEEDED' && session.status !== 'REFUNDED') {
+      if (session.status !== 'SUCCEEDED') {
         throw new AppError('invalid_state', `当前支付状态 ${session.status} 不允许退款`)
       }
+      const alreadyRefunded = refundedMinorBySession.get(sKey) ?? 0
+      if (alreadyRefunded + input.amountMinor > session.amountMinor) {
+        throw new AppError('invalid_state', '累计退款金额不能超过原收款金额', {
+          refundedMinor: alreadyRefunded,
+          requestedMinor: input.amountMinor,
+          amountMinor: session.amountMinor,
+        })
+      }
+      const totalRefunded = alreadyRefunded + input.amountMinor
+      refundedMinorBySession.set(sKey, totalRefunded)
 
       const refundResult = {
         refundId: `sbx-ref-${sha256Hex(`${tid}:${input.requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
         status: 'REFUNDED' as const,
         sandbox: true,
       }
-      sessions.set(sKey, {
-        ...session,
-        status: 'REFUNDED',
-      })
+      if (totalRefunded === session.amountMinor) {
+        sessions.set(sKey, {
+          ...session,
+          status: 'REFUNDED',
+        })
+      }
       refundIdem.set(rKey, refundResult)
       return refundResult
     },
@@ -378,11 +429,13 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [id, post] of postsById.entries()) {
         if (post.tenantId === tenantId) {
@@ -402,7 +455,8 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -416,6 +470,7 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
 
     async publishPost(input: { tenantId: string; platform: string; text: string; delivery?: 'PUBLISHED' | 'TIKTOK_DRAFT_BOX'; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const platform = input.platform.trim().toLowerCase()
       if (!platform || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '发帖平台与 idempotencyKey 不能为空')
@@ -486,11 +541,13 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [ref, entry] of screenings.entries()) {
         if (entry.tenantId === tenantId) {
@@ -504,7 +561,8 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
         return true
       }
@@ -523,6 +581,7 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
       beneficialOwners: readonly { name: string; residencyCountry: string }[]
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       const countryCode = input.country.trim().toUpperCase()
       const hitCountry =
         SANCTIONED_COUNTRIES.has(countryCode) || input.beneficialOwners.some((owner) => SANCTIONED_COUNTRIES.has(owner.residencyCountry.trim().toUpperCase()))

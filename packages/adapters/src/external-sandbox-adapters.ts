@@ -22,11 +22,13 @@ export function createSandboxTurnstileAdapter(): TurnstileCaptchaAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const count = verificationsByTenant.get(tenantId) ?? 0
       if (verificationsByTenant.delete(tenantId)) {
@@ -38,13 +40,15 @@ export function createSandboxTurnstileAdapter(): TurnstileCaptchaAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       return (verificationsByTenant.get(tenantId) ?? 0) > 0
     },
 
     async verifyToken(input: { tenantId: string; token: string; remoteAction?: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       verificationsByTenant.set(tid, (verificationsByTenant.get(tid) ?? 0) + 1)
       const trimmed = input.token.trim()
       const verified = trimmed.length > 0 && trimmed !== 'fail-bot-token'
@@ -84,11 +88,13 @@ export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const list = sentByTenant.get(tenantId)
       if (list) {
@@ -105,7 +111,8 @@ export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       return (sentByTenant.get(tenantId)?.length ?? 0) > 0
     },
@@ -120,6 +127,7 @@ export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.recipientHandle.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '消息接收方与幂等键不能为空')
       }
@@ -197,11 +205,13 @@ export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [jid, job] of [...jobsById.entries()]) {
         if (job.tenantId === tenantId) {
@@ -219,7 +229,8 @@ export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const job of jobsById.values()) {
         if (job.tenantId === tenantId) return true
@@ -235,6 +246,7 @@ export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!Number.isFinite(input.durationSec) || input.durationSec < 5 || input.durationSec > 60) {
         throw new AppError('validation_failed', '短视频生成时长必须介于 5s 至 60s 之间')
       }

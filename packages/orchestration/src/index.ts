@@ -1,6 +1,6 @@
 // @platform/orchestration：全平台 13 包统一纯后端装配运行时与 A3/A7/H7 编排服务入口。
 
-import { createAdapterSuite, createBuiltinWalletLedger } from '@platform/adapters'
+import { createAdapterSuite, createBuiltinWalletLedger, resolveAppProfile } from '@platform/adapters'
 import type { ModelCallRecord } from '@platform/ai-gateway'
 import {
   createKnowledgeRetrievalEngine,
@@ -241,7 +241,7 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
   const now = opts?.now ?? (() => new Date())
   const trackers = createRuntimeTrackers()
 
-  const adapters = createAdapterSuite({ profile: 'local' })
+  const adapters = createAdapterSuite({ profile: resolveAppProfile(), signingSecret: process.env.PLATFORM_SIGNING_SECRET })
   const growthOpsRaw = createGrowthOpsService({ now })
   const wallet = createBuiltinWalletLedger({ now })
   const parser = createIntakeParserEngine()
@@ -482,6 +482,8 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
             tenantId: input.tenantId,
             requestId: sessionId,
             status: input.reportedStatus,
+            amountMinor: existingSession.amountMinor,
+            currency: existingSession.currency,
           })
           const signature = adapters.payment.signWebhookPayload(rawBody)
           await adapters.payment.handleWebhook({ rawBody, signature })

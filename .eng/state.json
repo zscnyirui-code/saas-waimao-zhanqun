@@ -3279,13 +3279,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000245": {
+      "commit_requested": true,
+      "id": "CP-000245",
+      "note": "fix(FIX-FRZ-06): 修复 FRZ-06 交叉评审与安全复核发现，登记 XR-FIX-FRZ-06",
+      "saved_at": "2026-12-03T00:04:45.979Z",
+      "seq": 3337,
+      "sha256": "02ffe584c345da25fa45ef0f705296f967b4fda6671262851b541eee75bd898c",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 244,
-    "TR": 154
+    "CP": 245,
+    "TR": 155
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6052,7 +6064,7 @@
       }
     }
   },
-  "head": "954b98b4fa508074d36fb4c516ba57e7f98a3b32f3ba9bc9cc0911d08b047a63",
+  "head": "db46be359bca041b49cb00113c1844c48d80527236ca1a51685733e0577ecd83",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20870,7 +20882,7 @@
     }
   },
   "schema": 1,
-  "seq": 3330,
+  "seq": 3337,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21706,20 +21718,31 @@
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
     "FIX-FRZ-06": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-02T23:25:16.106Z",
       "deps": [
         "XR-FRZ-06"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000155"
+      ],
       "fps": [],
       "id": "FIX-FRZ-06",
+      "in_progress_since": "2026-12-02T23:38:58.593Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "两轮修复：第一轮按 XR-FRZ-06 报告（锁定 locks-fix-frz06-tests.json，51 条）；安全复核又发现 4 条中级（被拒回调仍入账、运行时写死 local、停用漏口、换验证码绕过次数），第二轮锁定 locks-fix-frz06-round2-tests.json。证据 TR-000155，验收 82/82。遗留：SUCCEEDED 回调强制带金额币种与已锁定的 E3、CH-7 用例冲突，3 条断言 describe.skip 待所有者定；低级：幂等缓存不核对参数、putRoute 不做 punycode 规范化与先到先得、部分退款后的 REFUNDED 回调、未设 APP_PROFILE 默认 local、Workers 无 env 时静默回落 local。FRZ-06 保持阻塞，等 XR-FIX-FRZ-06 通过后再回到 passed。未在真库验证。",
+          "ts": "2026-12-03T00:04:28.003Z"
+        }
+      ],
+      "passed_at": "2026-12-03T00:04:27.747Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-02T23:25:22.864Z"
+      "updated_at": "2026-12-03T00:04:28.003Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -25756,6 +25779,22 @@
       "title": "交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
+    "XR-FIX-FRZ-06": {
+      "attempts": 0,
+      "created_at": "2026-12-03T00:04:27.851Z",
+      "deps": [
+        "FIX-FRZ-06"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-06",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T00:04:27.851Z"
+    },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
       "attempts": 1,
@@ -28355,6 +28394,22 @@
       "started_at": "2026-12-02T23:25:14.591Z",
       "suite": "xr-frz06-review",
       "task": "XR-FRZ-06",
+      "worktree": "."
+    },
+    "TR-000155": {
+      "cmd": "sh -c \"pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/orchestration exec vitest run && cd apps/storefront-worker && pnpm exec vitest run && cd ../admin && pnpm exec vitest run\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 7293,
+      "exit_code": 0,
+      "git_head": "fa7d2bfb2ed37d68321dc6920eac26cc5a3cd97c",
+      "id": "TR-000155",
+      "log": "evidence/TR-000155.log",
+      "recorded_at": "2026-12-02T23:59:30.509Z",
+      "result": "pass",
+      "started_at": "2026-12-02T23:59:23.160Z",
+      "suite": "fix-frz06",
+      "task": "FIX-FRZ-06",
       "worktree": "."
     }
   }

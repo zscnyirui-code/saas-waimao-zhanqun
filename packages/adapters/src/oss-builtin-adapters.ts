@@ -33,11 +33,13 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const calls = callsByTenant.get(tenantId)
       if (calls) {
@@ -56,7 +58,8 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       if ((callsByTenant.get(tenantId)?.length ?? 0) > 0) return true
       for (const rec of vkeysByIdem.values()) {
@@ -67,6 +70,7 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
 
     async issueTenantVirtualKey(input: { tenantId: string; monthlyBudgetMinor: number; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!Number.isFinite(input.monthlyBudgetMinor) || input.monthlyBudgetMinor < 0 || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '虚拟网关密钥预算或幂等键非法')
       }
@@ -92,6 +96,7 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
       simulatePrimaryFailure?: boolean
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (input.dataLevel === 'RESTRICTED') {
         throw new AppError('forbidden', 'RESTRICTED 级别敏感载荷严禁进入外部大模型网关')
       }
@@ -142,11 +147,13 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       if (balances.delete(tenantId)) deletedCount += 1
       for (const [k, v] of [...creditIdem.entries()]) {
@@ -167,7 +174,8 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       if (balances.has(tenantId)) return true
       for (const v of creditIdem.values()) {
@@ -254,11 +262,13 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       if (quietHoursByTenant.delete(tenantId)) deletedCount += 1
       const list = deliveriesByTenant.get(tenantId)
@@ -276,7 +286,8 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       if (quietHoursByTenant.has(tenantId)) return true
       return (deliveriesByTenant.get(tenantId)?.length ?? 0) > 0
@@ -296,6 +307,7 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.eventKey.trim() || !input.recipient.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '通知工作流参数不能为空')
       }
@@ -357,11 +369,13 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [cid, conv] of [...conversations.entries()]) {
         if (conv.tenantId === tenantId) {
@@ -382,7 +396,8 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const conv of conversations.values()) {
         if (conv.tenantId === tenantId) return true
@@ -433,6 +448,7 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       if (conv.tenantId !== tid) {
         throw new AppError('forbidden', '禁止跨租户向其他商户会话写入消息')
       }
+      orgs.assertActive(tid)
       const idemKey = `${tid}\0${input.conversationId}\0${input.idempotencyKey}`
       const existing = msgIdem.get(idemKey)
       if (existing) {
@@ -484,11 +500,13 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [rid, run] of [...runsById.entries()]) {
         if (run.tenantId === tenantId) {
@@ -506,7 +524,8 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const run of runsById.values()) {
         if (run.tenantId === tenantId) return true
@@ -522,6 +541,7 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       idempotencyKey: string
     }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.workflowKey.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', 'workflowKey 与 idempotencyKey 不能为空')
       }
@@ -544,6 +564,7 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
 
     async approveRun(input: { tenantId: string; runId: string; approvedByUserId: string }) {
       const tid = assertValidTenantId(input.tenantId)
+      orgs.assertActive(tid)
       if (!input.approvedByUserId.trim()) {
         throw new AppError('invalid_input', '审批人 ID 不能为空')
       }
@@ -588,11 +609,13 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       for (const [key, bucket] of [...eventsByTenantSite.entries()]) {
         if (bucket.tenantId === tenantId) {
@@ -606,7 +629,8 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const bucket of eventsByTenantSite.values()) {
         if (bucket.tenantId === tenantId && bucket.pageViews > 0) return true
@@ -679,11 +703,13 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
     },
 
-    async suspendTenant(tenantId: string) {
+    async suspendTenant(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       orgs.suspend(tenantId)
     },
 
-    async purgeTenantData(tenantId: string) {
+    async purgeTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       let deletedCount = orgs.purge(tenantId)
       const prefix = `${tenantId}\0`
       for (const k of [...promptCounters.keys()]) {
@@ -707,7 +733,8 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
       }
     },
 
-    async hasAnyTenantData(tenantId: string) {
+    async hasAnyTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const v of promptIdem.values()) {
         if (v.tenantId === tenantId) return true
