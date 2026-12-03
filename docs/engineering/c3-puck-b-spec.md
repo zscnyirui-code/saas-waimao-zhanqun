@@ -41,6 +41,6 @@
 
 ## C. 预审补充（补测试见 `apps/admin/tests/c3-puck-b-facts.test.ts`）
 
-1. `saveDraft` 与 `createHomeDraft` 写入前，扫描新数据里所有 `{ $fact }` 引用：每个事实 id 必须是本租户 `status = 'CONFIRMED'` 的事实，否则不写入——`saveDraft` 返回 `{ ok: false, issues }`（问题里含该事实 id），`createHomeDraft` 抛 `AppError('validation_failed')`。这样改区块 id 绕过绑定比对也引用不到未确认、别的租户或不存在的事实。
+1. `saveDraft` 写入前，扫描新数据里所有 `{ $fact }` 引用：每个事实 id 必须是本租户 `status = 'CONFIRMED'` 的事实，否则不写入，返回 `{ ok: false, issues }`（问题里含该事实 id）。这样改区块 id 绕过绑定比对也引用不到未确认、别的租户或不存在的事实。`createHomeDraft` 只由服务端用内置示例内容调用（不接收客户端数据），不加这条检查（已锁定的 A1 用例用它造含各类引用的页面）；发布闸门另行核对事实状态。
 2. 发布校验（`publishAction`）的依据由服务端决定：入库模式（`loadHomeDraft` 返回 `ok` 且该语言有数据）一律用库里的数据与绑定，客户端不能选择“演示模式”；只有 `no_site`、数据库不可用时才按演示页校验。
 3. 新语言第一次保存时的必需区块约束（预审第 3 条）留给后续任务，不在本任务。
