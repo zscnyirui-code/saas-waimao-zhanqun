@@ -180,6 +180,16 @@
       "claimed_at": "2026-12-03T08:55:14.538Z",
       "heartbeat_at": "2026-12-03T09:01:20.863Z",
       "ttl_sec": 21600
+    },
+    "XR-ENG-16": {
+      "task": "XR-ENG-16",
+      "agent": "claude-du7ewm",
+      "branch": "claude/project-thread-du7ewm-xr",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T09:02:13.233Z",
+      "heartbeat_at": "2026-12-03T09:02:13.233Z",
+      "ttl_sec": 21600
     }
   }
 }
