@@ -75,13 +75,14 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000293（2026-12-03T12:05:24.471Z）XR-FU-M-J4-BOOT CHANGES_REQUESTED，FU-M-J4-BOOT 重开，登记 FIX-M-J4-BOOT-B
+- 最近检查点：CP-000294（2026-12-03T12:17:00.937Z）FIX-M-J4-BOOT-B passed（TR-000221，PR #66）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
+| FIX-M-J4-BOOT-B | 修复 XR-FU-M-J4-BOOT 发现：NODE_ENV=production 必须显式设 APP_PROFILE 并放进共用守卫，admin/www/ops 统一（中-1）；守卫失败后 Node 运行时记日志并退出进程、补回指南说明（低-1）；ADAPTER_MODE 去首尾空白与 APP_PROFILE 口径一致（低-2）；环境配置篡改统一抛 precondition_failed（低-3）（先由非实现方补锁定测试） | 进行中 | claude-du7ewm-n |  |  |
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
 
