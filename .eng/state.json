@@ -3339,13 +3339,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000250": {
+      "commit_requested": true,
+      "id": "CP-000250",
+      "note": "FIX-M-J5 通过：M-J5 租户编排按租户与动作核对、删除复核、逐步提交、墓碑与租约（PGlite，未在真库验证）",
+      "saved_at": "2026-12-03T02:08:51.693Z",
+      "seq": 3390,
+      "sha256": "6f41d87b366a7cce79f3c842bc3e484b51b608eac8ef4b6b21e30c483b29cc77",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 249,
-    "TR": 159
+    "CP": 250,
+    "TR": 160
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6112,7 +6124,7 @@
       }
     }
   },
-  "head": "528140da2699bf0d48cd4d89ebbd35e0e8014387ae6f48e02cf5386d918b914e",
+  "head": "5ef34cf6094024566faebbcf900cc69b9ef43ae4dec0294cb1099d48ad014ea2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20942,7 @@
     }
   },
   "schema": 1,
-  "seq": 3384,
+  "seq": 3390,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21842,27 +21854,35 @@
     },
     "FIX-M-J5": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T00:53:07.160Z",
       "deps": [
         "XR-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000160"
+      ],
       "fps": [],
       "id": "FIX-M-J5",
       "in_progress_since": "2026-12-03T01:23:52.166Z",
       "kind": "fix",
+      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
           "text": "范围拆分：本任务修两个高危（跨租户、换动作串用步骤）、停用后同号恢复、删除逐系统复核与补删、逐步提交、复查时间由库记录；导出与保留期清理、14 天闸门真实发布时间拆到 FIX-M-J5-B。",
           "ts": "2026-12-03T01:25:55.438Z"
+        },
+        {
+          "actor": "claude",
+          "text": "证据 TR-000160；五轮锁定测试 locks-fix-m-j5*.json；安全复核五轮，中级以上均已修；余项拆到 FIX-M-J5-B、FIX-M-J5-C；已登记 XR-FIX-M-J5。未在真库验证。",
+          "ts": "2026-12-03T02:08:51.530Z"
         }
       ],
+      "passed_at": "2026-12-03T02:08:32.774Z",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "passed",
       "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T01:25:55.438Z"
+      "updated_at": "2026-12-03T02:08:51.530Z"
     },
     "FIX-M-J5-B": {
       "attempts": 0,
@@ -21876,9 +21896,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T01:25:55.287Z"
+      "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FIX-M-J5-C": {
       "attempts": 0,
@@ -21908,9 +21928,9 @@
         }
       ],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T02:00:48.442Z"
+      "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -25963,6 +25983,22 @@
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T00:04:27.851Z"
     },
+    "XR-FIX-M-J5": {
+      "attempts": 0,
+      "created_at": "2026-12-03T02:08:51.388Z",
+      "deps": [
+        "FIX-M-J5"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
+      "updated_at": "2026-12-03T02:08:51.388Z"
+    },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
       "attempts": 1,
@@ -28694,6 +28730,22 @@
       "started_at": "2026-12-03T01:07:31.753Z",
       "suite": "xr-m-i6-review",
       "task": "XR-M-I6",
+      "worktree": "."
+    },
+    "TR-000160": {
+      "cmd": "pnpm --filter @platform/oss-governance run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 10757,
+      "exit_code": 0,
+      "git_head": "0aa635fe42199fc32c432cda17fb6187487efc74",
+      "id": "TR-000160",
+      "log": "evidence/TR-000160.log",
+      "recorded_at": "2026-12-03T02:03:20.679Z",
+      "result": "pass",
+      "started_at": "2026-12-03T02:03:09.874Z",
+      "suite": "oss-governance",
+      "task": "FIX-M-J5",
       "worktree": "."
     }
   }
