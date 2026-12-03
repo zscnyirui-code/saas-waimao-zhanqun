@@ -615,6 +615,16 @@
       "claimed_at": "2026-12-03T19:26:13.595Z",
       "heartbeat_at": "2026-12-03T19:40:05.986Z",
       "ttl_sec": 21600
+    },
+    "ADM-PROD": {
+      "task": "ADM-PROD",
+      "agent": "claude-ipls24",
+      "branch": "claude/project-thread-ipls24",
+      "session": "b139a455-b636-56e8-9647-98bce897654a",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T19:40:33.231Z",
+      "heartbeat_at": "2026-12-03T19:40:33.231Z",
+      "ttl_sec": 21600
     }
   }
 }
