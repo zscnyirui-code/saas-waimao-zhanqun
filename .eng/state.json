@@ -55,6 +55,28 @@
       "status": "active",
       "task": "XR-FIX-M-I6"
     },
+    "claude-0zpn2c-x": {
+      "boot": "29938180",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:28:01.702Z",
+      "id": "claude-0zpn2c-x",
+      "registered_at": "2026-12-03T10:28:01.702Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-J5-F"
+    },
+    "claude-0zpn2c-y": {
+      "boot": "29938180",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:28:04.365Z",
+      "id": "claude-0zpn2c-y",
+      "registered_at": "2026-12-03T10:28:04.365Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-I6-E"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3672,13 +3694,13 @@
       "wip_requested": false,
       "write_error": null
     },
-    "CP-000274": {
+    "CP-000273": {
       "commit_requested": true,
-      "id": "CP-000274",
-      "note": "C3-PUCK 通过（合并 main 后重放）",
-      "saved_at": "2026-12-03T10:26:30.309Z",
-      "seq": 3726,
-      "sha256": "9f1fca19dfe2b56fb5d2800024ec44093c665e8577e2a41575a3cb54dfc372a7",
+      "id": "CP-000273",
+      "note": "合并 main 后重新登记 FIX-M-J5-F（TR-000215）；FIX-M-I6-E 通过（TR-000216），登记 XR-FIX-M-J5-F、XR-FIX-M-I6-E、FIX-M-I6-F",
+      "saved_at": "2026-12-03T10:32:41.218Z",
+      "seq": 3736,
+      "sha256": "bcfb92d580027d58c7073a80318d39f54564ca0f5aacd2de242570912f88cc4b",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3688,8 +3710,8 @@
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 274,
-    "TR": 213
+    "CP": 273,
+    "TR": 217
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6538,7 +6560,7 @@
       }
     }
   },
-  "head": "13b9b22d27f07e5fca22783dda31a2fe8669534045477d6c3ba86f4b4a8a2025",
+  "head": "a6075bf84fe72eadb53eef0cc2b710df437ec4249e89c2dd10f1d8c8802eb48c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21356,7 +21378,7 @@
     }
   },
   "schema": 1,
-  "seq": 3726,
+  "seq": 3743,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21460,11 +21482,11 @@
         "C1-VAR"
       ],
       "evidence": [
-        "TR-000213"
+        "TR-000217"
       ],
       "fps": [],
       "id": "C3-PUCK",
-      "in_progress_since": "2026-12-03T10:26:12.364Z",
+      "in_progress_since": "2026-12-03T10:56:11.413Z",
       "kind": "feature",
       "last_claimed_by": "claude-du7ewm",
       "module": "C3",
@@ -21477,19 +21499,19 @@
         {
           "actor": "claude",
           "text": "实现分支 claude/project-thread-du7ewm（PR #49），规格 docs/engineering/c3-puck-spec.md。做了：@puckeditor/core@0.24.0（MIT，满 14 天；0.24.1+ 依赖 @puckeditor/cli@latest 不采用）；/editor 桌面三栏、视口 360/768/1280、样式网格（_variant）、窄屏手机简易模式、事实字段只读、预览用发布渲染器（iframe sandbox=allow-scripts）、发布前服务端校验（必需区块不能删/换类型/隐藏、事实绑定不可改、深度≤4、总数≤500、拒危险键）。锁定测试 locks-c3-puck-tests.json、locks-c3-puck-hardening-tests.json；security-reviewer 预审意见已修。截图 docs/engineering/screenshots/c3-puck/。前端指南：security、accessibility、responsive-design。未做（转 C3-PUCK-B）：整站样式面板、AI 一句话修改预览与撤销、Puck 自带界面文字本地化、页面入库与事实绑定取自账本。未在真库验证（不入库）。导航入口放页头（锁定的 frz09-nav-locale 限定侧栏 14 项）。",
-          "ts": "2026-12-03T10:26:29.675Z"
+          "ts": "2026-12-03T10:56:22.052Z"
         }
       ],
-      "passed_at": "2026-12-03T10:26:29.543Z",
+      "passed_at": "2026-12-03T10:56:21.921Z",
       "priority": "P1",
       "status": "passed",
       "title": "编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销",
-      "updated_at": "2026-12-03T10:26:29.675Z"
+      "updated_at": "2026-12-03T10:56:22.052Z"
     },
     "C3-PUCK-B": {
       "accept": "见 docs/engineering/c3-puck-spec.md 开头列出的不在第一刀的范围",
       "attempts": 0,
-      "created_at": "2026-12-03T10:26:29.970Z",
+      "created_at": "2026-12-03T10:56:22.354Z",
       "deps": [
         "C3-PUCK"
       ],
@@ -21501,7 +21523,7 @@
       "priority": "P1",
       "status": "ready",
       "title": "编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:26:29.970Z"
+      "updated_at": "2026-12-03T10:56:22.354Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22965,20 +22987,48 @@
     },
     "FIX-M-I6-E": {
       "accept": "中-1、低-2、低-4 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-I6-cross-review.md；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:50:44.918Z",
       "deps": [
         "XR-FIX-M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000214",
+        "TR-000216"
+      ],
       "fps": [],
       "id": "FIX-M-I6-E",
+      "in_progress_since": "2026-12-03T10:28:06.638Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-0zpn2c-y",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "证据 TR-000216（TR-000214 失败为测试命令过滤器误带 core 包、其计时用例超时，与本改动无关）；非实现方锁定测试 locks-fix-m-i6-e-tests.json（57 条；因密钥扫描误报由测试作者换占位值重锁）；emitStructuredLog context 改白名单、Error 只留 name、键名清洗、requestId/traceId 格式校验、tenantId 非 UUID 拒绝；redactSensitivePayload 补姓名/地址/证件/IBAN 等键与自由文本 18 位身份证、IBAN；renderWellKnownSecurityTxt 拒绝控制字符与行分隔符。安全预审无中级以上，低级余项拆到 FIX-M-I6-F。emitStructuredLog 目前生产代码无调用方。",
+          "ts": "2026-12-03T10:32:40.146Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:32:40.492Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "修复 XR-FIX-M-I6 发现：日志脱敏改白名单（姓名、地址、证件号、IBAN 等不进日志）、对象键名与 requestId/traceId 等字段清洗、第二个 security.txt 生成函数防注入（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:32:40.492Z"
+    },
+    "FIX-M-I6-F": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:32:40.807Z",
+      "deps": [
+        "FIX-M-I6-E"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-I6-F",
       "kind": "fix",
       "notes": [],
-      "priority": "P1",
+      "priority": "P3",
       "status": "ready",
-      "title": "修复 XR-FIX-M-I6 发现：日志脱敏改白名单（姓名、地址、证件号、IBAN 等不进日志）、对象键名与 requestId/traceId 等字段清洗、第二个 security.txt 生成函数防注入（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:50:44.918Z"
+      "title": "FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:32:40.807Z"
     },
     "FIX-M-J3": {
       "attempts": 1,
@@ -23198,20 +23248,32 @@
     },
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:00.902Z",
       "deps": [
         "XR-FIX-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000213",
+        "TR-000215"
+      ],
       "fps": [],
       "id": "FIX-M-J5-F",
+      "in_progress_since": "2026-12-03T10:28:04.229Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-x",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "证据 TR-000215（合并 main 后重跑；TR-000213 失败是同批 FIX-M-I6-E 测试里一处密钥扫描误报，测试作者已换占位值重锁）；三轮非实现方锁定测试 locks-fix-m-j5-f*.json（N1/N2/N3/N5，预审 R2-1..4，复审 R3-1..4）；安全预审与复审两轮，中级以上均已修。余低：系统 RETIRED 后其 SUSPENDED 映射长期挡开户；开户/恢复卡外部调用时停用最多被挡 15 分钟租约。只改 packages/oss-governance/src/db-governance.ts。未在真库验证（PGlite）。",
+          "ts": "2026-12-03T10:32:39.506Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:32:39.837Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:15:01.520Z"
+      "updated_at": "2026-12-03T10:32:39.837Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -27256,7 +27318,7 @@
     "XR-C3-PUCK": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-cross-review.md 并经 verify-review",
       "attempts": 0,
-      "created_at": "2026-12-03T10:26:29.819Z",
+      "created_at": "2026-12-03T10:56:22.213Z",
       "deps": [
         "C3-PUCK"
       ],
@@ -27268,7 +27330,7 @@
       "priority": "P1",
       "status": "ready",
       "title": "交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49）",
-      "updated_at": "2026-12-03T10:26:29.819Z"
+      "updated_at": "2026-12-03T10:56:22.213Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -27672,6 +27734,22 @@
       "title": "交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.327Z"
     },
+    "XR-FIX-M-I6-E": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:32:40.661Z",
+      "deps": [
+        "FIX-M-I6-E"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-E",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-E 日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T10:32:40.661Z"
+    },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -27768,6 +27846,22 @@
       "status": "ready",
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T09:33:40.717Z"
+    },
+    "XR-FIX-M-J5-F": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:32:39.996Z",
+      "deps": [
+        "FIX-M-J5-F"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-F",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T10:32:39.996Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -31410,17 +31504,81 @@
       "worktree": "."
     },
     "TR-000213": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 62595,
+      "exit_code": 5,
+      "git_head": "479dbc6db7c23aaad6d11a52e5a2564a039587df",
+      "id": "TR-000213",
+      "log": "evidence/TR-000213.log",
+      "recorded_at": "2026-12-03T10:29:09.482Z",
+      "result": "fail",
+      "started_at": "2026-12-03T10:28:06.835Z",
+      "suite": "fix-m-j5-f",
+      "task": "FIX-M-J5-F",
+      "worktree": "."
+    },
+    "TR-000214": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter storefront-worker... run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 14119,
+      "exit_code": 1,
+      "git_head": "479dbc6db7c23aaad6d11a52e5a2564a039587df",
+      "id": "TR-000214",
+      "log": "evidence/TR-000214.log",
+      "recorded_at": "2026-12-03T10:29:23.843Z",
+      "result": "fail",
+      "started_at": "2026-12-03T10:29:09.672Z",
+      "suite": "fix-m-i6-e",
+      "task": "FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000215": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 68768,
+      "exit_code": 0,
+      "git_head": "9166c188ec6c99edff43e813bb2135e16bb36253",
+      "id": "TR-000215",
+      "log": "evidence/TR-000215.log",
+      "recorded_at": "2026-12-03T10:31:20.415Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:30:11.581Z",
+      "suite": "fix-m-j5-f",
+      "task": "FIX-M-J5-F",
+      "worktree": "."
+    },
+    "TR-000216": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter ./apps/storefront-worker run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 61565,
+      "exit_code": 0,
+      "git_head": "9166c188ec6c99edff43e813bb2135e16bb36253",
+      "id": "TR-000216",
+      "log": "evidence/TR-000216.log",
+      "recorded_at": "2026-12-03T10:32:22.245Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:31:20.623Z",
+      "suite": "fix-m-i6-e",
+      "task": "FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000217": {
       "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-hardening-tests.json && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
       "cwd": ".",
       "dirty": true,
-      "duration_ms": 8534,
+      "duration_ms": 9925,
       "exit_code": 0,
-      "git_head": "7c5c5eafcb1551d59cbefcce9b8dbd83fec78103",
-      "id": "TR-000213",
-      "log": "evidence/TR-000213.log",
-      "recorded_at": "2026-12-03T10:26:21.115Z",
+      "git_head": "8ef9e964d9a4d8a25271475495c432d7d1677c85",
+      "id": "TR-000217",
+      "log": "evidence/TR-000217.log",
+      "recorded_at": "2026-12-03T10:56:21.592Z",
       "result": "pass",
-      "started_at": "2026-12-03T10:26:12.522Z",
+      "started_at": "2026-12-03T10:56:11.609Z",
       "suite": "c3-puck",
       "task": "C3-PUCK",
       "worktree": "."
