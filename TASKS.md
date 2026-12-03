@@ -2,28 +2,29 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 187 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 191 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 61 |
-| 就绪（ready） | 28 |
-| 进行中（in_progress） | 1 |
+| 等待依赖（pending） | 62 |
+| 就绪（ready） | 29 |
+| 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 8 |
-| 已通过（passed） | 20 |
+| 已通过（passed） | 21 |
 | 已完成（completed） | 69 |
 
-## 进行中（in_progress）· 1
+## 进行中（in_progress）· 2
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  | claude-3g7bmq |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 28
+## 就绪（ready）· 29
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -31,11 +32,12 @@
 | XR-FIX-FRZ-06 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FIX-FRZ-06 |  |  |  |  |
 | XR-FIX-M-J5 | 交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审 | review | P0 | FIX-M-J5 |  |  |  |  |
 | XR-FRZ-09 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FRZ-09 |  |  |  |  |
-| C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
+| C1-BLK3 | C1-BLK2 后续：Hero 的 Stats/Form/Centered 变体（需测试作者改 C1-VAR 锁定断言）；第二轮 Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、手机样式；Header/Footer 等扩到设计稿样式数 | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
 | FIX-M-J5-B | 补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试） | fix | P1 | FIX-M-J5 |  |  |  |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  |  |  |
+| XR-C1-BLK2 | 交叉评审 C1-BLK2（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：买家站第一批 9 个区块、产品网格变体与动效 CSS | review | P1 | C1-BLK2 | C1 |  |  |  |
 | XR-C1-VAR | 交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式 | review | P1 | C1-VAR | C1 |  |  |  |
 | XR-ENG-16 | 交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini） | review | P1 | ENG-16 |  |  |  |  |
 | XR-ENG-18 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） | review | P1 | ENG-18 | ENG |  |  |  |
@@ -46,6 +48,7 @@
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
 | FIX-M-J5-C | M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方 | fix | P2 | FIX-M-J5 |  |  |  |  |
+| FU-C1-BLK2-A | C1-BLK2 评审余项：整页 h1 只允许一个（PageHeader/UtilityMessage/Hero/LegalDocument）；/_api/subscribe 接口与订阅前端脚本；C10-03 订阅隐私链接与二次确认；发布质检补货币价格正则；社媒网络与域名一致性；PageHeader 等写死英文文案与 /search 本地化路由；ProductGrid 读 items 为空网格（旧问题） | fix | P2 | C1-BLK2 | C1 |  |  |  |
 | FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 | XR-FIX-FRZ-06-AMT | 交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-FRZ-06-AMT |  |  |  |  |
@@ -53,7 +56,6 @@
 | XR-FIX-M-I6-C | 交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini） | review | P2 | FIX-M-I6-C |  |  |  |  |
 | XR-FIX-M-I6-CI | 交叉评审 FIX-M-I6-CI（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-CI |  |  |  |  |
 | XR-FIX-M-I6-DNS | 交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-DNS |  |  |  |  |
-| FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 | FU-ENG-17-DOCS | ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy | fix | P3 | XR-ENG-17 |  |  |  |  |
 
 ## 外部阻塞（blocked）· 8
@@ -69,7 +71,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 61
+## 等待依赖（pending）· 62
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -134,11 +136,13 @@
 | M-G3 | 模块 G3 社媒效果回流（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-F3 | G3 |  |  |  |
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
+| FU-M-I6-DNS-B-GROWTH | growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook | fix | P3 | FIX-M-I6-DNS-B |  |  |  |  |
 
-## 已通过（passed）· 20
+## 已通过（passed）· 21
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  | TR-000196、TR-000197 |  |
 | C1-VAR | 区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座） | feature | P1 |  | C1 |  | TR-000191、TR-000192、TR-000193 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
