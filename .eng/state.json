@@ -6148,7 +6148,7 @@
       }
     }
   },
-  "head": "8e6475dc6e1ae4224c90de4cd608f89744829f977b24e3b31e373cbbb2e9d088",
+  "head": "02c480490ca271fef180b97799e2d034be096aba3aa069017ea1e6a24d523b1e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20966,7 +20966,7 @@
     }
   },
   "schema": 1,
-  "seq": 3432,
+  "seq": 3433,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21867,12 +21867,17 @@
           "actor": "claude",
           "text": "另含：回调入口目前只前置校验手续费，适配器仍先推进会话再由服务层校验；根治需适配器支持先验后推进（第二轮审查）",
           "ts": "2026-12-03T07:19:47.081Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第二轮复审低级/既有余项：W3 包装层服务层入账后推进适配器抛错（卡号扫描）致永久不一致；G4 status=SUCCEEDED 且 reportedStatus=FAILED；W4 FAILED 事件服务层不校验金额；适配器签名奇数长度可延展（guards.ts:181）；DISPUTED→SUCCEEDED 已记账单审计 metadata 手续费与流水不符",
+          "ts": "2026-12-03T07:24:35.620Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
-      "updated_at": "2026-12-03T07:19:47.081Z"
+      "updated_at": "2026-12-03T07:24:35.620Z"
     },
     "FIX-M-I6": {
       "attempts": 1,
