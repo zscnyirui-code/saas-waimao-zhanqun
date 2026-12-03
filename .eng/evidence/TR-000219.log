@@ -1,0 +1,96 @@
+{
+  "ok": true,
+  "checked": 5,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+
+
+ Test Files  11 passed (11)
+      Tests  516 passed (516)
+   Start at  11:11:04
+   Duration  1.79s (tests 59%, import 32%, transform 8%, worker 1%)
+
+    Isolate  11 workers spawned · ~106ms startup each (spawn + environment, per file)
+             at least ~284ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/trade-payments
+
+
+ Test Files  4 passed (4)
+      Tests  67 passed (67)
+   Start at  11:11:06
+   Duration  527ms (import 53%, transform 31%, tests 14%, worker 2%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/site-engine
+
+
+ Test Files  4 passed (4)
+      Tests  60 passed (60)
+   Start at  11:11:08
+   Duration  625ms (import 55%, transform 24%, tests 19%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/webhooks-and-channels
+
+
+ Test Files  2 passed (2)
+      Tests  31 passed (31)
+   Start at  11:11:10
+   Duration  444ms (import 46%, transform 44%, tests 9%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/storage-and-media
+
+
+ Test Files  7 passed (7)
+      Tests  298 passed (298)
+   Start at  11:11:11
+   Duration  749ms (import 61%, tests 22%, transform 15%, worker 2%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/orchestration
+
+
+ Test Files  4 passed (4)
+      Tests  51 passed (51)
+   Start at  11:11:13
+   Duration  852ms (import 54%, transform 31%, tests 14%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/storefront-worker
+
+
+ Test Files  6 passed (6)
+      Tests  76 passed (76)
+   Start at  11:11:15
+   Duration  1.34s (import 48%, transform 27%, tests 24%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
+
+
+ Test Files  4 passed (4)
+      Tests  60 passed (60)
+   Start at  11:11:17
+   Duration  10.91s (tests 89%, import 7%, transform 4%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/local-server
+
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  11:11:29
+   Duration  884ms (import 45%, transform 38%, tests 16%, worker 1%)
+
+$ node tools/accept/secret-scan.mjs
+密钥扫描：扫了 1786 个文件，0 处疑似密钥
