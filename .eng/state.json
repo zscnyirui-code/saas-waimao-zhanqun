@@ -3446,12 +3446,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000257": {
+      "commit_requested": true,
+      "id": "CP-000257",
+      "note": "ENG-19 标为 passed（TR-000181）",
+      "saved_at": "2026-12-03T08:00:31.946Z",
+      "seq": 3494,
+      "sha256": "2d3e1803e9f2fc6fab101c1bcbb358042e54bcaf041c0b37fd3e5ba42df64016",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 256,
+    "CP": 257,
     "TR": 181
   },
   "db": {
@@ -6231,7 +6243,7 @@
       }
     }
   },
-  "head": "1534c7df7d4a2ce15046f2d5685821cdec6faeca0cc190770cee79656b65a4b1",
+  "head": "f1792e21305fc6a6fcdfbd5f07a5b706fef857828b5506dd08606b4de1e18314",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21049,7 +21061,7 @@
     }
   },
   "schema": 1,
-  "seq": 3491,
+  "seq": 3494,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21925,7 +21937,6 @@
     "ENG-19": {
       "accept": "新规则有独立验收测试并全绿；ENG-17 锁定测试不改；文档 AGENTS-ON-GITHUB 3.16、claude-auto-routine、CLAUDE.md §4、CODEOWNERS 同步",
       "attempts": 1,
-      "claimed_by": "lead-015KvCAi",
       "created_at": "2026-12-03T07:43:45.783Z",
       "deps": [
         "ENG-18"
@@ -21937,6 +21948,7 @@
       "id": "ENG-19",
       "in_progress_since": "2026-12-03T07:43:48.196Z",
       "kind": "infra",
+      "last_claimed_by": "lead-015KvCAi",
       "notes": [
         {
           "actor": "claude",
@@ -21944,10 +21956,11 @@
           "ts": "2026-12-03T08:00:04.601Z"
         }
       ],
+      "passed_at": "2026-12-03T08:00:10.274Z",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "passed",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
-      "updated_at": "2026-12-03T08:00:04.601Z"
+      "updated_at": "2026-12-03T08:00:10.274Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -26379,9 +26392,9 @@
       "kind": "review",
       "notes": [],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
-      "updated_at": "2026-12-03T08:00:04.820Z"
+      "updated_at": "2026-12-03T08:00:10.274Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
