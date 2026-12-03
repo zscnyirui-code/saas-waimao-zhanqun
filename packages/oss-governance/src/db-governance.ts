@@ -5,6 +5,7 @@ import type { PlatformAdapterSuite, TenantDataLifecycle } from '@platform/adapte
 import { AppError, type DataLevel } from '@platform/core'
 import type { Db, PlatformCtx, SystemCtx, Tx } from '@platform/db'
 import { classifyLicensePolicy } from './license-policy.ts'
+import { releaseUrlMatchesVersion } from './audit.ts'
 import { loadDefaultSelfHostedSpecs } from './specs.ts'
 import type { R1SelfHostedServiceKey } from './types.ts'
 
@@ -36,7 +37,10 @@ export interface RegisterComponentDecisionInput {
   readonly decisionReason?: string | null
   readonly version?: string | null
   readonly versionReleasedAt?: Date | null
+  /** 版本发布页（https，须含 version）；ADOPTED 必填 */
+  readonly versionReleaseUrl?: string | null
   readonly imageDigest?: string | null
+  /** 已忽略：锁定时间一律取数据库 now()，调用方传入的值不起作用 */
   readonly pinnedAt?: Date | null
   readonly isPatched?: boolean
   readonly patchRepoUrl?: string | null
@@ -525,9 +529,26 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
   if (isPatched && !patchRepoUrl) {
     throw new AppError('validation_failed', `组件 ${key} 标记了源码修改（isPatched），必须提供 patchRepoUrl`)
   }
-  // J5-05：版本发布未满 14 天冷静期不得锁定采用
-  if (input.versionReleasedAt && input.pinnedAt) {
-    if (input.pinnedAt.getTime() - input.versionReleasedAt.getTime() < FOURTEEN_DAYS_MS) {
+  // J5-05：采用必须带上游发布页与发布时间；冷静期与锁定时间一律按数据库 now() 判定
+  const releaseUrl = typeof input.versionReleaseUrl === 'string' ? input.versionReleaseUrl.trim() : ''
+  const releasedAt = input.versionReleasedAt instanceof Date && Number.isFinite(input.versionReleasedAt.getTime()) ? input.versionReleasedAt : null
+  if (input.status === 'ADOPTED') {
+    if (!releasedAt) {
+      throw new AppError('invalid_input', `组件 ${key} 采用时必须提供合法的 versionReleasedAt（上游发布时间）`)
+    }
+    if (!input.version || !releaseUrlMatchesVersion(releaseUrl, input.version)) {
+      throw new AppError('invalid_input', `组件 ${key} 采用时必须提供 https 的 versionReleaseUrl，且发布页须包含版本号 ${input.version ?? ''}`)
+    }
+  }
+  if (releasedAt) {
+    const chk = await tx.query<{ future: boolean; fresh: boolean }>(
+      `SELECT $1::timestamptz > now() AS future, now() - $1::timestamptz < interval '14 days' AS fresh`,
+      [releasedAt.toISOString()],
+    )
+    if (chk.rows[0]?.future) {
+      throw new AppError(input.status === 'ADOPTED' ? 'invalid_input' : 'validation_failed', `组件 ${key} 的版本发布时间晚于当前时间`)
+    }
+    if (input.status === 'ADOPTED' && chk.rows[0]?.fresh) {
       throw new AppError('validation_failed', `组件 ${key} 版本发布未满 14 天冷静期，禁止锁定采用`)
     }
   }
@@ -540,13 +561,13 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
        key, name, capability, kind, status, phase, purpose, repo_url,
        license_spdx, license_class, excluded_paths, stars, stars_checked_on,
        last_commit_at, tenant_model, decision_reason, version, version_released_at,
-       image_digest, pinned_at, is_patched, patch_repo_url, stateful, max_data_level,
+       version_release_url, image_digest, pinned_at, is_patched, patch_repo_url, stateful, max_data_level,
        owner, exit_plan
      ) VALUES (
        $1, $2, $3, $4, $5, $6, $7, $8,
        $9, $10, $11::text[], $12, $13::date,
        $14::timestamptz, $15, $16, $17, $18::timestamptz,
-       $19, $20::timestamptz, $21, $22, $23, $24,
+       $20, $19, CASE WHEN $5 = 'ADOPTED' THEN now() END, $21, $22, $23, $24,
        $25, $26
      )
      ON CONFLICT (key) DO UPDATE SET
@@ -568,7 +589,12 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
        version = EXCLUDED.version,
        version_released_at = EXCLUDED.version_released_at,
        image_digest = EXCLUDED.image_digest,
-       pinned_at = EXCLUDED.pinned_at,
+       version_release_url = EXCLUDED.version_release_url,
+       pinned_at = CASE
+         WHEN EXCLUDED.status <> 'ADOPTED' THEN NULL
+         WHEN oss_component.pinned_at IS NOT NULL AND oss_component.version IS NOT DISTINCT FROM EXCLUDED.version THEN oss_component.pinned_at
+         ELSE now()
+       END,
        is_patched = EXCLUDED.is_patched,
        patch_repo_url = EXCLUDED.patch_repo_url,
        stateful = EXCLUDED.stateful,
@@ -596,7 +622,7 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
       input.version ?? null,
       input.versionReleasedAt ? input.versionReleasedAt.toISOString() : null,
       input.imageDigest ?? null,
-      input.pinnedAt ? input.pinnedAt.toISOString() : null,
+      releaseUrl || null,
       isPatched,
       patchRepoUrl,
       input.stateful ?? null,
@@ -621,8 +647,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
     async seedComponentRegistry(ctx) {
       const specs = loadDefaultSelfHostedSpecs()
       const specByKey = new Map(specs.map((s) => [s.key, s]))
-      const releasedAt = new Date('2026-06-01T00:00:00.000Z')
-      const pinnedAt = new Date('2026-07-01T00:00:00.000Z')
+      const pucksReleasedAt = new Date('2026-06-01T00:00:00.000Z')
 
       return db.asPlatform(ctx, async (tx) => {
         const adoptedSystems: string[] = []
@@ -650,9 +675,9 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             tenantModel: desc.tenantModel,
             decisionReason: '满足 J5-15 成熟开源优先、租户隔离映射清晰且具备完整进程内/自建表退出预案',
             version: spec.upstreamVersion,
-            versionReleasedAt: releasedAt,
+            versionReleasedAt: new Date(spec.upstreamReleasedAt),
+            versionReleaseUrl: spec.upstreamReleaseUrl,
             imageDigest: extractDigestPart(spec.imageWithDigest),
-            pinnedAt,
             isPatched: false,
             stateful: true,
             maxDataLevel: desc.maxDataLevel,
@@ -679,8 +704,8 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           tenantModel: '纯前端无状态嵌入库，数据经 SiteSpec JSON 归属各租户',
           decisionReason: 'MIT 宽松许可，React 组件契约与 SiteSpec V1.3 无缝贴合',
           version: '0.18.2',
-          versionReleasedAt: releasedAt,
-          pinnedAt,
+          versionReleasedAt: pucksReleasedAt,
+          versionReleaseUrl: 'https://github.com/measuredco/puck/releases/tag/v0.18.2',
           isPatched: false,
           stateful: false,
           maxDataLevel: 'PUBLIC',
