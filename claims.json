@@ -90,6 +90,16 @@
       "claimed_at": "2026-12-03T08:17:22.383Z",
       "heartbeat_at": "2026-12-03T08:17:22.383Z",
       "ttl_sec": 21600
+    },
+    "DSN-BLK": {
+      "task": "DSN-BLK",
+      "agent": "claude-swz5xn",
+      "branch": "claude/project-thread-swz5xn",
+      "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T08:17:24.519Z",
+      "heartbeat_at": "2026-12-03T08:17:24.519Z",
+      "ttl_sec": 21600
     }
   }
 }
