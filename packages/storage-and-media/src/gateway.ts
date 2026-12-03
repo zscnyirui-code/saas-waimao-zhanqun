@@ -1,7 +1,7 @@
 // ARCHITECTURE.md §5.7 / R-061 / F4 / C10：租户隔离对象存储、短期预签名上传下载、EXIF 隐私脱敏、配额门禁、C2PA 溯源与命名空间守卫实现。
 
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import { AppError } from '@platform/core'
+import { AppError, inspectUploadContent } from '@platform/core'
 import { scrubBinaryImagePrivacyMetadata } from './image-scrubber.ts'
 import {
   type C2paProvenanceManifest,
@@ -151,6 +151,73 @@ interface TrackedObjectEntry {
   readonly contentType: string
 }
 
+const OOXML = 'application/vnd.openxmlformats-officedocument'
+
+/**
+ * 按目录类别的上传 MIME 白名单（B1-01 进件格式、B5-02 素材派生格式与各目录的业务用法）：
+ * 只按声明类型判定，不依赖内容嗅探；比较时忽略大小写与 ; 之后的参数，白名单外与跨目录误用一律拒绝。
+ */
+const UPLOAD_MIME_ALLOWLIST: Readonly<Record<StorageCategory, ReadonlySet<string>>> = {
+  assets: new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'application/pdf', 'application/octet-stream', 'video/mp4']),
+  intake: new Set([
+    'application/pdf',
+    'text/csv',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/heic',
+    'video/mp4',
+    'video/quicktime',
+    'application/zip',
+    'application/msword',
+    'application/vnd.ms-excel',
+    'application/vnd.ms-powerpoint',
+    `${OOXML}.wordprocessingml.document`,
+    `${OOXML}.spreadsheetml.sheet`,
+    `${OOXML}.presentationml.presentation`,
+  ]),
+  releases: new Set(['application/json']),
+  exports: new Set(['text/csv']),
+  kyb_private: new Set(['application/pdf', 'image/png', 'image/jpeg']),
+}
+
+function assertUploadMimeAllowed(category: StorageCategory, declaredContentType: string): void {
+  const mime = declaredContentType.split(';')[0]?.trim().toLowerCase() ?? ''
+  const allowed = UPLOAD_MIME_ALLOWLIST[category]
+  if (!allowed || !allowed.has(mime)) {
+    throw new AppError('invalid_input', `存储目录 ${String(category)} 不接收声明类型 ${mime || '(空)'}`)
+  }
+}
+
+/** 下载响应一律以附件形式交付并禁止浏览器嗅探，即使对象类型被误判也不会在站内源里渲染 */
+const DOWNLOAD_SAFETY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+  'Content-Disposition': 'attachment',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': 'sandbox',
+})
+
+type PresignedDownloadRead = Awaited<ReturnType<TenantStorageAndMediaGateway['verifyAndReadByPresignedDownload']>>
+
+/** 规范化 Content-Type：拒绝逗号与控制字符；小写 essence，最多保留一个小写 charset 参数 */
+function normalizeContentType(raw: string): string {
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i)
+    if (raw[i] === ',' || code < 0x20 || code === 0x7f) {
+      throw new AppError('invalid_input', 'contentType 含非法字符')
+    }
+  }
+  const [head = '', ...params] = raw.split(';')
+  const essence = head.trim().toLowerCase()
+  if (essence.length === 0) {
+    throw new AppError('invalid_input', 'contentType 不能为空')
+  }
+  for (const param of params) {
+    const m = /^\s*charset\s*=\s*"?([A-Za-z0-9._:-]+)"?\s*$/i.exec(param)
+    if (m) return `${essence}; charset=${(m[1] as string).toLowerCase()}`
+  }
+  return essence
+}
+
 export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDeps): TenantStorageAndMediaGateway {
   const signingKey =
     deps.signingKeyMaterial !== undefined && deps.signingKeyMaterial.trim().length > 0
@@ -242,10 +309,8 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
 
     createPresignedUpload(input): PresignedUploadGrant {
       const objectKey = gateway.buildSafeTenantObjectKey(input.tenantId, input.category, input.fileName)
-      const contentType = input.contentType.trim()
-      if (contentType.length === 0) {
-        throw new AppError('invalid_input', 'contentType 不能为空')
-      }
+      const contentType = normalizeContentType(input.contentType)
+      assertUploadMimeAllowed(input.category, contentType)
       if (!Number.isSafeInteger(input.maxBytes) || input.maxBytes <= 0) {
         throw new AppError('invalid_input', 'maxBytes 必须为正整数')
       }
@@ -310,6 +375,8 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
 
       const category = assertValidStorageCategory(categoryRaw as StorageCategory)
+      const normalizedSigned = normalizeContentType(signedContentType)
+      assertUploadMimeAllowed(category, normalizedSigned)
       gateway.assertObjectKeyBelongsToTenant(tenantId, objectKey)
       if (!objectKey.startsWith(`tenants/${tenantId}/${category}/`)) {
         throw new AppError('invalid_input', '预签名上传目录类别与对象路径不一致')
@@ -347,7 +414,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
         throw new AppError('forbidden', '预签名上传链接已过期')
       }
 
-      if (input.contentType.trim() !== signedContentType) {
+      if (normalizeContentType(input.contentType) !== normalizedSigned) {
         throw new AppError('invalid_input', '上传 Content-Type 与预签名授权不一致')
       }
 
@@ -355,7 +422,13 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
         throw new AppError('invalid_input', '上传字节数超过预签名授权上限')
       }
 
-      const scrubbed = gateway.scrubImagePrivacyMetadata(input.body, signedContentType)
+      // I6-06：魔数与声明 MIME 不符、可执行、HTML、含脚本 SVG 一律拒绝，发生在写存储与占配额之前
+      const verdict = inspectUploadContent({ fileName: objectKey, declaredMime: normalizedSigned, bytes: input.body })
+      if (!verdict.safe) {
+        throw new AppError('invalid_input', `上传内容未通过安全检查：${verdict.reason ?? '内容与声明类型不符'}`)
+      }
+
+      const scrubbed = gateway.scrubImagePrivacyMetadata(input.body, normalizedSigned)
       const finalBytes = scrubbed.cleanedBytes
 
       // R-061 配额门禁校验（覆盖同一 objectKey 时按净增差值计算）
@@ -377,12 +450,13 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
         tenantId,
         path: objectKey,
         body: finalBytes,
-        contentType: signedContentType,
+        contentType: normalizedSigned,
+        contentDisposition: 'attachment',
       })
 
       tenantMap.set(objectKey, {
         sizeBytes: finalBytes.byteLength,
-        contentType: signedContentType,
+        contentType: normalizedSigned,
       })
       deletedObjectTombstones.delete(objectKey)
 
@@ -390,7 +464,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
         objectKey,
         tenantId,
         category,
-        contentType: signedContentType,
+        contentType: normalizedSigned,
         sizeBytes: finalBytes.byteLength,
         sha256: sha256Hex(finalBytes),
         exifScrubbed: scrubbed.exifScrubbed,
@@ -452,7 +526,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
     },
 
-    async verifyAndReadByPresignedDownload(rawUrl: string): Promise<{ readonly body: Uint8Array; readonly contentType: string }> {
+    async verifyAndReadByPresignedDownload(rawUrl: string): Promise<PresignedDownloadRead> {
       let parsedUrl: URL
       try {
         parsedUrl = new URL(rawUrl)
@@ -515,6 +589,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       return {
         body: found.body,
         contentType: found.meta.contentType,
+        headers: DOWNLOAD_SAFETY_HEADERS,
       }
     },
 

@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T04:31:03.444Z",
+  "files": [
+    {
+      "path": "packages/core/tests/fix-m-i6-b-reserved-ranges.test.ts",
+      "sha256": "f5981442caf395a9fa396c77464fd182698d87eabbb7ae101eee0f285bfab1b2"
+    },
+    {
+      "path": "packages/core/tests/fix-m-i6-b-upload-polyglot.test.ts",
+      "sha256": "7796ac15d5bc33821a1e82fcdb1824c639d541b72e511f45275226d84f39d06e"
+    },
+    {
+      "path": "packages/growth-ops/tests/fix-m-i6-b-redaction.test.ts",
+      "sha256": "72760fcc55019cdfb1e4cb9e72eb0d12296f8fbac92b0f9e01c1db6b5236bad3"
+    },
+    {
+      "path": "packages/growth-ops/tests/fix-m-i6-b-alert-routing.test.ts",
+      "sha256": "fde32843c44eb34008cb6af7d24d10ac32a44a1385f8504867ab2e67ee3c36dc"
+    },
+    {
+      "path": "packages/crm-inquiries/tests/fix-m-i6-b-webhook.test.ts",
+      "sha256": "6ec9cba9456c27853f9613bc52de0fe1fc65e9a4bff00cabd1a71c9544f6162a"
+    }
+  ]
+}

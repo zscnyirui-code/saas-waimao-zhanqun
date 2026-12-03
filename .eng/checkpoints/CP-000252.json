@@ -22,8 +22,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J4",
-    "FU-M-J4-BOOT"
+    "FIX-M-I6-B"
   ],
   "env": {
     "arch": "arm64",
@@ -46,8 +45,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "9704fc2295c85821023aa14654501bd7aecdb1cf",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "20ee818ead5df7d00dbb877ca13b878fa4258d95",
+    "branch": "claude/fix-m-i6-b-residential-agent",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -66,19 +65,27 @@
         "status": "M"
       },
       {
-        "path": "PROGRESS.md",
-        "status": "M"
-      },
-      {
-        "path": "TASKS.md",
-        "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000161.log",
+        "path": ".eng/evidence/TR-000167.log",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000162.log",
+        "path": ".eng/evidence/TR-000168.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000169.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000170.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000171.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000172.log",
         "status": "??"
       }
     ],
@@ -92,15 +99,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "9704fc2295c85821023aa14654501bd7aecdb1cf",
+        "branch": "claude/fix-m-i6-b-residential-agent",
+        "head": "20ee818ead5df7d00dbb877ca13b878fa4258d95",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000252",
-  "note": "FIX-M-J4、FU-M-J4-BOOT 通过：金丝雀终态与非法指标回滚、迁移词法判定、启动守卫接入 local-server 与后台/官网/运营台；登记 XR-FIX-M-J4、XR-FU-M-J4-BOOT",
+  "note": "FIX-M-I6-B 通过：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计（无真实网络与对象存储验证）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -116,19 +123,19 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "ENG-16",
-      "FIX-M-I6",
       "FIX-M-J3",
+      "FIX-M-J4",
       "FIX-M-J5-B",
-      "XR-FIX-M-J4"
+      "XR-FIX-M-I6"
     ]
   },
-  "saved_at": "2026-12-03T02:25:28.224Z",
+  "saved_at": "2026-12-03T04:44:38.795Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "fc4a9253660991361b4207630c789147356f95993f8d203b0cfefd9c3ddcd47b",
+  "session": "0e880b6b-42fd-582d-b209-3a33edf857ae",
+  "sha256": "3c7a7c8639daba43cb94ebcecd5ca1a1efba25f2440d50213acc377a166cac58",
   "task": null,
   "tasks": {
     "blocked": [
@@ -173,7 +180,7 @@
       "completed": 66,
       "passed": 9,
       "pending": 61,
-      "ready": 14
+      "ready": 16
     },
     "in_progress": [],
     "interrupted": [],
@@ -184,10 +191,10 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "ENG-16",
-      "FIX-M-I6",
       "FIX-M-J3",
+      "FIX-M-J4",
       "FIX-M-J5-B",
-      "XR-FIX-M-J4"
+      "XR-FIX-M-I6"
     ]
   },
   "tests": {
@@ -219,64 +226,64 @@
     ],
     "last": [
       {
-        "id": "TR-000162",
+        "id": "TR-000172",
         "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
+        "suite": "parser",
+        "task": "FIX-M-I6-B"
       },
       {
-        "id": "TR-000161",
+        "id": "TR-000171",
         "result": "pass",
-        "suite": "fix-m-j4",
-        "task": "FIX-M-J4"
+        "suite": "adapters",
+        "task": "FIX-M-I6-B"
       },
       {
-        "id": "TR-000160",
+        "id": "TR-000170",
         "result": "pass",
-        "suite": "oss-governance",
-        "task": "FIX-M-J5"
+        "suite": "storage-and-media",
+        "task": "FIX-M-I6-B"
       },
       {
-        "id": "TR-000159",
+        "id": "TR-000169",
         "result": "pass",
-        "suite": "xr-m-i6-review",
-        "task": "XR-M-I6"
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6-B"
       },
       {
-        "id": "TR-000158",
+        "id": "TR-000168",
         "result": "pass",
-        "suite": "xr-m-j5-review",
-        "task": "XR-M-J5"
+        "suite": "growth-ops",
+        "task": "FIX-M-I6-B"
       },
       {
-        "id": "TR-000157",
+        "id": "TR-000167",
         "result": "pass",
-        "suite": "xr-m-j4-review",
-        "task": "XR-M-J4"
+        "suite": "core",
+        "task": "FIX-M-I6-B"
       },
       {
-        "id": "TR-000156",
+        "id": "TR-000166",
         "result": "pass",
-        "suite": "xr-m-j3-review",
-        "task": "XR-M-J3"
+        "suite": "parser",
+        "task": "FIX-M-I6"
       },
       {
-        "id": "TR-000155",
+        "id": "TR-000165",
         "result": "pass",
-        "suite": "fix-frz06",
-        "task": "FIX-FRZ-06"
+        "suite": "adapters",
+        "task": "FIX-M-I6"
       },
       {
-        "id": "TR-000154",
+        "id": "TR-000164",
         "result": "pass",
-        "suite": "xr-frz06-review",
-        "task": "XR-FRZ-06"
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6"
       },
       {
-        "id": "TR-000153",
+        "id": "TR-000163",
         "result": "pass",
-        "suite": "frz09-apps",
-        "task": "FRZ-09"
+        "suite": "storage-and-media",
+        "task": "FIX-M-I6"
       }
     ]
   },

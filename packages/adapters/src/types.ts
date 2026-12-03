@@ -91,12 +91,14 @@ export interface StoredObjectMeta {
   readonly sizeBytes: number
   readonly sha256: string
   readonly contentType: string
+  /** 原样保存的 Content-Disposition（网关上传一律以 attachment 开头） */
+  readonly contentDisposition?: string
 }
 
 export interface ObjectStorageAdapter extends TenantSystemLifecycle, Partial<TenantDataLifecycleOps> {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide?: string
-  putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta>
+  putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string; contentDisposition?: string }): Promise<StoredObjectMeta>
   getObject(input: { tenantId: string; path: string }): Promise<{ body: Uint8Array; meta: StoredObjectMeta } | null>
   createSignedReadUrl(input: { tenantId: string; path: string; expiresInSec: number; nowMs?: number }): string
   verifySignedReadUrl(url: string, nowMs?: number): { valid: boolean; tenantId?: string; path?: string }

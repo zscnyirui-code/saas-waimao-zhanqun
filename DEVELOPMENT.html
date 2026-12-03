@@ -61,6 +61,31 @@
       <p><strong>证据：</strong><code>TR-000161</code>（三份锁定清单 verify-tests 无差异，migration-auditor 98/98，local-server 14/14，类型检查通过）。<strong>未验证</strong>：只在 PGlite 上跑，未在真库验证；预览环境与生产回滚演练仍是内存模拟；<code>backupVerified</code> 仍由调用方声明；后台等生产入口接守卫留给 FU-M-J4-BOOT。交叉评审 XR-FIX-M-J4 待 Codex 或 Gemini。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：补 M-I6 修复后的安全余项（FIX-M-I6-B）——保留地址段、多语言文件、日志脱敏误遮与残留、告警分级、Webhook 明文与审计</h3>
+      <p><strong>为什么：</strong>FIX-M-I6 之后的安全复核留下一批低级项：少数保留地址段没拦、图片与 PDF 夹带 HTML 或脚本能过上传检查、未知类型只认少数 HTML 开头、单号与非卡号长数字被误遮、截断点处秘密片段残留、告警名夹零宽或全角字符就不叫醒值班、Webhook 能用明文 http 且被拦时不留痕。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理先写并锁定（5 个 <code>fix-m-i6-b-*.test.ts</code>，279 条，<code>.eng/test-locks/locks-fix-m-i6-b-tests.json</code>），实现后经独立安全审查，按其发现再修一轮：</p>
+      <ul>
+        <li><code>packages/core</code> <code>net-safety</code>：补 ::ffff:0:0/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、2001:20::/28、192.88.99.0/24；PNG/JPEG/GIF/WEBP/PDF 整份分块扫描夹带的 HTML 标记（含 UTF-16 写法）与 PDF 的 /JavaScript、/JS、/Launch（含 #xx 转义）；未知类型按 WHATWG HTML 嗅探模式拦；无 BOM 的 UTF-16 按开头与多种解码各扫一遍；</li>
+        <li><code>growth-ops</code> 脱敏：订单类标签后的纯数字单号不当电话遮，卡号按 Luhn（含分组子段）判定，UUID 占位符改私用区字符防注入，截断点前未结束的片段与残段数字一并丢弃，键值凭据正则去掉会平方级回溯的前缀分组；告警名按 NFKC 规范化、去默认可忽略字符、统一破折号与空白；</li>
+        <li><code>crm-inquiries</code> 出站 Webhook：只允许 https，按规范化地址（主机名大小写与结尾点、默认端口、片段、百分号编码）去重，投递被拦写 <code>crm.webhook.delivery_blocked</code> 审计（只记主机名与原因）。</li>
+      </ul>
+      <p>仍未做（登记在 <code>FIX-M-I6-C</code>）：未注入解析器时 Webhook 默认解析复核（需所有者批准解锁旧锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS。已登记 <code>XR-FIX-M-I6-B</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000167</code>～<code>TR-000172</code>（core、growth-ops、crm-inquiries、storage-and-media、adapters、parser 全绿），lint 与密钥扫描通过。<strong>未验证</strong>：没有真实网络、DNS 与对象存储验证；PDF 阅读器与浏览器对样本的实际行为未实测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-I6 交叉评审发现（FIX-M-I6）——日志脱敏、上传与 SSRF 防护接入真实路径并防绕过</h3>
+      <p><strong>为什么：</strong>评审实测日志脱敏、上传与 SSRF 防护都能被绕过，而且上传和 SSRF 检查没有任何调用方，等于没装。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分四轮先写并锁定（<code>packages/*/tests/fix-m-i6-*.test.ts</code>），每轮后独立安全审查复跑探针：</p>
+      <ul>
+        <li>出站地址与上传内容的判定收进 <code>packages/core</code> 的 <code>net-safety</code>，覆盖 NAT64、映射与展开写法、6to4、云元数据等；SVG 与 XML 的命名空间脚本、实体、UTF-16 都能识别，嗅探改为线性扫描（原正则能卡死进程）；</li>
+        <li>接入 CRM 出站 Webhook（注册与投递都复核，投递传入已复核的固定 IP 防 DNS 重绑定）和预签名上传（按目录类型白名单，拒绝参数里夹逗号与控制字符并规范化存储，对象写入带 attachment，下载带 nosniff）；</li>
+        <li>日志脱敏改为键名规范化匹配，补值内凭据、手机号、编码邮箱和常见云与模型密钥前缀，单串与单次调用都有长度预算；</li>
+        <li>SLO、限速遇非法输入改为拒绝；告警分级、security.txt、密钥轮换加固。</li>
+      </ul>
+      <p>供应链扫描进 CI 要改 <code>.github/</code>，拆到 <code>FIX-M-I6-CI</code> 等所有者批准；Webhook 在未注入解析器时仍不做解析复核，改默认会打破已锁定的旧测试，需所有者批准解锁，与其余低级项登记在 <code>FIX-M-I6-B</code>。已登记 <code>XR-FIX-M-I6</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000161</code>～<code>TR-000166</code>（core、growth-ops、storage-and-media、crm-inquiries、adapters、parser 全绿，全部锁定清单 verify-tests 无改动，统一验收 82/82，lint 与密钥扫描通过）。<strong>未验证</strong>：没有真实网络与 DNS 验证，存储是 builtin 内存实现，不是真实对象存储集成；目前没有对外下载路由消费这些响应头。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J5 交叉评审发现（FIX-M-J5）——租户开户、停用、删除按租户和动作核对，删除逐系统复核</h3>
       <p><strong>为什么：</strong>评审实测到别的租户能拿到删除凭证、删除复用开户请求号就算“完成”，外部数据其实还在，这是 J5-09 的合规误报。</p>
       <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分五轮先写并锁定（<code>packages/oss-governance/tests/fix-m-j5-*.test.ts</code>，共 50 条），实现只改 <code>packages/oss-governance/src/db-governance.ts</code>，每轮后由独立安全审查复跑探针：</p>

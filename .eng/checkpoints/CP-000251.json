@@ -22,7 +22,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-B"
+    "FIX-M-I6"
   ],
   "env": {
     "arch": "arm64",
@@ -45,8 +45,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "56d75cea4001fbd3240086d607c63fbe14441c2e",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+    "branch": "claude/fix-m-i6-residential-agent",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -65,48 +65,20 @@
         "status": "M"
       },
       {
-        "path": "PROGRESS.md",
-        "status": "M"
+        "path": ".eng/evidence/TR-000161.log",
+        "status": "??"
       },
       {
-        "path": "TASKS.md",
-        "status": "M"
+        "path": ".eng/evidence/TR-000162.log",
+        "status": "??"
       },
       {
-        "path": "packages/adapters/src/auth-storage-edge.ts",
-        "status": "M"
+        "path": ".eng/evidence/TR-000163.log",
+        "status": "??"
       },
       {
-        "path": "packages/adapters/src/external-sandbox-adapters.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/adapters/src/guards.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/adapters/src/mail-payment-social-kyb.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/adapters/src/oss-builtin-adapters.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/adapters/src/types.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/adapters/tests/adapters.test.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/oss-governance/src/db-governance.ts",
-        "status": "M"
-      },
-      {
-        "path": "packages/perf-and-chaos/src/drills.ts",
-        "status": "M"
+        "path": ".eng/evidence/TR-000164.log",
+        "status": "??"
       },
       {
         "path": ".eng/evidence/TR-000165.log",
@@ -115,47 +87,27 @@
       {
         "path": ".eng/evidence/TR-000166.log",
         "status": "??"
-      },
-      {
-        "path": ".eng/test-locks/locks-fix-m-j5-b-export-race-tests.json",
-        "status": "??"
-      },
-      {
-        "path": ".eng/test-locks/locks-fix-m-j5-b-export-tests.json",
-        "status": "??"
-      },
-      {
-        "path": "packages/adapters/tests/fix-m-j5-b-export-contract.test.ts",
-        "status": "??"
-      },
-      {
-        "path": "packages/oss-governance/tests/fix-m-j5-b-export-race.test.ts",
-        "status": "??"
-      },
-      {
-        "path": "packages/oss-governance/tests/fix-m-j5-b-export.test.ts",
-        "status": "??"
       }
     ],
     "commit_requested": true,
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000254",
+    "tag": "cp/CP-000251",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "56d75cea4001fbd3240086d607c63fbe14441c2e",
+        "branch": "claude/fix-m-i6-residential-agent",
+        "head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000254",
-  "note": "FIX-M-J5-B 通过：租户数据逐系统导出、导出与删除互斥；登记 XR-FIX-M-J5-B、FIX-M-J5-D",
+  "id": "CP-000251",
+  "note": "FIX-M-I6 通过：脱敏、出站与上传安全判定接入真实路径（无真实网络与对象存储验证）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -171,19 +123,19 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "ENG-16",
-      "FIX-M-I6",
-      "FIX-M-J5-D",
-      "XR-FIX-M-J3",
-      "XR-FIX-M-J4"
+      "FIX-M-J3",
+      "FIX-M-J4",
+      "FIX-M-J5-B",
+      "XR-FIX-M-I6"
     ]
   },
-  "saved_at": "2026-12-03T02:51:41.335Z",
+  "saved_at": "2026-12-03T03:23:24.946Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "baad07dfcfb7917eebc19dee6343cca283b3f138ead837b105682f79e207b525",
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "15abba63d8a3a57288a812ba59e911edddd0d96dc752353d48358db3692fd561",
   "task": null,
   "tasks": {
     "blocked": [
@@ -226,7 +178,7 @@
     "counts": {
       "blocked": 7,
       "completed": 66,
-      "passed": 11,
+      "passed": 8,
       "pending": 61,
       "ready": 15
     },
@@ -239,20 +191,14 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "ENG-16",
-      "FIX-M-I6",
-      "FIX-M-J5-D",
-      "XR-FIX-M-J3",
-      "XR-FIX-M-J4"
+      "FIX-M-J3",
+      "FIX-M-J4",
+      "FIX-M-J5-B",
+      "XR-FIX-M-I6"
     ]
   },
   "tests": {
     "failing": [
-      {
-        "id": "TR-000165",
-        "result": "fail",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
-      },
       {
         "id": "TR-000127",
         "result": "fail",
@@ -282,38 +228,38 @@
       {
         "id": "TR-000166",
         "result": "pass",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
+        "suite": "parser",
+        "task": "FIX-M-I6"
       },
       {
         "id": "TR-000165",
-        "result": "fail",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
+        "result": "pass",
+        "suite": "adapters",
+        "task": "FIX-M-I6"
       },
       {
         "id": "TR-000164",
         "result": "pass",
-        "suite": "fix-m-j3",
-        "task": "FIX-M-J3"
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6"
       },
       {
         "id": "TR-000163",
         "result": "pass",
-        "suite": "fix-m-j3",
-        "task": "FIX-M-J3"
+        "suite": "storage-and-media",
+        "task": "FIX-M-I6"
       },
       {
         "id": "TR-000162",
         "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
+        "suite": "growth-ops",
+        "task": "FIX-M-I6"
       },
       {
         "id": "TR-000161",
         "result": "pass",
-        "suite": "fix-m-j4",
-        "task": "FIX-M-J4"
+        "suite": "core",
+        "task": "FIX-M-I6"
       },
       {
         "id": "TR-000160",
