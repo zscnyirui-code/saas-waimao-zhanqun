@@ -150,6 +150,16 @@
       "claimed_at": "2026-12-03T08:47:44.678Z",
       "heartbeat_at": "2026-12-03T08:47:44.678Z",
       "ttl_sec": 21600
+    },
+    "DSN-SEO": {
+      "task": "DSN-SEO",
+      "agent": "claude-swz5xn",
+      "branch": "claude/project-thread-swz5xn",
+      "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T08:52:35.872Z",
+      "heartbeat_at": "2026-12-03T08:52:35.872Z",
+      "ttl_sec": 21600
     }
   }
 }
