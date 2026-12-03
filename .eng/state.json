@@ -3458,12 +3458,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000258": {
+      "commit_requested": true,
+      "id": "CP-000258",
+      "note": "合入最新 main（ENG-18/19）后重放三项裁定的工程记录，accept 82/82",
+      "saved_at": "2026-12-03T08:16:02.860Z",
+      "seq": 3527,
+      "sha256": "5e0c9e2eabd6050dbad255d5f6a599df228f820c5ba99f37a6e33831dc71dfaa",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 257,
+    "CP": 258,
     "TR": 188
   },
   "db": {
@@ -6243,7 +6255,7 @@
       }
     }
   },
-  "head": "8179b397c0b8f3c8ce7beee1140ff6fcf3b7df2c0def824225cef910714e6a82",
+  "head": "bf27f3729ba2a932e73e534d62eedba40fac7944ce86a9e22a6e7edc6294700a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21061,7 +21073,7 @@
     }
   },
   "schema": 1,
-  "seq": 3526,
+  "seq": 3527,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
