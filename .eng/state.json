@@ -6112,7 +6112,7 @@
       }
     }
   },
-  "head": "1c4c1e942c7c696dec5f95a7751de35d78ee1eb9ecc2d07990525a427b33c2e9",
+  "head": "e42339bb3df297295173730480146ed7c29eaaa0e139aefe10f86229f9d3beeb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20930,7 @@
     }
   },
   "schema": 1,
-  "seq": 3380,
+  "seq": 3381,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21879,6 +21879,22 @@
       "status": "pending",
       "title": "补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T01:25:55.287Z"
+    },
+    "FIX-M-J5-C": {
+      "attempts": 0,
+      "created_at": "2026-12-03T01:38:27.485Z",
+      "deps": [
+        "FIX-M-J5"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J5-C",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
+      "updated_at": "2026-12-03T01:38:27.485Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
