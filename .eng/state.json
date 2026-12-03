@@ -3770,7 +3770,7 @@
     "B": 18,
     "BK": 7,
     "CP": 297,
-    "TR": 222
+    "TR": 223
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6619,7 +6619,7 @@
       }
     }
   },
-  "head": "ba7868243ec4ead7ec762fd53288e701b36fa2855351124294e634c2bae6f3be",
+  "head": "821fb617c0046c6f6a22b1b7fbc77325078b759cf0d015f78f20b1af728e8f62",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21437,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3776,
+  "seq": 3781,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22967,23 +22967,31 @@
     },
     "FIX-M-I6-CI-B": {
       "attempts": 1,
-      "claimed_by": "claude-du7ewm-r",
       "created_at": "2026-12-03T07:22:08.914Z",
       "deps": [
         "FIX-M-I6-CI"
       ],
       "evidence": [
-        "TR-000222"
+        "TR-000222",
+        "TR-000223"
       ],
       "fps": [],
       "id": "FIX-M-I6-CI-B",
       "in_progress_since": "2026-12-03T12:52:19.674Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm-r",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "安全预审：高-1 本地规则目录下 Semgrep 规则 id 带目录前缀导致 --exclude-rule 失效（已修，审查者 pip semgrep 1.97.0 实测）；中-1 接线核对可被吞错、YAML 折叠、job 级、heredoc 等绕过（round2 锁定测试修复，改用 yaml 解析器，新增依赖 yaml@2.8.1）。规格 C6/C7 改为 advisories 以不推翻已锁定的 FIX-M-I6-CI 用例。余留低级：run.mjs required 判定可被嵌套对象/optIn/后续 filter 骗过；定义后调用的 shell 函数保守判未接线；typescript.yml 与 javascript.yml 上游内容相同。CI 未实跑（账单阻塞）。改 .github/ 与 tools/ 需所有者贴 agents:manual；叠在 #65 上，#65 的密钥扫描待所有者处理。TR-000223。PR #70",
+          "ts": "2026-12-03T13:14:48.404Z"
+        }
+      ],
+      "passed_at": "2026-12-03T13:14:48.265Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、|| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对",
-      "updated_at": "2026-12-03T12:52:19.674Z"
+      "updated_at": "2026-12-03T13:14:48.404Z"
     },
     "FIX-M-I6-DNS": {
       "attempts": 1,
@@ -27798,6 +27806,23 @@
       "title": "交叉评审 FIX-M-I6-CI（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.484Z"
     },
+    "XR-FIX-M-I6-CI-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-CI-B-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T13:14:48.547Z",
+      "deps": [
+        "FIX-M-I6-CI-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-CI-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-CI-B（实现分支 claude/project-thread-du7ewm-r，PR #70）",
+      "updated_at": "2026-12-03T13:14:48.547Z"
+    },
     "XR-FIX-M-I6-DNS": {
       "attempts": 0,
       "created_at": "2026-12-03T07:38:41.327Z",
@@ -31783,6 +31808,22 @@
       "result": "pass",
       "started_at": "2026-12-03T13:00:06.635Z",
       "suite": "fix-m-i6-ci-b",
+      "task": "FIX-M-I6-CI-B",
+      "worktree": "."
+    },
+    "TR-000223": {
+      "cmd": "sh -c \"cd packages/growth-ops && npx vitest run && cd ../.. && pnpm --filter @platform/growth-ops run typecheck && pnpm gate:license && for f in FIX-M-I6-CI-B FIX-M-I6-CI-B-round2; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json || exit 1; done\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 9174,
+      "exit_code": 0,
+      "git_head": "6e80a5a26bc566c74749d51fd00992e133cee83c",
+      "id": "TR-000223",
+      "log": "evidence/TR-000223.log",
+      "recorded_at": "2026-12-03T13:14:31.784Z",
+      "result": "pass",
+      "started_at": "2026-12-03T13:14:22.553Z",
+      "suite": "fix-m-i6-ci-b-r2",
       "task": "FIX-M-I6-CI-B",
       "worktree": "."
     }
