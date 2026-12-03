@@ -17,7 +17,10 @@ interface OtpChallenge {
 }
 
 /** 同一 challenge 答错达到该次数即作废 */
-const MAX_OTP_FAILED_ATTEMPTS = 5
+export const MAX_OTP_FAILED_ATTEMPTS = 5
+/** 挑战表上限：满了按签发先后淘汰最早的（被淘汰的挑战校验一律失败关闭） */
+export const MAX_OTP_CHALLENGES = 10000
+const OTP_TTL_MS = 10 * 60 * 1000
 
 interface StoredSession {
   readonly sessionId: string
@@ -28,7 +31,16 @@ interface StoredSession {
 
 export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('logto')
+  // Map 保持插入顺序：队首永远是最早签发的；有效期固定，所以过期也按队首顺序出现
   const otpChallenges = new Map<string, OtpChallenge>()
+  /** 邮箱 → 该邮箱当前未作废的挑战，签发时只作废这一条，不再扫全表 */
+  const otpByEmail = new Map<string, string>()
+  const dropChallenge = (id: string) => {
+    const rec = otpChallenges.get(id)
+    if (!rec) return
+    otpChallenges.delete(id)
+    if (otpByEmail.get(rec.email) === id) otpByEmail.delete(rec.email)
+  }
   const sessions = new Map<string, StoredSession>()
 
   return {
@@ -75,27 +87,38 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       if (!normalized.includes('@')) {
         throw new AppError('invalid_input', '邮箱格式无效')
       }
-      // 同一邮箱签发新验证码时，此前未用的 challenge 全部作废（次数不能靠换 challenge 重置）
-      for (const prior of otpChallenges.values()) {
-        if (prior.email === normalized) {
-          prior.used = true
-        }
+      // 回收：队首已过期的挑战删掉（均摊 O(1)）；已用的在用掉时就已删除
+      const now = Date.now()
+      for (const [id, rec] of otpChallenges) {
+        if (!rec.used && now <= rec.expiresAtMs) break
+        dropChallenge(id)
+      }
+      // 同一邮箱签发新验证码时，此前未用的 challenge 作废（次数不能靠换 challenge 重置）
+      const prior = otpByEmail.get(normalized)
+      if (prior !== undefined) dropChallenge(prior)
+      // 超过上限：淘汰最早签发的
+      while (otpChallenges.size >= MAX_OTP_CHALLENGES) {
+        const oldest = otpChallenges.keys().next().value
+        if (oldest === undefined) break
+        dropChallenge(oldest)
       }
       const challengeId = randomUUID()
       const code = String(randomInt(100000, 1000000))
       otpChallenges.set(challengeId, {
         email: normalized,
         codeHash: sha256Hex(code),
-        expiresAtMs: Date.now() + 10 * 60 * 1000,
+        expiresAtMs: now + OTP_TTL_MS,
         used: false,
         failedAttempts: 0,
       })
+      otpByEmail.set(normalized, challengeId)
       return profile === 'local' ? { challengeId, codeForLocalDevOnly: code } : { challengeId }
     },
 
     async verifyEmailOtp(challengeId: string, code: string) {
       const record = otpChallenges.get(challengeId)
       if (!record || record.used || Date.now() > record.expiresAtMs) {
+        if (record) dropChallenge(challengeId)
         return { verified: false }
       }
       const matched = timingSafeHexEqual(record.codeHash, sha256Hex(code.trim()))
@@ -103,10 +126,12 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
         record.failedAttempts += 1
         if (record.failedAttempts >= MAX_OTP_FAILED_ATTEMPTS) {
           record.used = true
+          dropChallenge(challengeId)
         }
         return { verified: false }
       }
       record.used = true
+      dropChallenge(challengeId)
       return { verified: true, email: record.email }
     },
 

@@ -24,14 +24,20 @@ const MAX_EMAIL_LENGTH = 254
 const MAX_CODE_ATTEMPTS = 5
 /** 计数表的上限：伪造的挑战号也会占一条，满了就丢掉最早的，进程内存不会被撑大 */
 const MAX_TRACKED_CHALLENGES = 10_000
+/** 后台会话表上限：满了淘汰最早建立的会话（被淘汰的令牌立即失效） */
+export const MAX_ADMIN_SESSIONS = 10_000
 
 type BuiltinAuth = ReturnType<typeof createBuiltinAuthAdapter>
 
 interface AuthState {
   adapter: BuiltinAuth
-  /** sha256(浏览器令牌) → 适配器会话摘要 */
-  sessions: Map<string, string>
-  /** 每个验证码挑战答错的次数；到上限后这个挑战作废，要重新发码 */
+  /** sha256(浏览器令牌) → 适配器会话摘要与到期时间（毫秒）；Map 保持建立顺序 */
+  sessions: Map<string, { adapterHash: string; expiresAtMs: number }>
+  /**
+   * 每个验证码挑战答错的次数；到上限后这个挑战作废，要重新发码。
+   * 说明：app 层计数只是冗余，真正的次数防线是适配器的每挑战计数（MAX_OTP_FAILED_ATTEMPTS）；
+   * 换成远程身份服务时，必须保留服务端的每挑战计数。
+   */
   failedAttempts: Map<string, number>
 }
 
@@ -99,7 +105,14 @@ export async function completeEmailLogin(
   const userId = localUserIdFor(email)
   const { tokenHash } = await s.adapter.createSession({ tenantId: LOCAL_DEV_TENANT_ID, userId, ttlSec: SESSION_TTL_SEC })
   const token = randomBytes(32).toString('base64url')
-  s.sessions.set(sha256Hex(token), tokenHash)
+  const now = Date.now()
+  for (const [k, v] of s.sessions) if (now > v.expiresAtMs) s.sessions.delete(k)
+  while (s.sessions.size >= MAX_ADMIN_SESSIONS) {
+    const oldest = s.sessions.keys().next().value
+    if (oldest === undefined) break
+    s.sessions.delete(oldest)
+  }
+  s.sessions.set(sha256Hex(token), { adapterHash: tokenHash, expiresAtMs: now + SESSION_TTL_SEC * 1000 })
   return { token, tenantId: LOCAL_DEV_TENANT_ID, userId, email }
 }
 
@@ -107,9 +120,13 @@ export async function readSession(token: string | undefined | null): Promise<{ t
   if (!isLoginAvailable() || typeof token !== 'string' || token.length === 0 || token.length > 128) return null
   const s = state()
   const key = sha256Hex(token)
-  const adapterHash = s.sessions.get(key)
-  if (!adapterHash) return null
-  const session = await s.adapter.verifySession(adapterHash)
+  const entry = s.sessions.get(key)
+  if (!entry) return null
+  if (Date.now() > entry.expiresAtMs) {
+    s.sessions.delete(key)
+    return null
+  }
+  const session = await s.adapter.verifySession(entry.adapterHash)
   if (!session) {
     s.sessions.delete(key)
     return null
