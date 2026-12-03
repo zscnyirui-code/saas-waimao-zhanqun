@@ -6619,7 +6619,7 @@
       }
     }
   },
-  "head": "76edb4689ef28f69d3eac711861c1bf3d6df2e6e355fb77223acdded5303419b",
+  "head": "ae8ee8efc659d854c347828f0abeff9ab689fe62ace0d82f9b206416c3b315f2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21437,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3772,
+  "seq": 3773,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23844,7 +23844,8 @@
     },
     "FU-EDITOR-PREVIEW-KEY": {
       "accept": "staging/production 下无密钥失败关闭，用公开默认键伪造的预览令牌被拒；local 行为不变",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T11:13:23.811Z",
       "deps": [
         "FU-FRZ-06-SEEDS"
@@ -23852,12 +23853,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-EDITOR-PREVIEW-KEY",
+      "in_progress_since": "2026-12-03T11:14:51.015Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:13:23.811Z"
+      "updated_at": "2026-12-03T11:14:51.015Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
