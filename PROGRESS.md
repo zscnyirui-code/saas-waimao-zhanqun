@@ -9,9 +9,9 @@
 |---|---|
 | 等待依赖 | 61 |
 | 就绪 | 11 |
-| 外部阻塞 | 4 |
-| 已通过 | 9 |
-| 已完成 | 63 |
+| 外部阻塞 | 5 |
+| 已通过 | 8 |
+| 已完成 | 64 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 129。
 
@@ -19,6 +19,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000247 | 2026-12-03T00:38:38.591Z | manual |  | review(XR-M-J4): M-J4 交叉评审 CHANGES_REQUESTED，退回 M-J4，登记 FIX-M-J4 |
 | CP-000246 | 2026-12-03T00:21:26.347Z | manual |  | review(XR-M-J3): M-J3 交叉评审 CHANGES_REQUESTED，退回 M-J3，登记 FIX-M-J3 |
 | CP-000245 | 2026-12-03T00:04:45.979Z | manual |  | fix(FIX-FRZ-06): 修复 FRZ-06 交叉评审与安全复核发现，登记 XR-FIX-FRZ-06 |
 | CP-000244 | 2026-12-02T23:25:59.131Z | manual |  | review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06 |
@@ -28,12 +29,12 @@
 | CP-000240 | 2026-12-02T17:06:57.220Z | manual | FRZ-07 | feat(FRZ-07): 在云主机拉起全部9个@sha256自托管开源容器并完成租户生命周期与隔离验证，解除B-004 |
 | CP-000239 | 2026-12-02T16:59:38.398Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000238 | 2026-12-02T13:43:47.309Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000237 | 2026-12-02T11:44:43.323Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000157 | 2026-12-03T00:38:22.290Z | XR-M-J4 | xr-m-j4-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J4-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && pnpm --filter @platform/migration-auditor run test && cd packages/migration-auditor && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j4" |
 | TR-000156 | 2026-12-03T00:21:04.999Z | XR-M-J3 | xr-m-j3-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J3-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && pnpm --filter @platform/launch-readiness run test" |
 | TR-000155 | 2026-12-02T23:59:30.509Z | FIX-FRZ-06 | fix-frz06 | pass | sh -c "pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/orchestration exec vitest run && cd apps/storefront-worker && pnpm exec vitest run && cd ../admin && pnpm exec vitest run" |
 | TR-000154 | 2026-12-02T23:25:15.978Z | XR-FRZ-06 | xr-frz06-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-06-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz06-full-contract-tests.json && pnpm --filter @platform/adapters exec vitest run" |
@@ -43,5 +44,4 @@
 | TR-000150 | 2026-12-02T07:34:31.575Z | M-J4 | migration-auditor | pass | pnpm --filter @platform/migration-auditor run test |
 | TR-000149 | 2026-12-02T07:20:18.774Z | ENG-05 | drill-stack | pass | node tools/accept/drill-stack.mjs --crash |
 | TR-000148 | 2026-12-02T07:17:53.401Z | M-J3 | launch-readiness | pass | pnpm --filter @platform/launch-readiness run test |
-| TR-000147 | 2026-12-01T22:08:03.053Z | M-I6 | growth-ops | pass | pnpm --filter @platform/growth-ops run test |
 <!-- eng:auto:end -->
