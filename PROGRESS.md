@@ -7,7 +7,7 @@
 
 | 状态 | 任务数 |
 |---|---|
-| 等待依赖 | 62 |
+| 等待依赖 | 63 |
 | 就绪 | 27 |
 | 进行中 | 2 |
 | 外部阻塞 | 14 |
@@ -35,6 +35,8 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000209 | 2026-12-03T10:12:35.225Z | FIX-M-J5-C | gates | pass | sh -c "pnpm lint && pnpm gate:secrets && pnpm gate:license" |
+| TR-000208 | 2026-12-03T10:12:30.793Z | FIX-M-J5-C | unit | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-round2-tests.json && pnpm --filter @platform/oss-governance run typecheck && pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/launch-readiness run test" |
 | TR-000207 | 2026-12-03T09:50:33.867Z | XR-FIX-M-I6 | xr-fix-m-i6-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-cross-review.md && for f in .eng/test-locks/locks-fix-m-i6*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/growth-ops --filter @platform/core --filter @platform/crm-inquiries exec vitest run" |
 | TR-000206 | 2026-12-03T09:33:43.373Z | FU-M-J4-BOOT | fu-m-j4-boot | pass | node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-m-j4-boot-tests.json && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops run test && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops exec tsc --noEmit -p . |
 | TR-000205 | 2026-12-03T09:33:39.908Z | FIX-M-J5-D | fix-m-j5-d-retention | pass | for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration --filter @platform/renderer run test && pnpm lint && pnpm gate:secrets |
@@ -43,6 +45,4 @@
 | TR-000202 | 2026-12-03T09:15:49.550Z | XR-C1-VAR | xr-c1var-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/C1-VAR-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c1-var-tests.json >/dev/null && pnpm --filter @platform/sitespec exec vitest run && pnpm --filter @platform/renderer exec vitest run && pnpm --filter @platform/editor-engine exec vitest run && pnpm --filter @platform/guards exec vitest run" --actor claude |
 | TR-000201 | 2026-12-03T09:15:40.796Z | XR-ENG-16 | xr-eng16-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-16-cross-review.md && test -f .eng/evidence/TR-000179.log && bash -n infra/deploy/deploy.sh && bash -n infra/deploy/server-init.sh" --actor claude |
 | TR-000200 | 2026-12-03T09:15:31.683Z | XR-ENG-19 | xr-eng19-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-19-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng19-tests.json >/dev/null && node --test tools/eng/tests/eng19-claimed-pr.test.mjs" --actor claude |
-| TR-000199 | 2026-12-03T09:15:31.193Z | XR-ENG-18 | xr-eng18-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-18-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/ENG-18-tests.json >/dev/null && node --test tools/eng/tests/eng18-remote-claims.test.mjs" --actor claude |
-| TR-000198 | 2026-12-03T09:14:59.683Z | XR-FRZ-09 | xr-frz09-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-09-cross-review.md && for f in .eng/test-locks/locks-frz09-*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && cd apps/admin && pnpm exec vitest run && cd ../www && pnpm exec vitest run && cd ../ops && pnpm exec vitest run && cd ../storefront-worker && pnpm exec vitest run && cd ../renderer && pnpm exec vitest run && cd ../../packages/i18n && pnpm exec vitest run" --actor claude |
 <!-- eng:auto:end -->
