@@ -6124,7 +6124,7 @@
       }
     }
   },
-  "head": "5ef34cf6094024566faebbcf900cc69b9ef43ae4dec0294cb1099d48ad014ea2",
+  "head": "8d3cf9066ac84d1185a0aed5ebfe768978faefb63fec42a67a90c5b3889985a8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20942,7 +20942,7 @@
     }
   },
   "schema": 1,
-  "seq": 3390,
+  "seq": 3391,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21805,7 +21805,8 @@
       "updated_at": "2026-12-03T00:04:28.003Z"
     },
     "FIX-M-I6": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T01:07:35.743Z",
       "deps": [
         "XR-M-I6"
@@ -21813,12 +21814,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6",
+      "in_progress_since": "2026-12-03T02:22:19.176Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T01:07:36.280Z"
+      "updated_at": "2026-12-03T02:22:19.176Z"
     },
     "FIX-M-J3": {
       "attempts": 0,
