@@ -349,6 +349,29 @@
       "opened_at": "2026-11-29T19:50:07.477Z",
       "status": "open",
       "title": "交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR"
+    },
+    "B-015": {
+      "affects": [
+        "FIX-FRZ-07",
+        "FRZ-07"
+      ],
+      "detail": "评审 docs/engineering/reviews/FRZ-07-cross-review.md：验收器不保存也不校验原始运行输出、hyperswitch 复跑会失败、实测未用加固参数、部分删除走直接 SQL、子资源残留未断言、出网白名单（J5-06）只是环境变量。云端会话没有 Docker，改动无法验证。",
+      "id": "B-015",
+      "kind": "owner_approval",
+      "needs": "在云主机按修复后的脚本重跑并提交原始输出",
+      "opened_at": "2026-12-03T06:56:38.136Z",
+      "status": "open",
+      "title": "FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级）"
+    },
+    "B-016": {
+      "affects": [],
+      "detail": "2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，移除也不会清掉历史。",
+      "id": "B-016",
+      "kind": "owner_approval",
+      "needs": "所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口",
+      "opened_at": "2026-12-03T06:56:38.254Z",
+      "status": "open",
+      "title": "docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式"
     }
   },
   "checkpoints": {
@@ -3378,10 +3401,10 @@
     }
   },
   "counters": {
-    "B": 14,
+    "B": 16,
     "BK": 7,
     "CP": 252,
-    "TR": 172
+    "TR": 176
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6138,17 +6161,29 @@
         "effect_styles": 1,
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "tokens-v1",
-        "name": "Tokens v1 · apps/admin globals.css（已双向同步 sidebar 与 radius-pill）",
-        "source": "apps/admin/src/app/globals.css",
-        "status": "verified",
+        "name": "Tokens v1 · apps/admin globals.css @9dc43fe（手工登记，非自动同步；已被代码改动取代）",
+        "source": null,
+        "source_commit": "9dc43fe",
+        "status": "superseded",
+        "superseded_by": "tokens-v2",
         "text_styles": 7,
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T06:56:46.514Z",
         "variables": 28,
         "version": "1"
+      },
+      "tokens-v2": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "tokens-v2",
+        "name": "Tokens v2 · apps/admin globals.css（以代码为准登记；未与 Figma 变量重新核对，无自动同步）",
+        "source": "apps/admin/src/app/globals.css",
+        "source_sha256": "89983312d983424677384730126a72ebd355f04f9acfa33aa7d0f88a55b84f01",
+        "status": "code_baseline",
+        "updated_at": "2026-12-03T06:56:46.638Z",
+        "version": "2"
       }
     }
   },
-  "head": "b10e4f8cf1936947e93633cd46000198a46a37940aae9fc3390ee00568d59423",
+  "head": "6890dca28bc3be4db767ea94224760114df8a035f8a9353d4c24e426e6d31ee5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -19982,16 +20017,16 @@
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=N/A|EXT=SANDBOX] 审计与 API 错误映射携带 requestId/tenantId 并清洗敏感字段，但尚未接入全链路 OpenTelemetry/Sentry 错误追踪客户端",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "日志与追踪",
-      "updated_at": "2026-12-01T22:08:01.141Z"
+      "updated_at": "2026-12-03T06:59:11.955Z"
     },
     "I6-02": {
       "code": [
@@ -20030,16 +20065,16 @@
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "PKG-33 已实现每日轮换盐 SHA-256 UV 去重与旧盐清理、7 步转化漏斗、30 天首末次双轨五维归因、带数据依据的 3 条行动建议双语周报、六科目租户毛利核算及四类 P1 半夜叫人告警分级路由；待接自托管 Umami、SQL 落表与报表 UI",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "告警分级",
-      "updated_at": "2026-12-01T22:08:01.329Z"
+      "updated_at": "2026-12-03T06:59:12.071Z"
     },
     "I6-04": {
       "code": [
@@ -20053,16 +20088,16 @@
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=N/A|EXT=SANDBOX] oss-governance 审计有状态服务纳入备份标志，但尚未配置真实 PostgreSQL PITR（7 天+）、跨区快照脚本与季度恢复演练记录工具",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "备份与恢复",
-      "updated_at": "2026-12-01T22:08:01.416Z"
+      "updated_at": "2026-12-03T06:59:12.179Z"
     },
     "I6-05": {
       "code": [
@@ -20122,16 +20157,16 @@
       "line": 13,
       "module": "I6",
       "module_name": "可观测性、备份与安全工程",
-      "note": "[2026-11-28全量复核 B|DB=N/A|UI=N/A|EXT=LIVE] 已锁定 pnpm-lock.yaml、Biome 静态检查与 `license-gate.mjs` 许可门禁进 `pnpm accept`；尚缺依赖 CVE 漏洞扫描、Git 密钥扫描与容器镜像扫描 CI 步骤",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-19",
       "tests": [
         "packages/scheduler/tests/scheduler.test.ts"
       ],
       "this_round": true,
       "title": "供应链",
-      "updated_at": "2026-12-01T22:08:01.682Z"
+      "updated_at": "2026-12-03T06:59:12.288Z"
     },
     "I6-08": {
       "code": [
@@ -20739,16 +20774,16 @@
       "line": 0,
       "module": "J5",
       "module_name": "开源组件的选用与治理",
-      "note": "[2026-11-28全量复核 A|DB=N/A|UI=N/A|EXT=LIVE] `selfhosted-stack.json` + `auditSelfHostedSpecs` 强制每个自托管服务显式声明无通配符出网域名白名单，网关仅通模型商域名",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-17",
       "tests": [
         "packages/oss-governance/tests/oss-governance.test.ts"
       ],
       "this_round": true,
       "title": "出网白名单",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-12-03T06:59:11.558Z"
     },
     "J5-07": {
       "code": [
@@ -20812,16 +20847,16 @@
       "line": 0,
       "module": "J5",
       "module_name": "开源组件的选用与治理",
-      "note": "PKG-29 已合入九大外部系统跨租户隔离、瞬时故障重试收口、R-053 90天/7年墓碑状态机与 PGlite 会话零残留压测；待连真实外部容器与 SQL 落表",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-17",
       "tests": [
         "packages/oss-governance/tests/oss-governance.test.ts"
       ],
       "this_round": true,
       "title": "数据联动",
-      "updated_at": "2026-12-01T22:03:44.013Z"
+      "updated_at": "2026-12-03T06:59:11.690Z"
     },
     "J5-10": {
       "code": [
@@ -20953,20 +20988,20 @@
       "line": 0,
       "module": "J5",
       "module_name": "开源组件的选用与治理",
-      "note": "[2026-11-28全量复核 A|DB=N/A|UI=N/A|EXT=LIVE] adapters/catalog.ts + docs 选型表完整记录星数、许可证、多租户模型与退出方案三关评估结论",
+      "note": "XR 评审（claude，2026-12-02）：未完全落地，从 implemented 改回 in_progress，详见对应交叉评审报告",
       "release": "R1",
-      "status": "implemented",
+      "status": "in_progress",
       "task": "PKG-17",
       "tests": [
         "packages/oss-governance/tests/oss-governance.test.ts"
       ],
       "this_round": true,
       "title": "高星优先的查找步骤",
-      "updated_at": "2026-11-28T12:07:22.223Z"
+      "updated_at": "2026-12-03T06:59:11.827Z"
     }
   },
   "schema": 1,
-  "seq": 3422,
+  "seq": 3457,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21527,25 +21562,26 @@
     },
     "ENG-10": {
       "accept": "Figma 文件已建并登记；令牌以代码为准同步；恢复流程能重新识别",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-25T18:37:04.070Z",
       "deps": [
         "ENG-01"
       ],
       "evidence": [
-        "TR-000138"
+        "TR-000138",
+        "TR-000176"
       ],
       "fps": [],
       "id": "ENG-10",
-      "in_progress_since": "2026-12-01T11:49:25.071Z",
+      "in_progress_since": "2026-12-03T06:56:37.761Z",
       "kind": "infra",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "notes": [],
-      "passed_at": "2026-12-01T12:28:07.268Z",
+      "passed_at": "2026-12-03T06:59:11.284Z",
       "priority": "P2",
       "status": "passed",
       "title": "Figma 项目文件、设计令牌与状态登记",
-      "updated_at": "2026-12-01T12:28:07.268Z"
+      "updated_at": "2026-12-03T06:59:11.284Z"
     },
     "ENG-11": {
       "accept": "Claude 与 Gemini 两侧注入的上下文都含从 .eng/state.json 自动生成的进行中/已中断/就绪/最近完成/最新检查点；agy-relay 读真实状态文件；检查点提交带 Eng-Actor 且非 Claude 的提交不带 Claude 署名；Antigravity 的 eng 命令署名为 gemini；测试锁定清单不能写进被忽略的 .eng/runtime/；独立验收测试与统一验收通过",
@@ -21801,6 +21837,33 @@
       "title": "工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并）",
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
+    "FIX-ENG-10": {
+      "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
+      "attempts": 1,
+      "created_at": "2026-12-03T06:56:38.006Z",
+      "deps": [],
+      "evidence": [
+        "TR-000175"
+      ],
+      "fps": [],
+      "id": "FIX-ENG-10",
+      "in_progress_since": "2026-12-03T06:56:38.372Z",
+      "kind": "fix",
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "figma upsert 为令牌集自动记录源文件 SHA-256；recover 报告 token_drift/token_unhashed 并提示（独立测试 locks-fix-eng10-tests 7 条，pnpm test:eng 1263 通过 0 失败）；tokens-v1 标 superseded，按当前 globals.css 登记 tokens-v2（code_baseline，未与 Figma 重新核对）；文档更正同步说法。同家族预审通过。余留低级：200 页无截图证据、viewport 命名不统一、源路径未解析符号链接。",
+          "ts": "2026-12-03T06:59:10.997Z"
+        }
+      ],
+      "parent": "ENG-10",
+      "passed_at": "2026-12-03T06:59:10.877Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式",
+      "updated_at": "2026-12-03T06:59:10.997Z"
+    },
     "FIX-FRZ-06": {
       "attempts": 1,
       "created_at": "2026-12-02T23:25:16.106Z",
@@ -21827,6 +21890,22 @@
       "status": "passed",
       "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T00:04:28.003Z"
+    },
+    "FIX-FRZ-07": {
+      "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
+      "attempts": 0,
+      "created_at": "2026-12-03T06:56:37.882Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-FRZ-07",
+      "kind": "fix",
+      "notes": [],
+      "parent": "FRZ-07",
+      "priority": "P2",
+      "status": "blocked",
+      "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试",
+      "updated_at": "2026-12-03T06:56:38.491Z"
     },
     "FIX-M-I6": {
       "attempts": 1,
@@ -21950,7 +22029,8 @@
       "updated_at": "2026-12-03T03:23:24.525Z"
     },
     "FIX-M-J3": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
@@ -21958,15 +22038,17 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J3",
+      "in_progress_since": "2026-12-03T06:55:20.645Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:21:16.392Z"
+      "updated_at": "2026-12-03T06:55:20.645Z"
     },
     "FIX-M-J4": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T00:38:22.410Z",
       "deps": [
         "XR-M-J4"
@@ -21974,12 +22056,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J4",
+      "in_progress_since": "2026-12-03T06:55:20.761Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:38:22.996Z"
+      "updated_at": "2026-12-03T06:55:20.761Z"
     },
     "FIX-M-J5": {
       "attempts": 1,
@@ -22335,7 +22418,8 @@
     },
     "FRZ-07": {
       "accept": "每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项",
-      "attempts": 1,
+      "attempts": 2,
+      "claimed_by": "claude",
       "created_at": "2026-11-25T18:37:04.197Z",
       "deps": [
         "FRZ-06"
@@ -22345,7 +22429,7 @@
       ],
       "fps": [],
       "id": "FRZ-07",
-      "in_progress_since": "2026-12-02T11:43:05.558Z",
+      "in_progress_since": "2026-12-03T06:56:37.650Z",
       "kind": "freeze",
       "last_claimed_by": "gemini",
       "module": "J5",
@@ -22371,11 +22455,11 @@
           "ts": "2026-12-02T16:58:00.282Z"
         }
       ],
-      "passed_at": "2026-12-02T16:58:00.481Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "in_progress",
+      "status_reason": "XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07",
       "title": "九个自托管开源系统的部署定义与最小验证（infra/）",
-      "updated_at": "2026-12-02T16:58:00.481Z"
+      "updated_at": "2026-12-03T06:56:37.650Z"
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
@@ -25994,20 +26078,25 @@
     },
     "XR-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-01T12:28:07.368Z",
       "deps": [
         "ENG-10"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000174"
+      ],
       "fps": [],
       "id": "XR-ENG-10",
+      "in_progress_since": "2026-12-03T06:55:20.532Z",
       "kind": "review",
+      "last_claimed_by": "claude",
       "notes": [],
+      "passed_at": "2026-12-03T06:56:37.541Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记",
-      "updated_at": "2026-12-01T12:28:07.368Z"
+      "updated_at": "2026-12-03T06:56:37.541Z"
     },
     "XR-ENG-12": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12",
@@ -26095,6 +26184,23 @@
       "status": "ready",
       "title": "交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-02T22:10:03.284Z"
+    },
+    "XR-FIX-ENG-10": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T06:59:11.438Z",
+      "deps": [
+        "FIX-ENG-10"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-ENG-10",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
+      "updated_at": "2026-12-03T06:59:11.438Z"
     },
     "XR-FIX-FRZ-06": {
       "attempts": 0,
@@ -26216,20 +26322,25 @@
     },
     "XR-FRZ-07": {
       "accept": "非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-02T16:58:00.746Z",
       "deps": [
         "FRZ-07"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000173"
+      ],
       "fps": [],
       "id": "XR-FRZ-07",
+      "in_progress_since": "2026-12-03T06:55:20.406Z",
       "kind": "review",
+      "last_claimed_by": "claude",
       "notes": [],
+      "passed_at": "2026-12-03T06:56:37.411Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T16:58:00.746Z"
+      "updated_at": "2026-12-03T06:56:37.411Z"
     },
     "XR-FRZ-08": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
@@ -29099,6 +29210,70 @@
       "started_at": "2026-12-03T04:43:55.154Z",
       "suite": "parser",
       "task": "FIX-M-I6-B",
+      "worktree": "."
+    },
+    "TR-000173": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz07-tests.json && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-07-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 71,
+      "exit_code": 0,
+      "git_head": "045d624436e94a768e9c0e95b1bed1b5153b1540",
+      "id": "TR-000173",
+      "log": "evidence/TR-000173.log",
+      "recorded_at": "2026-12-03T06:56:28.335Z",
+      "result": "pass",
+      "started_at": "2026-12-03T06:56:28.216Z",
+      "suite": "review",
+      "task": "XR-FRZ-07",
+      "worktree": "."
+    },
+    "TR-000174": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-10-cross-review.md\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 43,
+      "exit_code": 0,
+      "git_head": "045d624436e94a768e9c0e95b1bed1b5153b1540",
+      "id": "TR-000174",
+      "log": "evidence/TR-000174.log",
+      "recorded_at": "2026-12-03T06:56:28.669Z",
+      "result": "pass",
+      "started_at": "2026-12-03T06:56:28.589Z",
+      "suite": "review",
+      "task": "XR-ENG-10",
+      "worktree": "."
+    },
+    "TR-000175": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng10-tests.json && node --test tools/eng/tests/fix-eng10-token-drift.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3600,
+      "exit_code": 0,
+      "git_head": "045d624436e94a768e9c0e95b1bed1b5153b1540",
+      "id": "TR-000175",
+      "log": "evidence/TR-000175.log",
+      "recorded_at": "2026-12-03T06:56:50.547Z",
+      "result": "pass",
+      "started_at": "2026-12-03T06:56:46.915Z",
+      "suite": "unit",
+      "task": "FIX-ENG-10",
+      "worktree": "."
+    },
+    "TR-000176": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng10-tests.json && node --test tools/eng/tests/fix-eng10-token-drift.test.mjs && node tools/eng/cli.mjs figma show\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3605,
+      "exit_code": 0,
+      "git_head": "045d624436e94a768e9c0e95b1bed1b5153b1540",
+      "id": "TR-000176",
+      "log": "evidence/TR-000176.log",
+      "recorded_at": "2026-12-03T06:56:54.319Z",
+      "result": "pass",
+      "started_at": "2026-12-03T06:56:50.678Z",
+      "suite": "unit",
+      "task": "ENG-10",
       "worktree": "."
     }
   }

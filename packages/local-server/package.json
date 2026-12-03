@@ -17,6 +17,7 @@
     "@platform/db-repositories": "workspace:*",
     "@platform/editor-engine": "workspace:*",
     "@platform/guards": "workspace:*",
+    "@platform/migration-auditor": "workspace:*",
     "@platform/marketing-funnel": "workspace:*",
     "@platform/orchestration": "workspace:*",
     "@platform/renderer": "workspace:*",
