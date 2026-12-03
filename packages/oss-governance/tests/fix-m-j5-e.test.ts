@@ -222,8 +222,17 @@ describe('FIX-M-J5-E 3) registerComponentDecision / seedComponentRegistry：发�
     )
     return new Date(r.rows[0]?.ts ?? '')
   }
+  // oss_component 是 FORCE RLS 的平台表，只有 app_platform 有策略；表属主（t.admin）直接查恒为 0 行，所以先 SET ROLE 再查/改
+  const asPlatformSql = async <R extends Record<string, unknown>>(sql: string, params: unknown[] = []) => {
+    await t.admin.exec('SET ROLE app_platform')
+    try {
+      return await t.admin.query<R>(sql, params)
+    } finally {
+      await t.admin.exec('RESET ROLE')
+    }
+  }
   const row = async (key: string) => {
-    const r = await t.admin.query<{
+    const r = await asPlatformSql<{
       status: string
       version: string | null
       released_ms: number | null
@@ -340,14 +349,14 @@ describe('FIX-M-J5-E 3) registerComponentDecision / seedComponentRegistry：发�
     const released = await dbNowMinus(90 * DAY_MS)
     await register(adopted('e-replay', '1.0.0', released))
     // 把首次锁定时间挪到 30 天前（仍满足发布后 14 天），用来分辨重放是否改写了锁定时间
-    await t.admin.query(`UPDATE oss_component SET pinned_at = now() - interval '30 days' WHERE key = 'e-replay'`)
+    await asPlatformSql(`UPDATE oss_component SET pinned_at = now() - interval '30 days' WHERE key = 'e-replay'`)
     const locked = (await row('e-replay'))?.pinned_ms
     expect(locked).toBeTypeOf('number')
     for (let i = 0; i < 3; i++) {
       await register(adopted('e-replay', '1.0.0', released, { pinnedAt: new Date() }))
     }
     expect((await row('e-replay'))?.pinned_ms).toBe(locked)
-    const cnt = await t.admin.query<{ c: number }>(`SELECT count(*)::int AS c FROM oss_component WHERE key = 'e-replay'`)
+    const cnt = await asPlatformSql<{ c: number }>(`SELECT count(*)::int AS c FROM oss_component WHERE key = 'e-replay'`)
     expect(cnt.rows[0]?.c).toBe(1)
 
     const released2 = await dbNowMinus(20 * DAY_MS)
@@ -400,7 +409,7 @@ describe('FIX-M-J5-E 3) registerComponentDecision / seedComponentRegistry：发�
       expect(Math.abs(r?.pinned_age_s ?? 1e9), s.key).toBeLessThan(60)
     }
 
-    await t.admin.query(`UPDATE oss_component SET pinned_at = pinned_at - interval '1 day' WHERE key = 'logto'`)
+    await asPlatformSql(`UPDATE oss_component SET pinned_at = pinned_at - interval '1 day' WHERE key = 'logto'`)
     const before = (await row('logto'))?.pinned_ms
     await gov.seedComponentRegistry(P)
     await gov.seedComponentRegistry(P)
