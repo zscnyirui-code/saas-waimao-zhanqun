@@ -283,15 +283,23 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     }
   }
 
-  async function isDeliverableEndpoint(endpointUrl: string): Promise<boolean> {
+  /** 复核端点并返回本次投递固定的公网 IP；不可投递返回 null。每次投递每个主机名端点只解析一次。 */
+  async function resolveDeliveryTarget(endpointUrl: string): Promise<{ readonly href: string; readonly pinnedIps: readonly string[] } | null> {
     try {
       const checked = assertStaticallyPublicUrl(endpointUrl, { protocols: ['http:', 'https:'] })
-      if (!checked.literalIp && deps.resolveWebhookHostIps) {
-        assertResolvedIpsPublic(checked.host, await deps.resolveWebhookHostIps(checked.host))
+      const href = new URL(endpointUrl).href
+      if (checked.literalIp) {
+        return { href, pinnedIps: [checked.host.replace(/^\[|\]$/g, '')] }
       }
-      return true
+      if (!deps.resolveWebhookHostIps) {
+        // 未注入解析器：只做静态检查，不带固定 IP；发送器必须自行解析并复核（生产装配必须注入解析器）
+        return { href, pinnedIps: [] }
+      }
+      const ips = [...(await deps.resolveWebhookHostIps(checked.host))]
+      assertResolvedIpsPublic(checked.host, ips)
+      return { href, pinnedIps: ips }
     } catch {
-      return false
+      return null
     }
   }
 
@@ -330,10 +338,11 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
 
     let delivered = 0
     for (const hook of hooks) {
-      if (!(await isDeliverableEndpoint(hook.endpointUrl))) continue
+      const target = await resolveDeliveryTarget(hook.endpointUrl)
+      if (!target) continue
       const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
       const signatureHeader = `sha256=${digestHex}`
-      const res = await deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader)
+      const res = await deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader, target)
       if (res.status >= 200 && res.status < 300) {
         delivered += 1
       }

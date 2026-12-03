@@ -151,6 +151,35 @@ interface TrackedObjectEntry {
   readonly contentType: string
 }
 
+/**
+ * 五个目录（assets、intake、releases、exports、kyb_private）一律不收可携带主动内容的标记语言类型：
+ * 白名单按声明类型判定，不依赖内容嗅探（命名空间前缀、实体、UTF-16 等写法总有绕过）。
+ */
+const BLOCKED_UPLOAD_MIMES: ReadonlySet<string> = new Set([
+  'image/svg+xml',
+  'application/xml',
+  'text/xml',
+  'text/xsl',
+  'application/xhtml+xml',
+  'text/html',
+])
+
+function assertUploadMimeAllowed(declaredContentType: string): void {
+  const mime = declaredContentType.split(';')[0]?.trim().toLowerCase() ?? ''
+  if (BLOCKED_UPLOAD_MIMES.has(mime)) {
+    throw new AppError('invalid_input', `存储目录不接收 ${mime}：该类型可内嵌脚本等主动内容`)
+  }
+}
+
+/** 下载响应一律以附件形式交付并禁止浏览器嗅探，即使对象类型被误判也不会在站内源里渲染 */
+const DOWNLOAD_SAFETY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+  'Content-Disposition': 'attachment',
+  'X-Content-Type-Options': 'nosniff',
+  'Content-Security-Policy': 'sandbox',
+})
+
+type PresignedDownloadRead = Awaited<ReturnType<TenantStorageAndMediaGateway['verifyAndReadByPresignedDownload']>>
+
 export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDeps): TenantStorageAndMediaGateway {
   const signingKey =
     deps.signingKeyMaterial !== undefined && deps.signingKeyMaterial.trim().length > 0
@@ -246,6 +275,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       if (contentType.length === 0) {
         throw new AppError('invalid_input', 'contentType 不能为空')
       }
+      assertUploadMimeAllowed(contentType)
       if (!Number.isSafeInteger(input.maxBytes) || input.maxBytes <= 0) {
         throw new AppError('invalid_input', 'maxBytes 必须为正整数')
       }
@@ -356,6 +386,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
 
       // I6-06：魔数与声明 MIME 不符、可执行、HTML、含脚本 SVG 一律拒绝，发生在写存储与占配额之前
+      assertUploadMimeAllowed(signedContentType)
       const verdict = inspectUploadContent({ fileName: objectKey, declaredMime: signedContentType, bytes: input.body })
       if (!verdict.safe) {
         throw new AppError('invalid_input', `上传内容未通过安全检查：${verdict.reason ?? '内容与声明类型不符'}`)
@@ -458,7 +489,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
     },
 
-    async verifyAndReadByPresignedDownload(rawUrl: string): Promise<{ readonly body: Uint8Array; readonly contentType: string }> {
+    async verifyAndReadByPresignedDownload(rawUrl: string): Promise<PresignedDownloadRead> {
       let parsedUrl: URL
       try {
         parsedUrl = new URL(rawUrl)
@@ -521,6 +552,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       return {
         body: found.body,
         contentType: found.meta.contentType,
+        headers: DOWNLOAD_SAFETY_HEADERS,
       }
     },
 

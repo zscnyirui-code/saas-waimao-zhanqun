@@ -273,7 +273,77 @@ function hasActiveMarkup(text: string): boolean {
     .join('')
     .toLowerCase()
   if (squeezed.includes('javascript:') || squeezed.includes('vbscript:') || squeezed.includes('data:text/html')) return true
-  return /<\s*(?:script|foreignobject|iframe|embed|object)\b/i.test(decoded) || /[\s"'/]on[a-z]+\s*=/i.test(decoded)
+  // 元素名允许任意命名空间前缀（s:script、x:foreignObject）；前缀只匹配一段，不含嵌套量词
+  return /<\s*(?:[a-z_][\w.-]*:)?(?:script|foreignobject|iframe|embed|object)\b/i.test(decoded) || /[\s"'/]on[a-z]+\s*=/i.test(decoded)
+}
+
+/** 文本嗅探（HTML / 类型判定）只看前 64KB；声明为 SVG 的内容整份扫描 */
+const SNIFF_BYTES = 65536
+/** 整份扫描的字节上限；超出上限的 SVG / XML 直接拒（不能保证扫完） */
+const MAX_FULL_SCAN_BYTES = 2 * 1024 * 1024
+const XML_MIMES: ReadonlySet<string> = new Set(['application/xml', 'text/xml'])
+
+/** 按 BOM 解码：UTF-16LE/BE 先转成 UTF-16LE 再解码，其余按 UTF-8（去掉 UTF-8 BOM） */
+function decodeUploadText(bytes: Uint8Array): string {
+  if (bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder('utf-16le', { fatal: false }).decode(bytes.subarray(2))
+  }
+  if (bytes.byteLength >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    const n = (bytes.byteLength - 2) & ~1
+    const swapped = new Uint8Array(n)
+    for (let i = 0; i < n; i += 2) {
+      swapped[i] = bytes[i + 3] as number
+      swapped[i + 1] = bytes[i + 2] as number
+    }
+    return new TextDecoder('utf-16le', { fatal: false }).decode(swapped)
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+}
+
+function isWs(code: number): boolean {
+  return code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d || code === 0x0c || code === 0xfeff
+}
+
+/**
+ * 线性扫描 XML 序言（空白、<?xml?>、注释、DOCTYPE），返回根元素起点；不使用带嵌套量词的正则。
+ * 返回 -1 表示序言未结束（例如注释没闭合）。
+ */
+function skipXmlProlog(text: string): number {
+  const lower = text.toLowerCase()
+  let i = 0
+  const n = text.length
+  for (;;) {
+    while (i < n && isWs(text.charCodeAt(i))) i++
+    if (lower.startsWith('<!--', i)) {
+      const end = text.indexOf('-->', i + 4)
+      if (end < 0) return -1
+      i = end + 3
+    } else if (lower.startsWith('<?', i)) {
+      const end = text.indexOf('?>', i + 2)
+      if (end < 0) return -1
+      i = end + 2
+    } else if (lower.startsWith('<!doctype', i)) {
+      const gt = text.indexOf('>', i)
+      const lb = text.indexOf('[', i)
+      let end = gt
+      if (lb >= 0 && (gt < 0 || lb < gt)) {
+        const rb = text.indexOf(']', lb)
+        end = rb < 0 ? -1 : text.indexOf('>', rb)
+      }
+      if (end < 0) return -1
+      i = end + 1
+    } else {
+      return i
+    }
+  }
+}
+
+function startsWithSvgRoot(text: string): boolean {
+  const at = skipXmlProlog(text)
+  if (at < 0) return false
+  if (text.slice(at, at + 4).toLowerCase() !== '<svg') return false
+  const next = text.charCodeAt(at + 4)
+  return Number.isNaN(next) || !/[\w.-]/.test(String.fromCharCode(next))
 }
 
 const HTML_START_RE = /^(?:<!doctype\s+html|<html\b|<head\b|<body\b|<script\b|<iframe\b|<meta\b|<!--#)/i
@@ -308,11 +378,17 @@ export function inspectUploadContent(input: { fileName: string; declaredMime: st
     return { safe: false, reason: `文件头魔数与声明 MIME ${mime} 不一致` }
   }
 
-  // 文本嗅探只看前 64KB；已通过魔数的二进制格式不做文本检查
+  // 已通过魔数的二进制格式不做文本检查
   if (magicCheck && mime !== 'application/pdf') return { safe: true }
-  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 65536)).replace(/^[﻿\s]+/, '')
-  if (!magicCheck && HTML_START_RE.test(text)) return { safe: false, reason: '内容是 HTML 或脚本，不是声明的文件类型' }
-  const looksSvg = mime === 'image/svg+xml' || ext === '.svg' || /^(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!doctype\s+svg[^>]*>\s*)?<svg\b/i.test(text)
-  if (looksSvg && !magicCheck && hasActiveMarkup(text)) return { safe: false, reason: 'SVG 含有内嵌脚本、事件处理器或主动内容，已拦截' }
+  const declaredSvg = mime === 'image/svg+xml' || ext === '.svg'
+  const declaredXml = XML_MIMES.has(mime) || ext === '.xml'
+  const sniff = decodeUploadText(bytes.subarray(0, SNIFF_BYTES)).replace(/^[\uFEFF\s]+/, '')
+  if (!magicCheck && HTML_START_RE.test(sniff)) return { safe: false, reason: '内容是 HTML 或脚本，不是声明的文件类型' }
+  const looksSvg = declaredSvg || startsWithSvgRoot(sniff)
+  if (magicCheck || !(looksSvg || declaredXml)) return { safe: true }
+  if (bytes.byteLength > MAX_FULL_SCAN_BYTES) return { safe: false, reason: 'SVG / XML 超过可完整检查的大小上限，已拦截' }
+  const text = decodeUploadText(bytes)
+  if (text.toLowerCase().includes('<!entity')) return { safe: false, reason: 'DOCTYPE 含实体声明（可拼出脚本），已拦截' }
+  if (hasActiveMarkup(text)) return { safe: false, reason: 'SVG 含有内嵌脚本、事件处理器或主动内容，已拦截' }
   return { safe: true }
 }

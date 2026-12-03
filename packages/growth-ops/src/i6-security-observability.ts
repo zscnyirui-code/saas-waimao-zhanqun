@@ -154,9 +154,21 @@ const UUID_PLACEHOLDER_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 const CARD_CANDIDATE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
 const BEARER_RE = /\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+/gi
 const KV_SECRET_RE =
-  /((?:[a-z0-9]+[_-])*(?:token|api[_-]?key|apikey|secret|password|passwd|signature|sig)|authorization)(\s*[=:]\s*)(?!\[REDACTED)[^\s&"'<>,;]+/gi
+  /(["']?)((?:[a-z0-9]+[_-])*(?:secret[_-]?access[_-]?key|passphrase|token|api[_-]?key|apikey|secret|password|passwd|signature|sig)|authorization)(["']?)(\s*[=:]\s*)(["']?)(?!\[REDACTED)[^\s&"'<>,;]+/gi
 const JWT_LIKE_RE = /(?<![A-Za-z0-9_-])ey[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g
-const PREFIXED_SECRET_RE = /(?<![A-Za-z0-9])(?:(?:sk|pk|rk)_(?:live|test)_|whsec_|ghp_|gho_|xox[abprs]-|AKIA)[A-Za-z0-9_-]+/g
+const PREFIXED_SECRET_RE =
+  /(?<![A-Za-z0-9])(?:(?:sk|pk|rk)_(?:live|test)_|sk-ant-|sk-proj-|whsec_|gh[pousr]_|github_pat_|glpat-|xox[abprs]-|AKIA|ASIA|AIza)[A-Za-z0-9_-]+/g
+const PEM_PRIVATE_KEY_RE = /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,30}PRIVATE KEY-----|$)/g
+const AUTH_LINE_RE = /(?<![A-Za-z0-9_-])((?:proxy-)?authorization)(["']?\s*[:=]\s*)[^\r\n]*/gi
+const COOKIE_LINE_RE = /(?<![A-Za-z0-9_-])((?:set-)?cookie)(["']?\s*[:=]\s*)[^\r\n]*/gi
+const URL_USERINFO_RE = /(?<![A-Za-z0-9+.-])([a-z][a-z0-9+.-]*:\/\/)[^\s/?#@]*@/gi
+const OAUTH_CODE_RE = /(?<![A-Za-z0-9_])(code=)[^\s&"'<>]+/gi
+
+/** 单个字符串脱敏前的长度上限：既消除正则的平方级耗时，也限制日志体积 */
+const MAX_REDACT_TEXT_CHARS = 8192
+const TRUNCATED_MARK = '[TRUNCATED]'
+/** 精确键名放行：模型用量统计，不是令牌（sessionToken 等仍遮蔽） */
+const SENSITIVE_KEY_ALLOW = new Set(['inputtokens', 'outputtokens', 'maxtokens', 'tokenizer'])
 
 function normalizeKeyForRedact(key: string): string {
   return key.toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -164,6 +176,7 @@ function normalizeKeyForRedact(key: string): string {
 
 function isSensitiveKey(key: string): boolean {
   const norm = normalizeKeyForRedact(key)
+  if (SENSITIVE_KEY_ALLOW.has(norm)) return false
   if (SENSITIVE_KEY_EXACT.has(norm)) return true
   return SENSITIVE_KEY_FRAGMENTS.some((f) => norm.includes(f))
 }
@@ -180,7 +193,8 @@ function hasLineOrControlChar(text: string): boolean {
   return false
 }
 
-function redactTextValue(raw: string): string {
+function redactTextValue(input: string): string {
+  const raw = input.length > MAX_REDACT_TEXT_CHARS ? `${input.slice(0, MAX_REDACT_TEXT_CHARS)}${TRUNCATED_MARK}` : input
   const preservedUuids: string[] = []
   const withPlaceholders = raw.replace(UUID_PLACEHOLDER_RE, (match) => {
     const idx = preservedUuids.length
@@ -189,10 +203,15 @@ function redactTextValue(raw: string): string {
   })
 
   const scrubbed = withPlaceholders
+    .replace(PEM_PRIVATE_KEY_RE, '[REDACTED_SECRET]')
+    .replace(AUTH_LINE_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
+    .replace(COOKIE_LINE_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
+    .replace(URL_USERINFO_RE, (_m, scheme: string) => `${scheme}[REDACTED_SECRET]@`)
+    .replace(OAUTH_CODE_RE, (_m, name: string) => `${name}[REDACTED_SECRET]`)
     .replace(BEARER_RE, (_m, scheme: string) => `${scheme} [REDACTED_SECRET]`)
     .replace(JWT_LIKE_RE, '[REDACTED_SECRET]')
     .replace(PREFIXED_SECRET_RE, '[REDACTED_SECRET]')
-    .replace(KV_SECRET_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
+    .replace(KV_SECRET_RE, (_m, q1: string, name: string, q2: string, sep: string, q3: string) => `${q1}${name}${q2}${sep}${q3}[REDACTED_SECRET]`)
     .replace(EMAIL_REDACT_RE, '[REDACTED_EMAIL]')
     .replace(INTL_PHONE_RE, (m) => (digitCount(m) >= 8 && digitCount(m) <= 17 ? '[REDACTED_PHONE]' : m))
     .replace(CN_MOBILE_RE, '[REDACTED_PHONE]')
