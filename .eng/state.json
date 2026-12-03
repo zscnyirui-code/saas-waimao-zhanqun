@@ -3776,13 +3776,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000287": {
+      "commit_requested": true,
+      "id": "CP-000287",
+      "note": "ADM-INQ、ADM-CRM passed（TR-000222/223，PR #73 不合并），登记 XR-ADM-INQ、XR-ADM-CRM；ADM-QUOTE 实现中",
+      "saved_at": "2026-12-03T19:40:05.765Z",
+      "seq": 3833,
+      "sha256": "3d3812a05516613505ef15dda3c85482416bb8a4eede63faafa69fd9feeefd52",
+      "task": "ADM-CRM",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 286,
-    "TR": 221
+    "CP": 287,
+    "TR": 223
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -4028,15 +4040,17 @@
         "updated_at": "2026-12-03T08:35:54.017Z"
       },
       "12:173": {
+        "code": "apps/admin/src/app/inquiries/[id]/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-inq/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "12:173",
         "name": "M03 询盘详情",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-INQ",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.983Z",
+        "updated_at": "2026-12-03T19:40:05.167Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-173",
         "viewport": "mobile-390"
       },
@@ -4093,15 +4107,17 @@
         "viewport": "mobile-390"
       },
       "12:85": {
+        "code": "apps/admin/src/app/inquiries/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-inq/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "12:85",
         "name": "M02 询盘",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-INQ",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.882Z",
+        "updated_at": "2026-12-03T19:40:05.009Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-85",
         "viewport": "mobile-390"
       },
@@ -4919,15 +4935,17 @@
         "viewport": "desktop-1440"
       },
       "26:2004": {
-        "design_version": "2",
+        "code": "apps/admin/src/app/customers/[id]/page.tsx",
+        "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-crm/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "26:2004",
         "name": "D25 客户详情",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-CRM",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T19:40:05.444Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=26-2004",
         "viewport": "desktop-1440"
       },
@@ -6401,28 +6419,32 @@
         "viewport": "desktop-1440"
       },
       "6:113": {
+        "code": "apps/admin/src/app/inquiries/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-inq/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "6:113",
         "name": "D02 询盘收件箱",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-INQ",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:58:59.194Z",
+        "updated_at": "2026-12-03T19:40:04.802Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-113",
         "viewport": "desktop-1440"
       },
       "6:329": {
+        "code": "apps/admin/src/app/customers/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-crm/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "6:329",
         "name": "D03 客户",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-CRM",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:58:59.310Z",
+        "updated_at": "2026-12-03T19:40:05.315Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-329",
         "viewport": "desktop-1440"
       },
@@ -6631,7 +6653,7 @@
       }
     }
   },
-  "head": "e74317fba35e228c691311b5117cf66c5b8f5b32404b78f74ada4c94a87546a1",
+  "head": "4b6ac05b830a228bd931ad7e6a733b705337b910bdcef940eae5e8c98b8b9eb4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21471,7 @@
     }
   },
   "schema": 1,
-  "seq": 3813,
+  "seq": 3833,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 0,
@@ -21470,22 +21492,31 @@
     },
     "ADM-CRM": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.128Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000223"
+      ],
       "fps": [],
       "id": "ADM-CRM",
       "in_progress_since": "2026-12-03T19:13:10.195Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "D4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "passed：TR-000223（锁定 86 + 预审补充 12）；安全预审 C1/C2/P3 已修，C3/P1/P2/P4 待所有者定（adm-crm-spec C 节）；PR #73 不合并；待 XR-ADM-CRM",
+          "ts": "2026-12-03T19:39:56.588Z"
+        }
+      ],
+      "passed_at": "2026-12-03T19:39:55.873Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：客户页面（联系人、公司、商机、跟进任务）接真实库",
-      "updated_at": "2026-12-03T19:13:10.195Z"
+      "updated_at": "2026-12-03T19:39:56.588Z"
     },
     "ADM-FACT": {
       "attempts": 0,
@@ -21507,28 +21538,41 @@
     "ADM-INQ": {
       "accept": "PGlite 上跨租户、只看自己的、只读角色隐藏联系方式、非法状态流转被拒的验收测试通过；桌面与手机截图",
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:34.995Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000222"
+      ],
       "fps": [],
       "id": "ADM-INQ",
       "in_progress_since": "2026-12-03T18:54:54.189Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "D2",
       "notes": [
         {
           "actor": "claude",
           "text": "代码叠在 ADM-UI（PR #68）之上：分支 claude/project-thread-ipls24 已合入 #68 与 main；ADM-* 九个任务按模块逐个开叠加 PR，所有者 2026-12-03 指示 PR 先不合并、测试改到云服务器",
           "ts": "2026-12-03T18:54:47.384Z"
+        },
+        {
+          "actor": "claude",
+          "text": "安全预审（security-reviewer）：C1 中危 VIEWER 按邮箱搜索可猜出隐藏邮箱、C2/P1/P3/P6 低危，均已修（规格 C 节）；P2/P4/P5 留后续。C1 补测试待非实现方写 adm-inq-review.test.ts",
+          "ts": "2026-12-03T19:16:56.025Z"
+        },
+        {
+          "actor": "claude",
+          "text": "passed：TR-000222（锁定 62 + 预审补充 20）；PR #73 不合并，云服务器与真库验证待做；待 XR-ADM-INQ",
+          "ts": "2026-12-03T19:39:56.402Z"
         }
       ],
+      "passed_at": "2026-12-03T19:39:55.384Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：询盘收件箱页面（列表筛选、详情时间线、状态、分配、备注标签、导出）接真实库",
-      "updated_at": "2026-12-03T18:54:54.189Z"
+      "updated_at": "2026-12-03T19:39:56.402Z"
     },
     "ADM-MKT": {
       "attempts": 0,
@@ -21565,7 +21609,8 @@
       "updated_at": "2026-12-03T18:54:45.875Z"
     },
     "ADM-QUOTE": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.285Z",
       "deps": [
         "FRZ-09"
@@ -21573,13 +21618,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-QUOTE",
+      "in_progress_since": "2026-12-03T19:26:15.974Z",
       "kind": "feature",
       "module": "E1",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：报价页面（列表、详情、新建与明细行、版本）接真实库",
-      "updated_at": "2026-12-03T18:54:45.615Z"
+      "updated_at": "2026-12-03T19:26:15.974Z"
     },
     "ADM-SET": {
       "attempts": 0,
@@ -27638,6 +27684,40 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-ADM-CRM": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:39:56.226Z",
+      "deps": [
+        "ADM-CRM"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-CRM",
+      "kind": "review",
+      "module": "D4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-CRM（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T19:39:56.226Z"
+    },
+    "XR-ADM-INQ": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:39:56.053Z",
+      "deps": [
+        "ADM-INQ"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-INQ",
+      "kind": "review",
+      "module": "D2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-INQ（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T19:39:56.053Z"
+    },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
       "attempts": 1,
@@ -32059,6 +32139,38 @@
       "started_at": "2026-12-03T11:14:14.968Z",
       "suite": "c3-puck-c",
       "task": "C3-PUCK-C",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "pnpm -s exec vitest run tests/adm-inq-inquiries.test.ts tests/adm-inq-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 6457,
+      "exit_code": 0,
+      "git_head": "f520cfa7d99bc89cf45c616d4fcc4d341a606ee2",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-03T19:39:20.942Z",
+      "result": "pass",
+      "started_at": "2026-12-03T19:39:14.438Z",
+      "suite": "adm-inq",
+      "task": "ADM-INQ",
+      "worktree": "."
+    },
+    "TR-000223": {
+      "cmd": "pnpm -s exec vitest run tests/adm-crm-customers.test.ts tests/adm-crm-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 6741,
+      "exit_code": 0,
+      "git_head": "f520cfa7d99bc89cf45c616d4fcc4d341a606ee2",
+      "id": "TR-000223",
+      "log": "evidence/TR-000223.log",
+      "recorded_at": "2026-12-03T19:39:27.897Z",
+      "result": "pass",
+      "started_at": "2026-12-03T19:39:21.106Z",
+      "suite": "adm-crm",
+      "task": "ADM-CRM",
       "worktree": "."
     }
   }
