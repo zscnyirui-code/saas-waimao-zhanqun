@@ -283,16 +283,16 @@ function redactTextValue(input: string, budget?: RedactBudget): string {
     .replace(KV_SECRET_RE, (_m, q1: string, name: string, q2: string, sep: string, q3: string) => `${q1}${name}${q2}${sep}${q3}[REDACTED_SECRET]`)
   const scrubbed = redactEmails(preEmailText)
     .replace(INTL_PHONE_RE, (m: string, offset: number, whole: string) => {
-      if (m.startsWith('00') && hasReferenceLabelBefore(whole, offset)) return m
+      // 只有不分组的纯数字才可能是单号；中间有空格、点、括号分组的照电话遮
+      if (/^00\d+$/.test(m) && hasReferenceLabelBefore(whole, offset)) return m
       return digitCount(m) >= 8 && digitCount(m) <= 17 ? '[REDACTED_PHONE]' : m
     })
     .replace(CN_MOBILE_RE, '[REDACTED_PHONE]')
     .replace(CARD_CANDIDATE_RE, (m: string, offset: number, whole: string) => {
       const digits = m.replace(/\D/g, '')
-      if (!luhnValid(digits)) return m
-      // 卡号不以 0 开头；以 0 开头且前面是订单类标签的，按单号保留
-      if (digits.startsWith('0') && hasReferenceLabelBefore(whole, offset)) return m
-      return '[REDACTED_CARD]'
+      // 卡号不以 0 开头；以 0 开头且前面是订单类标签的纯数字，按单号保留
+      if (digits.startsWith('0') && /^\d+$/.test(m) && hasReferenceLabelBefore(whole, offset)) return m
+      return containsCardNumber(m) ? '[REDACTED_CARD]' : m
     })
 
   return scrubbed.replace(SLOT_RESTORE_RE, (_, idxStr: string) => preservedUuids[Number(idxStr)] ?? '')
@@ -308,9 +308,21 @@ const SLOT_RESTORE_RE = /\uE000(\d+)\uE001/g
  * 剩下的前半段不再能被各条规则识别，整段丢掉，不让片段残留。
  */
 function dropTrailingToken(head: string): string {
+  // 往回最多退 1024 个字符，退到空白或常见分隔符为止；退不到就丢掉最后 1024 个字符（不会把整段日志丢光）
+  const floor = Math.max(0, head.length - 1024)
   let i = head.length
-  while (i > 0 && !/\s/.test(head[i - 1] as string)) i -= 1
-  return head.slice(0, i)
+  while (i > floor && !/[\s,;&"'<>]/.test(head[i - 1] as string)) i -= 1
+  let out = head.slice(0, i)
+  // 截断点前是被截开的分组卡号或电话（数字、空格、连字符、括号、加号），残段够 6 位数字也一起丢掉
+  // 只往回看 64 个字符，手写循环，不用带 $ 的正则（长数字串上会平方级回溯）
+  let j = out.length
+  let digits = 0
+  while (j > 0 && out.length - j < 64 && /[\d\s+().-]/.test(out[j - 1] as string)) {
+    if (/\d/.test(out[j - 1] as string)) digits += 1
+    j -= 1
+  }
+  if (digits >= 6) out = out.slice(0, j)
+  return out
 }
 
 /** 订单、发票、运单等编号标签：其后的 00 开头数字是单号，不是国际长途号码 */
@@ -318,6 +330,25 @@ const REFERENCE_LABEL_BEFORE_RE =
   /(?:^|[^a-z])(?:order|invoice|ref|reference|po|tracking|订单号?|单号|编号|流水号|发票号|运单号)(?:\s*(?:no|number|num|id)\b)?[\s:：#.]*$/i
 function hasReferenceLabelBefore(text: string, offset: number): boolean {
   return REFERENCE_LABEL_BEFORE_RE.test(text.slice(Math.max(0, offset - 32), offset))
+}
+
+/**
+ * 候选里是否含卡号：整段 Luhn 通过，或按空格、连字符分组后，任意连续几组拼成 13–19 位且 Luhn 通过
+ * （卡号后面紧跟有效期、CVC 或前面紧挨数量时，整段算不过，但其中的分组仍是卡号）。
+ */
+function containsCardNumber(candidate: string): boolean {
+  const all = candidate.replace(/\D/g, '')
+  if (luhnValid(all)) return true
+  const groups = candidate.split(/[ -]/).filter((g) => g.length > 0)
+  for (let i = 0; i < groups.length; i += 1) {
+    let joined = ''
+    for (let j = i; j < groups.length; j += 1) {
+      joined += groups[j]
+      if (joined.length > 19) break
+      if (joined.length >= 13 && (i > 0 || j < groups.length - 1) && luhnValid(joined)) return true
+    }
+  }
+  return false
 }
 
 function luhnValid(digits: string): boolean {
@@ -587,9 +618,9 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     classifyAlertRouting(alertKind) {
       const normalizedKind = String(alertKind ?? '')
         .normalize('NFKC')
-        .replace(/[\u200B-\u200D\u2060\uFEFF\u00AD]/g, '')
-        .trim()
-        .replace(/[\s-]+/g, '_')
+        .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
+        .replace(/[\s\p{Pd}_]+/gu, '_')
+        .replace(/^_+|_+$/g, '')
         .toUpperCase()
       if (CRITICAL_24X7_ALERTS.has(normalizedKind)) {
         return { paging: 'WAKE_ONCALL_24X7', queue: 'CRITICAL_PAGER' }

@@ -283,9 +283,18 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     try {
       const u = new URL(raw)
       const host = u.hostname.toLowerCase().replace(/\.+$/, '')
-      return `${u.protocol}//${host}${u.port ? `:${u.port}` : ''}${u.pathname}${u.search}`
+      return `${u.protocol}//${host}${u.port ? `:${u.port}` : ''}${decodePercentSafely(u.pathname)}${decodePercentSafely(u.search)}`
     } catch {
       return null
+    }
+  }
+
+  /** 去重用：还原百分号编码（/%68ook 与 /hook 视为同一地址）；编码不合法时保留原样 */
+  function decodePercentSafely(part: string): string {
+    try {
+      return decodeURIComponent(part)
+    } catch {
+      return part
     }
   }
 
@@ -360,15 +369,19 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       const target = await resolveDeliveryTarget(hook.endpointUrl)
       if (!target.ok) {
         // 投递被拦留审计：只记主机名与原因，不记完整地址（查询串可能带令牌）和密钥
-        await deps.audit.record({
-          tenantId: tid,
-          actor: SYSTEM_ACTOR,
-          action: 'crm.webhook.delivery_blocked',
-          targetType: 'crm_webhook',
-          targetId: null,
-          ip: null,
-          metadata: { host: target.host, reason: target.reason, eventType },
-        })
+        try {
+          await deps.audit.record({
+            tenantId: tid,
+            actor: SYSTEM_ACTOR,
+            action: 'crm.webhook.delivery_blocked',
+            targetType: 'crm_webhook',
+            targetId: null,
+            ip: null,
+            metadata: { host: target.host, reason: target.reason, eventType },
+          })
+        } catch {
+          // 审计写入失败不阻断同租户其余 Webhook 的投递；被拦的这一条照样不投递
+        }
         continue
       }
       const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
