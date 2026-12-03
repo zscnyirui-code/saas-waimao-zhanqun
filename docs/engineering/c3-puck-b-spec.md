@@ -38,3 +38,9 @@
 - 由非实现方编写并锁定（`.eng/test-locks/locks-c3-puck-b-tests.json`），新文件，不改已有锁定测试。
 - 文件：`apps/admin/tests/c3-puck-b-pages.test.ts`，用 `@platform/db/testing` 的 `createTestDb`（进程内 PGlite，已跑全量迁移），参考 `apps/admin/tests/frz09-health-pglite.test.ts` 的用法。覆盖 A 节全部条目，含跨租户与版本冲突。
 - 只在 PGlite 上跑，未在真实 PostgreSQL 上验证。
+
+## C. 预审补充（补测试见 `apps/admin/tests/c3-puck-b-facts.test.ts`）
+
+1. `saveDraft` 与 `createHomeDraft` 写入前，扫描新数据里所有 `{ $fact }` 引用：每个事实 id 必须是本租户 `status = 'CONFIRMED'` 的事实，否则不写入——`saveDraft` 返回 `{ ok: false, issues }`（问题里含该事实 id），`createHomeDraft` 抛 `AppError('validation_failed')`。这样改区块 id 绕过绑定比对也引用不到未确认、别的租户或不存在的事实。
+2. 发布校验（`publishAction`）的依据由服务端决定：入库模式（`loadHomeDraft` 返回 `ok` 且该语言有数据）一律用库里的数据与绑定，客户端不能选择“演示模式”；只有 `no_site`、数据库不可用时才按演示页校验。
+3. 新语言第一次保存时的必需区块约束（预审第 3 条）留给后续任务，不在本任务。
