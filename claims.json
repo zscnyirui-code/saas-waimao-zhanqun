@@ -470,6 +470,16 @@
       "claimed_at": "2026-12-03T11:36:02.534Z",
       "heartbeat_at": "2026-12-03T11:36:02.534Z",
       "ttl_sec": 21600
+    },
+    "XR-FIX-M-J5-B": {
+      "task": "XR-FIX-M-J5-B",
+      "agent": "claude-du7ewm-k",
+      "branch": "claude/project-thread-du7ewm-k",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T11:46:13.911Z",
+      "heartbeat_at": "2026-12-03T11:46:13.911Z",
+      "ttl_sec": 21600
     }
   }
 }
