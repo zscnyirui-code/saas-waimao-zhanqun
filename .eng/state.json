@@ -3740,13 +3740,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000298": {
+      "commit_requested": true,
+      "id": "CP-000298",
+      "note": "FIX-ENG-18 passed（TR-000219，PR #69），登记 XR",
+      "saved_at": "2026-12-03T12:51:04.433Z",
+      "seq": 3763,
+      "sha256": "619b847a2558252678e3ea60ec2acc290f985b6f464e66f56de9fb6ff356788a",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 298,
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "b47000d948169350c389f16b932d2d5e2c29744b7fa345421f1754ed1e642a3a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22584,20 +22596,31 @@
     },
     "FIX-ENG-18": {
       "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:31.863Z",
       "deps": [
         "XR-ENG-18"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "FIX-ENG-18",
+      "in_progress_since": "2026-12-03T12:37:01.609Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm-q",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "独立审查无高中级（CLI 端到端实测坏文档全部写路径拒写、claims_corrupt 不本地认领、线上 156 个历史版本 isRecord 零误判）。低级记录：claims list 遇坏文档不提示；renew 按 c.task 回写。顺带修 L3（next 传 agent）。改 tools/ 需所有者贴 agents:manual。TR-000219。PR #69",
+          "ts": "2026-12-03T12:51:03.930Z"
+        }
+      ],
+      "passed_at": "2026-12-03T12:51:03.791Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual）",
-      "updated_at": "2026-12-03T09:15:32.443Z"
+      "updated_at": "2026-12-03T12:51:03.930Z"
     },
     "FIX-ENG-19": {
       "accept": "见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2",
@@ -27592,6 +27615,23 @@
       "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
       "updated_at": "2026-12-03T06:59:11.438Z"
     },
+    "XR-FIX-ENG-18": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-18-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T12:51:04.071Z",
+      "deps": [
+        "FIX-ENG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-ENG-18",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-ENG-18（实现分支 claude/project-thread-du7ewm-q，PR #69）",
+      "updated_at": "2026-12-03T12:51:04.071Z"
+    },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
       "checkpoint": "CP-000266",
@@ -31638,6 +31678,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"pnpm test:eng && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-ENG-18.json\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 134092,
+      "exit_code": 0,
+      "git_head": "d2def2f72d379dc61a1a5a8a583b55814403d299",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T12:47:54.032Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:45:39.886Z",
+      "suite": "fix-eng-18",
+      "task": "FIX-ENG-18",
       "worktree": "."
     }
   }
