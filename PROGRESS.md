@@ -8,10 +8,10 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 63 |
-| 就绪 | 30 |
+| 就绪 | 31 |
 | 进行中 | 2 |
 | 外部阻塞 | 14 |
-| 已通过 | 17 |
+| 已通过 | 18 |
 | 已完成 | 81 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -35,6 +35,8 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000214 | 2026-12-03T10:23:58.536Z | FIX-FRZ-09-HEALTH | admin-typecheck | pass | pnpm --filter @platform/admin run typecheck |
+| TR-000213 | 2026-12-03T10:23:57.193Z | FIX-FRZ-09-HEALTH | admin | pass | pnpm --filter @platform/admin exec vitest run |
 | TR-000212 | 2026-12-03T10:07:12.930Z | FIX-FRZ-09 | next-start-smoke | pass |  |
 | TR-000211 | 2026-12-03T10:07:12.807Z | FIX-FRZ-09 | admin-typecheck | pass | pnpm --filter @platform/admin run typecheck |
 | TR-000210 | 2026-12-03T10:07:11.500Z | FIX-FRZ-09 | admin | pass | pnpm --filter @platform/admin exec vitest run |
@@ -43,6 +45,4 @@
 | TR-000207 | 2026-12-03T09:50:33.867Z | XR-FIX-M-I6 | xr-fix-m-i6-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-cross-review.md && for f in .eng/test-locks/locks-fix-m-i6*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/growth-ops --filter @platform/core --filter @platform/crm-inquiries exec vitest run" |
 | TR-000206 | 2026-12-03T09:33:43.373Z | FU-M-J4-BOOT | fu-m-j4-boot | pass | node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-m-j4-boot-tests.json && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops run test && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops exec tsc --noEmit -p . |
 | TR-000205 | 2026-12-03T09:33:39.908Z | FIX-M-J5-D | fix-m-j5-d-retention | pass | for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration --filter @platform/renderer run test && pnpm lint && pnpm gate:secrets |
-| TR-000204 | 2026-12-03T09:33:34.851Z | FIX-M-J5-B | fix-m-j5-b-export | pass | for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration --filter @platform/renderer --filter @platform/launch-readiness --filter @platform/db run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets && pnpm test:gates |
-| TR-000203 | 2026-12-03T09:16:08.897Z | FU-FRZ-09-A | fu-frz09a | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-frz-09-a-tests.json && for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && cd packages/adapters && pnpm exec vitest run && cd ../../apps/admin && pnpm exec vitest run && cd ../renderer && pnpm exec vitest run" |
 <!-- eng:auto:end -->

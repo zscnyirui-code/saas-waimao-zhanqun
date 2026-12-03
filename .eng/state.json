@@ -3671,13 +3671,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000273": {
+      "commit_requested": true,
+      "id": "CP-000273",
+      "note": "FIX-FRZ-09-HEALTH 通过（TR-000213、TR-000214），待 XR-FIX-FRZ-09-HEALTH；改锁定测试经所有者同意",
+      "saved_at": "2026-12-03T10:23:59.423Z",
+      "seq": 3727,
+      "sha256": "82e12d3a8b9a505661d6b69ff09f9f9a36b0aabcfb9137531e0d407d69a29dba",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 272,
-    "TR": 212
+    "CP": 273,
+    "TR": 214
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6526,7 +6538,7 @@
       }
     }
   },
-  "head": "60bc8da55f15ad9c53490cca342dedba15886658ab23250d2d464b6a0f3025b0",
+  "head": "87d93c7a22ee9bd3cfef1c11f5731fedb8543d8ea2a26b3d654c47d2bd6ae078",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21344,7 +21356,7 @@
     }
   },
   "schema": 1,
-  "seq": 3718,
+  "seq": 3727,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22705,6 +22717,36 @@
       "status": "passed",
       "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
       "updated_at": "2026-12-03T10:07:13.258Z"
+    },
+    "FIX-FRZ-09-HEALTH": {
+      "accept": "GET /api/health 成功只回 {ok:true, db:'ok'}；连接身份不是预期入口角色或探针无行时 503 并写服务端日志；所有者 2026-12-03 同意替换锁定测试 health.test.ts、frz09-health-pglite.test.ts",
+      "attempts": 1,
+      "created_at": "2026-12-03T10:23:46.685Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000213",
+        "TR-000214"
+      ],
+      "fps": [],
+      "id": "FIX-FRZ-09-HEALTH",
+      "in_progress_since": "2026-12-03T10:23:49.533Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-03 在线程里回复“同意”由非实现方另写测试取代健康检查的锁定断言。test-author 改写 apps/admin/tests/health.test.ts（16 条）与 frz09-health-pglite.test.ts（6 条），重新生成 locks-frz09-health-tests.json；原“登录角色不是库所有者或超级用户”的意图改由测试夹具直接查询保留。实现 apps/admin/src/app/api/health/route.ts：对外只回 ok 与 db，current_user 不是预期入口角色（app_auth / app_public）或探针无行时 503，身份只进服务端日志。deploy.sh 对 503 只告警。证据 TR-000213、TR-000214。PR 改锁定测试，需所有者贴 agents:manual。",
+          "ts": "2026-12-03T10:23:58.664Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:23:58.969Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "修 FRZ-09 交叉评审 M1：商户后台 /api/health 不登录即返回数据库登录名、角色清单与档位（改为只回 ok 与 db，身份不对时失败关闭）",
+      "updated_at": "2026-12-03T10:23:58.969Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -27522,6 +27564,24 @@
       "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
       "updated_at": "2026-12-03T10:07:13.362Z"
     },
+    "XR-FIX-FRZ-09-HEALTH": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-HEALTH-cross-review.md；范围 apps/admin/src/app/api/health/route.ts 与两份改写的测试；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:23:59.098Z",
+      "deps": [
+        "FIX-FRZ-09-HEALTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-09-HEALTH",
+      "kind": "review",
+      "module": "A1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-09-HEALTH（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：健康检查只回 ok 与 db、身份不对失败关闭",
+      "updated_at": "2026-12-03T10:23:59.098Z"
+    },
     "XR-FIX-M-I6": {
       "attempts": 1,
       "checkpoint": "CP-000271",
@@ -31351,6 +31411,38 @@
       "suite": "next-start-smoke",
       "summary": "2026-12-03 apps/admin next build 后 next start 实测（不设 APP_PROFILE，与 main 的 FU-M-J4-BOOT 启动守卫合并后）：NODE_ENV 不设、=staging 时 /login 均 500（instrumentation 拒绝），APP_PROFILE=local 时 200；测试服务器经 buildAppEnv 显式 APP_PROFILE=local 不受影响",
       "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000213": {
+      "cmd": "pnpm --filter @platform/admin exec vitest run",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 7456,
+      "exit_code": 0,
+      "git_head": "cec63980e77748bfb735806f9654d1ef9d02446d",
+      "id": "TR-000213",
+      "log": "evidence/TR-000213.log",
+      "recorded_at": "2026-12-03T10:23:57.193Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:23:49.693Z",
+      "suite": "admin",
+      "task": "FIX-FRZ-09-HEALTH",
+      "worktree": "."
+    },
+    "TR-000214": {
+      "cmd": "pnpm --filter @platform/admin run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1118,
+      "exit_code": 0,
+      "git_head": "cec63980e77748bfb735806f9654d1ef9d02446d",
+      "id": "TR-000214",
+      "log": "evidence/TR-000214.log",
+      "recorded_at": "2026-12-03T10:23:58.536Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:23:57.371Z",
+      "suite": "admin-typecheck",
+      "task": "FIX-FRZ-09-HEALTH",
       "worktree": "."
     }
   }

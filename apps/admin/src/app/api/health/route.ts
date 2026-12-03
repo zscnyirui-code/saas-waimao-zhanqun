@@ -1,4 +1,4 @@
-// 健康检查：进程活着、数据库连得上、连接身份对。不带任何业务数据，不需要登录。
+// 健康检查：进程活着、数据库连得上、连接身份对。不带任何业务数据，不需要登录；对外只回 ok 与 db（B-017），身份细节只进服务端日志。
 //
 // 探针不依赖在册成员：商户后台入口（admin）开放 app_user 与 app_auth，其中 app_user 只接受带 userId 的成员会话
 // （asTenant 要求 actor，admin 入口又不允许 SYSTEM / BUYER 程序会话），所以用认证角色 app_auth 开一个空事务探库；
@@ -16,18 +16,32 @@ export async function GET(): Promise<Response> {
   try {
     const db = await getDb()
     let identity: Identity | undefined
+    let expected: string
     if (db.roles.includes('app_auth')) {
+      expected = 'app_auth'
       identity = (await db.asAuth({}, (tx) => tx.query<Identity>(IDENTITY_SQL))).rows[0]
     } else if (db.roles.includes('app_public')) {
+      expected = 'app_public'
       identity = (await db.asPublic({ tenantId: PROBE_TENANT }, (tx) => tx.query<Identity>(IDENTITY_SQL))).rows[0]
     } else {
       console.error('[health] this entry exposes neither app_auth nor app_public; cannot probe without a member session')
-      return Response.json({ ok: false, db: 'down' }, { status: 503 })
+      return DOWN()
     }
-    return Response.json({ ok: true, db: 'ok', login: identity?.login, role: identity?.role, roles: db.roles, profile: process.env.APP_PROFILE ?? 'local' })
+    // 连接身份不对（例如误用库所有者连接）按失败处理；登录名与角色只进服务端日志（B-017：对外只回 ok 与 db）
+    if (!identity || identity.role !== expected) {
+      console.error(
+        '[health] unexpected connection identity:',
+        identity ? `login=${identity.login} role=${identity.role}` : 'no row',
+        `expected role=${expected}`,
+      )
+      return DOWN()
+    }
+    return Response.json({ ok: true, db: 'ok' })
   } catch (e) {
     // 细节只进服务端日志，不对外
     console.error('[health] database check failed:', e instanceof Error ? e.message : e)
-    return Response.json({ ok: false, db: 'down' }, { status: 503 })
+    return DOWN()
   }
 }
+
+const DOWN = (): Response => Response.json({ ok: false, db: 'down' }, { status: 503 })

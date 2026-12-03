@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：商户后台健康检查不再对外暴露数据库身份（FIX-FRZ-09-HEALTH）</h3>
+      <p><strong>为什么：</strong>FRZ-09 交叉评审 M1：<code>/api/health</code> 不登录就返回数据库登录名、角色清单和运行档位。返回格式由锁定测试固定，所有者 2026-12-03 同意替换。</p>
+      <p><strong>做了什么：</strong>test-author 改写 <code>health.test.ts</code>、<code>frz09-health-pglite.test.ts</code> 并重新锁定；接口对外只回 <code>ok</code> 与 <code>db</code>，连接身份不是预期入口角色或探针无结果时返回 503，身份细节只进服务端日志。</p>
+      <p><strong>证据：</strong>后台测试 166 条与类型检查通过（TR-000213、TR-000214）。交叉评审 XR-FIX-FRZ-09-HEALTH 待另一个会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：设计稿差距清单，SEO 工作台与外贸特有区块出稿，买家站脚本预算放宽</h3>
       <p><strong>为什么：</strong>所有者指出组件、动效太少，设计稿没有对照外贸站的组件、SEO 和流程；随后同意放宽买家站脚本预算，让买家站也能大量用动效。</p>
       <p><strong>做了什么：</strong>写了 <a href="docs/engineering/SITE-GAP-AUDIT-2026-12-03.md">差距清单</a>，登记 DSN-SEO、DSN-AUTO、DSN-BLK3、C1-MOTION、ADM-UI。Figma 新增“13 SEO 工作台”页（4 屏桌面 + 1 屏手机）；买家站新增组件集 Site/Trade Details（16 个外贸特有区块）、报价查看页、阿拉伯语从右到左产品页、Site/Motion Preset（8 个动效预设）。C7-08 改为两级预算：首屏脚本 ≤70 KB 不变，另加首屏后延迟加载的动效层 ≤120 KB。</p>
