@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：买家站组件化（区块单独换样式 C1-VAR、组件库设计稿 DSN-BLK）接到最新 main</h3>
+      <p><strong>为什么：</strong>所有者要求按 Yi Shao 账号下的 Figma 设计处理 PR #14。#14 与 main 冲突，账本编号已被占用，且按 ENG-19 须由 PR 分支领取任务。</p>
+      <p><strong>做了什么：</strong>在 PR #41 里原样取回 #14 的代码、锁定测试、C1 规格与设计清单（<a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a>），区块实例保留属性 <code>_variant</code> 可单独换样式；账本重新登记 DSN-BLK、C1-VAR、C1-BLK2、C3-PUCK、XR-C1-VAR 并在 <code>eng-claims</code> 领取。未完成的原型草稿 <code>site-v2</code> 不过 lint，未带入。</p>
+      <p><strong>证据：</strong>锁定测试未改；<code>@platform/sitespec</code> 1524、<code>@platform/renderer</code> 44、<code>@platform/editor-engine</code> 21、<code>@platform/guards</code> 125 条通过，类型检查通过（TR-000189..192）；Figma 文件 <code>7mr9fvY1SlHWP3QUu2ndvK</code> 组件库页 41 个 Frame、172 种样式实读核对（TR-000193）。交叉评审 XR-C1-VAR 待另一个会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：落实所有者三项裁定——收款成功回调必须带金额（FIX-FRZ-06-AMT）、Webhook 默认 DNS 复核（FIX-M-I6-DNS）、供应链扫描进 CI（FIX-M-I6-CI）</h3>
       <p><strong>为什么：</strong>所有者 2026-12-03 裁定：SUCCEEDED 回调缺金额或不符一律拒收；CRM 出站 Webhook 未注入解析器时默认经 8.8.8.8 复核；依赖、镜像与静态分析扫描接入 CI（批准改 <code>.github/</code> 与解锁相关旧测试）。</p>
       <p><strong>做了什么：</strong>收款：适配器、服务层、对账、回调入口与编排包装层都要求成功回调带整数金额与币种并与收款单一致，校验在任何写入前；三轮安全审查后又修了手续费超额先写状态、入口验签与适配器不等价（新增 <code>verifyWebhookSignature</code>，签名拒奇数长度）、包装层按服务层结果推进会话。Webhook：新增 <code>createDefaultWebhookHostResolver</code>，解析失败、为空或含非公网地址一律拒投并留审计，发送器拿到的 pinnedIps 恒非空。CI：agents-ci 改跑 <code>pnpm accept --with-audit</code> 并加 Semgrep（排除两条已核实误报规则），新增 <code>supply-chain.yml</code> 用 Trivy 扫自托管镜像；合规审计改为核对闸门真实接线（启发式）；顺带修 Semgrep 查出的字段加密 GCM 截短认证标签问题。所有锁定测试的改动都由独立测试作者完成。</p>

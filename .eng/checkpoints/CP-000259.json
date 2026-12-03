@@ -1,0 +1,366 @@
+{
+  "actor": "claude",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-015",
+    "B-016"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [
+    "C1-VAR",
+    "DSN-BLK"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "556715fa1b71459c70b4cc48ceef9cf1f5dfe4e3",
+    "branch": "claude/project-thread-swz5xn",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": ".eng/test-locks/locks-c1-var-tests.json",
+        "status": "A"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/compiler.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/tests/c1-var-hero-variant.test.ts",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/SITE-FULL-INVENTORY-2026-12-01.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/spec/modules/C1-站点配置与组件库.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/editor-engine/src/engine.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/guards/src/c6-release-qa.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/block.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/json-schema.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/migrate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/page.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/validate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/tests/variant.test.ts",
+        "status": "A"
+      },
+      {
+        "path": ".eng/evidence/TR-000189.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000190.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000191.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000192.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000193.log",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000259",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/project-thread-swz5xn",
+        "head": "556715fa1b71459c70b4cc48ceef9cf1f5dfe4e3",
+        "path": "/workspace/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000259",
+  "note": "接续 PR #14：C1-VAR、DSN-BLK 通过（TR-000189..193），待 XR-C1-VAR",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
+      "XR-FRZ-09",
+      "C1-BLK2",
+      "C3-PUCK",
+      "FIX-IMG-CVE",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT"
+    ]
+  },
+  "saved_at": "2026-12-03T08:21:43.977Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+  "sha256": "3b400977d51391a7b432b954eca8aa4b20724ee25b5600791e501ffc12086180",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-FRZ-07",
+        "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-I6",
+        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J3",
+        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J4",
+        "title": "模块 J4 环境与发布（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J5",
+        "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 8,
+      "completed": 66,
+      "in_progress": 1,
+      "passed": 21,
+      "pending": 61,
+      "ready": 27
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude",
+        "id": "FRZ-07",
+        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
+      "XR-FRZ-09",
+      "C1-BLK2",
+      "C3-PUCK",
+      "FIX-IMG-CVE",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000193",
+        "result": "pass",
+        "suite": "figma-structure-check",
+        "task": "DSN-BLK"
+      },
+      {
+        "id": "TR-000192",
+        "result": "pass",
+        "suite": "typecheck",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000191",
+        "result": "pass",
+        "suite": "editor-engine+guards",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000190",
+        "result": "pass",
+        "suite": "renderer",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000189",
+        "result": "pass",
+        "suite": "sitespec",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000188",
+        "result": "pass",
+        "suite": "accept",
+        "task": "FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000187",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "FIX-M-I6-CI"
+      },
+      {
+        "id": "TR-000186",
+        "result": "pass",
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6-DNS"
+      },
+      {
+        "id": "TR-000185",
+        "result": "pass",
+        "suite": "storefront-worker",
+        "task": "FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000184",
+        "result": "pass",
+        "suite": "orchestration",
+        "task": "FIX-FRZ-06-AMT"
+      }
+    ]
+  },
+  "trigger": "manual"
+}

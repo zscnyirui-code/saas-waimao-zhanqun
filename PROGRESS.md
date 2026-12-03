@@ -8,10 +8,10 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 61 |
-| 就绪 | 24 |
+| 就绪 | 27 |
 | 进行中 | 1 |
 | 外部阻塞 | 8 |
-| 已通过 | 19 |
+| 已通过 | 21 |
 | 已完成 | 66 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000258 | 2026-12-03T08:16:02.860Z | manual |  | 合入最新 main（ENG-18/19）后重放三项裁定的工程记录，accept 82/82 |
 | CP-000257 | 2026-12-03T08:00:31.946Z | manual |  | ENG-19 标为 passed（TR-000181） |
 | CP-000256 | 2026-12-03T08:00:05.089Z | manual |  | ENG-19 领取即授权通过，登记 XR-ENG-19 |
 | CP-000255 | 2026-12-03T07:35:55.461Z | manual | ENG-18 | ENG-18 跨分支领取锁通过（TR-000180），登记 XR-ENG-18 |
@@ -29,20 +30,19 @@
 | CP-000251 | 2026-12-03T03:23:24.946Z | manual |  | FIX-M-I6 通过：脱敏、出站与上传安全判定接入真实路径（无真实网络与对象存储验证） |
 | CP-000250 | 2026-12-03T02:08:51.693Z | manual |  | FIX-M-J5 通过：M-J5 租户编排按租户与动作核对、删除复核、逐步提交、墓碑与租约（PGlite，未在真库验证） |
 | CP-000249 | 2026-12-03T01:07:50.575Z | manual |  | review(XR-M-I6): M-I6 交叉评审 CHANGES_REQUESTED，退回 M-I6，登记 FIX-M-I6 |
-| CP-000248 | 2026-12-03T00:53:21.687Z | manual |  | review(XR-M-J5): M-J5 交叉评审 CHANGES_REQUESTED，退回 M-J5，登记 FIX-M-J5 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000193 | 2026-12-03T08:21:19.823Z | DSN-BLK | figma-structure-check | pass |  |
+| TR-000192 | 2026-12-03T08:21:19.703Z | C1-VAR | typecheck | pass | sh -c "pnpm --filter @platform/sitespec --filter @platform/renderer --filter @platform/editor-engine --filter @platform/guards run typecheck" |
+| TR-000191 | 2026-12-03T08:21:15.772Z | C1-VAR | editor-engine+guards | pass | sh -c "pnpm --filter @platform/editor-engine run test && pnpm --filter @platform/guards run test" |
+| TR-000190 | 2026-12-03T08:21:13.262Z | C1-VAR | renderer | pass | pnpm --filter @platform/renderer run test |
+| TR-000189 | 2026-12-03T08:21:11.642Z | C1-VAR | sitespec | pass | pnpm --filter @platform/sitespec run test |
 | TR-000188 | 2026-12-03T07:38:23.049Z | FIX-FRZ-06-AMT | accept | pass | node -e "const r=require('./.eng/runtime/accept/latest.json');console.log(JSON.stringify(r.summary));process.exit(r.ok?0:1)" |
 | TR-000187 | 2026-12-03T07:38:19.636Z | FIX-M-I6-CI | growth-ops | pass | pnpm test |
 | TR-000186 | 2026-12-03T07:38:14.014Z | FIX-M-I6-DNS | crm-inquiries | pass | pnpm test |
 | TR-000185 | 2026-12-03T07:38:12.008Z | FIX-FRZ-06-AMT | storefront-worker | pass | pnpm test |
 | TR-000184 | 2026-12-03T07:38:09.387Z | FIX-FRZ-06-AMT | orchestration | pass | pnpm test |
-| TR-000183 | 2026-12-03T07:38:07.190Z | FIX-FRZ-06-AMT | adapters | pass | pnpm test |
-| TR-000182 | 2026-12-03T07:38:05.388Z | FIX-FRZ-06-AMT | trade-payments | pass | pnpm test |
-| TR-000181 | 2026-12-03T08:00:04.491Z | ENG-19 | eng19-acceptance | pass | node --test "tools/eng/tests/eng19-claimed-pr.test.mjs" "tools/eng/tests/eng1[57]*.test.mjs" |
-| TR-000180 | 2026-12-03T07:35:48.715Z | ENG-18 | eng18-remote-claims | pass | node --test tools/eng/tests/eng18-remote-claims.test.mjs |
-| TR-000179 | 2026-12-03T07:12:39.142Z | ENG-16 | deploy-run | pass | node infra/deploy/check-deploy-run.mjs |
 <!-- eng:auto:end -->
