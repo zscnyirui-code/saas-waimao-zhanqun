@@ -6631,7 +6631,7 @@
       }
     }
   },
-  "head": "592e5a243eed5cadd79644f875caee30810377165ff863e345f46173074a0918",
+  "head": "42007410a602582e2f9212cc01af1df565af13aa6a1798eb01f2f31961d984da",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21449,7 @@
     }
   },
   "schema": 1,
-  "seq": 3780,
+  "seq": 3781,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23957,7 +23957,8 @@
     },
     "FU-HMAC-CTRL-CHARS": {
       "accept": "staging/production 下公开种子或默认键加 NUL/控制字符被拒；drills 在 staging 配主密钥时可创建编辑器；local 不变",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-i",
       "created_at": "2026-12-03T11:20:23.526Z",
       "deps": [
         "FU-EDITOR-PREVIEW-KEY"
@@ -23965,12 +23966,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-HMAC-CTRL-CHARS",
+      "in_progress_since": "2026-12-03T11:33:32.491Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥",
-      "updated_at": "2026-12-03T11:20:23.526Z"
+      "updated_at": "2026-12-03T11:33:32.491Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
