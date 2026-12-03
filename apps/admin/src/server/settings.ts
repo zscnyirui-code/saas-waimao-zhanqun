@@ -1035,3 +1035,14 @@ export async function saveNotificationDefaults(
     await audit(tx, session, 'notification_defaults.update', 'tenant', session.tenantId, { fields })
   })
 }
+
+/** 分配规则表单里的品类下拉（本租户的产品品类，最多 200 个） */
+export async function listRuleCategories(db: Db, session: AdminSessionLike): Promise<{ id: string; name: string }[]> {
+  return run(db, session, async (tx) => {
+    await manager(tx, session, 'read')
+    const r = await tx.query<{ id: string; name_zh: string }>(`SELECT id, name_zh FROM product_category WHERE tenant_id = $1::uuid ORDER BY name_zh LIMIT 200`, [
+      session.tenantId,
+    ])
+    return r.rows.map((x) => ({ id: x.id, name: x.name_zh }))
+  })
+}
