@@ -6148,7 +6148,7 @@
       }
     }
   },
-  "head": "0dc0046989be86862b97cdd3c9687d67fa87d167a025f5f2549e550c54908d24",
+  "head": "9611714babee04a41c9d241757d4d15e5451eae7095ad790c32aff04154de270",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20966,7 +20966,7 @@
     }
   },
   "schema": 1,
-  "seq": 3427,
+  "seq": 3429,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21852,6 +21852,22 @@
       "title": "收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言",
       "updated_at": "2026-12-03T06:59:42.347Z"
     },
+    "FIX-FRZ-06-AMT-B": {
+      "attempts": 0,
+      "created_at": "2026-12-03T07:13:21.196Z",
+      "deps": [
+        "FIX-FRZ-06-AMT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-FRZ-06-AMT-B",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
+      "updated_at": "2026-12-03T07:13:21.196Z"
+    },
     "FIX-M-I6": {
       "attempts": 1,
       "created_at": "2026-12-03T01:07:35.743Z",
@@ -21958,7 +21974,8 @@
       "updated_at": "2026-12-03T04:44:33.787Z"
     },
     "FIX-M-I6-CI": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T02:22:46.694Z",
       "deps": [
         "FIX-M-I6"
@@ -21966,12 +21983,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6-CI",
+      "in_progress_since": "2026-12-03T07:12:56.252Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR",
-      "updated_at": "2026-12-03T03:23:24.525Z"
+      "updated_at": "2026-12-03T07:12:56.252Z"
     },
     "FIX-M-I6-DNS": {
       "attempts": 1,
