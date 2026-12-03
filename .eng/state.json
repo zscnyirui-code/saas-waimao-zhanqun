@@ -55,6 +55,39 @@
       "status": "active",
       "task": "XR-FIX-M-I6"
     },
+    "claude-0zpn2c-x": {
+      "boot": "29938180",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:28:01.702Z",
+      "id": "claude-0zpn2c-x",
+      "registered_at": "2026-12-03T10:28:01.702Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-J5-F"
+    },
+    "claude-0zpn2c-y": {
+      "boot": "29938180",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:28:04.365Z",
+      "id": "claude-0zpn2c-y",
+      "registered_at": "2026-12-03T10:28:04.365Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-I6-E"
+    },
+    "claude-0zpn2c-z": {
+      "boot": "29938248",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:49:21.679Z",
+      "id": "claude-0zpn2c-z",
+      "registered_at": "2026-12-03T10:49:21.679Z",
+      "role": "reviewer",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "XR-FIX-FRZ-09"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3651,10 +3684,58 @@
     "CP-000271": {
       "commit_requested": true,
       "id": "CP-000271",
-      "note": "C1-BLK2 第一批通过（TR-000207/208），登记 XR-C1-BLK2、C1-BLK3、FU-C1-BLK2-A；FIX-M-I6-DNS-B 实现完成待所有者裁定锁定用例（在含 #31 #42 的 main 上重放）",
-      "saved_at": "2026-12-03T09:56:21.257Z",
-      "seq": 3690,
-      "sha256": "8854eadb7fcbda4af7ff8f3785a210af9b14ad6d14a06f9b7b14ce5638d5dcea",
+      "note": "XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E",
+      "saved_at": "2026-12-03T09:50:58.102Z",
+      "seq": 3684,
+      "sha256": "da3a7f7696c49dae8dcdd72436a1378094f353f5ff2e63dcf1b8c3b8de86251b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000272": {
+      "commit_requested": true,
+      "id": "CP-000272",
+      "note": "DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09",
+      "saved_at": "2026-12-03T10:07:14.049Z",
+      "seq": 3716,
+      "sha256": "c5ca10fe4b6f13a799be7d5777b2d04307142c9cf5d156fce7d1723b6309b89a",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000273": {
+      "commit_requested": true,
+      "id": "CP-000273",
+      "note": "合并 main 后重新登记 FIX-M-J5-F（TR-000215）；FIX-M-I6-E 通过（TR-000216），登记 XR-FIX-M-J5-F、XR-FIX-M-I6-E、FIX-M-I6-F",
+      "saved_at": "2026-12-03T10:32:41.218Z",
+      "seq": 3736,
+      "sha256": "bcfb92d580027d58c7073a80318d39f54564ca0f5aacd2de242570912f88cc4b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000274": {
+      "commit_requested": true,
+      "id": "CP-000274",
+      "note": "XR-FIX-FRZ-09 APPROVED（TR-000217），FIX-FRZ-09 完成",
+      "saved_at": "2026-12-03T10:52:03.108Z",
+      "seq": 3744,
+      "sha256": "78456c45bfcbc1026e6c2c104b9feeccc89ad549bf374215ac0cd0346127ee32",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000275": {
+      "commit_requested": true,
+      "id": "CP-000275",
+      "note": "XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B",
+      "saved_at": "2026-12-03T10:58:34.419Z",
+      "seq": 3755,
+      "sha256": "480ff5029223fe632ccbd946080356127347fd3a1e353ebe4d0c9a82db7cb379",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3664,8 +3745,8 @@
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 271,
-    "TR": 208
+    "CP": 275,
+    "TR": 218
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -3693,6 +3774,24 @@
   },
   "figma": {
     "components": {
+      "145:1929": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "145:1929",
+        "name": "Site/Trade Details",
+        "note": "16 个外贸特有区块样式，页 96:266",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.314Z"
+      },
+      "148:541": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "148:541",
+        "name": "Site/Motion Preset",
+        "note": "8 个动效预设，页 127:254；Site Motion 新增 6 个变量",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.442Z"
+      },
       "3:20": {
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "3:20",
@@ -4002,6 +4101,14 @@
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=136-10944",
         "viewport": "mobile-390"
       },
+      "139:10226": {
+        "id": "139:10226",
+        "name": "13 SEO 工作台 · Search & AI Visibility",
+        "note": "S01 139:10227 概览、S02 139:10465 逐页 SEO、S03 139:10703 跳转与结构化数据、S04 139:10941 AI 搜索与体检、MS01 141:1499 手机",
+        "status": "designed",
+        "task": "DSN-SEO",
+        "updated_at": "2026-12-03T10:07:03.184Z"
+      },
       "13:112": {
         "design_version": "1",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
@@ -4082,6 +4189,22 @@
         "updated_at": "2026-11-29T22:59:02.715Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-79",
         "viewport": "desktop-1440"
+      },
+      "147:1808": {
+        "id": "147:1808",
+        "name": "BQ01 · Buyer quote view · Desktop",
+        "note": "页 96:266 上的买家报价查看页",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.600Z"
+      },
+      "147:1895": {
+        "id": "147:1895",
+        "name": "RTL01 · Product page · Arabic · Desktop",
+        "note": "页 96:266 上的阿拉伯语产品页 dir=rtl",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.716Z"
       },
       "15:119": {
         "design_version": "1",
@@ -6472,7 +6595,7 @@
       }
     }
   },
-  "head": "f1c2db21612d1910e667c2471d3e6c6aaaef485257efbcca4795d650751613e4",
+  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21290,58 +21413,70 @@
     }
   },
   "schema": 1,
-  "seq": 3690,
+  "seq": 3756,
   "tasks": {
+    "ADM-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:57.950Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
+      "updated_at": "2026-12-03T10:06:57.950Z"
+    },
     "C1-BLK2": {
-      "attempts": 1,
+      "attempts": 0,
       "created_at": "2026-12-03T08:35:30.453Z",
       "deps": [
         "C1-VAR"
       ],
-      "evidence": [
-        "TR-000207",
-        "TR-000208"
-      ],
+      "evidence": [],
       "fps": [],
       "id": "C1-BLK2",
-      "in_progress_since": "2026-12-03T09:55:57.921Z",
       "kind": "feature",
-      "last_claimed_by": "claude-3g7bmq-b",
       "module": "C1",
       "notes": [
         {
           "actor": "claude",
           "text": "来自 C1-VAR 预审：渲染器 Hero 的 split/boxed/full-bleed 目前没有 CSS 差异；ProductGrid/CategoryGrid/RelatedProducts 不读主题或实例变体。设计稿组件集 Site/Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、Mobile 与交互动效页 127:254 一并落渲染与动效 CSS，见 SITE-BLOCKS §1.6。",
           "ts": "2026-12-03T08:35:54.417Z"
-        },
-        {
-          "actor": "claude",
-          "text": "第一批按 docs/engineering/C1-BLK2-SPEC.md：9 个新区块（Announcement、PageHeader、SocialFollow、SocialFeed、ShareBar、Subscribe、Pricing、CaseStudies、UtilityMessage）、ProductGrid 变体类、Hero 三变体 CSS、Site Motion 变量与减少动效处理。测试由 test-author 独立编写锁定（locks-c1-blk2-tests.json，52 条），spec-implementer 实现，reviewer 预审 7 条 CSS/可访问性问题已修并在 Chromium 实测（焦点框、订阅布局、全幅 Hero、内边距、溢出）。前端指南：motion、forms、card、accessibility。其余设计稿样式转 C1-BLK3，评审余项转 FU-C1-BLK2-A。仅静态编译，未接真实存储与订阅接口。证据 TR-000207、TR-000208。",
-          "ts": "2026-12-03T09:56:10.995Z"
         }
       ],
-      "passed_at": "2026-12-03T09:56:11.477Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
-      "updated_at": "2026-12-03T09:56:11.477Z"
+      "updated_at": "2026-12-03T08:35:54.795Z"
     },
-    "C1-BLK3": {
+    "C1-MOTION": {
       "attempts": 0,
-      "created_at": "2026-12-03T09:56:10.642Z",
+      "created_at": "2026-12-03T10:06:57.815Z",
       "deps": [
         "C1-BLK2"
       ],
       "evidence": [],
       "fps": [],
-      "id": "C1-BLK3",
+      "id": "C1-MOTION",
       "kind": "feature",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-03 同意放宽买家站脚本预算：C7-08 改为首屏 ≤70 KB（renderer 锁定测试不变）+ 首屏后延迟加载的动效层 ≤120 KB，自托管、零第三方、减少动态效果时不加载；3D、灯箱点了才加载不计入。预设见 Figma 148:541。",
+          "ts": "2026-12-03T10:07:04.450Z"
+        }
+      ],
       "priority": "P1",
-      "status": "ready",
-      "title": "C1-BLK2 后续：Hero 的 Stats/Form/Centered 变体（需测试作者改 C1-VAR 锁定断言）；第二轮 Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、手机样式；Header/Footer 等扩到设计稿样式数",
-      "updated_at": "2026-12-03T09:56:11.477Z"
+      "status": "pending",
+      "title": "买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB）",
+      "updated_at": "2026-12-03T10:07:04.450Z"
     },
     "C1-VAR": {
       "attempts": 1,
@@ -21676,6 +21811,22 @@
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
     },
+    "DSN-AUTO": {
+      "accept": "见 SITE-GAP-AUDIT A6–A7",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:57.544Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DSN-AUTO",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Figma：自动化配方库与流程画布、询价表单字段设计器",
+      "updated_at": "2026-12-03T10:06:57.544Z"
+    },
     "DSN-BLK": {
       "attempts": 1,
       "checkpoint": "CP-000260",
@@ -21703,6 +21854,66 @@
       "status": "completed",
       "title": "网站组件库设计稿：39 类 172 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏、交互与动效（Figma）",
       "updated_at": "2026-12-03T08:35:55.753Z"
+    },
+    "DSN-BLK3": {
+      "accept": "见 SITE-GAP-AUDIT 第 2–4 节",
+      "attempts": 1,
+      "checkpoint": "CP-000272",
+      "completed_at": "2026-12-03T10:07:14.437Z",
+      "created_at": "2026-12-03T10:06:57.683Z",
+      "deps": [
+        "DSN-BLK"
+      ],
+      "evidence": [
+        "TR-000209"
+      ],
+      "fps": [],
+      "id": "DSN-BLK3",
+      "in_progress_since": "2026-12-03T10:07:03.049Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Figma：Site/Trade Details 145:1929（16 样式）、BQ01 147:1808、RTL01 147:1895、Site/Motion Preset 148:541；证据 docs/engineering/evidence/dsn-blk3（TR-000209）。未做：经销商审核页、邮件模板、手机版报价页与 RTL 手机版，留待后续。所有者 12-03 同意放宽脚本预算，C7-08 改两级。",
+          "ts": "2026-12-03T10:07:04.327Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:07:13.777Z",
+      "priority": "P1",
+      "status": "completed",
+      "title": "Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设",
+      "updated_at": "2026-12-03T10:07:14.437Z"
+    },
+    "DSN-SEO": {
+      "accept": "Figma 文件 7mr9fvY1SlHWP3QUu2ndvK 新增桌面与手机可编辑页，复用 Tokens 与现有组件，截图自查；见 SITE-GAP-AUDIT A1–A5",
+      "attempts": 1,
+      "checkpoint": "CP-000272",
+      "completed_at": "2026-12-03T10:07:14.338Z",
+      "created_at": "2026-12-03T10:06:57.405Z",
+      "deps": [],
+      "evidence": [
+        "TR-000208"
+      ],
+      "fps": [],
+      "id": "DSN-SEO",
+      "in_progress_since": "2026-12-03T10:07:00.649Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Figma 页 139:10226：S01 139:10227、S02 139:10465、S03 139:10703、S04 139:10941、MS01 141:1499；复用 AppSidebar/AppTopbar/Button/Badge/Tab/TextField/Switch/FilterChip 与 Tokens v2 变量。证据 docs/engineering/evidence/dsn-seo/README.md（TR-000208）。代码实现另立任务。",
+          "ts": "2026-12-03T10:07:04.191Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:07:13.572Z",
+      "priority": "P1",
+      "status": "completed",
+      "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
+      "updated_at": "2026-12-03T10:07:14.338Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
@@ -22533,6 +22744,44 @@
       "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试",
       "updated_at": "2026-12-03T06:56:38.491Z"
     },
+    "FIX-FRZ-09": {
+      "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
+      "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.913Z",
+      "created_at": "2026-12-03T10:07:04.575Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000210",
+        "TR-000211",
+        "TR-000212"
+      ],
+      "fps": [],
+      "id": "FIX-FRZ-09",
+      "in_progress_since": "2026-12-03T10:07:06.949Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：apps/admin/src/server/profile.ts 新增 productionProfileProblem；apps/admin/src/instrumentation.ts 启动钩子（与 FU-M-J4-BOOT 守卫合并，本检查排在最前、不受 NEXT_RUNTIME 跳过影响）在生产构建（NODE_ENV 字面量构建时替换为 production）且 APP_PROFILE 未设或空白时抛错，所有请求 500。落实 B-017 默认方案里“后台生产构建拒绝启动”这一项（Workers、local-server 另由 FIX-FRZ-06-B）。isLocalProfile 口径不变（锁定测试 frz09-login-actions 要求）。验收测试由 test-author 独立编写并锁定 locks-fix-frz09-tests.json。security-reviewer 预审：中级“运行时 NODE_ENV=staging 可绕过”已修并实测；低级两条未改：档位不按允许名单校验（锁定测试断言 prod 返回 null）、出错时进程不退出（deploy.sh 按状态码报失败）。M1 健康检查暴露连接身份：所有者 12-03 同意替换锁定测试，另由 FIX-FRZ-09-HEALTH 修。证据 TR-000210..TR-000212。",
+          "ts": "2026-12-03T10:07:13.036Z"
+        },
+        {
+          "actor": "claude",
+          "text": "XR-FIX-FRZ-09 APPROVED（TR-000217），低级两条为记录与建议，不重开。",
+          "ts": "2026-12-03T10:52:02.620Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:07:13.258Z",
+      "priority": "P0",
+      "status": "completed",
+      "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
+      "updated_at": "2026-12-03T10:52:05.913Z"
+    },
     "FIX-IMG-CVE": {
       "attempts": 0,
       "created_at": "2026-12-03T07:36:34.807Z",
@@ -22550,7 +22799,7 @@
       "updated_at": "2026-12-03T07:38:23.937Z"
     },
     "FIX-M-I6": {
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T01:07:35.743Z",
       "deps": [
         "XR-M-I6"
@@ -22565,9 +22814,9 @@
       ],
       "fps": [],
       "id": "FIX-M-I6",
-      "in_progress_since": "2026-12-03T02:22:19.176Z",
+      "in_progress_since": "2026-12-03T09:50:40.307Z",
       "kind": "fix",
-      "last_claimed_by": "residential-agent",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -22580,11 +22829,11 @@
           "ts": "2026-12-03T03:23:24.790Z"
         }
       ],
-      "passed_at": "2026-12-03T03:23:24.525Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-I6-E",
       "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T03:23:24.790Z"
+      "updated_at": "2026-12-03T09:50:40.469Z"
     },
     "FIX-M-I6-B": {
       "attempts": 1,
@@ -22736,8 +22985,7 @@
       "updated_at": "2026-12-03T07:38:45.958Z"
     },
     "FIX-M-I6-DNS-B": {
-      "attempts": 1,
-      "claimed_by": "claude-3g7bmq",
+      "attempts": 0,
       "created_at": "2026-12-03T07:16:30.718Z",
       "deps": [
         "FIX-M-I6-DNS"
@@ -22745,22 +22993,60 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6-DNS-B",
-      "in_progress_since": "2026-12-03T09:55:55.480Z",
       "kind": "fix",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
+      "updated_at": "2026-12-03T07:38:23.659Z"
+    },
+    "FIX-M-I6-E": {
+      "accept": "中-1、低-2、低-4 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-I6-cross-review.md；PGlite 外须如实写未在真库验证",
+      "attempts": 1,
+      "created_at": "2026-12-03T09:50:44.918Z",
+      "deps": [
+        "XR-FIX-M-I6"
+      ],
+      "evidence": [
+        "TR-000214",
+        "TR-000216"
+      ],
+      "fps": [],
+      "id": "FIX-M-I6-E",
+      "in_progress_since": "2026-12-03T10:28:06.638Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-0zpn2c-y",
       "notes": [
         {
           "actor": "claude",
-          "text": "实现完成：解析器 timeout/tries 与 setServers 失败不缓存、dispatch 整体 deadline 与 AbortSignal、每租户上限 20、deniedCidrs（含 IPv4 段拦 ::ffff/NAT64/6to4 嵌入写法）、配置项正整数校验、发送器契约注释。测试由 test-author 写并锁定两批；security-reviewer 中级 C1 已修，低级余项登记 FU-M-I6-DNS-B-GROWTH。锁定用例 core '/52 按位比较' 断言本身算错（2a00:1450:4000::/52 不含 2a00:1450:4fff::1，审查独立确认），待所有者决定是否由测试作者修正重锁；未修正前不标 passed。",
-          "ts": "2026-12-03T09:55:58.238Z"
+          "text": "证据 TR-000216（TR-000214 失败为测试命令过滤器误带 core 包、其计时用例超时，与本改动无关）；非实现方锁定测试 locks-fix-m-i6-e-tests.json（57 条；因密钥扫描误报由测试作者换占位值重锁）；emitStructuredLog context 改白名单、Error 只留 name、键名清洗、requestId/traceId 格式校验、tenantId 非 UUID 拒绝；redactSensitivePayload 补姓名/地址/证件/IBAN 等键与自由文本 18 位身份证、IBAN；renderWellKnownSecurityTxt 拒绝控制字符与行分隔符。安全预审无中级以上，低级余项拆到 FIX-M-I6-F。emitStructuredLog 目前生产代码无调用方。",
+          "ts": "2026-12-03T10:32:40.146Z"
         }
       ],
+      "passed_at": "2026-12-03T10:32:40.492Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "修复 XR-FIX-M-I6 发现：日志脱敏改白名单（姓名、地址、证件号、IBAN 等不进日志）、对象键名与 requestId/traceId 等字段清洗、第二个 security.txt 生成函数防注入（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:32:40.492Z"
+    },
+    "FIX-M-I6-F": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:32:40.807Z",
+      "deps": [
+        "FIX-M-I6-E"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-I6-F",
+      "kind": "fix",
+      "notes": [],
       "priority": "P3",
-      "status": "in_progress",
-      "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
-      "updated_at": "2026-12-03T09:55:58.238Z"
+      "status": "ready",
+      "title": "FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:32:40.807Z"
     },
     "FIX-M-J3": {
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
@@ -22770,7 +23056,7 @@
       ],
       "fps": [],
       "id": "FIX-M-J3",
-      "in_progress_since": "2026-12-03T06:55:20.645Z",
+      "in_progress_since": "2026-12-03T10:58:33.828Z",
       "kind": "fix",
       "last_claimed_by": "claude",
       "notes": [
@@ -22780,11 +23066,28 @@
           "ts": "2026-12-03T07:02:53.318Z"
         }
       ],
-      "passed_at": "2026-12-03T07:02:53.194Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J3-B",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T07:02:53.318Z"
+      "updated_at": "2026-12-03T10:58:33.968Z"
+    },
+    "FIX-M-J3-B": {
+      "accept": "高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:58:33.674Z",
+      "deps": [
+        "XR-FIX-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J3-B",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:58:33.674Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
@@ -22977,20 +23280,32 @@
     },
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:00.902Z",
       "deps": [
         "XR-FIX-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000213",
+        "TR-000215"
+      ],
       "fps": [],
       "id": "FIX-M-J5-F",
+      "in_progress_since": "2026-12-03T10:28:04.229Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-x",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "证据 TR-000215（合并 main 后重跑；TR-000213 失败是同批 FIX-M-I6-E 测试里一处密钥扫描误报，测试作者已换占位值重锁）；三轮非实现方锁定测试 locks-fix-m-j5-f*.json（N1/N2/N3/N5，预审 R2-1..4，复审 R3-1..4）；安全预审与复审两轮，中级以上均已修。余低：系统 RETIRED 后其 SUSPENDED 映射长期挡开户；开户/恢复卡外部调用时停用最多被挡 15 分钟租约。只改 packages/oss-governance/src/db-governance.ts。未在真库验证（PGlite）。",
+          "ts": "2026-12-03T10:32:39.506Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:32:39.837Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:15:01.520Z"
+      "updated_at": "2026-12-03T10:32:39.837Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -23492,23 +23807,6 @@
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-03T09:15:03.385Z"
     },
-    "FU-C1-BLK2-A": {
-      "attempts": 0,
-      "created_at": "2026-12-03T09:56:10.823Z",
-      "deps": [
-        "C1-BLK2"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "FU-C1-BLK2-A",
-      "kind": "fix",
-      "module": "C1",
-      "notes": [],
-      "priority": "P2",
-      "status": "ready",
-      "title": "C1-BLK2 评审余项：整页 h1 只允许一个（PageHeader/UtilityMessage/Hero/LegalDocument）；/_api/subscribe 接口与订阅前端脚本；C10-03 订阅隐私链接与二次确认；发布质检补货币价格正则；社媒网络与域名一致性；PageHeader 等写死英文文案与 /search 本地化路由；ProductGrid 读 items 为空网格（旧问题）",
-      "updated_at": "2026-12-03T09:56:11.477Z"
-    },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
       "attempts": 0,
@@ -23553,22 +23851,6 @@
       "status": "passed",
       "title": "FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T09:16:09.326Z"
-    },
-    "FU-M-I6-DNS-B-GROWTH": {
-      "attempts": 0,
-      "created_at": "2026-12-03T09:55:58.076Z",
-      "deps": [
-        "FIX-M-I6-DNS-B"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "FU-M-I6-DNS-B-GROWTH",
-      "kind": "fix",
-      "notes": [],
-      "priority": "P3",
-      "status": "pending",
-      "title": "growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook",
-      "updated_at": "2026-12-03T09:55:58.076Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -27034,24 +27316,6 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
-    "XR-C1-BLK2": {
-      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-BLK2-cross-review.md，覆盖 J2-04 六维；范围 apps/renderer/src/{extended-blocks,compiler}.ts 与 docs/engineering/C1-BLK2-SPEC.md",
-      "attempts": 0,
-      "created_at": "2026-12-03T09:56:11.646Z",
-      "deps": [
-        "C1-BLK2"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "XR-C1-BLK2",
-      "kind": "review",
-      "module": "C1",
-      "notes": [],
-      "priority": "P1",
-      "status": "ready",
-      "title": "交叉评审 C1-BLK2（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：买家站第一批 9 个区块、产品网格变体与动效 CSS",
-      "updated_at": "2026-12-03T09:56:11.646Z"
-    },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
       "attempts": 1,
@@ -27373,23 +27637,65 @@
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.161Z"
     },
+    "XR-FIX-FRZ-09": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
+      "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.751Z",
+      "created_at": "2026-12-03T10:07:13.362Z",
+      "deps": [
+        "FIX-FRZ-09"
+      ],
+      "evidence": [
+        "TR-000217"
+      ],
+      "fps": [],
+      "id": "XR-FIX-FRZ-09",
+      "in_progress_since": "2026-12-03T10:49:24.479Z",
+      "kind": "review",
+      "last_claimed_by": "claude-0zpn2c-z",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/project-thread-swz5xn）：APPROVED（低2 记录1）；真实 next build + next start 七个场景实测，生产构建漏设或空白 APP_PROFILE、运行时改 NODE_ENV 均 500 拒绝；报告 docs/engineering/reviews/FIX-FRZ-09-cross-review.md。",
+          "ts": "2026-12-03T10:52:02.460Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:52:02.301Z",
+      "priority": "P0",
+      "status": "completed",
+      "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
+      "updated_at": "2026-12-03T10:52:05.751Z"
+    },
     "XR-FIX-M-I6": {
       "attempts": 1,
-      "claimed_by": "claude-0zpn2c-w",
+      "checkpoint": "CP-000271",
+      "completed_at": "2026-12-03T09:51:02.586Z",
       "created_at": "2026-12-03T03:23:24.670Z",
       "deps": [
         "FIX-M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000207"
+      ],
       "fps": [],
       "id": "XR-FIX-M-I6",
       "in_progress_since": "2026-12-03T09:33:49.205Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-w",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/fix-m-i6-residential-agent）：CHANGES_REQUESTED（中1 低6）；报告 docs/engineering/reviews/FIX-M-I6-cross-review.md；中-1 日志脱敏未改白名单，由 FIX-M-I6-E 修。未在真库验证。",
+          "ts": "2026-12-03T09:50:40.069Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:50:39.899Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T09:33:49.205Z"
+      "updated_at": "2026-12-03T09:51:02.586Z"
     },
     "XR-FIX-M-I6-B": {
       "attempts": 0,
@@ -27456,22 +27762,51 @@
       "title": "交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.327Z"
     },
-    "XR-FIX-M-J3": {
-      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
+    "XR-FIX-M-I6-E": {
       "attempts": 0,
-      "created_at": "2026-12-03T07:02:53.831Z",
+      "created_at": "2026-12-03T10:32:40.661Z",
       "deps": [
-        "FIX-M-J3"
+        "FIX-M-I6-E"
       ],
       "evidence": [],
       "fps": [],
-      "id": "XR-FIX-M-J3",
+      "id": "XR-FIX-M-I6-E",
       "kind": "review",
       "notes": [],
       "priority": "P1",
       "status": "ready",
+      "title": "交叉评审 FIX-M-I6-E 日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T10:32:40.661Z"
+    },
+    "XR-FIX-M-J3": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
+      "attempts": 1,
+      "checkpoint": "CP-000275",
+      "completed_at": "2026-12-03T10:58:34.800Z",
+      "created_at": "2026-12-03T07:02:53.831Z",
+      "deps": [
+        "FIX-M-J3"
+      ],
+      "evidence": [
+        "TR-000218"
+      ],
+      "fps": [],
+      "id": "XR-FIX-M-J3",
+      "in_progress_since": "2026-12-03T10:58:04.990Z",
+      "kind": "review",
+      "last_claimed_by": "claude-0zpn2c-r3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/project-thread-mt6ura）：CHANGES_REQUESTED（高1 中2 低4）；高-1 guards 新增注入规则误报 20/50（改动前 0/50）且在聊天、渠道入站、上传解析的生产路径生效；报告 docs/engineering/reviews/FIX-M-J3-cross-review.md；由 FIX-M-J3-B 修。",
+          "ts": "2026-12-03T10:58:33.518Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:58:33.346Z",
+      "priority": "P1",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
-      "updated_at": "2026-12-03T07:02:53.831Z"
+      "updated_at": "2026-12-03T10:58:34.800Z"
     },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
@@ -27552,6 +27887,22 @@
       "status": "ready",
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T09:33:40.717Z"
+    },
+    "XR-FIX-M-J5-F": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:32:39.996Z",
+      "deps": [
+        "FIX-M-J5-F"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-F",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T10:32:39.996Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -31095,35 +31446,198 @@
       "worktree": "."
     },
     "TR-000207": {
-      "cmd": "npx vitest run",
-      "cwd": "apps/renderer",
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-cross-review.md && for f in .eng/test-locks/locks-fix-m-i6*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm --filter @platform/growth-ops --filter @platform/core --filter @platform/crm-inquiries exec vitest run\"",
+      "cwd": ".",
       "dirty": true,
-      "duration_ms": 1770,
+      "duration_ms": 13972,
       "exit_code": 0,
-      "git_head": "32203a524ba87214a3b8cb8af94a168e9f5abc23",
+      "git_head": "041f26fca02bf7cfe26424e66e9c77f0a317ec2a",
       "id": "TR-000207",
       "log": "evidence/TR-000207.log",
-      "recorded_at": "2026-12-03T09:56:00.257Z",
+      "recorded_at": "2026-12-03T09:50:33.867Z",
       "result": "pass",
-      "started_at": "2026-12-03T09:55:58.412Z",
-      "suite": "renderer",
-      "task": "C1-BLK2",
+      "started_at": "2026-12-03T09:50:19.835Z",
+      "suite": "xr-fix-m-i6-review",
+      "task": "XR-FIX-M-I6",
       "worktree": "."
     },
     "TR-000208": {
-      "cmd": "npx tsc -p tsconfig.json --noEmit",
-      "cwd": "apps/renderer",
+      "cmd": null,
+      "cwd": ".",
       "dirty": true,
-      "duration_ms": 1506,
+      "duration_ms": 0,
       "exit_code": 0,
-      "git_head": "32203a524ba87214a3b8cb8af94a168e9f5abc23",
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
       "id": "TR-000208",
       "log": "evidence/TR-000208.log",
-      "recorded_at": "2026-12-03T09:56:01.992Z",
+      "recorded_at": "2026-12-03T10:07:03.872Z",
       "result": "pass",
-      "started_at": "2026-12-03T09:56:00.423Z",
-      "suite": "renderer-typecheck",
-      "task": "C1-BLK2",
+      "started_at": "2026-12-03T10:07:03.815Z",
+      "suite": "figma-screenshot-review",
+      "summary": "Figma MCP 写入并截图自查 5 个可编辑 Frame（S01–S04 桌面 1440、MS01 手机 390），组件实例与变量绑定，截图见 docs/engineering/evidence/dsn-seo",
+      "task": "DSN-SEO",
+      "worktree": "."
+    },
+    "TR-000209": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000209",
+      "log": "evidence/TR-000209.log",
+      "recorded_at": "2026-12-03T10:07:04.043Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:03.969Z",
+      "suite": "figma-screenshot-review",
+      "summary": "Figma MCP 写入并截图自查：Site/Trade Details 16 样式、BQ01 报价查看页、RTL01 阿拉伯语产品页、Site/Motion Preset 8 预设；修正 4 类问题；截图见 docs/engineering/evidence/dsn-blk3",
+      "task": "DSN-BLK3",
+      "worktree": "."
+    },
+    "TR-000210": {
+      "cmd": "pnpm --filter @platform/admin exec vitest run",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4357,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000210",
+      "log": "evidence/TR-000210.log",
+      "recorded_at": "2026-12-03T10:07:11.500Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:07.107Z",
+      "suite": "admin",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000211": {
+      "cmd": "pnpm --filter @platform/admin run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1114,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000211",
+      "log": "evidence/TR-000211.log",
+      "recorded_at": "2026-12-03T10:07:12.807Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:11.651Z",
+      "suite": "admin-typecheck",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000212": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000212",
+      "log": "evidence/TR-000212.log",
+      "recorded_at": "2026-12-03T10:07:12.930Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:12.886Z",
+      "suite": "next-start-smoke",
+      "summary": "2026-12-03 apps/admin next build 后 next start 实测（不设 APP_PROFILE，与 main 的 FU-M-J4-BOOT 启动守卫合并后）：NODE_ENV 不设、=staging 时 /login 均 500（instrumentation 拒绝），APP_PROFILE=local 时 200；测试服务器经 buildAppEnv 显式 APP_PROFILE=local 不受影响",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000213": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 62595,
+      "exit_code": 5,
+      "git_head": "479dbc6db7c23aaad6d11a52e5a2564a039587df",
+      "id": "TR-000213",
+      "log": "evidence/TR-000213.log",
+      "recorded_at": "2026-12-03T10:29:09.482Z",
+      "result": "fail",
+      "started_at": "2026-12-03T10:28:06.835Z",
+      "suite": "fix-m-j5-f",
+      "task": "FIX-M-J5-F",
+      "worktree": "."
+    },
+    "TR-000214": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter storefront-worker... run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 14119,
+      "exit_code": 1,
+      "git_head": "479dbc6db7c23aaad6d11a52e5a2564a039587df",
+      "id": "TR-000214",
+      "log": "evidence/TR-000214.log",
+      "recorded_at": "2026-12-03T10:29:23.843Z",
+      "result": "fail",
+      "started_at": "2026-12-03T10:29:09.672Z",
+      "suite": "fix-m-i6-e",
+      "task": "FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000215": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 68768,
+      "exit_code": 0,
+      "git_head": "9166c188ec6c99edff43e813bb2135e16bb36253",
+      "id": "TR-000215",
+      "log": "evidence/TR-000215.log",
+      "recorded_at": "2026-12-03T10:31:20.415Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:30:11.581Z",
+      "suite": "fix-m-j5-f",
+      "task": "FIX-M-J5-F",
+      "worktree": "."
+    },
+    "TR-000216": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter ./apps/storefront-worker run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 61565,
+      "exit_code": 0,
+      "git_head": "9166c188ec6c99edff43e813bb2135e16bb36253",
+      "id": "TR-000216",
+      "log": "evidence/TR-000216.log",
+      "recorded_at": "2026-12-03T10:32:22.245Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:31:20.623Z",
+      "suite": "fix-m-i6-e",
+      "task": "FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000217": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8245,
+      "exit_code": 0,
+      "git_head": "5e6b75be97b22cdb515f60edb84e3df39e5becf4",
+      "id": "TR-000217",
+      "log": "evidence/TR-000217.log",
+      "recorded_at": "2026-12-03T10:52:01.926Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:51:53.628Z",
+      "suite": "xr-fix-frz-09-review",
+      "task": "XR-FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000218": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 15709,
+      "exit_code": 0,
+      "git_head": "832a830bce862df8f041d436cc8718087d4d6f8c",
+      "id": "TR-000218",
+      "log": "evidence/TR-000218.log",
+      "recorded_at": "2026-12-03T10:58:20.948Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:58:05.175Z",
+      "suite": "xr-fix-m-j3-review",
+      "task": "XR-FIX-M-J3",
       "worktree": "."
     }
   }

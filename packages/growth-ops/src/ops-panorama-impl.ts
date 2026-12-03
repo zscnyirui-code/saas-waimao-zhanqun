@@ -510,6 +510,14 @@ export function createOpsGovernancePanoramaPart(opts?: { readonly audit?: AuditS
     },
 
     renderWellKnownSecurityTxt(input): string {
+      // 任一字段含控制字符或行/段分隔符就拒绝：不允许借换行往 security.txt 里注入伪造字段
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: 需要匹配控制字符
+      const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
+      for (const field of [input.securityEmail, input.canonicalUrl, input.expiresIso]) {
+        if (typeof field !== 'string' || CONTROL_RE.test(field)) {
+          throw new AppError('invalid_input', 'security.txt fields must not contain control or line-separator characters')
+        }
+      }
       const email = input.securityEmail.trim()
       const canonical = input.canonicalUrl.trim()
       const expiresMs = Date.parse(input.expiresIso)

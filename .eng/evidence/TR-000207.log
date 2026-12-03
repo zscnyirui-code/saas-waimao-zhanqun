@@ -1,9 +1,40 @@
+{
+  "ok": true,
+  "implementer": "claude.fix-m-i6-residential-agent",
+  "reviewer": "claude.project-thread-0zpn2c",
+  "verdict": "CHANGES_REQUESTED",
+  "problems": []
+}
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/renderer
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/core
+
+
+ Test Files  16 passed (16)
+      Tests  1466 passed (1466)
+   Start at  09:50:21
+   Duration  5.27s (tests 73%, import 13%, transform 13%, worker 1%)
+
+    Isolate  16 workers spawned · ~107ms startup each (spawn + environment, per file)
+             at least ~464ms faster with isolate: false — reuses workers across files instead of one per file
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/crm-inquiries
 
 
  Test Files  6 passed (6)
-      Tests  107 passed (107)
-   Start at  09:55:59
-   Duration  1.15s (import 48%, tests 37%, transform 13%, worker 1%)
+      Tests  121 passed (121)
+   Start at  09:50:27
+   Duration  2.75s (transform 69%, import 24%, tests 6%, worker 1%)
+
+
+ Test Files  16 passed (16)
+      Tests  491 passed (491)
+   Start at  09:50:27
+   Duration  6.20s (tests 63%, transform 18%, import 18%)
+
+    Isolate  16 workers spawned · ~139ms startup each (spawn + environment, per file)
+             at least ~603ms faster with isolate: false — reuses workers across files instead of one per file
 
