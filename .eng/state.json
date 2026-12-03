@@ -3758,7 +3758,7 @@
     "B": 18,
     "BK": 7,
     "CP": 293,
-    "TR": 220
+    "TR": 221
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "13602474041c1719c14b40263a5dfe40892998048e5ab44a418c00ee724d464f",
+  "head": "fae3889f6ed41993c2c8a5fa426f140f20ff56ac6532709e4edfbbefdb7986a1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3768,
+  "seq": 3769,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23137,7 +23137,8 @@
         "XR-FU-M-J4-BOOT"
       ],
       "evidence": [
-        "TR-000220"
+        "TR-000220",
+        "TR-000221"
       ],
       "fps": [],
       "id": "FIX-M-J4-BOOT-B",
@@ -31715,6 +31716,22 @@
       "result": "pass",
       "started_at": "2026-12-03T12:11:42.929Z",
       "suite": "fix-m-j4-boot-b",
+      "task": "FIX-M-J4-BOOT-B",
+      "worktree": "."
+    },
+    "TR-000221": {
+      "cmd": "sh -c \"pnpm --filter @platform/migration-auditor --filter @platform/admin --filter @platform/www --filter @platform/ops --filter @platform/local-server run test && cd apps/admin && env -u NODE_ENV -u APP_PROFILE npx next build\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 9253,
+      "exit_code": 0,
+      "git_head": "4157985fac47d59056b91ae625e4d387142e786c",
+      "id": "TR-000221",
+      "log": "evidence/TR-000221.log",
+      "recorded_at": "2026-12-03T12:16:34.630Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:16:25.335Z",
+      "suite": "fix-m-j4-boot-b-build",
       "task": "FIX-M-J4-BOOT-B",
       "worktree": "."
     }
