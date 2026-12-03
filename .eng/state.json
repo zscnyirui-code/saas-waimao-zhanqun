@@ -6572,7 +6572,7 @@
       }
     }
   },
-  "head": "fd44ab271db19b96cd748afd468f02fdfad662bdf1884b9efeee1028a5ba4bdc",
+  "head": "6a39e21e65481a175f01e056c5dcb97de5555d1b9cc7123776e0e8defb4b46df",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21390,7 +21390,7 @@
     }
   },
   "schema": 1,
-  "seq": 3744,
+  "seq": 3745,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23790,7 +23790,8 @@
     },
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T10:55:57.502Z",
       "deps": [
         "FIX-FRZ-06-B"
@@ -23798,12 +23799,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-FRZ-06-SEEDS",
+      "in_progress_since": "2026-12-03T10:57:37.237Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "其他包的签名键统一按档位取：trade-payments、site-engine、webhooks-and-channels、storage-and-media 在 staging/production 缺密钥时不再退回各自的公开种子，统一经 resolveHmacKeyMaterial（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:55:57.502Z"
+      "updated_at": "2026-12-03T10:57:37.237Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
