@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000248（2026-12-03T00:53:21.687Z）review(XR-M-J5): M-J5 交叉评审 CHANGES_REQUESTED，退回 M-J5，登记 FIX-M-J5
+- 最近检查点：CP-000249（2026-12-03T01:07:50.575Z）review(XR-M-I6): M-I6 交叉评审 CHANGES_REQUESTED，退回 M-I6，登记 FIX-M-I6
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -106,9 +106,9 @@
 | XR-FIX-FRZ-06 | P0 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） |  |
 | XR-FRZ-09 | P0 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） |  |
 | ENG-16 | P1 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | 所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台 |
+| FIX-M-I6 | P1 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试） |  |
 | FIX-M-J3 | P1 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试） |  |
 | FIX-M-J4 | P1 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试） |  |
-| XR-M-I6 | P1 | 交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex） |  |
 | XR-ENG-10 | P2 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过 |
 
 ### 恢复指令

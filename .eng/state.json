@@ -6112,7 +6112,7 @@
       }
     }
   },
-  "head": "cdc61f0a13eb62bebdadda16fb61f11e16a8183d02f267db7b4017370eb989e2",
+  "head": "97e23adfb1845dadc9473f9d8bc2d2af2577e788e3962f83727ea0d5402d4571",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20930,7 @@
     }
   },
   "schema": 1,
-  "seq": 3376,
+  "seq": 3377,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -26018,6 +26018,8 @@
     },
     "XR-M-I6": {
       "attempts": 1,
+      "checkpoint": "CP-000249",
+      "completed_at": "2026-12-03T01:07:50.925Z",
       "created_at": "2026-12-01T22:08:23.663Z",
       "deps": [
         "M-I6"
@@ -26039,9 +26041,9 @@
       ],
       "passed_at": "2026-12-03T01:07:36.280Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-03T01:07:36.392Z"
+      "updated_at": "2026-12-03T01:07:50.925Z"
     },
     "XR-M-J3": {
       "attempts": 1,
