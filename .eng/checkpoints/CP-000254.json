@@ -24,7 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "ENG-18"
+    "ENG-16"
   ],
   "env": {
     "arch": "arm64",
@@ -47,27 +47,15 @@
   },
   "git": {
     "available": true,
-    "base_head": "415fc9aebec38d4c27ecb030b0d85f74df7ba3ec",
-    "branch": "claude/project-thread-yjd87e",
+    "base_head": "53fbf1acdd08460b129606026343d15bd57e47db",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
-      {
-        "path": ".claude/skills/task-continuation/SKILL.md",
-        "status": "M"
-      },
       {
         "path": ".eng/events.jsonl",
         "status": "M"
       },
       {
         "path": ".eng/state.json",
-        "status": "M"
-      },
-      {
-        "path": "AGENTS.md",
-        "status": "M"
-      },
-      {
-        "path": "CLAUDE.md",
         "status": "M"
       },
       {
@@ -87,47 +75,11 @@
         "status": "M"
       },
       {
-        "path": "docs/engineering/ENG-STATE-SPEC.md",
-        "status": "M"
-      },
-      {
-        "path": "docs/engineering/MULTI-MODEL-COLLAB.md",
-        "status": "M"
-      },
-      {
-        "path": "docs/engineering/agents/claude-auto-routine.md",
-        "status": "M"
-      },
-      {
-        "path": "tools/eng/cli.mjs",
-        "status": "M"
-      },
-      {
-        "path": "tools/eng/conductor.mjs",
-        "status": "M"
-      },
-      {
-        "path": "tools/eng/github/cli.mjs",
-        "status": "M"
-      },
-      {
-        "path": "tools/eng/lib/claims.mjs",
-        "status": "M"
-      },
-      {
         "path": ".eng/evidence/TR-000179.log",
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000180.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/test-locks/ENG-18-tests.json",
-        "status": "??"
-      },
-      {
-        "path": "tools/eng/tests/eng18-remote-claims.test.mjs",
+        "path": "infra/deploy/check-deploy-run.mjs",
         "status": "??"
       }
     ],
@@ -141,15 +93,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-yjd87e",
-        "head": "415fc9aebec38d4c27ecb030b0d85f74df7ba3ec",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "53fbf1acdd08460b129606026343d15bd57e47db",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000254",
-  "note": "ENG-18 跨分支领取锁通过（TR-000180），登记 XR-ENG-18",
+  "note": "ENG-16 测试服务器自动部署核对通过（TR-000179），登记 XR-ENG-16",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -164,21 +116,21 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
-      "ENG-16",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
-      "XR-ENG-18",
-      "XR-FIX-M-I6"
+      "XR-ENG-16",
+      "XR-FIX-M-I6",
+      "XR-FIX-M-J3"
     ]
   },
-  "saved_at": "2026-12-03T07:34:15.246Z",
+  "saved_at": "2026-12-03T07:13:05.469Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "19bdfac2-9bbb-5d7a-863d-2f32add5e0e0",
-  "sha256": "a2a0ebbf00302b1ef9a50494a079a4b34fce42b831050cf69807fa0c3a5bcf1e",
-  "task": "ENG-18",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "48147887b599d68b34d24d0e0af2f348d3ee3578f47970d49a0df76612548955",
+  "task": null,
   "tasks": {
     "blocked": [
       {
@@ -228,7 +180,7 @@
       "in_progress": 1,
       "passed": 14,
       "pending": 61,
-      "ready": 17
+      "ready": 16
     },
     "in_progress": [
       {
@@ -244,11 +196,11 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
-      "ENG-16",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
-      "XR-ENG-18",
-      "XR-FIX-M-I6"
+      "XR-ENG-16",
+      "XR-FIX-M-I6",
+      "XR-FIX-M-J3"
     ]
   },
   "tests": {
@@ -280,16 +232,10 @@
     ],
     "last": [
       {
-        "id": "TR-000180",
-        "result": "pass",
-        "suite": "eng18-remote-claims",
-        "task": "ENG-18"
-      },
-      {
         "id": "TR-000179",
         "result": "pass",
-        "suite": "eng18-remote-claims",
-        "task": "ENG-18"
+        "suite": "deploy-run",
+        "task": "ENG-16"
       },
       {
         "id": "TR-000178",
@@ -337,6 +283,12 @@
         "id": "TR-000171",
         "result": "pass",
         "suite": "adapters",
+        "task": "FIX-M-I6-B"
+      },
+      {
+        "id": "TR-000170",
+        "result": "pass",
+        "suite": "storage-and-media",
         "task": "FIX-M-I6-B"
       }
     ]
