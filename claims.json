@@ -88,7 +88,7 @@
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:17:22.383Z",
-      "heartbeat_at": "2026-12-03T09:53:52.057Z",
+      "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
     },
     "DSN-BLK": {
@@ -98,7 +98,7 @@
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:17:24.519Z",
-      "heartbeat_at": "2026-12-03T09:53:52.057Z",
+      "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
     },
     "XR-FIX-FRZ-06": {
@@ -158,7 +158,7 @@
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:52:35.872Z",
-      "heartbeat_at": "2026-12-03T10:06:58.070Z",
+      "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
     },
     "XR-ENG-19": {
@@ -278,7 +278,7 @@
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
       "claimed_at": "2026-12-03T09:15:21.434Z",
-      "heartbeat_at": "2026-12-03T10:07:00.792Z",
+      "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
     },
     "FIX-FRZ-09": {
@@ -288,7 +288,7 @@
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
       "claimed_at": "2026-12-03T09:19:40.292Z",
-      "heartbeat_at": "2026-12-03T10:07:04.707Z",
+      "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
     },
     "FIX-M-I6-DNS-B": {
@@ -368,7 +368,7 @@
       "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
       "actor": "claude",
       "claimed_at": "2026-12-03T10:23:46.866Z",
-      "heartbeat_at": "2026-12-03T10:23:46.866Z",
+      "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
     }
   }
