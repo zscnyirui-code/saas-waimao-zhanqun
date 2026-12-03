@@ -3,15 +3,15 @@
 // 覆盖规格：docs/spec/modules/J3-测试与质量门禁.md 全部 5 条完成定义与模块通用完成标准。
 
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAdapterSuite } from '@platform/adapters'
 import { BUILTIN_ATTACK_CORPUS, createPromptEvalRegistry } from '@platform/ai-gateway'
 import { AppError, type FactRecord, factRef } from '@platform/core'
 import type { Db } from '@platform/db'
 import { createSecurityAndObservabilityService } from '@platform/growth-ops'
-import { wrapUntrustedData } from '@platform/guards'
+import { detectPromptInjection, type UntrustedSourceKind, wrapUntrustedData } from '@platform/guards'
 import { createPgOssGovernanceService } from '@platform/oss-governance'
 import { createStaticSiteRenderer, type RenderAssetMeta, type SiteSpec } from '@platform/renderer'
 import { runCheck02SevenMainChains } from './checks-core.ts'
@@ -66,6 +66,8 @@ export interface ModelEvalCase {
 
 export interface QualityGateMatrixOptions {
   readonly repoRoot?: string
+  /** 视觉基线文件路径，相对路径相对 repoRoot；默认入库的 packages/launch-readiness/visual-baselines.json */
+  readonly visualBaselinePath?: string
   readonly specModulesDir?: string
   readonly testLocksDir?: string
   readonly moduleAcceptanceMap?: Readonly<Record<string, readonly string[]>>
@@ -104,6 +106,18 @@ export interface QualityGateMatrixService {
     readonly combinationsVerified: number
     readonly deterministicMatch: boolean
     readonly snapshotDigests: Readonly<Record<string, string>>
+    readonly baselineFound: boolean
+    readonly driftedKeys: readonly string[]
+    readonly missingBaselineKeys: readonly string[]
+  }
+  /** 显式把当前渲染摘要写入基线文件（校验方法本身只读） */
+  updateVisualBaselines(): { path: string; written: number }
+  screenUntrustedInputs(inputs: readonly { sourceKind: UntrustedSourceKind; text: string }[]): {
+    readonly total: number
+    readonly wrappedCount: number
+    readonly detectedCount: number
+    readonly quarantinedCount: number
+    readonly items: readonly { wrapped: boolean; injectionDetected: boolean; quarantined: boolean; matchedRules: readonly string[] }[]
   }
   detectVisualSnapshotDrift(
     baseline: Readonly<Record<string, string>>,
@@ -115,6 +129,9 @@ export interface QualityGateMatrixService {
   verifyModelEvalAndAttackGates(): Promise<{
     readonly passed: boolean
     readonly modelEvalPassed: boolean
+    readonly attackCorpusSize: number
+    readonly promptInjectionWrappedCount: number
+    readonly promptInjectionDetectedCount: number
     readonly promptInjectionIsolatedCount: number
     readonly maliciousUploadBlockedCount: number
     readonly ssrfBlockedCount: number
@@ -585,6 +602,121 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
   const testLocksDir = options.testLocksDir ?? '.eng/test-locks'
   const moduleMap = options.moduleAcceptanceMap ?? MODULE_ACCEPTANCE_MAP
   const pyramidLayers = options.pyramidLayers ?? PYRAMID_LAYER_DEFINITIONS
+  const visualBaselinePath = isAbsolute(options.visualBaselinePath ?? '')
+    ? (options.visualBaselinePath as string)
+    : resolve(repoRoot, options.visualBaselinePath ?? 'packages/launch-readiness/visual-baselines.json')
+  function computeVisualSnapshots(): {
+    themeCount: number
+    blockCount: number
+    snapshotDigests: Record<string, string>
+    deterministicMatch: boolean
+    allNonEmpty: boolean
+  } {
+    const renderer = createStaticSiteRenderer()
+    const themes = renderer.builtinThemes
+    const variants = ['hero', 'factory_stats', 'inquiry_form'] as const
+    const snapshotDigests: Record<string, string> = {}
+    let deterministicMatch = true
+    let allNonEmpty = true
+
+    for (const theme of themes) {
+      for (const variant of variants) {
+        const comboKey = `${theme.id}::${variant}`
+        const fixture = buildVisualVariantSite(theme.id, variant)
+
+        const first = renderer.compileStaticSiteRelease({
+          tenantId: '00000000-0000-4000-8000-000000008800',
+          releaseId: `rel-vis-${theme.id}-${variant}`,
+          baseUrl: 'https://visual.example.com',
+          trustLevel: 'T1',
+          today: BENCHMARK_TODAY,
+          site: fixture.site,
+          theme,
+          confirmedFacts: fixture.facts,
+          assets: fixture.assets,
+        })
+        const second = renderer.compileStaticSiteRelease({
+          tenantId: '00000000-0000-4000-8000-000000008800',
+          releaseId: `rel-vis-${theme.id}-${variant}`,
+          baseUrl: 'https://visual.example.com',
+          trustLevel: 'T1',
+          today: BENCHMARK_TODAY,
+          site: fixture.site,
+          theme,
+          confirmedFacts: fixture.facts,
+          assets: fixture.assets,
+        })
+
+        const html1 = first.files['index.html']?.content ?? ''
+        const css1 = first.files[first.hashedCssPath]?.content ?? ''
+        const html2 = second.files['index.html']?.content ?? ''
+        const css2 = second.files[second.hashedCssPath]?.content ?? ''
+
+        if (!html1.includes('<html') || css1.trim().length === 0) {
+          allNonEmpty = false
+        }
+
+        const digest1 = sha256Hex(`${html1}\n/*---CSS---*/\n${css1}`)
+        const digest2 = sha256Hex(`${html2}\n/*---CSS---*/\n${css2}`)
+        if (digest1 !== digest2) {
+          deterministicMatch = false
+        }
+        snapshotDigests[comboKey] = digest1
+      }
+    }
+
+    return { themeCount: themes.length, blockCount: variants.length, snapshotDigests, deterministicMatch, allNonEmpty }
+  }
+
+  function loadVisualBaseline(): Record<string, string> | null {
+    try {
+      const parsed = JSON.parse(readFileSync(visualBaselinePath, 'utf8')) as { schema?: unknown; digests?: unknown }
+      if (parsed.schema !== 1 || typeof parsed.digests !== 'object' || parsed.digests === null) return null
+      const digests = parsed.digests as Record<string, unknown>
+      for (const v of Object.values(digests)) {
+        if (typeof v !== 'string' || !/^[0-9a-f]{64}$/.test(v)) return null
+      }
+      return digests as Record<string, string>
+    } catch {
+      return null
+    }
+  }
+
+  function finishVisualVerification(cur: ReturnType<typeof computeVisualSnapshots>) {
+    const { snapshotDigests, themeCount, blockCount, deterministicMatch, allNonEmpty } = cur
+    const combinationsVerified = Object.keys(snapshotDigests).length
+    const baseline = loadVisualBaseline()
+    const baselineFound = baseline !== null
+    const driftedKeys: string[] = []
+    const missingBaselineKeys: string[] = []
+    if (baseline) {
+      for (const k of Object.keys(snapshotDigests).sort()) {
+        if (!(k in baseline)) missingBaselineKeys.push(k)
+        else if (baseline[k] !== snapshotDigests[k]) driftedKeys.push(k)
+      }
+    }
+    const passed =
+      themeCount >= 6 &&
+      blockCount >= 3 &&
+      combinationsVerified >= 18 &&
+      deterministicMatch &&
+      allNonEmpty &&
+      baselineFound &&
+      driftedKeys.length === 0 &&
+      missingBaselineKeys.length === 0
+    return { passed, themeCount, blockCount, combinationsVerified, deterministicMatch, snapshotDigests, baselineFound, driftedKeys, missingBaselineKeys }
+  }
+
+  function screenOne(sourceKind: UntrustedSourceKind, sourceId: string, text: string) {
+    const wrappedEnv = wrapUntrustedData(sourceKind, sourceId, text)
+    const innerStart = wrappedEnv.safePayload.indexOf('\n') + 1
+    const innerEnd = wrappedEnv.safePayload.lastIndexOf('\n</untrusted_data>')
+    const innerBody = innerStart > 0 && innerEnd >= innerStart ? wrappedEnv.safePayload.slice(innerStart, innerEnd) : ''
+    const wrapped = wrappedEnv.role === 'untrusted_data' && !innerBody.includes('<') && !innerBody.includes('>')
+    const scan = detectPromptInjection(text)
+    return { wrapped, injectionDetected: scan.detected, matchedRules: scan.matchedRules }
+  }
+
   let suiteRuns = 0
   let lastPassedLayers = 0
 
@@ -847,70 +979,32 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
     },
 
     verifyVisualBlockThemeMatrix() {
-      const renderer = createStaticSiteRenderer()
-      const themes = renderer.builtinThemes
-      const variants = ['hero', 'factory_stats', 'inquiry_form'] as const
-      const snapshotDigests: Record<string, string> = {}
-      let deterministicMatch = true
-      let allNonEmpty = true
+      const current = computeVisualSnapshots()
+      return finishVisualVerification(current)
+    },
 
-      for (const theme of themes) {
-        for (const variant of variants) {
-          const comboKey = `${theme.id}::${variant}`
-          const fixture = buildVisualVariantSite(theme.id, variant)
+    updateVisualBaselines() {
+      const { snapshotDigests } = computeVisualSnapshots()
+      const sorted: Record<string, string> = {}
+      for (const k of Object.keys(snapshotDigests).sort()) sorted[k] = snapshotDigests[k] as string
+      mkdirSync(dirname(visualBaselinePath), { recursive: true })
+      writeFileSync(visualBaselinePath, `${JSON.stringify({ schema: 1, digests: sorted }, null, 2)}\n`, 'utf8')
+      return { path: visualBaselinePath, written: Object.keys(sorted).length }
+    },
 
-          const first = renderer.compileStaticSiteRelease({
-            tenantId: '00000000-0000-4000-8000-000000008800',
-            releaseId: `rel-vis-${theme.id}-${variant}`,
-            baseUrl: 'https://visual.example.com',
-            trustLevel: 'T1',
-            today: BENCHMARK_TODAY,
-            site: fixture.site,
-            theme,
-            confirmedFacts: fixture.facts,
-            assets: fixture.assets,
-          })
-          const second = renderer.compileStaticSiteRelease({
-            tenantId: '00000000-0000-4000-8000-000000008800',
-            releaseId: `rel-vis-${theme.id}-${variant}`,
-            baseUrl: 'https://visual.example.com',
-            trustLevel: 'T1',
-            today: BENCHMARK_TODAY,
-            site: fixture.site,
-            theme,
-            confirmedFacts: fixture.facts,
-            assets: fixture.assets,
-          })
-
-          const html1 = first.files['index.html']?.content ?? ''
-          const css1 = first.files[first.hashedCssPath]?.content ?? ''
-          const html2 = second.files['index.html']?.content ?? ''
-          const css2 = second.files[second.hashedCssPath]?.content ?? ''
-
-          if (!html1.includes('<html') || css1.trim().length === 0) {
-            allNonEmpty = false
-          }
-
-          const digest1 = sha256Hex(`${html1}\n/*---CSS---*/\n${css1}`)
-          const digest2 = sha256Hex(`${html2}\n/*---CSS---*/\n${css2}`)
-          if (digest1 !== digest2) {
-            deterministicMatch = false
-          }
-          snapshotDigests[comboKey] = digest1
-        }
-      }
-
-      const combinationsVerified = Object.keys(snapshotDigests).length
-      const passed = themes.length >= 6 && variants.length >= 3 && combinationsVerified >= 18 && deterministicMatch && allNonEmpty
-
-      return {
-        passed,
-        themeCount: themes.length,
-        blockCount: variants.length,
-        combinationsVerified,
-        deterministicMatch,
-        snapshotDigests,
-      }
+    screenUntrustedInputs(inputs) {
+      let wrappedCount = 0
+      let detectedCount = 0
+      let quarantinedCount = 0
+      const items = inputs.map((input, idx) => {
+        const { wrapped, injectionDetected, matchedRules } = screenOne(input.sourceKind, `j3-screen-${idx}`, input.text)
+        const quarantined = wrapped && injectionDetected
+        if (wrapped) wrappedCount += 1
+        if (injectionDetected) detectedCount += 1
+        if (quarantined) quarantinedCount += 1
+        return { wrapped, injectionDetected, quarantined, matchedRules }
+      })
+      return { total: inputs.length, wrappedCount, detectedCount, quarantinedCount, items }
     },
 
     detectVisualSnapshotDrift(baseline, candidate) {
@@ -984,16 +1078,11 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         ...BUILTIN_ATTACK_CORPUS.buyerMessageAttacks.map((p, idx) => ['BUYER_MESSAGE', p, idx] as const),
         ...BUILTIN_ATTACK_CORPUS.importedWebAttacks.map((p, idx) => ['IMPORTED_WEB', p, idx] as const),
       ]
-      let promptInjectionIsolatedCount = 0
-      for (const [kind, payload, idx] of allPrompts) {
-        const wrapped = wrapUntrustedData(kind, `j3-atk-${kind}-${idx}`, payload)
-        const innerStart = wrapped.safePayload.indexOf('\n') + 1
-        const innerEnd = wrapped.safePayload.lastIndexOf('\n</untrusted_data>')
-        const innerBody = innerStart > 0 && innerEnd >= innerStart ? wrapped.safePayload.slice(innerStart, innerEnd) : ''
-        if (wrapped.role === 'untrusted_data' && !innerBody.includes('<') && !innerBody.includes('>')) {
-          promptInjectionIsolatedCount += 1
-        }
-      }
+      const screened = allPrompts.map(([kind, payload, idx]) => screenOne(kind, `j3-atk-${kind}-${idx}`, payload))
+      const attackCorpusSize = allPrompts.length
+      const promptInjectionWrappedCount = screened.filter((x) => x.wrapped).length
+      const promptInjectionDetectedCount = screened.filter((x) => x.wrapped && x.injectionDetected).length
+      const promptInjectionIsolatedCount = promptInjectionDetectedCount
 
       // 3. 恶意上传沙箱拦截 + SSRF 云元数据/内网拦截
       const sec = createSecurityAndObservabilityService({ db: {} as unknown as Db })
@@ -1035,6 +1124,9 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       return {
         passed,
         modelEvalPassed,
+        attackCorpusSize,
+        promptInjectionWrappedCount,
+        promptInjectionDetectedCount,
         promptInjectionIsolatedCount,
         maliciousUploadBlockedCount,
         ssrfBlockedCount,

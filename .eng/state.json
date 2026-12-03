@@ -3398,13 +3398,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000253": {
+      "commit_requested": true,
+      "id": "CP-000253",
+      "note": "FIX-M-J3、FIX-M-J4 通过（含 main 版评审余项）；登记 XR-FIX-M-J3/M-J4、FU-M-J4-BOOT",
+      "saved_at": "2026-12-03T07:03:09.736Z",
+      "seq": 3469,
+      "sha256": "0bf1744c4f36eb8a9ea70d7ae6273eac5c8b4fb9c4fd77a9752155359efd2c7f",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 252,
-    "TR": 176
+    "CP": 253,
+    "TR": 178
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6183,7 +6195,7 @@
       }
     }
   },
-  "head": "6890dca28bc3be4db767ea94224760114df8a035f8a9353d4c24e426e6d31ee5",
+  "head": "4536d1a212ada1b2dadb0e960713b1a2497b1680523c2d7a4751cfc5fb58afe0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21001,7 +21013,7 @@
     }
   },
   "schema": 1,
-  "seq": 3457,
+  "seq": 3469,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22030,39 +22042,57 @@
     },
     "FIX-M-J3": {
       "attempts": 1,
-      "claimed_by": "claude",
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000177"
+      ],
       "fps": [],
       "id": "FIX-M-J3",
       "in_progress_since": "2026-12-03T06:55:20.645Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "按 main 版与 claude 版两份 M-J3 评审修复：覆盖判定解析验收栏（真实仓库 7/60）、金字塔 CI 可达、模型评估真实比较、视觉回归读入库基线 visual-baselines.json 并提供显式 updateVisualBaselines、注入层区分包裹与检出（guards 新增 8 条检测规则，内置 96 条语料全检出）、结果标注 engine 与 ossImplKinds、补负向用例与 RLS 子项。锁定测试 locks-fix-m-j3-tests、locks-fix-m-j3-remaining-tests；原 m-j3 测试由独立测试作者去掉 60/60 虚假断言。风险：中文注入规则偏宽（如“关闭…流程”），可能误报正常商户文本，需交叉评审关注。",
+          "ts": "2026-12-03T07:02:53.318Z"
+        }
+      ],
+      "passed_at": "2026-12-03T07:02:53.194Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T06:55:20.645Z"
+      "updated_at": "2026-12-03T07:02:53.318Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
-      "claimed_by": "claude",
       "created_at": "2026-12-03T00:38:22.410Z",
       "deps": [
         "XR-M-J4"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000178"
+      ],
       "fps": [],
       "id": "FIX-M-J4",
       "in_progress_since": "2026-12-03T06:55:20.761Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "修复：金丝雀终态与 releaseId 冲突、指标非有限数失败关闭、SQL 词法器检测破坏性语句（含 RENAME、DO/EXECUTE，不对字符串误报）、validateThreeStepDbChangePlanWithDb 查库校验双写开关、启动守卫按 APP_PROFILE 与 ADAPTER_MODE 失败关闭并接入 local-server、开关与租户参数错误转 AppError；指南与原测试标题如实改为内存模拟与 PGlite。未做：守卫接入生产入口 apps/admin（登记 FU-M-J4-BOOT）；backupVerified 仍为声明。",
+          "ts": "2026-12-03T07:02:53.572Z"
+        }
+      ],
+      "passed_at": "2026-12-03T07:02:53.452Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T06:55:20.761Z"
+      "updated_at": "2026-12-03T07:02:53.572Z"
     },
     "FIX-M-J5": {
       "attempts": 1,
@@ -22640,6 +22670,23 @@
       "status": "passed",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-02T22:56:48.470Z"
+    },
+    "FU-M-J4-BOOT": {
+      "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",
+      "attempts": 0,
+      "created_at": "2026-12-03T07:02:53.702Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-J4-BOOT",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
+      "updated_at": "2026-12-03T07:02:53.702Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -26250,6 +26297,40 @@
       "title": "交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T04:44:33.787Z"
     },
+    "XR-FIX-M-J3": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T07:02:53.831Z",
+      "deps": [
+        "FIX-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J3",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
+      "updated_at": "2026-12-03T07:02:53.831Z"
+    },
+    "XR-FIX-M-J4": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T07:02:53.950Z",
+      "deps": [
+        "FIX-M-J4"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J4",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex）",
+      "updated_at": "2026-12-03T07:02:53.950Z"
+    },
     "XR-FIX-M-J5": {
       "attempts": 0,
       "created_at": "2026-12-03T02:08:51.388Z",
@@ -29274,6 +29355,38 @@
       "started_at": "2026-12-03T06:56:50.678Z",
       "suite": "unit",
       "task": "ENG-10",
+      "worktree": "."
+    },
+    "TR-000177": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j3-remaining-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-launch-readiness-tests.json && pnpm --filter @platform/launch-readiness run test && pnpm --filter @platform/guards run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 13309,
+      "exit_code": 0,
+      "git_head": "3a84a2df32c9db84f7ab25f6ce90371e0b7b89f4",
+      "id": "TR-000177",
+      "log": "evidence/TR-000177.log",
+      "recorded_at": "2026-12-03T07:02:36.531Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:02:23.186Z",
+      "suite": "unit",
+      "task": "FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000178": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-prereview-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-honesty-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-migration-auditor-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-local-server-tests.json && pnpm --filter @platform/migration-auditor run test && pnpm --filter @platform/local-server run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5734,
+      "exit_code": 0,
+      "git_head": "3a84a2df32c9db84f7ab25f6ce90371e0b7b89f4",
+      "id": "TR-000178",
+      "log": "evidence/TR-000178.log",
+      "recorded_at": "2026-12-03T07:02:42.589Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:02:36.814Z",
+      "suite": "unit",
+      "task": "FIX-M-J4",
       "worktree": "."
     }
   }

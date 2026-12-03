@@ -9,11 +9,12 @@
 |---|---|
 | 等待依赖 | 61 |
 | 就绪 | 16 |
-| 外部阻塞 | 7 |
-| 已通过 | 9 |
+| 进行中 | 1 |
+| 外部阻塞 | 8 |
+| 已通过 | 13 |
 | 已完成 | 66 |
 
-需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 129。
+需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
 ### 最近的检查点
 
@@ -34,14 +35,14 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000178 | 2026-12-03T07:02:42.589Z | FIX-M-J4 | unit | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-prereview-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-honesty-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-migration-auditor-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-local-server-tests.json && pnpm --filter @platform/migration-auditor run test && pnpm --filter @platform/local-server run test" |
+| TR-000177 | 2026-12-03T07:02:36.531Z | FIX-M-J3 | unit | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j3-remaining-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-launch-readiness-tests.json && pnpm --filter @platform/launch-readiness run test && pnpm --filter @platform/guards run test" |
+| TR-000176 | 2026-12-03T06:56:54.319Z | ENG-10 | unit | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng10-tests.json && node --test tools/eng/tests/fix-eng10-token-drift.test.mjs && node tools/eng/cli.mjs figma show" |
+| TR-000175 | 2026-12-03T06:56:50.547Z | FIX-ENG-10 | unit | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng10-tests.json && node --test tools/eng/tests/fix-eng10-token-drift.test.mjs" |
+| TR-000174 | 2026-12-03T06:56:28.669Z | XR-ENG-10 | review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-10-cross-review.md" |
+| TR-000173 | 2026-12-03T06:56:28.335Z | XR-FRZ-07 | review | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-frz07-tests.json && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FRZ-07-cross-review.md" |
 | TR-000172 | 2026-12-03T04:43:56.707Z | FIX-M-I6-B | parser | pass | pnpm --filter @platform/parser run test |
 | TR-000171 | 2026-12-03T04:43:54.966Z | FIX-M-I6-B | adapters | pass | pnpm --filter @platform/adapters run test |
 | TR-000170 | 2026-12-03T04:43:52.772Z | FIX-M-I6-B | storage-and-media | pass | pnpm --filter @platform/storage-and-media run test |
 | TR-000169 | 2026-12-03T04:43:50.736Z | FIX-M-I6-B | crm-inquiries | pass | pnpm --filter @platform/crm-inquiries run test |
-| TR-000168 | 2026-12-03T04:43:48.467Z | FIX-M-I6-B | growth-ops | pass | pnpm --filter @platform/growth-ops run test |
-| TR-000167 | 2026-12-03T04:43:42.858Z | FIX-M-I6-B | core | pass | pnpm --filter @platform/core run test |
-| TR-000166 | 2026-12-03T03:18:03.494Z | FIX-M-I6 | parser | pass | pnpm --filter @platform/parser run test |
-| TR-000165 | 2026-12-03T03:18:01.879Z | FIX-M-I6 | adapters | pass | pnpm --filter @platform/adapters run test |
-| TR-000164 | 2026-12-03T03:18:00.112Z | FIX-M-I6 | crm-inquiries | pass | pnpm --filter @platform/crm-inquiries run test |
-| TR-000163 | 2026-12-03T03:17:58.307Z | FIX-M-I6 | storage-and-media | pass | pnpm --filter @platform/storage-and-media run test |
 <!-- eng:auto:end -->
