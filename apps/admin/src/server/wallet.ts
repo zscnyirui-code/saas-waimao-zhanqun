@@ -3,7 +3,7 @@
 // 余额闸、流水编号、不透支、充值只能 PENDING、退款只能 REQUESTED、补偿不可退这些硬规则在数据库触发器与策略里（0150～0152），这里不绕开。
 import { AppError, accessOf, currencyExponent, type Permission, parseDecimal, safeInt, WALLET_CURRENCIES, type WalletCurrency } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { type AdminSessionLike, asMember, assertUuid, type CurrentMember, loadMember } from './member'
+import { type AdminSessionLike, asMember as asMemberRaw, assertUuid, type CurrentMember, loadMember } from './member'
 
 export { WALLET_CURRENCIES }
 export const LEDGER_KINDS = ['TOPUP', 'COMPENSATION', 'ADJUSTMENT', 'REFUND', 'USAGE'] as const
@@ -20,6 +20,16 @@ export const BUDGET_SLOTS = [
 const MICROS = 1_000_000
 const MAX_SETTING_MAJOR = 10_000_000
 const MAX_PENDING_TRANSFERS = 5
+
+/** 驱动对超出 JS 安全整数的 int8 抛 RangeError（packages/db/src/driver.ts）；钱包金额读到这种值时统一报 internal，不返回失真的数字 */
+async function asMember<T>(db: Db, session: AdminSessionLike, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  try {
+    return await asMemberRaw(db, session, fn)
+  } catch (e) {
+    if (e instanceof RangeError) throw new AppError('internal', `amount out of the safe integer range: ${e.message}`)
+    throw e
+  }
+}
 
 // ---------------------------------------------------------------- 权限
 
