@@ -3327,13 +3327,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000249": {
+      "commit_requested": true,
+      "id": "CP-000249",
+      "note": "review(XR-M-I6): M-I6 交叉评审 CHANGES_REQUESTED，退回 M-I6，登记 FIX-M-I6",
+      "saved_at": "2026-12-03T01:07:50.575Z",
+      "seq": 3376,
+      "sha256": "1b6dcd2ceb51c632feab43ca9082a4631ade9ef332782949efbe8732f6f5dd47",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 248,
-    "TR": 158
+    "CP": 249,
+    "TR": 159
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6100,7 +6112,7 @@
       }
     }
   },
-  "head": "ffcccbc3f0a6642f5d7ab1f060b745b51137ce77b9436a30171b0fb36b6114f8",
+  "head": "cdc61f0a13eb62bebdadda16fb61f11e16a8183d02f267db7b4017370eb989e2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20918,7 +20930,7 @@
     }
   },
   "schema": 1,
-  "seq": 3368,
+  "seq": 3376,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21779,6 +21791,22 @@
       "status": "passed",
       "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T00:04:28.003Z"
+    },
+    "FIX-M-I6": {
+      "attempts": 0,
+      "created_at": "2026-12-03T01:07:35.743Z",
+      "deps": [
+        "XR-M-I6"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-I6",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T01:07:36.280Z"
     },
     "FIX-M-J3": {
       "attempts": 0,
@@ -24487,7 +24515,7 @@
     },
     "M-I6": {
       "accept": "docs/spec/modules/ 里 I6 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-25T18:37:05.464Z",
       "deps": [
         "FRZ-04",
@@ -24511,9 +24539,9 @@
         "I6-11"
       ],
       "id": "M-I6",
-      "in_progress_since": "2026-12-01T22:06:32.713Z",
+      "in_progress_since": "2026-12-03T01:07:35.897Z",
       "kind": "module",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "line": 13,
       "module": "I6",
       "notes": [
@@ -24528,11 +24556,11 @@
           "ts": "2026-11-28T05:47:21.810Z"
         }
       ],
-      "passed_at": "2026-12-01T22:08:23.569Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-I6 修完交叉评审发现后再回到 passed",
       "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）",
-      "updated_at": "2026-12-01T22:08:23.569Z"
+      "updated_at": "2026-12-03T01:07:36.029Z"
     },
     "M-I7": {
       "accept": "docs/spec/modules/ 里 I7 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -25990,21 +26018,30 @@
     },
     "XR-M-I6": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-01T22:08:23.663Z",
       "deps": [
         "M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000159"
+      ],
       "fps": [],
       "id": "XR-M-I6",
       "in_progress_since": "2026-12-03T01:03:18.735Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成：CHANGES_REQUESTED（中5 低2），报告 docs/engineering/reviews/M-I6-cross-review.md，探针 docs/engineering/reviews/m-i6/repro.test.ts（PGlite，未在真库验证）；M-I6 退回为阻塞，修复任务 FIX-M-I6。",
+          "ts": "2026-12-03T01:07:36.392Z"
+        }
+      ],
+      "passed_at": "2026-12-03T01:07:36.280Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "交叉评审 M-I6 可观测性、演练账本真库与安全工程（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-03T01:03:18.735Z"
+      "updated_at": "2026-12-03T01:07:36.392Z"
     },
     "XR-M-J3": {
       "attempts": 1,
@@ -28583,6 +28620,22 @@
       "started_at": "2026-12-03T00:53:01.048Z",
       "suite": "xr-m-j5-review",
       "task": "XR-M-J5",
+      "worktree": "."
+    },
+    "TR-000159": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-I6-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-i6-tests.json && pnpm --filter @platform/growth-ops run test && cd packages/growth-ops && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-i6\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3824,
+      "exit_code": 0,
+      "git_head": "393b9b9c54bbdebce13e6963ca8db73e37bd4107",
+      "id": "TR-000159",
+      "log": "evidence/TR-000159.log",
+      "recorded_at": "2026-12-03T01:07:35.615Z",
+      "result": "pass",
+      "started_at": "2026-12-03T01:07:31.753Z",
+      "suite": "xr-m-i6-review",
+      "task": "XR-M-I6",
       "worktree": "."
     }
   }
