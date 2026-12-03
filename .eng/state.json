@@ -6124,7 +6124,7 @@
       }
     }
   },
-  "head": "497b8a25a686645b254af2514b83517c363947a761a4b2c82f969789ae0258b5",
+  "head": "4338b0998ef77b3d1522871bcff7bcaade1b15f7d28d95625f66742fb6ca1e51",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20942,7 +20942,7 @@
     }
   },
   "schema": 1,
-  "seq": 3396,
+  "seq": 3397,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21848,12 +21848,17 @@
           "actor": "claude",
           "text": "第二轮复核补充：未注入解析器时 pinnedIps 为空数组，发送器实现须规定空数组即拒绝投递；发送器第 1 参数仍是原始 endpointUrl（已锁定测试要求），发送器应只用第 4 参数的 href；growth-ops assertSafePublicWebhookOrFetchUrl 只返回 verifiedIps，缺固定 IP 的 fetch；无 BOM 的 UTF-16 SVG；JWT 在截断点被切开后部分载荷残留。",
           "ts": "2026-12-03T03:03:54.976Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第三轮复核补充：预算或单串截断恰在 URL userinfo 的 @ 之前时，口令前缀残留（应先在略长窗口内脱敏再截断，或遮蔽截断点前未闭合的 scheme://…: 片段）。",
+          "ts": "2026-12-03T03:13:15.218Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角",
-      "updated_at": "2026-12-03T03:03:54.976Z"
+      "updated_at": "2026-12-03T03:13:15.218Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 0,
