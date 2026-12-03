@@ -6207,7 +6207,7 @@
       }
     }
   },
-  "head": "d8da3a5b45707f40fb7bb0179146af20f512231471eb41f02fdd297f27349c7e",
+  "head": "dbd143db502098e3097fe295bbe51922c78841311e3fe84f904c15fde1d99037",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21025,7 +21025,7 @@
     }
   },
   "schema": 1,
-  "seq": 3476,
+  "seq": 3478,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22031,7 +22031,8 @@
       "updated_at": "2026-12-03T04:44:33.787Z"
     },
     "FIX-M-I6-C": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T04:44:25.986Z",
       "deps": [
         "FIX-M-I6-B"
@@ -22039,12 +22040,19 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6-C",
+      "in_progress_since": "2026-12-03T07:23:23.436Z",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "认领范围：growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测。第一项（Webhook 默认 DNS 复核）由 PR #34 的 FIX-M-I6-DNS 处理，本任务不做。",
+          "ts": "2026-12-03T07:23:23.559Z"
+        }
+      ],
       "priority": "P3",
-      "status": "ready",
+      "status": "in_progress",
       "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测",
-      "updated_at": "2026-12-03T04:44:33.787Z"
+      "updated_at": "2026-12-03T07:23:23.559Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 0,
