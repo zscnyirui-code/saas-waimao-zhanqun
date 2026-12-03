@@ -13,19 +13,42 @@
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-C 编辑器整站样式、AI 一句话修改（沙盒）与中文界面</h3>
       <p><strong>为什么：</strong>决策 6 的“拖拽加 AI 改站”；商户能一处改全站颜色字体，也能用一句话改页面且改不坏事实。</p>
       <p><strong>做了什么：</strong>整站样式面板：品牌色等四色与标题、正文字体，带对比度提示，预览实时反映，覆盖项只在本次会话。AI 一句话修改：本机用确定性沙盒提议器，不是真实模型；所有提案都在服务端审查，限定可改路径，禁止整块替换和复制，逐条检查规模，必需区块、事实绑定和带事实的区块都不能动，并列出将删除的区块；支持应用、撤销、放弃。Puck 界面用中文字典。</p>
-      <p><strong>证据：</strong>TR-000216（admin 416 条、i18n 19 条、typecheck）。<strong>未验证</strong>：未在真库验证；没有接真实模型（C3-PUCK-D）；sitespec 补丁的规模问题登记为 FU-SITESPEC-PATCH-SIZE；待 XR-C3-PUCK-C。</p>
+      <p><strong>证据：</strong>TR-000219（admin 416 条、i18n 19 条、typecheck）。<strong>未验证</strong>：未在真库验证；没有接真实模型（C3-PUCK-D）；sitespec 补丁的规模问题登记为 FU-SITESPEC-PATCH-SIZE；待 XR-C3-PUCK-C。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-B 编辑器页面草稿入库与事实绑定</h3>
       <p><strong>为什么：</strong>第一刀编辑器改动不入库；要让商户改的页面真的存下来，且事实字段只能引用账本里确认过的事实。</p>
       <p><strong>做了什么：</strong>后台按会话租户读写首页草稿（<code>page.draft_data</code>、每次保存一行 <code>page_version</code>），版本号乐观并发，冲突时提示而不覆盖；事实绑定与展示值取自事实账本，保存时引用必须是本租户已确认的事实；发布校验依据由服务端决定；没连数据库时降级为演示模式。</p>
-      <p><strong>证据：</strong>TR-000214（admin 254 条、i18n 19 条、typecheck）。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库验证；入库模式界面未做端到端；待 XR-C3-PUCK-B。</p>
+      <p><strong>证据：</strong>TR-000218（admin 254 条、i18n 19 条、typecheck）。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库验证；入库模式界面未做端到端；待 XR-C3-PUCK-B。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK 商户后台编辑器接入 Puck（第一刀）</h3>
       <p><strong>为什么：</strong>决策 6 的拖拽编辑器；让商户能在后台实际改页面，是项目跑通的关键一环。</p>
       <p><strong>做了什么：</strong>引入 <code>@puckeditor/core@0.24.0</code>（MIT，满 14 天），新增 <code>/editor</code>：桌面三栏与视口切换、样式网格、窄屏手机简易模式（上移下移隐藏改文字）、事实字段只读并链到事实账本、预览用发布渲染器放进沙盒 iframe、发布前服务端校验（必需区块不能删、换类型或隐藏，事实绑定不可改，结构上限与危险键）。字段标签中英文。整站样式、AI 一句话改、入库登记 C3-PUCK-B。</p>
-      <p><strong>证据：</strong>TR-000213（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
+      <p><strong>证据：</strong>TR-000217（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：结构化日志改白名单，个人数据不进日志（FIX-M-I6-E）</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-I6 发现日志脱敏仍是黑名单，姓名、地址、证件号、IBAN 会原样进日志；第二个 security.txt 生成函数可注入换行。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>emitStructuredLog 的 context 只放行 channel、statusCode、durationMs 等白名单字段的短标记、有限数值与布尔值，其余遮蔽；对象键名清洗，Error 只留类名；</li>
+        <li>requestId、traceId 不合格式遮蔽，tenantId 非 UUID 拒绝；redactSensitivePayload 补姓名、地址、证件、IBAN 等键和自由文本里的身份证、IBAN；</li>
+        <li>renderWellKnownSecurityTxt 拒绝控制字符与行分隔符。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000216</code>（57 条非实现方锁定测试；growth-ops 548 条及 8 个下游包测试通过；类型检查、lint、密钥扫描通过）。安全预审无中级以上，低级余项拆到 FIX-M-I6-F。<strong>未验证</strong>：该日志函数在生产代码里还没有调用方。待 XR-FIX-M-I6-E。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：停用不可被开户绕过，停用与开户/恢复互斥（FIX-M-J5-F）</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-J5 实测发现：租户停用后用新编号开户会把外部悄悄解除停用；停用与进行中的开户交错时，停用报完成而部分系统仍可用。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>开户遇停用态租户（逐系统看最近一次成功动作，或仍有 SUSPENDED 映射）拒绝，须显式 RESUME；</li>
+        <li>停用在租户锁下拒绝进行中的开户与恢复，一次建好全部步骤；已删除租户不可停用；</li>
+        <li>旧 RESUME 重放不撤销较新的停用；超过租约的僵尸开户/恢复在停用后落地时判废并补停，补停失败留可重试步骤，同号停用重放会重新补停；</li>
+        <li>同号重放已完成的删除也复核外部，有残留补删或报未完成。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000215</code>（三轮非实现方锁定测试；全部锁定清单无差异；oss-governance 138 条、adapters 452 条测试通过；类型检查、lint、密钥扫描通过）。安全预审与复审两轮，中级以上已修。<strong>未验证</strong>：只在 PGlite 与沙盒适配器上跑，未在真库与真实并发下验证。待 XR-FIX-M-J5-F。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：设计稿差距清单，SEO 工作台与外贸特有区块出稿，买家站脚本预算放宽</h3>

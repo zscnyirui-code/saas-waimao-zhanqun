@@ -26,7 +26,8 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "C3-PUCK-B"
+    "FIX-M-I6-E",
+    "FIX-M-J5-F"
   ],
   "env": {
     "arch": "arm64",
@@ -49,55 +50,112 @@
   },
   "git": {
     "available": true,
-    "base_head": "b51a5a41244fcc82bfaee85d9a87ee4b49ff24f1",
-    "branch": "claude/project-thread-du7ewm-c",
-    "changed_files": [],
+    "base_head": "9166c188ec6c99edff43e813bb2135e16bb36253",
+    "branch": "claude/project-thread-0zpn2c",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000213.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000214.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000215.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000216.log",
+        "status": "??"
+      }
+    ],
     "commit_requested": true,
-    "dirty": false,
+    "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000275",
+    "tag": "cp/CP-000273",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-c",
-        "head": "b51a5a41244fcc82bfaee85d9a87ee4b49ff24f1",
+        "branch": "claude/project-thread-0zpn2c",
+        "head": "9166c188ec6c99edff43e813bb2135e16bb36253",
         "path": "/workspace/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "wip/fix-m-i6-e",
+        "head": "e189d0e265c63d2899e59a75c4f6bfe67ee5e74f",
+        "path": "/tmp/claude-0/wt-i6e"
+      },
+      {
+        "branch": "wip/fix-m-j5-e",
+        "head": "1395f08025f25a8ab6f1cc2124b037d455e93212",
+        "path": "/tmp/claude-0/wt-j5e"
+      },
+      {
+        "branch": "wip/fix-m-j5-f",
+        "head": "63c8f4af93bcd7680a564f226aba58a927ca7523",
+        "path": "/tmp/claude-0/wt-j5f"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000275",
-  "note": "C3-PUCK-B 通过（合并后重放）",
+  "id": "CP-000273",
+  "note": "合并 main 后重新登记 FIX-M-J5-F（TR-000215）；FIX-M-I6-E 通过（TR-000216），登记 XR-FIX-M-J5-F、XR-FIX-M-I6-E、FIX-M-I6-F",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
     "instructions": "node tools/eng/cli.mjs recover",
     "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
-      "FIX-M-J5-F",
       "XR-ENG-05",
       "XR-FIX-FRZ-09",
+      "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK-C",
+      "C3-PUCK",
       "DSN-AUTO",
       "FIX-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T10:27:10.280Z",
+  "saved_at": "2026-12-03T10:32:41.218Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "2ef83989d357f59f957e1a1af82d094c8270e0fefbbffe830304bd6f3b4a55a7",
+  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+  "sha256": "bcfb92d580027d58c7073a80318d39f54564ca0f5aacd2de242570912f88cc4b",
   "task": null,
   "tasks": {
     "blocked": [
@@ -178,7 +236,7 @@
       "in_progress": 2,
       "passed": 19,
       "pending": 63,
-      "ready": 33
+      "ready": 31
     },
     "in_progress": [
       {
@@ -197,17 +255,29 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
-      "FIX-M-J5-F",
       "XR-ENG-05",
       "XR-FIX-FRZ-09",
+      "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK-C",
+      "C3-PUCK",
       "DSN-AUTO",
       "FIX-ENG-18"
     ]
   },
   "tests": {
     "failing": [
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
       {
         "id": "TR-000127",
         "result": "fail",
@@ -235,16 +305,28 @@
     ],
     "last": [
       {
-        "id": "TR-000214",
+        "id": "TR-000216",
         "result": "pass",
-        "suite": "c3-puck-b",
-        "task": "C3-PUCK-B"
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000215",
+        "result": "pass",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
       },
       {
         "id": "TR-000213",
-        "result": "pass",
-        "suite": "c3-puck",
-        "task": "C3-PUCK"
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
       },
       {
         "id": "TR-000212",
@@ -281,18 +363,6 @@
         "result": "pass",
         "suite": "xr-fix-m-i6-review",
         "task": "XR-FIX-M-I6"
-      },
-      {
-        "id": "TR-000206",
-        "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
-      },
-      {
-        "id": "TR-000205",
-        "result": "pass",
-        "suite": "fix-m-j5-d-retention",
-        "task": "FIX-M-J5-D"
       }
     ]
   },

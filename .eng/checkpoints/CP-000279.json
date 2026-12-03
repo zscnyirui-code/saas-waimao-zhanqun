@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "C3-PUCK"
+    "C3-PUCK-B"
   ],
   "env": {
     "arch": "arm64",
@@ -49,28 +49,28 @@
   },
   "git": {
     "available": true,
-    "base_head": "8670160e03cc266c0bbb33cb4bf95806bcc9a521",
-    "branch": "claude/project-thread-du7ewm",
+    "base_head": "1a7b6f23d1aecc6c05d87d37cb3d3ec556e6ce78",
+    "branch": "claude/project-thread-du7ewm-c",
     "changed_files": [],
     "commit_requested": true,
     "dirty": false,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000274",
+    "tag": "cp/CP-000279",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm",
-        "head": "8670160e03cc266c0bbb33cb4bf95806bcc9a521",
+        "branch": "claude/project-thread-du7ewm-c",
+        "head": "1a7b6f23d1aecc6c05d87d37cb3d3ec556e6ce78",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000274",
-  "note": "C3-PUCK 通过（合并 main 后重放）",
+  "id": "CP-000279",
+  "note": "C3-PUCK-B 通过（合并上游后重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -82,22 +82,22 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
-      "FIX-M-J5-F",
       "XR-ENG-05",
       "XR-FIX-FRZ-09",
+      "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK-B",
+      "C3-PUCK-C",
       "DSN-AUTO",
       "FIX-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T10:26:30.309Z",
+  "saved_at": "2026-12-03T10:56:47.949Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
   "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "9f1fca19dfe2b56fb5d2800024ec44093c665e8577e2a41575a3cb54dfc372a7",
+  "sha256": "db2c5b709031b0c0b0267d1fc6da5e31374e8a0af7cc8de57be37dafc8b68114",
   "task": null,
   "tasks": {
     "blocked": [
@@ -176,9 +176,9 @@
       "blocked": 14,
       "completed": 81,
       "in_progress": 2,
-      "passed": 18,
+      "passed": 21,
       "pending": 63,
-      "ready": 31
+      "ready": 34
     },
     "in_progress": [
       {
@@ -197,17 +197,29 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
-      "FIX-M-J5-F",
       "XR-ENG-05",
       "XR-FIX-FRZ-09",
+      "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK-B",
+      "C3-PUCK-C",
       "DSN-AUTO",
       "FIX-ENG-18"
     ]
   },
   "tests": {
     "failing": [
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
       {
         "id": "TR-000127",
         "result": "fail",
@@ -235,10 +247,40 @@
     ],
     "last": [
       {
-        "id": "TR-000213",
+        "id": "TR-000218",
+        "result": "pass",
+        "suite": "c3-puck-b",
+        "task": "C3-PUCK-B"
+      },
+      {
+        "id": "TR-000217",
         "result": "pass",
         "suite": "c3-puck",
         "task": "C3-PUCK"
+      },
+      {
+        "id": "TR-000216",
+        "result": "pass",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000215",
+        "result": "pass",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
       },
       {
         "id": "TR-000212",
@@ -263,36 +305,6 @@
         "result": "pass",
         "suite": "figma-screenshot-review",
         "task": "DSN-BLK3"
-      },
-      {
-        "id": "TR-000208",
-        "result": "pass",
-        "suite": "figma-screenshot-review",
-        "task": "DSN-SEO"
-      },
-      {
-        "id": "TR-000207",
-        "result": "pass",
-        "suite": "xr-fix-m-i6-review",
-        "task": "XR-FIX-M-I6"
-      },
-      {
-        "id": "TR-000206",
-        "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
-      },
-      {
-        "id": "TR-000205",
-        "result": "pass",
-        "suite": "fix-m-j5-d-retention",
-        "task": "FIX-M-J5-D"
-      },
-      {
-        "id": "TR-000204",
-        "result": "pass",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
       }
     ]
   },

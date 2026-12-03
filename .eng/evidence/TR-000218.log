@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  14 passed (14)
+      Tests  301 passed (301)
+   Start at  10:56:38
+   Duration  5.24s (tests 88%, import 8%, transform 4%)
+
+    Isolate  14 workers spawned · ~105ms startup each (spawn + environment, per file)
+             at least ~385ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
+
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  10:56:46
+   Duration  272ms (import 51%, transform 39%, tests 8%, worker 2%)
+
