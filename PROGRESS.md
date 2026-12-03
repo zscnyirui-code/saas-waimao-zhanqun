@@ -8,7 +8,7 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 61 |
-| 就绪 | 24 |
+| 就绪 | 25 |
 | 进行中 | 1 |
 | 外部阻塞 | 8 |
 | 已通过 | 20 |
@@ -35,8 +35,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
-| TR-000190 | 2026-12-03T08:26:05.857Z | FIX-M-J5-C | gates | pass | sh -c "pnpm lint && pnpm gate:secrets && pnpm gate:license" |
-| TR-000189 | 2026-12-03T08:26:01.172Z | FIX-M-J5-C | unit | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-round2-tests.json && pnpm --filter @platform/oss-governance run typecheck && pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/launch-readiness run test" |
+| TR-000189 | 2026-12-03T08:20:50.506Z | FIX-M-I6-C | core-growth-storage | pass | bash -c "pnpm --filter @platform/core --filter @platform/growth-ops --filter @platform/storage-and-media run typecheck && pnpm --filter @platform/core --filter @platform/growth-ops --filter @platform/storage-and-media run test && for f in .eng/test-locks/locks-fix-m-i6-c*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm gate:secrets" |
 | TR-000188 | 2026-12-03T07:38:23.049Z | FIX-FRZ-06-AMT | accept | pass | node -e "const r=require('./.eng/runtime/accept/latest.json');console.log(JSON.stringify(r.summary));process.exit(r.ok?0:1)" |
 | TR-000187 | 2026-12-03T07:38:19.636Z | FIX-M-I6-CI | growth-ops | pass | pnpm test |
 | TR-000186 | 2026-12-03T07:38:14.014Z | FIX-M-I6-DNS | crm-inquiries | pass | pnpm test |
@@ -45,4 +44,5 @@
 | TR-000183 | 2026-12-03T07:38:07.190Z | FIX-FRZ-06-AMT | adapters | pass | pnpm test |
 | TR-000182 | 2026-12-03T07:38:05.388Z | FIX-FRZ-06-AMT | trade-payments | pass | pnpm test |
 | TR-000181 | 2026-12-03T08:00:04.491Z | ENG-19 | eng19-acceptance | pass | node --test "tools/eng/tests/eng19-claimed-pr.test.mjs" "tools/eng/tests/eng1[57]*.test.mjs" |
+| TR-000180 | 2026-12-03T07:35:48.715Z | ENG-18 | eng18-remote-claims | pass | node --test tools/eng/tests/eng18-remote-claims.test.mjs |
 <!-- eng:auto:end -->

@@ -1,6 +1,7 @@
 // ARCHITECTURE.md §5.7 / R-061 / F4 / C10：租户隔离对象存储、短期预签名上传下载、EXIF 隐私脱敏、配额门禁、C2PA 溯源与命名空间守卫实现。
 
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { constants as zlibConstants, inflateSync } from 'node:zlib'
 import { AppError, inspectUploadContent } from '@platform/core'
 import { scrubBinaryImagePrivacyMetadata } from './image-scrubber.ts'
 import {
@@ -423,7 +424,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
 
       // I6-06：魔数与声明 MIME 不符、可执行、HTML、含脚本 SVG 一律拒绝，发生在写存储与占配额之前
-      const verdict = inspectUploadContent({ fileName: objectKey, declaredMime: normalizedSigned, bytes: input.body })
+      const verdict = inspectUploadContent({ fileName: objectKey, declaredMime: normalizedSigned, bytes: input.body, inflate: (data, max) => inflateSync(data, { maxOutputLength: max, finishFlush: zlibConstants.Z_SYNC_FLUSH }) })
       if (!verdict.safe) {
         throw new AppError('invalid_input', `上传内容未通过安全检查：${verdict.reason ?? '内容与声明类型不符'}`)
       }

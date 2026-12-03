@@ -24,7 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-C"
+    "FIX-M-I6-C"
   ],
   "env": {
     "arch": "arm64",
@@ -47,20 +47,12 @@
   },
   "git": {
     "available": true,
-    "base_head": "179858b81ceb4cecea7adb75aa76c494c9b96bd2",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000189.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000190.log",
-        "status": "A"
       },
       {
         "path": ".eng/state.json",
@@ -81,6 +73,10 @@
       {
         "path": "TASKS.md",
         "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000189.log",
+        "status": "??"
       }
     ],
     "commit_requested": true,
@@ -93,15 +89,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "179858b81ceb4cecea7adb75aa76c494c9b96bd2",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000259",
-  "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "FIX-M-I6-C 通过（TR-000189），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 #34 的 main 上重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -123,13 +119,13 @@
       "XR-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T08:26:06.941Z",
+  "saved_at": "2026-12-03T08:21:02.111Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "591636e381abf41ed59de3d89dbdcda3f8e0c73cc5e3202621f6b18e94d71d2e",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "67e8dce65f635deb49954034da42acdeb90e47663e6b3db1af9b24f2a51411f5",
   "task": null,
   "tasks": {
     "blocked": [
@@ -180,7 +176,7 @@
       "in_progress": 1,
       "passed": 20,
       "pending": 61,
-      "ready": 24
+      "ready": 25
     },
     "in_progress": [
       {
@@ -232,16 +228,10 @@
     ],
     "last": [
       {
-        "id": "TR-000190",
-        "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
-      },
-      {
         "id": "TR-000189",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "core-growth-storage",
+        "task": "FIX-M-I6-C"
       },
       {
         "id": "TR-000188",
@@ -290,6 +280,12 @@
         "result": "pass",
         "suite": "eng19-acceptance",
         "task": "ENG-19"
+      },
+      {
+        "id": "TR-000180",
+        "result": "pass",
+        "suite": "eng18-remote-claims",
+        "task": "ENG-18"
       }
     ]
   },
