@@ -30,6 +30,16 @@
       "claimed_at": "2026-12-03T07:49:44.277Z",
       "heartbeat_at": "2026-12-03T07:49:44.277Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-J5-C": {
+      "task": "FIX-M-J5-C",
+      "agent": "residential-agent",
+      "branch": "claude/fix-m-j5-c-residential-agent",
+      "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T07:51:02.352Z",
+      "heartbeat_at": "2026-12-03T07:51:02.352Z",
+      "ttl_sec": 21600
     }
   }
 }
