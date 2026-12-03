@@ -3671,12 +3671,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000274": {
+      "commit_requested": true,
+      "id": "CP-000274",
+      "note": "C3-PUCK 通过（合并 main 后重放）",
+      "saved_at": "2026-12-03T10:26:30.309Z",
+      "seq": 3726,
+      "sha256": "9f1fca19dfe2b56fb5d2800024ec44093c665e8577e2a41575a3cb54dfc372a7",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 272,
+    "CP": 274,
     "TR": 213
   },
   "db": {
@@ -6526,7 +6538,7 @@
       }
     }
   },
-  "head": "8120fa8be30f06a416a265e082c84f488db98351baeb24408a74fb90d20bb07f",
+  "head": "13b9b22d27f07e5fca22783dda31a2fe8669534045477d6c3ba86f4b4a8a2025",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21344,7 +21356,7 @@
     }
   },
   "schema": 1,
-  "seq": 3725,
+  "seq": 3726,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
