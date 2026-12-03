@@ -1,0 +1,50 @@
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+
+
+ Test Files  7 passed (7)
+      Tests  179 passed (179)
+   Start at  09:37:21
+   Duration  1.77s (tests 61%, import 24%, transform 14%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/local-server
+
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  09:37:24
+   Duration  891ms (transform 46%, import 40%, tests 14%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/orchestration
+
+
+ Test Files  4 passed (4)
+      Tests  51 passed (51)
+   Start at  09:37:26
+   Duration  1.03s (import 52%, transform 34%, tests 14%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/storefront-worker
+
+
+ Test Files  6 passed (6)
+      Tests  76 passed (76)
+   Start at  09:37:28
+   Duration  1.37s (import 50%, transform 29%, tests 21%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/trade-payments
+
+
+ Test Files  3 passed (3)
+      Tests  56 passed (56)
+   Start at  09:37:30
+   Duration  367ms (transform 45%, import 41%, tests 13%, worker 2%)
+
