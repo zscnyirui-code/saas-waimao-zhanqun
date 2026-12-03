@@ -411,8 +411,8 @@ function redactTextValue(input: string, budget?: RedactBudget): string {
   }
   // 先截断再折叠：折叠只扫描不超过上限的部分。全角字母数字、＠ ． － ＋ 与全角空格折成半角（NFKC 对这些字符的结果），
   // 全角中文标点保持原样，免得改写正常文本
-  const cut = input.length > limit ? `${dropTrailingToken(input.slice(0, limit))}${TRUNCATED_MARK}` : input
-  const raw = cut.replace(FOLD_RE, (c) => (c === '\u3000' ? ' ' : String.fromCharCode((c.codePointAt(0) ?? 0) - 0xfee0)))
+  const fold = (t: string): string => t.replace(FOLD_RE, (c) => (c === '\u3000' ? ' ' : String.fromCharCode((c.codePointAt(0) ?? 0) - 0xfee0)))
+  const raw = input.length > limit ? `${dropTrailingToken(fold(input.slice(0, limit)))}${TRUNCATED_MARK}` : fold(input)
   // 占位符用私用区字符包裹，先把输入里原有的这两个字符换掉，输入里的字面量就无法冒充占位符
   const preservedUuids: string[] = []
   const withPlaceholders = raw.replace(SLOT_CHARS_RE, '\uFFFD').replace(UUID_PLACEHOLDER_RE, (match) => {
@@ -587,7 +587,7 @@ function redactRecursive(value: unknown, ancestors: Set<object>, budget: RedactB
       return arr
     }
     if (value instanceof Error) {
-      return { name: redactTextValue(String(value.name)), message: redactTextValue(String(value.message), budget) }
+      return { name: redactTextValue(String(value.name), budget), message: redactTextValue(String(value.message), budget) }
     }
     const out: Record<string, unknown> = {}
     let keyIndex = 0
@@ -601,7 +601,7 @@ function redactRecursive(value: unknown, ancestors: Set<object>, budget: RedactB
       const v = (value as Record<string, unknown>)[k]
       budget.chars -= k.length
       const longKey = k.length > MAX_REDACT_KEY_CHARS
-      const safe = !longKey && isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors, budget, depth + 1)
+      const safe = isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors, budget, depth + 1)
       // 键名本身含个人数据（邮箱、长数字串、IBAN、身份证号）或会被文本脱敏改写（密钥形）时，换成占位名
       let outKey = k
       if (longKey || /\d{7,}/.test(k) || redactTextValue(k) !== k) {
