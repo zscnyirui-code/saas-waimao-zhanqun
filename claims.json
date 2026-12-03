@@ -350,6 +350,16 @@
       "claimed_at": "2026-12-03T10:06:04.187Z",
       "heartbeat_at": "2026-12-03T10:06:04.187Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-I6-E": {
+      "task": "FIX-M-I6-E",
+      "agent": "claude-0zpn2c-y",
+      "branch": "claude/project-thread-0zpn2c",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T10:16:17.036Z",
+      "heartbeat_at": "2026-12-03T10:16:17.036Z",
+      "ttl_sec": 21600
     }
   }
 }
