@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK 商户后台编辑器接入 Puck（第一刀）</h3>
+      <p><strong>为什么：</strong>决策 6 的拖拽编辑器；让商户能在后台实际改页面，是项目跑通的关键一环。</p>
+      <p><strong>做了什么：</strong>引入 <code>@puckeditor/core@0.24.0</code>（MIT，满 14 天），新增 <code>/editor</code>：桌面三栏与视口切换、样式网格、窄屏手机简易模式（上移下移隐藏改文字）、事实字段只读并链到事实账本、预览用发布渲染器放进沙盒 iframe、发布前服务端校验（必需区块不能删、换类型或隐藏，事实绑定不可改，结构上限与危险键）。字段标签中英文。整站样式、AI 一句话改、入库登记 C3-PUCK-B。</p>
+      <p><strong>证据：</strong>TR-000204（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-FRZ-09-A 验证码表与会话表设上限、渲染器 CLI 拒绝符号链接</h3>
       <p><strong>为什么：</strong>FRZ-09 交叉评审的低级余项：适配器验证码挑战表从不回收、签发随表长变慢；后台会话表只增不减；CLI 越界检查不防符号链接。</p>
       <p><strong>做了什么：</strong>规格 <code>docs/engineering/fu-frz-09-a-spec.md</code>。适配器加 <code>MAX_OTP_CHALLENGES</code>（10000）、按邮箱索引作废旧码、用掉或过期即删、满了淘汰最早；后台会话表记到期时间、登录前回收、<code>MAX_ADMIN_SESSIONS</code> 上限；CLI 写前 <code>lstat</code> 拒绝输出目录、其内各级目录与目标文件的符号链接（含悬空链接）。测试由非实现方先写并锁定（42 条）。</p>

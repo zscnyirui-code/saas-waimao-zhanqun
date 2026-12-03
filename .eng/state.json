@@ -3580,13 +3580,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000271": {
+      "commit_requested": true,
+      "id": "CP-000271",
+      "note": "C3-PUCK 通过：编辑器接入 Puck 第一刀；登记 XR-C3-PUCK、C3-PUCK-B",
+      "saved_at": "2026-12-03T10:05:13.775Z",
+      "seq": 3650,
+      "sha256": "adac0c757092d5527f1113c81a5074142ac5caa78b95aeec27ef5911f568dd35",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 269,
-    "TR": 203
+    "CP": 271,
+    "TR": 204
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6393,7 +6405,7 @@
       }
     }
   },
-  "head": "dd14a229b31d2cb9f45927eca4c98f5aaa1abf18ab2d3d97435cf0c4e6240ab3",
+  "head": "697086b8f63e26c9b5ea0138c27b9de8da1ae0f2c7dca1a0159aa3347e69a7df",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21211,7 +21223,7 @@
     }
   },
   "schema": 1,
-  "seq": 3643,
+  "seq": 3650,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -21270,28 +21282,53 @@
     },
     "C3-PUCK": {
       "attempts": 1,
-      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T08:35:30.567Z",
       "deps": [
         "C1-VAR"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000204"
+      ],
       "fps": [],
       "id": "C3-PUCK",
       "in_progress_since": "2026-12-03T09:38:20.981Z",
       "kind": "feature",
+      "last_claimed_by": "claude-du7ewm",
       "module": "C3",
       "notes": [
         {
           "actor": "claude",
           "text": "来自 C1-VAR 预审：editor-engine 内联 AI 改写可改任意字符串键（含 _variant、id），接 Puck 时拒绝 _ 开头键与 id，样式只经样式网格改。设计见 Figma 116:254。",
           "ts": "2026-12-03T08:35:54.545Z"
+        },
+        {
+          "actor": "claude",
+          "text": "实现分支 claude/project-thread-du7ewm（PR #49），规格 docs/engineering/c3-puck-spec.md。做了：@puckeditor/core@0.24.0（MIT，满 14 天；0.24.1+ 依赖 @puckeditor/cli@latest 不采用）；/editor 桌面三栏、视口 360/768/1280、样式网格（_variant）、窄屏手机简易模式、事实字段只读、预览用发布渲染器（iframe sandbox=allow-scripts）、发布前服务端校验（必需区块不能删/换类型/隐藏、事实绑定不可改、深度≤4、总数≤500、拒危险键）。锁定测试 locks-c3-puck-tests.json、locks-c3-puck-hardening-tests.json；security-reviewer 预审意见已修。截图 docs/engineering/screenshots/c3-puck/。前端指南：security、accessibility、responsive-design。未做（转 C3-PUCK-B）：整站样式面板、AI 一句话修改预览与撤销、Puck 自带界面文字本地化、页面入库与事实绑定取自账本。未在真库验证（不入库）。导航入口放页头（锁定的 frz09-nav-locale 限定侧栏 14 项）。",
+          "ts": "2026-12-03T10:05:13.326Z"
         }
       ],
+      "passed_at": "2026-12-03T10:05:13.206Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销",
-      "updated_at": "2026-12-03T09:38:20.981Z"
+      "updated_at": "2026-12-03T10:05:13.326Z"
+    },
+    "C3-PUCK-B": {
+      "accept": "见 docs/engineering/c3-puck-spec.md 开头列出的不在第一刀的范围",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:05:13.566Z",
+      "deps": [
+        "C3-PUCK"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PUCK-B",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:05:13.566Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -26826,6 +26863,23 @@
       "title": "交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式",
       "updated_at": "2026-12-03T09:15:51.706Z"
     },
+    "XR-C3-PUCK": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:05:13.444Z",
+      "deps": [
+        "C3-PUCK"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49）",
+      "updated_at": "2026-12-03T10:05:13.444Z"
+    },
     "XR-ENG-05": {
       "attempts": 0,
       "created_at": "2026-12-02T07:21:21.170Z",
@@ -30731,6 +30785,22 @@
       "started_at": "2026-12-03T09:15:55.010Z",
       "suite": "fu-frz09a",
       "task": "FU-FRZ-09-A",
+      "worktree": "."
+    },
+    "TR-000204": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-hardening-tests.json && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 7870,
+      "exit_code": 0,
+      "git_head": "9bb84d7b9e8f7cb5ba5ed568fa6e56e171e2d4a0",
+      "id": "TR-000204",
+      "log": "evidence/TR-000204.log",
+      "recorded_at": "2026-12-03T10:04:52.917Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:04:44.997Z",
+      "suite": "c3-puck",
+      "task": "C3-PUCK",
       "worktree": "."
     }
   }
