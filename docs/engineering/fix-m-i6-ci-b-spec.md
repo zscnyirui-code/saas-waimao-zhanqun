@@ -23,9 +23,9 @@
 3. C3 命令带吞错写法不算接线：`|| true`、`|| :`、`|| exit 0`、`; true` 结尾、`set +e` 在前。
 4. C4 `pnpm accept` 带 `--skip` 且跳过了 `license-gate`、`secret-scan`（或 run.mjs 中对应步骤名）时，被跳过的闸门不算接线；`--only` 未包含该闸门时同样不算。
 5. C5 `tools/accept/run.mjs` 中闸门步骤必须是 `required: true`；出现 `required: false` 或缺失均不算。判定以该步骤对象为单位（同一对象字面量内），不能用别的行的 `required: true` 凑数。
-6. C6 static-analysis 额外要求：Semgrep 镜像按 `@sha256:` 锁定，且 `--config` 只指向仓库内本地路径（不出现 `p/`、`r/`、`http(s)://` 的远程配置），该本地路径存在且含至少一个 `.yml` 规则文件。
-7. C7 image-scan 额外要求：workflow 中 Trivy 镜像按 `@sha256:` 锁定。
-8. C8 每条不合规都写进 `problems`，文案指明 workflow 文件与原因；当前仓库（实现完成后）`compliant` 为 `true`。
+6. C6 static-analysis 的镜像与规则来源检查（**只记提示，不影响接线判定**；已锁定的 FIX-M-I6-CI 用例把未锁摘要、远程规则的构造判为合规，不能推翻）：Semgrep 镜像未按 `@sha256:` 锁定、`--config` 出现 `p/`、`r/`、`http(s)://` 远程配置、本地规则目录不存在或不含 `.yml`、没有 `--config` 时，各写一条到返回值新增的 `advisories: string[]`（文案含 `static-analysis`）。
+7. C7 image-scan 同理：workflow 中 Trivy 镜像未按 `@sha256:` 锁定时写一条 `advisories`（文案含 `image-scan`），不影响接线判定。
+8. C8 C1–C5 的每条不合规都写进 `problems`，文案指明 workflow 文件与原因；当前仓库（实现完成后）`compliant` 为 `true`，且 `advisories` 为空。
 
 ## D. 验收
 
