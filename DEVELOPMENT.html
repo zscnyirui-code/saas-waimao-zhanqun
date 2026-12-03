@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：停用不可被开户绕过，停用与开户/恢复互斥（FIX-M-J5-F）</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-J5 实测发现：租户停用后用新编号开户会把外部悄悄解除停用；停用与进行中的开户交错时，停用报完成而部分系统仍可用。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>开户遇停用态租户（逐系统看最近一次成功动作，或仍有 SUSPENDED 映射）拒绝，须显式 RESUME；</li>
+        <li>停用在租户锁下拒绝进行中的开户与恢复，一次建好全部步骤；已删除租户不可停用；</li>
+        <li>旧 RESUME 重放不撤销较新的停用；超过租约的僵尸开户/恢复在停用后落地时判废并补停，补停失败留可重试步骤，同号停用重放会重新补停；</li>
+        <li>同号重放已完成的删除也复核外部，有残留补删或报未完成。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000208</code>（三轮非实现方锁定测试；全部锁定清单无差异；oss-governance 138 条、adapters 452 条测试通过；类型检查、lint、密钥扫描通过）。安全预审与复审两轮，中级以上已修。<strong>未验证</strong>：只在 PGlite 与沙盒适配器上跑，未在真库与真实并发下验证。待 XR-FIX-M-J5-F。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-I6（XR-FIX-M-I6）</h3>
       <p><strong>为什么：</strong>FIX-M-I6 由另一会话实现（分支 <code>claude/fix-m-i6-residential-agent</code>），按 ENG-19 由不同分支的 Claude 会话做交叉评审。</p>
       <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（中 1、低 6）。原 5 条中级里 4 条已修；日志脱敏仍不是白名单，姓名、地址、证件号、IBAN 会原样进日志。报告见 <code>docs/engineering/reviews/FIX-M-I6-cross-review.md</code>。</p>

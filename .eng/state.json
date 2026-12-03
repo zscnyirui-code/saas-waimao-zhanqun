@@ -3659,13 +3659,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000272": {
+      "commit_requested": true,
+      "id": "CP-000272",
+      "note": "FIX-M-J5-F 通过（TR-000208），登记 XR-FIX-M-J5-F",
+      "saved_at": "2026-12-03T10:15:39.973Z",
+      "seq": 3692,
+      "sha256": "236e774c19dc7d4b9567566714fc3c01f8b0303c1cd519af4adb47daaae6190e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 271,
-    "TR": 207
+    "CP": 272,
+    "TR": 208
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6472,7 +6484,7 @@
       }
     }
   },
-  "head": "48bb9e0ac5c59029461c59a9d44274750e97474e020d81b769cc327a31cacb29",
+  "head": "656af227a5151e18279b1349d6def29245c54a2f4b6754c4b8f4e76bf4b5f401",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21290,7 +21302,7 @@
     }
   },
   "schema": 1,
-  "seq": 3685,
+  "seq": 3692,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22958,20 +22970,31 @@
     },
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:00.902Z",
       "deps": [
         "XR-FIX-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000208"
+      ],
       "fps": [],
       "id": "FIX-M-J5-F",
+      "in_progress_since": "2026-12-03T10:14:11.409Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-x",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "证据 TR-000208；三轮非实现方锁定测试 locks-fix-m-j5-f*.json（N1/N2/N3/N5，预审 R2-1..4，复审 R3-1..4）；安全预审与复审共两轮，中级以上均已修。余低：系统 RETIRED 后其 SUSPENDED 映射长期挡开户（RESUME 跳过非 ADOPTED 系统）；开户/恢复卡外部调用时停用最多被挡 15 分钟租约。只改 packages/oss-governance/src/db-governance.ts。未在真库验证（PGlite）。",
+          "ts": "2026-12-03T10:15:38.850Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:15:39.168Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:15:01.520Z"
+      "updated_at": "2026-12-03T10:15:39.168Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -27494,6 +27517,22 @@
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T09:33:40.717Z"
     },
+    "XR-FIX-M-J5-F": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:15:39.332Z",
+      "deps": [
+        "FIX-M-J5-F"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-F",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T10:15:39.332Z"
+    },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
       "attempts": 1,
@@ -31049,6 +31088,22 @@
       "started_at": "2026-12-03T09:50:19.835Z",
       "suite": "xr-fix-m-i6-review",
       "task": "XR-FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000208": {
+      "cmd": "sh -c \"for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 71988,
+      "exit_code": 0,
+      "git_head": "4862e31f1994b8169f569bea8a13b40a95a4d501",
+      "id": "TR-000208",
+      "log": "evidence/TR-000208.log",
+      "recorded_at": "2026-12-03T10:15:27.584Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:14:15.513Z",
+      "suite": "fix-m-j5-f",
+      "task": "FIX-M-J5-F",
       "worktree": "."
     }
   }
