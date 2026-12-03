@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T09:10:24.413Z",
+  "files": [
+    {
+      "path": "packages/adapters/tests/fu-frz09a-otp.test.ts",
+      "sha256": "47c0e94e3ba71d231656a1f652a8f492f679b3b8951bf6c8665f8182f2957937"
+    },
+    {
+      "path": "apps/admin/tests/fu-frz09a-sessions.test.ts",
+      "sha256": "86c748b89dcfd85a78975e8f18d50c5139c0f85fb61e9b3f47f26e6083555dcb"
+    },
+    {
+      "path": "apps/renderer/tests/fu-frz09a-symlink.test.ts",
+      "sha256": "f8794decc27dec9ebc8a36340ae0f04c976c8766e5d48001defc3adafdffad9b"
+    }
+  ]
+}
