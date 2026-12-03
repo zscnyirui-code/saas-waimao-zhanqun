@@ -6583,7 +6583,7 @@
       }
     }
   },
-  "head": "7a142fc2a17f61abcb48f26d2913426a694b54d6b69ff119a357fcfed1e82b70",
+  "head": "8863d09a1405cf082426463e771b7f9c45bc25f270fe230f70b0226ee9742226",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21401,7 +21401,7 @@
     }
   },
   "schema": 1,
-  "seq": 3744,
+  "seq": 3746,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22735,6 +22735,8 @@
     "FIX-FRZ-09": {
       "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
       "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.913Z",
       "created_at": "2026-12-03T10:07:04.575Z",
       "deps": [
         "FRZ-09"
@@ -22764,9 +22766,9 @@
       ],
       "passed_at": "2026-12-03T10:07:13.258Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
-      "updated_at": "2026-12-03T10:52:02.620Z"
+      "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -27609,6 +27611,8 @@
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
       "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.751Z",
       "created_at": "2026-12-03T10:07:13.362Z",
       "deps": [
         "FIX-FRZ-09"
@@ -27631,9 +27635,9 @@
       ],
       "passed_at": "2026-12-03T10:52:02.301Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
-      "updated_at": "2026-12-03T10:52:02.460Z"
+      "updated_at": "2026-12-03T10:52:05.751Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
