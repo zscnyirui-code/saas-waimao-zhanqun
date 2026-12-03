@@ -15,7 +15,9 @@
 2. `reviewAiProposal(page, proposal, registry, opts: { requiredBlockIds; factBindings; lockedBlockIds? }): { ok: true; preview: PageData; summary: string; changedBlockIds: string[] } | { ok: false; issues: string[] }`：
    - `ops` 先过 `patchSchema`；任何 op 的 `path` 指向某区块 `props` 下以 `_` 开头的键或 `id`，或指向 `/root` 以外的非 `/content` 路径，拒绝；
    - 用 `applyGuardedPatch` 应用（含 `lockedBlockIds`）；结果再过 C3-PUCK 的 `fromPuckData`、`assertRequiredBlocksKept`、`assertFactBindingsUnchanged`；任何一步失败返回 `ok: false`，不抛错；
+   - 区块 `props.hidden`（布尔）与 `editor-engine` 一致视为编辑器状态：`applyGuardedPatch` 的结构校验在去掉 `hidden` 后的数据上做，校验通过后把 `hidden` 放回；`hidden` 非布尔仍由 `fromPuckData` 拒绝。因此“隐藏某区块”的补丁可以通过审查（必需区块除外）。
    - `changedBlockIds` 是内容有变化的区块 id；不改入参。
+   - 另导出 `validateInstruction(instruction: unknown)`：返回 `{ ok: true; instruction }`（去首尾空白）或 `{ ok: false; issues }`，实现 B.3。
 3. `instruction` 去首尾空白后为空或超过 500 字符，拒绝（`ok: false`）。
 4. 沙盒提议器 `createSandboxProposer()`（本机档位用）：确定性规则，至少支持“把标题改成 X”/“change the headline to X”（改第一个 Hero 的 `headline`）和“隐藏 <区块名>”；不认识的指令返回空 ops 与“沙盒提议器不认识这条指令”的说明。面板与汇报里标明“沙盒”。
 5. 界面：编辑器加“AI 一句话修改”输入框；提交后服务端动作调用提议器并 `reviewAiProposal`，前端显示摘要与变化的区块，“应用”后替换编辑器数据（Puck `setData` 或等价），“撤销”回到应用前的数据；“放弃”不改。服务端动作需登录，提议与校验都在服务端做。
