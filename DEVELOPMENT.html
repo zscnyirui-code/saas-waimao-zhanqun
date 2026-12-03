@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：收款对账按实收金额核对，库层拦截无金额的成功事件（FIX-FRZ-06-AMT-B）</h3>
+      <p><strong>为什么：</strong>所有者裁定收款成功必须带金额币种，FIX-FRZ-06-AMT 之后还剩三项：适配器没有“实收”字段、对账退款分支不核对金额、payment_event 库层不强制。</p>
+      <p><strong>做了什么：</strong>支付适配器会话新增实收金额与币种，只在受理成功回调时写入；小时对账的成功与退款分支同时核对应收回显与实收，任一不符跳过，退款补单写审计；新迁移 0975 让成功事件必须带金额且等于收款请求金额，单笔退款事件不得超过收款金额。</p>
+      <p><strong>证据：</strong>TR-000219（adapters 469、trade-payments 86、db 500、orchestration 51；锁定清单核验通过）。支付适配器仍是沙盒实现。<strong>未验证</strong>：未在真库验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>
       <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（高 1、中 2、低 4）。原评审的恒真判定大多已改掉（覆盖对账 7/60、视觉基线入库、模型评估真比较、如实标注）。但为过门禁在 guards 新增的注入规则误报严重：50 条正常外贸文本误报 20 条（改动前 0 条），且在独立站聊天、渠道入站、上传解析的生产路径上生效；模型评估默认是手写正则桩却报“通过”；注入门禁用调参语料衡量、不测误报。报告见 <code>docs/engineering/reviews/FIX-M-J3-cross-review.md</code>。</p>
       <p><strong>后续：</strong>FIX-M-J3 重开，登记 P0 的 <code>FIX-M-J3-B</code>。</p>
