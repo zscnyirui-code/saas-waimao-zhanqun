@@ -410,10 +410,6 @@ export function createPlatformChaosAndResilienceSuiteImpl(): PlatformChaosAndRes
           async hasAnyTenantData(tenantId) {
             return (systemBuckets.get(tenantId)?.size ?? 0) > 0
           },
-          async exportTenantData(tenantId) {
-            const records = [...(systemBuckets.get(tenantId) ?? [])]
-            return { exportedCount: records.length, exportId: `exp-${systemName}-${tenantId}`, sha256: '0'.repeat(64), records }
-          },
         })
       }
 

@@ -40,6 +40,13 @@ export interface TenantSystemLifecycle {
   suspendTenant(tenantId: string): Promise<void>
   purgeTenantData(tenantId: string): Promise<{ deletedCount: number; proofId: string }>
   hasAnyTenantData(tenantId: string): Promise<boolean>
+}
+
+/**
+ * 能按租户导出数据的系统（J5-09）。编排（ProvisionOrchestrator）只需要基础生命周期，
+ * 平台的各个适配器都实现这一层。
+ */
+export interface TenantDataLifecycle extends TenantSystemLifecycle {
   /** J5-09 导出：只读返回该租户在本系统的全部记录与规范化 JSON 的 sha256 */
   exportTenantData(tenantId: string): Promise<{ exportedCount: number; exportId: string; sha256: string; records: readonly unknown[] }>
 }
@@ -58,7 +65,7 @@ export interface ProvisionOrchestrator {
 
 // ---------------------------------------------------------------- 1. 认证与身份适配器（Logto builtin）
 
-export interface AuthAdapter extends TenantSystemLifecycle {
+export interface AuthAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide?: string
   issueEmailOtp(email: string): Promise<{ challengeId: string; codeForLocalDevOnly?: string }>
@@ -78,7 +85,7 @@ export interface StoredObjectMeta {
   readonly contentType: string
 }
 
-export interface ObjectStorageAdapter extends TenantSystemLifecycle {
+export interface ObjectStorageAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide?: string
   putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string }): Promise<StoredObjectMeta>
@@ -94,7 +101,7 @@ export interface EdgeRoutePointer {
   readonly storagePrefix: string
 }
 
-export interface EdgeKvAdapter extends TenantSystemLifecycle {
+export interface EdgeKvAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide?: string
   putRoute(pointer: EdgeRoutePointer): Promise<void>
@@ -104,7 +111,7 @@ export interface EdgeKvAdapter extends TenantSystemLifecycle {
   reconcileWithTruth(truthRoutes: readonly EdgeRoutePointer[]): Promise<{ added: number; updated: number; removed: number }>
 }
 
-export interface CustomDomainAdapter extends TenantSystemLifecycle {
+export interface CustomDomainAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
@@ -128,7 +135,7 @@ export interface OutboundMailMessage {
   readonly sandbox: boolean
 }
 
-export interface MailSmsAdapter extends TenantSystemLifecycle {
+export interface MailSmsAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
@@ -168,7 +175,7 @@ export interface WebhookProcessResult {
   readonly sandbox: boolean
 }
 
-export interface PaymentAdapter extends TenantSystemLifecycle {
+export interface PaymentAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
@@ -205,7 +212,7 @@ export interface PublishedSocialPost {
   readonly sandbox: boolean
 }
 
-export interface SocialAggregatorAdapter extends TenantSystemLifecycle {
+export interface SocialAggregatorAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
@@ -220,7 +227,7 @@ export interface SocialAggregatorAdapter extends TenantSystemLifecycle {
   listTenantPosts(tenantId: string): readonly PublishedSocialPost[]
 }
 
-export interface KybScreeningAdapter extends TenantSystemLifecycle {
+export interface KybScreeningAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide?: string
@@ -239,7 +246,7 @@ export interface KybScreeningAdapter extends TenantSystemLifecycle {
 
 // ---------------------------------------------------------------- 6. 其余七个核心开源系统适配器契约（ADR-0003 builtin）
 
-export interface ModelGatewayAdapter extends TenantSystemLifecycle {
+export interface ModelGatewayAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   issueTenantVirtualKey(input: {
@@ -265,7 +272,7 @@ export interface ModelGatewayAdapter extends TenantSystemLifecycle {
   listTenantCalls(tenantId: string): readonly { callId: string; taskKey: string; modelUsed: string }[]
 }
 
-export interface BillingMeterAdapter extends TenantSystemLifecycle {
+export interface BillingMeterAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   creditTenantWallet(input: {
@@ -283,7 +290,7 @@ export interface BillingMeterAdapter extends TenantSystemLifecycle {
   getTenantBalance(tenantId: string, currency?: 'USD'): Promise<bigint>
 }
 
-export interface NotificationHubAdapter extends TenantSystemLifecycle {
+export interface NotificationHubAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   setQuietHours(tenantId: string, enabled: boolean): Promise<void>
@@ -302,7 +309,7 @@ export interface NotificationHubAdapter extends TenantSystemLifecycle {
   }[]
 }
 
-export interface InboxSyncAdapter extends TenantSystemLifecycle {
+export interface InboxSyncAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   openConversation(input: {
@@ -325,7 +332,7 @@ export interface InboxSyncAdapter extends TenantSystemLifecycle {
   }[]
 }
 
-export interface WorkflowRuntimeAdapter extends TenantSystemLifecycle {
+export interface WorkflowRuntimeAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   triggerTask(input: {
@@ -347,7 +354,7 @@ export interface WorkflowRuntimeAdapter extends TenantSystemLifecycle {
   }[]
 }
 
-export interface SiteAnalyticsAdapter extends TenantSystemLifecycle {
+export interface SiteAnalyticsAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   recordPageView(input: {
@@ -361,7 +368,7 @@ export interface SiteAnalyticsAdapter extends TenantSystemLifecycle {
   summarizeSite(tenantId: string, siteId: string): Promise<{ pageViews: number; uniqueVisitors: number }>
 }
 
-export interface LlmObservabilityAdapter extends TenantSystemLifecycle {
+export interface LlmObservabilityAdapter extends TenantDataLifecycle {
   readonly impl: AdapterImplementationKind
   readonly replaceGuide: string
   registerPromptVersion(input: {
@@ -387,7 +394,7 @@ export interface LlmObservabilityAdapter extends TenantSystemLifecycle {
 
 // ---------------------------------------------------------------- 7. 其余三个外部云/付费服务沙盒适配器契约（Turnstile / Messaging / Video）
 
-export interface TurnstileCaptchaAdapter extends TenantSystemLifecycle {
+export interface TurnstileCaptchaAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide: string
@@ -398,7 +405,7 @@ export interface TurnstileCaptchaAdapter extends TenantSystemLifecycle {
   }): Promise<{ verified: boolean; sandbox: boolean; challengeId: string }>
 }
 
-export interface MessagingChannelAdapter extends TenantSystemLifecycle {
+export interface MessagingChannelAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide: string
@@ -419,7 +426,7 @@ export interface MessagingChannelAdapter extends TenantSystemLifecycle {
   }[]
 }
 
-export interface VideoGenerationAdapter extends TenantSystemLifecycle {
+export interface VideoGenerationAdapter extends TenantDataLifecycle {
   readonly impl: 'sandbox' | 'cloud_live'
   readonly sandbox: boolean
   readonly replaceGuide: string

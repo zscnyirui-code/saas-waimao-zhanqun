@@ -1,7 +1,7 @@
 // M-J5 开源组件选用与治理真库服务（0145_j5_oss_tenancy.sql：oss_component / provision_run / ext_tenant_map）
 // 覆盖规格：J5-01..05、J5-08..15；全部操作经 @platform/db 角色门禁（asPlatform / asSystem）与 audit_log 留痕。
 
-import type { PlatformAdapterSuite, TenantSystemLifecycle } from '@platform/adapters'
+import type { PlatformAdapterSuite, TenantDataLifecycle } from '@platform/adapters'
 import { AppError, type DataLevel } from '@platform/core'
 import type { Db, PlatformCtx, SystemCtx, Tx } from '@platform/db'
 import { classifyLicensePolicy } from './license-policy.ts'
@@ -139,7 +139,7 @@ interface ManagedSystemDescriptor {
   readonly owner: string
   readonly tenantModel: string
   readonly exitPlan: string
-  readonly selectAdapter: (suite: PlatformAdapterSuite) => TenantSystemLifecycle
+  readonly selectAdapter: (suite: PlatformAdapterSuite) => TenantDataLifecycle
 }
 
 const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000
@@ -1112,7 +1112,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         }
         const adapter = descriptor.selectAdapter(suite)
         let errMsg: string | null = null
-        let exported: Awaited<ReturnType<TenantSystemLifecycle['exportTenantData']>> | null = null
+        let exported: Awaited<ReturnType<TenantDataLifecycle['exportTenantData']>> | null = null
         try {
           exported = await adapter.exportTenantData(input.tenantId)
         } catch (err) {
