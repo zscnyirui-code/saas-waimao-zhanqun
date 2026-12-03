@@ -3740,12 +3740,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000298": {
+      "commit_requested": true,
+      "id": "CP-000298",
+      "note": "FIX-ENG-18 passed（TR-000219，PR #69），登记 XR",
+      "saved_at": "2026-12-03T12:51:04.433Z",
+      "seq": 3763,
+      "sha256": "619b847a2558252678e3ea60ec2acc290f985b6f464e66f56de9fb6ff356788a",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
+    "CP": 298,
     "TR": 219
   },
   "db": {
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "ce206417093fba3ac1a2a8f12a10e963fdf0d91700e29f8e3d016668b682d205",
+  "head": "b47000d948169350c389f16b932d2d5e2c29744b7fa345421f1754ed1e642a3a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3762,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
