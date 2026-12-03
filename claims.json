@@ -70,6 +70,16 @@
       "claimed_at": "2026-12-03T07:56:18.154Z",
       "heartbeat_at": "2026-12-03T07:56:18.154Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-I6-C": {
+      "task": "FIX-M-I6-C",
+      "agent": "claude",
+      "branch": "claude/project-thread-mt6ura",
+      "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T07:59:52.942Z",
+      "heartbeat_at": "2026-12-03T07:59:52.942Z",
+      "ttl_sec": 21600
     }
   }
 }
