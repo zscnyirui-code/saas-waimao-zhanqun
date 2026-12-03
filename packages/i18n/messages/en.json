@@ -317,6 +317,9 @@
     "saveBusy": "Saving…",
     "saved": "Saved (version {version})",
     "saveConflict": "Someone just saved a newer version (version {version}). Please refresh before editing.",
-    "saveFailed": "Save failed: {message}"
+    "saveFailed": "Save failed: {message}",
+    "pageLocked": "The page is being edited by someone else. Please try again later.",
+    "homeExists": "The home page already exists. Please refresh.",
+    "factNotConfirmed": "Referenced fact {id} does not exist or is not confirmed"
   }
 }

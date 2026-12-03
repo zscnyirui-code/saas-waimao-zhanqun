@@ -69,7 +69,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const doPublish = async (d: Data): Promise<void> => {
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishAction(d, locale, persisted !== undefined).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
     setPanel({ kind: 'publish', issues: r.ok ? [] : r.issues })
   }

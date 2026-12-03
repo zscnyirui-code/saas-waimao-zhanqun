@@ -317,6 +317,9 @@
     "saveBusy": "保存中…",
     "saved": "已保存（第 {version} 版）",
     "saveConflict": "别人刚保存了新版本（第 {version} 版），请刷新后再改",
-    "saveFailed": "保存失败：{message}"
+    "saveFailed": "保存失败：{message}",
+    "pageLocked": "页面正被别人编辑，请稍后再试",
+    "homeExists": "首页已存在，请刷新",
+    "factNotConfirmed": "引用的事实 {id} 不存在或尚未确认"
   }
 }

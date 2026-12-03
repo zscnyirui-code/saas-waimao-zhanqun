@@ -1,6 +1,7 @@
 // 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
 import { AppError, scanFactRefs, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { MESSAGES, type EnabledAdminLocale } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 
@@ -20,7 +21,7 @@ export type LoadHomeResult =
       factValues: Record<string, string>
     }
 
-export type SaveDraftInput = { pageId: string; locale: SiteLocale; baseVersion: number; data: unknown; requiredBlockIds: readonly string[] }
+export type SaveDraftInput = { pageId: string; locale: SiteLocale; baseVersion: number; data: unknown; requiredBlockIds: readonly string[]; uiLocale?: EnabledAdminLocale }
 export type SaveDraftResult =
   | { ok: true; draftVersion: number }
   | { ok: false; conflict: true; currentVersion: number }
@@ -130,6 +131,18 @@ export async function createHomeDraft(
   })
 }
 
+const fmt = (tpl: string, vars: Record<string, string>): string => tpl.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
+const editorMsgs = (l: EnabledAdminLocale | undefined) => MESSAGES[l ?? 'zh-CN'].editor
+
+/** 页面数据里每个 { $fact } 引用都必须是本租户 CONFIRMED 的事实；返回缺失 id 对应的问题文本（在调用方的事务里查） */
+export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData, ui?: EnabledAdminLocale): Promise<string[]> {
+  const ids = [...new Set(scanFactRefs(page).refs.map((r) => r.factId))]
+  if (ids.length === 0) return []
+  const found = await tx.query<{ id: string }>(`SELECT id FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND id = ANY($2::uuid[])`, [tenantId, ids])
+  const ok = new Set(found.rows.map((r) => r.id))
+  return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
+}
+
 const isVersionConflict = (e: unknown): boolean => {
   const x = e as { code?: string; message?: string } | null
   return x?.code === '23514' && typeof x.message === 'string' && x.message.includes('版本冲突')
@@ -147,6 +160,8 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
       const parsed = fromPuckData(input.data, coreRegistry)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
+      const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
+      if (factIssues.length > 0) return { ok: false, issues: factIssues }
       const old = row.draft_data?.locales?.[input.locale] ?? null
       if (old) {
         const issues: string[] = []
@@ -183,6 +198,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       return { ok: true, draftVersion: next }
     })
   } catch (e) {
+    if ((e as { code?: string } | null)?.code === '55P03') return { ok: false, issues: [editorMsgs(input.uiLocale).pageLocked] }
     if (isVersionConflict(e)) {
       const cur = await db.asTenant(ctxOf(session), (tx) =>
         tx.query<{ draft_version: number }>(`SELECT draft_version FROM page WHERE id = $1 AND tenant_id = $2`, [input.pageId, session.tenantId]),
