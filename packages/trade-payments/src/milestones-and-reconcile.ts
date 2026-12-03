@@ -289,6 +289,18 @@ export function createMilestonesAndReconcileHandlers(store: TradePaymentsStore):
         }
       }
 
+      // 结算前置校验：手续费越界必须在任何写入（状态、去重键、流水、审计、争议）之前拒收
+      if (
+        target === 'SUCCEEDED' &&
+        (prevStatus === 'PENDING' || prevStatus === 'PROCESSING' || prevStatus === 'DISPUTED') &&
+        !store.settlementRowsByPaymentId.has(req.id)
+      ) {
+        const fee = input.pspFeeMinor ?? 0
+        if (!Number.isSafeInteger(fee) || fee < 0 || fee > req.amountMinor) {
+          throw new AppError('validation_failed', `支付机构手续费 ${fee} 超出合法区间 [0, ${req.amountMinor}]`)
+        }
+      }
+
       if (prevStatus === 'PENDING' || prevStatus === 'PROCESSING') {
         if (target === 'PROCESSING' && prevStatus === 'PENDING') {
           req.status = 'PROCESSING'

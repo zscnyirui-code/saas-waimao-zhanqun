@@ -60,6 +60,19 @@ export async function handlePaymentWebhookRequest(ctx: {
     throw new AppError('invalid_input', 'Webhook paymentRequestId must equal requestId')
   }
 
+  // 手续费前置校验：必须在适配器会话被推进之前拒收（否则会话 SUCCEEDED 而服务层拒收，造成“成功无流水”）。
+  // 仅对签名有效的回调生效；签名无效的回调仍交给适配器以 forbidden 拒收。
+  if (runtime.adapters.payment.signWebhookPayload(rawBody) === signature.trim() && parsed.pspFeeMinor !== undefined) {
+    const fee = parsed.pspFeeMinor
+    const status = typeof parsed.reportedStatus === 'string' ? parsed.reportedStatus : parsed.status
+    if (typeof fee !== 'number' || !Number.isSafeInteger(fee) || fee < 0) {
+      throw new AppError('validation_failed', 'pspFeeMinor 必须为非负整数')
+    }
+    if (status === 'SUCCEEDED' && Number.isSafeInteger(parsed.amountMinor) && fee > (parsed.amountMinor as number)) {
+      throw new AppError('validation_failed', 'pspFeeMinor 不得超过回调金额')
+    }
+  }
+
   // 先过适配器 HMAC-SHA256 验签与零卡号/CVV/PAN 扫描
   const adapterResult = await runtime.adapters.payment.handleWebhook({
     rawBody,

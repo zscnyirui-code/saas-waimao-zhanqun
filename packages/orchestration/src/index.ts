@@ -473,6 +473,8 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
       return req
     },
     async ingestPaymentEvent(input) {
+      // 先过服务层（校验 + 入账）；仅在服务层接受后才推进适配器会话，拒收时会话保持 PENDING
+      const result = await tradePaymentsRaw.ingestPaymentEvent(input)
       if (input.reportedStatus === 'SUCCEEDED' || input.reportedStatus === 'FAILED') {
         const sessionId = adapterSessionByPaymentReqId.get(input.paymentRequestId) ?? input.paymentRequestId
         const existingSession = adapters.payment.getSession(input.tenantId, sessionId)
@@ -489,7 +491,7 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
           await adapters.payment.handleWebhook({ rawBody, signature })
         }
       }
-      return tradePaymentsRaw.ingestPaymentEvent(input)
+      return result
     },
   }
 
