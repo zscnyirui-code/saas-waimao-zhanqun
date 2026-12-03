@@ -1057,6 +1057,7 @@
     "models": "适用型号（逗号分隔）",
     "validFrom": "生效日期",
     "daysLeft": "{n} 天后到期（{date}）",
-    "expired": "已到期"
+    "expired": "已到期",
+    "valueLockedHint": "已有证据核对过这个值，不能直接修改；值不对请拒绝后重新录入。有效期只能提前，不能延后。"
   }
 }

@@ -80,7 +80,7 @@ export default async function FactsPage({ searchParams }: { searchParams: Promis
   const sourceLabel = (src: { fileName: string | null; page: number | null } | null) =>
     src ? [src.fileName ?? t('fileDeleted'), src.page ? t('page', { n: src.page }) : null].filter(Boolean).join(' · ') : null
   const items = d.list?.items ?? []
-  const bulkIds = status === 'DRAFT' ? items.filter((i) => i.risk !== 'HIGH').map((i) => i.id) : []
+  const bulkIds = status === 'DRAFT' ? items.filter((i) => i.risk !== 'HIGH' && !i.hasConflict).map((i) => i.id) : []
 
   let drawer: DrawerFact | null = null
   let nextHref = hrefWith(filter, { fact: undefined })
@@ -102,10 +102,16 @@ export default async function FactsPage({ searchParams }: { searchParams: Promis
       sourceQuote: x.sourceQuote,
       validUntil: x.validUntil,
       evidence: x.evidence.map((e) => ({ id: e.id, label: e.certificate?.label ?? e.fileName ?? t(`evidenceKind.${e.kind}`), checkStatus: e.checkStatus })),
-      alternatives: x.alternatives.map((a) => ({ id: a.id, valueText: show(a.value, locale, d.attrs.enumLabels[x.attributeKey]), status: a.status, sourceLabel: sourceLabel(a.source) })),
+      alternatives: x.alternatives.map((a) => ({
+        id: a.id,
+        valueText: show(a.value, locale, d.attrs.enumLabels[x.attributeKey]),
+        status: a.status,
+        sourceLabel: sourceLabel(a.source),
+      })),
       usages: x.usages.length,
       canConfirm: x.caps.canConfirm,
       blockedReason: highNoEvidence ? t('blockedHigh') : null,
+      valueLocked: x.evidence.length > 0,
     }
     const idx = items.findIndex((i) => i.id === x.id)
     const others = items.filter((i) => i.id !== x.id && i.status === 'DRAFT')

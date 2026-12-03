@@ -69,7 +69,9 @@ export async function confirmFactAction(_prev: FactFormState, fd: FormData): Pro
   try {
     // 只有改过值才带上新值（抽屉里的 edited 标记），免得把原值按表单重新组装后误记成人工更正
     const value = str(fd, 'edited') === '1' ? valueFrom(fd) : undefined
-    await confirmFact(await getDb(), session, str(fd, 'id'), { value, validUntil: str(fd, 'validUntil') || null })
+    // 表单里没有有效期字段（行内确认）就不碰有效期；传 null 会被当成“清空”（安全预审 C1）
+    const validUntil = fd.has('validUntil') ? str(fd, 'validUntil') || null : undefined
+    await confirmFact(await getDb(), session, str(fd, 'id'), { value, validUntil })
   } catch (e) {
     return fail(e)
   }

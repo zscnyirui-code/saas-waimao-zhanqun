@@ -151,6 +151,8 @@ export interface DrawerFact {
   usages: number
   canConfirm: boolean
   blockedReason: string | null
+  /** 挂了证据的事实不能改值（证据是对原值做的检查） */
+  valueLocked: boolean
 }
 
 export function FactDrawer({
@@ -196,8 +198,18 @@ export function FactDrawer({
           <form action={confirmAction} className="grid gap-3">
             <input type="hidden" name="id" value={fact.id} />
             <input type="hidden" name="edited" value={edited ? '1' : '0'} />
-            <ValueFields uid={uid} value={fact.value} lockType onEdit={() => setEdited(true)} />
-            <p className="-mt-2 text-xs text-ink-subtle">{t('correctionHint')}</p>
+            {fact.valueLocked ? (
+              <div className="grid gap-1 text-sm">
+                <span className="font-medium">{t('value')}</span>
+                <span>{fact.valueText}</span>
+                <p className="text-xs text-ink-subtle">{t('valueLockedHint')}</p>
+              </div>
+            ) : (
+              <>
+                <ValueFields uid={uid} value={fact.value} lockType onEdit={() => setEdited(true)} />
+                <p className="-mt-2 text-xs text-ink-subtle">{t('correctionHint')}</p>
+              </>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor={`${uid}-vu`}>{t('validUntil')}</Label>

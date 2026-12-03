@@ -373,7 +373,7 @@ async function checkSubject(tx: Tx, tenantId: string, type: string, id: string |
 
 async function lockFact(tx: Tx, tenantId: string, id: string): Promise<Row> {
   const r = await tx.query<Row>(
-    `SELECT id, status, subject_type, subject_id, attribute_key, value, valid_until FROM fact WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
+    `SELECT id, status, subject_type, subject_id, attribute_key, value, valid_until, risk_level FROM fact WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
     [tenantId, id],
   )
   const row = r.rows[0]
@@ -464,10 +464,17 @@ export async function createFact(db: Db, session: AdminSessionLike, input: Creat
   })
 }
 
-async function applyDraftPatch(tx: Tx, session: AdminSessionLike, row: Row, patch: { value?: unknown; validUntil?: string | null }): Promise<void> {
+async function applyDraftPatch(
+  tx: Tx,
+  session: AdminSessionLike,
+  row: Row,
+  patch: { value?: unknown; validUntil?: string | null },
+  mode: 'edit' | 'confirm' = 'edit',
+): Promise<void> {
   const sets: string[] = []
   const p = new P()
   let corrected: { from: unknown; to: unknown } | null = null
+  let validity: { from: string | null; to: string | null } | null = null
   if (patch.value !== undefined) {
     const value = factValueOf(patch.value)
     if (JSON.stringify(value) !== JSON.stringify(row.value)) {
@@ -477,13 +484,33 @@ async function applyDraftPatch(tx: Tx, session: AdminSessionLike, row: Row, patc
   }
   if (patch.validUntil !== undefined) {
     const v = dateOf(patch.validUntil, 'validUntil')
-    if (v !== dateOnly(row.valid_until as Date | string | null)) sets.push(`valid_until = ${p.add(v, 'date')}`)
+    const cur = dateOnly(row.valid_until as Date | string | null)
+    if (v !== cur) {
+      sets.push(`valid_until = ${p.add(v, 'date')}`)
+      validity = { from: cur, to: v }
+    }
   }
   if (sets.length === 0) return
+  // 证据（一致性检查）是针对原值、原有效期做的：改了值或把有效期延后/清空，证据就不再成立。
+  // 这种情况要拒绝原候选、重新录入并重新检查（安全预审 C2）。
+  const extends_ = validity !== null && (validity.to === null || (validity.from !== null && validity.to > validity.from))
+  if (corrected || extends_) {
+    const ev = await tx.query(`SELECT 1 FROM fact_evidence WHERE tenant_id = $1::uuid AND fact_id = $2::uuid LIMIT 1`, [session.tenantId, row.id])
+    if ((ev.rowCount ?? 0) > 0)
+      throw new AppError('invalid_transition', 'a fact with evidence cannot change its value or extend its validity; reject it and add a new one')
+  }
+  // 已过期的候选不能靠改有效期“复活”后确认（安全预审 C1）
+  if (mode === 'confirm' && validity !== null && validity.from !== null && validity.from <= todayUtc())
+    throw new AppError('precondition_failed', 'an expired fact cannot be confirmed')
   await guard(() =>
     tx.query(`UPDATE fact SET ${sets.join(', ')} WHERE tenant_id = ${p.add(session.tenantId, 'uuid')} AND id = ${p.add(row.id, 'uuid')}`, p.values),
   )
   if (corrected) await audit(tx, session, 'fact.correct', 'fact', row.id as string, { attributeKey: row.attribute_key, ...corrected })
+  if (validity) await audit(tx, session, 'fact.validity', 'fact', row.id as string, { attributeKey: row.attribute_key, ...validity })
+}
+
+function todayUtc(): string {
+  return new Date().toISOString().slice(0, 10)
 }
 
 function patchOf(patch: unknown): { value?: unknown; validUntil?: string | null } {
@@ -515,7 +542,7 @@ export async function confirmFact(db: Db, session: AdminSessionLike, id: string,
     await scopeOf(tx, session, 'write')
     const row = await lockFact(tx, session.tenantId, factId)
     if (row.status !== 'DRAFT') throw new AppError('invalid_transition', `cannot confirm a ${row.status} fact`)
-    await applyDraftPatch(tx, session, row, p)
+    await applyDraftPatch(tx, session, row, p, 'confirm')
     await confirmInTx(tx, session, await lockFact(tx, session.tenantId, factId))
   })
 }
@@ -545,6 +572,14 @@ export async function confirmFacts(db: Db, session: AdminSessionLike, ids: strin
       try {
         const row = await lockFact(tx, session.tenantId, id)
         if (row.status !== 'DRAFT') throw new AppError('invalid_transition', `cannot confirm a ${row.status} fact`)
+        // 批量不收高风险（规格 B.1），也不替商户裁决同属性互相冲突的候选（B2-08，安全预审 C3）
+        if (row.risk_level === 'HIGH') throw new AppError('precondition_failed', 'high-risk facts must be confirmed one by one')
+        const rival = await tx.query(
+          `SELECT 1 FROM fact o WHERE o.tenant_id = $1::uuid AND o.id <> $2::uuid AND o.subject_type = $3::text
+              AND o.subject_id IS NOT DISTINCT FROM $4::uuid AND o.attribute_key = $5::text AND o.status = 'DRAFT' AND o.value IS DISTINCT FROM $6::jsonb LIMIT 1`,
+          [session.tenantId, id, row.subject_type, row.subject_id ?? null, row.attribute_key, JSON.stringify(row.value)],
+        )
+        if ((rival.rowCount ?? 0) > 0) throw new AppError('conflict', 'conflicting candidates must be resolved one by one')
         await confirmInTx(tx, session, row)
         await tx.query('RELEASE SAVEPOINT confirm_one')
         confirmed.push(id)
@@ -706,10 +741,10 @@ export async function createCertificate(db: Db, session: AdminSessionLike, input
 
 // ---------------------------------------------------------------- 10. 导出
 
-/** RFC 4180 转义；以 = + - @ 开头的单元格前加 '，免得被表格软件当公式执行 */
+/** RFC 4180 转义；以 = + - @ 制表符 回车 开头的单元格前加 '，免得被表格软件当公式执行 */
 export function csvCell(v: unknown): string {
   let s = v === null || v === undefined ? '' : String(v)
-  if (/^[=+\-@]/.test(s)) s = `'${s}`
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`
   return /[",\r\n']/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 
