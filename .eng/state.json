@@ -6307,7 +6307,7 @@
       }
     }
   },
-  "head": "6ad1ed4926c9cfce86e07c53e53a41f8d63247fbf7f6664f44115df058de6f3b",
+  "head": "4300a12e447cb9f73624fe1e6d6dcda54f517b29444c51794882cee5aee8ea18",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21125,8 +21125,25 @@
     }
   },
   "schema": 1,
-  "seq": 3561,
+  "seq": 3567,
   "tasks": {
+    "ADM-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-03T08:52:35.754Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
+      "updated_at": "2026-12-03T08:52:35.754Z"
+    },
     "C1-BLK2": {
       "attempts": 0,
       "created_at": "2026-12-03T08:35:30.453Z",
@@ -21149,6 +21166,23 @@
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
       "updated_at": "2026-12-03T08:35:54.795Z"
+    },
+    "C1-MOTION": {
+      "attempts": 0,
+      "created_at": "2026-12-03T08:52:35.643Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-MOTION",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "pending",
+      "title": "买家站动效层：Site Motion 变量落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底，守 70 KB 首屏预算",
+      "updated_at": "2026-12-03T08:52:35.643Z"
     },
     "C1-VAR": {
       "attempts": 1,
@@ -21480,6 +21514,22 @@
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
     },
+    "DSN-AUTO": {
+      "accept": "见 SITE-GAP-AUDIT A6–A7",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:52:35.432Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DSN-AUTO",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Figma：自动化配方库与流程画布、询价表单字段设计器",
+      "updated_at": "2026-12-03T08:52:35.432Z"
+    },
     "DSN-BLK": {
       "attempts": 1,
       "checkpoint": "CP-000260",
@@ -21507,6 +21557,42 @@
       "status": "completed",
       "title": "网站组件库设计稿：39 类 172 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏、交互与动效（Figma）",
       "updated_at": "2026-12-03T08:35:55.753Z"
+    },
+    "DSN-BLK3": {
+      "accept": "见 SITE-GAP-AUDIT 第 2–4 节",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:52:35.542Z",
+      "deps": [
+        "DSN-BLK"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "DSN-BLK3",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设",
+      "updated_at": "2026-12-03T08:52:35.542Z"
+    },
+    "DSN-SEO": {
+      "accept": "Figma 文件 7mr9fvY1SlHWP3QUu2ndvK 新增桌面与手机可编辑页，复用 Tokens 与现有组件，截图自查；见 SITE-GAP-AUDIT A1–A5",
+      "attempts": 1,
+      "claimed_by": "claude-swz5xn",
+      "created_at": "2026-12-03T08:52:35.308Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DSN-SEO",
+      "in_progress_since": "2026-12-03T08:52:38.115Z",
+      "kind": "feature",
+      "module": "C9",
+      "notes": [],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
+      "updated_at": "2026-12-03T08:52:38.115Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
