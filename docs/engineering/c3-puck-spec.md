@@ -70,3 +70,12 @@
 - 由非实现方编写并锁定（`.eng/test-locks/locks-c3-puck-tests.json`），新文件，不改已有锁定测试。
 - 文件：`apps/admin/tests/c3-puck-config.test.ts`（A）、`apps/admin/tests/c3-puck-data.test.ts`（B、D）、`apps/admin/tests/c3-mobile-simple.test.ts`（E）。用 `@platform/sitespec` 的 `coreRegistry` 与区块默认值构造页面。
 - C、F 是界面，以浏览器截图与人工核对记录在任务备注里，不写锁定单测。
+
+## G. 预审补充（发布兜底加固，补测试见 `apps/admin/tests/c3-puck-hardening.test.ts`）
+
+1. `assertRequiredBlocksKept(before, after, requiredBlockIds)` 另外要求：必需区块在 `after` 里的 `type` 与 `before` 相同（换类型保留 id 视为删除），且 `props.hidden !== true`（必需区块不能经接口隐藏）。违反都抛 `AppError('validation_failed')`，信息含 blockId。
+2. `fromPuckData` 入口先做结构上限，超限返回 `ok: false` 与问题列表，**不抛错**：
+   - 区块嵌套深度（顶层区块算第 1 层，插槽里的子区块算第 2 层……）不超过 4 层，与渲染器一致；
+   - 全页区块总数（含插槽）不超过 500；
+   - 任意层级的对象出现自有键 `__proto__`、`constructor`、`prototype` 时拒绝；
+   - 输入即使嵌套到 10000 层也不能抛 `RangeError`（先迭代式量深度，不递归）。
