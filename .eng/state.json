@@ -3315,13 +3315,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000248": {
+      "commit_requested": true,
+      "id": "CP-000248",
+      "note": "review(XR-M-J5): M-J5 交叉评审 CHANGES_REQUESTED，退回 M-J5，登记 FIX-M-J5",
+      "saved_at": "2026-12-03T00:53:21.687Z",
+      "seq": 3366,
+      "sha256": "00dfb22a241c21011e20765060af6be542d3975b3e748f50febd1a5a0eab2358",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 247,
-    "TR": 157
+    "CP": 248,
+    "TR": 158
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6088,7 +6100,7 @@
       }
     }
   },
-  "head": "1201a5fd077105ce83dbef0afa199aa1b22017184c12e2f0e3fa9d1f99b7eb4a",
+  "head": "d2b2a198ca0fe73d4441418c985a5261b683fdbaf7ab15aa9e78197754ea75db",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20906,7 +20918,7 @@
     }
   },
   "schema": 1,
-  "seq": 3357,
+  "seq": 3367,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21799,6 +21811,22 @@
       "status": "ready",
       "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T00:38:22.996Z"
+    },
+    "FIX-M-J5": {
+      "attempts": 0,
+      "created_at": "2026-12-03T00:53:07.160Z",
+      "deps": [
+        "XR-M-J5"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J5",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T00:53:07.669Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -24662,7 +24690,7 @@
     },
     "M-J5": {
       "accept": "docs/spec/modules/ 里 J5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-25T18:37:05.598Z",
       "deps": [
         "FRZ-06"
@@ -24688,9 +24716,9 @@
         "J5-15"
       ],
       "id": "M-J5",
-      "in_progress_since": "2026-12-01T21:44:33.766Z",
+      "in_progress_since": "2026-12-03T00:53:07.296Z",
       "kind": "module",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "line": 0,
       "module": "J5",
       "notes": [
@@ -24700,11 +24728,11 @@
           "ts": "2026-11-28T05:16:10.661Z"
         }
       ],
-      "passed_at": "2026-12-01T22:06:32.521Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J5 修完交叉评审发现后再回到 passed",
       "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）",
-      "updated_at": "2026-12-01T22:06:32.521Z"
+      "updated_at": "2026-12-03T00:53:07.422Z"
     },
     "PKG-01": {
       "attempts": 1,
@@ -26035,20 +26063,33 @@
       "updated_at": "2026-12-03T00:38:38.908Z"
     },
     "XR-M-J5": {
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000248",
+      "completed_at": "2026-12-03T00:53:22.025Z",
       "created_at": "2026-12-01T22:06:32.624Z",
       "deps": [
         "M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000158"
+      ],
       "fps": [],
       "id": "XR-M-J5",
+      "in_progress_since": "2026-12-03T00:48:38.007Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成：CHANGES_REQUESTED（高2 中6 低2），报告 docs/engineering/reviews/M-J5-cross-review.md，探针 docs/engineering/reviews/m-j5/repro.test.ts（PGlite，未在真库验证）；M-J5 退回为阻塞，修复任务 FIX-M-J5。",
+          "ts": "2026-12-03T00:53:07.771Z"
+        }
+      ],
+      "passed_at": "2026-12-03T00:53:07.669Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 M-J5 开源组件选用与治理真库编排（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-01T22:06:32.624Z"
+      "updated_at": "2026-12-03T00:53:22.025Z"
     }
   },
   "tests": {
@@ -28524,6 +28565,22 @@
       "started_at": "2026-12-03T00:38:16.832Z",
       "suite": "xr-m-j4-review",
       "task": "XR-M-J4",
+      "worktree": "."
+    },
+    "TR-000158": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J5-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j5-tests.json && pnpm --filter @platform/oss-governance run test && cd packages/oss-governance && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j5\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5914,
+      "exit_code": 0,
+      "git_head": "e3553721f49a36dddee280ee235cc03ebc8a4017",
+      "id": "TR-000158",
+      "log": "evidence/TR-000158.log",
+      "recorded_at": "2026-12-03T00:53:07.013Z",
+      "result": "pass",
+      "started_at": "2026-12-03T00:53:01.048Z",
+      "suite": "xr-m-j5-review",
+      "task": "XR-M-J5",
       "worktree": "."
     }
   }
