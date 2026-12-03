@@ -3800,13 +3800,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000289": {
+      "commit_requested": true,
+      "id": "CP-000289",
+      "note": "ADM-PROD passed（预审修复、回归 11 条、证据 TR-000225）；ADM-FACT 实现中",
+      "saved_at": "2026-12-03T20:06:25.909Z",
+      "seq": 3854,
+      "sha256": "f8cd0b64191a5cd1ad9e773bec348ccc790e3ae72ddac4376179ce487461dffe",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 288,
-    "TR": 224
+    "CP": 289,
+    "TR": 225
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6681,7 +6693,7 @@
       }
     }
   },
-  "head": "a84667f90c74b0df9b32ee20e7ef39f5c908690fa90f1ebb3d70fed87c81665c",
+  "head": "88b6279c61923bcb1efcbdc511e8cd70349cad8c08309d306628e30ac0dff452",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21499,7 +21511,7 @@
     }
   },
   "schema": 1,
-  "seq": 3848,
+  "seq": 3854,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 0,
@@ -21623,22 +21635,25 @@
     },
     "ADM-PROD": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.419Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000225"
+      ],
       "fps": [],
       "id": "ADM-PROD",
       "in_progress_since": "2026-12-03T19:40:35.277Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "B4",
       "notes": [],
+      "passed_at": "2026-12-03T20:06:17.352Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：产品页面（列表、详情、新建编辑、规格与阶梯价）接真实库",
-      "updated_at": "2026-12-03T19:40:35.277Z"
+      "updated_at": "2026-12-03T20:06:17.352Z"
     },
     "ADM-QUOTE": {
       "attempts": 1,
@@ -27789,6 +27804,23 @@
       "title": "交叉评审 ADM-INQ（实现分支 claude/project-thread-ipls24）",
       "updated_at": "2026-12-03T19:39:56.053Z"
     },
+    "XR-ADM-PROD": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:06:17.479Z",
+      "deps": [
+        "ADM-PROD"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-PROD",
+      "kind": "review",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-PROD（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T20:06:17.479Z"
+    },
     "XR-ADM-QUOTE": {
       "attempts": 0,
       "created_at": "2026-12-03T19:57:47.057Z",
@@ -32275,6 +32307,22 @@
       "started_at": "2026-12-03T19:57:31.397Z",
       "suite": "adm-quote",
       "task": "ADM-QUOTE",
+      "worktree": "."
+    },
+    "TR-000225": {
+      "cmd": "pnpm -s exec vitest run tests/adm-prod-products.test.ts tests/adm-prod-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5479,
+      "exit_code": 0,
+      "git_head": "79701ad6c0b9956e4cbb03cf5ceb4138bba0b222",
+      "id": "TR-000225",
+      "log": "evidence/TR-000225.log",
+      "recorded_at": "2026-12-03T20:06:16.954Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:06:11.434Z",
+      "suite": "adm-prod",
+      "task": "ADM-PROD",
       "worktree": "."
     }
   }
