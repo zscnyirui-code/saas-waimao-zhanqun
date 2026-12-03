@@ -176,5 +176,64 @@ export async function seedPreview(admin: Q): Promise<void> {
         ],
       )
     }
+    // 客户与线索：三家公司、四个联系人、几条商机、任务和备注，挂到上面的询盘上
+    const ms = (await tx.query(`SELECT id, user_id FROM membership WHERE tenant_id = $1`, [tenant])) as { rows: { id: string; user_id: string }[] }
+    const mOf = (u: string) => ms.rows.find((r) => r.user_id === u)?.id ?? null
+    const co = (n: number) => `00000000-0000-4000-8000-0000000e00${String(n).padStart(2, '0')}`
+    const ct = (n: number) => `00000000-0000-4000-8000-0000000f00${String(n).padStart(2, '0')}`
+    const companies: [string, string, string | null, string, string[], number][] = [
+      [co(1), 'Lichtwerk GmbH', 'lichtwerk.example', 'DE', ['分销商', '高意向'], 60 * 24 * 200],
+      [co(2), 'BrightHome', 'brighthome.example', 'US', ['电商'], 60 * 24 * 10],
+      [co(3), 'Casa Luce Srl', 'casaluce.example', 'IT', ['零售'], 60 * 24 * 120],
+    ]
+    for (const [id, name, domain, country, tags, mins] of companies) {
+      await tx.query(
+        `INSERT INTO company (id, tenant_id, name, email_domain, country, tags, source, created_by, created_at) VALUES ($1, $2, $3, $4, $5, $6::text[], 'INQUIRY', $7, $8)`,
+        [id, tenant, name, domain, country, tags, owner, minutesAgo(mins)],
+      )
+    }
+    const contacts: [string, string, string, string, string | null, string][] = [
+      [ct(1), co(1), 'Jonas Weber', 'j.weber@lichtwerk.example', '+4930123456', '00000000-0000-4000-8000-0000000d0001'],
+      [ct(2), co(1), 'Petra Lang', 'p.lang@lichtwerk.example', null, ''],
+      [ct(3), co(2), 'Emily Carter', 'emily@brighthome.example', '+12125550100', '00000000-0000-4000-8000-0000000d0002'],
+      [ct(4), co(3), 'Maria Rossi', 'maria@casaluce.example', null, '00000000-0000-4000-8000-0000000d0005'],
+    ]
+    for (const [id, company, name, email, phone, inquiry] of contacts) {
+      await tx.query(`INSERT INTO contact (id, tenant_id, company_id, name, email, phone, source, created_by) VALUES ($1, $2, $3, $4, $5, $6, 'INQUIRY', $7)`, [
+        id,
+        tenant,
+        company,
+        name,
+        email,
+        phone,
+        owner,
+      ])
+      if (inquiry) await tx.query(`UPDATE inquiry SET contact_id = $1 WHERE id = $2`, [id, inquiry])
+    }
+    const deals: [string, string, string, number | null, string | null, string | null, string, string | null][] = [
+      ['00000000-0000-4000-8000-0000000a0d01', co(1), '2024 年框架订单 · 筒灯', 4_250_000, 'USD', 'WON', owner, '价格与认证齐全'],
+      ['00000000-0000-4000-8000-0000000a0d02', co(1), '5000 件 12W 筒灯', 3_100_000, 'USD', 'QUOTED', sales, null],
+      ['00000000-0000-4000-8000-0000000a0d03', co(2), 'T3 台灯 UL 版', 980_000, 'USD', 'IN_PROGRESS', sales, null],
+    ]
+    for (const [id, company, title, amount, currency, stage, who, reason] of deals) {
+      await tx.query(
+        `INSERT INTO deal (id, tenant_id, company_id, title, amount_minor, currency, stage, owner_membership_id, close_reason, closed_at, next_follow_up_on, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, CASE WHEN $7 IN ('WON','LOST') THEN now() ELSE NULL END, CASE WHEN $7 IN ('WON','LOST') THEN NULL ELSE (now() + interval '3 days')::date END, $10)`,
+        [id, tenant, company, title, amount, currency, stage, mOf(who), reason, owner],
+      )
+    }
+    await tx.query(
+      `INSERT INTO task (tenant_id, title, status, due_at, assignee_membership_id, contact_id, deal_id, created_by) VALUES
+       ($1, '发 DL-12 样品与 CE 证书', 'OPEN', now() + interval '1 day', $2, $4, '00000000-0000-4000-8000-0000000a0d02', $5),
+       ($1, '确认 FOB 宁波运费', 'OPEN', now() + interval '3 days', $3, $4, NULL, $5),
+       ($1, '寄送 2024 目录', 'DONE', now() - interval '20 days', $2, $4, NULL, $5)`,
+      [tenant, mOf(owner), mOf(sales), ct(1), owner],
+    )
+    await tx.query(
+      `INSERT INTO activity (tenant_id, kind, company_id, note, actor_type, actor_id, occurred_at) VALUES
+       ($1, 'NOTE', $2, '电话沟通：对方下季度有新项目，关注 UGR<19 的型号。', 'USER', $3, now() - interval '2 days'),
+       ($1, 'NOTE', $4, '展会上交换过名片，偏好意大利语沟通。', 'USER', $3, now() - interval '100 days')`,
+      [tenant, co(1), owner, co(3)],
+    )
   })
 }

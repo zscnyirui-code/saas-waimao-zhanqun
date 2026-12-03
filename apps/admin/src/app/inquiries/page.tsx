@@ -9,7 +9,7 @@ import { requireSession } from '@/server/session'
 import { ActionsPanel } from './actions-panel'
 import { ExportDialog } from './export-dialog'
 import { FilterBar } from './filter-bar'
-import { load } from './load'
+import { load } from '@/server/page-load'
 import { filterFrom, hrefWith, one, type SP } from './shared'
 import { BuyerCard, InquiryBody, InquiryListRow, Timeline } from './view'
 

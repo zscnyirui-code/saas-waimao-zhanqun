@@ -9,7 +9,7 @@ import { getInquiry, listAssignableMembers } from '@/server/inquiries'
 import { UUID_RE } from '@/server/member'
 import { requireSession } from '@/server/session'
 import { ActionsPanel } from '../actions-panel'
-import { load } from '../load'
+import { load } from '@/server/page-load'
 import { BuyerCard, InquiryBody, Timeline } from '../view'
 
 export const dynamic = 'force-dynamic'

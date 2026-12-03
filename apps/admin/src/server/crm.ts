@@ -282,20 +282,28 @@ export async function listCompanies(
 
   return asMember(db, session, async (tx) => {
     const scope = await scopeOf(tx, session, 'read')
-    const p = new P()
-    const cte = baseCte(session, scope, p)
-    const conds: string[] = []
-    if (country) conds.push(`b.country = ${p.add(country)}`)
-    if (tag) conds.push(`${p.add(tag)} = ANY(b.tags)`)
-    if (q) {
-      const like = p.add(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
-      conds.push(`(b.name ILIKE ${like} OR EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = ${p.add(session.tenantId)} AND c.company_id = b.id AND (c.name ILIKE ${like} OR c.email ILIKE ${like})))`)
+    // 每条查询各用一套参数：PGlite 推不出没被引用的参数类型
+    const parts = (p: P) => {
+      const cte = baseCte(session, scope, p)
+      const conds: string[] = []
+      if (country) conds.push(`b.country = ${p.add(country)}`)
+      if (tag) conds.push(`${p.add(tag)} = ANY(b.tags)`)
+      if (q) {
+        const like = p.add(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
+        conds.push(
+          `(b.name ILIKE ${like} OR EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = ${p.add(session.tenantId)} AND c.company_id = b.id AND (c.name ILIKE ${like} OR c.email ILIKE ${like})))`,
+        )
+      }
+      return { cte, filterSql: conds.length ? conds.join(' AND ') : 'true' }
     }
-    const filterSql = conds.length ? conds.join(' AND ') : 'true'
     // 各分段数量：受同样的关键词、国家、标签筛选与只看自己约束
-    const countParts = SEGMENTS.map((s) => `count(*) FILTER (WHERE ${segmentSql(s, p)}) AS "${s}"`).join(', ')
-    const counted = await tx.query<Record<Segment, string | number>>(`WITH ${cte} SELECT ${countParts} FROM base b WHERE ${filterSql}`, p.values)
+    const pc0 = new P()
+    const c0 = parts(pc0)
+    const countParts = SEGMENTS.map((s) => `count(*) FILTER (WHERE ${segmentSql(s, pc0)}) AS "${s}"`).join(', ')
+    const counted = await tx.query<Record<Segment, string | number>>(`WITH ${c0.cte} SELECT ${countParts} FROM base b WHERE ${c0.filterSql}`, pc0.values)
     const counts = Object.fromEntries(SEGMENTS.map((s) => [s, Number(counted.rows[0]?.[s] ?? 0)])) as Record<Segment, number>
+    const p = new P()
+    const { cte, filterSql } = parts(p)
     const segSql = segmentSql(segment, p)
     const limit = p.add(pageSize)
     const offset = p.add((page - 1) * pageSize)
@@ -430,10 +438,15 @@ export async function getCompany(db: Db, session: AdminSessionLike, id: string):
     const co = await visibleCompany(tx, session, scope, companyId)
     if (!co) return null
     const tid = session.tenantId
-    const contacts = await tx.query<{ id: string; name: string | null; email: string | null; phone: string | null; country: string | null; language: string | null; tags: string[] }>(
-      `SELECT id, name, email, phone, country, language, tags FROM contact WHERE tenant_id = $1 AND company_id = $2 ORDER BY created_at, id`,
-      [tid, companyId],
-    )
+    const contacts = await tx.query<{
+      id: string
+      name: string | null
+      email: string | null
+      phone: string | null
+      country: string | null
+      language: string | null
+      tags: string[]
+    }>(`SELECT id, name, email, phone, country, language, tags FROM contact WHERE tenant_id = $1 AND company_id = $2 ORDER BY created_at, id`, [tid, companyId])
     const deals = await tx.query<{
       id: string
       title: string
@@ -449,7 +462,15 @@ export async function getCompany(db: Db, session: AdminSessionLike, id: string):
         WHERE d.tenant_id = $1 AND d.company_id = $2 ORDER BY d.updated_at DESC, d.id`,
       [tid, companyId],
     )
-    const tasks = await tx.query<{ id: string; title: string; status: TaskStatus; due_at: Date | string | null; assignee_user_id: string | null; contact_id: string | null; deal_id: string | null }>(
+    const tasks = await tx.query<{
+      id: string
+      title: string
+      status: TaskStatus
+      due_at: Date | string | null
+      assignee_user_id: string | null
+      contact_id: string | null
+      deal_id: string | null
+    }>(
       `SELECT t.id, t.title, t.status, t.due_at, m.user_id AS assignee_user_id, t.contact_id, t.deal_id
          FROM task t LEFT JOIN membership m ON m.tenant_id = t.tenant_id AND m.id = t.assignee_membership_id
         WHERE t.tenant_id = $1 AND (
@@ -636,7 +657,8 @@ export async function updateContact(db: Db, session: AdminSessionLike, id: strin
     const scope = await scopeOf(tx, session, 'write')
     const cur = await visibleContact(tx, session, scope, contactId, true)
     if (!cur) throw new AppError('not_found', 'contact not found')
-    if (typeof next.company_id === 'string' && !(await visibleCompany(tx, session, scope, next.company_id))) throw new AppError('invalid_input', 'company not found')
+    if (typeof next.company_id === 'string' && !(await visibleCompany(tx, session, scope, next.company_id)))
+      throw new AppError('invalid_input', 'company not found')
     const merged = { name: cur.name, email: cur.email, phone: cur.phone, ...next }
     if (merged.name == null && merged.email == null && merged.phone == null) throw new AppError('invalid_input', 'name, email or phone is required')
     const cols = Object.keys(next)
@@ -679,9 +701,11 @@ export async function createDeal(db: Db, session: AdminSessionLike, input: DealI
   const currency = input.currency ?? null
   if ((amount === null) !== (currency === null)) throw new AppError('invalid_input', 'amount and currency go together')
   if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0)) throw new AppError('invalid_input', 'amountMinor must be a non-negative integer')
-  if (currency !== null && (typeof currency !== 'string' || !CURRENCY_RE.test(currency))) throw new AppError('invalid_input', 'currency must be three upper-case letters')
+  if (currency !== null && (typeof currency !== 'string' || !CURRENCY_RE.test(currency)))
+    throw new AppError('invalid_input', 'currency must be three upper-case letters')
   const follow = input.nextFollowUpOn ?? null
-  if (follow !== null && (typeof follow !== 'string' || !DATE_RE.test(follow) || Number.isNaN(Date.parse(follow)))) throw new AppError('invalid_input', 'nextFollowUpOn must be YYYY-MM-DD')
+  if (follow !== null && (typeof follow !== 'string' || !DATE_RE.test(follow) || Number.isNaN(Date.parse(follow))))
+    throw new AppError('invalid_input', 'nextFollowUpOn must be YYYY-MM-DD')
   const companyId = input.companyId ? assertUuid(input.companyId, 'companyId') : null
   const contactId = input.contactId ? assertUuid(input.contactId, 'contactId') : null
   const ownerUserId = input.ownerUserId ? assertUuid(input.ownerUserId, 'ownerUserId') : null
@@ -783,12 +807,10 @@ export async function addCompanyNote(db: Db, session: AdminSessionLike, companyI
   return asMember(db, session, async (tx) => {
     const scope = await scopeOf(tx, session, 'write')
     if (!(await visibleCompany(tx, session, scope, id))) throw new AppError('not_found', 'company not found')
-    const r = await tx.query<{ id: string }>(`INSERT INTO activity (tenant_id, kind, company_id, note, actor_type, actor_id) VALUES ($1, 'NOTE', $2, $3, 'USER', $4) RETURNING id`, [
-      session.tenantId,
-      id,
-      body,
-      session.userId,
-    ])
+    const r = await tx.query<{ id: string }>(
+      `INSERT INTO activity (tenant_id, kind, company_id, note, actor_type, actor_id) VALUES ($1, 'NOTE', $2, $3, 'USER', $4) RETURNING id`,
+      [session.tenantId, id, body, session.userId],
+    )
     return firstId(r.rows)
   })
 }
@@ -798,7 +820,14 @@ export async function listMyTasks(db: Db, session: AdminSessionLike, opts: { sta
   if (!(TASK_STATUSES as readonly string[]).includes(status)) throw new AppError('invalid_input', 'unknown task status')
   return asMember(db, session, async (tx) => {
     const scope = await scopeOf(tx, session, 'read')
-    const r = await tx.query<{ id: string; title: string; status: TaskStatus; due_at: Date | string | null; contact_id: string | null; deal_id: string | null }>(
+    const r = await tx.query<{
+      id: string
+      title: string
+      status: TaskStatus
+      due_at: Date | string | null
+      contact_id: string | null
+      deal_id: string | null
+    }>(
       `SELECT id, title, status, due_at, contact_id, deal_id FROM task WHERE tenant_id = $1 AND assignee_membership_id = $2 AND status = $3 ORDER BY due_at ASC NULLS LAST, id LIMIT 100`,
       [session.tenantId, scope.member.membershipId, status],
     )
