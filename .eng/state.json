@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "f681743c5f75c9c5d1e265bb2d33f00674a7a04f0c493d67f74b548bd82246a4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3757,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23809,7 +23809,8 @@
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-s",
       "created_at": "2026-12-03T08:53:09.876Z",
       "deps": [
         "XR-ENG-17"
@@ -23817,12 +23818,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-ENG-17-DOCS",
+      "in_progress_since": "2026-12-03T13:15:08.012Z",
       "kind": "fix",
       "notes": [],
       "priority": "P3",
-      "status": "ready",
+      "status": "in_progress",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
-      "updated_at": "2026-12-03T08:53:09.876Z"
+      "updated_at": "2026-12-03T13:15:08.012Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
