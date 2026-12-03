@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 211 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 212 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,8 +14,8 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 15 |
-| 已通过（passed） | 17 |
-| 已完成（completed） | 84 |
+| 已通过（passed） | 16 |
+| 已完成（completed） | 86 |
 
 ## 进行中（in_progress）· 2
 
@@ -33,7 +33,6 @@
 | FIX-FRZ-06-B | 修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试） | fix | P0 | XR-FIX-FRZ-06 |  |  |  |  |
 | FIX-M-J3-B | 修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J3 |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
-| XR-FIX-M-J5-F | 交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P0 | FIX-M-J5-F |  |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
@@ -47,6 +46,7 @@
 | ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  |  |  |
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
+| FIX-M-J5-G | 修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试） | fix | P2 | XR-FIX-M-J5-F |  |  |  |  |
 | FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 | XR-FIX-FRZ-06-AMT | 交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-FRZ-06-AMT |  |  |  |  |
@@ -147,7 +147,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 17
+## 已通过（passed）· 16
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -163,13 +163,12 @@
 | FIX-M-J4 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试） | fix | P1 | XR-M-J4 |  |  | TR-000178 |  |
 | FIX-M-J5-B | 补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试） | fix | P1 |  |  |  | TR-000204 |  |
 | FIX-M-J5-D | 补 M-J5 余项：J5-09 保留期到期清理逐系统执行留记录；J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录 | fix | P1 | FIX-M-J5-B |  |  | TR-000205 |  |
-| FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  | TR-000213、TR-000215 |  |
 | FU-FRZ-09-A | FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试） | fix | P2 | XR-FRZ-09 |  |  | TR-000203 |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  | TR-000206 |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 84
+## 已完成（completed）· 86
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -191,6 +190,7 @@
 | ENG-15 | 多模型协作改走 GitHub 原生：任务同步成 Issue 并分派、PR 策略检查与 CI、合并后写回 .eng、Claude 定时任务与 Codex/Gemini Action 接入 | feature | P0 | ENG-13 |  |  | TR-000134、TR-000135 | CP-000217 |
 | ENG-17 | 工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并） | feature | P0 | ENG-15 |  |  | TR-000152 | CP-000260 |
 | FIX-FRZ-09 | 修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭） | fix | P0 | FRZ-09 | A1 |  | TR-000210、TR-000211、TR-000212 | CP-000274 |
+| FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  | TR-000213、TR-000215 | CP-000275 |
 | FRZ-01 | 单仓骨架与工具链（pnpm 工作区、TypeScript、Biome、Vitest、Turborepo） | freeze | P0 |  | J1 |  | TR-000001、TR-000002 | CP-000001 |
 | FRZ-02 | 规格导入 docs/spec（J2-01、J2-02） | freeze | P0 |  | J2 |  | TR-000003 | CP-000001 |
 | FRZ-03 | 数据访问层与迁移器 packages/db（PG 与 PGlite 双驱动、带租户上下文的事务） | freeze | P0 | FRZ-01 | J1 |  | TR-000122、TR-000123、TR-000124 | CP-000171 |
@@ -249,6 +249,7 @@
 | XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | review | P1 | FIX-M-I6 |  |  | TR-000207 | CP-000271 |
 | XR-FIX-M-J3 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J3 |  |  | TR-000218 | CP-000275 |
 | XR-FIX-M-J5 | 交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审 | review | P0 | FIX-M-J5 |  |  | TR-000197 | CP-000266 |
+| XR-FIX-M-J5-F | 交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P0 | FIX-M-J5-F |  |  | TR-000219 | CP-000288 |
 | XR-FRZ-04 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | review | P0 | FRZ-04 |  |  | TR-000143 | CP-000217 |
 | XR-FRZ-06 | 交叉评审 FRZ-06（实现 gemini → 评审须为 claude 或 codex）：9 大开源系统与 9 大外部服务共 18 个适配器契约与 builtin/sandbox 实现 | review | P0 | FRZ-06 |  |  | TR-000154 | CP-000244 |
 | XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  | TR-000139 | CP-000217 |
