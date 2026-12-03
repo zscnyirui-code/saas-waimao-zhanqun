@@ -283,9 +283,9 @@ describe('FIX-M-I6-E · 中-1 redactSensitivePayload 补齐个人数据键名、
       cardNum: 4111111111111111,
       cvv: '737',
       otp: '482913',
-      passcode: 'Pz9-unique-passcode',
+      passcode: 'Pz9-fake-passcode-737',
     })
-    expectAbsent('键名遮蔽', out, [NAME_EN, NAME_ZH, ADDR_ZH, 'Jianguo Rd', ID_CN_X, PASSPORT, IBAN, PHONE, CARD, '737', '482913', 'Pz9-unique-passcode'])
+    expectAbsent('键名遮蔽', out, [NAME_EN, NAME_ZH, ADDR_ZH, 'Jianguo Rd', ID_CN_X, PASSPORT, IBAN, PHONE, CARD, '737', '482913', 'Pz9-fake-passcode-737'])
   })
 
   it('自由文本里的 18 位身份证号（X 结尾与数字结尾）与 IBAN 不得原样输出', () => {
