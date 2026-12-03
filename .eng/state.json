@@ -3695,12 +3695,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000276": {
+      "commit_requested": true,
+      "id": "CP-000276",
+      "note": "C3-PUCK-C 通过：整站样式、AI 一句话修改（沙盒）、中文界面",
+      "saved_at": "2026-12-03T10:54:53.069Z",
+      "seq": 3746,
+      "sha256": "6b71019bbdb383d6e5cf0ce621f88488aba5013ffe21a85fa056ff484b03675c",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
+    "CP": 276,
     "TR": 216
   },
   "db": {
@@ -6550,7 +6562,7 @@
       }
     }
   },
-  "head": "fef9e83410a51f406f9df4d30386958d5b9f16b627e259451b487655c915f3b8",
+  "head": "dca2be98758d50ada363cfc70a153177995bfab89dad27aca6f2a6935009c2f4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21368,7 +21380,7 @@
     }
   },
   "schema": 1,
-  "seq": 3745,
+  "seq": 3746,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
