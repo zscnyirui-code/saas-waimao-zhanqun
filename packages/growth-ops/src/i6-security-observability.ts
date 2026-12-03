@@ -155,12 +155,82 @@ export interface SecurityAndObservabilityService {
   }
   inspectUntrustedUploadInSandbox(input: { fileName: string; declaredMime: string; bytes: Uint8Array; maxBytes?: number }): { safe: boolean; reason?: string }
   renderSecurityTxt(input: { contactEmail: string; policyUrl: string; expiresIso: string }): string
-  auditIncidentRunbooksAndSupplyChain(): {
+  auditIncidentRunbooksAndSupplyChain(opts?: { repoRoot?: string }): {
     compliant: boolean
     runbookCount: number
     supplyChainGates: readonly string[]
+    ciWiredGates: readonly string[]
+    problems: readonly string[]
   }
 }
+
+
+/** 读文本文件，不存在或读不了返回 null */
+function readTextOrNull(path: string): string | null {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
+/** 取出 YAML 工作流里所有 run 步骤的命令文本（含多行 `run: |`），不含注释与步骤 name；行续接（反斜杠）合并成一行 */
+function extractWorkflowRuns(yaml: string): string[] {
+  const lines = yaml.split(/\r?\n/)
+  const runs: string[] = []
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] as string
+    if (/^\s*#/.test(line)) continue
+    const m = /^(\s*)(-\s+)?run:\s*(.*)$/.exec(line)
+    if (!m) continue
+    const keyIndent = (m[1] as string).length + (m[2] ? (m[2] as string).length : 0)
+    const rest = (m[3] as string).trim()
+    if (/^[|>][+-]?\d*\s*(#.*)?$/.test(rest)) {
+      const body: string[] = []
+      for (let j = i + 1; j < lines.length; j += 1) {
+        const l = lines[j] as string
+        if (l.trim() === '') {
+          body.push('')
+          continue
+        }
+        const indent = l.length - l.trimStart().length
+        if (indent <= keyIndent) break
+        if (/^\s*#/.test(l)) continue
+        body.push(l.trim())
+      }
+      runs.push(body.join('\n').replace(/\\\n\s*/g, ' '))
+    } else if (rest.length > 0 && !rest.startsWith('#')) {
+      runs.push(rest.replace(/\s+#.*$/, ''))
+    }
+  }
+  return runs
+}
+
+/** 去掉 JS 文件里的整行 // 注释与块注释 */
+function stripJsComments(text: string): string[] {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .split(/\r?\n/)
+    .filter((l) => !/^\s*\/\//.test(l))
+}
+
+const COMPOSE_REL = 'infra/selfhosted/docker-compose.selfhosted.yml'
+const PINNED_IMAGE_RE = /@sha256:[0-9a-f]{64}$/
+
+function listWorkflowRuns(repoRoot: string): { agentsCi: string[]; all: string[] } {
+  const dir = resolve(repoRoot, '.github/workflows')
+  const agentsCi = extractWorkflowRuns(readTextOrNull(resolve(dir, 'agents-ci.yml')) ?? '')
+  const all: string[] = []
+  if (existsSync(dir)) {
+    for (const name of readdirSync(dir).filter((n) => /\.ya?ml$/.test(n))) {
+      all.push(...extractWorkflowRuns(readTextOrNull(resolve(dir, name)) ?? ''))
+    }
+  }
+  return { agentsCi, all }
+}
+
+/** AES-256-GCM 认证标签固定 16 字节；解密时显式指定并校验长度，防止截短标签降低伪造难度 */
+const GCM_TAG_BYTES = 16
 
 /** 键名规范化（小写、去掉非字母数字）后，等于或包含下列片段即视为敏感键 */
 const SENSITIVE_KEY_FRAGMENTS = [
@@ -493,9 +563,11 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
     }
     const aad = buildEnvelopeAad(tenantId, fieldName)
     try {
-      const wrapDecipher = createDecipheriv('aes-256-gcm', kek, Buffer.from(ciphertext.wrapIvBase64, 'base64'))
+      const wrapTag = Buffer.from(ciphertext.wrapTagBase64, 'base64')
+      if (wrapTag.length !== GCM_TAG_BYTES) throw new Error('认证标签长度必须是 16 字节')
+      const wrapDecipher = createDecipheriv('aes-256-gcm', kek, Buffer.from(ciphertext.wrapIvBase64, 'base64'), { authTagLength: GCM_TAG_BYTES })
       wrapDecipher.setAAD(aad)
-      wrapDecipher.setAuthTag(Buffer.from(ciphertext.wrapTagBase64, 'base64'))
+      wrapDecipher.setAuthTag(wrapTag)
       const dek = Buffer.concat([wrapDecipher.update(Buffer.from(ciphertext.wrappedDekBase64, 'base64')), wrapDecipher.final()])
       return { dek, aad }
     } catch {
@@ -513,13 +585,13 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
       const dek = randomBytes(32)
 
       const dataIv = randomBytes(12)
-      const dataCipher = createCipheriv('aes-256-gcm', dek, dataIv)
+      const dataCipher = createCipheriv('aes-256-gcm', dek, dataIv, { authTagLength: GCM_TAG_BYTES })
       dataCipher.setAAD(aad)
       const encryptedData = Buffer.concat([dataCipher.update(plaintext, 'utf8'), dataCipher.final()])
       const dataTag = dataCipher.getAuthTag()
 
       const wrapIv = randomBytes(12)
-      const wrapCipher = createCipheriv('aes-256-gcm', kek, wrapIv)
+      const wrapCipher = createCipheriv('aes-256-gcm', kek, wrapIv, { authTagLength: GCM_TAG_BYTES })
       wrapCipher.setAAD(aad)
       const wrappedDek = Buffer.concat([wrapCipher.update(dek), wrapCipher.final()])
       const wrapTag = wrapCipher.getAuthTag()
@@ -538,9 +610,11 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
     decryptField({ tenantId, fieldName, ciphertext }) {
       const { dek, aad } = unwrapDekOrThrow(tenantId, fieldName, ciphertext)
       try {
-        const dataDecipher = createDecipheriv('aes-256-gcm', dek, Buffer.from(ciphertext.dataIvBase64, 'base64'))
+        const dataTag = Buffer.from(ciphertext.dataTagBase64, 'base64')
+        if (dataTag.length !== GCM_TAG_BYTES) throw new Error('认证标签长度必须是 16 字节')
+        const dataDecipher = createDecipheriv('aes-256-gcm', dek, Buffer.from(ciphertext.dataIvBase64, 'base64'), { authTagLength: GCM_TAG_BYTES })
         dataDecipher.setAAD(aad)
-        dataDecipher.setAuthTag(Buffer.from(ciphertext.dataTagBase64, 'base64'))
+        dataDecipher.setAuthTag(dataTag)
         const plainBuf = Buffer.concat([dataDecipher.update(Buffer.from(ciphertext.ciphertextBase64, 'base64')), dataDecipher.final()])
         return plainBuf.toString('utf8')
       } catch {
@@ -572,7 +646,7 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
       }
 
       const wrapIv = randomBytes(12)
-      const wrapCipher = createCipheriv('aes-256-gcm', newKek, wrapIv)
+      const wrapCipher = createCipheriv('aes-256-gcm', newKek, wrapIv, { authTagLength: GCM_TAG_BYTES })
       wrapCipher.setAAD(aad)
       const wrappedDek = Buffer.concat([wrapCipher.update(dek), wrapCipher.final()])
       const wrapTag = wrapCipher.getAuthTag()
@@ -1046,8 +1120,8 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       return [`Contact: mailto:${email}`, `Expires: ${expires}`, 'Preferred-Languages: zh, en', `Policy: ${policy}`, ''].join('\n')
     },
 
-    auditIncidentRunbooksAndSupplyChain() {
-      const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
+    auditIncidentRunbooksAndSupplyChain(opts) {
+      const repoRoot = opts?.repoRoot !== undefined ? resolve(opts.repoRoot) : resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
       const runbooksDir = resolve(repoRoot, 'docs/engineering/runbooks')
       let runbookCount = 0
       if (existsSync(runbooksDir)) {
@@ -1065,10 +1139,69 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       ]
       const presentGates = gateDefinitions.filter((g) => existsSync(resolve(repoRoot, g.relPath))).map((g) => g.id)
 
+      const problems: string[] = []
+      const wired: string[] = []
+      const { agentsCi, all } = listWorkflowRuns(repoRoot)
+      const runMjs = readTextOrNull(resolve(repoRoot, 'tools/accept/run.mjs'))
+      const runLines = runMjs === null ? [] : stripJsComments(runMjs)
+      const ciRunsAccept = agentsCi.some((r) => /\bpnpm\s+accept\b/.test(r))
+
+      const scriptOk = (id: string) => presentGates.includes(id)
+      const wireAcceptGate = (id: string, script: string) => {
+        if (!scriptOk(id)) return problems.push(`${id}：闸门脚本 tools/accept/${script} 不存在`)
+        const stepLine = runLines.find((l) => l.includes(script))
+        if (id !== 'dep-audit' && !(stepLine && /required:\s*true/.test(stepLine))) {
+          return problems.push(`${id}：tools/accept/run.mjs 里没有把 ${script} 作为必过步骤（required: true）`)
+        }
+        if (id === 'dep-audit') {
+          if (!stepLine) return problems.push(`${id}：tools/accept/run.mjs 里没有 ${script} 步骤`)
+          const ciOk = agentsCi.some((r) => /\bpnpm\s+accept\b[^\n]*--with-audit/.test(r) || /dep-audit\.mjs/.test(r))
+          if (!ciOk) return problems.push(`${id}：.github/workflows/agents-ci.yml 的 run 步骤没有调用 pnpm accept --with-audit 或 dep-audit.mjs`)
+        } else if (!ciRunsAccept) {
+          return problems.push(`${id}：.github/workflows/agents-ci.yml 的 run 步骤没有运行 pnpm accept`)
+        }
+        wired.push(id)
+      }
+      wireAcceptGate('dep-audit', 'dep-audit.mjs')
+      wireAcceptGate('license-gate', 'license-gate.mjs')
+      wireAcceptGate('secret-scan', 'secret-scan.mjs')
+
+      if (agentsCi.some((r) => /\bsemgrep\b/i.test(r))) wired.push('static-analysis')
+      else problems.push('static-analysis：.github/workflows/agents-ci.yml 没有调用 semgrep 的 run 步骤')
+
+      const composeText = readTextOrNull(resolve(repoRoot, COMPOSE_REL))
+      const images =
+        composeText === null
+          ? []
+          : composeText
+              .split(/\r?\n/)
+              .filter((l) => !/^\s*#/.test(l))
+              .map((l) => /^\s*image:\s*(\S+)/.exec(l)?.[1])
+              .filter((x): x is string => x !== undefined)
+              .map((x) => x.replace(/^["']|["']$/g, ''))
+      const unpinned = images.filter((img) => !PINNED_IMAGE_RE.test(img))
+      const trivyScansCompose = all.some((r) => /\btrivy\b[^\n]*\bimage\b/.test(r) && r.includes(COMPOSE_REL))
+      let imageOk = true
+      if (composeText === null || images.length === 0) {
+        imageOk = false
+        problems.push(`image-scan：${COMPOSE_REL} 不存在或没有 image 条目`)
+      }
+      for (const img of unpinned) {
+        imageOk = false
+        problems.push(`image-scan：镜像没有锁定 @sha256 摘要：${img}`)
+      }
+      if (!trivyScansCompose) {
+        imageOk = false
+        problems.push(`image-scan：.github/workflows/ 下没有对 ${COMPOSE_REL} 的镜像运行 trivy image 的步骤`)
+      }
+      if (imageOk) wired.push('image-scan')
+
       return {
-        compliant: runbookCount >= 5 && presentGates.length === 3,
+        compliant: runbookCount >= 5 && wired.length === 5,
         runbookCount,
         supplyChainGates: presentGates,
+        ciWiredGates: wired,
+        problems: runbookCount >= 5 ? problems : [`应急手册不足 5 本（当前 ${runbookCount}）`, ...problems],
       }
     },
   }

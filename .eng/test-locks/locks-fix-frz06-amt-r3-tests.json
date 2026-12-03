@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T07:27:38.239Z",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/fix-frz06-amt-r3-webhook.test.ts",
+      "sha256": "caeaf37aba7f9fc6e61ba2ed6e3f728309b90901685034b5440b63c1c8bd4755"
+    },
+    {
+      "path": "packages/orchestration/tests/fix-frz06-amt-r3.test.ts",
+      "sha256": "c196720756e6cc36eed4ce51f8def00d804430c9f7af467ed05dc277f6a2ee02"
+    }
+  ]
+}

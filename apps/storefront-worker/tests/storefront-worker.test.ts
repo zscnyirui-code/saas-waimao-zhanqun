@@ -920,6 +920,9 @@ describe('@platform/storefront-worker 边缘 Fetch 网关与外部 Webhook 验�
       requestId: paymentReq.id,
       status: 'SUCCEEDED',
       reportedStatus: 'SUCCEEDED',
+      // FIX-FRZ-06-AMT（所有者 2026-12-03 裁定）：SUCCEEDED 回调必须带与收款单一致的金额与币种
+      amountMinor: 30_000,
+      currency: 'USD',
       pspFeeMinor: 600,
     })
     const sig = harness.runtime.adapters.payment.signWebhookPayload(rawBody)

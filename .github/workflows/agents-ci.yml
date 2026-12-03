@@ -32,5 +32,19 @@ jobs:
           for f in .eng/test-locks/*.json; do
             node tools/eng/collab.mjs verify-tests "$f"
           done
-      - name: 全量验收（pnpm accept）
-        run: pnpm accept
+      # I6-07 供应链：依赖漏洞扫描（pnpm audit，高危及以上不过；连不上包仓库记为没有验证，同样不过）、
+      # 许可闸门与密钥扫描都是 accept 里的必过项（FIX-M-I6-CI，所有者 2026-12-03 批准）
+      - name: 全量验收（pnpm accept，含依赖漏洞扫描）
+        run: pnpm accept --with-audit
+      # I6-07 静态分析：Semgrep 社区版规则集，只按 ERROR 级拦；镜像版本锁定，不上传结果、不带令牌。
+      # 排除两条已核实的误报规则：njsscan 的 node_secret（密钥由 gate:secrets 负责，它把变量名当密钥）、
+      # eval_nodejs（把 tools/dev/stack.mjs 普通形参当请求参数、把 setTimeout 的数字延时当 eval）
+      - name: 静态分析（Semgrep）
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.97.0 \
+            semgrep scan --config p/javascript --config p/typescript --config p/nodejsscan \
+              --severity ERROR --error --metrics off --disable-version-check \
+              --exclude-rule ajinabraham.njsscan.generic.hardcoded_secrets.node_secret \
+              --exclude-rule ajinabraham.njsscan.eval.eval_node.eval_nodejs \
+              --exclude claude --exclude gpt --exclude gemini --exclude 'Claude outputs' \
+              --exclude docs/engineering/reviews --exclude node_modules --exclude '.pnpm-store'

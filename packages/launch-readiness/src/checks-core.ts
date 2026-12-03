@@ -491,6 +491,8 @@ export async function runCheck02SevenMainChains(): Promise<LaunchCheckItemResult
     tenantId: t7.tenantId,
     paymentRequestId: payReq.id,
     reportedStatus: 'SUCCEEDED',
+    amountMinor: payReq.amountMinor,
+    currency: payReq.currency,
     pspFeeMinor: 1_500,
   })
   const rows = runtime.tradePayments.listSettlementRows(t7.tenantId)

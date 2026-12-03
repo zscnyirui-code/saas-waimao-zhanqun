@@ -1,35 +1,10 @@
-Scope: 3 of 37 workspace projects
-packages/core typecheck$ tsc -p tsconfig.json
-packages/core typecheck: Done
-packages/growth-ops typecheck$ tsc -p tsconfig.json
-packages/storage-and-media typecheck$ tsc -p tsconfig.json
-packages/storage-and-media typecheck: Done
-packages/growth-ops typecheck: Done
-Scope: 3 of 37 workspace projects
-packages/core test$ vitest run
-packages/core test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/core
-packages/core test:  Test Files  16 passed (16)
-packages/core test:       Tests  1466 passed (1466)
-packages/core test:    Start at  08:02:47
-packages/core test:    Duration  3.17s (tests 83%, import 14%, transform 2%, worker 1%)
-packages/core test:     Isolate  16 workers spawned · ~95ms startup each (spawn + environment, per file)
-packages/core test:              at least ~410ms faster with isolate: false — reuses workers across files instead of one per file
-packages/core test: Done
-packages/growth-ops test$ vitest run
-packages/storage-and-media test$ vitest run
-packages/storage-and-media test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/storage-and-media
-packages/growth-ops test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
-packages/storage-and-media test:  Test Files  6 passed (6)
-packages/storage-and-media test:       Tests  287 passed (287)
-packages/storage-and-media test:    Start at  08:02:50
-packages/storage-and-media test:    Duration  987ms (import 62%, tests 23%, transform 13%, worker 1%)
-packages/storage-and-media test: Done
-packages/growth-ops test:  Test Files  14 passed (14)
-packages/growth-ops test:       Tests  437 passed (437)
-packages/growth-ops test:    Start at  08:02:51
-packages/growth-ops test:    Duration  3.82s (tests 83%, import 15%, transform 1%, worker 1%)
-packages/growth-ops test:     Isolate  14 workers spawned · ~105ms startup each (spawn + environment, per file)
-packages/growth-ops test:              at least ~385ms faster with isolate: false — reuses workers across files instead of one per file
-packages/growth-ops test: Done
-$ node tools/accept/secret-scan.mjs
-密钥扫描：扫了 1654 个文件，0 处疑似密钥
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/trade-payments
+
+
+ Test Files  3 passed (3)
+      Tests  56 passed (56)
+   Start at  07:38:04
+   Duration  354ms (import 49%, transform 36%, tests 13%, worker 2%)
+

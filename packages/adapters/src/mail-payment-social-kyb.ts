@@ -273,6 +273,10 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       return hmacSha256Hex(hmacKeyMaterial, rawBody)
     },
 
+    verifyWebhookSignature(rawBody: string, signature: string): boolean {
+      return timingSafeHexEqual(hmacSha256Hex(hmacKeyMaterial, rawBody), signature.trim())
+    },
+
     /** E3/E4：HMAC-SHA256 恒定时间验签 + 外部事件幂等去重 */
     async handleWebhook(input: { rawBody: string; signature: string }): Promise<WebhookProcessResult> {
       const expected = hmacSha256Hex(hmacKeyMaterial, input.rawBody)
@@ -327,7 +331,11 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       const amountMismatch = parsed.amountMinor !== undefined && parsed.amountMinor !== session.amountMinor
       const currencyMismatch =
         parsed.currency !== undefined && (typeof parsed.currency !== 'string' || parsed.currency.trim().toUpperCase() !== session.currency)
-      if (amountMismatch || currencyMismatch || !allowedNext[session.status].includes(nextStatus)) {
+      // SUCCEEDED 必须带整数金额和非空币种（所有者 2026-12-03 裁定）；缺失即拒收，不记入去重表
+      const succeededMissingAmount =
+        nextStatus === 'SUCCEEDED' &&
+        (!Number.isInteger(parsed.amountMinor) || typeof parsed.currency !== 'string' || parsed.currency.trim().length === 0)
+      if (succeededMissingAmount || amountMismatch || currencyMismatch || !allowedNext[session.status].includes(nextStatus)) {
         return {
           accepted: false,
           deduplicated: false,

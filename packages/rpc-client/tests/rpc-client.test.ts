@@ -1052,6 +1052,8 @@ describe('PKG-27 @platform/rpc-client: 跨业务域端到端 RPC 真实闭环验
       tenantId: tenant.id,
       paymentRequestId: milestoneFirst.id,
       reportedStatus: 'SUCCEEDED',
+      amountMinor: 27_000,
+      currency: 'USD',
       pspFeeMinor: 500,
     })
     expect(harness.runtime.tradePayments.listSettlementRows(tenant.id)).toHaveLength(1)

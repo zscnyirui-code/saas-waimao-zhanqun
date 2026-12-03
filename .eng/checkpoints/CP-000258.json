@@ -23,9 +23,7 @@
     "migration_version": "0970_events_and_audit.sql",
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
-  "done_since_last": [
-    "FIX-M-I6-C"
-  ],
+  "done_since_last": [],
   "env": {
     "arch": "arm64",
     "cpus": 8,
@@ -47,40 +45,11 @@
   },
   "git": {
     "available": true,
-    "base_head": "23aba2e814e9dce31eb843157b82a40d92c0ada4",
-    "branch": "claude/project-thread-mt6ura",
-    "changed_files": [
-      {
-        "path": ".eng/events.jsonl",
-        "status": "M"
-      },
-      {
-        "path": ".eng/state.json",
-        "status": "M"
-      },
-      {
-        "path": "DEVELOPMENT.html",
-        "status": "M"
-      },
-      {
-        "path": "HANDOVER.md",
-        "status": "M"
-      },
-      {
-        "path": "PROGRESS.md",
-        "status": "M"
-      },
-      {
-        "path": "TASKS.md",
-        "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000182.log",
-        "status": "??"
-      }
-    ],
+    "base_head": "bbd411153a10b9fbd2ee5cc47622bb4594aa91df",
+    "branch": "claude/fix-frz-06-amt-residential-agent",
+    "changed_files": [],
     "commit_requested": true,
-    "dirty": true,
+    "dirty": false,
     "excluded_secrets": [],
     "in_progress_op": null,
     "tag": "cp/CP-000258",
@@ -89,21 +58,20 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-mt6ura",
-        "head": "23aba2e814e9dce31eb843157b82a40d92c0ada4",
+        "branch": "claude/fix-frz-06-amt-residential-agent",
+        "head": "bbd411153a10b9fbd2ee5cc47622bb4594aa91df",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000258",
-  "note": "FIX-M-I6-C 通过（TR-000182），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 ENG-19 的 main 上重放）",
+  "note": "合入最新 main（ENG-18/19）后重放三项裁定的工程记录，accept 82/82",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
     "instructions": "node tools/eng/cli.mjs recover",
     "preconditions": [
-      "工作区有未提交改动：先确认归属，不要丢弃",
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
@@ -112,20 +80,20 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
+      "FIX-IMG-CVE",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19"
+      "XR-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T08:03:06.168Z",
+  "saved_at": "2026-12-03T08:16:02.860Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
-  "sha256": "02cfc18a1faa887fc8e72c90edc97ae76ebccee1ff34a68007844a07f36852b6",
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "5e0c9e2eabd6050dbad255d5f6a599df228f820c5ba99f37a6e33831dc71dfaa",
   "task": null,
   "tasks": {
     "blocked": [
@@ -174,9 +142,9 @@
       "blocked": 8,
       "completed": 66,
       "in_progress": 1,
-      "passed": 17,
+      "passed": 19,
       "pending": 61,
-      "ready": 19
+      "ready": 24
     },
     "in_progress": [
       {
@@ -192,11 +160,11 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
+      "FIX-IMG-CVE",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19"
+      "XR-ENG-18"
     ]
   },
   "tests": {
@@ -228,10 +196,46 @@
     ],
     "last": [
       {
+        "id": "TR-000188",
+        "result": "pass",
+        "suite": "accept",
+        "task": "FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000187",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "FIX-M-I6-CI"
+      },
+      {
+        "id": "TR-000186",
+        "result": "pass",
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6-DNS"
+      },
+      {
+        "id": "TR-000185",
+        "result": "pass",
+        "suite": "storefront-worker",
+        "task": "FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000184",
+        "result": "pass",
+        "suite": "orchestration",
+        "task": "FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000183",
+        "result": "pass",
+        "suite": "adapters",
+        "task": "FIX-FRZ-06-AMT"
+      },
+      {
         "id": "TR-000182",
         "result": "pass",
-        "suite": "core-growth-storage",
-        "task": "FIX-M-I6-C"
+        "suite": "trade-payments",
+        "task": "FIX-FRZ-06-AMT"
       },
       {
         "id": "TR-000181",
@@ -250,42 +254,6 @@
         "result": "pass",
         "suite": "deploy-run",
         "task": "ENG-16"
-      },
-      {
-        "id": "TR-000178",
-        "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J4"
-      },
-      {
-        "id": "TR-000177",
-        "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J3"
-      },
-      {
-        "id": "TR-000176",
-        "result": "pass",
-        "suite": "unit",
-        "task": "ENG-10"
-      },
-      {
-        "id": "TR-000175",
-        "result": "pass",
-        "suite": "unit",
-        "task": "FIX-ENG-10"
-      },
-      {
-        "id": "TR-000174",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-ENG-10"
-      },
-      {
-        "id": "TR-000173",
-        "result": "pass",
-        "suite": "review",
-        "task": "XR-FRZ-07"
       }
     ]
   },
