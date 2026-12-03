@@ -41,6 +41,9 @@ importers:
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/industry-packs':
+        specifier: workspace:*
+        version: link:../../packages/industry-packs
       '@platform/migration-auditor':
         specifier: workspace:*
         version: link:../../packages/migration-auditor

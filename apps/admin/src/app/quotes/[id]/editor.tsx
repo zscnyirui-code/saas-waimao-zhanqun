@@ -200,7 +200,7 @@ export interface LineValues {
   unitPrice: string
 }
 
-function LineFields({ v, products, uid }: { v: LineValues; products: { id: string; label: string }[]; uid: string }) {
+function LineFields({ v, products, uid, currency }: { v: LineValues; products: { id: string; label: string }[]; uid: string; currency: string }) {
   const t = useTranslations('quotes')
   return (
     <>
@@ -242,7 +242,9 @@ function LineFields({ v, products, uid }: { v: LineValues; products: { id: strin
           <Input id={`${uid}-unit`} name="unit" maxLength={30} defaultValue={v.unit ?? ''} placeholder="pcs" autoComplete="off" />
         </div>
         <div>
-          <Label htmlFor={`${uid}-price`}>{t('unitPrice')}</Label>
+          <Label htmlFor={`${uid}-price`}>
+            {t('unitPrice')} ({currency})
+          </Label>
           <Input id={`${uid}-price`} name="unitPrice" inputMode="decimal" defaultValue={v.unitPrice} aria-describedby={`${uid}-ph`} autoComplete="off" />
         </div>
       </div>
@@ -270,7 +272,12 @@ export function AddLineDialog({ quoteId, currency, products }: { quoteId: string
       {() => (
         <form action={action} className="grid gap-3" key={state.ok ? state.at : 'add'}>
           <input type="hidden" name="quoteId" value={quoteId} />
-          <LineFields uid={uid} products={products} v={{ kind: 'ITEM', productId: null, description: '', quantity: '1', unit: 'pcs', unitPrice: '' }} />
+          <LineFields
+            uid={uid}
+            currency={currency}
+            products={products}
+            v={{ kind: 'ITEM', productId: null, description: '', quantity: '1', unit: 'pcs', unitPrice: '' }}
+          />
           <div className="flex items-center justify-between gap-2">
             <Result state={state} />
             <Button type="submit" disabled={pending}>
@@ -310,7 +317,7 @@ export function EditLineDialog({
         <form action={action} className="grid gap-3">
           <input type="hidden" name="quoteId" value={quoteId} />
           <input type="hidden" name="lineId" value={v.id} />
-          <LineFields uid={uid} products={products} v={v} />
+          <LineFields uid={uid} currency={currency} products={products} v={v} />
           <div className="flex items-center justify-between gap-2">
             <Result state={state} />
             <Button type="submit" disabled={pending}>

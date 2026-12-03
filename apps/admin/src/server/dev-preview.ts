@@ -18,6 +18,7 @@ export async function createPreviewDb(): Promise<Db> {
   const t = await createTestDb()
   await seedPreview(t.admin)
   await seedPreviewQuotes(t.db, t.admin)
+  await seedPreviewProducts(t.db, t.admin)
   return t.db
 }
 
@@ -76,6 +77,92 @@ async function seedPreviewQuotes(db: Db, admin: Q): Promise<void> {
     await tx.query('SET LOCAL ROLE app_public')
     await tx.query(`SELECT set_config('app.tenant_id', $1, true), set_config('app.buyer_token', $2, true)`, [LOCAL_DEV_TENANT_ID, token])
     await tx.query(`UPDATE quote SET status = 'ACCEPTED' WHERE id = $1`, [acc])
+  })
+}
+
+/** 产品演示数据：分类（带行业包品类）由平台角色写，其余走真实仓库函数；参数事实是 ADM-FACT 的事，这里临时关触发器直接写成已确认 */
+async function seedPreviewProducts(db: Db, admin: Q): Promise<void> {
+  const P = await import('./products')
+  const s = { tenantId: LOCAL_DEV_TENANT_ID, userId: localUserIdFor(PREVIEW_OWNER_EMAIL) }
+  const p1 = '00000000-0000-4000-8000-00000000c001'
+  const p2 = '00000000-0000-4000-8000-00000000c002'
+  const cat = (n: number) => `00000000-0000-4000-8000-0000000ca00${n}`
+  await admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    const cats: [string, string | null, string, string, string | null, number][] = [
+      [cat(1), null, '商业照明', 'commercial', 'commercial_lighting', 0],
+      [cat(2), cat(1), '筒灯', 'downlights', 'commercial_lighting', 0],
+      [cat(3), cat(1), '面板灯', 'panel-lights', 'commercial_lighting', 1],
+      [cat(4), null, '家居照明', 'residential', 'residential_decorative', 1],
+      [cat(5), cat(4), '台灯', 'desk-lamps', 'residential_decorative', 0],
+      [cat(6), null, '户外与工业', 'outdoor', 'outdoor_industrial', 2],
+    ]
+    for (const c of cats) {
+      await tx.query(
+        `INSERT INTO product_category (id, tenant_id, parent_id, name_zh, slug, pack_category_code, sort_order) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [c[0], LOCAL_DEV_TENANT_ID, c[1], c[2], c[3], c[4], c[5]],
+      )
+    }
+  })
+  await P.updateProduct(db, s, p1, { modelNo: 'DL-12', sku: 'ACM-DL12', categoryId: cat(2) })
+  await P.updateProduct(db, s, p2, { modelNo: 'T3', categoryId: cat(5), priceDisplay: 'INQUIRY' })
+  const variants: [string, string][] = [
+    ['DL-12-30', '3000K'],
+    ['DL-12-40', '4000K'],
+    ['DL-12-57', '5700K'],
+  ]
+  for (const [m, cct] of variants) await P.addVariant(db, s, p1, { modelNo: m, optionValues: { color_temperature_cct: cct } })
+  await P.addPrice(db, s, p1, { kind: 'TIER', currency: 'USD', minQty: 500, priceMinor: 380 })
+  await P.addPrice(db, s, p1, { kind: 'TIER', currency: 'USD', minQty: 2000, priceMinor: 350 })
+  await P.addPrice(db, s, p1, { kind: 'TIER', currency: 'USD', minQty: 10000, priceMinor: 320 })
+  await P.addPrice(db, s, p1, { kind: 'COST', currency: 'USD', priceMinor: 245 })
+  await P.addPrice(db, s, p1, { kind: 'FLOOR', currency: 'USD', priceMinor: 300 })
+  await P.saveCopy(db, s, p1, 'en', {
+    title: '12W LED Downlight DL-12',
+    description: 'Recessed LED downlight for offices, hotels and retail. Anti-glare reflector and flicker-free driver.',
+    sellingPoints: ['Flicker-free driver', 'Anti-glare reflector', 'Three color temperatures'],
+    applications: ['Office', 'Hotel', 'Retail'],
+  })
+  await P.saveCopy(db, s, p1, 'zh-CN', {
+    title: '12W LED 筒灯 DL-12',
+    description: '嵌入式 LED 筒灯，适合办公、酒店与零售。',
+    sellingPoints: ['无频闪驱动', '防眩光反光杯'],
+  })
+  await P.saveCopy(db, s, p2, 'en', { title: 'T3 Eye-care Desk Lamp', sellingPoints: ['Stepless dimming', 'USB-C power'] })
+  const panel = await P.createProduct(db, s, { nameZh: 'LED 面板灯 600×600 40W', modelNo: 'PL-6060-40', categoryId: cat(3) })
+  await P.addPrice(db, s, panel, { kind: 'RANGE', currency: 'USD', priceMinor: 1150, priceMaxMinor: 1350 })
+  await P.addPrice(db, s, panel, { kind: 'TIER', currency: 'EUR', minQty: 200, priceMinor: 1100 })
+  await P.saveCopy(db, s, panel, 'en', { title: 'LED Panel Light 600x600 40W' })
+  await P.createProduct(db, s, { nameZh: '200W LED 投光灯 FL-200', modelNo: 'FL-200', categoryId: cat(6) })
+  const old = await P.createProduct(db, s, { nameZh: '9W 球泡灯 A60（旧款）', modelNo: 'A60-9' })
+  await P.addPrice(db, s, old, { kind: 'TIER', currency: 'USD', minQty: 1000, priceMinor: 65 })
+  await P.setProductStatus(db, s, old, 'DISCONTINUED')
+  // 参数事实：DL-12 补到能上架的程度，T3 只给一部分
+  const facts: [string, string, unknown, string | null, string][] = [
+    [p1, 'model_number', { t: 'text', text: 'DL-12' }, null, 'CONFIRMED'],
+    [p1, 'wattage', { t: 'number', n: 12, unit: 'W' }, null, 'CONFIRMED'],
+    [p1, 'luminous_flux', { t: 'number', n: 1080, unit: 'lm' }, null, 'CONFIRMED'],
+    [p1, 'luminous_efficacy', { t: 'number', n: 90, unit: 'lm/W' }, null, 'CONFIRMED'],
+    [p1, 'color_temperature_cct', { t: 'text', text: '3000K / 4000K / 5700K' }, null, 'CONFIRMED'],
+    [p1, 'input_voltage', { t: 'text', text: 'AC 100–240V' }, null, 'CONFIRMED'],
+    [p1, 'lifespan_hours', { t: 'number', n: 30000, unit: 'h' }, null, 'CONFIRMED'],
+    [p1, 'warranty_months', { t: 'number', n: 36 }, null, 'CONFIRMED'],
+    [p1, 'dimensions', { t: 'text', text: 'Ø120 × 55 mm' }, null, 'DRAFT'],
+    [p2, 'wattage', { t: 'number', n: 8, unit: 'W' }, null, 'CONFIRMED'],
+    [p2, 'color_temperature_cct', { t: 'text', text: '2700–6500K' }, null, 'DRAFT'],
+  ]
+  await admin.transaction(async (tx) => {
+    await tx.query('ALTER TABLE fact DISABLE TRIGGER USER')
+    await tx.query('SET LOCAL ROLE app_platform')
+    for (const [pid, key, value, unit, status] of facts) {
+      await tx.query(
+        `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, status, confirmed_by, confirmed_at)
+         VALUES ($1, 'PRODUCT', $2, $3, $4::jsonb, $5, 'OWNER_INPUT', $6, $7, CASE WHEN $6 = 'CONFIRMED' THEN now() END)`,
+        [LOCAL_DEV_TENANT_ID, pid, key, JSON.stringify(value), unit, status, status === 'CONFIRMED' ? s.userId : null],
+      )
+    }
+    await tx.query('RESET ROLE')
+    await tx.query('ALTER TABLE fact ENABLE TRIGGER USER')
   })
 }
 
