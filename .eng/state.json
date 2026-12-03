@@ -3705,12 +3705,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000277": {
+      "commit_requested": true,
+      "id": "CP-000277",
+      "note": "FIX-FRZ-06-B 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T10:55:57.887Z",
+      "seq": 3744,
+      "sha256": "2556541de794423592e79687dec32b9c8c580e4d80a199b9fb4504901a9b9239",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 273,
+    "CP": 277,
     "TR": 217
   },
   "db": {
@@ -6560,7 +6572,7 @@
       }
     }
   },
-  "head": "80d7aa74b78e542277744758ec8660cfd9013e0a6967a7731af23fbb26e1a3ec",
+  "head": "fd44ab271db19b96cd748afd468f02fdfad662bdf1884b9efeee1028a5ba4bdc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21378,7 +21390,7 @@
     }
   },
   "schema": 1,
-  "seq": 3743,
+  "seq": 3744,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
