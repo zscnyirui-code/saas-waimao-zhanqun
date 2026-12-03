@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "ADM-UI"
+    "C3-PUCK-C"
   ],
   "env": {
     "arch": "arm64",
@@ -49,28 +49,28 @@
   },
   "git": {
     "available": true,
-    "base_head": "f9dc6fa22cfc5352fb5777eb2415066cd9671d99",
-    "branch": "claude/project-thread-du7ewm-p",
+    "base_head": "2c327168dd3305215fa13aab60b18e98129168de",
+    "branch": "claude/project-thread-du7ewm-d",
     "changed_files": [],
     "commit_requested": true,
     "dirty": false,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000299",
+    "tag": "cp/CP-000286",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-p",
-        "head": "f9dc6fa22cfc5352fb5777eb2415066cd9671d99",
+        "branch": "claude/project-thread-du7ewm-d",
+        "head": "2c327168dd3305215fa13aab60b18e98129168de",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000299",
-  "note": "ADM-UI passed（TR-000219，PR #68），登记 XR-ADM-UI",
+  "id": "CP-000286",
+  "note": "C3-PUCK-C 通过（合并上游后重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -86,18 +86,18 @@
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE"
     ]
   },
-  "saved_at": "2026-12-03T12:51:12.053Z",
+  "saved_at": "2026-12-03T11:14:25.255Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
   "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "52f38f7e412571de7bedf424bc61a761c1dc8c457e2b671be8e2ed3b1151c4d1",
+  "sha256": "d265493a760256ddb46020fd07b25ee366deca38a6ad986d447f5cd194c1023a",
   "task": null,
   "tasks": {
     "blocked": [
@@ -181,9 +181,9 @@
       "blocked": 15,
       "completed": 84,
       "in_progress": 2,
-      "passed": 18,
+      "passed": 20,
       "pending": 63,
-      "ready": 30
+      "ready": 35
     },
     "in_progress": [
       {
@@ -206,9 +206,9 @@
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE"
     ]
   },
   "tests": {
@@ -252,10 +252,22 @@
     ],
     "last": [
       {
+        "id": "TR-000221",
+        "result": "pass",
+        "suite": "c3-puck-c",
+        "task": "C3-PUCK-C"
+      },
+      {
+        "id": "TR-000220",
+        "result": "pass",
+        "suite": "c3-puck-b",
+        "task": "C3-PUCK-B"
+      },
+      {
         "id": "TR-000219",
         "result": "pass",
-        "suite": "adm-ui",
-        "task": "ADM-UI"
+        "suite": "c3-puck",
+        "task": "C3-PUCK"
       },
       {
         "id": "TR-000218",
@@ -297,18 +309,6 @@
         "id": "TR-000212",
         "result": "pass",
         "suite": "next-start-smoke",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000211",
-        "result": "pass",
-        "suite": "admin-typecheck",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000210",
-        "result": "pass",
-        "suite": "admin",
         "task": "FIX-FRZ-09"
       }
     ]
