@@ -3752,12 +3752,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000297": {
+      "commit_requested": true,
+      "id": "CP-000297",
+      "note": "FIX-M-I6-F passed（TR-000221，PR #65），登记 XR-FIX-M-I6-F",
+      "saved_at": "2026-12-03T12:36:39.252Z",
+      "seq": 3773,
+      "sha256": "65691a72a3d34f5d357369ea64269ba9b5d5760956b424d3df9ca8088202afab",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 289,
+    "CP": 297,
     "TR": 221
   },
   "db": {
@@ -6607,7 +6619,7 @@
       }
     }
   },
-  "head": "1e4fa1db1cd6d327d3c5274d5a5b3609a8e7399bff23e671da1953019058ae84",
+  "head": "b5c53964bbd37857660113db165a439ed87357d6b60a4526d4cd6dc655dc57ed",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3772,
+  "seq": 3773,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
