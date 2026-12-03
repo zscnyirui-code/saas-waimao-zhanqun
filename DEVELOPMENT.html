@@ -10,10 +10,68 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
-      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：买家站补区块第一批（C1-BLK2）与 Webhook DNS 复核余项（FIX-M-I6-DNS-B，待所有者裁定）</h3>
-      <p><strong>为什么：</strong>设计稿里有社媒、订阅、公告条、价格、案例、功能页等区块，代码还没有；M-I6 安全审查留下 Webhook 解析超时、数量上限、自定义 NAT64 前缀等低级余项。</p>
-      <p><strong>做了什么：</strong>按 <a href="docs/engineering/C1-BLK2-SPEC.md">C1-BLK2-SPEC.md</a> 新增 9 个区块（营销订阅单独、默认不勾选的同意；价格与案例数字只能引用事实；社媒只出 https 链接、不加载第三方脚本），产品网格读变体，Hero 三个变体有实际样式，写入 Site Motion 动效变量，位移动效只在未要求减少动效时启用；预审的焦点框、布局等 7 条问题已修并在 Chromium 实测。CRM Webhook：解析器超时与失败不缓存、一次投递整体 deadline、每租户上限 20、运营方拒绝网段（IPv4 段同时拦 ::ffff、NAT64、6to4 嵌入写法）、发送器契约注释。</p>
-      <p><strong>证据：</strong>C1-BLK2：TR-000196、TR-000197（renderer 96 条、类型检查），已登记 <code>XR-C1-BLK2</code>、<code>C1-BLK3</code>、<code>FU-C1-BLK2-A</code>。FIX-M-I6-DNS-B：crm 175、core 1530 条中 1 条锁定用例本身算错（<code>2a00:1450:4000::/52</code> 不含 <code>2a00:1450:4fff::1</code>，审查独立确认），待所有者决定是否由测试作者修正重锁，未标通过；余项 <code>FU-M-I6-DNS-B-GROWTH</code>。均为进程内测试，未在真库或真实网络验证。</p>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：保留期到期清理逐系统执行（FIX-M-J5-D，J5-09）</h3>
+      <p><strong>为什么：</strong>共用规范 §5.5 要求统计明细、模型调用记录 13 个月、聊天记录 90 天到期清理，并逐系统留记录；此前没有实现。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>适配器新增按截止时间清理的接口，只删本租户早于截止时间的记录，不删组织映射；截止时间晚于当前时钟一律拒绝；</li>
+        <li>编排层按数据库时间算截止，逐系统记 PURGE 步骤；与导出、删除互斥，收尾复查删除；</li>
+        <li>安全预审发现 umami 清明细会把历史 PV/UV 清零、chatwoot 按会话整段删掉未到期消息（中），已改为汇总单独保留、按消息清理，并保留幂等键墓碑防止迟到回调复活已清数据；13 个月改按日历月计算。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000205</code>（全部锁定清单无差异；7 个相关包测试全过；全仓 36 个包类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库与真实系统验证；终止租户下线 90 天后整体删除的调度还没做。交叉评审 XR-FIX-M-J5-D 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：租户数据逐系统导出（FIX-M-J5-B，J5-09 导出部分）</h3>
+      <p><strong>为什么：</strong>J5-09 要求导出、删除、保留期清理都逐个系统执行并留记录，此前只有删除。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>9 个受管系统及其他外部适配器都加了只读的 <code>exportTenantData</code>，只取本租户数据，不导出会话令牌摘要、签名密钥等凭据；</li>
+        <li>新增 <code>exportTenantSystems</code>：逐系统记 EXPORT 步骤，台账只存条数、编号和哈希，不存数据；任一系统失败不算完成，同号重跑只补失败的系统；</li>
+        <li>安全预审发现导出和删除并发时，删除完成了导出还报“完成”（高）。已修：有进行中的导出时拒绝删除，导出收尾时复查删除记录。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000204</code>（独立测试 154+5 条锁定无改动；adapters 270、oss-governance 102 等 6 个包全过；类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库和真实系统验证；导出内容只在首次调用返回，还没有落成导出文件。保留期清理与 14 天闸门的真实发布时间拆到 FIX-M-J5-D。交叉评审 XR-FIX-M-J5-B 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：启动守卫接入商户后台、官网、运营台（FU-M-J4-BOOT）</h3>
+      <p><strong>为什么：</strong>生产误用沙盒适配器的守卫此前只接在本机联调集群上，真正对外的三个 Next.js 应用启动时没人检查。</p>
+      <p><strong>做了什么：</strong>三个应用各加 <code>src/server/boot-guard.ts</code> 与 <code>src/instrumentation.ts</code>：档位只认 <code>APP_PROFILE</code>，staging、production 必须 <code>ADAPTER_MODE=live</code>，未知档位一律拒绝；环境定义直接取 <code>infra/environments/environments.json</code>。后台的本机档位判断改为与守卫同口径。</p>
+      <p><strong>证据：</strong><code>TR-000206</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-FRZ-09-A 验证码表与会话表设上限、渲染器 CLI 拒绝符号链接</h3>
+      <p><strong>为什么：</strong>FRZ-09 交叉评审的低级余项：适配器验证码挑战表从不回收、签发随表长变慢；后台会话表只增不减；CLI 越界检查不防符号链接。</p>
+      <p><strong>做了什么：</strong>规格 <code>docs/engineering/fu-frz-09-a-spec.md</code>。适配器加 <code>MAX_OTP_CHALLENGES</code>（10000）、按邮箱索引作废旧码、用掉或过期即删、满了淘汰最早；后台会话表记到期时间、登录前回收、<code>MAX_ADMIN_SESSIONS</code> 上限；CLI 写前 <code>lstat</code> 拒绝输出目录、其内各级目录与目标文件的符号链接（含悬空链接）。测试由非实现方先写并锁定（42 条）。</p>
+      <p><strong>证据：</strong>TR-000203（adapters 149、admin 109、renderer 55，全部锁定清单无差异）。<strong>余项</strong>（低）：适配器层会话表无上限、CLI 检查与写入之间的 TOCTOU。已登记 XR-FU-FRZ-09-A，待另一个会话评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-16（测试服务器自动部署）要求修改、C1-VAR（区块单独换样式）通过</h3>
+      <p><strong>为什么：</strong>部署链路与门禁共同决定“合并即上测试服”的安全边界；C1-VAR 是换样式与 AI 改样式的底座。</p>
+      <p><strong>做了什么：</strong>ENG-16 高级两条：初始化用 <code>sudo -n bash</code>，部署密钥等同服务器 root，且是仓库级 secret、未限定 main 的 Environment；合并进 main 的任何代码（含子包 postinstall、build 脚本）都会在服务器上以该用户执行。中级两条：测试服本机档位任意邮箱可登录；503 被当成部署成功。C1-VAR：只认区块声明的变体、格式校验挡住引号与空格、锁定区块不能改样式、渲染转义且先校验，无高中级。报告 <code>docs/engineering/reviews/ENG-16-cross-review.md</code>、<code>C1-VAR-cross-review.md</code>；修复任务 FIX-ENG-16，H2 并入 B-018；C1-VAR 标 completed。</p>
+      <p><strong>证据：</strong>TR-000201、TR-000202（sitespec 1524、renderer 44、editor-engine 21、guards 125）。<strong>未验证</strong>：没有连接服务器，sudoers 与仓库 Environment 设置未核实。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-19（PR 门禁领取即授权）与 ENG-18（跨分支领取锁）——均要求修改</h3>
+      <p><strong>为什么：</strong>会话“检查全绿即自合并”完全依赖这两项的门禁正确。</p>
+      <p><strong>做了什么：</strong>ENG-19 有两条高级：PR 的 head 做成交叉合并时策略只按一个 merge-base 算改动，看不到对受保护文件的回滚；<code>.npmrc</code>、<code>pnpm-workspace.yaml</code> 不受保护，可让 agents-ci 全量验收假绿，并在合并后的自动部署里以可免密 sudo 的部署用户执行代码。另有中级两条（子包测试脚本可跳过锁定测试；交叉评审独立性只比分支名、XR PR 可夹带代码）。ENG-18 核心互斥与失败即不领成立，中级一条：<code>claims.json</code> 损坏时会清空全部领取。报告 <code>docs/engineering/reviews/ENG-19-cross-review.md</code>、<code>ENG-18-cross-review.md</code>；修复任务 FIX-ENG-19、FIX-ENG-18（改 <code>tools/</code>，需所有者贴标签），新阻塞项 B-018。</p>
+      <p><strong>证据：</strong>TR-000200（锁定测试 87/87）、TR-000199（锁定测试 26/26）。<strong>未验证</strong>：只读评审，复现在本地仓库与本地 bare 远端，没有在真实 GitHub 上实施绕过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FRZ-09（应用骨架）——通过</h3>
+      <p><strong>为什么：</strong>FRZ-09 是下游 50 多个模块任务的前置，评审通过后才能标 completed。</p>
+      <p><strong>做了什么：</strong>在非实现分支复核后台本机登录（会话只存摘要、登出作废、同挑战 5 次作废、非本机档位失败关闭）、Cookie 与代理头、CSRF 与重定向、语言白名单、买家站点本机服务的头部处理、渲染器 CLI 越界检查，并看图核对 Figma 与浏览器的桌面、移动端截图。无高、中级发现；低级 6 条：验证码挑战表无上限、app 层计数可被挤掉（不可利用）、CLI 不防符号链接、页面显示 devCode（并入 B-017）、健康检查返回角色名、若干视觉差异。报告 <code>docs/engineering/reviews/FRZ-09-cross-review.md</code>，余项登记 FU-FRZ-09-A。</p>
+      <p><strong>证据：</strong>TR-000198（verify-review、两份锁定清单无差异、admin 98、www 13、ops 13、storefront-worker 76、renderer 37、i18n 19）。<strong>未验证</strong>：未在真库验证；评审方没有 Figma 访问，只核对仓库截图；测试服务器实机登录未验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J5（M-J5 租户编排修复）——要求修改</h3>
+      <p><strong>为什么：</strong>FIX-M-J5 要评审通过后 M-J5 才能回到 passed。</p>
+      <p><strong>做了什么：</strong>在非实现分支复核原报告：两条高危（删除复用开户 requestId、跨租户串用步骤）已修并实测被拒，删除逐系统复核与墓碑有效。新发现两条中级：停用后用新 requestId 开户会悄悄解除外部停用而映射仍显示停用；停用与进行中的开户交错时停用报告完成但有系统仍在用。另有低级 3 条。报告 <code>docs/engineering/reviews/FIX-M-J5-cross-review.md</code>；FIX-M-J5 退回阻塞，修复任务 FIX-M-J5-F。</p>
+      <p><strong>证据：</strong>TR-000197（verify-review、6 份锁定清单无差异、oss-governance 87/87）。<strong>未验证</strong>：PGlite，未在真库验证；只读评审，未重跑 <code>pnpm accept</code>。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-FRZ-06（适配器与收款链路修复）——要求修改</h3>
+      <p><strong>为什么：</strong>ENG-19 起交叉评审可由另一个 Claude 分支做；FIX-FRZ-06 要评审通过后 FRZ-06 才能回到 passed。</p>
+      <p><strong>做了什么：</strong>在非实现分支逐条复核原报告 R1–R8：8 条中级与清退 trim 已修，显式 production/staging 已失败关闭；但未设置 <code>APP_PROFILE</code> 时仍按 local 并退回公开签名种子，实测伪造回调与签名 URL 被接受（中）。另有低级 5 条（建单 requestId 不规范化、幂等缓存不核对参数、适配器层主机名不去尾点与端口、staging 接受公开种子、开户重放清停用）。报告 <code>docs/engineering/reviews/FIX-FRZ-06-cross-review.md</code>；FIX-FRZ-06 退回阻塞，修复任务 FIX-FRZ-06-B，默认档位登记 B-017 请所有者裁定。</p>
+      <p><strong>证据：</strong>TR-000196（verify-review、三份锁定清单无差异、adapters 129、orchestration 51、storefront-worker 76）。<strong>未验证</strong>：只读评审，未重跑 <code>pnpm accept</code>，未在真库验证。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-17 工位自驱 PR 策略检查（XR-ENG-17，APPROVED）</h3>

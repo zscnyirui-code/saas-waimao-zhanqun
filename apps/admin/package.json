@@ -16,6 +16,7 @@
     "@platform/core": "workspace:*",
     "@platform/db": "workspace:*",
     "@platform/i18n": "workspace:*",
+    "@platform/migration-auditor": "workspace:*",
     "@platform/sitespec": "workspace:*",
     "next": "^16.4.6",
     "next-intl": "^4.15.0",
