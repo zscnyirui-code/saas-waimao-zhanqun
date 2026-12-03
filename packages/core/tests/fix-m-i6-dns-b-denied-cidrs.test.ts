@@ -83,10 +83,17 @@ describe('FIX-M-I6-DNS-B · IPv6 自定义 NAT64 前缀', () => {
     expect(codeOf(() => staticCheck('https://[2a00:1450:65::808:808]/hook', [NAT64]))).toBeNull()
   })
 
-  it('非 16 位对齐的前缀（/52）按位比较', () => {
-    const cidr = ['2a00:1450:4000::/52']
-    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:4fff::1'], cidr))).toBe('forbidden')
-    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:5000::1'], cidr))).toBeNull()
+  it('非 16 位对齐的前缀（/52、/36）按位比较', () => {
+    // /52 = 前三组全部 + 第四组高 4 位：第三组必须恰为 0x4000，第四组高半字节必须为 0
+    const cidr52 = ['2a00:1450:4000::/52']
+    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:4000:0fff::1'], cidr52))).toBe('forbidden')
+    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:4000:1000::1'], cidr52))).toBeNull()
+    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:4fff::1'], cidr52))).toBeNull()
+    // /36 = 前两组全部 + 第三组高 4 位：第三组高半字节必须为 0x4
+    const cidr36 = ['2a00:1450:4000::/36']
+    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:4fff::1'], cidr36))).toBe('forbidden')
+    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:5000::1'], cidr36))).toBeNull()
+    expect(codeOf(() => resolvedCheck('h.example', ['2a00:1450:3fff::1'], cidr36))).toBeNull()
   })
 
   it('/128 精确匹配单个地址', () => {
