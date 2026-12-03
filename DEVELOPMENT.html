@@ -10,6 +10,20 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-I6（Gemini 实现的可观测性、备份与安全工程）——要求修改，M-I6 重开</h3>
+      <p><strong>为什么：</strong>日志脱敏、上传与 SSRF 防护是对外暴露面的基础安全控制，必须由别家模型审过才能完成。</p>
+      <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-I6-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，中级 5 条、低级 2 条。演练账本表的隔离与只增不改没有问题。中级发现是：</p>
+      <ul>
+        <li>日志脱敏能被键名变体、手机号、编码邮箱绕过；</li>
+        <li>上传与 SSRF 防护没有任何调用方，而且能被 NAT64、伪装 MIME 绕过；</li>
+        <li>SLO 与限速遇到非法输入时放行；</li>
+        <li>供应链扫描没进 CI；</li>
+        <li>验收测试由实现方自写。</li>
+      </ul>
+      <p>M-I6 已退回，修复任务 FIX-M-I6。</p>
+      <p><strong>证据：</strong><code>TR-000159</code>（verify-review 通过，锁定测试无改动，growth-ops 72/72，11 条探针全部复现）。<strong>未验证</strong>：探针跑在 PGlite 上，未在真库验证；没有改任何实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J5（Gemini 实现的开源组件选用与治理）——要求修改，M-J5 重开</h3>
       <p><strong>为什么：</strong>J5-09 管按租户删除九个系统里的数据，删不干净却报告完成，就是合规事故。</p>
       <p><strong>做了什么：</strong>写了<a href="docs/engineering/reviews/M-J5-cross-review.md">评审报告</a>，结论是要求修改，高 2 条、中 6 条、低 2 条。</p>
