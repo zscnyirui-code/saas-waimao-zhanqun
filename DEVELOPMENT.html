@@ -13,13 +13,24 @@
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-B 编辑器页面草稿入库与事实绑定</h3>
       <p><strong>为什么：</strong>第一刀编辑器改动不入库；要让商户改的页面真的存下来，且事实字段只能引用账本里确认过的事实。</p>
       <p><strong>做了什么：</strong>后台按会话租户读写首页草稿（<code>page.draft_data</code>、每次保存一行 <code>page_version</code>），版本号乐观并发，冲突时提示而不覆盖；事实绑定与展示值取自事实账本，保存时引用必须是本租户已确认的事实；发布校验依据由服务端决定；没连数据库时降级为演示模式。</p>
-      <p><strong>证据：</strong>TR-000218（admin 254 条、i18n 19 条、typecheck）。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库验证；入库模式界面未做端到端；待 XR-C3-PUCK-B。</p>
+      <p><strong>证据：</strong>TR-000220（admin 254 条、i18n 19 条、typecheck）。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库验证；入库模式界面未做端到端；待 XR-C3-PUCK-B。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK 商户后台编辑器接入 Puck（第一刀）</h3>
       <p><strong>为什么：</strong>决策 6 的拖拽编辑器；让商户能在后台实际改页面，是项目跑通的关键一环。</p>
       <p><strong>做了什么：</strong>引入 <code>@puckeditor/core@0.24.0</code>（MIT，满 14 天），新增 <code>/editor</code>：桌面三栏与视口切换、样式网格、窄屏手机简易模式（上移下移隐藏改文字）、事实字段只读并链到事实账本、预览用发布渲染器放进沙盒 iframe、发布前服务端校验（必需区块不能删、换类型或隐藏，事实绑定不可改，结构上限与危险键）。字段标签中英文。整站样式、AI 一句话改、入库登记 C3-PUCK-B。</p>
-      <p><strong>证据：</strong>TR-000217（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
+      <p><strong>证据：</strong>TR-000219（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>
+      <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（高 1、中 2、低 4）。原评审的恒真判定大多已改掉（覆盖对账 7/60、视觉基线入库、模型评估真比较、如实标注）。但为过门禁在 guards 新增的注入规则误报严重：50 条正常外贸文本误报 20 条（改动前 0 条），且在独立站聊天、渠道入站、上传解析的生产路径上生效；模型评估默认是手写正则桩却报“通过”；注入门禁用调参语料衡量、不测误报。报告见 <code>docs/engineering/reviews/FIX-M-J3-cross-review.md</code>。</p>
+      <p><strong>后续：</strong>FIX-M-J3 重开，登记 P0 的 <code>FIX-M-J3-B</code>。</p>
+      <p><strong>证据：</strong><code>TR-000218</code>（verify-review 通过；三份锁定清单无差异；launch-readiness、guards 测试通过）。只读评审，未在真库验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-FRZ-09（XR-FIX-FRZ-09）</h3>
+      <p><strong>结论：</strong><code>APPROVED</code>。真实 <code>next build</code> + <code>next start</code> 实测：生产构建漏设或空白 APP_PROFILE、运行时另设 NODE_ENV 都返回 500 拒绝服务；显式 local 放行；未知档位由启动守卫拒绝。低级两条（进程不退出只返回 500；显式 local 仍放行）只作记录。报告见 <code>docs/engineering/reviews/FIX-FRZ-09-cross-review.md</code>。</p>
+      <p><strong>证据：</strong><code>TR-000217</code>（verify-review 通过；锁定清单无差异；apps/admin 156 条测试通过）。<strong>未验证</strong>：没在真实部署环境复核。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：结构化日志改白名单，个人数据不进日志（FIX-M-I6-E）</h3>
