@@ -10,6 +10,11 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-FRZ-09（XR-FIX-FRZ-09）</h3>
+      <p><strong>结论：</strong><code>APPROVED</code>。真实 <code>next build</code> + <code>next start</code> 实测：生产构建漏设或空白 APP_PROFILE、运行时另设 NODE_ENV 都返回 500 拒绝服务；显式 local 放行；未知档位由启动守卫拒绝。低级两条（进程不退出只返回 500；显式 local 仍放行）只作记录。报告见 <code>docs/engineering/reviews/FIX-FRZ-09-cross-review.md</code>。</p>
+      <p><strong>证据：</strong><code>TR-000217</code>（verify-review 通过；锁定清单无差异；apps/admin 156 条测试通过）。<strong>未验证</strong>：没在真实部署环境复核。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：结构化日志改白名单，个人数据不进日志（FIX-M-I6-E）</h3>
       <p><strong>为什么：</strong>XR-FIX-M-I6 发现日志脱敏仍是黑名单，姓名、地址、证件号、IBAN 会原样进日志；第二个 security.txt 生成函数可注入换行。</p>
       <p><strong>做了什么：</strong></p>
