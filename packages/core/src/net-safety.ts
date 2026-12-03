@@ -120,6 +120,56 @@ export function isDisallowedIpAddress(rawIp: string): boolean {
   return false
 }
 
+// ---------------------------------------------------------------- 运营方配置的拒绝网段（FIX-M-I6-DNS-B）
+
+interface ParsedCidr {
+  readonly bytes: Uint8Array
+  readonly prefix: number
+}
+
+/** 把 IP 文本转成字节（IPv4 4 字节、IPv6 16 字节）；不合法返回 null */
+function ipToBytes(ip: string): Uint8Array | null {
+  const t = ip
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+  if (isIPv4Text(t)) return Uint8Array.from(t.split('.').map(Number))
+  if (t.includes(':')) return parseIpv6Bytes(t)
+  return null
+}
+
+/** 解析 CIDR 列表；任一条不合法抛 invalid_input（fail-closed，不静默忽略配置错误） */
+function parseDeniedCidrs(cidrs: readonly string[] | undefined): readonly ParsedCidr[] {
+  if (!cidrs || cidrs.length === 0) return []
+  return cidrs.map((raw) => {
+    const text = String(raw ?? '').trim()
+    const m = /^([^/]+)\/(\d{1,3})$/.exec(text)
+    const bytes = m ? ipToBytes(m[1] ?? '') : null
+    const prefix = m ? Number(m[2]) : Number.NaN
+    if (!bytes || !Number.isInteger(prefix) || prefix < 0 || prefix > bytes.length * 8) {
+      throw new AppError('invalid_input', `拒绝网段配置不合法：${text}`)
+    }
+    return { bytes, prefix }
+  })
+}
+
+function ipInCidr(ip: Uint8Array, cidr: ParsedCidr): boolean {
+  if (ip.length !== cidr.bytes.length) return false
+  let bits = cidr.prefix
+  for (let i = 0; bits > 0; i++, bits -= 8) {
+    const mask = bits >= 8 ? 0xff : (0xff << (8 - bits)) & 0xff
+    if (((ip[i] ?? 0) & mask) !== ((cidr.bytes[i] ?? 0) & mask)) return false
+  }
+  return true
+}
+
+function inDeniedCidrs(ip: string, cidrs: readonly ParsedCidr[]): boolean {
+  if (cidrs.length === 0) return false
+  const b = ipToBytes(ip)
+  if (!b) return true
+  return cidrs.some((c) => ipInCidr(b, c))
+}
+
 // ---------------------------------------------------------------- 主机名与网址
 
 /** 去掉结尾点并小写；方括号 IPv6 去括号 */
@@ -149,7 +199,11 @@ export interface StaticUrlCheck {
  * 同步静态检查：协议白名单、内嵌凭据、保留主机名、IP 字面量。不做 DNS。
  * 不合格抛 AppError('forbidden')。
  */
-export function assertStaticallyPublicUrl(rawUrl: string, opts: { readonly protocols: readonly string[] }): StaticUrlCheck {
+export function assertStaticallyPublicUrl(
+  rawUrl: string,
+  opts: { readonly protocols: readonly string[]; readonly deniedCidrs?: readonly string[] },
+): StaticUrlCheck {
+  const denied = parseDeniedCidrs(opts.deniedCidrs)
   const deny = (reason: string): never => {
     throw new AppError('forbidden', `SSRF 安全拦截：${reason}`)
   }
@@ -165,14 +219,17 @@ export function assertStaticallyPublicUrl(rawUrl: string, opts: { readonly proto
   if (isReservedHostname(host)) return deny(`禁止访问内部主机名: ${host}`)
   const literalIp = isIP(host) !== 0 ? host : null
   if (literalIp && isDisallowedIpAddress(literalIp)) return deny(`目标是内网、环回或云元数据地址: ${literalIp}`)
+  if (literalIp && inDeniedCidrs(literalIp, denied)) return deny(`目标在运营方配置的拒绝网段内: ${literalIp}`)
   return { url, host, literalIp }
 }
 
 /** 逐个核对解析结果；空数组或含任何不许地址、非 IP 文本都抛 forbidden（fail-closed） */
-export function assertResolvedIpsPublic(host: string, ips: readonly string[]): void {
+export function assertResolvedIpsPublic(host: string, ips: readonly string[], opts: { readonly deniedCidrs?: readonly string[] } = {}): void {
+  const denied = parseDeniedCidrs(opts.deniedCidrs)
   if (ips.length === 0) throw new AppError('forbidden', `SSRF 安全拦截：主机名未解析出有效公网 IP: ${host}`)
   for (const ip of ips) {
     if (isDisallowedIpAddress(ip)) throw new AppError('forbidden', `SSRF 安全拦截：目标解析结果包含内网、环回或云元数据地址: ${ip}`)
+    if (inDeniedCidrs(ip, denied)) throw new AppError('forbidden', `SSRF 安全拦截：目标解析结果在运营方配置的拒绝网段内: ${ip}`)
   }
 }
 
@@ -534,7 +591,23 @@ interface PdfParamState {
 
 /** PDF 词法意义上的 stream 关键字：前一字节是空白或 > ] ) }（不是字母数字，也不是 end），后一字节是空白或分隔符 */
 function isPdfStreamKeyword(bytes: Uint8Array, kw: number): boolean {
-  const isWsOrDelim = (c: number) => c === 0 || c === 0x09 || c === 0x0a || c === 0x0c || c === 0x0d || c === 0x20 || c === 0x28 || c === 0x29 || c === 0x3c || c === 0x3e || c === 0x5b || c === 0x5d || c === 0x7b || c === 0x7d || c === 0x2f || c === 0x25
+  const isWsOrDelim = (c: number) =>
+    c === 0 ||
+    c === 0x09 ||
+    c === 0x0a ||
+    c === 0x0c ||
+    c === 0x0d ||
+    c === 0x20 ||
+    c === 0x28 ||
+    c === 0x29 ||
+    c === 0x3c ||
+    c === 0x3e ||
+    c === 0x5b ||
+    c === 0x5d ||
+    c === 0x7b ||
+    c === 0x7d ||
+    c === 0x2f ||
+    c === 0x25
   if (kw > 0) {
     const p = bytes[kw - 1] as number
     const ok = p === 0 || p === 0x09 || p === 0x0a || p === 0x0c || p === 0x0d || p === 0x20 || p === 0x3e || p === 0x5d || p === 0x29 || p === 0x7d
@@ -630,7 +703,13 @@ function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDe
  */
 function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): string | null {
   const text = latin1Lower(bytes)
-  const state: PdfParamState = { hasPredictor: false, badColorsOrBpc: false, widths: new Set<number>([1]), explicitWidths: new Set<number>(), pixelFormats: new Map([['1x8', { colors: 1, bpc: 8 }]]) }
+  const state: PdfParamState = {
+    hasPredictor: false,
+    badColorsOrBpc: false,
+    widths: new Set<number>([1]),
+    explicitWidths: new Set<number>(),
+    pixelFormats: new Map([['1x8', { colors: 1, bpc: 8 }]]),
+  }
   const unsupported = `PDF 含${PDF_UNSUPPORTED_REASON}`
   const rawReason = pdfParamReason(text, state, false)
   if (rawReason) return rawReason

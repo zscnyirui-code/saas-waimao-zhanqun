@@ -111,20 +111,30 @@ export interface NotificationsAndCrmProDeps {
   readonly signingSecret?: string
   readonly channelSender?: (channel: NotificationChannelKind, recipient: string, payload: string) => Promise<{ readonly ok: boolean }>
   /**
-   * 第 4 参数是投递前复核过的目标：href 为规范化地址，pinnedIps 为复核通过的公网 IP；发送器只能连这些 IP，不得再解析一次（防 DNS 重绑定）。
+   * 第 4 参数是投递前复核过的目标：href 为规范化地址，pinnedIps 为复核通过的公网 IP。
+   * 发送器契约：只连 pinnedIps 中的地址，不得再解析一次（防 DNS 重绑定）；TLS 的 SNI 与证书校验、HTTP Host 头一律用 href 的原主机名，
+   * 不得因连的是 IP 而关闭证书校验；不跟随重定向。
    * pinnedIps 恒非空：IP 字面量端点为该 IP，主机名端点为解析并复核通过的结果；解析失败或为空时不投递。
+   * 第 5 参数 signal 在本次投递整体 deadline 到期时 abort，发送器应据此中止连接。
    */
   readonly outboundWebhookSender?: (
     url: string,
     bodyJson: string,
     signatureHeader: string,
     target: { readonly href: string; readonly pinnedIps: readonly string[] },
+    options: { readonly signal: AbortSignal },
   ) => Promise<{ readonly status: number }>
   /**
    * 投递前解析商户 Webhook 主机并复核公网。不注入时使用 createDefaultWebhookHostResolver()（独立 Resolver，8.8.8.8，A+AAAA），
    * 解析失败、结果为空或任一 IP 非公网都拒绝投递（fail-closed）；注入时只用注入的解析器。
    */
   readonly resolveWebhookHostIps?: (hostname: string) => Promise<readonly string[]>
+  /** 每租户出站 Webhook 数量上限，默认 20；超出时注册报 rate_limited */
+  readonly maxOutboundWebhooksPerTenant?: number
+  /** 一次 dispatch 的整体 deadline（毫秒，含解析与发送），默认 15000；到期未完成的 hook 不计投递、未开始的不再解析 */
+  readonly webhookDispatchDeadlineMs?: number
+  /** 运营方配置的额外拒绝网段（如自定义 NAT64 前缀），注册静态检查与投递解析复核都使用；配置不合法时 fail-closed */
+  readonly webhookDeniedCidrs?: readonly string[]
   readonly now?: () => Date
 }
 
