@@ -6064,7 +6064,7 @@
       }
     }
   },
-  "head": "db46be359bca041b49cb00113c1844c48d80527236ca1a51685733e0577ecd83",
+  "head": "80f8cd3e8a0091ca5994520e6ddf06e90ff5600ba3ee7b8bd1b81189a880cc28",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20882,7 +20882,7 @@
     }
   },
   "schema": 1,
-  "seq": 3337,
+  "seq": 3338,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -25921,7 +25921,8 @@
       "updated_at": "2026-12-01T22:08:23.663Z"
     },
     "XR-M-J3": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-02T07:18:06.908Z",
       "deps": [
         "M-J3"
@@ -25929,12 +25930,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-J3",
+      "in_progress_since": "2026-12-03T00:17:58.295Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T07:18:06.908Z"
+      "updated_at": "2026-12-03T00:17:58.295Z"
     },
     "XR-M-J4": {
       "attempts": 0,
