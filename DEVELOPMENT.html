@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：保留期到期清理逐系统执行（FIX-M-J5-D，J5-09）</h3>
+      <p><strong>为什么：</strong>共用规范 §5.5 要求统计明细、模型调用记录 13 个月、聊天记录 90 天到期清理，并逐系统留记录；此前没有实现。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>适配器新增按截止时间清理的接口，只删本租户早于截止时间的记录，不删组织映射；截止时间晚于当前时钟一律拒绝；</li>
+        <li>编排层按数据库时间算截止，逐系统记 PURGE 步骤；与导出、删除互斥，收尾复查删除；</li>
+        <li>安全预审发现 umami 清明细会把历史 PV/UV 清零、chatwoot 按会话整段删掉未到期消息（中），已改为汇总单独保留、按消息清理，并保留幂等键墓碑防止迟到回调复活已清数据；13 个月改按日历月计算。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000205</code>（全部锁定清单无差异；7 个相关包测试全过；全仓 36 个包类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库与真实系统验证；终止租户下线 90 天后整体删除的调度还没做。交叉评审 XR-FIX-M-J5-D 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：租户数据逐系统导出（FIX-M-J5-B，J5-09 导出部分）</h3>
+      <p><strong>为什么：</strong>J5-09 要求导出、删除、保留期清理都逐个系统执行并留记录，此前只有删除。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>9 个受管系统及其他外部适配器都加了只读的 <code>exportTenantData</code>，只取本租户数据，不导出会话令牌摘要、签名密钥等凭据；</li>
+        <li>新增 <code>exportTenantSystems</code>：逐系统记 EXPORT 步骤，台账只存条数、编号和哈希，不存数据；任一系统失败不算完成，同号重跑只补失败的系统；</li>
+        <li>安全预审发现导出和删除并发时，删除完成了导出还报“完成”（高）。已修：有进行中的导出时拒绝删除，导出收尾时复查删除记录。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000204</code>（独立测试 154+5 条锁定无改动；adapters 270、oss-governance 102 等 6 个包全过；类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库和真实系统验证；导出内容只在首次调用返回，还没有落成导出文件。保留期清理与 14 天闸门的真实发布时间拆到 FIX-M-J5-D。交叉评审 XR-FIX-M-J5-B 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：启动守卫接入商户后台、官网、运营台（FU-M-J4-BOOT）</h3>
+      <p><strong>为什么：</strong>生产误用沙盒适配器的守卫此前只接在本机联调集群上，真正对外的三个 Next.js 应用启动时没人检查。</p>
+      <p><strong>做了什么：</strong>三个应用各加 <code>src/server/boot-guard.ts</code> 与 <code>src/instrumentation.ts</code>：档位只认 <code>APP_PROFILE</code>，staging、production 必须 <code>ADAPTER_MODE=live</code>，未知档位一律拒绝；环境定义直接取 <code>infra/environments/environments.json</code>。后台的本机档位判断改为与守卫同口径。</p>
+      <p><strong>证据：</strong><code>TR-000206</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-FRZ-09-A 验证码表与会话表设上限、渲染器 CLI 拒绝符号链接</h3>
       <p><strong>为什么：</strong>FRZ-09 交叉评审的低级余项：适配器验证码挑战表从不回收、签发随表长变慢；后台会话表只增不减；CLI 越界检查不防符号链接。</p>
       <p><strong>做了什么：</strong>规格 <code>docs/engineering/fu-frz-09-a-spec.md</code>。适配器加 <code>MAX_OTP_CHALLENGES</code>（10000）、按邮箱索引作废旧码、用掉或过期即删、满了淘汰最早；后台会话表记到期时间、登录前回收、<code>MAX_ADMIN_SESSIONS</code> 上限；CLI 写前 <code>lstat</code> 拒绝输出目录、其内各级目录与目标文件的符号链接（含悬空链接）。测试由非实现方先写并锁定（42 条）。</p>

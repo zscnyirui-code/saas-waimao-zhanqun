@@ -41,6 +41,9 @@ importers:
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/migration-auditor':
+        specifier: workspace:*
+        version: link:../../packages/migration-auditor
       '@platform/sitespec':
         specifier: workspace:*
         version: link:../../packages/sitespec
@@ -90,6 +93,9 @@ importers:
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/migration-auditor':
+        specifier: workspace:*
+        version: link:../../packages/migration-auditor
       next:
         specifier: ^16.4.6
         version: 16.4.6(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -220,6 +226,9 @@ importers:
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/migration-auditor':
+        specifier: workspace:*
+        version: link:../../packages/migration-auditor
       next:
         specifier: ^16.4.6
         version: 16.4.6(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -4,7 +4,17 @@
 
 import { randomUUID } from 'node:crypto'
 import { AppError, type DataLevel } from '@platform/core'
-import { assertValidTenantId, createTenantOrgTracker, sha256Hex } from './guards.ts'
+import {
+  type AdapterClock,
+  assertValidCutoff,
+  assertValidTenantId,
+  buildTenantExport,
+  createCreationStamps,
+  createTenantOrgTracker,
+  noRetentionPurge,
+  retentionProofId,
+  sha256Hex,
+} from './guards.ts'
 import type {
   BillingMeterAdapter,
   InboxSyncAdapter,
@@ -18,8 +28,9 @@ import { MIN_TOPUP_MICROS_USD } from './wallet-types.ts'
 
 // ---------------------------------------------------------------- 1. LiteLLM (modelGateway builtin)
 
-export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
+export function createBuiltinModelGatewayAdapter(opts?: { now?: AdapterClock }): ModelGatewayAdapter {
   const orgs = createTenantOrgTracker('litellm')
+  const stamps = createCreationStamps(opts?.now)
   const vkeysByIdem = new Map<string, { tenantId: string; keyId: string; maskedKey: string }>()
   const callsByTenant = new Map<string, { callId: string; taskKey: string; modelUsed: string }[]>()
 
@@ -56,6 +67,31 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
         deletedCount,
         proofId: `proof-litellm-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const cutoffMs = assertValidCutoff(olderThan, opts?.now)
+      let purgedCount = 0
+      const calls = callsByTenant.get(tenantId)
+      if (calls) {
+        const keep = calls.filter((c) => !stamps.olderThan(c, cutoffMs))
+        purgedCount = calls.length - keep.length
+        callsByTenant.set(tenantId, keep)
+      }
+      return { purgedCount, proofId: retentionProofId('litellm', tenantId, cutoffMs) }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const c of callsByTenant.get(tenantId) ?? []) records.push({ kind: 'call', tenantId, ...c })
+      for (const [k, rec] of vkeysByIdem.entries()) {
+        if (rec.tenantId === tenantId) records.push({ kind: 'virtual_key', idempotencyKey: k.slice(tenantId.length + 1), ...rec })
+      }
+      return buildTenantExport('litellm', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -111,7 +147,7 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
         list = []
         callsByTenant.set(tid, list)
       }
-      list.push({ callId, taskKey: input.taskKey, modelUsed })
+      list.push(stamps.stamp({ callId, taskKey: input.taskKey, modelUsed }))
 
       return {
         modelUsed,
@@ -131,7 +167,7 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
 
 // ---------------------------------------------------------------- 2. Lago (billing builtin)
 
-export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
+export function createBuiltinBillingMeterAdapter(opts?: { now?: AdapterClock }): BillingMeterAdapter {
   const orgs = createTenantOrgTracker('lago')
   const balances = new Map<string, bigint>()
   const creditIdem = new Map<string, { tenantId: string; amountMicros: bigint }>()
@@ -172,6 +208,26 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
         deletedCount,
         proofId: `proof-lago-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan, opts?.now)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const bal = balances.get(tenantId)
+      if (bal !== undefined) records.push({ kind: 'balance', tenantId, balanceMicros: bal })
+      for (const [k, v] of creditIdem.entries()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'credit', idempotencyKey: k.slice(tenantId.length + 1), ...v })
+      }
+      for (const [k, v] of usageIdem.entries()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'usage', idempotencyKey: k.slice(tenantId.length + 1), ...v })
+      }
+      return buildTenantExport('lago', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -246,7 +302,7 @@ interface StoredDelivery {
   readonly status: 'SENT' | 'DEFERRED_QUIET_HOURS'
 }
 
-export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
+export function createBuiltinNotificationHubAdapter(opts?: { now?: AdapterClock }): NotificationHubAdapter {
   const orgs = createTenantOrgTracker('novu')
   const quietHoursByTenant = new Map<string, boolean>()
   const deliveriesByTenant = new Map<string, StoredDelivery[]>()
@@ -284,6 +340,21 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
         deletedCount,
         proofId: `proof-novu-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan, opts?.now)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const quiet = quietHoursByTenant.get(tenantId)
+      if (quiet !== undefined) records.push({ kind: 'quiet_hours', tenantId, enabled: quiet })
+      for (const d of deliveriesByTenant.get(tenantId) ?? []) records.push({ kind: 'delivery', ...d })
+      return buildTenantExport('novu', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -353,10 +424,14 @@ interface StoredConversation {
   readonly messageIds: string[]
 }
 
-export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
+export function createBuiltinInboxSyncAdapter(opts?: { now?: AdapterClock }): InboxSyncAdapter {
   const orgs = createTenantOrgTracker('chatwoot')
+  const stamps = createCreationStamps(opts?.now)
   const conversations = new Map<string, StoredConversation>()
-  const convIdem = new Map<string, StoredConversation>()
+  // 键级墓碑：只存幂等键 → 编号，不含任何正文；保留期清理不删，租户整体清除才删
+  const convIdem = new Map<string, { tenantId: string; conversationId: string }>()
+  const messageTimes = new Map<string, number>()
+  const clock = opts?.now ?? (() => new Date())
   const msgIdem = new Map<string, { tenantId: string; messageId: string }>()
 
   return {
@@ -396,6 +471,41 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const cutoffMs = assertValidCutoff(olderThan, clock)
+      let purgedCount = 0
+      for (const [cid, conv] of [...conversations.entries()]) {
+        if (conv.tenantId !== tenantId) continue
+        const kept = conv.messageIds.filter((mid) => {
+          const t = messageTimes.get(mid)
+          if (t !== undefined && t < cutoffMs) {
+            messageTimes.delete(mid)
+            purgedCount += 1
+            return false
+          }
+          return true
+        })
+        conv.messageIds.splice(0, conv.messageIds.length, ...kept)
+        if (kept.length === 0 && stamps.olderThan(conv, cutoffMs)) {
+          conversations.delete(cid)
+          purgedCount += 1
+        }
+      }
+      return { purgedCount, proofId: retentionProofId('chatwoot', tenantId, cutoffMs) }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const conv of conversations.values()) {
+        if (conv.tenantId === tenantId) records.push({ kind: 'conversation', ...conv, messageIds: [...conv.messageIds] })
+      }
+      return buildTenantExport('chatwoot', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -405,12 +515,7 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       return false
     },
 
-    async openConversation(input: {
-      tenantId: string
-      channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'
-      buyerHandle: string
-      idempotencyKey: string
-    }) {
+    async openConversation(input: { tenantId: string; channel: 'WEB' | 'WHATSAPP' | 'EMAIL' | 'TELEGRAM'; buyerHandle: string; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
       if (!input.buyerHandle.trim() || !input.idempotencyKey.trim()) {
         throw new AppError('invalid_input', '会话创建参数不能为空')
@@ -421,28 +526,24 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
         return { conversationId: existing.conversationId, deduplicated: true }
       }
       const conversationId = `cw-conv-${sha256Hex(`${tid}:${input.channel}:${input.idempotencyKey}`).slice(0, 14)}`
-      const conv: StoredConversation = {
+      const conv: StoredConversation = stamps.stamp({
         conversationId,
         tenantId: tid,
         channel: input.channel,
         buyerHandle: input.buyerHandle.trim(),
         messageIds: [],
-      }
+      })
       conversations.set(conversationId, conv)
-      convIdem.set(idemKey, conv)
+      convIdem.set(idemKey, { tenantId: tid, conversationId })
       return { conversationId, deduplicated: false }
     },
 
-    async appendMessage(input: {
-      tenantId: string
-      conversationId: string
-      sender: 'BUYER' | 'AI' | 'AGENT'
-      body: string
-      idempotencyKey: string
-    }) {
+    async appendMessage(input: { tenantId: string; conversationId: string; sender: 'BUYER' | 'AI' | 'AGENT'; body: string; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
       const conv = conversations.get(input.conversationId)
       if (!conv) {
+        const tomb = msgIdem.get(`${tid}\0${input.conversationId}\0${input.idempotencyKey}`)
+        if (tomb) return { messageId: tomb.messageId, deduplicated: true }
         throw new AppError('not_found', `会话不存在: ${input.conversationId}`)
       }
       if (conv.tenantId !== tid) {
@@ -456,6 +557,7 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
       }
       const messageId = `cw-msg-${sha256Hex(`${idemKey}:${input.sender}`).slice(0, 14)}`
       conv.messageIds.push(messageId)
+      messageTimes.set(messageId, clock().getTime())
       msgIdem.set(idemKey, { tenantId: tid, messageId })
       return { messageId, deduplicated: false }
     },
@@ -485,7 +587,7 @@ interface StoredWorkflowRun {
   status: 'COMPLETED' | 'WAITING_APPROVAL'
 }
 
-export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
+export function createBuiltinWorkflowRuntimeAdapter(opts?: { now?: AdapterClock }): WorkflowRuntimeAdapter {
   const orgs = createTenantOrgTracker('triggerdev')
   const runsById = new Map<string, StoredWorkflowRun>()
   const runIdem = new Map<string, StoredWorkflowRun>()
@@ -524,6 +626,21 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan, opts?.now)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const run of runsById.values()) {
+        if (run.tenantId === tenantId) records.push({ kind: 'run', ...run })
+      }
+      return buildTenantExport('triggerdev', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -533,13 +650,7 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       return false
     },
 
-    async triggerTask(input: {
-      tenantId: string
-      workflowKey: string
-      payload: Record<string, unknown>
-      requiresApproval?: boolean
-      idempotencyKey: string
-    }) {
+    async triggerTask(input: { tenantId: string; workflowKey: string; payload: Record<string, unknown>; requiresApproval?: boolean; idempotencyKey: string }) {
       const tid = assertValidTenantId(input.tenantId)
       orgs.assertActive(tid)
       if (!input.workflowKey.trim() || !input.idempotencyKey.trim()) {
@@ -595,9 +706,12 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
 
 const IPV4_LIKE_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/
 
-export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
+export function createBuiltinSiteAnalyticsAdapter(opts?: { now?: AdapterClock }): SiteAnalyticsAdapter {
   const orgs = createTenantOrgTracker('umami')
-  const eventsByTenantSite = new Map<string, { tenantId: string; siteId: string; pageViews: number; visitors: Set<string> }>()
+  const now = opts?.now ?? (() => new Date())
+  // 每次访问带一条时间戳与访客日哈希，供保留期清理按明细删除
+  const eventsByTenantSite = new Map<string, { tenantId: string; siteId: string; views: { atMs: number; hash: string }[]; pageViews: number; uniqueVisitors: number }>()
+  const visitorsOf = (b: { views: readonly { hash: string }[] }): Set<string> => new Set(b.views.map((v) => v.hash))
 
   return {
     systemCode: 'umami',
@@ -619,7 +733,7 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       let deletedCount = orgs.purge(tenantId)
       for (const [key, bucket] of [...eventsByTenantSite.entries()]) {
         if (bucket.tenantId === tenantId) {
-          deletedCount += bucket.pageViews
+          deletedCount += bucket.views.length
           eventsByTenantSite.delete(key)
         }
       }
@@ -629,11 +743,38 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const cutoffMs = assertValidCutoff(olderThan, now)
+      let purgedCount = 0
+      for (const [key, bucket] of [...eventsByTenantSite.entries()]) {
+        if (bucket.tenantId !== tenantId) continue
+        const keep = bucket.views.filter((v) => v.atMs >= cutoffMs)
+        purgedCount += bucket.views.length - keep.length
+        // 累计汇总（pageViews / uniqueVisitors）不随明细清理递减
+        bucket.views = keep
+      }
+      return { purgedCount, proofId: retentionProofId('umami', tenantId, cutoffMs) }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const bucket of eventsByTenantSite.values()) {
+        if (bucket.tenantId !== tenantId) continue
+        records.push({ kind: 'site_stats', tenantId, siteId: bucket.siteId, pageViews: bucket.pageViews, uniqueVisitors: bucket.uniqueVisitors })
+        for (const v of visitorsOf(bucket)) records.push({ kind: 'visitor', tenantId, siteId: bucket.siteId, visitorDailyHash: v })
+      }
+      return buildTenantExport('umami', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
       for (const bucket of eventsByTenantSite.values()) {
-        if (bucket.tenantId === tenantId && bucket.pageViews > 0) return true
+        if (bucket.tenantId === tenantId && (bucket.views.length > 0 || bucket.pageViews > 0)) return true
       }
       return false
     },
@@ -659,11 +800,12 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       const key = `${tid}\0${input.siteId}`
       let bucket = eventsByTenantSite.get(key)
       if (!bucket) {
-        bucket = { tenantId: tid, siteId: input.siteId, pageViews: 0, visitors: new Set<string>() }
+        bucket = { tenantId: tid, siteId: input.siteId, views: [], pageViews: 0, uniqueVisitors: 0 }
         eventsByTenantSite.set(key, bucket)
       }
+      if (!bucket.views.some((v) => v.hash === vhash)) bucket.uniqueVisitors += 1
       bucket.pageViews += 1
-      bucket.visitors.add(vhash)
+      bucket.views.push({ atMs: now().getTime(), hash: vhash })
       return { eventId: `um-ev-${randomUUID()}` }
     },
 
@@ -673,7 +815,7 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       if (!bucket) {
         return { pageViews: 0, uniqueVisitors: 0 }
       }
-      return { pageViews: bucket.pageViews, uniqueVisitors: bucket.visitors.size }
+      return { pageViews: bucket.pageViews, uniqueVisitors: bucket.uniqueVisitors }
     },
   }
 }
@@ -687,8 +829,9 @@ interface StoredTrace {
   readonly scores: Record<string, number>
 }
 
-export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter {
+export function createBuiltinLlmObservabilityAdapter(opts?: { now?: AdapterClock }): LlmObservabilityAdapter {
   const orgs = createTenantOrgTracker('langfuse')
+  const stamps = createCreationStamps(opts?.now)
   const promptCounters = new Map<string, number>()
   const promptIdem = new Map<string, { tenantId: string; versionId: string; versionNumber: number }>()
   const tracesById = new Map<string, StoredTrace>()
@@ -733,6 +876,36 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const cutoffMs = assertValidCutoff(olderThan, opts?.now)
+      let purgedCount = 0
+      for (const [id, trace] of [...tracesById.entries()]) {
+        if (trace.tenantId === tenantId && stamps.olderThan(trace, cutoffMs)) {
+          tracesById.delete(id)
+          purgedCount += 1
+        }
+      }
+      return { purgedCount, proofId: retentionProofId('langfuse', tenantId, cutoffMs) }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [k, n] of promptCounters.entries()) {
+        if (k.startsWith(`${tenantId}\0`)) records.push({ kind: 'prompt_counter', key: k.slice(tenantId.length + 1), tenantId, count: n })
+      }
+      for (const [k, v] of promptIdem.entries()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'prompt_version', idempotencyKey: k.slice(tenantId.length + 1), ...v })
+      }
+      for (const trace of tracesById.values()) {
+        if (trace.tenantId === tenantId) records.push({ kind: 'trace', ...trace })
+      }
+      return buildTenantExport('langfuse', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -771,12 +944,15 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
     async recordTrace(input: { tenantId: string; traceName: string; model: string; redactedInput: string; latencyMs: number }) {
       const tid = assertValidTenantId(input.tenantId)
       const traceId = `lf-tr-${randomUUID()}`
-      tracesById.set(traceId, {
+      tracesById.set(
         traceId,
-        tenantId: tid,
-        traceName: input.traceName,
-        scores: {},
-      })
+        stamps.stamp({
+          traceId,
+          tenantId: tid,
+          traceName: input.traceName,
+          scores: {},
+        }),
+      )
       return { traceId }
     },
 
