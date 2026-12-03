@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "e2a3bbe50e16f45aca19f723a7b06831d4447dae282b9e842ead8f52b88da2bd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3757,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22584,7 +22584,8 @@
     },
     "FIX-ENG-18": {
       "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-q",
       "created_at": "2026-12-03T09:15:31.863Z",
       "deps": [
         "XR-ENG-18"
@@ -22592,12 +22593,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-ENG-18",
+      "in_progress_since": "2026-12-03T12:37:01.609Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual）",
-      "updated_at": "2026-12-03T09:15:32.443Z"
+      "updated_at": "2026-12-03T12:37:01.609Z"
     },
     "FIX-ENG-19": {
       "accept": "见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2",
