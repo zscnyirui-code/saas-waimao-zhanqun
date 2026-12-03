@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ADM-FACT 商户后台资料与事实页面接真实库</h3>
+      <p><strong>为什么：</strong>后台业务页面第五块：从资料抽出的候选参数、证书要由商户逐条确认，确认过的事实才能被网站和报价引用。</p>
+      <p><strong>做了什么：</strong><code>/facts</code>（Figma D10：资料进件、状态标签与筛选、表格与手机卡片、全部确认、冲突标记、证书墙与登记证书、CSV 导出）和确认抽屉（OT9：原文出处、可改值、有效期、证据与检查结果、同属性候选并排、确认并下一条）。仓库 <code>apps/admin/src/server/facts.ts</code> 走 <code>asTenant</code>，确认只能是本人、高风险要证据、已确认冻结这些规则仍由数据库触发器把关。安全预审修了三处：行内确认会清空有效期让过期候选通过、有证据的事实改值后证据仍算数、批量确认替商户裁决冲突候选；另补了 CSV 制表符与回车的防注入。</p>
+      <p><strong>证据：</strong>TR-000226（非实现方锁定测试 65 条加预审回归 28 条）；截图与 Figma 对照在 <code>docs/engineering/evidence/adm-fact/</code>。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库或云服务器验证；证据检查与值在数据库层绑定需另开迁移任务；待 XR-ADM-FACT。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ADM-PROD 商户后台产品页面接真实库</h3>
       <p><strong>为什么：</strong>后台业务页面第四块：产品资料、阶梯价、变体和多语言文案要能在后台维护，资料不完整的产品不能上架。</p>
       <p><strong>做了什么：</strong><code>/products</code> 列表（Figma D09：状态标签、分类与搜索、完整度条、表格与手机卡片、新建产品与分类）与 <code>/products/[id]</code> 编辑页（D24：基本信息、参数事实只读、价格与起订、变体、多语言、版本历史，右栏完整度与上下架）。仓库 <code>apps/admin/src/server/products.ts</code> 走 <code>asTenant</code>，完整度按 <code>@platform/industry-packs</code> 的必填属性算，低于 80 不能上架；成本价、底价和版本快照只给有写权限的人。安全预审修了版本说明露出内部价类型与币种、到期当天的事实仍算有效、超大页码未映射三处。</p>

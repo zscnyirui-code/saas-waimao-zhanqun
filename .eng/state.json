@@ -3812,13 +3812,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000290": {
+      "commit_requested": true,
+      "id": "CP-000290",
+      "note": "ADM-FACT passed（预审修复、回归 28 条、TR-000226）；ADM-ASSET 实现完成、验收 78 条全过，安全预审进行中",
+      "saved_at": "2026-12-03T20:24:10.009Z",
+      "seq": 3865,
+      "sha256": "8f3e894044427b8628bdbca530d6562ea6896c1e920d691be71da9b128e1a25d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 289,
-    "TR": 225
+    "CP": 290,
+    "TR": 226
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -4768,15 +4780,19 @@
         "viewport": "desktop-1440"
       },
       "23:3313": {
+        "code": "apps/admin/src/app/facts/page.tsx",
+        "code_task": "ADM-FACT",
+        "compared_at": "2026-12-03",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-fact/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "23:3313",
         "name": "OT9 事实确认（抽屉）",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin-overlay",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T20:24:01.234Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=23-3313",
         "viewport": "desktop-1440"
       },
@@ -6550,15 +6566,19 @@
         "viewport": "desktop-1440"
       },
       "8:1205": {
+        "code": "apps/admin/src/app/assets/page.tsx",
+        "code_task": "ADM-ASSET",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-asset/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:1205",
         "name": "D11 素材",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.322Z",
+        "updated_at": "2026-12-03T20:24:01.353Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-1205",
         "viewport": "desktop-1440"
       },
@@ -6593,15 +6613,19 @@
         "viewport": "desktop-1440"
       },
       "8:971": {
+        "code": "apps/admin/src/app/facts/page.tsx",
+        "code_task": "ADM-FACT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-fact/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:971",
         "name": "D10 资料与事实",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.222Z",
+        "updated_at": "2026-12-03T20:24:01.096Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-971",
         "viewport": "desktop-1440"
       },
@@ -6693,7 +6717,7 @@
       }
     }
   },
-  "head": "88b6279c61923bcb1efcbdc511e8cd70349cad8c08309d306628e30ac0dff452",
+  "head": "94ef6f1d2174b192e882fd166fbc91623e8249a7ab8d37f1598c56f0a83b1dee",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21511,10 +21535,11 @@
     }
   },
   "schema": 1,
-  "seq": 3854,
+  "seq": 3865,
   "tasks": {
     "ADM-ASSET": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.689Z",
       "deps": [
         "FRZ-09"
@@ -21522,13 +21547,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-ASSET",
+      "in_progress_since": "2026-12-03T20:11:26.063Z",
       "kind": "feature",
       "module": "B5",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
-      "updated_at": "2026-12-03T18:54:46.397Z"
+      "updated_at": "2026-12-03T20:11:26.063Z"
     },
     "ADM-CRM": {
       "attempts": 1,
@@ -21560,22 +21586,31 @@
     },
     "ADM-FACT": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.550Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000226"
+      ],
       "fps": [],
       "id": "ADM-FACT",
       "in_progress_since": "2026-12-03T19:59:02.533Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "B2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "passed：锁定测试 65 + 预审回归 28（TR-000226）；预审 C1-C3、P1 已修；前端指南 card、css-layout、html；待 XR-ADM-FACT；未在真库验证",
+          "ts": "2026-12-03T20:23:56.188Z"
+        }
+      ],
+      "passed_at": "2026-12-03T20:23:56.002Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：事实账本页面（候选确认与拒绝、证书、来源）接真实库",
-      "updated_at": "2026-12-03T19:59:02.533Z"
+      "updated_at": "2026-12-03T20:23:56.188Z"
     },
     "ADM-INQ": {
       "accept": "PGlite 上跨租户、只看自己的、只读角色隐藏联系方式、非法状态流转被拒的验收测试通过；桌面与手机截图",
@@ -27787,6 +27822,22 @@
       "title": "交叉评审 ADM-CRM（实现分支 claude/project-thread-ipls24）",
       "updated_at": "2026-12-03T19:39:56.226Z"
     },
+    "XR-ADM-FACT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:24:00.972Z",
+      "deps": [
+        "ADM-FACT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-FACT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-FACT（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T20:24:00.972Z"
+    },
     "XR-ADM-INQ": {
       "attempts": 0,
       "created_at": "2026-12-03T19:39:56.053Z",
@@ -32323,6 +32374,22 @@
       "started_at": "2026-12-03T20:06:11.434Z",
       "suite": "adm-prod",
       "task": "ADM-PROD",
+      "worktree": "."
+    },
+    "TR-000226": {
+      "cmd": "pnpm -s exec vitest run tests/adm-fact-facts.test.ts tests/adm-fact-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 4775,
+      "exit_code": 0,
+      "git_head": "31486e4cb239c9026d2526b3416c88d7c47a63f7",
+      "id": "TR-000226",
+      "log": "evidence/TR-000226.log",
+      "recorded_at": "2026-12-03T20:22:15.308Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:22:10.488Z",
+      "suite": "adm-fact",
+      "task": "ADM-FACT",
       "worktree": "."
     }
   }
