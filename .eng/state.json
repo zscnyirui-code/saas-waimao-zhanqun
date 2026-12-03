@@ -3782,7 +3782,7 @@
     "B": 18,
     "BK": 7,
     "CP": 287,
-    "TR": 221
+    "TR": 222
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6631,7 +6631,7 @@
       }
     }
   },
-  "head": "42007410a602582e2f9212cc01af1df565af13aa6a1798eb01f2f31961d984da",
+  "head": "6c520b9c0765748b15aadeda5669e3306a297fb36d841a1640fdd2ea3ac37a3f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21449,7 @@
     }
   },
   "schema": 1,
-  "seq": 3781,
+  "seq": 3782,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23963,7 +23963,9 @@
       "deps": [
         "FU-EDITOR-PREVIEW-KEY"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000222"
+      ],
       "fps": [],
       "id": "FU-HMAC-CTRL-CHARS",
       "in_progress_since": "2026-12-03T11:33:32.491Z",
@@ -31859,6 +31861,22 @@
       "started_at": "2026-12-03T11:18:22.671Z",
       "suite": "fu-editor-preview-key",
       "task": "FU-EDITOR-PREVIEW-KEY",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "sh -c \"pnpm --filter @platform/adapters run test && pnpm --filter @platform/perf-and-chaos run test && pnpm --filter @platform/editor-engine run test && pnpm --filter @platform/local-server run test\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 13152,
+      "exit_code": 0,
+      "git_head": "573b1cfa9e091c6dcd9984696c7db88ca268a542",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-03T11:39:08.658Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:38:55.456Z",
+      "suite": "fu-hmac-ctrl-chars",
+      "task": "FU-HMAC-CTRL-CHARS",
       "worktree": "."
     }
   }
