@@ -3740,12 +3740,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000296": {
+      "commit_requested": true,
+      "id": "CP-000296",
+      "note": "FIX-FRZ-06-AMT-B passed（TR-000219，PR #67），登记 XR",
+      "saved_at": "2026-12-03T12:36:06.065Z",
+      "seq": 3763,
+      "sha256": "88b7ccecaae5b550ed0eccae044569755c42d2c67ea08b548a808fb8bcde0d09",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
+    "CP": 296,
     "TR": 219
   },
   "db": {
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "364555dadda8cbcedb195fe6f98c921ee1d219e9b4a2cc4e64a584a5fe70e71f",
+  "head": "8a95cb313caf1f23b5a97fcf50ab928008ccf902016204ee8cde9b2fef99881f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3762,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
