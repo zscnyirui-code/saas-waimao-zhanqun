@@ -280,6 +280,16 @@
       "claimed_at": "2026-12-03T09:15:21.434Z",
       "heartbeat_at": "2026-12-03T09:15:25.587Z",
       "ttl_sec": 21600
+    },
+    "FIX-FRZ-09": {
+      "task": "FIX-FRZ-09",
+      "agent": "claude-swz5xn",
+      "branch": "claude/project-thread-swz5xn",
+      "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T09:19:40.292Z",
+      "heartbeat_at": "2026-12-03T09:19:40.292Z",
+      "ttl_sec": 21600
     }
   }
 }
