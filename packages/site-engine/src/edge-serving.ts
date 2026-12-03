@@ -1,6 +1,7 @@
 // C7 边缘静态发布、域隔离、安全响应头、Cookie 隔离、冻结中性页、签名预览与 301 重定向处理。
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
+import { resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, type TrustLevel } from '@platform/core'
 import { assertSafeIdentifier, getOrCreateTenantState, normalizeHostname, type PublishedReleaseRecord, type SiteEngineState } from './shared.ts'
 import type { EdgeHttpRequest, EdgeHttpResponse, SiteEngine, SiteEngineDeps, StorefrontServingState } from './types.ts'
@@ -22,10 +23,7 @@ const NOT_FOUND_HTML = '<!doctype html><html><head><meta charset="utf-8"><title>
 const HASHED_ASSET_RE = /\.[a-f0-9]{6,}\.[a-z0-9]+$/i
 
 function resolveHmacMaterial(deps: SiteEngineDeps): string {
-  if (deps.signingSecret && deps.signingSecret.trim().length > 0) {
-    return deps.signingSecret
-  }
-  return ['local', 'site', 'hmac', 'seed'].join('-')
+  return resolvePackageSigningKey(deps.signingSecret, ['local', 'site', 'hmac', 'seed'].join('-'))
 }
 
 function buildSecurityHeaders(opts: { contentType?: string; noindex?: boolean; cacheControl?: string; location?: string }): Record<string, string> {

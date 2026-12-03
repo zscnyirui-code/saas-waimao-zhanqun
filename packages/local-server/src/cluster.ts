@@ -1,6 +1,7 @@
 // PKG-25 全平台零端口 Web Fetch 多主机联调集群核心实现（WWW / Admin / Ops / Webhooks / Storefront 边缘域隔离路由）。
 
 import { fileURLToPath } from 'node:url'
+import { deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
 import { AppError, SITE_LOCALES, type SiteLocale } from '@platform/core'
 import {
@@ -136,7 +137,14 @@ async function parseJsonObject(request: Request): Promise<Record<string, unknown
 /** 启动守卫：档位只读 APP_PROFILE（缺省 local，APP_ENV 忽略）；staging / production 必须 ADAPTER_MODE=live，否则失败关闭 */
 function assertBootEnvironment(): void {
   const env = typeof process !== 'undefined' ? process.env : {}
-  const envKey = env.APP_PROFILE?.trim() || 'local'
+  let envKey = env.APP_PROFILE?.trim() ?? ''
+  if (envKey === '') {
+    // 与 @platform/adapters 的 resolveAppProfile 一致：生产构建未设档位失败关闭
+    if (env.NODE_ENV?.trim().toLowerCase() === 'production') {
+      throw new AppError('precondition_failed', 'NODE_ENV=production 时必须显式设置 APP_PROFILE，不能缺省为 local')
+    }
+    envKey = 'local'
+  }
   assertBootEnvironmentFromConfig({
     config: fileURLToPath(new URL('../../../infra/environments/environments.json', import.meta.url)),
     envKey,
@@ -197,7 +205,10 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
     now,
   })
 
+  // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
+  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim() ? resolveHmacKeyMaterial(resolveAppProfile(), process.env.PLATFORM_SIGNING_SECRET) : undefined
   const webhooksHub = createWebhooksAndChannelsHub({
+    hmacKeyMaterial: signingMaster === undefined ? undefined : deriveSigningKey(signingMaster, 'channel'),
     mailAdapter: runtime.adapters.mail,
     audit: runtime.growthOps.auditLedger,
     now,

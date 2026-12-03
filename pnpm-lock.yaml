@@ -628,6 +628,9 @@ importers:
 
   packages/local-server:
     dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
       '@platform/api-server':
         specifier: workspace:*
         version: link:../api-server
