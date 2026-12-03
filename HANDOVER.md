@@ -6,12 +6,13 @@
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 已就绪；Gemini 已打通全部纯后端与容器基础设施关键路径）。
 - **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已闭环；纯后端与基础设施关键路径 `FRZ-06`（`TR-000144`）、`M-J5`（`TR-000146`）、`M-I6`（`TR-000147`）、`M-J3`（`TR-000148`）、`ENG-05`（`TR-000149`）、`M-J4`（`TR-000150`）、`FRZ-07`（云主机拉起全部 9 个 `@sha256` 真实容器并完成建租户/动作/按租户删除隔离验证，`TR-000151`，已解除 `B-004`）已全部通过并登记对应 `XR-*`，中断任务归零。
-- **FRZ-09（已通过，待交叉评审 `XR-FRZ-09`，PR #19）**：后台本机登录→空首页、`apps/www`、`apps/ops` 骨架、买家站点与渲染器本机启动已实现（`TR-000153`），Figma 空状态稿 D01b、M01b 与浏览器截图对照见 [evidence/frz-09](docs/engineering/evidence/frz-09/README.md)；健康检查改用 `app_auth` 探库（修测试服务器 503）。**未在真库验证**；未设 `APP_PROFILE` 时本机登录默认开放，生产部署须设档位（待所有者裁定）。`XR-FRZ-09` 须 codex 或 gemini 审。**FRZ-06 评审发现已由 `FIX-FRZ-06` 修复**（[报告与修复记录](docs/engineering/reviews/FRZ-06-cross-review.md)），待 `XR-FIX-FRZ-06`（codex 或 gemini）通过后 FRZ-06 回到 passed；SUCCEEDED 回调必须带金额已由 `FIX-FRZ-06-AMT` 落实（PR #34）。**M-J3 已被交叉评审退回**（门禁四层恒真或自报，[报告](docs/engineering/reviews/M-J3-cross-review.md)），修复走 `FIX-M-J3`。**M-J4 同样被退回**（金丝雀与启动守卫，[报告](docs/engineering/reviews/M-J4-cross-review.md)），修复走 `FIX-M-J4`。**M-J5 评审发现已由 `FIX-M-J5` 修复**（PR #30，PGlite，未在真库验证），待 `XR-FIX-M-J5`；导出（`FIX-M-J5-B`）与保留期清理（`FIX-M-J5-D`）已通过（PR #31，PGlite），待 `XR-FIX-M-J5-B`、`XR-FIX-M-J5-D`；14 天闸门用有来源的发布时间（`FIX-M-J5-E`）在分支 `claude/project-thread-0zpn2c` 上做，因改锁定旧测试将单独开 PR 等所有者贴 `agents:manual`；低级余项走 `FIX-M-J5-C`。**M-I6 评审发现已由 `FIX-M-I6` 修复**（PR #32），待 `XR-FIX-M-I6`；供应链扫描进 CI 走 `FIX-M-I6-CI`（需所有者批准改 `.github/`），低级项已由 `FIX-M-I6-B` 修复（PR #33，待 `XR-FIX-M-I6-B`），Webhook 默认解析复核、固定 IP fetch 与 PDF 对象流余项走 `FIX-M-I6-C`。其余 `XR-ENG-05`、`XR-FRZ-07`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
+- **FRZ-09（已完成：`XR-FRZ-09` 评审通过，低级余项 `FU-FRZ-09-A`，PR #19）**：后台本机登录→空首页、`apps/www`、`apps/ops` 骨架、买家站点与渲染器本机启动已实现（`TR-000153`），Figma 空状态稿 D01b、M01b 与浏览器截图对照见 [evidence/frz-09](docs/engineering/evidence/frz-09/README.md)；健康检查改用 `app_auth` 探库（修测试服务器 503）。**未在真库验证**；未设 `APP_PROFILE` 时本机登录默认开放，生产部署须设档位（待所有者裁定）。`XR-FRZ-09` 已评审通过（低级余项 `FU-FRZ-09-A`），FRZ-09 已标 completed。**FRZ-06 评审发现已由 `FIX-FRZ-06` 修复**（[报告与修复记录](docs/engineering/reviews/FRZ-06-cross-review.md)），`XR-FIX-FRZ-06` 已评审：要求修改（未设 `APP_PROFILE` 仍可用公开种子伪造回调，修复走 `FIX-FRZ-06-B`，默认档位待所有者裁定 B-017）；SUCCEEDED 回调必须带金额已由 `FIX-FRZ-06-AMT` 落实（PR #34）。**M-J3 已被交叉评审退回**（门禁四层恒真或自报，[报告](docs/engineering/reviews/M-J3-cross-review.md)），修复走 `FIX-M-J3`。**M-J4 同样被退回**（金丝雀与启动守卫，[报告](docs/engineering/reviews/M-J4-cross-review.md)），修复走 `FIX-M-J4`。**M-J5 评审发现已由 `FIX-M-J5` 修复**（PR #30，PGlite，未在真库验证），`XR-FIX-M-J5` 已评审：两条高危已修，新发现停用可被开户绕过（中 2），修复走 `FIX-M-J5-F`；导出、保留期与 14 天闸门余项走 `FIX-M-J5-B`，低级余项走 `FIX-M-J5-C`。**M-I6 评审发现已由 `FIX-M-I6` 修复**（PR #32），待 `XR-FIX-M-I6`；供应链扫描进 CI 走 `FIX-M-I6-CI`（需所有者批准改 `.github/`），低级项已由 `FIX-M-I6-B` 修复（PR #33，待 `XR-FIX-M-I6-B`），Webhook 默认解析复核、固定 IP fetch 与 PDF 对象流余项走 `FIX-M-I6-C`。其余 `XR-ENG-05`、`XR-FRZ-07`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
 - **买家站组件化（PR #41，接续 #14）**：`C1-VAR`（区块 `_variant`）与 `DSN-BLK`（Figma 组件库 96:266、模板 112:254、编辑器 116:254、动效 127:254）已通过，待 `XR-C1-VAR`；其后 `C1-BLK2` 补区块与变体样式、`C3-PUCK` 接编辑器。
-- **Claude 评审线（PR #22 已合并、本 PR 续）**：`FIX-M-J3`、`FIX-M-J4`、`FIX-ENG-10` 已通过，待 Codex 认领 `XR-FIX-M-J3`、`XR-FIX-M-J4`、`XR-FIX-ENG-10`；`XR-FRZ-07` 要求修改，`FIX-FRZ-07` 需云主机重跑（B-015）；B-016 为 `docs/ENVIRONMENT.md` 中的云主机公网 IP；`FU-M-J4-BOOT` 已接入后台、官网、运营台启动守卫（PR #31），待 `XR-FU-M-J4-BOOT`；J3 门禁真实覆盖 7/60。
+- **Claude 评审线（PR #22 已合并、本 PR 续）**：`FIX-M-J3`、`FIX-M-J4`、`FIX-ENG-10` 已通过，待 Codex 认领 `XR-FIX-M-J3`、`XR-FIX-M-J4`、`XR-FIX-ENG-10`；`XR-FRZ-07` 要求修改，`FIX-FRZ-07` 需云主机重跑（B-015）；B-016 为 `docs/ENVIRONMENT.md` 中的云主机公网 IP；`FU-M-J4-BOOT` 待接入后台启动守卫；J3 门禁真实覆盖 7/60。
+- **门禁评审（XR-ENG-19 要求修改，高 2）**：交叉合并与 pnpm 配置可绕过 agents-policy，修复 `FIX-ENG-19` 合并前自合并不安全（B-018）；XR-ENG-18 要求修改（`FIX-ENG-18`）。
 - **领取防撞车（ENG-18，PR #37，已通过，待 `XR-ENG-18`）**：`task claim` 先在远端 `eng-claims` 分支原子登记，`next` 去掉别的分支已领取或已开 PR 的任务；领到后立刻开标题含 `[任务ID]` 的草稿 PR。规则见 [ENG-STATE-SPEC §5.1](docs/engineering/ENG-STATE-SPEC.md)。
 - **PR #34（所有者三项裁定，人工 PR，待所有者贴 `agents:manual` 并合并）**：`FIX-FRZ-06-AMT`、`FIX-M-I6-DNS`、`FIX-M-I6-CI` 已通过（TR-000182..188），待 `XR-*`；Trivy 报出上游镜像严重漏洞走 `FIX-IMG-CVE`，余项走 `FIX-FRZ-06-AMT-B`、`FIX-M-I6-DNS-B`、`FIX-M-I6-CI-B`。PGlite，未在真库验证。
-- **ENG-16 测试服务器自动部署（已通过，待 `XR-ENG-16`）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
+- **ENG-16 测试服务器自动部署（`XR-ENG-16` 要求修改：部署密钥等同 root、合并即在服务器执行，修复 `FIX-ENG-16`，需所有者改 sudoers 与 Environment）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
 - **FIX-M-I6-C（已通过，待 `XR-FIX-M-I6-C`）**：PDF 压缩流检查（启发式，残余归 `FU-M-I6-PDF-NORMALIZE`）与 growth-ops 固定 IP 出站请求（TR-000189）；本线程 PR 带 `agents-auto` 标记、检查全绿后自行合并（所有者 2026-12-03 裁定）。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
@@ -74,16 +75,14 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000261（2026-12-03T08:53:10.201Z）XR-ENG-17 交叉评审 APPROVED（TR-000195），ENG-17 完成，登记 FU-ENG-17-DOCS（在含 #41 的 main 上重放）
+- 最近检查点：CP-000269（2026-12-03T09:16:09.668Z）FU-FRZ-09-A 通过：验证码表与会话表上限、CLI 拒符号链接；登记 XR-FU-FRZ-09-A
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
-| FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
-| XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | 进行中 | claude-0zpn2c-w |  |  |
 
 ### 中断或失败、等待接续的任务
 
@@ -107,21 +106,23 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 | B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） | 在云主机按修复后的脚本重跑并提交原始输出 |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
+| B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
+| B-018 | owner_approval | PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码 | 所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual |
 
 ### 推荐的下一批任务
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| FIX-ENG-16 | P0 | 修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作） | 见 docs/engineering/reviews/ENG-16-cross-review.md 的 H1、H2、M1、M2 |
+| FIX-ENG-19 | P0 | 修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual） | 见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2 |
+| FIX-FRZ-06-B | P0 | 修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试） | M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md |
+| FIX-M-J5-F | P0 | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证 |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
-| XR-FIX-FRZ-06 | P0 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） |  |
-| XR-FIX-M-J5 | P0 | 交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审 |  |
-| XR-FRZ-09 | P0 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） |  |
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
 | C3-PUCK | P1 | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 |  |
+| FIX-ENG-18 | P1 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | 见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2 |
 | FIX-IMG-CVE | P1 | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） |  |
-| XR-C1-VAR | P1 | 交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR |
-| XR-ENG-16 | P1 | 交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-16-cross-review.md 并通过 collab.mjs verify-review |
-| XR-ENG-18 | P1 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） |  |
+| FU-M-J4-BOOT | P1 | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试 |
 
 ### 恢复指令
 
