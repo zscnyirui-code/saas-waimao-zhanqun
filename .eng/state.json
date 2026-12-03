@@ -3740,12 +3740,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000299": {
+      "commit_requested": true,
+      "id": "CP-000299",
+      "note": "ADM-UI passed（TR-000219，PR #68），登记 XR-ADM-UI",
+      "saved_at": "2026-12-03T12:51:12.053Z",
+      "seq": 3763,
+      "sha256": "52f38f7e412571de7bedf424bc61a761c1dc8c457e2b671be8e2ed3b1151c4d1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
+    "CP": 299,
     "TR": 219
   },
   "db": {
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "7a26c7b3d9202e2e934c747c1bef0a4366656d9914b93b76651928d88ec8e8c3",
+  "head": "83fb3712b1c5347674fce70e96a7d78179c1d8ec92a6969d1eba0e82d0e71311",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3762,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
