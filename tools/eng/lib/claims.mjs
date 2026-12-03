@@ -6,8 +6,23 @@
 // 只有一个能成功；失败的一方重新拉取，看到任务已被领走就换别的。整个过程用底层命令完成，不碰工作区和当前分支。
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
-import { git } from './git.mjs'
 import { actorId, nowIso, nowMs, sessionId } from './util.mjs'
+
+// 联网的 git 命令：英文输出（错误判定靠文本）、不弹凭据提示、限时，避免卡死钩子与会话
+const NET_ENV = { LC_ALL: 'C', LANG: 'C', LANGUAGE: '', GIT_TERMINAL_PROMPT: '0' }
+const NET_TIMEOUT_MS = Number(process.env.ENG_CLAIMS_TIMEOUT_MS) || 30_000
+function git(root, args, o = {}) {
+  const r = spawnSync('git', ['-c', 'core.quotepath=false', ...args], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ...NET_ENV, ...o.env },
+    input: o.input,
+    timeout: NET_TIMEOUT_MS,
+    maxBuffer: 64 * 1024 * 1024,
+  })
+  const timedOut = r.error?.code === 'ETIMEDOUT'
+  return { status: r.status ?? 1, stdout: r.stdout || '', stderr: timedOut ? `git ${args[0]} 超过 ${NET_TIMEOUT_MS / 1000} 秒没有完成` : (r.stderr || '').trim(), error: r.error }
+}
 
 export const CLAIMS_BRANCH = 'eng-claims'
 export const CLAIMS_FILE = 'claims.json'
@@ -39,10 +54,14 @@ export function currentBranch(ctx) {
   return r.status === 0 ? r.stdout.trim() || null : null
 }
 
-export const isExpired = (c, now = nowMs()) => !c || !(Date.parse(c.heartbeat_at) + (Number(c.ttl_sec) || DEFAULT_CLAIM_TTL_SEC) * 1000 >= now)
-export const expiresAt = (c) => new Date(Date.parse(c.heartbeat_at) + (Number(c.ttl_sec) || DEFAULT_CLAIM_TTL_SEC) * 1000).toISOString()
-/** 同一个工作分支，或同一个 Agent，算“自己的”领取 */
-export const isMine = (c, { branch, agent }) => !!c && ((branch && c.branch === branch) || (agent && c.agent === agent))
+const ttlOf = (c) => (c.ttl_sec !== null && c.ttl_sec !== '' && Number.isFinite(Number(c.ttl_sec)) ? Number(c.ttl_sec) : DEFAULT_CLAIM_TTL_SEC)
+export const isExpired = (c, now = nowMs()) => !c || !(Date.parse(c.heartbeat_at) + ttlOf(c) * 1000 >= now)
+export const expiresAt = (c) => new Date(Date.parse(c.heartbeat_at) + ttlOf(c) * 1000).toISOString()
+/**
+ * “自己的”领取只按工作分支判定：不同会话常复用同一个 Agent 名（claude、gemini），按 Agent 判定会让别的分支
+ * 悄悄改写、撤掉原持有者的领取。只有游离 HEAD（没有分支）时才退而按 Agent 判定，且只认同样没有分支的记录。
+ */
+export const isMine = (c, { branch, agent }) => !!c && (branch ? c.branch === branch : !!agent && !c.branch && c.agent === agent)
 
 const emptyDoc = () => ({ version: 1, claims: {} })
 
@@ -76,7 +95,12 @@ export function fetchClaims(ctx, cfg) {
   return { ok: true, ...readCached(ctx) }
 }
 
-const IDENT = { GIT_AUTHOR_NAME: 'eng-claims', GIT_AUTHOR_EMAIL: 'eng-claims@localhost', GIT_COMMITTER_NAME: 'eng-claims', GIT_COMMITTER_EMAIL: 'eng-claims@localhost' }
+const IDENT = {
+  GIT_AUTHOR_NAME: 'eng-claims',
+  GIT_AUTHOR_EMAIL: 'eng-claims@localhost',
+  GIT_COMMITTER_NAME: 'eng-claims',
+  GIT_COMMITTER_EMAIL: 'eng-claims@localhost',
+}
 
 function writeCommit(ctx, parent, doc, message) {
   const blob = (content) => {
@@ -84,7 +108,9 @@ function writeCommit(ctx, parent, doc, message) {
     if (r.status !== 0) throw new Error(`hash-object 失败：${r.stderr}`)
     return r.stdout.trim()
   }
-  const tree = git(ctx.root, ['mktree'], { input: `100644 blob ${blob(README)}\tREADME.md\n100644 blob ${blob(`${JSON.stringify(doc, null, 2)}\n`)}\t${CLAIMS_FILE}\n` })
+  const tree = git(ctx.root, ['mktree'], {
+    input: `100644 blob ${blob(README)}\tREADME.md\n100644 blob ${blob(`${JSON.stringify(doc, null, 2)}\n`)}\t${CLAIMS_FILE}\n`,
+  })
   if (tree.status !== 0) throw new Error(`mktree 失败：${tree.stderr}`)
   const c = git(ctx.root, ['commit-tree', tree.stdout.trim(), ...(parent ? ['-p', parent] : []), '-m', message], { env: IDENT })
   if (c.status !== 0) throw new Error(`commit-tree 失败：${c.stderr}`)
@@ -115,7 +141,11 @@ function update(ctx, cfg, message, change) {
     }
     lastErr = p.stderr || p.error?.message || `git push 退出码 ${p.status}`
     // 被拒是别人抢先写了：重新拉取再判断；别的失败（网络、权限）直接报
-    if (!/rejected|non-fast-forward|fetch first|stale info|failed to update ref|cannot lock ref/i.test(lastErr)) return { ok: false, code: 'claims_unreachable', error: lastErr }
+    // 远端钩子、受保护分支、规则集拒绝（“remote rejected”）属于权限问题，不是争用，不重试
+    // 远端同时更新同一引用时报 cannot lock ref / failed to update ref / reference already exists，那仍是争用
+    const raced = /non-fast-forward|fetch first|stale info|cannot lock ref|failed to update ref|reference already exists|but expected/i.test(lastErr)
+    const contended = raced || (/\[rejected\]/.test(lastErr) && !/declined|protected branch|permission|denied/i.test(lastErr))
+    if (!contended) return { ok: false, code: 'claims_unreachable', error: lastErr }
   }
   return { ok: false, code: 'claims_contended', error: `连续 ${MAX_ATTEMPTS} 次推送被拒：${lastErr}` }
 }
@@ -128,8 +158,14 @@ export function acquire(ctx, cfg, task, { agent, branch, ttl = DEFAULT_CLAIM_TTL
     if (cur && !isExpired(cur) && !isMine(cur, { branch, agent })) return { skip: true, result: { taken: true, holder: cur } }
     const renewed = !!cur && !isExpired(cur) && isMine(cur, { branch, agent })
     doc.claims[task] = {
-      task, agent, branch, session: sessionId(), actor: actor ?? actorId(),
-      claimed_at: renewed ? cur.claimed_at : now, heartbeat_at: now, ttl_sec: ttl,
+      task,
+      agent,
+      branch,
+      session: sessionId(),
+      actor: actor ?? actorId(),
+      claimed_at: renewed ? cur.claimed_at : now,
+      heartbeat_at: now,
+      ttl_sec: ttl,
       ...(cur && !renewed ? { prev: { agent: cur.agent, branch: cur.branch, heartbeat_at: cur.heartbeat_at } } : {}),
     }
     return { doc, result: { claim: doc.claims[task], renewed, took_over: cur && !renewed ? cur : null } }
@@ -140,7 +176,9 @@ export function acquire(ctx, cfg, task, { agent, branch, ttl = DEFAULT_CLAIM_TTL
 export function renew(ctx, cfg, { branch, agent }) {
   const now = nowIso()
   return update(ctx, cfg, `renew ${branch ?? agent}`, (doc) => {
-    const ids = Object.values(doc.claims).filter((c) => isMine(c, { branch, agent }) && !isExpired(c)).map((c) => c.task)
+    const ids = Object.values(doc.claims)
+      .filter((c) => isMine(c, { branch, agent }) && !isExpired(c))
+      .map((c) => c.task)
     if (!ids.length) return { skip: true, result: { renewed: [] } }
     for (const id of ids) doc.claims[id] = { ...doc.claims[id], heartbeat_at: now }
     return { doc, result: { renewed: ids } }
@@ -155,7 +193,8 @@ export function release(ctx, cfg, task, { branch, agent }) {
     if (!isMine(cur, { branch, agent }) && !isExpired(cur)) return { skip: true, result: { released: false, holder: cur } }
     delete doc.claims[task]
     // 顺手清掉过期超过一天的旧记录，文件不无限增长
-    for (const [id, c] of Object.entries(doc.claims)) if (Date.parse(c.heartbeat_at) + (Number(c.ttl_sec) || 0) * 1000 + 86400_000 < nowMs()) delete doc.claims[id]
+    for (const [id, c] of Object.entries(doc.claims))
+      if (Date.parse(c.heartbeat_at) + ttlOf(c) * 1000 + 86400_000 < nowMs()) delete doc.claims[id]
     return { doc, result: { released: true } }
   })
 }
@@ -194,7 +233,7 @@ export async function openPrs(cfg) {
     }
   }
   const slug = repoSlug(cfg)
-  if (!slug) return { ok: false, error: `认不出远端 ${cfg.url} 对应的 GitHub 仓库（可设 ENG_GITHUB_REPO=owner/repo）` }
+  if (!slug) return { ok: false, error: `认不出远端 ${cfg.remote} 对应的 GitHub 仓库（可设 ENG_GITHUB_REPO=owner/repo）` }
   const all = []
   let ghErr = null
   for (let page = 1; page <= 5; page++) {
@@ -203,7 +242,16 @@ export async function openPrs(cfg) {
       ghErr = (r.stderr || r.error?.message || `gh 退出码 ${r.status}`).trim()
       break
     }
-    const list = JSON.parse(r.stdout || '[]')
+    let list
+    try {
+      list = JSON.parse(r.stdout || '[]')
+    } catch {
+      list = null
+    }
+    if (!Array.isArray(list)) {
+      ghErr = 'gh api 的输出不是 JSON 数组'
+      break
+    }
     all.push(...list)
     if (list.length < 100) return { ok: true, prs: norm(all) }
   }
@@ -211,7 +259,10 @@ export async function openPrs(cfg) {
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
   if (!token) return { ok: false, error: ghErr }
   try {
-    const res = await fetch(`https://api.github.com/repos/${slug}/pulls?state=open&per_page=100`, { headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' }, signal: AbortSignal.timeout(20_000) })
+    const res = await fetch(`https://api.github.com/repos/${slug}/pulls?state=open&per_page=100`, {
+      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json' },
+      signal: AbortSignal.timeout(20_000),
+    })
     if (!res.ok) return { ok: false, error: `GitHub API ${res.status}` }
     return { ok: true, prs: norm(await res.json()) }
   } catch (e) {
@@ -235,7 +286,8 @@ export async function takenElsewhere(ctx, cfg, ids, { agent } = {}) {
   if (f.ok) {
     info.claims_checked = true
     for (const c of Object.values(f.doc.claims)) {
-      if (ids.includes(c.task) && !isExpired(c) && !isMine(c, { branch, agent })) taken.set(c.task, { via: 'claim', agent: c.agent, branch: c.branch, expires_at: expiresAt(c) })
+      if (ids.includes(c.task) && !isExpired(c) && !isMine(c, { branch, agent }))
+        taken.set(c.task, { via: 'claim', agent: c.agent, branch: c.branch, expires_at: expiresAt(c) })
     }
   } else info.warnings.push(`没能读取 ${cfg.branch}：${f.error}`)
   const p = await openPrs(cfg)

@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-18 跨分支领取锁，防止多个 Agent 重复领取同一任务</h3>
+      <p><strong>为什么：</strong>各工作分支的 <code>.eng/</code> 合并前互相看不到，多个 Claude 线领了同一个任务（PR #31 与 #35 撞车）。</p>
+      <p><strong>做了什么：</strong>远端新增 <code>eng-claims</code> 分支记录领取（<code>tools/eng/lib/claims.mjs</code>）。<code>task claim</code> 先在它上面做快进推送，同时推只有一个成功，失败方报 <code>claimed_elsewhere</code>；<code>next</code> 去掉别的分支已领取或已开 PR 的任务；领取 6 小时无心跳过期，<code>checkpoint save</code> 顺带续期，<code>task release</code> 撤销。规格 ENG-STATE-SPEC §5.1，AGENTS.md、CLAUDE.md、task-continuation 技能同步“领到即开 <code>[任务ID]</code> 草稿 PR”。<code>tools/eng/github</code> 与本机 conductor 不走远端领取。独立预审发现同名 Agent 跨分支可改写领取，已改为只按分支判定。</p>
+      <p><strong>证据：</strong>TR-000180（独立测试作者写的 26 条验收用例，本地 bare 仓库模拟两个会话与并发领取）；已在真实仓库创建 <code>eng-claims</code> 并领取 ENG-18。<strong>未验证</strong>：Gemini、Codex 与本机 conductor 环境里的推送权限；交叉评审 XR-ENG-18 待 codex 或 gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FIX-M-J3、FIX-M-J4、FIX-ENG-10 通过，补登 XR-FRZ-07 与 XR-ENG-10 评审结论</h3>
       <p><strong>为什么：</strong>两条 Claude 线并行做了同一批交叉评审，PR #22 合并 main 后只保留 main 没有的部分。</p>
       <p><strong>做了什么：</strong>J3 门禁：覆盖判定解析规格验收栏（真实仓库如实 7/60）、金字塔核对 CI 可达、模型评估真实比较、视觉回归读入库基线 <code>packages/launch-readiness/visual-baselines.json</code>、注入层区分“包裹”与“检出”（<code>packages/guards</code> 新增 8 条检测规则）。J4：金丝雀终态、指标失败关闭、SQL 词法器检测破坏性语句、启动守卫接入 local-server，指南与测试标题如实改为内存模拟、PGlite。ENG-10：令牌源文件哈希与 <code>recover</code> 漂移检测，tokens-v2 如实登记。FRZ-07、ENG-10 评审报告入库，均要求修改。所有改动锁定测试的工作由独立测试作者完成。</p>
