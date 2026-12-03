@@ -1,0 +1,23 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+
+
+ Test Files  21 passed (21)
+      Tests  785 passed (785)
+   Start at  13:00:07
+   Duration  4.53s (tests 78%, import 20%, transform 1%, worker 1%)
+
+    Isolate  21 workers spawned · ~94ms startup each (spawn + environment, per file)
+             at least ~563ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}

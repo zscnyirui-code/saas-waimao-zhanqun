@@ -17,7 +17,8 @@
     "@platform/core": "workspace:*",
     "@platform/db": "workspace:*",
     "@platform/guards": "workspace:*",
-    "@platform/industry-packs": "workspace:*"
+    "@platform/industry-packs": "workspace:*",
+    "yaml": "2.8.1"
   },
   "devDependencies": {
     "@platform/i18n": "workspace:*",
