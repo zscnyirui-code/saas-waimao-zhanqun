@@ -74,8 +74,10 @@ class FakeReq extends EventEmitter {
   ended = false
   written: Uint8Array[] = []
   private timer?: ReturnType<typeof setTimeout>
-  constructor(private readonly onEnd: () => void) {
+  private readonly onEnd: () => void
+  constructor(onEnd: () => void) {
     super()
+    this.onEnd = onEnd
   }
   write(chunk: string | Uint8Array, ..._rest: unknown[]): boolean {
     this.written.push(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk)
