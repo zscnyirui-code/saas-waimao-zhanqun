@@ -3434,13 +3434,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000256": {
+      "commit_requested": true,
+      "id": "CP-000256",
+      "note": "ENG-19 领取即授权通过，登记 XR-ENG-19",
+      "saved_at": "2026-12-03T08:00:05.089Z",
+      "seq": 3491,
+      "sha256": "3d6031722a1b5bec03ea511011525934d73fe6e776f4a60ea6a87e8639401d4e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000257": {
+      "commit_requested": true,
+      "id": "CP-000257",
+      "note": "ENG-19 标为 passed（TR-000181）",
+      "saved_at": "2026-12-03T08:00:31.946Z",
+      "seq": 3494,
+      "sha256": "2d3e1803e9f2fc6fab101c1bcbb358042e54bcaf041c0b37fd3e5ba42df64016",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 255,
-    "TR": 180
+    "CP": 257,
+    "TR": 181
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6219,7 +6243,7 @@
       }
     }
   },
-  "head": "d9666dc24f5b48e125af28c64d0798a9075e72dcf7c4d524067a191b5b82f879",
+  "head": "f1792e21305fc6a6fcdfbd5f07a5b706fef857828b5506dd08606b4de1e18314",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21037,7 +21061,7 @@
     }
   },
   "schema": 1,
-  "seq": 3485,
+  "seq": 3494,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21909,6 +21933,34 @@
       "status": "passed",
       "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期",
       "updated_at": "2026-12-03T07:35:55.045Z"
+    },
+    "ENG-19": {
+      "accept": "新规则有独立验收测试并全绿；ENG-17 锁定测试不改；文档 AGENTS-ON-GITHUB 3.16、claude-auto-routine、CLAUDE.md §4、CODEOWNERS 同步",
+      "attempts": 1,
+      "created_at": "2026-12-03T07:43:45.783Z",
+      "deps": [
+        "ENG-18"
+      ],
+      "evidence": [
+        "TR-000181"
+      ],
+      "fps": [],
+      "id": "ENG-19",
+      "in_progress_since": "2026-12-03T07:43:48.196Z",
+      "kind": "infra",
+      "last_claimed_by": "lead-015KvCAi",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "规格 AGENTS-ON-GITHUB 3.16；独立验收测试 87 条（locks-eng19-tests.json）；security-reviewer 预审 2 高 3 中已修（保护集扩到 tools/ 与代理目录、全部无标记 PR 走 3.16、agents:manual 只认当前 head、评审报告限定评审 PR、deploy.sh 校验版本串）；残余风险写在 3.16 末尾。未在真实 PR 上验证新策略检查。",
+          "ts": "2026-12-03T08:00:04.601Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:00:10.274Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
+      "updated_at": "2026-12-03T08:00:10.274Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -26327,6 +26379,23 @@
       "title": "交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T07:35:55.172Z"
     },
+    "XR-ENG-19": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:00:04.820Z",
+      "deps": [
+        "ENG-19"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-19",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
+      "updated_at": "2026-12-03T08:00:10.274Z"
+    },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -29514,6 +29583,22 @@
       "started_at": "2026-12-03T07:35:29.015Z",
       "suite": "eng18-remote-claims",
       "task": "ENG-18",
+      "worktree": "."
+    },
+    "TR-000181": {
+      "cmd": "node --test \"tools/eng/tests/eng19-claimed-pr.test.mjs\" \"tools/eng/tests/eng1[57]*.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 252,
+      "exit_code": 0,
+      "git_head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
+      "id": "TR-000181",
+      "log": "evidence/TR-000181.log",
+      "recorded_at": "2026-12-03T08:00:04.491Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:00:04.204Z",
+      "suite": "eng19-acceptance",
+      "task": "ENG-19",
       "worktree": "."
     }
   }
