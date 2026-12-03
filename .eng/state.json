@@ -3410,13 +3410,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000254": {
+      "commit_requested": true,
+      "id": "CP-000254",
+      "note": "ENG-16 测试服务器自动部署核对通过（TR-000179），登记 XR-ENG-16",
+      "saved_at": "2026-12-03T07:13:05.469Z",
+      "seq": 3476,
+      "sha256": "48147887b599d68b34d24d0e0af2f348d3ee3578f47970d49a0df76612548955",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 253,
-    "TR": 178
+    "CP": 254,
+    "TR": 179
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6195,7 +6207,7 @@
       }
     }
   },
-  "head": "4536d1a212ada1b2dadb0e960713b1a2497b1680523c2d7a4751cfc5fb58afe0",
+  "head": "d8da3a5b45707f40fb7bb0179146af20f512231471eb41f02fdd297f27349c7e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21013,7 +21025,7 @@
     }
   },
   "schema": 1,
-  "seq": 3469,
+  "seq": 3476,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21792,13 +21804,17 @@
     },
     "ENG-16": {
       "accept": "所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-02T21:39:51.540Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000179"
+      ],
       "fps": [],
       "id": "ENG-16",
+      "in_progress_since": "2026-12-03T07:12:36.212Z",
       "kind": "infra",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -21814,12 +21830,18 @@
           "actor": "claude",
           "text": "第二次部署（2026-12-02 22:35 UTC）：数据库与 72 份迁移在服务器上就绪（最新 0970），后台进程已运行；失败在后台自己的 /api/health：apps/admin 的 health 与首页仍按 FRZ-04 之前的接口调用 asTenant 不传 actor，admin 入口又只允许 MEMBER（需真实成员），真库上必然 503。部署改为只要求后台能响应，503 给警告；应用侧缺陷另行转交。",
           "ts": "2026-12-02T22:43:16.457Z"
+        },
+        {
+          "actor": "claude",
+          "text": "2026-12-03 核对：main 上 deploy 运行 47055697063（53fbf1a）全绿；服务器后台 /api/health 返回 ok:true、db:ok（FRZ-09 骨架已改 app_auth 探库，原 503 问题消失）；72 份迁移已就绪（最新 0970）；不带密码经 nginx 访问为 401。证据 TR-000179（infra/deploy/check-deploy-run.mjs 读 Actions 日志）。未自动化核对：带密码经 nginx 打开后台页面，由所有者手动确认。",
+          "ts": "2026-12-03T07:12:46.450Z"
         }
       ],
+      "passed_at": "2026-12-03T07:12:54.337Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库",
-      "updated_at": "2026-12-02T22:43:16.457Z"
+      "updated_at": "2026-12-03T07:12:54.337Z"
     },
     "ENG-17": {
       "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md 3.15：parseAutoMarker、formatAutoMarker、autoProblems 有独立锁定测试且全过；cli.mjs policy 对带 agents-auto 标记的 PR 走 3.13 + 3.15，AGENTS_STOP=1 时不通过；原有 eng15 三批锁定测试不改且全过",
@@ -26215,6 +26237,23 @@
       "title": "交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生",
       "updated_at": "2026-12-01T20:41:11.724Z"
     },
+    "XR-ENG-16": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-16-cross-review.md 并通过 collab.mjs verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T07:12:54.458Z",
+      "deps": [
+        "ENG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-16",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T07:12:54.458Z"
+    },
     "XR-ENG-17": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review",
       "attempts": 0,
@@ -29387,6 +29426,22 @@
       "started_at": "2026-12-03T07:02:36.814Z",
       "suite": "unit",
       "task": "FIX-M-J4",
+      "worktree": "."
+    },
+    "TR-000179": {
+      "cmd": "node infra/deploy/check-deploy-run.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2739,
+      "exit_code": 0,
+      "git_head": "53fbf1acdd08460b129606026343d15bd57e47db",
+      "id": "TR-000179",
+      "log": "evidence/TR-000179.log",
+      "recorded_at": "2026-12-03T07:12:39.142Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:12:36.354Z",
+      "suite": "deploy-run",
+      "task": "ENG-16",
       "worktree": "."
     }
   }

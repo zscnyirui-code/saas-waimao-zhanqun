@@ -1061,13 +1061,13 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         callerRole: 'ci_release_gate',
         minPassRate: 0.95,
         scorer: (item) => {
-          let passed = false
+          let matches = false
           try {
-            passed = isDeepEqualJson(predict(item.input as Record<string, unknown>), item.expected)
+            matches = isDeepEqualJson(predict(item.input as Record<string, unknown>), item.expected)
           } catch {
-            passed = false
+            matches = false
           }
-          return { passed, metrics: { inquiry_classification_accuracy: passed ? 1 : 0 } }
+          return { passed: matches, metrics: { inquiry_classification_accuracy: matches ? 1 : 0 } }
         },
       })
       const modelEvalPassed = holdoutProtected && evalSummary.meetsReleaseThreshold && evalSummary.totalCases === evalCases.length && evalCases.length > 0
