@@ -78,7 +78,7 @@
       "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
       "actor": "claude",
       "claimed_at": "2026-12-03T07:59:52.942Z",
-      "heartbeat_at": "2026-12-03T08:20:32.833Z",
+      "heartbeat_at": "2026-12-03T08:53:10.398Z",
       "ttl_sec": 21600
     },
     "C1-VAR": {
@@ -128,7 +128,7 @@
       "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:34:26.717Z",
-      "heartbeat_at": "2026-12-03T08:52:55.709Z",
+      "heartbeat_at": "2026-12-03T08:53:10.398Z",
       "ttl_sec": 21600
     },
     "XR-FRZ-09": {
