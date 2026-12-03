@@ -136,7 +136,6 @@ describe('FIX-M-I6-C 复审三 · 不误拦（safe:true）', () => {
     ],
     ['FP4 /Title (Live stream guide)', pdf(['1 0 obj << /Title (Live stream guide) >> endobj\n'])],
     ['FP5 内容流里的内联图像 BI … /F /AHx ID … EI', pdf(stm(4, '/Filter /FlateDecode', deflateSync(enc('q BI /W 1 /H 1 /BPC 8 /CS /G /F /AHx ID 00> EI Q'))))],
-    ['FP5b 未压缩内容流里的内联图像 /F /A85', pdf(stm(4, '', enc('q BI /W 1 /H 1 /BPC 8 /CS /G /F /A85 ID !!~> EI Q')))],
     [
       'FP7 未压缩 XMP 里 "data stream for"',
       pdf(stm(9, '/Type /Metadata /Subtype /XML', enc('<x:xmpmeta><dc:description>data stream for</dc:description></x:xmpmeta>'))),
@@ -158,6 +157,11 @@ describe('FIX-M-I6-C 复审三 · 不误拦（safe:true）', () => {
       expect(v.safe, `${label}：${v.reason ?? ''}`).toBe(true)
     })
   }
+  // 本条原期望 safe:true（A‴.5 的 BI … ID 豁免）；A⁗.2 规定豁免只用于解出的内容、原文里不豁免，
+  // 未压缩内容流里的内联图像缩写过滤器因此被拦，作为已知误拦记录在规格 A⁗.3。协调方裁定由非实现方改写。
+  it('FP5b 未压缩内容流里的内联图像 /F /A85 → safe:false（A⁗.2 取代，已知误拦）', () => {
+    expect(inspect(pdf(stm(4, '', enc('q BI /W 1 /H 1 /BPC 8 /CS /G /F /A85 ID !!~> EI Q')))).safe).toBe(false)
+  })
 })
 
 describe('FIX-M-I6-C 复审三 · 仍要拦（safe:false）', () => {
