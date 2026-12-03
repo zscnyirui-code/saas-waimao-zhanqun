@@ -192,6 +192,9 @@ function listWorkflowRuns(repoRoot: string): { agentsCi: string[]; all: string[]
   return { agentsCi, all }
 }
 
+/** AES-256-GCM 认证标签固定 16 字节；解密时显式指定并校验长度，防止截短标签降低伪造难度 */
+const GCM_TAG_BYTES = 16
+
 /** 键名规范化（小写、去掉非字母数字）后，等于或包含下列片段即视为敏感键 */
 const SENSITIVE_KEY_FRAGMENTS = [
   'authorization',
@@ -523,9 +526,11 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
     }
     const aad = buildEnvelopeAad(tenantId, fieldName)
     try {
-      const wrapDecipher = createDecipheriv('aes-256-gcm', kek, Buffer.from(ciphertext.wrapIvBase64, 'base64'))
+      const wrapTag = Buffer.from(ciphertext.wrapTagBase64, 'base64')
+      if (wrapTag.length !== GCM_TAG_BYTES) throw new Error('认证标签长度必须是 16 字节')
+      const wrapDecipher = createDecipheriv('aes-256-gcm', kek, Buffer.from(ciphertext.wrapIvBase64, 'base64'), { authTagLength: GCM_TAG_BYTES })
       wrapDecipher.setAAD(aad)
-      wrapDecipher.setAuthTag(Buffer.from(ciphertext.wrapTagBase64, 'base64'))
+      wrapDecipher.setAuthTag(wrapTag)
       const dek = Buffer.concat([wrapDecipher.update(Buffer.from(ciphertext.wrappedDekBase64, 'base64')), wrapDecipher.final()])
       return { dek, aad }
     } catch {
@@ -543,13 +548,13 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
       const dek = randomBytes(32)
 
       const dataIv = randomBytes(12)
-      const dataCipher = createCipheriv('aes-256-gcm', dek, dataIv)
+      const dataCipher = createCipheriv('aes-256-gcm', dek, dataIv, { authTagLength: GCM_TAG_BYTES })
       dataCipher.setAAD(aad)
       const encryptedData = Buffer.concat([dataCipher.update(plaintext, 'utf8'), dataCipher.final()])
       const dataTag = dataCipher.getAuthTag()
 
       const wrapIv = randomBytes(12)
-      const wrapCipher = createCipheriv('aes-256-gcm', kek, wrapIv)
+      const wrapCipher = createCipheriv('aes-256-gcm', kek, wrapIv, { authTagLength: GCM_TAG_BYTES })
       wrapCipher.setAAD(aad)
       const wrappedDek = Buffer.concat([wrapCipher.update(dek), wrapCipher.final()])
       const wrapTag = wrapCipher.getAuthTag()
@@ -568,9 +573,11 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
     decryptField({ tenantId, fieldName, ciphertext }) {
       const { dek, aad } = unwrapDekOrThrow(tenantId, fieldName, ciphertext)
       try {
-        const dataDecipher = createDecipheriv('aes-256-gcm', dek, Buffer.from(ciphertext.dataIvBase64, 'base64'))
+        const dataTag = Buffer.from(ciphertext.dataTagBase64, 'base64')
+        if (dataTag.length !== GCM_TAG_BYTES) throw new Error('认证标签长度必须是 16 字节')
+        const dataDecipher = createDecipheriv('aes-256-gcm', dek, Buffer.from(ciphertext.dataIvBase64, 'base64'), { authTagLength: GCM_TAG_BYTES })
         dataDecipher.setAAD(aad)
-        dataDecipher.setAuthTag(Buffer.from(ciphertext.dataTagBase64, 'base64'))
+        dataDecipher.setAuthTag(dataTag)
         const plainBuf = Buffer.concat([dataDecipher.update(Buffer.from(ciphertext.ciphertextBase64, 'base64')), dataDecipher.final()])
         return plainBuf.toString('utf8')
       } catch {
@@ -602,7 +609,7 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
       }
 
       const wrapIv = randomBytes(12)
-      const wrapCipher = createCipheriv('aes-256-gcm', newKek, wrapIv)
+      const wrapCipher = createCipheriv('aes-256-gcm', newKek, wrapIv, { authTagLength: GCM_TAG_BYTES })
       wrapCipher.setAAD(aad)
       const wrappedDek = Buffer.concat([wrapCipher.update(dek), wrapCipher.final()])
       const wrapTag = wrapCipher.getAuthTag()
