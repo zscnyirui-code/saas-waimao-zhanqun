@@ -16,8 +16,7 @@
     "B-013",
     "B-014",
     "B-015",
-    "B-016",
-    "B-017"
+    "B-016"
   ],
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -25,7 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "XR-FIX-FRZ-06"
+    "FIX-M-I6-C"
   ],
   "env": {
     "arch": "arm64",
@@ -48,8 +47,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "901196f3da0c09e16853b546bbe21e1aabcc6d9d",
-    "branch": "claude/project-thread-du7ewm-xr",
+    "base_head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -64,11 +63,19 @@
         "status": "M"
       },
       {
-        "path": ".eng/evidence/TR-000189.log",
-        "status": "??"
+        "path": "HANDOVER.md",
+        "status": "M"
       },
       {
-        "path": "docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000189.log",
         "status": "??"
       }
     ],
@@ -82,15 +89,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-xr",
-        "head": "901196f3da0c09e16853b546bbe21e1aabcc6d9d",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000259",
-  "note": "XR-FIX-FRZ-06 交叉评审完成：CHANGES_REQUESTED（中1 低5），FIX-FRZ-06 退回，登记 FIX-FRZ-06-B 与 B-017",
+  "note": "FIX-M-I6-C 通过（TR-000189），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 #34 的 main 上重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -100,25 +107,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
-      "FIX-FRZ-06-B",
       "XR-ENG-05",
       "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
       "XR-FRZ-09",
       "FIX-IMG-CVE",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19"
+      "XR-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T08:31:45.417Z",
+  "saved_at": "2026-12-03T08:21:02.111Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "02a4521edd273b3e2a4688a20efc0c6a5e58ce5a349e5dfe8ac1eb66c2ae13c9",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "67e8dce65f635deb49954034da42acdeb90e47663e6b3db1af9b24f2a51411f5",
   "task": null,
   "tasks": {
     "blocked": [
@@ -126,11 +133,6 @@
         "claimed_by": null,
         "id": "ENG-14",
         "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
-      },
-      {
-        "claimed_by": null,
-        "id": "FIX-FRZ-06",
-        "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）"
       },
       {
         "claimed_by": null,
@@ -169,37 +171,32 @@
       }
     ],
     "counts": {
-      "blocked": 9,
+      "blocked": 8,
       "completed": 66,
-      "in_progress": 2,
-      "passed": 19,
+      "in_progress": 1,
+      "passed": 20,
       "pending": 61,
-      "ready": 23
+      "ready": 25
     },
     "in_progress": [
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
         "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
-      },
-      {
-        "claimed_by": "claude-du7ewm",
-        "id": "XR-FIX-M-J5",
-        "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审"
       }
     ],
     "interrupted": [],
     "next": [
-      "FIX-FRZ-06-B",
       "XR-ENG-05",
       "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
       "XR-FRZ-09",
       "FIX-IMG-CVE",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19"
+      "XR-ENG-18"
     ]
   },
   "tests": {
@@ -233,8 +230,8 @@
       {
         "id": "TR-000189",
         "result": "pass",
-        "suite": "xr-fix-frz06-review",
-        "task": "XR-FIX-FRZ-06"
+        "suite": "core-growth-storage",
+        "task": "FIX-M-I6-C"
       },
       {
         "id": "TR-000188",

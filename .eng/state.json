@@ -372,19 +372,6 @@
       "opened_at": "2026-12-03T06:56:38.254Z",
       "status": "open",
       "title": "docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式"
-    },
-    "B-017": {
-      "affects": [
-        "FIX-FRZ-06-B",
-        "FRZ-06"
-      ],
-      "detail": "XR-FIX-FRZ-06 实测：NODE_ENV=production 且未设 APP_PROFILE 时适配器按 local 处理并用公开签名种子，伪造的收款回调与签名 URL 被接受。@platform/db 对未设置按线上处理，两处相反。FRZ-09 锁定测试要求未设置时本机登录可用。",
-      "id": "B-017",
-      "kind": "owner_approval",
-      "needs": "所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local",
-      "opened_at": "2026-12-03T08:31:28.634Z",
-      "status": "open",
-      "title": "未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭"
     }
   },
   "checkpoints": {
@@ -3487,22 +3474,10 @@
     "CP-000259": {
       "commit_requested": true,
       "id": "CP-000259",
-      "note": "XR-FIX-FRZ-06 交叉评审完成：CHANGES_REQUESTED（中1 低5），FIX-FRZ-06 退回，登记 FIX-FRZ-06-B 与 B-017",
-      "saved_at": "2026-12-03T08:31:45.417Z",
-      "seq": 3538,
-      "sha256": "02a4521edd273b3e2a4688a20efc0c6a5e58ce5a349e5dfe8ac1eb66c2ae13c9",
-      "task": null,
-      "trigger": "manual",
-      "wip_requested": false,
-      "write_error": null
-    },
-    "CP-000260": {
-      "commit_requested": true,
-      "id": "CP-000260",
-      "note": "XR-FIX-M-J5 交叉评审完成：CHANGES_REQUESTED（中2 低3），FIX-M-J5 退回，登记 FIX-M-J5-F",
-      "saved_at": "2026-12-03T08:34:01.360Z",
-      "seq": 3547,
-      "sha256": "769b52a92dbb0876f61bba2e775c390b340fa74dd5b20552485dcafead6b0bf1",
+      "note": "FIX-M-I6-C 通过（TR-000189），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 #34 的 main 上重放）",
+      "saved_at": "2026-12-03T08:21:02.111Z",
+      "seq": 3535,
+      "sha256": "67e8dce65f635deb49954034da42acdeb90e47663e6b3db1af9b24f2a51411f5",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3510,10 +3485,10 @@
     }
   },
   "counters": {
-    "B": 17,
+    "B": 16,
     "BK": 7,
-    "CP": 260,
-    "TR": 190
+    "CP": 259,
+    "TR": 189
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6292,7 +6267,7 @@
       }
     }
   },
-  "head": "fda32b0093d4071300f80b960a6b91381540a72474fc7c1eafbbbf26fda570eb",
+  "head": "7540c37d2c903c32b0b0aa637ecab001e95a4cd3a9a4f3d498d6083b122abe77",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21110,7 +21085,7 @@
     }
   },
   "schema": 1,
-  "seq": 3548,
+  "seq": 3535,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22039,7 +22014,7 @@
       "updated_at": "2026-12-03T06:59:10.997Z"
     },
     "FIX-FRZ-06": {
-      "attempts": 2,
+      "attempts": 1,
       "created_at": "2026-12-02T23:25:16.106Z",
       "deps": [
         "XR-FRZ-06"
@@ -22049,9 +22024,9 @@
       ],
       "fps": [],
       "id": "FIX-FRZ-06",
-      "in_progress_since": "2026-12-03T08:31:28.770Z",
+      "in_progress_since": "2026-12-02T23:38:58.593Z",
       "kind": "fix",
-      "last_claimed_by": "claude",
+      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
@@ -22059,11 +22034,11 @@
           "ts": "2026-12-03T00:04:28.003Z"
         }
       ],
+      "passed_at": "2026-12-03T00:04:27.747Z",
       "priority": "P0",
-      "status": "blocked",
-      "status_reason": "等 FIX-FRZ-06-B",
+      "status": "passed",
       "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T08:31:28.926Z"
+      "updated_at": "2026-12-03T00:04:28.003Z"
     },
     "FIX-FRZ-06-AMT": {
       "attempts": 1,
@@ -22132,23 +22107,6 @@
       "status": "ready",
       "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
       "updated_at": "2026-12-03T07:38:23.320Z"
-    },
-    "FIX-FRZ-06-B": {
-      "accept": "M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
-      "attempts": 0,
-      "created_at": "2026-12-03T08:31:28.478Z",
-      "deps": [
-        "XR-FIX-FRZ-06"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "FIX-FRZ-06-B",
-      "kind": "fix",
-      "notes": [],
-      "priority": "P0",
-      "status": "ready",
-      "title": "修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T08:31:34.299Z"
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
@@ -22272,20 +22230,31 @@
       "updated_at": "2026-12-03T04:44:33.787Z"
     },
     "FIX-M-I6-C": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T04:44:25.986Z",
       "deps": [
         "FIX-M-I6-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000189"
+      ],
       "fps": [],
       "id": "FIX-M-I6-C",
+      "in_progress_since": "2026-12-03T08:20:35.267Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "范围：PDF 压缩流主动动作检查（启发式，五轮安全预审，残余与已知误拦见 docs/engineering/fix-m-i6-c-spec.md A⁗.3–4，彻底方案 FU-M-I6-PDF-NORMALIZE）；growth-ops fetchPublicUrlPinned 固定 IP 出站请求（Node 22 本机 TLS 实测，未访问真实外网）。Webhook 默认 DNS 复核已由 #34 的 FIX-M-I6-DNS 完成。锁定测试 5 份清单（locks-fix-m-i6-c*），由非实现方编写。",
+          "ts": "2026-12-03T08:20:35.402Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:21:01.506Z",
       "priority": "P3",
-      "status": "ready",
+      "status": "passed",
       "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测",
-      "updated_at": "2026-12-03T04:44:33.787Z"
+      "updated_at": "2026-12-03T08:21:01.506Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 1,
@@ -22428,7 +22397,7 @@
       "updated_at": "2026-12-03T07:02:53.572Z"
     },
     "FIX-M-J5": {
-      "attempts": 2,
+      "attempts": 1,
       "created_at": "2026-12-03T00:53:07.160Z",
       "deps": [
         "XR-M-J5"
@@ -22438,9 +22407,9 @@
       ],
       "fps": [],
       "id": "FIX-M-J5",
-      "in_progress_since": "2026-12-03T08:34:00.592Z",
+      "in_progress_since": "2026-12-03T01:23:52.166Z",
       "kind": "fix",
-      "last_claimed_by": "claude",
+      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
@@ -22453,11 +22422,11 @@
           "ts": "2026-12-03T02:08:51.530Z"
         }
       ],
+      "passed_at": "2026-12-03T02:08:32.774Z",
       "priority": "P0",
-      "status": "blocked",
-      "status_reason": "等 FIX-M-J5-F（及 FIX-M-J5-B/C）",
+      "status": "passed",
       "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T08:34:00.734Z"
+      "updated_at": "2026-12-03T02:08:51.530Z"
     },
     "FIX-M-J5-B": {
       "attempts": 0,
@@ -22471,9 +22440,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T08:34:00.592Z"
+      "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FIX-M-J5-C": {
       "attempts": 0,
@@ -22503,26 +22472,9 @@
         }
       ],
       "priority": "P2",
-      "status": "pending",
-      "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T08:34:00.592Z"
-    },
-    "FIX-M-J5-F": {
-      "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
-      "created_at": "2026-12-03T08:34:00.453Z",
-      "deps": [
-        "XR-FIX-M-J5"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "FIX-M-J5-F",
-      "kind": "fix",
-      "notes": [],
-      "priority": "P0",
       "status": "ready",
-      "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T08:34:01.011Z"
+      "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
+      "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -23020,6 +22972,23 @@
       "status": "passed",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-02T22:56:48.470Z"
+    },
+    "FU-M-I6-PDF-NORMALIZE": {
+      "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:21:01.780Z",
+      "deps": [
+        "FIX-M-I6-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-I6-PDF-NORMALIZE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描",
+      "updated_at": "2026-12-03T08:21:01.780Z"
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",
@@ -26651,33 +26620,20 @@
       "updated_at": "2026-12-03T06:59:11.438Z"
     },
     "XR-FIX-FRZ-06": {
-      "attempts": 1,
-      "checkpoint": "CP-000259",
-      "completed_at": "2026-12-03T08:31:51.516Z",
+      "attempts": 0,
       "created_at": "2026-12-03T00:04:27.851Z",
       "deps": [
         "FIX-FRZ-06"
       ],
-      "evidence": [
-        "TR-000189"
-      ],
+      "evidence": [],
       "fps": [],
       "id": "XR-FIX-FRZ-06",
-      "in_progress_since": "2026-12-03T08:26:01.094Z",
       "kind": "review",
-      "last_claimed_by": "claude-du7ewm",
-      "notes": [
-        {
-          "actor": "claude",
-          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：CHANGES_REQUESTED（中1 低5），原8条中级已修；报告 docs/engineering/reviews/FIX-FRZ-06-cross-review.md；FIX-FRZ-06 退回阻塞，修复任务 FIX-FRZ-06-B，默认档位裁定 B-017。",
-          "ts": "2026-12-03T08:31:34.439Z"
-        }
-      ],
-      "passed_at": "2026-12-03T08:31:34.299Z",
+      "notes": [],
       "priority": "P0",
-      "status": "completed",
+      "status": "ready",
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T08:31:51.516Z"
+      "updated_at": "2026-12-03T00:04:27.851Z"
     },
     "XR-FIX-FRZ-06-AMT": {
       "attempts": 0,
@@ -26726,6 +26682,23 @@
       "status": "ready",
       "title": "交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T04:44:33.787Z"
+    },
+    "XR-FIX-M-I6-C": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-C-cross-review.md 并通过 collab.mjs verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:21:01.648Z",
+      "deps": [
+        "FIX-M-I6-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-C",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini）",
+      "updated_at": "2026-12-03T08:21:01.648Z"
     },
     "XR-FIX-M-I6-CI": {
       "attempts": 0,
@@ -26794,33 +26767,20 @@
       "updated_at": "2026-12-03T07:02:53.950Z"
     },
     "XR-FIX-M-J5": {
-      "attempts": 1,
-      "checkpoint": "CP-000260",
-      "completed_at": "2026-12-03T08:34:07.666Z",
+      "attempts": 0,
       "created_at": "2026-12-03T02:08:51.388Z",
       "deps": [
         "FIX-M-J5"
       ],
-      "evidence": [
-        "TR-000190"
-      ],
+      "evidence": [],
       "fps": [],
       "id": "XR-FIX-M-J5",
-      "in_progress_since": "2026-12-03T08:28:06.908Z",
       "kind": "review",
-      "last_claimed_by": "claude-du7ewm",
-      "notes": [
-        {
-          "actor": "claude",
-          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：CHANGES_REQUESTED（新中2 低3），原两条高危已修；报告 docs/engineering/reviews/FIX-M-J5-cross-review.md；FIX-M-J5 退回阻塞，修复任务 FIX-M-J5-F。",
-          "ts": "2026-12-03T08:34:01.164Z"
-        }
-      ],
-      "passed_at": "2026-12-03T08:34:01.011Z",
+      "notes": [],
       "priority": "P0",
-      "status": "completed",
+      "status": "ready",
       "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T08:34:07.666Z"
+      "updated_at": "2026-12-03T02:08:51.388Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -30025,35 +29985,19 @@
       "worktree": "."
     },
     "TR-000189": {
-      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-06-cross-review.md && for f in locks-frz06-full-contract-tests locks-fix-frz06-tests locks-fix-frz06-round2-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json >/dev/null || exit 1; done && pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/orchestration exec vitest run && pnpm --filter @platform/storefront-worker exec vitest run\"",
+      "cmd": "bash -c \"pnpm --filter @platform/core --filter @platform/growth-ops --filter @platform/storage-and-media run typecheck && pnpm --filter @platform/core --filter @platform/growth-ops --filter @platform/storage-and-media run test && for f in .eng/test-locks/locks-fix-m-i6-c*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm gate:secrets\"",
       "cwd": ".",
       "dirty": true,
-      "duration_ms": 6728,
+      "duration_ms": 14886,
       "exit_code": 0,
-      "git_head": "901196f3da0c09e16853b546bbe21e1aabcc6d9d",
+      "git_head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
       "id": "TR-000189",
       "log": "evidence/TR-000189.log",
-      "recorded_at": "2026-12-03T08:31:16.380Z",
+      "recorded_at": "2026-12-03T08:20:50.506Z",
       "result": "pass",
-      "started_at": "2026-12-03T08:31:09.605Z",
-      "suite": "xr-fix-frz06-review",
-      "task": "XR-FIX-FRZ-06",
-      "worktree": "."
-    },
-    "TR-000190": {
-      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-cross-review.md && for f in locks-fix-m-j5-round2-tests.json locks-fix-m-j5-round3-tests.json locks-fix-m-j5-round4-tests.json locks-fix-m-j5-round5-tests.json locks-fix-m-j5-tests.json locks-m-j5-tests.json ; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f >/dev/null || exit 1; done && pnpm --filter @platform/oss-governance exec vitest run\"",
-      "cwd": ".",
-      "dirty": true,
-      "duration_ms": 13275,
-      "exit_code": 0,
-      "git_head": "61b6025a710b24408fbed87beed9d69a7291d690",
-      "id": "TR-000190",
-      "log": "evidence/TR-000190.log",
-      "recorded_at": "2026-12-03T08:33:48.940Z",
-      "result": "pass",
-      "started_at": "2026-12-03T08:33:35.603Z",
-      "suite": "xr-fix-m-j5-review",
-      "task": "XR-FIX-M-J5",
+      "started_at": "2026-12-03T08:20:35.559Z",
+      "suite": "core-growth-storage",
+      "task": "FIX-M-I6-C",
       "worktree": "."
     }
   }
