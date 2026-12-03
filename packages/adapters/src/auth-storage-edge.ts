@@ -276,7 +276,13 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       return false
     },
 
-    async putObject(input: { tenantId: string; path: string; body: Uint8Array | string; contentType: string; contentDisposition?: string }): Promise<StoredObjectMeta> {
+    async putObject(input: {
+      tenantId: string
+      path: string
+      body: Uint8Array | string
+      contentType: string
+      contentDisposition?: string
+    }): Promise<StoredObjectMeta> {
       const tid = assertValidTenantId(input.tenantId)
       orgs.assertActive(tid)
       const safePath = assertSafeStoragePath(input.path)

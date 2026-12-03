@@ -1,0 +1,43 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/wt-i/packages/adapters
+
+
+ Test Files  12 passed (12)
+      Tests  913 passed (913)
+   Start at  11:38:56
+   Duration  2.10s (tests 62%, import 33%, transform 4%, worker 1%)
+
+    Isolate  12 workers spawned · ~115ms startup each (spawn + environment, per file)
+             at least ~344ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
+
+ RUN  v5.1.0 /workspace/wt-i/packages/perf-and-chaos
+
+
+ Test Files  2 passed (2)
+      Tests  32 passed (32)
+   Start at  11:38:59
+   Duration  5.03s (tests 79%, import 12%, transform 9%)
+
+$ vitest run
+
+ RUN  v5.1.0 /workspace/wt-i/packages/editor-engine
+
+
+ Test Files  2 passed (2)
+      Tests  54 passed (54)
+   Start at  11:39:05
+   Duration  599ms (transform 49%, import 37%, tests 13%, worker 1%)
+
+$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
+
+ RUN  v5.1.0 /workspace/wt-i/packages/local-server
+
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  11:39:07
+   Duration  1.02s (transform 46%, import 40%, tests 14%, worker 1%)
+
