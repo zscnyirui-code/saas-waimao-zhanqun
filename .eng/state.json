@@ -6076,7 +6076,7 @@
       }
     }
   },
-  "head": "636aace37b091d612b657cc10d38673ae1d4e682202e2140ba85ee57af4fba45",
+  "head": "1518b763411457632fec371d3913b85fbc130e80930719f7c73e11b263291189",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20894,7 +20894,7 @@
     }
   },
   "schema": 1,
-  "seq": 3347,
+  "seq": 3348,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -25978,7 +25978,8 @@
       "updated_at": "2026-12-03T00:21:26.661Z"
     },
     "XR-M-J4": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-02T07:35:31.371Z",
       "deps": [
         "M-J4"
@@ -25986,12 +25987,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-M-J4",
+      "in_progress_since": "2026-12-03T00:34:38.322Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T07:35:31.371Z"
+      "updated_at": "2026-12-03T00:34:38.322Z"
     },
     "XR-M-J5": {
       "attempts": 0,
