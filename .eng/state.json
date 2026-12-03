@@ -3740,13 +3740,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000296": {
+      "commit_requested": true,
+      "id": "CP-000296",
+      "note": "FIX-FRZ-06-AMT-B passed（TR-000219，PR #67），登记 XR",
+      "saved_at": "2026-12-03T12:36:06.065Z",
+      "seq": 3763,
+      "sha256": "88b7ccecaae5b550ed0eccae044569755c42d2c67ea08b548a808fb8bcde0d09",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 296,
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "8a95cb313caf1f23b5a97fcf50ab928008ccf902016204ee8cde9b2fef99881f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22680,15 +22692,19 @@
       "updated_at": "2026-12-03T07:38:45.807Z"
     },
     "FIX-FRZ-06-AMT-B": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T07:13:21.196Z",
       "deps": [
         "FIX-FRZ-06-AMT"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "FIX-FRZ-06-AMT-B",
+      "in_progress_since": "2026-12-03T12:18:12.118Z",
       "kind": "fix",
+      "last_claimed_by": "claude-du7ewm-o",
       "notes": [
         {
           "actor": "claude",
@@ -22704,12 +22720,18 @@
           "actor": "claude",
           "text": "第三轮复审低危：P-1 status=FAILED+reportedStatus=DISPUTED 签名报文致争议与拒付率冻结、终态不一致；P-2 包装层会话非 PENDING 时静默跳过同步无告警；P-3 同步事件 id sync-<eventId> 可与 PSP 事件撞去重键，应校验 synced.requestId 或独立命名空间；银行转账核销后托管结账会话仍 PENDING 可重复付款",
           "ts": "2026-12-03T07:35:18.398Z"
+        },
+        {
+          "actor": "claude",
+          "text": "安全预审无高中级。低级记录：L1 事件表多笔部分退款累计超额不拦（refund 表 0630 有累计核对）；L2 不挂请求的 PAYMENT_SUCCEEDED/REFUND_SUCCEEDED 金额几乎不受约束；L3 适配器建单用 isInteger、非安全整数可入；L4 toUpperCase 折叠非 ASCII（uſd→USD）建议规整后校验 ^[A-Z]{3}$；L5 getSession 返回可变对象（既有）；L6 对账 REFUNDED 分支不写 refundedMinorByPaymentId，待所有者裁定；L7 函数 ACL 同原函数。PGlite，未在真库验证。TR-000219。PR #67",
+          "ts": "2026-12-03T12:36:05.592Z"
         }
       ],
+      "passed_at": "2026-12-03T12:36:05.460Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
-      "updated_at": "2026-12-03T07:38:23.320Z"
+      "updated_at": "2026-12-03T12:36:05.592Z"
     },
     "FIX-FRZ-06-B": {
       "accept": "M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
@@ -27637,6 +27659,23 @@
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.161Z"
     },
+    "XR-FIX-FRZ-06-AMT-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-AMT-B-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T12:36:05.708Z",
+      "deps": [
+        "FIX-FRZ-06-AMT-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-06-AMT-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-06-AMT-B（实现分支 claude/project-thread-du7ewm-o，PR #67）",
+      "updated_at": "2026-12-03T12:36:05.708Z"
+    },
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
       "attempts": 1,
@@ -31638,6 +31677,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"pnpm --filter @platform/adapters --filter @platform/trade-payments --filter @platform/db --filter @platform/orchestration run test && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-FRZ-06-AMT-B.json\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 80787,
+      "exit_code": 0,
+      "git_head": "ac6118ed2aeb103dbad81df15a6e14cf97db6d3c",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T12:31:27.121Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:30:06.279Z",
+      "suite": "fix-frz-06-amt-b",
+      "task": "FIX-FRZ-06-AMT-B",
       "worktree": "."
     }
   }

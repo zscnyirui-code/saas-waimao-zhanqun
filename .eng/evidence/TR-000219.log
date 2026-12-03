@@ -1,0 +1,36 @@
+Scope: 4 of 37 workspace projects
+packages/adapters test$ vitest run
+packages/db test$ vitest run
+packages/adapters test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+packages/db test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/db
+packages/adapters test:  Test Files  10 passed (10)
+packages/adapters test:       Tests  469 passed (469)
+packages/adapters test:    Start at  12:30:07
+packages/adapters test:    Duration  3.28s (tests 63%, import 31%, transform 5%, worker 1%)
+packages/adapters test:     Isolate  10 workers spawned · ~171ms startup each (spawn + environment, per file)
+packages/adapters test:              at least ~400ms faster with isolate: false — reuses workers across files instead of one per file
+packages/adapters test: Done
+packages/db test:  Test Files  17 passed (17)
+packages/db test:       Tests  500 passed | 6 skipped (506)
+packages/db test:    Start at  12:30:07
+packages/db test:    Duration  77.36s (tests 99%, import 1%)
+packages/db test: Done
+packages/trade-payments test$ vitest run
+packages/trade-payments test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/trade-payments
+packages/trade-payments test:  Test Files  4 passed (4)
+packages/trade-payments test:       Tests  86 passed (86)
+packages/trade-payments test:    Start at  12:31:25
+packages/trade-payments test:    Duration  516ms (import 49%, transform 31%, tests 19%, worker 2%)
+packages/trade-payments test: Done
+packages/orchestration test$ vitest run
+packages/orchestration test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/orchestration
+packages/orchestration test:  Test Files  4 passed (4)
+packages/orchestration test:       Tests  51 passed (51)
+packages/orchestration test:    Start at  12:31:25
+packages/orchestration test:    Duration  1.08s (import 50%, transform 35%, tests 14%, worker 1%)
+packages/orchestration test: Done
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}

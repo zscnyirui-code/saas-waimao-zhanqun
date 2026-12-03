@@ -377,14 +377,19 @@ export function createMilestonesAndReconcileHandlers(store: TradePaymentsStore):
           continue
         }
 
+        const amountsMatch =
+          Number.isSafeInteger(session.amountMinor) &&
+          session.amountMinor === req.amountMinor &&
+          typeof session.currency === 'string' &&
+          session.currency.trim().toUpperCase() === req.currency.toUpperCase() &&
+          Number.isSafeInteger(session.settledAmountMinor) &&
+          session.settledAmountMinor === req.amountMinor &&
+          typeof session.settledCurrency === 'string' &&
+          session.settledCurrency.trim().toUpperCase() === req.currency.toUpperCase()
+
         if (session.status === 'SUCCEEDED') {
-          // 适配器会话金额或币种缺失/不符：跳过该单，不抛错、不计数
-          if (
-            !Number.isSafeInteger(session.amountMinor) ||
-            session.amountMinor !== req.amountMinor ||
-            typeof session.currency !== 'string' ||
-            session.currency.trim().toUpperCase() !== req.currency.toUpperCase()
-          ) {
+          // 应收回显或实收金额币种缺失/不符：跳过该单，不抛错、不计数
+          if (!amountsMatch) {
             continue
           }
           req.status = 'SUCCEEDED'
@@ -415,9 +420,24 @@ export function createMilestonesAndReconcileHandlers(store: TradePaymentsStore):
             },
           })
         } else if (session.status === 'REFUNDED') {
+          // 须证明这笔先成功收过款（实收字段与请求一致）
+          if (!amountsMatch) {
+            continue
+          }
           recordSettlementIfAbsent(store, req, 0)
           req.status = 'REFUNDED'
           repairedCount += 1
+          await recordAudit(store, {
+            tenantId: tid,
+            actor: SYSTEM_ACTOR,
+            action: 'payment.reconciled_refunded_from_adapter',
+            targetType: 'payment_request',
+            targetId: req.id,
+            metadata: {
+              externalRef: session.externalRef,
+              amountMinor: req.amountMinor,
+            },
+          })
         }
       }
 
