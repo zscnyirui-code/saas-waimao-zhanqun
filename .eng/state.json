@@ -3764,12 +3764,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000287": {
+      "commit_requested": true,
+      "id": "CP-000287",
+      "note": "FU-EDITOR-PREVIEW-KEY passed（PR #57）",
+      "saved_at": "2026-12-03T11:20:23.730Z",
+      "seq": 3780,
+      "sha256": "96ce0eb8c713e4e75d1525c14f4eca216b41a1eb8f73ee8b38b95ed6eac03948",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 283,
+    "CP": 287,
     "TR": 221
   },
   "db": {
@@ -6619,7 +6631,7 @@
       }
     }
   },
-  "head": "8855cea10609fc087d9dfaac6605b304c9bbd740806af31ecf562a7a2b933ba5",
+  "head": "592e5a243eed5cadd79644f875caee30810377165ff863e345f46173074a0918",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21437,7 +21449,7 @@
     }
   },
   "schema": 1,
-  "seq": 3774,
+  "seq": 3780,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23845,7 +23857,6 @@
     "FU-EDITOR-PREVIEW-KEY": {
       "accept": "staging/production 下无密钥失败关闭，用公开默认键伪造的预览令牌被拒；local 行为不变",
       "attempts": 1,
-      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T11:13:23.811Z",
       "deps": [
         "FU-FRZ-06-SEEDS"
@@ -23857,11 +23868,19 @@
       "id": "FU-EDITOR-PREVIEW-KEY",
       "in_progress_since": "2026-12-03T11:14:51.015Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现分支 claude/project-thread-du7ewm-f（PR #57，叠在 #56 上），规格 docs/engineering/fu-editor-preview-key-spec.md。editor-engine 经 resolvePackageSigningKey 取预览签名键，非 local 再拒公开默认键（trim、不分大小写）；local-server 先校验主密钥再传 deriveSigningKey(master,'editor-preview')。锁定测试 locks-fu-editor-preview-key-tests.json（33 条）；security-reviewer 预审无高中级，低级两条另登记 FU-HMAC-CTRL-CHARS。不涉及数据库。",
+          "ts": "2026-12-03T11:20:23.231Z"
+        }
+      ],
+      "passed_at": "2026-12-03T11:20:23.076Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:14:51.015Z"
+      "updated_at": "2026-12-03T11:20:23.231Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -23935,6 +23954,23 @@
       "status": "passed",
       "title": "FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T09:16:09.326Z"
+    },
+    "FU-HMAC-CTRL-CHARS": {
+      "accept": "staging/production 下公开种子或默认键加 NUL/控制字符被拒；drills 在 staging 配主密钥时可创建编辑器；local 不变",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:20:23.526Z",
+      "deps": [
+        "FU-EDITOR-PREVIEW-KEY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-HMAC-CTRL-CHARS",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥",
+      "updated_at": "2026-12-03T11:20:23.526Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -28131,6 +28167,23 @@
       "status": "completed",
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T09:15:03.224Z"
+    },
+    "XR-FU-EDITOR-PREVIEW-KEY": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-EDITOR-PREVIEW-KEY-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:20:23.391Z",
+      "deps": [
+        "FU-EDITOR-PREVIEW-KEY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-EDITOR-PREVIEW-KEY",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FU-EDITOR-PREVIEW-KEY（实现分支 claude/project-thread-du7ewm-f，PR #57）",
+      "updated_at": "2026-12-03T11:20:23.391Z"
     },
     "XR-FU-FRZ-06-SEEDS": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md 并经 verify-review",

@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-EDITOR-PREVIEW-KEY 编辑器预览令牌按档位取键</h3>
+      <p><strong>为什么：</strong>编辑器预览令牌在 staging/production 下也用公开默认键签名，可伪造别的租户的预览令牌读到未发布草稿。</p>
+      <p><strong>做了什么：</strong>editor-engine 改按档位取签名键，staging/production 下没给密钥、弱键或公开默认键（不分大小写、去空白）时拒绝创建，local 不变；local-server 先校验 <code>PLATFORM_SIGNING_SECRET</code> 再派生 <code>editor-preview</code> 子密钥传入。控制字符密钥与演练脚本补键登记为 FU-HMAC-CTRL-CHARS。</p>
+      <p><strong>证据：</strong>TR-000221（editor-engine 54、local-server 23，密钥扫描通过）。<strong>未验证</strong>：不涉及数据库；待 XR-FU-EDITOR-PREVIEW-KEY。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-FRZ-06-SEEDS 其他包签名键按档位取</h3>
       <p><strong>为什么：</strong>报价令牌、预览令牌、渠道回调、存储签名链接原来在 staging/production 下也会退回各自的公开种子，可以被伪造。</p>
       <p><strong>做了什么：</strong>四个包统一按档位取签名键，staging/production 下没给密钥或用公开种子时拒绝启动，local 不变；组装处先校验 <code>PLATFORM_SIGNING_SECRET</code>，再按用途派生子密钥传下去。editor-engine 预览的默认键登记为 FU-EDITOR-PREVIEW-KEY。</p>
