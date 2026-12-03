@@ -164,10 +164,34 @@ const LOCAL_DEV_HMAC_SEED = ['local', 'dev', 'hmac', 'seed'].join('-')
 /** FRZ-06 / secret-scan 合规：只有 local 允许退回派生的本地签名键，staging 与 production 必须显式提供 */
 const PUBLIC_SEED_RE = /^local-[a-z-]*seed$/i
 
+// C0/C1 控制字符、零宽与方向控制、行分隔符、BOM
+const FORBIDDEN_KEY_CHAR_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [0x0000, 0x001f],
+  [0x007f, 0x009f],
+  [0x200b, 0x200f],
+  [0x202a, 0x202e],
+  [0x2060, 0x2064],
+  [0x2066, 0x2069],
+  [0x2028, 0x2029],
+  [0xfeff, 0xfeff],
+]
+
+function hasForbiddenKeyChar(value: string): boolean {
+  for (const ch of value) {
+    const cp = ch.codePointAt(0) ?? 0
+    if (FORBIDDEN_KEY_CHAR_RANGES.some(([lo, hi]) => cp >= lo && cp <= hi)) return true
+  }
+  return false
+}
+
 export function resolveHmacKeyMaterial(profile: AppProfile, provided?: string): string {
   if (provided !== undefined && provided.trim().length > 0) {
     if (profile !== 'local') {
       const trimmed = provided.trim()
+      // FU-HMAC-CTRL-CHARS：控制、零宽与方向字符会让密钥与公开种子“看起来不同而等价”（HMAC 对短键补零），一律拒绝
+      if (hasForbiddenKeyChar(trimmed)) {
+        throw new AppError('precondition_failed', `${profile} 档位的签名密钥不得含控制字符或不可见字符`)
+      }
       if (trimmed === LOCAL_DEV_HMAC_SEED || PUBLIC_SEED_RE.test(trimmed)) {
         throw new AppError('precondition_failed', `${profile} 档位不允许使用公开的开发签名种子`)
       }
@@ -184,7 +208,11 @@ export function resolveHmacKeyMaterial(profile: AppProfile, provided?: string): 
 }
 
 /** FU-FRZ-06-SEEDS：各包签名键按档位取；local 退回本地种子，staging/production 失败关闭 */
-export function resolvePackageSigningKey(provided: string | undefined, localSeed: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
+export function resolvePackageSigningKey(
+  provided: string | undefined,
+  localSeed: string,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): string {
   const profile = resolveAppProfile(env)
   if (profile === 'local') {
     return provided !== undefined && provided.trim().length > 0 ? provided : localSeed
