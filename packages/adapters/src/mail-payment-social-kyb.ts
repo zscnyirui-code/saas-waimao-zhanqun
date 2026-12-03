@@ -2,7 +2,17 @@
 // 社媒聚合沙盒（bundle.social）与企业验证筛查沙盒（KYB）实现。
 
 import { AppError } from '@platform/core'
-import { assertNoCardholderData, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import {
+  type AdapterClock,
+  assertNoCardholderData,
+  assertValidTenantId,
+  buildTenantExport,
+  createTenantOrgTracker,
+  hmacSha256Hex,
+  noRetentionPurge,
+  sha256Hex,
+  timingSafeHexEqual,
+} from './guards.ts'
 import type {
   HostedPaymentSession,
   KybScreeningAdapter,
@@ -62,6 +72,20 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
         deletedCount,
         proofId: `proof-novu-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const m of inboxByTenant.get(tenantId) ?? []) records.push({ kind: 'message', ...m })
+      for (const email of suppressions.get(tenantId) ?? []) records.push({ kind: 'suppression', tenantId, email })
+      return buildTenantExport('ses-mail', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -147,7 +171,7 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
 
 const VALID_PAYMENT_STATUSES = new Set<HostedPaymentSession['status']>(['PENDING', 'SUCCEEDED', 'FAILED', 'REFUNDED'])
 
-export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAdapter & { readonly replaceGuide: string } {
+export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { now?: AdapterClock }): PaymentAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('hyperswitch')
   const sessions = new Map<string, HostedPaymentSession>()
   const checkoutIdem = new Map<string, string>()
@@ -207,6 +231,31 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
         deletedCount,
         proofId: `proof-hyperswitch-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan, opts?.now)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const prefix = `${tenantId}\0`
+      for (const [k, v] of sessions.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'payment_session', ...v })
+      }
+      for (const [k, v] of webhookEvents.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'webhook_event', eventKey: k.slice(prefix.length), ...v })
+      }
+      for (const [k, v] of refundedMinorBySession.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'refunded_total', tenantId, requestId: k.slice(prefix.length), refundedMinor: v })
+      }
+      for (const [k, v] of refundIdem.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'refund', idempotencyKey: k.slice(prefix.length), ...v })
+      }
+      return buildTenantExport('hyperswitch', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -432,8 +481,7 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
     systemCode: 'bundle-social',
     impl: 'sandbox',
     sandbox: true,
-    replaceGuide:
-      '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
+    replaceGuide: '切换至生产 bundle.social 社媒聚合服务时：对接 BUNDLE_SOCIAL_API_KEY 团队组织与帖子排期接口，保留 TikTok 草稿箱投递模式与幂等键去重。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -463,6 +511,21 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
         deletedCount,
         proofId: `proof-social-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const post of postsById.values()) {
+        if (post.tenantId === tenantId) records.push({ kind: 'post', ...post })
+      }
+      return buildTenantExport('bundle-social', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -544,8 +607,7 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
     systemCode: 'kyb-screening',
     impl: 'sandbox',
     sandbox: true,
-    replaceGuide:
-      '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
+    replaceGuide: '切换至选定的企业验证与 OFAC/UN 制裁筛查供应商时：对接供应商实体筛查 API 与持续监控回调，命中或疑似命中一律转入运营台人工复核队列。',
 
     async provisionTenant(tenantId: string, idempotencyKey: string) {
       return { externalOrgId: orgs.provision(tenantId, idempotencyKey) }
@@ -569,6 +631,21 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
         deletedCount,
         proofId: `proof-kyb-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [ref, entry] of screenings.entries()) {
+        if (entry.tenantId === tenantId) records.push({ kind: 'screening', ref, ...entry })
+      }
+      return buildTenantExport('kyb-screening', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {

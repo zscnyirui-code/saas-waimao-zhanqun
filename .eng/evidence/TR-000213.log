@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+Scope: all 37 workspace projects
+? Verifying lockfile against supply-chain policies (277 entries)...
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +1 -101
++-------------------------------------------------------------------------------
+Progress: resolved 1, reused 1, downloaded 0, added 1, done
+✓ Lockfile passes supply-chain policies (277 entries in 2.3s)
+
+Done in 3.1s using pnpm v11.21.0
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+
+
+ Test Files  10 passed (10)
+      Tests  482 passed (482)
+   Start at  10:25:01
+   Duration  2.34s (tests 46%, transform 28%, import 25%, worker 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/local-server
+
+
+ Test Files  2 passed (2)
+      Tests  23 passed (23)
+   Start at  10:25:05
+   Duration  1.66s (transform 74%, import 19%, tests 6%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/orchestration
+
+
+ Test Files  4 passed (4)
+      Tests  51 passed (51)
+   Start at  10:25:07
+   Duration  1.65s (transform 69%, import 23%, tests 7%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/storefront-worker
+
+
+ Test Files  6 passed (6)
+      Tests  76 passed (76)
+   Start at  10:25:10
+   Duration  1.84s (transform 57%, import 29%, tests 14%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/trade-payments
+
+
+ Test Files  3 passed (3)
+      Tests  56 passed (56)
+   Start at  10:25:13
+   Duration  595ms (transform 66%, import 24%, tests 9%, worker 1%)
+
