@@ -47,7 +47,8 @@ export async function updateAssetAction(_prev: AssetFormState, fd: FormData): Pr
         .filter(Boolean),
       galleryGroup: opt(fd, 'galleryGroup'),
       rightsNote: opt(fd, 'rightsNote'),
-      focal: fx === '' && fy === '' ? null : { x: Number(fx), y: Number(fy) },
+      // 只填一个坐标按非法处理（Number('') 是 0，会被悄悄写成 0）
+      focal: fx === '' && fy === '' ? null : { x: fx === '' ? Number.NaN : Number(fx), y: fy === '' ? Number.NaN : Number(fy) },
     })
   })
 }

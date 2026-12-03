@@ -1217,6 +1217,7 @@
     "deleteInUse": "This asset is in use. Detach it from products before deleting.",
     "deleteConfirm": "Delete this asset? This cannot be undone.",
     "until": "until {date}",
-    "confirmedBy": "confirmed by {name} on {date}"
+    "confirmedBy": "confirmed by {name} on {date}",
+    "paymentQr": "Payment QR code (used in payment settings)"
   }
 }

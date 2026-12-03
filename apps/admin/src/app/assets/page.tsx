@@ -132,7 +132,9 @@ export default async function AssetsPage({ searchParams }: { searchParams: Promi
             }
           : u.type === 'brand_logo'
             ? { key: `b-${i}`, text: t('brandLogo'), productId: null }
-            : { key: `c-${u.certificateId}`, text: t('certificateImage', { label: u.label }), productId: null },
+            : u.type === 'payment_qr'
+              ? { key: `q-${i}`, text: t('paymentQr'), productId: null }
+              : { key: `c-${u.certificateId}`, text: t('certificateImage', { label: u.label }), productId: null },
       ),
       duplicates: x.duplicates.map((dup) => ({ ...dup, href: hrefWith(filter, { asset: dup.id }) })),
       canWrite: x.caps.canWrite,

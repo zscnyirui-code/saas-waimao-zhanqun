@@ -1217,6 +1217,7 @@
     "deleteInUse": "素材正在使用，先从产品上取下才能删除。",
     "deleteConfirm": "确定删除这张素材？此操作不能撤销。",
     "until": "至 {date}",
-    "confirmedBy": "{name} 于 {date} 确认"
+    "confirmedBy": "{name} 于 {date} 确认",
+    "paymentQr": "收款码（收款设置里使用）"
   }
 }

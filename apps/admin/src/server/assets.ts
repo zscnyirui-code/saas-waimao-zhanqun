@@ -108,7 +108,8 @@ const FILE_NAME = `coalesce(sf.file_name, regexp_replace(a.storage_key, '^.*/', 
 const USAGE = `(
   (SELECT count(*) FROM product_asset pa WHERE pa.tenant_id = a.tenant_id AND pa.asset_id = a.id)
   + (SELECT count(*) FROM brand b WHERE b.tenant_id = a.tenant_id AND b.logo_asset_id = a.id)
-  + (SELECT count(*) FROM certificate c WHERE c.tenant_id = a.tenant_id AND c.display_asset_id = a.id))::int`
+  + (SELECT count(*) FROM certificate c WHERE c.tenant_id = a.tenant_id AND c.display_asset_id = a.id)
+  + (SELECT count(*) FROM payment_link pl WHERE pl.tenant_id = a.tenant_id AND pl.qr_asset_id = a.id))::int`
 const RIGHTS_PENDING = `(cardinality(a.rights_issues) > 0 AND a.rights_confirmed_at IS NULL)`
 
 const GROUP_SQL: Record<AssetGroup, string> = {
@@ -261,6 +262,7 @@ export type AssetUsage =
   | { type: 'product'; productId: string; productName: string; variantModel: string | null; role: string }
   | { type: 'brand_logo' }
   | { type: 'certificate'; certificateId: string; label: string }
+  | { type: 'payment_qr' }
 
 export interface AssetDetail extends AssetListItem {
   aiModel: string | null
@@ -312,11 +314,14 @@ async function usagesOf(tx: Tx, tenantId: string, assetId: string): Promise<Asse
        SELECT 'brand_logo', NULL::uuid, NULL, NULL, NULL, 0, 0 FROM brand b WHERE b.tenant_id = $1::uuid AND b.logo_asset_id = $2::uuid
        UNION ALL
        SELECT 'certificate', c.id, c.scheme_code || ' ' || c.cert_number, NULL, NULL, 2, 0 FROM certificate c WHERE c.tenant_id = $1::uuid AND c.display_asset_id = $2::uuid
+       UNION ALL
+       SELECT 'payment_qr', NULL::uuid, NULL, NULL, NULL, 3, 0 FROM payment_link pl WHERE pl.tenant_id = $1::uuid AND pl.qr_asset_id = $2::uuid
      ) u ORDER BY ord, label, so LIMIT 50`,
     [tenantId, assetId],
   )
   return r.rows.map((x): AssetUsage => {
     if (x.type === 'brand_logo') return { type: 'brand_logo' }
+    if (x.type === 'payment_qr') return { type: 'payment_qr' }
     if (x.type === 'certificate') return { type: 'certificate', certificateId: x.ref_id as string, label: x.label as string }
     return {
       type: 'product',
@@ -392,13 +397,14 @@ export async function getAsset(db: Db, session: AdminSessionLike, id: string): P
       rights: rights.rows.map((x) => ({
         id: x.id as string,
         kind: x.kind as string,
-        licensor: (x.licensor as string | null) ?? null,
-        licenseRef: (x.license_ref as string | null) ?? null,
-        scope: (x.scope as string | null) ?? null,
+        // 授权方、编号、范围、备注可能含个人数据（肖像同意书），只给有写权限的人（安全预审 C5）
+        licensor: s.write ? ((x.licensor as string | null) ?? null) : null,
+        licenseRef: s.write ? ((x.license_ref as string | null) ?? null) : null,
+        scope: s.write ? ((x.scope as string | null) ?? null) : null,
         validUntil: dateOnly(x.valid_until),
         confirmedBy: { id: x.confirmed_by as string, name: (x.display_name as string | null) ?? '' },
         confirmedAt: toDate(x.confirmed_at),
-        note: (x.note as string | null) ?? null,
+        note: s.write ? ((x.note as string | null) ?? null) : null,
       })),
       usages: await usagesOf(tx, t, assetId),
       duplicates: dup.rows.map((x) => ({ id: x.id as string, fileName: x.file_name as string, reason: x.reason as 'same_file' | 'similar' })),
@@ -539,6 +545,8 @@ export async function setAssetOrigin(db: Db, session: AdminSessionLike, id: stri
     if (a.origin === origin) throw new AppError('invalid_transition', 'origin unchanged')
     // 只有实拍上传的素材能改标；AI 与图库素材之间不互改（数据库只拦改回实拍，这里按规格收紧）
     if (a.origin !== 'UPLOADED') throw new AppError('precondition_failed', 'only an uploaded asset can be relabelled')
+    const qr = await tx.query(`SELECT 1 FROM payment_link WHERE tenant_id = $1::uuid AND qr_asset_id = $2::uuid LIMIT 1`, [session.tenantId, assetId])
+    if ((qr.rowCount ?? 0) > 0) throw new AppError('precondition_failed', 'a payment QR code cannot be relabelled')
     await guard(() =>
       tx.query(
         `UPDATE asset SET origin = $3::text, ai_model = coalesce($4::text, ai_model), is_factual_depiction = false
@@ -569,6 +577,8 @@ export async function confirmRights(db: Db, session: AdminSessionLike, id: strin
   const licenseRef = optText(input.licenseRef, 'licenseRef', 200)
   const scope = optText(input.scope, 'scope', 500)
   const validUntil = dateOf(input.validUntil, 'validUntil')
+  // 已过期的授权不能用来确认（安全预审 C1）：有效期必须晚于今天（UTC）
+  if (validUntil !== null && validUntil <= new Date().toISOString().slice(0, 10)) throw new AppError('invalid_input', 'validUntil must be after today')
   const note = optText(input.note, 'note', 500)
   if (kind === 'STOCK_LICENSE' && (!licensor || !licenseRef)) throw new AppError('invalid_input', 'stock license needs licensor and licenseRef')
   return asMember(db, session, async (tx) => {
@@ -625,12 +635,13 @@ export async function attachToProduct(
     }
     if ((a.rights_issues ?? []).length > 0 && a.rights_confirmed_at === null)
       throw new AppError('precondition_failed', 'rights must be confirmed before public use')
-    const existing = await tx.query<{ role: string }>(
-      `SELECT role FROM product_asset WHERE tenant_id = $1::uuid AND product_id = $2::uuid AND asset_id = $3::uuid`,
+    const existing = await tx.query<{ role: string; variant_id: string | null }>(
+      `SELECT role, variant_id FROM product_asset WHERE tenant_id = $1::uuid AND product_id = $2::uuid AND asset_id = $3::uuid`,
       [t, productId, aid],
     )
     const cur = existing.rows[0]
-    if (cur && cur.role === role) throw new AppError('conflict', 'already attached with this role')
+    // 同角色同变体才算重复；换变体（例如把主图从产品级移到某个变体）照常改
+    if (cur && cur.role === role && (cur.variant_id ?? null) === variantId) throw new AppError('conflict', 'already attached with this role')
     if (role === 'MAIN') {
       // 同一产品（同一变体，或都不挂变体）的旧主图降为图集
       await guard(() =>

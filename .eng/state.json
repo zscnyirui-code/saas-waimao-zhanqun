@@ -6717,7 +6717,7 @@
       }
     }
   },
-  "head": "94ef6f1d2174b192e882fd166fbc91623e8249a7ab8d37f1598c56f0a83b1dee",
+  "head": "18629e46c456cd61457371fbbd4faa3746e3ae4dee4e924a120b9f5e471be2a9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21535,7 +21535,7 @@
     }
   },
   "schema": 1,
-  "seq": 3865,
+  "seq": 3867,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 1,
@@ -21652,7 +21652,8 @@
       "updated_at": "2026-12-03T19:39:56.402Z"
     },
     "ADM-MKT": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.823Z",
       "deps": [
         "FRZ-09"
@@ -21660,13 +21661,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-MKT",
+      "in_progress_since": "2026-12-03T20:24:39.938Z",
       "kind": "feature",
       "module": "F2",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库",
-      "updated_at": "2026-12-03T18:54:46.637Z"
+      "updated_at": "2026-12-03T20:24:39.938Z"
     },
     "ADM-PROD": {
       "attempts": 1,
@@ -22977,6 +22979,22 @@
       "status": "ready",
       "title": "price_tier 与 product_revision 按角色收紧 RLS：成本价、底价与版本快照只给 product.manage 写权限（ADM-PROD 安全预审 F2，改迁移并补测试）",
       "updated_at": "2026-12-03T20:03:51.684Z"
+    },
+    "FIX-B5-RIGHTS": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:29:07.301Z",
+      "deps": [
+        "ADM-ASSET"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-B5-RIGHTS",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
+      "updated_at": "2026-12-03T20:29:07.301Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 0,
