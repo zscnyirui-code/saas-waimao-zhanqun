@@ -544,8 +544,8 @@ function isPdfStreamKeyword(bytes: Uint8Array, kw: number): boolean {
   return n === undefined || isWsOrDelim(n)
 }
 
-function pdfParamReason(content: Uint8Array | string, state: PdfParamState): string | null {
-  const norm = unescapePdfNames(stripPdfComments(typeof content === 'string' ? content : latin1Lower(content)))
+/** 失败关闭类检查（非图像过滤器、/Encrypt、间接引用）；exemptInline 为真时内联图像 BI…ID 段内的缩写过滤器名不算 */
+function pdfFailClosedReason(norm: string, exemptInline: boolean): string | null {
   const unsupported = `PDF 含${PDF_UNSUPPORTED_REASON}`
   if (PDF_LONG_UNSUPPORTED_FILTER_RE.test(norm) || PDF_ENCRYPT_RE.test(norm) || PDF_INDIRECT_PARAM_RE.test(norm)) return unsupported
   // 缩写过滤器名：在内联图像 BI … ID 段内不算。先线性算出各段（每段不超过 512 字节、互不重叠），再用指针比对
@@ -565,8 +565,21 @@ function pdfParamReason(content: Uint8Array | string, state: PdfParamState): str
     const at = m.index as number
     while (ri < inlineRanges.length && (inlineRanges[ri] as [number, number])[1] <= at) ri++
     const range = inlineRanges[ri]
-    if (!(range && range[0] <= at)) return unsupported
+    if (!exemptInline || !(range && range[0] <= at)) return unsupported
   }
+  return null
+}
+
+/** isDecoded：解出的内容才适用内联图像豁免；原文里不豁免 */
+function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDecoded: boolean): string | null {
+  const lower = typeof content === 'string' ? content : latin1Lower(content)
+  const unsupported = `PDF 含${PDF_UNSUPPORTED_REASON}`
+  // 剥离注释前后各检查一遍，任一处命中即拦（流数据末尾的 % 可能抹掉后面一行）
+  const pre = pdfFailClosedReason(unescapePdfNames(lower), isDecoded)
+  if (pre) return pre
+  const norm = unescapePdfNames(stripPdfComments(lower))
+  const post = pdfFailClosedReason(norm, isDecoded)
+  if (post) return post
   for (const m of norm.matchAll(PDF_PREDICTOR_RE)) {
     state.hasPredictor = true
     const t = m[1]
@@ -619,7 +632,7 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
   const text = latin1Lower(bytes)
   const state: PdfParamState = { hasPredictor: false, badColorsOrBpc: false, widths: new Set<number>([1]), explicitWidths: new Set<number>(), pixelFormats: new Map([['1x8', { colors: 1, bpc: 8 }]]) }
   const unsupported = `PDF 含${PDF_UNSUPPORTED_REASON}`
-  const rawReason = pdfParamReason(text, state)
+  const rawReason = pdfParamReason(text, state, false)
   if (rawReason) return rawReason
   const contents: Uint8Array[] = []
   let pos = 0
@@ -665,7 +678,7 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
       if (out.byteLength > PDF_STREAM_MAX_BYTES) return 'PDF 压缩流解压后超过单流上限，已拦截'
       total += out.byteLength
       if (total > PDF_STREAMS_TOTAL_MAX_BYTES) return 'PDF 压缩流解压后累计超过上限，已拦截'
-      const reason = pdfParamReason(out, state)
+      const reason = pdfParamReason(out, state, true)
       if (reason) return reason
       contents.push(out)
       view = out
