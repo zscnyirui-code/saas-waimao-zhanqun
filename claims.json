@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "claims": {
+    "ENG-18": {
+      "task": "ENG-18",
+      "agent": "lead-015KvCAi",
+      "branch": "claude/project-thread-yjd87e",
+      "session": "19bdfac2-9bbb-5d7a-863d-2f32add5e0e0",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T07:18:39.302Z",
+      "heartbeat_at": "2026-12-03T07:18:39.302Z",
+      "ttl_sec": 21600
+    }
+  }
+}
