@@ -6112,7 +6112,7 @@
       }
     }
   },
-  "head": "97e23adfb1845dadc9473f9d8bc2d2af2577e788e3962f83727ea0d5402d4571",
+  "head": "66db64583fa2fc80187d9d866026547ea76466d0eaec5fc6540675b3155e24b3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20930,7 @@
     }
   },
   "schema": 1,
-  "seq": 3377,
+  "seq": 3378,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21841,7 +21841,8 @@
       "updated_at": "2026-12-03T00:38:22.996Z"
     },
     "FIX-M-J5": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T00:53:07.160Z",
       "deps": [
         "XR-M-J5"
@@ -21849,12 +21850,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J5",
+      "in_progress_since": "2026-12-03T01:23:52.166Z",
       "kind": "fix",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:53:07.669Z"
+      "updated_at": "2026-12-03T01:23:52.166Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
