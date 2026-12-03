@@ -11,6 +11,7 @@
 - **领取防撞车（ENG-18，PR #37，已通过，待 `XR-ENG-18`）**：`task claim` 先在远端 `eng-claims` 分支原子登记，`next` 去掉别的分支已领取或已开 PR 的任务；领到后立刻开标题含 `[任务ID]` 的草稿 PR。规则见 [ENG-STATE-SPEC §5.1](docs/engineering/ENG-STATE-SPEC.md)。
 - **PR #34（所有者三项裁定，人工 PR，待所有者贴 `agents:manual` 并合并）**：`FIX-FRZ-06-AMT`、`FIX-M-I6-DNS`、`FIX-M-I6-CI` 已通过（TR-000182..188），待 `XR-*`；Trivy 报出上游镜像严重漏洞走 `FIX-IMG-CVE`，余项走 `FIX-FRZ-06-AMT-B`、`FIX-M-I6-DNS-B`、`FIX-M-I6-CI-B`。PGlite，未在真库验证。
 - **ENG-16 测试服务器自动部署（已通过，待 `XR-ENG-16`）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
+- **FIX-M-I6-C（已通过，待 `XR-FIX-M-I6-C`）**：PDF 压缩流检查（启发式，残余归 `FU-M-I6-PDF-NORMALIZE`）与 growth-ops 固定 IP 出站请求（TR-000189）；本线程 PR 带 `agents-auto` 标记、检查全绿后自行合并（所有者 2026-12-03 裁定）。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁向任何仓库文件或日志写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。

@@ -24,9 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-B",
-    "FIX-M-J5-D",
-    "FU-M-J4-BOOT"
+    "FIX-M-I6-C"
   ],
   "env": {
     "arch": "arm64",
@@ -49,8 +47,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "74db0c41ea4ce24b70c47537104ee8b03fdbdd1e",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -79,35 +77,27 @@
       {
         "path": ".eng/evidence/TR-000189.log",
         "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000190.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000191.log",
-        "status": "??"
       }
     ],
     "commit_requested": true,
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000260",
+    "tag": "cp/CP-000259",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "74db0c41ea4ce24b70c47537104ee8b03fdbdd1e",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "87b9059a087ee42bb0857df2d4dd2a0512c3305b",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000260",
-  "note": "合并最新 main 后重新登记：FIX-M-J5-B（TR-000189）、FIX-M-J5-D（TR-000190）、FU-M-J4-BOOT（TR-000191）通过；FIX-M-J5-E 拆出另开 PR",
+  "id": "CP-000259",
+  "note": "FIX-M-I6-C 通过（TR-000189），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 #34 的 main 上重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -123,19 +113,19 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "FIX-IMG-CVE",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19",
-      "XR-FIX-M-I6"
+      "XR-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T08:27:05.746Z",
+  "saved_at": "2026-12-03T08:21:02.111Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "756f134b37c89b132db8d7be1f9c27963b1d1a12406539425b3189316f8aed66",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "67e8dce65f635deb49954034da42acdeb90e47663e6b3db1af9b24f2a51411f5",
   "task": null,
   "tasks": {
     "blocked": [
@@ -183,17 +173,12 @@
     "counts": {
       "blocked": 8,
       "completed": 66,
-      "in_progress": 2,
-      "passed": 22,
+      "in_progress": 1,
+      "passed": 20,
       "pending": 61,
       "ready": 25
     },
     "in_progress": [
-      {
-        "claimed_by": "claude-0zpn2c-v",
-        "id": "FIX-M-J5-E",
-        "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）"
-      },
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
@@ -208,10 +193,10 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "FIX-IMG-CVE",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT",
       "XR-ENG-16",
-      "XR-ENG-18",
-      "XR-ENG-19",
-      "XR-FIX-M-I6"
+      "XR-ENG-18"
     ]
   },
   "tests": {
@@ -243,22 +228,10 @@
     ],
     "last": [
       {
-        "id": "TR-000191",
-        "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
-      },
-      {
-        "id": "TR-000190",
-        "result": "pass",
-        "suite": "fix-m-j5-d-retention",
-        "task": "FIX-M-J5-D"
-      },
-      {
         "id": "TR-000189",
         "result": "pass",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
+        "suite": "core-growth-storage",
+        "task": "FIX-M-I6-C"
       },
       {
         "id": "TR-000188",
@@ -301,6 +274,18 @@
         "result": "pass",
         "suite": "trade-payments",
         "task": "FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000181",
+        "result": "pass",
+        "suite": "eng19-acceptance",
+        "task": "ENG-19"
+      },
+      {
+        "id": "TR-000180",
+        "result": "pass",
+        "suite": "eng18-remote-claims",
+        "task": "ENG-18"
       }
     ]
   },

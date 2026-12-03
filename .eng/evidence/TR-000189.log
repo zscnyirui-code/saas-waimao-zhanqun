@@ -1,199 +1,35 @@
-  ---
-  duration_ms: 2.272528
-  type: 'test'
-  ...
-# Subtest: L23 豁免只对写明的版本有效；省略 version 时对所有版本有效
-ok 89 - L23 豁免只对写明的版本有效；省略 version 时对所有版本有效
-  ---
-  duration_ms: 1.20004
-  type: 'test'
-  ...
-# Subtest: L23 license 字段的旧写法能解析：对象 {type}、licenses 数组
-ok 90 - L23 license 字段的旧写法能解析：对象 {type}、licenses 数组
-  ---
-  duration_ms: 1.413485
-  type: 'test'
-  ...
-# Subtest: L23 license 字段本身写成数组的旧写法也能解析
-ok 91 - L23 license 字段本身写成数组的旧写法也能解析
-  ---
-  duration_ms: 0.765348
-  type: 'test'
-  ...
-# Subtest: L16 编排：全部通过时退出码 0；有必过项失败时退出码 1，failed_required 列出它
-ok 92 - L16 编排：全部通过时退出码 0；有必过项失败时退出码 1，failed_required 列出它
-  ---
-  duration_ms: 879.464972
-  type: 'test'
-  ...
-# Subtest: L16 必过项一个都没跑（全被 --skip 跳过）时判失败，不能报“必过项全部通过”
-ok 93 - L16 必过项一个都没跑（全被 --skip 跳过）时判失败，不能报“必过项全部通过”
-  ---
-  duration_ms: 297.094026
-  type: 'test'
-  ...
-# Subtest: L10 默认不跑依赖漏洞扫描（要联网，按需加 --with-audit）
-ok 94 - L10 默认不跑依赖漏洞扫描（要联网，按需加 --with-audit）
-  ---
-  duration_ms: 313.390877
-  type: 'test'
-  ...
-# Subtest: L10 带 --with-audit 时，高危及以上的通告让依赖漏洞扫描这一步失败，pnpm accept 非零退出
-ok 95 - L10 带 --with-audit 时，高危及以上的通告让依赖漏洞扫描这一步失败，pnpm accept 非零退出
-  ---
-  duration_ms: 643.688023
-  type: 'test'
-  ...
-# Subtest: L10 带 --with-audit 时，只有中低危通告：统一验收通过，通告记为 advisory
-ok 96 - L10 带 --with-audit 时，只有中低危通告：统一验收通过，通告记为 advisory
-  ---
-  duration_ms: 289.190815
-  type: 'test'
-  ...
-# Subtest: L31 既没有 typecheck 也没有 test 脚本、又没在配置里豁免的包：统一验收判失败，并点名这个包
-ok 97 - L31 既没有 typecheck 也没有 test 脚本、又没在配置里豁免的包：统一验收判失败，并点名这个包
-  ---
-  duration_ms: 289.002984
-  type: 'test'
-  ...
-# Subtest: L31 报告列出因缺少 typecheck 或 test 脚本而被跳过的包（只缺一种不算失败）
-ok 98 - L31 报告列出因缺少 typecheck 或 test 脚本而被跳过的包（只缺一种不算失败）
-  ---
-  duration_ms: 265.888864
-  type: 'test'
-  ...
-# Subtest: L31 --with-build：默认不跑构建；加上 --with-build 才有构建 apps/admin 的步骤
-ok 99 - L31 --with-build：默认不跑构建；加上 --with-build 才有构建 apps/admin 的步骤
-  ---
-  duration_ms: 587.279828
-  type: 'test'
-  ...
-# Subtest: 复核 1：短口令不论几个字符都报（取消长度下限）
-ok 100 - 复核 1：短口令不论几个字符都报（取消长度下限）
-  ---
-  duration_ms: 4.518802
-  type: 'test'
-  ...
-# Subtest: 复核 1：xxx_password 形式的值、值就是 password 一类字样的，普通路径照报
-ok 101 - 复核 1：xxx_password 形式的值、值就是 password 一类字样的，普通路径照报
-  ---
-  duration_ms: 0.809094
-  type: 'test'
-  ...
-# Subtest: 复核 1：带引号的值有空白或中文照样报；只有中文、没有 ASCII 字母数字的算说明文字
-ok 102 - 复核 1：带引号的值有空白或中文照样报；只有中文、没有 ASCII 字母数字的算说明文字
-  ---
-  duration_ms: 2.590909
-  type: 'test'
-  ...
-# Subtest: 复核 1：以 ! $ % 开头、带括号的带引号的值是字面量，照样报
-ok 103 - 复核 1：以 ! $ % 开头、带括号的带引号的值是字面量，照样报
-  ---
-  duration_ms: 0.40584
-  type: 'test'
-  ...
-# Subtest: 复核 1：同一字符连写 5 次以上的口令普通路径照报，只在测试路径里算占位
-ok 104 - 复核 1：同一字符连写 5 次以上的口令普通路径照报，只在测试路径里算占位
-  ---
-  duration_ms: 0.518639
-  type: 'test'
-  ...
-# Subtest: 保留的放宽：明显的占位值、类型名不报
-ok 105 - 保留的放宽：明显的占位值、类型名不报
-  ---
-  duration_ms: 0.891221
-  type: 'test'
-  ...
-# Subtest: 保留的放宽：引用不报（${…}、$(…)、{{…}}、$大写、%NAME%、%(name)s、小写开头的带点路径、不带引号的 $小写）
-ok 106 - 保留的放宽：引用不报（${…}、$(…)、{{…}}、$大写、%NAME%、%(name)s、小写开头的带点路径、不带引号的 $小写）
-  ---
-  duration_ms: 2.010402
-  type: 'test'
-  ...
-# Subtest: 保留的放宽：不带引号时的结构写法不报（注释、路径、对象、函数调用、YAML 布尔值、块标量、别名、带参数的标签）
-ok 107 - 保留的放宽：不带引号时的结构写法不报（注释、路径、对象、函数调用、YAML 布尔值、块标量、别名、带参数的标签）
-  ---
-  duration_ms: 0.74374
-  type: 'test'
-  ...
-# Subtest: 键名是“现成的密钥对象”的（existingSecret、from_secret）值是名字，不算名字明确的口令赋值；值很乱时仍按高熵规则报
-ok 108 - 键名是“现成的密钥对象”的（existingSecret、from_secret）值是名字，不算名字明确的口令赋值；值很乱时仍按高熵规则报
-  ---
-  duration_ms: 0.627789
-  type: 'test'
-  ...
-# Subtest: 测试路径里的放宽只在测试路径生效：短值、密钥名字、口令字样、带中文标记词的假值
-ok 109 - 测试路径里的放宽只在测试路径生效：短值、密钥名字、口令字样、带中文标记词的假值
-  ---
-  duration_ms: 1.387004
-  type: 'test'
-  ...
-# Subtest: \#22 high 发现的反驳者返回 null 时进入 unverified、触发 fix 并带入提示词，用尽轮次绝不判 ready_for_lead
-ok 110 - \#22 high 发现的反驳者返回 null 时进入 unverified、触发 fix 并带入提示词，用尽轮次绝不判 ready_for_lead
-  ---
-  duration_ms: 4.81712
-  type: 'test'
-  ...
-# Subtest: \#22 medium 发现的反驳者返回 undefined 或抛错时同样进入 unverified 且在 maxFixRounds=0 时直接阻断放行
-ok 111 - \#22 medium 发现的反驳者返回 undefined 或抛错时同样进入 unverified 且在 maxFixRounds=0 时直接阻断放行
-  ---
-  duration_ms: 3.44571
-  type: 'test'
-  ...
-# Subtest: \#22 混合情形：一条 high 核验返回 null、一条 medium 被明确驳回时，refuted 存在但绝不掩盖未核验阻塞
-ok 112 - \#22 混合情形：一条 high 核验返回 null、一条 medium 被明确驳回时，refuted 存在但绝不掩盖未核验阻塞
-  ---
-  duration_ms: 1.299802
-  type: 'test'
-  ...
-# Subtest: \#22 对照与恢复：反驳者明确返回 real=false 时计入 refuted 且直接放行；修复后消除则可放行
-ok 113 - \#22 对照与恢复：反驳者明确返回 real=false 时计入 refuted 且直接放行；修复后消除则可放行
-  ---
-  duration_ms: 2.211008
-  type: 'test'
-  ...
-# Subtest: \#22 修复轮次中 fix Agent 本身返回 null 时停止修复并保持 needs_lead（不把未核验当通过）
-ok 114 - \#22 修复轮次中 fix Agent 本身返回 null 时停止修复并保持 needs_lead（不把未核验当通过）
-  ---
-  duration_ms: 2.180121
-  type: 'test'
-  ...
-# Subtest: \#22 independent-review.js 反驳者返回 null / undefined 时在 unverified 返回完整发现条目而非仅计数
-ok 115 - \#22 independent-review.js 反驳者返回 null / undefined 时在 unverified 返回完整发现条目而非仅计数
-  ---
-  duration_ms: 1.881841
-  type: 'test'
-  ...
-# Subtest: L12 传给每个审查者（含默认 ui=true 的 frontend 视角）的 REVIEW_SCHEMA.required 必须包含 tests_untouched
-ok 116 - L12 传给每个审查者（含默认 ui=true 的 frontend 视角）的 REVIEW_SCHEMA.required 必须包含 tests_untouched
-  ---
-  duration_ms: 1.593245
-  type: 'test'
-  ...
-# Subtest: L12 审查者漏填 tests_untouched（显式 undefined 或缺少字段）时 tests_touched=true，触发修复并用尽后拒绝 ready_for_lead
-ok 117 - L12 审查者漏填 tests_untouched（显式 undefined 或缺少字段）时 tests_touched=true，触发修复并用尽后拒绝 ready_for_lead
-  ---
-  duration_ms: 2.982602
-  type: 'test'
-  ...
-# Subtest: L12 审查者返回 tests_untouched: false 时 tests_touched=true，触发修复且用尽轮次后拒绝放行；复审恢复为 true 时放行
-ok 118 - L12 审查者返回 tests_untouched: false 时 tests_touched=true，触发修复且用尽轮次后拒绝放行；复审恢复为 true 时放行
-  ---
-  duration_ms: 3.934405
-  type: 'test'
-  ...
-# Subtest: L12 对照组：全部审查者返回 tests_untouched: true 且无高/中级发现时，不触发修复并正常给出 ready_for_lead
-ok 119 - L12 对照组：全部审查者返回 tests_untouched: true 且无高/中级发现时，不触发修复并正常给出 ready_for_lead
-  ---
-  duration_ms: 1.308632
-  type: 'test'
-  ...
-1..119
-# tests 119
-# suites 0
-# pass 119
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 18796.535918
+Scope: 3 of 37 workspace projects
+packages/core typecheck$ tsc -p tsconfig.json
+packages/core typecheck: Done
+packages/growth-ops typecheck$ tsc -p tsconfig.json
+packages/storage-and-media typecheck$ tsc -p tsconfig.json
+packages/storage-and-media typecheck: Done
+packages/growth-ops typecheck: Done
+Scope: 3 of 37 workspace projects
+packages/core test$ vitest run
+packages/core test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/core
+packages/core test:  Test Files  16 passed (16)
+packages/core test:       Tests  1466 passed (1466)
+packages/core test:    Start at  08:20:39
+packages/core test:    Duration  3.55s (tests 82%, import 14%, transform 3%, worker 1%)
+packages/core test:     Isolate  16 workers spawned · ~96ms startup each (spawn + environment, per file)
+packages/core test:              at least ~414ms faster with isolate: false — reuses workers across files instead of one per file
+packages/core test: Done
+packages/growth-ops test$ vitest run
+packages/storage-and-media test$ vitest run
+packages/storage-and-media test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/storage-and-media
+packages/growth-ops test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+packages/storage-and-media test:  Test Files  6 passed (6)
+packages/storage-and-media test:       Tests  287 passed (287)
+packages/storage-and-media test:    Start at  08:20:43
+packages/storage-and-media test:    Duration  1.36s (import 51%, transform 31%, tests 16%, worker 1%)
+packages/storage-and-media test: Done
+packages/growth-ops test:  Test Files  16 passed (16)
+packages/growth-ops test:       Tests  491 passed (491)
+packages/growth-ops test:    Start at  08:20:43
+packages/growth-ops test:    Duration  4.66s (tests 79%, import 15%, transform 5%, worker 1%)
+packages/growth-ops test:     Isolate  16 workers spawned · ~112ms startup each (spawn + environment, per file)
+packages/growth-ops test:              at least ~485ms faster with isolate: false — reuses workers across files instead of one per file
+packages/growth-ops test: Done
+$ node tools/accept/secret-scan.mjs
+密钥扫描：扫了 1680 个文件，0 处疑似密钥
