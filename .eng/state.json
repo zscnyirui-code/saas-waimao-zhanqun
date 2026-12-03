@@ -6319,7 +6319,7 @@
       }
     }
   },
-  "head": "9bf5e8022518f6b5b19d7fec01c5416dd0cf995ed5d5772f75d00a2e5ebe3ce9",
+  "head": "b13d545324258aec951380811b2437de6f129d6ce9c5ff6ebab170665f407aed",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21137,7 +21137,7 @@
     }
   },
   "schema": 1,
-  "seq": 3570,
+  "seq": 3571,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -23149,7 +23149,8 @@
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T08:21:01.780Z",
       "deps": [
         "FIX-M-I6-C"
@@ -23157,12 +23158,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-M-I6-PDF-NORMALIZE",
+      "in_progress_since": "2026-12-03T09:09:39.075Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描",
-      "updated_at": "2026-12-03T08:21:01.780Z"
+      "updated_at": "2026-12-03T09:09:39.075Z"
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",

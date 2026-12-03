@@ -8,6 +8,7 @@ import { request as httpsRequest } from 'node:https'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { constants as zlibConstants, inflateSync } from 'node:zlib'
+import { createPdfjsActiveContentScanner } from '@platform/adapters'
 import { AppError, assertResolvedIpsPublic, assertStaticallyPublicUrl, inspectUploadContent } from '@platform/core'
 import type { Db, PlatformCtx } from '@platform/db'
 
@@ -154,6 +155,8 @@ export interface SecurityAndObservabilityService {
     remaining: number
   }
   inspectUntrustedUploadInSandbox(input: { fileName: string; declaredMime: string; bytes: Uint8Array; maxBytes?: number }): { safe: boolean; reason?: string }
+  /** 同步启发式检查之后，对 PDF 追加 pdf.js 语义扫描（FU-M-I6-PDF-NORMALIZE）；同步结果不安全时不调扫描器 */
+  inspectUntrustedUploadInSandboxAsync(input: { fileName: string; declaredMime: string; bytes: Uint8Array; maxBytes?: number }): Promise<{ safe: boolean; reason?: string }>
   renderSecurityTxt(input: { contactEmail: string; policyUrl: string; expiresIso: string }): string
   auditIncidentRunbooksAndSupplyChain(opts?: { repoRoot?: string }): {
     compliant: boolean
@@ -675,6 +678,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
   let ssrfBlockedCount = 0
   let rateLimitedCount = 0
 
+  const pdfScanner = createPdfjsActiveContentScanner()
   const service: SecurityAndObservabilityService = {
     redactSensitivePayload(payload) {
       return redactRecursive(payload, new Set<object>(), newBudget())
@@ -1088,6 +1092,15 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         return { safe: false, reason: `文件体积超出上限 ${maxBytes} 字节` }
       }
       return inspectUploadContent({ fileName: input.fileName, declaredMime: input.declaredMime, bytes: input.bytes, inflate: nodeInflate })
+    },
+
+    async inspectUntrustedUploadInSandboxAsync(input) {
+      const heuristic = service.inspectUntrustedUploadInSandbox(input)
+      if (!heuristic.safe) return heuristic
+      const mime = input.declaredMime.split(';')[0]?.trim().toLowerCase()
+      if (mime !== 'application/pdf') return heuristic
+      const v = await pdfScanner.scan(input.bytes, input.maxBytes !== undefined ? { maxBytes: input.maxBytes } : {})
+      return v.safe ? heuristic : { safe: false, reason: v.reason }
     },
 
     renderSecurityTxt(input) {
