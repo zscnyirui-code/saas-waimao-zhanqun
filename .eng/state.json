@@ -6112,7 +6112,7 @@
       }
     }
   },
-  "head": "11f65310c598290afb9c371046ecaa662634811274d1faefdc4af76bfe420a2a",
+  "head": "528140da2699bf0d48cd4d89ebbd35e0e8014387ae6f48e02cf5386d918b914e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20930,7 +20930,7 @@
     }
   },
   "schema": 1,
-  "seq": 3383,
+  "seq": 3384,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21900,12 +21900,17 @@
           "actor": "claude",
           "text": "成功审计去重仍按 audit_log 判断，商户角色可向本租户 audit_log 追加任意 action/actor_type，若预知 requestId 可伪造一条压掉平台审计；应改按 provision_run 或限定写入方（需迁移）。补一条伪造审计不影响墓碑与去重的测试。",
           "ts": "2026-12-03T01:52:23.185Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第四轮复核补充：适配器外部请求超时要明显短于 15 分钟租约并写进适配器约定（防僵尸调用在删除后落地）；系统退役后残留的 RUNNING 开户步骤让该 requestId 永远 completed:false，需要收尾路径（运营放弃步骤 RUNNING→FAILED）。",
+          "ts": "2026-12-03T02:00:48.442Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T01:52:23.185Z"
+      "updated_at": "2026-12-03T02:00:48.442Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
