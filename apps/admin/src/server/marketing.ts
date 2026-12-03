@@ -1,16 +1,7 @@
 // ADM-MKT 营销页面的服务端仓库（规格 docs/engineering/adm-mkt-spec.md 第 A 节）。
 // 所有读写经 asMember（db.asTenant，非成员转 forbidden）；租户号、用户号只取会话；SQL 一律参数化。
 // 帖子的状态机、闸门、授权、令牌、确认人这些硬规则在数据库触发器里（0700、0720、0730、0204、0965），这里不绕开，只把拒绝映射成错误码。
-import {
-  ACTION_AUTONOMY,
-  AppError,
-  type AutonomyLevel,
-  accessOf,
-  autonomyAllowed,
-  GRANT_MAX_DAYS,
-  isoDateSchema,
-  type Permission,
-} from '@platform/core'
+import { ACTION_AUTONOMY, AppError, type AutonomyLevel, accessOf, autonomyAllowed, GRANT_MAX_DAYS, isoDateSchema, type Permission } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type AdminSessionLike, asMember, assertUuid, type CurrentMember, loadMember } from './member'
 
@@ -335,7 +326,10 @@ export async function savePlanSettings(db: Db, session: AdminSessionLike, patch:
     const m = await writeScope(tx, session, 'content_plan.manage')
     if (confirmCount !== null && !can(m, 'autopilot.grant', 'write')) throw new AppError('forbidden', 'changing the confirmation count needs autopilot.grant')
     if (focus && focus.length > 0) {
-      const c = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM product WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [session.tenantId, focus])
+      const c = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM product WHERE tenant_id = $1::uuid AND id = ANY($2::uuid[])`, [
+        session.tenantId,
+        focus,
+      ])
       if (num(c.rows[0]?.n ?? 0) !== focus.length) throw new AppError('invalid_input', 'unknown product')
     }
     await guard(() => tx.query(`INSERT INTO content_plan_setting (tenant_id) VALUES ($1::uuid) ON CONFLICT (tenant_id) DO NOTHING`, [session.tenantId]))
@@ -597,7 +591,10 @@ export async function getPost(db: Db, session: AdminSessionLike, id: string): Pr
     )
     let grant: PostDetail['grant'] = null
     if (x.autopilot_grant_id) {
-      const g = await tx.query<Row>(`SELECT id, valid_until, status FROM autopilot_grant WHERE tenant_id = $1::uuid AND id = $2::uuid`, [t, x.autopilot_grant_id])
+      const g = await tx.query<Row>(`SELECT id, valid_until, status FROM autopilot_grant WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
+        t,
+        x.autopilot_grant_id,
+      ])
       const gr = g.rows[0]
       if (gr) grant = { id: gr.id as string, validUntil: toDate(gr.valid_until), status: effectiveGrantStatus(gr.status as string, toDate(gr.valid_until)) }
     }
@@ -687,7 +684,7 @@ function parsePatch(patch: PostPatch, allowEmpty = false): ParsedPatch {
       out.linkUrl = u
     }
   }
-  if (patch.topic !== undefined) out.topic = patch.topic === null || patch.topic === '' ? null : text(patch.topic, 'topic', 1, 300)
+  if (patch.topic !== undefined) out.topic = patch.topic === null ? null : text(patch.topic, 'topic', 1, 300)
   if (patch.publishAt !== undefined) {
     if (typeof patch.publishAt !== 'string' || Number.isNaN(Date.parse(patch.publishAt))) throw new AppError('invalid_input', 'publishAt must be an ISO time')
     const d = new Date(patch.publishAt)
@@ -733,7 +730,9 @@ export async function updatePost(db: Db, session: AdminSessionLike, id: string, 
     const p = new P()
     const keys = Object.keys(pp) as (keyof ParsedPatch)[]
     const assigns = keys.map((k) => `${PATCH_COLUMNS[k][0]} = ${p.add(pp[k], PATCH_COLUMNS[k][1])}`).join(', ')
-    await guard(() => tx.query(`UPDATE social_post SET ${assigns} WHERE tenant_id = ${p.add(session.tenantId, 'uuid')} AND id = ${p.add(postId, 'uuid')}`, p.values))
+    await guard(() =>
+      tx.query(`UPDATE social_post SET ${assigns} WHERE tenant_id = ${p.add(session.tenantId, 'uuid')} AND id = ${p.add(postId, 'uuid')}`, p.values),
+    )
     await audit(tx, session, 'social_post.update', 'social_post', postId, { fields: keys })
   })
 }
@@ -763,7 +762,10 @@ export async function cancelPost(db: Db, session: AdminSessionLike, id: string):
     const post = await lockPost(tx, session.tenantId, postId)
     if (!OPEN_STATUSES.includes(post.status as string)) throw new AppError('invalid_transition', `cannot cancel a ${post.status} post`)
     await guard(() =>
-      tx.query(`UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'MERCHANT' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, postId]),
+      tx.query(`UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'MERCHANT' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
+        session.tenantId,
+        postId,
+      ]),
     )
     await audit(tx, session, 'social_post.cancel', 'social_post', postId, { platform: post.platform, from: post.status })
   })
@@ -780,7 +782,10 @@ export async function revisePost(db: Db, session: AdminSessionLike, id: string, 
     if ((dup.rowCount ?? 0) > 0) throw new AppError('conflict', 'post already replaced')
     checkLink(post.platform as string, pp.linkUrl !== undefined ? pp.linkUrl : (post.link_url as string | null))
     await guard(() =>
-      tx.query(`UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'REPLACED' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, postId]),
+      tx.query(`UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'REPLACED' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
+        session.tenantId,
+        postId,
+      ]),
     )
     const v = <K extends keyof ParsedPatch>(k: K, cur: unknown) => (pp[k] !== undefined ? pp[k] : cur)
     const r = await guard(() =>
@@ -1155,7 +1160,21 @@ export async function marketingCapabilities(
 export async function postsToConfirmCount(db: Db, session: AdminSessionLike): Promise<number> {
   return asMember(db, session, async (tx) => {
     await readScope(tx, session)
-    const r = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM social_post WHERE tenant_id = $1::uuid AND status = 'GATE_PASSED'`, [session.tenantId])
+    const r = await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM social_post WHERE tenant_id = $1::uuid AND status = 'GATE_PASSED'`, [
+      session.tenantId,
+    ])
     return num(r.rows[0]?.n ?? 0)
+  })
+}
+
+/** 计划设定里“重点产品”的可选项（含停产的，免得已选的在保存时被悄悄去掉） */
+export async function listPlanProducts(db: Db, session: AdminSessionLike): Promise<{ id: string; name: string }[]> {
+  return asMember(db, session, async (tx) => {
+    await readScope(tx, session)
+    const r = await tx.query<{ id: string; name_zh: string }>(
+      `SELECT id, name_zh FROM product WHERE tenant_id = $1::uuid ORDER BY (status = 'DISCONTINUED'), name_zh, id LIMIT 500`,
+      [session.tenantId],
+    )
+    return r.rows.map((x) => ({ id: x.id, name: x.name_zh }))
   })
 }
