@@ -17,7 +17,66 @@ export async function createPreviewDb(): Promise<Db> {
   const { createTestDb } = await import('@platform/db/testing')
   const t = await createTestDb()
   await seedPreview(t.admin)
+  await seedPreviewQuotes(t.db, t.admin)
   return t.db
+}
+
+/** 报价演示数据：走真实仓库函数（同样过触发器），买家接受用 app_public 角色凭令牌模拟 */
+async function seedPreviewQuotes(db: Db, admin: Q): Promise<void> {
+  const Q = await import('./quotes')
+  const s = { tenantId: LOCAL_DEV_TENANT_ID, userId: localUserIdFor(PREVIEW_OWNER_EMAIL) }
+  const days = (n: number) => new Date(Date.now() + n * 86_400_000)
+  const draft = await Q.createQuote(db, s, {
+    kind: 'QUOTE',
+    currency: 'USD',
+    inquiryId: '00000000-0000-4000-8000-0000000d0001',
+    incoterm: 'FOB',
+    incotermPlace: 'Ningbo',
+    paymentTerms: '30% deposit, 70% before shipment',
+    leadTime: '25 days',
+    validUntil: days(12),
+  })
+  await Q.addQuoteLine(db, s, draft, {
+    description: 'DL-12 · 12W 3000K',
+    quantity: '3000',
+    unit: 'pcs',
+    unitPriceMinor: 350,
+    productId: '00000000-0000-4000-8000-00000000c001',
+  })
+  await Q.addQuoteLine(db, s, draft, {
+    description: 'DL-12 · 12W 4000K',
+    quantity: '2000',
+    unit: 'pcs',
+    unitPriceMinor: 350,
+    productId: '00000000-0000-4000-8000-00000000c001',
+  })
+  await Q.addQuoteLine(db, s, draft, { description: 'Packaging: custom color box', quantity: '5000', unit: 'pcs', unitPriceMinor: null })
+  const sent = await Q.createQuote(db, s, {
+    kind: 'QUOTE',
+    currency: 'USD',
+    inquiryId: '00000000-0000-4000-8000-0000000d0002',
+    incoterm: 'CIF',
+    incotermPlace: 'Los Angeles',
+    validUntil: days(7),
+  })
+  await Q.addQuoteLine(db, s, sent, { description: 'T3 desk lamp, UL version', quantity: '1200', unit: 'pcs', unitPriceMinor: 1530 })
+  await Q.sendQuote(db, s, sent)
+  const acc = await Q.createQuote(db, s, {
+    kind: 'PROFORMA',
+    currency: 'USD',
+    inquiryId: '00000000-0000-4000-8000-0000000d0003',
+    incoterm: 'DDP',
+    incotermPlace: 'Dubai',
+    validUntil: days(20),
+  })
+  await Q.addQuoteLine(db, s, acc, { description: 'LED panel 600x600 40W', quantity: '800', unit: 'pcs', unitPriceMinor: 1200 })
+  await Q.addQuoteLine(db, s, acc, { kind: 'SHIPPING', description: 'Sea freight + duties (DDP)', quantity: '1', unitPriceMinor: 120000 })
+  const { token } = await Q.sendQuote(db, s, acc)
+  await admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_public')
+    await tx.query(`SELECT set_config('app.tenant_id', $1, true), set_config('app.buyer_token', $2, true)`, [LOCAL_DEV_TENANT_ID, token])
+    await tx.query(`UPDATE quote SET status = 'ACCEPTED' WHERE id = $1`, [acc])
+  })
 }
 
 type Q = { transaction(fn: (tx: { query(sql: string, params?: unknown[]): Promise<unknown> }) => Promise<void>): Promise<void> }
