@@ -307,7 +307,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const subheadline = asString(props.subheadline)
       const align = asString(props.align, 'start')
       const media = asRecord(props.media)
-      const variant = ctx.theme.blockVariants.Hero ?? ctx.theme.layout.hero
+      const variant = asString(props._variant) || (ctx.theme.blockVariants.Hero ?? ctx.theme.layout.hero)
       let mediaHtml = ''
       if (media.kind === 'image') {
         mediaHtml = `<div class="hero-media">${renderResolvedImage(media.image, ctx, { isLcpCandidate: true, className: 'hero-img' })}</div>`

@@ -1,27 +1,20 @@
-{
-  "ok": true,
-  "checked": 3,
-  "mismatches": []
-}
-Scope: 3 of 37 workspace projects
-apps/admin test$ vitest run
-apps/www test$ vitest run
-apps/ops test$ vitest run
-apps/ops test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/ops
-apps/admin test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
-apps/www test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/www
-apps/www test:  Test Files  2 passed (2)
-apps/www test:       Tests  33 passed (33)
-apps/www test:    Start at  08:46:40
-apps/www test:    Duration  639ms (tests 50%, transform 27%, import 22%, worker 1%)
-apps/www test: Done
-apps/ops test:  Test Files  2 passed (2)
-apps/ops test:       Tests  33 passed (33)
-apps/ops test:    Start at  08:46:40
-apps/ops test:    Duration  741ms (tests 47%, transform 29%, import 23%, worker 1%)
-apps/ops test: Done
-apps/admin test:  Test Files  6 passed (6)
-apps/admin test:       Tests  118 passed (118)
-apps/admin test:    Start at  08:46:40
-apps/admin test:    Duration  1.82s (tests 87%, import 9%, transform 3%, worker 1%)
-apps/admin test: Done
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/editor-engine
+
+
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
+   Start at  08:35:45
+   Duration  506ms (transform 49%, import 37%, tests 13%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/guards
+
+
+ Test Files  4 passed (4)
+      Tests  125 passed (125)
+   Start at  08:35:47
+   Duration  622ms (import 41%, transform 33%, tests 25%, worker 1%)
+

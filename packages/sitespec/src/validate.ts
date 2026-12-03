@@ -113,7 +113,10 @@ export function validatePageData(input: unknown, registry: BlockRegistry): PageV
       if (version > def.version) err('future_block_version', `${pointer}/props/_v`, `${block.type} is at version ${def.version}, data says ${version}`, block)
       else if (version < def.version) err('outdated_block', `${pointer}/props/_v`, `${block.type} data is at version ${version}, current is ${def.version}; migrate first`, block)
 
-      const { id: _id, _v, ...rest } = block.props as Record<string, unknown>
+      const { id: _id, _v, _variant, ...rest } = block.props as Record<string, unknown>
+      if (_variant !== undefined && !(def.variants ?? []).includes(_variant as string)) {
+        err('unknown_variant', `${pointer}/props/_variant`, `${block.type} has no style ${String(_variant)}`, block)
+      }
       const props = def.props.safeParse(rest)
       if (!props.success) out.issues.push(...zodIssues(props.error, `${pointer}/props`, 'invalid_props', { blockId: block.props.id, blockType: block.type }))
       for (const s of def.slots ?? []) {
