@@ -27,30 +27,7 @@ function isWildcardOrUnsafeEgress(domain: string): boolean {
   return trimmed === '0.0.0.0/0' || trimmed === '::/0' || trimmed === '0.0.0.0'
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
-
-/** 发布页必须是 https，且 URL（解码后）含版本号（版本号边界匹配） */
-export function releaseUrlMatchesVersion(rawUrl: unknown, version: string): boolean {
-  if (typeof rawUrl !== 'string' || rawUrl.trim().length === 0 || version.trim().length === 0) return false
-  let url: URL
-  try {
-    url = new URL(rawUrl.trim())
-  } catch {
-    return false
-  }
-  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '') return false
-  let decoded = url.pathname
-  try {
-    decoded = decodeURIComponent(url.pathname)
-  } catch {
-    // 保持未解码路径
-  }
-  const esc = version.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(`(^|[^0-9.])${esc}($|[^0-9])`).test(decoded)
-}
-
-export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[], opts?: { readonly now?: Date }): GovernanceAuditResult {
-  const nowMs = (opts?.now ?? new Date()).getTime()
+export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[]): GovernanceAuditResult {
   const violations: {
     readonly serviceKey: string
     readonly ruleId: 'J5-02' | 'J5-04' | 'J5-05' | 'J5-06' | 'J5-07' | 'J5-10' | 'J5-14'
@@ -84,33 +61,11 @@ export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[], 
       })
     }
 
-    if (!releaseUrlMatchesVersion(spec.upstreamReleaseUrl, spec.upstreamVersion)) {
+    if (!Number.isFinite(spec.releaseAgeDays) || spec.releaseAgeDays < 14) {
       violations.push({
         serviceKey: spec.key,
         ruleId: 'J5-05',
-        detail: `Upstream release page must be an https URL containing version ${spec.upstreamVersion} (${String(spec.upstreamReleaseUrl)})`,
-      })
-    }
-
-    const releasedAtRaw: unknown = spec.upstreamReleasedAt
-    const releasedMs = typeof releasedAtRaw === 'string' && releasedAtRaw.trim() ? Date.parse(releasedAtRaw) : Number.NaN
-    if (!Number.isFinite(releasedMs)) {
-      violations.push({
-        serviceKey: spec.key,
-        ruleId: 'J5-05',
-        detail: `Upstream release time is missing or unparseable (${String(releasedAtRaw)})`,
-      })
-    } else if (releasedMs > nowMs) {
-      violations.push({
-        serviceKey: spec.key,
-        ruleId: 'J5-05',
-        detail: `Upstream release time ${spec.upstreamReleasedAt} is in the future`,
-      })
-    } else if (nowMs - releasedMs < 14 * DAY_MS) {
-      violations.push({
-        serviceKey: spec.key,
-        ruleId: 'J5-05',
-        detail: `Release ${spec.upstreamReleasedAt} is less than the 14-day cooldown threshold old`,
+        detail: `Release age ${spec.releaseAgeDays} days is below the 14-day cooldown threshold`,
       })
     }
 

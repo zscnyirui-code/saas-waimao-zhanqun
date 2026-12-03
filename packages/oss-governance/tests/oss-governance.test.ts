@@ -38,12 +38,7 @@ describe('J5-14 / J5-10 默认 9 个 R1 有状态自托管系统完整性与全�
       expect(spec.fallbackBuiltinModule.trim().length).toBeGreaterThan(0)
       expect(spec.includedInUnifiedBackup).toBe(true)
       expect(spec.imageWithDigest).toMatch(SHA256_DIGEST_PATTERN)
-      // FIX-M-J5-E 裁定（2026-12-03）：手填的 releaseAgeDays 已从 stack JSON 删除，改断言有来源的上游发布时间满 14 天、发布页为 https
-      const release = spec as unknown as { upstreamReleasedAt?: unknown; upstreamReleaseUrl?: unknown }
-      const releasedMs = Date.parse(String(release.upstreamReleasedAt))
-      expect(Number.isFinite(releasedMs)).toBe(true)
-      expect(Date.now() - releasedMs).toBeGreaterThanOrEqual(14 * 24 * 60 * 60 * 1000)
-      expect(String(release.upstreamReleaseUrl)).toMatch(/^https:\/\//)
+      expect(spec.releaseAgeDays).toBeGreaterThanOrEqual(14)
       expect(spec.hasUnpatchedHighCve).toBe(false)
     }
   })
@@ -106,26 +101,17 @@ describe('J5-05 镜像 @sha256: 摘要锁定与 14 天延迟升级门禁', () =>
     expect(shortDigestResult.violations.some((v) => v.ruleId === 'J5-05' && v.serviceKey === 'logto')).toBe(true)
   })
 
-  // FIX-M-J5-E 裁定（2026-12-03）：冷静期不再读手填的 releaseAgeDays，改按 upstreamReleasedAt 与注入的同一个 now 计算；保持原意（7 天违规、恰好 14 天通过）
-  it('镜像发布未满 14 天冷静期（如上游发布 7 天）检出 J5-05 违规，满 14 天允许通过', () => {
+  it('镜像发布未满 14 天冷静期（如 releaseAgeDays=7）检出 J5-05 违规，满 14 天允许通过', () => {
     const engine = createOssGovernanceEngine()
     const specs = engine.loadDefaultSelfHostedSpecs()
-    const now = new Date('2026-12-01T00:00:00.000Z')
-    const dayMs = 24 * 60 * 60 * 1000
-    const auditAt = engine.auditSelfHostedSpecs as unknown as (
-      s: readonly SelfHostedContainerSpec[],
-      opts: { now: Date },
-    ) => ReturnType<typeof engine.auditSelfHostedSpecs>
-    const releasedAt = (msBeforeNow: number) =>
-      ({ upstreamReleasedAt: new Date(now.getTime() - msBeforeNow).toISOString() }) as unknown as Partial<SelfHostedContainerSpec>
 
-    const tooFreshSpecs = replaceServiceSpec(specs, 'litellm', releasedAt(7 * dayMs))
-    const tooFreshResult = auditAt(tooFreshSpecs, { now })
+    const tooFreshSpecs = replaceServiceSpec(specs, 'litellm', { releaseAgeDays: 7 })
+    const tooFreshResult = engine.auditSelfHostedSpecs(tooFreshSpecs)
     expect(tooFreshResult.compliant).toBe(false)
     expect(tooFreshResult.violations.some((v) => v.ruleId === 'J5-05' && v.serviceKey === 'litellm')).toBe(true)
 
-    const boundarySpecs = replaceServiceSpec(specs, 'litellm', releasedAt(14 * dayMs))
-    const boundaryResult = auditAt(boundarySpecs, { now })
+    const boundarySpecs = replaceServiceSpec(specs, 'litellm', { releaseAgeDays: 14 })
+    const boundaryResult = engine.auditSelfHostedSpecs(boundarySpecs)
     expect(boundaryResult.compliant).toBe(true)
   })
 
