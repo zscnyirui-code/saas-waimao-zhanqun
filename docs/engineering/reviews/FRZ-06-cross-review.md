@@ -56,16 +56,16 @@
 
 | 严重级别 | 文件与行号 | 问题描述 | 验证方式（实测 / 读代码推断） | 修复状态 |
 |---|---|---|---|---|
-| 高 | `packages/adapters/src/guards.ts:31-36`、`index.ts:60` | 档位未传时默认 local，不读环境变量；线上可退回沙盒与公开签名键 | 实测 R1 | 待修（FIX-FRZ-06） |
-| 中 | `guards.ts:45-48、160-168` | staging 允许 sandbox 与默认 HMAC 键 | 实测 R1b | 待修 |
-| 中 | `auth-storage-edge.ts:323-332` | `putRoute` 可跨租户覆盖主机名 | 实测 R2 | 待修 |
-| 中 | `mail-payment-social-kyb.ts:320-355` | 退款不累计，可超额退款 | 实测 R3 | 待修 |
-| 中 | `mail-payment-social-kyb.ts:297-306` | 回调可让状态倒退，不核对金额币种 | 实测 R3 | 待修 |
-| 中 | `mail-payment-social-kyb.ts:238-251` | 同一 requestId 换幂等键可覆盖已成功的单 | 实测 R4 | 待修 |
-| 中 | `guards.ts:221-255` 与各副作用方法 | 停用后副作用照常执行 | 实测 R5 | 待修 |
-| 中 | `auth-storage-edge.ts:82-93` | OTP 不限尝试次数 | 实测 R6 | 待修 |
+| 高 | `packages/adapters/src/guards.ts:31-36`、`index.ts:60` | 档位未传时默认 local，不读环境变量；线上可退回沙盒与公开签名键 | 实测 R1 | 已修（FIX-FRZ-06，TR-000155） |
+| 中 | `guards.ts:45-48、160-168` | staging 允许 sandbox 与默认 HMAC 键 | 实测 R1b | 已修（staging 必须显式密钥；沙盒仍允许，见下） |
+| 中 | `auth-storage-edge.ts:323-332` | `putRoute` 可跨租户覆盖主机名 | 实测 R2 | 已修（FIX-FRZ-06） |
+| 中 | `mail-payment-social-kyb.ts:320-355` | 退款不累计，可超额退款 | 实测 R3 | 已修（FIX-FRZ-06） |
+| 中 | `mail-payment-social-kyb.ts:297-306` | 回调可让状态倒退，不核对金额币种 | 实测 R3 | 已修（FIX-FRZ-06） |
+| 中 | `mail-payment-social-kyb.ts:238-251` | 同一 requestId 换幂等键可覆盖已成功的单 | 实测 R4 | 已修（FIX-FRZ-06） |
+| 中 | `guards.ts:221-255` 与各副作用方法 | 停用后副作用照常执行 | 实测 R5 | 已修（FIX-FRZ-06） |
+| 中 | `auth-storage-edge.ts:82-93` | OTP 不限尝试次数 | 实测 R6 | 已修（FIX-FRZ-06） |
 | 低 | `auth-storage-edge.ts:103-114` | 会话返回摘要而非原始令牌 | 实测 R7 | 建议 |
-| 低 | `guards.ts:243-250` 与各 `purgeTenantData` | 清退不 trim 租户号，清不干净 | 实测 R8 | 建议 |
+| 低 | `guards.ts:243-250` 与各 `purgeTenantData` | 清退不 trim 租户号，清不干净 | 实测 R8 | 已修（FIX-FRZ-06） |
 | 低 | `guards.ts:190` | 租户号不限 UUID，拼接 ID 可能撞号 | 读代码推断 | 建议 |
 | 低 | `oss-builtin-adapters.ts:575、627-631` | 只拦 IPv4 原文 | 读代码推断 | 建议 |
 | 低 | `index.ts:65-66、83` | 签名与回调共用一把键 | 读代码推断 | 建议 |
@@ -76,3 +76,14 @@
 - 包测试：`pnpm --filter @platform/adapters exec vitest run`（60/60）
 - 复现：`node --experimental-strip-types docs/engineering/reviews/frz-06/repro.mts`（R1 到 R8 全部复现）
 - 统一验收门禁：`pnpm accept`（见本次任务收尾记录）
+
+## 修复记录（FIX-FRZ-06，claude，2026-12-03）
+
+- 两轮锁定测试：`locks-fix-frz06-tests.json`（51 条）与 `locks-fix-frz06-round2-tests.json`（适配器、后端运行时、买家站点回调链路），都由非实现方先写。
+- 第一轮复核又发现四处：收款回调在真实链路上被拒后仍入账、后端运行时写死 local 档位、停用对未开户或已清退租户无效、换一个验证码就能绕过次数限制。第二轮一并修复。
+- 仍待决定：
+  - SUCCEEDED 回调强制带金额和币种，与已锁定的 E3、CH-7 用例冲突，相关 3 条断言暂为 `describe.skip`；
+  - staging 仍允许沙盒；
+  - 未设置 `APP_PROFILE` 时仍按 local 处理；
+  - 低级里的幂等缓存不核对参数、`putRoute` 不做 punycode 规范化。
+- 修复本身需交叉评审 `XR-FIX-FRZ-06`，通过后 FRZ-06 才回到 passed。**未在真库验证。**
