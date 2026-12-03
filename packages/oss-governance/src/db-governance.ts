@@ -607,11 +607,11 @@ async function recordBackfillSuspendFailure(
   })
 }
 
-// 本步骤（以 created_at 即取锁顺序为准）之后，同租户是否有成功的 RESUME 或新的开户：有则停用结果作废（FAILED A）。调用方须持租户锁
+// 本步骤（以 created_at 即取锁顺序为准）之后，同租户是否有成功的 RESUME：有则停用结果作废（FAILED A）。开户不解除停用，不算（预审中-1）。调用方须持租户锁
 async function lifecycleSucceededAfterStep(tx: Tx, tenantId: string, runId: string): Promise<boolean> {
   const res = await tx.query<{ one: number }>(
     `SELECT 1 AS one FROM provision_run me
-       JOIN provision_run r ON r.tenant_id = me.tenant_id AND r.action IN ('RESUME', 'PROVISION') AND r.status = 'SUCCEEDED' AND r.created_at > me.created_at
+       JOIN provision_run r ON r.tenant_id = me.tenant_id AND r.action = 'RESUME' AND r.status = 'SUCCEEDED' AND r.created_at > me.created_at
       WHERE me.id = $2 AND me.tenant_id = $1
       LIMIT 1`,
     [tenantId, runId],
@@ -1279,7 +1279,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             if (b && !b.done) toFail.push(b.runId)
           }
           for (const id of toFail) {
-            const st = await tx.query<{ status: ProvisionStepStatus }>(`SELECT status FROM provision_run WHERE id = $1`, [id])
+            const st = await tx.query<{ status: ProvisionStepStatus }>(`SELECT status FROM provision_run WHERE id = $1 AND tenant_id = $2`, [id, input.tenantId])
             if (st.rows[0]?.status === 'RUNNING') await failStep(tx, id, SUPERSEDED_BY_RESUME)
           }
           return true
