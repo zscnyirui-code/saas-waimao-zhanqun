@@ -3303,13 +3303,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000247": {
+      "commit_requested": true,
+      "id": "CP-000247",
+      "note": "review(XR-M-J4): M-J4 交叉评审 CHANGES_REQUESTED，退回 M-J4，登记 FIX-M-J4",
+      "saved_at": "2026-12-03T00:38:38.591Z",
+      "seq": 3356,
+      "sha256": "1879459b713c62956074ee12b79586c02ba1112070aa93ad5f71b46950348960",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 246,
-    "TR": 156
+    "CP": 247,
+    "TR": 157
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6076,7 +6088,7 @@
       }
     }
   },
-  "head": "1518b763411457632fec371d3913b85fbc130e80930719f7c73e11b263291189",
+  "head": "c1b2637095b00dad1c06699076444f8cfe85d80cf492be5968716a2718defc36",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20894,7 +20906,7 @@
     }
   },
   "schema": 1,
-  "seq": 3348,
+  "seq": 3356,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21771,6 +21783,22 @@
       "status": "ready",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T00:21:16.392Z"
+    },
+    "FIX-M-J4": {
+      "attempts": 0,
+      "created_at": "2026-12-03T00:38:22.410Z",
+      "deps": [
+        "XR-M-J4"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J4",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T00:38:22.996Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -24604,7 +24632,7 @@
     },
     "M-J4": {
       "accept": "docs/spec/modules/ 里 J4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-25T18:37:05.577Z",
       "deps": [
         "ENG-05"
@@ -24614,9 +24642,9 @@
       ],
       "fps": [],
       "id": "M-J4",
-      "in_progress_since": "2026-12-02T07:22:57.712Z",
+      "in_progress_since": "2026-12-03T00:38:22.576Z",
       "kind": "module",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "line": 0,
       "module": "J4",
       "notes": [
@@ -24626,11 +24654,11 @@
           "ts": "2026-12-02T07:35:31.278Z"
         }
       ],
-      "passed_at": "2026-12-02T07:35:31.177Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J4 修完交叉评审发现后再回到 passed",
       "title": "模块 J4 环境与发布（R1，0 个功能点）",
-      "updated_at": "2026-12-02T07:35:31.278Z"
+      "updated_at": "2026-12-03T00:38:22.719Z"
     },
     "M-J5": {
       "accept": "docs/spec/modules/ 里 J5 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -25979,21 +26007,30 @@
     },
     "XR-M-J4": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-02T07:35:31.371Z",
       "deps": [
         "M-J4"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000157"
+      ],
       "fps": [],
       "id": "XR-M-J4",
       "in_progress_since": "2026-12-03T00:34:38.322Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成：CHANGES_REQUESTED（中7 低2），报告 docs/engineering/reviews/M-J4-cross-review.md，探针 docs/engineering/reviews/m-j4/repro.test.ts（PGlite，未在真库验证）；M-J4 退回为阻塞，修复任务 FIX-M-J4。",
+          "ts": "2026-12-03T00:38:23.138Z"
+        }
+      ],
+      "passed_at": "2026-12-03T00:38:22.996Z",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "passed",
       "title": "交叉评审 M-J4 四套环境治理、真库功能开关、三步变更与金丝雀自动回滚演练（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-03T00:34:38.322Z"
+      "updated_at": "2026-12-03T00:38:23.138Z"
     },
     "XR-M-J5": {
       "attempts": 0,
@@ -28469,6 +28506,22 @@
       "started_at": "2026-12-03T00:20:55.681Z",
       "suite": "xr-m-j3-review",
       "task": "XR-M-J3",
+      "worktree": "."
+    },
+    "TR-000157": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J4-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && pnpm --filter @platform/migration-auditor run test && cd packages/migration-auditor && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j4\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5406,
+      "exit_code": 0,
+      "git_head": "0ba9740ab5129005d55f8834048d9ce68daddac3",
+      "id": "TR-000157",
+      "log": "evidence/TR-000157.log",
+      "recorded_at": "2026-12-03T00:38:22.290Z",
+      "result": "pass",
+      "started_at": "2026-12-03T00:38:16.832Z",
+      "suite": "xr-m-j4-review",
+      "task": "XR-M-J4",
       "worktree": "."
     }
   }
