@@ -38,6 +38,7 @@
 `task claim` → 读模块规格 → **验收测试先写（由不负责实现的 Agent 写，实现者不许改测试）** → 实现 → 独立审查 → `eng test run` 留证据 → `task set --status passed` → 在 `DEVELOPMENT.html` 变更记录顶部写一条（与 Gemini、Codex 共用这份日志） → `checkpoint save --commit` → `task set --status completed` → `eng render`。
 
 - 一切工程记录经 `node tools/eng/cli.mjs` 并带 `--actor claude`；测试锁定清单写在 `.eng/test-locks/`（随检查点入库）。只认领 `eng next` 列出的任务，确需新任务先 `task add` 登记依赖。
+- **领取防撞车（ENG-18）**：`task claim` 会先在远端 `eng-claims` 分支原子登记，`eng next` 会去掉别的分支已领取或已开 PR 的任务。报 `claimed_elsewhere` 就换任务；报 `claims_unreachable` 先重试，不要随手加 `--no-remote-claim`。领到后立刻提交、推送并开标题含 `[<任务ID>]` 的草稿 PR；放弃时 `task release`。规则见 `docs/engineering/ENG-STATE-SPEC.md` §5.1。
 - **交叉评审（J2-04、J2-07）**：流程里的“独立审查”可以先由同家族独立子代理做，但只算预审。实现者随即登记 `XR-<任务>` 评审任务（`--kind review`，标题写明实现方），由另一个模型（Gemini 或 Codex）认领，按 `docs/engineering/templates/cross-review.md` 写进 `docs/engineering/reviews/<任务>-cross-review.md` 并经 `node tools/eng/collab.mjs verify-review`。交叉评审通过前原任务停在 `passed`、不标 `completed`；有高、中级发现就重开原任务。Claude Code 里调不到别的模型，所以只登记、不跳过。
 
 - 没有通过真实测试的功能不许标 `passed`；假实现（沙盒适配器）不许写成“真实集成”。
