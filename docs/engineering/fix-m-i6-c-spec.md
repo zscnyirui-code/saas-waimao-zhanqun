@@ -1,0 +1,52 @@
+# FIX-M-I6-C 目标行为（测试与实现共用）
+
+来源：M-I6 交叉评审第 6 节“函数返回 `verifiedIps`，但没有按这些 IP 固定连接的 fetch，防不住 DNS 重绑定”，以及 FIX-M-I6-B 留下的“PDF 压缩对象流里的 /JS”。
+Webhook 未注入解析器时的默认 DNS 复核由 PR #34（FIX-M-I6-DNS）处理，不在本任务内。
+
+## A. PDF 压缩流里的主动动作（`@platform/core` 的 `inspectUploadContent`）
+
+1. 入参新增可选字段 `inflate?: (data: Uint8Array, maxOutputBytes: number) => Uint8Array`。
+   `@platform/core` 保持不依赖 Node 内置模块，解压由调用方注入；`inflate` 解出的字节超过 `maxOutputBytes` 时应抛错。
+2. 不传 `inflate` 时行为与现在完全一致（已有锁定测试不变）。
+3. 传了 `inflate` 且声明为 `application/pdf`、魔数通过时：
+   - 找出每个 `stream … endstream` 段，其前面的字典含 `/FlateDecode`（含 `#xx` 转义写法，如 `/Fl#61teDecode`）的，用 `inflate` 解压后，对解出的内容做与原文相同的检查：
+     `/JavaScript`、`/JS`、`/Launch`（名字可 `#xx` 转义、大小写不敏感，`/JSON` 这类前缀相同的名字不算），以及夹带的 HTML 或脚本标记。
+     命中即 `{ safe: false }`，原因写明在压缩流里发现。
+   - 对象流（`/Type /ObjStm`）与普通流同样处理。
+   - 解压出的内容本身又是 PDF 片段时只解一层，不递归。
+   - 解压炸弹：单个流解出上限 8 MiB，整份累计上限 32 MiB，流个数上限 1000；超过任一上限判 `{ safe: false }`（失败关闭）。
+   - `inflate` 抛错（数据损坏、超限）判 `{ safe: false }`，原因写明压缩流无法解压，失败关闭。
+   - 不含 `/FlateDecode` 的流、不含任何流的 PDF：照旧只做原文检查。
+   - 其他过滤器（`/LZWDecode`、`/ASCIIHexDecode` 等）本任务不解，保持原文检查，交付说明里如实写“未覆盖”。
+4. 正常的、压缩流里没有主动动作的 PDF 仍为 `{ safe: true }`（不要误杀）。
+5. 接线：`@platform/storage-and-media` 网关与 `@platform/growth-ops` 的 `inspectUntrustedUploadInSandbox` 调 `inspectUploadContent` 时注入基于 `node:zlib` `inflateSync`（`maxOutputLength`）的实现。
+
+## B. 固定 IP 的出站请求（`@platform/growth-ops`）
+
+服务对象（`createI6SecurityObservabilityService` 返回的那个，以实际导出名为准）新增方法：
+
+```ts
+fetchPublicUrlPinned(
+  rawUrl: string,
+  init?: {
+    method?: string                // 默认 GET
+    headers?: Record<string, string>
+    body?: string | Uint8Array
+    timeoutMs?: number             // 默认 10000
+    maxResponseBytes?: number      // 默认 5 MiB
+    resolveIps?: (hostname: string) => Promise<readonly string[]>
+    requestImpl?: PinnedRequestImpl // 测试注入；默认 node:https.request
+  },
+): Promise<{ status: number; headers: Record<string, string>; body: Uint8Array; connectedIp: string }>
+```
+
+1. 先走与 `assertSafePublicWebhookOrFetchUrl` 相同的校验（仅 https、静态公网、解析后每个 IP 都是公网），失败抛 `AppError('forbidden')` 并计入 SSRF 拦截计数。
+2. 建连只用校验过的 IP：传给 `requestImpl` 的选项里 `lookup` 是一个只返回 `verifiedIps` 中地址的函数，**不再做第二次 DNS 解析**（防 DNS 重绑定）；
+   `hostname` 与 `servername`（TLS SNI）保持原主机名，`Host` 头为原主机名（含非默认端口），证书按原主机名校验（不关闭证书校验）。
+   URL 本身是 IP 字面量时直接连该 IP。
+3. 不跟随重定向：3xx 原样返回状态与 `location` 头，由调用方决定（调用方若要跟随，必须对新地址重新调用本方法）。
+4. 响应体超过 `maxResponseBytes` 时中止请求并抛 `AppError`（不返回截断内容）；超时同样中止并抛 `AppError`。
+5. 返回值里的 `connectedIp` 是实际连接的地址，必须属于 `verifiedIps`。
+6. 调用方传入的头里如有 `host`（不分大小写）一律以原主机名覆盖，不能借头部改目标。
+
+`PinnedRequestImpl` 的形状与 `node:https.request(options, callback)` 一致（返回可写的请求对象，回调给出可读的响应流）；测试用假实现捕获 `options` 并调用 `options.lookup` 来断言。
