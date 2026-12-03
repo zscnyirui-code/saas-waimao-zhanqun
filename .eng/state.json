@@ -6447,7 +6447,7 @@
       }
     }
   },
-  "head": "e4f23ddde8af411a85259d6977f76368d0e2db1a448ac9506d62c7fb74d803b0",
+  "head": "796449d495239db921a3cd24f9ab48d9bd378549c0553092ca114ebe1356fe10",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21265,7 +21265,7 @@
     }
   },
   "schema": 1,
-  "seq": 3673,
+  "seq": 3675,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21710,6 +21710,8 @@
     "DSN-BLK3": {
       "accept": "见 SITE-GAP-AUDIT 第 2–4 节",
       "attempts": 1,
+      "checkpoint": "CP-000270",
+      "completed_at": "2026-12-03T09:35:28.896Z",
       "created_at": "2026-12-03T09:35:10.638Z",
       "deps": [
         "DSN-BLK"
@@ -21732,13 +21734,15 @@
       ],
       "passed_at": "2026-12-03T09:35:28.170Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设",
-      "updated_at": "2026-12-03T09:35:28.170Z"
+      "updated_at": "2026-12-03T09:35:28.896Z"
     },
     "DSN-SEO": {
       "accept": "Figma 文件 7mr9fvY1SlHWP3QUu2ndvK 新增桌面与手机可编辑页，复用 Tokens 与现有组件，截图自查；见 SITE-GAP-AUDIT A1–A5",
       "attempts": 1,
+      "checkpoint": "CP-000270",
+      "completed_at": "2026-12-03T09:35:28.784Z",
       "created_at": "2026-12-03T09:35:10.395Z",
       "deps": [],
       "evidence": [
@@ -21759,9 +21763,9 @@
       ],
       "passed_at": "2026-12-03T09:35:27.921Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
-      "updated_at": "2026-12-03T09:35:27.921Z"
+      "updated_at": "2026-12-03T09:35:28.784Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
