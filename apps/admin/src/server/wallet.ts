@@ -1,7 +1,7 @@
 // ADM-WALLET 钱包页面的服务端仓库（规格 docs/engineering/adm-wallet-spec.md 第 A 节）。
 // 所有读写经 asMember（db.asTenant，非成员转 forbidden）；租户号、用户号只取会话；SQL 一律参数化。
 // 余额闸、流水编号、不透支、充值只能 PENDING、退款只能 REQUESTED、补偿不可退这些硬规则在数据库触发器与策略里（0150～0152），这里不绕开。
-import { AppError, accessOf, currencyExponent, type Permission, parseDecimal, WALLET_CURRENCIES, type WalletCurrency } from '@platform/core'
+import { AppError, accessOf, currencyExponent, type Permission, parseDecimal, safeInt, WALLET_CURRENCIES, type WalletCurrency } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type AdminSessionLike, asMember, assertUuid, type CurrentMember, loadMember } from './member'
 
@@ -37,8 +37,14 @@ async function scope(tx: Tx, session: AdminSessionLike, perm: Permission, mode: 
 // ---------------------------------------------------------------- 共用
 
 type Row = Record<string, unknown>
-const num = (v: unknown): number => (v === null || v === undefined ? 0 : Number(v))
-const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v))
+// 金额超过 JS 安全整数（如越南盾钱包的大额 micros）时明确报错，不静默丢精度
+const num = (v: unknown): number => {
+  if (v === null || v === undefined) return 0
+  const n = Number(v)
+  if (Number.isInteger(n) && !Number.isSafeInteger(n)) throw new AppError('internal', `value exceeds the safe integer range: ${String(v)}`)
+  return n
+}
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined ? null : num(v))
 const toDate = (v: unknown): Date => (v instanceof Date ? v : new Date(String(v)))
 const toDateOrNull = (v: unknown): Date | null => (v === null || v === undefined ? null : toDate(v))
 const dateOnly = (v: unknown): string | null => {
@@ -95,7 +101,7 @@ function minorOf(v: unknown, currency: string, what: string): number {
   return n
 }
 const microsPerMinor = (currency: string) => MICROS / 10 ** currencyExponent(currency)
-const microsOf = (v: unknown, currency: string, what: string) => minorOf(v, currency, what) * microsPerMinor(currency)
+const microsOf = (v: unknown, currency: string, what: string) => safeInt(minorOf(v, currency, what) * microsPerMinor(currency), what)
 
 function settingMicros(v: unknown, currency: string, what: string): number {
   const m = microsOf(v, currency, what)
@@ -129,7 +135,9 @@ function todayRange(): { start: string; end: string } {
 }
 
 async function walletRow(tx: Tx, tenantId: string, lock = false): Promise<Row | null> {
-  const r = await tx.query<Row>(`SELECT * FROM wallet WHERE tenant_id = $1::uuid${lock ? ' FOR UPDATE' : ''}`, [tenantId])
+  const r = await tx.query<Row>(`SELECT id, tenant_id, currency, remittance_code, low_balance_threshold_micros, estimate_confirm_threshold_micros, auto_topup_enabled,
+            auto_topup_threshold_micros, auto_topup_amount_minor, auto_topup_monthly_cap_minor, created_at
+       FROM wallet WHERE tenant_id = $1::uuid${lock ? ' FOR UPDATE' : ''}`, [tenantId])
   return r.rows[0] ?? null
 }
 
@@ -587,8 +595,12 @@ async function topupBounds(tx: Tx, currency: string): Promise<{ minMinor: number
   ])
   const rate = r.rows[0]?.rate
   if (!rate) return { minMinor: 1, maxMinor: null }
-  const rateNum = Number(rate)
-  return { minMinor: Math.ceil(10 * rateNum) * scale, maxMinor: Math.floor(1_000_000 * rateNum) * scale }
+  // 汇率按 8 位小数转成整数再用 BigInt 算，避免 floor(1e6 × 4.10) = 4,099,999 这类浮点误差
+  const R = BigInt(parseDecimal(rate, 8, 'fx rate'))
+  const E8 = 100_000_000n
+  const minMajor = (10n * R + E8 - 1n) / E8
+  const maxMajor = (1_000_000n * R) / E8
+  return { minMinor: safeInt(minMajor * BigInt(scale), 'min'), maxMinor: safeInt(maxMajor * BigInt(scale), 'max') }
 }
 
 export async function declareTransfer(db: Db, session: AdminSessionLike, input: { amount: unknown; note?: unknown }): Promise<string> {
@@ -601,7 +613,8 @@ export async function declareTransfer(db: Db, session: AdminSessionLike, input: 
   }
   return asMember(db, session, async (tx) => {
     await scope(tx, session, 'wallet.manage', 'write')
-    const w = await requireWallet(tx, session.tenantId)
+    // 锁住钱包行：同一租户的申报排队，“最多 5 笔待入账”的计数与插入之间不会被并发穿透
+    const w = await requireWallet(tx, session.tenantId, true)
     const cur = w.currency as string
     const amount = minorOf(input.amount, cur, 'amount')
     const b = await topupBounds(tx, cur)
