@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FIX-M-J5-G 租户停用与重放删除的低级余项</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-J5-F 评审发现：停用卡住超租约后被新恢复取代仍会把商户重新停住；先后判断用事务开始时间，可能被取锁顺序倒置绕过；补停失败与重放删除的补删没有留痕。</p>
+      <p><strong>做了什么：</strong>步骤先后改按取锁时刻；停用在调外部前和写结果前检查之后有无成功恢复，有则作废；补停失败写审计并在返回值里标出；重放删除的复核补删写步骤和审计。预审发现“开户也会作废停用”已改为只认恢复，并补第二轮锁定测试。余低登记 FU-M-J5-G-TAIL。</p>
+      <p><strong>证据：</strong>TR-000221（oss-governance 153/153）。<strong>未验证</strong>：未在真库验证（PGlite 串行，咨询锁并发交错测不到）；待 XR-FIX-M-J5-G。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：XR-FIX-M-J5-F 交叉评审通过</h3>
+      <p><strong>为什么：</strong>FIX-M-J5-F（停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核）需由非实现会话交叉评审后才能完成。</p>
+      <p><strong>做了什么：</strong>另一会话逐条复核 N1、N2、N3，均失败关闭；结论 APPROVED，FIX-M-J5-F 标完成。低级 7 条，其中 A、B、C、F 登记 FIX-M-J5-G。</p>
+      <p><strong>证据：</strong>TR-000219（oss-governance 138/138，三份锁定清单核验通过，评审报告经 verify-review）。<strong>未验证</strong>：未在真库验证（PGlite 串行执行，咨询锁并发交错测不到）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>
       <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（高 1、中 2、低 4）。原评审的恒真判定大多已改掉（覆盖对账 7/60、视觉基线入库、模型评估真比较、如实标注）。但为过门禁在 guards 新增的注入规则误报严重：50 条正常外贸文本误报 20 条（改动前 0 条），且在独立站聊天、渠道入站、上传解析的生产路径上生效；模型评估默认是手写正则桩却报“通过”；注入门禁用调参语料衡量、不测误报。报告见 <code>docs/engineering/reviews/FIX-M-J3-cross-review.md</code>。</p>
       <p><strong>后续：</strong>FIX-M-J3 重开，登记 P0 的 <code>FIX-M-J3-B</code>。</p>
