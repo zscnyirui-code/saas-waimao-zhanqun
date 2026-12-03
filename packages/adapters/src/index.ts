@@ -26,7 +26,9 @@ export {
 export {
   assertNoCardholderData,
   assertSandboxAllowed,
+  deriveSigningKey,
   resolveAppProfile,
+  resolvePackageSigningKey,
 } from './guards.ts'
 export { createProvisionOrchestrator } from './orchestrator.ts'
 export {
