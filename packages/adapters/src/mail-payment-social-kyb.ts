@@ -236,7 +236,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       assertNoCardholderData(input)
       const tid = assertValidTenantId(input.tenantId)
       orgs.assertActive(tid)
-      if (!input.requestId.trim() || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0 || !input.currency.trim()) {
+      const requestId = input.requestId.trim()
+      if (!requestId || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0 || !input.currency.trim()) {
         throw new AppError('validation_failed', '托管结账参数无效')
       }
 
@@ -249,18 +250,18 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
         }
       }
 
-      const sKey = sessionKey(tid, input.requestId)
+      const sKey = sessionKey(tid, requestId)
       if (sessions.has(sKey)) {
-        throw new AppError('conflict', `租户 ${tid} 的支付单 ${input.requestId} 已存在，不能用新的幂等键重复建单`)
+        throw new AppError('conflict', `租户 ${tid} 的支付单 ${requestId} 已存在，不能用新的幂等键重复建单`)
       }
       const session: HostedPaymentSession = {
-        requestId: input.requestId,
+        requestId,
         tenantId: tid,
         channel: input.channel,
         amountMinor: input.amountMinor,
         currency: input.currency.trim().toUpperCase(),
-        checkoutUrl: `https://sandbox-checkout.local/${encodeURIComponent(input.channel.toLowerCase())}/${encodeURIComponent(input.requestId)}`,
-        externalRef: `sbx-pay-${sha256Hex(`${tid}:${input.requestId}:${input.channel}`).slice(0, 16)}`,
+        checkoutUrl: `https://sandbox-checkout.local/${encodeURIComponent(input.channel.toLowerCase())}/${encodeURIComponent(requestId)}`,
+        externalRef: `sbx-pay-${sha256Hex(`${tid}:${requestId}:${input.channel}`).slice(0, 16)}`,
         status: 'PENDING',
         sandbox: true,
       }

@@ -136,7 +136,14 @@ async function parseJsonObject(request: Request): Promise<Record<string, unknown
 /** 启动守卫：档位只读 APP_PROFILE（缺省 local，APP_ENV 忽略）；staging / production 必须 ADAPTER_MODE=live，否则失败关闭 */
 function assertBootEnvironment(): void {
   const env = typeof process !== 'undefined' ? process.env : {}
-  const envKey = env.APP_PROFILE?.trim() || 'local'
+  let envKey = env.APP_PROFILE?.trim() ?? ''
+  if (envKey === '') {
+    // 与 @platform/adapters 的 resolveAppProfile 一致：生产构建未设档位失败关闭
+    if (env.NODE_ENV?.trim() === 'production') {
+      throw new AppError('precondition_failed', 'NODE_ENV=production 时必须显式设置 APP_PROFILE，不能缺省为 local')
+    }
+    envKey = 'local'
+  }
   assertBootEnvironmentFromConfig({
     config: fileURLToPath(new URL('../../../infra/environments/environments.json', import.meta.url)),
     envKey,
