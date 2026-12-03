@@ -2,19 +2,19 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 187 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 192 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 61 |
-| 就绪（ready） | 28 |
+| 等待依赖（pending） | 62 |
+| 就绪（ready） | 30 |
 | 进行中（in_progress） | 1 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 8 |
-| 已通过（passed） | 20 |
+| 已通过（passed） | 22 |
 | 已完成（completed） | 69 |
 
 ## 进行中（in_progress）· 1
@@ -23,7 +23,7 @@
 |---|---|---|---|---|---|---|---|---|
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 28
+## 就绪（ready）· 30
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -33,6 +33,7 @@
 | XR-FRZ-09 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FRZ-09 |  |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  |  |  |
+| DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
 | FIX-M-J5-B | 补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试） | fix | P1 | FIX-M-J5 |  |  |  |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  |  |  |
@@ -43,6 +44,7 @@
 | XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | review | P1 | FIX-M-I6 |  |  |  |  |
 | XR-FIX-M-J3 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J3 |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
+| ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  |  |  |
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
 | FIX-M-J5-C | M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方 | fix | P2 | FIX-M-J5 |  |  |  |  |
@@ -69,7 +71,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 61
+## 等待依赖（pending）· 62
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -109,6 +111,7 @@
 | M-H6 | 模块 H6 自主度与常设授权（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H2 | H6 |  |  |  |
 | M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
 | M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
+| C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
 | M-D2 | 模块 D2 询盘收件箱（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D1 | D2 |  |  |  |
@@ -135,11 +138,13 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 20
+## 已通过（passed）· 22
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | C1-VAR | 区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座） | feature | P1 |  | C1 |  | TR-000191、TR-000192、TR-000193 |  |
+| DSN-BLK3 | Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设 | feature | P1 | DSN-BLK | C1 |  | TR-000197 |  |
+| DSN-SEO | Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性） | feature | P1 |  | C9 |  | TR-000196 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | ENG-16 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | infra | P1 |  |  |  | TR-000179 |  |
