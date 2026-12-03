@@ -1,15 +1,18 @@
 'use client'
 // 编辑器外壳：桌面（≥1024px）用 Puck 三栏，窄屏默认手机简易模式；预览走服务端渲染器，发布只校验。
 import '@puckeditor/core/puck.css'
-import { coreRegistry, type PageData } from '@platform/sitespec'
+import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildPuckConfig } from '@/editor/puck-config'
+import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { toPuckData } from '@/editor/puck-data'
+import { AiPanel } from './ai-panel'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import type { EditorLocale } from './demo-page'
 import { SimpleMode } from './simple-mode'
+import { ThemePanel } from './theme-panel'
 
 const BTN =
   'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
@@ -31,6 +34,9 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const t = useTranslations('editor')
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
+  // 整站样式覆盖项：只在本次会话，不入库；puckKey 变化时重挂载 Puck 以装入 AI 应用/撤销后的数据
+  const [overrides, setOverrides] = useState<ThemeOverrides>({})
+  const [puckKey, setPuckKey] = useState(0)
   const [panel, setPanel] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
   const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'save'>('preview')
@@ -62,9 +68,13 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const doPreview = async (d: Data): Promise<void> => {
     setBusyKind('preview')
     setBusy(true)
-    const r = await previewAction(d, locale).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    const r = await previewAction(d, locale, overrides).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
     setBusy(false)
     setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
+  }
+  const replaceData = (next: Data): void => {
+    setData(next)
+    setPuckKey((k) => k + 1)
   }
   const doPublish = async (d: Data): Promise<void> => {
     setBusyKind('publish')
@@ -128,10 +138,15 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
         {mode === 'simple' ? <span className="ml-auto flex gap-2">{actions(data)}</span> : null}
       </div>
 
+      <ThemePanel overrides={overrides} onChange={setOverrides} />
+      <AiPanel data={data} locale={locale} onReplace={replaceData} />
+
       {mode === 'visual' ? (
         <div className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line" style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}>
           <Puck
+            key={puckKey}
             config={config}
+            dictionary={locale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
             data={data}
             viewports={viewports}
             height="100%"
