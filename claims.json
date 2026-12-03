@@ -23,12 +23,12 @@
     },
     "FIX-M-J5-B": {
       "task": "FIX-M-J5-B",
-      "agent": "claude-0zpn2c-n",
+      "agent": "claude-0zpn2c-s",
       "branch": "claude/project-thread-0zpn2c",
       "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
       "actor": "claude",
       "claimed_at": "2026-12-03T07:49:44.277Z",
-      "heartbeat_at": "2026-12-03T07:49:44.277Z",
+      "heartbeat_at": "2026-12-03T08:10:16.143Z",
       "ttl_sec": 21600
     },
     "FIX-M-J5-C": {
