@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "808ea4cda06f0ea0a7fa17dbc13465671923330580150bcdc1e4207d6848ecdd",
+  "head": "2c52f1ade059fbcb9cef9081d489524d3149cc2dfcd4ac005ea18fdd11812496",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3765,
+  "seq": 3766,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23044,7 +23044,8 @@
       "updated_at": "2026-12-03T11:35:53.699Z"
     },
     "FIX-M-I6-F": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-m",
       "created_at": "2026-12-03T10:32:40.807Z",
       "deps": [
         "FIX-M-I6-E"
@@ -23052,6 +23053,7 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6-F",
+      "in_progress_since": "2026-12-03T11:58:56.129Z",
       "kind": "fix",
       "notes": [
         {
@@ -23061,9 +23063,9 @@
         }
       ],
       "priority": "P3",
-      "status": "ready",
+      "status": "in_progress",
       "title": "FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:35:53.573Z"
+      "updated_at": "2026-12-03T11:58:56.129Z"
     },
     "FIX-M-J3": {
       "attempts": 2,
