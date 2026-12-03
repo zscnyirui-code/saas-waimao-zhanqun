@@ -1158,13 +1158,7 @@ export async function createTermsTemplate(
   return asMember(db, session, async (tx) => {
     await scopeOf(tx, session, 'write')
     return guard(async () => {
-      // 同一种条款、同一种语言只有一个默认版本：新的设为默认时，旧的取消默认
-      if (isDefault)
-        await tx.query(`UPDATE terms_template SET is_default = false WHERE tenant_id = $1::uuid AND kind = $2::text AND locale = $3::text AND is_default`, [
-          session.tenantId,
-          kind,
-          locale,
-        ])
+      // 同一种条款、同一种语言只有一个默认版本：已有默认时由唯一索引报 conflict（先取消旧默认再设新的）
       const r = await tx.query<{ id: string }>(
         `INSERT INTO terms_template (tenant_id, kind, locale, title, body, is_default, created_by)
          VALUES ($1::uuid, $2::text, $3::text, $4::text, $5::text, $6::boolean, $7::uuid) RETURNING id`,
