@@ -3651,10 +3651,10 @@
     "CP-000271": {
       "commit_requested": true,
       "id": "CP-000271",
-      "note": "FIX-M-J5-C 实现合入（任务因 FIX-M-J5 重开而等待依赖，证据已留）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
-      "saved_at": "2026-12-03T09:55:44.115Z",
-      "seq": 3681,
-      "sha256": "a667c50c6473a2324c6f2e24fdd703cffdd46eae24d644077d21a7a7f4085dc5",
+      "note": "XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E",
+      "saved_at": "2026-12-03T09:50:58.102Z",
+      "seq": 3684,
+      "sha256": "da3a7f7696c49dae8dcdd72436a1378094f353f5ff2e63dcf1b8c3b8de86251b",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3665,7 +3665,7 @@
     "B": 18,
     "BK": 7,
     "CP": 271,
-    "TR": 208
+    "TR": 207
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6472,7 +6472,7 @@
       }
     }
   },
-  "head": "d9729011696dbfeabbacfe1d3e053734811766993ec231cf86b5bde71a0440bd",
+  "head": "48bb9e0ac5c59029461c59a9d44274750e97474e020d81b769cc327a31cacb29",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21290,7 +21290,7 @@
     }
   },
   "schema": 1,
-  "seq": 3681,
+  "seq": 3685,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22522,7 +22522,7 @@
       "updated_at": "2026-12-03T07:38:23.937Z"
     },
     "FIX-M-I6": {
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T01:07:35.743Z",
       "deps": [
         "XR-M-I6"
@@ -22537,9 +22537,9 @@
       ],
       "fps": [],
       "id": "FIX-M-I6",
-      "in_progress_since": "2026-12-03T02:22:19.176Z",
+      "in_progress_since": "2026-12-03T09:50:40.307Z",
       "kind": "fix",
-      "last_claimed_by": "residential-agent",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -22552,11 +22552,11 @@
           "ts": "2026-12-03T03:23:24.790Z"
         }
       ],
-      "passed_at": "2026-12-03T03:23:24.525Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-I6-E",
       "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T03:23:24.790Z"
+      "updated_at": "2026-12-03T09:50:40.469Z"
     },
     "FIX-M-I6-B": {
       "attempts": 1,
@@ -22723,6 +22723,23 @@
       "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
       "updated_at": "2026-12-03T07:38:23.659Z"
     },
+    "FIX-M-I6-E": {
+      "accept": "中-1、低-2、低-4 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-I6-cross-review.md；PGlite 外须如实写未在真库验证",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:50:44.918Z",
+      "deps": [
+        "XR-FIX-M-I6"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-I6-E",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 XR-FIX-M-I6 发现：日志脱敏改白名单（姓名、地址、证件号、IBAN 等不进日志）、对象键名与 requestId/traceId 等字段清洗、第二个 security.txt 生成函数防注入（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T09:50:44.918Z"
+    },
     "FIX-M-J3": {
       "attempts": 1,
       "created_at": "2026-12-03T00:21:05.123Z",
@@ -22850,10 +22867,7 @@
       "deps": [
         "FIX-M-J5"
       ],
-      "evidence": [
-        "TR-000207",
-        "TR-000208"
-      ],
+      "evidence": [],
       "fps": [],
       "id": "FIX-M-J5-C",
       "kind": "fix",
@@ -22877,17 +22891,12 @@
           "actor": "claude",
           "text": "另一实现留档（claude-0zpn2c，未合入）：本会话在 eng-claims 上线前本地认领并完成了 FIX-M-J5-C（独立锁定测试 29 条、两轮安全预审），发现与 PR #38 重复后撤回。可供 XR-FIX-M-J5-C 评审对照的测试与实现在分支 claude/project-thread-0zpn2c 的提交 3802a9f..278e6cd，尤其预审发现的两条中级：旧持有者在租约被接手后写回覆盖新持有者的 RUNNING 行；外部返回别的租户已映射的编号被当成本租户孤儿写进商户可读审计；以及失去租约时把本租户有效映射编号误记为孤儿。",
           "ts": "2026-12-03T09:33:44.269Z"
-        },
-        {
-          "actor": "claude",
-          "text": "实现与证据见 PR #38（分支 claude/fix-m-j5-c-residential-agent）：证据 TR-000207/TR-000208，本应标 passed，但合入时 FIX-M-J5 已因 XR-FIX-M-J5 要求修改而重开，本任务按依赖退回等待依赖，待 FIX-M-J5（FIX-M-J5-F）完成后由接手者复核测试并标 passed，不要重做；锁定测试 locks-fix-m-j5-c*.json（36 条，非实现方编写）；行为约定 docs/engineering/specs/FIX-M-J5-C.md；安全复核 4 条中级已修。余项：对账仍在单事务里串行调外部（原有）；asPlatform 未拒绝系统员工编号，平台会话可伪造系统审计（另开任务）；租户锁键改 hashtextextended，滚动发布需先停 J5 编排 worker；C1 租约内无条件接管，两执行体反复重试可能互相接管（结果不会错乱）；适配器自身请求超时尚未写进适配器约定；builtin 外部编号嵌租户编号，串租户审计的 externalId 可能带出对方租户编号。未在真库验证。",
-          "ts": "2026-12-03T09:55:43.560Z"
         }
       ],
       "priority": "P2",
       "status": "pending",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T09:55:43.560Z"
+      "updated_at": "2026-12-03T09:33:44.269Z"
     },
     "FIX-M-J5-D": {
       "accept": "保留期清理与导出、删除同一编排模式（逐系统 PURGE 步骤、任一未完成不算完成）；发布时间带可核对的上游来源（发布页 URL），锁定时间取数据库 now()；独立测试先写并锁定",
@@ -27296,21 +27305,32 @@
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
-      "claimed_by": "claude-0zpn2c-w",
+      "checkpoint": "CP-000271",
+      "completed_at": "2026-12-03T09:51:02.586Z",
       "created_at": "2026-12-03T03:23:24.670Z",
       "deps": [
         "FIX-M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000207"
+      ],
       "fps": [],
       "id": "XR-FIX-M-I6",
       "in_progress_since": "2026-12-03T09:33:49.205Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-w",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/fix-m-i6-residential-agent）：CHANGES_REQUESTED（中1 低6）；报告 docs/engineering/reviews/FIX-M-I6-cross-review.md；中-1 日志脱敏未改白名单，由 FIX-M-I6-E 修。未在真库验证。",
+          "ts": "2026-12-03T09:50:40.069Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:50:39.899Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T09:33:49.205Z"
+      "updated_at": "2026-12-03T09:51:02.586Z"
     },
     "XR-FIX-M-I6-B": {
       "attempts": 0,
@@ -27456,22 +27476,6 @@
       "status": "ready",
       "title": "交叉评审 FIX-M-J5-B 租户数据逐系统导出与导出/删除互斥（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T09:33:35.840Z"
-    },
-    "XR-FIX-M-J5-C": {
-      "attempts": 0,
-      "created_at": "2026-12-03T09:55:43.692Z",
-      "deps": [
-        "FIX-M-J5-C"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "XR-FIX-M-J5-C",
-      "kind": "review",
-      "notes": [],
-      "priority": "P2",
-      "status": "pending",
-      "title": "交叉评审 FIX-M-J5-C（实现分支 claude/fix-m-j5-c-residential-agent：编排步骤接管与结果围栏、请求锁、重复开户与孤儿、审计去重限定系统、恢复覆盖、运营收尾、外部超时），评审须为另一会话",
-      "updated_at": "2026-12-03T09:55:43.692Z"
     },
     "XR-FIX-M-J5-D": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-D-cross-review.md；范围 packages/adapters 各 purgeExpiredTenantData 与时钟注入、packages/oss-governance purgeExpiredTenantSystems 与 J5_RETENTION_POLICY、locks-fix-m-j5-d-*；重点跨租户误删、汇总与财务记录不被删、与导出删除互斥；collab.mjs verify-review 通过",
@@ -31032,35 +31036,19 @@
       "worktree": "."
     },
     "TR-000207": {
-      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-round2-tests.json && pnpm --filter @platform/oss-governance run typecheck && pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/launch-readiness run test\"",
-      "cwd": ".",
-      "dirty": false,
-      "duration_ms": 44174,
-      "exit_code": 0,
-      "git_head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
-      "id": "TR-000207",
-      "log": "evidence/TR-000207.log",
-      "recorded_at": "2026-12-03T09:55:38.207Z",
-      "result": "pass",
-      "started_at": "2026-12-03T09:54:53.972Z",
-      "suite": "unit",
-      "task": "FIX-M-J5-C",
-      "worktree": "."
-    },
-    "TR-000208": {
-      "cmd": "sh -c \"pnpm lint && pnpm gate:secrets && pnpm gate:license\"",
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-cross-review.md && for f in .eng/test-locks/locks-fix-m-i6*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm --filter @platform/growth-ops --filter @platform/core --filter @platform/crm-inquiries exec vitest run\"",
       "cwd": ".",
       "dirty": true,
-      "duration_ms": 4927,
+      "duration_ms": 13972,
       "exit_code": 0,
-      "git_head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
-      "id": "TR-000208",
-      "log": "evidence/TR-000208.log",
-      "recorded_at": "2026-12-03T09:55:43.396Z",
+      "git_head": "041f26fca02bf7cfe26424e66e9c77f0a317ec2a",
+      "id": "TR-000207",
+      "log": "evidence/TR-000207.log",
+      "recorded_at": "2026-12-03T09:50:33.867Z",
       "result": "pass",
-      "started_at": "2026-12-03T09:55:38.414Z",
-      "suite": "gates",
-      "task": "FIX-M-J5-C",
+      "started_at": "2026-12-03T09:50:19.835Z",
+      "suite": "xr-fix-m-i6-review",
+      "task": "XR-FIX-M-I6",
       "worktree": "."
     }
   }

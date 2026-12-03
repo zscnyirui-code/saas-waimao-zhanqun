@@ -25,7 +25,9 @@
     "migration_version": "0970_events_and_audit.sql",
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
-  "done_since_last": [],
+  "done_since_last": [
+    "XR-FIX-M-I6"
+  ],
   "env": {
     "arch": "arm64",
     "cpus": 8,
@@ -47,20 +49,12 @@
   },
   "git": {
     "available": true,
-    "base_head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "041f26fca02bf7cfe26424e66e9c77f0a317ec2a",
+    "branch": "claude/project-thread-0zpn2c",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000207.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000208.log",
-        "status": "A"
       },
       {
         "path": ".eng/state.json",
@@ -81,6 +75,14 @@
       {
         "path": "TASKS.md",
         "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000207.log",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-M-I6-cross-review.md",
+        "status": "??"
       }
     ],
     "commit_requested": true,
@@ -93,15 +95,25 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "ae0d84698834f17a3175cd32acec9953f0ac2d41",
+        "branch": "claude/project-thread-0zpn2c",
+        "head": "041f26fca02bf7cfe26424e66e9c77f0a317ec2a",
         "path": "/workspace/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "wip/fix-m-j5-e",
+        "head": "1395f08025f25a8ab6f1cc2124b037d455e93212",
+        "path": "/tmp/claude-0/wt-j5e"
+      },
+      {
+        "branch": "wip/fix-m-j5-f",
+        "head": "e17d7ea453b143a0528cd82a5aaf1cb65eb33a30",
+        "path": "/tmp/claude-0/wt-j5f"
       }
     ],
     "write_error": null
   },
   "id": "CP-000271",
-  "note": "FIX-M-J5-C 实现合入（任务因 FIX-M-J5 重开而等待依赖，证据已留）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -120,16 +132,16 @@
       "C3-PUCK",
       "FIX-ENG-18",
       "FIX-IMG-CVE",
-      "XR-FIX-M-J3"
+      "FIX-M-I6-E"
     ]
   },
-  "saved_at": "2026-12-03T09:55:44.115Z",
+  "saved_at": "2026-12-03T09:50:58.102Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "a667c50c6473a2324c6f2e24fdd703cffdd46eae24d644077d21a7a7f4085dc5",
+  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+  "sha256": "da3a7f7696c49dae8dcdd72436a1378094f353f5ff2e63dcf1b8c3b8de86251b",
   "task": null,
   "tasks": {
     "blocked": [
@@ -162,6 +174,11 @@
         "claimed_by": null,
         "id": "FIX-FRZ-07",
         "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6",
+        "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）"
       },
       {
         "claimed_by": null,
@@ -200,12 +217,12 @@
       }
     ],
     "counts": {
-      "blocked": 13,
+      "blocked": 14,
       "completed": 78,
-      "in_progress": 3,
+      "in_progress": 2,
       "passed": 17,
-      "pending": 63,
-      "ready": 26
+      "pending": 62,
+      "ready": 27
     },
     "in_progress": [
       {
@@ -217,11 +234,6 @@
         "claimed_by": "claude",
         "id": "FRZ-07",
         "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
-      },
-      {
-        "claimed_by": "claude-0zpn2c-w",
-        "id": "XR-FIX-M-I6",
-        "title": "交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审"
       }
     ],
     "interrupted": [],
@@ -235,7 +247,7 @@
       "C3-PUCK",
       "FIX-ENG-18",
       "FIX-IMG-CVE",
-      "XR-FIX-M-J3"
+      "FIX-M-I6-E"
     ]
   },
   "tests": {
@@ -267,16 +279,10 @@
     ],
     "last": [
       {
-        "id": "TR-000208",
-        "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
-      },
-      {
         "id": "TR-000207",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "xr-fix-m-i6-review",
+        "task": "XR-FIX-M-I6"
       },
       {
         "id": "TR-000206",
@@ -325,6 +331,12 @@
         "result": "pass",
         "suite": "xr-eng18-review",
         "task": "XR-ENG-18"
+      },
+      {
+        "id": "TR-000198",
+        "result": "pass",
+        "suite": "xr-frz09-review",
+        "task": "XR-FRZ-09"
       }
     ]
   },
