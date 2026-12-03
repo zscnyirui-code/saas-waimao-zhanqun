@@ -117,7 +117,7 @@
 
 | 项目 | 实测值 |
 |---|---|
-| 地址 / 系统 | 38.55.254.22，Ubuntu 24.04.5 LTS，x86_64 |
+| 地址 / 系统 | 公网地址不写入仓库文档（部署用仓库变量 `DEPLOY_HOST`），Ubuntu 24.04.5 LTS，x86_64 |
 | 资源 | 16 核，31 GB 内存，根分区可用 267 GB |
 | 账号 | 项目跑在不带 sudo 的 `agents` 用户下；仓库在 `/home/agents/saas-waimao-zhanqun` |
 | 防火墙 | ufw 开启，入站只放行 22/tcp |
@@ -136,4 +136,4 @@
   - 按 `infra/selfhosted/selfhosted-stack.json` 锁定的全部 **9 个官方 `@sha256` 镜像摘要**（`logto`、`litellm`、`lago`、`novu`、`chatwoot`、`trigger_dev`、`umami`、`langfuse`、`hyperswitch`）在云主机全部拉起健康就绪，并通过真实 HTTP API 逐一跑通“创建租户 A 与对照租户 B → 执行租户内业务动作并核验 → 按租户删除 A 并核验返回 `404`/`401` 且对照租户 B 仍返回 `200`”（实测报告见 `infra/selfhosted/verification-report.json`，复跑脚本见 `infra/selfhosted/verify-stack.sh` 与 `tools/accept/drill-selfhosted.mjs`）。验证完成后已停止临时验证容器释放内存（可用内存恢复至 30 GiB，镜像缓存保留）。
 - 还没做：手册第 8 步（GitHub Actions 自托管运行器，待需要时配置）。
 
-安全状态：所有者选择暂不配置 SSH 密钥登录，root 仍可用密码登录，22 端口对公网开放。这个 root 密码出现过在聊天记录里。建议尽快换密码，并按手册第 0、2 步改成只允许密钥登录。
+安全状态（2026-11-29 报告）：root 可用密码登录，22 端口对公网开放，且该 root 密码曾出现在聊天记录里。**应视为已泄露**：请所有者尽快更换 root 与 `agents` 的口令，按手册第 0、2 步改成只允许密钥登录（`PermitRootLogin no`、`PasswordAuthentication no`），并轮换服务器上的数据库口令与其他密钥。服务器地址、账号口令一律不写入仓库（2026-12-02 已从本节删除公网地址；历史提交和 `.eng/events.jsonl` 哈希链里仍有地址，无法改写）。

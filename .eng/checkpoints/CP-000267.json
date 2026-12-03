@@ -16,7 +16,9 @@
     "B-013",
     "B-014",
     "B-015",
-    "B-016"
+    "B-016",
+    "B-017",
+    "B-018"
   ],
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -24,7 +26,8 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-C"
+    "XR-ENG-18",
+    "XR-ENG-19"
   ],
   "env": {
     "arch": "arm64",
@@ -47,20 +50,12 @@
   },
   "git": {
     "available": true,
-    "base_head": "d62f5fbb9e32ab6c0064ec77bdcd9c5216926aa1",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "1b6351d667792deee82921adf599d202cd677c27",
+    "branch": "claude/project-thread-du7ewm-xr",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000196.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000197.log",
-        "status": "A"
       },
       {
         "path": ".eng/state.json",
@@ -71,33 +66,37 @@
         "status": "M"
       },
       {
-        "path": "PROGRESS.md",
+        "path": "HANDOVER.md",
         "status": "M"
       },
       {
-        "path": "TASKS.md",
-        "status": "M"
+        "path": ".eng/evidence/TR-000199.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000200.log",
+        "status": "??"
       }
     ],
     "commit_requested": true,
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000262",
+    "tag": "cp/CP-000267",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "d62f5fbb9e32ab6c0064ec77bdcd9c5216926aa1",
+        "branch": "claude/project-thread-du7ewm-xr",
+        "head": "1b6351d667792deee82921adf599d202cd677c27",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000262",
-  "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "id": "CP-000267",
+  "note": "XR-ENG-19（高2 中2）、XR-ENG-18（中1）交叉评审均要求修改；登记 FIX-ENG-19、FIX-ENG-18、B-018",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -107,25 +106,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
+      "FIX-ENG-19",
+      "FIX-FRZ-06-B",
+      "FIX-M-J5-F",
       "XR-ENG-05",
-      "XR-FIX-FRZ-06",
-      "XR-FIX-M-J5",
-      "XR-FRZ-09",
       "C1-BLK2",
       "C3-PUCK",
+      "FIX-ENG-18",
       "FIX-IMG-CVE",
-      "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-C1-VAR"
     ]
   },
-  "saved_at": "2026-12-03T09:20:18.315Z",
+  "saved_at": "2026-12-03T09:15:33.878Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "03e5aea15384403ae6ed0dd0b0e93cee57bae0445224533442e68063e378b97c",
+  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+  "sha256": "e552900e9171ae78d3e4d94ab8375922c712cf2ac792973c719d255348db5fa9",
   "task": null,
   "tasks": {
     "blocked": [
@@ -136,8 +135,28 @@
       },
       {
         "claimed_by": null,
+        "id": "ENG-18",
+        "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-19",
+        "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-FRZ-06",
+        "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
         "id": "FIX-FRZ-07",
         "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-J5",
+        "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）"
       },
       {
         "claimed_by": null,
@@ -171,12 +190,12 @@
       }
     ],
     "counts": {
-      "blocked": 8,
-      "completed": 69,
+      "blocked": 12,
+      "completed": 73,
       "in_progress": 1,
-      "passed": 21,
-      "pending": 61,
-      "ready": 28
+      "passed": 17,
+      "pending": 63,
+      "ready": 26
     },
     "in_progress": [
       {
@@ -187,14 +206,14 @@
     ],
     "interrupted": [],
     "next": [
+      "FIX-ENG-19",
+      "FIX-FRZ-06-B",
+      "FIX-M-J5-F",
       "XR-ENG-05",
-      "XR-FIX-FRZ-06",
-      "XR-FIX-M-J5",
-      "XR-FRZ-09",
       "C1-BLK2",
       "C3-PUCK",
+      "FIX-ENG-18",
       "FIX-IMG-CVE",
-      "FIX-M-J5-B",
       "FU-M-J4-BOOT",
       "XR-C1-VAR"
     ]
@@ -228,16 +247,34 @@
     ],
     "last": [
       {
+        "id": "TR-000200",
+        "result": "pass",
+        "suite": "xr-eng19-review",
+        "task": "XR-ENG-19"
+      },
+      {
+        "id": "TR-000199",
+        "result": "pass",
+        "suite": "xr-eng18-review",
+        "task": "XR-ENG-18"
+      },
+      {
+        "id": "TR-000198",
+        "result": "pass",
+        "suite": "xr-frz09-review",
+        "task": "XR-FRZ-09"
+      },
+      {
         "id": "TR-000197",
         "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
+        "suite": "xr-fix-m-j5-review",
+        "task": "XR-FIX-M-J5"
       },
       {
         "id": "TR-000196",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "xr-fix-frz06-review",
+        "task": "XR-FIX-FRZ-06"
       },
       {
         "id": "TR-000195",
@@ -268,24 +305,6 @@
         "result": "pass",
         "suite": "renderer",
         "task": "C1-VAR"
-      },
-      {
-        "id": "TR-000190",
-        "result": "pass",
-        "suite": "sitespec",
-        "task": "C1-VAR"
-      },
-      {
-        "id": "TR-000189",
-        "result": "pass",
-        "suite": "core-growth-storage",
-        "task": "FIX-M-I6-C"
-      },
-      {
-        "id": "TR-000188",
-        "result": "pass",
-        "suite": "accept",
-        "task": "FIX-FRZ-06-AMT"
       }
     ]
   },

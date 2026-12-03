@@ -16,6 +16,42 @@
       <p><strong>证据：</strong>TR-000196、TR-000197。<strong>未验证</strong>：只在 PGlite 上验证，未在真库验证（并发窗口需真库交错）；九个系统是 builtin/sandbox。余项见任务备注：对账单事务串行调外部、<code>asPlatform</code> 未拒绝系统员工编号、锁键换哈希需停 worker 发布、适配器自身超时未写进约定。交叉评审 XR-FIX-M-J5-C 待 codex 或 gemini。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-FRZ-09-A 验证码表与会话表设上限、渲染器 CLI 拒绝符号链接</h3>
+      <p><strong>为什么：</strong>FRZ-09 交叉评审的低级余项：适配器验证码挑战表从不回收、签发随表长变慢；后台会话表只增不减；CLI 越界检查不防符号链接。</p>
+      <p><strong>做了什么：</strong>规格 <code>docs/engineering/fu-frz-09-a-spec.md</code>。适配器加 <code>MAX_OTP_CHALLENGES</code>（10000）、按邮箱索引作废旧码、用掉或过期即删、满了淘汰最早；后台会话表记到期时间、登录前回收、<code>MAX_ADMIN_SESSIONS</code> 上限；CLI 写前 <code>lstat</code> 拒绝输出目录、其内各级目录与目标文件的符号链接（含悬空链接）。测试由非实现方先写并锁定（42 条）。</p>
+      <p><strong>证据：</strong>TR-000203（adapters 149、admin 109、renderer 55，全部锁定清单无差异）。<strong>余项</strong>（低）：适配器层会话表无上限、CLI 检查与写入之间的 TOCTOU。已登记 XR-FU-FRZ-09-A，待另一个会话评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-16（测试服务器自动部署）要求修改、C1-VAR（区块单独换样式）通过</h3>
+      <p><strong>为什么：</strong>部署链路与门禁共同决定“合并即上测试服”的安全边界；C1-VAR 是换样式与 AI 改样式的底座。</p>
+      <p><strong>做了什么：</strong>ENG-16 高级两条：初始化用 <code>sudo -n bash</code>，部署密钥等同服务器 root，且是仓库级 secret、未限定 main 的 Environment；合并进 main 的任何代码（含子包 postinstall、build 脚本）都会在服务器上以该用户执行。中级两条：测试服本机档位任意邮箱可登录；503 被当成部署成功。C1-VAR：只认区块声明的变体、格式校验挡住引号与空格、锁定区块不能改样式、渲染转义且先校验，无高中级。报告 <code>docs/engineering/reviews/ENG-16-cross-review.md</code>、<code>C1-VAR-cross-review.md</code>；修复任务 FIX-ENG-16，H2 并入 B-018；C1-VAR 标 completed。</p>
+      <p><strong>证据：</strong>TR-000201、TR-000202（sitespec 1524、renderer 44、editor-engine 21、guards 125）。<strong>未验证</strong>：没有连接服务器，sudoers 与仓库 Environment 设置未核实。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-19（PR 门禁领取即授权）与 ENG-18（跨分支领取锁）——均要求修改</h3>
+      <p><strong>为什么：</strong>会话“检查全绿即自合并”完全依赖这两项的门禁正确。</p>
+      <p><strong>做了什么：</strong>ENG-19 有两条高级：PR 的 head 做成交叉合并时策略只按一个 merge-base 算改动，看不到对受保护文件的回滚；<code>.npmrc</code>、<code>pnpm-workspace.yaml</code> 不受保护，可让 agents-ci 全量验收假绿，并在合并后的自动部署里以可免密 sudo 的部署用户执行代码。另有中级两条（子包测试脚本可跳过锁定测试；交叉评审独立性只比分支名、XR PR 可夹带代码）。ENG-18 核心互斥与失败即不领成立，中级一条：<code>claims.json</code> 损坏时会清空全部领取。报告 <code>docs/engineering/reviews/ENG-19-cross-review.md</code>、<code>ENG-18-cross-review.md</code>；修复任务 FIX-ENG-19、FIX-ENG-18（改 <code>tools/</code>，需所有者贴标签），新阻塞项 B-018。</p>
+      <p><strong>证据：</strong>TR-000200（锁定测试 87/87）、TR-000199（锁定测试 26/26）。<strong>未验证</strong>：只读评审，复现在本地仓库与本地 bare 远端，没有在真实 GitHub 上实施绕过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FRZ-09（应用骨架）——通过</h3>
+      <p><strong>为什么：</strong>FRZ-09 是下游 50 多个模块任务的前置，评审通过后才能标 completed。</p>
+      <p><strong>做了什么：</strong>在非实现分支复核后台本机登录（会话只存摘要、登出作废、同挑战 5 次作废、非本机档位失败关闭）、Cookie 与代理头、CSRF 与重定向、语言白名单、买家站点本机服务的头部处理、渲染器 CLI 越界检查，并看图核对 Figma 与浏览器的桌面、移动端截图。无高、中级发现；低级 6 条：验证码挑战表无上限、app 层计数可被挤掉（不可利用）、CLI 不防符号链接、页面显示 devCode（并入 B-017）、健康检查返回角色名、若干视觉差异。报告 <code>docs/engineering/reviews/FRZ-09-cross-review.md</code>，余项登记 FU-FRZ-09-A。</p>
+      <p><strong>证据：</strong>TR-000198（verify-review、两份锁定清单无差异、admin 98、www 13、ops 13、storefront-worker 76、renderer 37、i18n 19）。<strong>未验证</strong>：未在真库验证；评审方没有 Figma 访问，只核对仓库截图；测试服务器实机登录未验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J5（M-J5 租户编排修复）——要求修改</h3>
+      <p><strong>为什么：</strong>FIX-M-J5 要评审通过后 M-J5 才能回到 passed。</p>
+      <p><strong>做了什么：</strong>在非实现分支复核原报告：两条高危（删除复用开户 requestId、跨租户串用步骤）已修并实测被拒，删除逐系统复核与墓碑有效。新发现两条中级：停用后用新 requestId 开户会悄悄解除外部停用而映射仍显示停用；停用与进行中的开户交错时停用报告完成但有系统仍在用。另有低级 3 条。报告 <code>docs/engineering/reviews/FIX-M-J5-cross-review.md</code>；FIX-M-J5 退回阻塞，修复任务 FIX-M-J5-F。</p>
+      <p><strong>证据：</strong>TR-000197（verify-review、6 份锁定清单无差异、oss-governance 87/87）。<strong>未验证</strong>：PGlite，未在真库验证；只读评审，未重跑 <code>pnpm accept</code>。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-FRZ-06（适配器与收款链路修复）——要求修改</h3>
+      <p><strong>为什么：</strong>ENG-19 起交叉评审可由另一个 Claude 分支做；FIX-FRZ-06 要评审通过后 FRZ-06 才能回到 passed。</p>
+      <p><strong>做了什么：</strong>在非实现分支逐条复核原报告 R1–R8：8 条中级与清退 trim 已修，显式 production/staging 已失败关闭；但未设置 <code>APP_PROFILE</code> 时仍按 local 并退回公开签名种子，实测伪造回调与签名 URL 被接受（中）。另有低级 5 条（建单 requestId 不规范化、幂等缓存不核对参数、适配器层主机名不去尾点与端口、staging 接受公开种子、开户重放清停用）。报告 <code>docs/engineering/reviews/FIX-FRZ-06-cross-review.md</code>；FIX-FRZ-06 退回阻塞，修复任务 FIX-FRZ-06-B，默认档位登记 B-017 请所有者裁定。</p>
+      <p><strong>证据：</strong>TR-000196（verify-review、三份锁定清单无差异、adapters 129、orchestration 51、storefront-worker 76）。<strong>未验证</strong>：只读评审，未重跑 <code>pnpm accept</code>，未在真库验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-17 工位自驱 PR 策略检查（XR-ENG-17，APPROVED）</h3>
       <p><strong>为什么：</strong>ENG-19 起 Claude 会话之间可以互评，只要评审分支不是实现分支。</p>
       <p><strong>做了什么：</strong>在本地假 GitHub API 上，对 ENG-17 合入时的 <code>55bda0f</code> 与当前 main 各跑 14 个策略检查场景。ENG-17 合入时名单工位可不经所有者自动合并对 <code>.github/</code>、<code>tools/</code> 等受保护路径的改动（高，历史问题），当前 main 上已由 ENG-19 拦截。其余为文档与废弃代码的低级项，登记 <code>FU-ENG-17-DOCS</code>。报告见 <code>docs/engineering/reviews/ENG-17-cross-review.md</code>。</p>

@@ -1,0 +1,173 @@
+{
+  "ok": true,
+  "implementer": "claude.project-thread-yjd87e",
+  "reviewer": "claude.project-thread-du7ewm-xr",
+  "verdict": "CHANGES_REQUESTED",
+  "problems": []
+}
+TAP version 13
+# Subtest: 1 A 分支领取 T1 → eng-claims 登记；B 分支再领 T1 → 4 claimed_elsewhere，--steal 也不行，B 本地仍就绪
+ok 1 - 1 A 分支领取 T1 → eng-claims 登记；B 分支再领 T1 → 4 claimed_elsewhere，--steal 也不行，B 本地仍就绪
+  ---
+  duration_ms: 975.076092
+  type: 'test'
+  ...
+# Subtest: 1b 自己的领取只按工作分支判定：别的分支用同一 Agent 名也算别人的，改不了也撤不掉
+ok 2 - 1b 自己的领取只按工作分支判定：别的分支用同一 Agent 名也算别人的，改不了也撤不掉
+  ---
+  duration_ms: 903.922958
+  type: 'test'
+  ...
+# Subtest: 1c 游离 HEAD 时按 Agent 判定也只认没有分支的记录：有分支的同名 Agent 领取仍算别人的
+ok 3 - 1c 游离 HEAD 时按 Agent 判定也只认没有分支的记录：有分支的同名 Agent 领取仍算别人的
+  ---
+  duration_ms: 780.622952
+  type: 'test'
+  ...
+# Subtest: 2 同一分支重复领取是续期：claimed_at 不变、heartbeat_at 更新
+ok 4 - 2 同一分支重复领取是续期：claimed_at 不变、heartbeat_at 更新
+  ---
+  duration_ms: 817.526612
+  type: 'test'
+  ...
+# Subtest: 2b claims renew 把本分支未过期领取的心跳记为现在
+ok 5 - 2b claims renew 把本分支未过期领取的心跳记为现在
+  ---
+  duration_ms: 763.965561
+  type: 'test'
+  ...
+# Subtest: 2c checkpoint save 在本分支领取心跳超过 30 分钟时自动续期
+ok 6 - 2c checkpoint save 在本分支领取心跳超过 30 分钟时自动续期
+  ---
+  duration_ms: 830.680913
+  type: 'test'
+  ...
+# Subtest: 3 B 上 next 去掉 T1 并在 taken 里给出（via claim）；--local 不查远端；同分支不因自己的领取过滤
+ok 7 - 3 B 上 next 去掉 T1 并在 taken 里给出（via claim）；--local 不查远端；同分支不因自己的领取过滤
+  ---
+  duration_ms: 1057.698478
+  type: 'test'
+  ...
+# Subtest: 4 过期：超过 6 小时后 B 能领 T1，prev 记原领取者；恰好 6 小时还不算过期
+ok 8 - 4 过期：超过 6 小时后 B 能领 T1，prev 记原领取者；恰好 6 小时还不算过期
+  ---
+  duration_ms: 1012.80379
+  type: 'test'
+  ...
+# Subtest: 4b --claim-ttl 自定义领取有效期
+ok 9 - 4b --claim-ttl 自定义领取有效期
+  ---
+  duration_ms: 914.318093
+  type: 'test'
+  ...
+# Subtest: 4c --claim-ttl 0：领取立即过期（now - heartbeat_at > 0 即放弃），第 1 秒别的分支就能接手
+ok 10 - 4c --claim-ttl 0：领取立即过期（now - heartbeat_at > 0 即放弃），第 1 秒别的分支就能接手
+  ---
+  duration_ms: 752.231468
+  type: 'test'
+  ...
+# Subtest: 5 A task release T1 后 eng-claims 里 T1 消失，B 能领
+ok 11 - 5 A task release T1 后 eng-claims 里 T1 消失，B 能领
+  ---
+  duration_ms: 869.866407
+  type: 'test'
+  ...
+# Subtest: 6 本地认领失败（依赖未通过）时 eng-claims 不留领取
+ok 12 - 6 本地认领失败（依赖未通过）时 eng-claims 不留领取
+  ---
+  duration_ms: 954.464261
+  type: 'test'
+  ...
+# Subtest: 6b 本地认领失败（任务不是就绪：已 blocked）时 eng-claims 不留领取
+ok 13 - 6b 本地认领失败（任务不是就绪：已 blocked）时 eng-claims 不留领取
+  ---
+  duration_ms: 871.212411
+  type: 'test'
+  ...
+# Subtest: 6c 不存在的任务不应在 eng-claims 占位
+ok 14 - 6c 不存在的任务不应在 eng-claims 占位
+  ---
+  duration_ms: 546.654388
+  type: 'test'
+  ...
+# Subtest: 7 已开 PR 过滤：别的分支标题含 [T2] → next 去掉 T2（via pr）；本分支的 PR、XR-T2 不算
+ok 15 - 7 已开 PR 过滤：别的分支标题含 [T2] → next 去掉 T2（via pr）；本分支的 PR、XR-T2 不算
+  ---
+  duration_ms: 1010.362967
+  type: 'test'
+  ...
+# Subtest: 7b ENG_OPEN_PRS_FILE 读不到时只警告不报错，列表照常
+ok 16 - 7b ENG_OPEN_PRS_FILE 读不到时只警告不报错，列表照常
+  ---
+  duration_ms: 625.737059
+  type: 'test'
+  ...
+# Subtest: 7c 可接续列表（interrupted）同样按 PR 过滤
+ok 17 - 7c 可接续列表（interrupted）同样按 PR 过滤
+  ---
+  duration_ms: 854.675109
+  type: 'test'
+  ...
+# Subtest: 8 并发：两个工作区同时领同一任务，恰好一个成功（eng-claims 分支尚不存在 / 已存在两种情况）
+ok 18 - 8 并发：两个工作区同时领同一任务，恰好一个成功（eng-claims 分支尚不存在 / 已存在两种情况）
+  ---
+  duration_ms: 827.243218
+  type: 'test'
+  ...
+# Subtest: 9 远端不可达：task claim 退出码 1 claims_unreachable，本地不进行中；--no-remote-claim 可本地领取
+ok 19 - 9 远端不可达：task claim 退出码 1 claims_unreachable，本地不进行中；--no-remote-claim 可本地领取
+  ---
+  duration_ms: 634.786408
+  type: 'test'
+  ...
+# Subtest: 9d 远端钩子拒绝推送 → claims_unreachable（不是 claims_contended），本地不进入进行中
+ok 20 - 9d 远端钩子拒绝推送 → claims_unreachable（不是 claims_contended），本地不进入进行中
+  ---
+  duration_ms: 642.135685
+  type: 'test'
+  ...
+# Subtest: 9e checkpoint save 自动续期时远端不可达：检查点照常成功
+ok 21 - 9e checkpoint save 自动续期时远端不可达：检查点照常成功
+  ---
+  duration_ms: 724.63016
+  type: 'test'
+  ...
+# Subtest: 9b ENG_CLAIMS=off 时不碰远端：远端不可达也能领取，next 不带 taken/remote
+ok 22 - 9b ENG_CLAIMS=off 时不碰远端：远端不可达也能领取，next 不带 taken/remote
+  ---
+  duration_ms: 542.737036
+  type: 'test'
+  ...
+# Subtest: 9c ENG_CLAIMS=off 且远端可达：领取不在 eng-claims 登记
+ok 23 - 9c ENG_CLAIMS=off 且远端可达：领取不在 eng-claims 登记
+  ---
+  duration_ms: 573.350879
+  type: 'test'
+  ...
+# Subtest: 10 无 origin 的项目：next --json 只有 ready/resumable，claim 行为不变
+ok 24 - 10 无 origin 的项目：next --json 只有 ready/resumable，claim 行为不变
+  ---
+  duration_ms: 352.33321
+  type: 'test'
+  ...
+# Subtest: 11 claims list 列出有效领取（--all 含过期）；claims release 不能撤别的分支未过期的领取
+ok 25 - 11 claims list 列出有效领取（--all 含过期）；claims release 不能撤别的分支未过期的领取
+  ---
+  duration_ms: 1497.575324
+  type: 'test'
+  ...
+# Subtest: 12 领取不改动工作区：HEAD、当前分支、本地分支、索引与非 .eng 的工作区状态都不变
+ok 26 - 12 领取不改动工作区：HEAD、当前分支、本地分支、索引与非 .eng 的工作区状态都不变
+  ---
+  duration_ms: 1060.750633
+  type: 'test'
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21481.530718
