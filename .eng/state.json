@@ -3458,13 +3458,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000258": {
+      "commit_requested": true,
+      "id": "CP-000258",
+      "note": "FIX-M-I6-C 通过（TR-000182），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在含 ENG-19 的 main 上重放）",
+      "saved_at": "2026-12-03T08:03:06.168Z",
+      "seq": 3502,
+      "sha256": "02cfc18a1faa887fc8e72c90edc97ae76ebccee1ff34a68007844a07f36852b6",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 257,
-    "TR": 181
+    "CP": 258,
+    "TR": 182
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6243,7 +6255,7 @@
       }
     }
   },
-  "head": "f1792e21305fc6a6fcdfbd5f07a5b706fef857828b5506dd08606b4de1e18314",
+  "head": "30c8c1c4c93da76084973f713227ddea99ca1bcb5bea6c73732c3605a2c31d6c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21061,7 +21073,7 @@
     }
   },
   "schema": 1,
-  "seq": 3494,
+  "seq": 3502,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22122,20 +22134,31 @@
       "updated_at": "2026-12-03T04:44:33.787Z"
     },
     "FIX-M-I6-C": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T04:44:25.986Z",
       "deps": [
         "FIX-M-I6-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000182"
+      ],
       "fps": [],
       "id": "FIX-M-I6-C",
+      "in_progress_since": "2026-12-03T08:02:43.540Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "范围：PDF 压缩流主动动作检查（启发式，五轮安全预审，残余与已知误拦见 docs/engineering/fix-m-i6-c-spec.md A⁗.3–4，彻底方案 FU-M-I6-PDF-NORMALIZE）；growth-ops fetchPublicUrlPinned 固定 IP 出站请求（Node 22 本机 TLS 实测，未访问真实外网）。Webhook 默认 DNS 复核由 PR #34 处理。锁定测试 5 份清单（locks-fix-m-i6-c*），由非实现方编写。",
+          "ts": "2026-12-03T08:02:43.682Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:03:05.515Z",
       "priority": "P3",
-      "status": "ready",
+      "status": "passed",
       "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测",
-      "updated_at": "2026-12-03T04:44:33.787Z"
+      "updated_at": "2026-12-03T08:03:05.515Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 0,
@@ -22783,6 +22806,23 @@
       "status": "passed",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-02T22:56:48.470Z"
+    },
+    "FU-M-I6-PDF-NORMALIZE": {
+      "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:03:05.793Z",
+      "deps": [
+        "FIX-M-I6-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-I6-PDF-NORMALIZE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描",
+      "updated_at": "2026-12-03T08:03:05.793Z"
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",
@@ -26461,6 +26501,23 @@
       "title": "交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T04:44:33.787Z"
     },
+    "XR-FIX-M-I6-C": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-C-cross-review.md 并通过 collab.mjs verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:03:05.666Z",
+      "deps": [
+        "FIX-M-I6-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-C",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T08:03:05.666Z"
+    },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -29599,6 +29656,22 @@
       "started_at": "2026-12-03T08:00:04.204Z",
       "suite": "eng19-acceptance",
       "task": "ENG-19",
+      "worktree": "."
+    },
+    "TR-000182": {
+      "cmd": "bash -c \"pnpm --filter @platform/core --filter @platform/growth-ops --filter @platform/storage-and-media run typecheck && pnpm --filter @platform/core --filter @platform/growth-ops --filter @platform/storage-and-media run test && for f in .eng/test-locks/locks-fix-m-i6-c*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 12733,
+      "exit_code": 0,
+      "git_head": "23aba2e814e9dce31eb843157b82a40d92c0ada4",
+      "id": "TR-000182",
+      "log": "evidence/TR-000182.log",
+      "recorded_at": "2026-12-03T08:02:56.638Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:02:43.859Z",
+      "suite": "core-growth-storage",
+      "task": "FIX-M-I6-C",
       "worktree": "."
     }
   }
