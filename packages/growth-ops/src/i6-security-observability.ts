@@ -249,8 +249,32 @@ const SENSITIVE_KEY_FRAGMENTS = [
   'signingkey',
   'credential',
   'signature',
+  'customername',
+  'buyername',
+  'fullname',
+  'firstname',
+  'lastname',
+  'surname',
+  'contactperson',
+  'contactname',
+  'recipientname',
+  'receivername',
+  'address',
+  'idcard',
+  'nationalid',
+  'passport',
+  'iban',
+  'phone',
+  'mobile',
+  'cardnumber',
+  'cardno',
+  'cardnum',
+  'payoutaccount',
+  'bankaccount',
+  'accountnumber',
+  'passcode',
 ] as const
-const SENSITIVE_KEY_EXACT = new Set(['pwd', 'pass', 'sig', 'auth', 'jwt', 'sessionid', 'sid'])
+const SENSITIVE_KEY_EXACT = new Set(['pwd', 'pass', 'sig', 'auth', 'jwt', 'sessionid', 'sid', 'name', 'addr', 'cvv', 'cvc', 'otp', 'ssn', 'taxid'])
 
 const CRITICAL_24X7_ALERTS = new Set(['BUYER_SITE_MASS_OUTAGE', 'INQUIRY_LOSS', 'PAYMENT_WEBHOOK_BACKLOG', 'SUSPECTED_DATA_BREACH'])
 
@@ -389,6 +413,8 @@ function redactTextValue(input: string, budget?: RedactBudget): string {
     .replace(PREFIXED_SECRET_RE, '[REDACTED_SECRET]')
     .replace(KV_SECRET_RE, (_m, q1: string, name: string, q2: string, sep: string, q3: string) => `${q1}${name}${q2}${sep}${q3}[REDACTED_SECRET]`)
   const scrubbed = redactEmails(preEmailText)
+    .replace(IBAN_RE, (m: string) => (ibanValid(m) ? '[REDACTED_IBAN]' : m))
+    .replace(CN_ID_RE, (m: string) => (cnIdValid(m) ? '[REDACTED_ID]' : m))
     .replace(INTL_PHONE_RE, (m: string, offset: number, whole: string) => {
       // 只有不分组的纯数字才可能是单号；中间有空格、点、括号分组的照电话遮
       if (/^00\d+$/.test(m) && hasReferenceLabelBefore(whole, offset)) return m
@@ -403,6 +429,28 @@ function redactTextValue(input: string, budget?: RedactBudget): string {
     })
 
   return scrubbed.replace(SLOT_RESTORE_RE, (_, idxStr: string) => preservedUuids[Number(idxStr)] ?? '')
+}
+
+/** 18 位中国居民身份证号（校验位正确才算）与 IBAN（mod 97 通过才算）：自由文本里整段遮蔽 */
+const CN_ID_RE = /(?<![0-9A-Za-z])\d{17}[\dXx](?![0-9A-Za-z])/g
+const IBAN_RE = /(?<![0-9A-Za-z])[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?(?![0-9A-Za-z])/g
+
+function cnIdValid(id: string): boolean {
+  const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2]
+  let sum = 0
+  for (let i = 0; i < 17; i += 1) sum += (id.charCodeAt(i) - 48) * (weights[i] as number)
+  return '10X98765432'[sum % 11] === id[17]?.toUpperCase()
+}
+
+function ibanValid(raw: string): boolean {
+  const iban = raw.replace(/ /g, '')
+  if (iban.length < 15 || iban.length > 34) return false
+  let rem = 0
+  for (const ch of `${iban.slice(4)}${iban.slice(0, 4)}`) {
+    const v = /\d/.test(ch) ? ch : String(ch.charCodeAt(0) - 55)
+    for (const d of v) rem = (rem * 10 + (d.charCodeAt(0) - 48)) % 97
+  }
+  return rem === 1
 }
 
 const SLOT_OPEN = '\uE000'
@@ -667,6 +715,69 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
 const nodeInflate = (data: Uint8Array, maxOutputBytes: number): Uint8Array => inflateSync(data, { maxOutputLength: maxOutputBytes, finishFlush: zlibConstants.Z_SYNC_FLUSH })
 
 /** 创建 M-I6 可观测性、真库演练账本与安全防护基线服务 */
+/** emitStructuredLog 的上下文白名单：键名区分大小写，值须是枚举型短标记、有限数值或布尔值 */
+const LOG_CONTEXT_ALLOWED_KEYS = new Set(['channel', 'statusCode', 'durationMs', 'count', 'attempt', 'errorCode', 'retryable'])
+const LOG_TOKEN_RE = /^[A-Za-z0-9_.:-]{1,64}$/
+const LOG_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/
+const LOG_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const LOG_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
+const LOG_REDACTED = '[REDACTED]'
+const LOG_MAX_DEPTH = 8
+const LOG_MAX_NODES = 500
+
+function logToken(value: string): string {
+  return LOG_TOKEN_RE.test(value) ? redactTextValue(value) : LOG_REDACTED
+}
+
+/** 键名也可能是个人数据：只放行普通标识符形状且不含长数字串的键名，其余换成占位名 */
+function safeLogKey(key: string, index: number): string {
+  return LOG_KEY_RE.test(key) && !/\d{5,}/.test(key) && redactTextValue(key) === key ? key : `[key_${index}]`
+}
+
+function sanitizeLogValue(value: unknown, allowed: boolean, ancestors: Set<object>, budget: { nodes: number }, depth: number): unknown {
+  if (value === null || value === undefined) return value
+  if (typeof value === 'boolean') return allowed ? value : LOG_REDACTED
+  if (typeof value === 'number') return allowed && Number.isFinite(value) ? value : LOG_REDACTED
+  if (typeof value === 'string') return allowed ? logToken(value) : LOG_REDACTED
+  if (typeof value !== 'object') return LOG_REDACTED
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value.toISOString()
+  if (ancestors.has(value)) return '[CIRCULAR]'
+  if (depth >= LOG_MAX_DEPTH || budget.nodes <= 0) return TRUNCATED_MARK
+  budget.nodes -= 1
+  ancestors.add(value)
+  try {
+    if (Array.isArray(value)) {
+      const items = value.slice(0, 100).map((v) => sanitizeLogValue(v, allowed, ancestors, budget, depth + 1))
+      if (value.length > 100) items.push(TRUNCATED_MARK)
+      return items
+    }
+    if (value instanceof Error) {
+      return { name: logToken(value.name), message: LOG_REDACTED }
+    }
+    const out: Record<string, unknown> = {}
+    let index = 0
+    for (const k of Object.keys(value as Record<string, unknown>)) {
+      if (budget.nodes <= 0) {
+        out._truncated = TRUNCATED_MARK
+        break
+      }
+      budget.nodes -= 1
+      const safeKey = safeLogKey(k, index)
+      index += 1
+      const child = (value as Record<string, unknown>)[k]
+      Object.defineProperty(out, safeKey, {
+        value: sanitizeLogValue(child, LOG_CONTEXT_ALLOWED_KEYS.has(k), ancestors, budget, depth + 1),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      })
+    }
+    return out
+  } finally {
+    ancestors.delete(value)
+  }
+}
+
 export function createSecurityAndObservabilityService(opts: { db: Db }): SecurityAndObservabilityService {
   const { db } = opts
   const logs: StructuredLogEntry[] = []
@@ -681,15 +792,18 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     },
 
     emitStructuredLog(input) {
-      const sanitized = (redactRecursive(input.context ?? {}, new Set<object>(), newBudget()) ?? {}) as Record<string, unknown>
+      if (input.tenantId !== null && !(typeof input.tenantId === 'string' && LOG_UUID_RE.test(input.tenantId))) {
+        throw new AppError('invalid_input', 'tenantId must be a UUID or null')
+      }
+      const sanitized = (sanitizeLogValue(input.context ?? {}, false, new Set<object>(), { nodes: LOG_MAX_NODES }, 0) ?? {}) as Record<string, unknown>
       const entry: StructuredLogEntry = {
         id: randomUUID(),
         timestampIso: new Date().toISOString(),
         level: input.level,
         tenantId: input.tenantId,
-        requestId: input.requestId,
-        traceId: input.traceId,
-        event: redactTextValue(String(input.event ?? '')),
+        requestId: LOG_ID_RE.test(String(input.requestId)) ? input.requestId : '[INVALID_ID]',
+        traceId: LOG_ID_RE.test(String(input.traceId)) ? input.traceId : '[INVALID_ID]',
+        event: logToken(String(input.event ?? '')),
         sanitizedContext: sanitized,
       }
       logs.push(entry)
