@@ -230,6 +230,16 @@
       "claimed_at": "2026-12-03T09:03:05.532Z",
       "heartbeat_at": "2026-12-03T09:03:05.532Z",
       "ttl_sec": 21600
+    },
+    "XR-FIX-M-I6-CI": {
+      "task": "XR-FIX-M-I6-CI",
+      "agent": "gemini-xr-wave1",
+      "branch": "agent/gemini-xr-wave1-1203",
+      "session": "nosession",
+      "actor": "gemini",
+      "claimed_at": "2026-12-03T09:03:12.608Z",
+      "heartbeat_at": "2026-12-03T09:03:12.608Z",
+      "ttl_sec": 21600
     }
   }
 }
