@@ -1308,8 +1308,8 @@
       "FAILED": "Failed"
     },
     "autonomyAction": {
-      "social.post": "Social auto-posting",
-      "social.post_tiktok": "TikTok posting"
+      "social_post": "Social auto-posting",
+      "social_post_tiktok": "TikTok posting"
     },
     "cancelReasons": {
       "MERCHANT": "Cancelled by merchant",
@@ -1361,7 +1361,7 @@
     },
     "pauseScope": {
       "ALL": "All automation",
-      "social.post": "Social posting"
+      "social_post": "Social posting"
     },
     "planStatus": {
       "GENERATING": "Generating",

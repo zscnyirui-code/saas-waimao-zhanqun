@@ -1308,8 +1308,8 @@
       "FAILED": "失败"
     },
     "autonomyAction": {
-      "social.post": "社媒自动发布",
-      "social.post_tiktok": "TikTok 发布"
+      "social_post": "社媒自动发布",
+      "social_post_tiktok": "TikTok 发布"
     },
     "cancelReasons": {
       "MERCHANT": "商户取消",
@@ -1361,7 +1361,7 @@
     },
     "pauseScope": {
       "ALL": "全部自动化",
-      "social.post": "社媒发布"
+      "social_post": "社媒发布"
     },
     "planStatus": {
       "GENERATING": "生成中",
