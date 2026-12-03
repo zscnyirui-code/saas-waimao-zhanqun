@@ -34,9 +34,9 @@
       "task": "FU-M-J4-BOOT"
     },
     "claude-0zpn2c-v": {
-      "boot": "29938172",
+      "boot": "29938611",
       "files": [],
-      "heartbeat_at": "2026-12-03T09:33:44.414Z",
+      "heartbeat_at": "2026-12-03T16:54:14.352Z",
       "id": "claude-0zpn2c-v",
       "registered_at": "2026-12-03T09:33:44.414Z",
       "role": "lead",
@@ -3740,13 +3740,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000277": {
+      "commit_requested": true,
+      "id": "CP-000277",
+      "note": "FIX-M-J5-E 通过（TR-000221），登记 XR-FIX-M-J5-E",
+      "saved_at": "2026-12-03T16:56:09.078Z",
+      "seq": 3763,
+      "sha256": "e267d4fca98d31e6adf6cf4dd45677f12f190c968687d40e0eec061b155a3559",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 277,
+    "TR": 221
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "2c95066f5747ec8296d4aba85f76369dc6d2ff3752672183d99af7f0fabb51e2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3763,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23256,27 +23268,35 @@
     "FIX-M-J5-E": {
       "accept": "selfhosted-stack.json 每个系统记录上游发布页 URL 与发布时间（可核对来源，不手填天数）；registerComponentDecision 采用时要求发布时间与来源 URL，锁定时间取数据库 now()、忽略调用方传入；闸门按数据库时间判定；独立测试先写并锁定",
       "attempts": 1,
-      "claimed_by": "claude-0zpn2c-v",
       "created_at": "2026-12-03T09:33:36.308Z",
       "deps": [
         "FIX-M-J5-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000221"
+      ],
       "fps": [],
       "id": "FIX-M-J5-E",
       "in_progress_since": "2026-12-03T09:33:46.695Z",
       "kind": "fix",
+      "last_claimed_by": "claude-0zpn2c-v",
       "notes": [
         {
           "actor": "claude",
           "text": "2026-12-03 查证：本会话只能访问本仓库，GitHub API 读上游仓库被拒。经公开 API 核实到 2 个：chatwoot v3.15.0 发布于 2024-11-19T10:31:09Z（https://github.com/chatwoot/chatwoot/releases/tag/v3.15.0）；langfuse v2.90.0 发布于 2024-11-15T10:27:37Z（https://github.com/langfuse/langfuse/releases/tag/v2.90.0）。其余 7 个（logto 1.22.0、litellm 1.55.0、lago 1.18.0、novu 2.1.0 无此 release、trigger.dev 3.3.0、umami 2.15.0、hyperswitch 1.110.0）未查到。另需核对 selfhosted-stack.json 里的镜像摘要确实对应这些版本（FRZ-07 云主机拉取时可读镜像标签）。",
           "ts": "2026-12-03T09:33:36.489Z"
+        },
+        {
+          "actor": "claude",
+          "text": "证据 TR-000221（oss-governance、db、adapters 测试；类型检查、lint、密钥扫描与全部锁定清单核对在同一提交上另跑通过）。infra/selfhosted/selfhosted-stack.json 为 9 个系统记录上游发布页 upstreamReleaseUrl 与发布时间 upstreamReleasedAt（GitHub release、ghcr 配置创建时间、Docker Hub 推送时间、PyPI、npm 核对），去掉手填 releaseAgeDays；registerComponentDecision 采用时要求白名单内发布页与带时区发布时间，pinned_at 取数据库 now()，同版本换摘要重新锁定并审计；闸门按数据库时间判 14 天；迁移 0975 加列。非实现方锁定测试 fix-m-j5-e*.test.ts，安全预审中级以上已修。旧锁定测试 oss-governance.test.ts 与 locks-oss-governance-tests.json 由测试作者按新契约修改，PR 需所有者贴 agents:manual。实现分支 claude/project-thread-0zpn2c-j5e（所有者 2026-12-03 批准用第二个分支）。未在真库验证（PGlite）。",
+          "ts": "2026-12-03T16:56:08.356Z"
         }
       ],
+      "passed_at": "2026-12-03T16:56:08.602Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）",
-      "updated_at": "2026-12-03T09:33:46.695Z"
+      "updated_at": "2026-12-03T16:56:08.602Z"
     },
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
@@ -27888,6 +27908,22 @@
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-03T09:33:40.717Z"
     },
+    "XR-FIX-M-J5-E": {
+      "attempts": 0,
+      "created_at": "2026-12-03T16:56:08.745Z",
+      "deps": [
+        "FIX-M-J5-E"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-E",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J5-E 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（实现分支 claude/project-thread-0zpn2c-j5e → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-03T16:56:08.745Z"
+    },
     "XR-FIX-M-J5-F": {
       "attempts": 0,
       "created_at": "2026-12-03T10:32:39.996Z",
@@ -31638,6 +31674,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000221": {
+      "cmd": "pnpm --filter @platform/oss-governance --filter @platform/db --filter @platform/adapters run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 88391,
+      "exit_code": 0,
+      "git_head": "e2c4b728dfbf84205c97424e7fcc83ab79379521",
+      "id": "TR-000221",
+      "log": "evidence/TR-000221.log",
+      "recorded_at": "2026-12-03T16:55:43.927Z",
+      "result": "pass",
+      "started_at": "2026-12-03T16:54:15.496Z",
+      "suite": "fix-m-j5-e",
+      "task": "FIX-M-J5-E",
       "worktree": "."
     }
   }
