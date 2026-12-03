@@ -6319,7 +6319,7 @@
       }
     }
   },
-  "head": "4ab3f0cd1c21ee96e5cb7c60cb4ba0b00720880b8bf275da21e8f271b05e2694",
+  "head": "d09213dfc6bb2147bac8358f78147f1b94a2b3f088bac37731542e294ff62709",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21137,7 +21137,7 @@
     }
   },
   "schema": 1,
-  "seq": 3571,
+  "seq": 3573,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22495,11 +22495,17 @@
       "id": "FIX-M-I6-DNS-B",
       "in_progress_since": "2026-12-03T09:22:21.691Z",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现完成：解析器 timeout/tries 与 setServers 失败不缓存、dispatch 整体 deadline 与 AbortSignal、每租户上限 20、deniedCidrs（含 IPv4 段拦 ::ffff/NAT64/6to4 嵌入写法）、发送器契约注释。测试由 test-author 写并锁定两批；security-reviewer 中级 C1 已修，低级余项登记 FU-M-I6-DNS-B-GROWTH。锁定用例 core '/52 按位比较' 断言本身算错（2a00:1450:4000::/52 不含 2a00:1450:4fff::1，审查独立确认），待所有者决定是否由测试作者修正重锁；未修正前不标 passed。",
+          "ts": "2026-12-03T09:36:39.161Z"
+        }
+      ],
       "priority": "P3",
       "status": "in_progress",
       "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
-      "updated_at": "2026-12-03T09:22:21.691Z"
+      "updated_at": "2026-12-03T09:36:39.161Z"
     },
     "FIX-M-J3": {
       "attempts": 1,
@@ -23148,6 +23154,22 @@
       "status": "ready",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
       "updated_at": "2026-12-03T08:53:09.876Z"
+    },
+    "FU-M-I6-DNS-B-GROWTH": {
+      "attempts": 0,
+      "created_at": "2026-12-03T09:36:39.019Z",
+      "deps": [
+        "FIX-M-I6-DNS-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-I6-DNS-B-GROWTH",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P3",
+      "status": "pending",
+      "title": "growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook",
+      "updated_at": "2026-12-03T09:36:39.019Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
