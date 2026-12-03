@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "C3-PUCK-C"
+    "C3-PUCK-B"
   ],
   "env": {
     "arch": "arm64",
@@ -49,28 +49,28 @@
   },
   "git": {
     "available": true,
-    "base_head": "76e3df6ec3a151bd00e18b4d50c2d6cbe04e167e",
-    "branch": "claude/project-thread-du7ewm-d",
+    "base_head": "8d3c4e68efa15637d4c14df966447114ad4bda44",
+    "branch": "claude/project-thread-du7ewm-c",
     "changed_files": [],
     "commit_requested": true,
     "dirty": false,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000280",
+    "tag": "cp/CP-000285",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-d",
-        "head": "76e3df6ec3a151bd00e18b4d50c2d6cbe04e167e",
+        "branch": "claude/project-thread-du7ewm-c",
+        "head": "8d3c4e68efa15637d4c14df966447114ad4bda44",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000280",
-  "note": "C3-PUCK-C 通过（合并上游后重放）",
+  "id": "CP-000285",
+  "note": "C3-PUCK-B 通过（合并上游后重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -82,22 +82,22 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
+      "FIX-M-J3-B",
       "XR-ENG-05",
-      "XR-FIX-FRZ-09",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
+      "C3-PUCK-C",
       "DSN-AUTO",
-      "FIX-ENG-18",
-      "FIX-IMG-CVE"
+      "FIX-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T10:57:11.993Z",
+  "saved_at": "2026-12-03T11:14:09.471Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
   "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "cc9925d51eb5af0b6b9970b614b40f755d5bd6e04315ae41a9fb769b6eb56902",
+  "sha256": "be36c1c74bba2041736f6fb46a9db42ed238077a1a7d06afc7a8d838fae37798",
   "task": null,
   "tasks": {
     "blocked": [
@@ -138,6 +138,11 @@
       },
       {
         "claimed_by": null,
+        "id": "FIX-M-J3",
+        "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
         "id": "FIX-M-J5",
         "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）"
       },
@@ -173,12 +178,12 @@
       }
     ],
     "counts": {
-      "blocked": 14,
-      "completed": 81,
+      "blocked": 15,
+      "completed": 84,
       "in_progress": 2,
-      "passed": 22,
+      "passed": 19,
       "pending": 63,
-      "ready": 36
+      "ready": 33
     },
     "in_progress": [
       {
@@ -197,13 +202,13 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
+      "FIX-M-J3-B",
       "XR-ENG-05",
-      "XR-FIX-FRZ-09",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
+      "C3-PUCK-C",
       "DSN-AUTO",
-      "FIX-ENG-18",
-      "FIX-IMG-CVE"
+      "FIX-ENG-18"
     ]
   },
   "tests": {
@@ -247,22 +252,28 @@
     ],
     "last": [
       {
-        "id": "TR-000219",
-        "result": "pass",
-        "suite": "c3-puck-c",
-        "task": "C3-PUCK-C"
-      },
-      {
-        "id": "TR-000218",
+        "id": "TR-000220",
         "result": "pass",
         "suite": "c3-puck-b",
         "task": "C3-PUCK-B"
       },
       {
-        "id": "TR-000217",
+        "id": "TR-000219",
         "result": "pass",
         "suite": "c3-puck",
         "task": "C3-PUCK"
+      },
+      {
+        "id": "TR-000218",
+        "result": "pass",
+        "suite": "xr-fix-m-j3-review",
+        "task": "XR-FIX-M-J3"
+      },
+      {
+        "id": "TR-000217",
+        "result": "pass",
+        "suite": "xr-fix-frz-09-review",
+        "task": "XR-FIX-FRZ-09"
       },
       {
         "id": "TR-000216",
@@ -298,12 +309,6 @@
         "id": "TR-000211",
         "result": "pass",
         "suite": "admin-typecheck",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000210",
-        "result": "pass",
-        "suite": "admin",
         "task": "FIX-FRZ-09"
       }
     ]
