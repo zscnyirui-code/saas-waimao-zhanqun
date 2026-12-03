@@ -6405,7 +6405,7 @@
       }
     }
   },
-  "head": "697086b8f63e26c9b5ea0138c27b9de8da1ae0f2c7dca1a0159aa3347e69a7df",
+  "head": "78fe0ab2824babb73d7ad56af46e6dba80e59467c358f1d5c28d53c415d53eae",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21223,7 +21223,7 @@
     }
   },
   "schema": 1,
-  "seq": 3650,
+  "seq": 3653,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -21315,7 +21315,8 @@
     },
     "C3-PUCK-B": {
       "accept": "见 docs/engineering/c3-puck-spec.md 开头列出的不在第一刀的范围",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T10:05:13.566Z",
       "deps": [
         "C3-PUCK"
@@ -21323,12 +21324,36 @@
       "evidence": [],
       "fps": [],
       "id": "C3-PUCK-B",
+      "in_progress_since": "2026-12-03T10:06:06.616Z",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "范围收窄：本任务只做页面草稿入库（按会话租户读写 page.draft_data，draft_version 乐观并发，冲突提示不覆盖）与事实绑定从账本取；整站样式、AI 一句话、Puck 界面本地化移到 C3-PUCK-C。",
+          "ts": "2026-12-03T10:06:06.883Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:06:06.883Z"
+    },
+    "C3-PUCK-C": {
+      "accept": "主题变量改动实时反映在画布与预览；AI 修改只输出受约束补丁、预览后应用、可撤销、成本计到租户；zh-CN 下 Puck 界面无英文残留",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:06.751Z",
+      "deps": [
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PUCK-C",
       "kind": "feature",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
-      "title": "编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:05:13.566Z"
+      "status": "pending",
+      "title": "编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:06:06.751Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
