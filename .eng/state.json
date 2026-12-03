@@ -6681,7 +6681,7 @@
       }
     }
   },
-  "head": "227169000f9d8c36a08f6d895e95f1ca06ac6b08c196862c5bc375dbbe14679a",
+  "head": "a84667f90c74b0df9b32ee20e7ef39f5c908690fa90f1ebb3d70fed87c81665c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21499,7 +21499,7 @@
     }
   },
   "schema": 1,
-  "seq": 3847,
+  "seq": 3848,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 0,
@@ -22912,6 +22912,21 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "FIX-B4-PRICE-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:03:51.684Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-B4-PRICE-RLS",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "price_tier 与 product_revision 按角色收紧 RLS：成本价、底价与版本快照只给 product.manage 写权限（ADM-PROD 安全预审 F2，改迁移并补测试）",
+      "updated_at": "2026-12-03T20:03:51.684Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 0,

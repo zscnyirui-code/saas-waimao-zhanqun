@@ -20,10 +20,10 @@
 2. `getProduct(db, session, id)` → 详情或 `null`（非 uuid 抛 `invalid_input`）。
    - `{ id, nameZh, modelNo, sku, slug, status, priceDisplay, category, createdAt, updatedAt, variants, prices, copies, facts, completeness, revisions, assetCounts, usage, caps }`。
    - `variants`：`{ id, modelNo, sku, optionValues (对象，值为字符串), sortOrder }[]`，按 `sort_order`、`model_no`。
-   - `prices`：`{ id, variantId, kind, currency, minQty, priceMinor, priceMaxMinor, public }[]`；`public` 为挂了事实、事实 `CONFIRMED` 且（没有有效期或有效期不早于今天）。排序：kind（TIER、RANGE、COST、FLOOR）、币种、`min_qty`。
+   - `prices`：`{ id, variantId, kind, currency, minQty, priceMinor, priceMaxMinor, public }[]`；`public` 为挂了事实、事实 `CONFIRMED` 且（没有有效期或有效期晚于今天，到期当天起失效，R-001）。排序：kind（TIER、RANGE、COST、FLOOR）、币种、`min_qty`。
    - `copies`：`{ locale, title, description, sellingPoints, applications, authorType, updatedAt }[]`，按语言。
    - `facts`：主体是本产品（`subject_type='PRODUCT'`）且状态为 `DRAFT`、`CONFIRMED`、`EXPIRED` 的事实 `{ id, attributeKey, value, unit, status, validUntil (YYYY-MM-DD|null) }[]`，按 `attribute_key`。
-   - `completeness`：`{ score, items: { key, ok }[] }`。项目：`basic`（中文名与型号都有）、`category`（有分类）、`main_image`（有 `MAIN` 角色的产品图）、`copy_en`（有英文文案）、`price_or_inquiry`（有 TIER 或 RANGE，或价格展示设为 `INQUIRY`），再加行业包里该分类每个必填属性 `attr:<key>`（有一条 `CONFIRMED` 且未过期的事实）。分类没有对应行业包品类时只取通用层与品类族层（GLOBAL、FAMILY）的必填属性；租户的行业包在注册表里找不到时不加属性项。`score = round(通过数 / 总数 × 100)`。
+   - `completeness`：`{ score, items: { key, ok }[] }`。项目：`basic`（中文名与型号都有）、`category`（有分类）、`main_image`（有 `MAIN` 角色的产品图）、`copy_en`（有英文文案）、`price_or_inquiry`（有 TIER 或 RANGE，或价格展示设为 `INQUIRY`），再加行业包里该分类每个必填属性 `attr:<key>`（有一条 `CONFIRMED` 且未过期的事实，有效期晚于今天）。分类没有对应行业包品类时只取通用层与品类族层（GLOBAL、FAMILY）的必填属性；租户的行业包在注册表里找不到时不加属性项。`score = round(通过数 / 总数 × 100)`。
    - `revisions`：最近 20 个 `{ revision, authorType, authorId, changeNote, createdAt, snapshot? }`，倒序；`snapshot` 只给写权限的人。
    - `assetCounts`：各角色的数量（`MAIN`、`GALLERY`……），没有的不列。
    - `usage`：`{ quoteLines }`，引用本产品的报价行数。
@@ -49,3 +49,16 @@
 
 - 由非实现方编写并锁定，新文件 `apps/admin/tests/adm-prod-products.test.ts`，用 `@platform/db/testing` 的 `createTestDb`。覆盖 A 节全部条目，含跨租户、角色（财务无权、业务与只读只读且看不到成本与底价和快照）、完整度计算与上架门槛、slug 生成与冲突、变体与价格规则、文案语言校验、版本递增、删除限制。
 - 只在 PGlite 上跑，未在真实 PostgreSQL 上验证。
+
+## C. 安全预审结果（只读子代理，PGlite 实测）
+
+- 已修：
+  - F1【低】版本说明里写了成本价、底价的类型与币种，只读角色看得到。现在统一写成“internal price changed”。
+  - F3【中低】到期当天的事实仍算有效（可借此上架、把价格标成公开），与 R-001、core 的 `isFactUsable` 不一致。改成有效期晚于今天（UTC）。
+  - F4【低】超大页码触发未映射的数据库错误。现在报 `invalid_input`。
+  - P2【很低】刷新缓存时用表单里的产品号拼路径。不是 uuid 就不拼。
+- 待办：
+  - F2【中，纵深防御】`price_tier`、`product_revision` 的 RLS 只按租户、不按角色，成本价、底价和快照的“只给写权限”只靠应用层。需改迁移，已登记 FIX-B4-PRICE-RLS。
+  - “今天”目前按 UTC 取，R-059 要求按租户时区。等租户时区字段统一后再改。
+  - P1【低】AppError.message 带数据库原文，目前不外泄。
+- F1、F3、F4 的回归测试需由非实现方补写（锁定测试不改）。

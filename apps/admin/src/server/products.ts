@@ -17,6 +17,8 @@ export const ACTIVATE_THRESHOLD = 80
 const SLUG_RE = /^[a-z0-9-]+$/
 const KEY_RE = /^[a-z][a-z0-9_]{1,63}$/
 const CURRENCY_RE = /^[A-Z]{3}$/
+// 成本价、底价：内部数据，版本说明里也不写类型和币种（安全预审 F1）
+const INTERNAL: readonly string[] = ['COST', 'FLOOR']
 
 interface Scope {
   member: CurrentMember
@@ -256,7 +258,7 @@ async function completenessOf(tx: Tx, tenantId: string, productIds: string[]): P
             EXISTS (SELECT 1 FROM price_tier t WHERE t.tenant_id = p.tenant_id AND t.product_id = p.id AND t.kind IN ('TIER','RANGE')) AS has_price,
             (SELECT array_agg(DISTINCT f.attribute_key) FROM fact f
               WHERE f.tenant_id = p.tenant_id AND f.subject_type = 'PRODUCT' AND f.subject_id = p.id AND f.status = 'CONFIRMED'
-                AND (f.valid_until IS NULL OR f.valid_until >= (now() AT TIME ZONE 'UTC')::date)) AS confirmed
+                AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)) AS confirmed
        FROM product p LEFT JOIN product_category c ON c.tenant_id = p.tenant_id AND c.id = p.category_id
       WHERE p.tenant_id = $1::uuid AND p.id = ANY($2::uuid[])`,
     [tenantId, productIds],
@@ -321,6 +323,7 @@ export async function listProducts(
   const pageSize = filter.pageSize ?? 20
   if (!Number.isInteger(page) || page < 1) throw new AppError('invalid_input', 'page must be >= 1')
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new AppError('invalid_input', 'pageSize must be 1..100')
+  if ((page - 1) * pageSize > 2_147_483_647) throw new AppError('invalid_input', 'page is too large')
 
   return asMember(db, session, async (tx) => {
     await scopeOf(tx, session, 'read')
@@ -464,7 +467,7 @@ export async function getProduct(db: Db, session: AdminSessionLike, id: string):
     const prices = await tx.query<Record<string, unknown>>(
       `SELECT pt.id, pt.variant_id, pt.kind, pt.currency, pt.min_qty, pt.price_minor, pt.price_max_minor,
               (pt.fact_id IS NOT NULL AND EXISTS (SELECT 1 FROM fact f WHERE f.tenant_id = pt.tenant_id AND f.id = pt.fact_id AND f.status = 'CONFIRMED'
-                 AND (f.valid_until IS NULL OR f.valid_until >= (now() AT TIME ZONE 'UTC')::date))) AS is_public
+                 AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date))) AS is_public
          FROM price_tier pt WHERE pt.tenant_id = $1::uuid AND pt.product_id = $2::uuid AND ($3::boolean OR pt.kind IN ('TIER','RANGE'))
         ORDER BY array_position(ARRAY['TIER','RANGE','COST','FLOOR'], pt.kind), pt.currency, pt.min_qty NULLS FIRST, pt.id`,
       [t, productId, scope.write],
@@ -761,7 +764,7 @@ export async function addPrice(
       )
       return r.rows[0]?.id as string
     })
-    await writeRevision(tx, session, pid, `price added: ${kind} ${input.currency}`)
+    await writeRevision(tx, session, pid, INTERNAL.includes(kind) ? 'internal price changed' : `price added: ${kind} ${input.currency}`)
     return id
   })
 }
@@ -778,7 +781,7 @@ export async function removePrice(db: Db, session: AdminSessionLike, priceId: st
     if (!row) throw new AppError('not_found', 'price not found')
     await visibleProduct(tx, session.tenantId, row.product_id)
     await guard(() => tx.query(`DELETE FROM price_tier WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, id]))
-    await writeRevision(tx, session, row.product_id, `price removed: ${row.kind}`)
+    await writeRevision(tx, session, row.product_id, INTERNAL.includes(row.kind) ? 'internal price changed' : `price removed: ${row.kind}`)
   })
 }
 

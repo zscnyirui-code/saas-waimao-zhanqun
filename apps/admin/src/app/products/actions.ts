@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { parseMoney } from '@/app/customers/shared'
 import { getDb } from '@/server/db'
+import { UUID_RE } from '@/server/member'
 import {
   addPrice,
   addVariant,
@@ -46,7 +47,8 @@ async function run(id: string, fn: () => Promise<unknown>): Promise<ProductFormS
     return fail(e)
   }
   revalidatePath('/products')
-  revalidatePath(`/products/${id}`)
+  // 表单里的产品号只用来刷新缓存，不是 uuid 就不拼路径（安全预审 P2）
+  if (UUID_RE.test(id)) revalidatePath(`/products/${id}`)
   return { ok: true, at: Date.now() }
 }
 
