@@ -4,6 +4,7 @@ import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
 import { AppError, assertCan, assertResolvedIpsPublic, assertStaticallyPublicUrl, SYSTEM_ACTOR, type TenantContext } from '@platform/core'
 import type { CustomerTierTag, EnrichedCompanyAccountView, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
+import { createDefaultWebhookHostResolver } from './default-webhook-host-resolver.ts'
 import { extractEmailDomain, inferCompanyDomain } from './spam-and-intake.ts'
 import { actorFromContext, type CrmInquiriesStore, cloneInquiry, type MutableContact, type MutableInquiry, requireNonEmptyString } from './store.ts'
 import type { CrmInquiriesService, InquiryRecord } from './types.ts'
@@ -298,6 +299,8 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     }
   }
 
+  let defaultResolver: ((hostname: string) => Promise<readonly string[]>) | undefined
+
   type DeliveryTarget =
     | { readonly ok: true; readonly href: string; readonly pinnedIps: readonly string[] }
     | { readonly ok: false; readonly host: string; readonly reason: string }
@@ -317,11 +320,10 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       if (checked.literalIp) {
         return { ok: true, href, pinnedIps: [checked.host.replace(/^\[|\]$/g, '')] }
       }
-      if (!deps.resolveWebhookHostIps) {
-        // 未注入解析器：只做静态检查，不带固定 IP；发送器必须自行解析并复核（生产装配必须注入解析器）
-        return { ok: true, href, pinnedIps: [] }
-      }
-      const ips = [...(await deps.resolveWebhookHostIps(checked.host))]
+      // 未注入解析器时用默认解析器（独立 Resolver，8.8.8.8）；解析失败或为空一律拒绝，永远不把空 pinnedIps 交给发送器
+      defaultResolver ??= createDefaultWebhookHostResolver()
+      const resolveHost = deps.resolveWebhookHostIps ?? defaultResolver
+      const ips = [...(await resolveHost(checked.host))]
       assertResolvedIpsPublic(checked.host, ips)
       return { ok: true, href, pinnedIps: ips }
     } catch (err) {

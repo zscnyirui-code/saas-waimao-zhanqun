@@ -6,6 +6,7 @@ import { createCrmInquiriesStore, registerCrmServiceStore } from './store.ts'
 import { createStorefrontChatHandlers } from './storefront-chat.ts'
 import type { CrmInquiriesDeps, CrmInquiriesService } from './types.ts'
 
+export * from './default-webhook-host-resolver.ts'
 export * from './notifications-and-crm-pro.ts'
 export * from './types.ts'
 
