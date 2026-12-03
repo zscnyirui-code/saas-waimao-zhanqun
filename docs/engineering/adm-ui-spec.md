@@ -5,7 +5,7 @@
 
 ## A. 依赖与基础
 
-1. A1 `apps/admin/package.json` 新增：`radix-ui`（统一包）、`class-variance-authority`、`clsx`、`tailwind-merge`、`motion`。版本锁到当前稳定版，许可证均为 MIT，经 `pnpm gate:license` 通过。不改根 `package.json`。
+1. A1 `apps/admin/package.json` 新增：`radix-ui`（统一包）、`class-variance-authority`、`clsx`、`tailwind-merge`、`motion`。版本锁到当前稳定版，许可证为 MIT 或 Apache-2.0（class-variance-authority），经 `pnpm gate:license` 通过。不改根 `package.json`。
 2. A2 `apps/admin/src/lib/utils.ts` 导出 `cn(...inputs)`（clsx + tailwind-merge）。
 3. A3 shadcn 组件源码拷入 `apps/admin/src/components/ui/`（shadcn 的“复制进仓库”模式，不引入 shadcn CLI 运行时）：至少 `button.tsx`（cva 变体 default / secondary / ghost / outline，尺寸 sm / default / icon；支持 `asChild` 经 Radix Slot）、`sheet.tsx`（基于 Radix Dialog）、`dropdown-menu.tsx`（基于 Radix DropdownMenu）。
 4. A4 Magic UI 组件源码拷入 `apps/admin/src/components/magicui/`：`number-ticker.tsx`（数字滚动，基于 motion）。

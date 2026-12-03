@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "b94f77be278c9549b7636853c798ccb75e54f6ba9ccf8ef246b42ad8401cabab",
+  "head": "7a26c7b3d9202e2e934c747c1bef0a4366656d9914b93b76651928d88ec8e8c3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,11 +21413,10 @@
     }
   },
   "schema": 1,
-  "seq": 3758,
+  "seq": 3762,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
-      "claimed_by": "claude-du7ewm-p",
       "created_at": "2026-12-03T10:06:57.950Z",
       "deps": [
         "FRZ-09"
@@ -21429,12 +21428,20 @@
       "id": "ADM-UI",
       "in_progress_since": "2026-12-03T12:31:45.506Z",
       "kind": "feature",
+      "last_claimed_by": "claude-du7ewm-p",
       "module": "A2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "现代 Web 指南：dialog、menu、navigation-drawer、motion、accessibility。独立审查无高中级。低级记录：登录页语言切换无脚本不可用（DropdownMenu 取舍）；NumberTicker 水合后从 0 重滚、直接改 textContent；Sheet 关闭按钮随内容滚走；语言按钮名称不含当前语言、菜单打开高亮首项。Figma 对照未做（本会话无 Figma MCP）。截图 /mnt/project-files/adm-ui/。TR-000219。PR #68",
+          "ts": "2026-12-03T12:48:10.847Z"
+        }
+      ],
+      "passed_at": "2026-12-03T12:48:10.727Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
-      "updated_at": "2026-12-03T12:31:45.506Z"
+      "updated_at": "2026-12-03T12:48:10.847Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -27319,6 +27326,23 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "XR-ADM-UI": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T12:48:10.957Z",
+      "deps": [
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-UI",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
+      "updated_at": "2026-12-03T12:48:10.957Z"
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",

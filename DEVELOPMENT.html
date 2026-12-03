@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：商户后台外壳接 shadcn/ui 与 motion（ADM-UI）</h3>
+      <p><strong>为什么：</strong>SITE-GAP-AUDIT 选型要求后台用 shadcn/ui + Radix、Magic UI、motion 替换手写外壳组件。</p>
+      <p><strong>做了什么：</strong>apps/admin 新增 Button、Sheet、DropdownMenu（Radix）与 NumberTicker；语言切换改下拉菜单（仍走服务端动作、无客户端存储），手机端加“更多”抽屉放完整导航，桌面导航高亮用 motion 共享布局，根部尊重减少动效，动画只动 opacity/transform。</p>
+      <p><strong>证据：</strong>TR-000219（admin 192 条通过、typecheck、锁定清单核验）；next build 通过；Playwright 键盘走查与桌面、手机截图（/mnt/project-files/adm-ui/）。<strong>未完成</strong>：Figma 与浏览器对照（本会话无 Figma 连接）；未在真库验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>
       <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（高 1、中 2、低 4）。原评审的恒真判定大多已改掉（覆盖对账 7/60、视觉基线入库、模型评估真比较、如实标注）。但为过门禁在 guards 新增的注入规则误报严重：50 条正常外贸文本误报 20 条（改动前 0 条），且在独立站聊天、渠道入站、上传解析的生产路径上生效；模型评估默认是手写正则桩却报“通过”；注入门禁用调参语料衡量、不测误报。报告见 <code>docs/engineering/reviews/FIX-M-J3-cross-review.md</code>。</p>
       <p><strong>后续：</strong>FIX-M-J3 重开，登记 P0 的 <code>FIX-M-J3-B</code>。</p>
