@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T12:09:13.158Z",
+  "files": [
+    {
+      "path": "packages/migration-auditor/tests/fix-m-j4-boot-b.test.ts",
+      "sha256": "2b0554aea1c8d14aa5657be52d9667eedb3b4529648662735155d59e977ff780"
+    },
+    {
+      "path": "apps/admin/tests/fix-m-j4-boot-b.test.ts",
+      "sha256": "cca18c92f1fbdade83e9a7ed9ba4b8d9c903c6066cd3afd839a788218c9015d0"
+    },
+    {
+      "path": "apps/www/tests/fix-m-j4-boot-b.test.ts",
+      "sha256": "7e4398879f4a0d11fd931dd3ee168b3e429601240480f8c75711ced5f39e11ab"
+    },
+    {
+      "path": "apps/ops/tests/fix-m-j4-boot-b.test.ts",
+      "sha256": "2267ab4026f8fae71117d9bada76542431270c3a9767dd40ee8038cb9d3d6a9c"
+    }
+  ]
+}

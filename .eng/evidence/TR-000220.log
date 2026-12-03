@@ -1,0 +1,38 @@
+Scope: 5 of 37 workspace projects
+packages/migration-auditor test$ vitest run
+packages/migration-auditor test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/migration-auditor
+packages/migration-auditor test:  Test Files  6 passed (6)
+packages/migration-auditor test:       Tests  154 passed (154)
+packages/migration-auditor test:    Start at  12:11:43
+packages/migration-auditor test:    Duration  2.58s (tests 84%, import 11%, transform 4%)
+packages/migration-auditor test: Done
+apps/admin test$ vitest run
+apps/ops test$ vitest run
+apps/www test$ vitest run
+packages/local-server test$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
+packages/local-server test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/local-server
+apps/ops test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/ops
+apps/admin test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+apps/www test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/www
+apps/ops test:  Test Files  3 passed (3)
+apps/ops test:       Tests  64 passed (64)
+apps/ops test:    Start at  12:11:46
+apps/ops test:    Duration  616ms (import 44%, tests 39%, transform 15%, worker 2%)
+apps/ops test: Done
+apps/www test:  Test Files  3 passed (3)
+apps/www test:       Tests  64 passed (64)
+apps/www test:    Start at  12:11:46
+apps/www test:    Duration  616ms (import 43%, tests 41%, transform 14%, worker 2%)
+apps/www test: Done
+packages/local-server test:  Test Files  1 passed (1)
+packages/local-server test:       Tests  14 passed (14)
+packages/local-server test:    Start at  12:11:46
+packages/local-server test:    Duration  1.20s (import 49%, transform 27%, tests 24%)
+packages/local-server test: Done
+apps/admin test:  Test Files  9 passed (9)
+apps/admin test:       Tests  189 passed (189)
+apps/admin test:    Start at  12:11:46
+apps/admin test:    Duration  4.02s (tests 92%, import 6%, transform 1%, worker 1%)
+apps/admin test:     Isolate  9 workers spawned · ~145ms startup each (spawn + environment, per file)
+apps/admin test:              at least ~290ms faster with isolate: false — reuses workers across files instead of one per file
+apps/admin test: Done

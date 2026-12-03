@@ -3740,13 +3740,49 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000293": {
+      "commit_requested": true,
+      "id": "CP-000293",
+      "note": "XR-FU-M-J4-BOOT CHANGES_REQUESTED，FU-M-J4-BOOT 重开，登记 FIX-M-J4-BOOT-B",
+      "saved_at": "2026-12-03T12:05:24.471Z",
+      "seq": 3765,
+      "sha256": "0c271a96bdda7465695b3e46415b181c1ac52fbdf05c703cf19fd1b0db6bbd24",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "FIX-M-J4-BOOT-B passed（TR-000221，PR #66）",
+      "saved_at": "2026-12-03T12:17:00.937Z",
+      "seq": 3770,
+      "sha256": "bcdff86489ceaf0842f4fa48babd43d984c0d787702bd65f36d6d94f016d3073",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000295": {
+      "commit_requested": true,
+      "id": "CP-000295",
+      "note": "FIX-M-J4-BOOT-B passed（TR-000221），登记 XR-FIX-M-J4-BOOT-B",
+      "saved_at": "2026-12-03T12:17:16.383Z",
+      "seq": 3775,
+      "sha256": "8b59de9fe8c59251c9fd0786defb1f2aff2b5ab796dc7b1c443c5c6b627609b1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 295,
+    "TR": 221
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6631,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "349650f4ae8606d8e4e5e5bbe76197cdb7a11bcec9c3dbc80a1897e0f5bcec30",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21449,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3775,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23116,6 +23152,35 @@
       "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T07:02:53.572Z"
     },
+    "FIX-M-J4-BOOT-B": {
+      "accept": "见 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md 中-1 与低-1..3；三个应用各有锁定测试；next build+start 实测留证据",
+      "attempts": 1,
+      "created_at": "2026-12-03T12:05:23.994Z",
+      "deps": [
+        "XR-FU-M-J4-BOOT"
+      ],
+      "evidence": [
+        "TR-000220",
+        "TR-000221"
+      ],
+      "fps": [],
+      "id": "FIX-M-J4-BOOT-B",
+      "in_progress_since": "2026-12-03T12:05:36.332Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-du7ewm-n",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "预审 security-reviewer：H1 后台 next build 失败（env-and-release 顶层 REPO_ROOT 被打进路由包）已改惰性求值修复，三应用 next build 通过、admin next start 无 APP_PROFILE 退出码 1；L1 日志不回显 APP_PROFILE、去重复前缀；L2 Edge 包带入 node 模块的构建警告记录。TR-000221。PR #66",
+          "ts": "2026-12-03T12:17:16.115Z"
+        }
+      ],
+      "passed_at": "2026-12-03T12:17:15.999Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "修复 XR-FU-M-J4-BOOT 发现：NODE_ENV=production 必须显式设 APP_PROFILE 并放进共用守卫，admin/www/ops 统一（中-1）；守卫失败后 Node 运行时记日志并退出进程、补回指南说明（低-1）；ADAPTER_MODE 去首尾空白与 APP_PROFILE 口径一致（低-2）；环境配置篡改统一抛 precondition_failed（低-3）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T12:17:16.115Z"
+    },
     "FIX-M-J5": {
       "attempts": 2,
       "created_at": "2026-12-03T00:53:07.160Z",
@@ -23871,7 +23936,7 @@
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T07:02:53.702Z",
       "deps": [
         "FRZ-09"
@@ -23881,9 +23946,9 @@
       ],
       "fps": [],
       "id": "FU-M-J4-BOOT",
-      "in_progress_since": "2026-12-03T09:33:43.185Z",
+      "in_progress_since": "2026-12-03T12:05:24.173Z",
       "kind": "fix",
-      "last_claimed_by": "claude-0zpn2c-u",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -23891,11 +23956,11 @@
           "ts": "2026-12-03T09:33:43.562Z"
         }
       ],
-      "passed_at": "2026-12-03T09:33:43.871Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J4-BOOT-B",
       "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
-      "updated_at": "2026-12-03T09:33:43.871Z"
+      "updated_at": "2026-12-03T12:05:24.300Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -27825,6 +27890,23 @@
       "title": "交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex）",
       "updated_at": "2026-12-03T07:02:53.950Z"
     },
+    "XR-FIX-M-J4-BOOT-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-BOOT-B-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T12:17:16.229Z",
+      "deps": [
+        "FIX-M-J4-BOOT-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J4-BOOT-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J4-BOOT-B（实现分支 claude/project-thread-du7ewm-n，PR #66）",
+      "updated_at": "2026-12-03T12:17:16.229Z"
+    },
     "XR-FIX-M-J5": {
       "attempts": 1,
       "checkpoint": "CP-000266",
@@ -28050,20 +28132,33 @@
     },
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000293",
+      "completed_at": "2026-12-03T12:05:24.780Z",
       "created_at": "2026-12-03T09:33:44.083Z",
       "deps": [
         "FU-M-J4-BOOT"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "XR-FU-M-J4-BOOT",
+      "in_progress_since": "2026-12-03T11:58:07.088Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm-l",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审分支 claude/project-thread-du7ewm-l（PR #64），报告 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md：CHANGES_REQUESTED，中-1 www/ops 生产构建漏设 APP_PROFILE 按 local 放行（实测 next build+start）；低 5 条。FU-M-J4-BOOT 重开并阻塞于 FIX-M-J4-BOOT-B。",
+          "ts": "2026-12-03T12:05:23.880Z"
+        }
+      ],
+      "passed_at": "2026-12-03T12:05:23.762Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T09:33:44.083Z"
+      "updated_at": "2026-12-03T12:05:24.780Z"
     },
     "XR-M-I6": {
       "attempts": 1,
@@ -31638,6 +31733,54 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-m-j4-boot-tests.json >/dev/null && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5134,
+      "exit_code": 0,
+      "git_head": "5b0b1410550ff46a312b01016fbfbd8c827faf91",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T12:05:08.663Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:05:03.483Z",
+      "suite": "xr-fu-m-j4-boot",
+      "task": "XR-FU-M-J4-BOOT",
+      "worktree": "."
+    },
+    "TR-000220": {
+      "cmd": "sh -c \"pnpm --filter @platform/migration-auditor --filter @platform/admin --filter @platform/www --filter @platform/ops --filter @platform/local-server run test\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 7798,
+      "exit_code": 0,
+      "git_head": "7d10a0cb9357acc0435a6e65e3cda0067a53093c",
+      "id": "TR-000220",
+      "log": "evidence/TR-000220.log",
+      "recorded_at": "2026-12-03T12:11:50.776Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:11:42.929Z",
+      "suite": "fix-m-j4-boot-b",
+      "task": "FIX-M-J4-BOOT-B",
+      "worktree": "."
+    },
+    "TR-000221": {
+      "cmd": "sh -c \"pnpm --filter @platform/migration-auditor --filter @platform/admin --filter @platform/www --filter @platform/ops --filter @platform/local-server run test && cd apps/admin && env -u NODE_ENV -u APP_PROFILE npx next build\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 9253,
+      "exit_code": 0,
+      "git_head": "4157985fac47d59056b91ae625e4d387142e786c",
+      "id": "TR-000221",
+      "log": "evidence/TR-000221.log",
+      "recorded_at": "2026-12-03T12:16:34.630Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:16:25.335Z",
+      "suite": "fix-m-j4-boot-b-build",
+      "task": "FIX-M-J4-BOOT-B",
       "worktree": "."
     }
   }
