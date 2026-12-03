@@ -6267,7 +6267,7 @@
       }
     }
   },
-  "head": "7540c37d2c903c32b0b0aa637ecab001e95a4cd3a9a4f3d498d6083b122abe77",
+  "head": "5e07f0309ec48f5af937b8212d1064974c1a80df477a471be28078e0f1deb113",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21085,7 +21085,7 @@
     }
   },
   "schema": 1,
-  "seq": 3535,
+  "seq": 3536,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -26553,7 +26553,8 @@
     },
     "XR-ENG-17": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T22:09:50.735Z",
       "deps": [
         "ENG-17"
@@ -26561,12 +26562,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-ENG-17",
+      "in_progress_since": "2026-12-03T08:34:28.951Z",
       "kind": "review",
       "notes": [],
       "priority": "P0",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-02T22:10:03.284Z"
+      "updated_at": "2026-12-03T08:34:28.951Z"
     },
     "XR-ENG-18": {
       "attempts": 0,
