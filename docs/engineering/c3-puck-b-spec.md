@@ -13,7 +13,7 @@
    - 有站点但没有 `HOME` 页：返回 `{ status: 'no_page', siteId }`。
    - 有：返回 `{ status: 'ok', pageId, siteId, route, draftVersion, page: PageData | null, factBindings, factValues }`。`page` 取 `draft_data.locales[locale]`，没有这门语言时为 `null`。
    - `factBindings`：用 `@platform/core` 的 `scanFactRefs`（或等价的遍历）扫描 `page` 里所有 `{ $fact }` 引用，得到 `{ blockId, propKey, factId }[]`（只收区块顶层属性的引用；嵌在对象或数组更深处的也要收，`propKey` 为该区块的顶层属性名）。
-   - `factValues`：上面出现的事实 id，查本租户 `fact` 表 `status = 'CONFIRMED'` 的行，值转成展示文字（`value.text`、`value.n` 加 `unit`、`value.min`–`value.max`、`value.list` 用逗号连接；其他形状用 JSON 字符串），不存在或未确认的事实不出现在结果里。
+   - `factValues`：上面出现的事实 id，查本租户 `fact` 表 `status = 'CONFIRMED'` 的行，值转成展示文字（`value.text`、`value.n` 加 `unit`、`value.min`–`value.max`、`value.items`（库里的列表形状）用逗号连接；其他形状用 JSON 字符串），不存在或未确认的事实不出现在结果里。
 2. `createHomeDraft(db, session, siteId, locale, page: PageData)`：插入 `HOME` 页（路由 `/`，`draft_version` 为 1，`draft_data = { schemaVersion: 1, locales: { [locale]: page } }`），同时插入 `page_version`（version 1，`author_type = 'USER'`，`author_id = userId`）。返回 `{ pageId, draftVersion: 1 }`。`page` 必须先过 C3-PUCK 的 `fromPuckData`，不通过抛 `AppError('validation_failed')`。
 3. `saveDraft(db, session, input: { pageId; locale; baseVersion; data: unknown; requiredBlockIds })`：
    - 在同一个事务里：读当前行（本租户内找不到抛 `AppError('not_found')`）；`draft_version !== baseVersion` 时返回 `{ ok: false, conflict: true, currentVersion }`，**不写入**；
