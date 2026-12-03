@@ -6280,7 +6280,7 @@
       }
     }
   },
-  "head": "2c7393a2b165bc32900768421b23c9962ef52c1e7f93da786c4264ad782b7fd0",
+  "head": "7cea7490f809618f4453b7fd08c694ea3328430286806b0f539094fef7e09a9e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21098,7 +21098,7 @@
     }
   },
   "schema": 1,
-  "seq": 3538,
+  "seq": 3539,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -26623,6 +26623,8 @@
     },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
+      "checkpoint": "CP-000259",
+      "completed_at": "2026-12-03T08:31:51.516Z",
       "created_at": "2026-12-03T00:04:27.851Z",
       "deps": [
         "FIX-FRZ-06"
@@ -26644,9 +26646,9 @@
       ],
       "passed_at": "2026-12-03T08:31:34.299Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T08:31:34.439Z"
+      "updated_at": "2026-12-03T08:31:51.516Z"
     },
     "XR-FIX-FRZ-06-AMT": {
       "attempts": 0,
