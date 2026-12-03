@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FRZ-09（应用骨架）——通过</h3>
+      <p><strong>为什么：</strong>FRZ-09 是下游 50 多个模块任务的前置，评审通过后才能标 completed。</p>
+      <p><strong>做了什么：</strong>在非实现分支复核后台本机登录（会话只存摘要、登出作废、同挑战 5 次作废、非本机档位失败关闭）、Cookie 与代理头、CSRF 与重定向、语言白名单、买家站点本机服务的头部处理、渲染器 CLI 越界检查，并看图核对 Figma 与浏览器的桌面、移动端截图。无高、中级发现；低级 6 条：验证码挑战表无上限、app 层计数可被挤掉（不可利用）、CLI 不防符号链接、页面显示 devCode（并入 B-017）、健康检查返回角色名、若干视觉差异。报告 <code>docs/engineering/reviews/FRZ-09-cross-review.md</code>，余项登记 FU-FRZ-09-A。</p>
+      <p><strong>证据：</strong>TR-000192（verify-review、两份锁定清单无差异、admin 98、www 13、ops 13、storefront-worker 76、renderer 37、i18n 19）。<strong>未验证</strong>：未在真库验证；评审方没有 Figma 访问，只核对仓库截图；测试服务器实机登录未验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J5（M-J5 租户编排修复）——要求修改</h3>
       <p><strong>为什么：</strong>FIX-M-J5 要评审通过后 M-J5 才能回到 passed。</p>
       <p><strong>做了什么：</strong>在非实现分支复核原报告：两条高危（删除复用开户 requestId、跨租户串用步骤）已修并实测被拒，删除逐系统复核与墓碑有效。新发现两条中级：停用后用新 requestId 开户会悄悄解除外部停用而映射仍显示停用；停用与进行中的开户交错时停用报告完成但有系统仍在用。另有低级 3 条。报告 <code>docs/engineering/reviews/FIX-M-J5-cross-review.md</code>；FIX-M-J5 退回阻塞，修复任务 FIX-M-J5-F。</p>
