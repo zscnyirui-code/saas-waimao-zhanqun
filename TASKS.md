@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 189 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 191 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -13,9 +13,9 @@
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 10 |
-| 已通过（passed） | 18 |
-| 已完成（completed） | 71 |
+| 外部阻塞（blocked） | 12 |
+| 已通过（passed） | 16 |
+| 已完成（completed） | 73 |
 
 ## 进行中（in_progress）· 1
 
@@ -27,18 +27,18 @@
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| FIX-ENG-19 | 修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual） | fix | P0 | XR-ENG-19 |  |  |  |  |
 | FIX-FRZ-06-B | 修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试） | fix | P0 | XR-FIX-FRZ-06 |  |  |  |  |
 | FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-ENG-17 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | review | P0 | ENG-17 |  |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  |  |  |
+| FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  |  |  |
 | XR-C1-VAR | 交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式 | review | P1 | C1-VAR | C1 |  |  |  |
 | XR-ENG-16 | 交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini） | review | P1 | ENG-16 |  |  |  |  |
-| XR-ENG-18 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） | review | P1 | ENG-18 | ENG |  |  |  |
-| XR-ENG-19 | 交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权 | review | P1 | ENG-19 |  |  |  |  |
 | XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | review | P1 | FIX-M-I6 |  |  |  |  |
 | XR-FIX-M-J3 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J3 |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
@@ -54,11 +54,13 @@
 | XR-FIX-M-I6-DNS | 交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-DNS |  |  |  |  |
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 
-## 外部阻塞（blocked）· 10
+## 外部阻塞（blocked）· 12
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-14 | 调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控（所有者 2026-11-29 15:36Z 在决策卡选“改用 GitHub 原生加开源 Action”：自写的各自分支传输停用、不合入，由 ENG-15 取代。代码与锁定测试保留在提交 fecf032 备查，安全复查 C1–C9 随之作废。） | feature | P1 |  |  |  |  |  |
+| ENG-18 | 跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期（等 FIX-ENG-18） | infra | P1 |  | ENG |  | TR-000180 |  |
+| ENG-19 | 多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审（等 FIX-ENG-19） | infra | P0 | ENG-18 |  |  | TR-000181 |  |
 | FIX-FRZ-06 | 修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）（等 FIX-FRZ-06-B） | fix | P0 | XR-FRZ-06 |  |  | TR-000155 |  |
 | FIX-FRZ-07 | 修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试 | fix | P2 |  |  |  |  |  |
 | FIX-M-J5 | 修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）（等 FIX-M-J5-F（及 FIX-M-J5-B/C）） | fix | P0 | XR-M-J5 |  |  | TR-000160 |  |
@@ -137,7 +139,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 18
+## 已通过（passed）· 16
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -146,8 +148,6 @@
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | ENG-16 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | infra | P1 |  |  |  | TR-000179 |  |
 | ENG-17 | 工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并） | feature | P0 | ENG-15 |  |  | TR-000152 |  |
-| ENG-18 | 跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期 | infra | P1 |  | ENG |  | TR-000180 |  |
-| ENG-19 | 多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审 | infra | P0 | ENG-18 |  |  | TR-000181 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
 | FIX-FRZ-06-AMT | 收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言 | fix | P1 | FIX-FRZ-06 |  |  | TR-000184、TR-000185、TR-000188 |  |
 | FIX-M-I6 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试） | fix | P1 | XR-M-I6 |  |  | TR-000164、TR-000165、TR-000166 |  |
@@ -160,7 +160,7 @@
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 71
+## 已完成（completed）· 73
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -225,6 +225,8 @@
 | XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  | TR-000140 | CP-000217 |
 | XR-ENG-13 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | review | P1 | ENG-13 |  |  | TR-000141 | CP-000217 |
 | XR-ENG-15 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | review | P1 | ENG-15 |  |  | TR-000142 | CP-000217 |
+| XR-ENG-18 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） | review | P1 | ENG-18 | ENG |  | TR-000198 | CP-000264 |
+| XR-ENG-19 | 交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权 | review | P1 | ENG-19 |  |  | TR-000199 | CP-000264 |
 | XR-FIX-FRZ-06 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FIX-FRZ-06 |  |  | TR-000195 | CP-000263 |
 | XR-FIX-M-J5 | 交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审 | review | P0 | FIX-M-J5 |  |  | TR-000196 | CP-000263 |
 | XR-FRZ-04 | 交叉评审 FRZ-04（实现 claude → 评审须为 gemini 或 codex）：数据模型统稿 72 份迁移、会话身份与 RLS 收口 | review | P0 | FRZ-04 |  |  | TR-000143 | CP-000217 |
