@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
+  "head": "cd297acfe6f22ada29616a8d5272f31e9fe698ad4277fbace1794f2a2f012044",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3756,
+  "seq": 3757,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -28050,7 +28050,8 @@
     },
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-l",
       "created_at": "2026-12-03T09:33:44.083Z",
       "deps": [
         "FU-M-J4-BOOT"
@@ -28058,12 +28059,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FU-M-J4-BOOT",
+      "in_progress_since": "2026-12-03T11:58:07.088Z",
       "kind": "review",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T09:33:44.083Z"
+      "updated_at": "2026-12-03T11:58:07.088Z"
     },
     "XR-M-I6": {
       "attempts": 1,
