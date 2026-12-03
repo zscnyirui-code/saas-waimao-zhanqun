@@ -112,7 +112,7 @@ export interface NotificationsAndCrmProDeps {
   readonly channelSender?: (channel: NotificationChannelKind, recipient: string, payload: string) => Promise<{ readonly ok: boolean }>
   /**
    * 第 4 参数是投递前复核过的目标：href 为规范化地址，pinnedIps 为复核通过的公网 IP；发送器只能连这些 IP，不得再解析一次（防 DNS 重绑定）。
-   * 未注入解析器的主机名端点 pinnedIps 为空数组，此时发送器自己负责解析与复核。
+   * pinnedIps 恒非空：IP 字面量端点为该 IP，主机名端点为解析并复核通过的结果；解析失败或为空时不投递。
    */
   readonly outboundWebhookSender?: (
     url: string,
@@ -121,8 +121,8 @@ export interface NotificationsAndCrmProDeps {
     target: { readonly href: string; readonly pinnedIps: readonly string[] },
   ) => Promise<{ readonly status: number }>
   /**
-   * 投递前解析商户 Webhook 主机并复核公网。不注入就不做 DNS，只做静态检查（沿用 pkg32 已锁定行为）；
-   * 生产装配必须注入解析器，否则主机名端点没有固定 IP、DNS 重绑定防护失效。
+   * 投递前解析商户 Webhook 主机并复核公网。不注入时使用 createDefaultWebhookHostResolver()（独立 Resolver，8.8.8.8，A+AAAA），
+   * 解析失败、结果为空或任一 IP 非公网都拒绝投递（fail-closed）；注入时只用注入的解析器。
    */
   readonly resolveWebhookHostIps?: (hostname: string) => Promise<readonly string[]>
   readonly now?: () => Date

@@ -1,6 +1,6 @@
 // FIX-FRZ-06 第二轮独立验收测试（J2-03，由非实现方编写）：安全复核新发现的中级问题。
 // C：停用无漏口（从未开户的租户、停用后清退、对外发消息）；D：同一邮箱签发新验证码时作废旧 challenge；
-// A（适配器层）：SUCCEEDED 回调必须带金额与币种。
+// A（适配器层）：SUCCEEDED 回调必须带金额与币种（所有者 2026-12-03 裁定后启用）。
 
 import { randomBytes } from 'node:crypto'
 import { AppError } from '@platform/core'
@@ -285,16 +285,15 @@ describe('FIX-FRZ-06 R2-A 支付适配器：金额与币种核对', () => {
     expect(payment.getSession('tenant-a', 'req-a-ok')?.status).toBe('SUCCEEDED')
   })
 
-  // 与已锁定测试冲突，暂不启用（详见汇报）：
-  // apps/storefront-worker/tests/storefront-worker.test.ts 的 E3 幂等用例与
-  // packages/orchestration/tests/orchestration.test.ts 的 CH-7 对账用例都发送不带金额币种的 SUCCEEDED 回调并期望入账/修复。
-  // 所有者决定修改那两份锁定测试后，去掉 skip 即可启用。
-  describe.skip('SUCCEEDED 回调必须带 amountMinor 与 currency（待解除与锁定测试的冲突）', () => {
+  // 所有者 2026-12-03 裁定（FIX-FRZ-06-AMT）：SUCCEEDED 回调必须带金额与币种，缺失即拒收、不入账。
+  // 原先冲突的锁定用例（storefront-worker E3 幂等、orchestration CH-7 等）已按裁定改为带正确金额币种。
+  describe('SUCCEEDED 回调必须带 amountMinor 与 currency（FIX-FRZ-06-AMT）', () => {
     it('缺 amountMinor：accepted:false，单据仍 PENDING', async () => {
       const { payment } = newLocalSuite()
       await newPendingSession(payment, 'req-a-noamt')
       const res = await sendWebhook(payment, { eventId: 'ev-a-noamt', tenantId: 'tenant-a', requestId: 'req-a-noamt', status: 'SUCCEEDED', currency: 'USD' })
       expect(res.accepted).toBe(false)
+      expect(res.nextStatus).toBe('PENDING')
       expect(payment.getSession('tenant-a', 'req-a-noamt')?.status).toBe('PENDING')
     })
 
@@ -309,6 +308,7 @@ describe('FIX-FRZ-06 R2-A 支付适配器：金额与币种核对', () => {
         amountMinor: 30_000,
       })
       expect(res.accepted).toBe(false)
+      expect(res.nextStatus).toBe('PENDING')
       expect(payment.getSession('tenant-a', 'req-a-nocur')?.status).toBe('PENDING')
     })
 
@@ -317,6 +317,7 @@ describe('FIX-FRZ-06 R2-A 支付适配器：金额与币种核对', () => {
       await newPendingSession(payment, 'req-a-none')
       const res = await sendWebhook(payment, { eventId: 'ev-a-none', tenantId: 'tenant-a', requestId: 'req-a-none', status: 'SUCCEEDED' })
       expect(res.accepted).toBe(false)
+      expect(res.nextStatus).toBe('PENDING')
       expect(payment.getSession('tenant-a', 'req-a-none')?.status).toBe('PENDING')
     })
   })

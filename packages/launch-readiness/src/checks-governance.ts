@@ -341,6 +341,8 @@ export async function runCheck08PaymentZeroPanAndIdempotency(): Promise<LaunchCh
       tenantId,
       paymentRequestId: payReq.id,
       reportedStatus: 'SUCCEEDED',
+      amountMinor: payReq.amountMinor,
+      currency: payReq.currency,
       pspFeeMinor: 1_500,
     })
     if (i > 0 && res.deduplicated) {

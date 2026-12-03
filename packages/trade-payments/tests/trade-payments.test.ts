@@ -140,16 +140,19 @@ function resolveAdapterRequestId(harness: ReturnType<typeof createHarness>, tena
 async function completePaymentInAdapter(
   harness: ReturnType<typeof createHarness>,
   tenantId: string,
-  req: { id: string; checkoutUrl: string },
+  req: { id: string; checkoutUrl: string; amountMinor: number; currency: string },
   eventId: string,
 ) {
   const adapterReqId = resolveAdapterRequestId(harness, tenantId, req)
   expect(harness.suite.payment.getSession(tenantId, adapterReqId)).not.toBeNull()
+  // FIX-FRZ-06-AMT（所有者 2026-12-03 裁定）：SUCCEEDED 回调必须带与收款单一致的金额与币种
   const rawBody = JSON.stringify({
     eventId,
     tenantId,
     requestId: adapterReqId,
     status: 'SUCCEEDED',
+    amountMinor: req.amountMinor,
+    currency: req.currency,
   })
   const signature = harness.suite.payment.signWebhookPayload(rawBody)
   const webhookResult = await harness.suite.payment.handleWebhook({ rawBody, signature })
@@ -719,6 +722,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: payReq.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 250_000,
+        currency: 'USD',
         pspFeeMinor: 7_500,
       })
       expect(first.deduplicated).toBe(false)
@@ -730,6 +735,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
           tenantId: TENANT_A,
           paymentRequestId: payReq.id,
           reportedStatus: 'SUCCEEDED',
+          amountMinor: 250_000,
+          currency: 'USD',
           pspFeeMinor: 7_500,
         })
         expect(replay.deduplicated).toBe(true)
@@ -763,6 +770,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: payReq.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 80_000,
+        currency: 'USD',
         pspFeeMinor: 2_400,
       })
       expect(succeedRes.currentStatus).toBe('SUCCEEDED')
@@ -949,6 +958,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: paypalReq.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 30_000,
+        currency: 'USD',
         pspFeeMinor: 1_320,
       })
       await harness.service.ingestPaymentEvent({
@@ -956,6 +967,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: awxReq.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 70_000,
+        currency: 'USD',
         pspFeeMinor: 2_100,
       })
       await harness.service.ingestPaymentEvent({
@@ -963,6 +976,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_B,
         paymentRequestId: bReq.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 40_000,
+        currency: 'USD',
         pspFeeMinor: 1_200,
       })
 
@@ -1022,6 +1037,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: payPartial.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 100_000,
+        currency: 'USD',
         pspFeeMinor: 2_900,
       })
 
@@ -1031,6 +1048,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: payFull.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 100_000,
+        currency: 'USD',
         pspFeeMinor: 3_400,
       })
 
@@ -1146,6 +1165,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
         tenantId: TENANT_A,
         paymentRequestId: payReq.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 90_000,
+        currency: 'USD',
         pspFeeMinor: 2_700,
       })
 
@@ -1215,6 +1236,8 @@ describe('@platform/trade-payments — E1/E2/E3/E4 贸易报价与收款验收�
           tenantId: TENANT_A,
           paymentRequestId: req.id,
           reportedStatus: 'SUCCEEDED',
+          amountMinor: 10_000,
+          currency: 'USD',
           pspFeeMinor: 300,
         })
         createdReqs.push(req.id)

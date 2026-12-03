@@ -339,6 +339,8 @@ export function createPlatformChaosAndResilienceSuiteImpl(): PlatformChaosAndRes
           tenantId: reg.tenant.id,
           paymentRequestId: paymentReq.id,
           reportedStatus: 'SUCCEEDED',
+          amountMinor: paymentReq.amountMinor,
+          currency: paymentReq.currency,
           pspFeeMinor: 300,
         })
         lastStatus = succRes.currentStatus
