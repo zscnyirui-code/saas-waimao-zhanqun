@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：设计稿差距清单，SEO 工作台与外贸特有区块出稿，买家站脚本预算放宽</h3>
+      <p><strong>为什么：</strong>所有者指出组件、动效太少，设计稿没有对照外贸站的组件、SEO 和流程；随后同意放宽买家站脚本预算，让买家站也能大量用动效。</p>
+      <p><strong>做了什么：</strong>写了 <a href="docs/engineering/SITE-GAP-AUDIT-2026-12-03.md">差距清单</a>，登记 DSN-SEO、DSN-AUTO、DSN-BLK3、C1-MOTION、ADM-UI。Figma 新增“13 SEO 工作台”页（4 屏桌面 + 1 屏手机）；买家站新增组件集 Site/Trade Details（16 个外贸特有区块）、报价查看页、阿拉伯语从右到左产品页、Site/Motion Preset（8 个动效预设）。C7-08 改为两级预算：首屏脚本 ≤70 KB 不变，另加首屏后延迟加载的动效层 ≤120 KB。</p>
+      <p><strong>证据：</strong>Figma 截图自查，见 <a href="docs/engineering/evidence/dsn-seo/README.md">evidence/dsn-seo</a>（TR-000207）、<a href="docs/engineering/evidence/dsn-blk3/README.md">evidence/dsn-blk3</a>（TR-000208）。只有设计稿与规格，代码未实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修商户后台高危问题，生产构建漏设 APP_PROFILE 时拒绝启动（FIX-FRZ-09）</h3>
+      <p><strong>为什么：</strong>FRZ-09 交叉评审实测：生产构建 <code>next start</code> 不设 <code>APP_PROFILE</code> 时按本机档位处理，登录页直接显示验证码，任何人能进后台（B-017）。</p>
+      <p><strong>做了什么：</strong><code>apps/admin/src/instrumentation.ts</code> 在服务启动时检查，生产构建且 <code>APP_PROFILE</code> 未设或空白就拒绝服务；<code>NODE_ENV</code> 用构建时替换的字面量，运行时改 <code>NODE_ENV</code> 绕不过。测试服务器经 <code>buildAppEnv</code> 显式写 <code>local</code>，不受影响。锁定测试未改。</p>
+      <p><strong>证据：</strong>独立验收测试 26 条（锁定 <code>locks-fix-frz09-tests.json</code>），后台测试与类型检查通过；实机 <code>next start</code> 不设档位 500、<code>local</code> 200（TR-000209..TR-000211）。交叉评审 XR-FIX-FRZ-09 待另一个会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：保留期到期清理逐系统执行（FIX-M-J5-D，J5-09）</h3>
       <p><strong>为什么：</strong>共用规范 §5.5 要求统计明细、模型调用记录 13 个月、聊天记录 90 天到期清理，并逐系统留记录；此前没有实现。</p>
       <p><strong>做了什么：</strong></p>
