@@ -6,9 +6,9 @@
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 已就绪；Gemini 已打通全部纯后端与容器基础设施关键路径）。
 - **关键路径**：`FRZ-04`、`FRZ-08`、`ENG-12`、`ENG-13`、`ENG-15` 五项交叉评审已闭环；纯后端与基础设施关键路径 `FRZ-06`（`TR-000144`）、`M-J5`（`TR-000146`）、`M-I6`（`TR-000147`）、`M-J3`（`TR-000148`）、`ENG-05`（`TR-000149`）、`M-J4`（`TR-000150`）、`FRZ-07`（云主机拉起全部 9 个 `@sha256` 真实容器并完成建租户/动作/按租户删除隔离验证，`TR-000151`，已解除 `B-004`）已全部通过并登记对应 `XR-*`，中断任务归零。
-- **FRZ-09（已完成：`XR-FRZ-09` 评审通过，低级余项 `FU-FRZ-09-A`，PR #19）**：后台本机登录→空首页、`apps/www`、`apps/ops` 骨架、买家站点与渲染器本机启动已实现（`TR-000153`），Figma 空状态稿 D01b、M01b 与浏览器截图对照见 [evidence/frz-09](docs/engineering/evidence/frz-09/README.md)；健康检查改用 `app_auth` 探库（修测试服务器 503）。**未在真库验证**；未设 `APP_PROFILE` 时本机登录默认开放，生产部署须设档位（待所有者裁定）。`XR-FRZ-09` 已评审通过（低级余项 `FU-FRZ-09-A`），FRZ-09 已标 completed。**FRZ-06 评审发现已由 `FIX-FRZ-06` 修复**（[报告与修复记录](docs/engineering/reviews/FRZ-06-cross-review.md)），`XR-FIX-FRZ-06` 已评审：要求修改（未设 `APP_PROFILE` 仍可用公开种子伪造回调，修复走 `FIX-FRZ-06-B`，默认档位待所有者裁定 B-017）；SUCCEEDED 回调必须带金额已由 `FIX-FRZ-06-AMT` 落实（PR #34）。**M-J3 已被交叉评审退回**（门禁四层恒真或自报，[报告](docs/engineering/reviews/M-J3-cross-review.md)），修复走 `FIX-M-J3`。**M-J4 同样被退回**（金丝雀与启动守卫，[报告](docs/engineering/reviews/M-J4-cross-review.md)），修复走 `FIX-M-J4`。**M-J5 评审发现已由 `FIX-M-J5` 修复**（PR #30，PGlite，未在真库验证），`XR-FIX-M-J5` 已评审：两条高危已修，新发现停用可被开户绕过（中 2），修复走 `FIX-M-J5-F`；导出、保留期与 14 天闸门余项走 `FIX-M-J5-B`，低级余项走 `FIX-M-J5-C`。**M-I6 评审发现已由 `FIX-M-I6` 修复**（PR #32），待 `XR-FIX-M-I6`；供应链扫描进 CI 走 `FIX-M-I6-CI`（需所有者批准改 `.github/`），低级项已由 `FIX-M-I6-B` 修复（PR #33，待 `XR-FIX-M-I6-B`），Webhook 默认解析复核、固定 IP fetch 与 PDF 对象流余项走 `FIX-M-I6-C`。其余 `XR-ENG-05`、`XR-FRZ-07`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
+- **FRZ-09（已完成：`XR-FRZ-09` 评审通过，低级余项 `FU-FRZ-09-A`，PR #19）**：后台本机登录→空首页、`apps/www`、`apps/ops` 骨架、买家站点与渲染器本机启动已实现（`TR-000153`），Figma 空状态稿 D01b、M01b 与浏览器截图对照见 [evidence/frz-09](docs/engineering/evidence/frz-09/README.md)；健康检查改用 `app_auth` 探库（修测试服务器 503）。**未在真库验证**；未设 `APP_PROFILE` 时本机登录默认开放，生产部署须设档位（待所有者裁定）。`XR-FRZ-09` 已评审通过（低级余项 `FU-FRZ-09-A`），FRZ-09 已标 completed。**FRZ-06 评审发现已由 `FIX-FRZ-06` 修复**（[报告与修复记录](docs/engineering/reviews/FRZ-06-cross-review.md)），`XR-FIX-FRZ-06` 已评审：要求修改（未设 `APP_PROFILE` 仍可用公开种子伪造回调，修复走 `FIX-FRZ-06-B`，默认档位待所有者裁定 B-017）；SUCCEEDED 回调必须带金额已由 `FIX-FRZ-06-AMT` 落实（PR #34）。**M-J3 已被交叉评审退回**（门禁四层恒真或自报，[报告](docs/engineering/reviews/M-J3-cross-review.md)），修复走 `FIX-M-J3`。**M-J4 同样被退回**（金丝雀与启动守卫，[报告](docs/engineering/reviews/M-J4-cross-review.md)），修复走 `FIX-M-J4`。**M-J5 评审发现已由 `FIX-M-J5` 修复**（PR #30，PGlite，未在真库验证），`XR-FIX-M-J5` 已评审：两条高危已修，新发现停用可被开户绕过（中 2），修复走 `FIX-M-J5-F`；导出（`FIX-M-J5-B`）与保留期清理（`FIX-M-J5-D`）已通过（PR #31，PGlite），待 `XR-FIX-M-J5-B`、`XR-FIX-M-J5-D`；14 天闸门用有来源的发布时间（`FIX-M-J5-E`）在分支 `claude/project-thread-0zpn2c` 上做，因改锁定旧测试将单独开 PR 等所有者贴 `agents:manual`；低级余项走 `FIX-M-J5-C`。**M-I6 评审发现已由 `FIX-M-I6` 修复**（PR #32），待 `XR-FIX-M-I6`；供应链扫描进 CI 走 `FIX-M-I6-CI`（需所有者批准改 `.github/`），低级项已由 `FIX-M-I6-B` 修复（PR #33，待 `XR-FIX-M-I6-B`），Webhook 默认解析复核、固定 IP fetch 与 PDF 对象流余项走 `FIX-M-I6-C`。其余 `XR-ENG-05`、`XR-FRZ-07`、`XR-ENG-10` 待 `claude` 或 `codex` 审。
 - **买家站组件化（PR #41，接续 #14）**：`C1-VAR`（区块 `_variant`）与 `DSN-BLK`（Figma 组件库 96:266、模板 112:254、编辑器 116:254、动效 127:254）已通过，待 `XR-C1-VAR`；其后 `C1-BLK2` 补区块与变体样式、`C3-PUCK` 接编辑器。
-- **Claude 评审线（PR #22 已合并、本 PR 续）**：`FIX-M-J3`、`FIX-M-J4`、`FIX-ENG-10` 已通过，待 Codex 认领 `XR-FIX-M-J3`、`XR-FIX-M-J4`、`XR-FIX-ENG-10`；`XR-FRZ-07` 要求修改，`FIX-FRZ-07` 需云主机重跑（B-015）；B-016 为 `docs/ENVIRONMENT.md` 中的云主机公网 IP；`FU-M-J4-BOOT` 待接入后台启动守卫；J3 门禁真实覆盖 7/60。
+- **Claude 评审线（PR #22 已合并、本 PR 续）**：`FIX-M-J3`、`FIX-M-J4`、`FIX-ENG-10` 已通过，待 Codex 认领 `XR-FIX-M-J3`、`XR-FIX-M-J4`、`XR-FIX-ENG-10`；`XR-FRZ-07` 要求修改，`FIX-FRZ-07` 需云主机重跑（B-015）；B-016 为 `docs/ENVIRONMENT.md` 中的云主机公网 IP；`FU-M-J4-BOOT` 已接入后台、官网、运营台启动守卫（PR #31），待 `XR-FU-M-J4-BOOT`；J3 门禁真实覆盖 7/60。
 - **门禁评审（XR-ENG-19 要求修改，高 2）**：交叉合并与 pnpm 配置可绕过 agents-policy，修复 `FIX-ENG-19` 合并前自合并不安全（B-018）；XR-ENG-18 要求修改（`FIX-ENG-18`）。
 - **领取防撞车（ENG-18，PR #37，已通过，待 `XR-ENG-18`）**：`task claim` 先在远端 `eng-claims` 分支原子登记，`next` 去掉别的分支已领取或已开 PR 的任务；领到后立刻开标题含 `[任务ID]` 的草稿 PR。规则见 [ENG-STATE-SPEC §5.1](docs/engineering/ENG-STATE-SPEC.md)。
 - **PR #34（所有者三项裁定，人工 PR，待所有者贴 `agents:manual` 并合并）**：`FIX-FRZ-06-AMT`、`FIX-M-I6-DNS`、`FIX-M-I6-CI` 已通过（TR-000182..188），待 `XR-*`；Trivy 报出上游镜像严重漏洞走 `FIX-IMG-CVE`，余项走 `FIX-FRZ-06-AMT-B`、`FIX-M-I6-DNS-B`、`FIX-M-I6-CI-B`。PGlite，未在真库验证。
@@ -82,7 +82,9 @@
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
+| FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
+| XR-FIX-M-I6 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 | 进行中 | claude-0zpn2c-w |  |  |
 
 ### 中断或失败、等待接续的任务
 
@@ -122,7 +124,7 @@
 | C3-PUCK | P1 | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 |  |
 | FIX-ENG-18 | P1 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | 见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2 |
 | FIX-IMG-CVE | P1 | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） |  |
-| FU-M-J4-BOOT | P1 | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试 |
+| XR-FIX-M-J3 | P1 | 交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过 |
 
 ### 恢复指令
 

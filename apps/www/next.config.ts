@@ -5,7 +5,7 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const config: NextConfig = {
   // 工作区里的包直接导出 TypeScript 源码，由这里转译
-  transpilePackages: ['@platform/core', '@platform/i18n'],
+  transpilePackages: ['@platform/core', '@platform/i18n', '@platform/migration-auditor'],
   poweredByHeader: false,
   reactStrictMode: true,
   images: { unoptimized: true },
