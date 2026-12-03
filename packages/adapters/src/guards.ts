@@ -228,6 +228,8 @@ export interface TenantOrgTracker {
   assertActive(tenantId: string): void
   purge(tenantId: string): number
   hasOrg(tenantId: string): boolean
+  /** J5-09 导出：该租户的组织映射记录，没有则返回 undefined（只读，不改状态） */
+  orgRecord(tenantId: string): { externalOrgId: string } | undefined
 }
 
 /** 各内置/沙盒适配器共用的租户组织映射追踪器 */
@@ -261,5 +263,84 @@ export function createTenantOrgTracker(systemCode: string): TenantOrgTracker {
     hasOrg(tenantId: string): boolean {
       return orgs.has(assertValidTenantId(tenantId))
     },
+    orgRecord(tenantId: string) {
+      const rec = orgs.get(assertValidTenantId(tenantId))
+      return rec ? { externalOrgId: rec.externalOrgId } : undefined
+    },
   }
+}
+
+/** 规范化 JSON：对象键排序、bigint 转字符串、Set/Map 转数组，保证哈希稳定 */
+function canonicalize(value: unknown): unknown {
+  if (typeof value === 'bigint') return value.toString()
+  if (value instanceof Set) return [...value].map(canonicalize).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))
+  if (value instanceof Map) return canonicalize(Object.fromEntries(value))
+  if (value instanceof Uint8Array) return Buffer.from(value).toString('base64')
+  if (Array.isArray(value)) return value.map(canonicalize)
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const k of Object.keys(value as Record<string, unknown>).sort()) {
+      const v = (value as Record<string, unknown>)[k]
+      if (v !== undefined) out[k] = canonicalize(v)
+    }
+    return out
+  }
+  return value
+}
+
+/** J5-09 导出：records 按规范化 JSON 排序（确定性），sha256 覆盖全部记录；exportId 由系统码与哈希前缀决定 */
+export function buildTenantExport(
+  systemCode: string,
+  records: readonly unknown[],
+): { exportedCount: number; exportId: string; sha256: string; records: readonly unknown[] } {
+  const canon = records.map((r) => canonicalize(r))
+  const sorted = canon.map((r) => JSON.stringify(r)).sort()
+  const sha256 = sha256Hex(JSON.stringify(sorted))
+  return {
+    exportedCount: sorted.length,
+    exportId: `exp-${systemCode}-${sha256.slice(0, 16)}`,
+    sha256,
+    records: sorted.map((j) => JSON.parse(j) as unknown),
+  }
+}
+
+/** J5-09 保留期清理：可注入时钟（默认真实时间） */
+export type AdapterClock = () => Date
+
+/** 给存下的业务记录打创建时间（不改变记录本身的形状，导出内容不变） */
+export function createCreationStamps(now: AdapterClock = () => new Date()): {
+  stamp<T extends object>(record: T): T
+  olderThan(record: object, cutoffMs: number): boolean
+} {
+  const times = new WeakMap<object, number>()
+  return {
+    stamp<T extends object>(record: T): T {
+      times.set(record, now().getTime())
+      return record
+    },
+    olderThan(record: object, cutoffMs: number): boolean {
+      const t = times.get(record)
+      return t !== undefined && t < cutoffMs
+    },
+  }
+}
+
+/** 校验清理截止时间，返回毫秒时间戳 */
+export function assertValidCutoff(olderThan: Date, now: AdapterClock = () => new Date()): number {
+  const ms = olderThan instanceof Date ? olderThan.getTime() : Number.NaN
+  if (!Number.isFinite(ms)) throw new AppError('invalid_input', '非法的保留期截止时间')
+  if (ms > now().getTime()) throw new AppError('invalid_input', '保留期截止时间不能晚于当前时间')
+  return ms
+}
+
+/** J5-09：清理凭证编号（租户 + 系统 + 截止时间决定） */
+export function retentionProofId(systemCode: string, tenantId: string, cutoffMs: number): string {
+  return `proof-retention-${systemCode}-${tenantId}-${sha256Hex(`${tenantId}:${cutoffMs}`).slice(0, 8)}`
+}
+
+/** 没有带创建时间的可清理业务记录的系统：只校验入参，清理数量恒为 0，绝不动组织/账户对象 */
+export function noRetentionPurge(systemCode: string, rawTenantId: string, olderThan: Date, now?: AdapterClock): { purgedCount: number; proofId: string } {
+  const tenantId = assertValidTenantId(rawTenantId)
+  const cutoffMs = assertValidCutoff(olderThan, now)
+  return { purgedCount: 0, proofId: retentionProofId(systemCode, tenantId, cutoffMs) }
 }
