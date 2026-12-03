@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "2e28808264e23a03fdebe7a812fea741b3756b67abca8e70bdf0b4c35547aa7e",
+  "head": "6a9974fc5f92afa7c9f441d78b8283b58f518924492127aa17697f0ebfc87a61",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3765,
+  "seq": 3766,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23323,7 +23323,8 @@
     },
     "FIX-M-J5-G": {
       "accept": "见 docs/engineering/reviews/FIX-M-J5-F-cross-review.md 的 A、B、C、F；各有锁定测试复现并失败关闭；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-j",
       "created_at": "2026-12-03T11:30:05.315Z",
       "deps": [
         "XR-FIX-M-J5-F"
@@ -23331,12 +23332,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J5-G",
+      "in_progress_since": "2026-12-03T11:36:05.082Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:30:05.315Z"
+      "updated_at": "2026-12-03T11:36:05.082Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
