@@ -370,6 +370,16 @@
       "claimed_at": "2026-12-03T10:23:46.866Z",
       "heartbeat_at": "2026-12-03T10:23:59.661Z",
       "ttl_sec": 21600
+    },
+    "C3-PUCK-C": {
+      "task": "C3-PUCK-C",
+      "agent": "claude-du7ewm",
+      "branch": "claude/project-thread-du7ewm-d",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T10:27:48.236Z",
+      "heartbeat_at": "2026-12-03T10:27:48.236Z",
+      "ttl_sec": 21600
     }
   }
 }
