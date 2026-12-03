@@ -200,7 +200,7 @@ const UUID_PLACEHOLDER_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[
 const CARD_CANDIDATE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
 const BEARER_RE = /\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+/gi
 const KV_SECRET_RE =
-  /(["']?)((?:[a-z0-9]+[_-])*(?:secret[_-]?access[_-]?key|passphrase|token|api[_-]?key|apikey|secret|password|passwd|signature|sig)|authorization)(["']?)(\s*[=:]\s*)(["']?)(?!\[REDACTED)[^\s&"'<>,;]+/gi
+  /(["']?)((?:secret[_-]?access[_-]?key|passphrase|token|api[_-]?key|apikey|secret|password|passwd|signature|sig)|authorization)(["']?)(\s*[=:]\s*)(["']?)(?!\[REDACTED)[^\s&"'<>,;]+/gi
 const JWT_LIKE_RE = /(?<![A-Za-z0-9_-])ey[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]*/g
 const PREFIXED_SECRET_RE =
   /(?<![A-Za-z0-9])(?:(?:sk|pk|rk)_(?:live|test)_|sk-ant-|sk-proj-|whsec_|gh[pousr]_|github_pat_|glpat-|xox[abprs]-|AKIA|ASIA|AIza)[A-Za-z0-9_-]+/g
