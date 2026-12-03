@@ -6124,7 +6124,7 @@
       }
     }
   },
-  "head": "fcea1d96a7674f0b4fab7ac8af573f0b6d318453bc43ceeaca45cbdecf2ee2d7",
+  "head": "623140b7bb4e1e088de5d371a9201a5b25e368101fe92310954c1f39d38ee601",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20942,7 +20942,7 @@
     }
   },
   "schema": 1,
-  "seq": 3393,
+  "seq": 3394,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21827,6 +21827,22 @@
       "status": "in_progress",
       "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T02:22:46.838Z"
+    },
+    "FIX-M-I6-B": {
+      "attempts": 0,
+      "created_at": "2026-12-03T02:47:18.017Z",
+      "deps": [
+        "FIX-M-I6"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-I6-B",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角",
+      "updated_at": "2026-12-03T02:47:18.017Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 0,
