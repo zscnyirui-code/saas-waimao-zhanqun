@@ -373,8 +373,10 @@ async function beginStep(
     attempts: number
     idempotency_key: string
     external_ref: string | null
+    lease_expired: boolean
   }>(
-    `SELECT id, status, attempts, idempotency_key, external_ref
+    `SELECT id, status, attempts, idempotency_key, external_ref,
+            (status = 'RUNNING' AND started_at < now() - make_interval(mins => ${PROVISION_LEASE_MINUTES})) AS lease_expired
        FROM provision_run
       WHERE tenant_id = $1 AND action = $2 AND request_id = $3 AND system = $4`,
     [p.tenantId, p.action, p.requestId, p.system],
@@ -388,6 +390,8 @@ async function beginStep(
   if (existing) {
     runId = existing.id
     idemKey = existing.idempotency_key
+    // 过期租约的 RUNNING 步骤：状态不变时触发器不刷新 started_at/attempts，故先置 FAILED 再 RUNNING 以续租（本租户本请求的这一步）
+    if (existing.lease_expired) await failStep(tx, runId, '租约过期')
   } else {
     idemKey = p.idemKey
     const ins = await tx.query<{ id: string }>(
