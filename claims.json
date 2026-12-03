@@ -322,9 +322,14 @@
       "branch": "claude/project-thread-3g7bmq",
       "session": "21eb1053-5aba-5ccc-98a1-6b17950f3cc6",
       "actor": "claude",
-      "claimed_at": "2026-12-03T09:37:18.938Z",
-      "heartbeat_at": "2026-12-03T09:55:55.635Z",
-      "ttl_sec": 21600
+      "claimed_at": "2026-12-03T16:51:32.074Z",
+      "heartbeat_at": "2026-12-03T16:51:32.074Z",
+      "ttl_sec": 21600,
+      "prev": {
+        "agent": "claude-3g7bmq-b",
+        "branch": "claude/project-thread-3g7bmq",
+        "heartbeat_at": "2026-12-03T09:55:55.635Z"
+      }
     },
     "C3-PUCK": {
       "task": "C3-PUCK",
