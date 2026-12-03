@@ -197,6 +197,8 @@ function createPkg32Harness(opts?: {
       webhookCalls.push({ url, bodyJson, signatureHeader })
       return { status: opts?.webhookStatus ?? 200 }
     },
+    // FIX-M-I6-DNS（所有者 2026-12-03 批准解锁）：未注入解析器时默认走真实 DNS 复核；测试不许联网，这里注入固定返回公网 IP 的假解析器。
+    resolveWebhookHostIps: async () => ['93.184.216.34'],
     now: () => new Date(currentNowMs),
   }
 
