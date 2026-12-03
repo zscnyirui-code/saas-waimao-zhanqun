@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T09:17:14.651Z",
+  "files": [
+    {
+      "path": "packages/adapters/tests/fu-pdf-normalize-scanner.test.ts",
+      "sha256": "2f429e57404774ecbd16e014b4ad4cb715c806b7f0bd467e11cae34899505842"
+    },
+    {
+      "path": "packages/storage-and-media/tests/fu-pdf-normalize-wiring.test.ts",
+      "sha256": "ff3876a4fa3a487a8555a4ebaa3383989785860e80cceba7649fa5a91828fa74"
+    },
+    {
+      "path": "packages/growth-ops/tests/fu-pdf-normalize-async.test.ts",
+      "sha256": "c97aab67f264600bbecd220dfe48531f9a3196c0785756378211873613ab8110"
+    }
+  ]
+}
