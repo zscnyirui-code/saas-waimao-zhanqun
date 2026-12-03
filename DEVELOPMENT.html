@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J4（Gemini 实现的环境与发布）——要求修改，M-J4 重开</h3>
+      <p><strong>为什么：</strong>发布回滚与启动守卫是生产安全的最后一道闸，按 J2-04 要别家模型审过才能完成。</p>
+      <p><strong>做了什么：</strong>写了<a href="docs/engineering/reviews/M-J4-cross-review.md">评审报告</a>，结论是要求修改：中级 7 条，低级 2 条。功能开关表的租户隔离没有问题。中级问题如下：</p>
+      <ul>
+        <li>已回滚的金丝雀仍能推进到全量；</li>
+        <li>遥测缺失或为负数时反而放量；</li>
+        <li>三步变更校验能被省略关键字、注释绕过；</li>
+        <li>启动守卫靠调用方自报，且没有任何地方调用；</li>
+        <li>预览环境和金丝雀只是内存模拟，文档却写成已实现；</li>
+        <li>PGlite 测试写成了“真库”；</li>
+        <li>验收测试由实现方自己写。</li>
+      </ul>
+      <p>M-J4 已退回，修复任务登记为 FIX-M-J4。</p>
+      <p><strong>证据：</strong><code>TR-000157</code>：verify-review 通过，锁定测试无改动，migration-auditor 24/24，7 条复现探针全部复现。<strong>未验证</strong>：探针跑在 PGlite 上，未在真库验证；没有改任何实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J3（Gemini 实现的测试与质量门禁）——要求修改，M-J3 重开</h3>
       <p><strong>为什么：</strong>M-J3 是所有模块上线前要过的质量门禁；门禁本身如果恒真，后面每个模块的“通过”都不可信。</p>
       <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-J3-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，共中 4 条、低 2 条：</p>
