@@ -1,0 +1,303 @@
+{
+  "actor": "claude",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-015",
+    "B-016"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [
+    "FIX-M-J5-B",
+    "FIX-M-J5-D",
+    "FU-M-J4-BOOT"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "63afd52caeaed2e4c4c244a5f1b513c56ee1933c",
+    "branch": "claude/project-thread-0zpn2c",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000179.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000180.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000181.log",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000257",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/project-thread-0zpn2c",
+        "head": "63afd52caeaed2e4c4c244a5f1b513c56ee1933c",
+        "path": "/workspace/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000257",
+  "note": "合并 main（#35）后重新登记：FIX-M-J5-B（TR-000179）、FIX-M-J5-D（TR-000180）、FU-M-J4-BOOT（TR-000181）通过，登记 XR-FIX-M-J5-B、XR-FIX-M-J5-D、XR-FU-M-J4-BOOT、FIX-M-J5-E",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
+      "XR-FRZ-09",
+      "ENG-16",
+      "FIX-M-J5-E",
+      "XR-FIX-M-I6",
+      "XR-FIX-M-J3",
+      "XR-FIX-M-J4"
+    ]
+  },
+  "saved_at": "2026-12-03T07:13:20.145Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+  "sha256": "cc814b4efed5a2825b095630a52877f56c4dfdef50eb6646860d3b3b7f2dc4b5",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-FRZ-07",
+        "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-I6",
+        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J3",
+        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J4",
+        "title": "模块 J4 环境与发布（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J5",
+        "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 8,
+      "completed": 66,
+      "in_progress": 1,
+      "passed": 16,
+      "pending": 61,
+      "ready": 18
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude",
+        "id": "FRZ-07",
+        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
+      "XR-FRZ-09",
+      "ENG-16",
+      "FIX-M-J5-E",
+      "XR-FIX-M-I6",
+      "XR-FIX-M-J3",
+      "XR-FIX-M-J4"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000181",
+        "result": "pass",
+        "suite": "fu-m-j4-boot",
+        "task": "FU-M-J4-BOOT"
+      },
+      {
+        "id": "TR-000180",
+        "result": "pass",
+        "suite": "fix-m-j5-d-retention",
+        "task": "FIX-M-J5-D"
+      },
+      {
+        "id": "TR-000179",
+        "result": "pass",
+        "suite": "fix-m-j5-b-export",
+        "task": "FIX-M-J5-B"
+      },
+      {
+        "id": "TR-000178",
+        "result": "pass",
+        "suite": "unit",
+        "task": "FIX-M-J4"
+      },
+      {
+        "id": "TR-000177",
+        "result": "pass",
+        "suite": "unit",
+        "task": "FIX-M-J3"
+      },
+      {
+        "id": "TR-000176",
+        "result": "pass",
+        "suite": "unit",
+        "task": "ENG-10"
+      },
+      {
+        "id": "TR-000175",
+        "result": "pass",
+        "suite": "unit",
+        "task": "FIX-ENG-10"
+      },
+      {
+        "id": "TR-000174",
+        "result": "pass",
+        "suite": "review",
+        "task": "XR-ENG-10"
+      },
+      {
+        "id": "TR-000173",
+        "result": "pass",
+        "suite": "review",
+        "task": "XR-FRZ-07"
+      },
+      {
+        "id": "TR-000172",
+        "result": "pass",
+        "suite": "parser",
+        "task": "FIX-M-I6-B"
+      }
+    ]
+  },
+  "trigger": "manual"
+}
