@@ -318,11 +318,18 @@ async function lockTenantLifecycle(tx: Tx, tenantId: string): Promise<void> {
 }
 
 // 本租户存在未到终态（非 SUCCEEDED / FAILED）的 PROVISION 或 RESUME 步骤；调用方须已持有租户级咨询锁
+// 开户/恢复步骤的租约：RUNNING 步骤只有 started_at 距数据库 now() 不超过该时长才算“进行中”；
+// 超过租约视为崩溃残留，不再挡删除（残留进程之后回来写结果，会被墓碑拒绝）。一律用数据库时间比较
+const PROVISION_LEASE_MINUTES = 15
+
 async function hasActiveProvisionOrResume(tx: Tx, tenantId: string): Promise<boolean> {
   const res = await tx.query<{ one: number }>(
     `SELECT 1 AS one FROM provision_run
-      WHERE tenant_id = $1 AND action IN ('PROVISION', 'RESUME') AND status NOT IN ('SUCCEEDED', 'FAILED') LIMIT 1`,
-    [tenantId],
+      WHERE tenant_id = $1 AND action IN ('PROVISION', 'RESUME')
+        AND (status = 'PENDING'
+             OR (status = 'RUNNING' AND (started_at IS NULL OR started_at > now() - make_interval(mins => $2::int))))
+      LIMIT 1`,
+    [tenantId, PROVISION_LEASE_MINUTES],
   )
   return res.rows.length > 0
 }
@@ -785,7 +792,16 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         }
       }
 
-      const completed = steps.length > 0 && steps.every((s) => s.status === 'SUCCEEDED')
+      // 本请求若还有未到终态的步骤（含已不在 ADOPTED 目标里的系统），不报告完成
+      const unfinished = await db.asSystem(scopedSysCtx, async (tx) => {
+        const res = await tx.query<{ c: number }>(
+          `SELECT count(*)::int AS c FROM provision_run
+            WHERE tenant_id = $1 AND action = 'PROVISION' AND request_id = $2 AND status NOT IN ('SUCCEEDED', 'FAILED')`,
+          [input.tenantId, input.requestId],
+        )
+        return res.rows[0]?.c ?? 0
+      })
+      const completed = steps.length > 0 && steps.every((s) => s.status === 'SUCCEEDED') && unfinished === 0
       if (completed) {
         await db.asSystem(scopedSysCtx, (tx) =>
           auditOncePerRequest(tx, input.requestId, {
@@ -843,8 +859,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         if (input.action === 'RESUME' && mapRow?.comp_status !== 'ADOPTED') continue
         const descriptor = MANAGED_BY_DB_KEY.get(system)
         if (!descriptor) continue
-        // 停用遍历全部受管系统；组件不是 ADOPTED 时数据库触发器会拦下编排步骤，这里先判断，记为该系统失败，其余系统照常
-        if (input.action === 'SUSPEND' && maps.compStatus.get(system) !== 'ADOPTED') {
+        // 停用遍历全部受管系统；触发器（0145）对 ADOPTED 与 RETIRED 都允许停用编排，
+        // 只有 CANDIDATE/REJECTED 等会被拦下，这里先判断，记为该系统失败，其余系统照常
+        const compStatus = maps.compStatus.get(system)
+        if (input.action === 'SUSPEND' && compStatus !== 'ADOPTED' && compStatus !== 'RETIRED') {
           failedSystems.push(system)
           continue
         }
@@ -1007,8 +1025,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         await assertRequestScope(tx, input.requestId, input.tenantId, 'DELETE')
         await lockTenantLifecycle(tx, input.tenantId)
         // 与进行中的开户/恢复互斥：必须在建 DELETE 步骤之前、同一事务内判断，被拒则整事务回滚、不留任何步骤。
-        // 注意：开户进程若崩溃，会留下永久 RUNNING 的 PROVISION 步骤而一直挡住删除；
-        // 用同一 requestId 重跑开户即可让该步骤到达终态（SUCCEEDED/FAILED），删除随即解锁。
+        // 注意：开户进程若崩溃，残留的 RUNNING 步骤只在租约（PROVISION_LEASE_MINUTES）内挡删除，过期后不再阻塞。
         if (await hasActiveProvisionOrResume(tx, input.tenantId)) {
           throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的开户或恢复，暂不允许删除`)
         }
