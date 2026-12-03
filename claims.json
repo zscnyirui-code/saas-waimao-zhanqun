@@ -390,6 +390,16 @@
       "claimed_at": "2026-12-03T10:49:21.918Z",
       "heartbeat_at": "2026-12-03T10:52:03.345Z",
       "ttl_sec": 21600
+    },
+    "XR-FIX-M-J3": {
+      "task": "XR-FIX-M-J3",
+      "agent": "claude-0zpn2c-r3",
+      "branch": "claude/project-thread-0zpn2c",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T10:52:35.341Z",
+      "heartbeat_at": "2026-12-03T10:52:35.341Z",
+      "ttl_sec": 21600
     }
   }
 }
