@@ -147,7 +147,53 @@ const SENSITIVE_KEY_EXACT = new Set(['pwd', 'pass', 'sig', 'auth', 'jwt', 'sessi
 
 const CRITICAL_24X7_ALERTS = new Set(['BUYER_SITE_MASS_OUTAGE', 'INQUIRY_LOSS', 'PAYMENT_WEBHOOK_BACKLOG', 'SUSPECTED_DATA_BREACH'])
 
-const EMAIL_REDACT_RE = /[A-Za-z0-9._+-]+(?:@|＠|%(?:25)*40)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/gi
+/** 邮箱：线性写法。先找 @（含全角与百分号编码），再向左右各扩展一次，不对长字母数字串回溯 */
+const EMAIL_LOCAL_CHAR_RE = /[A-Za-z0-9._+-]/
+const EMAIL_HOST_CHAR_RE = /[A-Za-z0-9.-]/
+const EMAIL_AT_RE = /@|＠|%(?:25)*40/gi
+function redactEmails(text: string): string {
+  if (!/[@＠]|%(?:25)*40/i.test(text)) return text
+  let out = ''
+  let copied = 0
+  let searchFrom = 0
+  EMAIL_AT_RE.lastIndex = 0
+  for (;;) {
+    EMAIL_AT_RE.lastIndex = searchFrom
+    const m = EMAIL_AT_RE.exec(text)
+    if (!m) break
+    const atStart = m.index
+    const atEnd = atStart + m[0].length
+    searchFrom = atEnd
+    let l = atStart
+    while (l > copied && EMAIL_LOCAL_CHAR_RE.test(text[l - 1] as string)) l -= 1
+    let r = atEnd
+    while (r < text.length && EMAIL_HOST_CHAR_RE.test(text[r] as string)) r += 1
+    if (l === atStart) continue
+    // 域名部分：去掉末尾的点，要求形如 label(.label)*.tld（tld 为 2 位以上字母）
+    let host = text.slice(atEnd, r)
+    while (host.endsWith('.') || host.endsWith('-')) host = host.slice(0, -1)
+    const labels = host.split('.')
+    let ok = labels.length >= 2 && labels.every((x) => /^[A-Za-z0-9-]+$/.test(x)) && /^[A-Za-z]{2,}$/.test(labels[labels.length - 1] as string)
+    if (!ok) {
+      // 回退：取最长的合法前缀（label.label...tld）
+      let end = labels.length
+      while (end >= 2) {
+        const cand = labels.slice(0, end)
+        if (cand.every((x) => /^[A-Za-z0-9-]+$/.test(x)) && /^[A-Za-z]{2,}$/.test(cand[end - 1] as string)) {
+          host = cand.join('.')
+          ok = true
+          break
+        }
+        end -= 1
+      }
+    }
+    if (!ok) continue
+    out += `${text.slice(copied, l)}[REDACTED_EMAIL]`
+    copied = atEnd + host.length
+    searchFrom = copied
+  }
+  return out + text.slice(copied)
+}
 const INTL_PHONE_RE = /(?<![\w])(?:\+|00)[1-9][\d\s().-]{5,}\d/g
 const CN_MOBILE_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/g
 const UUID_PLACEHOLDER_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
@@ -193,8 +239,30 @@ function hasLineOrControlChar(text: string): boolean {
   return false
 }
 
-function redactTextValue(input: string): string {
-  const raw = input.length > MAX_REDACT_TEXT_CHARS ? `${input.slice(0, MAX_REDACT_TEXT_CHARS)}${TRUNCATED_MARK}` : input
+/** 一次调用的总预算：字符数、节点数、深度。超出的部分以 [TRUNCATED] 标记替代，预算外的原值不输出 */
+const MAX_TOTAL_REDACT_CHARS = 32768
+const MAX_REDACT_NODES = 2000
+const MAX_REDACT_DEPTH = 24
+interface RedactBudget {
+  chars: number
+  nodes: number
+  exhausted: boolean
+}
+function newBudget(): RedactBudget {
+  return { chars: MAX_TOTAL_REDACT_CHARS, nodes: MAX_REDACT_NODES, exhausted: false }
+}
+
+function redactTextValue(input: string, budget?: RedactBudget): string {
+  let limit = MAX_REDACT_TEXT_CHARS
+  if (budget) {
+    limit = Math.min(limit, budget.chars)
+    if (limit <= 0) {
+      budget.exhausted = true
+      return TRUNCATED_MARK
+    }
+    budget.chars -= Math.min(input.length, limit)
+  }
+  const raw = input.length > limit ? `${input.slice(0, limit)}${TRUNCATED_MARK}` : input
   const preservedUuids: string[] = []
   const withPlaceholders = raw.replace(UUID_PLACEHOLDER_RE, (match) => {
     const idx = preservedUuids.length
@@ -202,7 +270,7 @@ function redactTextValue(input: string): string {
     return `__UUID_SLOT_${idx}__`
   })
 
-  const scrubbed = withPlaceholders
+  const preEmailText = withPlaceholders
     .replace(PEM_PRIVATE_KEY_RE, '[REDACTED_SECRET]')
     .replace(AUTH_LINE_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
     .replace(COOKIE_LINE_RE, (_m, name: string, sep: string) => `${name}${sep}[REDACTED_SECRET]`)
@@ -212,7 +280,7 @@ function redactTextValue(input: string): string {
     .replace(JWT_LIKE_RE, '[REDACTED_SECRET]')
     .replace(PREFIXED_SECRET_RE, '[REDACTED_SECRET]')
     .replace(KV_SECRET_RE, (_m, q1: string, name: string, q2: string, sep: string, q3: string) => `${q1}${name}${q2}${sep}${q3}[REDACTED_SECRET]`)
-    .replace(EMAIL_REDACT_RE, '[REDACTED_EMAIL]')
+  const scrubbed = redactEmails(preEmailText)
     .replace(INTL_PHONE_RE, (m) => (digitCount(m) >= 8 && digitCount(m) <= 17 ? '[REDACTED_PHONE]' : m))
     .replace(CN_MOBILE_RE, '[REDACTED_PHONE]')
     .replace(CARD_CANDIDATE_RE, '[REDACTED_CARD]')
@@ -220,10 +288,10 @@ function redactTextValue(input: string): string {
   return scrubbed.replace(/__UUID_SLOT_(\d+)__/g, (_, idxStr) => preservedUuids[Number(idxStr)] ?? '')
 }
 
-/** 只对当前祖先链做环检测：同一对象被多处引用时每处都独立脱敏 */
-function redactRecursive(value: unknown, ancestors: Set<object>): unknown {
+/** 只对当前祖先链做环检测：同一对象被多处引用时每处都独立脱敏；深度与总量受预算约束 */
+function redactRecursive(value: unknown, ancestors: Set<object>, budget: RedactBudget, depth = 0): unknown {
   if (value === null || value === undefined) return value
-  if (typeof value === 'string') return redactTextValue(value)
+  if (typeof value === 'string') return redactTextValue(value, budget)
   if (typeof value === 'bigint') return value.toString()
   if (typeof value !== 'object') return value
 
@@ -231,21 +299,42 @@ function redactRecursive(value: unknown, ancestors: Set<object>): unknown {
   if (value instanceof Date) {
     return Number.isNaN(value.getTime()) ? null : value.toISOString()
   }
+  if (depth >= MAX_REDACT_DEPTH || budget.nodes <= 0) {
+    budget.exhausted = true
+    return TRUNCATED_MARK
+  }
+  budget.nodes -= 1
   ancestors.add(value)
   try {
     if (Array.isArray(value)) {
       // [name, value] 形式的请求头对：名字敏感则值整体遮蔽
       if (value.length === 2 && typeof value[0] === 'string' && isSensitiveKey(value[0])) {
-        return [redactTextValue(value[0]), '[REDACTED_SECRET]']
+        return [redactTextValue(value[0], budget), '[REDACTED_SECRET]']
       }
-      return value.map((item) => redactRecursive(item, ancestors))
+      const arr: unknown[] = []
+      for (let i = 0; i < value.length; i += 1) {
+        if (budget.nodes <= 0 || budget.chars <= 0) {
+          arr.push(TRUNCATED_MARK)
+          budget.exhausted = true
+          break
+        }
+        arr.push(redactRecursive(value[i], ancestors, budget, depth + 1))
+      }
+      return arr
     }
     if (value instanceof Error) {
-      return { name: value.name, message: redactTextValue(value.message) }
+      return { name: value.name, message: redactTextValue(value.message, budget) }
     }
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      const safe = isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors)
+    for (const k of Object.keys(value as Record<string, unknown>)) {
+      if (budget.nodes <= 0 || budget.chars <= 0) {
+        Object.defineProperty(out, '_truncated', { value: TRUNCATED_MARK, enumerable: true, writable: true, configurable: true })
+        budget.exhausted = true
+        break
+      }
+      budget.nodes -= 1
+      const v = (value as Record<string, unknown>)[k]
+      const safe = isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors, budget, depth + 1)
       Object.defineProperty(out, k, { value: safe, enumerable: true, writable: true, configurable: true })
     }
     return out
@@ -397,11 +486,11 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
 
   return {
     redactSensitivePayload(payload) {
-      return redactRecursive(payload, new Set<object>())
+      return redactRecursive(payload, new Set<object>(), newBudget())
     },
 
     emitStructuredLog(input) {
-      const sanitized = (redactRecursive(input.context ?? {}, new Set<object>()) ?? {}) as Record<string, unknown>
+      const sanitized = (redactRecursive(input.context ?? {}, new Set<object>(), newBudget()) ?? {}) as Record<string, unknown>
       const entry: StructuredLogEntry = {
         id: randomUUID(),
         timestampIso: new Date().toISOString(),

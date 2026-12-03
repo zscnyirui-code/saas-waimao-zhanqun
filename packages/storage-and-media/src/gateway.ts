@@ -151,23 +151,41 @@ interface TrackedObjectEntry {
   readonly contentType: string
 }
 
-/**
- * 五个目录（assets、intake、releases、exports、kyb_private）一律不收可携带主动内容的标记语言类型：
- * 白名单按声明类型判定，不依赖内容嗅探（命名空间前缀、实体、UTF-16 等写法总有绕过）。
- */
-const BLOCKED_UPLOAD_MIMES: ReadonlySet<string> = new Set([
-  'image/svg+xml',
-  'application/xml',
-  'text/xml',
-  'text/xsl',
-  'application/xhtml+xml',
-  'text/html',
-])
+const OOXML = 'application/vnd.openxmlformats-officedocument'
 
-function assertUploadMimeAllowed(declaredContentType: string): void {
+/**
+ * 按目录类别的上传 MIME 白名单（B1-01 进件格式、B5-02 素材派生格式与各目录的业务用法）：
+ * 只按声明类型判定，不依赖内容嗅探；比较时忽略大小写与 ; 之后的参数，白名单外与跨目录误用一律拒绝。
+ */
+const UPLOAD_MIME_ALLOWLIST: Readonly<Record<StorageCategory, ReadonlySet<string>>> = {
+  assets: new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif', 'application/pdf', 'application/octet-stream', 'video/mp4']),
+  intake: new Set([
+    'application/pdf',
+    'text/csv',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
+    'image/heic',
+    'video/mp4',
+    'video/quicktime',
+    'application/zip',
+    'application/msword',
+    'application/vnd.ms-excel',
+    'application/vnd.ms-powerpoint',
+    `${OOXML}.wordprocessingml.document`,
+    `${OOXML}.spreadsheetml.sheet`,
+    `${OOXML}.presentationml.presentation`,
+  ]),
+  releases: new Set(['application/json']),
+  exports: new Set(['text/csv']),
+  kyb_private: new Set(['application/pdf', 'image/png', 'image/jpeg']),
+}
+
+function assertUploadMimeAllowed(category: StorageCategory, declaredContentType: string): void {
   const mime = declaredContentType.split(';')[0]?.trim().toLowerCase() ?? ''
-  if (BLOCKED_UPLOAD_MIMES.has(mime)) {
-    throw new AppError('invalid_input', `存储目录不接收 ${mime}：该类型可内嵌脚本等主动内容`)
+  const allowed = UPLOAD_MIME_ALLOWLIST[category]
+  if (!allowed || !allowed.has(mime)) {
+    throw new AppError('invalid_input', `存储目录 ${String(category)} 不接收声明类型 ${mime || '(空)'}`)
   }
 }
 
@@ -275,7 +293,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       if (contentType.length === 0) {
         throw new AppError('invalid_input', 'contentType 不能为空')
       }
-      assertUploadMimeAllowed(contentType)
+      assertUploadMimeAllowed(input.category, contentType)
       if (!Number.isSafeInteger(input.maxBytes) || input.maxBytes <= 0) {
         throw new AppError('invalid_input', 'maxBytes 必须为正整数')
       }
@@ -340,6 +358,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
 
       const category = assertValidStorageCategory(categoryRaw as StorageCategory)
+      assertUploadMimeAllowed(category, signedContentType)
       gateway.assertObjectKeyBelongsToTenant(tenantId, objectKey)
       if (!objectKey.startsWith(`tenants/${tenantId}/${category}/`)) {
         throw new AppError('invalid_input', '预签名上传目录类别与对象路径不一致')
@@ -386,7 +405,6 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
       }
 
       // I6-06：魔数与声明 MIME 不符、可执行、HTML、含脚本 SVG 一律拒绝，发生在写存储与占配额之前
-      assertUploadMimeAllowed(signedContentType)
       const verdict = inspectUploadContent({ fileName: objectKey, declaredMime: signedContentType, bytes: input.body })
       if (!verdict.safe) {
         throw new AppError('invalid_input', `上传内容未通过安全检查：${verdict.reason ?? '内容与声明类型不符'}`)
@@ -415,6 +433,7 @@ export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDep
         path: objectKey,
         body: finalBytes,
         contentType: signedContentType,
+        contentDisposition: 'attachment',
       })
 
       tenantMap.set(objectKey, {
