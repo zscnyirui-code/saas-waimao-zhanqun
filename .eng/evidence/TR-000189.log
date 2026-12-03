@@ -1,0 +1,31 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+$ tsc -p tsconfig.json
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/oss-governance
+
+
+ Test Files  11 passed (11)
+      Tests  123 passed (123)
+   Start at  08:25:30
+   Duration  18.90s (tests 95%, import 3%, transform 1%)
+
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
+
+
+ Test Files  4 passed (4)
+      Tests  60 passed (60)
+   Start at  08:25:50
+   Duration  10.90s (tests 86%, transform 8%, import 6%)
+
