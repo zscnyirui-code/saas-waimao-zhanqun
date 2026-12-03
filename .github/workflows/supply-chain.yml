@@ -38,7 +38,7 @@ jobs:
           for img in $images; do
             case "$img" in *@sha256:*) ;; *) echo "::error::镜像没有锁定摘要：$img"; fail=1; continue ;; esac
             echo "::group::$img"
-            docker run --rm aquasec/trivy:0.58.1 image --quiet --no-progress \
+            docker run --rm -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.58.1 image --quiet --no-progress \
               --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "$img" || { echo "::error::$img 有可修复的严重级漏洞"; fail=1; }
             echo "::endgroup::"
           done
