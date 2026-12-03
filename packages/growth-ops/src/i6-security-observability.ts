@@ -760,7 +760,6 @@ const LOG_CONTEXT_ALLOWED_KEYS = new Set(['channel', 'statusCode', 'durationMs',
 const LOG_TOKEN_RE = /^[A-Za-z0-9_.:-]{1,64}$/
 const LOG_ID_RE = /^[A-Za-z0-9._:-]{1,64}$/
 const LOG_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const LOG_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
 const LOG_REDACTED = '[REDACTED]'
 const LOG_MAX_DEPTH = 8
 const LOG_MAX_NODES = 500
