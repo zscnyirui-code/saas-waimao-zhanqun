@@ -27,7 +27,8 @@ export async function GET(): Promise<Response> {
       console.error('[health] this entry exposes neither app_auth nor app_public; cannot probe without a member session')
       return DOWN()
     }
-    // 连接身份不对（例如误用库所有者连接）按失败处理；登录名与角色只进服务端日志（B-017：对外只回 ok 与 db）
+    // 探到的角色不是本入口应有的角色或没有结果时按失败处理；误用库所有者连接由启动时的 assertAppIdentity 拦下（getDb 失败走 catch）。
+    // 登录名与角色只进服务端日志，对外只回 ok 与 db（FIX-FRZ-09-HEALTH）
     if (!identity || identity.role !== expected) {
       console.error(
         '[health] unexpected connection identity:',

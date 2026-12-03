@@ -123,7 +123,7 @@
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
 | C3-PUCK | P1 | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
-| FIX-ENG-18 | P1 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | 见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2 |
+| FIX-DB-ENTRY | P1 | packages/db connectFromEnv 没把 entry 传给 createDb，入口守卫退化为 all：商户后台、买家端、运营台进程可开 SYSTEM/BUYER 程序会话 | connect.ts:231 传 entry: opts.entry；新增经 connectFromEnv 的测试证明 admin 入口拒绝 SYSTEM/BUYER；由非实现方先写测试 |
 
 ### 恢复指令
 
