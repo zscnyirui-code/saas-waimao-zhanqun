@@ -3717,12 +3717,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000281": {
+      "commit_requested": true,
+      "id": "CP-000281",
+      "note": "FU-FRZ-06-SEEDS 通过",
+      "saved_at": "2026-12-03T11:11:33.522Z",
+      "seq": 3753,
+      "sha256": "c98227abbca40d9e84d8b67d668b656e2811076e5cf303f2b6b032322b806ac0",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 277,
+    "CP": 281,
     "TR": 219
   },
   "db": {
@@ -6572,7 +6584,7 @@
       }
     }
   },
-  "head": "7cd274c95001132154452325e0a7e72002f94d84049d6f7b7604cd54ca9e0b93",
+  "head": "64936e134e56e94a37888f3c55269486ca2770471bc3c8fd06451f044c548d76",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21390,7 +21402,7 @@
     }
   },
   "schema": 1,
-  "seq": 3752,
+  "seq": 3753,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
