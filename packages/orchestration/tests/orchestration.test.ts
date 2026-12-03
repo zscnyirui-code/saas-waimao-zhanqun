@@ -2034,6 +2034,8 @@ describe('板块四：全平台七条核心主链路纯后端真实联调（CH-1
         tenantId: tenant.id,
         paymentRequestId: payReq1.id,
         reportedStatus: 'SUCCEEDED',
+        amountMinor: 50_000,
+        currency: 'USD',
         pspFeeMinor: 1_450,
       })
       expect(evtRes.currentStatus).toBe('SUCCEEDED')
@@ -2064,9 +2066,13 @@ describe('板块四：全平台七条核心主链路纯后端真实联调（CH-1
       tenantId: tenant.id,
       requestId: adapterSessionId,
       status: 'SUCCEEDED',
+      // FIX-FRZ-06-AMT（所有者 2026-12-03 裁定）：SUCCEEDED 回调必须带与收款单一致的金额与币种
+      amountMinor: 50_000,
+      currency: 'USD',
     })
     const signature = runtime.adapters.payment.signWebhookPayload(rawWebhook)
-    await runtime.adapters.payment.handleWebhook({ rawBody: rawWebhook, signature })
+    const pspOnly = await runtime.adapters.payment.handleWebhook({ rawBody: rawWebhook, signature })
+    expect(pspOnly.accepted).toBe(true)
 
     const reconRes = await runtime.tradePayments.reconcilePendingPaymentsWithAdapter(tenant.id)
     expect(reconRes.repairedCount).toBe(1)

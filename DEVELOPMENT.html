@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：落实所有者三项裁定——收款成功回调必须带金额（FIX-FRZ-06-AMT）、Webhook 默认 DNS 复核（FIX-M-I6-DNS）、供应链扫描进 CI（FIX-M-I6-CI）</h3>
+      <p><strong>为什么：</strong>所有者 2026-12-03 裁定：SUCCEEDED 回调缺金额或不符一律拒收；CRM 出站 Webhook 未注入解析器时默认经 8.8.8.8 复核；依赖、镜像与静态分析扫描接入 CI（批准改 <code>.github/</code> 与解锁相关旧测试）。</p>
+      <p><strong>做了什么：</strong>收款：适配器、服务层、对账、回调入口与编排包装层都要求成功回调带整数金额与币种并与收款单一致，校验在任何写入前；三轮安全审查后又修了手续费超额先写状态、入口验签与适配器不等价（新增 <code>verifyWebhookSignature</code>，签名拒奇数长度）、包装层按服务层结果推进会话。Webhook：新增 <code>createDefaultWebhookHostResolver</code>，解析失败、为空或含非公网地址一律拒投并留审计，发送器拿到的 pinnedIps 恒非空。CI：agents-ci 改跑 <code>pnpm accept --with-audit</code> 并加 Semgrep（排除两条已核实误报规则），新增 <code>supply-chain.yml</code> 用 Trivy 扫自托管镜像；合规审计改为核对闸门真实接线（启发式）；顺带修 Semgrep 查出的字段加密 GCM 截短认证标签问题。所有锁定测试的改动都由独立测试作者完成。</p>
+      <p><strong>证据：</strong>TR-000182..188，<code>pnpm accept</code> 82/82。<strong>未验证</strong>：只在 PGlite 与沙盒适配器上验证，未在真库验证，没有真实支付集成；默认 DNS 解析未真实访问 8.8.8.8；Semgrep 与 Trivy 以 CI 实跑为准。Trivy 首跑报出多数上游镜像带可修复严重级漏洞，升级走 FIX-IMG-CVE；余项走 FIX-FRZ-06-AMT-B、FIX-M-I6-DNS-B、FIX-M-I6-CI-B。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-19 领取即授权，多个云端 Claude 自动开 PR、自动合并</h3>
       <p><strong>为什么：</strong>所有者指示开发全部用 Claude，多位成员的云端会话各自领任务、开 PR，人工尽量不介入。原规则要逐人登记名单、贴 <code>agents:manual</code>、CODEOWNERS 全量批准、交叉评审等 Codex 或 Gemini，处处卡人。</p>
       <p><strong>做了什么：</strong><code>agents-policy</code> 改为按 <code>eng-claims</code> 领取记录放行（规格 AGENTS-ON-GITHUB 3.16，<code>tools/eng/github/plan.mjs</code> 的 <code>claimedPrProblems</code>）：PR 标题写 <code>[任务编号]</code>、每个编号由本分支领取、开 PR 的账号有写权限即可，检查全绿后会话自己合并。只有“规则、工具、部署”三类受保护路径要所有者贴标签（标签只认贴在当前 head 上的）。交叉评审可由另一个 Claude 分支做，评审报告只能出现在评审 PR 里。CODEOWNERS 去掉全量批准，CLAUDE.md、AGENTS.md、成员接入文档同步；<code>deploy.sh</code> 校验 pnpm 版本串。</p>

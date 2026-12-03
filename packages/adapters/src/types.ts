@@ -182,6 +182,8 @@ export interface PaymentAdapter extends TenantSystemLifecycle {
     extraPayload?: Record<string, unknown>
   }): Promise<HostedPaymentSession>
   signWebhookPayload(rawBody: string): string
+  /** 只验签、不改任何状态：与 handleWebhook 内部使用同一个常量时间比较，供入口在推进会话前做等价前置校验 */
+  verifyWebhookSignature(rawBody: string, signature: string): boolean
   /** E3/E4 验收：验签 + 同一外部事件重放 10 次账目只变 1 次 */
   handleWebhook(input: { rawBody: string; signature: string }): Promise<WebhookProcessResult>
   refundPayment(input: {

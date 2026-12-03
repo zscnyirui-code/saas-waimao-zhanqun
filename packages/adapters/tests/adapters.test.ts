@@ -354,6 +354,9 @@ describe('原则四与收款验收（PaymentAdapter）', () => {
       tenantId: 'tenant-a',
       requestId: 'req-pay-001',
       status: 'SUCCEEDED',
+      // FIX-FRZ-06-AMT（所有者 2026-12-03 裁定）：SUCCEEDED 回调必须带与收款单一致的金额与币种
+      amountMinor: 2999,
+      currency: 'USD',
     })
 
     try {
