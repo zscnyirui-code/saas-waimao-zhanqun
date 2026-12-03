@@ -18,7 +18,7 @@
         <li>编排层按数据库时间算截止，逐系统记 PURGE 步骤；与导出、删除互斥，收尾复查删除；</li>
         <li>安全预审发现 umami 清明细会把历史 PV/UV 清零、chatwoot 按会话整段删掉未到期消息（中），已改为汇总单独保留、按消息清理，并保留幂等键墓碑防止迟到回调复活已清数据；13 个月改按日历月计算。</li>
       </ul>
-      <p><strong>证据：</strong><code>TR-000167</code>（全部锁定清单无差异；7 个相关包测试全过；全仓 36 个包类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库与真实系统验证；终止租户下线 90 天后整体删除的调度还没做。交叉评审 XR-FIX-M-J5-D 待 Codex 或 Gemini。</p>
+      <p><strong>证据：</strong><code>TR-000178</code>（全部锁定清单无差异；7 个相关包测试全过；全仓 36 个包类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库与真实系统验证；终止租户下线 90 天后整体删除的调度还没做。交叉评审 XR-FIX-M-J5-D 待 Codex 或 Gemini。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：租户数据逐系统导出（FIX-M-J5-B，J5-09 导出部分）</h3>
@@ -29,13 +29,13 @@
         <li>新增 <code>exportTenantSystems</code>：逐系统记 EXPORT 步骤，台账只存条数、编号和哈希，不存数据；任一系统失败不算完成，同号重跑只补失败的系统；</li>
         <li>安全预审发现导出和删除并发时，删除完成了导出还报“完成”（高）。已修：有进行中的导出时拒绝删除，导出收尾时复查删除记录。</li>
       </ul>
-      <p><strong>证据：</strong><code>TR-000166</code>（独立测试 154+5 条锁定无改动；adapters 270、oss-governance 102 等 6 个包全过；类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库和真实系统验证；导出内容只在首次调用返回，还没有落成导出文件。保留期清理与 14 天闸门的真实发布时间拆到 FIX-M-J5-D。交叉评审 XR-FIX-M-J5-B 待 Codex 或 Gemini。</p>
+      <p><strong>证据：</strong><code>TR-000177</code>（独立测试 154+5 条锁定无改动；adapters 270、oss-governance 102 等 6 个包全过；类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库和真实系统验证；导出内容只在首次调用返回，还没有落成导出文件。保留期清理与 14 天闸门的真实发布时间拆到 FIX-M-J5-D。交叉评审 XR-FIX-M-J5-B 待 Codex 或 Gemini。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：启动守卫接入商户后台、官网、运营台（FU-M-J4-BOOT）</h3>
       <p><strong>为什么：</strong>生产误用沙盒适配器的守卫此前只接在本机联调集群上，真正对外的三个 Next.js 应用启动时没人检查。</p>
       <p><strong>做了什么：</strong>三个应用各加 <code>src/server/boot-guard.ts</code> 与 <code>src/instrumentation.ts</code>：档位只认 <code>APP_PROFILE</code>，staging、production 必须 <code>ADAPTER_MODE=live</code>，未知档位一律拒绝；环境定义直接取 <code>infra/environments/environments.json</code>。后台的本机档位判断改为与守卫同口径。</p>
-      <p><strong>证据：</strong><code>TR-000162</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
+      <p><strong>证据：</strong><code>TR-000179</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：补 M-I6 修复后的安全余项（FIX-M-I6-B）——保留地址段、多语言文件、日志脱敏误遮与残留、告警分级、Webhook 明文与审计</h3>
