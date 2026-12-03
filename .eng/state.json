@@ -6148,7 +6148,7 @@
       }
     }
   },
-  "head": "b10e4f8cf1936947e93633cd46000198a46a37940aae9fc3390ee00568d59423",
+  "head": "40a27275909996febf10f4e2f16332c59e18dd486a96de28bb8580c71ddb255c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20966,7 +20966,7 @@
     }
   },
   "schema": 1,
-  "seq": 3422,
+  "seq": 3426,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21950,7 +21950,8 @@
       "updated_at": "2026-12-03T03:23:24.525Z"
     },
     "FIX-M-J3": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
@@ -21958,15 +21959,17 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J3",
+      "in_progress_since": "2026-12-03T06:55:20.645Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:21:16.392Z"
+      "updated_at": "2026-12-03T06:55:20.645Z"
     },
     "FIX-M-J4": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T00:38:22.410Z",
       "deps": [
         "XR-M-J4"
@@ -21974,12 +21977,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J4",
+      "in_progress_since": "2026-12-03T06:55:20.761Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:38:22.996Z"
+      "updated_at": "2026-12-03T06:55:20.761Z"
     },
     "FIX-M-J5": {
       "attempts": 1,
@@ -25994,7 +25998,8 @@
     },
     "XR-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-10-cross-review.md，覆盖 J2-04 六维；核对 apps/admin/src/app/globals.css、docs/engineering/FIGMA-MISSING-PAGES-AND-PROMPTS.md 与 figma show 158 页账本；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-01T12:28:07.368Z",
       "deps": [
         "ENG-10"
@@ -26002,12 +26007,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-ENG-10",
+      "in_progress_since": "2026-12-03T06:55:20.532Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记",
-      "updated_at": "2026-12-01T12:28:07.368Z"
+      "updated_at": "2026-12-03T06:55:20.532Z"
     },
     "XR-ENG-12": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-12-cross-review.md，覆盖 J2-04 六维；范围 tools/eng/lib/handoff-files.mjs、tools/eng/handoff-context.mjs、tools/eng/agy-relay.mjs（提交 e102da7）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 ENG-12",
@@ -26216,7 +26222,8 @@
     },
     "XR-FRZ-07": {
       "accept": "非实现方按 J2-04 核查 infra/selfhosted/ 编排、verification-report.json 摘要一致性、drill-selfhosted.mjs 与 locks-frz07-tests.json，出具 docs/engineering/reviews/FRZ-07-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude",
       "created_at": "2026-12-02T16:58:00.746Z",
       "deps": [
         "FRZ-07"
@@ -26224,12 +26231,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FRZ-07",
+      "in_progress_since": "2026-12-03T06:55:20.406Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T16:58:00.746Z"
+      "updated_at": "2026-12-03T06:55:20.406Z"
     },
     "XR-FRZ-08": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-08-cross-review.md，覆盖 J2-04 六维；范围 tools/accept/run.mjs、packages/{db-repositories,launch-readiness,local-server}/package.json、docs/TESTING.md（提交 6e9ebba）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-08",
