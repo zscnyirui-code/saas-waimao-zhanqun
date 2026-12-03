@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude（residential-agent）：FIX-M-J5-C 通过——M-J5 租户编排的安全审查余项</h3>
+      <p><strong>为什么：</strong>FIX-M-J5 之后的五轮复核留下一批余项：同一步骤被并发重入时结果互相覆盖、触发器原始错误外冒；删除遇到未采用组件中途抛错；重复开户外部建出孤儿对象没人知道；requestId 跨租户核对与插入之间有窗口；成功审计去重能被商户伪造的审计压掉；删除残留映射时同号重跑永不收敛；恢复漏掉停用过但没映射的系统；系统退役后残留 RUNNING 步骤无法收尾；外部调用没有超时。</p>
+      <p><strong>做了什么：</strong>行为约定写在 <code>docs/engineering/specs/FIX-M-J5-C.md</code>（C1–C9），验收测试由不负责实现的子代理先写并锁定（<code>fix-m-j5-c.test.ts</code> 24 条、<code>fix-m-j5-c-round2.test.ts</code> 12 条）。<code>packages/oss-governance/src/db-governance.ts</code>：重入步骤一律接管、结果按 attempts 围栏；建步骤前取请求级咨询锁再核对；P0001/23505 映射为 AppError；已有映射时不重复调外部，外部返回新对象或别的租户的编号时记失败并写 <code>j5.tenant.orphan_detected</code> / <code>j5.tenant.cross_tenant_external_id</code> 审计；审计去重只认系统员工账号；新增 <code>abandonStaleSteps</code>；外部调用默认 5 分钟超时，超时失败的开户在租约内仍挡删除；requestId 只收标准 uuid。独立安全审查的 4 条中级发现已修。顺带移植了 PR #36 对 main 上密钥扫描误报的同一处修复。</p>
+      <p><strong>证据：</strong>TR-000179、TR-000180。<strong>未验证</strong>：只在 PGlite 上验证，未在真库验证（并发窗口需真库交错）；九个系统是 builtin/sandbox。余项见任务备注：对账单事务串行调外部、<code>asPlatform</code> 未拒绝系统员工编号、锁键换哈希需停 worker 发布、适配器自身超时未写进约定。交叉评审 XR-FIX-M-J5-C 待 codex 或 gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FIX-M-J3、FIX-M-J4、FIX-ENG-10 通过，补登 XR-FRZ-07 与 XR-ENG-10 评审结论</h3>
       <p><strong>为什么：</strong>两条 Claude 线并行做了同一批交叉评审，PR #22 合并 main 后只保留 main 没有的部分。</p>
       <p><strong>做了什么：</strong>J3 门禁：覆盖判定解析规格验收栏（真实仓库如实 7/60）、金字塔核对 CI 可达、模型评估真实比较、视觉回归读入库基线 <code>packages/launch-readiness/visual-baselines.json</code>、注入层区分“包裹”与“检出”（<code>packages/guards</code> 新增 8 条检测规则）。J4：金丝雀终态、指标失败关闭、SQL 词法器检测破坏性语句、启动守卫接入 local-server，指南与测试标题如实改为内存模拟、PGlite。ENG-10：令牌源文件哈希与 <code>recover</code> 漂移检测，tokens-v2 如实登记。FRZ-07、ENG-10 评审报告入库，均要求修改。所有改动锁定测试的工作由独立测试作者完成。</p>
