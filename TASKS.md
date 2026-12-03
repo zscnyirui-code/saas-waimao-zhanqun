@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 211 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 212 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 15 |
-| 已通过（passed） | 17 |
+| 已通过（passed） | 18 |
 | 已完成（completed） | 84 |
 
 ## 进行中（in_progress）· 2
@@ -45,11 +45,11 @@
 | XR-FIX-M-J5-D | 交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FIX-M-J5-D |  |  |  |  |
 | XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-M-J4-BOOT |  |  |  |  |
 | ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  |  |  |
-| FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
 | FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 | XR-FIX-FRZ-06-AMT | 交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-FRZ-06-AMT |  |  |  |  |
+| XR-FIX-FRZ-06-AMT-B | 交叉评审 FIX-FRZ-06-AMT-B（实现分支 claude/project-thread-du7ewm-o，PR #67） | review | P2 | FIX-FRZ-06-AMT-B |  |  |  |  |
 | XR-FIX-M-I6-B | 交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-B |  |  |  |  |
 | XR-FIX-M-I6-C | 交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini） | review | P2 | FIX-M-I6-C |  |  |  |  |
 | XR-FIX-M-I6-CI | 交叉评审 FIX-M-I6-CI（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-CI |  |  |  |  |
@@ -147,7 +147,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 17
+## 已通过（passed）· 18
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -155,6 +155,7 @@
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
 | FIX-FRZ-06-AMT | 收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言 | fix | P1 | FIX-FRZ-06 |  |  | TR-000184、TR-000185、TR-000188 |  |
+| FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  | TR-000219 |  |
 | FIX-M-I6-B | M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角 | fix | P2 | FIX-M-I6 |  |  | TR-000170、TR-000171、TR-000172 |  |
 | FIX-M-I6-C | M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测 | fix | P3 | FIX-M-I6-B |  |  | TR-000189 |  |
 | FIX-M-I6-CI | M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR | fix | P2 | FIX-M-I6 |  |  | TR-000187 |  |
