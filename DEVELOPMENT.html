@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-16（测试服务器自动部署）要求修改、C1-VAR（区块单独换样式）通过</h3>
+      <p><strong>为什么：</strong>部署链路与门禁共同决定“合并即上测试服”的安全边界；C1-VAR 是换样式与 AI 改样式的底座。</p>
+      <p><strong>做了什么：</strong>ENG-16 高级两条：初始化用 <code>sudo -n bash</code>，部署密钥等同服务器 root，且是仓库级 secret、未限定 main 的 Environment；合并进 main 的任何代码（含子包 postinstall、build 脚本）都会在服务器上以该用户执行。中级两条：测试服本机档位任意邮箱可登录；503 被当成部署成功。C1-VAR：只认区块声明的变体、格式校验挡住引号与空格、锁定区块不能改样式、渲染转义且先校验，无高中级。报告 <code>docs/engineering/reviews/ENG-16-cross-review.md</code>、<code>C1-VAR-cross-review.md</code>；修复任务 FIX-ENG-16，H2 并入 B-018；C1-VAR 标 completed。</p>
+      <p><strong>证据：</strong>TR-000200、TR-000201（sitespec 1524、renderer 44、editor-engine 21、guards 125）。<strong>未验证</strong>：没有连接服务器，sudoers 与仓库 Environment 设置未核实。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-19（PR 门禁领取即授权）与 ENG-18（跨分支领取锁）——均要求修改</h3>
       <p><strong>为什么：</strong>会话“检查全绿即自合并”完全依赖这两项的门禁正确。</p>
       <p><strong>做了什么：</strong>ENG-19 有两条高级：PR 的 head 做成交叉合并时策略只按一个 merge-base 算改动，看不到对受保护文件的回滚；<code>.npmrc</code>、<code>pnpm-workspace.yaml</code> 不受保护，可让 agents-ci 全量验收假绿，并在合并后的自动部署里以可免密 sudo 的部署用户执行代码。另有中级两条（子包测试脚本可跳过锁定测试；交叉评审独立性只比分支名、XR PR 可夹带代码）。ENG-18 核心互斥与失败即不领成立，中级一条：<code>claims.json</code> 损坏时会清空全部领取。报告 <code>docs/engineering/reviews/ENG-19-cross-review.md</code>、<code>ENG-18-cross-review.md</code>；修复任务 FIX-ENG-19、FIX-ENG-18（改 <code>tools/</code>，需所有者贴标签），新阻塞项 B-018。</p>
