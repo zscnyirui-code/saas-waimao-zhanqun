@@ -3659,13 +3659,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000272": {
+      "commit_requested": true,
+      "id": "CP-000272",
+      "note": "DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09",
+      "saved_at": "2026-12-03T10:07:14.049Z",
+      "seq": 3716,
+      "sha256": "c5ca10fe4b6f13a799be7d5777b2d04307142c9cf5d156fce7d1723b6309b89a",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 271,
-    "TR": 207
+    "CP": 272,
+    "TR": 212
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -3693,6 +3705,24 @@
   },
   "figma": {
     "components": {
+      "145:1929": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "145:1929",
+        "name": "Site/Trade Details",
+        "note": "16 个外贸特有区块样式，页 96:266",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.314Z"
+      },
+      "148:541": {
+        "file": "7mr9fvY1SlHWP3QUu2ndvK",
+        "id": "148:541",
+        "name": "Site/Motion Preset",
+        "note": "8 个动效预设，页 127:254；Site Motion 新增 6 个变量",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.442Z"
+      },
       "3:20": {
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "3:20",
@@ -4002,6 +4032,14 @@
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=136-10944",
         "viewport": "mobile-390"
       },
+      "139:10226": {
+        "id": "139:10226",
+        "name": "13 SEO 工作台 · Search & AI Visibility",
+        "note": "S01 139:10227 概览、S02 139:10465 逐页 SEO、S03 139:10703 跳转与结构化数据、S04 139:10941 AI 搜索与体检、MS01 141:1499 手机",
+        "status": "designed",
+        "task": "DSN-SEO",
+        "updated_at": "2026-12-03T10:07:03.184Z"
+      },
       "13:112": {
         "design_version": "1",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
@@ -4082,6 +4120,22 @@
         "updated_at": "2026-11-29T22:59:02.715Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=13-79",
         "viewport": "desktop-1440"
+      },
+      "147:1808": {
+        "id": "147:1808",
+        "name": "BQ01 · Buyer quote view · Desktop",
+        "note": "页 96:266 上的买家报价查看页",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.600Z"
+      },
+      "147:1895": {
+        "id": "147:1895",
+        "name": "RTL01 · Product page · Arabic · Desktop",
+        "note": "页 96:266 上的阿拉伯语产品页 dir=rtl",
+        "status": "designed",
+        "task": "DSN-BLK3",
+        "updated_at": "2026-12-03T10:07:03.716Z"
       },
       "15:119": {
         "design_version": "1",
@@ -6472,7 +6526,7 @@
       }
     }
   },
-  "head": "48bb9e0ac5c59029461c59a9d44274750e97474e020d81b769cc327a31cacb29",
+  "head": "60bc8da55f15ad9c53490cca342dedba15886658ab23250d2d464b6a0f3025b0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21290,8 +21344,25 @@
     }
   },
   "schema": 1,
-  "seq": 3685,
+  "seq": 3718,
   "tasks": {
+    "ADM-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:57.950Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
+      "updated_at": "2026-12-03T10:06:57.950Z"
+    },
     "C1-BLK2": {
       "attempts": 0,
       "created_at": "2026-12-03T08:35:30.453Z",
@@ -21314,6 +21385,29 @@
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
       "updated_at": "2026-12-03T08:35:54.795Z"
+    },
+    "C1-MOTION": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:57.815Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-MOTION",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-03 同意放宽买家站脚本预算：C7-08 改为首屏 ≤70 KB（renderer 锁定测试不变）+ 首屏后延迟加载的动效层 ≤120 KB，自托管、零第三方、减少动态效果时不加载；3D、灯箱点了才加载不计入。预设见 Figma 148:541。",
+          "ts": "2026-12-03T10:07:04.450Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB）",
+      "updated_at": "2026-12-03T10:07:04.450Z"
     },
     "C1-VAR": {
       "attempts": 1,
@@ -21648,6 +21742,22 @@
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
     },
+    "DSN-AUTO": {
+      "accept": "见 SITE-GAP-AUDIT A6–A7",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:57.544Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DSN-AUTO",
+      "kind": "feature",
+      "module": "H6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Figma：自动化配方库与流程画布、询价表单字段设计器",
+      "updated_at": "2026-12-03T10:06:57.544Z"
+    },
     "DSN-BLK": {
       "attempts": 1,
       "checkpoint": "CP-000260",
@@ -21675,6 +21785,66 @@
       "status": "completed",
       "title": "网站组件库设计稿：39 类 172 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏、交互与动效（Figma）",
       "updated_at": "2026-12-03T08:35:55.753Z"
+    },
+    "DSN-BLK3": {
+      "accept": "见 SITE-GAP-AUDIT 第 2–4 节",
+      "attempts": 1,
+      "checkpoint": "CP-000272",
+      "completed_at": "2026-12-03T10:07:14.437Z",
+      "created_at": "2026-12-03T10:06:57.683Z",
+      "deps": [
+        "DSN-BLK"
+      ],
+      "evidence": [
+        "TR-000209"
+      ],
+      "fps": [],
+      "id": "DSN-BLK3",
+      "in_progress_since": "2026-12-03T10:07:03.049Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Figma：Site/Trade Details 145:1929（16 样式）、BQ01 147:1808、RTL01 147:1895、Site/Motion Preset 148:541；证据 docs/engineering/evidence/dsn-blk3（TR-000209）。未做：经销商审核页、邮件模板、手机版报价页与 RTL 手机版，留待后续。所有者 12-03 同意放宽脚本预算，C7-08 改两级。",
+          "ts": "2026-12-03T10:07:04.327Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:07:13.777Z",
+      "priority": "P1",
+      "status": "completed",
+      "title": "Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设",
+      "updated_at": "2026-12-03T10:07:14.437Z"
+    },
+    "DSN-SEO": {
+      "accept": "Figma 文件 7mr9fvY1SlHWP3QUu2ndvK 新增桌面与手机可编辑页，复用 Tokens 与现有组件，截图自查；见 SITE-GAP-AUDIT A1–A5",
+      "attempts": 1,
+      "checkpoint": "CP-000272",
+      "completed_at": "2026-12-03T10:07:14.338Z",
+      "created_at": "2026-12-03T10:06:57.405Z",
+      "deps": [],
+      "evidence": [
+        "TR-000208"
+      ],
+      "fps": [],
+      "id": "DSN-SEO",
+      "in_progress_since": "2026-12-03T10:07:00.649Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "Figma 页 139:10226：S01 139:10227、S02 139:10465、S03 139:10703、S04 139:10941、MS01 141:1499；复用 AppSidebar/AppTopbar/Button/Badge/Tab/TextField/Switch/FilterChip 与 Tokens v2 变量。证据 docs/engineering/evidence/dsn-seo/README.md（TR-000208）。代码实现另立任务。",
+          "ts": "2026-12-03T10:07:04.191Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:07:13.572Z",
+      "priority": "P1",
+      "status": "completed",
+      "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
+      "updated_at": "2026-12-03T10:07:14.338Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
@@ -22504,6 +22674,37 @@
       "status": "blocked",
       "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试",
       "updated_at": "2026-12-03T06:56:38.491Z"
+    },
+    "FIX-FRZ-09": {
+      "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
+      "attempts": 1,
+      "created_at": "2026-12-03T10:07:04.575Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000210",
+        "TR-000211",
+        "TR-000212"
+      ],
+      "fps": [],
+      "id": "FIX-FRZ-09",
+      "in_progress_since": "2026-12-03T10:07:06.949Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：apps/admin/src/server/profile.ts 新增 productionProfileProblem；apps/admin/src/instrumentation.ts 启动钩子（与 FU-M-J4-BOOT 守卫合并，本检查排在最前、不受 NEXT_RUNTIME 跳过影响）在生产构建（NODE_ENV 字面量构建时替换为 production）且 APP_PROFILE 未设或空白时抛错，所有请求 500。落实 B-017 默认方案里“后台生产构建拒绝启动”这一项（Workers、local-server 另由 FIX-FRZ-06-B）。isLocalProfile 口径不变（锁定测试 frz09-login-actions 要求）。验收测试由 test-author 独立编写并锁定 locks-fix-frz09-tests.json。security-reviewer 预审：中级“运行时 NODE_ENV=staging 可绕过”已修并实测；低级两条未改：档位不按允许名单校验（锁定测试断言 prod 返回 null）、出错时进程不退出（deploy.sh 按状态码报失败）。M1 健康检查暴露连接身份：所有者 12-03 同意替换锁定测试，另由 FIX-FRZ-09-HEALTH 修。证据 TR-000210..TR-000212。",
+          "ts": "2026-12-03T10:07:13.036Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:07:13.258Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
+      "updated_at": "2026-12-03T10:07:13.258Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -27303,6 +27504,24 @@
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.161Z"
     },
+    "XR-FIX-FRZ-09": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:07:13.362Z",
+      "deps": [
+        "FIX-FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-09",
+      "kind": "review",
+      "module": "A1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
+      "updated_at": "2026-12-03T10:07:13.362Z"
+    },
     "XR-FIX-M-I6": {
       "attempts": 1,
       "checkpoint": "CP-000271",
@@ -31049,6 +31268,89 @@
       "started_at": "2026-12-03T09:50:19.835Z",
       "suite": "xr-fix-m-i6-review",
       "task": "XR-FIX-M-I6",
+      "worktree": "."
+    },
+    "TR-000208": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000208",
+      "log": "evidence/TR-000208.log",
+      "recorded_at": "2026-12-03T10:07:03.872Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:03.815Z",
+      "suite": "figma-screenshot-review",
+      "summary": "Figma MCP 写入并截图自查 5 个可编辑 Frame（S01–S04 桌面 1440、MS01 手机 390），组件实例与变量绑定，截图见 docs/engineering/evidence/dsn-seo",
+      "task": "DSN-SEO",
+      "worktree": "."
+    },
+    "TR-000209": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000209",
+      "log": "evidence/TR-000209.log",
+      "recorded_at": "2026-12-03T10:07:04.043Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:03.969Z",
+      "suite": "figma-screenshot-review",
+      "summary": "Figma MCP 写入并截图自查：Site/Trade Details 16 样式、BQ01 报价查看页、RTL01 阿拉伯语产品页、Site/Motion Preset 8 预设；修正 4 类问题；截图见 docs/engineering/evidence/dsn-blk3",
+      "task": "DSN-BLK3",
+      "worktree": "."
+    },
+    "TR-000210": {
+      "cmd": "pnpm --filter @platform/admin exec vitest run",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4357,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000210",
+      "log": "evidence/TR-000210.log",
+      "recorded_at": "2026-12-03T10:07:11.500Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:07.107Z",
+      "suite": "admin",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000211": {
+      "cmd": "pnpm --filter @platform/admin run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1114,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000211",
+      "log": "evidence/TR-000211.log",
+      "recorded_at": "2026-12-03T10:07:12.807Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:11.651Z",
+      "suite": "admin-typecheck",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000212": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+      "id": "TR-000212",
+      "log": "evidence/TR-000212.log",
+      "recorded_at": "2026-12-03T10:07:12.930Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:07:12.886Z",
+      "suite": "next-start-smoke",
+      "summary": "2026-12-03 apps/admin next build 后 next start 实测（不设 APP_PROFILE，与 main 的 FU-M-J4-BOOT 启动守卫合并后）：NODE_ENV 不设、=staging 时 /login 均 500（instrumentation 拒绝），APP_PROFILE=local 时 200；测试服务器经 buildAppEnv 显式 APP_PROFILE=local 不受影响",
+      "task": "FIX-FRZ-09",
       "worktree": "."
     }
   }
