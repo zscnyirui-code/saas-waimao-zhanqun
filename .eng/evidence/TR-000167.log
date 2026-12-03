@@ -1,0 +1,13 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/core
+
+
+ Test Files  11 passed (11)
+      Tests  1324 passed (1324)
+   Start at  04:43:40
+   Duration  1.99s (tests 71%, import 23%, transform 5%, worker 1%)
+
+    Isolate  11 workers spawned · ~121ms startup each (spawn + environment, per file)
+             at least ~324ms faster with isolate: false — reuses workers across files instead of one per file
+
