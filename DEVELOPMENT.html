@@ -10,6 +10,27 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J5（Gemini 实现的开源组件选用与治理）——要求修改，M-J5 重开</h3>
+      <p><strong>为什么：</strong>J5-09 管按租户删除九个系统里的数据，删不干净却报告完成，就是合规事故。</p>
+      <p><strong>做了什么：</strong>写了<a href="docs/engineering/reviews/M-J5-cross-review.md">评审报告</a>，结论是要求修改，高 2 条、中 6 条、低 2 条。</p>
+      <p>高级问题有两条：</p>
+      <ul>
+        <li>删除时复用开户的请求号，会被当作删除成功；</li>
+        <li>查已有步骤时不按租户过滤，一个租户能拿另一个租户的删除凭证“完成”自己的删除。</li>
+      </ul>
+      <p>中级问题包括：</p>
+      <ul>
+        <li>停用后恢复，报告成功但实际没有恢复；</li>
+        <li>没有映射的系统会漏删；</li>
+        <li>外部副作用都放在同一个长事务里；</li>
+        <li>导出和保留期清理没有实现，却标成了已实现；</li>
+        <li>14 天闸门用的是写死的日期；</li>
+        <li>验收测试由实现方自己写。</li>
+      </ul>
+      <p>M-J5 已退回，修复任务登记为 FIX-M-J5。</p>
+      <p><strong>证据：</strong><code>TR-000158</code>：verify-review 通过，锁定测试无改动，oss-governance 37/37 通过，5 条复现探针全部复现。<strong>未验证</strong>：探针跑在 PGlite 上，未在真库验证；没有改任何实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J4（Gemini 实现的环境与发布）——要求修改，M-J4 重开</h3>
       <p><strong>为什么：</strong>发布回滚与启动守卫是生产安全的最后一道闸，按 J2-04 要别家模型审过才能完成。</p>
       <p><strong>做了什么：</strong>写了<a href="docs/engineering/reviews/M-J4-cross-review.md">评审报告</a>，结论是要求修改：中级 7 条，低级 2 条。功能开关表的租户隔离没有问题。中级问题如下：</p>
