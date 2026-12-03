@@ -6195,7 +6195,7 @@
       }
     }
   },
-  "head": "4536d1a212ada1b2dadb0e960713b1a2497b1680523c2d7a4751cfc5fb58afe0",
+  "head": "1a85d0261000f7bb1e709920031f60bed272f146d49e37367a923b65c29c34a7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21013,7 +21013,7 @@
     }
   },
   "schema": 1,
-  "seq": 3469,
+  "seq": 3471,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22143,7 +22143,8 @@
       "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FIX-M-J5-C": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T01:38:27.485Z",
       "deps": [
         "FIX-M-J5"
@@ -22151,6 +22152,7 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-J5-C",
+      "in_progress_since": "2026-12-03T07:22:17.051Z",
       "kind": "fix",
       "notes": [
         {
@@ -22170,9 +22172,9 @@
         }
       ],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T02:08:32.774Z"
+      "updated_at": "2026-12-03T07:22:17.051Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -22449,7 +22451,6 @@
     "FRZ-07": {
       "accept": "每个系统：建一个租户、做一个动作、按租户删掉。本机没有容器运行时，做不了——见阻塞项",
       "attempts": 2,
-      "claimed_by": "claude",
       "created_at": "2026-11-25T18:37:04.197Z",
       "deps": [
         "FRZ-06"
@@ -22461,7 +22462,7 @@
       "id": "FRZ-07",
       "in_progress_since": "2026-12-03T06:56:37.650Z",
       "kind": "freeze",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "module": "J5",
       "notes": [
         {
@@ -22486,10 +22487,10 @@
         }
       ],
       "priority": "P2",
-      "status": "in_progress",
-      "status_reason": "XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07",
+      "status": "interrupted",
+      "status_reason": "no_lock",
       "title": "九个自托管开源系统的部署定义与最小验证（infra/）",
-      "updated_at": "2026-12-03T06:56:37.650Z"
+      "updated_at": "2026-12-03T07:21:57.312Z"
     },
     "FRZ-08": {
       "accept": "门禁脚本能拦下一个禁用许可的依赖和一个提交进来的密钥",
