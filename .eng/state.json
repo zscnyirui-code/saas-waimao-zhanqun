@@ -3758,7 +3758,7 @@
     "B": 18,
     "BK": 7,
     "CP": 288,
-    "TR": 219
+    "TR": 220
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "6a9974fc5f92afa7c9f441d78b8283b58f518924492127aa17697f0ebfc87a61",
+  "head": "7c0327ebb49ad87120ceae572dfb3ee3988deccf194472939f963001ab0385c2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3766,
+  "seq": 3767,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23329,7 +23329,9 @@
       "deps": [
         "XR-FIX-M-J5-F"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000220"
+      ],
       "fps": [],
       "id": "FIX-M-J5-G",
       "in_progress_since": "2026-12-03T11:36:05.082Z",
@@ -31700,6 +31702,22 @@
       "started_at": "2026-12-03T11:29:27.073Z",
       "suite": "xr-fix-m-j5-f",
       "task": "XR-FIX-M-J5-F",
+      "worktree": "."
+    },
+    "TR-000220": {
+      "cmd": "sh -c \"pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/oss-governance run typecheck\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 27689,
+      "exit_code": 0,
+      "git_head": "0f4257ecf32754d65c6ca823b25095ba241f3880",
+      "id": "TR-000220",
+      "log": "evidence/TR-000220.log",
+      "recorded_at": "2026-12-03T11:45:42.819Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:45:15.077Z",
+      "suite": "fix-m-j5-g",
+      "task": "FIX-M-J5-G",
       "worktree": "."
     }
   }
