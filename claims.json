@@ -240,6 +240,16 @@
       "claimed_at": "2026-12-03T09:03:12.608Z",
       "heartbeat_at": "2026-12-03T09:03:12.608Z",
       "ttl_sec": 21600
+    },
+    "XR-FIX-M-I6-DNS": {
+      "task": "XR-FIX-M-I6-DNS",
+      "agent": "gemini-xr-wave1",
+      "branch": "agent/gemini-xr-wave1-1203",
+      "session": "nosession",
+      "actor": "gemini",
+      "claimed_at": "2026-12-03T09:03:19.926Z",
+      "heartbeat_at": "2026-12-03T09:03:19.926Z",
+      "ttl_sec": 21600
     }
   }
 }
