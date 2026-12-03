@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { constants as zlibConstants, inflateSync } from 'node:zlib'
 import { AppError, assertResolvedIpsPublic, assertStaticallyPublicUrl, inspectUploadContent } from '@platform/core'
 import type { Db, PlatformCtx } from '@platform/db'
+import { parseDocument } from 'yaml'
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR'
 export type SloBreachCode = 'BUYER_AVAILABILITY' | 'INQUIRY_INGEST' | 'PUBLISH_SUCCESS' | 'ADMIN_API_P95'
@@ -207,104 +208,179 @@ function sanitizeShell(script: string): string {
   return out
 }
 
-const SWALLOW_LINE_RE = /(?:\|\||;)\s*(?:true|:|exit\s+0)\s*$/
-const SET_PLUS_E_RE = /(?:^|[\s;&|])set\s+(?:-[a-zA-Z]+\s+)*\+[a-zA-Z]*e/
+const SET_PLUS_E_RE = /(?:^|[\s;&|])set\s+(?:-[a-zA-Z]+\s+)*(?:\+[a-zA-Z]*e|\+o\s+errexit)/
+const SET_PIPEFAIL_RE = /(?:^|[\s;&|])set\s+(?:-[a-zA-Z]+\s+)*-[a-zA-Z]*o\s+pipefail\b/
+const PIPE_RE = /(?<!\|)\|(?!\|)/
+const FUNC_DEF_RE = /(?:\bfunction\s+[\w-]+\s*(?:\(\s*\))?|\b[\w-]+\s*\(\s*\))\s*\{/
+/** 这些命令的参数只是文本，不执行 */
+const NON_EXEC_COMMANDS = new Set(['echo', 'printf', 'cat', 'grep', 'sed', 'awk', 'ls', 'test', '[', 'tee', 'head', 'tail', 'wc', 'sort'])
 
-/** 去掉吞错的命令行（|| true、|| :、|| exit 0、; true 结尾）以及 set +e 之后的所有行 */
-function dropErrorSwallowing(sanitized: string): string {
+/** 去掉 heredoc 正文（保留引出它的命令行） */
+function stripHeredocs(script: string): string {
+  const out: string[] = []
+  let delim: string | null = null
+  for (const line of script.split('\n')) {
+    if (delim !== null) {
+      if (line.trim() === delim) delim = null
+      continue
+    }
+    out.push(line)
+    const m = /(?<!<)<<(?!<)-?\s*(?:'([^'\n]+)'|"([^"\n]+)"|\\?([A-Za-z_]\w*))/.exec(line)
+    if (m) delim = (m[1] ?? m[2] ?? m[3]) as string
+  }
+  return out.join('\n')
+}
+
+/** 去掉函数定义体（只定义不调用，保守视为不会执行） */
+function stripFunctionDefs(text: string): string {
+  let s = text
+  for (let guard = 0; guard < 200; guard += 1) {
+    const m = FUNC_DEF_RE.exec(s)
+    if (!m) break
+    const open = m.index + m[0].length - 1
+    let depth = 0
+    let close = s.length - 1
+    for (let i = open; i < s.length; i += 1) {
+      if (s[i] === '{') depth += 1
+      else if (s[i] === '}') {
+        depth -= 1
+        if (depth === 0) {
+          close = i
+          break
+        }
+      }
+    }
+    s = `${s.slice(0, m.index)}${s.slice(close + 1)}`
+  }
+  return s
+}
+
+/**
+ * 把一段 shell 脚本整理成“会执行且失败会让步骤失败”的命令行：
+ * 去 heredoc 正文、注释、引号内文本（--skip/--only/--config 的引号参数先去引号）、函数定义体、
+ * 合并续行与行尾操作符；丢弃吞错写法（无 pipefail 的管道、|| 后接非 exit N、if/!、非末行 && 链左侧、set +e 之后）。
+ */
+function analyzeShell(script: string, pipefailDefault: boolean): string {
+  const unquoted = stripHeredocs(script).replace(/(--(?:skip|only|config)(?:=|[ \t]+))(["'])([^"'\n]*)\2/g, '$1$3')
+  const text = stripFunctionDefs(sanitizeShell(unquoted))
+  const lines: string[] = []
+  let acc = ''
+  for (const raw of text.split('\n')) {
+    const cur = (acc === '' ? raw : `${acc} ${raw}`).trim()
+    if (/(?:\|\||&&|\|)$/.test(cur)) {
+      acc = cur
+      continue
+    }
+    acc = ''
+    if (cur !== '') lines.push(cur)
+  }
+  if (acc !== '') lines.push(acc)
+  let pipefail = pipefailDefault
   const kept: string[] = []
-  for (const line of sanitized.split('\n')) {
+  for (let idx = 0; idx < lines.length; idx += 1) {
+    let line = lines[idx] as string
     if (SET_PLUS_E_RE.test(line)) break
-    if (SWALLOW_LINE_RE.test(line.trim())) continue
-    kept.push(line)
+    if (SET_PIPEFAIL_RE.test(line)) pipefail = true
+    if (/(?:^|[\s;&|])set\s+\+o\s+pipefail\b/.test(line)) pipefail = false
+    if (/^(?:if|elif|while|until)\b/.test(line) || /^!(?:\s|$)/.test(line)) continue
+    const orParts = line.split('||')
+    if (/;\s*(?:true|:|exit\s+0)\s*;?\s*$/.test(line)) continue
+    const exitsLater = () => lines.slice(idx + 1).some((l) => /\bexit\s+(?:\$\w+|\$\{\w+\}|"_+"|'_+')/.test(l))
+    const failureHandled = (t: string) => {
+      if (/^\s*exit\s+[1-9]\d*\s*;?\s*$/.test(t)) return true
+      // `|| { echo ...; fail=1; }`：记下失败标记，脚本后面 `exit $fail` 才算不吞错
+      const blk = /^\s*\{([^}]*)\}\s*$/.exec(t)
+      return blk !== null && (/\bexit\s+[1-9]/.test(blk[1] as string) || (/\b\w+=[1-9]\b/.test(blk[1] as string) && exitsLater()))
+    }
+    if (orParts.length > 1 && !orParts.slice(1).every(failureHandled)) continue
+    if (PIPE_RE.test(line) && !pipefail) continue
+    if (idx < lines.length - 1 && line.includes('&&')) line = (line.split('&&').pop() as string).trim()
+    if (line !== '') kept.push(line)
   }
   return kept.join('\n')
 }
 
-/** 去掉 YAML 标量外层成对引号（`run: 'pnpm accept'`） */
-function unwrapYamlScalar(raw: string): string {
-  const q = raw[0]
-  if ((q === '"' || q === "'") && raw.length >= 2 && raw.endsWith(q) && !raw.slice(1, -1).includes(q)) return raw.slice(1, -1)
-  return raw
+/** `${{ expr }}` 外壳线性剥离（先 trim 再看首尾，避免正则回溯） */
+function stripExprWrapper(value: string): string {
+  const t = value.trim()
+  if (t.startsWith('${{') && t.endsWith('}}') && t.length >= 5) return t.slice(3, -2).trim()
+  return t
 }
 
-/** 找出 run 所在步骤同级的键（if、continue-on-error 等）：从 run 行向前找步骤的起始 `- `，向后到下一个同级列表项 */
-function readStepFields(lines: string[], runLine: number, keyIndent: number): Map<string, string> {
-  const indentOf = (l: string) => l.length - l.trimStart().length
-  const isBlank = (l: string) => l.trim() === '' || /^\s*#/.test(l)
-  let start = runLine
-  let dashIndent = keyIndent
-  if (!/^\s*-\s/.test(lines[runLine] as string)) {
-    for (let j = runLine - 1; j >= 0; j -= 1) {
-      const l = lines[j] as string
-      if (isBlank(l)) continue
-      if (indentOf(l) < keyIndent) {
-        start = j
-        dashIndent = indentOf(l)
-        break
-      }
-    }
-  } else dashIndent = indentOf(lines[runLine] as string)
-  const fields = new Map<string, string>()
-  const pick = (text: string) => {
-    const m = /^(if|continue-on-error):\s*(.*)$/.exec(text)
-    if (m) fields.set(m[1] as string, (m[2] as string).replace(/\s+#.*$/, '').trim())
-  }
-  for (let j = start; j < lines.length; j += 1) {
-    const l = lines[j] as string
-    if (isBlank(l)) continue
-    if (j > start && indentOf(l) <= dashIndent) break
-    if (j === start) pick(l.trim().replace(/^-\s+/, ''))
-    else if (indentOf(l) === keyIndent) pick(l.trim())
-  }
-  return fields
+const FALSY_LITERAL_RE = /^(?:false|0|null|'')$/i
+
+/** if 为恒假（含 `${{ false }}`、`always() && false`、折叠块）：这一步/作业不生效 */
+function isConditionFalse(value: unknown): boolean {
+  if (value === undefined) return false
+  if (typeof value === 'boolean') return !value
+  if (value === null) return true
+  if (typeof value === 'number') return value === 0
+  if (typeof value !== 'string') return false
+  const expr = stripExprWrapper(value)
+  return expr.split('&&').some((part) => FALSY_LITERAL_RE.test(part.trim().replace(/^["']|["']$/g, '')))
 }
 
-/** if 为恒假表达式，或 continue-on-error 为 true：这一步不算生效 */
-function isStepDisabled(fields: Map<string, string>): boolean {
-  const norm = (v: string) => unwrapYamlScalar(v.trim()).replace(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/, '$1').trim().replace(/^["']|["']$/g, '')
-  const cond = fields.get('if')
-  if (cond !== undefined && /^(false|0|null|'')$/i.test(norm(cond))) return true
-  const coe = fields.get('continue-on-error')
-  return coe !== undefined && /^true$/i.test(norm(coe))
+/** continue-on-error 为 true，或是无法静态确定为 false 的表达式：失败不会让作业失败，保守判为不生效 */
+function isContinueOnError(value: unknown): boolean {
+  if (value === undefined || value === null) return false
+  if (typeof value === 'boolean') return value
+  if (typeof value !== 'string') return false
+  const expr = stripExprWrapper(value).replace(/^["']|["']$/g, '')
+  if (/^false$/i.test(expr)) return false
+  return /^true$/i.test(expr) || value.includes('${{')
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function defaultShellOf(node: unknown): string | undefined {
+  if (!isRecord(node) || !isRecord(node.defaults) || !isRecord(node.defaults.run)) return undefined
+  const shell = node.defaults.run.shell
+  return typeof shell === 'string' ? shell : undefined
 }
 
 /**
- * 取出 YAML 工作流里“生效”的 run 步骤的命令文本（含多行 `run: |`）：
- * 带 continue-on-error: true 或恒假 if 的步骤整步丢弃；去掉 shell 注释、引号内文本和吞错写法；行续接合并成一行。
+ * 用 YAML 解析器取出所有“生效”步骤（jobs.*.steps[*].run）的命令文本：
+ * 作业级或步骤级 if 恒假、continue-on-error 为真的整个作业/步骤丢弃；解析失败视为没有任何步骤。
  */
-function extractWorkflowRuns(yaml: string): string[] {
-  const lines = yaml.split(/\r?\n/)
+function extractWorkflowRuns(yamlText: string): string[] {
+  let doc: unknown
+  try {
+    // 有语法错误时仍取可恢复的部分结构（出错的 run 会变成非字符串，被忽略）；整体无法解析则视为没有步骤
+    doc = parseDocument(yamlText).toJS()
+  } catch {
+    return []
+  }
+  if (!isRecord(doc) || !isRecord(doc.jobs)) return []
   const runs: string[] = []
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i] as string
-    if (/^\s*#/.test(line)) continue
-    const m = /^(\s*)(-\s+)?run:\s*(.*)$/.exec(line)
-    if (!m) continue
-    const keyIndent = (m[1] as string).length + (m[2] ? (m[2] as string).length : 0)
-    const rest = (m[3] as string).trim()
-    let script: string | null = null
-    if (/^[|>][+-]?\d*\s*(#.*)?$/.test(rest)) {
-      const body: string[] = []
-      for (let j = i + 1; j < lines.length; j += 1) {
-        const l = lines[j] as string
-        if (l.trim() === '') {
-          body.push('')
-          continue
-        }
-        const indent = l.length - l.trimStart().length
-        if (indent <= keyIndent) break
-        body.push(l.trim())
-      }
-      script = body.join('\n')
-    } else if (rest.length > 0 && !rest.startsWith('#')) {
-      script = unwrapYamlScalar(rest)
+  for (const job of Object.values(doc.jobs)) {
+    if (!isRecord(job) || !Array.isArray(job.steps)) continue
+    if (isConditionFalse(job.if) || isContinueOnError(job['continue-on-error'])) continue
+    for (const step of job.steps) {
+      if (!isRecord(step) || typeof step.run !== 'string') continue
+      if (isConditionFalse(step.if) || isContinueOnError(step['continue-on-error'])) continue
+      const shell = typeof step.shell === 'string' ? step.shell : (defaultShellOf(job) ?? defaultShellOf(doc))
+      runs.push(analyzeShell(step.run, shell !== undefined && /^bash\b/.test(shell.trim())))
     }
-    if (script === null) continue
-    if (isStepDisabled(readStepFields(lines, i, keyIndent))) continue
-    runs.push(dropErrorSwallowing(sanitizeShell(script)))
   }
   return runs
+}
+
+/** 把整理后的 run 文本拆成命令段（按 && || ; | 分隔，去掉前导环境变量赋值与 then/do/else），只留真正会执行的命令 */
+function commandSegments(run: string): string[] {
+  const segs: string[] = []
+  for (const line of run.split('\n')) {
+    for (const part of line.split(/\s*(?:&&|\|\||;|\|)\s*/)) {
+      const seg = part.trim().replace(/^(?:(?:then|do|else)\s+)?(?:\w+=\S*\s+)*/, '')
+      const first = seg.split(/\s+/)[0] ?? ''
+      if (seg !== '' && !NON_EXEC_COMMANDS.has(first)) segs.push(seg)
+    }
+  }
+  return segs
+}
+
+/** semgrep scan/ci 调用且带 --error（发现问题时退出码非零） */
+function isSemgrepScanWithError(run: string): boolean {
+  return run.split('\n').some((line) => /\bsemgrep\s+(?:scan|ci)\b/.test(line) && /(?<![\w-])--error\b/.test(line))
 }
 
 /** 去掉 JS 文件里的整行 // 注释与块注释 */
@@ -339,14 +415,14 @@ const ACCEPT_GATE_ALIASES: Readonly<Record<string, readonly string[]>> = {
 
 type AcceptInvocation = { skip: string[]; only: string[] | null; withAudit: boolean }
 
-/** 解析 run 文本里每一处 `pnpm accept` 调用的 --skip / --only（逗号分隔、可重复、支持 `=` 写法） */
+/** 解析 run 文本里每一处 `pnpm accept` 调用（必须在命令位置，echo 参数不算）的 --skip / --only（逗号分隔、可重复、支持 `=` 写法） */
 function parseAcceptInvocations(runs: readonly string[]): AcceptInvocation[] {
   const result: AcceptInvocation[] = []
   for (const run of runs) {
-    for (const line of run.split('\n')) {
-      const m = /\bpnpm\s+accept\b(.*)$/.exec(line)
+    for (const seg of commandSegments(run)) {
+      const m = /^pnpm\s+accept\b(.*)$/.exec(seg)
       if (!m) continue
-      const args = (m[1] as string).split(/\s*(?:&&|\|\||;|\|)\s*/)[0] as string
+      const args = m[1] as string
       const list = (flag: string): string[] | null => {
         const found = [...args.matchAll(new RegExp(`${flag}(?:=|\\s+)([^\\s]+)`, 'g'))]
         return found.length === 0 ? null : found.flatMap((f) => (f[1] as string).split(',').filter((x) => x !== ''))
@@ -357,6 +433,8 @@ function parseAcceptInvocations(runs: readonly string[]): AcceptInvocation[] {
   return result
 }
 
+const isDynamicArg = (n: string) => /[$`]/.test(n)
+
 /** --skip / --only 的写法（全名或前缀，如 gate）是否命中该闸门的步骤名 */
 function acceptNameMatchesGate(name: string, gateId: string): boolean {
   return (ACCEPT_GATE_ALIASES[gateId] ?? [gateId]).some((n) => n === name || n.startsWith(`${name}:`))
@@ -364,6 +442,8 @@ function acceptNameMatchesGate(name: string, gateId: string): boolean {
 
 /** 这一处 pnpm accept 调用是否真的会跑该闸门 */
 function acceptRunsGate(inv: AcceptInvocation, gateId: string): boolean {
+  if (inv.only?.some(isDynamicArg)) return false
+  if (gateId !== 'dep-audit' && inv.skip.some(isDynamicArg)) return false
   if (inv.skip.some((n) => acceptNameMatchesGate(n, gateId))) return false
   return inv.only === null || inv.only.some((n) => acceptNameMatchesGate(n, gateId))
 }
@@ -1596,7 +1676,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
           return problems.push(`${id}：tools/accept/run.mjs 里没有把 ${script} 作为必过步骤（同一步骤对象内 required: true）`)
         }
         if (id === 'dep-audit') {
-          const direct = agentsCi.some((r) => /dep-audit\.mjs/.test(r))
+          const direct = agentsCi.some((r) => commandSegments(r).some((seg) => /dep-audit\.mjs/.test(seg)))
           const viaAccept = acceptInvocations.some((inv) => inv.withAudit && acceptRunsGate(inv, id))
           if (!direct && !viaAccept) {
             return problems.push(`${id}：.github/workflows/agents-ci.yml 的生效 run 步骤没有调用 pnpm accept --with-audit（且未被 --skip/--only 排除）或 dep-audit.mjs`)
@@ -1610,8 +1690,8 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       wireAcceptGate('license-gate', 'license-gate.mjs')
       wireAcceptGate('secret-scan', 'secret-scan.mjs')
 
-      if (agentsCi.some((r) => /\bsemgrep\b/i.test(r))) wired.push('static-analysis')
-      else problems.push('static-analysis：.github/workflows/agents-ci.yml 没有调用 semgrep 的 run 步骤')
+      if (agentsCi.some(isSemgrepScanWithError)) wired.push('static-analysis')
+      else problems.push('static-analysis：.github/workflows/agents-ci.yml 没有带 --error 的 semgrep scan/ci 调用（失败不会让作业失败）')
 
       const composeText = readTextOrNull(resolve(repoRoot, COMPOSE_REL))
       const images =
