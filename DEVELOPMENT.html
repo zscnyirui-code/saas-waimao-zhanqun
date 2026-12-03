@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：买家站组件化（区块单独换样式 C1-VAR、组件库设计稿 DSN-BLK）接到最新 main</h3>
+      <p><strong>为什么：</strong>所有者要求按 Yi Shao 账号下的 Figma 设计处理 PR #14。#14 与 main 冲突，账本编号已被占用，且按 ENG-19 须由 PR 分支领取任务。</p>
+      <p><strong>做了什么：</strong>在 PR #41 里原样取回 #14 的代码、锁定测试、C1 规格与设计清单（<a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a>），区块实例保留属性 <code>_variant</code> 可单独换样式；账本重新登记 DSN-BLK、C1-VAR、C1-BLK2、C3-PUCK、XR-C1-VAR 并在 <code>eng-claims</code> 领取。未完成的原型草稿 <code>site-v2</code> 不过 lint，未带入。</p>
+      <p><strong>证据：</strong>锁定测试未改；<code>@platform/sitespec</code> 1524、<code>@platform/renderer</code> 44、<code>@platform/editor-engine</code> 21、<code>@platform/guards</code> 125 条通过，类型检查通过（TR-000182..185）；Figma 文件 <code>7mr9fvY1SlHWP3QUu2ndvK</code> 组件库页 41 个 Frame、172 种样式实读核对（TR-000186）。交叉评审 XR-C1-VAR 待另一个会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-19 领取即授权，多个云端 Claude 自动开 PR、自动合并</h3>
       <p><strong>为什么：</strong>所有者指示开发全部用 Claude，多位成员的云端会话各自领任务、开 PR，人工尽量不介入。原规则要逐人登记名单、贴 <code>agents:manual</code>、CODEOWNERS 全量批准、交叉评审等 Codex 或 Gemini，处处卡人。</p>
       <p><strong>做了什么：</strong><code>agents-policy</code> 改为按 <code>eng-claims</code> 领取记录放行（规格 AGENTS-ON-GITHUB 3.16，<code>tools/eng/github/plan.mjs</code> 的 <code>claimedPrProblems</code>）：PR 标题写 <code>[任务编号]</code>、每个编号由本分支领取、开 PR 的账号有写权限即可，检查全绿后会话自己合并。只有“规则、工具、部署”三类受保护路径要所有者贴标签（标签只认贴在当前 head 上的）。交叉评审可由另一个 Claude 分支做，评审报告只能出现在评审 PR 里。CODEOWNERS 去掉全量批准，CLAUDE.md、AGENTS.md、成员接入文档同步；<code>deploy.sh</code> 校验 pnpm 版本串。</p>

@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/sitespec
+
+
+ Test Files  10 passed (10)
+      Tests  1524 passed (1524)
+   Start at  08:17:50
+   Duration  1.86s (tests 44%, import 28%, transform 27%, worker 1%)
+

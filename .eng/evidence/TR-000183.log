@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/renderer
+
+
+ Test Files  4 passed (4)
+      Tests  44 passed (44)
+   Start at  08:17:53
+   Duration  962ms (transform 48%, import 29%, tests 22%, worker 1%)
+

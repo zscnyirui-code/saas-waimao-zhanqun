@@ -99,7 +99,7 @@
 2. 拖拽编辑器用开源 Puck（MIT），区块组件只写一份，编辑器预览和发布共用；备选 GrapesJS（BSD-3）、Craft.js（MIT）。
 3. “发布网站的渲染器是手写字符串拼接，肯定不行”：`apps/renderer/src/compiler.ts` 要改为组件化渲染（区块组件 + 服务端渲染成静态 HTML），需登记任务并写 ADR。
 
-进度：`prototypes/site-v2/` 已写 index.html、theme.css（6 主题=daisyUI 变量）、helpers.part.js、data.part.js、pages.js（31 页 + 组件总览）。**待续**：写 app.js（外壳填充、路由与页面切换、搜索弹窗、cookieconsent、AI 客服、订阅弹窗、主题切换）→ 合并 data.part + helpers.part 为 core.js → Playwright 跑全部路由（无报错、无横向滚动）→ 截图 → 发 Artifact → 登记渲染器重构任务与 ADR → 更新 SITE-BLOCKS 选型表 → 提交 → 汇报。旧手写版在 Artifact 7HkVm33wiXELkiWo2BE14n，作废。
+进度（2026-12-03 注：原型草稿未完成且不过 lint，未随 PR #41 合入 main，留在分支 `claude/project-thread-b4kea0` 的 `docs/engineering/prototypes/site-v2/`）：已写 index.html、theme.css（6 主题=daisyUI 变量）、helpers.part.js、data.part.js、pages.js（31 页 + 组件总览）。**待续**：写 app.js（外壳填充、路由与页面切换、搜索弹窗、cookieconsent、AI 客服、订阅弹窗、主题切换）→ 合并 data.part + helpers.part 为 core.js → Playwright 跑全部路由（无报错、无横向滚动）→ 截图 → 发 Artifact → 登记渲染器重构任务与 ADR → 更新 SITE-BLOCKS 选型表 → 提交 → 汇报。旧手写版在 Artifact 7HkVm33wiXELkiWo2BE14n，作废。
 
 ### 6.1 范围更正（所有者 12/01 14:00 当地时间）
 
