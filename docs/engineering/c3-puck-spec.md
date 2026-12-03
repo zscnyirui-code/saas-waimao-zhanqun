@@ -15,7 +15,7 @@
    - 字符串：长度上限 ≤ 160 用 `text`，否则 `textarea`；
    - 数字用 `number`；布尔用 `radio`（是/否）；枚举用 `select`，选项即枚举值；
    - 在 `def.slots` 里的属性用 `slot`；
-   - 事实引用（`factRef`，或 `textOrFact` 当前值是事实引用时）用 `custom` 字段，类型标记 `fact`（见 C）；
+   - 事实引用（`factRef`，或 `textOrFact` 当前值是事实引用时）用 `custom` 字段，类型标记 `fact`（见 C）。类型标记写在字段对象的 `platformKind` 属性上；
    - 其余（对象、数组、图片、链接、富文本）用 `custom` 字段，类型标记 `readonly-json`，编辑器里只读展示，第一刀不提供直接编辑；
    - 字段里**永远不出现** `id`、`_v`、`hidden`（隐藏只经手机简易模式或大纲切换）；`_variant` 只在 `def.variants` 非空时出现，为 `select`，选项是 `def.variants`（这就是“样式网格”的数据来源）。
 4. 根字段：`title`（text）、`description`（textarea）。
@@ -49,7 +49,7 @@
 
 纯函数（对 `content` 顶层区块操作）：
 
-1. `listBlocks(page, registry, locale)` → `{ id, type, label, hidden, required }[]`，`hidden` 读 `props.hidden === true`；
+1. `listBlocks(page, registry, locale, requiredBlockIds?)` → `{ id, type, label, hidden, required }[]`，`hidden` 读 `props.hidden === true`，`required` 按第 4 个参数判断；只列顶层区块；
 2. `moveBlock(page, blockId, 'up' | 'down')`：到头时原样返回（不抛错）；
 3. `toggleHidden(page, blockId, requiredBlockIds)`：必需区块不能隐藏，抛 `AppError('validation_failed')`；
 4. 都返回新对象，不改入参；找不到区块抛 `AppError('not_found')`。
