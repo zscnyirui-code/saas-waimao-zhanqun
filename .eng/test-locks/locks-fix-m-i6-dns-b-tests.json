@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T09:26:54.416Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/fix-m-i6-dns-b.test.ts",
+      "sha256": "9824e60cd70dda1d0329a20c699c6fa8be22cbef462360ccc480aacec51c24b4"
+    },
+    {
+      "path": "packages/core/tests/fix-m-i6-dns-b-denied-cidrs.test.ts",
+      "sha256": "99c90b5a66d9095b4c560d03b723d74ae675216c4361f2a7299c47ca21aa2ca9"
+    }
+  ]
+}
