@@ -3758,7 +3758,7 @@
     "B": 18,
     "BK": 7,
     "CP": 289,
-    "TR": 219
+    "TR": 220
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6607,7 +6607,7 @@
       }
     }
   },
-  "head": "2c52f1ade059fbcb9cef9081d489524d3149cc2dfcd4ac005ea18fdd11812496",
+  "head": "fad9ca9143e90fe7cf1ac50a367562de5cce7a59762993ed63c720c1ace419f8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3766,
+  "seq": 3767,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23050,7 +23050,9 @@
       "deps": [
         "FIX-M-I6-E"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000220"
+      ],
       "fps": [],
       "id": "FIX-M-I6-F",
       "in_progress_since": "2026-12-03T11:58:56.129Z",
@@ -31689,6 +31691,22 @@
       "started_at": "2026-12-03T11:35:33.236Z",
       "suite": "xr-fix-m-i6-e",
       "task": "XR-FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000220": {
+      "cmd": "sh -c \"pnpm --filter @platform/growth-ops run test && pnpm --filter @platform/launch-readiness run test\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 13967,
+      "exit_code": 0,
+      "git_head": "6f2cc5945fbd6be321ce816e88d0194446e36f61",
+      "id": "TR-000220",
+      "log": "evidence/TR-000220.log",
+      "recorded_at": "2026-12-03T12:07:30.061Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:07:16.046Z",
+      "suite": "fix-m-i6-f",
+      "task": "FIX-M-I6-F",
       "worktree": "."
     }
   }
