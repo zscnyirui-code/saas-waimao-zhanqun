@@ -10,6 +10,19 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-J3（Gemini 实现的测试与质量门禁）——要求修改，M-J3 重开</h3>
+      <p><strong>为什么：</strong>M-J3 是所有模块上线前要过的质量门禁；门禁本身如果恒真，后面每个模块的“通过”都不可信。</p>
+      <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-J3-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，共中 4 条、低 2 条：</p>
+      <ul>
+        <li>视觉回归没有入库基线；</li>
+        <li>模型评估的打分恒为通过，注入层把正常文本也算作“已隔离”；</li>
+        <li>60 模块覆盖靠手写清单，只看文件是否存在；</li>
+        <li>把内存假实现写成“九大开源系统隔离实测”。</li>
+      </ul>
+      <p>M-J3 已退回，修复任务登记为 FIX-M-J3。</p>
+      <p><strong>证据：</strong><code>TR-000156</code>：verify-review 通过，锁定测试无改动，launch-readiness 23/23。复现脚本在 <code>docs/engineering/reviews/m-j3/</code>。<strong>未验证</strong>：有两条低级发现是读代码推断，没写复现；没有改任何实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 FRZ-06 适配器的评审发现（FIX-FRZ-06）</h3>
       <p><strong>为什么：</strong>交叉评审发现：线上档位可能退回沙盒和公开签名键；别的租户能抢域名；同一笔收款能重复退；停用后照样能发信和收款；验证码能被穷举。</p>
       <p><strong>做了什么：</strong>适配器档位改为读环境变量，非本机档位必须显式密钥。域名路由不能跨租户抢占。收款加了单调状态机和累计退款，回调核对金额和币种。停用状态与开户记录分开，所有对外副作用都检查停用。验证码答错 5 次作废，签发新码时作废旧码。买家站点的回调入口在适配器拒收时不入账，核对和入账用同一个单号；后端运行时按档位读 <code>PLATFORM_SIGNING_SECRET</code>。两轮测试都由非实现方先写并锁定。</p>

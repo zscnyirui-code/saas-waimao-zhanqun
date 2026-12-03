@@ -3291,13 +3291,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000246": {
+      "commit_requested": true,
+      "id": "CP-000246",
+      "note": "review(XR-M-J3): M-J3 交叉评审 CHANGES_REQUESTED，退回 M-J3，登记 FIX-M-J3",
+      "saved_at": "2026-12-03T00:21:26.347Z",
+      "seq": 3346,
+      "sha256": "32b42ec7111738422bfc88a190b18b381f537c20a8195f8e60ca890b30908232",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 245,
-    "TR": 155
+    "CP": 246,
+    "TR": 156
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6064,7 +6076,7 @@
       }
     }
   },
-  "head": "db46be359bca041b49cb00113c1844c48d80527236ca1a51685733e0577ecd83",
+  "head": "636aace37b091d612b657cc10d38673ae1d4e682202e2140ba85ee57af4fba45",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20882,7 +20894,7 @@
     }
   },
   "schema": 1,
-  "seq": 3337,
+  "seq": 3347,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21743,6 +21755,22 @@
       "status": "passed",
       "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T00:04:28.003Z"
+    },
+    "FIX-M-J3": {
+      "attempts": 0,
+      "created_at": "2026-12-03T00:21:05.123Z",
+      "deps": [
+        "XR-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J3",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T00:21:16.392Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -24552,7 +24580,7 @@
     },
     "M-J3": {
       "accept": "docs/spec/modules/ 里 J3 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-11-25T18:37:05.557Z",
       "deps": [
         "FRZ-08"
@@ -24562,17 +24590,17 @@
       ],
       "fps": [],
       "id": "M-J3",
-      "in_progress_since": "2026-12-01T22:14:00.804Z",
+      "in_progress_since": "2026-12-03T00:21:16.008Z",
       "kind": "module",
-      "last_claimed_by": "gemini",
+      "last_claimed_by": "claude",
       "line": 14,
       "module": "J3",
       "notes": [],
-      "passed_at": "2026-12-02T07:18:06.800Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J3 修完交叉评审发现后再回到 passed",
       "title": "模块 J3 测试与质量门禁（R1，0 个功能点）",
-      "updated_at": "2026-12-02T07:18:06.800Z"
+      "updated_at": "2026-12-03T00:21:16.129Z"
     },
     "M-J4": {
       "accept": "docs/spec/modules/ 里 J4 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -25921,20 +25949,33 @@
       "updated_at": "2026-12-01T22:08:23.663Z"
     },
     "XR-M-J3": {
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000246",
+      "completed_at": "2026-12-03T00:21:26.661Z",
       "created_at": "2026-12-02T07:18:06.908Z",
       "deps": [
         "M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000156"
+      ],
       "fps": [],
       "id": "XR-M-J3",
+      "in_progress_since": "2026-12-03T00:17:58.295Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成：CHANGES_REQUESTED（中4 低2），报告 docs/engineering/reviews/M-J3-cross-review.md，复现 docs/engineering/reviews/m-j3/；M-J3 退回为阻塞，修复任务 FIX-M-J3。",
+          "ts": "2026-12-03T00:21:16.525Z"
+        }
+      ],
+      "passed_at": "2026-12-03T00:21:16.392Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 M-J3 九层测试金字塔、六十模块覆盖与跨九系统隔离质量门禁（实现 gemini → 评审须为 claude 或 codex）",
-      "updated_at": "2026-12-02T07:18:06.908Z"
+      "updated_at": "2026-12-03T00:21:26.661Z"
     },
     "XR-M-J4": {
       "attempts": 0,
@@ -28410,6 +28451,22 @@
       "started_at": "2026-12-02T23:59:23.160Z",
       "suite": "fix-frz06",
       "task": "FIX-FRZ-06",
+      "worktree": "."
+    },
+    "TR-000156": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J3-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && pnpm --filter @platform/launch-readiness run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9276,
+      "exit_code": 0,
+      "git_head": "944cd1cdf7235dae100015dccff8e44258d7756c",
+      "id": "TR-000156",
+      "log": "evidence/TR-000156.log",
+      "recorded_at": "2026-12-03T00:21:04.999Z",
+      "result": "pass",
+      "started_at": "2026-12-03T00:20:55.681Z",
+      "suite": "xr-m-j3-review",
+      "task": "XR-M-J3",
       "worktree": "."
     }
   }
