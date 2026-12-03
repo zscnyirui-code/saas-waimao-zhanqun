@@ -3770,7 +3770,7 @@
     "B": 18,
     "BK": 7,
     "CP": 283,
-    "TR": 220
+    "TR": 221
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6619,7 +6619,7 @@
       }
     }
   },
-  "head": "ae8ee8efc659d854c347828f0abeff9ab689fe62ace0d82f9b206416c3b315f2",
+  "head": "8855cea10609fc087d9dfaac6605b304c9bbd740806af31ecf562a7a2b933ba5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21437,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3773,
+  "seq": 3774,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23850,7 +23850,9 @@
       "deps": [
         "FU-FRZ-06-SEEDS"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000221"
+      ],
       "fps": [],
       "id": "FU-EDITOR-PREVIEW-KEY",
       "in_progress_since": "2026-12-03T11:14:51.015Z",
@@ -31786,6 +31788,22 @@
       "started_at": "2026-12-03T11:12:50.042Z",
       "suite": "fu-frz06-seeds",
       "task": "FU-FRZ-06-SEEDS",
+      "worktree": "."
+    },
+    "TR-000221": {
+      "cmd": "sh -c \"pnpm --filter @platform/editor-engine exec vitest run && pnpm --filter @platform/local-server run test\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 3519,
+      "exit_code": 0,
+      "git_head": "2deae059aca83065ef7f81120de94e989e177323",
+      "id": "TR-000221",
+      "log": "evidence/TR-000221.log",
+      "recorded_at": "2026-12-03T11:18:26.256Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:18:22.671Z",
+      "suite": "fu-editor-preview-key",
+      "task": "FU-EDITOR-PREVIEW-KEY",
       "worktree": "."
     }
   }
