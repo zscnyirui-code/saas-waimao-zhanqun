@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "created_at": "2026-11-28T05:14:05.839Z",
+  "created_at": "2026-12-03T06:58:37.522Z",
   "files": [
     {
       "path": "apps/storefront-worker/tests/storefront-worker.test.ts",
-      "sha256": "1c3e35cc770dca26d0b3fb556d7a3c4a924e228bfa7cd4c655b429d08da434aa"
+      "sha256": "1be5a518ab2e9b32fdcee679cbc0c63a7615751b660a885a1f7cd72778654023"
     }
   ]
 }

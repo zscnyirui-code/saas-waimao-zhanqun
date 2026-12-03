@@ -491,9 +491,13 @@ describe('@platform/scheduler 八大定时巡检、租约互斥与故障死信�
         tenantId: t2Ctx.tenantId,
         requestId: sessionId,
         status: 'SUCCEEDED',
+        // FIX-FRZ-06-AMT（所有者 2026-12-03 裁定）：SUCCEEDED 回调必须带与收款单一致的金额与币种
+        amountMinor: 30_000,
+        currency: 'USD',
       })
       const signature = runtime.adapters.payment.signWebhookPayload(rawWebhook)
-      await runtime.adapters.payment.handleWebhook({ rawBody: rawWebhook, signature })
+      const pspOnly = await runtime.adapters.payment.handleWebhook({ rawBody: rawWebhook, signature })
+      expect(pspOnly.accepted).toBe(true)
 
       expect(runtime.tradePayments.listSettlementRows(t2Ctx.tenantId)).toHaveLength(0)
 
