@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-19（PR 门禁领取即授权）与 ENG-18（跨分支领取锁）——均要求修改</h3>
+      <p><strong>为什么：</strong>会话“检查全绿即自合并”完全依赖这两项的门禁正确。</p>
+      <p><strong>做了什么：</strong>ENG-19 有两条高级：PR 的 head 做成交叉合并时策略只按一个 merge-base 算改动，看不到对受保护文件的回滚；<code>.npmrc</code>、<code>pnpm-workspace.yaml</code> 不受保护，可让 agents-ci 全量验收假绿，并在合并后的自动部署里以可免密 sudo 的部署用户执行代码。另有中级两条（子包测试脚本可跳过锁定测试；交叉评审独立性只比分支名、XR PR 可夹带代码）。ENG-18 核心互斥与失败即不领成立，中级一条：<code>claims.json</code> 损坏时会清空全部领取。报告 <code>docs/engineering/reviews/ENG-19-cross-review.md</code>、<code>ENG-18-cross-review.md</code>；修复任务 FIX-ENG-19、FIX-ENG-18（改 <code>tools/</code>，需所有者贴标签），新阻塞项 B-018。</p>
+      <p><strong>证据：</strong>TR-000200（锁定测试 87/87）、TR-000199（锁定测试 26/26）。<strong>未验证</strong>：只读评审，复现在本地仓库与本地 bare 远端，没有在真实 GitHub 上实施绕过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FRZ-09（应用骨架）——通过</h3>
       <p><strong>为什么：</strong>FRZ-09 是下游 50 多个模块任务的前置，评审通过后才能标 completed。</p>
       <p><strong>做了什么：</strong>在非实现分支复核后台本机登录（会话只存摘要、登出作废、同挑战 5 次作废、非本机档位失败关闭）、Cookie 与代理头、CSRF 与重定向、语言白名单、买家站点本机服务的头部处理、渲染器 CLI 越界检查，并看图核对 Figma 与浏览器的桌面、移动端截图。无高、中级发现；低级 6 条：验证码挑战表无上限、app 层计数可被挤掉（不可利用）、CLI 不防符号链接、页面显示 devCode（并入 B-017）、健康检查返回角色名、若干视觉差异。报告 <code>docs/engineering/reviews/FRZ-09-cross-review.md</code>，余项登记 FU-FRZ-09-A。</p>
