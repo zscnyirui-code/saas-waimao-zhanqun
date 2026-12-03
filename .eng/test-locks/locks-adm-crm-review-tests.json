@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T19:35:04.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-crm-review.test.ts",
+      "sha256": "50c3ffc88244c8974e69f95317c58ef6b8ff1082013e1b653032b01add00ef5e"
+    }
+  ]
+}
