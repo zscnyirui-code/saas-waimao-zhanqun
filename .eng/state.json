@@ -6304,7 +6304,7 @@
       }
     }
   },
-  "head": "2662147bdab50b9f897de544dcdad60d5e50abfb80a04ae03fd9b742d2eb9ea9",
+  "head": "a9d1ee5966bb9fbafa2b5e6a4f3e5239ea83d3d160c88e0ff8bfb8ca676153d8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21122,7 +21122,7 @@
     }
   },
   "schema": 1,
-  "seq": 3562,
+  "seq": 3564,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22932,6 +22932,8 @@
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
       "attempts": 3,
+      "checkpoint": "CP-000262",
+      "completed_at": "2026-12-03T08:52:29.503Z",
       "created_at": "2026-11-25T18:37:04.236Z",
       "deps": [
         "FRZ-03",
@@ -23040,9 +23042,10 @@
       ],
       "passed_at": "2026-12-02T22:51:37.205Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
+      "status_reason": "XR-FRZ-09 APPROVED（docs/engineering/reviews/FRZ-09-cross-review.md，TR-000192）",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-12-02T22:56:48.470Z"
+      "updated_at": "2026-12-03T08:52:29.503Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -26996,6 +26999,8 @@
     },
     "XR-FRZ-09": {
       "attempts": 1,
+      "checkpoint": "CP-000262",
+      "completed_at": "2026-12-03T08:52:29.347Z",
       "created_at": "2026-12-02T22:56:38.630Z",
       "deps": [
         "FRZ-09"
@@ -27017,9 +27022,9 @@
       ],
       "passed_at": "2026-12-03T08:52:22.114Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T08:52:22.243Z"
+      "updated_at": "2026-12-03T08:52:29.347Z"
     },
     "XR-M-I6": {
       "attempts": 1,
