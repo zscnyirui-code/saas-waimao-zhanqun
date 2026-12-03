@@ -31,3 +31,13 @@ zh-CN 下，凡 Puck 0.24.0 的 `overrides` 或配置能覆盖的界面文字（
 - 由非实现方编写并锁定（`.eng/test-locks/locks-c3-puck-c-tests.json`），新文件，不改已有锁定测试。
 - 文件：`apps/admin/tests/c3-puck-c-theme.test.ts`（A.1、A.2）、`apps/admin/tests/c3-puck-c-ai.test.ts`（B.1–B.4，提议器用测试里的假实现与沙盒实现）。
 - 界面（A.3、B.5、C）以浏览器截图核对，记在任务备注。
+
+## D. 预审补充（补测试见 `apps/admin/tests/c3-puck-c-hardening.test.ts`）
+
+`reviewAiProposal` 另外要求（违反一律 `ok: false`，不抛错）：
+
+1. 不许整块替换：`replace` 的目标是 `/content`、`/content/N`、或某插槽数组本身及其元素（即目标值是区块或区块数组）时拒绝；改区块只能落到 `/content/N/props/<键>`（含插槽内的同类路径）。`add` 新增区块允许，但新区块的 id 不得与补丁前已有区块的 id 相同。
+2. 不许 `copy`（AI 改站不需要复制，且可被用来指数膨胀）。
+3. 规模上限：逐条应用时，每条之后全页区块总数不超过 500、整页 JSON 序列化长度不超过 1,000,000 字符，超限立即停止并拒绝。
+4. 事实绑定的区块（`factBindings` 里出现的 blockId）在补丁后消失，拒绝（AI 不得删除或替换带事实的区块）。
+5. 返回值增加 `removedBlockIds: string[]`（补丁前有、补丁后没有的区块 id）与 `rootChanged: boolean`（`root.props` 有变化），界面在“会变化的区块”旁列出删除项与根属性变化；只要补丁非空且通过审查，“应用”可点。
