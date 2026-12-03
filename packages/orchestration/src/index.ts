@@ -473,8 +473,26 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
       return req
     },
     async ingestPaymentEvent(input) {
-      if (input.reportedStatus === 'SUCCEEDED' || input.reportedStatus === 'FAILED') {
-        const sessionId = adapterSessionByPaymentReqId.get(input.paymentRequestId) ?? input.paymentRequestId
+      const terminalReport = input.reportedStatus === 'SUCCEEDED' || input.reportedStatus === 'FAILED'
+      const sessionId = adapterSessionByPaymentReqId.get(input.paymentRequestId) ?? input.paymentRequestId
+
+      // 适配器同步会拒收金额/币种与原单不符的报文；必须在服务层写入任何状态之前同口径拒收，
+      // 否则会出现“服务层已终结而会话仍 PENDING”的静默不一致。不用原单金额替回调补金额。
+      if (terminalReport) {
+        const session = adapters.payment.getSession(input.tenantId, sessionId)
+        if (session && session.status === 'PENDING') {
+          if (input.amountMinor !== undefined && input.amountMinor !== session.amountMinor) {
+            throw new AppError('validation_failed', '回调金额与收款单不符')
+          }
+          if (input.currency !== undefined && (typeof input.currency !== 'string' || input.currency.trim().toUpperCase() !== session.currency)) {
+            throw new AppError('validation_failed', '回调币种与收款单不符')
+          }
+        }
+      }
+
+      // 先过服务层（校验 + 入账）；仅当服务层结果状态等于上报状态且属 {SUCCEEDED, FAILED} 时才推进适配器会话
+      const result = await tradePaymentsRaw.ingestPaymentEvent(input)
+      if (terminalReport && result.currentStatus === input.reportedStatus) {
         const existingSession = adapters.payment.getSession(input.tenantId, sessionId)
         if (existingSession && existingSession.status === 'PENDING') {
           const rawBody = JSON.stringify({
@@ -482,14 +500,17 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
             tenantId: input.tenantId,
             requestId: sessionId,
             status: input.reportedStatus,
-            amountMinor: existingSession.amountMinor,
-            currency: existingSession.currency,
+            ...(input.amountMinor !== undefined ? { amountMinor: input.amountMinor } : {}),
+            ...(input.currency !== undefined ? { currency: input.currency } : {}),
           })
           const signature = adapters.payment.signWebhookPayload(rawBody)
-          await adapters.payment.handleWebhook({ rawBody, signature })
+          const synced = await adapters.payment.handleWebhook({ rawBody, signature })
+          if (!synced.accepted && !synced.deduplicated) {
+            throw new AppError('conflict', '适配器会话拒绝同步终态，保持 PENDING 待对账')
+          }
         }
       }
-      return tradePaymentsRaw.ingestPaymentEvent(input)
+      return result
     },
   }
 

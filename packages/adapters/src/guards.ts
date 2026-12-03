@@ -178,6 +178,10 @@ export function timingSafeHexEqual(expectedHex: string, actualHex: string): bool
   if (!/^[a-f0-9]+$/i.test(expectedHex) || !/^[a-f0-9]+$/i.test(actualHex)) {
     return false
   }
+  // 奇数长度的十六进制串会被 Buffer 静默截掉尾位，必须直接拒绝
+  if (expectedHex.length % 2 !== 0 || actualHex.length % 2 !== 0) {
+    return false
+  }
   const a = Buffer.from(expectedHex.toLowerCase(), 'hex')
   const b = Buffer.from(actualHex.toLowerCase(), 'hex')
   if (a.length === 0 || a.length !== b.length) {

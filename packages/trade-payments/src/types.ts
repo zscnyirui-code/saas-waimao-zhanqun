@@ -137,6 +137,8 @@ export interface TradePaymentsService {
     paymentRequestId: string
     reportedStatus: 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'DISPUTED'
     pspFeeMinor?: number
+    amountMinor?: number
+    currency?: string
   }): Promise<{ deduplicated: boolean; currentStatus: PaymentRequestStatus }>
   reconcilePendingPaymentsWithAdapter(tenantId: string): Promise<{ repairedCount: number }>
   reconcileBankTransferByFinance(
