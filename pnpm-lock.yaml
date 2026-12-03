@@ -41,6 +41,9 @@ importers:
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@platform/renderer':
+        specifier: workspace:*
+        version: link:../renderer
       '@platform/sitespec':
         specifier: workspace:*
         version: link:../../packages/sitespec

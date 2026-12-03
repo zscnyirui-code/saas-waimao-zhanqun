@@ -1,0 +1,145 @@
+'use client'
+// 编辑器外壳：桌面（≥1024px）用 Puck 三栏，窄屏默认手机简易模式；预览走服务端渲染器，发布只校验。
+import '@puckeditor/core/puck.css'
+import { coreRegistry, type PageData } from '@platform/sitespec'
+import { type Data, Puck } from '@puckeditor/core'
+import { useTranslations } from 'next-intl'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { buildPuckConfig } from '@/editor/puck-config'
+import { toPuckData } from '@/editor/puck-data'
+import { previewAction, publishAction } from './actions'
+import type { EditorLocale } from './demo-page'
+import { SimpleMode } from './simple-mode'
+
+const BTN =
+  'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
+const BTN_PRIMARY =
+  'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-40'
+
+type Props = { initialPage: PageData; locale: EditorLocale; requiredBlockIds: readonly string[] }
+type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
+
+export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
+  const t = useTranslations('editor')
+  const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
+  const [data, setData] = useState<Data>(() => toPuckData(initialPage))
+  const [panel, setPanel] = useState<Panel>(null)
+  const [busy, setBusy] = useState(false)
+  const dialogRef = useRef<HTMLDialogElement>(null)
+
+  // 窄屏（< 1024px）默认手机简易模式；挂载后才知道宽度
+  useEffect(() => {
+    setMode(window.matchMedia('(min-width: 1024px)').matches ? 'visual' : 'simple')
+  }, [])
+  useEffect(() => {
+    const d = dialogRef.current
+    if (!d) return
+    if (panel && !d.open) d.showModal()
+    if (!panel && d.open) d.close()
+  }, [panel])
+
+  const config = useMemo(() => buildPuckConfig(coreRegistry, { locale, requiredBlockIds }), [locale, requiredBlockIds])
+  const viewports = useMemo(
+    () => [
+      { width: 360, height: 'auto' as const, label: t('viewportMobile'), icon: 'Smartphone' as const },
+      { width: 768, height: 'auto' as const, label: t('viewportTablet'), icon: 'Tablet' as const },
+      { width: 1280, height: 'auto' as const, label: t('viewportDesktop'), icon: 'Monitor' as const },
+    ],
+    [t],
+  )
+
+  const doPreview = async (d: Data): Promise<void> => {
+    setBusy(true)
+    const r = await previewAction(d, locale).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    setBusy(false)
+    setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
+  }
+  const doPublish = async (d: Data): Promise<void> => {
+    setBusy(true)
+    const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    setBusy(false)
+    setPanel({ kind: 'publish', issues: r.ok ? [] : r.issues })
+  }
+
+  const actions = (d: Data) => (
+    <>
+      <button type="button" className={BTN} disabled={busy} onClick={() => void doPreview(d)}>
+        {t('preview')}
+      </button>
+      <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void doPublish(d)}>
+        {t('publish')}
+      </button>
+    </>
+  )
+
+  if (mode === null) return <p className="mt-6 text-sm text-ink-muted">{t('previewing')}</p>
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={BTN} onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
+          {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
+        </button>
+        <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
+        {mode === 'simple' ? <span className="ml-auto flex gap-2">{actions(data)}</span> : null}
+      </div>
+
+      {mode === 'visual' ? (
+        <div className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line" style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}>
+          <Puck
+            config={config}
+            data={data}
+            viewports={viewports}
+            height="100%"
+            onChange={(d) => setData(d)}
+            renderHeaderActions={({ state }) => <div className="flex gap-2">{actions(state.data)}</div>}
+            headerTitle={t('title')}
+          />
+        </div>
+      ) : (
+        <SimpleMode page={data as unknown as PageData} locale={locale} requiredBlockIds={requiredBlockIds} onChange={(p) => setData(toPuckData(p))} />
+      )}
+
+      <dialog
+        ref={dialogRef}
+        aria-label={panel?.kind === 'publish' ? t('publish') : t('previewTitle')}
+        onClose={() => setPanel(null)}
+        className="m-auto h-[85dvh] w-[min(1100px,96vw)] rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-floating)] backdrop:bg-scrim"
+      >
+        <div className="flex h-full flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold">{panel?.kind === 'publish' ? t('publish') : t('previewTitle')}</h2>
+            <button type="button" className={BTN} onClick={() => setPanel(null)}>
+              {t('closeEdit')}
+            </button>
+          </div>
+          {panel?.kind === 'preview' ? (
+            // 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储
+            <iframe title={t('previewTitle')} sandbox="allow-scripts" srcDoc={panel.html} className="min-h-0 w-full flex-1 rounded-[var(--radius-control)] border border-line bg-white" />
+          ) : null}
+          {panel?.kind === 'previewError' ? (
+            <p role="alert" className="text-sm text-danger">
+              {t('previewFailed', { message: panel.message })}
+            </p>
+          ) : null}
+          {panel?.kind === 'publish' ? (
+            panel.issues.length === 0 ? (
+              <p role="status" className="text-sm font-medium text-ok">
+                {t('publishOk')}
+              </p>
+            ) : (
+              <div role="alert">
+                <p className="text-sm font-medium text-danger">{t('publishIssues', { count: panel.issues.length })}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+                  {panel.issues.map((i) => (
+                    <li key={i}>{i}</li>
+                  ))}
+                </ul>
+              </div>
+            )
+          ) : null}
+        </div>
+      </dialog>
+    </div>
+  )
+}
