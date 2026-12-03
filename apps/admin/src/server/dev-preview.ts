@@ -164,6 +164,55 @@ async function seedPreviewProducts(db: Db, admin: Q): Promise<void> {
     await tx.query('RESET ROLE')
     await tx.query('ALTER TABLE fact ENABLE TRIGGER USER')
   })
+  // 资料与事实演示：两份资料、一批从资料抽出的候选事实（含冲突与高风险）、一张证书
+  await admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    const f1 = '00000000-0000-4000-8000-0000000f1001'
+    const f2 = '00000000-0000-4000-8000-0000000f1002'
+    const f3 = '00000000-0000-4000-8000-0000000f1003'
+    const files: [string, string, string, string, string, number | null][] = [
+      [f1, 'PDF', '2026 产品目录.pdf', 'application/pdf', 'DONE', 48],
+      [f2, 'IMAGE', 'CE 证书 DL-12.jpg', 'image/jpeg', 'DONE', 1],
+      [f3, 'DOCUMENT', '工厂介绍.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'PROCESSING', null],
+    ]
+    for (const [id, kind, name, mime, st, pages] of files) {
+      await tx.query(
+        `INSERT INTO source_file (id, tenant_id, kind, file_name, mime_type, size_bytes, sha256, storage_key, parse_status, page_count, uploaded_by)
+         VALUES ($1, $2, $3, $4, $5, 1024, $6, $7, $8, $9, $10)`,
+        [id, LOCAL_DEV_TENANT_ID, kind, name, mime, id.replace(/-/g, '').padEnd(64, '0'), `preview/${id}`, st, pages, s.userId],
+      )
+    }
+    const cert = '00000000-0000-4000-8000-0000000ce001'
+    await tx.query(
+      `INSERT INTO certificate (id, tenant_id, scheme_code, cert_number, standard, issuer, holder_name, holder_is_self, claim_scope, applicable_models, valid_from, valid_until, source_file_id)
+       VALUES ($1, $2, 'CE', 'CE-2025-08812', 'EN 60598-1:2015', NULL, 'Acme Lighting Co.', true, 'AS_HOLDER', ARRAY['DL-12'], current_date - 300, current_date + 17, $3)`,
+      [cert, LOCAL_DEV_TENANT_ID, f2],
+    )
+    const drafts: [string, string, string | null, string, unknown, string | null, number, string, number][] = [
+      ['PRODUCT', p1, f1, 'cri_ra', { t: 'enum', code: 'ra80' }, '显色指数 Ra>80', 14, '0.950', 0],
+      ['PRODUCT', p1, f1, 'ip_rating', { t: 'enum', code: 'ip44' }, 'IP44 防护', 14, '0.910', 0],
+      ['PRODUCT', p1, f1, 'dimensions', { t: 'text', text: 'Ø118 × 55 mm' }, '尺寸 Ø118×55mm', 15, '0.620', 0],
+      ['PRODUCT', p2, f1, 'wattage', { t: 'number', n: 9, unit: 'W' }, 'T3 功率 9W', 22, '0.880', 0],
+      ['COMPANY', '', f1, 'moq', { t: 'number', n: 1000, unit: 'pcs' }, '起订量 1,000 pcs', 3, '0.760', 0],
+      ['COMPANY', '', f3, 'factory_area', { t: 'number', n: 12000, unit: 'm²' }, '厂房面积 12,000 平方米', 1, '0.700', 0],
+      ['CERTIFICATE', cert, f2, 'certificate_number', { t: 'text', text: 'CE-2025-08812' }, 'No. CE-2025-08812', 1, '0.910', 1],
+    ]
+    for (const [st, sid, file, key, value, quote, page, conf, withEvidence] of drafts) {
+      const r = (await tx.query(
+        `INSERT INTO fact (tenant_id, subject_type, subject_id, attribute_key, value, origin, source_file_id, source_page, source_quote, confidence, status, extract_model)
+         VALUES ($1, $2, $3, $4, $5::jsonb, 'EXTRACTED', $6, $7, $8, $9::numeric, 'DRAFT', 'preview') RETURNING id`,
+        [LOCAL_DEV_TENANT_ID, st, sid || null, key, JSON.stringify(value), file, page, quote, conf],
+      )) as { rows: { id: string }[] }
+      const fid = r.rows[0]?.id
+      if (withEvidence && fid) {
+        await tx.query(
+          `INSERT INTO fact_evidence (tenant_id, fact_id, kind, certificate_id, check_status, check_result, checked_at)
+           VALUES ($1, $2, 'CERTIFICATE', $3, 'PASSED', '{"number":"match"}'::jsonb, now())`,
+          [LOCAL_DEV_TENANT_ID, fid, cert],
+        )
+      }
+    }
+  })
 }
 
 type Q = { transaction(fn: (tx: { query(sql: string, params?: unknown[]): Promise<unknown> }) => Promise<void>): Promise<void> }

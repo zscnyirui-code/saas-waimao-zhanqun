@@ -9,14 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
-import {
-  confirmAllAction,
-  confirmFactAction,
-  createCertificateAction,
-  createFactAction,
-  type FactFormState,
-  rejectFactAction,
-} from './actions'
+import { confirmAllAction, confirmFactAction, createCertificateAction, createFactAction, type FactFormState, rejectFactAction } from './actions'
 import { VALUE_TYPES } from './shared'
 
 function Result({ state, okText }: { state: FactFormState; okText?: string }) {
@@ -93,7 +86,16 @@ export function ValueFields({ value, uid, onEdit, lockType }: { value?: Value; u
       {vt === 'enum' ? (
         <div className="sm:col-span-2">
           <Label htmlFor={`${uid}-code`}>{t('enumCode')}</Label>
-          <Input id={`${uid}-code`} name="code" required pattern="[a-z0-9][a-z0-9_\-]{0,63}" defaultValue={s('code')} autoComplete="off" spellCheck={false} {...touch} />
+          <Input
+            id={`${uid}-code`}
+            name="code"
+            required
+            pattern="[a-z0-9][a-z0-9_\-]{0,63}"
+            defaultValue={s('code')}
+            autoComplete="off"
+            spellCheck={false}
+            {...touch}
+          />
         </div>
       ) : null}
       {vt === 'date' ? (
@@ -151,7 +153,19 @@ export interface DrawerFact {
   blockedReason: string | null
 }
 
-export function FactDrawer({ fact, closeHref, nextHref, prevHref, remaining }: { fact: DrawerFact; closeHref: string; nextHref: string; prevHref: string | null; remaining: number }) {
+export function FactDrawer({
+  fact,
+  closeHref,
+  nextHref,
+  prevHref,
+  remaining,
+}: {
+  fact: DrawerFact
+  closeHref: string
+  nextHref: string
+  prevHref: string | null
+  remaining: number
+}) {
   const t = useTranslations('facts')
   const tc = useTranslations('common')
   const router = useRouter()
@@ -232,7 +246,9 @@ export function FactDrawer({ fact, closeHref, nextHref, prevHref, remaining }: {
               {fact.evidence.map((e) => (
                 <li key={e.id} className="flex justify-between gap-2">
                   <span className="min-w-0 truncate">{e.label}</span>
-                  <span className={e.checkStatus === 'PASSED' ? 'text-ok' : e.checkStatus === 'FAILED' ? 'text-danger' : 'text-ink-muted'}>{t(`check.${e.checkStatus}`)}</span>
+                  <span className={e.checkStatus === 'PASSED' ? 'text-ok' : e.checkStatus === 'FAILED' ? 'text-danger' : 'text-ink-muted'}>
+                    {t(`check.${e.checkStatus}`)}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -314,7 +330,17 @@ export function ConfirmAllButton({ ids }: { ids: string[] }) {
   )
 }
 
-function Modal({ trigger, title, description, children }: { trigger: ReactNode; title: string; description: string; children: (close: () => void) => ReactNode }) {
+function Modal({
+  trigger,
+  title,
+  description,
+  children,
+}: {
+  trigger: ReactNode
+  title: string
+  description: string
+  children: (close: () => void) => ReactNode
+}) {
   const tc = useTranslations('common')
   const [open, setOpen] = useState(false)
   return (
@@ -405,7 +431,15 @@ function NewFactForm({
         {attr === '' ? (
           <div>
             <Label htmlFor={`${uid}-ck`}>{t('customKey')}</Label>
-            <Input id={`${uid}-ck`} name="customKey" required pattern="[a-z][a-z0-9_]{1,63}" autoComplete="off" spellCheck={false} aria-describedby={`${uid}-ck-hint`} />
+            <Input
+              id={`${uid}-ck`}
+              name="customKey"
+              required
+              pattern="[a-z][a-z0-9_]{1,63}"
+              autoComplete="off"
+              spellCheck={false}
+              aria-describedby={`${uid}-ck-hint`}
+            />
             <p id={`${uid}-ck-hint`} className="mt-1 text-xs text-ink-subtle">
               {t('customKeyHint')}
             </p>
@@ -433,7 +467,11 @@ function NewFactForm({
   )
 }
 
-export function NewFactDialog(props: { products: { id: string; label: string }[]; certificates: { id: string; label: string }[]; attributes: { key: string; label: string }[] }) {
+export function NewFactDialog(props: {
+  products: { id: string; label: string }[]
+  certificates: { id: string; label: string }[]
+  attributes: { key: string; label: string }[]
+}) {
   const t = useTranslations('facts')
   return (
     <Modal
@@ -464,7 +502,15 @@ function CertificateForm({ close }: { close: () => void }) {
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <Label htmlFor={`${uid}-s`}>{t('scheme')}</Label>
-          <Input id={`${uid}-s`} name="schemeCode" required pattern="[A-Za-z0-9][A-Za-z0-9_]{1,31}" placeholder="CE" autoCapitalize="characters" autoComplete="off" />
+          <Input
+            id={`${uid}-s`}
+            name="schemeCode"
+            required
+            pattern="[A-Za-z0-9][A-Za-z0-9_]{1,31}"
+            placeholder="CE"
+            autoCapitalize="characters"
+            autoComplete="off"
+          />
         </div>
         <div>
           <Label htmlFor={`${uid}-n`}>{t('certNumber')}</Label>
@@ -483,7 +529,13 @@ function CertificateForm({ close }: { close: () => void }) {
           <Input id={`${uid}-h`} name="holderName" required maxLength={200} autoComplete="off" />
         </div>
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
-          <input type="checkbox" name="holderIsSelf" checked={self} onChange={(e) => setSelf(e.currentTarget.checked)} className="size-4 accent-[var(--color-brand)]" />
+          <input
+            type="checkbox"
+            name="holderIsSelf"
+            checked={self}
+            onChange={(e) => setSelf(e.currentTarget.checked)}
+            className="size-4 accent-[var(--color-brand)]"
+          />
           {t('holderIsSelf')}
         </label>
         <div className="sm:col-span-2">

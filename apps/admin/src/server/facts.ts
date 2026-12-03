@@ -815,3 +815,33 @@ export async function listFactSubjects(
     return { products: p.rows, certificates: c.rows }
   })
 }
+
+/** 页面用：租户行业包里的属性（通用层 + 包内全部），给新增事实的下拉；行业包不在注册表里时只给通用层 */
+export async function packAttributes(
+  db: Db,
+  session: AdminSessionLike,
+  locale: string,
+): Promise<{ packCode: string | null; attributes: { key: string; label: string }[]; enumLabels: Record<string, Record<string, string>> }> {
+  const { createDefaultIndustryRegistry } = await import('@platform/industry-packs')
+  const registry = createDefaultIndustryRegistry()
+  return asMember(db, session, async (tx) => {
+    await scopeOf(tx, session, 'read')
+    const r = await tx.query<{ industry_pack: string | null }>(`SELECT industry_pack FROM tenant WHERE id = $1::uuid`, [session.tenantId])
+    const code = r.rows[0]?.industry_pack ?? null
+    const pack = code ? registry.get(code) : undefined
+    const seen = new Set<string>()
+    const out: { key: string; label: string }[] = []
+    const enumLabels: Record<string, Record<string, string>> = {}
+    const pick = (l: unknown, fallback: string) => {
+      const m = l as Record<string, string>
+      return m[locale] ?? m.en ?? fallback
+    }
+    for (const a of [...registry.globalAttributes(), ...(pack?.attributes ?? [])]) {
+      if (seen.has(a.key)) continue
+      seen.add(a.key)
+      out.push({ key: a.key, label: pick(a.labels, a.key) })
+      if (a.enumOptions?.length) enumLabels[a.key] = Object.fromEntries(a.enumOptions.map((o) => [o.code, pick(o.labels, o.code)]))
+    }
+    return { packCode: pack ? code : null, attributes: out, enumLabels }
+  })
+}
