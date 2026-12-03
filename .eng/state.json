@@ -77,6 +77,17 @@
       "status": "active",
       "task": "FIX-M-I6-E"
     },
+    "claude-0zpn2c-z": {
+      "boot": "29938248",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:49:21.679Z",
+      "id": "claude-0zpn2c-z",
+      "registered_at": "2026-12-03T10:49:21.679Z",
+      "role": "reviewer",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "XR-FIX-FRZ-09"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3705,13 +3716,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000274": {
+      "commit_requested": true,
+      "id": "CP-000274",
+      "note": "XR-FIX-FRZ-09 APPROVED（TR-000217），FIX-FRZ-09 完成",
+      "saved_at": "2026-12-03T10:52:03.108Z",
+      "seq": 3744,
+      "sha256": "78456c45bfcbc1026e6c2c104b9feeccc89ad549bf374215ac0cd0346127ee32",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000275": {
+      "commit_requested": true,
+      "id": "CP-000275",
+      "note": "XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B",
+      "saved_at": "2026-12-03T10:58:34.419Z",
+      "seq": 3755,
+      "sha256": "480ff5029223fe632ccbd946080356127347fd3a1e353ebe4d0c9a82db7cb379",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 273,
-    "TR": 216
+    "CP": 275,
+    "TR": 218
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6560,7 +6595,7 @@
       }
     }
   },
-  "head": "6815c6e548d47f48944fe7aa7c167c6e4f7c37c566f32167795a1d2f9a1c2091",
+  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21378,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3736,
+  "seq": 3756,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22712,6 +22747,8 @@
     "FIX-FRZ-09": {
       "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
       "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.913Z",
       "created_at": "2026-12-03T10:07:04.575Z",
       "deps": [
         "FRZ-09"
@@ -22732,13 +22769,18 @@
           "actor": "claude",
           "text": "实现：apps/admin/src/server/profile.ts 新增 productionProfileProblem；apps/admin/src/instrumentation.ts 启动钩子（与 FU-M-J4-BOOT 守卫合并，本检查排在最前、不受 NEXT_RUNTIME 跳过影响）在生产构建（NODE_ENV 字面量构建时替换为 production）且 APP_PROFILE 未设或空白时抛错，所有请求 500。落实 B-017 默认方案里“后台生产构建拒绝启动”这一项（Workers、local-server 另由 FIX-FRZ-06-B）。isLocalProfile 口径不变（锁定测试 frz09-login-actions 要求）。验收测试由 test-author 独立编写并锁定 locks-fix-frz09-tests.json。security-reviewer 预审：中级“运行时 NODE_ENV=staging 可绕过”已修并实测；低级两条未改：档位不按允许名单校验（锁定测试断言 prod 返回 null）、出错时进程不退出（deploy.sh 按状态码报失败）。M1 健康检查暴露连接身份：所有者 12-03 同意替换锁定测试，另由 FIX-FRZ-09-HEALTH 修。证据 TR-000210..TR-000212。",
           "ts": "2026-12-03T10:07:13.036Z"
+        },
+        {
+          "actor": "claude",
+          "text": "XR-FIX-FRZ-09 APPROVED（TR-000217），低级两条为记录与建议，不重开。",
+          "ts": "2026-12-03T10:52:02.620Z"
         }
       ],
       "passed_at": "2026-12-03T10:07:13.258Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
-      "updated_at": "2026-12-03T10:07:13.258Z"
+      "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -23004,7 +23046,7 @@
       "updated_at": "2026-12-03T10:32:40.807Z"
     },
     "FIX-M-J3": {
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
@@ -23014,7 +23056,7 @@
       ],
       "fps": [],
       "id": "FIX-M-J3",
-      "in_progress_since": "2026-12-03T06:55:20.645Z",
+      "in_progress_since": "2026-12-03T10:58:33.828Z",
       "kind": "fix",
       "last_claimed_by": "claude",
       "notes": [
@@ -23024,11 +23066,28 @@
           "ts": "2026-12-03T07:02:53.318Z"
         }
       ],
-      "passed_at": "2026-12-03T07:02:53.194Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J3-B",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T07:02:53.318Z"
+      "updated_at": "2026-12-03T10:58:33.968Z"
+    },
+    "FIX-M-J3-B": {
+      "accept": "高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:58:33.674Z",
+      "deps": [
+        "XR-FIX-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J3-B",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:58:33.674Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
@@ -27580,21 +27639,34 @@
     },
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.751Z",
       "created_at": "2026-12-03T10:07:13.362Z",
       "deps": [
         "FIX-FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000217"
+      ],
       "fps": [],
       "id": "XR-FIX-FRZ-09",
+      "in_progress_since": "2026-12-03T10:49:24.479Z",
       "kind": "review",
+      "last_claimed_by": "claude-0zpn2c-z",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/project-thread-swz5xn）：APPROVED（低2 记录1）；真实 next build + next start 七个场景实测，生产构建漏设或空白 APP_PROFILE、运行时改 NODE_ENV 均 500 拒绝；报告 docs/engineering/reviews/FIX-FRZ-09-cross-review.md。",
+          "ts": "2026-12-03T10:52:02.460Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:52:02.301Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
-      "updated_at": "2026-12-03T10:07:13.362Z"
+      "updated_at": "2026-12-03T10:52:05.751Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
@@ -27708,20 +27780,33 @@
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000275",
+      "completed_at": "2026-12-03T10:58:34.800Z",
       "created_at": "2026-12-03T07:02:53.831Z",
       "deps": [
         "FIX-M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000218"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J3",
+      "in_progress_since": "2026-12-03T10:58:04.990Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-r3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/project-thread-mt6ura）：CHANGES_REQUESTED（高1 中2 低4）；高-1 guards 新增注入规则误报 20/50（改动前 0/50）且在聊天、渠道入站、上传解析的生产路径生效；报告 docs/engineering/reviews/FIX-M-J3-cross-review.md；由 FIX-M-J3-B 修。",
+          "ts": "2026-12-03T10:58:33.518Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:58:33.346Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
-      "updated_at": "2026-12-03T07:02:53.831Z"
+      "updated_at": "2026-12-03T10:58:34.800Z"
     },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
@@ -31521,6 +31606,38 @@
       "started_at": "2026-12-03T10:31:20.623Z",
       "suite": "fix-m-i6-e",
       "task": "FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000217": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8245,
+      "exit_code": 0,
+      "git_head": "5e6b75be97b22cdb515f60edb84e3df39e5becf4",
+      "id": "TR-000217",
+      "log": "evidence/TR-000217.log",
+      "recorded_at": "2026-12-03T10:52:01.926Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:51:53.628Z",
+      "suite": "xr-fix-frz-09-review",
+      "task": "XR-FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000218": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 15709,
+      "exit_code": 0,
+      "git_head": "832a830bce862df8f041d436cc8718087d4d6f8c",
+      "id": "TR-000218",
+      "log": "evidence/TR-000218.log",
+      "recorded_at": "2026-12-03T10:58:20.948Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:58:05.175Z",
+      "suite": "xr-fix-m-j3-review",
+      "task": "XR-FIX-M-J3",
       "worktree": "."
     }
   }
