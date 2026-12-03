@@ -3506,13 +3506,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000262": {
+      "commit_requested": true,
+      "id": "CP-000262",
+      "note": "C1-BLK2 第一批通过（TR-000196/197），登记 XR-C1-BLK2、C1-BLK3、FU-C1-BLK2-A；FIX-M-I6-DNS-B 实现完成待所有者裁定锁定用例",
+      "saved_at": "2026-12-03T09:55:13.102Z",
+      "seq": 3584,
+      "sha256": "025f20d54d99212d2dcdbaccad044ebe36ba3ae9e949e7db5ee6044e48ebcaa3",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 261,
-    "TR": 195
+    "CP": 262,
+    "TR": 197
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6319,7 +6331,7 @@
       }
     }
   },
-  "head": "ad52f856605314f08d73a922a21e30a78fd7632f65d131fbbc4eb0cc86e3f65f",
+  "head": "6aaeaf34fe1403561832e013f75713d67f96360466e6a1fcc5221b30b13a8f67",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21137,32 +21149,58 @@
     }
   },
   "schema": 1,
-  "seq": 3574,
+  "seq": 3584,
   "tasks": {
     "C1-BLK2": {
       "attempts": 1,
-      "claimed_by": "claude-3g7bmq-b",
       "created_at": "2026-12-03T08:35:30.453Z",
       "deps": [
         "C1-VAR"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000196",
+        "TR-000197"
+      ],
       "fps": [],
       "id": "C1-BLK2",
       "in_progress_since": "2026-12-03T09:37:21.318Z",
       "kind": "feature",
+      "last_claimed_by": "claude-3g7bmq-b",
       "module": "C1",
       "notes": [
         {
           "actor": "claude",
           "text": "来自 C1-VAR 预审：渲染器 Hero 的 split/boxed/full-bleed 目前没有 CSS 差异；ProductGrid/CategoryGrid/RelatedProducts 不读主题或实例变体。设计稿组件集 Site/Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、Mobile 与交互动效页 127:254 一并落渲染与动效 CSS，见 SITE-BLOCKS §1.6。",
           "ts": "2026-12-03T08:35:54.417Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第一批按 docs/engineering/C1-BLK2-SPEC.md：9 个新区块（Announcement、PageHeader、SocialFollow、SocialFeed、ShareBar、Subscribe、Pricing、CaseStudies、UtilityMessage）、ProductGrid 变体类、Hero 三变体 CSS、Site Motion 变量与减少动效处理。测试由 test-author 独立编写锁定（locks-c1-blk2-tests.json，52 条），spec-implementer 实现，reviewer 预审 7 条 CSS/可访问性问题已修并在 Chromium 实测（焦点框、订阅布局、全幅 Hero、内边距、溢出）。前端指南：motion、forms、card、accessibility。其余设计稿样式转 C1-BLK3，评审余项转 FU-C1-BLK2-A。仅静态编译，未接真实存储与订阅接口。",
+          "ts": "2026-12-03T09:54:43.015Z"
         }
       ],
+      "passed_at": "2026-12-03T09:54:48.226Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
-      "updated_at": "2026-12-03T09:37:21.318Z"
+      "updated_at": "2026-12-03T09:54:48.226Z"
+    },
+    "C1-BLK3": {
+      "attempts": 0,
+      "created_at": "2026-12-03T09:54:42.737Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-BLK3",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "C1-BLK2 后续：Hero 的 Stats/Form/Centered 变体（需测试作者改 C1-VAR 锁定断言）；第二轮 Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、手机样式；Header/Footer 等扩到设计稿样式数",
+      "updated_at": "2026-12-03T09:54:48.226Z"
     },
     "C1-VAR": {
       "attempts": 1,
@@ -23139,6 +23177,23 @@
       "status": "passed",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-02T22:56:48.470Z"
+    },
+    "FU-C1-BLK2-A": {
+      "attempts": 0,
+      "created_at": "2026-12-03T09:54:42.867Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C1-BLK2-A",
+      "kind": "fix",
+      "module": "C1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "C1-BLK2 评审余项：整页 h1 只允许一个（PageHeader/UtilityMessage/Hero/LegalDocument）；/_api/subscribe 接口与订阅前端脚本；C10-03 订阅隐私链接与二次确认；发布质检补货币价格正则；社媒网络与域名一致性；PageHeader 等写死英文文案与 /search 本地化路由；ProductGrid 读 items 为空网格（旧问题）",
+      "updated_at": "2026-12-03T09:54:48.226Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -26625,6 +26680,24 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "XR-C1-BLK2": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-BLK2-cross-review.md，覆盖 J2-04 六维；范围 apps/renderer/src/{extended-blocks,compiler}.ts 与 docs/engineering/C1-BLK2-SPEC.md",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:54:54.295Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C1-BLK2",
+      "kind": "review",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C1-BLK2（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：买家站第一批 9 个区块、产品网格变体与动效 CSS",
+      "updated_at": "2026-12-03T09:54:54.295Z"
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
@@ -30326,6 +30399,38 @@
       "started_at": "2026-12-03T08:52:58.299Z",
       "suite": "xr-review",
       "task": "XR-ENG-17",
+      "worktree": "."
+    },
+    "TR-000196": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/renderer",
+      "dirty": false,
+      "duration_ms": 1524,
+      "exit_code": 0,
+      "git_head": "81ab7c850d52a233fc1f26f77e8ad5a217f9037c",
+      "id": "TR-000196",
+      "log": "evidence/TR-000196.log",
+      "recorded_at": "2026-12-03T09:54:33.714Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:54:32.142Z",
+      "suite": "renderer",
+      "task": "C1-BLK2",
+      "worktree": "."
+    },
+    "TR-000197": {
+      "cmd": "npx tsc -p tsconfig.json --noEmit",
+      "cwd": "apps/renderer",
+      "dirty": true,
+      "duration_ms": 1379,
+      "exit_code": 0,
+      "git_head": "81ab7c850d52a233fc1f26f77e8ad5a217f9037c",
+      "id": "TR-000197",
+      "log": "evidence/TR-000197.log",
+      "recorded_at": "2026-12-03T09:54:35.315Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:54:33.878Z",
+      "suite": "renderer-typecheck",
+      "task": "C1-BLK2",
       "worktree": "."
     }
   }
