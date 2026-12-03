@@ -982,8 +982,15 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
               await assertNoDeleteInProgress(tx, input.tenantId)
               const foreign = await externalIdOwnedByOtherTenant(tx, input.tenantId, sysKey, descriptor.objectKind, externalId)
               if (!(await holdsStep(tx, begin.runId, owner))) {
-                // 已失去租约：这次外部返回的编号记为孤儿（别的租户的编号不记，免得泄露）
-                if (!foreign) await recordOrphan(tx, { tenantId: input.tenantId, requestId: input.requestId, system: sysKey, orphanExternalId: externalId })
+                // 已失去租约：这次外部返回的编号记为孤儿（别的租户的编号不记，免得泄露）。
+                // 等于本租户该系统有效映射的编号是正在用的对象（外部按幂等键返回同一对象），不记，免得清理时误删。
+                // 接手者尚未写映射时这里无从判断，孤儿记录只是线索，清理前须按 ext_tenant_map 重新核对。
+                const own = await tx.query<{ external_id: string }>(
+                  `SELECT external_id FROM ext_tenant_map WHERE tenant_id = $1 AND system = $2 AND object_kind = $3 AND status <> 'DELETED'`,
+                  [input.tenantId, sysKey, descriptor.objectKind],
+                )
+                const isOwnActive = own.rows.some((r) => r.external_id === externalId)
+                if (!foreign && !isOwnActive) await recordOrphan(tx, { tenantId: input.tenantId, requestId: input.requestId, system: sysKey, orphanExternalId: externalId })
                 return { kind: 'lost' as const }
               }
               if (foreign) {
