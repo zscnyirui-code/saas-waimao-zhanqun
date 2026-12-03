@@ -87,9 +87,7 @@ export default async function CustomerDetailPage({
 
       {typeof contactError === 'string' ? (
         <p role="alert" className="mt-3 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-warn">
-          {t('contactCreateFailed', {
-            reason: tAll(`errors.${['conflict', 'invalid_input', 'forbidden'].includes(contactError) ? contactError : 'internal'}` as 'errors.internal'),
-          })}
+          {t('contactCreateFailed', { reason: tAll(`errors.${['conflict', 'invalid_input', 'forbidden'].includes(contactError) ? contactError : 'internal'}` as 'errors.internal') })}
         </p>
       ) : null}
       <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">

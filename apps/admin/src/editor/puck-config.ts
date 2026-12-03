@@ -3,7 +3,7 @@ import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
 import { type EditorLocale, makeFactField, makeReadonlyJsonField } from './fields.tsx'
-import { RootRender, renderPlaceholder } from './placeholder.tsx'
+import { renderPlaceholder, RootRender } from './placeholder.tsx'
 
 export interface PuckConfigOptions {
   locale: EditorLocale
@@ -46,29 +46,16 @@ function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: Edito
   if (schema.type === 'boolean') {
     const yes = locale === 'zh-CN' ? '是' : 'Yes'
     const no = locale === 'zh-CN' ? '否' : 'No'
-    return {
-      type: 'radio',
-      options: [
-        { label: yes, value: true },
-        { label: no, value: false },
-      ],
-    }
+    return { type: 'radio', options: [{ label: yes, value: true }, { label: no, value: false }] }
   }
-  if (schema.type === 'number' || schema.type === 'integer')
-    return {
-      type: 'number',
-      ...(typeof schema.minimum === 'number' ? { min: schema.minimum } : {}),
-      ...(typeof schema.maximum === 'number' ? { max: schema.maximum } : {}),
-    }
+  if (schema.type === 'number' || schema.type === 'integer') return { type: 'number', ...(typeof schema.minimum === 'number' ? { min: schema.minimum } : {}), ...(typeof schema.maximum === 'number' ? { max: schema.maximum } : {}) }
   if (schema.type === 'string') return stringField(schema.maxLength)
   if (isFactRefSchema(schema)) return makeFactField(locale, factValues) as unknown as Field
   if (Array.isArray(schema.anyOf)) {
     const branches = schema.anyOf
     const str = branches.find((b) => b.type === 'string')
     if (str && branches.length === 2 && branches.some(isFactRefSchema)) {
-      return isFactRefValue((def.defaults as Record<string, unknown>)[key])
-        ? (makeFactField(locale, factValues) as unknown as Field)
-        : stringField(str.maxLength)
+      return isFactRefValue((def.defaults as Record<string, unknown>)[key]) ? (makeFactField(locale, factValues) as unknown as Field) : stringField(str.maxLength)
     }
   }
   return makeReadonlyJsonField(locale) as unknown as Field
@@ -113,12 +100,6 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
   return {
     components,
     categories,
-    root: {
-      fields: {
-        title: { type: 'text', label: propLabel('title', opts.locale) },
-        description: { type: 'textarea', label: propLabel('description', opts.locale) },
-      },
-      render: RootRender,
-    },
+    root: { fields: { title: { type: 'text', label: propLabel('title', opts.locale) }, description: { type: 'textarea', label: propLabel('description', opts.locale) } }, render: RootRender },
   } as unknown as Config
 }

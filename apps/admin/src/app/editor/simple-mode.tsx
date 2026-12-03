@@ -35,9 +35,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
   const move = (id: string, dir: 'up' | 'down'): void => {
     run(() => moveBlock(page, id, dir))
     setAnnounce(dir === 'up' ? t('movedUp') : t('movedDown'))
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-move="${CSS.escape(`${id}:${dir}`)}"]`)?.focus()),
-    )
+    requestAnimationFrame(() => requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-move="${CSS.escape(`${id}:${dir}`)}"]`)?.focus()))
   }
 
   return (
@@ -55,12 +53,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
         {rows.map((row, index) => {
           const block = (page.content as unknown as { type: string; props: Record<string, unknown> }[])[index]
           const def = coreRegistry.get(row.type)
-          const textKeys =
-            block && def
-              ? Object.entries(fieldsForBlock(def, locale)).filter(
-                  ([k, f]) => (f.type === 'text' || f.type === 'textarea') && typeof block.props[k] === 'string' && !k.startsWith('_'),
-                )
-              : []
+          const textKeys = block && def ? Object.entries(fieldsForBlock(def, locale)).filter(([k, f]) => (f.type === 'text' || f.type === 'textarea') && typeof block.props[k] === 'string' && !k.startsWith('_')) : []
           const expanded = open === row.id
           return (
             <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
@@ -90,13 +83,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
                     {t('requiredHideNote')}
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  className={BTN}
-                  aria-expanded={expanded}
-                  aria-controls={`edit-${row.id}`}
-                  onClick={() => setOpen(expanded ? null : row.id)}
-                >
+                <button type="button" className={BTN} aria-expanded={expanded} aria-controls={`edit-${row.id}`} onClick={() => setOpen(expanded ? null : row.id)}>
                   {expanded ? t('closeEdit') : t('editText')}
                 </button>
               </div>

@@ -1,6 +1,6 @@
 // 这个进程的数据库入口。商户后台只开放它用得到的角色（见 @platform/db 的 DB_ENTRIES）；
 // 连接身份在第一次使用时核对，对不上就拒绝工作。
-import { connectFromEnv, DB_ENTRIES, type Db, type DbEntry } from '@platform/db'
+import { connectFromEnv, type Db, DB_ENTRIES, type DbEntry } from '@platform/db'
 import { createPreviewDb, previewEnabled } from './dev-preview'
 
 const globalForDb = globalThis as unknown as { __platformDb?: Promise<Db> }

@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { getFormatter, getTranslations } from 'next-intl/server'
 import { Badge, type Tone } from '@/components/ui/badge'
 import { Card } from '@/components/ui/field'
-import { cn } from '@/lib/utils'
 import type { InquiryDetail, InquiryListItem, InquiryStatus } from '@/server/inquiries'
+import { cn } from '@/lib/utils'
 
 export const STATUS_TONE: Record<InquiryStatus, Tone> = {
   NEW: 'brand',

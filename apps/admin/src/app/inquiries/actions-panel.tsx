@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { useActionState, useId } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
-import { type ActionState, assignAction, changeStatusAction, markSpamAction, noteAction, tagsAction } from './actions'
+import { assignAction, type ActionState, changeStatusAction, markSpamAction, noteAction, tagsAction } from './actions'
 
 type Member = { userId: string; displayName: string }
 

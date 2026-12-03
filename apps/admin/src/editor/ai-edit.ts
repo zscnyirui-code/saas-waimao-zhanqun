@@ -18,9 +18,7 @@ export interface ReviewOptions {
   factBindings: readonly FactBinding[]
   lockedBlockIds?: readonly string[]
 }
-export type ReviewResult =
-  | { ok: true; preview: PageData; summary: string; changedBlockIds: string[]; removedBlockIds: string[]; rootChanged: boolean }
-  | { ok: false; issues: string[] }
+export type ReviewResult = { ok: true; preview: PageData; summary: string; changedBlockIds: string[]; removedBlockIds: string[]; rootChanged: boolean } | { ok: false; issues: string[] }
 
 export const MAX_INSTRUCTION_LENGTH = 500
 export const MAX_PAGE_BLOCKS = 500
@@ -40,23 +38,16 @@ export function validateInstruction(instruction: unknown): { ok: true; instructi
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
 
 function pointerTokens(p: string): string[] {
-  return p === ''
-    ? []
-    : p
-        .slice(1)
-        .split('/')
-        .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
+  return p === '' ? [] : p.slice(1).split('/').map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
 }
 
-const isHiddenPath = (tokens: string[]): boolean =>
-  tokens.length >= 3 && tokens[0] === 'content' && tokens[tokens.length - 1] === 'hidden' && tokens[tokens.length - 2] === 'props'
+const isHiddenPath = (tokens: string[]): boolean => tokens.length >= 3 && tokens[0] === 'content' && tokens[tokens.length - 1] === 'hidden' && tokens[tokens.length - 2] === 'props'
 
 /** 路径审查：只许 /content 与 /root/props；任何区块 props 下 `_` 开头的键、id、整个 props 都不许直接指向 */
 function pathIssue(path: string, index: number): string | null {
   const tokens = pointerTokens(path)
   const head = tokens[0]
-  if (head !== 'content' && !(head === 'root' && tokens[1] === 'props'))
-    return `op ${index}: path ${path || '(whole document)'} is outside /content and /root/props`
+  if (head !== 'content' && !(head === 'root' && tokens[1] === 'props')) return `op ${index}: path ${path || '(whole document)'} is outside /content and /root/props`
   for (const t of tokens) if (FORBIDDEN_KEYS.has(t)) return `op ${index}: forbidden key ${t}`
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i] !== 'props') continue
@@ -69,6 +60,7 @@ function pathIssue(path: string, index: number): string | null {
   }
   return null
 }
+
 
 /** 取指针指向的值；不存在返回 undefined */
 function valueAt(doc: unknown, tokens: string[]): unknown {
@@ -159,10 +151,7 @@ function hiddenById(page: Pick<PageData, 'content'>): Map<string, unknown> {
 const blockSignature = (b: AnyBlock): unknown => ({
   type: b.type,
   props: Object.fromEntries(
-    Object.entries(b.props).map(([k, v]) => [
-      k,
-      Array.isArray(v) && v.length > 0 && v.every(isBlockLike) ? { $children: v.map((c) => (c as AnyBlock).props.id) } : v,
-    ]),
+    Object.entries(b.props).map(([k, v]) => [k, Array.isArray(v) && v.length > 0 && v.every(isBlockLike) ? { $children: v.map((c) => (c as AnyBlock).props.id) } : v]),
   ),
 })
 
@@ -184,8 +173,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     const { ops, summary } = proposal as { ops?: unknown; summary?: unknown }
     if (typeof summary !== 'string') return { ok: false, issues: ['proposal.summary must be a string'] }
     const parsed = patchSchema.safeParse(ops)
-    if (!parsed.success)
-      return { ok: false, issues: ['ops is not a valid JSON Patch', ...parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`)] }
+    if (!parsed.success) return { ok: false, issues: ['ops is not a valid JSON Patch', ...parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`)] }
     const issues: string[] = []
     parsed.data.forEach((op, i) => {
       for (const p of opPaths(op)) {
@@ -241,15 +229,12 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     // 锁定区块的 hidden 也不许变
     const beforeById = blocksById(page)
     const afterById = blocksById(preview)
-    const lockedHiddenChanged = (opts.lockedBlockIds ?? []).filter(
-      (id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden),
-    )
+    const lockedHiddenChanged = (opts.lockedBlockIds ?? []).filter((id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden))
     if (lockedHiddenChanged.length > 0) return { ok: false, issues: [`locked blocks cannot be hidden or shown: ${lockedHiddenChanged.join(', ')}`] }
     // _v、_variant 只许原样保留（整块替换的写法也拦下）
     for (const [id, was] of beforeById) {
       const now = afterById.get(id)
-      if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant)))
-        return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
+      if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant))) return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
     }
 
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)
@@ -311,9 +296,7 @@ export function createSandboxProposer(registry: BlockRegistry = coreRegistry): A
         if (!ptr) return none(zh ? '页面上没有首屏区块，无法修改标题' : 'There is no hero block on the page, so the headline cannot be changed')
         return {
           ops: [{ op: 'replace', path: `${ptr}/props/headline`, value }],
-          summary: zh
-            ? `把第一个首屏区块的标题改成“${value}”（${SANDBOX_TAG[locale]}）`
-            : `Change the first hero block's headline to "${value}" (${SANDBOX_TAG.en})`,
+          summary: zh ? `把第一个首屏区块的标题改成“${value}”（${SANDBOX_TAG[locale]}）` : `Change the first hero block's headline to "${value}" (${SANDBOX_TAG.en})`,
         }
       }
 
@@ -329,11 +312,7 @@ export function createSandboxProposer(registry: BlockRegistry = coreRegistry): A
           summary: zh ? `隐藏第一个“${def.label['zh-CN']}”区块（${SANDBOX_TAG[locale]}）` : `Hide the first "${def.label.en}" block (${SANDBOX_TAG.en})`,
         }
       }
-      return none(
-        zh
-          ? '沙盒提议器不认识这条指令（目前只支持“把标题改成 X”和“隐藏 <区块名>”）'
-          : 'The sandbox proposer does not understand this instruction (only "change the headline to X" and "hide <block name>" are supported)',
-      )
+      return none(zh ? '沙盒提议器不认识这条指令（目前只支持“把标题改成 X”和“隐藏 <区块名>”）' : 'The sandbox proposer does not understand this instruction (only "change the headline to X" and "hide <block name>" are supported)')
     },
   }
 }

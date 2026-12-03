@@ -2,7 +2,7 @@
 // 所有读写经 db.asTenant；租户号、用户号只取会话；SQL 一律参数化。权限按 @platform/core 的矩阵，状态流转按 inquiryMachine。
 import { AppError, accessOf, inquiryMachine, type Member } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { type AdminSessionLike, asMember, assertUuid, type CurrentMember, canWrite, loadMember, requireAccess } from './member'
+import { asMember, assertUuid, canWrite, loadMember, requireAccess, type AdminSessionLike, type CurrentMember } from './member'
 
 export const INQUIRY_STATUSES = inquiryMachine.states
 export type InquiryStatus = (typeof INQUIRY_STATUSES)[number]

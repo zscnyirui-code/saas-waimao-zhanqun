@@ -6,10 +6,10 @@ import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
-import { previewAction, publishAction, saveDraftAction } from './actions'
+import { toPuckData } from '@/editor/puck-data'
 import { AiPanel } from './ai-panel'
+import { previewAction, publishAction, saveDraftAction } from './actions'
 import type { EditorLocale } from './demo-page'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
@@ -116,12 +116,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     </>
   )
 
-  if (mode === null)
-    return (
-      <p role="status" className="mt-6 text-sm text-ink-muted">
-        {t('loading')}
-      </p>
-    )
+  if (mode === null) return <p role="status" className="mt-6 text-sm text-ink-muted">{t('loading')}</p>
 
   return (
     <div className="mt-4" aria-busy={busy}>
@@ -172,21 +167,14 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
       >
         <div className="flex h-full flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 id="editor-dialog-title" className="text-base font-semibold">
-              {panel?.kind === 'publish' ? t('publish') : t('previewTitle')}
-            </h2>
+            <h2 id="editor-dialog-title" className="text-base font-semibold">{panel?.kind === 'publish' ? t('publish') : t('previewTitle')}</h2>
             <button type="button" className={BTN} onClick={() => setPanel(null)}>
               {t('closeEdit')}
             </button>
           </div>
           {panel?.kind === 'preview' ? (
             // 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储
-            <iframe
-              title={t('previewTitle')}
-              sandbox="allow-scripts"
-              srcDoc={panel.html}
-              className="min-h-0 w-full flex-1 rounded-[var(--radius-control)] border border-line bg-white"
-            />
+            <iframe title={t('previewTitle')} sandbox="allow-scripts" srcDoc={panel.html} className="min-h-0 w-full flex-1 rounded-[var(--radius-control)] border border-line bg-white" />
           ) : null}
           {panel?.kind === 'previewError' ? (
             <p role="alert" className="text-sm text-danger">

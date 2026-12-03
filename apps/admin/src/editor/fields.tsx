@@ -6,24 +6,8 @@ export type PlatformKind = 'fact' | 'readonly-json'
 export type PlatformField = CustomField<unknown> & { platformKind: PlatformKind }
 
 const TEXT = {
-  'zh-CN': {
-    editFact: '去事实账本修改',
-    factMissing: '未找到事实',
-    items: (n: number) => `${n} 项`,
-    image: '图片',
-    object: '结构化内容（暂不支持在此编辑）',
-    empty: '空',
-    fact: '事实',
-  },
-  en: {
-    editFact: 'Edit in fact ledger',
-    factMissing: 'Fact not found',
-    items: (n: number) => `${n} items`,
-    image: 'Image',
-    object: 'Structured content (not editable here yet)',
-    empty: 'Empty',
-    fact: 'Fact',
-  },
+  'zh-CN': { editFact: '去事实账本修改', factMissing: '未找到事实', items: (n: number) => `${n} 项`, image: '图片', object: '结构化内容（暂不支持在此编辑）', empty: '空', fact: '事实' },
+  en: { editFact: 'Edit in fact ledger', factMissing: 'Fact not found', items: (n: number) => `${n} items`, image: 'Image', object: 'Structured content (not editable here yet)', empty: 'Empty', fact: 'Fact' },
 } as const
 
 /** 一份只读值的摘要，如“3 项”“图片：<alt>” */
@@ -41,16 +25,7 @@ export function summarizeValue(value: unknown, locale: EditorLocale): string {
   return String(value)
 }
 
-const boxStyle = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 4,
-  padding: '6px 8px',
-  border: '1px solid #c7ccd4',
-  borderRadius: 6,
-  background: '#f6f7f9',
-  fontSize: 13,
-} as const
+const boxStyle = { display: 'flex', flexDirection: 'column', gap: 4, padding: '6px 8px', border: '1px solid #c7ccd4', borderRadius: 6, background: '#f6f7f9', fontSize: 13 } as const
 
 export function makeFactField(locale: EditorLocale, factValues: Readonly<Record<string, string>> = {}): PlatformField {
   const t = TEXT[locale]

@@ -50,12 +50,7 @@ export async function createCustomerAction(_prev: FormState, fd: FormData): Prom
   let contactError: string | null = null
   if (opt(fd, 'contactName') || opt(fd, 'contactEmail') || opt(fd, 'contactPhone')) {
     try {
-      await createContact(await getDb(), session, {
-        companyId: id,
-        name: opt(fd, 'contactName'),
-        email: opt(fd, 'contactEmail'),
-        phone: opt(fd, 'contactPhone'),
-      })
+      await createContact(await getDb(), session, { companyId: id, name: opt(fd, 'contactName'), email: opt(fd, 'contactEmail'), phone: opt(fd, 'contactPhone') })
     } catch (e) {
       if (!(e instanceof AppError)) throw e
       contactError = e.code
