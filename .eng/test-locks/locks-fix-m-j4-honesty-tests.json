@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T06:58:25.131Z",
+  "files": [
+    {
+      "path": "packages/migration-auditor/tests/fix-m-j4-honesty.test.ts",
+      "sha256": "3c71b99037e360f5a8aa9eae1e9e3564c76ac004f4567dd8af1bbcb8ec3131d6"
+    }
+  ]
+}

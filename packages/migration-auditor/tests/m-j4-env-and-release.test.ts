@@ -1,4 +1,4 @@
-// M-J4 验收测试（J2-03 测试先行）：四套环境治理、真库功能开关、数据库三步变更与金丝雀回滚演练验收套件。
+// M-J4 验收测试（J2-03 测试先行）：四套环境治理、PGlite 进程内库功能开关、数据库三步变更与金丝雀回滚演练验收套件。
 // 覆盖规格：docs/spec/modules/J4-环境与发布.md 全部完成定义与模块通用完成标准。
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ const USER_LIGHT = '44000000-1111-4000-8000-00000000000a'
 const USER_APPL = '44000000-1111-4000-8000-00000000000b'
 const STAFF_ID = '44000000-2222-4000-8000-000000000009'
 
-describe('M-J4 四套环境治理、真库功能开关、数据库三步变更与金丝雀回滚演练验收套件', () => {
+describe('M-J4 四套环境治理、PGlite 进程内库功能开关、数据库三步变更与金丝雀回滚演练验收套件', () => {
   let t: TestDb
   let svc: ReturnType<typeof createEnvAndReleaseGovernanceService>
 
@@ -169,7 +169,7 @@ describe('M-J4 四套环境治理、真库功能开关、数据库三步变更�
     expect(destroyed.status).toBe('DESTROYED')
   })
 
-  // ---------- 3. 真库功能开关：外部审批未到的功能默认关闭随主干安全上线 ----------
+  // ---------- 3. PGlite 进程内库功能开关：外部审批未到的功能默认关闭随主干安全上线 ----------
   it('3. 外部审批未到的功能开关默认 enabled=false 随主干上线，且总开关关闭时单租户强制开启仍严格返回 false', async () => {
     await svc.upsertFeatureFlag(
       {
@@ -208,8 +208,8 @@ describe('M-J4 四套环境治理、真库功能开关、数据库三步变更�
     expect(unknownFlag).toBe(false)
   })
 
-  // ---------- 4. 真库功能开关：按行业包、灰度比例与单租户覆盖精准生效，且写审计日志与跨租户隔离 ----------
-  it('4. 真库功能开关按行业包、灰度比例与单租户白名单精准生效，强制 RLS 跨租户隔离并落盘审计日志', async () => {
+  // ---------- 4. PGlite 进程内库功能开关：按行业包、灰度比例与单租户覆盖精准生效，且写审计日志与跨租户隔离 ----------
+  it('4. PGlite 进程内库功能开关按行业包、灰度比例与单租户白名单精准生效，强制 RLS 跨租户隔离并落盘审计日志', async () => {
     await svc.upsertFeatureFlag(
       {
         staffId: STAFF_ID,
@@ -412,8 +412,8 @@ describe('M-J4 四套环境治理、真库功能开关、数据库三步变更�
     expect(promoted.activeVersion).toBe('v1.5.0')
   })
 
-  // ---------- 7. 生产金丝雀发布异常自动回滚演练并落盘真库 audit_log 凭证 ----------
-  it('7. 生产金丝雀发布指标超阈值时自动触发回滚至上一稳定版本，并在真库 audit_log 写入演练回滚凭证', async () => {
+  // ---------- 7. 生产金丝雀发布异常自动回滚演练并落盘 PGlite 进程内库 audit_log 凭证 ----------
+  it('7. 生产金丝雀发布指标超阈值时自动触发回滚至上一稳定版本，并在 PGlite 进程内库 audit_log 写入演练回滚凭证', async () => {
     const staffCtx = {
       staffId: STAFF_ID,
       reason: '执行 J4 生产金丝雀故障注入自动回滚演练',
