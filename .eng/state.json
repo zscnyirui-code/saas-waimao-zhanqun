@@ -6307,7 +6307,7 @@
       }
     }
   },
-  "head": "6ad1ed4926c9cfce86e07c53e53a41f8d63247fbf7f6664f44115df058de6f3b",
+  "head": "afe0874e9c306892a39e58066dd91cc724802320ddb085e04f07b15c9247b48d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21125,7 +21125,7 @@
     }
   },
   "schema": 1,
-  "seq": 3561,
+  "seq": 3566,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -26797,7 +26797,8 @@
       "updated_at": "2026-12-03T00:04:27.851Z"
     },
     "XR-FIX-FRZ-06-AMT": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini-xr-wave1",
       "created_at": "2026-12-03T07:38:41.161Z",
       "deps": [
         "FIX-FRZ-06-AMT"
@@ -26805,12 +26806,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FIX-FRZ-06-AMT",
+      "in_progress_since": "2026-12-03T09:02:56.838Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T07:38:41.161Z"
+      "updated_at": "2026-12-03T09:02:56.838Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 0,
@@ -26829,7 +26831,8 @@
       "updated_at": "2026-12-03T03:23:24.670Z"
     },
     "XR-FIX-M-I6-B": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini-xr-wave1",
       "created_at": "2026-12-03T04:44:26.345Z",
       "deps": [
         "FIX-M-I6-B"
@@ -26837,16 +26840,18 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FIX-M-I6-B",
+      "in_progress_since": "2026-12-03T09:03:05.395Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T04:44:33.787Z"
+      "updated_at": "2026-12-03T09:03:05.395Z"
     },
     "XR-FIX-M-I6-C": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-C-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini-xr-wave1",
       "created_at": "2026-12-03T08:21:01.648Z",
       "deps": [
         "FIX-M-I6-C"
@@ -26854,15 +26859,17 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FIX-M-I6-C",
+      "in_progress_since": "2026-12-03T09:03:12.332Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini）",
-      "updated_at": "2026-12-03T08:21:01.648Z"
+      "updated_at": "2026-12-03T09:03:12.332Z"
     },
     "XR-FIX-M-I6-CI": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini-xr-wave1",
       "created_at": "2026-12-03T07:38:41.484Z",
       "deps": [
         "FIX-M-I6-CI"
@@ -26870,15 +26877,17 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FIX-M-I6-CI",
+      "in_progress_since": "2026-12-03T09:03:19.794Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FIX-M-I6-CI（实现方 claude），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T07:38:41.484Z"
+      "updated_at": "2026-12-03T09:03:19.794Z"
     },
     "XR-FIX-M-I6-DNS": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini-xr-wave1",
       "created_at": "2026-12-03T07:38:41.327Z",
       "deps": [
         "FIX-M-I6-DNS"
@@ -26886,12 +26895,13 @@
       "evidence": [],
       "fps": [],
       "id": "XR-FIX-M-I6-DNS",
+      "in_progress_since": "2026-12-03T09:03:26.943Z",
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T07:38:41.327Z"
+      "updated_at": "2026-12-03T09:03:26.943Z"
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
