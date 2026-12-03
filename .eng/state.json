@@ -6369,7 +6369,7 @@
       }
     }
   },
-  "head": "0f275dee5d1298d51e8a1e03f31ee6275f75d4a54dff9c2be79f45afea0b283b",
+  "head": "88a04934c0d6180e398389058927abd31b2b959a895c88d7fe3491d802762c99",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21187,7 +21187,7 @@
     }
   },
   "schema": 1,
-  "seq": 3616,
+  "seq": 3618,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -26913,6 +26913,8 @@
     },
     "XR-ENG-18": {
       "attempts": 1,
+      "checkpoint": "CP-000267",
+      "completed_at": "2026-12-03T09:15:34.261Z",
       "created_at": "2026-12-03T07:35:55.172Z",
       "deps": [
         "ENG-18"
@@ -26935,13 +26937,15 @@
       ],
       "passed_at": "2026-12-03T09:15:32.443Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T09:15:32.586Z"
+      "updated_at": "2026-12-03T09:15:34.261Z"
     },
     "XR-ENG-19": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19",
       "attempts": 1,
+      "checkpoint": "CP-000267",
+      "completed_at": "2026-12-03T09:15:34.395Z",
       "created_at": "2026-12-03T08:00:04.820Z",
       "deps": [
         "ENG-19"
@@ -26963,9 +26967,9 @@
       ],
       "passed_at": "2026-12-03T09:15:33.364Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
-      "updated_at": "2026-12-03T09:15:33.512Z"
+      "updated_at": "2026-12-03T09:15:34.395Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
