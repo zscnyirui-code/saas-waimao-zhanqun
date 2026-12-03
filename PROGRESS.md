@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 63 |
-| 就绪 | 43 |
+| 就绪 | 46 |
 | 进行中 | 3 |
 | 外部阻塞 | 15 |
-| 已通过 | 22 |
-| 已完成 | 84 |
+| 已通过 | 25 |
+| 已完成 | 85 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,29 +20,29 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000291 | 2026-12-03T20:34:08.426Z | manual |  | ADM-ASSET 通过（TR-000227），登记 XR-ADM-ASSET |
+| CP-000290 | 2026-12-03T20:24:10.009Z | manual |  | ADM-FACT passed（预审修复、回归 28 条、TR-000226）；ADM-ASSET 实现完成、验收 78 条全过，安全预审进行中 |
+| CP-000289 | 2026-12-03T20:06:25.909Z | manual |  | ADM-PROD passed（预审修复、回归 11 条、证据 TR-000225）；ADM-FACT 实现中 |
+| CP-000288 | 2026-12-03T19:58:21.349Z | manual |  | ADM-QUOTE passed（预审修复、回归测试、证据 TR-000224）；ADM-PROD 实现与页面完成，64 条锁定测试通过，待安全预审 |
+| CP-000287 | 2026-12-03T19:40:05.765Z | manual | ADM-CRM | ADM-INQ、ADM-CRM passed（TR-000222/223，PR #73 不合并），登记 XR-ADM-INQ、XR-ADM-CRM；ADM-QUOTE 实现中 |
 | CP-000286 | 2026-12-03T11:14:25.255Z | manual |  | C3-PUCK-C 通过（合并上游后重放） |
 | CP-000285 | 2026-12-03T11:14:09.471Z | manual |  | C3-PUCK-B 通过（合并上游后重放） |
 | CP-000284 | 2026-12-03T11:13:44.948Z | manual |  | C3-PUCK 通过（合并上游后重放） |
 | CP-000275 | 2026-12-03T10:58:34.419Z | manual |  | XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B |
 | CP-000274 | 2026-12-03T10:52:03.108Z | manual |  | XR-FIX-FRZ-09 APPROVED（TR-000217），FIX-FRZ-09 完成 |
-| CP-000273 | 2026-12-03T10:32:41.218Z | manual |  | 合并 main 后重新登记 FIX-M-J5-F（TR-000215）；FIX-M-I6-E 通过（TR-000216），登记 XR-FIX-M-J5-F、XR-FIX-M-I6-E、FIX-M-I6-F |
-| CP-000272 | 2026-12-03T10:07:14.049Z | manual |  | DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09 |
-| CP-000271 | 2026-12-03T09:50:58.102Z | manual |  | XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E |
-| CP-000270 | 2026-12-03T09:33:49.644Z | manual |  | 合并最新 main 后重新登记：FIX-M-J5-B（TR-000204）、FIX-M-J5-D（TR-000205）、FU-M-J4-BOOT（TR-000206）通过；FIX-M-J5-E 拆出另开 PR |
-| CP-000269 | 2026-12-03T09:16:09.668Z | manual |  | FU-FRZ-09-A 通过：验证码表与会话表上限、CLI 拒符号链接；登记 XR-FU-FRZ-09-A |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000227 | 2026-12-03T20:33:51.379Z | ADM-ASSET | adm-asset | pass | pnpm -s exec vitest run tests/adm-asset-assets.test.ts tests/adm-asset-review.test.ts |
+| TR-000226 | 2026-12-03T20:22:15.308Z | ADM-FACT | adm-fact | pass | pnpm -s exec vitest run tests/adm-fact-facts.test.ts tests/adm-fact-review.test.ts |
+| TR-000225 | 2026-12-03T20:06:16.954Z | ADM-PROD | adm-prod | pass | pnpm -s exec vitest run tests/adm-prod-products.test.ts tests/adm-prod-review.test.ts |
+| TR-000224 | 2026-12-03T19:57:38.497Z | ADM-QUOTE | adm-quote | pass | pnpm -s exec vitest run tests/adm-quote-quotes.test.ts tests/adm-quote-review.test.ts |
 | TR-000223 | 2026-12-03T19:39:27.897Z | ADM-CRM | adm-crm | pass | pnpm -s exec vitest run tests/adm-crm-customers.test.ts tests/adm-crm-review.test.ts |
 | TR-000222 | 2026-12-03T19:39:20.942Z | ADM-INQ | adm-inq | pass | pnpm -s exec vitest run tests/adm-inq-inquiries.test.ts tests/adm-inq-review.test.ts |
 | TR-000221 | 2026-12-03T11:14:24.058Z | C3-PUCK-C | c3-puck-c | pass | sh -c "for f in locks-c3-puck-c-tests locks-c3-puck-c-hardening-tests locks-c3-puck-b-tests locks-c3-puck-b-facts-tests locks-c3-puck-tests locks-c3-puck-hardening-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json \|\| exit 1; done && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run" |
 | TR-000220 | 2026-12-03T11:14:08.467Z | C3-PUCK-B | c3-puck-b | pass | sh -c "for f in locks-c3-puck-b-tests locks-c3-puck-b-facts-tests locks-c3-puck-tests locks-c3-puck-hardening-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json \|\| exit 1; done && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run" |
 | TR-000219 | 2026-12-03T11:13:43.940Z | C3-PUCK | c3-puck | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-hardening-tests.json && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run" |
 | TR-000218 | 2026-12-03T10:58:20.948Z | XR-FIX-M-J3 | xr-fix-m-j3-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run" |
-| TR-000217 | 2026-12-03T10:52:01.926Z | XR-FIX-FRZ-09 | xr-fix-frz-09-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test" |
-| TR-000216 | 2026-12-03T10:32:22.245Z | FIX-M-I6-E | fix-m-i6-e | pass | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter ./apps/storefront-worker run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
-| TR-000215 | 2026-12-03T10:31:20.415Z | FIX-M-J5-F | fix-m-j5-f | pass | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
-| TR-000214 | 2026-12-03T10:29:23.843Z | FIX-M-I6-E | fix-m-i6-e | fail | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter storefront-worker... run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
 <!-- eng:auto:end -->

@@ -6729,7 +6729,7 @@
       }
     }
   },
-  "head": "a1c679e51283a2461c34830efbe152f95b4da094317a230450ec4b955f8abb98",
+  "head": "ac6959e191afcfa68587fdf2102c6cfb56bf1ecec7c04b0fe458a534eb2cc7cb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21547,10 +21547,12 @@
     }
   },
   "schema": 1,
-  "seq": 3873,
+  "seq": 3874,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 1,
+      "checkpoint": "CP-000291",
+      "completed_at": "2026-12-03T20:34:08.739Z",
       "created_at": "2026-12-03T18:54:35.689Z",
       "deps": [
         "FRZ-09"
@@ -21567,9 +21569,9 @@
       "notes": [],
       "passed_at": "2026-12-03T20:33:55.930Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
-      "updated_at": "2026-12-03T20:33:55.930Z"
+      "updated_at": "2026-12-03T20:34:08.739Z"
     },
     "ADM-CRM": {
       "attempts": 1,

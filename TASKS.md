@@ -2,30 +2,30 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 230 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 237 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 63 |
-| 就绪（ready） | 43 |
+| 就绪（ready） | 46 |
 | 进行中（in_progress） | 3 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 15 |
-| 已通过（passed） | 22 |
-| 已完成（completed） | 84 |
+| 已通过（passed） | 25 |
+| 已完成（completed） | 85 |
 
 ## 进行中（in_progress）· 3
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
-| ADM-QUOTE | 商户后台：报价页面（列表、详情、新建与明细行、版本）接真实库 | feature | P1 | FRZ-09 | E1 | claude-ipls24 |  |  |
+| ADM-MKT | 商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库 | feature | P1 | FRZ-09 | F2 | claude-ipls24 |  |  |
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 43
+## 就绪（ready）· 46
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -35,19 +35,19 @@
 | FIX-M-J3-B | 修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J3 |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-FIX-M-J5-F | 交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P0 | FIX-M-J5-F |  |  |  |  |
-| ADM-ASSET | 商户后台：素材库页面（列表、详情、授权与用途）接真实库 | feature | P1 | FRZ-09 | B5 |  |  |  |
-| ADM-FACT | 商户后台：事实账本页面（候选确认与拒绝、证书、来源）接真实库 | feature | P1 | FRZ-09 | B2 |  |  |  |
-| ADM-MKT | 商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库 | feature | P1 | FRZ-09 | F2 |  |  |  |
-| ADM-PROD | 商户后台：产品页面（列表、详情、新建编辑、规格与阶梯价）接真实库 | feature | P1 | FRZ-09 | B4 |  |  |  |
 | ADM-SET | 商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库 | feature | P1 | FRZ-09 | A2 |  |  |  |
 | ADM-WALLET | 商户后台：钱包页面（余额、流水、充值记录、预算）接真实库 | feature | P1 | FRZ-09 | A5 |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
+| FIX-B4-PRICE-RLS | price_tier 与 product_revision 按角色收紧 RLS：成本价、底价与版本快照只给 product.manage 写权限（ADM-PROD 安全预审 F2，改迁移并补测试） | feature | P1 |  | B4 |  |  |  |
+| FIX-E1-COMMENT-RLS | quote_comment 买家读写策略绑定报价令牌（ADM-QUOTE 安全预审 C2，改迁移并补跨报价测试） | feature | P1 |  | E1 |  |  |  |
 | FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
 | FU-SITESPEC-PATCH-SIZE | sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试） | fix | P1 | C3-PUCK-C |  |  |  |  |
 | XR-ADM-CRM | 交叉评审 ADM-CRM（实现分支 claude/project-thread-ipls24） | review | P1 | ADM-CRM | D4 |  |  |  |
 | XR-ADM-INQ | 交叉评审 ADM-INQ（实现分支 claude/project-thread-ipls24） | review | P1 | ADM-INQ | D2 |  |  |  |
+| XR-ADM-PROD | 交叉评审 ADM-PROD（实现分支 claude/project-thread-ipls24） | review | P1 | ADM-PROD | B4 |  |  |  |
+| XR-ADM-QUOTE | 交叉评审 ADM-QUOTE（实现分支 claude/project-thread-ipls24） | review | P1 | ADM-QUOTE | E1 |  |  |  |
 | XR-C3-PUCK | 交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49） | review | P1 | C3-PUCK |  |  |  |  |
 | XR-C3-PUCK-B | 交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51） | review | P1 | C3-PUCK-B |  |  |  |  |
 | XR-C3-PUCK-C | 交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54） | review | P1 | C3-PUCK-C |  |  |  |  |
@@ -58,10 +58,13 @@
 | XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | review | P1 | FU-M-J4-BOOT |  |  |  |  |
 | ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  |  |  |
 | C3-PUCK-D | 编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置） | feature | P2 | C3-PUCK-C |  |  |  |  |
+| FIX-B5-RIGHTS | B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2） | fix | P2 | ADM-ASSET |  |  |  |  |
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
 | FU-C3-PUCK-B-LOCALE | 编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试） | fix | P2 | C3-PUCK-B |  |  |  |  |
 | FU-M-I6-PDF-NORMALIZE | 上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描 | fix | P2 | FIX-M-I6-C |  |  |  |  |
+| XR-ADM-ASSET | 交叉评审 ADM-ASSET（实现分支 claude/project-thread-ipls24） | review | P2 | ADM-ASSET |  |  |  |  |
+| XR-ADM-FACT | 交叉评审 ADM-FACT（实现分支 claude/project-thread-ipls24） | review | P2 | ADM-FACT |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 | XR-FIX-FRZ-06-AMT | 交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审 | review | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | XR-FIX-M-I6-B | 交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审 | review | P2 | FIX-M-I6-B |  |  |  |  |
@@ -161,12 +164,15 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 22
+## 已通过（passed）· 25
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ADM-CRM | 商户后台：客户页面（联系人、公司、商机、跟进任务）接真实库 | feature | P1 | FRZ-09 | D4 |  | TR-000223 |  |
+| ADM-FACT | 商户后台：事实账本页面（候选确认与拒绝、证书、来源）接真实库 | feature | P1 | FRZ-09 | B2 |  | TR-000226 |  |
 | ADM-INQ | 商户后台：询盘收件箱页面（列表筛选、详情时间线、状态、分配、备注标签、导出）接真实库 | feature | P1 | FRZ-09 | D2 |  | TR-000222 |  |
+| ADM-PROD | 商户后台：产品页面（列表、详情、新建编辑、规格与阶梯价）接真实库 | feature | P1 | FRZ-09 | B4 |  | TR-000225 |  |
+| ADM-QUOTE | 商户后台：报价页面（列表、详情、新建与明细行、版本）接真实库 | feature | P1 | FRZ-09 | E1 |  | TR-000224 |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000219 |  |
 | C3-PUCK-B | 编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试） | feature | P1 | C3-PUCK |  |  | TR-000220 |  |
 | C3-PUCK-C | 编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试） | feature | P1 | C3-PUCK-B |  |  | TR-000221 |  |
@@ -188,10 +194,11 @@
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 84
+## 已完成（completed）· 85
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| ADM-ASSET | 商户后台：素材库页面（列表、详情、授权与用途）接真实库 | feature | P1 | FRZ-09 | B5 |  | TR-000227 | CP-000291 |
 | C1-VAR | 区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座）（XR-C1-VAR APPROVED（docs/engineering/reviews/C1-VAR-cross-review.md，TR-000202）） | feature | P1 |  | C1 |  | TR-000191、TR-000192、TR-000193 | CP-000268 |
 | DSN-BLK | 网站组件库设计稿：39 类 172 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏、交互与动效（Figma） | feature | P1 |  | C1 |  | TR-000194 | CP-000260 |
 | DSN-BLK3 | Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设 | feature | P1 | DSN-BLK | C1 |  | TR-000209 | CP-000272 |
