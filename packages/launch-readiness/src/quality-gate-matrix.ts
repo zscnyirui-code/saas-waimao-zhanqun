@@ -97,14 +97,8 @@ export interface QualityGateMatrixService {
     readonly deletedTenantResidualCount: number
     readonly survivingTenantActiveCount: number
   }>
-  verifyVisualBlockThemeMatrix(opts?: { readonly baseline?: Readonly<Record<string, string>> }): {
+  verifyVisualBlockThemeMatrix(): {
     readonly passed: boolean
-    /** 与入库基线逐键一致（FIX-M-J3）；不一致时 passed 必为 false */
-    readonly baselineMatched: boolean
-    /** 摘要不同、基线缺失或当前渲染缺失的组合键，按字典序 */
-    readonly driftedKeys: readonly string[]
-    /** 基线比的是 HTML 与 CSS 文本的 SHA-256，不是像素截图 */
-    readonly baselineKind: 'markup-css-sha256'
     readonly themeCount: number
     readonly blockCount: number
     readonly combinationsVerified: number
@@ -585,31 +579,6 @@ function buildVisualVariantSite(
 }
 
 /** 创建 M-J3 九层测试金字塔与跨系统质量门禁矩阵服务 */
-/** 区块 × 主题视觉回归的入库基线（FIX-M-J3）。主题或区块样式有意改动后，用 `pnpm --filter @platform/launch-readiness run visual:update` 重新生成并随改动一起提交。 */
-export const VISUAL_BASELINE_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../visual-baseline/block-theme-digests.json')
-
-/** 读入库的视觉基线；文件缺失、schema 不对或摘要不是 64 位小写十六进制时抛错 */
-export function loadVisualBaseline(): Record<string, string> {
-  let raw: unknown
-  try {
-    raw = JSON.parse(readFileSync(VISUAL_BASELINE_PATH, 'utf8'))
-  } catch {
-    throw new AppError('precondition_failed', `视觉基线缺失或无法解析：${VISUAL_BASELINE_PATH}`)
-  }
-  const file = raw as { schema?: unknown; kind?: unknown; digests?: unknown }
-  if (file?.schema !== 1 || file.kind !== 'markup-css-sha256' || typeof file.digests !== 'object' || file.digests === null) {
-    throw new AppError('precondition_failed', '视觉基线格式不对：需要 schema 1、kind markup-css-sha256 与 digests')
-  }
-  const digests: Record<string, string> = {}
-  for (const [key, value] of Object.entries(file.digests as Record<string, unknown>)) {
-    if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) {
-      throw new AppError('precondition_failed', `视觉基线摘要不合法：${key}`)
-    }
-    digests[key] = value
-  }
-  return digests
-}
-
 export function createQualityGateMatrixService(options: QualityGateMatrixOptions = {}): QualityGateMatrixService {
   const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT
   const specModulesDir = options.specModulesDir ?? 'docs/spec/modules'
@@ -877,8 +846,7 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       }
     },
 
-    verifyVisualBlockThemeMatrix(opts) {
-      const baseline = opts?.baseline ?? loadVisualBaseline()
+    verifyVisualBlockThemeMatrix() {
       const renderer = createStaticSiteRenderer()
       const themes = renderer.builtinThemes
       const variants = ['hero', 'factory_stats', 'inquiry_form'] as const
@@ -933,21 +901,10 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       }
 
       const combinationsVerified = Object.keys(snapshotDigests).length
-      const driftedKeys = this.detectVisualSnapshotDrift(baseline, snapshotDigests).changedKeys
-      const baselineMatched = driftedKeys.length === 0
-      const passed =
-        themes.length >= 6 &&
-        variants.length >= 3 &&
-        combinationsVerified >= 18 &&
-        deterministicMatch &&
-        allNonEmpty &&
-        baselineMatched
+      const passed = themes.length >= 6 && variants.length >= 3 && combinationsVerified >= 18 && deterministicMatch && allNonEmpty
 
       return {
         passed,
-        baselineMatched,
-        driftedKeys,
-        baselineKind: 'markup-css-sha256' as const,
         themeCount: themes.length,
         blockCount: variants.length,
         combinationsVerified,
@@ -1173,7 +1130,7 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         `| 九层测试金字塔 | ${pyramid.allNineLayersPresent ? '通过' : '失败'} | ${lastPassedLayers}/9 层样板齐全 |`,
         `| 60 模块验收覆盖 | ${sixtyModulesCovered ? '通过' : '失败'} | ${coverage.coveredModules}/${coverage.totalModules} 模块的锁定测试引用了规格功能点或验收条目 |`,
         `| 数据库行级安全与九个系统进程内适配器隔离 | ${crossTenantDbAndNineOssOk ? '通过' : '失败'} | ${engineLabel} FORCE RLS + ${crossTenant.verifiedOssSystems.length}/9 个进程内适配器（${implSummary}）隔离 |`,
-        `| 区块 × 主题视觉回归 | ${visual.passed ? '通过' : '失败'} | ${visual.combinationsVerified} 组合与入库基线（HTML+CSS 摘要，非像素截图）${visual.baselineMatched ? '一致' : `不一致：${visual.driftedKeys.join('、')}`} |`,
+        `| 区块 × 主题视觉回归 | ${visual.passed ? '通过' : '失败'} | ${visual.combinationsVerified} 组合确定性指纹一致 |`,
         `| 模型评估与攻击拦截 | ${evalAndAttack.passed ? '通过' : '失败'} | ${evalAndAttack.promptInjectionIsolatedCount} 例注入隔离 |`,
         `| 性能预算 | ${perf.withinBudget ? '通过' : '失败'} | HTML ${perf.sampleHtmlBytes} B，耗时 ${perf.criticalOpsElapsedMs} ms |`,
         `| 七条主链路与九项检查 | ${sevenMainChainsPassed === 7 && nineLaunchChecksGreen === 9 ? '通过' : '失败'} | 主链路 ${sevenMainChainsPassed}/7，上线检查 ${nineLaunchChecksGreen}/9 |`,

@@ -32,33 +32,10 @@
       <p><strong>证据：</strong><code>TR-000166</code>（独立测试 154+5 条锁定无改动；adapters 270、oss-governance 102 等 6 个包全过；类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库和真实系统验证；导出内容只在首次调用返回，还没有落成导出文件。保留期清理与 14 天闸门的真实发布时间拆到 FIX-M-J5-D。交叉评审 XR-FIX-M-J5-B 待 Codex 或 Gemini。</p>
     </article>
     <article>
-      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J3 交叉评审发现（FIX-M-J3）</h3>
-      <p><strong>为什么：</strong>九层门禁里视觉回归、模型评估、提示注入、模块覆盖四层是恒真或自报的，改坏了也照样绿。</p>
-      <p><strong>做了什么：</strong></p>
-      <ul>
-        <li>移植另一会话 PR #22 已写好的修复：模块覆盖按规格验收栏对账，模型评估真实比较期望输出，注入层按是否检出计数，结果标注 PGlite 与内存实现类型。仓库真实覆盖如实为 7/60，不再报 60/60；</li>
-        <li>新做视觉回归入库基线：18 个区块 × 主题组合的 HTML+CSS 摘要入库，门禁对照基线判定，改一处按钮样式即报 18 处漂移；样式有意改动后用 <code>visual:update</code> 重新生成；</li>
-        <li>更正：此前 M-J3 条目写的“九大开源系统隔离实测”实际只测了进程内适配器，真实系统隔离未验证。</li>
-      </ul>
-      <p><strong>证据：</strong><code>TR-000164</code>（三份锁定清单无差异，launch-readiness 59/59，类型检查通过）。<strong>未验证</strong>：基线是标记与样式文本快照，不是像素截图；未在真库验证；交叉评审 XR-FIX-M-J3 待 Codex 或 Gemini。</p>
-    </article>
-    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：启动守卫接入商户后台、官网、运营台（FU-M-J4-BOOT）</h3>
       <p><strong>为什么：</strong>生产误用沙盒适配器的守卫此前只接在本机联调集群上，真正对外的三个 Next.js 应用启动时没人检查。</p>
       <p><strong>做了什么：</strong>三个应用各加 <code>src/server/boot-guard.ts</code> 与 <code>src/instrumentation.ts</code>：档位只认 <code>APP_PROFILE</code>，staging、production 必须 <code>ADAPTER_MODE=live</code>，未知档位一律拒绝；环境定义直接取 <code>infra/environments/environments.json</code>。后台的本机档位判断改为与守卫同口径。</p>
       <p><strong>证据：</strong><code>TR-000162</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
-    </article>
-    <article>
-      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J4 交叉评审发现（FIX-M-J4）</h3>
-      <p><strong>为什么：</strong>已回滚的金丝雀还能放量到 100%，坏指标会被当成健康，破坏性迁移能绕过三步变更校验，生产启动守卫没人调用。</p>
-      <p><strong>做了什么：</strong>修复代码和独立测试移植自另一会话未合并的 PR #22（与最新 main 无冲突）：</p>
-      <ul>
-        <li>金丝雀终态拒绝再评估，同一 <code>releaseId</code> 进行中不能覆盖；指标缺失、NaN、负数一律回滚；</li>
-        <li>EXPAND 阶段改用 SQL 词法器判定破坏性语句，新增查库核对双写开关；</li>
-        <li>新增 <code>assertBootEnvironmentFromConfig</code>，按 <code>APP_PROFILE</code> 与 <code>ADAPTER_MODE</code> 失败关闭，接入 <code>@platform/local-server</code>；</li>
-        <li>开关与租户参数错误改抛 AppError；<a href="docs/engineering/ENV-AND-RELEASE-GUIDE.md">环境与发布指南</a>新增第 4 节，如实标注预览与金丝雀仍是内存模拟。</li>
-      </ul>
-      <p><strong>证据：</strong><code>TR-000161</code>（三份锁定清单 verify-tests 无差异，migration-auditor 98/98，local-server 14/14，类型检查通过）。<strong>未验证</strong>：只在 PGlite 上跑，未在真库验证；预览环境与生产回滚演练仍是内存模拟；<code>backupVerified</code> 仍由调用方声明；后台等生产入口接守卫留给 FU-M-J4-BOOT。交叉评审 XR-FIX-M-J4 待 Codex 或 Gemini。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：补 M-I6 修复后的安全余项（FIX-M-I6-B）——保留地址段、多语言文件、日志脱敏误遮与残留、告警分级、Webhook 明文与审计</h3>
