@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: plan.mjs 仍导出 3.15 的三个函数（本测试针对的就是它们）
+ok 1 - plan.mjs 仍导出 3.15 的三个函数（本测试针对的就是它们）
+  ---
+  duration_ms: 0.747633
+  type: 'test'
+  ...
+# Subtest: formatAutoMarker：定义上方的注释写明“已废弃”与“不得接入 policy”
+ok 2 - formatAutoMarker：定义上方的注释写明“已废弃”与“不得接入 policy”
+  ---
+  duration_ms: 1.860404
+  type: 'test'
+  ...
+# Subtest: parseAutoMarker：定义上方的注释写明“已废弃”与“不得接入 policy”
+ok 3 - parseAutoMarker：定义上方的注释写明“已废弃”与“不得接入 policy”
+  ---
+  duration_ms: 0.88874
+  type: 'test'
+  ...
+# Subtest: autoProblems：定义上方的注释写明“已废弃”与“不得接入 policy”
+ok 4 - autoProblems：定义上方的注释写明“已废弃”与“不得接入 policy”
+  ---
+  duration_ms: 0.960241
+  type: 'test'
+  ...
+# Subtest: plan.mjs 内部除定义本身外不调用这三个函数
+ok 5 - plan.mjs 内部除定义本身外不调用这三个函数
+  ---
+  duration_ms: 3.427567
+  type: 'test'
+  ...
+# Subtest: tools/eng/cli.mjs 与 tools/eng/github/cli.mjs（policy 所在）不引用这三个函数
+ok 6 - tools/eng/cli.mjs 与 tools/eng/github/cli.mjs（policy 所在）不引用这三个函数
+  ---
+  duration_ms: 6.114927
+  type: 'test'
+  ...
+# Subtest: tools/ 下任何非测试源码都不 import 或调用这三个函数
+ok 7 - tools/ 下任何非测试源码都不 import 或调用这三个函数
+  ---
+  duration_ms: 25.111027
+  type: 'test'
+  ...
+# Subtest: AGENTS-ON-GITHUB.md 不再写“没有标记的再过 3.14”，策略检查段改写为 3.16
+ok 8 - AGENTS-ON-GITHUB.md 不再写“没有标记的再过 3.14”，策略检查段改写为 3.16
+  ---
+  duration_ms: 0.481956
+  type: 'test'
+  ...
+# Subtest: AGENTS-ON-GITHUB.md 不再有“自驱 PR 一律不通过”的绝对表述
+ok 9 - AGENTS-ON-GITHUB.md 不再有“自驱 PR 一律不通过”的绝对表述
+  ---
+  duration_ms: 0.43061
+  type: 'test'
+  ...
+# Subtest: AGENTS-ON-GITHUB.md 的急停说明写明 agents:manual 例外（同一行同时出现 AGENTS_STOP 与 agents:manual）
+ok 10 - AGENTS-ON-GITHUB.md 的急停说明写明 agents:manual 例外（同一行同时出现 AGENTS_STOP 与 agents:manual）
+  ---
+  duration_ms: 0.494391
+  type: 'test'
+  ...
+# Subtest: isProtectedPath 位于 tools/eng/github/plan.mjs 并对任意层级的 .claude/ 生效（前提核对）
+ok 11 - isProtectedPath 位于 tools/eng/github/plan.mjs 并对任意层级的 .claude/ 生效（前提核对）
+  ---
+  duration_ms: 0.149319
+  type: 'test'
+  ...
+# Subtest: claude-auto-routine.md 清单里的每个条目都被 isProtectedPath 判为受保护
+ok 12 - claude-auto-routine.md 清单里的每个条目都被 isProtectedPath 判为受保护
+  ---
+  duration_ms: 0.472648
+  type: 'test'
+  ...
+# Subtest: isProtectedPath 认定的每个顶层条目都出现在 claude-auto-routine.md 的清单里
+ok 13 - isProtectedPath 认定的每个顶层条目都出现在 claude-auto-routine.md 的清单里
+  ---
+  duration_ms: 0.844631
+  type: 'test'
+  ...
+# Subtest: claude-auto-routine.md 说明 .claude/ 在任意层级都受保护
+ok 14 - claude-auto-routine.md 说明 .claude/ 在任意层级都受保护
+  ---
+  duration_ms: 0.506532
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 109.683388
