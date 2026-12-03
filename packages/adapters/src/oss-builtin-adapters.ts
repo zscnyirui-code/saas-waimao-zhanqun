@@ -4,7 +4,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { AppError, type DataLevel } from '@platform/core'
-import { assertValidTenantId, createTenantOrgTracker, sha256Hex } from './guards.ts'
+import { assertValidTenantId, buildTenantExport, createTenantOrgTracker, sha256Hex } from './guards.ts'
 import type {
   BillingMeterAdapter,
   InboxSyncAdapter,
@@ -56,6 +56,18 @@ export function createBuiltinModelGatewayAdapter(): ModelGatewayAdapter {
         deletedCount,
         proofId: `proof-litellm-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const c of callsByTenant.get(tenantId) ?? []) records.push({ kind: 'call', tenantId, ...c })
+      for (const [k, rec] of vkeysByIdem.entries()) {
+        if (rec.tenantId === tenantId) records.push({ kind: 'virtual_key', idempotencyKey: k.slice(tenantId.length + 1), ...rec })
+      }
+      return buildTenantExport('litellm', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -174,6 +186,22 @@ export function createBuiltinBillingMeterAdapter(): BillingMeterAdapter {
       }
     },
 
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const bal = balances.get(tenantId)
+      if (bal !== undefined) records.push({ kind: 'balance', tenantId, balanceMicros: bal })
+      for (const [k, v] of creditIdem.entries()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'credit', idempotencyKey: k.slice(tenantId.length + 1), ...v })
+      }
+      for (const [k, v] of usageIdem.entries()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'usage', idempotencyKey: k.slice(tenantId.length + 1), ...v })
+      }
+      return buildTenantExport('lago', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -286,6 +314,17 @@ export function createBuiltinNotificationHubAdapter(): NotificationHubAdapter {
       }
     },
 
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const quiet = quietHoursByTenant.get(tenantId)
+      if (quiet !== undefined) records.push({ kind: 'quiet_hours', tenantId, enabled: quiet })
+      for (const d of deliveriesByTenant.get(tenantId) ?? []) records.push({ kind: 'delivery', ...d })
+      return buildTenantExport('novu', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -394,6 +433,17 @@ export function createBuiltinInboxSyncAdapter(): InboxSyncAdapter {
         deletedCount,
         proofId: `proof-chatwoot-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const conv of conversations.values()) {
+        if (conv.tenantId === tenantId) records.push({ kind: 'conversation', ...conv, messageIds: [...conv.messageIds] })
+      }
+      return buildTenantExport('chatwoot', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -524,6 +574,17 @@ export function createBuiltinWorkflowRuntimeAdapter(): WorkflowRuntimeAdapter {
       }
     },
 
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const run of runsById.values()) {
+        if (run.tenantId === tenantId) records.push({ kind: 'run', ...run })
+      }
+      return buildTenantExport('triggerdev', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -629,6 +690,19 @@ export function createBuiltinSiteAnalyticsAdapter(): SiteAnalyticsAdapter {
       }
     },
 
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const bucket of eventsByTenantSite.values()) {
+        if (bucket.tenantId !== tenantId) continue
+        records.push({ kind: 'site_stats', tenantId, siteId: bucket.siteId, pageViews: bucket.pageViews, uniqueVisitors: bucket.visitors.size })
+        for (const v of bucket.visitors) records.push({ kind: 'visitor', tenantId, siteId: bucket.siteId, visitorDailyHash: v })
+      }
+      return buildTenantExport('umami', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) return true
@@ -731,6 +805,23 @@ export function createBuiltinLlmObservabilityAdapter(): LlmObservabilityAdapter 
         deletedCount,
         proofId: `proof-langfuse-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [k, n] of promptCounters.entries()) {
+        if (k.startsWith(`${tenantId}\0`)) records.push({ kind: 'prompt_counter', key: k.slice(tenantId.length + 1), tenantId, count: n })
+      }
+      for (const [k, v] of promptIdem.entries()) {
+        if (v.tenantId === tenantId) records.push({ kind: 'prompt_version', idempotencyKey: k.slice(tenantId.length + 1), ...v })
+      }
+      for (const trace of tracesById.values()) {
+        if (trace.tenantId === tenantId) records.push({ kind: 'trace', ...trace })
+      }
+      return buildTenantExport('langfuse', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {

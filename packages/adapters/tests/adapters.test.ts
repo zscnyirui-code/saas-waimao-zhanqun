@@ -50,6 +50,10 @@ function createMockSystem(
     async hasAnyTenantData(tenantId: string) {
       return (seededData.get(tenantId)?.length ?? 0) > 0
     },
+    async exportTenantData(tenantId: string) {
+      const records = [...(seededData.get(tenantId) ?? [])]
+      return { exportedCount: records.length, exportId: `exp-${systemCode}-${tenantId}`, sha256: '0'.repeat(64), records }
+    },
   }
 }
 

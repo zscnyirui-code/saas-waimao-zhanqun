@@ -40,6 +40,8 @@ export interface TenantSystemLifecycle {
   suspendTenant(tenantId: string): Promise<void>
   purgeTenantData(tenantId: string): Promise<{ deletedCount: number; proofId: string }>
   hasAnyTenantData(tenantId: string): Promise<boolean>
+  /** J5-09 导出：只读返回该租户在本系统的全部记录与规范化 JSON 的 sha256 */
+  exportTenantData(tenantId: string): Promise<{ exportedCount: number; exportId: string; sha256: string; records: readonly unknown[] }>
 }
 
 export interface ProvisionOrchestrator {

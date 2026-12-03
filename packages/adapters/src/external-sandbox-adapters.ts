@@ -2,7 +2,7 @@
 // 覆盖：Cloudflare Turnstile (turnstile)、即时通讯渠道 (messaging_channels)、视频生成模型 (video_model)。
 
 import { AppError } from '@platform/core'
-import { assertValidTenantId, createTenantOrgTracker, sha256Hex } from './guards.ts'
+import { assertValidTenantId, buildTenantExport, createTenantOrgTracker, sha256Hex } from './guards.ts'
 import type { MessagingChannelAdapter, TurnstileCaptchaAdapter, VideoGenerationAdapter } from './types.ts'
 
 // ---------------------------------------------------------------- 1. TurnstileCaptchaAdapter (sandbox)
@@ -38,6 +38,16 @@ export function createSandboxTurnstileAdapter(): TurnstileCaptchaAdapter {
         deletedCount,
         proofId: `proof-turnstile-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const n = verificationsByTenant.get(tenantId)
+      if (n !== undefined) records.push({ kind: 'verification_counter', tenantId, count: n })
+      return buildTenantExport('turnstile', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -109,6 +119,15 @@ export function createSandboxMessagingAdapter(): MessagingChannelAdapter {
         deletedCount,
         proofId: `proof-messaging-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const m of sentByTenant.get(tenantId) ?? []) records.push({ kind: 'message', ...m })
+      return buildTenantExport('messaging_channels', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -227,6 +246,17 @@ export function createSandboxVideoModelAdapter(): VideoGenerationAdapter {
         deletedCount,
         proofId: `proof-video-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const job of jobsById.values()) {
+        if (job.tenantId === tenantId) records.push({ kind: 'video_job', ...job })
+      }
+      return buildTenantExport('video_model', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {

@@ -46,6 +46,22 @@ export interface RegisterComponentDecisionInput {
   readonly exitPlan?: string | null
 }
 
+export interface TenantExportSystemResult {
+  readonly system: string
+  readonly exportId: string
+  readonly sha256: string
+  readonly exportedCount: number
+  readonly runId: string
+  /** 本次真实调用适配器时为导出的记录；从台账回放已完成步骤时为 null（台账不存租户数据） */
+  readonly records: readonly unknown[] | null
+}
+
+export interface TenantExportReport {
+  readonly completed: boolean
+  readonly exportedSystems: readonly TenantExportSystemResult[]
+  readonly failedSystems: readonly string[]
+}
+
 export interface ProvisionStepSummary {
   readonly system: string
   readonly status: ProvisionStepStatus
@@ -94,6 +110,11 @@ export interface PgOssGovernanceService {
     sysCtx: SystemCtx,
     input: { tenantId: string; requestId: string },
   ): Promise<readonly { system: string; externalId: string; reconcileResult: ReconcileResult; runId: string }[]>
+  /** J5-09 导出：逐个系统导出并留记录；台账只存数量、exportId、sha256，不存租户数据；任一系统失败则 completed=false */
+  exportTenantSystems(
+    sysCtx: SystemCtx,
+    input: { tenantId: string; requestId: string; requestedBy?: string | null; reason?: string | null },
+  ): Promise<TenantExportReport>
   deleteTenantSystems(
     sysCtx: SystemCtx,
     input: { tenantId: string; requestId: string; reason: string; requestedBy?: string | null },
@@ -321,6 +342,20 @@ async function lockTenantLifecycle(tx: Tx, tenantId: string): Promise<void> {
 // 开户/恢复步骤的租约：RUNNING 步骤只有 started_at 距数据库 now() 不超过该时长才算“进行中”；
 // 超过租约视为崩溃残留，不再挡删除（残留进程之后回来写结果，会被墓碑拒绝）。一律用数据库时间比较
 const PROVISION_LEASE_MINUTES = 15
+
+// 本租户存在进行中的 EXPORT 步骤（PENDING，或租约内的 RUNNING）；调用方须已持有租户级咨询锁。
+// 删除要等导出跑完，否则导出会拿到删到一半的数据却报告完成（FIX-M-J5-B 安全预审 C1）
+async function hasActiveExport(tx: Tx, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ one: number }>(
+    `SELECT 1 AS one FROM provision_run
+      WHERE tenant_id = $1 AND action = 'EXPORT'
+        AND (status = 'PENDING'
+             OR (status = 'RUNNING' AND (started_at IS NULL OR started_at > now() - make_interval(mins => $2::int))))
+      LIMIT 1`,
+    [tenantId, PROVISION_LEASE_MINUTES],
+  )
+  return res.rows.length > 0
+}
 
 async function hasActiveProvisionOrResume(tx: Tx, tenantId: string): Promise<boolean> {
   const res = await tx.query<{ one: number }>(
@@ -1015,6 +1050,115 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
       })
     },
 
+    async exportTenantSystems(sysCtx, rawInput) {
+      const input = normalizeIds(rawInput)
+      const reason = input.reason?.trim() || null
+      const scopedSysCtx: SystemCtx = { ...sysCtx, tenantId: input.tenantId }
+
+      // 起步事务：核对请求归属、取租户级咨询锁、拒绝已删除/删除进行中的租户，再建好全部系统的 EXPORT 步骤
+      const begins = await db.asSystem(scopedSysCtx, async (tx) => {
+        await assertRequestScope(tx, input.requestId, input.tenantId, 'EXPORT')
+        await lockTenantLifecycle(tx, input.tenantId)
+        const del = await tx.query<{ pending: number; total: number }>(
+          `SELECT count(*) FILTER (WHERE status <> 'SUCCEEDED')::int AS pending, count(*)::int AS total
+             FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE'`,
+          [input.tenantId],
+        )
+        const delRow = del.rows[0]
+        if (delRow && delRow.pending > 0) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 正在删除外部系统数据，不允许导出`)
+        }
+        if (delRow && delRow.total > 0) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 已完成外部系统删除，不允许导出`)
+        }
+        const out: { descriptor: ManagedSystemDescriptor; begin: BeginStepResult; recorded: Record<string, unknown> | null }[] = []
+        // J5-09：遍历全部受管系统，不只看已有映射
+        for (const descriptor of MANAGED_R1_SYSTEMS) {
+          const begin = await beginStep(tx, {
+            tenantId: input.tenantId,
+            requestId: input.requestId,
+            action: 'EXPORT',
+            system: descriptor.dbKey,
+            idemKey: `exp:${input.tenantId}:${input.requestId}:${descriptor.dbKey}`,
+            requestedBy: input.requestedBy,
+            reason,
+          })
+          let recorded: Record<string, unknown> | null = null
+          if (begin.done) {
+            const r = await tx.query<{ result: Record<string, unknown> | string | null }>(`SELECT result FROM provision_run WHERE id = $1`, [begin.runId])
+            const raw = r.rows[0]?.result ?? null
+            recorded = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, unknown>) : raw
+          }
+          out.push({ descriptor, begin, recorded })
+        }
+        return out
+      })
+
+      const exportedSystems: TenantExportSystemResult[] = []
+      const failedSystems: string[] = []
+
+      for (const { descriptor, begin, recorded } of begins) {
+        const sysKey = descriptor.dbKey
+        if (begin.done) {
+          exportedSystems.push({
+            system: sysKey,
+            exportId: String(recorded?.exportId ?? begin.externalRef ?? ''),
+            sha256: String(recorded?.sha256 ?? ''),
+            exportedCount: Number(recorded?.exportedCount ?? 0),
+            runId: begin.runId,
+            records: null,
+          })
+          continue
+        }
+        const adapter = descriptor.selectAdapter(suite)
+        let errMsg: string | null = null
+        let exported: Awaited<ReturnType<TenantSystemLifecycle['exportTenantData']>> | null = null
+        try {
+          exported = await adapter.exportTenantData(input.tenantId)
+        } catch (err) {
+          errMsg = err instanceof Error ? err.message : String(err)
+        }
+        if (errMsg === null && exported) {
+          // 服务层导出编号按执行记录区分（租户、请求各不相同），不沿用适配器按内容算的编号：空数据时那个编号跨租户相同（预审 C2）
+          const ex = { ...exported, exportId: `exp-${sysKey}-${begin.runId}` }
+          await db.asSystem(scopedSysCtx, async (tx) => {
+            await tx.query(
+              `UPDATE provision_run
+                  SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
+                WHERE id = $1`,
+              [begin.runId, ex.exportId, JSON.stringify({ exportedCount: ex.exportedCount, exportId: ex.exportId, sha256: ex.sha256 })],
+            )
+          })
+          exportedSystems.push({ system: sysKey, exportId: ex.exportId, sha256: ex.sha256, exportedCount: ex.exportedCount, runId: begin.runId, records: ex.records })
+        } else {
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown'))
+          failedSystems.push(sysKey)
+        }
+      }
+
+      let completed = failedSystems.length === 0
+      if (completed) {
+        // 收尾事务（持租户锁）：导出期间若有删除插进来（导出步骤超租约后删除不再等它），这次导出不是一致快照，不报告完成、不写审计
+        completed = await db.asSystem(scopedSysCtx, async (tx) => {
+          await lockTenantLifecycle(tx, input.tenantId)
+          const del = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE' LIMIT 1`, [
+            input.tenantId,
+          ])
+          if (del.rows.length > 0) return false
+          await auditOncePerRequest(tx, input.requestId, {
+            tenantId: input.tenantId,
+            actorType: 'SYSTEM',
+            action: 'j5.tenant.exported',
+            targetType: 'tenant',
+            targetId: input.tenantId,
+            metadata: { requestId: input.requestId, systemCount: exportedSystems.length },
+          })
+          return true
+        })
+      }
+      return { completed, exportedSystems, failedSystems }
+    },
+
     async deleteTenantSystems(sysCtx, rawInput) {
       const input = normalizeIds(rawInput)
       const reason = input.reason.trim()
@@ -1032,6 +1176,9 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         // 注意：开户进程若崩溃，残留的 RUNNING 步骤只在租约（PROVISION_LEASE_MINUTES）内挡删除，过期后不再阻塞。
         if (await hasActiveProvisionOrResume(tx, input.tenantId)) {
           throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的开户或恢复，暂不允许删除`)
+        }
+        if (await hasActiveExport(tx, input.tenantId)) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的导出，暂不允许删除`)
         }
         const out: { descriptor: ManagedSystemDescriptor; begin: BeginStepResult }[] = []
         // J5-09：遍历全部受管系统，不只看已有映射；外部可能已建出对象却没留映射

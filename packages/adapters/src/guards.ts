@@ -224,6 +224,8 @@ export interface TenantOrgTracker {
   assertActive(tenantId: string): void
   purge(tenantId: string): number
   hasOrg(tenantId: string): boolean
+  /** J5-09 导出：该租户的组织映射记录，没有则返回 undefined（只读，不改状态） */
+  orgRecord(tenantId: string): { externalOrgId: string } | undefined
 }
 
 /** 各内置/沙盒适配器共用的租户组织映射追踪器 */
@@ -257,5 +259,43 @@ export function createTenantOrgTracker(systemCode: string): TenantOrgTracker {
     hasOrg(tenantId: string): boolean {
       return orgs.has(assertValidTenantId(tenantId))
     },
+    orgRecord(tenantId: string) {
+      const rec = orgs.get(assertValidTenantId(tenantId))
+      return rec ? { externalOrgId: rec.externalOrgId } : undefined
+    },
+  }
+}
+
+/** 规范化 JSON：对象键排序、bigint 转字符串、Set/Map 转数组，保证哈希稳定 */
+function canonicalize(value: unknown): unknown {
+  if (typeof value === 'bigint') return value.toString()
+  if (value instanceof Set) return [...value].map(canonicalize).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1))
+  if (value instanceof Map) return canonicalize(Object.fromEntries(value))
+  if (value instanceof Uint8Array) return Buffer.from(value).toString('base64')
+  if (Array.isArray(value)) return value.map(canonicalize)
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const k of Object.keys(value as Record<string, unknown>).sort()) {
+      const v = (value as Record<string, unknown>)[k]
+      if (v !== undefined) out[k] = canonicalize(v)
+    }
+    return out
+  }
+  return value
+}
+
+/** J5-09 导出：records 按规范化 JSON 排序（确定性），sha256 覆盖全部记录；exportId 由系统码与哈希前缀决定 */
+export function buildTenantExport(
+  systemCode: string,
+  records: readonly unknown[],
+): { exportedCount: number; exportId: string; sha256: string; records: readonly unknown[] } {
+  const canon = records.map((r) => canonicalize(r))
+  const sorted = canon.map((r) => JSON.stringify(r)).sort()
+  const sha256 = sha256Hex(JSON.stringify(sorted))
+  return {
+    exportedCount: sorted.length,
+    exportId: `exp-${systemCode}-${sha256.slice(0, 16)}`,
+    sha256,
+    records: sorted.map((j) => JSON.parse(j) as unknown),
   }
 }

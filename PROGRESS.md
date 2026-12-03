@@ -8,9 +8,9 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 61 |
-| 就绪 | 14 |
+| 就绪 | 15 |
 | 外部阻塞 | 7 |
-| 已通过 | 10 |
+| 已通过 | 11 |
 | 已完成 | 66 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 129。
@@ -19,6 +19,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000253 | 2026-12-03T02:32:13.627Z | manual |  | FIX-M-J3 通过：覆盖按验收栏对账、模型评估与注入层去恒真、视觉回归入库基线（部分移植自 PR #22）；登记 XR-FIX-M-J3 |
 | CP-000252 | 2026-12-03T02:25:28.224Z | manual |  | FIX-M-J4、FU-M-J4-BOOT 通过：金丝雀终态与非法指标回滚、迁移词法判定、启动守卫接入 local-server 与后台/官网/运营台；登记 XR-FIX-M-J4、XR-FU-M-J4-BOOT |
 | CP-000250 | 2026-12-03T02:08:51.693Z | manual |  | FIX-M-J5 通过：M-J5 租户编排按租户与动作核对、删除复核、逐步提交、墓碑与租约（PGlite，未在真库验证） |
 | CP-000249 | 2026-12-03T01:07:50.575Z | manual |  | review(XR-M-I6): M-I6 交叉评审 CHANGES_REQUESTED，退回 M-I6，登记 FIX-M-I6 |
@@ -28,12 +29,13 @@
 | CP-000245 | 2026-12-03T00:04:45.979Z | manual |  | fix(FIX-FRZ-06): 修复 FRZ-06 交叉评审与安全复核发现，登记 XR-FIX-FRZ-06 |
 | CP-000244 | 2026-12-02T23:25:59.131Z | manual |  | review(XR-FRZ-06): FRZ-06 交叉评审 CHANGES_REQUESTED，退回 FRZ-06，登记 FIX-FRZ-06 |
 | CP-000243 | 2026-12-02T22:56:48.643Z | manual |  | feat(FRZ-09): 应用骨架——后台本机登录与空首页、官网与运营台骨架、买家站点与渲染器本机启动；健康检查改 app_auth 探库 |
-| CP-000242 | 2026-12-02T22:10:03.451Z | manual |  | feat(ENG-17): 工位自驱 PR 策略检查认 agents-auto 标记，绑定工位身份并保护锁定清单 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000166 | 2026-12-03T02:51:17.194Z | FIX-M-J5-B | fix-m-j5-b-export | pass | sh -c "for f in locks-fix-m-j5-b-export-tests.json locks-fix-m-j5-b-export-race-tests.json; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f \|\| exit 1; done && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration --filter @platform/launch-readiness run test && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration exec tsc --noEmit -p . && pnpm lint && pnpm gate:secrets && pnpm test:gates" |
+| TR-000165 | 2026-12-03T02:49:44.447Z | FIX-M-J5-B | fix-m-j5-b-export | fail | sh -c "for f in locks-fix-m-j5-b-export-tests.json locks-fix-m-j5-b-export-race-tests.json; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f \|\| exit 1; done && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration --filter @platform/launch-readiness run test && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos --filter @platform/tenancy --filter @platform/orchestration exec tsc --noEmit -p . && pnpm lint && pnpm gate:secrets" |
 | TR-000164 | 2026-12-03T02:31:58.385Z | FIX-M-J3 | fix-m-j3 | pass | sh -c "for f in locks-fix-m-j3-tests.json locks-fix-m-j3-visual-tests.json locks-m-j3-tests.json; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f \|\| exit 1; done && pnpm --filter @platform/launch-readiness run test && cd packages/launch-readiness && pnpm exec tsc --noEmit -p ." |
 | TR-000163 | 2026-12-03T02:29:45.496Z | FIX-M-J3 | fix-m-j3 | pass | sh -c "for f in locks-fix-m-j3-tests.json locks-fix-m-j3-visual-tests.json locks-m-j3-tests.json; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f \|\| exit 1; done && pnpm --filter @platform/launch-readiness run test && cd packages/launch-readiness && pnpm exec tsc --noEmit -p ." |
 | TR-000162 | 2026-12-03T02:25:19.022Z | FU-M-J4-BOOT | fu-m-j4-boot | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-m-j4-boot-tests.json && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops run test && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops exec tsc --noEmit -p ." |
@@ -42,6 +44,4 @@
 | TR-000159 | 2026-12-03T01:07:35.615Z | XR-M-I6 | xr-m-i6-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-I6-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-i6-tests.json && pnpm --filter @platform/growth-ops run test && cd packages/growth-ops && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-i6" |
 | TR-000158 | 2026-12-03T00:53:07.013Z | XR-M-J5 | xr-m-j5-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J5-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j5-tests.json && pnpm --filter @platform/oss-governance run test && cd packages/oss-governance && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j5" |
 | TR-000157 | 2026-12-03T00:38:22.290Z | XR-M-J4 | xr-m-j4-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J4-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j4-tests.json && pnpm --filter @platform/migration-auditor run test && cd packages/migration-auditor && pnpm exec vitest run --dir ../../docs/engineering/reviews/m-j4" |
-| TR-000156 | 2026-12-03T00:21:04.999Z | XR-M-J3 | xr-m-j3-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/M-J3-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-m-j3-tests.json && pnpm --filter @platform/launch-readiness run test" |
-| TR-000155 | 2026-12-02T23:59:30.509Z | FIX-FRZ-06 | fix-frz06 | pass | sh -c "pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/orchestration exec vitest run && cd apps/storefront-worker && pnpm exec vitest run && cd ../admin && pnpm exec vitest run" |
 <!-- eng:auto:end -->

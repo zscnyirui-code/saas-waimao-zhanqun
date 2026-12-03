@@ -10,6 +10,17 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：租户数据逐系统导出（FIX-M-J5-B，J5-09 导出部分）</h3>
+      <p><strong>为什么：</strong>J5-09 要求导出、删除、保留期清理都逐个系统执行并留记录，此前只有删除。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>9 个受管系统及其他外部适配器都加了只读的 <code>exportTenantData</code>，只取本租户数据，不导出会话令牌摘要、签名密钥等凭据；</li>
+        <li>新增 <code>exportTenantSystems</code>：逐系统记 EXPORT 步骤，台账只存条数、编号和哈希，不存数据；任一系统失败不算完成，同号重跑只补失败的系统；</li>
+        <li>安全预审发现导出和删除并发时，删除完成了导出还报“完成”（高）。已修：有进行中的导出时拒绝删除，导出收尾时复查删除记录。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000166</code>（独立测试 154+5 条锁定无改动；adapters 270、oss-governance 102 等 6 个包全过；类型检查、lint、密钥扫描、门禁自测通过）。<strong>未验证</strong>：只在 PGlite 与内存/沙盒适配器上跑，未在真库和真实系统验证；导出内容只在首次调用返回，还没有落成导出文件。保留期清理与 14 天闸门的真实发布时间拆到 FIX-M-J5-D。交叉评审 XR-FIX-M-J5-B 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J3 交叉评审发现（FIX-M-J3）</h3>
       <p><strong>为什么：</strong>九层门禁里视觉回归、模型评估、提示注入、模块覆盖四层是恒真或自报的，改坏了也照样绿。</p>
       <p><strong>做了什么：</strong></p>

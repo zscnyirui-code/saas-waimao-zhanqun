@@ -2,7 +2,7 @@
 // 社媒聚合沙盒（bundle.social）与企业验证筛查沙盒（KYB）实现。
 
 import { AppError } from '@platform/core'
-import { assertNoCardholderData, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import { assertNoCardholderData, assertValidTenantId, buildTenantExport, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
 import type {
   HostedPaymentSession,
   KybScreeningAdapter,
@@ -62,6 +62,16 @@ export function createSandboxMailAdapter(): MailSmsAdapter & { readonly replaceG
         deletedCount,
         proofId: `proof-novu-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const m of inboxByTenant.get(tenantId) ?? []) records.push({ kind: 'message', ...m })
+      for (const email of suppressions.get(tenantId) ?? []) records.push({ kind: 'suppression', tenantId, email })
+      return buildTenantExport('ses-mail', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -207,6 +217,27 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
         deletedCount,
         proofId: `proof-hyperswitch-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      const prefix = `${tenantId}\0`
+      for (const [k, v] of sessions.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'payment_session', ...v })
+      }
+      for (const [k, v] of webhookEvents.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'webhook_event', eventKey: k.slice(prefix.length), ...v })
+      }
+      for (const [k, v] of refundedMinorBySession.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'refunded_total', tenantId, requestId: k.slice(prefix.length), refundedMinor: v })
+      }
+      for (const [k, v] of refundIdem.entries()) {
+        if (k.startsWith(prefix)) records.push({ kind: 'refund', idempotencyKey: k.slice(prefix.length), ...v })
+      }
+      return buildTenantExport('hyperswitch', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -455,6 +486,17 @@ export function createSandboxSocialAdapter(): SocialAggregatorAdapter & { readon
       }
     },
 
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const post of postsById.values()) {
+        if (post.tenantId === tenantId) records.push({ kind: 'post', ...post })
+      }
+      return buildTenantExport('bundle-social', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
@@ -559,6 +601,17 @@ export function createSandboxKybAdapter(): KybScreeningAdapter & { readonly repl
         deletedCount,
         proofId: `proof-kyb-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [ref, entry] of screenings.entries()) {
+        if (entry.tenantId === tenantId) records.push({ kind: 'screening', ref, ...entry })
+      }
+      return buildTenantExport('kyb-screening', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
