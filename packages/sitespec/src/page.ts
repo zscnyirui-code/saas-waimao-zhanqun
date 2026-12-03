@@ -52,12 +52,17 @@ export function isValidRoute(route: string, type: PageType): boolean {
   return TEMPLATE_PAGE_TYPES.includes(type) ? params === 1 && segments.length >= 2 && segments[segments.length - 1] === ':slug' : params === 0
 }
 
+/** 区块样式名：小写字母开头，2–40 个字符 */
+export const BLOCK_VARIANT = /^[a-z][a-z0-9-]{1,39}$/
+
 export const componentSchema = z.strictObject({
   type: z.string().min(1).max(40),
   props: z.looseObject({
     id: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
     /** 这个区块实例的属性结构版本；缺省按 1 */
     _v: z.number().int().positive().optional(),
+    /** 这个区块实例单独选的样式（区块定义的 variants 之一）；缺省按主题设置（C1-VAR） */
+    _variant: z.string().regex(BLOCK_VARIANT).optional(),
   }),
 })
 export type ComponentData = z.infer<typeof componentSchema>

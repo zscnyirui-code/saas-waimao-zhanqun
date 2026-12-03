@@ -16,6 +16,12 @@
       <p><strong>证据：</strong>TR-000190、TR-000191。<strong>未验证</strong>：只在 PGlite 上验证，未在真库验证（并发窗口需真库交错）；九个系统是 builtin/sandbox。余项见任务备注：对账单事务串行调外部、<code>asPlatform</code> 未拒绝系统员工编号、锁键换哈希需停 worker 发布、适配器自身超时未写进约定。交叉评审 XR-FIX-M-J5-C 待 codex 或 gemini。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：买家站组件化（区块单独换样式 C1-VAR、组件库设计稿 DSN-BLK）接到最新 main</h3>
+      <p><strong>为什么：</strong>所有者要求按 Yi Shao 账号下的 Figma 设计处理 PR #14。#14 与 main 冲突，账本编号已被占用，且按 ENG-19 须由 PR 分支领取任务。</p>
+      <p><strong>做了什么：</strong>在 PR #41 里原样取回 #14 的代码、锁定测试、C1 规格与设计清单（<a href="docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md">SITE-BLOCKS-AND-EDITOR-2026-12-01.md</a>），区块实例保留属性 <code>_variant</code> 可单独换样式；账本重新登记 DSN-BLK、C1-VAR、C1-BLK2、C3-PUCK、XR-C1-VAR 并在 <code>eng-claims</code> 领取。未完成的原型草稿 <code>site-v2</code> 不过 lint，未带入。</p>
+      <p><strong>证据：</strong>锁定测试未改；<code>@platform/sitespec</code> 1524、<code>@platform/renderer</code> 44、<code>@platform/editor-engine</code> 21、<code>@platform/guards</code> 125 条通过，类型检查通过（TR-000190..TR-000193）；Figma 文件 <code>7mr9fvY1SlHWP3QUu2ndvK</code> 组件库页 41 个 Frame、172 种样式实读核对（TR-000194）。交叉评审 XR-C1-VAR 待另一个会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：M-I6 余项（FIX-M-I6-C）——PDF 压缩流里的主动动作检查、固定 IP 的出站请求</h3>
       <p><strong>为什么：</strong>M-I6 评审指出 SSRF 校验返回了已校验 IP 却没有按它们固定连接，防不住 DNS 重绑定；FIX-M-I6-B 留下 PDF 压缩对象流里的 /JS 查不到。</p>
       <p><strong>做了什么：</strong><code>@platform/core</code> 的 <code>inspectUploadContent</code> 接受调用方注入的解压函数，对每个词法上的 <code>stream</code> 关键字按 zlib 头尝试解压（最多 3 层），解出内容做与原文相同的检查，并还原十六进制链与 PNG 预测器；非图像过滤器、加密、间接解码参数、TIFF 预测器等一律失败关闭；单流 8 MiB、累计 32 MiB、扫描 64 MiB、关键字 1000 个上限；注释线性剥离，无正则回溯。网关与 growth-ops 上传入口注入 <code>node:zlib</code>。<code>@platform/growth-ops</code> 新增 <code>fetchPublicUrlPinned</code>：只连已校验 IP、不再二次解析、保留 SNI 与证书校验、覆盖 Host、不跟随重定向、超时与响应上限中止、按实际连接地址复核。验收与变异测试由非实现方分五轮编写并锁定，安全预审五轮。</p>

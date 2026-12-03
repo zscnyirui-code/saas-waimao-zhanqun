@@ -24,7 +24,8 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-C"
+    "C1-VAR",
+    "DSN-BLK"
   ],
   "env": {
     "arch": "arm64",
@@ -47,24 +48,20 @@
   },
   "git": {
     "available": true,
-    "base_head": "8ccbceacb336f4f614661ccc0a9c9630b2c05919",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "c893195c63ccc64d5bd8126d761932edcbf1b708",
+    "branch": "claude/project-thread-swz5xn",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
       },
       {
-        "path": ".eng/evidence/TR-000190.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000191.log",
-        "status": "A"
-      },
-      {
         "path": ".eng/state.json",
         "status": "M"
+      },
+      {
+        "path": ".eng/test-locks/locks-c1-var-tests.json",
+        "status": "A"
       },
       {
         "path": "DEVELOPMENT.html",
@@ -81,6 +78,78 @@
       {
         "path": "TASKS.md",
         "status": "M"
+      },
+      {
+        "path": "apps/renderer/src/compiler.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/renderer/tests/c1-var-hero-variant.test.ts",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/SITE-BLOCKS-AND-EDITOR-2026-12-01.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/SITE-FULL-INVENTORY-2026-12-01.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/spec/modules/C1-站点配置与组件库.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/editor-engine/src/engine.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/guards/src/c6-release-qa.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/block.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/json-schema.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/migrate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/page.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/src/validate.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/sitespec/tests/variant.test.ts",
+        "status": "A"
+      },
+      {
+        "path": ".eng/evidence/TR-000190.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000191.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000192.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000193.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000194.log",
+        "status": "??"
       }
     ],
     "commit_requested": true,
@@ -93,15 +162,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "8ccbceacb336f4f614661ccc0a9c9630b2c05919",
+        "branch": "claude/project-thread-swz5xn",
+        "head": "c893195c63ccc64d5bd8126d761932edcbf1b708",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000260",
-  "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "接续 PR #14：C1-VAR、DSN-BLK 通过（TR-000190..TR-000193、TR-000194），待 XR-C1-VAR",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -116,20 +185,20 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
+      "C1-BLK2",
+      "C3-PUCK",
       "FIX-IMG-CVE",
       "FIX-M-J5-B",
-      "FU-M-J4-BOOT",
-      "XR-ENG-16",
-      "XR-ENG-18"
+      "FU-M-J4-BOOT"
     ]
   },
-  "saved_at": "2026-12-03T08:46:14.314Z",
+  "saved_at": "2026-12-03T08:35:55.437Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "07eb2b832a9311949893d94c0a7c84d061e76ce48e4653dbe0704bee94f395f4",
+  "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+  "sha256": "f40728f6b8ca8907a71d8566e098f9edb89ee74bcc1bdf98953283eea3998cc8",
   "task": null,
   "tasks": {
     "blocked": [
@@ -178,9 +247,9 @@
       "blocked": 8,
       "completed": 66,
       "in_progress": 1,
-      "passed": 21,
+      "passed": 22,
       "pending": 61,
-      "ready": 25
+      "ready": 28
     },
     "in_progress": [
       {
@@ -196,11 +265,11 @@
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
+      "C1-BLK2",
+      "C3-PUCK",
       "FIX-IMG-CVE",
       "FIX-M-J5-B",
-      "FU-M-J4-BOOT",
-      "XR-ENG-16",
-      "XR-ENG-18"
+      "FU-M-J4-BOOT"
     ]
   },
   "tests": {
@@ -232,16 +301,34 @@
     ],
     "last": [
       {
+        "id": "TR-000194",
+        "result": "pass",
+        "suite": "figma-structure-check",
+        "task": "DSN-BLK"
+      },
+      {
+        "id": "TR-000193",
+        "result": "pass",
+        "suite": "typecheck",
+        "task": "C1-VAR"
+      },
+      {
+        "id": "TR-000192",
+        "result": "pass",
+        "suite": "editor-engine+guards",
+        "task": "C1-VAR"
+      },
+      {
         "id": "TR-000191",
         "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
+        "suite": "renderer",
+        "task": "C1-VAR"
       },
       {
         "id": "TR-000190",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "sitespec",
+        "task": "C1-VAR"
       },
       {
         "id": "TR-000189",
@@ -271,24 +358,6 @@
         "id": "TR-000185",
         "result": "pass",
         "suite": "storefront-worker",
-        "task": "FIX-FRZ-06-AMT"
-      },
-      {
-        "id": "TR-000184",
-        "result": "pass",
-        "suite": "orchestration",
-        "task": "FIX-FRZ-06-AMT"
-      },
-      {
-        "id": "TR-000183",
-        "result": "pass",
-        "suite": "adapters",
-        "task": "FIX-FRZ-06-AMT"
-      },
-      {
-        "id": "TR-000182",
-        "result": "pass",
-        "suite": "trade-payments",
         "task": "FIX-FRZ-06-AMT"
       }
     ]

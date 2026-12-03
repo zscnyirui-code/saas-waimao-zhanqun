@@ -23,7 +23,7 @@ export function migratePageData(input: PageData, registry: BlockRegistry): { dat
   const upgrade = (block: ComponentData): ComponentData => {
     const def = registry.get(block.type)
     if (!def) return block
-    const { id, _v, ...rest } = block.props as Record<string, unknown> & { id: string; _v?: number }
+    const { id, _v, _variant, ...rest } = block.props as Record<string, unknown> & { id: string; _v?: number; _variant?: string }
     const from = _v ?? 1
     let props: Record<string, unknown> = rest
     if (from < def.version) {
@@ -39,7 +39,7 @@ export function migratePageData(input: PageData, registry: BlockRegistry): { dat
       const children = props[s]
       if (Array.isArray(children)) props[s] = children.map((c) => (isBlock(c) ? upgrade(c) : c))
     }
-    return { type: block.type, props: { ...props, id, _v: Math.max(from, def.version) } }
+    return { type: block.type, props: { ...props, id, _v: Math.max(from, def.version), ...(_variant === undefined ? {} : { _variant }) } }
   }
   const data = structuredClone(input)
   data.content = data.content.map(upgrade)

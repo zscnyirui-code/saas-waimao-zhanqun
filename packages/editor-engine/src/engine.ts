@@ -92,6 +92,7 @@ const MOBILE_ALLOWED_COMMANDS = new Set<EditorCommand['kind']>(['MOVE_BLOCK_STEP
 const NON_PROSE_PROP_KEYS = new Set([
   'id',
   '_v',
+  '_variant',
   'hidden',
   'align',
   'width',
