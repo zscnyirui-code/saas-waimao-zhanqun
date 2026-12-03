@@ -94,6 +94,17 @@ export async function handlePaymentWebhookRequest(ctx: {
     )
   }
 
+  // status 报 FAILED 而 reportedStatus 报 SUCCEEDED 的组合不得入账
+  if (reportedStatus === 'SUCCEEDED' && adapterResult.nextStatus !== 'SUCCEEDED') {
+    return jsonResponse(
+      200,
+      { ok: true, accepted: false, deduplicated: false, currentStatus: adapterResult.nextStatus },
+      { noindex: true },
+    )
+  }
+
+  const amountMinor = typeof parsed.amountMinor === 'number' ? parsed.amountMinor : undefined
+  const currency = typeof parsed.currency === 'string' ? parsed.currency : undefined
   const pspFeeMinor = typeof parsed.pspFeeMinor === 'number' ? parsed.pspFeeMinor : undefined
 
   const ingestResult = await runtime.tradePayments.ingestPaymentEvent({
@@ -102,6 +113,8 @@ export async function handlePaymentWebhookRequest(ctx: {
     paymentRequestId,
     reportedStatus,
     ...(pspFeeMinor !== undefined ? { pspFeeMinor } : {}),
+    ...(amountMinor !== undefined ? { amountMinor } : {}),
+    ...(currency !== undefined ? { currency } : {}),
   })
 
   return jsonResponse(

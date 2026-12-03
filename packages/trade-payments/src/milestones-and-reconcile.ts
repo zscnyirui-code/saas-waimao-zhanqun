@@ -279,6 +279,16 @@ export function createMilestonesAndReconcileHandlers(store: TradePaymentsStore):
       const target = input.reportedStatus
       const prevStatus = req.status
 
+      // 所有者 2026-12-03 裁定：SUCCEEDED 回调必须带金额与币种且与收款单一致，否则在任何写入之前拒收
+      if (target === 'SUCCEEDED') {
+        if (!Number.isSafeInteger(input.amountMinor) || typeof input.currency !== 'string' || input.currency.trim().length === 0) {
+          throw new AppError('validation_failed', '收款成功回调必须带整数金额 amountMinor 与币种 currency')
+        }
+        if (input.amountMinor !== req.amountMinor || input.currency.trim().toUpperCase() !== req.currency.toUpperCase()) {
+          throw new AppError('validation_failed', '收款成功回调的金额或币种与收款单不符')
+        }
+      }
+
       if (prevStatus === 'PENDING' || prevStatus === 'PROCESSING') {
         if (target === 'PROCESSING' && prevStatus === 'PENDING') {
           req.status = 'PROCESSING'
@@ -356,6 +366,15 @@ export function createMilestonesAndReconcileHandlers(store: TradePaymentsStore):
         }
 
         if (session.status === 'SUCCEEDED') {
+          // 适配器会话金额或币种缺失/不符：跳过该单，不抛错、不计数
+          if (
+            !Number.isSafeInteger(session.amountMinor) ||
+            session.amountMinor !== req.amountMinor ||
+            typeof session.currency !== 'string' ||
+            session.currency.trim().toUpperCase() !== req.currency.toUpperCase()
+          ) {
+            continue
+          }
           req.status = 'SUCCEEDED'
           recordSettlementIfAbsent(store, req, 0)
           repairedCount += 1

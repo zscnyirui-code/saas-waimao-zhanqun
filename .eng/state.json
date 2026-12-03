@@ -6148,7 +6148,7 @@
       }
     }
   },
-  "head": "6b879c6b955c761f7d654d5bad73be1537bd97c454cf5c3e37d621c2eb6d3f00",
+  "head": "d341f6073e4364b226aa0d83c28a395f7d6cbdb155b92786c74303bfeef9513b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20966,7 +20966,7 @@
     }
   },
   "schema": 1,
-  "seq": 3425,
+  "seq": 3426,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21840,11 +21840,17 @@
       "id": "FIX-FRZ-06-AMT",
       "in_progress_since": "2026-12-03T06:52:16.976Z",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "测试作者提出超出本次裁定的一点：回调 status 报 FAILED、reportedStatus 报 SUCCEEDED 且带正确金额时，适配器与账本状态可能对不上，建议另立任务。",
+          "ts": "2026-12-03T06:59:42.347Z"
+        }
+      ],
       "priority": "P1",
       "status": "in_progress",
       "title": "收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言",
-      "updated_at": "2026-12-03T06:52:16.976Z"
+      "updated_at": "2026-12-03T06:59:42.347Z"
     },
     "FIX-M-I6": {
       "attempts": 1,

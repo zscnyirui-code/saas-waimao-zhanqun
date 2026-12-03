@@ -482,8 +482,8 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
             tenantId: input.tenantId,
             requestId: sessionId,
             status: input.reportedStatus,
-            amountMinor: existingSession.amountMinor,
-            currency: existingSession.currency,
+            ...(input.amountMinor !== undefined ? { amountMinor: input.amountMinor } : {}),
+            ...(input.currency !== undefined ? { currency: input.currency } : {}),
           })
           const signature = adapters.payment.signWebhookPayload(rawBody)
           await adapters.payment.handleWebhook({ rawBody, signature })
