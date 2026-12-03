@@ -6219,7 +6219,7 @@
       }
     }
   },
-  "head": "d9666dc24f5b48e125af28c64d0798a9075e72dcf7c4d524067a191b5b82f879",
+  "head": "b7d1df1c02cbe948ceb2d4db46c471fe948224fda5a52058c265f83551cfd923",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21037,7 +21037,7 @@
     }
   },
   "schema": 1,
-  "seq": 3485,
+  "seq": 3487,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21909,6 +21909,25 @@
       "status": "passed",
       "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期",
       "updated_at": "2026-12-03T07:35:55.045Z"
+    },
+    "ENG-19": {
+      "accept": "新规则有独立验收测试并全绿；ENG-17 锁定测试不改；文档 AGENTS-ON-GITHUB 3.16、claude-auto-routine、CLAUDE.md §4、CODEOWNERS 同步",
+      "attempts": 1,
+      "claimed_by": "lead-015KvCAi",
+      "created_at": "2026-12-03T07:43:45.783Z",
+      "deps": [
+        "ENG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-19",
+      "in_progress_since": "2026-12-03T07:43:48.196Z",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
+      "updated_at": "2026-12-03T07:43:48.196Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
