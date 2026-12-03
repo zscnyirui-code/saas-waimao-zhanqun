@@ -73,7 +73,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000258（2026-12-03T08:16:02.860Z）合入最新 main（ENG-18/19）后重放三项裁定的工程记录，accept 82/82
+- 最近检查点：CP-000260（2026-12-03T08:39:39.266Z）XR-ENG-17 交叉评审 APPROVED（TR-000190），ENG-17 完成，登记 FU-ENG-17-DOCS
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -110,7 +110,6 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
-| XR-ENG-17 | P0 | 交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review |
 | XR-FIX-FRZ-06 | P0 | 交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini） |  |
 | XR-FIX-M-J5 | P0 | 交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审 |  |
 | XR-FRZ-09 | P0 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） |  |
@@ -119,6 +118,7 @@
 | FU-M-J4-BOOT | P1 | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试 |
 | XR-ENG-16 | P1 | 交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-16-cross-review.md 并通过 collab.mjs verify-review |
 | XR-ENG-18 | P1 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） |  |
+| XR-ENG-19 | P1 | 交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19 |
 
 ### 恢复指令
 
