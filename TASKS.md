@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 153 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 154 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 7 |
-| 已通过（passed） | 7 |
+| 已通过（passed） | 8 |
 | 已完成（completed） | 66 |
 
 ## 就绪（ready）· 12
@@ -29,8 +29,8 @@
 | ENG-16 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | infra | P1 |  |  |  |  |  |
 | FIX-M-I6 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试） | fix | P1 | XR-M-I6 |  |  |  |  |
 | FIX-M-J3 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试） | fix | P1 | XR-M-J3 |  |  |  |  |
-| FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09、FIX-M-J4 |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4 金丝雀终态、SQL 词法检测、启动守卫（实现 claude → 评审须为 codex 或 gemini） | review | P1 | FIX-M-J4 |  |  |  |  |
+| XR-FU-M-J4-BOOT | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现 claude → 评审须为 codex 或 gemini） | review | P1 | FU-M-J4-BOOT |  |  |  |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  |  |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  |  |  |
 
@@ -112,7 +112,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 7
+## 已通过（passed）· 8
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -123,6 +123,7 @@
 | FIX-M-J4 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试） | fix | P1 | XR-M-J4 |  |  | TR-000160 |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | freeze | P2 | FRZ-06 | J5 |  | TR-000151 |  |
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案 | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047、TR-000153 |  |
+| FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09、FIX-M-J4 |  |  | TR-000161 |  |
 
 ## 已完成（completed）· 66
 

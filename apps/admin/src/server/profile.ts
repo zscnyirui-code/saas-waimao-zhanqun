@@ -3,7 +3,8 @@ import { headers } from 'next/headers'
 
 /** 本机档位：APP_PROFILE 未设、空串或 local。外部系统此时都走内置或沙盒实现。 */
 export function isLocalProfile(): boolean {
-  const profile = process.env.APP_PROFILE
+  // 与启动守卫（boot-guard.ts）同口径：先去首尾空白，空值按 local
+  const profile = process.env.APP_PROFILE?.trim()
   return profile === undefined || profile === '' || profile === 'local'
 }
 

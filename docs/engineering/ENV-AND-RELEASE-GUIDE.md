@@ -26,5 +26,5 @@
 - **预览环境**：`provisionPullRequestPreview` 只在进程内 Map 里记一条记录，`databaseSchema`、`previewUrl` 是拼出来的字符串，不建 schema、不部署、不接 CI，TTL 不执行。受 `B-006`（Cloudflare 与云主机凭据）阻塞。
 - **金丝雀与回滚演练**：`startCanaryRelease`、`evaluateCanaryStage` 也是进程内状态机，没有接真实流量切换；“演练”目前只是单元测试。已修：终态（`ROLLED_BACK`、`PROMOTED`）拒绝再评估，同一 `releaseId` 进行中不能覆盖，指标缺失、NaN、负数一律按超阈值回滚。
 - **三步变更**：`EXPAND` 阶段改用 SQL 词法器判定破坏性语句（含省略 `COLUMN`、注释穿插、`TRUNCATE`、改类型、`SET NOT NULL`、`DROP SCHEMA` 等）；`validateThreeStepDbChangePlanWithDb` 查库核对双写开关是否存在。`backupVerified` 仍由调用方声明，`rollbackSql` 只校验非空。
-- **启动守卫**：`assertBootEnvironmentFromConfig` 读 `environments.json`，档位只认 `APP_PROFILE`，`staging`、`production` 必须 `ADAPTER_MODE=live`，否则失败关闭。目前只接入 `@platform/local-server`，商户后台等生产入口待 `FU-M-J4-BOOT`。
+- **启动守卫**：`assertBootEnvironmentFromConfig` 读 `environments.json`，档位只认 `APP_PROFILE`，`staging`、`production` 必须 `ADAPTER_MODE=live`，否则失败关闭。已接入 `@platform/local-server`，以及商户后台、官网、运营台的 Next.js 启动钩子 `src/instrumentation.ts`（FU-M-J4-BOOT）。不合格时进程仍会监听端口，但所有请求返回 500，部署须以 HTTP 健康检查判定是否起来。设了 `ADAPTER_MODE=live` 只代表过了闸门，目前还没有代码按它切换真实适配器。
 - **功能开关**：`feature_flag*` 表与 `feature_enabled()` 是真实 SQL，但测试跑在 PGlite 上，**未在真实 PostgreSQL 上验证**。

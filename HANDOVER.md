@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000249（2026-12-03T01:07:50.575Z）review(XR-M-I6): M-I6 交叉评审 CHANGES_REQUESTED，退回 M-I6，登记 FIX-M-I6
+- 最近检查点：CP-000250（2026-12-03T02:16:49.208Z）fix(FIX-M-J4): 金丝雀终态与非法指标回滚、EXPAND 词法判定与双写开关查库、启动守卫接入 local-server（移植自 PR #22）；登记 XR-FIX-M-J4、FU-M-J4-BOOT
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -108,8 +108,8 @@
 | ENG-16 | P1 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | 所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台 |
 | FIX-M-I6 | P1 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试） |  |
 | FIX-M-J3 | P1 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试） |  |
-| FU-M-J4-BOOT | P1 | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | apps/admin 等生产入口在启动时按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 配置不合格失败关闭；测试由非实现方先写并锁定 |
 | XR-FIX-M-J4 | P1 | 交叉评审 FIX-M-J4 金丝雀终态、SQL 词法检测、启动守卫（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 M-J4-cross-review.md 中级发现的修复；范围 packages/migration-auditor/src/env-and-release.ts、packages/local-server/src/cluster.ts、locks-fix-m-j4-*；collab.mjs verify-review 通过 |
+| XR-FU-M-J4-BOOT | P1 | 交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过 |
 
 ### 恢复指令
 

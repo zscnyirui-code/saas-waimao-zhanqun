@@ -11,6 +11,17 @@
       "status": "active",
       "task": "FIX-M-J4"
     },
+    "claude-0zpn2c-b": {
+      "boot": "29937734",
+      "files": [],
+      "heartbeat_at": "2026-12-03T02:17:41.918Z",
+      "id": "claude-0zpn2c-b",
+      "registered_at": "2026-12-03T02:17:41.918Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FU-M-J4-BOOT"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3362,13 +3373,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000251": {
+      "commit_requested": true,
+      "id": "CP-000251",
+      "note": "feat(FU-M-J4-BOOT): 启动守卫接入商户后台、官网、运营台的 Next.js 启动钩子；登记 XR-FU-M-J4-BOOT",
+      "saved_at": "2026-12-03T02:24:03.113Z",
+      "seq": 3394,
+      "sha256": "a88e0878cd7658db0d7adf17f556caa15e248a64da7562f75413284019452546",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 250,
-    "TR": 160
+    "CP": 251,
+    "TR": 161
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6135,7 +6158,7 @@
       }
     }
   },
-  "head": "197e021d4fbfa4f3aab5efc9a49786d0c8eea8eb075c5ca91c1aee3984aa2652",
+  "head": "cf69fc0d97ccdf34cebe34b2787f5e5140d2fe1fa28a1dc35e5da27106cc4a80",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20953,7 +20976,7 @@
     }
   },
   "schema": 1,
-  "seq": 3386,
+  "seq": 3394,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22388,21 +22411,32 @@
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口在启动时按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 配置不合格失败关闭；测试由非实现方先写并锁定",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T02:16:48.882Z",
       "deps": [
         "FRZ-09",
         "FIX-M-J4"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000161"
+      ],
       "fps": [],
       "id": "FU-M-J4-BOOT",
+      "in_progress_since": "2026-12-03T02:17:42.055Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-b",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "admin、www、ops 新增 src/server/boot-guard.ts（assertAppBootEnvironment，环境定义直接 import infra/environments/environments.json）与 src/instrumentation.ts（Node 运行时启动时调用守卫，Edge 跳过）。独立测试 locks-fu-m-j4-boot-tests（test-author 写，3×20 条）。实测 next build + next start：production 缺 live 时所有请求 500（进程仍监听，Next 行为），production+live 200，local 200。同家族预审（reviewer）无阻断；已采纳：后台 isLocalProfile 与守卫同口径 trim、指南更新、next-env.d.ts 还原。未做：守卫失败不退出进程（需所有者定）；ADAPTER_MODE=live 尚无代码据此切换真实适配器。证据 TR-000161。未在真库与测试服务器验证。",
+          "ts": "2026-12-03T02:24:02.262Z"
+        }
+      ],
+      "passed_at": "2026-12-03T02:24:02.584Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
-      "updated_at": "2026-12-03T02:16:48.882Z"
+      "updated_at": "2026-12-03T02:24:02.584Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -26085,6 +26119,23 @@
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-02T22:56:38.630Z"
     },
+    "XR-FU-M-J4-BOOT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T02:24:02.716Z",
+      "deps": [
+        "FU-M-J4-BOOT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-M-J4-BOOT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T02:24:02.716Z"
+    },
     "XR-M-I6": {
       "attempts": 1,
       "checkpoint": "CP-000249",
@@ -28723,6 +28774,22 @@
       "started_at": "2026-12-03T02:16:12.176Z",
       "suite": "fix-m-j4",
       "task": "FIX-M-J4",
+      "worktree": "."
+    },
+    "TR-000161": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-m-j4-boot-tests.json && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops run test && pnpm --filter @platform/admin --filter @platform/www --filter @platform/ops exec tsc --noEmit -p .\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4551,
+      "exit_code": 0,
+      "git_head": "065a6a7a60335f6b1a8d0a1c7c16e6eba27360fa",
+      "id": "TR-000161",
+      "log": "evidence/TR-000161.log",
+      "recorded_at": "2026-12-03T02:23:48.484Z",
+      "result": "pass",
+      "started_at": "2026-12-03T02:23:43.891Z",
+      "suite": "fu-m-j4-boot",
+      "task": "FU-M-J4-BOOT",
       "worktree": "."
     }
   }
