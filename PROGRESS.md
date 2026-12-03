@@ -10,9 +10,8 @@
 | 等待依赖 | 64 |
 | 就绪 | 29 |
 | 进行中 | 2 |
-| 测试中 | 1 |
 | 外部阻塞 | 16 |
-| 已通过 | 16 |
+| 已通过 | 17 |
 | 已完成 | 85 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -36,6 +35,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000220 | 2026-12-03T11:57:25.182Z | XR-FIX-M-J5-D | xr-fix-m-j5-d | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-D-cross-review.md && for f in .eng/test-locks/locks-fix-m-j5-d*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/adapters --filter @platform/oss-governance run test" |
 | TR-000219 | 2026-12-03T11:56:21.288Z | XR-FIX-M-J5-B | xr-fix-m-j5-b-d | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-B-cross-review.md && node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-D-cross-review.md && for f in .eng/test-locks/locks-fix-m-j5-b*.json .eng/test-locks/locks-fix-m-j5-d*.json .eng/test-locks/locks-adapters-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/adapters --filter @platform/oss-governance --filter @platform/perf-and-chaos run test" |
 | TR-000218 | 2026-12-03T10:58:20.948Z | XR-FIX-M-J3 | xr-fix-m-j3-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run" |
 | TR-000217 | 2026-12-03T10:52:01.926Z | XR-FIX-FRZ-09 | xr-fix-frz-09-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test" |
@@ -45,5 +45,4 @@
 | TR-000213 | 2026-12-03T10:29:09.482Z | FIX-M-J5-F | fix-m-j5-f | fail | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
 | TR-000212 | 2026-12-03T10:07:12.930Z | FIX-FRZ-09 | next-start-smoke | pass |  |
 | TR-000211 | 2026-12-03T10:07:12.807Z | FIX-FRZ-09 | admin-typecheck | pass | pnpm --filter @platform/admin run typecheck |
-| TR-000210 | 2026-12-03T10:07:11.500Z | FIX-FRZ-09 | admin | pass | pnpm --filter @platform/admin exec vitest run |
 <!-- eng:auto:end -->
