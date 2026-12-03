@@ -938,7 +938,7 @@ const BLOCK_CSS: readonly string[] = [
   `.hero-split .hero-inner { grid-template-columns: 1fr; }`,
   `.hero-split .hero-media img { border-radius: var(--radius-lg); width: 100%; object-fit: cover; }`,
   `.hero-full-bleed { position: relative; isolation: isolate; color: var(--color-on-primary); background: var(--color-primary); overflow: hidden; }`,
-  `.hero-full-bleed .hero-inner { position: relative; min-height: 28rem; align-content: center; }`,
+  `.hero-full-bleed .hero-inner { position: static; min-height: 28rem; align-content: center; }`,
   `.hero-full-bleed .hero-media { position: absolute; inset: 0; z-index: -1; }`,
   `.hero-full-bleed .hero-media img { width: 100%; height: 100%; object-fit: cover; }`,
   `.hero-full-bleed .hero-copy { position: relative; max-width: 40rem; padding-block: 3rem; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }`,
@@ -973,13 +973,13 @@ const BLOCK_CSS: readonly string[] = [
   `.page-header-image .page-header-img { width: 100%; border-radius: var(--radius-lg); object-fit: cover; }`,
   `@media (min-width: 48rem) { .page-header-image .page-header-inner { grid-template-columns: 3fr 2fr; } }`,
   // 社媒关注与内容
-  `.block-social-follow, .block-social-feed, .block-share-bar { padding-block: 1.5rem; }`,
+  `.block-social-follow, .block-social-feed, .block-share-bar, .site-main > section.block-social-follow, .site-main > section.block-social-feed, .site-main > section.block-share-bar { padding-block: 1.5rem; }`,
   `.social-list, .share-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; padding: 0; }`,
   `.social-link, .share-link { display: inline-block; padding: 0.4rem 0.9rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text); text-decoration: none; background: var(--color-surface); }`,
   `.social-link:hover, .share-link:hover { border-color: var(--color-primary); color: var(--color-primary); }`,
   `.social-follow-bar .social-list { justify-content: flex-start; }`,
   `.social-follow-icons .social-list { justify-content: center; }`,
-  `.social-follow-icons .social-link { width: 2.75rem; height: 2.75rem; padding: 0; display: inline-grid; place-items: center; border-radius: 50%; font-size: 0.8rem; }`,
+  `.social-follow-icons .social-link { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.75rem; display: inline-grid; place-items: center; border-radius: 999px; font-size: 0.8rem; white-space: nowrap; }`,
   `.social-follow-cards .social-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }`,
   `.social-follow-cards .social-link { display: block; padding: 1rem; border-radius: var(--radius-md); box-shadow: var(--shadow-card); }`,
   `.social-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }`,
@@ -999,10 +999,13 @@ const BLOCK_CSS: readonly string[] = [
   `.form-consent { font-size: 0.85rem; color: var(--color-text-muted); }`,
   `.subscribe-band { background: var(--color-primary); color: var(--color-on-primary); }`,
   `.subscribe-band .form-consent { color: inherit; }`,
+  `.subscribe-band .btn-primary { background: var(--color-on-primary); color: var(--color-primary); }`,
   `.subscribe-card .container > form, .subscribe-card .container { max-width: 36rem; }`,
   `.subscribe-card form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); }`,
-  `.subscribe-inline { padding-block: 1.5rem; }`,
+  `.site-main > section.subscribe-inline { padding-block: 1.5rem; }`,
   `.subscribe-inline form { max-width: none; grid-template-columns: 1fr auto; align-items: end; }`,
+  `.subscribe-inline .form-field { grid-column: 1; grid-row: 1; margin-bottom: 0; }`,
+  `.subscribe-inline form > button[type="submit"] { grid-column: 2; grid-row: 1; }`,
   `.subscribe-inline .form-consent, .subscribe-inline .form-status { grid-column: 1 / -1; }`,
   // 价格与合作
   `.block-pricing { padding-block: var(--section-pad); }`,
@@ -1029,7 +1032,7 @@ const BLOCK_CSS: readonly string[] = [
   `.case-studies-featured .case-list { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }`,
   `.case-studies-featured .case-item:first-child { grid-column: 1 / -1; }`,
   // 功能页提示
-  `.block-utility { padding-block: calc(var(--section-pad) * 1.5); text-align: center; }`,
+  `.block-utility, .site-main > section.block-utility { padding-block: calc(var(--section-pad) * 1.5); text-align: center; }`,
   `.block-utility .utility-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }`,
   `.utility-search-results { text-align: start; }`,
   `.utility-search { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; max-width: 32rem; margin-top: 1rem; }`,
@@ -1037,6 +1040,8 @@ const BLOCK_CSS: readonly string[] = [
   `.utility-search input { flex: 1 1 12rem; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); }`,
   // 焦点可见
   `:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }`,
+  // 主色底上的焦点框改用 on-primary，避免与背景同色看不见（WCAG 2.4.7）
+  `.subscribe-band :focus-visible, .tone-info :focus-visible, .hero-full-bleed :focus-visible { outline-color: var(--color-on-primary); }`,
   // 位移、缩放类动效：默认静态，仅在用户未要求减少动效时启用
   `@media (prefers-reduced-motion: no-preference) {
   .card, .btn { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-hover); transition-timing-function: var(--motion-ease); }
@@ -1044,7 +1049,7 @@ const BLOCK_CSS: readonly string[] = [
   .btn:active { transform: scale(0.98); transition-duration: var(--motion-press); }
   .social-link:hover, .share-link:hover { transform: translateY(-1px); }
   @keyframes reveal-up { from { opacity: 0; transform: translateY(var(--motion-reveal-distance)); } to { opacity: 1; transform: none; } }
-  .block-utility .container, .page-header-copy { animation: reveal-up var(--motion-slide) var(--motion-ease) both; }
+  .block-utility .container { animation: reveal-up var(--motion-slide) var(--motion-ease) both; }
 }`,
 ]
 
