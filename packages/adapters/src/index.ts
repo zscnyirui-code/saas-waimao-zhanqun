@@ -1,24 +1,10 @@
 // @platform/adapters（FRZ-06 / J5）：外部系统适配器契约、组件治理清单、跨系统租户编排与套件工厂。
 
-import {
-  createBuiltinAuthAdapter,
-  createBuiltinEdgeKvAdapter,
-  createBuiltinStorageAdapter,
-  createSandboxCustomDomainAdapter,
-} from './auth-storage-edge.ts'
+import { createBuiltinAuthAdapter, createBuiltinEdgeKvAdapter, createBuiltinStorageAdapter, createSandboxCustomDomainAdapter } from './auth-storage-edge.ts'
 import { OSS_COMPONENT_CATALOG } from './catalog.ts'
-import {
-  createSandboxMessagingAdapter,
-  createSandboxTurnstileAdapter,
-  createSandboxVideoModelAdapter,
-} from './external-sandbox-adapters.ts'
-import { assertSandboxAllowed, resolveAppProfile, resolveHmacKeyMaterial } from './guards.ts'
-import {
-  createSandboxKybAdapter,
-  createSandboxMailAdapter,
-  createSandboxPaymentAdapter,
-  createSandboxSocialAdapter,
-} from './mail-payment-social-kyb.ts'
+import { createSandboxMessagingAdapter, createSandboxTurnstileAdapter, createSandboxVideoModelAdapter } from './external-sandbox-adapters.ts'
+import { type AdapterClock, assertSandboxAllowed, resolveAppProfile, resolveHmacKeyMaterial } from './guards.ts'
+import { createSandboxKybAdapter, createSandboxMailAdapter, createSandboxPaymentAdapter, createSandboxSocialAdapter } from './mail-payment-social-kyb.ts'
 import { createProvisionOrchestrator } from './orchestrator.ts'
 import {
   createBuiltinBillingMeterAdapter,
@@ -56,14 +42,14 @@ export * from './types.ts'
 export * from './wallet-ledger.ts'
 
 /** FRZ-06 / ADR-0003：按运行档位构建全部 18 个外部系统适配器套件并注册跨系统租户生命周期编排 */
-export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?: string }): PlatformAdapterSuite {
+export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?: string; now?: AdapterClock }): PlatformAdapterSuite {
   const profile = opts?.profile ?? resolveAppProfile()
 
   // ADR-0003：当前套件中外部付费系统使用 sandbox 实现，production 档位立即拦截
   const customDomain = createSandboxCustomDomainAdapter()
   const mail = createSandboxMailAdapter()
   const hmacKeyMaterial = resolveHmacKeyMaterial(profile, opts?.signingSecret)
-  const payment = createSandboxPaymentAdapter(hmacKeyMaterial)
+  const payment = createSandboxPaymentAdapter(hmacKeyMaterial, { now: opts?.now })
   const social = createSandboxSocialAdapter()
   const kyb = createSandboxKybAdapter()
   const turnstile = createSandboxTurnstileAdapter()
@@ -79,16 +65,16 @@ export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?
   assertSandboxAllowed(profile, 'messaging', messaging.impl)
   assertSandboxAllowed(profile, 'videoModel', videoModel.impl)
 
-  const auth = createBuiltinAuthAdapter(profile)
+  const auth = createBuiltinAuthAdapter(profile, { now: opts?.now })
   const storage = createBuiltinStorageAdapter(hmacKeyMaterial)
   const edgeKv = createBuiltinEdgeKvAdapter()
-  const modelGateway = createBuiltinModelGatewayAdapter()
-  const billing = createBuiltinBillingMeterAdapter()
-  const notification = createBuiltinNotificationHubAdapter()
-  const inbox = createBuiltinInboxSyncAdapter()
-  const workflow = createBuiltinWorkflowRuntimeAdapter()
-  const analytics = createBuiltinSiteAnalyticsAdapter()
-  const observability = createBuiltinLlmObservabilityAdapter()
+  const modelGateway = createBuiltinModelGatewayAdapter({ now: opts?.now })
+  const billing = createBuiltinBillingMeterAdapter({ now: opts?.now })
+  const notification = createBuiltinNotificationHubAdapter({ now: opts?.now })
+  const inbox = createBuiltinInboxSyncAdapter({ now: opts?.now })
+  const workflow = createBuiltinWorkflowRuntimeAdapter({ now: opts?.now })
+  const analytics = createBuiltinSiteAnalyticsAdapter({ now: opts?.now })
+  const observability = createBuiltinLlmObservabilityAdapter({ now: opts?.now })
 
   const orchestrator = createProvisionOrchestrator()
   for (const sys of [

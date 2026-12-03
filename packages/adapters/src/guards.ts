@@ -299,3 +299,44 @@ export function buildTenantExport(
     records: sorted.map((j) => JSON.parse(j) as unknown),
   }
 }
+
+/** J5-09 保留期清理：可注入时钟（默认真实时间） */
+export type AdapterClock = () => Date
+
+/** 给存下的业务记录打创建时间（不改变记录本身的形状，导出内容不变） */
+export function createCreationStamps(now: AdapterClock = () => new Date()): {
+  stamp<T extends object>(record: T): T
+  olderThan(record: object, cutoffMs: number): boolean
+} {
+  const times = new WeakMap<object, number>()
+  return {
+    stamp<T extends object>(record: T): T {
+      times.set(record, now().getTime())
+      return record
+    },
+    olderThan(record: object, cutoffMs: number): boolean {
+      const t = times.get(record)
+      return t !== undefined && t < cutoffMs
+    },
+  }
+}
+
+/** 校验清理截止时间，返回毫秒时间戳 */
+export function assertValidCutoff(olderThan: Date, now: AdapterClock = () => new Date()): number {
+  const ms = olderThan instanceof Date ? olderThan.getTime() : Number.NaN
+  if (!Number.isFinite(ms)) throw new AppError('invalid_input', '非法的保留期截止时间')
+  if (ms > now().getTime()) throw new AppError('invalid_input', '保留期截止时间不能晚于当前时间')
+  return ms
+}
+
+/** J5-09：清理凭证编号（租户 + 系统 + 截止时间决定） */
+export function retentionProofId(systemCode: string, tenantId: string, cutoffMs: number): string {
+  return `proof-retention-${systemCode}-${tenantId}-${sha256Hex(`${tenantId}:${cutoffMs}`).slice(0, 8)}`
+}
+
+/** 没有带创建时间的可清理业务记录的系统：只校验入参，清理数量恒为 0，绝不动组织/账户对象 */
+export function noRetentionPurge(systemCode: string, rawTenantId: string, olderThan: Date, now?: AdapterClock): { purgedCount: number; proofId: string } {
+  const tenantId = assertValidTenantId(rawTenantId)
+  const cutoffMs = assertValidCutoff(olderThan, now)
+  return { purgedCount: 0, proofId: retentionProofId(systemCode, tenantId, cutoffMs) }
+}

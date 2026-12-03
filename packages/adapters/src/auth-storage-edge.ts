@@ -3,7 +3,17 @@
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
-import { assertSafeStoragePath, assertValidTenantId, buildTenantExport, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import {
+  type AdapterClock,
+  assertSafeStoragePath,
+  assertValidTenantId,
+  buildTenantExport,
+  createTenantOrgTracker,
+  hmacSha256Hex,
+  noRetentionPurge,
+  sha256Hex,
+  timingSafeHexEqual,
+} from './guards.ts'
 import type { AppProfile, AuthAdapter, CustomDomainAdapter, EdgeKvAdapter, EdgeRoutePointer, ObjectStorageAdapter, StoredObjectMeta } from './types.ts'
 
 // ---------------------------------------------------------------- 1. AuthAdapter (Logto builtin)
@@ -26,7 +36,7 @@ interface StoredSession {
   readonly expiresAtMs: number
 }
 
-export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { readonly replaceGuide: string } {
+export function createBuiltinAuthAdapter(profile: AppProfile, opts?: { now?: AdapterClock }): AuthAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('logto')
   const otpChallenges = new Map<string, OtpChallenge>()
   const sessions = new Map<string, StoredSession>()
@@ -57,13 +67,18 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan, opts?.now)
+    },
+
     async exportTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       const records: unknown[] = []
       const org = orgs.orgRecord(tenantId)
       if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
       for (const sess of sessions.values()) {
-        if (sess.tenantId === tenantId) records.push({ kind: 'session', sessionId: sess.sessionId, tenantId, userId: sess.userId, expiresAtMs: sess.expiresAtMs })
+        if (sess.tenantId === tenantId)
+          records.push({ kind: 'session', sessionId: sess.sessionId, tenantId, userId: sess.userId, expiresAtMs: sess.expiresAtMs })
       }
       return buildTenantExport('logto', records)
     },
@@ -206,6 +221,10 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
         deletedCount,
         proofId: `proof-r2-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
     },
 
     async exportTenantData(rawTenantId: string) {
@@ -356,6 +375,10 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
     async exportTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       const records: unknown[] = []
@@ -497,6 +520,10 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
         deletedCount,
         proofId: `proof-domains-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
     },
 
     async exportTenantData(rawTenantId: string) {
