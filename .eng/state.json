@@ -3746,7 +3746,7 @@
     "B": 18,
     "BK": 7,
     "CP": 275,
-    "TR": 218
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "814fc4d13902fd1861508af6e527612a744276321b653b2ee33ea68e44d7b1e6",
+  "head": "5a593e6f21d72aa0240912cb05ce01b1abf7641928277c5f1fa0d22ffe048ed3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3757,
+  "seq": 3758,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22686,7 +22686,9 @@
       "deps": [
         "FIX-FRZ-06-AMT"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "FIX-FRZ-06-AMT-B",
       "in_progress_since": "2026-12-03T12:18:12.118Z",
@@ -31640,6 +31642,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"pnpm --filter @platform/adapters --filter @platform/trade-payments --filter @platform/db --filter @platform/orchestration run test && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-FRZ-06-AMT-B.json\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 80787,
+      "exit_code": 0,
+      "git_head": "ac6118ed2aeb103dbad81df15a6e14cf97db6d3c",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T12:31:27.121Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:30:06.279Z",
+      "suite": "fix-frz-06-amt-b",
+      "task": "FIX-FRZ-06-AMT-B",
       "worktree": "."
     }
   }
