@@ -6729,7 +6729,7 @@
       }
     }
   },
-  "head": "ac6959e191afcfa68587fdf2102c6cfb56bf1ecec7c04b0fe458a534eb2cc7cb",
+  "head": "71776b3fe37dfc881983ba4dd24832b65f96eec638d82bb3ad3f2387694e6717",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21547,12 +21547,11 @@
     }
   },
   "schema": 1,
-  "seq": 3874,
+  "seq": 3877,
   "tasks": {
     "ADM-ASSET": {
-      "attempts": 1,
-      "checkpoint": "CP-000291",
-      "completed_at": "2026-12-03T20:34:08.739Z",
+      "attempts": 2,
+      "claimed_by": "claude",
       "created_at": "2026-12-03T18:54:35.689Z",
       "deps": [
         "FRZ-09"
@@ -21562,16 +21561,15 @@
       ],
       "fps": [],
       "id": "ADM-ASSET",
-      "in_progress_since": "2026-12-03T20:11:26.063Z",
+      "in_progress_since": "2026-12-03T20:34:32.622Z",
       "kind": "feature",
       "last_claimed_by": "claude-ipls24",
       "module": "B5",
       "notes": [],
-      "passed_at": "2026-12-03T20:33:55.930Z",
       "priority": "P1",
-      "status": "completed",
+      "status": "testing",
       "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
-      "updated_at": "2026-12-03T20:34:08.739Z"
+      "updated_at": "2026-12-03T20:34:32.883Z"
     },
     "ADM-CRM": {
       "attempts": 1,
@@ -23009,9 +23007,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "pending",
       "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
-      "updated_at": "2026-12-03T20:33:55.930Z"
+      "updated_at": "2026-12-03T20:34:32.622Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 0,
@@ -27852,9 +27850,9 @@
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "pending",
       "title": "交叉评审 ADM-ASSET（实现分支 claude/project-thread-ipls24）",
-      "updated_at": "2026-12-03T20:33:56.069Z"
+      "updated_at": "2026-12-03T20:34:32.622Z"
     },
     "XR-ADM-CRM": {
       "attempts": 0,
