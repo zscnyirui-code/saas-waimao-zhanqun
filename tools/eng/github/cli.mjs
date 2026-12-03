@@ -22,10 +22,10 @@ import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { extraGateViolations, redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import {
+  autoProblems,
   changeFindings,
   formatPrMarker,
   manualProblems,
-  autoProblems,
   parseAutoMarker,
   parseIssueMarker,
   parsePrMarker,
@@ -216,7 +216,8 @@ function eng(actor, args, { untrusted = false } = {}) {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    env: untrusted ? cleanEnv() : process.env,
+    // 这里是合并后在 main 上补记账和分派，不是 Agent 开工领取：不碰 eng-claims 分支，也不按已开 PR 过滤（ENG-18，§5.1）
+    env: { ...(untrusted ? cleanEnv() : process.env), ENG_CLAIMS: 'off' },
   })
   let j = null
   try {

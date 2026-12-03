@@ -1,31 +1,5 @@
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
-$ tsc -p tsconfig.json
-$ vitest run
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/oss-governance
-
-
- Test Files  11 passed (11)
-      Tests  123 passed (123)
-   Start at  07:48:46
-   Duration  18.06s (tests 96%, import 3%, transform 1%)
-
-$ vitest run
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
-
-
- Test Files  4 passed (4)
-      Tests  60 passed (60)
-   Start at  07:49:05
-   Duration  9.95s (tests 90%, import 6%, transform 4%)
-
+deploy 运行 47055697063：head 53fbf1a，2026-12-03T07:09:55Z，结论 success
+后台健康：{"ok":true,"db":"ok","login":"app_login_admin","role":"app_auth","roles":["app_user","app_auth"],"profile":"local"}
+== 重启数据库服务并等待迁移完成
+经 nginx 不带密码访问：401（口令保护生效）
+✓ deploy 全绿、后台健康 ok:true、nginx 口令保护生效（带密码登录未自动化核对）

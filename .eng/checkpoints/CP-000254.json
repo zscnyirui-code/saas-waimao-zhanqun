@@ -24,7 +24,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-C"
+    "ENG-16"
   ],
   "env": {
     "arch": "arm64",
@@ -47,8 +47,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "1fd9353f978c72c7a9703a3b19db06bd44870618",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "53fbf1acdd08460b129606026343d15bd57e47db",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -79,7 +79,7 @@
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000180.log",
+        "path": "infra/deploy/check-deploy-run.mjs",
         "status": "??"
       }
     ],
@@ -93,15 +93,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "1fd9353f978c72c7a9703a3b19db06bd44870618",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "53fbf1acdd08460b129606026343d15bd57e47db",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000254",
-  "note": "FIX-M-J5-C 通过：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "ENG-16 测试服务器自动部署核对通过（TR-000179），登记 XR-ENG-16",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -111,25 +111,25 @@
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
-      "FRZ-07",
       "XR-ENG-05",
       "XR-ENG-17",
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
-      "ENG-16",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
-      "XR-FIX-M-I6"
+      "XR-ENG-16",
+      "XR-FIX-M-I6",
+      "XR-FIX-M-J3"
     ]
   },
-  "saved_at": "2026-12-03T07:50:00.397Z",
+  "saved_at": "2026-12-03T07:13:05.469Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "412f59875b573eec9d2545fb2f5db6d38260d082a1d50f85e991ef85c858b7d4",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "48147887b599d68b34d24d0e0af2f348d3ee3578f47970d49a0df76612548955",
   "task": null,
   "tasks": {
     "blocked": [
@@ -177,28 +177,28 @@
     "counts": {
       "blocked": 8,
       "completed": 66,
-      "interrupted": 1,
+      "in_progress": 1,
       "passed": 14,
       "pending": 61,
       "ready": 16
     },
-    "in_progress": [],
-    "interrupted": [
+    "in_progress": [
       {
-        "claimed_by": null,
+        "claimed_by": "claude",
         "id": "FRZ-07",
         "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
       }
     ],
+    "interrupted": [],
     "next": [
       "XR-ENG-05",
       "XR-ENG-17",
       "XR-FIX-FRZ-06",
       "XR-FIX-M-J5",
       "XR-FRZ-09",
-      "ENG-16",
       "FIX-M-J5-B",
       "FU-M-J4-BOOT",
+      "XR-ENG-16",
       "XR-FIX-M-I6",
       "XR-FIX-M-J3"
     ]
@@ -232,16 +232,10 @@
     ],
     "last": [
       {
-        "id": "TR-000180",
-        "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
-      },
-      {
         "id": "TR-000179",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "deploy-run",
+        "task": "ENG-16"
       },
       {
         "id": "TR-000178",
@@ -289,6 +283,12 @@
         "id": "TR-000171",
         "result": "pass",
         "suite": "adapters",
+        "task": "FIX-M-I6-B"
+      },
+      {
+        "id": "TR-000170",
+        "result": "pass",
+        "suite": "storage-and-media",
         "task": "FIX-M-I6-B"
       }
     ]
