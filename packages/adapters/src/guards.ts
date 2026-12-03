@@ -32,7 +32,7 @@ export function resolveAppProfile(env: Readonly<Record<string, string | undefine
   const raw = env.APP_PROFILE
   if (raw === undefined || raw.trim() === '') {
     // B-017：生产构建下未设档位失败关闭，不落到 local 与公开签名种子
-    if (env.NODE_ENV?.trim() === 'production') {
+    if (env.NODE_ENV?.trim().toLowerCase() === 'production') {
       throw new AppError('precondition_failed', 'NODE_ENV=production 时必须显式设置 APP_PROFILE（local、staging 或 production），不能缺省为 local')
     }
     return 'local'

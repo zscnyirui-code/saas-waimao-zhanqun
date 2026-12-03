@@ -139,7 +139,7 @@ function assertBootEnvironment(): void {
   let envKey = env.APP_PROFILE?.trim() ?? ''
   if (envKey === '') {
     // 与 @platform/adapters 的 resolveAppProfile 一致：生产构建未设档位失败关闭
-    if (env.NODE_ENV?.trim() === 'production') {
+    if (env.NODE_ENV?.trim().toLowerCase() === 'production') {
       throw new AppError('precondition_failed', 'NODE_ENV=production 时必须显式设置 APP_PROFILE，不能缺省为 local')
     }
     envKey = 'local'

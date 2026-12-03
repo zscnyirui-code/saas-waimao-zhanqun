@@ -377,10 +377,11 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
         return cached
       }
 
-      const sKey = sessionKey(tid, input.requestId)
+      const requestId = input.requestId.trim()
+      const sKey = sessionKey(tid, requestId)
       const session = sessions.get(sKey)
       if (!session) {
-        throw new AppError('not_found', `未找到租户 ${tid} 的支付单 ${input.requestId}`)
+        throw new AppError('not_found', `未找到租户 ${tid} 的支付单 ${requestId}`)
       }
       if (input.amountMinor > session.amountMinor) {
         throw new AppError('validation_failed', '退款金额不能超过原收款金额')
@@ -400,7 +401,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
       refundedMinorBySession.set(sKey, totalRefunded)
 
       const refundResult = {
-        refundId: `sbx-ref-${sha256Hex(`${tid}:${input.requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
+        refundId: `sbx-ref-${sha256Hex(`${tid}:${requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
         status: 'REFUNDED' as const,
         sandbox: true,
       }
@@ -415,7 +416,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string): PaymentAda
     },
 
     getSession(tenantId: string, requestId: string) {
-      return sessions.get(sessionKey(tenantId, requestId)) ?? null
+      return sessions.get(sessionKey(tenantId, requestId.trim())) ?? null
     },
   }
 }
