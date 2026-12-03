@@ -1,6 +1,6 @@
 // @platform/orchestration：全平台 13 包统一纯后端装配运行时与 A3/A7/H7 编排服务入口。
 
-import { createAdapterSuite, createBuiltinWalletLedger, deriveSigningKey, resolveAppProfile } from '@platform/adapters'
+import { createAdapterSuite, createBuiltinWalletLedger, deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import type { ModelCallRecord } from '@platform/ai-gateway'
 import {
   createKnowledgeRetrievalEngine,
@@ -378,7 +378,8 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
   )
 
   // FU-FRZ-06-SEEDS：主密钥非空白才按用途派生子密钥；为空不传，local 走种子，staging/production 失败关闭
-  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim() ? process.env.PLATFORM_SIGNING_SECRET : undefined
+  // 派生前先按档位校验主密钥，免得弱主密钥经派生“洗白”成合格长度的子密钥
+  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim() ? resolveHmacKeyMaterial(resolveAppProfile(), process.env.PLATFORM_SIGNING_SECRET) : undefined
   const subKey = (purpose: string): string | undefined => (signingMaster === undefined ? undefined : deriveSigningKey(signingMaster, purpose))
 
   const siteEngineRaw = createSiteEngine({

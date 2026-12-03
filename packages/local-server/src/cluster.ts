@@ -1,7 +1,7 @@
 // PKG-25 全平台零端口 Web Fetch 多主机联调集群核心实现（WWW / Admin / Ops / Webhooks / Storefront 边缘域隔离路由）。
 
 import { fileURLToPath } from 'node:url'
-import { deriveSigningKey } from '@platform/adapters'
+import { deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
 import { AppError, SITE_LOCALES, type SiteLocale } from '@platform/core'
 import {
@@ -205,7 +205,8 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
     now,
   })
 
-  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim() ? process.env.PLATFORM_SIGNING_SECRET : undefined
+  // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
+  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim() ? resolveHmacKeyMaterial(resolveAppProfile(), process.env.PLATFORM_SIGNING_SECRET) : undefined
   const webhooksHub = createWebhooksAndChannelsHub({
     hmacKeyMaterial: signingMaster === undefined ? undefined : deriveSigningKey(signingMaster, 'channel'),
     mailAdapter: runtime.adapters.mail,
