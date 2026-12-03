@@ -29,6 +29,8 @@
 // - 发出版本 document 的“商户名称”含 tenant.legal_name；document 的 JSON 文本里不出现买家姓名、邮箱、电话（联系人与询盘的）。
 // - audit_log.metadata 的 JSON 文本里含编号；版本号以值 1 出现（键名不限）。activity.actor_id 为本人。
 // - listQuoteOptions.products[].name 取 product.name_zh。listTermsTemplates 返回数组（或带 items 的对象，两者都接受）。
+// - createTermsTemplate 新建第二个同类同语言的默认模板：按规格“唯一冲突 → conflict”处理，不静默把旧默认改成非默认。
+// - 订单取消原因、条款模板标题与正文、行项目的品名是否去首尾空白规格没写：测试只用不带首尾空白的文字。
 // - updateQuote 的 patch 只含要改的键；传 null 用 `as never` 绕过实现方的入参类型，按规格断言行为。
 
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
