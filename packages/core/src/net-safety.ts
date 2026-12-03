@@ -26,6 +26,7 @@ function isDisallowedIpv4(ip: string): boolean {
   if (a === 192 && b === 168) return true
   if (a === 100 && b >= 64 && b <= 127) return true // CGNAT（含阿里云元数据）
   if (a === 192 && b === 0 && (c === 0 || c === 2)) return true
+  if (a === 192 && b === 88 && c === 99) return true // 6to4 中继任播（已废止）
   if (a === 198 && (b === 18 || b === 19 || b === 51)) return true
   if (a === 203 && b === 0 && c === 113) return true
   if (a === 168 && b === 63 && c === 129 && d === 16) return true // Azure WireServer
@@ -94,6 +95,8 @@ export function isDisallowedIpAddress(rawIp: string): boolean {
   const first80Zero = b.slice(0, 10).every((x) => x === 0)
   if (first80Zero && b[10] === 0 && b[11] === 0) return true // ::/96：未指定、回环、IPv4 兼容
   if (first80Zero && b[10] === 0xff && b[11] === 0xff) return embeddedV4Disallowed(b, 12) // IPv4 映射
+  // ::ffff:0:0/96 IPv4 转换地址（SIIT），不是公网可达目标
+  if (b.slice(0, 8).every((x) => x === 0) && b[8] === 0xff && b[9] === 0xff && b[10] === 0 && b[11] === 0) return true
   // 64:ff9b::/96 NAT64；64:ff9b:1::/48 本地使用
   if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b) {
     if (b.slice(4, 12).every((x) => x === 0)) return embeddedV4Disallowed(b, 12)
@@ -103,6 +106,11 @@ export function isDisallowedIpAddress(rawIp: string): boolean {
   if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x00) return true // Teredo
   if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x0d && b[3] === 0xb8) return true // 文档段
   if (b[0] === 0x01 && b[1] === 0x00 && b.slice(2, 8).every((x) => x === 0)) return true // 100::/64 丢弃段
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && b[3] === 0x02 && b[4] === 0x00 && b[5] === 0x00) return true // 2001:2::/48 基准测试
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && ((b[3] ?? 0) & 0xf0) === 0x10) return true // 2001:10::/28 ORCHID
+  if (b[0] === 0x20 && b[1] === 0x01 && b[2] === 0x00 && ((b[3] ?? 0) & 0xf0) === 0x20) return true // 2001:20::/28 ORCHIDv2
+  if (b[0] === 0x3f && b[1] === 0xff && ((b[2] ?? 0) & 0xf0) === 0x00) return true // 3fff::/20 文档段
+  if (b[0] === 0x5f && b[1] === 0x00) return true // 5f00::/16 SRv6 SID
   const b0 = b[0] ?? 0
   const b1 = b[1] ?? 0
   if ((b0 & 0xfe) === 0xfc) return true // fc00::/7
@@ -297,7 +305,66 @@ function decodeUploadText(bytes: Uint8Array): string {
     }
     return new TextDecoder('utf-16le', { fatal: false }).decode(swapped)
   }
+  const guess = guessBomlessUtf16(bytes)
+  if (guess === 'le') return new TextDecoder('utf-16le', { fatal: false }).decode(bytes)
+  if (guess === 'be') {
+    const n = bytes.byteLength & ~1
+    const swapped = new Uint8Array(n)
+    for (let i = 0; i < n; i += 2) {
+      swapped[i] = bytes[i + 1] as number
+      swapped[i + 1] = bytes[i] as number
+    }
+    return new TextDecoder('utf-16le', { fatal: false }).decode(swapped)
+  }
   return new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+}
+
+/** 无 BOM 的 UTF-16：看前 512 字节里奇偶位上的零字节分布（ASCII 范围的标记在 UTF-16 里每隔一个字节是 0） */
+function guessBomlessUtf16(bytes: Uint8Array): 'le' | 'be' | null {
+  const n = Math.min(bytes.byteLength, 512) & ~1
+  if (n < 4) return null
+  let zeroEven = 0
+  let zeroOdd = 0
+  for (let i = 0; i < n; i += 2) {
+    if (bytes[i] === 0) zeroEven++
+    if (bytes[i + 1] === 0) zeroOdd++
+  }
+  const pairs = n / 2
+  if (zeroOdd * 2 >= pairs && zeroEven * 8 < pairs) return 'le'
+  if (zeroEven * 2 >= pairs && zeroOdd * 8 < pairs) return 'be'
+  return null
+}
+
+/** 按 latin1 把字节逐个映射成字符（不解码），用于在二进制里找 ASCII 标记 */
+function latin1Lower(bytes: Uint8Array): string {
+  let out = ''
+  const CHUNK = 8192
+  for (let i = 0; i < bytes.byteLength; i += CHUNK) {
+    out += String.fromCharCode(...bytes.subarray(i, i + CHUNK))
+  }
+  return out.toLowerCase()
+}
+
+/** 多语言文件：二进制格式里夹带的 HTML 或脚本标记（浏览器内容嗅探或另一个服务按 HTML 处理时会执行） */
+const BINARY_HTML_MARKERS = ['<script', '<html', '<iframe', '<body', '<object', '<embed', '<svg', '<!doctype html'] as const
+/** PDF 里会执行动作的名字；名字后必须是 PDF 分隔符或空白，/JSON 这类前缀相同的名字不算 */
+const PDF_ACTIVE_NAME_RE = /\/(?:javascript|js|launch)(?=[\s()<>[\]{}\/%]|$)/
+
+function binaryScanText(bytes: Uint8Array): string {
+  if (bytes.byteLength <= MAX_FULL_SCAN_BYTES) return latin1Lower(bytes)
+  // 超过上限时只看头尾各一段（文本块常放在头部或文件末尾）
+  return `${latin1Lower(bytes.subarray(0, MAX_FULL_SCAN_BYTES / 2))}\n${latin1Lower(bytes.subarray(bytes.byteLength - MAX_FULL_SCAN_BYTES / 2))}`
+}
+
+function binaryPolyglotReason(mime: string, bytes: Uint8Array): string | null {
+  const text = binaryScanText(bytes)
+  if (BINARY_HTML_MARKERS.some((m) => text.includes(m))) return `${mime} 文件里夹带 HTML 或脚本标记（多语言文件），已拦截`
+  if (mime === 'application/pdf') {
+    // PDF 名字允许 #xx 转义（/J#53 即 /JS），先还原再判定
+    const names = text.replace(/#([0-9a-f]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16)))
+    if (PDF_ACTIVE_NAME_RE.test(names)) return 'PDF 含 JavaScript 或 Launch 动作，已拦截'
+  }
+  return null
 }
 
 function isWs(code: number): boolean {
@@ -347,6 +414,8 @@ function startsWithSvgRoot(text: string): boolean {
 }
 
 const HTML_START_RE = /^(?:<!doctype\s+html|<html\b|<head\b|<body\b|<script\b|<iframe\b|<meta\b|<!--#)/i
+/** WHATWG MIME Sniffing 的 HTML 模式：标签后是空格或 > 即按 HTML 处理；<!-- 不需要结束字节 */
+const WHATWG_HTML_SNIFF_RE = /^(?:(?:<!doctype html|<html|<head|<script|<iframe|<h1|<div|<font|<table|<a|<style|<title|<b|<body|<br|<p)[ >]|<!--)/i
 
 /**
  * 按魔数核对声明 MIME，并拦可执行、HTML、含主动内容的 SVG。纯字节检查，不做解码以外的解析。
@@ -378,14 +447,17 @@ export function inspectUploadContent(input: { fileName: string; declaredMime: st
     return { safe: false, reason: `文件头魔数与声明 MIME ${mime} 不一致` }
   }
 
-  // 已通过魔数的二进制格式不做文本检查
-  if (magicCheck && mime !== 'application/pdf') return { safe: true }
+  // 已通过魔数的二进制格式：只查夹带的 HTML、脚本标记与 PDF 动作
+  if (magicCheck) {
+    const reason = binaryPolyglotReason(mime, bytes)
+    return reason ? { safe: false, reason } : { safe: true }
+  }
   const declaredSvg = mime === 'image/svg+xml' || ext === '.svg'
   const declaredXml = XML_MIMES.has(mime) || ext === '.xml'
   const sniff = decodeUploadText(bytes.subarray(0, SNIFF_BYTES)).replace(/^[\uFEFF\s]+/, '')
-  if (!magicCheck && HTML_START_RE.test(sniff)) return { safe: false, reason: '内容是 HTML 或脚本，不是声明的文件类型' }
+  if (HTML_START_RE.test(sniff) || WHATWG_HTML_SNIFF_RE.test(sniff)) return { safe: false, reason: '内容是 HTML 或脚本，不是声明的文件类型' }
   const looksSvg = declaredSvg || startsWithSvgRoot(sniff)
-  if (magicCheck || !(looksSvg || declaredXml)) return { safe: true }
+  if (!(looksSvg || declaredXml)) return { safe: true }
   if (bytes.byteLength > MAX_FULL_SCAN_BYTES) return { safe: false, reason: 'SVG / XML 超过可完整检查的大小上限，已拦截' }
   const text = decodeUploadText(bytes)
   if (text.toLowerCase().includes('<!entity')) return { safe: false, reason: 'DOCTYPE 含实体声明（可拼出脚本），已拦截' }
