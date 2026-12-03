@@ -3836,13 +3836,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000292": {
+      "commit_requested": true,
+      "id": "CP-000292",
+      "note": "ADM-MKT passed（TR-000229）；钱包仓库与页面已提交",
+      "saved_at": "2026-12-03T21:06:50.437Z",
+      "seq": 3892,
+      "sha256": "f23cd801db48ff73b77d3123ff0495df51e35a173c7afc53ed8853f7b2830520",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 291,
-    "TR": 228
+    "CP": 292,
+    "TR": 229
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6745,7 +6757,7 @@
       }
     }
   },
-  "head": "c2d4107436ffff2c9a2fd9ddeccf3eff76d6fe8e029cedb9a11456805784fabe",
+  "head": "b7f0612455de529a1231054f81888ecca83771b4f57989f9c77a88f7333bac14",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21563,7 +21575,7 @@
     }
   },
   "schema": 1,
-  "seq": 3886,
+  "seq": 3892,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -21685,22 +21697,25 @@
     },
     "ADM-MKT": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.823Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000229"
+      ],
       "fps": [],
       "id": "ADM-MKT",
       "in_progress_since": "2026-12-03T20:24:39.938Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "F2",
       "notes": [],
+      "passed_at": "2026-12-03T21:06:39.799Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库",
-      "updated_at": "2026-12-03T20:24:39.938Z"
+      "updated_at": "2026-12-03T21:06:39.799Z"
     },
     "ADM-PROD": {
       "attempts": 1,
@@ -23137,9 +23152,9 @@
       "kind": "feature",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "F3 迁移加固：L0 要求确认、发布尝试对所有角色查授权与暂停、发送中禁止取消、授权区间 EXCLUDE、成员角色库内检查（ADM-MKT 预审 C1/C2/P1/P4）",
-      "updated_at": "2026-12-03T21:02:02.682Z"
+      "updated_at": "2026-12-03T21:06:39.799Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,
@@ -27941,6 +27956,22 @@
       "title": "交叉评审 ADM-INQ（实现分支 claude/project-thread-ipls24）",
       "updated_at": "2026-12-03T19:39:56.053Z"
     },
+    "XR-ADM-MKT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T21:06:42.894Z",
+      "deps": [
+        "ADM-MKT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MKT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-MKT（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T21:06:42.894Z"
+    },
     "XR-ADM-PROD": {
       "attempts": 0,
       "created_at": "2026-12-03T20:06:17.479Z",
@@ -32508,6 +32539,22 @@
       "started_at": "2026-12-03T20:34:41.655Z",
       "suite": "adm-asset",
       "task": "ADM-ASSET",
+      "worktree": "."
+    },
+    "TR-000229": {
+      "cmd": "pnpm -s exec vitest run tests/adm-mkt-marketing.test.ts tests/adm-mkt-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 7231,
+      "exit_code": 0,
+      "git_head": "5645af6c6de977d66b2d607078d945ea66957627",
+      "id": "TR-000229",
+      "log": "evidence/TR-000229.log",
+      "recorded_at": "2026-12-03T21:06:36.250Z",
+      "result": "pass",
+      "started_at": "2026-12-03T21:06:28.962Z",
+      "suite": "adm-mkt",
+      "task": "ADM-MKT",
       "worktree": "."
     }
   }
