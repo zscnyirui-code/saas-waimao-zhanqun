@@ -30,9 +30,9 @@ function inlineAssets(html: string, files: Readonly<Record<string, { content: st
 export async function previewAction(data: unknown, localeInput: unknown): Promise<PreviewResult> {
   await requireSession()
   const locale = asLocale(localeInput)
-  const parsed = fromPuckData(data, coreRegistry)
-  if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
   try {
+    const parsed = fromPuckData(data, coreRegistry)
+    if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
     const input = buildDemoCompileInput()
     const pages = input.site.pages.map((p) => {
       if (p.id !== DEMO_HOME_ID) return p
@@ -57,20 +57,24 @@ export async function previewAction(data: unknown, localeInput: unknown): Promis
 export async function publishAction(data: unknown, localeInput: unknown): Promise<PublishResult> {
   await requireSession()
   const locale = asLocale(localeInput)
-  const parsed = fromPuckData(data, coreRegistry)
-  if (!parsed.ok) return { ok: false, issues: parsed.issues }
-  const before = demoHomePage(locale)
-  const issues: string[] = []
   try {
-    assertRequiredBlocksKept(before, parsed.page, requiredBlockIdsOf(before))
+    const parsed = fromPuckData(data, coreRegistry)
+    if (!parsed.ok) return { ok: false, issues: parsed.issues }
+    const before = demoHomePage(locale)
+    const issues: string[] = []
+    try {
+      assertRequiredBlocksKept(before, parsed.page, requiredBlockIdsOf(before))
+    } catch (e) {
+      issues.push(toAppError(e).message)
+    }
+    try {
+      // 演示页没有事实绑定；有绑定时由页面事实账本给出，这里同样兜底
+      assertFactBindingsUnchanged(before, parsed.page, [])
+    } catch (e) {
+      issues.push(toAppError(e).message)
+    }
+    return issues.length > 0 ? { ok: false, issues } : { ok: true }
   } catch (e) {
-    issues.push(toAppError(e).message)
+    return { ok: false, issues: [toAppError(e).message] }
   }
-  try {
-    // 演示页没有事实绑定；有绑定时由页面事实账本给出，这里同样兜底
-    assertFactBindingsUnchanged(before, parsed.page, [])
-  } catch (e) {
-    issues.push(toAppError(e).message)
-  }
-  return issues.length > 0 ? { ok: false, issues } : { ok: true }
 }

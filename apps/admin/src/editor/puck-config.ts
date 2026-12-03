@@ -1,4 +1,5 @@
 // Puck 配置（C3-01）：组件、分组、字段都由区块注册表（Zod 唯一来源）推出，不手写第二份。
+import { MESSAGES } from '@platform/i18n'
 import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
 import { type EditorLocale, makeFactField, makeReadonlyJsonField } from './fields.tsx'
@@ -60,16 +61,22 @@ function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: Edito
   return makeReadonlyJsonField(locale) as unknown as Field
 }
 
+/** 属性名的本地化标签，缺省回退到属性名 */
+export function propLabel(key: string, locale: EditorLocale): string {
+  const props = (MESSAGES[locale] as unknown as { editor?: { props?: Record<string, string> } }).editor?.props
+  return props && Object.hasOwn(props, key) ? (props[key] as string) : key
+}
+
 /** 区块的 Puck 字段：id、_v、hidden 永不出现；_variant 只在区块声明了变体时出现（样式网格） */
 export function fieldsForBlock(def: BlockDefinition, locale: EditorLocale, factValues?: Readonly<Record<string, string>>): Record<string, Field> {
   const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
-    out[key] = fieldFor(key, schema, def, locale, factValues)
+    out[key] = { ...fieldFor(key, schema, def, locale, factValues), label: propLabel(key, locale) } as Field
   }
   if (def.variants && def.variants.length > 0) {
-    out._variant = { type: 'select', options: def.variants.map((v) => ({ label: v, value: v })) } as Field
+    out._variant = { label: propLabel('_variant', locale), type: 'select', options: def.variants.map((v) => ({ label: v, value: v })) } as Field
   }
   return out
 }
@@ -93,6 +100,6 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
   return {
     components,
     categories,
-    root: { fields: { title: { type: 'text' }, description: { type: 'textarea' } }, render: RootRender },
+    root: { fields: { title: { type: 'text', label: propLabel('title', opts.locale) }, description: { type: 'textarea', label: propLabel('description', opts.locale) } }, render: RootRender },
   } as unknown as Config
 }

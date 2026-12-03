@@ -3,10 +3,10 @@
 import { AppError } from '@platform/core'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
 import { listBlocks, moveBlock, toggleHidden } from '@/editor/mobile-simple'
-import { fieldsForBlock } from '@/editor/puck-config'
+import { fieldsForBlock, propLabel } from '@/editor/puck-config'
 import type { EditorLocale } from './demo-page'
 
 const BTN =
@@ -18,6 +18,8 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
   const t = useTranslations('editor')
   const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [announce, setAnnounce] = useState('')
+  const listRef = useRef<HTMLOListElement>(null)
   const rows = listBlocks(page, coreRegistry, locale, requiredBlockIds)
 
   const run = (fn: () => PageData): void => {
@@ -29,6 +31,13 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
     }
   }
 
+  // 移动后焦点留在被移动区块的同一个按钮（重排后按 id 找回）
+  const move = (id: string, dir: 'up' | 'down'): void => {
+    run(() => moveBlock(page, id, dir))
+    setAnnounce(dir === 'up' ? t('movedUp') : t('movedDown'))
+    requestAnimationFrame(() => requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-move="${CSS.escape(`${id}:${dir}`)}"]`)?.focus()))
+  }
+
   return (
     <section aria-label={t('blockList')} className="mt-4">
       <h2 className="text-base font-semibold">{t('blockList')}</h2>
@@ -37,7 +46,10 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
           {error}
         </p>
       ) : null}
-      <ol className="mt-3 space-y-2">
+      <p role="status" aria-live="polite" className="sr-only">
+        {announce}
+      </p>
+      <ol ref={listRef} className="mt-3 space-y-2">
         {rows.map((row, index) => {
           const block = (page.content as unknown as { type: string; props: Record<string, unknown> }[])[index]
           const def = coreRegistry.get(row.type)
@@ -51,21 +63,26 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
                   {row.required ? <span className="ml-2 rounded-full bg-info-soft px-2 py-0.5 text-xs text-info">{t('required')}</span> : null}
                   {row.hidden ? <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-xs text-warn">{t('hiddenTag')}</span> : null}
                 </span>
-                <button type="button" className={BTN} disabled={index === 0} onClick={() => run(() => moveBlock(page, row.id, 'up'))}>
+                <button type="button" className={BTN} data-move={`${row.id}:up`} disabled={index === 0} onClick={() => move(row.id, 'up')}>
                   {t('moveUp')}
                 </button>
-                <button type="button" className={BTN} disabled={index === rows.length - 1} onClick={() => run(() => moveBlock(page, row.id, 'down'))}>
+                <button type="button" className={BTN} data-move={`${row.id}:down`} disabled={index === rows.length - 1} onClick={() => move(row.id, 'down')}>
                   {t('moveDown')}
                 </button>
                 <button
                   type="button"
                   className={BTN}
                   disabled={row.required && !row.hidden}
-                  title={row.required ? t('required_hint') : undefined}
+                  aria-describedby={row.required ? `req-note-${row.id}` : undefined}
                   onClick={() => run(() => toggleHidden(page, row.id, requiredBlockIds))}
                 >
                   {row.hidden ? t('show') : t('hide')}
                 </button>
+                {row.required ? (
+                  <span id={`req-note-${row.id}`} className="basis-full text-xs text-ink-muted">
+                    {t('requiredHideNote')}
+                  </span>
+                ) : null}
                 <button type="button" className={BTN} aria-expanded={expanded} aria-controls={`edit-${row.id}`} onClick={() => setOpen(expanded ? null : row.id)}>
                   {expanded ? t('closeEdit') : t('editText')}
                 </button>
@@ -87,7 +104,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
                     return (
                       <div key={key}>
                         <label htmlFor={inputId} className="block text-sm font-medium">
-                          {key}
+                          {propLabel(key, locale)}
                         </label>
                         {field.type === 'textarea' ? <textarea rows={3} {...common} /> : <input type="text" {...common} />}
                       </div>

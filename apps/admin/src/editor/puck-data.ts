@@ -2,7 +2,7 @@
 import { AppError } from '@platform/core'
 import { type BlockRegistry, componentSchema, type PageData, pageDataSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
-import { type AnyBlock, deepEqual, findBlockById, walkAll } from './tree.ts'
+import { type AnyBlock, deepEqual, findBlockById, isBlockLike, walkAll } from './tree.ts'
 
 export function toPuckData(page: PageData): Data {
   const { zones: _zones, ...rest } = structuredClone(page) as PageData & { zones?: unknown }
@@ -45,8 +45,43 @@ function checkBlock(b: AnyBlock, pointer: string, registry: BlockRegistry, issue
   }
 }
 
+const MAX_BLOCK_DEPTH = 4
+const MAX_BLOCK_COUNT = 500
+const MAX_RAW_DEPTH = 100
+const FORBIDDEN_KEYS = ['__proto__', 'constructor', 'prototype'] as const
+
+/** 迭代式（显式栈）结构上限检查：块深度、总数、危险键、原始嵌套深度；先于 structuredClone 与递归校验 */
+function structuralIssues(data: object): string[] {
+  const stack: { v: unknown; blockDepth: number; rawDepth: number; path: string }[] = [{ v: data, blockDepth: 0, rawDepth: 0, path: '' }]
+  const seen = new Set<object>()
+  let count = 0
+  while (stack.length > 0) {
+    const { v, blockDepth, rawDepth, path } = stack.pop() as (typeof stack)[number]
+    if (v === null || typeof v !== 'object') continue
+    if (seen.has(v)) return [`${path || '/'}: circular reference`]
+    seen.add(v)
+    if (rawDepth > MAX_RAW_DEPTH) return [`${path || '/'}: nesting is too deep`]
+    let bd = blockDepth
+    if (!Array.isArray(v)) {
+      for (const k of FORBIDDEN_KEYS) if (Object.hasOwn(v, k)) return [`${path || '/'}: forbidden key ${k}`]
+      if (isBlockLike(v)) {
+        bd += 1
+        count += 1
+        if (bd > MAX_BLOCK_DEPTH) return [`${path || '/'}: blocks are nested deeper than ${MAX_BLOCK_DEPTH} levels`]
+        if (count > MAX_BLOCK_COUNT) return [`${path || '/'}: page has more than ${MAX_BLOCK_COUNT} blocks`]
+      }
+    }
+    for (const [k, child] of Object.entries(v)) {
+      if (child !== null && typeof child === 'object') stack.push({ v: child, blockDepth: bd, rawDepth: rawDepth + 1, path: `${path}/${k}` })
+    }
+  }
+  return []
+}
+
 export function fromPuckData(data: unknown, registry: BlockRegistry): FromPuckResult {
   if (data === null || typeof data !== 'object' || Array.isArray(data)) return { ok: false, issues: ['data must be an object'] }
+  const structural = structuralIssues(data)
+  if (structural.length > 0) return { ok: false, issues: structural }
   const copy = structuredClone(data) as Record<string, unknown>
   const issues: string[] = []
   if (Object.hasOwn(copy, 'zones')) {
@@ -80,11 +115,19 @@ export function assertFactBindingsUnchanged(before: PageData, after: PageData, b
   }
 }
 
-export function assertRequiredBlocksKept(_before: PageData, after: PageData, requiredBlockIds: readonly string[]): void {
-  const present = new Set<string>()
+export function assertRequiredBlocksKept(before: PageData, after: PageData, requiredBlockIds: readonly string[]): void {
+  const afterById = new Map<string, AnyBlock>()
   walkAll(after.content as unknown[], (b) => {
-    if (typeof b.props.id === 'string') present.add(b.props.id)
+    if (typeof b.props.id === 'string' && !afterById.has(b.props.id)) afterById.set(b.props.id, b)
   })
-  const missing = requiredBlockIds.filter((id) => !present.has(id))
-  if (missing.length > 0) throw new AppError('validation_failed', `required blocks missing: ${missing.join(', ')}`)
+  const missing: string[] = []
+  const hidden: string[] = []
+  for (const id of requiredBlockIds) {
+    const now = afterById.get(id)
+    const was = findBlockById(before, id)
+    if (!now || (was && was.type !== now.type)) missing.push(id)
+    else if (now.props.hidden === true) hidden.push(id)
+  }
+  if (missing.length > 0) throw new AppError('validation_failed', `required blocks missing or changed type: ${missing.join(', ')}`)
+  if (hidden.length > 0) throw new AppError('validation_failed', `required blocks cannot be hidden: ${hidden.join(', ')}`)
 }

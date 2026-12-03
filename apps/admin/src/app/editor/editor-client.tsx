@@ -25,6 +25,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
   const [panel, setPanel] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
+  const [busyKind, setBusyKind] = useState<'preview' | 'publish'>('preview')
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   // 窄屏（< 1024px）默认手机简易模式；挂载后才知道宽度
@@ -49,12 +50,14 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
   )
 
   const doPreview = async (d: Data): Promise<void> => {
+    setBusyKind('preview')
     setBusy(true)
     const r = await previewAction(d, locale).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
     setBusy(false)
     setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
   }
   const doPublish = async (d: Data): Promise<void> => {
+    setBusyKind('publish')
     setBusy(true)
     const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
@@ -72,14 +75,19 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
     </>
   )
 
-  if (mode === null) return <p className="mt-6 text-sm text-ink-muted">{t('previewing')}</p>
+  if (mode === null) return <p role="status" className="mt-6 text-sm text-ink-muted">{t('loading')}</p>
 
   return (
-    <div className="mt-4">
+    <div className="mt-4" aria-busy={busy}>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={BTN} onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
           {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
         </button>
+        {busy ? (
+          <span role="status" className="text-sm font-medium text-info">
+            {busyKind === 'publish' ? t('publishBusy') : t('previewBusy')}
+          </span>
+        ) : null}
         <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
         {mode === 'simple' ? <span className="ml-auto flex gap-2">{actions(data)}</span> : null}
       </div>
@@ -102,13 +110,13 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
 
       <dialog
         ref={dialogRef}
-        aria-label={panel?.kind === 'publish' ? t('publish') : t('previewTitle')}
+        aria-labelledby="editor-dialog-title"
         onClose={() => setPanel(null)}
         className="m-auto h-[85dvh] w-[min(1100px,96vw)] rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-floating)] backdrop:bg-scrim"
       >
         <div className="flex h-full flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">{panel?.kind === 'publish' ? t('publish') : t('previewTitle')}</h2>
+            <h2 id="editor-dialog-title" className="text-base font-semibold">{panel?.kind === 'publish' ? t('publish') : t('previewTitle')}</h2>
             <button type="button" className={BTN} onClick={() => setPanel(null)}>
               {t('closeEdit')}
             </button>
