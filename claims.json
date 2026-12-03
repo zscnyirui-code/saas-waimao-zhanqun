@@ -108,7 +108,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:25:58.891Z",
-      "heartbeat_at": "2026-12-03T09:14:14.507Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-FIX-M-J5": {
@@ -118,7 +118,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:28:04.264Z",
-      "heartbeat_at": "2026-12-03T09:14:17.463Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-ENG-17": {
@@ -138,7 +138,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:36:14.612Z",
-      "heartbeat_at": "2026-12-03T09:14:19.864Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-FIX-M-I6": {
@@ -168,7 +168,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:55:12.238Z",
-      "heartbeat_at": "2026-12-03T09:15:07.002Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-ENG-18": {
@@ -178,7 +178,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T08:55:14.538Z",
-      "heartbeat_at": "2026-12-03T09:15:04.247Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-ENG-16": {
@@ -188,7 +188,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T09:02:13.233Z",
-      "heartbeat_at": "2026-12-03T09:15:35.122Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-C1-VAR": {
@@ -198,7 +198,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T09:02:15.778Z",
-      "heartbeat_at": "2026-12-03T09:15:38.132Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "XR-FIX-FRZ-06-AMT": {
@@ -258,7 +258,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T09:06:26.567Z",
-      "heartbeat_at": "2026-12-03T09:15:52.623Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "FU-M-I6-PDF-NORMALIZE": {
@@ -308,7 +308,7 @@
       "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
       "actor": "claude",
       "claimed_at": "2026-12-03T09:26:51.042Z",
-      "heartbeat_at": "2026-12-03T10:24:48.366Z",
+      "heartbeat_at": "2026-12-03T10:25:32.961Z",
       "ttl_sec": 21600
     },
     "C1-BLK2": {
