@@ -9,7 +9,8 @@
 //   超过租约的崩溃残留不挡删除（起步与收尾两处判断都按租约）。
 //   a) 残留超租约：删除 completed:true，9 个系统 hasAnyTenantData 全 false，无非 DELETED 映射，删除审计一次；
 //      之后原开户 requestId 重跑抛 'invalid_state'（墓碑），不调外部 provisionTenant。
-//   b) 残留在租约内（刚开始、或 14 分钟前）：删除抛 'invalid_state'，不调 purge，不留 DELETE 步骤（同号重跑开户随后可完成）。
+//   b) 残留在租约内（刚开始、或 14 分钟前）：删除抛 'invalid_state'，不调 purge，不留 DELETE 步骤；租约内换 runId 同号重跑开户
+//      completed:false、该系统 RUNNING、不调外部；残留超租约后换 runId 重跑才完成（FIX-M-J5-C 第 1 项租约裁定，claude-0zpn2c，2026-12-03）。
 //   c) 残留 RUNNING 的系统被改为 RETIRED 后同号重跑开户：不得报告 completed:true（仍有未到终态的步骤），不写开户审计。
 // 测试里模拟“崩溃残留”的方式：开户在 umami 外部调用成功后、记结果的事务前抛出；超租约用表属主临时关触发器，
 //   把该步骤的 started_at（及 updated_at）改到 16 分钟前（0145 触发器不允许应用改 started_at）。
@@ -237,7 +238,7 @@ describe('FIX-M-J5 第四轮：停用照常处理已退出系统、崩溃残留�
   // ---------------------------------------------------------------- M2b 残留在租约内仍挡删除
 
   for (const minutesAgo of [0, 14]) {
-    it(`M2b 开户 RUNNING 步骤开始于 ${minutesAgo} 分钟前（租约内）：删除抛 invalid_state、不调 purge、不留 DELETE 步骤、不写删除审计；同号重跑开户随后可完成`, async () => {
+    it(`M2b 开户 RUNNING 步骤开始于 ${minutesAgo} 分钟前（租约内）：删除抛 invalid_state、不调 purge、不留 DELETE 步骤、不写删除审计；租约内换 runId 同号重跑不调外部、completed:false，超租约后换 runId 重跑可完成`, async () => {
       const tid = TEN(minutesAgo === 0 ? 6 : 7)
       const reqBase = minutesAgo === 0 ? 30 : 40
       await crashProvisionAtUmami(tid, req(reqBase), `m2b-crash-${minutesAgo}`)
@@ -252,7 +253,18 @@ describe('FIX-M-J5 第四轮：停用照常处理已退出系统、崩溃残留�
       expect(await auditCount(tid, 'j5.tenant.deleted')).toBe(0)
       vi.restoreAllMocks()
 
-      // 被拒的删除没有留下墓碑：同号重跑开户把残留步骤推到终态并完成
+      // 改动原因：FIX-M-J5-C 第 1 项租约裁定（claude-0zpn2c，2026-12-03）。租约内换 runId 同号重跑属于并发重复，
+      // 不得再调外部：completed:false、umami 报 RUNNING、不调任何 provisionTenant；须先把残留推过 15 分钟租约，换 runId 重跑才可完成。
+      const provSpies = spyAll('provisionTenant')
+      const inLease = await provision(tid, req(reqBase), `m2b-inlease-${minutesAgo}`)
+      expect(inLease.completed).toBe(false)
+      expect(inLease.steps.find((s) => s.system === 'umami')?.status).toBe('RUNNING')
+      expect(totalCalls(provSpies)).toBe(0)
+      expect((await stepRows(tid, 'PROVISION')).find((r) => r.system === 'umami')?.status).toBe('RUNNING')
+      vi.restoreAllMocks()
+
+      // 被拒的删除没有留下墓碑：残留超租约后换 runId 同号重跑开户，把残留步骤推到终态并完成
+      await ageRunningProvision(tid, 16)
       const p = await provision(tid, req(reqBase), `m2b-rerun-${minutesAgo}`)
       expect(p.completed).toBe(true)
       expect(await mappingStatuses(tid)).toEqual(allStatus('ACTIVE'))
