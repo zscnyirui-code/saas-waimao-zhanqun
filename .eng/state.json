@@ -77,6 +77,17 @@
       "status": "active",
       "task": "FIX-M-I6-E"
     },
+    "claude-0zpn2c-z": {
+      "boot": "29938248",
+      "files": [],
+      "heartbeat_at": "2026-12-03T10:49:21.679Z",
+      "id": "claude-0zpn2c-z",
+      "registered_at": "2026-12-03T10:49:21.679Z",
+      "role": "reviewer",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "XR-FIX-FRZ-09"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3706,25 +3717,37 @@
       "wip_requested": false,
       "write_error": null
     },
-    "CP-000277": {
+    "CP-000274": {
       "commit_requested": true,
-      "id": "CP-000277",
-      "note": "FIX-FRZ-06-B 通过（合并上游后重放）",
-      "saved_at": "2026-12-03T10:55:57.887Z",
+      "id": "CP-000274",
+      "note": "XR-FIX-FRZ-09 APPROVED（TR-000217），FIX-FRZ-09 完成",
+      "saved_at": "2026-12-03T10:52:03.108Z",
       "seq": 3744,
-      "sha256": "2556541de794423592e79687dec32b9c8c580e4d80a199b9fb4504901a9b9239",
+      "sha256": "78456c45bfcbc1026e6c2c104b9feeccc89ad549bf374215ac0cd0346127ee32",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
     },
-    "CP-000281": {
+    "CP-000275": {
       "commit_requested": true,
-      "id": "CP-000281",
-      "note": "FU-FRZ-06-SEEDS 通过",
-      "saved_at": "2026-12-03T11:11:33.522Z",
-      "seq": 3753,
-      "sha256": "c98227abbca40d9e84d8b67d668b656e2811076e5cf303f2b6b032322b806ac0",
+      "id": "CP-000275",
+      "note": "XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B",
+      "saved_at": "2026-12-03T10:58:34.419Z",
+      "seq": 3755,
+      "sha256": "480ff5029223fe632ccbd946080356127347fd3a1e353ebe4d0c9a82db7cb379",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000282": {
+      "commit_requested": true,
+      "id": "CP-000282",
+      "note": "FIX-FRZ-06-B 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T11:12:38.222Z",
+      "seq": 3764,
+      "sha256": "1809a06a08841d8dfbd09d51f160904d1f24d8e79fa497f1a0aea8b8cb8fd028",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3734,8 +3757,8 @@
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 281,
-    "TR": 219
+    "CP": 282,
+    "TR": 220
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6584,7 +6607,7 @@
       }
     }
   },
-  "head": "64936e134e56e94a37888f3c55269486ca2770471bc3c8fd06451f044c548d76",
+  "head": "646b73bd00525ece79debd34cef65f521b7a2a8f9fb6a43adaff12d4b9192520",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21402,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3753,
+  "seq": 3771,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22708,25 +22731,25 @@
         "XR-FIX-FRZ-06"
       ],
       "evidence": [
-        "TR-000217"
+        "TR-000219"
       ],
       "fps": [],
       "id": "FIX-FRZ-06-B",
-      "in_progress_since": "2026-12-03T10:55:42.804Z",
+      "in_progress_since": "2026-12-03T11:12:22.826Z",
       "kind": "fix",
       "last_claimed_by": "claude-du7ewm",
       "notes": [
         {
           "actor": "claude",
           "text": "实现分支 claude/project-thread-du7ewm-xr（PR #48）。M1：NODE_ENV=production 且未设 APP_PROFILE 时 resolveAppProfile 与 local-server 启动守卫失败关闭（B-017 默认方案）；L4：staging/production 拒公开种子与短于 16 字符的密钥；L1：建单、退款、查询 requestId 统一 trim。锁定测试 locks-fix-frz-06-b-tests.json；预审 security-reviewer：后台生产构建由 PR #44（FIX-FRZ-09）覆盖；其他包的公开种子退路另登记 FU-FRZ-06-SEEDS。未在真库验证（不涉及数据库）。",
-          "ts": "2026-12-03T10:55:57.205Z"
+          "ts": "2026-12-03T11:12:37.590Z"
         }
       ],
-      "passed_at": "2026-12-03T10:55:57.083Z",
+      "passed_at": "2026-12-03T11:12:37.439Z",
       "priority": "P0",
       "status": "passed",
       "title": "修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:55:57.205Z"
+      "updated_at": "2026-12-03T11:12:37.590Z"
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
@@ -22747,6 +22770,8 @@
     "FIX-FRZ-09": {
       "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
       "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.913Z",
       "created_at": "2026-12-03T10:07:04.575Z",
       "deps": [
         "FRZ-09"
@@ -22767,13 +22792,18 @@
           "actor": "claude",
           "text": "实现：apps/admin/src/server/profile.ts 新增 productionProfileProblem；apps/admin/src/instrumentation.ts 启动钩子（与 FU-M-J4-BOOT 守卫合并，本检查排在最前、不受 NEXT_RUNTIME 跳过影响）在生产构建（NODE_ENV 字面量构建时替换为 production）且 APP_PROFILE 未设或空白时抛错，所有请求 500。落实 B-017 默认方案里“后台生产构建拒绝启动”这一项（Workers、local-server 另由 FIX-FRZ-06-B）。isLocalProfile 口径不变（锁定测试 frz09-login-actions 要求）。验收测试由 test-author 独立编写并锁定 locks-fix-frz09-tests.json。security-reviewer 预审：中级“运行时 NODE_ENV=staging 可绕过”已修并实测；低级两条未改：档位不按允许名单校验（锁定测试断言 prod 返回 null）、出错时进程不退出（deploy.sh 按状态码报失败）。M1 健康检查暴露连接身份：所有者 12-03 同意替换锁定测试，另由 FIX-FRZ-09-HEALTH 修。证据 TR-000210..TR-000212。",
           "ts": "2026-12-03T10:07:13.036Z"
+        },
+        {
+          "actor": "claude",
+          "text": "XR-FIX-FRZ-09 APPROVED（TR-000217），低级两条为记录与建议，不重开。",
+          "ts": "2026-12-03T10:52:02.620Z"
         }
       ],
       "passed_at": "2026-12-03T10:07:13.258Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
-      "updated_at": "2026-12-03T10:07:13.258Z"
+      "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -23039,7 +23069,7 @@
       "updated_at": "2026-12-03T10:32:40.807Z"
     },
     "FIX-M-J3": {
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
@@ -23049,7 +23079,7 @@
       ],
       "fps": [],
       "id": "FIX-M-J3",
-      "in_progress_since": "2026-12-03T06:55:20.645Z",
+      "in_progress_since": "2026-12-03T10:58:33.828Z",
       "kind": "fix",
       "last_claimed_by": "claude",
       "notes": [
@@ -23059,11 +23089,28 @@
           "ts": "2026-12-03T07:02:53.318Z"
         }
       ],
-      "passed_at": "2026-12-03T07:02:53.194Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J3-B",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T07:02:53.318Z"
+      "updated_at": "2026-12-03T10:58:33.968Z"
+    },
+    "FIX-M-J3-B": {
+      "accept": "高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md",
+      "attempts": 0,
+      "created_at": "2026-12-03T10:58:33.674Z",
+      "deps": [
+        "XR-FIX-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J3-B",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T10:58:33.674Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
@@ -23786,7 +23833,7 @@
     "FU-EDITOR-PREVIEW-KEY": {
       "accept": "staging/production 下无密钥失败关闭，用公开默认键伪造的预览令牌被拒；local 行为不变",
       "attempts": 0,
-      "created_at": "2026-12-03T11:11:33.149Z",
+      "created_at": "2026-12-03T11:13:23.811Z",
       "deps": [
         "FU-FRZ-06-SEEDS"
       ],
@@ -23798,7 +23845,7 @@
       "priority": "P1",
       "status": "ready",
       "title": "editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:11:33.149Z"
+      "updated_at": "2026-12-03T11:13:23.811Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -23820,31 +23867,30 @@
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
       "attempts": 1,
-      "created_at": "2026-12-03T10:55:57.502Z",
+      "created_at": "2026-12-03T11:12:37.874Z",
       "deps": [
         "FIX-FRZ-06-B"
       ],
       "evidence": [
-        "TR-000218",
-        "TR-000219"
+        "TR-000220"
       ],
       "fps": [],
       "id": "FU-FRZ-06-SEEDS",
-      "in_progress_since": "2026-12-03T10:57:37.237Z",
+      "in_progress_since": "2026-12-03T11:12:49.877Z",
       "kind": "fix",
       "last_claimed_by": "claude-du7ewm",
       "notes": [
         {
           "actor": "claude",
           "text": "实现分支 claude/project-thread-du7ewm-e（PR #56，叠在 #48 上），规格 docs/engineering/fu-frz-06-seeds-spec.md。adapters 新增 resolvePackageSigningKey、deriveSigningKey，staging/production 拒所有 local-*-seed；trade-payments、site-engine、webhooks-and-channels、storage-and-media 改按档位取键（local 逐字不变）；orchestration、local-server 先校验主密钥再按用途派生子密钥。锁定测试 locks-fu-frz-06-seeds-tests.json；security-reviewer 预审：弱主密钥经派生洗白已修；editor-engine 预览默认键另登记 FU-EDITOR-PREVIEW-KEY。不涉及数据库。",
-          "ts": "2026-12-03T11:11:32.859Z"
+          "ts": "2026-12-03T11:13:23.564Z"
         }
       ],
-      "passed_at": "2026-12-03T11:11:32.718Z",
+      "passed_at": "2026-12-03T11:13:23.422Z",
       "priority": "P1",
       "status": "passed",
       "title": "其他包的签名键统一按档位取：trade-payments、site-engine、webhooks-and-channels、storage-and-media 在 staging/production 缺密钥时不再退回各自的公开种子，统一经 resolveHmacKeyMaterial（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:11:32.859Z"
+      "updated_at": "2026-12-03T11:13:23.564Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -27662,7 +27708,7 @@
     "XR-FIX-FRZ-06-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-B-cross-review.md 并经 verify-review",
       "attempts": 0,
-      "created_at": "2026-12-03T10:55:57.352Z",
+      "created_at": "2026-12-03T11:12:37.722Z",
       "deps": [
         "FIX-FRZ-06-B"
       ],
@@ -27674,25 +27720,38 @@
       "priority": "P1",
       "status": "ready",
       "title": "交叉评审 FIX-FRZ-06-B（实现分支 claude/project-thread-du7ewm-xr，PR #48）",
-      "updated_at": "2026-12-03T10:55:57.352Z"
+      "updated_at": "2026-12-03T11:12:37.722Z"
     },
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000274",
+      "completed_at": "2026-12-03T10:52:05.751Z",
       "created_at": "2026-12-03T10:07:13.362Z",
       "deps": [
         "FIX-FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000217"
+      ],
       "fps": [],
       "id": "XR-FIX-FRZ-09",
+      "in_progress_since": "2026-12-03T10:49:24.479Z",
       "kind": "review",
+      "last_claimed_by": "claude-0zpn2c-z",
       "module": "A1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/project-thread-swz5xn）：APPROVED（低2 记录1）；真实 next build + next start 七个场景实测，生产构建漏设或空白 APP_PROFILE、运行时改 NODE_ENV 均 500 拒绝；报告 docs/engineering/reviews/FIX-FRZ-09-cross-review.md。",
+          "ts": "2026-12-03T10:52:02.460Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:52:02.301Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
-      "updated_at": "2026-12-03T10:07:13.362Z"
+      "updated_at": "2026-12-03T10:52:05.751Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
@@ -27806,20 +27865,33 @@
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000275",
+      "completed_at": "2026-12-03T10:58:34.800Z",
       "created_at": "2026-12-03T07:02:53.831Z",
       "deps": [
         "FIX-M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000218"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J3",
+      "in_progress_since": "2026-12-03T10:58:04.990Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-r3",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-0zpn2c，实现分支 claude/project-thread-mt6ura）：CHANGES_REQUESTED（高1 中2 低4）；高-1 guards 新增注入规则误报 20/50（改动前 0/50）且在聊天、渠道入站、上传解析的生产路径生效；报告 docs/engineering/reviews/FIX-M-J3-cross-review.md；由 FIX-M-J3-B 修。",
+          "ts": "2026-12-03T10:58:33.518Z"
+        }
+      ],
+      "passed_at": "2026-12-03T10:58:33.346Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
-      "updated_at": "2026-12-03T07:02:53.831Z"
+      "updated_at": "2026-12-03T10:58:34.800Z"
     },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
@@ -28047,7 +28119,7 @@
     "XR-FU-FRZ-06-SEEDS": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md 并经 verify-review",
       "attempts": 0,
-      "created_at": "2026-12-03T11:11:33.008Z",
+      "created_at": "2026-12-03T11:13:23.686Z",
       "deps": [
         "FU-FRZ-06-SEEDS"
       ],
@@ -28059,7 +28131,7 @@
       "priority": "P1",
       "status": "ready",
       "title": "交叉评审 FU-FRZ-06-SEEDS（实现分支 claude/project-thread-du7ewm-e，PR #56）",
-      "updated_at": "2026-12-03T11:11:33.008Z"
+      "updated_at": "2026-12-03T11:13:23.686Z"
     },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
@@ -31639,49 +31711,65 @@
       "worktree": "."
     },
     "TR-000217": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8245,
+      "exit_code": 0,
+      "git_head": "5e6b75be97b22cdb515f60edb84e3df39e5becf4",
+      "id": "TR-000217",
+      "log": "evidence/TR-000217.log",
+      "recorded_at": "2026-12-03T10:52:01.926Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:51:53.628Z",
+      "suite": "xr-fix-frz-09-review",
+      "task": "XR-FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000218": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 15709,
+      "exit_code": 0,
+      "git_head": "832a830bce862df8f041d436cc8718087d4d6f8c",
+      "id": "TR-000218",
+      "log": "evidence/TR-000218.log",
+      "recorded_at": "2026-12-03T10:58:20.948Z",
+      "result": "pass",
+      "started_at": "2026-12-03T10:58:05.175Z",
+      "suite": "xr-fix-m-j3-review",
+      "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
       "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz-06-b-tests.json && pnpm --filter @platform/adapters exec vitest run && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm --filter @platform/orchestration exec vitest run && pnpm --filter @platform/storefront-worker exec vitest run && pnpm --filter @platform/trade-payments exec vitest run\"",
       "cwd": ".",
       "dirty": true,
-      "duration_ms": 13743,
+      "duration_ms": 14090,
       "exit_code": 0,
-      "git_head": "0dc463099df97fd1dc5c4a43dd2d313e5142873c",
-      "id": "TR-000217",
-      "log": "evidence/TR-000217.log",
-      "recorded_at": "2026-12-03T10:55:56.808Z",
+      "git_head": "ce165f8b4d15d9fe59c84a3f4c93b3015462e3fc",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T11:12:37.154Z",
       "result": "pass",
-      "started_at": "2026-12-03T10:55:43.005Z",
+      "started_at": "2026-12-03T11:12:22.988Z",
       "suite": "fix-frz06b",
       "task": "FIX-FRZ-06-B",
       "worktree": "."
     },
-    "TR-000218": {
+    "TR-000220": {
       "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-frz-06-seeds-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz-06-b-tests.json && for p in adapters trade-payments site-engine webhooks-and-channels storage-and-media orchestration storefront-worker launch-readiness; do pnpm --filter @platform/$p exec vitest run || exit 1; done && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm gate:secrets\"",
       "cwd": ".",
-      "dirty": false,
-      "duration_ms": 31815,
+      "dirty": true,
+      "duration_ms": 33045,
       "exit_code": 0,
-      "git_head": "ed199cfe59699b7cda8b728e0560f4d9533b74cb",
-      "id": "TR-000218",
-      "log": "evidence/TR-000218.log",
-      "recorded_at": "2026-12-03T11:06:01.188Z",
+      "git_head": "86ffcac6cd094be053b0a5e9c475efe4021c7d67",
+      "id": "TR-000220",
+      "log": "evidence/TR-000220.log",
+      "recorded_at": "2026-12-03T11:13:23.142Z",
       "result": "pass",
-      "started_at": "2026-12-03T11:05:29.313Z",
-      "suite": "fu-frz06-seeds",
-      "task": "FU-FRZ-06-SEEDS",
-      "worktree": "."
-    },
-    "TR-000219": {
-      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-frz-06-seeds-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz-06-b-tests.json && for p in adapters trade-payments site-engine webhooks-and-channels storage-and-media orchestration storefront-worker launch-readiness; do pnpm --filter @platform/$p exec vitest run || exit 1; done && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm gate:secrets\"",
-      "cwd": ".",
-      "dirty": false,
-      "duration_ms": 29470,
-      "exit_code": 0,
-      "git_head": "b9ee7fe9285931e4391093c5ef6c63433e4b54c1",
-      "id": "TR-000219",
-      "log": "evidence/TR-000219.log",
-      "recorded_at": "2026-12-03T11:11:32.431Z",
-      "result": "pass",
-      "started_at": "2026-12-03T11:11:02.913Z",
+      "started_at": "2026-12-03T11:12:50.042Z",
       "suite": "fu-frz06-seeds",
       "task": "FU-FRZ-06-SEEDS",
       "worktree": "."
