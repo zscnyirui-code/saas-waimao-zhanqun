@@ -296,6 +296,81 @@ async function appendPlatformAudit(
   )
 }
 
+// 编排请求必须按 租户 + 动作 核对：同一 requestId 已被别的租户或别的动作用过则拒绝（触发器只是兜底）
+async function assertRequestScope(tx: Tx, requestId: string, tenantId: string, action: ProvisionAction): Promise<void> {
+  const res = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE request_id = $1 AND (tenant_id <> $2 OR action <> $3) LIMIT 1`, [
+    requestId,
+    tenantId,
+    action,
+  ])
+  if (res.rows.length > 0) {
+    throw new AppError('idempotency_conflict', `编排请求 ${requestId} 已用于别的租户或别的动作`)
+  }
+}
+
+interface BeginStepResult {
+  readonly runId: string
+  readonly idemKey: string
+  readonly attempts: number
+  readonly done: boolean
+  readonly externalRef: string | null
+}
+
+// 单个系统的“开始”步骤：查（租户+动作+请求+系统）已有步骤；已成功则原样返回；否则建/沿用并置 RUNNING。调用方单独事务提交
+async function beginStep(
+  tx: Tx,
+  p: { tenantId: string; requestId: string; action: ProvisionAction; system: string; idemKey: string; requestedBy?: string | null; reason: string | null },
+): Promise<BeginStepResult> {
+  const existingRes = await tx.query<{
+    id: string
+    status: ProvisionStepStatus
+    attempts: number
+    idempotency_key: string
+    external_ref: string | null
+  }>(
+    `SELECT id, status, attempts, idempotency_key, external_ref
+       FROM provision_run
+      WHERE tenant_id = $1 AND action = $2 AND request_id = $3 AND system = $4`,
+    [p.tenantId, p.action, p.requestId, p.system],
+  )
+  const existing = existingRes.rows[0]
+  if (existing?.status === 'SUCCEEDED') {
+    return { runId: existing.id, idemKey: existing.idempotency_key, attempts: existing.attempts, done: true, externalRef: existing.external_ref }
+  }
+  let runId: string
+  let idemKey: string
+  if (existing) {
+    runId = existing.id
+    idemKey = existing.idempotency_key
+  } else {
+    idemKey = p.idemKey
+    const ins = await tx.query<{ id: string }>(
+      `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING id`,
+      [p.tenantId, p.requestId, p.action, p.system, idemKey, p.requestedBy ?? null, p.reason],
+    )
+    runId = ins.rows[0]?.id ?? ''
+  }
+  const running = await tx.query<{ attempts: number }>(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1 RETURNING attempts`, [runId])
+  return { runId, idemKey, attempts: running.rows[0]?.attempts ?? 1, done: false, externalRef: null }
+}
+
+async function failStep(tx: Tx, runId: string, errMsg: string): Promise<void> {
+  await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, errMsg])
+}
+
+// 成功审计每个请求只写一次（重放不重复写）
+async function auditOncePerRequest(tx: Tx, requestId: string, input: Parameters<typeof appendPlatformAudit>[1]): Promise<void> {
+  const dup = await tx.query<{ one: number }>(`SELECT 1 AS one FROM audit_log WHERE tenant_id = $1 AND action = $2 AND metadata->>'requestId' = $3 LIMIT 1`, [
+    input.tenantId ?? null,
+    input.action,
+    requestId,
+  ])
+  if (dup.rows.length > 0) return
+  await appendPlatformAudit(tx, input)
+}
+
 async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput): Promise<{ id: string; licenseClass: DbLicenseClass }> {
   const key = input.key.trim()
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(key)) {
@@ -549,8 +624,9 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
 
       return db.asPlatform(ctx, async (tx) => {
         const res = await tx.query<{ id: string; key: string; last_reviewed_at: Date | string }>(
+          // 复查时间不得晚于数据库 now()：调用方传未来时间时按 now() 记录
           `UPDATE oss_component
-              SET last_reviewed_at = $2::timestamptz,
+              SET last_reviewed_at = LEAST($2::timestamptz, now()),
                   review_note = $3
             WHERE key = $1
             RETURNING id, key, last_reviewed_at`,
@@ -565,7 +641,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           action: 'j5.component.reviewed',
           targetType: 'oss_component',
           targetId: row.id,
-          metadata: { key: row.key, reviewedAtIso: reviewedAt.toISOString() },
+          metadata: {
+            key: row.key,
+            reviewedAtIso: (row.last_reviewed_at instanceof Date ? row.last_reviewed_at : new Date(row.last_reviewed_at)).toISOString(),
+          },
         })
         return {
           key: row.key,
@@ -601,115 +680,80 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
 
     async provisionTenantSystems(sysCtx, input) {
       const scopedSysCtx: SystemCtx = { ...sysCtx, tenantId: input.tenantId }
-      return db.asSystem(scopedSysCtx, async (tx) => {
+      const targetKeys = await db.asSystem(scopedSysCtx, async (tx) => {
+        await assertRequestScope(tx, input.requestId, input.tenantId, 'PROVISION')
         const compRes = await tx.query<{ key: string }>(`SELECT key FROM oss_component WHERE kind = 'SYSTEM' AND status = 'ADOPTED' ORDER BY key ASC`)
-        const targetKeys = compRes.rows.map((r) => r.key).filter((k) => MANAGED_BY_DB_KEY.has(k))
-        const steps: ProvisionStepSummary[] = []
+        return compRes.rows.map((r) => r.key).filter((k) => MANAGED_BY_DB_KEY.has(k))
+      })
+      const steps: ProvisionStepSummary[] = []
 
-        for (const sysKey of targetKeys) {
-          const descriptor = MANAGED_BY_DB_KEY.get(sysKey)
-          if (!descriptor) continue
+      for (const sysKey of targetKeys) {
+        const descriptor = MANAGED_BY_DB_KEY.get(sysKey)
+        if (!descriptor) continue
 
-          const existingRes = await tx.query<{
-            id: string
-            status: ProvisionStepStatus
-            attempts: number
-            idempotency_key: string
-            external_ref: string | null
-            last_error: string | null
-          }>(
-            `SELECT id, status, attempts, idempotency_key, external_ref, last_error
-               FROM provision_run
-              WHERE request_id = $1 AND system = $2`,
-            [input.requestId, sysKey],
-          )
+        // 第一步（独立事务，先提交）：按 租户 + 动作 + requestId + 系统 找步骤，没有就建，置 RUNNING
+        const begin = await db.asSystem(scopedSysCtx, (tx) =>
+          beginStep(tx, {
+            tenantId: input.tenantId,
+            requestId: input.requestId,
+            action: 'PROVISION',
+            system: sysKey,
+            idemKey: `prov:${input.tenantId}:${input.requestId}:${sysKey}`,
+            requestedBy: input.requestedBy,
+            reason: null,
+          }),
+        )
+        if (begin.done) {
+          steps.push({ system: sysKey, status: 'SUCCEEDED', attempts: begin.attempts, externalId: begin.externalRef ?? undefined })
+          continue
+        }
 
-          let runId: string
-          let idemKey: string
-          const existing = existingRes.rows[0]
-
-          if (existing) {
-            if (existing.status === 'SUCCEEDED') {
-              steps.push({
-                system: sysKey,
-                status: 'SUCCEEDED',
-                attempts: existing.attempts,
-                externalId: existing.external_ref ?? undefined,
-              })
-              continue
-            }
-            runId = existing.id
-            idemKey = existing.idempotency_key
-          } else {
-            idemKey = `prov:${input.tenantId}:${input.requestId}:${sysKey}`
-            const ins = await tx.query<{ id: string }>(
-              `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by)
-               VALUES ($1, $2, 'PROVISION', $3, $4, $5)
-               RETURNING id`,
-              [input.tenantId, input.requestId, sysKey, idemKey, input.requestedBy ?? null],
-            )
-            runId = ins.rows[0]?.id ?? ''
+        const adapter = descriptor.selectAdapter(suite)
+        let externalId = ''
+        let errMsg: string | null = null
+        try {
+          const provisioned = await adapter.provisionTenant(input.tenantId, begin.idemKey)
+          externalId = provisioned.externalOrgId
+          if (typeof externalId !== 'string' || externalId.trim().length === 0) {
+            errMsg = `${sysKey} 返回的外部编号为空`
           }
+        } catch (err) {
+          errMsg = err instanceof Error ? err.message : String(err)
+        }
 
-          const runningRes = await tx.query<{ attempts: number }>(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1 RETURNING attempts`, [runId])
-          const attempts = runningRes.rows[0]?.attempts ?? 1
-          const adapter = descriptor.selectAdapter(suite)
-
-          try {
-            const provisioned = await adapter.provisionTenant(input.tenantId, idemKey)
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'SUCCEEDED',
-                      external_ref = $2,
-                      last_error = NULL
-                WHERE id = $1`,
-              [runId, provisioned.externalOrgId],
-            )
+        // 第二步（新事务）：记结果与映射
+        if (errMsg === null) {
+          await db.asSystem(scopedSysCtx, async (tx) => {
+            await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [begin.runId, externalId])
             await tx.query(
               `INSERT INTO ext_tenant_map (tenant_id, system, object_kind, external_id, status, last_run_id)
                VALUES ($1, $2, $3, $4, 'ACTIVE', $5)
                ON CONFLICT (tenant_id, system, object_kind) WHERE status <> 'DELETED'
                DO NOTHING`,
-              [input.tenantId, sysKey, descriptor.objectKind, provisioned.externalOrgId, runId],
+              [input.tenantId, sysKey, descriptor.objectKind, externalId, begin.runId],
             )
-            steps.push({
-              system: sysKey,
-              status: 'SUCCEEDED',
-              attempts,
-              externalId: provisioned.externalOrgId,
-            })
-          } catch (err) {
-            const errMsg = err instanceof Error ? err.message : String(err)
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'FAILED',
-                      last_error = $2
-                WHERE id = $1`,
-              [runId, errMsg],
-            )
-            steps.push({
-              system: sysKey,
-              status: 'FAILED',
-              attempts,
-              error: errMsg,
-            })
-          }
+          })
+          steps.push({ system: sysKey, status: 'SUCCEEDED', attempts: begin.attempts, externalId })
+        } else {
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg))
+          steps.push({ system: sysKey, status: 'FAILED', attempts: begin.attempts, error: errMsg })
         }
+      }
 
-        const completed = steps.length > 0 && steps.every((s) => s.status === 'SUCCEEDED')
-        if (completed) {
-          await appendPlatformAudit(tx, {
+      const completed = steps.length > 0 && steps.every((s) => s.status === 'SUCCEEDED')
+      if (completed) {
+        await db.asSystem(scopedSysCtx, (tx) =>
+          auditOncePerRequest(tx, input.requestId, {
             tenantId: input.tenantId,
             actorType: 'SYSTEM',
             action: 'j5.tenant.provisioned',
             targetType: 'tenant',
             targetId: input.tenantId,
             metadata: { requestId: input.requestId, systemCount: steps.length },
-          })
-        }
-
-        return { completed, steps }
-      })
+          }),
+        )
+      }
+      return { completed, steps }
     },
 
     async transitionTenantSystems(sysCtx, input) {
@@ -719,7 +763,8 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
       const scopedSysCtx: SystemCtx = { ...sysCtx, tenantId: input.tenantId }
       const targetStatus: ExtMappingStatus = input.action === 'SUSPEND' ? 'SUSPENDED' : 'ACTIVE'
 
-      return db.asSystem(scopedSysCtx, async (tx) => {
+      const maps = await db.asSystem(scopedSysCtx, async (tx) => {
+        await assertRequestScope(tx, input.requestId, input.tenantId, input.action)
         const mapsRes = await tx.query<{
           id: string
           system: string
@@ -735,78 +780,76 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             ORDER BY m.system ASC`,
           [input.tenantId],
         )
+        return mapsRes.rows
+      })
 
-        const updatedSystems: string[] = []
-        const failedSystems: string[] = []
+      const updatedSystems: string[] = []
+      const failedSystems: string[] = []
 
-        for (const mapRow of mapsRes.rows) {
-          if (input.action === 'RESUME' && mapRow.comp_status !== 'ADOPTED') {
-            continue
-          }
-          const descriptor = MANAGED_BY_DB_KEY.get(mapRow.system)
-          if (!descriptor) continue
+      for (const mapRow of maps) {
+        if (input.action === 'RESUME' && mapRow.comp_status !== 'ADOPTED') continue
+        const descriptor = MANAGED_BY_DB_KEY.get(mapRow.system)
+        if (!descriptor) continue
 
-          const existingRunRes = await tx.query<{ id: string; status: ProvisionStepStatus; idempotency_key: string }>(
-            `SELECT id, status, idempotency_key FROM provision_run WHERE request_id = $1 AND system = $2`,
-            [input.requestId, mapRow.system],
-          )
-
-          let runId: string
-          let idemKey: string
-          const existingRun = existingRunRes.rows[0]
-          if (existingRun) {
-            if (existingRun.status === 'SUCCEEDED') {
-              updatedSystems.push(mapRow.system)
-              continue
-            }
-            runId = existingRun.id
-            idemKey = existingRun.idempotency_key
-          } else {
-            idemKey = `${input.action.toLowerCase()}:${input.tenantId}:${input.requestId}:${mapRow.system}`
-            const ins = await tx.query<{ id: string }>(
-              `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason)
-               VALUES ($1, $2, $3, $4, $5, $6, $7)
-               RETURNING id`,
-              [input.tenantId, input.requestId, input.action, mapRow.system, idemKey, input.requestedBy ?? null, input.reason?.trim() ?? null],
-            )
-            runId = ins.rows[0]?.id ?? ''
-          }
-
-          await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [runId])
-          const adapter = descriptor.selectAdapter(suite)
-
-          try {
-            if (input.action === 'SUSPEND') {
-              await adapter.suspendTenant(input.tenantId)
-            } else {
-              await adapter.provisionTenant(input.tenantId, idemKey)
-            }
-            await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [runId, mapRow.external_id])
-            if (mapRow.status !== targetStatus) {
-              await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, runId])
-            }
-            updatedSystems.push(mapRow.system)
-          } catch (err) {
-            const errMsg = err instanceof Error ? err.message : String(err)
-            await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, errMsg])
-            failedSystems.push(mapRow.system)
-          }
+        const begin = await db.asSystem(scopedSysCtx, (tx) =>
+          beginStep(tx, {
+            tenantId: input.tenantId,
+            requestId: input.requestId,
+            action: input.action,
+            system: mapRow.system,
+            idemKey: `${input.action.toLowerCase()}:${input.tenantId}:${input.requestId}:${mapRow.system}`,
+            requestedBy: input.requestedBy,
+            reason: input.reason?.trim() ?? null,
+          }),
+        )
+        if (begin.done) {
+          updatedSystems.push(mapRow.system)
+          continue
         }
 
-        const completed = failedSystems.length === 0
-        if (completed && updatedSystems.length > 0) {
-          await appendPlatformAudit(tx, {
+        const adapter = descriptor.selectAdapter(suite)
+        let errMsg: string | null = null
+        try {
+          if (input.action === 'SUSPEND') {
+            await adapter.suspendTenant(input.tenantId)
+          } else {
+            await adapter.provisionTenant(input.tenantId, begin.idemKey)
+          }
+        } catch (err) {
+          errMsg = err instanceof Error ? err.message : String(err)
+        }
+
+        if (errMsg === null) {
+          await db.asSystem(scopedSysCtx, async (tx) => {
+            await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [
+              begin.runId,
+              mapRow.external_id,
+            ])
+            if (mapRow.status !== targetStatus) {
+              await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, begin.runId])
+            }
+          })
+          updatedSystems.push(mapRow.system)
+        } else {
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg))
+          failedSystems.push(mapRow.system)
+        }
+      }
+
+      const completed = failedSystems.length === 0
+      if (completed && updatedSystems.length > 0) {
+        await db.asSystem(scopedSysCtx, (tx) =>
+          auditOncePerRequest(tx, input.requestId, {
             tenantId: input.tenantId,
             actorType: 'SYSTEM',
             action: input.action === 'SUSPEND' ? 'j5.tenant.suspended' : 'j5.tenant.resumed',
             targetType: 'tenant',
             targetId: input.tenantId,
             metadata: { requestId: input.requestId, systemCount: updatedSystems.length },
-          })
-        }
-
-        return { completed, updatedSystems, failedSystems }
-      })
+          }),
+        )
+      }
+      return { completed, updatedSystems, failedSystems }
     },
 
     async reconcileTenantSystems(sysCtx, input) {
@@ -896,112 +939,85 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
       }
       const scopedSysCtx: SystemCtx = { ...sysCtx, tenantId: input.tenantId }
 
-      return db.asSystem(scopedSysCtx, async (tx) => {
-        // J5-09：无论对应系统当前是 ADOPTED 还是已退出 RETIRED，只要存有映射都必须逐个清理并留存凭证
-        const mapsRes = await tx.query<{
-          id: string
-          system: string
-          status: ExtMappingStatus
-        }>(
-          `SELECT m.id, m.system, m.status
-             FROM ext_tenant_map m
-             JOIN oss_component c ON c.key = m.system
-            WHERE m.tenant_id = $1
-              AND c.status IN ('ADOPTED', 'RETIRED')
-            ORDER BY m.system ASC`,
+      const mapByKey = await db.asSystem(scopedSysCtx, async (tx) => {
+        await assertRequestScope(tx, input.requestId, input.tenantId, 'DELETE')
+        const res = await tx.query<{ id: string; system: string; status: ExtMappingStatus }>(
+          `SELECT id, system, status FROM ext_tenant_map WHERE tenant_id = $1 AND status <> 'DELETED'`,
           [input.tenantId],
         )
+        return new Map(res.rows.map((r) => [r.system, r]))
+      })
 
-        const deletedSystems: { system: string; proofId: string; runId: string }[] = []
-        const failedSystems: string[] = []
+      const deletedSystems: { system: string; proofId: string; runId: string }[] = []
+      const failedSystems: string[] = []
 
-        for (const mapRow of mapsRes.rows) {
-          const descriptor = MANAGED_BY_DB_KEY.get(mapRow.system)
-          if (!descriptor) continue
-
-          const existingRunRes = await tx.query<{
-            id: string
-            status: ProvisionStepStatus
-            idempotency_key: string
-            external_ref: string | null
-          }>(`SELECT id, status, idempotency_key, external_ref FROM provision_run WHERE request_id = $1 AND system = $2`, [input.requestId, mapRow.system])
-
-          const existingRun = existingRunRes.rows[0]
-          if (existingRun?.status === 'SUCCEEDED') {
-            deletedSystems.push({
-              system: mapRow.system,
-              proofId: existingRun.external_ref ?? `proof-${mapRow.system}`,
-              runId: existingRun.id,
-            })
-            continue
-          }
-          if (mapRow.status === 'DELETED' && !existingRun) {
-            continue
-          }
-
-          let runId: string
-          if (existingRun) {
-            runId = existingRun.id
-          } else {
-            const idemKey = `del:${input.tenantId}:${input.requestId}:${mapRow.system}`
-            const ins = await tx.query<{ id: string }>(
-              `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason)
-               VALUES ($1, $2, 'DELETE', $3, $4, $5, $6)
-               RETURNING id`,
-              [input.tenantId, input.requestId, mapRow.system, idemKey, input.requestedBy ?? null, reason],
-            )
-            runId = ins.rows[0]?.id ?? ''
-          }
-
-          await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [runId])
-          const adapter = descriptor.selectAdapter(suite)
-
-          try {
-            const purged = await adapter.purgeTenantData(input.tenantId)
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'SUCCEEDED',
-                      external_ref = $2,
-                      result = $3::jsonb,
-                      last_error = NULL
-                WHERE id = $1`,
-              [runId, purged.proofId, JSON.stringify({ deletedCount: purged.deletedCount, proofId: purged.proofId })],
-            )
-            if (mapRow.status !== 'DELETED') {
-              await tx.query(
-                `UPDATE ext_tenant_map
-                    SET status = 'DELETED',
-                        last_run_id = $2
-                  WHERE id = $1`,
-                [mapRow.id, runId],
-              )
-            }
-            deletedSystems.push({
-              system: mapRow.system,
-              proofId: purged.proofId,
-              runId,
-            })
-          } catch (err) {
-            const errMsg = err instanceof Error ? err.message : String(err)
-            await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, errMsg])
-            failedSystems.push(mapRow.system)
-          }
+      // J5-09：遍历全部受管系统，不只看已有映射；外部可能已建出对象却没留映射
+      for (const descriptor of MANAGED_R1_SYSTEMS) {
+        const sysKey = descriptor.dbKey
+        const begin = await db.asSystem(scopedSysCtx, (tx) =>
+          beginStep(tx, {
+            tenantId: input.tenantId,
+            requestId: input.requestId,
+            action: 'DELETE',
+            system: sysKey,
+            idemKey: `del:${input.tenantId}:${input.requestId}:${sysKey}`,
+            requestedBy: input.requestedBy,
+            reason,
+          }),
+        )
+        if (begin.done) {
+          deletedSystems.push({ system: sysKey, proofId: begin.externalRef ?? `proof-${sysKey}`, runId: begin.runId })
+          continue
         }
 
-        const completed = failedSystems.length === 0
-        if (completed && deletedSystems.length > 0) {
-          await appendPlatformAudit(tx, {
+        const adapter = descriptor.selectAdapter(suite)
+        let errMsg: string | null = null
+        let purged: { deletedCount: number; proofId: string } | null = null
+        try {
+          purged = await adapter.purgeTenantData(input.tenantId)
+          // 清理之后必须复核：外部仍报告有数据就算失败
+          if (await Promise.resolve(adapter.hasAnyTenantData(input.tenantId))) {
+            errMsg = `${sysKey} 清理后复核仍有租户数据`
+          }
+        } catch (err) {
+          errMsg = err instanceof Error ? err.message : String(err)
+        }
+
+        if (errMsg === null && purged) {
+          const proof = purged
+          const mapRow = mapByKey.get(sysKey)
+          await db.asSystem(scopedSysCtx, async (tx) => {
+            await tx.query(
+              `UPDATE provision_run
+                  SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
+                WHERE id = $1`,
+              [begin.runId, proof.proofId, JSON.stringify({ deletedCount: proof.deletedCount, proofId: proof.proofId })],
+            )
+            if (mapRow) {
+              await tx.query(`UPDATE ext_tenant_map SET status = 'DELETED', last_run_id = $2 WHERE id = $1`, [mapRow.id, begin.runId])
+            }
+          })
+          deletedSystems.push({ system: sysKey, proofId: proof.proofId, runId: begin.runId })
+        } else {
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown'))
+          failedSystems.push(sysKey)
+        }
+      }
+
+      const completed = failedSystems.length === 0
+      if (completed && deletedSystems.length > 0) {
+        await db.asSystem(scopedSysCtx, (tx) =>
+          auditOncePerRequest(tx, input.requestId, {
             tenantId: input.tenantId,
             actorType: 'SYSTEM',
             action: 'j5.tenant.deleted',
             targetType: 'tenant',
             targetId: input.tenantId,
             metadata: { requestId: input.requestId, deletedCount: deletedSystems.length },
-          })
-        }
-
-        return { completed, deletedSystems, failedSystems }
-      })
+          }),
+        )
+      }
+      return { completed, deletedSystems, failedSystems }
     },
 
     async listTenantMappings(ctx, tenantId) {
