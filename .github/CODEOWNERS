@@ -1,52 +1,28 @@
-# 多模型流水线（ENG-15，规格 docs/engineering/AGENTS-ON-GITHUB.md 第 4 节第 6 条）：
-# 改这些路径的 PR 要所有者批准（规则集里打开“Require review from Code Owners”才生效）。后面的规则覆盖前面的。
+# 领取即授权（ENG-19，规格 docs/engineering/AGENTS-ON-GITHUB.md 3.16）：
+# 多位成员的云端 Claude 会话各自领任务、开 PR，agents-policy 与 agents-ci 全绿后自己合并，不需要所有者逐个批准。
+# 这里只留三类路径：规则、工具、部署。改它们的 PR 要所有者贴 agents:manual（策略检查强制），
+# 规则集打开“Require review from Code Owners”时还要所有者批准。与 plan.mjs 的 isProtectedPath 保持一致，改一处要同时改另一处。
 
-# 试点期兜底：每个 PR 都要所有者批（共用的机器人能批准别人开的 PR，不能只靠“至少 1 个批准”）。跑顺后可以去掉这一行
-*                        @zscnyirui-code
-
-# 流水线、代理配置、门禁与工程工具
+# 流水线与工程工具（策略检查、门禁、钩子执行的代码都在 tools/ 里）
 /.github/                @zscnyirui-code
-/.claude/                @zscnyirui-code
-/.agents/                @zscnyirui-code
-/.gemini/                @zscnyirui-code
-/.codex/                 @zscnyirui-code
 /tools/                  @zscnyirui-code
-.mcp.json                @zscnyirui-code
+/package.json            @zscnyirui-code
+
+# 代理规则、设置、钩子、子代理、技能（任何目录下）
+**/.claude/              @zscnyirui-code
+**/.agents/              @zscnyirui-code
+**/.gemini/              @zscnyirui-code
+**/.codex/               @zscnyirui-code
 CLAUDE.md                @zscnyirui-code
 AGENTS.md                @zscnyirui-code
 GEMINI.md                @zscnyirui-code
+.mcp.json                @zscnyirui-code
 .gitattributes           @zscnyirui-code
 .gitmodules              @zscnyirui-code
 .lfsconfig               @zscnyirui-code
 
-# 工程状态与锁定清单（写测试的 PR 新增锁定清单也要所有者批）
-/.eng/                   @zscnyirui-code
-
-# 所有者的研究输入（只读）
-/claude/                 @zscnyirui-code
-/gpt/                    @zscnyirui-code
-/gemini/                 @zscnyirui-code
-/Claude?outputs/         @zscnyirui-code
-
-# 依赖清单与测试、构建配置（任何目录下）
-package.json             @zscnyirui-code
-pnpm-lock.yaml           @zscnyirui-code
-pnpm-workspace.yaml      @zscnyirui-code
-.npmrc                   @zscnyirui-code
-.pnpmfile.cjs            @zscnyirui-code
-turbo.json               @zscnyirui-code
-biome.json               @zscnyirui-code
-biome.jsonc              @zscnyirui-code
-tsconfig*.json           @zscnyirui-code
-vitest.config.*          @zscnyirui-code
-vitest.workspace.*       @zscnyirui-code
-vite.config.*            @zscnyirui-code
-vite.workspace.*         @zscnyirui-code
-jest.config.*            @zscnyirui-code
-jest.workspace.*         @zscnyirui-code
-playwright.config.*      @zscnyirui-code
-playwright.workspace.*   @zscnyirui-code
-.mocharc.*               @zscnyirui-code
-.nvmrc                   @zscnyirui-code
-.node-version            @zscnyirui-code
-.mwgrc                   @zscnyirui-code
+# 部署与环境
+/infra/deploy/           @zscnyirui-code
+/infra/environments/     @zscnyirui-code
+.env                     @zscnyirui-code
+.env.*                   @zscnyirui-code

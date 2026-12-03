@@ -13,6 +13,8 @@ say() { printf '\n== %s\n' "$*"; }
 
 say "pnpm（版本取 package.json 的 packageManager）"
 WANT="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+# 版本串会交给 sudo npm install：只收纯数字版本号，file:、URL、标签一概不收
+case "$WANT" in ''|*[!0-9.]*) echo "错误：package.json 的 packageManager 版本不是纯数字版本号：$WANT" >&2; exit 1;; esac
 if [ "$(pnpm -v 2>/dev/null || true)" != "$WANT" ]; then
   sudo -n "$(command -v npm)" install -g --silent "pnpm@$WANT"
 fi

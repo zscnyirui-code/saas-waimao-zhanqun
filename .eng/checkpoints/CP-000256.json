@@ -23,9 +23,7 @@
     "migration_version": "0970_events_and_audit.sql",
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
-  "done_since_last": [
-    "FIX-M-I6-C"
-  ],
+  "done_since_last": [],
   "env": {
     "arch": "arm64",
     "cpus": 8,
@@ -47,8 +45,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "bf5ac6469f4080bde12c0708978989516ecb6dc8",
-    "branch": "claude/project-thread-mt6ura",
+    "base_head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
+    "branch": "claude/project-thread-mgyoit",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -56,6 +54,18 @@
       },
       {
         "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": ".eng/test-locks/locks-eng19-tests.json",
+        "status": "M"
+      },
+      {
+        "path": ".github/CODEOWNERS",
+        "status": "M"
+      },
+      {
+        "path": "CLAUDE.md",
         "status": "M"
       },
       {
@@ -75,6 +85,30 @@
         "status": "M"
       },
       {
+        "path": "docs/engineering/AGENTS-ON-GITHUB.md",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/agents/claude-auto-routine.md",
+        "status": "M"
+      },
+      {
+        "path": "infra/deploy/deploy.sh",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/github/cli.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/github/plan.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/tests/eng19-claimed-pr.test.mjs",
+        "status": "M"
+      },
+      {
         "path": ".eng/evidence/TR-000181.log",
         "status": "??"
       }
@@ -89,15 +123,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-mt6ura",
-        "head": "bf5ac6469f4080bde12c0708978989516ecb6dc8",
+        "branch": "claude/project-thread-mgyoit",
+        "head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000256",
-  "note": "FIX-M-I6-C 通过（TR-000181），登记 XR-FIX-M-I6-C、FU-M-I6-PDF-NORMALIZE（在最新 main 上重放）",
+  "note": "ENG-19 领取即授权通过，登记 XR-ENG-19",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -119,13 +153,13 @@
       "XR-FIX-M-I6"
     ]
   },
-  "saved_at": "2026-12-03T08:00:25.667Z",
+  "saved_at": "2026-12-03T08:00:05.089Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
-  "sha256": "ff44caba2298a5a5d081a9739f4eb6b0b2efc424b772de76fb41333093a951b6",
+  "session": "b5cc60ce-f489-5d61-a91f-ec25efc0d8e4",
+  "sha256": "3d6031722a1b5bec03ea511011525934d73fe6e776f4a60ea6a87e8639401d4e",
   "task": null,
   "tasks": {
     "blocked": [
@@ -173,12 +207,17 @@
     "counts": {
       "blocked": 8,
       "completed": 66,
-      "in_progress": 1,
-      "passed": 16,
-      "pending": 61,
-      "ready": 18
+      "in_progress": 2,
+      "passed": 15,
+      "pending": 62,
+      "ready": 17
     },
     "in_progress": [
+      {
+        "claimed_by": "lead-015KvCAi",
+        "id": "ENG-19",
+        "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审"
+      },
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
@@ -230,8 +269,8 @@
       {
         "id": "TR-000181",
         "result": "pass",
-        "suite": "core-growth-storage",
-        "task": "FIX-M-I6-C"
+        "suite": "eng19-acceptance",
+        "task": "ENG-19"
       },
       {
         "id": "TR-000180",
