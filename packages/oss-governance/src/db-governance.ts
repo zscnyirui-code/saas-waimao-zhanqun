@@ -500,7 +500,8 @@ async function beginStep(
     `SELECT id, status, attempts, idempotency_key, external_ref, lease_owner,
             (status = 'RUNNING' AND started_at < now() - make_interval(mins => ${PROVISION_LEASE_MINUTES})) AS lease_expired
        FROM provision_run
-      WHERE tenant_id = $1 AND action = $2 AND request_id = $3 AND system = $4`,
+      WHERE tenant_id = $1 AND action = $2 AND request_id = $3 AND system = $4
+      FOR UPDATE`,
     [p.tenantId, p.action, p.requestId, p.system],
   )
   const existing = existingRes.rows[0]
@@ -535,8 +536,68 @@ async function beginStep(
   return { runId, idemKey, attempts: running.rows[0]?.attempts ?? 1, done: false, externalRef: null, held: false }
 }
 
-async function failStep(tx: Tx, runId: string, errMsg: string): Promise<void> {
-  await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, errMsg])
+// 写回按租约持有者把关：只有仍持有该 RUNNING 步骤的持有者能把它写成 FAILED；owner 缺省仅用于 beginStep 接手过期租约。返回是否写成功
+async function failStep(tx: Tx, runId: string, errMsg: string, owner?: string): Promise<boolean> {
+  const res =
+    owner === undefined
+      ? await tx.query<{ id: string }>(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1 RETURNING id`, [runId, errMsg])
+      : await tx.query<{ id: string }>(
+          `UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1 AND status = 'RUNNING' AND lease_owner = $3 RETURNING id`,
+          [runId, errMsg, owner],
+        )
+  return res.rows.length > 0
+}
+
+// 成功写回同样按持有者把关：失去租约（被别的持有者接手）时影响 0 行，返回 false，调用方按“已失去租约”处理
+async function succeedStep(tx: Tx, runId: string, owner: string, externalRef: string | null, result: Record<string, unknown> | null): Promise<boolean> {
+  const res = await tx.query<{ id: string }>(
+    `UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $3, result = $4::jsonb, last_error = NULL
+      WHERE id = $1 AND status = 'RUNNING' AND lease_owner = $2 RETURNING id`,
+    [runId, owner, externalRef, result ? JSON.stringify(result) : null],
+  )
+  return res.rows.length > 0
+}
+
+// 调外部之前重新核对本持有者仍持有该步骤（旧持有者不得按旧快照继续调外部）
+async function holdsStep(tx: Tx, runId: string, owner: string): Promise<boolean> {
+  const res = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE id = $1 AND status = 'RUNNING' AND lease_owner = $2`, [runId, owner])
+  return res.rows.length > 0
+}
+
+// 外部编号是否已映射给别的租户（外部编号唯一约束跨状态）：别的租户的编号不得写进本租户的任何记录
+async function externalIdOwnedByOtherTenant(tx: Tx, tenantId: string, system: string, objectKind: ExtObjectKind, externalId: string): Promise<boolean> {
+  const res = await tx.query<{ one: number }>(
+    `SELECT 1 AS one FROM ext_tenant_map WHERE system = $1 AND object_kind = $2 AND external_id = $3 AND tenant_id <> $4 LIMIT 1`,
+    [system, objectKind, externalId, tenantId],
+  )
+  return res.rows.length > 0
+}
+
+// 孤儿编号审计：同一请求、系统、编号只记一次；去重只认平台写的行
+async function recordOrphan(
+  tx: Tx,
+  p: { tenantId: string; requestId: string; system: string; orphanExternalId: string; externalId?: string | null },
+): Promise<void> {
+  const dup = await tx.query<{ one: number }>(
+    `SELECT 1 AS one FROM audit_log
+      WHERE tenant_id = $1 AND action = 'j5.tenant.orphan_detected' AND staff_id = $2
+        AND metadata->>'requestId' = $3 AND metadata->>'system' = $4 AND metadata->>'orphanExternalId' = $5 LIMIT 1`,
+    [p.tenantId, SYSTEM_STAFF_ID, p.requestId, p.system, p.orphanExternalId],
+  )
+  if (dup.rows.length > 0) return
+  await appendPlatformAudit(tx, {
+    tenantId: p.tenantId,
+    actorType: 'SYSTEM',
+    action: 'j5.tenant.orphan_detected',
+    targetType: 'tenant',
+    targetId: p.tenantId,
+    metadata: {
+      requestId: p.requestId,
+      system: p.system,
+      ...(p.externalId ? { externalId: p.externalId } : {}),
+      orphanExternalId: p.orphanExternalId,
+    },
+  })
 }
 
 // 成功审计每个请求只写一次（重放不重复写）
@@ -873,19 +934,23 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         if (!descriptor) continue
 
         // 第一步（独立事务，先提交）：按 租户 + 动作 + requestId + 系统 找步骤，没有就建，置 RUNNING
-        const begin = await db.asSystem(scopedSysCtx, async (tx) => {
-          await assertNoDeleteInProgress(tx, input.tenantId)
-          return beginStep(tx, {
-            tenantId: input.tenantId,
-            requestId: input.requestId,
-            action: 'PROVISION',
-            system: sysKey,
-            owner: leaseOwnerOf(scopedSysCtx),
-            idemKey: `prov:${input.tenantId}:${input.requestId}:${sysKey}`,
-            requestedBy: input.requestedBy,
-            reason: null,
+        const begin = await db
+          .asSystem(scopedSysCtx, async (tx) => {
+            await assertNoDeleteInProgress(tx, input.tenantId)
+            return beginStep(tx, {
+              tenantId: input.tenantId,
+              requestId: input.requestId,
+              action: 'PROVISION',
+              system: sysKey,
+              owner: leaseOwnerOf(scopedSysCtx),
+              idemKey: `prov:${input.tenantId}:${input.requestId}:${sysKey}`,
+              requestedBy: input.requestedBy,
+              reason: null,
+            })
           })
-        })
+          .catch((err: unknown) => {
+            throw mapDbError(err)
+          })
         if (begin.done) {
           steps.push({ system: sysKey, status: 'SUCCEEDED', attempts: begin.attempts, externalId: begin.externalRef ?? undefined })
           continue
@@ -908,12 +973,24 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           errMsg = err instanceof Error ? err.message : String(err)
         }
 
-        // 第二步（新事务）：记结果与映射
+        // 第二步（新事务）：记结果与映射。写回按租约持有者把关：失去租约（被别的持有者接手）就不写步骤行、不写映射
+        const owner = leaseOwnerOf(scopedSysCtx)
         if (errMsg === null) {
           try {
-            const authoritative = await db.asSystem(scopedSysCtx, async (tx) => {
+            const outcome = await db.asSystem(scopedSysCtx, async (tx) => {
               // 结果事务里再查一次：开户与删除互斥，避免外部已建对象后映射写在删除之后
               await assertNoDeleteInProgress(tx, input.tenantId)
+              const foreign = await externalIdOwnedByOtherTenant(tx, input.tenantId, sysKey, descriptor.objectKind, externalId)
+              if (!(await holdsStep(tx, begin.runId, owner))) {
+                // 已失去租约：这次外部返回的编号记为孤儿（别的租户的编号不记，免得泄露）
+                if (!foreign) await recordOrphan(tx, { tenantId: input.tenantId, requestId: input.requestId, system: sysKey, orphanExternalId: externalId })
+                return { kind: 'lost' as const }
+              }
+              if (foreign) {
+                const msg = `${sysKey} 返回的外部编号已被别的租户占用`
+                await failStep(tx, begin.runId, msg, owner)
+                return { kind: 'foreign' as const, msg }
+              }
               // 该租户该系统已有有效映射时它是唯一权威：外部这次返回了不同的编号，多出来的对象记为孤儿，不覆盖也不另建映射
               const existingMap = await tx.query<{ external_id: string }>(
                 `SELECT external_id FROM ext_tenant_map WHERE tenant_id = $1 AND system = $2 AND object_kind = $3 AND status <> 'DELETED' FOR UPDATE`,
@@ -921,11 +998,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
               )
               const authId = existingMap.rows[0]?.external_id ?? externalId
               const orphans = authId === externalId ? [] : [externalId]
-              await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL, result = $3::jsonb WHERE id = $1`, [
-                begin.runId,
-                authId,
-                orphans.length > 0 ? JSON.stringify({ orphanExternalIds: orphans }) : null,
-              ])
+              await succeedStep(tx, begin.runId, owner, authId, orphans.length > 0 ? { orphanExternalIds: orphans } : null)
               if (orphans.length === 0) {
                 await tx.query(
                   `INSERT INTO ext_tenant_map (tenant_id, system, object_kind, external_id, status, last_run_id)
@@ -936,36 +1009,23 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
                 )
               }
               for (const orphan of orphans) {
-                const dup = await tx.query<{ one: number }>(
-                  `SELECT 1 AS one FROM audit_log
-                    WHERE tenant_id = $1 AND action = 'j5.tenant.orphan_detected' AND staff_id = $2
-                      AND metadata->>'requestId' = $3 AND metadata->>'system' = $4 AND metadata->>'orphanExternalId' = $5 LIMIT 1`,
-                  [input.tenantId, SYSTEM_STAFF_ID, input.requestId, sysKey, orphan],
-                )
-                if (dup.rows.length === 0) {
-                  await appendPlatformAudit(tx, {
-                    tenantId: input.tenantId,
-                    actorType: 'SYSTEM',
-                    action: 'j5.tenant.orphan_detected',
-                    targetType: 'tenant',
-                    targetId: input.tenantId,
-                    metadata: { requestId: input.requestId, system: sysKey, externalId: authId, orphanExternalId: orphan },
-                  })
-                }
+                await recordOrphan(tx, { tenantId: input.tenantId, requestId: input.requestId, system: sysKey, orphanExternalId: orphan, externalId: authId })
               }
-              return authId
+              return { kind: 'ok' as const, authId }
             })
-            steps.push({ system: sysKey, status: 'SUCCEEDED', attempts: begin.attempts, externalId: authoritative })
+            if (outcome.kind === 'ok') steps.push({ system: sysKey, status: 'SUCCEEDED', attempts: begin.attempts, externalId: outcome.authId })
+            else if (outcome.kind === 'foreign') steps.push({ system: sysKey, status: 'FAILED', attempts: begin.attempts, error: outcome.msg })
+            else steps.push({ system: sysKey, status: 'RUNNING', attempts: begin.attempts })
           } catch (err) {
-            // 外部编号已映射给别的租户（外部编号唯一约束）：该系统步骤记 FAILED，不停在 RUNNING；其余错误照旧外抛
-            if ((err as { code?: unknown } | null)?.code !== '23505') throw err
-            const msg = `${sysKey} 返回的外部编号已映射给别的租户`
-            await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, msg))
-            steps.push({ system: sysKey, status: 'FAILED', attempts: begin.attempts, error: msg })
+            // 并发下外部编号唯一约束兜底：该系统步骤记 FAILED，不停在 RUNNING；其余错误映射后外抛
+            if ((err as { code?: unknown } | null)?.code !== '23505') throw mapDbError(err)
+            const msg = `${sysKey} 返回的外部编号已被别的租户占用`
+            const ok = await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, msg, owner))
+            steps.push({ system: sysKey, status: ok ? 'FAILED' : 'RUNNING', attempts: begin.attempts, ...(ok ? { error: msg } : {}) })
           }
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg))
-          steps.push({ system: sysKey, status: 'FAILED', attempts: begin.attempts, error: errMsg })
+          const ok = await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg, owner))
+          steps.push({ system: sysKey, status: ok ? 'FAILED' : 'RUNNING', attempts: begin.attempts, ...(ok ? { error: errMsg } : {}) })
         }
       }
 
@@ -1054,19 +1114,24 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           continue
         }
 
-        const begin = await db.asSystem(scopedSysCtx, async (tx) => {
-          if (input.action === 'RESUME') await assertNoDeleteInProgress(tx, input.tenantId)
-          return beginStep(tx, {
-            tenantId: input.tenantId,
-            requestId: input.requestId,
-            action: input.action,
-            system,
-            owner: leaseOwnerOf(scopedSysCtx),
-            idemKey: `${input.action.toLowerCase()}:${input.tenantId}:${input.requestId}:${system}`,
-            requestedBy: input.requestedBy,
-            reason: input.reason?.trim() ?? null,
+        const begin = await db
+          .asSystem(scopedSysCtx, async (tx) => {
+            if (input.action === 'RESUME') await assertNoDeleteInProgress(tx, input.tenantId)
+            else await lockTenantLifecycle(tx, input.tenantId)
+            return beginStep(tx, {
+              tenantId: input.tenantId,
+              requestId: input.requestId,
+              action: input.action,
+              system,
+              owner: leaseOwnerOf(scopedSysCtx),
+              idemKey: `${input.action.toLowerCase()}:${input.tenantId}:${input.requestId}:${system}`,
+              requestedBy: input.requestedBy,
+              reason: input.reason?.trim() ?? null,
+            })
           })
-        })
+          .catch((err: unknown) => {
+            throw mapDbError(err)
+          })
         if (begin.done) {
           updatedSystems.push(system)
           continue
@@ -1077,31 +1142,59 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         }
 
         const adapter = descriptor.selectAdapter(suite)
+        const owner = leaseOwnerOf(scopedSysCtx)
         let errMsg: string | null = null
+        let returnedId: string | null = null
         try {
           if (input.action === 'SUSPEND') {
             await adapter.suspendTenant(input.tenantId)
           } else {
-            await adapter.provisionTenant(input.tenantId, begin.idemKey)
+            returnedId = (await adapter.provisionTenant(input.tenantId, begin.idemKey)).externalOrgId
           }
         } catch (err) {
           errMsg = err instanceof Error ? err.message : String(err)
         }
 
         if (errMsg === null) {
-          await db.asSystem(scopedSysCtx, async (tx) => {
-            if (input.action === 'RESUME') await assertNoDeleteInProgress(tx, input.tenantId)
-            await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [
-              begin.runId,
-              mapRow?.external_id ?? null,
-            ])
-            if (mapRow && mapRow.status !== targetStatus) {
-              await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, begin.runId])
-            }
-          })
-          updatedSystems.push(system)
+          const wrote = await db
+            .asSystem(scopedSysCtx, async (tx) => {
+              if (input.action === 'RESUME') await assertNoDeleteInProgress(tx, input.tenantId)
+              // 恢复返回的编号与有效映射不同、或没有映射时记孤儿（映射不改不建）；别的租户的编号不记
+              let orphans: string[] = []
+              let foreign = false
+              if (input.action === 'RESUME' && typeof returnedId === 'string' && returnedId.trim().length > 0) {
+                const cur = await tx.query<{ external_id: string }>(
+                  `SELECT external_id FROM ext_tenant_map WHERE tenant_id = $1 AND system = $2 AND object_kind = $3 AND status <> 'DELETED'`,
+                  [input.tenantId, system, descriptor.objectKind],
+                )
+                if (cur.rows[0]?.external_id !== returnedId) {
+                  foreign = await externalIdOwnedByOtherTenant(tx, input.tenantId, system, descriptor.objectKind, returnedId)
+                  if (!foreign) orphans = [returnedId]
+                }
+              }
+              const ok = await succeedStep(tx, begin.runId, owner, mapRow?.external_id ?? null, orphans.length > 0 ? { orphanExternalIds: orphans } : null)
+              if (!ok) return false
+              if (mapRow && mapRow.status !== targetStatus) {
+                await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, begin.runId])
+              }
+              for (const orphan of orphans) {
+                await recordOrphan(tx, {
+                  tenantId: input.tenantId,
+                  requestId: input.requestId,
+                  system,
+                  orphanExternalId: orphan,
+                  externalId: mapRow?.external_id ?? null,
+                })
+              }
+              return true
+            })
+            .catch((err: unknown) => {
+              throw mapDbError(err)
+            })
+          if (wrote) updatedSystems.push(system)
+          else failedSystems.push(system)
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg))
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg, owner))
           failedSystems.push(system)
         }
       }
@@ -1276,6 +1369,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           failedSystems.push(sysKey)
           continue
         }
+        if (!(await db.asSystem(scopedSysCtx, (tx) => holdsStep(tx, begin.runId, leaseOwnerOf(scopedSysCtx))))) {
+          failedSystems.push(sysKey)
+          continue
+        }
         const adapter = descriptor.selectAdapter(suite)
         let errMsg: string | null = null
         let exported: Awaited<ReturnType<TenantDataLifecycle['exportTenantData']>> | null = null
@@ -1287,14 +1384,17 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         if (errMsg === null && exported) {
           // 服务层导出编号按执行记录区分（租户、请求各不相同），不沿用适配器按内容算的编号：空数据时那个编号跨租户相同（预审 C2）
           const ex = { ...exported, exportId: `exp-${sysKey}-${begin.runId}` }
-          await db.asSystem(scopedSysCtx, async (tx) => {
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
-                WHERE id = $1`,
-              [begin.runId, ex.exportId, JSON.stringify({ exportedCount: ex.exportedCount, exportId: ex.exportId, sha256: ex.sha256 })],
-            )
-          })
+          const wrote = await db.asSystem(scopedSysCtx, (tx) =>
+            succeedStep(tx, begin.runId, leaseOwnerOf(scopedSysCtx), ex.exportId, {
+              exportedCount: ex.exportedCount,
+              exportId: ex.exportId,
+              sha256: ex.sha256,
+            }),
+          )
+          if (!wrote) {
+            failedSystems.push(sysKey)
+            continue
+          }
           exportedSystems.push({
             system: sysKey,
             exportId: ex.exportId,
@@ -1304,7 +1404,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             records: ex.records,
           })
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown'))
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown', leaseOwnerOf(scopedSysCtx)))
           failedSystems.push(sysKey)
         }
       }
@@ -1356,7 +1456,7 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         const compRes = await tx.query<{ key: string; status: OssComponentStatus }>(`SELECT key, status FROM oss_component`)
         const compStatus = new Map(compRes.rows.map((c) => [c.key, c.status]))
         // J5-09：遍历全部受管系统，不只看已有映射；外部可能已建出对象却没留映射
-        for (const descriptor of MANAGED_R1_SYSTEMS) {
+        for (const descriptor of [...MANAGED_R1_SYSTEMS].sort((a, b) => a.dbKey.localeCompare(b.dbKey))) {
           // 组件已被改成 CANDIDATE / REJECTED 等：触发器不允许为它建编排步骤。不整体失败：该系统记为失败、不清理，其余照常
           const cs = compStatus.get(descriptor.dbKey)
           if (cs !== 'ADOPTED' && cs !== 'RETIRED') {
@@ -1393,6 +1493,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           continue
         }
 
+        if (!(await db.asSystem(scopedSysCtx, (tx) => holdsStep(tx, begin.runId, leaseOwnerOf(scopedSysCtx))))) {
+          failedSystems.push(sysKey)
+          continue
+        }
         const adapter = descriptor.selectAdapter(suite)
         let errMsg: string | null = null
         let purged: { deletedCount: number; proofId: string } | null = null
@@ -1408,13 +1512,12 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
 
         if (errMsg === null && purged) {
           const proof = purged
-          await db.asSystem(scopedSysCtx, async (tx) => {
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
-                WHERE id = $1`,
-              [begin.runId, proof.proofId, JSON.stringify({ deletedCount: proof.deletedCount, proofId: proof.proofId })],
-            )
+          const wrote = await db.asSystem(scopedSysCtx, async (tx) => {
+            const ok = await succeedStep(tx, begin.runId, leaseOwnerOf(scopedSysCtx), proof.proofId, {
+              deletedCount: proof.deletedCount,
+              proofId: proof.proofId,
+            })
+            if (!ok) return false
             // 在结果事务里重新读该系统当前的全部有效映射并加锁（不用开始时的快照），逐条置 DELETED
             const live = await tx.query<{ id: string }>(
               `SELECT id FROM ext_tenant_map WHERE tenant_id = $1 AND system = $2 AND status <> 'DELETED' FOR UPDATE`,
@@ -1423,10 +1526,15 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             for (const row of live.rows) {
               await tx.query(`UPDATE ext_tenant_map SET status = 'DELETED', last_run_id = $2 WHERE id = $1`, [row.id, begin.runId])
             }
+            return true
           })
+          if (!wrote) {
+            failedSystems.push(sysKey)
+            continue
+          }
           deletedSystems.push({ system: sysKey, proofId: proof.proofId, runId: begin.runId })
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown'))
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown', leaseOwnerOf(scopedSysCtx)))
           failedSystems.push(sysKey)
         }
       }
@@ -1536,6 +1644,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           failedSystems.push(sysKey)
           continue
         }
+        if (!(await db.asSystem(scopedSysCtx, (tx) => holdsStep(tx, begin.runId, leaseOwnerOf(scopedSysCtx))))) {
+          failedSystems.push(sysKey)
+          continue
+        }
         const adapter = descriptor.selectAdapter(suite)
         let errMsg: string | null = null
         let out: { purgedCount: number; proofId: string } | null = null
@@ -1546,17 +1658,16 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         }
         if (errMsg === null && out) {
           const done = out
-          await db.asSystem(scopedSysCtx, async (tx) => {
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
-                WHERE id = $1`,
-              [begin.runId, done.proofId, JSON.stringify({ purgedCount: done.purgedCount, cutoff, proofId: done.proofId })],
-            )
-          })
+          const wrote = await db.asSystem(scopedSysCtx, (tx) =>
+            succeedStep(tx, begin.runId, leaseOwnerOf(scopedSysCtx), done.proofId, { purgedCount: done.purgedCount, cutoff, proofId: done.proofId }),
+          )
+          if (!wrote) {
+            failedSystems.push(sysKey)
+            continue
+          }
           purgedSystems.push({ system: sysKey, purgedCount: done.purgedCount, proofId: done.proofId, runId: begin.runId, cutoff })
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown'))
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown', leaseOwnerOf(scopedSysCtx)))
           failedSystems.push(sysKey)
         }
       }
