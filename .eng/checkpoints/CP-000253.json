@@ -26,9 +26,8 @@
   "done_since_last": [
     "ENG-10",
     "FIX-ENG-10",
-    "FIX-M-J5-B",
-    "FIX-M-J5-D",
-    "FU-M-J4-BOOT",
+    "FIX-M-J3",
+    "FIX-M-J4",
     "XR-ENG-10",
     "XR-FRZ-07"
   ],
@@ -53,8 +52,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "6fe3f8d50e9c3b7fd5cec96717656fcc7aa4ce5f",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "3a84a2df32c9db84f7ab25f6ce90371e0b7b89f4",
+    "branch": "claude/project-thread-mt6ura",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -89,6 +88,18 @@
         "status": "M"
       },
       {
+        "path": "docs/engineering/ENV-AND-RELEASE-GUIDE.md",
+        "status": "M"
+      },
+      {
+        "path": "packages/guards/src/h5-guardrails.ts",
+        "status": "M"
+      },
+      {
+        "path": "packages/launch-readiness/src/quality-gate-matrix.ts",
+        "status": "M"
+      },
+      {
         "path": ".eng/evidence/TR-000177.log",
         "status": "??"
       },
@@ -97,7 +108,7 @@
         "status": "??"
       },
       {
-        "path": ".eng/evidence/TR-000179.log",
+        "path": "packages/launch-readiness/visual-baselines.json",
         "status": "??"
       }
     ],
@@ -105,21 +116,21 @@
     "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000256",
+    "tag": "cp/CP-000253",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "6fe3f8d50e9c3b7fd5cec96717656fcc7aa4ce5f",
+        "branch": "claude/project-thread-mt6ura",
+        "head": "3a84a2df32c9db84f7ab25f6ce90371e0b7b89f4",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000256",
-  "note": "合并 main 后重新登记：FIX-M-J5-B（TR-000177）、FIX-M-J5-D（TR-000178）、FU-M-J4-BOOT（TR-000179）通过，登记 XR-FIX-M-J5-B、XR-FIX-M-J5-D、XR-FU-M-J4-BOOT、FIX-M-J5-E；撤出与 main 重复的 FIX-M-J3、FIX-M-J4 部分",
+  "id": "CP-000253",
+  "note": "FIX-M-J3、FIX-M-J4 通过（含 main 版评审余项）；登记 XR-FIX-M-J3/M-J4、FU-M-J4-BOOT",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -135,19 +146,19 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "ENG-16",
-      "FIX-M-J5-E",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT",
       "XR-FIX-M-I6",
-      "XR-FIX-M-J5-B",
-      "XR-FIX-M-J5-D"
+      "XR-FIX-M-J3"
     ]
   },
-  "saved_at": "2026-12-03T07:10:07.294Z",
+  "saved_at": "2026-12-03T07:03:09.736Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "43d6b41149c3721d5e1dd059df7ddbd4ff750fc7fa063c93899a5ad56305555f",
+  "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+  "sha256": "0bf1744c4f36eb8a9ea70d7ae6273eac5c8b4fb9c4fd77a9752155359efd2c7f",
   "task": null,
   "tasks": {
     "blocked": [
@@ -195,22 +206,12 @@
     "counts": {
       "blocked": 8,
       "completed": 66,
-      "in_progress": 3,
-      "passed": 14,
+      "in_progress": 1,
+      "passed": 13,
       "pending": 61,
       "ready": 16
     },
     "in_progress": [
-      {
-        "claimed_by": "claude",
-        "id": "FIX-M-J3",
-        "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）"
-      },
-      {
-        "claimed_by": "claude",
-        "id": "FIX-M-J4",
-        "title": "修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试）"
-      },
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
@@ -225,10 +226,10 @@
       "XR-FIX-M-J5",
       "XR-FRZ-09",
       "ENG-16",
-      "FIX-M-J5-E",
+      "FIX-M-J5-B",
+      "FU-M-J4-BOOT",
       "XR-FIX-M-I6",
-      "XR-FIX-M-J5-B",
-      "XR-FIX-M-J5-D"
+      "XR-FIX-M-J3"
     ]
   },
   "tests": {
@@ -260,22 +261,16 @@
     ],
     "last": [
       {
-        "id": "TR-000179",
-        "result": "pass",
-        "suite": "fu-m-j4-boot",
-        "task": "FU-M-J4-BOOT"
-      },
-      {
         "id": "TR-000178",
         "result": "pass",
-        "suite": "fix-m-j5-d-retention",
-        "task": "FIX-M-J5-D"
+        "suite": "unit",
+        "task": "FIX-M-J4"
       },
       {
         "id": "TR-000177",
         "result": "pass",
-        "suite": "fix-m-j5-b-export",
-        "task": "FIX-M-J5-B"
+        "suite": "unit",
+        "task": "FIX-M-J3"
       },
       {
         "id": "TR-000176",
@@ -317,6 +312,12 @@
         "id": "TR-000170",
         "result": "pass",
         "suite": "storage-and-media",
+        "task": "FIX-M-I6-B"
+      },
+      {
+        "id": "TR-000169",
+        "result": "pass",
+        "suite": "crm-inquiries",
         "task": "FIX-M-I6-B"
       }
     ]

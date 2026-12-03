@@ -38,6 +38,12 @@
       <p><strong>证据：</strong><code>TR-000179</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FIX-M-J3、FIX-M-J4、FIX-ENG-10 通过，补登 XR-FRZ-07 与 XR-ENG-10 评审结论</h3>
+      <p><strong>为什么：</strong>两条 Claude 线并行做了同一批交叉评审，PR #22 合并 main 后只保留 main 没有的部分。</p>
+      <p><strong>做了什么：</strong>J3 门禁：覆盖判定解析规格验收栏（真实仓库如实 7/60）、金字塔核对 CI 可达、模型评估真实比较、视觉回归读入库基线 <code>packages/launch-readiness/visual-baselines.json</code>、注入层区分“包裹”与“检出”（<code>packages/guards</code> 新增 8 条检测规则）。J4：金丝雀终态、指标失败关闭、SQL 词法器检测破坏性语句、启动守卫接入 local-server，指南与测试标题如实改为内存模拟、PGlite。ENG-10：令牌源文件哈希与 <code>recover</code> 漂移检测，tokens-v2 如实登记。FRZ-07、ENG-10 评审报告入库，均要求修改。所有改动锁定测试的工作由独立测试作者完成。</p>
+      <p><strong>证据：</strong>TR-000173..178。<strong>未验证</strong>：只在 PGlite 与进程内实现上验证；中文注入规则偏宽，可能误报正常商户文本；FIX-FRZ-07 需云主机（B-015）；启动守卫未接入后台（FU-M-J4-BOOT）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：补 M-I6 修复后的安全余项（FIX-M-I6-B）——保留地址段、多语言文件、日志脱敏误遮与残留、告警分级、Webhook 明文与审计</h3>
       <p><strong>为什么：</strong>FIX-M-I6 之后的安全复核留下一批低级项：少数保留地址段没拦、图片与 PDF 夹带 HTML 或脚本能过上传检查、未知类型只认少数 HTML 开头、单号与非卡号长数字被误遮、截断点处秘密片段残留、告警名夹零宽或全角字符就不叫醒值班、Webhook 能用明文 http 且被拦时不留痕。</p>
       <p><strong>做了什么：</strong>验收测试由不负责实现的子代理先写并锁定（5 个 <code>fix-m-i6-b-*.test.ts</code>，279 条，<code>.eng/test-locks/locks-fix-m-i6-b-tests.json</code>），实现后经独立安全审查，按其发现再修一轮：</p>
