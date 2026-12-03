@@ -3568,13 +3568,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000269": {
+      "commit_requested": true,
+      "id": "CP-000269",
+      "note": "FU-FRZ-09-A 通过：验证码表与会话表上限、CLI 拒符号链接；登记 XR-FU-FRZ-09-A",
+      "saved_at": "2026-12-03T09:16:09.668Z",
+      "seq": 3642,
+      "sha256": "cded380ed84ecea7034c081cbbe1a499b0a7e3c206f2617cbef574b06df72201",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 268,
-    "TR": 202
+    "CP": 269,
+    "TR": 203
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6381,7 +6393,7 @@
       }
     }
   },
-  "head": "e08bbe73ecd87ed1759a1cde46e4a4eb916a30550d5c6f5e44e98c4af4392516",
+  "head": "72873ac6366106fd81a71c9307894579200bcd1143c0940520a9b1fb4a8a64d5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21199,7 +21211,7 @@
     }
   },
   "schema": 1,
-  "seq": 3635,
+  "seq": 3642,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -23302,20 +23314,31 @@
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:01.842Z",
       "deps": [
         "XR-FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000203"
+      ],
       "fps": [],
       "id": "FU-FRZ-09-A",
+      "in_progress_since": "2026-12-03T09:15:54.852Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "规格 docs/engineering/fu-frz-09-a-spec.md；非实现方锁定测试 locks-fu-frz-09-a-tests.json（42 条）；适配器验证码表 MAX_OTP_CHALLENGES 与邮箱索引、后台会话表 MAX_ADMIN_SESSIONS 与到期回收、CLI lstat 拒符号链接。adapters 149、admin 109、renderer 55 通过。预审无高中级；余项（低）：适配器层 sessions 表无上限（登出或淘汰后的适配器会话不回收）、CLI 检查与写入之间的 TOCTOU 与硬链接、上限淘汰可被批量签发挤掉他人挑战（失败关闭，限速在 A1-11）。",
+          "ts": "2026-12-03T09:16:09.039Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:16:09.326Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:15:02.137Z"
+      "updated_at": "2026-12-03T09:16:09.326Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -27362,6 +27385,23 @@
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T09:15:03.224Z"
     },
+    "XR-FU-FRZ-09-A": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:16:09.462Z",
+      "deps": [
+        "FU-FRZ-09-A"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-FRZ-09-A",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接",
+      "updated_at": "2026-12-03T09:16:09.462Z"
+    },
     "XR-M-I6": {
       "attempts": 1,
       "checkpoint": "CP-000249",
@@ -30673,6 +30713,22 @@
       "started_at": "2026-12-03T09:15:41.001Z",
       "suite": "xr-c1var-review",
       "task": "XR-C1-VAR",
+      "worktree": "."
+    },
+    "TR-000203": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-frz-09-a-tests.json && for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && cd packages/adapters && pnpm exec vitest run && cd ../../apps/admin && pnpm exec vitest run && cd ../renderer && pnpm exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 13839,
+      "exit_code": 0,
+      "git_head": "c5d1d934b438443b8fcb6ccf62e35c030d9259c7",
+      "id": "TR-000203",
+      "log": "evidence/TR-000203.log",
+      "recorded_at": "2026-12-03T09:16:08.897Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:15:55.010Z",
+      "suite": "fu-frz09a",
+      "task": "FU-FRZ-09-A",
       "worktree": "."
     }
   }

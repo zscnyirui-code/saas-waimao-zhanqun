@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-FRZ-09-A 验证码表与会话表设上限、渲染器 CLI 拒绝符号链接</h3>
+      <p><strong>为什么：</strong>FRZ-09 交叉评审的低级余项：适配器验证码挑战表从不回收、签发随表长变慢；后台会话表只增不减；CLI 越界检查不防符号链接。</p>
+      <p><strong>做了什么：</strong>规格 <code>docs/engineering/fu-frz-09-a-spec.md</code>。适配器加 <code>MAX_OTP_CHALLENGES</code>（10000）、按邮箱索引作废旧码、用掉或过期即删、满了淘汰最早；后台会话表记到期时间、登录前回收、<code>MAX_ADMIN_SESSIONS</code> 上限；CLI 写前 <code>lstat</code> 拒绝输出目录、其内各级目录与目标文件的符号链接（含悬空链接）。测试由非实现方先写并锁定（42 条）。</p>
+      <p><strong>证据：</strong>TR-000203（adapters 149、admin 109、renderer 55，全部锁定清单无差异）。<strong>余项</strong>（低）：适配器层会话表无上限、CLI 检查与写入之间的 TOCTOU。已登记 XR-FU-FRZ-09-A，待另一个会话评审。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-16（测试服务器自动部署）要求修改、C1-VAR（区块单独换样式）通过</h3>
       <p><strong>为什么：</strong>部署链路与门禁共同决定“合并即上测试服”的安全边界；C1-VAR 是换样式与 AI 改样式的底座。</p>
       <p><strong>做了什么：</strong>ENG-16 高级两条：初始化用 <code>sudo -n bash</code>，部署密钥等同服务器 root，且是仓库级 secret、未限定 main 的 Environment；合并进 main 的任何代码（含子包 postinstall、build 脚本）都会在服务器上以该用户执行。中级两条：测试服本机档位任意邮箱可登录；503 被当成部署成功。C1-VAR：只认区块声明的变体、格式校验挡住引号与空格、锁定区块不能改样式、渲染转义且先校验，无高中级。报告 <code>docs/engineering/reviews/ENG-16-cross-review.md</code>、<code>C1-VAR-cross-review.md</code>；修复任务 FIX-ENG-16，H2 并入 B-018；C1-VAR 标 completed。</p>
