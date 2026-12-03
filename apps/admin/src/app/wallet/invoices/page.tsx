@@ -119,61 +119,88 @@ export default async function InvoicesPage() {
                 {models.length === 0 ? (
                   <p className="text-sm text-ink-muted">{t('prices.empty')}</p>
                 ) : (
-                  <div className="relative min-w-0 overflow-x-auto">
-                    <table className="w-full min-w-[40rem] text-sm">
-                      <caption className="sr-only">{t('prices.models')}</caption>
-                      <thead className="text-left text-xs text-ink-muted">
-                        <tr>
-                          <th scope="col" className="py-2 pr-3 font-medium">
-                            {t('prices.col.model')}
-                          </th>
-                          <th scope="col" className="py-2 pr-3 font-medium">
-                            {t('prices.col.unit')}
-                          </th>
-                          <th scope="col" className="py-2 pr-3 text-right font-medium">
-                            {t('prices.col.cost')}
-                          </th>
-                          <th scope="col" className="py-2 text-right font-medium">
-                            {t('prices.col.price')}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {models.map((x) => (
-                          <tr key={x.code} className="border-t border-line align-top">
-                            <th scope="row" className="py-2 pr-3 text-left font-normal">
-                              <span className="block">{modelName(x)}</span>
-                              <code className="text-xs text-ink-subtle">{x.code}</code>
-                              {x.dataRegion ? <span className="ml-1 text-xs text-ink-subtle">· {x.dataRegion}</span> : null}
+                  <>
+                    <ul className="grid gap-2 sm:hidden">
+                      {models.map((x) => (
+                        <li key={x.code} className="grid gap-1 rounded-[var(--radius-control)] border border-line p-3 text-sm">
+                          <span className="font-medium">{modelName(x)}</span>
+                          <span className="text-xs text-ink-subtle">
+                            {x.dataRegion ? `${x.dataRegion} · ` : ''}
+                            {t(`prices.unit.${x.unit}`)}
+                          </span>
+                          {x.unit === 'TOKEN' ? (
+                            <span className="tabular-nums">
+                              {[t('prices.in', { v: usd(x.inputPricePerMtokMicros) }), t('prices.out', { v: usd(x.outputPricePerMtokMicros) })]
+                                .concat(x.cachedPricePerMtokMicros !== null ? [t('prices.cached', { v: usd(x.cachedPricePerMtokMicros) })] : [])
+                                .join(' · ')}
+                            </span>
+                          ) : (
+                            <span className="tabular-nums">{usd(x.unitPriceMicros)}</span>
+                          )}
+                          <span className="text-xs text-ink-subtle">
+                            {t('prices.costIs', {
+                              v: x.unit === 'TOKEN' ? `${usd(x.inputCostPerMtokMicros)} / ${usd(x.outputCostPerMtokMicros)}` : usd(x.unitCostMicros),
+                            })}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="relative hidden min-w-0 overflow-x-auto sm:block">
+                      <table className="w-full min-w-[40rem] text-sm">
+                        <caption className="sr-only">{t('prices.models')}</caption>
+                        <thead className="text-left text-xs text-ink-muted">
+                          <tr>
+                            <th scope="col" className="py-2 pr-3 font-medium">
+                              {t('prices.col.model')}
                             </th>
-                            <td className="py-2 pr-3 text-ink-muted">{t(`prices.unit.${x.unit}`)}</td>
-                            <td className="py-2 pr-3 text-right tabular-nums text-ink-muted">
-                              {x.unit === 'TOKEN' ? (
-                                <span className="grid">
-                                  <span>{t('prices.in', { v: usd(x.inputCostPerMtokMicros) })}</span>
-                                  <span>{t('prices.out', { v: usd(x.outputCostPerMtokMicros) })}</span>
-                                  {x.cachedCostPerMtokMicros !== null ? <span>{t('prices.cached', { v: usd(x.cachedCostPerMtokMicros) })}</span> : null}
-                                </span>
-                              ) : (
-                                usd(x.unitCostMicros)
-                              )}
-                            </td>
-                            <td className="py-2 text-right font-medium tabular-nums">
-                              {x.unit === 'TOKEN' ? (
-                                <span className="grid">
-                                  <span>{t('prices.in', { v: usd(x.inputPricePerMtokMicros) })}</span>
-                                  <span>{t('prices.out', { v: usd(x.outputPricePerMtokMicros) })}</span>
-                                  {x.cachedPricePerMtokMicros !== null ? <span>{t('prices.cached', { v: usd(x.cachedPricePerMtokMicros) })}</span> : null}
-                                </span>
-                              ) : (
-                                usd(x.unitPriceMicros)
-                              )}
-                            </td>
+                            <th scope="col" className="py-2 pr-3 font-medium">
+                              {t('prices.col.unit')}
+                            </th>
+                            <th scope="col" className="py-2 pr-3 text-right font-medium">
+                              {t('prices.col.cost')}
+                            </th>
+                            <th scope="col" className="py-2 text-right font-medium">
+                              {t('prices.col.price')}
+                            </th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody>
+                          {models.map((x) => (
+                            <tr key={x.code} className="border-t border-line align-top">
+                              <th scope="row" className="py-2 pr-3 text-left font-normal">
+                                <span className="block">{modelName(x)}</span>
+                                <code className="text-xs text-ink-subtle">{x.code}</code>
+                                {x.dataRegion ? <span className="ml-1 text-xs text-ink-subtle">· {x.dataRegion}</span> : null}
+                              </th>
+                              <td className="py-2 pr-3 text-ink-muted">{t(`prices.unit.${x.unit}`)}</td>
+                              <td className="py-2 pr-3 text-right tabular-nums text-ink-muted">
+                                {x.unit === 'TOKEN' ? (
+                                  <span className="grid">
+                                    <span>{t('prices.in', { v: usd(x.inputCostPerMtokMicros) })}</span>
+                                    <span>{t('prices.out', { v: usd(x.outputCostPerMtokMicros) })}</span>
+                                    {x.cachedCostPerMtokMicros !== null ? <span>{t('prices.cached', { v: usd(x.cachedCostPerMtokMicros) })}</span> : null}
+                                  </span>
+                                ) : (
+                                  usd(x.unitCostMicros)
+                                )}
+                              </td>
+                              <td className="py-2 text-right font-medium tabular-nums">
+                                {x.unit === 'TOKEN' ? (
+                                  <span className="grid">
+                                    <span>{t('prices.in', { v: usd(x.inputPricePerMtokMicros) })}</span>
+                                    <span>{t('prices.out', { v: usd(x.outputPricePerMtokMicros) })}</span>
+                                    {x.cachedPricePerMtokMicros !== null ? <span>{t('prices.cached', { v: usd(x.cachedPricePerMtokMicros) })}</span> : null}
+                                  </span>
+                                ) : (
+                                  usd(x.unitPriceMicros)
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </section>
 

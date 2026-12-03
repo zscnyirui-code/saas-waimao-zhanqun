@@ -3988,15 +3988,17 @@
     },
     "pages": {
       "10:1362": {
+        "code": "apps/admin/src/app/wallet",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-wallet/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "10:1362",
         "name": "D17 钱包与用量",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-WALLET",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.013Z",
+        "updated_at": "2026-12-03T21:09:51.696Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1362",
         "viewport": "desktop-1440"
       },
@@ -5074,15 +5076,17 @@
         "viewport": "desktop-1440"
       },
       "27:2461": {
+        "code": "apps/admin/src/app/wallet",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-wallet/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "27:2461",
         "name": "D30 钱包·发票与套餐",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-WALLET",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T21:09:51.831Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=27-2461",
         "viewport": "desktop-1440"
       },
@@ -6757,7 +6761,7 @@
       }
     }
   },
-  "head": "b7f0612455de529a1231054f81888ecca83771b4f57989f9c77a88f7333bac14",
+  "head": "d1cf3c680634626737f652d2d90de809575b7025d7ab20654336cfc7871613a4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21575,7 +21579,7 @@
     }
   },
   "schema": 1,
-  "seq": 3892,
+  "seq": 3894,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,

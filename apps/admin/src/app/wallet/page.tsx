@@ -13,7 +13,7 @@ import { requireSession } from '@/server/session'
 import { getBudgets, getWallet, LEDGER_KINDS, listInvoices, listLedger, usageSummary, WALLET_CURRENCIES, walletCapabilities } from '@/server/wallet'
 import { openWalletAction } from './actions'
 import { WalletForm } from './forms'
-import { fmtMicros, one, PageError, type SP, WalletTabs } from './shared'
+import { exponent, fmtMicros, one, PageError, type SP, WalletTabs } from './shared'
 
 export const dynamic = 'force-dynamic'
 
@@ -87,6 +87,8 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
 
   const cur = wallet.currency
   const money = (m: number) => fmtMicros(m, cur, locale)
+  // 小额扣费（不到最小货币单位）按 6 位小数显示，免得出现 -US$0.00
+  const amt = (m: number) => fmtMicros(m, cur, locale, Math.abs(m) < 1_000_000 / 10 ** exponent(cur))
   const total = budgets.find((b) => b.scope === 'TOTAL' && b.period === 'MONTHLY')
   const totalPages = ledger ? Math.max(1, Math.ceil(ledger.total / ledger.pageSize)) : 1
   const href = (patch: Record<string, string | number | undefined>) => {
@@ -274,7 +276,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
                           <td className="max-w-64 truncate px-3 py-2.5">{ledgerText(x)}</td>
                           <td className={cn('whitespace-nowrap px-3 py-2.5 text-right tabular-nums', x.amountMicros > 0 ? 'text-ok' : '')}>
                             {x.amountMicros > 0 ? '+' : ''}
-                            {money(x.amountMicros)}
+                            {amt(x.amountMicros)}
                           </td>
                           <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums">{money(x.balanceAfterMicros)}</td>
                         </tr>
@@ -289,7 +291,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
                         <Badge dot={false}>{t(`ledgerKind.${x.kind}`)}</Badge>
                         <span className={cn('tabular-nums', x.amountMicros > 0 ? 'text-ok' : '')}>
                           {x.amountMicros > 0 ? '+' : ''}
-                          {money(x.amountMicros)}
+                          {amt(x.amountMicros)}
                         </span>
                       </div>
                       <p className="truncate">{ledgerText(x)}</p>

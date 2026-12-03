@@ -20,6 +20,7 @@ export async function createPreviewDb(): Promise<Db> {
   await seedPreviewQuotes(t.db, t.admin)
   await seedPreviewProducts(t.db, t.admin)
   await seedPreviewMarketing(t.admin)
+  await seedPreviewWallet(t.admin)
   return t.db
 }
 
@@ -632,5 +633,152 @@ async function seedPreviewMarketing(admin: Q): Promise<void> {
       await tx.query(`UPDATE social_post SET status = 'GATE_PASSED', autopilot_grant_id = $2 WHERE id = $1`, [id(n), grant ? id(grant) : null])
       if (status === 'SCHEDULED') await tx.query(`UPDATE social_post SET status = 'SCHEDULED' WHERE id = $1`, [id(n)])
     }
+  })
+}
+
+/** 钱包演示数据：价目表第 1 版（平台发布）、美元钱包、两笔已入账转账、一笔待入账、若干用量、预算、收据。
+ *  价目表从“现在”起生效（发布不能溯及既往），所以演示用量都落在今天。 */
+async function seedPreviewWallet(admin: Q): Promise<void> {
+  const tenant = LOCAL_DEV_TENANT_ID
+  const owner = localUserIdFor(PREVIEW_OWNER_EMAIL)
+  const id = (n: number) => `00000000-0000-4000-8000-0000000f${String(n).padStart(4, '0')}`
+  const staff = id(1)
+  const PL = id(10)
+  await admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(`INSERT INTO user_account (id, email, display_name) VALUES ($1, 'ops@platform.local', '运营同事')`, [staff])
+    await tx.query(`INSERT INTO staff_account (user_id, role) VALUES ($1, 'PLATFORM_ADMIN')`, [staff])
+    const endpoints: [number, string, string, string, string][] = [
+      [2, 'demo-deepseek-v4-flash-cn', 'deepseek', 'deepseek-v4-flash', 'CN'],
+      [3, 'demo-qwen-plus-sg', 'alibaba-intl', 'qwen-plus', 'SG'],
+      [4, 'demo-wan-image-sg', 'alibaba-intl', 'wan-image', 'SG'],
+    ]
+    for (const [n, key, provider, model, region] of endpoints)
+      await tx.query(
+        `INSERT INTO model_endpoint (id, key, provider, model, base_url, hosting, data_region) VALUES ($1, $2, $3, $4, 'https://example.invalid/v1', 'VENDOR', $5)`,
+        [id(n), key, provider, model, region],
+      )
+    await tx.query(`INSERT INTO price_list (id, version, effective_from, change_note) VALUES ($1, 1, now(), '首版价目表')`, [PL])
+    const up = (c: number) => Math.floor((c * 13000 + 9999) / 10000)
+    const tok: [number, number, string, number, number, number | null][] = [
+      [11, 2, 'demo-deepseek-v4-flash-cn', 140000, 280000, 14000],
+      [12, 3, 'demo-qwen-plus-sg', 400000, 1200000, null],
+    ]
+    for (const [n, ep, code, ic, oc, cc] of tok) {
+      const e = endpoints.find((x) => x[0] === ep)!
+      await tx.query(
+        `INSERT INTO price_item (id, price_list_id, markup_bps, kind, code, unit, model_endpoint_id, provider, model, data_region,
+           input_cost_per_mtok_micros, output_cost_per_mtok_micros, cached_cost_per_mtok_micros,
+           input_price_per_mtok_micros, output_price_per_mtok_micros, cached_price_per_mtok_micros)
+         VALUES ($1, $2, 3000, 'MODEL', $3, 'TOKEN', $4, $5, $6, $7, $8::bigint, $9::bigint, $10::bigint, $11::bigint, $12::bigint, $13::bigint)`,
+        [id(n), PL, code, id(ep), e[2], e[3], e[4], ic, oc, cc, up(ic), up(oc), cc === null ? null : up(cc)],
+      )
+    }
+    await tx.query(
+      `INSERT INTO price_item (id, price_list_id, markup_bps, kind, code, unit, model_endpoint_id, provider, model, data_region, unit_cost_micros, unit_price_micros)
+       VALUES ($1, $2, 3000, 'MODEL', 'demo-wan-image-sg', 'IMAGE', $3, 'alibaba-intl', 'wan-image', 'SG', 20000, $4::bigint)`,
+      [id(13), PL, id(4), up(20000)],
+    )
+    const fees: [number, string, string, number][] = [
+      [14, 'aggregator_post', 'AGGREGATOR_POST', 4000],
+      [15, 'x_post', 'X_POST', 10000],
+      [16, 'sms:my', 'SMS', 25000],
+    ]
+    for (const [n, code, fee, c] of fees)
+      await tx.query(
+        `INSERT INTO price_item (id, price_list_id, markup_bps, kind, code, unit, fee_type, unit_cost_micros, unit_price_micros)
+         VALUES ($1, $2, 3000, 'THIRD_PARTY', $3, 'COUNT', $4, $5::bigint, $6::bigint)`,
+        [id(n), PL, code, fee, c, up(c)],
+      )
+    await tx.query(`UPDATE price_list SET status = 'PUBLISHED', effective_from = now(), published_by = $2 WHERE id = $1`, [PL, staff])
+    await tx.query(
+      `INSERT INTO fx_rate (effective_date, quote_currency, rate, source) VALUES (current_date, 'MYR', 4.45, 'demo'), (current_date, 'VND', 25400, 'demo')`,
+    )
+    await tx.query('RESET ROLE')
+
+    // 商户侧：开钱包、申报转账（成员身份，过行级安全）
+    await tx.query('SET LOCAL ROLE app_user')
+    await tx.query(`SELECT set_config('app.tenant_id', $1, true), set_config('app.user_id', $2, true)`, [tenant, owner])
+    await tx.query(`INSERT INTO wallet (tenant_id, currency, created_by, low_balance_threshold_micros) VALUES ($1, 'USD', $2, 20000000)`, [tenant, owner])
+    const topups: [number, number, string | null][] = [
+      [21, 20000, '转账 200 美元'],
+      [22, 5000, null],
+      [23, 10000, '本周补充'],
+    ]
+    for (const [n, amount, note] of topups)
+      await tx.query(
+        `INSERT INTO topup (id, tenant_id, currency, method, amount_minor, note, created_by) VALUES ($1, $2, 'USD', 'MANUAL', $3::bigint, $4, $5)`,
+        [id(n), tenant, amount, note, owner],
+      )
+    await tx.query(
+      `INSERT INTO budget (tenant_id, currency, scope, period, limit_micros, updated_by) VALUES
+         ($1, 'USD', 'TOTAL', 'MONTHLY', 100000000, $2), ($1, 'USD', 'SOCIAL', 'MONTHLY', 30000000, $2), ($1, 'USD', 'INQUIRY', 'DAILY', 2000000, $2)`,
+      [tenant, owner],
+    )
+    await tx.query('RESET ROLE')
+
+    // 运营对着银行流水入账前两笔，并开收据
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(`UPDATE topup SET status = 'CREDITED', bank_reference = 'MBB-DEMO-0001', credited_by = $2 WHERE id = $1`, [id(21), staff])
+    await tx.query(`UPDATE topup SET status = 'CREDITED', bank_reference = 'MBB-DEMO-0002', credited_by = $2 WHERE id = $1`, [id(22), staff])
+    await tx.query(
+      `INSERT INTO invoice_ref (tenant_id, doc_type, source, external_id, number, currency, total_minor, issued_at, topup_id, file_storage_key) VALUES
+         ($1, 'RECEIPT', 'BUILTIN', 'demo-rcpt-1', 'R-DEMO-0001', 'USD', 20000, now(), $2, 'demo/receipts/1.pdf'),
+         ($1, 'RECEIPT', 'BUILTIN', 'demo-rcpt-2', 'R-DEMO-0002', 'USD', 5000, now(), $3, NULL)`,
+      [tenant, id(21), id(22)],
+    )
+    // 用量：按生效价目计价，成员发起的带 user_id；第三方按次费用不带 token
+    type U = [string, string | null, number, number, number, number, number, boolean, boolean, boolean]
+    const uses: U[] = [
+      // task, scope, item, in, out, cached, qty, retry, blocked, byOwner
+      ['inquiry.summarize', 'INQUIRY', 11, 3200, 600, 0, 0, false, false, false],
+      ['inquiry.reply_draft', 'INQUIRY', 12, 5400, 1800, 0, 0, false, false, true],
+      ['inquiry.reply_draft', 'INQUIRY', 12, 5400, 1700, 0, 0, true, false, true],
+      ['social.post_draft', 'SOCIAL', 12, 8000, 2400, 0, 0, false, false, true],
+      ['social.post_draft', 'SOCIAL', 12, 7600, 2600, 0, 0, false, true, false],
+      ['social.image', 'SOCIAL', 13, 0, 0, 0, 4, false, false, true],
+      ['social.publish', 'SOCIAL', 14, 0, 0, 0, 3, false, false, false],
+      ['social.publish', 'SOCIAL', 15, 0, 0, 0, 1, false, false, false],
+      ['site_chat.answer', 'SITE_CHAT', 11, 12000, 3000, 6000, 0, false, false, false],
+      ['site_chat.answer', 'SITE_CHAT', 11, 9000, 2500, 4000, 0, false, false, false],
+      ['report.weekly', 'WEEKLY_REPORT', 12, 22000, 5000, 0, 0, false, false, false],
+      ['facts.extract', null, 12, 40000, 6000, 0, 0, false, false, true],
+      ['inquiry.sms_notify', 'INQUIRY', 16, 0, 0, 0, 2, false, false, false],
+    ]
+    const cost: Record<number, [number, number, number]> = { 11: [140000, 280000, 14000], 12: [400000, 1200000, 0] }
+    const unitCost: Record<number, number> = { 13: 20000, 14: 4000, 15: 10000, 16: 25000 }
+    let i = 0
+    for (const [task, scope, item, inT, outT, cached, qty, retry, blocked, byOwner] of uses) {
+      i += 1
+      const c = cost[item]
+      const costMicros = c ? Math.ceil((inT * c[0] + outT * c[1] + cached * c[2]) / 1_000_000) : (unitCost[item] ?? 0) * qty
+      const price = up(costMicros)
+      await tx.query(
+        `INSERT INTO usage_charge (tenant_id, currency, idempotency_key, occurred_at, charge_kind, task_key, budget_scope, user_id, price_list_id, price_item_id,
+           input_tokens, output_tokens, cached_tokens, quantity, is_retry, is_blocked, cost_micros, markup_bps, price_micros, amount_micros)
+         VALUES ($1, 'USD', $2, now() + make_interval(secs => $3::int), $4, $5, $6, $7, $8, $9,
+                 $10::bigint, $11::bigint, $12::bigint, $13::bigint, $14, $15, $16::bigint, 3000, $17::bigint, $17::bigint)`,
+        [
+          tenant,
+          `demo-usage-${i}`,
+          i * 10,
+          item >= 14 ? 'THIRD_PARTY' : 'MODEL',
+          task,
+          scope,
+          byOwner ? owner : null,
+          PL,
+          id(item),
+          inT,
+          outT,
+          cached,
+          qty,
+          retry,
+          blocked,
+          costMicros,
+          price,
+        ],
+      )
+    }
+    await tx.query('RESET ROLE')
   })
 }
