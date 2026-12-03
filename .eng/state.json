@@ -385,6 +385,19 @@
       "opened_at": "2026-12-03T08:54:05.552Z",
       "status": "open",
       "title": "未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭"
+    },
+    "B-018": {
+      "affects": [
+        "FIX-ENG-19",
+        "ENG-19"
+      ],
+      "detail": "交叉合并历史可让策略看不到对受保护文件的回滚；.npmrc/pnpm-workspace.yaml 不受保护，可让 agents-ci 假绿并在自动部署时以可免密 sudo 的部署用户执行代码。详见 docs/engineering/reviews/ENG-19-cross-review.md。",
+      "id": "B-018",
+      "kind": "owner_approval",
+      "needs": "所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual",
+      "opened_at": "2026-12-03T09:01:46.880Z",
+      "status": "open",
+      "title": "PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码"
     }
   },
   "checkpoints": {
@@ -3519,13 +3532,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000264": {
+      "commit_requested": true,
+      "id": "CP-000264",
+      "note": "XR-ENG-19（高2 中2）、XR-ENG-18（中1）交叉评审均要求修改；登记 FIX-ENG-19、FIX-ENG-18、B-018",
+      "saved_at": "2026-12-03T09:01:47.080Z",
+      "seq": 3607,
+      "sha256": "a51bfeac489c73843228586a1e6a20d7c6eb1b2440a35356498ee1fba72219b0",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
-    "B": 17,
+    "B": 18,
     "BK": 7,
-    "CP": 263,
-    "TR": 197
+    "CP": 264,
+    "TR": 199
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6332,7 +6357,7 @@
       }
     }
   },
-  "head": "9d05c20a0e68c1902c4e292b4c72ac38e9595018fe882f5fe68a45c85fa6cdc3",
+  "head": "d220023d3bf16615ae6d8ca33b95411cbc6546cdc7309f4abc6716c6f2b18445",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21150,7 +21175,7 @@
     }
   },
   "schema": 1,
-  "seq": 3589,
+  "seq": 3607,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22101,7 +22126,7 @@
     },
     "ENG-18": {
       "accept": "两个分支同时领取同一任务恰好一个成功；next 去掉别的分支已领取或已开 PR 的任务；6 小时无心跳过期可接手；无远端时行为不变",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T07:35:28.743Z",
       "deps": [],
       "evidence": [
@@ -22109,9 +22134,9 @@
       ],
       "fps": [],
       "id": "ENG-18",
-      "in_progress_since": "2026-12-03T07:35:28.869Z",
+      "in_progress_since": "2026-12-03T09:01:45.498Z",
       "kind": "infra",
-      "last_claimed_by": "lead-015KvCAi",
+      "last_claimed_by": "claude",
       "module": "ENG",
       "notes": [
         {
@@ -22120,15 +22145,15 @@
           "ts": "2026-12-03T07:35:55.045Z"
         }
       ],
-      "passed_at": "2026-12-03T07:35:54.927Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-ENG-18",
       "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期",
-      "updated_at": "2026-12-03T07:35:55.045Z"
+      "updated_at": "2026-12-03T09:01:45.629Z"
     },
     "ENG-19": {
       "accept": "新规则有独立验收测试并全绿；ENG-17 锁定测试不改；文档 AGENTS-ON-GITHUB 3.16、claude-auto-routine、CLAUDE.md §4、CODEOWNERS 同步",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T07:43:45.783Z",
       "deps": [
         "ENG-18"
@@ -22138,9 +22163,9 @@
       ],
       "fps": [],
       "id": "ENG-19",
-      "in_progress_since": "2026-12-03T07:43:48.196Z",
+      "in_progress_since": "2026-12-03T09:01:46.288Z",
       "kind": "infra",
-      "last_claimed_by": "lead-015KvCAi",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -22148,11 +22173,11 @@
           "ts": "2026-12-03T08:00:04.601Z"
         }
       ],
-      "passed_at": "2026-12-03T08:00:10.274Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
-      "updated_at": "2026-12-03T08:00:10.274Z"
+      "updated_at": "2026-12-03T09:01:46.412Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -22180,6 +22205,40 @@
       "status": "passed",
       "title": "修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式",
       "updated_at": "2026-12-03T06:59:10.997Z"
+    },
+    "FIX-ENG-18": {
+      "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:01:45.357Z",
+      "deps": [
+        "XR-ENG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-ENG-18",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual）",
+      "updated_at": "2026-12-03T09:01:45.903Z"
+    },
+    "FIX-ENG-19": {
+      "accept": "见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:01:46.154Z",
+      "deps": [
+        "XR-ENG-19"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-ENG-19",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual）",
+      "updated_at": "2026-12-03T09:01:46.643Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,
@@ -26809,38 +26868,60 @@
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
     "XR-ENG-18": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T07:35:55.172Z",
       "deps": [
         "ENG-18"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000198"
+      ],
       "fps": [],
       "id": "XR-ENG-18",
+      "in_progress_since": "2026-12-03T08:55:16.630Z",
       "kind": "review",
+      "last_claimed_by": "claude-du7ewm",
       "module": "ENG",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：CHANGES_REQUESTED（中1 低4）；报告 docs/engineering/reviews/ENG-18-cross-review.md；ENG-18 退回阻塞，修复任务 FIX-ENG-18。",
+          "ts": "2026-12-03T09:01:46.031Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:01:45.903Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T07:35:55.172Z"
+      "updated_at": "2026-12-03T09:01:46.031Z"
     },
     "XR-ENG-19": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T08:00:04.820Z",
       "deps": [
         "ENG-19"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000199"
+      ],
       "fps": [],
       "id": "XR-ENG-19",
+      "in_progress_since": "2026-12-03T08:55:14.344Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：CHANGES_REQUESTED（高2 中2 低4）；报告 docs/engineering/reviews/ENG-19-cross-review.md；ENG-19 退回阻塞，修复任务 FIX-ENG-19；B-018 提醒所有者自合并前提暂不成立。",
+          "ts": "2026-12-03T09:01:46.759Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:01:46.643Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
-      "updated_at": "2026-12-03T08:00:10.274Z"
+      "updated_at": "2026-12-03T09:01:46.759Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
@@ -30406,6 +30487,38 @@
       "started_at": "2026-12-03T08:53:53.678Z",
       "suite": "xr-frz09-review",
       "task": "XR-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000198": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-18-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/ENG-18-tests.json >/dev/null && node --test tools/eng/tests/eng18-remote-claims.test.mjs\" --actor claude",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 19101,
+      "exit_code": 0,
+      "git_head": "98605989673e59c0cdd8f1ec0e937814ff5bb438",
+      "id": "TR-000198",
+      "log": "evidence/TR-000198.log",
+      "recorded_at": "2026-12-03T09:01:44.768Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:01:25.622Z",
+      "suite": "xr-eng18-review",
+      "task": "XR-ENG-18",
+      "worktree": "."
+    },
+    "TR-000199": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-19-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-eng19-tests.json >/dev/null && node --test tools/eng/tests/eng19-claimed-pr.test.mjs\" --actor claude",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 244,
+      "exit_code": 0,
+      "git_head": "98605989673e59c0cdd8f1ec0e937814ff5bb438",
+      "id": "TR-000199",
+      "log": "evidence/TR-000199.log",
+      "recorded_at": "2026-12-03T09:01:45.218Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:01:44.930Z",
+      "suite": "xr-eng19-review",
+      "task": "XR-ENG-19",
       "worktree": "."
     }
   }
