@@ -6619,7 +6619,7 @@
       }
     }
   },
-  "head": "b5c53964bbd37857660113db165a439ed87357d6b60a4526d4cd6dc655dc57ed",
+  "head": "83c65b7846edd068e9fb565e0090fb474437c94cf7bf1e1ce2bce9b3119aab85",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21437,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3773,
+  "seq": 3774,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22966,7 +22966,8 @@
       "updated_at": "2026-12-03T07:38:46.093Z"
     },
     "FIX-M-I6-CI-B": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm-r",
       "created_at": "2026-12-03T07:22:08.914Z",
       "deps": [
         "FIX-M-I6-CI"
@@ -22974,12 +22975,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6-CI-B",
+      "in_progress_since": "2026-12-03T12:52:19.674Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、|| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对",
-      "updated_at": "2026-12-03T07:38:23.937Z"
+      "updated_at": "2026-12-03T12:52:19.674Z"
     },
     "FIX-M-I6-DNS": {
       "attempts": 1,
