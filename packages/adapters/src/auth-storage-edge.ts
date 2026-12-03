@@ -3,7 +3,17 @@
 
 import { randomBytes, randomInt, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
-import { assertSafeStoragePath, assertValidTenantId, createTenantOrgTracker, hmacSha256Hex, sha256Hex, timingSafeHexEqual } from './guards.ts'
+import {
+  type AdapterClock,
+  assertSafeStoragePath,
+  assertValidTenantId,
+  buildTenantExport,
+  createTenantOrgTracker,
+  hmacSha256Hex,
+  noRetentionPurge,
+  sha256Hex,
+  timingSafeHexEqual,
+} from './guards.ts'
 import type { AppProfile, AuthAdapter, CustomDomainAdapter, EdgeKvAdapter, EdgeRoutePointer, ObjectStorageAdapter, StoredObjectMeta } from './types.ts'
 
 // ---------------------------------------------------------------- 1. AuthAdapter (Logto builtin)
@@ -29,7 +39,7 @@ interface StoredSession {
   readonly expiresAtMs: number
 }
 
-export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { readonly replaceGuide: string } {
+export function createBuiltinAuthAdapter(profile: AppProfile, opts?: { now?: AdapterClock }): AuthAdapter & { readonly replaceGuide: string } {
   const orgs = createTenantOrgTracker('logto')
   // Map 保持插入顺序：队首永远是最早签发的；有效期固定，所以过期也按队首顺序出现
   const otpChallenges = new Map<string, OtpChallenge>()
@@ -67,6 +77,22 @@ export function createBuiltinAuthAdapter(profile: AppProfile): AuthAdapter & { r
         deletedCount: revoked + orgRemoved,
         proofId: `proof-logto-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan, opts?.now)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const sess of sessions.values()) {
+        if (sess.tenantId === tenantId)
+          records.push({ kind: 'session', sessionId: sess.sessionId, tenantId, userId: sess.userId, expiresAtMs: sess.expiresAtMs })
+      }
+      return buildTenantExport('logto', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {
@@ -222,6 +248,21 @@ export function createBuiltinStorageAdapter(hmacKeyMaterial: string): ObjectStor
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [key, entry] of objects.entries()) {
+        if (entry.meta.tenantId === tenantId) records.push({ kind: 'object', storageKey: key, ...entry.meta, body: entry.body })
+      }
+      return buildTenantExport('cloudflare-r2', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
@@ -360,6 +401,21 @@ export function createBuiltinEdgeKvAdapter(): EdgeKvAdapter & { readonly replace
       }
     },
 
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [host, pointer] of routes.entries()) {
+        if (pointer.tenantId === tenantId) records.push({ kind: 'route', host, ...pointer })
+      }
+      return buildTenantExport('cloudflare-kv', records)
+    },
+
     async hasAnyTenantData(rawTenantId: string) {
       const tenantId = assertValidTenantId(rawTenantId)
       if (orgs.hasOrg(tenantId)) {
@@ -490,6 +546,21 @@ export function createSandboxCustomDomainAdapter(): CustomDomainAdapter & { read
         deletedCount,
         proofId: `proof-domains-${tenantId}-${sha256Hex(tenantId).slice(0, 8)}`,
       }
+    },
+
+    async purgeExpiredTenantData(rawTenantId: string, olderThan: Date) {
+      return noRetentionPurge(this.systemCode, rawTenantId, olderThan)
+    },
+
+    async exportTenantData(rawTenantId: string) {
+      const tenantId = assertValidTenantId(rawTenantId)
+      const records: unknown[] = []
+      const org = orgs.orgRecord(tenantId)
+      if (org) records.push({ kind: 'org', tenantId, externalOrgId: org.externalOrgId })
+      for (const [key, req] of requests.entries()) {
+        if (req.tenantId === tenantId) records.push({ kind: 'hostname_request', requestKey: key, ...req })
+      }
+      return buildTenantExport('cloudflare-domains', records)
     },
 
     async hasAnyTenantData(rawTenantId: string) {

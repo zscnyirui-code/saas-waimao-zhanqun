@@ -5,7 +5,7 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 const config: NextConfig = {
   // 工作区里的包直接导出 TypeScript 源码，由这里转译
-  transpilePackages: ['@platform/adapters', '@platform/core', '@platform/db', '@platform/i18n', '@platform/sitespec', '@platform/renderer', '@platform/guards', '@platform/site-engine', '@platform/industry-packs'],
+  transpilePackages: ['@platform/adapters', '@platform/core', '@platform/db', '@platform/i18n', '@platform/migration-auditor', '@platform/sitespec', '@platform/renderer', '@platform/guards', '@platform/site-engine', '@platform/industry-packs'],
   // 数据库驱动只在服务端用，不打进包里
   serverExternalPackages: ['pg', '@electric-sql/pglite', '@electric-sql/pglite-pgvector'],
   poweredByHeader: false,

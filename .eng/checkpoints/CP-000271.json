@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "C3-PUCK"
+    "XR-FIX-M-I6"
   ],
   "env": {
     "arch": "arm64",
@@ -49,8 +49,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "9bb84d7b9e8f7cb5ba5ed568fa6e56e171e2d4a0",
-    "branch": "claude/project-thread-du7ewm",
+    "base_head": "041f26fca02bf7cfe26424e66e9c77f0a317ec2a",
+    "branch": "claude/project-thread-0zpn2c",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -65,7 +65,23 @@
         "status": "M"
       },
       {
-        "path": ".eng/evidence/TR-000204.log",
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000207.log",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-M-I6-cross-review.md",
         "status": "??"
       }
     ],
@@ -79,15 +95,25 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm",
-        "head": "9bb84d7b9e8f7cb5ba5ed568fa6e56e171e2d4a0",
+        "branch": "claude/project-thread-0zpn2c",
+        "head": "041f26fca02bf7cfe26424e66e9c77f0a317ec2a",
         "path": "/workspace/saas-waimao-zhanqun"
+      },
+      {
+        "branch": "wip/fix-m-j5-e",
+        "head": "1395f08025f25a8ab6f1cc2124b037d455e93212",
+        "path": "/tmp/claude-0/wt-j5e"
+      },
+      {
+        "branch": "wip/fix-m-j5-f",
+        "head": "e17d7ea453b143a0528cd82a5aaf1cb65eb33a30",
+        "path": "/tmp/claude-0/wt-j5f"
       }
     ],
     "write_error": null
   },
   "id": "CP-000271",
-  "note": "C3-PUCK 通过：编辑器接入 Puck 第一刀；登记 XR-C3-PUCK、C3-PUCK-B",
+  "note": "XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -103,19 +129,19 @@
       "FIX-M-J5-F",
       "XR-ENG-05",
       "C1-BLK2",
-      "C3-PUCK-B",
+      "C3-PUCK",
       "FIX-ENG-18",
       "FIX-IMG-CVE",
-      "FU-M-J4-BOOT"
+      "FIX-M-I6-E"
     ]
   },
-  "saved_at": "2026-12-03T10:05:13.775Z",
+  "saved_at": "2026-12-03T09:50:58.102Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "adac0c757092d5527f1113c81a5074142ac5caa78b95aeec27ef5911f568dd35",
+  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+  "sha256": "da3a7f7696c49dae8dcdd72436a1378094f353f5ff2e63dcf1b8c3b8de86251b",
   "task": null,
   "tasks": {
     "blocked": [
@@ -148,6 +174,11 @@
         "claimed_by": null,
         "id": "FIX-FRZ-07",
         "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6",
+        "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）"
       },
       {
         "claimed_by": null,
@@ -186,14 +217,19 @@
       }
     ],
     "counts": {
-      "blocked": 13,
+      "blocked": 14,
       "completed": 78,
-      "in_progress": 1,
-      "passed": 15,
-      "pending": 63,
-      "ready": 26
+      "in_progress": 2,
+      "passed": 17,
+      "pending": 62,
+      "ready": 27
     },
     "in_progress": [
+      {
+        "claimed_by": "claude-0zpn2c-v",
+        "id": "FIX-M-J5-E",
+        "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）"
+      },
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
@@ -208,10 +244,10 @@
       "FIX-M-J5-F",
       "XR-ENG-05",
       "C1-BLK2",
-      "C3-PUCK-B",
+      "C3-PUCK",
       "FIX-ENG-18",
       "FIX-IMG-CVE",
-      "FU-M-J4-BOOT"
+      "FIX-M-I6-E"
     ]
   },
   "tests": {
@@ -243,10 +279,28 @@
     ],
     "last": [
       {
+        "id": "TR-000207",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-review",
+        "task": "XR-FIX-M-I6"
+      },
+      {
+        "id": "TR-000206",
+        "result": "pass",
+        "suite": "fu-m-j4-boot",
+        "task": "FU-M-J4-BOOT"
+      },
+      {
+        "id": "TR-000205",
+        "result": "pass",
+        "suite": "fix-m-j5-d-retention",
+        "task": "FIX-M-J5-D"
+      },
+      {
         "id": "TR-000204",
         "result": "pass",
-        "suite": "c3-puck",
-        "task": "C3-PUCK"
+        "suite": "fix-m-j5-b-export",
+        "task": "FIX-M-J5-B"
       },
       {
         "id": "TR-000203",
@@ -283,24 +337,6 @@
         "result": "pass",
         "suite": "xr-frz09-review",
         "task": "XR-FRZ-09"
-      },
-      {
-        "id": "TR-000197",
-        "result": "pass",
-        "suite": "xr-fix-m-j5-review",
-        "task": "XR-FIX-M-J5"
-      },
-      {
-        "id": "TR-000196",
-        "result": "pass",
-        "suite": "xr-fix-frz06-review",
-        "task": "XR-FIX-FRZ-06"
-      },
-      {
-        "id": "TR-000195",
-        "result": "pass",
-        "suite": "xr-review",
-        "task": "XR-ENG-17"
       }
     ]
   },

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T02:18:46.302Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fu-m-j4-boot.test.ts",
+      "sha256": "d614f06133deee1aa6030c26da15ec90e3405c3aca84251ee44976a18f84f2f6"
+    },
+    {
+      "path": "apps/www/tests/fu-m-j4-boot.test.ts",
+      "sha256": "1229a41e93061e50fdf9b63aee290a4bb0d3e2be5b99167cd95fffdb7809885e"
+    },
+    {
+      "path": "apps/ops/tests/fu-m-j4-boot.test.ts",
+      "sha256": "d91355467d9dbc23db0099c82ec6e754d4468646875c5b3f161d5a44cf9e6269"
+    }
+  ]
+}
