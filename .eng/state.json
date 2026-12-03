@@ -6292,7 +6292,7 @@
       }
     }
   },
-  "head": "0ae5c344b1b749e905238ccca0d37dc3516cd052c4d35f24dba9bf44d233cb3c",
+  "head": "fda32b0093d4071300f80b960a6b91381540a72474fc7c1eafbbbf26fda570eb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21110,7 +21110,7 @@
     }
   },
   "schema": 1,
-  "seq": 3547,
+  "seq": 3548,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -26795,6 +26795,8 @@
     },
     "XR-FIX-M-J5": {
       "attempts": 1,
+      "checkpoint": "CP-000260",
+      "completed_at": "2026-12-03T08:34:07.666Z",
       "created_at": "2026-12-03T02:08:51.388Z",
       "deps": [
         "FIX-M-J5"
@@ -26816,9 +26818,9 @@
       ],
       "passed_at": "2026-12-03T08:34:01.011Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T08:34:01.164Z"
+      "updated_at": "2026-12-03T08:34:07.666Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
