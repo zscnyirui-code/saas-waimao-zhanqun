@@ -80,10 +80,9 @@ export interface TenantPurgeReport {
 }
 
 /** J5-09 保留期限（共用规范 §5.5）：按受管系统 db key；null 表示该系统没有到期清理的带时间业务记录 */
-export const J5_RETENTION_POLICY: Readonly<Record<
-  string,
-  { readonly months: number; readonly dataClass: string } | { readonly days: number; readonly dataClass: string } | null
->> = Object.freeze({
+export const J5_RETENTION_POLICY: Readonly<
+  Record<string, { readonly months: number; readonly dataClass: string } | { readonly days: number; readonly dataClass: string } | null>
+> = Object.freeze({
   chatwoot: { days: 90, dataClass: '聊天记录' },
   hyperswitch: null,
   lago: null,
@@ -492,6 +491,9 @@ async function assertCanProvisionOrResume(tx: Tx, tenantId: string, action: 'PRO
   if (await hasActiveSuspend(tx, tenantId)) {
     throw new AppError('invalid_state', `租户 ${tenantId} 有进行中的停用，暂不允许${action === 'PROVISION' ? '开户' : '恢复'}`)
   }
+  if (action === 'RESUME' && !(await hasLifecycleHistory(tx, tenantId))) {
+    throw new AppError('invalid_state', `租户 ${tenantId} 从未开户也未停用，没有可恢复的外部对象，请先开户`)
+  }
   if (action === 'RESUME' && (await suspendAppearedAfterRequestStart(tx, tenantId, 'RESUME', requestId))) {
     throw new AppError('invalid_state', `租户 ${tenantId} 在本恢复请求之后又被停用，旧恢复请求不得撤销较新的停用，请用新请求恢复`)
   }
@@ -574,6 +576,88 @@ async function beginStep(
 
 async function failStep(tx: Tx, runId: string, errMsg: string): Promise<void> {
   await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, errMsg])
+}
+
+// 僵尸步骤落地后补停失败：留一条独立的 SUSPEND 补停步骤（新 request_id，FAILED），同号停用重放时据此对该系统重新调用 suspendTenant。
+// 成功的步骤不可改（触发器），所以不改写原 SUSPEND 步骤，而是另记一条可重试的步骤
+async function recordBackfillSuspendFailure(
+  tx: Tx,
+  p: { tenantId: string; system: string; sourceRunId: string; requestedBy?: string | null; errMsg: string },
+): Promise<void> {
+  await lockTenantLifecycle(tx, p.tenantId)
+  const ins = await tx.query<{ id: string }>(
+    `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason)
+     VALUES ($1, gen_random_uuid(), 'SUSPEND', $2, $3, $4, $5)
+     RETURNING id`,
+    [p.tenantId, p.system, `suspend-backfill:${p.tenantId}:${p.system}:${p.sourceRunId}`, p.requestedBy ?? null, '僵尸步骤落地后补停'],
+  )
+  const runId = ins.rows[0]?.id ?? ''
+  await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [runId])
+  await failStep(tx, runId, `补停失败：${p.errMsg}`)
+}
+
+// 把该系统上待补停的步骤置 RUNNING 并返回 id；没有待补停步骤返回 null；他人租约内正在补停返回 'busy'。
+// 待补停 = 补停步骤未成功，且之后没有成功的 RESUME 盖过它
+async function claimBackfillSuspend(tx: Tx, tenantId: string, system: string): Promise<string | null | 'busy'> {
+  await lockTenantLifecycle(tx, tenantId)
+  const res = await tx.query<{ id: string; status: ProvisionStepStatus; lease_active: boolean }>(
+    `SELECT b.id, b.status,
+            (b.status = 'RUNNING' AND b.started_at > now() - make_interval(mins => ${PROVISION_LEASE_MINUTES})) AS lease_active
+       FROM provision_run b
+      WHERE b.tenant_id = $1 AND b.system = $2 AND b.action = 'SUSPEND' AND b.status <> 'SUCCEEDED'
+        AND b.idempotency_key LIKE 'suspend-backfill:%'
+        AND NOT EXISTS (SELECT 1 FROM provision_run r
+                         WHERE r.tenant_id = b.tenant_id AND r.system = b.system AND r.action = 'RESUME'
+                           AND r.status = 'SUCCEEDED' AND r.created_at > b.created_at)
+      ORDER BY b.created_at ASC LIMIT 1`,
+    [tenantId, system],
+  )
+  const row = res.rows[0]
+  if (!row) return null
+  if (row.lease_active) return 'busy'
+  if (row.status === 'RUNNING') await failStep(tx, row.id, '租约过期')
+  await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [row.id])
+  return row.id
+}
+
+// 本请求（租户+SUSPEND+requestId）的步骤之后，是否已有成功的 RESUME：有则旧停用请求作废（与 R2-1 对称）
+async function resumeSucceededAfterSuspendRequest(tx: Tx, tenantId: string, requestId: string): Promise<boolean> {
+  const res = await tx.query<{ one: number }>(
+    `SELECT 1 AS one FROM provision_run s
+       JOIN provision_run r ON r.tenant_id = s.tenant_id AND r.action = 'RESUME' AND r.status = 'SUCCEEDED' AND r.created_at > s.created_at
+      WHERE s.tenant_id = $1 AND s.action = 'SUSPEND' AND s.request_id = $2
+      LIMIT 1`,
+    [tenantId, requestId],
+  )
+  return res.rows.length > 0
+}
+
+// 租户有过开户或停用的成功步骤，或有未删除的映射：才有“恢复”可言（L2：从未开户的租户直接 RESUME 不得在外部建对象）
+async function hasLifecycleHistory(tx: Tx, tenantId: string): Promise<boolean> {
+  const res = await tx.query<{ one: number }>(
+    `SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action IN ('PROVISION', 'SUSPEND') AND status = 'SUCCEEDED'
+     UNION ALL
+     SELECT 1 FROM ext_tenant_map WHERE tenant_id = $1 AND status <> 'DELETED'
+     LIMIT 1`,
+    [tenantId],
+  )
+  return res.rows.length > 0
+}
+
+// 重放停用时对已成功的系统重新补停：有待补停步骤就重新调用 suspendTenant，成功则收口，失败则保持待补停并返回 false
+async function retryBackfillSuspend(db: Db, sysCtx: SystemCtx, tenantId: string, system: string, adapter: TenantDataLifecycle): Promise<boolean> {
+  const claimed = await db.asSystem(sysCtx, (tx) => claimBackfillSuspend(tx, tenantId, system))
+  if (claimed === null) return true
+  if (claimed === 'busy') return false
+  try {
+    await adapter.suspendTenant(tenantId)
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    await db.asSystem(sysCtx, (tx) => failStep(tx, claimed, `补停失败：${msg}`))
+    return false
+  }
+  await db.asSystem(sysCtx, (tx) => tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', last_error = NULL WHERE id = $1`, [claimed]))
+  return true
 }
 
 // 成功审计每个请求只写一次（重放不重复写）
@@ -965,8 +1049,18 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             // 外部已被这次迟到的开户重新写入：对该系统补停，然后中止后续系统，不报完成
             try {
               await adapter.suspendTenant(input.tenantId)
-            } catch {
-              // 补停失败不掩盖主错误；停用请求重放或对账可再补
+            } catch (err) {
+              // 补停失败：留一条可重试的补停步骤，同号停用重放会对该系统重新调用 suspendTenant
+              const msg = err instanceof Error ? err.message : String(err)
+              await db.asSystem(scopedSysCtx, (tx) =>
+                recordBackfillSuspendFailure(tx, {
+                  tenantId: input.tenantId,
+                  system: sysKey,
+                  sourceRunId: begin.runId,
+                  requestedBy: input.requestedBy,
+                  errMsg: msg,
+                }),
+              )
             }
             steps.push({ system: sysKey, status: 'FAILED', attempts: begin.attempts, error: '开户步骤发起后租户已被停用，结果作废' })
             break
@@ -1017,6 +1111,9 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         else {
           // 停用：已删除/删除进行中拒绝（N5）；与同租户进行中的开户/恢复互斥（N2），被拒时不建步骤、不调外部
           await assertNoDeleteInProgress(tx, input.tenantId)
+          if (await resumeSucceededAfterSuspendRequest(tx, input.tenantId, input.requestId)) {
+            throw new AppError('invalid_state', `停用请求 ${input.requestId} 之后租户已成功恢复，旧停用请求不得重放，请用新请求停用`)
+          }
           if (await hasActiveProvisionOrResume(tx, input.tenantId)) {
             throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的开户或恢复，暂不允许停用`)
           }
@@ -1096,6 +1193,14 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             })
           }))
         if (begin.done) {
+          if (input.action === 'SUSPEND') {
+            // 该系统有僵尸落地后补停失败的记录：重放时重新补停，成功才算该系统已停用
+            const retried = await retryBackfillSuspend(db, scopedSysCtx, input.tenantId, system, descriptor.selectAdapter(suite))
+            if (!retried) {
+              failedSystems.push(system)
+              continue
+            }
+          }
           updatedSystems.push(system)
           continue
         }
@@ -1134,8 +1239,12 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
           if (superseded) {
             try {
               await adapter.suspendTenant(input.tenantId)
-            } catch {
-              // 补停失败不掩盖主错误
+            } catch (err) {
+              // 补停失败：留一条可重试的补停步骤，同号停用重放会对该系统重新调用 suspendTenant
+              const msg = err instanceof Error ? err.message : String(err)
+              await db.asSystem(scopedSysCtx, (tx) =>
+                recordBackfillSuspendFailure(tx, { tenantId: input.tenantId, system, sourceRunId: begin.runId, requestedBy: input.requestedBy, errMsg: msg }),
+              )
             }
             failedSystems.push(system)
             break
