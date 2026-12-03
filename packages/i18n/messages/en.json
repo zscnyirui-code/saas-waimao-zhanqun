@@ -613,6 +613,7 @@
     "prev": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {pages}",
-    "today": "Today"
+    "today": "Today",
+    "contactCreateFailed": "The company was created, but the primary contact was not saved: {reason} You can add it again under Contacts."
   }
 }

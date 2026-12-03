@@ -613,6 +613,7 @@
     "prev": "上一页",
     "next": "下一页",
     "pageOf": "第 {page} 页，共 {pages} 页",
-    "today": "今天"
+    "today": "今天",
+    "contactCreateFailed": "公司已建好，但主要联系人没有保存：{reason} 可以在右侧“联系人”里重新添加。"
   }
 }

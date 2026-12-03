@@ -84,9 +84,10 @@ function dealVisible(scope: Scope, p: P, alias = 'd'): string {
   if (!scope.own) return 'true'
   const me = p.add(scope.member.userId)
   const mid = p.add(scope.member.membershipId)
+  // 有公司按公司判断（预审 C2：公司不可见时不能经联系人绕进来），没有公司才看联系人
   return `(${alias}.owner_membership_id = ${mid}
     OR (${alias}.company_id IS NOT NULL AND EXISTS (SELECT 1 FROM company co3 WHERE co3.tenant_id = ${alias}.tenant_id AND co3.id = ${alias}.company_id AND ${companyVisibleInline('co3', me, mid)}))
-    OR (${alias}.contact_id IS NOT NULL AND EXISTS (SELECT 1 FROM contact ct3 WHERE ct3.tenant_id = ${alias}.tenant_id AND ct3.id = ${alias}.contact_id AND ${contactVisibleInline('ct3', me, mid)})))`
+    OR (${alias}.company_id IS NULL AND ${alias}.contact_id IS NOT NULL AND EXISTS (SELECT 1 FROM contact ct3 WHERE ct3.tenant_id = ${alias}.tenant_id AND ct3.id = ${alias}.contact_id AND ${contactVisibleInline('ct3', me, mid)})))`
 }
 
 function contactVisibleInline(alias: string, me: string, mid: string): string {
@@ -291,7 +292,7 @@ export async function listCompanies(
       if (q) {
         const like = p.add(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`)
         conds.push(
-          `(b.name ILIKE ${like} OR EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = ${p.add(session.tenantId)} AND c.company_id = b.id AND (c.name ILIKE ${like} OR c.email ILIKE ${like})))`,
+          `(b.name ILIKE ${like} OR EXISTS (SELECT 1 FROM contact c WHERE c.tenant_id = ${p.add(session.tenantId)} AND c.company_id = b.id AND (c.name ILIKE ${like}${scope.redact ? '' : ` OR c.email ILIKE ${like}`})))`,
         )
       }
       return { cte, filterSql: conds.length ? conds.join(' AND ') : 'true' }
@@ -713,6 +714,12 @@ export async function createDeal(db: Db, session: AdminSessionLike, input: DealI
     const scope = await scopeOf(tx, session, 'write')
     if (companyId && !(await visibleCompany(tx, session, scope, companyId))) throw new AppError('invalid_input', 'company not found')
     if (contactId && !(await visibleContact(tx, session, scope, contactId))) throw new AppError('invalid_input', 'contact not found')
+    if (companyId && contactId) {
+      // 预审 C2：联系人属于别的公司时不让挂，免得商机经联系人绕开公司的可见性
+      const cc = await tx.query<{ company_id: string | null }>(`SELECT company_id FROM contact WHERE tenant_id = $1 AND id = $2`, [session.tenantId, contactId])
+      const cid = cc.rows[0]?.company_id ?? null
+      if (cid !== null && cid !== companyId) throw new AppError('invalid_input', 'contact belongs to another company')
+    }
     const owner = ownerUserId ? await membershipOf(tx, session.tenantId, ownerUserId) : scope.member.membershipId
     const r = await tx.query<{ id: string }>(
       `INSERT INTO deal (tenant_id, title, stage, amount_minor, currency, next_follow_up_on, company_id, contact_id, owner_membership_id, created_by)

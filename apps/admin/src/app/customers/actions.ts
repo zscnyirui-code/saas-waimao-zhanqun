@@ -42,15 +42,22 @@ export async function createCustomerAction(_prev: FormState, fd: FormData): Prom
       country: opt(fd, 'country')?.toUpperCase() ?? null,
       tags: tagsOf(fd),
     })
-    if (opt(fd, 'contactName') || opt(fd, 'contactEmail') || opt(fd, 'contactPhone')) {
-      await createContact(db, session, { companyId: id, name: opt(fd, 'contactName'), email: opt(fd, 'contactEmail'), phone: opt(fd, 'contactPhone') })
-    }
   } catch (e) {
     if (e instanceof AppError) return { error: e.code, at: Date.now() }
     throw e
   }
+  // 公司已建好：联系人失败时也进详情页并提示，免得重试再建一家重复公司（预审 P3）
+  let contactError: string | null = null
+  if (opt(fd, 'contactName') || opt(fd, 'contactEmail') || opt(fd, 'contactPhone')) {
+    try {
+      await createContact(await getDb(), session, { companyId: id, name: opt(fd, 'contactName'), email: opt(fd, 'contactEmail'), phone: opt(fd, 'contactPhone') })
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e
+      contactError = e.code
+    }
+  }
   revalidatePath('/customers')
-  redirect(`/customers/${id}`)
+  redirect(contactError ? `/customers/${id}?contact_error=${contactError}` : `/customers/${id}`)
 }
 
 export async function updateCompanyAction(_prev: FormState, fd: FormData): Promise<FormState> {

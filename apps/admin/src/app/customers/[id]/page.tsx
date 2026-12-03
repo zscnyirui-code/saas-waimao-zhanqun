@@ -33,11 +33,19 @@ function Stat({ label, value, icon }: { label: string; value: ReactNode; icon: R
   )
 }
 
-export default async function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CustomerDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const { id } = await params
+  const contactError = (await searchParams).contact_error
   if (!UUID_RE.test(id)) notFound()
   const session = await requireSession()
   const t = await getTranslations('customers')
+  const tAll = await getTranslations()
   const f = await getFormatter()
   const locale = await getLocale()
   const res = await load(async (db) => {
@@ -77,6 +85,11 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
         </div>
       </div>
 
+      {typeof contactError === 'string' ? (
+        <p role="alert" className="mt-3 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-sm text-warn">
+          {t('contactCreateFailed', { reason: tAll(`errors.${['conflict', 'invalid_input', 'forbidden'].includes(contactError) ? contactError : 'internal'}` as 'errors.internal') })}
+        </p>
+      ) : null}
       <ul className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
         <Stat label={t('statWon')} value={money} icon={<Wallet size={16} />} />
         <Stat label={t('statInquiries')} value={c.stats.inquiryCount} icon={<Inbox size={16} />} />
