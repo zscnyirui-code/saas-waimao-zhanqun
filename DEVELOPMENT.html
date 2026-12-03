@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：落实所有者三项裁定——收款成功回调必须带金额（FIX-FRZ-06-AMT）、Webhook 默认 DNS 复核（FIX-M-I6-DNS）、供应链扫描进 CI（FIX-M-I6-CI）</h3>
+      <p><strong>为什么：</strong>所有者 2026-12-03 裁定：SUCCEEDED 回调缺金额或不符一律拒收；CRM 出站 Webhook 未注入解析器时默认经 8.8.8.8 复核；依赖、镜像与静态分析扫描接入 CI（批准改 <code>.github/</code> 与解锁相关旧测试）。</p>
+      <p><strong>做了什么：</strong>收款：适配器、服务层、对账、回调入口与编排包装层都要求成功回调带整数金额与币种并与收款单一致，校验在任何写入前；三轮安全审查后又修了手续费超额先写状态、入口验签与适配器不等价（新增 <code>verifyWebhookSignature</code>，签名拒奇数长度）、包装层按服务层结果推进会话。Webhook：新增 <code>createDefaultWebhookHostResolver</code>，解析失败、为空或含非公网地址一律拒投并留审计，发送器拿到的 pinnedIps 恒非空。CI：agents-ci 改跑 <code>pnpm accept --with-audit</code> 并加 Semgrep（排除两条已核实误报规则），新增 <code>supply-chain.yml</code> 用 Trivy 扫自托管镜像；合规审计改为核对闸门真实接线（启发式）；顺带修 Semgrep 查出的字段加密 GCM 截短认证标签问题。所有锁定测试的改动都由独立测试作者完成。</p>
+      <p><strong>证据：</strong>TR-000180..186，<code>pnpm accept</code> 82/82。<strong>未验证</strong>：只在 PGlite 与沙盒适配器上验证，未在真库验证，没有真实支付集成；默认 DNS 解析未真实访问 8.8.8.8；Semgrep 与 Trivy 以 CI 实跑为准。Trivy 首跑报出多数上游镜像带可修复严重级漏洞，升级走 FIX-IMG-CVE；余项走 FIX-FRZ-06-AMT-B、FIX-M-I6-DNS-B、FIX-M-I6-CI-B。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-16 测试服务器自动部署核对通过，登记 XR-ENG-16</h3>
       <p><strong>为什么：</strong>所有者已配好部署密钥并运行 deploy-init，合并到 main 自动部署已连续成功，原先的后台 /api/health 503 已随 FRZ-09 骨架改用 app_auth 探库而消失。</p>
       <p><strong>做了什么：</strong>新增 <code>infra/deploy/check-deploy-run.mjs</code>，经 <code>gh api</code> 读 main 最近一次 deploy 运行与日志，核对运行结论、服务器后台健康 JSON（ok:true、db:ok）与不带密码经 nginx 的 401，只输出关键行并遮掉 IP。ENG-16 标为已通过，登记 <code>XR-ENG-16</code> 由 codex 或 gemini 审。</p>

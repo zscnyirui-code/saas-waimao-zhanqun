@@ -3422,13 +3422,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000255": {
+      "commit_requested": true,
+      "id": "CP-000255",
+      "note": "所有者三项裁定：FIX-FRZ-06-AMT、FIX-M-I6-DNS、FIX-M-I6-CI 通过，登记 XR 与余项",
+      "saved_at": "2026-12-03T07:38:46.434Z",
+      "seq": 3509,
+      "sha256": "f16fd570f83811ce9da2b71c3662a469bb7561427480cac31788e213c9cd68c0",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 254,
-    "TR": 179
+    "CP": 255,
+    "TR": 186
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6207,7 +6219,7 @@
       }
     }
   },
-  "head": "a6deb13d2e305c7f35163ad968638a0c8749e3d371706b87c5e191086b49aa30",
+  "head": "8c27c82ee06beadf824475f2bfcb366de460f497d74136576444736bf51af136",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21025,7 +21037,7 @@
     }
   },
   "schema": 1,
-  "seq": 3487,
+  "seq": 3509,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21927,27 +21939,39 @@
     },
     "FIX-FRZ-06-AMT": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T06:52:16.722Z",
       "deps": [
         "FIX-FRZ-06"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000180",
+        "TR-000181",
+        "TR-000182",
+        "TR-000183",
+        "TR-000186"
+      ],
       "fps": [],
       "id": "FIX-FRZ-06-AMT",
       "in_progress_since": "2026-12-03T06:52:16.976Z",
       "kind": "fix",
+      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
           "text": "测试作者提出超出本次裁定的一点：回调 status 报 FAILED、reportedStatus 报 SUCCEEDED 且带正确金额时，适配器与账本状态可能对不上，建议另立任务。",
           "ts": "2026-12-03T06:59:42.347Z"
+        },
+        {
+          "actor": "claude",
+          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000180..186，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
+          "ts": "2026-12-03T07:38:45.807Z"
         }
       ],
+      "passed_at": "2026-12-03T07:38:23.320Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言",
-      "updated_at": "2026-12-03T06:59:42.347Z"
+      "updated_at": "2026-12-03T07:38:45.807Z"
     },
     "FIX-FRZ-06-AMT-B": {
       "attempts": 0,
@@ -21969,12 +21993,17 @@
           "actor": "claude",
           "text": "第二轮复审低级/既有余项：W3 包装层服务层入账后推进适配器抛错（卡号扫描）致永久不一致；G4 status=SUCCEEDED 且 reportedStatus=FAILED；W4 FAILED 事件服务层不校验金额；适配器签名奇数长度可延展（guards.ts:181）；DISPUTED→SUCCEEDED 已记账单审计 metadata 手续费与流水不符",
           "ts": "2026-12-03T07:24:35.620Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第三轮复审低危：P-1 status=FAILED+reportedStatus=DISPUTED 签名报文致争议与拒付率冻结、终态不一致；P-2 包装层会话非 PENDING 时静默跳过同步无告警；P-3 同步事件 id sync-<eventId> 可与 PSP 事件撞去重键，应校验 synced.requestId 或独立命名空间；银行转账核销后托管结账会话仍 PENDING 可重复付款",
+          "ts": "2026-12-03T07:35:18.398Z"
         }
       ],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
-      "updated_at": "2026-12-03T07:24:35.620Z"
+      "updated_at": "2026-12-03T07:38:23.320Z"
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
@@ -21991,6 +22020,22 @@
       "status": "blocked",
       "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试",
       "updated_at": "2026-12-03T06:56:38.491Z"
+    },
+    "FIX-IMG-CVE": {
+      "attempts": 0,
+      "created_at": "2026-12-03T07:36:34.807Z",
+      "deps": [
+        "FIX-M-I6-CI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-IMG-CVE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证）",
+      "updated_at": "2026-12-03T07:38:23.937Z"
     },
     "FIX-M-I6": {
       "attempts": 1,
@@ -22099,21 +22144,30 @@
     },
     "FIX-M-I6-CI": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T02:22:46.694Z",
       "deps": [
         "FIX-M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000185"
+      ],
       "fps": [],
       "id": "FIX-M-I6-CI",
       "in_progress_since": "2026-12-03T07:12:56.252Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000180..186，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
+          "ts": "2026-12-03T07:38:46.093Z"
+        }
+      ],
+      "passed_at": "2026-12-03T07:38:23.937Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR",
-      "updated_at": "2026-12-03T07:12:56.252Z"
+      "updated_at": "2026-12-03T07:38:46.093Z"
     },
     "FIX-M-I6-CI-B": {
       "attempts": 0,
@@ -22127,27 +22181,36 @@
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、|| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对",
-      "updated_at": "2026-12-03T07:22:08.914Z"
+      "updated_at": "2026-12-03T07:38:23.937Z"
     },
     "FIX-M-I6-DNS": {
       "attempts": 1,
-      "claimed_by": "residential-agent",
       "created_at": "2026-12-03T06:52:16.852Z",
       "deps": [
         "FIX-M-I6"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000184"
+      ],
       "fps": [],
       "id": "FIX-M-I6-DNS",
       "in_progress_since": "2026-12-03T07:10:56.887Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "residential-agent",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000180..186，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
+          "ts": "2026-12-03T07:38:45.958Z"
+        }
+      ],
+      "passed_at": "2026-12-03T07:38:23.659Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "CRM 出站 Webhook 未注入解析器时默认经 8.8.8.8 做 DNS 解析复核、解析失败或空即拒（所有者 2026-12-03 裁定并批准解锁 pkg32-a6-d2-d3-d4 测试注入解析器后重锁）",
-      "updated_at": "2026-12-03T07:10:56.887Z"
+      "updated_at": "2026-12-03T07:38:45.958Z"
     },
     "FIX-M-I6-DNS-B": {
       "attempts": 0,
@@ -22161,9 +22224,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P3",
-      "status": "pending",
+      "status": "ready",
       "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
-      "updated_at": "2026-12-03T07:16:30.718Z"
+      "updated_at": "2026-12-03T07:38:23.659Z"
     },
     "FIX-M-J3": {
       "attempts": 1,
@@ -26407,6 +26470,22 @@
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T00:04:27.851Z"
     },
+    "XR-FIX-FRZ-06-AMT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T07:38:41.161Z",
+      "deps": [
+        "FIX-FRZ-06-AMT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-06-AMT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
+      "updated_at": "2026-12-03T07:38:41.161Z"
+    },
     "XR-FIX-M-I6": {
       "attempts": 0,
       "created_at": "2026-12-03T03:23:24.670Z",
@@ -26438,6 +26517,38 @@
       "status": "ready",
       "title": "交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T04:44:33.787Z"
+    },
+    "XR-FIX-M-I6-CI": {
+      "attempts": 0,
+      "created_at": "2026-12-03T07:38:41.484Z",
+      "deps": [
+        "FIX-M-I6-CI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-CI",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-CI（实现方 claude），由 codex 或 gemini 审",
+      "updated_at": "2026-12-03T07:38:41.484Z"
+    },
+    "XR-FIX-M-I6-DNS": {
+      "attempts": 0,
+      "created_at": "2026-12-03T07:38:41.327Z",
+      "deps": [
+        "FIX-M-I6-DNS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-DNS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审",
+      "updated_at": "2026-12-03T07:38:41.327Z"
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
@@ -29545,6 +29656,118 @@
       "started_at": "2026-12-03T07:12:36.354Z",
       "suite": "deploy-run",
       "task": "ENG-16",
+      "worktree": "."
+    },
+    "TR-000180": {
+      "cmd": "pnpm test",
+      "cwd": "packages/trade-payments",
+      "dirty": true,
+      "duration_ms": 1421,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000180",
+      "log": "evidence/TR-000180.log",
+      "recorded_at": "2026-12-03T07:38:05.388Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:03.927Z",
+      "suite": "trade-payments",
+      "task": "FIX-FRZ-06-AMT",
+      "worktree": "."
+    },
+    "TR-000181": {
+      "cmd": "pnpm test",
+      "cwd": "packages/adapters",
+      "dirty": true,
+      "duration_ms": 1591,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000181",
+      "log": "evidence/TR-000181.log",
+      "recorded_at": "2026-12-03T07:38:07.190Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:05.557Z",
+      "suite": "adapters",
+      "task": "FIX-FRZ-06-AMT",
+      "worktree": "."
+    },
+    "TR-000182": {
+      "cmd": "pnpm test",
+      "cwd": "packages/orchestration",
+      "dirty": true,
+      "duration_ms": 1999,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000182",
+      "log": "evidence/TR-000182.log",
+      "recorded_at": "2026-12-03T07:38:09.387Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:07.346Z",
+      "suite": "orchestration",
+      "task": "FIX-FRZ-06-AMT",
+      "worktree": "."
+    },
+    "TR-000183": {
+      "cmd": "pnpm test",
+      "cwd": "apps/storefront-worker",
+      "dirty": true,
+      "duration_ms": 2424,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000183",
+      "log": "evidence/TR-000183.log",
+      "recorded_at": "2026-12-03T07:38:12.008Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:09.536Z",
+      "suite": "storefront-worker",
+      "task": "FIX-FRZ-06-AMT",
+      "worktree": "."
+    },
+    "TR-000184": {
+      "cmd": "pnpm test",
+      "cwd": "packages/crm-inquiries",
+      "dirty": true,
+      "duration_ms": 1797,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000184",
+      "log": "evidence/TR-000184.log",
+      "recorded_at": "2026-12-03T07:38:14.014Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:12.173Z",
+      "suite": "crm-inquiries",
+      "task": "FIX-M-I6-DNS",
+      "worktree": "."
+    },
+    "TR-000185": {
+      "cmd": "pnpm test",
+      "cwd": "packages/growth-ops",
+      "dirty": true,
+      "duration_ms": 5406,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000185",
+      "log": "evidence/TR-000185.log",
+      "recorded_at": "2026-12-03T07:38:19.636Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:14.187Z",
+      "suite": "growth-ops",
+      "task": "FIX-M-I6-CI",
+      "worktree": "."
+    },
+    "TR-000186": {
+      "cmd": "node -e \"const r=require('./.eng/runtime/accept/latest.json');console.log(JSON.stringify(r.summary));process.exit(r.ok?0:1)\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 34,
+      "exit_code": 0,
+      "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
+      "id": "TR-000186",
+      "log": "evidence/TR-000186.log",
+      "recorded_at": "2026-12-03T07:38:23.049Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:38:22.966Z",
+      "suite": "accept",
+      "task": "FIX-FRZ-06-AMT",
       "worktree": "."
     }
   }
