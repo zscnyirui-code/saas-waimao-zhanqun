@@ -3776,12 +3776,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000292": {
+      "commit_requested": true,
+      "id": "CP-000292",
+      "note": "FU-HMAC-CTRL-CHARS passed（PR #60）",
+      "saved_at": "2026-12-03T11:57:52.874Z",
+      "seq": 3787,
+      "sha256": "d587858adb9dc2ed52b4e3b3c899cbb9e37da01891918cd4c9c5380ebc6e7703",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 287,
+    "CP": 292,
     "TR": 222
   },
   "db": {
@@ -6631,7 +6643,7 @@
       }
     }
   },
-  "head": "c4f2e7326b2de5e7b291cdedf4f982d68450eb644f800df91ac5019a7ce095a3",
+  "head": "e8c0b826010f5471cc06a76681fcc68d1cbe1fdff28701281803445c385719aa",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21461,7 @@
     }
   },
   "schema": 1,
-  "seq": 3786,
+  "seq": 3787,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
