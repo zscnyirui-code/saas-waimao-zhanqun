@@ -439,25 +439,23 @@ describe('FIX-M-J5-C：步骤接管与结果围栏、删除遇非采用组件、
     expect(callsFor(provSpies, other)).toBe(ALL_SYSTEMS.length)
   })
 
-  it('C3b 已有 SUSPENDED 映射时开户：不调外部，各系统步骤 FAILED 且 error 含“停用”，completed:false；映射仍 SUSPENDED；重放仍不调外部', async () => {
+  // 依据：所有者 2026-12-03 裁定，C3b 与 FIX-M-J5-F N1-a 矛盾时按 N1-a 改写（停用后用新 requestId 开户抛 invalid_state）。
+  it('C3b 已有 SUSPENDED 映射时开户：抛 invalid_state，不调外部 provisionTenant，不留该请求的 PROVISION 步骤；映射仍 SUSPENDED；重放结果相同', async () => {
     const tid = TEN(9)
     expect((await provision(tid, req(34), 'c3b-p1')).completed).toBe(true)
     expect((await suspend(tid, req(35), 'c3b-s')).completed).toBe(true)
 
     const provSpies = spyAll('provisionTenant')
     for (let i = 0; i < 2; i++) {
-      const p = await provision(tid, req(36), `c3b-p2-${i}`)
-      expect(p.completed).toBe(false)
-      expect(p.steps.length).toBe(ALL_SYSTEMS.length)
-      for (const s of p.steps) {
-        expect({ system: s.system, status: s.status, hasHint: (s.error ?? '').includes('停用') }).toEqual({ system: s.system, status: 'FAILED', hasHint: true })
+      const p = await settle(provision(tid, req(36), `c3b-p2-${i}`))
+      expect(p.ok).toBe(false)
+      if (!p.ok) {
+        expect(p.error).toBeInstanceOf(AppError)
+        expect((p.error as AppError).code).toBe('invalid_state')
       }
     }
     expect(totalCalls(provSpies)).toBe(0)
-    for (const s of await steps(tid, 'PROVISION', undefined, req(36))) {
-      expect(s.status).toBe('FAILED')
-      expect(s.last_error ?? '').toContain('停用')
-    }
+    expect(await steps(tid, 'PROVISION', undefined, req(36))).toEqual([])
     expect(await mappingStatuses(tid)).toEqual(allStatus('SUSPENDED'))
     expect(await auditCount(tid, 'j5.tenant.provisioned')).toBe(1)
   })
