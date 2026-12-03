@@ -75,10 +75,26 @@ async function audit(tx: Tx, session: AdminSessionLike, action: string, targetTy
 }
 
 async function manager(tx: Tx, session: AdminSessionLike, mode: 'read' | 'write'): Promise<CurrentMember> {
+  // 写操作先对执行人自己的成员行加共享锁，与同时进行的降级、停用、转让完成串行（安全审查 P1），再读角色
+  if (mode === 'write') await lockSelf(tx, session)
   const m = await loadMember(tx, session)
   const lv = accessOf(m, 'member.manage').level
   if (mode === 'write' ? lv !== 'write' : lv === 'none') throw new AppError('forbidden', `role ${m.role} lacks member.manage (${mode})`)
   return m
+}
+
+async function lockSelf(tx: Tx, session: AdminSessionLike): Promise<void> {
+  await tx.query(`SELECT 1 FROM membership WHERE tenant_id = $1::uuid AND user_id = $2::uuid FOR SHARE`, [session.tenantId, session.userId])
+}
+
+/** 此人不再能管理成员（被移除、停用、降级）时，他发出的待接受邀请一并作废并审计（安全审查 C2） */
+async function revokeInvitesBy(tx: Tx, session: AdminSessionLike, userId: string, reason: string): Promise<number> {
+  const r = await tx.query<{ id: string }>(
+    `UPDATE member_invite SET status = 'REVOKED' WHERE tenant_id = $1::uuid AND invited_by = $2::uuid AND status = 'PENDING' RETURNING id`,
+    [session.tenantId, userId],
+  )
+  for (const x of r.rows) await audit(tx, session, 'member.invite_revoke', 'member_invite', x.id, { reason })
+  return r.rows.length
 }
 
 function intIn(v: unknown, min: number, max: number, what: string): number {
@@ -92,6 +108,17 @@ function emailOf(v: unknown, what = 'email'): string {
   const e = v.trim().toLowerCase()
   if (e.length === 0 || e.length > 254 || !EMAIL_RE.test(e)) throw new AppError('invalid_input', `${what} is not a valid email`)
   return e
+}
+
+/**
+ * 执行人只能指派不超出自己写权限的角色（安全审查 C1）：新角色有 W 的每一格，执行人本人也必须是 W。
+ * 按现行矩阵，这只挡住“管理员指派财务”（财务对钱包、收款服务、退款、对账有写权限，管理员没有），所以财务只能由所有者指派。
+ */
+export function assignableRoles(actorRole: Role): Role[] {
+  return INVITABLE_ROLES.filter((r) => {
+    if (r === 'ADMIN' && actorRole !== 'OWNER') return false
+    return PERMISSIONS.every((p) => PERMISSION_MATRIX[p].marks[r] !== 'W' || PERMISSION_MATRIX[p].marks[actorRole] === 'W')
+  })
 }
 
 const ROLE_ORDER = (r: string) => (ROLES as readonly string[]).indexOf(r)
@@ -202,6 +229,7 @@ export async function inviteMember(
     const role = input?.role
     if (typeof role !== 'string' || !(INVITABLE_ROLES as readonly string[]).includes(role)) throw new AppError('invalid_input', 'role is not invitable')
     if (me.role !== 'OWNER' && role === 'ADMIN') throw new AppError('forbidden', 'only the owner can invite admins')
+    if (!assignableRoles(me.role).includes(role as Role)) throw new AppError('forbidden', `role ${me.role} cannot assign ${role}`)
     // 同一租户的邀请串行化：上限与“同邮箱只有一张待接受的”都要在锁内核对
     await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [`member_invite:${session.tenantId}`])
     const dup = await tx.query(
@@ -236,13 +264,15 @@ export async function inviteMember(
 export async function revokeInvite(db: Db, session: AdminSessionLike, id: unknown): Promise<void> {
   const inviteId = assertUuid(id)
   await run(db, session, async (tx) => {
-    await manager(tx, session, 'write')
-    const r = await tx.query<{ status: string }>(`SELECT status FROM member_invite WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`, [
-      session.tenantId,
-      inviteId,
-    ])
+    const me = await manager(tx, session, 'write')
+    const r = await tx.query<{ status: string; role: string }>(
+      `SELECT status, role FROM member_invite WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`,
+      [session.tenantId, inviteId],
+    )
     const row = r.rows[0]
     if (!row) throw new AppError('not_found', 'invite not found')
+    // 管理员的邀请只归所有者管（安全审查 C3）
+    if (row.role === 'ADMIN' && me.role !== 'OWNER') throw new AppError('forbidden', 'only the owner can revoke admin invites')
     if (row.status !== 'PENDING') throw new AppError('invalid_transition', `invite is ${row.status}`)
     await tx.query(`UPDATE member_invite SET status = 'REVOKED' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, inviteId])
     await audit(tx, session, 'member.invite_revoke', 'member_invite', inviteId)
@@ -280,6 +310,7 @@ export async function changeRole(db: Db, session: AdminSessionLike, membershipId
     if (typeof role !== 'string' || !(INVITABLE_ROLES as readonly string[]).includes(role)) throw new AppError('invalid_input', 'role must be a non-owner role')
     const t = await target(tx, session, me, membershipId)
     if (me.role !== 'OWNER' && role === 'ADMIN') throw new AppError('forbidden', 'only the owner can make admins')
+    if (!assignableRoles(me.role).includes(role as Role)) throw new AppError('forbidden', `role ${me.role} cannot assign ${role}`)
     if (t.role === role) throw new AppError('invalid_transition', 'role unchanged')
     const keep = grantablePermissions(role as Role)
     const g = await tx.query<{ permission: string }>(
@@ -289,6 +320,7 @@ export async function changeRole(db: Db, session: AdminSessionLike, membershipId
       [session.tenantId, t.id, session.userId, keep],
     )
     await tx.query(`UPDATE membership SET role = $3::text WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, t.id, role])
+    if (accessOf({ role: role as Role }, 'member.manage').level !== 'write') await revokeInvitesBy(tx, session, t.userId, 'inviter_demoted')
     const revokedGrants = g.rows.map((x) => x.permission).filter(isPermission)
     await audit(tx, session, 'member.role', 'membership', t.id, { from: t.role, to: role, revokedGrants })
     return { revokedGrants }
@@ -306,6 +338,7 @@ export async function setMemberStatus(db: Db, session: AdminSessionLike, members
         WHERE tenant_id = $1::uuid AND id = $2::uuid`,
       [session.tenantId, t.id, status],
     )
+    if (status === 'SUSPENDED') await revokeInvitesBy(tx, session, t.userId, 'inviter_suspended')
     await audit(tx, session, status === 'SUSPENDED' ? 'member.suspend' : 'member.reactivate', 'membership', t.id, { role: t.role })
   })
 }
@@ -324,6 +357,7 @@ export async function removeMember(db: Db, session: AdminSessionLike, membership
         WHERE tenant_id = $1::uuid AND assignee_id = $2::uuid AND status NOT IN ('WON', 'LOST', 'SPAM') RETURNING id`,
       [session.tenantId, t.userId],
     )
+    await revokeInvitesBy(tx, session, t.userId, 'inviter_removed')
     await tx.query(`DELETE FROM membership WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, t.id])
     await audit(tx, session, 'member.remove', 'membership', t.id, { role: t.role, unassignedInquiries: u.rows.length })
     return { unassignedInquiries: u.rows.length }
@@ -407,11 +441,13 @@ export async function getOwnershipTransfer(db: Db, session: AdminSessionLike): P
     if (!x) return null
     const party = x.from_user_id === session.userId || x.to_user_id === session.userId
     const isManager = accessOf(me, 'member.manage').level === 'write'
+    // 邮箱只给当事方和能管理成员的人：其余成员看不到由邮箱前缀拼出的名字（安全审查 C4）
+    const nm = (prefix: string) => (party || isManager ? nameOf(x, prefix) : (x[`${prefix}display_name`] as string | null)?.trim() || '—')
     return {
       id: x.id as string,
       kind: x.kind as string,
-      from: { id: x.from_user_id as string, name: nameOf(x, 'f_') },
-      to: { id: x.to_user_id as string, name: nameOf(x, 'o_') },
+      from: { id: x.from_user_id as string, name: nm('f_') },
+      to: { id: x.to_user_id as string, name: nm('o_') },
       status: x.status as 'PENDING' | 'COOLING_OFF',
       fromConfirmedAt: toDateOrNull(x.from_confirmed_at),
       toConfirmedAt: toDateOrNull(x.to_confirmed_at),
@@ -427,6 +463,7 @@ export async function getOwnershipTransfer(db: Db, session: AdminSessionLike): P
 export async function startOwnershipTransfer(db: Db, session: AdminSessionLike, toMembershipId: unknown): Promise<string> {
   const mid = assertUuid(toMembershipId, 'toMembershipId')
   return run(db, session, async (tx) => {
+    await lockSelf(tx, session)
     const me = await loadMember(tx, session)
     if (me.role !== 'OWNER') throw new AppError('forbidden', 'only the owner can transfer ownership')
     const r = await tx.query<Row>(`SELECT user_id, status FROM membership WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, mid])

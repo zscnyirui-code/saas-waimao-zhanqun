@@ -3860,13 +3860,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "ADM-SET passed（TR-000231）；安全预审修复与回归测试；XR-ADM-SET 已登记",
+      "saved_at": "2026-12-03T21:37:47.321Z",
+      "seq": 3913,
+      "sha256": "bce65aec4e6008438022fc6698a1fcac9516e2e5f276b021a6690ce9bdcbcb32",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 293,
-    "TR": 230
+    "CP": 294,
+    "TR": 231
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6777,7 +6789,7 @@
       }
     }
   },
-  "head": "b4b98d1e2ce26f5c93beed92117e865f0721b281076667d52caf6b34208ff9ef",
+  "head": "2fdefece84a74e6e28bf503ea5d59de66338da186184c8f843c720aada988fe3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21595,7 +21607,7 @@
     }
   },
   "schema": 1,
-  "seq": 3905,
+  "seq": 3913,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -21789,28 +21801,41 @@
     },
     "ADM-SET": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:36.092Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000231"
+      ],
       "fps": [],
       "id": "ADM-SET",
       "in_progress_since": "2026-12-03T20:54:39.746Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "A2",
       "notes": [
         {
           "actor": "claude",
           "text": "前端查阅的现代 Web 指南：forms、brand-consistent-forms、switch、responsive-table",
           "ts": "2026-12-03T21:24:43.891Z"
+        },
+        {
+          "actor": "claude",
+          "text": "安全预审 C1–C4、P1 已在应用层修复（C1 偏离规格 #3/#5：财务只能由所有者指派，待所有者确认）；回归测试 adm-set-review 27 条锁定；TR-000231 112/112（PGlite，未在真库验证）；P2–P5 与数据库层缺口记入 adm-set-spec.md C 节与 FIX-A2-MEMBER-RLS",
+          "ts": "2026-12-03T21:37:22.321Z"
+        },
+        {
+          "actor": "claude",
+          "text": "HANDOVER 首区段已加后台业务页面一行（PR #73）",
+          "ts": "2026-12-03T21:37:47.159Z"
         }
       ],
+      "passed_at": "2026-12-03T21:37:22.197Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库",
-      "updated_at": "2026-12-03T21:24:43.891Z"
+      "updated_at": "2026-12-03T21:37:47.159Z"
     },
     "ADM-UI": {
       "attempts": 0,
@@ -23057,9 +23082,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "A2 成员表写入在数据库层只按租户隔离，未要求 member.manage：membership、role_grant、member_invite 的 INSERT/UPDATE/DELETE 加限制性策略（应用层已校验）",
-      "updated_at": "2026-12-03T21:17:31.859Z"
+      "updated_at": "2026-12-03T21:37:22.197Z"
     },
     "FIX-A5-WALLET-DB": {
       "attempts": 0,
@@ -28067,6 +28092,22 @@
       "title": "交叉评审 ADM-QUOTE（实现分支 claude/project-thread-ipls24）",
       "updated_at": "2026-12-03T19:57:47.057Z"
     },
+    "XR-ADM-SET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T21:37:22.442Z",
+      "deps": [
+        "ADM-SET"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SET",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-SET（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T21:37:22.442Z"
+    },
     "XR-ADM-WALLET": {
       "attempts": 0,
       "created_at": "2026-12-03T21:21:13.814Z",
@@ -32648,6 +32689,22 @@
       "started_at": "2026-12-03T21:21:08.027Z",
       "suite": "adm-wallet",
       "task": "ADM-WALLET",
+      "worktree": "."
+    },
+    "TR-000231": {
+      "cmd": "pnpm -s exec vitest run tests/adm-set-settings.test.ts tests/adm-set-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5670,
+      "exit_code": 0,
+      "git_head": "597c2aa53bdd998bb3cee55ab51e470e84891eee",
+      "id": "TR-000231",
+      "log": "evidence/TR-000231.log",
+      "recorded_at": "2026-12-03T21:37:17.575Z",
+      "result": "pass",
+      "started_at": "2026-12-03T21:37:11.859Z",
+      "suite": "adm-set",
+      "task": "ADM-SET",
       "worktree": "."
     }
   }

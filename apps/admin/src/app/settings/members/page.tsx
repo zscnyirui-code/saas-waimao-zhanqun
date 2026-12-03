@@ -7,7 +7,7 @@ import { Badge, type Tone } from '@/components/ui/badge'
 import { Card, Input, Select } from '@/components/ui/field'
 import { load } from '@/server/page-load'
 import { requireSession } from '@/server/session'
-import { getOwnershipTransfer, INVITABLE_ROLES, listInvites, listMembers, listSupportAccess, permissionMatrix, settingsCapabilities } from '@/server/settings'
+import { assignableRoles, getOwnershipTransfer, listInvites, listMembers, listSupportAccess, permissionMatrix, settingsCapabilities } from '@/server/settings'
 import { changeRoleAction, grantAction, memberStatusAction, removeMemberAction, revokeInviteAction, supportAction, transferAction } from '../actions'
 import { ActForm, ConfirmForm, InviteForm } from '../forms'
 import { PageError, SettingsLayout, SettingsNav } from '../shared'
@@ -41,7 +41,7 @@ export default async function MembersPage() {
   const fmtTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
   const roleLabel = (r: string) => t(`role.${r}`)
   const permLabel = (p: string) => t(`perm.${p.replace('.', '_')}`)
-  const assignable = (INVITABLE_ROLES as readonly string[]).filter((r) => caps.isOwner || r !== 'ADMIN')
+  const assignable: string[] = assignableRoles(caps.role)
   const roleLabels = Object.fromEntries(ROLES.map((r) => [r, roleLabel(r)]))
   const matrix = permissionMatrix()
   const markText: Record<string, string> = { W: '✓', R: '○', G: t('matrix.grantable'), '-': '' }
