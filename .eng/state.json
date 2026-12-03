@@ -3746,7 +3746,7 @@
     "B": 18,
     "BK": 7,
     "CP": 275,
-    "TR": 218
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "e3cca1cb424240f9fc097c68bd621f94cc6a536fdbc39762f9dadcac678c574f",
+  "head": "b94f77be278c9549b7636853c798ccb75e54f6ba9ccf8ef246b42ad8401cabab",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3757,
+  "seq": 3758,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -21422,7 +21422,9 @@
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "ADM-UI",
       "in_progress_since": "2026-12-03T12:31:45.506Z",
@@ -31640,6 +31642,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"cd apps/admin && npx vitest run && cd ../.. && pnpm --filter @platform/admin run typecheck && node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json\"",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 7699,
+      "exit_code": 0,
+      "git_head": "c247520018b3a108c1f55526231a0a57322ad317",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T12:41:33.074Z",
+      "result": "pass",
+      "started_at": "2026-12-03T12:41:25.319Z",
+      "suite": "adm-ui",
+      "task": "ADM-UI",
       "worktree": "."
     }
   }
