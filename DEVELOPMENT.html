@@ -13,7 +13,7 @@
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：M-I6 余项（FIX-M-I6-C）——PDF 压缩流里的主动动作检查、固定 IP 的出站请求</h3>
       <p><strong>为什么：</strong>M-I6 评审指出 SSRF 校验返回了已校验 IP 却没有按它们固定连接，防不住 DNS 重绑定；FIX-M-I6-B 留下 PDF 压缩对象流里的 /JS 查不到。</p>
       <p><strong>做了什么：</strong><code>@platform/core</code> 的 <code>inspectUploadContent</code> 接受调用方注入的解压函数，对每个词法上的 <code>stream</code> 关键字按 zlib 头尝试解压（最多 3 层），解出内容做与原文相同的检查，并还原十六进制链与 PNG 预测器；非图像过滤器、加密、间接解码参数、TIFF 预测器等一律失败关闭；单流 8 MiB、累计 32 MiB、扫描 64 MiB、关键字 1000 个上限；注释线性剥离，无正则回溯。网关与 growth-ops 上传入口注入 <code>node:zlib</code>。<code>@platform/growth-ops</code> 新增 <code>fetchPublicUrlPinned</code>：只连已校验 IP、不再二次解析、保留 SNI 与证书校验、覆盖 Host、不跟随重定向、超时与响应上限中止、按实际连接地址复核。验收与变异测试由非实现方分五轮编写并锁定，安全预审五轮。</p>
-      <p><strong>证据：</strong>TR-000180（core 1466、growth-ops 437、storage-and-media 287 条全过）。<strong>未验证与残余</strong>：PDF 检查是启发式，需要完整解析才能发现的写法（如 <code>stream</code> 后超过 256 字节杂字节再换行）未覆盖，彻底方案登记为 <code>FU-M-I6-PDF-NORMALIZE</code>；已知误拦见规格 A⁗；默认 https 路径只在本机自签 TLS 上实测，未访问真实外网。已登记 <code>XR-FIX-M-I6-C</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong>TR-000181（core 1466、growth-ops 437、storage-and-media 287 条全过）。<strong>未验证与残余</strong>：PDF 检查是启发式，需要完整解析才能发现的写法（如 <code>stream</code> 后超过 256 字节杂字节再换行）未覆盖，彻底方案登记为 <code>FU-M-I6-PDF-NORMALIZE</code>；已知误拦见规格 A⁗；默认 https 路径只在本机自签 TLS 上实测，未访问真实外网。已登记 <code>XR-FIX-M-I6-C</code>，需 Codex 或 Gemini 审。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ENG-18 跨分支领取锁，防止多个 Agent 重复领取同一任务</h3>
