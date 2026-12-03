@@ -6344,7 +6344,7 @@
       }
     }
   },
-  "head": "fe237e496ea1278004782b86089e5c7f5796a7e748076952d6d4c53f386f4c04",
+  "head": "c8660e6a9e1939c45731fd0e4ecb1cac488e91e2a699a576f546263dacb29047",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21162,7 +21162,7 @@
     }
   },
   "schema": 1,
-  "seq": 3594,
+  "seq": 3598,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -23077,6 +23077,8 @@
     "FRZ-09": {
       "accept": "各应用能启动；后台能登录到空首页；键盘可操作；中英文切换。Claude 通过官方 Figma MCP 自动创建商户后台外壳和首页的可编辑桌面、移动端设计稿，包含共用组件和设计变量，再按稿实现 apps/admin。验收须登记 Figma 文件与 Frame 链接、设计及令牌版本、代码路径，以及桌面和移动端截图对照结果。",
       "attempts": 3,
+      "checkpoint": "CP-000266",
+      "completed_at": "2026-12-03T09:15:03.385Z",
       "created_at": "2026-11-25T18:37:04.236Z",
       "deps": [
         "FRZ-03",
@@ -23185,9 +23187,10 @@
       ],
       "passed_at": "2026-12-02T22:51:37.205Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
+      "status_reason": "XR-FRZ-09 APPROVED（docs/engineering/reviews/FRZ-09-cross-review.md，TR-000198）",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
-      "updated_at": "2026-12-02T22:56:48.470Z"
+      "updated_at": "2026-12-03T09:15:03.385Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -26902,6 +26905,8 @@
     },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
+      "checkpoint": "CP-000266",
+      "completed_at": "2026-12-03T09:15:02.944Z",
       "created_at": "2026-12-03T00:04:27.851Z",
       "deps": [
         "FIX-FRZ-06"
@@ -26923,9 +26928,9 @@
       ],
       "passed_at": "2026-12-03T09:15:00.602Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T09:15:00.769Z"
+      "updated_at": "2026-12-03T09:15:02.944Z"
     },
     "XR-FIX-FRZ-06-AMT": {
       "attempts": 0,
@@ -27060,6 +27065,8 @@
     },
     "XR-FIX-M-J5": {
       "attempts": 1,
+      "checkpoint": "CP-000266",
+      "completed_at": "2026-12-03T09:15:03.096Z",
       "created_at": "2026-12-03T02:08:51.388Z",
       "deps": [
         "FIX-M-J5"
@@ -27081,9 +27088,9 @@
       ],
       "passed_at": "2026-12-03T09:15:01.520Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T09:15:01.685Z"
+      "updated_at": "2026-12-03T09:15:03.096Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -27185,6 +27192,8 @@
     },
     "XR-FRZ-09": {
       "attempts": 1,
+      "checkpoint": "CP-000266",
+      "completed_at": "2026-12-03T09:15:03.224Z",
       "created_at": "2026-12-02T22:56:38.630Z",
       "deps": [
         "FRZ-09"
@@ -27206,9 +27215,9 @@
       ],
       "passed_at": "2026-12-03T09:15:02.137Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T09:15:02.312Z"
+      "updated_at": "2026-12-03T09:15:03.224Z"
     },
     "XR-M-I6": {
       "attempts": 1,
