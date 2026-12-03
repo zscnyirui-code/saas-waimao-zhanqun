@@ -71,7 +71,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000255（2026-12-03T07:35:55.461Z）ENG-18 跨分支领取锁通过（TR-000180），登记 XR-ENG-18
+- 最近检查点：CP-000256（2026-12-03T08:00:05.089Z）ENG-19 领取即授权通过，登记 XR-ENG-19
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -116,7 +116,7 @@
 | FU-M-J4-BOOT | P1 | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试 |
 | XR-ENG-16 | P1 | 交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-16-cross-review.md 并通过 collab.mjs verify-review |
 | XR-ENG-18 | P1 | 交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini） |  |
-| XR-FIX-M-I6 | P1 | 交叉评审 FIX-M-I6（实现方 claude：日志脱敏、core net-safety 出站与上传判定、CRM Webhook 固定 IP、存储类型白名单与 attachment），由 codex 或 gemini 审 |  |
+| XR-ENG-19 | P1 | 交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权 | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19 |
 
 ### 恢复指令
 

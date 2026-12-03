@@ -3438,10 +3438,22 @@
     "CP-000256": {
       "commit_requested": true,
       "id": "CP-000256",
-      "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
-      "saved_at": "2026-12-03T07:51:56.250Z",
+      "note": "ENG-19 领取即授权通过，登记 XR-ENG-19",
+      "saved_at": "2026-12-03T08:00:05.089Z",
+      "seq": 3491,
+      "sha256": "3d6031722a1b5bec03ea511011525934d73fe6e776f4a60ea6a87e8639401d4e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000257": {
+      "commit_requested": true,
+      "id": "CP-000257",
+      "note": "ENG-19 标为 passed（TR-000181）",
+      "saved_at": "2026-12-03T08:00:31.946Z",
       "seq": 3494,
-      "sha256": "d59e6e9381d807a2eec124da4e996dc994d039ed27b188b26d56ebfa8a2e3c7f",
+      "sha256": "2d3e1803e9f2fc6fab101c1bcbb358042e54bcaf041c0b37fd3e5ba42df64016",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3451,8 +3463,8 @@
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 256,
-    "TR": 182
+    "CP": 257,
+    "TR": 181
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6231,7 +6243,7 @@
       }
     }
   },
-  "head": "0e542ac39927754a5eb9a483b58ecfb4a340634b992a78bcd6b07724f32ccc95",
+  "head": "f1792e21305fc6a6fcdfbd5f07a5b706fef857828b5506dd08606b4de1e18314",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21922,6 +21934,34 @@
       "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期",
       "updated_at": "2026-12-03T07:35:55.045Z"
     },
+    "ENG-19": {
+      "accept": "新规则有独立验收测试并全绿；ENG-17 锁定测试不改；文档 AGENTS-ON-GITHUB 3.16、claude-auto-routine、CLAUDE.md §4、CODEOWNERS 同步",
+      "attempts": 1,
+      "created_at": "2026-12-03T07:43:45.783Z",
+      "deps": [
+        "ENG-18"
+      ],
+      "evidence": [
+        "TR-000181"
+      ],
+      "fps": [],
+      "id": "ENG-19",
+      "in_progress_since": "2026-12-03T07:43:48.196Z",
+      "kind": "infra",
+      "last_claimed_by": "lead-015KvCAi",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "规格 AGENTS-ON-GITHUB 3.16；独立验收测试 87 条（locks-eng19-tests.json）；security-reviewer 预审 2 高 3 中已修（保护集扩到 tools/ 与代理目录、全部无标记 PR 走 3.16、agents:manual 只认当前 head、评审报告限定评审 PR、deploy.sh 校验版本串）；残余风险写在 3.16 末尾。未在真实 PR 上验证新策略检查。",
+          "ts": "2026-12-03T08:00:04.601Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:00:10.274Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
+      "updated_at": "2026-12-03T08:00:10.274Z"
+    },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
       "attempts": 1,
@@ -22216,20 +22256,15 @@
       "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FIX-M-J5-C": {
-      "attempts": 1,
+      "attempts": 0,
       "created_at": "2026-12-03T01:38:27.485Z",
       "deps": [
         "FIX-M-J5"
       ],
-      "evidence": [
-        "TR-000181",
-        "TR-000182"
-      ],
+      "evidence": [],
       "fps": [],
       "id": "FIX-M-J5-C",
-      "in_progress_since": "2026-12-03T07:51:05.388Z",
       "kind": "fix",
-      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
@@ -22245,18 +22280,12 @@
           "actor": "claude",
           "text": "第四轮复核补充：适配器外部请求超时要明显短于 15 分钟租约并写进适配器约定（防僵尸调用在删除后落地）；系统退役后残留的 RUNNING 开户步骤让该 requestId 永远 completed:false，需要收尾路径（运营放弃步骤 RUNNING→FAILED）。",
           "ts": "2026-12-03T02:00:48.442Z"
-        },
-        {
-          "actor": "claude",
-          "text": "证据 TR-000181/182；锁定测试 locks-fix-m-j5-c*.json（36 条，非实现方编写）；行为约定 docs/engineering/specs/FIX-M-J5-C.md；安全复核 4 条中级已修。余项：对账仍在单事务里串行调外部（原有）；asPlatform 未拒绝系统员工编号，平台会话可伪造系统审计（另开任务）；租户锁键改 hashtextextended，滚动发布需先停 J5 编排 worker；C1 租约内无条件接管，两执行体反复重试可能互相接管（结果不会错乱）；适配器自身请求超时尚未写进适配器约定；builtin 外部编号嵌租户编号，串租户审计的 externalId 可能带出对方租户编号。未在真库验证。",
-          "ts": "2026-12-03T07:51:55.726Z"
         }
       ],
-      "passed_at": "2026-12-03T07:51:55.596Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "ready",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T07:51:55.726Z"
+      "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -26350,6 +26379,23 @@
       "title": "交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T07:35:55.172Z"
     },
+    "XR-ENG-19": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:00:04.820Z",
+      "deps": [
+        "ENG-19"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-19",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
+      "updated_at": "2026-12-03T08:00:10.274Z"
+    },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -26464,22 +26510,6 @@
       "status": "ready",
       "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T02:08:51.388Z"
-    },
-    "XR-FIX-M-J5-C": {
-      "attempts": 0,
-      "created_at": "2026-12-03T07:51:55.874Z",
-      "deps": [
-        "FIX-M-J5-C"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "XR-FIX-M-J5-C",
-      "kind": "review",
-      "notes": [],
-      "priority": "P2",
-      "status": "ready",
-      "title": "交叉评审 FIX-M-J5-C（实现方 claude：编排步骤接管与结果围栏、请求锁、重复开户与孤儿、审计去重限定系统、恢复覆盖、运营收尾、外部超时），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T07:51:55.874Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -29556,35 +29586,19 @@
       "worktree": "."
     },
     "TR-000181": {
-      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-round2-tests.json && pnpm --filter @platform/oss-governance run typecheck && pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/launch-readiness run test\"",
+      "cmd": "node --test \"tools/eng/tests/eng19-claimed-pr.test.mjs\" \"tools/eng/tests/eng1[57]*.test.mjs\"",
       "cwd": ".",
       "dirty": true,
-      "duration_ms": 31241,
+      "duration_ms": 252,
       "exit_code": 0,
-      "git_head": "365ddcc50b104a5b944cb1839785cc99a682adbf",
+      "git_head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
       "id": "TR-000181",
       "log": "evidence/TR-000181.log",
-      "recorded_at": "2026-12-03T07:51:42.025Z",
+      "recorded_at": "2026-12-03T08:00:04.491Z",
       "result": "pass",
-      "started_at": "2026-12-03T07:51:10.729Z",
-      "suite": "unit",
-      "task": "FIX-M-J5-C",
-      "worktree": "."
-    },
-    "TR-000182": {
-      "cmd": "sh -c \"pnpm lint && pnpm gate:secrets && pnpm gate:license\"",
-      "cwd": ".",
-      "dirty": true,
-      "duration_ms": 4138,
-      "exit_code": 0,
-      "git_head": "365ddcc50b104a5b944cb1839785cc99a682adbf",
-      "id": "TR-000182",
-      "log": "evidence/TR-000182.log",
-      "recorded_at": "2026-12-03T07:51:46.361Z",
-      "result": "pass",
-      "started_at": "2026-12-03T07:51:42.177Z",
-      "suite": "gates",
-      "task": "FIX-M-J5-C",
+      "started_at": "2026-12-03T08:00:04.204Z",
+      "suite": "eng19-acceptance",
+      "task": "ENG-19",
       "worktree": "."
     }
   }

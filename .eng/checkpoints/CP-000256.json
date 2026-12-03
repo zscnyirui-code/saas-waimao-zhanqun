@@ -23,9 +23,7 @@
     "migration_version": "0970_events_and_audit.sql",
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
-  "done_since_last": [
-    "FIX-M-J5-C"
-  ],
+  "done_since_last": [],
   "env": {
     "arch": "arm64",
     "cpus": 8,
@@ -47,23 +45,27 @@
   },
   "git": {
     "available": true,
-    "base_head": "365ddcc50b104a5b944cb1839785cc99a682adbf",
-    "branch": "claude/fix-m-j5-c-residential-agent",
+    "base_head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
+    "branch": "claude/project-thread-mgyoit",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
         "status": "M"
       },
       {
-        "path": ".eng/evidence/TR-000181.log",
-        "status": "A"
-      },
-      {
-        "path": ".eng/evidence/TR-000182.log",
-        "status": "A"
-      },
-      {
         "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": ".eng/test-locks/locks-eng19-tests.json",
+        "status": "M"
+      },
+      {
+        "path": ".github/CODEOWNERS",
+        "status": "M"
+      },
+      {
+        "path": "CLAUDE.md",
         "status": "M"
       },
       {
@@ -81,6 +83,34 @@
       {
         "path": "TASKS.md",
         "status": "M"
+      },
+      {
+        "path": "docs/engineering/AGENTS-ON-GITHUB.md",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/agents/claude-auto-routine.md",
+        "status": "M"
+      },
+      {
+        "path": "infra/deploy/deploy.sh",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/github/cli.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/github/plan.mjs",
+        "status": "M"
+      },
+      {
+        "path": "tools/eng/tests/eng19-claimed-pr.test.mjs",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000181.log",
+        "status": "??"
       }
     ],
     "commit_requested": true,
@@ -93,15 +123,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/fix-m-j5-c-residential-agent",
-        "head": "365ddcc50b104a5b944cb1839785cc99a682adbf",
+        "branch": "claude/project-thread-mgyoit",
+        "head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
   "id": "CP-000256",
-  "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+  "note": "ENG-19 领取即授权通过，登记 XR-ENG-19",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -123,13 +153,13 @@
       "XR-FIX-M-I6"
     ]
   },
-  "saved_at": "2026-12-03T07:51:56.250Z",
+  "saved_at": "2026-12-03T08:00:05.089Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c2d922ec-785b-547c-9d33-20aa31585d9d",
-  "sha256": "d59e6e9381d807a2eec124da4e996dc994d039ed27b188b26d56ebfa8a2e3c7f",
+  "session": "b5cc60ce-f489-5d61-a91f-ec25efc0d8e4",
+  "sha256": "3d6031722a1b5bec03ea511011525934d73fe6e776f4a60ea6a87e8639401d4e",
   "task": null,
   "tasks": {
     "blocked": [
@@ -177,12 +207,17 @@
     "counts": {
       "blocked": 8,
       "completed": 66,
-      "in_progress": 1,
-      "passed": 16,
-      "pending": 61,
+      "in_progress": 2,
+      "passed": 15,
+      "pending": 62,
       "ready": 17
     },
     "in_progress": [
+      {
+        "claimed_by": "lead-015KvCAi",
+        "id": "ENG-19",
+        "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审"
+      },
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
@@ -232,16 +267,10 @@
     ],
     "last": [
       {
-        "id": "TR-000182",
-        "result": "pass",
-        "suite": "gates",
-        "task": "FIX-M-J5-C"
-      },
-      {
         "id": "TR-000181",
         "result": "pass",
-        "suite": "unit",
-        "task": "FIX-M-J5-C"
+        "suite": "eng19-acceptance",
+        "task": "ENG-19"
       },
       {
         "id": "TR-000180",
@@ -290,6 +319,12 @@
         "result": "pass",
         "suite": "review",
         "task": "XR-FRZ-07"
+      },
+      {
+        "id": "TR-000172",
+        "result": "pass",
+        "suite": "parser",
+        "task": "FIX-M-I6-B"
       }
     ]
   },
