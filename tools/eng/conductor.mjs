@@ -261,7 +261,8 @@ function eng(args, actor = 'conductor') {
   const base = envFor(lastGoodConfig)
   const r = spawnSync(process.execPath, [ENG_CLI, '--root', ROOT, '--actor', actor, ...args, '--json'], {
     encoding: 'utf8',
-    env: { ...base, ...appendGitConfig(base, NO_HOOKS), ...LOCAL_GIT_HARDEN },
+    // 调度器在本机 main 上用自己的 git 租约互斥，环境里也没有推送凭据：不走 eng-claims 远端领取（ENG-18，§5.1）
+    env: { ...base, ...appendGitConfig(base, NO_HOOKS), ...LOCAL_GIT_HARDEN, ENG_CLAIMS: 'off' },
     maxBuffer: 64 * 1024 * 1024,
   })
   let j = null
