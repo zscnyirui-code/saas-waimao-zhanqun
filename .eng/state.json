@@ -4015,15 +4015,17 @@
         "viewport": "desktop-1440"
       },
       "10:1580": {
+        "code": "apps/admin/src/app/settings",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-set/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "10:1580",
         "name": "D18 设置·成员与权限",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-SET",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.115Z",
+        "updated_at": "2026-12-03T21:24:43.351Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1580",
         "viewport": "desktop-1440"
       },
@@ -5062,15 +5064,17 @@
         "viewport": "desktop-1440"
       },
       "27:2080": {
+        "code": "apps/admin/src/app/settings",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-set/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "27:2080",
         "name": "D28 设置·通知",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-SET",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T21:24:43.471Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=27-2080",
         "viewport": "desktop-1440"
       },
@@ -6773,7 +6777,7 @@
       }
     }
   },
-  "head": "43ed34375f25de764d59306f9929e8ac6560584b63f7e10b4e10298e44178d2a",
+  "head": "b4b98d1e2ce26f5c93beed92117e865f0721b281076667d52caf6b34208ff9ef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21591,7 +21595,7 @@
     }
   },
   "schema": 1,
-  "seq": 3902,
+  "seq": 3905,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -21796,11 +21800,17 @@
       "in_progress_since": "2026-12-03T20:54:39.746Z",
       "kind": "feature",
       "module": "A2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "前端查阅的现代 Web 指南：forms、brand-consistent-forms、switch、responsive-table",
+          "ts": "2026-12-03T21:24:43.891Z"
+        }
+      ],
       "priority": "P1",
       "status": "in_progress",
       "title": "商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库",
-      "updated_at": "2026-12-03T20:54:39.746Z"
+      "updated_at": "2026-12-03T21:24:43.891Z"
     },
     "ADM-UI": {
       "attempts": 0,

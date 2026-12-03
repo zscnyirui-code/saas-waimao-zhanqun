@@ -1,21 +1,13 @@
 // /settings/members 成员与权限（D18 10:1580）：成员表、邀请、待接受邀请、单独授权、所有权转让、支持人员代入、角色权限一览。
 // 权限在仓库里强制（server/settings.ts），这里只按能力显隐。
-import { grantablePermissions, type Role, ROLES } from '@platform/core'
+import { grantablePermissions, ROLES, type Role } from '@platform/core'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Badge, type Tone } from '@/components/ui/badge'
 import { Card, Input, Select } from '@/components/ui/field'
 import { load } from '@/server/page-load'
 import { requireSession } from '@/server/session'
-import {
-  getOwnershipTransfer,
-  INVITABLE_ROLES,
-  listInvites,
-  listMembers,
-  listSupportAccess,
-  permissionMatrix,
-  settingsCapabilities,
-} from '@/server/settings'
+import { getOwnershipTransfer, INVITABLE_ROLES, listInvites, listMembers, listSupportAccess, permissionMatrix, settingsCapabilities } from '@/server/settings'
 import { changeRoleAction, grantAction, memberStatusAction, removeMemberAction, revokeInviteAction, supportAction, transferAction } from '../actions'
 import { ActForm, ConfirmForm, InviteForm } from '../forms'
 import { PageError, SettingsLayout, SettingsNav } from '../shared'
@@ -112,7 +104,10 @@ export default async function MembersPage() {
                   const locked = m.isSelf || m.role === 'OWNER' || (!caps.isOwner && m.role === 'ADMIN')
                   const grantable = grantablePermissions(m.role as Role)
                   return (
-                    <li key={m.membershipId} className="grid gap-3 rounded-[var(--radius-control)] border border-line p-3 text-sm md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:items-center">
+                    <li
+                      key={m.membershipId}
+                      className="grid gap-3 rounded-[var(--radius-control)] border border-line p-3 text-sm md:grid-cols-[minmax(0,1.2fr)_minmax(0,1.4fr)_auto] md:items-center"
+                    >
                       <div className="grid min-w-0 gap-0.5">
                         <span className="flex flex-wrap items-center gap-1.5 font-medium">
                           {m.name}
@@ -131,10 +126,18 @@ export default async function MembersPage() {
                         ))}
                       </div>
                       {locked ? (
-                        <span className="text-xs text-ink-subtle md:text-right">{m.role === 'OWNER' ? t('members.ownerLocked') : m.isSelf ? '' : t('members.adminLocked')}</span>
+                        <span className="text-xs text-ink-subtle md:text-right">
+                          {m.role === 'OWNER' ? t('members.ownerLocked') : m.isSelf ? '' : t('members.adminLocked')}
+                        </span>
                       ) : (
                         <div className="flex flex-wrap items-start gap-2 md:justify-end">
-                          <ActForm action={changeRoleAction} hidden={{ membershipId: m.membershipId }} label={t('members.changeRole')} okText={t('saved')} className="flex items-start gap-1.5">
+                          <ActForm
+                            action={changeRoleAction}
+                            hidden={{ membershipId: m.membershipId }}
+                            label={t('members.changeRole')}
+                            okText={t('saved')}
+                            className="flex items-start gap-1.5"
+                          >
                             <Select name="role" defaultValue={m.role} aria-label={t('members.roleFor', { name: m.name })} className="h-8 w-28 py-0 text-xs">
                               {assignable.map((r) => (
                                 <option key={r} value={r}>
@@ -159,7 +162,7 @@ export default async function MembersPage() {
                             title={t('members.removeTitle', { name: m.name })}
                             description={t('members.removeDesc')}
                             submitLabel={t('members.remove')}
-                            okText={t('members.removed')}
+                            okText={t('members.removed', { n: '{n}' })}
                           />
                           {grantable.length > 0 && m.status === 'ACTIVE'
                             ? grantable.map((p) => {
@@ -211,28 +214,30 @@ export default async function MembersPage() {
                 <h2 className="text-base font-semibold">{t('transfer.title')}</h2>
                 <p className="text-xs text-ink-subtle">{t('transfer.rule')}</p>
                 {members.items.some((m) => !m.isSelf && m.status === 'ACTIVE') ? (
-                  <ConfirmForm
-                    action={transferAction}
-                    hidden={{ op: 'start' }}
-                    trigger={t('transfer.start')}
-                    triggerVariant="danger"
-                    title={t('transfer.startTitle')}
-                    description={t('transfer.rule')}
-                    submitLabel={t('transfer.start')}
-                  >
-                    <Select name="membershipId" aria-label={t('transfer.to')} required defaultValue="">
-                      <option value="" disabled>
-                        {t('transfer.to')}
-                      </option>
-                      {members.items
-                        .filter((m) => !m.isSelf && m.status === 'ACTIVE')
-                        .map((m) => (
-                          <option key={m.membershipId} value={m.membershipId}>
-                            {m.name} · {roleLabel(m.role)}
-                          </option>
-                        ))}
-                    </Select>
-                  </ConfirmForm>
+                  <div className="flex">
+                    <ConfirmForm
+                      action={transferAction}
+                      hidden={{ op: 'start' }}
+                      trigger={t('transfer.start')}
+                      triggerVariant="danger"
+                      title={t('transfer.startTitle')}
+                      description={t('transfer.rule')}
+                      submitLabel={t('transfer.start')}
+                    >
+                      <Select name="membershipId" aria-label={t('transfer.to')} required defaultValue="">
+                        <option value="" disabled>
+                          {t('transfer.to')}
+                        </option>
+                        {members.items
+                          .filter((m) => !m.isSelf && m.status === 'ACTIVE')
+                          .map((m) => (
+                            <option key={m.membershipId} value={m.membershipId}>
+                              {m.name} · {roleLabel(m.role)}
+                            </option>
+                          ))}
+                      </Select>
+                    </ConfirmForm>
+                  </div>
                 ) : (
                   <p className="text-sm text-ink-muted">{t('transfer.noCandidate')}</p>
                 )}
@@ -247,11 +252,16 @@ export default async function MembersPage() {
               ) : (
                 <ul className="grid gap-2">
                   {support.map((g) => (
-                    <li key={g.id} className="grid gap-2 rounded-[var(--radius-control)] border border-line p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <li
+                      key={g.id}
+                      className="grid gap-2 rounded-[var(--radius-control)] border border-line p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                    >
                       <span className="grid min-w-0 gap-0.5">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="font-medium">{g.staffName}</span>
-                          <Badge tone={g.active ? 'ok' : (SUPPORT_TONE[g.status] ?? 'neutral')}>{g.active ? t('support.active') : t(`support.status.${g.status}`)}</Badge>
+                          <Badge tone={g.active ? 'ok' : (SUPPORT_TONE[g.status] ?? 'neutral')}>
+                            {g.active ? t('support.active') : t(`support.status.${g.status}`)}
+                          </Badge>
                           <span className="text-xs text-ink-muted">{t(`support.mode.${g.accessMode}`)}</span>
                         </span>
                         <span className="text-xs text-ink-muted">{g.reason}</span>
@@ -315,7 +325,8 @@ export default async function MembersPage() {
                         </th>
                         {ROLES.map((r) => (
                           <td key={r} className="px-2 py-2 text-center text-ink-muted">
-                            <span aria-label={t(`matrix.mark.${row.marks[r] === '-' ? 'none' : row.marks[r]}`)}>{markText[row.marks[r]]}</span>
+                            <span aria-hidden="true">{markText[row.marks[r]]}</span>
+                            <span className="sr-only">{t(`matrix.mark.${row.marks[r] === '-' ? 'none' : row.marks[r]}`)}</span>
                           </td>
                         ))}
                       </tr>

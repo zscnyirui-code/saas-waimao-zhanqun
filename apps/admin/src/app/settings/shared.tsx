@@ -25,7 +25,9 @@ export async function SettingsNav({ current }: { current: SettingsSection }) {
               aria-current={current === key ? 'page' : undefined}
               className={cn(
                 'ui-interactive flex min-h-9 items-center rounded-full border px-3 text-sm lg:rounded-[var(--radius-control)] lg:border-transparent',
-                current === key ? 'border-brand bg-brand-soft font-medium text-brand' : 'border-line bg-surface text-ink-muted hover:text-ink lg:bg-transparent',
+                current === key
+                  ? 'border-brand bg-brand-soft font-medium text-brand'
+                  : 'border-line bg-surface text-ink-muted hover:text-ink lg:bg-transparent',
               )}
             >
               {t(key)}
@@ -46,13 +48,24 @@ export async function SettingsNav({ current }: { current: SettingsSection }) {
 }
 
 export function SettingsLayout({ nav, children }: { nav: React.ReactNode; children: React.ReactNode }) {
-  return <div className="grid min-w-0 gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] [&>*]:min-w-0">{nav}<div className="grid min-w-0 content-start gap-5 [&>*]:min-w-0">{children}</div></div>
+  return (
+    <div className="grid min-w-0 gap-5 lg:grid-cols-[13rem_minmax(0,1fr)] [&>*]:min-w-0">
+      {nav}
+      <div className="grid min-w-0 content-start gap-5 [&>*]:min-w-0">{children}</div>
+    </div>
+  )
 }
 
 export function PageError({ reason, t, tAll }: { reason: string; t: (k: string) => string; tAll: (k: string) => string }) {
   return (
     <Card className="p-5 text-sm">
-      {reason === 'no_member' ? t('noMember') : reason === 'forbidden' ? t('needManager') : reason === 'invalid_input' ? tAll('errors.invalid_input') : t('dbDown')}
+      {reason === 'no_member'
+        ? t('noMember')
+        : reason === 'forbidden'
+          ? t('needManager')
+          : reason === 'invalid_input'
+            ? tAll('errors.invalid_input')
+            : t('dbDown')}
     </Card>
   )
 }

@@ -13,7 +13,18 @@ import { PageError, SettingsLayout, SettingsNav } from '../shared'
 
 export const dynamic = 'force-dynamic'
 
-const COMMON_TZ = ['Asia/Shanghai', 'Asia/Kuala_Lumpur', 'Asia/Singapore', 'Asia/Ho_Chi_Minh', 'Asia/Hong_Kong', 'Asia/Dubai', 'Europe/Berlin', 'Europe/London', 'America/New_York', 'UTC']
+const COMMON_TZ = [
+  'Asia/Shanghai',
+  'Asia/Kuala_Lumpur',
+  'Asia/Singapore',
+  'Asia/Ho_Chi_Minh',
+  'Asia/Hong_Kong',
+  'Asia/Dubai',
+  'Europe/Berlin',
+  'Europe/London',
+  'America/New_York',
+  'UTC',
+]
 const box = 'size-4 accent-[var(--color-brand)]'
 
 export default async function NotificationsPage() {
@@ -36,7 +47,11 @@ export default async function NotificationsPage() {
   const byType = new Map(prefs.events.map((e) => [e.eventType, e]))
   const effective = (type: string) => {
     const e = byType.get(type)
-    return { channels: e?.channels ?? prefs.defaults.channels, digest: e?.digest ?? prefs.defaults.digest, custom: !!e && (e.channels !== null || e.digest !== null) }
+    return {
+      channels: e?.channels ?? prefs.defaults.channels,
+      digest: e?.digest ?? prefs.defaults.digest,
+      custom: !!e && (e.channels !== null || e.digest !== null),
+    }
   }
   const evLabel = (type: string) => t(`event.${type.replace('.', '_')}`)
   const tzOptions = COMMON_TZ.includes(prefs.timeZone) ? COMMON_TZ : [prefs.timeZone, ...COMMON_TZ]
@@ -180,7 +195,13 @@ export default async function NotificationsPage() {
                 <legend className="mb-1 text-sm font-medium">{t('notifications.tenantChannels')}</legend>
                 {R1_CHANNELS.map((c) => (
                   <label key={c} className="flex items-center gap-1.5" htmlFor={`tenant-${c}`}>
-                    <input id={`tenant-${c}`} name={`tenant:${c}`} type="checkbox" defaultChecked={(prefs.tenant.channels ?? ['WEB_PUSH', 'EMAIL']).includes(c)} className={box} />
+                    <input
+                      id={`tenant-${c}`}
+                      name={`tenant:${c}`}
+                      type="checkbox"
+                      defaultChecked={(prefs.tenant.channels ?? ['WEB_PUSH', 'EMAIL']).includes(c)}
+                      className={box}
+                    />
                     {t(`channel.${c}`)}
                   </label>
                 ))}

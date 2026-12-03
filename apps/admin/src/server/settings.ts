@@ -191,7 +191,11 @@ export async function listInvites(db: Db, session: AdminSessionLike): Promise<In
   })
 }
 
-export async function inviteMember(db: Db, session: AdminSessionLike, input: { email: unknown; role: unknown }): Promise<{ id: string; token: string; expiresAt: Date }> {
+export async function inviteMember(
+  db: Db,
+  session: AdminSessionLike,
+  input: { email: unknown; role: unknown },
+): Promise<{ id: string; token: string; expiresAt: Date }> {
   return run(db, session, async (tx) => {
     const me = await manager(tx, session, 'write')
     const email = emailOf(input?.email)
@@ -210,7 +214,10 @@ export async function inviteMember(db: Db, session: AdminSessionLike, input: { e
       `UPDATE member_invite SET status = 'EXPIRED' WHERE tenant_id = $1::uuid AND email = $2::text AND status = 'PENDING' AND expires_at <= now()`,
       [session.tenantId, email],
     )
-    const pending = await tx.query(`SELECT 1 FROM member_invite WHERE tenant_id = $1::uuid AND email = $2::text AND status = 'PENDING'`, [session.tenantId, email])
+    const pending = await tx.query(`SELECT 1 FROM member_invite WHERE tenant_id = $1::uuid AND email = $2::text AND status = 'PENDING'`, [
+      session.tenantId,
+      email,
+    ])
     if (pending.rows.length > 0) throw new AppError('conflict', 'an invite is already pending for this email')
     if ((await seatsUsed(tx, session.tenantId)) >= MEMBER_LIMIT) throw new AppError('precondition_failed', `member limit ${MEMBER_LIMIT} reached`)
     const token = randomBytes(32).toString('base64url')
@@ -254,7 +261,10 @@ interface TargetMember {
 /** 读目标成员并加锁；落实“管理员不能动所有者与其他管理员、谁都不能动自己” */
 async function target(tx: Tx, session: AdminSessionLike, me: CurrentMember, membershipId: unknown): Promise<TargetMember> {
   const id = assertUuid(membershipId, 'membershipId')
-  const r = await tx.query<Row>(`SELECT id, user_id, role, status FROM membership WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`, [session.tenantId, id])
+  const r = await tx.query<Row>(`SELECT id, user_id, role, status FROM membership WHERE tenant_id = $1::uuid AND id = $2::uuid FOR UPDATE`, [
+    session.tenantId,
+    id,
+  ])
   const row = r.rows[0]
   if (!row) throw new AppError('not_found', 'member not found')
   const t = { id: row.id as string, userId: row.user_id as string, role: row.role as Role, status: row.status as string }
@@ -327,11 +337,10 @@ export async function grantPermission(db: Db, session: AdminSessionLike, members
     if (!isPermission(permission) || !grantablePermissions(t.role).includes(permission))
       throw new AppError('invalid_input', `permission is not grantable to ${t.role}`)
     if (t.status !== 'ACTIVE') throw new AppError('precondition_failed', 'member is suspended')
-    const ex = await tx.query(`SELECT 1 FROM role_grant WHERE tenant_id = $1::uuid AND membership_id = $2::uuid AND permission = $3::text AND revoked_at IS NULL`, [
-      session.tenantId,
-      t.id,
-      permission,
-    ])
+    const ex = await tx.query(
+      `SELECT 1 FROM role_grant WHERE tenant_id = $1::uuid AND membership_id = $2::uuid AND permission = $3::text AND revoked_at IS NULL`,
+      [session.tenantId, t.id, permission],
+    )
     if (ex.rows.length > 0) throw new AppError('invalid_transition', 'already granted')
     await tx.query(`INSERT INTO role_grant (tenant_id, membership_id, permission, granted_by) VALUES ($1::uuid, $2::uuid, $3::text, $4::uuid)`, [
       session.tenantId,
@@ -471,7 +480,10 @@ export async function completeOwnershipTransfer(db: Db, session: AdminSessionLik
     ])
     if (to.rows[0]?.status !== 'ACTIVE') throw new AppError('precondition_failed', 'the new owner is no longer an active member')
     // 先降原所有者再升接手方：一个租户只能有一个所有者（唯一索引）
-    await tx.query(`UPDATE membership SET role = 'ADMIN' WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND role = 'OWNER'`, [session.tenantId, t.from_user_id])
+    await tx.query(`UPDATE membership SET role = 'ADMIN' WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND role = 'OWNER'`, [
+      session.tenantId,
+      t.from_user_id,
+    ])
     await tx.query(`UPDATE membership SET role = 'OWNER' WHERE tenant_id = $1::uuid AND user_id = $2::uuid`, [session.tenantId, t.to_user_id])
     // 接手方成了所有者，原有的单独授权已无意义，一并撤销
     await tx.query(
@@ -639,9 +651,11 @@ export async function updateInquirySettings(
     await manager(tx, session, 'write')
     const p = patch ?? {}
     const next: Record<string, unknown> = {}
-    if (p.firstResponseTargetMinutes !== undefined) next.first_response_target_minutes = intIn(p.firstResponseTargetMinutes, 5, 10080, 'firstResponseTargetMinutes')
+    if (p.firstResponseTargetMinutes !== undefined)
+      next.first_response_target_minutes = intIn(p.firstResponseTargetMinutes, 5, 10080, 'firstResponseTargetMinutes')
     if (p.assignmentMode !== undefined) {
-      if (typeof p.assignmentMode !== 'string' || !(ASSIGNMENT_MODES as readonly string[]).includes(p.assignmentMode)) throw new AppError('invalid_input', 'bad assignmentMode')
+      if (typeof p.assignmentMode !== 'string' || !(ASSIGNMENT_MODES as readonly string[]).includes(p.assignmentMode))
+        throw new AppError('invalid_input', 'bad assignmentMode')
       next.assignment_mode = p.assignmentMode
     }
     if (p.retentionMonths !== undefined) next.retention_months = intIn(p.retentionMonths, 1, 60, 'retentionMonths')
@@ -666,14 +680,7 @@ export async function updateInquirySettings(
        ON CONFLICT (tenant_id) DO UPDATE SET first_response_target_minutes = EXCLUDED.first_response_target_minutes,
          assignment_mode = EXCLUDED.assignment_mode, retention_months = EXCLUDED.retention_months,
          chat_retention_days = EXCLUDED.chat_retention_days, reply_to_email = EXCLUDED.reply_to_email`,
-      [
-        session.tenantId,
-        vals.first_response_target_minutes,
-        vals.assignment_mode,
-        vals.retention_months,
-        vals.chat_retention_days,
-        vals.reply_to_email,
-      ],
+      [session.tenantId, vals.first_response_target_minutes, vals.assignment_mode, vals.retention_months, vals.chat_retention_days, vals.reply_to_email],
     )
     await audit(tx, session, 'inquiry_settings.update', 'tenant', session.tenantId, { fields: changed })
   })
@@ -743,8 +750,13 @@ export async function createAssignmentRule(
               throw new AppError('invalid_input', 'matchCountry must be two upper-case letters')
             })()
     const category =
-      input.matchCategoryId === undefined || input.matchCategoryId === null || input.matchCategoryId === '' ? null : assertUuid(input.matchCategoryId, 'matchCategoryId')
-    const m = await tx.query<{ role: string; status: string }>(`SELECT role, status FROM membership WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, mid])
+      input.matchCategoryId === undefined || input.matchCategoryId === null || input.matchCategoryId === ''
+        ? null
+        : assertUuid(input.matchCategoryId, 'matchCategoryId')
+    const m = await tx.query<{ role: string; status: string }>(`SELECT role, status FROM membership WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
+      session.tenantId,
+      mid,
+    ])
     const mem = m.rows[0]
     if (!mem || mem.status !== 'ACTIVE' || accessOf({ role: mem.role as Role }, 'inquiry.reply').level !== 'write')
       throw new AppError('invalid_input', 'the member must be active and able to reply to inquiries')
@@ -842,7 +854,8 @@ function channelsOf(v: unknown, what = 'channels'): string[] {
   if (!Array.isArray(v) || v.length > R1_CHANNELS.length) throw new AppError('invalid_input', `${what} must be an array of WEB_PUSH / EMAIL`)
   const seen = new Set<string>()
   for (const c of v) {
-    if (typeof c !== 'string' || !(R1_CHANNELS as readonly string[]).includes(c) || seen.has(c)) throw new AppError('invalid_input', `${what} has a bad channel`)
+    if (typeof c !== 'string' || !(R1_CHANNELS as readonly string[]).includes(c) || seen.has(c))
+      throw new AppError('invalid_input', `${what} has a bad channel`)
     seen.add(c)
   }
   return R1_CHANNELS.filter((c) => seen.has(c))
@@ -936,7 +949,8 @@ export async function saveMyNotificationPrefs(
   }
   let events: { eventType: string; channels: string[] | null; digest: boolean | null }[] = []
   if (inp.events !== undefined) {
-    if (!Array.isArray(inp.events) || inp.events.length > MAX_EVENTS_PER_SAVE) throw new AppError('invalid_input', `events must be an array of at most ${MAX_EVENTS_PER_SAVE}`)
+    if (!Array.isArray(inp.events) || inp.events.length > MAX_EVENTS_PER_SAVE)
+      throw new AppError('invalid_input', `events must be an array of at most ${MAX_EVENTS_PER_SAVE}`)
     const seen = new Set<string>()
     events = inp.events.map((x: unknown) => {
       const e = x as { eventType?: unknown; channels?: unknown; digest?: unknown }
@@ -944,7 +958,11 @@ export async function saveMyNotificationPrefs(
       if (seen.has(e.eventType)) throw new AppError('invalid_input', 'duplicate event type')
       seen.add(e.eventType)
       if (e.digest !== undefined && e.digest !== null && typeof e.digest !== 'boolean') throw new AppError('invalid_input', 'digest must be a boolean')
-      return { eventType: e.eventType, channels: e.channels === undefined || e.channels === null ? null : channelsOf(e.channels), digest: (e.digest as boolean | null | undefined) ?? null }
+      return {
+        eventType: e.eventType,
+        channels: e.channels === undefined || e.channels === null ? null : channelsOf(e.channels),
+        digest: (e.digest as boolean | null | undefined) ?? null,
+      }
     })
   }
   const tz = inp.timeZone === undefined ? undefined : timeZoneOf(inp.timeZone)
@@ -964,7 +982,10 @@ export async function saveMyNotificationPrefs(
       const qs = def.quiet === undefined ? ((c?.quiet_start_minute as number | null) ?? null) : (def.quiet?.s ?? null)
       const qe = def.quiet === undefined ? ((c?.quiet_end_minute as number | null) ?? null) : (def.quiet?.e ?? null)
       if (channels === null && digest === null && qs === null) {
-        await tx.query(`DELETE FROM notification_pref WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND event_type = '*'`, [session.tenantId, session.userId])
+        await tx.query(`DELETE FROM notification_pref WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND event_type = '*'`, [
+          session.tenantId,
+          session.userId,
+        ])
       } else {
         await tx.query(
           `INSERT INTO notification_pref (tenant_id, user_id, event_type, channels, digest, quiet_start_minute, quiet_end_minute, updated_by)
@@ -1003,12 +1024,23 @@ export async function saveNotificationDefaults(
   if (inp.channels === undefined && inp.inquiryRemindMinutes === undefined && inp.inquiryEscalateMinutes === undefined)
     throw new AppError('invalid_input', 'nothing to save')
   const channels = inp.channels === undefined ? undefined : inp.channels === null ? null : channelsOf(inp.channels)
-  const remind = inp.inquiryRemindMinutes === undefined ? undefined : inp.inquiryRemindMinutes === null ? null : intIn(inp.inquiryRemindMinutes, 1, 1440, 'inquiryRemindMinutes')
+  const remind =
+    inp.inquiryRemindMinutes === undefined
+      ? undefined
+      : inp.inquiryRemindMinutes === null
+        ? null
+        : intIn(inp.inquiryRemindMinutes, 1, 1440, 'inquiryRemindMinutes')
   const escalate =
-    inp.inquiryEscalateMinutes === undefined ? undefined : inp.inquiryEscalateMinutes === null ? null : intIn(inp.inquiryEscalateMinutes, 1, 10080, 'inquiryEscalateMinutes')
+    inp.inquiryEscalateMinutes === undefined
+      ? undefined
+      : inp.inquiryEscalateMinutes === null
+        ? null
+        : intIn(inp.inquiryEscalateMinutes, 1, 10080, 'inquiryEscalateMinutes')
   await run(db, session, async (tx) => {
     await manager(tx, session, 'write')
-    const cur = await tx.query<Row>(`SELECT * FROM notification_pref WHERE tenant_id = $1::uuid AND user_id IS NULL AND event_type = '*' FOR UPDATE`, [session.tenantId])
+    const cur = await tx.query<Row>(`SELECT * FROM notification_pref WHERE tenant_id = $1::uuid AND user_id IS NULL AND event_type = '*' FOR UPDATE`, [
+      session.tenantId,
+    ])
     const c = cur.rows[0]
     const ch = channels === undefined ? ((c?.channels as string[] | null) ?? null) : channels
     const rm = remind === undefined ? ((c?.inquiry_remind_minutes as number | null) ?? null) : remind
@@ -1029,9 +1061,11 @@ export async function saveNotificationDefaults(
         [session.tenantId, ch, rm, es, session.userId],
       )
     }
-    const fields = [channels !== undefined ? 'channels' : null, remind !== undefined ? 'inquiryRemindMinutes' : null, escalate !== undefined ? 'inquiryEscalateMinutes' : null].filter(
-      Boolean,
-    )
+    const fields = [
+      channels !== undefined ? 'channels' : null,
+      remind !== undefined ? 'inquiryRemindMinutes' : null,
+      escalate !== undefined ? 'inquiryEscalateMinutes' : null,
+    ].filter(Boolean)
     await audit(tx, session, 'notification_defaults.update', 'tenant', session.tenantId, { fields })
   })
 }
@@ -1040,9 +1074,10 @@ export async function saveNotificationDefaults(
 export async function listRuleCategories(db: Db, session: AdminSessionLike): Promise<{ id: string; name: string }[]> {
   return run(db, session, async (tx) => {
     await manager(tx, session, 'read')
-    const r = await tx.query<{ id: string; name_zh: string }>(`SELECT id, name_zh FROM product_category WHERE tenant_id = $1::uuid ORDER BY name_zh LIMIT 200`, [
-      session.tenantId,
-    ])
+    const r = await tx.query<{ id: string; name_zh: string }>(
+      `SELECT id, name_zh FROM product_category WHERE tenant_id = $1::uuid ORDER BY name_zh LIMIT 200`,
+      [session.tenantId],
+    )
     return r.rows.map((x) => ({ id: x.id, name: x.name_zh }))
   })
 }

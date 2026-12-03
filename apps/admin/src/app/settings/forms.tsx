@@ -45,7 +45,12 @@ export function InviteForm({ roles, roleLabels }: { roles: string[]; roleLabels:
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => navigator.clipboard?.writeText(link).then(() => setCopied(true), () => setCopied(false))}
+                onClick={() =>
+                  navigator.clipboard?.writeText(link).then(
+                    () => setCopied(true),
+                    () => setCopied(false),
+                  )
+                }
               >
                 {copied ? <Check aria-hidden="true" size={14} /> : <Copy aria-hidden="true" size={14} />}
                 {copied ? t('settings.copied') : t('settings.copy')}

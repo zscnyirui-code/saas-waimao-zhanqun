@@ -21,6 +21,7 @@ export async function createPreviewDb(): Promise<Db> {
   await seedPreviewProducts(t.db, t.admin)
   await seedPreviewMarketing(t.admin)
   await seedPreviewWallet(t.admin)
+  await seedPreviewSettings(t.db, t.admin)
   return t.db
 }
 
@@ -780,5 +781,44 @@ async function seedPreviewWallet(admin: Q): Promise<void> {
       )
     }
     await tx.query('RESET ROLE')
+  })
+}
+
+/** 设置页演示数据：再加管理员、编辑、财务三位成员（财务停用），经真实仓库函数发一张邀请、给编辑单独授权“发布”、
+ *  建两条分配规则、改询盘设置；平台员工的代入申请以 app_platform 插入（只有平台能申请）。 */
+async function seedPreviewSettings(db: Db, admin: Q): Promise<void> {
+  const S = await import('./settings')
+  const tenant = LOCAL_DEV_TENANT_ID
+  const owner = localUserIdFor(PREVIEW_OWNER_EMAIL)
+  const s = { tenantId: tenant, userId: owner }
+  const more: [string, string, string][] = [
+    ['admin@demo.local', '李管理员', 'ADMIN'],
+    ['editor@demo.local', '陈编辑', 'EDITOR'],
+    ['finance@demo.local', '周财务', 'FINANCE'],
+  ]
+  await admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    for (const [email, name, role] of more) {
+      const id = localUserIdFor(email)
+      await tx.query(`INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, $3)`, [id, email, name])
+      await tx.query(`INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, $3)`, [tenant, id, role])
+    }
+    await tx.query(
+      `INSERT INTO support_access_grant (tenant_id, staff_user_id, reason) VALUES ($1, '00000000-0000-4000-8000-0000000f0001', '商户反馈询盘页加载慢，需要查看列表配置')`,
+      [tenant],
+    )
+  })
+  const members = await S.listMembers(db, s)
+  const idOf = (email: string) => members.items.find((m) => m.email === email)?.membershipId as string
+  await S.setMemberStatus(db, s, idOf('finance@demo.local'), 'SUSPENDED')
+  await S.grantPermission(db, s, idOf('editor@demo.local'), 'site.publish')
+  await S.inviteMember(db, s, { email: 'intern@demo.local', role: 'VIEWER' })
+  await S.updateInquirySettings(db, s, { assignmentMode: 'RULES', firstResponseTargetMinutes: 60, replyToEmail: 'sales@acme-lighting.example' })
+  await S.createAssignmentRule(db, s, { membershipId: idOf('sales@demo.local'), matchCountry: 'DE' })
+  await S.createAssignmentRule(db, s, { membershipId: idOf(PREVIEW_OWNER_EMAIL) })
+  await S.saveMyNotificationPrefs(db, s, {
+    defaults: { channels: ['WEB_PUSH', 'EMAIL'], digest: false, quiet: { start: '22:00', end: '08:00' } },
+    events: [{ eventType: 'content_plan.upcoming', channels: [], digest: true }],
+    timeZone: 'Asia/Shanghai',
   })
 }

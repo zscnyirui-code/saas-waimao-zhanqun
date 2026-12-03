@@ -50,7 +50,10 @@ export default async function InquirySettingsPage() {
           <>
             {settings.sendingPaused ? (
               <p role="alert" className="rounded-[var(--radius-control)] bg-warn-soft p-3 text-sm text-warn">
-                {t('inquiries.paused', { time: fmtTime.format(settings.sendingPaused.at), reason: t(`inquiries.pauseReason.${settings.sendingPaused.reason}`) })}
+                {t('inquiries.paused', {
+                  time: fmtTime.format(settings.sendingPaused.at),
+                  reason: t(`inquiries.pauseReason.${settings.sendingPaused.reason}`),
+                })}
               </p>
             ) : null}
             <Card className="grid gap-4 p-5">
@@ -84,12 +87,25 @@ export default async function InquirySettingsPage() {
                   </div>
                   <div className="grid gap-1 sm:col-span-2">
                     <Label htmlFor="reply">{t('inquiries.replyTo')}</Label>
-                    <Input id="reply" name="replyToEmail" type="email" maxLength={320} defaultValue={settings.replyToEmail ?? ''} placeholder="sales@example.com" />
+                    <Input
+                      id="reply"
+                      name="replyToEmail"
+                      type="email"
+                      maxLength={320}
+                      defaultValue={settings.replyToEmail ?? ''}
+                      placeholder="sales@example.com"
+                    />
                     <span className="text-xs text-ink-subtle">{t('inquiries.replyToHint')}</span>
                   </div>
                 </div>
                 <label className="flex items-start gap-2 text-sm" htmlFor="own">
-                  <input id="own" name="salesSeesOwnOnly" type="checkbox" defaultChecked={settings.salesSeesOwnOnly} className="mt-0.5 size-4 accent-[var(--color-brand)]" />
+                  <input
+                    id="own"
+                    name="salesSeesOwnOnly"
+                    type="checkbox"
+                    defaultChecked={settings.salesSeesOwnOnly}
+                    className="mt-0.5 size-4 accent-[var(--color-brand)]"
+                  />
                   <span className="grid gap-0.5">
                     <span>{t('inquiries.salesOwn')}</span>
                     <span className="text-xs text-ink-subtle">{t('inquiries.salesOwnHint')}</span>
@@ -108,7 +124,10 @@ export default async function InquirySettingsPage() {
               ) : (
                 <ol className="grid gap-2">
                   {rules.map((r) => (
-                    <li key={r.id} className="grid gap-2 rounded-[var(--radius-control)] border border-line p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                    <li
+                      key={r.id}
+                      className="grid gap-2 rounded-[var(--radius-control)] border border-line p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"
+                    >
                       <span className="grid min-w-0 gap-0.5">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span className="tabular-nums text-xs text-ink-subtle">#{r.position}</span>
@@ -116,7 +135,10 @@ export default async function InquirySettingsPage() {
                           {!r.enabled ? <Badge tone="neutral">{t('rules.disabled')}</Badge> : null}
                         </span>
                         <span className="text-xs text-ink-muted">
-                          {[r.matchCountry ? t('rules.country', { c: r.matchCountry }) : null, r.matchCategory ? t('rules.category', { c: r.matchCategory.name }) : null]
+                          {[
+                            r.matchCountry ? t('rules.country', { c: r.matchCountry }) : null,
+                            r.matchCategory ? t('rules.category', { c: r.matchCategory.name }) : null,
+                          ]
                             .filter(Boolean)
                             .join(' · ') || t('rules.fallback')}
                         </span>
@@ -128,8 +150,22 @@ export default async function InquirySettingsPage() {
                           label={r.enabled ? t('rules.disable') : t('rules.enable')}
                           okText={t('saved')}
                         />
-                        <ActForm action={ruleAction} hidden={{ op: 'position', id: r.id }} label={t('rules.move')} okText={t('saved')} className="flex items-start gap-1.5">
-                          <Input name="position" type="number" min={0} max={999} defaultValue={r.position} aria-label={t('rules.positionFor', { name: r.member.name })} className="h-8 w-20 py-0 text-xs" />
+                        <ActForm
+                          action={ruleAction}
+                          hidden={{ op: 'position', id: r.id }}
+                          label={t('rules.move')}
+                          okText={t('saved')}
+                          className="flex items-start gap-1.5"
+                        >
+                          <Input
+                            name="position"
+                            type="number"
+                            min={0}
+                            max={999}
+                            defaultValue={r.position}
+                            aria-label={t('rules.positionFor', { name: r.member.name })}
+                            className="h-8 w-20 py-0 text-xs"
+                          />
                         </ActForm>
                         <ActForm action={ruleAction} hidden={{ op: 'delete', id: r.id }} label={t('rules.delete')} variant="ghost" okText={t('saved')} />
                       </span>
@@ -138,7 +174,13 @@ export default async function InquirySettingsPage() {
                 </ol>
               )}
               {repliers.length > 0 ? (
-                <ActForm action={ruleAction} hidden={{ op: 'create' }} label={t('rules.add')} okText={t('saved')} className="grid gap-3 border-t border-line pt-4 sm:grid-cols-3 sm:items-end">
+                <ActForm
+                  action={ruleAction}
+                  hidden={{ op: 'create' }}
+                  label={t('rules.add')}
+                  okText={t('saved')}
+                  className="grid gap-3 border-t border-line pt-4 sm:grid-cols-3 sm:items-end"
+                >
                   <div className="grid gap-1">
                     <Label htmlFor="r-member">{t('rules.member')}</Label>
                     <Select id="r-member" name="membershipId" required defaultValue="">
