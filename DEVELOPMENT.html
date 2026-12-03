@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 ENG-17 工位自驱 PR 策略检查（XR-ENG-17，APPROVED）</h3>
+      <p><strong>为什么：</strong>ENG-19 起 Claude 会话之间可以互评，只要评审分支不是实现分支。</p>
+      <p><strong>做了什么：</strong>在本地假 GitHub API 上，对 ENG-17 合入时的 <code>55bda0f</code> 与当前 main 各跑 14 个策略检查场景。ENG-17 合入时名单工位可不经所有者自动合并对 <code>.github/</code>、<code>tools/</code> 等受保护路径的改动（高，历史问题），当前 main 上已由 ENG-19 拦截。其余为文档与废弃代码的低级项，登记 <code>FU-ENG-17-DOCS</code>。报告见 <code>docs/engineering/reviews/ENG-17-cross-review.md</code>。</p>
+      <p><strong>证据：</strong>TR-000190（评审报告校验、锁定清单核验、eng17/eng19/eng15 测试 334/334）。ENG-17 标为已完成。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：M-I6 余项（FIX-M-I6-C）——PDF 压缩流里的主动动作检查、固定 IP 的出站请求</h3>
       <p><strong>为什么：</strong>M-I6 评审指出 SSRF 校验返回了已校验 IP 却没有按它们固定连接，防不住 DNS 重绑定；FIX-M-I6-B 留下 PDF 压缩对象流里的 /JS 查不到。</p>
       <p><strong>做了什么：</strong><code>@platform/core</code> 的 <code>inspectUploadContent</code> 接受调用方注入的解压函数，对每个词法上的 <code>stream</code> 关键字按 zlib 头尝试解压（最多 3 层），解出内容做与原文相同的检查，并还原十六进制链与 PNG 预测器；非图像过滤器、加密、间接解码参数、TIFF 预测器等一律失败关闭；单流 8 MiB、累计 32 MiB、扫描 64 MiB、关键字 1000 个上限；注释线性剥离，无正则回溯。网关与 growth-ops 上传入口注入 <code>node:zlib</code>。<code>@platform/growth-ops</code> 新增 <code>fetchPublicUrlPinned</code>：只连已校验 IP、不再二次解析、保留 SNI 与证书校验、覆盖 Host、不跟随重定向、超时与响应上限中止、按实际连接地址复核。验收与变异测试由非实现方分五轮编写并锁定，安全预审五轮。</p>
