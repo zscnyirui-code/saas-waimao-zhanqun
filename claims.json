@@ -120,6 +120,16 @@
       "claimed_at": "2026-12-03T08:28:04.264Z",
       "heartbeat_at": "2026-12-03T08:28:04.264Z",
       "ttl_sec": 21600
+    },
+    "XR-ENG-17": {
+      "task": "XR-ENG-17",
+      "agent": "claude",
+      "branch": "claude/project-thread-mt6ura",
+      "session": "366a102e-ca6f-56a1-bd58-008ead6608dc",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T08:34:26.717Z",
+      "heartbeat_at": "2026-12-03T08:34:26.717Z",
+      "ttl_sec": 21600
     }
   }
 }
