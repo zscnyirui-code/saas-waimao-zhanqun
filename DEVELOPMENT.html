@@ -10,6 +10,13 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-I6（XR-FIX-M-I6）</h3>
+      <p><strong>为什么：</strong>FIX-M-I6 由另一会话实现（分支 <code>claude/fix-m-i6-residential-agent</code>），按 ENG-19 由不同分支的 Claude 会话做交叉评审。</p>
+      <p><strong>结论：</strong><code>CHANGES_REQUESTED</code>（中 1、低 6）。原 5 条中级里 4 条已修；日志脱敏仍不是白名单，姓名、地址、证件号、IBAN 会原样进日志。报告见 <code>docs/engineering/reviews/FIX-M-I6-cross-review.md</code>。</p>
+      <p><strong>后续：</strong>FIX-M-I6 重开并等待新登记的 <code>FIX-M-I6-E</code>（脱敏白名单、键名与 requestId 等字段清洗、第二个 security.txt 生成函数防注入，先由非实现方补锁定测试）。</p>
+      <p><strong>证据：</strong><code>TR-000207</code>（verify-review 通过；FIX-M-I6 全部锁定清单无差异；growth-ops、core、crm-inquiries 测试通过）。<strong>未验证</strong>：只读评审，未在真库验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：保留期到期清理逐系统执行（FIX-M-J5-D，J5-09）</h3>
       <p><strong>为什么：</strong>共用规范 §5.5 要求统计明细、模型调用记录 13 个月、聊天记录 90 天到期清理，并逐系统留记录；此前没有实现。</p>
       <p><strong>做了什么：</strong></p>
