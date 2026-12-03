@@ -3717,12 +3717,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000279": {
+      "commit_requested": true,
+      "id": "CP-000279",
+      "note": "C3-PUCK-B 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T10:56:47.949Z",
+      "seq": 3754,
+      "sha256": "db2c5b709031b0c0b0267d1fc6da5e31374e8a0af7cc8de57be37dafc8b68114",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 278,
+    "CP": 279,
     "TR": 218
   },
   "db": {
@@ -6572,7 +6584,7 @@
       }
     }
   },
-  "head": "0bb779d7f49fdc321b7960d72cbc894dd90e4573535d669e929f14c12ed55b70",
+  "head": "60c8c58719bef1a4361de7b46ec2244e010723c63dc6ca3b61818f6650b0c6e9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21390,7 +21402,7 @@
     }
   },
   "schema": 1,
-  "seq": 3753,
+  "seq": 3754,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
