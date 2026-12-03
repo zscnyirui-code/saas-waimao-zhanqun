@@ -1,0 +1,194 @@
+// 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
+import { AppError, scanFactRefs, type SiteLocale } from '@platform/core'
+import type { Db, Tx } from '@platform/db'
+import { coreRegistry, type PageData } from '@platform/sitespec'
+import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
+
+export type PageSession = { tenantId: string; userId: string }
+
+export type LoadHomeResult =
+  | { status: 'no_site' }
+  | { status: 'no_page'; siteId: string }
+  | {
+      status: 'ok'
+      pageId: string
+      siteId: string
+      route: string
+      draftVersion: number
+      page: PageData | null
+      factBindings: FactBinding[]
+      factValues: Record<string, string>
+    }
+
+export type SaveDraftInput = { pageId: string; locale: SiteLocale; baseVersion: number; data: unknown; requiredBlockIds: readonly string[] }
+export type SaveDraftResult =
+  | { ok: true; draftVersion: number }
+  | { ok: false; conflict: true; currentVersion: number }
+  | { ok: false; issues: string[] }
+
+type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
+
+const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
+
+/** 沿 JSON Pointer 往下走，记住最后经过的区块（type + props），其后的第一段 props 键就是顶层属性名 */
+export function bindingsOf(page: PageData | null): FactBinding[] {
+  if (!page) return []
+  const out: FactBinding[] = []
+  const seen = new Set<string>()
+  for (const ref of scanFactRefs(page).refs) {
+    const segs = ref.pointer.split('/').slice(1).map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
+    let node: unknown = page
+    let blockId: string | null = null
+    let propKey: string | null = null
+    for (let i = 0; i < segs.length; i++) {
+      const seg = segs[i] as string
+      if (node === null || typeof node !== 'object') break
+      const rec = node as Record<string, unknown>
+      if (typeof rec.type === 'string' && rec.props !== null && typeof rec.props === 'object' && seg === 'props') {
+        const id = (rec.props as Record<string, unknown>).id
+        const key = segs[i + 1]
+        if (typeof id === 'string' && key !== undefined) {
+          blockId = id
+          propKey = key
+        }
+      }
+      node = rec[seg]
+    }
+    if (blockId === null || propKey === null) continue
+    const k = `${blockId}|${propKey}|${ref.factId}`
+    if (seen.has(k)) continue
+    seen.add(k)
+    out.push({ blockId, propKey, factId: ref.factId })
+  }
+  return out
+}
+
+/** 事实值转展示文字 */
+export function displayFactValue(value: unknown): string {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return JSON.stringify(value)
+  const v = value as Record<string, unknown>
+  if (typeof v.text === 'string') return v.text
+  if (typeof v.n === 'number') return typeof v.unit === 'string' && v.unit !== '' ? `${v.n} ${v.unit}` : String(v.n)
+  if (typeof v.min === 'number' && typeof v.max === 'number') {
+    return `${v.min}–${v.max}${typeof v.unit === 'string' && v.unit !== '' ? ` ${v.unit}` : ''}`
+  }
+  if (Array.isArray(v.items)) return v.items.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))).join(', ')
+  return JSON.stringify(value)
+}
+
+export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLocale): Promise<LoadHomeResult> {
+  return db.asTenant(ctxOf(session), async (tx) => {
+    const site = await tx.query<{ id: string }>(`SELECT id FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [session.tenantId])
+    const siteId = site.rows[0]?.id
+    if (!siteId) return { status: 'no_site' as const }
+    const pg = await tx.query<{ id: string; route: string; draft_version: number; draft_data: PageDoc }>(
+      `SELECT id, route, draft_version, draft_data FROM page WHERE tenant_id = $1 AND site_id = $2 AND page_type = 'HOME'`,
+      [session.tenantId, siteId],
+    )
+    const row = pg.rows[0]
+    if (!row) return { status: 'no_page' as const, siteId }
+    const page = row.draft_data?.locales?.[locale] ?? null
+    const factBindings = bindingsOf(page)
+    const factValues: Record<string, string> = {}
+    const ids = [...new Set(factBindings.map((b) => b.factId))]
+    if (ids.length > 0) {
+      const facts = await tx.query<{ id: string; value: unknown }>(
+        `SELECT id, value FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND id = ANY($2::uuid[])`,
+        [session.tenantId, ids],
+      )
+      for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value)
+    }
+    return { status: 'ok' as const, pageId: row.id, siteId, route: row.route, draftVersion: row.draft_version, page, factBindings, factValues }
+  })
+}
+
+async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
+  await tx.query(
+    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5)`,
+    [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+  )
+}
+
+export async function createHomeDraft(
+  db: Db,
+  session: PageSession,
+  siteId: string,
+  locale: SiteLocale,
+  page: PageData,
+): Promise<{ pageId: string; draftVersion: 1 }> {
+  const parsed = fromPuckData(page, coreRegistry)
+  if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
+  const doc: PageDoc = { schemaVersion: 1, locales: { [locale]: parsed.page } }
+  return db.asTenant(ctxOf(session), async (tx) => {
+    const r = await tx.query<{ id: string }>(
+      `INSERT INTO page (tenant_id, site_id, route, page_type, draft_data, draft_version) VALUES ($1, $2, '/', 'HOME', $3::jsonb, 1) RETURNING id`,
+      [session.tenantId, siteId, JSON.stringify(doc)],
+    )
+    const pageId = (r.rows[0] as { id: string }).id
+    await insertVersion(tx, session, pageId, 1, doc)
+    return { pageId, draftVersion: 1 as const }
+  })
+}
+
+const isVersionConflict = (e: unknown): boolean => {
+  const x = e as { code?: string; message?: string } | null
+  return x?.code === '23514' && typeof x.message === 'string' && x.message.includes('版本冲突')
+}
+
+export async function saveDraft(db: Db, session: PageSession, input: SaveDraftInput): Promise<SaveDraftResult> {
+  try {
+    return await db.asTenant(ctxOf(session), async (tx): Promise<SaveDraftResult> => {
+      const cur = await tx.query<{ draft_version: number; draft_data: PageDoc }>(
+        `SELECT draft_version, draft_data FROM page WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+        [input.pageId, session.tenantId],
+      )
+      const row = cur.rows[0]
+      if (!row) throw new AppError('not_found', 'page not found')
+      if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
+      const parsed = fromPuckData(input.data, coreRegistry)
+      if (!parsed.ok) return { ok: false, issues: parsed.issues }
+      const old = row.draft_data?.locales?.[input.locale] ?? null
+      if (old) {
+        const issues: string[] = []
+        try {
+          assertFactBindingsUnchanged(old, parsed.page, bindingsOf(old))
+        } catch (e) {
+          issues.push(e instanceof AppError ? e.message : String(e))
+        }
+        try {
+          assertRequiredBlocksKept(old, parsed.page, input.requiredBlockIds)
+        } catch (e) {
+          issues.push(e instanceof AppError ? e.message : String(e))
+        }
+        if (issues.length > 0) return { ok: false, issues }
+      } else {
+        try {
+          assertRequiredBlocksKept(parsed.page, parsed.page, input.requiredBlockIds)
+        } catch (e) {
+          return { ok: false, issues: [e instanceof AppError ? e.message : String(e)] }
+        }
+      }
+      const doc: PageDoc = {
+        schemaVersion: row.draft_data?.schemaVersion ?? 1,
+        locales: { ...(row.draft_data?.locales ?? {}), [input.locale]: parsed.page },
+      }
+      const next = input.baseVersion + 1
+      await tx.query(`UPDATE page SET draft_data = $1::jsonb, draft_version = $2, updated_at = now() WHERE id = $3 AND tenant_id = $4`, [
+        JSON.stringify(doc),
+        next,
+        input.pageId,
+        session.tenantId,
+      ])
+      await insertVersion(tx, session, input.pageId, next, doc)
+      return { ok: true, draftVersion: next }
+    })
+  } catch (e) {
+    if (isVersionConflict(e)) {
+      const cur = await db.asTenant(ctxOf(session), (tx) =>
+        tx.query<{ draft_version: number }>(`SELECT draft_version FROM page WHERE id = $1 AND tenant_id = $2`, [input.pageId, session.tenantId]),
+      )
+      return { ok: false, conflict: true, currentVersion: cur.rows[0]?.draft_version ?? input.baseVersion + 1 }
+    }
+    throw e
+  }
+}

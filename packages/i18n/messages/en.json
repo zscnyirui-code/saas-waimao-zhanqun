@@ -307,6 +307,16 @@
       "video": "Video",
       "poster": "Poster image",
       "description": "Description"
-    }
+    },
+    "dbMode": "Editing the saved home page draft.",
+    "notConnected": "Database not connected: changes are not saved.",
+    "noHomeYet": "There is no home page yet.",
+    "createHome": "Create home page from sample content",
+    "noLocalePage": "The home page has no content in this language yet.",
+    "saveDraft": "Save draft",
+    "saveBusy": "Saving…",
+    "saved": "Saved (version {version})",
+    "saveConflict": "Someone just saved a newer version (version {version}). Please refresh before editing.",
+    "saveFailed": "Save failed: {message}"
   }
 }

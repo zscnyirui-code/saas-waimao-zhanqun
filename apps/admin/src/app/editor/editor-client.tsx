@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
-import { previewAction, publishAction } from './actions'
+import { previewAction, publishAction, saveDraftAction } from './actions'
 import type { EditorLocale } from './demo-page'
 import { SimpleMode } from './simple-mode'
 
@@ -16,16 +16,26 @@ const BTN =
 const BTN_PRIMARY =
   'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-40'
 
-type Props = { initialPage: PageData; locale: EditorLocale; requiredBlockIds: readonly string[] }
+type Props = {
+  initialPage: PageData
+  locale: EditorLocale
+  requiredBlockIds: readonly string[]
+  /** 入库模式：页面号与当前草稿版本；缺省为本机演示 */
+  persisted?: { pageId: string; draftVersion: number }
+  factValues?: Readonly<Record<string, string>>
+}
+type SaveNote = { kind: 'ok' | 'conflict' | 'error'; text: string } | null
 type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
 
-export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
+export function EditorClient({ initialPage, locale, requiredBlockIds, persisted, factValues }: Props) {
   const t = useTranslations('editor')
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
   const [panel, setPanel] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
-  const [busyKind, setBusyKind] = useState<'preview' | 'publish'>('preview')
+  const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'save'>('preview')
+  const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
+  const [saveNote, setSaveNote] = useState<SaveNote>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
 
   // 窄屏（< 1024px）默认手机简易模式；挂载后才知道宽度
@@ -39,7 +49,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
     if (!panel && d.open) d.close()
   }, [panel])
 
-  const config = useMemo(() => buildPuckConfig(coreRegistry, { locale, requiredBlockIds }), [locale, requiredBlockIds])
+  const config = useMemo(() => buildPuckConfig(coreRegistry, { locale, requiredBlockIds, factValues }), [locale, requiredBlockIds, factValues])
   const viewports = useMemo(
     () => [
       { width: 360, height: 'auto' as const, label: t('viewportMobile'), icon: 'Smartphone' as const },
@@ -59,13 +69,34 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
   const doPublish = async (d: Data): Promise<void> => {
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    const r = await publishAction(d, locale, persisted !== undefined).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
     setPanel({ kind: 'publish', issues: r.ok ? [] : r.issues })
   }
 
+  const doSave = async (d: Data): Promise<void> => {
+    if (!persisted) return
+    setBusyKind('save')
+    setBusy(true)
+    const r = await saveDraftAction(persisted.pageId, locale, version, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    setBusy(false)
+    if (r.ok) {
+      setVersion(r.draftVersion)
+      setSaveNote({ kind: 'ok', text: t('saved', { version: r.draftVersion }) })
+    } else if ('conflict' in r) {
+      setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
+    } else {
+      setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
+    }
+  }
+
   const actions = (d: Data) => (
     <>
+      {persisted ? (
+        <button type="button" className={BTN} disabled={busy} onClick={() => void doSave(d)}>
+          {t('saveDraft')}
+        </button>
+      ) : null}
       <button type="button" className={BTN} disabled={busy} onClick={() => void doPreview(d)}>
         {t('preview')}
       </button>
@@ -85,10 +116,15 @@ export function EditorClient({ initialPage, locale, requiredBlockIds }: Props) {
         </button>
         {busy ? (
           <span role="status" className="text-sm font-medium text-info">
-            {busyKind === 'publish' ? t('publishBusy') : t('previewBusy')}
+            {busyKind === 'publish' ? t('publishBusy') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
           </span>
         ) : null}
         <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
+        {saveNote ? (
+          <span role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
+            {saveNote.text}
+          </span>
+        ) : null}
         {mode === 'simple' ? <span className="ml-auto flex gap-2">{actions(data)}</span> : null}
       </div>
 

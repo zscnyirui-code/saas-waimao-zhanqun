@@ -307,6 +307,16 @@
       "video": "视频",
       "poster": "封面图",
       "description": "描述"
-    }
+    },
+    "dbMode": "正在编辑已入库的首页草稿。",
+    "notConnected": "未连接数据库，改动不入库。",
+    "noHomeYet": "还没有首页。",
+    "createHome": "用示例内容创建首页",
+    "noLocalePage": "首页还没有这门语言的内容。",
+    "saveDraft": "保存草稿",
+    "saveBusy": "保存中…",
+    "saved": "已保存（第 {version} 版）",
+    "saveConflict": "别人刚保存了新版本（第 {version} 版），请刷新后再改",
+    "saveFailed": "保存失败：{message}"
   }
 }

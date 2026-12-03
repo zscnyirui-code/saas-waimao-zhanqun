@@ -5,8 +5,10 @@ import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { prepareCompilePlan, compileSinglePageForLocale } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { coreRegistry, type PageData } from '@platform/sitespec'
+import { getDb } from '@/server/db'
+import { createHomeDraft, loadHomeDraft, saveDraft, type SaveDraftResult } from '@/server/pages'
 import { requireSession } from '@/server/session'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, fromPuckData } from '@/editor/puck-data'
+import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 
 export type PreviewResult = { ok: true; html: string } | { ok: false; message: string }
@@ -54,13 +56,21 @@ export async function previewAction(data: unknown, localeInput: unknown): Promis
   }
 }
 
-export async function publishAction(data: unknown, localeInput: unknown): Promise<PublishResult> {
-  await requireSession()
+/** 入库模式下，发布校验的“旧数据、绑定、必需区块”取库里的首页；取不到（未连库）时用演示页 */
+export async function publishAction(data: unknown, localeInput: unknown, persisted = false): Promise<PublishResult> {
+  const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, coreRegistry)
     if (!parsed.ok) return { ok: false, issues: parsed.issues }
-    const before = demoHomePage(locale)
+    let before = demoHomePage(locale)
+    let bindings: FactBinding[] = []
+    if (persisted) {
+      const r = await loadHomeDraft(await getDb(), session, locale)
+      if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
+      before = r.page
+      bindings = r.factBindings
+    }
     const issues: string[] = []
     try {
       assertRequiredBlocksKept(before, parsed.page, requiredBlockIdsOf(before))
@@ -69,12 +79,46 @@ export async function publishAction(data: unknown, localeInput: unknown): Promis
     }
     try {
       // 演示页没有事实绑定；有绑定时由页面事实账本给出，这里同样兜底
-      assertFactBindingsUnchanged(before, parsed.page, [])
+      assertFactBindingsUnchanged(before, parsed.page, bindings)
     } catch (e) {
       issues.push(toAppError(e).message)
     }
     return issues.length > 0 ? { ok: false, issues } : { ok: true }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
+  }
+}
+
+export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }
+
+/** 保存草稿：租户与用户只取会话；必需区块取自库里旧页面里的询盘入口 */
+export async function saveDraftAction(pageId: unknown, localeInput: unknown, baseVersion: unknown, data: unknown): Promise<SaveActionResult> {
+  const session = await requireSession()
+  const locale = asLocale(localeInput)
+  if (typeof pageId !== 'string' || typeof baseVersion !== 'number' || !Number.isInteger(baseVersion)) return { ok: false, issues: ['invalid input'] }
+  try {
+    const db = await getDb()
+    const cur = await loadHomeDraft(db, session, locale)
+    if (cur.status !== 'ok' || cur.pageId !== pageId) return { ok: false, issues: ['page not found'] }
+    return await saveDraft(db, session, { pageId, locale, baseVersion, data, requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [] })
+  } catch (e) {
+    return { ok: false, issues: [toAppError(e).message] }
+  }
+}
+
+export type CreateActionResult = { ok: true } | { ok: false; message: string }
+
+export async function createHomeAction(siteId: unknown, localeInput: unknown): Promise<CreateActionResult> {
+  const session = await requireSession()
+  const locale = asLocale(localeInput)
+  if (typeof siteId !== 'string') return { ok: false, message: 'invalid input' }
+  try {
+    const db = await getDb()
+    const cur = await loadHomeDraft(db, session, locale)
+    if (cur.status !== 'no_page' || cur.siteId !== siteId) return { ok: false, message: 'site not available' }
+    await createHomeDraft(db, session, siteId, locale, demoHomePage(locale))
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, message: toAppError(e).message }
   }
 }
