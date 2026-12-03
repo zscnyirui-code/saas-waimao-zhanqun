@@ -188,7 +188,7 @@ export async function themeEditAction(current: unknown, edit: unknown): Promise<
 }
 
 export type AiProposeResult =
-  | { ok: true; sandbox: true; data: Data; summary: string; changed: { id: string; type: string; label: string }[] }
+  | { ok: true; sandbox: true; data: Data; summary: string; changed: { id: string; type: string; label: string }[]; removed: { id: string; label: string }[]; rootChanged: boolean }
   | { ok: false; issues: string[] }
 
 /** AI 一句话修改：提议与审查都在服务端；必需区块与事实绑定取自库里的页面（无库时用演示页），不信任前端。本机档位用沙盒提议器 */
@@ -224,7 +224,12 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       const id = b.props.id
       if (typeof id === 'string' && reviewed.changedBlockIds.includes(id)) changed.push({ id, type: b.type, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
     })
-    return { ok: true, sandbox: true, data: toPuckData(reviewed.preview), summary: reviewed.summary, changed }
+    const removed: { id: string; label: string }[] = []
+    walkAll(parsed.page.content as unknown[], (b) => {
+      const id = b.props.id
+      if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
+    })
+    return { ok: true, sandbox: true, data: toPuckData(reviewed.preview), summary: reviewed.summary, changed, removed, rootChanged: reviewed.rootChanged }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }

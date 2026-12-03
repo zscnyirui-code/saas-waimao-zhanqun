@@ -2,7 +2,7 @@
 // AI 一句话修改面板（C3-14）：提议与审查在服务端；这里只显示摘要与变化的区块，应用 / 撤销 / 放弃由人决定。
 import type { Data } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { type AiProposeResult, aiProposeAction } from './actions'
 import type { EditorLocale } from './demo-page'
 
@@ -21,6 +21,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [failure, setFailure] = useState<string | null>(null)
   const [undoData, setUndoData] = useState<Data | null>(null)
   const [note, setNote] = useState<Note>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const focusInput = (): void => {
+    requestAnimationFrame(() => inputRef.current?.focus())
+  }
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
@@ -38,6 +42,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   }
 
   const proposal = result?.ok ? result : null
+  const hasChange = proposal ? proposal.changed.length + proposal.removed.length > 0 || proposal.rootChanged : false
   return (
     <section aria-labelledby="ai-edit-title" className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-3">
       <h2 id="ai-edit-title" className="flex items-center gap-2 text-sm font-semibold">
@@ -52,6 +57,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           </label>
           <input
             id="ai-instruction"
+            ref={inputRef}
             type="text"
             maxLength={500}
             autoComplete="off"
@@ -72,17 +78,14 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               onReplace(undoData)
               setUndoData(null)
               setNote({ kind: 'info', text: t('aiUndone') })
+              focusInput()
             }}
           >
             {t('aiUndo')}
           </button>
         ) : null}
       </form>
-      {busy ? (
-        <p role="status" className="mt-2 text-sm font-medium text-info">
-          {t('aiBusy')}
-        </p>
-      ) : null}
+      {busy ? <p className="mt-2 text-sm font-medium text-info">{t('aiBusy')}</p> : null}
       {failure ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           {t('aiFailed', { message: failure })}
@@ -98,9 +101,11 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
           </ul>
         </div>
       ) : null}
+      <p role="status" className="mt-2 text-sm font-medium empty:hidden">
+        {proposal ? t('aiSummary', { summary: proposal.summary }) : (note?.text ?? '')}
+      </p>
       {proposal ? (
-        <div role="status" className="mt-2 rounded-[var(--radius-control)] border border-line p-3 text-sm">
-          <p className="font-medium">{t('aiSummary', { summary: proposal.summary })}</p>
+        <div className="mt-2 rounded-[var(--radius-control)] border border-line p-3 text-sm">
           {proposal.changed.length > 0 ? (
             <>
               <p className="mt-2">{t('aiChangedBlocks', { count: proposal.changed.length })}</p>
@@ -112,33 +117,46 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
                 ))}
               </ul>
             </>
-          ) : (
-            <p className="mt-2 text-ink-muted">{t('aiNoChange')}</p>
-          )}
+          ) : null}
+          {proposal.removed.length > 0 ? (
+            <>
+              <p className="mt-2">{t('aiRemovedBlocks', { count: proposal.removed.length })}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {proposal.removed.map((c) => (
+                  <li key={c.id}>
+                    {c.label} <span className="font-mono text-xs text-ink-muted">{c.id}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {proposal.rootChanged ? <p className="mt-2">{t('aiRootChanged')}</p> : null}
+          {!hasChange ? <p className="mt-2 text-ink-muted">{t('aiNoChange')}</p> : null}
+          {hasChange ? <p className="mt-2 text-ink-muted">{t('aiUndoHint')}</p> : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"
               className={BTN_PRIMARY}
-              disabled={proposal.changed.length === 0}
+              disabled={!hasChange}
               onClick={() => {
                 setUndoData(structuredClone(data))
                 onReplace(proposal.data)
                 setResult(null)
                 setNote({ kind: 'ok', text: t('aiApplied') })
+                focusInput()
               }}
             >
               {t('aiApply')}
             </button>
-            <button type="button" className={BTN} onClick={() => setResult(null)}>
+            <button type="button" className={BTN} onClick={() => {
+                setResult(null)
+                focusInput()
+              }}
+            >
               {t('aiDiscard')}
             </button>
           </div>
         </div>
-      ) : null}
-      {note ? (
-        <p role="status" className={`mt-2 text-sm font-medium ${note.kind === 'ok' ? 'text-ok' : 'text-info'}`}>
-          {note.text}
-        </p>
       ) : null}
     </section>
   )

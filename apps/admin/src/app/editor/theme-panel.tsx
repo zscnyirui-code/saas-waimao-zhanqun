@@ -27,23 +27,54 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
   const [eff, setEff] = useState<Effective | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [drafts, setDrafts] = useState<Partial<Record<ColorKey, string>>>({})
-  const seq = useRef(0)
   const latest = useRef(overrides)
   latest.current = overrides
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  const pending = useRef<Partial<Record<ColorKey, string>>>({})
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  // 串行：每次改动排在前一次之后，并基于前一次返回的最新覆盖项合并，连续快速修改不会丢更新
   const send = useCallback(
-    async (edit: Edit): Promise<void> => {
-      const mine = ++seq.current
-      const r = await themeEditAction(latest.current, edit).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
-      if (mine !== seq.current) return // 更晚的一次已经发出，丢弃这次的结果
-      if (r.ok) {
-        setError(null)
-        setEff(r)
-        latest.current = r.overrides
-        onChange(r.overrides)
-      } else setError(r.issues.join('; '))
+    (edit: Edit): Promise<void> => {
+      const run = async (): Promise<void> => {
+        const r = await themeEditAction(latest.current, edit).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+        if (r.ok) {
+          setError(null)
+          setEff(r)
+          latest.current = r.overrides
+          onChange(r.overrides)
+        } else setError(r.issues.join('; '))
+      }
+      const next = queue.current.then(run, run)
+      queue.current = next
+      return next
     },
     [onChange],
+  )
+
+  // 颜色输入去抖约 200ms：拖动取色器时只发最后一个值
+  const sendColorDebounced = useCallback(
+    (k: ColorKey, v: string): void => {
+      pending.current[k] = v
+      if (timer.current) clearTimeout(timer.current)
+      timer.current = setTimeout(() => {
+        timer.current = null
+        const color = pending.current
+        pending.current = {}
+        void send({ color }).then(() => setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([key]) => !(key in color)))))
+      }, 200)
+    },
+    [send],
+  )
+  const cancelPending = (k?: ColorKey): void => {
+    if (k) delete pending.current[k]
+    else pending.current = {}
+  }
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
   )
 
   // 第一次打开时取主题默认值（空编辑）
@@ -53,6 +84,7 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
 
   const hasOverrides = Object.keys(overrides.color ?? {}).length + Object.keys(overrides.font ?? {}).length > 0
   const resetAll = (): void => {
+    cancelPending()
     setDrafts({})
     const edit: Edit = {
       color: Object.fromEntries(Object.keys(overrides.color ?? {}).map((k) => [k, null])) as Edit['color'],
@@ -86,11 +118,12 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
                   id={`theme-color-${k}`}
                   type="color"
                   className="ui-interactive h-11 w-14 cursor-pointer rounded-[var(--radius-control)] border border-line bg-surface p-1"
-                  value={(eff?.colors[k] ?? '').toLowerCase().replace(/^(?!#[0-9a-f]{6}$).*$/, '#000000')}
+                  value={(HEX.test(drafts[k] ?? '') ? (drafts[k] as string) : (eff?.colors[k] ?? '')).toLowerCase().replace(/^(?!#[0-9a-f]{6}$).*$/, '#000000')}
                   disabled={!eff}
                   onChange={(e) => {
-                    setDrafts((d) => ({ ...d, [k]: undefined }))
-                    void send({ color: { [k]: e.target.value } })
+                    const v = e.target.value
+                    setDrafts((d) => ({ ...d, [k]: v }))
+                    sendColorDebounced(k, v)
                   }}
                 />
                 <input
@@ -106,17 +139,18 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
                   disabled={!eff}
                   onChange={(e) => {
                     const v = e.target.value
-                    if (HEX.test(v)) {
-                      setDrafts((d) => ({ ...d, [k]: undefined }))
-                      void send({ color: { [k]: v } })
-                    } else setDrafts((d) => ({ ...d, [k]: v }))
+                    setDrafts((d) => ({ ...d, [k]: v }))
+                    if (HEX.test(v)) sendColorDebounced(k, v)
+                    else cancelPending(k)
                   }}
                 />
                 <button
                   type="button"
                   className={BTN}
+                  aria-label={t('themeResetColor', { label })}
                   disabled={!isOverridden && drafts[k] === undefined}
                   onClick={() => {
+                    cancelPending(k)
                     setDrafts((d) => ({ ...d, [k]: undefined }))
                     void send({ color: { [k]: null } })
                   }}

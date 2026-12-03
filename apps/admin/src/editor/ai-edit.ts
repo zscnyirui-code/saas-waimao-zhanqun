@@ -18,9 +18,11 @@ export interface ReviewOptions {
   factBindings: readonly FactBinding[]
   lockedBlockIds?: readonly string[]
 }
-export type ReviewResult = { ok: true; preview: PageData; summary: string; changedBlockIds: string[] } | { ok: false; issues: string[] }
+export type ReviewResult = { ok: true; preview: PageData; summary: string; changedBlockIds: string[]; removedBlockIds: string[]; rootChanged: boolean } | { ok: false; issues: string[] }
 
 export const MAX_INSTRUCTION_LENGTH = 500
+export const MAX_PAGE_BLOCKS = 500
+export const MAX_PAGE_JSON_LENGTH = 1_000_000
 
 /** B.3：去首尾空白后不能为空、不能超过 500 个字符（按 JS 字符串 length） */
 export function validateInstruction(instruction: unknown): { ok: true; instruction: string } | { ok: false; issues: string[] } {
@@ -56,6 +58,60 @@ function pathIssue(path: string, index: number): string | null {
     }
     if (key === 'id' || key.startsWith('_')) return `op ${index}: ${key} is not editable by AI`
   }
+  return null
+}
+
+
+/** 取指针指向的值；不存在返回 undefined */
+function valueAt(doc: unknown, tokens: string[]): unknown {
+  let cur: unknown = doc
+  for (const t of tokens) {
+    if (cur === null || typeof cur !== 'object') return undefined
+    cur = (cur as Record<string, unknown>)[t]
+  }
+  return cur
+}
+
+function containsBlock(v: unknown): boolean {
+  if (Array.isArray(v)) return v.some(containsBlock)
+  if (v !== null && typeof v === 'object') return isBlockLike(v) || Object.values(v).some(containsBlock)
+  return false
+}
+
+function collectBlockIds(v: unknown, out: string[]): void {
+  if (Array.isArray(v)) {
+    for (const x of v) collectBlockIds(x, out)
+  } else if (v !== null && typeof v === 'object') {
+    if (isBlockLike(v) && typeof (v as AnyBlock).props.id === 'string') out.push((v as AnyBlock).props.id as string)
+    for (const c of Object.values(v)) collectBlockIds(c, out)
+  }
+}
+
+function countBlocks(page: PageData): number {
+  let n = 0
+  walkAll(page.content as unknown[], () => {
+    n++
+  })
+  return n
+}
+
+/** 不看数据就能判定的拒绝：copy、整块 / 整个 content 的 replace */
+function staticOpIssue(op: PatchOp, i: number): string | null {
+  if (op.op === 'copy') return `op ${i}: copy is not allowed in AI edits`
+  if (op.op === 'replace') {
+    const t = pointerTokens(op.path)
+    if (t.length === 1 && t[0] === 'content') return `op ${i}: replacing the whole /content is not allowed`
+    if (t.length === 2 && t[0] === 'content') return `op ${i}: replacing a whole block is not allowed`
+  }
+  return null
+}
+
+/** 依赖当前数据的整块替换判定：目标值是区块或区块数组，或新值里带区块 */
+function replaceBlockIssue(op: PatchOp, work: PageData, i: number): string | null {
+  if (op.op !== 'replace') return null
+  const target = valueAt(work, pointerTokens(op.path))
+  const isBlockArray = Array.isArray(target) && target.some(isBlockLike)
+  if (isBlockLike(target) || isBlockArray || containsBlock(op.value)) return `op ${i}: replacing blocks or slots is not allowed; edit /props/<key> instead`
   return null
 }
 
@@ -125,13 +181,32 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
         if (issue) issues.push(issue)
       }
     })
+    parsed.data.forEach((op, i) => {
+      const issue = staticOpIssue(op, i)
+      if (issue) issues.push(issue)
+    })
     if (issues.length > 0) return { ok: false, issues }
+    const beforeIds = new Set<string>()
+    walkAll(page.content as unknown[], (b) => {
+      if (typeof b.props.id === 'string') beforeIds.add(b.props.id)
+    })
 
     // 顺序模拟：hidden 的操作只进模拟（带 hidden 的工作副本），其余操作进受保护补丁（在去掉 hidden 的页面上）
     let work: PageData = structuredClone(page)
     const guardOps: PatchOp[] = []
-    for (const op of parsed.data) {
+    for (const [i, op] of parsed.data.entries()) {
+      const replaceIssue = replaceBlockIssue(op, work, i)
+      if (replaceIssue) return { ok: false, issues: [replaceIssue] }
+      if (op.op === 'add') {
+        const ids: string[] = []
+        collectBlockIds(op.value, ids)
+        const dup = ids.find((id) => beforeIds.has(id))
+        if (dup !== undefined) return { ok: false, issues: [`op ${i}: new block id ${dup} already exists in the page`] }
+      }
       work = applyPatch(work, [op])
+      const blocks = countBlocks(work)
+      if (blocks > MAX_PAGE_BLOCKS) return { ok: false, issues: [`op ${i}: page would exceed ${MAX_PAGE_BLOCKS} blocks`] }
+      if (JSON.stringify(work).length > MAX_PAGE_JSON_LENGTH) return { ok: false, issues: [`op ${i}: page would exceed ${MAX_PAGE_JSON_LENGTH} characters`] }
       const isHiddenOp = opPaths(op).some((p) => isHiddenPath(pointerTokens(p)))
       if (isHiddenOp) {
         if (op.op === 'move' || op.op === 'copy') return { ok: false, issues: ['move/copy cannot target hidden'] }
@@ -165,6 +240,11 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)
     assertFactBindingsUnchanged(page, preview, opts.factBindings)
 
+    const lostFact = [...new Set(opts.factBindings.map((f) => f.blockId))].filter((id) => beforeById.has(id) && !afterById.has(id))
+    if (lostFact.length > 0) return { ok: false, issues: [`blocks with facts cannot be removed or replaced: ${lostFact.join(', ')}`] }
+    const removedBlockIds = [...beforeById.keys()].filter((id) => !afterById.has(id))
+    const rootChanged = !deepEqual(page.root?.props ?? {}, preview.root?.props ?? {})
+
     const changedBlockIds: string[] = []
     walkAll(preview.content as unknown[], (b) => {
       const id = b.props.id
@@ -172,7 +252,7 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
       const was = beforeById.get(id)
       if (!was || !deepEqual(blockSignature(was), blockSignature(b))) changedBlockIds.push(id)
     })
-    return { ok: true, preview: structuredClone(preview), summary, changedBlockIds }
+    return { ok: true, preview: structuredClone(preview), summary, changedBlockIds, removedBlockIds, rootChanged }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
