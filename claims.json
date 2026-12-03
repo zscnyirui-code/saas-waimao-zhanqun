@@ -593,7 +593,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T18:54:50.831Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-CRM": {
@@ -603,7 +603,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T19:13:07.713Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-QUOTE": {
@@ -613,7 +613,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T19:26:13.595Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-PROD": {
@@ -623,7 +623,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T19:40:33.231Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-FACT": {
@@ -633,7 +633,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T19:58:59.989Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-ASSET": {
@@ -643,7 +643,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T20:11:23.945Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-MKT": {
@@ -653,7 +653,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T20:24:37.824Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-WALLET": {
@@ -663,7 +663,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T20:54:34.800Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     },
     "ADM-SET": {
@@ -673,7 +673,7 @@
       "session": "b139a455-b636-56e8-9647-98bce897654a",
       "actor": "claude",
       "claimed_at": "2026-12-03T20:54:37.438Z",
-      "heartbeat_at": "2026-12-03T21:06:50.659Z",
+      "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
     }
   }
