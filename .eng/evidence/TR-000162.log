@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}
+Scope: 3 of 37 workspace projects
+apps/admin test$ vitest run
+apps/ops test$ vitest run
+apps/www test$ vitest run
+apps/ops test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/ops
+apps/admin test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+apps/www test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/www
+apps/ops test:  Test Files  2 passed (2)
+apps/ops test:       Tests  33 passed (33)
+apps/ops test:    Start at  02:25:15
+apps/ops test:    Duration  583ms (tests 48%, import 32%, transform 14%, worker 5%)
+apps/ops test: Done
+apps/www test:  Test Files  2 passed (2)
+apps/www test:       Tests  33 passed (33)
+apps/www test:    Start at  02:25:15
+apps/www test:    Duration  456ms (tests 62%, import 27%, transform 9%, worker 2%)
+apps/www test: Done
+apps/admin test:  Test Files  6 passed (6)
+apps/admin test:       Tests  118 passed (118)
+apps/admin test:    Start at  02:25:15
+apps/admin test:    Duration  1.81s (tests 82%, import 13%, transform 4%, worker 1%)
+apps/admin test: Done

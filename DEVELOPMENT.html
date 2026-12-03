@@ -13,7 +13,7 @@
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：启动守卫接入商户后台、官网、运营台（FU-M-J4-BOOT）</h3>
       <p><strong>为什么：</strong>生产误用沙盒适配器的守卫此前只接在本机联调集群上，真正对外的三个 Next.js 应用启动时没人检查。</p>
       <p><strong>做了什么：</strong>三个应用各加 <code>src/server/boot-guard.ts</code> 与 <code>src/instrumentation.ts</code>：档位只认 <code>APP_PROFILE</code>，staging、production 必须 <code>ADAPTER_MODE=live</code>，未知档位一律拒绝；环境定义直接取 <code>infra/environments/environments.json</code>。后台的本机档位判断改为与守卫同口径。</p>
-      <p><strong>证据：</strong><code>TR-000161</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
+      <p><strong>证据：</strong><code>TR-000162</code>（独立测试 3×20 条锁定无改动，admin 118、www 33、ops 33 全过，类型检查通过）；生产构建实测 production 缺 live 时所有请求 500，加 live 后 200。<strong>未验证</strong>：未在测试服务器与真库验证；守卫不通过时进程仍监听端口，部署要靠 HTTP 健康检查判定；交叉评审 XR-FU-M-J4-BOOT 待 Codex 或 Gemini。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J4 交叉评审发现（FIX-M-J4）</h3>
@@ -25,7 +25,9 @@
         <li>新增 <code>assertBootEnvironmentFromConfig</code>，按 <code>APP_PROFILE</code> 与 <code>ADAPTER_MODE</code> 失败关闭，接入 <code>@platform/local-server</code>；</li>
         <li>开关与租户参数错误改抛 AppError；<a href="docs/engineering/ENV-AND-RELEASE-GUIDE.md">环境与发布指南</a>新增第 4 节，如实标注预览与金丝雀仍是内存模拟。</li>
       </ul>
-      <p><strong>证据：</strong><code>TR-000160</code>（三份锁定清单 verify-tests 无差异，migration-auditor 98/98，local-server 14/14，类型检查通过）。<strong>未验证</strong>：只在 PGlite 上跑，未在真库验证；预览环境与生产回滚演练仍是内存模拟；<code>backupVerified</code> 仍由调用方声明；后台等生产入口接守卫留给 FU-M-J4-BOOT。交叉评审 XR-FIX-M-J4 待 Codex 或 Gemini。</p>
+      <p><strong>证据：</strong><code>TR-000161</code>（三份锁定清单 verify-tests 无差异，migration-auditor 98/98，local-server 14/14，类型检查通过）。<strong>未验证</strong>：只在 PGlite 上跑，未在真库验证；预览环境与生产回滚演练仍是内存模拟；<code>backupVerified</code> 仍由调用方声明；后台等生产入口接守卫留给 FU-M-J4-BOOT。交叉评审 XR-FIX-M-J4 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J5 交叉评审发现（FIX-M-J5）——租户开户、停用、删除按租户和动作核对，删除逐系统复核</h3>
       <p><strong>为什么：</strong>评审实测到别的租户能拿到删除凭证、删除复用开户请求号就算“完成”，外部数据其实还在，这是 J5-09 的合规误报。</p>
       <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分五轮先写并锁定（<code>packages/oss-governance/tests/fix-m-j5-*.test.ts</code>，共 50 条），实现只改 <code>packages/oss-governance/src/db-governance.ts</code>，每轮后由独立安全审查复跑探针：</p>
