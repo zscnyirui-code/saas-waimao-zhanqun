@@ -41,9 +41,9 @@ jobs:
       # eval_nodejs（把 tools/dev/stack.mjs 普通形参当请求参数、把 setTimeout 的数字延时当 eval）
       - name: 静态分析（Semgrep）
         run: |
-          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.97.0 \
-            semgrep scan --config p/javascript --config p/typescript --config p/nodejsscan \
-              --severity ERROR --error --metrics off --disable-version-check \
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.97.0@sha256:a265d09a9ca712e6624aca09056304ce4314a695b7028d65c041dd53fd44c700 \
+            semgrep scan --config tools/accept/semgrep-rules/ \
+              --severity ERROR --error --metrics=off --disable-version-check \
               --exclude-rule ajinabraham.njsscan.generic.hardcoded_secrets.node_secret \
               --exclude-rule ajinabraham.njsscan.eval.eval_node.eval_nodejs \
               --exclude claude --exclude gpt --exclude gemini --exclude 'Claude outputs' \

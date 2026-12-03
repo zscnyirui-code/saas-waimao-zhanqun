@@ -3,7 +3,7 @@
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { request as httpsRequest } from 'node:https'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -161,6 +161,7 @@ export interface SecurityAndObservabilityService {
     supplyChainGates: readonly string[]
     ciWiredGates: readonly string[]
     problems: readonly string[]
+    advisories: readonly string[]
   }
 }
 
@@ -174,7 +175,104 @@ function readTextOrNull(path: string): string | null {
   }
 }
 
-/** 取出 YAML 工作流里所有 run 步骤的命令文本（含多行 `run: |`），不含注释与步骤 name；行续接（反斜杠）合并成一行 */
+/** 去掉 shell 注释并把引号内字符换成占位（`_`），反斜杠续行合并成空格；引号内的 # 不算注释，引号内的命令文本不算调用 */
+function sanitizeShell(script: string): string {
+  let out = ''
+  let quote: '"' | "'" | null = null
+  for (let i = 0; i < script.length; i += 1) {
+    const c = script[i] as string
+    if (quote) {
+      if (c === '\\' && quote === '"' && i + 1 < script.length) {
+        out += '__'
+        i += 1
+      } else if (c === quote) {
+        quote = null
+        out += c
+      } else out += c === '\n' ? '\n' : '_'
+      continue
+    }
+    if (c === '"' || c === "'") {
+      quote = c
+      out += c
+    } else if (c === '\\' && script[i + 1] === '\n') {
+      out += ' '
+      i += 1
+    } else if (c === '\\' && i + 1 < script.length) {
+      out += c + (script[i + 1] as string)
+      i += 1
+    } else if (c === '#' && (i === 0 || /\s/.test(script[i - 1] as string))) {
+      while (i + 1 < script.length && script[i + 1] !== '\n') i += 1
+    } else out += c
+  }
+  return out
+}
+
+const SWALLOW_LINE_RE = /(?:\|\||;)\s*(?:true|:|exit\s+0)\s*$/
+const SET_PLUS_E_RE = /(?:^|[\s;&|])set\s+(?:-[a-zA-Z]+\s+)*\+[a-zA-Z]*e/
+
+/** 去掉吞错的命令行（|| true、|| :、|| exit 0、; true 结尾）以及 set +e 之后的所有行 */
+function dropErrorSwallowing(sanitized: string): string {
+  const kept: string[] = []
+  for (const line of sanitized.split('\n')) {
+    if (SET_PLUS_E_RE.test(line)) break
+    if (SWALLOW_LINE_RE.test(line.trim())) continue
+    kept.push(line)
+  }
+  return kept.join('\n')
+}
+
+/** 去掉 YAML 标量外层成对引号（`run: 'pnpm accept'`） */
+function unwrapYamlScalar(raw: string): string {
+  const q = raw[0]
+  if ((q === '"' || q === "'") && raw.length >= 2 && raw.endsWith(q) && !raw.slice(1, -1).includes(q)) return raw.slice(1, -1)
+  return raw
+}
+
+/** 找出 run 所在步骤同级的键（if、continue-on-error 等）：从 run 行向前找步骤的起始 `- `，向后到下一个同级列表项 */
+function readStepFields(lines: string[], runLine: number, keyIndent: number): Map<string, string> {
+  const indentOf = (l: string) => l.length - l.trimStart().length
+  const isBlank = (l: string) => l.trim() === '' || /^\s*#/.test(l)
+  let start = runLine
+  let dashIndent = keyIndent
+  if (!/^\s*-\s/.test(lines[runLine] as string)) {
+    for (let j = runLine - 1; j >= 0; j -= 1) {
+      const l = lines[j] as string
+      if (isBlank(l)) continue
+      if (indentOf(l) < keyIndent) {
+        start = j
+        dashIndent = indentOf(l)
+        break
+      }
+    }
+  } else dashIndent = indentOf(lines[runLine] as string)
+  const fields = new Map<string, string>()
+  const pick = (text: string) => {
+    const m = /^(if|continue-on-error):\s*(.*)$/.exec(text)
+    if (m) fields.set(m[1] as string, (m[2] as string).replace(/\s+#.*$/, '').trim())
+  }
+  for (let j = start; j < lines.length; j += 1) {
+    const l = lines[j] as string
+    if (isBlank(l)) continue
+    if (j > start && indentOf(l) <= dashIndent) break
+    if (j === start) pick(l.trim().replace(/^-\s+/, ''))
+    else if (indentOf(l) === keyIndent) pick(l.trim())
+  }
+  return fields
+}
+
+/** if 为恒假表达式，或 continue-on-error 为 true：这一步不算生效 */
+function isStepDisabled(fields: Map<string, string>): boolean {
+  const norm = (v: string) => unwrapYamlScalar(v.trim()).replace(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/, '$1').trim().replace(/^["']|["']$/g, '')
+  const cond = fields.get('if')
+  if (cond !== undefined && /^(false|0|null|'')$/i.test(norm(cond))) return true
+  const coe = fields.get('continue-on-error')
+  return coe !== undefined && /^true$/i.test(norm(coe))
+}
+
+/**
+ * 取出 YAML 工作流里“生效”的 run 步骤的命令文本（含多行 `run: |`）：
+ * 带 continue-on-error: true 或恒假 if 的步骤整步丢弃；去掉 shell 注释、引号内文本和吞错写法；行续接合并成一行。
+ */
 function extractWorkflowRuns(yaml: string): string[] {
   const lines = yaml.split(/\r?\n/)
   const runs: string[] = []
@@ -185,6 +283,7 @@ function extractWorkflowRuns(yaml: string): string[] {
     if (!m) continue
     const keyIndent = (m[1] as string).length + (m[2] ? (m[2] as string).length : 0)
     const rest = (m[3] as string).trim()
+    let script: string | null = null
     if (/^[|>][+-]?\d*\s*(#.*)?$/.test(rest)) {
       const body: string[] = []
       for (let j = i + 1; j < lines.length; j += 1) {
@@ -195,13 +294,15 @@ function extractWorkflowRuns(yaml: string): string[] {
         }
         const indent = l.length - l.trimStart().length
         if (indent <= keyIndent) break
-        if (/^\s*#/.test(l)) continue
         body.push(l.trim())
       }
-      runs.push(body.join('\n').replace(/\\\n\s*/g, ' '))
+      script = body.join('\n')
     } else if (rest.length > 0 && !rest.startsWith('#')) {
-      runs.push(rest.replace(/\s+#.*$/, ''))
+      script = unwrapYamlScalar(rest)
     }
+    if (script === null) continue
+    if (isStepDisabled(readStepFields(lines, i, keyIndent))) continue
+    runs.push(dropErrorSwallowing(sanitizeShell(script)))
   }
   return runs
 }
@@ -227,6 +328,122 @@ function listWorkflowRuns(repoRoot: string): { agentsCi: string[]; all: string[]
     }
   }
   return { agentsCi, all }
+}
+
+/** 闸门 id → pnpm accept 的 --skip/--only 里可能写的步骤名 */
+const ACCEPT_GATE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  'dep-audit': ['dep-audit', 'gate:audit'],
+  'license-gate': ['license-gate', 'gate:license'],
+  'secret-scan': ['secret-scan', 'gate:secrets'],
+}
+
+type AcceptInvocation = { skip: string[]; only: string[] | null; withAudit: boolean }
+
+/** 解析 run 文本里每一处 `pnpm accept` 调用的 --skip / --only（逗号分隔、可重复、支持 `=` 写法） */
+function parseAcceptInvocations(runs: readonly string[]): AcceptInvocation[] {
+  const result: AcceptInvocation[] = []
+  for (const run of runs) {
+    for (const line of run.split('\n')) {
+      const m = /\bpnpm\s+accept\b(.*)$/.exec(line)
+      if (!m) continue
+      const args = (m[1] as string).split(/\s*(?:&&|\|\||;|\|)\s*/)[0] as string
+      const list = (flag: string): string[] | null => {
+        const found = [...args.matchAll(new RegExp(`${flag}(?:=|\\s+)([^\\s]+)`, 'g'))]
+        return found.length === 0 ? null : found.flatMap((f) => (f[1] as string).split(',').filter((x) => x !== ''))
+      }
+      result.push({ skip: list('--skip') ?? [], only: list('--only'), withAudit: /--with-audit\b/.test(args) })
+    }
+  }
+  return result
+}
+
+/** --skip / --only 的写法（全名或前缀，如 gate）是否命中该闸门的步骤名 */
+function acceptNameMatchesGate(name: string, gateId: string): boolean {
+  return (ACCEPT_GATE_ALIASES[gateId] ?? [gateId]).some((n) => n === name || n.startsWith(`${name}:`))
+}
+
+/** 这一处 pnpm accept 调用是否真的会跑该闸门 */
+function acceptRunsGate(inv: AcceptInvocation, gateId: string): boolean {
+  if (inv.skip.some((n) => acceptNameMatchesGate(n, gateId))) return false
+  return inv.only === null || inv.only.some((n) => acceptNameMatchesGate(n, gateId))
+}
+
+/** run.mjs 里引用该脚本的步骤对象（同一对象字面量）是否带 required: true 且没有 required: false */
+function runMjsStepRequired(runMjsLines: readonly string[], script: string): boolean {
+  const text = runMjsLines.join('\n')
+  for (let at = text.indexOf(script); at !== -1; at = text.indexOf(script, at + 1)) {
+    let depth = 0
+    let open = -1
+    for (let i = at - 1; i >= 0; i -= 1) {
+      const c = text[i]
+      if (c === '}') depth += 1
+      else if (c === '{') {
+        if (depth === 0) {
+          open = i
+          break
+        }
+        depth -= 1
+      }
+    }
+    if (open === -1) continue
+    let level = 0
+    let close = text.length
+    for (let i = open; i < text.length; i += 1) {
+      if (text[i] === '{') level += 1
+      else if (text[i] === '}') {
+        level -= 1
+        if (level === 0) {
+          close = i
+          break
+        }
+      }
+    }
+    const obj = text.slice(open, close + 1)
+    if (/\brequired\s*:\s*true\b/.test(obj) && !/\brequired\s*:\s*false\b/.test(obj)) return true
+  }
+  return false
+}
+
+const SHA256_RE = /@sha256:[0-9a-f]{64}/
+
+/** C6：Semgrep 镜像未锁摘要、规则来源是远程或本地目录无 .yml、没有 --config 时只记提示 */
+function semgrepAdvisories(agentsCiRuns: readonly string[], repoRoot: string): string[] {
+  const advisories: string[] = []
+  const semgrepRuns = agentsCiRuns.filter((r) => /\bsemgrep\b/i.test(r))
+  if (semgrepRuns.length === 0) return advisories
+  const text = semgrepRuns.join('\n')
+  const image = /\bsemgrep\/semgrep\S*/.exec(text)?.[0]
+  if (image !== undefined && !SHA256_RE.test(image)) advisories.push(`static-analysis：Semgrep 镜像没有锁定 @sha256 摘要：${image}`)
+  const configs = [...text.matchAll(/--config(?:=|\s+)(\S+)/g)].map((m) => (m[1] as string).replace(/^["']|["']$/g, ''))
+  if (configs.length === 0) advisories.push('static-analysis：semgrep 没有 --config，规则来源不明')
+  for (const cfg of configs) {
+    if (/^(?:p|r)\//.test(cfg) || /^https?:\/\//.test(cfg) || cfg === 'auto') {
+      advisories.push(`static-analysis：Semgrep 规则来自远程（--config ${cfg}），应入库为本地规则目录`)
+      continue
+    }
+    const abs = resolve(repoRoot, cfg)
+    let hasRules = false
+    try {
+      hasRules = statSync(abs).isDirectory() ? readdirSync(abs).some((n) => /\.ya?ml$/.test(n)) : /\.ya?ml$/.test(abs)
+    } catch {
+      hasRules = false
+    }
+    if (!hasRules) advisories.push(`static-analysis：本地规则目录 ${cfg} 不存在或不含 .yml 规则`)
+  }
+  return advisories
+}
+
+/** C7：Trivy 镜像未锁摘要只记提示 */
+function trivyAdvisories(allRuns: readonly string[]): string[] {
+  const advisories: string[] = []
+  for (const run of allRuns) {
+    for (const line of run.split('\n')) {
+      if (!/\btrivy\b[^\n]*\bimage\b/.test(line)) continue
+      const image = /\baquasec\/trivy\S*/.exec(line)?.[0]
+      if (image !== undefined && !SHA256_RE.test(image)) advisories.push(`image-scan：Trivy 镜像没有锁定 @sha256 摘要：${image}`)
+    }
+  }
+  return advisories
 }
 
 /** AES-256-GCM 认证标签固定 16 字节；解密时显式指定并校验长度，防止截短标签降低伪造难度 */
@@ -1368,21 +1585,24 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       const { agentsCi, all } = listWorkflowRuns(repoRoot)
       const runMjs = readTextOrNull(resolve(repoRoot, 'tools/accept/run.mjs'))
       const runLines = runMjs === null ? [] : stripJsComments(runMjs)
-      const ciRunsAccept = agentsCi.some((r) => /\bpnpm\s+accept\b/.test(r))
+      const acceptInvocations = parseAcceptInvocations(agentsCi)
 
       const scriptOk = (id: string) => presentGates.includes(id)
       const wireAcceptGate = (id: string, script: string) => {
         if (!scriptOk(id)) return problems.push(`${id}：闸门脚本 tools/accept/${script} 不存在`)
         const stepLine = runLines.find((l) => l.includes(script))
-        if (id !== 'dep-audit' && !(stepLine && /required:\s*true/.test(stepLine))) {
-          return problems.push(`${id}：tools/accept/run.mjs 里没有把 ${script} 作为必过步骤（required: true）`)
+        if (!stepLine) return problems.push(`${id}：tools/accept/run.mjs 里没有 ${script} 步骤`)
+        if (!runMjsStepRequired(runLines, script)) {
+          return problems.push(`${id}：tools/accept/run.mjs 里没有把 ${script} 作为必过步骤（同一步骤对象内 required: true）`)
         }
         if (id === 'dep-audit') {
-          if (!stepLine) return problems.push(`${id}：tools/accept/run.mjs 里没有 ${script} 步骤`)
-          const ciOk = agentsCi.some((r) => /\bpnpm\s+accept\b[^\n]*--with-audit/.test(r) || /dep-audit\.mjs/.test(r))
-          if (!ciOk) return problems.push(`${id}：.github/workflows/agents-ci.yml 的 run 步骤没有调用 pnpm accept --with-audit 或 dep-audit.mjs`)
-        } else if (!ciRunsAccept) {
-          return problems.push(`${id}：.github/workflows/agents-ci.yml 的 run 步骤没有运行 pnpm accept`)
+          const direct = agentsCi.some((r) => /dep-audit\.mjs/.test(r))
+          const viaAccept = acceptInvocations.some((inv) => inv.withAudit && acceptRunsGate(inv, id))
+          if (!direct && !viaAccept) {
+            return problems.push(`${id}：.github/workflows/agents-ci.yml 的生效 run 步骤没有调用 pnpm accept --with-audit（且未被 --skip/--only 排除）或 dep-audit.mjs`)
+          }
+        } else if (!acceptInvocations.some((inv) => acceptRunsGate(inv, id))) {
+          return problems.push(`${id}：.github/workflows/agents-ci.yml 的生效 run 步骤没有运行 pnpm accept，或被 --skip/--only 排除`)
         }
         wired.push(id)
       }
@@ -1420,12 +1640,15 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       }
       if (imageOk) wired.push('image-scan')
 
+      const advisories = [...semgrepAdvisories(agentsCi, repoRoot), ...trivyAdvisories(all)]
+
       return {
         compliant: runbookCount >= 5 && wired.length === 5,
         runbookCount,
         supplyChainGates: presentGates,
         ciWiredGates: wired,
         problems: runbookCount >= 5 ? problems : [`应急手册不足 5 本（当前 ${runbookCount}）`, ...problems],
+        advisories,
       }
     },
   }
