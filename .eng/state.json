@@ -3740,13 +3740,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000288": {
+      "commit_requested": true,
+      "id": "CP-000288",
+      "note": "XR-FIX-M-J5-F APPROVED（TR-000219），FIX-M-J5-F 完成，登记 FIX-M-J5-G",
+      "saved_at": "2026-12-03T11:30:05.669Z",
+      "seq": 3764,
+      "sha256": "61b7722ffdc74779fe447f1b243fe7601e4a4aea3527c5bcd07043f4a41be544",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 275,
-    "TR": 218
+    "CP": 288,
+    "TR": 219
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6595,7 +6607,7 @@
       }
     }
   },
-  "head": "11b30f834327a608618bbcaa1508145386c818d012dcb2209fa49acf98239723",
+  "head": "06609a1c403ae0d94d668a1bb15263eaa708b7af45d51e20f27847352691726d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21425,7 @@
     }
   },
   "schema": 1,
-  "seq": 3757,
+  "seq": 3764,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23281,6 +23293,8 @@
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
       "attempts": 1,
+      "checkpoint": "CP-000275",
+      "completed_at": "2026-12-03T11:30:05.446Z",
       "created_at": "2026-12-03T09:15:00.902Z",
       "deps": [
         "XR-FIX-M-J5"
@@ -23303,9 +23317,26 @@
       ],
       "passed_at": "2026-12-03T10:32:39.837Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:32:39.837Z"
+      "updated_at": "2026-12-03T11:30:05.446Z"
+    },
+    "FIX-M-J5-G": {
+      "accept": "见 docs/engineering/reviews/FIX-M-J5-F-cross-review.md 的 A、B、C、F；各有锁定测试复现并失败关闭；PGlite 外须如实写未在真库验证",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:30:05.315Z",
+      "deps": [
+        "XR-FIX-M-J5-F"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J5-G",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:30:05.315Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -27890,21 +27921,30 @@
     },
     "XR-FIX-M-J5-F": {
       "attempts": 1,
-      "claimed_by": "claude-du7ewm-g",
       "created_at": "2026-12-03T10:32:39.996Z",
       "deps": [
         "FIX-M-J5-F"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J5-F",
       "in_progress_since": "2026-12-03T11:20:58.258Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm-g",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审分支 claude/project-thread-du7ewm-g（PR #58），报告 docs/engineering/reviews/FIX-M-J5-F-cross-review.md：APPROVED，无高中级，低 7 条，A/B/C/F 登记 FIX-M-J5-G。oss-governance 138/138，三份锁定清单核验通过。未在真库验证（PGlite）。",
+          "ts": "2026-12-03T11:30:05.170Z"
+        }
+      ],
+      "passed_at": "2026-12-03T11:30:05.043Z",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "passed",
       "title": "交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T11:20:58.258Z"
+      "updated_at": "2026-12-03T11:30:05.170Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -31640,6 +31680,22 @@
       "started_at": "2026-12-03T10:58:05.175Z",
       "suite": "xr-fix-m-j3-review",
       "task": "XR-FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000219": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-F-cross-review.md && for f in .eng/test-locks/locks-fix-m-j5-f*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null || exit 1; done && pnpm --filter @platform/oss-governance run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 24699,
+      "exit_code": 0,
+      "git_head": "07c8120f8055b5356d322354df96ef3fd589a0ad",
+      "id": "TR-000219",
+      "log": "evidence/TR-000219.log",
+      "recorded_at": "2026-12-03T11:29:51.823Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:29:27.073Z",
+      "suite": "xr-fix-m-j5-f",
+      "task": "XR-FIX-M-J5-F",
       "worktree": "."
     }
   }
