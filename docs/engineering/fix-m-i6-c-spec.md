@@ -50,3 +50,24 @@ fetchPublicUrlPinned(
 6. 调用方传入的头里如有 `host`（不分大小写）一律以原主机名覆盖，不能借头部改目标。
 
 `PinnedRequestImpl` 的形状与 `node:https.request(options, callback)` 一致（返回可写的请求对象，回调给出可读的响应流）；测试用假实现捕获 `options` 并调用 `options.lookup` 来断言。
+
+## A′. 安全审查后的修订（2026-12-03，取代 A.3 中“按字典里的 /FlateDecode 找流”的做法）
+
+预审实测：按字典识别过滤器可被注释或字符串里的假 `stream`、字典里的 `obj`、超长字典、间接 `/Filter`、过滤器链、PNG 预测器绕过，且向后搜索是平方级耗时。改为不解析字典、失败关闭：
+
+1. **逐个 `stream` 关键字尝试解压**：对文件里每个 `stream` 关键字（前面不是 `end`），跳过其后的空格、`\r`、`\n`，若紧接的两字节是合法 zlib 头（`CMF & 0x0f == 8`、`(CMF*256+FLG) % 31 == 0`），就把从这里到文件末尾的**视图**（不复制）交给 `inflate`（zlib 在流结束处自行停止）。不跳到 `endstream`，所以假 `stream` 吞不掉后面的真流。解压抛错即失败关闭。
+2. 解出的内容：原文同样的检查；若内容整体是十六进制文本（`/ASCIIHexDecode` 链）先解十六进制再查；按 PNG 预测器还原后再查一遍，列宽取文件中出现过的所有 `/Columns n`（再加默认 1，去重后最多 16 个）。
+3. **失败关闭**（判 `safe:false`，原因写明“不支持的 PDF 编码，已拦截”）：
+   - `#xx` 还原后的全文出现非图像过滤器 `/ASCIIHexDecode`、`/AHx`、`/ASCII85Decode`、`/A85`、`/LZWDecode`、`/LZW`、`/RunLengthDecode`、`/RL`、`/Crypt`；
+   - 出现 `/Encrypt`（加密 PDF 无法检查内容）；
+   - `/Predictor` 的值为 2（TIFF 预测器）或是间接引用；`/Columns` 的值是间接引用或不同取值超过 16 个。
+   - `stream` 关键字超过 1000 个。
+4. 线性：每个关键字只做常数量的工作加一次有界解压；向后搜索一律不用。单流解出上限 8 MiB、累计 32 MiB 不变。
+5. 接线方的 `inflate` 用 `inflateSync(data, { maxOutputLength, finishFlush: constants.Z_SYNC_FLUSH })`：被截断的流也能拿到已解出部分（阅读器同样会宽容处理），数据损坏仍抛错。
+
+## B′. 安全审查后的修订
+
+- `connectedIp` 在收到响应时立即从 `res.socket.remoteAddress` 读取，读不到或不在 `verifiedIps` 内一律失败关闭，不再回退到 `verifiedIps[0]`。
+- `timeoutMs`、`maxResponseBytes` 必须是正的有限整数，否则抛 `AppError('invalid_input')`。
+
+仍未覆盖（如实记录）：`/DCTDecode` 等图像编码内的数据、非 PNG 的其他预测器组合、需要真正渲染才会暴露的结构；彻底的办法是按 CLAUDE.md 原则 6 在沙箱里用 qpdf 或 pdf.js 规范化后再扫，另行登记。

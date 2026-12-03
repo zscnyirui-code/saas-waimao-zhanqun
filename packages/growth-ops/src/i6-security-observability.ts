@@ -4,8 +4,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { lookup } from 'node:dns/promises'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { request as httpsRequest } from 'node:https'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { constants as zlibConstants, inflateSync } from 'node:zlib'
 import { AppError, assertResolvedIpsPublic, assertStaticallyPublicUrl, inspectUploadContent } from '@platform/core'
 import type { Db, PlatformCtx } from '@platform/db'
 
@@ -24,6 +26,39 @@ export interface StructuredLogEntry {
   readonly traceId: string
   readonly event: string
   readonly sanitizedContext: Readonly<Record<string, unknown>>
+}
+
+/** 与 node:https.request(options, callback) 同形：返回可写的请求对象，回调给出可读的响应流 */
+export interface PinnedRequestLike {
+  on(event: string, listener: (...args: any[]) => void): unknown
+  write(chunk: string | Uint8Array): unknown
+  end(chunk?: string | Uint8Array): unknown
+  destroy(err?: Error): unknown
+}
+export interface PinnedResponseLike {
+  statusCode?: number
+  headers: Record<string, string | string[] | undefined>
+  socket?: { remoteAddress?: string }
+  on(event: string, listener: (...args: any[]) => void): unknown
+  destroy(err?: Error): unknown
+}
+export type PinnedRequestImpl = (options: Record<string, unknown>, callback: (res: PinnedResponseLike) => void) => PinnedRequestLike
+
+export interface PinnedFetchInit {
+  method?: string
+  headers?: Record<string, string>
+  body?: string | Uint8Array
+  timeoutMs?: number
+  maxResponseBytes?: number
+  resolveIps?: (hostname: string) => Promise<readonly string[]>
+  requestImpl?: PinnedRequestImpl
+}
+
+export interface PinnedFetchResult {
+  status: number
+  headers: Record<string, string>
+  body: Uint8Array
+  connectedIp: string
 }
 
 export interface ObservabilityMetricsSnapshot {
@@ -110,6 +145,8 @@ export interface SecurityAndObservabilityService {
     rawUrl: string,
     resolveIps?: (hostname: string) => Promise<readonly string[]>,
   ): Promise<{ normalizedUrl: string; verifiedIps: readonly string[] }>
+  /** 校验后只连已校验的 IP（lookup 固定，不二次解析），不跟随重定向，响应超限或超时中止并抛 AppError */
+  fetchPublicUrlPinned(rawUrl: string, init?: PinnedFetchInit): Promise<PinnedFetchResult>
   encodeHtmlOutput(raw: string): string
   verifyCsrfTokenPair(cookieToken: string, headerToken: string): boolean
   consumeTenantRateLimit(input: { tenantId: string; bucket: string; maxRequests: number; windowMs: number; nowMs?: number }): {
@@ -553,6 +590,8 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
   }
 }
 
+const nodeInflate = (data: Uint8Array, maxOutputBytes: number): Uint8Array => inflateSync(data, { maxOutputLength: maxOutputBytes, finishFlush: zlibConstants.Z_SYNC_FLUSH })
+
 /** 创建 M-I6 可观测性、真库演练账本与安全防护基线服务 */
 export function createSecurityAndObservabilityService(opts: { db: Db }): SecurityAndObservabilityService {
   const { db } = opts
@@ -562,7 +601,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
   let ssrfBlockedCount = 0
   let rateLimitedCount = 0
 
-  return {
+  const service: SecurityAndObservabilityService = {
     redactSensitivePayload(payload) {
       return redactRecursive(payload, new Set<object>(), newBudget())
     },
@@ -810,6 +849,114 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       }
     },
 
+    async fetchPublicUrlPinned(rawUrl, init = {}) {
+      const { normalizedUrl, verifiedIps } = await service.assertSafePublicWebhookOrFetchUrl(rawUrl, init.resolveIps)
+      const parsed = new URL(normalizedUrl)
+      const timeoutMs = init.timeoutMs ?? 10_000
+      const maxResponseBytes = init.maxResponseBytes ?? 5 * 1024 * 1024
+      if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new AppError('invalid_input', 'timeoutMs 必须是正整数')
+      if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes <= 0) throw new AppError('invalid_input', 'maxResponseBytes 必须是正整数')
+      const requestImpl: PinnedRequestImpl = init.requestImpl ?? ((o, cb) => httpsRequest(o as never, cb as never) as unknown as PinnedRequestLike)
+      const literal = parsed.hostname.startsWith('[') ? parsed.hostname.slice(1, -1) : parsed.hostname
+      const isIpLiteral = verifiedIps.length === 1 && verifiedIps[0] === literal
+      const headers: Record<string, string> = {}
+      for (const [k, v] of Object.entries(init.headers ?? {})) {
+        if (k.toLowerCase() !== 'host') headers[k] = v
+      }
+      headers.Host = parsed.host
+
+      // 只返回已校验的地址，不再做任何 DNS 解析（防 DNS 重绑定）
+      const pinnedLookup = (_host: string, optionsOrCb: unknown, maybeCb?: unknown): void => {
+        const cb = (typeof optionsOrCb === 'function' ? optionsOrCb : maybeCb) as (...a: unknown[]) => void
+        const opts = typeof optionsOrCb === 'object' && optionsOrCb !== null ? (optionsOrCb as { all?: boolean }) : {}
+        const list = verifiedIps.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }))
+        if (opts.all) cb(null, list)
+        else cb(null, (list[0] as { address: string }).address, (list[0] as { family: number }).family)
+      }
+
+      const options: Record<string, unknown> = {
+        protocol: 'https:',
+        hostname: literal,
+        port: parsed.port || 443,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: (init.method ?? 'GET').toUpperCase(),
+        headers,
+        lookup: pinnedLookup,
+        agent: false,
+      }
+      if (!isIpLiteral) options.servername = literal
+
+      return new Promise<PinnedFetchResult>((resolvePromise, rejectPromise) => {
+        let settled = false
+        let req: PinnedRequestLike | undefined
+        let res: PinnedResponseLike | undefined
+        const timer = setTimeout(() => fail(new AppError('external_unavailable', `固定 IP 请求超时（${timeoutMs}ms）`)), timeoutMs)
+        function fail(err: AppError): void {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          try {
+            res?.destroy()
+          } catch {}
+          try {
+            req?.destroy()
+          } catch {}
+          rejectPromise(err)
+        }
+        const onResponse = (r: PinnedResponseLike): void => {
+          if (settled || res) return
+          res = r
+          // 响应一到就读实际连接地址；读不到或不在已校验 IP 内一律失败关闭
+          const remote = (r.socket?.remoteAddress ?? '').replace(/^::ffff:/i, '')
+          if (!remote || !verifiedIps.includes(remote)) {
+            fail(new AppError('forbidden', 'SSRF 安全拦截：实际连接地址无法确认或不在已校验 IP 内'))
+            return
+          }
+          const chunks: Uint8Array[] = []
+          let received = 0
+          r.on('data', (chunk: Uint8Array | string) => {
+            if (settled) return
+            const part = typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk
+            received += part.byteLength
+            if (received > maxResponseBytes) {
+              fail(new AppError('external_unavailable', `响应体超过上限 ${maxResponseBytes} 字节，已中止`))
+              return
+            }
+            chunks.push(part)
+          })
+          r.on('error', () => fail(new AppError('external_unavailable', '固定 IP 请求响应读取失败')))
+          r.on('aborted', () => fail(new AppError('external_unavailable', '固定 IP 请求响应被中断')))
+          r.on('end', () => {
+            if (settled) return
+            settled = true
+            clearTimeout(timer)
+            const body = new Uint8Array(received)
+            let at = 0
+            for (const c of chunks) {
+              body.set(c, at)
+              at += c.byteLength
+            }
+            const outHeaders: Record<string, string> = {}
+            for (const [k, v] of Object.entries(r.headers)) {
+              if (v !== undefined) outHeaders[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : v
+            }
+            resolvePromise({ status: r.statusCode ?? 0, headers: outHeaders, body, connectedIp: remote })
+          })
+        }
+        try {
+          req = requestImpl(options, onResponse)
+        } catch {
+          fail(new AppError('external_unavailable', '固定 IP 请求发起失败'))
+          return
+        }
+        req.on('error', () => fail(new AppError('external_unavailable', '固定 IP 请求失败')))
+        req.on('timeout', () => fail(new AppError('external_unavailable', `固定 IP 请求超时（${timeoutMs}ms）`)))
+        // 不跟随重定向：3xx 原样返回，由调用方对新地址重新调用本方法
+        if (init.body !== undefined) req.end(init.body)
+        else req.end()
+      })
+    },
+
     encodeHtmlOutput(raw) {
       return raw.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
     },
@@ -866,7 +1013,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       if (input.bytes.byteLength > maxBytes) {
         return { safe: false, reason: `文件体积超出上限 ${maxBytes} 字节` }
       }
-      return inspectUploadContent({ fileName: input.fileName, declaredMime: input.declaredMime, bytes: input.bytes })
+      return inspectUploadContent({ fileName: input.fileName, declaredMime: input.declaredMime, bytes: input.bytes, inflate: nodeInflate })
     },
 
     renderSecurityTxt(input) {
@@ -925,4 +1072,5 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       }
     },
   }
+  return service
 }

@@ -399,6 +399,141 @@ function binaryPolyglotReason(mime: string, bytes: Uint8Array): string | null {
   return null
 }
 
+export type PdfInflate = (data: Uint8Array, maxOutputBytes: number) => Uint8Array
+
+const PDF_STREAM_MAX_BYTES = 8 * 1024 * 1024
+const PDF_STREAMS_TOTAL_MAX_BYTES = 32 * 1024 * 1024
+const PDF_STREAM_MAX_COUNT = 1000
+
+const PDF_UNSUPPORTED_FILTER_RE = /\/(?:asciihexdecode|ahx|ascii85decode|a85|lzwdecode|lzw|runlengthdecode|rl|crypt)(?=[\s\0()<>[\]{}/%]|$)/
+const PDF_ENCRYPT_RE = /\/encrypt(?=[\s\0()<>[\]{}/%]|$)/
+const PDF_PREDICTOR_RE = /\/predictor[\s\0]*(\d+)([\s\0]+\d+[\s\0]+r\b)?/g
+const PDF_COLUMNS_RE = /\/columns[\s\0]*(\d+)([\s\0]+\d+[\s\0]+r\b)?/g
+const PDF_UNSUPPORTED_REASON = '不支持的 PDF 编码，已拦截（失败关闭）'
+const PDF_STREAM_KEYWORD_MAX = 1000
+const PDF_DICT_LOOKBACK = 512
+
+function isFlateHeader(b0: number | undefined, b1: number | undefined): boolean {
+  return b0 !== undefined && b1 !== undefined && (b0 & 0x0f) === 8 && (b0 * 256 + b1) % 31 === 0
+}
+
+function unescapePdfNames(lower: string): string {
+  return lower.replace(/#([0-9a-f]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16))).toLowerCase()
+}
+
+/** 整体是十六进制文本（/ASCIIHexDecode 链）时还原成字节，否则返回 null */
+function decodeHexIfHex(data: Uint8Array): Uint8Array | null {
+  const out = new Uint8Array((data.byteLength >> 1) + 1)
+  let n = 0
+  let hi = -1
+  let seen = 0
+  for (let i = 0; i < data.byteLength; i++) {
+    const c = data[i] as number
+    if (isWs(c) || c === 0) continue
+    if (c === 0x3e) break
+    const v = c >= 0x30 && c <= 0x39 ? c - 0x30 : c >= 0x41 && c <= 0x46 ? c - 0x37 : c >= 0x61 && c <= 0x66 ? c - 0x57 : -1
+    if (v < 0) return null
+    seen++
+    if (hi < 0) hi = v
+    else {
+      out[n++] = (hi << 4) | v
+      hi = -1
+    }
+  }
+  if (hi >= 0) out[n++] = hi << 4
+  return seen >= 8 ? out.subarray(0, n) : null
+}
+
+/** PNG 预测器还原（每像素 1 字节、行宽 columns），畸形行类型按 0 处理 */
+function pngUnpredict(data: Uint8Array, columns: number): Uint8Array {
+  const stride = columns + 1
+  const rows = Math.floor(data.byteLength / stride)
+  const out = new Uint8Array(rows * columns)
+  for (let r = 0; r < rows; r++) {
+    const type = data[r * stride] as number
+    const src = r * stride + 1
+    const dst = r * columns
+    for (let i = 0; i < columns; i++) {
+      const x = data[src + i] as number
+      const a = i > 0 ? (out[dst + i - 1] as number) : 0
+      const b = r > 0 ? (out[dst - columns + i] as number) : 0
+      const c = r > 0 && i > 0 ? (out[dst - columns + i - 1] as number) : 0
+      let v = x
+      if (type === 1) v = x + a
+      else if (type === 2) v = x + b
+      else if (type === 3) v = x + ((a + b) >> 1)
+      else if (type === 4) {
+        const p = a + b - c
+        const pa = Math.abs(p - a)
+        const pb = Math.abs(p - b)
+        const pc = Math.abs(p - c)
+        v = x + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)
+      }
+      out[dst + i] = v & 0xff
+    }
+  }
+  return out
+}
+
+/**
+ * PDF 压缩流（失败关闭）：不解析字典；对每个 stream 关键字，若其后是合法 zlib 头就把“到文件末尾的视图”交给注入的 inflate，
+ * 对解出内容（含十六进制链、PNG 预测器还原后）做与原文相同的检查。每个关键字只做常数量工作加一次有界解压，无向后搜索。
+ * 单流 8 MiB、累计 32 MiB、关键字 1000 个；非图像过滤器、/Encrypt、TIFF 或间接引用的预测器一律拦截。
+ */
+function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): string | null {
+  const text = latin1Lower(bytes)
+  const norm = unescapePdfNames(text)
+  if (PDF_UNSUPPORTED_FILTER_RE.test(norm) || PDF_ENCRYPT_RE.test(norm)) return `PDF 含${PDF_UNSUPPORTED_REASON}`
+  let hasPredictor = false
+  for (const m of norm.matchAll(PDF_PREDICTOR_RE)) {
+    hasPredictor = true
+    if (m[2] || Number(m[1]) === 2) return `PDF 含${PDF_UNSUPPORTED_REASON}`
+  }
+  const widths = new Set<number>([1])
+  if (hasPredictor) {
+    for (const m of norm.matchAll(PDF_COLUMNS_RE)) {
+      if (m[2]) return `PDF 含${PDF_UNSUPPORTED_REASON}`
+      const w = Number(m[1])
+      if (w >= 1 && w <= 1 << 20) widths.add(w)
+      if (widths.size > 16) return `PDF 含${PDF_UNSUPPORTED_REASON}`
+    }
+  }
+  let pos = 0
+  let keywords = 0
+  let total = 0
+  for (;;) {
+    const kw = text.indexOf('stream', pos)
+    if (kw < 0) return null
+    pos = kw + 6
+    if (kw >= 3 && text.startsWith('end', kw - 3)) continue
+    keywords += 1
+    if (keywords > PDF_STREAM_KEYWORD_MAX) return `PDF 压缩流检查：${PDF_UNSUPPORTED_REASON}（stream 关键字超过上限 ${PDF_STREAM_KEYWORD_MAX}）`
+    let at = kw + 6
+    while (at < bytes.byteLength && (bytes[at] === 0x20 || bytes[at] === 0x0d || bytes[at] === 0x0a)) at++
+    const flateHeader = isFlateHeader(bytes[at], bytes[at + 1])
+    // 头部不合法时，若紧邻的前 512 字节里标了 /FlateDecode 也要求能解压（数据损坏则失败关闭）
+    const declared = !flateHeader && unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)).includes('/flatedecode')
+    if (!flateHeader && !declared) continue
+    let out: Uint8Array
+    try {
+      out = inflate(bytes.subarray(at), PDF_STREAM_MAX_BYTES)
+    } catch {
+      return 'PDF 压缩流无法解压或解压后超过单流上限，已拦截（失败关闭）'
+    }
+    if (out.byteLength > PDF_STREAM_MAX_BYTES) return 'PDF 压缩流解压后超过单流上限，已拦截'
+    total += out.byteLength
+    if (total > PDF_STREAMS_TOTAL_MAX_BYTES) return 'PDF 压缩流解压后累计超过上限，已拦截'
+    const variants: Uint8Array[] = [out]
+    const hex = decodeHexIfHex(out)
+    if (hex) variants.push(hex)
+    if (hasPredictor) for (const w of widths) variants.push(pngUnpredict(out, w))
+    for (const v of variants) {
+      const reason = binaryPolyglotReason('application/pdf', v)
+      if (reason) return `PDF 压缩流里发现：${reason}`
+    }
+  }
+}
+
 function isWs(code: number): boolean {
   return code === 0x20 || code === 0x09 || code === 0x0a || code === 0x0d || code === 0x0c || code === 0xfeff
 }
@@ -464,7 +599,13 @@ const WHATWG_HTML_SNIFF_RE = /^(?:(?:<!doctype html|<html|<head|<script|<iframe|
  * 按魔数核对声明 MIME，并拦可执行、HTML、含主动内容的 SVG。纯字节检查，不做解码以外的解析。
  * 未知 MIME（如 octet-stream、JSON、CSV）只做可执行、HTML、SVG 主动内容检查，魔数不强求。
  */
-export function inspectUploadContent(input: { fileName: string; declaredMime: string; bytes: Uint8Array }): UploadContentVerdict {
+export function inspectUploadContent(input: {
+  fileName: string
+  declaredMime: string
+  bytes: Uint8Array
+  /** 可选：解压 FlateDecode 数据；超过 maxOutputBytes 时应抛错。core 不依赖 Node 内置模块，由调用方注入 */
+  inflate?: PdfInflate
+}): UploadContentVerdict {
   const { bytes } = input
   const mime = normalizeMime(input.declaredMime)
   const ext = fileExtension(input.fileName)
@@ -492,7 +633,7 @@ export function inspectUploadContent(input: { fileName: string; declaredMime: st
 
   // 已通过魔数的二进制格式：只查夹带的 HTML、脚本标记与 PDF 动作
   if (magicCheck) {
-    const reason = binaryPolyglotReason(mime, bytes)
+    const reason = binaryPolyglotReason(mime, bytes) ?? (mime === 'application/pdf' && input.inflate ? pdfCompressedStreamReason(bytes, input.inflate) : null)
     return reason ? { safe: false, reason } : { safe: true }
   }
   const declaredSvg = mime === 'image/svg+xml' || ext === '.svg'
