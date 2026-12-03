@@ -595,6 +595,16 @@
       "claimed_at": "2026-12-03T18:54:50.831Z",
       "heartbeat_at": "2026-12-03T18:54:50.831Z",
       "ttl_sec": 21600
+    },
+    "ADM-CRM": {
+      "task": "ADM-CRM",
+      "agent": "claude-ipls24",
+      "branch": "claude/project-thread-ipls24",
+      "session": "b139a455-b636-56e8-9647-98bce897654a",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T19:13:07.713Z",
+      "heartbeat_at": "2026-12-03T19:13:07.713Z",
+      "ttl_sec": 21600
     }
   }
 }
