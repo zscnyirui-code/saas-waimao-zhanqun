@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-HMAC-CTRL-CHARS 签名密钥拒绝控制与不可见字符</h3>
+      <p><strong>为什么：</strong>HMAC 会给短密钥补零，“公开键加 NUL 尾缀”与公开键等价，能绕过非 local 档位的公开键检查；性能演练创建编辑器不传预览密钥，在 staging 下必然失败。</p>
+      <p><strong>做了什么：</strong>staging/production 下签名密钥含控制字符、零宽或方向控制字符、行分隔符、BOM 时拒绝，local 不变；编辑器竞态演练配了主密钥时先校验再派生预览子密钥。</p>
+      <p><strong>证据：</strong>TR-000222（adapters 913、perf-and-chaos 32、editor-engine 54、local-server 23，密钥扫描通过）。<strong>未验证</strong>：不涉及数据库；待 XR-FU-HMAC-CTRL-CHARS。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FU-EDITOR-PREVIEW-KEY 编辑器预览令牌按档位取键</h3>
       <p><strong>为什么：</strong>编辑器预览令牌在 staging/production 下也用公开默认键签名，可伪造别的租户的预览令牌读到未发布草稿。</p>
       <p><strong>做了什么：</strong>editor-engine 改按档位取签名键，staging/production 下没给密钥、弱键或公开默认键（不分大小写、去空白）时拒绝创建，local 不变；local-server 先校验 <code>PLATFORM_SIGNING_SECRET</code> 再派生 <code>editor-preview</code> 子密钥传入。控制字符密钥与演练脚本补键登记为 FU-HMAC-CTRL-CHARS。</p>
