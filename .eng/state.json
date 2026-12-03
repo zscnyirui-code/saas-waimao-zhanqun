@@ -6681,7 +6681,7 @@
       }
     }
   },
-  "head": "bd954b041178852dbeb2087557e234a51210fb18b4d1a8303945dae4c507b5ef",
+  "head": "227169000f9d8c36a08f6d895e95f1ca06ac6b08c196862c5bc375dbbe14679a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21499,7 +21499,7 @@
     }
   },
   "schema": 1,
-  "seq": 3846,
+  "seq": 3847,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 0,
@@ -21547,7 +21547,8 @@
       "updated_at": "2026-12-03T19:39:56.588Z"
     },
     "ADM-FACT": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.550Z",
       "deps": [
         "FRZ-09"
@@ -21555,13 +21556,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-FACT",
+      "in_progress_since": "2026-12-03T19:59:02.533Z",
       "kind": "feature",
       "module": "B2",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：事实账本页面（候选确认与拒绝、证书、来源）接真实库",
-      "updated_at": "2026-12-03T18:54:46.123Z"
+      "updated_at": "2026-12-03T19:59:02.533Z"
     },
     "ADM-INQ": {
       "accept": "PGlite 上跨租户、只看自己的、只读角色隐藏联系方式、非法状态流转被拒的验收测试通过；桌面与手机截图",
