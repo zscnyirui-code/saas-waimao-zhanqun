@@ -3518,13 +3518,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000263": {
+      "commit_requested": true,
+      "id": "CP-000263",
+      "note": "FIX-FRZ-09 通过（TR-000198..TR-000200），待 XR-FIX-FRZ-09",
+      "saved_at": "2026-12-03T09:20:01.146Z",
+      "seq": 3604,
+      "sha256": "816081826c789ed464cff4452cb397d1b474a29dc7a106238c94c98f419c24f5",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 262,
-    "TR": 197
+    "CP": 263,
+    "TR": 200
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6373,7 +6385,7 @@
       }
     }
   },
-  "head": "ed9d2f7fa50ae377dcc7e66df9056865f8bcce3b3cc11d5389a59a16f7d7116c",
+  "head": "981dc947254610eba43492f6a3b1e9f215c7ffaece79d699272d876ffa2a2ff8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21191,7 +21203,7 @@
     }
   },
   "schema": 1,
-  "seq": 3594,
+  "seq": 3604,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22450,6 +22462,37 @@
       "status": "blocked",
       "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试",
       "updated_at": "2026-12-03T06:56:38.491Z"
+    },
+    "FIX-FRZ-09": {
+      "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
+      "attempts": 1,
+      "created_at": "2026-12-03T09:19:40.169Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000198",
+        "TR-000199",
+        "TR-000200"
+      ],
+      "fps": [],
+      "id": "FIX-FRZ-09",
+      "in_progress_since": "2026-12-03T09:19:42.614Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：apps/admin/src/server/profile.ts 新增 productionProfileProblem；apps/admin/src/instrumentation.ts 启动钩子在生产构建（NODE_ENV 字面量构建时替换为 production）且 APP_PROFILE 未设或空白时抛错，所有请求 500。isLocalProfile 口径不变（锁定测试 frz09-login-actions 要求）。验收测试由 test-author 独立编写并锁定 locks-fix-frz09-tests.json。security-reviewer 预审：中级“运行时 NODE_ENV=staging 可绕过”已修并实测；低级两条未改：档位不按允许名单校验（锁定测试断言 prod 返回 null）、出错时进程不退出（deploy.sh 按状态码报失败）。M1 健康检查暴露连接身份未修：返回格式由锁定测试 health.test.ts 固定，待所有者裁定。证据 TR-000198..TR-000200。广义启动守卫见 FU-M-J4-BOOT，可接在同一个 instrumentation.ts。",
+          "ts": "2026-12-03T09:20:00.516Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:20:00.767Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
+      "updated_at": "2026-12-03T09:20:00.767Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -27026,6 +27069,24 @@
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.161Z"
     },
+    "XR-FIX-FRZ-09": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:20:00.876Z",
+      "deps": [
+        "FIX-FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-09",
+      "kind": "review",
+      "module": "A1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
+      "updated_at": "2026-12-03T09:20:00.876Z"
+    },
     "XR-FIX-M-I6": {
       "attempts": 0,
       "created_at": "2026-12-03T03:23:24.670Z",
@@ -30504,6 +30565,55 @@
       "suite": "figma-screenshot-review",
       "summary": "Figma MCP 写入并截图自查：Site/Trade Details 16 样式、BQ01 报价查看页、RTL01 阿拉伯语产品页、Site/Motion Preset 8 预设；修正 4 类问题；截图见 docs/engineering/evidence/dsn-blk3",
       "task": "DSN-BLK3",
+      "worktree": "."
+    },
+    "TR-000198": {
+      "cmd": "pnpm --filter @platform/admin exec vitest run",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2018,
+      "exit_code": 0,
+      "git_head": "f3874563be4a25b3c7cf8ebd48fbd80fd258e282",
+      "id": "TR-000198",
+      "log": "evidence/TR-000198.log",
+      "recorded_at": "2026-12-03T09:19:44.814Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:19:42.759Z",
+      "suite": "admin",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000199": {
+      "cmd": "pnpm --filter @platform/admin run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 915,
+      "exit_code": 0,
+      "git_head": "f3874563be4a25b3c7cf8ebd48fbd80fd258e282",
+      "id": "TR-000199",
+      "log": "evidence/TR-000199.log",
+      "recorded_at": "2026-12-03T09:19:45.897Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:19:44.946Z",
+      "suite": "admin-typecheck",
+      "task": "FIX-FRZ-09",
+      "worktree": "."
+    },
+    "TR-000200": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "f3874563be4a25b3c7cf8ebd48fbd80fd258e282",
+      "id": "TR-000200",
+      "log": "evidence/TR-000200.log",
+      "recorded_at": "2026-12-03T09:19:46.012Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:19:45.968Z",
+      "suite": "next-start-smoke",
+      "summary": "2026-12-03 apps/admin next build 后 next start 实测（不设 APP_PROFILE）：NODE_ENV 不设、=staging、=development 时 /login 均 500（instrumentation 拒绝），APP_PROFILE=local 时 200；测试服务器经 buildAppEnv 显式 APP_PROFILE=local 不受影响",
+      "task": "FIX-FRZ-09",
       "worktree": "."
     }
   }
