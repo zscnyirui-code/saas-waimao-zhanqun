@@ -6550,7 +6550,7 @@
       }
     }
   },
-  "head": "0e94cec4697bf67669d95e93db1b1596370d60e3d27d1126abb1a42fd08664f4",
+  "head": "8cc1e58d0b41d07308bc643441c796053876d9843a36e33a9b7f0ab730d79d5c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21368,7 +21368,7 @@
     }
   },
   "schema": 1,
-  "seq": 3736,
+  "seq": 3737,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21533,7 +21533,8 @@
     },
     "C3-PUCK-C": {
       "accept": "主题变量改动实时反映在画布与预览；AI 修改只输出受约束补丁、预览后应用、可撤销、成本计到租户；zh-CN 下 Puck 界面无英文残留",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T10:26:51.510Z",
       "deps": [
         "C3-PUCK-B"
@@ -21541,12 +21542,13 @@
       "evidence": [],
       "fps": [],
       "id": "C3-PUCK-C",
+      "in_progress_since": "2026-12-03T10:27:50.656Z",
       "kind": "feature",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:27:09.542Z"
+      "updated_at": "2026-12-03T10:27:50.656Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",

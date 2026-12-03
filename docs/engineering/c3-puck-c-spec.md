@@ -1,0 +1,31 @@
+# C3-PUCK-C 规格：编辑器第三刀（整站样式、AI 一句话修改、Puck 界面本地化）
+
+来源：`docs/spec/modules/C3-可视化编辑器.md` 的 C3-11（全局样式）、C3-14（行内 AI，本任务做“一句话改页面”的预览与撤销），C1-VAR 预审备注（AI 不许改 `_` 开头键与 `id`）。前置：C3-PUCK、C3-PUCK-B。
+不在本任务：主题覆盖项入库（站点设置表）、真实模型接入（缺凭据，经 `ai-gateway` 的真实调用另立任务）、成本计量入账。本任务的 AI 提议器在本机档位是**沙盒实现**（确定性规则），不得写成真实集成。
+
+## A. 整站样式（`apps/admin/src/editor/theme-edit.ts`，纯函数）
+
+1. `applyThemeEdit(current: ThemeOverrides, edit: unknown): { ok: true; overrides: ThemeOverrides } | { ok: false; issues: string[] }`：`edit` 形如 `{ color?: {...}, font?: { heading?, body? } }`，与 `current` 深合并后必须过 `@platform/sitespec` 的 `themeOverridesSchema`；颜色必须是 `#rrggbb`（按 schema），字体必须在 `FONT_FAMILIES` 里；某一项传 `null` 表示恢复主题默认（从结果里删掉该项）。不改入参。
+2. `themePreview(base: ThemeTokens, overrides: ThemeOverrides): { tokens: ThemeTokens; contrast: ContrastProblem[] }`：用 `applyOverrides` 与 `checkContrast`。
+3. 界面：编辑器加“整站样式”面板（品牌色等颜色输入、标题与正文字体选择、“恢复默认”），每次改动用 2 更新对比度提示；预览动作带上当前覆盖项，渲染结果反映新颜色与字体。覆盖项只存在当前会话（不入库），面板上写明。
+
+## B. AI 一句话修改（`apps/admin/src/editor/ai-edit.ts`）
+
+1. 接口 `AiEditProposer { propose(input: { page: PageData; instruction: string; locale }): Promise<{ ops: unknown; summary: string }> }`——模型只给 JSON Patch 提案（受约束 JSON），由程序决定是否采用。
+2. `reviewAiProposal(page, proposal, registry, opts: { requiredBlockIds; factBindings; lockedBlockIds? }): { ok: true; preview: PageData; summary: string; changedBlockIds: string[] } | { ok: false; issues: string[] }`：
+   - `ops` 先过 `patchSchema`；任何 op 的 `path` 指向某区块 `props` 下以 `_` 开头的键或 `id`，或指向 `/root` 以外的非 `/content` 路径，拒绝；
+   - 用 `applyGuardedPatch` 应用（含 `lockedBlockIds`）；结果再过 C3-PUCK 的 `fromPuckData`、`assertRequiredBlocksKept`、`assertFactBindingsUnchanged`；任何一步失败返回 `ok: false`，不抛错；
+   - `changedBlockIds` 是内容有变化的区块 id；不改入参。
+3. `instruction` 去首尾空白后为空或超过 500 字符，拒绝（`ok: false`）。
+4. 沙盒提议器 `createSandboxProposer()`（本机档位用）：确定性规则，至少支持“把标题改成 X”/“change the headline to X”（改第一个 Hero 的 `headline`）和“隐藏 <区块名>”；不认识的指令返回空 ops 与“沙盒提议器不认识这条指令”的说明。面板与汇报里标明“沙盒”。
+5. 界面：编辑器加“AI 一句话修改”输入框；提交后服务端动作调用提议器并 `reviewAiProposal`，前端显示摘要与变化的区块，“应用”后替换编辑器数据（Puck `setData` 或等价），“撤销”回到应用前的数据；“放弃”不改。服务端动作需登录，提议与校验都在服务端做。
+
+## C. Puck 界面本地化
+
+zh-CN 下，凡 Puck 0.24.0 的 `overrides` 或配置能覆盖的界面文字（组件抽屉项、字段标签、页头按钮等）都用中文；覆盖不到的（若有）列在任务备注里，不算失败。
+
+## 测试约束
+
+- 由非实现方编写并锁定（`.eng/test-locks/locks-c3-puck-c-tests.json`），新文件，不改已有锁定测试。
+- 文件：`apps/admin/tests/c3-puck-c-theme.test.ts`（A.1、A.2）、`apps/admin/tests/c3-puck-c-ai.test.ts`（B.1–B.4，提议器用测试里的假实现与沙盒实现）。
+- 界面（A.3、B.5、C）以浏览器截图核对，记在任务备注。
