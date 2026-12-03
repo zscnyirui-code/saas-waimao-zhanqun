@@ -494,6 +494,8 @@
     "exportDownload": "验证并下载",
     "exportBadCode": "验证码不对或已过期。",
     "noMember": "你还不是这个租户的成员，看不到询盘。",
-    "dbDown": "数据库暂时连不上，询盘列表无法加载。"
+    "dbDown": "数据库暂时连不上，询盘列表无法加载。",
+    "exportEmailMismatch": "请填写你登录时用的邮箱。",
+    "exportFailed": "导出没有完成：{reason}"
   }
 }

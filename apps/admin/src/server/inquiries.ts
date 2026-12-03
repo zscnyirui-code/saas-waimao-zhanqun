@@ -285,10 +285,17 @@ export async function getInquiry(db: Db, session: AdminSessionLike, id: string, 
               productIds,
             ])
           ).rows.map((p) => ({ id: p.id, name: p.name_zh }))
-    const ev = await tx.query<{ id: string; type: string; actor_type: string; actor_id: string | null; payload: Record<string, unknown>; created_at: Date | string }>(
-      `SELECT id, type, actor_type, actor_id, payload, created_at FROM inquiry_event WHERE tenant_id = $1 AND inquiry_id = $2 ORDER BY created_at, id`,
-      [session.tenantId, inquiryId],
-    )
+    const ev = await tx.query<{
+      id: string
+      type: string
+      actor_type: string
+      actor_id: string | null
+      payload: Record<string, unknown>
+      created_at: Date | string
+    }>(`SELECT id, type, actor_type, actor_id, payload, created_at FROM inquiry_event WHERE tenant_id = $1 AND inquiry_id = $2 ORDER BY created_at, id`, [
+      session.tenantId,
+      inquiryId,
+    ])
     return {
       ...base,
       message: row.message as string,
@@ -299,7 +306,14 @@ export async function getInquiry(db: Db, session: AdminSessionLike, id: string, 
       referrerUrl: (row.referrer_url as string | null) ?? null,
       landingUrl: (row.landing_url as string | null) ?? null,
       utm: (row.utm as Record<string, string> | null) ?? {},
-      events: ev.rows.map((e) => ({ id: e.id, type: e.type, actorType: e.actor_type, actorId: e.actor_id, payload: e.payload ?? {}, createdAt: toDate(e.created_at) })),
+      events: ev.rows.map((e) => ({
+        id: e.id,
+        type: e.type,
+        actorType: e.actor_type,
+        actorId: e.actor_id,
+        payload: e.payload ?? {},
+        createdAt: toDate(e.created_at),
+      })),
       allowedNextStatuses: canWrite(scope.member, 'inquiry.reply') ? nextStatusesFor(base.status) : [],
     }
   })
@@ -318,7 +332,9 @@ async function insertEvent(tx: Tx, session: AdminSessionLike, inquiryId: string,
     `INSERT INTO inquiry_event (tenant_id, inquiry_id, type, actor_type, actor_id, payload) VALUES ($1, $2, $3, 'USER', $4, $5::jsonb) RETURNING id`,
     [session.tenantId, inquiryId, type, session.userId, JSON.stringify(payload)],
   )
-  return r.rows[0]!.id
+  const eventId = r.rows[0]?.id
+  if (!eventId) throw new AppError('internal', 'event insert returned no id')
+  return eventId
 }
 
 export async function changeInquiryStatus(db: Db, session: AdminSessionLike, id: string, to: string): Promise<{ status: InquiryStatus }> {
@@ -424,7 +440,21 @@ export async function setInquiryTags(db: Db, session: AdminSessionLike, id: stri
   })
 }
 
-const CSV_HEADER = ['id', 'received_at', 'status', 'channel', 'buyer_name', 'buyer_company', 'buyer_email', 'buyer_phone', 'buyer_country', 'subject', 'quality_tier', 'tags', 'assignee_id'] as const
+const CSV_HEADER = [
+  'id',
+  'received_at',
+  'status',
+  'channel',
+  'buyer_name',
+  'buyer_company',
+  'buyer_email',
+  'buyer_phone',
+  'buyer_country',
+  'subject',
+  'quality_tier',
+  'tags',
+  'assignee_id',
+] as const
 
 /** 一个 CSV 单元格：防公式注入（以 = + - @ 制表符 回车 开头的加单引号），再按 RFC 4180 转义 */
 export function csvCell(value: unknown): string {
@@ -444,14 +474,31 @@ export async function exportInquiriesCsv(
     const scope = await scopeOf(tx, session, 'read')
     requireAccess(scope.member, 'inquiry.export', 'write')
     const where = buildWhere(session, scope, filter)
-    const rows = await tx.query<Row>(`SELECT ${LIST_COLUMNS} FROM inquiry i WHERE ${where.sql} ORDER BY i.received_at DESC, i.id DESC LIMIT ${EXPORT_MAX_ROWS}`, where.params)
+    const rows = await tx.query<Row>(
+      `SELECT ${LIST_COLUMNS} FROM inquiry i WHERE ${where.sql} ORDER BY i.received_at DESC, i.id DESC LIMIT ${EXPORT_MAX_ROWS}`,
+      where.params,
+    )
     const target = await targetMinutes(tx, session.tenantId)
     const now = Date.now()
     const lines = [CSV_HEADER.join(',')]
     for (const r of rows.rows) {
       const it = mapRow(r, scope, target, now)
       lines.push(
-        [it.id, it.receivedAt, it.status, it.channel, it.buyerName, it.buyerCompany, it.buyerEmail, it.buyerPhone, it.buyerCountry, it.subject, it.qualityTier, it.tags.join(';'), it.assigneeId]
+        [
+          it.id,
+          it.receivedAt,
+          it.status,
+          it.channel,
+          it.buyerName,
+          it.buyerCompany,
+          it.buyerEmail,
+          it.buyerPhone,
+          it.buyerCountry,
+          it.subject,
+          it.qualityTier,
+          it.tags.join(';'),
+          it.assigneeId,
+        ]
           .map(csvCell)
           .join(','),
       )
@@ -474,7 +521,18 @@ export async function countUnrepliedInquiries(db: Db, session: AdminSessionLike)
       params.push(session.userId)
       own = ' AND assignee_id = $2'
     }
-    const r = await tx.query<{ n: string | number }>(`SELECT count(*) AS n FROM inquiry WHERE tenant_id = $1 AND is_test = false AND status = 'NEW'${own}`, params)
+    const r = await tx.query<{ n: string | number }>(
+      `SELECT count(*) AS n FROM inquiry WHERE tenant_id = $1 AND is_test = false AND status = 'NEW'${own}`,
+      params,
+    )
     return Number(r.rows[0]?.n ?? 0)
+  })
+}
+
+/** 当前成员在询盘上的能力，界面据此显示或隐藏按钮（真正的校验仍在各写函数里） */
+export async function inquiryCapabilities(db: Db, session: AdminSessionLike): Promise<{ canReply: boolean; canExport: boolean }> {
+  return asMember(db, session, async (tx) => {
+    const member = await loadMember(tx, session)
+    return { canReply: canWrite(member, 'inquiry.reply'), canExport: canWrite(member, 'inquiry.export') }
   })
 }

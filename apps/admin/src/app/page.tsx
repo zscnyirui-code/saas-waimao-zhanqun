@@ -7,6 +7,7 @@ import type { NavIconKey } from '@/components/nav'
 import { NumberTicker } from '@/components/magicui/number-ticker'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
+import { countUnrepliedInquiries } from '@/server/inquiries'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'
@@ -60,10 +61,20 @@ function Card({ labelledBy, className = '', children }: { labelledBy: string; cl
   )
 }
 
+/** 已接入模块的真实数量；数据库不可用或当前账号不是成员时返回 undefined（显示“待接入”） */
+async function connectedCounts(session: { tenantId: string; userId: string }): Promise<Partial<Record<(typeof TODOS)[number]['key'], number>>> {
+  try {
+    const db = await getDb()
+    return { unrepliedInquiries: await countUnrepliedInquiries(db, session) }
+  } catch {
+    return {}
+  }
+}
+
 export default async function HomePage() {
-  await requireSession()
+  const session = await requireSession()
   const t = await getTranslations()
-  const status = await databaseStatus()
+  const [status, counts] = await Promise.all([databaseStatus(), connectedCounts(session)])
 
   return (
     <AppShell current="/" title={t('home.title')}>
@@ -104,7 +115,7 @@ export default async function HomePage() {
             </h2>
           </div>
           <ul className="mt-2 divide-y divide-line">
-            {TODOS.map((item) => (
+            {TODOS.map((item) => ({ ...item, count: item.count ?? counts[item.key] })).map((item) => (
               <li key={item.key}>
                 <Link
                   href={item.href}

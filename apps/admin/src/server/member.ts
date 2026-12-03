@@ -18,16 +18,16 @@ export const ctxOf = (s: AdminSessionLike) => ({ tenantId: s.tenantId, userId: s
 
 /** 本租户、本用户、在职的成员身份；没有或已停用抛 forbidden */
 export async function loadMember(tx: Tx, session: AdminSessionLike): Promise<CurrentMember> {
-  const r = await tx.query<{ id: string; role: string }>(
-    `SELECT id, role FROM membership WHERE tenant_id = $1 AND user_id = $2 AND status = 'ACTIVE'`,
-    [session.tenantId, session.userId],
-  )
+  const r = await tx.query<{ id: string; role: string }>(`SELECT id, role FROM membership WHERE tenant_id = $1 AND user_id = $2 AND status = 'ACTIVE'`, [
+    session.tenantId,
+    session.userId,
+  ])
   const row = r.rows[0]
   if (!row || !isRole(row.role)) throw new AppError('forbidden', 'not an active member of this tenant')
-  const g = await tx.query<{ permission: string }>(
-    `SELECT permission FROM role_grant WHERE tenant_id = $1 AND membership_id = $2 AND revoked_at IS NULL`,
-    [session.tenantId, row.id],
-  )
+  const g = await tx.query<{ permission: string }>(`SELECT permission FROM role_grant WHERE tenant_id = $1 AND membership_id = $2 AND revoked_at IS NULL`, [
+    session.tenantId,
+    row.id,
+  ])
   return { membershipId: row.id, userId: session.userId, role: row.role, grants: g.rows.map((x) => x.permission) }
 }
 
@@ -55,7 +55,8 @@ export async function asMember<T>(db: Db, session: AdminSessionLike, fn: (tx: Tx
   try {
     return await db.asTenant(ctxOf(session), fn)
   } catch (e) {
-    if (e instanceof Error && !(e instanceof AppError) && e.message === NOT_MEMBER_MESSAGE) throw new AppError('forbidden', 'not an active member of this tenant')
+    if (e instanceof Error && !(e instanceof AppError) && e.message === NOT_MEMBER_MESSAGE)
+      throw new AppError('forbidden', 'not an active member of this tenant')
     throw e
   }
 }

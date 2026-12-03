@@ -68,7 +68,7 @@ export function normalizeEmail(email: string): string {
 }
 
 /** 同一个邮箱总是得到同一个用户编号（UUID 形状），不同邮箱不同 */
-function localUserIdFor(email: string): string {
+export function localUserIdFor(email: string): string {
   const h = sha256Hex(`admin-local-user:${email}`)
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`
 }

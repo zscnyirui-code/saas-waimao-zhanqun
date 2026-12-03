@@ -494,6 +494,8 @@
     "exportDownload": "Verify and download",
     "exportBadCode": "The code is wrong or has expired.",
     "noMember": "You are not a member of this workspace, so you cannot see inquiries.",
-    "dbDown": "The database is unreachable right now, so inquiries cannot be loaded."
+    "dbDown": "The database is unreachable right now, so inquiries cannot be loaded.",
+    "exportEmailMismatch": "Enter the email you signed in with.",
+    "exportFailed": "The export did not finish: {reason}"
   }
 }
