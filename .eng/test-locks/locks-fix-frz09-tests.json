@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T09:19:42.658Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fix-frz09-profile.test.ts",
+      "sha256": "63500fa0e8eb2c9b1bffc1625042162f240fdbbe85841f4a5603c6280f848f6c"
+    }
+  ]
+}
