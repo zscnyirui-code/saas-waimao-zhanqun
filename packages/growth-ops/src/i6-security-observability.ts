@@ -338,7 +338,7 @@ function redactEmails(text: string): string {
   }
   return out + text.slice(copied)
 }
-const INTL_PHONE_RE = /(?<![\w])(?:\+|00)[1-9][\d\s().-]{5,}\d/g
+const INTL_PHONE_RE = /(?<![\d])(?:\+|00)[1-9][\d\s().-]{5,}\d/g
 const CN_MOBILE_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/g
 const UUID_PLACEHOLDER_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi
 const CARD_CANDIDATE_RE = /(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)/g
@@ -387,6 +387,7 @@ function hasLineOrControlChar(text: string): boolean {
 const MAX_TOTAL_REDACT_CHARS = 32768
 const MAX_REDACT_NODES = 2000
 const MAX_REDACT_DEPTH = 24
+const MAX_REDACT_KEY_CHARS = 128
 interface RedactBudget {
   chars: number
   nodes: number
@@ -395,6 +396,8 @@ interface RedactBudget {
 function newBudget(): RedactBudget {
   return { chars: MAX_TOTAL_REDACT_CHARS, nodes: MAX_REDACT_NODES, exhausted: false }
 }
+
+const FOLD_RE = /[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\uFF20\uFF0E\uFF0D\uFF0B\u3000]/g
 
 function redactTextValue(input: string, budget?: RedactBudget): string {
   let limit = MAX_REDACT_TEXT_CHARS
@@ -406,9 +409,10 @@ function redactTextValue(input: string, budget?: RedactBudget): string {
     }
     budget.chars -= Math.min(input.length, limit)
   }
-  // 全角字母数字先折成半角（等价于 NFKC 对这部分的结果），让后面的规则能识别；全角标点保持原样
-  const folded = input.replace(/[\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A]/g, (c) => String.fromCharCode((c.codePointAt(0) ?? 0) - 0xfee0))
-  const raw = folded.length > limit ? `${dropTrailingToken(folded.slice(0, limit))}${TRUNCATED_MARK}` : folded
+  // 先截断再折叠：折叠只扫描不超过上限的部分。全角字母数字、＠ ． － ＋ 与全角空格折成半角（NFKC 对这些字符的结果），
+  // 全角中文标点保持原样，免得改写正常文本
+  const cut = input.length > limit ? `${dropTrailingToken(input.slice(0, limit))}${TRUNCATED_MARK}` : input
+  const raw = cut.replace(FOLD_RE, (c) => (c === '\u3000' ? ' ' : String.fromCharCode((c.codePointAt(0) ?? 0) - 0xfee0)))
   // 占位符用私用区字符包裹，先把输入里原有的这两个字符换掉，输入里的字面量就无法冒充占位符
   const preservedUuids: string[] = []
   const withPlaceholders = raw.replace(SLOT_CHARS_RE, '\uFFFD').replace(UUID_PLACEHOLDER_RE, (match) => {
@@ -450,8 +454,8 @@ function redactTextValue(input: string, budget?: RedactBudget): string {
 }
 
 /** 18 位中国居民身份证号（校验位正确才算）与 IBAN（mod 97 通过才算）：自由文本里整段遮蔽 */
-const CN_ID_RE = /(?<![0-9A-Za-z])(?:\d{6}[ -]?\d{8}[ -]?\d{3}[\dXx]|\d{6}[ -]?\d{6}[ -]?\d{3})(?![0-9A-Za-z])/g
-const IBAN_RE = /(?<![0-9A-Za-z])[A-Za-z]{2}\d{2}(?:[ -]?[A-Za-z0-9]{4}){2,7}(?:[ -]?[A-Za-z0-9]{1,3})?(?![0-9A-Za-z])/g
+const CN_ID_RE = /(?<![0-9])(?:\d{6}[ -]?\d{8}[ -]?\d{3}[\dXx]|\d{6}[ -]?\d{6}[ -]?\d{3})(?![0-9A-Za-z])/g
+const IBAN_RE = /(?<![0-9])[A-Za-z]{2}\d{2}(?:[ -]?[A-Za-z0-9]{4}){2,7}(?:[ -]?[A-Za-z0-9]{1,3})?(?![0-9A-Za-z])/g
 
 /** 18 位按校验位判定；15 位旧号只有出生日期（YYMMDD）合理才算 */
 function cnIdMatchValid(raw: string): boolean {
@@ -583,7 +587,7 @@ function redactRecursive(value: unknown, ancestors: Set<object>, budget: RedactB
       return arr
     }
     if (value instanceof Error) {
-      return { name: value.name, message: redactTextValue(String(value.message), budget) }
+      return { name: redactTextValue(String(value.name)), message: redactTextValue(String(value.message), budget) }
     }
     const out: Record<string, unknown> = {}
     let keyIndex = 0
@@ -595,10 +599,12 @@ function redactRecursive(value: unknown, ancestors: Set<object>, budget: RedactB
       }
       budget.nodes -= 1
       const v = (value as Record<string, unknown>)[k]
-      const safe = isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors, budget, depth + 1)
+      budget.chars -= k.length
+      const longKey = k.length > MAX_REDACT_KEY_CHARS
+      const safe = !longKey && isSensitiveKey(k) ? '[REDACTED_SECRET]' : redactRecursive(v, ancestors, budget, depth + 1)
       // 键名本身含个人数据（邮箱、长数字串、IBAN、身份证号）或会被文本脱敏改写（密钥形）时，换成占位名
       let outKey = k
-      if (/\d{7,}/.test(k) || redactTextValue(k) !== k) {
+      if (longKey || /\d{7,}/.test(k) || redactTextValue(k) !== k) {
         outKey = `[key_${keyIndex}]`
         keyIndex += 1
       }
@@ -868,7 +874,11 @@ function sanitizeLogValue(value: unknown, allowedKey: string | null, ancestors: 
 }
 
 function sanitizeLogId(value: unknown): string {
-  return typeof value === 'string' && LOG_ID_RE.test(value) && !/^\d{7,}$/.test(value) ? value : '[INVALID_ID]'
+  if (typeof value !== 'string' || !LOG_ID_RE.test(value)) return '[INVALID_ID]'
+  // 标准 UUID 与含字母的 16/32 位十六进制追踪号放行；只由数字和分隔符组成且数字达 7 个、或会被文本脱敏改写的，一律不接受
+  if (LOG_UUID_RE.test(value) || (/^(?:[0-9a-f]{16}|[0-9a-f]{32})$/i.test(value) && /[a-f]/i.test(value))) return value
+  if (/^[\d._:-]+$/.test(value) && digitCount(value) >= 7) return '[INVALID_ID]'
+  return redactTextValue(value) !== value ? '[INVALID_ID]' : value
 }
 
 export function createSecurityAndObservabilityService(opts: { db: Db }): SecurityAndObservabilityService {
