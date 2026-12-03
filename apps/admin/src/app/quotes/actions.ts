@@ -16,6 +16,7 @@ import {
   sendQuote,
   updateOrderStatus,
   updateQuote,
+  quoteCurrency,
   updateQuoteLine,
 } from '@/server/quotes'
 import { requireSession } from '@/server/session'
@@ -109,7 +110,7 @@ export async function addLineAction(_prev: QuoteFormState, fd: FormData): Promis
       description: str(fd, 'description'),
       quantity: str(fd, 'quantity'),
       unit: opt(fd, 'unit'),
-      unitPriceMinor: priceOf(fd, str(fd, 'currency')),
+      unitPriceMinor: priceOf(fd, await quoteCurrency(await getDb(), session, { quoteId: id })),
     }),
   )
 }
@@ -124,7 +125,7 @@ export async function updateLineAction(_prev: QuoteFormState, fd: FormData): Pro
       description: str(fd, 'description'),
       quantity: str(fd, 'quantity'),
       unit: opt(fd, 'unit'),
-      unitPriceMinor: priceOf(fd, str(fd, 'currency')),
+      unitPriceMinor: priceOf(fd, await quoteCurrency(await getDb(), session, { lineId: str(fd, 'lineId') })),
     }),
   )
 }

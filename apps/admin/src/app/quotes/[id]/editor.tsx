@@ -270,7 +270,6 @@ export function AddLineDialog({ quoteId, currency, products }: { quoteId: string
       {() => (
         <form action={action} className="grid gap-3" key={state.ok ? state.at : 'add'}>
           <input type="hidden" name="quoteId" value={quoteId} />
-          <input type="hidden" name="currency" value={currency} />
           <LineFields uid={uid} products={products} v={{ kind: 'ITEM', productId: null, description: '', quantity: '1', unit: 'pcs', unitPrice: '' }} />
           <div className="flex items-center justify-between gap-2">
             <Result state={state} />
@@ -311,7 +310,6 @@ export function EditLineDialog({
         <form action={action} className="grid gap-3">
           <input type="hidden" name="quoteId" value={quoteId} />
           <input type="hidden" name="lineId" value={v.id} />
-          <input type="hidden" name="currency" value={currency} />
           <LineFields uid={uid} products={products} v={v} />
           <div className="flex items-center justify-between gap-2">
             <Result state={state} />
@@ -341,7 +339,8 @@ export function RemoveLineButton({ quoteId, lineId, name }: { quoteId: string; l
 function LinkBox({ path }: { path: string }) {
   const t = useTranslations('quotes')
   const [copied, setCopied] = useState(false)
-  const url = typeof window !== 'undefined' && path.startsWith('/') ? `${window.location.origin}${path}` : path
+  // 不拿后台自己的域名兜底：买家页在租户站点上，域名没配置时只给路径（安全预审 P2）
+  const url = path
   return (
     <div className="grid gap-2">
       <Input readOnly value={url} aria-label={t('buyerLink')} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />

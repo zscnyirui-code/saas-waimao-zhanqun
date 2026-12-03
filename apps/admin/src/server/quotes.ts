@@ -426,10 +426,13 @@ export async function getQuote(db: Db, session: AdminSessionLike, id: string): P
     )
     let history: QuoteDetail['history'] = []
     if (q.number_seq !== null) {
+      const hp = new P()
+      // 只回传自己看得到的版本（安全预审 C3）
       const h = await tx.query<{ id: string; revision: number; status: QuoteStatus; sent_at: Date | string | null }>(
-        `SELECT id, revision, status, sent_at FROM quote
-          WHERE tenant_id = $1::uuid AND kind = $2::text AND number_year = $3::smallint AND number_seq = $4::int ORDER BY revision`,
-        [session.tenantId, q.kind, q.number_year, q.number_seq],
+        `SELECT q.id, q.revision, q.status, q.sent_at FROM quote q
+          WHERE q.tenant_id = ${hp.add(session.tenantId, 'uuid')} AND q.kind = ${hp.add(q.kind, 'text')} AND q.number_year = ${hp.add(q.number_year, 'smallint')}
+            AND q.number_seq = ${hp.add(q.number_seq, 'int')} AND ${quoteVisible(scope, hp)} ORDER BY q.revision`,
+        hp.values,
       )
       history = h.rows.map((x) => ({ id: x.id, revision: num(x.revision), status: x.status, sentAt: toDateOrNull(x.sent_at) }))
     }
@@ -441,10 +444,12 @@ export async function getQuote(db: Db, session: AdminSessionLike, id: string): P
       )
       const pv = prev.rows[0]
       if (pv) {
+        const hp = new P()
         const h = await tx.query<{ id: string; revision: number; status: QuoteStatus; sent_at: Date | string | null }>(
-          `SELECT id, revision, status, sent_at FROM quote
-            WHERE tenant_id = $1::uuid AND kind = $2::text AND number_year = $3::smallint AND number_seq = $4::int ORDER BY revision`,
-          [session.tenantId, pv.kind, pv.number_year, pv.number_seq],
+          `SELECT q.id, q.revision, q.status, q.sent_at FROM quote q
+            WHERE q.tenant_id = ${hp.add(session.tenantId, 'uuid')} AND q.kind = ${hp.add(pv.kind, 'text')} AND q.number_year = ${hp.add(pv.number_year, 'smallint')}
+              AND q.number_seq = ${hp.add(pv.number_seq, 'int')} AND ${quoteVisible(scope, hp)} ORDER BY q.revision`,
+          hp.values,
         )
         history = h.rows.map((x) => ({ id: x.id, revision: num(x.revision), status: x.status, sentAt: toDateOrNull(x.sent_at) }))
       }
@@ -711,6 +716,15 @@ export async function updateQuote(db: Db, session: AdminSessionLike, id: string,
       await checkLinks(tx, scope, session.tenantId, (vals.inquiryId as string | null) ?? null, (vals.contactId as string | null) ?? null)
     }
     if ('payoutAccountId' in vals) await checkPayout(tx, session.tenantId, q.kind, vals.payoutAccountId as string | null)
+    // 已有带价的行时不许改币种：单价按旧币种的最小单位存，换币种不换算会让金额错位（安全预审 C1）
+    if ('currency' in vals) {
+      const priced = await tx.query(
+        `SELECT 1 FROM quote q WHERE q.tenant_id = $1::uuid AND q.id = $2::uuid AND q.currency <> $3::text
+            AND EXISTS (SELECT 1 FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.unit_price_minor IS NOT NULL)`,
+        [session.tenantId, quoteId, vals.currency],
+      )
+      if (priced.rows[0]) throw new AppError('invalid_transition', 'remove line prices before changing the currency')
+    }
     const keys = Object.keys(vals)
     if (keys.length === 0) return
     const p = new P()
@@ -721,6 +735,21 @@ export async function updateQuote(db: Db, session: AdminSessionLike, id: string,
     await guard(() =>
       tx.query(`UPDATE quote SET ${sets.join(', ')} WHERE tenant_id = ${p.add(session.tenantId, 'uuid')} AND id = ${p.add(quoteId, 'uuid')}`, p.values),
     )
+  })
+}
+
+/** 页面动作用：报价（或某一行所在报价）的币种，单价按它换算，不信表单里的币种字段（安全预审 C1） */
+export async function quoteCurrency(db: Db, session: AdminSessionLike, ref: { quoteId?: string; lineId?: string }): Promise<string> {
+  return asMember(db, session, async (tx) => {
+    const scope = await scopeOf(tx, session, 'write')
+    let quoteId = ref.quoteId ? assertUuid(ref.quoteId, 'quote id') : null
+    if (!quoteId) {
+      const lineId = assertUuid(ref.lineId, 'line id')
+      const l = await tx.query<{ quote_id: string }>(`SELECT quote_id FROM quote_line WHERE tenant_id = $1::uuid AND id = $2::uuid`, [session.tenantId, lineId])
+      if (!l.rows[0]) throw new AppError('not_found', 'line not found')
+      quoteId = l.rows[0].quote_id
+    }
+    return (await visibleQuote(tx, scope, session.tenantId, quoteId, false)).currency
   })
 }
 
@@ -841,7 +870,7 @@ async function sendChecks(tx: Tx, tenantId: string, quoteId: string): Promise<Se
     `SELECT (SELECT count(*) FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id) AS n,
             (SELECT count(*) FROM quote_line l WHERE l.tenant_id = q.tenant_id AND l.quote_id = q.id AND l.unit_price_minor IS NULL) AS unpriced,
             (q.valid_until IS NOT NULL AND q.valid_until > now()) AS valid,
-            (q.payout_account_id IS NULL OR EXISTS (SELECT 1 FROM payout_account pa WHERE pa.tenant_id = q.tenant_id AND pa.id = q.payout_account_id AND pa.status = 'ACTIVE')) AS payout_ok
+            (q.payout_account_id IS NULL OR EXISTS (SELECT 1 FROM payout_account pa WHERE pa.tenant_id = q.tenant_id AND pa.id = q.payout_account_id AND pa.status = 'ACTIVE' AND pa.currency = q.currency)) AS payout_ok
        FROM quote q WHERE q.tenant_id = $1::uuid AND q.id = $2::uuid`,
     [tenantId, quoteId],
   )
