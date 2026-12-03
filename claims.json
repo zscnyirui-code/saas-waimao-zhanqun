@@ -290,6 +290,16 @@
       "claimed_at": "2026-12-03T09:19:40.292Z",
       "heartbeat_at": "2026-12-03T09:19:40.292Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-I6-DNS-B": {
+      "task": "FIX-M-I6-DNS-B",
+      "agent": "claude-3g7bmq",
+      "branch": "claude/project-thread-3g7bmq",
+      "session": "21eb1053-5aba-5ccc-98a1-6b17950f3cc6",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T09:22:19.203Z",
+      "heartbeat_at": "2026-12-03T09:22:19.203Z",
+      "ttl_sec": 21600
     }
   }
 }
