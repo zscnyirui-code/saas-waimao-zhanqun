@@ -78,7 +78,7 @@ export default async function GrantsPage() {
             <h1 className="text-2xl font-semibold">{t('grants.title')}</h1>
             <p className="text-sm text-ink-muted">{t('grants.subtitle')}</p>
           </div>
-          {caps.canEditPosts && status.pausedBy === null ? (
+          {caps.canEditPosts && !status.pauses.some((p) => p.scope === 'ALL') ? (
             <ConfirmForm
               action={pauseAction}
               trigger={
@@ -156,7 +156,8 @@ export default async function GrantsPage() {
                         {current ? <span className="sr-only"> ({t('grants.current')})</span> : null}
                       </span>
                       <span className="text-xs text-ink-muted">{allowed ? t(`levelDesc.${lv}`) : t('grants.levelNotAllowed')}</span>
-                      {caps.canGrant && allowed && !current ? (
+                      {lv === 'L0' ? <span className="text-xs text-warn">{t('grants.l0Pending')}</span> : null}
+                      {caps.canGrant && allowed && !current && lv !== 'L0' ? (
                         <ActForm action={autonomyAction} hidden={{ action: a.action, level: lv }} label={t('grants.switchTo', { level: lv })} />
                       ) : null}
                     </li>

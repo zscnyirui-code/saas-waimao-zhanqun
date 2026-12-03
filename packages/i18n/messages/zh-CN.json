@@ -1492,7 +1492,8 @@
       "unmet": "未满足",
       "until": "至 {date}",
       "weeklyMax": "每周上限",
-      "weeklyMaxN": "每周 ≤ {n} 条"
+      "weeklyMaxN": "每周 ≤ {n} 条",
+      "l0Pending": "暂不生效：数据库里 L0 还按授权内自动处理，修好前不开放切换"
     }
   }
 }

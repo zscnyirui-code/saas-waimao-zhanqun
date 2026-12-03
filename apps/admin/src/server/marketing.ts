@@ -715,6 +715,12 @@ async function lockPost(tx: Tx, tenantId: string, id: string): Promise<Row> {
   return row
 }
 
+/** 有一条发送中的尝试时不许取消或修改：平台那边可能已经发出，库里改成取消会对不上（预审 C1） */
+async function assertNotSending(tx: Tx, tenantId: string, postId: string) {
+  const r = await tx.query(`SELECT 1 FROM post_attempt WHERE tenant_id = $1::uuid AND post_id = $2::uuid AND status = 'SENDING' LIMIT 1`, [tenantId, postId])
+  if ((r.rowCount ?? 0) > 0) throw new AppError('conflict', 'the post is being published right now; try again later')
+}
+
 function checkLink(platform: string, link: string | null | undefined) {
   if (link && (platform === 'X' || platform === 'INSTAGRAM')) throw new AppError('invalid_input', `${platform} posts cannot carry a link`)
 }
@@ -743,7 +749,8 @@ export async function confirmPost(db: Db, session: AdminSessionLike, id: string,
     await writeScope(tx, session, 'content_plan.manage')
     const post = await lockPost(tx, session.tenantId, postId)
     if (post.status !== 'GATE_PASSED') throw new AppError('invalid_transition', `cannot confirm a ${post.status} post`)
-    const acct = await tx.query<Row>(`SELECT platform, tiktok_post_mode FROM social_account WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
+    // FOR SHARE：确认期间账号的发布方式不能被同时改掉（预审 P3）
+    const acct = await tx.query<Row>(`SELECT platform, tiktok_post_mode FROM social_account WHERE tenant_id = $1::uuid AND id = $2::uuid FOR SHARE`, [
       session.tenantId,
       post.social_account_id,
     ])
@@ -761,6 +768,7 @@ export async function cancelPost(db: Db, session: AdminSessionLike, id: string):
     await writeScope(tx, session, 'content_plan.manage')
     const post = await lockPost(tx, session.tenantId, postId)
     if (!OPEN_STATUSES.includes(post.status as string)) throw new AppError('invalid_transition', `cannot cancel a ${post.status} post`)
+    await assertNotSending(tx, session.tenantId, postId)
     await guard(() =>
       tx.query(`UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'MERCHANT' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
         session.tenantId,
@@ -780,6 +788,10 @@ export async function revisePost(db: Db, session: AdminSessionLike, id: string, 
     if (post.status !== 'GATE_PASSED' && post.status !== 'SCHEDULED') throw new AppError('invalid_transition', `cannot revise a ${post.status} post`)
     const dup = await tx.query(`SELECT 1 FROM social_post WHERE tenant_id = $1::uuid AND replaces_post_id = $2::uuid`, [session.tenantId, postId])
     if ((dup.rowCount ?? 0) > 0) throw new AppError('conflict', 'post already replaced')
+    await assertNotSending(tx, session.tenantId, postId)
+    // 原发布时间已过去时必须给新的发布时间，免得新帖过闸门后立刻发出（预审 P2）
+    if (pp.publishAt === undefined && toDate(post.publish_at).getTime() <= Date.now())
+      throw new AppError('invalid_input', 'the original publish time has passed; give a new publishAt')
     checkLink(post.platform as string, pp.linkUrl !== undefined ? pp.linkUrl : (post.link_url as string | null))
     await guard(() =>
       tx.query(`UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'REPLACED' WHERE tenant_id = $1::uuid AND id = $2::uuid`, [
@@ -791,9 +803,9 @@ export async function revisePost(db: Db, session: AdminSessionLike, id: string, 
     const r = await guard(() =>
       tx.query<{ id: string }>(
         `INSERT INTO social_post (tenant_id, content_plan_id, social_account_id, platform, media_type, pillar_key, is_promotional, topic, product_id,
-                                  language, target_market, caption, hashtags, link_url, publish_at, ai_label, replaces_post_id)
+                                  language, target_market, caption, hashtags, link_url, publish_at, ai_label, replaces_post_id, confirmation_required)
          VALUES ($1::uuid, $2::uuid, $3::uuid, $4::text, $5::text, $6::text, $7::boolean, $8::text, $9::uuid,
-                 $10::text, $11::text, $12::text, $13::text[], $14::text, $15::timestamptz, $16::boolean, $17::uuid) RETURNING id`,
+                 $10::text, $11::text, $12::text, $13::text[], $14::text, $15::timestamptz, $16::boolean, $17::uuid, $18::boolean) RETURNING id`,
         [
           session.tenantId,
           post.content_plan_id,
@@ -812,6 +824,8 @@ export async function revisePost(db: Db, session: AdminSessionLike, id: string, 
           v('publishAt', toDate(post.publish_at).toISOString()),
           post.ai_label,
           postId,
+          // “要确认”标记随修改带到新帖，编辑不能借修改去掉它（预审 P2）
+          post.confirmation_required === true,
         ],
       ),
     )
@@ -952,7 +966,7 @@ export async function signGrant(db: Db, session: AdminSessionLike, input: GrantI
   }
   if (input.promoShareMax !== undefined && input.promoShareMax !== null) {
     const v = input.promoShareMax
-    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 0.5 || Math.round(v * 100) !== v * 100)
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 0.5 || Math.abs(Math.round(v * 100) - v * 100) > 1e-9)
       throw new AppError('invalid_input', 'promoShareMax must be 0..0.5 with two decimals')
     limits.promoShareMax = v
   }
@@ -975,6 +989,8 @@ export async function signGrant(db: Db, session: AdminSessionLike, input: GrantI
     if (!pr.termsAccepted) throw new AppError('precondition_failed', 'accept the current SOCIAL_AUTOMATION terms first')
     let id: string
     try {
+      // 同一租户同一平台的签署串行化，免得两份重叠的授权同时插进去（预审 P4）
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [`${session.tenantId}:social.post:${platform}`])
       await tx.query('SAVEPOINT sign_grant')
       const r = await tx.query<{ id: string }>(
         `INSERT INTO autopilot_grant (tenant_id, action, scope_key, scope, limits, valid_until, signed_by)
@@ -1013,16 +1029,27 @@ export async function revokeGrant(db: Db, session: AdminSessionLike, id: string,
         [session.tenantId, grantId, session.userId, why],
       ),
     )
-    // 撤销立即生效（F3-01）：依据它排队的帖子一并取消
+    // 撤销立即生效（F3-01）：依据它排队的帖子一并取消；正在发送的那条跳过，平台那边可能已经发出（预审 C1）
     const c = await guard(() =>
       tx.query(
-        `UPDATE social_post SET status = 'CANCELLED', cancel_reason = 'GRANT_ENDED'
-          WHERE tenant_id = $1::uuid AND autopilot_grant_id = $2::uuid AND status IN ('GATE_PASSED','SCHEDULED')`,
+        `UPDATE social_post p SET status = 'CANCELLED', cancel_reason = 'GRANT_ENDED'
+          WHERE p.tenant_id = $1::uuid AND p.autopilot_grant_id = $2::uuid AND p.status IN ('GATE_PASSED','SCHEDULED')
+            AND NOT EXISTS (SELECT 1 FROM post_attempt a WHERE a.tenant_id = p.tenant_id AND a.post_id = p.id AND a.status = 'SENDING')`,
         [session.tenantId, grantId],
       ),
     )
     const cancelledPosts = c.rowCount ?? 0
-    await audit(tx, session, 'autopilot.revoke', 'autopilot_grant', grantId, { platform: row.scope_key, reason: why, cancelledPosts })
+    const inFlight = await tx.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM social_post p WHERE p.tenant_id = $1::uuid AND p.autopilot_grant_id = $2::uuid AND p.status IN ('GATE_PASSED','SCHEDULED')`,
+      [session.tenantId, grantId],
+    )
+    const sendingPosts = num(inFlight.rows[0]?.n ?? 0)
+    await audit(tx, session, 'autopilot.revoke', 'autopilot_grant', grantId, {
+      platform: row.scope_key,
+      reason: why,
+      cancelledPosts,
+      ...(sendingPosts > 0 ? { sendingPosts } : {}),
+    })
     return { cancelledPosts }
   })
 }

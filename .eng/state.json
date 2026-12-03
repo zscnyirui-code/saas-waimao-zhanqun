@@ -6745,7 +6745,7 @@
       }
     }
   },
-  "head": "2165306638d4d5ead7e3cdf2f2717d9e2027b99657d1486eee46d3b485fc04f5",
+  "head": "c2d4107436ffff2c9a2fd9ddeccf3eff76d6fe8e029cedb9a11456805784fabe",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21563,7 +21563,7 @@
     }
   },
   "schema": 1,
-  "seq": 3883,
+  "seq": 3886,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -21753,7 +21753,8 @@
       "updated_at": "2026-12-03T19:57:47.176Z"
     },
     "ADM-SET": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:36.092Z",
       "deps": [
         "FRZ-09"
@@ -21761,13 +21762,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-SET",
+      "in_progress_since": "2026-12-03T20:54:39.746Z",
       "kind": "feature",
       "module": "A2",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库",
-      "updated_at": "2026-12-03T18:54:47.141Z"
+      "updated_at": "2026-12-03T20:54:39.746Z"
     },
     "ADM-UI": {
       "attempts": 0,
@@ -21787,7 +21789,8 @@
       "updated_at": "2026-12-03T10:06:57.950Z"
     },
     "ADM-WALLET": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.950Z",
       "deps": [
         "FRZ-09"
@@ -21795,13 +21798,14 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-WALLET",
+      "in_progress_since": "2026-12-03T20:54:37.314Z",
       "kind": "feature",
       "module": "A5",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：钱包页面（余额、流水、充值记录、预算）接真实库",
-      "updated_at": "2026-12-03T18:54:46.896Z"
+      "updated_at": "2026-12-03T20:54:37.314Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -23120,6 +23124,22 @@
       "status": "ready",
       "title": "修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual）",
       "updated_at": "2026-12-03T09:15:33.364Z"
+    },
+    "FIX-F3-AUTONOMY-GATES": {
+      "attempts": 0,
+      "created_at": "2026-12-03T21:02:02.682Z",
+      "deps": [
+        "ADM-MKT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-F3-AUTONOMY-GATES",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "F3 迁移加固：L0 要求确认、发布尝试对所有角色查授权与暂停、发送中禁止取消、授权区间 EXCLUDE、成员角色库内检查（ADM-MKT 预审 C1/C2/P1/P4）",
+      "updated_at": "2026-12-03T21:02:02.682Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,

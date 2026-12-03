@@ -15,7 +15,7 @@ export function previewEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
 export async function createPreviewDb(): Promise<Db> {
   if (!previewEnabled()) throw new Error('预览库只在 APP_PROFILE=local 且 ADMIN_DB=pglite 时可用')
   const { createTestDb } = await import('@platform/db/testing')
-  const t = await createTestDb()
+  const t = await createTestDb({ engine: 'pglite' })
   await seedPreview(t.admin)
   await seedPreviewQuotes(t.db, t.admin)
   await seedPreviewProducts(t.db, t.admin)

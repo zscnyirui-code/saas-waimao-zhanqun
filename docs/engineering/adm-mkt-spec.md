@@ -53,3 +53,22 @@
 
 - 由非实现方编写并锁定，新文件 `apps/admin/tests/adm-mkt-marketing.test.ts`，用 `@platform/db/testing` 的 `createTestDb`。账号、计划、帖子、闸门结果、授权用平台角色或超级用户造数据（这些在产品里由工作流写）。覆盖 A 节全部条目，含跨租户、角色（编辑能改帖子但不能断开账号、签授权；业务、财务、只读无权），令牌列不出现在任何返回值里，断开后待发帖子被取消，确认排期的各种拒绝（无授权、TikTok 未勾同意、账号暂停），修改后另建替代帖，撤销授权后排队帖子被取消，授权前置条件不满足映射为 `precondition_failed`，自主度上限，暂停与恢复，审计记录。
 - 只在 PGlite 上跑，未在真实 PostgreSQL 上验证。
+
+## C. 安全预审结果（2026-12-03）
+
+应用层已修：
+- C1 取消、修改帖子前查有没有发送中的 `post_attempt`，有就 `conflict`；撤销授权跳过发送中的帖子，审计记 `sendingPosts`。
+- C3 促销占比上限的浮点判断（0.07、0.14、0.28、0.29 原先被误拒）。
+- P2 修改帖子时带上 `confirmation_required`；原发布时间已过去时必须给新的 `publishAt`。
+- P3 确认发布时读账号发布方式加 `FOR SHARE`。P4 签授权前按租户加平台取 advisory 锁。
+- P5 商户自己没按“全部停止”时就显示停止按钮（平台暂停期间也能按）；生成式短视频不在卡片上一键确认，要进抽屉看。
+- C2 缓解：L0 在页面上标“暂不生效”、不开放切换。
+- 预览库固定用 PGlite（`createTestDb({ engine: 'pglite' })`）。
+
+需要迁移，记为后续任务 FIX-F3-AUTONOMY-GATES：
+- C2 `f_post_requires_confirmation` 让 L0 与 L1 都要求确认；TikTok 读 `social.post_tiktok`。
+- P1 `trg_post_attempt_grant` 对所有角色检查 `f_post_send_allowed`；到期任务把过期授权下的排队帖子以 GRANT_ENDED 取消；平台角色排期也检查“前 N 条确认”。
+- C1 库内兜底：`trg_post_attempt_guard` 读帖子加 `FOR SHARE`；有 SENDING 尝试时禁止转 CANCELLED。
+- P4 授权区间改用 `EXCLUDE USING gist`。
+- 纵深防御：`initial_confirm_count`、`autonomy_setting`、`automation_switch` 恢复、`autopilot_grant` 插入在触发器里用 `app_member_can(tenant, 'autopilot.grant')` 补角色检查。
+- TikTok 预览同意前展示真实素材预览（需要素材预览地址，依赖素材渲染服务）。

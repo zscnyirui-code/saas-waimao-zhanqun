@@ -188,7 +188,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                   {p.status === 'BLOCKED' && p.blockedGate ? <p className="text-xs text-danger">{t('blockedAt', { gate: gateLabel(p.blockedGate) })}</p> : null}
                   {p.status === 'FAILED' && p.failureReason ? <p className="text-xs text-danger">{p.failureReason}</p> : null}
                   <div className="mt-auto flex flex-wrap items-start gap-2">
-                    {caps.canEditPosts && p.status === 'GATE_PASSED' && !p.needsConsent ? (
+                    {caps.canEditPosts && p.status === 'GATE_PASSED' && !p.needsConsent && p.mediaType !== 'SHORT_VIDEO' ? (
                       <ActForm action={confirmPostAction} hidden={{ id: p.id }} label={t('confirmPublish')} variant="default" okText={t('confirmed')} />
                     ) : null}
                     <Button asChild size="sm" variant="outline">

@@ -1492,7 +1492,8 @@
       "unmet": "Not met",
       "until": "Until {date}",
       "weeklyMax": "Weekly cap",
-      "weeklyMaxN": "≤ {n} per week"
+      "weeklyMaxN": "≤ {n} per week",
+      "l0Pending": "Not in effect yet: the database still treats L0 as auto-within-grant; switching is disabled until fixed"
     }
   }
 }
