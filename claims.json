@@ -550,6 +550,16 @@
       "claimed_at": "2026-12-03T12:36:59.314Z",
       "heartbeat_at": "2026-12-03T12:36:59.314Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-I6-CI-B": {
+      "task": "FIX-M-I6-CI-B",
+      "agent": "claude-du7ewm-r",
+      "branch": "claude/project-thread-du7ewm-r",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T12:51:41.003Z",
+      "heartbeat_at": "2026-12-03T12:51:41.003Z",
+      "ttl_sec": 21600
     }
   }
 }
