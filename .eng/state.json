@@ -3770,7 +3770,7 @@
     "B": 18,
     "BK": 7,
     "CP": 297,
-    "TR": 221
+    "TR": 222
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6619,7 +6619,7 @@
       }
     }
   },
-  "head": "83c65b7846edd068e9fb565e0090fb474437c94cf7bf1e1ce2bce9b3119aab85",
+  "head": "ba7868243ec4ead7ec762fd53288e701b36fa2855351124294e634c2bae6f3be",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21437,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3774,
+  "seq": 3776,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22972,7 +22972,9 @@
       "deps": [
         "FIX-M-I6-CI"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000222"
+      ],
       "fps": [],
       "id": "FIX-M-I6-CI-B",
       "in_progress_since": "2026-12-03T12:52:19.674Z",
@@ -23082,13 +23084,18 @@
           "actor": "claude",
           "text": "三轮安全预审：第一轮中-1 全角折叠漏遮、中-2 键名不计预算、中-3 sanitizeLogId 易绕过（round2 锁定测试修复）；第二轮中-A 长键跳过敏感键名单、中-B 截断点全角号码残留（round3 锁定测试修复）。余留低级记录：NBSP/U+2009/破折号分组与﹫邮箱等未完整 NFKC；sanitizeLogId 冒号下划线分隔号码可放行；放宽前置边界后 SKU 类误遮增多；全角或中文敏感键名不在黑名单；emitStructuredLog 未快照 level/tenantId；security.txt 校验宽松；锁定测试含 2027-11-28 expiresIso 时间炸弹。TR-000221。PR #65",
           "ts": "2026-12-03T12:29:12.245Z"
+        },
+        {
+          "actor": "claude",
+          "text": "待所有者处理：pnpm gate:secrets 报锁定测试 fix-m-i6-f-round3.test.ts 第 44、74 行为疑似密钥（均为故意构造的假值 sk_live_+abcdefghijklmnop、hunter2-plain）。锁定测试不能逐行加 secret-scan:allow；加入 tools/accept/secret-scan.allow.json 属于放宽安全闸门，需所有者决定（加豁免或让测试作者改写并重新锁定）。在此之前 #65 及叠在其上的 #70 的 pnpm accept 密钥扫描会失败。",
+          "ts": "2026-12-03T13:00:06.472Z"
         }
       ],
       "passed_at": "2026-12-03T12:29:12.056Z",
       "priority": "P3",
       "status": "passed",
       "title": "FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T12:29:12.245Z"
+      "updated_at": "2026-12-03T13:00:06.472Z"
     },
     "FIX-M-J3": {
       "attempts": 2,
@@ -31761,6 +31768,22 @@
       "started_at": "2026-12-03T12:28:50.763Z",
       "suite": "fix-m-i6-f-r3",
       "task": "FIX-M-I6-F",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "sh -c \"cd packages/growth-ops && npx vitest run && cd ../.. && pnpm --filter @platform/growth-ops run typecheck && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-M-I6-CI-B.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-M-I6-F-round3.json\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6684,
+      "exit_code": 0,
+      "git_head": "f162b3321b419b783fe8be3b075d074e3baf9194",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-03T13:00:13.362Z",
+      "result": "pass",
+      "started_at": "2026-12-03T13:00:06.635Z",
+      "suite": "fix-m-i6-ci-b",
+      "task": "FIX-M-I6-CI-B",
       "worktree": "."
     }
   }
