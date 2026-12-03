@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/parser
+
+
+ Test Files  3 passed (3)
+      Tests  36 passed (36)
+   Start at  03:18:03
+   Duration  361ms (import 58%, transform 32%, tests 8%, worker 2%)
+

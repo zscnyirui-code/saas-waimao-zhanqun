@@ -10,6 +10,19 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-I6 交叉评审发现（FIX-M-I6）——日志脱敏、上传与 SSRF 防护接入真实路径并防绕过</h3>
+      <p><strong>为什么：</strong>评审实测日志脱敏、上传与 SSRF 防护都能被绕过，而且上传和 SSRF 检查没有任何调用方，等于没装。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分四轮先写并锁定（<code>packages/*/tests/fix-m-i6-*.test.ts</code>），每轮后独立安全审查复跑探针：</p>
+      <ul>
+        <li>出站地址与上传内容的判定收进 <code>packages/core</code> 的 <code>net-safety</code>，覆盖 NAT64、映射与展开写法、6to4、云元数据等；SVG 与 XML 的命名空间脚本、实体、UTF-16 都能识别，嗅探改为线性扫描（原正则能卡死进程）；</li>
+        <li>接入 CRM 出站 Webhook（注册与投递都复核，投递传入已复核的固定 IP 防 DNS 重绑定）和预签名上传（按目录类型白名单，拒绝参数里夹逗号与控制字符并规范化存储，对象写入带 attachment，下载带 nosniff）；</li>
+        <li>日志脱敏改为键名规范化匹配，补值内凭据、手机号、编码邮箱和常见云与模型密钥前缀，单串与单次调用都有长度预算；</li>
+        <li>SLO、限速遇非法输入改为拒绝；告警分级、security.txt、密钥轮换加固。</li>
+      </ul>
+      <p>供应链扫描进 CI 要改 <code>.github/</code>，拆到 <code>FIX-M-I6-CI</code> 等所有者批准；Webhook 在未注入解析器时仍不做解析复核，改默认会打破已锁定的旧测试，需所有者批准解锁，与其余低级项登记在 <code>FIX-M-I6-B</code>。已登记 <code>XR-FIX-M-I6</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000161</code>～<code>TR-000166</code>（core、growth-ops、storage-and-media、crm-inquiries、adapters、parser 全绿，全部锁定清单 verify-tests 无改动，统一验收 82/82，lint 与密钥扫描通过）。<strong>未验证</strong>：没有真实网络与 DNS 验证，存储是 builtin 内存实现，不是真实对象存储集成；目前没有对外下载路由消费这些响应头。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J5 交叉评审发现（FIX-M-J5）——租户开户、停用、删除按租户和动作核对，删除逐系统复核</h3>
       <p><strong>为什么：</strong>评审实测到别的租户能拿到删除凭证、删除复用开户请求号就算“完成”，外部数据其实还在，这是 J5-09 的合规误报。</p>
       <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分五轮先写并锁定（<code>packages/oss-governance/tests/fix-m-j5-*.test.ts</code>，共 50 条），实现只改 <code>packages/oss-governance/src/db-governance.ts</code>，每轮后由独立安全审查复跑探针：</p>

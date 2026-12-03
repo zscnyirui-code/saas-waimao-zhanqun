@@ -2,7 +2,7 @@
 
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
-import { AppError, assertCan, type TenantContext } from '@platform/core'
+import { AppError, assertCan, assertResolvedIpsPublic, assertStaticallyPublicUrl, type TenantContext } from '@platform/core'
 import type { CustomerTierTag, EnrichedCompanyAccountView, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
 import { extractEmailDomain, inferCompanyDomain } from './spam-and-intake.ts'
 import { actorFromContext, type CrmInquiriesStore, cloneInquiry, type MutableContact, type MutableInquiry, requireNonEmptyString } from './store.ts'
@@ -275,12 +275,45 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     return lines.join('\n')
   }
 
+  function assertSameEndpoint(registered: string, candidate: URL): boolean {
+    try {
+      return new URL(registered).href === candidate.href
+    } catch {
+      return false
+    }
+  }
+
+  /** 复核端点并返回本次投递固定的公网 IP；不可投递返回 null。每次投递每个主机名端点只解析一次。 */
+  async function resolveDeliveryTarget(endpointUrl: string): Promise<{ readonly href: string; readonly pinnedIps: readonly string[] } | null> {
+    try {
+      const checked = assertStaticallyPublicUrl(endpointUrl, { protocols: ['http:', 'https:'] })
+      const href = new URL(endpointUrl).href
+      if (checked.literalIp) {
+        return { href, pinnedIps: [checked.host.replace(/^\[|\]$/g, '')] }
+      }
+      if (!deps.resolveWebhookHostIps) {
+        // 未注入解析器：只做静态检查，不带固定 IP；发送器必须自行解析并复核（生产装配必须注入解析器）
+        return { href, pinnedIps: [] }
+      }
+      const ips = [...(await deps.resolveWebhookHostIps(checked.host))]
+      assertResolvedIpsPublic(checked.host, ips)
+      return { href, pinnedIps: ips }
+    } catch {
+      return null
+    }
+  }
+
   function registerOutboundCrmWebhook(ctx: TenantContext, input: { readonly endpointUrl: string; readonly secret: string }): void {
     assertCan({ role: ctx.role, grants: ctx.grants }, 'inquiry.export', 'write')
     const endpointUrl = requireNonEmptyString(input.endpointUrl, 'endpointUrl')
     const hmacMaterial = requireNonEmptyString(input.secret, 'secret')
 
+    // I6-06：注册时同步做静态 SSRF 检查（协议、保留主机名、IP 字面量）；投递时再复核，必要时解析复核
+    const checked = assertStaticallyPublicUrl(endpointUrl, { protocols: ['http:', 'https:'] })
     const existing = webhooksByTenant.get(ctx.tenantId) ?? []
+    if (existing.some((h) => h.endpointUrl === endpointUrl || assertSameEndpoint(h.endpointUrl, checked.url))) {
+      throw new AppError('conflict', '该 Webhook 地址已注册，请先移除旧注册')
+    }
     existing.push({ endpointUrl, hmacMaterial })
     webhooksByTenant.set(ctx.tenantId, existing)
   }
@@ -305,9 +338,11 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
 
     let delivered = 0
     for (const hook of hooks) {
+      const target = await resolveDeliveryTarget(hook.endpointUrl)
+      if (!target) continue
       const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
       const signatureHeader = `sha256=${digestHex}`
-      const res = await deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader)
+      const res = await deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader, target)
       if (res.status >= 200 && res.status < 300) {
         delivered += 1
       }

@@ -1,0 +1,291 @@
+{
+  "actor": "claude",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [
+    "FIX-M-I6"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+    "branch": "claude/fix-m-i6-residential-agent",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": "HANDOVER.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000161.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000162.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000163.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000164.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000165.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000166.log",
+        "status": "??"
+      }
+    ],
+    "commit_requested": true,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": "cp/CP-000251",
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktrees": [
+      {
+        "branch": "claude/fix-m-i6-residential-agent",
+        "head": "9e6cd643e8e16bf9202b11adf12f1027aca87ab3",
+        "path": "/workspace/saas-waimao-zhanqun"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000251",
+  "note": "FIX-M-I6 通过：脱敏、出站与上传安全判定接入真实路径（无真实网络与对象存储验证）",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
+      "XR-FRZ-09",
+      "ENG-16",
+      "FIX-M-J3",
+      "FIX-M-J4",
+      "FIX-M-J5-B",
+      "XR-FIX-M-I6"
+    ]
+  },
+  "saved_at": "2026-12-03T03:23:24.946Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "53509f03-4d09-5a96-80c7-eeb1206d6600",
+  "sha256": "15abba63d8a3a57288a812ba59e911edddd0d96dc752353d48358db3692fd561",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-I6",
+        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J3",
+        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J4",
+        "title": "模块 J4 环境与发布（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J5",
+        "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 7,
+      "completed": 66,
+      "passed": 8,
+      "pending": 61,
+      "ready": 15
+    },
+    "in_progress": [],
+    "interrupted": [],
+    "next": [
+      "XR-ENG-05",
+      "XR-ENG-17",
+      "XR-FIX-FRZ-06",
+      "XR-FIX-M-J5",
+      "XR-FRZ-09",
+      "ENG-16",
+      "FIX-M-J3",
+      "FIX-M-J4",
+      "FIX-M-J5-B",
+      "XR-FIX-M-I6"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000166",
+        "result": "pass",
+        "suite": "parser",
+        "task": "FIX-M-I6"
+      },
+      {
+        "id": "TR-000165",
+        "result": "pass",
+        "suite": "adapters",
+        "task": "FIX-M-I6"
+      },
+      {
+        "id": "TR-000164",
+        "result": "pass",
+        "suite": "crm-inquiries",
+        "task": "FIX-M-I6"
+      },
+      {
+        "id": "TR-000163",
+        "result": "pass",
+        "suite": "storage-and-media",
+        "task": "FIX-M-I6"
+      },
+      {
+        "id": "TR-000162",
+        "result": "pass",
+        "suite": "growth-ops",
+        "task": "FIX-M-I6"
+      },
+      {
+        "id": "TR-000161",
+        "result": "pass",
+        "suite": "core",
+        "task": "FIX-M-I6"
+      },
+      {
+        "id": "TR-000160",
+        "result": "pass",
+        "suite": "oss-governance",
+        "task": "FIX-M-J5"
+      },
+      {
+        "id": "TR-000159",
+        "result": "pass",
+        "suite": "xr-m-i6-review",
+        "task": "XR-M-I6"
+      },
+      {
+        "id": "TR-000158",
+        "result": "pass",
+        "suite": "xr-m-j5-review",
+        "task": "XR-M-J5"
+      },
+      {
+        "id": "TR-000157",
+        "result": "pass",
+        "suite": "xr-m-j4-review",
+        "task": "XR-M-J4"
+      }
+    ]
+  },
+  "trigger": "manual"
+}
