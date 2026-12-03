@@ -6124,7 +6124,7 @@
       }
     }
   },
-  "head": "8d3cf9066ac84d1185a0aed5ebfe768978faefb63fec42a67a90c5b3889985a8",
+  "head": "fcea1d96a7674f0b4fab7ac8af573f0b6d318453bc43ceeaca45cbdecf2ee2d7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20942,7 +20942,7 @@
     }
   },
   "schema": 1,
-  "seq": 3391,
+  "seq": 3393,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21816,11 +21816,33 @@
       "id": "FIX-M-I6",
       "in_progress_since": "2026-12-03T02:22:19.176Z",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "范围：供应链扫描进 CI 需改 .github/，按 CLAUDE.md 由所有者批准，拆到 FIX-M-I6-CI；本任务修脱敏、SSRF、上传、SLO 与限速、告警分级、security.txt、密钥轮换。",
+          "ts": "2026-12-03T02:22:46.838Z"
+        }
+      ],
       "priority": "P1",
       "status": "in_progress",
       "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T02:22:19.176Z"
+      "updated_at": "2026-12-03T02:22:46.838Z"
+    },
+    "FIX-M-I6-CI": {
+      "attempts": 0,
+      "created_at": "2026-12-03T02:22:46.694Z",
+      "deps": [
+        "FIX-M-I6"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-I6-CI",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR",
+      "updated_at": "2026-12-03T02:22:46.694Z"
     },
     "FIX-M-J3": {
       "attempts": 0,
