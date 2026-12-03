@@ -3426,10 +3426,34 @@
     "CP-000255": {
       "commit_requested": true,
       "id": "CP-000255",
-      "note": "所有者三项裁定：FIX-FRZ-06-AMT、FIX-M-I6-DNS、FIX-M-I6-CI 通过，登记 XR 与余项",
-      "saved_at": "2026-12-03T07:38:46.434Z",
-      "seq": 3509,
-      "sha256": "f16fd570f83811ce9da2b71c3662a469bb7561427480cac31788e213c9cd68c0",
+      "note": "ENG-18 跨分支领取锁通过（TR-000180），登记 XR-ENG-18",
+      "saved_at": "2026-12-03T07:35:55.461Z",
+      "seq": 3485,
+      "sha256": "eeb3283363eb0ffcb87435367c7600bee135d3a05f449af78382047a16e67daa",
+      "task": "ENG-18",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000256": {
+      "commit_requested": true,
+      "id": "CP-000256",
+      "note": "ENG-19 领取即授权通过，登记 XR-ENG-19",
+      "saved_at": "2026-12-03T08:00:05.089Z",
+      "seq": 3491,
+      "sha256": "3d6031722a1b5bec03ea511011525934d73fe6e776f4a60ea6a87e8639401d4e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000257": {
+      "commit_requested": true,
+      "id": "CP-000257",
+      "note": "ENG-19 标为 passed（TR-000181）",
+      "saved_at": "2026-12-03T08:00:31.946Z",
+      "seq": 3494,
+      "sha256": "2d3e1803e9f2fc6fab101c1bcbb358042e54bcaf041c0b37fd3e5ba42df64016",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3439,8 +3463,8 @@
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 255,
-    "TR": 186
+    "CP": 257,
+    "TR": 188
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6219,7 +6243,7 @@
       }
     }
   },
-  "head": "8c27c82ee06beadf824475f2bfcb366de460f497d74136576444736bf51af136",
+  "head": "8179b397c0b8f3c8ce7beee1140ff6fcf3b7df2c0def824225cef910714e6a82",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21037,7 +21061,7 @@
     }
   },
   "schema": 1,
-  "seq": 3509,
+  "seq": 3526,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21883,6 +21907,61 @@
       "title": "工位自驱 PR：策略检查认 agents-auto 标记，不再要求所有者贴 agents:manual（全部自动合并）",
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
+    "ENG-18": {
+      "accept": "两个分支同时领取同一任务恰好一个成功；next 去掉别的分支已领取或已开 PR 的任务；6 小时无心跳过期可接手；无远端时行为不变",
+      "attempts": 1,
+      "created_at": "2026-12-03T07:35:28.743Z",
+      "deps": [],
+      "evidence": [
+        "TR-000180"
+      ],
+      "fps": [],
+      "id": "ENG-18",
+      "in_progress_since": "2026-12-03T07:35:28.869Z",
+      "kind": "infra",
+      "last_claimed_by": "lead-015KvCAi",
+      "module": "ENG",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "预审（reviewer 子代理）发现：同名 Agent 跨分支可改写领取（改为只按分支判定）、远端拒绝误判为争用、联网无超时、conductor 无推送凭据（改为 ENG_CLAIMS=off）等，均已修；测试作者按修订规格补 1b/1c/4c/9d/9e，共 26 条 TR-000180。PR #37；因与 main 的事件日志哈希链冲突，在最新 main 上重放了工程记录",
+          "ts": "2026-12-03T07:35:55.045Z"
+        }
+      ],
+      "passed_at": "2026-12-03T07:35:54.927Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期",
+      "updated_at": "2026-12-03T07:35:55.045Z"
+    },
+    "ENG-19": {
+      "accept": "新规则有独立验收测试并全绿；ENG-17 锁定测试不改；文档 AGENTS-ON-GITHUB 3.16、claude-auto-routine、CLAUDE.md §4、CODEOWNERS 同步",
+      "attempts": 1,
+      "created_at": "2026-12-03T07:43:45.783Z",
+      "deps": [
+        "ENG-18"
+      ],
+      "evidence": [
+        "TR-000181"
+      ],
+      "fps": [],
+      "id": "ENG-19",
+      "in_progress_since": "2026-12-03T07:43:48.196Z",
+      "kind": "infra",
+      "last_claimed_by": "lead-015KvCAi",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "规格 AGENTS-ON-GITHUB 3.16；独立验收测试 87 条（locks-eng19-tests.json）；security-reviewer 预审 2 高 3 中已修（保护集扩到 tools/ 与代理目录、全部无标记 PR 走 3.16、agents:manual 只认当前 head、评审报告限定评审 PR、deploy.sh 校验版本串）；残余风险写在 3.16 末尾。未在真实 PR 上验证新策略检查。",
+          "ts": "2026-12-03T08:00:04.601Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:00:10.274Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
+      "updated_at": "2026-12-03T08:00:10.274Z"
+    },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
       "attempts": 1,
@@ -21944,11 +22023,11 @@
         "FIX-FRZ-06"
       ],
       "evidence": [
-        "TR-000180",
-        "TR-000181",
         "TR-000182",
         "TR-000183",
-        "TR-000186"
+        "TR-000184",
+        "TR-000185",
+        "TR-000188"
       ],
       "fps": [],
       "id": "FIX-FRZ-06-AMT",
@@ -21963,7 +22042,7 @@
         },
         {
           "actor": "claude",
-          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000180..186，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
+          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000182..188，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
           "ts": "2026-12-03T07:38:45.807Z"
         }
       ],
@@ -22149,7 +22228,7 @@
         "FIX-M-I6"
       ],
       "evidence": [
-        "TR-000185"
+        "TR-000187"
       ],
       "fps": [],
       "id": "FIX-M-I6-CI",
@@ -22159,7 +22238,7 @@
       "notes": [
         {
           "actor": "claude",
-          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000180..186，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
+          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000182..188，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
           "ts": "2026-12-03T07:38:46.093Z"
         }
       ],
@@ -22192,7 +22271,7 @@
         "FIX-M-I6"
       ],
       "evidence": [
-        "TR-000184"
+        "TR-000186"
       ],
       "fps": [],
       "id": "FIX-M-I6-DNS",
@@ -22202,7 +22281,7 @@
       "notes": [
         {
           "actor": "claude",
-          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000180..186，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
+          "text": "实现完成：测试由 test-author 锁定，security-reviewer/reviewer 多轮审查中高危已修，低危登记余项；证据 TR-000182..188，accept 82/82；PGlite 与沙盒适配器，未在真库验证。PR #34 人工 PR 待所有者合并。",
           "ts": "2026-12-03T07:38:45.958Z"
         }
       ],
@@ -26437,6 +26516,40 @@
       "title": "交叉评审 ENG-17 工位自驱 PR 策略检查（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-02T22:10:03.284Z"
     },
+    "XR-ENG-18": {
+      "attempts": 0,
+      "created_at": "2026-12-03T07:35:55.172Z",
+      "deps": [
+        "ENG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-18",
+      "kind": "review",
+      "module": "ENG",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-18 跨分支领取锁 eng-claims（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T07:35:55.172Z"
+    },
+    "XR-ENG-19": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-19-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 ENG-19",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:00:04.820Z",
+      "deps": [
+        "ENG-19"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-19",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
+      "updated_at": "2026-12-03T08:00:10.274Z"
+    },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -29659,14 +29772,46 @@
       "worktree": "."
     },
     "TR-000180": {
+      "cmd": "node --test tools/eng/tests/eng18-remote-claims.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 19658,
+      "exit_code": 0,
+      "git_head": "53fec4f60d211bdf50b69cec0d70132ed9e85de9",
+      "id": "TR-000180",
+      "log": "evidence/TR-000180.log",
+      "recorded_at": "2026-12-03T07:35:48.715Z",
+      "result": "pass",
+      "started_at": "2026-12-03T07:35:29.015Z",
+      "suite": "eng18-remote-claims",
+      "task": "ENG-18",
+      "worktree": "."
+    },
+    "TR-000181": {
+      "cmd": "node --test \"tools/eng/tests/eng19-claimed-pr.test.mjs\" \"tools/eng/tests/eng1[57]*.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 252,
+      "exit_code": 0,
+      "git_head": "3f5f5874d51307d32df2a2f21883e824ac3e18a3",
+      "id": "TR-000181",
+      "log": "evidence/TR-000181.log",
+      "recorded_at": "2026-12-03T08:00:04.491Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:00:04.204Z",
+      "suite": "eng19-acceptance",
+      "task": "ENG-19",
+      "worktree": "."
+    },
+    "TR-000182": {
       "cmd": "pnpm test",
       "cwd": "packages/trade-payments",
       "dirty": true,
       "duration_ms": 1421,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000180",
-      "log": "evidence/TR-000180.log",
+      "id": "TR-000182",
+      "log": "evidence/TR-000182.log",
       "recorded_at": "2026-12-03T07:38:05.388Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:03.927Z",
@@ -29674,15 +29819,15 @@
       "task": "FIX-FRZ-06-AMT",
       "worktree": "."
     },
-    "TR-000181": {
+    "TR-000183": {
       "cmd": "pnpm test",
       "cwd": "packages/adapters",
       "dirty": true,
       "duration_ms": 1591,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000181",
-      "log": "evidence/TR-000181.log",
+      "id": "TR-000183",
+      "log": "evidence/TR-000183.log",
       "recorded_at": "2026-12-03T07:38:07.190Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:05.557Z",
@@ -29690,15 +29835,15 @@
       "task": "FIX-FRZ-06-AMT",
       "worktree": "."
     },
-    "TR-000182": {
+    "TR-000184": {
       "cmd": "pnpm test",
       "cwd": "packages/orchestration",
       "dirty": true,
       "duration_ms": 1999,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000182",
-      "log": "evidence/TR-000182.log",
+      "id": "TR-000184",
+      "log": "evidence/TR-000184.log",
       "recorded_at": "2026-12-03T07:38:09.387Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:07.346Z",
@@ -29706,15 +29851,15 @@
       "task": "FIX-FRZ-06-AMT",
       "worktree": "."
     },
-    "TR-000183": {
+    "TR-000185": {
       "cmd": "pnpm test",
       "cwd": "apps/storefront-worker",
       "dirty": true,
       "duration_ms": 2424,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000183",
-      "log": "evidence/TR-000183.log",
+      "id": "TR-000185",
+      "log": "evidence/TR-000185.log",
       "recorded_at": "2026-12-03T07:38:12.008Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:09.536Z",
@@ -29722,15 +29867,15 @@
       "task": "FIX-FRZ-06-AMT",
       "worktree": "."
     },
-    "TR-000184": {
+    "TR-000186": {
       "cmd": "pnpm test",
       "cwd": "packages/crm-inquiries",
       "dirty": true,
       "duration_ms": 1797,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000184",
-      "log": "evidence/TR-000184.log",
+      "id": "TR-000186",
+      "log": "evidence/TR-000186.log",
       "recorded_at": "2026-12-03T07:38:14.014Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:12.173Z",
@@ -29738,15 +29883,15 @@
       "task": "FIX-M-I6-DNS",
       "worktree": "."
     },
-    "TR-000185": {
+    "TR-000187": {
       "cmd": "pnpm test",
       "cwd": "packages/growth-ops",
       "dirty": true,
       "duration_ms": 5406,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000185",
-      "log": "evidence/TR-000185.log",
+      "id": "TR-000187",
+      "log": "evidence/TR-000187.log",
       "recorded_at": "2026-12-03T07:38:19.636Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:14.187Z",
@@ -29754,15 +29899,15 @@
       "task": "FIX-M-I6-CI",
       "worktree": "."
     },
-    "TR-000186": {
+    "TR-000188": {
       "cmd": "node -e \"const r=require('./.eng/runtime/accept/latest.json');console.log(JSON.stringify(r.summary));process.exit(r.ok?0:1)\"",
       "cwd": ".",
       "dirty": true,
       "duration_ms": 34,
       "exit_code": 0,
       "git_head": "8b545ab5c5daace2068a38df7d7d7b6d27194f84",
-      "id": "TR-000186",
-      "log": "evidence/TR-000186.log",
+      "id": "TR-000188",
+      "log": "evidence/TR-000188.log",
       "recorded_at": "2026-12-03T07:38:23.049Z",
       "result": "pass",
       "started_at": "2026-12-03T07:38:22.966Z",

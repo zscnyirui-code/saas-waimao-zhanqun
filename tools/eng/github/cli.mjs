@@ -20,13 +20,11 @@ import { fileURLToPath } from 'node:url'
 import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
-import { extraGateViolations, redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
+import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import {
   changeFindings,
+  claimedPrProblems,
   formatPrMarker,
-  manualProblems,
-  autoProblems,
-  parseAutoMarker,
   parseIssueMarker,
   parsePrMarker,
   parseRawDiff,
@@ -36,6 +34,7 @@ import {
   planSync,
   policyProblems,
   taskIssue,
+  titleTaskIds,
   trustProblems,
   wantedFromReady,
   writebackGate,
@@ -216,7 +215,8 @@ function eng(actor, args, { untrusted = false } = {}) {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    env: untrusted ? cleanEnv() : process.env,
+    // 这里是合并后在 main 上补记账和分派，不是 Agent 开工领取：不碰 eng-claims 分支，也不按已开 PR 过滤（ENG-18，§5.1）
+    env: { ...(untrusted ? cleanEnv() : process.env), ENG_CLAIMS: 'off' },
   })
   let j = null
   try {
@@ -370,14 +370,52 @@ function policyReport(list, human = [], note = '') {
   }
 }
 
-/** 最近一次给 Issue 或 PR 贴某个标签的人（标签现在不在就是 null） */
-async function labelActorOf(number, label, labels) {
+/**
+ * 只认贴在当前 head 上的标签：最近一次贴标签的时间不早于分支最近一次推送（after 等于 head 提交）的时间。
+ * 推送时间用 GitHub 服务器记的（activity 接口），提交里的日期可以伪造。读不到一律 null。
+ */
+async function freshLabelActorOf(number, label, labels, headRef, headSha) {
   if (!labels.includes(label)) return null
-  const events = await ghAll(`/issues/${number}/events?per_page=100`, 3000, { strict: true })
-  return events.filter((e) => e?.event === 'labeled' && e.label?.name === label).at(-1)?.actor?.login ?? null
+  try {
+    const events = await ghAll(`/issues/${number}/events?per_page=100`, 3000, { strict: true })
+    const last = events.filter((e) => e?.event === 'labeled' && e.label?.name === label).at(-1)
+    const actor = last?.actor?.login
+    const labeledAt = Date.parse(last?.created_at)
+    if (typeof actor !== 'string' || !Number.isFinite(labeledAt)) return null
+    const acts = (await gh('GET', `/activity?ref=${encodeURIComponent(`refs/heads/${headRef}`)}&per_page=100`)).data ?? []
+    const pushedAt = Date.parse(acts.find((a) => a?.after === headSha)?.timestamp)
+    return Number.isFinite(pushedAt) && labeledAt >= pushedAt ? actor : null
+  } catch {
+    return null
+  }
 }
 /** 基线树里的全部文件路径（大小写冲突检查用） */
 const treePaths = (rev) => gitRaw(['ls-tree', '-r', '-z', '--name-only', rev]).split('\0').filter(Boolean)
+
+/** 开 PR 的账号对本仓库的权限（admin、maintain、write、triage、read、none）；读不到为 null */
+async function permissionOf(login) {
+  try {
+    const r = await gh('GET', `/collaborators/${encodeURIComponent(login)}/permission`)
+    return typeof r.data?.permission === 'string' ? r.data.permission : null
+  } catch {
+    return null
+  }
+}
+/** eng-claims 分支上 claims.json 的 claims 对象（ENG-18）；读不到为 null */
+async function remoteClaims() {
+  try {
+    const r = await gh('GET', '/contents/claims.json?ref=eng-claims')
+    const d = JSON.parse(Buffer.from(String(r.data?.content ?? ''), 'base64').toString('utf8'))
+    return d && typeof d.claims === 'object' && d.claims !== null && !Array.isArray(d.claims) ? d.claims : null
+  } catch {
+    return null
+  }
+}
+/** 本仓库全部 PR（含已关闭、已合并）的编号、标题、分支：查交叉评审是不是实现分支自己做的 */
+async function allPulls() {
+  const list = await ghAll('/pulls?state=all&per_page=100', 5000, { strict: true })
+  return list.map((p) => ({ number: p?.number, title: p?.title, headRef: p?.head?.ref }))
+}
 
 async function policy() {
   const ev = readJson(opt('--event') ?? process.env.GITHUB_EVENT_PATH, null)
@@ -391,9 +429,9 @@ async function policy() {
   const labels = (pr.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name))
   const marker = parsePrMarker(body)
   const looksPipeline = Boolean(marker) || body.includes('agents-pr')
-  // 3.15 工位自驱 PR：没有 agents-pr 字样、但有 agents-auto 字样
-  const looksAuto = !looksPipeline && body.includes('agents-auto')
-  if (process.env.AGENTS_STOP === '1' && (looksPipeline || looksAuto || isPipelineBranch(headRef))) {
+  // 3.16 领取即授权：没有 agents-pr 字样的 PR 全部走这一条（换分支名换不来更松的规则），按 eng-claims 的领取记录放行
+  const looksAuto = !looksPipeline
+  if (process.env.AGENTS_STOP === '1' && (looksPipeline || isPipelineBranch(headRef))) {
     policyReport(['多模型流水线已急停（AGENTS_STOP=1）：流水线的 PR 先不合并'])
     return { pipeline: true, problems: ['stopped'] }
   }
@@ -412,33 +450,37 @@ async function policy() {
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
   if (looksAuto) {
     const sameRepo = typeof pr.head?.repo?.full_name === 'string' && pr.head.repo.full_name === pr.base?.repo?.full_name
+    const owners = Array.isArray(r.owners) ? r.owners : []
+    const author = pr.user?.login
+    const title = String(pr.title ?? '')
+    const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
+    // 读不到一律按 null：不放行
+    const permission = typeof author === 'string' ? await permissionOf(author) : null
+    const claims = await remoteClaims()
+    const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
-      ...autoProblems({
-        marker: parseAutoMarker(body),
+      ...claimedPrProblems({
         headRef,
+        title,
+        prNumber: pr.number,
+        author,
+        sameRepo,
+        permission,
         files,
         lockedPaths: locks.lockedPaths,
         lockManifests: locks.manifests,
-        roster: r,
-        author: pr.user?.login,
-        sameRepo,
+        claims,
+        pulls,
+        manualBy,
+        owners,
       }),
     )
-    policyReport(problems, [], '工位自驱 PR（agents-auto 标记）：策略检查与 CI 通过后由工位自己合并，不需要 agents:manual。')
+    policyReport(
+      problems,
+      [],
+      '领取即授权的 PR（3.16）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。受保护路径要所有者贴 agents:manual。',
+    )
     return { pipeline: false, auto: true, problems: [...new Set(problems)] }
-  }
-  if (!looksPipeline) {
-    const owners = Array.isArray(r.owners) ? r.owners : []
-    const manualBy = await labelActorOf(pr.number, 'agents:manual', labels)
-    problems.push(...manualProblems({ headRef, files, lockedPaths: locks.lockedPaths, manualBy, owners }))
-    // 代理说明与配置、git 属性文件（按小写比较，macOS 上 claude.md 就是 CLAUDE.md）：没标记的 PR 也要所有者认领
-    if (!(typeof manualBy === 'string' && owners.includes(manualBy))) {
-      const changed = files.flatMap((f) => [f.path, ...(f.status === 'renamed' && f.previous ? [f.previous] : [])])
-      for (const v of extraGateViolations({ changed }))
-        if (v.rule === 'agent-config' || v.rule === 'git-attributes') problems.push(`改了代理配置或 git 属性文件 ${v.path}：要所有者贴 agents:manual`)
-    }
-    policyReport(problems, [], '不是流水线的 PR（没有 agents-pr 标记）：按规则集、CODEOWNERS 与人工合并把关。')
-    return { pipeline: false, problems: [...new Set(problems)] }
   }
   const diff = gitRaw(['diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', '-U0', mergeBase, headSha])
   const issue = marker ? await getIssue(marker.issue) : null

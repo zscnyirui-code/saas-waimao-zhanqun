@@ -1,13 +1,10 @@
 $ vitest run
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/storefront-worker
 
 
- Test Files  14 passed (14)
-      Tests  439 passed (439)
-   Start at  07:38:15
-   Duration  4.40s (tests 83%, import 14%, transform 2%, worker 1%)
-
-    Isolate  14 workers spawned · ~109ms startup each (spawn + environment, per file)
-             at least ~400ms faster with isolate: false — reuses workers across files instead of one per file
+ Test Files  6 passed (6)
+      Tests  76 passed (76)
+   Start at  07:38:10
+   Duration  1.35s (import 50%, transform 28%, tests 21%, worker 1%)
 

@@ -124,6 +124,9 @@ const BOOL_FLAGS = new Set([
   'help',
   'if-changed',
   'no-db',
+  'local',
+  'no-remote-claim',
+  'all',
 ])
 const MULTI_FLAGS = new Set(['todo'])
 

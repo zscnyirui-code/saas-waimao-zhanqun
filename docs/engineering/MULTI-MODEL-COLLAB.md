@@ -16,7 +16,7 @@
 | **GPT 6.2 A (Codex)** | `codex` | 工程底座守护、门禁/夹具校准、本地调度与进度卡 | 维护 `tools/eng`、`tools/accept`、服务栈与 `DEVELOPMENT.html` / `任务进度/` 进度视图及跨会话唤醒调度 |
 | **Gemini 4 Hydrogen** | `gemini` | 独立验收测试先行、跨模型交叉评审、数据库/规格审计、后端核心包与浏览器验收 | 长上下文全局对齐审计、独立子代理核验、内置浏览器端到端检查；不直接调用 Figma MCP |
 
-> **防碰撞铁律**：同一时刻同一个任务或同一批核心文件只能有一个活跃认领者（通过 `node tools/eng/cli.mjs task claim <ID> --agent <agent-id>` 获取任务锁）。未获交接授权前，不擅自修改他人 `in_progress` 任务锁定的代码。
+> **防碰撞铁律**：同一时刻同一个任务或同一批核心文件只能有一个活跃认领者（通过 `node tools/eng/cli.mjs task claim <ID> --agent <agent-id>` 获取任务锁）。未获交接授权前，不擅自修改他人 `in_progress` 任务锁定的代码。各工作分支的 `.eng/` 合并前互不可见，跨分支的互斥靠远端 `eng-claims` 分支上的领取锁和“领到即开含 `[<任务ID>]` 的草稿 PR”（ENG-18，见 [ENG-STATE-SPEC §5.1](ENG-STATE-SPEC.md)）。
 
 ---
 
@@ -43,7 +43,7 @@
   - 若实现者认为测试与规格矛盾，走争议裁定（记录在 `test_disputes` 或任务备注），仅可由测试作者或总控修改测试，同时同步更新 SHA-256 清单与 `docs/spec/rulings.md`。
 
 ### J2-04 · 交叉评审
-- 实现完成后，由**非实现作者的另一个模型**执行独立交叉评审（模板见 [交叉评审清单模板](templates/cross-review.md)），必查六个维度：
+- 实现完成后，由**非实现作者的另一个会话**（ENG-19 起可以是另一个 Claude 云端会话，评审分支不能是实现分支；也可以是另一个模型）执行独立交叉评审（模板见 [交叉评审清单模板](templates/cross-review.md)），必查六个维度：
   1. **租户隔离**：`tenant_id`、RLS 策略、组合外键、`app_public` 零多余权限、跨租户读写测试；
   2. **权限矩阵**：对齐 `packages/core/src/authz.ts`、`TRUST_REQUIREMENTS` 与角色授权规则；
   3. **幂等性**：对外副作用工作流、回调入库、防重放测试；
@@ -71,7 +71,7 @@
 ### J2-07 · 合并门禁
 - 任何模型的代码改动**不得未检直接并入主干**：
   1. **持续集成本地统一验收全绿**：`pnpm accept`（全部必过步骤通过，包含 `typecheck`、`lint`、各包测试、`gate:license`、`gate:secrets`、`check:engineering`、`check:links`、`check:workflows`、`eng:verify`）；
-  2. **交叉评审通过**：具备非实现作者的评审记录且无未解决的高/中级发现；实现者完成后登记 `XR-<任务>` 评审任务由另一个模型认领（2026-11-29 起）。单工作区说明：所有模型共用一个工作区和 `main` 分支，已过测试与预审的改动可以按路径提交备份（不扫入别人的半成品），但交叉评审通过前原任务停在 `passed`，不算合入完成；
+  2. **交叉评审通过**：具备非实现作者的评审记录且无未解决的高/中级发现；实现者完成后登记 `XR-<任务>` 评审任务由另一个会话（另一个 Claude 分支或另一个模型）认领（2026-11-29 起）。单工作区说明：所有模型共用一个工作区和 `main` 分支，已过测试与预审的改动可以按路径提交备份（不扫入别人的半成品），但交叉评审通过前原任务停在 `passed`，不算合入完成；
   3. **证据与本地检查点闭环**：`eng test run --task <ID>` 留存真实输出证据 → `task set --status passed` → `checkpoint save --commit`（本地 Git，不强推远端）→ `task set --status completed` → `eng render`。
 
 ### J2-08 · 不给真实数据

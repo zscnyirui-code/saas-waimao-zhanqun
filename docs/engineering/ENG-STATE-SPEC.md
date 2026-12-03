@@ -123,17 +123,17 @@ task add --id <ID> --title <t> [--kind k] [--priority P] [--deps A,B] [--module 
 task list [--status s1,s2] [--kind k] [--module M]
 task show <ID>
 task set <ID> --status <s> [--reason t] [--evidence TR-…（只能是本任务的记录）] [--checkpoint CP-…] [--force]
-task claim <ID> --agent <agentId> [--ttl <秒，默认 1800>] [--steal]
+task claim <ID> --agent <agentId> [--ttl <秒，默认 1800>] [--steal] [--claim-ttl <秒，默认 21600>] [--no-remote-claim]
 task release <ID> --agent <agentId> [--to ready|interrupted（默认 interrupted）] [--reason t]   # 只有持有者能释放，否则退出码 4（locked）
 task block <ID> --reason <t>          # 任意未完成状态 → blocked
 task unblock <ID>                     # blocked → ready 或 pending（看依赖）
 task note <ID> --text <t>
 task dep add <ID> <DEP>               # 依赖不存在：退出码 1（dep_unknown）；成环：退出码 4（dep_cycle）
 task dep rm <ID> <DEP>
-next [--limit N（默认 10）]            # 就绪任务：按 priority、再按 id 排序；不含被活锁占用的
+next [--limit N（默认 10）] [--local]  # 就绪任务：按 priority、再按 id 排序；不含被活锁占用的；启用 §5.1 时还去掉别处占着的（--local 不查远端）
 ```
 
-`--json` 的数据形状：`task show` → `{task:Task, lock:Lock|null}`；`task list` → `{tasks:[Task]}`；`next` → `{ready:[Task], resumable:[Task]}`，其中 `resumable` 是 `interrupted` 与 `failed` 的任务。
+`--json` 的数据形状：`task show` → `{task:Task, lock:Lock|null}`；`task list` → `{tasks:[Task]}`；`next` → `{ready:[Task], resumable:[Task]}`，其中 `resumable` 是 `interrupted` 与 `failed` 的任务；启用 §5.1 时另带 `taken:[{id,via:claim|pr,…}]` 与 `remote:{branch,claims_checked,prs_checked,warnings}`。
 
 ## 5. Agent 与任务锁
 
@@ -165,6 +165,27 @@ agent list [--active]
 - `task set` 把任务移出 `in_progress`/`under_review`/`testing` 这三个“进行中”状态时，删除任务锁。
 - `agent finish`：`done` 不改任务状态（任务状态由 `task set` 管）；`failed`、`interrupted` 会把它名下仍在“进行中”的任务变为 `interrupted` 并删锁。
 - 两个进程同时 `claim` 同一个任务，**恰好一个成功**。全局写锁上留着一把失效的锁（持有者被杀）时也一样（见 §3 的接管规则）。
+
+### 5.1 跨分支领取锁（eng-claims）
+
+本地任务锁只在同一个工作区里互斥。各个云端会话在自己的分支上认领，别的分支合进 `main` 之前互相看不到（2026-12-03 PR #31 与 #35 撞车）。所以领取还要在所有 Agent 都能看到的地方登记：远端仓库的 `eng-claims` 分支。
+
+- **启用条件**：工作区有远端 `origin`（`ENG_CLAIMS_REMOTE` 可换）且没有设 `ENG_CLAIMS=off`。没有远端时（例如测试用的临时目录）行为与以前完全一样。
+- **分支内容**：只有 `README.md` 和 `claims.json`：`{version:1, claims:{<任务ID>: Claim}}`，`Claim = {task, agent, branch, session, actor, claimed_at, heartbeat_at, ttl_sec, prev?}`。`branch` 是领取者当时的工作分支。这个分支只由 eng 命令写，不合并进 `main`，不 force push。
+- **原子性**：每次写入都是“拉取 `eng-claims` → 在它上面做一个新提交 → 普通推送”。推送必须快进，两个 Agent 同时写，恰好一个成功；被拒的一方重新拉取再判断，最多 6 次。整个过程用 `hash-object`、`mktree`、`commit-tree` 完成，不动工作区、索引和当前分支。本地缓存在私有引用 `refs/eng/claims`。
+- **自己的领取**：只按工作分支判定，分支相同才算自己的（不同会话常复用 `claude`、`gemini` 这类 Agent 名，按 Agent 判定会让别的分支改写、撤掉原持有者的领取）。游离 HEAD 时才退而按 Agent 判定，且只认同样没有分支的记录。
+- **过期**：`now - heartbeat_at > ttl_sec`（默认 21600 秒，即 6 小时；`--claim-ttl` 可改）就算放弃，别人可以接手，新记录的 `prev` 写明原领取者。
+- **`task claim`**：先抢远端锁，再做本地认领（§5 原有规则不变）。
+  - 别的分支持有未过期的领取：退出码 4，错误码 `claimed_elsewhere`，`--steal` 也不行；换一个任务。
+  - 自己的领取：续期（心跳记为现在，`claimed_at` 不变）。
+  - 拉取或推送失败（网络、权限、远端钩子或规则集拒绝）：退出码 1，错误码 `claims_unreachable`；连续 6 次因争用被拒：退出码 1，错误码 `claims_contended`，稍后重试。联网的 git 命令用英文输出、不弹凭据提示，30 秒（`ENG_CLAIMS_TIMEOUT_MS`）不完成按失败处理，不做本地认领（宁可不领，也不在看不见别人的情况下开工）。确认没有别的 Agent 并行时，可以加 `--no-remote-claim` 只做本地认领。
+  - 本地认领失败（任务不是就绪、依赖未通过等）时撤掉刚抢到的远端领取。
+- **`task release`**：成功后撤掉本分支在 `eng-claims` 上的领取；联网失败只提示，过期后自动失效。任务完成（`passed`、`completed`）时**不**撤：分支的 PR 合并前 `main` 上它仍是就绪，领取要一直留到过期，之后靠下一条的 PR 过滤兜底。
+- **`next`**：在本地就绪与可接续列表里，去掉 ① `eng-claims` 上别的分支持有的未过期领取，② 标题里带任务编号、且不是本分支的已开 PR（编号前后不能紧挨字母、数字或连字符，所以 `XR-FIX-A` 不算 `FIX-A`）。已开 PR 依次从 `ENG_OPEN_PRS_FILE`（JSON 数组，离线与测试用）、`gh api`、带 `GH_TOKEN`/`GITHUB_TOKEN` 的 REST 读取，仓库由远端 URL 推出（`ENG_GITHUB_REPO=owner/repo` 可覆盖）。读不到时只在输出里警告，不拦；`--local` 跳过这两项检查。
+- **续期**：`claims renew` 把本分支名下未过期的领取心跳记为现在；`checkpoint save`（包括 Stop 钩子自动保存）结束后，本地缓存显示本分支有领取且心跳超过 30 分钟时自动续期一次，失败不影响检查点。
+- **其余命令**：`claims list [--all]` 列出（`--all` 含已过期）；`claims release <ID>` 撤销自己的领取（别人的、未过期的拒绝，错误码 `claimed_elsewhere`）。
+- **不走远端领取的调用方**：`tools/eng/github`（合并后在 `main` 上补记账与分派）与本机调度器 `conductor.mjs`（在 `main` 上用自己的 git 租约互斥，环境里没有推送凭据）调用 eng 时设 `ENG_CLAIMS=off`。
+- **领取后的固定动作**：领到后立刻提交、推送工作分支，并向 `main` 开一个标题含 `[<任务ID>]` 的草稿 PR；一个 PR 做多个任务时标题写全所有编号。这样即使 `eng-claims` 出问题，`next` 的 PR 过滤和人工查看 PR 列表也能看出谁在做。
 
 ## 6. 测试证据
 

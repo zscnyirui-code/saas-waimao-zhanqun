@@ -4,6 +4,9 @@
 各家模型用官方现成的接入方式，我们只写三层确定性的薄代码。取代 ENG-14（自写的各自分支传输，停用）。
 方案正文（给所有者看的）：Claude Doc《调度器改造方案：GitHub 原生加开源 Action》。
 
+> **2026-12-03 起的主路径是 3.16“领取即授权”（ENG-19）**：开发全部用 Claude，多位成员的云端 Claude 会话按 `eng-claims` 领取记录开 PR、检查全绿后自己合并，成员接入见 [agents/claude-auto-routine.md](agents/claude-auto-routine.md)。
+> 下面按 Issue 分派的多模型流水线（Codex、Gemini 工位、`agents-pr` 标记、名单）保留但不是主路径，`AGENTS_ENABLED` 不为 `1` 时不运行。
+
 ## 1. 谁做什么
 
 | 环节 | 用什么 | 代码 |
@@ -245,7 +248,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
   3. 每个在 `lockedPaths` 里的 `path`（含 `previous`）→ 一条问题（含路径）。
   同一个路径同一条规则只出一条；按规则顺序，同一规则内按 `files` 顺序（同一个文件先 `path` 后 `previous`）。
 
-### 3.15 工位自驱 PR：`parseAutoMarker(body)`、`formatAutoMarker(m)`、`autoProblems({ marker, headRef, files, lockedPaths, lockManifests, roster, author, sameRepo })`
+### 3.15 工位自驱 PR（已由 3.16 取代，函数保留）：`parseAutoMarker(body)`、`formatAutoMarker(m)`、`autoProblems({ marker, headRef, files, lockedPaths, lockManifests, roster, author, sameRepo })`
 
 2026-12-02 项目里在决策卡选定“全部自动合并”（所有者批准合并本节对应的 PR 即表示同意）：成员的 Claude 定时任务自己从 `eng next` 领任务、开 PR，策略检查与 CI 全绿后由工位自己合并，
 不再要所有者贴 `agents:manual`，也不经 Issue 分派（ENG-17）。这类 PR 在说明里写**自驱标记**，恰好一行：
@@ -271,6 +274,78 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 - 策略检查（`cli.mjs policy`）里的接法：说明里没有 `agents-pr` 字样、但有 `agents-auto` 字样的 PR 走这一条（先过 3.13，再过 3.15，不再过 3.14）；
   两种字样都有的按流水线 PR 查。`AGENTS_STOP=1` 时自驱 PR 一律不通过。
   改仓库变量不会重跑已经通过的检查，所以工位在合并前那一刻还要再看一次有没有开着的 `agents:stop` Issue，并且合并时带上检查过的 head 提交（`sha`）。
+
+### 3.16 领取即授权的 PR：`titleTaskIds(title)`、`isProtectedPath(path)`、`claimedPrProblems({ headRef, title, prNumber, author, sameRepo, permission, files, lockedPaths, lockManifests, claims, pulls, manualBy, owners })`
+
+所有者 2026-12-03 指示（ENG-19）：开发全部用 Claude，多位成员的云端 Claude 会话各自领任务、开 PR、检查全绿后自己合并，人工尽量不介入。
+规则不再看“哪家模型、哪个工位”，只看 **哪个分支在 `eng-claims` 上领了哪个任务**（ENG-18，`ENG-STATE-SPEC.md` §5.1）：领取记录就是通行证。
+不需要 `workers.json` 逐人登记，不需要 `agents-auto` 标记，不需要所有者贴 `agents:manual`（只有受保护路径例外）。
+3.15 的函数保留（已有锁定的测试），策略检查不再调用它；说明里留着的 `agents-auto` 标记被忽略。
+
+- `titleTaskIds(title)` → PR 标题里写在方括号里的任务编号数组，按出现顺序、去重。`title` 不是字符串返回 `[]`。
+  只认形如 `[FRZ-09]`、`[XR-ENG-18]`、`[XR-FOO-r2]`、`[FU-M-J4-BOOT]` 的写法：方括号里的内容整体匹配
+  `^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+$`（大写字母开头、至少一个连字符）且长度不超过 64；`[WIP]`、`[draft]`、`[ ENG-1 ]`、`[eng-1]` 都不算。
+  一个标题可以有多个（`[A-1][B-2] …`）。
+- `isProtectedPath(path)` → 布尔。受保护路径是“规则、工具、部署”三类：管规则的规则、每个会话和 CI 都会执行的工程工具与代理配置、部署脚本与凭据。改它们要所有者认领。
+  （2026-12-03 安全预审后从“只保护配置文件”扩大：配置里的钩子执行 `tools/eng/`，CI 的门禁在 `tools/accept/`，部署执行 `tools/dev/setup.sh`，只保护配置等于没保护。）
+  `path` 不是字符串返回 `false`。先整体转小写再比（macOS 不区分大小写），以下任一成立即为 `true`：
+  1. 以 `.github/` 开头（workflow、CODEOWNERS、名单）；
+  2. 以 `tools/` 开头（工程状态工具、策略检查代码、门禁与验收脚本、开发脚本）；
+  3. 以 `infra/deploy/` 或 `infra/environments/` 开头（部署脚本与环境清单）；
+  4. 任何一级**目录**名是 `.claude`、`.agents`、`.gemini`、`.codex`（代理的设置、钩子、子代理、技能、工作流；如 `.claude/settings.json`、`.claude/skills/x/SKILL.md`、`apps/x/.claude/agents/a.md`）。只看目录段，不看文件名；
+  5. 文件名（最后一段）是 `claude.md`、`agents.md`、`gemini.md`、`.mcp.json`、`.gitattributes`、`.gitmodules`、`.lfsconfig` 之一（任何目录下）；
+  6. 文件名是 `.env` 或以 `.env.` 开头（任何目录下）；
+  7. 整个路径就是 `package.json`（仓库根的那一份：CI 和部署执行它的脚本与 `packageManager`；子包的 `package.json` 不算）。
+  其余一律 `false`：`.eng/`、`docs/`、`apps/`、`packages/`（含各包的 `package.json`）、`pnpm-lock.yaml`、`infra/selfhosted/`、根目录的其他文件等都不受保护。
+- `claimedPrProblems(...)` 返回问题列表（字符串数组，空 = 通过）。入参：
+  `headRef` PR 的分支名；`title` PR 标题；`prNumber` PR 编号；`author` 开 PR 的 GitHub 登录名；`sameRepo` 分支是否就在本仓库（不是 fork）；
+  `permission` 是 `author` 对本仓库的权限（GitHub 协作者权限接口的 `permission`：`admin`、`maintain`、`write`、`triage`、`read`、`none`，读不到为 `null`）；
+  `files`、`lockedPaths` 同 3.5；`lockManifests` 同 3.15；
+  `claims` 是 `eng-claims` 分支上 `claims.json` 的 `claims` 对象（`{ <任务编号>: { branch, agent, heartbeat_at, … } }`，读不到为 `null`）；
+  `pulls` 是本仓库的 PR 列表（开着的和已关闭、已合并的都在），每项 `{ number, title, headRef }`，缺省 `[]`；
+  `manualBy`、`owners` 同 3.14。
+  0. `manualBy` 是字符串且在 `owners` 里 → 返回 `[]`（所有者认领了这个 PR，其余都不查）。
+  1. `headRef` 不以 `claude/` 或 `agent/` 开头 → 一条问题。
+  2. `sameRepo` 不是 `true` → 一条问题（fork 来的不算）。
+  3. `permission` 不是 `admin`、`maintain`、`write` 之一 → 一条问题（开 PR 的账号要对仓库有写权限）。
+  4. 文件数为 0 → 一条问题。
+  5. `titleTaskIds(title)` 为空 → 一条问题（标题里要写 `[任务编号]`）。第 6、7 条随之没有可查的任务。
+  6. 领取记录：对标题里的每个任务编号（按出现顺序），`claims` 不是普通对象、`claims[编号]` 不是普通对象、或它的 `branch` 不是非空字符串
+     → 一条问题（含任务编号：没有领取记录，先 `task claim`）；`branch` 不等于 `headRef` → 一条问题（含任务编号和持有它的分支名）。
+     只看有没有记录、分支对不对，**不看过期**：领取过期但还没被别人接手时仍然算数（PR 等检查时不必一直续期）；被别的分支接手后分支就对不上了。
+     只读 `claims` 自己的属性（`toString`、`__proto__` 这类编号不能蒙混过关）。
+  7. 交叉评审的独立性：标题里每个以 `XR-` 开头的编号（按出现顺序），被评审的任务为 `reviewedTaskOf(编号)`（3.6 同一个函数：去掉 `XR-` 前缀和 `-r<数字>` 后缀）。
+     以下任一成立 → 一条问题（含这个 `XR-` 编号；每个编号最多一条）：
+     a. 标题里的任务编号同时包含被评审的任务（同一个 PR 既实现又评审）；
+     b. `claims[被评审的任务]` 的 `branch` 等于 `headRef`（实现是这个分支领的）；
+     c. `pulls` 里有编号不等于 `prNumber`、`headRef` 等于本 PR 的 `headRef`、且标题提到被评审任务的 PR。
+        “提到”指任务编号在标题里出现，且前后不紧挨字母、数字或连字符（`XR-FIX-A`、`FIX-A-2` 都不算提到 `FIX-A`；`[FIX-A]`、`FIX-A：…` 算）。`title` 不是字符串的项跳过。
+     除此之外谁都可以评审：评审者可以是另一个 Claude 会话，不要求换一家模型，也不要求换一个 GitHub 账号（同一个成员的不同会话各有各的分支）。
+  8. 评审报告只能出现在评审 PR 里：每个匹配 `^docs/engineering/reviews/(.+)-cross-review\.md$` 的 `path`（含 `renamed` 的 `previous`；区分大小写，括号里是被评审的任务 T），
+     标题里没有任何一个以 `XR-` 开头且 `reviewedTaskOf` 等于 T 的编号 → 一条问题（含路径）。这样实现 PR 不能顺手带上自己的评审报告，评审报告一定经过第 7 条。
+     第二轮及以后的评审（`XR-T-r2`）仍写进同一份 `T-cross-review.md`；文件名对不上任何任务的旧合并报告（如 `ENG-02-to-08-cross-review.md`）只能由所有者认领后改。
+     同一个路径只出一条，按 `files` 的顺序（同一个文件先 `path` 后 `previous`）。
+  9. 每个在 `lockedPaths` 里的 `path`（含 `renamed` 的 `previous`）→ 一条问题（含路径）。去重与顺序同第 8 条。
+  10. 每个在 `lockManifests` 里的 `path`（含 `previous`）→ 一条问题（含路径）：已有的锁定清单不能改、删、改名，只能新增。去重与顺序同第 8 条。
+  11. 每个 `isProtectedPath` 为真的 `path`（含 `previous`）→ 一条问题（含路径：要所有者贴 `agents:manual`）。去重与顺序同第 8 条。
+  - 顺序：按规则编号；第 8 条的问题全部排在第 9 条之前，第 9 条全部在第 10 条之前，第 10 条全部在第 11 条之前。不修改入参。
+- 策略检查（`cli.mjs policy`）里的接法：说明里没有 `agents-pr` 字样的 PR **全部**走这一条（先过 3.13，再过 3.16），不管分支叫什么：
+  换个分支名不能换来更松的规则，非 `claude/`、`agent/` 分支的 PR 会在第 1 条不通过，只能由所有者贴 `agents:manual` 认领。3.14 的函数保留，策略检查不再调用。
+  有 `agents-pr` 字样的仍按旧的 Issue 流水线查。`AGENTS_STOP=1` 时流水线分支与带标记的 PR 一律不通过（不变）。
+  `permission` 读 `GET /repos/{owner}/{repo}/collaborators/{author}/permission`；`claims` 读 `eng-claims` 分支上的 `claims.json`（contents 接口）；
+  标题里有 `XR-` 编号时才读 `pulls`（`state=all`）。任何一项读不到都按 `null`（不通过）处理，不放行。
+  **`agents:manual` 只认贴在当前 head 上的**：传给函数的 `manualBy` 只有在“最近一次贴标签的时间不早于分支最近一次推送的时间”时才是贴标签的人，否则为 `null`。
+  推送时间读 `GET /repos/{owner}/{repo}/activity?ref=<分支>`（GitHub 服务器记的时间，提交里的日期可以伪造所以不用）里 `after` 等于 head 提交的那一条；读不到按 `null`。
+  所以所有者贴完标签后分支又有新提交，就要摘掉重贴一次（否则贴完再推一个改 workflow 的提交也能过）。
+  领取记录变了不会自动重跑检查：重新领取之后推一个提交，或改一下 PR 标题、说明触发重跑。
+- 这套规则防的是什么、不防什么：
+  - `eng-claims` 分支任何有写权限的账号都能直接推，所以领取记录是**协调机制，不是安全边界**：它防撞车、防“没领就做”的失误，防不了有写权限的人故意伪造领取。
+    安全边界是“写权限 + 受保护路径 + 锁定测试 + CI”。
+  - 交叉评审的独立性只能核对到分支：同一个会话换一个分支名评审自己的实现，策略检查发现不了，靠流程约束（CLAUDE.md 第 4 节）和评审报告本身的质量。
+  - `.eng/` 不受保护（每个任务都要写它），会话可以直接写事件改任务状态；以代码和测试证据为准（CLAUDE.md 第 1 节），`eng audit` 纠偏。
+  - `agents-ci` 跑的是 PR 自己的代码：根 `package.json` 与 `tools/` 受保护后，PR 不能改门禁脚本本身，但仍可以改各包自己的测试配置（`vitest.config.*` 等）把某些测试排除出去；锁定的测试文件本身改不了，交叉评审要看测试有没有真的被跑到。
+- 合并：检查全绿后由开 PR 的会话自己合并，合并前再看一次有没有开着的 `agents:stop` Issue，并带上检查过的 head 提交（`sha`）。
+  交叉评审不阻塞实现 PR 的合并：实现合并后登记 `XR-<任务>`，由别的会话领取评审；有高、中级发现就重开原任务。
 
 ## 4. 安全要点
 
