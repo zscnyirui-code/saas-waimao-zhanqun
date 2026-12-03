@@ -6319,7 +6319,7 @@
       }
     }
   },
-  "head": "b13d545324258aec951380811b2437de6f129d6ce9c5ff6ebab170665f407aed",
+  "head": "fe133ca6b784d90bb17ac154c6b07f50e4a7d6f243dbc120243d6097f4f07751",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21137,7 +21137,7 @@
     }
   },
   "schema": 1,
-  "seq": 3571,
+  "seq": 3572,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -23160,11 +23160,17 @@
       "id": "FU-M-I6-PDF-NORMALIZE",
       "in_progress_since": "2026-12-03T09:09:39.075Z",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-03 选择搁置：实现与 52 条新锁定测试已在 PR #46（草稿）全绿，但 11 条旧锁定测试用残缺 PDF 夹具，pdf.js 打不开即失败关闭被拒。待所有者裁定：改旧夹具（需批准改锁定测试）或打不开时回退启发式。不得放松检查或改锁定测试。",
+          "ts": "2026-12-03T09:33:30.727Z"
+        }
+      ],
       "priority": "P2",
       "status": "in_progress",
       "title": "上传 PDF 在沙箱里用 pdf.js 或 qpdf 规范化（解对象流、全部过滤器与预测器）后再做主动内容检查，取代 net-safety 的启发式扫描",
-      "updated_at": "2026-12-03T09:09:39.075Z"
+      "updated_at": "2026-12-03T09:33:30.727Z"
     },
     "FU-M-J4-BOOT": {
       "accept": "apps/admin 等生产入口按 APP_PROFILE 与 ADAPTER_MODE 调用守卫，production 不合格失败关闭；有测试",
