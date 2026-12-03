@@ -5,7 +5,7 @@ const src=fs.readFileSync(R+'/packages/launch-readiness/src/quality-gate-matrix.
 const block=src.slice(src.indexOf('MODULE_ACCEPTANCE_MAP'),src.indexOf('function sha256Hex'))
 const map={}; for(const m of block.matchAll(/^\s+([A-Z]\d+): \[(.*)\],$/gm)) map[m[1]]=[...m[2].matchAll(/'([^']+)'/g)].map(x=>x[1])
 const locked=new Set(); for(const f of fs.readdirSync(R+'/.eng/test-locks').filter(f=>f.endsWith('.json'))) for(const e of JSON.parse(fs.readFileSync(R+'/.eng/test-locks/'+f)).files??[]) locked.add(e.path)
-const use={}; for(const [k,v] of Object.entries(map)) for(const f of v)(use[f]??=[]).push(k)
+const use={}; for(const [k,v] of Object.entries(map)) for(const f of v){ if(!use[f]) use[f]=[]; use[f].push(k) }
 let noMention=[], lockedOnlyOther=[]
 for(const [k,v] of Object.entries(map)){
   const mention=v.some(f=>{const t=fs.readFileSync(path.join(R,f),'utf8');return new RegExp(`\\b${k}\\b|${k}[-_]`).test(t)})
