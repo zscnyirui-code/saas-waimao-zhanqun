@@ -6319,7 +6319,7 @@
       }
     }
   },
-  "head": "9bf5e8022518f6b5b19d7fec01c5416dd0cf995ed5d5772f75d00a2e5ebe3ce9",
+  "head": "4ab3f0cd1c21ee96e5cb7c60cb4ba0b00720880b8bf275da21e8f271b05e2694",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21137,7 +21137,7 @@
     }
   },
   "schema": 1,
-  "seq": 3570,
+  "seq": 3571,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22484,7 +22484,8 @@
       "updated_at": "2026-12-03T07:38:45.958Z"
     },
     "FIX-M-I6-DNS-B": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq",
       "created_at": "2026-12-03T07:16:30.718Z",
       "deps": [
         "FIX-M-I6-DNS"
@@ -22492,12 +22493,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-M-I6-DNS-B",
+      "in_progress_since": "2026-12-03T09:22:21.691Z",
       "kind": "fix",
       "notes": [],
       "priority": "P3",
-      "status": "ready",
+      "status": "in_progress",
       "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
-      "updated_at": "2026-12-03T07:38:23.659Z"
+      "updated_at": "2026-12-03T09:22:21.691Z"
     },
     "FIX-M-J3": {
       "attempts": 1,
