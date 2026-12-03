@@ -6319,7 +6319,7 @@
       }
     }
   },
-  "head": "d09213dfc6bb2147bac8358f78147f1b94a2b3f088bac37731542e294ff62709",
+  "head": "ad52f856605314f08d73a922a21e30a78fd7632f65d131fbbc4eb0cc86e3f65f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21137,10 +21137,11 @@
     }
   },
   "schema": 1,
-  "seq": 3573,
+  "seq": 3574,
   "tasks": {
     "C1-BLK2": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-b",
       "created_at": "2026-12-03T08:35:30.453Z",
       "deps": [
         "C1-VAR"
@@ -21148,6 +21149,7 @@
       "evidence": [],
       "fps": [],
       "id": "C1-BLK2",
+      "in_progress_since": "2026-12-03T09:37:21.318Z",
       "kind": "feature",
       "module": "C1",
       "notes": [
@@ -21158,9 +21160,9 @@
         }
       ],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
-      "updated_at": "2026-12-03T08:35:54.795Z"
+      "updated_at": "2026-12-03T09:37:21.318Z"
     },
     "C1-VAR": {
       "attempts": 1,
