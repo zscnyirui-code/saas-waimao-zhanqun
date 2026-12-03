@@ -1,0 +1,199 @@
+  ---
+  duration_ms: 0.059415
+  type: 'test'
+  ...
+# Subtest: 规则 7：多个 XR 编号按出现顺序各至多一条
+ok 304 - 规则 7：多个 XR 编号按出现顺序各至多一条
+  ---
+  duration_ms: 0.06171
+  type: 'test'
+  ...
+# Subtest: 规则 7：不以 XR- 开头的编号不做独立性检查
+ok 305 - 规则 7：不以 XR- 开头的编号不做独立性检查
+  ---
+  duration_ms: 0.046224
+  type: 'test'
+  ...
+# Subtest: 规则 8：实现 PR 带上自己任务的评审报告 → 一条问题（含路径）
+ok 306 - 规则 8：实现 PR 带上自己任务的评审报告 → 一条问题（含路径）
+  ---
+  duration_ms: 0.129902
+  type: 'test'
+  ...
+# Subtest: 规则 8：改、删已有的评审报告同样要评审 PR
+ok 307 - 规则 8：改、删已有的评审报告同样要评审 PR
+  ---
+  duration_ms: 0.08516
+  type: 'test'
+  ...
+# Subtest: 规则 8：标题有匹配的 XR 编号 → 放行（含 -r<数字> 后缀）
+ok 308 - 规则 8：标题有匹配的 XR 编号 → 放行（含 -r<数字> 后缀）
+  ---
+  duration_ms: 0.091093
+  type: 'test'
+  ...
+# Subtest: 规则 8：同一个标题里多个编号，只要有一个 XR 编号对应 T 就放行
+ok 309 - 规则 8：同一个标题里多个编号，只要有一个 XR 编号对应 T 就放行
+  ---
+  duration_ms: 0.116518
+  type: 'test'
+  ...
+# Subtest: 规则 8：XR 编号对应别的任务 → 不放行（含路径）
+ok 310 - 规则 8：XR 编号对应别的任务 → 不放行（含路径）
+  ---
+  duration_ms: 0.062187
+  type: 'test'
+  ...
+# Subtest: 规则 8：评审 PR 同时带两份报告，只有不匹配的那份出问题
+ok 311 - 规则 8：评审 PR 同时带两份报告，只有不匹配的那份出问题
+  ---
+  duration_ms: 0.057472
+  type: 'test'
+  ...
+# Subtest: 规则 8：被评审任务 T 是“XR- 编号去前缀去 -r 后缀”后整体相等，不是包含或前缀
+ok 312 - 规则 8：被评审任务 T 是“XR- 编号去前缀去 -r 后缀”后整体相等，不是包含或前缀
+  ---
+  duration_ms: 0.793141
+  type: 'test'
+  ...
+# Subtest: 规则 8：不以 XR- 开头的编号不算评审编号（标题写 [FIX-A] 也不能带 FIX-A 的报告）
+ok 313 - 规则 8：不以 XR- 开头的编号不算评审编号（标题写 [FIX-A] 也不能带 FIX-A 的报告）
+  ---
+  duration_ms: 0.087791
+  type: 'test'
+  ...
+# Subtest: 规则 8：只认完全匹配的路径（区分大小写、必须在 docs/engineering/reviews/ 下、文件名以 -cross-review.md 结尾）
+ok 314 - 规则 8：只认完全匹配的路径（区分大小写、必须在 docs/engineering/reviews/ 下、文件名以 -cross-review.md 结尾）
+  ---
+  duration_ms: 0.060547
+  type: 'test'
+  ...
+# Subtest: 规则 8：renamed 的 previous 是评审报告也要匹配（含旧路径）
+ok 315 - 规则 8：renamed 的 previous 是评审报告也要匹配（含旧路径）
+  ---
+  duration_ms: 0.064471
+  type: 'test'
+  ...
+# Subtest: 规则 8：去重、先 path 后 previous、按 files 顺序
+ok 316 - 规则 8：去重、先 path 后 previous、按 files 顺序
+  ---
+  duration_ms: 0.047844
+  type: 'test'
+  ...
+# Subtest: 规则 8 的问题排在规则 9（锁定测试）之前，与 files 顺序无关
+ok 317 - 规则 8 的问题排在规则 9（锁定测试）之前，与 files 顺序无关
+  ---
+  duration_ms: 0.086186
+  type: 'test'
+  ...
+# Subtest: 规则 8：评审报告同时被锁定 → 规则 8、9 各一条，规则 8 在前
+ok 318 - 规则 8：评审报告同时被锁定 → 规则 8、9 各一条，规则 8 在前
+  ---
+  duration_ms: 0.047637
+  type: 'test'
+  ...
+# Subtest: 规则 8：所有者认领（规则 0）时不查
+ok 319 - 规则 8：所有者认领（规则 0）时不查
+  ---
+  duration_ms: 0.036715
+  type: 'test'
+  ...
+# Subtest: 规则 9：改、删、改名、新增 lockedPaths 里的文件 → 每个一条（含路径）
+ok 320 - 规则 9：改、删、改名、新增 lockedPaths 里的文件 → 每个一条（含路径）
+  ---
+  duration_ms: 0.061792
+  type: 'test'
+  ...
+# Subtest: 规则 9：renamed 的 previous 在 lockedPaths 里 → 一条（含旧路径）
+ok 321 - 规则 9：renamed 的 previous 在 lockedPaths 里 → 一条（含旧路径）
+  ---
+  duration_ms: 0.039909
+  type: 'test'
+  ...
+# Subtest: 规则 9：同一文件先 path 后 previous；同一路径只出一条；按 files 顺序
+ok 322 - 规则 9：同一文件先 path 后 previous；同一路径只出一条；按 files 顺序
+  ---
+  duration_ms: 0.043328
+  type: 'test'
+  ...
+# Subtest: 规则 10：改、删、改名基线已有的锁定清单 → 一条（含路径）；新增清单通过
+ok 323 - 规则 10：改、删、改名基线已有的锁定清单 → 一条（含路径）；新增清单通过
+  ---
+  duration_ms: 0.072351
+  type: 'test'
+  ...
+# Subtest: 规则 10：去重与顺序同规则 8
+ok 324 - 规则 10：去重与顺序同规则 8
+  ---
+  duration_ms: 0.044537
+  type: 'test'
+  ...
+# Subtest: 规则 11：受保护路径 → 每个一条（含路径）
+ok 325 - 规则 11：受保护路径 → 每个一条（含路径）
+  ---
+  duration_ms: 0.1394
+  type: 'test'
+  ...
+# Subtest: 规则 11：renamed 的 previous 受保护 → 一条（含旧路径）
+ok 326 - 规则 11：renamed 的 previous 受保护 → 一条（含旧路径）
+  ---
+  duration_ms: 0.107407
+  type: 'test'
+  ...
+# Subtest: 规则 11：大小写变体同样受保护，问题里含原样路径
+ok 327 - 规则 11：大小写变体同样受保护，问题里含原样路径
+  ---
+  duration_ms: 0.055313
+  type: 'test'
+  ...
+# Subtest: 规则 11：去重、先 path 后 previous、按 files 顺序
+ok 328 - 规则 11：去重、先 path 后 previous、按 files 顺序
+  ---
+  duration_ms: 0.053873
+  type: 'test'
+  ...
+# Subtest: 规则 9、10、11 的顺序：全部规则 9 → 全部规则 10 → 全部规则 11（与 files 顺序无关）
+ok 329 - 规则 9、10、11 的顺序：全部规则 9 → 全部规则 10 → 全部规则 11（与 files 顺序无关）
+  ---
+  duration_ms: 0.127149
+  type: 'test'
+  ...
+# Subtest: 同一路径既锁定又受保护 → 规则 9、11 各一条
+ok 330 - 同一路径既锁定又受保护 → 规则 9、11 各一条
+  ---
+  duration_ms: 0.051538
+  type: 'test'
+  ...
+# Subtest: 规则 6 → 7 → 8 → 9 → 10 → 11 依次排列
+ok 331 - 规则 6 → 7 → 8 → 9 → 10 → 11 依次排列
+  ---
+  duration_ms: 0.092868
+  type: 'test'
+  ...
+# Subtest: 规则 1–5 的问题排在规则 6 之后的问题前面
+ok 332 - 规则 1–5 的问题排在规则 6 之后的问题前面
+  ---
+  duration_ms: 0.052335
+  type: 'test'
+  ...
+# Subtest: 不修改入参（冻结后调用不抛错，内容不变）
+ok 333 - 不修改入参（冻结后调用不抛错，内容不变）
+  ---
+  duration_ms: 0.21598
+  type: 'test'
+  ...
+# Subtest: 纯函数：相同输入相同输出（含顺序）
+ok 334 - 纯函数：相同输入相同输出（含顺序）
+  ---
+  duration_ms: 0.064599
+  type: 'test'
+  ...
+1..334
+# tests 334
+# suites 0
+# pass 334
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 217.80003

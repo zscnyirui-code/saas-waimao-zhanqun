@@ -2,6 +2,7 @@
 //
 // ENG-19 领取即授权的 PR：独立验收测试（J2-03：测试作者不负责实现，实现者不得改本文件）。
 // 唯一依据：docs/engineering/AGENTS-ON-GITHUB.md 第 3 节 3.16 titleTaskIds / isProtectedPath / claimedPrProblems
+// （2026-12-03 安全预审后的版本：isProtectedPath 7 条规则；claimedPrProblems 新增第 8 条评审报告规则，原 8–10 顺延为 9–11）
 // （files、lockedPaths 的形状见 3.5；manualBy、owners 见 3.14；lockManifests 见 3.15）。
 // 只断言条数、顺序、包含的路径、任务编号或分支名，不断言消息全文。
 // 用命名空间导入：函数尚未导出时每个用例单独失败，而不是整个文件导入失败。
@@ -47,8 +48,9 @@ function indexOfOnly(list, needle) {
 
 const HEAD = 'claude/eng-19-claimed'
 const OTHER = 'claude/other-session-x7q'
-const LOCK_A = 'tools/eng/tests/locked-a.test.mjs'
-const LOCK_B = 'tools/eng/tests/locked-b.test.mjs'
+// 锁定测试放在不受保护的目录里，这样规则 9 的用例不会顺带触发规则 11（tools/ 现在整体受保护）
+const LOCK_A = 'packages/core/test/locked-a.test.ts'
+const LOCK_B = 'packages/core/test/locked-b.test.ts'
 const MAN_A = '.eng/test-locks/locks-base-a-tests.json'
 const MAN_B = '.eng/test-locks/locks-base-b-tests.json'
 
@@ -61,7 +63,7 @@ const okInput = (over = {}) => ({
   author: 'member-login',
   sameRepo: true,
   permission: 'write',
-  files: [{ path: 'tools/eng/lib/claims.mjs', status: 'modified' }],
+  files: [{ path: 'packages/core/src/claims.ts', status: 'modified' }],
   lockedPaths: [LOCK_A, LOCK_B],
   lockManifests: [MAN_A, MAN_B],
   claims: { 'ENG-19': claim(HEAD) },
@@ -155,15 +157,35 @@ const PROTECTED = [
   '.github/workflows/agents-policy.yml',
   '.github/CODEOWNERS',
   '.github/agents/workers.json',
-  // 2. tools/eng/github/、tools/eng/conductor/
+  // 2. 整个 tools/
   'tools/eng/github/plan.mjs',
-  'tools/eng/github/cli.mjs',
-  'tools/eng/conductor/defaults.mjs',
   'tools/eng/conductor/safety.mjs',
+  'tools/eng/cli.mjs',
+  'tools/eng/lib/claims.mjs',
+  'tools/eng/tests/eng19-claimed-pr.test.mjs',
+  'tools/accept/drill-stack.mjs',
+  'tools/dev/setup.sh',
+  'tools/x',
   // 3. infra/deploy/、infra/environments/
   'infra/deploy/deploy.sh',
   'infra/environments/prod.yaml',
-  // 4. 特定文件名，任何目录
+  // 4. 任何一级目录名是 .claude、.agents、.gemini、.codex
+  '.claude/settings.json',
+  '.claude/settings.local.json',
+  '.claude/agents/x.md',
+  '.claude/agents/test-author.md',
+  '.claude/skills/a/SKILL.md',
+  '.claude/hooks/stop.sh',
+  'apps/x/.claude/agents/a.md',
+  'apps/x/.claude/settings.local.json',
+  'deep/nested/dir/.claude/settings.json',
+  '.agents/workflows/w.yaml',
+  'packages/p/.agents/x.json',
+  '.gemini/settings.json',
+  'a/b/.gemini/c/d.txt',
+  '.codex/config.toml',
+  'x/.codex/y',
+  // 5. 特定文件名，任何目录
   'CLAUDE.md',
   'apps/admin/CLAUDE.md',
   'AGENTS.md',
@@ -178,26 +200,28 @@ const PROTECTED = [
   'vendor/.gitmodules',
   '.lfsconfig',
   'assets/.lfsconfig',
-  // 5. .env、.env.*
+  // 6. .env、.env.*
   '.env',
   'apps/api/.env',
   '.env.local',
   '.env.example',
   'apps/x/.env.production',
-  // 6. .claude/settings*.json
-  '.claude/settings.json',
-  '.claude/settings.local.json',
-  'apps/x/.claude/settings.local.json',
-  'deep/nested/dir/.claude/settings.json',
+  // 7. 仓库根的 package.json
+  'package.json',
 ]
 
 const PROTECTED_CASE = [
   '.GITHUB/workflows/x.yml',
   '.GitHub/CODEOWNERS',
-  'Tools/Eng/GitHub/plan.mjs',
-  'TOOLS/ENG/CONDUCTOR/x.mjs',
+  'Tools/Eng/cli.mjs',
+  'TOOLS/accept/x.mjs',
   'Infra/Deploy/a.sh',
   'INFRA/ENVIRONMENTS/b.yaml',
+  '.Claude/Settings.JSON',
+  'a/.CLAUDE/agents/x.md',
+  '.AGENTS/x',
+  'p/.Gemini/x',
+  '.CODEX/x',
   'claude.md',
   'apps/Claude.md',
   'agents.md',
@@ -206,8 +230,8 @@ const PROTECTED_CASE = [
   '.GitAttributes',
   '.ENV',
   'x/.Env.Local',
-  '.Claude/Settings.JSON',
-  'a/.CLAUDE/SETTINGS.local.json',
+  'Package.json',
+  'PACKAGE.JSON',
 ]
 
 const NOT_PROTECTED = [
@@ -215,23 +239,42 @@ const NOT_PROTECTED = [
   '.eng/state.json',
   '.eng/events/2026-12.jsonl',
   '.eng/test-locks/locks-new-tests.json',
-  'tools/eng/cli.mjs',
-  'tools/eng/lib/claims.mjs',
-  '.claude/agents/test-author.md',
-  '.claude/skills/x/SKILL.md',
-  'package.json',
   'docs/engineering/AGENTS-ON-GITHUB.md',
   'apps/admin/src/index.ts',
+  'packages/core/src/index.ts',
+  'packages/a/package.json',
+  'apps/admin/package.json',
+  'pnpm-lock.yaml',
+  'infra/selfhosted/x',
+  'infra/selfhosted/compose.yaml',
+  'README.md',
+  'biome.json',
+  'pnpm-workspace.yaml',
   // 前缀必须到目录边界、且在开头
-  'tools/eng/githubx/a.mjs',
-  'tools/eng/github',
-  'tools/eng/conductorx/a.mjs',
-  'x/tools/eng/github/plan.mjs',
+  'tools',
+  'toolsx/a.mjs',
+  'tool/a.mjs',
+  'x/tools/eng/cli.mjs',
+  'packages/tools/a.mjs',
   'x/.github/workflows/a.yml',
   'github/workflows/a.yml',
   'infra/deployx/a.sh',
   'infra/other/a.yaml',
   'x/infra/deploy/a.sh',
+  // 规则 4 只看目录段，不看文件名；目录名必须整段相等
+  '.claude',
+  'apps/x/.claude',
+  '.agents',
+  'docs/.gemini',
+  'x/.codex',
+  'claude/settings.json',
+  'x.claude/settings.json',
+  '.claudex/settings.json',
+  'a/.claude-old/x.md',
+  '.agent/x',
+  'agents/x.md',
+  'gemini/x',
+  'codex/x',
   // 文件名必须整段相等
   'CLAUDE.md.bak',
   'NOTCLAUDE.md',
@@ -247,20 +290,17 @@ const NOT_PROTECTED = [
   'env',
   'config/env.ts',
   '.env/x.ts',
-  // settings 规则
+  // 根 package.json 规则：只认整个路径
+  'package.json.bak',
+  'x/package.json',
+  'mypackage.json',
+  'package-lock.json',
   'settings.json',
-  'x/settings.json',
-  '.claude/settings.yaml',
-  '.claude/mysettings.json',
-  '.claude/x/settings.json',
-  'claude/settings.json',
-  'x.claude/settings.json',
-  '.claude/settings.json.bak',
   // 空串
   '',
 ]
 
-test('isProtectedPath：正例表（规则 1–6）', () => {
+test('isProtectedPath：正例表（规则 1–7）', () => {
   for (const p of PROTECTED) assert.equal(isProtectedPath(p), true, p)
 })
 
@@ -289,17 +329,18 @@ test('合格输入 → []', () => {
   assert.deepEqual(run(okInput()), [])
 })
 
-test('不受保护的路径都通过：.eng/、tools/eng/cli.mjs、.claude/agents/、package.json、新增锁定清单', () => {
+test('不受保护的路径都通过：.eng/、docs/、apps/、packages/（含子包 package.json）、pnpm-lock.yaml、infra/selfhosted/、新增锁定清单', () => {
   const files = [
     { path: '.eng/state.json', status: 'modified' },
     { path: '.eng/test-locks/locks-eng19-tests.json', status: 'added' },
-    { path: 'tools/eng/cli.mjs', status: 'modified' },
-    { path: 'tools/eng/lib/x.mjs', status: 'added' },
-    { path: '.claude/agents/x.md', status: 'modified' },
-    { path: '.claude/skills/y/SKILL.md', status: 'removed' },
-    { path: 'package.json', status: 'modified' },
+    { path: 'packages/core/src/x.ts', status: 'modified' },
+    { path: 'packages/a/package.json', status: 'modified' },
+    { path: 'apps/admin/package.json', status: 'modified' },
+    { path: 'pnpm-lock.yaml', status: 'modified' },
+    { path: 'infra/selfhosted/compose.yaml', status: 'modified' },
+    { path: 'apps/admin/src/y.ts', status: 'removed' },
     { path: 'docs/new.md', status: 'renamed', previous: 'docs/old.md' },
-    { path: 'tools/eng/tests/new.test.mjs', status: 'added' },
+    { path: 'packages/core/test/new.test.ts', status: 'added' },
   ]
   assert.deepEqual(run(okInput({ files })), [])
 })
@@ -643,9 +684,154 @@ test('规则 7：不以 XR- 开头的编号不做独立性检查', () => {
   assert.deepEqual(r, [])
 })
 
-// ================================================================ 规则 8–10：路径
+// ================================================================ 规则 8：评审报告只能出现在评审 PR 里
 
-test('规则 8：改、删、改名、新增 lockedPaths 里的文件 → 每个一条（含路径）', () => {
+const REPORT_A = 'docs/engineering/reviews/FIX-A-cross-review.md'
+const REPORT_B = 'docs/engineering/reviews/FIX-B-cross-review.md'
+
+test('规则 8：实现 PR 带上自己任务的评审报告 → 一条问题（含路径）', () => {
+  const r = run(okInput({ files: [{ path: 'docs/engineering/reviews/ENG-19-cross-review.md', status: 'added' }] }))
+  assert.equal(r.length, 1, JSON.stringify(r))
+  assert.ok(r[0].includes('docs/engineering/reviews/ENG-19-cross-review.md'), r[0])
+})
+
+test('规则 8：改、删已有的评审报告同样要评审 PR', () => {
+  for (const status of ['modified', 'removed']) {
+    const r = run(okInput({ files: [{ path: REPORT_A, status }] }))
+    assert.equal(r.length, 1, `${status}：${JSON.stringify(r)}`)
+    assert.ok(r[0].includes(REPORT_A), r[0])
+  }
+})
+
+test('规则 8：标题有匹配的 XR 编号 → 放行（含 -r<数字> 后缀）', () => {
+  assert.deepEqual(run(xrInput({ files: [{ path: REPORT_A, status: 'added' }] })), [])
+  assert.deepEqual(run(xrInput({ files: [{ path: REPORT_A, status: 'modified' }] })), [])
+  const r2 = okInput({
+    title: '[XR-FIX-A-r2] 第二轮',
+    claims: { 'XR-FIX-A-r2': claim(HEAD), 'FIX-A': claim(OTHER) },
+    files: [{ path: REPORT_A, status: 'modified' }],
+  })
+  assert.deepEqual(run(r2), [])
+})
+
+test('规则 8：同一个标题里多个编号，只要有一个 XR 编号对应 T 就放行', () => {
+  const input = okInput({
+    title: '[ENG-19][XR-FIX-A] 顺手评审',
+    claims: { 'ENG-19': claim(HEAD), 'XR-FIX-A': claim(HEAD), 'FIX-A': claim(OTHER) },
+    files: [
+      { path: 'packages/core/src/x.ts', status: 'modified' },
+      { path: REPORT_A, status: 'added' },
+    ],
+  })
+  assert.deepEqual(run(input), [])
+})
+
+test('规则 8：XR 编号对应别的任务 → 不放行（含路径）', () => {
+  const r = run(xrInput({ files: [{ path: REPORT_B, status: 'added' }] }))
+  assert.equal(r.length, 1, JSON.stringify(r))
+  assert.ok(r[0].includes(REPORT_B), r[0])
+})
+
+test('规则 8：评审 PR 同时带两份报告，只有不匹配的那份出问题', () => {
+  const r = run(
+    xrInput({
+      files: [
+        { path: REPORT_A, status: 'added' },
+        { path: REPORT_B, status: 'added' },
+      ],
+    }),
+  )
+  assert.equal(r.length, 1, JSON.stringify(r))
+  assert.ok(r[0].includes(REPORT_B), r[0])
+  assert.ok(!r[0].includes(REPORT_A), r[0])
+})
+
+test('规则 8：被评审任务 T 是“XR- 编号去前缀去 -r 后缀”后整体相等，不是包含或前缀', () => {
+  // 标题 [XR-FIX-A]：T=FIX-A；报告 FIX-AB、FIX-A-2、XR-FIX-A 的都不匹配
+  for (const p of [
+    'docs/engineering/reviews/FIX-AB-cross-review.md',
+    'docs/engineering/reviews/FIX-A-2-cross-review.md',
+    'docs/engineering/reviews/XR-FIX-A-cross-review.md',
+    'docs/engineering/reviews/fix-a-cross-review.md',
+  ]) {
+    const r = run(xrInput({ files: [{ path: p, status: 'added' }] }))
+    assert.equal(r.length, 1, `${p}：${JSON.stringify(r)}`)
+    assert.ok(r[0].includes(p), r[0])
+  }
+})
+
+test('规则 8：不以 XR- 开头的编号不算评审编号（标题写 [FIX-A] 也不能带 FIX-A 的报告）', () => {
+  const r = run(okInput({ title: '[FIX-A] 实现', claims: { 'FIX-A': claim(HEAD) }, files: [{ path: REPORT_A, status: 'added' }] }))
+  assert.equal(r.length, 1, JSON.stringify(r))
+  assert.ok(r[0].includes(REPORT_A), r[0])
+})
+
+test('规则 8：只认完全匹配的路径（区分大小写、必须在 docs/engineering/reviews/ 下、文件名以 -cross-review.md 结尾）', () => {
+  const files = [
+    { path: 'docs/engineering/reviews/README.md', status: 'modified' },
+    { path: 'docs/engineering/reviews/FIX-A-cross-review.md.bak', status: 'added' },
+    { path: 'docs/engineering/reviews/FIX-A-Cross-Review.md', status: 'added' },
+    { path: 'Docs/engineering/reviews/FIX-A-cross-review.md', status: 'added' },
+    { path: 'x/docs/engineering/reviews/FIX-A-cross-review.md', status: 'added' },
+    { path: 'docs/engineering/reviews/-cross-review.md', status: 'added' },
+    { path: 'docs/engineering/templates/cross-review.md', status: 'modified' },
+  ]
+  assert.deepEqual(run(okInput({ files })), [])
+})
+
+test('规则 8：renamed 的 previous 是评审报告也要匹配（含旧路径）', () => {
+  const r = run(okInput({ files: [{ path: 'docs/archive/old-review.md', status: 'renamed', previous: REPORT_A }] }))
+  assert.equal(r.length, 1, JSON.stringify(r))
+  assert.ok(r[0].includes(REPORT_A), r[0])
+  // 改名成评审报告：新路径同样要匹配
+  const r2 = run(okInput({ files: [{ path: REPORT_B, status: 'renamed', previous: 'docs/draft.md' }] }))
+  assert.equal(r2.length, 1, JSON.stringify(r2))
+  assert.ok(r2[0].includes(REPORT_B), r2[0])
+})
+
+test('规则 8：去重、先 path 后 previous、按 files 顺序', () => {
+  const r = run(
+    okInput({
+      files: [
+        { path: REPORT_B, status: 'renamed', previous: REPORT_A },
+        { path: 'docs/a.md', status: 'modified' },
+        { path: REPORT_A, status: 'modified' },
+        { path: REPORT_B, status: 'modified' },
+      ],
+    }),
+  )
+  assert.equal(r.length, 2, JSON.stringify(r))
+  assert.ok(r[0].includes(REPORT_B), r[0])
+  assert.ok(r[1].includes(REPORT_A), r[1])
+})
+
+test('规则 8 的问题排在规则 9（锁定测试）之前，与 files 顺序无关', () => {
+  const r = run(
+    okInput({
+      files: [
+        { path: LOCK_A, status: 'modified' },
+        { path: REPORT_A, status: 'added' },
+      ],
+    }),
+  )
+  assert.equal(r.length, 2, JSON.stringify(r))
+  assert.equal(indexOfOnly(r, REPORT_A), 0)
+  assert.equal(indexOfOnly(r, LOCK_A), 1)
+})
+
+test('规则 8：评审报告同时被锁定 → 规则 8、9 各一条，规则 8 在前', () => {
+  const r = run(okInput({ files: [{ path: REPORT_A, status: 'modified' }], lockedPaths: [REPORT_A] }))
+  assert.equal(r.length, 2, JSON.stringify(r))
+  assert.ok(r[0].includes(REPORT_A) && r[1].includes(REPORT_A), JSON.stringify(r))
+})
+
+test('规则 8：所有者认领（规则 0）时不查', () => {
+  assert.deepEqual(run(okInput({ files: [{ path: REPORT_A, status: 'added' }], manualBy: 'owner-login' })), [])
+})
+
+// ================================================================ 规则 9–11：路径
+
+test('规则 9：改、删、改名、新增 lockedPaths 里的文件 → 每个一条（含路径）', () => {
   for (const status of ['modified', 'removed', 'added']) {
     const r = run(okInput({ files: [{ path: LOCK_A, status }] }))
     assert.equal(r.length, 1, `${status}：${JSON.stringify(r)}`)
@@ -653,13 +839,13 @@ test('规则 8：改、删、改名、新增 lockedPaths 里的文件 → 每个
   }
 })
 
-test('规则 8：renamed 的 previous 在 lockedPaths 里 → 一条（含旧路径）', () => {
-  const r = run(okInput({ files: [{ path: 'tools/eng/tests/renamed.test.mjs', status: 'renamed', previous: LOCK_B }] }))
+test('规则 9：renamed 的 previous 在 lockedPaths 里 → 一条（含旧路径）', () => {
+  const r = run(okInput({ files: [{ path: 'packages/core/test/renamed.test.ts', status: 'renamed', previous: LOCK_B }] }))
   assert.equal(r.length, 1, JSON.stringify(r))
   assert.ok(r[0].includes(LOCK_B), r[0])
 })
 
-test('规则 8：同一文件先 path 后 previous；同一路径只出一条；按 files 顺序', () => {
+test('规则 9：同一文件先 path 后 previous；同一路径只出一条；按 files 顺序', () => {
   const r = run(
     okInput({
       files: [
@@ -674,7 +860,7 @@ test('规则 8：同一文件先 path 后 previous；同一路径只出一条；
   assert.ok(r[1].includes(LOCK_A), r[1])
 })
 
-test('规则 9：改、删、改名基线已有的锁定清单 → 一条（含路径）；新增清单通过', () => {
+test('规则 10：改、删、改名基线已有的锁定清单 → 一条（含路径）；新增清单通过', () => {
   for (const f of [
     { path: MAN_A, status: 'modified' },
     { path: MAN_A, status: 'removed' },
@@ -687,7 +873,7 @@ test('规则 9：改、删、改名基线已有的锁定清单 → 一条（含�
   assert.deepEqual(run(okInput({ files: [{ path: '.eng/test-locks/locks-eng19-tests.json', status: 'added' }] })), [])
 })
 
-test('规则 9：去重与顺序同规则 8', () => {
+test('规则 10：去重与顺序同规则 8', () => {
   const r = run(
     okInput({
       files: [
@@ -702,28 +888,41 @@ test('规则 9：去重与顺序同规则 8', () => {
   assert.ok(r[1].includes(MAN_A), r[1])
 })
 
-test('规则 10：受保护路径 → 每个一条（含路径）', () => {
-  for (const p of ['.github/workflows/agents-policy.yml', 'tools/eng/github/plan.mjs', 'CLAUDE.md', 'apps/x/.env.local', '.claude/settings.json']) {
+test('规则 11：受保护路径 → 每个一条（含路径）', () => {
+  for (const p of [
+    '.github/workflows/agents-policy.yml',
+    'tools/eng/github/plan.mjs',
+    'tools/eng/cli.mjs',
+    'tools/accept/drill-stack.mjs',
+    'CLAUDE.md',
+    'apps/x/.env.local',
+    '.claude/settings.json',
+    '.claude/agents/x.md',
+    '.claude/skills/a/SKILL.md',
+    '.codex/config.toml',
+    'package.json',
+    'infra/environments/prod.yaml',
+  ]) {
     const r = run(okInput({ files: [{ path: p, status: 'modified' }] }))
     assert.equal(r.length, 1, `${p}：${JSON.stringify(r)}`)
     assert.ok(r[0].includes(p), r[0])
   }
 })
 
-test('规则 10：renamed 的 previous 受保护 → 一条（含旧路径）', () => {
+test('规则 11：renamed 的 previous 受保护 → 一条（含旧路径）', () => {
   const r = run(okInput({ files: [{ path: 'docs/workflows-backup.yml', status: 'renamed', previous: '.github/workflows/x.yml' }] }))
   assert.equal(r.length, 1, JSON.stringify(r))
   assert.ok(r[0].includes('.github/workflows/x.yml'), r[0])
 })
 
-test('规则 10：大小写变体同样受保护，问题里含原样路径', () => {
+test('规则 11：大小写变体同样受保护，问题里含原样路径', () => {
   const p = '.GitHub/Workflows/X.yml'
   const r = run(okInput({ files: [{ path: p, status: 'added' }] }))
   assert.equal(r.length, 1, JSON.stringify(r))
   assert.ok(r[0].includes(p), r[0])
 })
 
-test('规则 10：去重、先 path 后 previous、按 files 顺序', () => {
+test('规则 11：去重、先 path 后 previous、按 files 顺序', () => {
   const r = run(
     okInput({
       files: [
@@ -741,7 +940,7 @@ test('规则 10：去重、先 path 后 previous、按 files 顺序', () => {
   assert.ok(r[2].includes('.mcp.json'), r[2])
 })
 
-test('规则 8、9、10 的顺序：全部规则 8 → 全部规则 9 → 全部规则 10（与 files 顺序无关）', () => {
+test('规则 9、10、11 的顺序：全部规则 9 → 全部规则 10 → 全部规则 11（与 files 顺序无关）', () => {
   const r = run(
     okInput({
       files: [
@@ -761,7 +960,7 @@ test('规则 8、9、10 的顺序：全部规则 8 → 全部规则 9 → 全部
   )
 })
 
-test('同一路径既锁定又受保护 → 规则 8、10 各一条', () => {
+test('同一路径既锁定又受保护 → 规则 9、11 各一条', () => {
   const p = '.github/tests/locked.test.mjs'
   const r = run(okInput({ files: [{ path: p, status: 'modified' }], lockedPaths: [p] }))
   assert.equal(r.length, 2, JSON.stringify(r))
@@ -770,7 +969,7 @@ test('同一路径既锁定又受保护 → 规则 8、10 各一条', () => {
 
 // ================================================================ 总顺序与纯函数
 
-test('规则 6 → 7 → 8 → 9 → 10 依次排列', () => {
+test('规则 6 → 7 → 8 → 9 → 10 → 11 依次排列', () => {
   const r = run(
     okInput({
       title: '[XR-QQ-1][ZZ-9] x',
@@ -779,13 +978,16 @@ test('规则 6 → 7 → 8 → 9 → 10 依次排列', () => {
         { path: '.github/CODEOWNERS', status: 'modified' },
         { path: MAN_A, status: 'modified' },
         { path: LOCK_A, status: 'modified' },
+        { path: REPORT_A, status: 'added' },
+        // QQ-1 的报告由 [XR-QQ-1] 覆盖，规则 8 不出问题
+        { path: 'docs/engineering/reviews/QQ-1-cross-review.md', status: 'added' },
       ],
     }),
   )
-  assert.equal(r.length, 5, JSON.stringify(r))
+  assert.equal(r.length, 6, JSON.stringify(r))
   assert.deepEqual(
-    ['ZZ-9', 'XR-QQ-1', LOCK_A, MAN_A, '.github/CODEOWNERS'].map((n) => indexOfOnly(r, n)),
-    [0, 1, 2, 3, 4],
+    ['ZZ-9', 'XR-QQ-1', REPORT_A, LOCK_A, MAN_A, '.github/CODEOWNERS'].map((n) => indexOfOnly(r, n)),
+    [0, 1, 2, 3, 4, 5],
   )
 })
 
@@ -799,7 +1001,7 @@ test('规则 1–5 的问题排在规则 6 之后的问题前面', () => {
       files: [{ path: LOCK_A, status: 'modified' }],
     }),
   )
-  // 规则 1、2、3 各一条，规则 6 一条（ENG-19），规则 8 一条
+  // 规则 1、2、3 各一条，规则 6 一条（ENG-19），规则 9 一条
   assert.equal(r.length, 5, JSON.stringify(r))
   assert.equal(indexOfOnly(r, 'ENG-19'), 3)
   assert.equal(indexOfOnly(r, LOCK_A), 4)
@@ -814,6 +1016,7 @@ test('不修改入参（冻结后调用不抛错，内容不变）', () => {
       { path: LOCK_A, status: 'renamed', previous: MAN_A },
       { path: '.github/x', status: 'modified' },
       { path: 'docs/a.md', status: 'modified' },
+      { path: REPORT_B, status: 'renamed', previous: REPORT_A },
     ],
   })
   const before = clone(input)

@@ -34,7 +34,7 @@
    eng test run 留证据；task set --status passed；在 DEVELOPMENT.html 变更记录顶部写一条；checkpoint save --commit；登记 XR-<任务> 交叉评审任务。
    评审类任务按 docs/engineering/templates/cross-review.md 写评审报告（“实现作者”写 claude.<实现分支后缀>，“评审作者”写 claude.<你的分支后缀>），并通过 node tools/eng/collab.mjs verify-review；结论是 CHANGES_REQUESTED 且有高、中级发现时，把原任务重开并登记 FIX-<任务>。
 7. 硬约束：已锁定的测试一个字都不改；不为过测试删业务校验、安全控制或租户隔离；没在真库验证的如实写“未在真库验证”，不标 verified；
-   沙盒适配器不写成真实集成；不做 CLAUDE.md 第 7 节列的任何事；任务不需要就不碰受保护路径（.github/、tools/eng/github/、tools/eng/conductor/、infra/deploy/、infra/environments/、CLAUDE.md、AGENTS.md、.mcp.json、.claude/settings*.json、.env*）：改了它们策略检查不通过，要等所有者贴 agents:manual，你不要自己贴；必须改时单独开一个 PR 并在说明里写清原因，然后去做别的任务。
+   沙盒适配器不写成真实集成；不做 CLAUDE.md 第 7 节列的任何事；任务不需要就不碰受保护路径（.github/、tools/、根目录 package.json、.claude/、.agents/、CLAUDE.md、AGENTS.md、.mcp.json、.env*、infra/deploy/、infra/environments/）：改了它们策略检查不通过，要等所有者贴 agents:manual，你不要自己贴；必须改时单独开一个 PR 并在说明里写清原因，然后去做别的任务。
 
 四、检查全绿后合并
 8. 跑相关测试和 pnpm lint、pnpm gate:secrets，确认通过后推送，把 PR 说明补全（写做了什么、怎么验证的、没验证什么），
@@ -56,6 +56,8 @@
 
 - 没有人工把关：策略检查核对的是“开 PR 的账号有写权限、分支在本仓库、标题里的任务由本分支在 `eng-claims` 上领取、评审分支不是实现分支”，并拦锁定的测试、已有的锁定清单、受保护路径和路径大小写冲突，其余靠 CI（`agents-ci`）和任务流程里的独立审查。合并进 main 的问题要靠后续的交叉评审和测试发现。
 - 交叉评审可以由另一个 Claude 会话做（不同分支即可），不再等 Codex 或 Gemini。同一个模型互评的独立性比跨模型弱，所以评审必须重新读规格和代码、自己跑测试，不沿用实现会话的结论。
-- CI 跑的是 PR 自己的代码：受保护路径以外的门禁脚本（`tools/accept/` 等）PR 可以改，只有锁定的测试改不了。发现有 PR 为了过检查而放宽门禁，评审按高级发现处理。
+- 领取记录是协调机制，不是安全边界：`eng-claims` 分支有写权限的账号都能直接推。安全边界是“写权限、受保护路径、锁定测试、CI”。
+- CI 跑的是 PR 自己的代码：门禁脚本（`tools/`、根 `package.json`）受保护，但各包自己的测试配置 PR 可以改。发现有 PR 为了过检查而排除测试、放宽校验，评审按高级发现处理。
+- 工程工具任务（`ENG-*`，要改 `tools/`）和改代理配置的任务做不到全自动：开 PR 后等所有者贴标签，会话先去做别的任务。
 - 多个工位的 PR 都会改 `.eng/`，后合并的要先把 main 合进来解决冲突。
 - 仓库没有打开规则集（免费套餐用不了）时，“检查全绿才合并”靠工位自己遵守，GitHub 不强制；合并进 main 还会触发自动部署到测试服务器（`deploy.yml`）。

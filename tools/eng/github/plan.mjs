@@ -624,20 +624,23 @@ export function titleTaskIds(title) {
   return out
 }
 
-const PROTECTED_PREFIXES = ['.github/', 'tools/eng/github/', 'tools/eng/conductor/', 'infra/deploy/', 'infra/environments/']
+const PROTECTED_PREFIXES = ['.github/', 'tools/', 'infra/deploy/', 'infra/environments/']
+const PROTECTED_DIRS = new Set(['.claude', '.agents', '.gemini', '.codex'])
 const PROTECTED_NAMES = new Set(['claude.md', 'agents.md', 'gemini.md', '.mcp.json', '.gitattributes', '.gitmodules', '.lfsconfig'])
 
 export function isProtectedPath(p) {
   if (typeof p !== 'string') return false
   const lower = p.toLowerCase()
+  if (lower === 'package.json') return true
   if (PROTECTED_PREFIXES.some((x) => lower.startsWith(x))) return true
   const parts = lower.split('/')
   const name = parts.at(-1)
+  if (parts.slice(0, -1).some((d) => PROTECTED_DIRS.has(d))) return true
   if (PROTECTED_NAMES.has(name)) return true
-  if (name === '.env' || name.startsWith('.env.')) return true
-  return parts.length >= 2 && parts.at(-2) === '.claude' && name.startsWith('settings') && name.endsWith('.json')
+  return name === '.env' || name.startsWith('.env.')
 }
 
+const REVIEW_FILE_RE = /^docs\/engineering\/reviews\/(.+)-cross-review\.md$/
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const mentions = (title, id) => typeof title === 'string' && new RegExp(`(^|[^A-Za-z0-9-])${escRe(id)}($|[^A-Za-z0-9-])`).test(title)
 const ownClaim = (claims, id) => (isObj(claims) && Object.hasOwn(claims, id) && isObj(claims[id]) ? claims[id] : null)
@@ -684,6 +687,11 @@ export function claimedPrProblems({
   }
   const paths = []
   for (const f of list) for (const p of [f?.path, f?.status === 'renamed' ? f.previous : null]) if (typeof p === 'string' && !paths.includes(p)) paths.push(p)
+  for (const p of paths) {
+    const t = REVIEW_FILE_RE.exec(p)?.[1]
+    if (t !== undefined && !tasks.some((id) => id.startsWith('XR-') && reviewedTaskOf(id) === t))
+      out.push(`评审报告 ${p} 只能出现在标题含 [XR-${t}] 的评审 PR 里`)
+  }
   const locked = new Set(Array.isArray(lockedPaths) ? lockedPaths : [])
   for (const p of paths) if (locked.has(p)) out.push(`改了锁定的测试 ${p}`)
   const manifests = new Set(Array.isArray(lockManifests) ? lockManifests : [])
