@@ -530,6 +530,16 @@
       "claimed_at": "2026-12-03T12:18:09.857Z",
       "heartbeat_at": "2026-12-03T12:18:09.857Z",
       "ttl_sec": 21600
+    },
+    "ADM-UI": {
+      "task": "ADM-UI",
+      "agent": "claude-du7ewm-p",
+      "branch": "claude/project-thread-du7ewm-p",
+      "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T12:31:42.947Z",
+      "heartbeat_at": "2026-12-03T12:31:42.947Z",
+      "ttl_sec": 21600
     }
   }
 }
