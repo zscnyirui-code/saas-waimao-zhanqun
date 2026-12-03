@@ -3752,12 +3752,24 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000283": {
+      "commit_requested": true,
+      "id": "CP-000283",
+      "note": "FU-FRZ-06-SEEDS 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T11:13:24.151Z",
+      "seq": 3772,
+      "sha256": "ad63199bf2bf0ca71dd483df1d8bb99bfc236075ec125df00c030ed3d88cd372",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 282,
+    "CP": 283,
     "TR": 220
   },
   "db": {
@@ -6607,7 +6619,7 @@
       }
     }
   },
-  "head": "646b73bd00525ece79debd34cef65f521b7a2a8f9fb6a43adaff12d4b9192520",
+  "head": "76edb4689ef28f69d3eac711861c1bf3d6df2e6e355fb77223acdded5303419b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,7 +21437,7 @@
     }
   },
   "schema": 1,
-  "seq": 3771,
+  "seq": 3772,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
