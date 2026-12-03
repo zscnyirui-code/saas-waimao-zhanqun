@@ -31,6 +31,10 @@ const FORBIDDEN_CARD_KEYS = new Set([
 export function resolveAppProfile(env: Readonly<Record<string, string | undefined>> = process.env): AppProfile {
   const raw = env.APP_PROFILE
   if (raw === undefined || raw.trim() === '') {
+    // B-017：生产构建下未设档位失败关闭，不落到 local 与公开签名种子
+    if (env.NODE_ENV?.trim().toLowerCase() === 'production') {
+      throw new AppError('precondition_failed', 'NODE_ENV=production 时必须显式设置 APP_PROFILE（local、staging 或 production），不能缺省为 local')
+    }
     return 'local'
   }
   const normalized = raw.trim()
@@ -155,15 +159,45 @@ export function assertNoCardholderData(payload: unknown): void {
   scanForCardholderData(payload, new Set<unknown>())
 }
 
+const LOCAL_DEV_HMAC_SEED = ['local', 'dev', 'hmac', 'seed'].join('-')
+
 /** FRZ-06 / secret-scan 合规：只有 local 允许退回派生的本地签名键，staging 与 production 必须显式提供 */
+const PUBLIC_SEED_RE = /^local-[a-z-]*seed$/i
+
 export function resolveHmacKeyMaterial(profile: AppProfile, provided?: string): string {
   if (provided !== undefined && provided.trim().length > 0) {
+    if (profile !== 'local') {
+      const trimmed = provided.trim()
+      if (trimmed === LOCAL_DEV_HMAC_SEED || PUBLIC_SEED_RE.test(trimmed)) {
+        throw new AppError('precondition_failed', `${profile} 档位不允许使用公开的开发签名种子`)
+      }
+      if (trimmed.length < 16) {
+        throw new AppError('precondition_failed', `${profile} 档位的签名密钥至少 16 个字符`)
+      }
+    }
     return provided
   }
   if (profile !== 'local') {
     throw new AppError('precondition_failed', `${profile} 档位必须显式传入签名密钥材料`)
   }
-  return ['local', 'dev', 'hmac', 'seed'].join('-')
+  return LOCAL_DEV_HMAC_SEED
+}
+
+/** FU-FRZ-06-SEEDS：各包签名键按档位取；local 退回本地种子，staging/production 失败关闭 */
+export function resolvePackageSigningKey(provided: string | undefined, localSeed: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
+  const profile = resolveAppProfile(env)
+  if (profile === 'local') {
+    return provided !== undefined && provided.trim().length > 0 ? provided : localSeed
+  }
+  return resolveHmacKeyMaterial(profile, provided)
+}
+
+/** FU-FRZ-06-SEEDS：由主密钥按用途派生子密钥 */
+export function deriveSigningKey(master: string, purpose: string): string {
+  if (!/^[a-z][a-z0-9-]{1,39}$/.test(purpose)) {
+    throw new AppError('invalid_input', `非法签名子密钥用途: ${purpose}`)
+  }
+  return hmacSha256Hex(master, `platform-subkey:${purpose}`)
 }
 
 export function sha256Hex(input: Uint8Array | string): string {
