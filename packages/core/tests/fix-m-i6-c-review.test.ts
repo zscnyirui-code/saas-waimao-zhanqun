@@ -120,9 +120,10 @@ describe('FIX-M-I6-C 复审 A′.3 · 不支持的编码失败关闭，原因含
     })
   }
 
-  it('/Columns 不同取值超过 16 个（17 个） → safe:false', () => {
+  // 原为“超过 16 个（17 个）”；A‴.3 把列宽种数上限提到 64（按声明取值计数，默认 1 不占名额），改为 65 种取值。
+  it('/Columns 不同取值超过 64 个（65 个） → safe:false（A‴.3）', () => {
     const parts: Array<string | Uint8Array> = []
-    for (let c = 1; c <= 17; c += 1) {
+    for (let c = 1; c <= 65; c += 1) {
       parts.push(
         `${c + 10} 0 obj\n<< /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns ${c} >> /Length ${benign.byteLength} >>\nstream\n`,
         benign,

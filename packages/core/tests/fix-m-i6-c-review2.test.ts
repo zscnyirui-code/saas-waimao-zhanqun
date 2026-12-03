@@ -139,13 +139,19 @@ describe('FIX-M-I6-C 复审二 A″ · 绕过样本在注入 inflate 时一律 s
       pdf(stm(5, `${OBJSTM} /Filter /FlateDecode /P (${'A'.repeat(600)})`, Buffer.concat([enc('\t\n'), deflateSync(RAW)]), 'stream')),
     ],
     ['N8b "stream\\t\\n" 无填充', pdf(stm(5, `${OBJSTM} /Filter /FlateDecode`, Buffer.concat([enc('\t\n'), deflateSync(RAW)]), 'stream'))],
-    ['"stream\\f\\n"（换页符）', pdf(stm(5, `${OBJSTM} /Filter /FlateDecode`, Buffer.concat([enc('\f\n'), deflateSync(enc('BT ET'))]), 'stream'))],
   ]
   for (const [label, bytes] of cases) {
     it(label, () => {
       expect(inspect(bytes).safe, label).toBe(false)
     })
   }
+
+  // 本条原按 A″.5“行尾异常即失败关闭”期望 safe:false；A‴.4 取代 A″.5（不再按行尾失败关闭，改为在两个位置各试一次 zlib 头），
+  // 内容正常的流因此应为 safe:true。所有者协调方裁定由非实现方改写。
+  it('"stream\\f\\n"（换页符）+ 正常内容 → safe:true（A″.5 已被 A‴.4 取代）', () => {
+    const bytes = pdf(stm(5, `${OBJSTM} /Filter /FlateDecode`, Buffer.concat([enc('\f\n'), deflateSync(enc('BT ET'))]), 'stream'))
+    expect(inspect(bytes).safe).toBe(true)
+  })
 })
 
 describe('FIX-M-I6-C 复审二 A″.6 · 扫描预算与耗时', () => {

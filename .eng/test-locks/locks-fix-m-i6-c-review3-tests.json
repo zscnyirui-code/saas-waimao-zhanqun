@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T07:53:27.116Z",
+  "files": [
+    {
+      "path": "packages/core/tests/fix-m-i6-c-review3.test.ts",
+      "sha256": "9be8ae23a122c4064b33b4a6a169076400094b000849e5e6531e1918c6651689"
+    }
+  ]
+}
