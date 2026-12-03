@@ -3494,13 +3494,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000261": {
+      "commit_requested": true,
+      "id": "CP-000261",
+      "note": "FIX-M-J5-C 通过（在最新 main 上重放记录）：M-J5 编排接管与围栏、请求锁、孤儿与串租户检测、审计去重、恢复覆盖、运营收尾、外部超时（PGlite，未在真库验证）；登记 XR-FIX-M-J5-C",
+      "saved_at": "2026-12-03T09:00:08.448Z",
+      "seq": 3570,
+      "sha256": "06b6c4fcdc72237615dea1d9c6161b2181f462c9bfecdac48c7bf75e934ee532",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 16,
     "BK": 7,
-    "CP": 260,
-    "TR": 194
+    "CP": 261,
+    "TR": 196
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6307,7 +6319,7 @@
       }
     }
   },
-  "head": "6ad1ed4926c9cfce86e07c53e53a41f8d63247fbf7f6664f44115df058de6f3b",
+  "head": "bf20ad3bb7799c15b30490f874606b73140024da95d65223e0ff919a3c12b38f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21125,7 +21137,7 @@
     }
   },
   "schema": 1,
-  "seq": 3561,
+  "seq": 3570,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22588,15 +22600,20 @@
       "updated_at": "2026-12-03T02:08:32.774Z"
     },
     "FIX-M-J5-C": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T01:38:27.485Z",
       "deps": [
         "FIX-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000195",
+        "TR-000196"
+      ],
       "fps": [],
       "id": "FIX-M-J5-C",
+      "in_progress_since": "2026-12-03T08:59:28.347Z",
       "kind": "fix",
+      "last_claimed_by": "residential-agent",
       "notes": [
         {
           "actor": "claude",
@@ -22612,12 +22629,18 @@
           "actor": "claude",
           "text": "第四轮复核补充：适配器外部请求超时要明显短于 15 分钟租约并写进适配器约定（防僵尸调用在删除后落地）；系统退役后残留的 RUNNING 开户步骤让该 requestId 永远 completed:false，需要收尾路径（运营放弃步骤 RUNNING→FAILED）。",
           "ts": "2026-12-03T02:00:48.442Z"
+        },
+        {
+          "actor": "claude",
+          "text": "证据 TR-000195/TR-000196；锁定测试 locks-fix-m-j5-c*.json（36 条，非实现方编写）；行为约定 docs/engineering/specs/FIX-M-J5-C.md；安全复核 4 条中级已修。余项：对账仍在单事务里串行调外部（原有）；asPlatform 未拒绝系统员工编号，平台会话可伪造系统审计（另开任务）；租户锁键改 hashtextextended，滚动发布需先停 J5 编排 worker；C1 租约内无条件接管，两执行体反复重试可能互相接管（结果不会错乱）；适配器自身请求超时尚未写进适配器约定；builtin 外部编号嵌租户编号，串租户审计的 externalId 可能带出对方租户编号。未在真库验证。",
+          "ts": "2026-12-03T09:00:07.908Z"
         }
       ],
+      "passed_at": "2026-12-03T09:00:07.766Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T02:08:32.774Z"
+      "updated_at": "2026-12-03T09:00:07.908Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -26943,6 +26966,22 @@
       "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T02:08:51.388Z"
     },
+    "XR-FIX-M-J5-C": {
+      "attempts": 0,
+      "created_at": "2026-12-03T09:00:08.026Z",
+      "deps": [
+        "FIX-M-J5-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-C",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J5-C（实现分支 claude/fix-m-j5-c-residential-agent：编排步骤接管与结果围栏、请求锁、重复开户与孤儿、审计去重限定系统、恢复覆盖、运营收尾、外部超时），评审须为另一会话",
+      "updated_at": "2026-12-03T09:00:08.026Z"
+    },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
       "attempts": 1,
@@ -30240,6 +30279,38 @@
       "suite": "figma-structure-check",
       "summary": "2026-12-03 用 Figma MCP（yi shao 账号）读文件 7mr9fvY1SlHWP3QUu2ndvK：页面 96:266/112:254/116:254/127:254 均在；组件库页 41 个 Frame、172 个组件样式（含 Purchase/Consult/Catalog/Global Trade/Overlays/Showcase/Mobile），与 SITE-BLOCKS 清单一致",
       "task": "DSN-BLK",
+      "worktree": "."
+    },
+    "TR-000195": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-c-round2-tests.json && pnpm --filter @platform/oss-governance run typecheck && pnpm --filter @platform/oss-governance run test && pnpm --filter @platform/launch-readiness run test\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 33718,
+      "exit_code": 0,
+      "git_head": "db70839a09e6eef586e24523feaf3d6f192dd0a5",
+      "id": "TR-000195",
+      "log": "evidence/TR-000195.log",
+      "recorded_at": "2026-12-03T09:00:02.311Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:59:28.540Z",
+      "suite": "unit",
+      "task": "FIX-M-J5-C",
+      "worktree": "."
+    },
+    "TR-000196": {
+      "cmd": "sh -c \"pnpm lint && pnpm gate:secrets && pnpm gate:license\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4774,
+      "exit_code": 0,
+      "git_head": "db70839a09e6eef586e24523feaf3d6f192dd0a5",
+      "id": "TR-000196",
+      "log": "evidence/TR-000196.log",
+      "recorded_at": "2026-12-03T09:00:07.317Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:00:02.481Z",
+      "suite": "gates",
+      "task": "FIX-M-J5-C",
       "worktree": "."
     }
   }

@@ -1,0 +1,199 @@
+    63 │   it('P5 启动守卫：未声明 PII / 未声明沙盒时默认放行（自报）', () => {
+    64 │     console.log('P5', JSON.stringify(svc.validateEnvironmentBoot({ envKey: 'production' } as any)))
+  > 65 │     console.log('P5 undefined env', JSON.stringify(svc.validateEnvironmentBoot({ envKey: undefined, sandboxEnabled: false, usesRealPiiInStaging: false } as any)))
+       │                                                                                                                                                             ^^^
+    66 │     console.log('P5 preview+真PII', JSON.stringify(svc.validateEnvironmentBoot({ envKey: 'preview', sandboxEnabled: true, usesRealPiiInStaging: true })))
+    67 │   })
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:71:93 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    69 │     await svc.upsertFeatureFlag(sctx, { key: 'x.only_b', description: 'd', enabled: true, rolloutPercent: 0, industries: [] })
+    70 │     await svc.setTenantFeatureOverride(sctx, { tenantId: TB, flagKey: 'x.only_b', enabled: true, reason: 'only b' })
+  > 71 │     const r = await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => (await tx.query(`SELECT feature_enabled('x.only_b', $1::uuid) AS e, (SELECT prosecdef FROM pg_proc WHERE proname='feature_enabled') AS secdef`, [TB])).rows[0])
+       │                                                                                             ^^^
+    72 │     const rb = await t.db.asTenant({ tenantId: TB, userId: UB, actor: 'MEMBER' }, async (tx: any) => (await tx.query(`SELECT feature_enabled('x.only_b') AS e`)).rows[0])
+    73 │     console.log('P6 A查B', JSON.stringify(r), 'B查自己', JSON.stringify(rb))
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:72:94 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    70 │     await svc.setTenantFeatureOverride(sctx, { tenantId: TB, flagKey: 'x.only_b', enabled: true, reason: 'only b' })
+    71 │     const r = await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => (await tx.query(`SELECT feature_enabled('x.only_b', $1::uuid) AS e, (SELECT prosecdef FROM pg_proc WHERE proname='feature_enabled') AS secdef`, [TB])).rows[0])
+  > 72 │     const rb = await t.db.asTenant({ tenantId: TB, userId: UB, actor: 'MEMBER' }, async (tx: any) => (await tx.query(`SELECT feature_enabled('x.only_b') AS e`)).rows[0])
+       │                                                                                              ^^^
+    73 │     console.log('P6 A查B', JSON.stringify(r), 'B查自己', JSON.stringify(rb))
+    74 │     let err = ''
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:75:89 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    73 │     console.log('P6 A查B', JSON.stringify(r), 'B查自己', JSON.stringify(rb))
+    74 │     let err = ''
+  > 75 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`UPDATE feature_flag_tenant SET enabled=false`)) } catch (e: any) { err = e.message }
+       │                                                                                         ^^^
+    76 │     let err2 = ''
+    77 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`INSERT INTO feature_flag_tenant (tenant_id,flag_key,enabled,reason,set_by) VALUES ('${TA}','x.only_b',true,'self grant','${UA}')`)) } catch (e: any) { err2 = e.message }
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:75:167 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    73 │     console.log('P6 A查B', JSON.stringify(r), 'B查自己', JSON.stringify(rb))
+    74 │     let err = ''
+  > 75 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`UPDATE feature_flag_tenant SET enabled=false`)) } catch (e: any) { err = e.message }
+       │                                                                                                                                                                       ^^^
+    76 │     let err2 = ''
+    77 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`INSERT INTO feature_flag_tenant (tenant_id,flag_key,enabled,reason,set_by) VALUES ('${TA}','x.only_b',true,'self grant','${UA}')`)) } catch (e: any) { err2 = e.message }
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:77:89 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    75 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`UPDATE feature_flag_tenant SET enabled=false`)) } catch (e: any) { err = e.message }
+    76 │     let err2 = ''
+  > 77 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`INSERT INTO feature_flag_tenant (tenant_id,flag_key,enabled,reason,set_by) VALUES ('${TA}','x.only_b',true,'self grant','${UA}')`)) } catch (e: any) { err2 = e.message }
+       │                                                                                         ^^^
+    78 │     console.log('P6 商户改/自开', err.slice(0, 80), '|', err2.slice(0, 80))
+    79 │   })
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:77:251 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    75 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`UPDATE feature_flag_tenant SET enabled=false`)) } catch (e: any) { err = e.message }
+    76 │     let err2 = ''
+  > 77 │     try { await t.db.asTenant({ tenantId: TA, userId: UA, actor: 'MEMBER' }, async (tx: any) => tx.query(`INSERT INTO feature_flag_tenant (tenant_id,flag_key,enabled,reason,set_by) VALUES ('${TA}','x.only_b',true,'self grant','${UA}')`)) } catch (e: any) { err2 = e.message }
+       │                                                                                                                                                                                                                                                           ^^^
+    78 │     console.log('P6 商户改/自开', err.slice(0, 80), '|', err2.slice(0, 80))
+    79 │   })
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:82:178 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    80 │   it('P7 setTenantFeatureOverride 不存在租户 / 审计', async () => {
+    81 │     let e = ''
+  > 82 │     try { await svc.setTenantFeatureOverride(sctx, { tenantId: '44000000-0000-4000-8000-0000000000ff', flagKey: 'x.only_b', enabled: true, reason: 'ghost tenant' }) } catch (x: any) { e = x.message }
+       │                                                                                                                                                                                  ^^^
+    83 │     console.log('P7', e.slice(0, 100))
+    84 │   })
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+docs/engineering/reviews/m-j4/repro.test.ts:4:24 lint/correctness/noUnusedImports  FIXABLE  ━━━━━━━━━━
+
+  ! Several of these imports are unused.
+  
+    2 │ import { createTestDb } from '../../../../packages/db/src/testing.ts'
+    3 │ import { createEnvAndReleaseGovernanceService } from '../../../../packages/migration-auditor/src/env-and-release.ts'
+  > 4 │ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+      │                        ^^^^^^
+    5 │ 
+    6 │ const TA = '44000000-0000-4000-8000-00000000000a', TB = '44000000-0000-4000-8000-00000000000b'
+  
+  i Unused imports might be the result of an incomplete refactoring.
+  
+  i Unsafe fix: Remove the unused imports.
+  
+    4 │ import·{·describe,·it,·expect,·beforeAll,·afterAll·}·from·'vitest'
+      │                        --------                                   
+
+docs/engineering/reviews/m-j5/repro.test.ts:42:11 lint/correctness/noUnusedVariables  FIXABLE  ━━━━━━━━━━
+
+  ! This variable s is unused.
+  
+    41 │   it('F2: SUSPEND 后用同一 requestId RESUME -> 不恢复却 completed', async () => {
+  > 42 │     const s = await gov.transitionTenantSystems({ workflowKey: 'j5.t', runId: 's1' }, { tenantId: B, requestId: R(2), action: 'SUSPEND', reason: 'x' }).catch((e) => e)
+       │           ^
+    43 │     // B 尚未开户，先开户
+    44 │     await gov.provisionTenantSystems({ workflowKey: 'j5.p', runId: 'p2' }, { tenantId: B, requestId: R(3) })
+  
+  i Unused variables are often the result of typos, incomplete refactors, or other sources of bugs.
+  
+  i Unsafe fix: If this is intentional, prepend s with an underscore.
+  
+    40 40 │   
+    41 41 │     it('F2: SUSPEND 后用同一 requestId RESUME -> 不恢复却 completed', async () => {
+    42    │ - ····const·s·=·await·gov.transitionTenantSystems({·workflowKey:·'j5.t',·runId:·'s1'·},·{·tenantId:·B,·requestId:·R(2),·action:·'SUSPEND',·reason:·'x'·}).catch((e)·=>·e)
+       42 │ + ····const·_s·=·await·gov.transitionTenantSystems({·workflowKey:·'j5.t',·runId:·'s1'·},·{·tenantId:·B,·requestId:·R(2),·action:·'SUSPEND',·reason:·'x'·}).catch((e)·=>·e)
+    43 43 │       // B 尚未开户，先开户
+    44 44 │       await gov.provisionTenantSystems({ workflowKey: 'j5.p', runId: 'p2' }, { tenantId: B, requestId: R(3) })
+  
+
+packages/adapters/tests/adapters.test.ts:436:37 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    434 │     const readA = await suite.storage.getObject({ tenantId: 'tenant-a', path: 'assets/logo.txt' })
+    435 │     expect(readA).not.toBeNull()
+  > 436 │     expect(new TextDecoder().decode(readA!.body)).toBe('hello-tenant-a')
+        │                                     ^^^^^^
+    437 │ 
+    438 │     const readB = await suite.storage.getObject({ tenantId: 'tenant-b', path: 'assets/logo.txt' })
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    434 434 │       const readA = await suite.storage.getObject({ tenantId: 'tenant-a', path: 'assets/logo.txt' })
+    435 435 │       expect(readA).not.toBeNull()
+    436     │ - ····expect(new·TextDecoder().decode(readA!.body)).toBe('hello-tenant-a')
+        436 │ + ····expect(new·TextDecoder().decode(readA?.body)).toBe('hello-tenant-a')
+    437 437 │   
+    438 438 │       const readB = await suite.storage.getObject({ tenantId: 'tenant-b', path: 'assets/logo.txt' })
+  
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 19.
+Checked 681 files in 883ms. No fixes applied.
+Found 35 warnings.
+Found 4 infos.
+$ node tools/accept/secret-scan.mjs
+密钥扫描：扫了 1699 个文件，0 处疑似密钥
+$ node tools/accept/license-gate.mjs
+许可闸门：检查了 124 个组件，0 个不合规，1 个按豁免放行
+  ○ @img/sharp-libvips-linux-x64@1.3.4  许可：LGPL-3.0-or-later  豁免理由：同上，Linux x64 服务器与持续集成环境安装的版本。（批准人：lead-f2fa22a5（总控，核实来源与用法后批准；所有者可复核））
