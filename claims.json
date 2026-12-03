@@ -10,6 +10,16 @@
       "claimed_at": "2026-12-03T07:18:39.302Z",
       "heartbeat_at": "2026-12-03T07:18:39.302Z",
       "ttl_sec": 21600
+    },
+    "ENG-19": {
+      "task": "ENG-19",
+      "agent": "lead-015KvCAi",
+      "branch": "claude/project-thread-mgyoit",
+      "session": "b5cc60ce-f489-5d61-a91f-ec25efc0d8e4",
+      "actor": "claude",
+      "claimed_at": "2026-12-03T07:43:45.925Z",
+      "heartbeat_at": "2026-12-03T07:43:45.925Z",
+      "ttl_sec": 21600
     }
   }
 }
