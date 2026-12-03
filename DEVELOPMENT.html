@@ -10,6 +10,20 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J5 交叉评审发现（FIX-M-J5）——租户开户、停用、删除按租户和动作核对，删除逐系统复核</h3>
+      <p><strong>为什么：</strong>评审实测到别的租户能拿到删除凭证、删除复用开户请求号就算“完成”，外部数据其实还在，这是 J5-09 的合规误报。</p>
+      <p><strong>做了什么：</strong>验收测试由不负责实现的子代理分五轮先写并锁定（<code>packages/oss-governance/tests/fix-m-j5-*.test.ts</code>，共 50 条），实现只改 <code>packages/oss-governance/src/db-governance.ts</code>，每轮后由独立安全审查复跑探针：</p>
+      <ul>
+        <li>请求号按租户和动作核对，跨租户、换动作复用一律拒绝（<code>idempotency_conflict</code>），不调外部；租户号、请求号统一小写；</li>
+        <li>删除遍历全部受管系统，清理后逐系统用 <code>hasAnyTenantData</code> 复核，没清干净就不算完成，同号重跑补齐；</li>
+        <li>每个系统各自提交步骤记录，后面出错不回滚前面的记录；</li>
+        <li>删除与开户、恢复按租户咨询锁互斥，删除后以编排记录为墓碑拒绝再开户与恢复（不信审计，商户可写审计）；开户步骤带 15 分钟租约，崩溃残留不会永久挡住删除，重跑时续租；</li>
+        <li>停用遍历全部系统，遇未采用组件记失败继续，已退出系统照常停用；复查时间以数据库为准，不越界也不倒退。</li>
+      </ul>
+      <p>导出、保留期清理和 14 天闸门的真实发布时间拆到 <code>FIX-M-J5-B</code>；步骤并发重复调用外部、原始数据库错误外冒、审计去重可被伪造等低级余项登记在 <code>FIX-M-J5-C</code>。已登记 <code>XR-FIX-M-J5</code>，需 Codex 或 Gemini 审。</p>
+      <p><strong>证据：</strong><code>TR-000160</code>（oss-governance 87/87，六份锁定清单 verify-tests 无改动，统一验收 82/82，lint 与密钥扫描通过）。<strong>未验证</strong>：全部跑在进程内 PGlite 上，未在真库验证；九个外部系统是 builtin 内存实现和 sandbox，不是真实集成；跨连接并发窗口需真库复核。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 M-I6（Gemini 实现的可观测性、备份与安全工程）——要求修改，M-I6 重开</h3>
       <p><strong>为什么：</strong>日志脱敏、上传与 SSRF 防护是对外暴露面的基础安全控制，必须由别家模型审过才能完成。</p>
       <p><strong>做了什么：</strong>按六维清单写了 <a href="docs/engineering/reviews/M-I6-cross-review.md">评审报告</a>，结论 CHANGES_REQUESTED，中级 5 条、低级 2 条。演练账本表的隔离与只增不改没有问题。中级发现是：</p>
