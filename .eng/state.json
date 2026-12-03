@@ -3556,13 +3556,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000268": {
+      "commit_requested": true,
+      "id": "CP-000268",
+      "note": "XR-ENG-16 要求修改（高2 中2）、XR-C1-VAR 通过；登记 FIX-ENG-16",
+      "saved_at": "2026-12-03T09:15:51.224Z",
+      "seq": 3632,
+      "sha256": "6a63580a405fbd2dd21fcca2cfb96ed8e11eb97260c1356c039c5d26ee5000eb",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 267,
-    "TR": 200
+    "CP": 268,
+    "TR": 202
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6369,7 +6381,7 @@
       }
     }
   },
-  "head": "88a04934c0d6180e398389058927abd31b2b959a895c88d7fe3491d802762c99",
+  "head": "6aef1048493691006fb10d0b9d7af660bb7cfdb2997b154b4d8e233d76912bc7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21187,7 +21199,7 @@
     }
   },
   "schema": 1,
-  "seq": 3618,
+  "seq": 3632,
   "tasks": {
     "C1-BLK2": {
       "attempts": 0,
@@ -22069,7 +22081,7 @@
     },
     "ENG-16": {
       "accept": "所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-02T21:39:51.540Z",
       "deps": [],
       "evidence": [
@@ -22077,7 +22089,7 @@
       ],
       "fps": [],
       "id": "ENG-16",
-      "in_progress_since": "2026-12-03T07:12:36.212Z",
+      "in_progress_since": "2026-12-03T09:15:49.925Z",
       "kind": "infra",
       "last_claimed_by": "claude",
       "notes": [
@@ -22102,11 +22114,11 @@
           "ts": "2026-12-03T07:12:46.450Z"
         }
       ],
-      "passed_at": "2026-12-03T07:12:54.337Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-ENG-16（含所有者在服务器与仓库设置里的操作）",
       "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库",
-      "updated_at": "2026-12-03T07:12:54.337Z"
+      "updated_at": "2026-12-03T09:15:50.074Z"
     },
     "ENG-17": {
       "accept": "规格 docs/engineering/AGENTS-ON-GITHUB.md 3.15：parseAutoMarker、formatAutoMarker、autoProblems 有独立锁定测试且全过；cli.mjs policy 对带 agents-auto 标记的 PR 走 3.13 + 3.15，AGENTS_STOP=1 时不通过；原有 eng15 三批锁定测试不改且全过",
@@ -22219,6 +22231,23 @@
       "status": "passed",
       "title": "修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式",
       "updated_at": "2026-12-03T06:59:10.997Z"
+    },
+    "FIX-ENG-16": {
+      "accept": "见 docs/engineering/reviews/ENG-16-cross-review.md 的 H1、H2、M1、M2",
+      "attempts": 0,
+      "created_at": "2026-12-03T09:15:49.736Z",
+      "deps": [
+        "XR-ENG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-ENG-16",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作）",
+      "updated_at": "2026-12-03T09:15:50.388Z"
     },
     "FIX-ENG-18": {
       "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
@@ -26740,21 +26769,32 @@
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T08:35:55.132Z",
       "deps": [
         "C1-VAR"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000202"
+      ],
       "fps": [],
       "id": "XR-C1-VAR",
+      "in_progress_since": "2026-12-03T09:15:40.487Z",
       "kind": "review",
+      "last_claimed_by": "claude-du7ewm",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：APPROVED，无高中级，低 2（变体只增未强制等）；报告 docs/engineering/reviews/C1-VAR-cross-review.md；C1-VAR 标 completed。",
+          "ts": "2026-12-03T09:15:51.004Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:15:50.860Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式",
-      "updated_at": "2026-12-03T08:35:55.132Z"
+      "updated_at": "2026-12-03T09:15:51.004Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -26866,20 +26906,31 @@
     },
     "XR-ENG-16": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-16-cross-review.md 并通过 collab.mjs verify-review",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T07:12:54.458Z",
       "deps": [
         "ENG-16"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000201"
+      ],
       "fps": [],
       "id": "XR-ENG-16",
+      "in_progress_since": "2026-12-03T09:15:37.946Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：CHANGES_REQUESTED（高2 中2 低4）；报告 docs/engineering/reviews/ENG-16-cross-review.md；ENG-16 退回阻塞，修复任务 FIX-ENG-16；H2 并入 B-018。",
+          "ts": "2026-12-03T09:15:50.554Z"
+        }
+      ],
+      "passed_at": "2026-12-03T09:15:50.388Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 ENG-16 测试服务器自动部署（实现 claude → 评审须为 codex 或 gemini）",
-      "updated_at": "2026-12-03T07:12:54.458Z"
+      "updated_at": "2026-12-03T09:15:50.554Z"
     },
     "XR-ENG-17": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-17-cross-review.md 并通过 collab.mjs verify-review",
@@ -30583,6 +30634,38 @@
       "started_at": "2026-12-03T09:15:31.364Z",
       "suite": "xr-eng19-review",
       "task": "XR-ENG-19",
+      "worktree": "."
+    },
+    "TR-000201": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/ENG-16-cross-review.md && test -f .eng/evidence/TR-000179.log && bash -n infra/deploy/deploy.sh && bash -n infra/deploy/server-init.sh\" --actor claude",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 72,
+      "exit_code": 0,
+      "git_head": "1f09320b92d5f8581e064b97c8beb6aee410c576",
+      "id": "TR-000201",
+      "log": "evidence/TR-000201.log",
+      "recorded_at": "2026-12-03T09:15:40.796Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:15:40.674Z",
+      "suite": "xr-eng16-review",
+      "task": "XR-ENG-16",
+      "worktree": "."
+    },
+    "TR-000202": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/C1-VAR-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c1-var-tests.json >/dev/null && pnpm --filter @platform/sitespec exec vitest run && pnpm --filter @platform/renderer exec vitest run && pnpm --filter @platform/editor-engine exec vitest run && pnpm --filter @platform/guards exec vitest run\" --actor claude",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8491,
+      "exit_code": 0,
+      "git_head": "1f09320b92d5f8581e064b97c8beb6aee410c576",
+      "id": "TR-000202",
+      "log": "evidence/TR-000202.log",
+      "recorded_at": "2026-12-03T09:15:49.550Z",
+      "result": "pass",
+      "started_at": "2026-12-03T09:15:41.001Z",
+      "suite": "xr-c1var-review",
+      "task": "XR-C1-VAR",
       "worktree": "."
     }
   }
