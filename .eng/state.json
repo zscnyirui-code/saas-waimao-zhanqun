@@ -6595,7 +6595,7 @@
       }
     }
   },
-  "head": "4d6652a031a3052ac4e44ae1b8f9ffe27014d76395088e61a00d85c691897fd3",
+  "head": "2cb2defa24431e435cf6d34b9905afe12301e60924662708c9ce405273eb5fcf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21413,7 +21413,7 @@
     }
   },
   "schema": 1,
-  "seq": 3755,
+  "seq": 3756,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -27781,6 +27781,8 @@
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
       "attempts": 1,
+      "checkpoint": "CP-000275",
+      "completed_at": "2026-12-03T10:58:34.800Z",
       "created_at": "2026-12-03T07:02:53.831Z",
       "deps": [
         "FIX-M-J3"
@@ -27802,9 +27804,9 @@
       ],
       "passed_at": "2026-12-03T10:58:33.346Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
-      "updated_at": "2026-12-03T10:58:33.518Z"
+      "updated_at": "2026-12-03T10:58:34.800Z"
     },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
