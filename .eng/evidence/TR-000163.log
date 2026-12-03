@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
+
+
+ Test Files  4 passed (4)
+      Tests  59 passed (59)
+   Start at  02:29:32
+   Duration  10.87s (tests 90%, import 6%, transform 4%)
+

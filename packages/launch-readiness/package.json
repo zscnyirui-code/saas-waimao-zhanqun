@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "visual:update": "node --experimental-strip-types scripts/update-visual-baseline.ts"
   },
   "dependencies": {
     "@platform/adapters": "workspace:*",

@@ -10,6 +10,17 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：修复 M-J3 交叉评审发现（FIX-M-J3）</h3>
+      <p><strong>为什么：</strong>九层门禁里视觉回归、模型评估、提示注入、模块覆盖四层是恒真或自报的，改坏了也照样绿。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>移植另一会话 PR #22 已写好的修复：模块覆盖按规格验收栏对账，模型评估真实比较期望输出，注入层按是否检出计数，结果标注 PGlite 与内存实现类型。仓库真实覆盖如实为 7/60，不再报 60/60；</li>
+        <li>新做视觉回归入库基线：18 个区块 × 主题组合的 HTML+CSS 摘要入库，门禁对照基线判定，改一处按钮样式即报 18 处漂移；样式有意改动后用 <code>visual:update</code> 重新生成；</li>
+        <li>更正：此前 M-J3 条目写的“九大开源系统隔离实测”实际只测了进程内适配器，真实系统隔离未验证。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000164</code>（三份锁定清单无差异，launch-readiness 59/59，类型检查通过）。<strong>未验证</strong>：基线是标记与样式文本快照，不是像素截图；未在真库验证；交叉评审 XR-FIX-M-J3 待 Codex 或 Gemini。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：启动守卫接入商户后台、官网、运营台（FU-M-J4-BOOT）</h3>
       <p><strong>为什么：</strong>生产误用沙盒适配器的守卫此前只接在本机联调集群上，真正对外的三个 Next.js 应用启动时没人检查。</p>
       <p><strong>做了什么：</strong>三个应用各加 <code>src/server/boot-guard.ts</code> 与 <code>src/instrumentation.ts</code>：档位只认 <code>APP_PROFILE</code>，staging、production 必须 <code>ADAPTER_MODE=live</code>，未知档位一律拒绝；环境定义直接取 <code>infra/environments/environments.json</code>。后台的本机档位判断改为与守卫同口径。</p>

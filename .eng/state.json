@@ -22,6 +22,17 @@
       "status": "active",
       "task": "FU-M-J4-BOOT"
     },
+    "claude-0zpn2c-c": {
+      "boot": "29937734",
+      "files": [],
+      "heartbeat_at": "2026-12-03T02:27:31.460Z",
+      "id": "claude-0zpn2c-c",
+      "registered_at": "2026-12-03T02:27:31.460Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-J3"
+    },
     "gemini-h4": {
       "boot": "29924487",
       "files": [],
@@ -3385,13 +3396,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000253": {
+      "commit_requested": true,
+      "id": "CP-000253",
+      "note": "FIX-M-J3 通过：覆盖按验收栏对账、模型评估与注入层去恒真、视觉回归入库基线（部分移植自 PR #22）；登记 XR-FIX-M-J3",
+      "saved_at": "2026-12-03T02:32:13.627Z",
+      "seq": 3415,
+      "sha256": "478feb88fbcc97614bcf6f38a7e49636b3968309d38ccdd02aed9f220e48186c",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 14,
     "BK": 7,
-    "CP": 252,
-    "TR": 162
+    "CP": 253,
+    "TR": 164
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6158,7 +6181,7 @@
       }
     }
   },
-  "head": "e4f82396e1446f6b018bf99c51b32e8585706b7915c2c394b5b1771bde944e15",
+  "head": "a0ac5287710498da07748af944afaae08ec9c9defed991be011e9367f712e455",
   "requirements": {
     "A1-01": {
       "code": [
@@ -20976,7 +20999,7 @@
     }
   },
   "schema": 1,
-  "seq": 3406,
+  "seq": 3415,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -21855,20 +21878,32 @@
       "updated_at": "2026-12-03T01:07:36.280Z"
     },
     "FIX-M-J3": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T00:21:05.123Z",
       "deps": [
         "XR-M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000163",
+        "TR-000164"
+      ],
       "fps": [],
       "id": "FIX-M-J3",
+      "in_progress_since": "2026-12-03T02:27:31.595Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-0zpn2c-c",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "两部分：(1) 移植 PR #22（claude/project-thread-mt6ura，49f3fd1）里已写好的修复：覆盖判定解析规格验收栏并核对锁定摘要、金字塔要求测试文件与活跃用例、模型评估真实比较 expected、注入层按是否检出计数、结果标注 engine=pglite 与 ossImplKinds、QUALITY-GATES-GUIDE 如实改写；原锁定测试 m-j3-quality-gates 由 #22 的独立测试作者去掉 60/60 等虚假断言（locks-m-j3-tests 随之更新），真实仓库覆盖如实为 7/60、allGreen=false；独立测试 locks-fix-m-j3-tests。(2) 新做：视觉回归入库基线 visual-baseline/block-theme-digests.json（18 组合 HTML+CSS SHA-256，非像素截图），verifyVisualBlockThemeMatrix 对照基线、新增 baselineMatched/driftedKeys，visual:update 脚本重生成；独立测试 locks-fix-m-j3-visual-tests（11 条，test-author 写）。变异实测：改一处按钮 CSS，18 组合全部报漂移。预审（reviewer）无中高级，已采纳措辞与排序两条低级。余留低级：skip 计数可被骗、CI 可达未读 vitest include、默认 predict 为门禁自写正则、基线缺失会中断整套检查、scripts/ 不在 typecheck 范围。未在真库验证。PR #31。",
+          "ts": "2026-12-03T02:31:58.541Z"
+        }
+      ],
+      "passed_at": "2026-12-03T02:32:09.875Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T00:21:16.392Z"
+      "updated_at": "2026-12-03T02:32:09.875Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
@@ -26057,6 +26092,23 @@
       "title": "交叉评审 FIX-FRZ-06 适配器与收款链路修复（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T00:04:27.851Z"
     },
+    "XR-FIX-M-J3": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 M-J3-cross-review.md 中级发现的修复；范围 packages/launch-readiness/src/quality-gate-matrix.ts、visual-baseline/、scripts/、locks-fix-m-j3-*、locks-m-j3-tests；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-03T02:32:10.001Z",
+      "deps": [
+        "FIX-M-J3"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J3",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J3 覆盖对账、模型评估与注入层、视觉回归入库基线（实现 claude → 评审须为 codex 或 gemini）",
+      "updated_at": "2026-12-03T02:32:10.001Z"
+    },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 M-J4-cross-review.md 中级发现的修复；范围 packages/migration-auditor/src/env-and-release.ts、packages/local-server/src/cluster.ts、locks-fix-m-j4-*；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -28886,6 +28938,38 @@
       "started_at": "2026-12-03T02:25:14.426Z",
       "suite": "fu-m-j4-boot",
       "task": "FU-M-J4-BOOT",
+      "worktree": "."
+    },
+    "TR-000163": {
+      "cmd": "sh -c \"for f in locks-fix-m-j3-tests.json locks-fix-m-j3-visual-tests.json locks-m-j3-tests.json; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f || exit 1; done && pnpm --filter @platform/launch-readiness run test && cd packages/launch-readiness && pnpm exec tsc --noEmit -p .\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 14032,
+      "exit_code": 0,
+      "git_head": "69b8d11ac7c196c12c08d7fec7dfed845a25b408",
+      "id": "TR-000163",
+      "log": "evidence/TR-000163.log",
+      "recorded_at": "2026-12-03T02:29:45.496Z",
+      "result": "pass",
+      "started_at": "2026-12-03T02:29:31.425Z",
+      "suite": "fix-m-j3",
+      "task": "FIX-M-J3",
+      "worktree": "."
+    },
+    "TR-000164": {
+      "cmd": "sh -c \"for f in locks-fix-m-j3-tests.json locks-fix-m-j3-visual-tests.json locks-m-j3-tests.json; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f || exit 1; done && pnpm --filter @platform/launch-readiness run test && cd packages/launch-readiness && pnpm exec tsc --noEmit -p .\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 13116,
+      "exit_code": 0,
+      "git_head": "69b8d11ac7c196c12c08d7fec7dfed845a25b408",
+      "id": "TR-000164",
+      "log": "evidence/TR-000164.log",
+      "recorded_at": "2026-12-03T02:31:58.385Z",
+      "result": "pass",
+      "started_at": "2026-12-03T02:31:45.218Z",
+      "suite": "fix-m-j3",
+      "task": "FIX-M-J3",
       "worktree": "."
     }
   }

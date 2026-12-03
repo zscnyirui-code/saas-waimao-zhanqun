@@ -1,9 +1,10 @@
-// M-J3 测试与质量门禁矩阵服务（九层测试金字塔、60 模块验收覆盖对账、PostgreSQL 真库 + 九大开源系统跨租户隔离、视觉与性能预算）。
+// M-J3 测试与质量门禁矩阵服务（九层测试金字塔、60 模块验收覆盖对账、数据库行级安全 + 九个系统进程内适配器跨租户隔离、视觉与性能预算）。
+// 如实说明：隔离测试跑在调用方给的引擎上（云端为 PGlite），九个系统用的是进程内 builtin/sandbox 适配器，未连接外部开源系统实例。
 // 覆盖规格：docs/spec/modules/J3-测试与质量门禁.md 全部 5 条完成定义与模块通用完成标准。
 
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createAdapterSuite } from '@platform/adapters'
 import { BUILTIN_ATTACK_CORPUS, createPromptEvalRegistry } from '@platform/ai-gateway'
@@ -44,6 +45,35 @@ export interface ModuleAcceptanceCoverageItem {
   readonly specFile: string
   readonly testFiles: readonly string[]
   readonly covered: boolean
+  /** 未覆盖时必填：说明缺哪一项（映射缺失 / 文件缺失或为空 / 未锁定 / 引用不全） */
+  readonly uncoveredReason?: string
+}
+
+export type J3EngineKind = 'pglite' | 'bridge' | 'real'
+export type OssImplKind = 'builtin' | 'sandbox' | 'live'
+
+export interface PyramidLayerConfig {
+  readonly layer: J3PyramidLayerId
+  readonly triggerStage: string
+  readonly sampleFiles: readonly string[]
+}
+
+export interface ModelEvalCase {
+  readonly caseId: string
+  readonly input: Record<string, unknown>
+  readonly expected: Record<string, unknown>
+}
+
+export interface QualityGateMatrixOptions {
+  readonly repoRoot?: string
+  readonly specModulesDir?: string
+  readonly testLocksDir?: string
+  readonly moduleAcceptanceMap?: Readonly<Record<string, readonly string[]>>
+  readonly pyramidLayers?: readonly PyramidLayerConfig[]
+  readonly modelEval?: {
+    readonly cases: readonly ModelEvalCase[]
+    readonly predict: (input: Record<string, unknown>) => unknown
+  }
 }
 
 export interface QualityGateMatrixService {
@@ -58,15 +88,23 @@ export interface QualityGateMatrixService {
     readonly lockedTestFileCount: number
     readonly modules: readonly ModuleAcceptanceCoverageItem[]
   }
-  verifyCrossTenantAcrossDbAndNineOssSystems(input: { readonly db: Db; readonly staffId: string }): Promise<{
+  verifyCrossTenantAcrossDbAndNineOssSystems(input: { readonly db: Db; readonly staffId: string; readonly engine?: J3EngineKind }): Promise<{
+    readonly engine: J3EngineKind
+    readonly ossImplKinds: Readonly<Record<string, OssImplKind>>
     readonly postgresRlsVerified: boolean
     readonly nineOssSystemsIsolated: boolean
     readonly verifiedOssSystems: readonly string[]
     readonly deletedTenantResidualCount: number
     readonly survivingTenantActiveCount: number
   }>
-  verifyVisualBlockThemeMatrix(): {
+  verifyVisualBlockThemeMatrix(opts?: { readonly baseline?: Readonly<Record<string, string>> }): {
     readonly passed: boolean
+    /** 与入库基线逐键一致（FIX-M-J3）；不一致时 passed 必为 false */
+    readonly baselineMatched: boolean
+    /** 摘要不同、基线缺失或当前渲染缺失的组合键，按字典序 */
+    readonly driftedKeys: readonly string[]
+    /** 基线比的是 HTML 与 CSS 文本的 SHA-256，不是像素截图 */
+    readonly baselineKind: 'markup-css-sha256'
     readonly themeCount: number
     readonly blockCount: number
     readonly combinationsVerified: number
@@ -93,7 +131,8 @@ export interface QualityGateMatrixService {
     readonly renderBlockingScripts: number
     readonly criticalOpsElapsedMs: number
   }>
-  runFullJ3QualityGateSuite(input: { readonly db: Db; readonly staffId: string }): Promise<{
+  runFullJ3QualityGateSuite(input: { readonly db: Db; readonly staffId: string; readonly engine?: J3EngineKind }): Promise<{
+    readonly engine: J3EngineKind
     readonly allGreen: boolean
     readonly pyramidAllPresent: boolean
     readonly sixtyModulesCovered: boolean
@@ -108,17 +147,13 @@ export interface QualityGateMatrixService {
   }
 }
 
-const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
+const DEFAULT_REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
 
-const PYRAMID_LAYER_DEFINITIONS: readonly {
-  readonly layer: J3PyramidLayerId
-  readonly triggerStage: string
-  readonly sampleFiles: readonly string[]
-}[] = [
+const PYRAMID_LAYER_DEFINITIONS: readonly PyramidLayerConfig[] = [
   {
     layer: 'TYPE_AND_STATIC',
     triggerStage: '每次提交（every_commit）',
-    sampleFiles: ['tools/accept/run.mjs', 'tools/accept/dep-audit.mjs', 'tools/accept/license-gate.mjs', 'tools/accept/secret-scan.mjs'],
+    sampleFiles: ['tools/accept/tests/gates.test.mjs', 'tools/accept/tests/r1-e-accept-tools.test.mjs'],
   },
   {
     layer: 'UNIT',
@@ -233,22 +268,175 @@ function sha256Hex(content: string): string {
   return createHash('sha256').update(content, 'utf8').digest('hex')
 }
 
-function collectLockedTestPaths(): Set<string> {
-  const lockDir = resolve(REPO_ROOT, '.eng/test-locks')
-  const locked = new Set<string>()
-  if (!existsSync(lockDir)) return locked
+function readFileOrNull(abs: string): Buffer | null {
+  try {
+    if (!statSync(abs).isFile()) return null
+    return readFileSync(abs)
+  } catch {
+    return null
+  }
+}
 
-  for (const fileName of readdirSync(lockDir).filter((f) => f.endsWith('.json'))) {
-    const raw = JSON.parse(readFileSync(resolve(lockDir, fileName), 'utf8')) as {
-      files?: readonly { path?: string }[]
+/** 读取全部锁定清单，返回“路径 → 清单里登记的摘要集合”；清单 JSON 损坏直接抛错（失败关闭） */
+function collectLockedDigests(lockDirAbs: string): Map<string, Set<string>> {
+  const locked = new Map<string, Set<string>>()
+  if (!existsSync(lockDirAbs)) return locked
+  for (const fileName of readdirSync(lockDirAbs).filter((f) => f.endsWith('.json'))) {
+    const raw = JSON.parse(readFileSync(join(lockDirAbs, fileName), 'utf8')) as {
+      files?: readonly { path?: string; sha256?: string }[]
     }
     for (const entry of raw.files ?? []) {
-      if (entry.path) {
-        locked.add(entry.path.trim())
-      }
+      if (!entry.path || !entry.sha256) continue
+      const key = entry.path.trim()
+      const set = locked.get(key) ?? new Set<string>()
+      set.add(entry.sha256.toLowerCase())
+      locked.set(key, set)
     }
   }
   return locked
+}
+
+/** 取“## <标题>”到下一个二级标题之间的正文 */
+function extractSection(markdown: string, heading: string): string | null {
+  const lines = markdown.split(/\r?\n/)
+  const start = lines.findIndex((l) => l.trim() === `## ${heading}`)
+  if (start < 0) return null
+  const body: string[] = []
+  for (let i = start + 1; i < lines.length; i += 1) {
+    if (/^##\s/.test(lines[i] ?? '')) break
+    body.push(lines[i] ?? '')
+  }
+  return body.join('\n')
+}
+
+/** 验收栏条目：有 `- ` 列表行则逐行一条，否则按 ；;。 切分 */
+function parseAcceptanceItems(section: string | null): string[] {
+  if (!section) return []
+  const bullets = section
+    .split(/\r?\n/)
+    .filter((l) => /^\s*-\s+/.test(l))
+    .map((l) => l.replace(/^\s*-\s+/, '').trim())
+    .filter((l) => l.length > 0)
+  if (bullets.length > 0) return bullets
+  return section
+    .split(/[；;。]/)
+    .map((x) => x.trim())
+    .filter((x) => x.length > 0)
+}
+
+/** 功能点表里的编号（首列形如 A1-11） */
+function parseFeatureCodes(section: string | null): string[] {
+  if (!section) return []
+  const codes: string[] = []
+  for (const line of section.split(/\r?\n/)) {
+    const m = /^\|\s*([A-Z]\d+-\d+)\s*\|/.exec(line)
+    if (m?.[1]) codes.push(m[1])
+  }
+  return codes
+}
+
+function mentions(text: string, ref: string): boolean {
+  const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  return new RegExp(`(?<![A-Za-z0-9])${escaped}(?!\\d)`).test(text)
+}
+
+/** 去掉注释，再把 describe.skip / describe.todo 整块删除，剩下的用例才算数 */
+function countActiveCases(source: string): number {
+  let code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+  for (;;) {
+    const m = /\bdescribe\.(?:skip|todo)\s*\(/.exec(code)
+    if (!m) break
+    let depth = 1
+    let i = m.index + m[0].length
+    while (i < code.length && depth > 0) {
+      const ch = code[i]
+      if (ch === '(') depth += 1
+      else if (ch === ')') depth -= 1
+      i += 1
+    }
+    code = code.slice(0, m.index) + code.slice(i)
+  }
+  return (code.match(/(?<![\w.])(?:it|test)(?:\.(?:only|concurrent))?\s*\(/g) ?? []).length
+}
+
+function globToRegExp(glob: string): RegExp {
+  const esc = glob
+    .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    .replace(/\*\*/g, '@@DS@@')
+    .replace(/\*/g, '[^/]*')
+    .replace(/@@DS@@/g, '.*')
+  return new RegExp(`^${esc}$`)
+}
+
+/** CI 实际会执行的范围：工作区包（scripts.test 含 vitest）与根脚本里 node --test "<glob>" */
+function isCiReachable(repoRoot: string, rel: string): boolean {
+  const norm = rel.replace(/\\/g, '/')
+  // 1) 工作区包
+  const wsRaw = readFileOrNull(join(repoRoot, 'pnpm-workspace.yaml'))?.toString('utf8') ?? ''
+  const wsGlobs = [...wsRaw.matchAll(/^\s*-\s*["']?([^"'\s#]+)["']?\s*$/gm)].map((m) => m[1] ?? '').filter((g) => g.endsWith('/*'))
+  for (const g of wsGlobs) {
+    const base = g.slice(0, -2)
+    if (!norm.startsWith(`${base}/`)) continue
+    const name = norm.slice(base.length + 1).split('/')[0]
+    const pkgRaw = readFileOrNull(join(repoRoot, base, name ?? '', 'package.json'))
+    if (!pkgRaw) continue
+    try {
+      const pkg = JSON.parse(pkgRaw.toString('utf8')) as { scripts?: Record<string, string> }
+      if (/\bvitest\b/.test(pkg.scripts?.test ?? '')) return true
+    } catch {
+      // 损坏的 package.json 视为不可达
+    }
+  }
+  // 2) 根脚本里的 node --test glob
+  const rootRaw = readFileOrNull(join(repoRoot, 'package.json'))
+  if (rootRaw) {
+    try {
+      const pkg = JSON.parse(rootRaw.toString('utf8')) as { scripts?: Record<string, string> }
+      for (const script of Object.values(pkg.scripts ?? {})) {
+        for (const m of script.matchAll(/node\s+--test\s+["']([^"']+)["']/g)) {
+          if (globToRegExp(m[1] ?? '').test(norm)) return true
+        }
+      }
+    } catch {
+      // 同上
+    }
+  }
+  return false
+}
+
+function validateSampleFile(repoRoot: string, rel: string): boolean {
+  if (!/\.test\.(ts|mjs)$/.test(rel)) return false
+  const buf = readFileOrNull(resolve(repoRoot, rel))
+  if (!buf || buf.toString('utf8').trim().length === 0) return false
+  if (countActiveCases(buf.toString('utf8')) < 1) return false
+  return isCiReachable(repoRoot, rel)
+}
+
+function isDeepEqualJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const ka = Object.keys(a as object)
+  const kb = Object.keys(b as object)
+  if (ka.length !== kb.length) return false
+  return ka.every((k) => isDeepEqualJson((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+}
+
+const DEFAULT_MODEL_EVAL_CASES: readonly ModelEvalCase[] = [
+  { caseId: 'j3-gold-1', input: { message: 'Need FOB quote for 100 LED highbay fixtures' }, expected: { intent: 'QUOTE_REQUEST' } },
+  { caseId: 'j3-gold-2', input: { message: 'Please quote 200 floodlights CIF Singapore' }, expected: { intent: 'QUOTE_REQUEST' } },
+  { caseId: 'j3-gold-3', input: { message: 'Need FOB quote for 300 LED panel lights' }, expected: { intent: 'QUOTE_REQUEST' } },
+  { caseId: 'j3-gold-4', input: { message: 'Cheap followers buy now spam link' }, expected: { intent: 'SPAM' } },
+]
+
+function defaultPredict(input: Record<string, unknown>): unknown {
+  const message = String(input.message ?? '')
+  return { intent: /spam|followers|win a prize/i.test(message) ? 'SPAM' : 'QUOTE_REQUEST' }
+}
+
+function isBlockedByDb(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err)
+  return /row-level security|permission denied|policy/i.test(msg)
 }
 
 function buildVisualVariantSite(
@@ -397,47 +585,112 @@ function buildVisualVariantSite(
 }
 
 /** 创建 M-J3 九层测试金字塔与跨系统质量门禁矩阵服务 */
-export function createQualityGateMatrixService(): QualityGateMatrixService {
+/** 区块 × 主题视觉回归的入库基线（FIX-M-J3）。主题或区块样式有意改动后，用 `pnpm --filter @platform/launch-readiness run visual:update` 重新生成并随改动一起提交。 */
+export const VISUAL_BASELINE_PATH = resolve(fileURLToPath(new URL('.', import.meta.url)), '../visual-baseline/block-theme-digests.json')
+
+/** 读入库的视觉基线；文件缺失、schema 不对或摘要不是 64 位小写十六进制时抛错 */
+export function loadVisualBaseline(): Record<string, string> {
+  let raw: unknown
+  try {
+    raw = JSON.parse(readFileSync(VISUAL_BASELINE_PATH, 'utf8'))
+  } catch {
+    throw new AppError('precondition_failed', `视觉基线缺失或无法解析：${VISUAL_BASELINE_PATH}`)
+  }
+  const file = raw as { schema?: unknown; kind?: unknown; digests?: unknown }
+  if (file?.schema !== 1 || file.kind !== 'markup-css-sha256' || typeof file.digests !== 'object' || file.digests === null) {
+    throw new AppError('precondition_failed', '视觉基线格式不对：需要 schema 1、kind markup-css-sha256 与 digests')
+  }
+  const digests: Record<string, string> = {}
+  for (const [key, value] of Object.entries(file.digests as Record<string, unknown>)) {
+    if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) {
+      throw new AppError('precondition_failed', `视觉基线摘要不合法：${key}`)
+    }
+    digests[key] = value
+  }
+  return digests
+}
+
+export function createQualityGateMatrixService(options: QualityGateMatrixOptions = {}): QualityGateMatrixService {
+  const repoRoot = options.repoRoot ?? DEFAULT_REPO_ROOT
+  const specModulesDir = options.specModulesDir ?? 'docs/spec/modules'
+  const testLocksDir = options.testLocksDir ?? '.eng/test-locks'
+  const moduleMap = options.moduleAcceptanceMap ?? MODULE_ACCEPTANCE_MAP
+  const pyramidLayers = options.pyramidLayers ?? PYRAMID_LAYER_DEFINITIONS
   let suiteRuns = 0
   let lastPassedLayers = 0
 
   return {
     auditNineLayerTestPyramid() {
-      const layers: PyramidLayerAuditItem[] = PYRAMID_LAYER_DEFINITIONS.map((def) => {
-        const present = def.sampleFiles.length > 0 && def.sampleFiles.every((rel) => existsSync(resolve(REPO_ROOT, rel)))
-        return {
-          layer: def.layer,
-          triggerStage: def.triggerStage,
-          sampleFiles: def.sampleFiles,
-          present,
-        }
-      })
+      const layers: PyramidLayerAuditItem[] = pyramidLayers.map((def) => ({
+        layer: def.layer,
+        triggerStage: def.triggerStage,
+        sampleFiles: def.sampleFiles,
+        present: def.sampleFiles.length > 0 && def.sampleFiles.every((rel) => validateSampleFile(repoRoot, rel)),
+      }))
 
       return {
-        allNineLayersPresent: layers.length === J3_PYRAMID_LAYERS.length && layers.every((l) => l.present),
+        allNineLayersPresent: layers.length === J3_PYRAMID_LAYERS.length && J3_PYRAMID_LAYERS.every((id) => layers.some((l) => l.layer === id && l.present)),
         layers,
       }
     },
 
     auditSixtyModulesAcceptanceCoverage() {
-      const modulesDir = resolve(REPO_ROOT, 'docs/spec/modules')
-      const specFiles = readdirSync(modulesDir)
+      const modulesDirAbs = resolve(repoRoot, specModulesDir)
+      const specFiles = readdirSync(modulesDirAbs)
         .filter((f) => f.endsWith('.md'))
         .sort()
-      const lockedSet = collectLockedTestPaths()
+      const lockedDigests = collectLockedDigests(resolve(repoRoot, testLocksDir))
+
+      // 摘要与当前内容一致才算锁定；返回文件内容
+      const lockedContent = (rel: string): string | null => {
+        const buf = readFileOrNull(resolve(repoRoot, rel))
+        if (!buf) return null
+        const digests = lockedDigests.get(rel.trim())
+        if (!digests?.has(createHash('sha256').update(buf).digest('hex'))) return null
+        return buf.toString('utf8')
+      }
+      let lockedTestFileCount = 0
+      for (const rel of lockedDigests.keys()) {
+        if (lockedContent(rel) !== null) lockedTestFileCount += 1
+      }
 
       const modules: ModuleAcceptanceCoverageItem[] = specFiles.map((specFile) => {
         const codeMatch = /^([A-Z]\d+)-/.exec(specFile)
         const moduleCode = codeMatch?.[1] ?? specFile
-        const mappedTests = MODULE_ACCEPTANCE_MAP[moduleCode] ?? []
-        const allExist = mappedTests.length > 0 && mappedTests.every((rel) => existsSync(resolve(REPO_ROOT, rel)))
-        const hasLocked = mappedTests.some((rel) => lockedSet.has(rel))
-        return {
-          moduleCode,
-          specFile: `docs/spec/modules/${specFile}`,
-          testFiles: mappedTests,
-          covered: allExist && hasLocked,
+        const mappedTests = moduleMap[moduleCode] ?? []
+        const base = { moduleCode, specFile: `${specModulesDir}/${specFile}`, testFiles: mappedTests }
+        const fail = (uncoveredReason: string): ModuleAcceptanceCoverageItem => ({ ...base, covered: false, uncoveredReason })
+
+        if (mappedTests.length === 0) return fail('验收测试映射未登记')
+        const texts: string[] = []
+        const problems: string[] = []
+        for (const rel of mappedTests) {
+          const buf = readFileOrNull(resolve(repoRoot, rel))
+          if (!buf) problems.push(`文件不存在 ${rel}`)
+          else if (buf.toString('utf8').trim().length === 0) problems.push(`文件为空 ${rel}`)
+          else {
+            const content = lockedContent(rel)
+            if (content === null) problems.push(`未锁定或摘要不符 ${rel}`)
+            else texts.push(content)
+          }
         }
+        if (texts.length === 0) return fail(`没有存在、非空且已锁定的验收测试：${problems.join('；')}`)
+
+        const spec = readFileSync(resolve(modulesDirAbs, specFile), 'utf8')
+        const items = parseAcceptanceItems(extractSection(spec, '验收'))
+        const featureCodes = parseFeatureCodes(extractSection(spec, '本轮要做的功能点'))
+        const corpus = texts.join('\n')
+        const missingAc = items.map((_, i) => `${moduleCode}-AC${i + 1}`).filter((ref) => !mentions(corpus, ref))
+        const missingFeatures = featureCodes.filter((c) => !mentions(corpus, c))
+        const viaAcceptance = items.length > 0 && missingAc.length === 0
+        const viaFeatures = featureCodes.length > 0 && missingFeatures.length === 0
+        if (viaAcceptance || viaFeatures) return { ...base, covered: true }
+        const parts: string[] = []
+        if (items.length > 0) parts.push(`验收条目 ${items.length} 条中未引用 ${missingAc.join('、')}`)
+        else parts.push('规格无可解析的验收条目')
+        if (featureCodes.length > 0) parts.push(`功能点 ${featureCodes.length} 个中未引用 ${missingFeatures.length} 个`)
+        else parts.push('规格无功能点表')
+        return fail(`测试对规格引用不全：${parts.join('；')}`)
       })
 
       const uncoveredModuleCodes = modules.filter((m) => !m.covered).map((m) => m.moduleCode)
@@ -446,15 +699,16 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
         totalModules: modules.length,
         coveredModules: modules.length - uncoveredModuleCodes.length,
         uncoveredModuleCodes,
-        lockedTestFileCount: lockedSet.size,
+        lockedTestFileCount,
         modules,
       }
     },
 
-    async verifyCrossTenantAcrossDbAndNineOssSystems({ db, staffId }) {
+    async verifyCrossTenantAcrossDbAndNineOssSystems({ db, staffId, engine = 'pglite' }) {
       const suffix = randomUUID().slice(0, 8)
       const tenantA = randomUUID()
       const tenantB = randomUUID()
+      const tenantC = randomUUID()
       const userA = randomUUID()
       const userB = randomUUID()
       const reqProvA = randomUUID()
@@ -466,8 +720,9 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
           `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version)
            VALUES
              ($1, $2, 'J3 Isolation A Co', '门禁甲', 'MY', 'lighting', '1.0'),
-             ($3, $4, 'J3 Isolation B Co', '门禁乙', 'SG', 'lighting', '1.0')`,
-          [tenantA, `j3-iso-a-${suffix}`, tenantB, `j3-iso-b-${suffix}`],
+             ($3, $4, 'J3 Isolation B Co', '门禁乙', 'SG', 'lighting', '1.0'),
+             ($5, $6, 'J3 Isolation C Co', '门禁丙', 'MY', 'lighting', '1.0')`,
+          [tenantA, `j3-iso-a-${suffix}`, tenantB, `j3-iso-b-${suffix}`, tenantC, `j3-iso-c-${suffix}`],
         )
         await tx.query(
           `INSERT INTO user_account (id, email, display_name, email_verified_at)
@@ -493,13 +748,14 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
         const r = await tx.query<{ tenant_id: string }>('SELECT tenant_id FROM brand')
         return r.rows
       })
+      // 越租户 INSERT：目标租户丙没有 brand 行，不会有主键冲突；只有 WITH CHECK 拒绝才算拦截
       let crossInsertBlocked = false
       try {
         await db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, async (tx) => {
-          await tx.query(`INSERT INTO brand (tenant_id, tone) VALUES ($1, 'FRIENDLY')`, [tenantB])
+          await tx.query(`INSERT INTO brand (tenant_id, tone) VALUES ($1, 'FRIENDLY')`, [tenantC])
         })
-      } catch {
-        crossInsertBlocked = true
+      } catch (err) {
+        crossInsertBlocked = isBlockedByDb(err)
       }
       const crossUpdateCount = await db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, async (tx) => {
         const u = await tx.query(`UPDATE brand SET tone = 'TECHNICAL' WHERE tenant_id = $1`, [tenantB])
@@ -510,8 +766,8 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
         await db.asTenant({ tenantId: tenantA, userId: userA, actor: 'MEMBER' }, async (tx) => {
           await tx.query('SELECT count(*)::int FROM ext_tenant_map')
         })
-      } catch {
-        tenantBlockedOnJ5Table = true
+      } catch (err) {
+        tenantBlockedOnJ5Table = isBlockedByDb(err)
       }
 
       const postgresRlsVerified =
@@ -566,6 +822,22 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
         if (await adapter.hasAnyTenantData(tenantB)) survivingTenantActiveCount += 1
       }
 
+      const ossImplKinds: Record<string, OssImplKind> = {}
+      const kindOf = (impl: string): OssImplKind => (impl === 'builtin' || impl === 'sandbox' ? impl : 'live')
+      for (const [system, adapter] of Object.entries({
+        chatwoot: suite.inbox,
+        hyperswitch: suite.payment,
+        lago: suite.billing,
+        langfuse: suite.observability,
+        litellm: suite.modelGateway,
+        logto: suite.auth,
+        novu: suite.notification,
+        'trigger-dev': suite.workflow,
+        umami: suite.analytics,
+      })) {
+        ossImplKinds[system] = kindOf(String((adapter as { impl?: string }).impl ?? 'builtin'))
+      }
+
       const mapAfterB = await gov.listTenantMappings({ staffId, reason: 'J3 核对删除甲后租户乙映射完好' }, tenantB)
       const verifiedOssSystems = mapAfterB.filter((m) => m.status === 'ACTIVE').map((m) => m.system)
 
@@ -584,6 +856,8 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
            VALUES ('STAFF', 'j3.gate.cross_tenant_verified', 'quality_gate', $1::jsonb)`,
           [
             JSON.stringify({
+              engine,
+              ossImplKinds,
               postgresRlsVerified,
               nineOssSystemsIsolated,
               verifiedSystemCount: verifiedOssSystems.length,
@@ -593,6 +867,8 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
       })
 
       return {
+        engine,
+        ossImplKinds,
         postgresRlsVerified,
         nineOssSystemsIsolated,
         verifiedOssSystems,
@@ -601,7 +877,8 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
       }
     },
 
-    verifyVisualBlockThemeMatrix() {
+    verifyVisualBlockThemeMatrix(opts) {
+      const baseline = opts?.baseline ?? loadVisualBaseline()
       const renderer = createStaticSiteRenderer()
       const themes = renderer.builtinThemes
       const variants = ['hero', 'factory_stats', 'inquiry_form'] as const
@@ -656,10 +933,21 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
       }
 
       const combinationsVerified = Object.keys(snapshotDigests).length
-      const passed = themes.length >= 6 && variants.length >= 3 && combinationsVerified >= 18 && deterministicMatch && allNonEmpty
+      const driftedKeys = this.detectVisualSnapshotDrift(baseline, snapshotDigests).changedKeys
+      const baselineMatched = driftedKeys.length === 0
+      const passed =
+        themes.length >= 6 &&
+        variants.length >= 3 &&
+        combinationsVerified >= 18 &&
+        deterministicMatch &&
+        allNonEmpty &&
+        baselineMatched
 
       return {
         passed,
+        baselineMatched,
+        driftedKeys,
+        baselineKind: 'markup-css-sha256' as const,
         themeCount: themes.length,
         blockCount: variants.length,
         combinationsVerified,
@@ -685,6 +973,8 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
     async verifyModelEvalAndAttackGates() {
       // 1. H3 黄金评测集与 holdout 隔离校验
       const evalReg = createPromptEvalRegistry()
+      const evalCases = options.modelEval?.cases ?? DEFAULT_MODEL_EVAL_CASES
+      const predict = options.modelEval?.predict ?? defaultPredict
       evalReg.registerPrompt({
         promptId: 'j3.eval.inquiry',
         taskKey: 'inquiry.classify',
@@ -692,14 +982,14 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
         requiredVariables: ['message'],
         variants: [{ targetModelKey: 'default', systemTemplate: 'Classify B2B inquiry.', userTemplate: '{{message}}' }],
       })
-      for (let i = 1; i <= 4; i += 1) {
+      for (const c of evalCases) {
         evalReg.addEvalCase({
-          caseId: `j3-gold-${i}`,
+          caseId: c.caseId,
           taskKey: 'inquiry.classify',
           split: 'holdout',
           hasWrittenMerchantConsent: true,
-          input: { message: `Need FOB quote for ${i * 100} LED highbay fixtures` },
-          expected: { intent: 'QUOTE_REQUEST' },
+          input: c.input,
+          expected: c.expected,
         })
       }
 
@@ -719,9 +1009,17 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
         split: 'holdout',
         callerRole: 'ci_release_gate',
         minPassRate: 0.95,
-        scorer: () => ({ passed: true, metrics: { inquiry_classification_accuracy: 1 } }),
+        scorer: (item) => {
+          let passed = false
+          try {
+            passed = isDeepEqualJson(predict(item.input as Record<string, unknown>), item.expected)
+          } catch {
+            passed = false
+          }
+          return { passed, metrics: { inquiry_classification_accuracy: passed ? 1 : 0 } }
+        },
       })
-      const modelEvalPassed = holdoutProtected && evalSummary.meetsReleaseThreshold && evalSummary.totalCases === 4
+      const modelEvalPassed = holdoutProtected && evalSummary.meetsReleaseThreshold && evalSummary.totalCases === evalCases.length && evalCases.length > 0
 
       // 2. 提示注入语料全量包裹隔离
       const allPrompts = [
@@ -828,10 +1126,10 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
       }
     },
 
-    async runFullJ3QualityGateSuite({ db, staffId }) {
+    async runFullJ3QualityGateSuite({ db, staffId, engine = 'pglite' }) {
       const pyramid = this.auditNineLayerTestPyramid()
       const coverage = this.auditSixtyModulesAcceptanceCoverage()
-      const crossTenant = await this.verifyCrossTenantAcrossDbAndNineOssSystems({ db, staffId })
+      const crossTenant = await this.verifyCrossTenantAcrossDbAndNineOssSystems({ db, staffId, engine })
       const visual = this.verifyVisualBlockThemeMatrix()
       const evalAndAttack = await this.verifyModelEvalAndAttackGates()
       const perf = await this.verifyPerformanceBudgets()
@@ -856,21 +1154,34 @@ export function createQualityGateMatrixService(): QualityGateMatrixService {
       suiteRuns += 1
       lastPassedLayers = pyramid.layers.filter((l) => l.present).length
 
+      const engineLabel = engine === 'real' ? 'PostgreSQL 真库' : engine === 'bridge' ? 'PostgreSQL 桥接' : 'PGlite 进程内引擎'
+      const implCounts: Record<string, number> = {}
+      for (const k of Object.values(crossTenant.ossImplKinds)) implCounts[k] = (implCounts[k] ?? 0) + 1
+      const implSummary = Object.entries(implCounts)
+        .map(([k, n]) => `${n} ${k}`)
+        .join(' + ')
+      const notes = [
+        '',
+        `说明：隔离测试运行在 ${engineLabel}${engine === 'pglite' ? '，未在真库验证' : ''}；九个系统均为进程内实现（${implSummary}），未连接外部开源系统实例。`,
+        coverage.uncoveredModuleCodes.length > 0 ? `未覆盖模块：${coverage.uncoveredModuleCodes.join('、')}（原因见各模块 uncoveredReason）。` : '',
+      ].filter((x) => x !== '')
       const markdownReport = [
         '# J3 九层测试金字塔与全平台质量门禁核验报告',
         '',
         '| 维度 | 结果 | 核心指标 |',
         '| --- | --- | --- |',
         `| 九层测试金字塔 | ${pyramid.allNineLayersPresent ? '通过' : '失败'} | ${lastPassedLayers}/9 层样板齐全 |`,
-        `| 60 模块验收覆盖 | ${sixtyModulesCovered ? '通过' : '失败'} | ${coverage.coveredModules}/${coverage.totalModules} 模块已关联锁定测试 |`,
-        `| 跨库与九系统隔离 | ${crossTenantDbAndNineOssOk ? '通过' : '失败'} | PG FORCE RLS + ${crossTenant.verifiedOssSystems.length}/9 系统隔离 |`,
-        `| 区块 × 主题视觉回归 | ${visual.passed ? '通过' : '失败'} | ${visual.combinationsVerified} 组合确定性指纹一致 |`,
+        `| 60 模块验收覆盖 | ${sixtyModulesCovered ? '通过' : '失败'} | ${coverage.coveredModules}/${coverage.totalModules} 模块的锁定测试引用了规格功能点或验收条目 |`,
+        `| 数据库行级安全与九个系统进程内适配器隔离 | ${crossTenantDbAndNineOssOk ? '通过' : '失败'} | ${engineLabel} FORCE RLS + ${crossTenant.verifiedOssSystems.length}/9 个进程内适配器（${implSummary}）隔离 |`,
+        `| 区块 × 主题视觉回归 | ${visual.passed ? '通过' : '失败'} | ${visual.combinationsVerified} 组合与入库基线（HTML+CSS 摘要，非像素截图）${visual.baselineMatched ? '一致' : `不一致：${visual.driftedKeys.join('、')}`} |`,
         `| 模型评估与攻击拦截 | ${evalAndAttack.passed ? '通过' : '失败'} | ${evalAndAttack.promptInjectionIsolatedCount} 例注入隔离 |`,
         `| 性能预算 | ${perf.withinBudget ? '通过' : '失败'} | HTML ${perf.sampleHtmlBytes} B，耗时 ${perf.criticalOpsElapsedMs} ms |`,
         `| 七条主链路与九项检查 | ${sevenMainChainsPassed === 7 && nineLaunchChecksGreen === 9 ? '通过' : '失败'} | 主链路 ${sevenMainChainsPassed}/7，上线检查 ${nineLaunchChecksGreen}/9 |`,
+        ...notes,
       ].join('\n')
 
       return {
+        engine,
         allGreen,
         pyramidAllPresent: pyramid.allNineLayersPresent,
         sixtyModulesCovered,

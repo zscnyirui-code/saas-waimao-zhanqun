@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "kind": "markup-css-sha256",
+  "digests": {
+    "appliance-minimal::factory_stats": "aaa80de5cf80f95b784a84bea25ffd5051ec99d46cc8d2ff9f889a52c5f88f6a",
+    "appliance-minimal::hero": "1edd01d9f30c8958225e47a0fba0e8458aef8c8eb2c4c2a5ea9a6387ea84c64b",
+    "appliance-minimal::inquiry_form": "4cf776c1b16aa88ae7a3c55f93fa0149544069e500b6b9877fb0e170d02715d2",
+    "appliance-precision::factory_stats": "2e9bc2e8ad599de43295d812b4494e76a6d90f87bb4adf6b95cb09a1ac0eafda",
+    "appliance-precision::hero": "e2d5236ca3f785ea3dfe6e7465291387d3723c5aea49184c3585f746d63ddfb1",
+    "appliance-precision::inquiry_form": "f724de8c743738f7e3920542ca6eb6697b81adb8152d6fd227ba60ee9b2fa9d8",
+    "appliance-warmhome::factory_stats": "94ca976241ab52f47ad203a0a6ad372fd92280fb2d4ded006bf7227a948942b1",
+    "appliance-warmhome::hero": "01d748e09068ef862f623c9305331deb10600240e427770660c798c2a2b9be73",
+    "appliance-warmhome::inquiry_form": "f3f84c9948b527759db9bf560238f739c76c357cb19c121d98d4ae593b5694eb",
+    "lighting-architectural::factory_stats": "d221a65f0bdb37aafae3ed26d4ebc2e11717ddd12b3e5a87c14f5405c8c2ea92",
+    "lighting-architectural::hero": "4c4d557cf17bf2816e13c18b6359434248645b9d0957e883af9a776a5474023f",
+    "lighting-architectural::inquiry_form": "0b3d7479040ff67cbe733e58a9d613f05eba192748b3f4cb994978f69229c849",
+    "lighting-industrial::factory_stats": "6e901cceb3d97adff6a5b1451ae21baa372d2e079acc40761559defefa4b85fb",
+    "lighting-industrial::hero": "89c12966b097da3fdcf329f20135099fecf6e0a72de86cd7a38d73518d0b526c",
+    "lighting-industrial::inquiry_form": "3d9b9db3a5249cb16c64bd69692ae6acce3f005d59d6bba8281d696188e0dd97",
+    "lighting-studio::factory_stats": "9d289113286f2e9380bf0a34f0ec3f1d0649e2641cd1259ae5cd2f020507bcdc",
+    "lighting-studio::hero": "d81a10cd53c51d7a1bdaf3cf8c2b6507bf1d2cb54825957d5838bfcd7d9db035",
+    "lighting-studio::inquiry_form": "525cddf06f69cd01914ad71d3e51e07f34d3daaf6a7e3f3020c886ab64261c78"
+  }
+}

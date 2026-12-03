@@ -68,7 +68,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000250（2026-12-03T02:08:51.693Z）FIX-M-J5 通过：M-J5 租户编排按租户与动作核对、删除复核、逐步提交、墓碑与租约（PGlite，未在真库验证）
+- 最近检查点：CP-000252（2026-12-03T02:25:28.224Z）FIX-M-J4、FU-M-J4-BOOT 通过：金丝雀终态与非法指标回滚、迁移词法判定、启动守卫接入 local-server 与后台/官网/运营台；登记 XR-FIX-M-J4、XR-FU-M-J4-BOOT
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -107,8 +107,8 @@
 | XR-FRZ-09 | P0 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） |  |
 | ENG-16 | P1 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库 | 所有者配好 DEPLOY_SSH_KEY 并运行 deploy-init 后，合并到 main 触发 deploy 流程全绿，服务器上 /api/health 返回 ok:true，经 nginx 带密码能打开后台 |
 | FIX-M-I6 | P1 | 修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试） |  |
-| FIX-M-J3 | P1 | 修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试） |  |
 | FIX-M-J5-B | P1 | 补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试） |  |
+| XR-FIX-M-J3 | P1 | 交叉评审 FIX-M-J3 覆盖对账、模型评估与注入层、视觉回归入库基线（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 M-J3-cross-review.md 中级发现的修复；范围 packages/launch-readiness/src/quality-gate-matrix.ts、visual-baseline/、scripts/、locks-fix-m-j3-*、locks-m-j3-tests；collab.mjs verify-review 通过 |
 | XR-FIX-M-J4 | P1 | 交叉评审 FIX-M-J4 金丝雀终态、SQL 词法检测、启动守卫（实现 claude → 评审须为 codex 或 gemini） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 M-J4-cross-review.md 中级发现的修复；范围 packages/migration-auditor/src/env-and-release.ts、packages/local-server/src/cluster.ts、locks-fix-m-j4-*；collab.mjs verify-review 通过 |
 
 ### 恢复指令
