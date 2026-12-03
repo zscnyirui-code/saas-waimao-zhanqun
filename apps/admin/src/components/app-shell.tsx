@@ -4,7 +4,10 @@ import type { ReactNode } from 'react'
 import { signOut } from '@/app/login/actions'
 import { Icon } from './icons'
 import { LanguageSwitcher } from './language-switcher'
-import { DESKTOP_NAV, MOBILE_NAV } from './nav'
+import { DesktopNavList } from './desktop-nav'
+import { MoreSheet } from './more-sheet'
+import { DESKTOP_NAV, isCurrentPath, MOBILE_NAV } from './nav'
+import { Button } from '@/components/ui/button'
 import { isLocalProfile } from '@/server/profile'
 import { NavIcon } from './nav-icons'
 
@@ -13,7 +16,7 @@ export async function AppShell({ current, title, children }: { current: string; 
   const t = await getTranslations()
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
   const sandbox = isLocalProfile()
-  const isCurrent = (href: string): boolean => (href === '/' ? current === '/' : current === href || current.startsWith(`${href}/`))
+  const isCurrent = (href: string): boolean => isCurrentPath(current, href)
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -30,35 +33,7 @@ export async function AppShell({ current, title, children }: { current: string; 
           <span className="text-sm font-semibold text-white">{t('common.appName')}</span>
         </div>
         <nav aria-label={t('nav.primary')} className="px-2 pb-6">
-          <ul className="space-y-0.5">
-            {DESKTOP_NAV.map((item) => (
-              <li key={item.key}>
-                <Link
-                  href={item.href}
-                  aria-current={isCurrent(item.href) && !item.children?.some((c) => isCurrent(c.href)) ? 'page' : undefined}
-                  className="ui-interactive flex items-center gap-2.5 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-sm text-sidebar-ink hover:bg-white/6 hover:text-white aria-[current=page]:bg-brand aria-[current=page]:font-medium aria-[current=page]:text-on-brand"
-                >
-                  {item.icon ? <NavIcon name={item.icon} className="shrink-0" /> : null}
-                  {t(`nav.${item.key}`)}
-                </Link>
-                {item.children && isCurrent(item.href) ? (
-                  <ul className="mt-0.5 space-y-0.5 pl-7">
-                    {item.children.map((child) => (
-                      <li key={child.key}>
-                        <Link
-                          href={child.href}
-                          aria-current={isCurrent(child.href) ? 'page' : undefined}
-                          className="ui-interactive flex items-center rounded-[var(--radius-control)] border border-transparent px-3 py-1.5 text-sm text-sidebar-ink/80 hover:bg-white/6 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-medium aria-[current=page]:text-white"
-                        >
-                          {t(`nav.${child.key}`)}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <DesktopNavList items={DESKTOP_NAV} current={current} />
         </nav>
       </aside>
 
@@ -79,13 +54,10 @@ export async function AppShell({ current, title, children }: { current: string; 
             ) : null}
             <LanguageSwitcher />
             <form action={signOut}>
-              <button
-                type="submit"
-                className="ui-interactive inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
-              >
+              <Button type="submit" variant="outline" size="sm">
                 <Icon name="logOut" size={14} />
                 <span className="sr-only md:not-sr-only">{t('auth.signOut')}</span>
-              </button>
+              </Button>
             </form>
           </div>
         </header>
@@ -98,14 +70,18 @@ export async function AppShell({ current, title, children }: { current: string; 
           <ul className="grid grid-cols-5">
             {MOBILE_NAV.map((item) => (
               <li key={item.key}>
-                <Link
-                  href={item.href}
-                  aria-current={isCurrent(item.href) ? 'page' : undefined}
-                  className="flex min-h-11 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 py-2 text-center text-xs text-ink-muted aria-[current=page]:border-brand aria-[current=page]:font-medium aria-[current=page]:text-brand"
-                >
-                  {item.icon ? <NavIcon name={item.icon} className="size-5" /> : null}
-                  {t(`nav.${item.key}`)}
-                </Link>
+                {item.key === 'more' ? (
+                  <MoreSheet items={DESKTOP_NAV} current={current} />
+                ) : (
+                  <Link
+                    href={item.href}
+                    aria-current={isCurrent(item.href) ? 'page' : undefined}
+                    className="flex min-h-11 flex-col items-center justify-center gap-1 border-t-2 border-transparent px-1 py-2 text-center text-xs text-ink-muted aria-[current=page]:border-brand aria-[current=page]:font-medium aria-[current=page]:text-brand"
+                  >
+                    {item.icon ? <NavIcon name={item.icon} className="size-5" /> : null}
+                    {t(`nav.${item.key}`)}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

@@ -1,0 +1,18 @@
+
+ RUN  v5.1.0 /workspace/wt-p/apps/admin
+
+
+ Test Files  10 passed (10)
+      Tests  192 passed (192)
+   Start at  12:41:25
+   Duration  5.81s (tests 94%, import 5%, transform 1%, worker 1%)
+
+    Isolate  10 workers spawned · ~137ms startup each (spawn + environment, per file)
+             at least ~320ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}

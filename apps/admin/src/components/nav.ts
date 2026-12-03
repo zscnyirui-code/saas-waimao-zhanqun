@@ -74,3 +74,8 @@ export const MOBILE_NAV: NavItem[] = [
   { key: 'marketing', icon: 'marketing', href: '/marketing' },
   { key: 'more', icon: 'more', href: '/more' },
 ]
+
+/** 当前路径是否落在某个导航入口下（首页只精确匹配） */
+export function isCurrentPath(current: string, href: string): boolean {
+  return href === '/' ? current === '/' : current === href || current.startsWith(`${href}/`)
+}
