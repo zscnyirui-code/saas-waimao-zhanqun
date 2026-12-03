@@ -3788,13 +3788,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000288": {
+      "commit_requested": true,
+      "id": "CP-000288",
+      "note": "ADM-QUOTE passed（预审修复、回归测试、证据 TR-000224）；ADM-PROD 实现与页面完成，64 条锁定测试通过，待安全预审",
+      "saved_at": "2026-12-03T19:58:21.349Z",
+      "seq": 3846,
+      "sha256": "ca8bb5de9dbd8dc756af93388a099d9a178a934b06aa689a2e3bf10a22ff983d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 287,
-    "TR": 223
+    "CP": 288,
+    "TR": 224
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -4020,15 +4032,19 @@
         "viewport": "desktop-1440"
       },
       "11:1849": {
+        "code": "apps/admin/src/app/quotes/[id]/page.tsx",
+        "code_task": "ADM-QUOTE",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-quote/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "11:1849",
         "name": "D23 报价单编辑",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.663Z",
+        "updated_at": "2026-12-03T19:58:03.003Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=11-1849",
         "viewport": "desktop-1440"
       },
@@ -4922,15 +4938,19 @@
         "viewport": "mobile-390"
       },
       "26:1777": {
+        "code": "apps/admin/src/app/products/[id]/page.tsx",
+        "code_task": "ADM-PROD",
+        "compared_at": "2026-12-03",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-prod/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "26:1777",
         "name": "D24 产品编辑",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T19:58:03.245Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=26-1777",
         "viewport": "desktop-1440"
       },
@@ -6449,15 +6469,19 @@
         "viewport": "desktop-1440"
       },
       "6:578": {
+        "code": "apps/admin/src/app/quotes/page.tsx",
+        "code_task": "ADM-QUOTE",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-quote/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "6:578",
         "name": "D04 报价与收款",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:58:59.422Z",
+        "updated_at": "2026-12-03T19:58:02.882Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-578",
         "viewport": "desktop-1440"
       },
@@ -6540,15 +6564,19 @@
         "viewport": "desktop-1440"
       },
       "8:727": {
+        "code": "apps/admin/src/app/products/page.tsx",
+        "code_task": "ADM-PROD",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-prod/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:727",
         "name": "D09 产品",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.080Z",
+        "updated_at": "2026-12-03T19:58:03.124Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-727",
         "viewport": "desktop-1440"
       },
@@ -6653,7 +6681,7 @@
       }
     }
   },
-  "head": "4b6ac05b830a228bd931ad7e6a733b705337b910bdcef940eae5e8c98b8b9eb4",
+  "head": "bd954b041178852dbeb2087557e234a51210fb18b4d1a8303945dae4c507b5ef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21471,7 +21499,7 @@
     }
   },
   "schema": 1,
-  "seq": 3833,
+  "seq": 3846,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 0,
@@ -21592,7 +21620,8 @@
       "updated_at": "2026-12-03T18:54:46.637Z"
     },
     "ADM-PROD": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.419Z",
       "deps": [
         "FRZ-09"
@@ -21600,32 +21629,42 @@
       "evidence": [],
       "fps": [],
       "id": "ADM-PROD",
+      "in_progress_since": "2026-12-03T19:40:35.277Z",
       "kind": "feature",
       "module": "B4",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户后台：产品页面（列表、详情、新建编辑、规格与阶梯价）接真实库",
-      "updated_at": "2026-12-03T18:54:45.875Z"
+      "updated_at": "2026-12-03T19:40:35.277Z"
     },
     "ADM-QUOTE": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T18:54:35.285Z",
       "deps": [
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000224"
+      ],
       "fps": [],
       "id": "ADM-QUOTE",
       "in_progress_since": "2026-12-03T19:26:15.974Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "安全预审 C1/C3/C5/P2 已修（e96fb6b），回归测试 21 条锁定（123aaf0）；C2（quote_comment 买家策略未绑令牌，0610 迁移）、C4、P1、P3、P4 待另开任务；证据 TR-000224；仅 PGlite，未在真库验证",
+          "ts": "2026-12-03T19:57:47.176Z"
+        }
+      ],
+      "passed_at": "2026-12-03T19:57:38.869Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "商户后台：报价页面（列表、详情、新建与明细行、版本）接真实库",
-      "updated_at": "2026-12-03T19:26:15.974Z"
+      "updated_at": "2026-12-03T19:57:47.176Z"
     },
     "ADM-SET": {
       "attempts": 0,
@@ -22871,6 +22910,21 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "FIX-E1-COMMENT-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:58:21.164Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-E1-COMMENT-RLS",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "quote_comment 买家读写策略绑定报价令牌（ADM-QUOTE 安全预审 C2，改迁移并补跨报价测试）",
+      "updated_at": "2026-12-03T19:58:21.164Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -27718,6 +27772,23 @@
       "title": "交叉评审 ADM-INQ（实现分支 claude/project-thread-ipls24）",
       "updated_at": "2026-12-03T19:39:56.053Z"
     },
+    "XR-ADM-QUOTE": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:57:47.057Z",
+      "deps": [
+        "ADM-QUOTE"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-QUOTE",
+      "kind": "review",
+      "module": "E1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-QUOTE（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T19:57:47.057Z"
+    },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
       "attempts": 1,
@@ -32171,6 +32242,22 @@
       "started_at": "2026-12-03T19:39:21.106Z",
       "suite": "adm-crm",
       "task": "ADM-CRM",
+      "worktree": "."
+    },
+    "TR-000224": {
+      "cmd": "pnpm -s exec vitest run tests/adm-quote-quotes.test.ts tests/adm-quote-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 7055,
+      "exit_code": 0,
+      "git_head": "8c8e828a90b6391491bfb7aa7900b79551c1d156",
+      "id": "TR-000224",
+      "log": "evidence/TR-000224.log",
+      "recorded_at": "2026-12-03T19:57:38.497Z",
+      "result": "pass",
+      "started_at": "2026-12-03T19:57:31.397Z",
+      "suite": "adm-quote",
+      "task": "ADM-QUOTE",
       "worktree": "."
     }
   }

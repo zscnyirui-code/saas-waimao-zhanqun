@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ADM-QUOTE 商户后台报价页面接真实库</h3>
+      <p><strong>为什么：</strong>后台业务页面第三块：询盘之后要能出报价单、形式发票和样品单，批准发送、出新版本、换买家链接，接受后转订单。</p>
+      <p><strong>做了什么：</strong><code>/quotes</code> 列表（Figma D04：统计卡、类型标签、状态筛选、表格与手机卡片、新建）与 <code>/quotes/[id]</code> 编辑页（D23：基本信息、明细行、发送前检查、税费提示、收款账户、版本历史、订单）。仓库 <code>apps/admin/src/server/quotes.ts</code> 走 <code>asTenant</code>，发送要 <code>quote.send</code> 且由本人批准，令牌只存哈希。安全预审修了改币种不换算单价、单价信任表单币种、只看自己时历史露出别人的版本、形式发票可挂币种不同的收款账户。</p>
+      <p><strong>证据：</strong>TR-000224（非实现方锁定测试 71 条加预审回归 21 条）；截图与 Figma 对照在 <code>docs/engineering/evidence/adm-quote/</code>。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库或云服务器验证；<code>quote_comment</code> 买家策略未绑令牌（迁移 0610，存量问题）等待另开任务；待 XR-ADM-QUOTE。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：ADM-CRM 商户后台客户页面接真实库</h3>
       <p><strong>为什么：</strong>后台业务页面第二块：每条询盘自动建的联系人要按公司归档，商机、跟进任务和往来记录要在客户详情里看得见、改得了。</p>
       <p><strong>做了什么：</strong><code>/customers</code> 列表（Figma D03：分段、搜索、桌面表格、手机卡片、新增客户）与 <code>/customers/[id]</code> 详情（D25：统计卡、时间线与备注、联系人、公司信息、商机阶段与流失原因、任务）。仓库 <code>apps/admin/src/server/crm.ts</code> 走 <code>asTenant</code>，沿用询盘权限：只读角色隐藏联系方式，业务员开了“只看自己”只看相关公司。安全预审修了只读角色按邮箱搜索可猜出隐藏邮箱、只看自己时商机经联系人绕开公司可见性两处。</p>
