@@ -138,3 +138,27 @@ export async function endSession(token: string | undefined | null): Promise<void
   if (typeof token !== 'string' || token.length === 0) return
   state().sessions.delete(sha256Hex(token))
 }
+
+/**
+ * 敏感操作前的再次验证（D2-10 导出等）：给会话本人的邮箱发验证码。邮箱必须对应当前会话的用户，否则拒绝。
+ * 只核验，不建会话；验证码答错的计数与登录共用。
+ */
+export async function startStepUp(email: string, userId: string): Promise<{ challengeId: string; devCode?: string }> {
+  assertAvailable()
+  const normalized = normalizeEmail(email)
+  if (localUserIdFor(normalized) !== userId) throw new AppError('invalid_input', '邮箱与当前登录的账户不符')
+  return startEmailLogin(normalized)
+}
+
+export async function verifyStepUp(challengeId: string, code: string, userId: string): Promise<boolean> {
+  assertAvailable()
+  if (!challengeId || challengeId.length > 64 || !/^\d{6}$/.test(code.trim())) return false
+  const s = state()
+  const failed = s.failedAttempts.get(challengeId) ?? 0
+  if (failed >= MAX_CODE_ATTEMPTS) return false
+  s.failedAttempts.set(challengeId, failed + 1)
+  const verified = await s.adapter.verifyEmailOtp(challengeId, code.trim())
+  if (!verified.verified || !verified.email) return false
+  s.failedAttempts.delete(challengeId)
+  return localUserIdFor(normalizeEmail(verified.email)) === userId
+}
