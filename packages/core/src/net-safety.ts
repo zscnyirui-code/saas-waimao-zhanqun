@@ -147,7 +147,7 @@ function parseDeniedCidrs(cidrs: readonly string[] | undefined): readonly Parsed
     const bytes = m ? ipToBytes(m[1] ?? '') : null
     const prefix = m ? Number(m[2]) : Number.NaN
     if (!bytes || !Number.isInteger(prefix) || prefix < 0 || prefix > bytes.length * 8) {
-      throw new AppError('invalid_input', `拒绝网段配置不合法：${text}`)
+      throw new AppError('invalid_input', '拒绝网段配置不合法，请联系平台运营方')
     }
     return { bytes, prefix }
   })
@@ -163,11 +163,22 @@ function ipInCidr(ip: Uint8Array, cidr: ParsedCidr): boolean {
   return true
 }
 
+/** IPv6 里嵌入的 IPv4（IPv4 映射 ::ffff:0:0/96、NAT64 64:ff9b::/96、6to4 2002::/16）；没有返回 null */
+function embeddedIpv4(b: Uint8Array): Uint8Array | null {
+  if (b.length !== 16) return null
+  if (b.slice(0, 10).every((x) => x === 0) && b[10] === 0xff && b[11] === 0xff) return b.slice(12, 16)
+  if (b[0] === 0x00 && b[1] === 0x64 && b[2] === 0xff && b[3] === 0x9b && b.slice(4, 12).every((x) => x === 0)) return b.slice(12, 16)
+  if (b[0] === 0x20 && b[1] === 0x02) return b.slice(2, 6)
+  return null
+}
+
 function inDeniedCidrs(ip: string, cidrs: readonly ParsedCidr[]): boolean {
   if (cidrs.length === 0) return false
   const b = ipToBytes(ip)
   if (!b) return true
-  return cidrs.some((c) => ipInCidr(b, c))
+  // IPv4 网段也要拦 IPv6 写法里嵌入的同一 IPv4，防止用 ::ffff:a.b.c.d 等写法绕过
+  const v4 = embeddedIpv4(b)
+  return cidrs.some((c) => ipInCidr(b, c) || (v4 !== null && ipInCidr(v4, c)))
 }
 
 // ---------------------------------------------------------------- 主机名与网址

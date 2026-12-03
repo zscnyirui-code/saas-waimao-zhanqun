@@ -330,6 +330,15 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     | { readonly ok: true; readonly href: string; readonly pinnedIps: readonly string[] }
     | { readonly ok: false; readonly host: string; readonly reason: string }
 
+  /** 配置项须为正整数（且不超过 max），否则 fail-closed 报 invalid_input，不静默退化 */
+  function positiveIntOption(value: number | undefined, fallback: number, name: string, max = Number.MAX_SAFE_INTEGER): number {
+    if (value === undefined) return fallback
+    if (!Number.isInteger(value) || value < 1 || value > max) {
+      throw new AppError('invalid_input', `配置项 ${name} 须为 1 到 ${max} 之间的整数`)
+    }
+    return value
+  }
+
   function hostOf(endpointUrl: string): string {
     try {
       return normalizeHostname(new URL(endpointUrl).hostname)
@@ -381,7 +390,7 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     if (existing.some((h) => h.endpointUrl === endpointUrl || (key !== null && endpointKey(h.endpointUrl) === key))) {
       throw new AppError('conflict', '该 Webhook 地址已注册，请先移除旧注册')
     }
-    const maxHooks = deps.maxOutboundWebhooksPerTenant ?? 20
+    const maxHooks = positiveIntOption(deps.maxOutboundWebhooksPerTenant, 20, 'maxOutboundWebhooksPerTenant')
     if (existing.length >= maxHooks) {
       throw new AppError('rate_limited', `每个租户最多登记 ${maxHooks} 个出站 Webhook`)
     }
@@ -409,7 +418,10 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
 
     // 整体 deadline（含解析与发送）：到期 abort，未完成的不计投递，未开始的不再解析
     const deadline = new AbortController()
-    const deadlineTimer = setTimeout(() => deadline.abort(), deps.webhookDispatchDeadlineMs ?? 15_000)
+    const deadlineTimer = setTimeout(
+      () => deadline.abort(),
+      positiveIntOption(deps.webhookDispatchDeadlineMs, 15_000, 'webhookDispatchDeadlineMs', 2_147_483_647),
+    )
     let delivered = 0
     try {
       for (const hook of hooks) {
