@@ -3842,7 +3842,7 @@
     "B": 18,
     "BK": 7,
     "CP": 291,
-    "TR": 227
+    "TR": 228
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6729,7 +6729,7 @@
       }
     }
   },
-  "head": "71776b3fe37dfc881983ba4dd24832b65f96eec638d82bb3ad3f2387694e6717",
+  "head": "ba479c8c08af8dc855ee9650f727c49ded23f2e6bc12b1af6cab4af92c82560b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21547,29 +21547,30 @@
     }
   },
   "schema": 1,
-  "seq": 3877,
+  "seq": 3879,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
-      "claimed_by": "claude",
       "created_at": "2026-12-03T18:54:35.689Z",
       "deps": [
         "FRZ-09"
       ],
       "evidence": [
-        "TR-000227"
+        "TR-000227",
+        "TR-000228"
       ],
       "fps": [],
       "id": "ADM-ASSET",
       "in_progress_since": "2026-12-03T20:34:32.622Z",
       "kind": "feature",
-      "last_claimed_by": "claude-ipls24",
+      "last_claimed_by": "claude",
       "module": "B5",
       "notes": [],
+      "passed_at": "2026-12-03T20:34:46.778Z",
       "priority": "P1",
-      "status": "testing",
+      "status": "passed",
       "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
-      "updated_at": "2026-12-03T20:34:32.883Z"
+      "updated_at": "2026-12-03T20:34:46.778Z"
     },
     "ADM-CRM": {
       "attempts": 1,
@@ -23007,9 +23008,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
-      "updated_at": "2026-12-03T20:34:32.622Z"
+      "updated_at": "2026-12-03T20:34:46.778Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 0,
@@ -27850,9 +27851,9 @@
       "kind": "review",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "交叉评审 ADM-ASSET（实现分支 claude/project-thread-ipls24）",
-      "updated_at": "2026-12-03T20:34:32.622Z"
+      "updated_at": "2026-12-03T20:34:46.778Z"
     },
     "XR-ADM-CRM": {
       "attempts": 0,
@@ -32453,6 +32454,22 @@
       "recorded_at": "2026-12-03T20:33:51.379Z",
       "result": "pass",
       "started_at": "2026-12-03T20:33:46.135Z",
+      "suite": "adm-asset",
+      "task": "ADM-ASSET",
+      "worktree": "."
+    },
+    "TR-000228": {
+      "cmd": "pnpm -s exec vitest run tests/adm-asset-assets.test.ts tests/adm-asset-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 4947,
+      "exit_code": 0,
+      "git_head": "239d41fa5a8e89acaab58b6add64c017bc1a993a",
+      "id": "TR-000228",
+      "log": "evidence/TR-000228.log",
+      "recorded_at": "2026-12-03T20:34:46.648Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:34:41.655Z",
       "suite": "adm-asset",
       "task": "ADM-ASSET",
       "worktree": "."
