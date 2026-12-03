@@ -22,7 +22,7 @@ export function runBootGuard(input: {
   const isNode = input.runtime === undefined || input.runtime === 'nodejs'
   try {
     const problem = productionProfileProblem({ NODE_ENV: input.nodeEnv, APP_PROFILE: input.env.APP_PROFILE })
-    if (problem) throw new Error(`[www] ${problem}`)
+    if (problem) throw new Error(problem)
     if (isNode) assertAppBootEnvironment(input.env)
   } catch (err) {
     if (isNode) {

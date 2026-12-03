@@ -298,7 +298,8 @@ export function assertBootEnvironmentFromConfig(input: {
     throw e
   }
   const spec = matrix.environments.find((e) => e.key === input.envKey)
-  if (!spec) throw new AppError('precondition_failed', `未知环境标识: ${input.envKey}`)
+  // 不回显环境变量原值，避免日志带出配置内容
+  if (!spec) throw new AppError('precondition_failed', '未知环境标识（APP_PROFILE 不在环境矩阵内）')
   const mode = input.runtimeEnv.ADAPTER_MODE?.trim() || undefined
   if (mode !== undefined && mode !== 'live' && mode !== 'sandbox') {
     throw new AppError('precondition_failed', 'ADAPTER_MODE 只认 live 或 sandbox')
@@ -309,7 +310,8 @@ export function assertBootEnvironmentFromConfig(input: {
   return spec
 }
 
-const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
+// 惰性求值：模块顶层求值会在 Next 构建收集页面数据时抛错（FIX-M-J4-BOOT-B 预审 H1）
+const repoRoot = (): string => resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
 
 /** 创建 M-J4 四套环境拓扑、真库功能开关、数据库三步变更与金丝雀自动回滚治理服务 */
 export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }): EnvAndReleaseGovernanceService {
@@ -328,7 +330,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
 
   return {
     loadEnvironmentMatrix() {
-      const configPath = resolve(REPO_ROOT, 'infra/environments/environments.json')
+      const configPath = resolve(repoRoot(), 'infra/environments/environments.json')
       return JSON.parse(readFileSync(configPath, 'utf8')) as EnvironmentMatrixConfig
     },
 
