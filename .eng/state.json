@@ -3495,13 +3495,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000260": {
+      "commit_requested": true,
+      "id": "CP-000260",
+      "note": "XR-FIX-M-J5 交叉评审完成：CHANGES_REQUESTED（中2 低3），FIX-M-J5 退回，登记 FIX-M-J5-F",
+      "saved_at": "2026-12-03T08:34:01.360Z",
+      "seq": 3547,
+      "sha256": "769b52a92dbb0876f61bba2e775c390b340fa74dd5b20552485dcafead6b0bf1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 17,
     "BK": 7,
-    "CP": 259,
-    "TR": 189
+    "CP": 260,
+    "TR": 190
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6280,7 +6292,7 @@
       }
     }
   },
-  "head": "7cea7490f809618f4453b7fd08c694ea3328430286806b0f539094fef7e09a9e",
+  "head": "0ae5c344b1b749e905238ccca0d37dc3516cd052c4d35f24dba9bf44d233cb3c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21098,7 +21110,7 @@
     }
   },
   "schema": 1,
-  "seq": 3539,
+  "seq": 3547,
   "tasks": {
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22416,7 +22428,7 @@
       "updated_at": "2026-12-03T07:02:53.572Z"
     },
     "FIX-M-J5": {
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T00:53:07.160Z",
       "deps": [
         "XR-M-J5"
@@ -22426,9 +22438,9 @@
       ],
       "fps": [],
       "id": "FIX-M-J5",
-      "in_progress_since": "2026-12-03T01:23:52.166Z",
+      "in_progress_since": "2026-12-03T08:34:00.592Z",
       "kind": "fix",
-      "last_claimed_by": "residential-agent",
+      "last_claimed_by": "claude",
       "notes": [
         {
           "actor": "claude",
@@ -22441,11 +22453,11 @@
           "ts": "2026-12-03T02:08:51.530Z"
         }
       ],
-      "passed_at": "2026-12-03T02:08:32.774Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "等 FIX-M-J5-F（及 FIX-M-J5-B/C）",
       "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T02:08:51.530Z"
+      "updated_at": "2026-12-03T08:34:00.734Z"
     },
     "FIX-M-J5-B": {
       "attempts": 0,
@@ -22459,9 +22471,9 @@
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "pending",
       "title": "补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T02:08:32.774Z"
+      "updated_at": "2026-12-03T08:34:00.592Z"
     },
     "FIX-M-J5-C": {
       "attempts": 0,
@@ -22491,9 +22503,26 @@
         }
       ],
       "priority": "P2",
-      "status": "ready",
+      "status": "pending",
       "title": "M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方",
-      "updated_at": "2026-12-03T02:08:32.774Z"
+      "updated_at": "2026-12-03T08:34:00.592Z"
+    },
+    "FIX-M-J5-F": {
+      "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
+      "attempts": 0,
+      "created_at": "2026-12-03T08:34:00.453Z",
+      "deps": [
+        "XR-FIX-M-J5"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J5-F",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T08:34:01.011Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -26766,21 +26795,30 @@
     },
     "XR-FIX-M-J5": {
       "attempts": 1,
-      "claimed_by": "claude-du7ewm",
       "created_at": "2026-12-03T02:08:51.388Z",
       "deps": [
         "FIX-M-J5"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000190"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J5",
       "in_progress_since": "2026-12-03T08:28:06.908Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "评审完成（评审分支 claude/project-thread-du7ewm-xr）：CHANGES_REQUESTED（新中2 低3），原两条高危已修；报告 docs/engineering/reviews/FIX-M-J5-cross-review.md；FIX-M-J5 退回阻塞，修复任务 FIX-M-J5-F。",
+          "ts": "2026-12-03T08:34:01.164Z"
+        }
+      ],
+      "passed_at": "2026-12-03T08:34:01.011Z",
       "priority": "P0",
-      "status": "in_progress",
+      "status": "passed",
       "title": "交叉评审 FIX-M-J5（实现方 claude：M-J5 开户、停用、删除按租户与动作核对、删除复核、逐步提交、墓碑与租约），由 codex 或 gemini 审",
-      "updated_at": "2026-12-03T08:28:06.908Z"
+      "updated_at": "2026-12-03T08:34:01.164Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -29998,6 +30036,22 @@
       "started_at": "2026-12-03T08:31:09.605Z",
       "suite": "xr-fix-frz06-review",
       "task": "XR-FIX-FRZ-06",
+      "worktree": "."
+    },
+    "TR-000190": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-cross-review.md && for f in locks-fix-m-j5-round2-tests.json locks-fix-m-j5-round3-tests.json locks-fix-m-j5-round4-tests.json locks-fix-m-j5-round5-tests.json locks-fix-m-j5-tests.json locks-m-j5-tests.json ; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f >/dev/null || exit 1; done && pnpm --filter @platform/oss-governance exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 13275,
+      "exit_code": 0,
+      "git_head": "61b6025a710b24408fbed87beed9d69a7291d690",
+      "id": "TR-000190",
+      "log": "evidence/TR-000190.log",
+      "recorded_at": "2026-12-03T08:33:48.940Z",
+      "result": "pass",
+      "started_at": "2026-12-03T08:33:35.603Z",
+      "suite": "xr-fix-m-j5-review",
+      "task": "XR-FIX-M-J5",
       "worktree": "."
     }
   }
