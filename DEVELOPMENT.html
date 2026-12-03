@@ -13,7 +13,30 @@
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：FIX-FRZ-06-B 生产构建未设档位失败关闭、签名密钥校验、requestId 规范化</h3>
       <p><strong>为什么：</strong>XR-FIX-FRZ-06 的 M1：未设 <code>APP_PROFILE</code> 时按 local 处理，签名键退回公开种子，可伪造收款回调与存储签名 URL。</p>
       <p><strong>做了什么：</strong>按 B-017 默认方案，<code>NODE_ENV=production</code> 且未设档位时 <code>resolveAppProfile</code> 与 local-server 启动守卫抛 <code>precondition_failed</code>，单测与开发服务仍默认 local；staging/production 拒绝公开种子与短于 16 字符的密钥；托管结账建单、退款、查询统一 trim <code>requestId</code>。其他包的公开种子退路登记 FU-FRZ-06-SEEDS；后台生产构建由 FIX-FRZ-09 处理。</p>
-      <p><strong>证据：</strong>TR-000213（锁定测试 + adapters、local-server、orchestration、storefront-worker、trade-payments 全绿）。<strong>未验证</strong>：未在真库验证（不涉及数据库）；待 XR-FIX-FRZ-06-B 交叉评审。</p>
+      <p><strong>证据：</strong>TR-000217（锁定测试 + adapters、local-server、orchestration、storefront-worker、trade-payments 全绿）。<strong>未验证</strong>：未在真库验证（不涉及数据库）；待 XR-FIX-FRZ-06-B 交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：结构化日志改白名单，个人数据不进日志（FIX-M-I6-E）</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-I6 发现日志脱敏仍是黑名单，姓名、地址、证件号、IBAN 会原样进日志；第二个 security.txt 生成函数可注入换行。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>emitStructuredLog 的 context 只放行 channel、statusCode、durationMs 等白名单字段的短标记、有限数值与布尔值，其余遮蔽；对象键名清洗，Error 只留类名；</li>
+        <li>requestId、traceId 不合格式遮蔽，tenantId 非 UUID 拒绝；redactSensitivePayload 补姓名、地址、证件、IBAN 等键和自由文本里的身份证、IBAN；</li>
+        <li>renderWellKnownSecurityTxt 拒绝控制字符与行分隔符。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000216</code>（57 条非实现方锁定测试；growth-ops 548 条及 8 个下游包测试通过；类型检查、lint、密钥扫描通过）。安全预审无中级以上，低级余项拆到 FIX-M-I6-F。<strong>未验证</strong>：该日志函数在生产代码里还没有调用方。待 XR-FIX-M-I6-E。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：停用不可被开户绕过，停用与开户/恢复互斥（FIX-M-J5-F）</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-J5 实测发现：租户停用后用新编号开户会把外部悄悄解除停用；停用与进行中的开户交错时，停用报完成而部分系统仍可用。</p>
+      <p><strong>做了什么：</strong></p>
+      <ul>
+        <li>开户遇停用态租户（逐系统看最近一次成功动作，或仍有 SUSPENDED 映射）拒绝，须显式 RESUME；</li>
+        <li>停用在租户锁下拒绝进行中的开户与恢复，一次建好全部步骤；已删除租户不可停用；</li>
+        <li>旧 RESUME 重放不撤销较新的停用；超过租约的僵尸开户/恢复在停用后落地时判废并补停，补停失败留可重试步骤，同号停用重放会重新补停；</li>
+        <li>同号重放已完成的删除也复核外部，有残留补删或报未完成。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000215</code>（三轮非实现方锁定测试；全部锁定清单无差异；oss-governance 138 条、adapters 452 条测试通过；类型检查、lint、密钥扫描通过）。安全预审与复审两轮，中级以上已修。<strong>未验证</strong>：只在 PGlite 与沙盒适配器上跑，未在真库与真实并发下验证。待 XR-FIX-M-J5-F。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：设计稿差距清单，SEO 工作台与外贸特有区块出稿，买家站脚本预算放宽</h3>

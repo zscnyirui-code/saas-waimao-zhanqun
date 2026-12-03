@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T09:45:11.847Z",
+  "files": [
+    {
+      "path": "packages/oss-governance/tests/fix-m-j5-f.test.ts",
+      "sha256": "ca3e2cf26650e34c8bb3d4a543d25163e546614df0feac55c7c60360ead6f068"
+    }
+  ]
+}
