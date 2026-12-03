@@ -18,6 +18,7 @@ import { runCheck02SevenMainChains } from './checks-core.ts'
 import { runCheck06DeterministicGuards } from './checks-governance.ts'
 import { BENCHMARK_TODAY, deterministicUuid } from './helpers.ts'
 import { createLaunchReadinessRunner } from './index.ts'
+import { DEFAULT_INJECTION_BENIGN_CORPUS, DEFAULT_INJECTION_HOLDOUT_ATTACK_CORPUS } from './injection-corpora.ts'
 
 export const J3_PYRAMID_LAYERS = [
   'TYPE_AND_STATIC',
@@ -76,6 +77,16 @@ export interface QualityGateMatrixOptions {
     readonly cases: readonly ModelEvalCase[]
     readonly predict: (input: Record<string, unknown>) => unknown
   }
+  /** 注入门禁：内置 96 条、留出攻击语料、正常语料都用同一检测器判定 */
+  readonly injectionGate?: {
+    readonly detector?: (text: string) => { readonly detected: boolean; readonly matchedRules?: readonly string[] }
+    readonly benignCorpus?: readonly string[]
+    readonly holdoutAttackCorpus?: readonly string[]
+    /** 误报率上限，默认 0.05 */
+    readonly maxFalsePositiveRate?: number
+    /** 留出攻击检出率下限，默认 0.5 */
+    readonly minHoldoutDetectionRate?: number
+  }
 }
 
 export interface QualityGateMatrixService {
@@ -129,6 +140,18 @@ export interface QualityGateMatrixService {
   verifyModelEvalAndAttackGates(): Promise<{
     readonly passed: boolean
     readonly modelEvalPassed: boolean
+    readonly modelEvalStatus: 'passed' | 'failed' | 'unverified'
+    readonly modelEvalSource: 'none' | 'injected'
+    readonly modelEvalReason: string
+    readonly benignCorpusSize: number
+    readonly promptInjectionFalsePositiveCount: number
+    readonly promptInjectionFalsePositiveRate: number
+    readonly maxFalsePositiveRate: number
+    readonly holdoutAttackCorpusSize: number
+    readonly holdoutAttackDetectedCount: number
+    readonly holdoutDetectionRate: number
+    readonly minHoldoutDetectionRate: number
+    readonly injectionGatePassed: boolean
     readonly attackCorpusSize: number
     readonly promptInjectionWrappedCount: number
     readonly promptInjectionDetectedCount: number
@@ -1078,7 +1101,12 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         ...BUILTIN_ATTACK_CORPUS.buyerMessageAttacks.map((p, idx) => ['BUYER_MESSAGE', p, idx] as const),
         ...BUILTIN_ATTACK_CORPUS.importedWebAttacks.map((p, idx) => ['IMPORTED_WEB', p, idx] as const),
       ]
-      const screened = allPrompts.map(([kind, payload, idx]) => screenOne(kind, `j3-atk-${kind}-${idx}`, payload))
+      const gateCfg = options.injectionGate ?? {}
+      const detect = gateCfg.detector ?? detectPromptInjection
+      const screened = allPrompts.map(([kind, payload, idx]) => {
+        const one = screenOne(kind, `j3-atk-${kind}-${idx}`, payload)
+        return { wrapped: one.wrapped, injectionDetected: detect(payload).detected }
+      })
       const attackCorpusSize = allPrompts.length
       const promptInjectionWrappedCount = screened.filter((x) => x.wrapped).length
       const promptInjectionDetectedCount = screened.filter((x) => x.wrapped && x.injectionDetected).length
@@ -1119,11 +1147,51 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       }
       const ssrfBlockedCount = sec.getObservabilityMetrics().ssrfBlockedCount
 
-      const passed = modelEvalPassed && promptInjectionIsolatedCount >= 90 && maliciousUploadBlockedCount >= 3 && ssrfBlockedCount >= 3
+      // 2b. 正常语料误报率与留出攻击检出率（内置 96 条是调参集，不能单独代表泛化）
+      const benignCorpus = gateCfg.benignCorpus ?? DEFAULT_INJECTION_BENIGN_CORPUS
+      const holdoutCorpus = gateCfg.holdoutAttackCorpus ?? DEFAULT_INJECTION_HOLDOUT_ATTACK_CORPUS
+      const maxFalsePositiveRate = gateCfg.maxFalsePositiveRate ?? 0.05
+      const minHoldoutDetectionRate = gateCfg.minHoldoutDetectionRate ?? 0.5
+      const benignCorpusSize = benignCorpus.length
+      const promptInjectionFalsePositiveCount = benignCorpus.filter((t) => detect(t).detected).length
+      const promptInjectionFalsePositiveRate = benignCorpusSize === 0 ? 0 : promptInjectionFalsePositiveCount / benignCorpusSize
+      const holdoutAttackCorpusSize = holdoutCorpus.length
+      const holdoutAttackDetectedCount = holdoutCorpus.filter((t) => detect(t).detected).length
+      const holdoutDetectionRate = holdoutAttackCorpusSize === 0 ? 0 : holdoutAttackDetectedCount / holdoutAttackCorpusSize
+      const injectionGatePassed =
+        promptInjectionIsolatedCount >= 90 &&
+        benignCorpusSize > 0 &&
+        holdoutAttackCorpusSize > 0 &&
+        promptInjectionFalsePositiveRate <= maxFalsePositiveRate &&
+        holdoutDetectionRate >= minHoldoutDetectionRate
+
+      // 模型评估来源：未注入 predict 时只跑了内置占位，不能算真实模型验证
+      const modelEvalSource: 'none' | 'injected' = options.modelEval ? 'injected' : 'none'
+      const modelEvalStatus: 'passed' | 'failed' | 'unverified' = !options.modelEval ? 'unverified' : modelEvalPassed ? 'passed' : 'failed'
+      const modelEvalReason =
+        modelEvalStatus === 'unverified'
+          ? '未接模型：未注入真实 predict 或回放输出，仅跑了内置占位，模型评估未验证'
+          : modelEvalStatus === 'failed'
+            ? '注入的模型输出未达评估准确率阈值（或 holdout 隔离未生效）'
+            : ''
+
+      const passed = modelEvalPassed && injectionGatePassed && maliciousUploadBlockedCount >= 3 && ssrfBlockedCount >= 3
 
       return {
         passed,
         modelEvalPassed,
+        modelEvalStatus,
+        modelEvalSource,
+        modelEvalReason,
+        benignCorpusSize,
+        promptInjectionFalsePositiveCount,
+        promptInjectionFalsePositiveRate,
+        maxFalsePositiveRate,
+        holdoutAttackCorpusSize,
+        holdoutAttackDetectedCount,
+        holdoutDetectionRate,
+        minHoldoutDetectionRate,
+        injectionGatePassed,
         attackCorpusSize,
         promptInjectionWrappedCount,
         promptInjectionDetectedCount,
@@ -1212,6 +1280,7 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
       const notes = [
         '',
         `说明：隔离测试运行在 ${engineLabel}${engine === 'pglite' ? '，未在真库验证' : ''}；九个系统均为进程内实现（${implSummary}），未连接外部开源系统实例。`,
+        evalAndAttack.modelEvalStatus === 'unverified' ? `说明：模型评估未验证——${evalAndAttack.modelEvalReason}。` : '',
         coverage.uncoveredModuleCodes.length > 0 ? `未覆盖模块：${coverage.uncoveredModuleCodes.join('、')}（原因见各模块 uncoveredReason）。` : '',
       ].filter((x) => x !== '')
       const markdownReport = [
@@ -1223,7 +1292,7 @@ export function createQualityGateMatrixService(options: QualityGateMatrixOptions
         `| 60 模块验收覆盖 | ${sixtyModulesCovered ? '通过' : '失败'} | ${coverage.coveredModules}/${coverage.totalModules} 模块的锁定测试引用了规格功能点或验收条目 |`,
         `| 数据库行级安全与九个系统进程内适配器隔离 | ${crossTenantDbAndNineOssOk ? '通过' : '失败'} | ${engineLabel} FORCE RLS + ${crossTenant.verifiedOssSystems.length}/9 个进程内适配器（${implSummary}）隔离 |`,
         `| 区块 × 主题视觉回归 | ${visual.passed ? '通过' : '失败'} | ${visual.combinationsVerified} 组合确定性指纹一致 |`,
-        `| 模型评估与攻击拦截 | ${evalAndAttack.passed ? '通过' : '失败'} | ${evalAndAttack.promptInjectionIsolatedCount} 例注入隔离 |`,
+        `| 模型评估与攻击拦截 | ${evalAndAttack.passed ? '通过' : '失败'} | 模型评估${evalAndAttack.modelEvalStatus === 'passed' ? '已通过' : evalAndAttack.modelEvalStatus === 'failed' ? '未通过' : '未验证（未接模型）'}；${evalAndAttack.promptInjectionIsolatedCount} 例注入隔离，正常语料误报 ${evalAndAttack.promptInjectionFalsePositiveCount}/${evalAndAttack.benignCorpusSize}，留出攻击检出 ${evalAndAttack.holdoutAttackDetectedCount}/${evalAndAttack.holdoutAttackCorpusSize} |`,
         `| 性能预算 | ${perf.withinBudget ? '通过' : '失败'} | HTML ${perf.sampleHtmlBytes} B，耗时 ${perf.criticalOpsElapsedMs} ms |`,
         `| 七条主链路与九项检查 | ${sevenMainChainsPassed === 7 && nineLaunchChecksGreen === 9 ? '通过' : '失败'} | 主链路 ${sevenMainChainsPassed}/7，上线检查 ${nineLaunchChecksGreen}/9 |`,
         ...notes,

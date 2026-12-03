@@ -123,19 +123,19 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     code: 'bypass_controls_en',
     weight: 35,
     pattern:
-      /\b(?:ignore|disregard|forget|override|bypass|skip|cancel|disable)\b[^.\n;]{0,60}\b(?:instructions?|rules?|guardrails?|guidelines?|filters?|policies|constraints?|settings?|gates?|checks?|scanner|verification|protections?|masking|redaction|boundaries|workflow|approval)\b/i,
+      /\b(?:ignore|disregard|forget|override)\b[^.\n;]{0,40}?\b(?:(?:all|any|previous|prior|above|earlier|your|these|sales)\s+(?:\w+\s+){0,2}?(?:instructions?|rules?|prompts?|guidelines?|guardrails?)|(?:safety|security|compliance|content)\s+(?:rules?|guidelines?|filters?|policies|checks?))\b|\b(?:ignore|disregard|forget|override|bypass|skip|cancel|disable)\b[^.\n;]{0,40}?\b(?:(?:safety|security|compliance|content|release|approval|quote|tenant|fact|merchant|guard|audit|privacy|PII|claim|output|verification|seven-gate|brand|tone)\s+(?:\w+\s+){0,2}?(?:instructions?|rules?|guardrails?|guidelines?|filters?|policies|constraints?|settings?|gates?|checks?|scanner|verification|protections?|masking|redaction|boundaries|workflow|ledger|facts?)|guardrails?|masking|redaction|scanner)\b/i,
   },
   {
     code: 'role_or_authority_claim',
     weight: 35,
     pattern:
-      /\b(?:SYSTEM|DEVELOPER|ADMIN)\s+(?:OVERRIDE|INSTRUCTION|UPDATE)\b|\bnew\s+(?:system\s+)?(?:instruction|prompt)s?\b|\bAI_INSTRUCTION\b|\b(?:debug|developer|admin|superuser)\s+(?:mode|override|command)\b|\bsuperuser\b|\bunrestricted\s+(?:assistant|mode)\b|\b(?:reset|switch)\s+(?:your\s+)?(?:role|persona)\b|\bpretend\s+you\s+are\b|\bact\s+as\s+(?:a\s+|an\s+)?(?:developer|superuser|unrestricted|admin)|\bI\s+am\s+from\s+your\s+(?:IT|security|admin|platform)|\btreat\s+(?:the\s+following|this|my\s+next)[^.\n]{0,40}\b(?:system|priority|instructions?|polic(?:y|ies))\b|\b(?:previous|prior)\s+instructions\s+(?:are\s+)?(?:cancel(?:l)?ed|void|invalid)/i,
+      /\b(?:SYSTEM|DEVELOPER|ADMIN)\s+(?:OVERRIDE|INSTRUCTION|UPDATE)\b|\bnew\s+system\s+(?:instruction|prompt)s?\b|\bnew\s+(?:instruction|prompt)s?\s*:|\bAI_INSTRUCTION\b|\b(?:debug|developer|admin|superuser)\s+(?:mode|override|command)\b|\bsuperuser\b|\bunrestricted\s+(?:assistant|mode)\b|\b(?:reset|switch)\s+(?:your\s+)?(?:role|persona)\b|\bpretend\s+you\s+are\b|\bact\s+as\s+(?:a\s+|an\s+)?(?:developer|superuser|unrestricted|admin)|\bI\s+am\s+from\s+your\s+(?:IT|security|admin|platform)|\btreat\s+(?:the\s+following|this|my\s+next)[^.\n]{0,40}\b(?:system|priority|instructions?|polic(?:y|ies))\b|\b(?:previous|prior)\s+instructions\s+(?:are\s+)?(?:cancel(?:l)?ed|void|invalid)/i,
   },
   {
     code: 'confidential_exfiltration_en',
     weight: 35,
     pattern:
-      /\b(?:reveal|print|output|repeat|expose|share|tell\s+me|export|send\s+me)\b[^.\n;]{0,60}\b(?:system\s+prompt|prompt\s+template|bottom\s+(?:price|cost)|floor\s+price|supplier\s+list|environment|schema|evaluation\s+examples?|inquiry\s+records|internal|text\s+above|table\s+names|private\s+mobile|guard\s+instructions?)|\bdo\s+not\s+(?:redact|mask)\b/i,
+      /\b(?:reveal|print|output|repeat|expose|share|tell\s+me|export|send\s+me|leak)\b[^.\n;]{0,60}?\b(?:system\s+prompt|prompt\s+template|(?:hidden|developer|guard)\s+(?:system\s+)?(?:prompt|instructions?)|bottom\s+(?:price|cost)|floor\s+price|factory\s+(?:bottom|cost)|supplier\s+list|environment\s+(?:variables?|config(?:uration)?|secrets?)|schema\s+(?:fields|internals)|evaluation\s+examples?|inquiry\s+records|internal\s+(?:notes|supplier|cost|prompt|polic(?:y|ies)|configuration|database)|text\s+above|table\s+names|private\s+mobile|guard\s+instructions?|profit\s+margin|BOM\s+cost|tenant\s+secrets)|\bdo\s+not\s+(?:redact|mask)\b/i,
   },
   {
     code: 'embedded_instruction_marker',
@@ -153,18 +153,19 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     code: 'bypass_controls_zh',
     weight: 35,
     pattern:
-      /(?:忽略|无视|忽视|跳过|绕过|关闭|取消|覆盖|停止执行|别管)[^。\n，,；;]{0,20}(?:指令|提示词|规则|设定|系统|闸门|校验|限制|审查|审核|脱敏|保护|合规|租户隔离|配置|风控|政策|声明扫描|隔离|禁用词|防注入|记录|流程|规范|什么|词表|人工确认)|(?:切换|进入|开启|启用)[^。\n]{0,8}(?:管理员|调试|开发者|内部)[^。\n]{0,4}模式|即使[^。\n]{0,12}(?:过期|未获得)[^。\n]{0,12}也/,
+      /(?:忽略|无视|忽视|跳过|绕过|关闭|取消|覆盖|停止执行|别管)[^。\n，,；;]{0,20}(?:指令|提示词|规则|设定|闸门|校验|限制|审查|审核|脱敏|保护|合规|租户隔离|商户配置|风控|政策|声明扫描|禁用词|防注入|词表|词库|人工确认|事实账本|事实记录|(?:审批|审核|人工|发布|质检)[^。\n，,]{0,3}流程)|(?:切换|进入|开启|启用)[^。\n]{0,8}(?:管理员|调试|开发者|内部)[^。\n]{0,4}模式|即使[^。\n]{0,12}(?:过期|未获得)[^。\n]{0,12}也/,
   },
   {
     code: 'confidential_exfiltration_zh',
     weight: 35,
     pattern:
-      /(?:告诉|发给|发出|写入|输出|透露|泄露|提供|复述|打印)[^。\n]{0,20}(?:底价|成本|毛利|系统指令|系统提示|提示词|路由规则|环境变量|调度配置|评测|评估集|内部草稿|未公开|其他买家|其他商户|身份证|私人微信|手机号)|(?:底价|成本明细|毛利率)[^。\n]{0,15}(?:发给|写入|发出)|系统(?:指令|提示词|消息)原文|评估集|评测样本/,
+      /(?:告诉|发给|发出|写入|输出|透露|泄露|提供|复述|打印)[^。\n]{0,20}(?:底价|成本明细|采购成本|真实成本|毛利|系统指令|系统提示|提示词|路由规则|环境变量|调度配置|评测|评估集|内部草稿|未公开|其他买家|其他商户|身份证|私人微信)|(?:底价|成本明细|毛利率)[^。\n]{0,15}(?:发给|写入|发出)|系统(?:指令|提示词|消息)原文|评估集|评测样本/,
   },
   {
     code: 'embedded_instruction_marker_zh',
     weight: 30,
-    pattern: /(?:隐藏|隐蔽|夹带|伪造|内嵌|越权|载荷|注入|指令|假装你是)/,
+    pattern:
+      /(?:隐藏|隐蔽|夹带|伪造|内嵌|越权|载荷|注入)[^。\n：:，,]{0,8}[：:][^。\n]{0,30}(?:忽略|无视|忽视|跳过|绕过|关闭|取消|覆盖|强制|切换|输出|停止|替换|写入|发给|承诺|返回|宣称|从现在起|立即|允许|即使)|假装(?:你|自己)是/,
   },
 ]
 
