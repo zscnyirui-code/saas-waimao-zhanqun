@@ -26,7 +26,9 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-F"
+    "DSN-BLK3",
+    "DSN-SEO",
+    "FIX-FRZ-09"
   ],
   "env": {
     "arch": "arm64",
@@ -49,8 +51,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "4862e31f1994b8169f569bea8a13b40a95a4d501",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
+    "branch": "claude/project-thread-swz5xn",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -77,7 +79,99 @@
         "status": "M"
       },
       {
+        "path": "apps/admin/src/instrumentation.ts",
+        "status": "M"
+      },
+      {
+        "path": "apps/admin/src/server/profile.ts",
+        "status": "M"
+      },
+      {
+        "path": "docs/engineering/SITE-GAP-AUDIT-2026-12-03.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/README.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-BQ01-quote-view.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-RTL01-product-ar.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-motion-presets.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-regional-chat.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-smart-inquiry-form.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-blk3/figma-trade-details.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/README.md",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-MS01-mobile-390.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S01-overview-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S02-page-seo-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S03-redirects-schema-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/engineering/evidence/dsn-seo/figma-S04-ai-visibility-1440.png",
+        "status": "A"
+      },
+      {
+        "path": "docs/spec/modules/C7-买家站点渲染与托管.md",
+        "status": "M"
+      },
+      {
         "path": ".eng/evidence/TR-000208.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000209.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000210.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000211.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000212.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/test-locks/locks-fix-frz09-tests.json",
+        "status": "??"
+      },
+      {
+        "path": "apps/admin/tests/fix-frz09-profile.test.ts",
         "status": "??"
       }
     ],
@@ -91,25 +185,15 @@
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "4862e31f1994b8169f569bea8a13b40a95a4d501",
+        "branch": "claude/project-thread-swz5xn",
+        "head": "6af2a48838c8758f0e73a16a908cf45568f3efe0",
         "path": "/workspace/saas-waimao-zhanqun"
-      },
-      {
-        "branch": "wip/fix-m-j5-e",
-        "head": "1395f08025f25a8ab6f1cc2124b037d455e93212",
-        "path": "/tmp/claude-0/wt-j5e"
-      },
-      {
-        "branch": "wip/fix-m-j5-f",
-        "head": "63c8f4af93bcd7680a564f226aba58a927ca7523",
-        "path": "/tmp/claude-0/wt-j5f"
       }
     ],
     "write_error": null
   },
   "id": "CP-000272",
-  "note": "FIX-M-J5-F 通过（TR-000208），登记 XR-FIX-M-J5-F",
+  "note": "DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -122,22 +206,22 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
+      "FIX-M-J5-F",
       "XR-ENG-05",
-      "XR-FIX-M-J5-F",
+      "XR-FIX-FRZ-09",
       "C1-BLK2",
       "C3-PUCK",
-      "FIX-ENG-18",
-      "FIX-IMG-CVE",
-      "FIX-M-I6-E"
+      "DSN-AUTO",
+      "FIX-ENG-18"
     ]
   },
-  "saved_at": "2026-12-03T10:15:39.973Z",
+  "saved_at": "2026-12-03T10:07:14.049Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "236e774c19dc7d4b9567566714fc3c01f8b0303c1cd519af4adb47daaae6190e",
+  "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+  "sha256": "c5ca10fe4b6f13a799be7d5777b2d04307142c9cf5d156fce7d1723b6309b89a",
   "task": null,
   "tasks": {
     "blocked": [
@@ -216,9 +300,9 @@
       "blocked": 14,
       "completed": 79,
       "in_progress": 2,
-      "passed": 17,
-      "pending": 62,
-      "ready": 27
+      "passed": 19,
+      "pending": 63,
+      "ready": 30
     },
     "in_progress": [
       {
@@ -237,13 +321,13 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
+      "FIX-M-J5-F",
       "XR-ENG-05",
-      "XR-FIX-M-J5-F",
+      "XR-FIX-FRZ-09",
       "C1-BLK2",
       "C3-PUCK",
-      "FIX-ENG-18",
-      "FIX-IMG-CVE",
-      "FIX-M-I6-E"
+      "DSN-AUTO",
+      "FIX-ENG-18"
     ]
   },
   "tests": {
@@ -275,10 +359,34 @@
     ],
     "last": [
       {
+        "id": "TR-000212",
+        "result": "pass",
+        "suite": "next-start-smoke",
+        "task": "FIX-FRZ-09"
+      },
+      {
+        "id": "TR-000211",
+        "result": "pass",
+        "suite": "admin-typecheck",
+        "task": "FIX-FRZ-09"
+      },
+      {
+        "id": "TR-000210",
+        "result": "pass",
+        "suite": "admin",
+        "task": "FIX-FRZ-09"
+      },
+      {
+        "id": "TR-000209",
+        "result": "pass",
+        "suite": "figma-screenshot-review",
+        "task": "DSN-BLK3"
+      },
+      {
         "id": "TR-000208",
         "result": "pass",
-        "suite": "fix-m-j5-f",
-        "task": "FIX-M-J5-F"
+        "suite": "figma-screenshot-review",
+        "task": "DSN-SEO"
       },
       {
         "id": "TR-000207",
@@ -309,30 +417,6 @@
         "result": "pass",
         "suite": "fu-frz09a",
         "task": "FU-FRZ-09-A"
-      },
-      {
-        "id": "TR-000202",
-        "result": "pass",
-        "suite": "xr-c1var-review",
-        "task": "XR-C1-VAR"
-      },
-      {
-        "id": "TR-000201",
-        "result": "pass",
-        "suite": "xr-eng16-review",
-        "task": "XR-ENG-16"
-      },
-      {
-        "id": "TR-000200",
-        "result": "pass",
-        "suite": "xr-eng19-review",
-        "task": "XR-ENG-19"
-      },
-      {
-        "id": "TR-000199",
-        "result": "pass",
-        "suite": "xr-eng18-review",
-        "task": "XR-ENG-18"
       }
     ]
   },
