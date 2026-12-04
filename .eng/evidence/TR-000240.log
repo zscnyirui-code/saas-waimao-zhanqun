@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/ai-gateway
+
+
+ Test Files  7 passed (7)
+      Tests  238 passed (238)
+   Start at  08:42:28
+   Duration  836ms (import 65%, tests 21%, transform 12%, worker 2%)
+
