@@ -6789,7 +6789,7 @@
       }
     }
   },
-  "head": "e31faf611bf4457c2f761f8878c8100b37fd794000501419e12c2f8c79106460",
+  "head": "4888ec65b706de82d19dc1404caf7a36f52f16eb18f5b6a9f2653442f2360f61",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21607,7 +21607,7 @@
     }
   },
   "schema": 1,
-  "seq": 3927,
+  "seq": 3929,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -23129,7 +23129,8 @@
       "updated_at": "2026-12-04T06:47:38.461Z"
     },
     "FIX-B5-RIGHTS": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T20:29:07.301Z",
       "deps": [
         "ADM-ASSET"
@@ -23137,12 +23138,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-B5-RIGHTS",
+      "in_progress_since": "2026-12-04T07:13:22.239Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
-      "updated_at": "2026-12-03T20:34:46.778Z"
+      "updated_at": "2026-12-04T07:13:22.239Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 1,
@@ -23249,7 +23251,8 @@
       "updated_at": "2026-12-03T09:15:33.364Z"
     },
     "FIX-F3-AUTONOMY-GATES": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T21:02:02.682Z",
       "deps": [
         "ADM-MKT"
@@ -23257,12 +23260,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-F3-AUTONOMY-GATES",
+      "in_progress_since": "2026-12-04T07:15:56.742Z",
       "kind": "feature",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "F3 迁移加固：L0 要求确认、发布尝试对所有角色查授权与暂停、发送中禁止取消、授权区间 EXCLUDE、成员角色库内检查（ADM-MKT 预审 C1/C2/P1/P4）",
-      "updated_at": "2026-12-03T21:06:39.799Z"
+      "updated_at": "2026-12-04T07:15:56.742Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,
