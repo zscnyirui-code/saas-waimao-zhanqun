@@ -3800,13 +3800,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000289": {
+      "commit_requested": true,
+      "id": "CP-000289",
+      "note": "FU-C3-PUCK-B-LOCALE 通过（TR-000231..234），登记 XR",
+      "saved_at": "2026-12-04T07:10:08.318Z",
+      "seq": 3829,
+      "sha256": "4b226983d9c815e3ec0d69e57c5f1e4ce3d2c4f5441af0dc296d789335fd56e9",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 288,
-    "TR": 230
+    "CP": 289,
+    "TR": 234
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6655,7 +6667,7 @@
       }
     }
   },
-  "head": "0c0d34741ea805ad995e1a95020dbd348493e53950e4d9b5bafdd3dc5b3ea79d",
+  "head": "10515080273274ee772a2afda79266d0b57ed262d56bb9b7f1a8d01c2150bbe7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21473,7 +21485,7 @@
     }
   },
   "schema": 1,
-  "seq": 3819,
+  "seq": 3829,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24027,21 +24039,33 @@
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
       "attempts": 1,
-      "claimed_by": "claude-3g7bmq-d",
       "created_at": "2026-12-03T11:14:09.121Z",
       "deps": [
         "C3-PUCK-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000231",
+        "TR-000232",
+        "TR-000233",
+        "TR-000234"
+      ],
       "fps": [],
       "id": "FU-C3-PUCK-B-LOCALE",
       "in_progress_since": "2026-12-04T07:00:42.943Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-3g7bmq-d",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：apps/admin/src/server/pages.ts（saveDraft 核对页面所属站点 site.locales；新语言首存需至少一个可见询盘入口；已有可见入口的语言不能存成没有；createHomeDraft 核对 locales、23505→AppError conflict，文案走 i18n）。安全审查 2 个中危（隐藏父区块绕过、插槽入口二次删除）已修，回归测试 locks-fu-c3-puck-b-locale-review-tests.json。证据 TR-000231..234。仅 PGlite，未在真库验证。",
+          "ts": "2026-12-04T07:09:53.031Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:09:52.886Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-04T07:00:42.943Z"
+      "updated_at": "2026-12-04T07:09:53.031Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -28415,6 +28439,23 @@
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T09:15:03.224Z"
     },
+    "XR-FU-C3-PUCK-B-LOCALE": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-C3-PUCK-B-LOCALE-cross-review.md；范围 apps/admin/src/server/pages.ts、apps/admin/src/app/editor/actions.ts、packages/i18n/messages",
+      "attempts": 0,
+      "created_at": "2026-12-04T07:09:59.056Z",
+      "deps": [
+        "FU-C3-PUCK-B-LOCALE"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-C3-PUCK-B-LOCALE",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FU-C3-PUCK-B-LOCALE（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：编辑器草稿保存的站点语言与询盘入口校验",
+      "updated_at": "2026-12-04T07:09:59.056Z"
+    },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
       "attempts": 0,
@@ -32231,6 +32272,70 @@
       "started_at": "2026-12-04T06:54:53.957Z",
       "suite": "typecheck",
       "task": "FU-M-I6-DNS-B-GROWTH",
+      "worktree": "."
+    },
+    "TR-000231": {
+      "cmd": "npx vitest run tests/fu-c3-puck-b-locale.test.ts tests/fu-c3-puck-b-locale-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 4001,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000231",
+      "log": "evidence/TR-000231.log",
+      "recorded_at": "2026-12-04T07:09:32.920Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:28.868Z",
+      "suite": "admin-puck-b-locale",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000232": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 9546,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000232",
+      "log": "evidence/TR-000232.log",
+      "recorded_at": "2026-12-04T07:09:42.766Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:33.158Z",
+      "suite": "admin-all",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000233": {
+      "cmd": "npx tsc -p . --noEmit",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 910,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000233",
+      "log": "evidence/TR-000233.log",
+      "recorded_at": "2026-12-04T07:09:43.901Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:42.941Z",
+      "suite": "admin-typecheck",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000234": {
+      "cmd": "pnpm run test",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 1504,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000234",
+      "log": "evidence/TR-000234.log",
+      "recorded_at": "2026-12-04T07:09:45.661Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:44.074Z",
+      "suite": "i18n",
+      "task": "FU-C3-PUCK-B-LOCALE",
       "worktree": "."
     }
   }

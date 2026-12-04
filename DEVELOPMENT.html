@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：编辑器保存新语言时核对站点语言与询盘入口（FU-C3-PUCK-B-LOCALE）</h3>
+      <p><strong>为什么：</strong>C3-PUCK-B 的必需区块只约束已有语言；新语言首次保存可以不带询盘入口，也不核对站点是否启用这门语言；首页重复创建抛原始数据库错误。</p>
+      <p><strong>做了什么：</strong>保存草稿先核对页面所属站点的 <code>site.locales</code>；新语言首次保存至少要有一个可见询盘入口（按区块类型判断，插槽内算，隐藏区块整棵子树不算）；已有可见入口的语言不能存成没有。建首页核对站点语言，首页已存在转成 <code>conflict</code>，文案走中英文消息。安全预审发现隐藏父区块与插槽入口二次删除两处中危绕过，已修并补锁定回归测试。</p>
+      <p><strong>证据：</strong>TR-000231..234（新增锁定测试 51 条，admin 全部 440+ 条、类型检查、i18n）。已登记 <code>XR-FU-C3-PUCK-B-LOCALE</code>。只在 PGlite 上测试，未在真库验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：出站请求拒绝网段扩到 growth-ops，Webhook 发送出错与超时留审计（FU-M-I6-DNS-B-GROWTH）</h3>
       <p><strong>为什么：</strong>FIX-M-I6-DNS-B 安全审查指出：运营方拒绝网段只接到了 CRM Webhook，growth-ops 的抓取路径没有；发送器出错会中断同租户其余投递且不留记录；审计写入挂起会拖住投递。</p>
       <p><strong>做了什么：</strong>growth-ops 的安全服务创建时可传 <code>deniedCidrs</code>（创建时校验，非法即拒，不回显原文），网址静态检查与解析复核都使用。CRM 投递：发送器出错（含同步抛错、返回值不合规）记 <code>crm.webhook.delivery_failed</code> 并继续投递其余 Webhook，发送超时同样留审计，审计写入受整体 deadline 约束，审计里的主机名统一去掉方括号，错误信息不进审计。</p>
