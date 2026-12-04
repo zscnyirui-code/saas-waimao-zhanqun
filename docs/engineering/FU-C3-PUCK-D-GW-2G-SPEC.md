@@ -40,3 +40,25 @@ SQL 存储 `loadSnapshot`：非 USD 钱包在已取到汇率时填 `availableUsd
 4. 非 USD 钱包按 `availableUsdMicros` 判断；该字段缺失时不做预估检查。
 5. 按次计价端点在文本请求里被排除：它是唯一候选时请求被路由拒绝（不是免费成功）；与 TOKEN 端点并存时只走 TOKEN 端点。
 6. 跨租户：A 的余额不影响 B 的预估判断。
+
+---
+
+# 第二批：会话带发起者国家（G-9，2026-12-04）
+
+依据：GW 规格 §14 G-9（发起者国家恒为 null，受限类端点对成员请求一律不过地区检查）。本批只做透传链路，不新增国家来源（后台本地登录不记国家；接 `session.country` 或 GeoIP 留给认证接入真实会话表时）。不改 `gateway.ts`、`routing.ts`、迁移和已锁定测试。
+
+## 4. 透传
+
+1. `apps/admin/src/server/pages.ts` 的 `PageSession` 加可选字段 `country?: string | null`；`AdminSession` 同样可选。缺省等同 null，现有调用方不用改。
+2. 新导出纯函数 `normalizeInitiatorCountry(v: unknown): string | null`（`apps/admin/src/editor/ai-gateway-proposer.ts`）：字符串去首尾空白、转大写后恰为两个 ASCII 字母 `A–Z` 时返回它，否则（空串、三位码、数字、非字符串、全角或带不可见字符）返回 null。不做“国家码是否存在”的名单判断。
+3. `createGatewayProposer(gateway, opts)` 的 `opts` 加 `initiatorCountry?: string | null`；调用网关时 `initiator` 为 `{ kind: 'MEMBER', country: normalizeInitiatorCountry(opts.initiatorCountry) }`。缺省仍为 null。
+4. `resolveAiProposer` 第三个参数加可选 `initiatorCountry`，原样交给 `createGatewayProposer`。
+5. `proposeAiEdit` 用 `session.country`（经第 2 条规整）作发起者国家。国家只取会话，**不从请求输入里取**（`input` 里即使带 `country` 也忽略）。
+6. 沙盒路径不受影响。
+
+## 5. 验收要点
+
+7. 规整函数的各类输入。
+8. 网关收到的 `initiator.country`：会话带合法国家时为规整后的大写码；缺省、null、非法值时为 null；`kind` 恒为 `MEMBER`。
+9. 输入里伪造的 `country` 不生效。
+10. 与锁定的 C3-PUCK-D、GW 用例不冲突（缺省行为不变）。
