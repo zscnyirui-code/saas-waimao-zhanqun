@@ -15,7 +15,7 @@ export {
   type TenantCtx,
   type Tx,
 } from './client.ts'
-export { type ConnectOptions, connectFromEnv, createEntryDb, DB_ENTRIES, type DbEntry } from './connect.ts'
+export { type ConnectOptions, connectFromEnv, DB_ENTRIES, type DbEntry } from './connect.ts'
 export {
   CommitOutcomeUnknownError,
   ConnectionStateError,
