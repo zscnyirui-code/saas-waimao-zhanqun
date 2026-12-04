@@ -138,19 +138,68 @@ function ipToBytes(ip: string): Uint8Array | null {
   return null
 }
 
+const INVALID_DENIED_CIDRS = '拒绝网段配置不合法，请联系平台运营方'
+
+function invalidDeniedCidrs(): never {
+  throw new AppError('invalid_input', INVALID_DENIED_CIDRS)
+}
+
+/** 主机位清零 */
+function maskBytes(bytes: Uint8Array, prefix: number): Uint8Array {
+  const out = Uint8Array.from(bytes)
+  for (let i = 0; i < out.length; i++) {
+    const keep = Math.max(0, Math.min(8, prefix - i * 8))
+    out[i] = (out[i] ?? 0) & ((0xff << (8 - keep)) & 0xff)
+  }
+  return out
+}
+
+/**
+ * 解析一条拒绝网段；IPv6 嵌入写法（::ffff:0:0/96、64:ff9b::/96 内前缀 ≥ 96，2002::/16 内前缀 16–48）规约成 IPv4 段，
+ * 规约后前缀 < 8 的不规约、只按 IPv6 匹配。不合法抛 invalid_input，不回显原文。text 是 IPv6 条目的输出文本（去方括号、小写）。
+ */
+function parseDeniedCidr(raw: unknown): ParsedCidr & { readonly text: string } {
+  const trimmed = String(raw ?? '').trim()
+  const m = /^([^/]+)\/(\d{1,3})$/.exec(trimmed)
+  if (!m) return invalidDeniedCidrs()
+  const addr = (m[1] ?? '').toLowerCase().replace(/^\[|\]$/g, '')
+  const bytes = ipToBytes(addr)
+  const prefix = Number(m[2])
+  if (!bytes || !Number.isInteger(prefix) || prefix < 0 || prefix > bytes.length * 8) return invalidDeniedCidrs()
+  let v4: { bytes: Uint8Array; prefix: number } | null = null
+  if (bytes.length === 16) {
+    const mapped = bytes.slice(0, 10).every((x) => x === 0) && bytes[10] === 0xff && bytes[11] === 0xff
+    const nat64 = bytes[0] === 0x00 && bytes[1] === 0x64 && bytes[2] === 0xff && bytes[3] === 0x9b && bytes.slice(4, 12).every((x) => x === 0)
+    if ((mapped || nat64) && prefix >= 96) v4 = { bytes: bytes.slice(12, 16), prefix: prefix - 96 }
+    else if (bytes[0] === 0x20 && bytes[1] === 0x02 && prefix >= 16 && prefix <= 48) v4 = { bytes: bytes.slice(2, 6), prefix: prefix - 16 }
+    // 规约后不足 /8（如 64:ff9b::/96、2002::/16 整段）不规约，只按 IPv6 匹配，免得一条前缀配置拦掉全部 IPv4
+    if (v4 && v4.prefix < 8) v4 = null
+  } else {
+    v4 = { bytes, prefix }
+  }
+  if (v4) {
+    const b = maskBytes(v4.bytes, v4.prefix)
+    return { bytes: b, prefix: v4.prefix, text: `${Array.from(b).join('.')}/${v4.prefix}` }
+  }
+  return { bytes, prefix, text: `${addr}/${prefix}` }
+}
+
+/** 规约运营方的拒绝网段列表：IPv4 与嵌入写法输出 a.b.c.d/n（主机位清零），其余 IPv6 输出去方括号的小写原文；任一条不合法抛 invalid_input */
+export function normalizeDeniedCidrs(cidrs: readonly string[]): string[] {
+  return Array.from(cidrs, (c) => parseDeniedCidr(c).text)
+}
+
+/** 从环境变量读运营方拒绝网段（逗号或空白分隔）；未设置或为空返回 []；不合法抛 invalid_input，不回显原文 */
+export function deniedCidrsFromEnv(env: Readonly<Record<string, string | undefined>>, name = 'PLATFORM_OUTBOUND_DENIED_CIDRS'): string[] {
+  const raw = env[name]
+  if (raw === undefined) return []
+  return normalizeDeniedCidrs(String(raw).split(/[\s,]+/).filter((x) => x !== ''))
+}
+
 /** 解析 CIDR 列表；任一条不合法抛 invalid_input（fail-closed，不静默忽略配置错误） */
 function parseDeniedCidrs(cidrs: readonly string[] | undefined): readonly ParsedCidr[] {
   if (!cidrs || cidrs.length === 0) return []
-  return cidrs.map((raw) => {
-    const text = String(raw ?? '').trim()
-    const m = /^([^/]+)\/(\d{1,3})$/.exec(text)
-    const bytes = m ? ipToBytes(m[1] ?? '') : null
-    const prefix = m ? Number(m[2]) : Number.NaN
-    if (!bytes || !Number.isInteger(prefix) || prefix < 0 || prefix > bytes.length * 8) {
-      throw new AppError('invalid_input', '拒绝网段配置不合法，请联系平台运营方')
-    }
-    return { bytes, prefix }
-  })
+  return Array.from(cidrs, (c) => parseDeniedCidr(c))
 }
 
 function ipInCidr(ip: Uint8Array, cidr: ParsedCidr): boolean {

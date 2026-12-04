@@ -122,7 +122,8 @@ export interface NotificationsAndCrmProDeps {
     bodyJson: string,
     signatureHeader: string,
     target: { readonly href: string; readonly pinnedIps: readonly string[] },
-    options: { readonly signal: AbortSignal },
+    /** eventId 与请求体里的 eventId 相同，同一次 dispatch 的所有 Webhook 共用；发送器可放进请求头（如 Webhook-Id）供接收方去重 */
+    options: { readonly signal: AbortSignal; readonly eventId: string },
   ) => Promise<{ readonly status: number }>
   /**
    * 投递前解析商户 Webhook 主机并复核公网。不注入时使用 createDefaultWebhookHostResolver()（独立 Resolver，8.8.8.8，A+AAAA），
@@ -240,7 +241,7 @@ export interface NotificationsAndCrmProHub {
     tenantId: string,
     eventType: 'inquiry.created' | 'inquiry.status_changed',
     payload: Readonly<Record<string, unknown>>,
-  ): Promise<{ readonly delivered: number }>
+  ): Promise<{ readonly delivered: number; /** 本次投递审计写入失败或在 deadline 前未写完的次数 */ readonly auditWriteFailures: number }>
   recordChatSessionPiiForErasure(tenantId: string, sessionId: string, buyerEmail: string, transcript: string): void
   eraseBuyerPersonalDataCascade(
     ctx: TenantContext,

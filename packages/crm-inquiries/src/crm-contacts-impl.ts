@@ -397,14 +397,17 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     tenantId: string,
     eventType: 'inquiry.created' | 'inquiry.status_changed',
     payload: Readonly<Record<string, unknown>>,
-  ): Promise<{ readonly delivered: number }> {
+  ): Promise<{ readonly delivered: number; readonly auditWriteFailures: number }> {
     const tid = requireNonEmptyString(tenantId, 'tenantId')
     const hooks = webhooksByTenant.get(tid) ?? []
     if (hooks.length === 0 || !deps.outboundWebhookSender) {
-      return { delivered: 0 }
+      return { delivered: 0, auditWriteFailures: 0 }
     }
 
+    // 每次 dispatch 一个事件 ID，进请求体（受签名保护）并交给发送器，供接收方去重
+    const eventId = randomUUID()
     const bodyJson = JSON.stringify({
+      eventId,
       eventType,
       tenantId: tid,
       occurredAtIso: getNow().toISOString(),
@@ -418,10 +421,11 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       positiveIntOption(deps.webhookDispatchDeadlineMs, 15_000, 'webhookDispatchDeadlineMs', 2_147_483_647),
     )
     let delivered = 0
+    let auditWriteFailures = 0
     /** 写投递审计：受整体 deadline 约束，审计挂起不拖住 dispatch；写入失败不阻断其余 Webhook */
     const recordDeliveryAudit = async (action: string, host: string, reason: string): Promise<void> => {
       try {
-        await raceDeadline(
+        const r = await raceDeadline(
           Promise.resolve().then(() =>
             deps.audit.record({
               tenantId: tid,
@@ -435,8 +439,10 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
           ),
           deadline.signal,
         )
+        if (r === DEADLINE) auditWriteFailures += 1 // deadline 前没写完
       } catch {
-        // 审计写入失败不阻断同租户其余 Webhook 的投递
+        // 审计写入失败不阻断同租户其余 Webhook 的投递，只计数
+        auditWriteFailures += 1
       }
     }
     try {
@@ -456,7 +462,7 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
         try {
           // 同步抛错也收口成被拒的 promise
           res = await raceDeadline(
-            Promise.resolve().then(() => sender(hook.endpointUrl, bodyJson, signatureHeader, target, { signal: deadline.signal })),
+            Promise.resolve().then(() => sender(hook.endpointUrl, bodyJson, signatureHeader, target, { signal: deadline.signal, eventId })),
             deadline.signal,
           )
         } catch {
@@ -487,7 +493,7 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       clearTimeout(deadlineTimer)
     }
 
-    return { delivered }
+    return { delivered, auditWriteFailures }
   }
 
   function recordChatSessionPiiForErasure(tenantId: string, sessionId: string, buyerEmail: string, transcript: string): void {
