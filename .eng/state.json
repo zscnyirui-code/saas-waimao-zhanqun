@@ -6727,7 +6727,7 @@
       }
     }
   },
-  "head": "c62ea34ad979e7a76b5893f17dc85a2c51230556adb9e8221254162c8439b816",
+  "head": "1e0986bd1753eed3acf11efd6340f5d92704230b03f4de100671ce1eb79f50d9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21545,7 +21545,7 @@
     }
   },
   "schema": 1,
-  "seq": 3877,
+  "seq": 3878,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24258,7 +24258,8 @@
       "updated_at": "2026-12-04T08:42:56.007Z"
     },
     "FU-C3-PUCK-D-GW-2G": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-i",
       "created_at": "2026-12-04T08:06:29.074Z",
       "deps": [
         "FU-C3-PUCK-D-GW"
@@ -24266,6 +24267,7 @@
       "evidence": [],
       "fps": [],
       "id": "FU-C3-PUCK-D-GW-2G",
+      "in_progress_since": "2026-12-04T09:06:18.162Z",
       "kind": "feature",
       "notes": [
         {
@@ -24275,9 +24277,9 @@
         }
       ],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "模型网关后续 2G：预估与冻结（A5-09、A5-10）、重放取回上次结果、分端点记账（G-8）、会话带发起者国家（G-9）",
-      "updated_at": "2026-12-04T08:43:09.445Z"
+      "updated_at": "2026-12-04T09:06:18.162Z"
     },
     "FU-C3-PUCK-D-UI": {
       "attempts": 0,
