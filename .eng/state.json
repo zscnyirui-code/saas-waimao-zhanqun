@@ -6667,7 +6667,7 @@
       }
     }
   },
-  "head": "58d3b4bd051080b11a9f677f0c7c4c18764c30c1917d646bb46580d8b832359b",
+  "head": "9a7a6b6256d68f3d7ceb31a247d527a3921316815d1c2840d7d48f664272ec35",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21485,7 +21485,7 @@
     }
   },
   "schema": 1,
-  "seq": 3830,
+  "seq": 3831,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24153,11 +24153,17 @@
       "id": "FU-M-I6-DNS-B-GROWTH-B",
       "in_progress_since": "2026-12-04T07:15:28.728Z",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现已完成；新锁定测试 8 条（规约后前缀<8 报 invalid_input）与已合并锁定测试冲突（64:ff9b::/96、2002::/16 须合法且不误拦纯 IPv4），是我写的规格错误。已更正规格为'不规约、只按 IPv6 匹配'，待所有者批准由测试作者改写这 8 条后再标 passed。",
+          "ts": "2026-12-04T07:22:00.971Z"
+        }
+      ],
       "priority": "P3",
       "status": "in_progress",
       "title": "拒绝网段余项：用 ::ffff:/NAT64/6to4 写法登记的网段规约成 IPv4 段或拒收；生产接线（运营配置注入 deniedCidrs 与 webhookDeniedCidrs）；审计写入失败计数；投递事件 ID 供接收方去重",
-      "updated_at": "2026-12-04T07:15:28.728Z"
+      "updated_at": "2026-12-04T07:22:00.971Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
