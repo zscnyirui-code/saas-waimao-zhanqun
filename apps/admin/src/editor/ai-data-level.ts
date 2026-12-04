@@ -5,7 +5,15 @@ import { type DataLevel, maxDataLevel } from '@platform/core'
 import type { PageData } from '@platform/sitespec'
 
 export function classifyAiEditDataLevel(input: { page: PageData; instruction: string }): 'INTERNAL' | 'PERSONAL' {
-  const { map } = redactPiiPayload({ instruction: input.instruction, page: JSON.stringify(input.page) })
+  // 既按发给模型的序列化文本判，也逐个字符串叶子判（多行文字在 JSON 里变成转义序列，两种写法都要识别）
+  const leaves: string[] = []
+  const walk = (v: unknown): void => {
+    if (typeof v === 'string') leaves.push(v)
+    else if (Array.isArray(v)) for (const x of v) walk(x)
+    else if (v !== null && typeof v === 'object') for (const x of Object.values(v)) walk(x)
+  }
+  walk(input.page)
+  const { map } = redactPiiPayload({ instruction: input.instruction, page: JSON.stringify(input.page), leaves })
   const level: DataLevel = maxDataLevel('INTERNAL', map.count > 0 ? 'PERSONAL' : 'INTERNAL')
   return level === 'PERSONAL' ? 'PERSONAL' : 'INTERNAL'
 }

@@ -89,8 +89,9 @@ export async function proposeAiEdit(
           return res
         },
       }
-      const dataLevel = classifyAiEditDataLevel({ page: parsed.page, instruction: instruction.instruction })
       try {
+        // 判级放进 try：抛错时运行照常收尾，不会停在 RUNNING
+        const dataLevel = classifyAiEditDataLevel({ page: parsed.page, instruction: instruction.instruction })
         const resolved = resolveAiProposer(capturing, uiLocale, { idempotencyKey: claim.modelCallKey, dataLevel })
         proposal = await resolved.proposer.propose({ page: parsed.page, instruction: instruction.instruction, locale })
       } catch (e) {

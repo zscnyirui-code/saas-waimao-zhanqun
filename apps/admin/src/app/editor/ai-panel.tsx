@@ -33,9 +33,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
     if (inFlightRef.current || busy || instruction.trim() === '') return
-    inFlightRef.current = true
+    // 先取请求键再置在途标记：非安全上下文里 randomUUID 会抛错，不能让面板卡在“在途”
     requestKeyRef.current ??= crypto.randomUUID()
     const requestKey = requestKeyRef.current
+    inFlightRef.current = true
     setBusy(true)
     setNote(null)
     setFailure(null)

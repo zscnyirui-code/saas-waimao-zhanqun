@@ -219,6 +219,21 @@ function createDeferredWalletGate(snapshot: GatewayRuntimeSnapshot): {
 const SUPPORTED_MODALITIES: ReadonlySet<Modality> = new Set<Modality>(['TEXT', 'VISION'])
 
 /** 按请求装配的 ModelGateway：每次 invoke 读新快照，前置拒绝后交给 createModelGateway */
+/** 成功的调用必须回报用量：输入、输出 token 与计量单位全为 0 时当作上游错误，免得结果被免费交付、保护性上限永不触发 */
+function requireUsage(transport: LlmTransport): LlmTransport {
+  return {
+    async complete(req) {
+      const res = await transport.complete(req)
+      const u = res?.usage
+      const units = typeof u?.units === 'number' && u.units > 0 ? u.units : 0
+      if (!u || !(u.inputTokens > 0 || u.outputTokens > 0 || units > 0)) {
+        throw new AppError('external_unavailable', 'model call returned no usage')
+      }
+      return res
+    },
+  }
+}
+
 export function createStoreBackedGateway(deps: { store: GatewayRuntimeStore | (() => Promise<GatewayRuntimeStore>); transport: LlmTransport }): ModelGateway {
   return {
     async invoke<T = unknown>(request: ModelRequest) {
@@ -245,7 +260,7 @@ export function createStoreBackedGateway(deps: { store: GatewayRuntimeStore | ((
 
       const wallet = createDeferredWalletGate(snapshot)
       const ctx = buildRuntimeContext(snapshot, request, {
-        transport: deps.transport,
+        transport: requireUsage(deps.transport),
         walletGate: wallet.gate,
         onCallRecorded: async (record) => {
           const pending = wallet.pending()
