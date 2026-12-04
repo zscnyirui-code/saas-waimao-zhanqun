@@ -3788,13 +3788,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000288": {
+      "commit_requested": true,
+      "id": "CP-000288",
+      "note": "FU-M-I6-DNS-B-GROWTH 通过（TR-000228..230），登记 XR 与余项 B",
+      "saved_at": "2026-12-04T06:55:06.332Z",
+      "seq": 3818,
+      "sha256": "f664f17443ba3e6efeffa7bc7105d107e501fa052e14b404c5f3af8422550b22",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 287,
-    "TR": 227
+    "CP": 288,
+    "TR": 230
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6643,7 +6655,7 @@
       }
     }
   },
-  "head": "b04281dca47d97dc600df32bb9a54e98d8c8e41026a5234b31acfbed96dbc8f6",
+  "head": "e676490b4afe82142c7c19d8099651370813ce75b3ffcd2c87a400aa9a27e953",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21461,7 +21473,7 @@
     }
   },
   "schema": 1,
-  "seq": 3808,
+  "seq": 3818,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24076,21 +24088,48 @@
     },
     "FU-M-I6-DNS-B-GROWTH": {
       "attempts": 1,
-      "claimed_by": "claude-3g7bmq-c",
       "created_at": "2026-12-04T06:39:34.795Z",
       "deps": [
         "FIX-M-I6-DNS-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000228",
+        "TR-000229",
+        "TR-000230"
+      ],
       "fps": [],
       "id": "FU-M-I6-DNS-B-GROWTH",
       "in_progress_since": "2026-12-04T06:45:09.635Z",
       "kind": "fix",
+      "last_claimed_by": "claude-3g7bmq-c",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：growth-ops createSecurityAndObservabilityService 新增 deniedCidrs（创建时校验、复制为字符串），静态与解析复核都使用；CRM 发送器抛错（含同步、返回值不合规）记 delivery_failed/sender_error 并继续，发送超时记 deadline_exceeded，审计写入受整体 deadline 约束，host 统一去方括号。测试由 test-author 写并锁定（locks-fu-m-i6-dns-b-growth-tests，64 条）；security-reviewer 无高中级，低级 P-1 已修，P-2 与生产接线等转 FU-M-I6-DNS-B-GROWTH-B。证据 TR-000228 TR-000229 TR-000230。进程内测试，未在真实网络验证。",
+          "ts": "2026-12-04T06:54:56.878Z"
+        }
+      ],
+      "passed_at": "2026-12-04T06:54:57.402Z",
+      "priority": "P3",
+      "status": "passed",
+      "title": "growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook",
+      "updated_at": "2026-12-04T06:54:57.402Z"
+    },
+    "FU-M-I6-DNS-B-GROWTH-B": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:54:56.729Z",
+      "deps": [
+        "FU-M-I6-DNS-B-GROWTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-I6-DNS-B-GROWTH-B",
+      "kind": "fix",
       "notes": [],
       "priority": "P3",
-      "status": "in_progress",
-      "title": "growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook",
-      "updated_at": "2026-12-04T06:45:09.635Z"
+      "status": "ready",
+      "title": "拒绝网段余项：用 ::ffff:/NAT64/6to4 写法登记的网段规约成 IPv4 段或拒收；生产接线（运营配置注入 deniedCidrs 与 webhookDeniedCidrs）；审计写入失败计数；投递事件 ID 供接收方去重",
+      "updated_at": "2026-12-04T06:54:57.402Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -28391,6 +28430,23 @@
       "title": "交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接",
       "updated_at": "2026-12-03T09:16:09.462Z"
     },
+    "XR-FU-M-I6-DNS-B-GROWTH": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-I6-DNS-B-GROWTH-cross-review.md；范围 packages/growth-ops/src/i6-security-observability.ts、packages/crm-inquiries/src/crm-contacts-impl.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T06:54:57.544Z",
+      "deps": [
+        "FU-M-I6-DNS-B-GROWTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-M-I6-DNS-B-GROWTH",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FU-M-I6-DNS-B-GROWTH（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：growth-ops 出站拒绝网段、CRM 投递失败审计",
+      "updated_at": "2026-12-04T06:54:57.544Z"
+    },
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -32125,6 +32181,54 @@
       "started_at": "2026-12-04T06:39:26.962Z",
       "suite": "launch-readiness-visual",
       "task": "C1-BLK2",
+      "worktree": "."
+    },
+    "TR-000228": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/crm-inquiries",
+      "dirty": false,
+      "duration_ms": 2416,
+      "exit_code": 0,
+      "git_head": "c5a42d59ac6b9366f0e73942f7f9d5cb26464263",
+      "id": "TR-000228",
+      "log": "evidence/TR-000228.log",
+      "recorded_at": "2026-12-04T06:54:47.867Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:54:45.367Z",
+      "suite": "crm-inquiries",
+      "task": "FU-M-I6-DNS-B-GROWTH",
+      "worktree": "."
+    },
+    "TR-000229": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/growth-ops",
+      "dirty": true,
+      "duration_ms": 5676,
+      "exit_code": 0,
+      "git_head": "c5a42d59ac6b9366f0e73942f7f9d5cb26464263",
+      "id": "TR-000229",
+      "log": "evidence/TR-000229.log",
+      "recorded_at": "2026-12-04T06:54:53.775Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:54:48.045Z",
+      "suite": "growth-ops",
+      "task": "FU-M-I6-DNS-B-GROWTH",
+      "worktree": "."
+    },
+    "TR-000230": {
+      "cmd": "pnpm --filter @platform/growth-ops --filter @platform/crm-inquiries run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2573,
+      "exit_code": 0,
+      "git_head": "c5a42d59ac6b9366f0e73942f7f9d5cb26464263",
+      "id": "TR-000230",
+      "log": "evidence/TR-000230.log",
+      "recorded_at": "2026-12-04T06:54:56.580Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:54:53.957Z",
+      "suite": "typecheck",
+      "task": "FU-M-I6-DNS-B-GROWTH",
       "worktree": "."
     }
   }

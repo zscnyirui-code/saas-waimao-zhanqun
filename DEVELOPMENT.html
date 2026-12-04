@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：出站请求拒绝网段扩到 growth-ops，Webhook 发送出错与超时留审计（FU-M-I6-DNS-B-GROWTH）</h3>
+      <p><strong>为什么：</strong>FIX-M-I6-DNS-B 安全审查指出：运营方拒绝网段只接到了 CRM Webhook，growth-ops 的抓取路径没有；发送器出错会中断同租户其余投递且不留记录；审计写入挂起会拖住投递。</p>
+      <p><strong>做了什么：</strong>growth-ops 的安全服务创建时可传 <code>deniedCidrs</code>（创建时校验，非法即拒，不回显原文），网址静态检查与解析复核都使用。CRM 投递：发送器出错（含同步抛错、返回值不合规）记 <code>crm.webhook.delivery_failed</code> 并继续投递其余 Webhook，发送超时同样留审计，审计写入受整体 deadline 约束，审计里的主机名统一去掉方括号，错误信息不进审计。</p>
+      <p><strong>证据：</strong>TR-000228..230（crm-inquiries 194、growth-ops 593、类型检查）。锁定测试 64 条由非实现方编写；安全预审无高、中级。余项 <code>FU-M-I6-DNS-B-GROWTH-B</code>（IPv6 写法登记 IPv4 段、生产接线），已登记 <code>XR-FU-M-I6-DNS-B-GROWTH</code>。进程内测试，未在真实网络验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：买家站补区块第一批（C1-BLK2）与 Webhook DNS 复核余项（FIX-M-I6-DNS-B）</h3>
       <p><strong>为什么：</strong>设计稿里有社媒、订阅、公告条、价格、案例、功能页等区块，代码还没有；M-I6 安全审查留下 Webhook 解析超时、数量上限、自定义 NAT64 前缀等低级余项。</p>
       <p><strong>做了什么：</strong>按 <a href="docs/engineering/C1-BLK2-SPEC.md">C1-BLK2-SPEC.md</a> 新增 9 个区块（营销订阅单独、默认不勾选的同意；价格与案例数字只能引用事实；社媒只出 https 链接、不加载第三方脚本），产品网格读变体，Hero 三个变体有实际样式，写入 Site Motion 动效变量；预审 7 条问题已修并在 Chromium 实测，视觉基线随之更新。CRM Webhook：解析器超时与失败不缓存、一次投递整体 deadline、每租户上限 20、运营方拒绝网段（IPv4 段同时拦 ::ffff、NAT64、6to4 嵌入写法）、配置项校验、发送器契约注释。一条锁定用例的 /52 断言本身算错，经所有者批准由测试作者修正并重新锁定。</p>

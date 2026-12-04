@@ -1,0 +1,5 @@
+Scope: 2 of 37 workspace projects
+packages/growth-ops typecheck$ tsc -p tsconfig.json
+packages/crm-inquiries typecheck$ tsc -p tsconfig.json
+packages/crm-inquiries typecheck: Done
+packages/growth-ops typecheck: Done

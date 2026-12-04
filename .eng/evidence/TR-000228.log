@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/crm-inquiries
+
+
+ Test Files  9 passed (9)
+      Tests  194 passed (194)
+   Start at  06:54:45
+   Duration  1.80s (tests 47%, import 40%, transform 11%, worker 1%)
+
