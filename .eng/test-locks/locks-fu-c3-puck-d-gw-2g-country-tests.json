@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-04T09:21:47.401Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fu-c3-puck-d-gw-2g-country.test.ts",
+      "sha256": "b3a10c7fdf5718756619baf35762cd0a24b51d4b924c006ff249f1795f9aaed0"
+    }
+  ]
+}
