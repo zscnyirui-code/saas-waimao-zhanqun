@@ -10,16 +10,15 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import { getDb } from '@/server/db'
+import { assertAppBootEnvironment } from '@/server/boot-guard'
+import { type AiProposeResult, proposeAiEdit } from '@/server/ai-propose'
 import { getModelGateway } from '@/server/model-gateway'
 import { assertMemberCan } from '@/server/permissions'
 import { effectivePreviewTheme, type LoadSiteThemeResult, loadSiteTheme, type SaveThemeResult, saveThemeOverrides } from '@/server/site-theme'
 import { createHomeDraft, loadHomeDraft, missingFactIssues, saveDraft, type SaveDraftResult } from '@/server/pages'
 import { requireSession } from '@/server/session'
-import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
-import { resolveAiProposer, sanitizeModelText } from '@/editor/ai-gateway-proposer'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
-import { walkAll } from '@/editor/tree'
+import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 
 export type PreviewResult = { ok: true; html: string } | { ok: false; message: string }
@@ -235,57 +234,29 @@ export async function themeEditAction(current: unknown, edit: unknown): Promise<
   }
 }
 
-export type AiProposeResult =
-  | { ok: true; sandbox: boolean; notice?: string; data: Data; summary: string; changed: { id: string; type: string; label: string }[]; removed: { id: string; label: string }[]; rootChanged: boolean }
-  | { ok: false; issues: string[] }
+export type { AiProposeResult } from '@/server/ai-propose'
 
-/** AI 一句话修改：提议与审查都在服务端；必需区块与事实绑定取自库里的页面（无库时用演示页），不信任前端。本机档位用沙盒提议器 */
-export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown): Promise<AiProposeResult> {
-  const session = await requireSession()
-  const locale = asLocale(localeInput)
-  const instruction = validateInstruction(instructionInput)
-  if (!instruction.ok) return instruction
+/** 当前档位是否允许沙盒适配器（staging、production 不允许）；档位读不出来按不允许 */
+function sandboxAllowed(): boolean {
   try {
-    const parsed = fromPuckData(data, coreRegistry)
-    if (!parsed.ok) return { ok: false, issues: parsed.issues }
-    let baseline = demoHomePage(locale)
-    let bindings: FactBinding[] = []
-    let db: Awaited<ReturnType<typeof getDb>> | null = null
-    try {
-      db = await getDb()
-    } catch {
-      db = null
-    }
-    if (db) {
-      // 模型调用按次扣租户钱包：只有能编辑页面的角色才能发起
-      await assertMemberCan(db, session, 'page.edit')
-      const r = await loadHomeDraft(db, session, locale)
-      if (r.status !== 'no_site') {
-        if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
-        baseline = r.page
-        bindings = r.factBindings
-      }
-    }
-    // 模型网关运行时（端点、资格、钱包闸门、虚拟密钥）尚未在 admin 装配（FU-C3-PUCK-D-GW），没有网关时退回沙盒并明确提示
-    const gateway = getModelGateway(session)
-    if (gateway && !db) return { ok: false, issues: ['database not connected'] }
-    const resolved = resolveAiProposer(gateway, await uiLocaleOf())
-    const proposal = await resolved.proposer.propose({ page: parsed.page, instruction: instruction.instruction, locale })
-    const reviewed = reviewAiProposal(parsed.page, proposal, coreRegistry, { requiredBlockIds: requiredBlockIdsOf(baseline), factBindings: bindings })
-    // 审查报错里可能夹着模型给的路径或键：真实模型的提议只回显清理并截断后的文字
-    if (!reviewed.ok) return resolved.mode === 'model' ? { ok: false, issues: reviewed.issues.map(sanitizeModelText) } : reviewed
-    const changed: { id: string; type: string; label: string }[] = []
-    walkAll(reviewed.preview.content as unknown[], (b) => {
-      const id = b.props.id
-      if (typeof id === 'string' && reviewed.changedBlockIds.includes(id)) changed.push({ id, type: b.type, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
-    })
-    const removed: { id: string; label: string }[] = []
-    walkAll(parsed.page.content as unknown[], (b) => {
-      const id = b.props.id
-      if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
-    })
-    return { ok: true, sandbox: resolved.mode === 'sandbox', ...(resolved.mode === 'sandbox' ? { notice: resolved.notice } : {}), data: toPuckData(reviewed.preview), summary: reviewed.summary, changed, removed, rootChanged: reviewed.rootChanged }
-  } catch (e) {
-    return { ok: false, issues: [toAppError(e).message] }
+    return assertAppBootEnvironment(process.env).allowSandboxAdapters
+  } catch {
+    return false
   }
+}
+
+/** AI 一句话修改：提议与审查都在服务端（逻辑见 server/ai-propose.ts）；requestKey 是前端生成的请求级幂等键（UUID） */
+export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown, requestKeyInput?: unknown): Promise<AiProposeResult> {
+  const session = await requireSession()
+  let db: Awaited<ReturnType<typeof getDb>> | null = null
+  try {
+    db = await getDb()
+  } catch {
+    db = null
+  }
+  return proposeAiEdit(
+    { db, gateway: getModelGateway(session), uiLocale: await uiLocaleOf(), allowSandbox: sandboxAllowed() },
+    session,
+    { data, instruction: instructionInput, locale: localeInput, requestKey: requestKeyInput },
+  )
 }
