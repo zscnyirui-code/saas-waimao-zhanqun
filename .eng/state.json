@@ -6643,7 +6643,7 @@
       }
     }
   },
-  "head": "dbdba289deee5d068fef34bc4736e260164197e486ff5826a89e8e4879e8c955",
+  "head": "b04281dca47d97dc600df32bb9a54e98d8c8e41026a5234b31acfbed96dbc8f6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21461,7 +21461,7 @@
     }
   },
   "schema": 1,
-  "seq": 3807,
+  "seq": 3808,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24075,7 +24075,8 @@
       "updated_at": "2026-12-03T09:16:09.326Z"
     },
     "FU-M-I6-DNS-B-GROWTH": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-c",
       "created_at": "2026-12-04T06:39:34.795Z",
       "deps": [
         "FIX-M-I6-DNS-B"
@@ -24083,12 +24084,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-M-I6-DNS-B-GROWTH",
+      "in_progress_since": "2026-12-04T06:45:09.635Z",
       "kind": "fix",
       "notes": [],
       "priority": "P3",
-      "status": "ready",
+      "status": "in_progress",
       "title": "growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook",
-      "updated_at": "2026-12-04T06:39:35.442Z"
+      "updated_at": "2026-12-04T06:45:09.635Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
