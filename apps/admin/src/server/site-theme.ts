@@ -6,9 +6,7 @@ import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, siteSettingsSchema, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { PageSession } from './pages.ts'
 
-export type LoadSiteThemeResult =
-  | { status: 'no_site' }
-  | { status: 'ok'; siteId: string; themeId: string | null; overrides: ThemeOverrides; updatedAt: string }
+export type LoadSiteThemeResult = { status: 'no_site' } | { status: 'ok'; siteId: string; themeId: string | null; overrides: ThemeOverrides; updatedAt: string }
 
 export type SaveThemeInput = { siteId: string; overrides: unknown; baseUpdatedAt: string; uiLocale?: EnabledAdminLocale }
 export type SaveThemeResult = { ok: true; updatedAt: string } | { ok: false; conflict: true; currentUpdatedAt: string } | { ok: false; issues: string[] }
@@ -30,7 +28,9 @@ function themeOf(settings: Record<string, unknown> | null): { themeId: string | 
 
 export async function loadSiteTheme(db: Db, session: PageSession): Promise<LoadSiteThemeResult> {
   return db.asTenant(ctxOf(session), async (tx) => {
-    const r = await tx.query<SettingsRow>(`SELECT id, settings, ${UPDATED_ISO} AS updated_iso FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [session.tenantId])
+    const r = await tx.query<SettingsRow>(`SELECT id, settings, ${UPDATED_ISO} AS updated_iso FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`, [
+      session.tenantId,
+    ])
     const row = r.rows[0]
     if (!row) return { status: 'no_site' as const }
     return { status: 'ok' as const, siteId: row.id, ...themeOf(row.settings), updatedAt: row.updated_iso }
@@ -44,7 +44,10 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
   const msgs = editorMsgs(input.uiLocale)
   try {
     return await db.asTenant(ctxOf(session), async (tx): Promise<SaveThemeResult> => {
-      const r = await tx.query<SettingsRow>(`SELECT id, settings, ${UPDATED_ISO} AS updated_iso FROM site WHERE id = $1 AND tenant_id = $2 FOR UPDATE`, [input.siteId, session.tenantId])
+      const r = await tx.query<SettingsRow>(`SELECT id, settings, ${UPDATED_ISO} AS updated_iso FROM site WHERE id = $1 AND tenant_id = $2 FOR UPDATE`, [
+        input.siteId,
+        session.tenantId,
+      ])
       const row = r.rows[0]
       if (!row) throw new AppError('not_found', 'site not found')
       if (!row.settings) return { ok: false, issues: [msgs.themeNeedsSiteSettings] }
@@ -52,7 +55,8 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
       const base = themeId ? BUILTIN_THEMES.find((t) => t.id === themeId) : undefined
       if (!base) return { ok: false, issues: [`theme ${String(themeId)} not found`] }
       const contrast = checkContrast(applyOverrides(structuredClone(base.tokens), structuredClone(overrides)))
-      if (contrast.length > 0) return { ok: false, issues: contrast.map((p) => `${p.pair}: contrast ${Number.isFinite(p.ratio) ? p.ratio.toFixed(2) : 'n/a'} < ${p.required}`) }
+      if (contrast.length > 0)
+        return { ok: false, issues: contrast.map((p) => `${p.pair}: contrast ${Number.isFinite(p.ratio) ? p.ratio.toFixed(2) : 'n/a'} < ${p.required}`) }
       const current = row.updated_iso
       if (current !== input.baseUpdatedAt) return { ok: false, conflict: true, currentUpdatedAt: current }
       const theme = { ...(row.settings.theme as Record<string, unknown>) }
