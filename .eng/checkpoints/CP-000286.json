@@ -26,8 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "C1-BLK2",
-    "FIX-M-I6-DNS-B"
+    "C3-PUCK-C"
   ],
   "env": {
     "arch": "arm64",
@@ -50,71 +49,33 @@
   },
   "git": {
     "available": true,
-    "base_head": "0cb2cb4eaa18fb05c6876417f9cad43708384080",
-    "branch": "claude/project-thread-3g7bmq",
-    "changed_files": [
-      {
-        "path": ".eng/events.jsonl",
-        "status": "M"
-      },
-      {
-        "path": ".eng/state.json",
-        "status": "M"
-      },
-      {
-        "path": "DEVELOPMENT.html",
-        "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000219.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000220.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000221.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000222.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000223.log",
-        "status": "??"
-      },
-      {
-        "path": ".eng/evidence/TR-000224.log",
-        "status": "??"
-      }
-    ],
+    "base_head": "2c327168dd3305215fa13aab60b18e98129168de",
+    "branch": "claude/project-thread-du7ewm-d",
+    "changed_files": [],
     "commit_requested": true,
-    "dirty": true,
+    "dirty": false,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000276",
+    "tag": "cp/CP-000286",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-3g7bmq",
-        "head": "0cb2cb4eaa18fb05c6876417f9cad43708384080",
+        "branch": "claude/project-thread-du7ewm-d",
+        "head": "2c327168dd3305215fa13aab60b18e98129168de",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000276",
-  "note": "FIX-M-I6-DNS-B（TR-000219..221）、C1-BLK2 第一批（TR-000222..224）通过；登记 XR 与余项（在最新 main 上重放）",
+  "id": "CP-000286",
+  "note": "C3-PUCK-C 通过（合并上游后重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
     "instructions": "node tools/eng/cli.mjs recover",
     "preconditions": [
-      "工作区有未提交改动：先确认归属，不要丢弃",
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
@@ -124,19 +85,19 @@
       "FIX-M-J3-B",
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
-      "C1-BLK3",
-      "C1-MOTION",
-      "C3-PUCK",
-      "DSN-AUTO"
+      "C1-BLK2",
+      "DSN-AUTO",
+      "FIX-ENG-18",
+      "FIX-IMG-CVE"
     ]
   },
-  "saved_at": "2026-12-03T16:52:34.186Z",
+  "saved_at": "2026-12-03T11:14:25.255Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "21eb1053-5aba-5ccc-98a1-6b17950f3cc6",
-  "sha256": "7cfbcbe3e78560c4c3af9e7c1d149ed0971f4078c0b26fbeb256eb1b4c5e997c",
+  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+  "sha256": "d265493a760256ddb46020fd07b25ee366deca38a6ad986d447f5cd194c1023a",
   "task": null,
   "tasks": {
     "blocked": [
@@ -220,9 +181,9 @@
       "blocked": 15,
       "completed": 84,
       "in_progress": 2,
-      "passed": 19,
-      "pending": 62,
-      "ready": 34
+      "passed": 20,
+      "pending": 63,
+      "ready": 35
     },
     "in_progress": [
       {
@@ -244,10 +205,10 @@
       "FIX-M-J3-B",
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
-      "C1-BLK3",
-      "C1-MOTION",
-      "C3-PUCK",
-      "DSN-AUTO"
+      "C1-BLK2",
+      "DSN-AUTO",
+      "FIX-ENG-18",
+      "FIX-IMG-CVE"
     ]
   },
   "tests": {
@@ -291,40 +252,22 @@
     ],
     "last": [
       {
-        "id": "TR-000224",
-        "result": "pass",
-        "suite": "launch-readiness-visual",
-        "task": "C1-BLK2"
-      },
-      {
-        "id": "TR-000223",
-        "result": "pass",
-        "suite": "renderer-typecheck",
-        "task": "C1-BLK2"
-      },
-      {
-        "id": "TR-000222",
-        "result": "pass",
-        "suite": "renderer",
-        "task": "C1-BLK2"
-      },
-      {
         "id": "TR-000221",
         "result": "pass",
-        "suite": "typecheck",
-        "task": "FIX-M-I6-DNS-B"
+        "suite": "c3-puck-c",
+        "task": "C3-PUCK-C"
       },
       {
         "id": "TR-000220",
         "result": "pass",
-        "suite": "crm-inquiries",
-        "task": "FIX-M-I6-DNS-B"
+        "suite": "c3-puck-b",
+        "task": "C3-PUCK-B"
       },
       {
         "id": "TR-000219",
         "result": "pass",
-        "suite": "core",
-        "task": "FIX-M-I6-DNS-B"
+        "suite": "c3-puck",
+        "task": "C3-PUCK"
       },
       {
         "id": "TR-000218",
@@ -349,6 +292,24 @@
         "result": "pass",
         "suite": "fix-m-j5-f",
         "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000212",
+        "result": "pass",
+        "suite": "next-start-smoke",
+        "task": "FIX-FRZ-09"
       }
     ]
   },

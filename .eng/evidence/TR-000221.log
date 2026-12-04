@@ -1,5 +1,52 @@
-Scope: 2 of 37 workspace projects
-packages/core typecheck$ tsc -p tsconfig.json
-packages/core typecheck: Done
-packages/crm-inquiries typecheck$ tsc -p tsconfig.json
-packages/crm-inquiries typecheck: Done
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  17 passed (17)
+      Tests  416 passed (416)
+   Start at  11:14:16
+   Duration  5.07s (tests 85%, import 10%, transform 5%)
+
+    Isolate  17 workers spawned · ~95ms startup each (spawn + environment, per file)
+             at least ~444ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
+
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  11:14:23
+   Duration  243ms (transform 48%, import 43%, tests 7%, worker 2%)
+

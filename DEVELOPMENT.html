@@ -10,10 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
-      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：买家站补区块第一批（C1-BLK2）与 Webhook DNS 复核余项（FIX-M-I6-DNS-B）</h3>
-      <p><strong>为什么：</strong>设计稿里有社媒、订阅、公告条、价格、案例、功能页等区块，代码还没有；M-I6 安全审查留下 Webhook 解析超时、数量上限、自定义 NAT64 前缀等低级余项。</p>
-      <p><strong>做了什么：</strong>按 <a href="docs/engineering/C1-BLK2-SPEC.md">C1-BLK2-SPEC.md</a> 新增 9 个区块（营销订阅单独、默认不勾选的同意；价格与案例数字只能引用事实；社媒只出 https 链接、不加载第三方脚本），产品网格读变体，Hero 三个变体有实际样式，写入 Site Motion 动效变量，位移动效只在未要求减少动效时启用；预审的焦点框、布局等 7 条问题已修并在 Chromium 实测，视觉基线随之更新。CRM Webhook：解析器超时与失败不缓存、一次投递整体 deadline、每租户上限 20、运营方拒绝网段（IPv4 段同时拦 ::ffff、NAT64、6to4 嵌入写法）、配置项校验、发送器契约注释。一条锁定用例的 /52 断言本身算错，经所有者批准由测试作者修正并重新锁定。</p>
-      <p><strong>证据：</strong>FIX-M-I6-DNS-B：TR-000219..221；C1-BLK2：TR-000222..224。已登记 <code>XR-FIX-M-I6-DNS-B</code>、<code>XR-C1-BLK2</code>、<code>C1-BLK3</code>、<code>FU-C1-BLK2-A</code>、<code>FU-M-I6-DNS-B-GROWTH</code>。均为进程内测试，未在真库或真实网络验证。</p>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-C 编辑器整站样式、AI 一句话修改（沙盒）与中文界面</h3>
+      <p><strong>为什么：</strong>决策 6 的“拖拽加 AI 改站”；商户能一处改全站颜色字体，也能用一句话改页面且改不坏事实。</p>
+      <p><strong>做了什么：</strong>整站样式面板：品牌色等四色与标题、正文字体，带对比度提示，预览实时反映，覆盖项只在本次会话。AI 一句话修改：本机用确定性沙盒提议器，不是真实模型；所有提案都在服务端审查，限定可改路径，禁止整块替换和复制，逐条检查规模，必需区块、事实绑定和带事实的区块都不能动，并列出将删除的区块；支持应用、撤销、放弃。Puck 界面用中文字典。</p>
+      <p><strong>证据：</strong>TR-000221（admin 416 条、i18n 19 条、typecheck）。<strong>未验证</strong>：未在真库验证；没有接真实模型（C3-PUCK-D）；sitespec 补丁的规模问题登记为 FU-SITESPEC-PATCH-SIZE；待 XR-C3-PUCK-C。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-B 编辑器页面草稿入库与事实绑定</h3>
+      <p><strong>为什么：</strong>第一刀编辑器改动不入库；要让商户改的页面真的存下来，且事实字段只能引用账本里确认过的事实。</p>
+      <p><strong>做了什么：</strong>后台按会话租户读写首页草稿（<code>page.draft_data</code>、每次保存一行 <code>page_version</code>），版本号乐观并发，冲突时提示而不覆盖；事实绑定与展示值取自事实账本，保存时引用必须是本租户已确认的事实；发布校验依据由服务端决定；没连数据库时降级为演示模式。</p>
+      <p><strong>证据：</strong>TR-000220（admin 254 条、i18n 19 条、typecheck）。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库验证；入库模式界面未做端到端；待 XR-C3-PUCK-B。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK 商户后台编辑器接入 Puck（第一刀）</h3>
+      <p><strong>为什么：</strong>决策 6 的拖拽编辑器；让商户能在后台实际改页面，是项目跑通的关键一环。</p>
+      <p><strong>做了什么：</strong>引入 <code>@puckeditor/core@0.24.0</code>（MIT，满 14 天），新增 <code>/editor</code>：桌面三栏与视口切换、样式网格、窄屏手机简易模式（上移下移隐藏改文字）、事实字段只读并链到事实账本、预览用发布渲染器放进沙盒 iframe、发布前服务端校验（必需区块不能删、换类型或隐藏，事实绑定不可改，结构上限与危险键）。字段标签中英文。整站样式、AI 一句话改、入库登记 C3-PUCK-B。</p>
+      <p><strong>证据：</strong>TR-000219（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>

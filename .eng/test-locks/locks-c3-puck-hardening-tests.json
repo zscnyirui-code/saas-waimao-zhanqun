@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T10:00:12.371Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-puck-hardening.test.ts",
+      "sha256": "51f50145446ce4b42d60ec67c41596dba31eb8b5e8d7798ee74a468fdf05a9eb"
+    }
+  ]
+}

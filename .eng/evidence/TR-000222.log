@@ -1,9 +1,0 @@
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/renderer
-
-
- Test Files  6 passed (6)
-      Tests  107 passed (107)
-   Start at  16:51:58
-   Duration  1.62s (transform 36%, import 33%, tests 30%, worker 1%)
-
