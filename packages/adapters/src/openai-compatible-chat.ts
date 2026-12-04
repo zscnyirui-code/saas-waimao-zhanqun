@@ -34,6 +34,43 @@ export interface OpenAiCompatibleChatOptions {
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost'])
+/** 响应正文上限：聊天补全的正常响应远小于此，超过即按上游异常处理，防止灌入超大正文耗尽内存 */
+export const MAX_CHAT_RESPONSE_BYTES = 4 * 1024 * 1024
+const TIMEOUT = Symbol('timeout')
+
+/** 读响应正文并限制字节数；超限取消读取 */
+async function readCapped(res: Response): Promise<string> {
+  const len = Number(res.headers?.get?.('content-length') ?? Number.NaN)
+  if (Number.isFinite(len) && len > MAX_CHAT_RESPONSE_BYTES) {
+    await res.body?.cancel().catch(() => undefined)
+    throw new Error('response too large')
+  }
+  if (!res.body || typeof res.body.getReader !== 'function') {
+    const text = await res.text()
+    if (text.length > MAX_CHAT_RESPONSE_BYTES) throw new Error('response too large')
+    return text
+  }
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.byteLength
+    if (total > MAX_CHAT_RESPONSE_BYTES) {
+      await reader.cancel().catch(() => undefined)
+      throw new Error('response too large')
+    }
+    chunks.push(value)
+  }
+  const all = new Uint8Array(total)
+  let off = 0
+  for (const c of chunks) {
+    all.set(c, off)
+    off += c.byteLength
+  }
+  return new TextDecoder().decode(all)
+}
 const isNonNegInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0
 
 function invalid(message: string): never {
@@ -60,7 +97,7 @@ export function createOpenAiCompatibleChatClient(opts: OpenAiCompatibleChatOptio
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 600_000) invalid('timeoutMs must be an integer between 1 and 600000')
 
   const endpoint = `${url.origin}${url.pathname.replace(/\/+$/, '')}/v1/chat/completions`
-  const apiKey = opts.apiKey
+  const apiKey = opts.apiKey.trim()
   const doFetch = opts.fetch
 
   return {
@@ -72,7 +109,8 @@ export function createOpenAiCompatibleChatClient(opts: OpenAiCompatibleChatOptio
       }
       const body: Record<string, unknown> = { model: req.model, messages: req.messages.map((m) => ({ role: m.role, content: m.content })), stream: false }
       if (req.maxTokens !== undefined) body.max_tokens = req.maxTokens
-      if (req.jsonSchema) body.response_format = { type: 'json_schema', json_schema: { name: req.jsonSchema.name, schema: req.jsonSchema.schema, strict: true } }
+      if (req.jsonSchema)
+        body.response_format = { type: 'json_schema', json_schema: { name: req.jsonSchema.name, schema: req.jsonSchema.schema, strict: true } }
       const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }
       if (req.idempotencyKey !== undefined) headers['Idempotency-Key'] = req.idempotencyKey
 
@@ -82,19 +120,41 @@ export function createOpenAiCompatibleChatClient(opts: OpenAiCompatibleChatOptio
         timedOut = true
         controller.abort()
       }, timeoutMs)
+      // 注入的 fetch 不理会 signal 时也要按时返回：与超时信号竞速
+      const timeoutRace = new Promise<typeof TIMEOUT>((resolve) => controller.signal.addEventListener('abort', () => resolve(TIMEOUT), { once: true }))
       let res: Response
       let raw: string
       try {
         try {
-          res = await doFetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal })
+          // 不跟随重定向：请求体是商户数据，不许被转发到别的地址
+          const r = await Promise.race([
+            doFetch(endpoint, { method: 'POST', headers, body: JSON.stringify(body), signal: controller.signal, redirect: 'error' }),
+            timeoutRace,
+          ])
+          if (r === TIMEOUT) return unavailable('模型服务响应超时')
+          res = r
         } catch {
           return unavailable(timedOut ? '模型服务响应超时' : '模型服务连接失败')
         }
-        if (res.status === 429) throw new AppError('rate_limited', '模型服务繁忙，请稍后再试')
-        if (res.status === 400 || res.status === 422) invalid('模型服务拒绝了请求参数')
-        if (res.status < 200 || res.status >= 300) unavailable()
+        const discard = (): void => {
+          void res.body?.cancel().catch(() => undefined)
+        }
+        if (res.status === 429) {
+          discard()
+          throw new AppError('rate_limited', '模型服务繁忙，请稍后再试')
+        }
+        if (res.status === 400 || res.status === 422) {
+          discard()
+          invalid('模型服务拒绝了请求参数')
+        }
+        if (res.status < 200 || res.status >= 300) {
+          discard()
+          unavailable()
+        }
         try {
-          raw = await res.text()
+          const r = await Promise.race([readCapped(res), timeoutRace])
+          if (r === TIMEOUT) return unavailable('模型服务响应超时')
+          raw = r
         } catch {
           return unavailable(timedOut ? '模型服务响应超时' : '模型服务连接失败')
         }

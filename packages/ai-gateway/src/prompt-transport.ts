@@ -14,7 +14,10 @@ export interface PromptChatClient {
   }): Promise<{ text: string; usage: { inputTokens: number; outputTokens: number; cachedTokens: number }; finishReason: string | null }>
 }
 
-export function createPromptTemplateTransport(deps: { client: PromptChatClient; templateFor: (promptVersion: string) => Promise<string | null> }): LlmTransport {
+export function createPromptTemplateTransport(deps: {
+  client: PromptChatClient
+  templateFor: (promptVersion: string) => Promise<string | null>
+}): LlmTransport {
   return {
     async complete(req: TransportCompletionRequest): Promise<TransportCompletionResult> {
       const template = await deps.templateFor(req.promptVersion)
@@ -39,4 +42,23 @@ export function createPromptTemplateTransport(deps: { client: PromptChatClient; 
       return { rawText: res.text, parsedJson, usage }
     },
   }
+}
+
+/**
+ * OpenAI/LiteLLM 口径的 prompt_tokens 已包含缓存命中的 token；网关计价与落账的口径是“输入不含缓存”（输入价 × input + 缓存价 × cached）。
+ * 不换算就会把缓存部分按输入全价再收一次。这里把输入换算成不含缓存：input = max(0, input - cached)。
+ */
+export function withExclusiveCachedUsage(transport: LlmTransport): LlmTransport {
+  return {
+    async complete(req) {
+      const res = await transport.complete(req)
+      const cached = Math.max(0, Math.min(res.usage.cachedTokens, res.usage.inputTokens))
+      return { ...res, usage: { ...res.usage, inputTokens: res.usage.inputTokens - cached, cachedTokens: cached } }
+    },
+  }
+}
+
+/** 接 LiteLLM（OpenAI 兼容）时用这个入口：提示词渲染加用量口径换算。真实接通（2C）必须经它，不要直接用 createPromptTemplateTransport */
+export function createLiteLlmTransport(deps: { client: PromptChatClient; templateFor: (promptVersion: string) => Promise<string | null> }): LlmTransport {
+  return withExclusiveCachedUsage(createPromptTemplateTransport(deps))
 }
