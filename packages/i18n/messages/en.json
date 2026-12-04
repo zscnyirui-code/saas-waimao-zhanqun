@@ -372,6 +372,17 @@
     "aiApplied": "Applied. You can undo to go back.",
     "aiUndone": "Undone. The page is back to how it was before applying.",
     "aiRejected": "The proposal was blocked by review; the page is unchanged:",
-    "aiFailed": "Could not generate a proposal: {message}"
+    "aiFailed": "Could not generate a proposal: {message}",
+    "aiErrInsufficientBalance": "Your wallet balance is too low. Please top up before using AI edits.",
+    "aiErrBudgetExceeded": "Today's AI usage limit has been reached. Please try again tomorrow or contact us to adjust the limit.",
+    "aiErrConsentRequired": "This edit needs a signed China-processing consent that covers this kind of data. Please sign it in settings and try again.",
+    "aiErrEligibilityRequired": "The selected model requires an eligibility check first. Please choose another model or contact us.",
+    "aiErrDataLevelForbidden": "The page contains highly sensitive data that must not be sent to a model, so this edit cannot go to the AI.",
+    "aiErrModelNotReady": "No model is available for this kind of edit right now. Please try again later or contact us.",
+    "aiErrDuplicateRequest": "This edit was already submitted. Please wait for the result, or change the instruction and submit again.",
+    "aiErrRateLimited": "Too many requests. Please wait a moment and try again.",
+    "aiErrTryAgain": "The AI could not produce a proposal this time. Please try again later.",
+    "aiErrUnavailable": "The AI edit service is not available right now. Please try again later.",
+    "aiErrMissingRequestKey": "The submission is missing a valid request id. Please refresh the page and try again."
   }
 }

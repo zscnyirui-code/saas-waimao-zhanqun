@@ -44,13 +44,14 @@ function parseOutput(output: unknown): AiProposal {
 }
 
 /** 经网关产生提议：指令与页面作为数据变量分开传，不拼进提示词文字；每次调用一个新幂等键 */
-export function createGatewayProposer(gateway: ModelGateway, opts: { newIdempotencyKey?: () => string } = {}): AiEditProposer {
+export function createGatewayProposer(gateway: ModelGateway, opts: { newIdempotencyKey?: () => string; dataLevel?: 'INTERNAL' | 'PERSONAL' } = {}): AiEditProposer {
   const newKey = opts.newIdempotencyKey ?? (() => randomUUID())
+  const dataLevel = opts.dataLevel ?? 'INTERNAL'
   return {
     async propose({ page, instruction, locale }) {
       const res = await gateway.invoke({
         taskKey: SITE_PATCH_TASK_KEY,
-        dataLevel: 'INTERNAL',
+        dataLevel,
         modality: 'TEXT',
         variables: { locale, instruction, page: JSON.stringify(page) },
         outputSchema: AI_PROPOSAL_OUTPUT_SCHEMA,
@@ -65,8 +66,17 @@ export function createGatewayProposer(gateway: ModelGateway, opts: { newIdempote
 
 export type ResolvedAiProposer = { mode: 'model'; proposer: AiEditProposer } | { mode: 'sandbox'; proposer: AiEditProposer; notice: string }
 
-/** 有网关走网关；没有（凭据未配）退回沙盒提议器并给出明确提示 */
-export function resolveAiProposer(gateway: ModelGateway | null, uiLocale?: EnabledAdminLocale): ResolvedAiProposer {
-  if (gateway) return { mode: 'model', proposer: createGatewayProposer(gateway) }
+/**
+ * 有网关走网关；没有（凭据未配）退回沙盒提议器并给出明确提示。
+ * model 第三个参数：登记出来的模型调用键（固定，重放不会再发一次）与本次数据级别；不传则与以前一样（每次新 UUID、INTERNAL）。
+ */
+export function resolveAiProposer(
+  gateway: ModelGateway | null,
+  uiLocale?: EnabledAdminLocale,
+  model?: { idempotencyKey: string; dataLevel: 'INTERNAL' | 'PERSONAL' },
+): ResolvedAiProposer {
+  if (gateway) {
+    return { mode: 'model', proposer: createGatewayProposer(gateway, model ? { newIdempotencyKey: () => model.idempotencyKey, dataLevel: model.dataLevel } : {}) }
+  }
   return { mode: 'sandbox', proposer: createSandboxProposer(), notice: MESSAGES[uiLocale ?? 'zh-CN'].editor.aiSandboxNotice }
 }
