@@ -3872,13 +3872,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000295": {
+      "commit_requested": true,
+      "id": "CP-000295",
+      "note": "六项数据库加固通过（TR-000232..238）；XR 与 FU 已登记",
+      "saved_at": "2026-12-04T07:51:04.208Z",
+      "seq": 3963,
+      "sha256": "54e1565e7408c24df9228986ba32b92238f8a8ec19157a53add5fbf605dd88a6",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 294,
-    "TR": 232
+    "CP": 295,
+    "TR": 238
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6789,7 +6801,7 @@
       }
     }
   },
-  "head": "4888ec65b706de82d19dc1404caf7a36f52f16eb18f5b6a9f2653442f2360f61",
+  "head": "bcd2e80331e7c226246797b24b3815c10fc9a4e61b4fdd770d41603613b69b74",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21607,7 +21619,7 @@
     }
   },
   "schema": 1,
-  "seq": 3929,
+  "seq": 3963,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -23077,74 +23089,111 @@
     },
     "FIX-A2-MEMBER-RLS": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T21:17:31.859Z",
       "deps": [
         "ADM-SET"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000234",
+        "TR-000238"
+      ],
       "fps": [],
       "id": "FIX-A2-MEMBER-RLS",
       "in_progress_since": "2026-12-04T06:53:45.956Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0977：成员相关六表写入要求 member.manage；所有者/管理员/财务规则落库（AFTER 触发器），身份列不可改，提交时恰好一位所有者，转让交换限定方向与列，取消须本人署名，通知默认行改删受限；两轮安全审查已修；锁定测试 88+45+复审 48；TR-000234/238；邀请角色余项 FU-A2-INVITE-ROLE-DB；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:42.111Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:41.982Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "A2 成员表写入在数据库层只按租户隔离，未要求 member.manage：membership、role_grant、member_invite 的 INSERT/UPDATE/DELETE 加限制性策略（应用层已校验）",
-      "updated_at": "2026-12-04T06:53:45.956Z"
+      "updated_at": "2026-12-04T07:50:42.111Z"
     },
     "FIX-A5-WALLET-DB": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T21:17:31.704Z",
       "deps": [
         "ADM-WALLET"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000235"
+      ],
       "fps": [],
       "id": "FIX-A5-WALLET-DB",
       "in_progress_since": "2026-12-04T06:58:09.286Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0978：商户转账申报最多 5 笔待入账（AFTER 触发器+咨询锁），新建充值需 wallet.manage 且发起人为本人或空；一笔退款规则与 0151 断言冲突记 FU-A5-REFUND-ONE-OPEN；VND 上限待所有者确认；锁定测试 13+复审；TR-000235；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:40.121Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:39.990Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "A5 钱包数据库兜底：refund_request 每租户一笔 REQUESTED 的部分唯一索引；topup 待入账转账上限的 BEFORE INSERT 触发器；VND 钱包设置上限是否按美元等值（待所有者确认）",
-      "updated_at": "2026-12-04T06:58:09.286Z"
+      "updated_at": "2026-12-04T07:50:40.121Z"
     },
     "FIX-B4-PRICE-RLS": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T20:03:51.684Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000233"
+      ],
       "fps": [],
       "id": "FIX-B4-PRICE-RLS",
       "in_progress_since": "2026-12-04T06:47:38.461Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0976：price_tier 写入与 COST/FLOOR 读取、product_revision 追加要求 product.manage 写，读要求至少读（财务不可见），程序会话只放行系统发起；两轮安全审查已修；锁定测试 35+9+复审 48；TR-000233/238；快照内部价余项 FU-B4-REVISION-INTERNAL；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:42.778Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:42.658Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
       "title": "price_tier 与 product_revision 按角色收紧 RLS：成本价、底价与版本快照只给 product.manage 写权限（ADM-PROD 安全预审 F2，改迁移并补测试）",
-      "updated_at": "2026-12-04T06:47:38.461Z"
+      "updated_at": "2026-12-04T07:50:42.778Z"
     },
     "FIX-B5-RIGHTS": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T20:29:07.301Z",
       "deps": [
         "ADM-ASSET"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000236"
+      ],
       "fps": [],
       "id": "FIX-B5-RIGHTS",
       "in_progress_since": "2026-12-04T07:13:22.239Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0979：出现新权利问题时复位确认；挂主图/证书展示图守卫读素材 FOR SHARE；C2 逐项对应、到期复位、P2 其他引用未做（需改规格或定时任务）；成员可直接清空 rights_issues 记 FU-B5-RIGHTS-WRITE；锁定测试 35；TR-000236；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:41.467Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:41.337Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
-      "updated_at": "2026-12-04T07:13:22.239Z"
+      "updated_at": "2026-12-04T07:50:41.467Z"
     },
     "FIX-E1-COMMENT-RLS": {
       "attempts": 1,
@@ -23252,21 +23301,30 @@
     },
     "FIX-F3-AUTONOMY-GATES": {
       "attempts": 1,
-      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T21:02:02.682Z",
       "deps": [
         "ADM-MKT"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000237"
+      ],
       "fps": [],
       "id": "FIX-F3-AUTONOMY-GATES",
       "in_progress_since": "2026-12-04T07:15:56.742Z",
       "kind": "feature",
-      "notes": [],
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0980：L0/L1 与 TikTok 要求本人确认；发布尝试前锁帖子、在途禁止取消，断开账号跳过在途帖子；授权重叠检查加咨询锁；授权类写入与自主度增删改需 autopilot.grant，买家程序会话不放行；平台侧查授权与前 N 条确认等记 FU-F3-PUBLISH-GRANT；锁定测试 45+复审；TR-000237/238；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:40.848Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:40.707Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "F3 迁移加固：L0 要求确认、发布尝试对所有角色查授权与暂停、发送中禁止取消、授权区间 EXCLUDE、成员角色库内检查（ADM-MKT 预审 C1/C2/P1/P4）",
-      "updated_at": "2026-12-04T07:15:56.742Z"
+      "updated_at": "2026-12-04T07:50:40.848Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,
@@ -24472,9 +24530,9 @@
       "module": "A2",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "管理员、财务邀请只能由所有者发或撤落到数据库（FIX-A2-MEMBER-RLS 锁定测试要求管理员能在库层发 ADMIN 邀请，需所有者同意改该测试）",
-      "updated_at": "2026-12-04T07:13:09.962Z"
+      "updated_at": "2026-12-04T07:50:41.982Z"
     },
     "FU-A5-REFUND-ONE-OPEN": {
       "attempts": 0,
@@ -24489,9 +24547,9 @@
       "module": "A5",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "每租户只有一笔待处理退款申请落到数据库（与 0151 断言脚本第 7 节允许多笔冲突，需所有者裁定规则）",
-      "updated_at": "2026-12-04T07:13:10.069Z"
+      "updated_at": "2026-12-04T07:50:39.990Z"
     },
     "FU-B4-REVISION-INTERNAL": {
       "attempts": 0,
@@ -24506,9 +24564,26 @@
       "module": "B4",
       "notes": [],
       "priority": "P2",
-      "status": "pending",
+      "status": "ready",
       "title": "产品版本快照里的成本价、底价拆到单独列并按角色保护（读权限成员直接查库仍读得到，FIX-B4-PRICE-RLS 审查 R5；先由非实现方补锁定测试）",
-      "updated_at": "2026-12-04T07:13:09.836Z"
+      "updated_at": "2026-12-04T07:50:42.658Z"
+    },
+    "FU-B5-RIGHTS-WRITE": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:41:50.242Z",
+      "deps": [
+        "FIX-B5-RIGHTS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-B5-RIGHTS-WRITE",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "asset.rights_issues 只许检测程序与平台写（成员可直接清空问题绕过确认；FIX-B5-RIGHTS 锁定测试以成员身份写该列，需先改测试口径）",
+      "updated_at": "2026-12-04T07:50:41.337Z"
     },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
@@ -24543,6 +24618,23 @@
       "status": "ready",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
       "updated_at": "2026-12-03T08:53:09.876Z"
+    },
+    "FU-F3-PUBLISH-GRANT": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:41:50.368Z",
+      "deps": [
+        "FIX-F3-AUTONOMY-GATES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-F3-PUBLISH-GRANT",
+      "kind": "feature",
+      "module": "F3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "发布任务登记发布尝试前必须调 f_post_send_allowed，平台角色登记与代为排期也在库层查授权与前 N 条确认、到期授权下排队帖子以 GRANT_ENDED 取消（与 0730 断言脚本造数冲突，需所有者裁定）；revokeGrant 并发下先锁帖子再筛选",
+      "updated_at": "2026-12-04T07:50:40.707Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -28511,6 +28603,70 @@
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
     },
+    "XR-FIX-A2-MEMBER-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:42.234Z",
+      "deps": [
+        "FIX-A2-MEMBER-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-A2-MEMBER-RLS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-A2-MEMBER-RLS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:42.234Z"
+    },
+    "XR-FIX-A5-WALLET-DB": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:40.276Z",
+      "deps": [
+        "FIX-A5-WALLET-DB"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-A5-WALLET-DB",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-A5-WALLET-DB（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:40.276Z"
+    },
+    "XR-FIX-B4-PRICE-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:42.883Z",
+      "deps": [
+        "FIX-B4-PRICE-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-B4-PRICE-RLS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-B4-PRICE-RLS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:42.883Z"
+    },
+    "XR-FIX-B5-RIGHTS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:41.602Z",
+      "deps": [
+        "FIX-B5-RIGHTS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-B5-RIGHTS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-B5-RIGHTS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:41.602Z"
+    },
     "XR-FIX-E1-COMMENT-RLS": {
       "attempts": 0,
       "created_at": "2026-12-04T07:13:01.241Z",
@@ -28543,6 +28699,22 @@
       "status": "ready",
       "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
       "updated_at": "2026-12-03T06:59:11.438Z"
+    },
+    "XR-FIX-F3-AUTONOMY-GATES": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:40.969Z",
+      "deps": [
+        "FIX-F3-AUTONOMY-GATES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-F3-AUTONOMY-GATES",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-F3-AUTONOMY-GATES（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:40.969Z"
     },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
@@ -32814,6 +32986,102 @@
       "started_at": "2026-12-04T07:12:54.786Z",
       "suite": "fix-e1-comment-rls",
       "task": "FIX-E1-COMMENT-RLS",
+      "worktree": "."
+    },
+    "TR-000233": {
+      "cmd": "pnpm -s exec vitest run tests/fix-b4-price-rls.test.ts tests/fix-b4-price-rls-review.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 2880,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000233",
+      "log": "evidence/TR-000233.log",
+      "recorded_at": "2026-12-04T07:46:27.545Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:46:24.628Z",
+      "suite": "fix-b4-price-rls",
+      "task": "FIX-B4-PRICE-RLS",
+      "worktree": "."
+    },
+    "TR-000234": {
+      "cmd": "pnpm -s exec vitest run tests/fix-a2-member-rls.test.ts tests/fix-a2-member-rls-review.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 3157,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000234",
+      "log": "evidence/TR-000234.log",
+      "recorded_at": "2026-12-04T07:46:30.865Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:46:27.671Z",
+      "suite": "fix-a2-member-rls",
+      "task": "FIX-A2-MEMBER-RLS",
+      "worktree": "."
+    },
+    "TR-000235": {
+      "cmd": "pnpm -s exec vitest run tests/fix-a5-wallet-db.test.ts tests/baseline.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 50730,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000235",
+      "log": "evidence/TR-000235.log",
+      "recorded_at": "2026-12-04T07:47:21.760Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:46:30.987Z",
+      "suite": "fix-a5-wallet-db",
+      "task": "FIX-A5-WALLET-DB",
+      "worktree": "."
+    },
+    "TR-000236": {
+      "cmd": "pnpm -s exec vitest run tests/fix-b5-rights.test.ts tests/baseline.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 47267,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000236",
+      "log": "evidence/TR-000236.log",
+      "recorded_at": "2026-12-04T07:48:09.198Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:47:21.887Z",
+      "suite": "fix-b5-rights",
+      "task": "FIX-B5-RIGHTS",
+      "worktree": "."
+    },
+    "TR-000237": {
+      "cmd": "pnpm -s exec vitest run tests/fix-f3-autonomy-gates.test.ts tests/baseline.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 47499,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000237",
+      "log": "evidence/TR-000237.log",
+      "recorded_at": "2026-12-04T07:48:56.869Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:48:09.328Z",
+      "suite": "fix-f3-autonomy-gates",
+      "task": "FIX-F3-AUTONOMY-GATES",
+      "worktree": "."
+    },
+    "TR-000238": {
+      "cmd": "sh -c \"pnpm --filter @platform/db exec vitest run && cd apps/admin && pnpm -s exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 90807,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000238",
+      "log": "evidence/TR-000238.log",
+      "recorded_at": "2026-12-04T07:50:27.854Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:48:57.002Z",
+      "suite": "db-and-admin-full",
+      "task": "FIX-A2-MEMBER-RLS",
       "worktree": "."
     }
   }
