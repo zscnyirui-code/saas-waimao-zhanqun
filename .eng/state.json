@@ -6715,7 +6715,7 @@
       }
     }
   },
-  "head": "4bcdbe0d3e1da4c495458503113f33cc3ce622e3161d43cc942a5433a881138c",
+  "head": "a833c9d12281103c976cd09d02c5f42e18c01f1d7f5bfca53697c539c898f411",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21533,7 +21533,7 @@
     }
   },
   "schema": 1,
-  "seq": 3865,
+  "seq": 3866,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24162,7 +24162,8 @@
       "updated_at": "2026-12-04T08:42:56.007Z"
     },
     "FU-C3-PUCK-D-GW-2A": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-h",
       "created_at": "2026-12-04T08:06:28.930Z",
       "deps": [
         "FU-C3-PUCK-D-GW"
@@ -24170,12 +24171,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-C3-PUCK-D-GW-2A",
+      "in_progress_since": "2026-12-04T08:48:26.495Z",
       "kind": "feature",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "模型网关后续 2A：packages/adapters 加 OpenAI 兼容聊天补全客户端（fetch 注入、超时、错误与用量映射），ai-gateway 加按 prompt_version.template 渲染消息的 LlmTransport；假 fetch 测试（见 FU-C3-PUCK-D-GW-SPEC §10 G-5、§11）",
-      "updated_at": "2026-12-04T08:42:56.007Z"
+      "updated_at": "2026-12-04T08:48:26.495Z"
     },
     "FU-C3-PUCK-D-GW-2C": {
       "attempts": 0,
