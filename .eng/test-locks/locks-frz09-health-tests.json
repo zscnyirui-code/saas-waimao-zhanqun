@@ -1,14 +1,14 @@
 {
   "schema": 1,
-  "created_at": "2026-12-02T22:46:09.478Z",
+  "created_at": "2026-12-03T09:33:54.350Z",
   "files": [
     {
       "path": "apps/admin/tests/health.test.ts",
-      "sha256": "1896fc80a338621b2a454af66afc32149209c728a28b80420454edffd6b7d924"
+      "sha256": "7c6e16a30a3690bd2dfeec5a9019e508aa5e2e0e95a9aa2e2e2af42eaa8037d4"
     },
     {
       "path": "apps/admin/tests/frz09-health-pglite.test.ts",
-      "sha256": "90bd32f1dfc6f97097fd856f2dc66f0aa0d7b47d83f3d0fe4100e9c60f8d9980"
+      "sha256": "dfe6e1097433963e55bc07e34171396a09d82c388fb17a99ba4ce06209ddbd1c"
     }
   ]
 }
