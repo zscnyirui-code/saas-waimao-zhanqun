@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
+
+
+ Test Files  11 passed (11)
+      Tests  571 passed (571)
+   Start at  09:00:18
+   Duration  1.76s (tests 65%, import 28%, transform 5%, worker 1%)
+
+    Isolate  11 workers spawned · ~94ms startup each (spawn + environment, per file)
+             at least ~252ms faster with isolate: false — reuses workers across files instead of one per file
+

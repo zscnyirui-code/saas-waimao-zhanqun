@@ -3860,13 +3860,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000292": {
+      "commit_requested": true,
+      "id": "CP-000292",
+      "note": "FU-C3-PUCK-D-GW-2A 通过（TR-000245..248），登记 XR",
+      "saved_at": "2026-12-04T09:00:58.464Z",
+      "seq": 3877,
+      "sha256": "0fc61736aaad1c49297f3b75e6291a703508100f75c0010d135f81ef1e001635",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 20,
     "BK": 7,
-    "CP": 291,
-    "TR": 244
+    "CP": 292,
+    "TR": 248
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6715,7 +6727,7 @@
       }
     }
   },
-  "head": "a833c9d12281103c976cd09d02c5f42e18c01f1d7f5bfca53697c539c898f411",
+  "head": "c62ea34ad979e7a76b5893f17dc85a2c51230556adb9e8221254162c8439b816",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21533,7 +21545,7 @@
     }
   },
   "schema": 1,
-  "seq": 3866,
+  "seq": 3877,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24163,21 +24175,33 @@
     },
     "FU-C3-PUCK-D-GW-2A": {
       "attempts": 1,
-      "claimed_by": "claude-3g7bmq-h",
       "created_at": "2026-12-04T08:06:28.930Z",
       "deps": [
         "FU-C3-PUCK-D-GW"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000245",
+        "TR-000246",
+        "TR-000247",
+        "TR-000248"
+      ],
       "fps": [],
       "id": "FU-C3-PUCK-D-GW-2A",
       "in_progress_since": "2026-12-04T08:48:26.495Z",
       "kind": "feature",
-      "notes": [],
+      "last_claimed_by": "claude-3g7bmq-h",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "按 docs/engineering/FU-C3-PUCK-D-GW-2A-SPEC.md：adapters 的 OpenAI 兼容聊天补全客户端（https 校验、只调一次 fetch、超时、错误映射不泄露密钥、用量必填）、ai-gateway 的提示词模板传输（模板不替换、商户数据只在 user 消息）。security-reviewer 预审：C-1 缓存 token 被重复计费（LiteLLM prompt_tokens 含缓存而网关口径不含）已加 withExclusiveCachedUsage 与 createLiteLlmTransport 入口，2C 必须经它；P-2 重定向、P-3 不理 signal 的 fetch、P-4 正文无上限与非 2xx 不释放均已修；P-1 传输层未按 virtualKeyId 选密钥，转 2C 设计（clientFor(virtualKeyId)，为空即拒）。锁定测试 4 个文件由非实现方编写。证据 TR-000245..248。假 fetch，未接真实 LiteLLM。",
+          "ts": "2026-12-04T09:00:57.449Z"
+        }
+      ],
+      "passed_at": "2026-12-04T09:00:57.932Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "模型网关后续 2A：packages/adapters 加 OpenAI 兼容聊天补全客户端（fetch 注入、超时、错误与用量映射），ai-gateway 加按 prompt_version.template 渲染消息的 LlmTransport；假 fetch 测试（见 FU-C3-PUCK-D-GW-SPEC §10 G-5、§11）",
-      "updated_at": "2026-12-04T08:48:26.495Z"
+      "updated_at": "2026-12-04T09:00:57.932Z"
     },
     "FU-C3-PUCK-D-GW-2C": {
       "attempts": 0,
@@ -24189,11 +24213,17 @@
       "fps": [],
       "id": "FU-C3-PUCK-D-GW-2C",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "来自 2A 安全审查：接通时传输必须用 createLiteLlmTransport（缓存 token 口径换算），不要直接用 createPromptTemplateTransport；按 req.virtualKeyId 取租户虚拟密钥对应的 client（clientFor(virtualKeyId)），virtualKeyId 为空即拒，不许退回全局密钥（H1-23）；baseUrl 只能来自运维配置，永不来自租户数据。",
+          "ts": "2026-12-04T09:00:58.082Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "模型网关后续 2B/2C/2D/2H（需所有者）：虚拟密钥加密格式 ADR 与发放；配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 接通真实网关；运营种子（端点、价目、预设、上限默认行、site.patch 提示词、评估）；真库并发验证",
-      "updated_at": "2026-12-04T08:42:56.007Z"
+      "updated_at": "2026-12-04T09:00:58.082Z"
     },
     "FU-C3-PUCK-D-GW-2E": {
       "attempts": 0,
@@ -28696,6 +28726,23 @@
       "title": "交叉评审 FU-C3-PUCK-D-GW（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：模型网关按租户从数据库装配、延迟扣费、请求级幂等、错误脱敏、PII 判级",
       "updated_at": "2026-12-04T08:42:56.203Z"
     },
+    "XR-FU-C3-PUCK-D-GW-2A": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-C3-PUCK-D-GW-2A-cross-review.md；范围 packages/adapters/src/openai-compatible-chat.ts、packages/ai-gateway/src/prompt-transport.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T09:00:58.231Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW-2A"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-C3-PUCK-D-GW-2A",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FU-C3-PUCK-D-GW-2A（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：OpenAI 兼容客户端与提示词传输",
+      "updated_at": "2026-12-04T09:00:58.231Z"
+    },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
       "attempts": 0,
@@ -32736,6 +32783,70 @@
       "started_at": "2026-12-04T08:42:42.114Z",
       "suite": "migration-auditor",
       "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000245": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/adapters",
+      "dirty": false,
+      "duration_ms": 2340,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000245",
+      "log": "evidence/TR-000245.log",
+      "recorded_at": "2026-12-04T09:00:20.753Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:18.366Z",
+      "suite": "adapters",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000246": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/ai-gateway",
+      "dirty": true,
+      "duration_ms": 1270,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000246",
+      "log": "evidence/TR-000246.log",
+      "recorded_at": "2026-12-04T09:00:22.245Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:20.925Z",
+      "suite": "ai-gateway",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000247": {
+      "cmd": "sh -c \"npx tsc -p packages/adapters --noEmit && npx tsc -p packages/ai-gateway --noEmit && npx tsc -p apps/admin --noEmit\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3023,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000247",
+      "log": "evidence/TR-000247.log",
+      "recorded_at": "2026-12-04T09:00:25.488Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:22.409Z",
+      "suite": "typecheck",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000248": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 16850,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000248",
+      "log": "evidence/TR-000248.log",
+      "recorded_at": "2026-12-04T09:00:42.565Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:25.656Z",
+      "suite": "admin-all",
+      "task": "FU-C3-PUCK-D-GW-2A",
       "worktree": "."
     }
   }

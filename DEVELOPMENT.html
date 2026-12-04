@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：模型服务客户端与提示词传输（FU-C3-PUCK-D-GW-2A）</h3>
+      <p><strong>为什么：</strong>模型网关已按租户装配，但没有真实的传输层可接自托管 LiteLLM。</p>
+      <p><strong>做了什么：</strong>按 <a href="docs/engineering/FU-C3-PUCK-D-GW-2A-SPEC.md">FU-C3-PUCK-D-GW-2A-SPEC.md</a> 新增 OpenAI 兼容聊天补全客户端（只许 https、只调一次、超时、错误不带密钥与上游原文、没有用量不交付）和按提示词模板渲染的传输（模板不替换变量，商户数据只作为 JSON 放在 user 消息）。安全预审发现缓存命中的 token 会被重复计费，已加口径换算入口 <code>createLiteLlmTransport</code>；另补了不跟随重定向、与超时竞速、响应正文 4 MiB 上限、非 2xx 释放正文。</p>
+      <p><strong>证据：</strong>TR-000245..248（adapters 590+、ai-gateway 280+、admin 全部、类型检查；锁定测试 4 个文件由非实现方编写）。只用假 fetch，未接真实 LiteLLM；按租户虚拟密钥选客户端转 2C。已登记 <code>XR-FU-C3-PUCK-D-GW-2A</code>。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：商户后台按租户从数据库装配模型网关（FU-C3-PUCK-D-GW 第一批）</h3>
       <p><strong>为什么：</strong>编辑器的 AI 修改只能走沙盒规则；要接真实模型，网关必须按会话租户读端点、资格、同意书、上限和钱包，计量扣费落到该租户，并防双击重复扣费。</p>
       <p><strong>做了什么：</strong>按 <a href="docs/engineering/FU-C3-PUCK-D-GW-SPEC.md">FU-C3-PUCK-D-GW-SPEC.md</a>：网关包加按快照装配运行时与延迟扣费的钱包闸门；仓储层只经租户事务读快照，调用记录与扣费同事务落账；后台加请求级幂等（工作流运行登记）、按错误码给中英文文案、按个人信息判数据级别，测试与线上档位不再退回沙盒。安全预审发现多行文字里的电话、姓名漏判漏脱敏、零用量调用被免费交付，已修并补锁定回归测试。</p>
