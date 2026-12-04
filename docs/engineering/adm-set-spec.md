@@ -23,9 +23,9 @@
 | 0 | `settingsCapabilities(db, s)` | `{ canManageMembers, isOwner, role }`。在任成员都能调；非成员 `forbidden` |
 | 1 | `listMembers(db, s)` | 读 `member.manage`。`{ items: [{ membershipId, userId, name, email, role, status, joinedAt, isSelf, grants: Permission[] }], limit: MEMBER_LIMIT, used }`；按角色顺序（`ROLES`）、加入时间。`name` 取 `display_name`，没有时取邮箱 @ 前 |
 | 2 | `listInvites(db, s)` | 读 `member.manage`。PENDING 的邀请 `{ id, email, role, invitedBy: { id, name }, createdAt, expiresAt, expired }`，按 `created_at` 倒序；`expired` = `expires_at <= now()`（还没被标为 EXPIRED 的） |
-| 3 | `inviteMember(db, s, { email, role })` | 写 `member.manage`。邮箱去空格转小写，格式不对或超过 254 字 → `invalid_input`；`role` 只能是 ADMIN/EDITOR/SALES/FINANCE/VIEWER（OWNER 或其他 → `invalid_input`）；管理员只能邀请 EDITOR/SALES/FINANCE/VIEWER（邀请 ADMIN → `forbidden`）。已是本租户在任成员 → `conflict`；同邮箱已有 PENDING 未过期邀请 → `conflict`（已过期的先标 EXPIRED 再建新的）；达到上限 → `precondition_failed`。令牌 32 字节随机数，`base64url` 明文只返回一次，库里存 SHA-256。返回 `{ id, token, expiresAt }` |
+| 3 | `inviteMember(db, s, { email, role })` | 写 `member.manage`。邮箱去空格转小写，格式不对或超过 254 字 → `invalid_input`；`role` 只能是 ADMIN/EDITOR/SALES/FINANCE/VIEWER（OWNER 或其他 → `invalid_input`）；管理员只能邀请 EDITOR/SALES/VIEWER（邀请 ADMIN 或 FINANCE → `forbidden`；FINANCE 只能由所有者指派，所有者 2026-12-04 裁定）。已是本租户在任成员 → `conflict`；同邮箱已有 PENDING 未过期邀请 → `conflict`（已过期的先标 EXPIRED 再建新的）；达到上限 → `precondition_failed`。令牌 32 字节随机数，`base64url` 明文只返回一次，库里存 SHA-256。返回 `{ id, token, expiresAt }` |
 | 4 | `revokeInvite(db, s, id)` | 写 `member.manage`。不是 PENDING → `invalid_transition` |
-| 5 | `changeRole(db, s, membershipId, role)` | 写 `member.manage`。`role` 不能是 OWNER（`invalid_input`）；目标是所有者 → `forbidden`；管理员不能把人设成 ADMIN 或改另一位管理员（`forbidden`）；改自己 → `invalid_input`；与现值相同 → `invalid_transition`。换角色时撤销该成员已不可授权的单独授权（`grantablePermissions(新角色)` 之外的），审计 metadata 带 `from`、`to`、`revokedGrants` |
+| 5 | `changeRole(db, s, membershipId, role)` | 写 `member.manage`。`role` 不能是 OWNER（`invalid_input`）；目标是所有者 → `forbidden`；管理员不能把人设成 ADMIN 或 FINANCE、不能改另一位管理员（`forbidden`；FINANCE 只能由所有者指派，所有者 2026-12-04 裁定）；改自己 → `invalid_input`；与现值相同 → `invalid_transition`。换角色时撤销该成员已不可授权的单独授权（`grantablePermissions(新角色)` 之外的），审计 metadata 带 `from`、`to`、`revokedGrants` |
 | 6 | `setMemberStatus(db, s, membershipId, 'SUSPENDED' \| 'ACTIVE')` | 写 `member.manage`。所有者、自己同 #5 的限制；管理员不能停用另一位管理员（`forbidden`）；相同 → `invalid_transition`。停用写 `suspended_at = now()`，恢复清空。停用后该成员下一次请求即被 `loadMember` 拒绝 |
 | 7 | `removeMember(db, s, membershipId)` | 写 `member.manage`。限制同 #6。删除 membership（单独授权、分配规则随之级联）；该成员名下未结束的询盘分配清空（`inquiry.assignee_id = null`），审计 metadata 带 `unassignedInquiries`。有进行中的所有权转让且此人是接手方 → `precondition_failed` |
 | 8 | `grantPermission(db, s, membershipId, permission)` | 写 `member.manage`。`permission` 必须在 `grantablePermissions(目标角色)` 里，否则 `invalid_input`；停用成员 → `precondition_failed`；已有未撤销的 → `invalid_transition`。`granted_by` 本人 |
@@ -69,7 +69,7 @@
 
 | 编号 | 级别 | 问题 | 处理 |
 |---|---|---|---|
-| C1 | 高 | 管理员能邀请或改出“财务”，财务有管理员没有的钱包、收款服务、退款、对账写权限，构成提权 | 新增 `assignableRoles`：新角色有 W 的每一格执行人也必须是 W，财务只能由所有者指派。**偏离本规格 #3、#5 的字面，待所有者确认** |
+| C1 | 高 | 管理员能邀请或改出“财务”，财务有管理员没有的钱包、收款服务、退款、对账写权限，构成提权 | 新增 `assignableRoles`：新角色有 W 的每一格执行人也必须是 W，财务只能由所有者指派。所有者 2026-12-04 裁定采纳，#3、#5 已修订 |
 | C2 | 中 | 管理员被移除、停用、降级后，他发出的待接受邀请仍有效 | 同一事务内作废此人发出的 PENDING 邀请并逐张审计 |
 | C3 | 低 | 管理员能撤销所有者发出的 ADMIN 邀请 | ADMIN 邀请只有所有者能撤销 |
 | C4 | 低 | 任何成员都能从转让双方的名字里看到邮箱前缀 | 非当事方且无成员管理权的人，姓名为空时显示“—” |

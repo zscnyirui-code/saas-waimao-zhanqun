@@ -6789,7 +6789,7 @@
       }
     }
   },
-  "head": "2fdefece84a74e6e28bf503ea5d59de66338da186184c8f843c720aada988fe3",
+  "head": "b23ca1b4556e9fb4f481671272c92f191285d64c77a1c8fb3773140f8e1b2ff6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21607,7 +21607,7 @@
     }
   },
   "schema": 1,
-  "seq": 3913,
+  "seq": 3914,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -21829,13 +21829,18 @@
           "actor": "claude",
           "text": "HANDOVER 首区段已加后台业务页面一行（PR #73）",
           "ts": "2026-12-03T21:37:47.159Z"
+        },
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-04 裁定：财务角色只能由所有者指派（采纳预审 C1），规格 #3、#5 已修订",
+          "ts": "2026-12-04T05:28:27.095Z"
         }
       ],
       "passed_at": "2026-12-03T21:37:22.197Z",
       "priority": "P1",
       "status": "passed",
       "title": "商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库",
-      "updated_at": "2026-12-03T21:37:47.159Z"
+      "updated_at": "2026-12-04T05:28:27.095Z"
     },
     "ADM-UI": {
       "attempts": 0,
