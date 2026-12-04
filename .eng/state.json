@@ -3812,13 +3812,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000290": {
+      "commit_requested": true,
+      "id": "CP-000290",
+      "note": "C3-PUCK-D 第一批通过（TR-000235..238），登记 XR 与 GW/UI 后续",
+      "saved_at": "2026-12-04T07:43:09.929Z",
+      "seq": 3844,
+      "sha256": "95029544be64025345550aff83061acae82d15786a9434afdfa20574f2a256c3",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 289,
-    "TR": 234
+    "CP": 290,
+    "TR": 238
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6667,7 +6679,7 @@
       }
     }
   },
-  "head": "9a9743d9624bbe3dbbf4a179ab0ef95602436b44c30ba7f4e49faa3ac823fc82",
+  "head": "bc7db46c27725db8801b5b0c4f974beb9b129cf306e1f15149bc5df1428388cb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21485,7 +21497,7 @@
     }
   },
   "schema": 1,
-  "seq": 3832,
+  "seq": 3844,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21713,21 +21725,33 @@
     "C3-PUCK-D": {
       "accept": "有凭据时 AI 提案经 ai-gateway 产生并计量；无凭据时明确提示并退回沙盒；覆盖项保存后刷新仍在",
       "attempts": 1,
-      "claimed_by": "claude-3g7bmq-f",
       "created_at": "2026-12-03T11:14:24.916Z",
       "deps": [
         "C3-PUCK-C"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000235",
+        "TR-000236",
+        "TR-000237",
+        "TR-000238"
+      ],
       "fps": [],
       "id": "C3-PUCK-D",
       "in_progress_since": "2026-12-04T07:27:28.479Z",
       "kind": "feature",
-      "notes": [],
+      "last_claimed_by": "claude-3g7bmq-f",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "第一批按 docs/engineering/C3-PUCK-D-SPEC.md：网关提议器（经 ModelGateway 接口，指令与页面分开作变量，输出形状校验与清理）、无网关退回沙盒并提示；整站样式覆盖项入库（FOR UPDATE + 微秒 updated_at 乐观并发、对比度与 siteSettingsSchema 校验）、预览与样式面板读库里主题。安全审查：写操作补 page.edit 角色判断（save/create/theme/AI）、网关入口带会话、模型文字清理扩到 C1/双向/零宽、审查报错不回显模型原文；回归测试已锁。锁定测试 3 个文件由非实现方编写。证据 TR-000235..238。网关只用注入的假网关验证，不是真实模型集成；真实网关装配转 FU-C3-PUCK-D-GW，前端接线转 FU-C3-PUCK-D-UI。仅 PGlite，未在真库验证。",
+          "ts": "2026-12-04T07:43:00.200Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:43:00.720Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
-      "updated_at": "2026-12-04T07:27:28.479Z"
+      "updated_at": "2026-12-04T07:43:00.720Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -24068,6 +24092,38 @@
       "status": "passed",
       "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
       "updated_at": "2026-12-04T07:09:53.031Z"
+    },
+    "FU-C3-PUCK-D-GW": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:42:59.889Z",
+      "deps": [
+        "C3-PUCK-D"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-PUCK-D 后续：admin 按会话租户从数据库与运营配置装配模型网关运行时（端点、提供方资格、同意书、钱包闸门、虚拟密钥），getModelGateway(session) 返回真实网关；请求级幂等键防双击重复扣费；网关错误消息不透出端点名；页面含个人联系方式时的数据级别；真实模型凭据由所有者配置",
+      "updated_at": "2026-12-04T07:43:00.720Z"
+    },
+    "FU-C3-PUCK-D-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:43:00.037Z",
+      "deps": [
+        "C3-PUCK-D"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-UI",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-PUCK-D 后续：样式面板接 loadThemeAction/saveThemeAction（保存、冲突提示、刷新后恢复），AI 面板显示沙盒 notice；保存锁等待改 NOWAIT 或 lock_timeout 让 55P03 提示真正可达（pages.ts 同样）；site 表按 page.edit 加 RESTRICTIVE 策略；乐观并发改用单调版本列",
+      "updated_at": "2026-12-04T07:43:00.720Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -27747,6 +27803,23 @@
       "status": "ready",
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
       "updated_at": "2026-12-03T11:14:24.598Z"
+    },
+    "XR-C3-PUCK-D": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-D-cross-review.md；范围 apps/admin/src/editor/ai-gateway-proposer.ts、apps/admin/src/server/{site-theme,permissions,model-gateway}.ts、apps/admin/src/app/editor/actions.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T07:43:00.879Z",
+      "deps": [
+        "C3-PUCK-D"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK-D",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK-D（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：AI 修改经模型网关接口、整站样式覆盖项入库、编辑器写操作角色判断",
+      "updated_at": "2026-12-04T07:43:00.879Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -32346,6 +32419,70 @@
       "started_at": "2026-12-04T07:09:44.074Z",
       "suite": "i18n",
       "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000235": {
+      "cmd": "npx vitest run tests/c3-puck-d-gateway.test.ts tests/c3-puck-d-theme.test.ts tests/c3-puck-d-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 3521,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000235",
+      "log": "evidence/TR-000235.log",
+      "recorded_at": "2026-12-04T07:42:32.318Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:28.750Z",
+      "suite": "admin-puck-d",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000236": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 11561,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000236",
+      "log": "evidence/TR-000236.log",
+      "recorded_at": "2026-12-04T07:42:44.113Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:32.490Z",
+      "suite": "admin-all",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000237": {
+      "cmd": "npx tsc -p . --noEmit",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 859,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000237",
+      "log": "evidence/TR-000237.log",
+      "recorded_at": "2026-12-04T07:42:45.194Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:44.280Z",
+      "suite": "admin-typecheck",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000238": {
+      "cmd": "pnpm run test",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 1547,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000238",
+      "log": "evidence/TR-000238.log",
+      "recorded_at": "2026-12-04T07:42:46.971Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:45.369Z",
+      "suite": "i18n",
+      "task": "C3-PUCK-D",
       "worktree": "."
     }
   }
