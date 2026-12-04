@@ -10,6 +10,16 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：站点补丁加规模上限，防止重复 copy 拖垮进程（FU-SITESPEC-PATCH-SIZE）</h3>
+      <p><strong>为什么：</strong>站点结构补丁允许 JSON Patch copy，20 条“把内容复制进自身”的补丁会让文档指数膨胀，直接把进程内存撑爆；AI 修改、批量补丁都经这里。</p>
+      <ul>
+        <li>导出 SITESPEC_PATCH_LIMITS：每次最多 200 条操作、500 个区块、1,000,000 字节、64 层嵌套；</li>
+        <li>逐条增量记账，copy 在克隆前按有界字节数预检，超限即拒（validation_failed，带触发的那一条下标），失败不改原文档；</li>
+        <li>独立审查发现逐条全量遍历会被放大成数秒 CPU，已改为只算改动部分，最坏构造约 0.14 秒。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000224</code>（两轮非实现方锁定测试；9 个相关包测试、类型检查、lint、密钥扫描通过）。待 XR-FU-SITESPEC-PATCH-SIZE。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：注入检测去误报、消除 ReDoS，独立站议价不再转人工（FIX-M-J3-B）</h3>
       <p><strong>为什么：</strong>XR-FIX-M-J3 发现为过门禁新增的注入规则误报严重（正常外贸文本 20/50），且在独立站聊天、渠道入站、上传解析的生产路径上生效；安全预审又发现 hidden_markup_payload 正则对构造输入耗时近三次方（20KB 约 12 秒，可卡死事件循环）。</p>
       <ul>

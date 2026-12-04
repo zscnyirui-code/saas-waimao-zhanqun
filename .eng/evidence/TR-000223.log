@@ -1,0 +1,199 @@
+  > 33 │ const defaults = (type: string): Record<string, unknown> => structuredClone(coreRegistry.get(type)!.defaults as Record<string, unknown>)
+       │                                                                             ^^^^^^^^^^^^^^^^^^^^^^^
+    34 │ const block = (type: string, id: string, extra: Record<string, unknown> = {}) => ({ type, props: { ...defaults(type), ...extra, id } })
+    35 │ 
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+     31  31 │   const factRegistry = createRegistry([...CORE_BLOCKS, FactLine])
+     32  32 │   
+     33     │ - const·defaults·=·(type:·string):·Record<string,·unknown>·=>·structuredClone(coreRegistry.get(type)!.defaults·as·Record<string,·unknown>)
+         33 │ + const·defaults·=·(type:·string):·Record<string,·unknown>·=>·structuredClone(coreRegistry.get(type)?.defaults·as·Record<string,·unknown>)
+     34  34 │   const block = (type: string, id: string, extra: Record<string, unknown> = {}) => ({ type, props: { ...defaults(type), ...extra, id } })
+     35  35 │   
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:107:98 lint/suspicious/noExplicitAny ━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected any. Specify a different type.
+  
+    105 │ }
+    106 │ 
+  > 107 │ const contentOf = (p: PageData) => p.content as unknown as { type: string; props: Record<string, any> }[]
+        │                                                                                                  ^^^
+    108 │ const p = (ops: unknown[]) => ({ ops, summary: 's' })
+    109 │ 
+  
+  i any disables many type checking rules. Its use should be avoided.
+  
+  i Replace any with a specific type. If the type is not known, use unknown and narrow it before using the value.
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:119:31 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    117 │   it('replace /content/0 同 id 但换 _variant → 拒', () => {
+    118 │     const page = samplePage()
+  > 119 │     const v = structuredClone(contentOf(page)[0]!)
+        │                               ^^^^^^^^^^^^^^^^^^^
+    120 │     v.props._variant = 'boxed'
+    121 │     expectRejected(page, p([{ op: 'replace', path: '/content/0', value: v }]))
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:131:31 lint/style/noNonNullAssertion ━━━━━━━━━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    129 │   it('replace /content/0 同 id、只改 headline 的整块写法也拒（必须落到 props/<键>）', () => {
+    130 │     const page = samplePage()
+  > 131 │     const v = structuredClone(contentOf(page)[0]!)
+        │                               ^^^^^^^^^^^^^^^^^^^
+    132 │     v.props.headline = 'Via whole block'
+    133 │     expectRejected(page, p([{ op: 'replace', path: '/content/0', value: v }]))
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:143:104 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    141 │   it('replace 插槽数组本身 /content/2/props/children → 拒', () => {
+    142 │     const page = samplePage()
+  > 143 │     expectRejected(page, p([{ op: 'replace', path: '/content/2/props/children', value: structuredClone(contentOf(page)[2]!.props.children) }]))
+        │                                                                                                        ^^^^^^^^^^^^^^^^^^^
+    144 │     expectRejected(page, p([{ op: 'replace', path: '/content/2/props/children', value: [block('CtaBanner', 'cta-new')] }]))
+    145 │   })
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    141 141 │     it('replace 插槽数组本身 /content/2/props/children → 拒', () => {
+    142 142 │       const page = samplePage()
+    143     │ - ····expectRejected(page,·p([{·op:·'replace',·path:·'/content/2/props/children',·value:·structuredClone(contentOf(page)[2]!.props.children)·}]))
+        143 │ + ····expectRejected(page,·p([{·op:·'replace',·path:·'/content/2/props/children',·value:·structuredClone(contentOf(page)[2]?.props.children)·}]))
+    144 144 │       expectRejected(page, p([{ op: 'replace', path: '/content/2/props/children', value: [block('CtaBanner', 'cta-new')] }]))
+    145 145 │     })
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:149:106 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    147 │   it('replace 插槽元素 /content/2/props/children/0 → 拒（原样或换 id）', () => {
+    148 │     const page = samplePage()
+  > 149 │     expectRejected(page, p([{ op: 'replace', path: '/content/2/props/children/0', value: structuredClone(contentOf(page)[2]!.props.children[0]) }]))
+        │                                                                                                          ^^^^^^^^^^^^^^^^^^^
+    150 │     expectRejected(page, p([{ op: 'replace', path: '/content/2/props/children/0', value: block('CtaBanner', 'cta-x') }]))
+    151 │   })
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    147 147 │     it('replace 插槽元素 /content/2/props/children/0 → 拒（原样或换 id）', () => {
+    148 148 │       const page = samplePage()
+    149     │ - ····expectRejected(page,·p([{·op:·'replace',·path:·'/content/2/props/children/0',·value:·structuredClone(contentOf(page)[2]!.props.children[0])·}]))
+        149 │ + ····expectRejected(page,·p([{·op:·'replace',·path:·'/content/2/props/children/0',·value:·structuredClone(contentOf(page)[2]?.props.children[0])·}]))
+    150 150 │       expectRejected(page, p([{ op: 'replace', path: '/content/2/props/children/0', value: block('CtaBanner', 'cta-x') }]))
+    151 151 │     })
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:155:12 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    153 │   it('replace /content/0/props/headline 仍 ok', () => {
+    154 │     const r = expectOk(samplePage(), p([{ op: 'replace', path: '/content/0/props/headline', value: 'New headline' }]))
+  > 155 │     expect(contentOf(r.preview)[0]!.props.headline).toBe('New headline')
+        │            ^^^^^^^^^^^^^^^^^^^^^^^^
+    156 │     expect(r.changedBlockIds).toEqual(['hero-1'])
+    157 │   })
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    153 153 │     it('replace /content/0/props/headline 仍 ok', () => {
+    154 154 │       const r = expectOk(samplePage(), p([{ op: 'replace', path: '/content/0/props/headline', value: 'New headline' }]))
+    155     │ - ····expect(contentOf(r.preview)[0]!.props.headline).toBe('New·headline')
+        155 │ + ····expect(contentOf(r.preview)[0]?.props.headline).toBe('New·headline')
+    156 156 │       expect(r.changedBlockIds).toEqual(['hero-1'])
+    157 157 │     })
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:161:12 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    159 │   it('replace 插槽内子区块的 props 键仍 ok', () => {
+    160 │     const r = expectOk(samplePage(), p([{ op: 'replace', path: '/content/2/props/children/0/props/headline', value: 'Talk to us' }]))
+  > 161 │     expect(contentOf(r.preview)[2]!.props.children[0].props.headline).toBe('Talk to us')
+        │            ^^^^^^^^^^^^^^^^^^^^^^^^
+    162 │   })
+    163 │ 
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    159 159 │     it('replace 插槽内子区块的 props 键仍 ok', () => {
+    160 160 │       const r = expectOk(samplePage(), p([{ op: 'replace', path: '/content/2/props/children/0/props/headline', value: 'Talk to us' }]))
+    161     │ - ····expect(contentOf(r.preview)[2]!.props.children[0].props.headline).toBe('Talk·to·us')
+        161 │ + ····expect(contentOf(r.preview)[2]?.props.children[0].props.headline).toBe('Talk·to·us')
+    162 162 │     })
+    163 163 │   
+  
+
+apps/admin/tests/c3-puck-c-hardening.test.ts:168:12 lint/style/noNonNullAssertion  FIXABLE  ━━━━━━━━━━
+
+  ! Forbidden non-null assertion.
+  
+    166 │     expect(contentOf(r.preview).map((b) => b.props.id)).toEqual(['hero-1', 'strip-1', 'sec-1', 'form-1', 'hero-2', 'cta-new'])
+    167 │     const r2 = expectOk(samplePage(), p([{ op: 'add', path: '/content/2/props/children/1', value: block('CtaBanner', 'cta-2') }]))
+  > 168 │     expect(contentOf(r2.preview)[2]!.props.children.map((b: any) => b.props.id)).toEqual(['cta-1', 'cta-2'])
+        │            ^^^^^^^^^^^^^^^^^^^^^^^^^
+    169 │   })
+    170 │ 
+  
+  i A non-null assertion tells TypeScript to ignore a possible null or undefined value. If the value is missing at runtime, the code fails with an error that the compiler could not catch.
+  
+  i Check that the value is defined before using it, for example with an if statement or optional chaining, instead of asserting it.
+  
+  i Unsafe fix: Replace with optional chain operator ?. This operator includes runtime checks, so it is safer than the compile-only non-null assertion operator
+  
+    166 166 │       expect(contentOf(r.preview).map((b) => b.props.id)).toEqual(['hero-1', 'strip-1', 'sec-1', 'form-1', 'hero-2', 'cta-new'])
+    167 167 │       const r2 = expectOk(samplePage(), p([{ op: 'add', path: '/content/2/props/children/1', value: block('CtaBanner', 'cta-2') }]))
+    168     │ - ····expect(contentOf(r2.preview)[2]!.props.children.map((b:·any)·=>·b.props.id)).toEqual(['cta-1',·'cta-2'])
+        168 │ + ····expect(contentOf(r2.preview)[2]?.props.children.map((b:·any)·=>·b.props.id)).toEqual(['cta-1',·'cta-2'])
+    169 169 │     })
+    170 170 │   
+  
+
+The number of diagnostics exceeds the limit allowed. Use --max-diagnostics to increase it.
+Diagnostics not shown: 174.
+Checked 738 files in 1205ms. No fixes applied.
+Found 190 warnings.
+Found 4 infos.
+$ node tools/accept/secret-scan.mjs
+密钥扫描：扫了 1833 个文件，0 处疑似密钥
