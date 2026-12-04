@@ -423,7 +423,7 @@
       "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
       "actor": "claude",
       "claimed_at": "2026-12-04T06:36:29.759Z",
-      "heartbeat_at": "2026-12-04T06:36:29.759Z",
+      "heartbeat_at": "2026-12-04T07:08:05.478Z",
       "ttl_sec": 21600,
       "prev": {
         "agent": "claude-0zpn2c-j3b",
@@ -688,7 +688,7 @@
       "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
       "actor": "claude",
       "claimed_at": "2026-12-04T06:37:58.883Z",
-      "heartbeat_at": "2026-12-04T06:37:58.883Z",
+      "heartbeat_at": "2026-12-04T07:08:05.478Z",
       "ttl_sec": 21600
     },
     "FU-M-I6-DNS-B-GROWTH": {
