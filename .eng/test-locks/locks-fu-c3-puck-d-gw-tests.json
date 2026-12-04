@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-04T08:24:14.508Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fu-c3-puck-d-gw-fixtures.ts",
+      "sha256": "8a2ff9d572c82a397d02c1bc0f219279527b2f5b9842f71cf863e68f8f536db9"
+    },
+    {
+      "path": "apps/admin/tests/fu-c3-puck-d-gw-runtime.test.ts",
+      "sha256": "e0dd20a996b6d8e491be2da3783d1a2ebd099e27c54dc82e1311db27c67c6192"
+    },
+    {
+      "path": "apps/admin/tests/fu-c3-puck-d-gw-propose.test.ts",
+      "sha256": "3b1279ffc78bbd1187d2af4db00ca84d9500f28bd03f75733bdaa481a0cf2d31"
+    },
+    {
+      "path": "apps/admin/tests/fu-c3-puck-d-gw-pure.test.ts",
+      "sha256": "da68d18d3db3efbbada37280a6dc4d06061a3ecd4300e1420f064bd2f5be22a0"
+    },
+    {
+      "path": "packages/ai-gateway/tests/fu-c3-puck-d-gw-assembly.test.ts",
+      "sha256": "c344b9515b2a82daa59b8ed710ebf148427013df3e1445f427c233e2ef152b7f"
+    }
+  ]
+}
