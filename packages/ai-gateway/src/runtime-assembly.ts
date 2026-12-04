@@ -78,11 +78,13 @@ const CATEGORY_BY_RESTRICTION: Readonly<Record<string, EndpointCategory>> = {
   RESTRICTED_VENDOR: 'RESTRICTED',
 }
 
-function mapEndpoint(row: RuntimeEndpointRow, taskKey: string): ModelEndpointDef | null {
+function mapEndpoint(row: RuntimeEndpointRow, taskKey: string, modality?: Modality): ModelEndpointDef | null {
   const category = CATEGORY_BY_RESTRICTION[row.restrictionClass]
   if (category === undefined || row.price === null) return null
   const price = row.price
   const perUnit = price.unit === 'IMAGE' || price.unit === 'VIDEO_SECOND'
+  // FU-C3-PUCK-D-GW-2G §2：按次计价的端点不接文本、看图请求，否则按 token 计价为 0，等于免费调用
+  if (perUnit && (modality === 'TEXT' || modality === 'VISION')) return null
   const input = perUnit ? 0 : (price.inputCostPerMtokMicros ?? 0)
   const output = perUnit ? 0 : (price.outputCostPerMtokMicros ?? 0)
   const cached = perUnit ? 0 : (price.cachedCostPerMtokMicros ?? input)
@@ -124,13 +126,13 @@ function buildGatewayKeys(snapshot: GatewayRuntimeSnapshot): TenantGatewayKeys {
 /** 快照 → 网关运行时上下文（每次请求新建一份，不跨请求缓存） */
 export function buildRuntimeContext(
   snapshot: GatewayRuntimeSnapshot,
-  request: Pick<ModelRequest, 'taskKey' | 'dataLevel'>,
+  request: Pick<ModelRequest, 'taskKey' | 'dataLevel'> & { readonly modality?: Modality },
   parts: { transport: LlmTransport; walletGate: WalletGate; onCallRecorded: (r: ModelCallRecord) => Promise<void> },
 ): GatewayRuntimeContext {
   const endpoints = new Map<string, ModelEndpointDef>()
   if (snapshot.priceList !== null) {
     for (const row of snapshot.endpoints) {
-      const def = mapEndpoint(row, request.taskKey)
+      const def = mapEndpoint(row, request.taskKey, request.modality)
       if (def !== null) endpoints.set(def.key, def)
     }
   }
