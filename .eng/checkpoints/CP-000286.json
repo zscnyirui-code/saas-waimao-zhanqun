@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "FIX-M-J5-E"
+    "C3-PUCK-C"
   ],
   "env": {
     "arch": "arm64",
@@ -49,63 +49,33 @@
   },
   "git": {
     "available": true,
-    "base_head": "e2c4b728dfbf84205c97424e7fcc83ab79379521",
-    "branch": "claude/project-thread-0zpn2c-j5e",
-    "changed_files": [
-      {
-        "path": ".eng/events.jsonl",
-        "status": "M"
-      },
-      {
-        "path": ".eng/state.json",
-        "status": "M"
-      },
-      {
-        "path": "DEVELOPMENT.html",
-        "status": "M"
-      },
-      {
-        "path": "HANDOVER.md",
-        "status": "M"
-      },
-      {
-        "path": "PROGRESS.md",
-        "status": "M"
-      },
-      {
-        "path": "TASKS.md",
-        "status": "M"
-      },
-      {
-        "path": ".eng/evidence/TR-000221.log",
-        "status": "??"
-      }
-    ],
+    "base_head": "2c327168dd3305215fa13aab60b18e98129168de",
+    "branch": "claude/project-thread-du7ewm-d",
+    "changed_files": [],
     "commit_requested": true,
-    "dirty": true,
+    "dirty": false,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000277",
+    "tag": "cp/CP-000286",
     "wip_ref": null,
     "wip_requested": false,
     "worktree": "/workspace/saas-waimao-zhanqun",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c-j5e",
-        "head": "e2c4b728dfbf84205c97424e7fcc83ab79379521",
+        "branch": "claude/project-thread-du7ewm-d",
+        "head": "2c327168dd3305215fa13aab60b18e98129168de",
         "path": "/workspace/saas-waimao-zhanqun"
       }
     ],
     "write_error": null
   },
-  "id": "CP-000277",
-  "note": "FIX-M-J5-E 通过（TR-000221），登记 XR-FIX-M-J5-E",
+  "id": "CP-000286",
+  "note": "C3-PUCK-C 通过（合并上游后重放）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
     "instructions": "node tools/eng/cli.mjs recover",
     "preconditions": [
-      "工作区有未提交改动：先确认归属，不要丢弃",
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
@@ -116,18 +86,18 @@
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE"
     ]
   },
-  "saved_at": "2026-12-03T16:56:09.078Z",
+  "saved_at": "2026-12-03T11:14:25.255Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "e267d4fca98d31e6adf6cf4dd45677f12f190c968687d40e0eec061b155a3559",
+  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
+  "sha256": "d265493a760256ddb46020fd07b25ee366deca38a6ad986d447f5cd194c1023a",
   "task": null,
   "tasks": {
     "blocked": [
@@ -210,12 +180,17 @@
     "counts": {
       "blocked": 15,
       "completed": 84,
-      "in_progress": 1,
-      "passed": 18,
+      "in_progress": 2,
+      "passed": 20,
       "pending": 63,
-      "ready": 31
+      "ready": 35
     },
     "in_progress": [
+      {
+        "claimed_by": "claude-0zpn2c-v",
+        "id": "FIX-M-J5-E",
+        "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）"
+      },
       {
         "claimed_by": "claude",
         "id": "FRZ-07",
@@ -231,9 +206,9 @@
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE"
     ]
   },
   "tests": {
@@ -279,8 +254,20 @@
       {
         "id": "TR-000221",
         "result": "pass",
-        "suite": "fix-m-j5-e",
-        "task": "FIX-M-J5-E"
+        "suite": "c3-puck-c",
+        "task": "C3-PUCK-C"
+      },
+      {
+        "id": "TR-000220",
+        "result": "pass",
+        "suite": "c3-puck-b",
+        "task": "C3-PUCK-B"
+      },
+      {
+        "id": "TR-000219",
+        "result": "pass",
+        "suite": "c3-puck",
+        "task": "C3-PUCK"
       },
       {
         "id": "TR-000218",
@@ -322,18 +309,6 @@
         "id": "TR-000212",
         "result": "pass",
         "suite": "next-start-smoke",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000211",
-        "result": "pass",
-        "suite": "admin-typecheck",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000210",
-        "result": "pass",
-        "suite": "admin",
         "task": "FIX-FRZ-09"
       }
     ]

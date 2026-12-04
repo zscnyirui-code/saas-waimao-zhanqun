@@ -1,24 +1,52 @@
-Scope: 3 of 37 workspace projects
-packages/db test$ vitest run
-packages/adapters test$ vitest run
-packages/adapters test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/adapters
-packages/db test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/db
-packages/adapters test:  Test Files  9 passed (9)
-packages/adapters test:       Tests  452 passed (452)
-packages/adapters test:    Start at  16:54:19
-packages/adapters test:    Duration  4.87s (transform 67%, tests 18%, import 15%)
-packages/adapters test:     Isolate  9 workers spawned · ~195ms startup each (spawn + environment, per file)
-packages/adapters test:              at least ~390ms faster with isolate: false — reuses workers across files instead of one per file
-packages/adapters test: Done
-packages/db test:  Test Files  17 passed (17)
-packages/db test:       Tests  499 passed | 6 skipped (505)
-packages/db test:    Start at  16:54:20
-packages/db test:    Duration  64.17s (tests 97%, import 2%, transform 1%)
-packages/db test: Done
-packages/oss-governance test$ vitest run
-packages/oss-governance test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/oss-governance
-packages/oss-governance test:  Test Files  18 passed (18)
-packages/oss-governance test:       Tests  198 passed (198)
-packages/oss-governance test:    Start at  16:55:24
-packages/oss-governance test:    Duration  19.10s (tests 90%, transform 6%, import 4%)
-packages/oss-governance test: Done
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  17 passed (17)
+      Tests  416 passed (416)
+   Start at  11:14:16
+   Duration  5.07s (tests 85%, import 10%, transform 5%)
+
+    Isolate  17 workers spawned · ~95ms startup each (spawn + environment, per file)
+             at least ~444ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
+
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  11:14:23
+   Duration  243ms (transform 48%, import 43%, tests 7%, worker 2%)
+
