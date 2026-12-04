@@ -3896,13 +3896,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "FU-C3-PUCK-D-GW-2G 第二批：会话发起者国家透传",
+      "saved_at": "2026-12-04T09:24:47.617Z",
+      "seq": 3886,
+      "sha256": "68b210e596474aee17d43238dd1210419daa61d8cf7d7fc17c5b202cef821553",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 21,
     "BK": 7,
-    "CP": 293,
-    "TR": 250
+    "CP": 294,
+    "TR": 251
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6751,7 +6763,7 @@
       }
     }
   },
-  "head": "a3fa1b69ec7d395162ecec7d769270d5d2cdedaf0dc49026c1343ee4aadbab7e",
+  "head": "45e115c9e5b3a8d91e6316a6a977d75fda6cbebc35650eb4c07c084357f67c5e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21569,7 +21581,7 @@
     }
   },
   "schema": 1,
-  "seq": 3883,
+  "seq": 3886,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24290,7 +24302,8 @@
       ],
       "evidence": [
         "TR-000249",
-        "TR-000250"
+        "TR-000250",
+        "TR-000251"
       ],
       "fps": [],
       "id": "FU-C3-PUCK-D-GW-2G",
@@ -24306,12 +24319,17 @@
           "actor": "claude",
           "text": "第一批 §2 完成：按次计价端点在 TEXT/VISION 请求里不进运行时上下文（runtime-assembly.ts mapEndpoint）；锁定测试 locks-fu-c3-puck-d-gw-2g-tests.json，ai-gateway 301/301、admin GW 222/222 通过；独立审查无发现。§1 调用前预估与锁定 GW-P3/GW-B12 冲突，待所有者裁定，未做。冻结、重放取回、分端点记账、发起者国家仍待后续批次，任务保持 in_progress。",
           "ts": "2026-12-04T09:13:43.913Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第二批 G-9 完成：PageSession/AdminSession 可选 country，normalizeInitiatorCountry（先校验 ASCII 再转大写，审查发现 ß/ı/ſ 大写成 ASCII 已修并补锁定回归），createGatewayProposer/resolveAiProposer/proposeAiEdit 只从会话透传；锁定 locks-fu-c3-puck-d-gw-2g-country(-review)-tests.json；admin 全套通过。生产会话暂无国家来源（本地登录不记国家），接真实会话表或 GeoIP 时补。剩余：§1 预估（B-021）、冻结、重放取回、分端点记账 G-8、P1 同键并发（均需迁移或改锁定口径）。",
+          "ts": "2026-12-04T09:24:47.335Z"
         }
       ],
       "priority": "P2",
       "status": "in_progress",
       "title": "模型网关后续 2G：预估与冻结（A5-09、A5-10）、重放取回上次结果、分端点记账（G-8）、会话带发起者国家（G-9）",
-      "updated_at": "2026-12-04T09:13:43.913Z"
+      "updated_at": "2026-12-04T09:24:47.335Z"
     },
     "FU-C3-PUCK-D-UI": {
       "attempts": 0,
@@ -32912,6 +32930,22 @@
       "result": "pass",
       "started_at": "2026-12-04T09:13:31.436Z",
       "suite": "admin-gw",
+      "task": "FU-C3-PUCK-D-GW-2G",
+      "worktree": "."
+    },
+    "TR-000251": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 21044,
+      "exit_code": 0,
+      "git_head": "c0840a04fbd0a63224e01f06b63695b06fc57fc5",
+      "id": "TR-000251",
+      "log": "evidence/TR-000251.log",
+      "recorded_at": "2026-12-04T09:24:47.161Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:24:26.041Z",
+      "suite": "admin",
       "task": "FU-C3-PUCK-D-GW-2G",
       "worktree": "."
     }
