@@ -6679,7 +6679,7 @@
       }
     }
   },
-  "head": "bc7db46c27725db8801b5b0c4f974beb9b129cf306e1f15149bc5df1428388cb",
+  "head": "2e9266b64fdedf5418deb8f96e44f9195daf8c2be41294374188471bd829bd47",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21497,7 +21497,7 @@
     }
   },
   "schema": 1,
-  "seq": 3844,
+  "seq": 3845,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24094,7 +24094,8 @@
       "updated_at": "2026-12-04T07:09:53.031Z"
     },
     "FU-C3-PUCK-D-GW": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-g",
       "created_at": "2026-12-04T07:42:59.889Z",
       "deps": [
         "C3-PUCK-D"
@@ -24102,12 +24103,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-C3-PUCK-D-GW",
+      "in_progress_since": "2026-12-04T07:48:40.704Z",
       "kind": "feature",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "C3-PUCK-D 后续：admin 按会话租户从数据库与运营配置装配模型网关运行时（端点、提供方资格、同意书、钱包闸门、虚拟密钥），getModelGateway(session) 返回真实网关；请求级幂等键防双击重复扣费；网关错误消息不透出端点名；页面含个人联系方式时的数据级别；真实模型凭据由所有者配置",
-      "updated_at": "2026-12-04T07:43:00.720Z"
+      "updated_at": "2026-12-04T07:48:40.704Z"
     },
     "FU-C3-PUCK-D-UI": {
       "attempts": 0,
