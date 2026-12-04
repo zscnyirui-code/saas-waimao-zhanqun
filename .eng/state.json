@@ -486,6 +486,30 @@
       "opened_at": "2026-12-03T09:15:33.638Z",
       "status": "open",
       "title": "PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码"
+    },
+    "B-019": {
+      "affects": [
+        "FU-C3-PUCK-D-GW-2C"
+      ],
+      "detail": "后台模型网关已按租户从数据库装配（见 docs/engineering/FU-C3-PUCK-D-GW-SPEC.md），但仓库没有 LiteLLM 凭据、虚拟密钥加密方案，也没有端点、价目、预设、上限默认行、site.patch 提示词等运营种子，所以 getModelGateway 仍返回 null，编辑器 AI 用沙盒规则。",
+      "id": "B-019",
+      "kind": "owner_approval",
+      "needs": "所有者在云主机配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 与 LiteLLM 侧供应商密钥；批准虚拟密钥加密格式 ADR；提供或批准运营种子数据",
+      "opened_at": "2026-12-04T08:06:44.326Z",
+      "status": "open",
+      "title": "商户后台接真实 AI 模型需要所有者配置凭据与运营数据（FU-C3-PUCK-D-GW 后续 2B/2C/2D）"
+    },
+    "B-020": {
+      "affects": [
+        "FU-C3-PUCK-D-GW-2E"
+      ],
+      "detail": "FU-C3-PUCK-D-GW 的数据库补法（平台闸状态商户可读、model_spend_cap 默认行、model_call PENDING 与幂等键非空、端点结构化输出列）都要新迁移，而 packages/migration-auditor/tests/migration-auditor.test.ts 写死迁移数量并已锁定。",
+      "id": "B-020",
+      "kind": "owner_approval",
+      "needs": "所有者裁定是否允许测试作者把迁移计数断言改为随迁移目录变化（或批准逐次更新），之后才能做 2E",
+      "opened_at": "2026-12-04T08:06:44.465Z",
+      "status": "open",
+      "title": "加新迁移需要改 migration-auditor 锁定的迁移计数（72/65）"
     }
   },
   "checkpoints": {
@@ -3827,7 +3851,7 @@
     }
   },
   "counters": {
-    "B": 18,
+    "B": 20,
     "BK": 7,
     "CP": 290,
     "TR": 238
@@ -6679,7 +6703,7 @@
       }
     }
   },
-  "head": "2e9266b64fdedf5418deb8f96e44f9195daf8c2be41294374188471bd829bd47",
+  "head": "8ec5804e1fc91f55a7ec2e932ef2ff518aa9d5bf028760207fab6547935e4202",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21497,7 +21521,7 @@
     }
   },
   "schema": 1,
-  "seq": 3845,
+  "seq": 3852,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24110,6 +24134,86 @@
       "status": "in_progress",
       "title": "C3-PUCK-D 后续：admin 按会话租户从数据库与运营配置装配模型网关运行时（端点、提供方资格、同意书、钱包闸门、虚拟密钥），getModelGateway(session) 返回真实网关；请求级幂等键防双击重复扣费；网关错误消息不透出端点名；页面含个人联系方式时的数据级别；真实模型凭据由所有者配置",
       "updated_at": "2026-12-04T07:48:40.704Z"
+    },
+    "FU-C3-PUCK-D-GW-2A": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:28.930Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2A",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "模型网关后续 2A：packages/adapters 加 OpenAI 兼容聊天补全客户端（fetch 注入、超时、错误与用量映射），ai-gateway 加按 prompt_version.template 渲染消息的 LlmTransport；假 fetch 测试（见 FU-C3-PUCK-D-GW-SPEC §10 G-5、§11）",
+      "updated_at": "2026-12-04T08:06:28.930Z"
+    },
+    "FU-C3-PUCK-D-GW-2C": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.419Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2C",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "模型网关后续 2B/2C/2D/2H（需所有者）：虚拟密钥加密格式 ADR 与发放；配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 接通真实网关；运营种子（端点、价目、预设、上限默认行、site.patch 提示词、评估）；真库并发验证",
+      "updated_at": "2026-12-04T08:06:29.419Z"
+    },
+    "FU-C3-PUCK-D-GW-2E": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.601Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2E",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "模型网关后续 2E（需所有者裁定改 migration-auditor 迁移计数锁定测试）：平台闸状态商户可读（G-2）、model_spend_cap 默认行（G-3）、model_call PENDING 与幂等键非空（G-4）、端点结构化输出列（G-7）；model_call 租户可改删（R-5）一并裁定",
+      "updated_at": "2026-12-04T08:06:29.601Z"
+    },
+    "FU-C3-PUCK-D-GW-2F": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.229Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2F",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "模型网关后续 2F：worker 平台任务汇总 usage_record、cost_daily；清扫悬挂的 RUNNING 运行；接 Lago 时的 usage_event_outbox",
+      "updated_at": "2026-12-04T08:06:29.229Z"
+    },
+    "FU-C3-PUCK-D-GW-2G": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.074Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2G",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "模型网关后续 2G：预估与冻结（A5-09、A5-10）、重放取回上次结果、分端点记账（G-8）、会话带发起者国家（G-9）",
+      "updated_at": "2026-12-04T08:06:29.074Z"
     },
     "FU-C3-PUCK-D-UI": {
       "attempts": 0,
