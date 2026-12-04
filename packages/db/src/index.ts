@@ -4,8 +4,8 @@ export {
   type AuthCtx,
   type AuthLookup,
   type CreateDbOptions,
-  type Db,
   DB_ROLES,
+  type Db,
   type DbRole,
   type PlatformCtx,
   type PublicCtx,
@@ -15,7 +15,7 @@ export {
   type TenantCtx,
   type Tx,
 } from './client.ts'
-export { type ConnectOptions, connectFromEnv, DB_ENTRIES, type DbEntry } from './connect.ts'
+export { type ConnectOptions, connectFromEnv, createEntryDb, DB_ENTRIES, type DbEntry } from './connect.ts'
 export {
   CommitOutcomeUnknownError,
   ConnectionStateError,
