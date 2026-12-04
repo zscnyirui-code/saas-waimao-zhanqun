@@ -700,6 +700,16 @@
       "claimed_at": "2026-12-04T06:45:07.420Z",
       "heartbeat_at": "2026-12-04T06:45:07.420Z",
       "ttl_sec": 21600
+    },
+    "FIX-DB-ENTRY": {
+      "task": "FIX-DB-ENTRY",
+      "agent": "claude-swz5xn",
+      "branch": "claude/project-thread-swz5xn",
+      "session": "617e0bba-0680-5751-823c-e0cba06bb86d",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T06:46:14.360Z",
+      "heartbeat_at": "2026-12-04T06:46:14.360Z",
+      "ttl_sec": 21600
     }
   }
 }
