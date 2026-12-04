@@ -760,6 +760,16 @@
       "claimed_at": "2026-12-04T07:00:40.792Z",
       "heartbeat_at": "2026-12-04T07:00:40.792Z",
       "ttl_sec": 21600
+    },
+    "FIX-M-J3-C": {
+      "task": "FIX-M-J3-C",
+      "agent": "claude-0zpn2c",
+      "branch": "claude/project-thread-0zpn2c",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T07:09:15.353Z",
+      "heartbeat_at": "2026-12-04T07:09:15.353Z",
+      "ttl_sec": 21600
     }
   }
 }
