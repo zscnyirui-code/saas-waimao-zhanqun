@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/db
+
+
+ Test Files  18 passed (18)
+      Tests  517 passed | 6 skipped (523)
+   Start at  06:46:25
+   Duration  69.17s (tests 99%, import 1%)
+

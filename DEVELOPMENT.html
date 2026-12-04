@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：商户后台健康检查不再泄露数据库身份；数据库入口守卫在生产进程生效（FIX-FRZ-09-HEALTH、FIX-DB-ENTRY）</h3>
+      <p><strong>为什么：</strong>FRZ-09 交叉评审发现 <code>/api/health</code> 不登录就返回数据库登录名、角色清单和档位；预审又发现 <code>connectFromEnv</code> 没把入口参数传进 <code>createDb</code>，生产进程的入口守卫退化成“全部放行”。</p>
+      <p><strong>做了什么：</strong>健康检查对外只回 <code>ok</code> 与 <code>db</code>，身份不对或探针无行时 503，细节只写服务端日志；所有者同意后由非实现方改写两份锁定测试。<code>connectFromEnv</code> 改经 <code>createEntryDb</code> 带入口建库，admin、ops、edge 入口开程序会话或 <code>asSystem</code> 在发 SQL 前被拒；<code>createEntryDb</code> 不进包主入口。</p>
+      <p><strong>证据：</strong>后台测试与类型检查 TR-000222、TR-000223；数据库包测试与类型检查 TR-000224、TR-000225（新增锁定测试 18 条）。交叉评审 XR-FIX-FRZ-09-HEALTH、XR-FIX-DB-ENTRY 待另一个会话；遗留加固登记为 FU-HEALTH-IDENTITY、FU-DB-ENTRY-HARDEN。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-C 编辑器整站样式、AI 一句话修改（沙盒）与中文界面</h3>
       <p><strong>为什么：</strong>决策 6 的“拖拽加 AI 改站”；商户能一处改全站颜色字体，也能用一句话改页面且改不坏事实。</p>
       <p><strong>做了什么：</strong>整站样式面板：品牌色等四色与标题、正文字体，带对比度提示，预览实时反映，覆盖项只在本次会话。AI 一句话修改：本机用确定性沙盒提议器，不是真实模型；所有提案都在服务端审查，限定可改路径，禁止整块替换和复制，逐条检查规模，必需区块、事实绑定和带事实的区块都不能动，并列出将删除的区块；支持应用、撤销、放弃。Puck 界面用中文字典。</p>

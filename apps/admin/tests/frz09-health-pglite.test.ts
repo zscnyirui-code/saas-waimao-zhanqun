@@ -1,10 +1,13 @@
 // FRZ-09 健康检查（不 mock 数据库）：用 @platform/db/testing 的进程内 PGlite（已跑完全量迁移），让 route 的 GET 真的跑一个事务。
+// B-017（所有者 2026-12-03 批准）：成功响应体收窄为恰好 { ok: true, db: 'ok' }，不再带 login / role / roles / profile；
+// 连接身份改由 route 在服务端校验（current_user 不是预期入口角色或探针无行时 503），本文件用真实库补一条“身份不对就 503”的用例。
 //
 // 局限（如实写明）：
 //   1. @platform/db 的主入口不导出 createDb，测试工具只给出 entry 为 'all' 的 Db（四个角色全开）。这里把它包成“商户后台入口”：
 //      roles 取 DB_ENTRIES.admin.roles（app_user + app_auth），asAuth 与 asTenant 原样转给真实 Db（asTenant 不带 actor 时由真实代码报“actor 必填”），
 //      asPublic / asPlatform / asSystem 按真实 admin 入口的行为拒绝。所以“入口开放哪些角色”这一层是模拟的，事务、角色切换和 RLS 是真实的。
-//   2. 夹具的登录角色是 app_login（不是线上的 app_login_admin），所以只断言 login 不是库所有者或超级用户，不断言具体登录名。
+//   2. 响应体不再带 login。原来“登录角色不是库所有者或超级用户”的安全意图改为在夹具里直接用同一条 asAuth 路径跑
+//      SELECT session_user 取登录名再查 pg_roles 断言；夹具的登录角色是 app_login（不是线上的 app_login_admin），不断言具体登录名。
 //   3. 只在 PGlite（TEST_DB=pglite 默认）上跑过；未在真实 PostgreSQL 上验证。
 import { DB_ENTRIES, type Db, type DbRole } from '@platform/db'
 import { createTestDb, type TestDb } from '@platform/db/testing'
@@ -70,7 +73,7 @@ beforeEach(() => {
 })
 
 describe('GET /api/health（真实 PGlite，全量迁移）', () => {
-  it('FRZ-09 商户后台入口在真实库上返回 200，切到 app_auth，不是库所有者或超级用户', async () => {
+  it('FRZ-09 商户后台入口在真实库上返回 200，响应体恰为 { ok, db }；夹具里的连接身份是 app_auth，登录角色不是库所有者或超级用户', async () => {
     const db = entryDb(t.db, DB_ENTRIES.admin.roles)
     mockGetDb.mockResolvedValue(db)
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -78,12 +81,20 @@ describe('GET /api/health（真实 PGlite，全量迁移）', () => {
     const response = await GET()
     const body = (await response.json()) as Record<string, unknown>
 
+    expect(errors).not.toHaveBeenCalled()
     errors.mockRestore()
-    expect(body).toMatchObject({ ok: true, db: 'ok', role: 'app_auth', roles: ['app_user', 'app_auth'], profile: 'local' })
     expect(response.status).toBe(200)
+    expect(body).toEqual({ ok: true, db: 'ok' })
+    for (const key of ['login', 'role', 'roles', 'profile']) expect(body).not.toHaveProperty(key)
     expect(db.calls).toEqual(['asAuth'])
 
-    const login = String(body.login)
+    // 响应体不再带身份：在夹具里沿同一条 asAuth({}) 路径直接探身份，保留“不是库所有者或超级用户”的安全断言
+    const probed = await t.db.asAuth({}, (tx) =>
+      tx.query<{ login: string; role: string }>('SELECT session_user::text AS login, current_user::text AS role'),
+    )
+    const identity = probed.rows[0]
+    expect(identity?.role).toBe('app_auth')
+    const login = String(identity?.login)
     expect(login).not.toBe('app_owner')
     expect(login).not.toBe('postgres')
     for (const name of [login, 'app_auth']) {
@@ -96,7 +107,7 @@ describe('GET /api/health（真实 PGlite，全量迁移）', () => {
     await expect(t.db.asTenant({ tenantId: '00000000-0000-4000-8000-000000000000' }, (tx) => tx.query('SELECT 1'))).rejects.toThrow(/actor 必填/)
   })
 
-  it('FRZ-09 买家端入口（只有 app_public）在真实库上返回 200，切到 app_public', async () => {
+  it('FRZ-09 买家端入口（只有 app_public）在真实库上返回 200，响应体恰为 { ok, db }，库里的 app_public 不是所有者或超级用户', async () => {
     const db = entryDb(t.db, DB_ENTRIES.edge.roles)
     mockGetDb.mockResolvedValue(db)
 
@@ -104,7 +115,8 @@ describe('GET /api/health（真实 PGlite，全量迁移）', () => {
     const body = (await response.json()) as Record<string, unknown>
 
     expect(response.status).toBe(200)
-    expect(body).toMatchObject({ ok: true, db: 'ok', role: 'app_public', roles: ['app_public'] })
+    expect(body).toEqual({ ok: true, db: 'ok' })
+    for (const key of ['login', 'role', 'roles', 'profile']) expect(body).not.toHaveProperty(key)
     expect(db.calls).toEqual(['asPublic'])
     expect(await roleFlags('app_public')).toEqual({ rolsuper: false, rolbypassrls: false, owner: false })
   })
@@ -119,5 +131,30 @@ describe('GET /api/health（真实 PGlite，全量迁移）', () => {
     expect(response.status).toBe(503)
     expect(await response.json()).toEqual({ ok: false, db: 'down' })
     expect(db.calls).toEqual([])
+  })
+
+  it('FIX-FRZ-09-HEALTH 入口的 asAuth 实际以库所有者身份执行（身份配错）时在真实库上 fail closed：503，身份只进服务端日志', async () => {
+    const db = entryDb(t.db, DB_ENTRIES.admin.roles)
+    // 模拟配置错误：asAuth 没切到 app_auth，事务以库所有者身份跑
+    db.asAuth = ((_ctx: unknown, fn: (tx: unknown) => Promise<unknown>) => {
+      db.calls.push('asAuth')
+      return t.admin.transaction((tx) => fn(tx))
+    }) as Db['asAuth']
+    mockGetDb.mockResolvedValue(db)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    const owner = (await t.admin.query<{ role: string }>('SELECT current_user::text AS role')).rows[0]?.role
+    expect(owner).toBeTruthy()
+    expect(owner).not.toBe('app_auth')
+
+    const response = await GET()
+    const text = await response.text()
+
+    expect(response.status).toBe(503)
+    expect(JSON.parse(text)).toEqual({ ok: false, db: 'down' })
+    expect(text).not.toContain(String(owner))
+    expect(db.calls).toEqual(['asAuth'])
+    expect(errors).toHaveBeenCalled()
+    errors.mockRestore()
   })
 })

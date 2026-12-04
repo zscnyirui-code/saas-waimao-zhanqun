@@ -3776,13 +3776,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000287": {
+      "commit_requested": true,
+      "id": "CP-000287",
+      "note": "FIX-FRZ-09-HEALTH（TR-000222、TR-000223）、FIX-DB-ENTRY（TR-000224、TR-000225）通过，待交叉评审；登记 FU-HEALTH-IDENTITY、FU-DB-ENTRY-HARDEN",
+      "saved_at": "2026-12-04T06:47:38.750Z",
+      "seq": 3802,
+      "sha256": "87d505742fbc791d5cd5635eacfa658e16f90c6603f64fd2627d04dd0bf41f6b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 286,
-    "TR": 221
+    "CP": 287,
+    "TR": 225
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6631,7 +6643,7 @@
       }
     }
   },
-  "head": "5881342c24d67b3c3767ea8eceda4bea9738975990813833d14d4b8a1edb84ac",
+  "head": "a662264c4f1131b7a414a3f06921fe8519815100cc9e120e96046b98447d1ef7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21461,7 @@
     }
   },
   "schema": 1,
-  "seq": 3783,
+  "seq": 3802,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22662,6 +22674,34 @@
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
     },
+    "FIX-DB-ENTRY": {
+      "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
+      "attempts": 1,
+      "created_at": "2026-12-04T06:46:11.440Z",
+      "deps": [],
+      "evidence": [
+        "TR-000224",
+        "TR-000225"
+      ],
+      "fps": [],
+      "id": "FIX-DB-ENTRY",
+      "in_progress_since": "2026-12-04T06:46:16.549Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：packages/db/src/connect.ts 新增 createEntryDb(driver, entry)（只在 connect.ts 内导出，不进 @platform/db 主入口），connectFromEnv 末尾改为 createEntryDb(pgDriver(pool), opts.entry)，入口守卫 scopedEntryFor 在生产进程生效。验收测试 packages/db/tests/fix-db-entry.test.ts 18 条由 test-author 独立编写，锁定 locks-fix-db-entry-tests.json。security-reviewer 预审：生产调用方只有 apps/admin/src/server/db.ts（admin 入口，只用 MEMBER、asAuth、asPublic），不受影响；中级“主入口导出 createEntryDb 可绕过 all 档位检查与 assertAppIdentity”已改为不导出；低级遗留未改：createDb 默认 entry='all'、生产包引用 @platform/db/testing（launch-readiness、perf-and-chaos，均为 pglite）、asPlatform 不拒 SYSTEM_STAFF_ID、admin 可经 DB_ENTRY 换 worker 入口、PGlite 用例未覆盖 app_login_admin 的库层兜底。证据 TR-000224、TR-000225。",
+          "ts": "2026-12-04T06:47:37.240Z"
+        }
+      ],
+      "passed_at": "2026-12-04T06:47:37.841Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem",
+      "updated_at": "2026-12-04T06:47:37.841Z"
+    },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
       "attempts": 1,
@@ -22905,6 +22945,36 @@
       "status": "completed",
       "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
       "updated_at": "2026-12-03T10:52:05.913Z"
+    },
+    "FIX-FRZ-09-HEALTH": {
+      "accept": "GET /api/health 成功只回 {ok:true, db:'ok'}；连接身份不是预期入口角色或探针无行时 503 并写服务端日志；所有者 2026-12-03 同意替换锁定测试 health.test.ts、frz09-health-pglite.test.ts",
+      "attempts": 1,
+      "created_at": "2026-12-04T06:46:11.307Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000222",
+        "TR-000223"
+      ],
+      "fps": [],
+      "id": "FIX-FRZ-09-HEALTH",
+      "in_progress_since": "2026-12-04T06:46:14.242Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-swz5xn",
+      "module": "A1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-03 在线程里回复“同意”由非实现方另写测试取代健康检查的锁定断言。test-author 改写 apps/admin/tests/health.test.ts 与 frz09-health-pglite.test.ts，重新生成 locks-frz09-health-tests.json；原“登录角色不是库所有者或超级用户”的意图改由测试夹具直接查询保留。实现 apps/admin/src/app/api/health/route.ts：对外只回 ok 与 db，current_user 不是预期入口角色或探针无行时 503，身份只进服务端日志。security-reviewer 预审：响应体与头无泄露；低：current_user 比较在真实库上恒真，误用所有者连接由启动时 assertAppIdentity 拦截，已改注释，加强转 FU-HEALTH-IDENTITY；中：connectFromEnv 未传 entry，转 FIX-DB-ENTRY。infra/deploy/README.md:38 健康检查说明过时（受保护路径，未改）。证据 TR-000222、TR-000223。",
+          "ts": "2026-12-04T06:47:37.099Z"
+        }
+      ],
+      "passed_at": "2026-12-04T06:47:37.531Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "修 FRZ-09 交叉评审 M1：商户后台 /api/health 不登录即返回数据库登录名、角色清单与档位（改为只回 ok 与 db，身份不对时失败关闭）",
+      "updated_at": "2026-12-04T06:47:37.531Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 0,
@@ -23948,6 +24018,23 @@
       "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T11:14:09.121Z"
     },
+    "FU-DB-ENTRY-HARDEN": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:47:38.347Z",
+      "deps": [
+        "FIX-DB-ENTRY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-DB-ENTRY-HARDEN",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "数据库入口加固：createDb 不传 entry 时拒绝而非默认 all；asPlatform 拒绝 SYSTEM_STAFF_ID；admin 只接受 admin/all 入口；门禁禁止生产 src 引用 @platform/db/testing；补 app_login_admin 库层兜底的用例",
+      "updated_at": "2026-12-04T06:47:38.347Z"
+    },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
       "attempts": 0,
@@ -23992,6 +24079,23 @@
       "status": "passed",
       "title": "FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T09:16:09.326Z"
+    },
+    "FU-HEALTH-IDENTITY": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:47:38.207Z",
+      "deps": [
+        "FIX-FRZ-09-HEALTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-HEALTH-IDENTITY",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "健康检查身份探针加强：比较 session_user 与入口登录名，并查登录角色 rolsuper/rolbypassrls 为假（当前 SET ROLE 后 current_user 恒等于预期角色）",
+      "updated_at": "2026-12-04T06:47:38.207Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -27784,6 +27888,24 @@
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
     },
+    "XR-FIX-DB-ENTRY": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-DB-ENTRY-cross-review.md；范围 packages/db/src/connect.ts、index.ts 与 fix-db-entry.test.ts；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-04T06:47:38.091Z",
+      "deps": [
+        "FIX-DB-ENTRY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-DB-ENTRY",
+      "kind": "review",
+      "module": "A1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-DB-ENTRY（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：connectFromEnv 传入口参数，入口守卫在生产进程生效",
+      "updated_at": "2026-12-04T06:47:38.091Z"
+    },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -27876,6 +27998,24 @@
       "status": "completed",
       "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
       "updated_at": "2026-12-03T10:52:05.751Z"
+    },
+    "XR-FIX-FRZ-09-HEALTH": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-HEALTH-cross-review.md；范围 apps/admin/src/app/api/health/route.ts 与两份改写的测试；collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-04T06:47:37.966Z",
+      "deps": [
+        "FIX-FRZ-09-HEALTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-09-HEALTH",
+      "kind": "review",
+      "module": "A1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-09-HEALTH（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：健康检查只回 ok 与 db、身份不对失败关闭",
+      "updated_at": "2026-12-04T06:47:37.966Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
@@ -31895,6 +32035,70 @@
       "started_at": "2026-12-03T11:14:14.968Z",
       "suite": "c3-puck-c",
       "task": "C3-PUCK-C",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "pnpm --filter @platform/admin exec vitest run",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5777,
+      "exit_code": 0,
+      "git_head": "835aab2ed74912f17ce8957d3180231a3e861793",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-04T06:46:22.512Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:46:16.695Z",
+      "suite": "admin",
+      "task": "FIX-FRZ-09-HEALTH",
+      "worktree": "."
+    },
+    "TR-000223": {
+      "cmd": "pnpm --filter @platform/admin run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1923,
+      "exit_code": 0,
+      "git_head": "835aab2ed74912f17ce8957d3180231a3e861793",
+      "id": "TR-000223",
+      "log": "evidence/TR-000223.log",
+      "recorded_at": "2026-12-04T06:46:24.625Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:46:22.661Z",
+      "suite": "admin-typecheck",
+      "task": "FIX-FRZ-09-HEALTH",
+      "worktree": "."
+    },
+    "TR-000224": {
+      "cmd": "pnpm --filter @platform/db run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 70159,
+      "exit_code": 0,
+      "git_head": "835aab2ed74912f17ce8957d3180231a3e861793",
+      "id": "TR-000224",
+      "log": "evidence/TR-000224.log",
+      "recorded_at": "2026-12-04T06:47:35.000Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:46:24.765Z",
+      "suite": "db",
+      "task": "FIX-DB-ENTRY",
+      "worktree": "."
+    },
+    "TR-000225": {
+      "cmd": "pnpm --filter @platform/db exec tsc --noEmit -p .",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1638,
+      "exit_code": 0,
+      "git_head": "835aab2ed74912f17ce8957d3180231a3e861793",
+      "id": "TR-000225",
+      "log": "evidence/TR-000225.log",
+      "recorded_at": "2026-12-04T06:47:36.961Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:47:35.255Z",
+      "suite": "db-typecheck",
+      "task": "FIX-DB-ENTRY",
       "worktree": "."
     }
   }
