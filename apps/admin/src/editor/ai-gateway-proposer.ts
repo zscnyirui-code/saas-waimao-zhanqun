@@ -1,0 +1,66 @@
+// AI 一句话修改经模型网关（C3-PUCK-D 规格 A）：网关是产品里唯一的模型入口，路由、守卫、计量与扣费都在网关里。
+// 模型输出一律当不可信数据：这里只做形状校验与清理，ops 仍由 reviewAiProposal 审查后才能进预览。
+import { randomUUID } from 'node:crypto'
+import { AppError, type ModelGateway } from '@platform/core'
+import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
+import { type AiEditProposer, type AiProposal, createSandboxProposer } from './ai-edit.ts'
+
+export const SITE_PATCH_TASK_KEY = 'site.patch'
+export const MAX_AI_OPS = 50
+export const MAX_AI_SUMMARY = 300
+
+export const AI_PROPOSAL_OUTPUT_SCHEMA: Record<string, unknown> = Object.freeze({
+  type: 'object',
+  required: ['ops', 'summary'],
+  additionalProperties: false,
+  properties: {
+    ops: { type: 'array', maxItems: MAX_AI_OPS, items: { type: 'object' } },
+    summary: { type: 'string', maxLength: MAX_AI_SUMMARY },
+  },
+})
+
+const invalidOutput = (): never => {
+  throw new AppError('external_unavailable', 'AI 提议格式不正确，请稍后再试')
+}
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: 清理模型输出里的控制字符
+const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g
+
+function parseOutput(output: unknown): AiProposal {
+  if (output === null || typeof output !== 'object' || Array.isArray(output)) return invalidOutput()
+  const o = output as Record<string, unknown>
+  const ops = o.ops
+  const summaryRaw = o.summary
+  if (!Array.isArray(ops) || ops.length > MAX_AI_OPS || typeof summaryRaw !== 'string') return invalidOutput()
+  const summary = summaryRaw.replace(CONTROL_CHARS, '').trim().slice(0, MAX_AI_SUMMARY).trim()
+  if (summary === '') return invalidOutput()
+  return { ops, summary }
+}
+
+/** 经网关产生提议：指令与页面作为数据变量分开传，不拼进提示词文字；每次调用一个新幂等键 */
+export function createGatewayProposer(gateway: ModelGateway, opts: { newIdempotencyKey?: () => string } = {}): AiEditProposer {
+  const newKey = opts.newIdempotencyKey ?? (() => randomUUID())
+  return {
+    async propose({ page, instruction, locale }) {
+      const res = await gateway.invoke({
+        taskKey: SITE_PATCH_TASK_KEY,
+        dataLevel: 'INTERNAL',
+        modality: 'TEXT',
+        variables: { locale, instruction, page: JSON.stringify(page) },
+        outputSchema: AI_PROPOSAL_OUTPUT_SCHEMA,
+        initiator: { kind: 'MEMBER', country: null },
+        idempotencyKey: newKey(),
+        maxOutputTokens: 4000,
+      })
+      return parseOutput(res?.output)
+    },
+  }
+}
+
+export type ResolvedAiProposer = { mode: 'model'; proposer: AiEditProposer } | { mode: 'sandbox'; proposer: AiEditProposer; notice: string }
+
+/** 有网关走网关；没有（凭据未配）退回沙盒提议器并给出明确提示 */
+export function resolveAiProposer(gateway: ModelGateway | null, uiLocale?: EnabledAdminLocale): ResolvedAiProposer {
+  if (gateway) return { mode: 'model', proposer: createGatewayProposer(gateway) }
+  return { mode: 'sandbox', proposer: createSandboxProposer(), notice: MESSAGES[uiLocale ?? 'zh-CN'].editor.aiSandboxNotice }
+}

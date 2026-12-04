@@ -320,6 +320,8 @@
     "saveFailed": "保存失败：{message}",
     "pageLocked": "页面正被别人编辑，请稍后再试",
     "homeExists": "首页已存在，请刷新",
+    "aiSandboxNotice": "AI 模型还没有配置，当前用的是沙盒提议器（固定规则，不是真实模型）。",
+    "themeNeedsSiteSettings": "设置站点资料（页头、页脚、法律页面）之后才能保存整站样式。",
     "localeNotEnabled": "站点没有启用语言 {locale}",
     "inquiryEntryRequired": "新语言版本至少要有一个显示中的询盘入口（询盘表单或询盘条）",
     "factNotConfirmed": "引用的事实 {id} 不存在或尚未确认",

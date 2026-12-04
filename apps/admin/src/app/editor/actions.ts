@@ -10,9 +10,12 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import { getDb } from '@/server/db'
+import { getModelGateway } from '@/server/model-gateway'
+import { effectivePreviewTheme, type LoadSiteThemeResult, loadSiteTheme, type SaveThemeResult, saveThemeOverrides } from '@/server/site-theme'
 import { createHomeDraft, loadHomeDraft, missingFactIssues, saveDraft, type SaveDraftResult } from '@/server/pages'
 import { requireSession } from '@/server/session'
-import { createSandboxProposer, reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
+import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
+import { resolveAiProposer } from '@/editor/ai-gateway-proposer'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { walkAll } from '@/editor/tree'
@@ -49,9 +52,25 @@ function inlineAssets(html: string, files: Readonly<Record<string, { content: st
     })
 }
 
-/** 预览：overrides 是当前会话里的整站样式覆盖项（不入库），服务端重新校验后才套到主题上 */
+/** 库里的站点主题；没连库或读取失败时为 no_site（预览照样能用示例主题） */
+async function storedTheme(session: { tenantId: string; userId: string }): Promise<LoadSiteThemeResult> {
+  try {
+    return await loadSiteTheme(await getDb(), session)
+  } catch {
+    return { status: 'no_site' }
+  }
+}
+
+/** 预览与样式面板用的主题：会话里未保存的覆盖项优先，否则用库里的；主题 id 取库里的，内置主题里没有时用示例站的 */
+async function previewTheme(session: { tenantId: string; userId: string }, sessionOverrides: ThemeOverrides | undefined): Promise<{ themeId: string; overrides: ThemeOverrides }> {
+  const fallback = buildDemoCompileInput().site.settings.theme.id
+  const eff = effectivePreviewTheme(await storedTheme(session), sessionOverrides, fallback)
+  return BUILTIN_THEMES.some((t) => t.id === eff.themeId) ? eff : { ...eff, themeId: fallback }
+}
+
+/** 预览：overrides 是当前会话里尚未保存的整站样式覆盖项；不传时用库里已保存的。服务端重新校验后才套到主题上 */
 export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
-  await requireSession()
+  const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, coreRegistry)
@@ -68,7 +87,8 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
       return { ...p, document: { ...doc, locales: { ...doc.locales, [locale]: parsed.page } } }
     })
-    const settings = overrides ? { ...input.site.settings, theme: { ...input.site.settings.theme, overrides } } : input.site.settings
+    const theme = await previewTheme(session, overrides)
+    const settings = { ...input.site.settings, theme: { ...input.site.settings.theme, id: theme.themeId, overrides: theme.overrides } }
     const site = { settings, pages }
     const next = { ...input, site }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
@@ -133,6 +153,26 @@ export async function publishAction(data: unknown, localeInput: unknown): Promis
 
 export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }
 
+export type LoadThemeActionResult = { ok: true; siteId: string | null; overrides: ThemeOverrides; updatedAt: string | null } | { ok: false; issues: string[] }
+
+/** 读库里已保存的整站样式覆盖项（刷新后恢复面板状态） */
+export async function loadThemeAction(): Promise<LoadThemeActionResult> {
+  const session = await requireSession()
+  const r = await storedTheme(session)
+  return r.status === 'ok' ? { ok: true, siteId: r.siteId, overrides: r.overrides, updatedAt: r.updatedAt } : { ok: true, siteId: null, overrides: {}, updatedAt: null }
+}
+
+/** 保存整站样式覆盖项：租户只取会话；校验、对比度与并发都在 saveThemeOverrides 里 */
+export async function saveThemeAction(siteId: unknown, overrides: unknown, baseUpdatedAt: unknown): Promise<SaveThemeResult> {
+  const session = await requireSession()
+  if (typeof siteId !== 'string' || typeof baseUpdatedAt !== 'string') return { ok: false, issues: ['invalid input'] }
+  try {
+    return await saveThemeOverrides(await getDb(), session, { siteId, overrides, baseUpdatedAt, uiLocale: await uiLocaleOf() })
+  } catch (e) {
+    return { ok: false, issues: [toAppError(e).message] }
+  }
+}
+
 /** 保存草稿：租户与用户只取会话；必需区块取自库里旧页面里的询盘入口 */
 export async function saveDraftAction(pageId: unknown, localeInput: unknown, baseVersion: unknown, data: unknown): Promise<SaveActionResult> {
   const session = await requireSession()
@@ -169,12 +209,12 @@ export async function createHomeAction(siteId: unknown, localeInput: unknown): P
 
 /** 整站样式：合并一次编辑（edit 里某项传 null 表示恢复默认），回传合并后的覆盖项、生效的颜色与字体和对比度问题；覆盖项不入库 */
 export async function themeEditAction(current: unknown, edit: unknown): Promise<ThemeEditActionResult> {
-  await requireSession()
+  const session = await requireSession()
   const cur = themeOverridesSchema.safeParse(current ?? {})
   if (!cur.success) return { ok: false, issues: cur.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) }
   const merged = applyThemeEdit(cur.data, edit ?? {})
   if (!merged.ok) return merged
-  const themeId = buildDemoCompileInput().site.settings.theme.id
+  const { themeId } = await previewTheme(session, merged.overrides)
   const base = BUILTIN_THEMES.find((t) => t.id === themeId) ?? BUILTIN_THEMES[0]
   if (!base) return { ok: false, issues: ['theme not found'] }
   const { tokens, contrast } = themePreview(base.tokens, merged.overrides)
@@ -189,7 +229,7 @@ export async function themeEditAction(current: unknown, edit: unknown): Promise<
 }
 
 export type AiProposeResult =
-  | { ok: true; sandbox: true; data: Data; summary: string; changed: { id: string; type: string; label: string }[]; removed: { id: string; label: string }[]; rootChanged: boolean }
+  | { ok: true; sandbox: boolean; notice?: string; data: Data; summary: string; changed: { id: string; type: string; label: string }[]; removed: { id: string; label: string }[]; rootChanged: boolean }
   | { ok: false; issues: string[] }
 
 /** AI 一句话修改：提议与审查都在服务端；必需区块与事实绑定取自库里的页面（无库时用演示页），不信任前端。本机档位用沙盒提议器 */
@@ -217,7 +257,9 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         bindings = r.factBindings
       }
     }
-    const proposal = await createSandboxProposer().propose({ page: parsed.page, instruction: instruction.instruction, locale })
+    // 模型网关运行时（端点、资格、钱包闸门、虚拟密钥）尚未在 admin 装配（FU-C3-PUCK-D-GW），没有网关时退回沙盒并明确提示
+    const resolved = resolveAiProposer(getModelGateway(), await uiLocaleOf())
+    const proposal = await resolved.proposer.propose({ page: parsed.page, instruction: instruction.instruction, locale })
     const reviewed = reviewAiProposal(parsed.page, proposal, coreRegistry, { requiredBlockIds: requiredBlockIdsOf(baseline), factBindings: bindings })
     if (!reviewed.ok) return reviewed
     const changed: { id: string; type: string; label: string }[] = []
@@ -230,7 +272,7 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       const id = b.props.id
       if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
     })
-    return { ok: true, sandbox: true, data: toPuckData(reviewed.preview), summary: reviewed.summary, changed, removed, rootChanged: reviewed.rootChanged }
+    return { ok: true, sandbox: resolved.mode === 'sandbox', ...(resolved.mode === 'sandbox' ? { notice: resolved.notice } : {}), data: toPuckData(reviewed.preview), summary: reviewed.summary, changed, removed, rootChanged: reviewed.rootChanged }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
