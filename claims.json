@@ -770,6 +770,16 @@
       "claimed_at": "2026-12-04T07:09:15.353Z",
       "heartbeat_at": "2026-12-04T07:09:15.353Z",
       "ttl_sec": 21600
+    },
+    "FIX-B5-RIGHTS": {
+      "task": "FIX-B5-RIGHTS",
+      "agent": "claude-ipls24",
+      "branch": "claude/project-thread-ipls24",
+      "session": "b139a455-b636-56e8-9647-98bce897654a",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T07:13:20.126Z",
+      "heartbeat_at": "2026-12-04T07:13:20.126Z",
+      "ttl_sec": 21600
     }
   }
 }
