@@ -1,0 +1,18 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/db
+
+
+ Test Files  26 passed (26)
+      Tests  835 passed | 6 skipped (841)
+   Start at  07:48:57
+   Duration  59.99s (tests 99%, import 1%)
+
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  37 passed (37)
+      Tests  1317 passed (1317)
+   Start at  07:49:58
+   Duration  29.06s (tests 95%, import 5%, transform 1%)
+

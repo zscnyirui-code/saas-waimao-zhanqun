@@ -147,3 +147,11 @@ h3 {
     transform: translateY(100%);
   }
 }
+
+/* 模态对话框：滚动不穿透到页面；遮罩与令牌一致 */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: var(--color-scrim);
+}

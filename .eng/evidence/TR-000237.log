@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/db
+
+
+ Test Files  3 passed (3)
+      Tests  162 passed (162)
+   Start at  07:48:10
+   Duration  46.71s (tests 100%)
+

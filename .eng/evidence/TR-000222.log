@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  2 passed (2)
+      Tests  82 passed (82)
+   Start at  19:39:15
+   Duration  5.47s (tests 96%, import 3%, transform 1%)
+

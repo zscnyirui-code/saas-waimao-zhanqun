@@ -14,7 +14,7 @@
 - **PR #34（所有者三项裁定，人工 PR，待所有者贴 `agents:manual` 并合并）**：`FIX-FRZ-06-AMT`、`FIX-M-I6-DNS`、`FIX-M-I6-CI` 已通过（TR-000182..188），待 `XR-*`；Trivy 报出上游镜像严重漏洞走 `FIX-IMG-CVE`，余项走 `FIX-FRZ-06-AMT-B`、`FIX-M-I6-DNS-B`、`FIX-M-I6-CI-B`。PGlite，未在真库验证。
 - **ENG-16 测试服务器自动部署（`XR-ENG-16` 要求修改：部署密钥等同 root、合并即在服务器执行，修复 `FIX-ENG-16`，需所有者改 sudoers 与 Environment）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
 - **FIX-M-I6-C（已通过，待 `XR-FIX-M-I6-C`）**：PDF 压缩流检查（启发式，残余归 `FU-M-I6-PDF-NORMALIZE`）与 growth-ops 固定 IP 出站请求（TR-000189）；本线程 PR 带 `agents-auto` 标记、检查全绿后自行合并（所有者 2026-12-03 裁定）。
-- **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
+- **后台业务页面与数据库权限加固（PR #73，所有者要求暂不合并、改到云服务器测试，2026-12-04 起先做后端、不开新 PR）**：询盘、客户、报价、产品、事实、素材、营销、钱包、设置九块页面，以及六项数据库加固（迁移 0975–0980，TR-000232..238）均已通过（PGlite，未在真库验证），证据见 `docs/engineering/evidence/adm-*`，均待对应 `XR-*`；财务只能由所有者指派（所有者 2026-12-04 裁定）；待所有者裁定：越南盾钱包上限及各 `FU-*` 余项。ENG-15 协作规格见 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)。
 - **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁向任何仓库文件或日志写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
 - **进度与评审**：数字只引用 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)（见 [一致性修正](任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html)）；就绪 `XR-*` 优先由非实现方认领。
@@ -75,13 +75,14 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000275（2026-12-03T10:58:34.419Z）XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B
+- 最近检查点：CP-000291（2026-12-03T20:34:08.426Z）ADM-ASSET 通过（TR-000227），登记 XR-ADM-ASSET
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
+| ADM-MKT | 商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库 | 进行中 | claude-ipls24 |  |  |
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
 
@@ -120,10 +121,10 @@
 | FIX-M-J3-B | P0 | 修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试） | 高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-FIX-M-J5-F | P0 | 交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） |  |
+| ADM-SET | P1 | 商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库 |  |
+| ADM-WALLET | P1 | 商户后台：钱包页面（余额、流水、充值记录、预算）接真实库 |  |
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
-| C3-PUCK | P1 | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
-| FIX-ENG-18 | P1 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | 见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2 |
 
 ### 恢复指令
 

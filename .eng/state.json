@@ -3741,13 +3741,145 @@
       "wip_requested": false,
       "write_error": null
     },
-    "CP-000299": {
+    "CP-000284": {
       "commit_requested": true,
-      "id": "CP-000299",
-      "note": "ADM-UI passed（TR-000219，PR #68），登记 XR-ADM-UI",
-      "saved_at": "2026-12-03T12:51:12.053Z",
-      "seq": 3763,
-      "sha256": "52f38f7e412571de7bedf424bc61a761c1dc8c457e2b671be8e2ed3b1151c4d1",
+      "id": "CP-000284",
+      "note": "C3-PUCK 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T11:13:44.948Z",
+      "seq": 3764,
+      "sha256": "930fdb23a3ae75f8de3e4c5cf790dd2a29029e1dae5b8beab3182e36056deae9",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000285": {
+      "commit_requested": true,
+      "id": "CP-000285",
+      "note": "C3-PUCK-B 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T11:14:09.471Z",
+      "seq": 3774,
+      "sha256": "be36c1c74bba2041736f6fb46a9db42ed238077a1a7d06afc7a8d838fae37798",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000286": {
+      "commit_requested": true,
+      "id": "CP-000286",
+      "note": "C3-PUCK-C 通过（合并上游后重放）",
+      "saved_at": "2026-12-03T11:14:25.255Z",
+      "seq": 3783,
+      "sha256": "d265493a760256ddb46020fd07b25ee366deca38a6ad986d447f5cd194c1023a",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000287": {
+      "commit_requested": true,
+      "id": "CP-000287",
+      "note": "ADM-INQ、ADM-CRM passed（TR-000222/223，PR #73 不合并），登记 XR-ADM-INQ、XR-ADM-CRM；ADM-QUOTE 实现中",
+      "saved_at": "2026-12-03T19:40:05.765Z",
+      "seq": 3833,
+      "sha256": "3d3812a05516613505ef15dda3c85482416bb8a4eede63faafa69fd9feeefd52",
+      "task": "ADM-CRM",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000288": {
+      "commit_requested": true,
+      "id": "CP-000288",
+      "note": "ADM-QUOTE passed（预审修复、回归测试、证据 TR-000224）；ADM-PROD 实现与页面完成，64 条锁定测试通过，待安全预审",
+      "saved_at": "2026-12-03T19:58:21.349Z",
+      "seq": 3846,
+      "sha256": "ca8bb5de9dbd8dc756af93388a099d9a178a934b06aa689a2e3bf10a22ff983d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000289": {
+      "commit_requested": true,
+      "id": "CP-000289",
+      "note": "ADM-PROD passed（预审修复、回归 11 条、证据 TR-000225）；ADM-FACT 实现中",
+      "saved_at": "2026-12-03T20:06:25.909Z",
+      "seq": 3854,
+      "sha256": "f8cd0b64191a5cd1ad9e773bec348ccc790e3ae72ddac4376179ce487461dffe",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000290": {
+      "commit_requested": true,
+      "id": "CP-000290",
+      "note": "ADM-FACT passed（预审修复、回归 28 条、TR-000226）；ADM-ASSET 实现完成、验收 78 条全过，安全预审进行中",
+      "saved_at": "2026-12-03T20:24:10.009Z",
+      "seq": 3865,
+      "sha256": "8f3e894044427b8628bdbca530d6562ea6896c1e920d691be71da9b128e1a25d",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000291": {
+      "commit_requested": true,
+      "id": "CP-000291",
+      "note": "ADM-ASSET 通过（TR-000227），登记 XR-ADM-ASSET",
+      "saved_at": "2026-12-03T20:34:08.426Z",
+      "seq": 3873,
+      "sha256": "0740890c0e44ba31da3303c3dbd2e5f436b335a470834edf0e575d8b8391e151",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000292": {
+      "commit_requested": true,
+      "id": "CP-000292",
+      "note": "ADM-MKT passed（TR-000229）；钱包仓库与页面已提交",
+      "saved_at": "2026-12-03T21:06:50.437Z",
+      "seq": 3892,
+      "sha256": "f23cd801db48ff73b77d3123ff0495df51e35a173c7afc53ed8853f7b2830520",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000293": {
+      "commit_requested": true,
+      "id": "CP-000293",
+      "note": "ADM-WALLET passed（TR-000230）；ADM-SET 仓库与页面初稿",
+      "saved_at": "2026-12-03T21:21:22.221Z",
+      "seq": 3902,
+      "sha256": "f7c9e5eb2a9ea5014e9499ad7c53f8e4b5a0afc2e51789f688e6ff5e1f671e8e",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "ADM-SET passed（TR-000231）；安全预审修复与回归测试；XR-ADM-SET 已登记",
+      "saved_at": "2026-12-03T21:37:47.321Z",
+      "seq": 3913,
+      "sha256": "bce65aec4e6008438022fc6698a1fcac9516e2e5f276b021a6690ce9bdcbcb32",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000295": {
+      "commit_requested": true,
+      "id": "CP-000295",
+      "note": "六项数据库加固通过（TR-000232..238）；XR 与 FU 已登记",
+      "saved_at": "2026-12-04T07:51:04.208Z",
+      "seq": 3963,
+      "sha256": "54e1565e7408c24df9228986ba32b92238f8a8ec19157a53add5fbf605dd88a6",
       "task": null,
       "trigger": "manual",
       "wip_requested": false,
@@ -3757,8 +3889,8 @@
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 299,
-    "TR": 219
+    "CP": 295,
+    "TR": 238
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -3892,28 +4024,32 @@
     },
     "pages": {
       "10:1362": {
+        "code": "apps/admin/src/app/wallet",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-wallet/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "10:1362",
         "name": "D17 钱包与用量",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-WALLET",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.013Z",
+        "updated_at": "2026-12-03T21:09:51.696Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1362",
         "viewport": "desktop-1440"
       },
       "10:1580": {
+        "code": "apps/admin/src/app/settings",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-set/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "10:1580",
         "name": "D18 设置·成员与权限",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-SET",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.115Z",
+        "updated_at": "2026-12-03T21:24:43.351Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=10-1580",
         "viewport": "desktop-1440"
       },
@@ -3984,15 +4120,19 @@
         "viewport": "desktop-1440"
       },
       "11:1849": {
+        "code": "apps/admin/src/app/quotes/[id]/page.tsx",
+        "code_task": "ADM-QUOTE",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-quote/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "11:1849",
         "name": "D23 报价单编辑",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.663Z",
+        "updated_at": "2026-12-03T19:58:03.003Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=11-1849",
         "viewport": "desktop-1440"
       },
@@ -4004,15 +4144,17 @@
         "updated_at": "2026-12-03T08:35:54.017Z"
       },
       "12:173": {
+        "code": "apps/admin/src/app/inquiries/[id]/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-inq/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "12:173",
         "name": "M03 询盘详情",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-INQ",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.983Z",
+        "updated_at": "2026-12-03T19:40:05.167Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-173",
         "viewport": "mobile-390"
       },
@@ -4069,15 +4211,17 @@
         "viewport": "mobile-390"
       },
       "12:85": {
+        "code": "apps/admin/src/app/inquiries/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-inq/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "12:85",
         "name": "M02 询盘",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-INQ",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:01.882Z",
+        "updated_at": "2026-12-03T19:40:05.009Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=12-85",
         "viewport": "mobile-390"
       },
@@ -4700,15 +4844,19 @@
         "viewport": "desktop-1440"
       },
       "23:3313": {
+        "code": "apps/admin/src/app/facts/page.tsx",
+        "code_task": "ADM-FACT",
+        "compared_at": "2026-12-03",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-fact/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "23:3313",
         "name": "OT9 事实确认（抽屉）",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin-overlay",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T20:24:01.234Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=23-3313",
         "viewport": "desktop-1440"
       },
@@ -4882,28 +5030,34 @@
         "viewport": "mobile-390"
       },
       "26:1777": {
+        "code": "apps/admin/src/app/products/[id]/page.tsx",
+        "code_task": "ADM-PROD",
+        "compared_at": "2026-12-03",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-prod/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "26:1777",
         "name": "D24 产品编辑",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T19:58:03.245Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=26-1777",
         "viewport": "desktop-1440"
       },
       "26:2004": {
-        "design_version": "2",
+        "code": "apps/admin/src/app/customers/[id]/page.tsx",
+        "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-crm/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "26:2004",
         "name": "D25 客户详情",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-CRM",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T19:40:05.444Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=26-2004",
         "viewport": "desktop-1440"
       },
@@ -4934,15 +5088,17 @@
         "viewport": "desktop-1440"
       },
       "27:2080": {
+        "code": "apps/admin/src/app/settings",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-set/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "27:2080",
         "name": "D28 设置·通知",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-SET",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T21:24:43.471Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=27-2080",
         "viewport": "desktop-1440"
       },
@@ -4960,15 +5116,17 @@
         "viewport": "desktop-1440"
       },
       "27:2461": {
+        "code": "apps/admin/src/app/wallet",
         "design_version": "2",
+        "evidence": "docs/engineering/evidence/adm-wallet/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "27:2461",
         "name": "D30 钱包·发票与套餐",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-WALLET",
         "tokens_version": "1",
-        "updated_at": "2026-12-01T12:10:45.468Z",
+        "updated_at": "2026-12-03T21:09:51.831Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=27-2461",
         "viewport": "desktop-1440"
       },
@@ -6377,41 +6535,49 @@
         "viewport": "desktop-1440"
       },
       "6:113": {
+        "code": "apps/admin/src/app/inquiries/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-inq/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "6:113",
         "name": "D02 询盘收件箱",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-INQ",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:58:59.194Z",
+        "updated_at": "2026-12-03T19:40:04.802Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-113",
         "viewport": "desktop-1440"
       },
       "6:329": {
+        "code": "apps/admin/src/app/customers/page.tsx",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-crm/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "6:329",
         "name": "D03 客户",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
-        "task": "FRZ-09",
+        "task": "ADM-CRM",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:58:59.310Z",
+        "updated_at": "2026-12-03T19:40:05.315Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-329",
         "viewport": "desktop-1440"
       },
       "6:578": {
+        "code": "apps/admin/src/app/quotes/page.tsx",
+        "code_task": "ADM-QUOTE",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-quote/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "6:578",
         "name": "D04 报价与收款",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:58:59.422Z",
+        "updated_at": "2026-12-03T19:58:02.882Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=6-578",
         "viewport": "desktop-1440"
       },
@@ -6468,54 +6634,70 @@
         "viewport": "desktop-1440"
       },
       "8:1205": {
+        "code": "apps/admin/src/app/assets/page.tsx",
+        "code_task": "ADM-ASSET",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-asset/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:1205",
         "name": "D11 素材",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.322Z",
+        "updated_at": "2026-12-03T20:24:01.353Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-1205",
         "viewport": "desktop-1440"
       },
       "8:1398": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:1398",
         "name": "D12 营销·账号",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.427Z",
+        "updated_at": "2026-12-03T20:53:32.214Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-1398",
         "viewport": "desktop-1440"
       },
       "8:727": {
+        "code": "apps/admin/src/app/products/page.tsx",
+        "code_task": "ADM-PROD",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-prod/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:727",
         "name": "D09 产品",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.080Z",
+        "updated_at": "2026-12-03T19:58:03.124Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-727",
         "viewport": "desktop-1440"
       },
       "8:971": {
+        "code": "apps/admin/src/app/facts/page.tsx",
+        "code_task": "ADM-FACT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-fact/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "8:971",
         "name": "D10 资料与事实",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.222Z",
+        "updated_at": "2026-12-03T20:24:01.096Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=8-971",
         "viewport": "desktop-1440"
       },
@@ -6527,41 +6709,53 @@
         "updated_at": "2026-12-03T08:35:53.643Z"
       },
       "9:1035": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "9:1035",
         "name": "D13 营销·内容计划",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.571Z",
+        "updated_at": "2026-12-03T20:53:32.403Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1035",
         "viewport": "desktop-1440"
       },
       "9:1255": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "9:1255",
         "name": "D14 营销·帖子",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.691Z",
+        "updated_at": "2026-12-03T20:53:32.536Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1255",
         "viewport": "desktop-1440"
       },
       "9:1468": {
+        "code": "apps/admin/src/app/marketing",
+        "code_task": "ADM-MKT",
+        "compared_at": "2026-12-03",
         "design_version": "1",
+        "evidence": "docs/engineering/evidence/adm-mkt/",
         "file": "7mr9fvY1SlHWP3QUu2ndvK",
         "id": "9:1468",
         "name": "D15 营销·自动化授权",
-        "status": "designed",
+        "status": "in_code",
         "surface": "admin",
         "task": "FRZ-09",
         "tokens_version": "1",
-        "updated_at": "2026-11-29T22:59:00.820Z",
+        "updated_at": "2026-12-03T20:53:32.657Z",
         "url": "https://www.figma.com/design/7mr9fvY1SlHWP3QUu2ndvK?node-id=9-1468",
         "viewport": "desktop-1440"
       },
@@ -6607,7 +6801,7 @@
       }
     }
   },
-  "head": "83fb3712b1c5347674fce70e96a7d78179c1d8ec92a6969d1eba0e82d0e71311",
+  "head": "bcd2e80331e7c226246797b24b3815c10fc9a4e61b4fdd770d41603613b69b74",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21425,35 +21619,279 @@
     }
   },
   "schema": 1,
-  "seq": 3763,
+  "seq": 3963,
   "tasks": {
-    "ADM-UI": {
-      "attempts": 1,
-      "created_at": "2026-12-03T10:06:57.950Z",
+    "ADM-ASSET": {
+      "attempts": 2,
+      "created_at": "2026-12-03T18:54:35.689Z",
       "deps": [
         "FRZ-09"
       ],
       "evidence": [
-        "TR-000219"
+        "TR-000227",
+        "TR-000228"
       ],
       "fps": [],
-      "id": "ADM-UI",
-      "in_progress_since": "2026-12-03T12:31:45.506Z",
+      "id": "ADM-ASSET",
+      "in_progress_since": "2026-12-03T20:34:32.622Z",
       "kind": "feature",
-      "last_claimed_by": "claude-du7ewm-p",
+      "last_claimed_by": "claude",
+      "module": "B5",
+      "notes": [],
+      "passed_at": "2026-12-03T20:34:46.778Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：素材库页面（列表、详情、授权与用途）接真实库",
+      "updated_at": "2026-12-03T20:34:46.778Z"
+    },
+    "ADM-CRM": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:35.128Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000223"
+      ],
+      "fps": [],
+      "id": "ADM-CRM",
+      "in_progress_since": "2026-12-03T19:13:10.195Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "passed：TR-000223（锁定 86 + 预审补充 12）；安全预审 C1/C2/P3 已修，C3/P1/P2/P4 待所有者定（adm-crm-spec C 节）；PR #73 不合并；待 XR-ADM-CRM",
+          "ts": "2026-12-03T19:39:56.588Z"
+        }
+      ],
+      "passed_at": "2026-12-03T19:39:55.873Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：客户页面（联系人、公司、商机、跟进任务）接真实库",
+      "updated_at": "2026-12-03T19:39:56.588Z"
+    },
+    "ADM-FACT": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:35.550Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000226"
+      ],
+      "fps": [],
+      "id": "ADM-FACT",
+      "in_progress_since": "2026-12-03T19:59:02.533Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "passed：锁定测试 65 + 预审回归 28（TR-000226）；预审 C1-C3、P1 已修；前端指南 card、css-layout、html；待 XR-ADM-FACT；未在真库验证",
+          "ts": "2026-12-03T20:23:56.188Z"
+        }
+      ],
+      "passed_at": "2026-12-03T20:23:56.002Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：事实账本页面（候选确认与拒绝、证书、来源）接真实库",
+      "updated_at": "2026-12-03T20:23:56.188Z"
+    },
+    "ADM-INQ": {
+      "accept": "PGlite 上跨租户、只看自己的、只读角色隐藏联系方式、非法状态流转被拒的验收测试通过；桌面与手机截图",
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:34.995Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000222"
+      ],
+      "fps": [],
+      "id": "ADM-INQ",
+      "in_progress_since": "2026-12-03T18:54:54.189Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "代码叠在 ADM-UI（PR #68）之上：分支 claude/project-thread-ipls24 已合入 #68 与 main；ADM-* 九个任务按模块逐个开叠加 PR，所有者 2026-12-03 指示 PR 先不合并、测试改到云服务器",
+          "ts": "2026-12-03T18:54:47.384Z"
+        },
+        {
+          "actor": "claude",
+          "text": "安全预审（security-reviewer）：C1 中危 VIEWER 按邮箱搜索可猜出隐藏邮箱、C2/P1/P3/P6 低危，均已修（规格 C 节）；P2/P4/P5 留后续。C1 补测试待非实现方写 adm-inq-review.test.ts",
+          "ts": "2026-12-03T19:16:56.025Z"
+        },
+        {
+          "actor": "claude",
+          "text": "passed：TR-000222（锁定 62 + 预审补充 20）；PR #73 不合并，云服务器与真库验证待做；待 XR-ADM-INQ",
+          "ts": "2026-12-03T19:39:56.402Z"
+        }
+      ],
+      "passed_at": "2026-12-03T19:39:55.384Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：询盘收件箱页面（列表筛选、详情时间线、状态、分配、备注标签、导出）接真实库",
+      "updated_at": "2026-12-03T19:39:56.402Z"
+    },
+    "ADM-MKT": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:35.823Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000229"
+      ],
+      "fps": [],
+      "id": "ADM-MKT",
+      "in_progress_since": "2026-12-03T20:24:39.938Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "F2",
+      "notes": [],
+      "passed_at": "2026-12-03T21:06:39.799Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：营销页面（社媒账号、内容计划、帖子、自动发布授权）接真实库",
+      "updated_at": "2026-12-03T21:06:39.799Z"
+    },
+    "ADM-PROD": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:35.419Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000225"
+      ],
+      "fps": [],
+      "id": "ADM-PROD",
+      "in_progress_since": "2026-12-03T19:40:35.277Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "B4",
+      "notes": [],
+      "passed_at": "2026-12-03T20:06:17.352Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：产品页面（列表、详情、新建编辑、规格与阶梯价）接真实库",
+      "updated_at": "2026-12-03T20:06:17.352Z"
+    },
+    "ADM-QUOTE": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:35.285Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000224"
+      ],
+      "fps": [],
+      "id": "ADM-QUOTE",
+      "in_progress_since": "2026-12-03T19:26:15.974Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "安全预审 C1/C3/C5/P2 已修（e96fb6b），回归测试 21 条锁定（123aaf0）；C2（quote_comment 买家策略未绑令牌，0610 迁移）、C4、P1、P3、P4 待另开任务；证据 TR-000224；仅 PGlite，未在真库验证",
+          "ts": "2026-12-03T19:57:47.176Z"
+        }
+      ],
+      "passed_at": "2026-12-03T19:57:38.869Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：报价页面（列表、详情、新建与明细行、版本）接真实库",
+      "updated_at": "2026-12-03T19:57:47.176Z"
+    },
+    "ADM-SET": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:36.092Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000231"
+      ],
+      "fps": [],
+      "id": "ADM-SET",
+      "in_progress_since": "2026-12-03T20:54:39.746Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "A2",
       "notes": [
         {
           "actor": "claude",
-          "text": "现代 Web 指南：dialog、menu、navigation-drawer、motion、accessibility。独立审查无高中级。低级记录：登录页语言切换无脚本不可用（DropdownMenu 取舍）；NumberTicker 水合后从 0 重滚、直接改 textContent；Sheet 关闭按钮随内容滚走；语言按钮名称不含当前语言、菜单打开高亮首项。Figma 对照未做（本会话无 Figma MCP）。截图 /mnt/project-files/adm-ui/。TR-000219。PR #68",
-          "ts": "2026-12-03T12:48:10.847Z"
+          "text": "前端查阅的现代 Web 指南：forms、brand-consistent-forms、switch、responsive-table",
+          "ts": "2026-12-03T21:24:43.891Z"
+        },
+        {
+          "actor": "claude",
+          "text": "安全预审 C1–C4、P1 已在应用层修复（C1 偏离规格 #3/#5：财务只能由所有者指派，待所有者确认）；回归测试 adm-set-review 27 条锁定；TR-000231 112/112（PGlite，未在真库验证）；P2–P5 与数据库层缺口记入 adm-set-spec.md C 节与 FIX-A2-MEMBER-RLS",
+          "ts": "2026-12-03T21:37:22.321Z"
+        },
+        {
+          "actor": "claude",
+          "text": "HANDOVER 首区段已加后台业务页面一行（PR #73）",
+          "ts": "2026-12-03T21:37:47.159Z"
+        },
+        {
+          "actor": "claude",
+          "text": "所有者 2026-12-04 裁定：财务角色只能由所有者指派（采纳预审 C1），规格 #3、#5 已修订",
+          "ts": "2026-12-04T05:28:27.095Z"
         }
       ],
-      "passed_at": "2026-12-03T12:48:10.727Z",
-      "priority": "P2",
+      "passed_at": "2026-12-03T21:37:22.197Z",
+      "priority": "P1",
       "status": "passed",
+      "title": "商户后台：设置页面（成员与角色、询盘设置、通知偏好）接真实库",
+      "updated_at": "2026-12-04T05:28:27.095Z"
+    },
+    "ADM-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-03T10:06:57.950Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
-      "updated_at": "2026-12-03T12:48:10.847Z"
+      "updated_at": "2026-12-03T10:06:57.950Z"
+    },
+    "ADM-WALLET": {
+      "attempts": 1,
+      "created_at": "2026-12-03T18:54:35.950Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [
+        "TR-000230"
+      ],
+      "fps": [],
+      "id": "ADM-WALLET",
+      "in_progress_since": "2026-12-03T20:54:37.314Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "A5",
+      "notes": [],
+      "passed_at": "2026-12-03T21:21:13.672Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "商户后台：钱包页面（余额、流水、充值记录、预算）接真实库",
+      "updated_at": "2026-12-03T21:21:13.672Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -21534,27 +21972,115 @@
       "updated_at": "2026-12-03T09:15:51.854Z"
     },
     "C3-PUCK": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T08:35:30.567Z",
       "deps": [
         "C1-VAR"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000219"
+      ],
       "fps": [],
       "id": "C3-PUCK",
+      "in_progress_since": "2026-12-03T11:13:34.242Z",
       "kind": "feature",
+      "last_claimed_by": "claude-du7ewm",
       "module": "C3",
       "notes": [
         {
           "actor": "claude",
           "text": "来自 C1-VAR 预审：editor-engine 内联 AI 改写可改任意字符串键（含 _variant、id），接 Puck 时拒绝 _ 开头键与 id，样式只经样式网格改。设计见 Figma 116:254。",
           "ts": "2026-12-03T08:35:54.545Z"
+        },
+        {
+          "actor": "claude",
+          "text": "实现分支 claude/project-thread-du7ewm（PR #49），规格 docs/engineering/c3-puck-spec.md。做了：@puckeditor/core@0.24.0（MIT，满 14 天；0.24.1+ 依赖 @puckeditor/cli@latest 不采用）；/editor 桌面三栏、视口 360/768/1280、样式网格（_variant）、窄屏手机简易模式、事实字段只读、预览用发布渲染器（iframe sandbox=allow-scripts）、发布前服务端校验（必需区块不能删/换类型/隐藏、事实绑定不可改、深度≤4、总数≤500、拒危险键）。锁定测试 locks-c3-puck-tests.json、locks-c3-puck-hardening-tests.json；security-reviewer 预审意见已修。截图 docs/engineering/screenshots/c3-puck/。前端指南：security、accessibility、responsive-design。未做（转 C3-PUCK-B）：整站样式面板、AI 一句话修改预览与撤销、Puck 自带界面文字本地化、页面入库与事实绑定取自账本。未在真库验证（不入库）。导航入口放页头（锁定的 frz09-nav-locale 限定侧栏 14 项）。",
+          "ts": "2026-12-03T11:13:44.337Z"
         }
       ],
+      "passed_at": "2026-12-03T11:13:44.201Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销",
-      "updated_at": "2026-12-03T08:35:54.795Z"
+      "updated_at": "2026-12-03T11:13:44.337Z"
+    },
+    "C3-PUCK-B": {
+      "accept": "见 docs/engineering/c3-puck-spec.md 开头列出的不在第一刀的范围",
+      "attempts": 1,
+      "created_at": "2026-12-03T11:13:44.601Z",
+      "deps": [
+        "C3-PUCK"
+      ],
+      "evidence": [
+        "TR-000220"
+      ],
+      "fps": [],
+      "id": "C3-PUCK-B",
+      "in_progress_since": "2026-12-03T11:13:59.156Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "范围收窄：本任务只做页面草稿入库（按会话租户读写 page.draft_data，draft_version 乐观并发，冲突提示不覆盖）与事实绑定从账本取；整站样式、AI 一句话、Puck 界面本地化移到 C3-PUCK-C。",
+          "ts": "2026-12-03T11:13:59.479Z"
+        },
+        {
+          "actor": "claude",
+          "text": "实现分支 claude/project-thread-du7ewm-c（PR #51，叠在 #49 上），规格 docs/engineering/c3-puck-b-spec.md。apps/admin/src/server/pages.ts：loadHomeDraft/createHomeDraft/saveDraft 经 asTenant(MEMBER) 按会话租户读写 page.draft_data 与 page_version，FOR UPDATE + draft_version 乐观并发（冲突提示不覆盖）、事实绑定与事实值取自账本、保存时事实引用须为本租户 CONFIRMED；发布依据由服务端定；无库时降级演示。锁定测试 locks-c3-puck-b-tests.json、locks-c3-puck-b-facts-tests.json；security-reviewer 预审意见已修。只在 PGlite 验证，未在真库验证；入库模式界面未做端到端（环境无库）。后续：新语言首次保存的必需区块约束、编辑锁（C3-07）登记 FU-C3-PUCK-B-LOCALE。",
+          "ts": "2026-12-03T11:14:08.858Z"
+        }
+      ],
+      "passed_at": "2026-12-03T11:14:08.734Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:14:08.858Z"
+    },
+    "C3-PUCK-C": {
+      "accept": "主题变量改动实时反映在画布与预览；AI 修改只输出受约束补丁、预览后应用、可撤销、成本计到租户；zh-CN 下 Puck 界面无英文残留",
+      "attempts": 1,
+      "created_at": "2026-12-03T11:13:59.321Z",
+      "deps": [
+        "C3-PUCK-B"
+      ],
+      "evidence": [
+        "TR-000221"
+      ],
+      "fps": [],
+      "id": "C3-PUCK-C",
+      "in_progress_since": "2026-12-03T11:14:14.804Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-du7ewm",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现分支 claude/project-thread-du7ewm-d（PR #54，叠在 #51 上），规格 docs/engineering/c3-puck-c-spec.md。整站样式面板（覆盖项只在会话、服务端重校验、对比度提示、预览反映）；AI 一句话修改：沙盒提议器（确定性规则，非真实模型）+ 服务端 reviewAiProposal（路径白名单、禁整块替换与 copy、逐条规模上限、必需区块/事实绑定/事实区块不可删、列出删除项与根属性变化），应用/撤销/放弃；Puck dictionary 中文化（浏览器核对未见英文残留）。锁定测试 locks-c3-puck-c-tests.json、locks-c3-puck-c-hardening-tests.json；security-reviewer 预审意见已修。截图 docs/engineering/screenshots/c3-puck/c3-c-*.png（修复后的面板未重截）。未在真库验证；真实模型接入、覆盖项入库另立任务。",
+          "ts": "2026-12-03T11:14:24.448Z"
+        }
+      ],
+      "passed_at": "2026-12-03T11:14:24.325Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:14:24.448Z"
+    },
+    "C3-PUCK-D": {
+      "accept": "有凭据时 AI 提案经 ai-gateway 产生并计量；无凭据时明确提示并退回沙盒；覆盖项保存后刷新仍在",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:14:24.916Z",
+      "deps": [
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PUCK-D",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
+      "updated_at": "2026-12-03T11:14:24.916Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -22561,6 +23087,140 @@
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
     },
+    "FIX-A2-MEMBER-RLS": {
+      "attempts": 1,
+      "created_at": "2026-12-03T21:17:31.859Z",
+      "deps": [
+        "ADM-SET"
+      ],
+      "evidence": [
+        "TR-000234",
+        "TR-000238"
+      ],
+      "fps": [],
+      "id": "FIX-A2-MEMBER-RLS",
+      "in_progress_since": "2026-12-04T06:53:45.956Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0977：成员相关六表写入要求 member.manage；所有者/管理员/财务规则落库（AFTER 触发器），身份列不可改，提交时恰好一位所有者，转让交换限定方向与列，取消须本人署名，通知默认行改删受限；两轮安全审查已修；锁定测试 88+45+复审 48；TR-000234/238；邀请角色余项 FU-A2-INVITE-ROLE-DB；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:42.111Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:41.982Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "A2 成员表写入在数据库层只按租户隔离，未要求 member.manage：membership、role_grant、member_invite 的 INSERT/UPDATE/DELETE 加限制性策略（应用层已校验）",
+      "updated_at": "2026-12-04T07:50:42.111Z"
+    },
+    "FIX-A5-WALLET-DB": {
+      "attempts": 1,
+      "created_at": "2026-12-03T21:17:31.704Z",
+      "deps": [
+        "ADM-WALLET"
+      ],
+      "evidence": [
+        "TR-000235"
+      ],
+      "fps": [],
+      "id": "FIX-A5-WALLET-DB",
+      "in_progress_since": "2026-12-04T06:58:09.286Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0978：商户转账申报最多 5 笔待入账（AFTER 触发器+咨询锁），新建充值需 wallet.manage 且发起人为本人或空；一笔退款规则与 0151 断言冲突记 FU-A5-REFUND-ONE-OPEN；VND 上限待所有者确认；锁定测试 13+复审；TR-000235；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:40.121Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:39.990Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "A5 钱包数据库兜底：refund_request 每租户一笔 REQUESTED 的部分唯一索引；topup 待入账转账上限的 BEFORE INSERT 触发器；VND 钱包设置上限是否按美元等值（待所有者确认）",
+      "updated_at": "2026-12-04T07:50:40.121Z"
+    },
+    "FIX-B4-PRICE-RLS": {
+      "attempts": 1,
+      "created_at": "2026-12-03T20:03:51.684Z",
+      "deps": [],
+      "evidence": [
+        "TR-000233"
+      ],
+      "fps": [],
+      "id": "FIX-B4-PRICE-RLS",
+      "in_progress_since": "2026-12-04T06:47:38.461Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0976：price_tier 写入与 COST/FLOOR 读取、product_revision 追加要求 product.manage 写，读要求至少读（财务不可见），程序会话只放行系统发起；两轮安全审查已修；锁定测试 35+9+复审 48；TR-000233/238；快照内部价余项 FU-B4-REVISION-INTERNAL；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:42.778Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:42.658Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "price_tier 与 product_revision 按角色收紧 RLS：成本价、底价与版本快照只给 product.manage 写权限（ADM-PROD 安全预审 F2，改迁移并补测试）",
+      "updated_at": "2026-12-04T07:50:42.778Z"
+    },
+    "FIX-B5-RIGHTS": {
+      "attempts": 1,
+      "created_at": "2026-12-03T20:29:07.301Z",
+      "deps": [
+        "ADM-ASSET"
+      ],
+      "evidence": [
+        "TR-000236"
+      ],
+      "fps": [],
+      "id": "FIX-B5-RIGHTS",
+      "in_progress_since": "2026-12-04T07:13:22.239Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0979：出现新权利问题时复位确认；挂主图/证书展示图守卫读素材 FOR SHARE；C2 逐项对应、到期复位、P2 其他引用未做（需改规格或定时任务）；成员可直接清空 rights_issues 记 FU-B5-RIGHTS-WRITE；锁定测试 35；TR-000236；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:41.467Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:41.337Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "B5 权利确认落库：按问题逐项对应授权种类、授权到期与新增问题复位、挂图与品牌/证书引用在数据库层检查、守卫触发器读素材加锁（ADM-ASSET 预审 C2/C3/P1/P2）",
+      "updated_at": "2026-12-04T07:50:41.467Z"
+    },
+    "FIX-E1-COMMENT-RLS": {
+      "attempts": 1,
+      "created_at": "2026-12-03T19:58:21.164Z",
+      "deps": [],
+      "evidence": [
+        "TR-000232"
+      ],
+      "fps": [],
+      "id": "FIX-E1-COMMENT-RLS",
+      "in_progress_since": "2026-12-04T06:47:36.229Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0975：quote_comment 买家读写须凭令牌能看到该报价（复用 quote.buyer_read）；锁定测试 18 条（非实现方，去掉迁移时 12 条失败）；安全预审无问题；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:13:01.125Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:13:00.989Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "quote_comment 买家读写策略绑定报价令牌（ADM-QUOTE 安全预审 C2，改迁移并补跨报价测试）",
+      "updated_at": "2026-12-04T07:13:01.125Z"
+    },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
       "attempts": 1,
@@ -22638,6 +23298,33 @@
       "status": "ready",
       "title": "修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual）",
       "updated_at": "2026-12-03T09:15:33.364Z"
+    },
+    "FIX-F3-AUTONOMY-GATES": {
+      "attempts": 1,
+      "created_at": "2026-12-03T21:02:02.682Z",
+      "deps": [
+        "ADM-MKT"
+      ],
+      "evidence": [
+        "TR-000237"
+      ],
+      "fps": [],
+      "id": "FIX-F3-AUTONOMY-GATES",
+      "in_progress_since": "2026-12-04T07:15:56.742Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0980：L0/L1 与 TikTok 要求本人确认；发布尝试前锁帖子、在途禁止取消，断开账号跳过在途帖子；授权重叠检查加咨询锁；授权类写入与自主度增删改需 autopilot.grant，买家程序会话不放行；平台侧查授权与前 N 条确认等记 FU-F3-PUBLISH-GRANT；锁定测试 45+复审；TR-000237/238；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:50:40.848Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:50:40.707Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "F3 迁移加固：L0 要求确认、发布尝试对所有角色查授权与暂停、发送中禁止取消、授权区间 EXCLUDE、成员角色库内检查（ADM-MKT 预审 C1/C2/P1/P4）",
+      "updated_at": "2026-12-04T07:50:40.848Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,
@@ -23830,6 +24517,91 @@
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-03T09:15:03.385Z"
     },
+    "FU-A2-INVITE-ROLE-DB": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:09.962Z",
+      "deps": [
+        "FIX-A2-MEMBER-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-A2-INVITE-ROLE-DB",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "管理员、财务邀请只能由所有者发或撤落到数据库（FIX-A2-MEMBER-RLS 锁定测试要求管理员能在库层发 ADMIN 邀请，需所有者同意改该测试）",
+      "updated_at": "2026-12-04T07:50:41.982Z"
+    },
+    "FU-A5-REFUND-ONE-OPEN": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:10.069Z",
+      "deps": [
+        "FIX-A5-WALLET-DB"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-A5-REFUND-ONE-OPEN",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "每租户只有一笔待处理退款申请落到数据库（与 0151 断言脚本第 7 节允许多笔冲突，需所有者裁定规则）",
+      "updated_at": "2026-12-04T07:50:39.990Z"
+    },
+    "FU-B4-REVISION-INTERNAL": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:09.836Z",
+      "deps": [
+        "FIX-B4-PRICE-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-B4-REVISION-INTERNAL",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "产品版本快照里的成本价、底价拆到单独列并按角色保护（读权限成员直接查库仍读得到，FIX-B4-PRICE-RLS 审查 R5；先由非实现方补锁定测试）",
+      "updated_at": "2026-12-04T07:50:42.658Z"
+    },
+    "FU-B5-RIGHTS-WRITE": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:41:50.242Z",
+      "deps": [
+        "FIX-B5-RIGHTS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-B5-RIGHTS-WRITE",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "asset.rights_issues 只许检测程序与平台写（成员可直接清空问题绕过确认；FIX-B5-RIGHTS 锁定测试以成员身份写该列，需先改测试口径）",
+      "updated_at": "2026-12-04T07:50:41.337Z"
+    },
+    "FU-C3-PUCK-B-LOCALE": {
+      "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:14:09.121Z",
+      "deps": [
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-B-LOCALE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:14:09.121Z"
+    },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
       "attempts": 0,
@@ -23846,6 +24618,23 @@
       "status": "ready",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
       "updated_at": "2026-12-03T08:53:09.876Z"
+    },
+    "FU-F3-PUBLISH-GRANT": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:41:50.368Z",
+      "deps": [
+        "FIX-F3-AUTONOMY-GATES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-F3-PUBLISH-GRANT",
+      "kind": "feature",
+      "module": "F3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "发布任务登记发布尝试前必须调 f_post_send_allowed，平台角色登记与代为排期也在库层查授权与前 N 条确认、到期授权下排队帖子以 GRANT_ENDED 取消（与 0730 断言脚本造数冲突，需所有者裁定）；revokeGrant 并发下先锁帖子再筛选",
+      "updated_at": "2026-12-04T07:50:40.707Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -23919,6 +24708,23 @@
       "status": "passed",
       "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
       "updated_at": "2026-12-03T09:33:43.871Z"
+    },
+    "FU-SITESPEC-PATCH-SIZE": {
+      "accept": "20 条 copy /content → /content/- 的补丁在 2 秒内被拒且内存不暴涨；正常补丁行为不变",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:14:24.737Z",
+      "deps": [
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-SITESPEC-PATCH-SIZE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-03T11:14:24.737Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -27339,22 +28145,153 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
-    "XR-ADM-UI": {
-      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
+    "XR-ADM-ASSET": {
       "attempts": 0,
-      "created_at": "2026-12-03T12:48:10.957Z",
+      "created_at": "2026-12-03T20:33:56.069Z",
       "deps": [
-        "ADM-UI"
+        "ADM-ASSET"
       ],
       "evidence": [],
       "fps": [],
-      "id": "XR-ADM-UI",
+      "id": "XR-ADM-ASSET",
       "kind": "review",
       "notes": [],
       "priority": "P2",
       "status": "ready",
-      "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
-      "updated_at": "2026-12-03T12:48:10.957Z"
+      "title": "交叉评审 ADM-ASSET（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T20:34:46.778Z"
+    },
+    "XR-ADM-CRM": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:39:56.226Z",
+      "deps": [
+        "ADM-CRM"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-CRM",
+      "kind": "review",
+      "module": "D4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-CRM（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T19:39:56.226Z"
+    },
+    "XR-ADM-FACT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:24:00.972Z",
+      "deps": [
+        "ADM-FACT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-FACT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-FACT（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T20:24:00.972Z"
+    },
+    "XR-ADM-INQ": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:39:56.053Z",
+      "deps": [
+        "ADM-INQ"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-INQ",
+      "kind": "review",
+      "module": "D2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-INQ（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T19:39:56.053Z"
+    },
+    "XR-ADM-MKT": {
+      "attempts": 0,
+      "created_at": "2026-12-03T21:06:42.894Z",
+      "deps": [
+        "ADM-MKT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-MKT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-MKT（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T21:06:42.894Z"
+    },
+    "XR-ADM-PROD": {
+      "attempts": 0,
+      "created_at": "2026-12-03T20:06:17.479Z",
+      "deps": [
+        "ADM-PROD"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-PROD",
+      "kind": "review",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-PROD（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T20:06:17.479Z"
+    },
+    "XR-ADM-QUOTE": {
+      "attempts": 0,
+      "created_at": "2026-12-03T19:57:47.057Z",
+      "deps": [
+        "ADM-QUOTE"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-QUOTE",
+      "kind": "review",
+      "module": "E1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ADM-QUOTE（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T19:57:47.057Z"
+    },
+    "XR-ADM-SET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T21:37:22.442Z",
+      "deps": [
+        "ADM-SET"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-SET",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-SET（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T21:37:22.442Z"
+    },
+    "XR-ADM-WALLET": {
+      "attempts": 0,
+      "created_at": "2026-12-03T21:21:13.814Z",
+      "deps": [
+        "ADM-WALLET"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ADM-WALLET",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 ADM-WALLET（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-03T21:21:13.814Z"
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
@@ -27386,6 +28323,57 @@
       "status": "completed",
       "title": "交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式",
       "updated_at": "2026-12-03T09:15:51.706Z"
+    },
+    "XR-C3-PUCK": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:13:44.462Z",
+      "deps": [
+        "C3-PUCK"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49）",
+      "updated_at": "2026-12-03T11:13:44.462Z"
+    },
+    "XR-C3-PUCK-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-B-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:14:08.991Z",
+      "deps": [
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51）",
+      "updated_at": "2026-12-03T11:14:08.991Z"
+    },
+    "XR-C3-PUCK-C": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-C-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-03T11:14:24.598Z",
+      "deps": [
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK-C",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
+      "updated_at": "2026-12-03T11:14:24.598Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -27615,6 +28603,86 @@
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
     },
+    "XR-FIX-A2-MEMBER-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:42.234Z",
+      "deps": [
+        "FIX-A2-MEMBER-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-A2-MEMBER-RLS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-A2-MEMBER-RLS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:42.234Z"
+    },
+    "XR-FIX-A5-WALLET-DB": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:40.276Z",
+      "deps": [
+        "FIX-A5-WALLET-DB"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-A5-WALLET-DB",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-A5-WALLET-DB（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:40.276Z"
+    },
+    "XR-FIX-B4-PRICE-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:42.883Z",
+      "deps": [
+        "FIX-B4-PRICE-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-B4-PRICE-RLS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-B4-PRICE-RLS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:42.883Z"
+    },
+    "XR-FIX-B5-RIGHTS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:41.602Z",
+      "deps": [
+        "FIX-B5-RIGHTS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-B5-RIGHTS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-B5-RIGHTS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:41.602Z"
+    },
+    "XR-FIX-E1-COMMENT-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:01.241Z",
+      "deps": [
+        "FIX-E1-COMMENT-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-E1-COMMENT-RLS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-E1-COMMENT-RLS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:13:01.241Z"
+    },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -27631,6 +28699,22 @@
       "status": "ready",
       "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
       "updated_at": "2026-12-03T06:59:11.438Z"
+    },
+    "XR-FIX-F3-AUTONOMY-GATES": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:50:40.969Z",
+      "deps": [
+        "FIX-F3-AUTONOMY-GATES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-F3-AUTONOMY-GATES",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-F3-AUTONOMY-GATES（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:50:40.969Z"
     },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
@@ -31681,19 +32765,323 @@
       "worktree": "."
     },
     "TR-000219": {
-      "cmd": "sh -c \"cd apps/admin && npx vitest run && cd ../.. && pnpm --filter @platform/admin run typecheck && node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json\"",
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-c3-puck-hardening-tests.json && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
       "cwd": ".",
-      "dirty": false,
-      "duration_ms": 7699,
+      "dirty": true,
+      "duration_ms": 9497,
       "exit_code": 0,
-      "git_head": "c247520018b3a108c1f55526231a0a57322ad317",
+      "git_head": "b316c5820860807d897900fb690f68932faf11a9",
       "id": "TR-000219",
       "log": "evidence/TR-000219.log",
-      "recorded_at": "2026-12-03T12:41:33.074Z",
+      "recorded_at": "2026-12-03T11:13:43.940Z",
       "result": "pass",
-      "started_at": "2026-12-03T12:41:25.319Z",
-      "suite": "adm-ui",
-      "task": "ADM-UI",
+      "started_at": "2026-12-03T11:13:34.401Z",
+      "suite": "c3-puck",
+      "task": "C3-PUCK",
+      "worktree": "."
+    },
+    "TR-000220": {
+      "cmd": "sh -c \"for f in locks-c3-puck-b-tests locks-c3-puck-b-facts-tests locks-c3-puck-tests locks-c3-puck-hardening-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json || exit 1; done && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8796,
+      "exit_code": 0,
+      "git_head": "f1e76954191cc8359769afde539ac9868976007b",
+      "id": "TR-000220",
+      "log": "evidence/TR-000220.log",
+      "recorded_at": "2026-12-03T11:14:08.467Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:13:59.624Z",
+      "suite": "c3-puck-b",
+      "task": "C3-PUCK-B",
+      "worktree": "."
+    },
+    "TR-000221": {
+      "cmd": "sh -c \"for f in locks-c3-puck-c-tests locks-c3-puck-c-hardening-tests locks-c3-puck-b-tests locks-c3-puck-b-facts-tests locks-c3-puck-tests locks-c3-puck-hardening-tests; do node tools/eng/collab.mjs verify-tests .eng/test-locks/$f.json || exit 1; done && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/i18n exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9041,
+      "exit_code": 0,
+      "git_head": "2271b3aff0de1da6d9e9b0897845924507e6144e",
+      "id": "TR-000221",
+      "log": "evidence/TR-000221.log",
+      "recorded_at": "2026-12-03T11:14:24.058Z",
+      "result": "pass",
+      "started_at": "2026-12-03T11:14:14.968Z",
+      "suite": "c3-puck-c",
+      "task": "C3-PUCK-C",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "pnpm -s exec vitest run tests/adm-inq-inquiries.test.ts tests/adm-inq-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 6457,
+      "exit_code": 0,
+      "git_head": "f520cfa7d99bc89cf45c616d4fcc4d341a606ee2",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-03T19:39:20.942Z",
+      "result": "pass",
+      "started_at": "2026-12-03T19:39:14.438Z",
+      "suite": "adm-inq",
+      "task": "ADM-INQ",
+      "worktree": "."
+    },
+    "TR-000223": {
+      "cmd": "pnpm -s exec vitest run tests/adm-crm-customers.test.ts tests/adm-crm-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 6741,
+      "exit_code": 0,
+      "git_head": "f520cfa7d99bc89cf45c616d4fcc4d341a606ee2",
+      "id": "TR-000223",
+      "log": "evidence/TR-000223.log",
+      "recorded_at": "2026-12-03T19:39:27.897Z",
+      "result": "pass",
+      "started_at": "2026-12-03T19:39:21.106Z",
+      "suite": "adm-crm",
+      "task": "ADM-CRM",
+      "worktree": "."
+    },
+    "TR-000224": {
+      "cmd": "pnpm -s exec vitest run tests/adm-quote-quotes.test.ts tests/adm-quote-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 7055,
+      "exit_code": 0,
+      "git_head": "8c8e828a90b6391491bfb7aa7900b79551c1d156",
+      "id": "TR-000224",
+      "log": "evidence/TR-000224.log",
+      "recorded_at": "2026-12-03T19:57:38.497Z",
+      "result": "pass",
+      "started_at": "2026-12-03T19:57:31.397Z",
+      "suite": "adm-quote",
+      "task": "ADM-QUOTE",
+      "worktree": "."
+    },
+    "TR-000225": {
+      "cmd": "pnpm -s exec vitest run tests/adm-prod-products.test.ts tests/adm-prod-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5479,
+      "exit_code": 0,
+      "git_head": "79701ad6c0b9956e4cbb03cf5ceb4138bba0b222",
+      "id": "TR-000225",
+      "log": "evidence/TR-000225.log",
+      "recorded_at": "2026-12-03T20:06:16.954Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:06:11.434Z",
+      "suite": "adm-prod",
+      "task": "ADM-PROD",
+      "worktree": "."
+    },
+    "TR-000226": {
+      "cmd": "pnpm -s exec vitest run tests/adm-fact-facts.test.ts tests/adm-fact-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 4775,
+      "exit_code": 0,
+      "git_head": "31486e4cb239c9026d2526b3416c88d7c47a63f7",
+      "id": "TR-000226",
+      "log": "evidence/TR-000226.log",
+      "recorded_at": "2026-12-03T20:22:15.308Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:22:10.488Z",
+      "suite": "adm-fact",
+      "task": "ADM-FACT",
+      "worktree": "."
+    },
+    "TR-000227": {
+      "cmd": "pnpm -s exec vitest run tests/adm-asset-assets.test.ts tests/adm-asset-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5192,
+      "exit_code": 0,
+      "git_head": "0aa9ab2a12b97b94f7b2891cc4621d3ddb0f99ad",
+      "id": "TR-000227",
+      "log": "evidence/TR-000227.log",
+      "recorded_at": "2026-12-03T20:33:51.379Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:33:46.135Z",
+      "suite": "adm-asset",
+      "task": "ADM-ASSET",
+      "worktree": "."
+    },
+    "TR-000228": {
+      "cmd": "pnpm -s exec vitest run tests/adm-asset-assets.test.ts tests/adm-asset-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 4947,
+      "exit_code": 0,
+      "git_head": "239d41fa5a8e89acaab58b6add64c017bc1a993a",
+      "id": "TR-000228",
+      "log": "evidence/TR-000228.log",
+      "recorded_at": "2026-12-03T20:34:46.648Z",
+      "result": "pass",
+      "started_at": "2026-12-03T20:34:41.655Z",
+      "suite": "adm-asset",
+      "task": "ADM-ASSET",
+      "worktree": "."
+    },
+    "TR-000229": {
+      "cmd": "pnpm -s exec vitest run tests/adm-mkt-marketing.test.ts tests/adm-mkt-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 7231,
+      "exit_code": 0,
+      "git_head": "5645af6c6de977d66b2d607078d945ea66957627",
+      "id": "TR-000229",
+      "log": "evidence/TR-000229.log",
+      "recorded_at": "2026-12-03T21:06:36.250Z",
+      "result": "pass",
+      "started_at": "2026-12-03T21:06:28.962Z",
+      "suite": "adm-mkt",
+      "task": "ADM-MKT",
+      "worktree": "."
+    },
+    "TR-000230": {
+      "cmd": "pnpm -s exec vitest run tests/adm-wallet-wallet.test.ts tests/adm-wallet-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5192,
+      "exit_code": 0,
+      "git_head": "15cf3dca84d656218c8315e18f4148a95aa12edc",
+      "id": "TR-000230",
+      "log": "evidence/TR-000230.log",
+      "recorded_at": "2026-12-03T21:21:13.273Z",
+      "result": "pass",
+      "started_at": "2026-12-03T21:21:08.027Z",
+      "suite": "adm-wallet",
+      "task": "ADM-WALLET",
+      "worktree": "."
+    },
+    "TR-000231": {
+      "cmd": "pnpm -s exec vitest run tests/adm-set-settings.test.ts tests/adm-set-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 5670,
+      "exit_code": 0,
+      "git_head": "597c2aa53bdd998bb3cee55ab51e470e84891eee",
+      "id": "TR-000231",
+      "log": "evidence/TR-000231.log",
+      "recorded_at": "2026-12-03T21:37:17.575Z",
+      "result": "pass",
+      "started_at": "2026-12-03T21:37:11.859Z",
+      "suite": "adm-set",
+      "task": "ADM-SET",
+      "worktree": "."
+    },
+    "TR-000232": {
+      "cmd": "pnpm -s exec vitest run tests/fix-e1-comment-rls.test.ts tests/frz04-schema-contract.test.ts tests/frz04-tenant-isolation.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 5784,
+      "exit_code": 0,
+      "git_head": "9481ca26d005c372e0050d4b2063e585cf99f58e",
+      "id": "TR-000232",
+      "log": "evidence/TR-000232.log",
+      "recorded_at": "2026-12-04T07:13:00.619Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:12:54.786Z",
+      "suite": "fix-e1-comment-rls",
+      "task": "FIX-E1-COMMENT-RLS",
+      "worktree": "."
+    },
+    "TR-000233": {
+      "cmd": "pnpm -s exec vitest run tests/fix-b4-price-rls.test.ts tests/fix-b4-price-rls-review.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 2880,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000233",
+      "log": "evidence/TR-000233.log",
+      "recorded_at": "2026-12-04T07:46:27.545Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:46:24.628Z",
+      "suite": "fix-b4-price-rls",
+      "task": "FIX-B4-PRICE-RLS",
+      "worktree": "."
+    },
+    "TR-000234": {
+      "cmd": "pnpm -s exec vitest run tests/fix-a2-member-rls.test.ts tests/fix-a2-member-rls-review.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 3157,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000234",
+      "log": "evidence/TR-000234.log",
+      "recorded_at": "2026-12-04T07:46:30.865Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:46:27.671Z",
+      "suite": "fix-a2-member-rls",
+      "task": "FIX-A2-MEMBER-RLS",
+      "worktree": "."
+    },
+    "TR-000235": {
+      "cmd": "pnpm -s exec vitest run tests/fix-a5-wallet-db.test.ts tests/baseline.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 50730,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000235",
+      "log": "evidence/TR-000235.log",
+      "recorded_at": "2026-12-04T07:47:21.760Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:46:30.987Z",
+      "suite": "fix-a5-wallet-db",
+      "task": "FIX-A5-WALLET-DB",
+      "worktree": "."
+    },
+    "TR-000236": {
+      "cmd": "pnpm -s exec vitest run tests/fix-b5-rights.test.ts tests/baseline.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 47267,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000236",
+      "log": "evidence/TR-000236.log",
+      "recorded_at": "2026-12-04T07:48:09.198Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:47:21.887Z",
+      "suite": "fix-b5-rights",
+      "task": "FIX-B5-RIGHTS",
+      "worktree": "."
+    },
+    "TR-000237": {
+      "cmd": "pnpm -s exec vitest run tests/fix-f3-autonomy-gates.test.ts tests/baseline.test.ts tests/fix-db-hardening-round2.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 47499,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000237",
+      "log": "evidence/TR-000237.log",
+      "recorded_at": "2026-12-04T07:48:56.869Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:48:09.328Z",
+      "suite": "fix-f3-autonomy-gates",
+      "task": "FIX-F3-AUTONOMY-GATES",
+      "worktree": "."
+    },
+    "TR-000238": {
+      "cmd": "sh -c \"pnpm --filter @platform/db exec vitest run && cd apps/admin && pnpm -s exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 90807,
+      "exit_code": 0,
+      "git_head": "20e579312275a6fffefee15348f4178cbac6a90f",
+      "id": "TR-000238",
+      "log": "evidence/TR-000238.log",
+      "recorded_at": "2026-12-04T07:50:27.854Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:48:57.002Z",
+      "suite": "db-and-admin-full",
+      "task": "FIX-A2-MEMBER-RLS",
       "worktree": "."
     }
   }
