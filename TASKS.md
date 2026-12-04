@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 236 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 237 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 15 |
-| 已通过（passed） | 26 |
+| 已通过（passed） | 27 |
 | 已完成（completed） | 84 |
 
 ## 进行中（in_progress）· 3
@@ -54,7 +54,6 @@
 | FIX-FRZ-06-AMT-B | 收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证） | fix | P2 | FIX-FRZ-06-AMT |  |  |  |  |
 | FIX-M-I6-CI-B | 供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、\|\| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对 | fix | P2 | FIX-M-I6-CI |  |  |  |  |
 | FU-C1-BLK2-A | C1-BLK2 评审余项：整页 h1 只允许一个（PageHeader/UtilityMessage/Hero/LegalDocument）；/_api/subscribe 接口与订阅前端脚本；C10-03 订阅隐私链接与二次确认；发布质检补货币价格正则；社媒网络与域名一致性；PageHeader 等写死英文文案与 /search 本地化路由；ProductGrid 读 items 为空网格（旧问题） | fix | P2 | C1-BLK2 | C1 |  |  |  |
-| FU-C3-PUCK-D-GW-2A | 模型网关后续 2A：packages/adapters 加 OpenAI 兼容聊天补全客户端（fetch 注入、超时、错误与用量映射），ai-gateway 加按 prompt_version.template 渲染消息的 LlmTransport；假 fetch 测试（见 FU-C3-PUCK-D-GW-SPEC §10 G-5、§11） | feature | P2 | FU-C3-PUCK-D-GW |  |  |  |  |
 | FU-C3-PUCK-D-GW-2C | 模型网关后续 2B/2C/2D/2H（需所有者）：虚拟密钥加密格式 ADR 与发放；配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 接通真实网关；运营种子（端点、价目、预设、上限默认行、site.patch 提示词、评估）；真库并发验证 | feature | P2 | FU-C3-PUCK-D-GW |  |  |  |  |
 | FU-C3-PUCK-D-GW-2E | 模型网关后续 2E（需所有者裁定改 migration-auditor 迁移计数锁定测试）：平台闸状态商户可读（G-2）、model_spend_cap 默认行（G-3）、model_call PENDING 与幂等键非空（G-4）、端点结构化输出列（G-7）；model_call 租户可改删（R-5）一并裁定 | feature | P2 | FU-C3-PUCK-D-GW |  |  |  |  |
 | FU-C3-PUCK-D-GW-2F | 模型网关后续 2F：worker 平台任务汇总 usage_record、cost_daily；清扫悬挂的 RUNNING 运行；接 Lago 时的 usage_event_outbox | feature | P2 | FU-C3-PUCK-D-GW |  |  |  |  |
@@ -74,6 +73,7 @@
 | FU-ENG-17-DOCS | ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy | fix | P3 | XR-ENG-17 |  |  |  |  |
 | XR-FIX-M-I6-DNS-B | 交叉评审 FIX-M-I6-DNS-B（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：Webhook DNS 复核余项与运营方拒绝网段 | review | P3 | FIX-M-I6-DNS-B |  |  |  |  |
 | XR-FU-C3-PUCK-B-LOCALE | 交叉评审 FU-C3-PUCK-B-LOCALE（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：编辑器草稿保存的站点语言与询盘入口校验 | review | P3 | FU-C3-PUCK-B-LOCALE |  |  |  |  |
+| XR-FU-C3-PUCK-D-GW-2A | 交叉评审 FU-C3-PUCK-D-GW-2A（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：OpenAI 兼容客户端与提示词传输 | review | P3 | FU-C3-PUCK-D-GW-2A |  |  |  |  |
 | XR-FU-M-I6-DNS-B-GROWTH | 交叉评审 FU-M-I6-DNS-B-GROWTH（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：growth-ops 出站拒绝网段、CRM 投递失败审计 | review | P3 | FU-M-I6-DNS-B-GROWTH |  |  |  |  |
 
 ## 外部阻塞（blocked）· 15
@@ -163,7 +163,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 26
+## 已通过（passed）· 27
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -188,6 +188,7 @@
 | FIX-M-J5-F | 修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试） | fix | P0 | XR-FIX-M-J5 |  |  | TR-000213、TR-000215 |  |
 | FU-C3-PUCK-B-LOCALE | 编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试） | fix | P2 | C3-PUCK-B |  |  | TR-000232、TR-000233、TR-000234 |  |
 | FU-C3-PUCK-D-GW | C3-PUCK-D 后续：admin 按会话租户从数据库与运营配置装配模型网关运行时（端点、提供方资格、同意书、钱包闸门、虚拟密钥），getModelGateway(session) 返回真实网关；请求级幂等键防双击重复扣费；网关错误消息不透出端点名；页面含个人联系方式时的数据级别；真实模型凭据由所有者配置 | feature | P2 | C3-PUCK-D |  |  | TR-000242、TR-000243、TR-000244 |  |
+| FU-C3-PUCK-D-GW-2A | 模型网关后续 2A：packages/adapters 加 OpenAI 兼容聊天补全客户端（fetch 注入、超时、错误与用量映射），ai-gateway 加按 prompt_version.template 渲染消息的 LlmTransport；假 fetch 测试（见 FU-C3-PUCK-D-GW-SPEC §10 G-5、§11） | feature | P2 | FU-C3-PUCK-D-GW |  |  | TR-000246、TR-000247、TR-000248 |  |
 | FU-FRZ-09-A | FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试） | fix | P2 | XR-FRZ-09 |  |  | TR-000203 |  |
 | FU-M-I6-DNS-B-GROWTH | growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook | fix | P3 | FIX-M-I6-DNS-B |  |  | TR-000228、TR-000229、TR-000230 |  |
 | FU-M-J4-BOOT | 启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径 | fix | P1 | FRZ-09 |  |  | TR-000206 |  |
