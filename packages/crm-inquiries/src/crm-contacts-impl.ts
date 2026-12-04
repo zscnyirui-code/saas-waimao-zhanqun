@@ -349,12 +349,7 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
 
   /** 复核端点并返回本次投递固定的公网 IP；不可投递时给出主机名与原因（供审计）。每次投递每个主机名端点只解析一次。 */
   async function resolveDeliveryTarget(endpointUrl: string, signal: AbortSignal): Promise<DeliveryTarget> {
-    let host = ''
-    try {
-      host = new URL(endpointUrl).hostname
-    } catch {
-      host = ''
-    }
+    let host = hostOf(endpointUrl)
     try {
       const checked = assertStaticallyPublicUrl(endpointUrl, { protocols: WEBHOOK_PROTOCOLS, deniedCidrs: deps.webhookDeniedCidrs })
       host = checked.host
@@ -423,6 +418,27 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       positiveIntOption(deps.webhookDispatchDeadlineMs, 15_000, 'webhookDispatchDeadlineMs', 2_147_483_647),
     )
     let delivered = 0
+    /** 写投递审计：受整体 deadline 约束，审计挂起不拖住 dispatch；写入失败不阻断其余 Webhook */
+    const recordDeliveryAudit = async (action: string, host: string, reason: string): Promise<void> => {
+      try {
+        await raceDeadline(
+          Promise.resolve().then(() =>
+            deps.audit.record({
+              tenantId: tid,
+              actor: SYSTEM_ACTOR,
+              action,
+              targetType: 'crm_webhook',
+              targetId: null,
+              ip: null,
+              metadata: { host, reason, eventType },
+            }),
+          ),
+          deadline.signal,
+        )
+      } catch {
+        // 审计写入失败不阻断同租户其余 Webhook 的投递
+      }
+    }
     try {
       for (const hook of hooks) {
         const target: DeliveryTarget = deadline.signal.aborted
@@ -430,28 +446,29 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
           : await resolveDeliveryTarget(hook.endpointUrl, deadline.signal)
         if (!target.ok) {
           // 投递被拦留审计：只记主机名与原因，不记完整地址（查询串可能带令牌）和密钥
-          try {
-            await deps.audit.record({
-              tenantId: tid,
-              actor: SYSTEM_ACTOR,
-              action: 'crm.webhook.delivery_blocked',
-              targetType: 'crm_webhook',
-              targetId: null,
-              ip: null,
-              metadata: { host: target.host, reason: target.reason, eventType },
-            })
-          } catch {
-            // 审计写入失败不阻断同租户其余 Webhook 的投递；被拦的这一条照样不投递
-          }
+          await recordDeliveryAudit('crm.webhook.delivery_blocked', target.host, target.reason)
           continue
         }
         const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
         const signatureHeader = `sha256=${digestHex}`
-        const res = await raceDeadline(
-          deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader, target, { signal: deadline.signal }),
-          deadline.signal,
-        )
-        if (res !== DEADLINE && res.status >= 200 && res.status < 300) {
+        const sender = deps.outboundWebhookSender
+        let res: { readonly status: number } | typeof DEADLINE
+        try {
+          // 同步抛错也收口成被拒的 promise
+          res = await raceDeadline(
+            Promise.resolve().then(() => sender(hook.endpointUrl, bodyJson, signatureHeader, target, { signal: deadline.signal })),
+            deadline.signal,
+          )
+        } catch {
+          // 发送器出错不阻断同租户其余 Webhook；错误信息可能含完整地址，不写进审计
+          await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'sender_error')
+          continue
+        }
+        if (res === DEADLINE) {
+          await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'deadline_exceeded')
+          continue
+        }
+        if (res.status >= 200 && res.status < 300) {
           delivered += 1
         }
       }
