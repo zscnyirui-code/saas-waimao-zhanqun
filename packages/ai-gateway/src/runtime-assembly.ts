@@ -176,10 +176,7 @@ export function buildRuntimeContext(
     tenantId: snapshot.tenantId,
     today: snapshot.todayUtc,
     ...(snapshot.priceList !== null ? { markupBps: snapshot.priceList.markupBps } : {}),
-    choiceForTask: () =>
-      choice === null
-        ? null
-        : { primaryEndpointKey: choice.primaryEndpointKey, fallbackEndpointKey: choice.fallbackEndpointKey },
+    choiceForTask: () => (choice === null ? null : { primaryEndpointKey: choice.primaryEndpointKey, fallbackEndpointKey: choice.fallbackEndpointKey }),
     promptVersionForTask: () => {
       if (promptVersion === null) throw new AppError('precondition_failed', 'no active prompt version')
       return `${promptVersion.promptKey}@${promptVersion.version}`
