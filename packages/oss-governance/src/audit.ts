@@ -27,7 +27,79 @@ function isWildcardOrUnsafeEgress(domain: string): boolean {
   return trimmed === '0.0.0.0/0' || trimmed === '::/0' || trimmed === '0.0.0.0'
 }
 
-export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[]): GovernanceAuditResult {
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const ISO_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/i
+
+/** 发布时间：Date，或带 Z / 显式时区偏移的 ISO 8601 字符串；其他一律无效（返回 null） */
+export function parseReleaseTime(raw: unknown): Date | null {
+  if (raw instanceof Date) return Number.isFinite(raw.getTime()) ? raw : null
+  if (typeof raw !== 'string') return null
+  const text = raw.trim()
+  if (!ISO_WITH_ZONE.test(text)) return null
+  const d = new Date(text)
+  return Number.isFinite(d.getTime()) ? d : null
+}
+
+/** tag 解码后以版本号结尾，且版本号前面是开头、v/V 或 @ */
+function tagMatchesVersion(tag: string, version: string): boolean {
+  if (!tag.endsWith(version)) return false
+  const prefix = tag.slice(0, tag.length - version.length)
+  return prefix === '' || prefix === 'v' || prefix === 'V' || prefix.endsWith('@')
+}
+
+function repoSlug(repoUrl: string): string | null {
+  try {
+    const u = new URL(repoUrl.trim())
+    if (u.protocol !== 'https:' || u.hostname.toLowerCase() !== 'github.com') return null
+    const m = /^\/([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(u.pathname)
+    return m ? `${m[1]}/${m[2]}`.toLowerCase() : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 发布页校验：只认 https://github.com/<org>/<repo>/releases/tag/<tag>（<tag> 为单段，解码后以版本号结尾，前缀只能是开头、v、V 或 @）
+ * 或 https://pypi.org/project/<name>/<version>/。给了 repoUrl 时，github 发布页的 org/repo 必须与它一致（大小写不敏感）。
+ * 通过返回规范化后的 href，否则返回 null。
+ */
+export function parseReleasePage(rawUrl: unknown, version: string, repoUrl?: string): string | null {
+  const ver = typeof version === 'string' ? version.trim() : ''
+  if (typeof rawUrl !== 'string' || rawUrl.trim().length === 0 || ver.length === 0) return null
+  let url: URL
+  try {
+    url = new URL(rawUrl.trim())
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || url.port !== '' || url.search !== '' || url.hash !== '') return null
+  const host = url.hostname.toLowerCase()
+  if (host === 'github.com') {
+    const m = /^\/([^/]+)\/([^/]+)\/releases\/tag\/([^/]+)\/?$/.exec(url.pathname)
+    if (!m) return null
+    if (repoUrl !== undefined && repoSlug(repoUrl) !== `${m[1]}/${m[2]}`.toLowerCase()) return null
+    let tag: string
+    try {
+      tag = decodeURIComponent(m[3] ?? '')
+    } catch {
+      return null
+    }
+    return tagMatchesVersion(tag, ver) ? url.href : null
+  }
+  if (host === 'pypi.org') {
+    const m = /^\/project\/([^/]+)\/([^/]+)\/?$/.exec(url.pathname)
+    return m && m[2] === ver ? url.href : null
+  }
+  return null
+}
+
+export function releaseUrlMatchesVersion(rawUrl: unknown, version: string): boolean {
+  return parseReleasePage(rawUrl, version) !== null
+}
+
+export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[], opts?: { readonly now?: Date }): GovernanceAuditResult {
+  const nowMs = (opts?.now ?? new Date()).getTime()
   const violations: {
     readonly serviceKey: string
     readonly ruleId: 'J5-02' | 'J5-04' | 'J5-05' | 'J5-06' | 'J5-07' | 'J5-10' | 'J5-14'
@@ -61,11 +133,33 @@ export function auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[]):
       })
     }
 
-    if (!Number.isFinite(spec.releaseAgeDays) || spec.releaseAgeDays < 14) {
+    if (!releaseUrlMatchesVersion(spec.upstreamReleaseUrl, spec.upstreamVersion)) {
       violations.push({
         serviceKey: spec.key,
         ruleId: 'J5-05',
-        detail: `Release age ${spec.releaseAgeDays} days is below the 14-day cooldown threshold`,
+        detail: `Upstream release page must be an https URL containing version ${spec.upstreamVersion} (${String(spec.upstreamReleaseUrl)})`,
+      })
+    }
+
+    const releasedAtRaw: unknown = spec.upstreamReleasedAt
+    const releasedMs = parseReleaseTime(releasedAtRaw)?.getTime() ?? Number.NaN
+    if (!Number.isFinite(releasedMs)) {
+      violations.push({
+        serviceKey: spec.key,
+        ruleId: 'J5-05',
+        detail: `Upstream release time is missing, unparseable or lacks a Z/UTC-offset (${String(releasedAtRaw)})`,
+      })
+    } else if (releasedMs > nowMs) {
+      violations.push({
+        serviceKey: spec.key,
+        ruleId: 'J5-05',
+        detail: `Upstream release time ${spec.upstreamReleasedAt} is in the future`,
+      })
+    } else if (nowMs - releasedMs < 14 * DAY_MS) {
+      violations.push({
+        serviceKey: spec.key,
+        ruleId: 'J5-05',
+        detail: `Release ${spec.upstreamReleasedAt} is less than the 14-day cooldown threshold old`,
       })
     }
 

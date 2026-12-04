@@ -9,8 +9,10 @@ export interface SelfHostedContainerSpec {
   /** J5-05 必须带 @sha256:64位十六进制摘要，禁止裸 tag 或 :latest */
   readonly imageWithDigest: string
   readonly upstreamVersion: string
-  /** J5-05 发布距今天数（首次部署与升级均须 >= 14 天且无未修高危通告） */
-  readonly releaseAgeDays: number
+  /** J5-05 上游项目站点上恰好对应 upstreamVersion 的发布页（https） */
+  readonly upstreamReleaseUrl: string
+  /** J5-05 上游发布时间（ISO 8601 UTC）；冷静期按它与当前时间计算（首次部署与升级均须 >= 14 天且无未修高危通告） */
+  readonly upstreamReleasedAt: string
   readonly hasUnpatchedHighCve: boolean
   readonly licenseSpdx: string
   /** J5-04 LiteLLM 与 Chatwoot 必须显式排除专有 enterprise 目录 */
@@ -59,7 +61,7 @@ export interface OssGovernanceEngine {
   /** 加载仓库 infra/selfhosted/selfhosted-stack.json 定义的全部 9 个 R1 有状态自托管系统配置 */
   loadDefaultSelfHostedSpecs(): readonly SelfHostedContainerSpec[]
   /** J5-02..14 全面审计部署清单（摘要锁定、14天冷静期、禁禁用协议、LiteLLM/Chatwoot 排除 enterprise、模型密钥仅归网关、解析器禁外网、纳入备份） */
-  auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[]): GovernanceAuditResult
+  auditSelfHostedSpecs(specs: readonly SelfHostedContainerSpec[], opts?: { readonly now?: Date }): GovernanceAuditResult
   /** J5-02 许可分类判定：allowed / conditional_network_isolated / forbidden */
   classifyLicensePolicy(licenseTextOrSpdx: string): 'ALLOWED' | 'CONDITIONAL_NETWORK_ONLY' | 'FORBIDDEN'
   /** J5-01 自动汇总 OSS_COMPONENT_CATALOG + 9 个自托管容器 + 工作区包生成标准 CycloneDX 1.5 软件物料清单（SBOM） */
