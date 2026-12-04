@@ -26,8 +26,9 @@ export type PatchOp = z.infer<typeof patchOpSchema>
 /**
  * 补丁规模上限（C4-03、c3-puck-c-spec 第 3 条）：操作条数、页面区块总数、整份文档的序列化字节数。
  * 补丁来自模型，copy 可以把容器复制进自己，必须在构造出巨大对象之前就拦下。
+ * maxDepth：套用过程中文档任何时刻的嵌套层数（对象、数组各算一层）上限，防止 structuredClone 等递归操作栈溢出。
  */
-export const SITESPEC_PATCH_LIMITS = { maxOps: 200, maxBlocks: 500, maxSerializedBytes: 1_000_000 } as const
+export const SITESPEC_PATCH_LIMITS = { maxOps: 200, maxBlocks: 500, maxSerializedBytes: 1_000_000, maxDepth: 64 } as const
 export const patchSchema = z.array(patchOpSchema).max(SITESPEC_PATCH_LIMITS.maxOps)
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
@@ -77,24 +78,6 @@ function getAt(doc: unknown, tokens: string[], index: number): unknown {
   return parent[key]
 }
 
-function addAt(doc: unknown, tokens: string[], value: unknown, index: number): unknown {
-  if (tokens.length === 0) return value
-  const { parent, key } = parentOf(doc, tokens, index)
-  if (Array.isArray(parent)) parent.splice(arrayIndex(key, parent.length, true, index), 0, value)
-  else parent[key] = value
-  return doc
-}
-
-function removeAt(doc: unknown, tokens: string[], index: number): unknown {
-  if (tokens.length === 0) fail(index, 'cannot remove the whole document')
-  const { parent, key } = parentOf(doc, tokens, index)
-  if (Array.isArray(parent)) return parent.splice(arrayIndex(key, parent.length, false, index), 1)[0]
-  if (!Object.hasOwn(parent, key)) fail(index, `path does not exist at ${key}`)
-  const removed = parent[key]
-  delete parent[key]
-  return removed
-}
-
 const canonical = (v: unknown): string =>
   JSON.stringify(v, (_k, val) =>
     val !== null && typeof val === 'object' && !Array.isArray(val)
@@ -102,16 +85,16 @@ const canonical = (v: unknown): string =>
       : val,
   )
 
-const STOP = Symbol('stop')
 const SIZE_OVER = Number.POSITIVE_INFINITY
 
 /**
  * 与 Buffer.byteLength(JSON.stringify(v), 'utf8') 一致的序列化字节数，但超过 budget 就立即停止并返回 Infinity，
- * 不会为巨大的值分配内存。
+ * 不会为巨大的值分配内存。inArray 为真时，undefined/function 按数组元素的规则序列化成 null。
+ * 调用方必须先过深度检查：这里是递归的，深度由 maxDepth 兜住。
  */
-function boundedBytes(value: unknown, budget: number): number {
+function boundedBytes(value: unknown, budget: number, inArray = false): number {
   let total = 0
-  const walk = (v: unknown, inArray: boolean): boolean => {
+  const walk = (v: unknown, inArr: boolean): boolean => {
     // 返回 false 表示超预算
     if (v === null) total += 4
     else if (typeof v === 'string') total += Buffer.byteLength(JSON.stringify(v), 'utf8')
@@ -127,25 +110,61 @@ function boundedBytes(value: unknown, budget: number): number {
       total += 2
       let first = true
       for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-        if (x === undefined || typeof x === 'function' || typeof x === 'symbol') continue
+        if (!emits(x)) continue
         if (!first) total += 1
         first = false
-        total += Buffer.byteLength(JSON.stringify(k), 'utf8') + 1
+        total += keyBytes(k) + 1
         if (total > budget || !walk(x, false)) return false
       }
-    } else total += inArray ? 4 : 0 // undefined/function 在数组里序列化成 null
+    } else total += inArr ? 4 : 0 // undefined/function 在数组里序列化成 null，在对象里整个成员被省略
     return total <= budget
   }
-  return walk(value, false) ? total : SIZE_OVER
+  return walk(value, inArray) ? total : SIZE_OVER
+}
+
+/** 对象成员里这个值会不会被 JSON.stringify 写出来（undefined、函数、symbol 会整个省略） */
+const emits = (v: unknown): boolean => v !== undefined && typeof v !== 'function' && typeof v !== 'symbol'
+/** 键名序列化后的字节数（含两侧引号，不含冒号） */
+const keyBytes = (k: string): number => Buffer.byteLength(JSON.stringify(k), 'utf8')
+
+/** 对象里除 key 之外还有没有会被写出来的成员：决定增删成员时那个逗号算不算。通常第一个键就返回，不遍历全部。 */
+function hasOtherEmitted(obj: Record<string, unknown>, key: string): boolean {
+  for (const k in obj) if (k !== key && Object.hasOwn(obj, k) && emits(obj[k])) return true
+  return false
+}
+
+/** 迭代（非递归）检查：value 的嵌套层数（对象、数组各算一层，标量 0 层）是否超过 limit */
+function exceedsDepth(value: unknown, limit: number): boolean {
+  if (limit < 0) return true
+  if (value === null || typeof value !== 'object') return false
+  const stack: [object, number][] = [[value, 1]]
+  while (stack.length > 0) {
+    const [node, level] = stack.pop() as [object, number]
+    if (level > limit) return true
+    const children: Iterable<unknown> = Array.isArray(node) ? node : Object.values(node)
+    for (const child of children) if (child !== null && typeof child === 'object') stack.push([child, level + 1])
+  }
+  return false
 }
 
 const tooLarge = (index: number, limit: 'maxSerializedBytes' | 'maxBlocks', max: number): never => {
   throw new AppError('validation_failed', `patch op ${index}: the document would exceed ${limit} (${max})`, { limit, max, opIndex: index })
 }
 
+const tooDeep = (index: number): never => {
+  const max = SITESPEC_PATCH_LIMITS.maxDepth
+  throw new AppError('validation_failed', `patch op ${index}: the document would be nested deeper than maxDepth (${max})`, {
+    limit: 'maxDepth',
+    max,
+    opIndex: index,
+  })
+}
+
+type MutationKind = 'add' | 'replace' | 'remove'
+
 interface ApplyOptions {
-  /** 每条操作套用之后调用（test 除外），可抛错中止 */
-  afterOp?: (doc: unknown, index: number) => void
+  /** 给了注册表就同时数区块（含插槽里的），超过 maxBlocks 抛错；不给就不数（applyPatch 直接调用） */
+  registry?: BlockRegistry
 }
 
 /** 套用补丁，返回新文档；任何一步失败整组不生效（传入的文档不会被改） */
@@ -154,34 +173,153 @@ export function applyPatch<T>(document: T, ops: unknown): T {
   return applyPatchWith(document, ops, {})
 }
 
+/**
+ * 规模记账是增量的：开头全量数一次字节与区块，之后每条操作只按它改动的部分加减
+ * （新值的有界字节数、被覆盖或移除的旧值字节数、键名与逗号等结构字节，区块数只在改动的那一棵顶层子树上数），
+ * 所以耗时与改动部分成正比，而不是“操作数 × 文档大小”。
+ */
 function applyPatchWith<T>(document: T, ops: unknown, options: ApplyOptions): T {
   const parsed = patchSchema.safeParse(ops)
   if (!parsed.success) throw new AppError('validation_failed', 'invalid patch', { issues: parsed.error.issues })
-  const maxBytes = SITESPEC_PATCH_LIMITS.maxSerializedBytes
+  const { maxSerializedBytes: maxBytes, maxBlocks, maxDepth } = SITESPEC_PATCH_LIMITS
+  const registry = options.registry
+  const slotsOf = (type: string): readonly string[] => registry?.get(type)?.slots ?? []
+  const countBlocks = (list: unknown): number => {
+    if (!registry || !Array.isArray(list)) return 0
+    let n = 0
+    walkBlocks({ content: list as PageData['content'] }, slotsOf, () => {
+      n++
+    })
+    return n
+  }
+  const countItem = (item: unknown): number => countBlocks([item])
+  const contentOf = (d: unknown): unknown => (d !== null && typeof d === 'object' ? (d as { content?: unknown }).content : undefined)
+
   let doc: unknown = structuredClone(document)
-  let size = boundedBytes(doc, maxBytes)
-  parsed.data.forEach((op, i) => {
-    // 复制之前先按预算量被复制的值：它加进文档后至少增加这么多，超了就不要真的去复制
-    if (op.op === 'copy' && size !== SIZE_OVER) {
-      const from = boundedBytes(getAt(doc, parsePointer(op.from), i), maxBytes - size)
-      if (from === SIZE_OVER) tooLarge(i, 'maxSerializedBytes', maxBytes)
+  let size = boundedBytes(doc, Number.POSITIVE_INFINITY)
+  let blocks = countBlocks(contentOf(doc))
+
+  /**
+   * 改动 tokens 位置之前调用，返回改动之后调用的收尾函数，把区块数的变化记进 blocks。
+   * 只有 /content 下的改动会影响区块数（walkBlocks 只走 content）：整份文档或整个 content 被换掉时重数；
+   * content 的元素被增删换时只数那个元素；元素内部被改时数那一棵顶层子树的前后差。
+   */
+  const trackBlocks = (tokens: string[], kind: MutationKind): ((inserted?: unknown) => void) => {
+    const none = (): void => {}
+    if (!registry) return none
+    if (tokens.length === 0)
+      return () => {
+        blocks = countBlocks(contentOf(doc))
+      }
+    if (tokens[0] !== 'content') return none
+    const before = contentOf(doc)
+    if (tokens.length === 1) {
+      const old = countBlocks(before)
+      return () => {
+        blocks += countBlocks(contentOf(doc)) - old
+      }
     }
+    if (!Array.isArray(before)) return none
+    const idx = /^(0|[1-9]\d*)$/.test(tokens[1] as string) ? Number(tokens[1]) : -1
+    if (tokens.length === 2) {
+      const old = kind === 'add' || idx < 0 ? 0 : countItem(before[idx])
+      return (inserted) => {
+        blocks += (kind === 'remove' ? 0 : countItem(inserted)) - old
+      }
+    }
+    const old = idx < 0 ? 0 : countItem(before[idx])
+    return () => {
+      const now = contentOf(doc)
+      blocks += (Array.isArray(now) && idx >= 0 ? countItem(now[idx]) : 0) - old
+    }
+  }
+
+  /** 在 tokens 位置加入或替换为 value；clone 为假时 value 已经是文档自己的（move），known 是它已算好的字节数 */
+  const put = (tokens: string[], value: unknown, i: number, mode: 'add' | 'replace', clone: boolean, known?: number): void => {
+    if (exceedsDepth(value, maxDepth - tokens.length)) tooDeep(i)
+    const finish = trackBlocks(tokens, mode)
+    const bytesOf = (inArray: boolean, budget: number): number => {
+      const vb = known !== undefined && emits(value) ? known : boundedBytes(value, budget, inArray)
+      if (vb === SIZE_OVER) tooLarge(i, 'maxSerializedBytes', maxBytes)
+      return vb
+    }
+    const fresh = (): unknown => (clone ? structuredClone(value) : value)
+    if (tokens.length === 0) {
+      const vb = bytesOf(false, maxBytes)
+      doc = fresh()
+      size = vb
+      finish()
+      return
+    }
+    if (mode === 'replace') getAt(doc, tokens, i) // 目标必须已经存在
+    const { parent, key } = parentOf(doc, tokens, i)
+    let delta: number
+    let inserted: unknown
+    if (Array.isArray(parent)) {
+      const at = arrayIndex(key, parent.length, mode === 'add', i)
+      const oldVb = mode === 'replace' ? boundedBytes(parent[at], Number.POSITIVE_INFINITY, true) : 0
+      // budget 只用来尽早放弃：容许的新值字节数不会超过 上限 - 当前 + 被换掉的旧值（+1 是逗号）
+      const vb = bytesOf(true, maxBytes - size + oldVb + 1)
+      delta = mode === 'replace' ? vb - oldVb : vb + (parent.length > 0 ? 1 : 0)
+      if (size + delta > maxBytes) tooLarge(i, 'maxSerializedBytes', maxBytes)
+      inserted = fresh()
+      if (mode === 'replace') parent[at] = inserted
+      else parent.splice(at, 0, inserted)
+    } else {
+      const had = Object.hasOwn(parent, key)
+      const old = had ? parent[key] : undefined
+      const oldEmitted = had && emits(old)
+      const oldEntry = oldEmitted ? keyBytes(key) + 1 + boundedBytes(old, Number.POSITIVE_INFINITY) : 0
+      const newEmitted = emits(value)
+      const vb = newEmitted ? bytesOf(false, maxBytes - size + oldEntry + 1) : 0
+      delta = (newEmitted ? keyBytes(key) + 1 + vb : 0) - oldEntry
+      if (oldEmitted !== newEmitted && hasOtherEmitted(parent, key)) delta += newEmitted ? 1 : -1
+      if (size + delta > maxBytes) tooLarge(i, 'maxSerializedBytes', maxBytes)
+      inserted = fresh()
+      parent[key] = inserted
+    }
+    size += delta
+    finish(inserted)
+  }
+
+  /** 移除 tokens 位置的值并记账，返回被移除的值和它自己的字节数 */
+  const take = (tokens: string[], i: number): { value: unknown; vb: number } => {
+    if (tokens.length === 0) fail(i, 'cannot remove the whole document')
+    const finish = trackBlocks(tokens, 'remove')
+    const { parent, key } = parentOf(doc, tokens, i)
+    let value: unknown
+    let vb: number
+    let delta: number
+    if (Array.isArray(parent)) {
+      const at = arrayIndex(key, parent.length, false, i)
+      value = parent[at]
+      vb = boundedBytes(value, Number.POSITIVE_INFINITY, true)
+      delta = -(vb + (parent.length > 1 ? 1 : 0))
+      parent.splice(at, 1)
+    } else {
+      if (!Object.hasOwn(parent, key)) fail(i, `path does not exist at ${key}`)
+      value = parent[key]
+      const had = emits(value)
+      vb = had ? boundedBytes(value, Number.POSITIVE_INFINITY) : 0
+      delta = had ? -(keyBytes(key) + 1 + vb) - (hasOtherEmitted(parent, key) ? 1 : 0) : 0
+      delete parent[key]
+    }
+    size += delta
+    finish()
+    return { value, vb }
+  }
+
+  parsed.data.forEach((op, i) => {
     const path = parsePointer(op.path)
     switch (op.op) {
       case 'add':
-        doc = addAt(doc, path, structuredClone(op.value), i)
+        put(path, op.value, i, 'add', true)
         break
       case 'remove':
-        removeAt(doc, path, i)
+        take(path, i)
         break
       case 'replace':
-        if (path.length === 0) doc = structuredClone(op.value)
-        else {
-          getAt(doc, path, i) // 目标必须已经存在
-          const { parent, key } = parentOf(doc, path, i)
-          if (Array.isArray(parent)) parent[arrayIndex(key, parent.length, false, i)] = structuredClone(op.value)
-          else parent[key] = structuredClone(op.value)
-        }
+        put(path, op.value, i, 'replace', true)
         break
       case 'move': {
         // RFC 6902 §4.4：from 必须存在，即使它和 path 是同一个位置（这时移动等于不变）
@@ -190,21 +328,19 @@ function applyPatchWith<T>(document: T, ops: unknown, options: ApplyOptions): T 
           break
         }
         if (op.path.startsWith(`${op.from}/`)) fail(i, 'cannot move a value into itself')
-        const value = removeAt(doc, parsePointer(op.from), i)
-        doc = addAt(doc, path, value, i)
+        const { value, vb } = take(parsePointer(op.from), i)
+        put(path, value, i, 'add', false, vb)
         break
       }
       case 'copy':
-        doc = addAt(doc, path, structuredClone(getAt(doc, parsePointer(op.from), i)), i)
+        put(path, getAt(doc, parsePointer(op.from), i), i, 'add', true)
         break
       case 'test':
         if (canonical(getAt(doc, path, i)) !== canonical(op.value)) fail(i, 'test failed')
-        break
+        return
     }
-    if (op.op === 'test') return
-    size = boundedBytes(doc, maxBytes)
-    if (size === SIZE_OVER) tooLarge(i, 'maxSerializedBytes', maxBytes)
-    options.afterOp?.(doc, i)
+    if (size > maxBytes) tooLarge(i, 'maxSerializedBytes', maxBytes)
+    if (registry && blocks > maxBlocks) tooLarge(i, 'maxBlocks', maxBlocks)
   })
   return doc as T
 }
@@ -246,27 +382,7 @@ export function applyGuardedPatch(
     const touched = op.op === 'move' || op.op === 'copy' ? [op.path, op.from] : [op.path]
     for (const p of touched) if (!isEditablePath(p)) fail(i, 'a patch may only touch /content and /root/props')
   }
-  const maxBlocks = SITESPEC_PATCH_LIMITS.maxBlocks
-  const next = applyPatchWith(page, parsed.data, {
-    afterOp: (doc, i) => {
-      // 逐条数区块（含插槽里的）；中间状态可能不是合法页面，所以只在 content 是数组时数
-      const content = (doc as { content?: unknown } | null)?.content
-      if (!Array.isArray(content)) return
-      let count = 0
-      try {
-        walkBlocks(
-          { content: content as PageData['content'] },
-          (type) => registry.get(type)?.slots ?? [],
-          () => {
-            if (++count > maxBlocks) throw STOP
-          },
-        )
-      } catch (e) {
-        if (e === STOP) tooLarge(i, 'maxBlocks', maxBlocks)
-        throw e
-      }
-    },
-  })
+  const next = applyPatchWith(page, parsed.data, { registry })
   const validation = validatePageData(next, registry)
   if (!validation.ok || !validation.data)
     throw new AppError('validation_failed', 'patched page is not valid', { issues: validation.issues.filter((x) => x.level === 'error') })
