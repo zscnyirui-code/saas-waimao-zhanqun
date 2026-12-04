@@ -1,6 +1,6 @@
 'use server'
 // 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
-import { toAppError } from '@platform/core'
+import { AppError, toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
@@ -158,10 +158,11 @@ export async function createHomeAction(siteId: unknown, localeInput: unknown): P
     const db = await getDb()
     const cur = await loadHomeDraft(db, session, locale)
     if (cur.status !== 'no_page' || cur.siteId !== siteId) return { ok: false, message: 'site not available' }
-    await createHomeDraft(db, session, siteId, locale, demoHomePage(locale))
+    await createHomeDraft(db, session, siteId, locale, demoHomePage(locale), await uiLocaleOf())
     return { ok: true }
   } catch (e) {
-    if ((e as { code?: string } | null)?.code === '23505') return { ok: false, message: MESSAGES[await uiLocaleOf()].editor.homeExists }
+    const code = (e as { code?: string } | null)?.code
+    if (code === '23505' || (e instanceof AppError && code === 'conflict')) return { ok: false, message: MESSAGES[await uiLocaleOf()].editor.homeExists }
     return { ok: false, message: toAppError(e).message }
   }
 }
