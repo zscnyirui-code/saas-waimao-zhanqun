@@ -3878,7 +3878,7 @@
     "B": 18,
     "BK": 7,
     "CP": 294,
-    "TR": 231
+    "TR": 232
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6789,7 +6789,7 @@
       }
     }
   },
-  "head": "b23ca1b4556e9fb4f481671272c92f191285d64c77a1c8fb3773140f8e1b2ff6",
+  "head": "e31faf611bf4457c2f761f8878c8100b37fd794000501419e12c2f8c79106460",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21607,7 +21607,7 @@
     }
   },
   "schema": 1,
-  "seq": 3914,
+  "seq": 3927,
   "tasks": {
     "ADM-ASSET": {
       "attempts": 2,
@@ -23076,7 +23076,8 @@
       "updated_at": "2026-12-03T09:15:33.018Z"
     },
     "FIX-A2-MEMBER-RLS": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T21:17:31.859Z",
       "deps": [
         "ADM-SET"
@@ -23084,15 +23085,17 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-A2-MEMBER-RLS",
+      "in_progress_since": "2026-12-04T06:53:45.956Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "A2 成员表写入在数据库层只按租户隔离，未要求 member.manage：membership、role_grant、member_invite 的 INSERT/UPDATE/DELETE 加限制性策略（应用层已校验）",
-      "updated_at": "2026-12-03T21:37:22.197Z"
+      "updated_at": "2026-12-04T06:53:45.956Z"
     },
     "FIX-A5-WALLET-DB": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T21:17:31.704Z",
       "deps": [
         "ADM-WALLET"
@@ -23100,27 +23103,30 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-A5-WALLET-DB",
+      "in_progress_since": "2026-12-04T06:58:09.286Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "A5 钱包数据库兜底：refund_request 每租户一笔 REQUESTED 的部分唯一索引；topup 待入账转账上限的 BEFORE INSERT 触发器；VND 钱包设置上限是否按美元等值（待所有者确认）",
-      "updated_at": "2026-12-03T21:21:13.672Z"
+      "updated_at": "2026-12-04T06:58:09.286Z"
     },
     "FIX-B4-PRICE-RLS": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-ipls24",
       "created_at": "2026-12-03T20:03:51.684Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "FIX-B4-PRICE-RLS",
+      "in_progress_since": "2026-12-04T06:47:38.461Z",
       "kind": "feature",
       "module": "B4",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "price_tier 与 product_revision 按角色收紧 RLS：成本价、底价与版本快照只给 product.manage 写权限（ADM-PROD 安全预审 F2，改迁移并补测试）",
-      "updated_at": "2026-12-03T20:03:51.684Z"
+      "updated_at": "2026-12-04T06:47:38.461Z"
     },
     "FIX-B5-RIGHTS": {
       "attempts": 0,
@@ -23139,19 +23145,30 @@
       "updated_at": "2026-12-03T20:34:46.778Z"
     },
     "FIX-E1-COMMENT-RLS": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T19:58:21.164Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000232"
+      ],
       "fps": [],
       "id": "FIX-E1-COMMENT-RLS",
+      "in_progress_since": "2026-12-04T06:47:36.229Z",
       "kind": "feature",
+      "last_claimed_by": "claude-ipls24",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "迁移 0975：quote_comment 买家读写须凭令牌能看到该报价（复用 quote.buyer_read）；锁定测试 18 条（非实现方，去掉迁移时 12 条失败）；安全预审无问题；PGlite，未在真库验证",
+          "ts": "2026-12-04T07:13:01.125Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:13:00.989Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "quote_comment 买家读写策略绑定报价令牌（ADM-QUOTE 安全预审 C2，改迁移并补跨报价测试）",
-      "updated_at": "2026-12-03T19:58:21.164Z"
+      "updated_at": "2026-12-04T07:13:01.125Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -24437,6 +24454,57 @@
       "status_reason": "XR-FRZ-09 APPROVED（docs/engineering/reviews/FRZ-09-cross-review.md，TR-000198）",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-03T09:15:03.385Z"
+    },
+    "FU-A2-INVITE-ROLE-DB": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:09.962Z",
+      "deps": [
+        "FIX-A2-MEMBER-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-A2-INVITE-ROLE-DB",
+      "kind": "feature",
+      "module": "A2",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "管理员、财务邀请只能由所有者发或撤落到数据库（FIX-A2-MEMBER-RLS 锁定测试要求管理员能在库层发 ADMIN 邀请，需所有者同意改该测试）",
+      "updated_at": "2026-12-04T07:13:09.962Z"
+    },
+    "FU-A5-REFUND-ONE-OPEN": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:10.069Z",
+      "deps": [
+        "FIX-A5-WALLET-DB"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-A5-REFUND-ONE-OPEN",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "每租户只有一笔待处理退款申请落到数据库（与 0151 断言脚本第 7 节允许多笔冲突，需所有者裁定规则）",
+      "updated_at": "2026-12-04T07:13:10.069Z"
+    },
+    "FU-B4-REVISION-INTERNAL": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:09.836Z",
+      "deps": [
+        "FIX-B4-PRICE-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-B4-REVISION-INTERNAL",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "产品版本快照里的成本价、底价拆到单独列并按角色保护（读权限成员直接查库仍读得到，FIX-B4-PRICE-RLS 审查 R5；先由非实现方补锁定测试）",
+      "updated_at": "2026-12-04T07:13:09.836Z"
     },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
@@ -28438,6 +28506,22 @@
       "status": "completed",
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
+    },
+    "XR-FIX-E1-COMMENT-RLS": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:13:01.241Z",
+      "deps": [
+        "FIX-E1-COMMENT-RLS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-E1-COMMENT-RLS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-E1-COMMENT-RLS（实现分支 claude/project-thread-ipls24）",
+      "updated_at": "2026-12-04T07:13:01.241Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
@@ -32710,6 +32794,22 @@
       "started_at": "2026-12-03T21:37:11.859Z",
       "suite": "adm-set",
       "task": "ADM-SET",
+      "worktree": "."
+    },
+    "TR-000232": {
+      "cmd": "pnpm -s exec vitest run tests/fix-e1-comment-rls.test.ts tests/frz04-schema-contract.test.ts tests/frz04-tenant-isolation.test.ts",
+      "cwd": "packages/db",
+      "dirty": true,
+      "duration_ms": 5784,
+      "exit_code": 0,
+      "git_head": "9481ca26d005c372e0050d4b2063e585cf99f58e",
+      "id": "TR-000232",
+      "log": "evidence/TR-000232.log",
+      "recorded_at": "2026-12-04T07:13:00.619Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:12:54.786Z",
+      "suite": "fix-e1-comment-rls",
+      "task": "FIX-E1-COMMENT-RLS",
       "worktree": "."
     }
   }

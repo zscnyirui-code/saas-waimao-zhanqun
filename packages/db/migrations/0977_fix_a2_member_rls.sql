@@ -1,7 +1,7 @@
 -- =====================================================================
 -- FIX-A2-MEMBER-RLS（ADM-SET 安全预审）：成员相关表的写入在数据库层要求成员管理权
 -- 原 0110 / 0154 对 membership、role_grant、member_invite、support_access_grant、ownership_transfer、
--- notification_pref 只按租户隔离：应用层守卫一旦漏掉（新仓库函数忘了校验、或别处出现 SQL 注入），
+-- notification_pref 只按租户隔离：应用层守卫一旦漏掉（新仓库函数忘了校验），
 -- 任何角色都能直接把自己改成管理员、删掉别人的授权、批准平台代入。这里补限制性策略（与按租户的宽松策略同时生效）：
 --   * membership、role_grant、member_invite 的写入要求 member.manage 写权限；
 --     例外：所有权转让冷静期满后，转让双方可以把两人的角色在“所有者 / 管理员”之间交换（完成转让，A2-06）；
@@ -38,7 +38,8 @@ CREATE POLICY manager_insert ON membership AS RESTRICTIVE FOR INSERT TO app_user
 CREATE POLICY manager_or_transfer_update ON membership AS RESTRICTIVE FOR UPDATE TO app_user
   USING (tenant_id = app_tenant_id() AND (app_can_manage_members() OR app_transfer_swap_allowed(user_id)))
   WITH CHECK (tenant_id = app_tenant_id()
-              AND (app_can_manage_members() OR app_transfer_swap_allowed(user_id, role)));
+              AND (app_can_manage_members()
+                   OR (app_transfer_swap_allowed(user_id, role) AND status = 'ACTIVE' AND suspended_at IS NULL)));
 CREATE POLICY manager_delete ON membership AS RESTRICTIVE FOR DELETE TO app_user
   USING (tenant_id = app_tenant_id() AND app_can_manage_members());
 
@@ -72,3 +73,79 @@ CREATE POLICY party_finishes ON ownership_transfer AS RESTRICTIVE FOR UPDATE TO 
 DROP POLICY own_or_system_delete ON notification_pref;
 CREATE POLICY own_or_system_delete ON notification_pref AS RESTRICTIVE FOR DELETE TO app_user
   USING ((user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage')) OR user_id = app_user_id());
+
+-- ---------- 安全审查补充（同一任务）：所有者与管理员这一档的规则也落到数据库 ----------
+-- 上面的策略只判 member.manage，而管理员本身就有这项权限；“管理员不能动所有者和其他管理员”“财务只能由所有者指派
+-- （所有者 2026-12-04 裁定）”“所有者只能经转让变更”此前只在应用层。这里用 AFTER 行触发器补上（AFTER：让唯一所有者
+-- 索引等原有约束先报错），只约束商户角色 app_user：
+--   * 不能新增所有者，不能删除所有者；新增或改成管理员、财务，删除或改动管理员，要求执行人是所有者；
+--   * 所有者这一行的角色变化只能是转让交换：冷静期满、执行人是转让一方、只改角色（状态、停用时间、用户不变），
+--     且只能“原所有者 → 管理员”“接手方 → 所有者”，反方向（换回去）不行。
+CREATE FUNCTION trg_membership_role_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  actor text;
+  t     record;
+  swap  boolean := false;
+BEGIN
+  IF current_user <> 'app_user' THEN RETURN NULL; END IF;
+  actor := app_member_role(app_tenant_id(), app_user_id());
+
+  IF TG_OP = 'DELETE' THEN
+    IF OLD.role = 'OWNER' THEN
+      RAISE EXCEPTION '所有者不能被删除，只能经所有权转让变更' USING ERRCODE = '42501';
+    END IF;
+    IF OLD.role = 'ADMIN' AND actor IS DISTINCT FROM 'OWNER' THEN
+      RAISE EXCEPTION '只有所有者能移除管理员' USING ERRCODE = '42501';
+    END IF;
+    RETURN NULL;
+  END IF;
+
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.role = 'OWNER' THEN
+      RAISE EXCEPTION '商户不能新增所有者' USING ERRCODE = '42501';
+    END IF;
+    IF NEW.role IN ('ADMIN', 'FINANCE') AND actor IS DISTINCT FROM 'OWNER' THEN
+      RAISE EXCEPTION '只有所有者能新增管理员或财务' USING ERRCODE = '42501';
+    END IF;
+    RETURN NULL;
+  END IF;
+
+  -- UPDATE
+  IF OLD.role IS DISTINCT FROM NEW.role AND 'OWNER' IN (OLD.role, NEW.role) THEN
+    SELECT from_user_id, to_user_id INTO t FROM ownership_transfer
+     WHERE tenant_id = NEW.tenant_id AND status = 'COOLING_OFF'
+       AND cooling_off_until IS NOT NULL AND cooling_off_until <= now()
+       AND app_user_id() IN (from_user_id, to_user_id);
+    swap := FOUND
+      AND NEW.user_id = OLD.user_id AND NEW.tenant_id = OLD.tenant_id
+      AND NEW.status = OLD.status AND NEW.suspended_at IS NOT DISTINCT FROM OLD.suspended_at
+      AND ((OLD.role = 'OWNER' AND NEW.role = 'ADMIN' AND OLD.user_id = t.from_user_id)
+        OR (NEW.role = 'OWNER' AND OLD.user_id = t.to_user_id));
+    IF NOT swap THEN
+      RAISE EXCEPTION '所有者只能经所有权转让变更' USING ERRCODE = '42501';
+    END IF;
+    RETURN NULL;
+  END IF;
+  IF OLD.role = 'OWNER' AND actor IS DISTINCT FROM 'OWNER' THEN
+    RAISE EXCEPTION '只有所有者本人能改所有者这一行' USING ERRCODE = '42501';
+  END IF;
+  IF 'ADMIN' IN (OLD.role, NEW.role) AND actor IS DISTINCT FROM 'OWNER' THEN
+    RAISE EXCEPTION '只有所有者能任免或改动管理员' USING ERRCODE = '42501';
+  END IF;
+  IF NEW.role = 'FINANCE' AND OLD.role IS DISTINCT FROM 'FINANCE' AND actor IS DISTINCT FROM 'OWNER' THEN
+    RAISE EXCEPTION '只有所有者能指派财务' USING ERRCODE = '42501';
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER membership_role_guard AFTER INSERT OR UPDATE OR DELETE ON membership
+  FOR EACH ROW EXECUTE FUNCTION trg_membership_role_guard();
+
+-- 邀请的“管理员、财务只能由所有者发或撤”目前仍只在应用层：本任务的锁定验收测试要求管理员在库层能发 ADMIN 邀请，
+-- 收紧需先改该测试，记为后续事项。
+
+-- notification_pref：0154 的 UPDATE 策略允许任何成员改租户级默认行（含把 user_id 改成自己再删掉，绕过上面的删除限制）。
+-- 改为：租户级默认行只有 member.manage 能改；个人行只能本人改；系统程序会话照旧
+DROP POLICY own_or_system_update ON notification_pref;
+CREATE POLICY own_or_system_update ON notification_pref AS RESTRICTIVE FOR UPDATE TO app_user
+  USING (app_is_program_session() OR (user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage')) OR user_id = app_user_id())
+  WITH CHECK (app_is_program_session() OR (user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage')) OR user_id = app_user_id());
