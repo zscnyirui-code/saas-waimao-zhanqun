@@ -690,6 +690,16 @@
       "claimed_at": "2026-12-04T06:37:58.883Z",
       "heartbeat_at": "2026-12-04T06:37:58.883Z",
       "ttl_sec": 21600
+    },
+    "FU-M-I6-DNS-B-GROWTH": {
+      "task": "FU-M-I6-DNS-B-GROWTH",
+      "agent": "claude-3g7bmq-c",
+      "branch": "claude/project-thread-3g7bmq",
+      "session": "21eb1053-5aba-5ccc-98a1-6b17950f3cc6",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T06:45:07.420Z",
+      "heartbeat_at": "2026-12-04T06:45:07.420Z",
+      "ttl_sec": 21600
     }
   }
 }
