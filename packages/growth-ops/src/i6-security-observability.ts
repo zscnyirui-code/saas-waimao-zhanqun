@@ -780,7 +780,8 @@ function sanitizeLogValue(value: unknown, allowed: boolean, ancestors: Set<objec
 
 export function createSecurityAndObservabilityService(opts: { db: Db; deniedCidrs?: readonly string[] }): SecurityAndObservabilityService {
   // 运营方配置的额外拒绝网段（如自定义 NAT64 前缀）：创建时就校验，配置不合法直接抛 invalid_input（fail-closed，不回显原文）
-  const deniedCidrs = opts.deniedCidrs ? [...opts.deniedCidrs] : undefined
+  // 创建时复制并转成字符串，之后不受调用方修改原数组或元素影响；改配置需重建服务
+  const deniedCidrs = opts.deniedCidrs ? Array.from(opts.deniedCidrs, (c) => String(c)) : undefined
   // 用主机名网址只触发网段配置校验，不做任何 IP 判定（避免配置恰好包含探测 IP 时误报）
   if (deniedCidrs && deniedCidrs.length > 0) assertStaticallyPublicUrl('https://config-check.example/', { protocols: ['https:'], deniedCidrs })
   const { db } = opts

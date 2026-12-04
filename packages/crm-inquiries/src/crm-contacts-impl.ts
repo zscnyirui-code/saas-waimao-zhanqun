@@ -468,7 +468,18 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
           await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'deadline_exceeded')
           continue
         }
-        if (res.status >= 200 && res.status < 300) {
+        // 发送器违反契约（返回 null、status 读取抛错）按发送出错处理，不中断其余 Webhook、不冒泡含 URL 的错误
+        let status: number
+        try {
+          status = Number((res as { readonly status?: unknown } | null)?.status)
+        } catch {
+          status = Number.NaN
+        }
+        if (!Number.isInteger(status)) {
+          await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'sender_error')
+          continue
+        }
+        if (status >= 200 && status < 300) {
           delivered += 1
         }
       }
