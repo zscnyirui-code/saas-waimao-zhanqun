@@ -124,3 +124,4 @@ export function createAdapterSuite(opts?: { profile?: AppProfile; signingSecret?
     videoModel,
   }
 }
+export * from './openai-compatible-chat.ts'
