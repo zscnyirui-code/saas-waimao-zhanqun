@@ -740,6 +740,16 @@
       "claimed_at": "2026-12-04T06:53:43.847Z",
       "heartbeat_at": "2026-12-04T06:53:43.847Z",
       "ttl_sec": 21600
+    },
+    "FIX-A5-WALLET-DB": {
+      "task": "FIX-A5-WALLET-DB",
+      "agent": "claude-ipls24",
+      "branch": "claude/project-thread-ipls24",
+      "session": "b139a455-b636-56e8-9647-98bce897654a",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T06:58:07.258Z",
+      "heartbeat_at": "2026-12-04T06:58:07.258Z",
+      "ttl_sec": 21600
     }
   }
 }
