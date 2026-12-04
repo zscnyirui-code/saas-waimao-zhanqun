@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000290（2026-12-04T07:43:09.929Z）C3-PUCK-D 第一批通过（TR-000235..238），登记 XR 与 GW/UI 后续
+- 最近检查点：CP-000291（2026-12-04T08:43:09.698Z）FU-C3-PUCK-D-GW 第一批通过（TR-000239..244），登记 XR
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -110,6 +110,8 @@
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
 | B-018 | owner_approval | PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码 | 所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual |
+| B-019 | owner_approval | 商户后台接真实 AI 模型需要所有者配置凭据与运营数据（FU-C3-PUCK-D-GW 后续 2B/2C/2D） | 所有者在云主机配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 与 LiteLLM 侧供应商密钥；批准虚拟密钥加密格式 ADR；提供或批准运营种子数据 |
+| B-020 | owner_approval | 加新迁移需要改 migration-auditor 锁定的迁移计数（72/65） | 所有者裁定是否允许测试作者把迁移计数断言改为随迁移目录变化（或批准逐次更新），之后才能做 2E |
 
 ### 推荐的下一批任务
 

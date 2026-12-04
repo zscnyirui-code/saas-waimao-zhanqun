@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 16
+### 未解决 · 18
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -25,6 +25,8 @@
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，移除也不会清掉历史。 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |  | 2026-12-03T06:56:38.254Z |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | XR-FIX-FRZ-06 实测：NODE_ENV=production 且未设 APP_PROFILE 时适配器按 local 处理并用公开签名种子，伪造的收款回调与签名 URL 被接受；后台登录页同样开放并显示 devCode（XR-FRZ-09 L4）。@platform/db 对未设置按线上处理，两处相反。FRZ-09 锁定测试要求未设置时本机登录可用。 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local | FIX-FRZ-06-B、FRZ-06 | 2026-12-03T09:15:00.023Z |
 | B-018 | owner_approval | PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码 | 交叉合并历史可让策略看不到对受保护文件的回滚；.npmrc/pnpm-workspace.yaml 不受保护，可让 agents-ci 假绿并在自动部署时以可免密 sudo 的部署用户执行代码。详见 docs/engineering/reviews/ENG-19-cross-review.md。 | 所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual | FIX-ENG-19、ENG-19 | 2026-12-03T09:15:33.638Z |
+| B-019 | owner_approval | 商户后台接真实 AI 模型需要所有者配置凭据与运营数据（FU-C3-PUCK-D-GW 后续 2B/2C/2D） | 后台模型网关已按租户从数据库装配（见 docs/engineering/FU-C3-PUCK-D-GW-SPEC.md），但仓库没有 LiteLLM 凭据、虚拟密钥加密方案，也没有端点、价目、预设、上限默认行、site.patch 提示词等运营种子，所以 getModelGateway 仍返回 null，编辑器 AI 用沙盒规则。 | 所有者在云主机配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 与 LiteLLM 侧供应商密钥；批准虚拟密钥加密格式 ADR；提供或批准运营种子数据 | FU-C3-PUCK-D-GW-2C | 2026-12-04T08:06:44.326Z |
+| B-020 | owner_approval | 加新迁移需要改 migration-auditor 锁定的迁移计数（72/65） | FU-C3-PUCK-D-GW 的数据库补法（平台闸状态商户可读、model_spend_cap 默认行、model_call PENDING 与幂等键非空、端点结构化输出列）都要新迁移，而 packages/migration-auditor/tests/migration-auditor.test.ts 写死迁移数量并已锁定。 | 所有者裁定是否允许测试作者把迁移计数断言改为随迁移目录变化（或批准逐次更新），之后才能做 2E | FU-C3-PUCK-D-GW-2E | 2026-12-04T08:06:44.465Z |
 
 ### 已解决 · 2
 
