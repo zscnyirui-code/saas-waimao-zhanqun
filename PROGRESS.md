@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000287 | 2026-12-04T06:47:38.750Z | manual |  | FIX-FRZ-09-HEALTH（TR-000222、TR-000223）、FIX-DB-ENTRY（TR-000224、TR-000225）通过，待交叉评审；登记 FU-HEALTH-IDENTITY、FU-DB-ENTRY-HARDEN |
 | CP-000286 | 2026-12-03T11:14:25.255Z | manual |  | C3-PUCK-C 通过（合并上游后重放） |
 | CP-000285 | 2026-12-03T11:14:09.471Z | manual |  | C3-PUCK-B 通过（合并上游后重放） |
 | CP-000284 | 2026-12-03T11:13:44.948Z | manual |  | C3-PUCK 通过（合并上游后重放） |
@@ -29,7 +30,6 @@
 | CP-000272 | 2026-12-03T10:07:14.049Z | manual |  | DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09 |
 | CP-000271 | 2026-12-03T09:50:58.102Z | manual |  | XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E |
 | CP-000270 | 2026-12-03T09:33:49.644Z | manual |  | 合并最新 main 后重新登记：FIX-M-J5-B（TR-000204）、FIX-M-J5-D（TR-000205）、FU-M-J4-BOOT（TR-000206）通过；FIX-M-J5-E 拆出另开 PR |
-| CP-000269 | 2026-12-03T09:16:09.668Z | manual |  | FU-FRZ-09-A 通过：验证码表与会话表上限、CLI 拒符号链接；登记 XR-FU-FRZ-09-A |
 
 ### 最近的测试记录
 
