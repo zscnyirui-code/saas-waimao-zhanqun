@@ -6655,7 +6655,7 @@
       }
     }
   },
-  "head": "e676490b4afe82142c7c19d8099651370813ce75b3ffcd2c87a400aa9a27e953",
+  "head": "0c0d34741ea805ad995e1a95020dbd348493e53950e4d9b5bafdd3dc5b3ea79d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21473,7 +21473,7 @@
     }
   },
   "schema": 1,
-  "seq": 3818,
+  "seq": 3819,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24026,7 +24026,8 @@
     },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-d",
       "created_at": "2026-12-03T11:14:09.121Z",
       "deps": [
         "C3-PUCK-B"
@@ -24034,12 +24035,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-C3-PUCK-B-LOCALE",
+      "in_progress_since": "2026-12-04T07:00:42.943Z",
       "kind": "fix",
       "notes": [],
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:14:09.121Z"
+      "updated_at": "2026-12-04T07:00:42.943Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
