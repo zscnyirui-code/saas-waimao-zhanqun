@@ -11,11 +11,12 @@ import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
 import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import { getDb } from '@/server/db'
 import { getModelGateway } from '@/server/model-gateway'
+import { assertMemberCan } from '@/server/permissions'
 import { effectivePreviewTheme, type LoadSiteThemeResult, loadSiteTheme, type SaveThemeResult, saveThemeOverrides } from '@/server/site-theme'
 import { createHomeDraft, loadHomeDraft, missingFactIssues, saveDraft, type SaveDraftResult } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
-import { resolveAiProposer } from '@/editor/ai-gateway-proposer'
+import { resolveAiProposer, sanitizeModelText } from '@/editor/ai-gateway-proposer'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { walkAll } from '@/editor/tree'
@@ -121,6 +122,8 @@ export async function publishAction(data: unknown, localeInput: unknown): Promis
       db = null
     }
     if (db) {
+      // 模型调用按次扣租户钱包：只有能编辑页面的角色才能发起
+      await assertMemberCan(db, session, 'page.edit')
       const r = await loadHomeDraft(db, session, locale)
       if (r.status !== 'no_site') {
         if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
@@ -167,7 +170,9 @@ export async function saveThemeAction(siteId: unknown, overrides: unknown, baseU
   const session = await requireSession()
   if (typeof siteId !== 'string' || typeof baseUpdatedAt !== 'string') return { ok: false, issues: ['invalid input'] }
   try {
-    return await saveThemeOverrides(await getDb(), session, { siteId, overrides, baseUpdatedAt, uiLocale: await uiLocaleOf() })
+    const db = await getDb()
+    await assertMemberCan(db, session, 'page.edit')
+    return await saveThemeOverrides(db, session, { siteId, overrides, baseUpdatedAt, uiLocale: await uiLocaleOf() })
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
@@ -180,6 +185,7 @@ export async function saveDraftAction(pageId: unknown, localeInput: unknown, bas
   if (typeof pageId !== 'string' || typeof baseVersion !== 'number' || !Number.isInteger(baseVersion)) return { ok: false, issues: ['invalid input'] }
   try {
     const db = await getDb()
+    await assertMemberCan(db, session, 'page.edit')
     const cur = await loadHomeDraft(db, session, locale)
     if (cur.status !== 'ok' || cur.pageId !== pageId) return { ok: false, issues: ['page not found'] }
     return await saveDraft(db, session, { pageId, locale, baseVersion, data, requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [], uiLocale: await uiLocaleOf() })
@@ -196,6 +202,7 @@ export async function createHomeAction(siteId: unknown, localeInput: unknown): P
   if (typeof siteId !== 'string') return { ok: false, message: 'invalid input' }
   try {
     const db = await getDb()
+    await assertMemberCan(db, session, 'page.edit')
     const cur = await loadHomeDraft(db, session, locale)
     if (cur.status !== 'no_page' || cur.siteId !== siteId) return { ok: false, message: 'site not available' }
     await createHomeDraft(db, session, siteId, locale, demoHomePage(locale), await uiLocaleOf())
@@ -250,6 +257,8 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       db = null
     }
     if (db) {
+      // 模型调用按次扣租户钱包：只有能编辑页面的角色才能发起
+      await assertMemberCan(db, session, 'page.edit')
       const r = await loadHomeDraft(db, session, locale)
       if (r.status !== 'no_site') {
         if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
@@ -258,10 +267,13 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       }
     }
     // 模型网关运行时（端点、资格、钱包闸门、虚拟密钥）尚未在 admin 装配（FU-C3-PUCK-D-GW），没有网关时退回沙盒并明确提示
-    const resolved = resolveAiProposer(getModelGateway(), await uiLocaleOf())
+    const gateway = getModelGateway(session)
+    if (gateway && !db) return { ok: false, issues: ['database not connected'] }
+    const resolved = resolveAiProposer(gateway, await uiLocaleOf())
     const proposal = await resolved.proposer.propose({ page: parsed.page, instruction: instruction.instruction, locale })
     const reviewed = reviewAiProposal(parsed.page, proposal, coreRegistry, { requiredBlockIds: requiredBlockIdsOf(baseline), factBindings: bindings })
-    if (!reviewed.ok) return reviewed
+    // 审查报错里可能夹着模型给的路径或键：真实模型的提议只回显清理并截断后的文字
+    if (!reviewed.ok) return resolved.mode === 'model' ? { ok: false, issues: reviewed.issues.map(sanitizeModelText) } : reviewed
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
       const id = b.props.id

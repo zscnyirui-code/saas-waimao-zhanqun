@@ -23,8 +23,14 @@ const invalidOutput = (): never => {
   throw new AppError('external_unavailable', 'AI 提议格式不正确，请稍后再试')
 }
 
+// 清理模型输出：C0/C1 控制字符、DEL、双向文字控制符（防止显示顺序被颠倒）、零宽字符与 BOM、行/段分隔符
 // biome-ignore lint/suspicious/noControlCharactersInRegex: 清理模型输出里的控制字符
-const CONTROL_CHARS = /[\u0000-\u001f\u007f]/g
+const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g
+
+/** 给商户看的模型来源文字：去控制与不可见字符、去首尾空白、截到 MAX_AI_SUMMARY 个字符 */
+export function sanitizeModelText(text: string): string {
+  return String(text).replace(CONTROL_CHARS, '').trim().slice(0, MAX_AI_SUMMARY).trim()
+}
 
 function parseOutput(output: unknown): AiProposal {
   if (output === null || typeof output !== 'object' || Array.isArray(output)) return invalidOutput()
@@ -32,7 +38,7 @@ function parseOutput(output: unknown): AiProposal {
   const ops = o.ops
   const summaryRaw = o.summary
   if (!Array.isArray(ops) || ops.length > MAX_AI_OPS || typeof summaryRaw !== 'string') return invalidOutput()
-  const summary = summaryRaw.replace(CONTROL_CHARS, '').trim().slice(0, MAX_AI_SUMMARY).trim()
+  const summary = sanitizeModelText(summaryRaw)
   if (summary === '') return invalidOutput()
   return { ops, summary }
 }
