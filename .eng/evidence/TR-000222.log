@@ -1,0 +1,43 @@
+Scope: 6 of 37 workspace projects
+packages/guards test$ vitest run
+packages/ai-gateway test$ vitest run
+packages/guards test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/guards
+packages/ai-gateway test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/ai-gateway
+packages/ai-gateway test:  Test Files  5 passed (5)
+packages/ai-gateway test:       Tests  148 passed (148)
+packages/ai-gateway test:    Start at  06:36:35
+packages/ai-gateway test:    Duration  1.13s (transform 58%, import 32%, tests 9%, worker 1%)
+packages/ai-gateway test: Done
+packages/guards test:  Test Files  6 passed (6)
+packages/guards test:       Tests  218 passed (218)
+packages/guards test:    Start at  06:36:35
+packages/guards test:    Duration  1.84s (transform 46%, tests 28%, import 25%, worker 1%)
+packages/guards test: Done
+packages/crm-inquiries test$ vitest run
+packages/webhooks-and-channels test$ vitest run
+apps/parser test$ vitest run
+packages/webhooks-and-channels test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/webhooks-and-channels
+apps/parser test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/parser
+packages/crm-inquiries test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/crm-inquiries
+apps/parser test:  Test Files  3 passed (3)
+apps/parser test:       Tests  36 passed (36)
+apps/parser test:    Start at  06:36:37
+apps/parser test:    Duration  1.21s (transform 70%, import 26%, tests 3%, worker 1%)
+apps/parser test: Done
+packages/webhooks-and-channels test:  Test Files  1 passed (1)
+packages/webhooks-and-channels test:       Tests  19 passed (19)
+packages/webhooks-and-channels test:    Start at  06:36:37
+packages/webhooks-and-channels test:    Duration  1.38s (transform 72%, import 22%, tests 5%)
+packages/webhooks-and-channels test: Done
+packages/crm-inquiries test:  Test Files  7 passed (7)
+packages/crm-inquiries test:       Tests  146 passed (146)
+packages/crm-inquiries test:    Start at  06:36:37
+packages/crm-inquiries test:    Duration  2.27s (transform 60%, import 34%, tests 5%, worker 1%)
+packages/crm-inquiries test: Done
+packages/launch-readiness test$ vitest run
+packages/launch-readiness test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/launch-readiness
+packages/launch-readiness test:  Test Files  5 passed (5)
+packages/launch-readiness test:       Tests  75 passed (75)
+packages/launch-readiness test:    Start at  06:36:40
+packages/launch-readiness test:    Duration  15.51s (tests 85%, transform 10%, import 5%)
+packages/launch-readiness test: Done

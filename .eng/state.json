@@ -1,5 +1,16 @@
 {
   "agents": {
+    "claude-0zpn2c-j3b": {
+      "boot": "29939435",
+      "files": [],
+      "heartbeat_at": "2026-12-04T06:36:29.605Z",
+      "id": "claude-0zpn2c-j3b",
+      "registered_at": "2026-12-04T06:36:29.605Z",
+      "role": "lead",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "status": "active",
+      "task": "FIX-M-J3-B"
+    },
     "claude-0zpn2c-s": {
       "boot": "29938172",
       "files": [],
@@ -3776,13 +3787,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000287": {
+      "commit_requested": true,
+      "id": "CP-000287",
+      "note": "合并 main 后重新登记 FIX-M-J3-B（TR-000222），登记 XR-FIX-M-J3-B、FIX-M-J3-C",
+      "saved_at": "2026-12-04T06:37:52.234Z",
+      "seq": 3792,
+      "sha256": "a048d0f608e2cc0ad0db9ec63a227f1c899b421fdeb2ba821e7d78d757068389",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 286,
-    "TR": 221
+    "CP": 287,
+    "TR": 222
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6631,7 +6654,7 @@
       }
     }
   },
-  "head": "5881342c24d67b3c3767ea8eceda4bea9738975990813833d14d4b8a1edb84ac",
+  "head": "264bae240afc7b902a82b3ae45180bfa93e0aa91071c3c737e91f86561d492cb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21472,7 @@
     }
   },
   "schema": 1,
-  "seq": 3783,
+  "seq": 3792,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23198,20 +23221,47 @@
     },
     "FIX-M-J3-B": {
       "accept": "高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T10:58:33.674Z",
       "deps": [
         "XR-FIX-M-J3"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000222"
+      ],
       "fps": [],
       "id": "FIX-M-J3-B",
+      "in_progress_since": "2026-12-04T06:36:32.403Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-0zpn2c-j3b",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "证据 TR-000222（合并 main 后重跑 6 个相关包测试；全部锁定清单、全仓类型检查、lint、密钥扫描在同一提交上另跑通过；原证据 TR-000219 编号与 main 冲突已作废）。两轮非实现方锁定测试 locks-fix-m-j3-b*.json。修：guards 注入规则收紧（正常外贸文本 0/48、议价句 24 条 0 误报，内置 96 条检出 90）；hidden_markup_payload 改线性预扫描消除 ReDoS（200K 对抗输入 <30ms，原 20KB 约 12s）；独立站聊天议价走留资；模型评估默认 unverified；注入门禁加误报率与留出检出率，默认语料标 implementer-authored。余项拆 FIX-M-J3-C。",
+          "ts": "2026-12-04T06:37:51.088Z"
+        }
+      ],
+      "passed_at": "2026-12-04T06:37:51.440Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-04T06:37:51.440Z"
+    },
+    "FIX-M-J3-C": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:37:51.820Z",
+      "deps": [
+        "FIX-M-J3-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-M-J3-C",
       "kind": "fix",
       "notes": [],
-      "priority": "P0",
+      "priority": "P1",
       "status": "ready",
-      "title": "修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:58:33.674Z"
+      "title": "FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-04T06:37:51.820Z"
     },
     "FIX-M-J4": {
       "attempts": 1,
@@ -28017,6 +28067,22 @@
       "title": "交叉评审 FIX-M-J3（修复 claude、原实现 gemini → 评审须为 codex）",
       "updated_at": "2026-12-03T10:58:34.800Z"
     },
+    "XR-FIX-M-J3-B": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:37:51.633Z",
+      "deps": [
+        "FIX-M-J3-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J3-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-J3-B 注入规则误报与 ReDoS、聊天议价留资、模型评估未验证标注、注入门禁误报率（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-04T06:37:51.633Z"
+    },
     "XR-FIX-M-J4": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J4-cross-review.md，核对 docs/engineering/reviews/M-J4-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -31895,6 +31961,22 @@
       "started_at": "2026-12-03T11:14:14.968Z",
       "suite": "c3-puck-c",
       "task": "C3-PUCK-C",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "pnpm --filter @platform/guards --filter @platform/launch-readiness --filter @platform/ai-gateway --filter @platform/crm-inquiries --filter @platform/webhooks-and-channels --filter ./apps/parser run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 23621,
+      "exit_code": 0,
+      "git_head": "6c8218329be6be6a9789683851c874466e9e2fd5",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-04T06:36:56.264Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:36:32.578Z",
+      "suite": "fix-m-j3-b",
+      "task": "FIX-M-J3-B",
       "worktree": "."
     }
   }
