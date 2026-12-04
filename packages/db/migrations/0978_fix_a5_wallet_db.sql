@@ -27,3 +27,11 @@ BEGIN
 END $$;
 CREATE TRIGGER topup_pending_transfer_cap AFTER INSERT ON topup
   FOR EACH ROW EXECUTE FUNCTION trg_topup_pending_transfer_cap();
+
+-- 安全复审补充：商户新建充值（含转账申报）要求钱包写权限（wallet.manage），发起人若填写只能是本人；
+-- 系统发起的程序会话（如在线支付回调建单）照旧可写，买家发起的不行。否则没有钱包权限的成员可以冒名把 5 笔额度占满。
+CREATE POLICY wallet_manager_insert ON topup AS RESTRICTIVE FOR INSERT TO app_user
+  WITH CHECK (tenant_id = app_tenant_id()
+              AND ((app_is_program_session() AND current_setting('app.initiator', true) = 'SYSTEM')
+                   OR (app_member_can(app_tenant_id(), 'wallet.manage', 'write')
+                       AND (created_by IS NULL OR created_by = app_user_id()))));

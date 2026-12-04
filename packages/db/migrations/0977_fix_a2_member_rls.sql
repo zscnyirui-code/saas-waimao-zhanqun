@@ -67,7 +67,9 @@ CREATE POLICY party_finishes ON ownership_transfer AS RESTRICTIVE FOR UPDATE TO 
   USING (tenant_id = app_tenant_id())
   WITH CHECK (tenant_id = app_tenant_id()
               AND (status <> 'COMPLETED' OR app_user_id() IN (from_user_id, to_user_id))
-              AND (status <> 'CANCELLED' OR app_user_id() IN (from_user_id, to_user_id) OR app_can_manage_members()));
+              AND (status <> 'CANCELLED'
+                   OR ((app_user_id() IN (from_user_id, to_user_id) OR app_can_manage_members())
+                       AND cancelled_by IS NOT DISTINCT FROM app_user_id())));
 
 -- ---------- notification_pref ----------
 DROP POLICY own_or_system_delete ON notification_pref;
@@ -149,3 +151,35 @@ DROP POLICY own_or_system_update ON notification_pref;
 CREATE POLICY own_or_system_update ON notification_pref AS RESTRICTIVE FOR UPDATE TO app_user
   USING (app_is_program_session() OR (user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage')) OR user_id = app_user_id())
   WITH CHECK (app_is_program_session() OR (user_id IS NULL AND app_member_can(app_tenant_id(), 'member.manage')) OR user_id = app_user_id());
+
+-- ---------- 安全复审补充（同一任务） ----------
+-- C-1：成员行的身份列对商户不可改。否则管理员可以在一条语句里删掉自己、把所有者那一行的 user_id 改成自己：
+-- 行级安全按语句开始时的快照放行，语句结束后的 AFTER 触发器读到的执行人已是所有者。
+CREATE FUNCTION trg_membership_identity_immutable() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF current_user = 'app_user'
+     AND (NEW.id, NEW.tenant_id, NEW.user_id, NEW.created_at) IS DISTINCT FROM (OLD.id, OLD.tenant_id, OLD.user_id, OLD.created_at) THEN
+    RAISE EXCEPTION '成员行的编号、租户、用户和加入时间不可改' USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER membership_identity_immutable BEFORE UPDATE ON membership
+  FOR EACH ROW EXECUTE FUNCTION trg_membership_identity_immutable();
+
+-- C-2：所有者变化在提交时核对“这个租户恰好一位所有者”。转让交换只做一半就提交（原所有者已降为管理员、
+-- 接手方还没升）会被拒，租户不会落到没有所有者、只能由平台恢复的状态。延迟到提交时检查，
+-- 同一事务里先降后升的正常交换不受影响。
+CREATE FUNCTION trg_membership_one_owner_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  n integer;
+BEGIN
+  SELECT count(*) INTO n FROM membership WHERE tenant_id = NEW.tenant_id AND role = 'OWNER';
+  IF n <> 1 THEN
+    RAISE EXCEPTION '租户必须恰好有一位所有者（提交时有 % 位）；所有者只能经完整的所有权转让变更', n USING ERRCODE = '23514';
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER membership_one_owner_at_commit AFTER UPDATE OF role ON membership
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  WHEN (OLD.role IS DISTINCT FROM NEW.role AND (OLD.role = 'OWNER' OR NEW.role = 'OWNER'))
+  EXECUTE FUNCTION trg_membership_one_owner_at_commit();

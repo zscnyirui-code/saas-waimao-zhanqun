@@ -6,12 +6,16 @@
 --   * P4：授权区间重叠检查按“租户 + 动作 + 对象”取事务级咨询锁，并发签两份重叠的授权不会都成功
 --     （不用 EXCLUDE USING gist：需要 btree_gist 扩展，进程内测试库不带）。
 --   * 纵深防御：商户（app_user，非程序会话）签授权、改自主度、改“前 N 条确认”、恢复停止开关，
---     都要求 autopilot.grant 写权限（所有者、管理员）；按“停止”任何成员都可以，不受限。
+--     都要求 autopilot.grant 写权限（所有者、管理员）；自主度的删除、改任何列也算；只有系统发起的程序会话例外，
+--     买家发起的不行。按“停止”任何成员都可以，不受限。
+--   * 账号断开时级联取消待发帖子（0720，F1-06）跳过正在发布中的帖子，免得断开整体失败；那条帖子等这次发布有结果再说。
 -- 未做（P1）：登记发布尝试时对平台的发布任务（app_platform）也查授权——0730 的断言脚本以平台身份给没挂授权的帖子造发布尝试，
--- 收紧会与之冲突，待所有者裁定后另行处理；目前平台发布任务在应用层查授权。
+-- 收紧会与之冲突，待所有者裁定后另行处理。注意：商户角色对 post_attempt 只有读权限，0965 的授权检查实际上从不触发，
+-- 仓库里也还没有写发布尝试的发布任务代码；所以在发布任务落地前，过期或撤销的授权下已排期的帖子在数据库层没有拦截，
+-- 发布任务必须在登记尝试前调用 f_post_send_allowed（记为后续事项）。
 -- 未做：平台角色（app_platform）代为排期也查“前 N 条确认”——原有断言脚本（tests/sql/0730）与后台锁定测试都由平台身份
 -- 直接排期造数，收紧会与之冲突，待所有者裁定后另行处理。
--- 未做：到期任务把过期授权下仍排队的帖子以 GRANT_ENDED 取消（需要定时任务；发布尝试那一刻已按授权有效期拦下）。
+-- 未做：到期任务把过期授权下仍排队的帖子以 GRANT_ENDED 取消（需要定时任务）。
 -- =====================================================================
 
 -- ---------- C2 ----------
@@ -93,17 +97,23 @@ BEGIN
 END $$;
 
 -- ---------- 纵深防御：授权类写入要求 autopilot.grant ----------
+-- 只放行系统发起的程序会话；买家发起的程序会话（例如买家聊天里的助手）不能恢复停止开关、不能调高自主度
 CREATE FUNCTION f_require_autopilot_granter() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+  t uuid := CASE WHEN TG_OP = 'DELETE' THEN OLD.tenant_id ELSE NEW.tenant_id END;
 BEGIN
-  IF current_user = 'app_user' AND NOT app_is_program_session()
-     AND NOT app_member_can(NEW.tenant_id, 'autopilot.grant', 'write') THEN
+  IF current_user = 'app_user'
+     AND NOT (app_is_program_session() AND current_setting('app.initiator', true) = 'SYSTEM')
+     AND NOT app_member_can(t, 'autopilot.grant', 'write') THEN
     RAISE EXCEPTION '签署或调整自动化授权需要“签署与撤销常设授权”权限（%）', TG_TABLE_NAME USING ERRCODE = '42501';
   END IF;
+  IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER autopilot_grant_granter BEFORE INSERT ON autopilot_grant
   FOR EACH ROW EXECUTE FUNCTION f_require_autopilot_granter();
-CREATE TRIGGER autonomy_setting_granter BEFORE INSERT OR UPDATE OF level ON autonomy_setting
+-- 任何列的改动和删除都算（删掉一行等于回到默认等级，改 action 等于挪走设置）
+CREATE TRIGGER autonomy_setting_granter BEFORE INSERT OR UPDATE OR DELETE ON autonomy_setting
   FOR EACH ROW EXECUTE FUNCTION f_require_autopilot_granter();
 CREATE TRIGGER content_plan_setting_confirm_count_granter BEFORE UPDATE OF initial_confirm_count ON content_plan_setting
   FOR EACH ROW WHEN (NEW.initial_confirm_count IS DISTINCT FROM OLD.initial_confirm_count)
@@ -114,3 +124,13 @@ CREATE TRIGGER content_plan_setting_confirm_count_granter_ins BEFORE INSERT ON c
 CREATE TRIGGER automation_switch_resume_granter BEFORE UPDATE OF resumed_at ON automation_switch
   FOR EACH ROW WHEN (NEW.resumed_at IS NOT NULL AND OLD.resumed_at IS NULL)
   EXECUTE FUNCTION f_require_autopilot_granter();
+
+-- ---------- F1-06 断开时跳过发布中的帖子 ----------
+CREATE OR REPLACE FUNCTION trg_social_account_cancel_posts() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  UPDATE social_post p SET status = 'CANCELLED', cancel_reason = 'ACCOUNT_DISCONNECTED'
+  WHERE p.tenant_id = NEW.tenant_id AND p.social_account_id = NEW.id
+    AND p.status IN ('PLANNED', 'GENERATED', 'GATE_PASSED', 'SCHEDULED')
+    AND NOT EXISTS (SELECT 1 FROM post_attempt t WHERE t.tenant_id = p.tenant_id AND t.post_id = p.id AND t.status = 'SENDING');
+  RETURN NULL;
+END $$;
