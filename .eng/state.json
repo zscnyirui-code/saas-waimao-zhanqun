@@ -6667,7 +6667,7 @@
       }
     }
   },
-  "head": "10515080273274ee772a2afda79266d0b57ed262d56bb9b7f1a8d01c2150bbe7",
+  "head": "58d3b4bd051080b11a9f677f0c7c4c18764c30c1917d646bb46580d8b832359b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21485,7 +21485,7 @@
     }
   },
   "schema": 1,
-  "seq": 3829,
+  "seq": 3830,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24142,7 +24142,8 @@
       "updated_at": "2026-12-04T06:54:57.402Z"
     },
     "FU-M-I6-DNS-B-GROWTH-B": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-e",
       "created_at": "2026-12-04T06:54:56.729Z",
       "deps": [
         "FU-M-I6-DNS-B-GROWTH"
@@ -24150,12 +24151,13 @@
       "evidence": [],
       "fps": [],
       "id": "FU-M-I6-DNS-B-GROWTH-B",
+      "in_progress_since": "2026-12-04T07:15:28.728Z",
       "kind": "fix",
       "notes": [],
       "priority": "P3",
-      "status": "ready",
+      "status": "in_progress",
       "title": "拒绝网段余项：用 ::ffff:/NAT64/6to4 写法登记的网段规约成 IPv4 段或拒收；生产接线（运营配置注入 deniedCidrs 与 webhookDeniedCidrs）；审计写入失败计数；投递事件 ID 供接收方去重",
-      "updated_at": "2026-12-04T06:54:57.402Z"
+      "updated_at": "2026-12-04T07:15:28.728Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
