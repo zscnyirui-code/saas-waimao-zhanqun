@@ -11,7 +11,7 @@ import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/edito
 import { classifyAiEditDataLevel } from '@/editor/ai-data-level'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { publicAiErrorMessage } from '@/editor/ai-errors'
-import { resolveAiProposer, sanitizeModelText } from '@/editor/ai-gateway-proposer'
+import { normalizeInitiatorCountry, resolveAiProposer, sanitizeModelText } from '@/editor/ai-gateway-proposer'
 import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { walkAll } from '@/editor/tree'
 import { claimAiEditRun, finishAiEditRun } from './ai-edit-run.ts'
@@ -92,7 +92,12 @@ export async function proposeAiEdit(
       try {
         // 判级放进 try：抛错时运行照常收尾，不会停在 RUNNING
         const dataLevel = classifyAiEditDataLevel({ page: parsed.page, instruction: instruction.instruction })
-        const resolved = resolveAiProposer(capturing, uiLocale, { idempotencyKey: claim.modelCallKey, dataLevel })
+        const resolved = resolveAiProposer(capturing, uiLocale, {
+          idempotencyKey: claim.modelCallKey,
+          dataLevel,
+          // 国家只取会话，不取请求输入
+          initiatorCountry: normalizeInitiatorCountry(session.country),
+        })
         proposal = await resolved.proposer.propose({ page: parsed.page, instruction: instruction.instruction, locale })
       } catch (e) {
         const code: ErrorCode = toAppError(e).code

@@ -43,10 +43,22 @@ function parseOutput(output: unknown): AiProposal {
   return { ops, summary }
 }
 
+/** 发起者国家（GW-2G 第二批）：去首尾空白、转大写后恰为两个 ASCII 字母才采用，否则 null；不查国家名单 */
+export function normalizeInitiatorCountry(v: unknown): string | null {
+  if (typeof v !== 'string') return null
+  // 先在原文上校验 ASCII 字母再转大写：ß、ı、ſ 等转大写后会变成 ASCII，不能放行
+  const c = v.trim()
+  return /^[A-Za-z]{2}$/.test(c) ? c.toUpperCase() : null
+}
+
 /** 经网关产生提议：指令与页面作为数据变量分开传，不拼进提示词文字；每次调用一个新幂等键 */
-export function createGatewayProposer(gateway: ModelGateway, opts: { newIdempotencyKey?: () => string; dataLevel?: 'INTERNAL' | 'PERSONAL' } = {}): AiEditProposer {
+export function createGatewayProposer(
+  gateway: ModelGateway,
+  opts: { newIdempotencyKey?: () => string; dataLevel?: 'INTERNAL' | 'PERSONAL'; initiatorCountry?: string | null } = {},
+): AiEditProposer {
   const newKey = opts.newIdempotencyKey ?? (() => randomUUID())
   const dataLevel = opts.dataLevel ?? 'INTERNAL'
+  const country = normalizeInitiatorCountry(opts.initiatorCountry)
   return {
     async propose({ page, instruction, locale }) {
       const res = await gateway.invoke({
@@ -55,7 +67,7 @@ export function createGatewayProposer(gateway: ModelGateway, opts: { newIdempote
         modality: 'TEXT',
         variables: { locale, instruction, page: JSON.stringify(page) },
         outputSchema: AI_PROPOSAL_OUTPUT_SCHEMA,
-        initiator: { kind: 'MEMBER', country: null },
+        initiator: { kind: 'MEMBER', country },
         idempotencyKey: newKey(),
         maxOutputTokens: 4000,
       })
@@ -73,10 +85,16 @@ export type ResolvedAiProposer = { mode: 'model'; proposer: AiEditProposer } | {
 export function resolveAiProposer(
   gateway: ModelGateway | null,
   uiLocale?: EnabledAdminLocale,
-  model?: { idempotencyKey: string; dataLevel: 'INTERNAL' | 'PERSONAL' },
+  model?: { idempotencyKey: string; dataLevel: 'INTERNAL' | 'PERSONAL'; initiatorCountry?: string | null },
 ): ResolvedAiProposer {
   if (gateway) {
-    return { mode: 'model', proposer: createGatewayProposer(gateway, model ? { newIdempotencyKey: () => model.idempotencyKey, dataLevel: model.dataLevel } : {}) }
+    return {
+      mode: 'model',
+      proposer: createGatewayProposer(
+        gateway,
+        model ? { newIdempotencyKey: () => model.idempotencyKey, dataLevel: model.dataLevel, initiatorCountry: model.initiatorCountry ?? null } : {},
+      ),
+    }
   }
   return { mode: 'sandbox', proposer: createSandboxProposer(), notice: MESSAGES[uiLocale ?? 'zh-CN'].editor.aiSandboxNotice }
 }

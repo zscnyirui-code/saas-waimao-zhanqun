@@ -1,11 +1,12 @@
 // 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
-import { AppError, scanFactRefs, type SiteLocale } from '@platform/core'
+import { AppError, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { MESSAGES, type EnabledAdminLocale } from '@platform/i18n'
+import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 
-export type PageSession = { tenantId: string; userId: string }
+/** country：建立会话时的国家（两位码，GW-2G 第二批），可缺省 */
+export type PageSession = { tenantId: string; userId: string; country?: string | null }
 
 export type LoadHomeResult =
   | { status: 'no_site' }
@@ -21,11 +22,15 @@ export type LoadHomeResult =
       factValues: Record<string, string>
     }
 
-export type SaveDraftInput = { pageId: string; locale: SiteLocale; baseVersion: number; data: unknown; requiredBlockIds: readonly string[]; uiLocale?: EnabledAdminLocale }
-export type SaveDraftResult =
-  | { ok: true; draftVersion: number }
-  | { ok: false; conflict: true; currentVersion: number }
-  | { ok: false; issues: string[] }
+export type SaveDraftInput = {
+  pageId: string
+  locale: SiteLocale
+  baseVersion: number
+  data: unknown
+  requiredBlockIds: readonly string[]
+  uiLocale?: EnabledAdminLocale
+}
+export type SaveDraftResult = { ok: true; draftVersion: number } | { ok: false; conflict: true; currentVersion: number } | { ok: false; issues: string[] }
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 
@@ -37,7 +42,10 @@ export function bindingsOf(page: PageData | null): FactBinding[] {
   const out: FactBinding[] = []
   const seen = new Set<string>()
   for (const ref of scanFactRefs(page).refs) {
-    const segs = ref.pointer.split('/').slice(1).map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
+    const segs = ref.pointer
+      .split('/')
+      .slice(1)
+      .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
     let node: unknown = page
     let blockId: string | null = null
     let propKey: string | null = null
@@ -104,10 +112,13 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
 }
 
 async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
-  await tx.query(
-    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5)`,
-    [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
-  )
+  await tx.query(`INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5)`, [
+    session.tenantId,
+    pageId,
+    version,
+    JSON.stringify(doc),
+    session.userId,
+  ])
 }
 
 export async function createHomeDraft(
@@ -191,7 +202,8 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         `SELECT s.locales FROM page p JOIN site s ON s.id = p.site_id AND s.tenant_id = p.tenant_id WHERE p.id = $1 AND p.tenant_id = $2`,
         [input.pageId, session.tenantId],
       )
-      if (!(site.rows[0]?.locales ?? []).includes(input.locale)) return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
+      if (!(site.rows[0]?.locales ?? []).includes(input.locale))
+        return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
       const parsed = fromPuckData(input.data, coreRegistry)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
