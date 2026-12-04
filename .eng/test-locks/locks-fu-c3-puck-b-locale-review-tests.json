@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-04T07:09:08.306Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fu-c3-puck-b-locale-review.test.ts",
+      "sha256": "e2c4d9d04a67199bcc7f7dc75234334cf8c5c2fa394cca9f979b5a308a3083f0"
+    }
+  ]
+}

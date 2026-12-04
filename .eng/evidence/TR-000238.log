@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
+
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  07:42:46
+   Duration  359ms (transform 60%, import 33%, tests 6%, worker 2%)
+

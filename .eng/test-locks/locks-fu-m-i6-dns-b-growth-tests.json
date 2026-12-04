@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-04T06:49:19.783Z",
+  "files": [
+    {
+      "path": "packages/growth-ops/tests/fu-m-i6-dns-b-growth.test.ts",
+      "sha256": "d14d94ef33a08f7ecdd4281d55326a8881daf67032aa1bf33c2f82969b42272d"
+    },
+    {
+      "path": "packages/crm-inquiries/tests/fu-m-i6-dns-b-growth.test.ts",
+      "sha256": "9fe805a8fdbc6464769dbdcbfe8bc9362f9494b927c3ed29883d5e92b039e131"
+    }
+  ]
+}

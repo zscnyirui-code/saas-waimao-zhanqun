@@ -22,23 +22,35 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [undoData, setUndoData] = useState<Data | null>(null)
   const [note, setNote] = useState<Note>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+  // 请求级幂等键（FU-C3-PUCK-D-GW 1D）：同一条指令的重复提交用同一个键，服务端只生效一次；
+  // 指令改了、或上一次请求已有结果（成功或失败）时清空。busy 是异步状态，挡不住同一帧内的两次提交，所以另用 ref 同步防重入。
+  const requestKeyRef = useRef<string | null>(null)
+  const inFlightRef = useRef(false)
   const focusInput = (): void => {
     requestAnimationFrame(() => inputRef.current?.focus())
   }
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault()
-    if (busy || instruction.trim() === '') return
+    if (inFlightRef.current || busy || instruction.trim() === '') return
+    // 先取请求键再置在途标记：非安全上下文里 randomUUID 会抛错，不能让面板卡在“在途”
+    requestKeyRef.current ??= crypto.randomUUID()
+    const requestKey = requestKeyRef.current
+    inFlightRef.current = true
     setBusy(true)
     setNote(null)
     setFailure(null)
     setResult(null)
-    const r = await aiProposeAction(data, instruction, locale).catch((err: unknown) => {
+    const r = await aiProposeAction(data, instruction, locale, requestKey).catch((err: unknown) => {
       setFailure(String(err))
       return null
     })
+    inFlightRef.current = false
     setBusy(false)
-    if (r) setResult(r)
+    if (r) {
+      requestKeyRef.current = null
+      setResult(r)
+    }
   }
 
   const proposal = result?.ok ? result : null
@@ -47,9 +59,11 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     <section aria-labelledby="ai-edit-title" className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-3">
       <h2 id="ai-edit-title" className="flex items-center gap-2 text-sm font-semibold">
         {t('aiTitle')}
-        <span className="rounded-[var(--radius-control)] border border-line px-2 py-0.5 text-xs font-medium text-ink-muted">{t('aiSandboxTag')}</span>
+        {proposal?.sandbox ? (
+          <span className="rounded-[var(--radius-control)] border border-line px-2 py-0.5 text-xs font-medium text-ink-muted">{t('aiSandboxTag')}</span>
+        ) : null}
       </h2>
-      <p className="mt-1 text-sm text-ink-muted">{t('aiSandboxNote')}</p>
+      {proposal?.sandbox ? <p className="mt-1 text-sm text-ink-muted">{t('aiSandboxNote')}</p> : null}
       <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => void submit(e)}>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
           <label htmlFor="ai-instruction" className="text-sm font-medium">
@@ -64,7 +78,10 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
             className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm"
             placeholder={t('aiPlaceholder')}
             value={instruction}
-            onChange={(e) => setInstruction(e.target.value)}
+            onChange={(e) => {
+              setInstruction(e.target.value)
+              requestKeyRef.current = null
+            }}
           />
         </div>
         <button type="submit" className={BTN_PRIMARY} disabled={busy || instruction.trim() === ''}>

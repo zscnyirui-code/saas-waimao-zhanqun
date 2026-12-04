@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+
+
+ Test Files  18 passed (18)
+      Tests  593 passed (593)
+   Start at  06:54:48
+   Duration  5.13s (tests 78%, import 20%, transform 1%, worker 1%)
+
+    Isolate  18 workers spawned · ~126ms startup each (spawn + environment, per file)
+             at least ~631ms faster with isolate: false — reuses workers across files instead of one per file
+

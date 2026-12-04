@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：模型服务客户端与提示词传输（FU-C3-PUCK-D-GW-2A）</h3>
+      <p><strong>为什么：</strong>模型网关已按租户装配，但没有真实的传输层可接自托管 LiteLLM。</p>
+      <p><strong>做了什么：</strong>按 <a href="docs/engineering/FU-C3-PUCK-D-GW-2A-SPEC.md">FU-C3-PUCK-D-GW-2A-SPEC.md</a> 新增 OpenAI 兼容聊天补全客户端（只许 https、只调一次、超时、错误不带密钥与上游原文、没有用量不交付）和按提示词模板渲染的传输（模板不替换变量，商户数据只作为 JSON 放在 user 消息）。安全预审发现缓存命中的 token 会被重复计费，已加口径换算入口 <code>createLiteLlmTransport</code>；另补了不跟随重定向、与超时竞速、响应正文 4 MiB 上限、非 2xx 释放正文。</p>
+      <p><strong>证据：</strong>TR-000245..248（adapters 590+、ai-gateway 280+、admin 全部、类型检查；锁定测试 4 个文件由非实现方编写）。只用假 fetch，未接真实 LiteLLM；按租户虚拟密钥选客户端转 2C。已登记 <code>XR-FU-C3-PUCK-D-GW-2A</code>。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：商户后台按租户从数据库装配模型网关（FU-C3-PUCK-D-GW 第一批）</h3>
+      <p><strong>为什么：</strong>编辑器的 AI 修改只能走沙盒规则；要接真实模型，网关必须按会话租户读端点、资格、同意书、上限和钱包，计量扣费落到该租户，并防双击重复扣费。</p>
+      <p><strong>做了什么：</strong>按 <a href="docs/engineering/FU-C3-PUCK-D-GW-SPEC.md">FU-C3-PUCK-D-GW-SPEC.md</a>：网关包加按快照装配运行时与延迟扣费的钱包闸门；仓储层只经租户事务读快照，调用记录与扣费同事务落账；后台加请求级幂等（工作流运行登记）、按错误码给中英文文案、按个人信息判数据级别，测试与线上档位不再退回沙盒。安全预审发现多行文字里的电话、姓名漏判漏脱敏、零用量调用被免费交付，已修并补锁定回归测试。</p>
+      <p><strong>证据：</strong>TR-000239..244（admin 900+ 条、ai-gateway、db-repositories、i18n、类型检查、迁移审计仍为 72 份）。传输用的是假传输，<strong>不是真实模型集成</strong>，<code>getModelGateway</code> 仍返回空；接通需所有者配置凭据（B-019），加迁移需裁定改迁移计数锁（B-020）。后续 2A、2C、2E、2F、2G 与 <code>XR-FU-C3-PUCK-D-GW</code> 已登记。只在 PGlite 上测试，未在真库与并发下验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：编辑器 AI 修改经模型网关接口、整站样式入库（C3-PUCK-D 第一批）</h3>
+      <p><strong>为什么：</strong>AI 一句话修改只有沙盒规则；整站样式覆盖项只活在会话里，刷新就没了；编辑器的写操作不看成员角色。</p>
+      <p><strong>做了什么：</strong>按 <a href="docs/engineering/C3-PUCK-D-SPEC.md">C3-PUCK-D-SPEC.md</a> 新增网关提议器：指令和页面作为数据变量分开交给模型网关，模型输出只当不可信数据做形状校验和清理，再经原有审查器；网关没装配时退回沙盒并明确提示。整站样式覆盖项写进站点设置（加锁读、微秒精度的乐观并发、对比度与设置结构校验），预览与样式面板读库里的主题。安全预审后：保存草稿、建首页、保存样式、AI 提议都按 <code>page.edit</code> 判角色；网关入口必须带会话；模型文字清理扩到双向与零宽字符，审查报错不回显模型原文。</p>
+      <p><strong>证据：</strong>TR-000235..238（新增锁定测试 3 个文件、admin 全部 679 条、类型检查、i18n）。网关只用注入的假网关验证，<strong>不是真实模型集成</strong>；真实网关装配转 <code>FU-C3-PUCK-D-GW</code>（需所有者配置模型凭据），前端接线转 <code>FU-C3-PUCK-D-UI</code>。已登记 <code>XR-C3-PUCK-D</code>。只在 PGlite 上测试，未在真库验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：编辑器保存新语言时核对站点语言与询盘入口（FU-C3-PUCK-B-LOCALE）</h3>
+      <p><strong>为什么：</strong>C3-PUCK-B 的必需区块只约束已有语言；新语言首次保存可以不带询盘入口，也不核对站点是否启用这门语言；首页重复创建抛原始数据库错误。</p>
+      <p><strong>做了什么：</strong>保存草稿先核对页面所属站点的 <code>site.locales</code>；新语言首次保存至少要有一个可见询盘入口（按区块类型判断，插槽内算，隐藏区块整棵子树不算）；已有可见入口的语言不能存成没有。建首页核对站点语言，首页已存在转成 <code>conflict</code>，文案走中英文消息。安全预审发现隐藏父区块与插槽入口二次删除两处中危绕过，已修并补锁定回归测试。</p>
+      <p><strong>证据：</strong>TR-000231..234（新增锁定测试 51 条，admin 全部 440+ 条、类型检查、i18n）。已登记 <code>XR-FU-C3-PUCK-B-LOCALE</code>。只在 PGlite 上测试，未在真库验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：出站请求拒绝网段扩到 growth-ops，Webhook 发送出错与超时留审计（FU-M-I6-DNS-B-GROWTH）</h3>
+      <p><strong>为什么：</strong>FIX-M-I6-DNS-B 安全审查指出：运营方拒绝网段只接到了 CRM Webhook，growth-ops 的抓取路径没有；发送器出错会中断同租户其余投递且不留记录；审计写入挂起会拖住投递。</p>
+      <p><strong>做了什么：</strong>growth-ops 的安全服务创建时可传 <code>deniedCidrs</code>（创建时校验，非法即拒，不回显原文），网址静态检查与解析复核都使用。CRM 投递：发送器出错（含同步抛错、返回值不合规）记 <code>crm.webhook.delivery_failed</code> 并继续投递其余 Webhook，发送超时同样留审计，审计写入受整体 deadline 约束，审计里的主机名统一去掉方括号，错误信息不进审计。</p>
+      <p><strong>证据：</strong>TR-000228..230（crm-inquiries 194、growth-ops 593、类型检查）。锁定测试 64 条由非实现方编写；安全预审无高、中级。余项 <code>FU-M-I6-DNS-B-GROWTH-B</code>（IPv6 写法登记 IPv4 段、生产接线），已登记 <code>XR-FU-M-I6-DNS-B-GROWTH</code>。进程内测试，未在真实网络验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：买家站补区块第一批（C1-BLK2）与 Webhook DNS 复核余项（FIX-M-I6-DNS-B）</h3>
+      <p><strong>为什么：</strong>设计稿里有社媒、订阅、公告条、价格、案例、功能页等区块，代码还没有；M-I6 安全审查留下 Webhook 解析超时、数量上限、自定义 NAT64 前缀等低级余项。</p>
+      <p><strong>做了什么：</strong>按 <a href="docs/engineering/C1-BLK2-SPEC.md">C1-BLK2-SPEC.md</a> 新增 9 个区块（营销订阅单独、默认不勾选的同意；价格与案例数字只能引用事实；社媒只出 https 链接、不加载第三方脚本），产品网格读变体，Hero 三个变体有实际样式，写入 Site Motion 动效变量；预审 7 条问题已修并在 Chromium 实测，视觉基线随之更新。CRM Webhook：解析器超时与失败不缓存、一次投递整体 deadline、每租户上限 20、运营方拒绝网段（IPv4 段同时拦 ::ffff、NAT64、6to4 嵌入写法）、配置项校验、发送器契约注释。一条锁定用例的 /52 断言本身算错，经所有者批准由测试作者修正并重新锁定。</p>
+      <p><strong>证据：</strong>FIX-M-I6-DNS-B：TR-000222..224；C1-BLK2：TR-000225..227。PR #47 因 GitHub Actions 账单问题未能跑 CI，未合并。已登记 <code>XR-FIX-M-I6-DNS-B</code>、<code>XR-C1-BLK2</code>、<code>C1-BLK3</code>、<code>FU-C1-BLK2-A</code>、<code>FU-M-I6-DNS-B-GROWTH</code>。进程内测试，未在真库或真实网络验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-C 编辑器整站样式、AI 一句话修改（沙盒）与中文界面</h3>
       <p><strong>为什么：</strong>决策 6 的“拖拽加 AI 改站”；商户能一处改全站颜色字体，也能用一句话改页面且改不坏事实。</p>
       <p><strong>做了什么：</strong>整站样式面板：品牌色等四色与标题、正文字体，带对比度提示，预览实时反映，覆盖项只在本次会话。AI 一句话修改：本机用确定性沙盒提议器，不是真实模型；所有提案都在服务端审查，限定可改路径，禁止整块替换和复制，逐条检查规模，必需区块、事实绑定和带事实的区块都不能动，并列出将删除的区块；支持应用、撤销、放弃。Puck 界面用中文字典。</p>

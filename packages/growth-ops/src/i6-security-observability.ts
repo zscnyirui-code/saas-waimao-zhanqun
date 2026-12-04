@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { request as httpsRequest } from 'node:https'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { constants as zlibConstants, inflateSync } from 'node:zlib'
+import { inflateSync, constants as zlibConstants } from 'node:zlib'
 import { AppError, assertResolvedIpsPublic, assertStaticallyPublicUrl, inspectUploadContent } from '@platform/core'
 import type { Db, PlatformCtx } from '@platform/db'
 
@@ -163,7 +163,6 @@ export interface SecurityAndObservabilityService {
     problems: readonly string[]
   }
 }
-
 
 /** 读文本文件，不存在或读不了返回 null */
 function readTextOrNull(path: string): string | null {
@@ -712,7 +711,8 @@ export function createEnvelopeCryptoVault(initialMasterKeys: Readonly<Record<str
   }
 }
 
-const nodeInflate = (data: Uint8Array, maxOutputBytes: number): Uint8Array => inflateSync(data, { maxOutputLength: maxOutputBytes, finishFlush: zlibConstants.Z_SYNC_FLUSH })
+const nodeInflate = (data: Uint8Array, maxOutputBytes: number): Uint8Array =>
+  inflateSync(data, { maxOutputLength: maxOutputBytes, finishFlush: zlibConstants.Z_SYNC_FLUSH })
 
 /** 创建 M-I6 可观测性、真库演练账本与安全防护基线服务 */
 /** emitStructuredLog 的上下文白名单：键名区分大小写，值须是枚举型短标记、有限数值或布尔值 */
@@ -778,7 +778,12 @@ function sanitizeLogValue(value: unknown, allowed: boolean, ancestors: Set<objec
   }
 }
 
-export function createSecurityAndObservabilityService(opts: { db: Db }): SecurityAndObservabilityService {
+export function createSecurityAndObservabilityService(opts: { db: Db; deniedCidrs?: readonly string[] }): SecurityAndObservabilityService {
+  // 运营方配置的额外拒绝网段（如自定义 NAT64 前缀）：创建时就校验，配置不合法直接抛 invalid_input（fail-closed，不回显原文）
+  // 创建时复制并转成字符串，之后不受调用方修改原数组或元素影响；改配置需重建服务
+  const deniedCidrs = opts.deniedCidrs ? Array.from(opts.deniedCidrs, (c) => String(c)) : undefined
+  // 用主机名网址只触发网段配置校验，不做任何 IP 判定（避免配置恰好包含探测 IP 时误报）
+  if (deniedCidrs && deniedCidrs.length > 0) assertStaticallyPublicUrl('https://config-check.example/', { protocols: ['https:'], deniedCidrs })
   const { db } = opts
   const logs: StructuredLogEntry[] = []
   const rateWindows = new Map<string, number[]>()
@@ -1003,7 +1008,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
 
       let check: ReturnType<typeof assertStaticallyPublicUrl>
       try {
-        check = assertStaticallyPublicUrl(rawUrl, { protocols: ['https:'] })
+        check = assertStaticallyPublicUrl(rawUrl, { protocols: ['https:'], deniedCidrs })
       } catch (err) {
         return rejectSsrf(err)
       }
@@ -1026,7 +1031,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
       }
 
       try {
-        assertResolvedIpsPublic(host, ips)
+        assertResolvedIpsPublic(host, ips, { deniedCidrs })
       } catch (err) {
         return rejectSsrf(err)
       }

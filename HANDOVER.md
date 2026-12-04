@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000286（2026-12-03T11:14:25.255Z）C3-PUCK-C 通过（合并上游后重放）
+- 最近检查点：CP-000292（2026-12-04T09:00:58.464Z）FU-C3-PUCK-D-GW-2A 通过（TR-000245..248），登记 XR
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -84,6 +84,7 @@
 |---|---|---|---|---|---|
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
+| FU-M-I6-DNS-B-GROWTH-B | 拒绝网段余项：用 ::ffff:/NAT64/6to4 写法登记的网段规约成 IPv4 段或拒收；生产接线（运营配置注入 deniedCidrs 与 webhookDeniedCidrs）；审计写入失败计数；投递事件 ID 供接收方去重 | 进行中 | claude-3g7bmq-e |  |  |
 
 ### 中断或失败、等待接续的任务
 
@@ -109,6 +110,8 @@
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
 | B-018 | owner_approval | PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码 | 所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual |
+| B-019 | owner_approval | 商户后台接真实 AI 模型需要所有者配置凭据与运营数据（FU-C3-PUCK-D-GW 后续 2B/2C/2D） | 所有者在云主机配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 与 LiteLLM 侧供应商密钥；批准虚拟密钥加密格式 ADR；提供或批准运营种子数据 |
+| B-020 | owner_approval | 加新迁移需要改 migration-auditor 锁定的迁移计数（72/65） | 所有者裁定是否允许测试作者把迁移计数断言改为随迁移目录变化（或批准逐次更新），之后才能做 2E |
 
 ### 推荐的下一批任务
 
@@ -120,10 +123,10 @@
 | FIX-M-J3-B | P0 | 修复 XR-FIX-M-J3 发现：guards 新增注入规则误报严重（删单词级中文规则、收紧英文共现条件、补正常外贸语料误报锁定测试，处理策略对齐 H5-02）、模型评估默认规则桩不得计为通过（判未验证并标注）、注入门禁改用留出语料并设误报率上限（先由非实现方补锁定测试） | 高-1、中-1、中-2 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J3-cross-review.md |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-FIX-M-J5-F | P0 | 交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） |  |
-| C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
+| C1-BLK3 | P1 | C1-BLK2 后续：Hero 的 Stats/Form/Centered 变体（需测试作者改 C1-VAR 锁定断言）；第二轮 Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、手机样式；Header/Footer 等扩到设计稿样式数 |  |
+| C1-MOTION | P1 | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
 | FIX-ENG-18 | P1 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | 见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2 |
-| FIX-IMG-CVE | P1 | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） |  |
 
 ### 恢复指令
 

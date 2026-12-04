@@ -320,6 +320,10 @@
     "saveFailed": "Save failed: {message}",
     "pageLocked": "The page is being edited by someone else. Please try again later.",
     "homeExists": "The home page already exists. Please refresh.",
+    "aiSandboxNotice": "The AI model is not configured yet; the sandbox proposer is in use (fixed rules, not a real model).",
+    "themeNeedsSiteSettings": "Set up the site settings (header, footer, legal pages) before saving the site style.",
+    "localeNotEnabled": "Locale {locale} is not enabled for this site",
+    "inquiryEntryRequired": "A new language version needs at least one visible inquiry block (inquiry form or inquiry bar)",
     "factNotConfirmed": "Referenced fact {id} does not exist or is not confirmed",
     "themeTitle": "Site style",
     "themeOpen": "Site style",
@@ -368,6 +372,17 @@
     "aiApplied": "Applied. You can undo to go back.",
     "aiUndone": "Undone. The page is back to how it was before applying.",
     "aiRejected": "The proposal was blocked by review; the page is unchanged:",
-    "aiFailed": "Could not generate a proposal: {message}"
+    "aiFailed": "Could not generate a proposal: {message}",
+    "aiErrInsufficientBalance": "Your wallet balance is too low. Please top up before using AI edits.",
+    "aiErrBudgetExceeded": "Today's AI usage limit has been reached. Please try again tomorrow or contact us to adjust the limit.",
+    "aiErrConsentRequired": "This edit needs a signed China-processing consent that covers this kind of data. Please sign it in settings and try again.",
+    "aiErrEligibilityRequired": "The selected model requires an eligibility check first. Please choose another model or contact us.",
+    "aiErrDataLevelForbidden": "The page contains highly sensitive data that must not be sent to a model, so this edit cannot go to the AI.",
+    "aiErrModelNotReady": "No model is available for this kind of edit right now. Please try again later or contact us.",
+    "aiErrDuplicateRequest": "This edit was already submitted. Please wait for the result, or change the instruction and submit again.",
+    "aiErrRateLimited": "Too many requests. Please wait a moment and try again.",
+    "aiErrTryAgain": "The AI could not produce a proposal this time. Please try again later.",
+    "aiErrUnavailable": "The AI edit service is not available right now. Please try again later.",
+    "aiErrMissingRequestKey": "The submission is missing a valid request id. Please refresh the page and try again."
   }
 }

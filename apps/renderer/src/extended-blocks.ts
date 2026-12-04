@@ -7,7 +7,7 @@ import {
   createRegistry,
   defineBlock,
   type embedSchema,
-  type factOnly,
+  factOnly,
   ICONS,
   idSchema,
   imageSchema,
@@ -646,6 +646,188 @@ export const LegalDocument = defineBlock({
   },
 })
 
+// ---------------------------------------------------------------- C1-BLK2 第一批新增区块
+
+const httpsUrl = safeUrl.refine((u) => u.startsWith('https://'), 'only https links are allowed')
+const SOCIAL_NETWORKS = ['linkedin', 'facebook', 'instagram', 'x', 'youtube', 'tiktok', 'pinterest'] as const
+const socialNetwork = z.enum(SOCIAL_NETWORKS)
+
+export const Announcement = defineBlock({
+  type: 'Announcement',
+  version: 1,
+  group: 'navigation',
+  label: { 'zh-CN': '公告条', en: 'Announcement bar' },
+  props: z.strictObject({
+    text: plainText(140, 1),
+    link: linkSchema.optional(),
+    linkLabel: plainText(30).optional(),
+    tone: z.enum(['info', 'promo', 'notice']),
+  }),
+  defaults: { text: 'Free samples available this month', tone: 'info' },
+  variants: ['bar', 'centered', 'split'],
+})
+
+export const PageHeader = defineBlock({
+  type: 'PageHeader',
+  version: 1,
+  group: 'hero',
+  label: { 'zh-CN': '页面标题区', en: 'Page header' },
+  props: z.strictObject({
+    title: plainText(90, 1),
+    intro: plainText(240).optional(),
+    image: imageSchema.optional(),
+    showBreadcrumb: z.boolean(),
+  }),
+  defaults: { title: 'Page title', showBreadcrumb: true },
+  variants: ['simple', 'banded', 'image'],
+})
+
+export const SocialFollow = defineBlock({
+  type: 'SocialFollow',
+  version: 1,
+  group: 'conversion',
+  label: { 'zh-CN': '社媒关注条', en: 'Social follow' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    profiles: z
+      .array(z.strictObject({ network: socialNetwork, url: httpsUrl }))
+      .min(1)
+      .max(10),
+  }),
+  defaults: { profiles: [{ network: 'linkedin', url: 'https://www.linkedin.com/' }] },
+  variants: ['bar', 'icons', 'cards'],
+})
+
+export const SocialFeed = defineBlock({
+  type: 'SocialFeed',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '社媒内容卡片', en: 'Social feed' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    posts: z
+      .array(z.strictObject({ network: socialNetwork, url: httpsUrl, caption: plainText(200, 1), cover: imageSchema.optional() }))
+      .min(1)
+      .max(12),
+  }),
+  defaults: { posts: [{ network: 'instagram', url: 'https://www.instagram.com/', caption: 'Latest from our factory' }] },
+  variants: ['grid', 'carousel'],
+})
+
+export const ShareBar = defineBlock({
+  type: 'ShareBar',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '分享条', en: 'Share bar' },
+  props: z.strictObject({
+    label: plainText(40).optional(),
+    networks: z
+      .array(z.enum(['linkedin', 'facebook', 'x', 'whatsapp', 'email']))
+      .min(1)
+      .max(5)
+      .refine((a) => new Set(a).size === a.length, 'networks must not repeat'),
+  }),
+  defaults: { networks: ['linkedin', 'facebook', 'x'] },
+})
+
+export const Subscribe = defineBlock({
+  type: 'Subscribe',
+  version: 1,
+  group: 'conversion',
+  label: { 'zh-CN': '营销订阅', en: 'Subscribe' },
+  props: z.strictObject({
+    title: plainText(80, 1),
+    intro: plainText(240).optional(),
+    buttonLabel: plainText(30, 1),
+    consentText: plainText(400, 1),
+    successMessage: plainText(200, 1),
+  }),
+  defaults: {
+    title: 'Get product news',
+    buttonLabel: 'Subscribe',
+    consentText: 'I agree to receive marketing emails. I can unsubscribe at any time.',
+    successMessage: 'Thanks for subscribing.',
+  },
+  variants: ['band', 'card', 'inline'],
+})
+
+export const Pricing = defineBlock({
+  type: 'Pricing',
+  version: 1,
+  group: 'product',
+  label: { 'zh-CN': '价格与合作', en: 'Pricing' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    note: plainText(200).optional(),
+    plan: z.discriminatedUnion('kind', [
+      z.strictObject({
+        kind: z.literal('ladder'),
+        rows: z
+          .array(z.strictObject({ quantityLabel: plainText(40, 1), price: factOnly }))
+          .min(1)
+          .max(8),
+      }),
+      z.strictObject({
+        kind: z.literal('tiers'),
+        tiers: z
+          .array(
+            z.strictObject({
+              name: plainText(40, 1),
+              features: z.array(plainText(80, 1)).max(8),
+              price: factOnly.optional(),
+              action: button.optional(),
+            }),
+          )
+          .min(1)
+          .max(4),
+      }),
+      z.strictObject({ kind: z.literal('sample'), description: plainText(200, 1), price: factOnly, action: button }),
+    ]),
+  }),
+  defaults: { plan: { kind: 'tiers', tiers: [{ name: 'Standard', features: [] }] } },
+  variants: ['cards', 'table'],
+})
+
+export const CaseStudies = defineBlock({
+  type: 'CaseStudies',
+  version: 1,
+  group: 'trust',
+  label: { 'zh-CN': '客户案例', en: 'Case studies' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    items: z
+      .array(
+        z.strictObject({
+          title: plainText(90, 1),
+          customer: plainText(80).optional(),
+          summary: plainText(300, 1),
+          image: imageSchema.optional(),
+          results: z.array(z.strictObject({ label: plainText(40, 1), value: factOnly })).max(4),
+          link: linkSchema.optional(),
+        }),
+      )
+      .min(1)
+      .max(12),
+  }),
+  defaults: { items: [{ title: 'Case title', summary: 'Case summary', results: [] }] },
+  variants: ['cards', 'alternating', 'featured'],
+  requires: ['testimonial_evidence'],
+})
+
+export const UtilityMessage = defineBlock({
+  type: 'UtilityMessage',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '功能页提示', en: 'Utility message' },
+  props: z.strictObject({
+    kind: z.enum(['not-found', 'search-results', 'thank-you']),
+    title: plainText(90, 1),
+    text: plainText(300).optional(),
+    actions: z.array(button).max(3),
+  }),
+  defaults: { kind: 'not-found', title: 'Page not found', actions: [] },
+})
+
 // Unused exports check: keep icon/button/factOnly/embedSchema cleanly available if needed
 export type ExtendedBlockPrimitives = {
   icon: z.infer<typeof icon>
@@ -686,6 +868,15 @@ export const EXTENDED_BLOCKS: readonly BlockDefinition[] = [
   CookieNotice,
   AiDisclosureBadge,
   LegalDocument,
+  Announcement,
+  PageHeader,
+  SocialFollow,
+  SocialFeed,
+  ShareBar,
+  Subscribe,
+  Pricing,
+  CaseStudies,
+  UtilityMessage,
 ] as unknown as readonly BlockDefinition[]
 
 export const ALL_BLOCKS: readonly BlockDefinition[] = [...CORE_BLOCKS, ...EXTENDED_BLOCKS]

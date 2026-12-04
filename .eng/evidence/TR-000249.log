@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/ai-gateway
+
+
+ Test Files  10 passed (10)
+      Tests  301 passed (301)
+   Start at  09:13:30
+   Duration  1.12s (import 64%, tests 23%, transform 10%, worker 3%)
+
+    Isolate  10 workers spawned · ~117ms startup each (spawn + environment, per file)
+             at least ~273ms faster with isolate: false — reuses workers across files instead of one per file
+

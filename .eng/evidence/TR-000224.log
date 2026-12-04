@@ -1,0 +1,5 @@
+Scope: 2 of 37 workspace projects
+packages/core typecheck$ tsc -p tsconfig.json
+packages/core typecheck: Done
+packages/crm-inquiries typecheck$ tsc -p tsconfig.json
+packages/crm-inquiries typecheck: Done

@@ -1,0 +1,12 @@
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  22 passed (22)
+      Tests  679 passed (679)
+   Start at  07:42:33
+   Duration  11.01s (tests 91%, import 8%, transform 1%)
+
+    Isolate  22 workers spawned · ~111ms startup each (spawn + environment, per file)
+             at least ~700ms faster with isolate: false — reuses workers across files instead of one per file
+

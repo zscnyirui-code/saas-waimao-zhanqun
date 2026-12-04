@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { readSession, SESSION_COOKIE } from './auth'
 
-export type AdminSession = { tenantId: string; userId: string }
+export type AdminSession = { tenantId: string; userId: string; country?: string | null }
 
 export async function currentSession(): Promise<AdminSession | null> {
   const store = await cookies()

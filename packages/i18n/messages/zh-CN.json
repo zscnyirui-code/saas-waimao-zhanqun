@@ -320,6 +320,10 @@
     "saveFailed": "保存失败：{message}",
     "pageLocked": "页面正被别人编辑，请稍后再试",
     "homeExists": "首页已存在，请刷新",
+    "aiSandboxNotice": "AI 模型还没有配置，当前用的是沙盒提议器（固定规则，不是真实模型）。",
+    "themeNeedsSiteSettings": "设置站点资料（页头、页脚、法律页面）之后才能保存整站样式。",
+    "localeNotEnabled": "站点没有启用语言 {locale}",
+    "inquiryEntryRequired": "新语言版本至少要有一个显示中的询盘入口（询盘表单或询盘条）",
     "factNotConfirmed": "引用的事实 {id} 不存在或尚未确认",
     "themeTitle": "整站样式",
     "themeOpen": "整站样式",
@@ -368,6 +372,17 @@
     "aiApplied": "已应用，可撤销回到应用前。",
     "aiUndone": "已撤销，页面回到应用前。",
     "aiRejected": "提议被审查拦下，页面没有改动：",
-    "aiFailed": "生成提议失败：{message}"
+    "aiFailed": "生成提议失败：{message}",
+    "aiErrInsufficientBalance": "钱包余额不足，请先充值后再使用 AI 修改。",
+    "aiErrBudgetExceeded": "今天的 AI 用量已达到上限，请明天再试，或联系我们调整上限。",
+    "aiErrConsentRequired": "这次修改需要先签署境内处理同意书（并覆盖当前数据类型），请到设置里签署后再试。",
+    "aiErrEligibilityRequired": "当前所选模型需要先通过资格核验，请换用其他模型或联系我们核验资格。",
+    "aiErrDataLevelForbidden": "页面里含有不允许交给模型处理的高敏数据，这次修改无法交给 AI。",
+    "aiErrModelNotReady": "这类修改暂时没有可用的模型，请稍后再试或联系我们。",
+    "aiErrDuplicateRequest": "这条修改已经提交过了，请稍候查看结果，或改一下指令再提交。",
+    "aiErrRateLimited": "请求太频繁，请稍等片刻再试。",
+    "aiErrTryAgain": "AI 暂时没能生成提议，请稍后再试。",
+    "aiErrUnavailable": "AI 修改服务当前不可用，请稍后再试。",
+    "aiErrMissingRequestKey": "提交缺少有效的请求编号，请刷新页面后重试。"
   }
 }

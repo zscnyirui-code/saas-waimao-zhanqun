@@ -2,9 +2,9 @@
 
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
-import { AppError, assertCan, assertResolvedIpsPublic, assertStaticallyPublicUrl, SYSTEM_ACTOR, type TenantContext } from '@platform/core'
-import type { CustomerTierTag, EnrichedCompanyAccountView, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
+import { AppError, assertCan, assertResolvedIpsPublic, assertStaticallyPublicUrl, normalizeHostname, SYSTEM_ACTOR, type TenantContext } from '@platform/core'
 import { createDefaultWebhookHostResolver } from './default-webhook-host-resolver.ts'
+import type { CustomerTierTag, EnrichedCompanyAccountView, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
 import { extractEmailDomain, inferCompanyDomain } from './spam-and-intake.ts'
 import { actorFromContext, type CrmInquiriesStore, cloneInquiry, type MutableContact, type MutableInquiry, requireNonEmptyString } from './store.ts'
 import type { CrmInquiriesService, InquiryRecord } from './types.ts'
@@ -301,20 +301,57 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
 
   let defaultResolver: ((hostname: string) => Promise<readonly string[]>) | undefined
 
+  const DEADLINE = Symbol('deadline_exceeded')
+
+  /** 让 promise 与整体 deadline 赛跑；deadline 先到返回 DEADLINE。输掉的 promise 之后的拒绝被吞掉，不留未处理拒绝。 */
+  function raceDeadline<T>(p: Promise<T>, signal: AbortSignal): Promise<T | typeof DEADLINE> {
+    if (signal.aborted) {
+      p.catch(() => undefined)
+      return Promise.resolve(DEADLINE)
+    }
+    return new Promise<T | typeof DEADLINE>((resolve, reject) => {
+      const onAbort = (): void => resolve(DEADLINE)
+      signal.addEventListener('abort', onAbort, { once: true })
+      p.then(
+        (v) => {
+          signal.removeEventListener('abort', onAbort)
+          resolve(v)
+        },
+        (err: unknown) => {
+          signal.removeEventListener('abort', onAbort)
+          if (signal.aborted) resolve(DEADLINE)
+          else reject(err)
+        },
+      )
+    })
+  }
+
   type DeliveryTarget =
     | { readonly ok: true; readonly href: string; readonly pinnedIps: readonly string[] }
     | { readonly ok: false; readonly host: string; readonly reason: string }
 
-  /** 复核端点并返回本次投递固定的公网 IP；不可投递时给出主机名与原因（供审计）。每次投递每个主机名端点只解析一次。 */
-  async function resolveDeliveryTarget(endpointUrl: string): Promise<DeliveryTarget> {
-    let host = ''
-    try {
-      host = new URL(endpointUrl).hostname
-    } catch {
-      host = ''
+  /** 配置项须为正整数（且不超过 max），否则 fail-closed 报 invalid_input，不静默退化 */
+  function positiveIntOption(value: number | undefined, fallback: number, name: string, max = Number.MAX_SAFE_INTEGER): number {
+    if (value === undefined) return fallback
+    if (!Number.isInteger(value) || value < 1 || value > max) {
+      throw new AppError('invalid_input', `配置项 ${name} 须为 1 到 ${max} 之间的整数`)
     }
+    return value
+  }
+
+  function hostOf(endpointUrl: string): string {
     try {
-      const checked = assertStaticallyPublicUrl(endpointUrl, { protocols: WEBHOOK_PROTOCOLS })
+      return normalizeHostname(new URL(endpointUrl).hostname)
+    } catch {
+      return ''
+    }
+  }
+
+  /** 复核端点并返回本次投递固定的公网 IP；不可投递时给出主机名与原因（供审计）。每次投递每个主机名端点只解析一次。 */
+  async function resolveDeliveryTarget(endpointUrl: string, signal: AbortSignal): Promise<DeliveryTarget> {
+    let host = hostOf(endpointUrl)
+    try {
+      const checked = assertStaticallyPublicUrl(endpointUrl, { protocols: WEBHOOK_PROTOCOLS, deniedCidrs: deps.webhookDeniedCidrs })
       host = checked.host
       const href = new URL(endpointUrl).href
       if (checked.literalIp) {
@@ -323,8 +360,12 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       // 未注入解析器时用默认解析器（独立 Resolver，8.8.8.8）；解析失败或为空一律拒绝，永远不把空 pinnedIps 交给发送器
       defaultResolver ??= createDefaultWebhookHostResolver()
       const resolveHost = deps.resolveWebhookHostIps ?? defaultResolver
-      const ips = [...(await resolveHost(checked.host))]
-      assertResolvedIpsPublic(checked.host, ips)
+      const resolved = await raceDeadline(resolveHost(checked.host), signal)
+      if (resolved === DEADLINE) {
+        return { ok: false, host, reason: 'deadline_exceeded' }
+      }
+      const ips = [...resolved]
+      assertResolvedIpsPublic(checked.host, ips, { deniedCidrs: deps.webhookDeniedCidrs })
       return { ok: true, href, pinnedIps: ips }
     } catch (err) {
       const reason = err instanceof AppError ? err.code : 'resolve_failed'
@@ -338,11 +379,15 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     const hmacMaterial = requireNonEmptyString(input.secret, 'secret')
 
     // I6-06：注册时同步做静态 SSRF 检查（协议、保留主机名、IP 字面量）；投递时再复核，必要时解析复核
-    assertStaticallyPublicUrl(endpointUrl, { protocols: WEBHOOK_PROTOCOLS })
+    assertStaticallyPublicUrl(endpointUrl, { protocols: WEBHOOK_PROTOCOLS, deniedCidrs: deps.webhookDeniedCidrs })
     const key = endpointKey(endpointUrl)
     const existing = webhooksByTenant.get(ctx.tenantId) ?? []
     if (existing.some((h) => h.endpointUrl === endpointUrl || (key !== null && endpointKey(h.endpointUrl) === key))) {
       throw new AppError('conflict', '该 Webhook 地址已注册，请先移除旧注册')
+    }
+    const maxHooks = positiveIntOption(deps.maxOutboundWebhooksPerTenant, 20, 'maxOutboundWebhooksPerTenant')
+    if (existing.length >= maxHooks) {
+      throw new AppError('rate_limited', `每个租户最多登记 ${maxHooks} 个出站 Webhook`)
     }
     existing.push({ endpointUrl, hmacMaterial })
     webhooksByTenant.set(ctx.tenantId, existing)
@@ -352,49 +397,103 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
     tenantId: string,
     eventType: 'inquiry.created' | 'inquiry.status_changed',
     payload: Readonly<Record<string, unknown>>,
-  ): Promise<{ readonly delivered: number }> {
+  ): Promise<{ readonly delivered: number; readonly auditWriteFailures: number }> {
     const tid = requireNonEmptyString(tenantId, 'tenantId')
     const hooks = webhooksByTenant.get(tid) ?? []
     if (hooks.length === 0 || !deps.outboundWebhookSender) {
-      return { delivered: 0 }
+      return { delivered: 0, auditWriteFailures: 0 }
     }
 
+    // 每次 dispatch 一个事件 ID，进请求体（受签名保护）并交给发送器，供接收方去重
+    const eventId = randomUUID()
     const bodyJson = JSON.stringify({
+      eventId,
       eventType,
       tenantId: tid,
       occurredAtIso: getNow().toISOString(),
       payload,
     })
 
+    // 整体 deadline（含解析与发送）：到期 abort，未完成的不计投递，未开始的不再解析
+    const deadline = new AbortController()
+    const deadlineTimer = setTimeout(
+      () => deadline.abort(),
+      positiveIntOption(deps.webhookDispatchDeadlineMs, 15_000, 'webhookDispatchDeadlineMs', 2_147_483_647),
+    )
     let delivered = 0
-    for (const hook of hooks) {
-      const target = await resolveDeliveryTarget(hook.endpointUrl)
-      if (!target.ok) {
-        // 投递被拦留审计：只记主机名与原因，不记完整地址（查询串可能带令牌）和密钥
-        try {
-          await deps.audit.record({
-            tenantId: tid,
-            actor: SYSTEM_ACTOR,
-            action: 'crm.webhook.delivery_blocked',
-            targetType: 'crm_webhook',
-            targetId: null,
-            ip: null,
-            metadata: { host: target.host, reason: target.reason, eventType },
-          })
-        } catch {
-          // 审计写入失败不阻断同租户其余 Webhook 的投递；被拦的这一条照样不投递
-        }
-        continue
-      }
-      const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
-      const signatureHeader = `sha256=${digestHex}`
-      const res = await deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader, target)
-      if (res.status >= 200 && res.status < 300) {
-        delivered += 1
+    let auditWriteFailures = 0
+    /** 写投递审计：受整体 deadline 约束，审计挂起不拖住 dispatch；写入失败不阻断其余 Webhook */
+    const recordDeliveryAudit = async (action: string, host: string, reason: string): Promise<void> => {
+      try {
+        const r = await raceDeadline(
+          Promise.resolve().then(() =>
+            deps.audit.record({
+              tenantId: tid,
+              actor: SYSTEM_ACTOR,
+              action,
+              targetType: 'crm_webhook',
+              targetId: null,
+              ip: null,
+              metadata: { host, reason, eventType },
+            }),
+          ),
+          deadline.signal,
+        )
+        if (r === DEADLINE) auditWriteFailures += 1 // deadline 前没写完
+      } catch {
+        // 审计写入失败不阻断同租户其余 Webhook 的投递，只计数
+        auditWriteFailures += 1
       }
     }
+    try {
+      for (const hook of hooks) {
+        const target: DeliveryTarget = deadline.signal.aborted
+          ? { ok: false, host: hostOf(hook.endpointUrl), reason: 'deadline_exceeded' }
+          : await resolveDeliveryTarget(hook.endpointUrl, deadline.signal)
+        if (!target.ok) {
+          // 投递被拦留审计：只记主机名与原因，不记完整地址（查询串可能带令牌）和密钥
+          await recordDeliveryAudit('crm.webhook.delivery_blocked', target.host, target.reason)
+          continue
+        }
+        const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
+        const signatureHeader = `sha256=${digestHex}`
+        const sender = deps.outboundWebhookSender
+        let res: { readonly status: number } | typeof DEADLINE
+        try {
+          // 同步抛错也收口成被拒的 promise
+          res = await raceDeadline(
+            Promise.resolve().then(() => sender(hook.endpointUrl, bodyJson, signatureHeader, target, { signal: deadline.signal, eventId })),
+            deadline.signal,
+          )
+        } catch {
+          // 发送器出错不阻断同租户其余 Webhook；错误信息可能含完整地址，不写进审计
+          await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'sender_error')
+          continue
+        }
+        if (res === DEADLINE) {
+          await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'deadline_exceeded')
+          continue
+        }
+        // 发送器违反契约（返回 null、status 读取抛错）按发送出错处理，不中断其余 Webhook、不冒泡含 URL 的错误
+        let status: number
+        try {
+          status = Number((res as { readonly status?: unknown } | null)?.status)
+        } catch {
+          status = Number.NaN
+        }
+        if (!Number.isInteger(status)) {
+          await recordDeliveryAudit('crm.webhook.delivery_failed', hostOf(hook.endpointUrl), 'sender_error')
+          continue
+        }
+        if (status >= 200 && status < 300) {
+          delivered += 1
+        }
+      }
+    } finally {
+      clearTimeout(deadlineTimer)
+    }
 
-    return { delivered }
+    return { delivered, auditWriteFailures }
   }
 
   function recordChatSessionPiiForErasure(tenantId: string, sessionId: string, buyerEmail: string, transcript: string): void {

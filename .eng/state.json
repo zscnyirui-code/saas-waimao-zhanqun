@@ -486,6 +486,42 @@
       "opened_at": "2026-12-03T09:15:33.638Z",
       "status": "open",
       "title": "PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码"
+    },
+    "B-019": {
+      "affects": [
+        "FU-C3-PUCK-D-GW-2C"
+      ],
+      "detail": "后台模型网关已按租户从数据库装配（见 docs/engineering/FU-C3-PUCK-D-GW-SPEC.md），但仓库没有 LiteLLM 凭据、虚拟密钥加密方案，也没有端点、价目、预设、上限默认行、site.patch 提示词等运营种子，所以 getModelGateway 仍返回 null，编辑器 AI 用沙盒规则。",
+      "id": "B-019",
+      "kind": "owner_approval",
+      "needs": "所有者在云主机配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 与 LiteLLM 侧供应商密钥；批准虚拟密钥加密格式 ADR；提供或批准运营种子数据",
+      "opened_at": "2026-12-04T08:06:44.326Z",
+      "status": "open",
+      "title": "商户后台接真实 AI 模型需要所有者配置凭据与运营数据（FU-C3-PUCK-D-GW 后续 2B/2C/2D）"
+    },
+    "B-020": {
+      "affects": [
+        "FU-C3-PUCK-D-GW-2E"
+      ],
+      "detail": "FU-C3-PUCK-D-GW 的数据库补法（平台闸状态商户可读、model_spend_cap 默认行、model_call PENDING 与幂等键非空、端点结构化输出列）都要新迁移，而 packages/migration-auditor/tests/migration-auditor.test.ts 写死迁移数量并已锁定。",
+      "id": "B-020",
+      "kind": "owner_approval",
+      "needs": "所有者裁定是否允许测试作者把迁移计数断言改为随迁移目录变化（或批准逐次更新），之后才能做 2E",
+      "opened_at": "2026-12-04T08:06:44.465Z",
+      "status": "open",
+      "title": "加新迁移需要改 migration-auditor 锁定的迁移计数（72/65）"
+    },
+    "B-021": {
+      "affects": [
+        "FU-C3-PUCK-D-GW-2G"
+      ],
+      "detail": "锁定用例 GW-P3（美元余额 1 照常成功）与 GW-B12（余额不够这一笔仍调用并记录）固定了“余额>0 即放行、平台垫付差额”的口径。要改成调用前预估、不足即拒，需所有者裁定并批准改这两条锁定测试。方案见 docs/engineering/FU-C3-PUCK-D-GW-2G-SPEC.md §1。",
+      "id": "B-021",
+      "kind": "owner_approval",
+      "needs": "所有者裁定是否改口径、批准改 2 条锁定测试",
+      "opened_at": "2026-12-04T09:13:49.548Z",
+      "status": "open",
+      "title": "模型调用前按最坏情况预估余额（GW-2G §1）需改锁定口径"
     }
   },
   "checkpoints": {
@@ -3776,13 +3812,109 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000287": {
+      "commit_requested": true,
+      "id": "CP-000287",
+      "note": "FIX-M-I6-DNS-B（TR-000222..224）、C1-BLK2 第一批（TR-000225..227）通过；在最新 main 上重放",
+      "saved_at": "2026-12-04T06:39:55.091Z",
+      "seq": 3807,
+      "sha256": "b91ee1ab931f3eab498cf4c5588df4df16d2edcd08a1046678f9e62b2ab137fe",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000288": {
+      "commit_requested": true,
+      "id": "CP-000288",
+      "note": "FU-M-I6-DNS-B-GROWTH 通过（TR-000228..230），登记 XR 与余项 B",
+      "saved_at": "2026-12-04T06:55:06.332Z",
+      "seq": 3818,
+      "sha256": "f664f17443ba3e6efeffa7bc7105d107e501fa052e14b404c5f3af8422550b22",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000289": {
+      "commit_requested": true,
+      "id": "CP-000289",
+      "note": "FU-C3-PUCK-B-LOCALE 通过（TR-000231..234），登记 XR",
+      "saved_at": "2026-12-04T07:10:08.318Z",
+      "seq": 3829,
+      "sha256": "4b226983d9c815e3ec0d69e57c5f1e4ce3d2c4f5441af0dc296d789335fd56e9",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000290": {
+      "commit_requested": true,
+      "id": "CP-000290",
+      "note": "C3-PUCK-D 第一批通过（TR-000235..238），登记 XR 与 GW/UI 后续",
+      "saved_at": "2026-12-04T07:43:09.929Z",
+      "seq": 3844,
+      "sha256": "95029544be64025345550aff83061acae82d15786a9434afdfa20574f2a256c3",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000291": {
+      "commit_requested": true,
+      "id": "CP-000291",
+      "note": "FU-C3-PUCK-D-GW 第一批通过（TR-000239..244），登记 XR",
+      "saved_at": "2026-12-04T08:43:09.698Z",
+      "seq": 3865,
+      "sha256": "0921d2223e490f048d8b1d8d5c9358b18a6d6136b048ab7409b6bd91631a08dc",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000292": {
+      "commit_requested": true,
+      "id": "CP-000292",
+      "note": "FU-C3-PUCK-D-GW-2A 通过（TR-000245..248），登记 XR",
+      "saved_at": "2026-12-04T09:00:58.464Z",
+      "seq": 3877,
+      "sha256": "0fc61736aaad1c49297f3b75e6291a703508100f75c0010d135f81ef1e001635",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000293": {
+      "commit_requested": true,
+      "id": "CP-000293",
+      "note": "FU-C3-PUCK-D-GW-2G 第一批 §2：按次计价端点不接文本请求；§1 待所有者裁定",
+      "saved_at": "2026-12-04T09:13:49.759Z",
+      "seq": 3883,
+      "sha256": "9f3052d9679cdefce537f7dc2c3a948dce5a4e3556e2d9c14c9e3da8fb4d11f5",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "FU-C3-PUCK-D-GW-2G 第二批：会话发起者国家透传",
+      "saved_at": "2026-12-04T09:24:47.617Z",
+      "seq": 3886,
+      "sha256": "68b210e596474aee17d43238dd1210419daa61d8cf7d7fc17c5b202cef821553",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
-    "B": 18,
+    "B": 21,
     "BK": 7,
-    "CP": 286,
-    "TR": 221
+    "CP": 294,
+    "TR": 251
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6631,7 +6763,7 @@
       }
     }
   },
-  "head": "5881342c24d67b3c3767ea8eceda4bea9738975990813833d14d4b8a1edb84ac",
+  "head": "45e115c9e5b3a8d91e6316a6a977d75fda6cbebc35650eb4c07c084357f67c5e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21581,7 @@
     }
   },
   "schema": 1,
-  "seq": 3783,
+  "seq": 3886,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -21469,27 +21601,61 @@
       "updated_at": "2026-12-03T10:06:57.950Z"
     },
     "C1-BLK2": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T08:35:30.453Z",
       "deps": [
         "C1-VAR"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000225",
+        "TR-000226",
+        "TR-000227"
+      ],
       "fps": [],
       "id": "C1-BLK2",
+      "in_progress_since": "2026-12-04T06:39:08.088Z",
       "kind": "feature",
+      "last_claimed_by": "claude-3g7bmq-b",
       "module": "C1",
       "notes": [
         {
           "actor": "claude",
           "text": "来自 C1-VAR 预审：渲染器 Hero 的 split/boxed/full-bleed 目前没有 CSS 差异；ProductGrid/CategoryGrid/RelatedProducts 不读主题或实例变体。设计稿组件集 Site/Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、Mobile 与交互动效页 127:254 一并落渲染与动效 CSS，见 SITE-BLOCKS §1.6。",
           "ts": "2026-12-03T08:35:54.417Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第一批按 docs/engineering/C1-BLK2-SPEC.md：9 个新区块、ProductGrid 变体类、Hero 三变体 CSS、Site Motion 变量与减少动效处理。测试由 test-author 独立编写锁定（locks-c1-blk2-tests.json，52 条），spec-implementer 实现，reviewer 预审 7 条 CSS/可访问性问题已修并在 Chromium 实测；有意的 CSS 改动更新了 launch-readiness 视觉基线。前端指南：motion、forms、card、accessibility。其余样式转 C1-BLK3，评审余项转 FU-C1-BLK2-A。证据 TR-000225\nTR-000225 TR-000226\nTR-000226 TR-000227\nTR-000227。仅静态编译，未接订阅接口。",
+          "ts": "2026-12-04T06:39:36.022Z"
+        },
+        {
+          "actor": "claude",
+          "text": "更正上条备注的证据编号：TR-000225（renderer）、TR-000226（renderer-typecheck）、TR-000227（launch-readiness 视觉门禁）。",
+          "ts": "2026-12-04T06:39:54.870Z"
         }
       ],
+      "passed_at": "2026-12-04T06:39:36.524Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
+      "updated_at": "2026-12-04T06:39:54.870Z"
+    },
+    "C1-BLK3": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:39:35.739Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-BLK3",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [],
       "priority": "P1",
       "status": "ready",
-      "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
-      "updated_at": "2026-12-03T08:35:54.795Z"
+      "title": "C1-BLK2 后续：Hero 的 Stats/Form/Centered 变体（需测试作者改 C1-VAR 锁定断言）；第二轮 Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、手机样式；Header/Footer 等扩到设计稿样式数",
+      "updated_at": "2026-12-04T06:39:36.524Z"
     },
     "C1-MOTION": {
       "attempts": 0,
@@ -21510,9 +21676,9 @@
         }
       ],
       "priority": "P1",
-      "status": "pending",
+      "status": "ready",
       "title": "买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB）",
-      "updated_at": "2026-12-03T10:07:04.450Z"
+      "updated_at": "2026-12-04T06:39:36.524Z"
     },
     "C1-VAR": {
       "attempts": 1,
@@ -21642,20 +21808,34 @@
     },
     "C3-PUCK-D": {
       "accept": "有凭据时 AI 提案经 ai-gateway 产生并计量；无凭据时明确提示并退回沙盒；覆盖项保存后刷新仍在",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T11:14:24.916Z",
       "deps": [
         "C3-PUCK-C"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000235",
+        "TR-000236",
+        "TR-000237",
+        "TR-000238"
+      ],
       "fps": [],
       "id": "C3-PUCK-D",
+      "in_progress_since": "2026-12-04T07:27:28.479Z",
       "kind": "feature",
-      "notes": [],
+      "last_claimed_by": "claude-3g7bmq-f",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "第一批按 docs/engineering/C3-PUCK-D-SPEC.md：网关提议器（经 ModelGateway 接口，指令与页面分开作变量，输出形状校验与清理）、无网关退回沙盒并提示；整站样式覆盖项入库（FOR UPDATE + 微秒 updated_at 乐观并发、对比度与 siteSettingsSchema 校验）、预览与样式面板读库里主题。安全审查：写操作补 page.edit 角色判断（save/create/theme/AI）、网关入口带会话、模型文字清理扩到 C1/双向/零宽、审查报错不回显模型原文；回归测试已锁。锁定测试 3 个文件由非实现方编写。证据 TR-000235..238。网关只用注入的假网关验证，不是真实模型集成；真实网关装配转 FU-C3-PUCK-D-GW，前端接线转 FU-C3-PUCK-D-UI。仅 PGlite，未在真库验证。",
+          "ts": "2026-12-04T07:43:00.200Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:43:00.720Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
-      "updated_at": "2026-12-03T11:14:24.916Z"
+      "updated_at": "2026-12-04T07:43:00.720Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -23109,20 +23289,38 @@
       "updated_at": "2026-12-03T07:38:45.958Z"
     },
     "FIX-M-I6-DNS-B": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T07:16:30.718Z",
       "deps": [
         "FIX-M-I6-DNS"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000222",
+        "TR-000223",
+        "TR-000224"
+      ],
       "fps": [],
       "id": "FIX-M-I6-DNS-B",
+      "in_progress_since": "2026-12-04T06:39:05.672Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "claude-3g7bmq",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：解析器 timeout/tries 与 setServers 失败不缓存、dispatch 整体 deadline 与 AbortSignal、每租户上限 20、deniedCidrs（IPv4 段同时拦 ::ffff/NAT64/6to4 嵌入写法）、配置项正整数校验与不回显、发送器契约注释。测试由 test-author 写并锁定两批；/52 用例原断言算错，经所有者 2026-12-03 批准由测试作者修正并重锁。security-reviewer 中级 C1 已修，低级余项转 FU-M-I6-DNS-B-GROWTH。证据 TR-000222\nTR-000222 TR-000223\nTR-000223 TR-000224\nTR-000224。进程内测试，未在真实网络验证。PR #47 因 GitHub Actions 账单问题未能跑 CI。",
+          "ts": "2026-12-04T06:39:34.947Z"
+        },
+        {
+          "actor": "claude",
+          "text": "更正上条备注的证据编号：TR-000222（core）、TR-000223（crm-inquiries）、TR-000224（typecheck）。",
+          "ts": "2026-12-04T06:39:54.721Z"
+        }
+      ],
+      "passed_at": "2026-12-04T06:39:35.442Z",
       "priority": "P3",
-      "status": "ready",
+      "status": "passed",
       "title": "Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验",
-      "updated_at": "2026-12-03T07:38:23.659Z"
+      "updated_at": "2026-12-04T06:39:54.721Z"
     },
     "FIX-M-I6-E": {
       "accept": "中-1、低-2、低-4 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-I6-cross-review.md；PGlite 外须如实写未在真库验证",
@@ -23931,22 +24129,223 @@
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-03T09:15:03.385Z"
     },
+    "FU-C1-BLK2-A": {
+      "attempts": 0,
+      "created_at": "2026-12-04T06:39:35.880Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C1-BLK2-A",
+      "kind": "fix",
+      "module": "C1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "C1-BLK2 评审余项：整页 h1 只允许一个（PageHeader/UtilityMessage/Hero/LegalDocument）；/_api/subscribe 接口与订阅前端脚本；C10-03 订阅隐私链接与二次确认；发布质检补货币价格正则；社媒网络与域名一致性；PageHeader 等写死英文文案与 /search 本地化路由；ProductGrid 读 items 为空网格（旧问题）",
+      "updated_at": "2026-12-04T06:39:36.524Z"
+    },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T11:14:09.121Z",
       "deps": [
         "C3-PUCK-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000231",
+        "TR-000232",
+        "TR-000233",
+        "TR-000234"
+      ],
       "fps": [],
       "id": "FU-C3-PUCK-B-LOCALE",
+      "in_progress_since": "2026-12-04T07:00:42.943Z",
       "kind": "fix",
+      "last_claimed_by": "claude-3g7bmq-d",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：apps/admin/src/server/pages.ts（saveDraft 核对页面所属站点 site.locales；新语言首存需至少一个可见询盘入口；已有可见入口的语言不能存成没有；createHomeDraft 核对 locales、23505→AppError conflict，文案走 i18n）。安全审查 2 个中危（隐藏父区块绕过、插槽入口二次删除）已修，回归测试 locks-fu-c3-puck-b-locale-review-tests.json。证据 TR-000231..234。仅 PGlite，未在真库验证。",
+          "ts": "2026-12-04T07:09:53.031Z"
+        }
+      ],
+      "passed_at": "2026-12-04T07:09:52.886Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-04T07:09:53.031Z"
+    },
+    "FU-C3-PUCK-D-GW": {
+      "attempts": 1,
+      "created_at": "2026-12-04T07:42:59.889Z",
+      "deps": [
+        "C3-PUCK-D"
+      ],
+      "evidence": [
+        "TR-000239",
+        "TR-000240",
+        "TR-000241",
+        "TR-000242",
+        "TR-000243",
+        "TR-000244"
+      ],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW",
+      "in_progress_since": "2026-12-04T07:48:40.704Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-3g7bmq-g",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "第一批 1A–1F 按 docs/engineering/FU-C3-PUCK-D-GW-SPEC.md：ai-gateway runtime-assembly（快照装配、延迟扣费钱包闸门、零用量不交付）、db-repositories model-gateway-store（只经 asTenant，model_call+usage_charge 同事务）、admin 会话网关装配与环境变量判定（getModelGateway 仍为 null）、workflow_run 请求级幂等、错误按 code 脱敏、PII 判级。architect 设计，test-author 锁定测试 6 个文件，spec-implementer 实现，security-reviewer 预审：C1 多行文字 PII 漏判漏脱敏、C3 零用量免费交付已修并补锁定回归测试；C2 极小余额平台垫付、C4 竞态撤回同意书不留记录按规格 R-1/§6.3 接受，转 2G/2E。证据 TR-000239..244。假传输，不是真实模型集成；仅 PGlite，未在真库与并发下验证。",
+          "ts": "2026-12-04T08:42:55.539Z"
+        }
+      ],
+      "passed_at": "2026-12-04T08:42:56.007Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "C3-PUCK-D 后续：admin 按会话租户从数据库与运营配置装配模型网关运行时（端点、提供方资格、同意书、钱包闸门、虚拟密钥），getModelGateway(session) 返回真实网关；请求级幂等键防双击重复扣费；网关错误消息不透出端点名；页面含个人联系方式时的数据级别；真实模型凭据由所有者配置",
+      "updated_at": "2026-12-04T08:42:56.007Z"
+    },
+    "FU-C3-PUCK-D-GW-2A": {
+      "attempts": 1,
+      "created_at": "2026-12-04T08:06:28.930Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [
+        "TR-000245",
+        "TR-000246",
+        "TR-000247",
+        "TR-000248"
+      ],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2A",
+      "in_progress_since": "2026-12-04T08:48:26.495Z",
+      "kind": "feature",
+      "last_claimed_by": "claude-3g7bmq-h",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "按 docs/engineering/FU-C3-PUCK-D-GW-2A-SPEC.md：adapters 的 OpenAI 兼容聊天补全客户端（https 校验、只调一次 fetch、超时、错误映射不泄露密钥、用量必填）、ai-gateway 的提示词模板传输（模板不替换、商户数据只在 user 消息）。security-reviewer 预审：C-1 缓存 token 被重复计费（LiteLLM prompt_tokens 含缓存而网关口径不含）已加 withExclusiveCachedUsage 与 createLiteLlmTransport 入口，2C 必须经它；P-2 重定向、P-3 不理 signal 的 fetch、P-4 正文无上限与非 2xx 不释放均已修；P-1 传输层未按 virtualKeyId 选密钥，转 2C 设计（clientFor(virtualKeyId)，为空即拒）。锁定测试 4 个文件由非实现方编写。证据 TR-000245..248。假 fetch，未接真实 LiteLLM。",
+          "ts": "2026-12-04T09:00:57.449Z"
+        }
+      ],
+      "passed_at": "2026-12-04T09:00:57.932Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "模型网关后续 2A：packages/adapters 加 OpenAI 兼容聊天补全客户端（fetch 注入、超时、错误与用量映射），ai-gateway 加按 prompt_version.template 渲染消息的 LlmTransport；假 fetch 测试（见 FU-C3-PUCK-D-GW-SPEC §10 G-5、§11）",
+      "updated_at": "2026-12-04T09:00:57.932Z"
+    },
+    "FU-C3-PUCK-D-GW-2C": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.419Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2C",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "来自 2A 安全审查：接通时传输必须用 createLiteLlmTransport（缓存 token 口径换算），不要直接用 createPromptTemplateTransport；按 req.virtualKeyId 取租户虚拟密钥对应的 client（clientFor(virtualKeyId)），virtualKeyId 为空即拒，不许退回全局密钥（H1-23）；baseUrl 只能来自运维配置，永不来自租户数据。",
+          "ts": "2026-12-04T09:00:58.082Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "模型网关后续 2B/2C/2D/2H（需所有者）：虚拟密钥加密格式 ADR 与发放；配置 LITELLM_BASE_URL、FIELD_ENCRYPTION_KEY、ADAPTER_MODE=live 接通真实网关；运营种子（端点、价目、预设、上限默认行、site.patch 提示词、评估）；真库并发验证",
+      "updated_at": "2026-12-04T09:00:58.082Z"
+    },
+    "FU-C3-PUCK-D-GW-2E": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.601Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2E",
+      "kind": "feature",
       "notes": [],
       "priority": "P2",
       "status": "ready",
-      "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:14:09.121Z"
+      "title": "模型网关后续 2E（需所有者裁定改 migration-auditor 迁移计数锁定测试）：平台闸状态商户可读（G-2）、model_spend_cap 默认行（G-3）、model_call PENDING 与幂等键非空（G-4）、端点结构化输出列（G-7）；model_call 租户可改删（R-5）一并裁定",
+      "updated_at": "2026-12-04T08:42:56.007Z"
+    },
+    "FU-C3-PUCK-D-GW-2F": {
+      "attempts": 0,
+      "created_at": "2026-12-04T08:06:29.229Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2F",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "模型网关后续 2F：worker 平台任务汇总 usage_record、cost_daily；清扫悬挂的 RUNNING 运行；接 Lago 时的 usage_event_outbox",
+      "updated_at": "2026-12-04T08:42:56.007Z"
+    },
+    "FU-C3-PUCK-D-GW-2G": {
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-i",
+      "created_at": "2026-12-04T08:06:29.074Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [
+        "TR-000249",
+        "TR-000250",
+        "TR-000251"
+      ],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-GW-2G",
+      "in_progress_since": "2026-12-04T09:06:18.162Z",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "来自 FU-C3-PUCK-D-GW 安全预审：C2 余额极小（如 1 micro）的租户每次调用由平台垫付，需按 maxOutputTokens×输出价×重试次数预估并与可用余额比较或用冻结；补写的 model_call 状态仍为 OK 而 error_code=insufficient_balance，统计口径要修；P2 端点价目单位为 IMAGE/VIDEO_SECOND 却支持 TEXT 时 token 价为 0，应丢弃该端点；P1 绕过 proposeAiEdit 同键并发调用网关时第二次传输照跑。",
+          "ts": "2026-12-04T08:43:09.445Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第一批 §2 完成：按次计价端点在 TEXT/VISION 请求里不进运行时上下文（runtime-assembly.ts mapEndpoint）；锁定测试 locks-fu-c3-puck-d-gw-2g-tests.json，ai-gateway 301/301、admin GW 222/222 通过；独立审查无发现。§1 调用前预估与锁定 GW-P3/GW-B12 冲突，待所有者裁定，未做。冻结、重放取回、分端点记账、发起者国家仍待后续批次，任务保持 in_progress。",
+          "ts": "2026-12-04T09:13:43.913Z"
+        },
+        {
+          "actor": "claude",
+          "text": "第二批 G-9 完成：PageSession/AdminSession 可选 country，normalizeInitiatorCountry（先校验 ASCII 再转大写，审查发现 ß/ı/ſ 大写成 ASCII 已修并补锁定回归），createGatewayProposer/resolveAiProposer/proposeAiEdit 只从会话透传；锁定 locks-fu-c3-puck-d-gw-2g-country(-review)-tests.json；admin 全套通过。生产会话暂无国家来源（本地登录不记国家），接真实会话表或 GeoIP 时补。剩余：§1 预估（B-021）、冻结、重放取回、分端点记账 G-8、P1 同键并发（均需迁移或改锁定口径）。",
+          "ts": "2026-12-04T09:24:47.335Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "模型网关后续 2G：预估与冻结（A5-09、A5-10）、重放取回上次结果、分端点记账（G-8）、会话带发起者国家（G-9）",
+      "updated_at": "2026-12-04T09:24:47.335Z"
+    },
+    "FU-C3-PUCK-D-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-04T07:43:00.037Z",
+      "deps": [
+        "C3-PUCK-D"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-C3-PUCK-D-UI",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-PUCK-D 后续：样式面板接 loadThemeAction/saveThemeAction（保存、冲突提示、刷新后恢复），AI 面板显示沙盒 notice；保存锁等待改 NOWAIT 或 lock_timeout 让 55P03 提示真正可达（pages.ts 同样）；site 表按 page.edit 加 RESTRICTIVE 策略；乐观并发改用单调版本列",
+      "updated_at": "2026-12-04T07:43:00.720Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -23992,6 +24391,59 @@
       "status": "passed",
       "title": "FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T09:16:09.326Z"
+    },
+    "FU-M-I6-DNS-B-GROWTH": {
+      "attempts": 1,
+      "created_at": "2026-12-04T06:39:34.795Z",
+      "deps": [
+        "FIX-M-I6-DNS-B"
+      ],
+      "evidence": [
+        "TR-000228",
+        "TR-000229",
+        "TR-000230"
+      ],
+      "fps": [],
+      "id": "FU-M-I6-DNS-B-GROWTH",
+      "in_progress_since": "2026-12-04T06:45:09.635Z",
+      "kind": "fix",
+      "last_claimed_by": "claude-3g7bmq-c",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现：growth-ops createSecurityAndObservabilityService 新增 deniedCidrs（创建时校验、复制为字符串），静态与解析复核都使用；CRM 发送器抛错（含同步、返回值不合规）记 delivery_failed/sender_error 并继续，发送超时记 deadline_exceeded，审计写入受整体 deadline 约束，host 统一去方括号。测试由 test-author 写并锁定（locks-fu-m-i6-dns-b-growth-tests，64 条）；security-reviewer 无高中级，低级 P-1 已修，P-2 与生产接线等转 FU-M-I6-DNS-B-GROWTH-B。证据 TR-000228 TR-000229 TR-000230。进程内测试，未在真实网络验证。",
+          "ts": "2026-12-04T06:54:56.878Z"
+        }
+      ],
+      "passed_at": "2026-12-04T06:54:57.402Z",
+      "priority": "P3",
+      "status": "passed",
+      "title": "growth-ops 出站抓取（assertSafePublicWebhookOrFetchUrl、fetchPublicUrlPinned）接入运营方拒绝网段 deniedCidrs；CRM 投递审计写入纳入整体 deadline、发送阶段超时留审计、审计 host 写法统一；发送器 deadline 前抛错不阻断同租户其余 Webhook",
+      "updated_at": "2026-12-04T06:54:57.402Z"
+    },
+    "FU-M-I6-DNS-B-GROWTH-B": {
+      "attempts": 1,
+      "claimed_by": "claude-3g7bmq-e",
+      "created_at": "2026-12-04T06:54:56.729Z",
+      "deps": [
+        "FU-M-I6-DNS-B-GROWTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-I6-DNS-B-GROWTH-B",
+      "in_progress_since": "2026-12-04T07:15:28.728Z",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "实现已完成；新锁定测试 8 条（规约后前缀<8 报 invalid_input）与已合并锁定测试冲突（64:ff9b::/96、2002::/16 须合法且不误拦纯 IPv4），是我写的规格错误。已更正规格为'不规约、只按 IPv6 匹配'，待所有者批准由测试作者改写这 8 条后再标 passed。",
+          "ts": "2026-12-04T07:22:00.971Z"
+        }
+      ],
+      "priority": "P3",
+      "status": "in_progress",
+      "title": "拒绝网段余项：用 ::ffff:/NAT64/6to4 写法登记的网段规约成 IPv4 段或拒收；生产接线（运营配置注入 deniedCidrs 与 webhookDeniedCidrs）；审计写入失败计数；投递事件 ID 供接收方去重",
+      "updated_at": "2026-12-04T07:22:00.971Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -27474,6 +27926,24 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-C1-BLK2": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-BLK2-cross-review.md，覆盖 J2-04 六维；范围 apps/renderer/src/{extended-blocks,compiler}.ts 与 docs/engineering/C1-BLK2-SPEC.md",
+      "attempts": 0,
+      "created_at": "2026-12-04T06:39:36.669Z",
+      "deps": [
+        "C1-BLK2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C1-BLK2",
+      "kind": "review",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 C1-BLK2（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：买家站第一批 9 个区块、产品网格变体与动效 CSS",
+      "updated_at": "2026-12-04T06:39:36.669Z"
+    },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
       "attempts": 1,
@@ -27555,6 +28025,23 @@
       "status": "ready",
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
       "updated_at": "2026-12-03T11:14:24.598Z"
+    },
+    "XR-C3-PUCK-D": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-D-cross-review.md；范围 apps/admin/src/editor/ai-gateway-proposer.ts、apps/admin/src/server/{site-theme,permissions,model-gateway}.ts、apps/admin/src/app/editor/actions.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T07:43:00.879Z",
+      "deps": [
+        "C3-PUCK-D"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-C3-PUCK-D",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 C3-PUCK-D（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：AI 修改经模型网关接口、整站样式覆盖项入库、编辑器写操作角色判断",
+      "updated_at": "2026-12-04T07:43:00.879Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -27971,6 +28458,23 @@
       "title": "交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-03T07:38:41.327Z"
     },
+    "XR-FIX-M-I6-DNS-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-DNS-B-cross-review.md；范围 packages/core/src/net-safety.ts、packages/crm-inquiries/src/{crm-contacts-impl,default-webhook-host-resolver,notifications-and-crm-pro}.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T06:39:35.590Z",
+      "deps": [
+        "FIX-M-I6-DNS-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-DNS-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-DNS-B（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：Webhook DNS 复核余项与运营方拒绝网段",
+      "updated_at": "2026-12-04T06:39:35.590Z"
+    },
     "XR-FIX-M-I6-E": {
       "attempts": 0,
       "created_at": "2026-12-03T10:32:40.661Z",
@@ -28240,6 +28744,57 @@
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T09:15:03.224Z"
     },
+    "XR-FU-C3-PUCK-B-LOCALE": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-C3-PUCK-B-LOCALE-cross-review.md；范围 apps/admin/src/server/pages.ts、apps/admin/src/app/editor/actions.ts、packages/i18n/messages",
+      "attempts": 0,
+      "created_at": "2026-12-04T07:09:59.056Z",
+      "deps": [
+        "FU-C3-PUCK-B-LOCALE"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-C3-PUCK-B-LOCALE",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FU-C3-PUCK-B-LOCALE（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：编辑器草稿保存的站点语言与询盘入口校验",
+      "updated_at": "2026-12-04T07:09:59.056Z"
+    },
+    "XR-FU-C3-PUCK-D-GW": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-C3-PUCK-D-GW-cross-review.md；范围 packages/ai-gateway/src/{runtime-assembly,pii}.ts、packages/db-repositories/src/model-gateway-store.ts、apps/admin/src/server/{model-gateway,ai-edit-run,ai-propose}.ts、apps/admin/src/editor/{ai-errors,ai-data-level,ai-gateway-proposer}.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T08:42:56.203Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-C3-PUCK-D-GW",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FU-C3-PUCK-D-GW（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：模型网关按租户从数据库装配、延迟扣费、请求级幂等、错误脱敏、PII 判级",
+      "updated_at": "2026-12-04T08:42:56.203Z"
+    },
+    "XR-FU-C3-PUCK-D-GW-2A": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-C3-PUCK-D-GW-2A-cross-review.md；范围 packages/adapters/src/openai-compatible-chat.ts、packages/ai-gateway/src/prompt-transport.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T09:00:58.231Z",
+      "deps": [
+        "FU-C3-PUCK-D-GW-2A"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-C3-PUCK-D-GW-2A",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FU-C3-PUCK-D-GW-2A（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：OpenAI 兼容客户端与提示词传输",
+      "updated_at": "2026-12-04T09:00:58.231Z"
+    },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
       "attempts": 0,
@@ -28256,6 +28811,23 @@
       "status": "ready",
       "title": "交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接",
       "updated_at": "2026-12-03T09:16:09.462Z"
+    },
+    "XR-FU-M-I6-DNS-B-GROWTH": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-I6-DNS-B-GROWTH-cross-review.md；范围 packages/growth-ops/src/i6-security-observability.ts、packages/crm-inquiries/src/crm-contacts-impl.ts",
+      "attempts": 0,
+      "created_at": "2026-12-04T06:54:57.544Z",
+      "deps": [
+        "FU-M-I6-DNS-B-GROWTH"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-M-I6-DNS-B-GROWTH",
+      "kind": "review",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "交叉评审 FU-M-I6-DNS-B-GROWTH（实现分支 claude/project-thread-3g7bmq → 由另一个会话评审）：growth-ops 出站拒绝网段、CRM 投递失败审计",
+      "updated_at": "2026-12-04T06:54:57.544Z"
     },
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
@@ -31895,6 +32467,486 @@
       "started_at": "2026-12-03T11:14:14.968Z",
       "suite": "c3-puck-c",
       "task": "C3-PUCK-C",
+      "worktree": "."
+    },
+    "TR-000222": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/core",
+      "dirty": true,
+      "duration_ms": 7026,
+      "exit_code": 0,
+      "git_head": "cb58296cffeb7b20e997dbe44b303864d361aba9",
+      "id": "TR-000222",
+      "log": "evidence/TR-000222.log",
+      "recorded_at": "2026-12-04T06:39:15.334Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:39:08.258Z",
+      "suite": "core",
+      "task": "FIX-M-I6-DNS-B",
+      "worktree": "."
+    },
+    "TR-000223": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/crm-inquiries",
+      "dirty": true,
+      "duration_ms": 2671,
+      "exit_code": 0,
+      "git_head": "cb58296cffeb7b20e997dbe44b303864d361aba9",
+      "id": "TR-000223",
+      "log": "evidence/TR-000223.log",
+      "recorded_at": "2026-12-04T06:39:18.290Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:39:15.572Z",
+      "suite": "crm-inquiries",
+      "task": "FIX-M-I6-DNS-B",
+      "worktree": "."
+    },
+    "TR-000224": {
+      "cmd": "pnpm --filter @platform/core --filter @platform/crm-inquiries run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4355,
+      "exit_code": 0,
+      "git_head": "cb58296cffeb7b20e997dbe44b303864d361aba9",
+      "id": "TR-000224",
+      "log": "evidence/TR-000224.log",
+      "recorded_at": "2026-12-04T06:39:22.860Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:39:18.454Z",
+      "suite": "typecheck",
+      "task": "FIX-M-I6-DNS-B",
+      "worktree": "."
+    },
+    "TR-000225": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/renderer",
+      "dirty": true,
+      "duration_ms": 2123,
+      "exit_code": 0,
+      "git_head": "cb58296cffeb7b20e997dbe44b303864d361aba9",
+      "id": "TR-000225",
+      "log": "evidence/TR-000225.log",
+      "recorded_at": "2026-12-04T06:39:25.194Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:39:23.025Z",
+      "suite": "renderer",
+      "task": "C1-BLK2",
+      "worktree": "."
+    },
+    "TR-000226": {
+      "cmd": "npx tsc -p tsconfig.json --noEmit",
+      "cwd": "apps/renderer",
+      "dirty": true,
+      "duration_ms": 1339,
+      "exit_code": 0,
+      "git_head": "cb58296cffeb7b20e997dbe44b303864d361aba9",
+      "id": "TR-000226",
+      "log": "evidence/TR-000226.log",
+      "recorded_at": "2026-12-04T06:39:26.788Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:39:25.395Z",
+      "suite": "renderer-typecheck",
+      "task": "C1-BLK2",
+      "worktree": "."
+    },
+    "TR-000227": {
+      "cmd": "npx vitest run tests/m-j3-quality-gates.test.ts",
+      "cwd": "packages/launch-readiness",
+      "dirty": true,
+      "duration_ms": 7639,
+      "exit_code": 0,
+      "git_head": "cb58296cffeb7b20e997dbe44b303864d361aba9",
+      "id": "TR-000227",
+      "log": "evidence/TR-000227.log",
+      "recorded_at": "2026-12-04T06:39:34.650Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:39:26.962Z",
+      "suite": "launch-readiness-visual",
+      "task": "C1-BLK2",
+      "worktree": "."
+    },
+    "TR-000228": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/crm-inquiries",
+      "dirty": false,
+      "duration_ms": 2416,
+      "exit_code": 0,
+      "git_head": "c5a42d59ac6b9366f0e73942f7f9d5cb26464263",
+      "id": "TR-000228",
+      "log": "evidence/TR-000228.log",
+      "recorded_at": "2026-12-04T06:54:47.867Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:54:45.367Z",
+      "suite": "crm-inquiries",
+      "task": "FU-M-I6-DNS-B-GROWTH",
+      "worktree": "."
+    },
+    "TR-000229": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/growth-ops",
+      "dirty": true,
+      "duration_ms": 5676,
+      "exit_code": 0,
+      "git_head": "c5a42d59ac6b9366f0e73942f7f9d5cb26464263",
+      "id": "TR-000229",
+      "log": "evidence/TR-000229.log",
+      "recorded_at": "2026-12-04T06:54:53.775Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:54:48.045Z",
+      "suite": "growth-ops",
+      "task": "FU-M-I6-DNS-B-GROWTH",
+      "worktree": "."
+    },
+    "TR-000230": {
+      "cmd": "pnpm --filter @platform/growth-ops --filter @platform/crm-inquiries run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2573,
+      "exit_code": 0,
+      "git_head": "c5a42d59ac6b9366f0e73942f7f9d5cb26464263",
+      "id": "TR-000230",
+      "log": "evidence/TR-000230.log",
+      "recorded_at": "2026-12-04T06:54:56.580Z",
+      "result": "pass",
+      "started_at": "2026-12-04T06:54:53.957Z",
+      "suite": "typecheck",
+      "task": "FU-M-I6-DNS-B-GROWTH",
+      "worktree": "."
+    },
+    "TR-000231": {
+      "cmd": "npx vitest run tests/fu-c3-puck-b-locale.test.ts tests/fu-c3-puck-b-locale-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 4001,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000231",
+      "log": "evidence/TR-000231.log",
+      "recorded_at": "2026-12-04T07:09:32.920Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:28.868Z",
+      "suite": "admin-puck-b-locale",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000232": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 9546,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000232",
+      "log": "evidence/TR-000232.log",
+      "recorded_at": "2026-12-04T07:09:42.766Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:33.158Z",
+      "suite": "admin-all",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000233": {
+      "cmd": "npx tsc -p . --noEmit",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 910,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000233",
+      "log": "evidence/TR-000233.log",
+      "recorded_at": "2026-12-04T07:09:43.901Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:42.941Z",
+      "suite": "admin-typecheck",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000234": {
+      "cmd": "pnpm run test",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 1504,
+      "exit_code": 0,
+      "git_head": "be6aa9e0def5bb1dcc4ad3793bfbf44fbcf8b993",
+      "id": "TR-000234",
+      "log": "evidence/TR-000234.log",
+      "recorded_at": "2026-12-04T07:09:45.661Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:09:44.074Z",
+      "suite": "i18n",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "worktree": "."
+    },
+    "TR-000235": {
+      "cmd": "npx vitest run tests/c3-puck-d-gateway.test.ts tests/c3-puck-d-theme.test.ts tests/c3-puck-d-review.test.ts",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 3521,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000235",
+      "log": "evidence/TR-000235.log",
+      "recorded_at": "2026-12-04T07:42:32.318Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:28.750Z",
+      "suite": "admin-puck-d",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000236": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 11561,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000236",
+      "log": "evidence/TR-000236.log",
+      "recorded_at": "2026-12-04T07:42:44.113Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:32.490Z",
+      "suite": "admin-all",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000237": {
+      "cmd": "npx tsc -p . --noEmit",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 859,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000237",
+      "log": "evidence/TR-000237.log",
+      "recorded_at": "2026-12-04T07:42:45.194Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:44.280Z",
+      "suite": "admin-typecheck",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000238": {
+      "cmd": "pnpm run test",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 1547,
+      "exit_code": 0,
+      "git_head": "daa72e1afc1781f68e74042fb0e876095360d842",
+      "id": "TR-000238",
+      "log": "evidence/TR-000238.log",
+      "recorded_at": "2026-12-04T07:42:46.971Z",
+      "result": "pass",
+      "started_at": "2026-12-04T07:42:45.369Z",
+      "suite": "i18n",
+      "task": "C3-PUCK-D",
+      "worktree": "."
+    },
+    "TR-000239": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 17970,
+      "exit_code": 0,
+      "git_head": "153c41831cb4b10b5a7a28233bcb6399ebb2d203",
+      "id": "TR-000239",
+      "log": "evidence/TR-000239.log",
+      "recorded_at": "2026-12-04T08:42:27.728Z",
+      "result": "pass",
+      "started_at": "2026-12-04T08:42:09.692Z",
+      "suite": "admin-all",
+      "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000240": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/ai-gateway",
+      "dirty": true,
+      "duration_ms": 1381,
+      "exit_code": 0,
+      "git_head": "153c41831cb4b10b5a7a28233bcb6399ebb2d203",
+      "id": "TR-000240",
+      "log": "evidence/TR-000240.log",
+      "recorded_at": "2026-12-04T08:42:29.353Z",
+      "result": "pass",
+      "started_at": "2026-12-04T08:42:27.920Z",
+      "suite": "ai-gateway",
+      "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000241": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 7169,
+      "exit_code": 0,
+      "git_head": "153c41831cb4b10b5a7a28233bcb6399ebb2d203",
+      "id": "TR-000241",
+      "log": "evidence/TR-000241.log",
+      "recorded_at": "2026-12-04T08:42:36.755Z",
+      "result": "pass",
+      "started_at": "2026-12-04T08:42:29.538Z",
+      "suite": "db-repositories",
+      "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000242": {
+      "cmd": "pnpm run test",
+      "cwd": "packages/i18n",
+      "dirty": true,
+      "duration_ms": 1660,
+      "exit_code": 0,
+      "git_head": "153c41831cb4b10b5a7a28233bcb6399ebb2d203",
+      "id": "TR-000242",
+      "log": "evidence/TR-000242.log",
+      "recorded_at": "2026-12-04T08:42:38.645Z",
+      "result": "pass",
+      "started_at": "2026-12-04T08:42:36.938Z",
+      "suite": "i18n",
+      "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000243": {
+      "cmd": "sh -c \"npx tsc -p apps/admin --noEmit && npx tsc -p packages/ai-gateway --noEmit && npx tsc -p packages/db-repositories --noEmit\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3017,
+      "exit_code": 0,
+      "git_head": "153c41831cb4b10b5a7a28233bcb6399ebb2d203",
+      "id": "TR-000243",
+      "log": "evidence/TR-000243.log",
+      "recorded_at": "2026-12-04T08:42:41.932Z",
+      "result": "pass",
+      "started_at": "2026-12-04T08:42:38.856Z",
+      "suite": "typecheck",
+      "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000244": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/migration-auditor",
+      "dirty": true,
+      "duration_ms": 5513,
+      "exit_code": 0,
+      "git_head": "153c41831cb4b10b5a7a28233bcb6399ebb2d203",
+      "id": "TR-000244",
+      "log": "evidence/TR-000244.log",
+      "recorded_at": "2026-12-04T08:42:47.680Z",
+      "result": "pass",
+      "started_at": "2026-12-04T08:42:42.114Z",
+      "suite": "migration-auditor",
+      "task": "FU-C3-PUCK-D-GW",
+      "worktree": "."
+    },
+    "TR-000245": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/adapters",
+      "dirty": false,
+      "duration_ms": 2340,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000245",
+      "log": "evidence/TR-000245.log",
+      "recorded_at": "2026-12-04T09:00:20.753Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:18.366Z",
+      "suite": "adapters",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000246": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/ai-gateway",
+      "dirty": true,
+      "duration_ms": 1270,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000246",
+      "log": "evidence/TR-000246.log",
+      "recorded_at": "2026-12-04T09:00:22.245Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:20.925Z",
+      "suite": "ai-gateway",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000247": {
+      "cmd": "sh -c \"npx tsc -p packages/adapters --noEmit && npx tsc -p packages/ai-gateway --noEmit && npx tsc -p apps/admin --noEmit\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3023,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000247",
+      "log": "evidence/TR-000247.log",
+      "recorded_at": "2026-12-04T09:00:25.488Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:22.409Z",
+      "suite": "typecheck",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000248": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 16850,
+      "exit_code": 0,
+      "git_head": "0338ae2f785720e9360bd1039971d7fa1feaef1a",
+      "id": "TR-000248",
+      "log": "evidence/TR-000248.log",
+      "recorded_at": "2026-12-04T09:00:42.565Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:00:25.656Z",
+      "suite": "admin-all",
+      "task": "FU-C3-PUCK-D-GW-2A",
+      "worktree": "."
+    },
+    "TR-000249": {
+      "cmd": "npx vitest run",
+      "cwd": "packages/ai-gateway",
+      "dirty": false,
+      "duration_ms": 1710,
+      "exit_code": 0,
+      "git_head": "736e957cba2291a8686807732a8043050ad3a692",
+      "id": "TR-000249",
+      "log": "evidence/TR-000249.log",
+      "recorded_at": "2026-12-04T09:13:31.237Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:13:29.464Z",
+      "suite": "ai-gateway",
+      "task": "FU-C3-PUCK-D-GW-2G",
+      "worktree": "."
+    },
+    "TR-000250": {
+      "cmd": "npx vitest run tests/fu-c3-puck-d-gw",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 12274,
+      "exit_code": 0,
+      "git_head": "736e957cba2291a8686807732a8043050ad3a692",
+      "id": "TR-000250",
+      "log": "evidence/TR-000250.log",
+      "recorded_at": "2026-12-04T09:13:43.765Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:13:31.436Z",
+      "suite": "admin-gw",
+      "task": "FU-C3-PUCK-D-GW-2G",
+      "worktree": "."
+    },
+    "TR-000251": {
+      "cmd": "npx vitest run",
+      "cwd": "apps/admin",
+      "dirty": false,
+      "duration_ms": 21044,
+      "exit_code": 0,
+      "git_head": "c0840a04fbd0a63224e01f06b63695b06fc57fc5",
+      "id": "TR-000251",
+      "log": "evidence/TR-000251.log",
+      "recorded_at": "2026-12-04T09:24:47.161Z",
+      "result": "pass",
+      "started_at": "2026-12-04T09:24:26.041Z",
+      "suite": "admin",
+      "task": "FU-C3-PUCK-D-GW-2G",
       "worktree": "."
     }
   }

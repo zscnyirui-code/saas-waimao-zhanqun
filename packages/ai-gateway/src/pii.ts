@@ -11,16 +11,17 @@ const KIND_TAG: Record<PiiKind, string> = {
   person_name: 'PERSON',
 }
 
+// 电话类的前向断言放过 JSON 转义序列（\n、\t、\r 里的字母前面是反斜杠）：页面数据序列化后多行文字里的号码也要识别（FU-C3-PUCK-D-GW 审查 C1）
 const EXISTING_PLACEHOLDER_RE = /\[\[PII_(?:EMAIL|PHONE|WECHAT|PERSON)_\d+\]\]/g
 const FULL_PLACEHOLDER_RE = /^\[\[PII_(?:EMAIL|PHONE|WECHAT|PERSON)_\d+\]\]$/
 const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![A-Za-z0-9-])/g
-const LABELED_WECHAT_RE = /((?:wechat|微信号?)(?:\s*id)?\s*[:：]\s*)((?:\+\d{1,3}[ \t-])?[A-Za-z0-9_-][A-Za-z0-9._+-]{2,})/gi
-const INTL_PHONE_RE = /(?<![A-Za-z0-9_+])\+[1-9]\d{0,2}(?:[ \t.-]?\(?\d{1,12}\)?){1,6}(?![A-Za-z0-9_-])/g
-const CN_MOBILE_RE = /(?<![A-Za-z0-9_.-])1[3-9]\d(?:[ \t-]?\d{4}){2}(?![A-Za-z0-9_.-])/g
-const LOCAL_PHONE_RE = /(?<![A-Za-z0-9_.-])(?:\(0\d{1,3}\)[ \t-]?|0\d{1,3}[ \t-])\d{3,4}[ \t-]?\d{4,7}(?![A-Za-z0-9_.-])/g
-const LABELED_PHONE_RE = /((?:tel(?:ephone)?|phone|mobile|cell|whatsapp|fax|电话|手机(?:号|号码)?|联系电话|座机)\s*[:：]\s*)(\+?\d[\d \t().-]{5,18}\d)/gi
+const LABELED_WECHAT_RE = /((?:wechat|微信号?)(?:\s*id)?\s*[:：](?:\s|\\[nrt])*)((?:\+\d{1,3}[ \t-])?[A-Za-z0-9_-][A-Za-z0-9._+-]{2,})/gi
+const INTL_PHONE_RE = /(?<!(?<!\\)[A-Za-z0-9_+])\+[1-9]\d{0,2}(?:[ \t.-]?\(?\d{1,12}\)?){1,6}(?![A-Za-z0-9_-])/g
+const CN_MOBILE_RE = /(?<!(?<!\\)[A-Za-z0-9_.-])1[3-9]\d(?:[ \t-]?\d{4}){2}(?![A-Za-z0-9_.-])/g
+const LOCAL_PHONE_RE = /(?<!(?<!\\)[A-Za-z0-9_.-])(?:\(0\d{1,3}\)[ \t-]?|0\d{1,3}[ \t-])\d{3,4}[ \t-]?\d{4,7}(?![A-Za-z0-9_.-])/g
+const LABELED_PHONE_RE = /((?:tel(?:ephone)?|phone|mobile|cell|whatsapp|fax|电话|手机(?:号|号码)?|联系电话|座机)\s*[:：](?:\s|\\[nrt])*)(\+?\d[\d \t().-]{5,18}\d)/gi
 const LABELED_PERSON_RE =
-  /((?:(?<![A-Za-z0-9_])(?:contact(?:\s+(?:person|name))?|person\s+name|full\s+name|buyer\s+name|customer\s+name|first\s+name|last\s+name|attn)|(?:联系人(?:姓名)?|买家姓名|客户姓名|姓名|收件人|发件人))\s*[:：]\s*)([\u4e00-\u9fff]{2,6}(?:·[\u4e00-\u9fff]{2,6})?|[A-Za-z][A-Za-z.'-]*(?:[ \t]+(?:[A-Z][A-Za-z.'-]*|bin|binti|al|van|der|de|da|von|la)){0,3})/gi
+  /((?:(?<![A-Za-z0-9_])(?:contact(?:\s+(?:person|name))?|person\s+name|full\s+name|buyer\s+name|customer\s+name|first\s+name|last\s+name|attn)|(?:联系人(?:姓名)?|买家姓名|客户姓名|姓名|收件人|发件人))\s*[:：](?:\s|\\[nrt])*)([\u4e00-\u9fff]{2,6}(?:·[\u4e00-\u9fff]{2,6})?|[A-Za-z][A-Za-z.'-]*(?:[ \t]+(?:[A-Z][A-Za-z.'-]*|bin|binti|al|van|der|de|da|von|la)){0,3})/gi
 
 const NON_VALUE_RE = /^(?:n\/a|na|none|null|nil|undefined|unknown|tbd|-+)$/i
 const ISO_DATE_RE = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/
