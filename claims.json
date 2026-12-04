@@ -680,6 +680,16 @@
       "claimed_at": "2026-12-03T20:54:37.438Z",
       "heartbeat_at": "2026-12-03T21:37:47.549Z",
       "ttl_sec": 21600
+    },
+    "FU-SITESPEC-PATCH-SIZE": {
+      "task": "FU-SITESPEC-PATCH-SIZE",
+      "agent": "claude-0zpn2c-sp",
+      "branch": "claude/project-thread-0zpn2c",
+      "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T06:37:58.883Z",
+      "heartbeat_at": "2026-12-04T06:37:58.883Z",
+      "ttl_sec": 21600
     }
   }
 }
