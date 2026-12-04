@@ -23,7 +23,12 @@ export const patchOpSchema = z.discriminatedUnion('op', [
 ])
 export type PatchOp = z.infer<typeof patchOpSchema>
 // 空补丁合法（RFC 6902 §3 没有至少一条的要求）：模型判断“这条指令不改页面”时给出的就是空补丁（C4-05）
-export const patchSchema = z.array(patchOpSchema).max(200)
+/**
+ * 补丁规模上限（C4-03、c3-puck-c-spec 第 3 条）：操作条数、页面区块总数、整份文档的序列化字节数。
+ * 补丁来自模型，copy 可以把容器复制进自己，必须在构造出巨大对象之前就拦下。
+ */
+export const SITESPEC_PATCH_LIMITS = { maxOps: 200, maxBlocks: 500, maxSerializedBytes: 1_000_000 } as const
+export const patchSchema = z.array(patchOpSchema).max(SITESPEC_PATCH_LIMITS.maxOps)
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
 
@@ -91,15 +96,76 @@ function removeAt(doc: unknown, tokens: string[], index: number): unknown {
 }
 
 const canonical = (v: unknown): string =>
-  JSON.stringify(v, (_k, val) => (val !== null && typeof val === 'object' && !Array.isArray(val) ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : val))
+  JSON.stringify(v, (_k, val) =>
+    val !== null && typeof val === 'object' && !Array.isArray(val)
+      ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : val,
+  )
+
+const STOP = Symbol('stop')
+const SIZE_OVER = Number.POSITIVE_INFINITY
+
+/**
+ * 与 Buffer.byteLength(JSON.stringify(v), 'utf8') 一致的序列化字节数，但超过 budget 就立即停止并返回 Infinity，
+ * 不会为巨大的值分配内存。
+ */
+function boundedBytes(value: unknown, budget: number): number {
+  let total = 0
+  const walk = (v: unknown, inArray: boolean): boolean => {
+    // 返回 false 表示超预算
+    if (v === null) total += 4
+    else if (typeof v === 'string') total += Buffer.byteLength(JSON.stringify(v), 'utf8')
+    else if (typeof v === 'number') total += Number.isFinite(v) ? String(v).length : 4
+    else if (typeof v === 'boolean') total += v ? 4 : 5
+    else if (Array.isArray(v)) {
+      total += 2
+      for (let i = 0; i < v.length; i++) {
+        if (i > 0) total += 1
+        if (total > budget || !walk(v[i], true)) return false
+      }
+    } else if (typeof v === 'object') {
+      total += 2
+      let first = true
+      for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+        if (x === undefined || typeof x === 'function' || typeof x === 'symbol') continue
+        if (!first) total += 1
+        first = false
+        total += Buffer.byteLength(JSON.stringify(k), 'utf8') + 1
+        if (total > budget || !walk(x, false)) return false
+      }
+    } else total += inArray ? 4 : 0 // undefined/function 在数组里序列化成 null
+    return total <= budget
+  }
+  return walk(value, false) ? total : SIZE_OVER
+}
+
+const tooLarge = (index: number, limit: 'maxSerializedBytes' | 'maxBlocks', max: number): never => {
+  throw new AppError('validation_failed', `patch op ${index}: the document would exceed ${limit} (${max})`, { limit, max, opIndex: index })
+}
+
+interface ApplyOptions {
+  /** 每条操作套用之后调用（test 除外），可抛错中止 */
+  afterOp?: (doc: unknown, index: number) => void
+}
 
 /** 套用补丁，返回新文档；任何一步失败整组不生效（传入的文档不会被改） */
 /** ops 是不可信输入（常来自模型）：签名收 unknown，入口先过结构校验 */
 export function applyPatch<T>(document: T, ops: unknown): T {
+  return applyPatchWith(document, ops, {})
+}
+
+function applyPatchWith<T>(document: T, ops: unknown, options: ApplyOptions): T {
   const parsed = patchSchema.safeParse(ops)
   if (!parsed.success) throw new AppError('validation_failed', 'invalid patch', { issues: parsed.error.issues })
+  const maxBytes = SITESPEC_PATCH_LIMITS.maxSerializedBytes
   let doc: unknown = structuredClone(document)
+  let size = boundedBytes(doc, maxBytes)
   parsed.data.forEach((op, i) => {
+    // 复制之前先按预算量被复制的值：它加进文档后至少增加这么多，超了就不要真的去复制
+    if (op.op === 'copy' && size !== SIZE_OVER) {
+      const from = boundedBytes(getAt(doc, parsePointer(op.from), i), maxBytes - size)
+      if (from === SIZE_OVER) tooLarge(i, 'maxSerializedBytes', maxBytes)
+    }
     const path = parsePointer(op.path)
     switch (op.op) {
       case 'add':
@@ -135,6 +201,10 @@ export function applyPatch<T>(document: T, ops: unknown): T {
         if (canonical(getAt(doc, path, i)) !== canonical(op.value)) fail(i, 'test failed')
         break
     }
+    if (op.op === 'test') return
+    size = boundedBytes(doc, maxBytes)
+    if (size === SIZE_OVER) tooLarge(i, 'maxSerializedBytes', maxBytes)
+    options.afterOp?.(doc, i)
   })
   return doc as T
 }
@@ -163,7 +233,12 @@ export interface GuardedPatchResult {
  * 给模型出的补丁用：套用 → 校验 → 确认锁定的区块原样还在。任何一项不过都抛 validation_failed，
  * details 里带原因，调用方据此让模型重试或告诉商户改不了。
  */
-export function applyGuardedPatch(page: PageData, ops: unknown, registry: BlockRegistry, opts: { lockedBlockIds?: readonly string[] } = {}): GuardedPatchResult {
+export function applyGuardedPatch(
+  page: PageData,
+  ops: unknown,
+  registry: BlockRegistry,
+  opts: { lockedBlockIds?: readonly string[] } = {},
+): GuardedPatchResult {
   // 补丁来自模型，是不可信输入：先过结构校验，结构不对一律按 validation_failed 报（调用方据此重试，C4-08），不能先读 op.path 抛别的异常
   const parsed = patchSchema.safeParse(ops)
   if (!parsed.success) throw new AppError('validation_failed', 'invalid patch', { issues: parsed.error.issues })
@@ -171,9 +246,30 @@ export function applyGuardedPatch(page: PageData, ops: unknown, registry: BlockR
     const touched = op.op === 'move' || op.op === 'copy' ? [op.path, op.from] : [op.path]
     for (const p of touched) if (!isEditablePath(p)) fail(i, 'a patch may only touch /content and /root/props')
   }
-  const next = applyPatch(page, parsed.data)
+  const maxBlocks = SITESPEC_PATCH_LIMITS.maxBlocks
+  const next = applyPatchWith(page, parsed.data, {
+    afterOp: (doc, i) => {
+      // 逐条数区块（含插槽里的）；中间状态可能不是合法页面，所以只在 content 是数组时数
+      const content = (doc as { content?: unknown } | null)?.content
+      if (!Array.isArray(content)) return
+      let count = 0
+      try {
+        walkBlocks(
+          { content: content as PageData['content'] },
+          (type) => registry.get(type)?.slots ?? [],
+          () => {
+            if (++count > maxBlocks) throw STOP
+          },
+        )
+      } catch (e) {
+        if (e === STOP) tooLarge(i, 'maxBlocks', maxBlocks)
+        throw e
+      }
+    },
+  })
   const validation = validatePageData(next, registry)
-  if (!validation.ok || !validation.data) throw new AppError('validation_failed', 'patched page is not valid', { issues: validation.issues.filter((x) => x.level === 'error') })
+  if (!validation.ok || !validation.data)
+    throw new AppError('validation_failed', 'patched page is not valid', { issues: validation.issues.filter((x) => x.level === 'error') })
   const locked = opts.lockedBlockIds ?? []
   if (locked.length > 0) {
     const before = blocksById(page, registry)
