@@ -790,6 +790,16 @@
       "claimed_at": "2026-12-04T07:15:26.167Z",
       "heartbeat_at": "2026-12-04T07:15:26.167Z",
       "ttl_sec": 21600
+    },
+    "FIX-F3-AUTONOMY-GATES": {
+      "task": "FIX-F3-AUTONOMY-GATES",
+      "agent": "claude-ipls24",
+      "branch": "claude/project-thread-ipls24",
+      "session": "b139a455-b636-56e8-9647-98bce897654a",
+      "actor": "claude",
+      "claimed_at": "2026-12-04T07:15:54.059Z",
+      "heartbeat_at": "2026-12-04T07:15:54.059Z",
+      "ttl_sec": 21600
     }
   }
 }
