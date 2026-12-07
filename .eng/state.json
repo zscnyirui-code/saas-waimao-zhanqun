@@ -6655,7 +6655,7 @@
       }
     }
   },
-  "head": "0de6fba3d18224ca73a12a898d1aceba8ef7b8e33d5eb6c5e81c7d66067f6478",
+  "head": "746c76f21652630bb16b9ec940e16698b40dc100840d4378269ec5ae99be5aef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21473,7 +21473,7 @@
     }
   },
   "schema": 1,
-  "seq": 3820,
+  "seq": 3829,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22793,6 +22793,8 @@
     },
     "FIX-FRZ-06-AMT": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:12.425Z",
       "created_at": "2026-12-03T06:52:16.722Z",
       "deps": [
         "FIX-FRZ-06"
@@ -22828,9 +22830,9 @@
       ],
       "passed_at": "2026-12-03T07:38:23.320Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "收款成功回调必须带金额和币种，缺失或不符一律拒收不入账（所有者 2026-12-03 裁定）：改已锁定旧用例 E3、CH-7 并启用 fix-frz06-round2 的 3 条跳过断言",
-      "updated_at": "2026-12-07T11:07:04.281Z"
+      "updated_at": "2026-12-07T11:16:12.425Z"
     },
     "FIX-FRZ-06-AMT-B": {
       "attempts": 0,
@@ -22995,6 +22997,8 @@
     },
     "FIX-M-I6-B": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:13.027Z",
       "created_at": "2026-12-03T02:47:18.017Z",
       "deps": [
         "FIX-M-I6"
@@ -23046,9 +23050,9 @@
       ],
       "passed_at": "2026-12-03T04:44:33.787Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "M-I6 修复后安全审查低级余项：多语言文件（PNG/PDF 夹 HTML/JS）、未知类型嗅探 HTML 覆盖不全、少量保留地址段（::ffff:0:/96、3fff::/20、5f00::/16、2001:2::/48、2001:10::/28、192.88.99.0/24）、Webhook 重复判定按规范化地址、拒绝明文 http 投递个人数据、投递被拦留审计、订单号与 00 开头数字被误遮、UUID 占位符注入、告警分级零宽与全角",
-      "updated_at": "2026-12-07T11:07:11.689Z"
+      "updated_at": "2026-12-07T11:16:13.027Z"
     },
     "FIX-M-I6-C": {
       "attempts": 2,
@@ -23096,6 +23100,8 @@
     },
     "FIX-M-I6-CI": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:12.724Z",
       "created_at": "2026-12-03T02:22:46.694Z",
       "deps": [
         "FIX-M-I6"
@@ -23122,9 +23128,9 @@
       ],
       "passed_at": "2026-12-03T07:38:23.937Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "M-I6 余项：供应链扫描（依赖与镜像漏洞、许可）接入 agents-ci，合规审计改为实际执行而非只查文件存在；改 .github/ 需所有者批准的 PR",
-      "updated_at": "2026-12-07T11:07:05.825Z"
+      "updated_at": "2026-12-07T11:16:12.724Z"
     },
     "FIX-M-I6-CI-B": {
       "attempts": 0,
@@ -23150,6 +23156,8 @@
     },
     "FIX-M-I6-DNS": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:13.333Z",
       "created_at": "2026-12-03T06:52:16.852Z",
       "deps": [
         "FIX-M-I6"
@@ -23176,9 +23184,9 @@
       ],
       "passed_at": "2026-12-03T07:38:23.659Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "CRM 出站 Webhook 未注入解析器时默认经 8.8.8.8 做 DNS 解析复核、解析失败或空即拒（所有者 2026-12-03 裁定并批准解锁 pkg32-a6-d2-d3-d4 测试注入解析器后重锁）",
-      "updated_at": "2026-12-07T11:07:15.417Z"
+      "updated_at": "2026-12-07T11:16:13.333Z"
     },
     "FIX-M-I6-DNS-B": {
       "attempts": 0,
@@ -27910,6 +27918,8 @@
     },
     "XR-FIX-FRZ-06-AMT": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:12.271Z",
       "created_at": "2026-12-03T07:38:41.161Z",
       "deps": [
         "FIX-FRZ-06-AMT"
@@ -27931,9 +27941,9 @@
       ],
       "passed_at": "2026-12-07T11:05:24.590Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
-      "updated_at": "2026-12-07T11:05:24.739Z"
+      "updated_at": "2026-12-07T11:16:12.271Z"
     },
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
@@ -27997,6 +28007,8 @@
     },
     "XR-FIX-M-I6-B": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:12.874Z",
       "created_at": "2026-12-03T04:44:26.345Z",
       "deps": [
         "FIX-M-I6-B"
@@ -28018,13 +28030,15 @@
       ],
       "passed_at": "2026-12-07T11:07:11.389Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-B（实现方 claude：保留地址段、多语言文件与嗅探、脱敏误遮与截断残留、告警零宽全角、Webhook 仅 https 与拦截审计），由 codex 或 gemini 审",
-      "updated_at": "2026-12-07T11:07:11.540Z"
+      "updated_at": "2026-12-07T11:16:12.874Z"
     },
     "XR-FIX-M-I6-C": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-C-cross-review.md 并通过 collab.mjs verify-review",
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:13.483Z",
       "created_at": "2026-12-03T08:21:01.648Z",
       "deps": [
         "FIX-M-I6-C"
@@ -28046,12 +28060,14 @@
       ],
       "passed_at": "2026-12-07T11:07:18.187Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini）",
-      "updated_at": "2026-12-07T11:07:18.337Z"
+      "updated_at": "2026-12-07T11:16:13.483Z"
     },
     "XR-FIX-M-I6-CI": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:12.575Z",
       "created_at": "2026-12-03T07:38:41.484Z",
       "deps": [
         "FIX-M-I6-CI"
@@ -28073,12 +28089,14 @@
       ],
       "passed_at": "2026-12-07T11:07:05.528Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-CI（实现方 claude），由 codex 或 gemini 审",
-      "updated_at": "2026-12-07T11:07:05.677Z"
+      "updated_at": "2026-12-07T11:16:12.575Z"
     },
     "XR-FIX-M-I6-DNS": {
       "attempts": 1,
+      "checkpoint": "CP-000288",
+      "completed_at": "2026-12-07T11:16:13.180Z",
       "created_at": "2026-12-03T07:38:41.327Z",
       "deps": [
         "FIX-M-I6-DNS"
@@ -28100,9 +28118,9 @@
       ],
       "passed_at": "2026-12-07T11:07:15.116Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-DNS（实现方 claude），由 codex 或 gemini 审",
-      "updated_at": "2026-12-07T11:07:15.267Z"
+      "updated_at": "2026-12-07T11:16:13.180Z"
     },
     "XR-FIX-M-I6-E": {
       "attempts": 0,
