@@ -6631,7 +6631,7 @@
       }
     }
   },
-  "head": "5881342c24d67b3c3767ea8eceda4bea9738975990813833d14d4b8a1edb84ac",
+  "head": "bd6c6f6fb64499a12d60132f2f9d68f874123014633fca2738342c73384b467a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21449,7 +21449,7 @@
     }
   },
   "schema": 1,
-  "seq": 3783,
+  "seq": 3784,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22907,7 +22907,8 @@
       "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-IMG-CVE": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "gemini-img-cve",
       "created_at": "2026-12-03T07:36:34.807Z",
       "deps": [
         "FIX-M-I6-CI"
@@ -22915,12 +22916,13 @@
       "evidence": [],
       "fps": [],
       "id": "FIX-IMG-CVE",
+      "in_progress_since": "2026-12-07T11:19:05.228Z",
       "kind": "fix",
       "notes": [],
       "priority": "P1",
-      "status": "ready",
+      "status": "in_progress",
       "title": "升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证）",
-      "updated_at": "2026-12-03T07:38:23.937Z"
+      "updated_at": "2026-12-07T11:19:05.228Z"
     },
     "FIX-M-I6": {
       "attempts": 2,
