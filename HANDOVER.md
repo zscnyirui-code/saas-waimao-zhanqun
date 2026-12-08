@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000293（2026-12-08T22:05:55.453Z）Antigravity(google) 回合结束自动检查点
+- 最近检查点：CP-000294（2026-12-08T22:06:55.141Z）FU-FRZ-06-SEEDS + FU-EDITOR-PREVIEW-KEY + FU-HMAC-CTRL-CHARS 合并 main@ae5727d 重放通过（TR-000228..230）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
