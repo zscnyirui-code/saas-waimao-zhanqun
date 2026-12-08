@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000307 | 2026-12-08T23:10:00.971Z | manual |  | FIX-ENG-18 合并 main@83e0b21 重放通过（TR-000237） |
 | CP-000306 | 2026-12-08T23:09:27.138Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000305 | 2026-12-08T22:58:02.211Z | manual |  | XR-FU-M-J4-BOOT 完成与 FIX-M-J4-BOOT-B 通过（合并 main@153795d 重放，TR-000235..236） |
 | CP-000304 | 2026-12-08T22:56:38.562Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -29,7 +30,6 @@
 | CP-000300 | 2026-12-08T22:41:41.652Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000299 | 2026-12-08T22:41:14.265Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000298 | 2026-12-08T22:41:07.152Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000297 | 2026-12-08T22:19:42.942Z | manual |  | XR-FIX-M-J5-F 完成与 FIX-M-J5-G 通过（合并 main@39d6fba 重放，TR-000231..232） |
 
 ### 最近的测试记录
 
