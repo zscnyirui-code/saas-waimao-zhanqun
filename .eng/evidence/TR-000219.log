@@ -1,20 +1,41 @@
 {
   "ok": true,
-  "implementer": "claude.project-thread-0zpn2c",
-  "reviewer": "claude.project-thread-du7ewm-h",
-  "verdict": "APPROVED",
-  "problems": []
+  "checked": 3,
+  "mismatches": []
 }
-$ vitest run
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+Scope: all 37 workspace projects
+✓ Lockfile passes supply-chain policies (verified 47m ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +101 -1
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+Progress: resolved 101, reused 101, downloaded 0, added 101, done
 
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
+Done in 1.4s using pnpm v11.21.0
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
 
 
- Test Files  17 passed (17)
-      Tests  548 passed (548)
-   Start at  11:35:34
-   Duration  4.74s (tests 82%, import 15%, transform 2%, worker 1%)
+ Test Files  12 passed (12)
+      Tests  273 passed (273)
+   Start at  11:13:37
+   Duration  3.97s (tests 82%, transform 9%, import 9%, worker 1%)
 
-    Isolate  17 workers spawned · ~110ms startup each (spawn + environment, per file)
-             at least ~515ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  12 workers spawned · ~94ms startup each (spawn + environment, per file)
+             at least ~281ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
+
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  11:13:43
+   Duration  361ms (transform 69%, import 26%, tests 4%, worker 1%)
 

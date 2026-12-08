@@ -1,26 +1,14 @@
-
- RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/growth-ops
-
-
- Test Files  22 passed (22)
-      Tests  814 passed (814)
-   Start at  13:14:23
-   Duration  5.81s (tests 78%, import 20%, transform 2%, worker 1%)
-
-    Isolate  22 workers spawned · ~104ms startup each (spawn + environment, per file)
-             at least ~660ms faster with isolate: false — reuses workers across files instead of one per file
-
-$ tsc -p tsconfig.json
-$ node tools/accept/license-gate.mjs
-许可闸门：检查了 225 个组件，0 个不合规，1 个按豁免放行
-  ○ @img/sharp-libvips-linux-x64@1.3.4  许可：LGPL-3.0-or-later  豁免理由：同上，Linux x64 服务器与持续集成环境安装的版本。（批准人：lead-f2fa22a5（总控，核实来源与用法后批准；所有者可复核））
 {
   "ok": true,
-  "checked": 1,
-  "mismatches": []
+  "implementer": "claude",
+  "reviewer": "gemini",
+  "verdict": "APPROVED",
+  "problems": []
 }
-{
-  "ok": true,
-  "checked": 1,
-  "mismatches": []
-}
+统一验收：1 个步骤（2026-12-07T11:07:04.861Z）
+  ✓ check:workflows  passed  0.3s
+
+结论：必过项全部通过（1/1）
+跳过的必过项：workspace:scripts、typecheck:adapters、typecheck:ai-gateway、typecheck:api-server、typecheck:catalog-facts、typecheck:core、typecheck:crm-inquiries、typecheck:db、typecheck:db-repositories、typecheck:editor-engine、typecheck:growth-ops、typecheck:guards、typecheck:i18n、typecheck:industry-packs、typecheck:launch-readiness、typecheck:local-server、typecheck:marketing-funnel、typecheck:migration-auditor、typecheck:orchestration、typecheck:oss-governance、typecheck:perf-and-chaos、typecheck:rpc-client、typecheck:scheduler、typecheck:site-engine、typecheck:sitespec、typecheck:storage-and-media、typecheck:tenancy、typecheck:trade-payments、typecheck:transactional-docs、typecheck:webhooks-and-channels、typecheck:workflows、typecheck:admin、typecheck:ops、typecheck:parser、typecheck:renderer、typecheck:storefront-worker、typecheck:www、lint、test:adapters、test:ai-gateway、test:api-server、test:catalog-facts、test:core、test:crm-inquiries、test:db、test:db-repositories、test:editor-engine、test:growth-ops、test:guards、test:i18n、test:industry-packs、test:launch-readiness、test:local-server、test:marketing-funnel、test:migration-auditor、test:orchestration、test:oss-governance、test:perf-and-chaos、test:rpc-client、test:scheduler、test:site-engine、test:sitespec、test:storage-and-media、test:tenancy、test:trade-payments、test:transactional-docs、test:webhooks-and-channels、test:workflows、test:admin、test:ops、test:parser、test:renderer、test:storefront-worker、test:www、test:eng、test:gates、gate:license、gate:secrets、check:engineering、check:links、eng:verify
+
+报告：.eng/runtime/accept/latest.md

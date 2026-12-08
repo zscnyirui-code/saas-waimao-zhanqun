@@ -1,5 +1,5 @@
 {
-  "actor": "claude",
+  "actor": "gemini",
   "architecture_version": "A1",
   "baseline_version": "V4.4",
   "blockers_open": [
@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "XR-FIX-M-I6-E"
+    "FIX-FRZ-06-B"
   ],
   "env": {
     "arch": "arm64",
@@ -49,8 +49,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "f22134e736e9ed61f021b43f66cee4dc14104545",
-    "branch": "claude/project-thread-du7ewm-h",
+    "base_head": "36f94511e144642c19b1d595ae6e124aa523bb26",
+    "branch": "claude/project-thread-du7ewm-xr",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -65,11 +65,19 @@
         "status": "M"
       },
       {
-        "path": ".eng/evidence/TR-000219.log",
-        "status": "??"
+        "path": "HANDOVER.md",
+        "status": "M"
       },
       {
-        "path": "docs/engineering/reviews/FIX-M-I6-E-cross-review.md",
+        "path": "PROGRESS.md",
+        "status": "M"
+      },
+      {
+        "path": "TASKS.md",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000227.log",
         "status": "??"
       }
     ],
@@ -80,23 +88,28 @@
     "tag": "cp/CP-000289",
     "wip_ref": null,
     "wip_requested": false,
-    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktree": "/Users/shao/外贸站群",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-h",
-        "head": "f22134e736e9ed61f021b43f66cee4dc14104545",
-        "path": "/workspace/saas-waimao-zhanqun"
+        "branch": "claude/project-thread-du7ewm-xr",
+        "head": "36f94511e144642c19b1d595ae6e124aa523bb26",
+        "path": "/Users/shao/外贸站群"
       },
       {
-        "branch": "claude/project-thread-du7ewm-i",
-        "head": "499c5fbe5ec662e7fbea2a5f417fb9c98e5c7fcf",
-        "path": "/workspace/wt-i"
+        "branch": null,
+        "head": "b6e08642af6b471068805b228b542bd378175b07",
+        "path": "/Users/shao/.codex/worktrees/pr-two-review/外贸站群"
+      },
+      {
+        "branch": "claude/multi-model-pipeline-setup-89cc47",
+        "head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+        "path": "/Users/shao/外贸站群/.claude/worktrees/multi-model-pipeline-setup-89cc47"
       }
     ],
     "write_error": null
   },
   "id": "CP-000289",
-  "note": "XR-FIX-M-I6-E APPROVED（TR-000219），FIX-M-I6-E 完成，余项补进 FIX-M-I6-F",
+  "note": "FIX-FRZ-06-B 合并 main@96a3723 后重放通过（TR-000227）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -108,23 +121,23 @@
     "recommended_next": [
       "FIX-ENG-16",
       "FIX-ENG-19",
-      "FIX-FRZ-06-B",
       "FIX-M-J3-B",
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE",
+      "FIX-M-I6-C-R2"
     ]
   },
-  "saved_at": "2026-12-03T11:35:53.896Z",
+  "saved_at": "2026-12-08T16:19:47.628Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "14e9f86649de31a0c62042d97b9d16fd4f7b6d7aa020ae2e509ceaf58ae3724b",
+  "session": "nosession",
+  "sha256": "e6f0dfefbe9ff15d09a0efddfccd3845717d1fef3407ae5473f2c8c1b7ee4b76",
   "task": null,
   "tasks": {
     "blocked": [
@@ -162,6 +175,11 @@
         "claimed_by": null,
         "id": "FIX-M-I6",
         "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6-C",
+        "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测"
       },
       {
         "claimed_by": null,
@@ -205,12 +223,12 @@
       }
     ],
     "counts": {
-      "blocked": 15,
-      "completed": 85,
+      "blocked": 16,
+      "completed": 93,
       "in_progress": 2,
-      "passed": 17,
-      "pending": 63,
-      "ready": 29
+      "passed": 16,
+      "pending": 64,
+      "ready": 31
     },
     "in_progress": [
       {
@@ -228,14 +246,14 @@
     "next": [
       "FIX-ENG-16",
       "FIX-ENG-19",
-      "FIX-FRZ-06-B",
       "FIX-M-J3-B",
       "XR-ENG-05",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE",
+      "FIX-M-I6-C-R2"
     ]
   },
   "tests": {
@@ -279,64 +297,64 @@
     ],
     "last": [
       {
+        "id": "TR-000227",
+        "result": "pass",
+        "suite": "fix-frz06b",
+        "task": "FIX-FRZ-06-B"
+      },
+      {
+        "id": "TR-000226",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-c-review",
+        "task": "XR-FIX-M-I6-C"
+      },
+      {
+        "id": "TR-000225",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-dns-review",
+        "task": "XR-FIX-M-I6-DNS"
+      },
+      {
+        "id": "TR-000224",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-b-review",
+        "task": "XR-FIX-M-I6-B"
+      },
+      {
+        "id": "TR-000223",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-ci-review",
+        "task": "XR-FIX-M-I6-CI"
+      },
+      {
+        "id": "TR-000222",
+        "result": "pass",
+        "suite": "xr-fix-frz-06-amt-review",
+        "task": "XR-FIX-FRZ-06-AMT"
+      },
+      {
+        "id": "TR-000221",
+        "result": "pass",
+        "suite": "c3-puck-c",
+        "task": "C3-PUCK-C"
+      },
+      {
+        "id": "TR-000220",
+        "result": "pass",
+        "suite": "c3-puck-b",
+        "task": "C3-PUCK-B"
+      },
+      {
         "id": "TR-000219",
         "result": "pass",
-        "suite": "xr-fix-m-i6-e",
-        "task": "XR-FIX-M-I6-E"
+        "suite": "c3-puck",
+        "task": "C3-PUCK"
       },
       {
         "id": "TR-000218",
         "result": "pass",
         "suite": "xr-fix-m-j3-review",
         "task": "XR-FIX-M-J3"
-      },
-      {
-        "id": "TR-000217",
-        "result": "pass",
-        "suite": "xr-fix-frz-09-review",
-        "task": "XR-FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000216",
-        "result": "pass",
-        "suite": "fix-m-i6-e",
-        "task": "FIX-M-I6-E"
-      },
-      {
-        "id": "TR-000215",
-        "result": "pass",
-        "suite": "fix-m-j5-f",
-        "task": "FIX-M-J5-F"
-      },
-      {
-        "id": "TR-000214",
-        "result": "fail",
-        "suite": "fix-m-i6-e",
-        "task": "FIX-M-I6-E"
-      },
-      {
-        "id": "TR-000213",
-        "result": "fail",
-        "suite": "fix-m-j5-f",
-        "task": "FIX-M-J5-F"
-      },
-      {
-        "id": "TR-000212",
-        "result": "pass",
-        "suite": "next-start-smoke",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000211",
-        "result": "pass",
-        "suite": "admin-typecheck",
-        "task": "FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000210",
-        "result": "pass",
-        "suite": "admin",
-        "task": "FIX-FRZ-09"
       }
     ]
   },
