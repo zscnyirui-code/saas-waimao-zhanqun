@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000288（2026-12-07T11:16:11.744Z）review: 完成 XR-FIX-FRZ-06-AMT、XR-FIX-M-I6-CI、XR-FIX-M-I6-B、XR-FIX-M-I6-DNS（4项APPROVED）与 XR-FIX-M-I6-C（CHANGES_REQUESTED，登记 FIX-M-I6-C-R2）
+- 最近检查点：CP-000289（2026-12-08T16:19:47.628Z）FIX-FRZ-06-B 合并 main@96a3723 后重放通过（TR-000227）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
