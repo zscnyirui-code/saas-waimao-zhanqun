@@ -3872,13 +3872,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000298": {
+      "commit_requested": false,
+      "id": "CP-000298",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T22:41:07.152Z",
+      "seq": 3884,
+      "sha256": "fd7427bd8a12c0add33618f1fb43159169817db088412f7642ee6af438f79736",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000299": {
+      "commit_requested": false,
+      "id": "CP-000299",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T22:41:14.265Z",
+      "seq": 3890,
+      "sha256": "0206bf60780ffc6e406c42419de69057273410ebce089289af769dd0416ac6e9",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000300": {
+      "commit_requested": false,
+      "id": "CP-000300",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T22:41:41.652Z",
+      "seq": 3895,
+      "sha256": "a25e445272d19c06fa70a627ab460408dc94486e9265237cef3614ac7ec8e782",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000301": {
+      "commit_requested": false,
+      "id": "CP-000301",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T22:41:45.240Z",
+      "seq": 3896,
+      "sha256": "dfc19e99fbac38894bcac2650feb4c0c24c1162375a8b4009310d1207c722f32",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000302": {
+      "commit_requested": true,
+      "id": "CP-000302",
+      "note": "XR-FIX-M-J5-B 与 XR-FIX-M-J5-D 合并 main@2a8e579 重放通过（TR-000233..234）",
+      "saved_at": "2026-12-08T22:42:48.317Z",
+      "seq": 3897,
+      "sha256": "1aa636bb6009522a60092159172c5e7c5399a468709c09393f927b4b3e3216d1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 297,
-    "TR": 232
+    "CP": 302,
+    "TR": 234
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6727,7 +6787,7 @@
       }
     }
   },
-  "head": "f113f2b5e403fc07f32ccdf37184f9f70150d3ccd986cc3c7b43da545381a267",
+  "head": "3ae1b5eee4c16af5d36cb57b1e4f56c567a3e480462ce705d77e79d0aab9b0bf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21545,7 +21605,7 @@
     }
   },
   "schema": 1,
-  "seq": 3877,
+  "seq": 3897,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23443,6 +23503,8 @@
     },
     "FIX-M-J5-B": {
       "attempts": 1,
+      "checkpoint": "CP-000298",
+      "completed_at": "2026-12-08T22:41:09.133Z",
       "created_at": "2026-12-03T01:25:55.287Z",
       "deps": [],
       "evidence": [
@@ -23472,9 +23534,9 @@
       ],
       "passed_at": "2026-12-03T09:33:35.608Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "补 M-J5 余项：J5-09 导出与保留期到期清理逐系统执行留记录（适配器加导出接口），J5-05 的 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:33:35.608Z"
+      "updated_at": "2026-12-08T22:41:09.133Z"
     },
     "FIX-M-J5-C": {
       "attempts": 0,
@@ -23515,7 +23577,7 @@
     },
     "FIX-M-J5-D": {
       "accept": "保留期清理与导出、删除同一编排模式（逐系统 PURGE 步骤、任一未完成不算完成）；发布时间带可核对的上游来源（发布页 URL），锁定时间取数据库 now()；独立测试先写并锁定",
-      "attempts": 1,
+      "attempts": 2,
       "created_at": "2026-12-03T09:33:36.077Z",
       "deps": [
         "FIX-M-J5-B"
@@ -23525,9 +23587,9 @@
       ],
       "fps": [],
       "id": "FIX-M-J5-D",
-      "in_progress_since": "2026-12-03T09:33:39.449Z",
+      "in_progress_since": "2026-12-08T22:41:25.471Z",
       "kind": "fix",
-      "last_claimed_by": "claude-0zpn2c-t",
+      "last_claimed_by": "gemini",
       "notes": [
         {
           "actor": "claude",
@@ -23540,11 +23602,11 @@
           "ts": "2026-12-03T09:33:40.139Z"
         }
       ],
-      "passed_at": "2026-12-03T09:33:40.492Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "blocked",
+      "status_reason": "XR-FIX-M-J5-D 交叉评审发现中级问题，待修复",
       "title": "补 M-J5 余项：J5-09 保留期到期清理逐系统执行留记录；J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录",
-      "updated_at": "2026-12-03T09:33:40.492Z"
+      "updated_at": "2026-12-08T22:41:25.641Z"
     },
     "FIX-M-J5-E": {
       "accept": "selfhosted-stack.json 每个系统记录上游发布页 URL 与发布时间（可核对来源，不手填天数）；registerComponentDecision 采用时要求发布时间与来源 URL，锁定时间取数据库 now()、忽略调用方传入；闸门按数据库时间判定；独立测试先写并锁定",
@@ -24320,6 +24382,40 @@
       "status": "passed",
       "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
       "updated_at": "2026-12-03T09:33:43.871Z"
+    },
+    "FU-M-J5-B-TAIL": {
+      "accept": "见 docs/engineering/reviews/FIX-M-J5-B-cross-review.md L1–L7，各有锁定测试；PGlite 外须如实写未在真库验证",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:41:25.791Z",
+      "deps": [
+        "FIX-M-J5-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-J5-B-TAIL",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "XR-FIX-M-J5-B 低级余项：导出落成导出文件/对象存储并可按请求号取回（L1）、同号并发返回 busy 或 AppError（L2）、未完成时不返回 records（L3）、与开户/恢复互斥（L4）、按步骤续租（L5）、入口授权与审计记 requestedBy（L6）、导出哈希加盐或删除时处理与 last_error 脱敏（L7）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-08T22:41:25.791Z"
+    },
+    "FU-M-J5-D-TAIL": {
+      "accept": "见 docs/engineering/reviews/FIX-M-J5-D-cross-review.md L1–L8，各有锁定测试；PGlite 外须如实写未在真库验证",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:41:25.942Z",
+      "deps": [
+        "FIX-M-J5-D"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-J5-D-TAIL",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "pending",
+      "title": "XR-FIX-M-J5-D 低级余项：删除拒绝进行中的 PURGE（L1）、导出收尾复查 PURGE（L2）、同号并发清理返回 busy 或 AppError（L3）、截止按 UTC 计算（L4）、chatwoot 清理后同键再开会话新建（L5）、未登记保留期的系统报错（L6）、purgedCount 注释与 UV（L7）、接例行清理调度（L8）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-08T22:41:25.942Z"
     },
     "FU-M-J5-G-TAIL": {
       "accept": "各情形有锁定测试复现并留痕；PGlite 外须如实写未在真库验证",
@@ -28447,37 +28543,59 @@
     },
     "XR-FIX-M-J5-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-B-cross-review.md；范围 packages/adapters 各 exportTenantData、packages/oss-governance exportTenantSystems 与删除互斥、locks-fix-m-j5-b-*；重点租户隔离与导出内容是否含凭据；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:33:35.840Z",
       "deps": [
         "FIX-M-J5-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000233"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J5-B",
+      "in_progress_since": "2026-12-08T22:40:57.871Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "gemini-pr63-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "评审分支 claude/project-thread-du7ewm-k（PR #63），报告 docs/engineering/reviews/FIX-M-J5-B-cross-review.md：APPROVED，无高中级，低 8 条，L1–L7 登记 FU-M-J5-B-TAIL；本评审 TR 补有日志的证据。未在真库验证（PGlite）。",
+          "ts": "2026-12-08T22:41:06.587Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:41:06.001Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 FIX-M-J5-B 租户数据逐系统导出与导出/删除互斥（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T09:33:35.840Z"
+      "updated_at": "2026-12-08T22:41:06.587Z"
     },
     "XR-FIX-M-J5-D": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-D-cross-review.md；范围 packages/adapters 各 purgeExpiredTenantData 与时钟注入、packages/oss-governance purgeExpiredTenantSystems 与 J5_RETENTION_POLICY、locks-fix-m-j5-d-*；重点跨租户误删、汇总与财务记录不被删、与导出删除互斥；collab.mjs verify-review 通过",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:33:40.717Z",
       "deps": [
         "FIX-M-J5-D"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000234"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J5-D",
+      "in_progress_since": "2026-12-08T22:41:05.052Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "gemini-pr63-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "评审分支 claude/project-thread-du7ewm-k（PR #63），报告 docs/engineering/reviews/FIX-M-J5-D-cross-review.md：CHANGES_REQUESTED。中 M1：J5-05 发布时间来源与数据库锁定时间未交付（由进行中的 FIX-M-J5-E 承接）却随任务标通过；J5-09 清理本身合格。低 8 条登记 FU-M-J5-D-TAIL。FIX-M-J5-D 重开并阻塞于 FIX-M-J5-E。",
+          "ts": "2026-12-08T22:41:08.822Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:41:08.606Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T09:33:40.717Z"
+      "updated_at": "2026-12-08T22:41:08.822Z"
     },
     "XR-FIX-M-J5-F": {
       "attempts": 1,
@@ -32534,6 +32652,38 @@
       "started_at": "2026-12-08T22:19:10.630Z",
       "suite": "fix-m-j5-g",
       "task": "FIX-M-J5-G",
+      "worktree": "."
+    },
+    "TR-000233": {
+      "cmd": "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-B-cross-review.md",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 57,
+      "exit_code": 0,
+      "git_head": "20c4fbefaadd992f35176244c81c3e585f47dfe4",
+      "id": "TR-000233",
+      "log": "evidence/TR-000233.log",
+      "recorded_at": "2026-12-08T22:41:05.415Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:41:05.302Z",
+      "suite": "xr-fix-m-j5-b",
+      "task": "XR-FIX-M-J5-B",
+      "worktree": "."
+    },
+    "TR-000234": {
+      "cmd": "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-D-cross-review.md",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 316,
+      "exit_code": 0,
+      "git_head": "20c4fbefaadd992f35176244c81c3e585f47dfe4",
+      "id": "TR-000234",
+      "log": "evidence/TR-000234.log",
+      "recorded_at": "2026-12-08T22:41:08.005Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:41:07.584Z",
+      "suite": "xr-fix-m-j5-d",
+      "task": "XR-FIX-M-J5-D",
       "worktree": "."
     }
   }

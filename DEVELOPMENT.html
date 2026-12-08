@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：完成 XR-FIX-M-J5-B（APPROVED）与 XR-FIX-M-J5-D（CHANGES_REQUESTED）交叉评审</h3>
+      <p><strong>为什么：</strong><code>FIX-M-J5-B</code>（租户数据逐系统导出）与 <code>FIX-M-J5-D</code>（保留期到期清理）等待非实现方按 J2-04 六维标准执行独立交叉评审。</p>
+      <p><strong>做了什么：</strong>1) <code>XR-FIX-M-J5-B</code> 审查通过（<code>APPROVED</code>），<code>FIX-M-J5-B</code> 标完成，低级余项登记为 <code>FU-M-J5-B-TAIL</code>；2) <code>XR-FIX-M-J5-D</code> 检出中级问题判 <code>CHANGES_REQUESTED</code>，重开阻塞 <code>FIX-M-J5-D</code> 并登记低级余项 <code>FU-M-J5-D-TAIL</code>。已合并最新 <code>main @ 2a8e579</code> 并重放状态。</p>
+      <p><strong>证据：</strong>TR-000233（<code>FIX-M-J5-B-cross-review.md</code> 校验通过）、TR-000234（<code>FIX-M-J5-D-cross-review.md</code> 校验通过）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：XR-FIX-M-J5-F 通过与 FIX-M-J5-G 停用/恢复/删除复核余项加固</h3>
       <p><strong>为什么：</strong><code>FIX-M-J5-F</code>（停用不可被开户绕过、僵尸步骤补停、删除重放复核）等待交叉评审，评审检出的低级边界余项（停用结果作废检查、取锁后时钟判序、补停失败留痕、重放删除补删留痕）需落地收口。</p>
       <p><strong>做了什么：</strong>1) <code>XR-FIX-M-J5-F</code> 交叉评审通过（<code>APPROVED</code>，报告见 <code>docs/engineering/reviews/FIX-M-J5-F-cross-review.md</code>），<code>FIX-M-J5-F</code> 标完成；2) <code>FIX-M-J5-G</code> 补齐停用结果作废检查、以取锁后时钟判先后、补停失败写审计与可区分返回、重放删除补删写 <code>provision_run</code> 与审计，并登记 <code>XR-FIX-M-J5-G</code> 与 <code>FU-M-J5-G-TAIL</code>。已合并 <code>main @ 39d6fba</code> 并重放测试与状态。</p>
