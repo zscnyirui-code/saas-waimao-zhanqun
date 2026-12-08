@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/growth-ops[39m
+
+ [32m✓[39m tests/m-i6-security-observability.test.ts [2m([22m[2m16 tests[22m[2m)[22m[33m 5091[2mms[22m[39m
+   [32m✓[39m M-I6 可观测性、备份演练与安全工程真库验收套件 [2m(16)[22m
+     [33m[2m✓[22m[39m I6-04：recordBackupRestoreDrill 写入真库 drill_record 计算耗时（2700s）并登记 audit_log[33m 446[2mms[22m[39m
+     [33m[2m✓[22m[39m I6-04 / I6-08：listDrillRecords 支持按类别筛选，drill_record 只增不改且商户角色越权查询被拒[33m 689[2mms[22m[39m
+     [33m[2m✓[22m[39m I6-07 / I6-10 / I6-11：renderSecurityTxt、应急手册与供应链门禁核验及双语 i18n 文案齐全[33m 602[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-round4-email-fallback.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 6856[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第四轮 · 邮箱识别回退分支线性耗时 [2m(6)[22m
+     [33m[2m✓[22m[39m 单串 'x@' + '1.'.repeat(4000)：100ms 内完成[33m 559[2mms[22m[39m
+     [33m[2m✓[22m[39m 单串 'x@' + '1.'.repeat(4000) + '1'（末尾合法标签）：100ms 内完成[33m 485[2mms[22m[39m
+     [33m[2m✓[22m[39m %40 编码变体 'x%40' + '1.'.repeat(4000)：100ms 内完成[33m 1035[2mms[22m[39m
+     [33m[2m✓[22m[39m 全角＠变体 'x＠' + '1.'.repeat(4000)：100ms 内完成[33m 695[2mms[22m[39m
+     [33m[2m✓[22m[39m 一次调用 4 个 8KB 串：100ms 内完成，排在前面的正常邮箱仍被遮蔽[33m 2194[2mms[22m[39m
+     [33m[2m✓[22m[39m 一次调用 4 个混合变体串：100ms 内完成，正常邮箱仍被遮蔽[33m 1875[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-round2-redaction.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 13849[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第二轮 · 长字符串脱敏耗时（平方级回溯） [2m(5)[22m
+     [33m[2m✓[22m[39m 100KB 连续字母 a：500ms 内完成，截断时带 [TRUNCATED 标记[33m 4119[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB 连续 ey（JWT 前缀）：500ms 内完成，截断时带 [TRUNCATED 标记[33m 3267[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB a_ 交替（键值前缀）：500ms 内完成，截断时带 [TRUNCATED 标记[33m 3728[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB a@ 后接 a. 重复（邮箱域名）：500ms 内完成，截断时带 [TRUNCATED 标记[33m 1919[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB 填充之后的口令：500ms 内完成，且口令不泄漏（截掉或遮蔽都可以）[33m 620[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci-b.test.ts [2m([22m[2m46 tests[22m[2m)[22m[33m 961[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-round3-redaction-budget.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 21512[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第三轮 · N1 redactSensitivePayload 一次调用的总量预算 [2m(6)[22m
+     [33m[2m✓[22m[39m 100 个 8KB 字母串的数组：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 3884[2mms[22m[39m
+     [33m[2m✓[22m[39m 1000 个键、每值 8KB 的对象：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 4514[2mms[22m[39m
+     [33m[2m✓[22m[39m 1000 层深嵌套对象：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 3338[2mms[22m[39m
+     [33m[2m✓[22m[39m 20000 层深嵌套对象（不得栈溢出）：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 2861[2mms[22m[39m
+     [33m[2m✓[22m[39m 10 万个短串的数组：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 2237[2mms[22m[39m
+     [33m[2m✓[22m[39m 对照组：小负载不截断，普通字段原样保留，凭据照常遮蔽[33m 1523[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第三轮 · N1 emitStructuredLog 一次调用的总量预算 [2m(6)[22m
+     [33m[2m✓[22m[39m emitStructuredLog 携带100 个 8KB 字母串的数组：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 890[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带1000 个键、每值 8KB 的对象：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 593[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带1000 层深嵌套对象：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 377[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带20000 层深嵌套对象（不得栈溢出）：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 322[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带10 万个短串的数组：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 402[2mms[22m[39m
+     [33m[2m✓[22m[39m 跨租户：A 租户写入的大日志 B 租户查不到[33m 564[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 1017[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci-b-round2.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 1283[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-f-round2.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 1168[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-F round2 · 中-2 键名清洗性能预算与长键 [2m(4)[22m
+     [33m[2m✓[22m[39m 1999 个 50KB 全角字符键：同步调用 < 1000ms[33m 918[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-pinned-fetch.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 141[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-redaction.test.ts [2m([22m[2m50 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-input-hardening.test.ts [2m([22m[2m75 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ssrf-upload.test.ts [2m([22m[2m82 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci-gcm.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-f.test.ts [2m([22m[2m126 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m tests/growth-ops.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m tests/pkg33-calendar-analytics-economics.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-f-round3.test.ts [2m([22m[2m42 tests[22m[2m)[22m[32m 122[2mms[22m[39m
+ [32m✓[39m tests/pkg37-media-studio-and-ops-panorama.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-e.test.ts [2m([22m[2m57 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-review.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-redaction.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-alert-routing.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m22 passed[39m[22m[90m (22)[39m
+[2m      Tests [22m [1m[32m814 passed[39m[22m[90m (814)[39m
+[2m   Start at [22m 15:33:02
+[2m   Duration [22m 36.03s[2m (tests 84%, import 14%, transform 1%)[22m
+
+[2m    Isolate [22m [33m22 workers spawned[39m[2m · ~387ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~3.87s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+

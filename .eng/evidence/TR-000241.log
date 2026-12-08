@@ -1,0 +1,164 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+Scope: all 37 workspace projects
+✓ Lockfile passes supply-chain policies (verified 21s ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +4 -3
+++++---
+Progress: resolved 4, reused 3, downloaded 0, added 3
+Progress: resolved 4, reused 3, downloaded 1, added 4, done
+
+Done in 4s using pnpm v11.21.0
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/growth-ops[39m
+
+ [32m✓[39m tests/fix-m-i6-f.test.ts [2m([22m[2m126 tests[22m[2m)[22m[32m 258[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 4171[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI · 只有文件、没接线不算合规（评审发现的原问题） [2m(2)[22m
+     [33m[2m✓[22m[39m run.mjs 不存在：dep-audit、license-gate、secret-scan 都不算接线[33m 305[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI · license-gate / secret-scan 必过步骤 [2m(4)[22m
+     [33m[2m✓[22m[39m pnpm accept 只在 agents-ci 的注释里：三项 accept 闸门都不算[33m 652[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI · image-scan（Trivy + 镜像摘要锁定） [2m(6)[22m
+     [33m[2m✓[22m[39m compose 里镜像只写 latest（无标签也无摘要）：不算[33m 408[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-pinned-fetch.test.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 572[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci-b.test.ts [2m([22m[2m46 tests[22m[2m)[22m[33m 5640[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI-B · C1 不生效的步骤不算接线 [2m(9)[22m
+     [33m[2m✓[22m[39m Semgrep 步骤带 if: false：static-analysis 不算[33m 347[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI-B · C3 吞错写法不算接线 [2m(8)[22m
+     [33m[2m✓[22m[39m pnpm accept || true：三项 accept 闸门都不算[33m 554[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI-B · C4 --skip / --only [2m(5)[22m
+     [33m[2m✓[22m[39m --skip secret-scan：secret-scan 不算，license-gate 仍算[33m 343[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-CI-B · C6 Semgrep 镜像摘要与规则来源只记提示 [2m(10)[22m
+     [33m[2m✓[22m[39m Semgrep 镜像只有标签、没有 @sha256：static-analysis 仍接线，只记提示[33m 559[2mms[22m[39m
+     [33m[2m✓[22m[39m --config p/javascript（远程规则包）：static-analysis 仍接线，只记提示[33m 330[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ssrf-upload.test.ts [2m([22m[2m82 tests[22m[2m)[22m[33m 305[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-redaction.test.ts [2m([22m[2m50 tests[22m[2m)[22m[33m 444[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci-b-round2.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 2651[2mms[22m[39m
+ [31m❯[39m tests/m-i6-security-observability.test.ts [2m([22m[2m16 tests[22m[2m | [22m[33m16 skipped[39m[2m)[22m[33m 10122[2mms[22m[39m
+   [31m❯[39m M-I6 可观测性、备份演练与安全工程真库验收套件 [2m(16)[22m
+     [2m[90m↓[39m[22m I6-01：redactSensitivePayload 自动脱敏邮箱、手机号、疑似银行卡号及敏感凭据键
+     [2m[90m↓[39m[22m I6-01 / I6-08：emitStructuredLog 清洗敏感上下文，listTenantLogs 严格跨租户隔离并更新指标
+     [2m[90m↓[39m[22m I6-02：evaluateSloObjectives 精确核验四项核心 SLO 门槛（99.9% / 99.95% / 99.0% / P95<=500ms）
+     [2m[90m↓[39m[22m I6-03：classifyAlertRouting 仅四类致命故障全天候寻呼，其余告警进入工作时间队列
+     [2m[90m↓[39m[22m I6-04：recordBackupRestoreDrill 写入真库 drill_record 计算耗时（2700s）并登记 audit_log
+     [2m[90m↓[39m[22m I6-04：recordBackupRestoreDrill 拒绝未核对数据的通过记录、无说明的失败记录与未来结束时刻
+     [2m[90m↓[39m[22m I6-04：recordBreachResponseDrill 关联演练事件成功并写审计，关联真实泄露事件被触发器拒绝
+     [2m[90m↓[39m[22m I6-04 / I6-08：listDrillRecords 支持按类别筛选，drill_record 只增不改且商户角色越权查询被拒
+     [2m[90m↓[39m[22m I6-05：createEnvelopeCryptoVault 信封加密不泄漏明文与主密钥，同租户同字段精准还原
+     [2m[90m↓[39m[22m I6-05 / I6-08：信封加密绑定 GCM AAD，跨租户或篡改字段名解密抛 AppError(forbidden)
+     [2m[90m↓[39m[22m I6-05：addMasterKeyAndActivate 与 rewrapCiphertext 平滑轮换主密钥至 v2 且解密一致
+     [2m[90m↓[39m[22m I6-06：assertSafePublicWebhookOrFetchUrl 放行公网地址，拦截内网、云元数据、非公网协议与 DNS Rebinding
+     [2m[90m↓[39m[22m I6-06：encodeHtmlOutput 转义 HTML 危险字符，verifyCsrfTokenPair 校验跨站防护令牌
+     [2m[90m↓[39m[22m I6-06 / I6-08：consumeTenantRateLimit 按租户隔离限速并在超限时递增 rateLimitedCount
+     [2m[90m↓[39m[22m I6-06：inspectUntrustedUploadInSandbox 拦截可执行文件、MZ 魔数、含脚本 SVG 与超大文件，放行干净 PNG/PDF
+     [2m[90m↓[39m[22m I6-07 / I6-10 / I6-11：renderSecurityTxt、应急手册与供应链门禁核验及双语 i18n 文案齐全
+ [31m❯[39m tests/fix-m-i6-round4-email-fallback.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 13132[2mms[22m[39m
+   [31m❯[39m FIX-M-I6 第四轮 · 邮箱识别回退分支线性耗时 [2m(6)[22m
+     [33m[2m✓[22m[39m 单串 'x@' + '1.'.repeat(4000)：100ms 内完成[33m 1674[2mms[22m[39m
+     [33m[2m✓[22m[39m 单串 'x@' + '1.'.repeat(4000) + '1'（末尾合法标签）：100ms 内完成[33m 1018[2mms[22m[39m
+[31m     [31m×[31m %40 编码变体 'x%40' + '1.'.repeat(4000)：100ms 内完成[39m[33m 3541[2mms[22m[39m
+     [33m[2m✓[22m[39m 全角＠变体 'x＠' + '1.'.repeat(4000)：100ms 内完成[33m 3000[2mms[22m[39m
+     [33m[2m✓[22m[39m 一次调用 4 个 8KB 串：100ms 内完成，排在前面的正常邮箱仍被遮蔽[33m 2049[2mms[22m[39m
+     [33m[2m✓[22m[39m 一次调用 4 个混合变体串：100ms 内完成，正常邮箱仍被遮蔽[33m 1847[2mms[22m[39m
+ [32m✓[39m tests/growth-ops.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 211[2mms[22m[39m
+ [32m✓[39m tests/pkg37-media-studio-and-ops-panorama.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 138[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-round2-redaction.test.ts [2m([22m[2m35 tests[22m[2m)[22m[33m 11665[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第二轮 · 长字符串脱敏耗时（平方级回溯） [2m(5)[22m
+     [33m[2m✓[22m[39m 100KB 连续字母 a：500ms 内完成，截断时带 [TRUNCATED 标记[33m 2747[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB 连续 ey（JWT 前缀）：500ms 内完成，截断时带 [TRUNCATED 标记[33m 3447[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB a_ 交替（键值前缀）：500ms 内完成，截断时带 [TRUNCATED 标记[33m 2227[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB a@ 后接 a. 重复（邮箱域名）：500ms 内完成，截断时带 [TRUNCATED 标记[33m 1812[2mms[22m[39m
+     [33m[2m✓[22m[39m 100KB 填充之后的口令：500ms 内完成，且口令不泄漏（截掉或遮蔽都可以）[33m 1334[2mms[22m[39m
+ [32m✓[39m tests/pkg33-calendar-analytics-economics.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 169[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-ci-gcm.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 285[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-input-hardening.test.ts [2m([22m[2m75 tests[22m[2m)[22m[33m 352[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-redaction.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-review.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-e.test.ts [2m([22m[2m57 tests[22m[2m)[22m[32m 87[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-f-round3.test.ts [2m([22m[2m42 tests[22m[2m)[22m[32m 154[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-alert-routing.test.ts [2m([22m[2m41 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-f-round2.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 1504[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-F round2 · 中-2 键名清洗性能预算与长键 [2m(4)[22m
+     [33m[2m✓[22m[39m 1999 个 50KB 全角字符键：同步调用 < 1000ms[33m 1139[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-round3-redaction-budget.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 18652[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第三轮 · N1 redactSensitivePayload 一次调用的总量预算 [2m(6)[22m
+     [33m[2m✓[22m[39m 100 个 8KB 字母串的数组：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 1621[2mms[22m[39m
+     [33m[2m✓[22m[39m 1000 个键、每值 8KB 的对象：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 1589[2mms[22m[39m
+     [33m[2m✓[22m[39m 1000 层深嵌套对象：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 2891[2mms[22m[39m
+     [33m[2m✓[22m[39m 20000 层深嵌套对象（不得栈溢出）：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 3104[2mms[22m[39m
+     [33m[2m✓[22m[39m 10 万个短串的数组：500ms 内完成，前后凭据都不以原值出现，丢弃部分带 [TRUNCATED[33m 2409[2mms[22m[39m
+     [33m[2m✓[22m[39m 对照组：小负载不截断，普通字段原样保留，凭据照常遮蔽[33m 1627[2mms[22m[39m
+   [32m✓[39m FIX-M-I6 第三轮 · N1 emitStructuredLog 一次调用的总量预算 [2m(6)[22m
+     [33m[2m✓[22m[39m emitStructuredLog 携带100 个 8KB 字母串的数组：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 1939[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带1000 个键、每值 8KB 的对象：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 1140[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带1000 层深嵌套对象：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 882[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带20000 层深嵌套对象（不得栈溢出）：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 716[2mms[22m[39m
+     [33m[2m✓[22m[39m emitStructuredLog 携带10 万个短串的数组：500ms 内完成，listTenantLogs 里前后凭据都不以原值出现[33m 436[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/m-i6-security-observability.test.ts[2m > [22mM-I6 可观测性、备份演练与安全工程真库验收套件
+[31m[1mError[22m: Hook timed out in 10000ms.
+If this is a long-running hook, pass a timeout value as the last argument or configure it globally with "hookTimeout".[39m
+[36m [2m❯[22m tests/m-i6-security-observability.test.ts:[2m43:3[22m[39m
+    [90m 41|[39m   [35mlet[39m t[33m:[39m [33mTestDb[39m
+    [90m 42|[39m
+    [90m 43|[39m   [34mbeforeAll[39m([35masync[39m () [33m=>[39m {
+    [90m   |[39m   [31m^[39m
+    [90m 44|[39m     t [33m=[39m [35mawait[39m [34mcreateTestDb[39m({ engine[33m:[39m [32m'pglite'[39m })
+    [90m 45|[39m     [35mawait[39m t[33m.[39madmin[33m.[39m[34mexec[39m([32m`
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m tests/fix-m-i6-round4-email-fallback.test.ts[2m > [22mFIX-M-I6 第四轮 · 邮箱识别回退分支线性耗时[2m > [22m%40 编码变体 'x%40' + '1.'.repeat(4000)：100ms 内完成
+[31m[1mAssertionError[22m: singleEncoded 耗时 106.4ms: expected 106.38758299999972 to be less than 100[39m
+[36m [2m❯[22m expectFast tests/fix-m-i6-round4-email-fallback.test.ts:[2m79:66[22m[39m
+    [90m 77|[39m   [34mexpect[39m(r[33m.[39merror[33m,[39m [32m`[39m[36m${[39mlabel[36m}[39m[32m 抛错：[39m[36m${[39mr[33m.[39merror[36m}[39m[32m`[39m)[33m.[39m[34mtoBeUndefined[39m()
+    [90m 78|[39m   [34mexpect[39m(r[33m.[39mstatus[33m,[39m [32m`[39m[36m${[39mlabel[36m}[39m[32m 5 秒内没有返回`[39m)[33m.[39m[34mtoBe[39m([32m'done'[39m)
+    [90m 79|[39m   expect(r.elapsedMs, `${label} 耗时 ${r.elapsedMs.toFixed(1)}ms`).toBeL…
+    [90m   |[39m                                                                  [31m^[39m
+    [90m 80|[39m   [35mconst[39m output [33m=[39m r[33m.[39moutput [33m??[39m [32m''[39m
+    [90m 81|[39m   [34mexpect[39m(output[33m.[39mlength[33m,[39m [32m`[39m[36m${[39mlabel[36m}[39m[32m 没有输出`[39m)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)
+[90m [2m❯[22m tests/fix-m-i6-round4-email-fallback.test.ts:[2m95:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m20 passed[39m[22m[90m (22)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m797 passed[39m[22m[2m | [22m[33m16 skipped[39m[90m (814)[39m
+[2m   Start at [22m 15:32:28
+[2m   Duration [22m 19.25s[2m (tests 67%, import 25%, transform 8%)[22m
+
+[2m    Isolate [22m [33m22 workers spawned[39m[2m · ~730ms startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~1.56s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+undefined
+/Users/shao/外贸站群/packages/growth-ops:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run
