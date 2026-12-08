@@ -6787,7 +6787,7 @@
       }
     }
   },
-  "head": "3ae1b5eee4c16af5d36cb57b1e4f56c567a3e480462ce705d77e79d0aab9b0bf",
+  "head": "44eeb3c04744124e2a9dfe601ee2807fe89592957b75e46d1f07c644d8ddd65d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21605,7 +21605,7 @@
     }
   },
   "schema": 1,
-  "seq": 3897,
+  "seq": 3899,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -28544,6 +28544,8 @@
     "XR-FIX-M-J5-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-B-cross-review.md；范围 packages/adapters 各 exportTenantData、packages/oss-governance exportTenantSystems 与删除互斥、locks-fix-m-j5-b-*；重点租户隔离与导出内容是否含凭据；collab.mjs verify-review 通过",
       "attempts": 1,
+      "checkpoint": "CP-000302",
+      "completed_at": "2026-12-08T22:42:53.707Z",
       "created_at": "2026-12-03T09:33:35.840Z",
       "deps": [
         "FIX-M-J5-B"
@@ -28565,13 +28567,15 @@
       ],
       "passed_at": "2026-12-08T22:41:06.001Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J5-B 租户数据逐系统导出与导出/删除互斥（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-08T22:41:06.587Z"
+      "updated_at": "2026-12-08T22:42:53.707Z"
     },
     "XR-FIX-M-J5-D": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-D-cross-review.md；范围 packages/adapters 各 purgeExpiredTenantData 与时钟注入、packages/oss-governance purgeExpiredTenantSystems 与 J5_RETENTION_POLICY、locks-fix-m-j5-d-*；重点跨租户误删、汇总与财务记录不被删、与导出删除互斥；collab.mjs verify-review 通过",
       "attempts": 1,
+      "checkpoint": "CP-000302",
+      "completed_at": "2026-12-08T22:42:55.866Z",
       "created_at": "2026-12-03T09:33:40.717Z",
       "deps": [
         "FIX-M-J5-D"
@@ -28593,9 +28597,9 @@
       ],
       "passed_at": "2026-12-08T22:41:08.606Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J5-D 保留期到期清理（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-08T22:41:08.822Z"
+      "updated_at": "2026-12-08T22:42:55.866Z"
     },
     "XR-FIX-M-J5-F": {
       "attempts": 1,

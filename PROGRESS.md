@@ -11,8 +11,8 @@
 | 就绪 | 33 |
 | 进行中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 19 |
-| 已完成 | 96 |
+| 已通过 | 17 |
+| 已完成 | 98 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,9 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000302 | 2026-12-08T22:42:48.317Z | manual |  | XR-FIX-M-J5-B 与 XR-FIX-M-J5-D 合并 main@2a8e579 重放通过（TR-000233..234） |
+| CP-000301 | 2026-12-08T22:41:45.240Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000300 | 2026-12-08T22:41:41.652Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000299 | 2026-12-08T22:41:14.265Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000298 | 2026-12-08T22:41:07.152Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000297 | 2026-12-08T22:19:42.942Z | manual |  | XR-FIX-M-J5-F 完成与 FIX-M-J5-G 通过（合并 main@39d6fba 重放，TR-000231..232） |
@@ -27,9 +30,6 @@
 | CP-000295 | 2026-12-08T22:19:03.248Z | manual |  | XR-FIX-M-J5-F 通过（合并 main@39d6fba 重放） |
 | CP-000294 | 2026-12-08T22:06:55.141Z | manual |  | FU-FRZ-06-SEEDS + FU-EDITOR-PREVIEW-KEY + FU-HMAC-CTRL-CHARS 合并 main@ae5727d 重放通过（TR-000228..230） |
 | CP-000293 | 2026-12-08T22:05:55.453Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000289 | 2026-12-08T16:19:47.628Z | manual |  | FIX-FRZ-06-B 合并 main@96a3723 后重放通过（TR-000227） |
-| CP-000288 | 2026-12-07T11:16:11.744Z | manual |  | review: 完成 XR-FIX-FRZ-06-AMT、XR-FIX-M-I6-CI、XR-FIX-M-I6-B、XR-FIX-M-I6-DNS（4项APPROVED）与 XR-FIX-M-I6-C（CHANGES_REQUESTED，登记 FIX-M-I6-C-R2） |
-| CP-000287 | 2026-12-07T11:08:34.460Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
