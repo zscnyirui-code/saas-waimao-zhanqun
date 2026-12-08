@@ -1,168 +1,52 @@
-Scope: 5 of 37 workspace projects
-packages/migration-auditor test$ vitest run
-packages/migration-auditor test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/migration-auditor
-packages/migration-auditor test:  Test Files  6 passed (6)
-packages/migration-auditor test:       Tests  154 passed (154)
-packages/migration-auditor test:    Start at  12:16:26
-packages/migration-auditor test:    Duration  2.37s (tests 84%, import 11%, transform 5%)
-packages/migration-auditor test: Done
-apps/admin test$ vitest run
-apps/www test$ vitest run
-apps/ops test$ vitest run
-packages/local-server test$ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
-packages/local-server test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/local-server
-apps/www test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/www
-apps/admin test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
-apps/ops test:  RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/ops
-apps/www test:  Test Files  3 passed (3)
-apps/www test:       Tests  64 passed (64)
-apps/www test:    Start at  12:16:28
-apps/www test:    Duration  605ms (tests 43%, import 41%, transform 15%, worker 2%)
-apps/www test: Done
-apps/ops test:  Test Files  3 passed (3)
-apps/ops test:       Tests  64 passed (64)
-apps/ops test:    Start at  12:16:28
-apps/ops test:    Duration  644ms (tests 42%, import 41%, transform 15%, worker 2%)
-apps/ops test: Done
-packages/local-server test:  Test Files  1 passed (1)
-packages/local-server test:       Tests  14 passed (14)
-packages/local-server test:    Start at  12:16:28
-packages/local-server test:    Duration  1.17s (import 50%, tests 29%, transform 20%, worker 1%)
-packages/local-server test: Done
-apps/admin test:  Test Files  9 passed (9)
-apps/admin test:       Tests  189 passed (189)
-apps/admin test:    Start at  12:16:28
-apps/admin test:    Duration  3.92s (tests 93%, import 5%, transform 1%, worker 1%)
-apps/admin test:     Isolate  9 workers spawned · ~132ms startup each (spawn + environment, per file)
-apps/admin test:              at least ~264ms faster with isolate: false — reuses workers across files instead of one per file
-apps/admin test: Done
-▲ Next.js 16.4.6 (Turbopack)
-✓ Running next.config.ts took 34ms
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
 
-  Creating an optimized production build ...
-✓ Compiled successfully in 242ms
-  Running TypeScript ...
-  Finished TypeScript in 380ms ...
-  Collecting page data using 3 workers ...
-  Generating static pages using 3 workers (0/2) ...
-✓ Generating static pages using 3 workers (2/2) in 76ms
-Turbopack build encountered 4 warnings:
-./apps/admin/src/instrumentation.ts:10:11
-Warning: A Node.js API is used (process.exit at line: 10) which is not supported in the Edge Runtime.
-    Learn more: https://nextjs.org/docs/api-reference/edge-runtime
-  [90m 8 |[0m     env: process.env,
-  [90m 9 |[0m     runtime: process.env.[33mNEXT_RUNTIME[0m,
-[33m[1m>[0m [90m10 |[0m     exit: process.exit,
-  [90m   |[0m           [33m[1m^^^^^^^^^^^^[0m
-  [90m11 |[0m     log: console.error,
-  [90m12 |[0m   })
-  [90m13 |[0m }
-
-Ecmascript file had an error
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
 
 
-./packages/migration-auditor/src/env-and-release.ts:4:1
-Warning: A Node.js module is loaded ('node:fs' at line 4) which is not supported in the Edge Runtime.
-    Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
-  [90m2 |[0m [90m// 覆盖规格：docs/spec/modules/J4-环境与发布.md、infra/environments/environments.json 与 09...[0m
-  [90m3 |[0m
-[33m[1m>[0m [90m4 |[0m [36mimport[0m { readFileSync } [36mfrom[0m [32m'node:fs'[0m
-  [90m  |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  [90m5 |[0m [36mimport[0m { resolve } [36mfrom[0m [32m'node:path'[0m
-  [90m6 |[0m [36mimport[0m { fileURLToPath } [36mfrom[0m [32m'node:url'[0m
-  [90m7 |[0m [36mimport[0m { [33mAppError[0m } [36mfrom[0m [32m'@platform/core'[0m
+ Test Files  17 passed (17)
+      Tests  416 passed (416)
+   Start at  11:14:16
+   Duration  5.07s (tests 85%, import 10%, transform 5%)
 
-Ecmascript file had an error
+    Isolate  17 workers spawned · ~95ms startup each (spawn + environment, per file)
+             at least ~444ms faster with isolate: false — reuses workers across files instead of one per file
 
-Import traces:
-  Edge Instrumentation:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/boot-guard.ts
-    ./apps/admin/src/instrumentation.ts
+$ tsc -p tsconfig.json
 
-  Instrumentation:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/boot-guard.ts
-    ./apps/admin/src/instrumentation.ts
-
-  Server Component:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/profile.ts
-    ./apps/admin/src/server/auth.ts
-    ./apps/admin/src/app/login/page.tsx
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
 
 
-./packages/migration-auditor/src/env-and-release.ts:5:1
-Warning: A Node.js module is loaded ('node:path' at line 5) which is not supported in the Edge Runtime.
-    Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
-  [90m3 |[0m
-  [90m4 |[0m [36mimport[0m { readFileSync } [36mfrom[0m [32m'node:fs'[0m
-[33m[1m>[0m [90m5 |[0m [36mimport[0m { resolve } [36mfrom[0m [32m'node:path'[0m
-  [90m  |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  [90m6 |[0m [36mimport[0m { fileURLToPath } [36mfrom[0m [32m'node:url'[0m
-  [90m7 |[0m [36mimport[0m { [33mAppError[0m } [36mfrom[0m [32m'@platform/core'[0m
-  [90m8 |[0m [36mimport[0m [36mtype[0m { [33mDb[0m, [33mPlatformCtx[0m, [33mTenantCtx[0m } [36mfrom[0m [32m'@platform/db'[0m
-
-Ecmascript file had an error
-
-Import traces:
-  Edge Instrumentation:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/boot-guard.ts
-    ./apps/admin/src/instrumentation.ts
-
-  Instrumentation:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/boot-guard.ts
-    ./apps/admin/src/instrumentation.ts
-
-  Server Component:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/profile.ts
-    ./apps/admin/src/server/auth.ts
-    ./apps/admin/src/app/login/page.tsx
-
-
-./packages/migration-auditor/src/env-and-release.ts:6:1
-Warning: A Node.js module is loaded ('node:url' at line 6) which is not supported in the Edge Runtime.
-    Learn More: https://nextjs.org/docs/messages/node-module-in-edge-runtime
-  [90m4 |[0m [36mimport[0m { readFileSync } [36mfrom[0m [32m'node:fs'[0m
-  [90m5 |[0m [36mimport[0m { resolve } [36mfrom[0m [32m'node:path'[0m
-[33m[1m>[0m [90m6 |[0m [36mimport[0m { fileURLToPath } [36mfrom[0m [32m'node:url'[0m
-  [90m  |[0m [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
-  [90m7 |[0m [36mimport[0m { [33mAppError[0m } [36mfrom[0m [32m'@platform/core'[0m
-  [90m8 |[0m [36mimport[0m [36mtype[0m { [33mDb[0m, [33mPlatformCtx[0m, [33mTenantCtx[0m } [36mfrom[0m [32m'@platform/db'[0m
-  [90m9 |[0m
-
-Ecmascript file had an error
-
-Import traces:
-  Edge Instrumentation:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/boot-guard.ts
-    ./apps/admin/src/instrumentation.ts
-
-  Instrumentation:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/boot-guard.ts
-    ./apps/admin/src/instrumentation.ts
-
-  Server Component:
-    ./packages/migration-auditor/src/env-and-release.ts
-    ./apps/admin/src/server/profile.ts
-    ./apps/admin/src/server/auth.ts
-    ./apps/admin/src/app/login/page.tsx
-
-
-  Finalizing page optimization ...
-
-Route (app)
-┌ ƒ /
-├ ƒ /_not-found
-├ ƒ /[...section]
-├ ƒ /api/health
-└ ƒ /login
-
-
-ƒ  (Dynamic)  server-rendered on demand
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  11:14:23
+   Duration  243ms (transform 48%, import 43%, tests 7%, worker 2%)
 

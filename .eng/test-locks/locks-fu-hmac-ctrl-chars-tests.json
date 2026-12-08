@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T11:37:00.576Z",
+  "files": [
+    {
+      "path": "packages/adapters/tests/fu-hmac-ctrl-chars.test.ts",
+      "sha256": "bd01a0e4b9ebff067dbd6a04ad0c0f7dd2f9367f907914ab1e91605c6f95e250"
+    },
+    {
+      "path": "packages/perf-and-chaos/tests/fu-hmac-ctrl-chars-drill.test.ts",
+      "sha256": "e802d42302dedbcc3ca4fba088e3ac2707510db94c688d6bc8c247e0ae2222e1"
+    }
+  ]
+}

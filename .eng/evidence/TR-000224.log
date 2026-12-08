@@ -1,0 +1,48 @@
+{
+  "ok": true,
+  "implementer": "claude",
+  "reviewer": "gemini",
+  "verdict": "APPROVED",
+  "problems": []
+}
+$ vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/core[39m
+
+ [32m✓[39m tests/state-machines.test.ts [2m([22m[2m280 tests[22m[2m)[22m[32m 237[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-round2-upload-inspect.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 1171[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-review3.test.ts [2m([22m[2m26 tests[22m[2m)[22m[33m 353[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-upload-polyglot.test.ts [2m([22m[2m148 tests[22m[2m)[22m[33m 1276[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-review.test.ts [2m([22m[2m40 tests[22m[2m)[22m[33m 1314[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-C 复审 A′.4 · 线性耗时 [2m(3)[22m
+     [33m[2m✓[22m[39m 2 MiB 重复 "stream\nendstream\n"：2 秒内返回且 safe:false[33m 421[2mms[22m[39m
+     [33m[2m✓[22m[39m 2 MiB 重复 "stream\nendstream\n"（前面有 obj）：2 秒内返回且 safe:false[33m 376[2mms[22m[39m
+     [33m[2m✓[22m[39m 2 MiB 内全是假 stream 关键字（不带 endstream，前面是注释）：2 秒内返回[33m 443[2mms[22m[39m
+ [32m✓[39m tests/authz.test.ts [2m([22m[2m241 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+ [32m✓[39m tests/fact.test.ts [2m([22m[2m256 tests[22m[2m)[22m[33m 1625[2mms[22m[39m
+   [32m✓[39m 环状对象：扫描与校验在有限时间内返回，把环所在的位置报成畸形 [2m(5)[22m
+     [33m[2m✓[22m[39m const a = { x: null }; a.x = a：扫描报出 /x 是畸形，没有引用[33m 393[2mms[22m[39m
+   [32m✓[39m 真正的环仍报畸形、很深的共用对象也扫得完：都在有限时间内返回（R-033，子进程里限时跑） [2m(15)[22m
+     [33m[2m✓[22m[39m 间接的环 a.b.c = a：/b/c 报畸形，没有引用；校验报 malformed；替换以应用错误拒绝[33m 527[2mms[22m[39m
+     [33m[2m✓[22m[39m 1000 层深的同一棵子树被两处共用：在有限时间内扫完，两处各报一条，没有畸形；已确认就都没问题[33m 445[2mms[22m[39m
+ [32m✓[39m tests/money.test.ts [2m([22m[2m130 tests[22m[2m)[22m[32m 96[2mms[22m[39m
+ [32m✓[39m tests/events.test.ts [2m([22m[2m73 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m tests/misc.test.ts [2m([22m[2m98 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-reserved-ranges.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m tests/grant-max-days.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m tests/data-level.test.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-review4.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-review2.test.ts [2m([22m[2m29 tests[22m[2m)[22m[33m 2666[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-C 复审二 A″.6 · 扫描预算与耗时 [2m(1)[22m
+     [33m[2m✓[22m[39m 16 种列宽 × 5 个 8 MiB 流（约 40 KiB 文件）：3 秒内返回 safe:false[33m 2623[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-c-pdf-streams.test.ts [2m([22m[2m39 tests[22m[2m)[22m[33m 3359[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-C · 不误杀：压缩流里没有主动动作 → safe:true [2m(8)[22m
+     [33m[2m✓[22m[39m 单流解出 7 MiB（未超 8 MiB 上限）的全零数据[33m 2021[2mms[22m[39m
+   [32m✓[39m FIX-M-I6-C · 解压炸弹上限 → 失败关闭 [2m(4)[22m
+     [33m[2m✓[22m[39m 累计解出超过 32 MiB（5 个各 7 MiB 的流，单个都未超限）：safe:false[33m 1098[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m      Tests [22m [1m[32m1466 passed[39m[22m[90m (1466)[39m
+[2m   Start at [22m 03:07:06
+[2m   Duration [22m 3.96s[2m (tests 71%, import 15%, transform 13%, worker 1%)[22m
+
