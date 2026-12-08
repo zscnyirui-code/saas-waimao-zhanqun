@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：XR-FIX-M-J5-F 通过与 FIX-M-J5-G 停用/恢复/删除复核余项加固</h3>
+      <p><strong>为什么：</strong><code>FIX-M-J5-F</code>（停用不可被开户绕过、僵尸步骤补停、删除重放复核）等待交叉评审，评审检出的低级边界余项（停用结果作废检查、取锁后时钟判序、补停失败留痕、重放删除补删留痕）需落地收口。</p>
+      <p><strong>做了什么：</strong>1) <code>XR-FIX-M-J5-F</code> 交叉评审通过（<code>APPROVED</code>，报告见 <code>docs/engineering/reviews/FIX-M-J5-F-cross-review.md</code>），<code>FIX-M-J5-F</code> 标完成；2) <code>FIX-M-J5-G</code> 补齐停用结果作废检查、以取锁后时钟判先后、补停失败写审计与可区分返回、重放删除补删写 <code>provision_run</code> 与审计，并登记 <code>XR-FIX-M-J5-G</code> 与 <code>FU-M-J5-G-TAIL</code>。已合并 <code>main @ 39d6fba</code> 并重放测试与状态。</p>
+      <p><strong>证据：</strong>TR-000231（XR-FIX-M-J5-F 评审校验通过）、TR-000232（oss-governance 18 文件 153 项测试与 2 份锁定测试清单全绿）。<strong>未验证</strong>：PGlite 内存库测试，待 XR-FIX-M-J5-G。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：FU-HMAC-CTRL-CHARS 签名密钥拒绝控制与不可见字符（含 FU-FRZ-06-SEEDS、FU-EDITOR-PREVIEW-KEY）</h3>
       <p><strong>为什么：</strong>报价令牌、预览令牌、渠道回调、存储签名链接与编辑器预览令牌在 staging/production 下原会退回公开默认键；且 HMAC 会给短密钥补零，“公开键加 NUL 尾缀”与公开键等价可绕过检查。</p>
       <p><strong>做了什么：</strong>1) <code>FU-FRZ-06-SEEDS</code>：trade-payments、site-engine、webhooks-and-channels、storage-and-media 统一按档位取签名键，staging/production 缺键或公开种子失败关闭，组装处先校验主密钥再派生子密钥；2) <code>FU-EDITOR-PREVIEW-KEY</code>：editor-engine 改按档位取键并派生 <code>editor-preview</code> 子密钥；3) <code>FU-HMAC-CTRL-CHARS</code>：staging/production 拒绝含控制字符、零宽/方向字符、行分隔符、BOM 的签名键，性能演练补派生预览子密钥。已合并最新 <code>main @ ae5727d</code> 并重放三项测试与状态。</p>
