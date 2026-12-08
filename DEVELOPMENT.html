@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：FIX-ENG-18 eng-claims 坏数据拒写、坏记录不阻断 next 与自有属性检查</h3>
+      <p><strong>为什么：</strong><code>XR-ENG-18</code> 评审发现远端 <code>claims.json</code> 解析失败时会当作空文档覆盖原持有者，单条坏记录会让 <code>next</code> 抛异常，且按 ID 查询未限制自有属性。</p>
+      <p><strong>做了什么：</strong>远端 <code>claims.json</code> 损坏时 <code>acquire</code>/<code>release</code>/<code>renew</code> 返回 <code>claims_corrupt</code> 拒写；读路径与清理循环容错跳过坏记录；所有按 ID 查找改为 <code>Object.hasOwn</code> 隔离原型链键；登记 <code>XR-FIX-ENG-18</code>。已合并 <code>main @ 83e0b21</code> 并重放测试与状态。</p>
+      <p><strong>证据：</strong>TR-000237（锁定测试 + 27 项 claims 边界单测全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：XR-FU-M-J4-BOOT 评审与 FIX-M-J4-BOOT-B 三个应用启动守卫统一与失败退出</h3>
       <p><strong>为什么：</strong><code>XR-FU-M-J4-BOOT</code> 评审发现 <code>NODE_ENV=production</code> 漏设 <code>APP_PROFILE</code> 校验未放入共用守卫，且 Node 运行时守卫失败未显式记日志退出、<code>ADAPTER_MODE</code> 未去首尾空白。</p>
       <p><strong>做了什么：</strong>1) <code>XR-FU-M-J4-BOOT</code> 评审结案（<code>CHANGES_REQUESTED</code>），重开阻塞 <code>FU-M-J4-BOOT</code> 并登记 <code>FIX-M-J4-BOOT-B</code>；2) <code>FIX-M-J4-BOOT-B</code> 将生产构建显式 <code>APP_PROFILE</code> 校验统一进共用守卫覆盖 admin/www/ops，守卫失败时记日志并退出进程，<code>ADAPTER_MODE</code> 去空白并统一抛 <code>precondition_failed</code>，登记 <code>XR-FIX-M-J4-BOOT-B</code>。已合并 <code>main @ 153795d</code> 并重放测试与状态。</p>
