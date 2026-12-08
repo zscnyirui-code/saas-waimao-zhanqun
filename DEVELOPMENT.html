@@ -9,6 +9,7 @@
   <main>
     <h1>开发记录</h1>
     <h2>变更记录</h2>
+    <p><strong>2026-12-03 · FU-ENG-17-DOCS（claude）</strong>：AGENTS-ON-GITHUB 急停例外与 3.16 引用更正，claude-auto-routine 受保护路径清单补齐（.gemini/、.codex/、GEMINI.md、.gitattributes、.gitmodules、.lfsconfig、任意层级 .claude/），plan.mjs 3.15 函数标注已废弃、不得接入 policy。证据 TR-000219；PR #71 动 tools/ 需所有者 agents:manual。</p>
     <article>
       <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：FIX-ENG-18 eng-claims 坏数据拒写、坏记录不阻断 next 与自有属性检查</h3>
       <p><strong>为什么：</strong><code>XR-ENG-18</code> 评审发现远端 <code>claims.json</code> 解析失败时会当作空文档覆盖原持有者，单条坏记录会让 <code>next</code> 抛异常，且按 ID 查询未限制自有属性。</p>
