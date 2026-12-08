@@ -3836,13 +3836,49 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000295": {
+      "commit_requested": false,
+      "id": "CP-000295",
+      "note": "XR-FIX-M-J5-F 通过（合并 main@39d6fba 重放）",
+      "saved_at": "2026-12-08T22:19:03.248Z",
+      "seq": 3867,
+      "sha256": "67b4f6a8192e130f0e17314933797f1ead0a607752a1a5c40352813ef4c7fc1b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000296": {
+      "commit_requested": false,
+      "id": "CP-000296",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T22:19:17.922Z",
+      "seq": 3870,
+      "sha256": "503a6508e11cca245eb83a53eaab625f572f8f9564a8b878bc5a9ddef197c8b5",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000297": {
+      "commit_requested": true,
+      "id": "CP-000297",
+      "note": "XR-FIX-M-J5-F 完成与 FIX-M-J5-G 通过（合并 main@39d6fba 重放，TR-000231..232）",
+      "saved_at": "2026-12-08T22:19:42.942Z",
+      "seq": 3877,
+      "sha256": "291d58a035e5a5c0728f8c1b293707d9cb66ab000887d1ff48c8b582b9e17c36",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 294,
-    "TR": 230
+    "CP": 297,
+    "TR": 232
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6691,7 +6727,7 @@
       }
     }
   },
-  "head": "b30593556209b0ace93ec43695be79415bec02d538356de44dbe2ee1c2265fc8",
+  "head": "f113f2b5e403fc07f32ccdf37184f9f70150d3ccd986cc3c7b43da545381a267",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21509,7 +21545,7 @@
     }
   },
   "schema": 1,
-  "seq": 3859,
+  "seq": 3877,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23538,6 +23574,8 @@
     "FIX-M-J5-F": {
       "accept": "N1、N2、N3 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-J5-cross-review.md；PGlite 外须如实写未在真库验证",
       "attempts": 1,
+      "checkpoint": "CP-000294",
+      "completed_at": "2026-12-08T22:19:03.075Z",
       "created_at": "2026-12-03T09:15:00.902Z",
       "deps": [
         "XR-FIX-M-J5"
@@ -23560,9 +23598,37 @@
       ],
       "passed_at": "2026-12-03T10:32:39.837Z",
       "priority": "P0",
-      "status": "passed",
+      "status": "completed",
       "title": "修复 XR-FIX-M-J5 发现：开户遇已停用租户拒绝（须显式 RESUME）、停用取租户锁并拒绝进行中的开户与恢复、重放已完成删除也复核外部状态（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:32:39.837Z"
+      "updated_at": "2026-12-08T22:19:03.075Z"
+    },
+    "FIX-M-J5-G": {
+      "accept": "见 docs/engineering/reviews/FIX-M-J5-F-cross-review.md 的 A、B、C、F；各有锁定测试复现并失败关闭；PGlite 外须如实写未在真库验证",
+      "attempts": 1,
+      "created_at": "2026-12-08T22:19:02.986Z",
+      "deps": [
+        "XR-FIX-M-J5-F"
+      ],
+      "evidence": [
+        "TR-000232"
+      ],
+      "fps": [],
+      "id": "FIX-M-J5-G",
+      "in_progress_since": "2026-12-08T22:19:10.482Z",
+      "kind": "fix",
+      "last_claimed_by": "gemini-pr62-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "实现分支 claude/project-thread-du7ewm-j（PR #62，叠在 #58 上），规格 docs/engineering/fix-m-j5-g-spec.md。只改 db-governance.ts：beginStep 先取租户锁并以 clock_timestamp() 写 created_at（B）；停用调外部前与写结果前查本步骤后的成功 RESUME，有则判废（A）；补停失败写 TENANT_SUSPEND_BACKFILL_FAILED 审计并返回 backfillFailedSystems（C）；重放删除复核补删写 delete-recheck 步骤与审计（F）。锁定测试 locks-fix-m-j5-g-tests.json（12）与 round2（3，预审中-1：开户不得作废停用，已修）。oss-governance 153/153。余低登记 FU-M-J5-G-TAIL。未在真库验证（PGlite）。",
+          "ts": "2026-12-08T22:19:22.734Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:19:22.643Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-08T22:19:22.734Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -24254,6 +24320,23 @@
       "status": "passed",
       "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径",
       "updated_at": "2026-12-03T09:33:43.871Z"
+    },
+    "FU-M-J5-G-TAIL": {
+      "accept": "各情形有锁定测试复现并留痕；PGlite 外须如实写未在真库验证",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:19:22.916Z",
+      "deps": [
+        "FIX-M-J5-G"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-J5-G-TAIL",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P3",
+      "status": "ready",
+      "title": "FIX-M-J5-G 预审余低：写结果前判废时外部已停而映射 ACTIVE 需补恢复或留可重试步骤；步骤 started_at 仍为事务开始时间；重放删除首次复核抛错、复核成功后再现残留、本轮补删失败时补写 provision_run 与 last_error（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-08T22:19:22.916Z"
     },
     "FU-SITESPEC-PATCH-SIZE": {
       "accept": "20 条 copy /content → /content/- 的补丁在 2 秒内被拒且内存不暴涨；正常补丁行为不变",
@@ -28397,20 +28480,50 @@
       "updated_at": "2026-12-03T09:33:40.717Z"
     },
     "XR-FIX-M-J5-F": {
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000295",
+      "completed_at": "2026-12-08T22:19:03.384Z",
       "created_at": "2026-12-03T10:32:39.996Z",
       "deps": [
         "FIX-M-J5-F"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000231"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J5-F",
+      "in_progress_since": "2026-12-08T22:19:02.368Z",
+      "kind": "review",
+      "last_claimed_by": "gemini-pr62-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "评审分支 claude/project-thread-du7ewm-g（PR #58），报告 docs/engineering/reviews/FIX-M-J5-F-cross-review.md：APPROVED，无高中级，低 7 条，A/B/C/F 登记 FIX-M-J5-G。oss-governance 138/138，三份锁定清单核验通过。未在真库验证（PGlite）。",
+          "ts": "2026-12-08T22:19:02.884Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:19:02.787Z",
+      "priority": "P0",
+      "status": "completed",
+      "title": "交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
+      "updated_at": "2026-12-08T22:19:03.384Z"
+    },
+    "XR-FIX-M-J5-G": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-G-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:19:22.827Z",
+      "deps": [
+        "FIX-M-J5-G"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-J5-G",
       "kind": "review",
       "notes": [],
-      "priority": "P0",
+      "priority": "P2",
       "status": "ready",
-      "title": "交叉评审 FIX-M-J5-F 停用不可被开户绕过、停用与开户/恢复互斥、僵尸步骤补停、删除重放复核（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T10:32:39.996Z"
+      "title": "交叉评审 FIX-M-J5-G（实现分支 claude/project-thread-du7ewm-j，PR #62）",
+      "updated_at": "2026-12-08T22:19:22.827Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -32389,6 +32502,38 @@
       "started_at": "2026-12-08T22:06:29.742Z",
       "suite": "fu-hmac-ctrl-chars",
       "task": "FU-HMAC-CTRL-CHARS",
+      "worktree": "."
+    },
+    "TR-000231": {
+      "cmd": "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-F-cross-review.md",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 32,
+      "exit_code": 0,
+      "git_head": "98293197300f2acf56bd3813a83593b134b5b23d",
+      "id": "TR-000231",
+      "log": "evidence/TR-000231.log",
+      "recorded_at": "2026-12-08T22:19:02.579Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:19:02.522Z",
+      "suite": "xr-fix-m-j5-f",
+      "task": "XR-FIX-M-J5-F",
+      "worktree": "."
+    },
+    "TR-000232": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-round2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-tests.json && pnpm --filter @platform/oss-governance exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 11757,
+      "exit_code": 0,
+      "git_head": "98293197300f2acf56bd3813a83593b134b5b23d",
+      "id": "TR-000232",
+      "log": "evidence/TR-000232.log",
+      "recorded_at": "2026-12-08T22:19:22.413Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:19:10.630Z",
+      "suite": "fix-m-j5-g",
+      "task": "FIX-M-J5-G",
       "worktree": "."
     }
   }
