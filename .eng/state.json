@@ -4004,13 +4004,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000314": {
+      "commit_requested": true,
+      "id": "CP-000314",
+      "note": "XR-FIX-M-I6-E 合并 main@a4cf0c3 重放通过（TR-000240）",
+      "saved_at": "2026-12-08T23:34:30.813Z",
+      "seq": 3940,
+      "sha256": "139f0abcc652b678ea7e0c0ef525025fbb86bcc5aa17b1a5b5c2906e4ada1b2b",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 308,
-    "TR": 239
+    "CP": 314,
+    "TR": 240
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6859,7 +6871,7 @@
       }
     }
   },
-  "head": "b92a7f303f53dd2f2329765ace5c6508b5049b13acdcbe97fb0fe0d16364d67f",
+  "head": "bcfea5e44298b6e655f42a9a506e0e0445becb8a73665ceb2f48477fa501f1c3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21677,7 +21689,7 @@
     }
   },
   "schema": 1,
-  "seq": 3933,
+  "seq": 3940,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23439,6 +23451,8 @@
     "FIX-M-I6-E": {
       "accept": "中-1、低-2、低-4 复现失败关闭并有锁定测试；见 docs/engineering/reviews/FIX-M-I6-cross-review.md；PGlite 外须如实写未在真库验证",
       "attempts": 1,
+      "checkpoint": "CP-000308",
+      "completed_at": "2026-12-08T23:34:30.081Z",
       "created_at": "2026-12-03T09:50:44.918Z",
       "deps": [
         "XR-FIX-M-I6"
@@ -23461,9 +23475,9 @@
       ],
       "passed_at": "2026-12-03T10:32:40.492Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "修复 XR-FIX-M-I6 发现：日志脱敏改白名单（姓名、地址、证件号、IBAN 等不进日志）、对象键名与 requestId/traceId 等字段清洗、第二个 security.txt 生成函数防注入（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T10:32:40.492Z"
+      "updated_at": "2026-12-08T23:34:30.081Z"
     },
     "FIX-M-I6-F": {
       "attempts": 0,
@@ -28590,20 +28604,31 @@
       "updated_at": "2026-12-07T11:16:13.180Z"
     },
     "XR-FIX-M-I6-E": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T10:32:40.661Z",
       "deps": [
         "FIX-M-I6-E"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000240"
+      ],
       "fps": [],
       "id": "XR-FIX-M-I6-E",
+      "in_progress_since": "2026-12-08T23:34:27.316Z",
       "kind": "review",
-      "notes": [],
+      "last_claimed_by": "gemini-pr59-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "评审分支 claude/project-thread-du7ewm-h（PR #59），报告 docs/engineering/reviews/FIX-M-I6-E-cross-review.md：APPROVED，无高中级，低 7 条。growth-ops 548/548，锁定清单核验通过。不涉及数据库。",
+          "ts": "2026-12-08T23:34:29.740Z"
+        }
+      ],
+      "passed_at": "2026-12-08T23:34:29.280Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "交叉评审 FIX-M-I6-E 日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-03T10:32:40.661Z"
+      "updated_at": "2026-12-08T23:34:29.740Z"
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
@@ -32955,6 +32980,22 @@
       "started_at": "2026-12-08T23:20:45.775Z",
       "suite": "fu-eng-17-docs",
       "task": "FU-ENG-17-DOCS",
+      "worktree": "."
+    },
+    "TR-000240": {
+      "cmd": "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-E-cross-review.md",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 132,
+      "exit_code": 0,
+      "git_head": "4ac8685c5b290e3ccfa910cafafbdb8b3bd5b494",
+      "id": "TR-000240",
+      "log": "evidence/TR-000240.log",
+      "recorded_at": "2026-12-08T23:34:28.389Z",
+      "result": "pass",
+      "started_at": "2026-12-08T23:34:28.033Z",
+      "suite": "xr-fix-m-i6-e",
+      "task": "XR-FIX-M-I6-E",
       "worktree": "."
     }
   }
