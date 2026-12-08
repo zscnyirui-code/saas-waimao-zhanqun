@@ -3800,13 +3800,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000289": {
+      "commit_requested": true,
+      "id": "CP-000289",
+      "note": "FIX-FRZ-06-B 合并 main@96a3723 后重放通过（TR-000227）",
+      "saved_at": "2026-12-08T16:19:47.628Z",
+      "seq": 3837,
+      "sha256": "e6f0dfefbe9ff15d09a0efddfccd3845717d1fef3407ae5473f2c8c1b7ee4b76",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 288,
-    "TR": 226
+    "CP": 289,
+    "TR": 227
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6655,7 +6667,7 @@
       }
     }
   },
-  "head": "746c76f21652630bb16b9ec940e16698b40dc100840d4378269ec5ae99be5aef",
+  "head": "600e9d761d84da8b37c7c8ac9f4cc5f1e8e791242d59082daded63c4da461c3c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21473,7 +21485,7 @@
     }
   },
   "schema": 1,
-  "seq": 3829,
+  "seq": 3837,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22873,20 +22885,31 @@
     },
     "FIX-FRZ-06-B": {
       "accept": "M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:14:59.847Z",
       "deps": [
         "XR-FIX-FRZ-06"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000227"
+      ],
       "fps": [],
       "id": "FIX-FRZ-06-B",
+      "in_progress_since": "2026-12-08T16:18:54.275Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "gemini-pr48-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "实现分支 claude/project-thread-du7ewm-xr（PR #48，合并 main@96a3723 后重放，证据 TR-000227）。M1：NODE_ENV=production 且未设 APP_PROFILE 时 resolveAppProfile 与 local-server 启动守卫失败关闭（B-017 默认方案）；L4：staging/production 拒公开种子与短于 16 字符的密钥；L1：建单、退款、查询 requestId 统一 trim。锁定测试 locks-fix-frz-06-b-tests.json；后台生产构建由 PR #44（FIX-FRZ-09）覆盖；其他包的公开种子退路另登记 FU-FRZ-06-SEEDS。未在真库验证（不涉及数据库）。",
+          "ts": "2026-12-08T16:19:24.452Z"
+        }
+      ],
+      "passed_at": "2026-12-08T16:19:13.407Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T09:15:00.602Z"
+      "updated_at": "2026-12-08T16:19:24.452Z"
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
@@ -24050,6 +24073,23 @@
       "status": "ready",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
       "updated_at": "2026-12-03T08:53:09.876Z"
+    },
+    "FU-FRZ-06-SEEDS": {
+      "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
+      "attempts": 0,
+      "created_at": "2026-12-08T16:19:24.646Z",
+      "deps": [
+        "FIX-FRZ-06-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-FRZ-06-SEEDS",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "其他包的签名键统一按档位取：trade-payments、site-engine、webhooks-and-channels、storage-and-media 在 staging/production 缺密钥时不再退回各自的公开种子，统一经 resolveHmacKeyMaterial（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-08T16:19:24.646Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -27944,6 +27984,23 @@
       "status": "completed",
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-07T11:16:12.271Z"
+    },
+    "XR-FIX-FRZ-06-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-B-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T16:19:24.550Z",
+      "deps": [
+        "FIX-FRZ-06-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-06-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-06-B（实现分支 claude/project-thread-du7ewm-xr，PR #48）",
+      "updated_at": "2026-12-08T16:19:24.550Z"
     },
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
@@ -32126,6 +32183,22 @@
       "started_at": "2026-12-07T11:07:15.781Z",
       "suite": "xr-fix-m-i6-c-review",
       "task": "XR-FIX-M-I6-C",
+      "worktree": "."
+    },
+    "TR-000227": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz-06-b-tests.json && pnpm --filter @platform/adapters exec vitest run && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm --filter @platform/orchestration exec vitest run && pnpm --filter @platform/storefront-worker exec vitest run && pnpm --filter @platform/trade-payments exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4750,
+      "exit_code": 0,
+      "git_head": "36f94511e144642c19b1d595ae6e124aa523bb26",
+      "id": "TR-000227",
+      "log": "evidence/TR-000227.log",
+      "recorded_at": "2026-12-08T16:18:59.216Z",
+      "result": "pass",
+      "started_at": "2026-12-08T16:18:54.441Z",
+      "suite": "fix-frz06b",
+      "task": "FIX-FRZ-06-B",
       "worktree": "."
     }
   }
