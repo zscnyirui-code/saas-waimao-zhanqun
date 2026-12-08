@@ -3812,13 +3812,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000293": {
+      "commit_requested": false,
+      "id": "CP-000293",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T22:05:55.453Z",
+      "seq": 3839,
+      "sha256": "24cf4e3e24933f92da886ee7b1c66f479bfec81ddfac49ffd29940be03eb39d2",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000294": {
+      "commit_requested": true,
+      "id": "CP-000294",
+      "note": "FU-FRZ-06-SEEDS + FU-EDITOR-PREVIEW-KEY + FU-HMAC-CTRL-CHARS 合并 main@ae5727d 重放通过（TR-000228..230）",
+      "saved_at": "2026-12-08T22:06:55.141Z",
+      "seq": 3859,
+      "sha256": "14848d8f502b1b526ae01388fe6c23e37d91a362b754a202653f3592d64e79f9",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 289,
-    "TR": 227
+    "CP": 294,
+    "TR": 230
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6667,7 +6691,7 @@
       }
     }
   },
-  "head": "600e9d761d84da8b37c7c8ac9f4cc5f1e8e791242d59082daded63c4da461c3c",
+  "head": "b30593556209b0ace93ec43695be79415bec02d538356de44dbe2ee1c2265fc8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21485,7 +21509,7 @@
     }
   },
   "schema": 1,
-  "seq": 3837,
+  "seq": 3859,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24057,6 +24081,34 @@
       "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T11:14:09.121Z"
     },
+    "FU-EDITOR-PREVIEW-KEY": {
+      "accept": "staging/production 下无密钥失败关闭，用公开默认键伪造的预览令牌被拒；local 行为不变",
+      "attempts": 1,
+      "created_at": "2026-12-08T22:06:12.233Z",
+      "deps": [
+        "FU-FRZ-06-SEEDS"
+      ],
+      "evidence": [
+        "TR-000229"
+      ],
+      "fps": [],
+      "id": "FU-EDITOR-PREVIEW-KEY",
+      "in_progress_since": "2026-12-08T22:06:12.326Z",
+      "kind": "fix",
+      "last_claimed_by": "gemini-pr60-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "实现分支 claude/project-thread-du7ewm-f（PR #57，叠在 #56 上），规格 docs/engineering/fu-editor-preview-key-spec.md。editor-engine 经 resolvePackageSigningKey 取预览签名键，非 local 再拒公开默认键（trim、不分大小写）；local-server 先校验主密钥再传 deriveSigningKey(master,'editor-preview')。锁定测试 locks-fu-editor-preview-key-tests.json（33 条）；security-reviewer 预审无高中级，低级两条另登记 FU-HMAC-CTRL-CHARS。不涉及数据库。",
+          "ts": "2026-12-08T22:06:14.527Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:06:14.436Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试）",
+      "updated_at": "2026-12-08T22:06:14.527Z"
+    },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
       "attempts": 0,
@@ -24076,20 +24128,31 @@
     },
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-08T16:19:24.646Z",
       "deps": [
         "FIX-FRZ-06-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000228"
+      ],
       "fps": [],
       "id": "FU-FRZ-06-SEEDS",
+      "in_progress_since": "2026-12-08T22:05:35.077Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "gemini-pr60-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "实现分支 claude/project-thread-du7ewm-e（PR #56，叠在 #48 上），规格 docs/engineering/fu-frz-06-seeds-spec.md。adapters 新增 resolvePackageSigningKey、deriveSigningKey，staging/production 拒所有 local-*-seed；trade-payments、site-engine、webhooks-and-channels、storage-and-media 改按档位取键（local 逐字不变）；orchestration、local-server 先校验主密钥再按用途派生子密钥。锁定测试 locks-fu-frz-06-seeds-tests.json；security-reviewer 预审：弱主密钥经派生洗白已修；editor-engine 预览默认键另登记 FU-EDITOR-PREVIEW-KEY。不涉及数据库。",
+          "ts": "2026-12-08T22:06:12.053Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:06:11.962Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "其他包的签名键统一按档位取：trade-payments、site-engine、webhooks-and-channels、storage-and-media 在 staging/production 缺密钥时不再退回各自的公开种子，统一经 resolveHmacKeyMaterial（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-08T16:19:24.646Z"
+      "updated_at": "2026-12-08T22:06:12.053Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -24118,6 +24181,34 @@
       "status": "passed",
       "title": "FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试）",
       "updated_at": "2026-12-03T09:16:09.326Z"
+    },
+    "FU-HMAC-CTRL-CHARS": {
+      "accept": "staging/production 下公开种子或默认键加 NUL/控制字符被拒；drills 在 staging 配主密钥时可创建编辑器；local 不变",
+      "attempts": 1,
+      "created_at": "2026-12-08T22:06:14.702Z",
+      "deps": [
+        "FU-EDITOR-PREVIEW-KEY"
+      ],
+      "evidence": [
+        "TR-000230"
+      ],
+      "fps": [],
+      "id": "FU-HMAC-CTRL-CHARS",
+      "in_progress_since": "2026-12-08T22:06:29.596Z",
+      "kind": "fix",
+      "last_claimed_by": "gemini-pr60-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "实现分支 claude/project-thread-du7ewm-i（PR #60，叠在 #57 上），规格 docs/engineering/fu-hmac-ctrl-chars-spec.md。resolveHmacKeyMaterial 非 local 下拒绝 C0/C1、零宽与方向控制、行分隔符、BOM（按码点判断，避开 lint 的正则控制字符规则）；drills 编辑器演练先校验主密钥再传 editor-preview 子密钥。锁定测试 locks-fu-hmac-ctrl-chars-tests.json（adapters 397、drill 18）；security-reviewer 预审无高中级，余低：其他不可见字符（U+180E 等）与低熵键同属弱键问题，非 HMAC 等价。不涉及数据库。",
+          "ts": "2026-12-08T22:06:34.706Z"
+        }
+      ],
+      "passed_at": "2026-12-08T22:06:34.618Z",
+      "priority": "P2",
+      "status": "passed",
+      "title": "resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥",
+      "updated_at": "2026-12-08T22:06:34.706Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -28448,6 +28539,40 @@
       "title": "交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini）",
       "updated_at": "2026-12-03T09:15:03.224Z"
     },
+    "XR-FU-EDITOR-PREVIEW-KEY": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-EDITOR-PREVIEW-KEY-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:06:14.615Z",
+      "deps": [
+        "FU-EDITOR-PREVIEW-KEY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-EDITOR-PREVIEW-KEY",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FU-EDITOR-PREVIEW-KEY（实现分支 claude/project-thread-du7ewm-f，PR #57）",
+      "updated_at": "2026-12-08T22:06:14.615Z"
+    },
+    "XR-FU-FRZ-06-SEEDS": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:06:12.147Z",
+      "deps": [
+        "FU-FRZ-06-SEEDS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-FRZ-06-SEEDS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FU-FRZ-06-SEEDS（实现分支 claude/project-thread-du7ewm-e，PR #56）",
+      "updated_at": "2026-12-08T22:06:12.147Z"
+    },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
       "attempts": 0,
@@ -28464,6 +28589,23 @@
       "status": "ready",
       "title": "交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接",
       "updated_at": "2026-12-03T09:16:09.462Z"
+    },
+    "XR-FU-HMAC-CTRL-CHARS": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-HMAC-CTRL-CHARS-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T22:06:34.793Z",
+      "deps": [
+        "FU-HMAC-CTRL-CHARS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-HMAC-CTRL-CHARS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FU-HMAC-CTRL-CHARS（实现分支 claude/project-thread-du7ewm-i，PR #60）",
+      "updated_at": "2026-12-08T22:06:34.793Z"
     },
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
@@ -32199,6 +32341,54 @@
       "started_at": "2026-12-08T16:18:54.441Z",
       "suite": "fix-frz06b",
       "task": "FIX-FRZ-06-B",
+      "worktree": "."
+    },
+    "TR-000228": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-frz-06-seeds-tests.json && for p in adapters trade-payments site-engine webhooks-and-channels storage-and-media orchestration storefront-worker launch-readiness; do pnpm --filter @platform/$p exec vitest run || exit 1; done && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm gate:secrets\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 36499,
+      "exit_code": 0,
+      "git_head": "eb9714b13a98d435dda504c8caa09b7e72c58b35",
+      "id": "TR-000228",
+      "log": "evidence/TR-000228.log",
+      "recorded_at": "2026-12-08T22:06:11.745Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:05:35.219Z",
+      "suite": "fu-frz06-seeds",
+      "task": "FU-FRZ-06-SEEDS",
+      "worktree": "."
+    },
+    "TR-000229": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-editor-preview-key-tests.json && pnpm --filter @platform/editor-engine exec vitest run && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1742,
+      "exit_code": 0,
+      "git_head": "eb9714b13a98d435dda504c8caa09b7e72c58b35",
+      "id": "TR-000229",
+      "log": "evidence/TR-000229.log",
+      "recorded_at": "2026-12-08T22:06:14.244Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:06:12.479Z",
+      "suite": "fu-editor-preview-key",
+      "task": "FU-EDITOR-PREVIEW-KEY",
+      "worktree": "."
+    },
+    "TR-000230": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-hmac-ctrl-chars-tests.json && pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/perf-and-chaos exec vitest run && pnpm --filter @platform/editor-engine exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4657,
+      "exit_code": 0,
+      "git_head": "eb9714b13a98d435dda504c8caa09b7e72c58b35",
+      "id": "TR-000230",
+      "log": "evidence/TR-000230.log",
+      "recorded_at": "2026-12-08T22:06:34.420Z",
+      "result": "pass",
+      "started_at": "2026-12-08T22:06:29.742Z",
+      "suite": "fu-hmac-ctrl-chars",
+      "task": "FU-HMAC-CTRL-CHARS",
       "worktree": "."
     }
   }
