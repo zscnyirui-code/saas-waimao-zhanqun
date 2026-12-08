@@ -1,199 +1,41 @@
-ok 1253 - §4.1 规则 2 / §4.2：task set --status passed --evidence TR-… 指向本任务的有效 pass 记录时成功
-  ---
-  duration_ms: 475.231149
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 2：用 --evidence 显式指定一条过期的 pass 记录也不行
-ok 1254 - §4.1 规则 2：用 --evidence 显式指定一条过期的 pass 记录也不行
-  ---
-  duration_ms: 620.798959
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 3：一个检查点都没有时 passed → completed 报 checkpoint_required、退出码 4
-ok 1255 - §4.1 规则 3：一个检查点都没有时 passed → completed 报 checkpoint_required、退出码 4
-  ---
-  duration_ms: 494.81602
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 3：不指定 --checkpoint 时只认晚于 passed 的检查点，并关联其中最新的一个
-ok 1256 - §4.1 规则 3：不指定 --checkpoint 时只认晚于 passed 的检查点，并关联其中最新的一个
-  ---
-  duration_ms: 763.295723
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 3：--checkpoint 指向不存在的检查点被拒；指向存在的检查点成功
-ok 1257 - §4.1 规则 3：--checkpoint 指向不存在的检查点被拒；指向存在的检查点成功
-  ---
-  duration_ms: 707.561792
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 3：显式 --checkpoint 只要求检查点存在，并且关联的就是指定的那个而不是最新的
-ok 1258 - §4.1 规则 3：显式 --checkpoint 只要求检查点存在，并且关联的就是指定的那个而不是最新的
-  ---
-  duration_ms: 673.084088
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 4：--force --reason 可以强行走流转表之外的路，事件里记 forced:true
-ok 1259 - §4.1 规则 4：--force --reason 可以强行走流转表之外的路，事件里记 forced:true
-  ---
-  duration_ms: 560.479416
-  type: 'test'
-  ...
-# Subtest: §4.1 规则 4：--force 不带 --reason 不能强行流转
-ok 1260 - §4.1 规则 4：--force 不带 --reason 不能强行流转
-  ---
-  duration_ms: 215.934727
-  type: 'test'
-  ...
-# Subtest: §4.1 流转表：passed → in_progress 需 --reason，不带被拒、带了成功
-ok 1261 - §4.1 流转表：passed → in_progress 需 --reason，不带被拒、带了成功
-  ---
-  duration_ms: 637.066549
-  type: 'test'
-  ...
-# Subtest: §4.1 流转表：completed → in_progress 需 --reason，不带被拒、带了成功
-ok 1262 - §4.1 流转表：completed → in_progress 需 --reason，不带被拒、带了成功
-  ---
-  duration_ms: 690.669471
-  type: 'test'
-  ...
-# Subtest: §1 / §4：不带 --json 时退出码不变（成功 0、exists / invalid_transition / evidence_required 为 4、dep_unknown 为 1）
-ok 1263 - §1 / §4：不带 --json 时退出码不变（成功 0、exists / invalid_transition / evidence_required 为 4、dep_unknown 为 1）
-  ---
-  duration_ms: 512.54006
-  type: 'test'
-  ...
-# Subtest: §4：attempts 是进入 in_progress 的次数，in_progress_since 是最近一次进入的时间
-ok 1264 - §4：attempts 是进入 in_progress 的次数，in_progress_since 是最近一次进入的时间
-  ---
-  duration_ms: 1044.466741
-  type: 'test'
-  ...
-# Subtest: §4 完整生命周期（Git 仓库里）：ready → in_progress → under_review → testing → passed → completed → 重开
-ok 1265 - §4 完整生命周期（Git 仓库里）：ready → in_progress → under_review → testing → passed → completed → 重开
-  ---
-  duration_ms: 750.179574
-  type: 'test'
-  ...
-# Subtest: §4.2 task add：各选项落到 Task 字段上；task show --json 是 {task, lock}
-ok 1266 - §4.2 task add：各选项落到 Task 字段上；task show --json 是 {task, lock}
-  ---
-  duration_ms: 318.636828
-  type: 'test'
-  ...
-# Subtest: §4 task add：priority 默认 P2；deps / fps / notes / evidence 默认为空；attempts 为 0
-ok 1267 - §4 task add：priority 默认 P2；deps / fps / notes / evidence 默认为空；attempts 为 0
-  ---
-  duration_ms: 157.291219
-  type: 'test'
-  ...
-# Subtest: §4 task add：八种 kind、四种 priority 都能用
-ok 1268 - §4 task add：八种 kind、四种 priority 都能用
-  ---
-  duration_ms: 558.365151
-  type: 'test'
-  ...
-# Subtest: §4.2 task add：ID 已存在时报 exists、退出码 4，原任务不变
-ok 1269 - §4.2 task add：ID 已存在时报 exists、退出码 4，原任务不变
-  ---
-  duration_ms: 271.789248
-  type: 'test'
-  ...
-# Subtest: §1 ID 字符集：[A-Za-z0-9._-] 里的字符都能用在任务 ID 上
-ok 1270 - §1 ID 字符集：[A-Za-z0-9._-] 里的字符都能用在任务 ID 上
-  ---
-  duration_ms: 200.667509
-  type: 'test'
-  ...
-# Subtest: §1 ID 字符集：带字符集之外字符的任务 ID 被 task add 拒绝，不产生任务
-ok 1271 - §1 ID 字符集：带字符集之外字符的任务 ID 被 task add 拒绝，不产生任务
-  ---
-  duration_ms: 492.112655
-  type: 'test'
-  ...
-# Subtest: §4.2 task dep add / rm：改动 deps，并按规则 1 重新计算就绪
-ok 1272 - §4.2 task dep add / rm：改动 deps，并按规则 1 重新计算就绪
-  ---
-  duration_ms: 392.544511
-  type: 'test'
-  ...
-# Subtest: §4.2 task dep add：依赖不存在时报 dep_unknown、退出码 1
-ok 1273 - §4.2 task dep add：依赖不存在时报 dep_unknown、退出码 1
-  ---
-  duration_ms: 191.327666
-  type: 'test'
-  ...
-# Subtest: §4.2 task dep add：成环时报 dep_cycle、退出码 4（两个任务互相依赖、三个任务绕一圈）；不成环的菱形依赖照常可加
-ok 1274 - §4.2 task dep add：成环时报 dep_cycle、退出码 4（两个任务互相依赖、三个任务绕一圈）；不成环的菱形依赖照常可加
-  ---
-  duration_ms: 530.73819
-  type: 'test'
-  ...
-# Subtest: §4.2 task dep add：任务依赖自己也是成环，报 dep_cycle、退出码 4
-ok 1275 - §4.2 task dep add：任务依赖自己也是成环，报 dep_cycle、退出码 4
-  ---
-  duration_ms: 231.710864
-  type: 'test'
-  ...
-# Subtest: §4 task note：notes 的每条是 {ts,actor,text}，只保留最近 20 条
-ok 1276 - §4 task note：notes 的每条是 {ts,actor,text}，只保留最近 20 条
-  ---
-  duration_ms: 1554.61887
-  type: 'test'
-  ...
-# Subtest: §4.2 next：就绪任务先按 priority、再按 id 排序
-ok 1277 - §4.2 next：就绪任务先按 priority、再按 id 排序
-  ---
-  duration_ms: 409.864871
-  type: 'test'
-  ...
-# Subtest: §4.2 next：resumable 是 interrupted 与 failed 的任务；ready 只含就绪任务
-ok 1278 - §4.2 next：resumable 是 interrupted 与 failed 的任务；ready 只含就绪任务
-  ---
-  duration_ms: 1624.782834
-  type: 'test'
-  ...
-# Subtest: §4.2 next：--limit 默认 10，按排序后的顺序截取
-ok 1279 - §4.2 next：--limit 默认 10，按排序后的顺序截取
-  ---
-  duration_ms: 892.051204
-  type: 'test'
-  ...
-# Subtest: §4.2 task list：--status（可多个）、--kind、--module 过滤
-ok 1280 - §4.2 task list：--status（可多个）、--kind、--module 过滤
-  ---
-  duration_ms: 747.382595
-  type: 'test'
-  ...
-# Subtest: §4.2 task block：把 pending / ready / in_progress / interrupted / failed 的任务变成 blocked
-ok 1281 - §4.2 task block：把 pending / ready / in_progress / interrupted / failed 的任务变成 blocked
-  ---
-  duration_ms: 1296.53311
-  type: 'test'
-  ...
-# Subtest: §4.2 task unblock：依赖已满足回到 ready，依赖未满足回到 pending；blocked 不受自动就绪影响
-ok 1282 - §4.2 task unblock：依赖已满足回到 ready，依赖未满足回到 pending；blocked 不受自动就绪影响
-  ---
-  duration_ms: 647.776612
-  type: 'test'
-  ...
-# Subtest: §4.2 task block：只对未完成的任务有效，completed 的任务不能 block
-ok 1283 - §4.2 task block：只对未完成的任务有效，completed 的任务不能 block
-  ---
-  duration_ms: 612.791545
-  type: 'test'
-  ...
-1..1283
-# tests 1405
-# suites 16
-# pass 1403
-# fail 0
-# cancelled 0
-# skipped 2
-# todo 0
-# duration_ms 133332.454748
+{
+  "ok": true,
+  "checked": 3,
+  "mismatches": []
+}
 {
   "ok": true,
   "checked": 1,
   "mismatches": []
 }
+Scope: all 37 workspace projects
+✓ Lockfile passes supply-chain policies (verified 47m ago)
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +101 -1
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-
+Progress: resolved 101, reused 101, downloaded 0, added 101, done
+
+Done in 1.4s using pnpm v11.21.0
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/apps/admin
+
+
+ Test Files  12 passed (12)
+      Tests  273 passed (273)
+   Start at  11:13:37
+   Duration  3.97s (tests 82%, transform 9%, import 9%, worker 1%)
+
+    Isolate  12 workers spawned · ~94ms startup each (spawn + environment, per file)
+             at least ~281ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc -p tsconfig.json
+
+ RUN  v5.1.0 /workspace/saas-waimao-zhanqun/packages/i18n
+
+
+ Test Files  2 passed (2)
+      Tests  19 passed (19)
+   Start at  11:13:43
+   Duration  361ms (transform 69%, import 26%, tests 4%, worker 1%)
+

@@ -2,6 +2,7 @@
 
 import { createHash, createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 import { constants as zlibConstants, inflateSync } from 'node:zlib'
+import { resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, inspectUploadContent } from '@platform/core'
 import { scrubBinaryImagePrivacyMetadata } from './image-scrubber.ts'
 import {
@@ -220,10 +221,7 @@ function normalizeContentType(raw: string): string {
 }
 
 export function createTenantStorageAndMediaGateway(deps: TenantStorageGatewayDeps): TenantStorageAndMediaGateway {
-  const signingKey =
-    deps.signingKeyMaterial !== undefined && deps.signingKeyMaterial.trim().length > 0
-      ? deps.signingKeyMaterial
-      : ['local', 'storage', 'signing', 'seed'].join('-')
+  const signingKey = resolvePackageSigningKey(deps.signingKeyMaterial, ['local', 'storage', 'signing', 'seed'].join('-'))
   const defaultQuotaBytes = deps.defaultQuotaBytes ?? DEFAULT_TENANT_STORAGE_QUOTA_BYTES
   if (!Number.isFinite(defaultQuotaBytes) || defaultQuotaBytes < 0) {
     throw new AppError('invalid_input', '默认存储配额必须为非负数')
