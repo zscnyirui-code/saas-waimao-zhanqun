@@ -3992,13 +3992,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000308": {
+      "commit_requested": true,
+      "id": "CP-000308",
+      "note": "FU-ENG-17-DOCS 合并 main@a89c9ea 重放通过（TR-000239）",
+      "saved_at": "2026-12-08T23:20:48.339Z",
+      "seq": 3933,
+      "sha256": "404f3af08efddcdcda5044457a863bc172808a0097a6405855c75cc656fdb8f2",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 307,
-    "TR": 237
+    "CP": 308,
+    "TR": 239
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6847,7 +6859,7 @@
       }
     }
   },
-  "head": "772b0c741ef17a0d9422b3d7fb12bbcfdb20760593fcd995f83ad542fd03bd4b",
+  "head": "b92a7f303f53dd2f2329765ace5c6508b5049b13acdcbe97fb0fe0d16364d67f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21665,7 +21677,7 @@
     }
   },
   "schema": 1,
-  "seq": 3925,
+  "seq": 3933,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -24338,20 +24350,32 @@
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T08:53:09.876Z",
       "deps": [
         "XR-ENG-17"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000238",
+        "TR-000239"
+      ],
       "fps": [],
       "id": "FU-ENG-17-DOCS",
+      "in_progress_since": "2026-12-08T23:20:25.980Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "gemini-pr71-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "fu-eng-17-docs 14/14、pnpm test:eng 全绿；仅文档与注释改动，行为不变。PR #71 动 tools/，需所有者贴 agents:manual。",
+          "ts": "2026-12-08T23:20:46.872Z"
+        }
+      ],
+      "passed_at": "2026-12-08T23:20:46.684Z",
       "priority": "P3",
-      "status": "ready",
+      "status": "passed",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
-      "updated_at": "2026-12-03T08:53:09.876Z"
+      "updated_at": "2026-12-08T23:20:46.872Z"
     },
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
@@ -28924,6 +28948,23 @@
       "title": "交叉评审 FU-EDITOR-PREVIEW-KEY（实现分支 claude/project-thread-du7ewm-f，PR #57）",
       "updated_at": "2026-12-08T22:06:14.615Z"
     },
+    "XR-FU-ENG-17-DOCS": {
+      "accept": "按 cross-review 模板评审并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T23:20:47.539Z",
+      "deps": [
+        "FU-ENG-17-DOCS"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-ENG-17-DOCS",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FU-ENG-17-DOCS（实现分支 claude/project-thread-du7ewm-s）",
+      "updated_at": "2026-12-08T23:20:47.539Z"
+    },
     "XR-FU-FRZ-06-SEEDS": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md 并经 verify-review",
       "attempts": 0,
@@ -32882,6 +32923,38 @@
       "started_at": "2026-12-08T23:09:19.477Z",
       "suite": "fix-eng-18",
       "task": "FIX-ENG-18",
+      "worktree": "."
+    },
+    "TR-000238": {
+      "cmd": "sh -c \"node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-policy.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1605,
+      "exit_code": 1,
+      "git_head": "d8dbfeeaf7d2bab48d20c6159029a7c91b3fc455",
+      "id": "TR-000238",
+      "log": "evidence/TR-000238.log",
+      "recorded_at": "2026-12-08T23:20:28.028Z",
+      "result": "fail",
+      "started_at": "2026-12-08T23:20:26.345Z",
+      "suite": "fu-eng-17-docs",
+      "task": "FU-ENG-17-DOCS",
+      "worktree": "."
+    },
+    "TR-000239": {
+      "cmd": "sh -c \"node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-*.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 507,
+      "exit_code": 0,
+      "git_head": "d8dbfeeaf7d2bab48d20c6159029a7c91b3fc455",
+      "id": "TR-000239",
+      "log": "evidence/TR-000239.log",
+      "recorded_at": "2026-12-08T23:20:46.325Z",
+      "result": "pass",
+      "started_at": "2026-12-08T23:20:45.775Z",
+      "suite": "fu-eng-17-docs",
+      "task": "FU-ENG-17-DOCS",
       "worktree": "."
     }
   }
