@@ -10,9 +10,9 @@
 | 等待依赖 | 65 |
 | 就绪 | 33 |
 | 进行中 | 2 |
-| 外部阻塞 | 17 |
+| 外部阻塞 | 18 |
 | 已通过 | 17 |
-| 已完成 | 98 |
+| 已完成 | 99 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,9 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000305 | 2026-12-08T22:58:02.211Z | manual |  | XR-FU-M-J4-BOOT 完成与 FIX-M-J4-BOOT-B 通过（合并 main@153795d 重放，TR-000235..236） |
+| CP-000304 | 2026-12-08T22:56:38.562Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000303 | 2026-12-08T22:56:18.070Z | manual |  | XR-FU-M-J4-BOOT 完成（CHANGES_REQUESTED，登记 FIX-M-J4-BOOT-B） |
 | CP-000302 | 2026-12-08T22:42:48.317Z | manual |  | XR-FIX-M-J5-B 与 XR-FIX-M-J5-D 合并 main@2a8e579 重放通过（TR-000233..234） |
 | CP-000301 | 2026-12-08T22:41:45.240Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000300 | 2026-12-08T22:41:41.652Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -27,14 +30,13 @@
 | CP-000298 | 2026-12-08T22:41:07.152Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000297 | 2026-12-08T22:19:42.942Z | manual |  | XR-FIX-M-J5-F 完成与 FIX-M-J5-G 通过（合并 main@39d6fba 重放，TR-000231..232） |
 | CP-000296 | 2026-12-08T22:19:17.922Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000295 | 2026-12-08T22:19:03.248Z | manual |  | XR-FIX-M-J5-F 通过（合并 main@39d6fba 重放） |
-| CP-000294 | 2026-12-08T22:06:55.141Z | manual |  | FU-FRZ-06-SEEDS + FU-EDITOR-PREVIEW-KEY + FU-HMAC-CTRL-CHARS 合并 main@ae5727d 重放通过（TR-000228..230） |
-| CP-000293 | 2026-12-08T22:05:55.453Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000236 | 2026-12-08T22:57:27.912Z | FIX-M-J4-BOOT-B | fix-m-j4-boot-b | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-boot-b-tests.json && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/www exec vitest run && pnpm --filter @platform/ops exec vitest run && pnpm --filter @platform/launch-readiness exec vitest run" |
+| TR-000235 | 2026-12-08T22:56:01.968Z | XR-FU-M-J4-BOOT | xr-fu-m-j4-boot | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md |
 | TR-000234 | 2026-12-08T22:41:08.005Z | XR-FIX-M-J5-D | xr-fix-m-j5-d | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-D-cross-review.md |
 | TR-000233 | 2026-12-08T22:41:05.415Z | XR-FIX-M-J5-B | xr-fix-m-j5-b | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-B-cross-review.md |
 | TR-000232 | 2026-12-08T22:19:22.413Z | FIX-M-J5-G | fix-m-j5-g | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-round2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-tests.json && pnpm --filter @platform/oss-governance exec vitest run" |
@@ -43,6 +45,4 @@
 | TR-000229 | 2026-12-08T22:06:14.244Z | FU-EDITOR-PREVIEW-KEY | fu-editor-preview-key | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-editor-preview-key-tests.json && pnpm --filter @platform/editor-engine exec vitest run && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run" |
 | TR-000228 | 2026-12-08T22:06:11.745Z | FU-FRZ-06-SEEDS | fu-frz06-seeds | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-frz-06-seeds-tests.json && for p in adapters trade-payments site-engine webhooks-and-channels storage-and-media orchestration storefront-worker launch-readiness; do pnpm --filter @platform/$p exec vitest run \|\| exit 1; done && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm gate:secrets" |
 | TR-000227 | 2026-12-08T16:18:59.216Z | FIX-FRZ-06-B | fix-frz06b | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz-06-b-tests.json && pnpm --filter @platform/adapters exec vitest run && PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/local-server exec vitest run && pnpm --filter @platform/orchestration exec vitest run && pnpm --filter @platform/storefront-worker exec vitest run && pnpm --filter @platform/trade-payments exec vitest run" |
-| TR-000226 | 2026-12-07T11:07:17.820Z | XR-FIX-M-I6-C | xr-fix-m-i6-c-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-C-cross-review.md && for f in .eng/test-locks/locks-fix-m-i6-c*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/storage-and-media test" |
-| TR-000225 | 2026-12-07T11:07:14.741Z | XR-FIX-M-I6-DNS | xr-fix-m-i6-dns-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-DNS-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-i6-dns-tests.json >/dev/null && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-pkg32-tests.json >/dev/null && pnpm --filter @platform/crm-inquiries test" |
 <!-- eng:auto:end -->

@@ -265,6 +265,16 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
   return raw as EnvironmentMatrixConfig
 }
 
+/**
+ * 生产构建漏配档位的问题说明；没问题时返回 null（三个应用的启动守卫共用）。
+ * NODE_ENV 严格等于 production 且 APP_PROFILE 未设或 trim 后为空时返回问题描述。
+ */
+export function productionProfileProblem(env: { readonly NODE_ENV?: string; readonly APP_PROFILE?: string } = process.env): string | null {
+  if (env.NODE_ENV !== 'production') return null
+  if (env.APP_PROFILE !== undefined && env.APP_PROFILE.trim() !== '') return null
+  return '生产构建（NODE_ENV=production）必须显式设置 APP_PROFILE（local、staging 或 production）；未设时拒绝启动，免得按本机档位放开登录'
+}
+
 /** 启动守卫：读真实环境矩阵与进程环境变量，失败关闭（抛 AppError） */
 export function assertBootEnvironmentFromConfig(input: {
   readonly config: string | EnvironmentMatrixConfig
@@ -279,10 +289,18 @@ export function assertBootEnvironmentFromConfig(input: {
       throw new AppError('precondition_failed', `无法读取或解析环境配置: ${input.config}`)
     }
   }
-  const matrix = validateMatrixShape(raw)
+  let matrix: EnvironmentMatrixConfig
+  try {
+    matrix = validateMatrixShape(raw)
+  } catch (e) {
+    // 启动守卫路径：形状不合法统一按“前置条件不满足”失败关闭（validateMatrixShape 对其他调用方仍抛 invalid_input）
+    if (e instanceof AppError && e.code === 'invalid_input') throw new AppError('precondition_failed', e.message)
+    throw e
+  }
   const spec = matrix.environments.find((e) => e.key === input.envKey)
-  if (!spec) throw new AppError('precondition_failed', `未知环境标识: ${input.envKey}`)
-  const mode = input.runtimeEnv.ADAPTER_MODE
+  // 不回显环境变量原值，避免日志带出配置内容
+  if (!spec) throw new AppError('precondition_failed', '未知环境标识（APP_PROFILE 不在环境矩阵内）')
+  const mode = input.runtimeEnv.ADAPTER_MODE?.trim() || undefined
   if (mode !== undefined && mode !== 'live' && mode !== 'sandbox') {
     throw new AppError('precondition_failed', 'ADAPTER_MODE 只认 live 或 sandbox')
   }
@@ -292,7 +310,8 @@ export function assertBootEnvironmentFromConfig(input: {
   return spec
 }
 
-const REPO_ROOT = resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
+// 惰性求值：模块顶层求值会在 Next 构建收集页面数据时抛错（FIX-M-J4-BOOT-B 预审 H1）
+const repoRoot = (): string => resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
 
 /** 创建 M-J4 四套环境拓扑、真库功能开关、数据库三步变更与金丝雀自动回滚治理服务 */
 export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }): EnvAndReleaseGovernanceService {
@@ -311,7 +330,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
 
   return {
     loadEnvironmentMatrix() {
-      const configPath = resolve(REPO_ROOT, 'infra/environments/environments.json')
+      const configPath = resolve(repoRoot(), 'infra/environments/environments.json')
       return JSON.parse(readFileSync(configPath, 'utf8')) as EnvironmentMatrixConfig
     },
 

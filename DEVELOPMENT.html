@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：XR-FU-M-J4-BOOT 评审与 FIX-M-J4-BOOT-B 三个应用启动守卫统一与失败退出</h3>
+      <p><strong>为什么：</strong><code>XR-FU-M-J4-BOOT</code> 评审发现 <code>NODE_ENV=production</code> 漏设 <code>APP_PROFILE</code> 校验未放入共用守卫，且 Node 运行时守卫失败未显式记日志退出、<code>ADAPTER_MODE</code> 未去首尾空白。</p>
+      <p><strong>做了什么：</strong>1) <code>XR-FU-M-J4-BOOT</code> 评审结案（<code>CHANGES_REQUESTED</code>），重开阻塞 <code>FU-M-J4-BOOT</code> 并登记 <code>FIX-M-J4-BOOT-B</code>；2) <code>FIX-M-J4-BOOT-B</code> 将生产构建显式 <code>APP_PROFILE</code> 校验统一进共用守卫覆盖 admin/www/ops，守卫失败时记日志并退出进程，<code>ADAPTER_MODE</code> 去空白并统一抛 <code>precondition_failed</code>，登记 <code>XR-FIX-M-J4-BOOT-B</code>。已合并 <code>main @ 153795d</code> 并重放测试与状态。</p>
+      <p><strong>证据：</strong>TR-000235（<code>FU-M-J4-BOOT-cross-review.md</code> 校验通过）、TR-000236（锁定测试 + admin/www/ops/launch-readiness 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：完成 XR-FIX-M-J5-B（APPROVED）与 XR-FIX-M-J5-D（CHANGES_REQUESTED）交叉评审</h3>
       <p><strong>为什么：</strong><code>FIX-M-J5-B</code>（租户数据逐系统导出）与 <code>FIX-M-J5-D</code>（保留期到期清理）等待非实现方按 J2-04 六维标准执行独立交叉评审。</p>
       <p><strong>做了什么：</strong>1) <code>XR-FIX-M-J5-B</code> 审查通过（<code>APPROVED</code>），<code>FIX-M-J5-B</code> 标完成，低级余项登记为 <code>FU-M-J5-B-TAIL</code>；2) <code>XR-FIX-M-J5-D</code> 检出中级问题判 <code>CHANGES_REQUESTED</code>，重开阻塞 <code>FIX-M-J5-D</code> 并登记低级余项 <code>FU-M-J5-D-TAIL</code>。已合并最新 <code>main @ 2a8e579</code> 并重放状态。</p>
