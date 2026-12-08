@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 33 |
+| 就绪 | 32 |
 | 进行中 | 2 |
 | 外部阻塞 | 18 |
-| 已通过 | 19 |
-| 已完成 | 99 |
+| 已通过 | 18 |
+| 已完成 | 101 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000314 | 2026-12-08T23:34:30.813Z | manual |  | XR-FIX-M-I6-E 合并 main@a4cf0c3 重放通过（TR-000240） |
 | CP-000308 | 2026-12-08T23:20:48.339Z | manual |  | FU-ENG-17-DOCS 合并 main@a89c9ea 重放通过（TR-000239） |
 | CP-000307 | 2026-12-08T23:10:00.971Z | manual |  | FIX-ENG-18 合并 main@83e0b21 重放通过（TR-000237） |
 | CP-000306 | 2026-12-08T23:09:27.138Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -29,12 +30,12 @@
 | CP-000302 | 2026-12-08T22:42:48.317Z | manual |  | XR-FIX-M-J5-B 与 XR-FIX-M-J5-D 合并 main@2a8e579 重放通过（TR-000233..234） |
 | CP-000301 | 2026-12-08T22:41:45.240Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000300 | 2026-12-08T22:41:41.652Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000299 | 2026-12-08T22:41:14.265Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000240 | 2026-12-08T23:34:28.389Z | XR-FIX-M-I6-E | xr-fix-m-i6-e | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-E-cross-review.md |
 | TR-000239 | 2026-12-08T23:20:46.325Z | FU-ENG-17-DOCS | fu-eng-17-docs | pass | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-*.test.mjs" |
 | TR-000238 | 2026-12-08T23:20:28.028Z | FU-ENG-17-DOCS | fu-eng-17-docs | fail | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-policy.test.mjs" |
 | TR-000237 | 2026-12-08T23:09:41.382Z | FIX-ENG-18 | fix-eng-18 | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-ENG-18.json && node --test tools/eng/tests/fix-eng-18.test.mjs tools/eng/tests/claims.test.mjs" |
@@ -44,5 +45,4 @@
 | TR-000233 | 2026-12-08T22:41:05.415Z | XR-FIX-M-J5-B | xr-fix-m-j5-b | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-B-cross-review.md |
 | TR-000232 | 2026-12-08T22:19:22.413Z | FIX-M-J5-G | fix-m-j5-g | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-round2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-tests.json && pnpm --filter @platform/oss-governance exec vitest run" |
 | TR-000231 | 2026-12-08T22:19:02.579Z | XR-FIX-M-J5-F | xr-fix-m-j5-f | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-F-cross-review.md |
-| TR-000230 | 2026-12-08T22:06:34.420Z | FU-HMAC-CTRL-CHARS | fu-hmac-ctrl-chars | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fu-hmac-ctrl-chars-tests.json && pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/perf-and-chaos exec vitest run && pnpm --filter @platform/editor-engine exec vitest run" |
 <!-- eng:auto:end -->

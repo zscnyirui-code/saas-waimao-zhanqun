@@ -6871,7 +6871,7 @@
       }
     }
   },
-  "head": "bcfea5e44298b6e655f42a9a506e0e0445becb8a73665ceb2f48477fa501f1c3",
+  "head": "bd5f4a7f1a86871ea2e8e41d74c7cbf558b9d8f36e01df412b56a5aa84c7edf4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21689,7 +21689,7 @@
     }
   },
   "schema": 1,
-  "seq": 3940,
+  "seq": 3941,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -28605,6 +28605,8 @@
     },
     "XR-FIX-M-I6-E": {
       "attempts": 1,
+      "checkpoint": "CP-000314",
+      "completed_at": "2026-12-08T23:34:31.986Z",
       "created_at": "2026-12-03T10:32:40.661Z",
       "deps": [
         "FIX-M-I6-E"
@@ -28626,9 +28628,9 @@
       ],
       "passed_at": "2026-12-08T23:34:29.280Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-E 日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-08T23:34:29.740Z"
+      "updated_at": "2026-12-08T23:34:31.986Z"
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
