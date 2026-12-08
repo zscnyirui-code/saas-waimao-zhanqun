@@ -457,6 +457,9 @@ importers:
 
   packages/editor-engine:
     dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
       '@platform/core':
         specifier: workspace:*
         version: link:../core
@@ -634,6 +637,9 @@ importers:
 
   packages/local-server:
     dependencies:
+      '@platform/adapters':
+        specifier: workspace:*
+        version: link:../adapters
       '@platform/api-server':
         specifier: workspace:*
         version: link:../api-server

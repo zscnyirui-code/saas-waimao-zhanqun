@@ -1,6 +1,7 @@
 // PKG-25 全平台零端口 Web Fetch 多主机联调集群核心实现（WWW / Admin / Ops / Webhooks / Storefront 边缘域隔离路由）。
 
 import { fileURLToPath } from 'node:url'
+import { deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
 import { AppError, SITE_LOCALES, type SiteLocale } from '@platform/core'
 import {
@@ -10,8 +11,8 @@ import {
   type EditorViewportMode,
   type VisualEditorEngine,
 } from '@platform/editor-engine'
-import { assertBootEnvironmentFromConfig } from '@platform/migration-auditor'
 import { createPlatformMarketingFunnelService, type OfficialSiteLocale } from '@platform/marketing-funnel'
+import { assertBootEnvironmentFromConfig } from '@platform/migration-auditor'
 import { createPlatformBackendRuntime } from '@platform/orchestration'
 import { createStaticSiteRenderer } from '@platform/renderer'
 import { createPlatformScheduler } from '@platform/scheduler'
@@ -168,9 +169,15 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const trackedTenants = new Set<string>()
   const editorTracker = createTenantEditorTracker()
 
+  // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
+  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim()
+    ? resolveHmacKeyMaterial(resolveAppProfile(), process.env.PLATFORM_SIGNING_SECRET)
+    : undefined
   const rawEditor = createVisualEditorEngine({
     audit: runtime.growthOps.auditLedger,
     now,
+    // FU-EDITOR-PREVIEW-KEY：预览令牌用派生子密钥；未配主密钥时由引擎按档位决定（非 local 失败关闭）
+    ...(signingMaster === undefined ? {} : { previewSecret: deriveSigningKey(signingMaster, 'editor-preview') }),
   })
 
   const editor: VisualEditorEngine = {
@@ -205,6 +212,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   })
 
   const webhooksHub = createWebhooksAndChannelsHub({
+    hmacKeyMaterial: signingMaster === undefined ? undefined : deriveSigningKey(signingMaster, 'channel'),
     mailAdapter: runtime.adapters.mail,
     audit: runtime.growthOps.auditLedger,
     now,

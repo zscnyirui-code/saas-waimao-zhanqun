@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@platform/adapters": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/guards": "workspace:*",
     "@platform/renderer": "workspace:*",
