@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 234 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 235 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 18 |
-| 已通过（passed） | 17 |
+| 已通过（passed） | 18 |
 | 已完成（completed） | 99 |
 
 ## 进行中（in_progress）· 2
@@ -34,7 +34,6 @@
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
-| FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  |  |  |
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  |  |  |
 | FIX-M-I6-C-R2 | 修复 XR-FIX-M-I6-C 发现（高3 中3）：PDF 预测器逐变体预算前置防 4GiB OOM、残行还原、防 % 吞噬解码参数、/DecodeParms 字典边界与 /Fl 失败关闭；fetchPublicUrlPinned IPv6/::ffff: 规范化比对（先由非实现方补锁定测试） | fix | P1 | XR-FIX-M-I6-C |  |  |  |  |
 | FU-SITESPEC-PATCH-SIZE | sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试） | fix | P1 | C3-PUCK-C |  |  |  |  |
@@ -53,6 +52,7 @@
 | FU-C3-PUCK-B-LOCALE | 编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试） | fix | P2 | C3-PUCK-B |  |  |  |  |
 | FU-M-J5-B-TAIL | XR-FIX-M-J5-B 低级余项：导出落成导出文件/对象存储并可按请求号取回（L1）、同号并发返回 busy 或 AppError（L2）、未完成时不返回 records（L3）、与开户/恢复互斥（L4）、按步骤续租（L5）、入口授权与审计记 requestedBy（L6）、导出哈希加盐或删除时处理与 last_error 脱敏（L7）（先由非实现方补锁定测试） | fix | P2 | FIX-M-J5-B |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
+| XR-FIX-ENG-18 | 交叉评审 FIX-ENG-18（实现分支 claude/project-thread-du7ewm-q，PR #69） | review | P2 | FIX-ENG-18 |  |  |  |  |
 | XR-FIX-M-J4-BOOT-B | 交叉评审 FIX-M-J4-BOOT-B（实现分支 claude/project-thread-du7ewm-n，PR #66） | review | P2 | FIX-M-J4-BOOT-B |  |  |  |  |
 | XR-FIX-M-J5-G | 交叉评审 FIX-M-J5-G（实现分支 claude/project-thread-du7ewm-j，PR #62） | review | P2 | FIX-M-J5-G |  |  |  |  |
 | XR-FU-FRZ-09-A | 交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接 | review | P2 | FU-FRZ-09-A |  |  |  |  |
@@ -155,7 +155,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 17
+## 已通过（passed）· 18
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -165,6 +165,7 @@
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
+| FIX-ENG-18 | 修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual） | fix | P1 | XR-ENG-18 |  |  | TR-000237 |  |
 | FIX-FRZ-06-B | 修复 XR-FIX-FRZ-06 发现：未设 APP_PROFILE 时部署入口失败关闭（按 B-017 裁定）、建单 requestId 规范化、staging/production 拒公开种子与过短密钥（先由非实现方补锁定测试） | fix | P0 | XR-FIX-FRZ-06 |  |  | TR-000227 |  |
 | FIX-M-I6-E | 修复 XR-FIX-M-I6 发现：日志脱敏改白名单（姓名、地址、证件号、IBAN 等不进日志）、对象键名与 requestId/traceId 等字段清洗、第二个 security.txt 生成函数防注入（先由非实现方补锁定测试） | fix | P1 | XR-FIX-M-I6 |  |  | TR-000214、TR-000216 |  |
 | FIX-M-J4 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试） | fix | P1 | XR-M-J4 |  |  | TR-000178 |  |

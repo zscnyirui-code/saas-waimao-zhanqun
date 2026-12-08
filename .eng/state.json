@@ -3968,13 +3968,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000306": {
+      "commit_requested": false,
+      "id": "CP-000306",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-08T23:09:27.138Z",
+      "seq": 3919,
+      "sha256": "6075eb9efdcd4b2665eecfe7cd626bd0abc80fc0d9a1001d50d1880f37176ab8",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000307": {
+      "commit_requested": true,
+      "id": "CP-000307",
+      "note": "FIX-ENG-18 合并 main@83e0b21 重放通过（TR-000237）",
+      "saved_at": "2026-12-08T23:10:00.971Z",
+      "seq": 3925,
+      "sha256": "3852dd5f475835ea812aa66c76eda03e50ac86bcb37916a39ec1e46a5bc58ba7",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 305,
-    "TR": 236
+    "CP": 307,
+    "TR": 237
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6823,7 +6847,7 @@
       }
     }
   },
-  "head": "d3595d7705dbc90073e2a7b65ede0c294610b57a459a3dbdc0499c76a6a5f246",
+  "head": "772b0c741ef17a0d9422b3d7fb12bbcfdb20760593fcd995f83ad542fd03bd4b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21641,7 +21665,7 @@
     }
   },
   "schema": 1,
-  "seq": 3917,
+  "seq": 3925,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -22900,20 +22924,31 @@
     },
     "FIX-ENG-18": {
       "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:31.863Z",
       "deps": [
         "XR-ENG-18"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000237"
+      ],
       "fps": [],
       "id": "FIX-ENG-18",
+      "in_progress_since": "2026-12-08T23:09:19.130Z",
       "kind": "fix",
-      "notes": [],
+      "last_claimed_by": "gemini-pr69-rebase",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "独立审查无高中级（CLI 端到端实测坏文档全部写路径拒写、claims_corrupt 不本地认领、线上 156 个历史版本 isRecord 零误判）。低级记录：claims list 遇坏文档不提示；renew 按 c.task 回写。顺带修 L3（next 传 agent）。改 tools/ 需所有者贴 agents:manual。TR-000219。PR #69",
+          "ts": "2026-12-08T23:09:42.098Z"
+        }
+      ],
+      "passed_at": "2026-12-08T23:09:41.807Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual）",
-      "updated_at": "2026-12-03T09:15:32.443Z"
+      "updated_at": "2026-12-08T23:09:42.098Z"
     },
     "FIX-ENG-19": {
       "accept": "见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2",
@@ -28261,6 +28296,23 @@
       "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
       "updated_at": "2026-12-03T06:59:11.438Z"
     },
+    "XR-FIX-ENG-18": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-18-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-08T23:09:42.383Z",
+      "deps": [
+        "FIX-ENG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-ENG-18",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-ENG-18（实现分支 claude/project-thread-du7ewm-q，PR #69）",
+      "updated_at": "2026-12-08T23:09:42.383Z"
+    },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
       "checkpoint": "CP-000266",
@@ -32814,6 +32866,22 @@
       "started_at": "2026-12-08T22:56:26.926Z",
       "suite": "fix-m-j4-boot-b",
       "task": "FIX-M-J4-BOOT-B",
+      "worktree": "."
+    },
+    "TR-000237": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-ENG-18.json && node --test tools/eng/tests/fix-eng-18.test.mjs tools/eng/tests/claims.test.mjs\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 21842,
+      "exit_code": 0,
+      "git_head": "c699d1b6387bbca564e17cd960e00401171616c4",
+      "id": "TR-000237",
+      "log": "evidence/TR-000237.log",
+      "recorded_at": "2026-12-08T23:09:41.382Z",
+      "result": "pass",
+      "started_at": "2026-12-08T23:09:19.477Z",
+      "suite": "fix-eng-18",
+      "task": "FIX-ENG-18",
       "worktree": "."
     }
   }
