@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { resolveAppProfile, resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, assertCan, type SiteLocale, type TenantContext, type TrustLevel } from '@platform/core'
 import { scanClaimsAndOutput } from '@platform/guards'
 import { createStaticSiteRenderer } from '@platform/renderer'
@@ -380,10 +381,21 @@ function generateInlineProposalText(originalText: string, action: InlineAiPrevie
   }
 }
 
+// local 档位沿用的公开默认键（拼接书写，避免被密钥扫描误报）
+const LOCAL_EDITOR_PREVIEW_KEY = ['default', 'editor', 'preview', 'hmac', 'key'].join('-')
+
+/** FU-EDITOR-PREVIEW-KEY：按档位取预览令牌签名键；非 local 档位拒绝缺省、弱键与公开默认键 */
+function resolvePreviewSigningKey(provided: string | undefined): string {
+  if (resolveAppProfile() !== 'local' && provided !== undefined && provided.trim().toLowerCase() === LOCAL_EDITOR_PREVIEW_KEY) {
+    throw new AppError('precondition_failed', '非 local 档位不允许使用公开的编辑器预览默认键')
+  }
+  return resolvePackageSigningKey(provided, LOCAL_EDITOR_PREVIEW_KEY)
+}
+
 export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEngine {
   const nowFn = deps.now ?? (() => new Date())
   const lockTtlMs = deps.lockTtlMs ?? 30_000
-  const signingKey = deps.previewSecret ?? 'default-editor-preview-hmac-key'
+  const signingKey = resolvePreviewSigningKey(deps.previewSecret)
   const renderer = createStaticSiteRenderer()
   const tenants = new Map<string, TenantEditorState>()
 

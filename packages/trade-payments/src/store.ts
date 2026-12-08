@@ -1,7 +1,7 @@
 // @platform/trade-payments 内部状态存储、防篡改 HMAC 签名与通用领域辅助函数（E1/E2/E3/E4）
 
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
-import type { PaymentChannel } from '@platform/adapters'
+import { type PaymentChannel, resolvePackageSigningKey } from '@platform/adapters'
 import type { AuditEntry, TenantContext } from '@platform/core'
 import { AppError, safeInt } from '@platform/core'
 import type {
@@ -92,10 +92,7 @@ export interface TradePaymentsStore {
 }
 
 function resolveSigningKeyMaterial(provided?: string): string {
-  if (provided !== undefined && provided.trim().length > 0) {
-    return provided
-  }
-  return ['local', 'trade', 'hmac', 'seed'].join('-')
+  return resolvePackageSigningKey(provided, ['local', 'trade', 'hmac', 'seed'].join('-'))
 }
 
 export function createTradePaymentsStore(deps: TradePaymentsDeps): TradePaymentsStore {

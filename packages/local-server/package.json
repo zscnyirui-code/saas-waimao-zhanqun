@@ -12,6 +12,7 @@
     "test": "PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run"
   },
   "dependencies": {
+    "@platform/adapters": "workspace:*",
     "@platform/api-server": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/db-repositories": "workspace:*",

@@ -1,12 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
+import { resolvePackageSigningKey } from '@platform/adapters'
 import { AppError } from '@platform/core'
 
 export function resolveChannelHmacKey(provided?: string): string {
-  if (provided !== undefined && provided.trim().length > 0) {
-    return provided
-  }
-  const fallbackHmacMaterial = ['local', 'channel', 'seed'].join('-')
-  return fallbackHmacMaterial
+  return resolvePackageSigningKey(provided, ['local', 'channel', 'seed'].join('-'))
 }
 
 export function sha256Hex(value: string): string {
