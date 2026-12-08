@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000305 | 2026-12-08T22:58:02.211Z | manual |  | XR-FU-M-J4-BOOT 完成与 FIX-M-J4-BOOT-B 通过（合并 main@153795d 重放，TR-000235..236） |
 | CP-000304 | 2026-12-08T22:56:38.562Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000303 | 2026-12-08T22:56:18.070Z | manual |  | XR-FU-M-J4-BOOT 完成（CHANGES_REQUESTED，登记 FIX-M-J4-BOOT-B） |
 | CP-000302 | 2026-12-08T22:42:48.317Z | manual |  | XR-FIX-M-J5-B 与 XR-FIX-M-J5-D 合并 main@2a8e579 重放通过（TR-000233..234） |
@@ -29,7 +30,6 @@
 | CP-000298 | 2026-12-08T22:41:07.152Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000297 | 2026-12-08T22:19:42.942Z | manual |  | XR-FIX-M-J5-F 完成与 FIX-M-J5-G 通过（合并 main@39d6fba 重放，TR-000231..232） |
 | CP-000296 | 2026-12-08T22:19:17.922Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000295 | 2026-12-08T22:19:03.248Z | manual |  | XR-FIX-M-J5-F 通过（合并 main@39d6fba 重放） |
 
 ### 最近的测试记录
 
