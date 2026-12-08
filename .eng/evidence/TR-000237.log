@@ -1,0 +1,177 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+TAP version 13
+# Subtest: M1 坏文档（截断的 JSON）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 1 - M1 坏文档（截断的 JSON）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 1481.641958
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（非法 JSON）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 2 - M1 坏文档（非法 JSON）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 858.304792
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（顶层是数组）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 3 - M1 坏文档（顶层是数组）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 816.538667
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（顶层是 null）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 4 - M1 坏文档（顶层是 null）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 844.036667
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（claims 是数组）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 5 - M1 坏文档（claims 是数组）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 1281.862375
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（claims 是字符串）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 6 - M1 坏文档（claims 是字符串）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 775.919458
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（claims 是 null）：acquire 返回 claims_corrupt，不写入，远端原样保留
+ok 7 - M1 坏文档（claims 是 null）：acquire 返回 claims_corrupt，不写入，远端原样保留
+  ---
+  duration_ms: 1051.678708
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（截断的 JSON）：release 与 renew 也返回 claims_corrupt，不写入
+ok 8 - M1 坏文档（截断的 JSON）：release 与 renew 也返回 claims_corrupt，不写入
+  ---
+  duration_ms: 954.423083
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（顶层是数组）：release 与 renew 也返回 claims_corrupt，不写入
+ok 9 - M1 坏文档（顶层是数组）：release 与 renew 也返回 claims_corrupt，不写入
+  ---
+  duration_ms: 723.76475
+  type: 'test'
+  ...
+# Subtest: M1 坏文档（claims 是数组）：release 与 renew 也返回 claims_corrupt，不写入
+ok 10 - M1 坏文档（claims 是数组）：release 与 renew 也返回 claims_corrupt，不写入
+  ---
+  duration_ms: 858.252792
+  type: 'test'
+  ...
+# Subtest: M1 评审复现：截断文档里原持有者（brX，心跳 2099）不被 br1 的领取覆盖
+ok 11 - M1 评审复现：截断文档里原持有者（brX，心跳 2099）不被 br1 的领取覆盖
+  ---
+  duration_ms: 821.802083
+  type: 'test'
+  ...
+# Subtest: M1 保留：eng-claims 分支不存在时按空文档处理，可正常领取并创建分支
+ok 12 - M1 保留：eng-claims 分支不存在时按空文档处理，可正常领取并创建分支
+  ---
+  duration_ms: 787.778958
+  type: 'test'
+  ...
+# Subtest: M1 保留：有效文档上别的分支持有未过期领取时不覆盖（taken）
+ok 13 - M1 保留：有效文档上别的分支持有未过期领取时不覆盖（taken）
+  ---
+  duration_ms: 517.127375
+  type: 'test'
+  ...
+# Subtest: M1 读路径：坏文档时 takenElsewhere 不抛错，返回结果（空或带警告）
+ok 14 - M1 读路径：坏文档时 takenElsewhere 不抛错，返回结果（空或带警告）
+  ---
+  duration_ms: 528.298708
+  type: 'test'
+  ...
+# Subtest: M1 读路径：坏文档时 fetchClaims 不抛错
+ok 15 - M1 读路径：坏文档时 fetchClaims 不抛错
+  ---
+  duration_ms: 732.745042
+  type: 'test'
+  ...
+# Subtest: L1 坏记录（null、数字、字符串、缺字段）：takenElsewhere 不抛 TypeError，有效记录仍生效
+ok 16 - L1 坏记录（null、数字、字符串、缺字段）：takenElsewhere 不抛 TypeError，有效记录仍生效
+  ---
+  duration_ms: 883.923583
+  type: 'test'
+  ...
+# Subtest: L1 坏记录：release 自己的领取时清理循环不抛错，并真正释放
+ok 17 - L1 坏记录：release 自己的领取时清理循环不抛错，并真正释放
+  ---
+  duration_ms: 1183.069417
+  type: 'test'
+  ...
+# Subtest: L2 从未领取的 valueOf 执行 release：不推提交、返回未持有
+ok 18 - L2 从未领取的 valueOf 执行 release：不推提交、返回未持有
+  ---
+  duration_ms: 584.794333
+  type: 'test'
+  ...
+# Subtest: L2 从未领取的 toString 执行 release：不推提交、返回未持有
+ok 19 - L2 从未领取的 toString 执行 release：不推提交、返回未持有
+  ---
+  duration_ms: 621.71975
+  type: 'test'
+  ...
+# Subtest: L2 从未领取的 constructor 执行 release：不推提交、返回未持有
+ok 20 - L2 从未领取的 constructor 执行 release：不推提交、返回未持有
+  ---
+  duration_ms: 616.878916
+  type: 'test'
+  ...
+# Subtest: L2 从未领取的 hasOwnProperty 执行 release：不推提交、返回未持有
+ok 21 - L2 从未领取的 hasOwnProperty 执行 release：不推提交、返回未持有
+  ---
+  duration_ms: 579.949375
+  type: 'test'
+  ...
+# Subtest: L2 领取 constructor：took_over 为 null、记录里没有凭空的 prev、不是续期
+ok 22 - L2 领取 constructor：took_over 为 null、记录里没有凭空的 prev、不是续期
+  ---
+  duration_ms: 519.355416
+  type: 'test'
+  ...
+# Subtest: L2 领取 toString：took_over 为 null、记录里没有凭空的 prev、不是续期
+ok 23 - L2 领取 toString：took_over 为 null、记录里没有凭空的 prev、不是续期
+  ---
+  duration_ms: 519.359833
+  type: 'test'
+  ...
+# Subtest: L2 领取 valueOf：took_over 为 null、记录里没有凭空的 prev、不是续期
+ok 24 - L2 领取 valueOf：took_over 为 null、记录里没有凭空的 prev、不是续期
+  ---
+  duration_ms: 558.401333
+  type: 'test'
+  ...
+# Subtest: L2 领取 hasOwnProperty：took_over 为 null、记录里没有凭空的 prev、不是续期
+ok 25 - L2 领取 hasOwnProperty：took_over 为 null、记录里没有凭空的 prev、不是续期
+  ---
+  duration_ms: 525.705625
+  type: 'test'
+  ...
+# Subtest: L2 保留：领取 constructor 后，别的分支再领被拒（taken），记录仍是原持有者
+ok 26 - L2 保留：领取 constructor 后，别的分支再领被拒（taken），记录仍是原持有者
+  ---
+  duration_ms: 827.047583
+  type: 'test'
+  ...
+# Subtest: L2 保留：__proto__ 仍被 assertId 挡住（invalid_id，退出码 2）
+ok 27 - L2 保留：__proto__ 仍被 assertId 挡住（invalid_id，退出码 2）
+  ---
+  duration_ms: 466.614916
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 21182.027834
