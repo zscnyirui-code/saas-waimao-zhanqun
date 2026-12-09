@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000347（2026-12-09T15:27:17.550Z）XR-C3-PUCK-C 交叉评审通过（APPROVED），推进 C3-PUCK-C completed
+- 最近检查点：CP-000349（2026-12-09T15:56:04.179Z）XR-FIX-FRZ-06-B 交叉评审通过（APPROVED），推进 FIX-FRZ-06-B completed
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -119,9 +119,9 @@
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
 | FIX-C3-PUCK | P1 | 修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 |  |
 | FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
-| XR-FIX-FRZ-06-B | P1 | 交叉评审 FIX-FRZ-06-B（实现分支 claude/project-thread-du7ewm-xr，PR #48） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-B-cross-review.md 并经 verify-review |
 | XR-FIX-FRZ-07 | P1 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 |  |
 | XR-FIX-IMG-CVE | P1 | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 |  |
+| XR-FIX-M-I6-C-R2 | P1 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 |  |
 
 ### 恢复指令
 
