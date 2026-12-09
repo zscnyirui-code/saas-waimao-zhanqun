@@ -448,7 +448,8 @@
       "kind": "owner_approval",
       "needs": "在云主机按修复后的脚本重跑并提交原始输出",
       "opened_at": "2026-12-03T06:56:38.136Z",
-      "status": "open",
+      "resolved_at": "2026-12-09T11:48:01.863Z",
+      "status": "resolved",
       "title": "FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级）"
     },
     "B-016": {
@@ -4088,13 +4089,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000322": {
+      "commit_requested": false,
+      "id": "CP-000322",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T09:28:06.822Z",
+      "seq": 3989,
+      "sha256": "a18c8ab5116fb8f291a8d91dcff973f714e43c041ceb8d2aee72f790f634e92f",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000323": {
+      "commit_requested": false,
+      "id": "CP-000323",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T09:30:02.919Z",
+      "seq": 3990,
+      "sha256": "d992aabc887bd7b260c8852aebef0c65d7208c3565b57b4519de2d1a24b1d2a3",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000324": {
+      "commit_requested": false,
+      "id": "CP-000324",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T09:36:29.400Z",
+      "seq": 3991,
+      "sha256": "38e698dc036ed04c6b0c76cb6cfa825ebb4e4aa70fb806e36ec40589607c6e21",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000325": {
+      "commit_requested": false,
+      "id": "CP-000325",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T11:41:58.278Z",
+      "seq": 3992,
+      "sha256": "babeddfbb3f3a3a8b0acc081a93c63a13f3a592f8eea131ad629528121d54d61",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000326": {
+      "commit_requested": false,
+      "id": "CP-000326",
+      "note": "FIX-IMG-CVE + FIX-FRZ-07 完成：9 大自托管开源镜像升级至满 14 天最新 @sha256，F1-F6/F11 加固与云主机 9/9 实测全绿，解除 B-015，pnpm accept 82/82 全绿（TR-000248..249）",
+      "saved_at": "2026-12-09T11:48:53.476Z",
+      "seq": 4002,
+      "sha256": "19a8448006d6e537311859475477529d10963863986567796b0fa63c0a477984",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 321,
-    "TR": 247
+    "CP": 326,
+    "TR": 249
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6943,7 +7004,7 @@
       }
     }
   },
-  "head": "6dba6e6c33796baa99696034e3d62e3637dcf8f4c26d30ad2b0851b04f22d70c",
+  "head": "9af90187d2493bef1430a20e6964c2a35f17a441f1c04e80f25517e3b73c0809",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21761,7 +21822,7 @@
     }
   },
   "schema": 1,
-  "seq": 3985,
+  "seq": 4002,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23222,19 +23283,24 @@
     },
     "FIX-FRZ-07": {
       "accept": "按 docs/engineering/reviews/FRZ-07-cross-review.md 修复高中级发现并在云主机重跑，提交原始运行输出；登记新的 XR",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T06:56:37.882Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000249"
+      ],
       "fps": [],
       "id": "FIX-FRZ-07",
+      "in_progress_since": "2026-12-09T09:27:21.855Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-selfhosted-fix",
       "notes": [],
       "parent": "FRZ-07",
+      "passed_at": "2026-12-09T11:48:21.623Z",
       "priority": "P2",
-      "status": "blocked",
+      "status": "passed",
       "title": "修复 FRZ-07 交叉评审发现（6 中）：验收器校验原始输出、hyperswitch 复跑、加固参数拉起、按产品接口删除、子资源残留断言、独立测试",
-      "updated_at": "2026-12-03T06:56:38.491Z"
+      "updated_at": "2026-12-09T11:48:21.623Z"
     },
     "FIX-FRZ-09": {
       "accept": "NODE_ENV=production 构建且 APP_PROFILE 未设或空白时 next start 拒绝服务；运行时另设 NODE_ENV 绕不过；APP_PROFILE=local 显式可用；锁定测试不改",
@@ -23275,20 +23341,25 @@
       "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-IMG-CVE": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T07:36:34.807Z",
       "deps": [
         "FIX-M-I6-CI"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000248"
+      ],
       "fps": [],
       "id": "FIX-IMG-CVE",
+      "in_progress_since": "2026-12-09T09:27:13.730Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-selfhosted-fix",
       "notes": [],
+      "passed_at": "2026-12-09T11:48:21.424Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证）",
-      "updated_at": "2026-12-03T07:38:23.937Z"
+      "updated_at": "2026-12-09T11:48:21.424Z"
     },
     "FIX-M-I6": {
       "attempts": 2,
@@ -28614,6 +28685,20 @@
       "title": "交叉评审 FIX-FRZ-06-B（实现分支 claude/project-thread-du7ewm-xr，PR #48）",
       "updated_at": "2026-12-08T16:19:24.550Z"
     },
+    "XR-FIX-FRZ-07": {
+      "attempts": 0,
+      "created_at": "2026-12-09T11:48:21.810Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-07",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测",
+      "updated_at": "2026-12-09T11:48:21.810Z"
+    },
     "XR-FIX-FRZ-09": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-09-cross-review.md；范围 apps/admin/src/instrumentation.ts、apps/admin/src/server/profile.ts；需真实 next build + next start 复核；collab.mjs verify-review 通过",
       "attempts": 1,
@@ -28644,6 +28729,20 @@
       "status": "completed",
       "title": "交叉评审 FIX-FRZ-09（实现分支 claude/project-thread-swz5xn → 由另一个会话评审）：商户后台生产构建漏设 APP_PROFILE 启动即拒绝",
       "updated_at": "2026-12-03T10:52:05.751Z"
+    },
+    "XR-FIX-IMG-CVE": {
+      "attempts": 0,
+      "created_at": "2026-12-09T11:48:21.716Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-IMG-CVE",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证",
+      "updated_at": "2026-12-09T11:48:21.716Z"
     },
     "XR-FIX-M-I6": {
       "attempts": 1,
@@ -33366,6 +33465,48 @@
       "started_at": "2026-12-09T09:02:44.436Z",
       "suite": "fu-sitespec-patch-size",
       "task": "FU-SITESPEC-PATCH-SIZE",
+      "worktree": "."
+    },
+    "TR-000248": {
+      "cmd": "infra/selfhosted/verify-stack.sh && tools/accept/drill-selfhosted.mjs --live && pnpm accept",
+      "counts": {
+        "failed": 0,
+        "passed": 82,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "a23a15585e1cd241c3e71094ca3b6ad3e32c7996",
+      "id": "TR-000248",
+      "log": "evidence/TR-000248.log",
+      "recorded_at": "2026-12-09T11:48:01.614Z",
+      "result": "pass",
+      "started_at": "2026-12-09T11:48:01.584Z",
+      "suite": "FIX-IMG-CVE 云主机 9/9 新版 @sha256 加固容器演练与全仓 pnpm accept",
+      "task": "FIX-IMG-CVE",
+      "worktree": "."
+    },
+    "TR-000249": {
+      "cmd": "pnpm --filter @platform/oss-governance exec vitest run && node tools/accept/drill-selfhosted.mjs --verify-report && pnpm accept",
+      "counts": {
+        "failed": 0,
+        "passed": 165,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "a23a15585e1cd241c3e71094ca3b6ad3e32c7996",
+      "id": "TR-000249",
+      "log": "evidence/TR-000249.log",
+      "recorded_at": "2026-12-09T11:48:01.766Z",
+      "result": "pass",
+      "started_at": "2026-12-09T11:48:01.737Z",
+      "suite": "FIX-FRZ-07 独立锁定测试与云主机 9/9 实测防伪造闭环",
+      "task": "FIX-FRZ-07",
       "worktree": "."
     }
   }

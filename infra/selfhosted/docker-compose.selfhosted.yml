@@ -4,7 +4,7 @@ name: trade-platform-selfhosted
 
 services:
   logto:
-    image: ghcr.io/logto-io/logto@sha256:b4f99172842d0c369ea4caefa279405db4726be91ba5d490dd389814c988e228
+    image: ghcr.io/logto-io/logto@sha256:d5e208ce705cbcf7c79ddba421216eb65413d0b0531aa658fb22a4ba659be983
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -29,7 +29,7 @@ services:
       platform.excluded.proprietary: "none"
 
   litellm:
-    image: ghcr.io/berriai/litellm@sha256:0dd09f405664ba7f6fd2007bd419d2ecb9e3f19b52f66c6f4bbeea77f7b482ab
+    image: ghcr.io/berriai/litellm@sha256:431c1cc770b6b324cc7458ca842fd0c02c28ba86838ac3e2d013c6cf421696cf
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -60,7 +60,7 @@ services:
       platform.excluded.proprietary: "enterprise,litellm/enterprise"
 
   lago:
-    image: docker.io/getlago/api@sha256:e15307189b52bc71befb2a8d9a49de6f8d7e14e63ee64597f80271d5f60c734a
+    image: docker.io/getlago/api@sha256:24678b61b372e5ca02f9bb4687c9aec012f8ba8a3539d28c4cbe989f131f3aed
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -85,7 +85,7 @@ services:
       platform.excluded.proprietary: "none"
 
   novu:
-    image: ghcr.io/novuhq/novu/api@sha256:1dd89839d3c40ec62842e08054c7bec6c5bf9d989ddb7a68eafb1c6fee2344fc
+    image: ghcr.io/novuhq/novu/api@sha256:4516bb5a2507303d48287cde50cf5919eb937b9e074b36bb61bd634dada800c0
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -111,7 +111,7 @@ services:
       platform.excluded.proprietary: "none"
 
   chatwoot:
-    image: docker.io/chatwoot/chatwoot@sha256:d8077dcfdcce0b43533165692b25137ba42c5e0f60f970a39ba748ebf7bc1871
+    image: docker.io/chatwoot/chatwoot@sha256:49cf2b0dbbe5610417769bee15ae8a7d0474eab331ea8dbd9f3aae06d07b42cb
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -136,7 +136,7 @@ services:
       platform.excluded.proprietary: "enterprise,app/enterprise"
 
   trigger_dev:
-    image: ghcr.io/triggerdotdev/trigger.dev@sha256:c2b0f5e6eb0158bbaf6c805e6d26c43612adad47fe23a2774cdee8564f732f4c
+    image: ghcr.io/triggerdotdev/trigger.dev@sha256:09b183fb83c006e24d8693b60c433459b053d9b607e694c0fd5d80a8b0e5dc69
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -161,7 +161,7 @@ services:
       platform.excluded.proprietary: "none"
 
   umami:
-    image: ghcr.io/umami-software/umami@sha256:8aa03e872880c27f69c1194edc019f26ebbaa099c4b718b80a8c61030def433c
+    image: ghcr.io/umami-software/umami@sha256:b64f40400d77bcadd39cf5c62a1e368c99524ca442024f96e1133355a19a5dbc
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -186,7 +186,7 @@ services:
       platform.excluded.proprietary: "none"
 
   langfuse:
-    image: docker.io/langfuse/langfuse@sha256:45a1ad2aa4917c74191278b273ca4bae87e6c3f2f155199e4ae41b8839cdd45b
+    image: docker.io/langfuse/langfuse@sha256:a91445265d1f5a13d666ef2f1491a437255fb9e5b7a76525d5543e4a4dc030f3
     restart: unless-stopped
     read_only: true
     cap_drop:
@@ -211,7 +211,7 @@ services:
       platform.excluded.proprietary: "none"
 
   hyperswitch:
-    image: docker.io/juspaydotin/hyperswitch-router@sha256:56a20bf18b286fc02d8c02613bbd3ef62aa375cf1b07515c1fad1bdec3bfbaea
+    image: docker.io/juspaydotin/hyperswitch-router@sha256:31f4b0ce9847b7383f70bb38ef25059ac52f25d80320beab34ee6e46872204c4
     restart: unless-stopped
     read_only: true
     cap_drop:
