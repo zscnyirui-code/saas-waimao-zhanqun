@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-09T14:32:14.950Z",
+  "files": [
+    {
+      "path": "tools/accept/tests/fix-eng16-deploy-hardening.test.mjs",
+      "sha256": "a16235c42ec001812c8834388a79cc40850ae6a919295c432a90bd7b273af8dc"
+    }
+  ]
+}
