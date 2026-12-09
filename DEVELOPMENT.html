@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-HMAC-CTRL-CHARS 交叉评审（结论 APPROVED，FU-HMAC-CTRL-CHARS 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-HMAC-CTRL-CHARS</code>（PR #60，签名密钥控制字符拦截与演练子密钥派生）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>locks-fu-hmac-ctrl-chars-tests.json</code> 2/2 指纹一致，<code>@platform/adapters</code> 930/930（含 <code>fu-hmac-ctrl-chars.test.ts</code> 397/397）与 <code>@platform/perf-and-chaos</code> 32/32（含 <code>fu-hmac-ctrl-chars-drill.test.ts</code> 18/18）全绿；确认非 <code>local</code> 档位按码点拒绝 C0/C1、零宽/方向控制、行分隔符与 BOM，0 缺陷。出具报告 <code>docs/engineering/reviews/FU-HMAC-CTRL-CHARS-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-HMAC-CTRL-CHARS</code> 与 <code>FU-HMAC-CTRL-CHARS</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000262</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 2/2 通过、<code>adapters</code> 930/930、<code>perf-and-chaos</code> 32/32 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FIX-C3-PUCK（修复插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步）</h3>
       <p><strong>为什么：</strong><code>XR-C3-PUCK</code> 交叉评审检出 1 高 2 中 1 低共 4 项问题（<code>docs/engineering/reviews/C3-PUCK-cross-review.md</code>）：插槽内必需询盘区块逃逸 <code>requiredBlockIdsOf</code> 四道防线保护（F1）、<code>textOrFact</code> 未按区块实例值动态切换只读事实字段（F2）、<code>inlineAssets</code> 内联 <code>&lt;style&gt;</code> 缺 <code>&lt;/style</code> 转义（F3）及手机简易模式非受控 <code>defaultValue</code> 失步（F4）。</p>
       <p><strong>做了什么：</strong>1) 独立测试作者先编写并锁定 13 条验收测试（<code>apps/admin/tests/fix-c3-puck.test.ts</code>，清单 <code>.eng/test-locks/locks-fix-c3-puck-tests.json</code>）；2) <code>demo-page.ts</code> 的 <code>requiredBlockIdsOf</code> 改用 <code>walkAll</code> 递归收集任意层级插槽内必需询盘区块并去重；3) <code>puck-config.ts</code> 为含顶层 <code>textOrFact</code> 的组件生成 <code>resolveFields</code> 按实例值动态在 <code>custom/fact</code> 与 <code>text</code>/<code>textarea</code> 间切换；4) 新建 <code>apps/admin/src/editor/inline-assets.ts</code> 统一对 <code>&lt;/style</code> 与 <code>&lt;/script</code> 做不区分大小写转义并由 <code>actions.ts</code> 复用；5) <code>simple-mode.tsx</code> 改用受控 <code>value</code> + <code>onChange</code> 实时同步外部更新；6) 登记 <code>XR-FIX-C3-PUCK</code>。</p>
