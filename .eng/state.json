@@ -4654,13 +4654,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000370": {
+      "commit_requested": false,
+      "id": "CP-000370",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T21:09:04.447Z",
+      "seq": 4152,
+      "sha256": "ac0ed60d08271c5ef8702580e11b2251bb7da0abb7683b2cd01cbe0a1b263d94",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000371": {
+      "commit_requested": false,
+      "id": "CP-000371",
+      "note": "XR-FIX-M-I6-F 交叉评审通过（APPROVED），推进 FIX-M-I6-F completed",
+      "saved_at": "2026-12-09T21:30:09.499Z",
+      "seq": 4157,
+      "sha256": "c710fba13fbf4aa613252c081ad1e70707e0572f03fa435dc18c4dca06c7df7f",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 369,
-    "TR": 267
+    "CP": 371,
+    "TR": 268
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7509,7 +7533,7 @@
       }
     }
   },
-  "head": "ccf008bc1bcf385a5cb1ae7770f53e5a7eddb30eb596f21a23ce755fc1942cde",
+  "head": "10c54537c6eb29152d3859efa16c8c8ab23a5668e89074886afc31736c7fcc90",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22327,7 +22351,7 @@
     }
   },
   "schema": 1,
-  "seq": 4151,
+  "seq": 4159,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -24213,6 +24237,8 @@
     },
     "FIX-M-I6-F": {
       "attempts": 1,
+      "checkpoint": "CP-000371",
+      "completed_at": "2026-12-09T21:30:09.732Z",
       "created_at": "2026-12-03T10:32:40.807Z",
       "deps": [
         "FIX-M-I6-E"
@@ -24234,9 +24260,9 @@
       ],
       "passed_at": "2026-12-09T08:11:02.779Z",
       "priority": "P3",
-      "status": "passed",
+      "status": "completed",
       "title": "FIX-M-I6-E 安全预审低级余项：Date 与 Error.name 绕过白名单、requestId/traceId 只校验格式不脱敏、日志函数抛错可能打断业务（tenantId 大小写不统一）、白名单键下数值与数组带出个人数据、非白名单对象标识符形键名保留、白名单字符串无总预算、Buffer/TypedArray 处理代价、renderWellKnownSecurityTxt 复用已加固的 renderSecurityTxt（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-09T08:11:02.871Z"
+      "updated_at": "2026-12-09T21:30:09.732Z"
     },
     "FIX-M-J3": {
       "attempts": 2,
@@ -29621,20 +29647,27 @@
     },
     "XR-FIX-M-I6-F": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-F-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000371",
+      "completed_at": "2026-12-09T21:30:09.636Z",
       "created_at": "2026-12-09T08:11:02.964Z",
       "deps": [
         "FIX-M-I6-F"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000268"
+      ],
       "fps": [],
       "id": "XR-FIX-M-I6-F",
+      "in_progress_since": "2026-12-09T21:29:41.383Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fix-m-i6-f",
       "notes": [],
+      "passed_at": "2026-12-09T21:30:09.302Z",
       "priority": "P3",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-F（实现分支 claude/project-thread-du7ewm-m，PR #65）",
-      "updated_at": "2026-12-09T08:11:02.964Z"
+      "updated_at": "2026-12-09T21:30:09.636Z"
     },
     "XR-FIX-M-J3": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J3-cross-review.md，核对 docs/engineering/reviews/M-J3-cross-review.md 中级发现的修复；collab.mjs verify-review 通过",
@@ -34561,6 +34594,23 @@
       "suite": "cross-review",
       "summary": "XR-FIX-M-I6-CI-B 独立评审通过（APPROVED，0 阻塞缺陷），FIX-M-I6-CI-B 推进 completed",
       "task": "XR-FIX-M-I6-CI-B",
+      "worktree": "."
+    },
+    "TR-000268": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "4489f655dba6928f2ac01d4a438f47685e7cc277",
+      "id": "TR-000268",
+      "log": "evidence/TR-000268.log",
+      "recorded_at": "2026-12-09T21:30:09.097Z",
+      "result": "pass",
+      "started_at": "2026-12-09T21:30:09.064Z",
+      "suite": "cross-review",
+      "summary": "XR-FIX-M-I6-F 独立评审通过（APPROVED，0 缺陷），FIX-M-I6-F 推进 completed",
+      "task": "XR-FIX-M-I6-F",
       "worktree": "."
     }
   }
