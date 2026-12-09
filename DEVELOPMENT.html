@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-SITESPEC-PATCH-SIZE 交叉评审（结论 APPROVED，FU-SITESPEC-PATCH-SIZE 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-SITESPEC-PATCH-SIZE</code>（PR #61，<code>@platform/sitespec</code> 补丁规模上限、增量记账与深度上限）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验两轮锁定清单（<code>locks-fu-sitespec-patch-size-tests.json</code> 与 <code>locks-fu-sitespec-patch-size-round2-tests.json</code>）指纹 100% 一致，<code>@platform/sitespec</code> 1572/1572 与 <code>@platform/site-engine</code> 69/69 全绿；核查 <code>packages/sitespec/src/patch.ts</code> 的 <code>SITESPEC_PATCH_LIMITS</code>、迭代式 <code>exceedsDepth</code>、预算截断 <code>boundedBytes</code>、增量字节/区块记账及 <code>copy</code> 克隆前预算拦截，无 High/Medium 缺陷（仅记 1 条 Low 级观察项）。出具报告 <code>docs/engineering/reviews/FU-SITESPEC-PATCH-SIZE-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-SITESPEC-PATCH-SIZE</code> 与 <code>FU-SITESPEC-PATCH-SIZE</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000260</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 通过、<code>sitespec</code> 1572/1572、<code>site-engine</code> 69/69 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-EDITOR-PREVIEW-KEY 交叉评审（结论 APPROVED，FU-EDITOR-PREVIEW-KEY 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-EDITOR-PREVIEW-KEY</code>（PR #57，编辑器预览令牌按档位取键与 <code>local-server</code> 派生子密钥）做独立源码与测试核验。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-fu-editor-preview-key-tests.json</code> 指纹一致，<code>@platform/editor-engine</code> 54/54（含 <code>fu-editor-preview-key.test.ts</code> 33/33）全绿；确认 <code>resolvePreviewSigningKey</code> 在非 <code>local</code> 档位严格拒绝公开默认键、短密钥与 <code>local-*-seed</code>，<code>local-server</code> 派生 <code>editor-preview</code> 子密钥前先校验主密钥，0 缺陷。出具报告 <code>docs/engineering/reviews/FU-EDITOR-PREVIEW-KEY-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-EDITOR-PREVIEW-KEY</code> 与 <code>FU-EDITOR-PREVIEW-KEY</code> 至 <code>completed</code>。</p>
