@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-C3-PUCK-C 交叉评审（结论 APPROVED，C3-PUCK-C 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>C3-PUCK-C</code>（PR #54，整站样式面板、AI 一句话沙盒修改与 Puck 中文字典）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>locks-c3-puck-c-tests.json</code> 与 <code>locks-c3-puck-c-hardening-tests.json</code> 指纹 100% 一致，115 条专项测试（<code>theme</code> 31 + <code>ai</code> 53 + <code>hardening</code> 31）全绿；核查 <code>theme-edit.ts</code>、<code>ai-edit.ts</code>、<code>puck-dictionary.ts</code>、<code>theme-panel.tsx</code> 与 <code>ai-panel.tsx</code>，确认路径白名单、禁 <code>copy</code> 与整块替换、逐条规模上限、事实区块不可删、沙盒诚实标注及 74 项中文字典全部达标，无 High/Medium 阻塞缺陷（记录 2 条 Low 级观察项）。出具报告 <code>docs/engineering/reviews/C3-PUCK-C-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-C3-PUCK-C</code> 与 <code>C3-PUCK-C</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000256</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 通过、<code>@platform/admin</code> 485/485 通过）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-C3-PUCK-B 交叉评审（结论 APPROVED，C3-PUCK-B 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>C3-PUCK-B</code>（PR #51，编辑器页面草稿入库与事实账本绑定）做独立源码与测试核验。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-c3-puck-b-tests.json</code> 与 <code>locks-c3-puck-b-facts-tests.json</code> 指纹 100% 一致，PGlite 专项测试 28/28（<code>c3-puck-b-pages.test.ts</code> 20/20 + <code>c3-puck-b-facts.test.ts</code> 8/8）全绿；核查 <code>apps/admin/src/server/pages.ts</code> 与 <code>actions.ts</code> 在 <code>asTenant</code> 租户隔离、<code>FOR UPDATE</code> 乐观并发锁、本租户 <code>CONFIRMED</code> 事实校验、服务端发布依据防篡改六个维度均过关，无 High/Medium 阻塞缺陷（记录 2 条 Low 级观察项）。出具报告 <code>docs/engineering/reviews/C3-PUCK-B-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-C3-PUCK-B</code> 与 <code>C3-PUCK-B</code> 至 <code>completed</code>。</p>
