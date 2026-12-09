@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 16
+### 未解决 · 15
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -21,15 +21,15 @@
 | B-012 | owner_approval | 几条规格裁定会影响商业结果，请所有者确认（不阻塞开发） | 已按下列裁定实现并继续开发，所有者改判后再调整：R-001 事实到期当天起停止对外展示（宁早不晚）；R-002 中会影响结果的几条流转：企业验证 通过→审核中（复核期间信任等级）、询盘 成交→洽谈中与流失→处理中（漏斗统计）、收款 争议中→成功或已退款；R-009 退款只归所有者与财务，不能单独授权；R-032 系统只能把“新”询盘判成垃圾，之后只有人能标；另有可选项：粤语标签（yue、yue-HK）目前落到兜底语言，是否归到繁体。详见 docs/spec/rulings.md。 | 所有者逐条回复“同意”或给出改判；不回复则按现裁定执行 | FRZ-05、M-B2、M-A4、M-D2、M-E3、M-A2 | 2026-11-25T23:43:35.034Z |
 | B-013 | owner_approval | 可选：在项目设置里禁止用 npx 调用 modern-web-guidance | 现在靠项目技能与 CLAUDE.md 要求只经 tools/dev/mwg.mjs 调用（锁定版本、关遥测）。若要在工具层面兜底，可在项目的 Claude Code 设置里给 npx *modern-web-guidance* 与 pnpx *modern-web-guidance* 加 deny 规则。这是改权限配置，我不自行修改。 | 所有者决定是否添加这两条 deny 规则（不加也不影响开发） |  | 2026-11-25T23:43:35.135Z |
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 | 2026-11-29T19:50:07.477Z |
-| B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） | 评审 docs/engineering/reviews/FRZ-07-cross-review.md：验收器不保存也不校验原始运行输出、hyperswitch 复跑会失败、实测未用加固参数、部分删除走直接 SQL、子资源残留未断言、出网白名单（J5-06）只是环境变量。云端会话没有 Docker，改动无法验证。 | 在云主机按修复后的脚本重跑并提交原始输出 | FIX-FRZ-07、FRZ-07 | 2026-12-03T06:56:38.136Z |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，移除也不会清掉历史。 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |  | 2026-12-03T06:56:38.254Z |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | XR-FIX-FRZ-06 实测：NODE_ENV=production 且未设 APP_PROFILE 时适配器按 local 处理并用公开签名种子，伪造的收款回调与签名 URL 被接受；后台登录页同样开放并显示 devCode（XR-FRZ-09 L4）。@platform/db 对未设置按线上处理，两处相反。FRZ-09 锁定测试要求未设置时本机登录可用。 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local | FIX-FRZ-06-B、FRZ-06 | 2026-12-03T09:15:00.023Z |
 | B-018 | owner_approval | PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码 | 交叉合并历史可让策略看不到对受保护文件的回滚；.npmrc/pnpm-workspace.yaml 不受保护，可让 agents-ci 假绿并在自动部署时以可免密 sudo 的部署用户执行代码。详见 docs/engineering/reviews/ENG-19-cross-review.md。 | 所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual | FIX-ENG-19、ENG-19 | 2026-12-03T09:15:33.638Z |
 
-### 已解决 · 2
+### 已解决 · 3
 
 | 编号 | 类型 | 事项 | 解决方式 | 解决时间 |
 |---|---|---|---|---|
 | B-001 | environment | 全局设置把子代理模型映射成了不存在的 deepseek-flash | 2026-11-28 核实已解除：~/.claude/settings.json、项目 .claude/settings.json 与进程环境里都已没有 ANTHROPIC_MODEL、ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL、CLAUDE_CODE_SUBAGENT_MODEL；用 Agent 工具的 opus 档位起的独立测试子代理实测可用（写出 tools/accept/tests/frz08-test-script-honored.test.mjs）。CLAUDE.md 第 5 节已改为按任务分档。 | 2026-11-28T15:41:51.714Z |
 | B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | 2026-12-02 已在所有者提供的 31 GiB Linux 云主机安装官方 Docker 29.10.1 + Compose v5.8.1（仅绑本地回环，不开放公网端口），拉起 selfhosted-stack.json 中全部 9 个官方 @sha256 自托管开源容器（logto、litellm、lago、novu、chatwoot、trigger_dev、umami、langfuse、hyperswitch）并通过真实 HTTP API 完成每个系统建租户、做业务动作、按租户删除与对照租户隔离实测（证据 TR-000151，报告 infra/selfhosted/verification-report.json）；本机 16 GB 开发档位继续使用 builtin 退路实现。 | 2026-12-02T16:58:01.085Z |
+| B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） |  | 2026-12-09T11:48:01.863Z |
 <!-- eng:auto:end -->

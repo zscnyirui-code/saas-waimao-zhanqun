@@ -8,10 +8,10 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 33 |
+| 就绪 | 34 |
 | 进行中 | 2 |
-| 外部阻塞 | 18 |
-| 已通过 | 24 |
+| 外部阻塞 | 17 |
+| 已通过 | 26 |
 | 已完成 | 101 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -20,21 +20,23 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000326 | 2026-12-09T11:48:53.476Z | manual |  | FIX-IMG-CVE + FIX-FRZ-07 完成：9 大自托管开源镜像升级至满 14 天最新 @sha256，F1-F6/F11 加固与云主机 9/9 实测全绿，解除 B-015，pnpm accept 82/82 全绿（TR-000248..249） |
+| CP-000325 | 2026-12-09T11:41:58.278Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000324 | 2026-12-09T09:36:29.400Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000323 | 2026-12-09T09:30:02.919Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000322 | 2026-12-09T09:28:06.822Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000321 | 2026-12-09T09:02:58.014Z | manual |  | FIX-M-J3-B + FU-SITESPEC-PATCH-SIZE 合并 main@bb70680 重放通过（TR-000246, TR-000247） |
 | CP-000320 | 2026-12-09T09:02:28.530Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000319 | 2026-12-09T08:11:12.614Z | manual |  | FIX-M-I6-F + FIX-M-I6-CI-B 合并 main@d2779be 重锁并通过（TR-000244, TR-000245） |
 | CP-000318 | 2026-12-09T08:00:21.772Z | manual |  | FIX-FRZ-06-AMT-B 合并 main@b532c12 重锁并通过（TR-000243） |
 | CP-000317 | 2026-12-09T08:00:14.419Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000316 | 2026-12-09T00:23:04.021Z | manual |  | ADM-UI 合并 main@96f1639 重放通过（TR-000242） |
-| CP-000314 | 2026-12-08T23:34:30.813Z | manual |  | XR-FIX-M-I6-E 合并 main@a4cf0c3 重放通过（TR-000240） |
-| CP-000308 | 2026-12-08T23:20:48.339Z | manual |  | FU-ENG-17-DOCS 合并 main@a89c9ea 重放通过（TR-000239） |
-| CP-000307 | 2026-12-08T23:10:00.971Z | manual |  | FIX-ENG-18 合并 main@83e0b21 重放通过（TR-000237） |
-| CP-000306 | 2026-12-08T23:09:27.138Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000249 | 2026-12-09T11:48:01.766Z | FIX-FRZ-07 | FIX-FRZ-07 独立锁定测试与云主机 9/9 实测防伪造闭环 | pass | pnpm --filter @platform/oss-governance exec vitest run && node tools/accept/drill-selfhosted.mjs --verify-report && pnpm accept |
+| TR-000248 | 2026-12-09T11:48:01.614Z | FIX-IMG-CVE | FIX-IMG-CVE 云主机 9/9 新版 @sha256 加固容器演练与全仓 pnpm accept | pass | infra/selfhosted/verify-stack.sh && tools/accept/drill-selfhosted.mjs --live && pnpm accept |
 | TR-000247 | 2026-12-09T09:02:57.035Z | FU-SITESPEC-PATCH-SIZE | fu-sitespec-patch-size | pass | sh -c "pnpm --filter @platform/sitespec exec vitest run && pnpm --filter @platform/admin exec vitest run" |
 | TR-000246 | 2026-12-09T09:02:35.594Z | FIX-M-J3-B | fix-m-j3-b | pass | sh -c "pnpm --filter @platform/guards exec vitest run && pnpm --filter @platform/crm-inquiries exec vitest run && pnpm --filter @platform/launch-readiness exec vitest run" |
 | TR-000245 | 2026-12-09T08:11:12.011Z | FIX-M-I6-CI-B | fix-m-i6-ci-b | pass | sh -c "node tools/accept/check-workflows.mjs && pnpm gate:secrets" |
@@ -43,6 +45,4 @@
 | TR-000242 | 2026-12-09T00:23:03.372Z | ADM-UI | adm-ui | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/admin exec vitest run" |
 | TR-000241 | 2026-12-09T00:22:29.695Z | ADM-UI | adm-ui | fail | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/admin exec vitest run" |
 | TR-000240 | 2026-12-08T23:34:28.389Z | XR-FIX-M-I6-E | xr-fix-m-i6-e | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-E-cross-review.md |
-| TR-000239 | 2026-12-08T23:20:46.325Z | FU-ENG-17-DOCS | fu-eng-17-docs | pass | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-*.test.mjs" |
-| TR-000238 | 2026-12-08T23:20:28.028Z | FU-ENG-17-DOCS | fu-eng-17-docs | fail | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-policy.test.mjs" |
 <!-- eng:auto:end -->

@@ -1,0 +1,536 @@
+{
+  "verifiedAtIso": "2026-12-09T11:41:12.021Z",
+  "systems": [
+    {
+      "system": "logto",
+      "dockerInspect": {
+        "id": "4a5a4399993f2061e49c615b7ea24bb5134bac3cc9b0cc6a98f459a71c46e239",
+        "repoDigests": [
+          "ghcr.io/logto-io/logto@sha256:d5e208ce705cbcf7c79ddba421216eb65413d0b0531aa658fb22a4ba659be983"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/api/organizations",
+          "status": 201
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/api/organizations/c49sspqbci2u/users",
+          "status": 201
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/api/organizations/38nxah19djz3",
+          "status": 401
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/api/users/lbx9kc4ck5y9",
+          "status": 204
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/api/organizations/c49sspqbci2u",
+          "status": 204
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/api/organizations/c49sspqbci2u",
+          "status": 404
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/api/organizations/38nxah19djz3",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "litellm",
+      "dockerInspect": {
+        "id": "83672be961f983c70496a6319364e09793bac1a466b606beddb78abc596a8810",
+        "repoDigests": [
+          "ghcr.io/berriai/litellm@sha256:431c1cc770b6b324cc7458ca842fd0c02c28ba86838ac3e2d013c6cf421696cf"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/team/new",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "GET",
+          "path": "/key/info",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/team/info",
+          "status": 403
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "POST",
+          "path": "/key/delete",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "POST",
+          "path": "/team/delete",
+          "status": 200
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/team/info",
+          "status": 404
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/team/info",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "lago",
+      "dockerInspect": {
+        "id": "6c033c15850850a397c59499d3437b308036f51a97260fa66f505eb01253137c",
+        "repoDigests": [
+          "getlago/api@sha256:24678b61b372e5ca02f9bb4687c9aec012f8ba8a3539d28c4cbe989f131f3aed"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/api/v1/customers",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/api/v1/wallets",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/api/v1/customers/frz07-cust-b-mxg24uz9",
+          "status": 401
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/api/v1/wallets/2c44fae5-4073-40c7-8d5d-2684a87916ef",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/api/v1/customers/frz07-cust-a-mxg24uz9",
+          "status": 200
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/api/v1/customers/frz07-cust-a-mxg24uz9",
+          "status": 404
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/api/v1/customers/frz07-cust-b-mxg24uz9",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "novu",
+      "dockerInspect": {
+        "id": "8fc573083669ddc52a1111c6d84673baf90ea5b49523cffcc57beca9d15e5d8d",
+        "repoDigests": [
+          "ghcr.io/novuhq/novu/api@sha256:4516bb5a2507303d48287cde50cf5919eb937b9e074b36bb61bd634dada800c0"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/v1/tenants",
+          "status": 201
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/v1/subscribers",
+          "status": 201
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/v1/tenants/frz07-novu-b-mxg24uz9",
+          "status": 401
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/v1/subscribers/sub-frz07-novu-a-mxg24uz9",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/v1/tenants/frz07-novu-a-mxg24uz9",
+          "status": 204
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/v1/tenants/frz07-novu-a-mxg24uz9",
+          "status": 404
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/v1/tenants/frz07-novu-b-mxg24uz9",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "chatwoot",
+      "dockerInspect": {
+        "id": "8a41afdc23bae9b38042b04fa7056431a15fdec047e720f3ed6bd551adf353d3",
+        "repoDigests": [
+          "chatwoot/chatwoot@sha256:49cf2b0dbbe5610417769bee15ae8a7d0474eab331ea8dbd9f3aae06d07b42cb"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/platform/api/v1/accounts",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/api/v1/accounts/21/contacts",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/api/v1/accounts/22/contacts",
+          "status": 401
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/api/v1/accounts/21/contacts/11",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/platform/api/v1/accounts/21",
+          "status": 200
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/platform/api/v1/accounts/21",
+          "status": 404
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/platform/api/v1/accounts/22",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "trigger_dev",
+      "dockerInspect": {
+        "id": "52aa6d2fee7b8dd2813e4bb1c912013d060eb29d8757e2b1647b9aec5375949c",
+        "repoDigests": [
+          "ghcr.io/triggerdotdev/trigger.dev@sha256:09b183fb83c006e24d8693b60c433459b053d9b607e694c0fd5d80a8b0e5dc69"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "GET",
+          "path": "/api/v1/whoami",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/api/v1/projects/proj_ref_a_mxg24uz9/envvars/dev",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/api/v1/projects/proj_ref_b_mxg24uz9",
+          "status": 401
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/api/v1/projects/proj_ref_a_mxg24uz9/envvars/dev/TENANT_WORKFLOW_FLAG",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/internal/organizations/org_a_mxg24uz9",
+          "status": 204
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/api/v1/whoami",
+          "status": 401
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/api/v1/whoami",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "umami",
+      "dockerInspect": {
+        "id": "cfa164081ba89ddebdc0dfe96a2f2f4877493ab989991cf408fc0ccfcc46457d",
+        "repoDigests": [
+          "ghcr.io/umami-software/umami@sha256:b64f40400d77bcadd39cf5c62a1e368c99524ca442024f96e1133355a19a5dbc"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/api/websites",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/api/send",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/api/websites/7f9ef5d2-ca52-41a4-87cf-efb1425093aa",
+          "status": 401
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "POST",
+          "path": "/api/websites/8246022b-46b5-43ca-ba5c-b7a4783017f9/reset",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/api/websites/8246022b-46b5-43ca-ba5c-b7a4783017f9",
+          "status": 200
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/api/share/share-a-mxg24uz9",
+          "status": 404
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/api/websites/7f9ef5d2-ca52-41a4-87cf-efb1425093aa",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "langfuse",
+      "dockerInspect": {
+        "id": "f781dca190f4bba206151c70b31e2edc50de15f5566c80079bf492efb6f5b6c6",
+        "repoDigests": [
+          "langfuse/langfuse@sha256:a91445265d1f5a13d666ef2f1491a437255fb9e5b7a76525d5543e4a4dc030f3"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "GET",
+          "path": "/api/public/projects",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "GET",
+          "path": "/api/public/v2/prompts/inquiry-prompt-mxg24uz9",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/api/public/v2/prompts/inquiry-prompt-mxg24uz9",
+          "status": 404
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/api/public/v2/prompts/inquiry-prompt-mxg24uz9",
+          "status": 204
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/internal/organizations/lf_org_a_mxg24uz9",
+          "status": 204
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/api/public/projects",
+          "status": 401
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/api/public/projects",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "system": "hyperswitch",
+      "dockerInspect": {
+        "id": "f83d339dcb2b05f48f012dce059802b5a130b00ff77dffbdc1d5cc32d11fe3b3",
+        "repoDigests": [
+          "juspaydotin/hyperswitch-router@sha256:31f4b0ce9847b7383f70bb38ef25059ac52f25d80320beab34ee6e46872204c4"
+        ],
+        "capDrop": [
+          "ALL"
+        ],
+        "securityOpt": [
+          "no-new-privileges:true"
+        ]
+      },
+      "httpTranscript": [
+        {
+          "step": "create",
+          "method": "POST",
+          "path": "/accounts",
+          "status": 200
+        },
+        {
+          "step": "action",
+          "method": "POST",
+          "path": "/customers",
+          "status": 200
+        },
+        {
+          "step": "crossTenantDenied",
+          "method": "GET",
+          "path": "/customers/cust_a_mxg24uz9",
+          "status": 404
+        },
+        {
+          "step": "subResourceDelete",
+          "method": "DELETE",
+          "path": "/customers/cust_a_mxg24uz9",
+          "status": 200
+        },
+        {
+          "step": "tenantDelete",
+          "method": "DELETE",
+          "path": "/accounts/frz07_ma_mxg24uz9",
+          "status": 200
+        },
+        {
+          "step": "tenantDeletedVerify",
+          "method": "GET",
+          "path": "/accounts/frz07_ma_mxg24uz9",
+          "status": 401
+        },
+        {
+          "step": "peerVerify",
+          "method": "GET",
+          "path": "/accounts/frz07_mb_mxg24uz9",
+          "status": 200
+        }
+      ]
+    }
+  ]
+}
