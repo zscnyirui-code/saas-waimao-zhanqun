@@ -170,6 +170,10 @@ export interface HostedPaymentSession {
   readonly channel: PaymentChannel
   readonly amountMinor: number
   readonly currency: string
+  /** 支付机构回调确认的实收金额（最小货币单位整数）；未收到成功回调前为 null */
+  readonly settledAmountMinor: number | null
+  /** 实收币种（三位大写）；未收到成功回调前为 null */
+  readonly settledCurrency: string | null
   readonly checkoutUrl: string
   readonly externalRef: string
   readonly status: 'PENDING' | 'SUCCEEDED' | 'FAILED' | 'REFUNDED'

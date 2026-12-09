@@ -309,6 +309,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
         channel: input.channel,
         amountMinor: input.amountMinor,
         currency: input.currency.trim().toUpperCase(),
+        settledAmountMinor: null,
+        settledCurrency: null,
         checkoutUrl: `https://sandbox-checkout.local/${encodeURIComponent(input.channel.toLowerCase())}/${encodeURIComponent(requestId)}`,
         externalRef: `sbx-pay-${sha256Hex(`${tid}:${requestId}:${input.channel}`).slice(0, 16)}`,
         status: 'PENDING',
@@ -398,6 +400,12 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
       sessions.set(sKey, {
         ...session,
         status: nextStatus,
+        ...(nextStatus === 'SUCCEEDED'
+          ? {
+              settledAmountMinor: parsed.amountMinor as number,
+              settledCurrency: (parsed.currency as string).trim().toUpperCase(),
+            }
+          : {}),
       })
 
       const result: WebhookProcessResult = {
