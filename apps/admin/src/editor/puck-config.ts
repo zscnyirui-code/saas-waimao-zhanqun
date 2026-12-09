@@ -40,6 +40,13 @@ function stringField(maxLength: number | undefined): Field {
   return maxLength !== undefined && maxLength <= 160 ? { type: 'text' } : { type: 'textarea' }
 }
 
+function textOrFactSpec(schema: Json): { maxLength?: number } | null {
+  if (!Array.isArray(schema.anyOf) || schema.anyOf.length !== 2) return null
+  const str = schema.anyOf.find((b) => b.type === 'string')
+  if (!str || !schema.anyOf.some(isFactRefSchema)) return null
+  return { maxLength: str.maxLength }
+}
+
 function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: EditorLocale, factValues: Readonly<Record<string, string>> | undefined): Field {
   if ((def.slots ?? []).includes(key)) return { type: 'slot' }
   if (Array.isArray(schema.enum)) return { type: 'select', options: schema.enum.map((v: unknown) => ({ label: String(v), value: v })) } as Field
@@ -51,12 +58,9 @@ function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: Edito
   if (schema.type === 'number' || schema.type === 'integer') return { type: 'number', ...(typeof schema.minimum === 'number' ? { min: schema.minimum } : {}), ...(typeof schema.maximum === 'number' ? { max: schema.maximum } : {}) }
   if (schema.type === 'string') return stringField(schema.maxLength)
   if (isFactRefSchema(schema)) return makeFactField(locale, factValues) as unknown as Field
-  if (Array.isArray(schema.anyOf)) {
-    const branches = schema.anyOf
-    const str = branches.find((b) => b.type === 'string')
-    if (str && branches.length === 2 && branches.some(isFactRefSchema)) {
-      return isFactRefValue((def.defaults as Record<string, unknown>)[key]) ? (makeFactField(locale, factValues) as unknown as Field) : stringField(str.maxLength)
-    }
+  const tof = textOrFactSpec(schema)
+  if (tof !== null) {
+    return isFactRefValue((def.defaults as Record<string, unknown>)[key]) ? (makeFactField(locale, factValues) as unknown as Field) : stringField(tof.maxLength)
   }
   return makeReadonlyJsonField(locale) as unknown as Field
 }
@@ -86,10 +90,32 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
   const components: Record<string, unknown> = {}
   const groups = new Map<string, string[]>()
   for (const def of registry.list()) {
+    const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
+    const tofFields = new Map<string, number | undefined>()
+    for (const [key, schema] of Object.entries(props)) {
+      if (key === 'id' || key === '_v' || key === 'hidden') continue
+      const tof = textOrFactSpec(schema)
+      if (tof !== null) tofFields.set(key, tof.maxLength)
+    }
     components[def.type] = {
       label: def.label[opts.locale],
       defaultProps: structuredClone(def.defaults),
       fields: fieldsForBlock(def, opts.locale, opts.factValues),
+      ...(tofFields.size > 0
+        ? {
+            resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {
+              const next: Record<string, Field> = { ...fields }
+              const curProps = data.props ?? {}
+              for (const [key, maxLength] of tofFields) {
+                next[key] = {
+                  ...(isFactRefValue(curProps[key]) ? (makeFactField(opts.locale, opts.factValues) as unknown as Field) : stringField(maxLength)),
+                  label: propLabel(key, opts.locale),
+                } as Field
+              }
+              return next
+            },
+          }
+        : {}),
       render: (props: Record<string, unknown>) => renderPlaceholder(def.label[opts.locale], def.slots ?? [], props),
       resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
     }

@@ -13,6 +13,7 @@ import { getDb } from '@/server/db'
 import { createHomeDraft, loadHomeDraft, missingFactIssues, saveDraft, type SaveDraftResult } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { createSandboxProposer, reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
+import { inlineAssets } from '@/editor/inline-assets'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { walkAll } from '@/editor/tree'
@@ -35,19 +36,6 @@ async function uiLocaleOf(): Promise<'zh-CN' | 'en'> {
 }
 
 const asLocale = (v: unknown): EditorLocale => (v === 'en' ? 'en' : 'zh-CN')
-
-/** 渲染器输出引用了外部样式与脚本文件；iframe 的 srcdoc 加载不了，这里内联进去 */
-function inlineAssets(html: string, files: Readonly<Record<string, { content: string }>>): string {
-  return html
-    .replace(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/g, (m, href: string) => {
-      const f = files[href.replace(/^\//, '')]
-      return f ? `<style>${f.content}</style>` : m
-    })
-    .replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g, (m, src: string) => {
-      const f = files[src.replace(/^\//, '')]
-      return f ? `<script>${f.content.replace(/<\/script/gi, '<\\/script')}</script>` : m
-    })
-}
 
 /** 预览：overrides 是当前会话里的整站样式覆盖项（不入库），服务端重新校验后才套到主题上 */
 export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
