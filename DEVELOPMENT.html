@@ -9,6 +9,67 @@
   <main>
     <h1>开发记录</h1>
     <h2>变更记录</h2>
+    <p><strong>2026-12-03 · FU-ENG-17-DOCS（claude）</strong>：AGENTS-ON-GITHUB 急停例外与 3.16 引用更正，claude-auto-routine 受保护路径清单补齐（.gemini/、.codex/、GEMINI.md、.gitattributes、.gitmodules、.lfsconfig、任意层级 .claude/），plan.mjs 3.15 函数标注已废弃、不得接入 policy。证据 TR-000219；PR #71 动 tools/ 需所有者 agents:manual。</p>
+    <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：FIX-ENG-18 eng-claims 坏数据拒写、坏记录不阻断 next 与自有属性检查</h3>
+      <p><strong>为什么：</strong><code>XR-ENG-18</code> 评审发现远端 <code>claims.json</code> 解析失败时会当作空文档覆盖原持有者，单条坏记录会让 <code>next</code> 抛异常，且按 ID 查询未限制自有属性。</p>
+      <p><strong>做了什么：</strong>远端 <code>claims.json</code> 损坏时 <code>acquire</code>/<code>release</code>/<code>renew</code> 返回 <code>claims_corrupt</code> 拒写；读路径与清理循环容错跳过坏记录；所有按 ID 查找改为 <code>Object.hasOwn</code> 隔离原型链键；登记 <code>XR-FIX-ENG-18</code>。已合并 <code>main @ 83e0b21</code> 并重放测试与状态。</p>
+      <p><strong>证据：</strong>TR-000237（锁定测试 + 27 项 claims 边界单测全绿）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：XR-FU-M-J4-BOOT 评审与 FIX-M-J4-BOOT-B 三个应用启动守卫统一与失败退出</h3>
+      <p><strong>为什么：</strong><code>XR-FU-M-J4-BOOT</code> 评审发现 <code>NODE_ENV=production</code> 漏设 <code>APP_PROFILE</code> 校验未放入共用守卫，且 Node 运行时守卫失败未显式记日志退出、<code>ADAPTER_MODE</code> 未去首尾空白。</p>
+      <p><strong>做了什么：</strong>1) <code>XR-FU-M-J4-BOOT</code> 评审结案（<code>CHANGES_REQUESTED</code>），重开阻塞 <code>FU-M-J4-BOOT</code> 并登记 <code>FIX-M-J4-BOOT-B</code>；2) <code>FIX-M-J4-BOOT-B</code> 将生产构建显式 <code>APP_PROFILE</code> 校验统一进共用守卫覆盖 admin/www/ops，守卫失败时记日志并退出进程，<code>ADAPTER_MODE</code> 去空白并统一抛 <code>precondition_failed</code>，登记 <code>XR-FIX-M-J4-BOOT-B</code>。已合并 <code>main @ 153795d</code> 并重放测试与状态。</p>
+      <p><strong>证据：</strong>TR-000235（<code>FU-M-J4-BOOT-cross-review.md</code> 校验通过）、TR-000236（锁定测试 + admin/www/ops/launch-readiness 全绿）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：完成 XR-FIX-M-J5-B（APPROVED）与 XR-FIX-M-J5-D（CHANGES_REQUESTED）交叉评审</h3>
+      <p><strong>为什么：</strong><code>FIX-M-J5-B</code>（租户数据逐系统导出）与 <code>FIX-M-J5-D</code>（保留期到期清理）等待非实现方按 J2-04 六维标准执行独立交叉评审。</p>
+      <p><strong>做了什么：</strong>1) <code>XR-FIX-M-J5-B</code> 审查通过（<code>APPROVED</code>），<code>FIX-M-J5-B</code> 标完成，低级余项登记为 <code>FU-M-J5-B-TAIL</code>；2) <code>XR-FIX-M-J5-D</code> 检出中级问题判 <code>CHANGES_REQUESTED</code>，重开阻塞 <code>FIX-M-J5-D</code> 并登记低级余项 <code>FU-M-J5-D-TAIL</code>。已合并最新 <code>main @ 2a8e579</code> 并重放状态。</p>
+      <p><strong>证据：</strong>TR-000233（<code>FIX-M-J5-B-cross-review.md</code> 校验通过）、TR-000234（<code>FIX-M-J5-D-cross-review.md</code> 校验通过）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：XR-FIX-M-J5-F 通过与 FIX-M-J5-G 停用/恢复/删除复核余项加固</h3>
+      <p><strong>为什么：</strong><code>FIX-M-J5-F</code>（停用不可被开户绕过、僵尸步骤补停、删除重放复核）等待交叉评审，评审检出的低级边界余项（停用结果作废检查、取锁后时钟判序、补停失败留痕、重放删除补删留痕）需落地收口。</p>
+      <p><strong>做了什么：</strong>1) <code>XR-FIX-M-J5-F</code> 交叉评审通过（<code>APPROVED</code>，报告见 <code>docs/engineering/reviews/FIX-M-J5-F-cross-review.md</code>），<code>FIX-M-J5-F</code> 标完成；2) <code>FIX-M-J5-G</code> 补齐停用结果作废检查、以取锁后时钟判先后、补停失败写审计与可区分返回、重放删除补删写 <code>provision_run</code> 与审计，并登记 <code>XR-FIX-M-J5-G</code> 与 <code>FU-M-J5-G-TAIL</code>。已合并 <code>main @ 39d6fba</code> 并重放测试与状态。</p>
+      <p><strong>证据：</strong>TR-000231（XR-FIX-M-J5-F 评审校验通过）、TR-000232（oss-governance 18 文件 153 项测试与 2 份锁定测试清单全绿）。<strong>未验证</strong>：PGlite 内存库测试，待 XR-FIX-M-J5-G。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：FU-HMAC-CTRL-CHARS 签名密钥拒绝控制与不可见字符（含 FU-FRZ-06-SEEDS、FU-EDITOR-PREVIEW-KEY）</h3>
+      <p><strong>为什么：</strong>报价令牌、预览令牌、渠道回调、存储签名链接与编辑器预览令牌在 staging/production 下原会退回公开默认键；且 HMAC 会给短密钥补零，“公开键加 NUL 尾缀”与公开键等价可绕过检查。</p>
+      <p><strong>做了什么：</strong>1) <code>FU-FRZ-06-SEEDS</code>：trade-payments、site-engine、webhooks-and-channels、storage-and-media 统一按档位取签名键，staging/production 缺键或公开种子失败关闭，组装处先校验主密钥再派生子密钥；2) <code>FU-EDITOR-PREVIEW-KEY</code>：editor-engine 改按档位取键并派生 <code>editor-preview</code> 子密钥；3) <code>FU-HMAC-CTRL-CHARS</code>：staging/production 拒绝含控制字符、零宽/方向字符、行分隔符、BOM 的签名键，性能演练补派生预览子密钥。已合并最新 <code>main @ ae5727d</code> 并重放三项测试与状态。</p>
+      <p><strong>证据：</strong>TR-000228（FU-FRZ-06-SEEDS）、TR-000229（FU-EDITOR-PREVIEW-KEY）、TR-000230（FU-HMAC-CTRL-CHARS）全部锁定测试与跨包测试全绿。<strong>未验证</strong>：不涉及数据库；待 XR-FU-FRZ-06-SEEDS、XR-FU-EDITOR-PREVIEW-KEY、XR-FU-HMAC-CTRL-CHARS。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-08">2026-12-08</time> · Claude（Gemini 同步主线重放）：FIX-FRZ-06-B 生产构建未设档位失败关闭、签名密钥校验、requestId 规范化</h3>
+      <p><strong>为什么：</strong>XR-FIX-FRZ-06 的 M1：未设 <code>APP_PROFILE</code> 时按 local 处理，签名键退回公开种子，可伪造收款回调与存储签名 URL。</p>
+      <p><strong>做了什么：</strong>按 B-017 默认方案，<code>NODE_ENV=production</code> 且未设档位时 <code>resolveAppProfile</code> 与 local-server 启动守卫抛 <code>precondition_failed</code>，单测与开发服务仍默认 local；staging/production 拒绝公开种子与短于 16 字符的密钥；托管结账建单、退款、查询统一 trim <code>requestId</code>。其他包的公开种子退路登记 FU-FRZ-06-SEEDS；后台生产构建由 FIX-FRZ-09 处理。已合入最新 <code>main @ 96a3723</code> 并重放工程状态与测试证据。</p>
+      <p><strong>证据：</strong>TR-000227（锁定测试 + adapters 482、local-server 23、orchestration 51、storefront-worker 76、trade-payments 56 全部通过）。<strong>未验证</strong>：未在真库验证（不涉及数据库）；待 XR-FIX-FRZ-06-B 交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-07">2026-12-07</time> · Gemini：完成 FIX-FRZ-06-AMT 与 FIX-M-I6 系列共 5 项跨模型交叉评审，实测检出 FIX-M-I6-C 三项高危与三项中危漏洞</h3>
+      <p><strong>为什么：</strong><code>FIX-FRZ-06-AMT</code>（收款回调金额币种强校验）、<code>FIX-M-I6-B</code>（保留地址段、多语言文件嗅探、脱敏与 Webhook 安全）、<code>FIX-M-I6-CI</code>（供应链扫描进 CI 与 GCM 16 字节标签固定）、<code>FIX-M-I6-DNS</code>（Webhook 默认公共 DNS 复核）与 <code>FIX-M-I6-C</code>（PDF 压缩流检查与固定 IP 出站请求）均由 Claude 实现，等待非实现方按 J2-04 六维标准执行独立交叉评审。</p>
+      <p><strong>做了什么：</strong>1) 在 <code>agent/gemini-xr-wave1-1203</code> 分支经 <code>eng-claims</code> 原子认领全部 5 项 <code>XR-*</code> 并开启 PR #45；2) 逐行审查源码、Git 提交时序与 17 份锁定测试清单 SHA-256 指纹：<code>XR-FIX-FRZ-06-AMT</code>、<code>XR-FIX-M-I6-CI</code>、<code>XR-FIX-M-I6-B</code>、<code>XR-FIX-M-I6-DNS</code> 四项核心安全不变式严密闭环，均予 <code>APPROVED</code> 并将 4 个原任务推进至 <code>completed</code>，低级纵深加固建议补充至对应 <code>*-B</code> 余项；3) 对 <code>FIX-M-I6-C</code> 构造纯内存变异样例实测检出 <strong>3 高 3 中 2 低</strong>缺陷（F1：64 MiB 扫描预算在最多 520 个 <code>pngUnpredict</code> 变体全量预分配后才检查，~10 KiB 特制 PDF 可瞬间分配 4,160 MiB 内存并阻塞主线程；F2：<code>pngUnpredict</code> <code>Math.floor</code> 丢弃不满一行的残行致半行差分编码的 <code>/JS</code> 100% 漏检；F3：前一流末尾 <code>%</code> 跨对象吞噬后续字典使 <code>/Predictor</code> 与 <code>/Columns</code> 被抹空绕过 A⁗.1；F4：<code>/DecodeParms</code> 窗口在子字典首个 <code>&gt;&gt;</code> 截断漏提取 <code>bpp=3</code>；F5：缩写 <code>/Filter /Fl</code> 配 raw deflate 未触发失败关闭；F6：<code>fetchPublicUrlPinned</code> 单侧剥离 <code>^::ffff:</code> 且未规范化 IPv6 致公网映射/非压缩 IPv6 连接 100% 误抛 <code>forbidden</code>），出具 <a href="docs/engineering/reviews/FIX-M-I6-C-cross-review.md">FIX-M-I6-C-cross-review.md</a> 判 <code>CHANGES_REQUESTED</code>，重开阻塞 <code>FIX-M-I6-C</code> 并登记 P1 修复任务 <code>FIX-M-I6-C-R2</code>。</p>
+      <p><strong>证据：</strong>5 份评审报告（<a href="docs/engineering/reviews/FIX-FRZ-06-AMT-cross-review.md">FIX-FRZ-06-AMT</a>、<a href="docs/engineering/reviews/FIX-M-I6-CI-cross-review.md">FIX-M-I6-CI</a>、<a href="docs/engineering/reviews/FIX-M-I6-B-cross-review.md">FIX-M-I6-B</a>、<a href="docs/engineering/reviews/FIX-M-I6-DNS-cross-review.md">FIX-M-I6-DNS</a>、<a href="docs/engineering/reviews/FIX-M-I6-C-cross-review.md">FIX-M-I6-C</a>）全部通过 <code>collab.mjs verify-review</code>，独立证据 <code>TR-000222..TR-000226</code>，统一门禁 <code>pnpm accept</code> 全部必过项通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-C 编辑器整站样式、AI 一句话修改（沙盒）与中文界面</h3>
+      <p><strong>为什么：</strong>决策 6 的“拖拽加 AI 改站”；商户能一处改全站颜色字体，也能用一句话改页面且改不坏事实。</p>
+      <p><strong>做了什么：</strong>整站样式面板：品牌色等四色与标题、正文字体，带对比度提示，预览实时反映，覆盖项只在本次会话。AI 一句话修改：本机用确定性沙盒提议器，不是真实模型；所有提案都在服务端审查，限定可改路径，禁止整块替换和复制，逐条检查规模，必需区块、事实绑定和带事实的区块都不能动，并列出将删除的区块；支持应用、撤销、放弃。Puck 界面用中文字典。</p>
+      <p><strong>证据：</strong>TR-000221（admin 416 条、i18n 19 条、typecheck）。<strong>未验证</strong>：未在真库验证；没有接真实模型（C3-PUCK-D）；sitespec 补丁的规模问题登记为 FU-SITESPEC-PATCH-SIZE；待 XR-C3-PUCK-C。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-B 编辑器页面草稿入库与事实绑定</h3>
+      <p><strong>为什么：</strong>第一刀编辑器改动不入库；要让商户改的页面真的存下来，且事实字段只能引用账本里确认过的事实。</p>
+      <p><strong>做了什么：</strong>后台按会话租户读写首页草稿（<code>page.draft_data</code>、每次保存一行 <code>page_version</code>），版本号乐观并发，冲突时提示而不覆盖；事实绑定与展示值取自事实账本，保存时引用必须是本租户已确认的事实；发布校验依据由服务端决定；没连数据库时降级为演示模式。</p>
+      <p><strong>证据：</strong>TR-000220（admin 254 条、i18n 19 条、typecheck）。<strong>未验证</strong>：只在 PGlite 上跑过，未在真库验证；入库模式界面未做端到端；待 XR-C3-PUCK-B。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK 商户后台编辑器接入 Puck（第一刀）</h3>
+      <p><strong>为什么：</strong>决策 6 的拖拽编辑器；让商户能在后台实际改页面，是项目跑通的关键一环。</p>
+      <p><strong>做了什么：</strong>引入 <code>@puckeditor/core@0.24.0</code>（MIT，满 14 天），新增 <code>/editor</code>：桌面三栏与视口切换、样式网格、窄屏手机简易模式（上移下移隐藏改文字）、事实字段只读并链到事实账本、预览用发布渲染器放进沙盒 iframe、发布前服务端校验（必需区块不能删、换类型或隐藏，事实绑定不可改，结构上限与危险键）。字段标签中英文。整站样式、AI 一句话改、入库登记 C3-PUCK-B。</p>
+      <p><strong>证据：</strong>TR-000219（admin 226 条、i18n 19 条、typecheck）；截图 <code>docs/engineering/screenshots/c3-puck/</code>。<strong>未验证</strong>：页面不入库，未在真库验证；待 XR-C3-PUCK。</p>
+    </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：扫描器镜像锁摘要、Semgrep 规则入库、CI 接线核对加固（FIX-M-I6-CI-B）</h3>
       <p><strong>为什么：</strong>FIX-M-I6-CI 余项：Semgrep 与 Trivy 镜像只锁标签、规则运行时从网上拉，合规核对只做文本匹配，注释、吞错、恒假条件都能骗过。</p>
@@ -26,6 +87,12 @@
       <p><strong>为什么：</strong>FIX-M-I6-E（日志脱敏白名单、键名与 ID 字段清洗、security.txt 注入拒绝）需由非实现会话交叉评审后才能完成。</p>
       <p><strong>做了什么：</strong>另一会话复核中-1、低-2 已修，低-4 在日志路径已修；结论 APPROVED，FIX-M-I6-E 标完成。低级余项（ID 字段存原值、通用脱敏键名与变体漏报、security.txt 字段格式）补进 FIX-M-I6-F。</p>
       <p><strong>证据：</strong>TR-000219（growth-ops 548/548，锁定清单核验通过，评审报告经 verify-review）。<strong>未验证</strong>：不涉及数据库。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：商户后台外壳接 shadcn/ui 与 motion（ADM-UI）</h3>
+      <p><strong>为什么：</strong>SITE-GAP-AUDIT 选型要求后台用 shadcn/ui + Radix、Magic UI、motion 替换手写外壳组件。</p>
+      <p><strong>做了什么：</strong>apps/admin 新增 Button、Sheet、DropdownMenu（Radix）与 NumberTicker；语言切换改下拉菜单（仍走服务端动作、无客户端存储），手机端加“更多”抽屉放完整导航，桌面导航高亮用 motion 共享布局，根部尊重减少动效，动画只动 opacity/transform。</p>
+      <p><strong>证据：</strong>TR-000219（admin 192 条通过、typecheck、锁定清单核验）；next build 通过；Playwright 键盘走查与桌面、手机截图（/mnt/project-files/adm-ui/）。<strong>未完成</strong>：Figma 与浏览器对照（本会话无 Figma 连接）；未在真库验证。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>

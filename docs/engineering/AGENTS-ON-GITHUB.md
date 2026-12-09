@@ -272,7 +272,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
      新增清单（路径不在 `lockManifests` 里）可以。去重与顺序同第 7 条；第 7 条的问题全部排在第 8 条之前。
   - 顺序：按上面规则的顺序。除此之外不限制路径：`.eng/`、`.github/`、`tools/`、代理配置等都可以改（这是“全部自动合并”的含义）。
 - 策略检查（`cli.mjs policy`）里的接法：说明里没有 `agents-pr` 字样、但有 `agents-auto` 字样的 PR 走这一条（先过 3.13，再过 3.15，不再过 3.14）；
-  两种字样都有的按流水线 PR 查。`AGENTS_STOP=1` 时自驱 PR 一律不通过。
+  两种字样都有的按流水线 PR 查。`AGENTS_STOP=1` 停机期间，带标记的 PR 只有一种例外：分支不是 `claude/`、`agent/` 开头，且所有者在当前 head 上贴了 `agents:manual`，才放行；其余带标记的 PR 不通过。
   改仓库变量不会重跑已经通过的检查，所以工位在合并前那一刻还要再看一次有没有开着的 `agents:stop` Issue，并且合并时带上检查过的 head 提交（`sha`）。
 
 ### 3.16 领取即授权的 PR：`titleTaskIds(title)`、`isProtectedPath(path)`、`claimedPrProblems({ headRef, title, prNumber, author, sameRepo, permission, files, lockedPaths, lockManifests, claims, pulls, manualBy, owners })`
@@ -356,7 +356,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
    规则集要求每个 PR 至少 1 个批准，试点期 CODEOWNERS 的 `*` 让每个 PR 都要所有者批准（机器人能批准别人开的 PR，不能只靠批准数；owner-setup.md 第一节）。
 2. **策略检查**（`agents-policy`，`pull_request_target`，必需检查）：运行基线分支的代码。先用 API 读 PR 现在的说明、标签与提交（事件里的可能是旧的），
    提交与事件对不上就不通过、等下一次。把 PR 的提交 `git fetch` 进来只当数据读（`git diff --raw -z`、`git diff --no-ext-diff --no-textconv`、`git ls-tree`），
-   绝不检出、执行 PR 代码，不把 PR 文本拼进 shell。所有 PR 都过 3.13；没有标记的再过 3.14；带标记的过 3.5、3.11、3.10。
+   绝不检出、执行 PR 代码，不把 PR 文本拼进 shell。所有 PR 都过 3.13；没有标记的再过 3.16；带标记的过 3.5、3.11、3.10。
    - 仓库变量 `AGENTS_STOP=1` 时，带标记或流水线分支的 PR 一律不通过。
    - `agents:manual` 只在贴它的人是名单 `owners` 里的人时算数；没标记的 PR 改代理配置或 git 属性文件（按小写比较）也要所有者认领。
    - 要靠“最后一次贴标签的人”下结论时（3.11、3.14），事件记录读不完（超过 3000 条）就按不通过处理。

@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/oss-governance[39m
+
+ [32m✓[39m tests/fix-m-j5-d-retention.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 4217[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-D 保留期清理：逐个系统执行、留记录、未全部完成不算完成（PGlite；builtin/sandbox 适配器） [2m(9)[22m
+     [33m[2m✓[22m[39m 端到端：按各系统天数清理 A 的过期记录，A 的新记录与 B 的全部记录不动，无保留期系统不动；4 行 PURGE 记录、截止时间取数据库时间、恰好一条审计[33m 685[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-round4.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 4304[2mms[22m[39m
+   [32m✓[39m FIX-M-J5 第四轮：停用照常处理已退出系统、崩溃残留的开户步骤按租约不再永久挡删除（PGlite） [2m(6)[22m
+     [33m[2m✓[22m[39m M1 umami 设为 RETIRED 后停用：completed:true、failedSystems 为空，umami suspendTenant 调 1 次且映射 SUSPENDED；同号重放不再调外部，审计只写一次；别的租户不受影响[33m 993[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-b-export.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 4510[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-B 导出：逐个系统执行、留记录、未全部完成不算完成（PGlite；builtin/sandbox 适配器） [2m(10)[22m
+     [33m[2m✓[22m[39m 完整导出：9 个系统各一行 EXPORT SUCCEEDED，external_ref=exportId，result 含 count/exportId/sha256 且不含 records 与租户数据；恰好一条审计；不删除任何数据[33m 665[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-round2.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 4536[2mms[22m[39m
+   [32m✓[39m FIX-M-J5 第二轮：标识规范化、删除与开户并发、停用遍历、复查时间不倒退（PGlite） [2m(12)[22m
+     [33m[2m✓[22m[39m C1 小写开户后用大写 tenantId 删除：按小写查 9 个系统全无数据、映射全 DELETED，外部 purge 只收小写[33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m C1 大写 tenantId 停用：9 个系统的 suspendTenant 都以小写 tenantId 被调用，从不收到大写[33m 411[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-round3.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 6359[2mms[22m[39m
+   [32m✓[39m FIX-M-J5 第三轮：删除与进行中开户互斥、删除墓碑、停用遇不可编排系统、旧未来复查时间纠正（PGlite） [2m(20)[22m
+     [33m[2m✓[22m[39m R1a 开户的外部调用进行中（chatwoot provisionTenant 内）发起整次删除：删除抛 invalid_state、不调任何 purge、不写删除审计；开户随后正常完成[33m 500[2mms[22m[39m
+     [33m[2m✓[22m[39m R1a 开户外部调用挂起期间从外部发起删除：删除抛 invalid_state 且不调 purge；放行后开户完成，再用同一删除 requestId 删除才真正清空[33m 325[2mms[22m[39m
+     [33m[2m✓[22m[39m R1a 恢复（RESUME）的外部调用进行中发起删除：删除抛 invalid_state、不调 purge；恢复随后完成[33m 314[2mms[22m[39m
+     [33m[2m✓[22m[39m R1b 删除完成后恢复（RESUME）：任何 requestId 都抛 invalid_state，不调外部适配器，映射仍全为 DELETED[33m 446[2mms[22m[39m
+     [33m[2m✓[22m[39m R1b 墓碑只作用于本租户：甲删除完成后，乙用新 requestId 开户照常 completed:true，甲仍被拒[33m 380[2mms[22m[39m
+     [33m[2m✓[22m[39m R2 停用时 novu 组件被改回 CANDIDATE：不抛原始错误，novu 进 failedSystems、completed:false，其余 8 个系统全部 suspendTenant 并置 SUSPENDED；恢复 ADOPTED 后同号重跑只补做 novu，审计只写一次[33m 569[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-f.test.ts [2m([22m[2m11 tests[22m[2m)[22m[33m 6420[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-F：停用不可被开户绕过、停用与开户/恢复互斥、删除重放复核外部（PGlite） [2m(11)[22m
+     [33m[2m✓[22m[39m N1-a) 开户 → 停用后，用新 requestId 开户抛 invalid_state，不调任何 provisionTenant、不留该请求的步骤；外部仍停用，映射仍全 SUSPENDED[33m 926[2mms[22m[39m
+     [33m[2m✓[22m[39m N1-b) 重放停用前已完成的开户请求，不得解除外部停用（不调 provisionTenant，或直接 invalid_state）[33m 304[2mms[22m[39m
+     [33m[2m✓[22m[39m N1-d) 显式 RESUME 后恢复可用，之后新号开户 completed:true；甲停用期间乙租户开户不受影响（跨租户）[33m 479[2mms[22m[39m
+     [33m[2m✓[22m[39m N3-b) 回归：外部干净时同号重放删除（多次）仍 completed:true，删除审计只记一次[33m 482[2mms[22m[39m
+     [33m[2m✓[22m[39m 回归) 开户 → 停用（同号重放 3 次只生效一次）→ RESUME → 可用；停用审计只记一次[33m 810[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-b-export-race.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 2817[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-B 导出与删除竞态、服务层 exportId（PGlite；builtin/sandbox 适配器，非真实系统） [2m(5)[22m
+     [33m[2m✓[22m[39m C1 正常竞态：导出步骤刚建（RUNNING、租约内）时删除抛 invalid_state、不写 DELETE 行、不调 purge；导出以真实非零条数完成，数据仍在[33m 667[2mms[22m[39m
+     [33m[2m✓[22m[39m C1 跨租户：A 的导出进行中不挡 B 的删除；B 删除不影响 A 的导出结果与数据[33m 316[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-round5.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 2968[2mms[22m[39m
+   [32m✓[39m FIX-M-J5 第五轮：重跑遇到过期租约的 RUNNING 步骤必须续租，删除不得与进行中的外部开户交错（PGlite） [2m(3)[22m
+     [33m[2m✓[22m[39m a) 过期 RUNNING 步骤被同号重跑时，删除在外部开户进行中抛 invalid_state、不调 purge、不留 DELETE 步骤；重跑开户 completed:true 且 umami 映射 ACTIVE[33m 501[2mms[22m[39m
+     [33m[2m✓[22m[39m b) 重跑续租：provisionTenant 执行时 umami 步骤 started_at 距 now() 不超过 1 分钟、attempts 比崩溃后大 1；别的租户的过期步骤不被续租[33m 325[2mms[22m[39m
+     [33m[2m✓[22m[39m c) 不变量：交错下删除若报告 completed:true，则开户重跑落地后 9 个系统 hasAnyTenantData 全 false（重复 3 个租户）[33m 646[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-f-round3.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 3162[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-F 第三轮：补停失败后的停用重放、旧 SUSPEND 在 RESUME 后重放、从未开户的租户直接 RESUME（PGlite） [2m(4)[22m
+     [33m[2m✓[22m[39m R3-1) 僵尸开户在停用后落地、补停失败：开户不报 completed:true；同号重放停用要么真正停掉外部（createSession forbidden），要么不报 completed:true；别的租户不受影响[33m 690[2mms[22m[39m
+     [33m[2m✓[22m[39m R3-2) 僵尸 RESUME 在新停用后落地、补停失败：RESUME 不报 completed:true；同号重放停用要么真正停掉外部，要么不报 completed:true；别的租户不受影响[33m 513[2mms[22m[39m
+     [33m[2m✓[22m[39m R3-3) 部分失败的旧 SUSPEND 在一次成功 RESUME 之后同号重放（两次）：invalid_state 或不报 completed:true，且不写 j5.tenant.suspended 审计[33m 437[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-f-round2.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 3406[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-F 第二轮：旧 RESUME 重放、僵尸开户、RESUME 半途后开户、从未开户的停用租户恢复（PGlite） [2m(4)[22m
+     [33m[2m✓[22m[39m R2-1) 部分失败的旧 RESUME 在较新的 SUSPEND 之后重放（两次）：不恢复任何系统、不报 completed:true，外部仍 forbidden；之后新号开户 invalid_state；别的租户不受影响[33m 1039[2mms[22m[39m
+     [33m[2m✓[22m[39m R2-3) RESUME 中途失败（logto 仍 SUSPENDED）后，新号开户抛 invalid_state，不调 provisionTenant，外部仍停用；重放该开户请求结果相同[33m 409[2mms[22m[39m
+     [33m[2m✓[22m[39m R2-4) 从未开户就被停用的租户：显式 RESUME 后，新号开户 completed:true、createSession 可用（不允许 RESUME 报完成而开户仍被拒的死局）[33m 481[2mms[22m[39m
+ [32m✓[39m tests/oss-governance.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-g.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 8289[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-G：停用结果作废、取锁后定先后、补停失败可见、重放删除复核留痕（PGlite） [2m(12)[22m
+     [32m✓[39m A 停用结果作废 [2m(3)[22m
+       [33m[2m✓[22m[39m A-1) 超租约的僵尸 SUSPEND 在较新的 RESUME 完成后落地：completed:false，卡住系统步骤 FAILED 且 last_error 为“已被后续恢复取代”，后续系统不再停用，不写停用审计[33m 826[2mms[22m[39m
+       [33m[2m✓[22m[39m A-2) 被作废的旧停用同号重放多次：每次都抛 invalid_state、不写停用审计；随后新 requestId 停用仍能 completed:true[33m 364[2mms[22m[39m
+       [33m[2m✓[22m[39m A-3) 正向与跨租户：僵尸 SUSPEND 期间只有别的租户做了 RESUME，本租户没有后续恢复，迟到的停用照常 completed:true 并写一次停用审计[33m 519[2mms[22m[39m
+     [32m✓[39m B 先后顺序以取锁为准 [2m(3)[22m
+       [33m[2m✓[22m[39m B-1) 停用事务早开始、晚取锁，旧 RESUME 在其等锁期间跑完：旧 RESUME 同号重放（两次）抛 invalid_state，不调 provisionTenant，收款系统保持 SUSPENDED[33m 699[2mms[22m[39m
+       [33m[2m✓[22m[39m B-2) 对照（不倒置）：较新的停用之后，旧 RESUME 同号重放抛 invalid_state[33m 565[2mms[22m[39m
+       [33m[2m✓[22m[39m B-3) 正向：取锁前被拖慢的停用照常完成，之后新 requestId 的 RESUME 能 completed:true 并全部恢复[33m 1035[2mms[22m[39m
+     [32m✓[39m C 补停失败可见 [2m(3)[22m
+       [33m[2m✓[22m[39m C-1) 僵尸开户落地被判废、补停失败：写一条 TENANT_SUSPEND_BACKFILL_FAILED 审计（含系统名、不含原始报错），返回 backfillFailedSystems 含 logto；同号停用重放补停成功后不再追加；别的租户无该审计[33m 458[2mms[22m[39m
+       [33m[2m✓[22m[39m C-2) 僵尸 RESUME 落地被判废、补停失败：同样写 TENANT_SUSPEND_BACKFILL_FAILED 审计，返回 backfillFailedSystems 含 logto[33m 309[2mms[22m[39m
+     [32m✓[39m F 重放删除复核留痕 [2m(3)[22m
+       [33m[2m✓[22m[39m F-1) 同号重放已完成删除、umami 有残留补删成功：写一条 DELETE 步骤（幂等键 delete-recheck:<tenant>:umami:<sourceRunId>，SUCCEEDED）并写审计；再重放两次只有一行、审计不再增加；别的租户不受影响[33m 396[2mms[22m[39m
+       [33m[2m✓[22m[39m F-2) 补删抛错：completed:false、failedSystems 含 umami，复核步骤 FAILED 且 last_error 非空；适配器恢复后同号重放沿用同一行转 SUCCEEDED，残留清空[33m 366[2mms[22m[39m
+ [32m✓[39m tests/frz07-selfhosted-drill.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 221[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-d-retention-review.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 2044[2mms[22m[39m
+ [32m✓[39m tests/m-j5-db-governance.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 1963[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-delete-commit-review.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 1379[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-request-scope.test.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 1859[2mms[22m[39m
+   [32m✓[39m FIX-M-J5 编排请求按租户与动作隔离（PGlite） [2m(5)[22m
+     [33m[2m✓[22m[39m 高-跨租户·停用与恢复：丙用乙的停用/恢复 requestId 发起必须抛 idempotency_conflict 且丙映射不变；用自己的新 requestId 才生效[33m 354[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-g-round2.test.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1581[2mms[22m[39m
+   [32m✓[39m FIX-M-J5-G 第二轮：成功开户不能作废停用，只有成功的 RESUME 才能（PGlite） [2m(3)[22m
+     [33m[2m✓[22m[39m R2-1) 停用全部失败后用新 requestId 开户成功：停用同号重放必须 completed:true、全部映射 SUSPENDED、logto 拒绝会话、步骤无“已被后续恢复取代”；重放多次只生效一次[33m 316[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+[2m      Tests [22m [1m[32m153 passed[39m[22m[90m (153)[39m
+[2m   Start at [22m 14:19:12
+[2m   Duration [22m 10.27s[2m (tests 94%, import 3%, transform 3%)[22m
+

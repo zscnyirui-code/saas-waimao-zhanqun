@@ -1,6 +1,6 @@
 // @platform/perf-and-chaos：100 并发钱包余额闸、50 并发编辑器抢锁与乐观锁冲突、重复与乱序支付回调混沌、九系统隔离+R-053 墓碑状态机及真实 PGlite 会话零残留演练实现。
 
-import { createBuiltinWalletLedger, createProvisionOrchestrator } from '@platform/adapters'
+import { createBuiltinWalletLedger, createProvisionOrchestrator, deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { fromMajor, money, type TenantContext } from '@platform/core'
 import { createTestDb, loadTestMigrations } from '@platform/db/testing'
 import { createPgDatabaseRepositories } from '@platform/db-repositories'
@@ -119,8 +119,12 @@ export function createPlatformChaosAndResilienceSuiteImpl(): PlatformChaosAndRes
       const pageId = '00000000-0000-4000-8000-000000009101'
 
       const runtime = createPlatformBackendRuntime()
+      // FU-HMAC-CTRL-CHARS：配了主密钥时先按档位校验再派生预览子密钥；未配时由编辑器按档位决定（非 local 失败关闭）
+      const rawMaster = process.env.PLATFORM_SIGNING_SECRET
+      const signingMaster = rawMaster?.trim() ? resolveHmacKeyMaterial(resolveAppProfile(), rawMaster) : undefined
       const editor = createVisualEditorEngine({
         audit: runtime.growthOps.auditLedger,
+        ...(signingMaster === undefined ? {} : { previewSecret: deriveSigningKey(signingMaster, 'editor-preview') }),
       })
 
       const makeEditorCtx = (idx: number): TenantContext => ({

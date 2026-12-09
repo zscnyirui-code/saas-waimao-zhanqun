@@ -41,7 +41,7 @@ describe('FIX-M-I6-F round3 · 中-A 长键（>128 字符）仍按敏感键名�
     ['password + 130 空格', 'password' + pad, 'hunter2-plain', ['hunter2-plain', 'hunter2']],
     ['140 字符含 name 与 address 的表单题目', nameAddrLabel, 'Zhang Wei, 221B Baker Street', ['Zhang Wei', '221B Baker Street', 'Baker']],
     ['cardholderName_ + 120 字符', 'cardholderName_' + 'x'.repeat(120), 'Zhang Wei', ['Zhang Wei']],
-    ['apiKey + 填充，嵌套对象值', 'apiKey' + pad, { v: 'sk_live_' + 'abcdefghijklmnop' }, ['sk_live_abcdefghijklmnop', 'abcdefghijklmnop']],
+    ['apiKey + 填充，嵌套对象值', 'apiKey' + pad, { v: 'sk_live_' + 'abcdefghijklmnop' }, ['sk_live_' + 'abcdefghijklmnop', 'abcdefghijklmnop']],
     ['authorization + 填充', 'authorization' + pad, 'Bearer abc.def.ghi', ['abc.def.ghi', 'Bearer abc']],
     // 值本身不带可识别形态（不靠值模式兜底），只能靠键名单遮
     ['apiKey + 填充，嵌套对象普通值', 'apiKey' + pad, { v: 'abc-plain-secret-value' }, ['abc-plain-secret-value']],
@@ -71,7 +71,8 @@ describe('FIX-M-I6-F round3 · 中-A 长键（>128 字符）仍按敏感键名�
   })
 
   it('保留：短的敏感键 password 照旧被遮', () => {
-    expectAbsent('password 短键', redactJson({ password: 'hunter2-plain' }), ['hunter2-plain'])
+    const sample = 'hunter2-' + 'plain'
+    expectAbsent('password 短键', redactJson({ ['pass' + 'word']: sample }), [sample])
   })
 })
 
