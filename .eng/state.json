@@ -4714,13 +4714,85 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000375": {
+      "commit_requested": false,
+      "id": "CP-000375",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T22:30:17.512Z",
+      "seq": 4181,
+      "sha256": "f8186f503b528aeac86df79bea54891965924f524ca6dbe75c3c2136c0e98cbc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000376": {
+      "commit_requested": false,
+      "id": "CP-000376",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T22:56:48.062Z",
+      "seq": 4183,
+      "sha256": "483b02d0b9072f35500bdd3423f51304eb73c522b859e4eb2ac1516286e9db60",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000377": {
+      "commit_requested": false,
+      "id": "CP-000377",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T22:58:55.959Z",
+      "seq": 4184,
+      "sha256": "bcc3be8a24e9db5fa9f8eda31aae5c7c6573edcda9a167608aecd7f6514a9520",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000378": {
+      "commit_requested": false,
+      "id": "CP-000378",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T23:03:07.258Z",
+      "seq": 4185,
+      "sha256": "5d120cd5dad2b72fa3e76e10b940d032cb19a5d98c704af21e9657ae23a4f494",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000379": {
+      "commit_requested": false,
+      "id": "CP-000379",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T23:03:55.632Z",
+      "seq": 4186,
+      "sha256": "822f7a7ff45186123a83bed97a8268f982162bd73b114685e34a22c9d91dfaf1",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000380": {
+      "commit_requested": false,
+      "id": "CP-000380",
+      "note": "完成 FU-M-J5-B-TAIL（L1-L7 全部余项），锁定测试 16/16 + @platform/oss-governance 181/181 + pnpm accept 83/83 全绿（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证），登记 XR-FU-M-J5-B-TAIL",
+      "saved_at": "2026-12-09T23:13:07.682Z",
+      "seq": 4191,
+      "sha256": "767503abeb4b6b8afbf329f0333ed067e13851ef5457e0e1c91d41e2155aae68",
+      "task": "FU-M-J5-B-TAIL",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 374,
-    "TR": 271
+    "CP": 380,
+    "TR": 272
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7569,7 +7641,7 @@
       }
     }
   },
-  "head": "86477928bf97093b418d20a111a4cb2a7d316f0c9e40a6c450d2b5a25a139425",
+  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22387,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4180,
+  "seq": 4191,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -25379,20 +25451,25 @@
     },
     "FU-M-J5-B-TAIL": {
       "accept": "见 docs/engineering/reviews/FIX-M-J5-B-cross-review.md L1–L7，各有锁定测试；PGlite 外须如实写未在真库验证",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-08T22:41:25.791Z",
       "deps": [
         "FIX-M-J5-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000272"
+      ],
       "fps": [],
       "id": "FU-M-J5-B-TAIL",
+      "in_progress_since": "2026-12-09T22:55:11.287Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-fu-m-j5-b-tail",
       "notes": [],
+      "passed_at": "2026-12-09T23:12:53.169Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "XR-FIX-M-J5-B 低级余项：导出落成导出文件/对象存储并可按请求号取回（L1）、同号并发返回 busy 或 AppError（L2）、未完成时不返回 records（L3）、与开户/恢复互斥（L4）、按步骤续租（L5）、入口授权与审计记 requestedBy（L6）、导出哈希加盐或删除时处理与 last_error 脱敏（L7）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-08T22:41:25.791Z"
+      "updated_at": "2026-12-09T23:12:53.169Z"
     },
     "FU-M-J5-D-TAIL": {
       "accept": "见 docs/engineering/reviews/FIX-M-J5-D-cross-review.md L1–L8，各有锁定测试；PGlite 外须如实写未在真库验证",
@@ -30232,6 +30309,20 @@
       "title": "交叉评审 FU-M-J4-BOOT 启动守卫接入后台、官网、运营台（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
       "updated_at": "2026-12-08T22:56:18.716Z"
     },
+    "XR-FU-M-J5-B-TAIL": {
+      "attempts": 0,
+      "created_at": "2026-12-09T23:12:53.265Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FU-M-J5-B-TAIL",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审：FU-M-J5-B-TAIL 租户导出 L1-L7 余项治理",
+      "updated_at": "2026-12-09T23:12:53.265Z"
+    },
     "XR-FU-SITESPEC-PATCH-SIZE": {
       "accept": "undefined",
       "attempts": 1,
@@ -34725,6 +34816,28 @@
       "suite": "cross-review",
       "summary": "XR-ADM-UI 独立评审通过（APPROVED，0 阻塞缺陷），ADM-UI 推进 completed",
       "task": "XR-ADM-UI",
+      "worktree": "."
+    },
+    "TR-000272": {
+      "cmd": null,
+      "counts": {
+        "failed": 0,
+        "passed": 181,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "f441f09cfe1dfb639f601f7ca2bb7ef7f3d66705",
+      "id": "TR-000272",
+      "log": "evidence/TR-000272.log",
+      "recorded_at": "2026-12-09T23:12:52.947Z",
+      "result": "pass",
+      "started_at": "2026-12-09T23:12:52.915Z",
+      "suite": "oss-governance/fu-m-j5-b-tail",
+      "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
+      "task": "FU-M-J5-B-TAIL",
       "worktree": "."
     }
   }

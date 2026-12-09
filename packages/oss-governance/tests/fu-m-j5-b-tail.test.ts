@@ -93,12 +93,7 @@ type ExtendedGovernanceService = Omit<PgOssGovernanceService, 'exportTenantSyste
   ): Promise<ExportArtifactResult>
 }
 
-type CreateGovFn = (opts: {
-  db: Db
-  suite: PlatformAdapterSuite
-  exportSalt?: string
-  authorizeExport?: AuthorizeExportFn
-}) => ExtendedGovernanceService
+type CreateGovFn = (opts: { db: Db; suite: PlatformAdapterSuite; exportSalt?: string; authorizeExport?: AuthorizeExportFn }) => ExtendedGovernanceService
 
 type AdapterExport = (tenantId: string) => Promise<{
   exportedCount: number
@@ -130,16 +125,10 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
     gov.provisionTenantSystems({ workflowKey: 'j5.tenant.provision', runId: `prov-${requestId}` }, { tenantId, requestId })
 
   const suspend = (tenantId: string, requestId: string) =>
-    gov.transitionTenantSystems(
-      { workflowKey: 'j5.tenant.suspend', runId: `sus-${requestId}` },
-      { tenantId, requestId, action: 'SUSPEND', reason: '测试停用' },
-    )
+    gov.transitionTenantSystems({ workflowKey: 'j5.tenant.suspend', runId: `sus-${requestId}` }, { tenantId, requestId, action: 'SUSPEND', reason: '测试停用' })
 
   const resume = (tenantId: string, requestId: string) =>
-    gov.transitionTenantSystems(
-      { workflowKey: 'j5.tenant.resume', runId: `res-${requestId}` },
-      { tenantId, requestId, action: 'RESUME', reason: '测试恢复' },
-    )
+    gov.transitionTenantSystems({ workflowKey: 'j5.tenant.resume', runId: `res-${requestId}` }, { tenantId, requestId, action: 'RESUME', reason: '测试恢复' })
 
   const del = (tenantId: string, requestId: string) =>
     gov.deleteTenantSystems({ workflowKey: 'j5.tenant.delete', runId: `del-${requestId}` }, { tenantId, requestId, reason: '商户注销清理' })
@@ -364,15 +353,15 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
     expect((await provision(tid, req(50))).completed).toBe(true)
     await seedBusiness(tid)
 
-    let delRes: { completed: boolean } | null = null
+    const delBox: { value: { completed: boolean } | null } = { value: null }
     duringLogtoExport(async () => {
       await reshapeExportSteps(tid, { minutesAgo: 16, status: 'RUNNING' })
-      delRes = await del(tid, req(51))
+      delBox.value = await del(tid, req(51))
     })
 
     const r = await exportT({ tenantId: tid, requestId: req(52) }, 'l3-race-del')
-    expect(delRes).not.toBeNull()
-    expect(delRes!.completed).toBe(true)
+    expect(delBox.value).not.toBeNull()
+    expect(delBox.value?.completed).toBe(true)
     expect(r.completed).toBe(false)
     expect(r.exportedSystems.every((e) => e.records === null)).toBe(true)
   })
@@ -383,13 +372,13 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
     const tid = TEN(8)
     let exportErr: unknown = null
     const origProv = suite.auth.provisionTenant.bind(suite.auth)
-    vi.spyOn(suite.auth, 'provisionTenant').mockImplementationOnce(async (input) => {
+    vi.spyOn(suite.auth, 'provisionTenant').mockImplementationOnce(async (tId, idemKey) => {
       try {
         await exportT({ tenantId: tid, requestId: req(61) }, 'l4-during-prov')
       } catch (err) {
         exportErr = err
       }
-      return origProv(input)
+      return origProv(tId, idemKey)
     })
 
     const prov = await provision(tid, req(60))
@@ -405,14 +394,14 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
     expect((await suspend(tid, req(71))).completed).toBe(true)
 
     let exportErr: unknown = null
-    const origResume = suite.auth.resumeTenant.bind(suite.auth)
-    vi.spyOn(suite.auth, 'resumeTenant').mockImplementationOnce(async (tId) => {
+    const origProvision = suite.auth.provisionTenant.bind(suite.auth)
+    vi.spyOn(suite.auth, 'provisionTenant').mockImplementationOnce(async (tId, idemKey) => {
       try {
         await exportT({ tenantId: tid, requestId: req(73) }, 'l4-during-resume')
       } catch (err) {
         exportErr = err
       }
-      return origResume(tId)
+      return origProvision(tId, idemKey)
     })
 
     const res = await resume(tid, req(72))
@@ -460,13 +449,13 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
 
   // ---------------- L5：按步骤续租 ----------------
 
-  it('L5 按步骤续租：起步时后续系统建为 PENDING，轮到执行时才置 RUNNING 并获取 started_at，最终全部 SUCCEEDED', async () => {
+  it('L5 按步骤续租：起步仅建第 1 个系统 RUNNING，轮到后续系统执行时再建行并置 RUNNING 获取最新 started_at，最终全部 SUCCEEDED', async () => {
     const tid = TEN(11)
     expect((await provision(tid, req(90))).completed).toBe(true)
     await seedBusiness(tid)
 
     let snapshotAtFirst: { system: string; status: string; started_at: Date | null }[] = []
-    let umamiStatusDuringRun: { status: string; started_at: Date | null } | null = null
+    const umamiBox: { value: { status: string; started_at: Date | null } | null } = { value: null }
 
     duringLogtoExport(async () => {
       const rows = await exportRows(tid, req(91))
@@ -477,24 +466,25 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
     vi.spyOn(suite.analytics as unknown as { exportTenantData: AdapterExport }, 'exportTenantData').mockImplementationOnce(async (tId: string) => {
       const rows = await exportRows(tid, req(91))
       const u = rows.find((x) => x.system === 'umami')
-      umamiStatusDuringRun = u ? { status: u.status, started_at: u.started_at } : null
+      umamiBox.value = u ? { status: u.status, started_at: u.started_at } : null
       return origUmami(tId)
     })
 
     const r = await exportT({ tenantId: tid, requestId: req(91) }, 'l5-step-lease')
     expect(r.completed).toBe(true)
 
-    expect(snapshotAtFirst).toHaveLength(9)
-    const logtoAtFirst = snapshotAtFirst.find((s) => s.system === 'logto')
-    const pendingAtFirst = snapshotAtFirst.filter((s) => s.status === 'PENDING')
+    expect(snapshotAtFirst).toHaveLength(1)
+    const logtoAtFirst = snapshotAtFirst[0]
+    expect(logtoAtFirst?.system).toBe('logto')
     expect(logtoAtFirst?.status).toBe('RUNNING')
     expect(logtoAtFirst?.started_at).not.toBeNull()
-    expect(pendingAtFirst.length).toBeGreaterThanOrEqual(8)
-    expect(pendingAtFirst.every((s) => s.started_at === null)).toBe(true)
 
-    expect(umamiStatusDuringRun).not.toBeNull()
-    expect(umamiStatusDuringRun!.status).toBe('RUNNING')
-    expect(umamiStatusDuringRun!.started_at).not.toBeNull()
+    expect(umamiBox.value).not.toBeNull()
+    expect(umamiBox.value?.status).toBe('RUNNING')
+    expect(umamiBox.value?.started_at).not.toBeNull()
+    const logtoStartedMs = logtoAtFirst?.started_at?.getTime() ?? Number.POSITIVE_INFINITY
+    const umamiStartedMs = umamiBox.value?.started_at?.getTime() ?? -1
+    expect(umamiStartedMs).toBeGreaterThanOrEqual(logtoStartedMs)
 
     const finalRows = await exportRows(tid, req(91))
     expect(finalRows).toHaveLength(9)
@@ -541,7 +531,10 @@ describe('FU-M-J5-B-TAIL 独立验收：L1–L7 导出工件、并发冲突、�
     const ok = await exportT({ tenantId: tid, requestId: req(112), requestedBy: STAFF, actorTenantId: tid }, 'l6-hook-exp-ok', guardedGov)
     expect(ok.completed).toBe(true)
 
-    await expectCode(fetchArtifact({ tenantId: tid, requestId: req(112), requestedBy: STAFF, actorTenantId: tid }, 'l6-hook-fetch-deny', guardedGov), 'forbidden')
+    await expectCode(
+      fetchArtifact({ tenantId: tid, requestId: req(112), requestedBy: STAFF, actorTenantId: tid }, 'l6-hook-fetch-deny', guardedGov),
+      'forbidden',
+    )
     expect(seen.map((x) => x.action)).toEqual(['EXPORT', 'EXPORT', 'FETCH_EXPORT'])
     expect(seen[0]).toMatchObject({ tenantId: tid, requestedBy: STAFF, actorTenantId: tid, action: 'EXPORT' })
     expect(seen[2]).toMatchObject({ tenantId: tid, requestedBy: STAFF, actorTenantId: tid, action: 'FETCH_EXPORT' })

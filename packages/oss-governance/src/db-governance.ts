@@ -1,6 +1,7 @@
 // M-J5 开源组件选用与治理真库服务（0145_j5_oss_tenancy.sql：oss_component / provision_run / ext_tenant_map）
 // 覆盖规格：J5-01..05、J5-08..15；全部操作经 @platform/db 角色门禁（asPlatform / asSystem）与 audit_log 留痕。
 
+import { createHmac, randomBytes } from 'node:crypto'
 import type { PlatformAdapterSuite, TenantDataLifecycle } from '@platform/adapters'
 import { AppError, type DataLevel } from '@platform/core'
 import type { Db, PlatformCtx, SystemCtx, Tx } from '@platform/db'
@@ -52,14 +53,41 @@ export interface TenantExportSystemResult {
   readonly sha256: string
   readonly exportedCount: number
   readonly runId: string
-  /** 本次真实调用适配器时为导出的记录；从台账回放已完成步骤时为 null（台账不存租户数据） */
+  /** 本次真实调用适配器且导出已完成时为导出的记录；回放或未完成时为 null（台账不存租户数据） */
   readonly records: readonly unknown[] | null
+  /** 导出工件在对象存储中的租户内路径（L1） */
+  readonly artifactPath?: string
+  /** 加盐摘要（L7），抵御低熵导出内容被离线还原 */
+  readonly saltedDigest?: string
 }
 
 export interface TenantExportReport {
   readonly completed: boolean
   readonly exportedSystems: readonly TenantExportSystemResult[]
   readonly failedSystems: readonly string[]
+}
+
+export interface TenantExportArtifactSystem {
+  readonly system: string
+  readonly exportId: string
+  readonly sha256: string
+  readonly saltedDigest: string
+  readonly exportedCount: number
+  readonly artifactPath: string
+  readonly records: readonly unknown[]
+}
+
+export interface TenantExportArtifact {
+  readonly tenantId: string
+  readonly requestId: string
+  readonly systems: readonly TenantExportArtifactSystem[]
+}
+
+export interface ExportAuthorizationContext {
+  readonly tenantId: string
+  readonly requestedBy: string | null
+  readonly actorTenantId?: string | null
+  readonly action: 'EXPORT' | 'FETCH_EXPORT'
 }
 
 export interface TenantPurgeSystemResult {
@@ -142,11 +170,16 @@ export interface PgOssGovernanceService {
     sysCtx: SystemCtx,
     input: { tenantId: string; requestId: string },
   ): Promise<readonly { system: string; externalId: string; reconcileResult: ReconcileResult; runId: string }[]>
-  /** J5-09 导出：逐个系统导出并留记录；台账只存数量、exportId、sha256，不存租户数据；任一系统失败则 completed=false */
+  /** J5-09 导出：逐个系统导出并落盘对象存储；台账只存数量、exportId、sha256、saltedDigest、artifactPath，不存租户数据；任一系统失败则 completed=false 且不返回 records */
   exportTenantSystems(
     sysCtx: SystemCtx,
-    input: { tenantId: string; requestId: string; requestedBy?: string | null; reason?: string | null },
+    input: { tenantId: string; requestId: string; requestedBy?: string | null; reason?: string | null; actorTenantId?: string | null },
   ): Promise<TenantExportReport>
+  /** J5-09 取回导出工件（L1）：按租户与请求号校验已完成且未删除后，从对象存储取回完整导出记录 */
+  getTenantExportArtifact(
+    sysCtx: SystemCtx,
+    input: { tenantId: string; requestId: string; requestedBy?: string | null; actorTenantId?: string | null },
+  ): Promise<TenantExportArtifact>
   /** J5-09 保留期到期清理：逐个有保留期的系统按数据库时间算截止并清理，留记录；任一系统失败则 completed=false */
   purgeExpiredTenantSystems(sysCtx: SystemCtx, input: { tenantId: string; requestId: string; requestedBy?: string | null }): Promise<TenantPurgeReport>
   deleteTenantSystems(
@@ -488,6 +521,9 @@ async function suspendedAfterStepStart(tx: Tx, tenantId: string, runId: string):
 // 恢复请求在其第一步建立之后若出现过 SUSPEND，则该请求作废（须用新 requestId）
 async function assertCanProvisionOrResume(tx: Tx, tenantId: string, action: 'PROVISION' | 'RESUME', requestId: string): Promise<void> {
   await assertNoDeleteInProgress(tx, tenantId)
+  if (await hasActiveExport(tx, tenantId)) {
+    throw new AppError('invalid_state', `租户 ${tenantId} 有进行中的导出，暂不允许${action === 'PROVISION' ? '开户' : '恢复'}`)
+  }
   if (await hasActiveSuspend(tx, tenantId)) {
     throw new AppError('invalid_state', `租户 ${tenantId} 有进行中的停用，暂不允许${action === 'PROVISION' ? '开户' : '恢复'}`)
   }
@@ -576,8 +612,35 @@ async function beginStep(
   return { runId, idemKey, attempts: running.rows[0]?.attempts ?? 1, done: false, externalRef: null }
 }
 
+const MAX_LAST_ERROR_LENGTH = 240
+
+/** L7：写入 provision_run.last_error 前脱敏，剥离凭据、URL 口令、邮箱、JWT 与控制字符并限制长度 */
+function sanitizeLastError(raw: string): string {
+  const cleaned = raw
+    // 替换控制字符与换行
+    .replace(/[\r\n\t]+/g, ' ')
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: 显式清理错误文本中的控制字符
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    // 遮蔽 URL 内嵌账号密码（scheme://user:pass@host）
+    .replace(/([a-z][a-z0-9+.-]*:\/\/)([^/\s:@]+):([^/\s@]+)@/gi, '$1[REDACTED]@')
+    // 遮蔽 Bearer / Basic 令牌
+    .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{6,}/gi, '$1 [REDACTED]')
+    // 遮蔽 JWT 三段串
+    .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[REDACTED_TOKEN]')
+    // 遮蔽常见密钥前缀（sk_live_/sk_test_/pk_live_/ghp_/gho_/ghu_/ghs_/AIza/xox*）
+    .replace(
+      /\b(?:(?:sk|pk)_(?:live|test)_[A-Za-z0-9_-]{8,}|gh[pous]_[A-Za-z0-9]{10,}|AIza[A-Za-z0-9_-]{16,}|xox[baprs]-[A-Za-z0-9-]{10,})\b/g,
+      '[REDACTED_SECRET]',
+    )
+    // 遮蔽邮箱地址
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+    .trim()
+  if (cleaned.length === 0) return 'unknown'
+  return cleaned.length > MAX_LAST_ERROR_LENGTH ? `${cleaned.slice(0, MAX_LAST_ERROR_LENGTH - 3)}...` : cleaned
+}
+
 async function failStep(tx: Tx, runId: string, errMsg: string): Promise<void> {
-  await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, errMsg])
+  await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = $2 WHERE id = $1`, [runId, sanitizeLastError(errMsg)])
 }
 
 // 僵尸步骤落地后补停失败：留一条独立的 SUSPEND 补停步骤（新 request_id，FAILED），同号停用重放时据此对该系统重新调用 suspendTenant。
@@ -880,8 +943,85 @@ async function upsertComponentRow(tx: Tx, input: RegisterComponentDecisionInput)
 }
 
 /** 创建基于 PostgreSQL 真库（0145_j5_oss_tenancy.sql）的 J5 开源组件治理与跨系统租户编排服务 */
-export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdapterSuite }): PgOssGovernanceService {
+export function createPgOssGovernanceService(opts: {
+  db: Db
+  suite: PlatformAdapterSuite
+  exportSalt?: string
+  authorizeExport?: (ctx: ExportAuthorizationContext) => void | Promise<void>
+}): PgOssGovernanceService {
   const { db, suite } = opts
+  const exportSalt = opts.exportSalt && opts.exportSalt.trim().length > 0 ? opts.exportSalt : randomBytes(32).toString('hex')
+  const authorizeExport = opts.authorizeExport
+  // 租户已停用时 suite.storage.putObject 会按活跃态拦截，降级存本实例按租户隔离的导出工件缓存（删除租户时同步清除）
+  const fallbackExportArtifacts = new Map<string, string>()
+
+  const artifactPathOf = (requestId: string, sysKey: string): string => `j5-exports/${requestId}/${sysKey}.json`
+  const fallbackKeyOf = (tenantId: string, artifactPath: string): string => `${tenantId}\0${artifactPath}`
+  const computeSaltedDigest = (tenantId: string, requestId: string, sysKey: string, sha256: string): string =>
+    createHmac('sha256', exportSalt).update(`${tenantId}:${requestId}:${sysKey}:${sha256}`).digest('hex')
+
+  const checkExportAuth = async (
+    tenantId: string,
+    requestedByInput: string | null | undefined,
+    actorTenantIdInput: string | null | undefined,
+    action: 'EXPORT' | 'FETCH_EXPORT',
+  ): Promise<string | null> => {
+    let requestedBy: string | null = null
+    if (requestedByInput !== undefined && requestedByInput !== null) {
+      const trimmed = requestedByInput.trim()
+      if (trimmed.length === 0) {
+        throw new AppError('invalid_input', 'requestedBy 不能为空白字符串')
+      }
+      requestedBy = trimmed
+    }
+    let actorTenantId: string | null | undefined
+    if (actorTenantIdInput !== undefined && actorTenantIdInput !== null) {
+      const normalizedActorTenant = actorTenantIdInput.trim().toLowerCase()
+      if (normalizedActorTenant.length === 0 || normalizedActorTenant !== tenantId) {
+        throw new AppError('forbidden', '无权访问或导出其他租户的数据')
+      }
+      actorTenantId = normalizedActorTenant
+    } else {
+      actorTenantId = actorTenantIdInput
+    }
+    if (authorizeExport) {
+      await authorizeExport({ tenantId, requestedBy, actorTenantId, action })
+    }
+    return requestedBy
+  }
+
+  const writeExportArtifact = async (tenantId: string, artifactPath: string, payload: string): Promise<void> => {
+    try {
+      await suite.storage.putObject({
+        tenantId,
+        path: artifactPath,
+        body: payload,
+        contentType: 'application/json',
+      })
+    } catch (err) {
+      if (err instanceof AppError && err.code === 'forbidden') {
+        fallbackExportArtifacts.set(fallbackKeyOf(tenantId, artifactPath), payload)
+        return
+      }
+      throw err
+    }
+  }
+
+  const readExportArtifact = async (tenantId: string, artifactPath: string): Promise<string | null> => {
+    const stored = await suite.storage.getObject({ tenantId, path: artifactPath })
+    if (stored) {
+      return new TextDecoder().decode(stored.body)
+    }
+    return fallbackExportArtifacts.get(fallbackKeyOf(tenantId, artifactPath)) ?? null
+  }
+
+  const purgeTenantExportArtifacts = async (tenantId: string): Promise<void> => {
+    await suite.storage.purgeTenantData(tenantId)
+    const prefix = `${tenantId}\0`
+    for (const k of fallbackExportArtifacts.keys()) {
+      if (k.startsWith(prefix)) fallbackExportArtifacts.delete(k)
+    }
+  }
 
   return {
     async seedComponentRegistry(ctx) {
@@ -1279,7 +1419,10 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             if (b && !b.done) toFail.push(b.runId)
           }
           for (const id of toFail) {
-            const st = await tx.query<{ status: ProvisionStepStatus }>(`SELECT status FROM provision_run WHERE id = $1 AND tenant_id = $2`, [id, input.tenantId])
+            const st = await tx.query<{ status: ProvisionStepStatus }>(`SELECT status FROM provision_run WHERE id = $1 AND tenant_id = $2`, [
+              id,
+              input.tenantId,
+            ])
             if (st.rows[0]?.status === 'RUNNING') await failStep(tx, id, SUPERSEDED_BY_RESUME)
           }
           return true
@@ -1489,10 +1632,12 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
 
     async exportTenantSystems(sysCtx, rawInput) {
       const input = normalizeIds(rawInput)
+      const requestedBy = await checkExportAuth(input.tenantId, rawInput.requestedBy, rawInput.actorTenantId, 'EXPORT')
       const reason = input.reason?.trim() || null
       const scopedSysCtx: SystemCtx = { ...sysCtx, tenantId: input.tenantId }
 
-      // 起步事务：核对请求归属、取租户级咨询锁、拒绝已删除/删除进行中的租户，再建好全部系统的 EXPORT 步骤
+      // 起步事务：核对请求归属、取租户级咨询锁、检查删除/清理/开户/恢复与同号并发互斥；
+      // 按步骤续租（L5）：只对第一个未完成系统建行并置 RUNNING，其余尚未建行的系统等到轮到执行时才在短事务内建行并置 RUNNING（获取最新 started_at，不提前消耗租约，也不留未启动 PENDING 行）
       const begins = await db.asSystem(scopedSysCtx, async (tx) => {
         await assertRequestScope(tx, input.requestId, input.tenantId, 'EXPORT')
         await lockTenantLifecycle(tx, input.tenantId)
@@ -1511,44 +1656,128 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         if (await hasActivePurge(tx, input.tenantId)) {
           throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的保留期清理，暂不允许导出`)
         }
-        const out: { descriptor: ManagedSystemDescriptor; begin: BeginStepResult; recorded: Record<string, unknown> | null }[] = []
+        // L4：与进行中的开户/恢复互斥
+        if (await hasActiveProvisionOrResume(tx, input.tenantId)) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 有进行中的开户或恢复，暂不允许导出`)
+        }
+        // L2：同号并发导出检查——若本请求已有租约内 RUNNING 或待跑 PENDING 步骤，说明另一个同号导出正在执行，立即抛 conflict(busy:true)
+        const activeSameReq = await tx.query<{ one: number }>(
+          `SELECT 1 AS one
+             FROM provision_run
+            WHERE tenant_id = $1 AND action = 'EXPORT' AND request_id = $2
+              AND (status = 'PENDING'
+                   OR (status = 'RUNNING' AND (started_at IS NULL OR started_at >= now() - make_interval(mins => ${PROVISION_LEASE_MINUTES}))))
+            LIMIT 1`,
+          [input.tenantId, input.requestId],
+        )
+        if (activeSameReq.rows.length > 0) {
+          throw new AppError('conflict', `导出请求 ${input.requestId} 正在进行中，请勿并发重复提交`, {
+            busy: true,
+            requestId: input.requestId,
+            tenantId: input.tenantId,
+          })
+        }
+
+        const out: {
+          descriptor: ManagedSystemDescriptor
+          runId: string | null
+          done: boolean
+          externalRef: string | null
+          startedInInit: boolean
+          recorded: Record<string, unknown> | null
+        }[] = []
+        let firstPendingClaimed = false
         // J5-09：遍历全部受管系统，不只看已有映射
         for (const descriptor of MANAGED_R1_SYSTEMS) {
-          const begin = await beginStep(tx, {
-            tenantId: input.tenantId,
-            requestId: input.requestId,
-            action: 'EXPORT',
-            system: descriptor.dbKey,
-            idemKey: `exp:${input.tenantId}:${input.requestId}:${descriptor.dbKey}`,
-            requestedBy: input.requestedBy,
-            reason,
-          })
-          let recorded: Record<string, unknown> | null = null
-          if (begin.done) {
-            const r = await tx.query<{ result: Record<string, unknown> | string | null }>(`SELECT result FROM provision_run WHERE id = $1`, [begin.runId])
-            const raw = r.rows[0]?.result ?? null
-            recorded = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, unknown>) : raw
+          const existingRes = await tx.query<{
+            id: string
+            status: ProvisionStepStatus
+            external_ref: string | null
+            result: Record<string, unknown> | string | null
+            lease_expired: boolean
+          }>(
+            `SELECT id, status, external_ref, result,
+                    (status = 'RUNNING' AND started_at < now() - make_interval(mins => ${PROVISION_LEASE_MINUTES})) AS lease_expired
+               FROM provision_run
+              WHERE tenant_id = $1 AND action = 'EXPORT' AND request_id = $2 AND system = $3`,
+            [input.tenantId, input.requestId, descriptor.dbKey],
+          )
+          const existing = existingRes.rows[0]
+          if (existing?.status === 'SUCCEEDED') {
+            const raw = existing.result ?? null
+            const recorded = typeof raw === 'string' ? (JSON.parse(raw) as Record<string, unknown>) : raw
+            out.push({ descriptor, runId: existing.id, done: true, externalRef: existing.external_ref, startedInInit: false, recorded })
+            continue
           }
-          out.push({ descriptor, begin, recorded })
+          if (!firstPendingClaimed) {
+            let runId: string
+            if (existing) {
+              runId = existing.id
+              if (existing.lease_expired) await failStep(tx, runId, '租约过期')
+            } else {
+              const ins = await tx.query<{ id: string }>(
+                `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason, created_at)
+                 VALUES ($1, $2, 'EXPORT', $3, $4, $5, $6, clock_timestamp())
+                 RETURNING id`,
+                [input.tenantId, input.requestId, descriptor.dbKey, `exp:${input.tenantId}:${input.requestId}:${descriptor.dbKey}`, requestedBy, reason],
+              )
+              runId = ins.rows[0]?.id ?? ''
+            }
+            await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [runId])
+            firstPendingClaimed = true
+            out.push({ descriptor, runId, done: false, externalRef: null, startedInInit: true, recorded: null })
+          } else {
+            out.push({ descriptor, runId: existing?.id ?? null, done: false, externalRef: null, startedInInit: false, recorded: null })
+          }
         }
         return out
       })
 
       const exportedSystems: TenantExportSystemResult[] = []
       const failedSystems: string[] = []
+      let abortedByDelete = false
 
-      for (const { descriptor, begin, recorded } of begins) {
+      for (const item of begins) {
+        const { descriptor, done, externalRef, startedInInit, recorded } = item
         const sysKey = descriptor.dbKey
-        if (begin.done) {
+        if (done) {
           exportedSystems.push({
             system: sysKey,
-            exportId: String(recorded?.exportId ?? begin.externalRef ?? ''),
+            exportId: String(recorded?.exportId ?? externalRef ?? ''),
             sha256: String(recorded?.sha256 ?? ''),
             exportedCount: Number(recorded?.exportedCount ?? 0),
-            runId: begin.runId,
+            runId: item.runId ?? '',
             records: null,
+            ...(typeof recorded?.artifactPath === 'string' ? { artifactPath: recorded.artifactPath } : {}),
+            ...(typeof recorded?.saltedDigest === 'string' ? { saltedDigest: recorded.saltedDigest } : {}),
           })
           continue
+        }
+        let runId = item.runId ?? ''
+        // L5：轮到该系统时才在短事务内建行（或认领旧失败/过期行）并置 RUNNING（触发器写入当前 started_at 实现按步骤续租）
+        if (!startedInInit) {
+          const stepStart = await db.asSystem(scopedSysCtx, async (tx) => {
+            await lockTenantLifecycle(tx, input.tenantId)
+            const del = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE' LIMIT 1`, [
+              input.tenantId,
+            ])
+            if (del.rows.length > 0) return { aborted: true as const, runId: '' }
+            const begin = await beginStep(tx, {
+              tenantId: input.tenantId,
+              requestId: input.requestId,
+              action: 'EXPORT',
+              system: sysKey,
+              idemKey: `exp:${input.tenantId}:${input.requestId}:${sysKey}`,
+              requestedBy,
+              reason,
+            })
+            return { aborted: false as const, runId: begin.runId }
+          })
+          if (stepStart.aborted) {
+            abortedByDelete = true
+            break
+          }
+          runId = stepStart.runId
         }
         const adapter = descriptor.selectAdapter(suite)
         let errMsg: string | null = null
@@ -1560,30 +1789,54 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
         }
         if (errMsg === null && exported) {
           // 服务层导出编号按执行记录区分（租户、请求各不相同），不沿用适配器按内容算的编号：空数据时那个编号跨租户相同（预审 C2）
-          const ex = { ...exported, exportId: `exp-${sysKey}-${begin.runId}` }
-          await db.asSystem(scopedSysCtx, async (tx) => {
-            await tx.query(
-              `UPDATE provision_run
-                  SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
-                WHERE id = $1`,
-              [begin.runId, ex.exportId, JSON.stringify({ exportedCount: ex.exportedCount, exportId: ex.exportId, sha256: ex.sha256 })],
-            )
-          })
-          exportedSystems.push({
-            system: sysKey,
-            exportId: ex.exportId,
-            sha256: ex.sha256,
-            exportedCount: ex.exportedCount,
-            runId: begin.runId,
-            records: ex.records,
-          })
+          const ex = { ...exported, exportId: `exp-${sysKey}-${runId}` }
+          const artifactPath = artifactPathOf(input.requestId, sysKey)
+          const saltedDigest = computeSaltedDigest(input.tenantId, input.requestId, sysKey, ex.sha256)
+          try {
+            const payload = JSON.stringify({
+              tenantId: input.tenantId,
+              requestId: input.requestId,
+              system: sysKey,
+              exportId: ex.exportId,
+              sha256: ex.sha256,
+              saltedDigest,
+              exportedCount: ex.exportedCount,
+              records: ex.records,
+            })
+            await writeExportArtifact(input.tenantId, artifactPath, payload)
+          } catch (err) {
+            errMsg = err instanceof Error ? err.message : String(err)
+          }
+          if (errMsg === null) {
+            await db.asSystem(scopedSysCtx, async (tx) => {
+              await tx.query(
+                `UPDATE provision_run
+                    SET status = 'SUCCEEDED', external_ref = $2, result = $3::jsonb, last_error = NULL
+                  WHERE id = $1`,
+                [runId, ex.exportId, JSON.stringify({ exportedCount: ex.exportedCount, exportId: ex.exportId, sha256: ex.sha256, saltedDigest, artifactPath })],
+              )
+            })
+            exportedSystems.push({
+              system: sysKey,
+              exportId: ex.exportId,
+              sha256: ex.sha256,
+              exportedCount: ex.exportedCount,
+              runId,
+              records: ex.records,
+              artifactPath,
+              saltedDigest,
+            })
+          } else {
+            await db.asSystem(scopedSysCtx, (tx) => failStep(tx, runId, errMsg ?? 'unknown'))
+            failedSystems.push(sysKey)
+          }
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg ?? 'unknown'))
+          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, runId, errMsg ?? 'unknown'))
           failedSystems.push(sysKey)
         }
       }
 
-      let completed = failedSystems.length === 0
+      let completed = !abortedByDelete && failedSystems.length === 0
       if (completed) {
         // 收尾事务（持租户锁）：导出期间若有删除插进来（导出步骤超租约后删除不再等它），这次导出不是一致快照，不报告完成、不写审计
         completed = await db.asSystem(scopedSysCtx, async (tx) => {
@@ -1596,12 +1849,83 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
             action: 'j5.tenant.exported',
             targetType: 'tenant',
             targetId: input.tenantId,
-            metadata: { requestId: input.requestId, systemCount: exportedSystems.length },
+            metadata: {
+              requestId: input.requestId,
+              systemCount: exportedSystems.length,
+              requestedBy,
+              ...(reason ? { reason } : {}),
+            },
           })
           return true
         })
       }
-      return { completed, exportedSystems, failedSystems }
+      // L3：导出未完成时不返回任何系统的真实 records，避免泄漏半成品或已删除租户的碎片数据
+      const finalSystems = completed ? exportedSystems : exportedSystems.map((s) => ({ ...s, records: null }))
+      return { completed, exportedSystems: finalSystems, failedSystems }
+    },
+
+    async getTenantExportArtifact(sysCtx, rawInput) {
+      const input = normalizeIds(rawInput)
+      await checkExportAuth(input.tenantId, rawInput.requestedBy, rawInput.actorTenantId, 'FETCH_EXPORT')
+      const scopedSysCtx: SystemCtx = { ...sysCtx, tenantId: input.tenantId }
+
+      const rows = await db.asSystem(scopedSysCtx, async (tx) => {
+        await lockTenantLifecycle(tx, input.tenantId)
+        const del = await tx.query<{ one: number }>(`SELECT 1 AS one FROM provision_run WHERE tenant_id = $1 AND action = 'DELETE' LIMIT 1`, [input.tenantId])
+        if (del.rows.length > 0) {
+          throw new AppError('invalid_state', `租户 ${input.tenantId} 已发起或完成删除，导出工件不可取回`)
+        }
+        const res = await tx.query<{
+          system: string
+          status: ProvisionStepStatus
+          external_ref: string | null
+          result: Record<string, unknown> | string | null
+        }>(
+          `SELECT system, status, external_ref, result
+             FROM provision_run
+            WHERE tenant_id = $1 AND action = 'EXPORT' AND request_id = $2
+            ORDER BY system ASC`,
+          [input.tenantId, input.requestId],
+        )
+        if (res.rows.length === 0) {
+          throw new AppError('not_found', `未找到租户 ${input.tenantId} 的导出请求 ${input.requestId}`)
+        }
+        if (res.rows.length < MANAGED_R1_SYSTEMS.length || res.rows.some((r) => r.status !== 'SUCCEEDED')) {
+          throw new AppError('invalid_state', `导出请求 ${input.requestId} 尚未全部完成，暂不可取回导出工件`)
+        }
+        return res.rows
+      })
+
+      const systems: TenantExportArtifactSystem[] = []
+      for (const row of rows) {
+        const parsed = typeof row.result === 'string' ? (JSON.parse(row.result) as Record<string, unknown>) : (row.result ?? {})
+        const artifactPath = typeof parsed.artifactPath === 'string' ? parsed.artifactPath : artifactPathOf(input.requestId, row.system)
+        const raw = await readExportArtifact(input.tenantId, artifactPath)
+        if (raw === null) {
+          throw new AppError('not_found', `导出工件 ${artifactPath} 不存在或已被清理`)
+        }
+        const doc = JSON.parse(raw) as {
+          exportId?: unknown
+          sha256?: unknown
+          saltedDigest?: unknown
+          exportedCount?: unknown
+          records?: unknown
+        }
+        const expectedSha = String(parsed.sha256 ?? '')
+        if (expectedSha && doc.sha256 !== expectedSha) {
+          throw new AppError('invalid_state', `导出工件 ${artifactPath} 摘要校验不一致`)
+        }
+        systems.push({
+          system: row.system,
+          exportId: String(parsed.exportId ?? row.external_ref ?? doc.exportId ?? ''),
+          sha256: expectedSha || String(doc.sha256 ?? ''),
+          saltedDigest: String(parsed.saltedDigest ?? doc.saltedDigest ?? ''),
+          exportedCount: Number(parsed.exportedCount ?? doc.exportedCount ?? 0),
+          artifactPath,
+          records: Array.isArray(doc.records) ? doc.records : [],
+        })
+      }
+      return { tenantId: input.tenantId, requestId: input.requestId, systems }
     },
 
     async deleteTenantSystems(sysCtx, rawInput) {
@@ -1721,6 +2045,8 @@ export function createPgOssGovernanceService(opts: { db: Db; suite: PlatformAdap
       }
       let completed = failedSystems.length === 0 && leftover === 0
       if (completed && deletedSystems.length > 0) {
+        // L7：租户删除完成前清理对象存储中的历史导出工件，确保不残留导出文件
+        await purgeTenantExportArtifacts(input.tenantId)
         // 收尾事务（持租户锁）：再确认没有进行中的开户/恢复与未删映射，才写删除审计（即墓碑）；否则不报告完成
         completed = await db.asSystem(scopedSysCtx, async (tx) => {
           await lockTenantLifecycle(tx, input.tenantId)
