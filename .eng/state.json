@@ -4462,13 +4462,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000353": {
+      "commit_requested": false,
+      "id": "CP-000353",
+      "note": "XR-FU-SITESPEC-PATCH-SIZE 交叉评审通过（APPROVED），推进 FU-SITESPEC-PATCH-SIZE completed",
+      "saved_at": "2026-12-09T17:33:48.487Z",
+      "seq": 4093,
+      "sha256": "71744838f9646c9a46cdc5668fad39b9cd12922ee09803def03e5aa312a340b2",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 352,
-    "TR": 259
+    "CP": 353,
+    "TR": 260
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7317,7 +7329,7 @@
       }
     }
   },
-  "head": "786b3be56fb2ff8b6574f0b53d379c0043adce4a8d807f06d486b5a83d0295b1",
+  "head": "5e1cbe3b5dd3c97941ab6dc761d408102f6471f986f71a37cfbb2d38617dc924",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22135,7 +22147,7 @@
     }
   },
   "schema": 1,
-  "seq": 4088,
+  "seq": 4095,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -25154,6 +25166,8 @@
     "FU-SITESPEC-PATCH-SIZE": {
       "accept": "20 条 copy /content → /content/- 的补丁在 2 秒内被拒且内存不暴涨；正常补丁行为不变",
       "attempts": 1,
+      "checkpoint": "CP-000353",
+      "completed_at": "2026-12-09T17:33:48.707Z",
       "created_at": "2026-12-03T11:14:24.737Z",
       "deps": [
         "C3-PUCK-C"
@@ -25175,9 +25189,9 @@
       ],
       "passed_at": "2026-12-09T09:02:57.360Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-09T09:02:57.514Z"
+      "updated_at": "2026-12-09T17:33:48.707Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -29870,20 +29884,27 @@
     },
     "XR-FU-SITESPEC-PATCH-SIZE": {
       "accept": "undefined",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000353",
+      "completed_at": "2026-12-09T17:33:48.619Z",
       "created_at": "2026-12-09T09:02:57.662Z",
       "deps": [
         "FU-SITESPEC-PATCH-SIZE"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000260"
+      ],
       "fps": [],
       "id": "XR-FU-SITESPEC-PATCH-SIZE",
+      "in_progress_since": "2026-12-09T17:33:12.018Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fu-sitespec-patch-size",
       "notes": [],
+      "passed_at": "2026-12-09T17:33:48.319Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FU-SITESPEC-PATCH-SIZE sitespec 补丁规模上限、增量记账与深度上限（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支）",
-      "updated_at": "2026-12-09T09:02:57.662Z"
+      "updated_at": "2026-12-09T17:33:48.619Z"
     },
     "XR-M-I6": {
       "attempts": 1,
@@ -34150,6 +34171,23 @@
       "suite": "cross-review",
       "summary": "XR-FU-EDITOR-PREVIEW-KEY 独立评审通过（APPROVED，0 缺陷），FU-EDITOR-PREVIEW-KEY 推进 completed",
       "task": "XR-FU-EDITOR-PREVIEW-KEY",
+      "worktree": "."
+    },
+    "TR-000260": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "571e5783a7f9349aff6c990572cb1b7965529097",
+      "id": "TR-000260",
+      "log": "evidence/TR-000260.log",
+      "recorded_at": "2026-12-09T17:33:48.100Z",
+      "result": "pass",
+      "started_at": "2026-12-09T17:33:48.066Z",
+      "suite": "cross-review",
+      "summary": "XR-FU-SITESPEC-PATCH-SIZE 独立评审通过（APPROVED，1 条 Low 观察），FU-SITESPEC-PATCH-SIZE 推进 completed",
+      "task": "XR-FU-SITESPEC-PATCH-SIZE",
       "worktree": "."
     }
   }
