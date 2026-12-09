@@ -1,0 +1,3 @@
+Workflow 脚本检查：5 个文件，0 个问题
+$ node tools/accept/secret-scan.mjs
+密钥扫描：扫了 1952 个文件，0 处疑似密钥
