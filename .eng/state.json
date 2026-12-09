@@ -4390,13 +4390,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000347": {
+      "commit_requested": false,
+      "id": "CP-000347",
+      "note": "XR-C3-PUCK-C 交叉评审通过（APPROVED），推进 C3-PUCK-C completed",
+      "saved_at": "2026-12-09T15:27:17.550Z",
+      "seq": 4063,
+      "sha256": "089304487c3512213fa907e802a173aa23f5491269b287c03ba394a841061e13",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 346,
-    "TR": 255
+    "CP": 347,
+    "TR": 256
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7245,7 +7257,7 @@
       }
     }
   },
-  "head": "da982668a8671222cf877c326a1d9be13357c2aed7df64407d28b56f9ff4e6e1",
+  "head": "08a023d244bafa2bb110ea04d9f7c47c68a8e4d5884526dc47365d9586a5dbd2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22063,7 +22075,7 @@
     }
   },
   "schema": 1,
-  "seq": 4058,
+  "seq": 4065,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22248,6 +22260,8 @@
     "C3-PUCK-C": {
       "accept": "主题变量改动实时反映在画布与预览；AI 修改只输出受约束补丁、预览后应用、可撤销、成本计到租户；zh-CN 下 Puck 界面无英文残留",
       "attempts": 1,
+      "checkpoint": "CP-000347",
+      "completed_at": "2026-12-09T15:27:17.799Z",
       "created_at": "2026-12-03T11:13:59.321Z",
       "deps": [
         "C3-PUCK-B"
@@ -22269,9 +22283,9 @@
       ],
       "passed_at": "2026-12-03T11:14:24.325Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:14:24.448Z"
+      "updated_at": "2026-12-09T15:27:17.799Z"
     },
     "C3-PUCK-D": {
       "accept": "有凭据时 AI 提案经 ai-gateway 产生并计量；无凭据时明确提示并退回沙盒；覆盖项保存后刷新仍在",
@@ -28616,20 +28630,27 @@
     },
     "XR-C3-PUCK-C": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-C-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000347",
+      "completed_at": "2026-12-09T15:27:17.691Z",
       "created_at": "2026-12-03T11:14:24.598Z",
       "deps": [
         "C3-PUCK-C"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000256"
+      ],
       "fps": [],
       "id": "XR-C3-PUCK-C",
+      "in_progress_since": "2026-12-09T15:26:46.190Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-c3-puck-c",
       "notes": [],
+      "passed_at": "2026-12-09T15:27:17.371Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
-      "updated_at": "2026-12-03T11:14:24.598Z"
+      "updated_at": "2026-12-09T15:27:17.691Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
@@ -33974,6 +33995,23 @@
       "suite": "cross-review",
       "summary": "XR-C3-PUCK-B 独立评审通过（APPROVED，2 条 Low 观察），C3-PUCK-B 推进 completed",
       "task": "XR-C3-PUCK-B",
+      "worktree": "."
+    },
+    "TR-000256": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "459e76fd0a6566e27b33b8ab4206512572a074d1",
+      "id": "TR-000256",
+      "log": "evidence/TR-000256.log",
+      "recorded_at": "2026-12-09T15:27:17.152Z",
+      "result": "pass",
+      "started_at": "2026-12-09T15:27:17.120Z",
+      "suite": "cross-review",
+      "summary": "XR-C3-PUCK-C 独立评审通过（APPROVED，2 条 Low 观察），C3-PUCK-C 推进 completed",
+      "task": "XR-C3-PUCK-C",
       "worktree": "."
     }
   }

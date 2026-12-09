@@ -7,15 +7,15 @@
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 65 |
-| 就绪（ready） | 32 |
+| 就绪（ready） | 31 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 17 |
-| 已通过（passed） | 27 |
-| 已完成（completed） | 106 |
+| 已通过（passed） | 26 |
+| 已完成（completed） | 108 |
 
 ## 进行中（in_progress）· 2
 
@@ -24,7 +24,7 @@
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 32
+## 就绪（ready）· 31
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -35,7 +35,6 @@
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | FIX-C3-PUCK | 修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
-| XR-C3-PUCK-C | 交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54） | review | P1 | C3-PUCK-C |  |  |  |  |
 | XR-FIX-FRZ-06-B | 交叉评审 FIX-FRZ-06-B（实现分支 claude/project-thread-du7ewm-xr，PR #48） | review | P1 | FIX-FRZ-06-B |  |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |
 | XR-FIX-IMG-CVE | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 | feature | P1 |  |  |  |  |  |
@@ -153,13 +152,12 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 27
+## 已通过（passed）· 26
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ADM-UI | 后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件 | feature | P2 | FRZ-09 | A2 |  | TR-000241、TR-000242 |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000219 |  |
-| C3-PUCK-C | 编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试） | feature | P1 | C3-PUCK-B |  |  | TR-000221 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
@@ -185,12 +183,13 @@
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 106
+## 已完成（completed）· 108
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | C1-VAR | 区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座）（XR-C1-VAR APPROVED（docs/engineering/reviews/C1-VAR-cross-review.md，TR-000202）） | feature | P1 |  | C1 |  | TR-000191、TR-000192、TR-000193 | CP-000268 |
 | C3-PUCK-B | 编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试） | feature | P1 | C3-PUCK |  |  | TR-000220 | CP-000346 |
+| C3-PUCK-C | 编辑器第三刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）（先由非实现方补锁定测试） | feature | P1 | C3-PUCK-B |  |  | TR-000221 | CP-000347 |
 | DSN-BLK | 网站组件库设计稿：39 类 172 种区块样式、6 套主题、10 行业 × 8 页模板、编辑器 6 屏、交互与动效（Figma） | feature | P1 |  | C1 |  | TR-000194 | CP-000260 |
 | DSN-BLK3 | Figma：外贸特有买家站组件 B1–B18、缺的流程页（报价单查看、经销商审核、邮件模板）、阿拉伯语 RTL 版式、动效预设 | feature | P1 | DSN-BLK | C1 |  | TR-000209 | CP-000272 |
 | DSN-SEO | Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性） | feature | P1 |  | C9 |  | TR-000208 | CP-000272 |
@@ -264,6 +263,7 @@
 | XR-C1-VAR | 交叉评审 C1-VAR（实现分支 claude/project-thread-swz5xn，代码原出 claude/project-thread-b4kea0 → 由另一个会话评审）：区块实例 _variant 单独换样式 | review | P1 | C1-VAR | C1 |  | TR-000202 | CP-000268 |
 | XR-C3-PUCK | 交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49） | review | P1 | C3-PUCK |  |  | TR-000254 | CP-000345 |
 | XR-C3-PUCK-B | 交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51） | review | P1 | C3-PUCK-B |  |  | TR-000255 | CP-000346 |
+| XR-C3-PUCK-C | 交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54） | review | P1 | C3-PUCK-C |  |  | TR-000256 | CP-000347 |
 | XR-ENG-12 | 交叉评审 ENG-12（实现 claude → 评审须为 gemini 或 codex）：会话注入的文件级动态 | review | P0 |  |  |  | TR-000140 | CP-000217 |
 | XR-ENG-13 | 交叉评审 ENG-13（实现 claude → 评审须为 codex 或 gemini）：多 AI 调度器 conductor v1.4 | review | P1 | ENG-13 |  |  | TR-000141 | CP-000217 |
 | XR-ENG-15 | 交叉评审 ENG-15（实现 claude → 评审须为 codex 或 gemini）：多模型协作改走 GitHub 原生 | review | P1 | ENG-15 |  |  | TR-000142 | CP-000217 |

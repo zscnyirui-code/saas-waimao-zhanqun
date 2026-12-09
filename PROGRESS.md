@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 32 |
+| 就绪 | 31 |
 | 进行中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 27 |
-| 已完成 | 106 |
+| 已通过 | 26 |
+| 已完成 | 108 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000347 | 2026-12-09T15:27:17.550Z | manual |  | XR-C3-PUCK-C 交叉评审通过（APPROVED），推进 C3-PUCK-C completed |
 | CP-000346 | 2026-12-09T15:15:04.542Z | manual |  | XR-C3-PUCK-B 交叉评审通过（APPROVED），推进 C3-PUCK-B completed |
 | CP-000345 | 2026-12-09T15:02:19.173Z | manual |  | XR-C3-PUCK 独立交叉评审完成（CHANGES_REQUESTED），已登记 FIX-C3-PUCK |
 | CP-000344 | 2026-12-09T14:57:04.413Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -29,12 +30,12 @@
 | CP-000340 | 2026-12-09T14:30:32.186Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000339 | 2026-12-09T14:24:13.220Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000338 | 2026-12-09T14:07:00.741Z | manual |  | FIX-ENG-19 完成：修复 XR-ENG-19 H1/H2/M1/M2/L1，解除 B-018，新旧锁定测试与 verify:locked-tests 243/257 全绿（TR-000252），登记 XR-FIX-ENG-19 |
-| CP-000337 | 2026-12-09T13:47:31.477Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000256 | 2026-12-09T15:27:17.152Z | XR-C3-PUCK-C | cross-review | pass |  |
 | TR-000255 | 2026-12-09T15:15:04.162Z | XR-C3-PUCK-B | cross-review | pass |  |
 | TR-000254 | 2026-12-09T15:00:59.839Z | XR-C3-PUCK | cross-review | pass |  |
 | TR-000253 | 2026-12-09T14:33:42.902Z | FIX-ENG-16 | FIX-ENG-16 独立锁定部署安全验收测试（10/10）、check-workflows 与 gate:secrets | pass | node --test tools/accept/tests/fix-eng16-deploy-hardening.test.mjs && node tools/accept/check-workflows.mjs && pnpm gate:secrets && pnpm lint |
@@ -44,5 +45,4 @@
 | TR-000249 | 2026-12-09T11:48:01.766Z | FIX-FRZ-07 | FIX-FRZ-07 独立锁定测试与云主机 9/9 实测防伪造闭环 | pass | pnpm --filter @platform/oss-governance exec vitest run && node tools/accept/drill-selfhosted.mjs --verify-report && pnpm accept |
 | TR-000248 | 2026-12-09T11:48:01.614Z | FIX-IMG-CVE | FIX-IMG-CVE 云主机 9/9 新版 @sha256 加固容器演练与全仓 pnpm accept | pass | infra/selfhosted/verify-stack.sh && tools/accept/drill-selfhosted.mjs --live && pnpm accept |
 | TR-000247 | 2026-12-09T09:02:57.035Z | FU-SITESPEC-PATCH-SIZE | fu-sitespec-patch-size | pass | sh -c "pnpm --filter @platform/sitespec exec vitest run && pnpm --filter @platform/admin exec vitest run" |
-| TR-000246 | 2026-12-09T09:02:35.594Z | FIX-M-J3-B | fix-m-j3-b | pass | sh -c "pnpm --filter @platform/guards exec vitest run && pnpm --filter @platform/crm-inquiries exec vitest run && pnpm --filter @platform/launch-readiness exec vitest run" |
 <!-- eng:auto:end -->
