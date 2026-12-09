@@ -580,16 +580,19 @@ export function manualProblems({ headRef, files = [], lockedPaths = [], manualBy
 
 // ---------------------------------------------------------------- 3.15 工位自驱 PR
 
+// 已废弃（ENG-19 起由 3.16 取代），不得接入 policy；保留导出仅为兼容旧测试
 export function formatAutoMarker(m) {
   return `<!-- agents-auto ${JSON.stringify({ task: m.task, worker: m.worker })} -->`
 }
 
+// 已废弃（ENG-19 起由 3.16 取代），不得接入 policy；保留导出仅为兼容旧测试
 export function parseAutoMarker(body) {
   const v = parseMarker(body, 'agents-auto')
   if (!v || !isTask(v.task) || !isWorker(v.worker)) return null
   return { task: v.task, worker: v.worker }
 }
 
+// 已废弃（ENG-19 起由 3.16 取代），不得接入 policy；保留导出仅为兼容旧测试
 export function autoProblems({ marker, headRef, files = [], lockedPaths = [], lockManifests = [], roster, author, sameRepo } = {}) {
   if (!isObj(marker)) return ['自驱 PR 的说明里要有恰好一行合法的 agents-auto 标记']
   const out = []

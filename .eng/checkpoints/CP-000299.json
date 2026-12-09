@@ -1,5 +1,5 @@
 {
-  "actor": "claude",
+  "actor": "gemini",
   "architecture_version": "A1",
   "baseline_version": "V4.4",
   "blockers_open": [
@@ -26,7 +26,7 @@
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
   "done_since_last": [
-    "ADM-UI"
+    "XR-FIX-M-J5-D"
   ],
   "env": {
     "arch": "arm64",
@@ -49,55 +49,87 @@
   },
   "git": {
     "available": true,
-    "base_head": "f9dc6fa22cfc5352fb5777eb2415066cd9671d99",
-    "branch": "claude/project-thread-du7ewm-p",
-    "changed_files": [],
-    "commit_requested": true,
-    "dirty": false,
+    "base_head": "20c4fbefaadd992f35176244c81c3e585f47dfe4",
+    "branch": "claude/project-thread-du7ewm-k",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": ".eng/checkpoints/CP-000298.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000233.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000234.log",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
     "excluded_secrets": [],
     "in_progress_op": null,
-    "tag": "cp/CP-000299",
+    "tag": null,
     "wip_ref": null,
     "wip_requested": false,
-    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktree": "/Users/shao/外贸站群",
     "worktrees": [
       {
-        "branch": "claude/project-thread-du7ewm-p",
-        "head": "f9dc6fa22cfc5352fb5777eb2415066cd9671d99",
-        "path": "/workspace/saas-waimao-zhanqun"
+        "branch": "claude/project-thread-du7ewm-k",
+        "head": "20c4fbefaadd992f35176244c81c3e585f47dfe4",
+        "path": "/Users/shao/外贸站群"
+      },
+      {
+        "branch": null,
+        "head": "b6e08642af6b471068805b228b542bd378175b07",
+        "path": "/Users/shao/.codex/worktrees/pr-two-review/外贸站群"
+      },
+      {
+        "branch": "claude/multi-model-pipeline-setup-89cc47",
+        "head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+        "path": "/Users/shao/外贸站群/.claude/worktrees/multi-model-pipeline-setup-89cc47"
       }
     ],
     "write_error": null
   },
   "id": "CP-000299",
-  "note": "ADM-UI passed（TR-000219，PR #68），登记 XR-ADM-UI",
+  "note": "Antigravity(google) 回合结束自动检查点",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
     "instructions": "node tools/eng/cli.mjs recover",
     "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
       "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
     ],
     "recommended_next": [
       "FIX-ENG-16",
       "FIX-ENG-19",
-      "FIX-FRZ-06-B",
       "FIX-M-J3-B",
       "XR-ENG-05",
-      "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE",
+      "FIX-M-I6-C-R2",
+      "FU-SITESPEC-PATCH-SIZE"
     ]
   },
-  "saved_at": "2026-12-03T12:51:12.053Z",
+  "saved_at": "2026-12-08T22:41:14.265Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "482864fc-d9b2-5b94-9951-7fd55f451c17",
-  "sha256": "52f38f7e412571de7bedf424bc61a761c1dc8c457e2b671be8e2ed3b1151c4d1",
+  "session": "nosession",
+  "sha256": "0206bf60780ffc6e406c42419de69057273410ebce089289af769dd0416ac6e9",
   "task": null,
   "tasks": {
     "blocked": [
@@ -135,6 +167,11 @@
         "claimed_by": null,
         "id": "FIX-M-I6",
         "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6-C",
+        "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测"
       },
       {
         "claimed_by": null,
@@ -178,12 +215,12 @@
       }
     ],
     "counts": {
-      "blocked": 15,
-      "completed": 84,
+      "blocked": 16,
+      "completed": 96,
       "in_progress": 2,
-      "passed": 18,
-      "pending": 63,
-      "ready": 30
+      "passed": 20,
+      "pending": 64,
+      "ready": 32
     },
     "in_progress": [
       {
@@ -201,14 +238,14 @@
     "next": [
       "FIX-ENG-16",
       "FIX-ENG-19",
-      "FIX-FRZ-06-B",
       "FIX-M-J3-B",
       "XR-ENG-05",
-      "XR-FIX-M-J5-F",
       "C1-BLK2",
-      "C3-PUCK",
       "DSN-AUTO",
-      "FIX-ENG-18"
+      "FIX-ENG-18",
+      "FIX-IMG-CVE",
+      "FIX-M-I6-C-R2",
+      "FU-SITESPEC-PATCH-SIZE"
     ]
   },
   "tests": {
@@ -252,66 +289,66 @@
     ],
     "last": [
       {
-        "id": "TR-000219",
+        "id": "TR-000234",
         "result": "pass",
-        "suite": "adm-ui",
-        "task": "ADM-UI"
+        "suite": "xr-fix-m-j5-d",
+        "task": "XR-FIX-M-J5-D"
       },
       {
-        "id": "TR-000218",
+        "id": "TR-000233",
         "result": "pass",
-        "suite": "xr-fix-m-j3-review",
-        "task": "XR-FIX-M-J3"
+        "suite": "xr-fix-m-j5-b",
+        "task": "XR-FIX-M-J5-B"
       },
       {
-        "id": "TR-000217",
+        "id": "TR-000232",
         "result": "pass",
-        "suite": "xr-fix-frz-09-review",
-        "task": "XR-FIX-FRZ-09"
+        "suite": "fix-m-j5-g",
+        "task": "FIX-M-J5-G"
       },
       {
-        "id": "TR-000216",
+        "id": "TR-000231",
         "result": "pass",
-        "suite": "fix-m-i6-e",
-        "task": "FIX-M-I6-E"
+        "suite": "xr-fix-m-j5-f",
+        "task": "XR-FIX-M-J5-F"
       },
       {
-        "id": "TR-000215",
+        "id": "TR-000230",
         "result": "pass",
-        "suite": "fix-m-j5-f",
-        "task": "FIX-M-J5-F"
+        "suite": "fu-hmac-ctrl-chars",
+        "task": "FU-HMAC-CTRL-CHARS"
       },
       {
-        "id": "TR-000214",
-        "result": "fail",
-        "suite": "fix-m-i6-e",
-        "task": "FIX-M-I6-E"
-      },
-      {
-        "id": "TR-000213",
-        "result": "fail",
-        "suite": "fix-m-j5-f",
-        "task": "FIX-M-J5-F"
-      },
-      {
-        "id": "TR-000212",
+        "id": "TR-000229",
         "result": "pass",
-        "suite": "next-start-smoke",
-        "task": "FIX-FRZ-09"
+        "suite": "fu-editor-preview-key",
+        "task": "FU-EDITOR-PREVIEW-KEY"
       },
       {
-        "id": "TR-000211",
+        "id": "TR-000228",
         "result": "pass",
-        "suite": "admin-typecheck",
-        "task": "FIX-FRZ-09"
+        "suite": "fu-frz06-seeds",
+        "task": "FU-FRZ-06-SEEDS"
       },
       {
-        "id": "TR-000210",
+        "id": "TR-000227",
         "result": "pass",
-        "suite": "admin",
-        "task": "FIX-FRZ-09"
+        "suite": "fix-frz06b",
+        "task": "FIX-FRZ-06-B"
+      },
+      {
+        "id": "TR-000226",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-c-review",
+        "task": "XR-FIX-M-I6-C"
+      },
+      {
+        "id": "TR-000225",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-dns-review",
+        "task": "XR-FIX-M-I6-DNS"
       }
     ]
   },
-  "trigger": "manual"
+  "trigger": "turn_end"
 }

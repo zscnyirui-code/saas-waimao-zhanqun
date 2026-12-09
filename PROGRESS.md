@@ -7,12 +7,12 @@
 
 | 状态 | 任务数 |
 |---|---|
-| 等待依赖 | 63 |
-| 就绪 | 30 |
+| 等待依赖 | 65 |
+| 就绪 | 32 |
 | 进行中 | 2 |
-| 外部阻塞 | 15 |
+| 外部阻塞 | 18 |
 | 已通过 | 18 |
-| 已完成 | 84 |
+| 已完成 | 101 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,29 +20,29 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
-| CP-000275 | 2026-12-03T10:58:34.419Z | manual |  | XR-FIX-M-J3 评审完成：CHANGES_REQUESTED，FIX-M-J3 重开，登记 FIX-M-J3-B |
-| CP-000274 | 2026-12-03T10:52:03.108Z | manual |  | XR-FIX-FRZ-09 APPROVED（TR-000217），FIX-FRZ-09 完成 |
-| CP-000273 | 2026-12-03T10:32:41.218Z | manual |  | 合并 main 后重新登记 FIX-M-J5-F（TR-000215）；FIX-M-I6-E 通过（TR-000216），登记 XR-FIX-M-J5-F、XR-FIX-M-I6-E、FIX-M-I6-F |
-| CP-000272 | 2026-12-03T10:07:14.049Z | manual |  | DSN-SEO、DSN-BLK3 设计稿通过（TR-000208、TR-000209）；C7-08 两级脚本预算；FIX-FRZ-09 通过（TR-000210..TR-000212），待 XR-FIX-FRZ-09 |
-| CP-000271 | 2026-12-03T09:50:58.102Z | manual |  | XR-FIX-M-I6 评审完成：CHANGES_REQUESTED，FIX-M-I6 重开，登记 FIX-M-I6-E |
-| CP-000270 | 2026-12-03T09:33:49.644Z | manual |  | 合并最新 main 后重新登记：FIX-M-J5-B（TR-000204）、FIX-M-J5-D（TR-000205）、FU-M-J4-BOOT（TR-000206）通过；FIX-M-J5-E 拆出另开 PR |
-| CP-000269 | 2026-12-03T09:16:09.668Z | manual |  | FU-FRZ-09-A 通过：验证码表与会话表上限、CLI 拒符号链接；登记 XR-FU-FRZ-09-A |
-| CP-000268 | 2026-12-03T09:15:51.224Z | manual |  | XR-ENG-16 要求修改（高2 中2）、XR-C1-VAR 通过；登记 FIX-ENG-16 |
-| CP-000267 | 2026-12-03T09:15:33.878Z | manual |  | XR-ENG-19（高2 中2）、XR-ENG-18（中1）交叉评审均要求修改；登记 FIX-ENG-19、FIX-ENG-18、B-018 |
-| CP-000266 | 2026-12-03T09:15:02.537Z | manual |  | XR-FIX-FRZ-06、XR-FIX-M-J5 要求修改，XR-FRZ-09 通过；登记 FIX-FRZ-06-B、FIX-M-J5-F、FU-FRZ-09-A、B-017（在最新 main 上重放） |
+| CP-000314 | 2026-12-08T23:34:30.813Z | manual |  | XR-FIX-M-I6-E 合并 main@a4cf0c3 重放通过（TR-000240） |
+| CP-000308 | 2026-12-08T23:20:48.339Z | manual |  | FU-ENG-17-DOCS 合并 main@a89c9ea 重放通过（TR-000239） |
+| CP-000307 | 2026-12-08T23:10:00.971Z | manual |  | FIX-ENG-18 合并 main@83e0b21 重放通过（TR-000237） |
+| CP-000306 | 2026-12-08T23:09:27.138Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000305 | 2026-12-08T22:58:02.211Z | manual |  | XR-FU-M-J4-BOOT 完成与 FIX-M-J4-BOOT-B 通过（合并 main@153795d 重放，TR-000235..236） |
+| CP-000304 | 2026-12-08T22:56:38.562Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000303 | 2026-12-08T22:56:18.070Z | manual |  | XR-FU-M-J4-BOOT 完成（CHANGES_REQUESTED，登记 FIX-M-J4-BOOT-B） |
+| CP-000302 | 2026-12-08T22:42:48.317Z | manual |  | XR-FIX-M-J5-B 与 XR-FIX-M-J5-D 合并 main@2a8e579 重放通过（TR-000233..234） |
+| CP-000301 | 2026-12-08T22:41:45.240Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
+| CP-000300 | 2026-12-08T22:41:41.652Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
-| TR-000219 | 2026-12-03T12:41:33.074Z | ADM-UI | adm-ui | pass | sh -c "cd apps/admin && npx vitest run && cd ../.. && pnpm --filter @platform/admin run typecheck && node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json" |
-| TR-000218 | 2026-12-03T10:58:20.948Z | XR-FIX-M-J3 | xr-fix-m-j3-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-cross-review.md && for f in .eng/test-locks/locks-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-tests.json .eng/test-locks/locks-fix-m-j3-remaining-tests.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| exit 1; done && pnpm --filter @platform/launch-readiness --filter @platform/guards exec vitest run" |
-| TR-000217 | 2026-12-03T10:52:01.926Z | XR-FIX-FRZ-09 | xr-fix-frz-09-review | pass | sh -c "node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-FRZ-09-cross-review.md && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-frz09-tests.json >/dev/null && pnpm --filter ./apps/admin run test" |
-| TR-000216 | 2026-12-03T10:32:22.245Z | FIX-M-I6-E | fix-m-i6-e | pass | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter ./apps/storefront-worker run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
-| TR-000215 | 2026-12-03T10:31:20.415Z | FIX-M-J5-F | fix-m-j5-f | pass | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
-| TR-000214 | 2026-12-03T10:29:23.843Z | FIX-M-I6-E | fix-m-i6-e | fail | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/growth-ops --filter @platform/api-server --filter @platform/launch-readiness --filter @platform/marketing-funnel --filter @platform/orchestration --filter @platform/rpc-client --filter @platform/transactional-docs --filter @platform/webhooks-and-channels --filter storefront-worker... run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
-| TR-000213 | 2026-12-03T10:29:09.482Z | FIX-M-J5-F | fix-m-j5-f | fail | sh -c "for f in .eng/test-locks/*.json; do node tools/eng/collab.mjs verify-tests $f >/dev/null \|\| { echo BAD $f; exit 1; }; done && pnpm --filter @platform/oss-governance --filter @platform/adapters --filter @platform/tenancy run test && pnpm -r --workspace-concurrency=4 run typecheck && pnpm lint && pnpm gate:secrets" |
-| TR-000212 | 2026-12-03T10:07:12.930Z | FIX-FRZ-09 | next-start-smoke | pass |  |
-| TR-000211 | 2026-12-03T10:07:12.807Z | FIX-FRZ-09 | admin-typecheck | pass | pnpm --filter @platform/admin run typecheck |
-| TR-000210 | 2026-12-03T10:07:11.500Z | FIX-FRZ-09 | admin | pass | pnpm --filter @platform/admin exec vitest run |
+| TR-000240 | 2026-12-08T23:34:28.389Z | XR-FIX-M-I6-E | xr-fix-m-i6-e | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-E-cross-review.md |
+| TR-000239 | 2026-12-08T23:20:46.325Z | FU-ENG-17-DOCS | fu-eng-17-docs | pass | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-*.test.mjs" |
+| TR-000238 | 2026-12-08T23:20:28.028Z | FU-ENG-17-DOCS | fu-eng-17-docs | fail | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-policy.test.mjs" |
+| TR-000237 | 2026-12-08T23:09:41.382Z | FIX-ENG-18 | fix-eng-18 | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-ENG-18.json && node --test tools/eng/tests/fix-eng-18.test.mjs tools/eng/tests/claims.test.mjs" |
+| TR-000236 | 2026-12-08T22:57:27.912Z | FIX-M-J4-BOOT-B | fix-m-j4-boot-b | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j4-boot-b-tests.json && pnpm --filter @platform/admin exec vitest run && pnpm --filter @platform/www exec vitest run && pnpm --filter @platform/ops exec vitest run && pnpm --filter @platform/launch-readiness exec vitest run" |
+| TR-000235 | 2026-12-08T22:56:01.968Z | XR-FU-M-J4-BOOT | xr-fu-m-j4-boot | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md |
+| TR-000234 | 2026-12-08T22:41:08.005Z | XR-FIX-M-J5-D | xr-fix-m-j5-d | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-D-cross-review.md |
+| TR-000233 | 2026-12-08T22:41:05.415Z | XR-FIX-M-J5-B | xr-fix-m-j5-b | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-B-cross-review.md |
+| TR-000232 | 2026-12-08T22:19:22.413Z | FIX-M-J5-G | fix-m-j5-g | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-round2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-tests.json && pnpm --filter @platform/oss-governance exec vitest run" |
+| TR-000231 | 2026-12-08T22:19:02.579Z | XR-FIX-M-J5-F | xr-fix-m-j5-f | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-F-cross-review.md |
 <!-- eng:auto:end -->
