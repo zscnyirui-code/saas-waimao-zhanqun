@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-C3-PUCK-B 交叉评审（结论 APPROVED，C3-PUCK-B 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>C3-PUCK-B</code>（PR #51，编辑器页面草稿入库与事实账本绑定）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>locks-c3-puck-b-tests.json</code> 与 <code>locks-c3-puck-b-facts-tests.json</code> 指纹 100% 一致，PGlite 专项测试 28/28（<code>c3-puck-b-pages.test.ts</code> 20/20 + <code>c3-puck-b-facts.test.ts</code> 8/8）全绿；核查 <code>apps/admin/src/server/pages.ts</code> 与 <code>actions.ts</code> 在 <code>asTenant</code> 租户隔离、<code>FOR UPDATE</code> 乐观并发锁、本租户 <code>CONFIRMED</code> 事实校验、服务端发布依据防篡改六个维度均过关，无 High/Medium 阻塞缺陷（记录 2 条 Low 级观察项）。出具报告 <code>docs/engineering/reviews/C3-PUCK-B-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-C3-PUCK-B</code> 与 <code>C3-PUCK-B</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000255</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 通过、<code>@platform/admin</code> 485/485 通过）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-C3-PUCK 交叉评审（结论 CHANGES_REQUESTED，已登记 FIX-C3-PUCK）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>C3-PUCK</code>（PR #49，随 PR #54 合入 <code>main</code>）做独立源码与实测核查。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-c3-puck-tests.json</code> 与 <code>locks-c3-puck-hardening-tests.json</code> 指纹 100% 一致、<code>@platform/admin</code> 485/485 通过；对照 <code>docs/engineering/c3-puck-spec.md</code> 检出 1 高 2 中 1 低共 4 项问题并出具报告 <code>docs/engineering/reviews/C3-PUCK-cross-review.md</code>（经 <code>verify-review</code> 通过）：F1(High，实测) <code>requiredBlockIdsOf</code> 未遍历插槽导致嵌套在容器插槽里的必需询盘区块逃逸 C3-05 四道防线保护；F2(Medium，实测) <code>puck-config.ts</code> 对 <code>textOrFact</code> 未通过 <code>resolveFields</code> 按实例值动态切为只读事实字段；F3(Medium) <code>inlineAssets</code> 内联 <code>&lt;style&gt;</code> 未转义 <code>&lt;/style</code>；F4(Low) <code>SimpleMode</code> 非受控 <code>defaultValue</code> 与外部更新失步。已登记 <code>FIX-C3-PUCK</code>，<code>C3-PUCK</code> 保持 <code>passed</code> 待修复。</p>

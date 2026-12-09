@@ -4378,13 +4378,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000346": {
+      "commit_requested": false,
+      "id": "CP-000346",
+      "note": "XR-C3-PUCK-B 交叉评审通过（APPROVED），推进 C3-PUCK-B completed",
+      "saved_at": "2026-12-09T15:15:04.542Z",
+      "seq": 4056,
+      "sha256": "fd13dbcfd01cc653f629ea5b705949eb372ad56596f2850d6a251240f2e0b5c1",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 345,
-    "TR": 254
+    "CP": 346,
+    "TR": 255
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7233,7 +7245,7 @@
       }
     }
   },
-  "head": "1d2901e3f4eeb14de4f445550e0693f6e7b88f272e12df00f3ff7eaa5d4ab7a2",
+  "head": "da982668a8671222cf877c326a1d9be13357c2aed7df64407d28b56f9ff4e6e1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22051,7 +22063,7 @@
     }
   },
   "schema": 1,
-  "seq": 4051,
+  "seq": 4058,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22201,6 +22213,8 @@
     "C3-PUCK-B": {
       "accept": "见 docs/engineering/c3-puck-spec.md 开头列出的不在第一刀的范围",
       "attempts": 1,
+      "checkpoint": "CP-000346",
+      "completed_at": "2026-12-09T15:15:04.846Z",
       "created_at": "2026-12-03T11:13:44.601Z",
       "deps": [
         "C3-PUCK"
@@ -22227,9 +22241,9 @@
       ],
       "passed_at": "2026-12-03T11:14:08.734Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "编辑器第二刀：整站样式面板（主题变量实时预览）、AI 一句话修改（经 ai-gateway，预览后应用、可撤销）、Puck 自带界面文字本地化（overrides）、页面草稿入库并按会话租户读写、事实绑定从事实账本取（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:14:08.858Z"
+      "updated_at": "2026-12-09T15:15:04.846Z"
     },
     "C3-PUCK-C": {
       "accept": "主题变量改动实时反映在画布与预览；AI 修改只输出受约束补丁、预览后应用、可撤销、成本计到租户；zh-CN 下 Puck 界面无英文残留",
@@ -28578,20 +28592,27 @@
     },
     "XR-C3-PUCK-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-B-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000346",
+      "completed_at": "2026-12-09T15:15:04.746Z",
       "created_at": "2026-12-03T11:14:08.991Z",
       "deps": [
         "C3-PUCK-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000255"
+      ],
       "fps": [],
       "id": "XR-C3-PUCK-B",
+      "in_progress_since": "2026-12-09T15:14:25.925Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-c3-puck-b",
       "notes": [],
+      "passed_at": "2026-12-09T15:15:04.375Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51）",
-      "updated_at": "2026-12-03T11:14:08.991Z"
+      "updated_at": "2026-12-09T15:15:04.746Z"
     },
     "XR-C3-PUCK-C": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-C-cross-review.md 并经 verify-review",
@@ -33936,6 +33957,23 @@
       "suite": "cross-review",
       "summary": "XR-C3-PUCK 独立评审完成，结论 CHANGES_REQUESTED，已登记 FIX-C3-PUCK",
       "task": "XR-C3-PUCK",
+      "worktree": "."
+    },
+    "TR-000255": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "d5a0f3ead9f0bf94a4288223fb28717d36d204aa",
+      "id": "TR-000255",
+      "log": "evidence/TR-000255.log",
+      "recorded_at": "2026-12-09T15:15:04.162Z",
+      "result": "pass",
+      "started_at": "2026-12-09T15:15:04.131Z",
+      "suite": "cross-review",
+      "summary": "XR-C3-PUCK-B 独立评审通过（APPROVED，2 条 Low 观察），C3-PUCK-B 推进 completed",
+      "task": "XR-C3-PUCK-B",
       "worktree": "."
     }
   }
