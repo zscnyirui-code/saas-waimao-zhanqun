@@ -435,15 +435,18 @@ function unescapePdfNames(lower: string): string {
   return lower.replace(/#([0-9a-f]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16))).toLowerCase()
 }
 
-/** 整体是十六进制文本（/ASCIIHexDecode 链）时还原成字节，否则返回 null；仅当长度为偶数且含 a-f 或空白分隔时才尝试 */
+/** 整体是十六进制文本（/ASCIIHexDecode 链或 <hex> 字符串）时还原成字节，否则返回 null；仅当含 a-f 或空白分隔时才尝试 */
 function decodeHexIfHex(data: Uint8Array): Uint8Array | null {
-  if (data.byteLength < 8 || data.byteLength % 2 !== 0) return null
-  const out = new Uint8Array((data.byteLength >> 1) + 1)
+  if (data.byteLength < 8) return null
+  let start = 0
+  while (start < data.byteLength && (isWs(data[start] as number) || data[start] === 0)) start++
+  if (data[start] === 0x3c) start++ // 允许 PDF 十六进制字符串前导 <
+  const out = new Uint8Array(((data.byteLength - start) >> 1) + 1)
   let n = 0
   let hi = -1
   let seen = 0
   let distinctive = false
-  for (let i = 0; i < data.byteLength; i++) {
+  for (let i = start; i < data.byteLength; i++) {
     const c = data[i] as number
     if (isWs(c) || c === 0) {
       distinctive = true
@@ -464,16 +467,29 @@ function decodeHexIfHex(data: Uint8Array): Uint8Array | null {
   return seen >= 8 && distinctive ? out.subarray(0, n) : null
 }
 
-/** PNG 预测器还原：rowBytes 为每行数据字节数，bpp 为每像素字节数；畸形行类型按 0 处理 */
+/** 计算 pngUnpredict 输出字节数（含末尾不满一整行的残行），供预算前置校验 */
+function pngUnpredictLength(dataLen: number, rowBytes: number): number {
+  const stride = rowBytes + 1
+  const fullRows = Math.floor(dataLen / stride)
+  const rem = dataLen - fullRows * stride
+  const partialBytes = rem > 1 ? rem - 1 : 0
+  return fullRows * rowBytes + partialBytes
+}
+
+/** PNG 预测器还原：rowBytes 为每行数据字节数，bpp 为每像素字节数；包含末尾不满一整行的残行，畸形行类型按 0 处理 */
 function pngUnpredict(data: Uint8Array, rowBytes: number, bpp: number): Uint8Array {
   const stride = rowBytes + 1
-  const rows = Math.floor(data.byteLength / stride)
-  const out = new Uint8Array(rows * rowBytes)
-  for (let r = 0; r < rows; r++) {
+  const fullRows = Math.floor(data.byteLength / stride)
+  const rem = data.byteLength - fullRows * stride
+  const partialBytes = rem > 1 ? rem - 1 : 0
+  const out = new Uint8Array(fullRows * rowBytes + partialBytes)
+  const totalRows = fullRows + (partialBytes > 0 ? 1 : 0)
+  for (let r = 0; r < totalRows; r++) {
     const type = data[r * stride] as number
     const src = r * stride + 1
     const dst = r * rowBytes
-    for (let i = 0; i < rowBytes; i++) {
+    const limit = r < fullRows ? rowBytes : partialBytes
+    for (let i = 0; i < limit; i++) {
       const x = data[src + i] as number
       const a = i >= bpp ? (out[dst + i - bpp] as number) : 0
       const b = r > 0 ? (out[dst - rowBytes + i] as number) : 0
@@ -570,16 +586,94 @@ function pdfFailClosedReason(norm: string, exemptInline: boolean): string | null
   return null
 }
 
-/** isDecoded：解出的内容才适用内联图像豁免；原文里不豁免 */
-function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDecoded: boolean): string | null {
-  const lower = typeof content === 'string' ? content : latin1Lower(content)
+const PDF_DECODEPARMS_MAX_SCAN = 4096
+
+/** 线性解析 /DecodeParms 或 /DP 后的字典 <<...>> 或字典数组 [<<...>> ...]，跟踪嵌套字典与字符串括号 */
+function scanDecodeParmsContainer(text: string, from: number): { dicts: string[]; closed: boolean; end: number } {
+  const limit = Math.min(text.length, from + PDF_DECODEPARMS_MAX_SCAN)
+  let i = from
+  while (i < limit && isWs(text.charCodeAt(i))) i++
+  if (i >= limit) return { dicts: [], closed: false, end: i }
+
+  const scanDict = (start: number): { end: number; closed: boolean } => {
+    let dictDepth = 1
+    let strDepth = 0
+    let j = start + 2
+    while (j < limit && dictDepth > 0) {
+      const ch = text.charCodeAt(j)
+      if (strDepth > 0) {
+        if (ch === 0x5c) j += 2
+        else {
+          if (ch === 0x28) strDepth++
+          else if (ch === 0x29) strDepth--
+          j++
+        }
+        continue
+      }
+      if (ch === 0x28) {
+        strDepth = 1
+        j++
+      } else if (ch === 0x3c && text.charCodeAt(j + 1) === 0x3c) {
+        dictDepth++
+        j += 2
+      } else if (ch === 0x3e && text.charCodeAt(j + 1) === 0x3e) {
+        dictDepth--
+        j += 2
+      } else {
+        j++
+      }
+    }
+    return { end: j, closed: dictDepth === 0 }
+  }
+
+  if (text.charCodeAt(i) === 0x3c && text.charCodeAt(i + 1) === 0x3c) {
+    const res = scanDict(i)
+    return { dicts: res.closed ? [text.slice(i, res.end)] : [], closed: res.closed, end: res.end }
+  }
+
+  if (text.charCodeAt(i) === 0x5b) {
+    const dicts: string[] = []
+    let arrDepth = 1
+    let strDepth = 0
+    let j = i + 1
+    while (j < limit && arrDepth > 0) {
+      const ch = text.charCodeAt(j)
+      if (strDepth > 0) {
+        if (ch === 0x5c) j += 2
+        else {
+          if (ch === 0x28) strDepth++
+          else if (ch === 0x29) strDepth--
+          j++
+        }
+        continue
+      }
+      if (ch === 0x28) {
+        strDepth = 1
+        j++
+      } else if (ch === 0x3c && text.charCodeAt(j + 1) === 0x3c) {
+        const res = scanDict(j)
+        if (!res.closed) return { dicts: [], closed: false, end: res.end }
+        dicts.push(text.slice(j, res.end))
+        j = res.end
+      } else if (ch === 0x5b) {
+        arrDepth++
+        j++
+      } else if (ch === 0x5d) {
+        arrDepth--
+        j++
+      } else {
+        j++
+      }
+    }
+    return { dicts, closed: arrDepth === 0, end: j }
+  }
+
+  return { dicts: [], closed: true, end: i }
+}
+
+/** 从一段规范化 PDF 文本提取 /Predictor、/Columns、/DecodeParms 参数并更新状态 */
+function extractPdfParams(norm: string, state: PdfParamState): string | null {
   const unsupported = `PDF 含${PDF_UNSUPPORTED_REASON}`
-  // 剥离注释前后各检查一遍，任一处命中即拦（流数据末尾的 % 可能抹掉后面一行）
-  const pre = pdfFailClosedReason(unescapePdfNames(lower), isDecoded)
-  if (pre) return pre
-  const norm = unescapePdfNames(stripPdfComments(lower))
-  const post = pdfFailClosedReason(norm, isDecoded)
-  if (post) return post
   for (const m of norm.matchAll(PDF_PREDICTOR_RE)) {
     state.hasPredictor = true
     const t = m[1]
@@ -596,31 +690,57 @@ function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDe
     state.explicitWidths.add(w)
     if (state.explicitWidths.size > PDF_MAX_COLUMN_WIDTHS) return unsupported
   }
-  // /Colors、/BitsPerComponent 只在 /DecodeParms 或 /DP 之后、最近的 >> 之前（≤512 字节）判断
   let covered = 0
   for (const m of norm.matchAll(PDF_DECODEPARMS_RE)) {
     const at = m.index as number
     if (at < covered) continue
-    let win = norm.slice(at, at + 512)
-    const close = win.indexOf('>>')
-    if (close >= 0) win = win.slice(0, close)
-    covered = at + win.length
-    let colors = 1
-    let bpc = 8
-    const cm = PDF_COLORS_RE.exec(win)
-    if (cm) {
-      if (cm[1] === undefined || cm[2] || !/^\d+$/.test(cm[1])) state.badColorsOrBpc = true
-      else colors = Number(cm[1])
+    const after = at + m[0].length
+    const parsed = scanDecodeParmsContainer(norm, after)
+    covered = parsed.end
+    if (!parsed.closed) {
+      state.badColorsOrBpc = true
+      continue
     }
-    const bm = PDF_BPC_RE.exec(win)
-    if (bm) {
-      if (bm[1] === undefined || bm[2] || !/^\d+$/.test(bm[1])) state.badColorsOrBpc = true
-      else bpc = Number(bm[1])
+    // 若 /DecodeParms 字典“闭合”后跳过空白直接就是 stream 关键字，说明唯一那个 >> 属于外层流对象字典，/DecodeParms 实际未闭合
+    let nextPos = parsed.end
+    while (nextPos < norm.length && isWs(norm.charCodeAt(nextPos))) nextPos++
+    if (norm.startsWith('stream', nextPos)) {
+      state.badColorsOrBpc = true
+      continue
     }
-    if (colors < 1 || colors > 4 || (bpc !== 8 && bpc !== 16)) state.badColorsOrBpc = true
-    else state.pixelFormats.set(`${colors}x${bpc}`, { colors, bpc })
+    for (const dict of parsed.dicts) {
+      let colors = 1
+      let bpc = 8
+      const cm = PDF_COLORS_RE.exec(dict)
+      if (cm) {
+        if (cm[1] === undefined || cm[2] || !/^\d+$/.test(cm[1])) state.badColorsOrBpc = true
+        else colors = Number(cm[1])
+      }
+      const bm = PDF_BPC_RE.exec(dict)
+      if (bm) {
+        if (bm[1] === undefined || bm[2] || !/^\d+$/.test(bm[1])) state.badColorsOrBpc = true
+        else bpc = Number(bm[1])
+      }
+      if (colors < 1 || colors > 4 || (bpc !== 8 && bpc !== 16)) state.badColorsOrBpc = true
+      else state.pixelFormats.set(`${colors}x${bpc}`, { colors, bpc })
+    }
   }
   return null
+}
+
+/** isDecoded：解出的内容才适用内联图像豁免；原文里不豁免 */
+function pdfParamReason(content: Uint8Array | string, state: PdfParamState, isDecoded: boolean): string | null {
+  const lower = typeof content === 'string' ? content : latin1Lower(content)
+  // 剥离注释前后各检查并提取一遍，任一处命中即拦（防前一流末尾 % 跨对象吞噬后续字典）
+  const preNorm = unescapePdfNames(lower)
+  const pre = pdfFailClosedReason(preNorm, isDecoded)
+  if (pre) return pre
+  const preParam = extractPdfParams(preNorm, state)
+  if (preParam) return preParam
+  const postNorm = unescapePdfNames(stripPdfComments(lower))
+  const post = pdfFailClosedReason(postNorm, isDecoded)
+  if (post) return post
+  return extractPdfParams(postNorm, state)
 }
 
 /**
@@ -662,8 +782,11 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
       }
     }
     const flateHeader = isFlateHeader(bytes[at], bytes[at + 1])
-    // 头部不合法时，若 stream 后紧跟换行且前 512 字节里标了 /FlateDecode，也要求能解压（数据损坏则失败关闭）
-    const declared = !flateHeader && sawEol && unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)).includes('/flatedecode')
+    // 头部不合法时，若 stream 后紧跟换行且前 512 字节里标了 /FlateDecode 或缩写 /Fl，也要求能解压（数据损坏或 raw deflate 则失败关闭）
+    const declared =
+      !flateHeader &&
+      sawEol &&
+      /(?:\/flatedecode|\/fl)(?=[\s/<>\[\]()%]|$)/.test(unescapePdfNames(text.slice(Math.max(0, kw - PDF_DICT_LOOKBACK), kw)))
     if (!flateHeader && !declared) continue
     let view = bytes.subarray(at)
     for (let level = 0; ; level++) {
@@ -686,20 +809,45 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
   }
   if (state.hasPredictor && state.badColorsOrBpc) return unsupported
   let scanned = 0
+  const scanCandidate = (v: Uint8Array): string | null => {
+    scanned += v.byteLength
+    if (scanned > PDF_SCAN_BUDGET_BYTES) return 'PDF 压缩流内容扫描量超过预算，已拦截（失败关闭）'
+    const reason = binaryPolyglotReason('application/pdf', v)
+    return reason ? `PDF 压缩流里发现：${reason}` : null
+  }
   for (const out of contents) {
-    const variants: Uint8Array[] = [out]
+    const r0 = scanCandidate(out)
+    if (r0) return r0
     const hex = decodeHexIfHex(out)
-    if (hex) variants.push(hex)
-    if (state.hasPredictor) {
-      for (const { colors, bpc } of state.pixelFormats.values()) {
-        for (const w of state.widths) variants.push(pngUnpredict(out, Math.ceil((colors * bpc * w) / 8), Math.ceil((colors * bpc) / 8)))
-      }
+    if (hex) {
+      const rh = scanCandidate(hex)
+      if (rh) return rh
     }
-    for (const v of variants) {
-      scanned += v.byteLength
-      if (scanned > PDF_SCAN_BUDGET_BYTES) return 'PDF 压缩流内容扫描量超过预算，已拦截（失败关闭）'
-      const reason = binaryPolyglotReason('application/pdf', v)
-      if (reason) return `PDF 压缩流里发现：${reason}`
+    if (state.hasPredictor) {
+      // F1: 预先按整数累加本流全部预测器变体的总预计扫描字节数，若必然超预算则 0 分配立即失败关闭
+      let planned = 0
+      for (const { colors, bpc } of state.pixelFormats.values()) {
+        for (const w of state.widths) {
+          planned += pngUnpredictLength(out.byteLength, Math.ceil((colors * bpc * w) / 8))
+          if (scanned + planned > PDF_SCAN_BUDGET_BYTES) {
+            return 'PDF 压缩流内容扫描量超过预算，已拦截（失败关闭）'
+          }
+        }
+      }
+      for (const { colors, bpc } of state.pixelFormats.values()) {
+        const bpp = Math.ceil((colors * bpc) / 8)
+        for (const w of state.widths) {
+          const rowBytes = Math.ceil((colors * bpc * w) / 8)
+          const unpredicted = pngUnpredict(out, rowBytes, bpp)
+          const rp = scanCandidate(unpredicted)
+          if (rp) return rp
+          const unpredHex = decodeHexIfHex(unpredicted)
+          if (unpredHex) {
+            const rph = scanCandidate(unpredHex)
+            if (rph) return rph
+          }
+        }
+      }
     }
   }
   return null

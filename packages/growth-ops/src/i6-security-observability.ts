@@ -1445,15 +1445,71 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
     },
 
     async fetchPublicUrlPinned(rawUrl, init = {}) {
-      const { normalizedUrl, verifiedIps } = await service.assertSafePublicWebhookOrFetchUrl(rawUrl, init.resolveIps)
-      const parsed = new URL(normalizedUrl)
       const timeoutMs = init.timeoutMs ?? 10_000
       const maxResponseBytes = init.maxResponseBytes ?? 5 * 1024 * 1024
       if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new AppError('invalid_input', 'timeoutMs 必须是正整数')
       if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes <= 0) throw new AppError('invalid_input', 'maxResponseBytes 必须是正整数')
+      const { normalizedUrl, verifiedIps } = await service.assertSafePublicWebhookOrFetchUrl(rawUrl, init.resolveIps)
+      const parsed = new URL(normalizedUrl)
       const requestImpl: PinnedRequestImpl = init.requestImpl ?? ((o, cb) => httpsRequest(o as never, cb as never) as unknown as PinnedRequestLike)
       const literal = parsed.hostname.startsWith('[') ? parsed.hostname.slice(1, -1) : parsed.hostname
-      const isIpLiteral = verifiedIps.length === 1 && verifiedIps[0] === literal
+      const canonicalIpKey = (rawIp: string): string | null => {
+        const ip = rawIp.trim().toLowerCase()
+        if (!ip || ip.includes('%')) return null
+        const isV4 = (s: string) => /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(s)
+        if (isV4(ip)) {
+          return ip
+            .split('.')
+            .map((p) => String(Number(p)))
+            .join('.')
+        }
+        if (!ip.includes(':')) return null
+        let head = ip
+        let tail4: number[] | null = null
+        const lastColon = ip.lastIndexOf(':')
+        const maybeV4 = ip.slice(lastColon + 1)
+        if (maybeV4.includes('.')) {
+          if (!isV4(maybeV4)) return null
+          tail4 = maybeV4.split('.').map(Number)
+          head = `${ip.slice(0, lastColon + 1)}0:0`
+        }
+        const halves = head.split('::')
+        if (halves.length > 2) return null
+        const parseGroups = (s: string): number[] | null => {
+          if (s === '') return []
+          const out: number[] = []
+          for (const g of s.split(':')) {
+            if (!/^[0-9a-f]{1,4}$/.test(g)) return null
+            out.push(Number.parseInt(g, 16))
+          }
+          return out
+        }
+        const left = parseGroups(halves[0] ?? '')
+        const right = halves.length === 2 ? parseGroups(halves[1] ?? '') : []
+        if (!left || !right) return null
+        let groups: number[]
+        if (halves.length === 2) {
+          const fill = 8 - left.length - right.length
+          if (fill < 1) return null
+          groups = [...left, ...new Array<number>(fill).fill(0), ...right]
+        } else {
+          groups = left
+        }
+        if (groups.length !== 8) return null
+        const bytes = new Uint8Array(16)
+        groups.forEach((g, idx) => {
+          bytes[idx * 2] = g >> 8
+          bytes[idx * 2 + 1] = g & 0xff
+        })
+        if (tail4) for (const [idx, v] of tail4.entries()) bytes[12 + idx] = v
+        // 将 IPv4-mapped IPv6 (::ffff:0:0/96) 统一规约到点分 IPv4，便于与双栈 socket.remoteAddress 精确比对
+        const isV4Mapped = bytes.slice(0, 10).every((b) => b === 0) && bytes[10] === 0xff && bytes[11] === 0xff
+        if (isV4Mapped) return `${bytes[12]}.${bytes[13]}.${bytes[14]}.${bytes[15]}`
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+      }
+      const verifiedIpKeys = new Set(verifiedIps.map(canonicalIpKey).filter((k): k is string => k !== null))
+      const literalKey = canonicalIpKey(literal)
+      const isIpLiteral = literalKey !== null && verifiedIpKeys.size === 1 && verifiedIpKeys.has(literalKey)
       const headers: Record<string, string> = {}
       for (const [k, v] of Object.entries(init.headers ?? {})) {
         if (k.toLowerCase() !== 'host') headers[k] = v
@@ -1479,7 +1535,7 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         lookup: pinnedLookup,
         agent: false,
       }
-      if (!isIpLiteral) options.servername = literal
+      if (!isIpLiteral) options.servername = literal.replace(/\.+$/, '')
 
       return new Promise<PinnedFetchResult>((resolvePromise, rejectPromise) => {
         let settled = false
@@ -1501,12 +1557,16 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
         const onResponse = (r: PinnedResponseLike): void => {
           if (settled || res) return
           res = r
-          // 响应一到就读实际连接地址；读不到或不在已校验 IP 内一律失败关闭
-          const remote = (r.socket?.remoteAddress ?? '').replace(/^::ffff:/i, '')
-          if (!remote || !verifiedIps.includes(remote)) {
+          // 先挂载 error 监听，防止后续校验失败调 res.destroy() 时抛出未捕获的 error 事件
+          r.on('error', () => fail(new AppError('external_unavailable', '固定 IP 请求响应读取失败')))
+          // 响应一到就读实际连接地址并按 16 字节规范化比对；读不到或不在已校验 IP 内一律失败关闭
+          const rawRemote = (r.socket?.remoteAddress ?? '').trim()
+          const remoteKey = canonicalIpKey(rawRemote)
+          if (!remoteKey || !verifiedIpKeys.has(remoteKey)) {
             fail(new AppError('forbidden', 'SSRF 安全拦截：实际连接地址无法确认或不在已校验 IP 内'))
             return
           }
+          const remote = rawRemote.replace(/^::ffff:/i, '')
           const chunks: Uint8Array[] = []
           let received = 0
           r.on('data', (chunk: Uint8Array | string) => {
@@ -1519,7 +1579,6 @@ export function createSecurityAndObservabilityService(opts: { db: Db }): Securit
             }
             chunks.push(part)
           })
-          r.on('error', () => fail(new AppError('external_unavailable', '固定 IP 请求响应读取失败')))
           r.on('aborted', () => fail(new AppError('external_unavailable', '固定 IP 请求响应被中断')))
           r.on('end', () => {
             if (settled) return

@@ -4149,13 +4149,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000327": {
+      "commit_requested": false,
+      "id": "CP-000327",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T12:12:52.995Z",
+      "seq": 4003,
+      "sha256": "8e6c802caf914b08e00968468aa2e77cd0ebd1f0b2350614d404aee61a7a15fc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000328": {
+      "commit_requested": false,
+      "id": "CP-000328",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T12:22:25.972Z",
+      "seq": 4005,
+      "sha256": "19f1169c29aedda23e654cbda4292d6dceaac786f61d3b808b64595f69bcb9cc",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000329": {
+      "commit_requested": false,
+      "id": "CP-000329",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T12:25:30.338Z",
+      "seq": 4006,
+      "sha256": "6c7564819f687c0eab1a4ad4862475cc901a88adef64381eda7f80d4a1acb438",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000330": {
+      "commit_requested": false,
+      "id": "CP-000330",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T12:28:23.404Z",
+      "seq": 4007,
+      "sha256": "8af2ee95c24531f5d3fc8d5a620208c82b70fbce82164a59b19ed36fd689106a",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000331": {
+      "commit_requested": false,
+      "id": "CP-000331",
+      "note": "FIX-M-I6-C-R2 完成：修复 XR-FIX-M-I6-C 全部 F1-F7，独立锁定测试 27/27、core 1481/1481、growth-ops 826/826、pnpm accept 82/82 全绿（TR-000250），已登记 XR-FIX-M-I6-C-R2",
+      "saved_at": "2026-12-09T12:32:27.504Z",
+      "seq": 4012,
+      "sha256": "a7af672d2e11b2d7f482530becc1273e610f729cccece7d46ed69e7290badaac",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 326,
-    "TR": 249
+    "CP": 331,
+    "TR": 250
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7004,7 +7064,7 @@
       }
     }
   },
-  "head": "9af90187d2493bef1430a20e6964c2a35f17a441f1c04e80f25517e3b73c0809",
+  "head": "9e05dcca97fee25ae88b530c4a83cd384683419f6a409975e514a1b57176da75",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21822,7 +21882,7 @@
     }
   },
   "schema": 1,
-  "seq": 4002,
+  "seq": 4012,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23486,20 +23546,25 @@
     },
     "FIX-M-I6-C-R2": {
       "accept": "docs/engineering/reviews/FIX-M-I6-C-cross-review.md 中 F1–F6 全部修复并由非实现方先行补齐锁定回归测试，通过 pnpm accept 并登记新 XR",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-07T11:07:18.485Z",
       "deps": [
         "XR-FIX-M-I6-C"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000250"
+      ],
       "fps": [],
       "id": "FIX-M-I6-C-R2",
+      "in_progress_since": "2026-12-09T12:21:30.137Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-fix-m-i6-c-r2",
       "notes": [],
+      "passed_at": "2026-12-09T12:32:12.064Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-FIX-M-I6-C 发现（高3 中3）：PDF 预测器逐变体预算前置防 4GiB OOM、残行还原、防 % 吞噬解码参数、/DecodeParms 字典边界与 /Fl 失败关闭；fetchPublicUrlPinned IPv6/::ffff: 规范化比对（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-07T11:07:18.485Z"
+      "updated_at": "2026-12-09T12:32:12.064Z"
     },
     "FIX-M-I6-CI": {
       "attempts": 1,
@@ -28832,6 +28897,20 @@
       "title": "交叉评审 FIX-M-I6-C PDF 压缩流检查与固定 IP 出站请求（实现分支 claude/project-thread-mt6ura → 评审须为其他会话或 codex、gemini）",
       "updated_at": "2026-12-07T11:16:13.483Z"
     },
+    "XR-FIX-M-I6-C-R2": {
+      "attempts": 0,
+      "created_at": "2026-12-09T12:32:12.157Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-M-I6-C-R2",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复",
+      "updated_at": "2026-12-09T12:32:12.157Z"
+    },
     "XR-FIX-M-I6-CI": {
       "attempts": 1,
       "checkpoint": "CP-000288",
@@ -33507,6 +33586,27 @@
       "started_at": "2026-12-09T11:48:01.737Z",
       "suite": "FIX-FRZ-07 独立锁定测试与云主机 9/9 实测防伪造闭环",
       "task": "FIX-FRZ-07",
+      "worktree": "."
+    },
+    "TR-000250": {
+      "cmd": "pnpm --filter @platform/core test && pnpm --filter @platform/growth-ops test && pnpm --filter @platform/storage-and-media test && pnpm accept",
+      "counts": {
+        "failed": 0,
+        "passed": 2307,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "e8cda1cf26ff49085f232323d686d527f6afdf49",
+      "id": "TR-000250",
+      "log": "evidence/TR-000250.log",
+      "recorded_at": "2026-12-09T12:32:11.863Z",
+      "result": "pass",
+      "started_at": "2026-12-09T12:32:11.835Z",
+      "suite": "FIX-M-I6-C-R2 独立锁定回归测试（27 条）与全仓 pnpm accept 82/82",
+      "task": "FIX-M-I6-C-R2",
       "worktree": "."
     }
   }
