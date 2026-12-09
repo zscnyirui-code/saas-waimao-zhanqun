@@ -4570,13 +4570,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000363": {
+      "commit_requested": false,
+      "id": "CP-000363",
+      "note": "XR-FIX-M-J5-G 交叉评审通过（APPROVED），推进 FIX-M-J5-G completed",
+      "saved_at": "2026-12-09T18:54:54.501Z",
+      "seq": 4119,
+      "sha256": "cafc66a29dfa85483002102edb0fb712411271f8bedf1063119adc277c2f4fd8",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 362,
-    "TR": 262
+    "CP": 363,
+    "TR": 263
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7425,7 +7437,7 @@
       }
     }
   },
-  "head": "80d3d2b911ed686f579b3f39d846842c357c544505bbc0604c848450057f66ec",
+  "head": "4b68dbf7b7e945d54d91cd4aceadbc4466148a22ef368d698e593f5df290e1c3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22243,7 +22255,7 @@
     }
   },
   "schema": 1,
-  "seq": 4114,
+  "seq": 4121,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -24481,6 +24493,8 @@
     "FIX-M-J5-G": {
       "accept": "见 docs/engineering/reviews/FIX-M-J5-F-cross-review.md 的 A、B、C、F；各有锁定测试复现并失败关闭；PGlite 外须如实写未在真库验证",
       "attempts": 1,
+      "checkpoint": "CP-000363",
+      "completed_at": "2026-12-09T18:54:54.730Z",
       "created_at": "2026-12-08T22:19:02.986Z",
       "deps": [
         "XR-FIX-M-J5-F"
@@ -24502,9 +24516,9 @@
       ],
       "passed_at": "2026-12-08T22:19:22.643Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-08T22:19:22.734Z"
+      "updated_at": "2026-12-09T18:54:54.730Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -29729,20 +29743,27 @@
     },
     "XR-FIX-M-J5-G": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-J5-G-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000363",
+      "completed_at": "2026-12-09T18:54:54.637Z",
       "created_at": "2026-12-08T22:19:22.827Z",
       "deps": [
         "FIX-M-J5-G"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000263"
+      ],
       "fps": [],
       "id": "XR-FIX-M-J5-G",
+      "in_progress_since": "2026-12-09T18:54:21.989Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fix-m-j5-g",
       "notes": [],
+      "passed_at": "2026-12-09T18:54:54.330Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-M-J5-G（实现分支 claude/project-thread-du7ewm-j，PR #62）",
-      "updated_at": "2026-12-08T22:19:22.827Z"
+      "updated_at": "2026-12-09T18:54:54.637Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
@@ -34347,6 +34368,23 @@
       "suite": "cross-review",
       "summary": "XR-FU-HMAC-CTRL-CHARS 独立评审通过（APPROVED，0 缺陷），FU-HMAC-CTRL-CHARS 推进 completed",
       "task": "XR-FU-HMAC-CTRL-CHARS",
+      "worktree": "."
+    },
+    "TR-000263": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "74c0e0b341382429ef8aa1f117497355ea14221e",
+      "id": "TR-000263",
+      "log": "evidence/TR-000263.log",
+      "recorded_at": "2026-12-09T18:54:54.109Z",
+      "result": "pass",
+      "started_at": "2026-12-09T18:54:54.076Z",
+      "suite": "cross-review",
+      "summary": "XR-FIX-M-J5-G 独立评审通过（APPROVED，0 缺陷），FIX-M-J5-G 推进 completed",
+      "task": "XR-FIX-M-J5-G",
       "worktree": "."
     }
   }
