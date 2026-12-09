@@ -4354,13 +4354,37 @@
       "trigger": "turn_end",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000344": {
+      "commit_requested": false,
+      "id": "CP-000344",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T14:57:04.413Z",
+      "seq": 4043,
+      "sha256": "ce01b01a266aa5aefbe87354f5560de8a52ea030e2d444d286fb74d15cb8d846",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000345": {
+      "commit_requested": false,
+      "id": "CP-000345",
+      "note": "XR-C3-PUCK 独立交叉评审完成（CHANGES_REQUESTED），已登记 FIX-C3-PUCK",
+      "saved_at": "2026-12-09T15:02:19.173Z",
+      "seq": 4050,
+      "sha256": "cb1d2338f2a42b28cf410485b3ec4668a7621836c0a416aef556694964db9353",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 343,
-    "TR": 253
+    "CP": 345,
+    "TR": 254
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7209,7 +7233,7 @@
       }
     }
   },
-  "head": "54b71c7fe880bae4a2f7ba44c8cf7a7fe3038c62e0c7da59a64ea567a75af772",
+  "head": "1d2901e3f4eeb14de4f445550e0693f6e7b88f272e12df00f3ff7eaa5d4ab7a2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22027,7 +22051,7 @@
     }
   },
   "schema": 1,
-  "seq": 4042,
+  "seq": 4051,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22161,13 +22185,18 @@
           "actor": "claude",
           "text": "实现分支 claude/project-thread-du7ewm（PR #49），规格 docs/engineering/c3-puck-spec.md。做了：@puckeditor/core@0.24.0（MIT，满 14 天；0.24.1+ 依赖 @puckeditor/cli@latest 不采用）；/editor 桌面三栏、视口 360/768/1280、样式网格（_variant）、窄屏手机简易模式、事实字段只读、预览用发布渲染器（iframe sandbox=allow-scripts）、发布前服务端校验（必需区块不能删/换类型/隐藏、事实绑定不可改、深度≤4、总数≤500、拒危险键）。锁定测试 locks-c3-puck-tests.json、locks-c3-puck-hardening-tests.json；security-reviewer 预审意见已修。截图 docs/engineering/screenshots/c3-puck/。前端指南：security、accessibility、responsive-design。未做（转 C3-PUCK-B）：整站样式面板、AI 一句话修改预览与撤销、Puck 自带界面文字本地化、页面入库与事实绑定取自账本。未在真库验证（不入库）。导航入口放页头（锁定的 frz09-nav-locale 限定侧栏 14 项）。",
           "ts": "2026-12-03T11:13:44.337Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "XR-C3-PUCK 交叉评审结论 CHANGES_REQUESTED（见 docs/engineering/reviews/C3-PUCK-cross-review.md）：发现 F1(High) 插槽内必需询盘区块逃逸 requiredBlockIdsOf、F2(Medium) textOrFact 未按实例值切 fact 字段、F3(Medium) inlineAssets 缺 </style 转义、F4(Low) SimpleMode defaultValue 失步。已登记 FIX-C3-PUCK。",
+          "ts": "2026-12-09T15:00:29.368Z"
         }
       ],
       "passed_at": "2026-12-03T11:13:44.201Z",
       "priority": "P1",
       "status": "passed",
       "title": "编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销",
-      "updated_at": "2026-12-03T11:13:44.337Z"
+      "updated_at": "2026-12-09T15:00:29.368Z"
     },
     "C3-PUCK-B": {
       "accept": "见 docs/engineering/c3-puck-spec.md 开头列出的不在第一刀的范围",
@@ -23251,6 +23280,21 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "FIX-C3-PUCK": {
+      "attempts": 0,
+      "created_at": "2026-12-09T15:00:29.261Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-C3-PUCK",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
+      "updated_at": "2026-12-09T15:00:29.261Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -28510,20 +28554,27 @@
     },
     "XR-C3-PUCK": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000345",
+      "completed_at": "2026-12-09T15:02:19.337Z",
       "created_at": "2026-12-03T11:13:44.462Z",
       "deps": [
         "C3-PUCK"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000254"
+      ],
       "fps": [],
       "id": "XR-C3-PUCK",
+      "in_progress_since": "2026-12-09T14:57:46.044Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-c3-puck",
       "notes": [],
+      "passed_at": "2026-12-09T15:01:34.355Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49）",
-      "updated_at": "2026-12-03T11:13:44.462Z"
+      "updated_at": "2026-12-09T15:02:19.337Z"
     },
     "XR-C3-PUCK-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-B-cross-review.md 并经 verify-review",
@@ -33868,6 +33919,23 @@
       "started_at": "2026-12-09T14:33:42.873Z",
       "suite": "FIX-ENG-16 独立锁定部署安全验收测试（10/10）、check-workflows 与 gate:secrets",
       "task": "FIX-ENG-16",
+      "worktree": "."
+    },
+    "TR-000254": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "a9a3a961a7f887542ea8786708b1a88061a293a2",
+      "id": "TR-000254",
+      "log": "evidence/TR-000254.log",
+      "recorded_at": "2026-12-09T15:00:59.839Z",
+      "result": "pass",
+      "started_at": "2026-12-09T15:00:59.805Z",
+      "suite": "cross-review",
+      "summary": "XR-C3-PUCK 独立评审完成，结论 CHANGES_REQUESTED，已登记 FIX-C3-PUCK",
+      "task": "XR-C3-PUCK",
       "worktree": "."
     }
   }
