@@ -255,7 +255,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
                             u.kind === 'MODEL' ? [u.provider, u.model].filter(Boolean).join(' / ') : t(`feeType.${u.feeType ?? 'X_POST'}`),
                             u.kind === 'MODEL' && u.unit === 'TOKEN'
                               ? t('usage.tokens', { input: num.format(u.inputTokens), output: num.format(u.outputTokens), cached: num.format(u.cachedTokens) })
-                              : t(`unit.${u.unit ?? 'COUNT'}`, { n: num.format(u.quantity) }),
+                              : t(`unit.${u.unit ?? 'COUNT'}_LABEL`, { n: num.format(u.quantity) }),
                             u.user?.name,
                           ]
                             .filter(Boolean)

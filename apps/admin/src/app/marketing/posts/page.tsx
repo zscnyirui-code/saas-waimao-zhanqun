@@ -179,7 +179,7 @@ export default async function PostsPage({ searchParams }: { searchParams: Promis
                     <ul className="grid gap-1.5" aria-label={t('gates')}>
                       {p.gates.slice(0, 4).map((g) => (
                         <li key={g.gate} className="flex items-center gap-2 text-xs">
-                          <Badge tone={g.passed ? 'ok' : 'warn'}>{g.passed ? t('gatePass') : t('gateFix')}</Badge>
+                          <Badge tone={g.passed ? 'ok' : 'warn'}>{g.passed ? t('gatePassed') : t('gateFix')}</Badge>
                           {gateLabel(g.gate)}
                         </li>
                       ))}

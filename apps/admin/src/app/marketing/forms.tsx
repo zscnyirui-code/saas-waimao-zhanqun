@@ -346,7 +346,7 @@ export function PostDrawer({ post, closeHref, postHrefBase }: { post: DrawerPost
             <ul className="grid gap-1.5">
               {post.gates.map((g) => (
                 <li key={g.gate} className="flex flex-wrap items-center gap-2 text-xs">
-                  <Badge tone={g.passed ? 'ok' : 'warn'}>{g.passed ? t('gatePass') : t('gateFix')}</Badge>
+                  <Badge tone={g.passed ? 'ok' : 'warn'}>{g.passed ? t('gatePassed') : t('gateFix')}</Badge>
                   <span>{g.label}</span>
                   {g.reason ? <code className="text-ink-subtle">{g.reason}</code> : null}
                 </li>

@@ -126,7 +126,7 @@ export default async function InvoicesPage() {
                           <span className="font-medium">{modelName(x)}</span>
                           <span className="text-xs text-ink-subtle">
                             {x.dataRegion ? `${x.dataRegion} · ` : ''}
-                            {t(`prices.unit.${x.unit}`)}
+                            {t(`prices.unit.${x.unit}_LABEL`)}
                           </span>
                           {x.unit === 'TOKEN' ? (
                             <span className="tabular-nums">
@@ -172,7 +172,7 @@ export default async function InvoicesPage() {
                                 <code className="text-xs text-ink-subtle">{x.code}</code>
                                 {x.dataRegion ? <span className="ml-1 text-xs text-ink-subtle">· {x.dataRegion}</span> : null}
                               </th>
-                              <td className="py-2 pr-3 text-ink-muted">{t(`prices.unit.${x.unit}`)}</td>
+                              <td className="py-2 pr-3 text-ink-muted">{t(`prices.unit.${x.unit}_LABEL`)}</td>
                               <td className="py-2 pr-3 text-right tabular-nums text-ink-muted">
                                 {x.unit === 'TOKEN' ? (
                                   <span className="grid">

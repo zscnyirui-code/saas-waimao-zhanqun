@@ -84,7 +84,7 @@
     },
     {
       "path": "packages/migration-auditor/tests/migration-auditor.test.ts",
-      "sha256": "097182bdec8570cd726b65a7acff5f9ba32711e0499d2e85f0171a59008936e1"
+      "sha256": "01f54600d6508603c4603c79b2f7f51165e9c873c1538f701979839c760eaed5"
     }
   ]
 }

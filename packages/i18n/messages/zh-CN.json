@@ -708,7 +708,7 @@
       "valid_until": "有效期晚于现在",
       "payout_account": "收款账户已锁定"
     },
-    "pass": "通过",
+    "checkPassed": "通过",
     "fail": "未通过",
     "send": "批准并发送",
     "sendTitle": "批准并发送这份报价？",
@@ -1256,7 +1256,7 @@
     "factList": "引用的事实：{list}",
     "failure": "失败原因",
     "gateFix": "需修改",
-    "gatePass": "通过",
+    "gatePassed": "通过",
     "gates": "检查闸门",
     "grant": "授权",
     "hashtags": "话题标签",
@@ -1681,10 +1681,10 @@
       "WHATSAPP_MESSAGE": "WhatsApp 消息"
     },
     "unit": {
-      "TOKEN": "{n} token",
-      "IMAGE": "{n} 张",
-      "VIDEO_SECOND": "{n} 秒",
-      "COUNT": "{n} 次"
+      "TOKEN_LABEL": "{n} token",
+      "IMAGE_LABEL": "{n} 张",
+      "VIDEO_SECOND_LABEL": "{n} 秒",
+      "COUNT_LABEL": "{n} 次"
     },
     "budget": {
       "title": "预算",
@@ -1726,10 +1726,10 @@
         "price": "商户价"
       },
       "unit": {
-        "TOKEN": "每百万 token",
-        "IMAGE": "每张",
-        "VIDEO_SECOND": "每秒",
-        "COUNT": "每次"
+        "TOKEN_LABEL": "每百万 token",
+        "IMAGE_LABEL": "每张",
+        "VIDEO_SECOND_LABEL": "每秒",
+        "COUNT_LABEL": "每次"
       },
       "in": "输入 {v}",
       "out": "输出 {v}",

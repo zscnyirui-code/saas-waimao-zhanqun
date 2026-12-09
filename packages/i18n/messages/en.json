@@ -708,7 +708,7 @@
       "valid_until": "Validity is in the future",
       "payout_account": "Payout account is locked"
     },
-    "pass": "Pass",
+    "checkPassed": "Pass",
     "fail": "Fail",
     "send": "Approve and send",
     "sendTitle": "Approve and send this quote?",
@@ -1256,7 +1256,7 @@
     "factList": "Facts cited: {list}",
     "failure": "Failure",
     "gateFix": "Needs fix",
-    "gatePass": "Passed",
+    "gatePassed": "Passed",
     "gates": "Gates",
     "grant": "Grant",
     "hashtags": "Hashtags",
@@ -1681,10 +1681,10 @@
       "WHATSAPP_MESSAGE": "WhatsApp message"
     },
     "unit": {
-      "TOKEN": "{n} tokens",
-      "IMAGE": "{n} images",
-      "VIDEO_SECOND": "{n} s",
-      "COUNT": "{n} calls"
+      "TOKEN_LABEL": "{n} tokens",
+      "IMAGE_LABEL": "{n} images",
+      "VIDEO_SECOND_LABEL": "{n} s",
+      "COUNT_LABEL": "{n} calls"
     },
     "budget": {
       "title": "Budgets",
@@ -1726,10 +1726,10 @@
         "price": "Your price"
       },
       "unit": {
-        "TOKEN": "Per 1M tokens",
-        "IMAGE": "Per image",
-        "VIDEO_SECOND": "Per second",
-        "COUNT": "Per call"
+        "TOKEN_LABEL": "Per 1M tokens",
+        "IMAGE_LABEL": "Per image",
+        "VIDEO_SECOND_LABEL": "Per second",
+        "COUNT_LABEL": "Per call"
       },
       "in": "In {v}",
       "out": "Out {v}",

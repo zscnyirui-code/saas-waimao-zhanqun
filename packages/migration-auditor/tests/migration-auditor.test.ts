@@ -9,6 +9,16 @@ import { createMigrationAuditor, type Frz04PrerequisiteCheck, type MigrationDire
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url))
 const REAL_MIGRATIONS_DIR = resolve(CURRENT_DIR, '../../db/migrations')
 
+// 冻结清单的 SHA-256：按文件名排序，将每行「文件字节 SHA-256 + 两个空格 + 文件名 + LF」串接后再取 SHA-256。
+// 来源：499b7af0b85bf1089f334be182edae0fe6e6eb72，packages/db/migrations/ 内的全部 72 份。
+// 可在该提交复核：export LC_ALL=C; sha256sum *.sql | sha256sum。运行测试不依赖 Git 或网络。
+const FRZ04_HISTORY_SHA256 = '7a08a9579f44cdda0e3be2bc097e40636d37a34cc48d43cef768cf4ddb679fce'
+
+function historyDigest(files: MigrationDirectoryAuditReport['files']): string {
+  const manifest = files.map(({ fileName, sha256 }) => `${sha256}  ${fileName}\n`).join('')
+  return createHash('sha256').update(manifest).digest('hex')
+}
+
 const tempDirs: string[] = []
 
 function createTempMigrationsDir(files: Record<string, string>): string {
@@ -45,27 +55,32 @@ afterEach(() => {
 })
 
 describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
-  // 裁定（FRZ-04 负责人）：按整合清单 7 份整合迁移（0945、0946、0950、0955、0960、0965、0970），总数 72、业务 65
-  it('1. 真实迁移目录应包含 72 份脚本（7 份基线 + 65 份业务）且分段归类准确', () => {
+  it('1. FRZ-04 的 72 份历史迁移不可改；之后只许按新编号追加', () => {
     const auditor = createMigrationAuditor()
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
+    const names = readdirSync(REAL_MIGRATIONS_DIR)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
 
     expect(report.migrationsDir).toBe(REAL_MIGRATIONS_DIR)
-    expect(report.totalFiles).toBe(72)
-    expect(report.baselineFilesCount).toBe(7)
-    expect(report.businessFilesCount).toBe(65)
-    expect(report.files).toHaveLength(72)
+    expect(report.files.map((file) => file.fileName)).toEqual(names)
+    expect(report.totalFiles).toBe(names.length)
 
-    const baselineFiles = report.files.filter((file) => file.segment === 'BASELINE')
-    const businessFiles = report.files.filter((file) => file.segment === 'BUSINESS')
-    expect(baselineFiles).toHaveLength(7)
-    expect(businessFiles).toHaveLength(65)
-    for (const file of baselineFiles) {
-      expect(file.numericPrefix).toBeLessThan(100)
+    let previous = -1
+    for (const file of report.files) {
+      expect(file.fileName).toMatch(/^\d{4}_[a-z0-9_]+\.sql$/)
+      expect(file.numericPrefix).toBe(Number(file.fileName.slice(0, 4)))
+      expect(file.numericPrefix, file.fileName).toBeGreaterThan(previous)
+      expect(file.segment).toBe(file.numericPrefix < 100 ? 'BASELINE' : 'BUSINESS')
+      previous = file.numericPrefix
     }
-    for (const file of businessFiles) {
-      expect(file.numericPrefix).toBeGreaterThanOrEqual(100)
-    }
+    const frozen = report.files.filter((file) => file.numericPrefix <= 970)
+    expect(frozen).toHaveLength(72)
+    expect(frozen.filter((file) => file.segment === 'BASELINE')).toHaveLength(7)
+    expect(frozen.filter((file) => file.segment === 'BUSINESS')).toHaveLength(65)
+    expect(historyDigest(frozen), 'FRZ-04 0001..0970 的文件名、次序或内容变了').toBe(FRZ04_HISTORY_SHA256)
+    expect(report.baselineFilesCount).toBe(7)
+    expect(report.businessFilesCount).toBe(names.length - 7)
   })
 
   it('2. 审计前后 packages/db/migrations 所有文件 SHA-256 应 100% 保持不变（零字节改动）', () => {
@@ -74,10 +89,9 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
     const afterHashes = hashDirectorySqlFiles(REAL_MIGRATIONS_DIR)
 
-    expect(afterHashes.size).toBe(72)
-    for (const [fileName, beforeDigest] of beforeHashes.entries()) {
-      expect(afterHashes.get(fileName)).toBe(beforeDigest)
-    }
+    // 独立比较审计前后的整个目录，不只比较交集：添加、删除、改名、改字节都应失败。
+    expect(afterHashes).toEqual(beforeHashes)
+    expect(report.files.map((file) => file.fileName)).toEqual([...beforeHashes.keys()].filter((name) => name.endsWith('.sql')))
 
     for (const summary of report.files) {
       expect(summary.sha256).toMatch(/^[0-9a-f]{64}$/)
@@ -170,8 +184,10 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     expect(markdown).toContain('#')
     expect(markdown).toContain('|')
     expect(markdown).toMatch(/\|[\s:-]+\|/)
-    expect(markdown).toContain('72')
-    expect(markdown).toContain('65')
+    const rows = markdown.split('\n')
+    expect(rows).toContain(`| 迁移脚本总数 | ${report.totalFiles} | 已扫描 |`)
+    expect(rows).toContain(`| 基线段脚本数（< 0100） | ${report.baselineFilesCount} | 基线段 |`)
+    expect(rows).toContain(`| 业务段脚本数（>= 0100） | ${report.businessFilesCount} | 业务段 |`)
     expect(markdown).toContain('R-131')
     expect(markdown).toMatch(/结论|核验|审计/)
   })

@@ -287,7 +287,7 @@ export default async function QuoteDetailPage({ params }: { params: Promise<{ id
                       ) : (
                         <CircleX aria-hidden="true" size={16} className="shrink-0 text-danger" />
                       )}
-                      <span className="sr-only">{c.ok ? t('pass') : t('fail')}：</span>
+                      <span className="sr-only">{c.ok ? t('checkPassed') : t('fail')}：</span>
                       <span className={c.ok ? 'text-ink' : 'text-danger'}>{t(`check.${c.key}`)}</span>
                     </li>
                   ))}
