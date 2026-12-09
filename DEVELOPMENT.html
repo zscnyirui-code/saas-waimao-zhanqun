@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-EDITOR-PREVIEW-KEY 交叉评审（结论 APPROVED，FU-EDITOR-PREVIEW-KEY 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-EDITOR-PREVIEW-KEY</code>（PR #57，编辑器预览令牌按档位取键与 <code>local-server</code> 派生子密钥）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>locks-fu-editor-preview-key-tests.json</code> 指纹一致，<code>@platform/editor-engine</code> 54/54（含 <code>fu-editor-preview-key.test.ts</code> 33/33）全绿；确认 <code>resolvePreviewSigningKey</code> 在非 <code>local</code> 档位严格拒绝公开默认键、短密钥与 <code>local-*-seed</code>，<code>local-server</code> 派生 <code>editor-preview</code> 子密钥前先校验主密钥，0 缺陷。出具报告 <code>docs/engineering/reviews/FU-EDITOR-PREVIEW-KEY-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-EDITOR-PREVIEW-KEY</code> 与 <code>FU-EDITOR-PREVIEW-KEY</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000259</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 通过、<code>@platform/editor-engine</code> 54/54 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-FRZ-06-SEEDS 交叉评审（结论 APPROVED，FU-FRZ-06-SEEDS 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-FRZ-06-SEEDS</code>（PR #56，四个子包签名键统一按档位取与主密钥按用途派生）做独立源码与测试核验。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-fu-frz-06-seeds-tests.json</code> 5/5 指纹一致，6 个关联包（<code>adapters</code>、<code>trade-payments</code>、<code>site-engine</code>、<code>webhooks-and-channels</code>、<code>storage-and-media</code>、<code>orchestration</code>）全量测试全绿；确认 <code>resolvePackageSigningKey</code>、<code>deriveSigningKey</code> 及组装处主密钥前置校验均无漏洞，全仓无遗漏未受档位保护的公开种子退路。出具报告 <code>docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-FRZ-06-SEEDS</code> 与 <code>FU-FRZ-06-SEEDS</code> 至 <code>completed</code>。</p>

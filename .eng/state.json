@@ -4450,13 +4450,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000352": {
+      "commit_requested": false,
+      "id": "CP-000352",
+      "note": "XR-FU-EDITOR-PREVIEW-KEY 交叉评审通过（APPROVED），推进 FU-EDITOR-PREVIEW-KEY completed",
+      "saved_at": "2026-12-09T17:20:19.281Z",
+      "seq": 4086,
+      "sha256": "191ddbeeb3d1d00191a28eb6d7c3de5dd119e8429b08d367ee373ea6cdf926b7",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 351,
-    "TR": 258
+    "CP": 352,
+    "TR": 259
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7305,7 +7317,7 @@
       }
     }
   },
-  "head": "aebc7611ed7ff49d857453f3ac9cce469fbe711205e73bf5456c6d2ee701b1fb",
+  "head": "786b3be56fb2ff8b6574f0b53d379c0043adce4a8d807f06d486b5a83d0295b1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22123,7 +22135,7 @@
     }
   },
   "schema": 1,
-  "seq": 4081,
+  "seq": 4088,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -24901,6 +24913,8 @@
     "FU-EDITOR-PREVIEW-KEY": {
       "accept": "staging/production 下无密钥失败关闭，用公开默认键伪造的预览令牌被拒；local 行为不变",
       "attempts": 1,
+      "checkpoint": "CP-000352",
+      "completed_at": "2026-12-09T17:20:19.506Z",
       "created_at": "2026-12-08T22:06:12.233Z",
       "deps": [
         "FU-FRZ-06-SEEDS"
@@ -24922,9 +24936,9 @@
       ],
       "passed_at": "2026-12-08T22:06:14.436Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-08T22:06:14.527Z"
+      "updated_at": "2026-12-09T17:20:19.506Z"
     },
     "FU-ENG-17-DOCS": {
       "accept": "文档与 isProtectedPath、cli policy 实际行为一致；autoProblems 有废弃注释或不变量测试",
@@ -29727,20 +29741,27 @@
     },
     "XR-FU-EDITOR-PREVIEW-KEY": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-EDITOR-PREVIEW-KEY-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000352",
+      "completed_at": "2026-12-09T17:20:19.414Z",
       "created_at": "2026-12-08T22:06:14.615Z",
       "deps": [
         "FU-EDITOR-PREVIEW-KEY"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000259"
+      ],
       "fps": [],
       "id": "XR-FU-EDITOR-PREVIEW-KEY",
+      "in_progress_since": "2026-12-09T17:19:47.558Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fu-editor-preview-key",
       "notes": [],
+      "passed_at": "2026-12-09T17:20:19.116Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FU-EDITOR-PREVIEW-KEY（实现分支 claude/project-thread-du7ewm-f，PR #57）",
-      "updated_at": "2026-12-08T22:06:14.615Z"
+      "updated_at": "2026-12-09T17:20:19.414Z"
     },
     "XR-FU-ENG-17-DOCS": {
       "accept": "按 cross-review 模板评审并经 verify-review",
@@ -34112,6 +34133,23 @@
       "suite": "cross-review",
       "summary": "XR-FU-FRZ-06-SEEDS 独立评审通过（APPROVED，0 缺陷），FU-FRZ-06-SEEDS 推进 completed",
       "task": "XR-FU-FRZ-06-SEEDS",
+      "worktree": "."
+    },
+    "TR-000259": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "da3ed8a7db8a35d279df7c23af3f356a77d1e516",
+      "id": "TR-000259",
+      "log": "evidence/TR-000259.log",
+      "recorded_at": "2026-12-09T17:20:18.900Z",
+      "result": "pass",
+      "started_at": "2026-12-09T17:20:18.861Z",
+      "suite": "cross-review",
+      "summary": "XR-FU-EDITOR-PREVIEW-KEY 独立评审通过（APPROVED，0 缺陷），FU-EDITOR-PREVIEW-KEY 推进 completed",
+      "task": "XR-FU-EDITOR-PREVIEW-KEY",
       "worktree": "."
     }
   }

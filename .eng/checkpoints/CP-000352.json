@@ -1,0 +1,369 @@
+{
+  "actor": "gemini",
+  "architecture_version": "A1",
+  "baseline_version": "V4.4",
+  "blockers_open": [
+    "B-002",
+    "B-003",
+    "B-005",
+    "B-006",
+    "B-007",
+    "B-008",
+    "B-009",
+    "B-010",
+    "B-011",
+    "B-012",
+    "B-013",
+    "B-014",
+    "B-016",
+    "B-017"
+  ],
+  "db": {
+    "migrated_at": "2026-12-02T07:19:54.738Z",
+    "migration_version": "0970_events_and_audit.sql",
+    "updated_at": "2026-12-02T07:19:54.803Z"
+  },
+  "done_since_last": [
+    "XR-FU-EDITOR-PREVIEW-KEY"
+  ],
+  "env": {
+    "arch": "arm64",
+    "cpus": 8,
+    "local_tools": {
+      "micromamba": "2.10.0",
+      "postgres": "18.7"
+    },
+    "mem_gb": 16,
+    "platform": "darwin",
+    "taken_at": "2026-11-25T18:37:14.093Z",
+    "tools": {
+      "git": "2.54.0",
+      "node": "22.23.2",
+      "npm": "10.9.8",
+      "pnpm": "11.21.0",
+      "python3": "3.9.6",
+      "sqlite3": "3.54.0"
+    }
+  },
+  "git": {
+    "available": true,
+    "base_head": "da3ed8a7db8a35d279df7c23af3f356a77d1e516",
+    "branch": "agent/gemini-xr-fu-editor-preview-key-1209",
+    "changed_files": [
+      {
+        "path": ".eng/events.jsonl",
+        "status": "M"
+      },
+      {
+        "path": ".eng/state.json",
+        "status": "M"
+      },
+      {
+        "path": "DEVELOPMENT.html",
+        "status": "M"
+      },
+      {
+        "path": ".eng/evidence/TR-000259.log",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FU-EDITOR-PREVIEW-KEY-cross-review.md",
+        "status": "??"
+      }
+    ],
+    "commit_requested": false,
+    "dirty": true,
+    "excluded_secrets": [],
+    "in_progress_op": null,
+    "tag": null,
+    "wip_ref": null,
+    "wip_requested": false,
+    "worktree": "/Users/shao/外贸站群",
+    "worktrees": [
+      {
+        "branch": "agent/gemini-xr-fu-editor-preview-key-1209",
+        "head": "da3ed8a7db8a35d279df7c23af3f356a77d1e516",
+        "path": "/Users/shao/外贸站群"
+      },
+      {
+        "branch": null,
+        "head": "b6e08642af6b471068805b228b542bd378175b07",
+        "path": "/Users/shao/.codex/worktrees/pr-two-review/外贸站群"
+      },
+      {
+        "branch": "claude/multi-model-pipeline-setup-89cc47",
+        "head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+        "path": "/Users/shao/外贸站群/.claude/worktrees/multi-model-pipeline-setup-89cc47"
+      }
+    ],
+    "write_error": null
+  },
+  "id": "CP-000352",
+  "note": "XR-FU-EDITOR-PREVIEW-KEY 交叉评审通过（APPROVED），推进 FU-EDITOR-PREVIEW-KEY completed",
+  "pending_ops": [],
+  "phase": "foundation",
+  "resume": {
+    "instructions": "node tools/eng/cli.mjs recover",
+    "preconditions": [
+      "工作区有未提交改动：先确认归属，不要丢弃",
+      "开发服务栈没有心跳：需要时按 environment-recovery 技能启动"
+    ],
+    "recommended_next": [
+      "XR-ENG-05",
+      "XR-FIX-ENG-16",
+      "XR-FIX-ENG-19",
+      "C1-BLK2",
+      "DSN-AUTO",
+      "FIX-C3-PUCK",
+      "FIX-M-J3-C",
+      "XR-FIX-FRZ-07",
+      "XR-FIX-IMG-CVE",
+      "XR-FIX-M-I6-C-R2"
+    ]
+  },
+  "saved_at": "2026-12-09T17:20:19.281Z",
+  "schema": 1,
+  "services": {
+    "status": "unknown"
+  },
+  "session": "nosession",
+  "sha256": "191ddbeeb3d1d00191a28eb6d7c3de5dd119e8429b08d367ee373ea6cdf926b7",
+  "task": null,
+  "tasks": {
+    "blocked": [
+      {
+        "claimed_by": null,
+        "id": "ENG-14",
+        "title": "调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-16",
+        "title": "测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-18",
+        "title": "跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期"
+      },
+      {
+        "claimed_by": null,
+        "id": "ENG-19",
+        "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-FRZ-06",
+        "title": "修复 FRZ-06 交叉评审发现：档位默认 fail-open、staging 沙盒与默认键、跨租户写路由、退款与回调状态机、停用不生效、OTP 不限次（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6",
+        "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6-C",
+        "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-J3",
+        "title": "修复 M-J3 交叉评审发现：视觉回归加入库基线、模型评估与注入层去恒真、模块覆盖按验收条目对账、如实标注内存实现（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-J5",
+        "title": "修复 M-J5 交叉评审发现：开户、停用、删除按租户和动作核对已有步骤（跨租户串用删除凭证）、删除逐系统复核、外部副作用改工作流、补导出与保留期清理、14 天闸门用真实发布时间（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-J5-D",
+        "title": "补 M-J5 余项：J5-09 保留期到期清理逐系统执行留记录；J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录"
+      },
+      {
+        "claimed_by": null,
+        "id": "FRZ-06",
+        "title": "外部系统的适配器接口，各带 builtin 与 sandbox 实现的骨架"
+      },
+      {
+        "claimed_by": null,
+        "id": "FU-M-J4-BOOT",
+        "title": "启动守卫 assertBootEnvironmentFromConfig 接入商户后台等生产启动路径"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-I6",
+        "title": "模块 I6 可观测性、备份与安全工程（R1，11 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J1",
+        "title": "模块 J1 仓库与工程规范（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J3",
+        "title": "模块 J3 测试与质量门禁（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J4",
+        "title": "模块 J4 环境与发布（R1，0 个功能点）"
+      },
+      {
+        "claimed_by": null,
+        "id": "M-J5",
+        "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）"
+      }
+    ],
+    "counts": {
+      "blocked": 17,
+      "completed": 112,
+      "in_progress": 2,
+      "passed": 25,
+      "pending": 65,
+      "ready": 28
+    },
+    "in_progress": [
+      {
+        "claimed_by": "claude-0zpn2c-v",
+        "id": "FIX-M-J5-E",
+        "title": "J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间）"
+      },
+      {
+        "claimed_by": "claude",
+        "id": "FRZ-07",
+        "title": "九个自托管开源系统的部署定义与最小验证（infra/）"
+      }
+    ],
+    "interrupted": [],
+    "next": [
+      "XR-ENG-05",
+      "XR-FIX-ENG-16",
+      "XR-FIX-ENG-19",
+      "C1-BLK2",
+      "DSN-AUTO",
+      "FIX-C3-PUCK",
+      "FIX-M-J3-C",
+      "XR-FIX-FRZ-07",
+      "XR-FIX-IMG-CVE",
+      "XR-FIX-M-I6-C-R2"
+    ]
+  },
+  "tests": {
+    "failing": [
+      {
+        "id": "TR-000241",
+        "result": "fail",
+        "suite": "adm-ui",
+        "task": "ADM-UI"
+      },
+      {
+        "id": "TR-000238",
+        "result": "fail",
+        "suite": "fu-eng-17-docs",
+        "task": "FU-ENG-17-DOCS"
+      },
+      {
+        "id": "TR-000214",
+        "result": "fail",
+        "suite": "fix-m-i6-e",
+        "task": "FIX-M-I6-E"
+      },
+      {
+        "id": "TR-000213",
+        "result": "fail",
+        "suite": "fix-m-j5-f",
+        "task": "FIX-M-J5-F"
+      },
+      {
+        "id": "TR-000127",
+        "result": "fail",
+        "suite": "accept(跳过受 FRZ-04 半成品影响的 test:db、test:migration-auditor、test:core)",
+        "task": "ENG-12"
+      },
+      {
+        "id": "TR-000117",
+        "result": "fail",
+        "suite": "drill-backup",
+        "task": "ENG-06"
+      },
+      {
+        "id": "TR-000073",
+        "result": "fail",
+        "suite": "orchestration",
+        "task": "PKG-13"
+      },
+      {
+        "id": "TR-000052",
+        "result": "error",
+        "suite": "j2:collab-spec",
+        "task": "M-J2"
+      }
+    ],
+    "last": [
+      {
+        "id": "TR-000259",
+        "result": "pass",
+        "suite": "cross-review",
+        "task": "XR-FU-EDITOR-PREVIEW-KEY"
+      },
+      {
+        "id": "TR-000258",
+        "result": "pass",
+        "suite": "cross-review",
+        "task": "XR-FU-FRZ-06-SEEDS"
+      },
+      {
+        "id": "TR-000257",
+        "result": "pass",
+        "suite": "cross-review",
+        "task": "XR-FIX-FRZ-06-B"
+      },
+      {
+        "id": "TR-000256",
+        "result": "pass",
+        "suite": "cross-review",
+        "task": "XR-C3-PUCK-C"
+      },
+      {
+        "id": "TR-000255",
+        "result": "pass",
+        "suite": "cross-review",
+        "task": "XR-C3-PUCK-B"
+      },
+      {
+        "id": "TR-000254",
+        "result": "pass",
+        "suite": "cross-review",
+        "task": "XR-C3-PUCK"
+      },
+      {
+        "id": "TR-000253",
+        "result": "pass",
+        "suite": "FIX-ENG-16 独立锁定部署安全验收测试（10/10）、check-workflows 与 gate:secrets",
+        "task": "FIX-ENG-16"
+      },
+      {
+        "id": "TR-000252",
+        "result": "pass",
+        "suite": "FIX-ENG-19 独立锁定测试（14/14）、ENG-19 既有锁定测试（87/87）、test:gates（119/119）与全仓 verify:locked-tests（243/257）",
+        "task": "FIX-ENG-19"
+      },
+      {
+        "id": "TR-000251",
+        "result": "pass",
+        "suite": "XR-FIX-M-J3-B 独立交叉评审（APPROVED）与对抗实测",
+        "task": "XR-FIX-M-J3-B"
+      },
+      {
+        "id": "TR-000250",
+        "result": "pass",
+        "suite": "FIX-M-I6-C-R2 独立锁定回归测试（27 条）与全仓 pnpm accept 82/82",
+        "task": "FIX-M-I6-C-R2"
+      }
+    ]
+  },
+  "trigger": "manual"
+}
