@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 25 |
+| 就绪 | 24 |
 | 进行中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 21 |
-| 已完成 | 120 |
+| 已通过 | 20 |
+| 已完成 | 122 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000364 | 2026-12-09T19:44:16.881Z | manual |  | XR-FIX-M-J4-BOOT-B 交叉评审通过（APPROVED），推进 FIX-M-J4-BOOT-B completed |
 | CP-000363 | 2026-12-09T18:54:54.501Z | manual |  | XR-FIX-M-J5-G 交叉评审通过（APPROVED），推进 FIX-M-J5-G completed |
 | CP-000362 | 2026-12-09T18:40:55.063Z | manual |  | XR-FU-HMAC-CTRL-CHARS 交叉评审通过（APPROVED），推进 FU-HMAC-CTRL-CHARS completed |
 | CP-000360 | 2026-12-09T18:24:54.293Z | manual |  | FIX-C3-PUCK 通过（F1-F4 修复 + 锁定测试 13/13），登记 XR-FIX-C3-PUCK |
@@ -29,12 +30,12 @@
 | CP-000356 | 2026-12-09T18:21:56.638Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000355 | 2026-12-09T18:19:48.370Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000354 | 2026-12-09T17:46:38.168Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000353 | 2026-12-09T17:33:48.487Z | manual |  | XR-FU-SITESPEC-PATCH-SIZE 交叉评审通过（APPROVED），推进 FU-SITESPEC-PATCH-SIZE completed |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000264 | 2026-12-09T19:44:16.518Z | XR-FIX-M-J4-BOOT-B | cross-review | pass |  |
 | TR-000263 | 2026-12-09T18:54:54.109Z | XR-FIX-M-J5-G | cross-review | pass |  |
 | TR-000262 | 2026-12-09T18:40:54.677Z | XR-FU-HMAC-CTRL-CHARS | cross-review | pass |  |
 | TR-000261 | 2026-12-09T18:24:53.822Z | FIX-C3-PUCK | unit+typecheck+lint | pass |  |
@@ -44,5 +45,4 @@
 | TR-000257 | 2026-12-09T15:56:03.780Z | XR-FIX-FRZ-06-B | cross-review | pass |  |
 | TR-000256 | 2026-12-09T15:27:17.152Z | XR-C3-PUCK-C | cross-review | pass |  |
 | TR-000255 | 2026-12-09T15:15:04.162Z | XR-C3-PUCK-B | cross-review | pass |  |
-| TR-000254 | 2026-12-09T15:00:59.839Z | XR-C3-PUCK | cross-review | pass |  |
 <!-- eng:auto:end -->

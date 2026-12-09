@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-M-J4-BOOT-B 交叉评审（结论 APPROVED，FIX-M-J4-BOOT-B 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-M-J4-BOOT-B</code>（PR #66，<code>admin</code>/<code>www</code>/<code>ops</code> 统一启动守卫、生产构建显式 <code>APP_PROFILE</code>、失败退出与环境矩阵篡改拦截）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>locks-fix-m-j4-boot-b-tests.json</code> 4/4 指纹一致，<code>@platform/migration-auditor</code> 154/154、<code>@platform/www</code> 64/64、<code>@platform/ops</code> 64/64、<code>@platform/admin</code> 498/498 全部通过；确认中-1 与低-1..3 及预审 H1/L1 均已完整落实，0 缺陷。出具报告 <code>docs/engineering/reviews/FIX-M-J4-BOOT-B-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-M-J4-BOOT-B</code> 与 <code>FIX-M-J4-BOOT-B</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000264</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 4/4 通过、4 个关联包/应用全量测试全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-M-J5-G 交叉评审（结论 APPROVED，FIX-M-J5-G 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-M-J5-G</code>（PR #62，停用作废判据、<code>clock_timestamp()</code> 顺序判定、补停失败审计与删除复核补删）做独立源码与测试核验。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-fix-m-j5-g-tests.json</code> 与 <code>locks-fix-m-j5-g-round2-tests.json</code> 指纹 100% 一致，<code>@platform/oss-governance</code> 全量 19/19 文件 165/165（PGlite）全绿；确认 A/B/C/F 与预审修正（仅成功 RESUME 作废停用、判废查询带 <code>tenant_id</code>）均无漏洞，0 缺陷。出具报告 <code>docs/engineering/reviews/FIX-M-J5-G-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-M-J5-G</code> 与 <code>FIX-M-J5-G</code> 至 <code>completed</code>。</p>
