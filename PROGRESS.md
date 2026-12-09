@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 30 |
+| 就绪 | 29 |
 | 进行中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 25 |
-| 已完成 | 110 |
+| 已通过 | 24 |
+| 已完成 | 112 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,8 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000351 | 2026-12-09T17:06:13.350Z | manual |  | XR-FU-FRZ-06-SEEDS 交叉评审通过（APPROVED），推进 FU-FRZ-06-SEEDS completed |
+| CP-000350 | 2026-12-09T16:09:50.683Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000349 | 2026-12-09T15:56:04.179Z | manual |  | XR-FIX-FRZ-06-B 交叉评审通过（APPROVED），推进 FIX-FRZ-06-B completed |
 | CP-000348 | 2026-12-09T15:45:57.046Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000347 | 2026-12-09T15:27:17.550Z | manual |  | XR-C3-PUCK-C 交叉评审通过（APPROVED），推进 C3-PUCK-C completed |
@@ -28,13 +30,12 @@
 | CP-000344 | 2026-12-09T14:57:04.413Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000343 | 2026-12-09T14:34:29.092Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000342 | 2026-12-09T14:34:02.709Z | manual |  | FIX-ENG-16 完成：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭、mktemp 与提交核对全量通过（TR-000253），登记 XR-FIX-ENG-16 |
-| CP-000341 | 2026-12-09T14:32:33.508Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000340 | 2026-12-09T14:30:32.186Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000258 | 2026-12-09T17:06:12.990Z | XR-FU-FRZ-06-SEEDS | cross-review | pass |  |
 | TR-000257 | 2026-12-09T15:56:03.780Z | XR-FIX-FRZ-06-B | cross-review | pass |  |
 | TR-000256 | 2026-12-09T15:27:17.152Z | XR-C3-PUCK-C | cross-review | pass |  |
 | TR-000255 | 2026-12-09T15:15:04.162Z | XR-C3-PUCK-B | cross-review | pass |  |
@@ -44,5 +45,4 @@
 | TR-000251 | 2026-12-09T13:24:37.747Z | XR-FIX-M-J3-B | XR-FIX-M-J3-B 独立交叉评审（APPROVED）与对抗实测 | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J3-B-cross-review.md && pnpm --filter @platform/guards test && pnpm --filter @platform/crm-inquiries test && pnpm --filter @platform/launch-readiness test |
 | TR-000250 | 2026-12-09T12:32:11.863Z | FIX-M-I6-C-R2 | FIX-M-I6-C-R2 独立锁定回归测试（27 条）与全仓 pnpm accept 82/82 | pass | pnpm --filter @platform/core test && pnpm --filter @platform/growth-ops test && pnpm --filter @platform/storage-and-media test && pnpm accept |
 | TR-000249 | 2026-12-09T11:48:01.766Z | FIX-FRZ-07 | FIX-FRZ-07 独立锁定测试与云主机 9/9 实测防伪造闭环 | pass | pnpm --filter @platform/oss-governance exec vitest run && node tools/accept/drill-selfhosted.mjs --verify-report && pnpm accept |
-| TR-000248 | 2026-12-09T11:48:01.614Z | FIX-IMG-CVE | FIX-IMG-CVE 云主机 9/9 新版 @sha256 加固容器演练与全仓 pnpm accept | pass | infra/selfhosted/verify-stack.sh && tools/accept/drill-selfhosted.mjs --live && pnpm accept |
 <!-- eng:auto:end -->

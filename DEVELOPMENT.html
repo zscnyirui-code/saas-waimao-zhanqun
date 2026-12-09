@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-FRZ-06-SEEDS 交叉评审（结论 APPROVED，FU-FRZ-06-SEEDS 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-FRZ-06-SEEDS</code>（PR #56，四个子包签名键统一按档位取与主密钥按用途派生）做独立源码与测试核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>locks-fu-frz-06-seeds-tests.json</code> 5/5 指纹一致，6 个关联包（<code>adapters</code>、<code>trade-payments</code>、<code>site-engine</code>、<code>webhooks-and-channels</code>、<code>storage-and-media</code>、<code>orchestration</code>）全量测试全绿；确认 <code>resolvePackageSigningKey</code>、<code>deriveSigningKey</code> 及组装处主密钥前置校验均无漏洞，全仓无遗漏未受档位保护的公开种子退路。出具报告 <code>docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-FRZ-06-SEEDS</code> 与 <code>FU-FRZ-06-SEEDS</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000258</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 5/5 通过、6 个关联包全量测试全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-FRZ-06-B 交叉评审（结论 APPROVED，FIX-FRZ-06-B 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-FRZ-06-B</code>（PR #48，生产构建未设档位失败关闭、staging/production 拒绝公开种子与短密钥、requestId 全链路 trim 规范化）做独立源码与实测复现核验。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-fix-frz-06-b-tests.json</code> 指纹 2/2 一致，<code>@platform/adapters</code> 930/930（含 <code>fix-frz06b.test.ts</code> 30/30）与 <code>@platform/local-server</code> 23/23（含 <code>fix-frz06b-boot.test.ts</code> 9/9）全绿；在 <code>env -u APP_PROFILE -u PLATFORM_SIGNING_SECRET NODE_ENV=production</code> 下独立实测确认 M1 与 L4 均抛出确定性 <code>precondition_failed</code> 失败关闭，L1 全链路 <code>requestId.trim()</code> 一致（仅记 1 条 Low 级观察项）。出具报告 <code>docs/engineering/reviews/FIX-FRZ-06-B-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-FRZ-06-B</code> 与 <code>FIX-FRZ-06-B</code> 至 <code>completed</code>。</p>
