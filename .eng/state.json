@@ -4426,13 +4426,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000350": {
+      "commit_requested": false,
+      "id": "CP-000350",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T16:09:50.683Z",
+      "seq": 4074,
+      "sha256": "923e4a0ce299e50b902332c30aedc6624e4fdbde363c4a667310b3cf61144254",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000351": {
+      "commit_requested": false,
+      "id": "CP-000351",
+      "note": "XR-FU-FRZ-06-SEEDS 交叉评审通过（APPROVED），推进 FU-FRZ-06-SEEDS completed",
+      "saved_at": "2026-12-09T17:06:13.350Z",
+      "seq": 4079,
+      "sha256": "fd40ed1afdb5ddb7ff5df00e8b706dfd406169ca6c5331a1a1f29de563ddf391",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 349,
-    "TR": 257
+    "CP": 351,
+    "TR": 258
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7281,7 +7305,7 @@
       }
     }
   },
-  "head": "b8ed774101569c1a4cff65f978b492372f61052bd0809e63cf9a54b75d0b948a",
+  "head": "aebc7611ed7ff49d857453f3ac9cce469fbe711205e73bf5456c6d2ee701b1fb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22099,7 +22123,7 @@
     }
   },
   "schema": 1,
-  "seq": 4073,
+  "seq": 4081,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -24934,6 +24958,8 @@
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
       "attempts": 1,
+      "checkpoint": "CP-000351",
+      "completed_at": "2026-12-09T17:06:13.583Z",
       "created_at": "2026-12-08T16:19:24.646Z",
       "deps": [
         "FIX-FRZ-06-B"
@@ -24955,9 +24981,9 @@
       ],
       "passed_at": "2026-12-08T22:06:11.962Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "其他包的签名键统一按档位取：trade-payments、site-engine、webhooks-and-channels、storage-and-media 在 staging/production 缺密钥时不再退回各自的公开种子，统一经 resolveHmacKeyMaterial（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-08T22:06:12.053Z"
+      "updated_at": "2026-12-09T17:06:13.583Z"
     },
     "FU-FRZ-09-A": {
       "accept": "见 docs/engineering/reviews/FRZ-09-cross-review.md 的 L1、L3；L4 随 B-017",
@@ -29735,20 +29761,27 @@
     },
     "XR-FU-FRZ-06-SEEDS": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-06-SEEDS-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000351",
+      "completed_at": "2026-12-09T17:06:13.479Z",
       "created_at": "2026-12-08T22:06:12.147Z",
       "deps": [
         "FU-FRZ-06-SEEDS"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000258"
+      ],
       "fps": [],
       "id": "XR-FU-FRZ-06-SEEDS",
+      "in_progress_since": "2026-12-09T17:05:06.230Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fu-frz-06-seeds",
       "notes": [],
+      "passed_at": "2026-12-09T17:06:13.193Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FU-FRZ-06-SEEDS（实现分支 claude/project-thread-du7ewm-e，PR #56）",
-      "updated_at": "2026-12-08T22:06:12.147Z"
+      "updated_at": "2026-12-09T17:06:13.479Z"
     },
     "XR-FU-FRZ-09-A": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-FRZ-09-A-cross-review.md；collab.mjs verify-review 通过；高、中级发现重开 FU-FRZ-09-A",
@@ -34062,6 +34095,23 @@
       "suite": "cross-review",
       "summary": "XR-FIX-FRZ-06-B 独立评审通过（APPROVED，1 条 Low 观察），FIX-FRZ-06-B 推进 completed",
       "task": "XR-FIX-FRZ-06-B",
+      "worktree": "."
+    },
+    "TR-000258": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "df30faae24bb2a4cce9ef8ec7bfdd09ef874260d",
+      "id": "TR-000258",
+      "log": "evidence/TR-000258.log",
+      "recorded_at": "2026-12-09T17:06:12.990Z",
+      "result": "pass",
+      "started_at": "2026-12-09T17:06:12.962Z",
+      "suite": "cross-review",
+      "summary": "XR-FU-FRZ-06-SEEDS 独立评审通过（APPROVED，0 缺陷），FU-FRZ-06-SEEDS 推进 completed",
+      "task": "XR-FU-FRZ-06-SEEDS",
       "worktree": "."
     }
   }
