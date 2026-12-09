@@ -4630,13 +4630,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000368": {
+      "commit_requested": false,
+      "id": "CP-000368",
+      "note": "XR-FIX-ENG-18 交叉评审通过（APPROVED），推进 FIX-ENG-18 completed",
+      "saved_at": "2026-12-09T20:24:35.477Z",
+      "seq": 4142,
+      "sha256": "a364f4d37e42dc228b1189176de96cba682ac85cd52316aac4d799a91826736a",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 367,
-    "TR": 265
+    "CP": 368,
+    "TR": 266
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7485,7 +7497,7 @@
       }
     }
   },
-  "head": "9d818317fe6fbefe96ced9ff04d3dc1fb2da7782886676d1c073f97a8b73b544",
+  "head": "36b897065c1112390a9edf0156a93511b421392ed7adccb37ee0a5da9f902eca",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22303,7 +22315,7 @@
     }
   },
   "schema": 1,
-  "seq": 4137,
+  "seq": 4144,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23609,6 +23621,8 @@
     "FIX-ENG-18": {
       "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
       "attempts": 1,
+      "checkpoint": "CP-000368",
+      "completed_at": "2026-12-09T20:24:35.705Z",
       "created_at": "2026-12-03T09:15:31.863Z",
       "deps": [
         "XR-ENG-18"
@@ -23630,9 +23644,9 @@
       ],
       "passed_at": "2026-12-08T23:09:41.807Z",
       "priority": "P1",
-      "status": "passed",
+      "status": "completed",
       "title": "修复 XR-ENG-18 发现：eng-claims 的 claims.json 解析失败时拒绝写入（claims_corrupt）、坏记录不让 next 报错、按 ID 只看自有属性（先由非实现方补锁定测试；改 tools/ 需所有者贴 agents:manual）",
-      "updated_at": "2026-12-08T23:09:42.098Z"
+      "updated_at": "2026-12-09T20:24:35.705Z"
     },
     "FIX-ENG-19": {
       "accept": "见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2",
@@ -29177,20 +29191,27 @@
     },
     "XR-FIX-ENG-18": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-18-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000368",
+      "completed_at": "2026-12-09T20:24:35.613Z",
       "created_at": "2026-12-08T23:09:42.383Z",
       "deps": [
         "FIX-ENG-18"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000266"
+      ],
       "fps": [],
       "id": "XR-FIX-ENG-18",
+      "in_progress_since": "2026-12-09T20:24:05.970Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fix-eng-18",
       "notes": [],
+      "passed_at": "2026-12-09T20:24:35.297Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-ENG-18（实现分支 claude/project-thread-du7ewm-q，PR #69）",
-      "updated_at": "2026-12-08T23:09:42.383Z"
+      "updated_at": "2026-12-09T20:24:35.613Z"
     },
     "XR-FIX-ENG-19": {
       "attempts": 0,
@@ -34485,6 +34506,23 @@
       "suite": "cross-review",
       "summary": "XR-FIX-FRZ-06-AMT-B 独立评审通过（APPROVED，0 阻塞缺陷），FIX-FRZ-06-AMT-B 推进 completed",
       "task": "XR-FIX-FRZ-06-AMT-B",
+      "worktree": "."
+    },
+    "TR-000266": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "f4604b89151273d63f01b71f2cdace671a539daa",
+      "id": "TR-000266",
+      "log": "evidence/TR-000266.log",
+      "recorded_at": "2026-12-09T20:24:35.060Z",
+      "result": "pass",
+      "started_at": "2026-12-09T20:24:35.026Z",
+      "suite": "cross-review",
+      "summary": "XR-FIX-ENG-18 独立评审通过（APPROVED，0 阻塞缺陷），FIX-ENG-18 推进 completed",
+      "task": "XR-FIX-ENG-18",
       "worktree": "."
     }
   }

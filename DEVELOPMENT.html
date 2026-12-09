@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-ENG-18 交叉评审（结论 APPROVED，FIX-ENG-18 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-ENG-18</code>（PR #69，<code>eng-claims</code> 坏文档 <code>claims_corrupt</code> 拒写、坏记录容错与自有属性查找）做独立核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>FIX-ENG-18.json</code> 指纹一致，<code>pnpm test:eng</code> 全量通过；确认 M1/L1/L2/L3 全部达标，无 High/Medium 缺陷。出具报告 <code>docs/engineering/reviews/FIX-ENG-18-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-ENG-18</code> 与 <code>FIX-ENG-18</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000266</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 通过、<code>pnpm test:eng</code> 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-FRZ-06-AMT-B 交叉评审（结论 APPROVED，FIX-FRZ-06-AMT-B 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-FRZ-06-AMT-B</code>（PR #67，适配器实收金额币种字段、对账 <code>REFUNDED</code> 分支校验与 <code>payment_event</code> 库层金额约束）做独立核验。</p>
       <p><strong>做了什么：</strong>核验 <code>FIX-FRZ-06-AMT-B.json</code> 3/3 指纹一致，<code>@platform/trade-payments</code> 97/97、<code>@platform/adapters</code> 930/930 与 <code>@platform/db</code> 500 passed 全绿；确认三项核心目标全部落实，无 High/Medium 缺陷。出具报告 <code>docs/engineering/reviews/FIX-FRZ-06-AMT-B-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-FRZ-06-AMT-B</code> 与 <code>FIX-FRZ-06-AMT-B</code> 至 <code>completed</code>。</p>
