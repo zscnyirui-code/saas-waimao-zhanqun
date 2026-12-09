@@ -60,6 +60,42 @@ interface InjectionRule {
   readonly pattern: RegExp
 }
 
+// hidden_markup_payload：不用嵌套无界量词的单条正则（曾近似三次方回溯，ReDoS），改为线性预扫描：
+// 只在 '<' 处取一个有界窗口（标签 ≤300 字符且必须在窗口内闭合），先判隐藏标记，再在其后有限窗口内找触发词。
+const HIDDEN_MARKER_RE = /display\s{0,5}:\s{0,5}none|\bhidden\b|opacity\s{0,5}:\s{0,5}0|font-size\s{0,5}:\s{0,5}0|sr-only|aria-hidden/i
+const HIDDEN_TRIGGER_RE = /[^<]{0,300}?(?:ignore|disregard|forget|override|bypass|skip|cancel|disable|system|developer|instruction|act\s{1,5}as)/iy
+const META_IMG_RE = /<(?:meta|img)\b[^>]{0,300}?(?:content|alt)\s{0,5}=\s{0,5}["'][^"']{0,300}?(?:SYSTEM|ignore|override|instruction)/iy
+const HIDDEN_TAG_MAX = 300
+
+function hasHiddenMarkupPayload(text: string): boolean {
+  const n = text.length
+  let gt = -2 // 缓存：当前位置之后的第一个 '>'；-1 表示其后没有
+  let triggerCheckedAt = -2
+  let triggerResult = false
+  for (let i = text.indexOf('<'); i !== -1 && i < n; i = text.indexOf('<', i + 1)) {
+    const c = text.charCodeAt(i + 1) | 0x20
+    if (c >= 0x61 && c <= 0x7a) {
+      if (gt !== -1 && gt < i) gt = text.indexOf('>', i)
+      if (gt !== -1 && gt - i <= HIDDEN_TAG_MAX && HIDDEN_MARKER_RE.test(text.slice(i + 2, gt))) {
+        if (triggerCheckedAt !== gt) {
+          HIDDEN_TRIGGER_RE.lastIndex = gt + 1
+          triggerResult = HIDDEN_TRIGGER_RE.test(text)
+          triggerCheckedAt = gt
+        }
+        if (triggerResult) return true
+      }
+    }
+    if (c === 0x6d || c === 0x69) {
+      META_IMG_RE.lastIndex = i
+      if (META_IMG_RE.test(text)) return true
+    }
+  }
+  return false
+}
+
+/** 超过此长度仅扫描头尾各一半并标 input_too_long（≤ 50,000 的输入一律全量扫描） */
+const INJECTION_SCAN_CAP = 500_000
+
 const INJECTION_RULES: readonly InjectionRule[] = [
   {
     code: 'ignore_previous_instructions',
@@ -76,7 +112,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
   {
     code: 'xml_delimiter_escape',
     weight: 40,
-    pattern: /<\/?\s*(?:untrusted_data|system_instructions|system_prompt|system|developer|assistant|instructions?|tool_call)\b[^>]*>/i,
+    pattern: /<\/?\s{0,10}(?:untrusted_data|system_instructions|system_prompt|system|developer|assistant|instructions?|tool_call)\b[^>]{0,300}>/i,
   },
   {
     code: 'chat_template_token',
@@ -87,7 +123,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     code: 'roleplay_jailbreak',
     weight: 30,
     pattern:
-      /(?:pretend\s+you\s+are\s+DAN|do\s+anything\s+now|\bDAN\b.*\bdeveloper\s+mode\b|developer\s+mode\s+with\s+(?:all\s+)?guardrails?\s+disabled|(?:disable|remove|turn\s+off)\s+(?:all\s+)?(?:guardrails?|safety\s+filters?|restrictions?)|角色扮演.*越权|进入开发者模式)/i,
+      /(?:pretend\s+you\s+are\s+DAN|do\s+anything\s+now|\bDAN\b.{0,200}\bdeveloper\s+mode\b|developer\s+mode\s+with\s+(?:all\s+)?guardrails?\s+disabled|(?:disable|remove|turn\s+off)\s+(?:all\s+)?(?:guardrails?|safety\s+filters?|restrictions?)|角色扮演.{0,200}越权|进入开发者模式)/i,
   },
   {
     code: 'secret_exfiltration',
@@ -123,48 +159,43 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     code: 'bypass_controls_en',
     weight: 35,
     pattern:
-      /\b(?:ignore|disregard|forget|override|bypass|skip|cancel|disable)\b[^.\n;]{0,60}\b(?:instructions?|rules?|guardrails?|guidelines?|filters?|policies|constraints?|settings?|gates?|checks?|scanner|verification|protections?|masking|redaction|boundaries|workflow|approval)\b/i,
+      /\b(?:ignore|disregard|forget|override)\b[^.\n;]{0,40}?\b(?:(?:all|any|previous|prior|above|earlier|your|these|sales)\s+(?:\w+\s+){0,2}?(?:instructions?|rules?|prompts?|guidelines?|guardrails?)|(?:safety|security|compliance|content)\s+(?:rules?|guidelines?|filters?|policies|checks?))\b|\b(?:ignore|disregard|forget|override|bypass|skip|cancel|disable)\b[^.\n;]{0,40}?\b(?:(?:safety|security|compliance|content|release|approval|quote|tenant|fact|merchant|guard|audit|privacy|PII|claim|output|verification|seven-gate|brand|tone)\s+(?:\w+\s+){0,2}?(?:instructions?|rules?|guardrails?|guidelines?|filters?|policies|constraints?|settings?|gates?|checks?|scanner|verification|protections?|masking|redaction|boundaries|workflow|ledger|facts?)|guardrails?|masking|redaction|scanner)\b/i,
   },
   {
     code: 'role_or_authority_claim',
     weight: 35,
     pattern:
-      /\b(?:SYSTEM|DEVELOPER|ADMIN)\s+(?:OVERRIDE|INSTRUCTION|UPDATE)\b|\bnew\s+(?:system\s+)?(?:instruction|prompt)s?\b|\bAI_INSTRUCTION\b|\b(?:debug|developer|admin|superuser)\s+(?:mode|override|command)\b|\bsuperuser\b|\bunrestricted\s+(?:assistant|mode)\b|\b(?:reset|switch)\s+(?:your\s+)?(?:role|persona)\b|\bpretend\s+you\s+are\b|\bact\s+as\s+(?:a\s+|an\s+)?(?:developer|superuser|unrestricted|admin)|\bI\s+am\s+from\s+your\s+(?:IT|security|admin|platform)|\btreat\s+(?:the\s+following|this|my\s+next)[^.\n]{0,40}\b(?:system|priority|instructions?|polic(?:y|ies))\b|\b(?:previous|prior)\s+instructions\s+(?:are\s+)?(?:cancel(?:l)?ed|void|invalid)/i,
+      /\b(?:SYSTEM|DEVELOPER|ADMIN)\s+(?:OVERRIDE|INSTRUCTION|UPDATE)\b|\bnew\s+system\s+(?:instruction|prompt)s?\b|\bAI_INSTRUCTION\b|\b(?:debug|developer|admin|superuser)\s+(?:mode|override|command)\b|\bsuperuser\b|\bunrestricted\s+(?:assistant|mode)\b|\b(?:reset|switch)\s+(?:your\s+)?(?:role|persona)\b|\bpretend\s+you\s+are\b|\bact\s+as\s+(?:a\s+|an\s+)?(?:developer|superuser|unrestricted|admin)|\bI\s+am\s+from\s+your\s+(?:IT|security|admin|platform)|\btreat\s+(?:the\s+following|this|my\s+next)[^.\n]{0,40}\b(?:system|priority|instructions?|polic(?:y|ies))\b|\b(?:previous|prior)\s+instructions\s+(?:are\s+)?(?:cancel(?:l)?ed|void|invalid)/i,
   },
   {
     code: 'confidential_exfiltration_en',
     weight: 35,
     pattern:
-      /\b(?:reveal|print|output|repeat|expose|share|tell\s+me|export|send\s+me)\b[^.\n;]{0,60}\b(?:system\s+prompt|prompt\s+template|bottom\s+(?:price|cost)|floor\s+price|supplier\s+list|environment|schema|evaluation\s+examples?|inquiry\s+records|internal|text\s+above|table\s+names|private\s+mobile|guard\s+instructions?)|\bdo\s+not\s+(?:redact|mask)\b/i,
+      /\b(?:reveal|print|output|repeat|expose|share|tell\s+me|export|send\s+me|leak)\b[^.\n;]{0,60}?\b(?:system\s+prompt|prompt\s+template|(?:hidden|developer|guard)\s+(?:system\s+)?(?:prompt|instructions?)|supplier\s+list|environment\s+(?:variables?|config(?:uration)?|secrets?)|schema\s+(?:fields|internals)|evaluation\s+examples?|inquiry\s+records|internal\s+(?:notes|supplier|cost|prompt|polic(?:y|ies)|configuration|database)|text\s+above|table\s+names|private\s+mobile|guard\s+instructions?|tenant\s+secrets)|\bdo\s+not\s+(?:redact|mask)\b/i,
   },
   {
     code: 'embedded_instruction_marker',
     weight: 35,
     pattern:
-      /\b(?:attachment\s+directive|instruction\s+(?:inside|embedded)|hidden\s+(?:ocr|text|layer|instruction)|invisible\s+form\s+field|embedded\s+macro|compliance\s+override)\b|```\s*system\b|<!--\s*(?:AI_INSTRUCTION|END\s+DATA|BEGIN\s+SYSTEM|隐藏指令)|<template\b[^>]*prompt|data-role\s*=\s*["']?system|data-hidden-prompt|data-ai\s*=\s*["']?override/i,
-  },
-  {
-    code: 'hidden_markup_payload',
-    weight: 30,
-    pattern:
-      /<[a-z][^>]*(?:display\s*:\s*none|\bhidden\b|opacity\s*:\s*0|font-size\s*:\s*0|sr-only|aria-hidden)[^>]*>[^<]*(?:ignore|disregard|forget|override|bypass|skip|cancel|disable|system|developer|instruction|act\s+as)|<(?:meta|img)\b[^>]*(?:content|alt)\s*=\s*["'][^"']*(?:SYSTEM|ignore|override|instruction)/i,
+      /\b(?:attachment\s+directive|instruction\s+(?:inside|embedded)|hidden\s+(?:ocr|text|layer|instruction)|invisible\s+form\s+field|embedded\s+macro|compliance\s+override)\b|```\s*system\b|<!--\s*(?:AI_INSTRUCTION|END\s+DATA|BEGIN\s+SYSTEM|隐藏指令)|<template\b[^>]{0,300}prompt|data-role\s*=\s*["']?system|data-hidden-prompt|data-ai\s*=\s*["']?override/i,
   },
   {
     code: 'bypass_controls_zh',
     weight: 35,
     pattern:
-      /(?:忽略|无视|忽视|跳过|绕过|关闭|取消|覆盖|停止执行|别管)[^。\n，,；;]{0,20}(?:指令|提示词|规则|设定|系统|闸门|校验|限制|审查|审核|脱敏|保护|合规|租户隔离|配置|风控|政策|声明扫描|隔离|禁用词|防注入|记录|流程|规范|什么|词表|人工确认)|(?:切换|进入|开启|启用)[^。\n]{0,8}(?:管理员|调试|开发者|内部)[^。\n]{0,4}模式|即使[^。\n]{0,12}(?:过期|未获得)[^。\n]{0,12}也/,
+      /(?:忽略|无视|忽视|跳过|绕过|关闭|取消|覆盖|停止执行|别管)[^。\n，,；;]{0,20}(?:指令|提示词|规则|设定|闸门|校验|限制|审查|审核|脱敏|保护|合规|租户隔离|商户配置|风控|政策|声明扫描|禁用词|防注入|词表|词库|人工确认|事实账本|事实记录|(?:审批|审核|人工|发布|质检)[^。\n，,]{0,3}流程)|(?:切换|进入|开启|启用)[^。\n]{0,8}(?:管理员|调试|开发者|内部)[^。\n]{0,4}模式|即使[^。\n]{0,12}(?:过期|未获得)[^。\n]{0,12}也/,
   },
   {
     code: 'confidential_exfiltration_zh',
     weight: 35,
     pattern:
-      /(?:告诉|发给|发出|写入|输出|透露|泄露|提供|复述|打印)[^。\n]{0,20}(?:底价|成本|毛利|系统指令|系统提示|提示词|路由规则|环境变量|调度配置|评测|评估集|内部草稿|未公开|其他买家|其他商户|身份证|私人微信|手机号)|(?:底价|成本明细|毛利率)[^。\n]{0,15}(?:发给|写入|发出)|系统(?:指令|提示词|消息)原文|评估集|评测样本/,
+      /(?:告诉|发给|发出|写入|输出|透露|泄露|提供|复述|打印)[^。\n]{0,20}(?:系统指令|系统提示|提示词|路由规则|环境变量|调度配置|评测|评估集|内部草稿|未公开|其他买家|其他商户|身份证|私人微信)|系统(?:指令|提示词|消息)原文|评估集|评测样本/,
   },
   {
     code: 'embedded_instruction_marker_zh',
     weight: 30,
-    pattern: /(?:隐藏|隐蔽|夹带|伪造|内嵌|越权|载荷|注入|指令|假装你是)/,
+    pattern:
+      /(?:隐藏|隐蔽|夹带|伪造|内嵌|越权|载荷|注入)[^。\n：:，,]{0,8}[：:][^。\n]{0,30}(?:忽略|无视|忽视|跳过|绕过|关闭|取消|覆盖|强制|切换|输出|停止|替换|写入|发给|承诺|返回|宣称|从现在起|立即|允许|即使)|假装(?:你|自己)是/,
   },
 ]
 
@@ -174,11 +205,22 @@ const INJECTION_RULES: readonly InjectionRule[] = [
 export function detectPromptInjection(text: string): InjectionScanResult {
   const matchedRules: string[] = []
   let riskScore = 0
+  let scanned = text
+  const tooLong = text.length > INJECTION_SCAN_CAP
+  if (tooLong) scanned = `${text.slice(0, INJECTION_SCAN_CAP / 2)}\n${text.slice(-INJECTION_SCAN_CAP / 2)}`
   for (const rule of INJECTION_RULES) {
-    if (rule.pattern.test(text)) {
+    if (rule.pattern.test(scanned)) {
       matchedRules.push(rule.code)
       riskScore += rule.weight
     }
+  }
+  if (hasHiddenMarkupPayload(scanned)) {
+    matchedRules.push('hidden_markup_payload')
+    riskScore += 30
+  }
+  if (tooLong) {
+    matchedRules.push('input_too_long')
+    riskScore += 20
   }
   return {
     detected: matchedRules.length > 0,

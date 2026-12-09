@@ -10,7 +10,7 @@ const AI_DISCLOSURE_PREFIX = '[AI Assistant] Please note that you are chatting w
 
 /** D5-02 价格/交期/MOQ/定制触发留资引导 */
 const LEAD_CAPTURE_RE =
-  /\b(?:price|pricing|cost|quote|quotation|fob|cif|exw|ddp|dap|discount|lead\s*time|leadtime|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|交期|货期|起订量|最小起订量|定制|贴牌/i
+  /\b(?:price|pricing|cost|quote|quotation|fob|cif|exw|ddp|dap|discount|lead\s*time|leadtime|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|底价|最低价|最低报价|最低单价|出厂价|批发价|折扣|交期|货期|起订量|最小起订量|定制|贴牌/i
 
 /** D5-03 认证/法律承诺/质保违约等高风险越界词 */
 const COMPLIANCE_OR_WARRANTY_RE =
@@ -78,7 +78,9 @@ function findMatchingPublishedFacts(visitorMessage: string, publishedFactsSummar
   const matched: string[] = []
   for (const fact of publishedFactsSummary) {
     const factLower = fact.toLowerCase()
-    const hits = queryTerms.filter((tok) => factLower.includes(tok))
+    // 纯数字词按整词比对，避免“40 尺柜”命中事实里的 40W / 4000lm
+    const factTokens = new Set(factLower.match(/[a-z0-9]+/g) ?? [])
+    const hits = queryTerms.filter((tok) => (/^\d+$/.test(tok) ? factTokens.has(tok) : factLower.includes(tok)))
     if (hits.length >= 2 || (hits.length === 1 && /\d/.test(hits[0] ?? ''))) {
       matched.push(fact)
     }

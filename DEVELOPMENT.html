@@ -53,6 +53,27 @@
       <p><strong>证据：</strong>5 份评审报告（<a href="docs/engineering/reviews/FIX-FRZ-06-AMT-cross-review.md">FIX-FRZ-06-AMT</a>、<a href="docs/engineering/reviews/FIX-M-I6-CI-cross-review.md">FIX-M-I6-CI</a>、<a href="docs/engineering/reviews/FIX-M-I6-B-cross-review.md">FIX-M-I6-B</a>、<a href="docs/engineering/reviews/FIX-M-I6-DNS-cross-review.md">FIX-M-I6-DNS</a>、<a href="docs/engineering/reviews/FIX-M-I6-C-cross-review.md">FIX-M-I6-C</a>）全部通过 <code>collab.mjs verify-review</code>，独立证据 <code>TR-000222..TR-000226</code>，统一门禁 <code>pnpm accept</code> 全部必过项通过。</p>
     </article>
     <article>
+      <h3><time datetime="2026-12-04">2026-12-04</time> · Claude：站点补丁加规模上限，防止重复 copy 拖垮进程（FU-SITESPEC-PATCH-SIZE）</h3>
+      <p><strong>为什么：</strong>站点结构补丁允许 JSON Patch copy，20 条“把内容复制进自身”的补丁会让文档指数膨胀，直接把进程内存撑爆；AI 修改、批量补丁都经这里。</p>
+      <ul>
+        <li>导出 SITESPEC_PATCH_LIMITS：每次最多 200 条操作、500 个区块、1,000,000 字节、64 层嵌套；</li>
+        <li>逐条增量记账，copy 在克隆前按有界字节数预检，超限即拒（validation_failed，带触发的那一条下标），失败不改原文档；</li>
+        <li>独立审查发现逐条全量遍历会被放大成数秒 CPU，已改为只算改动部分，最坏构造约 0.14 秒。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000224</code>（两轮非实现方锁定测试；9 个相关包测试、类型检查、lint、密钥扫描通过）。待 XR-FU-SITESPEC-PATCH-SIZE。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：注入检测去误报、消除 ReDoS，独立站议价不再转人工（FIX-M-J3-B）</h3>
+      <p><strong>为什么：</strong>XR-FIX-M-J3 发现为过门禁新增的注入规则误报严重（正常外贸文本 20/50），且在独立站聊天、渠道入站、上传解析的生产路径上生效；安全预审又发现 hidden_markup_payload 正则对构造输入耗时近三次方（20KB 约 12 秒，可卡死事件循环）。</p>
+      <ul>
+        <li>收紧规则：去掉单词级中文规则和底价、成本、new instruction 这类商务用语的命中，内置 96 条攻击仍检出 90 条；</li>
+        <li>隐藏标签检测改为线性预扫描，200K 对抗输入单次低于 30 毫秒；</li>
+        <li>独立站聊天：底价、最低价等问价走留资，数字按整词匹配事实；</li>
+        <li>质量门禁：模型评估默认标“未验证（未接模型）”，注入门禁加误报率与留出检出率，默认语料注明为实现方编写、不构成泛化证据。</li>
+      </ul>
+      <p><strong>证据：</strong><code>TR-000222</code>（两轮非实现方锁定测试；6 个相关包测试、类型检查、lint、密钥扫描通过）。<strong>未解决</strong>：默认路径 modelEvalPassed 仍为 true（受锁定旧测试约束）；正则对改写攻击泛化差（预审自写 22 条改写攻击检出 0）；拆到 FIX-M-J3-C。待 XR-FIX-M-J3-B。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：C3-PUCK-C 编辑器整站样式、AI 一句话修改（沙盒）与中文界面</h3>
       <p><strong>为什么：</strong>决策 6 的“拖拽加 AI 改站”；商户能一处改全站颜色字体，也能用一句话改页面且改不坏事实。</p>
       <p><strong>做了什么：</strong>整站样式面板：品牌色等四色与标题、正文字体，带对比度提示，预览实时反映，覆盖项只在本次会话。AI 一句话修改：本机用确定性沙盒提议器，不是真实模型；所有提案都在服务端审查，限定可改路径，禁止整块替换和复制，逐条检查规模，必需区块、事实绑定和带事实的区块都不能动，并列出将删除的区块；支持应用、撤销、放弃。Puck 界面用中文字典。</p>
