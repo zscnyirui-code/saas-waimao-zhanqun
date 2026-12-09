@@ -4594,13 +4594,49 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000365": {
+      "commit_requested": false,
+      "id": "CP-000365",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T19:57:24.670Z",
+      "seq": 4129,
+      "sha256": "9d5292fce4d8b3d6f7dab9ce5efd81c5fb574e67f4b2e6a11795a724d37ec3c4",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000366": {
+      "commit_requested": false,
+      "id": "CP-000366",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T20:04:33.034Z",
+      "seq": 4131,
+      "sha256": "2d374701376345a94d528ca117ecd82002a31ab80296ca8adbd29f35b87c851d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000367": {
+      "commit_requested": false,
+      "id": "CP-000367",
+      "note": "XR-FIX-FRZ-06-AMT-B 交叉评审通过（APPROVED），推进 FIX-FRZ-06-AMT-B completed",
+      "saved_at": "2026-12-09T20:08:00.935Z",
+      "seq": 4135,
+      "sha256": "74ac4739c46dba23e147fd82cca1fbffd55caed6bcda47607a34535459cacec6",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 364,
-    "TR": 264
+    "CP": 367,
+    "TR": 265
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7449,7 +7485,7 @@
       }
     }
   },
-  "head": "9575525a74ae85776d9bc0b554901370fb436475831fb99275de72539153ef47",
+  "head": "9d818317fe6fbefe96ced9ff04d3dc1fb2da7782886676d1c073f97a8b73b544",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22267,7 +22303,7 @@
     }
   },
   "schema": 1,
-  "seq": 4128,
+  "seq": 4137,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23692,6 +23728,8 @@
     },
     "FIX-FRZ-06-AMT-B": {
       "attempts": 1,
+      "checkpoint": "CP-000367",
+      "completed_at": "2026-12-09T20:08:01.167Z",
       "created_at": "2026-12-03T07:13:21.196Z",
       "deps": [
         "FIX-FRZ-06-AMT"
@@ -23733,9 +23771,9 @@
       ],
       "passed_at": "2026-12-09T08:00:21.382Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
-      "updated_at": "2026-12-09T08:00:21.474Z"
+      "updated_at": "2026-12-09T20:08:01.167Z"
     },
     "FIX-FRZ-06-B": {
       "accept": "M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
@@ -29228,20 +29266,27 @@
     },
     "XR-FIX-FRZ-06-AMT-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-AMT-B-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000367",
+      "completed_at": "2026-12-09T20:08:01.072Z",
       "created_at": "2026-12-09T08:00:21.565Z",
       "deps": [
         "FIX-FRZ-06-AMT-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000265"
+      ],
       "fps": [],
       "id": "XR-FIX-FRZ-06-AMT-B",
+      "in_progress_since": "2026-12-09T20:03:52.000Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fix-frz-06-amt-b",
       "notes": [],
+      "passed_at": "2026-12-09T20:08:00.758Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-FRZ-06-AMT-B（实现分支 claude/project-thread-du7ewm-o，PR #67）",
-      "updated_at": "2026-12-09T08:00:21.565Z"
+      "updated_at": "2026-12-09T20:08:01.072Z"
     },
     "XR-FIX-FRZ-06-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-B-cross-review.md 并经 verify-review",
@@ -34423,6 +34468,23 @@
       "suite": "cross-review",
       "summary": "XR-FIX-M-J4-BOOT-B 独立评审通过（APPROVED，0 缺陷），FIX-M-J4-BOOT-B 推进 completed",
       "task": "XR-FIX-M-J4-BOOT-B",
+      "worktree": "."
+    },
+    "TR-000265": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "929d9213730f19ad6ecd1cc3aaa9120a4ffbd65d",
+      "id": "TR-000265",
+      "log": "evidence/TR-000265.log",
+      "recorded_at": "2026-12-09T20:08:00.558Z",
+      "result": "pass",
+      "started_at": "2026-12-09T20:08:00.530Z",
+      "suite": "cross-review",
+      "summary": "XR-FIX-FRZ-06-AMT-B 独立评审通过（APPROVED，0 阻塞缺陷），FIX-FRZ-06-AMT-B 推进 completed",
+      "task": "XR-FIX-FRZ-06-AMT-B",
       "worktree": "."
     }
   }
