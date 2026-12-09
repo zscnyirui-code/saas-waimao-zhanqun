@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000360（2026-12-09T18:24:54.293Z）FIX-C3-PUCK 通过（F1-F4 修复 + 锁定测试 13/13），登记 XR-FIX-C3-PUCK
+- 最近检查点：CP-000362（2026-12-09T18:40:55.063Z）XR-FU-HMAC-CTRL-CHARS 交叉评审通过（APPROVED），推进 FU-HMAC-CTRL-CHARS completed
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务

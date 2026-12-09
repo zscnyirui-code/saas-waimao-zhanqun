@@ -4558,13 +4558,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000362": {
+      "commit_requested": false,
+      "id": "CP-000362",
+      "note": "XR-FU-HMAC-CTRL-CHARS 交叉评审通过（APPROVED），推进 FU-HMAC-CTRL-CHARS completed",
+      "saved_at": "2026-12-09T18:40:55.063Z",
+      "seq": 4112,
+      "sha256": "37a5cc848186e86c3658ab2f5e153cad6664561663824fcab95e483e6945ea30",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 360,
-    "TR": 261
+    "CP": 362,
+    "TR": 262
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7413,7 +7425,7 @@
       }
     }
   },
-  "head": "0ce9183745c8f5bf55406f3b0d3d6f1f20673158e7d93bd2db03be31a84cf52a",
+  "head": "80d3d2b911ed686f579b3f39d846842c357c544505bbc0604c848450057f66ec",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22231,7 +22243,7 @@
     }
   },
   "schema": 1,
-  "seq": 4107,
+  "seq": 4114,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -25131,6 +25143,8 @@
     "FU-HMAC-CTRL-CHARS": {
       "accept": "staging/production 下公开种子或默认键加 NUL/控制字符被拒；drills 在 staging 配主密钥时可创建编辑器；local 不变",
       "attempts": 1,
+      "checkpoint": "CP-000362",
+      "completed_at": "2026-12-09T18:40:55.295Z",
       "created_at": "2026-12-08T22:06:14.702Z",
       "deps": [
         "FU-EDITOR-PREVIEW-KEY"
@@ -25152,9 +25166,9 @@
       ],
       "passed_at": "2026-12-08T22:06:34.618Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥",
-      "updated_at": "2026-12-08T22:06:34.706Z"
+      "updated_at": "2026-12-09T18:40:55.295Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
@@ -29941,20 +29955,27 @@
     },
     "XR-FU-HMAC-CTRL-CHARS": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-HMAC-CTRL-CHARS-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000362",
+      "completed_at": "2026-12-09T18:40:55.204Z",
       "created_at": "2026-12-08T22:06:34.793Z",
       "deps": [
         "FU-HMAC-CTRL-CHARS"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000262"
+      ],
       "fps": [],
       "id": "XR-FU-HMAC-CTRL-CHARS",
+      "in_progress_since": "2026-12-09T18:40:20.315Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fu-hmac-ctrl-chars",
       "notes": [],
+      "passed_at": "2026-12-09T18:40:54.893Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FU-HMAC-CTRL-CHARS（实现分支 claude/project-thread-du7ewm-i，PR #60）",
-      "updated_at": "2026-12-08T22:06:34.793Z"
+      "updated_at": "2026-12-09T18:40:55.204Z"
     },
     "XR-FU-M-J4-BOOT": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md；范围 apps/{admin,www,ops}/src/{instrumentation.ts,server/boot-guard.ts}、locks-fu-m-j4-boot-tests；collab.mjs verify-review 通过",
@@ -34309,6 +34330,23 @@
       "suite": "unit+typecheck+lint",
       "summary": "FIX-C3-PUCK F1-F4 全部修复，锁定测试 13/13 与 admin 全量 498/498 通过",
       "task": "FIX-C3-PUCK",
+      "worktree": "."
+    },
+    "TR-000262": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "eb048c1f0d9735ee68bf66d4fb6933cf34149aed",
+      "id": "TR-000262",
+      "log": "evidence/TR-000262.log",
+      "recorded_at": "2026-12-09T18:40:54.677Z",
+      "result": "pass",
+      "started_at": "2026-12-09T18:40:54.646Z",
+      "suite": "cross-review",
+      "summary": "XR-FU-HMAC-CTRL-CHARS 独立评审通过（APPROVED，0 缺陷），FU-HMAC-CTRL-CHARS 推进 completed",
+      "task": "XR-FU-HMAC-CTRL-CHARS",
       "worktree": "."
     }
   }
