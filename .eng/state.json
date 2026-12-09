@@ -4016,13 +4016,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000315": {
+      "commit_requested": true,
+      "id": "CP-000315",
+      "note": "FIX-FRZ-06-AMT-B 合并 main@96f1639 重放通过（TR-000241）",
+      "saved_at": "2026-12-09T00:10:36.636Z",
+      "seq": 3948,
+      "sha256": "4f1b77e73592bbab5c97c481430051e51728d3d1093a332f6932f99214210afd",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 314,
-    "TR": 240
+    "CP": 315,
+    "TR": 241
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -6871,7 +6883,7 @@
       }
     }
   },
-  "head": "bd5f4a7f1a86871ea2e8e41d74c7cbf558b9d8f36e01df412b56a5aa84c7edf4",
+  "head": "d7ca703bb5c47bf0197b9777f27a2354531dd5b4ea9701fd4bdc07b415e6b724",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21689,7 +21701,7 @@
     }
   },
   "schema": 1,
-  "seq": 3941,
+  "seq": 3948,
   "tasks": {
     "ADM-UI": {
       "attempts": 0,
@@ -23062,15 +23074,19 @@
       "updated_at": "2026-12-07T11:16:12.425Z"
     },
     "FIX-FRZ-06-AMT-B": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T07:13:21.196Z",
       "deps": [
         "FIX-FRZ-06-AMT"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000241"
+      ],
       "fps": [],
       "id": "FIX-FRZ-06-AMT-B",
+      "in_progress_since": "2026-12-09T00:10:28.590Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-pr67-rebase",
       "notes": [
         {
           "actor": "claude",
@@ -23091,12 +23107,18 @@
           "actor": "gemini",
           "text": "XR-FIX-FRZ-06-AMT 补充低级建议：1) adapters getSession 与 orchestration 包装层补齐 tenantId/paymentRequestId .trim()；2) adapters amountMinor 统一用 Number.isSafeInteger。",
           "ts": "2026-12-07T11:07:04.437Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "安全预审无高中级。低级记录：L1 事件表多笔部分退款累计超额不拦（refund 表 0630 有累计核对）；L2 不挂请求的 PAYMENT_SUCCEEDED/REFUND_SUCCEEDED 金额几乎不受约束；L3 适配器建单用 isInteger、非安全整数可入；L4 toUpperCase 折叠非 ASCII（uſd→USD）建议规整后校验 ^[A-Z]{3}$；L5 getSession 返回可变对象（既有）；L6 对账 REFUNDED 分支不写 refundedMinorByPaymentId，待所有者裁定；L7 函数 ACL 同原函数。PGlite，未在真库验证。TR-000219。PR #67",
+          "ts": "2026-12-09T00:10:36.328Z"
         }
       ],
+      "passed_at": "2026-12-09T00:10:36.234Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "收款金额裁定余项：适配器接口加实收金额币种并据此对账；对账 REFUNDED 分支核对金额币种且要求先成功；payment_event 库层要求成功事件带金额并比对（需真库验证）",
-      "updated_at": "2026-12-07T11:07:04.437Z"
+      "updated_at": "2026-12-09T00:10:36.328Z"
     },
     "FIX-FRZ-06-B": {
       "accept": "M1 复现（NODE_ENV=production 未设 APP_PROFILE 伪造回调与签名 URL）失败关闭；L1、L4 有锁定测试；见 docs/engineering/reviews/FIX-FRZ-06-cross-review.md",
@@ -28409,6 +28431,23 @@
       "title": "交叉评审 FIX-FRZ-06-AMT（实现方 claude），由 codex 或 gemini 审",
       "updated_at": "2026-12-07T11:16:12.271Z"
     },
+    "XR-FIX-FRZ-06-AMT-B": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-AMT-B-cross-review.md 并经 verify-review",
+      "attempts": 0,
+      "created_at": "2026-12-09T00:10:36.420Z",
+      "deps": [
+        "FIX-FRZ-06-AMT-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-FRZ-06-AMT-B",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 FIX-FRZ-06-AMT-B（实现分支 claude/project-thread-du7ewm-o，PR #67）",
+      "updated_at": "2026-12-09T00:10:36.420Z"
+    },
     "XR-FIX-FRZ-06-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-FRZ-06-B-cross-review.md 并经 verify-review",
       "attempts": 0,
@@ -32998,6 +33037,22 @@
       "started_at": "2026-12-08T23:34:28.033Z",
       "suite": "xr-fix-m-i6-e",
       "task": "XR-FIX-M-I6-E",
+      "worktree": "."
+    },
+    "TR-000241": {
+      "cmd": "sh -c \"node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-FRZ-06-AMT-B.json && pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/trade-payments exec vitest run && pnpm --filter @platform/orchestration exec vitest run && pnpm --filter @platform/storefront-worker exec vitest run\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 7233,
+      "exit_code": 0,
+      "git_head": "4997fef547039dbda4d404487ca970f9e2dcce3a",
+      "id": "TR-000241",
+      "log": "evidence/TR-000241.log",
+      "recorded_at": "2026-12-09T00:10:36.013Z",
+      "result": "pass",
+      "started_at": "2026-12-09T00:10:28.756Z",
+      "suite": "fix-frz-06-amt-b",
+      "task": "FIX-FRZ-06-AMT-B",
       "worktree": "."
     }
   }
