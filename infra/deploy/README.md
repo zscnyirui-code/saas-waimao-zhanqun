@@ -1,7 +1,7 @@
 # 测试服务器自动部署
 
 PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的云主机并重启服务，组员不需要登录服务器。
-这是一套**测试环境**（`APP_PROFILE=local`，外部系统全部走内置或沙盒适配器，只放合成数据），不是 `docs/DEPLOYMENT.md` 第 2 部分描述的生产形态。
+这是一套**测试环境**（`APP_PROFILE=local`，外部系统全部走内置或沙盒适配器，走明文 HTTP Basic Auth）：**严禁存放真实商户数据或真实生产凭据**（仅用于合成数据验证；待按 `B-017` 裁定切换为 `staging` 并启用 HTTPS）。
 
 > 状态：脚本在云端容器里只做过语法检查、后台构建与启动器试跑；**尚未在服务器上实际运行过**，首次初始化与部署的结果以 Actions 日志为准。
 
@@ -17,13 +17,13 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 
 ## 流程
 
-- `deploy-init`（`.github/workflows/deploy-init.yml`）：所有者手动运行一次，输入 `init`。执行 `server-init.sh`：装 Node 22、nginx、rsync，建目录与两个 systemd 服务，生成后台访问密码。可重复运行。
-- `deploy`（`.github/workflows/deploy.yml`）：每次推送到 `main` 自动运行，也可手动运行。同步代码后执行 `deploy.sh`：装依赖、构建后台、重启数据库服务（自动迁移）、重启后台、健康检查。失败会标红，服务器上保留上一次的构建产物与数据。
+- `deploy-init`（`.github/workflows/deploy-init.yml`，绑定 `test-server-init` Environment 与独立 `DEPLOY_INIT_SSH_KEY`）：所有者手动运行一次，输入 `init`。执行 `server-init.sh`：装 Node 22、nginx、rsync，建目录、systemd 服务、最小权限 `/etc/sudoers.d/waimao-deploy`（仅允许 `systemctl restart waimao-*` 与 `journalctl`），生成后台访问密码。可重复运行。
+- `deploy`（`.github/workflows/deploy.yml`，绑定只允许 `main` 分支的 `test-server` Environment 与 `DEPLOY_SSH_KEY`）：每次推送到 `main` 自动运行，也可手动运行。同步代码后执行 `deploy.sh`：核对预装 pnpm（禁止 `sudo npm`）、装依赖、构建后台、重启数据库服务（自动迁移）、重启后台、强校验 `/api/health` 返回 200 且 `ok:true` / `db:ok`（503 一律判失败）。注意：rsync 与 `next build` 会覆盖工作区与 `.next`，构建失败后需修复并重新合并部署。
 - 没配密钥或服务器没初始化时，`deploy` 只给出提示，不算失败。
 
 ## 所有者要做的（各一次）
 
-1. 加仓库密钥 `DEPLOY_SSH_KEY`：Settings → Secrets and variables → Actions → New repository secret，值是 `deploy` 用户那把专用私钥的全文。
+1. 在 GitHub Settings → Environments 建立只允许 `main` 分支部署的 `test-server` Environment，将日常部署私钥存入该 Environment secret `DEPLOY_SSH_KEY`；另建 `test-server-init` Environment（要求所有者手工审批）存放初始化私钥 `DEPLOY_INIT_SSH_KEY`（初始化完毕后可移除）。
 2. 合并本目录所在的 PR 后，在 Actions 页面选 `deploy-init` → Run workflow，输入 `init`。
 3. 再运行一次 `deploy`（或等下一次合并）。
 4. 取后台访问密码（在自己电脑的终端里）：`ssh waimao cat /srv/waimao/site-password.txt`，然后用浏览器打开 `http://<服务器地址>/`。
@@ -35,7 +35,7 @@ PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的�
 - 访问走明文 HTTP 加基本认证，只适合测试；有域名后应换成 HTTPS。
 - 每次部署都会跑迁移。迁移文件被改写（而不是追加）时部署会失败，要所有者决定是否重建测试库。
 - 没有回滚：部署失败时修好后再合并一次。
-- 部署只要求后台进程能响应；后台自己的连库检查（`/api/health`）返回 503 时只给警告。截至 2026-12-02，`apps/admin` 的健康检查与首页还按 FRZ-04 之前的接口调用 `asTenant`（没传 `actor`），在真库上必然返回 503，需由后台的负责方修。
+- 健康检查严格要求 `/api/health` 返回 `200` 且 JSON 为 `ok:true`、`db:ok`；返回 `503` 或非预期内容一律判部署失败。
 - GitHub 的机器出口地址不固定，服务器 22 端口要对公网开放；建议关闭 root 登录和密码登录，只留密钥。
 - `.data/secrets.json` 不在任何备份里（见 `docs/SECURITY.md` 第 3 节）。
 

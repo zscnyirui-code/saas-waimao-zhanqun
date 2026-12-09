@@ -11,14 +11,17 @@ ROOT="$(pwd)"
 export NEXT_TELEMETRY_DISABLED=1 TURBO_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1 CI=1
 say() { printf '\n== %s\n' "$*"; }
 
-say "pnpm（版本取 package.json 的 packageManager）"
+say "pnpm（核对预装版本与 package.json 的 packageManager 一致，严禁以 root 运行 npm）"
 WANT="$(node -p 'require("./package.json").packageManager.split("@")[1]')"
-# 版本串会交给 sudo npm install：只收纯数字版本号，file:、URL、标签一概不收
 case "$WANT" in ''|*[!0-9.]*) echo "错误：package.json 的 packageManager 版本不是纯数字版本号：$WANT" >&2; exit 1;; esac
-if [ "$(pnpm -v 2>/dev/null || true)" != "$WANT" ]; then
-  sudo -n "$(command -v npm)" install -g --silent "pnpm@$WANT"
+HAVE="$(pnpm -v 2>/dev/null || true)"
+if [ "$HAVE" != "$WANT" ]; then
+  echo "错误：服务器预装 pnpm 版本（${HAVE:-未安装}）与 package.json 要求（$WANT）不一致；请由管理员在初始化阶段预装，日常部署禁止提权安装全局包" >&2
+  exit 1
 fi
 echo "node $(node -v) · pnpm $(pnpm -v)"
+DEPLOYED_SHA="$(tr -d '[:space:]' < "$ROOT/.deployed-commit" 2>/dev/null || true)"
+[ -n "$DEPLOYED_SHA" ] && echo "已部署提交：$DEPLOYED_SHA"
 
 say "依赖、.env、PostgreSQL 18 + pgvector（已装的会跳过）"
 bash tools/dev/setup.sh --with-pg
@@ -41,7 +44,7 @@ for _ in $(seq 1 90); do
       else console.log("waiting");
     }catch{console.log("waiting")}})' 2>/dev/null || echo waiting)"
   case "$state" in
-    ready*) echo "${state#ready }"; ok=1; break ;;
+    ready*) echo "迁移就绪：${state#ready }"; ok=1; break ;;
     failed*) echo "错误：${state#failed }" >&2; break ;;
   esac
 done
@@ -52,21 +55,32 @@ if [ "$ok" != 1 ]; then
   exit 1
 fi
 
-say "重启后台并检查它能否响应"
+say "重启后台并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
-# 只要求后台进程能响应：/api/health 返回 200（连库正常）或 503（进程正常、应用自己的连库检查没过）都算后台已起来。
-# 数据库与迁移在上一步已经单独核对过。应用的连库检查没过只给警告，不让部署失败（应用代码的问题不是部署问题）。
+HEALTH_TMP="$(mktemp)"
+trap 'rm -f "$HEALTH_TMP"' EXIT
 code=000
 for _ in $(seq 1 45); do
   sleep 2
-  code="$(curl -sS -m 5 -o /tmp/waimao-health.json -w '%{http_code}' http://127.0.0.1:3100/api/health 2>/dev/null || true)"
+  code="$(curl -sS -m 5 -o "$HEALTH_TMP" -w '%{http_code}' http://127.0.0.1:3100/api/health 2>/dev/null || true)"
   case "$code" in 200|503) break ;; esac
 done
 case "$code" in
-  200) echo "后台健康：$(cat /tmp/waimao-health.json)" ;;
+  200)
+    HEALTH_BODY="$(cat "$HEALTH_TMP")"
+    echo "后台健康：$HEALTH_BODY"
+    if ! node -e 'const j = JSON.parse(process.argv[1]); process.exit(j && j.ok === true && j.db === "ok" ? 0 : 1)' "$HEALTH_BODY" 2>/dev/null; then
+      echo "错误：后台健康 JSON 未满足 ok:true 且 db:ok" >&2
+      sudo -n /usr/bin/journalctl -u waimao-admin.service -n 40 --no-pager >&2 || true
+      exit 1
+    fi
+    ;;
   503)
-    echo "::warning::后台已运行，但它自己的连库检查没通过（/api/health 返回 503）。数据库与迁移正常，这是应用代码的问题，原因见下面的日志"
-    sudo -n /usr/bin/journalctl -u waimao-admin.service -n 5 --no-pager || true
+    echo "错误：后台健康检查返回 503（连库或迁移校验未通过），部署失败：" >&2
+    cat "$HEALTH_TMP" >&2 || true
+    printf '\n' >&2
+    sudo -n /usr/bin/journalctl -u waimao-admin.service -n 40 --no-pager >&2 || true
+    exit 1
     ;;
   *)
     echo "错误：后台没有响应（http://127.0.0.1:3100/api/health，最后状态码 $code）。最近的日志：" >&2
@@ -74,6 +88,5 @@ case "$code" in
     exit 1
     ;;
 esac
-rm -f /tmp/waimao-health.json
 curl -fsS -m 5 -o /dev/null -w '经 nginx 访问（不带密码应为 401）：%{http_code}\n' http://127.0.0.1/ || true
 say "部署完成"

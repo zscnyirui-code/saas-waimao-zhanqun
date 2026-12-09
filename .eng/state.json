@@ -4294,13 +4294,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000339": {
+      "commit_requested": false,
+      "id": "CP-000339",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T14:24:13.220Z",
+      "seq": 4033,
+      "sha256": "e9e46dc48c4c5974f67fefdfb1500999dedbff795a2889b44485b785807615a5",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000340": {
+      "commit_requested": false,
+      "id": "CP-000340",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T14:30:32.186Z",
+      "seq": 4035,
+      "sha256": "3ac3a98afaab338117034f40485bec5aa8625b9ec285ae514d2f3bf4a33cdda2",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000341": {
+      "commit_requested": false,
+      "id": "CP-000341",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T14:32:33.508Z",
+      "seq": 4036,
+      "sha256": "721cd6c0df5e47486ecff4c8fc653c8c86457500409721f69acf10ffb9946642",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000342": {
+      "commit_requested": false,
+      "id": "CP-000342",
+      "note": "FIX-ENG-16 完成：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭、mktemp 与提交核对全量通过（TR-000253），登记 XR-FIX-ENG-16",
+      "saved_at": "2026-12-09T14:34:02.709Z",
+      "seq": 4041,
+      "sha256": "e70ce9678e6e01cfb6cc01076953b412249b668a4a93172cc851b5fcb0c0b7d7",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000343": {
+      "commit_requested": false,
+      "id": "CP-000343",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T14:34:29.092Z",
+      "seq": 4042,
+      "sha256": "af280cba3b3d9151e512de13d75329f6738e8947b7cccf3a20875842caebe5e7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 338,
-    "TR": 252
+    "CP": 343,
+    "TR": 253
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7149,7 +7209,7 @@
       }
     }
   },
-  "head": "942de95f9b3e7f5a10dca7a06b0ec3a23b6fce86219a112bb20d9423a0c76112",
+  "head": "54b71c7fe880bae4a2f7ba44c8cf7a7fe3038c62e0c7da59a64ea567a75af772",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21967,7 +22027,7 @@
     }
   },
   "schema": 1,
-  "seq": 4032,
+  "seq": 4042,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23221,20 +23281,25 @@
     },
     "FIX-ENG-16": {
       "accept": "见 docs/engineering/reviews/ENG-16-cross-review.md 的 H1、H2、M1、M2",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:49.736Z",
       "deps": [
         "XR-ENG-16"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000253"
+      ],
       "fps": [],
       "id": "FIX-ENG-16",
+      "in_progress_since": "2026-12-09T14:29:48.701Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-fix-eng-16",
       "notes": [],
+      "passed_at": "2026-12-09T14:33:43.104Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作）",
-      "updated_at": "2026-12-03T09:15:50.388Z"
+      "updated_at": "2026-12-09T14:33:43.104Z"
     },
     "FIX-ENG-18": {
       "accept": "见 docs/engineering/reviews/ENG-18-cross-review.md 的 M1、L1、L2",
@@ -28739,6 +28804,20 @@
       "title": "交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测",
       "updated_at": "2026-12-03T06:59:11.438Z"
     },
+    "XR-FIX-ENG-16": {
+      "attempts": 0,
+      "created_at": "2026-12-09T14:33:43.197Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-ENG-16",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对",
+      "updated_at": "2026-12-09T14:33:43.197Z"
+    },
     "XR-FIX-ENG-18": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-18-cross-review.md 并经 verify-review",
       "attempts": 0,
@@ -33768,6 +33847,27 @@
       "started_at": "2026-12-09T14:06:40.755Z",
       "suite": "FIX-ENG-19 独立锁定测试（14/14）、ENG-19 既有锁定测试（87/87）、test:gates（119/119）与全仓 verify:locked-tests（243/257）",
       "task": "FIX-ENG-19",
+      "worktree": "."
+    },
+    "TR-000253": {
+      "cmd": "node --test tools/accept/tests/fix-eng16-deploy-hardening.test.mjs && node tools/accept/check-workflows.mjs && pnpm gate:secrets && pnpm lint",
+      "counts": {
+        "failed": 0,
+        "passed": 10,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "1dc19aa42c92b09d69ce4e7beae61f535d423186",
+      "id": "TR-000253",
+      "log": "evidence/TR-000253.log",
+      "recorded_at": "2026-12-09T14:33:42.902Z",
+      "result": "pass",
+      "started_at": "2026-12-09T14:33:42.873Z",
+      "suite": "FIX-ENG-16 独立锁定部署安全验收测试（10/10）、check-workflows 与 gate:secrets",
+      "task": "FIX-ENG-16",
       "worktree": "."
     }
   }

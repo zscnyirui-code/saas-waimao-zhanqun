@@ -46,8 +46,23 @@ if (healthLine) {
 }
 if (health && !(health.ok === true && health.db === 'ok')) failures.push('后台健康不是 ok:true / db:ok');
 
-const migrateLine = log.split('\n').find((l) => l.includes('迁移'));
-if (migrateLine) console.log(mask(migrateLine.replace(/^\S+\s/, '')));
+const migrateLine = log.split('\n').find((l) => l.includes('迁移就绪：'));
+if (migrateLine) {
+  console.log(mask(migrateLine.replace(/^\S+\s/, '')));
+} else {
+  failures.push('日志里没有“迁移就绪：”结果行');
+}
+
+const commitLine = log.split('\n').find((l) => l.includes('已部署提交：'));
+if (commitLine) {
+  const deployedSha = commitLine.slice(commitLine.indexOf('已部署提交：') + '已部署提交：'.length).trim();
+  console.log(`已部署提交：${deployedSha.slice(0, 7)}`);
+  if (deployedSha !== run.head_sha) {
+    failures.push(`服务器已部署提交（${deployedSha}）与本次运行 head_sha（${run.head_sha}）不一致`);
+  }
+} else {
+  failures.push('日志里没有“已部署提交：”校验行');
+}
 
 // deploy.sh 用 curl -f 访问 nginx：不带密码时 curl 报 401，或打印 http_code 401
 const nginx401 = /returned error: 401|不带密码应为 401）：401/.test(log);
