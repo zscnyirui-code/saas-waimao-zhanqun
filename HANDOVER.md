@@ -13,7 +13,7 @@
 - **领取防撞车（ENG-18，PR #37，已通过，待 `XR-ENG-18`）**：`task claim` 先在远端 `eng-claims` 分支原子登记，`next` 去掉别的分支已领取或已开 PR 的任务；领到后立刻开标题含 `[任务ID]` 的草稿 PR。规则见 [ENG-STATE-SPEC §5.1](docs/engineering/ENG-STATE-SPEC.md)。
 - **PR #34 与 #33 评审闭环（`XR-FIX-FRZ-06-AMT`、`XR-FIX-M-I6-B`、`XR-FIX-M-I6-DNS`、`XR-FIX-M-I6-CI` 全部 `APPROVED` 已完成，`TR-000222..225`）**：4 个原任务均已闭环标 `completed`；Trivy 报出上游镜像严重漏洞走 `FIX-IMG-CVE`，低级余项补充至 `FIX-FRZ-06-AMT-B`、`FIX-M-I6-DNS-B`、`FIX-M-I6-CI-B`。
 - **ENG-16 测试服务器自动部署（`XR-ENG-16` 要求修改：部署密钥等同 root、合并即在服务器执行，修复 `FIX-ENG-16`，需所有者改 sudoers 与 Environment）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
-- **FIX-M-I6-C（`XR-FIX-M-I6-C` 要求修改，高 3 中 3，`TR-000226`）**：实测检出 PDF 预测器变体全量预分配致 4 GiB OOM、`pngUnpredict` 丢残行绕过 `/JS`、流末尾 `%` 吞噬解码参数绕过 A⁗.1、`/DecodeParms` 截断、`/Fl` raw deflate 漏检及 `fetchPublicUrlPinned` 对公网 `::ffff:`/非压缩 IPv6 必误抛 `forbidden`（[报告](docs/engineering/reviews/FIX-M-I6-C-cross-review.md)），修复走 `FIX-M-I6-C-R2`（P1），架构彻底规范化归 `FU-M-I6-PDF-NORMALIZE`。
+- **FIX-M-I6-C-R2（已通过，`TR-000250`，待 `XR-FIX-M-I6-C-R2`）**：已完整修复 `XR-FIX-M-I6-C`（[报告](docs/engineering/reviews/FIX-M-I6-C-cross-review.md)）全部 F1–F7（PDF 预测器预算前置防 OOM、残行与十六进制还原、防 `%` 吞噬、`/DecodeParms` 嵌套字典/数组/未闭合、`/Fl` 失败关闭及 `fetchPublicUrlPinned` 16 字节 IPv4/IPv6 规范化比对），架构彻底规范化归 `FU-M-I6-PDF-NORMALIZE`。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
 - **禁忌**：`tools/eng/github/`、`.github/`、三批 `locks-eng15-*` 仅经所有者批准 PR 修改；严禁向任何仓库文件或日志写入服务器口令与密钥；未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000326（2026-12-09T11:48:53.476Z）FIX-IMG-CVE + FIX-FRZ-07 完成：9 大自托管开源镜像升级至满 14 天最新 @sha256，F1-F6/F11 加固与云主机 9/9 实测全绿，解除 B-015，pnpm accept 82/82 全绿（TR-000248..249）
+- 最近检查点：CP-000331（2026-12-09T12:32:27.504Z）FIX-M-I6-C-R2 完成：修复 XR-FIX-M-I6-C 全部 F1-F7，独立锁定测试 27/27、core 1481/1481、growth-ops 826/826、pnpm accept 82/82 全绿（TR-000250），已登记 XR-FIX-M-I6-C-R2
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -119,10 +119,10 @@
 | XR-FIX-M-J3-B | P0 | 交叉评审 FIX-M-J3-B 注入规则误报与 ReDoS、聊天议价留资、模型评估未验证标注、注入门禁误报率（实现分支 claude/project-thread-0zpn2c → 评审须为另一会话的分支） | undefined |
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
-| FIX-M-I6-C-R2 | P1 | 修复 XR-FIX-M-I6-C 发现（高3 中3）：PDF 预测器逐变体预算前置防 4GiB OOM、残行还原、防 % 吞噬解码参数、/DecodeParms 字典边界与 /Fl 失败关闭；fetchPublicUrlPinned IPv6/::ffff: 规范化比对（先由非实现方补锁定测试） | docs/engineering/reviews/FIX-M-I6-C-cross-review.md 中 F1–F6 全部修复并由非实现方先行补齐锁定回归测试，通过 pnpm accept 并登记新 XR |
 | FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
 | XR-C3-PUCK | P1 | 交叉评审 C3-PUCK（实现分支 claude/project-thread-du7ewm，PR #49） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-cross-review.md 并经 verify-review |
 | XR-C3-PUCK-B | P1 | 交叉评审 C3-PUCK-B（实现分支 claude/project-thread-du7ewm-c，PR #51） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-B-cross-review.md 并经 verify-review |
+| XR-C3-PUCK-C | P1 | 交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C3-PUCK-C-cross-review.md 并经 verify-review |
 
 ### 恢复指令
 
