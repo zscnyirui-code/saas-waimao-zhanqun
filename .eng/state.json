@@ -4702,13 +4702,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000374": {
+      "commit_requested": false,
+      "id": "CP-000374",
+      "note": "XR-ADM-UI 交叉评审通过（APPROVED），推进 ADM-UI completed",
+      "saved_at": "2026-12-09T22:16:52.138Z",
+      "seq": 4178,
+      "sha256": "b75f6dc868e768202618d1e8801af1cde03fae98678610f8d6d95199949cdafb",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 373,
-    "TR": 270
+    "CP": 374,
+    "TR": 271
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7557,7 +7569,7 @@
       }
     }
   },
-  "head": "3d521bc92e47233794476cb7699cf64e57bd972e426e7800ad72c05a06623c0e",
+  "head": "86477928bf97093b418d20a111a4cb2a7d316f0c9e40a6c450d2b5a25a139425",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22375,10 +22387,12 @@
     }
   },
   "schema": 1,
-  "seq": 4173,
+  "seq": 4180,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
+      "checkpoint": "CP-000374",
+      "completed_at": "2026-12-09T22:16:52.363Z",
       "created_at": "2026-12-03T10:06:57.950Z",
       "deps": [
         "FRZ-09"
@@ -22402,9 +22416,9 @@
       ],
       "passed_at": "2026-12-09T00:23:03.578Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
-      "updated_at": "2026-12-09T00:23:03.667Z"
+      "updated_at": "2026-12-09T22:16:52.363Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -28865,20 +28879,27 @@
     },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000374",
+      "completed_at": "2026-12-09T22:16:52.272Z",
       "created_at": "2026-12-09T00:23:03.758Z",
       "deps": [
         "ADM-UI"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000271"
+      ],
       "fps": [],
       "id": "XR-ADM-UI",
+      "in_progress_since": "2026-12-09T22:16:19.042Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-adm-ui",
       "notes": [],
+      "passed_at": "2026-12-09T22:16:51.968Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68）",
-      "updated_at": "2026-12-09T00:23:03.758Z"
+      "updated_at": "2026-12-09T22:16:52.272Z"
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
@@ -34687,6 +34708,23 @@
       "suite": "cross-review",
       "summary": "XR-FU-ENG-17-DOCS 独立评审通过（APPROVED，0 缺陷），FU-ENG-17-DOCS 推进 completed",
       "task": "XR-FU-ENG-17-DOCS",
+      "worktree": "."
+    },
+    "TR-000271": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "3456f63d3b2b760decc0a424936b5481ed204c85",
+      "id": "TR-000271",
+      "log": "evidence/TR-000271.log",
+      "recorded_at": "2026-12-09T22:16:51.755Z",
+      "result": "pass",
+      "started_at": "2026-12-09T22:16:51.712Z",
+      "suite": "cross-review",
+      "summary": "XR-ADM-UI 独立评审通过（APPROVED，0 阻塞缺陷），ADM-UI 推进 completed",
+      "task": "XR-ADM-UI",
       "worktree": "."
     }
   }
