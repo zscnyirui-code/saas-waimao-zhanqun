@@ -10,7 +10,7 @@ APP_USER="${APP_USER:-deploy}"
 BASE=/srv/waimao
 APP="$BASE/app"
 # 初始化内容的版本：改了本脚本里装的东西或 systemd 服务就加一。部署前会核对，对不上就提示重新运行 deploy-init
-INIT_VERSION=2
+INIT_VERSION=3
 say() { printf '\n== %s\n' "$*"; }
 
 [ "$(id -u)" = 0 ] || { echo "错误：要用 sudo 运行" >&2; exit 1; }
@@ -147,6 +147,16 @@ rm -f /etc/nginx/sites-enabled/default
 nginx -t
 systemctl enable nginx >/dev/null 2>&1
 systemctl reload nginx || systemctl restart nginx
+
+say "最小权限 sudoers：日常部署用户 $APP_USER 仅允许重启两个服务与查看日志，严禁免密提权"
+SUDOERS_TMP="$(mktemp)"
+cat >"$SUDOERS_TMP" <<SUDOERS
+# 由 infra/deploy/server-init.sh 生成（FIX-ENG-16 最小权限）
+$APP_USER ALL=(root) NOPASSWD: /usr/bin/systemctl restart waimao-stack.service, /usr/bin/systemctl restart waimao-admin.service, /usr/bin/journalctl -u waimao-stack.service *, /usr/bin/journalctl -u waimao-admin.service *
+SUDOERS
+visudo -cf "$SUDOERS_TMP" >/dev/null
+install -o root -g root -m 0440 "$SUDOERS_TMP" /etc/sudoers.d/waimao-deploy
+rm -f "$SUDOERS_TMP"
 
 command -v node >/dev/null && command -v npm >/dev/null || { echo "错误：PATH 里找不到 node 或 npm" >&2; exit 1; }
 systemctl reset-failed waimao-stack.service waimao-admin.service 2>/dev/null || true

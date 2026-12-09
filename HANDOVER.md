@@ -12,7 +12,7 @@
 - **门禁加固（`FIX-ENG-19` 已通过，`TR-000252`，解除 `B-018`，待 `XR-FIX-ENG-19`）**：已落地真实合并树防交叉合并、`CODEOWNERS` 与策略保护包管理器配置、XR 路径/台账/agent 独立性及 `verify:locked-tests` 必过步骤；`FIX-ENG-18` 已合入待 `XR-FIX-ENG-18`。
 - **领取防撞车（ENG-18，PR #37，已通过，待 `XR-ENG-18`）**：`task claim` 先在远端 `eng-claims` 分支原子登记，`next` 去掉别的分支已领取或已开 PR 的任务；领到后立刻开标题含 `[任务ID]` 的草稿 PR。规则见 [ENG-STATE-SPEC §5.1](docs/engineering/ENG-STATE-SPEC.md)。
 - **PR #34 与 #33 评审闭环（`XR-FIX-FRZ-06-AMT`、`XR-FIX-M-I6-B`、`XR-FIX-M-I6-DNS`、`XR-FIX-M-I6-CI` 全部 `APPROVED` 已完成，`TR-000222..225`）**：4 个原任务均已闭环标 `completed`；Trivy 报出上游镜像严重漏洞走 `FIX-IMG-CVE`，低级余项补充至 `FIX-FRZ-06-AMT-B`、`FIX-M-I6-DNS-B`、`FIX-M-I6-CI-B`。
-- **ENG-16 测试服务器自动部署（`XR-ENG-16` 要求修改：部署密钥等同 root、合并即在服务器执行，修复 `FIX-ENG-16`，需所有者改 sudoers 与 Environment）**：合并到 main 自动部署全绿，服务器 `/api/health` ok:true，nginx 不带密码 401（TR-000179，`infra/deploy/check-deploy-run.mjs`）；带密码打开后台待所有者手动确认。
+- **ENG-16 测试服务器自动部署加固（`FIX-ENG-16` 已通过，`TR-000253`，待 `XR-FIX-ENG-16`）**：已落地 `test-server`/`test-server-init` Environment 分离与独立初始化密钥、移除 `sudo npm`、`server-init.sh` 写入 `0440` 最小 sudoers、503 失败关闭、`mktemp` 防抢占及 `check-deploy-run.mjs` 提交核对（服务器 sudoers 刷新与 GitHub Environment 建组待所有者在服务端/仓库设置落位）。
 - **FIX-M-I6-C-R2（已通过，`TR-000250`，待 `XR-FIX-M-I6-C-R2`）**：已完整修复 `XR-FIX-M-I6-C`（[报告](docs/engineering/reviews/FIX-M-I6-C-cross-review.md)）全部 F1–F7（PDF 预测器预算前置防 OOM、残行与十六进制还原、防 `%` 吞噬、`/DecodeParms` 嵌套字典/数组/未闭合、`/Fl` 失败关闭及 `fetchPublicUrlPinned` 16 字节 IPv4/IPv6 规范化比对），架构彻底规范化归 `FU-M-I6-PDF-NORMALIZE`。
 - **多模型协作（ENG-15，已完成）**：规格 [AGENTS-ON-GITHUB.md](docs/engineering/AGENTS-ON-GITHUB.md)，开通步骤 [owner-setup.md](docs/engineering/agents/owner-setup.md)；设 `AGENTS_ENABLED=1` 前流水线不自动运行。
 - **本机真库与云主机容器栈**：本机 `.data/pg` PostgreSQL 18.7 已应用全量 72 份迁移（最新 `0970_events_and_audit.sql`）；云主机（31 GiB，Docker 29.10.1）已完成 9 大开源系统真实容器验收（[verification-report.json](infra/selfhosted/verification-report.json)）。
@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000338（2026-12-09T14:07:00.741Z）FIX-ENG-19 完成：修复 XR-ENG-19 H1/H2/M1/M2/L1，解除 B-018，新旧锁定测试与 verify:locked-tests 243/257 全绿（TR-000252），登记 XR-FIX-ENG-19
+- 最近检查点：CP-000342（2026-12-09T14:34:02.709Z）FIX-ENG-16 完成：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭、mktemp 与提交核对全量通过（TR-000253），登记 XR-FIX-ENG-16
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -112,8 +112,8 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
-| FIX-ENG-16 | P0 | 修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作） | 见 docs/engineering/reviews/ENG-16-cross-review.md 的 H1、H2、M1、M2 |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
+| XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
 | XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
