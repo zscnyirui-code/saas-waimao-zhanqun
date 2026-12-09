@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-09T18:21:39.317Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/fix-c3-puck.test.ts",
+      "sha256": "1a495dca40af497cae79cb6270b0de43b9d17943e81e35edf3cea18ff2cb6e9d"
+    }
+  ]
+}
