@@ -1,0 +1,94 @@
+{
+  "source_commit": "ac7db4a5e7ccba570d4f608433d5a14f01073946",
+  "tested_profiles": [
+    "PGlite",
+    "TEST_DB=real (fresh Dot PostgreSQL 18.7; pgvector 0.8.6; 78 migrations, latest 0980_fix_f3_autonomy_gates.sql)"
+  ],
+  "ui_profile": "APP_PROFILE=local, DB_ENTRY=admin; synthetic data only; no outbound browser traffic or messages",
+  "locks_verified": 6,
+  "command": "From apps/admin: node node_modules/vitest/vitest.mjs run --maxWorkers=1 tests/adm-{inq,crm,quote}-*.test.ts --reporter=json. For a real DB run via tools/dev/with-db-env.mjs --real -- ... on isolated repository stack.",
+  "results": {
+    "core-real.json": [
+      {
+        "test_file": "adm-crm-customers.test.ts",
+        "passed": 86,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-crm-review.test.ts",
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-inq-inquiries.test.ts",
+        "passed": 62,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-inq-review.test.ts",
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-quote-quotes.test.ts",
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-quote-review.test.ts",
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0
+      }
+    ],
+    "core-pglite.json": [
+      {
+        "test_file": "adm-crm-customers.test.ts",
+        "passed": 86,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-crm-review.test.ts",
+        "passed": 12,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-inq-inquiries.test.ts",
+        "passed": 62,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-inq-review.test.ts",
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-quote-quotes.test.ts",
+        "passed": 71,
+        "failed": 0,
+        "skipped": 0
+      },
+      {
+        "test_file": "adm-quote-review.test.ts",
+        "passed": 21,
+        "failed": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "browser_checks": {
+    "merchant_login": "PASS",
+    "read_seeded_inquiry_in_merchant_inbox": "PASS",
+    "inquiry_detail_customer_record_draft_quote": "UNVERIFIED: default Next dev stopped accepting connections on the following navigation. No sent quote, no external buyer intake or staging deployment."
+  },
+  "reproduction_note": "Fresh DB: seed one synthetic tenant/user, linked inquiry/contact/company; sign in through local OTP as its merchant, visit /inquiries and match the buyer. The Next app was launched with the repository run-app.mjs for admin (loopback port override) rather than all-role test DB credentials."
+}
