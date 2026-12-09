@@ -4642,13 +4642,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000369": {
+      "commit_requested": false,
+      "id": "CP-000369",
+      "note": "XR-FIX-M-I6-CI-B 交叉评审通过（APPROVED），推进 FIX-M-I6-CI-B completed",
+      "saved_at": "2026-12-09T20:38:03.909Z",
+      "seq": 4149,
+      "sha256": "43614bc3c8d8735e0e7ed369541593db87b32c2deb8765074b5382a169b70d03",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 368,
-    "TR": 266
+    "CP": 369,
+    "TR": 267
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7497,7 +7509,7 @@
       }
     }
   },
-  "head": "36b897065c1112390a9edf0156a93511b421392ed7adccb37ee0a5da9f902eca",
+  "head": "ccf008bc1bcf385a5cb1ae7770f53e5a7eddb30eb596f21a23ce755fc1942cde",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22315,7 +22327,7 @@
     }
   },
   "schema": 1,
-  "seq": 4144,
+  "seq": 4151,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -24080,6 +24092,8 @@
     },
     "FIX-M-I6-CI-B": {
       "attempts": 1,
+      "checkpoint": "CP-000369",
+      "completed_at": "2026-12-09T20:38:04.141Z",
       "created_at": "2026-12-03T07:22:08.914Z",
       "deps": [
         "FIX-M-I6-CI"
@@ -24106,9 +24120,9 @@
       ],
       "passed_at": "2026-12-09T08:11:12.209Z",
       "priority": "P2",
-      "status": "passed",
+      "status": "completed",
       "title": "供应链 CI 余项：Semgrep 与 Trivy 扫描器镜像改为 @sha256 锁定、Semgrep 规则 vendor 进仓库；合规审计接线核对加固（shell 注释、字符串、|| true、continue-on-error、if: false、--skip、gate:audit required:false 等绕过），当前仅为启发式核对",
-      "updated_at": "2026-12-09T08:11:12.301Z"
+      "updated_at": "2026-12-09T20:38:04.141Z"
     },
     "FIX-M-I6-DNS": {
       "attempts": 1,
@@ -29525,20 +29539,27 @@
     },
     "XR-FIX-M-I6-CI-B": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-M-I6-CI-B-cross-review.md 并经 verify-review",
-      "attempts": 0,
+      "attempts": 1,
+      "checkpoint": "CP-000369",
+      "completed_at": "2026-12-09T20:38:04.047Z",
       "created_at": "2026-12-09T08:11:12.397Z",
       "deps": [
         "FIX-M-I6-CI-B"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000267"
+      ],
       "fps": [],
       "id": "XR-FIX-M-I6-CI-B",
+      "in_progress_since": "2026-12-09T20:37:28.432Z",
       "kind": "review",
+      "last_claimed_by": "gemini-xr-fix-m-i6-ci-b",
       "notes": [],
+      "passed_at": "2026-12-09T20:38:03.738Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "completed",
       "title": "交叉评审 FIX-M-I6-CI-B（实现分支 claude/project-thread-du7ewm-r，PR #70）",
-      "updated_at": "2026-12-09T08:11:12.397Z"
+      "updated_at": "2026-12-09T20:38:04.047Z"
     },
     "XR-FIX-M-I6-DNS": {
       "attempts": 1,
@@ -34523,6 +34544,23 @@
       "suite": "cross-review",
       "summary": "XR-FIX-ENG-18 独立评审通过（APPROVED，0 阻塞缺陷），FIX-ENG-18 推进 completed",
       "task": "XR-FIX-ENG-18",
+      "worktree": "."
+    },
+    "TR-000267": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "b0a42aa4056f80995c18b092fad2e82158ed9c5a",
+      "id": "TR-000267",
+      "log": "evidence/TR-000267.log",
+      "recorded_at": "2026-12-09T20:38:03.518Z",
+      "result": "pass",
+      "started_at": "2026-12-09T20:38:03.488Z",
+      "suite": "cross-review",
+      "summary": "XR-FIX-M-I6-CI-B 独立评审通过（APPROVED，0 阻塞缺陷），FIX-M-I6-CI-B 推进 completed",
+      "task": "XR-FIX-M-I6-CI-B",
       "worktree": "."
     }
   }
