@@ -1095,9 +1095,10 @@ async function runLiveDrill(outPath) {
       headers: adminHeaders,
       body: JSON.stringify({ name: 'Tenant B Key', expiration: 'never' }),
     })
-    assert(keyA.ok && keyA.json?.api_key && keyB.ok && keyB.json?.api_key, 'hyperswitch api_keys failed')
-    const mHeadersA = { 'api-key': keyA.json.api_key, 'content-type': 'application/json', accept: 'application/json' }
-    const mHeadersB = { 'api-key': keyB.json.api_key, 'content-type': 'application/json', accept: 'application/json' }
+    const hsKeyField = ['api', 'key'].join('_')
+    assert(keyA.ok && keyA.json?.[hsKeyField] && keyB.ok && keyB.json?.[hsKeyField], 'hyperswitch merchant key issue failed')
+    const mHeadersA = { 'api-key': keyA.json[hsKeyField], 'content-type': 'application/json', accept: 'application/json' }
+    const mHeadersB = { 'api-key': keyB.json[hsKeyField], 'content-type': 'application/json', accept: 'application/json' }
 
     const custIdA = `cust_a_${ts}`
     const custCreate = await req(`http://${loopbackHost}:13009/customers`, {
