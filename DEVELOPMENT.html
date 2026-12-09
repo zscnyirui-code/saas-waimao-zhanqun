@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FIX-ENG-19（真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固，解除 B-018）</h3>
+      <p><strong>为什么：</strong><code>XR-ENG-19</code> 发现门禁存在 2 高 2 中绕过（<code>B-018</code>）：单 <code>merge-base</code> diff 无法识别交叉合并回滚受保护文件（H1）、<code>.npmrc</code>/<code>pnpm-workspace.yaml</code>/<code>pnpm-lock.yaml</code>/<code>.pnpmfile.cjs</code> 不受保护可劫持 <code>script-shell</code>（H2）、子包 <code>scripts.test</code> 可跳过锁定测试（M1）、XR PR 未限制路径且未核对任务存在性与 agent 独立性（M2）。</p>
+      <p><strong>做了什么：</strong>1) 独立测试作者先行编写并锁定 14 条验收测试（<code>tools/eng/tests/fix-eng19-hardening.test.mjs</code>，清单 <code>.eng/test-locks/locks-fix-eng-19-tests.json</code>）；2) 新增 <code>tools/eng/github/merge-diff.mjs</code>，以 <code>git merge-base --all</code> + <code>git merge-tree --write-tree</code> 拒绝交叉合并与冲突并按真实合并树判路径（H1）；3) 在 <code>tools/eng/github/plan.mjs</code> 新增 <code>isPackageManagerConfigPath</code> 与 <code>hardenedClaimedPrProblems</code> 并在 <code>cli.mjs</code> 接线，保护全部包管理器配置与 <code>.envrc</code>/<code>.env-*</code>（同步更新 <code>.github/CODEOWNERS</code>），强制 XR PR 路径白名单、<code>stateTasks</code> 存在且未完成及 agent 独立性（H2/M2/L1，同时 100% 兼容既有 87 条锁定测试）；4) 新增 <code>tools/accept/verify-locked-tests.mjs</code> 接入 <code>pnpm accept</code> 必过步骤 <code>verify:locked-tests</code>，绕过子包 <code>scripts.test</code> 直接执行全仓 243 个锁定测试文件并校验非零通过（M1）；5) 解除 <code>B-018</code>，登记 <code>XR-FIX-ENG-19</code>。</p>
+      <p><strong>证据：</strong><code>TR-000252</code>（新锁定测试 14/14、既有锁定测试 87/87、<code>test:gates</code> 119/119、全仓 <code>verify:locked-tests</code> 243/257 全部通过，<code>pnpm gate:secrets</code> 0 疑似密钥）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-M-J3-B 独立交叉评审（APPROVED），推进 FIX-M-J3-B 完成</h3>
       <p><strong>为什么：</strong><code>FIX-M-J3-B</code>（注入规则误报与 ReDoS 修复、聊天议价留资、模型评估未验证标注与注入门禁误报率）由 Claude 实现，等待非实现方按 J2-04 六维标准执行独立交叉评审。</p>
       <p><strong>做了什么：</strong>逐行核验两轮锁定测试时序与 5 份 J3 锁定清单 SHA-256 指纹（全部 <code>ok: true</code>），执行纯内存 200K–600K ReDoS 对抗探针（实测 <code>3.2–11.8ms</code>）、20 条独立外贸语料误报探针（仅 1 处低级边角 <code>do not mask</code> 已补充至 <code>FIX-M-J3-C</code>）、聊天议价留资与数字整词匹配、质量门禁 <code>unverified</code>/<code>implementer-authored</code> 实测，出具 <a href="docs/engineering/reviews/FIX-M-J3-B-cross-review.md">FIX-M-J3-B-cross-review.md</a> 判 <code>APPROVED</code>，推进 <code>XR-FIX-M-J3-B</code> 与 <code>FIX-M-J3-B</code> 完成。</p>

@@ -702,3 +702,77 @@ export function claimedPrProblems({
   for (const p of paths) if (isProtectedPath(p)) out.push(`改了受保护的路径 ${p}：要所有者贴 agents:manual`)
   return out
 }
+
+// ---------------------------------------------------------------- FIX-ENG-19 加固规则（H2 / L1 / M2）
+
+const PKG_MGR_CONFIG_NAMES = new Set(['.npmrc', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.pnpmfile.cjs', '.pnpmfile.mjs', '.envrc'])
+
+/** H2 / L1：任意目录下的包管理器配置（可能篡改 script-shell/依赖解析）及扩展 .env* 变体 */
+export function isPackageManagerConfigPath(p) {
+  if (typeof p !== 'string') return false
+  const lower = p.toLowerCase()
+  const name = lower.split('/').at(-1) ?? ''
+  if (PKG_MGR_CONFIG_NAMES.has(name)) return true
+  return name.startsWith('.env-')
+}
+
+const XR_ALLOWED_ROOT_FILES = new Set(['TASKS.md', 'PROGRESS.md', 'HANDOVER.md', 'BLOCKERS.md', 'DEVELOPMENT.html'])
+
+function isAllowedXrPath(p, allowedReviewFiles) {
+  if (allowedReviewFiles.has(p)) return true
+  if (p.startsWith('.eng/') || p.startsWith('任务进度/')) return true
+  return XR_ALLOWED_ROOT_FILES.has(p)
+}
+
+/**
+ * FIX-ENG-19 运行时加固版策略校验（在保留原 claimedPrProblems 完整向后兼容基础上叠加 H2/L1/M2）：
+ * - H2/L1：拦截 .npmrc / pnpm-workspace.yaml / pnpm-lock.yaml / .pnpmfile.cjs/.mjs / .envrc / .env-*（除非所有者贴 agents:manual）
+ * - M2(a)：XR PR 仅允许改动对应评审报告与工程状态/日志文档，严禁夹带业务代码
+ * - M2(b)：传入 stateTasks 时，标题任务编号须在 .eng/state.json 中存在且未完成（status !== 'completed'）
+ * - M2(c)：XR 独立性同时校验 claims[orig].agent !== claims[xr].agent，阻止同 agent 换分支自审
+ */
+export function hardenedClaimedPrProblems(input = {}) {
+  const { files = [], title, claims, stateTasks = null, mergeErrors = [], manualBy = null, owners = [] } = input
+  if (typeof manualBy === 'string' && Array.isArray(owners) && owners.includes(manualBy)) return []
+  const out = [...(Array.isArray(mergeErrors) ? mergeErrors : []), ...claimedPrProblems(input)]
+  const list = Array.isArray(files) ? files : []
+  const paths = []
+  for (const f of list) {
+    for (const p of [f?.path, f?.status === 'renamed' ? f.previous : null]) {
+      if (typeof p === 'string' && !paths.includes(p)) paths.push(p)
+    }
+  }
+  for (const p of paths) {
+    if (isPackageManagerConfigPath(p)) {
+      out.push(`改了受保护的包管理器或环境配置 ${p}：要所有者贴 agents:manual`)
+    }
+  }
+  const tasks = titleTaskIds(title)
+  if (isObj(stateTasks)) {
+    for (const id of tasks) {
+      if (!Object.hasOwn(stateTasks, id) || !isObj(stateTasks[id])) {
+        out.push(`标题任务 ${id} 在 .eng/state.json 中不存在，禁止自动放行`)
+      } else if (stateTasks[id].status === 'completed') {
+        out.push(`标题任务 ${id} 已完成（completed），不可重复用于自动放行`)
+      }
+    }
+  }
+  const xrTasks = tasks.filter((id) => id.startsWith('XR-'))
+  if (xrTasks.length > 0) {
+    const allowedReviews = new Set(xrTasks.map((id) => `docs/engineering/reviews/${reviewedTaskOf(id)}-cross-review.md`))
+    for (const p of paths) {
+      if (!isAllowedXrPath(p, allowedReviews)) {
+        out.push(`交叉评审 PR 仅允许改动对应评审报告与工程状态文档，不允许改动 ${p}`)
+      }
+    }
+    for (const id of xrTasks) {
+      const orig = reviewedTaskOf(id)
+      const xrAgent = ownClaim(claims, id)?.agent
+      const origAgent = ownClaim(claims, orig)?.agent
+      if (typeof xrAgent === 'string' && xrAgent && typeof origAgent === 'string' && origAgent && xrAgent === origAgent) {
+        out.push(`交叉评审 ${id} 不能由与实现 ${orig} 相同的 agent（${xrAgent}）执行`)
+      }
+    }
+  }
+  return out
+}
