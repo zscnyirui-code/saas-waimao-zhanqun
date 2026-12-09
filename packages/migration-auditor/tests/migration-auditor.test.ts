@@ -45,21 +45,23 @@ afterEach(() => {
 })
 
 describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
-  // 裁定（FRZ-04 负责人）：按整合清单 7 份整合迁移（0945、0946、0950、0955、0960、0965、0970），总数 72、业务 65
-  it('1. 真实迁移目录应包含 72 份脚本（7 份基线 + 65 份业务）且分段归类准确', () => {
+  // 裁定（FRZ-04 负责人 + 所有者 2026-12-08 批准）：FRZ-04 整合基线为 72 份（7 基线 + 65 业务），后续只增不改迁移（如 0980+）按实际文件数校验且不低于基线
+  it('1. 真实迁移目录应包含 >= 72 份脚本（7 份基线 + 其余业务）且分段归类准确', () => {
+    const actualTotal = hashDirectorySqlFiles(REAL_MIGRATIONS_DIR).size
     const auditor = createMigrationAuditor()
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
 
+    expect(actualTotal).toBeGreaterThanOrEqual(72)
     expect(report.migrationsDir).toBe(REAL_MIGRATIONS_DIR)
-    expect(report.totalFiles).toBe(72)
+    expect(report.totalFiles).toBe(actualTotal)
     expect(report.baselineFilesCount).toBe(7)
-    expect(report.businessFilesCount).toBe(65)
-    expect(report.files).toHaveLength(72)
+    expect(report.businessFilesCount).toBe(actualTotal - 7)
+    expect(report.files).toHaveLength(actualTotal)
 
     const baselineFiles = report.files.filter((file) => file.segment === 'BASELINE')
     const businessFiles = report.files.filter((file) => file.segment === 'BUSINESS')
     expect(baselineFiles).toHaveLength(7)
-    expect(businessFiles).toHaveLength(65)
+    expect(businessFiles).toHaveLength(actualTotal - 7)
     for (const file of baselineFiles) {
       expect(file.numericPrefix).toBeLessThan(100)
     }
@@ -74,7 +76,8 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     const report = auditor.auditMigrationsDirectory(REAL_MIGRATIONS_DIR)
     const afterHashes = hashDirectorySqlFiles(REAL_MIGRATIONS_DIR)
 
-    expect(afterHashes.size).toBe(72)
+    expect(afterHashes.size).toBe(beforeHashes.size)
+    expect(afterHashes.size).toBeGreaterThanOrEqual(72)
     for (const [fileName, beforeDigest] of beforeHashes.entries()) {
       expect(afterHashes.get(fileName)).toBe(beforeDigest)
     }
@@ -170,8 +173,8 @@ describe('FRZ-04 migration-auditor 真实仓库只读审计', () => {
     expect(markdown).toContain('#')
     expect(markdown).toContain('|')
     expect(markdown).toMatch(/\|[\s:-]+\|/)
-    expect(markdown).toContain('72')
-    expect(markdown).toContain('65')
+    expect(markdown).toContain(String(report.totalFiles))
+    expect(markdown).toContain(String(report.businessFilesCount))
     expect(markdown).toContain('R-131')
     expect(markdown).toMatch(/结论|核验|审计/)
   })

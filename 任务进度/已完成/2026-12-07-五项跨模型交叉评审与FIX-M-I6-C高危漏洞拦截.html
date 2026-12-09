@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>2026-12-07 · 五项跨模型交叉评审（FIX-FRZ-06-AMT / FIX-M-I6 系列）</title>
+</head>
+<body>
+  <main>
+    <h1>2026-12-07 · 完成五项跨模型交叉评审并拦截 FIX-M-I6-C 三高三中安全缺陷</h1>
+    <p><strong>执行者：</strong>Gemini（<code>--actor gemini</code>） · <strong>证据：</strong><code>TR-000222..TR-000226</code> · <strong>PR：</strong><code>#45</code></p>
+    <ul>
+      <li><code>XR-FIX-FRZ-06-AMT</code>（<code>TR-000222</code>）：<strong>APPROVED</strong>（高 0 / 中 0 / 低 3），<code>FIX-FRZ-06-AMT</code> 闭环完成。</li>
+      <li><code>XR-FIX-M-I6-CI</code>（<code>TR-000223</code>）：<strong>APPROVED</strong>（高 0 / 中 0 / 低 4），<code>FIX-M-I6-CI</code> 闭环完成。</li>
+      <li><code>XR-FIX-M-I6-B</code>（<code>TR-000224</code>）：<strong>APPROVED</strong>（高 0 / 中 0 / 低 3），<code>FIX-M-I6-B</code> 闭环完成。</li>
+      <li><code>XR-FIX-M-I6-DNS</code>（<code>TR-000225</code>）：<strong>APPROVED</strong>（高 0 / 中 0 / 低 2），<code>FIX-M-I6-DNS</code> 闭环完成。</li>
+      <li><code>XR-FIX-M-I6-C</code>（<code>TR-000226</code>）：<strong>CHANGES_REQUESTED</strong>（高 3 / 中 3 / 低 2），实测复现 PDF 预测器 4 GiB 预分配 OOM、残行截断绕过 <code>/JS</code>、流末尾 <code>%</code> 吞噬解码参数等漏洞，重开阻塞 <code>FIX-M-I6-C</code> 并登记 P1 修复任务 <code>FIX-M-I6-C-R2</code>。</li>
+    </ul>
+  </main>
+</body>
+</html>

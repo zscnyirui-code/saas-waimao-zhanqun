@@ -1,5 +1,5 @@
 {
-  "actor": "claude",
+  "actor": "gemini",
   "architecture_version": "A1",
   "baseline_version": "V4.4",
   "blockers_open": [
@@ -25,9 +25,7 @@
     "migration_version": "0970_events_and_audit.sql",
     "updated_at": "2026-12-02T07:19:54.803Z"
   },
-  "done_since_last": [
-    "FU-SITESPEC-PATCH-SIZE"
-  ],
+  "done_since_last": [],
   "env": {
     "arch": "arm64",
     "cpus": 8,
@@ -49,8 +47,8 @@
   },
   "git": {
     "available": true,
-    "base_head": "b3fec441613ee11ef9df412f7e692b7e6e19e38d",
-    "branch": "claude/project-thread-0zpn2c",
+    "base_head": "57578f222b83166525643430396b287b5dd344a6",
+    "branch": "agent/gemini-xr-wave1-1203",
     "changed_files": [
       {
         "path": ".eng/events.jsonl",
@@ -77,11 +75,51 @@
         "status": "M"
       },
       {
+        "path": ".eng/checkpoints/CP-000287.json",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000222.log",
+        "status": "??"
+      },
+      {
         "path": ".eng/evidence/TR-000223.log",
         "status": "??"
       },
       {
         "path": ".eng/evidence/TR-000224.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000225.log",
+        "status": "??"
+      },
+      {
+        "path": ".eng/evidence/TR-000226.log",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-FRZ-06-AMT-cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-M-I6-B-cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-M-I6-C-cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-M-I6-CI-cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "docs/engineering/reviews/FIX-M-I6-DNS-cross-review.md",
+        "status": "??"
+      },
+      {
+        "path": "任务进度/已完成/2026-12-07-五项跨模型交叉评审与FIX-M-I6-C高危漏洞拦截.html",
         "status": "??"
       }
     ],
@@ -92,18 +130,28 @@
     "tag": "cp/CP-000288",
     "wip_ref": null,
     "wip_requested": false,
-    "worktree": "/workspace/saas-waimao-zhanqun",
+    "worktree": "/Users/shao/外贸站群",
     "worktrees": [
       {
-        "branch": "claude/project-thread-0zpn2c",
-        "head": "b3fec441613ee11ef9df412f7e692b7e6e19e38d",
-        "path": "/workspace/saas-waimao-zhanqun"
+        "branch": "agent/gemini-xr-wave1-1203",
+        "head": "57578f222b83166525643430396b287b5dd344a6",
+        "path": "/Users/shao/外贸站群"
+      },
+      {
+        "branch": null,
+        "head": "b6e08642af6b471068805b228b542bd378175b07",
+        "path": "/Users/shao/.codex/worktrees/pr-two-review/外贸站群"
+      },
+      {
+        "branch": "claude/multi-model-pipeline-setup-89cc47",
+        "head": "22ddea1debe6d76f8f9e7f9367f229624a21e18a",
+        "path": "/Users/shao/外贸站群/.claude/worktrees/multi-model-pipeline-setup-89cc47"
       }
     ],
     "write_error": null
   },
   "id": "CP-000288",
-  "note": "FU-SITESPEC-PATCH-SIZE 通过（TR-000224），登记 XR-FU-SITESPEC-PATCH-SIZE",
+  "note": "review: 完成 XR-FIX-FRZ-06-AMT、XR-FIX-M-I6-CI、XR-FIX-M-I6-B、XR-FIX-M-I6-DNS（4项APPROVED）与 XR-FIX-M-I6-C（CHANGES_REQUESTED，登记 FIX-M-I6-C-R2）",
   "pending_ops": [],
   "phase": "foundation",
   "resume": {
@@ -116,8 +164,8 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
+      "FIX-M-J3-B",
       "XR-ENG-05",
-      "XR-FIX-M-J3-B",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
       "DSN-AUTO",
@@ -125,13 +173,13 @@
       "FIX-IMG-CVE"
     ]
   },
-  "saved_at": "2026-12-04T07:08:05.189Z",
+  "saved_at": "2026-12-07T11:16:11.744Z",
   "schema": 1,
   "services": {
     "status": "unknown"
   },
-  "session": "c9b74d1c-7dde-5d93-a8c3-4eb2b501ee81",
-  "sha256": "b1067411b26fb8e1a048af41e15f9502d7a64214f2c6e682ba59bb50fb062294",
+  "session": "nosession",
+  "sha256": "e8460c706d60f89cf97c60681278abec76041c3903176febd7b5b48edf2d2313",
   "task": null,
   "tasks": {
     "blocked": [
@@ -169,6 +217,11 @@
         "claimed_by": null,
         "id": "FIX-M-I6",
         "title": "修复 M-I6 交叉评审发现：日志脱敏改白名单与凭据检测、上传与 SSRF 防护接入真实路径并防绕过、SLO 与限速拒绝非法输入、供应链扫描进 CI（先由非实现方补锁定测试）"
+      },
+      {
+        "claimed_by": null,
+        "id": "FIX-M-I6-C",
+        "title": "M-I6 余项：未注入解析器时 CRM Webhook 默认解析复核（需所有者批准解锁 pkg32 锁定测试）、growth-ops 带固定 IP 的出站 fetch、PDF 压缩对象流里的 /JS 检测"
       },
       {
         "claimed_by": null,
@@ -212,12 +265,12 @@
       }
     ],
     "counts": {
-      "blocked": 15,
+      "blocked": 16,
       "completed": 84,
       "in_progress": 2,
-      "passed": 22,
-      "pending": 63,
-      "ready": 36
+      "passed": 24,
+      "pending": 64,
+      "ready": 30
     },
     "in_progress": [
       {
@@ -236,8 +289,8 @@
       "FIX-ENG-16",
       "FIX-ENG-19",
       "FIX-FRZ-06-B",
+      "FIX-M-J3-B",
       "XR-ENG-05",
-      "XR-FIX-M-J3-B",
       "XR-FIX-M-J5-F",
       "C1-BLK2",
       "DSN-AUTO",
@@ -286,22 +339,34 @@
     ],
     "last": [
       {
+        "id": "TR-000226",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-c-review",
+        "task": "XR-FIX-M-I6-C"
+      },
+      {
+        "id": "TR-000225",
+        "result": "pass",
+        "suite": "xr-fix-m-i6-dns-review",
+        "task": "XR-FIX-M-I6-DNS"
+      },
+      {
         "id": "TR-000224",
         "result": "pass",
-        "suite": "fu-sitespec-patch-size",
-        "task": "FU-SITESPEC-PATCH-SIZE"
+        "suite": "xr-fix-m-i6-b-review",
+        "task": "XR-FIX-M-I6-B"
       },
       {
         "id": "TR-000223",
         "result": "pass",
-        "suite": "fu-sitespec-patch-size",
-        "task": "FU-SITESPEC-PATCH-SIZE"
+        "suite": "xr-fix-m-i6-ci-review",
+        "task": "XR-FIX-M-I6-CI"
       },
       {
         "id": "TR-000222",
         "result": "pass",
-        "suite": "fix-m-j3-b",
-        "task": "FIX-M-J3-B"
+        "suite": "xr-fix-frz-06-amt-review",
+        "task": "XR-FIX-FRZ-06-AMT"
       },
       {
         "id": "TR-000221",
@@ -332,18 +397,6 @@
         "result": "pass",
         "suite": "xr-fix-frz-09-review",
         "task": "XR-FIX-FRZ-09"
-      },
-      {
-        "id": "TR-000216",
-        "result": "pass",
-        "suite": "fix-m-i6-e",
-        "task": "FIX-M-I6-E"
-      },
-      {
-        "id": "TR-000215",
-        "result": "pass",
-        "suite": "fix-m-j5-f",
-        "task": "FIX-M-J5-F"
       }
     ]
   },

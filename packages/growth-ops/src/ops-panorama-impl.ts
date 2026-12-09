@@ -510,22 +510,42 @@ export function createOpsGovernancePanoramaPart(opts?: { readonly audit?: AuditS
     },
 
     renderWellKnownSecurityTxt(input): string {
-      // 任一字段含控制字符或行/段分隔符就拒绝：不允许借换行往 security.txt 里注入伪造字段
-      // biome-ignore lint/suspicious/noControlCharactersInRegex: 需要匹配控制字符
-      const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
-      for (const field of [input.securityEmail, input.canonicalUrl, input.expiresIso]) {
-        if (typeof field !== 'string' || CONTROL_RE.test(field)) {
-          throw new AppError('invalid_input', 'security.txt fields must not contain control or line-separator characters')
+      // 字段须是字符串，trim 后非空且无换行、控制字符：不允许借换行往 security.txt 里注入伪造字段
+      const clean = (name: string, v: unknown): string => {
+        if (typeof v !== 'string') throw new AppError('invalid_input', `security.txt 字段 ${name} 必须是字符串`)
+        const t = v.trim()
+        let bad = t.length === 0
+        for (const ch of t) {
+          const c = ch.codePointAt(0) ?? 0
+          if (c < 0x20 || (c >= 0x7f && c <= 0x9f) || c === 0x2028 || c === 0x2029) bad = true
         }
+        if (bad) throw new AppError('invalid_input', `security.txt 字段 ${name} 为空或含换行、控制字符`)
+        return t
       }
-      const email = input.securityEmail.trim()
-      const canonical = input.canonicalUrl.trim()
-      const expiresMs = Date.parse(input.expiresIso)
-      if (!email || !canonical || Number.isNaN(expiresMs)) {
-        throw new AppError('invalid_input', 'valid securityEmail, canonicalUrl, and expiresIso are required')
+      const email = clean('securityEmail', input.securityEmail)
+      if (!/^[^\s@<>:]+@[^\s@<>:]+\.[^\s@<>:]+$/.test(email)) {
+        throw new AppError('invalid_input', 'security.txt 的 securityEmail 不是合法邮箱')
+      }
+      const canonical = clean('canonicalUrl', input.canonicalUrl)
+      let parsed: URL
+      try {
+        parsed = new URL(canonical)
+      } catch {
+        throw new AppError('invalid_input', 'security.txt 的 canonicalUrl 不是合法网址')
+      }
+      if (parsed.protocol !== 'https:' || /\s/.test(canonical)) {
+        throw new AppError('invalid_input', 'security.txt 的 canonicalUrl 必须是 https:// 网址')
+      }
+      const expires = clean('expiresIso', input.expiresIso)
+      const expiresMs = Date.parse(expires)
+      if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(expires) || Number.isNaN(expiresMs)) {
+        throw new AppError('invalid_input', 'security.txt 的 Expires 必须是 ISO 8601 时间')
+      }
+      if (expiresMs <= clock().getTime()) {
+        throw new AppError('invalid_input', 'security.txt 的 Expires 必须晚于当前时间')
       }
 
-      return [`Contact: mailto:${email}`, `Expires: ${input.expiresIso}`, 'Preferred-Languages: en, zh', `Canonical: ${canonical}`, ''].join('\n')
+      return [`Contact: mailto:${email}`, `Expires: ${expires}`, 'Preferred-Languages: en, zh', `Canonical: ${canonical}`, ''].join('\n')
     },
 
     recordQuarterlyOssReview(input) {

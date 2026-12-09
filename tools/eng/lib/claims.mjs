@@ -65,12 +65,18 @@ export const isMine = (c, { branch, agent }) => !!c && (branch ? c.branch === br
 
 const emptyDoc = () => ({ version: 1, claims: {} })
 
+/** 合法的领取记录：对象，且有字符串的 task 与 heartbeat_at。别的值（null、数字、字符串、缺字段）一律跳过 */
+export const isRecord = (c) => !!c && typeof c === 'object' && !Array.isArray(c) && typeof c.task === 'string' && typeof c.heartbeat_at === 'string'
+/** 只认对象自己的属性，避免 constructor、toString 等内置属性被当成领取记录 */
+const own = (claims, id) => (Object.hasOwn(claims, id) ? claims[id] : undefined)
+
+/** 解析失败或结构不对返回 null（调用方区分“损坏”与“分支不存在”） */
 function parseDoc(text) {
   try {
     const d = JSON.parse(text)
-    if (d && typeof d === 'object' && d.claims && typeof d.claims === 'object' && !Array.isArray(d.claims)) return { version: 1, claims: d.claims }
+    if (d && typeof d === 'object' && !Array.isArray(d) && d.claims && typeof d.claims === 'object' && !Array.isArray(d.claims)) return { version: 1, claims: d.claims }
   } catch {}
-  return emptyDoc()
+  return null
 }
 
 /** 读本地缓存的 eng-claims（上次拉取的结果），不联网 */
@@ -79,7 +85,9 @@ export function readCached(ctx) {
   if (head.status !== 0) return { head: null, doc: emptyDoc() }
   const sha = head.stdout.trim()
   const blob = git(ctx.root, ['show', `${sha}:${CLAIMS_FILE}`])
-  return { head: sha, doc: blob.status === 0 ? parseDoc(blob.stdout) : emptyDoc() }
+  const doc = blob.status === 0 ? parseDoc(blob.stdout) : null
+  // 损坏的文档：读路径按无占用处理，写路径（update）见 corrupt 就拒绝
+  return doc ? { head: sha, doc } : { head: sha, doc: emptyDoc(), corrupt: true }
 }
 
 /** 拉取远端 eng-claims 到本地私有引用。分支不存在时 head 为 null（第一次领取会创建它） */
@@ -126,6 +134,7 @@ function update(ctx, cfg, message, change) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const f = fetchClaims(ctx, cfg)
     if (!f.ok) return { ok: false, code: 'claims_unreachable', error: f.error }
+    if (f.corrupt) return { ok: false, code: 'claims_corrupt', error: `${cfg.branch} 上的 ${CLAIMS_FILE} 损坏，拒绝写入，请人工修复` }
     const out = change(structuredClone(f.doc))
     if (out.skip) return { ok: true, written: false, ...out.result }
     let commit
@@ -154,7 +163,7 @@ function update(ctx, cfg, message, change) {
 export function acquire(ctx, cfg, task, { agent, branch, ttl = DEFAULT_CLAIM_TTL_SEC, actor }) {
   const now = nowIso()
   return update(ctx, cfg, `claim ${task} by ${agent} (${branch ?? '游离'})`, (doc) => {
-    const cur = doc.claims[task]
+    const cur = own(doc.claims, task)
     if (cur && !isExpired(cur) && !isMine(cur, { branch, agent })) return { skip: true, result: { taken: true, holder: cur } }
     const renewed = !!cur && !isExpired(cur) && isMine(cur, { branch, agent })
     doc.claims[task] = {
@@ -177,7 +186,7 @@ export function renew(ctx, cfg, { branch, agent }) {
   const now = nowIso()
   return update(ctx, cfg, `renew ${branch ?? agent}`, (doc) => {
     const ids = Object.values(doc.claims)
-      .filter((c) => isMine(c, { branch, agent }) && !isExpired(c))
+      .filter((c) => isRecord(c) && isMine(c, { branch, agent }) && !isExpired(c))
       .map((c) => c.task)
     if (!ids.length) return { skip: true, result: { renewed: [] } }
     for (const id of ids) doc.claims[id] = { ...doc.claims[id], heartbeat_at: now }
@@ -188,13 +197,13 @@ export function renew(ctx, cfg, { branch, agent }) {
 /** 释放：只删自己的领取；别人的或已不存在时不写 */
 export function release(ctx, cfg, task, { branch, agent }) {
   return update(ctx, cfg, `release ${task} by ${agent ?? branch}`, (doc) => {
-    const cur = doc.claims[task]
+    const cur = own(doc.claims, task)
     if (!cur) return { skip: true, result: { released: false } }
     if (!isMine(cur, { branch, agent }) && !isExpired(cur)) return { skip: true, result: { released: false, holder: cur } }
     delete doc.claims[task]
     // 顺手清掉过期超过一天的旧记录，文件不无限增长
     for (const [id, c] of Object.entries(doc.claims))
-      if (Date.parse(c.heartbeat_at) + ttlOf(c) * 1000 + 86400_000 < nowMs()) delete doc.claims[id]
+      if (isRecord(c) && Date.parse(c.heartbeat_at) + ttlOf(c) * 1000 + 86400_000 < nowMs()) delete doc.claims[id]
     return { doc, result: { released: true } }
   })
 }
@@ -204,7 +213,7 @@ export function renewIfDue(ctx, cfg) {
   const branch = currentBranch(ctx)
   if (!branch) return { skipped: 'no_branch' }
   const { doc } = readCached(ctx)
-  const mine = Object.values(doc.claims).filter((c) => c.branch === branch && !isExpired(c))
+  const mine = Object.values(doc.claims).filter((c) => isRecord(c) && c.branch === branch && !isExpired(c))
   if (!mine.length) return { skipped: 'none' }
   if (mine.every((c) => nowMs() - Date.parse(c.heartbeat_at) < RENEW_AFTER_SEC * 1000)) return { skipped: 'fresh' }
   return renew(ctx, cfg, { branch })
@@ -285,8 +294,9 @@ export async function takenElsewhere(ctx, cfg, ids, { agent } = {}) {
   const f = fetchClaims(ctx, cfg)
   if (f.ok) {
     info.claims_checked = true
+    if (f.corrupt) info.warnings.push(`${cfg.branch} 上的 ${CLAIMS_FILE} 损坏，已按无占用处理，请人工修复`)
     for (const c of Object.values(f.doc.claims)) {
-      if (ids.includes(c.task) && !isExpired(c) && !isMine(c, { branch, agent }))
+      if (isRecord(c) && ids.includes(c.task) && !isExpired(c) && !isMine(c, { branch, agent }))
         taken.set(c.task, { via: 'claim', agent: c.agent, branch: c.branch, expires_at: expiresAt(c) })
     }
   } else info.warnings.push(`没能读取 ${cfg.branch}：${f.error}`)
