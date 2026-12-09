@@ -8,11 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 23 |
+| 就绪 | 22 |
 | 进行中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 19 |
-| 已完成 | 124 |
+| 已通过 | 18 |
+| 已完成 | 126 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
 
@@ -20,6 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000368 | 2026-12-09T20:24:35.477Z | manual |  | XR-FIX-ENG-18 交叉评审通过（APPROVED），推进 FIX-ENG-18 completed |
 | CP-000367 | 2026-12-09T20:08:00.935Z | manual |  | XR-FIX-FRZ-06-AMT-B 交叉评审通过（APPROVED），推进 FIX-FRZ-06-AMT-B completed |
 | CP-000366 | 2026-12-09T20:04:33.034Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000365 | 2026-12-09T19:57:24.670Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
@@ -29,12 +30,12 @@
 | CP-000360 | 2026-12-09T18:24:54.293Z | manual |  | FIX-C3-PUCK 通过（F1-F4 修复 + 锁定测试 13/13），登记 XR-FIX-C3-PUCK |
 | CP-000359 | 2026-12-09T18:24:08.580Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000358 | 2026-12-09T18:23:26.021Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000357 | 2026-12-09T18:23:05.783Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000266 | 2026-12-09T20:24:35.060Z | XR-FIX-ENG-18 | cross-review | pass |  |
 | TR-000265 | 2026-12-09T20:08:00.558Z | XR-FIX-FRZ-06-AMT-B | cross-review | pass |  |
 | TR-000264 | 2026-12-09T19:44:16.518Z | XR-FIX-M-J4-BOOT-B | cross-review | pass |  |
 | TR-000263 | 2026-12-09T18:54:54.109Z | XR-FIX-M-J5-G | cross-review | pass |  |
@@ -44,5 +45,4 @@
 | TR-000259 | 2026-12-09T17:20:18.900Z | XR-FU-EDITOR-PREVIEW-KEY | cross-review | pass |  |
 | TR-000258 | 2026-12-09T17:06:12.990Z | XR-FU-FRZ-06-SEEDS | cross-review | pass |  |
 | TR-000257 | 2026-12-09T15:56:03.780Z | XR-FIX-FRZ-06-B | cross-review | pass |  |
-| TR-000256 | 2026-12-09T15:27:17.152Z | XR-C3-PUCK-C | cross-review | pass |  |
 <!-- eng:auto:end -->
