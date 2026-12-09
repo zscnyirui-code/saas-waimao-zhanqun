@@ -77,10 +77,10 @@
       <p><strong>证据：</strong>TR-000219（growth-ops 548/548，锁定清单核验通过，评审报告经 verify-review）。<strong>未验证</strong>：不涉及数据库。</p>
     </article>
     <article>
-      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：收款对账按实收金额核对，库层拦截无金额的成功事件（FIX-FRZ-06-AMT-B）</h3>
-      <p><strong>为什么：</strong>所有者裁定收款成功必须带金额币种，FIX-FRZ-06-AMT 之后还剩三项：适配器没有“实收”字段、对账退款分支不核对金额、payment_event 库层不强制。</p>
-      <p><strong>做了什么：</strong>支付适配器会话新增实收金额与币种，只在受理成功回调时写入；小时对账的成功与退款分支同时核对应收回显与实收，任一不符跳过，退款补单写审计；新迁移 0975 让成功事件必须带金额且等于收款请求金额，单笔退款事件不得超过收款金额。</p>
-      <p><strong>证据：</strong>TR-000219（adapters 469、trade-payments 86、db 500、orchestration 51；锁定清单核验通过）。支付适配器仍是沙盒实现。<strong>未验证</strong>：未在真库验证。</p>
+      <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：商户后台外壳接 shadcn/ui 与 motion（ADM-UI）</h3>
+      <p><strong>为什么：</strong>SITE-GAP-AUDIT 选型要求后台用 shadcn/ui + Radix、Magic UI、motion 替换手写外壳组件。</p>
+      <p><strong>做了什么：</strong>apps/admin 新增 Button、Sheet、DropdownMenu（Radix）与 NumberTicker；语言切换改下拉菜单（仍走服务端动作、无客户端存储），手机端加“更多”抽屉放完整导航，桌面导航高亮用 motion 共享布局，根部尊重减少动效，动画只动 opacity/transform。</p>
+      <p><strong>证据：</strong>TR-000219（admin 192 条通过、typecheck、锁定清单核验）；next build 通过；Playwright 键盘走查与桌面、手机截图（/mnt/project-files/adm-ui/）。<strong>未完成</strong>：Figma 与浏览器对照（本会话无 Figma 连接）；未在真库验证。</p>
     </article>
     <article>
       <h3><time datetime="2026-12-03">2026-12-03</time> · Claude：交叉评审 FIX-M-J3（XR-FIX-M-J3）</h3>

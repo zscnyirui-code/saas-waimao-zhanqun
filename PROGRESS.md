@@ -20,7 +20,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
-| CP-000315 | 2026-12-09T00:10:36.636Z | manual |  | FIX-FRZ-06-AMT-B 合并 main@96f1639 重放通过（TR-000241） |
+| CP-000316 | 2026-12-09T00:23:04.021Z | manual |  | ADM-UI 合并 main@96f1639 重放通过（TR-000242） |
 | CP-000314 | 2026-12-08T23:34:30.813Z | manual |  | XR-FIX-M-I6-E 合并 main@a4cf0c3 重放通过（TR-000240） |
 | CP-000308 | 2026-12-08T23:20:48.339Z | manual |  | FU-ENG-17-DOCS 合并 main@a89c9ea 重放通过（TR-000239） |
 | CP-000307 | 2026-12-08T23:10:00.971Z | manual |  | FIX-ENG-18 合并 main@83e0b21 重放通过（TR-000237） |
@@ -35,7 +35,8 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
-| TR-000241 | 2026-12-09T00:10:36.013Z | FIX-FRZ-06-AMT-B | fix-frz-06-amt-b | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/FIX-FRZ-06-AMT-B.json && pnpm --filter @platform/adapters exec vitest run && pnpm --filter @platform/trade-payments exec vitest run && pnpm --filter @platform/orchestration exec vitest run && pnpm --filter @platform/storefront-worker exec vitest run" |
+| TR-000242 | 2026-12-09T00:23:03.372Z | ADM-UI | adm-ui | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/admin exec vitest run" |
+| TR-000241 | 2026-12-09T00:22:29.695Z | ADM-UI | adm-ui | fail | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/ADM-UI.json && pnpm --filter @platform/admin run typecheck && pnpm --filter @platform/admin exec vitest run" |
 | TR-000240 | 2026-12-08T23:34:28.389Z | XR-FIX-M-I6-E | xr-fix-m-i6-e | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-I6-E-cross-review.md |
 | TR-000239 | 2026-12-08T23:20:46.325Z | FU-ENG-17-DOCS | fu-eng-17-docs | pass | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-*.test.mjs" |
 | TR-000238 | 2026-12-08T23:20:28.028Z | FU-ENG-17-DOCS | fu-eng-17-docs | fail | sh -c "node tools/eng/cli.mjs verify && node tools/accept/check-links.mjs && node --test tools/eng/tests/github-policy.test.mjs" |
@@ -44,5 +45,4 @@
 | TR-000235 | 2026-12-08T22:56:01.968Z | XR-FU-M-J4-BOOT | xr-fu-m-j4-boot | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FU-M-J4-BOOT-cross-review.md |
 | TR-000234 | 2026-12-08T22:41:08.005Z | XR-FIX-M-J5-D | xr-fix-m-j5-d | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-D-cross-review.md |
 | TR-000233 | 2026-12-08T22:41:05.415Z | XR-FIX-M-J5-B | xr-fix-m-j5-b | pass | node tools/eng/collab.mjs verify-review docs/engineering/reviews/FIX-M-J5-B-cross-review.md |
-| TR-000232 | 2026-12-08T22:19:22.413Z | FIX-M-J5-G | fix-m-j5-g | pass | sh -c "node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-round2-tests.json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-m-j5-g-tests.json && pnpm --filter @platform/oss-governance exec vitest run" |
 <!-- eng:auto:end -->

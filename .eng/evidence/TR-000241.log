@@ -1,71 +1,10 @@
 {
   "ok": true,
-  "checked": 3,
+  "checked": 2,
   "mismatches": []
 }
-
-[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/adapters[39m
-
- [32m✓[39m tests/fu-hmac-ctrl-chars.test.ts [2m([22m[2m397 tests[22m[2m)[22m[32m 26[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-review.test.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 29[2mms[22m[39m
- [32m✓[39m tests/frz06-full-contract.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 28[2mms[22m[39m
- [32m✓[39m tests/wallet-ledger.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 32[2mms[22m[39m
- [32m✓[39m tests/fix-m-j5-d-retention-contract.test.ts [2m([22m[2m136 tests[22m[2m)[22m[32m 51[2mms[22m[39m
- [32m✓[39m tests/fix-m-j5-b-export-contract.test.ts [2m([22m[2m144 tests[22m[2m)[22m[32m 54[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-round2.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 17[2mms[22m[39m
- [32m✓[39m tests/adapters.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 16[2mms[22m[39m
- [32m✓[39m tests/fu-frz06-seeds.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m tests/fix-m-j5-d-retention-review.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 28[2mms[22m[39m
- [32m✓[39m tests/fix-frz06b.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-b.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 17[2mms[22m[39m
- [32m✓[39m tests/fu-frz09a-otp.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 892[2mms[22m[39m
-   [32m✓[39m FU-FRZ-09-A A4 性能：签发不随表长线性变慢 [2m(1)[22m
-     [33m[2m✓[22m[39m FU-FRZ-09-A 连续签发 30000 次后表被限住（最早的已淘汰、最近 MAX 个仍可用），再签发 1000 次不明显慢于前 1000 次[33m 301[2mms[22m[39m
-
-[2m Test Files [22m [1m[32m13 passed[39m[22m[90m (13)[39m
-[2m      Tests [22m [1m[32m930 passed[39m[22m[90m (930)[39m
-[2m   Start at [22m 16:10:30
-[2m   Duration [22m 1.22s[2m (transform 36%, tests 32%, import 31%, worker 1%)[22m
-
-
-[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/trade-payments[39m
-
- [32m✓[39m tests/fix-frz06-amt-r2.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m tests/fu-frz06-seeds.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-b.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 17[2mms[22m[39m
- [32m✓[39m tests/trade-payments.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 18[2mms[22m[39m
-
-[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
-[2m      Tests [22m [1m[32m97 passed[39m[22m[90m (97)[39m
-[2m   Start at [22m 16:10:32
-[2m   Duration [22m 310ms[2m (transform 63%, import 29%, tests 7%, worker 1%)[22m
-
-
-[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/orchestration[39m
-
- [32m✓[39m tests/fix-frz06-runtime.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-r2.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 18[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-r3.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 27[2mms[22m[39m
- [32m✓[39m tests/orchestration.test.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 71[2mms[22m[39m
-
-[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
-[2m      Tests [22m [1m[32m51 passed[39m[22m[90m (51)[39m
-[2m   Start at [22m 16:10:33
-[2m   Duration [22m 721ms[2m (transform 69%, import 25%, tests 5%)[22m
-
-
-[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/apps/storefront-worker[39m
-
- [32m✓[39m tests/fix-frz06-webhook.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 51[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-r2-webhook.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 55[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-webhook.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 90[2mms[22m[39m
- [32m✓[39m tests/fix-frz06-amt-r3-webhook.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 110[2mms[22m[39m
- [32m✓[39m tests/storefront-worker.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 116[2mms[22m[39m
- [32m✓[39m tests/frz09-dev-server.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 112[2mms[22m[39m
-
-[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
-[2m      Tests [22m [1m[32m76 passed[39m[22m[90m (76)[39m
-[2m   Start at [22m 16:10:35
-[2m   Duration [22m 874ms[2m (transform 64%, import 24%, tests 12%)[22m
-
+$ tsc -p tsconfig.json
+vitest.config.ts(8,3): error TS1117: An object literal cannot have multiple properties with the same name.
+/Users/shao/外贸站群/apps/admin:
+[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @platform/admin@0.1.0 typecheck: `tsc -p tsconfig.json`
+Exit status 1
