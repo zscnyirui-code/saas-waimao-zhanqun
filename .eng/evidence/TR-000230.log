@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "checked": 2,
+  "mismatches": []
+}
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/adapters[39m
+
+ [32m✓[39m tests/frz06-full-contract.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/wallet-ledger.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tests/fu-hmac-ctrl-chars.test.ts [2m([22m[2m397 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-b-export-contract.test.ts [2m([22m[2m144 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/fix-frz06-review.test.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-d-retention-contract.test.ts [2m([22m[2m136 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j5-d-retention-review.test.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m tests/adapters.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/fix-frz06-round2.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m tests/fu-frz06-seeds.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/fix-frz06b.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/fu-frz09a-otp.test.ts [2m([22m[2m20 tests[22m[2m)[22m[33m 765[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m12 passed[39m[22m[90m (12)[39m
+[2m      Tests [22m [1m[32m913 passed[39m[22m[90m (913)[39m
+[2m   Start at [22m 14:06:30
+[2m   Duration [22m 937ms[2m (tests 51%, import 37%, transform 11%, worker 2%)[22m
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/perf-and-chaos[39m
+
+ [32m✓[39m tests/fu-hmac-ctrl-chars-drill.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m tests/perf-and-chaos.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 1517[2mms[22m[39m
+   [32m✓[39m @platform/perf-and-chaos — 高并发竞态、混沌故障注入、九系统隔离与 PGlite 会话零残留验收套件 [2m(14)[22m
+     [33m[2m✓[22m[39m 12. 真实 PGlite 默认 >= 30 次跨租户成功与故意抛错回滚交错事务：零跨租户串租泄漏且零会话 GUC 变量残留[33m 846[2mms[22m[39m
+     [33m[2m✓[22m[39m 13. 真实 PGlite 自定义 36 次跨租户交错回滚压测：异常回滚真实注入且复用连接上 GUC 与行级安全隔离零污染[33m 646[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m32 passed[39m[22m[90m (32)[39m
+[2m   Start at [22m 14:06:31
+[2m   Duration [22m 2.14s[2m (tests 58%, transform 31%, import 12%)[22m
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/editor-engine[39m
+
+ [32m✓[39m tests/fu-editor-preview-key.test.ts [2m([22m[2m33 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/editor-engine.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m54 passed[39m[22m[90m (54)[39m
+[2m   Start at [22m 14:06:34
+[2m   Duration [22m 197ms[2m (import 56%, transform 25%, tests 17%, worker 1%)[22m
+

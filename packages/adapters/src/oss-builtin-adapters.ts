@@ -710,7 +710,10 @@ export function createBuiltinSiteAnalyticsAdapter(opts?: { now?: AdapterClock })
   const orgs = createTenantOrgTracker('umami')
   const now = opts?.now ?? (() => new Date())
   // 每次访问带一条时间戳与访客日哈希，供保留期清理按明细删除
-  const eventsByTenantSite = new Map<string, { tenantId: string; siteId: string; views: { atMs: number; hash: string }[]; pageViews: number; uniqueVisitors: number }>()
+  const eventsByTenantSite = new Map<
+    string,
+    { tenantId: string; siteId: string; views: { atMs: number; hash: string }[]; pageViews: number; uniqueVisitors: number }
+  >()
   const visitorsOf = (b: { views: readonly { hash: string }[] }): Set<string> => new Set(b.views.map((v) => v.hash))
 
   return {

@@ -77,6 +77,13 @@ export async function AppShell({ current, title, children }: { current: string; 
                 {t('common.sandboxBadge')}
               </span>
             ) : null}
+            <Link
+              href="/editor"
+              aria-current={isCurrent('/editor') ? 'page' : undefined}
+              className="ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand"
+            >
+              {t('editor.entry')}
+            </Link>
             <LanguageSwitcher />
             <form action={signOut}>
               <button
