@@ -289,12 +289,9 @@ describe('F4 手机简易模式行内输入与外部状态同步（simple-mode.t
       root: { props: { title: 'Home' } },
       content: [block('Hero', 'hero-1', { headline: 'Initial headline' }), block('InquiryForm', 'inq-1')],
     } as PageData
+    const intlProps = { locale: 'zh-CN', timeZone: 'UTC', messages: MESSAGES['zh-CN'] } as unknown as Parameters<typeof NextIntlClientProvider>[0]
     const html1 = renderToStaticMarkup(
-      h(
-        NextIntlClientProvider,
-        { locale: 'zh-CN', timeZone: 'UTC', messages: MESSAGES['zh-CN'] },
-        h(SimpleMode, { page: page1, locale: 'zh-CN', requiredBlockIds: ['inq-1'], onChange: () => {} }),
-      ),
+      h(NextIntlClientProvider, intlProps, h(SimpleMode, { page: page1, locale: 'zh-CN', requiredBlockIds: ['inq-1'], onChange: () => {} })),
     )
     expect(html1).toContain('hero-1')
     expect(html1).toContain('inq-1')

@@ -95,9 +95,9 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange }: Props) 
                     const value = String(block?.props[key] ?? '')
                     const common = {
                       id: inputId,
-                      defaultValue: value,
+                      value,
                       className: 'mt-1 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2 text-base',
-                      onBlur: (e: { currentTarget: { value: string } }) => {
+                      onChange: (e: { currentTarget: { value: string } }) => {
                         if (e.currentTarget.value !== value) run(() => applyInlineTextEdit(page, row.id, key, e.currentTarget.value))
                       },
                     }

@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FIX-C3-PUCK（修复插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步）</h3>
+      <p><strong>为什么：</strong><code>XR-C3-PUCK</code> 交叉评审检出 1 高 2 中 1 低共 4 项问题（<code>docs/engineering/reviews/C3-PUCK-cross-review.md</code>）：插槽内必需询盘区块逃逸 <code>requiredBlockIdsOf</code> 四道防线保护（F1）、<code>textOrFact</code> 未按区块实例值动态切换只读事实字段（F2）、<code>inlineAssets</code> 内联 <code>&lt;style&gt;</code> 缺 <code>&lt;/style</code> 转义（F3）及手机简易模式非受控 <code>defaultValue</code> 失步（F4）。</p>
+      <p><strong>做了什么：</strong>1) 独立测试作者先编写并锁定 13 条验收测试（<code>apps/admin/tests/fix-c3-puck.test.ts</code>，清单 <code>.eng/test-locks/locks-fix-c3-puck-tests.json</code>）；2) <code>demo-page.ts</code> 的 <code>requiredBlockIdsOf</code> 改用 <code>walkAll</code> 递归收集任意层级插槽内必需询盘区块并去重；3) <code>puck-config.ts</code> 为含顶层 <code>textOrFact</code> 的组件生成 <code>resolveFields</code> 按实例值动态在 <code>custom/fact</code> 与 <code>text</code>/<code>textarea</code> 间切换；4) 新建 <code>apps/admin/src/editor/inline-assets.ts</code> 统一对 <code>&lt;/style</code> 与 <code>&lt;/script</code> 做不区分大小写转义并由 <code>actions.ts</code> 复用；5) <code>simple-mode.tsx</code> 改用受控 <code>value</code> + <code>onChange</code> 实时同步外部更新；6) 登记 <code>XR-FIX-C3-PUCK</code>。</p>
+      <p><strong>证据：</strong><code>TR-000261</code>（锁定测试 13/13、<code>@platform/admin</code> 21/21 文件 498/498 通过、<code>typecheck</code> / <code>pnpm lint</code> / <code>pnpm gate:secrets</code> 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-SITESPEC-PATCH-SIZE 交叉评审（结论 APPROVED，FU-SITESPEC-PATCH-SIZE 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-SITESPEC-PATCH-SIZE</code>（PR #61，<code>@platform/sitespec</code> 补丁规模上限、增量记账与深度上限）做独立源码与测试核验。</p>
       <p><strong>做了什么：</strong>核验两轮锁定清单（<code>locks-fu-sitespec-patch-size-tests.json</code> 与 <code>locks-fu-sitespec-patch-size-round2-tests.json</code>）指纹 100% 一致，<code>@platform/sitespec</code> 1572/1572 与 <code>@platform/site-engine</code> 69/69 全绿；核查 <code>packages/sitespec/src/patch.ts</code> 的 <code>SITESPEC_PATCH_LIMITS</code>、迭代式 <code>exceedsDepth</code>、预算截断 <code>boundedBytes</code>、增量字节/区块记账及 <code>copy</code> 克隆前预算拦截，无 High/Medium 缺陷（仅记 1 条 Low 级观察项）。出具报告 <code>docs/engineering/reviews/FU-SITESPEC-PATCH-SIZE-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-SITESPEC-PATCH-SIZE</code> 与 <code>FU-SITESPEC-PATCH-SIZE</code> 至 <code>completed</code>。</p>

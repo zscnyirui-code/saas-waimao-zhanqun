@@ -4474,13 +4474,97 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000354": {
+      "commit_requested": false,
+      "id": "CP-000354",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T17:46:38.168Z",
+      "seq": 4096,
+      "sha256": "356d77fde21c70514af10efaf1512315f62365c0419b90160065e351073a42ec",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000355": {
+      "commit_requested": false,
+      "id": "CP-000355",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T18:19:48.370Z",
+      "seq": 4098,
+      "sha256": "ae75139e028e8039acb3c025bddf959a842a1bb2067efbb54d7a94fec9e5ef25",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000356": {
+      "commit_requested": false,
+      "id": "CP-000356",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T18:21:56.638Z",
+      "seq": 4099,
+      "sha256": "c69fa7fc7488a4dcc60381e2c371787d6ef79cc1bb36fe8f886fe7d13d1cb3ab",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000357": {
+      "commit_requested": false,
+      "id": "CP-000357",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T18:23:05.783Z",
+      "seq": 4100,
+      "sha256": "b13dde098c5d0494d9ef001d3f630c0ce7c025f36ac476030750383d97c988a3",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000358": {
+      "commit_requested": false,
+      "id": "CP-000358",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T18:23:26.021Z",
+      "seq": 4101,
+      "sha256": "0981ca3b3d45bd413381828e4a75dafe3875d3e2907a85bedac143f827f3cd56",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000359": {
+      "commit_requested": false,
+      "id": "CP-000359",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T18:24:08.580Z",
+      "seq": 4102,
+      "sha256": "1ecf76ac0221b210cf16d0d19e718bb83b08ae577340359757ba8ca500391e94",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000360": {
+      "commit_requested": false,
+      "id": "CP-000360",
+      "note": "FIX-C3-PUCK 通过（F1-F4 修复 + 锁定测试 13/13），登记 XR-FIX-C3-PUCK",
+      "saved_at": "2026-12-09T18:24:54.293Z",
+      "seq": 4107,
+      "sha256": "ddafe1ecdb0ea4ca3082fe9a0908c0296b3243210519f0ff88388397b43ab82f",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 353,
-    "TR": 260
+    "CP": 360,
+    "TR": 261
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7329,7 +7413,7 @@
       }
     }
   },
-  "head": "5e1cbe3b5dd3c97941ab6dc761d408102f6471f986f71a37cfbb2d38617dc924",
+  "head": "0ce9183745c8f5bf55406f3b0d3d6f1f20673158e7d93bd2db03be31a84cf52a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22147,7 +22231,7 @@
     }
   },
   "schema": 1,
-  "seq": 4095,
+  "seq": 4107,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23382,19 +23466,24 @@
       "updated_at": "2026-12-03T09:15:33.018Z"
     },
     "FIX-C3-PUCK": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-09T15:00:29.261Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000261"
+      ],
       "fps": [],
       "id": "FIX-C3-PUCK",
+      "in_progress_since": "2026-12-09T18:19:19.244Z",
       "kind": "feature",
+      "last_claimed_by": "gemini-fix-c3-puck",
       "module": "C3",
       "notes": [],
+      "passed_at": "2026-12-09T18:24:54.034Z",
       "priority": "P1",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
-      "updated_at": "2026-12-09T15:00:29.261Z"
+      "updated_at": "2026-12-09T18:24:54.034Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
@@ -28960,6 +29049,21 @@
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
     },
+    "XR-FIX-C3-PUCK": {
+      "attempts": 0,
+      "created_at": "2026-12-09T18:24:54.126Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-C3-PUCK",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
+      "updated_at": "2026-12-09T18:24:54.126Z"
+    },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
       "attempts": 0,
@@ -34188,6 +34292,23 @@
       "suite": "cross-review",
       "summary": "XR-FU-SITESPEC-PATCH-SIZE 独立评审通过（APPROVED，1 条 Low 观察），FU-SITESPEC-PATCH-SIZE 推进 completed",
       "task": "XR-FU-SITESPEC-PATCH-SIZE",
+      "worktree": "."
+    },
+    "TR-000261": {
+      "cmd": null,
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "a1ccd85c33060951aff028217f48bd1154398873",
+      "id": "TR-000261",
+      "log": "evidence/TR-000261.log",
+      "recorded_at": "2026-12-09T18:24:53.822Z",
+      "result": "pass",
+      "started_at": "2026-12-09T18:24:53.794Z",
+      "suite": "unit+typecheck+lint",
+      "summary": "FIX-C3-PUCK F1-F4 全部修复，锁定测试 13/13 与 admin 全量 498/498 通过",
+      "task": "FIX-C3-PUCK",
       "worktree": "."
     }
   }
