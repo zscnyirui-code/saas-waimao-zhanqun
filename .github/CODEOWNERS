@@ -7,6 +7,11 @@
 /.github/                @zscnyirui-code
 /tools/                  @zscnyirui-code
 /package.json            @zscnyirui-code
+.npmrc                   @zscnyirui-code
+/pnpm-workspace.yaml     @zscnyirui-code
+/pnpm-lock.yaml          @zscnyirui-code
+.pnpmfile.cjs            @zscnyirui-code
+.pnpmfile.mjs            @zscnyirui-code
 
 # 代理规则、设置、钩子、子代理、技能（任何目录下）
 **/.claude/              @zscnyirui-code
@@ -26,3 +31,5 @@ GEMINI.md                @zscnyirui-code
 /infra/environments/     @zscnyirui-code
 .env                     @zscnyirui-code
 .env.*                   @zscnyirui-code
+.envrc                   @zscnyirui-code
+.env-*                   @zscnyirui-code

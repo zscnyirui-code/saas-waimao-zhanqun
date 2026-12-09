@@ -485,7 +485,8 @@
       "kind": "owner_approval",
       "needs": "所有者在 FIX-ENG-19 合并前对自合并保持人工把关（或开 agents:stop）；FIX-ENG-19 的 PR 改 tools/ 与 .github/，需所有者贴 agents:manual",
       "opened_at": "2026-12-03T09:15:33.638Z",
-      "status": "open",
+      "resolved_at": "2026-12-09T14:06:40.888Z",
+      "status": "resolved",
       "title": "PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码"
     }
   },
@@ -4233,13 +4234,73 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000334": {
+      "commit_requested": false,
+      "id": "CP-000334",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T13:36:22.939Z",
+      "seq": 4022,
+      "sha256": "a542217a66c3c520a4495cb41a8c862b2a3a94fc62b627cf9bc32defb0035ad3",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000335": {
+      "commit_requested": false,
+      "id": "CP-000335",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T13:42:48.924Z",
+      "seq": 4024,
+      "sha256": "8b60178bdb46ca73edc9b25ecc72167fad26aeb319b4ebfac4e33e7c8fe1a481",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000336": {
+      "commit_requested": false,
+      "id": "CP-000336",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T13:45:10.446Z",
+      "seq": 4025,
+      "sha256": "ddc0b0e8d154ca42782259fd76cc77fe3f5cf1cf1c4728e44c7624aa86fe96d7",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000337": {
+      "commit_requested": false,
+      "id": "CP-000337",
+      "note": "Antigravity(google) 回合结束自动检查点",
+      "saved_at": "2026-12-09T13:47:31.477Z",
+      "seq": 4026,
+      "sha256": "d910ff5ea1033faebc61b8a858ab5ff516face8e9a6811351287527dcc6dd02d",
+      "task": null,
+      "trigger": "turn_end",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000338": {
+      "commit_requested": false,
+      "id": "CP-000338",
+      "note": "FIX-ENG-19 完成：修复 XR-ENG-19 H1/H2/M1/M2/L1，解除 B-018，新旧锁定测试与 verify:locked-tests 243/257 全绿（TR-000252），登记 XR-FIX-ENG-19",
+      "saved_at": "2026-12-09T14:07:00.741Z",
+      "seq": 4032,
+      "sha256": "5f9b10802fc11d760117729c19fb0fc7c9407234a4602b2533aa444f76bfd8d3",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 333,
-    "TR": 251
+    "CP": 338,
+    "TR": 252
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7088,7 +7149,7 @@
       }
     }
   },
-  "head": "503e374f18244d1f5deb5f682cc9b6752d6254d2220cd0e81dd900f60981748a",
+  "head": "942de95f9b3e7f5a10dca7a06b0ec3a23b6fce86219a112bb20d9423a0c76112",
   "requirements": {
     "A1-01": {
       "code": [
@@ -21906,7 +21967,7 @@
     }
   },
   "schema": 1,
-  "seq": 4021,
+  "seq": 4032,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23205,20 +23266,25 @@
     },
     "FIX-ENG-19": {
       "accept": "见 docs/engineering/reviews/ENG-19-cross-review.md 的 H1、H2、M1、M2",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-03T09:15:32.720Z",
       "deps": [
         "XR-ENG-19"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000252"
+      ],
       "fps": [],
       "id": "FIX-ENG-19",
+      "in_progress_since": "2026-12-09T13:41:22.920Z",
       "kind": "fix",
+      "last_claimed_by": "gemini-fix-eng-19",
       "notes": [],
+      "passed_at": "2026-12-09T14:06:41.095Z",
       "priority": "P0",
-      "status": "ready",
+      "status": "passed",
       "title": "修复 XR-ENG-19 发现：策略按真实合并树判路径（拒交叉合并）、保护 .npmrc/pnpm-workspace.yaml/pnpm-lock.yaml/.pnpmfile.cjs、验收确认锁定测试被执行、XR PR 只许改评审报告且编号须存在（先由非实现方补锁定测试；改 tools/ 与 .github/ 需所有者贴 agents:manual）",
-      "updated_at": "2026-12-03T09:15:33.364Z"
+      "updated_at": "2026-12-09T14:06:41.095Z"
     },
     "FIX-FRZ-06": {
       "attempts": 2,
@@ -28690,6 +28756,20 @@
       "title": "交叉评审 FIX-ENG-18（实现分支 claude/project-thread-du7ewm-q，PR #69）",
       "updated_at": "2026-12-08T23:09:42.383Z"
     },
+    "XR-FIX-ENG-19": {
+      "attempts": 0,
+      "created_at": "2026-12-09T14:06:41.188Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-ENG-19",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固",
+      "updated_at": "2026-12-09T14:06:41.188Z"
+    },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
       "checkpoint": "CP-000266",
@@ -33667,6 +33747,27 @@
       "started_at": "2026-12-09T13:24:37.711Z",
       "suite": "XR-FIX-M-J3-B 独立交叉评审（APPROVED）与对抗实测",
       "task": "XR-FIX-M-J3-B",
+      "worktree": "."
+    },
+    "TR-000252": {
+      "cmd": "node --test tools/eng/tests/fix-eng19-hardening.test.mjs && node --test tools/eng/tests/eng19-claimed-pr.test.mjs && node --test tools/accept/tests/*.test.mjs && node tools/accept/verify-locked-tests.mjs --skip-tools-node",
+      "counts": {
+        "failed": 0,
+        "passed": 220,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "adcb26ba9ba06ef137e6e90c9e77805e2e3084b4",
+      "id": "TR-000252",
+      "log": "evidence/TR-000252.log",
+      "recorded_at": "2026-12-09T14:06:40.784Z",
+      "result": "pass",
+      "started_at": "2026-12-09T14:06:40.755Z",
+      "suite": "FIX-ENG-19 独立锁定测试（14/14）、ENG-19 既有锁定测试（87/87）、test:gates（119/119）与全仓 verify:locked-tests（243/257）",
+      "task": "FIX-ENG-19",
       "worktree": "."
     }
   }

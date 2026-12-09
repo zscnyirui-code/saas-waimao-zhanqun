@@ -21,13 +21,13 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
+import { resolvePrMergeDiff } from './merge-diff.mjs'
 import {
   changeFindings,
-  claimedPrProblems,
   formatPrMarker,
+  hardenedClaimedPrProblems,
   parseIssueMarker,
   parsePrMarker,
-  parseRawDiff,
   pathProblems,
   pendingReviews,
   planDispatch,
@@ -441,11 +441,23 @@ async function policy() {
     policyReport(p)
     return { pipeline: looksPipeline, problems: p }
   }
-  const mergeBase = gitRaw(['merge-base', 'HEAD', headSha]).trim()
-  const files = parseRawDiff(gitRaw(['diff', '--raw', '-z', '-M', mergeBase, headSha]))
-  if (!files) throw new CliError('读不出 PR 的改动列表')
+  // H1（FIX-ENG-19）：按真实合并树判路径，拒绝多 merge-base（交叉合并）与合并冲突
+  const mergeDiff = resolvePrMergeDiff({ cwd: ROOT, baseRef: 'HEAD', headRef: headSha })
+  if (!mergeDiff.ok) {
+    policyReport(mergeDiff.problems)
+    return { pipeline: looksPipeline, problems: mergeDiff.problems }
+  }
+  const files = mergeDiff.files
+  const mergedTree = mergeDiff.mergedTree
   const locks = lockState('HEAD')
   const r = roster()
+  // 从基线 HEAD 读取任务台账，供 M2 核验标题任务存在且未完成
+  let stateTasks = null
+  try {
+    const rawState = gitRaw(['show', 'HEAD:.eng/state.json'])
+    const parsedState = JSON.parse(rawState)
+    if (parsedState && typeof parsedState.tasks === 'object' && parsedState.tasks !== null) stateTasks = parsedState.tasks
+  } catch {}
   // 所有 PR 都查大小写冲突（所有者的 macOS 不区分大小写）
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
   if (looksAuto) {
@@ -459,7 +471,7 @@ async function policy() {
     const claims = await remoteClaims()
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
-      ...claimedPrProblems({
+      ...hardenedClaimedPrProblems({
         headRef,
         title,
         prNumber: pr.number,
@@ -471,6 +483,7 @@ async function policy() {
         lockManifests: locks.manifests,
         claims,
         pulls,
+        stateTasks,
         manualBy,
         owners,
       }),
@@ -478,11 +491,11 @@ async function policy() {
     policyReport(
       problems,
       [],
-      '领取即授权的 PR（3.16）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。受保护路径要所有者贴 agents:manual。',
+      '领取即授权的 PR（3.16，FIX-ENG-19 加固版）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。受保护路径与包管理器配置要所有者贴 agents:manual。',
     )
     return { pipeline: false, auto: true, problems: [...new Set(problems)] }
   }
-  const diff = gitRaw(['diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', '-U0', mergeBase, headSha])
+  const diff = gitRaw(['diff', '--no-ext-diff', '--no-textconv', '--no-color', '-M', '-U0', 'HEAD', mergedTree])
   const issue = marker ? await getIssue(marker.issue) : null
   problems.push(...policyProblems({ pr: { body, headRef }, issue, files, lockedPaths: locks.lockedPaths }))
   let human = []

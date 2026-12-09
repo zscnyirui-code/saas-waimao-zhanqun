@@ -157,6 +157,9 @@ function buildSteps(pkgs, missing) {
   steps.push({ name: 'check:engineering', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/check-engineering.mjs'], required: true })
   steps.push({ name: 'check:links', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/check-links.mjs'], required: true })
   steps.push({ name: 'check:workflows', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/check-workflows.mjs'], required: true })
+  if (process.env.ACCEPT_LOCKED_VERIFY_ACTIVE !== '1') {
+    steps.push({ name: 'verify:locked-tests', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/verify-locked-tests.mjs', '--skip-tools-node'], required: true, timeoutMs: 20 * 60_000 })
+  }
   steps.push({ name: 'eng:verify', kind: 'gate', cwd: '.', cmd: node, args: ['tools/eng/cli.mjs', 'verify'], required: true })
   // 按需的步骤：显式要了才跑，跑了就是必过项。依赖漏洞扫描要联网；退出码 3 表示没能核实（离线），记为 unverified，不算通过
   steps.push({ name: 'gate:audit', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/dep-audit.mjs', '--json'], required: true, optIn: '--with-audit', outcome: auditOutcome })
