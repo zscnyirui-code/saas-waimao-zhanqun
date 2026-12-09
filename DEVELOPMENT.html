@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-M-I6-F 交叉评审（结论 APPROVED，FIX-M-I6-F 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-M-I6-F</code>（PR #65，日志脱敏白名单、总预算与性能防护、<code>renderWellKnownSecurityTxt</code> 复用）做独立核验。</p>
+      <p><strong>做了什么：</strong>核验三轮锁定清单（<code>locks-fix-m-i6-f-tests.json</code>、<code>FIX-M-I6-F-round2.json</code>、<code>FIX-M-I6-F-round3.json</code>）指纹 100% 一致，<code>@platform/growth-ops</code> 全量 826/826（含 round2 23/23、round3 42/42）全绿，0 缺陷。出具报告 <code>docs/engineering/reviews/FIX-M-I6-F-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-M-I6-F</code> 与 <code>FIX-M-I6-F</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000268</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 3/3 通过、<code>growth-ops</code> 826/826 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-M-I6-CI-B 交叉评审（结论 APPROVED，FIX-M-I6-CI-B 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FIX-M-I6-CI-B</code>（PR #70，Semgrep/Trivy 镜像 <code>@sha256</code> 锁定、规则 vendor 进仓与 <code>yaml</code> 解析器接线核对加固）做独立核验。</p>
       <p><strong>做了什么：</strong>核验 <code>FIX-M-I6-CI-B.json</code> 与 <code>FIX-M-I6-CI-B-round2.json</code> 指纹一致，<code>@platform/growth-ops</code> 全量 23/23 文件 826/826（含 46 + 29 专项测试）全绿；确认预审高-1 与中-1 已完整闭环，0 阻塞缺陷。出具报告 <code>docs/engineering/reviews/FIX-M-I6-CI-B-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FIX-M-I6-CI-B</code> 与 <code>FIX-M-I6-CI-B</code> 至 <code>completed</code>。</p>
