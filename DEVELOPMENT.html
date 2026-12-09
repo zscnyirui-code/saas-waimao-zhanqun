@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FIX-M-J3-B 独立交叉评审（APPROVED），推进 FIX-M-J3-B 完成</h3>
+      <p><strong>为什么：</strong><code>FIX-M-J3-B</code>（注入规则误报与 ReDoS 修复、聊天议价留资、模型评估未验证标注与注入门禁误报率）由 Claude 实现，等待非实现方按 J2-04 六维标准执行独立交叉评审。</p>
+      <p><strong>做了什么：</strong>逐行核验两轮锁定测试时序与 5 份 J3 锁定清单 SHA-256 指纹（全部 <code>ok: true</code>），执行纯内存 200K–600K ReDoS 对抗探针（实测 <code>3.2–11.8ms</code>）、20 条独立外贸语料误报探针（仅 1 处低级边角 <code>do not mask</code> 已补充至 <code>FIX-M-J3-C</code>）、聊天议价留资与数字整词匹配、质量门禁 <code>unverified</code>/<code>implementer-authored</code> 实测，出具 <a href="docs/engineering/reviews/FIX-M-J3-B-cross-review.md">FIX-M-J3-B-cross-review.md</a> 判 <code>APPROVED</code>，推进 <code>XR-FIX-M-J3-B</code> 与 <code>FIX-M-J3-B</code> 完成。</p>
+      <p><strong>证据：</strong><code>TR-000251</code>（<code>verify-review</code> 通过、<code>guards</code> 218/218、<code>crm-inquiries</code> 146/146、<code>launch-readiness</code> 75/75 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FIX-M-I6-C-R2（修复 PDF 预测器 OOM/残行/%吞噬/DecodeParms/Fl 漏检与 fetchPublicUrlPinned IPv6 规范化比对）</h3>
       <p><strong>为什么：</strong><code>XR-FIX-M-I6-C</code> 交叉评审实测检出 3 高 3 中 2 低缺陷（F1–F7）：PDF 预测器变体全量预分配可致 4 GiB OOM、<code>pngUnpredict</code> 丢弃残行漏检 `/JS`、前一流末尾 `%` 跨对象吞噬解码参数、`/DecodeParms` 截断漏提 `/Colors 3`、`/Filter /Fl` raw deflate 漏检、<code>fetchPublicUrlPinned</code> 单侧剥离 `::ffff:` 误拒公网 IPv6 与参数校验顺序问题。</p>
       <p><strong>做了什么：</strong>1) 独立测试作者先行编写并锁定 27 条回归测试（<code>packages/core/tests/fix-m-i6-c-r2-pdf.test.ts</code> 与 <code>packages/growth-ops/tests/fix-m-i6-c-r2-pinned-fetch.test.ts</code>，清单 <code>.eng/test-locks/locks-fix-m-i6-c-r2-tests.json</code>）；2) 在 <code>packages/core/src/net-safety.ts</code> 实现扫描预算整数前置校验（0 预分配、单流超预算毫秒级拦截）、<code>pngUnpredict</code> 完整残行还原及还原后十六进制解码、去注释前后双提取防 `%` 吞噬、<code>/DecodeParms</code> 线性括号/嵌套字典/数组与未闭合失败关闭、`/Filter /Fl` raw deflate 失败关闭；3) 在 <code>packages/growth-ops/src/i6-security-observability.ts</code> 实现 <code>fetchPublicUrlPinned</code> 16 字节 IPv4/IPv6 规范化比对、参数正整数校验前置、FQDN 尾点从 TLS SNI 剔除及响应流 <code>error</code> 监听前置；4) 登记 <code>XR-FIX-M-I6-C-R2</code>。</p>
