@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-ENG-17-DOCS 交叉评审（结论 APPROVED，FU-ENG-17-DOCS 标 completed）</h3>
+      <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-ENG-17-DOCS</code>（PR #71，<code>AGENTS-ON-GITHUB.md</code> 急停与受保护路径对齐、<code>autoProblems</code> 废弃注释与不变量测试）做独立核验。</p>
+      <p><strong>做了什么：</strong>核验 <code>FU-ENG-17-DOCS.json</code> 指纹一致，<code>pnpm test:eng</code>（含 14 条不变量测试）全绿，0 缺陷。出具报告 <code>docs/engineering/reviews/FU-ENG-17-DOCS-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-ENG-17-DOCS</code> 与 <code>FU-ENG-17-DOCS</code> 至 <code>completed</code>。</p>
+      <p><strong>证据：</strong><code>TR-000270</code>（<code>verify-review</code> 通过、<code>verify-tests</code> 通过、<code>pnpm test:eng</code> 全绿）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 XR-FU-FRZ-09-A 交叉评审（结论 APPROVED，FU-FRZ-09-A 标 completed）</h3>
       <p><strong>为什么：</strong>按 J2-04 交叉评审规程对 Claude 实现的 <code>FU-FRZ-09-A</code>（验证码挑战表与后台会话表上限回收、<code>renderer</code> CLI <code>lstat</code> 拒绝符号链接越界）做独立核验。</p>
       <p><strong>做了什么：</strong>核验 <code>locks-fu-frz-09-a-tests.json</code> 3/3 指纹一致，<code>@platform/adapters</code> 930/930（含 OTP 20/20）、<code>@platform/admin</code> 498/498（含 sessions 11/11）、<code>@platform/renderer</code> 55/55（含 symlink 11/11）全绿，0 阻塞缺陷。出具报告 <code>docs/engineering/reviews/FU-FRZ-09-A-cross-review.md</code>（经 <code>verify-review</code> 通过），推进 <code>XR-FU-FRZ-09-A</code> 与 <code>FU-FRZ-09-A</code> 至 <code>completed</code>。</p>

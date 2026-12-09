@@ -7,15 +7,15 @@
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 65 |
-| 就绪（ready） | 19 |
+| 就绪（ready） | 18 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 17 |
-| 已通过（passed） | 15 |
-| 已完成（completed） | 132 |
+| 已通过（passed） | 14 |
+| 已完成（completed） | 134 |
 
 ## 进行中（in_progress）· 2
 
@@ -24,7 +24,7 @@
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 19
+## 就绪（ready）· 18
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -44,7 +44,6 @@
 | FU-M-J5-B-TAIL | XR-FIX-M-J5-B 低级余项：导出落成导出文件/对象存储并可按请求号取回（L1）、同号并发返回 busy 或 AppError（L2）、未完成时不返回 records（L3）、与开户/恢复互斥（L4）、按步骤续租（L5）、入口授权与审计记 requestedBy（L6）、导出哈希加盐或删除时处理与 last_error 脱敏（L7）（先由非实现方补锁定测试） | fix | P2 | FIX-M-J5-B |  |  |  |  |
 | XR-ADM-UI | 交叉评审 ADM-UI（实现分支 claude/project-thread-du7ewm-p，PR #68） | review | P2 | ADM-UI |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
-| XR-FU-ENG-17-DOCS | 交叉评审 FU-ENG-17-DOCS（实现分支 claude/project-thread-du7ewm-s） | review | P2 | FU-ENG-17-DOCS |  |  |  |  |
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 | FU-M-J5-G-TAIL | FIX-M-J5-G 预审余低：写结果前判废时外部已停而映射 ACTIVE 需补恢复或留可重试步骤；步骤 started_at 仍为事务开始时间；重放删除首次复核抛错、复核成功后再现残留、本轮补删失败时补写 provision_run 与 last_error（先由非实现方补锁定测试） | fix | P3 | FIX-M-J5-G |  |  |  |  |
 
@@ -140,7 +139,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 15
+## 已通过（passed）· 14
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -156,11 +155,10 @@
 | FIX-IMG-CVE | 升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证） | fix | P1 | FIX-M-I6-CI |  |  | TR-000248 |  |
 | FIX-M-I6-C-R2 | 修复 XR-FIX-M-I6-C 发现（高3 中3）：PDF 预测器逐变体预算前置防 4GiB OOM、残行还原、防 % 吞噬解码参数、/DecodeParms 字典边界与 /Fl 失败关闭；fetchPublicUrlPinned IPv6/::ffff: 规范化比对（先由非实现方补锁定测试） | fix | P1 | XR-FIX-M-I6-C |  |  | TR-000250 |  |
 | FIX-M-J4 | 修复 M-J4 交叉评审发现：金丝雀状态机与遥测校验、三步变更校验去自报、启动守卫接入启动入口、如实标注内存模拟与 PGlite（先由非实现方补锁定测试） | fix | P1 | XR-M-J4 |  |  | TR-000178 |  |
-| FU-ENG-17-DOCS | ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy | fix | P3 | XR-ENG-17 |  |  | TR-000238、TR-000239 |  |
 | XR-ENG-10 | 交叉评审 ENG-10（实现 gemini → 评审须为 claude 或 codex）：Figma 项目文件、设计令牌双向同步与 158 页状态账本登记 | review | P2 | ENG-10 |  |  | TR-000174 |  |
 | XR-FRZ-07 | 交叉评审 FRZ-07 九个自托管开源系统真实容器拉起与租户隔离验证（实现 gemini → 评审须为 claude 或 codex） | review | P2 | FRZ-07 |  |  | TR-000173 |  |
 
-## 已完成（completed）· 132
+## 已完成（completed）· 134
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -207,6 +205,7 @@
 | FRZ-08 | 质量门禁：类型检查、规范检查、测试、许可闸门、密钥与依赖扫描（J3、J5-02） | freeze | P0 | FRZ-01 | J3 |  | TR-000102、TR-000103、TR-000104 | CP-000138 |
 | FRZ-09 | 应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案（XR-FRZ-09 APPROVED（docs/engineering/reviews/FRZ-09-cross-review.md，TR-000198）） | freeze | P0 | FRZ-03、FRZ-05 |  |  | TR-000047、TR-000153 | CP-000266 |
 | FU-EDITOR-PREVIEW-KEY | editor-engine 预览令牌改按档位取键：去掉公开默认键 default-editor-preview-hmac-key，用 resolvePackageSigningKey 加 deriveSigningKey(master,'editor-preview')，local-server 组装处传入（先由非实现方补锁定测试） | fix | P1 | FU-FRZ-06-SEEDS |  |  | TR-000229 | CP-000352 |
+| FU-ENG-17-DOCS | ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy | fix | P3 | XR-ENG-17 |  |  | TR-000238、TR-000239 | CP-000373 |
 | FU-FRZ-06-SEEDS | 其他包的签名键统一按档位取：trade-payments、site-engine、webhooks-and-channels、storage-and-media 在 staging/production 缺密钥时不再退回各自的公开种子，统一经 resolveHmacKeyMaterial（先由非实现方补锁定测试） | fix | P1 | FIX-FRZ-06-B |  |  | TR-000228 | CP-000351 |
 | FU-FRZ-09-A | FRZ-09 交叉评审低级余项：适配器验证码挑战表清理过期与设上限、后台会话表回收、renderer CLI 拒绝符号链接越界（先由非实现方补锁定测试） | fix | P2 | XR-FRZ-09 |  |  | TR-000203 | CP-000372 |
 | FU-HMAC-CTRL-CHARS | resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥 | fix | P2 | FU-EDITOR-PREVIEW-KEY |  |  | TR-000230 | CP-000362 |
@@ -287,6 +286,7 @@
 | XR-FRZ-08 | 交叉评审 FRZ-08（实现 claude → 评审须为 gemini 或 codex）：统一验收改为执行各包自己的 test 脚本、三个包脚本编号段修正 | review | P0 |  |  |  | TR-000139 | CP-000217 |
 | XR-FRZ-09 | 交叉评审 FRZ-09 应用骨架（实现 claude → 评审须为 codex 或 gemini） | review | P0 | FRZ-09 |  |  | TR-000198 | CP-000266 |
 | XR-FU-EDITOR-PREVIEW-KEY | 交叉评审 FU-EDITOR-PREVIEW-KEY（实现分支 claude/project-thread-du7ewm-f，PR #57） | review | P1 | FU-EDITOR-PREVIEW-KEY |  |  | TR-000259 | CP-000352 |
+| XR-FU-ENG-17-DOCS | 交叉评审 FU-ENG-17-DOCS（实现分支 claude/project-thread-du7ewm-s） | review | P2 | FU-ENG-17-DOCS |  |  | TR-000270 | CP-000373 |
 | XR-FU-FRZ-06-SEEDS | 交叉评审 FU-FRZ-06-SEEDS（实现分支 claude/project-thread-du7ewm-e，PR #56） | review | P1 | FU-FRZ-06-SEEDS |  |  | TR-000258 | CP-000351 |
 | XR-FU-FRZ-09-A | 交叉评审 FU-FRZ-09-A（实现分支 claude/project-thread-du7ewm-xr → 由另一个会话评审）：验证码表与会话表上限、CLI 符号链接 | review | P2 | FU-FRZ-09-A |  |  | TR-000269 | CP-000372 |
 | XR-FU-HMAC-CTRL-CHARS | 交叉评审 FU-HMAC-CTRL-CHARS（实现分支 claude/project-thread-du7ewm-i，PR #60） | review | P2 | FU-HMAC-CTRL-CHARS |  |  | TR-000262 | CP-000362 |
