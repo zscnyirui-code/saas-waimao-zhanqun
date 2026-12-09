@@ -285,7 +285,8 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
       assertNoCardholderData(input)
       const tid = assertValidTenantId(input.tenantId)
       orgs.assertActive(tid)
-      if (!input.requestId.trim() || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0 || !input.currency.trim()) {
+      const requestId = input.requestId.trim()
+      if (!requestId || !input.idempotencyKey.trim() || !Number.isInteger(input.amountMinor) || input.amountMinor <= 0 || !input.currency.trim()) {
         throw new AppError('validation_failed', '托管结账参数无效')
       }
 
@@ -298,18 +299,20 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
         }
       }
 
-      const sKey = sessionKey(tid, input.requestId)
+      const sKey = sessionKey(tid, requestId)
       if (sessions.has(sKey)) {
-        throw new AppError('conflict', `租户 ${tid} 的支付单 ${input.requestId} 已存在，不能用新的幂等键重复建单`)
+        throw new AppError('conflict', `租户 ${tid} 的支付单 ${requestId} 已存在，不能用新的幂等键重复建单`)
       }
       const session: HostedPaymentSession = {
-        requestId: input.requestId,
+        requestId,
         tenantId: tid,
         channel: input.channel,
         amountMinor: input.amountMinor,
         currency: input.currency.trim().toUpperCase(),
-        checkoutUrl: `https://sandbox-checkout.local/${encodeURIComponent(input.channel.toLowerCase())}/${encodeURIComponent(input.requestId)}`,
-        externalRef: `sbx-pay-${sha256Hex(`${tid}:${input.requestId}:${input.channel}`).slice(0, 16)}`,
+        settledAmountMinor: null,
+        settledCurrency: null,
+        checkoutUrl: `https://sandbox-checkout.local/${encodeURIComponent(input.channel.toLowerCase())}/${encodeURIComponent(requestId)}`,
+        externalRef: `sbx-pay-${sha256Hex(`${tid}:${requestId}:${input.channel}`).slice(0, 16)}`,
         status: 'PENDING',
         sandbox: true,
       }
@@ -382,8 +385,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
         parsed.currency !== undefined && (typeof parsed.currency !== 'string' || parsed.currency.trim().toUpperCase() !== session.currency)
       // SUCCEEDED 必须带整数金额和非空币种（所有者 2026-12-03 裁定）；缺失即拒收，不记入去重表
       const succeededMissingAmount =
-        nextStatus === 'SUCCEEDED' &&
-        (!Number.isInteger(parsed.amountMinor) || typeof parsed.currency !== 'string' || parsed.currency.trim().length === 0)
+        nextStatus === 'SUCCEEDED' && (!Number.isInteger(parsed.amountMinor) || typeof parsed.currency !== 'string' || parsed.currency.trim().length === 0)
       if (succeededMissingAmount || amountMismatch || currencyMismatch || !allowedNext[session.status].includes(nextStatus)) {
         return {
           accepted: false,
@@ -398,6 +400,12 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
       sessions.set(sKey, {
         ...session,
         status: nextStatus,
+        ...(nextStatus === 'SUCCEEDED'
+          ? {
+              settledAmountMinor: parsed.amountMinor as number,
+              settledCurrency: (parsed.currency as string).trim().toUpperCase(),
+            }
+          : {}),
       })
 
       const result: WebhookProcessResult = {
@@ -425,10 +433,11 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
         return cached
       }
 
-      const sKey = sessionKey(tid, input.requestId)
+      const requestId = input.requestId.trim()
+      const sKey = sessionKey(tid, requestId)
       const session = sessions.get(sKey)
       if (!session) {
-        throw new AppError('not_found', `未找到租户 ${tid} 的支付单 ${input.requestId}`)
+        throw new AppError('not_found', `未找到租户 ${tid} 的支付单 ${requestId}`)
       }
       if (input.amountMinor > session.amountMinor) {
         throw new AppError('validation_failed', '退款金额不能超过原收款金额')
@@ -448,7 +457,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
       refundedMinorBySession.set(sKey, totalRefunded)
 
       const refundResult = {
-        refundId: `sbx-ref-${sha256Hex(`${tid}:${input.requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
+        refundId: `sbx-ref-${sha256Hex(`${tid}:${requestId}:${input.idempotencyKey}`).slice(0, 16)}`,
         status: 'REFUNDED' as const,
         sandbox: true,
       }
@@ -463,7 +472,7 @@ export function createSandboxPaymentAdapter(hmacKeyMaterial: string, opts?: { no
     },
 
     getSession(tenantId: string, requestId: string) {
-      return sessions.get(sessionKey(tenantId, requestId)) ?? null
+      return sessions.get(sessionKey(tenantId, requestId.trim())) ?? null
     },
   }
 }

@@ -1,0 +1,78 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/guards[39m
+
+ [32m✓[39m tests/guards.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j3-b-false-positive.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m tests/h5-guardrails.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m tests/f3-social-gates.test.ts [2m([22m[2m55 tests[22m[2m)[22m[32m 47[2mms[22m[39m
+ [32m✓[39m tests/c6-release-qa.test.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 211[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j3-b-round2.test.ts [2m([22m[2m72 tests[22m[2m)[22m[33m 542[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[32m218 passed[39m[22m[90m (218)[39m
+[2m   Start at [22m 01:02:17
+[2m   Duration [22m 1.41s[2m (transform 46%, import 36%, tests 18%, worker 1%)[22m
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/crm-inquiries[39m
+
+ [32m✓[39m tests/fix-m-i6-round2-webhook-pinning.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-webhook-ssrf.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-b-webhook.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m tests/fix-m-i6-dns.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j3-b-chat.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m tests/crm-inquiries.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+ [32m✓[39m tests/pkg32-a6-d2-d3-d4.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m146 passed[39m[22m[90m (146)[39m
+[2m   Start at [22m 01:02:19
+[2m   Duration [22m 931ms[2m (transform 68%, import 26%, tests 5%, worker 1%)[22m
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/Users/shao/外贸站群/packages/launch-readiness[39m
+
+ [32m✓[39m tests/fix-m-j3-remaining.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 1436[2mms[22m[39m
+   [32m✓[39m FIX-M-J3 剩余 1：视觉回归必须对比入库基线 [2m(6)[22m
+     [33m[2m✓[22m[39m 显式 updateVisualBaselines 写出 schema 1 基线，之后同样的渲染判通过[33m 420[2mms[22m[39m
+     [33m[2m✓[22m[39m 基线里某个组合的摘要与当前渲染不同（模拟改了主题 CSS）判失败，并点名该键；校验不改写基线[33m 345[2mms[22m[39m
+     [33m[2m✓[22m[39m 基线缺少某个组合时判失败，并列入 missingBaselineKeys[33m 321[2mms[22m[39m
+ [32m✓[39m tests/m-j3-quality-gates.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 9255[2mms[22m[39m
+   [32m✓[39m M-J3 九层测试金字塔、六十模块覆盖与跨系统质量门禁验收套件（PGlite、进程内适配器） [2m(9)[22m
+     [33m[2m✓[22m[39m 2. auditSixtyModulesAcceptanceCoverage 对账全部 60 个规格模块验收测试与 SHA-256 测试锁覆盖[33m 301[2mms[22m[39m
+     [33m[2m✓[22m[39m 3. verifyCrossTenantAcrossDbAndNineOssSystems 同步验证 PGlite FORCE RLS、九个系统进程内适配器隔离、注销零残留并写审计日志[33m 2984[2mms[22m[39m
+     [33m[2m✓[22m[39m 8. runFullJ3QualityGateSuite 一键汇总九层金字塔、七条主链路与第 48 小时九项检查并更新监控指标[33m 3042[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j3-b-gates.test.ts [2m([22m[2m15 tests[22m[2m)[22m[33m 10037[2mms[22m[39m
+   [32m✓[39m FIX-M-J3-B 中-1：一键报告如实写明未接模型（PGlite） [2m(2)[22m
+     [33m[2m✓[22m[39m 1.4 默认路径报告含“未接模型”，模型评估那一行写“未验证”[33m 4910[2mms[22m[39m
+     [33m[2m✓[22m[39m 1.5 对照组：注入全部正确的 predict 后报告不再出现“未接模型”[33m 2245[2mms[22m[39m
+ [32m✓[39m tests/fix-m-j3-review-findings.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 10069[2mms[22m[39m
+   [32m✓[39m FIX-M-J3 发现 4/5 与低级发现：隔离结果如实标注实现类型，RLS 子项能测出策略缺失 [2m(5)[22m
+     [33m[2m✓[22m[39m 4.1 隔离结果标明 engine=pglite 与九系统各自的实现类型；进程内适配器不得被标成 live[33m 2978[2mms[22m[39m
+     [33m[2m✓[22m[39m 4.2 一键套件报告标 engine=pglite、写明“进程内”与 PGlite，不出现“真库”“真实开源系统”“九大开源系统”[33m 3254[2mms[22m[39m
+     [33m[2m✓[22m[39m 5.1 brand 的 INSERT 策略被放宽为 WITH CHECK (true)（读、改仍受限）：门禁必须判 RLS 未通过[33m 536[2mms[22m[39m
+     [33m[2m✓[22m[39m 5.2 brand 表关闭行级安全：门禁必须判 RLS 未通过[33m 476[2mms[22m[39m
+ [32m✓[39m tests/launch-readiness.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 12184[2mms[22m[39m
+   [32m✓[39m 20 家合成种子商户（灯饰 10 + 小家电 10）全链路基准评估 [2m(3)[22m
+     [33m[2m✓[22m[39m runSynthetic20MerchantBenchmark 返回总计 20 家（灯饰 10 + 小家电 10）[33m 750[2mms[22m[39m
+     [33m[2m✓[22m[39m 20 家合成商户全部通过事实确认就绪度、静态编译与 CWV 预算及 C6 发布质检[33m 472[2mms[22m[39m
+     [33m[2m✓[22m[39m 连续运行 runSynthetic20MerchantBenchmark 保持确定性与计数一致[33m 658[2mms[22m[39m
+   [32m✓[39m 方案 §8.4 上线前九项检查一键实测核验（CHK_01..CHK_09） [2m(10)[22m
+     [33m[2m✓[22m[39m runAllNineLaunchChecks 按 LAUNCH_CHECK_IDS 严格顺序输出 9 项且本机机制全绿[33m 3378[2mms[22m[39m
+     [33m[2m✓[22m[39m 诚实留证不变量：LOCAL_VERIFIED 无外部阻塞，PARTIAL_EXTERNAL_BLOCKED 必带有效 B-xxx 编号[33m 1474[2mms[22m[39m
+     [33m[2m✓[22m[39m 依赖容器/外部模型/真实种子商户/沙箱凭据的检查项如实标 PARTIAL_EXTERNAL_BLOCKED 且禁止伪报全绿[33m 1035[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_01 模块验收与 CHK_02 七条主链路包含非空实测指标且主链路覆盖全部 7 条[33m 1522[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_03_TENANT_ISOLATION 实测真实 PGlite SQL RLS 跨租户拦截[33m 577[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_04_WALLET_CONCURRENCY_AND_RECON 实测 50 并发预占零透支与每日对账零差异[33m 473[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_05_MODEL_SAFETY_AND_SEED_BENCHMARK 实测 >= 90 例提示注入拦截与 20 家合成商户基准[33m 338[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_06_DETERMINISTIC_GUARDS 与 CHK_07_SOCIAL_SEVEN_GATES 实测确定性护栏与 F3 七道程序闸门[33m 373[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_08_PAYMENT_ZERO_PAN_AND_IDEMPOTENCY 实测卡号 PAN 拦截与 10 次回调重放幂等[33m 340[2mms[22m[39m
+     [33m[2m✓[22m[39m CHK_09_RELEASE_AND_WORKFLOW_ROLLBACK 实测站点版本回滚与工作流逆序补偿[33m 339[2mms[22m[39m
+   [32m✓[39m Markdown 汇总报告与诚实留证输出 [2m(1)[22m
+     [33m[2m✓[22m[39m markdownSummary 为包含全部 9 项标题、状态、阻塞编号与 20 家基准信息的非空中文 Markdown 表格[33m 441[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m75 passed[39m[22m[90m (75)[39m
+[2m   Start at [22m 01:02:21
+[2m   Duration [22m 13.79s[2m (tests 85%, transform 11%, import 4%)[22m
+

@@ -20,10 +20,15 @@
     "@platform/renderer": "workspace:*",
     "@platform/sitespec": "workspace:*",
     "@puckeditor/core": "0.24.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "motion": "14.14.0",
     "next": "^16.4.6",
     "next-intl": "^4.15.0",
+    "radix-ui": "1.8.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "tailwind-merge": "3.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

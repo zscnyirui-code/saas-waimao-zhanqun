@@ -4,7 +4,8 @@
   "files": [
     {
       "path": "packages/migration-auditor/tests/migration-auditor.test.ts",
-      "sha256": "097182bdec8570cd726b65a7acff5f9ba32711e0499d2e85f0171a59008936e1"
+      "sha256": "a76bd481318f5ffb0f6fdd1982e8c6ff2a007b736f84b674af33056bcd1f3887",
+      "bytes": 16600
     }
   ]
 }

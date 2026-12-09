@@ -161,7 +161,7 @@ async function dispatch(ctx, pos, o, rest) {
       if (c2 === 'list') {
         const f = claims.fetchClaims(ctx, cfg)
         if (!f.ok) throw fail('claims_unreachable', `没能读取 ${cfg.branch}：${f.error}`)
-        const list = Object.values(f.doc.claims).map((c) => ({
+        const list = Object.values(f.doc.claims).filter(claims.isRecord).map((c) => ({
           ...c,
           expired: claims.isExpired(c),
           expires_at: claims.expiresAt(c),
@@ -456,6 +456,7 @@ function taskClaimWithRemote(ctx, id, o) {
     const agent = assertId(reqOpt(o, 'agent'), 'Agent ID')
     tk.taskShow(ctx, id) // 任务不存在时先报 not_found，不去远端占位
     remote = claims.acquire(ctx, cfg, id, { agent, branch, ttl: intOpt(o, 'claim-ttl', claims.DEFAULT_CLAIM_TTL_SEC), actor: o.actor })
+    if (!remote.ok && remote.code === 'claims_corrupt') throw fail(remote.code, `${cfg.branch} 上的 claims.json 损坏，拒绝写入，请人工修复`)
     if (!remote.ok)
       throw fail(
         remote.code,
@@ -495,7 +496,7 @@ async function nextWithRemote(ctx, o) {
   const L = []
   if (remoteOn) {
     const ids = [...r.ready, ...r.resumable].map((t) => t.id)
-    const { taken, info } = await claims.takenElsewhere(ctx, cfg, ids)
+    const { taken, info } = await claims.takenElsewhere(ctx, cfg, ids, { agent: o.agent })
     const keep = (t) => !taken.has(t.id)
     r.taken = [...taken].map(([id, v]) => ({ id, ...v }))
     r.ready = r.ready.filter(keep).slice(0, limit)

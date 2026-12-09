@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Icon, type IconName } from '@/components/icons'
 import type { NavIconKey } from '@/components/nav'
+import { NumberTicker } from '@/components/magicui/number-ticker'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
@@ -30,6 +31,8 @@ const TODOS: readonly {
   key: 'unrepliedInquiries' | 'factsToConfirm' | 'postsToConfirm' | 'qaFailures' | 'expiring'
   href: string
   icon: NavIconKey | IconName
+  /** 模块接入后在这里给出真实数量；未接入（undefined）显示“待接入” */
+  count?: number
 }[] = [
   { key: 'unrepliedInquiries', href: '/inquiries', icon: 'inquiries' },
   { key: 'factsToConfirm', href: '/facts', icon: 'facts' },
@@ -114,7 +117,9 @@ export default async function HomePage() {
                     <TodoIcon name={item.icon} />
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-medium text-ink">{t(`home.${item.key}`)}</span>
-                  <span className="shrink-0 text-xs text-ink-subtle">{t('home.countPending')}</span>
+                  <span className="shrink-0 text-xs text-ink-subtle">
+                    {item.count === undefined ? t('home.countPending') : <NumberTicker value={item.count} />}
+                  </span>
                   <Icon name="chevronRight" className="shrink-0 text-ink-subtle" />
                 </Link>
               </li>

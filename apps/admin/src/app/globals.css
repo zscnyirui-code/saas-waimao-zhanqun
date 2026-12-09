@@ -116,6 +116,38 @@ h3 {
   }
 }
 
+/* 浮层动画（Sheet、DropdownMenu）：只动 opacity 与 transform；调用处都挂在 motion-safe: 下，减少动效时直接出现 */
+@keyframes adm-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes adm-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes adm-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes adm-slide-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes adm-slide-in-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes adm-slide-out-bottom {
+  to {
+    transform: translateY(100%);
+  }
+}
+
 /* 模态对话框：滚动不穿透到页面；遮罩与令牌一致 */
 dialog:modal {
   overscroll-behavior: contain;
