@@ -3,6 +3,7 @@
 // 品牌标志三变体生成、WCAG 4.5 对比度调色板与自托管字体门禁、品牌语气校验、已确认事实故事生成、工厂实拍相册禁 AI 图。
 
 import { AppError, type FactValue, formatFactValue, isFactUsable } from '@platform/core'
+import { brandLogoResolution } from '@platform/core/brand-logo-resolution'
 import type {
   BrandAndCatalogStudio,
   BrandLogoVariants,
@@ -466,7 +467,7 @@ export function createBrandProfileHandlers(
     const asset = requireTenantAsset(ctx, tenantId, input.logoAssetId)
     const { primaryHex, onPrimaryTextHex } = resolveReadablePrimaryPair(input.primaryHex)
 
-    const clarityOk = asset.publishable && asset.width >= 300 && asset.height >= 200
+    const clarityOk = asset.publishable && brandLogoResolution(asset.width, asset.height) === 'MEETS_MINIMUM'
     const safeMonogram = escapeHtml(monogram)
     const safeShortMonogram = escapeHtml(monogram.slice(0, 3).toUpperCase())
     const safeAssetId = escapeHtml(asset.id)

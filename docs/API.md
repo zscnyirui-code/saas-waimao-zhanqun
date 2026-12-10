@@ -118,3 +118,13 @@
 | `external_unavailable` | 503 | 外部系统不可用 |
 | `not_implemented` | 501 | 这个档位下没有实现 |
 | `internal` | 500 | 内部错误（细节不对外） |
+
+## 5. 商户品牌标志预检（B3-04）
+
+`GET /api/company/logo-preflight` 不接受参数。以当前会话租户的 `brand.logo_asset_id` 为准，要求有效成员有 `product.manage` 的读权限。尚未选标志时返回 `{"logo":null}`。选了标志时，例如：
+
+```json
+{"logo":{"assetId":"00000000-0000-4000-8000-000000000001","width":300,"height":200,"resolution":"MEETS_MINIMUM","recordedVariants":{"light":true,"dark":false,"favicon":true}}}
+```
+
+`resolution` 是像素尺寸检查，不是整体画质或准许发布的判定。位图低于 300×200 的任一边为 `BELOW_MINIMUM`；尺寸缺失或无效为 `UNKNOWN`；SVG 和非图片不适用位图门槛，返回 `NOT_APPLICABLE`。三个布尔值只表示当前标志已有哪类派生记录，不验证存储内容、不生成文件、不返回对象存储地址。未登录为 401；非在任成员或无读取权限为 403；服务不可用为 503。每种响应都禁止缓存。
