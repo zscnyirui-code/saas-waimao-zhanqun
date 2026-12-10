@@ -76,7 +76,7 @@
 
 ### 12:26 UTC 写入窗口｜已完成与下一轮
 
-- [#190 D45 同一 MOQ 源版本与 390px](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/190)：11 个手机状态、26 张既有卡片修掉横向溢出；Chrome 确认 v14/500→v15/200、旧稿早到晚到均不能覆盖、新商品与新询盘一致且不回填历史。原字体、数据边界和旧同步路径保持。
+- [#190 D45 同一 MOQ 源版本与 390px](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/190)：11 个手机状态、26 张既有卡片修掉横向溢出；Chrome 确认 v14/500→v15/200、旧译文在保存新版前后均不能覆盖、新商品与新询盘一致且不回填历史。原字体、数据边界和旧同步路径保持。
 - [#189 BrightHome 本单移交](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/189)：原 D25 不再跳 Nordlicht。Chrome 验证拒绝、取消、确认、接手人仅一条、重新进入同回执，原询盘范围和响应语义不重置。
 - [#192 D50 助手原单核对](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/192)：原 `60:5410` 保留交互 ID，打开 PI-2026-0044 而不是另一单。Chrome 验证取消、只读和条件缺失均回同份草稿，不发送。
 - **D11 不造重复稿**：`8:1318→415:187085→415:187123` 同一 DL-12-front.jpg 原变量绑定，显示两个引用，明确未查清不能发布/删除、可回同文件；另 9 条卡片复用机制。已读回原生动作及目检原框，未修改，不声称正式权限。原候选 56:4998 是修图，不是删除入口。
