@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 273
+    "TR": 274
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "a7d47d4629fedbcab1b83f7f5cb53f3ee6c001261dd0b992e79952a518a4d8a3",
+  "head": "3a36af37bbb88c517e4f4332ca29e7c24cbc480f59f9da1d35e5829f2e11d94a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4195,
+  "seq": 4196,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22501,7 +22501,8 @@
         "FRZ-04"
       ],
       "evidence": [
-        "TR-000273"
+        "TR-000273",
+        "TR-000274"
       ],
       "fps": [
         "B7-02"
@@ -34885,6 +34886,22 @@
       "result": "fail",
       "started_at": "2026-12-10T11:41:27.584Z",
       "suite": "b7-protected-glossary",
+      "task": "B7-DNT-LOOKUP",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/b7-dnt-lookup.test.ts --maxWorkers=1",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 40905,
+      "exit_code": 0,
+      "git_head": "a049381387d4130f06727ab16737756ce1bf8a84",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T11:47:35.480Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:46:53.597Z",
+      "suite": "b7-dnt-focused",
       "task": "B7-DNT-LOOKUP",
       "worktree": "."
     }
