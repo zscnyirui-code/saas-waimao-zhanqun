@@ -144,7 +144,9 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
         `INSERT INTO notification_binding (tenant_id, user_id, channel, address)
          VALUES ($1::uuid, $2::uuid, $3, $4)
          ON CONFLICT (tenant_id, user_id, channel) DO UPDATE
-           SET address = EXCLUDED.address
+           SET address = EXCLUDED.address,
+               verified_at = CASE WHEN notification_binding.address = EXCLUDED.address
+                                  THEN notification_binding.verified_at ELSE NULL END
          RETURNING id, channel, address`,
         [tenantId, userId, input.channel, address],
       )
