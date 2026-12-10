@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "34aae4d8df89426e4e70c4b442f58f7c143919687622e04c295edb56b31c7272",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22689,6 +22689,25 @@
       "status": "ready",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
       "updated_at": "2026-12-03T11:14:24.916Z"
+    },
+    "C5-HREFLANG-INDEXABLE-SIBLINGS": {
+      "accept": "C5：静态 HTML 的 hreflang 只列实际可索引的同页语言；默认目标不合格时不发 x-default；语言切换、其他索引及发布设置不动；全量/增量同口径。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:43:20.869Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-HREFLANG-INDEXABLE-SIBLINGS",
+      "kind": "fix",
+      "module": "C5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "搜索语言对应链接排除不可索引目标",
+      "updated_at": "2026-12-10T13:43:20.869Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
