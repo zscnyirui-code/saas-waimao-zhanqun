@@ -294,7 +294,7 @@ export function resolveStorefrontPriceInternal(
       }
     }
     const firstTier = sortedTiers[0] as { readonly minQty: number; readonly unitPriceMinor: number }
-    let matchedUnit = firstTier.unitPriceMinor
+    let matchedUnit: number | null = requestedQty === undefined ? firstTier.unitPriceMinor : null
     if (requestedQty !== undefined) {
       for (const tier of sortedTiers) {
         if (requestedQty >= tier.minQty) {
