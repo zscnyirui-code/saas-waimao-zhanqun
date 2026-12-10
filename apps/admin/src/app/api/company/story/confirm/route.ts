@@ -4,7 +4,10 @@ import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
 const headers = { 'Cache-Control': 'private, no-store' }
-const maxRequestBytes = 128 * 1024
+// Both complete snapshots must fit on subsequent edits. Measure a storable map by its canonical UTF-8 JSON,
+// independently of the transport cap (two maps plus the envelope and a little whitespace).
+const maxStoryBytes = 128 * 1024
+const maxRequestBytes = 2 * maxStoryBytes + 1024
 type Story = Record<string, string>
 type Failure = 'unauthenticated' | 'forbidden' | 'invalid_input' | 'not_found' | 'conflict' | 'external_unavailable'
 function failure(code: Failure, status: number = ERROR_CODES[code]) {
@@ -29,7 +32,7 @@ function isStory(value: unknown, reviewed: boolean): value is Story {
     return true
   })
 }
-async function readReview(request: Request): Promise<Response | { expectedStory: Story; story: Story }> {
+async function readReview(request: Request): Promise<Response | { expectedStory: string; story: string }> {
   if (!request.body) return failure('invalid_input')
   const reader = request.body.getReader()
   const decoder = new TextDecoder('utf-8', { fatal: true })
@@ -52,7 +55,9 @@ async function readReview(request: Request): Promise<Response | { expectedStory:
     if (!isStory(expectedStory, false) || !isStory(story, true)) return failure('invalid_input')
     // There is one confirmation stamp on the profile. Never drop a language or silently confirm an unseen translation.
     if (!Object.keys(expectedStory).every((key) => Object.hasOwn(story, key))) return failure('invalid_input')
-    return { expectedStory, story }
+    const reviewedJson = JSON.stringify(story)
+    if (new TextEncoder().encode(reviewedJson).byteLength > maxStoryBytes) return failure('invalid_input', 413)
+    return { expectedStory: JSON.stringify(expectedStory), story: reviewedJson }
   } catch {
     return failure('invalid_input')
   } finally {
@@ -82,11 +87,11 @@ export async function POST(request: Request): Promise<Response> {
       )
       if (!guard.rows.length) return failure('forbidden')
 
-      const story = JSON.stringify(review.story)
+      const { expectedStory, story } = review
       const { rows } = await tx.query<{ matches: boolean; already_confirmed: boolean }>(
         `SELECT story=$2::jsonb AS matches, (story=$3::jsonb AND story_confirmed_at IS NOT NULL) AS already_confirmed
          FROM company_profile WHERE tenant_id=$1 FOR UPDATE`,
-        [tenantId, JSON.stringify(review.expectedStory), story],
+        [tenantId, expectedStory, story],
       )
       const profile = rows[0]
       if (!profile) return failure('not_found')
