@@ -493,15 +493,33 @@ export function createBrandProfileHandlers(
     if (!Array.isArray(input.sampleRgbHexes) || input.sampleRgbHexes.length === 0) {
       throw new AppError('invalid_input', 'sampleRgbHexes must contain at least one RGB hex color')
     }
-    const firstHex = input.sampleRgbHexes[0] as string
-    const secondHex = (input.sampleRgbHexes[1] ?? firstHex) as string
+    const counts = new Map<string, number>()
+    for (const sample of input.sampleRgbHexes) {
+      const { hex } = parseRgbHex(sample)
+      counts.set(hex, (counts.get(hex) ?? 0) + 1)
+    }
 
-    const primaryPair = resolveReadablePrimaryPair(firstHex)
-    const accentParsed = parseRgbHex(secondHex)
+    // Map 保留首次出现顺序；同频时不替换前面的颜色。
+    let primaryHex = ''
+    let primaryCount = 0
+    let accentHex = ''
+    let accentCount = 0
+    for (const [hex, count] of counts) {
+      if (count > primaryCount) {
+        accentHex = primaryHex
+        accentCount = primaryCount
+        primaryHex = hex
+        primaryCount = count
+      } else if (count > accentCount) {
+        accentHex = hex
+        accentCount = count
+      }
+    }
+    const primaryPair = resolveReadablePrimaryPair(primaryHex)
 
     const palette: ExtractedBrandPalette = {
       primaryHex: primaryPair.primaryHex,
-      accentHex: accentParsed.hex,
+      accentHex: accentHex || primaryHex,
       onPrimaryTextHex: primaryPair.onPrimaryTextHex,
       contrastRatioOnPrimary: primaryPair.contrastRatioOnPrimary,
       fontFamily: input.fontFamily,
