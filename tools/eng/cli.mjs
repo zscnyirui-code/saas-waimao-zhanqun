@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import * as backup from './lib/backup.mjs'
 import * as cp from './lib/checkpoint.mjs'
 import * as claims from './lib/claims.mjs'
+import { privateClaimCommand } from './lib/claims-v2-client.mjs'
 import { gitSummary } from './lib/git.mjs'
 import { deriveStateReadOnly } from './lib/readonly.mjs'
 import * as rec from './lib/records.mjs'
@@ -33,6 +34,7 @@ const HELP = `用法：node tools/eng/cli.mjs <命令> [参数] [--json] [--root
 
   init / project show|set / status / render / verify / repair / audit / recover
   task add|list|show|set|claim|release|block|unblock|note|dep        next [--local]
+  claim-v2 claim|renew|release|availability <任务ID> [版本] # 私有云端入口（显式调用）
   claims list|renew|release       # 跨分支领取锁（eng-claims 分支，§5.1）
   agent register|heartbeat|finish|list
   test run|record|list          req import|set|list|stats          blocker add|resolve|list
@@ -639,4 +641,8 @@ async function main() {
   }
 }
 
-process.exitCode = await main()
+if (process.argv[2] === 'claim-v2') {
+  const result = await privateClaimCommand(process.argv.slice(3))
+  process.stdout.write(`${JSON.stringify(result)}\n`)
+  process.exitCode = result.ok ? 0 : 1
+} else process.exitCode = await main()
