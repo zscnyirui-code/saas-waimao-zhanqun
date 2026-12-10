@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "5a76357c1c216580ea0d742fb3f885932d99354223e39e85836975c03750db24",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23071,6 +23071,26 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E2-SANDBOX-EVIDENCE": {
+      "accept": "E2-10：明确租户和连接，只读核对该连接是否有当前保存的沙箱 SUCCEEDED 或 REFUNDED 记录；跨租户与不存在一致拒绝；限制本机 worker 入口，不作正式启用认定、不改状态或调用支付机构。",
+      "attempts": 0,
+      "created_at": "2026-12-10T12:32:42.052Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-11",
+        "ENG-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E2-SANDBOX-EVIDENCE",
+      "kind": "feature",
+      "module": "E2",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "只读核对收款连接已登记的沙箱成功记录",
+      "updated_at": "2026-12-10T12:32:42.052Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
