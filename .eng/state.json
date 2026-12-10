@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "5f572c3edd60c8f824fa537ec545dd2d04ccede55151d015c919897f061e23fb",
+  "head": "a797ea29333ac6c41f37caccc619d940b594b207c4389eadf59f7a5e6d90cd49",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,31 @@
     }
   },
   "schema": 1,
-  "seq": 4195,
+  "seq": 4197,
   "tasks": {
+    "A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
+      "accept": "提醒 1–1440 分钟，升级 1–10080 分钟；只改本租户时限，不派发或扣费",
+      "attempts": 0,
+      "created_at": "2026-12-10T21:06:28.072Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-05"
+      ],
+      "id": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "kind": "feature",
+      "line": 1,
+      "module": "A6",
+      "notes": [],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "A6-05 保存租户询盘提醒和升级时限",
+      "updated_at": "2026-12-10T21:06:28.072Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
@@ -23042,6 +23065,31 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
+      "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
+      "attempts": 0,
+      "created_at": "2026-12-10T21:06:28.480Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-06"
+      ],
+      "id": "D4-BUYER-CONTACT-CSV-IMPORT-PG",
+      "kind": "feature",
+      "line": 8,
+      "module": "D4",
+      "notes": [],
+      "parent": "M-D4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D4-06 导入买家联系人 CSV 并记录来源",
+      "updated_at": "2026-12-10T21:06:28.480Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
