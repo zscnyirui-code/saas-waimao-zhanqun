@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "245319c026071bdb80a15f6f65bb026b3a8ae6890c0a4ace214f8c2db789a095",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,30 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B7-MERCHANT-TERM-PAIR-LIST": {
+      "accept": "通过现有数据库包独立入口只读列出当前租户指定源/目标语言对普通词条，排除禁译词；复用 fact.manage/read 与只读成员事务；稳定排序及有界分页并校验无效输入；用全迁移 PGlite 验证，不改迁移、既有接口或后台。",
+      "attempts": 1,
+      "claimed_by": "dot-native-b7-term-pair-list",
+      "created_at": "2026-12-10T14:31:48.184Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B7-01"
+      ],
+      "id": "B7-MERCHANT-TERM-PAIR-LIST",
+      "in_progress_since": "2026-12-10T14:33:10.229Z",
+      "kind": "feature",
+      "module": "B7",
+      "notes": [],
+      "parent": "M-B7",
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "商户按明确语言对分页读取普通术语",
+      "updated_at": "2026-12-10T14:33:10.229Z"
     },
     "C1-BLK2": {
       "attempts": 0,
