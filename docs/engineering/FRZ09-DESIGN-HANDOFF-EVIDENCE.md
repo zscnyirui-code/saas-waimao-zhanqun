@@ -88,3 +88,13 @@
 - [#200 D48 支持工单](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/200)：中文桌面/390px 共 6 张、77 个原字样式绑定；Chrome 两种画幅从旧表实点断网、原草稿保值、返回、重试、等待无重复 CTA、单一 DEMO-104 原回执。英／繁未核。不是实际工单。
 - [#201 两品牌报价修订](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/201)：4 张旧版稿沿用既有组件/字体，明确同一链接取最新批准报价，须先核对新版金额再确认；原金额与动作未改。原生交互与代表截图通过，实际签名链接/交易未验。
 - Professional Full 约 13:07 UTC 再报调用限额；13:37 UTC 起每 30 分钟继续。D42 v1.3 英／390、C3-06 桌面本地恢复、F04 同号通知去重／临时拒收重试、F2-07 上海租户／纽约市场跨日仍待写，均未标完成。
+
+### 13:37 UTC 写入窗口｜六批设计与后续验收
+
+- [#209](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/209) D42 同意书 v1.3 新增 6 张英语桌面、12 张简中／英 390；Chrome 从原版验证切语言/屏宽不变更成员只读，英文手机所有者签／撤模拟、取消与回执。没有真实签署或处理资料。
+- [#211](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/211) C3-06 桌面断网和版本冲突：8 状态、原生 2 秒延迟；Chrome 从原冲突打开两个原样例标题，保留新版/本地副本、或明确仅把本地标题另存 v14.4，不覆写、不发布。真实 2 秒、并发持久化未验。
+- [#210](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/210) F2-07 一条合成 LinkedIn 计划，纽约周二 10:00→11:30，上海周二 23:00→周三 00:30；日历、列表、详情、编辑显示各自时区；取消保留原时段。原生关系、代表截图，非实际发帖。
+- [#213](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/213) D32 主目录 T02–T10 使用同一绑定回执显示所选模板；T02 取消与生成、T07 生成均 Chrome 实点，所示行业不串。旧单列 OP2 未同步，不算全量覆盖。
+- [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) F04 原移动同号询盘和工作台的四个双端返回保留已排队状态，390 Chrome 实点两条返回；临时故障到通知服务接收的 390 支线从直达原型通过，但附加到原 390 母页的按钮不可见，是首要待修，不把 F04 整线写成通关。
+- [#215](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/215) D48 英语桌面和 390 支持工单，Chrome 自原 390 简中表切英语、模拟断网、原草稿重试、同号 DEMO-104，再切中文同回执。英文跟踪仍是明确中文入口，待独立补，不是假链接。
+- 约 13:44 UTC Figma Professional Full 限额再现，下次 14:14 UTC，仍每 30 分钟。继续 D32 旧 OP2、F04 双端原临时故障入口、D48 英语同号跟踪、C3-08/C3-14 AI 撤回保留后续手改。F3 错误有原仅 Facebook 重试和权限失效，先验回执，不重复。全套交付门禁未签收，#148/#151 人工票样/图片未被本批更改。
