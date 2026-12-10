@@ -4,12 +4,13 @@ import '@puckeditor/core/puck.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { toPuckData } from '@/editor/puck-data'
 import { AiPanel } from './ai-panel'
-import { previewAction, publishAction, saveDraftAction } from './actions'
+import { loadThemeAction, previewAction, publishAction, saveDraftAction } from './actions'
+import type { ThemeSnapshot } from '@/server/site-theme'
 import type { EditorLocale } from './demo-page'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
@@ -24,18 +25,41 @@ type Props = {
   locale: EditorLocale
   requiredBlockIds: readonly string[]
   /** 入库模式：页面号与当前草稿版本；缺省为本机演示 */
-  persisted?: { pageId: string; draftVersion: number }
+  persisted?: { pageId: string; draftVersion: number; siteId?: string }
+  initialTheme?: ThemeSnapshot
   factValues?: Readonly<Record<string, string>>
 }
 type SaveNote = { kind: 'ok' | 'conflict' | 'error'; text: string } | null
 type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
 
-export function EditorClient({ initialPage, locale, requiredBlockIds, persisted, factValues }: Props) {
+export function EditorClient({ initialPage, locale, requiredBlockIds, persisted, initialTheme, factValues }: Props) {
   const t = useTranslations('editor')
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
-  // 整站样式覆盖项：只在本次会话，不入库；puckKey 变化时重挂载 Puck 以装入 AI 应用/撤销后的数据
-  const [overrides, setOverrides] = useState<ThemeOverrides>({})
+  const siteId = persisted?.siteId
+  const seed = siteId && initialTheme?.siteId === siteId ? initialTheme : undefined
+  const [loadedTheme, setSnapshot] = useState<ThemeSnapshot | undefined>(seed)
+  const snapshot = loadedTheme?.siteId === siteId ? loadedTheme : undefined
+  const [overrides, setOverrides] = useState<ThemeOverrides>(seed?.overrides ?? {})
+  const [loadError, setLoadError] = useState(false)
+  const [generation, setGeneration] = useState(0)
+  const flushTheme = useRef<(() => Promise<ThemeOverrides>) | null>(null)
+  const loadGeneration = useRef(0)
+  const reloadTheme = useCallback(async () => {
+    if (!siteId) return
+    const id = ++loadGeneration.current
+    const next = await loadThemeAction(siteId).catch(() => null)
+    if (id !== loadGeneration.current) return
+    if (!next?.ok || next.siteId !== siteId) { setLoadError(true); return }
+    setLoadError(false)
+    setSnapshot(next)
+    setOverrides(next.overrides)
+    setGeneration(n => n + 1)
+  }, [siteId])
+  useEffect(() => {
+    if (siteId && !seed) void reloadTheme()
+    return () => { ++loadGeneration.current }
+  }, [siteId, seed, reloadTheme])
   const [puckKey, setPuckKey] = useState(0)
   const [panel, setPanel] = useState<Panel>(null)
   const [busy, setBusy] = useState(false)
@@ -68,7 +92,11 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const doPreview = async (d: Data): Promise<void> => {
     setBusyKind('preview')
     setBusy(true)
-    const r = await previewAction(d, locale, overrides).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    const r = await (async () => {
+      if (siteId && !snapshot) return { ok: false as const, message: t('themeUnavailable') }
+      const draft = flushTheme.current ? await flushTheme.current() : overrides
+      return previewAction(d, locale, draft, siteId)
+    })().catch(() => ({ ok: false as const, message: t('themeInvalidDraft') }))
     setBusy(false)
     setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
   }
@@ -138,7 +166,13 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
         {mode === 'simple' ? <span className="ml-auto flex gap-2">{actions(data)}</span> : null}
       </div>
 
-      <ThemePanel overrides={overrides} onChange={setOverrides} />
+      {siteId && (!snapshot || loadError) && (
+        <div role={loadError ? 'alert' : 'status'}>{loadError ? t('themeUnavailable') : t('loading')}
+          {loadError && <button type="button" className={BTN} onClick={() => void reloadTheme()}>{t('themeReload')}</button>}
+        </div>
+      )}
+      {(!siteId || snapshot) && <ThemePanel key={generation} overrides={overrides} onChange={setOverrides}
+        snapshot={siteId ? snapshot : undefined} reload={reloadTheme} flushRef={flushTheme} />}
       <AiPanel data={data} locale={locale} onReplace={replaceData} />
 
       {mode === 'visual' ? (
