@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "52fa094dde441ec7b4b9abc9be96ac97382228ebef632d593f9b1f6faa73ec32",
+  "head": "d9af996cf3e99114a4aacf903bfe14bafa9a28c5a6d718e639e164303bae104e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4195,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22501,7 +22501,9 @@
         "PKG-07",
         "PKG-01"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "B1-01",
         "B1-09"
@@ -22513,9 +22515,9 @@
       "notes": [],
       "parent": "M-B1",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "testing",
       "title": "产品表导入后端支持原始 CSV：读取表头、按已确认映射导入候选并保留行出处",
-      "updated_at": "2026-12-10T03:39:08.762Z"
+      "updated_at": "2026-12-10T09:09:45.285Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -34863,6 +34865,22 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm --filter @platform/parser run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4328,
+      "exit_code": 0,
+      "git_head": "598c50810c6d6a21b835a1f8566717f2620d7ee3",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T09:09:50.232Z",
+      "result": "pass",
+      "started_at": "2026-12-10T09:09:45.691Z",
+      "suite": "parser-csv",
+      "task": "B1-PRODUCT-CSV",
       "worktree": "."
     }
   }
