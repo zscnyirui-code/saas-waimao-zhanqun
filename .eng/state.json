@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "fcecf66734531c94b352a64cba04c585fcf9e70bb2072e3c51d90744561266ab",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,31 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B2-FACT-RISK-READ": {
+      "accept": "同一冻结 FactReader 接口在已迁移库返回存储的 LOW/MEDIUM/HIGH，在基线表无风险列时维持既有推断；跨租户不互见；不修改原迁移。",
+      "attempts": 1,
+      "claimed_by": "codex-b2-risk",
+      "created_at": "2026-12-10T11:38:16.414Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "B2-04"
+      ],
+      "id": "B2-FACT-RISK-READ",
+      "in_progress_since": "2026-12-10T11:39:49.066Z",
+      "kind": "fix",
+      "line": 6,
+      "module": "B2",
+      "notes": [],
+      "parent": "M-B2",
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "FactReader 以 SQL 中的事实风险等级为准",
+      "updated_at": "2026-12-10T11:39:49.066Z"
     },
     "C1-BLK2": {
       "attempts": 0,
