@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "ee2d516ae82dd0ea8a5a71c9cad5fdcc21005ce1757960d70302b2aee4f0c687",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,28 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B2-EDITOR-FACT-EXPIRY-GATE": {
+      "accept": "B2/C3：对齐现有 UTC 截止日口径；首页显示、草稿写入和真实草稿发布预检不使用截至今日已到期的事实，即使仍为 CONFIRMED；不改状态、迁移、演示或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:30:16.985Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-EDITOR-FACT-EXPIRY-GATE",
+      "kind": "fix",
+      "module": "B2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "阻止首页编辑器继续使用已到期事实",
+      "updated_at": "2026-12-10T13:30:16.985Z"
     },
     "C1-BLK2": {
       "attempts": 0,
