@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "9ad1645c7d6ba791712c8ac4949b90aa381cbd32a7e1eff325d42d3aabfe5fad",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -25534,6 +25534,25 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G1-PAGEVIEW-UTC-ROLLUP": {
+      "accept": "既有 worker 会话汇总一个租户、一个已结束且保留分区仍存在的 UTC 日 PAGE_VIEW；重跑补迟到事件且不重复，其他租户及指标不变。隔离库验收，不接生产定时、Umami 或采集。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:43:12.984Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-33"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-PAGEVIEW-UTC-ROLLUP",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "G1-06：将已存页面浏览按租户与 UTC 日幂等汇总",
+      "updated_at": "2026-12-10T11:43:12.984Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
