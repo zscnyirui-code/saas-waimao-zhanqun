@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "9d922a518dffe1c5732c084e75cd5d1fc0f94bd9d39d78bcba41f16bf0269557",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,32 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A6-COALESCE-WINDOW-BOUNDARY": {
+      "accept": "实际 dispatchNotification/flushCoalescedNotifications 沙箱：以首事件锚定半开窗口，边界事件开启新桶；手动 flush 仍可立即发送；发送批次间重查免打扰，保留未发桶；仅本地假传输，不改变提醒、计费、已锁验收或生产接线。",
+      "attempts": 1,
+      "claimed_by": "dot-native-a6-coalesce-window",
+      "created_at": "2026-12-10T14:56:53.079Z",
+      "deps": [
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-05"
+      ],
+      "id": "A6-COALESCE-WINDOW-BOUNDARY",
+      "in_progress_since": "2026-12-10T14:58:22.890Z",
+      "kind": "fix",
+      "line": 11,
+      "module": "A6",
+      "notes": [],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "同类通知摘要只合并同一短时间窗内的事件",
+      "updated_at": "2026-12-10T14:58:22.890Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
