@@ -1,0 +1,120 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+
+ RUN  v5.1.0 packages/catalog-facts
+
+ ❯ tests/b3-profile-discrete-counts.test.ts (3 tests | 2 failed) 26ms
+   ❯ B3-01 company profile discrete values (3)
+     × rejects a fractional founding year without creating a profile or ledger entries 20ms
+     × rejects a fractional line count before replacing a saved profile or any of its facts 3ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/b3-profile-discrete-counts.test.ts > B3-01 company profile discrete values > rejects a fractional founding year without creating a profile or ledger entries
+AssertionError: promise resolved "{ profile: { …(14) }, …(1) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "pendingSyncPageIds": [],
++   "profile": {
++     "annualCapacityUnits": 12000,
++     "companyType": "MANUFACTURER",
++     "employeeCount": 12,
++     "factoryAddress": null,
++     "factoryAreaSqm": 310.5,
++     "foundedYear": 2014.5,
++     "legalNames": {
++       "en": "Synthetic Factory Limited",
++     },
++     "mainMarkets": [
++       "EU",
++     ],
++     "productionLineCount": 2,
++     "registeredAddress": "1 Synthetic Industrial Road",
++     "shortNames": {
++       "en": "Synthetic Factory",
++     },
++     "syncedNumericFactIds": {
++       "annual_capacity": "61fbba2b-dffc-49a8-88fc-9e50d3f4ee6c",
++       "employee_count": "99483c63-7704-4632-8b4e-74d4cfec7daa",
++       "factory_area_sqm": "b33ee288-0cb6-44b5-8911-8478230d46e6",
++       "founded_year": "4c038c7c-3706-478d-9831-bf04407e8e22",
++       "production_lines": "e57ef369-39a4-4d8a-a3ed-7255ab58e3c5",
++     },
++     "tenantId": "tenant-profile-discrete-counts",
++     "updatedAtIso": "2026-11-28T09:00:00.000Z",
++   },
+  }
+
+ ❯ tests/b3-profile-discrete-counts.test.ts:38:83
+     36|     const ledgerBefore = catalogFacts.exportFactsCsv(PROFILE.tenantId)
+     37|
+     38|     await expect(studio.upsertCompanyProfile({ ...PROFILE, foundedYear…
+       |                                                                                   ^
+     39|
+     40|     expect(studio.getCompanyProfile(PROFILE.tenantId)).toBeNull()
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  tests/b3-profile-discrete-counts.test.ts > B3-01 company profile discrete values > rejects a fractional line count before replacing a saved profile or any of its facts
+AssertionError: promise resolved "{ profile: { …(14) }, …(1) }" instead of rejecting
+
+- Expected
++ Received
+
+- Error {
+-   "message": "rejected promise",
++ {
++   "pendingSyncPageIds": [],
++   "profile": {
++     "annualCapacityUnits": 12000,
++     "companyType": "MANUFACTURER",
++     "employeeCount": 12,
++     "factoryAddress": null,
++     "factoryAreaSqm": 310.5,
++     "foundedYear": 2015,
++     "legalNames": {
++       "en": "Synthetic Factory Limited",
++     },
++     "mainMarkets": [
++       "EU",
++     ],
++     "productionLineCount": 2.5,
++     "registeredAddress": "1 Synthetic Industrial Road",
++     "shortNames": {
++       "en": "Synthetic Factory",
++     },
++     "syncedNumericFactIds": {
++       "annual_capacity": "89fb3f2a-d57b-4573-974d-07c1d83d0dda",
++       "employee_count": "93d1711e-b953-4058-b60e-7bdbe2e576fa",
++       "factory_area_sqm": "30d7b58d-2ed2-4c60-993b-257fa04028a1",
++       "founded_year": "ed4a3c3b-3486-4753-a768-8279f105b544",
++       "production_lines": "4201c633-5c25-4006-ad1e-cbf33d40e262",
++     },
++     "tenantId": "tenant-profile-discrete-counts",
++     "updatedAtIso": "2026-11-28T09:00:00.000Z",
++   },
+  }
+
+ ❯ tests/b3-profile-discrete-counts.test.ts:51:135
+     49|     const auditCount = entries.length
+     50|
+     51|     await expect(studio.upsertCompanyProfile({ ...PROFILE, foundedYear…
+       |                                                                                                                                       ^
+     52|       code: 'invalid_input',
+     53|     })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  09:25:20
+   Duration  589ms (transform 69%, import 24%, tests 6%, worker 1%)
+
+undefined
+packages/catalog-facts:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run tests/b3-profile-discrete-counts.test.ts

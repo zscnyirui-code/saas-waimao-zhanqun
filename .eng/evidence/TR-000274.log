@@ -1,0 +1,9 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+
+ RUN  v5.1.0 packages/catalog-facts
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  09:26:07
+   Duration  401ms (transform 53%, import 38%, tests 8%, worker 2%)
