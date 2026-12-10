@@ -107,11 +107,18 @@ describe('B7-02 stored do-not-translate pair inventory', () => {
   })
   it('does not modify the stored glossary or add an audit event on read', async () => {
     const snapshot = () =>
-      t.admin.execWithNotices(`SET ROLE app_platform; DO $$ BEGIN RAISE NOTICE '%:%',
-      (SELECT md5(string_agg(to_jsonb(g)::text, '' ORDER BY id)) FROM glossary_term g WHERE tenant_id='${a}'),
-      (SELECT count(*) FROM audit_log WHERE tenant_id='${a}'); END $$; RESET ROLE;`)
+      t.admin.transaction(async (tx) => {
+        await tx.query('SET LOCAL ROLE app_platform')
+        const r = await tx.query<{ digest: string; audits: string }>(
+          `SELECT (SELECT md5(string_agg(to_jsonb(g)::text, '' ORDER BY id)) FROM glossary_term g WHERE tenant_id=$1) AS digest,
+                (SELECT count(*)::text FROM audit_log WHERE tenant_id=$1) AS audits`,
+          [a],
+        )
+        return r.rows[0]
+      })
     const before = await snapshot()
-    expect(before.length).toBeGreaterThan(0)
+    expect(before?.digest).toMatch(/^[a-f0-9]{32}$/)
+    expect(before?.audits).toMatch(/^\d+$/)
     await read()
     expect(await snapshot()).toEqual(before)
   })
