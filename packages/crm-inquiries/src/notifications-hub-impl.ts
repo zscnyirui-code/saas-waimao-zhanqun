@@ -3,6 +3,7 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
 import { AppError } from '@platform/core'
+import { renderNotificationCopy } from './notification-event-copy.ts'
 import {
   type MemberNotificationPreference,
   type NotificationChannelKind,
@@ -91,11 +92,8 @@ function isWithinDndWindow(localHour: number, startHour?: number, endHour?: numb
 }
 
 /** A6-09 出站通知摘要严格脱敏：严禁暴露买家完整明文邮箱、电话或长段私密留言正文 */
-function buildPrivacySafeNotificationSummary(eventCode: NotificationEventCode, rawSubjectName?: string): string {
-  const safeSubject = rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
-  return safeSubject.length > 0
-    ? `[${eventCode}] ${safeSubject} — sign in to merchant console for full details.`
-    : `[${eventCode}] Notification alert — sign in to merchant console for full details.`
+function buildPrivacySafeSubject(rawSubjectName?: string): string {
+  return rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
 }
 
 export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps, getNow: () => Date) {
@@ -149,6 +147,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     readonly recipientEmail: string
     readonly eventId: string
     readonly eventCode: NotificationEventCode
+    readonly title: string
     readonly redactedSummary: string
     readonly createdAtIso: string
     readonly whatsappPaidOptIn: boolean
@@ -158,6 +157,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       eventId,
       tenantId,
       eventCode,
+      title: params.title,
       summary: redactedSummary,
       createdAtIso,
     })
@@ -238,6 +238,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     readonly recipientEmail: string
     readonly eventId: string
     readonly eventCode: NotificationEventCode
+    readonly title: string
     readonly redactedSummary: string
     readonly createdAtIso: string
   }): Promise<{
@@ -305,9 +306,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const nowDate = getNow()
     const createdAtIso = nowDate.toISOString()
     const eventId = `ntf-${randomUUID()}`
-    const redactedSummary = buildPrivacySafeNotificationSummary(input.eventCode, input.rawSubjectName)
-
     const pref = prefsByMember.get(`${tenantId}\0${recipientUserId}`)
+    const { title, summary: redactedSummary } = renderNotificationCopy(input.eventCode, pref?.locale, {
+      safeSubject: buildPrivacySafeSubject(input.rawSubjectName),
+    })
     let bypassedDndForSecurity = false
 
     if (pref) {
@@ -355,6 +357,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       recipientEmail,
       eventId,
       eventCode: input.eventCode,
+      title,
       redactedSummary,
       createdAtIso,
     })
@@ -389,7 +392,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       const first = items[0]
       if (!first) continue
       const digestEventId = `ntf-batch-${randomUUID()}`
-      const digestSummary = `[${first.eventCode}] ${items.length} notifications merged — sign in to merchant console for full details.`
+      const digest = renderNotificationCopy(first.eventCode, prefsByMember.get(`${tid}\0${uid}`)?.locale, { count: items.length })
 
       await deliverAcrossChannelChain({
         tenantId: tid,
@@ -397,7 +400,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
         recipientEmail: email,
         eventId: digestEventId,
         eventCode: first.eventCode,
-        redactedSummary: digestSummary,
+        title: digest.title,
+        redactedSummary: digest.summary,
         createdAtIso: getNow().toISOString(),
       })
 
