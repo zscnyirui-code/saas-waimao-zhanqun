@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "f024fd2c437a66738a5cacd69ebc0899da8adc6eb40153251ed87b7a130e23cb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23694,6 +23694,24 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "FIX-B3-05-PALETTE": {
+      "accept": "使用现有 RGB 样本接口，从全部有效样本按频次取主色及不同辅色；等频保持首次出现顺序；保持单色回退、文字对比度、自托管字体和现有接口。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:34:52.446Z",
+      "deps": [
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-B3-05-PALETTE",
+      "kind": "fix",
+      "module": "B3",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "B3-05：品牌主辅色按颜色样本频次提取",
+      "updated_at": "2026-12-10T11:34:52.446Z"
     },
     "FIX-C3-PUCK": {
       "attempts": 1,
