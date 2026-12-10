@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "530c1cd8d760bd9fd72376671d9f4a17d86589e21244b8e91575e24f7a996606",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,30 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B7-DNT-LOOKUP": {
+      "accept": "已认证的商户在有读取权限的租户内，只能得到指定源语言和目标语言、匹配候选原词且有禁译标记的词。通过现有 0360 表验证精确匹配及隔离；不实现翻译编排、词条写入或修改旧接口。",
+      "attempts": 1,
+      "claimed_by": "codex-b7-dnt",
+      "created_at": "2026-12-10T11:37:33.698Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "B7-02"
+      ],
+      "id": "B7-DNT-LOOKUP",
+      "in_progress_since": "2026-12-10T11:39:48.725Z",
+      "kind": "feature",
+      "line": 6,
+      "module": "B7",
+      "notes": [],
+      "parent": "M-B7",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "按原文候选与语言对读取已持久化的禁译词",
+      "updated_at": "2026-12-10T11:39:48.725Z"
     },
     "C1-BLK2": {
       "attempts": 0,
