@@ -4,7 +4,7 @@
 
 - [PR #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 是整套交接与 F01–F12 验收门禁；[索引 #134](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/134) 是已提交的各轮原型证据和待决定事项。
 - 「有局部证据」只说明链接里的特定路径有验证，不代表该条完整。「待逐条核对」不是说原稿缺失，仍须查现有画板、标准、动态状态和代码边界。「待人工」只暂停对应依赖，继续其他工作。
-- 当前明确逐项挂链 55 条（局部证据 53 条，待人工 2 条）；其余 541 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
+- 当前明确逐项挂链 57 条（局部证据 55 条，待人工 2 条）；其余 539 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
 - 最终冻结须有准确 Figma 版本、角色与语言入口、原字号与组件、状态与动作、桌面及手机版代表现场截图；真实服务验收分列。F12 补充：[交接入口键盘](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/145)、[常规／静态动效](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/146)。
 
 ## A1 · 注册与登录（F01）
@@ -40,7 +40,7 @@
 | A2-03 | R1 | 邀请成员 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 邀请与验证码场景 |
 | A2-04 | R1 | 移除与转让 | [局部证据 #158](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158) 移除同租户会话，保留询盘首响；真实并发另验 |
 | A2-05 | R1 | 一人多租户 | 待逐条核对 |
-| A2-06 | R1 | 询盘可见范围 | 待逐条核对 |
+| A2-06 | R1 | 询盘可见范围 | [#219](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/219) 任务可完成，未分配的关联询盘仍不可见 |
 | A2-07 | R2 | 审批人 | 待逐条核对 |
 | A2-08 | R1 | 支持人员代入 | 待逐条核对 |
 | A2-09 | R1 | 成员操作记录 | 待逐条核对 |
@@ -524,7 +524,7 @@
 | D4-01 | R1 | 联系人与公司 | 待逐条核对 |
 | D4-02 | R2 | 商机 | 待逐条核对 |
 | D4-03 | R2 | 时间线 | 待逐条核对 |
-| D4-04 | R2 | 任务与提醒 | 待逐条核对 |
+| D4-04 | R2 | 任务与提醒 | [#219](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/219) 原 D46 自指派及同组织任务回执、完成状态，未实发提醒 |
 | D4-05 | R2 | 分组与标签 | 待逐条核对 |
 | D4-06 | R2 | 导入 | 待逐条核对 |
 | D4-08 | R2 | 数据权利 | 待逐条核对 |
