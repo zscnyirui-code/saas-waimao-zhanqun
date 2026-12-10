@@ -623,8 +623,8 @@ export function createBrandProfileHandlers(
       throw new AppError('invalid_input', `Invalid factory gallery group: ${String(input.group)}`)
     }
     const asset = requireTenantAsset(ctx, tenantId, input.assetId)
-    if (asset.origin === 'AI') {
-      throw new AppError('gate_blocked', 'AI-generated asset is strictly forbidden in authentic factory gallery groups')
+    if (asset.origin !== 'MERCHANT') {
+      throw new AppError('gate_blocked', 'Only merchant-uploaded photos may be assigned to an authentic factory gallery')
     }
     if (!asset.publishable) {
       throw new AppError('validation_failed', 'Unpublishable asset cannot be assigned to factory gallery')

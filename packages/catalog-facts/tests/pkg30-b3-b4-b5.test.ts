@@ -464,6 +464,17 @@ describe('@platform/catalog-facts — PKG-30 B3 企业品牌档案 / B4 全功�
     )
   })
 
+  it('B3-08 授权图库图片即使可发布，也不能进入商户工厂或团队实拍相册', () => {
+    const { catalogFacts, studio } = createStudioHarness()
+    const photo = { tenantId: TENANT_A, width: 1600, height: 1200, hasThirdPartyWatermark: false }
+    const merchant = catalogFacts.registerAsset({ ...photo, sha256: 'gallery-merchant', origin: 'MERCHANT' })
+    const stock = catalogFacts.registerAsset({ ...photo, sha256: 'gallery-stock', origin: 'LICENSED_STOCK' })
+    expect(stock.publishable).toBe(true)
+    studio.assignFactoryGalleryAsset({ tenantId: TENANT_A, group: 'TEAM', assetId: merchant.id })
+    expectSyncDomainAppError(() => studio.assignFactoryGalleryAsset({ tenantId: TENANT_A, group: 'TEAM', assetId: stock.id }), ['gate_blocked'])
+    expect(studio.getFactoryGalleryByGroup(TENANT_A).TEAM).toEqual([merchant.id])
+  })
+
   it('B4-01 upsertCategoryNode 支持最多三级分类树（第四级抛 AppError）、reorderCategories 拖拽重排及单产品挂载多分类', () => {
     const { catalogFacts, studio } = createStudioHarness()
 
