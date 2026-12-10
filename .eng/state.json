@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "4b560e56b296d194873d5faedd3e8720871d6ac1839eb5c9ac151bd22ceed873",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,40 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A6-COALESCE-WINDOW-BOUNDARY": {
+      "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
+      "attempts": 0,
+      "created_at": "2026-12-10T20:55:16.948Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-COALESCE-WINDOW-BOUNDARY",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "通知摘要仅合并同一时间窗内的通知",
+      "updated_at": "2026-12-10T20:55:16.948Z"
+    },
+    "A6-EFFECTIVE-PREF-PG": {
+      "accept": "从现行迁移按字段继承优先序读取有效成员的渠道、摘要、分钟级免打扰与时区；保留显式空渠道和 false；仅只读仓储。",
+      "attempts": 0,
+      "created_at": "2026-12-10T20:55:16.692Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-EFFECTIVE-PREF-PG",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "读取商户生效通知偏好（PostgreSQL）",
+      "updated_at": "2026-12-10T20:55:16.692Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
