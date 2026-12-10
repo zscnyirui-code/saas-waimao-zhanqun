@@ -1,0 +1,10 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+$ vitest run
+
+ RUN  v5.1.0 ./packages/crm-inquiries
+
+
+ Test Files  12 passed (12)
+      Tests  168 passed (168)
+   Start at  09:38:23
+   Duration  1.75s (import 49%, transform 40%, tests 9%, worker 2%)
