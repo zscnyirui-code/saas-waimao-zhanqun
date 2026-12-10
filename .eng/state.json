@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "b6fb91bd6f34e0f5375998dfd128520e4019185d1ef05644b54245d3256a7712",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,27 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B4-PRODUCT-RELATIONS-PG": {
+      "accept": "B4-10：同租户真实产品关联只读分页与幂等保存；显式关系方向和三种数据库枚举；跨租户、自关联、无权和并发正确处理；不改产品、价格或发布状态。",
+      "attempts": 0,
+      "created_at": "2026-12-10T12:44:26.068Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-PRODUCT-RELATIONS-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "落库并读取产品配件、替代型号与相关产品",
+      "updated_at": "2026-12-10T12:44:26.068Z"
     },
     "C1-BLK2": {
       "attempts": 0,
