@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "0d05721d53a6c5a74fd212299329a7110d4a601aa2e5e52b5f4bf3f08baf4a13",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,32 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A6-CHANNEL-CHAIN-UNIQUE": {
+      "accept": "通过公开分发与摘要入口核对重复渠道最多尝试一次并保留首次出现顺序、原后备规则和不同事件重试能力；纯沙箱不真实外发。",
+      "attempts": 1,
+      "claimed_by": "dot-native-a6-channel-chain",
+      "created_at": "2026-12-10T14:35:46.847Z",
+      "deps": [
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-06"
+      ],
+      "id": "A6-CHANNEL-CHAIN-UNIQUE",
+      "in_progress_since": "2026-12-10T14:36:58.811Z",
+      "kind": "fix",
+      "line": 11,
+      "module": "A6",
+      "notes": [],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "同一次通知只尝试一次同名渠道，再按顺序切换后备",
+      "updated_at": "2026-12-10T14:36:58.811Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
