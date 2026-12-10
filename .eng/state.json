@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "8c7a23c5aa9b33606986312a5d5e3b7bb1d1c5d624cf7a5802f6c8556c22306a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22967,6 +22967,27 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D1-INQUIRY-FORM-FIELD-INVENTORY": {
+      "accept": "D1-12 只读辅助：按本租户站点与已启用语言，分页查看真实 InquiryForm 的可选字段；未检查明确标记，不输出内容、附件或买家资料，不发布或提交询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-10T12:56:59.444Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-INQUIRY-FORM-FIELD-INVENTORY",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "按站点盘点草稿询价表单已配置的可选字段",
+      "updated_at": "2026-12-10T12:56:59.444Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
