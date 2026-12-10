@@ -17,7 +17,7 @@ import type {
   SelfHostedFontKey,
   TradeTermsProfile,
 } from './brand-catalog-studio.ts'
-import { getOrCreateTenantBucket, requireIsoDate, requireNonEmptyString } from './store.ts'
+import { getOrCreateTenantBucket, requireHumanUserActor, requireIsoDate, requireNonEmptyString } from './store.ts'
 import {
   escapeHtml,
   FACTORY_GALLERY_GROUPS,
@@ -29,6 +29,7 @@ import {
   resolveStorefrontPriceInternal,
   type StudioContext,
 } from './studio-state.ts'
+import type { FactEvidenceBinding } from './types.ts'
 
 const CONTACT_CHANNELS = ['email', 'phone', 'whatsapp', 'wechat', 'address'] as const
 const COMPANY_TYPES = ['MANUFACTURER', 'TRADING_COMPANY', 'COMBINED'] as const
@@ -192,7 +193,10 @@ export function createBrandProfileHandlers(
 > {
   const upsertCompanyProfile: BrandAndCatalogStudio['upsertCompanyProfile'] = async (input, opts) => {
     const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
-    const actor = requireNonBuyerActor(input.actor, 'upsertCompanyProfile')
+    const shouldAutoConfirm = opts?.autoConfirmFacts === true
+    const actor = shouldAutoConfirm
+      ? requireHumanUserActor(input.actor, 'upsertCompanyProfile').actor
+      : requireNonBuyerActor(input.actor, 'upsertCompanyProfile')
     if (!COMPANY_TYPES.includes(input.companyType)) {
       throw new AppError('invalid_input', `Invalid companyType: ${String(input.companyType)}`)
     }
@@ -237,13 +241,19 @@ export function createBrandProfileHandlers(
     }
 
     const pendingPageSet = new Set<string>()
-    const shouldAutoConfirm = Boolean(opts?.autoConfirmFacts)
+    const confirmProfileFact = async (factId: string, evidence?: FactEvidenceBinding): Promise<void> => {
+      const result = await ctx.deps.catalogFacts.confirmFact({ tenantId, actor, factId, confirmedAtIso: nowIso, ...(evidence ? { evidence } : {}) })
+      for (const consumer of result.affectedConsumers) {
+        if (consumer.type === 'PAGE_VERSION') pendingPageSet.add(consumer.id)
+      }
+    }
 
     for (const spec of numericSpecs) {
       const oldFactId = previous?.syncedNumericFactIds[spec.key]
-      const unchanged = previousNums !== null && previousNums[spec.key] === spec.num && oldFactId !== undefined && coreBucket.factsById.has(oldFactId)
-      if (unchanged && oldFactId) {
-        nextFactIds[spec.key] = oldFactId
+      const oldFact = oldFactId ? coreBucket.factsById.get(oldFactId) : undefined
+      if (previousNums !== null && previousNums[spec.key] === spec.num && oldFact) {
+        if (shouldAutoConfirm && oldFact.status === 'DRAFT') await confirmProfileFact(oldFact.id)
+        nextFactIds[spec.key] = oldFact.id
         continue
       }
 
@@ -266,20 +276,7 @@ export function createBrandProfileHandlers(
         evidence: profileEvidence,
       })
 
-      if (shouldAutoConfirm) {
-        const confirmResult = await ctx.deps.catalogFacts.confirmFact({
-          tenantId,
-          actor,
-          factId: candidate.id,
-          confirmedAtIso: nowIso,
-          evidence: profileEvidence,
-        })
-        for (const consumer of confirmResult.affectedConsumers) {
-          if (consumer.type === 'PAGE_VERSION') {
-            pendingPageSet.add(consumer.id)
-          }
-        }
-      }
+      if (shouldAutoConfirm) await confirmProfileFact(candidate.id, profileEvidence)
 
       if (oldFactId) {
         for (const usage of coreBucket.usagesByConsumer.values()) {
