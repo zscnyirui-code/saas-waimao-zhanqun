@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "52fa094dde441ec7b4b9abc9be96ac97382228ebef632d593f9b1f6faa73ec32",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,31 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B1-PRODUCT-CSV": {
+      "accept": "以现有解析器入口读取商户 CSV 表头并复用其行业映射、确认后导入；保留行号、带引号字段与已有行数组调用；畸形 CSV 明确报错。只验证解析后端。",
+      "attempts": 1,
+      "claimed_by": "codex-b1-product-csv",
+      "created_at": "2026-12-10T03:38:59.321Z",
+      "deps": [
+        "PKG-07",
+        "PKG-01"
+      ],
+      "evidence": [],
+      "fps": [
+        "B1-01",
+        "B1-09"
+      ],
+      "id": "B1-PRODUCT-CSV",
+      "in_progress_since": "2026-12-10T03:39:08.762Z",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [],
+      "parent": "M-B1",
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "产品表导入后端支持原始 CSV：读取表头、按已确认映射导入候选并保留行出处",
+      "updated_at": "2026-12-10T03:39:08.762Z"
     },
     "C1-BLK2": {
       "attempts": 0,
