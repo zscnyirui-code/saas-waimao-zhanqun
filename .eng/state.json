@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "780dbb7577133ddc956e0c7ce44d875ddb8ba62ef0b8c8f585f0e6550322a639",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,32 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A7-CHANGELOG-READ": {
+      "accept": "商户后台 GET /api/changelog 按会话与所选语言读取已发布更新日志，核验草稿隔离与时间顺序，记录实际 PostgreSQL 和 HTTP 入口验证。",
+      "attempts": 1,
+      "claimed_by": "codex-a7-changelog",
+      "created_at": "2026-12-10T03:39:11.290Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [
+        "A7-06"
+      ],
+      "id": "A7-CHANGELOG-READ",
+      "in_progress_since": "2026-12-10T09:05:21.778Z",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [],
+      "parent": "M-A7",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "商户后台已发布更新日志只读 API（A7-06）",
+      "updated_at": "2026-12-10T09:05:21.778Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
