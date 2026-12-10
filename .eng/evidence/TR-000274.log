@@ -1,0 +1,11 @@
+
+ RUN  v5.1.0 /workspace/shared/native-b7-stale-term-boundary
+
+
+ Test Files  8 passed (8)
+      Tests  76 passed (76)
+   Start at  09:41:43
+   Duration  6.31s (tests 67%, import 29%, transform 3%, worker 1%)
+
+    Isolate  8 workers spawned · ~143ms startup each (spawn + environment, per file)
+             at least ~1000ms faster with isolate: false — reuses workers across files instead of one per file

@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 274
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "ad4acd7cf97feedb1877e4b81f3a1023bbacb98dbf074ba4d944ad08557b3b55",
+  "head": "bc6354587dda5461e017e939b7b808417afc4b4ffece39fe765ed54a2271bd36",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4195,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22500,7 +22500,10 @@
       "deps": [
         "PKG-36"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274"
+      ],
       "fps": [
         "B7-05"
       ],
@@ -34861,6 +34864,40 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "node packages/site-engine/node_modules/vitest/vitest.mjs run --maxWorkers=1 packages/site-engine/tests/b7-stale-term-word-boundary.test.ts packages/site-engine/tests/b7-stale-replacement.test.ts packages/site-engine/tests/pkg36-domain-mail-batch-glossary.test.ts",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 1517,
+      "exit_code": 0,
+      "git_head": "5650f1872ef7703b8de42f92ec30e9be285398d7",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T14:41:36.249Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:41:34.667Z",
+      "suite": "glossary-public-entry",
+      "summary": "站点引擎公开入口：英文词界、区域代码、标点、有效新译名抵扣、CJK 不回退；旧词报告与 PKG-36 回归不动。",
+      "task": "B7-STALE-TERM-WORD-BOUNDARY",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "node packages/site-engine/node_modules/vitest/vitest.mjs run --maxWorkers=1 packages/site-engine/tests",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6706,
+      "exit_code": 0,
+      "git_head": "5650f1872ef7703b8de42f92ec30e9be285398d7",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T14:41:50.213Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:41:43.448Z",
+      "suite": "site-engine-package",
+      "summary": "site-engine 包全回归；包括英文词界、中文不回退及较早旧译法场景。",
+      "task": "B7-STALE-TERM-WORD-BOUNDARY",
       "worktree": "."
     }
   }
