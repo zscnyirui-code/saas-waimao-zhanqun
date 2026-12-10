@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "20872fbb9ecb953130602d9930d0ff36d2c5301427609f3472e422ef531cecc4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,27 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-COMPANY-INCOTERMS-EDIT": {
+      "accept": "B3-02：有权商户读取和保存现有档案中的常用 Incoterms，拒绝旧版本覆盖，重放不写；保留其他条款，实际变化仅留既有审计，不改变报价、支付或外部状态。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:19:32.744Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-COMPANY-INCOTERMS-EDIT",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "持久化保存企业常用贸易术语并防冲突",
+      "updated_at": "2026-12-10T13:19:32.744Z"
     },
     "C1-BLK2": {
       "attempts": 0,
