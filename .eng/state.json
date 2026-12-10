@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "ad4acd7cf97feedb1877e4b81f3a1023bbacb98dbf074ba4d944ad08557b3b55",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,29 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B7-STALE-TERM-WORD-BOUNDARY": {
+      "accept": "通过既有站点引擎变更联动公开入口，英文普通词及型号遵循已有术语匹配的 ASCII 字母、数字、下划线边界；独立词仍报告；保留新译法遮蔽和仅大小写修订规则；中文等其他语种原有连续文本匹配保持。新增独立测试，不改锁定测试、接口、迁移或后台。",
+      "attempts": 1,
+      "claimed_by": "dot-native-b7-stale-term",
+      "created_at": "2026-12-10T14:39:15.890Z",
+      "deps": [
+        "PKG-36"
+      ],
+      "evidence": [],
+      "fps": [
+        "B7-05"
+      ],
+      "id": "B7-STALE-TERM-WORD-BOUNDARY",
+      "in_progress_since": "2026-12-10T14:40:22.815Z",
+      "kind": "fix",
+      "module": "B7",
+      "notes": [],
+      "parent": "M-B7",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "术语变更联动不将英文词内子串误报为旧译法",
+      "updated_at": "2026-12-10T14:40:22.815Z"
     },
     "C1-BLK2": {
       "attempts": 0,
