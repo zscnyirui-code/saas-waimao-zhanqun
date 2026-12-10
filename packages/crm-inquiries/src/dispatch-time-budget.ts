@@ -20,8 +20,8 @@ const CUTOFF = Symbol('cutoff')
 export async function runDispatchWithinDeadline<R, P extends { readonly ok: true }, B extends { readonly ok: false }>(
   records: readonly R[],
   callbacks: {
-    prepare(record: R, signal: AbortSignal): Promise<P | B>
-    send(record: R, prepared: P, signal: AbortSignal, stillOpen: () => boolean): Promise<boolean>
+    prepare(record: R, signal: AbortSignal, stillOpen: () => boolean): Promise<P | B>
+    send(record: R, prepared: P, signal: AbortSignal): Promise<boolean>
     audit(record: R, blocked: B, signal: AbortSignal): Promise<void>
     onDeadline?(record: R, signal: AbortSignal): Promise<void>
   },
@@ -70,30 +70,29 @@ export async function runDispatchWithinDeadline<R, P extends { readonly ok: true
     // Only handle records present at entry; registrations can grow while a callback is pending.
     const queue = records.slice().values()
     let next = queue.next()
+    // A record stays pending until its primary audit/send actually starts. If the cutoff wins
+    // beforehand, this item is still eligible for one best-effort deadline notice.
+    const startAction = <T>(action: () => Promise<T>) =>
+      within(() => {
+        next = queue.next()
+        return action()
+      })
     while (!next.done) {
       const record = next.value
-      const plan = await within(() => callbacks.prepare(record, signal))
+      const plan = await within(() => callbacks.prepare(record, signal, stillOpen))
       if (plan === CUTOFF || !stillOpen()) break
+
       if (!plan.ok) {
         try {
-          await within(() => callbacks.audit(record, plan, signal))
+          if ((await startAction(() => callbacks.audit(record, plan, signal))) === CUTOFF) break
         } catch {
           // Failure of best-effort bookkeeping does not block other records.
         }
       } else {
-        let started = false
-        const accepted = await within(() => {
-          started = true
-          return callbacks.send(record, plan, signal, stillOpen)
-        })
-        if (accepted === CUTOFF || !stillOpen()) {
-          // An already-started send has an unknown outcome, not a newly blocked record.
-          if (started) next = queue.next()
-          break
-        }
+        const accepted = await startAction(() => callbacks.send(record, plan, signal))
+        if (accepted === CUTOFF || !stillOpen()) break
         if (accepted) delivered++
       }
-      next = queue.next()
     }
 
     // Notify only the finite input snapshot, without waiting for persistence or scheduling a retry loop.

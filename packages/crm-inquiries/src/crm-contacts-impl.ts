@@ -379,14 +379,19 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
         metadata: { host, reason, eventType },
       })
 
-    return runDispatchWithinDeadline<OutboundWebhookRegistration, Extract<DeliveryTarget, { ok: true }>, Extract<DeliveryTarget, { ok: false }>>(
+    type SignedTarget = { readonly ok: true; readonly target: Extract<DeliveryTarget, { ok: true }>; readonly signatureHeader: string }
+    return runDispatchWithinDeadline<OutboundWebhookRegistration, SignedTarget, Extract<DeliveryTarget, { ok: false }>>(
       hooks,
       {
-        prepare: (hook) => resolveDeliveryTarget(hook.endpointUrl),
-        send: async (hook, target, signal, stillOpen) => {
+        prepare: async (hook, signal, stillOpen) => {
+          const target = await resolveDeliveryTarget(hook.endpointUrl)
+          if (!target.ok) return target
+          if (!stillOpen()) throw signal.reason
           const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
-          if (!stillOpen()) return false
-          const res = await sender(hook.endpointUrl, bodyJson, `sha256=${digestHex}`, target, { signal })
+          return { ok: true, target, signatureHeader: `sha256=${digestHex}` }
+        },
+        send: async (hook, prepared, signal) => {
+          const res = await sender(hook.endpointUrl, bodyJson, prepared.signatureHeader, prepared.target, { signal })
           return res.status >= 200 && res.status < 300
         },
         audit: (_hook, target) => recordBlocked(target.host, target.reason),
