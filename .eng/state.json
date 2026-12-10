@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "9d922a518dffe1c5732c084e75cd5d1fc0f94bd9d39d78bcba41f16bf0269557",
+  "head": "46c9ea6ad7bdfa032b1e7ebb968823e72aca1f64f2091f19c5c44921eefa91bf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4195,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "实际 dispatchNotification/flushCoalescedNotifications 沙箱：以首事件锚定半开窗口，边界事件开启新桶；手动 flush 仍可立即发送；发送批次间重查免打扰，保留未发桶；仅本地假传输，不改变提醒、计费、已锁验收或生产接线。",
@@ -22469,7 +22469,9 @@
       "deps": [
         "PKG-32"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "A6-05"
       ],
@@ -22481,9 +22483,9 @@
       "notes": [],
       "parent": "M-A6",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "testing",
       "title": "同类通知摘要只合并同一短时间窗内的事件",
-      "updated_at": "2026-12-10T14:58:22.890Z"
+      "updated_at": "2026-12-10T15:00:19.236Z"
     },
     "ADM-UI": {
       "attempts": 1,
@@ -34862,6 +34864,23 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm --filter @platform/crm-inquiries test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2412,
+      "exit_code": 0,
+      "git_head": "493794b70de8c6c024eb97338f79c537eee65635",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T15:00:21.884Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:00:19.419Z",
+      "suite": "a6-coalesce-window-crm-regression",
+      "summary": "独立锁定基线两个行为红灯，修复后四项通过；整包只使用本地适配器或假传输。",
+      "task": "A6-COALESCE-WINDOW-BOUNDARY",
       "worktree": "."
     }
   }
