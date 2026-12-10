@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T19:52:11.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-prod-products.test.ts",
+      "sha256": "72f8236a14c014c4f6469690d81c6ac4b53ada7958663955b8c275f30198f435"
+    }
+  ]
+}

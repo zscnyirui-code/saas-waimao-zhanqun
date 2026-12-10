@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T20:09:26.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-fact-facts.test.ts",
+      "sha256": "09ec9fb9948e5c7eb6d30e25001dbb4261e284ce074bb68a8b08f26808987d8d"
+    }
+  ]
+}

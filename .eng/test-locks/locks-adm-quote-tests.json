@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T19:40:24.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-quote-quotes.test.ts",
+      "sha256": "00cfc2ab5fa1cc1f375fb1f6b5debbe322a85cf1e198e59cb9dd7b42375d4442"
+    }
+  ]
+}
