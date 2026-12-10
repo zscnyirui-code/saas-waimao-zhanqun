@@ -104,9 +104,24 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
 }
 
 async function insertVersion(tx: Tx, session: PageSession, pageId: string, version: number, doc: PageDoc): Promise<void> {
-  await tx.query(
-    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5)`,
+  const saved = await tx.query<{ id: string }>(
+    `INSERT INTO page_version (tenant_id, page_id, version, data, author_type, author_id) VALUES ($1, $2, $3, $4::jsonb, 'USER', $5) RETURNING id`,
     [session.tenantId, pageId, version, JSON.stringify(doc), session.userId],
+  )
+  // B3-01 待同步的依据：只登记本租户企业档案的五项数字，不替其他域重建引用。
+  // 每个新版本都是独立、不可变的一份完整文档；多语言位置相对于这份文档的根，不覆盖旧版本。
+  const refs = scanFactRefs(doc).refs
+  if (refs.length === 0) return
+  const versionId = saved.rows[0]?.id
+  if (!versionId) throw new AppError('internal', 'page version was not recorded')
+  await tx.query(
+    `INSERT INTO fact_usage (tenant_id, fact_id, consumer_type, consumer_id, json_pointer)
+     SELECT f.tenant_id, f.id, 'PAGE_VERSION', $2::uuid, ref.pointer
+       FROM unnest($3::uuid[], $4::text[]) AS ref(fact_id, pointer)
+       JOIN fact f ON f.tenant_id = $1::uuid AND f.id = ref.fact_id
+      WHERE f.subject_type = 'COMPANY' AND f.subject_id IS NULL AND jsonb_typeof(f.value -> 'n') = 'number'
+        AND f.attribute_key IN ('founded_year', 'employee_count', 'factory_area_sqm', 'production_lines', 'annual_capacity')`,
+    [session.tenantId, versionId, refs.map((r) => r.factId), refs.map((r) => r.pointer)],
   )
 }
 

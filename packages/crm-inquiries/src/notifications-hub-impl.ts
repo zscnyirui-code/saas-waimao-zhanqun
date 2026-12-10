@@ -3,6 +3,7 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
 import { AppError } from '@platform/core'
+import { renderNotificationCopy } from './notification-event-copy.ts'
 import {
   type MemberNotificationPreference,
   type NotificationChannelKind,
@@ -91,11 +92,8 @@ function isWithinDndWindow(localHour: number, startHour?: number, endHour?: numb
 }
 
 /** A6-09 出站通知摘要严格脱敏：严禁暴露买家完整明文邮箱、电话或长段私密留言正文 */
-function buildPrivacySafeNotificationSummary(eventCode: NotificationEventCode, rawSubjectName?: string): string {
-  const safeSubject = rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
-  return safeSubject.length > 0
-    ? `[${eventCode}] ${safeSubject} — sign in to merchant console for full details.`
-    : `[${eventCode}] Notification alert — sign in to merchant console for full details.`
+function buildPrivacySafeSubject(rawSubjectName?: string): string {
+  return rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
 }
 
 export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps, getNow: () => Date) {
@@ -115,6 +113,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   const inAppInboxByMember = new Map<string, InAppInboxEntry[]>()
   const consumedQuickActionNonces = new Set<string>()
 
+  function inMemberQuietHours(pref: MemberNotificationPreference, at: Date): boolean {
+    return isWithinDndWindow(getLocalHourInTimeZone(at, pref.timeZone), pref.dndStartHourLocal, pref.dndEndHourLocal)
+  }
+
   function listRegisteredEventCatalog(): readonly CatalogItem[] {
     return catalog.map((item) => ({ ...item }))
   }
@@ -125,6 +127,13 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const timeZone = requireNonEmptyString(pref.timeZone, 'timeZone')
     // 立即校验 IANA 时区合法性
     getLocalHourInTimeZone(getNow(), timeZone)
+    const { dndStartHourLocal: start, dndEndHourLocal: end } = pref
+    if (start !== undefined || end !== undefined) {
+      const validHour = (hour: number | undefined) => hour !== undefined && Number.isInteger(hour) && hour >= 0 && hour <= 23
+      if (!validHour(start) || !validHour(end) || start === end) {
+        throw new AppError('invalid_input', '免打扰起止小时必须成对提供，取 0 到 23 之间不同的整数')
+      }
+    }
 
     prefsByMember.set(`${tenantId}\0${userId}`, {
       ...pref,
@@ -149,6 +158,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     readonly recipientEmail: string
     readonly eventId: string
     readonly eventCode: NotificationEventCode
+    readonly title: string
     readonly redactedSummary: string
     readonly createdAtIso: string
     readonly whatsappPaidOptIn: boolean
@@ -158,6 +168,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       eventId,
       tenantId,
       eventCode,
+      title: params.title,
       summary: redactedSummary,
       createdAtIso,
     })
@@ -238,6 +249,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     readonly recipientEmail: string
     readonly eventId: string
     readonly eventCode: NotificationEventCode
+    readonly title: string
     readonly redactedSummary: string
     readonly createdAtIso: string
   }): Promise<{
@@ -246,11 +258,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     readonly walletChargedMicros: number
   }> {
     const pref = prefsByMember.get(`${params.tenantId}\0${params.recipientUserId}`)
-    const baseChain: NotificationChannelKind[] = pref && pref.preferredChannels.length > 0 ? [...pref.preferredChannels] : ['EMAIL', 'IN_APP']
-
-    // 确保末尾具备 EMAIL 与 IN_APP 兜底回退能力
-    const chain: NotificationChannelKind[] = [...baseChain]
-    if (!chain.includes('EMAIL')) chain.push('EMAIL')
+    // A6-04：未设置时可走邮件；显式关闭全部站外渠道时，回退也不能重新打开邮件。
+    const chain: NotificationChannelKind[] = [...(pref?.preferredChannels ?? [])]
+    const allowOutbound = !pref || chain.some((channel) => channel !== 'IN_APP')
+    if (allowOutbound && !chain.includes('EMAIL')) chain.push('EMAIL')
     if (!chain.includes('IN_APP')) chain.push('IN_APP')
 
     for (let idx = 0; idx < chain.length; idx++) {
@@ -305,15 +316,14 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const nowDate = getNow()
     const createdAtIso = nowDate.toISOString()
     const eventId = `ntf-${randomUUID()}`
-    const redactedSummary = buildPrivacySafeNotificationSummary(input.eventCode, input.rawSubjectName)
-
     const pref = prefsByMember.get(`${tenantId}\0${recipientUserId}`)
+    const { title, summary: redactedSummary } = renderNotificationCopy(input.eventCode, pref?.locale, {
+      safeSubject: buildPrivacySafeSubject(input.rawSubjectName),
+    })
     let bypassedDndForSecurity = false
 
     if (pref) {
-      const localHour = getLocalHourInTimeZone(nowDate, pref.timeZone)
-      const inDnd = isWithinDndWindow(localHour, pref.dndStartHourLocal, pref.dndEndHourLocal)
-      if (inDnd) {
+      if (inMemberQuietHours(pref, nowDate)) {
         if (eventMeta.isSecurityCritical) {
           bypassedDndForSecurity = true
         } else {
@@ -355,6 +365,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       recipientEmail,
       eventId,
       eventCode: input.eventCode,
+      title,
       redactedSummary,
       createdAtIso,
     })
@@ -384,12 +395,15 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
 
     for (const [key, items] of [...coalescedQueues.entries()]) {
       if (!key.startsWith(prefix) || items.length === 0) continue
+      // 安全事件从不入合并队列。两批之间时区、偏好或当前时间都可能变化，发送前重查；静默时保留队列。
+      const pref = prefsByMember.get(`${tid}\0${uid}`)
+      if (pref && inMemberQuietHours(pref, getNow())) break
       coalescedQueues.delete(key)
 
       const first = items[0]
       if (!first) continue
       const digestEventId = `ntf-batch-${randomUUID()}`
-      const digestSummary = `[${first.eventCode}] ${items.length} notifications merged — sign in to merchant console for full details.`
+      const digest = renderNotificationCopy(first.eventCode, prefsByMember.get(`${tid}\0${uid}`)?.locale, { count: items.length })
 
       await deliverAcrossChannelChain({
         tenantId: tid,
@@ -397,7 +411,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
         recipientEmail: email,
         eventId: digestEventId,
         eventCode: first.eventCode,
-        redactedSummary: digestSummary,
+        title: digest.title,
+        redactedSummary: digest.summary,
         createdAtIso: getNow().toISOString(),
       })
 
