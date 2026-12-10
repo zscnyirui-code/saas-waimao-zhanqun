@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T14:24:00.178Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/a6-mail-subject-locale.test.ts",
+      "sha256": "667c2abc43cab78e27dab99461eb310679c3cb23abd149b72992a0288f5cc3ca"
+    }
+  ]
+}

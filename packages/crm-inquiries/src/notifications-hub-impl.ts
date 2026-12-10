@@ -228,7 +228,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       await deps.mail.sendMail({
         tenantId,
         to: recipientEmail,
-        subject: `[${eventCode}] Merchant Notification`,
+        subject: params.title,
         bodyText: redactedSummary,
         idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
       })
