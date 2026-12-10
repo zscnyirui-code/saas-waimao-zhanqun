@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 276
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "c7852017799b2799d9d5c13e912be6dae84244f909a3c238c10dd0254257e5b2",
+  "head": "a3eefa05af8e34c566fed403b366730fa6e6d10e1a9a8b7567f656cdc4b3fd6b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4197,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22500,7 +22500,12 @@
       "deps": [
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274",
+        "TR-000275",
+        "TR-000276"
+      ],
       "fps": [
         "B3-02"
       ],
@@ -34862,6 +34867,74 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-ports-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 753,
+      "exit_code": 1,
+      "git_head": "13280b0a12f4f78a0175b27f3824d27286f1fb6b",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T14:58:13.208Z",
+      "result": "fail",
+      "started_at": "2026-12-10T14:58:12.397Z",
+      "suite": "ports-baseline",
+      "summary": "基线缺公开仓储模块：套件红灯，未执行断言。",
+      "task": "B3-COMPANY-PORTS-PG",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-ports-pg.test.ts && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 6268,
+      "exit_code": 0,
+      "git_head": "cbd6f40f981894192d1ec83ae68c54c4c8df27dc",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T14:58:53.193Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:58:46.865Z",
+      "suite": "ports-pglite",
+      "summary": "全迁移 PGlite 运行新独立港口验收和仓储包类型检查。",
+      "task": "B3-COMPANY-PORTS-PG",
+      "worktree": "."
+    },
+    "TR-000275": {
+      "cmd": "TEST_DB=bridge ./node_modules/.bin/vitest run tests/b3-company-ports-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 5378,
+      "exit_code": 0,
+      "git_head": "cbd6f40f981894192d1ec83ae68c54c4c8df27dc",
+      "id": "TR-000275",
+      "log": "evidence/TR-000275.log",
+      "recorded_at": "2026-12-10T14:58:59.252Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:58:53.811Z",
+      "suite": "ports-pg-bridge",
+      "summary": "全迁移 PGlite 上经真实 PostgreSQL 驱动协议桥运行独立港口验收。",
+      "task": "B3-COMPANY-PORTS-PG",
+      "worktree": "."
+    },
+    "TR-000276": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-trade-terms-read.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 2191,
+      "exit_code": 0,
+      "git_head": "cbd6f40f981894192d1ec83ae68c54c4c8df27dc",
+      "id": "TR-000276",
+      "log": "evidence/TR-000276.log",
+      "recorded_at": "2026-12-10T14:59:01.718Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:58:59.466Z",
+      "suite": "existing-merchant-get",
+      "summary": "未修改的真实商户 API GET 入口测试，覆盖已存港口与权限。",
+      "task": "B3-COMPANY-PORTS-PG",
       "worktree": "."
     }
   }

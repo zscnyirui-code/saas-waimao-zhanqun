@@ -1,0 +1,16 @@
+ RUN  v5.1.0 packages/db-repositories
+ ❯ tests/b3-company-ports-pg.test.ts (0 test)
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  tests/b3-company-ports-pg.test.ts [ tests/b3-company-ports-pg.test.ts ]
+Error: Cannot find package '@platform/db-repositories/company-ports' imported from packages/db-repositories/tests/b3-company-ports-pg.test.ts
+ ❯ tests/b3-company-ports-pg.test.ts:2:1
+      1| import { createTestDb, type TestDb } from '@platform/db/testing'
+      2| import { setMerchantCompanyPorts } from '@platform/db-repositories/com…
+       | ^
+      3| import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+      4| import { loadMigrations } from '../../db/src/migrations.ts'
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  09:58:12
+   Duration  419ms (worker 96%, environment 4%)
