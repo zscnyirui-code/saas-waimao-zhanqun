@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "0e1ec49e8ce7fcfc1a294e9e7bfabc20b07f55acceb4cc7b475e0d97b58b186e",
+  "head": "43ffbeffee0c7bb25497045ecf64e7682a36e6dbb7a54f898bc45947ad85104c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4194,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22501,7 +22501,9 @@
         "FRZ-04",
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "B7-01"
       ],
@@ -34862,6 +34864,23 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "node packages/db-repositories/node_modules/vitest/vitest.mjs run --maxWorkers=1 packages/db-repositories/tests/b7-merchant-glossary-term.test.ts",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 9853,
+      "exit_code": 0,
+      "git_head": "543bf9b223729857cab0ccc201ba6827e5b18d5f",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T14:30:39.493Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:30:29.496Z",
+      "suite": "pglite-full-migrations",
+      "summary": "PGlite 全迁移；公开包入口验证独立语言对、保留禁译、审计幂等和租户角色约束。",
+      "task": "B7-MERCHANT-TERM-PAIR-UPSERT",
       "worktree": "."
     }
   }
