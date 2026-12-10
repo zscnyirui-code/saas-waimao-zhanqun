@@ -1,0 +1,28 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+
+ RUN  v5.1.0 packages/db-repositories
+
+ ❯ tests/b3-company-sample-policy-pg.test.ts (0 test)
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/b3-company-sample-policy-pg.test.ts [ tests/b3-company-sample-policy-pg.test.ts ]
+Error: Cannot find package '@platform/db-repositories/company-sample-policy' imported from packages/db-repositories/tests/b3-company-sample-policy-pg.test.ts
+ ❯ tests/b3-company-sample-policy-pg.test.ts:2:1
+      1| import { createTestDb, type TestDb } from '@platform/db/testing'
+      2| import { setMerchantCompanySamplePolicy } from '@platform/db-repositor…
+       | ^
+      3| import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+      4| import { loadMigrations } from '../../db/src/migrations.ts'
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  no tests
+   Start at  09:51:56
+   Duration  429ms (worker 95%, environment 5%)
+
+undefined
+packages/db-repositories:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run tests/b3-company-sample-policy-pg.test.ts

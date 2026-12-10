@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 282
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "8056383d6f5d9e6aefa8e45397a12b7c72ded326aecee649204287b3d64b1ced",
+  "head": "da2dd9a4020fc50715565a4e4fcf9dbd167e7d7c15a71b3884945aa8cc99a9b5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4205,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22495,26 +22495,39 @@
     "B3-COMPANY-SAMPLE-POLICY-PG": {
       "accept": "现有企业档案中，仅活动且拥有 fact.manage 写权限的本租户商户可按明确选择保存或清除 sample_policy；原子保留其他贸易条款，拒绝过期覆盖，重复保存不改时间不重复审计；现有读取可见。无后台、迁移或部署改动。",
       "attempts": 1,
-      "claimed_by": "dot-native-b3-sample-policy",
       "created_at": "2026-12-10T14:50:03.516Z",
       "deps": [
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274",
+        "TR-000275",
+        "TR-000276",
+        "TR-000277",
+        "TR-000278",
+        "TR-000279",
+        "TR-000280",
+        "TR-000281",
+        "TR-000282"
+      ],
       "fps": [
         "B3-02"
       ],
       "id": "B3-COMPANY-SAMPLE-POLICY-PG",
       "in_progress_since": "2026-12-10T14:51:01.141Z",
       "kind": "feature",
+      "last_claimed_by": "dot-native-b3-sample-policy",
       "line": 6,
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
+      "passed_at": "2026-12-10T14:54:57.707Z",
       "priority": "P1",
-      "status": "in_progress",
+      "status": "passed",
+      "status_reason": "全迁移 PGlite 与 PG 协议桥各 9/9；仓储包 63/63 和类型通过；未运行原生 PostgreSQL 或整仓门禁。",
       "title": "商户单独保存或清除企业档案样品政策",
-      "updated_at": "2026-12-10T14:51:01.141Z"
+      "updated_at": "2026-12-10T14:54:57.707Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -34862,6 +34875,166 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/b3-company-sample-policy-pg.test.ts",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 1650,
+      "exit_code": 1,
+      "git_head": "7239d407ade49f324d39e8aa041df1a6204e6cd6",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T14:51:57.392Z",
+      "result": "fail",
+      "started_at": "2026-12-10T14:51:55.629Z",
+      "suite": "baseline-company-sample-policy",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/db-repositories exec vitest run tests/b3-company-sample-policy-pg.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6961,
+      "exit_code": 0,
+      "git_head": "70bcfe6c7ac89827c139f7627eb6918784d29385",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T14:52:26.236Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:52:19.208Z",
+      "suite": "company-sample-policy-pglite",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000275": {
+      "cmd": "env TEST_DB=bridge pnpm --filter @platform/db-repositories exec vitest run tests/b3-company-sample-policy-pg.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5773,
+      "exit_code": 0,
+      "git_head": "70bcfe6c7ac89827c139f7627eb6918784d29385",
+      "id": "TR-000275",
+      "log": "evidence/TR-000275.log",
+      "recorded_at": "2026-12-10T14:52:38.550Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:52:32.706Z",
+      "suite": "company-sample-policy-bridge",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000276": {
+      "cmd": "pnpm --filter @platform/db-repositories run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9820,
+      "exit_code": 0,
+      "git_head": "70bcfe6c7ac89827c139f7627eb6918784d29385",
+      "id": "TR-000276",
+      "log": "evidence/TR-000276.log",
+      "recorded_at": "2026-12-10T14:52:48.620Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:52:38.743Z",
+      "suite": "db-repositories-full",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000277": {
+      "cmd": "pnpm --filter @platform/db-repositories run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1351,
+      "exit_code": 0,
+      "git_head": "70bcfe6c7ac89827c139f7627eb6918784d29385",
+      "id": "TR-000277",
+      "log": "evidence/TR-000277.log",
+      "recorded_at": "2026-12-10T14:52:50.240Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:52:48.809Z",
+      "suite": "db-repositories-typecheck",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000278": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/db-repositories exec vitest run tests/b3-company-sample-policy-legacy-null.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6975,
+      "exit_code": 1,
+      "git_head": "96e7327ebf91628cf6257dff25386873e887bbe2",
+      "id": "TR-000278",
+      "log": "evidence/TR-000278.log",
+      "recorded_at": "2026-12-10T14:53:55.497Z",
+      "result": "fail",
+      "started_at": "2026-12-10T14:53:48.468Z",
+      "suite": "legacy-null-baseline",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000279": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/db-repositories exec vitest run tests/b3-company-sample-policy-pg.test.ts tests/b3-company-sample-policy-legacy-null.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 8783,
+      "exit_code": 0,
+      "git_head": "119f62beae1d9d3cba17cd9cd205bb7c7ac794eb",
+      "id": "TR-000279",
+      "log": "evidence/TR-000279.log",
+      "recorded_at": "2026-12-10T14:54:33.922Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:54:25.074Z",
+      "suite": "company-sample-policy-final-pglite",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000280": {
+      "cmd": "env TEST_DB=bridge pnpm --filter @platform/db-repositories exec vitest run tests/b3-company-sample-policy-pg.test.ts tests/b3-company-sample-policy-legacy-null.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6084,
+      "exit_code": 0,
+      "git_head": "119f62beae1d9d3cba17cd9cd205bb7c7ac794eb",
+      "id": "TR-000280",
+      "log": "evidence/TR-000280.log",
+      "recorded_at": "2026-12-10T14:54:40.244Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:54:34.098Z",
+      "suite": "company-sample-policy-final-bridge",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000281": {
+      "cmd": "pnpm --filter @platform/db-repositories run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 10336,
+      "exit_code": 0,
+      "git_head": "119f62beae1d9d3cba17cd9cd205bb7c7ac794eb",
+      "id": "TR-000281",
+      "log": "evidence/TR-000281.log",
+      "recorded_at": "2026-12-10T14:54:50.823Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:54:40.437Z",
+      "suite": "db-repositories-final-full",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
+      "worktree": "."
+    },
+    "TR-000282": {
+      "cmd": "pnpm --filter @platform/db-repositories run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1602,
+      "exit_code": 0,
+      "git_head": "119f62beae1d9d3cba17cd9cd205bb7c7ac794eb",
+      "id": "TR-000282",
+      "log": "evidence/TR-000282.log",
+      "recorded_at": "2026-12-10T14:54:52.680Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:54:51.019Z",
+      "suite": "db-repositories-final-typecheck",
+      "task": "B3-COMPANY-SAMPLE-POLICY-PG",
       "worktree": "."
     }
   }
