@@ -29,3 +29,36 @@ Git v2 领取时两套客户端并行工作。此 PR 不执行切换、不迁移
 才能恢复真实自动领取。回滚先冻结新写端并核对活跃领取，不能直接打开旧写入。
 
 验收：`node --test tools/eng/tests/claims-git-v2*.test.mjs`。
+
+## GitHub 连接器工位（无需为终端另行登录）
+
+已有可写 GitHub 连接的工位可保留原 `task claim` 命令与 v2 名字空间。
+运行器可选地将 `ENG_CLAIMS_GITHUB_BRIDGE` 指向一个可信的**绝对路径**可执行文件。
+不配置它时，仍使用原 #246 的非强推 Git 写入；配置后若桥不可用则拒绝，不回退。
+这个模式用 Git 读取精确引用和记录、用 GitHub 的公开 PR API 分页检查占用，
+因此要求工位能读取该仓库和公开 PR API；私有或读不到的仓库不会无锁放行。
+
+- 可执行文件每次从 stdin 读一条版本为 `1` 的 JSON 申请，stdout 只返回
+  `{"status":"written","commit":"<sha>"}` 或 `{"status":"changed"}`，否则非零退出。
+  请求包括目标仓库、启用标记提交、单任务引用、预期父提交（可为 null）和匿名租约。
+  不传终端的 GitHub 令牌或未散列的工位身份。Git 在返回成功前会复核远端提交。
+- 支持工具调用的宿主应加载 `tools/eng/github/claims-git-v2-connector.mjs`，
+  用 `makeConnectorWriter({repository, tools, readRefs})` 绑定**已授权的唯一仓库**。
+  `tools` 使用宿主已有的 GitHub 连接；`readRefs(repository, names)` 只查询
+  指定仓库中的准确引用（例如已完成的只读 `git ls-remote --refs`），返回
+  `Map<ref, sha>`；查询失败应抛错，不得伪报缺失。不得把宿主令牌交给子进程。
+- 如果宿主不直接实现 stdin/stdout，可用 `claims-connector-mailbox.mjs`：
+  用 `mktemp -d` 创建权限为 0700 的本地目录并设置 `ENG_CLAIMS_CONNECTOR_MAILBOX`，
+  桥执行文件指向此脚本。**先启动宿主驱动**，并行运行原 CLI。驱动只处理这个目录中
+  UUID 命名的 `*.request.json`，把 `write(request)` 的结果原子写到对应的
+  `*.response.json`。每个请求只处理一次；独立 CLI 用独立目录；完成后清理。
+  这是同工位内的临时通信，不是网络服务。仅设置环境变量而不运行宿主并不会接通。
+- 初次领取用激活标记提交作为父提交（GitHub 连接器创建提交要求一个父提交），
+  但提交的树只有新的 `lease.json`，不复制父提交的树或旧台账。后续以当前领取提交
+  作父提交；新引用用 create，已有引用用非强推 update。GitHub 提交作者是连接的
+  GitHub 账号，不添加工位名或会话信息；应使用已经获准公开署名的服务账号。
+  Git 写工位和连接器写工位可以读取和更新同一个任务引用。
+
+验收先在隔离 Git 远端或获准的测试仓库用合成任务演练。两个写端同时创建同一引用
+只能有一个赢家；再次对过期租约更新时也要测试非快进拒绝。还须核对正式仓库的
+分支保护与禁用旧写端；不要为验收先启用真实队列。

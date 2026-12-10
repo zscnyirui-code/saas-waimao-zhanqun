@@ -5,6 +5,7 @@ import * as backup from './lib/backup.mjs'
 import * as cp from './lib/checkpoint.mjs'
 import * as claims from './lib/claims.mjs'
 import * as gitClaims from './lib/claims-git-v2.mjs'
+import { bridgeOpenPrs } from './lib/claims-git-v2-bridge.mjs'
 import { gitSummary } from './lib/git.mjs'
 import { deriveStateReadOnly } from './lib/readonly.mjs'
 import * as rec from './lib/records.mjs'
@@ -491,7 +492,7 @@ async function taskClaimWithRemote(ctx, id, o) {
     const ttl = intOpt(o, 'claim-ttl', claims.DEFAULT_CLAIM_TTL_SEC)
     tk.taskShow(ctx, id)
     const branch = claims.currentBranch(ctx)
-    const p = await claims.openPrs(claims.claimsConfig(ctx))
+    const p = cfg.bridge ? bridgeOpenPrs(ctx, cfg) : await claims.openPrs(claims.claimsConfig(ctx))
     if (!p.ok) throw fail('claims_unreachable', '无法核对已开 PR；未登记领取')
     if (p.prs.some(pr => pr.head !== branch && claims.titleMentions(pr.title, id)))
       throw conflict('claimed_elsewhere', '任务已有另一工作分支的开放 PR')
@@ -559,7 +560,7 @@ async function nextWithRemote(ctx, o) {
     const ids = [...new Set([...r.ready, ...r.resumable].map(t => t.id))]
     const locks = gitClaims.checkMany(ctx, authority, ids)
     const branch = claims.currentBranch(ctx)
-    const p = await claims.openPrs(claims.claimsConfig(ctx))
+    const p = authority.bridge ? bridgeOpenPrs(ctx, authority) : await claims.openPrs(claims.claimsConfig(ctx))
     if (!p.ok) throw fail('claims_unreachable', '无法核对已开 PR；未返回可领取任务')
     const keep = (t) => (!locks.get(t.id) || locks.get(t.id).mine) &&
       !p.prs.some(pr => pr.head !== branch && claims.titleMentions(pr.title, t.id))
