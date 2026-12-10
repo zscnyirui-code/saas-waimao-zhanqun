@@ -35,7 +35,9 @@ describe('B7-04 确认的译文记忆 · 已迁移的 PostgreSQL 仓储', () => 
     `)
   }, 120_000)
 
-  afterAll(async () => { await t?.close() })
+  afterAll(async () => {
+    await t?.close()
+  })
 
   it('同一租户、语言对及完全相同的原句才能从另一仓储实例读回译文', async () => {
     const writer = createTranslationMemoryRepository(t.db)
@@ -55,11 +57,14 @@ describe('B7-04 确认的译文记忆 · 已迁移的 PostgreSQL 仓储', () => 
     const revised = { ...segment, sourceText: 'Brushed finish' }
     await repo.confirm(a, { ...revised, targetText: 'Fini brossé' })
     await repo.confirm({ ...a, userId: editorA }, { ...revised, targetText: 'Finition brossée' })
-    const records = await t.db.asTenant({ ...a, actor: 'MEMBER' }, async (tx) =>
-      (await tx.query<{ confirmed_by: string; target_text: string }>(
-        'SELECT confirmed_by, target_text FROM translation_memory WHERE source_text = $1',
-        [revised.sourceText],
-      )).rows,
+    const records = await t.db.asTenant(
+      { ...a, actor: 'MEMBER' },
+      async (tx) =>
+        (
+          await tx.query<{ confirmed_by: string; target_text: string }>('SELECT confirmed_by, target_text FROM translation_memory WHERE source_text = $1', [
+            revised.sourceText,
+          ])
+        ).rows,
     )
     expect(records).toEqual([{ confirmed_by: editorA, target_text: 'Finition brossée' }])
     expect(await repo.lookup(a, revised)).toBe('Finition brossée')
