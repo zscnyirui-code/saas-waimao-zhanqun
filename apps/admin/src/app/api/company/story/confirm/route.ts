@@ -79,13 +79,16 @@ export async function POST(request: Request): Promise<Response> {
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
       const { tenantId, userId } = session
-      const guard = await tx.query(
+      const activeMember = await tx.query(
         `SELECT 1 FROM membership m JOIN tenant t ON t.id=m.tenant_id
          WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND t.status IN ('ONBOARDING','ACTIVE')
-           AND app_member_can($1,'fact.manage','write') FOR SHARE OF t,m`,
+         FOR SHARE OF t,m`,
         [tenantId, userId],
       )
-      if (!guard.rows.length) return failure('forbidden')
+      if (!activeMember.rows.length) return failure('forbidden')
+      // Read the canonical permission after the active tenant and membership rows are locked.
+      const permission = await tx.query("SELECT 1 WHERE app_member_can($1::uuid,'fact.manage','write')", [tenantId])
+      if (!permission.rows.length) return failure('forbidden')
 
       const { expectedStory, story } = review
       const { rows } = await tx.query<{ matches: boolean; already_confirmed: boolean }>(
