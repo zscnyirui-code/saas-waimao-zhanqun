@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 278
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "f1fabf3c33b357dd6d9d30435762f9d89e8ff01c80a246fd5cfd8969ea907cad",
+  "head": "6c352f3c71a8dc44100dc589b87a1f90271fab7f7409b80634a73db789848c06",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4201,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22495,26 +22495,35 @@
     "B3-BRAND-LOGO-ASSET-KIND-PG": {
       "accept": "经既有 upsertBrandInDb 真实入口，拒绝绑定同租户 VIDEO 和 DOCUMENT、跨租户或找不到素材；保留原品牌行、不创建非法品牌行。IMAGE 类型的 SVG/栅格标志和显式清除保留，不附加清晰度、生成或素材来源门槛，不改现有后台、冻结迁移或锁定测试。使用全迁移的隔离数据库验收。",
       "attempts": 1,
-      "claimed_by": "dot-native-b3-logo-kind",
       "created_at": "2026-12-10T15:06:09.610Z",
       "deps": [
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274",
+        "TR-000275",
+        "TR-000276",
+        "TR-000277",
+        "TR-000278"
+      ],
       "fps": [
         "B3-04"
       ],
       "id": "B3-BRAND-LOGO-ASSET-KIND-PG",
       "in_progress_since": "2026-12-10T15:07:32.295Z",
       "kind": "fix",
+      "last_claimed_by": "dot-native-b3-logo-kind",
       "line": 6,
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
+      "passed_at": "2026-12-10T15:09:29.436Z",
       "priority": "P2",
-      "status": "in_progress",
+      "status": "passed",
+      "status_reason": "全迁移 PGlite 和协议桥各 5/5，现有预检 GET 9/9，仓储包 59/59、类型与锁通过；未运行原生 PostgreSQL 或整仓门禁。",
       "title": "企业标志 SQL 仓储仅绑定同租户图片",
-      "updated_at": "2026-12-10T15:07:32.295Z"
+      "updated_at": "2026-12-10T15:09:29.436Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -34862,6 +34871,102 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/db-repositories exec vitest run tests/b3-brand-logo-asset-kind-pg.test.ts",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 9561,
+      "exit_code": 1,
+      "git_head": "434d5d2fd928e391709d4ed5c67f305ec0fd72f4",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T15:08:13.208Z",
+      "result": "fail",
+      "started_at": "2026-12-10T15:08:03.564Z",
+      "suite": "baseline-brand-logo-kind",
+      "task": "B3-BRAND-LOGO-ASSET-KIND-PG",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/db-repositories exec vitest run tests/b3-brand-logo-asset-kind-pg.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 7682,
+      "exit_code": 0,
+      "git_head": "753e61439b406f0e5f3cac97afa906a196459dbc",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T15:08:57.656Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:08:49.924Z",
+      "suite": "logo-kind-pglite",
+      "task": "B3-BRAND-LOGO-ASSET-KIND-PG",
+      "worktree": "."
+    },
+    "TR-000275": {
+      "cmd": "env TEST_DB=bridge pnpm --filter @platform/db-repositories exec vitest run tests/b3-brand-logo-asset-kind-pg.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5589,
+      "exit_code": 0,
+      "git_head": "753e61439b406f0e5f3cac97afa906a196459dbc",
+      "id": "TR-000275",
+      "log": "evidence/TR-000275.log",
+      "recorded_at": "2026-12-10T15:09:03.508Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:08:57.868Z",
+      "suite": "logo-kind-bridge",
+      "task": "B3-BRAND-LOGO-ASSET-KIND-PG",
+      "worktree": "."
+    },
+    "TR-000276": {
+      "cmd": "pnpm --filter @platform/admin exec vitest run tests/b3-brand-logo-preflight.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6778,
+      "exit_code": 0,
+      "git_head": "753e61439b406f0e5f3cac97afa906a196459dbc",
+      "id": "TR-000276",
+      "log": "evidence/TR-000276.log",
+      "recorded_at": "2026-12-10T15:09:10.727Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:09:03.892Z",
+      "suite": "logo-preflight-get-regression",
+      "task": "B3-BRAND-LOGO-ASSET-KIND-PG",
+      "worktree": "."
+    },
+    "TR-000277": {
+      "cmd": "pnpm --filter @platform/db-repositories run test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 10468,
+      "exit_code": 0,
+      "git_head": "753e61439b406f0e5f3cac97afa906a196459dbc",
+      "id": "TR-000277",
+      "log": "evidence/TR-000277.log",
+      "recorded_at": "2026-12-10T15:09:21.438Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:09:10.913Z",
+      "suite": "db-repositories-full",
+      "task": "B3-BRAND-LOGO-ASSET-KIND-PG",
+      "worktree": "."
+    },
+    "TR-000278": {
+      "cmd": "pnpm --filter @platform/db-repositories run typecheck",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2513,
+      "exit_code": 0,
+      "git_head": "753e61439b406f0e5f3cac97afa906a196459dbc",
+      "id": "TR-000278",
+      "log": "evidence/TR-000278.log",
+      "recorded_at": "2026-12-10T15:09:24.180Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:09:21.618Z",
+      "suite": "db-repositories-typecheck",
+      "task": "B3-BRAND-LOGO-ASSET-KIND-PG",
       "worktree": "."
     }
   }
