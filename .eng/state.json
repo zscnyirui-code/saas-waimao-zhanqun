@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "62e9716a3076a1b2dab02cd242aba399b9f0decbf42bbd0671a22322b2350416",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22569,6 +22569,28 @@
       "status_reason": "XR-C1-VAR APPROVED（docs/engineering/reviews/C1-VAR-cross-review.md，TR-000202）",
       "title": "区块实例级样式 _variant：每个区块可单独换样式，AI 补丁可改样式（换样式与 AI 改样式的底座）",
       "updated_at": "2026-12-03T09:15:51.854Z"
+    },
+    "C3-PAGE-SAVED-VERSION-HISTORY": {
+      "accept": "C3-08 只读部分：按同租户页面分页列出真实保存版本，并比较两个已存版本的英/简/繁对象是否变化；不返回正文或作者身份，不推断上线或启用恢复。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:10:19.558Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-09",
+        "C3-PUCK-B",
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PAGE-SAVED-VERSION-HISTORY",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "读取实际页面保存历史并比较三语草稿",
+      "updated_at": "2026-12-10T13:10:19.558Z"
     },
     "C3-PUCK": {
       "attempts": 1,
