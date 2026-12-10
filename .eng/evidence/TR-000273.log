@@ -1,0 +1,85 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+
+ RUN  v5.1.0 /workspace/a7-changelog/apps/admin
+
+ ❯ tests/a7-changelog-read.test.ts (5 tests | 5 failed) 6167ms
+   ❯ A7-06 商户 GET /api/changelog (5)
+     × 缺失或无效的会话返回 401，有效会话但不属于租户返回 403 34ms
+     × 按发布时间与 slug 返回选定语言的已发布更新，保留 Markdown 和 UTC 时间 12ms
+     × 采用已启用的后台语言，未选择时使用浏览器偏好，无可用偏好时回退到简体中文 21ms
+     × 没有当前语言的更新时返回空列表，保留选定语言 5ms
+     × 只返回按发布时间排序的最近 50 条 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/a7-changelog-read.test.ts > A7-06 商户 GET /api/changelog > 缺失或无效的会话返回 401，有效会话但不属于租户返回 403
+Error: Cannot find module '/src/app/api/changelog/route' imported from /workspace/a7-changelog/apps/admin/tests/a7-changelog-read.test.ts
+ ❯ request tests/a7-changelog-read.test.ts:84:69
+     82|   if (language) context.headers.set('Accept-Language', language)
+     83|   context.headers.set('Cookie', Array.from(context.cookies, ([name, va…
+     84|   const { GET }: { GET: (req: NextRequest) => Promise<Response> } = aw…
+       |                                                                     ^
+     85|   const response = await GET(new NextRequest('https://admin.example.te…
+     86|   const cacheDirectives = response.headers
+ ❯ tests/a7-changelog-read.test.ts:119:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/a7-changelog-read.test.ts > A7-06 商户 GET /api/changelog > 按发布时间与 slug 返回选定语言的已发布更新，保留 Markdown 和 UTC 时间
+Error: Cannot find module '/src/app/api/changelog/route' imported from /workspace/a7-changelog/apps/admin/tests/a7-changelog-read.test.ts
+ ❯ request tests/a7-changelog-read.test.ts:84:69
+     82|   if (language) context.headers.set('Accept-Language', language)
+     83|   context.headers.set('Cookie', Array.from(context.cookies, ([name, va…
+     84|   const { GET }: { GET: (req: NextRequest) => Promise<Response> } = aw…
+       |                                                                     ^
+     85|   const response = await GET(new NextRequest('https://admin.example.te…
+     86|   const cacheDirectives = response.headers
+ ❯ tests/a7-changelog-read.test.ts:127:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/a7-changelog-read.test.ts > A7-06 商户 GET /api/changelog > 采用已启用的后台语言，未选择时使用浏览器偏好，无可用偏好时回退到简体中文
+Error: Cannot find module '/src/app/api/changelog/route' imported from /workspace/a7-changelog/apps/admin/tests/a7-changelog-read.test.ts
+ ❯ request tests/a7-changelog-read.test.ts:84:69
+     82|   if (language) context.headers.set('Accept-Language', language)
+     83|   context.headers.set('Cookie', Array.from(context.cookies, ([name, va…
+     84|   const { GET }: { GET: (req: NextRequest) => Promise<Response> } = aw…
+       |                                                                     ^
+     85|   const response = await GET(new NextRequest('https://admin.example.te…
+     86|   const cacheDirectives = response.headers
+ ❯ tests/a7-changelog-read.test.ts:141:21
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/a7-changelog-read.test.ts > A7-06 商户 GET /api/changelog > 没有当前语言的更新时返回空列表，保留选定语言
+Error: Cannot find module '/src/app/api/changelog/route' imported from /workspace/a7-changelog/apps/admin/tests/a7-changelog-read.test.ts
+ ❯ request tests/a7-changelog-read.test.ts:84:69
+     82|   if (language) context.headers.set('Accept-Language', language)
+     83|   context.headers.set('Cookie', Array.from(context.cookies, ([name, va…
+     84|   const { GET }: { GET: (req: NextRequest) => Promise<Response> } = aw…
+       |                                                                     ^
+     85|   const response = await GET(new NextRequest('https://admin.example.te…
+     86|   const cacheDirectives = response.headers
+ ❯ tests/a7-changelog-read.test.ts:153:19
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/a7-changelog-read.test.ts > A7-06 商户 GET /api/changelog > 只返回按发布时间排序的最近 50 条
+Error: Cannot find module '/src/app/api/changelog/route' imported from /workspace/a7-changelog/apps/admin/tests/a7-changelog-read.test.ts
+ ❯ request tests/a7-changelog-read.test.ts:84:69
+     82|   if (language) context.headers.set('Accept-Language', language)
+     83|   context.headers.set('Cookie', Array.from(context.cookies, ([name, va…
+     84|   const { GET }: { GET: (req: NextRequest) => Promise<Response> } = aw…
+       |                                                                     ^
+     85|   const response = await GET(new NextRequest('https://admin.example.te…
+     86|   const cacheDirectives = response.headers
+ ❯ tests/a7-changelog-read.test.ts:173:22
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  09:07:12
+   Duration  6.66s (tests 95%, import 3%, transform 1%)
+

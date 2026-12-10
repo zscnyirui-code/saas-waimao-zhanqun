@@ -4792,12 +4792,12 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 275
   },
   "db": {
-    "migrated_at": "2026-12-02T07:19:54.738Z",
-    "migration_version": "0970_events_and_audit.sql",
-    "updated_at": "2026-12-02T07:19:54.803Z"
+    "migrated_at": "2026-12-10T09:07:05.434Z",
+    "migration_version": "0975_payment_event_amount_guard.sql",
+    "updated_at": "2026-12-10T09:07:05.631Z"
   },
   "env": {
     "arch": "arm64",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "780dbb7577133ddc956e0c7ce44d875ddb8ba62ef0b8c8f585f0e6550322a639",
+  "head": "1ddc130b826a9ff82827b1bbea023805b05cd90ff346abc9120c9c5fd0625d64",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4197,
   "tasks": {
     "A7-CHANGELOG-READ": {
       "accept": "商户后台 GET /api/changelog 按会话与所选语言读取已发布更新日志，核验草稿隔离与时间顺序，记录实际 PostgreSQL 和 HTTP 入口验证。",
@@ -22470,7 +22470,11 @@
         "FRZ-04",
         "FRZ-09"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274",
+        "TR-000275"
+      ],
       "fps": [
         "A7-06"
       ],
@@ -34862,6 +34866,54 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm exec vitest run tests/a7-changelog-read.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 8244,
+      "exit_code": 1,
+      "git_head": "58766ef2a4c41c839c0ab6948aa294604a61da79",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T09:07:18.983Z",
+      "result": "fail",
+      "started_at": "2026-12-10T09:07:10.653Z",
+      "suite": "locked-before-implementation",
+      "task": "A7-CHANGELOG-READ",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "pnpm exec vitest run tests/a7-changelog-read.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 6758,
+      "exit_code": 0,
+      "git_head": "58766ef2a4c41c839c0ab6948aa294604a61da79",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T09:07:56.901Z",
+      "result": "pass",
+      "started_at": "2026-12-10T09:07:50.070Z",
+      "suite": "locked-api",
+      "task": "A7-CHANGELOG-READ",
+      "worktree": "."
+    },
+    "TR-000275": {
+      "cmd": "node tools/dev/with-db-env.mjs --real -- pnpm --filter @platform/admin exec vitest run tests/a7-changelog-read.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 6300,
+      "exit_code": 0,
+      "git_head": "58766ef2a4c41c839c0ab6948aa294604a61da79",
+      "id": "TR-000275",
+      "log": "evidence/TR-000275.log",
+      "recorded_at": "2026-12-10T09:08:10.752Z",
+      "result": "pass",
+      "started_at": "2026-12-10T09:08:04.376Z",
+      "suite": "locked-postgres-18",
+      "task": "A7-CHANGELOG-READ",
       "worktree": "."
     }
   }
