@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "31c1de5dd34697c3809eb30a0c709146b330da08c5c24656efb731aa7e01b3f1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22689,6 +22689,26 @@
       "status": "ready",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
       "updated_at": "2026-12-03T11:14:24.916Z"
+    },
+    "C6-QA-REPORT-READ": {
+      "accept": "租户内按现有 page.edit 读取发布版本的已存报告；区分绑定、最近与无报告，稳定限量条目，不返快照或内部链接，不启动质检或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-10T12:07:24.999Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-01"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-QA-REPORT-READ",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "C6-04：商户根据发布版本读取已存质检报告",
+      "updated_at": "2026-12-10T12:07:24.999Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
