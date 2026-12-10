@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "d4a1c58b089edff117e680f1f92ff05a2c582980c61eda7f2b9517f013fee1b1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,28 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B4-CATEGORY-LOCALIZED-LABELS": {
+      "accept": "B4-01：已有分类名称按单个英简繁语言读写；同语言陈旧编辑不覆盖，跨语言互不影响，重放不改写；不改后台名、分类树、产品引用或发布状态。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:25:11.254Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-CATEGORY-LOCALIZED-LABELS",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "读取和独立保存产品分类英简繁名称",
+      "updated_at": "2026-12-10T13:25:11.254Z"
     },
     "C1-BLK2": {
       "attempts": 0,
