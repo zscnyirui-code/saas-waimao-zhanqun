@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 274
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "f403729d846b93263c9f4d3a0041c588ef231360aebb95bf7d6acf1ba2e98053",
+  "head": "1cc5fdad55ee01e0ac32ab22ccf1812c0ed7a90b1b6a9e5f545078dc1812b9d4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4195,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22977,7 +22977,10 @@
         "FRZ-04",
         "FRZ-05"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274"
+      ],
       "fps": [
         "D2-04"
       ],
@@ -34863,6 +34866,38 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/d2-auto-assign-sql.test.ts --reporter=dot",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 12428,
+      "exit_code": 0,
+      "git_head": "48813303f572f7bc29ad76d5ba3c0daf7317df78",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T11:32:25.705Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:13.073Z",
+      "suite": "d2-bridge",
+      "task": "D2-AUTO-ASSIGN-SQL",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 30325,
+      "exit_code": 0,
+      "git_head": "48813303f572f7bc29ad76d5ba3c0daf7317df78",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T11:32:55.547Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:24.987Z",
+      "suite": "d2-package",
+      "task": "D2-AUTO-ASSIGN-SQL",
       "worktree": "."
     }
   }

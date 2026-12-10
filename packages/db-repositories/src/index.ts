@@ -7,6 +7,7 @@ import { createTenantAndAuditRepositories } from './tenant-and-audit-repo.ts'
 import type { PgDatabaseRepositories } from './types.ts'
 
 export * from './extended-sql-repos.ts'
+export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
 export * from './types.ts'
 
 export function createPgDatabaseRepositories(db: Db): PgDatabaseRepositories {
