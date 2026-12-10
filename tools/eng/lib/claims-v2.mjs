@@ -9,7 +9,14 @@ const REPOSITORY = /^[1-9][0-9]{0,19}$/
 const VERSION = /^[a-f0-9-]{36}$/
 const operations = new Set(['availability', 'acquire', 'renew', 'release'])
 const reject = (code) => ({ ok: false, code })
-const text = (s, max) => typeof s === 'string' && s.length > 0 && s.length <= max && !/[\u0000-\u0020\u007f]/u.test(s)
+function text(value, max) {
+  if (typeof value !== 'string' || value.length === 0 || value.length > max) return false
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i)
+    if (code <= 32 || code === 127) return false
+  }
+  return true
+}
 const match = (value, pattern) => typeof value === 'string' && pattern.test(value)
 const held = (row, now) => !!row && row.expires_at_ms > now
 const result = (row) => ({ ok: true, version: row.version, expiresAtMs: row.expires_at_ms })
