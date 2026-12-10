@@ -126,9 +126,9 @@ export function createGlossaryHandlers(
       const token = `${prefix}${i}__`
       protectedText += text.slice(cursor, span.start) + token
       restoreMap.set(token, span.restoreValue)
-      const legacyToken = `__GLOSSARY_${i}__`
+      const legacyPlaceholder = `__GLOSSARY_${i}__`
       // 旧客户端可能回传短占位符，但不能把商户原文里的同名字符串当作成功命中。
-      if (!text.includes(legacyToken)) restoreMap.set(legacyToken, span.restoreValue)
+      if (!text.includes(legacyPlaceholder)) restoreMap.set(legacyPlaceholder, span.restoreValue)
       cursor = span.end
     }
     protectedText += text.slice(cursor)
