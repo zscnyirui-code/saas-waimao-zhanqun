@@ -45,6 +45,12 @@ function choosePlaceholderPrefix(text: string): string {
   return prefix
 }
 
+// 空白用于判空，不参与标准化：原句是精确匹配键，已确认的译文也要原样返回。
+function requireMemorySegment(value: string, field: string): string {
+  requireNonEmptyString(value, field)
+  return value
+}
+
 function translationMemoryKey(sourceLocale: string, targetLocale: string, sourceText: string): string {
   return `${sourceLocale.length}:${sourceLocale}|${targetLocale.length}:${targetLocale}|${sourceText}`
 }
@@ -154,8 +160,8 @@ export function createGlossaryHandlers(
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
     const srcLoc = requireNonEmptyString(sourceLocale, 'sourceLocale')
     const tgtLoc = requireNonEmptyString(targetLocale, 'targetLocale')
-    const srcText = requireNonEmptyString(sourceText, 'sourceText')
-    const tgtText = requireNonEmptyString(translatedText, 'translatedText')
+    const srcText = requireMemorySegment(sourceText, 'sourceText')
+    const tgtText = requireMemorySegment(translatedText, 'translatedText')
 
     if (srcLoc === tgtLoc) {
       throw new AppError('invalid_input', 'sourceLocale and targetLocale must be different')
@@ -175,7 +181,7 @@ export function createGlossaryHandlers(
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
     const srcLoc = requireNonEmptyString(sourceLocale, 'sourceLocale')
     const tgtLoc = requireNonEmptyString(targetLocale, 'targetLocale')
-    const srcText = requireNonEmptyString(sourceText, 'sourceText')
+    const srcText = requireMemorySegment(sourceText, 'sourceText')
 
     const bucket = getOrCreateTenantBucket(store, normalizedTenant)
     return bucket.translationMemory.get(translationMemoryKey(srcLoc, tgtLoc, srcText)) ?? null
