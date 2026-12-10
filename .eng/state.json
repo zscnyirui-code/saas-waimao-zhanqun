@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "06c1c128b3e45d87befe93a5db80bb381b8bf4465c1195997defcde5a3bcc203",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,28 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B2-FACT-USAGE-SQL": {
+      "attempts": 1,
+      "claimed_by": "codex-b2",
+      "created_at": "2026-12-10T11:27:52.494Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "B2-11"
+      ],
+      "id": "B2-FACT-USAGE-SQL",
+      "in_progress_since": "2026-12-10T11:30:29.243Z",
+      "kind": "feature",
+      "module": "B2",
+      "notes": [],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "B2-11：SQL 记录帖子、报价与回复对事实的引用",
+      "updated_at": "2026-12-10T11:30:29.243Z"
     },
     "C1-BLK2": {
       "attempts": 0,
