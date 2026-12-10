@@ -1,11 +1,10 @@
 [WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
 $ PLATFORM_DB_ONLY_RANGE=0001-0006 vitest run
 
- RUN  v5.1.0 /workspace/shared/b7-tm-pg/packages/db-repositories
+ RUN  v5.1.0 packages/db-repositories
 
 
  Test Files  3 passed (3)
       Tests  51 passed (51)
    Start at  05:30:58
    Duration  12.21s (tests 97%, import 2%, transform 1%)
-
