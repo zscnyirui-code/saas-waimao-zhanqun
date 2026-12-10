@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "ace0281c8b736cf9269345b580375298eaebc6990f31d34937c693e1c80913da",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,25 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B4-QUOTE-TIER-MINIMUM": {
+      "accept": "B4-05/E1-03：修复确定性草稿参考价；显式数量低于首档按手填处理，命中边界仅选实际档位，保留无数量展示和过期/区间现有行为，不执行报价或付款。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:35:17.331Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-QUOTE-TIER-MINIMUM",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "报价预填低于最低适用数量时留空",
+      "updated_at": "2026-12-10T13:35:17.331Z"
     },
     "C1-BLK2": {
       "attempts": 0,
