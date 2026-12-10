@@ -11,7 +11,6 @@ import type {
   BrandVoicePreset,
   CompanyContactsConfig,
   CompanyProfileRecord,
-  CompanyStoryDrafts,
   ExtractedBrandPalette,
   FactoryGalleryGroup,
   IncotermStandard,
@@ -158,10 +157,10 @@ function requireNonNegativeFinite(value: number, field: string): number {
 
 const STORY_FACT_LABELS_EN: Readonly<Record<string, string>> = {
   founded_year: 'Established in',
-  factory_area_sqm: 'Manufacturing facility spanning',
+  factory_area_sqm: 'Factory area:',
   employee_count: 'Workforce of',
-  production_lines: 'Automated production lines:',
-  annual_capacity: 'Annual output capacity of',
+  production_lines: 'Production lines:',
+  annual_capacity: 'Annual capacity:',
 }
 
 const STORY_FACT_LABELS_ZH: Readonly<Record<string, string>> = {
@@ -577,7 +576,7 @@ export function createBrandProfileHandlers(
   }
 
   const draftCompanyStoryFromConfirmedFacts: BrandAndCatalogStudio['draftCompanyStoryFromConfirmedFacts'] = (input) => {
-    const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
+    requireNonEmptyString(input.tenantId, 'tenantId')
     const todayIso = ctx.now().toISOString().slice(0, 10)
 
     const usableFacts = input.facts.filter((fact) => isFactUsable({ status: fact.status, valid_until: fact.validUntil }, todayIso))
@@ -585,9 +584,7 @@ export function createBrandProfileHandlers(
       throw new AppError('fact_unconfirmed', 'Cannot draft company story without at least one confirmed and non-expired fact')
     }
 
-    const profile = ctx.studioTenants.get(tenantId)?.companyProfile
     const isZh = input.locale.startsWith('zh')
-    const companyName = profile?.shortNames[input.locale] ?? profile?.legalNames[input.locale] ?? (isZh ? '本企业' : 'Our company')
 
     const formattedSnippets = usableFacts.map((fact) => {
       const valStr = formatFactValue(fact.value, input.locale)
@@ -599,25 +596,14 @@ export function createBrandProfileHandlers(
       return `${label} ${valStr}`
     })
 
-    const usedFactIds = usableFacts.map((f) => f.id)
-
-    if (isZh) {
-      const shortBio = `${companyName}核心核验实力：${formattedSnippets.slice(0, 2).join('；')}。`
-      const mediumStory = `${companyName}深耕制造与全球交付，经核验档案显示：${formattedSnippets.join('；')}。`
-      const fullAboutNarrative = `${mediumStory} 我们严格依据已确认的企业事实开展研发、品控与外贸履约，持续为全球工业与商业客户提供可追溯的长期供应保障。`
-      const result: CompanyStoryDrafts = { shortBio, mediumStory, fullAboutNarrative, usedFactIds }
-      return result
-    }
-
-    const shortBio = `${companyName} — ${formattedSnippets.slice(0, 2).join(', ')}.`
-    const mediumStory = `${companyName} delivers verified industrial capabilities: ${formattedSnippets.join('; ')}.`
-    const fullAboutNarrative = `${mediumStory} Every operational metric in this profile is backed by confirmed ledger facts, supporting reliable global B2B manufacturing, quality assurance, and long-term supply continuity.`
-
+    // B3-07: length changes the number of facts, not the claims made about the company.
+    // With little evidence the three drafts may match; never fill the gap with unconfirmed profile text.
+    const render = (snippets: readonly string[]): string => `${snippets.join(isZh ? '；' : '; ')}${isZh ? '。' : '.'}`
     return {
-      shortBio,
-      mediumStory,
-      fullAboutNarrative,
-      usedFactIds,
+      shortBio: render(formattedSnippets.slice(0, 2)),
+      mediumStory: render(formattedSnippets.slice(0, 4)),
+      fullAboutNarrative: render(formattedSnippets),
+      usedFactIds: usableFacts.map((fact) => fact.id),
     }
   }
 
