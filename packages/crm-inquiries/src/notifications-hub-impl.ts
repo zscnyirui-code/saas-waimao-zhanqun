@@ -127,6 +127,13 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const timeZone = requireNonEmptyString(pref.timeZone, 'timeZone')
     // 立即校验 IANA 时区合法性
     getLocalHourInTimeZone(getNow(), timeZone)
+    const { dndStartHourLocal: start, dndEndHourLocal: end } = pref
+    if (start !== undefined || end !== undefined) {
+      const validHour = (hour: number | undefined) => hour !== undefined && Number.isInteger(hour) && hour >= 0 && hour <= 23
+      if (!validHour(start) || !validHour(end) || start === end) {
+        throw new AppError('invalid_input', '免打扰起止小时必须成对提供，取 0 到 23 之间不同的整数')
+      }
+    }
 
     prefsByMember.set(`${tenantId}\0${userId}`, {
       ...pref,
