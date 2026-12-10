@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "f1fabf3c33b357dd6d9d30435762f9d89e8ff01c80a246fd5cfd8969ea907cad",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,30 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-BRAND-LOGO-ASSET-KIND-PG": {
+      "accept": "经既有 upsertBrandInDb 真实入口，拒绝绑定同租户 VIDEO 和 DOCUMENT、跨租户或找不到素材；保留原品牌行、不创建非法品牌行。IMAGE 类型的 SVG/栅格标志和显式清除保留，不附加清晰度、生成或素材来源门槛，不改现有后台、冻结迁移或锁定测试。使用全迁移的隔离数据库验收。",
+      "attempts": 1,
+      "claimed_by": "dot-native-b3-logo-kind",
+      "created_at": "2026-12-10T15:06:09.610Z",
+      "deps": [
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-04"
+      ],
+      "id": "B3-BRAND-LOGO-ASSET-KIND-PG",
+      "in_progress_since": "2026-12-10T15:07:32.295Z",
+      "kind": "fix",
+      "line": 6,
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "企业标志 SQL 仓储仅绑定同租户图片",
+      "updated_at": "2026-12-10T15:07:32.295Z"
     },
     "C1-BLK2": {
       "attempts": 0,
