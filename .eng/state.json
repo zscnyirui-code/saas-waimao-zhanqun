@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "53ffa00a8d4d69d2f02eb674317f9958e319732c8eb5d8fb416d8d97d197896e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,34 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A6-DELIVERY-STATUS-PG": {
+      "accept": "在成员租户上下文读取本人的一条通知及各渠道状态，跨成员或跨租户不可见；无投递时返回空，不返回地址、载荷或服务商消息标识；不触发发送。",
+      "attempts": 1,
+      "claimed_by": "codex-a6-delivery",
+      "created_at": "2026-12-10T11:38:59.346Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-06",
+        "A6-14"
+      ],
+      "id": "A6-DELIVERY-STATUS-PG",
+      "in_progress_since": "2026-12-10T11:39:48.821Z",
+      "kind": "feature",
+      "line": 11,
+      "module": "A6",
+      "notes": [],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "A6-06/14：查询本人通知的分渠道送达状态（PostgreSQL）",
+      "updated_at": "2026-12-10T11:39:48.821Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
