@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "5f572c3edd60c8f824fa537ec545dd2d04ccede55151d015c919897f061e23fb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4195,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,81 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-COMPANY-STORY-CONFIRM-PG": {
+      "accept": "保存确认完整故事与审计，不重做起草或只读",
+      "attempts": 0,
+      "created_at": "2026-12-10T21:00:12.876Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-07"
+      ],
+      "id": "B3-COMPANY-STORY-CONFIRM-PG",
+      "kind": "feature",
+      "line": 6,
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B3-07 商户公司故事确认写入口",
+      "updated_at": "2026-12-10T21:00:12.876Z"
+    },
+    "B4-MARKET-CERT-HINTS-READ": {
+      "accept": "只读取行业包已有提示，不声称产品取得认证",
+      "attempts": 0,
+      "created_at": "2026-12-10T21:00:16.815Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-01",
+        "PKG-18",
+        "PKG-30",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-11"
+      ],
+      "id": "B4-MARKET-CERT-HINTS-READ",
+      "kind": "feature",
+      "line": 6,
+      "module": "B4",
+      "notes": [],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-11 产品目标市场认证提示只读查询",
+      "updated_at": "2026-12-10T21:00:16.815Z"
+    },
+    "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
+      "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
+      "attempts": 0,
+      "created_at": "2026-12-10T21:00:14.610Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-01",
+        "PKG-18",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-07"
+      ],
+      "id": "B6-CUSTOM-ATTRIBUTE-CREATE-PG",
+      "kind": "feature",
+      "line": 6,
+      "module": "B6",
+      "notes": [],
+      "parent": "M-B6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B6-07 商户创建自定义属性",
+      "updated_at": "2026-12-10T21:00:14.610Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -25534,6 +25609,29 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G4-WEEKLY-RECIPIENT-ADD-PG": {
+      "accept": "只登记同租户有效成员，不发送周报",
+      "attempts": 0,
+      "created_at": "2026-12-10T21:00:13.686Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "G4-04"
+      ],
+      "id": "G4-WEEKLY-RECIPIENT-ADD-PG",
+      "kind": "feature",
+      "line": 10,
+      "module": "G4",
+      "notes": [],
+      "parent": "M-G4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "G4-04 周报额外收件人登记",
+      "updated_at": "2026-12-10T21:00:13.686Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
