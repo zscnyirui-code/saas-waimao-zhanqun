@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "65c28577a6e85887968be4ce59d672d5392581cc6c5fc0d2e4558923d109a392",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23694,6 +23694,25 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "FIX-A6-INBOX-DEDUPE": {
+      "accept": "迁移 0154 后，一个收件人对同一幂等键只写一条站内通知，不同收件人同键分别落库；仅站内通知记为已达，不调用渠道；保留旧回归与现有接口、权限、迁移。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:29:54.787Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-A6-INBOX-DEDUPE",
+      "kind": "fix",
+      "module": "A6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "A6-01：站内通知落库兼容迁移后的按收件人去重",
+      "updated_at": "2026-12-10T11:29:54.787Z"
     },
     "FIX-C3-PUCK": {
       "attempts": 1,
