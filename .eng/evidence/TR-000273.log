@@ -1,6 +1,6 @@
 [WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
 
- RUN  v5.1.0 /workspace/shared/d2-auto-assign-sql/packages/db-repositories
+ RUN  v5.1.0 packages/db-repositories
 
 ····
 
@@ -8,4 +8,3 @@
       Tests  4 passed (4)
    Start at  05:32:14
    Duration  10.28s (tests 92%, import 5%, transform 3%)
-
