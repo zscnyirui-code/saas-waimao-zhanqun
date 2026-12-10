@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "53ffa00a8d4d69d2f02eb674317f9958e319732c8eb5d8fb416d8d97d197896e",
+  "head": "8799c776bd6e064f87a896352bad5d27d35508469171ba5b215330e61de6f848",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4194,
   "tasks": {
     "A6-DELIVERY-STATUS-PG": {
       "accept": "在成员租户上下文读取本人的一条通知及各渠道状态，跨成员或跨租户不可见；无投递时返回空，不返回地址、载荷或服务商消息标识；不触发发送。",
@@ -22470,7 +22470,9 @@
         "FRZ-04",
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "A6-06",
         "A6-14"
@@ -34864,6 +34866,28 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run --maxWorkers=1 tests/a6-delivery-status-pg.test.ts",
+      "counts": {
+        "failed": 0,
+        "passed": 2,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "dd020e13df2d0a2d6bdaae48ac3a823cc73132a1",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T11:46:04.839Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:46:04.469Z",
+      "suite": "db-repositories-migrated-a6-delivery-read",
+      "summary": "PGlite migration 0154: member-private receipts, fallback links, ISO timestamps and tenant/recipient isolation passed; no external I/O.",
+      "task": "A6-DELIVERY-STATUS-PG",
       "worktree": "."
     }
   }
