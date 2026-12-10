@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "83eaa46c26e367c0a2cf91301d30fb38ddc1481d62835590041651f353f28bfc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,26 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B1-PARSE-RETRY-QUEUE": {
+      "accept": "现有写权限的同租户成员可对已通过扫描的失败尝试持久化下一次排队记录；同尝试重放不连跳，保留历史与管线版本并更新文件状态，上限20，不实际解析、上传或启动外部队列。",
+      "attempts": 0,
+      "created_at": "2026-12-10T12:15:14.566Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-36"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-PARSE-RETRY-QUEUE",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "B1-12：失败解析尝试的持久化重试排队",
+      "updated_at": "2026-12-10T12:15:14.566Z"
     },
     "C1-BLK2": {
       "attempts": 0,
