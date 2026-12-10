@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "0aa48cbc77c9c94a4774d2630065e6b1e92a7842218922b1f82e57d58b7a2be7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,29 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-BRAND-VOICE-PG": {
+      "accept": "已迁移库持久化语气与按语言禁用词/必用词，跨租户隔离，记录变更人和审计，不含前端与文案消费端",
+      "attempts": 1,
+      "claimed_by": "codex-b3",
+      "created_at": "2026-12-10T11:27:54.782Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-06"
+      ],
+      "id": "B3-BRAND-VOICE-PG",
+      "in_progress_since": "2026-12-10T11:30:29.132Z",
+      "kind": "feature",
+      "line": 6,
+      "module": "B3",
+      "notes": [],
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "企业品牌语气与多语言词表的 PostgreSQL 仓储",
+      "updated_at": "2026-12-10T11:30:29.132Z"
     },
     "C1-BLK2": {
       "attempts": 0,
