@@ -4,7 +4,7 @@
 
 - [PR #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 是整套交接与 F01–F12 验收门禁；[索引 #134](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/134) 是已提交的各轮原型证据和待决定事项。
 - 「有局部证据」只说明链接里的特定路径有验证，不代表该条完整。「待逐条核对」不是说原稿缺失，仍须查现有画板、标准、动态状态和代码边界。「待人工」只暂停对应依赖，继续其他工作。
-- 当前明确逐项挂链 43 条（局部证据 41 条，待人工 2 条）；其余 553 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
+- 当前明确逐项挂链 46 条（局部证据 44 条，待人工 2 条）；其余 550 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
 - 最终冻结须有准确 Figma 版本、角色与语言入口、原字号与组件、状态与动作、桌面及手机版代表现场截图；真实服务验收分列。F12 补充：[交接入口键盘](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/145)、[常规／静态动效](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/146)。
 
 ## A1 · 注册与登录（F01）
@@ -366,7 +366,7 @@
 | C5-02 | R2 | 语言清单 | 待逐条核对 |
 | C5-03 | R2 | 翻译流程 | 待逐条核对 |
 | C5-04 | R2 | 地址结构 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 80 张原桌面→手机同语言；实际链接结构另验 |
-| C5-05 | R2 | 翻译状态 | 待逐条核对 |
+| C5-05 | R2 | 翻译状态 | [局部证据 #190](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/190) 同号变更前后拒写旧译文，历史数量不回填 |
 | C5-06 | R2 | 质量检查 | 待逐条核对 |
 | C5-08 | R2 | 法律页面 | 待逐条核对 |
 | C5-09 | R1 | R1 的三个语言版本 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 170 张原桌面切换，代表跨端浏览验证 |
@@ -849,8 +849,8 @@
 | H7-01 | R2 | 入口 | 待逐条核对 |
 | H7-02 | R2 | 能办的事 | 待逐条核对 |
 | H7-03 | R2 | 意图路由 | 待逐条核对 |
-| H7-04 | R2 | 权限不变 | 待逐条核对 |
-| H7-05 | R2 | 自主度不变 | 待逐条核对 |
+| H7-04 | R2 | 权限不变 | [局部证据 #192](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/192) D50 无权只读，不能借助手发送 |
+| H7-05 | R2 | 自主度不变 | [局部证据 #192](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/192) 同一报价，条件缺失不能发送；真正执行另验 |
 | H7-06 | R2 | 上下文 | 待逐条核对 |
 | H7-07 | R2 | 模型 | 待逐条核对 |
 | H7-08 | R2 | 记录 | 待逐条核对 |
