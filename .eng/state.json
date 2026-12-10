@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "68520bcc59221fd0b515d5c0bdc5e084d7949d00da937281f89aa2c09f322fa1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,25 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-COMPANY-NUMERIC-PROFILE-READ": {
+      "accept": "商户按租户只读五项已确认且有效的企业档案数字；缺项不补，不写数据",
+      "attempts": 0,
+      "created_at": "2026-12-10T20:54:16.836Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-01"
+      ],
+      "id": "B3-COMPANY-NUMERIC-PROFILE-READ",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户读取已确认有效的企业档案数字",
+      "updated_at": "2026-12-10T20:54:16.836Z"
     },
     "C1-BLK2": {
       "attempts": 0,
