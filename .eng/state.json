@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "b84eb8e4fae124e2b61e98cc06701abc80ec91b852c596ff38f1617123bb52a2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22967,6 +22967,31 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D2-RETENTION-PREVIEW": {
+      "accept": "读取既有清理日期并排除本租户报价引用的询盘；有界、跨租户隔离、只返回 ID 和日期，任何情况均不执行清理或写入",
+      "attempts": 1,
+      "claimed_by": "codex-d2-retention",
+      "created_at": "2026-12-10T11:36:48.013Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-11"
+      ],
+      "id": "D2-RETENTION-PREVIEW",
+      "in_progress_since": "2026-12-10T11:38:06.057Z",
+      "kind": "feature",
+      "line": 11,
+      "module": "D2",
+      "notes": [],
+      "parent": "M-D2",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "询盘保留期只读候选预览（过滤报价引用）",
+      "updated_at": "2026-12-10T11:38:06.057Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
