@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "424589805e7305564de7718582e4794d8b0d3c3662b4bb4aba3411f110705302",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -25403,6 +25403,24 @@
       "status": "completed",
       "title": "resolveHmacKeyMaterial 统一拒绝含控制字符（含 NUL 尾缀）的签名密钥；perf-and-chaos drills 创建编辑器时传派生的 editor-preview 子密钥",
       "updated_at": "2026-12-09T18:40:55.295Z"
+    },
+    "FU-M-I6-PDF-BUDGET": {
+      "accept": "保持共享扫描上限、接口及普通 PDF 行为；独立锁定小规模计数验收，剩余不足时不开始生成，边界足够可处理，不新增网络行为。",
+      "attempts": 0,
+      "created_at": "2026-12-10T04:39:17.669Z",
+      "deps": [
+        "FIX-M-I6-C-R2"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-M-I6-PDF-BUDGET",
+      "kind": "fix",
+      "module": "I6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "PDF 扫描候选输出分配前预留共享资源预算",
+      "updated_at": "2026-12-10T04:39:17.669Z"
     },
     "FU-M-I6-PDF-NORMALIZE": {
       "accept": "对象流、间接解码参数、多级过滤器、预测器等合规写法里藏的 /JS、/Launch 都能被检出；经适配器接入；大文件不阻塞事件循环",
