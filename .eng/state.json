@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "2ad90502d240d68b32e81c1a2fe5d150377ea27f87221b6380c9c2c92698d97d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,28 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
+    "A3-ONBOARDING-START-RESUME": {
+      "accept": "现有成员和 fact.manage 写权限下，经同源商户入口开始或续读同一 PostgreSQL 向导；新建才记录一次首步进入，重复与已推进或完成进度保持；不返回任意草稿和个人字段，不改旧 RPC 或其他步骤。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:57:51.056Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-ONBOARDING-START-RESUME",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "A3-02：商户向导的 PostgreSQL 开始与续读入口",
+      "updated_at": "2026-12-10T11:57:51.056Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
