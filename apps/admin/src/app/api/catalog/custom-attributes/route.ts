@@ -84,13 +84,16 @@ export async function POST(request: Request): Promise<Response> {
 
     const db = await getDb()
     return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
-      const guard = await tx.query(
+      const active = await tx.query(
         `SELECT 1 FROM membership m JOIN tenant t ON t.id=m.tenant_id
          WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND t.status IN ('ONBOARDING','ACTIVE')
-           AND app_member_can($1,'fact.manage','write') FOR SHARE OF t,m`,
+         FOR SHARE OF t,m`,
         [session.tenantId, session.userId],
       )
-      if (!guard.rows.length) return failure('forbidden')
+      if (!active.rows.length) return failure('forbidden')
+      // Recheck the current role only after both row locks are held for this transaction.
+      const guard = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1,'fact.manage','write') AS allowed", [session.tenantId])
+      if (!guard.rows[0]?.allowed) return failure('forbidden')
       const inserted = await tx.query<{ id: string }>(
         `INSERT INTO custom_attribute_def(tenant_id,created_by,key,names,subject_types,value_type,unit,enum_options,risk_level)
          VALUES ($1,$2,$3,$4::jsonb,$5::text[],$6,$7,$8::jsonb,$9)
