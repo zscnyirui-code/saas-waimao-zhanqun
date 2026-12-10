@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "b10ebcd7dea61a55159e51488134f7020901a51c3bdd60b4032b3a0f9f4b297f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23071,6 +23071,28 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E4-DISPUTE-EVIDENCE-QUEUE": {
+      "accept": "E4-04 只读部分：财务与所有者查看本租户已记录的 OPEN 案件、实际截止时间和最小证据清单；不读取凭据、材料和付款明细，不触发提交、资金或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:14:52.829Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-11"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E4-DISPUTE-EVIDENCE-QUEUE",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "只读列出已记录争议的待举证截止时间和缺项",
+      "updated_at": "2026-12-10T13:14:52.829Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
