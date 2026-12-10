@@ -31,7 +31,7 @@
 - `Subscribe`：`<form method="post" action="/_api/subscribe" data-subscribe-form="true">`，邮箱输入 `type="email" name="email" required autocomplete="email"` 且有关联 `<label>`；营销同意是**单独的、默认不勾选**的必填复选框 `name="marketing_consent"`（不得带 `checked`），旁边是 `consentText`；表单不得复用询盘的 `/_api/inquiry`，也不带 `data-inquiry-form`。`Subscribe` 不是询盘入口（不设 `inquiryEntry`）。
 - `Pricing`：`ladder` 输出带 `<th scope="col">` 表头的表格；`tiers` 每档一个 `<article>`；`sample` 输出描述、价格与按钮。价格文字是事实解析后的值。`note` 原样转义输出。
 - `CaseStudies`：每个案例一个 `<article>`，`results` 输出为 `<dl>`。
-- `UtilityMessage`：`<section class="block-utility utility-<kind>">`，`<h1>` 为标题；`search-results` 额外输出 `<form role="search" method="get" action="/search">` 和带 label 的 `type="search" name="q"` 输入框。
+- `UtilityMessage`：`<section class="block-utility utility-<kind>">`，`<h1>` 为标题；`search-results` 额外输出 `role="search"` 的 GET 表单和带 label 的 `type="search" name="q"` 输入框。表单提交到当前页面语言对应的搜索路由：站点配置的默认语言使用 `/search`，其他语言使用 `/<locale>/search`（例如 `/zh-CN/search`）。即使页面文案回退到默认语言，也不改变当前语言路由。站点需自行发布 `/search` 页面；该区块不会创建搜索页或查询服务。
 
 ## 3. 已有区块读变体
 
