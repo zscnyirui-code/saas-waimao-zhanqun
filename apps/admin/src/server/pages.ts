@@ -31,6 +31,9 @@ type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
 
+// 与事实账本 confirmedFor 一致：到期日是 UTC 下第一个不可用的日期，不依赖后台把状态标记为过期。
+const usableFact = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)"
+
 /** 沿 JSON Pointer 往下走，记住最后经过的区块（type + props），其后的第一段 props 键就是顶层属性名 */
 export function bindingsOf(page: PageData | null): FactBinding[] {
   if (!page) return []
@@ -94,7 +97,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
     const ids = [...new Set(factBindings.map((b) => b.factId))]
     if (ids.length > 0) {
       const facts = await tx.query<{ id: string; value: unknown }>(
-        `SELECT id, value FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND id = ANY($2::uuid[])`,
+        `SELECT id, value FROM fact WHERE tenant_id = $1 AND ${usableFact} AND id = ANY($2::uuid[])`,
         [session.tenantId, ids],
       )
       for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value)
@@ -134,11 +137,11 @@ export async function createHomeDraft(
 const fmt = (tpl: string, vars: Record<string, string>): string => tpl.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
 const editorMsgs = (l: EnabledAdminLocale | undefined) => MESSAGES[l ?? 'zh-CN'].editor
 
-/** 页面数据里每个 { $fact } 引用都必须是本租户 CONFIRMED 的事实；返回缺失 id 对应的问题文本（在调用方的事务里查） */
+/** 页面数据里每个 { $fact } 引用都必须是本租户已确认且未到期的事实；返回缺失 id 对应的问题文本（在调用方的事务里查） */
 export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData, ui?: EnabledAdminLocale): Promise<string[]> {
   const ids = [...new Set(scanFactRefs(page).refs.map((r) => r.factId))]
   if (ids.length === 0) return []
-  const found = await tx.query<{ id: string }>(`SELECT id FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND id = ANY($2::uuid[])`, [tenantId, ids])
+  const found = await tx.query<{ id: string }>(`SELECT id FROM fact WHERE tenant_id = $1 AND ${usableFact} AND id = ANY($2::uuid[])`, [tenantId, ids])
   const ok = new Set(found.rows.map((r) => r.id))
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
