@@ -1,0 +1,141 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+$ node tools/accept/run.mjs
+统一验收：83 个步骤（2026-12-10T09:08:26.446Z）
+  ✓ workspace:scripts  passed  0.0s
+  ✓ typecheck:adapters  passed  1.7s
+  ✓ typecheck:ai-gateway  passed  1.3s
+  ✓ typecheck:api-server  passed  2.1s
+  ✓ typecheck:catalog-facts  passed  1.2s
+  ✓ typecheck:core  passed  1.1s
+  ✓ typecheck:crm-inquiries  passed  1.2s
+  ✓ typecheck:db  passed  1.1s
+  ✓ typecheck:db-repositories  passed  1.1s
+  ✓ typecheck:editor-engine  passed  1.7s
+  ✓ typecheck:growth-ops  passed  1.4s
+  ✓ typecheck:guards  passed  1.3s
+  ✓ typecheck:i18n  passed  0.7s
+  ✓ typecheck:industry-packs  passed  0.9s
+  ✓ typecheck:launch-readiness  passed  1.6s
+  ✓ typecheck:local-server  passed  2.3s
+  ✓ typecheck:marketing-funnel  passed  2.0s
+  ✓ typecheck:migration-auditor  passed  2.4s
+  ✓ typecheck:orchestration  passed  1.9s
+  ✓ typecheck:oss-governance  passed  1.3s
+  ✓ typecheck:perf-and-chaos  passed  2.2s
+  ✓ typecheck:rpc-client  passed  1.9s
+  ✓ typecheck:scheduler  passed  1.5s
+  ✓ typecheck:site-engine  passed  1.3s
+  ✓ typecheck:sitespec  passed  1.5s
+  ✓ typecheck:storage-and-media  passed  1.0s
+  ✓ typecheck:tenancy  passed  0.9s
+  ✓ typecheck:trade-payments  passed  1.0s
+  ✓ typecheck:transactional-docs  passed  1.3s
+  ✓ typecheck:webhooks-and-channels  passed  1.3s
+  ✓ typecheck:workflows  passed  0.9s
+  ✓ typecheck:admin  passed  1.0s
+  ✓ typecheck:ops  passed  1.9s
+  ✓ typecheck:parser  passed  1.1s
+  ✓ typecheck:renderer  passed  1.6s
+  ✓ typecheck:storefront-worker  passed  2.1s
+  ✓ typecheck:www  passed  2.3s
+  ✓ lint  passed  3.5s
+  ✓ test:adapters  passed  4.7s
+  ✓ test:ai-gateway  passed  1.8s
+  ✓ test:api-server  passed  2.6s
+  ✓ test:catalog-facts  passed  1.4s
+  ✗ test:core  failed  10.0s
+  ✓ test:crm-inquiries  passed  3.7s
+  ✓ test:db  passed  194.5s
+  ✓ test:db-repositories  passed  20.4s
+  ✓ test:editor-engine  passed  3.4s
+  ✓ test:growth-ops  passed  21.7s
+  ✓ test:guards  passed  3.1s
+  ✓ test:i18n  passed  1.3s
+  ✓ test:industry-packs  passed  1.3s
+  ✓ test:launch-readiness  passed  34.4s
+  ✓ test:local-server  passed  5.1s
+  ✓ test:marketing-funnel  passed  3.1s
+  ✓ test:migration-auditor  passed  13.1s
+  ✓ test:orchestration  passed  4.2s
+  ✓ test:oss-governance  passed  62.8s
+  ✓ test:perf-and-chaos  passed  10.3s
+  ✓ test:rpc-client  passed  3.5s
+  ✓ test:scheduler  passed  5.4s
+  ✓ test:site-engine  passed  6.9s
+  ✓ test:sitespec  passed  9.9s
+  ✓ test:storage-and-media  passed  4.2s
+  ✓ test:tenancy  passed  2.4s
+  ✓ test:trade-payments  passed  2.6s
+  ✓ test:transactional-docs  passed  1.7s
+  ✓ test:webhooks-and-channels  passed  1.8s
+  ✓ test:workflows  passed  1.5s
+  ✓ test:admin  passed  26.1s
+  ✓ test:ops  passed  2.3s
+  ✓ test:parser  passed  2.2s
+  ✓ test:renderer  passed  2.8s
+  ✓ test:storefront-worker  passed  5.3s
+  ✓ test:www  passed  1.6s
+  ✓ test:eng  passed  365.0s
+  ✓ test:gates  passed  39.4s
+  ✓ gate:license  passed  0.3s
+  ✓ gate:secrets  passed  2.2s
+  ✓ check:engineering  passed  2.9s
+  ✓ check:links  passed  0.1s
+  ✓ check:workflows  passed  0.4s
+  ✗ verify:locked-tests  failed  418.5s
+  ✓ eng:verify  passed  2.8s
+
+结论：有 2 个必过项没过：test:core（failed）、verify:locked-tests（failed）
+
+--- test:core 输出尾部 ---
+
+ RUN  v5.1.0 /workspace/a7-changelog/packages/core
+
+ ❯ tests/fix-m-i6-c-review2.test.ts (29 tests | 1 failed) 3839ms
+   ❯ FIX-M-I6-C 复审二 A″.6 · 扫描预算与耗时 (1)
+     × 16 种列宽 × 5 个 8 MiB 流（约 40 KiB 文件）：3 秒内返回 safe:false 3768ms
+
+ Test Files  1 failed | 16 passed (17)
+      Tests  1 failed | 1480 passed (1481)
+   Start at  09:09:33
+   Duration  9.53s (tests 71%, import 19%, transform 10%, worker 1%)
+
+    Isolate  17 workers spawned · ~274ms startup each (spawn + environment, per file)
+             at least ~1.28s faster with isolate: false — reuses workers across files instead of one per file
+
+
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/fix-m-i6-c-review2.test.ts > FIX-M-I6-C 复审二 A″.6 · 扫描预算与耗时 > 16 种列宽 × 5 个 8 MiB 流（约 40 KiB 文件）：3 秒内返回 safe:false
+AssertionError: expected 3692.991345 to be less than 3000
+ ❯ tests/fix-m-i6-c-review2.test.ts:165:35
+    163|     const t = performance.now()
+    164|     const v = inspect(bytes)
+    165|     expect(performance.now() - t).toBeLessThan(3000)
+       |                                   ^
+    166|     expect(v.safe).toBe(false)
+    167|   }, 30000)
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+
+--- verify:locked-tests 输出尾部 ---
+
+锁定测试执行核验失败（检查 261 个文件，失败 11 项）：
+  ✗ packages/core/tests/fix-m-i6-b-reserved-ranges.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-b-upload-polyglot.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-c-r2-pdf.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-c-review.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-c-review2.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-c-review3.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-c-review4.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-c-pdf-streams.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/fix-m-i6-round2-upload-inspect.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/authz.test.ts：vitest 执行失败（exit=1）
+  ✗ packages/core/tests/grant-max-days.test.ts：vitest 执行失败（exit=1）
+
+
+报告：.eng/runtime/accept/latest.md
+[ELIFECYCLE] Command failed with exit code 1.
