@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "d7499fcb2d901799f4012671bd7e670378b234bf73881eb422c0de34dd013d3c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,26 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A6-EFFECTIVE-PREF-PG": {
+      "accept": "从现行迁移按每列继承顺序解析 active member 的通知渠道、摘要和分钟级免打扰；空渠道与 false 保持显式覆盖；无投递或后台改动；全迁移数据库验收。",
+      "attempts": 1,
+      "claimed_by": "dot-a6-cloud",
+      "created_at": "2026-12-10T20:41:08.276Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-EFFECTIVE-PREF-PG",
+      "in_progress_since": "2026-12-10T20:42:34.961Z",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [],
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "读取商户生效通知偏好（PostgreSQL）",
+      "updated_at": "2026-12-10T20:42:34.961Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
