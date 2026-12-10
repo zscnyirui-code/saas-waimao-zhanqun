@@ -35,3 +35,26 @@
 3. 只有确实需要所有者决定的事项才另开草稿 PR；一项一条，列决策、可行选项、建议、风险和验收步骤。不要擅自编造未经批准的法务文案、参数或权利。
 4. 额度明确耗尽时不升级、不绕额度，保留已完成证据。额度恢复的检查只判断是否可续跑，恢复后接下一项，避免重复 PR 和多代理修改同一节点。
 5. 未经真实开发验收，不将 Figma 的点击、静态可访问性示意、费用读数或设计动作称为生产已验证；设计未齐时保持 PR #11 草稿。
+
+## 本轮已提交独立 PR | 2026-12-10
+
+| PR | 范围 | 状态 |
+| --- | --- | --- |
+| [#138](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/138) | D42 七类模型英／中及 390px、37 原桌面画板双向切换 | 设计证据已提交，保留草稿 |
+| [#139](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/139) | F09 三款同型号首图裁切 | 设计证据已提交，保留草稿 |
+| [#140](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/140) | F03 v16/v17 回滚重验与独立新发布 | 设计证据已提交，保留草稿 |
+| [#141](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/141) | F02 同型号两规格，换序重导与只改一条 | 设计证据已提交，保留草稿 |
+| [#142](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/142) | F08 同一买家工单的四类数据权利 | 设计证据已提交，保留草稿 |
+| [#143](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/143) | F04 GC-65 英文手机询盘保值与重试 | 设计证据已提交，保留草稿 |
+| [#144](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/144) | D16/D47 同日口径与空日期恢复 | 设计证据已提交，保留草稿 |
+| [#145](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/145) | F12 交接入口和键盘走查 | 设计证据已提交，保留草稿 |
+| [#146](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/146) | F12 等待时防重提，150ms／静态动效 | 设计证据已提交，保留草稿 |
+| [#147](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/147) | F06 同号样票及附件错配 | 设计证据已提交，保留草稿 |
+| [#148](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/148) | 需要财务确认真实票样与字段；暂不开放真实附件 | 人工待决，独立处理 |
+
+### 新领取与未验范围
+
+- 六条继续接单：F11 图片原件/无来源与失败提示；F01/D18 停用成员和保留交接中的已知询盘；F05 同一张形式发票在支付待确认时不能重复付；F03 原 D05 私密预览到期和撤销后不误入后台；开源模板的来源和许可边界；F07 运营台原动作复核。
+- D05 差异已观察：原提交 `7:342→22:576` 的 7 天、不索引与撤销已存在，但原失效画面 `237:50946` 把匿名访客导向后台列表，且 `160:30213` 没有“匿名打开同一链接”路径。整改取同一个演练链接，让已撤销和到期都外部不可用，不影响公开版。
+- 快速回归：D42 原设置到供应商合资格与已撤销两项、同意从只读 v1.2 到独立 v1.3、英语手机切中文和桌面都已在 Chrome 实点。F12 在 Chrome 实按过 Tab／Shift+Tab、Esc、Shift+Enter 和激活清单；不是实际代码与辅助技术验收。
+- 相同的全套签收门槛不变：当前不能用这批补齐证明所有页面、所有登录角色、全部语言、状态和动效均已交付；不改生产，也不合并到 main。
