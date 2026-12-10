@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "f1d4ca6c391429ce6595fa483b73895221a7fe4ec8f3b2fbb7d428f3fbb53820",
+  "head": "c6e7c69ae1fc6e28a1a7d95b702755d0c9fdbc7219cc9c706bddb9c3fddb6e09",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4194,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22500,7 +22500,9 @@
       "deps": [
         "FRZ-04"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "B3-03"
       ],
@@ -34861,6 +34863,27 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "vitest run --maxWorkers=1 && TEST_DB=bridge vitest run tests/b3-contacts-pg.test.ts --maxWorkers=1",
+      "counts": {
+        "failed": 0,
+        "passed": 56,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "116b690cfd7735ba655411c3adb0169518cd7583",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T11:45:25.105Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:45:24.405Z",
+      "suite": "企业联系方式仓储全包与真实协议桥接",
+      "task": "B3-CONTACTS-PG",
       "worktree": "."
     }
   }
