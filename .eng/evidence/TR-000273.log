@@ -1,0 +1,94 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+
+ RUN  v5.1.0 /tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories
+
+ ❯ tests/a6-effective-pref-pg.test.ts (5 tests | 5 failed) 3964ms
+   ❯ A6 PostgreSQL effective notification preferences (5)
+     × keeps explicit empty channels and false, inheriting quiet hours by column 14ms
+     × combines per-person event and wildcard before tenant tiers 2ms
+     × falls back through tenant tiers and honors personal quiet hours and user time zone 1ms
+     × isolates same-account tenant contexts and leaves system defaults to the caller 1ms
+     × refuses a suspended member and a nonmember 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/a6-effective-pref-pg.test.ts > A6 PostgreSQL effective notification preferences > keeps explicit empty channels and false, inheriting quiet hours by column
+Error: Cannot find package '@platform/db-repositories/notification-preference' imported from /tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories/tests/a6-effective-pref-pg.test.ts
+ ❯ read tests/a6-effective-pref-pg.test.ts:19:6
+     17|   let t: TestDb
+     18|   const read = async (tenantId: string, userId: string, eventType: str…
+     19|     (await import(entry)).createNotificationPreferenceRepository(t.db)…
+       |      ^
+     20|
+     21|   beforeAll(async () => {
+ ❯ tests/a6-effective-pref-pg.test.ts:57:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯
+
+ FAIL  tests/a6-effective-pref-pg.test.ts > A6 PostgreSQL effective notification preferences > combines per-person event and wildcard before tenant tiers
+Error: Cannot find package '@platform/db-repositories/notification-preference' imported from /tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories/tests/a6-effective-pref-pg.test.ts
+ ❯ read tests/a6-effective-pref-pg.test.ts:19:6
+     17|   let t: TestDb
+     18|   const read = async (tenantId: string, userId: string, eventType: str…
+     19|     (await import(entry)).createNotificationPreferenceRepository(t.db)…
+       |      ^
+     20|
+     21|   beforeAll(async () => {
+ ❯ tests/a6-effective-pref-pg.test.ts:61:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯
+
+ FAIL  tests/a6-effective-pref-pg.test.ts > A6 PostgreSQL effective notification preferences > falls back through tenant tiers and honors personal quiet hours and user time zone
+Error: Cannot find package '@platform/db-repositories/notification-preference' imported from /tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories/tests/a6-effective-pref-pg.test.ts
+ ❯ read tests/a6-effective-pref-pg.test.ts:19:6
+     17|   let t: TestDb
+     18|   const read = async (tenantId: string, userId: string, eventType: str…
+     19|     (await import(entry)).createNotificationPreferenceRepository(t.db)…
+       |      ^
+     20|
+     21|   beforeAll(async () => {
+ ❯ tests/a6-effective-pref-pg.test.ts:65:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯
+
+ FAIL  tests/a6-effective-pref-pg.test.ts > A6 PostgreSQL effective notification preferences > isolates same-account tenant contexts and leaves system defaults to the caller
+Error: Cannot find package '@platform/db-repositories/notification-preference' imported from /tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories/tests/a6-effective-pref-pg.test.ts
+ ❯ read tests/a6-effective-pref-pg.test.ts:19:6
+     17|   let t: TestDb
+     18|   const read = async (tenantId: string, userId: string, eventType: str…
+     19|     (await import(entry)).createNotificationPreferenceRepository(t.db)…
+       |      ^
+     20|
+     21|   beforeAll(async () => {
+ ❯ tests/a6-effective-pref-pg.test.ts:82:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯
+
+ FAIL  tests/a6-effective-pref-pg.test.ts > A6 PostgreSQL effective notification preferences > refuses a suspended member and a nonmember
+AssertionError: expected [Function] to throw error matching /ACTIVE/ but got 'Cannot find package \'@platform/db-re…'
+
+- Expected:
+/ACTIVE/
+
++ Received:
+"Cannot find package '@platform/db-repositories/notification-preference' imported from /tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories/tests/a6-effective-pref-pg.test.ts"
+
+ ❯ tests/a6-effective-pref-pg.test.ts:92:58
+     90|
+     91|   it('refuses a suspended member and a nonmember', async () => {
+     92|     await expect(read(ta, suspended, 'inquiry.received')).rejects.toTh…
+       |                                                          ^
+     93|     await expect(read(ta, other, 'inquiry.received')).rejects.toThrow(…
+     94|   })
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  5 failed (5)
+   Start at  15:45:35
+   Duration  4.19s (tests 98%, import 1%)
+
+undefined
+/tmp/dot-cutover.Tu0TUt/a6-effective-pref/packages/db-repositories:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run tests/a6-effective-pref-pg.test.ts

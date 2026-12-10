@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 274
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "d7499fcb2d901799f4012671bd7e670378b234bf73881eb422c0de34dd013d3c",
+  "head": "e8f61c61a4fcff3c8ce555bc9198092de84e2e7b2d403d1b7c9de83df0a7fd96",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4195,
   "tasks": {
     "A6-EFFECTIVE-PREF-PG": {
       "accept": "从现行迁移按每列继承顺序解析 active member 的通知渠道、摘要和分钟级免打扰；空渠道与 false 保持显式覆盖；无投递或后台改动；全迁移数据库验收。",
@@ -22467,7 +22467,10 @@
       "claimed_by": "dot-a6-cloud",
       "created_at": "2026-12-10T20:41:08.276Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274"
+      ],
       "fps": [],
       "id": "A6-EFFECTIVE-PREF-PG",
       "in_progress_since": "2026-12-10T20:42:34.961Z",
@@ -34856,6 +34859,38 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/a6-effective-pref-pg.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 5027,
+      "exit_code": 1,
+      "git_head": "8d5fc45f294d9f98203868e1cff5fd941f15b52e",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T20:45:40.207Z",
+      "result": "fail",
+      "started_at": "2026-12-10T20:45:35.124Z",
+      "suite": "baseline",
+      "task": "A6-EFFECTIVE-PREF-PG",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/a6-effective-pref-pg.test.ts",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4704,
+      "exit_code": 0,
+      "git_head": "8d5fc45f294d9f98203868e1cff5fd941f15b52e",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T20:45:45.217Z",
+      "result": "pass",
+      "started_at": "2026-12-10T20:45:40.386Z",
+      "suite": "full-migration-pglite",
+      "task": "A6-EFFECTIVE-PREF-PG",
       "worktree": "."
     }
   }
