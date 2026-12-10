@@ -165,10 +165,13 @@ export function createSiteAndInquiryRepositories(
     const validTenantId = assertUuidInput(tenantId, 'tenantId')
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
 
-    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
+    return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM', readOnly: true }, async (tx) => {
+      // D1-07：成员不看每日自测，系统仍能核对探针。右表仅一列，0500 起按 is_test=false 匹配；
+      // 早期基线没有 is_test，NATURAL JOIN 等价于与这单独一行做 CROSS JOIN，无需探测库版本。
+      const visibleRows = validUserId ? 'NATURAL JOIN (VALUES (false)) AS ordinary(is_test)' : ''
       const res = await tx.query<SqlInquiryRow>(
         `SELECT ${INQUIRY_SELECT_COLUMNS}
-         FROM inquiry
+         FROM inquiry ${visibleRows}
          ORDER BY received_at DESC, created_at DESC, id ASC`,
       )
       return res.rows.map(mapInquiryRow)
