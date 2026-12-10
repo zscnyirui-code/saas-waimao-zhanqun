@@ -70,6 +70,18 @@ describe('GET /api/analytics/pageviews · stored UTC totals for the preceding 30
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('1993-01-01T00:00:00Z'))
     try {
+      const probe = await db.admin.query<{ d: string }>(`SELECT (${today})::text AS d`)
+      if (db.engine === 'real') {
+        // A separate native server cannot be timed by changing the JS runtime clock.
+        expect(probe.rows[0]?.d).not.toBe('1993-01-01')
+      } else {
+        // The embedded PostgreSQL WASM clock is backed by the JS Date global too.
+        expect(probe.rows[0]?.d).toBe('1993-01-01')
+        const whenDbClockAlsoMoved = await request()
+        status(whenDbClockAlsoMoved, 200)
+        expect(await whenDbClockAlsoMoved.json()).toEqual({ items: [] })
+        vi.useRealTimers()
+      }
       for (let n = 0; n < 2; n++) {
         const res = await request()
         status(res, 200)
