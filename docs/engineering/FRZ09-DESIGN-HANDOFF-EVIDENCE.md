@@ -63,3 +63,11 @@
 
 - [#149 S04 批量核对与缺来源保护](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/149) 已提交；不把其它素材当成九项，不写入 alt。
 - [#151 人工事项：九项原图映射](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/151) 等项目或内容负责人提供来源表或明确本期暂缓，不阻塞其余设计。
+
+### Figma 额度断点与末批成果 | 11:56 UTC
+
+- [#154 逐项台账](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/154) 从固定规格重读 60 个模块（R1 417／R2 179），是逐条核对入口，不是 596 张新画板或整套验收。
+- [#155 同笔订金恢复](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/155)、[#156 七天私密预览](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/156)、[#157 模板许可](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/157)、[#158 离任保留首响](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158)、[#159 企业复核版本冲突](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/159) 已独立提交并保持草稿。
+- 首个共享 Figma Professional 工具额度拦截约 11:56 UTC，由多线确认；未追加原生写入、未升级、模型额度未判耗尽。GitHub 证据独立归档成功。下次恢复检查 12:26 UTC，此后每 30 分钟。只读成功不等同写入恢复。
+- **恢复先取**：D45 来源 v14/500→v15/200、旧译文拒写等 22 个状态已写，但 390px 证据卡发生横向溢出，优先修与复验（如 `1933:189790/1933:189745`），桌面终态仍待截图；D07 T0 返回错接 T1，原 237:50780 未改；D25 BrightHome 移交误跳 Nordlicht，写入被挡未改；D50 PI-2026-0044 草稿实点仍误开另一张报价，不曾点击发送；D11 在用素材删除边界尚不能从原稿确认，不标已发现缺口。恢复不重做已验 P01–P06、D30、S02 等。
+- [#148](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/148)、[#151](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/151) 分别等待财务票样与九项真实原图；其他设计不等。未用生产资料或实际发送、授权、退款、发布、撤销及交易。
