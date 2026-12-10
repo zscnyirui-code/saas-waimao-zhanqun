@@ -38,6 +38,9 @@ importers:
       '@platform/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@platform/db-repositories':
+        specifier: workspace:*
+        version: link:../../packages/db-repositories
       '@platform/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
