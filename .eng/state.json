@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "a0286ca4376b4e6f0a72418ea651363030a624323d72adc2ba03f2bcc862e887",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,32 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A7-GUIDES-BY-CONTEXT": {
+      "accept": "已登录且有效的商户成员可从 GET /api/help/guides 按 context 精确匹配数据库已发布指南；按后台语言选择中英文，返回 Markdown 正文和截图引用；排除草稿、未来、已归档和更新日志。由数据库及实际 HTTP 入口验收。此项交付查询，不变更设计、文章编写或模块整体验收。",
+      "attempts": 1,
+      "claimed_by": "codex-context-guides",
+      "created_at": "2026-12-10T14:13:55.540Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [
+        "A7-01"
+      ],
+      "id": "A7-GUIDES-BY-CONTEXT",
+      "in_progress_since": "2026-12-10T14:14:07.221Z",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [],
+      "parent": "M-A7",
+      "priority": "P1",
+      "status": "in_progress",
+      "title": "商户按任务、向导步骤和阻断项读取已发布帮助指南",
+      "updated_at": "2026-12-10T14:14:07.221Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
