@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "0cfe284a455e64e0c6ee9846a59f68654c4849a4b8b2276230114f4c7ec6b6f4",
+  "head": "f6ec4868c0f6c1ef9f018e80e3249f2d7d81a2585853959e467fb66fedf0d56a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4194,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22500,7 +22500,9 @@
       "deps": [
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "B3-07"
       ],
@@ -34862,6 +34864,23 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 10218,
+      "exit_code": 0,
+      "git_head": "4cba4593ba3e7cebd71459ab1d2272e191f46204",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T14:48:33.436Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:48:23.150Z",
+      "suite": "db-repositories-pglite",
+      "summary": "独立故事验收 8 项使用全迁移 PGlite；325abd4 基线缺公开入口导致套件红灯，未执行断言；修订仅纠正刚新增测试中的事务泛型，未改断言。包括仓储整包测试和 TypeScript。",
+      "task": "B3-COMPANY-STORY-REVIEW-READ",
       "worktree": "."
     }
   }
