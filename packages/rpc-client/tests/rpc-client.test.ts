@@ -876,6 +876,38 @@ describe('PKG-27 @platform/rpc-client: 跨业务域端到端 RPC 真实闭环验
     expect(locked.restore('配备 __GLOSSARY_0__ 光学透镜')).toContain('LuminaOptic')
   })
 
+  it('B7-01 错误译法不能覆盖已保存术语；合法更新和无译文字典的禁译词仍可保存', async () => {
+    const harness = createTestHarness()
+    mountExtendedDomainProcedures(harness.mountDeps)
+    const { tenant } = await seedTenantWithOwnerAndViewer(harness, 'glossary-validation')
+    const client = createAdminRpcClient({ baseUrl: 'https://admin.platform.local', getBearerToken: () => OWNER_TOKEN, fetchImpl: harness.adminFetch })
+    const termKey = '图样'
+    const upsert = (values: Record<string, unknown>) => client.call('glossary.upsertTerm', { termKey, ...values })
+    const current = () => {
+      const lock = harness.runtime.catalogFacts.applyGlossaryLocks(tenant.id, 'en', termKey)
+      return lock.restore(lock.protectedText)
+    }
+    await upsert({ translations: { en: 'drawing' } })
+    for (const invalid of [
+      { translations: { en: ' ' } },
+      { translations: { en: 5 } },
+      { translations: { en: 'valid', xx: 'invalid' } },
+      { translations: [] },
+      { translations: 'drawing' },
+      { translations: {} },
+      {},
+      { translations: { en: 'drawing' }, lockedDoNotTranslate: 'false' },
+      { translations: { en: 'drawing' }, lockedDoNotTranslate: true },
+    ]) {
+      await expectRpcClientError(() => upsert(invalid), { code: 'invalid_input', httpStatus: [400, 422] })
+      expect(current()).toBe('drawing')
+    }
+    await upsert({ translations: { en: 'diagram', de: 'Skizze' } })
+    expect(current()).toBe('diagram')
+    await upsert({ lockedDoNotTranslate: true })
+    expect(current()).toBe(termKey)
+  })
+
   it('VIEWER 角色令牌调用 products.upsert、domains.claimSubdomain、editor.createPage 与 social.connectAccount 一律抛 403 forbidden', async () => {
     const harness = createTestHarness()
     mountExtendedDomainProcedures(harness.mountDeps)
