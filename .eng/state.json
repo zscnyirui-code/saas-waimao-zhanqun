@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "f403729d846b93263c9f4d3a0041c588ef231360aebb95bf7d6acf1ba2e98053",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22967,6 +22967,31 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D2-AUTO-ASSIGN-SQL": {
+      "accept": "PostgreSQL 多租户规则/轮询过滤活跃可回复成员，原子写负责人及 ASSIGN 事件；重复调用及他租户/测试/垃圾/已分配无副作用",
+      "attempts": 1,
+      "claimed_by": "codex-d2",
+      "created_at": "2026-12-10T11:28:06.390Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-04"
+      ],
+      "id": "D2-AUTO-ASSIGN-SQL",
+      "in_progress_since": "2026-12-10T11:30:29.187Z",
+      "kind": "feature",
+      "line": 11,
+      "module": "D2",
+      "notes": [],
+      "parent": "M-D2",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "已入库询盘的规则与轮询自动分配",
+      "updated_at": "2026-12-10T11:30:29.187Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
