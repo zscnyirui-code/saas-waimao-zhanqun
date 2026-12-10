@@ -73,3 +73,11 @@
 - [#148](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/148)、[#151](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/151) 分别等待财务票样与九项真实原图；其他设计不等。未用生产资料或实际发送、授权、退款、发布、撤销及交易。
 
 - [#161 原开通续办与标题可读性](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/161) 已归档。390px 从保存点回到原第 5 步；原成功标题沿用共享 Heading/H2 和文字色，不修改已有费用和任务。
+
+### 12:26 UTC 写入窗口｜已完成与下一轮
+
+- [#190 D45 同一 MOQ 源版本与 390px](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/190)：11 个手机状态、26 张既有卡片修掉横向溢出；Chrome 确认 v14/500→v15/200、旧稿早到晚到均不能覆盖、新商品与新询盘一致且不回填历史。原字体、数据边界和旧同步路径保持。
+- [#189 BrightHome 本单移交](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/189)：原 D25 不再跳 Nordlicht。Chrome 验证拒绝、取消、确认、接手人仅一条、重新进入同回执，原询盘范围和响应语义不重置。
+- [#192 D50 助手原单核对](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/192)：原 `60:5410` 保留交互 ID，打开 PI-2026-0044 而不是另一单。Chrome 验证取消、只读和条件缺失均回同份草稿，不发送。
+- **D11 不造重复稿**：`8:1318→415:187085→415:187123` 同一 DL-12-front.jpg 原变量绑定，显示两个引用，明确未查清不能发布/删除、可回同文件；另 9 条卡片复用机制。已读回原生动作及目检原框，未修改，不声称正式权限。原候选 56:4998 是修图，不是删除入口。
+- **待续**：12:31 UTC Professional Figma 工具额度再次明确用尽。D07 T0 返回仍未改（原路径与撤回副本均已核）；D48 原脱敏工单只有成功，失败保值／重试未落；D42 同意书 EN/390px 原版本角色未落。已写入三批证据不回退。下次 13:02 UTC，继续每 30 分钟；不是模型额度/付款，不进行绕限写入。整套仍未签收。
