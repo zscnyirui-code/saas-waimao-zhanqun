@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "f17271d8f06b04f2279ee82b87b9ec047a8663b891676f14deb3bb7782c92658",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -25534,6 +25534,29 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G4-LATEST-REPORT-READ": {
+      "accept": "所有者或已添加的活跃收件人可读取本租户按周最新的 READY/SENT 周报；不发送、生成或写入，不泄露跨租户及未生成报告。",
+      "attempts": 1,
+      "claimed_by": "codex-g4-latest",
+      "created_at": "2026-12-10T11:38:31.510Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "G4-04"
+      ],
+      "id": "G4-LATEST-REPORT-READ",
+      "in_progress_since": "2026-12-10T11:39:48.795Z",
+      "kind": "feature",
+      "line": 19,
+      "module": "G4",
+      "notes": [],
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "经营周报：已生成周报的商户后台只读接口",
+      "updated_at": "2026-12-10T11:39:48.795Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
