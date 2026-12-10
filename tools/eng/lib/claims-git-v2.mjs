@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
+import { bridgeConfig, bridgeConfigured, bridgeWrite } from './claims-git-v2-bridge.mjs'
 import { assertId, conflict, fail, sha256 } from './util.mjs'
 
 export const activeRef = 'refs/heads/eng-claim-v2-active'
@@ -55,7 +56,9 @@ export function config(ctx) {
   const br = git(ctx, ['symbolic-ref', '--quiet', '--short', 'HEAD'])
   const branch = br.stdout?.trim()
   if (br.status !== 0 || !branch) throw fail('claims_identity_required', 'Git 单任务领取需要当前工作分支')
-  return { remote, owner: sha256(`eng-claim-owner-v2:${key}:${branch}`), branch: sha256(`eng-claim-branch-v2:${branch}`) }
+  const url = bridgeConfigured() ? git(ctx, ['remote', 'get-url', remote]) : null
+  const bridge = bridgeConfig(url?.status === 0 ? url.stdout?.trim() : null)
+  return { remote, bridge, anchor: refs.get(activeRef), owner: sha256(`eng-claim-owner-v2:${key}:${branch}`), branch: sha256(`eng-claim-branch-v2:${branch}`) }
 }
 
 function read(ctx, cfg, ref, commit) {
@@ -79,6 +82,14 @@ function read(ctx, cfg, ref, commit) {
 }
 
 function write(ctx, cfg, ref, parent, expiry) {
+  if (cfg.bridge) {
+    const out = bridgeWrite(ctx, cfg, ref, parent, expiry)
+    if (!out) return null
+    const actual = remoteRefs(ctx, cfg.remote, [ref]).get(ref)
+    if (actual === out.commit) return out
+    if (actual !== parent) return null
+    throw down()
+  }
   const body = JSON.stringify({ schema: 1, owner: cfg.owner, branch: cfg.branch, expiry })
   const blob = object(ctx, ['hash-object', '-w', '--stdin'], body)
   const tree = object(ctx, ['mktree'], `100644 blob ${blob}\tlease.json\n`)
