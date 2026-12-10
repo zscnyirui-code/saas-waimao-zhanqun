@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "b77538e6cd6ea398832f11d8ae1995238c7a99bae30a6897db262abd05d6b093",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,25 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B4-BULK-ACTIVATION-COMPLETENESS": {
+      "accept": "B4-08/09：目录批量上架前检查所有新上架商品，任一不达标整批不变且不记成功；保留已有上架和其他批量操作语义；不触发真实站点发布。",
+      "attempts": 0,
+      "created_at": "2026-12-10T13:39:02.661Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-BULK-ACTIVATION-COMPLETENESS",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "批量上架与单件共享商品完整度规则",
+      "updated_at": "2026-12-10T13:39:02.661Z"
     },
     "C1-BLK2": {
       "attempts": 0,
