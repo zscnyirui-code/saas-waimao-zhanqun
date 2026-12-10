@@ -71,3 +71,5 @@
 - 首个共享 Figma Professional 工具额度拦截约 11:56 UTC，由多线确认；未追加原生写入、未升级、模型额度未判耗尽。GitHub 证据独立归档成功。下次恢复检查 12:26 UTC，此后每 30 分钟。只读成功不等同写入恢复。
 - **恢复先取**：D45 来源 v14/500→v15/200、旧译文拒写等 22 个状态已写，但 390px 证据卡发生横向溢出，优先修与复验（如 `1933:189790/1933:189745`），桌面终态仍待截图；D07 T0 返回错接 T1，原 237:50780 未改；D25 BrightHome 移交误跳 Nordlicht，写入被挡未改；D50 PI-2026-0044 草稿实点仍误开另一张报价，不曾点击发送；D11 在用素材删除边界尚不能从原稿确认，不标已发现缺口。恢复不重做已验 P01–P06、D30、S02 等。
 - [#148](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/148)、[#151](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/151) 分别等待财务票样与九项真实原图；其他设计不等。未用生产资料或实际发送、授权、退款、发布、撤销及交易。
+
+- [#161 原开通续办与标题可读性](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/161) 已归档。390px 从保存点回到原第 5 步；原成功标题沿用共享 Heading/H2 和文字色，不修改已有费用和任务。
