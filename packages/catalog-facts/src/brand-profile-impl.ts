@@ -31,6 +31,7 @@ import {
   type StudioContext,
 } from './studio-state.ts'
 
+const CONTACT_CHANNELS = ['email', 'phone', 'whatsapp', 'wechat', 'address'] as const
 const COMPANY_TYPES = ['MANUFACTURER', 'TRADING_COMPANY', 'COMBINED'] as const
 const INCOTERMS: readonly IncotermStandard[] = ['EXW', 'FOB', 'CIF', 'DAP', 'DDP']
 const VOICE_PRESETS: readonly BrandVoicePreset[] = ['PROFESSIONAL', 'FRIENDLY', 'TECHNICAL']
@@ -424,17 +425,20 @@ export function createBrandProfileHandlers(
   const setCompanyContacts: BrandAndCatalogStudio['setCompanyContacts'] = async (tenantId, actor, contacts) => {
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
     const validActor = requireNonBuyerActor(actor, 'setCompanyContacts')
-    const studioBucket = getOrCreateStudioTenant(ctx, normalizedTenant)
-
-    const cloned: CompanyContactsConfig = {
-      ...(contacts.email ? { email: { value: contacts.email.value, publicOnSite: Boolean(contacts.email.publicOnSite) } } : {}),
-      ...(contacts.phone ? { phone: { value: contacts.phone.value, publicOnSite: Boolean(contacts.phone.publicOnSite) } } : {}),
-      ...(contacts.whatsapp ? { whatsapp: { value: contacts.whatsapp.value, publicOnSite: Boolean(contacts.whatsapp.publicOnSite) } } : {}),
-      ...(contacts.wechat ? { wechat: { value: contacts.wechat.value, publicOnSite: Boolean(contacts.wechat.publicOnSite) } } : {}),
-      ...(contacts.address ? { address: { value: contacts.address.value, publicOnSite: Boolean(contacts.address.publicOnSite) } } : {}),
+    if (!contacts || typeof contacts !== 'object' || Array.isArray(contacts)) {
+      throw new AppError('invalid_input', 'contacts must be a contact profile')
     }
-
-    studioBucket.contacts = cloned
+    // Validate the entire replacement before making any of its contact values visible.
+    const cloned: { -readonly [Channel in keyof CompanyContactsConfig]: CompanyContactsConfig[Channel] } = {}
+    for (const channel of CONTACT_CHANNELS) {
+      const entry = contacts[channel]
+      if (entry === undefined) continue
+      if (!entry || typeof entry.publicOnSite !== 'boolean') {
+        throw new AppError('invalid_input', `contacts.${channel}.publicOnSite must be a boolean`)
+      }
+      cloned[channel] = { value: requireNonEmptyString(entry.value, `contacts.${channel}.value`), publicOnSite: entry.publicOnSite }
+    }
+    getOrCreateStudioTenant(ctx, normalizedTenant).contacts = cloned
 
     await ctx.deps.audit.record({
       tenantId: normalizedTenant,
@@ -451,8 +455,7 @@ export function createBrandProfileHandlers(
     if (!contacts) return {}
 
     const publicOut: Record<string, string> = {}
-    const channels = ['email', 'phone', 'whatsapp', 'wechat', 'address'] as const
-    for (const channel of channels) {
+    for (const channel of CONTACT_CHANNELS) {
       const entry = contacts[channel]
       if (entry && entry.publicOnSite === true && entry.value.trim().length > 0) {
         publicOut[channel] = entry.value.trim()
