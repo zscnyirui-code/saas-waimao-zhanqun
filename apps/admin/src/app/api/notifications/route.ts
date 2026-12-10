@@ -1,0 +1,43 @@
+// A6-01：站内收件箱只返回当前成员的通知摘要；读取列表不改变已读状态。
+import { ERROR_CODES } from '@platform/core'
+import { getDb } from '@/server/db'
+import { currentSession } from '@/server/session'
+
+export const dynamic = 'force-dynamic'
+
+const headers = { 'Cache-Control': 'private, no-store' }
+type InboxRow = { id: string; event_type: string | null; created_at: Date; read_at: Date | null }
+
+function failure(code: 'unauthenticated' | 'forbidden' | 'external_unavailable'): Response {
+  return Response.json({ code }, { status: ERROR_CODES[code], headers })
+}
+
+export async function GET(): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+
+    const db = await getDb()
+    const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<InboxRow>(
+        `SELECT id, event_type, created_at, read_at
+           FROM notification
+          WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND channel = 'IN_APP'
+          ORDER BY created_at DESC, id DESC
+          LIMIT 50`,
+        [session.tenantId, session.userId],
+      ),
+    )
+    const items = rows.map((row) => ({
+      id: row.id,
+      eventType: row.event_type,
+      createdAt: row.created_at.toISOString(),
+      readAt: row.read_at?.toISOString() ?? null,
+    }))
+    return Response.json({ items }, { headers })
+  } catch (error) {
+    // asTenant 在进入查询回调前核对 ACTIVE 成员；它目前抛普通 Error，而非带错误码的异常。
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
+  }
+}
