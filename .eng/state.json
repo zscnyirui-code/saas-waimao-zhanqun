@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "530c1cd8d760bd9fd72376671d9f4a17d86589e21244b8e91575e24f7a996606",
+  "head": "a7d47d4629fedbcab1b83f7f5cb53f3ee6c001261dd0b992e79952a518a4d8a3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4195,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22500,7 +22500,9 @@
       "deps": [
         "FRZ-04"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273"
+      ],
       "fps": [
         "B7-02"
       ],
@@ -22509,12 +22511,18 @@
       "kind": "feature",
       "line": 6,
       "module": "B7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex",
+          "text": "独立测试锁定后红灯指向缺少公开子路径；实现后专项首次 3/3 通过、类型检查及 Biome 通过。受影响全包 TR-000273 记录为 fail（25 项通过，两个既有测试文件的工作进程收到 SIGKILL），不能当作全绿；不合并、不声称翻译工作流已接线。",
+          "ts": "2026-12-10T11:43:08.317Z"
+        }
+      ],
       "parent": "M-B7",
       "priority": "P2",
       "status": "in_progress",
       "title": "按原文候选与语言对读取已持久化的禁译词",
-      "updated_at": "2026-12-10T11:39:48.725Z"
+      "updated_at": "2026-12-10T11:43:08.317Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -34862,6 +34870,22 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "env PLATFORM_DB_ONLY_RANGE=0001-0006 pnpm --filter @platform/db-repositories exec vitest run --maxWorkers=1",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 62301,
+      "exit_code": 1,
+      "git_head": "fcf95b6e252392dda80ef3e5ef6107d563e79756",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T11:42:30.272Z",
+      "result": "fail",
+      "started_at": "2026-12-10T11:41:27.584Z",
+      "suite": "b7-protected-glossary",
+      "task": "B7-DNT-LOOKUP",
       "worktree": "."
     }
   }

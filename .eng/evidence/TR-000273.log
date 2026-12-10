@@ -1,0 +1,48 @@
+[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
+
+ RUN  v5.1.0 packages/db-repositories
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 2 unhandled errors during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Worker forks emitted error.
+ ❯ EventEmitter.onTaskError ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5926:21
+ ❯ EventEmitter.emit node:events:514:28
+ ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5401:22
+ ❯ ChildProcess.emit node:events:514:28
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file packages/db-repositories/tests/pkg34-extended-20-tables.test.ts
+ ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5399:33
+ ❯ ChildProcess.emit node:events:514:28
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+
+⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
+Error: [vitest-pool]: Worker forks emitted error.
+ ❯ EventEmitter.onTaskError ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5926:21
+ ❯ EventEmitter.emit node:events:514:28
+ ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5401:22
+ ❯ ChildProcess.emit node:events:514:28
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file packages/db-repositories/tests/db-repositories.test.ts
+ ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5399:33
+ ❯ ChildProcess.emit node:events:514:28
+ ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+
+ Test Files  1 passed (3)
+      Tests  25 passed (51)
+     Errors  2 errors
+   Start at  05:41:30
+   Duration  58.93s (tests 80%, import 12%, transform 8%)
+
+undefined
+packages/db-repositories:
+[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run '--maxWorkers=1'
