@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "3f7fc50b182fcd96a92aac8eb9e40940fb0a734acc04df81ea5e0db51c96b698",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -23694,6 +23694,25 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "FIX-B5-ASSET-ORIGIN-CONTRACT": {
+      "accept": "仓储输入与返回类型接受迁移 0320 已有的 LICENSED_STOCK 元数据；本地合成数据能按原类型保存且不自动成为事实图或可发布素材；不触碰授权、迁移、上传或原有测试。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:38:09.265Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-B5-ASSET-ORIGIN-CONTRACT",
+      "kind": "fix",
+      "module": "B5",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "B5-01：素材仓储接上数据库已有的图库来源类型",
+      "updated_at": "2026-12-10T11:38:09.265Z"
     },
     "FIX-C3-PUCK": {
       "attempts": 1,
