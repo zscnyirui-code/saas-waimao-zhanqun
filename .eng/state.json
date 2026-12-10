@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "2a7d97b92cd8723a63dcc0fc1e83bbb75dd4cbec9043c83e69127247aa029a7c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,27 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
+    "A6-INBOX-READ": {
+      "accept": "使用现有会话、活跃成员和 PostgreSQL 通知表，GET /api/notifications 只返回当前成员最近 50 条站内通知的事件类型与已读时间，不暴露原始正文、不发送、不改表；隔离数据库验收。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:25:17.219Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-INBOX-READ",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "A6-01：商户站内通知的持久化只读入口",
+      "updated_at": "2026-12-10T11:25:17.219Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
