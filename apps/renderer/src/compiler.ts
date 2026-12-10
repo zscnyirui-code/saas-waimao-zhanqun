@@ -373,11 +373,16 @@ function renderCaseStudies(props: Record<string, unknown>, idAttr: string, ctx: 
   return `<section${idAttr} class="block-case-studies case-studies-${escapeHtml(variant)}"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="case-list">${items}</div></div></section>`
 }
 
+// 商户区块 ID 与锚点均不允许冒号；用它分隔字段名，防止 label 指向其他区块。
+function formControlId(blockId: string, field: 'email' | 'q'): string {
+  return escapeHtml(`${blockId}:${field}`)
+}
+
 function renderSubscribe(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
   const variant = resolveVariant('Subscribe', props, ctx)
   const blockId = asString(props.id, 'subscribe')
   const intro = asString(props.intro)
-  const emailId = escapeHtml(`${blockId}-email`)
+  const emailId = formControlId(blockId, 'email')
   return `<section${idAttr} class="block-subscribe subscribe-${escapeHtml(variant)}"><div class="container"><h2>${escapeHtml(asString(props.title))}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/subscribe" data-subscribe-form="true" data-success-message="${escapeHtml(asString(props.successMessage))}"><div class="form-field"><label for="${emailId}">Email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-consent"><label><input type="checkbox" name="marketing_consent" required> <span>${escapeHtml(asString(props.consentText))}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(asString(props.buttonLabel))}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
 }
 
@@ -387,7 +392,7 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
   const actions = asArray(props.actions)
     .map((a) => renderButton(a, ctx, 'btn btn-primary'))
     .join('')
-  const qId = escapeHtml(`${asString(props.id, 'utility')}-q`)
+  const qId = formControlId(asString(props.id, 'utility'), 'q')
   const search =
     kind === 'search-results'
       ? `<form role="search" method="get" action="/search" class="utility-search"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form>`
