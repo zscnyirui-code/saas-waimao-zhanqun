@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 272
+    "TR": 276
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "c405301559f2539b574c6707d44c4df4d949e7930672ed1005a3e9251d6f4d28",
+  "head": "95ed0c6ccc7d8d1db0813ed3326e711295d376c33edcfbddce69c4dce4f9bd37",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4197,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22500,7 +22500,12 @@
       "deps": [
         "PKG-34"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000273",
+        "TR-000274",
+        "TR-000275",
+        "TR-000276"
+      ],
       "fps": [
         "B3-02"
       ],
@@ -34862,6 +34867,74 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 864,
+      "exit_code": 1,
+      "git_head": "7cff114edb021343eaaa6fb9d78469a999a7989f",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-10T15:03:39.473Z",
+      "result": "fail",
+      "started_at": "2026-12-10T15:03:38.539Z",
+      "suite": "warranty-after-sales-baseline",
+      "summary": "基线无公开仓储模块，套件红灯，未执行断言。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 9110,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-10T15:04:24.595Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:15.427Z",
+      "suite": "warranty-after-sales-pglite",
+      "summary": "全迁移 PGlite；独立原子并发验收、仓储全包和类型检查。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000275": {
+      "cmd": "TEST_DB=bridge ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 5585,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000275",
+      "log": "evidence/TR-000275.log",
+      "recorded_at": "2026-12-10T15:04:30.430Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:24.793Z",
+      "suite": "warranty-after-sales-pg-bridge",
+      "summary": "真实 PostgreSQL 驱动通过进程内协议桥运行全迁移专项。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000276": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-trade-terms-read.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 1864,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000276",
+      "log": "evidence/TR-000276.log",
+      "recorded_at": "2026-12-10T15:04:32.581Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:30.661Z",
+      "suite": "existing-merchant-get",
+      "summary": "未修改的真实商户 API GET 入口测试，含质保与售后两项读权限和投影。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
       "worktree": "."
     }
   }
