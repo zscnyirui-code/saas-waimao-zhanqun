@@ -246,11 +246,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     readonly walletChargedMicros: number
   }> {
     const pref = prefsByMember.get(`${params.tenantId}\0${params.recipientUserId}`)
-    const baseChain: NotificationChannelKind[] = pref && pref.preferredChannels.length > 0 ? [...pref.preferredChannels] : ['EMAIL', 'IN_APP']
-
-    // 确保末尾具备 EMAIL 与 IN_APP 兜底回退能力
-    const chain: NotificationChannelKind[] = [...baseChain]
-    if (!chain.includes('EMAIL')) chain.push('EMAIL')
+    // A6-04：未设置时可走邮件；显式关闭全部站外渠道时，回退也不能重新打开邮件。
+    const chain: NotificationChannelKind[] = [...(pref?.preferredChannels ?? [])]
+    const allowOutbound = !pref || chain.some((channel) => channel !== 'IN_APP')
+    if (allowOutbound && !chain.includes('EMAIL')) chain.push('EMAIL')
     if (!chain.includes('IN_APP')) chain.push('IN_APP')
 
     for (let idx = 0; idx < chain.length; idx++) {
