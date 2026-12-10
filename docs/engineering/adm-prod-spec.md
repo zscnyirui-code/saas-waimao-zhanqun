@@ -18,11 +18,12 @@
    - `items[i]`：`{ id, nameZh, modelNo, sku, status, category: { id, nameZh, path (祖先到自己的中文名，用 ' / ' 连接) } | null, variantCount, price: { currency, minMinor, maxMinor } | null, completeness (0～100 整数), updatedAt }`。`price` 取 `TIER`、`RANGE` 两类里第一个币种（按币种字母序）的最低与最高（RANGE 用 `price_max_minor` 作上限）；没有为 `null`。
    - `counts`：各状态数量与 `all`（受 `q`、`categoryId` 约束）。
 2. `getProduct(db, session, id)` → 详情或 `null`（非 uuid 抛 `invalid_input`）。
-   - `{ id, nameZh, modelNo, sku, slug, status, priceDisplay, category, createdAt, updatedAt, variants, prices, copies, facts, completeness, revisions, assetCounts, usage, caps }`。
+   - `{ id, nameZh, modelNo, sku, slug, status, priceDisplay, category, createdAt, updatedAt, variants, prices, copies, canReadFactLedger, facts, completeness, revisions, assetCounts, usage, caps }`。
    - `variants`：`{ id, modelNo, sku, optionValues (对象，值为字符串), sortOrder }[]`，按 `sort_order`、`model_no`。
    - `prices`：`{ id, variantId, kind, currency, minQty, priceMinor, priceMaxMinor, public }[]`；`public` 为挂了事实、事实 `CONFIRMED` 且（没有有效期或有效期晚于今天，到期当天起失效，R-001）。排序：kind（TIER、RANGE、COST、FLOOR）、币种、`min_qty`。
    - `copies`：`{ locale, title, description, sellingPoints, applications, authorType, updatedAt }[]`，按语言。
-   - `facts`：主体是本产品（`subject_type='PRODUCT'`）且状态为 `DRAFT`、`CONFIRMED`、`EXPIRED` 的事实 `{ id, attributeKey, value, unit, status, validUntil (YYYY-MM-DD|null) }[]`，按 `attribute_key`。
+   - `canReadFactLedger`：是否有本租户的 `fact.manage` 读或写权限。产品读取不授予台账读取。无此权限时，不加载下述台账行，`facts` 返回空数组，参数页不显示台账管理入口。已确认且未到期表示事实有效，不等同于该产品允许展示此事实；当前没有独立的参数展示授权绑定。产品资料、价目及完整度仍遵循各自规则。
+   - 有台账读取权限的 `facts`：主体是本产品（`subject_type='PRODUCT'`）且状态为 `DRAFT`、`CONFIRMED`、`EXPIRED` 的事实 `{ id, attributeKey, value, unit, status, validUntil (YYYY-MM-DD|null) }[]`，按 `attribute_key`。
    - `completeness`：`{ score, items: { key, ok }[] }`。项目：`basic`（中文名与型号都有）、`category`（有分类）、`main_image`（有 `MAIN` 角色的产品图）、`copy_en`（有英文文案）、`price_or_inquiry`（有 TIER 或 RANGE，或价格展示设为 `INQUIRY`），再加行业包里该分类每个必填属性 `attr:<key>`（有一条 `CONFIRMED` 且未过期的事实，有效期晚于今天）。分类没有对应行业包品类时只取通用层与品类族层（GLOBAL、FAMILY）的必填属性；租户的行业包在注册表里找不到时不加属性项。`score = round(通过数 / 总数 × 100)`。
    - `revisions`：最近 20 个 `{ revision, authorType, authorId, changeNote, createdAt, snapshot? }`，倒序；`snapshot` 只给写权限的人。
    - `assetCounts`：各角色的数量（`MAIN`、`GALLERY`……），没有的不列。

@@ -154,15 +154,17 @@ export default async function ProductDetailPage({ params, searchParams }: { para
             <Section
               title={t('tabs.specs')}
               action={
-                <Link href="/facts" className="ui-interactive inline-flex items-center gap-1 text-xs text-brand hover:text-brand-strong">
-                  {t('manageFacts')}
-                  <ExternalLink aria-hidden="true" size={12} />
-                </Link>
+                p.canReadFactLedger ? (
+                  <Link href="/facts" className="ui-interactive inline-flex items-center gap-1 text-xs text-brand hover:text-brand-strong">
+                    {t('manageFacts')}
+                    <ExternalLink aria-hidden="true" size={12} />
+                  </Link>
+                ) : null
               }
             >
-              <p className="mb-3 text-xs text-ink-muted">{t('specsHint')}</p>
+              {p.canReadFactLedger ? <p className="mb-3 text-xs text-ink-muted">{t('specsHint')}</p> : null}
               {p.facts.length === 0 ? (
-                <p className="text-sm text-ink-muted">{t('noFacts')}</p>
+                <p className="text-sm text-ink-muted">{p.canReadFactLedger ? t('noFacts') : '—'}</p>
               ) : (
                 <dl className="divide-y divide-line text-sm">
                   {p.facts.map((x) => (

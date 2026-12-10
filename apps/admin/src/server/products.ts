@@ -2,7 +2,7 @@
 // 所有读写经 asMember（db.asTenant，非成员转 forbidden）；租户号、用户号只取会话；SQL 一律参数化。
 // 规格参数都是事实（B4-02），这里只读；成本价、底价是内部数据，只给有写权限的人看（B4-05“永不公开”）。
 import { randomBytes } from 'node:crypto'
-import { AppError } from '@platform/core'
+import { AppError, can, type Member } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { type AttributeDef, createDefaultIndustryRegistry, resolveAttributesForCategory } from '@platform/industry-packs'
 import { type AdminSessionLike, asMember, assertUuid, type CurrentMember, canWrite, loadMember, requireAccess } from './member'
@@ -414,6 +414,17 @@ export async function listProducts(
 
 // ---------------------------------------------------------------- 2. 详情
 
+/** 产品读取不授予事实台账读取；当前没有单独授权给产品详情展示的事实绑定。 */
+export function productFactLedgerProjection(member: Member) {
+  const canReadFactLedger = can(member, 'fact.manage', 'read')
+  return {
+    canReadFactLedger,
+    async factsForProduct<T>(readFacts: () => Promise<T[]>): Promise<T[]> {
+      return canReadFactLedger ? readFacts() : []
+    },
+  }
+}
+
 export interface ProductDetail {
   id: string
   nameZh: string
@@ -437,6 +448,7 @@ export interface ProductDetail {
     public: boolean
   }[]
   copies: { locale: string; title: string; description: string | null; sellingPoints: string[]; applications: string[]; authorType: string; updatedAt: Date }[]
+  canReadFactLedger: boolean
   facts: { id: string; attributeKey: string; value: unknown; unit: string | null; status: string; validUntil: string | null }[]
   completeness: Completeness
   revisions: { revision: number; authorType: string; authorId: string | null; changeNote: string | null; createdAt: Date; snapshot?: unknown }[]
@@ -476,12 +488,16 @@ export async function getProduct(db: Db, session: AdminSessionLike, id: string):
       `SELECT locale, title, description, selling_points, applications, author_type, updated_at FROM product_copy WHERE tenant_id = $1::uuid AND product_id = $2::uuid ORDER BY locale`,
       [t, productId],
     )
-    const facts = await tx.query<Record<string, unknown>>(
-      `SELECT id, attribute_key, value, unit, status, valid_until FROM fact
-        WHERE tenant_id = $1::uuid AND subject_type = 'PRODUCT' AND subject_id = $2::uuid AND status IN ('DRAFT','CONFIRMED','EXPIRED')
-        ORDER BY attribute_key, created_at, id`,
-      [t, productId],
-    )
+    const { canReadFactLedger, factsForProduct } = productFactLedgerProjection(scope.member)
+    const facts = await factsForProduct(async () => {
+      const result = await tx.query<Record<string, unknown>>(
+        `SELECT id, attribute_key, value, unit, status, valid_until FROM fact
+          WHERE tenant_id = $1::uuid AND subject_type = 'PRODUCT' AND subject_id = $2::uuid AND status IN ('DRAFT','CONFIRMED','EXPIRED')
+          ORDER BY attribute_key, created_at, id`,
+        [t, productId],
+      )
+      return result.rows
+    })
     const revisions = await tx.query<Record<string, unknown>>(
       `SELECT revision, author_type, author_id, change_note, created_at, snapshot FROM product_revision WHERE tenant_id = $1::uuid AND product_id = $2::uuid ORDER BY revision DESC LIMIT 20`,
       [t, productId],
@@ -534,7 +550,8 @@ export async function getProduct(db: Db, session: AdminSessionLike, id: string):
         authorType: c.author_type as string,
         updatedAt: toDate(c.updated_at as Date),
       })),
-      facts: facts.rows.map((f) => ({
+      canReadFactLedger,
+      facts: facts.map((f) => ({
         id: f.id as string,
         attributeKey: f.attribute_key as string,
         value: f.value,
