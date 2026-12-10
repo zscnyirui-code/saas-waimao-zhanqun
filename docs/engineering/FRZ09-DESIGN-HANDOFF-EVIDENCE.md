@@ -98,3 +98,12 @@
 - [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) F04 原移动同号询盘和工作台的四个双端返回保留已排队状态，390 Chrome 实点两条返回；临时故障到通知服务接收的 390 支线从直达原型通过，但附加到原 390 母页的按钮不可见，是首要待修，不把 F04 整线写成通关。
 - [#215](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/215) D48 英语桌面和 390 支持工单，Chrome 自原 390 简中表切英语、模拟断网、原草稿重试、同号 DEMO-104，再切中文同回执。英文跟踪仍是明确中文入口，待独立补，不是假链接。
 - 约 13:44 UTC Figma Professional Full 限额再现，下次 14:14 UTC，仍每 30 分钟。继续 D32 旧 OP2、F04 双端原临时故障入口、D48 英语同号跟踪、C3-08/C3-14 AI 撤回保留后续手改。F3 错误有原仅 Facebook 重试和权限失效，先验回执，不重复。全套交付门禁未签收，#148/#151 人工票样/图片未被本批更改。
+
+### 14:14 UTC 写入窗口｜原入口回归与新验收
+
+- [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) 两枚「临时失败示例」之前在画板外的页级；现同节点和样式归入原桌面/390 询盘。Chrome 从**两端原询盘**实点故障、重试中无重复按钮、同 INQ-2026-0246 的服务接收；之前的队列状态回归继续有效。未发送真实通知。
+- [#215](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/215) 原英语回执已接英语桌面/390 的同 DEMO-104 跟踪。移动 Chrome 从回执跟踪、模拟标示已补资料、回同号，再切简中仍同一状态；帮助/诊断英语另验。没有实际工单或附件上传。
+- [#218](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/218) 原 E2 应用回执之后新增同页头的手工改名。Chrome 实点「只撤 AI」保留 Product catalog 并恢复 Solutions；另一条「撤最近手改」还原 Products、保留 AI 的一个新增区块。两类重做不叠加，不改实际站点。
+- [#219](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/219) 原 D46「新建跟进任务提醒」接通 11 个桌面状态。Chrome 从原按钮确认指派、经办人任务、不显示未分配询盘内容、返回同任务并完成，待办 0／完成 1。无真实分派、授权、通知。自指派/非经办人已回读，未实点。
+- [#213](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/213) 旧 T03 单列原预览也能确认到带所选模板的回执；Chrome 另发现底层确认和 Generate 露出、完成会回旧确认；第二次修复被限额阻止。原九个主模板不受影响，不将旧演练整条签收。
+- 约 14:18 UTC Figma Professional Full 又限额，14:48 UTC 起每 30 分钟恢复检查。下一轮先修 OP2 旧确认遮盖/退出、F3 已暂停 Facebook 重试返回、F09 英文 DL‑12 手机询盘同型号返回/焦点、D48 英语 DNS 自检，具体断点留存。PR #11 整套验收未过，人工票样/原图不重复提出。
