@@ -98,12 +98,12 @@ function buildPrivacySafeNotificationSummary(eventCode: NotificationEventCode, r
     : `[${eventCode}] Notification alert — sign in to merchant console for full details.`
 }
 
-/** Treat transport rejection like a negative acknowledgement, not like an application-policy denial. */
+/** 只在投递边界把传输故障视为渠道失败；策略、限流和计费拒绝不能靠换渠道绕过。 */
 async function transportAccepted(deliver: () => Promise<boolean>): Promise<boolean> {
   try {
     return await deliver()
   } catch (error) {
-    if (error instanceof AppError && error.code !== 'external_unavailable' && error.code !== 'rate_limited') {
+    if (error instanceof AppError && error.code !== 'external_unavailable') {
       throw error
     }
     return false
