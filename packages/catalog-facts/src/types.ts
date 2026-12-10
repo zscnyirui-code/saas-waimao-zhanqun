@@ -92,6 +92,13 @@ export interface GlossaryEntry {
   readonly sourceFactId: string | null
 }
 
+export interface GlossaryCheckResult {
+  readonly text: string
+  readonly status: 'ok' | 'needs_review'
+  readonly rewritten: boolean
+  readonly missingTerms: readonly string[]
+}
+
 export interface CatalogFactsService {
   readerForTenant(tenantId: string): FactReader
   usageRecorderForTenant(tenantId: string): FactUsageRecorder
@@ -165,6 +172,11 @@ export interface CatalogFactsService {
   ): {
     readonly protectedText: string
     readonly restore: (translatedText: string) => string
+    /** B7-03：恢复占位符并检查原文命中的标准译法；漏用时通过调用方提供的适配器重写一次。 */
+    readonly restoreWithOneRewrite: (
+      draft: string,
+      rewrite: (draft: string, missingTerms: readonly string[]) => Promise<string>,
+    ) => Promise<GlossaryCheckResult>
   }
   lookupTranslationMemory(tenantId: string, sourceLocale: string, targetLocale: string, sourceText: string): string | null
   saveTranslationMemory(tenantId: string, sourceLocale: string, targetLocale: string, sourceText: string, translatedText: string): void
