@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "0cfe284a455e64e0c6ee9846a59f68654c4849a4b8b2276230114f4c7ec6b6f4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22491,6 +22491,30 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-COMPANY-STORY-REVIEW-READ": {
+      "accept": "在 @platform/db-repositories 独立读取会话租户已保存的多语言故事及确认时间。不生成、不保存和不确认故事；无故事返回空结果，不曝光确认人或其他档案字段。沿用现有 fact.manage 读权限及租户只读事务，验证已确认、未确认、未知租户、无权限和租户隔离。只交付数据库仓储，不改迁移、apps/admin、Figma 或旧锁定测试。",
+      "attempts": 1,
+      "claimed_by": "dot-native-b3-story-read",
+      "created_at": "2026-12-10T14:44:22.619Z",
+      "deps": [
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-07"
+      ],
+      "id": "B3-COMPANY-STORY-REVIEW-READ",
+      "in_progress_since": "2026-12-10T14:45:42.489Z",
+      "kind": "feature",
+      "line": 6,
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "B3-07：商户公司故事及确认状态只读 SQL 仓储",
+      "updated_at": "2026-12-10T14:45:42.489Z"
     },
     "C1-BLK2": {
       "attempts": 0,
