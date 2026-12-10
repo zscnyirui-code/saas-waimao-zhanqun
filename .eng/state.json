@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "2e1bbdfefc8dfef1467589393522434937731b7a04af5993c2e42e7c5b1edff0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4192,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -22967,6 +22967,25 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D2-FIRST-RESPONSE-PREVIEW": {
+      "accept": "现有 worker 按数据库时钟和商户配置（未配置 120 分钟）只读计数超时 NEW、未响应且非测试的询盘；到达门槛计入，不存在租户拒绝；不返回买家数据，不发通知、不清理、不接定时。",
+      "attempts": 0,
+      "created_at": "2026-12-10T11:51:45.233Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-10"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-FIRST-RESPONSE-PREVIEW",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D2-05：首次响应超时的单租户 PostgreSQL 只读预检",
+      "updated_at": "2026-12-10T11:51:45.233Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
