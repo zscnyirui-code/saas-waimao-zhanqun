@@ -4,7 +4,7 @@
 
 - [PR #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 是整套交接与 F01–F12 验收门禁；[索引 #134](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/134) 是已提交的各轮原型证据和待决定事项。
 - 「有局部证据」只说明链接里的特定路径有验证，不代表该条完整。「待逐条核对」不是说原稿缺失，仍须查现有画板、标准、动态状态和代码边界。「待人工」只暂停对应依赖，继续其他工作。
-- 当前明确逐项挂链 53 条（局部证据 51 条，待人工 2 条）；其余 543 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
+- 当前明确逐项挂链 55 条（局部证据 53 条，待人工 2 条）；其余 541 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
 - 最终冻结须有准确 Figma 版本、角色与语言入口、原字号与组件、状态与动作、桌面及手机版代表现场截图；真实服务验收分列。F12 补充：[交接入口键盘](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/145)、[常规／静态动效](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/146)。
 
 ## A1 · 注册与登录（F01）
@@ -148,7 +148,7 @@
 | 需求 | 范围 | 功能 | 设计证据 |
 | --- | --- | --- | --- |
 | A7-01 | R1 | 帮助中心 | 待逐条核对 |
-| A7-02 | R1 | 工单 | [简中 #200](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/200) 与 [#215](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/215) 英文桌面/390 同号断网重试；英文跟踪待补 |
+| A7-02 | R1 | 工单 | [简中 #200](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/200) 与 [#215](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/215) 英文桌面/390 断网重试及同号进度；自助诊断另验 |
 | A7-03 | R1 | 自助诊断 | 待逐条核对 |
 | A7-04 | R2 | AI 助手 | 待逐条核对 |
 | A7-05 | R1 | 状态页 | 待逐条核对 |
@@ -331,13 +331,13 @@
 | C3-05 | R1 | 权限 | 待逐条核对 |
 | C3-06 | R1 | 自动保存 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 390 保值与 [#211](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/211) 桌面两秒原型、断网重连保两份；非真实持久化 |
 | C3-07 | R1 | 编辑锁 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 390px 编辑锁只读／恢复；非正式并发 |
-| C3-08 | R1 | 撤销与历史 | 待逐条核对 |
+| C3-08 | R1 | 撤销与历史 | [#218](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/218) 局部证据：仅撤 AI 保留后续手改 vs 普通撤销，两种各自重做 |
 | C3-09 | R1 | 预览 | [局部证据 #156](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/156) 七天/撤销/匿名失效；真实签名和 noindex 另验 |
 | C3-10 | R1 | 页面管理 | 待逐条核对 |
 | C3-11 | R1 | 全局样式 | 待逐条核对 |
 | C3-12 | R1 | 表单设置 | 待逐条核对 |
 | C3-13 | R1 | 实时提示 | 待逐条核对 |
-| C3-14 | R1 | 行内 AI | 待逐条核对 |
+| C3-14 | R1 | 行内 AI | [#218](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/218) 既有 E2 确认应用与按 AI 批撤回的局部证据；未确认全量行内行为 |
 | C3-15 | R2 | 多语言编辑 | 待逐条核对 |
 
 ## C4 · AI 对话改站（F02/F03）
@@ -485,8 +485,8 @@
 | 需求 | 范围 | 功能 | 设计证据 |
 | --- | --- | --- | --- |
 | D2-01 | R1 | 列表与筛选 | 待逐条核对 |
-| D2-02 | R1 | 详情 | [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) 同号询盘、三 SKU 备注与附件保留；临时故障的原入口待验 |
-| D2-03 | R1 | 状态 | [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) 局部证据：已排队返回、临时邮件服务接收与待回复分离 |
+| D2-02 | R1 | 详情 | [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) 同号及 SKU / 备注 / 附件保留，两端原入口与临时失败实点 |
+| D2-03 | R1 | 状态 | [#214](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/214) 局部证据：已排队返回、临时邮件服务接收与待回复分离，两端原入口实点 |
 | D2-04 | R1 | 分配 | [局部证据 #158](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158) 原询盘移交遇并发不覆盖 |
 | D2-05 | R1 | 响应计时 | [局部证据 #158](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158) 同一首响截止 12:24 不重置 |
 | D2-06 | R1 | 内部协作 | 待逐条核对 |
