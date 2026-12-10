@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "8cdafa7082f08921baa56416d6378165f9db376f520398b38771f90a02cf7ee3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
     "ADM-UI": {
       "attempts": 1,
@@ -24023,6 +24023,29 @@
       "status": "completed",
       "title": "修 FRZ-09 交叉评审 H1：生产构建漏设 APP_PROFILE 时商户后台按本机档位放开登录（改为启动即拒绝，失败关闭）",
       "updated_at": "2026-12-03T10:52:05.913Z"
+    },
+    "FIX-G4-03-EVIDENCE": {
+      "accept": "使用公开周报入口验证无数据、部分证据、完整证据、中英文和租户隔离；不改变冻结类型。",
+      "attempts": 1,
+      "claimed_by": "codex-g4",
+      "created_at": "2026-12-10T11:27:55.097Z",
+      "deps": [
+        "PKG-33"
+      ],
+      "evidence": [],
+      "fps": [
+        "G4-03"
+      ],
+      "id": "FIX-G4-03-EVIDENCE",
+      "in_progress_since": "2026-12-10T11:30:29.249Z",
+      "kind": "feature",
+      "line": 19,
+      "module": "G4",
+      "notes": [],
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "经营周报：已有数据不足时不给出无依据的建议",
+      "updated_at": "2026-12-10T11:30:29.249Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 1,
