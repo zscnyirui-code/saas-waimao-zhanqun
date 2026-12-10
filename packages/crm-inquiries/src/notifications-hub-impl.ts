@@ -115,6 +115,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   const inAppInboxByMember = new Map<string, InAppInboxEntry[]>()
   const consumedQuickActionNonces = new Set<string>()
 
+  function inMemberQuietHours(pref: MemberNotificationPreference, at: Date): boolean {
+    return isWithinDndWindow(getLocalHourInTimeZone(at, pref.timeZone), pref.dndStartHourLocal, pref.dndEndHourLocal)
+  }
+
   function listRegisteredEventCatalog(): readonly CatalogItem[] {
     return catalog.map((item) => ({ ...item }))
   }
@@ -311,9 +315,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     let bypassedDndForSecurity = false
 
     if (pref) {
-      const localHour = getLocalHourInTimeZone(nowDate, pref.timeZone)
-      const inDnd = isWithinDndWindow(localHour, pref.dndStartHourLocal, pref.dndEndHourLocal)
-      if (inDnd) {
+      if (inMemberQuietHours(pref, nowDate)) {
         if (eventMeta.isSecurityCritical) {
           bypassedDndForSecurity = true
         } else {
@@ -384,6 +386,9 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
 
     for (const [key, items] of [...coalescedQueues.entries()]) {
       if (!key.startsWith(prefix) || items.length === 0) continue
+      // 安全事件从不入合并队列。两批之间时区、偏好或当前时间都可能变化，发送前重查；静默时保留队列。
+      const pref = prefsByMember.get(`${tid}\0${uid}`)
+      if (pref && inMemberQuietHours(pref, getNow())) break
       coalescedQueues.delete(key)
 
       const first = items[0]
