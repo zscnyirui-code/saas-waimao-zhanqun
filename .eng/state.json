@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "fdba0db5cdfd514dc5b1ef70db393a5a41b63b31cb950272c5e3a20bb8952872",
+  "head": "6e3ca16a097750e0f6b86362c09770de1473cfde3ff6637e8fd7dba31958d146",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,8 +22459,32 @@
     }
   },
   "schema": 1,
-  "seq": 4191,
+  "seq": 4193,
   "tasks": {
+    "A6-MAIL-SUBJECT-LOCALE": {
+      "accept": "公开分发和摘要冲刷在无自定义发送器时使用已渲染本地化标题；保留脱敏、正文、收件人及投递语义；只用本地沙箱验证",
+      "attempts": 1,
+      "claimed_by": "dot-native-a6-mail-subject",
+      "created_at": "2026-12-10T14:21:50.500Z",
+      "deps": [
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-07"
+      ],
+      "id": "A6-MAIL-SUBJECT-LOCALE",
+      "in_progress_since": "2026-12-10T14:22:55.022Z",
+      "kind": "fix",
+      "line": 11,
+      "module": "A6",
+      "notes": [],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "in_progress",
+      "title": "本地邮件适配器沿用收件人语言的事件与摘要标题",
+      "updated_at": "2026-12-10T14:22:55.022Z"
+    },
     "ADM-UI": {
       "attempts": 1,
       "checkpoint": "CP-000374",
