@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T04:20:50.956Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/pr73-product-fact-projection.test.ts",
+      "sha256": "def4ba7fff860a7cf7a12ae5849cae87cc0e9c512eb38465f50a733db522bba2"
+    }
+  ]
+}
