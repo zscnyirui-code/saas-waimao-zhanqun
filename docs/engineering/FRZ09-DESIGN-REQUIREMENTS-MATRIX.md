@@ -4,7 +4,7 @@
 
 - [PR #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 是整套交接与 F01–F12 验收门禁；[索引 #134](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/134) 是已提交的各轮原型证据和待决定事项。
 - 「有局部证据」只说明链接里的特定路径有验证，不代表该条完整。「待逐条核对」不是说原稿缺失，仍须查现有画板、标准、动态状态和代码边界。「待人工」只暂停对应依赖，继续其他工作。
-- 当前明确逐项挂链 35 条（局部证据 33 条，待人工 2 条）；其余 561 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
+- 当前明确逐项挂链 43 条（局部证据 41 条，待人工 2 条）；其余 553 条留作核对，不因批量生成台账标完成。工程、合规、采购要求若没有商户可见动作，不为凑数新造界面。
 - 最终冻结须有准确 Figma 版本、角色与语言入口、原字号与组件、状态与动作、桌面及手机版代表现场截图；真实服务验收分列。F12 补充：[交接入口键盘](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/145)、[常规／静态动效](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/146)。
 
 ## A1 · 注册与登录（F01）
@@ -38,7 +38,7 @@
 | A2-01 | R1 | 角色 | 待逐条核对 |
 | A2-02 | R1 | 权限矩阵 | 待逐条核对 |
 | A2-03 | R1 | 邀请成员 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 邀请与验证码场景 |
-| A2-04 | R1 | 移除与转让 | 待逐条核对 |
+| A2-04 | R1 | 移除与转让 | [局部证据 #158](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158) 移除同租户会话，保留询盘首响；真实并发另验 |
 | A2-05 | R1 | 一人多租户 | 待逐条核对 |
 | A2-06 | R1 | 询盘可见范围 | 待逐条核对 |
 | A2-07 | R2 | 审批人 | 待逐条核对 |
@@ -85,7 +85,7 @@
 | A4-07 | R1 | 制裁与受限地区筛查 | 待逐条核对 |
 | A4-08 | R1 | 风险评分与例外队列 | 待逐条核对 |
 | A4-09 | R1 | 模型使用资格 | [局部证据 #134](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/134) 同一商户 × 四种供应商资格 |
-| A4-10 | R2 | 复核 | 待逐条核对 |
+| A4-10 | R2 | 复核 | [局部证据 #159](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/159) 新版人工复核；旧稿不覆盖 |
 | A4-11 | R1 | 文件保管 | 待逐条核对 |
 | A4-12 | R1 | 结果与申诉 | 待逐条核对 |
 | A4-13 | R1 | 验证的时机与费用 | 待逐条核对 |
@@ -332,7 +332,7 @@
 | C3-06 | R1 | 自动保存 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 390px 保值、取消、模拟重试与重开；非真实两秒 |
 | C3-07 | R1 | 编辑锁 | [局部证据 #11](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/11) 390px 编辑锁只读／恢复；非正式并发 |
 | C3-08 | R1 | 撤销与历史 | 待逐条核对 |
-| C3-09 | R1 | 预览 | 待逐条核对 |
+| C3-09 | R1 | 预览 | [局部证据 #156](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/156) 七天/撤销/匿名失效；真实签名和 noindex 另验 |
 | C3-10 | R1 | 页面管理 | 待逐条核对 |
 | C3-11 | R1 | 全局样式 | 待逐条核对 |
 | C3-12 | R1 | 表单设置 | 待逐条核对 |
@@ -487,8 +487,8 @@
 | D2-01 | R1 | 列表与筛选 | 待逐条核对 |
 | D2-02 | R1 | 详情 | 待逐条核对 |
 | D2-03 | R1 | 状态 | 待逐条核对 |
-| D2-04 | R1 | 分配 | 待逐条核对 |
-| D2-05 | R1 | 响应计时 | 待逐条核对 |
+| D2-04 | R1 | 分配 | [局部证据 #158](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158) 原询盘移交遇并发不覆盖 |
+| D2-05 | R1 | 响应计时 | [局部证据 #158](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/158) 同一首响截止 12:24 不重置 |
 | D2-06 | R1 | 内部协作 | 待逐条核对 |
 | D2-07 | R1 | 合并重复 | 待逐条核对 |
 | D2-08 | R1 | 个人数据保护 | 待逐条核对 |
@@ -596,10 +596,10 @@
 | E3-03 | R2 | 链接属性 | 待逐条核对 |
 | E3-04 | R2 | 买家付款页 | 待逐条核对 |
 | E3-05 | R2 | 额度与风控 | 待逐条核对 |
-| E3-06 | R2 | 状态 | 待逐条核对 |
+| E3-06 | R2 | 状态 | [局部证据 #155](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/155) 同笔订金待核、机构待确认和已到账分开 |
 | E3-07 | R2 | 回调处理 | 待逐条核对 |
 | E3-08 | R2 | 通知 | 待逐条核对 |
-| E3-09 | R2 | 银行转账核销 | 待逐条核对 |
+| E3-09 | R2 | 银行转账核销 | [局部证据 #155](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/155) 水单待核不退回待付；实际核销另验 |
 | E3-10 | R2 | 订单跟踪 | 待逐条核对 |
 
 ## E4 · 对账、退款与争议（F05）
@@ -1005,7 +1005,7 @@
 | 需求 | 范围 | 功能 | 设计证据 |
 | --- | --- | --- | --- |
 | J5-01 | R1 | 组件清单 | 待逐条核对 |
-| J5-02 | R1 | 许可闸门 | 待逐条核对 |
+| J5-02 | R1 | 许可闸门 | [局部证据 #157](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/157) 来源/许可缺失不能导入；未实审 |
 | J5-03 | R1 | AGPL 与 GPL 的用法 | 待逐条核对 |
 | J5-04 | R1 | 企业版目录 | 待逐条核对 |
 | J5-05 | R1 | 版本锁定与延迟升级 | 待逐条核对 |
