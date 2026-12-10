@@ -16,6 +16,12 @@
 
 商户后台已有 `GET /api/health`，用于开发预览的数据库连通性检查。它无需登录，无请求参数。探测成功返回 HTTP 200，正文含 `ok: true`、`db: "ok"`、当前连接的登录身份、角色、可用角色列表和运行档位（`login`、`role`、`roles`、`profile`）。数据库探测或连接身份校验抛错时返回 HTTP 503 和 `{"ok":false,"db":"down"}`。实现见 [后台健康检查处理器](../apps/admin/src/app/api/health/route.ts)。
 
+### 商户企业档案：读取贸易条款（B3-02）
+
+`GET /api/company/trade-terms` 不接受参数，只按后台会话中的租户、成员及 `fact.manage` 读权限查询。成功返回 `{"tradeTerms":{"incoterms":["FOB"],"ports":["Hai Phong"]}}` 一类结果；只返回已保存的 `incoterms`、`ports`、`payment_methods`、`sample_policy`、`warranty`、`after_sales`。尚无档案时 `tradeTerms` 为 `null`，已有档案但未设条款时为 `{}`。此接口不写入、不替报价单选择默认值，也不返回事实账本中的交期和起订量。
+
+未登录返回 401，非在任成员或无此权限返回 403，服务不可用返回 503。所有响应禁止缓存。见[处理器](../apps/admin/src/app/api/company/trade-terms/route.ts)。
+
 ## 2. 模块之间的接口（已有）
 
 `@platform/core` 的主入口导出的都是不依赖数据库、可以在任何环境里用的类型和纯函数：
