@@ -13,6 +13,7 @@ import { recover, reportText } from './lib/recover.mjs'
 import { render } from './lib/render.mjs'
 import { ensureInitialized, hasPriorState, initProject, loadState, makeCtx, readEvents, readProject } from './lib/store.mjs'
 import * as tk from './lib/tasks.mjs'
+import { previewIntake } from './lib/task-intake-git.mjs'
 import { assertId, conflict, EngError, fail, intOpt, parseArgs, reqOpt, usage } from './lib/util.mjs'
 import { audit, repair, verify } from './lib/verify.mjs'
 
@@ -35,6 +36,7 @@ const HELP = `用法：node tools/eng/cli.mjs <命令> [参数] [--json] [--root
 
   init / project show|set / status / render / verify / repair / audit / recover
   task add|list|show|set|claim|release|block|unblock|note|dep        next [--local]
+  intake-preview --base <完整SHA> --head <完整SHA>                 # 只读增量候选检查，不准入或领取
   claims list|renew|release       # Git 单任务模式下加 <任务ID>；旧模式仍为 跨分支领取锁（eng-claims 分支，§5.1）
   agent register|heartbeat|finish|list
   test run|record|list          req import|set|list|stats          blocker add|resolve|list
@@ -60,6 +62,10 @@ async function dispatch(ctx, pos, o, rest) {
     if (!list.includes(c2)) throw usage(`用法：${c1} ${list.join('|')}`)
   }
   switch (c1) {
+    case 'intake-preview': {
+      const r = previewIntake(ctx.root, reqOpt(o, 'base'), reqOpt(o, 'head'))
+      return { data: r, text: ['仅预检候选，未登记、未领取：', ...r.tasks.map(t => `  ${t.id}：${t.title}`)].join('\n') }
+    }
     case 'init': {
       const r = initProject(ctx, {
         project_id: assertId(reqOpt(o, 'project-id'), '项目 ID'),
@@ -697,11 +703,12 @@ async function main() {
     const ctx = makeCtx(opts)
     // 本会话的任务锁随任何命令自动续期（§5）；会话启动 Hook 要 1 秒内返回，只等很短的时间
     const hook = pos[0] === 'session' && pos[1] === 'start'
+    const previewOnly = pos[0] === 'intake-preview'
     const started = Date.now()
-    renewQuietly(ctx, hook ? 300 : 2000)
+    if (!previewOnly) renewQuietly(ctx, hook ? 300 : 2000)
     const r = await dispatch(ctx, pos, opts, rest)
     // 跑了很久的命令（test run、backup create 等）结束时再续一次
-    if (!hook && Date.now() - started > 60_000) renewQuietly(ctx, 2000)
+    if (!previewOnly && !hook && Date.now() - started > 60_000) renewQuietly(ctx, 2000)
     if (json) process.stdout.write(`${JSON.stringify(r.error ? { ok: false, error: r.error, data: r.data ?? {} } : { ok: true, data: r.data ?? {} })}\n`)
     else if (r.text) process.stdout.write(`${r.text}\n`)
     return r.exitCode ?? 0
