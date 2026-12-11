@@ -290,6 +290,10 @@ export function createMediaStudioHandlers(
     coreBucket.assetsById.delete(asset.id)
     coreBucket.assetIdBySha256.delete(asset.sha256)
     studioBucket.assetExtrasById.delete(asset.id)
+    for (const photos of Object.values(studioBucket.factoryGallery)) {
+      const index = photos.indexOf(asset.id)
+      if (index !== -1) photos.splice(index, 1)
+    }
 
     await ctx.deps.audit.record({
       tenantId: asset.tenantId,
