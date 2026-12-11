@@ -563,6 +563,16 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const disclaimer = asString(props.templateDisclaimer)
       return `<article${idAttr} class="block-legal container"><h1>${escapeHtml(title)}</h1><p class="disclaimer">${escapeHtml(disclaimer)}</p><div class="prose">${renderRichText(props.body, ctx)}</div></article>`
     }
+    case 'ArticleBody': {
+      const author = asString(props.author)
+      const date = asString(props.publishedDate)
+      const byline = [author, date]
+        .filter((value) => value.trim())
+        .map(escapeHtml)
+        .join(' · ')
+      const cover = props.coverImage ? renderResolvedImage(props.coverImage, ctx, { className: 'article-cover' }) : ''
+      return `<article${idAttr} class="block-articlebody container"><header><h2>${escapeHtml(asString(props.headline))}</h2>${byline ? `<p class="article-byline">${byline}</p>` : ''}</header>${cover}<div class="prose">${renderRichText(props.content, ctx)}</div></article>`
+    }
     case 'CookieNotice': {
       const msg = asString(props.message)
       return `<aside${idAttr} class="block-cookie-notice container"><p>${escapeHtml(msg)}</p></aside>`
