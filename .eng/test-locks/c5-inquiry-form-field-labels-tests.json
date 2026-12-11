@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:55:00.296Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c5-inquiry-form-field-labels.test.ts",
+      "sha256": "4512c6814f284b9fe4e6e1509f6cadd2395ab51e16c2d8af0c14bce41aeec8d1"
+    }
+  ]
+}
