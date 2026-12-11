@@ -53,6 +53,19 @@ interface CompileContext {
   lcpAssigned: boolean
 }
 
+const SOCIAL_PLATFORM_NAMES: Record<SiteSettings['footer']['social'][number]['platform'], string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  x: 'X',
+  pinterest: 'Pinterest',
+  whatsapp: 'WhatsApp',
+  wechat: 'WeChat',
+  zalo: 'Zalo',
+}
+
 const FONT_STACK: Record<string, string> = {
   system: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   inter: '"Inter", system-ui, -apple-system, sans-serif',
@@ -937,19 +950,24 @@ function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
 
-  const colsHtml = settings.footer.columns
-    .map((col) => {
-      const title = localizeText(col.title, locale, defLoc)
-      const links = col.links
-        .map((l) => {
-          const { href, external } = resolveLinkHref(l.link, ctx)
-          const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
-          return `<li><a href="${escapeHtml(href)}"${rel}>${escapeHtml(localizeText(l.label, locale, defLoc))}</a></li>`
-        })
-        .join('')
-      return `<div class="footer-col"><h2>${escapeHtml(title)}</h2><ul>${links}</ul></div>`
-    })
-    .join('')
+  const columns = settings.footer.columns.map((col) => {
+    const title = localizeText(col.title, locale, defLoc)
+    const links = col.links
+      .map((l) => {
+        const { href, external } = resolveLinkHref(l.link, ctx)
+        const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
+        return `<li><a href="${escapeHtml(href)}"${rel}>${escapeHtml(localizeText(l.label, locale, defLoc))}</a></li>`
+      })
+      .join('')
+    return `<div class="footer-col"><h2>${escapeHtml(title)}</h2><ul>${links}</ul></div>`
+  })
+  if (settings.footer.social.length > 0) {
+    const links = settings.footer.social
+      .map(({ platform, url }) => `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${SOCIAL_PLATFORM_NAMES[platform]}</a></li>`)
+      .join('')
+    columns.push(`<div class="footer-col footer-social"><ul>${links}</ul></div>`)
+  }
+  const colsHtml = columns.join('')
 
   const privacyPage = ctx.pagesById.get(settings.footer.legal.privacyPageId)
   const termsPage = ctx.pagesById.get(settings.footer.legal.termsPageId)
