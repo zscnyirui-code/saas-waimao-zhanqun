@@ -12,8 +12,8 @@ function programTerms(expression: string) {
   return match[1].replace(/\(\)/g, '@').replace(/[()]/g, '').split('and').sort()
 }
 
-it('0993: only SYSTEM may use the program expiry exception on member invites and support grants', () => {
-  const sql = readFileSync(new URL('../migrations/0993_fix_a2_member_rls.sql', import.meta.url), 'utf8')
+it('1006: only SYSTEM may use the program expiry exception on member invites and support grants', () => {
+  const sql = readFileSync(new URL('../migrations/1006_fix_a2_member_rls.sql', import.meta.url), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
     .replace(/--[^\n]*/g, ' ')
   const system = ['app_is_program_session@', "app_initiator@isnotdistinctfrom'SYSTEM'"]
