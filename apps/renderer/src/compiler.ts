@@ -696,6 +696,10 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `*, *::before, *::after { box-sizing: border-box; }`,
     `body { margin: 0; font-family: var(--font-body); font-size: var(--font-size-base); line-height: 1.6; color: var(--color-text); background: var(--color-bg); }`,
     `h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: var(--heading-weight); line-height: 1.25; margin: 0 0 0.75rem; }`,
+    // Keep H4's existing inherited size; each higher level grows one step using the theme ratio.
+    `h3 { font-size: calc(1em * var(--font-scale)); }`,
+    `h2 { font-size: calc(1em * var(--font-scale) * var(--font-scale)); }`,
+    `h1 { font-size: calc(1em * var(--font-scale) * var(--font-scale) * var(--font-scale)); }`,
     `img { max-width: 100%; height: auto; display: block; }`,
     `.container { width: 100%; max-width: var(--container-max); margin: 0 auto; padding-inline: 1rem; }`,
     `.site-header { background: var(--color-surface); border-bottom: 1px solid var(--color-border); padding-block: 1rem; }`,
