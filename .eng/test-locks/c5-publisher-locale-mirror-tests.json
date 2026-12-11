@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:33:47.174Z",
+  "files": [
+    {
+      "path": "packages/local-server/tests/published-locale-alias.test.ts",
+      "sha256": "2ac73db5b94cfd790ff36b6016ad68f588fb73393e20387169349ecbc0f1921b"
+    }
+  ]
+}
