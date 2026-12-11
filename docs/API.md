@@ -30,6 +30,12 @@
 
 未登录返回 401，非在任成员或无此权限返回 403，服务不可用返回 503。所有响应禁止缓存。见[处理器](../apps/admin/src/app/api/company/trade-terms/route.ts)。
 
+### 商户企业档案：修改付款方式（B3-02）
+
+先用 `GET /api/company/trade-terms` 读取原值，再同源提交 `PUT /api/company/trade-terms/payment-methods`（`Content-Type: application/json`）。例：`{"expectedPaymentMethods":["T/T"],"paymentMethods":["T/T","L/C"]}`。首次设置时原键不存在，传 `expectedPaymentMethods: null`。新值为按顺序保存的文字列表（最多 32 项，每项不超过 128 个 UTF-16 代码单元，非空白、无控制字符、不重复）；`[]` 明确保留空列表，`null` 则删除该键。本接口只改档案里的方式名称，不配置实际支付账户，不收费，也不变更报价或付款单。
+
+需要有效商户成员的 `fact.manage` 写权限，且租户处于开通中或有效状态。成功返回 `{"paymentMethods":["T/T","L/C"],"changed":true}`；重复保存同一目标返回 `changed:false`，不重复审计。旧值不同返回 409，档案不存在返回 404，不代为建档。无会话返回 401，越权或不同源返回 403，正文或字段不合法返回 400，超过 32 KiB 返回 413，非 JSON 媒体类型返回 415。所有响应禁止缓存。见[处理器](../apps/admin/src/app/api/company/trade-terms/payment-methods/route.ts)。
+
 ## 2. 模块之间的接口（已有）
 
 `@platform/core` 的主入口导出的都是不依赖数据库、可以在任何环境里用的类型和纯函数：

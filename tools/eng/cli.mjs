@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import * as backup from './lib/backup.mjs'
 import * as cp from './lib/checkpoint.mjs'
 import * as claims from './lib/claims.mjs'
+import * as gitClaims from './lib/claims-git-v2.mjs'
+import { bridgeOpenPrs } from './lib/claims-git-v2-bridge.mjs'
 import { gitSummary } from './lib/git.mjs'
 import { deriveStateReadOnly } from './lib/readonly.mjs'
 import * as rec from './lib/records.mjs'
@@ -33,7 +35,7 @@ const HELP = `用法：node tools/eng/cli.mjs <命令> [参数] [--json] [--root
 
   init / project show|set / status / render / verify / repair / audit / recover
   task add|list|show|set|claim|release|block|unblock|note|dep        next [--local]
-  claims list|renew|release       # 跨分支领取锁（eng-claims 分支，§5.1）
+  claims list|renew|release       # Git 单任务模式下加 <任务ID>；旧模式仍为 跨分支领取锁（eng-claims 分支，§5.1）
   agent register|heartbeat|finish|list
   test run|record|list          req import|set|list|stats          blocker add|resolve|list
   checkpoint save|list|show|verify|restore|commit
@@ -138,6 +140,17 @@ async function dispatch(ctx, pos, o, rest) {
       }
       if (c2 === 'claim') return taskClaimWithRemote(ctx, c3, o)
       const fns = { set: tk.taskSet, release: tk.taskRelease, block: tk.taskBlock, unblock: tk.taskUnblock, note: tk.taskNote }
+      if (c2 === 'release' && gitClaims.enabled()) {
+        if (o['no-remote-claim']) throw fail('claims_mode_required', '不能跳过 Git 单任务领取')
+        return gitClaims.withTaskGuard(ctx, c3, () => {
+          const cfg = gitClaims.config(ctx)
+          const prior = gitClaims.checkMany(ctx, cfg, [c3]).get(c3)
+          if (prior && !prior.mine) throw conflict('claimed_elsewhere', '任务已有其他会话的有效领取')
+          const r = tk.taskRelease(ctx, c3, o)
+          r.remote_claim = gitClaims.change(ctx, cfg, c3, 'release')
+          return { data: r, text: taskLine(r.task) }
+        })
+      }
       const r = fns[c2](ctx, c3, o)
       let tail = r.renewed ? '（已续期）' : ''
       if (c2 === 'release') {
@@ -155,6 +168,16 @@ async function dispatch(ctx, pos, o, rest) {
       return nextWithRemote(ctx, o)
     case 'claims': {
       sub(['list', 'renew', 'release'])
+      if (gitClaims.enabled()) {
+        if (!c3) throw usage('用法：claims list|renew|release <任务ID>（Git 单任务模式）')
+        const cfg = gitClaims.config(ctx)
+        if (c2 === 'list') {
+          const record = gitClaims.checkMany(ctx, cfg, [c3]).get(c3)
+          return { data: { task: c3, held: !!record, mine: record?.mine ?? false }, text: record ? '任务已领取' : '任务未领取' }
+        }
+        const r = gitClaims.withTaskGuard(ctx, c3, () => gitClaims.change(ctx, cfg, c3, c2))
+        return { data: r, text: c2 === 'renew' ? '领取已续期' : (r.released ? '领取已撤销' : '没有有效领取') }
+      }
       const cfg = claims.claimsConfig(ctx)
       if (!cfg.enabled) throw fail('claims_disabled', `跨分支领取锁未启用：${cfg.reason}`)
       const branch = claims.currentBranch(ctx)
@@ -269,7 +292,21 @@ async function dispatch(ctx, pos, o, rest) {
           noGit: !!o['no-git'],
           ifChanged: !!o['if-changed'],
         })
-        if (!o['no-git']) renewClaimsQuietly(ctx)
+        if (!o['no-git']) {
+          if (gitClaims.enabled()) {
+            const task = r.checkpoint.task ?? o.task
+            if (task) {
+              try {
+                const cfg = gitClaims.config(ctx)
+                const record = gitClaims.checkMany(ctx, cfg, [task]).get(task)
+                if (record?.mine && record.expiry - Date.now() < (6 * 3600 - 30 * 60) * 1000)
+                  gitClaims.withTaskGuard(ctx, task, () => gitClaims.change(ctx, cfg, task, 'renew'))
+              } catch {
+                process.stderr.write('Git 单任务领取续期未完成；请核对当前领取\n')
+              }
+            }
+          } else renewClaimsQuietly(ctx)
+        }
         const g = r.checkpoint.git
         const tail = r.skipped
           ? '（没有变化，沿用上一个）'
@@ -446,8 +483,34 @@ async function dispatch(ctx, pos, o, rest) {
  * task claim：先在 eng-claims 分支上抢跨分支领取锁（原子：推送只能快进），抢到了再做本地认领（§5.1）。
  * 本地认领失败时撤掉刚抢到的远端领取。没有远端或 ENG_CLAIMS=off 时与原来一样只做本地认领。
  */
-function taskClaimWithRemote(ctx, id, o) {
+async function taskClaimWithRemote(ctx, id, o) {
   assertId(id, '任务 ID')
+  if (gitClaims.enabled()) {
+    if (o['no-remote-claim']) throw fail('claims_mode_required', '不能跳过 Git 单任务领取')
+    assertId(reqOpt(o, 'agent'), 'Agent ID')
+    const cfg = gitClaims.config(ctx)
+    const ttl = intOpt(o, 'claim-ttl', claims.DEFAULT_CLAIM_TTL_SEC)
+    tk.taskShow(ctx, id)
+    const branch = claims.currentBranch(ctx)
+    const p = cfg.bridge ? bridgeOpenPrs(ctx, cfg) : await claims.openPrs(claims.claimsConfig(ctx))
+    if (!p.ok) throw fail('claims_unreachable', '无法核对已开 PR；未登记领取')
+    if (p.prs.some(pr => pr.head !== branch && claims.titleMentions(pr.title, id)))
+      throw conflict('claimed_elsewhere', '任务已有另一工作分支的开放 PR')
+    return gitClaims.withTaskGuard(ctx, id, () => {
+      const acquired = gitClaims.change(ctx, cfg, id, 'acquire', { ttl })
+      let r
+      try { r = tk.taskClaim(ctx, id, o) } catch (error) {
+        if (acquired.created) {
+          try { gitClaims.change(ctx, cfg, id, 'release', { expected: acquired.commit }) } catch {
+            process.stderr.write('本地领取未完成；单任务远端领取需核对\n')
+          }
+        }
+        throw error
+      }
+      r.remote_claim = acquired.created ? acquired : gitClaims.change(ctx, cfg, id, 'renew', { ttl })
+      return { data: r, text: `${taskLine(r.task)}；已登记 Git 单任务领取` }
+    })
+  }
   const cfg = claims.claimsConfig(ctx)
   const remoteOn = cfg.enabled && !o['no-remote-claim']
   let remote = null
@@ -490,6 +553,21 @@ function taskClaimWithRemote(ctx, id, o) {
 /** next：本地就绪列表再去掉 eng-claims 上别的分支领着的、以及已有别人开着 PR 的任务（§4.2、§5.1） */
 async function nextWithRemote(ctx, o) {
   const limit = intOpt(o, 'limit', 10)
+  if (gitClaims.enabled()) {
+    if (o.local) throw fail('claims_mode_required', '不能跳过 Git 单任务领取')
+    const authority = gitClaims.config(ctx)
+    const r = tk.next(ctx, { ...o, limit: 100000 })
+    const ids = [...new Set([...r.ready, ...r.resumable].map(t => t.id))]
+    const locks = gitClaims.checkMany(ctx, authority, ids)
+    const branch = claims.currentBranch(ctx)
+    const p = authority.bridge ? bridgeOpenPrs(ctx, authority) : await claims.openPrs(claims.claimsConfig(ctx))
+    if (!p.ok) throw fail('claims_unreachable', '无法核对已开 PR；未返回可领取任务')
+    const keep = (t) => (!locks.get(t.id) || locks.get(t.id).mine) &&
+      !p.prs.some(pr => pr.head !== branch && claims.titleMentions(pr.title, t.id))
+    r.ready = r.ready.filter(keep).slice(0, limit)
+    r.resumable = r.resumable.filter(keep).slice(0, limit)
+    return { data: r, text: [...r.resumable, ...r.ready].map(taskLine).join('\n') || '没有可领取任务。' }
+  }
   const cfg = claims.claimsConfig(ctx)
   const remoteOn = cfg.enabled && !o.local
   const r = tk.next(ctx, remoteOn ? { ...o, limit: 100000 } : o)

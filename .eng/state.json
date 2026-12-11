@@ -4792,7 +4792,7 @@
     "B": 18,
     "BK": 7,
     "CP": 380,
-    "TR": 273
+    "TR": 272
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "46c9ea6ad7bdfa032b1e7ebb968823e72aca1f64f2091f19c5c44921eefa91bf",
+  "head": "bc9053bdba84a17a72503e7251dee6c9417ee2c137d5b7bad179b5a05f41d18e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,33 +22459,39 @@
     }
   },
   "schema": 1,
-  "seq": 4195,
+  "seq": 4197,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
-      "accept": "实际 dispatchNotification/flushCoalescedNotifications 沙箱：以首事件锚定半开窗口，边界事件开启新桶；手动 flush 仍可立即发送；发送批次间重查免打扰，保留未发桶；仅本地假传输，不改变提醒、计费、已锁验收或生产接线。",
-      "attempts": 1,
-      "claimed_by": "dot-native-a6-coalesce-window",
-      "created_at": "2026-12-10T14:56:53.079Z",
-      "deps": [
-        "PKG-32"
-      ],
-      "evidence": [
-        "TR-000273"
-      ],
-      "fps": [
-        "A6-05"
-      ],
+      "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
+      "attempts": 0,
+      "created_at": "2026-12-10T20:55:16.948Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
       "id": "A6-COALESCE-WINDOW-BOUNDARY",
-      "in_progress_since": "2026-12-10T14:58:22.890Z",
-      "kind": "fix",
-      "line": 11,
+      "kind": "feature",
       "module": "A6",
       "notes": [],
-      "parent": "M-A6",
       "priority": "P2",
-      "status": "testing",
-      "title": "同类通知摘要只合并同一短时间窗内的事件",
-      "updated_at": "2026-12-10T15:00:19.236Z"
+      "status": "ready",
+      "title": "通知摘要仅合并同一时间窗内的通知",
+      "updated_at": "2026-12-10T20:55:16.948Z"
+    },
+    "A6-EFFECTIVE-PREF-PG": {
+      "accept": "从现行迁移按字段继承优先序读取有效成员的渠道、摘要、分钟级免打扰与时区；保留显式空渠道和 false；仅只读仓储。",
+      "attempts": 0,
+      "created_at": "2026-12-10T20:55:16.692Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-EFFECTIVE-PREF-PG",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "读取商户生效通知偏好（PostgreSQL）",
+      "updated_at": "2026-12-10T20:55:16.692Z"
     },
     "ADM-UI": {
       "attempts": 1,
@@ -25261,6 +25267,74 @@
       "status_reason": "XR-FRZ-09 APPROVED（docs/engineering/reviews/FRZ-09-cross-review.md，TR-000198）",
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-03T09:15:03.385Z"
+    },
+    "FRZ09-UI-DESKTOP-TERMS": {
+      "accept": "从原桌面买家站页脚打开同站点、同语言条款原型；没有获批正文时明确仅为预览、不代写条款；返回同一来源页。沿用原字体、文字样式、组件、按钮和效果。在浏览器从原入口实点；不发布法律文案，不改应用代码。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:03.639Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-DESKTOP-TERMS",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "买家站桌面条款入口及缺文案状态设计",
+      "updated_at": "2026-12-11T06:35:03.639Z"
+    },
+    "FRZ09-UI-MOBILE-REPORT": {
+      "accept": "从原 390px 买家站进入同站点举报流程；取消回原页，确认展示明确未发送的模拟回执并可回原页。沿用原字体、文字样式、组件、按钮和效果。从原入口实点两个分支；不创建真实举报、询盘、通知或工单。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:03.877Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-MOBILE-REPORT",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "买家站手机举报交互与模拟回执设计",
+      "updated_at": "2026-12-11T06:35:03.877Z"
+    },
+    "FRZ09-UI-OPS-QUEUE-RETRY": {
+      "accept": "在原授权队列里区分读取失败、无匹配和无权限；重试保留原队列、筛选及可合理恢复的焦点，不打开工单、不执行处置。沿用原字体、文字样式、组件、按钮和效果。从原入口实点失败与重试并验证原空态、拒绝态不串线；不读取真实业务数据。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:04.191Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-OPS-QUEUE-RETRY",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "运营队列读取失败及原筛选重试设计",
+      "updated_at": "2026-12-11T06:35:04.191Z"
+    },
+    "FRZ09-UI-SMS-ERROR": {
+      "accept": "手机短信验证码无效或过期时保留当前短信验证上下文；只有明确选择备用邮箱时才能切换渠道。沿用原字体、文字样式、组件、按钮和效果。在浏览器从原入口分别实点短信错误与既有邮箱回退；不发送真实验证码、不授权登录。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:04.044Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-SMS-ERROR",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "手机短信验证码失效后留在同一验证流程",
+      "updated_at": "2026-12-11T06:35:04.044Z"
     },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
@@ -34864,23 +34938,6 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
-      "worktree": "."
-    },
-    "TR-000273": {
-      "cmd": "pnpm --filter @platform/crm-inquiries test",
-      "cwd": ".",
-      "dirty": true,
-      "duration_ms": 2412,
-      "exit_code": 0,
-      "git_head": "493794b70de8c6c024eb97338f79c537eee65635",
-      "id": "TR-000273",
-      "log": "evidence/TR-000273.log",
-      "recorded_at": "2026-12-10T15:00:21.884Z",
-      "result": "pass",
-      "started_at": "2026-12-10T15:00:19.419Z",
-      "suite": "a6-coalesce-window-crm-regression",
-      "summary": "独立锁定基线两个行为红灯，修复后四项通过；整包只使用本地适配器或假传输。",
-      "task": "A6-COALESCE-WINDOW-BOUNDARY",
       "worktree": "."
     }
   }

@@ -22,6 +22,7 @@ import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
+import { readGitClaimPolicy } from './claims-git-v2-policy.mjs'
 import {
   changeFindings,
   formatPrMarker,
@@ -468,7 +469,14 @@ async function policy() {
     const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
     // 读不到一律按 null：不放行
     const permission = typeof author === 'string' ? await permissionOf(author) : null
-    const claims = await remoteClaims()
+    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, async (endpoint) => {
+      try { return (await gh('GET', endpoint)).data } catch (error) {
+        if (/失败：404\b/.test(error.message)) return null
+        throw error
+      }
+    })
+    const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
+    problems.push(...claimPolicy.problems)
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
       ...hardenedClaimedPrProblems({
