@@ -1,1 +1,0 @@
-mkdir -p ~/shao/外贸站群/gemini/分析 && pbpaste > ~/shao/外贸站群/gemini/分析/AI外贸建站平台_V3定稿方案.html && open ~/shao/外贸站群/gemini/分析/AI外贸建站平台_V3定稿方案.html
