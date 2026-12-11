@@ -43,6 +43,8 @@ export interface CompileInput {
 }
 
 interface CompileContext {
+  // Per-page/locale, and absent unless this is an indexable FAQ page.
+  readonly annotatedFaqQuestions?: Set<string>
   readonly settings: SiteSettings
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
@@ -405,7 +407,15 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const items = asArray(props.items)
         .map((raw) => {
           const item = asRecord(raw)
-          return `<details class="faq-item"><summary>${escapeHtml(asString(item.question))}</summary><div class="faq-answer">${renderRichText(item.answer, ctx)}</div></details>`
+          const question = asString(item.question)
+          const answer = renderRichText(item.answer, ctx)
+          const seen = ctx.annotatedFaqQuestions
+          const key = question.normalize('NFC').trim().replace(/\s+/gu, ' ')
+          if (seen && key && !seen.has(key) && richTextToPlainResolved(item.answer).trim()) {
+            seen.add(key)
+            return `<details class="faq-item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><summary itemprop="name">${escapeHtml(question)}</summary><div class="faq-answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><div itemprop="text">${answer}</div></div></details>`
+          }
+          return `<details class="faq-item"><summary>${escapeHtml(question)}</summary><div class="faq-answer">${answer}</div></details>`
         })
         .join('')
       return `<section${idAttr} class="block-faq"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${items}</div></section>`
@@ -1078,6 +1088,7 @@ export function compileSinglePageForLocale(
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
   const ctx: CompileContext = {
     settings: resolvedSettings,
+    annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
     locale,
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
@@ -1151,7 +1162,7 @@ export function compileSinglePageForLocale(
     '</head>',
     '<body>',
     headerHtml,
-    `<main id="main-content" class="site-main">${mainHtml}</main>`,
+    `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${mainHtml}</main>`,
     consentHtml,
     footerHtml + scriptTag,
     '</body>',
