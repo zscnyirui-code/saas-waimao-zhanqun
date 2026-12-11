@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "9fe3c978367c3a7fc9a19bfe9c3fbbe6e4049223195e3342c9bf887afdcdc4ab",
+  "head": "38120161982e0f85c693b326a003951415133d4b922e2b8fae4104030f90861b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4203,
+  "seq": 4202,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
@@ -22492,29 +22492,6 @@
       "status": "ready",
       "title": "读取商户生效通知偏好（PostgreSQL）",
       "updated_at": "2026-12-10T20:55:16.692Z"
-    },
-    "A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
-      "accept": "提醒 1–1440 分钟，升级 1–10080 分钟；只改本租户时限，不派发或扣费",
-      "attempts": 0,
-      "created_at": "2026-12-11T19:19:13.180Z",
-      "deps": [
-        "FRZ-04",
-        "PKG-32"
-      ],
-      "evidence": [],
-      "fps": [
-        "A6-05"
-      ],
-      "id": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
-      "kind": "feature",
-      "line": 1,
-      "module": "A6",
-      "notes": [],
-      "parent": "M-A6",
-      "priority": "P2",
-      "status": "ready",
-      "title": "A6-05 保存租户询盘提醒和升级时限",
-      "updated_at": "2026-12-11T19:19:13.180Z"
     },
     "ADM-UI": {
       "attempts": 1,
@@ -22550,7 +22527,7 @@
     "B3-COMPANY-STORY-CONFIRM-PG": {
       "accept": "保存确认完整故事与审计，不重做起草或只读",
       "attempts": 0,
-      "created_at": "2026-12-11T19:19:12.303Z",
+      "created_at": "2026-12-11T19:33:16.804Z",
       "deps": [
         "FRZ-04",
         "PKG-34",
@@ -22569,12 +22546,12 @@
       "priority": "P2",
       "status": "ready",
       "title": "B3-07 商户公司故事确认写入口",
-      "updated_at": "2026-12-11T19:19:12.303Z"
+      "updated_at": "2026-12-11T19:33:16.804Z"
     },
     "B4-MARKET-CERT-HINTS-READ": {
       "accept": "只读取行业包已有提示，不声称产品取得认证",
       "attempts": 0,
-      "created_at": "2026-12-11T19:19:12.935Z",
+      "created_at": "2026-12-11T19:33:17.323Z",
       "deps": [
         "FRZ-04",
         "PKG-01",
@@ -22595,12 +22572,12 @@
       "priority": "P2",
       "status": "ready",
       "title": "B4-11 产品目标市场认证提示只读查询",
-      "updated_at": "2026-12-11T19:19:12.935Z"
+      "updated_at": "2026-12-11T19:33:17.323Z"
     },
     "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
       "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
       "attempts": 0,
-      "created_at": "2026-12-11T19:19:12.758Z",
+      "created_at": "2026-12-11T19:33:17.167Z",
       "deps": [
         "FRZ-04",
         "PKG-01",
@@ -22620,7 +22597,7 @@
       "priority": "P2",
       "status": "ready",
       "title": "B6-07 商户创建自定义属性",
-      "updated_at": "2026-12-11T19:19:12.758Z"
+      "updated_at": "2026-12-11T19:33:17.167Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -23101,7 +23078,7 @@
     "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
       "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
       "attempts": 0,
-      "created_at": "2026-12-11T19:19:13.401Z",
+      "created_at": "2026-12-11T19:33:17.473Z",
       "deps": [
         "FRZ-04",
         "PKG-10",
@@ -23121,7 +23098,7 @@
       "priority": "P2",
       "status": "ready",
       "title": "D4-06 导入买家联系人 CSV 并记录来源",
-      "updated_at": "2026-12-11T19:19:13.401Z"
+      "updated_at": "2026-12-11T19:33:17.473Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -25761,7 +25738,7 @@
     "G4-WEEKLY-RECIPIENT-ADD-PG": {
       "accept": "只登记同租户有效成员，不发送周报",
       "attempts": 0,
-      "created_at": "2026-12-11T19:19:12.596Z",
+      "created_at": "2026-12-11T19:33:16.988Z",
       "deps": [
         "FRZ-04",
         "PKG-18"
@@ -25779,7 +25756,7 @@
       "priority": "P2",
       "status": "ready",
       "title": "G4-04 周报额外收件人登记",
-      "updated_at": "2026-12-11T19:19:12.596Z"
+      "updated_at": "2026-12-11T19:33:16.988Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
