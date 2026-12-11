@@ -263,6 +263,33 @@ function renderButton(btnInput: unknown, ctx: CompileContext, className = 'btn b
   return `<a class="${escapeHtml(className)}" href="${escapeHtml(href)}"${rel}>${escapeHtml(label)}</a>`
 }
 
+// C10-03: link text is stable when a merchant edits the privacy page. The validated
+// release owns the target page and route; do not infer a URL from form copy or a default slug.
+const PRIVACY_POLICY_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'Privacy policy',
+  'zh-CN': '隐私政策',
+  'zh-TW': '隱私權政策',
+  es: 'Política de privacidad',
+  de: 'Datenschutzerklärung',
+  fr: 'Politique de confidentialité',
+  pt: 'Política de privacidade',
+  ar: 'سياسة الخصوصية',
+  ru: 'Политика конфиденциальности',
+  ja: 'プライバシーポリシー',
+  vi: 'Chính sách quyền riêng tư',
+  id: 'Kebijakan privasi',
+  ms: 'Dasar privasi',
+  th: 'นโยบายความเป็นส่วนตัว',
+  ko: '개인정보 처리방침',
+}
+
+function renderFormPrivacyLink(ctx: CompileContext): string {
+  const policy = ctx.pagesById.get(ctx.settings.footer.legal.privacyPageId)
+  if (policy?.type !== 'PRIVACY') return ''
+  const href = localizedRoute(policy.route, ctx.locale, ctx.settings.defaultLocale)
+  return `<a href="${escapeHtml(href)}">${escapeHtml(PRIVACY_POLICY_LABEL[ctx.locale])}</a>`
+}
+
 function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): string {
   return blocks.map((raw) => renderBlock(raw as ComponentData, ctx)).join('\n')
 }
@@ -426,7 +453,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
         })
         .join('')
-      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label> ${renderFormPrivacyLink(ctx)}</div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const blockId = asString(props.id, 'contact-form')
@@ -434,7 +461,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const intro = asString(props.intro)
       const submitLabel = asString(props.submitLabel, 'Send Message')
       const consentText = asString(props.consentText)
-      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">Phone</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">Subject</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">Message</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${idAttr} class="block-contact-form"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required></div>${props.showPhone ? `<div class="form-field"><label for="${escapeHtml(blockId)}-phone">Phone</label><input id="${escapeHtml(blockId)}-phone" name="phone" type="tel"></div>` : ''}${props.showSubject ? `<div class="form-field"><label for="${escapeHtml(blockId)}-subject">Subject</label><input id="${escapeHtml(blockId)}-subject" name="subject" type="text"></div>` : ''}<div class="form-field"><label for="${escapeHtml(blockId)}-msg">Message</label><textarea id="${escapeHtml(blockId)}-msg" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label> ${renderFormPrivacyLink(ctx)}</div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'InquiryBar': {
       const text = asString(props.text)
@@ -451,7 +478,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const emptyText = asString(props.emptyText)
       const submitLabel = asString(props.submitLabel, 'Request Quote')
       const consentText = asString(props.consentText)
-      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><label><input type="checkbox" name="consent" required> ${escapeHtml(consentText)}</label><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button></form></div></section>`
+      return `<section${idAttr} class="block-inquiry-cart" data-inquiry-cart="true"><div class="container"><h2>${escapeHtml(title)}</h2><p class="cart-empty">${escapeHtml(emptyText)}</p><form method="post" action="/_api/inquiry" data-inquiry-form="true"><label><input type="checkbox" name="consent" required> ${escapeHtml(consentText)}</label> ${renderFormPrivacyLink(ctx)}<button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button></form></div></section>`
     }
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
