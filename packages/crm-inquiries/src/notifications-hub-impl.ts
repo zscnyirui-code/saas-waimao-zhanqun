@@ -61,34 +61,41 @@ interface SignedQuickActionPayload {
   readonly expiresAtMs: number
 }
 
-function getLocalHourInTimeZone(date: Date, timeZone: string): number {
+function getLocalMinuteInTimeZone(date: Date, timeZone: string): number {
   let parts: Intl.DateTimeFormatPart[]
   try {
     parts = new Intl.DateTimeFormat('en-US', {
       timeZone,
-      hour: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
       hourCycle: 'h23',
     }).formatToParts(date)
   } catch {
     throw new AppError('invalid_input', `无效的时区标识: ${timeZone}`)
   }
-  const hourPart = parts.find((p) => p.type === 'hour')?.value
-  const parsed = hourPart !== undefined ? Number.parseInt(hourPart, 10) : Number.NaN
-  if (!Number.isFinite(parsed)) {
-    return date.getUTCHours()
-  }
-  return parsed % 24
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value)
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value)
+  if (!Number.isInteger(hour) || !Number.isInteger(minute)) throw new AppError('invalid_input', '无法确定收件人本地时间')
+  return (hour % 24) * 60 + minute
 }
 
-function isWithinDndWindow(localHour: number, startHour?: number, endHour?: number): boolean {
-  if (startHour === undefined || endHour === undefined || startHour === endHour) {
-    return false
-  }
-  if (startHour < endHour) {
-    return localHour >= startHour && localHour < endHour
-  }
-  // 跨午夜免打扰窗口（例如 22 -> 8）
-  return localHour >= startHour || localHour < endHour
+type QuietWindow = readonly [start: number, end: number]
+type StoredPreference = MemberNotificationPreference & { readonly quietWindow: QuietWindow | null }
+
+function normalizeQuietWindow(pref: MemberNotificationPreference): QuietWindow | null {
+  const { quietStartMinute, quietEndMinute, dndStartHourLocal, dndEndHourLocal } = pref
+  const hasMinutes = quietStartMinute !== undefined || quietEndMinute !== undefined
+  const hasHours = dndStartHourLocal !== undefined || dndEndHourLocal !== undefined
+  if (hasMinutes && hasHours) throw new AppError('invalid_input', '免打扰分钟与整点格式不能混用')
+  if ((!hasMinutes && !hasHours) || (quietStartMinute === null && quietEndMinute === null)) return null
+
+  const start = hasMinutes ? quietStartMinute : dndStartHourLocal
+  const end = hasMinutes ? quietEndMinute : dndEndHourLocal
+  const scale = hasMinutes ? 1 : 60
+  const max = hasMinutes ? 1439 : 23
+  const valid = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max
+  if (!valid(start) || !valid(end) || start === end) throw new AppError('invalid_input', '免打扰起止须成对提供，且是范围内不同的整数')
+  return [start * scale, end * scale]
 }
 
 /** A6-09 出站通知摘要严格脱敏：严禁暴露买家完整明文邮箱、电话或长段私密留言正文 */
@@ -108,13 +115,16 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   })
   const catalogByCode = new Map<NotificationEventCode, CatalogItem>(catalog.map((item) => [item.code, item]))
 
-  const prefsByMember = new Map<string, MemberNotificationPreference>()
+  const prefsByMember = new Map<string, StoredPreference>()
   const coalescedQueues = new Map<string, CoalescedItem[]>()
   const inAppInboxByMember = new Map<string, InAppInboxEntry[]>()
   const consumedQuickActionNonces = new Set<string>()
 
-  function inMemberQuietHours(pref: MemberNotificationPreference, at: Date): boolean {
-    return isWithinDndWindow(getLocalHourInTimeZone(at, pref.timeZone), pref.dndStartHourLocal, pref.dndEndHourLocal)
+  function inMemberQuietHours(pref: StoredPreference, at: Date): boolean {
+    if (!pref.quietWindow) return false
+    const [start, end] = pref.quietWindow
+    const minute = getLocalMinuteInTimeZone(at, pref.timeZone)
+    return start < end ? minute >= start && minute < end : minute >= start || minute < end
   }
 
   function listRegisteredEventCatalog(): readonly CatalogItem[] {
@@ -126,14 +136,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const userId = requireNonEmptyString(pref.userId, 'userId')
     const timeZone = requireNonEmptyString(pref.timeZone, 'timeZone')
     // 立即校验 IANA 时区合法性
-    getLocalHourInTimeZone(getNow(), timeZone)
-    const { dndStartHourLocal: start, dndEndHourLocal: end } = pref
-    if (start !== undefined || end !== undefined) {
-      const validHour = (hour: number | undefined) => hour !== undefined && Number.isInteger(hour) && hour >= 0 && hour <= 23
-      if (!validHour(start) || !validHour(end) || start === end) {
-        throw new AppError('invalid_input', '免打扰起止小时必须成对提供，取 0 到 23 之间不同的整数')
-      }
-    }
+    getLocalMinuteInTimeZone(getNow(), timeZone)
+    const quietWindow = normalizeQuietWindow(pref)
 
     prefsByMember.set(`${tenantId}\0${userId}`, {
       ...pref,
@@ -141,6 +145,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       userId,
       timeZone,
       preferredChannels: [...pref.preferredChannels],
+      quietWindow,
     })
   }
 
