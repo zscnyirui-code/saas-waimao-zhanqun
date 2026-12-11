@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:56:59.719Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a2-member-key-actions.test.ts",
+      "sha256": "cc109c2b9dd1882eb597e0ee0b73bc8ee98cd9522adb9fafc74c26ddaa678186"
+    }
+  ]
+}
