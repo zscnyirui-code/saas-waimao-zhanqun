@@ -19,6 +19,7 @@ import {
   applyOverrides,
   type BlockRegistry,
   type ComponentData,
+  type INQUIRY_FIELDS,
   type Link,
   type PageData,
   type SitePageInput,
@@ -94,6 +95,23 @@ function sanitizeHref(raw: string): string {
   }
   return '#'
 }
+
+// Only platform-owned InquiryForm labels: merchant-authored copy is already locale-specific.
+type InquiryField = 'name' | 'email' | 'message' | (typeof INQUIRY_FIELDS)[number]
+const inquiryFieldLabels = {
+  en: {
+    name: 'Name',
+    email: 'Email',
+    message: 'Message',
+    company: 'Company',
+    phone: 'Phone',
+    country: 'Country',
+    quantity: 'Quantity',
+    attachment: 'Attachment',
+  },
+  'zh-CN': { name: '姓名', email: '邮箱', message: '留言', company: '公司', phone: '电话', country: '国家/地区', quantity: '数量', attachment: '附件' },
+  'zh-TW': { name: '姓名', email: '電子郵件', message: '留言', company: '公司', phone: '電話', country: '國家/地區', quantity: '數量', attachment: '附件' },
+} satisfies Record<'en' | 'zh-CN' | 'zh-TW', Record<InquiryField, string>>
 
 function localizeText(map: Partial<Record<SiteLocale, string>> | undefined, locale: SiteLocale, defaultLocale: SiteLocale, fallback = ''): string {
   if (!map) return fallback
@@ -411,6 +429,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       return `<section${idAttr} class="block-faq"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${items}</div></section>`
     }
     case 'InquiryForm': {
+      const labels = inquiryFieldLabels[ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW' ? ctx.locale : 'en']
       const blockId = asString(props.id, 'inquiry')
       const title = asString(props.title, 'Send us an inquiry')
       const intro = asString(props.intro)
@@ -421,12 +440,12 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const extraInputs = extraFields
         .map((field) => {
           const fieldId = `${blockId}-${field}`
-          const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+          const labelText = Object.hasOwn(labels, field) ? labels[field as InquiryField] : field.charAt(0).toUpperCase() + field.slice(1)
           const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
           return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
         })
         .join('')
-      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(labels.name)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(labels.email)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(labels.message)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const blockId = asString(props.id, 'contact-form')
