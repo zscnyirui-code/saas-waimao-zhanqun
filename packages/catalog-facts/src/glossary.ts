@@ -19,22 +19,24 @@ function buildTermRegExp(termKey: string, caseInsensitive: boolean): RegExp {
   return new RegExp(`${prefix}${escaped}${suffix}`, caseInsensitive ? 'gi' : 'g')
 }
 
-function resolveTranslationTarget(entry: GlossaryEntry, targetLocale: string): string | null {
-  if (entry.lockedDoNotTranslate) {
-    return entry.termKey
-  }
-  const exact = entry.translations[targetLocale]
-  if (typeof exact === 'string' && exact.trim().length > 0) {
-    return exact
-  }
-  const base = targetLocale.split('-')[0]
-  if (base && base !== targetLocale) {
-    const baseHit = entry.translations[base]
-    if (typeof baseHit === 'string' && baseHit.trim().length > 0) {
-      return baseHit
-    }
+function translationForTag(translations: GlossaryEntry['translations'], tag: string): string | null {
+  const exact = translations[tag]
+  if (typeof exact === 'string' && exact.trim()) return exact
+
+  const folded = tag.toLowerCase()
+  for (const [storedTag, value] of Object.entries(translations)) {
+    if (storedTag.toLowerCase() === folded && typeof value === 'string' && value.trim()) return value
   }
   return null
+}
+
+function resolveTranslationTarget(entry: GlossaryEntry, targetLocale: string): string | null {
+  if (entry.lockedDoNotTranslate) return entry.termKey
+  // 语言标签不分大小写；先找完整标签，再沿用原有的主语言回退，不借用其他语言的译名。
+  const full = translationForTag(entry.translations, targetLocale)
+  if (full !== null) return full
+  const base = targetLocale.split('-')[0]
+  return base && base !== targetLocale ? translationForTag(entry.translations, base) : null
 }
 
 function choosePlaceholderPrefix(text: string): string {
