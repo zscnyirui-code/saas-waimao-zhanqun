@@ -27,6 +27,7 @@ import {
   type ThemeTokens,
   validateSite,
 } from '@platform/sitespec'
+import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
 
 export interface CompileInput {
@@ -43,6 +44,7 @@ export interface CompileInput {
 }
 
 interface CompileContext {
+  readonly breadcrumbScope: BreadcrumbScope | undefined
   readonly settings: SiteSettings
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
@@ -461,18 +463,19 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     }
     case 'Breadcrumb': {
       const homeLabel = asString(props.homeLabel, 'Home')
-      const items = asArray(props.items)
-        .map((raw) => {
-          const item = asRecord(raw)
-          const label = asString(item.label)
-          if (item.link && typeof item.link === 'object') {
-            const { href } = resolveLinkHref(item.link as Link, ctx)
-            return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
-          }
-          return `<li><span>${escapeHtml(label)}</span></li>`
+      const items = props.items as { label: string; link?: Link }[]
+      const annotate = canAnnotateBreadcrumb(ctx.breadcrumbScope, items)
+      const homeHref = localizedRoute('/', ctx.locale, ctx.settings.defaultLocale)
+      const trail = [{ label: homeLabel, href: homeHref }, ...items.map(({ label, link }) => ({ label, href: link && resolveLinkHref(link, ctx).href }))]
+      const steps = trail
+        .map(({ label, href }, index) => {
+          const name = annotate ? `<span itemprop="name">${escapeHtml(label)}</span>` : escapeHtml(label)
+          const body = href ? `<a href="${escapeHtml(href)}"${annotate ? ' itemprop="item"' : ''}>${name}</a>` : annotate ? name : `<span>${name}</span>`
+          if (!annotate) return `<li>${body}</li>`
+          return `<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">${body}<meta itemprop="position" content="${index + 1}"></li>`
         })
         .join('')
-      return `<nav${idAttr} aria-label="Breadcrumb" class="block-breadcrumb container"><ol><li><a href="${escapeHtml(localizedRoute('/', ctx.locale, ctx.settings.defaultLocale))}">${escapeHtml(homeLabel)}</a></li>${items}</ol></nav>`
+      return `<nav${idAttr} aria-label="Breadcrumb" class="block-breadcrumb container"><ol${annotate ? ' itemscope itemtype="https://schema.org/BreadcrumbList"' : ''}>${steps}</ol></nav>`
     }
     case 'ProductGrid':
     case 'CategoryGrid':
@@ -968,6 +971,7 @@ function renderFooter(ctx: CompileContext): string {
 }
 
 export interface PreparedCompilePlan {
+  readonly breadcrumbScopes: BreadcrumbScopes
   readonly validatedSettings: SiteSettings
   readonly servingState: StorefrontServingState
   readonly baseUrl: string
@@ -1026,6 +1030,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   return {
     validatedSettings: validation.settings,
+    breadcrumbScopes: publishedBreadcrumbScopes(input.site.pages, validation.settings),
     servingState,
     baseUrl,
     resolvableFacts,
@@ -1078,6 +1083,7 @@ export function compileSinglePageForLocale(
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
   const ctx: CompileContext = {
     settings: resolvedSettings,
+    breadcrumbScope: plan.siteNoindex || !plan.breadcrumbScopes.get(locale)?.pageIds.has(page.id) ? undefined : plan.breadcrumbScopes.get(locale),
     locale,
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
