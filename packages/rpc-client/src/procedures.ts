@@ -3,7 +3,17 @@
 import { createHash } from 'node:crypto'
 import type { AdminProcedureSpec, OpsProcedureSpec } from '@platform/api-server'
 import type { FactEvidenceBinding, FactSourceKind, ProductVariantInput } from '@platform/catalog-facts'
-import { AppError, type FactRecord, type FactRiskLevel, type FactSubjectType, type FactValue, isSiteLocale, type Role, type SiteLocale } from '@platform/core'
+import {
+  AppError,
+  type FactRecord,
+  type FactRiskLevel,
+  type FactSubjectType,
+  type FactValue,
+  isFactUsable,
+  isSiteLocale,
+  type Role,
+  type SiteLocale,
+} from '@platform/core'
 import type { EditorBlockFieldBinding, EditorCommand, EditorViewportMode, VisualEditorEngine } from '@platform/editor-engine'
 import type { ComplianceDsrTicket } from '@platform/growth-ops'
 import type { MilestonePaymentRequest } from '@platform/trade-payments'
@@ -203,7 +213,7 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
     name: 'glossary.upsertTerm',
     permission: 'fact.manage',
     mode: 'write',
-    handler: (ctx, input) => {
+    handler: async (ctx, input) => {
       const termKey = reqStr(input.termKey, 'termKey')
       if (input.lockedDoNotTranslate !== undefined && typeof input.lockedDoNotTranslate !== 'boolean') {
         throw new AppError('invalid_input', 'lockedDoNotTranslate must be boolean')
@@ -223,12 +233,22 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
       if (!lockedDoNotTranslate && Object.keys(translations).length === 0) {
         throw new AppError('invalid_input', 'an unlocked term needs at least one translation')
       }
+      // Manual terms have no source. A cited ledger fact must still be usable when the merchant saves the term.
+      const sourceFactId = input.sourceFactId == null ? null : reqStr(input.sourceFactId, 'sourceFactId')
+      if (sourceFactId !== null) {
+        const reader = runtime.catalogFacts.readerForTenant(ctx.tenantId)
+        const fact = (await reader.getMany([sourceFactId])).get(sourceFactId)
+        const today = new Date().toISOString().slice(0, 10)
+        if (!fact || !isFactUsable({ status: fact.status, valid_until: fact.validUntil }, today)) {
+          throw new AppError('fact_unconfirmed', 'glossary source fact is unavailable')
+        }
+      }
       const entry = {
         termKey,
         tenantId: ctx.tenantId,
         lockedDoNotTranslate,
         translations,
-        sourceFactId: optStr(input.sourceFactId) ?? null,
+        sourceFactId,
       }
       runtime.catalogFacts.upsertGlossaryTerm(entry)
       return entry
