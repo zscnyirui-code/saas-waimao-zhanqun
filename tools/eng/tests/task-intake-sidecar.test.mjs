@@ -144,6 +144,9 @@ test('same task, branch and commit in another checkout cannot borrow receipts or
   assert.equal(fs.existsSync(b.side), false)
   await a.open().record(id, 'claimed')
   fs.cpSync(a.side, b.side, { recursive: true })
+  // Node 22's recursive cp may use default directory permissions. This fixture
+  // must pass the permission gate to exercise the checkout-binding rejection.
+  for (const dir of [b.side, join(b.side, id)]) fs.chmodSync(dir, 0o700)
   assert.throws(() => b.open().inspect(id), code('invalid_entry'))
   assert.throws(() => a.open({ repositoryId: '43' }).inspect(id), code('invalid_entry'))
   b.git(b.worker, 'remote', 'set-url', 'origin', 'https://github.com/other/repo.git')
