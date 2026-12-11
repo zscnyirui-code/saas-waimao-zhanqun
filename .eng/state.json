@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "bc9053bdba84a17a72503e7251dee6c9417ee2c137d5b7bad179b5a05f41d18e",
+  "head": "d93fd9900deab16068a7c94b40dcb208e44a1866908e3008e93aef672d363581",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4197,
+  "seq": 4204,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
@@ -22524,6 +22524,82 @@
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
     },
+    "B3-COMPANY-STORY-ZH-TW-LABELS": {
+      "accept": "五项内置标签使用繁体；不改贸易档案原文、单位或其他语言。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:50:59.877Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-07"
+      ],
+      "id": "B3-COMPANY-STORY-ZH-TW-LABELS",
+      "kind": "fix",
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "繁体企业故事使用繁体事实标签",
+      "updated_at": "2026-12-11T19:50:59.877Z"
+    },
+    "B3-FACTORY-GALLERY-DELETE-CLEANUP": {
+      "accept": "成功删除后移出该素材；拒删时相册保持不变，不影响相邻素材及其他租户。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:51:00.342Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-08"
+      ],
+      "id": "B3-FACTORY-GALLERY-DELETE-CLEANUP",
+      "kind": "fix",
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "删除素材后清理工厂相册引用",
+      "updated_at": "2026-12-11T19:51:00.342Z"
+    },
+    "B3-PROFILE-PENDING-SYNC-CONFIRMED-ONLY": {
+      "accept": "保存未确认草稿不返回待同步页面、不增加审计计数；确认替代后返回实际受影响页面，重试不重复。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:50:58.693Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-01"
+      ],
+      "id": "B3-PROFILE-PENDING-SYNC-CONFIRMED-ONLY",
+      "kind": "fix",
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "仅在确认替代后标记企业数字页面待同步",
+      "updated_at": "2026-12-11T19:50:58.693Z"
+    },
+    "B7-GLOSSARY-TARGET-LOCALE-CASE": {
+      "accept": "同一标签不同大小写命中标准词条；保留现有基础语言回退、缺项和禁译。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:50:59.538Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B7-03"
+      ],
+      "id": "B7-GLOSSARY-TARGET-LOCALE-CASE",
+      "kind": "fix",
+      "module": "B7",
+      "notes": [],
+      "parent": "M-B7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "术语匹配不因目标语言标签大小写漏检",
+      "updated_at": "2026-12-11T19:50:59.538Z"
+    },
     "C1-BLK2": {
       "attempts": 0,
       "created_at": "2026-12-03T08:35:30.453Z",
@@ -22546,6 +22622,25 @@
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
       "updated_at": "2026-12-03T08:35:54.795Z"
+    },
+    "C1-HEADER-LOGO-HOME-NAME": {
+      "accept": "装饰性标志不使品牌首页链接失去名称；优先保留原有可访问名称、目标地址和图片语义。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:51:00.964Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C1-05"
+      ],
+      "id": "C1-HEADER-LOGO-HOME-NAME",
+      "kind": "fix",
+      "module": "C1",
+      "notes": [],
+      "parent": "M-C1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "品牌首页链接提供可访问名称",
+      "updated_at": "2026-12-11T19:51:00.964Z"
     },
     "C1-MOTION": {
       "attempts": 0,
@@ -22721,6 +22816,25 @@
       "status": "ready",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
       "updated_at": "2026-12-03T11:14:24.916Z"
+    },
+    "C5-RENDERER-TERMS-LINK-LOCALE": {
+      "accept": "英文、简体、繁体标签匹配当前语言；既有链接及商户法律正文不变，重生成页面一致。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:51:00.648Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "C5-01"
+      ],
+      "id": "C5-RENDERER-TERMS-LINK-LOCALE",
+      "kind": "fix",
+      "module": "C5",
+      "notes": [],
+      "parent": "M-C5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "买家站页脚条款标签使用当前语言",
+      "updated_at": "2026-12-11T19:51:00.648Z"
     },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
@@ -25634,6 +25748,22 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "I18N-ADMIN-LANGUAGE-ZERO-QUALITY": {
+      "accept": "忽略显式 q=0 并正确识别分号旁空白；保持显式语言选择和现有默认回退，不扩大通配符规则。",
+      "attempts": 0,
+      "created_at": "2026-12-11T19:51:01.257Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "I18N-ADMIN-LANGUAGE-ZERO-QUALITY",
+      "kind": "fix",
+      "notes": [],
+      "parent": "FRZ-09",
+      "priority": "P2",
+      "status": "ready",
+      "title": "后台语言协商忽略零权重项",
+      "updated_at": "2026-12-11T19:51:01.257Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
