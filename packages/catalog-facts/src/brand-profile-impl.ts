@@ -3,6 +3,7 @@
 // 品牌标志三变体生成、WCAG 4.5 对比度调色板与自托管字体门禁、品牌语气校验、已确认事实故事生成、工厂实拍相册禁 AI 图。
 
 import { AppError, type FactValue, formatFactValue, isFactUsable } from '@platform/core'
+import { brandLogoResolution } from '@platform/core/brand-logo-resolution'
 import type {
   BrandAndCatalogStudio,
   BrandLogoVariants,
@@ -10,14 +11,13 @@ import type {
   BrandVoicePreset,
   CompanyContactsConfig,
   CompanyProfileRecord,
-  CompanyStoryDrafts,
   ExtractedBrandPalette,
   FactoryGalleryGroup,
   IncotermStandard,
   SelfHostedFontKey,
   TradeTermsProfile,
 } from './brand-catalog-studio.ts'
-import { getOrCreateTenantBucket, requireIsoDate, requireNonEmptyString } from './store.ts'
+import { getOrCreateTenantBucket, requireHumanUserActor, requireIsoDate, requireNonEmptyString } from './store.ts'
 import {
   escapeHtml,
   FACTORY_GALLERY_GROUPS,
@@ -29,7 +29,9 @@ import {
   resolveStorefrontPriceInternal,
   type StudioContext,
 } from './studio-state.ts'
+import type { FactEvidenceBinding } from './types.ts'
 
+const CONTACT_CHANNELS = ['email', 'phone', 'whatsapp', 'wechat', 'address'] as const
 const COMPANY_TYPES = ['MANUFACTURER', 'TRADING_COMPANY', 'COMBINED'] as const
 const INCOTERMS: readonly IncotermStandard[] = ['EXW', 'FOB', 'CIF', 'DAP', 'DDP']
 const VOICE_PRESETS: readonly BrandVoicePreset[] = ['PROFESSIONAL', 'FRIENDLY', 'TECHNICAL']
@@ -156,10 +158,10 @@ function requireNonNegativeFinite(value: number, field: string): number {
 
 const STORY_FACT_LABELS_EN: Readonly<Record<string, string>> = {
   founded_year: 'Established in',
-  factory_area_sqm: 'Manufacturing facility spanning',
+  factory_area_sqm: 'Factory area:',
   employee_count: 'Workforce of',
-  production_lines: 'Automated production lines:',
-  annual_capacity: 'Annual output capacity of',
+  production_lines: 'Production lines:',
+  annual_capacity: 'Annual capacity:',
 }
 
 const STORY_FACT_LABELS_ZH: Readonly<Record<string, string>> = {
@@ -191,7 +193,10 @@ export function createBrandProfileHandlers(
 > {
   const upsertCompanyProfile: BrandAndCatalogStudio['upsertCompanyProfile'] = async (input, opts) => {
     const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
-    const actor = requireNonBuyerActor(input.actor, 'upsertCompanyProfile')
+    const shouldAutoConfirm = opts?.autoConfirmFacts === true
+    const actor = shouldAutoConfirm
+      ? requireHumanUserActor(input.actor, 'upsertCompanyProfile').actor
+      : requireNonBuyerActor(input.actor, 'upsertCompanyProfile')
     if (!COMPANY_TYPES.includes(input.companyType)) {
       throw new AppError('invalid_input', `Invalid companyType: ${String(input.companyType)}`)
     }
@@ -236,13 +241,19 @@ export function createBrandProfileHandlers(
     }
 
     const pendingPageSet = new Set<string>()
-    const shouldAutoConfirm = Boolean(opts?.autoConfirmFacts)
+    const confirmProfileFact = async (factId: string, evidence?: FactEvidenceBinding): Promise<void> => {
+      const result = await ctx.deps.catalogFacts.confirmFact({ tenantId, actor, factId, confirmedAtIso: nowIso, ...(evidence ? { evidence } : {}) })
+      for (const consumer of result.affectedConsumers) {
+        if (consumer.type === 'PAGE_VERSION') pendingPageSet.add(consumer.id)
+      }
+    }
 
     for (const spec of numericSpecs) {
       const oldFactId = previous?.syncedNumericFactIds[spec.key]
-      const unchanged = previousNums !== null && previousNums[spec.key] === spec.num && oldFactId !== undefined && coreBucket.factsById.has(oldFactId)
-      if (unchanged && oldFactId) {
-        nextFactIds[spec.key] = oldFactId
+      const oldFact = oldFactId ? coreBucket.factsById.get(oldFactId) : undefined
+      if (previousNums !== null && previousNums[spec.key] === spec.num && oldFact) {
+        if (shouldAutoConfirm && oldFact.status === 'DRAFT') await confirmProfileFact(oldFact.id)
+        nextFactIds[spec.key] = oldFact.id
         continue
       }
 
@@ -265,20 +276,7 @@ export function createBrandProfileHandlers(
         evidence: profileEvidence,
       })
 
-      if (shouldAutoConfirm) {
-        const confirmResult = await ctx.deps.catalogFacts.confirmFact({
-          tenantId,
-          actor,
-          factId: candidate.id,
-          confirmedAtIso: nowIso,
-          evidence: profileEvidence,
-        })
-        for (const consumer of confirmResult.affectedConsumers) {
-          if (consumer.type === 'PAGE_VERSION') {
-            pendingPageSet.add(consumer.id)
-          }
-        }
-      }
+      if (shouldAutoConfirm) await confirmProfileFact(candidate.id, profileEvidence)
 
       if (oldFactId) {
         for (const usage of coreBucket.usagesByConsumer.values()) {
@@ -423,17 +421,20 @@ export function createBrandProfileHandlers(
   const setCompanyContacts: BrandAndCatalogStudio['setCompanyContacts'] = async (tenantId, actor, contacts) => {
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
     const validActor = requireNonBuyerActor(actor, 'setCompanyContacts')
-    const studioBucket = getOrCreateStudioTenant(ctx, normalizedTenant)
-
-    const cloned: CompanyContactsConfig = {
-      ...(contacts.email ? { email: { value: contacts.email.value, publicOnSite: Boolean(contacts.email.publicOnSite) } } : {}),
-      ...(contacts.phone ? { phone: { value: contacts.phone.value, publicOnSite: Boolean(contacts.phone.publicOnSite) } } : {}),
-      ...(contacts.whatsapp ? { whatsapp: { value: contacts.whatsapp.value, publicOnSite: Boolean(contacts.whatsapp.publicOnSite) } } : {}),
-      ...(contacts.wechat ? { wechat: { value: contacts.wechat.value, publicOnSite: Boolean(contacts.wechat.publicOnSite) } } : {}),
-      ...(contacts.address ? { address: { value: contacts.address.value, publicOnSite: Boolean(contacts.address.publicOnSite) } } : {}),
+    if (!contacts || typeof contacts !== 'object' || Array.isArray(contacts)) {
+      throw new AppError('invalid_input', 'contacts must be a contact profile')
     }
-
-    studioBucket.contacts = cloned
+    // Validate the entire replacement before making any of its contact values visible.
+    const cloned: { -readonly [Channel in keyof CompanyContactsConfig]: CompanyContactsConfig[Channel] } = {}
+    for (const channel of CONTACT_CHANNELS) {
+      const entry = contacts[channel]
+      if (entry === undefined) continue
+      if (!entry || typeof entry.publicOnSite !== 'boolean') {
+        throw new AppError('invalid_input', `contacts.${channel}.publicOnSite must be a boolean`)
+      }
+      cloned[channel] = { value: requireNonEmptyString(entry.value, `contacts.${channel}.value`), publicOnSite: entry.publicOnSite }
+    }
+    getOrCreateStudioTenant(ctx, normalizedTenant).contacts = cloned
 
     await ctx.deps.audit.record({
       tenantId: normalizedTenant,
@@ -450,8 +451,7 @@ export function createBrandProfileHandlers(
     if (!contacts) return {}
 
     const publicOut: Record<string, string> = {}
-    const channels = ['email', 'phone', 'whatsapp', 'wechat', 'address'] as const
-    for (const channel of channels) {
+    for (const channel of CONTACT_CHANNELS) {
       const entry = contacts[channel]
       if (entry && entry.publicOnSite === true && entry.value.trim().length > 0) {
         publicOut[channel] = entry.value.trim()
@@ -466,7 +466,7 @@ export function createBrandProfileHandlers(
     const asset = requireTenantAsset(ctx, tenantId, input.logoAssetId)
     const { primaryHex, onPrimaryTextHex } = resolveReadablePrimaryPair(input.primaryHex)
 
-    const clarityOk = asset.publishable && asset.width >= 300 && asset.height >= 200
+    const clarityOk = asset.publishable && brandLogoResolution(asset.width, asset.height) === 'MEETS_MINIMUM'
     const safeMonogram = escapeHtml(monogram)
     const safeShortMonogram = escapeHtml(monogram.slice(0, 3).toUpperCase())
     const safeAssetId = escapeHtml(asset.id)
@@ -573,7 +573,7 @@ export function createBrandProfileHandlers(
   }
 
   const draftCompanyStoryFromConfirmedFacts: BrandAndCatalogStudio['draftCompanyStoryFromConfirmedFacts'] = (input) => {
-    const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
+    requireNonEmptyString(input.tenantId, 'tenantId')
     const todayIso = ctx.now().toISOString().slice(0, 10)
 
     const usableFacts = input.facts.filter((fact) => isFactUsable({ status: fact.status, valid_until: fact.validUntil }, todayIso))
@@ -581,9 +581,7 @@ export function createBrandProfileHandlers(
       throw new AppError('fact_unconfirmed', 'Cannot draft company story without at least one confirmed and non-expired fact')
     }
 
-    const profile = ctx.studioTenants.get(tenantId)?.companyProfile
     const isZh = input.locale.startsWith('zh')
-    const companyName = profile?.shortNames[input.locale] ?? profile?.legalNames[input.locale] ?? (isZh ? '本企业' : 'Our company')
 
     const formattedSnippets = usableFacts.map((fact) => {
       const valStr = formatFactValue(fact.value, input.locale)
@@ -595,25 +593,14 @@ export function createBrandProfileHandlers(
       return `${label} ${valStr}`
     })
 
-    const usedFactIds = usableFacts.map((f) => f.id)
-
-    if (isZh) {
-      const shortBio = `${companyName}核心核验实力：${formattedSnippets.slice(0, 2).join('；')}。`
-      const mediumStory = `${companyName}深耕制造与全球交付，经核验档案显示：${formattedSnippets.join('；')}。`
-      const fullAboutNarrative = `${mediumStory} 我们严格依据已确认的企业事实开展研发、品控与外贸履约，持续为全球工业与商业客户提供可追溯的长期供应保障。`
-      const result: CompanyStoryDrafts = { shortBio, mediumStory, fullAboutNarrative, usedFactIds }
-      return result
-    }
-
-    const shortBio = `${companyName} — ${formattedSnippets.slice(0, 2).join(', ')}.`
-    const mediumStory = `${companyName} delivers verified industrial capabilities: ${formattedSnippets.join('; ')}.`
-    const fullAboutNarrative = `${mediumStory} Every operational metric in this profile is backed by confirmed ledger facts, supporting reliable global B2B manufacturing, quality assurance, and long-term supply continuity.`
-
+    // B3-07: length changes the number of facts, not the claims made about the company.
+    // With little evidence the three drafts may match; never fill the gap with unconfirmed profile text.
+    const render = (snippets: readonly string[]): string => `${snippets.join(isZh ? '；' : '; ')}${isZh ? '。' : '.'}`
     return {
-      shortBio,
-      mediumStory,
-      fullAboutNarrative,
-      usedFactIds,
+      shortBio: render(formattedSnippets.slice(0, 2)),
+      mediumStory: render(formattedSnippets.slice(0, 4)),
+      fullAboutNarrative: render(formattedSnippets),
+      usedFactIds: usableFacts.map((fact) => fact.id),
     }
   }
 
@@ -623,8 +610,8 @@ export function createBrandProfileHandlers(
       throw new AppError('invalid_input', `Invalid factory gallery group: ${String(input.group)}`)
     }
     const asset = requireTenantAsset(ctx, tenantId, input.assetId)
-    if (asset.origin === 'AI') {
-      throw new AppError('gate_blocked', 'AI-generated asset is strictly forbidden in authentic factory gallery groups')
+    if (asset.origin !== 'MERCHANT') {
+      throw new AppError('gate_blocked', 'Only merchant-uploaded photos may be assigned to an authentic factory gallery')
     }
     if (!asset.publishable) {
       throw new AppError('validation_failed', 'Unpublishable asset cannot be assigned to factory gallery')

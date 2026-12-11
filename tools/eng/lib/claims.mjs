@@ -6,6 +6,7 @@
 // 只有一个能成功；失败的一方重新拉取，看到任务已被领走就换别的。整个过程用底层命令完成，不碰工作区和当前分支。
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
+import { activeRef as gitV2ActiveRef } from './claims-git-v2.mjs'
 import { actorId, nowIso, nowMs, sessionId } from './util.mjs'
 
 // 联网的 git 命令：英文输出（错误判定靠文本）、不弹凭据提示、限时，避免卡死钩子与会话
@@ -130,6 +131,9 @@ function writeCommit(ctx, parent, doc, message) {
  * change 返回 { doc, result } 写入；返回 { result, skip: true } 不写（例如任务已被别人领走）。
  */
 function update(ctx, cfg, message, change) {
+  const mode = git(ctx.root, ['ls-remote', '--exit-code', '--refs', cfg.remote, gitV2ActiveRef])
+  if (mode.status === 0) return { ok: false, code: 'claims_cutover_required', error: 'Git 新写端已启用；旧台账禁止更新' }
+  if (mode.status !== 2) return { ok: false, code: 'claims_unreachable', error: '无法核对仓库领取模式，旧台账未写入' }
   let lastErr = null
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const f = fetchClaims(ctx, cfg)
