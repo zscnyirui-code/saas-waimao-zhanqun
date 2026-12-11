@@ -456,7 +456,9 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
       const wa = asString(ctx.settings.contact.whatsapp)
-      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}` : '#inquiry'
+      const message = asString(props.prefillMessage)
+      const query = message ? `?${new URLSearchParams({ text: message })}` : ''
+      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}${query}` : '#inquiry'
       return `<div${idAttr} class="block-whatsapp pos-${escapeHtml(asString(props.position, 'inline'))}"><a class="btn btn-accent" href="${escapeHtml(href)}">${escapeHtml(label)}</a></div>`
     }
     case 'Breadcrumb': {
