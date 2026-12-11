@@ -43,8 +43,6 @@ export interface CompileInput {
 }
 
 interface CompileContext {
-  // Per-page/locale, and absent unless this is an indexable FAQ page.
-  readonly annotatedFaqQuestions?: Set<string>
   readonly settings: SiteSettings
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
@@ -53,6 +51,8 @@ interface CompileContext {
   readonly today: string
   readonly theme: Theme
   lcpAssigned: boolean
+  // Per-page/locale, and absent unless this is an indexable FAQ page.
+  readonly annotatedFaqQuestions?: Set<string>
 }
 
 const FONT_STACK: Record<string, string> = {
@@ -1088,7 +1088,6 @@ export function compileSinglePageForLocale(
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
   const ctx: CompileContext = {
     settings: resolvedSettings,
-    annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
     locale,
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
@@ -1096,6 +1095,7 @@ export function compileSinglePageForLocale(
     today: input.today,
     theme: input.theme,
     lcpAssigned: false,
+    annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
 
   const rootTitle = resolvedPage.root.props.title
