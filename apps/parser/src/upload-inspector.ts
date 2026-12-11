@@ -114,6 +114,11 @@ function verifyMagicBytes(format: SupportedUploadFormat, headerBytes: Uint8Array
   }
 }
 
+// R-099：只识别明确的名单文件名，不读取文件正文推测是否含个人信息。
+function isCustomerListFileName(fileName: string): boolean {
+  return /(?:^|[^a-z0-9])customer[-_ ]+lists?(?=$|[^a-z0-9])|客户名单|客戶名單/i.test(fileName)
+}
+
 /** B1-05 根据文件名与格式推断默认文件分类 */
 function inferCategory(fileName: string, format: SupportedUploadFormat): SourceFileCategory {
   const lower = fileName.toLowerCase()
@@ -144,8 +149,9 @@ function inferCategory(fileName: string, format: SupportedUploadFormat): SourceF
   return 'PRODUCT_CATALOG'
 }
 
-/** B1-11 进件数据定级：价格表强制 INTERNAL；已公开来源标 PUBLIC；其余默认 INTERNAL */
+/** B1-11 / R-099：客户名单默认 PERSONAL；价格表始终 INTERNAL。 */
 function determineDataLevel(category: SourceFileCategory, alreadyPubliclyPublished?: boolean): DataLevel {
+  if (category === 'CUSTOMER_LIST') return 'PERSONAL'
   if (category === 'PRICE_LIST') {
     return 'INTERNAL'
   }
@@ -258,7 +264,7 @@ export function createUploadRegistryStore(): UploadRegistryStore {
     }
 
     // B1-05 / B1-11：分类与数据定级
-    const category = input.categoryHint ?? inferCategory(fileName, detectedFormat)
+    const category = isCustomerListFileName(fileName) ? 'CUSTOMER_LIST' : (input.categoryHint ?? inferCategory(fileName, detectedFormat))
     const dataLevel = determineDataLevel(category, input.alreadyPubliclyPublished)
 
     // B1-14：文档内容提示注入检测（只做标记不改变系统行为）
@@ -290,6 +296,10 @@ export function createUploadRegistryStore(): UploadRegistryStore {
     // B1-11 跨租户隔离
     if (existing.tenantId !== input.tenantId) {
       throw new AppError('forbidden', 'Cannot reclassify a source file owned by another tenant')
+    }
+    // R-099：即使商户确认，也不能将客户名单降为公开。
+    if (existing.category === 'CUSTOMER_LIST') {
+      throw new AppError('forbidden', 'Customer lists cannot be reclassified to PUBLIC')
     }
     // B1-11：价格表永久 INTERNAL，不允许改标为 PUBLIC
     if (existing.category === 'PRICE_LIST') {
