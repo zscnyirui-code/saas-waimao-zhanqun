@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:37:39.888Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/b3-stored-brand-color-contrast-read.test.ts",
+      "sha256": "aa743cd4f38f9841924e9646862ede982534c82c576ff5f9818a48220587b165"
+    }
+  ]
+}
