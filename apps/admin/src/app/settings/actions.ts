@@ -142,23 +142,37 @@ export async function ruleAction(_p: SetFormState, fd: FormData) {
 // ---------------- 通知
 export async function myNotificationsAction(_p: SetFormState, fd: FormData) {
   return run(async (db, s) => {
+    const previous = await S.getMyNotificationPrefs(db, s)
     const channelsOf = (prefix: string) => S.R1_CHANNELS.filter((c) => fd.get(`${prefix}:${c}`) === 'on')
+    // Only compare controls on this R1 form. An unchanged checkbox is not a
+    // request to turn an inherited value into an explicit personal preference.
+    const sameChannels = (a: string[], b: string[]) => S.R1_CHANNELS.every((c) => a.includes(c) === b.includes(c))
     const defChannels = channelsOf('def')
     const defDigest = fd.get('def:digest') === 'on'
     const qs = str(fd, 'quietStart')
     const qe = str(fd, 'quietEnd')
-    const events = S.notificationEvents().map((e) => {
-      const ch = channelsOf(`ev:${e.eventType}`)
-      const dg = fd.get(`ev:${e.eventType}:digest`) === 'on'
-      const same = ch.length === defChannels.length && ch.every((c) => defChannels.includes(c)) && dg === defDigest
-      // 与默认相同就不单独存（回到沿用默认）
-      return same ? { eventType: e.eventType, channels: null, digest: null } : { eventType: e.eventType, channels: ch, digest: dg }
+    const defaults = {
+      ...(sameChannels(defChannels, previous.defaults.channels) ? {} : { channels: defChannels }),
+      ...(defDigest === previous.defaults.digest ? {} : { digest: defDigest }),
+      ...(qs === (previous.defaults.quiet?.start ?? '') && qe === (previous.defaults.quiet?.end ?? '')
+        ? {}
+        : { quiet: qs === '' && qe === '' ? null : { start: qs, end: qe } }),
+    }
+    const events = previous.events.flatMap((prev) => {
+      const ch = channelsOf(`ev:${prev.eventType}`)
+      const dg = fd.get(`ev:${prev.eventType}:digest`) === 'on'
+      if (sameChannels(ch, prev.channels ?? previous.defaults.channels) && dg === (prev.digest ?? previous.defaults.digest)) return []
+      // Keep existing “follow my defaults” handling for explicitly edited events.
+      const same = sameChannels(ch, defChannels) && dg === defDigest
+      return [{ eventType: prev.eventType, channels: same ? null : ch, digest: same ? null : dg }]
     })
     const tz = str(fd, 'timeZone')
+    const changedZone = tz && tz !== previous.timeZone
+    if (!Object.keys(defaults).length && !events.length && !changedZone) return
     await S.saveMyNotificationPrefs(db, s, {
-      defaults: { channels: defChannels, digest: defDigest, quiet: qs === '' && qe === '' ? null : { start: qs, end: qe } },
+      ...(Object.keys(defaults).length ? { defaults } : {}),
       events,
-      ...(tz ? { timeZone: tz } : {}),
+      ...(changedZone ? { timeZone: tz } : {}),
     })
   })
 }

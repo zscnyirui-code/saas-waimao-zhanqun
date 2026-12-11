@@ -940,7 +940,7 @@ export async function getMyNotificationPrefs(db: Db, session: AdminSessionLike):
       timeZone: tz.rows[0]?.u ?? tz.rows[0]?.t ?? 'UTC',
       defaults: {
         channels: (myDefault?.channels as string[] | null) ?? (tenantRow?.channels as string[] | null) ?? [...DEFAULT_CHANNELS],
-        digest: myDefault?.digest === true,
+        digest: (myDefault?.digest ?? tenantRow?.digest) === true,
         quiet: qs == null ? null : { start: hhmm(Number(qs)), end: hhmm(Number(myDefault?.quiet_end_minute)) },
       },
       events: NOTIFIABLE_EVENTS.map((t) => {
@@ -1083,7 +1083,8 @@ export async function saveNotificationDefaults(
     const rm = remind === undefined ? ((c?.inquiry_remind_minutes as number | null) ?? null) : remind
     const es = escalate === undefined ? ((c?.inquiry_escalate_minutes as number | null) ?? null) : escalate
     if ((es ?? DEFAULT_ESCALATE) < (rm ?? DEFAULT_REMIND)) throw new AppError('invalid_input', 'escalation must not be earlier than the reminder')
-    if (ch === null && rm === null && es === null) {
+    // Other modules also own digest and quiet hours on this same defaults row.
+    if (ch === null && rm === null && es === null && c?.digest == null && c?.quiet_start_minute == null) {
       await tx.query(`DELETE FROM notification_pref WHERE tenant_id = $1::uuid AND user_id IS NULL AND event_type = '*'`, [session.tenantId])
     } else if (c) {
       await tx.query(
