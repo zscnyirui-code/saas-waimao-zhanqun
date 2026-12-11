@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "created_at": "2026-12-11T12:19:56.108Z",
+  "created_at": "2026-12-11T12:20:52.412Z",
   "files": [
     {
       "path": "packages/catalog-facts/tests/company-story-zh-tw-labels.test.ts",
-      "sha256": "ca5031e74d438fcaa4990244d6b79337b70251968ab879dfddfb6d080809f272"
+      "sha256": "46c5152cfb2165564b9b0eb0b800b92c722d442fd9aceb7ac24e2cd90a0704e5"
     }
   ]
 }

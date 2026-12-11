@@ -28,7 +28,7 @@ const confirmed = [
   fact(3, 'employee_count', { t: 'number', n: 0 }),
   fact(4, 'production_lines', { t: 'number', n: 3 }),
   fact(5, 'annual_capacity', { t: 'number', n: 85, unit: '箱/年' }),
-]
+] as const
 
 it.each([
   ['zh-TW', ['創立年份：2,020', '廠房面積：28.5 sqm', '員工規模：0', '產線數量：3', '年產能：85 箱/年'], '；', '。'],
