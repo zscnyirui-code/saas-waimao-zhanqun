@@ -66,7 +66,7 @@ export async function PUT(request: Request, context: { params: Promise<{ dealId:
       if (!allowed.length) return failure('forbidden')
       const scope = [session.tenantId, dealId, member.id]
       const { rows } = await tx.query<{ stage: string; date: string | null }>(
-        'SELECT stage,next_follow_up_on::text AS date FROM deal WHERE tenant_id=$1 AND id=$2 AND owner_membership_id=$3 FOR UPDATE',
+        "SELECT stage,to_char(next_follow_up_on,'YYYY-MM-DD') AS date FROM deal WHERE tenant_id=$1 AND id=$2 AND owner_membership_id=$3 FOR UPDATE",
         scope,
       )
       const deal = rows[0]
