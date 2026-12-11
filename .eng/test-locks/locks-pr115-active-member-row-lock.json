@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T23:47:28.156Z",
+  "files": [
+    {
+      "path": "packages/db/tests/pr115-active-member-row-lock.test.ts",
+      "sha256": "a21ff731b6f46494457cb572f28a88c99e34f77e8087c186009bdfcd5fa15529"
+    }
+  ]
+}

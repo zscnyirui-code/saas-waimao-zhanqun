@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T23:45:33.546Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-set-event-inheritance.test.ts",
+      "sha256": "82c82d43e701428fab45c802e0ceab1a2f6dd2c63ab4e745d4f63b8d36d86d1e"
+    }
+  ]
+}

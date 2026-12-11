@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T23:48:24.162Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/pr115-marketing-focus.test.ts",
+      "sha256": "ce410bcffaf4a11def67e881d0a1c6294f41a03d36932b0d27c6989f2c7fab5b"
+    }
+  ]
+}
