@@ -168,8 +168,8 @@ export function createMediaStudioHandlers(
 
   const composeAiProductScene: BrandAndCatalogStudio['composeAiProductScene'] = (input) => {
     const cutoutAsset = requireTenantAsset(ctx, input.tenantId, input.sourceCutoutAssetId)
-    if (cutoutAsset.origin === 'AI') {
-      throw new AppError('gate_blocked', 'Source cutout for AI scene composition must originate from a non-AI product asset')
+    if (cutoutAsset.origin !== 'MERCHANT') {
+      throw new AppError('gate_blocked', 'Scene composition requires a merchant-uploaded product photo')
     }
     const fgMask = requireNonEmptyString(input.foregroundCutoutMaskSha256, 'foregroundCutoutMaskSha256')
     const compMask = requireNonEmptyString(input.compositedForegroundMaskSha256, 'compositedForegroundMaskSha256')
