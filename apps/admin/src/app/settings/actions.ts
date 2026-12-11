@@ -142,7 +142,7 @@ export async function ruleAction(_p: SetFormState, fd: FormData) {
 // ---------------- 通知
 export async function myNotificationsAction(_p: SetFormState, fd: FormData) {
   return run(async (db, s) => {
-    const previous = await S.getMyNotificationPrefs(db, s)
+    const { prefs: previous, inherited } = await S.getMyNotificationForm(db, s)
     const channelsOf = (prefix: string) => S.R1_CHANNELS.filter((c) => fd.get(`${prefix}:${c}`) === 'on')
     // Only compare controls on this R1 form. An unchanged checkbox is not a
     // request to turn an inherited value into an explicit personal preference.
@@ -161,10 +161,17 @@ export async function myNotificationsAction(_p: SetFormState, fd: FormData) {
     const events = previous.events.flatMap((prev) => {
       const ch = channelsOf(`ev:${prev.eventType}`)
       const dg = fd.get(`ev:${prev.eventType}:digest`) === 'on'
-      if (sameChannels(ch, prev.channels ?? previous.defaults.channels) && dg === (prev.digest ?? previous.defaults.digest)) return []
-      // Keep existing “follow my defaults” handling for explicitly edited events.
-      const same = sameChannels(ch, defChannels) && dg === defDigest
-      return [{ eventType: prev.eventType, channels: same ? null : ch, digest: same ? null : dg }]
+      const channelsChanged = !sameChannels(ch, prev.channels ?? previous.defaults.channels)
+      const digestChanged = dg !== (prev.digest ?? previous.defaults.digest)
+      if (!channelsChanged && !digestChanged) return []
+      const fallback = inherited.get(prev.eventType) ?? previous.defaults
+      return [
+        {
+          eventType: prev.eventType,
+          ...(channelsChanged ? { channels: sameChannels(ch, defaults.channels ?? fallback.channels) ? null : ch } : {}),
+          ...(digestChanged ? { digest: dg === (defaults.digest ?? fallback.digest) ? null : dg } : {}),
+        },
+      ]
     })
     const tz = str(fd, 'timeZone')
     const changedZone = tz && tz !== previous.timeZone

@@ -920,6 +920,11 @@ export interface MyNotificationPrefs {
 }
 
 export async function getMyNotificationPrefs(db: Db, session: AdminSessionLike): Promise<MyNotificationPrefs> {
+  return (await getMyNotificationForm(db, session)).prefs
+}
+
+// 服务端提交需要知道每列取消个人覆盖后会继承什么；不从浏览器接收这份基线。
+export async function getMyNotificationForm(db: Db, session: AdminSessionLike) {
   return run(db, session, async (tx) => {
     await loadMember(tx, session)
     const tz = await tx.query<{ u: string | null; t: string | null }>(
@@ -935,8 +940,10 @@ export async function getMyNotificationPrefs(db: Db, session: AdminSessionLike):
     const tenantRow = r.rows.find((x) => x.user_id === null && x.event_type === '*')
     const myDefault = mine.find((x) => x.event_type === '*')
     const byEvent = new Map(mine.filter((x) => x.event_type !== '*').map((x) => [x.event_type as string, x]))
+    const tenantEvents = new Map(r.rows.filter((x) => x.user_id === null && x.event_type !== '*').map((x) => [x.event_type as string, x]))
     const qs = myDefault?.quiet_start_minute
-    return {
+    const inherited = new Map<string, { channels: string[]; digest: boolean }>()
+    const prefs: MyNotificationPrefs = {
       timeZone: tz.rows[0]?.u ?? tz.rows[0]?.t ?? 'UTC',
       defaults: {
         channels: (myDefault?.channels as string[] | null) ?? (tenantRow?.channels as string[] | null) ?? [...DEFAULT_CHANNELS],
@@ -945,7 +952,19 @@ export async function getMyNotificationPrefs(db: Db, session: AdminSessionLike):
       },
       events: NOTIFIABLE_EVENTS.map((t) => {
         const x = byEvent.get(t)
-        return { eventType: t, channels: (x?.channels as string[] | null | undefined) ?? null, digest: (x?.digest as boolean | null | undefined) ?? null }
+        // 与有效偏好读取一致，逐列取本人事件、本人默认、租户事件、租户默认。[] 和 false 不是空值。
+        const tenantEvent = tenantEvents.get(t)
+        const eventChannels = myDefault?.channels == null ? (tenantEvent?.channels as string[] | null) : null
+        const eventDigest = myDefault?.digest == null ? (tenantEvent?.digest as boolean | null) : null
+        inherited.set(t, {
+          channels: (myDefault?.channels as string[] | null) ?? eventChannels ?? (tenantRow?.channels as string[] | null) ?? [...DEFAULT_CHANNELS],
+          digest: (myDefault?.digest ?? eventDigest ?? tenantRow?.digest) === true,
+        })
+        return {
+          eventType: t,
+          channels: (x?.channels as string[] | null) ?? eventChannels ?? null,
+          digest: (x?.digest as boolean | null) ?? eventDigest ?? null,
+        }
       }),
       tenant: {
         channels: (tenantRow?.channels as string[] | null | undefined) ?? null,
@@ -953,6 +972,7 @@ export async function getMyNotificationPrefs(db: Db, session: AdminSessionLike):
         inquiryEscalateMinutes: tenantRow?.inquiry_escalate_minutes == null ? DEFAULT_ESCALATE : Number(tenantRow.inquiry_escalate_minutes),
       },
     }
+    return { prefs, inherited }
   })
 }
 
@@ -984,7 +1004,7 @@ export async function saveMyNotificationPrefs(
     }
     def = { channels, digest: d.digest as boolean | null | undefined, quiet }
   }
-  let events: { eventType: string; channels: string[] | null; digest: boolean | null }[] = []
+  let events: { eventType: string; channels: string[] | null | undefined; digest: boolean | null | undefined }[] = []
   if (inp.events !== undefined) {
     if (!Array.isArray(inp.events) || inp.events.length > MAX_EVENTS_PER_SAVE)
       throw new AppError('invalid_input', `events must be an array of at most ${MAX_EVENTS_PER_SAVE}`)
@@ -997,8 +1017,8 @@ export async function saveMyNotificationPrefs(
       if (e.digest !== undefined && e.digest !== null && typeof e.digest !== 'boolean') throw new AppError('invalid_input', 'digest must be a boolean')
       return {
         eventType: e.eventType,
-        channels: e.channels === undefined || e.channels === null ? null : channelsOf(e.channels),
-        digest: (e.digest as boolean | null | undefined) ?? null,
+        channels: e.channels == null ? e.channels : channelsOf(e.channels),
+        digest: e.digest as boolean | null | undefined,
       }
     })
   }
@@ -1034,18 +1054,33 @@ export async function saveMyNotificationPrefs(
       }
     }
     for (const e of events) {
-      if (e.channels === null && e.digest === null) {
-        await tx.query(`DELETE FROM notification_pref WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND event_type = $3::text`, [
-          session.tenantId,
-          session.userId,
-          e.eventType,
-        ])
+      if (e.channels === undefined && e.digest === undefined) continue
+      const keys = [session.tenantId, session.userId, e.eventType]
+      if (e.channels == null && e.digest == null) {
+        // null 清除这一列；未传的列不动。行不能全空，清除最后一个覆盖时直接删除。
+        const args = [...keys, e.channels !== undefined, e.digest !== undefined]
+        await tx.query(
+          `DELETE FROM notification_pref WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND event_type = $3::text
+             AND ($4::boolean OR channels IS NULL) AND ($5::boolean OR digest IS NULL)`,
+          args,
+        )
+        if (e.channels === undefined || e.digest === undefined) {
+          await tx.query(
+            `UPDATE notification_pref SET channels = CASE WHEN $4::boolean THEN NULL ELSE channels END,
+               digest = CASE WHEN $5::boolean THEN NULL ELSE digest END, updated_by = $2::uuid
+             WHERE tenant_id = $1::uuid AND user_id = $2::uuid AND event_type = $3::text
+               AND (($4::boolean AND digest IS NOT NULL) OR ($5::boolean AND channels IS NOT NULL))`,
+            args,
+          )
+        }
       } else {
         await tx.query(
           `INSERT INTO notification_pref (tenant_id, user_id, event_type, channels, digest, updated_by)
            VALUES ($1::uuid, $2::uuid, $3::text, $4::text[], $5::boolean, $2::uuid)
-           ON CONFLICT (tenant_id, user_id, event_type) DO UPDATE SET channels = EXCLUDED.channels, digest = EXCLUDED.digest, updated_by = EXCLUDED.updated_by`,
-          [session.tenantId, session.userId, e.eventType, e.channels, e.digest],
+           ON CONFLICT (tenant_id, user_id, event_type) DO UPDATE SET
+             channels = CASE WHEN $6::boolean THEN EXCLUDED.channels ELSE notification_pref.channels END,
+             digest = CASE WHEN $7::boolean THEN EXCLUDED.digest ELSE notification_pref.digest END, updated_by = EXCLUDED.updated_by`,
+          [...keys, e.channels ?? null, e.digest ?? null, e.channels !== undefined, e.digest !== undefined],
         )
       }
     }

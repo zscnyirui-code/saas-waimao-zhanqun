@@ -1194,12 +1194,16 @@ export async function postsToConfirmCount(db: Db, session: AdminSessionLike): Pr
   })
 }
 
-/** 计划设定里“重点产品”的可选项（含停产的，免得已选的在保存时被悄悄去掉） */
+/** 先按原顺序列出已选的重点产品（最多 50 个，含停产的），再补足 500 个选项，避免保存时丢失已选项。 */
 export async function listPlanProducts(db: Db, session: AdminSessionLike): Promise<{ id: string; name: string }[]> {
   return asMember(db, session, async (tx) => {
     await readScope(tx, session)
     const r = await tx.query<{ id: string; name_zh: string }>(
-      `SELECT id, name_zh FROM product WHERE tenant_id = $1::uuid ORDER BY (status = 'DISCONTINUED'), name_zh, id LIMIT 500`,
+      `SELECT p.id, p.name_zh FROM product p
+         LEFT JOIN content_plan_setting s ON s.tenant_id = p.tenant_id
+        WHERE p.tenant_id = $1::uuid
+        ORDER BY array_position(s.focus_product_ids, p.id) NULLS LAST, (p.status = 'DISCONTINUED'), p.name_zh, p.id
+        LIMIT 500`,
       [session.tenantId],
     )
     return r.rows.map((x) => ({ id: x.id, name: x.name_zh }))
