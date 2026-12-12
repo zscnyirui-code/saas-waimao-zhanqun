@@ -1,2 +1,0 @@
-[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
-$ tsc -p tsconfig.json
