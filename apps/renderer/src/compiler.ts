@@ -154,6 +154,11 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 
+function resolvedImageAlt(input: unknown, asset: RenderAssetMeta | undefined): string {
+  const alt = asString(input)
+  return alt.trim() ? alt : (asset?.altText ?? '')
+}
+
 function renderResolvedImage(
   imageInput: unknown,
   ctx: CompileContext,
@@ -166,8 +171,7 @@ function renderResolvedImage(
   const src = asset ? asset.publicPath : `/media/${assetId}.webp`
   const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
   const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
-  const rawAlt = asString(imgObj.alt)
-  const alt = rawAlt.trim().length > 0 ? rawAlt : (asset?.altText ?? '')
+  const alt = resolvedImageAlt(imgObj.alt, asset)
   const attrs: string[] = [`src="${escapeHtml(src)}"`, `alt="${escapeHtml(alt)}"`, `width="${width}"`, `height="${height}"`, 'decoding="async"']
   if (opts.className) {
     attrs.push(`class="${escapeHtml(opts.className)}"`)
@@ -1232,11 +1236,32 @@ function renderConsentBanner(locale: SiteLocale, hasConsentBanner: boolean): str
   return `<aside class="cookie-consent-bar" role="region" aria-label="Cookie consent" data-cookie-consent-banner="true"><div class="container consent-inner"><p class="consent-text">${escapeHtml(copy.message)}</p><div class="consent-actions"><button type="button" class="btn btn-secondary" data-consent-reject="true">${escapeHtml(copy.reject)}</button><button type="button" class="btn btn-primary" data-consent-accept="true">${escapeHtml(copy.accept)}</button></div></div></aside>`
 }
 
+const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'Home',
+  'zh-CN': '首页',
+  'zh-TW': '首頁',
+  es: 'Inicio',
+  de: 'Startseite',
+  fr: 'Accueil',
+  pt: 'Início',
+  ar: 'الرئيسية',
+  ru: 'Главная',
+  ja: 'ホーム',
+  vi: 'Trang chủ',
+  id: 'Beranda',
+  ms: 'Laman utama',
+  th: 'หน้าหลัก',
+  ko: '홈',
+}
+
 function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
   const homeHref = localizedRoute('/', locale, defLoc)
-  const logoHtml = settings.header.logo ? renderResolvedImage(settings.header.logo, ctx, { isLogo: true, className: 'brand-logo' }) : '<span>Home</span>'
+  const logo = settings.header.logo
+  const logoHtml = logo ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' }) : '<span>Home</span>'
+  // An image-only link still needs a name when its brand artwork is decorative.
+  const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const navHtml = settings.header.nav
     .map((item) => {
       const label = localizeText(item.label, locale, defLoc, 'Link')
@@ -1261,7 +1286,7 @@ function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
     ? `<a class="btn btn-primary" href="#inquiry">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}">${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
 }
 
 const FOOTER_TERMS_LABEL: Partial<Record<SiteLocale, string>> = { 'zh-CN': '条款', 'zh-TW': '條款' }
