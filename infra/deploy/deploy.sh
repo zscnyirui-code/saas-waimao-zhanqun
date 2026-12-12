@@ -3,6 +3,10 @@
 #   装依赖 → 首次把 PostgreSQL 18 装进 .tools/pg → 构建后台 → 重启数据库服务（启动时自动跑迁移）→ 重启后台 → 健康检查。
 # 任何一步失败都以非零退出，GitHub 上这次部署会标红；不输出任何口令。
 set -euo pipefail
+[[ $# == 1 && ${1:-} =~ ^[0-9a-f]{40}$ ]] || { echo '未部署：需要一个完整的提交 SHA' >&2; exit 1; }
+readonly TARGET_SHA="$1"
+# SSH 只把核验后的回执送回工作流；依赖安装、构建及服务日志不进入回执。
+exec 3>&1 1>&2
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 ROOT="$(pwd)"
@@ -20,8 +24,6 @@ if [ "$HAVE" != "$WANT" ]; then
   exit 1
 fi
 echo "node $(node -v) · pnpm $(pnpm -v)"
-DEPLOYED_SHA="$(tr -d '[:space:]' < "$ROOT/.deployed-commit" 2>/dev/null || true)"
-[ -n "$DEPLOYED_SHA" ] && echo "已部署提交：$DEPLOYED_SHA"
 
 say "依赖、.env、PostgreSQL 18 + pgvector（已装的会跳过）"
 bash tools/dev/setup.sh --with-pg
@@ -35,58 +37,70 @@ sudo -n /usr/bin/systemctl restart waimao-stack.service
 ok=0
 for _ in $(seq 1 90); do
   sleep 2
-  state="$(curl -fsS -m 3 http://127.0.0.1:4000/health 2>/dev/null | node -e '
+  stack="$(curl -fsS -m 3 http://127.0.0.1:4000/health 2>/dev/null)" || continue
+  state="$(node -e '
     let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{
       const by=Object.fromEntries(JSON.parse(s).services.map(x=>[x.name,x]));
       const pg=by.postgres?.status, mig=by.migrate?.status;
-      if(pg==="failed"||pg==="not_installed"||mig==="failed") console.log("failed "+(by.migrate?.detail||by.postgres?.detail||""));
-      else if((pg==="running"||pg==="external")&&mig==="done") console.log("ready "+by.migrate.detail);
+      if(pg==="failed"||pg==="not_installed"||mig==="failed") console.log("failed");
+      else if((pg==="running"||pg==="external")&&mig==="done") {
+        const detail=by.migrate.detail;
+        const valid=/^(?:本次应用 [1-9]\d* 个迁移|没有待应用的迁移)，最新 \d{4}_[a-z0-9_]+\.sql$/;
+        console.log(typeof detail==="string"&&valid.test(detail)?"ready "+detail:"failed");
+      }
       else console.log("waiting");
-    }catch{console.log("waiting")}})' 2>/dev/null || echo waiting)"
+    }catch{console.log("waiting")}})' <<<"$stack")"
   case "$state" in
-    ready*) echo "迁移就绪：${state#ready }"; ok=1; break ;;
-    failed*) echo "错误：${state#failed }" >&2; break ;;
+    "ready "*) migration="${state#ready }"; ok=1; break ;;
+    failed) break ;;
   esac
 done
 if [ "$ok" != 1 ]; then
-  echo "数据库或迁移没有就绪。最近的日志：" >&2
-  { tail -n 40 .data/logs/migrate.log .data/logs/postgres.log 2>/dev/null || true; } >&2
-  sudo -n /usr/bin/journalctl -u waimao-stack.service -n 20 --no-pager >&2 || true
+  echo "数据库或迁移没有就绪，或缺少确定的迁移版本。" >&2
   exit 1
 fi
 
 say "重启后台并强校验健康检查（仅 200 且 ok:true、db:ok 算成功，503 一律判部署失败）"
 sudo -n /usr/bin/systemctl restart waimao-admin.service
 HEALTH_TMP="$(mktemp)"
-trap 'rm -f "$HEALTH_TMP"' EXIT
+COMMIT_TMP=''
+trap 'rm -f "$HEALTH_TMP"; if [[ -n "$COMMIT_TMP" ]]; then rm -f "$COMMIT_TMP"; fi' EXIT
 code=000
 for _ in $(seq 1 45); do
   sleep 2
-  code="$(curl -sS -m 5 -o "$HEALTH_TMP" -w '%{http_code}' http://127.0.0.1:3100/api/health 2>/dev/null || true)"
+  : > "$HEALTH_TMP"
+  code="$(curl -sS -m 5 -o "$HEALTH_TMP" -w '%{http_code}' http://127.0.0.1:3100/api/health 2>/dev/null)" || code=000
   case "$code" in 200|503) break ;; esac
 done
 case "$code" in
   200)
-    HEALTH_BODY="$(cat "$HEALTH_TMP")"
-    echo "后台健康：$HEALTH_BODY"
-    if ! node -e 'const j = JSON.parse(process.argv[1]); process.exit(j && j.ok === true && j.db === "ok" ? 0 : 1)' "$HEALTH_BODY" 2>/dev/null; then
+    if ! node -e 'const j = JSON.parse(require("node:fs").readFileSync(0,"utf8")); process.exit(j && j.ok === true && j.db === "ok" ? 0 : 1)' <"$HEALTH_TMP" 2>/dev/null; then
       echo "错误：后台健康 JSON 未满足 ok:true 且 db:ok" >&2
-      sudo -n /usr/bin/journalctl -u waimao-admin.service -n 40 --no-pager >&2 || true
       exit 1
     fi
     ;;
   503)
-    echo "错误：后台健康检查返回 503（连库或迁移校验未通过），部署失败：" >&2
-    cat "$HEALTH_TMP" >&2 || true
-    printf '\n' >&2
-    sudo -n /usr/bin/journalctl -u waimao-admin.service -n 40 --no-pager >&2 || true
+    echo "错误：后台健康检查返回 503（连库或迁移校验未通过），部署失败。" >&2
     exit 1
     ;;
   *)
-    echo "错误：后台没有响应（http://127.0.0.1:3100/api/health，最后状态码 $code）。最近的日志：" >&2
-    sudo -n /usr/bin/journalctl -u waimao-admin.service -n 40 --no-pager >&2 || true
+    echo "错误：后台没有通过 /api/health 检查。" >&2
     exit 1
     ;;
 esac
-curl -fsS -m 5 -o /dev/null -w '经 nginx 访问（不带密码应为 401）：%{http_code}\n' http://127.0.0.1/ || true
-say "部署完成"
+nginx="$(curl -sS -m 5 -o /dev/null -w '%{http_code}' http://127.0.0.1/)"
+[[ "$nginx" == 401 ]] || { echo "错误：经 nginx 匿名访问未返回 401" >&2; exit 1; }
+
+# 标记表示最后一次通过全部探测的提交，不表示工作区已回滚。临时文件与标记同目录。
+COMMIT_TMP="$(mktemp "$ROOT/.deployed-commit.XXXXXXXX")"
+printf '%s\n' "$TARGET_SHA" > "$COMMIT_TMP"
+mv -fT -- "$COMMIT_TMP" "$ROOT/.deployed-commit"
+COMMIT_TMP=''
+cmp -s "$ROOT/.deployed-commit" <(printf '%s\n' "$TARGET_SHA") || { echo '错误：部署标记读回不一致' >&2; exit 1; }
+{
+  echo "迁移就绪：$migration"
+  echo "后台健康状态码：$code"
+  echo '后台健康：{"ok":true,"db":"ok"}'
+  echo "经 nginx 访问（不带密码应为 401）：$nginx"
+  echo "已部署提交：$TARGET_SHA"
+} >&3
