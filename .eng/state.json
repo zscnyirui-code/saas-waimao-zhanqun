@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 284
+    "TR": 285
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "240b95ac87d1ec71a6040eeb7f8633dcf298331bf85ac228e5139ab45efe06a8",
+  "head": "464065ac7bce8d5c0622982a2bf3d1608aa9d4aacf4c65c3b16520132135c145",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4364,
+  "seq": 4367,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22730,20 +22730,24 @@
       "updated_at": "2026-12-12T14:51:26.620Z"
     },
     "A6-MAIL-SUBJECT-LOCALE": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "dot-native-a6-mail-subject",
       "created_at": "2026-12-12T14:51:15.965Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000285"
+      ],
       "fps": [],
       "id": "A6-MAIL-SUBJECT-LOCALE",
+      "in_progress_since": "2026-12-10T14:22:55.022Z",
       "kind": "feature",
       "module": "A6",
       "notes": [],
       "parent": "M-A6",
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
       "title": "邮件通知使用已渲染的本地化标题（PR #220 补登）",
-      "updated_at": "2026-12-12T14:51:15.965Z"
+      "updated_at": "2026-12-10T14:25:15.410Z"
     },
     "A6-MEMBER-QUIET-HOURS-WRITE-PG": {
       "attempts": 0,
@@ -37457,6 +37461,22 @@
       "started_at": "2026-12-10T11:32:24.987Z",
       "suite": "d2-package",
       "task": "D2-AUTO-ASSIGN-SQL",
+      "worktree": "."
+    },
+    "TR-000285": {
+      "cmd": "pnpm --filter @platform/crm-inquiries test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1975,
+      "exit_code": 0,
+      "git_head": "457fea2130651c9d712d434e717fbb8e6ce4390d",
+      "id": "TR-000285",
+      "log": "evidence/TR-000285.log",
+      "recorded_at": "2026-12-10T14:25:19.412Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:25:17.392Z",
+      "suite": "a6-mail-envelope-crm-regression",
+      "task": "A6-MAIL-SUBJECT-LOCALE",
       "worktree": "."
     }
   }
