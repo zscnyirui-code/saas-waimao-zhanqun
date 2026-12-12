@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T13:26:43.214Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/b4-category-localized-labels.test.ts",
+      "sha256": "b91ce8bb031e1d65b18f35c89bc76ae7a6a2f3af51398b1376f01687c1f72fae"
+    }
+  ]
+}
