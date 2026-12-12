@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T12:25:24.383Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/factory-gallery-delete-cleanup.test.ts",
+      "sha256": "51bfd9f4618fcceadad12bda06be40fefb0f61b83cbda8e3e0e2337f5f210ea2"
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+// B3-05: save the two merchant brand font choices, without publishing a site or replacing unrelated tokens.
+import { ERROR_CODES } from '@platform/core'
+import { FONT_FAMILIES } from '@platform/sitespec'
+import { z } from 'zod'
+import { getDb } from '@/server/db'
+import { currentSession } from '@/server/session'
+
+const headers = { 'Cache-Control': 'private, no-store' }
+const family = z.enum(FONT_FAMILIES)
+const fonts = z.strictObject({ heading: family, body: family })
+const expected = fonts.partial().refine((f) => f.heading !== undefined || f.body !== undefined)
+const change = z.strictObject({ expectedFonts: expected.nullable(), fonts })
+const limit = 4096
+
+function failure(
+  code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'conflict' | 'not_found' | 'external_unavailable',
+  status: number = ERROR_CODES[code],
+) {
+  return Response.json({ code }, { status, headers })
+}
+
+async function parseChange(request: Request) {
+  if (!request.body) return failure('invalid_input')
+  const reader = request.body.getReader()
+  const buffer = new Uint8Array(limit)
+  let size = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.byteLength > limit - size) {
+        void reader.cancel().catch(() => {})
+        return failure('invalid_input', 413)
+      }
+      buffer.set(value, size)
+      size += value.byteLength
+    }
+    const parsed = change.safeParse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, size))))
+    return parsed.success ? parsed.data : failure('invalid_input')
+  } catch {
+    return failure('invalid_input')
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function PUT(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    const url = new URL(request.url)
+    if (request.headers.get('origin') !== url.origin) return failure('forbidden')
+    if (url.search) return failure('invalid_input')
+    if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
+    const body = await parseChange(request)
+    if (body instanceof Response) return body
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      // Hold both the tenant status and membership stable before evaluating the write capability.
+      const guard = await tx.query(
+        `SELECT 1 FROM tenant t JOIN membership m ON m.tenant_id=t.id
+         WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND t.status IN ('ONBOARDING','ACTIVE')
+         FOR SHARE OF t,m`,
+        [session.tenantId, session.userId],
+      )
+      if (!guard.rows.length) return failure('forbidden')
+      const allowed = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1::uuid,'product.manage','write') AS allowed", [session.tenantId])
+      if (!allowed.rows[0]?.allowed) return failure('forbidden')
+      const result = await tx.query<{ root_type: string; font_type: string | null; font: unknown }>(
+        "SELECT jsonb_typeof(design_tokens) root_type, jsonb_typeof(design_tokens->'font') font_type, design_tokens->'font' AS font FROM brand WHERE tenant_id=$1 FOR UPDATE",
+        [session.tenantId],
+      )
+      const row = result.rows[0]
+      if (!row) return failure('not_found')
+      if (row.root_type !== 'object' || (row.font_type !== null && row.font_type !== 'object')) return failure('conflict')
+      // CAS only on the two owned keys. Unknown sibling overrides are preserved, not interpreted.
+      const old = (row.font ?? {}) as Record<string, unknown>
+      const parsed = fonts.partial().safeParse({ heading: old.heading, body: old.body })
+      if (!parsed.success) return failure('conflict')
+      const prior = parsed.data
+      const equals = (target: z.infer<typeof expected> | null) => prior.heading === target?.heading && prior.body === target?.body
+      if (equals(body.fonts)) return Response.json({ fonts: body.fonts, changed: false }, { headers })
+      if (!equals(body.expectedFonts)) return failure('conflict')
+      await tx.query(
+        `UPDATE brand SET design_tokens=jsonb_set(design_tokens,'{font}',COALESCE(design_tokens->'font','{}'::jsonb) || $2::jsonb)
+         WHERE tenant_id=$1`,
+        [session.tenantId, JSON.stringify(body.fonts)],
+      )
+      await tx.query(
+        `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,target_id,metadata)
+         VALUES($1,'USER',$2,'brand.fonts.set','BRAND',$1,'{"field":"font"}'::jsonb)`,
+        [session.tenantId, session.userId],
+      )
+      return Response.json({ fonts: body.fonts, changed: true }, { headers })
+    })
+  } catch (e) {
+    if (e instanceof Error && e.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
+  }
+}

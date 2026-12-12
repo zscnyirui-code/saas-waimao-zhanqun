@@ -7,9 +7,10 @@
 //   worker  工作流与回调接口       → app_user、app_platform
 //   all     本机与测试的全功能进程 → 三个都有（生产环境不给这个角色设口令）
 import { createDb, type Db, type DbRole } from './client.ts'
-import { createPgPool, pgDriver } from './driver.ts'
+import { createPgPool, type Driver, pgDriver } from './driver.ts'
 
 import { DB_ENTRIES, type DbEntry } from './entries.ts'
+
 export { DB_ENTRIES, type DbEntry }
 
 interface Identity {
@@ -228,5 +229,13 @@ export async function connectFromEnv(opts: ConnectOptions): Promise<Db> {
     await pool.end().catch(() => {})
     throw e
   }
-  return createDb(pgDriver(pool), { roles: DB_ENTRIES[opts.entry].roles })
+  return createEntryDb(pgDriver(pool), opts.entry)
+}
+
+/**
+ * 按进程入口建 Db：只开放这个入口的角色，并把入口本身传给 createDb，入口守卫（程序会话、系统员工账号）才按入口生效。
+ * FIX-DB-ENTRY：以前只传 roles，createDb 把入口当成 all，商户后台等进程也能开 SYSTEM / BUYER 程序会话和 asSystem。
+ */
+export function createEntryDb(driver: Driver, entry: DbEntry): Db {
+  return createDb(driver, { roles: DB_ENTRIES[entry].roles, entry })
 }

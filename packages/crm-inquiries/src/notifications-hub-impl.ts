@@ -37,11 +37,16 @@ interface CatalogItem {
   readonly batchable: boolean
 }
 
-interface CoalescedItem {
-  readonly eventId: string
+interface CoalescedBatch {
+  readonly groupKey: string
+  readonly tenantId: string
+  readonly recipientUserId: string
   readonly eventCode: NotificationEventCode
-  readonly redactedSummary: string
-  readonly createdAtIso: string
+  readonly startMs: number
+  readonly endMs: number
+  count: number
+  digestEventId?: string
+  sending: boolean
 }
 
 interface InAppInboxEntry {
@@ -96,6 +101,18 @@ function buildPrivacySafeSubject(rawSubjectName?: string): string {
   return rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
 }
 
+/** 只在投递边界把传输故障视为渠道失败；策略、限流和计费拒绝不能靠换渠道绕过。 */
+async function transportAccepted(deliver: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await deliver()
+  } catch (error) {
+    if (error instanceof AppError && error.code !== 'external_unavailable') {
+      throw error
+    }
+    return false
+  }
+}
+
 export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps, getNow: () => Date) {
   const hmacMaterial = deps.signingSecret && deps.signingSecret.trim().length > 0 ? deps.signingSecret : randomBytes(32).toString('hex')
   const catalog: readonly CatalogItem[] = STANDARD_NOTIFICATION_EVENTS.map((code) => {
@@ -109,7 +126,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   const catalogByCode = new Map<NotificationEventCode, CatalogItem>(catalog.map((item) => [item.code, item]))
 
   const prefsByMember = new Map<string, MemberNotificationPreference>()
-  const coalescedQueues = new Map<string, CoalescedItem[]>()
+  const coalescedBatches = new Set<CoalescedBatch>()
+  const latestBatchByGroup = new Map<string, CoalescedBatch>()
   const inAppInboxByMember = new Map<string, InAppInboxEntry[]>()
   const consumedQuickActionNonces = new Set<string>()
 
@@ -173,6 +191,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       createdAtIso,
     })
 
+    const sender = deps.channelSender
+    const sendTo = (recipient: string): Promise<boolean> =>
+      sender ? transportAccepted(async () => (await sender(channel, recipient, outboundPayload)).ok) : Promise.resolve(false)
+
     if (channel === 'WHATSAPP_TEMPLATE') {
       if (!whatsappPaidOptIn) {
         return { ok: false, walletChargedMicros: 0 }
@@ -182,11 +204,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       if (!avail || avail.availableMicros < WHATSAPP_TEMPLATE_COST_MICROS) {
         return { ok: false, walletChargedMicros: 0 }
       }
-      if (!deps.channelSender) {
-        return { ok: false, walletChargedMicros: 0 }
-      }
-      const sendRes = await deps.channelSender('WHATSAPP_TEMPLATE', recipientUserId, outboundPayload)
-      if (!sendRes.ok) {
+      if (!(await sendTo(recipientUserId))) {
         return { ok: false, walletChargedMicros: 0 }
       }
       try {
@@ -205,11 +223,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (channel === 'IN_APP') {
-      if (deps.channelSender) {
-        const res = await deps.channelSender('IN_APP', recipientUserId, outboundPayload)
-        if (!res.ok) {
-          return { ok: false, walletChargedMicros: 0 }
-        }
+      if (sender && !(await sendTo(recipientUserId))) {
+        return { ok: false, walletChargedMicros: 0 }
       }
       appendInAppInbox(tenantId, recipientUserId, {
         eventId,
@@ -221,26 +236,24 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (channel === 'EMAIL') {
-      if (deps.channelSender) {
-        const res = await deps.channelSender('EMAIL', recipientEmail, outboundPayload)
-        return { ok: res.ok, walletChargedMicros: 0 }
+      if (sender) {
+        return { ok: await sendTo(recipientEmail), walletChargedMicros: 0 }
       }
-      await deps.mail.sendMail({
-        tenantId,
-        to: recipientEmail,
-        subject: `[${eventCode}] Merchant Notification`,
-        bodyText: redactedSummary,
-        idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
+      const ok = await transportAccepted(async () => {
+        await deps.mail.sendMail({
+          tenantId,
+          to: recipientEmail,
+          subject: params.title,
+          bodyText: redactedSummary,
+          idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
+        })
+        return true
       })
-      return { ok: true, walletChargedMicros: 0 }
+      return { ok, walletChargedMicros: 0 }
     }
 
     // WEB_PUSH / TELEGRAM / WECHAT_TEMPLATE
-    if (!deps.channelSender) {
-      return { ok: false, walletChargedMicros: 0 }
-    }
-    const res = await deps.channelSender(channel, recipientUserId, outboundPayload)
-    return { ok: res.ok, walletChargedMicros: 0 }
+    return { ok: await sendTo(recipientUserId), walletChargedMicros: 0 }
   }
 
   async function deliverAcrossChannelChain(params: {
@@ -259,7 +272,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   }> {
     const pref = prefsByMember.get(`${params.tenantId}\0${params.recipientUserId}`)
     // A6-04：未设置时可走邮件；显式关闭全部站外渠道时，回退也不能重新打开邮件。
-    const chain: NotificationChannelKind[] = [...(pref?.preferredChannels ?? [])]
+    const chain: NotificationChannelKind[] = [...new Set(pref?.preferredChannels ?? [])]
     const allowOutbound = !pref || chain.some((channel) => channel !== 'IN_APP')
     if (allowOutbound && !chain.includes('EMAIL')) chain.push('EMAIL')
     if (!chain.includes('IN_APP')) chain.push('IN_APP')
@@ -340,15 +353,26 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (!eventMeta.isSecurityCritical && eventMeta.batchable && typeof input.coalesceWindowMs === 'number' && input.coalesceWindowMs > 0) {
-      const batchKey = `${tenantId}\0${recipientUserId}\0${input.eventCode}`
-      const queue = coalescedQueues.get(batchKey) ?? []
-      queue.push({
-        eventId,
-        eventCode: input.eventCode,
-        redactedSummary,
-        createdAtIso,
-      })
-      coalescedQueues.set(batchKey, queue)
+      const groupKey = JSON.stringify([tenantId, recipientUserId, input.eventCode])
+      const nowMs = nowDate.getTime()
+      const latest = latestBatchByGroup.get(groupKey)
+      // 窗口由首条通知固定；已开始投递的摘要不再接收新通知。
+      if (latest && !latest.digestEventId && nowMs >= latest.startMs && nowMs < latest.endMs) {
+        latest.count++
+      } else {
+        const batch: CoalescedBatch = {
+          groupKey,
+          tenantId,
+          recipientUserId,
+          eventCode: input.eventCode,
+          startMs: nowMs,
+          endMs: nowMs + input.coalesceWindowMs,
+          count: 1,
+          sending: false,
+        }
+        coalescedBatches.add(batch)
+        latestBatchByGroup.set(groupKey, batch)
+      }
       return {
         eventId,
         status: 'BATCH_QUEUED',
@@ -388,36 +412,41 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const tid = requireNonEmptyString(tenantId, 'tenantId')
     const uid = requireNonEmptyString(recipientUserId, 'recipientUserId')
     const email = requireNonEmptyString(recipientEmail, 'recipientEmail').toLowerCase()
-    const prefix = `${tid}\0${uid}\0`
 
     let flushedBatches = 0
     let mergedCount = 0
 
-    for (const [key, items] of [...coalescedQueues.entries()]) {
-      if (!key.startsWith(prefix) || items.length === 0) continue
+    for (const batch of [...coalescedBatches]) {
+      if (batch.tenantId !== tid || batch.recipientUserId !== uid || !coalescedBatches.has(batch)) continue
+      // 同一收件人的并行 flush 不越过正在发送的摘要。
+      if (batch.sending) break
       // 安全事件从不入合并队列。两批之间时区、偏好或当前时间都可能变化，发送前重查；静默时保留队列。
       const pref = prefsByMember.get(`${tid}\0${uid}`)
       if (pref && inMemberQuietHours(pref, getNow())) break
-      coalescedQueues.delete(key)
 
-      const first = items[0]
-      if (!first) continue
-      const digestEventId = `ntf-batch-${randomUUID()}`
-      const digest = renderNotificationCopy(first.eventCode, prefsByMember.get(`${tid}\0${uid}`)?.locale, { count: items.length })
+      const digestEventId = batch.digestEventId ?? `ntf-batch-${randomUUID()}`
+      batch.digestEventId = digestEventId
+      const digest = renderNotificationCopy(batch.eventCode, pref?.locale, { count: batch.count })
+      batch.sending = true
+      try {
+        await deliverAcrossChannelChain({
+          tenantId: tid,
+          recipientUserId: uid,
+          recipientEmail: email,
+          eventId: digestEventId,
+          eventCode: batch.eventCode,
+          title: digest.title,
+          redactedSummary: digest.summary,
+          createdAtIso: getNow().toISOString(),
+        })
+      } finally {
+        batch.sending = false
+      }
 
-      await deliverAcrossChannelChain({
-        tenantId: tid,
-        recipientUserId: uid,
-        recipientEmail: email,
-        eventId: digestEventId,
-        eventCode: first.eventCode,
-        title: digest.title,
-        redactedSummary: digest.summary,
-        createdAtIso: getNow().toISOString(),
-      })
-
+      coalescedBatches.delete(batch)
+      if (latestBatchByGroup.get(batch.groupKey) === batch) latestBatchByGroup.delete(batch.groupKey)
       flushedBatches += 1
-      mergedCount += items.length
+      mergedCount += batch.count
     }
 
     return { flushedBatches, mergedCount }

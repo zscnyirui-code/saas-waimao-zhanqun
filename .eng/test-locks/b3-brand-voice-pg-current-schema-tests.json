@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T15:46:09.514Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/b3-brand-voice-pg-current-schema.test.ts",
+      "sha256": "1db5f71870892f0f612bdada3e3d459678c90f64100aa1e19517d38ee5cd99db"
+    }
+  ]
+}

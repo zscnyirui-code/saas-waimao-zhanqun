@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T15:08:03.196Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/b3-brand-logo-asset-kind-pg.test.ts",
+      "sha256": "43f94aa3ab92f33ab6b5662b67caa28e198c6d566e09b0703b693ceecdde58e7"
+    }
+  ]
+}
