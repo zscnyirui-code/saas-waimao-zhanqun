@@ -1,4 +1,4 @@
-import { AppError, assertCan, isRole, isSiteLocale } from '@platform/core'
+import { AppError, isSiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { assertNonEmptyText, assertUuidInput, insertAuditLog } from './helpers.ts'
 
@@ -25,14 +25,9 @@ function validateSegment({ sourceLocale, targetLocale, sourceText }: Segment) {
   assertNonEmptyText(sourceText, 'sourceText')
 }
 
-async function checkMemberRole(tx: Tx, mode: 'read' | 'write') {
-  const { rows } = await tx.query<{ role: string }>("SELECT role FROM membership WHERE tenant_id=$1 AND user_id=$2 AND status='ACTIVE'", [
-    tx.tenantId,
-    tx.userId,
-  ])
-  const role = rows[0]?.role
-  if (!isRole(role)) throw new AppError('forbidden', 'active merchant member required')
-  assertCan({ role }, 'fact.manage', mode)
+async function requireMemoryAccess(tx: Tx, mode: 'read' | 'write') {
+  const { rows } = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1::uuid, 'fact.manage', $2::text) AS allowed", [tx.tenantId, mode])
+  if (rows[0]?.allowed !== true) throw new AppError('forbidden', `translation memory ${mode} access required`)
 }
 
 /** B7-04：成员身份来自调用方已认证的会话，模型/程序不能替商户确认。 */
@@ -42,7 +37,7 @@ export function createTranslationMemoryRepository(db: Db) {
       const ctx = memberContext(member)
       validateSegment(segment)
       return db.asTenant({ ...ctx, readOnly: true }, async (tx) => {
-        await checkMemberRole(tx, 'read')
+        await requireMemoryAccess(tx, 'read')
         const { rows } = await tx.query<{ target_text: string }>(
           `SELECT target_text FROM translation_memory
            WHERE tenant_id=$1 AND source_locale=$2 AND target_locale=$3 AND md5(source_text)=md5($4) AND source_text=$4`,
@@ -57,7 +52,7 @@ export function createTranslationMemoryRepository(db: Db) {
       validateSegment(segment)
       const targetText = assertNonEmptyText(segment.targetText, 'targetText')
       await db.asTenant(ctx, async (tx) => {
-        await checkMemberRole(tx, 'write')
+        await requireMemoryAccess(tx, 'write')
         // 0360 的表达式索引保证并发下同一语言对的句段唯一；摘要冲突不能覆盖另一段原文。
         const { rows } = await tx.query<{ id: string }>(
           `INSERT INTO translation_memory (tenant_id, source_locale, target_locale, source_text, target_text, confirmed_by)
