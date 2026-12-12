@@ -2,7 +2,7 @@
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { resolvePackageSigningKey } from '@platform/adapters'
-import { AppError, type TrustLevel } from '@platform/core'
+import { AppError, OPEN_SITE_LOCALES, type TrustLevel } from '@platform/core'
 import { assertSafeIdentifier, getOrCreateTenantState, normalizeHostname, type PublishedReleaseRecord, type SiteEngineState } from './shared.ts'
 import type { EdgeHttpRequest, EdgeHttpResponse, SiteEngine, SiteEngineDeps, StorefrontServingState } from './types.ts'
 
@@ -389,10 +389,14 @@ export function createEdgeServingHandlers(
       }
     }
 
-    const custom404 = await deps.storage.getObject({
-      tenantId: pointer.tenantId,
-      path: `${targetStoragePrefix}/404.html`,
-    })
+    // The compiler emits <locale>/404.html for translated pages. Use only the
+    // validated route's first segment, never a request header or an arbitrary directory.
+    const firstSegment = candidates[0]?.split('/', 1)[0]
+    const locale = OPEN_SITE_LOCALES.find((value) => value === firstSegment)
+    const readMissingPage = (path: string) =>
+      deps.storage.getObject({ tenantId: pointer.tenantId, path: `${targetStoragePrefix}/${path}` })
+    const localized404 = locale ? await readMissingPage(`${locale}/404.html`) : null
+    const custom404 = localized404 ?? (await readMissingPage('404.html'))
     const body404 = req.method === 'HEAD' ? '' : custom404 ? new TextDecoder().decode(custom404.body) : NOT_FOUND_HTML
 
     return {
