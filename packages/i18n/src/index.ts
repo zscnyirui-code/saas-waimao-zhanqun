@@ -23,10 +23,10 @@ export function negotiateAdminLocale(preferred: string | null | undefined, accep
   const requested = (acceptLanguage ?? '')
     .split(',')
     .map((part) => {
-      const [tag, q] = part.trim().split(';q=')
+      const [tag, q] = part.trim().split(/[ \t]*;[ \t]*q=/i)
       return { tag: tag ?? '', q: q === undefined ? 1 : Number(q) }
     })
-    .filter((x) => x.tag && !Number.isNaN(x.q))
+    .filter((x) => x.tag && x.q > 0)
     .sort((a, b) => b.q - a.q)
     .map((x) => x.tag)
   return pickLocale(requested, ENABLED_ADMIN_LOCALES, DEFAULT_ADMIN_LOCALE as EnabledAdminLocale)
