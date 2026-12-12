@@ -2,7 +2,7 @@
 
 import { AppError } from '@platform/core'
 import { type CatalogFactsStore, cloneGlossaryEntry, getOrCreateTenantBucket, requireNonEmptyString } from './store.ts'
-import type { CatalogFactsService, GlossaryEntry } from './types.ts'
+import type { CatalogFactsService, GlossaryCheckResult, GlossaryEntry } from './types.ts'
 
 const ASCII_WORD_CHAR_RE = /[A-Za-z0-9_]/
 
@@ -114,7 +114,9 @@ export function createGlossaryHandlers(
         if (start === undefined) continue
         const end = start + match[0].length
         if (!overlapsExisting(start, end)) {
-          spans.push({ start, end, restoreValue: term.restoreValue })
+          // 普通词忽略大小写；同一位置若恰好是租户锁定的原词，必须原样还原。
+          const restoreValue = bucket.glossaryByTerm.get(match[0])?.lockedDoNotTranslate ? match[0] : term.restoreValue
+          spans.push({ start, end, restoreValue })
         }
       }
     }
@@ -132,7 +134,9 @@ export function createGlossaryHandlers(
       const token = `${prefix}${i}__`
       protectedText += text.slice(cursor, span.start) + token
       restoreMap.set(token, span.restoreValue)
-      restoreMap.set(`__GLOSSARY_${i}__`, span.restoreValue)
+      const legacyPlaceholder = `__GLOSSARY_${i}__`
+      // 旧客户端可能回传短占位符，但不能把商户原文里的同名字符串当作成功命中。
+      if (!text.includes(legacyPlaceholder)) restoreMap.set(legacyPlaceholder, span.restoreValue)
       cursor = span.end
     }
     protectedText += text.slice(cursor)
@@ -143,9 +147,22 @@ export function createGlossaryHandlers(
       return translatedText.replace(tokenRe, (matchedToken) => restoreMap.get(matchedToken) ?? matchedToken)
     }
 
+    const requiredTargets = [...new Set(spans.map(({ restoreValue }) => restoreValue))]
+    const check = (draft: string, rewritten: boolean): GlossaryCheckResult => {
+      const text = restore(draft)
+      const missingTerms = requiredTargets.filter((target) => !buildTermRegExp(target, false).test(text))
+      return { text, status: missingTerms.length ? 'needs_review' : 'ok', missingTerms, rewritten }
+    }
+
     return {
       protectedText,
       restore,
+      async restoreWithOneRewrite(draft, rewrite) {
+        const first = check(draft, false)
+        if (first.status === 'ok') return first
+        // 由调用方适配器计量并重写当前段落；再次检查全部标准词，而非只检查第一次漏掉的词。
+        return check(await rewrite(first.text, first.missingTerms), true)
+      },
     }
   }
 
