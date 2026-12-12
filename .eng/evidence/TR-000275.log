@@ -1,9 +1,0 @@
-[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
-
- RUN  v5.1.0 packages/db-repositories
-
-
- Test Files  1 passed (1)
-      Tests  5 passed (5)
-   Start at  10:08:58
-   Duration  4.74s (tests 96%, import 3%, transform 1%)
