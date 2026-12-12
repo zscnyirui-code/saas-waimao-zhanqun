@@ -1264,6 +1264,8 @@ function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
   return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}">${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
 }
 
+const FOOTER_TERMS_LABEL: Partial<Record<SiteLocale, string>> = { 'zh-CN': '条款', 'zh-TW': '條款' }
+
 function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
@@ -1295,7 +1297,7 @@ function renderFooter(ctx: CompileContext): string {
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? '<p class="ai-notice">Some visual materials may be AI-assisted.</p>' : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">Terms of Use</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
 export interface PreparedCompilePlan {

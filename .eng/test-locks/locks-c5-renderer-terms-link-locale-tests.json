@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:23:02.294Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c5-renderer-terms-link-locale.test.ts",
+      "sha256": "6109d778cc305f060c1dfdaabb3c5284f439a846e47c668a6e633a3ce9375a7c"
+    }
+  ]
+}
