@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T15:22:45.776Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/a6-inbox-indicator-membership.test.ts",
+      "sha256": "aadae42b11fb625f15b5bdd590181c0d51427ac339e0d87cad70bac8b14172d4"
+    }
+  ]
+}
