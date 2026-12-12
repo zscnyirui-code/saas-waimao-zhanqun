@@ -27,6 +27,8 @@ import {
   changeFindings,
   formatPrMarker,
   hardenedClaimedPrProblems,
+  lockedChangeProblems,
+  manualLabelers,
   parseIssueMarker,
   parsePrMarker,
   pathProblems,
@@ -463,7 +465,8 @@ async function policy() {
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
   if (looksAuto) {
     const sameRepo = typeof pr.head?.repo?.full_name === 'string' && pr.head.repo.full_name === pr.base?.repo?.full_name
-    const owners = Array.isArray(r.owners) ? r.owners : []
+    // 3.17：owners 与 labelers 贴的 agents:manual 都算数（会话可以自己贴）
+    const owners = manualLabelers(r)
     const author = pr.user?.login
     const title = String(pr.title ?? '')
     const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
@@ -496,10 +499,13 @@ async function policy() {
         owners,
       }),
     )
+    // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
+    if (typeof manualBy === 'string' && owners.includes(manualBy))
+      problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
     policyReport(
       problems,
       [],
-      '领取即授权的 PR（3.16，FIX-ENG-19 加固版）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。受保护路径与包管理器配置要所有者贴 agents:manual。',
+      '领取即授权的 PR（3.16，FIX-ENG-19 加固版）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。没有任务编号、改了受保护路径或包管理器配置的 PR，由会话自己在当前 head 上贴 agents:manual（3.17）；锁定的测试与锁定清单贴了也不放行。',
     )
     return { pipeline: false, auto: true, problems: [...new Set(problems)] }
   }

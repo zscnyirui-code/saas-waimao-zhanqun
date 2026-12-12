@@ -703,6 +703,32 @@ export function claimedPrProblems({
   return out
 }
 
+// ---------------------------------------------------------------- 3.17 认领后仍不放过的底线（所有者 2026-12-12）
+
+/**
+ * 会话可以自己贴 agents:manual 之后（3.17），标签放行也绕不过的底线：锁定的测试与已有的锁定清单。
+ * 只在 manualBy 有效、上面的函数整体短路时由策略检查追加调用。不修改入参。
+ */
+export function lockedChangeProblems({ files = [], lockedPaths = [], lockManifests = [] } = {}) {
+  const paths = []
+  for (const f of Array.isArray(files) ? files : [])
+    for (const p of [f?.path, f?.status === 'renamed' ? f.previous : null]) if (typeof p === 'string' && !paths.includes(p)) paths.push(p)
+  const locked = new Set(Array.isArray(lockedPaths) ? lockedPaths : [])
+  const manifests = new Set(Array.isArray(lockManifests) ? lockManifests : [])
+  const out = []
+  for (const p of paths) if (locked.has(p)) out.push(`改了锁定的测试 ${p}（贴了 agents:manual 也不放行）`)
+  for (const p of paths) if (manifests.has(p)) out.push(`改了已有的锁定清单 ${p}（只能新增清单，贴了 agents:manual 也不放行）`)
+  return out
+}
+
+/** 贴 agents:manual 算数的登录名：workers.json 的 owners 加上 labelers（机器人账号），只收非空字符串、去重 */
+export function manualLabelers(r) {
+  const out = []
+  for (const k of ['owners', 'labelers'])
+    for (const x of Array.isArray(r?.[k]) ? r[k] : []) if (typeof x === 'string' && x && !out.includes(x)) out.push(x)
+  return out
+}
+
 // ---------------------------------------------------------------- FIX-ENG-19 加固规则（H2 / L1 / M2）
 
 const PKG_MGR_CONFIG_NAMES = new Set(['.npmrc', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', '.pnpmfile.cjs', '.pnpmfile.mjs', '.envrc'])
