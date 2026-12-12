@@ -1,9 +1,6 @@
-[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
-
- RUN  v5.1.0 packages/db-repositories
-
-
- Test Files  1 passed (1)
-      Tests  8 passed (8)
-   Start at  09:52:19
-   Duration  6.14s (tests 93%, transform 4%, import 3%)
+Verified merged 164843c05a11f3348bad900873524e1bb233ee90 PR head db31375c0726af3563e7eaa3f04d7de161cbd9ca CI https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/48987600373 success unchanged db tree 369ee373663eb96a39e0b3c0bbddbc94706230d9
+{
+  "ok": true,
+  "checked": 1,
+  "mismatches": []
+}
