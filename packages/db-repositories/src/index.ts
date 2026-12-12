@@ -8,6 +8,7 @@ import type { PgDatabaseRepositories } from './types.ts'
 
 export * from './extended-sql-repos.ts'
 export * from './notification-preference.ts'
+export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
 export * from './types.ts'
 
 export function createPgDatabaseRepositories(db: Db): PgDatabaseRepositories {
