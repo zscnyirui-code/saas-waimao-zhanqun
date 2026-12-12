@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-03T09:44:47.362Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c1-blk2-blocks.test.ts",
+      "sha256": "3657750a286d44691a194458ac56b81a5e8abea86e15e2be95f931f719920a03"
+    }
+  ]
+}
