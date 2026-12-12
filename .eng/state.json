@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "ac3786875f3cb8f54bc2c7c6f40ca302b52e89c4c8412041ec78d9157ec90890",
+  "head": "ff2668d71b73661f91d032b51c2c18589585cc6f308cc461feee5c192fd6a6e3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4368,
+  "seq": 4370,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -27901,6 +27901,26 @@
       "status": "ready",
       "title": "后台忽略浏览器明确拒绝的语言偏好（PR #306 补登）",
       "updated_at": "2026-12-12T14:51:40.884Z"
+    },
+    "J4-MIGRATION-UPGRADE-PREFLIGHT": {
+      "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",
+      "attempts": 1,
+      "claimed_by": "dot1",
+      "created_at": "2026-12-12T17:22:09.592Z",
+      "deps": [
+        "FRZ-03"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-MIGRATION-UPGRADE-PREFLIGHT",
+      "in_progress_since": "2026-12-12T17:23:35.465Z",
+      "kind": "infra",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "测试服发布前：只读核验保留库迁移清单与目标版本能否顺序前滚",
+      "updated_at": "2026-12-12T17:23:35.465Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
