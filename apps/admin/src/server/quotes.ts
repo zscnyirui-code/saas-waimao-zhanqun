@@ -23,7 +23,13 @@ const MAX_LINES = 200
 
 export interface Money {
   currency: string
-  amountMinor: number
+  /** Exact minor units; return a decimal integer string when a number cannot preserve them. */
+  amountMinor: number | string
+}
+
+function readAggregateMinor(total: string): Money['amountMinor'] {
+  const numeric = Number(total)
+  return Number.isSafeInteger(numeric) ? numeric : total
 }
 
 interface Scope {
@@ -321,15 +327,15 @@ export async function quoteStats(
     const scope = await scopeOf(tx, session, 'read')
     const agg = async (cond: string) => {
       const p = new P()
-      const r = await tx.query<{ currency: string; n: string | number; total: string | number }>(
-        `SELECT q.currency, count(*) AS n, coalesce(sum(q.total_minor), 0) AS total FROM quote q
+      const r = await tx.query<{ currency: string; n: string | number; total: string }>(
+        `SELECT q.currency, count(*) AS n, coalesce(sum(q.total_minor), 0)::text AS total FROM quote q
           WHERE q.tenant_id = ${p.add(session.tenantId, 'uuid')} AND ${quoteVisible(scope, p)} AND ${cond}
           GROUP BY q.currency ORDER BY q.currency`,
         p.values,
       )
       return {
         count: r.rows.reduce((a, x) => a + num(x.n), 0),
-        totals: r.rows.map((x) => ({ currency: x.currency, amountMinor: num(x.total) })),
+        totals: r.rows.map((x) => ({ currency: x.currency, amountMinor: readAggregateMinor(x.total) })),
       }
     }
     const awaitingView = await agg(`q.status = 'SENT' AND q.valid_until > now()`)

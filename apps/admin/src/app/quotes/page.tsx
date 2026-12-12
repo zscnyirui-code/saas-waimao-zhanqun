@@ -12,7 +12,7 @@ import { Card, Input, Label, Select } from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 import { listInquiries } from '@/server/inquiries'
 import { load } from '@/server/page-load'
-import { listQuotes, QUOTE_KINDS, QUOTE_STATUSES, quoteCapabilities, quoteStats } from '@/server/quotes'
+import { listQuotes, type Money, QUOTE_KINDS, QUOTE_STATUSES, quoteCapabilities, quoteStats } from '@/server/quotes'
 import { requireSession } from '@/server/session'
 import { NewQuoteDialog } from './new-quote-dialog'
 import { filterFrom, hrefWith, type SP, STATUS_TONE } from './shared'
@@ -51,7 +51,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Promi
       : []
     return { list, stats, caps, inquiries }
   })
-  const money = (totals: { currency: string; amountMinor: number }[]) => totals.map((m) => formatMoney(m, locale)).join(' + ')
+  const money = (totals: Money[]) => totals.map((m) => formatMoney(m, locale)).join(' + ')
 
   return (
     <AppShell current="/quotes" title={t('title')}>
