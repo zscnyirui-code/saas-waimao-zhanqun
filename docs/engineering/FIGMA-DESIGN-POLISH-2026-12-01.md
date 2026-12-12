@@ -21,7 +21,7 @@
 - 全部后台桌面页（`2:2`）和弹窗页（`21:2`）：导航图标颜色修正（首页图标原先看不见）、“通知 3”文字换成铃铛按钮加未读点、空圆圈头像换成 Avatar、搜索框补图标、钱包导航图标去重。
 - 全站清除界面文字里的开发编号，例如“(D2-02)”“D3-01..08”。
 - 代表页重做细节：D01 `5:2`、D02 `6:113`、D33 `46:4288`（换成统一外壳）、OX5 `52:7477`（弹窗压在真实页面和遮罩上）、OG6 `25:3625`。
-- 改前改后对照图放在项目共享目录 `design-review/`。
+- 改前改后对照图：[`evidence/design-polish-2026-12-01/`](evidence/design-polish-2026-12-01/)（原放在项目共享目录 `design-review/`，2026-12-11 入库；第二轮总览 [`round2-gallery.png`](evidence/design-polish-2026-12-01/round2-gallery.png)）。
 
 ## 第二轮（同日）
 
@@ -38,7 +38,7 @@
 - 手机端 `2:3`：待办和指标卡的齿轮图标按含义更换；底部“更多”换成省略号图标，“询盘/聊天”统一为“询盘”；M02 筛选项换成 FilterChip；M03、M07 的文字箭头换成 IconButton 返回按钮；M07 快捷动作从方括号文字改成标签组；M06 头像换 Avatar、列表箭头换图标、“退出登录”用危险色；M07–M09 补上与 M01 一致的状态栏、标题栏和底部导航，统一为 390×844。
 - 买家站 `2:7` 与报价收款 `45:2`：去掉规格编号、事实编号、勾号和表情；按钮图标按含义更换（付款用钱包、下载用文件、核对用对勾、举报用旗帜、移除用删除）；数量标签改中性色；Cookie 横幅按钮去掉无意义图标；B01–B03 图片占位加图片图标；P01 扫码核验处画出二维码。
 - `28:2` 开源基础页型与 T01–T10 行业模板本轮未动。
-- 对照图：项目共享目录 `design-review/compare-mobile.png`、`compare-O01-ops-overview.png`、`compare-O05-ops-tenant.png`、`compare-P01-quote.png`、`compare-P03-verify.png`、`compare-B05-rfq.png`。
+- 对照图：[`compare-mobile.png`](evidence/design-polish-2026-12-01/compare-mobile.png)、[`compare-O01-ops-overview.png`](evidence/design-polish-2026-12-01/compare-O01-ops-overview.png)、[`compare-O05-ops-tenant.png`](evidence/design-polish-2026-12-01/compare-O05-ops-tenant.png)、[`compare-P01-quote.png`](evidence/design-polish-2026-12-01/compare-P01-quote.png)、[`compare-P03-verify.png`](evidence/design-polish-2026-12-01/compare-P03-verify.png)、[`compare-B05-rfq.png`](evidence/design-polish-2026-12-01/compare-B05-rfq.png)。
 
 ## 第四轮（同日）：行业模板、产品图、代码对齐
 
@@ -50,7 +50,7 @@
   - `apps/admin/src/components/nav.ts`、`nav-icons.tsx`、`app-shell.tsx`：桌面导航改为 14 项（新增“实时客服”“自动化”），每项配 Lucide 图标（路径取自 Figma 图标组件）；侧栏改为深色、当前项为品牌色底，与 AppSidebar 一致；手机底部导航加图标，与 TabBar 一致。
   - `packages/i18n/messages/*.json` 新增 `nav.liveChat`、`nav.automation`；`docs/spec/00-共用规范.md` §5.4 同步为 14 项（实时客服对应 D5 的人工接管，自动化对应 H2 与 H6），**规格改动请所有者复核**。
   - 运营台目前没有前端应用，OpsSidebar 的菜单等运营台开工时再落到代码。
-- 验证：`@platform/admin` 类型检查与测试、`@platform/i18n` 测试通过，lint 无新增告警，密钥扫描和许可闸门通过；本地启动后台截图见 `design-review/after/code-admin-desktop.png`、`code-admin-mobile.png`，键盘焦点在深色侧栏上可见。
+- 验证：`@platform/admin` 类型检查与测试、`@platform/i18n` 测试通过，lint 无新增告警，密钥扫描和许可闸门通过；本地启动后台截图见 [`code-admin-desktop.png`](evidence/design-polish-2026-12-01/after/code-admin-desktop.png)、[`code-admin-mobile.png`](evidence/design-polish-2026-12-01/after/code-admin-mobile.png)，键盘焦点在深色侧栏上可见。
 
 ## 仍待做
 
