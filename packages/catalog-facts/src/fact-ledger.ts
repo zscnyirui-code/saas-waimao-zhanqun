@@ -46,7 +46,9 @@ const ORIGIN_CLAIM_TEXT_RE =
   /\b(?:made|manufactured|produced|assembled|origin(?:ated)?)\s+(?:in|from)\b|\bcountry\s+of\s+origin\b|\b(?:vietnam|malaysia|thailand|indonesia|cambodia|singapore|philippines|myanmar|laos|southeast\s+asia)\b|原产(?:地|于)?|(?:越南|马来西亚|泰国|印度尼西亚|印尼|柬埔寨|新加坡|菲律宾|缅甸|老挝|东南亚)(?:制造|组装|生产|工厂|基地)?|(?:制造|组装)(?:基地|厂)/i
 
 // B2-04 绝对化用语检测
-const SUPERLATIVE_CLAIM_TEXT_RE = /\b(?:world'?s?\s+(?:largest|biggest|first|best|no\.?\s*1)|number\s+one|#1)\b|全球最大|全国第一|行业第一/i
+// A hash is not a word character: match a standalone #1 without treating part of a model ID as a rank.
+const SUPERLATIVE_CLAIM_TEXT_RE =
+  /\b(?:world'?s?\s+(?:largest|biggest|first|best|no\.?\s*1)|number\s+one)\b|(?<![\p{L}\p{M}\p{N}_#])#1(?![\p{L}\p{M}\p{N}_])|全球最大|全国第一|行业第一/iu
 
 function extractTextFragments(value: FactValue): string[] {
   if (value.t === 'text') return [value.text]
