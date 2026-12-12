@@ -27,6 +27,16 @@ import type { PgDatabaseRepositories } from './types.ts'
 const FACT_SELECT_COLUMNS =
   'id, tenant_id, subject_type, subject_id, attribute_key, value, unit, origin, source_file_id, status, confirmed_by, confirmed_at, valid_until'
 
+// 0340 的 risk_level 由数据库落实行业/自定义属性风险下限。基线无此列。
+// 用外层的单行 NULL 作旧库兜底：PostgreSQL 优先解析内层 fact 自己的同名列。
+// 只投影读接口所需字段，不把整条 fact（如原文摘录）转为 JSON。
+const FACT_READER_ROWS = `(
+  SELECT projected.* FROM (VALUES (NULL::text)) AS legacy(risk_level)
+  CROSS JOIN LATERAL (
+    SELECT ${FACT_SELECT_COLUMNS}, created_at, risk_level AS stored_risk_level FROM fact
+  ) AS projected
+) AS readable_facts`
+
 export function createFactRepositories(
   db: Db,
 ): Pick<PgDatabaseRepositories, 'registerSourceFileInDb' | 'createDraftFactInDb' | 'confirmFactInDb' | 'factReaderForTenant' | 'factUsageRecorderForTenant'> {
@@ -177,8 +187,8 @@ export function createFactRepositories(
 
         const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           const res = await tx.query<SqlFactRow>(
-            `SELECT ${FACT_SELECT_COLUMNS}
-             FROM fact
+            `SELECT ${FACT_SELECT_COLUMNS}, stored_risk_level
+             FROM ${FACT_READER_ROWS}
              WHERE id = ANY($1::uuid[])`,
             [validIds],
           )
@@ -200,8 +210,8 @@ export function createFactRepositories(
 
         const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           const res = await tx.query<SqlFactRow>(
-            `SELECT ${FACT_SELECT_COLUMNS}
-             FROM fact
+            `SELECT ${FACT_SELECT_COLUMNS}, stored_risk_level
+             FROM ${FACT_READER_ROWS}
              WHERE subject_type = $1
                AND subject_id IS NOT DISTINCT FROM $2::uuid
                AND status = 'CONFIRMED'

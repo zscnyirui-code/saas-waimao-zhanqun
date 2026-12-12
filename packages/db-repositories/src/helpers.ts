@@ -35,6 +35,7 @@ export interface SqlFactRow {
   readonly confirmed_by: string | null
   readonly confirmed_at: Date | string | null
   readonly valid_until: Date | string | null
+  readonly stored_risk_level?: FactRiskLevel | null
 }
 
 export interface SqlInquiryRow {
@@ -160,7 +161,7 @@ export function mapFactRow(row: SqlFactRow): PgPersistedFactRow {
     attributeKey: row.attribute_key,
     value,
     status: row.status,
-    riskLevel: deriveFactRiskLevel(row.subject_type, row.attribute_key, value),
+    riskLevel: row.stored_risk_level ?? deriveFactRiskLevel(row.subject_type, row.attribute_key, value),
     validUntil: toDateString(row.valid_until),
     origin: row.origin,
     sourceFileId: row.source_file_id,
