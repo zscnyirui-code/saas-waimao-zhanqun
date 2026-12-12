@@ -75,7 +75,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000380（2026-12-09T23:13:07.682Z）完成 FU-M-J5-B-TAIL（L1-L7 全部余项），锁定测试 16/16 + @platform/oss-governance 181/181 + pnpm accept 83/83 全绿（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证），登记 XR-FU-M-J5-B-TAIL
+- 最近检查点：CP-000381（2026-12-12T14:20:41.619Z）ENG-21：同 PR 登记新任务、领取自动配置（3.18）
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务

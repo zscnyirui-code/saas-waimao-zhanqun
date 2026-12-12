@@ -359,6 +359,7 @@ function gitRaw(args) {
   return r.stdout ?? ''
 }
 const hasCommit = (sha) => spawnSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: ROOT }).status === 0
+const WRITE_PERMISSIONS = ['admin', 'maintain', 'write']
 const isPipelineBranch = (ref) => ref.startsWith('claude/') || ref.startsWith('agent/')
 
 function policyReport(list, human = [], note = '') {
@@ -476,6 +477,8 @@ async function policy() {
     const author = pr.user?.login
     const title = String(pr.title ?? '')
     const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
+    // 3.19：对本仓库有写权限的账号贴的也算（成员各自的云端会话、连接器工位都能自己贴），不必逐个登记 labelers
+    if (typeof manualBy === 'string' && !owners.includes(manualBy) && WRITE_PERMISSIONS.includes(await permissionOf(manualBy))) owners.push(manualBy)
     // 读不到一律按 null：不放行
     const permission = typeof author === 'string' ? await permissionOf(author) : null
     const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, async (endpoint) => {
