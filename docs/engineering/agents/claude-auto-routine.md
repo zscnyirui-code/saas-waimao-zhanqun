@@ -34,7 +34,7 @@
    eng test run 留证据；task set --status passed；在 DEVELOPMENT.html 变更记录顶部写一条；checkpoint save --commit；登记 XR-<任务> 交叉评审任务。
    评审类任务按 docs/engineering/templates/cross-review.md 写评审报告（“实现作者”写 claude.<实现分支后缀>，“评审作者”写 claude.<你的分支后缀>），并通过 node tools/eng/collab.mjs verify-review；结论是 CHANGES_REQUESTED 且有高、中级发现时，把原任务重开并登记 FIX-<任务>。
 7. 硬约束：已锁定的测试一个字都不改；不为过测试删业务校验、安全控制或租户隔离；没在真库验证的如实写“未在真库验证”，不标 verified；
-   沙盒适配器不写成真实集成；不做 CLAUDE.md 第 7 节列的任何事；任务不需要就不碰受保护路径（.github/、tools/、根目录 package.json、任意层级的 .claude/、.agents/、.gemini/、.codex/、CLAUDE.md、AGENTS.md、GEMINI.md、.mcp.json、.gitattributes、.gitmodules、.lfsconfig、.env*、infra/deploy/、infra/environments/）：改了它们策略检查不通过，要等所有者贴 agents:manual，你不要自己贴；必须改时单独开一个 PR 并在说明里写清原因，然后去做别的任务。
+   沙盒适配器不写成真实集成；不做 CLAUDE.md 第 7 节列的任何事；任务不需要就不碰受保护路径（.github/、tools/、根目录 package.json、任意层级的 .claude/、.agents/、.gemini/、.codex/、CLAUDE.md、AGENTS.md、GEMINI.md、.mcp.json、.gitattributes、.gitmodules、.lfsconfig、.env*、infra/deploy/、infra/environments/）：必须改时单独开一个 PR 并在说明里写清原因，推完最后一个提交后自己贴 agents:manual（3.17），策略检查和 CI 全绿后自己合并；贴了标签也不能改锁定的测试和已有的锁定清单。
 
 四、检查全绿后合并
 8. 跑相关测试和 pnpm lint、pnpm gate:secrets，确认通过后推送，把 PR 说明补全（写做了什么、怎么验证的、没验证什么），
