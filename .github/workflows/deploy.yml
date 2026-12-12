@@ -1,6 +1,6 @@
 # 合并到 main 后自动部署到测试服务器（也可以在 Actions 页面手动运行）。说明见 infra/deploy/README.md。
 # 只在 main 上运行，跑的是已经合并的代码；PR 的代码拿不到部署密钥。
-# 需要仓库密钥 DEPLOY_SSH_KEY（deploy 用户的专用私钥）。没配密钥、或服务器还没初始化时，只给出提示，不算失败。
+# 缺少日常部署密钥、未初始化或版本不符都不是成功部署。
 name: deploy
 
 on:
@@ -22,6 +22,16 @@ env:
   DEPLOY_HOST_FINGERPRINT: ${{ vars.DEPLOY_HOST_FINGERPRINT || 'SHA256:yxJept/UaFwsCcwnUWiG/ruj3MjbubXtU35pHLwvvgA' }}
 
 jobs:
+  reject-non-main:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: 拒绝非主线的手动部署
+        run: |
+          echo "::error::未部署：只允许部署 main。"
+          exit 1
+
   deploy:
     if: github.ref == 'refs/heads/main'
     environment: test-server
@@ -35,18 +45,46 @@ jobs:
         id: ssh
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: bash infra/deploy/ci-ssh-setup.sh
+        run: |
+          if ! bash infra/deploy/ci-ssh-setup.sh >/dev/null 2>&1; then
+            echo "::error::未部署：SSH 准备失败，请核对部署账户、主机指纹与连接。"
+            exit 1
+          fi
+      - name: 部署前提不满足
+        if: always() && steps.ssh.outputs.ready != 'true'
+        run: |
+          echo "::error::未部署：请核对 test-server 的部署密钥和服务器初始化版本；如需初始化，由所有者在 Actions 运行 deploy-init，输入 init。"
+          echo "未部署：$GITHUB_SHA；同步、构建、迁移和 /api/health 均未执行。" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
       - name: 同步代码到服务器
         if: steps.ssh.outputs.ready == 'true'
         run: |
-          rsync -az --delete \
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if ! rsync -az --delete \
+            --exclude='.deployed-commit' \
             --exclude='.git/' --exclude='node_modules/' --exclude='.tools/' --exclude='.data/' \
             --exclude='.env' --exclude='.next/' --exclude='.turbo/' --exclude='.eng/runtime/' --exclude='.eng/locks/' \
-            ./ deploy-target:/srv/waimao/app/
-          printf '%s\n' "$GITHUB_SHA" | ssh deploy-target 'cat > /srv/waimao/app/.deployed-commit'
+            ./ deploy-target:/srv/waimao/app/ >/dev/null 2>&1; then
+            echo "::error::未部署：代码同步失败。"
+            exit 1
+          fi
       - name: 装依赖、迁移数据库、构建、重启、健康检查
         if: steps.ssh.outputs.ready == 'true'
-        run: ssh deploy-target 'bash /srv/waimao/app/infra/deploy/deploy.sh'
+        run: |
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          if ! receipt="$(ssh deploy-target "bash /srv/waimao/app/infra/deploy/deploy.sh $GITHUB_SHA" 2>/dev/null)"; then
+            echo "::error::部署未通过：$GITHUB_SHA。请核对依赖、构建、迁移和健康检查。"
+            exit 1
+          fi
+          if ! verified="$(node --input-type=module -e '
+            import { readFileSync } from "node:fs"
+            import { verifyServerReceipt } from "./infra/deploy/check-deploy-run.mjs"
+            console.log(verifyServerReceipt(readFileSync(0, "utf8"), process.env.GITHUB_SHA))
+          ' <<<"$receipt" 2>/dev/null)"; then
+            echo "::error::部署回执不完整或与目标提交不符，无法确认部署。"
+            exit 1
+          fi
+          printf '%s\n' "$verified" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 清理密钥
         if: always()
         run: rm -rf ~/.ssh/deploy_key
