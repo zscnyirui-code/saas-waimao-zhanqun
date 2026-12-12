@@ -1,6 +1,7 @@
 // 出站网址与上传内容的共享安全判定（M-I6 I6-06）。纯函数，不做 DNS，不碰网络。
 // growth-ops（SSRF 服务）、crm-inquiries（出站 Webhook）、storage-and-media（预签名上传）都经这里调用，不各写一份。
 
+import { createPdfCandidateBudget } from '../internal/pdf-candidate-budget.ts'
 import { AppError } from './errors.ts'
 
 // ---------------------------------------------------------------- IP 判定
@@ -435,36 +436,52 @@ function unescapePdfNames(lower: string): string {
   return lower.replace(/#([0-9a-f]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16))).toLowerCase()
 }
 
-/** 整体是十六进制文本（/ASCIIHexDecode 链或 <hex> 字符串）时还原成字节，否则返回 null；仅当含 a-f 或空白分隔时才尝试 */
-function decodeHexIfHex(data: Uint8Array): Uint8Array | null {
+function hexDigit(c: number): number {
+  return c >= 0x30 && c <= 0x39 ? c - 0x30 : c >= 0x41 && c <= 0x46 ? c - 0x37 : c >= 0x61 && c <= 0x66 ? c - 0x57 : -1
+}
+
+/** 先判定原有十六进制候选并计算精确长度；分隔空白不占输出，只有预留成功才创建缓冲区。 */
+function planHexCandidate(data: Uint8Array): { length: number; build(): Uint8Array } | null {
   if (data.byteLength < 8) return null
   let start = 0
   while (start < data.byteLength && (isWs(data[start] as number) || data[start] === 0)) start++
   if (data[start] === 0x3c) start++ // 允许 PDF 十六进制字符串前导 <
-  const out = new Uint8Array(((data.byteLength - start) >> 1) + 1)
-  let n = 0
-  let hi = -1
+  let end = start
   let seen = 0
   let distinctive = false
-  for (let i = start; i < data.byteLength; i++) {
-    const c = data[i] as number
+  for (; end < data.byteLength; end++) {
+    const c = data[end] as number
     if (isWs(c) || c === 0) {
       distinctive = true
       continue
     }
     if (c === 0x3e) break
-    const v = c >= 0x30 && c <= 0x39 ? c - 0x30 : c >= 0x41 && c <= 0x46 ? c - 0x37 : c >= 0x61 && c <= 0x66 ? c - 0x57 : -1
+    const v = hexDigit(c)
     if (v < 0) return null
-    if (v > 9 && c > 0x39) distinctive = true
+    if (v > 9) distinctive = true
     seen++
-    if (hi < 0) hi = v
-    else {
-      out[n++] = (hi << 4) | v
-      hi = -1
-    }
   }
-  if (hi >= 0) out[n++] = hi << 4
-  return seen >= 8 && distinctive ? out.subarray(0, n) : null
+  if (seen < 8 || !distinctive) return null
+  const length = Math.ceil(seen / 2)
+  return {
+    length,
+    build() {
+      const out = new Uint8Array(length)
+      let n = 0
+      let hi = -1
+      for (let i = start; i < end; i++) {
+        const v = hexDigit(data[i] as number)
+        if (v < 0) continue // 判定阶段已确认这些字节为空白
+        if (hi < 0) hi = v
+        else {
+          out[n++] = (hi << 4) | v
+          hi = -1
+        }
+      }
+      if (hi >= 0) out[n] = hi << 4
+      return out
+    },
+  }
 }
 
 /** 计算 pngUnpredict 输出字节数（含末尾不满一整行的残行），供预算前置校验 */
@@ -477,12 +494,12 @@ function pngUnpredictLength(dataLen: number, rowBytes: number): number {
 }
 
 /** PNG 预测器还原：rowBytes 为每行数据字节数，bpp 为每像素字节数；包含末尾不满一整行的残行，畸形行类型按 0 处理 */
-function pngUnpredict(data: Uint8Array, rowBytes: number, bpp: number): Uint8Array {
+function pngUnpredict(data: Uint8Array, rowBytes: number, bpp: number, length: number): Uint8Array {
   const stride = rowBytes + 1
   const fullRows = Math.floor(data.byteLength / stride)
   const rem = data.byteLength - fullRows * stride
   const partialBytes = rem > 1 ? rem - 1 : 0
-  const out = new Uint8Array(fullRows * rowBytes + partialBytes)
+  const out = new Uint8Array(length)
   const totalRows = fullRows + (partialBytes > 0 ? 1 : 0)
   for (let r = 0; r < totalRows; r++) {
     const type = data[r * stride] as number
@@ -808,44 +825,42 @@ function pdfCompressedStreamReason(bytes: Uint8Array, inflate: PdfInflate): stri
     }
   }
   if (state.hasPredictor && state.badColorsOrBpc) return unsupported
-  let scanned = 0
+  const budget = createPdfCandidateBudget(PDF_SCAN_BUDGET_BYTES)
+  const budgetReason = 'PDF 压缩流内容扫描量超过预算，已拦截（失败关闭）'
+  const withBudget = (length: number, work: () => string | null): string | null => {
+    const result = budget.build(length, work)
+    return result.ok ? result.value : budgetReason
+  }
   const scanCandidate = (v: Uint8Array): string | null => {
-    scanned += v.byteLength
-    if (scanned > PDF_SCAN_BUDGET_BYTES) return 'PDF 压缩流内容扫描量超过预算，已拦截（失败关闭）'
     const reason = binaryPolyglotReason('application/pdf', v)
     return reason ? `PDF 压缩流里发现：${reason}` : null
   }
+  const scanWithHex = (v: Uint8Array): string | null => {
+    const reason = scanCandidate(v)
+    if (reason) return reason
+    const hex = planHexCandidate(v)
+    return hex ? withBudget(hex.length, () => scanCandidate(hex.build())) : null
+  }
   for (const out of contents) {
-    const r0 = scanCandidate(out)
+    const r0 = withBudget(out.byteLength, () => scanWithHex(out))
     if (r0) return r0
-    const hex = decodeHexIfHex(out)
-    if (hex) {
-      const rh = scanCandidate(hex)
-      if (rh) return rh
-    }
     if (state.hasPredictor) {
-      // F1: 预先按整数累加本流全部预测器变体的总预计扫描字节数，若必然超预算则 0 分配立即失败关闭
-      let planned = 0
+      // 先保留原有的整批下界检查；每个实际生成的变体还要按当时余额逐项预留。
+      let headroom = budget.remaining
       for (const { colors, bpc } of state.pixelFormats.values()) {
         for (const w of state.widths) {
-          planned += pngUnpredictLength(out.byteLength, Math.ceil((colors * bpc * w) / 8))
-          if (scanned + planned > PDF_SCAN_BUDGET_BYTES) {
-            return 'PDF 压缩流内容扫描量超过预算，已拦截（失败关闭）'
-          }
+          const length = pngUnpredictLength(out.byteLength, Math.ceil((colors * bpc * w) / 8))
+          if (length > headroom) return budgetReason
+          headroom -= length
         }
       }
       for (const { colors, bpc } of state.pixelFormats.values()) {
         const bpp = Math.ceil((colors * bpc) / 8)
         for (const w of state.widths) {
           const rowBytes = Math.ceil((colors * bpc * w) / 8)
-          const unpredicted = pngUnpredict(out, rowBytes, bpp)
-          const rp = scanCandidate(unpredicted)
+          const length = pngUnpredictLength(out.byteLength, rowBytes)
+          const rp = withBudget(length, () => scanWithHex(pngUnpredict(out, rowBytes, bpp, length)))
           if (rp) return rp
-          const unpredHex = decodeHexIfHex(unpredicted)
-          if (unpredHex) {
-            const rph = scanCandidate(unpredHex)
-            if (rph) return rph
-          }
         }
       }
     }

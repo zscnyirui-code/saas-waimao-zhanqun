@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:56:23.958Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c1-article-body-static-render.test.ts",
+      "sha256": "278d6e9dc5ee179ad76248311a293756faff40f72b6e2d67f0449368beff3746"
+    }
+  ]
+}

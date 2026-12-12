@@ -542,15 +542,18 @@ export function createPimProHandlers(
     return evaluation
   }
 
+  const checkActivationGate = (tenantId: string, productId: string, minScore?: number): ProductCompletenessEvaluation => {
+    const evaluation = evaluateProductCompleteness(tenantId, productId, minScore)
+    if (!evaluation.publishReady) {
+      throw new AppError('gate_blocked', `Product ${productId} completeness (${evaluation.score}) did not pass publish gate`, { evaluation })
+    }
+    return evaluation
+  }
+
   const activateProductWithGate: BrandAndCatalogStudio['activateProductWithGate'] = async (tenantId, actor, productId, minScore = 80) => {
     const validActor = requireNonBuyerActor(actor, 'activateProductWithGate')
     const product = requireTenantProduct(ctx, tenantId, productId)
-    const evaluation = evaluateProductCompleteness(product.tenantId, product.id, minScore)
-    if (!evaluation.publishReady) {
-      throw new AppError('gate_blocked', `Product ${product.id} completeness (${evaluation.score}) did not pass publish gate`, {
-        evaluation,
-      })
-    }
+    const evaluation = checkActivationGate(product.tenantId, product.id, minScore)
 
     const coreBucket = getOrCreateTenantBucket(ctx.store, product.tenantId)
     const updated = {
@@ -600,6 +603,12 @@ export function createPimProHandlers(
         })
       }
     } else if (input.action.kind === 'SET_STATUS') {
+      // 整批先过门禁再改状态，避免后面的未达标产品让前面的产品被部分上架。
+      if (input.action.status === 'ACTIVE') {
+        for (const id of uniqueIds) {
+          if (coreBucket.productsById.get(id)?.status !== 'ACTIVE') checkActivationGate(tenantId, id)
+        }
+      }
       for (const id of uniqueIds) {
         const prod = coreBucket.productsById.get(id)
         if (!prod) continue

@@ -10,6 +10,7 @@ export { createPgBrandVoiceRepository, type PgBrandVoice, type PgBrandVoicePrese
 export * from './extended-sql-repos.ts'
 export * from './notification-preference.ts'
 export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
+export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
 export * from './types.ts'
 
 export function createPgDatabaseRepositories(db: Db): PgDatabaseRepositories {

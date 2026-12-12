@@ -479,7 +479,9 @@ export function createBrandProfileHandlers(
     const safeShortMonogram = escapeHtml(monogram.slice(0, 3).toUpperCase())
     const safeAssetId = escapeHtml(asset.id)
 
-    const lightBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="light-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${primaryHex}" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
+    // Contrast is symmetric: use the brand color on white only when white is readable on it.
+    const lightMonogramHex = onPrimaryTextHex === '#ffffff' ? primaryHex : onPrimaryTextHex
+    const lightBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="light-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${lightMonogramHex}" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
     const darkBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="dark-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
     const faviconSvg32 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" data-variant="favicon-32"><rect width="32" height="32" rx="6" fill="${primaryHex}"/><text x="16" y="17" dominant-baseline="middle" text-anchor="middle" fill="${onPrimaryTextHex}" font-family="sans-serif" font-size="12" font-weight="700">${safeShortMonogram}</text></svg>`
 
@@ -501,15 +503,33 @@ export function createBrandProfileHandlers(
     if (!Array.isArray(input.sampleRgbHexes) || input.sampleRgbHexes.length === 0) {
       throw new AppError('invalid_input', 'sampleRgbHexes must contain at least one RGB hex color')
     }
-    const firstHex = input.sampleRgbHexes[0] as string
-    const secondHex = (input.sampleRgbHexes[1] ?? firstHex) as string
+    const counts = new Map<string, number>()
+    for (const sample of input.sampleRgbHexes) {
+      const { hex } = parseRgbHex(sample)
+      counts.set(hex, (counts.get(hex) ?? 0) + 1)
+    }
 
-    const primaryPair = resolveReadablePrimaryPair(firstHex)
-    const accentParsed = parseRgbHex(secondHex)
+    // Map 保留首次出现顺序；同频时不替换前面的颜色。
+    let primaryHex = ''
+    let primaryCount = 0
+    let accentHex = ''
+    let accentCount = 0
+    for (const [hex, count] of counts) {
+      if (count > primaryCount) {
+        accentHex = primaryHex
+        accentCount = primaryCount
+        primaryHex = hex
+        primaryCount = count
+      } else if (count > accentCount) {
+        accentHex = hex
+        accentCount = count
+      }
+    }
+    const primaryPair = resolveReadablePrimaryPair(primaryHex)
 
     const palette: ExtractedBrandPalette = {
       primaryHex: primaryPair.primaryHex,
-      accentHex: accentParsed.hex,
+      accentHex: accentHex || primaryHex,
       onPrimaryTextHex: primaryPair.onPrimaryTextHex,
       contrastRatioOnPrimary: primaryPair.contrastRatioOnPrimary,
       fontFamily: input.fontFamily,

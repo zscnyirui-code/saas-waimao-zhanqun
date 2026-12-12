@@ -334,48 +334,53 @@ export function createPrivacyFunnelAndEconomicsState(): PrivacyFunnelAndEconomic
       const formStarts = funnel.countsByStep.INQUIRY_FORM_START
       const inquiriesCount = funnel.countsByStep.INQUIRY_SUBMITTED
       const quotesSentCount = funnel.countsByStep.QUOTE_SENT
-      const topCountry = funnel.topCountries[0]?.country ?? 'GLOBAL'
-      const topVisits = funnel.topCountries[0]?.visits ?? uniqueVisitors
+      const topMarket = funnel.topCountries[0]
+      const zh = input.locale === 'zh-CN'
+      const recommendations: ActionableWeeklyReport['recommendations'][number][] = []
 
-      const formCompletionPct = formStarts === 0 ? 0 : Math.round((inquiriesCount / formStarts) * 100)
-      const quoteCoveragePct = inquiriesCount === 0 ? 0 : Math.round((quotesSentCount / inquiriesCount) * 100)
+      if (formStarts > inquiriesCount) {
+        const completion = Math.round((inquiriesCount / formStarts) * 100)
+        recommendations.push(
+          Object.freeze({
+            code: 'OPTIMIZE_INQUIRY_FORM_FRICTION',
+            dataEvidence: zh
+              ? `表单开启 ${formStarts} 次，提交询盘 ${inquiriesCount} 次（转化率 ${completion}%）`
+              : `Inquiry form started ${formStarts} times with ${inquiriesCount} submissions (${completion}% completion)`,
+            actionText: zh
+              ? '精简询盘表单非必填字段，并在热门产品页展示起订量与交期事实以降低弃单率。'
+              : 'Streamline optional inquiry form fields and highlight verified MOQ and lead-time facts on top product pages.',
+          }),
+        )
+      }
 
-      const recommendations =
-        input.locale === 'zh-CN'
-          ? [
-              Object.freeze({
-                code: 'OPTIMIZE_INQUIRY_FORM_FRICTION',
-                dataEvidence: `表单开启 ${formStarts} 次，提交询盘 ${inquiriesCount} 次（转化率 ${formCompletionPct}%）`,
-                actionText: '精简询盘表单非必填字段，并在热门产品页展示起订量与交期事实以降低弃单率。',
-              }),
-              Object.freeze({
-                code: 'ACCELERATE_QUOTE_CONVERSION',
-                dataEvidence: `本期收到询盘 ${inquiriesCount} 条，已发送正式报价 ${quotesSentCount} 份（覆盖率 ${quoteCoveragePct}%）`,
-                actionText: '优先跟进未报价买家询盘，借助 AI 报价草稿在 24 小时内完成确认并发送。',
-              }),
-              Object.freeze({
-                code: 'DOUBLE_DOWN_TOP_BUYER_MARKET',
-                dataEvidence: `独立访客 ${uniqueVisitors} 人、产品浏览 ${productViews} 次，首要买家来源国 ${topCountry}（${topVisits} 次访问）`,
-                actionText: `针对 ${topCountry} 市场买家重点补充规格书与认证案例社媒帖，放大高意向流量转化。`,
-              }),
-            ]
-          : [
-              Object.freeze({
-                code: 'OPTIMIZE_INQUIRY_FORM_FRICTION',
-                dataEvidence: `Inquiry form started ${formStarts} times with ${inquiriesCount} submissions (${formCompletionPct}% completion)`,
-                actionText: 'Streamline optional inquiry form fields and highlight verified MOQ and lead-time facts on top product pages.',
-              }),
-              Object.freeze({
-                code: 'ACCELERATE_QUOTE_CONVERSION',
-                dataEvidence: `${inquiriesCount} inquiries received and ${quotesSentCount} formal quotes sent (${quoteCoveragePct}% coverage)`,
-                actionText: 'Follow up on unquoted buyer inquiries using AI-drafted formal quotes within 24 hours.',
-              }),
-              Object.freeze({
-                code: 'DOUBLE_DOWN_TOP_BUYER_MARKET',
-                dataEvidence: `${uniqueVisitors} unique visitors and ${productViews} product views; leading buyer country is ${topCountry} (${topVisits} visits)`,
-                actionText: `Schedule localized datasheet and certification social posts tailored to buyers in ${topCountry}.`,
-              }),
-            ]
+      if (inquiriesCount > quotesSentCount) {
+        const coverage = Math.round((quotesSentCount / inquiriesCount) * 100)
+        recommendations.push(
+          Object.freeze({
+            code: 'ACCELERATE_QUOTE_CONVERSION',
+            dataEvidence: zh
+              ? `本期收到询盘 ${inquiriesCount} 条，已发送正式报价 ${quotesSentCount} 份（覆盖率 ${coverage}%）`
+              : `${inquiriesCount} inquiries received and ${quotesSentCount} formal quotes sent (${coverage}% coverage)`,
+            actionText: zh
+              ? '优先跟进未报价买家询盘，借助 AI 报价草稿在 24 小时内完成确认并发送。'
+              : 'Follow up on unquoted buyer inquiries using AI-drafted formal quotes within 24 hours.',
+          }),
+        )
+      }
+
+      if (uniqueVisitors > 0 && topMarket && topMarket.visits > 0) {
+        recommendations.push(
+          Object.freeze({
+            code: 'DOUBLE_DOWN_TOP_BUYER_MARKET',
+            dataEvidence: zh
+              ? `独立访客 ${uniqueVisitors} 人、产品浏览 ${productViews} 次，首要买家来源国 ${topMarket.country}（${topMarket.visits} 次访问）`
+              : `${uniqueVisitors} unique visitors and ${productViews} product views; leading buyer country is ${topMarket.country} (${topMarket.visits} visits)`,
+            actionText: zh
+              ? `针对 ${topMarket.country} 市场买家重点补充规格书与认证案例社媒帖，放大高意向流量转化。`
+              : `Schedule localized datasheet and certification social posts tailored to buyers in ${topMarket.country}.`,
+          }),
+        )
+      }
 
       return Object.freeze({
         tenantId,

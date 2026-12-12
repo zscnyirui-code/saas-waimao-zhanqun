@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T13:02:57.205Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/d1-inquiry-form-field-inventory.test.ts",
+      "sha256": "d232454cf5fddb6a5e760dc17b6112fad1c7407aa491580ca3c52344d351a044"
+    }
+  ]
+}

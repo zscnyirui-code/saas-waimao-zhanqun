@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 274
+    "TR": 285
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "4e33aa83c9644fec58037fcf89aa4e06984cb8921d687b86af69632c7756cc10",
+  "head": "ac3786875f3cb8f54bc2c7c6f40ca302b52e89c4c8412041ec78d9157ec90890",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4346,
+  "seq": 4368,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22730,20 +22730,24 @@
       "updated_at": "2026-12-12T14:51:26.620Z"
     },
     "A6-MAIL-SUBJECT-LOCALE": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "dot-native-a6-mail-subject",
       "created_at": "2026-12-12T14:51:15.965Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000285"
+      ],
       "fps": [],
       "id": "A6-MAIL-SUBJECT-LOCALE",
+      "in_progress_since": "2026-12-10T14:22:55.022Z",
       "kind": "feature",
       "module": "A6",
       "notes": [],
       "parent": "M-A6",
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
       "title": "邮件通知使用已渲染的本地化标题（PR #220 补登）",
-      "updated_at": "2026-12-12T14:51:15.965Z"
+      "updated_at": "2026-12-10T14:25:15.410Z"
     },
     "A6-MEMBER-QUIET-HOURS-WRITE-PG": {
       "attempts": 0,
@@ -23079,20 +23083,24 @@
       "updated_at": "2026-12-12T14:51:01.969Z"
     },
     "B2-FACT-USAGE-SQL": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-b2",
       "created_at": "2026-12-12T14:50:57.743Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000277"
+      ],
       "fps": [],
       "id": "B2-FACT-USAGE-SQL",
+      "in_progress_since": "2026-12-10T11:30:29.243Z",
       "kind": "feature",
       "module": "B2",
       "notes": [],
       "parent": "M-B2",
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
       "title": "记录报价、回复、帖子对事实的引用（PR #125 补登）",
-      "updated_at": "2026-12-12T14:50:57.743Z"
+      "updated_at": "2026-12-10T11:37:13.607Z"
     },
     "B3-BRAND-FONT-CHOICE-PG": {
       "attempts": 0,
@@ -23127,20 +23135,24 @@
       "updated_at": "2026-12-12T14:51:21.360Z"
     },
     "B3-BRAND-VOICE-PG": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-b3",
       "created_at": "2026-12-12T14:50:57.263Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000276"
+      ],
       "fps": [],
       "id": "B3-BRAND-VOICE-PG",
+      "in_progress_since": "2026-12-10T11:30:29.132Z",
       "kind": "feature",
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "企业品牌语气 PostgreSQL 仓储（PR #124 补登）",
-      "updated_at": "2026-12-12T14:50:57.263Z"
+      "updated_at": "2026-12-10T11:30:29.132Z"
     },
     "B3-COMPANY-IDENTITY-PG": {
       "attempts": 0,
@@ -23250,20 +23262,24 @@
       "updated_at": "2026-12-11T23:27:33.101Z"
     },
     "B3-COMPANY-STORY-REVIEW-READ": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "dot-native-b3-story-read",
       "created_at": "2026-12-12T14:51:19.405Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000278"
+      ],
       "fps": [],
       "id": "B3-COMPANY-STORY-REVIEW-READ",
+      "in_progress_since": "2026-12-10T14:45:42.489Z",
       "kind": "feature",
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户读取企业故事及确认时间（PR #237 补登）",
-      "updated_at": "2026-12-12T14:51:19.405Z"
+      "updated_at": "2026-12-10T14:45:42.489Z"
     },
     "B3-COMPANY-STORY-ZH-TW-LABELS": {
       "attempts": 0,
@@ -23282,20 +23298,27 @@
       "updated_at": "2026-12-12T14:51:31.230Z"
     },
     "B3-COMPANY-WARRANTY-AFTER-SALES-PG": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "dot-native-b3-warranty-after-sales",
       "created_at": "2026-12-12T14:51:20.846Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000279",
+        "TR-000280",
+        "TR-000281",
+        "TR-000282"
+      ],
       "fps": [],
       "id": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "in_progress_since": "2026-12-10T15:02:38.073Z",
       "kind": "feature",
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "原子保存质保与售后条款（PR #242 补登）",
-      "updated_at": "2026-12-12T14:51:20.846Z"
+      "updated_at": "2026-12-10T15:02:38.073Z"
     },
     "B3-CONTACTS-PG": {
       "attempts": 0,
@@ -24593,20 +24616,25 @@
       "updated_at": "2026-12-12T14:51:36.051Z"
     },
     "D2-AUTO-ASSIGN-SQL": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-d2",
       "created_at": "2026-12-12T14:50:58.210Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000283",
+        "TR-000284"
+      ],
       "fps": [],
       "id": "D2-AUTO-ASSIGN-SQL",
+      "in_progress_since": "2026-12-10T11:30:29.187Z",
       "kind": "feature",
       "module": "D2",
       "notes": [],
       "parent": "M-D2",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "PostgreSQL 收件箱自动分配（PR #126 补登）",
-      "updated_at": "2026-12-12T14:50:58.210Z"
+      "updated_at": "2026-12-10T11:30:29.187Z"
     },
     "D2-FIRST-RESPONSE-PREVIEW": {
       "attempts": 0,
@@ -24670,20 +24698,22 @@
       "updated_at": "2026-12-12T14:51:40.400Z"
     },
     "D2-RETENTION-PREVIEW": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-d2-retention",
       "created_at": "2026-12-12T14:51:00.960Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "D2-RETENTION-PREVIEW",
+      "in_progress_since": "2026-12-10T11:38:06.057Z",
       "kind": "feature",
       "module": "D2",
       "notes": [],
       "parent": "M-D2",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "查看待清理询盘（只读）（PR #131 补登）",
-      "updated_at": "2026-12-12T14:51:00.960Z"
+      "updated_at": "2026-12-10T11:38:06.057Z"
     },
     "D2-SQL-MERCHANT-HIDE-PROBES": {
       "attempts": 0,
@@ -25607,20 +25637,24 @@
       "updated_at": "2026-12-12T14:51:07.804Z"
     },
     "FIX-A6-CHANNEL-FALLBACK": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-a6",
       "created_at": "2026-12-12T14:50:56.749Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000275"
+      ],
       "fps": [],
       "id": "FIX-A6-CHANNEL-FALLBACK",
+      "in_progress_since": "2026-12-10T11:30:29.197Z",
       "kind": "fix",
       "module": "A6",
       "notes": [],
       "parent": "M-A6",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "渠道传输异常时继续通知降级（PR #123 补登）",
-      "updated_at": "2026-12-12T14:50:56.749Z"
+      "updated_at": "2026-12-10T11:30:29.197Z"
     },
     "FIX-A6-INBOX-DEDUPE": {
       "attempts": 0,
@@ -26032,20 +26066,22 @@
       "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-G4-03-EVIDENCE": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-g4",
       "created_at": "2026-12-12T14:50:58.711Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "FIX-G4-03-EVIDENCE",
+      "in_progress_since": "2026-12-10T11:30:29.249Z",
       "kind": "fix",
       "module": "G4",
       "notes": [],
       "parent": "M-G4",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "周报数据不足时不编造建议（PR #127 补登）",
-      "updated_at": "2026-12-12T14:50:58.711Z"
+      "updated_at": "2026-12-10T11:30:29.249Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 1,
@@ -37265,6 +37301,198 @@
       "suite": "d2-merged-ci-and-db-integrity",
       "summary": "核验 #274 真实 Actions 48987600373、合并父提交、DB 与锁字节一致、pnpm 锁及测试指纹；非本地重跑整仓或部署。",
       "task": "D2-PLATFORM-FIRST-REPLY",
+      "worktree": "."
+    },
+    "TR-000275": {
+      "cmd": "pnpm --filter @platform/crm-inquiries test",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 8715,
+      "exit_code": 0,
+      "git_head": "e36937ecf4fa239c6963c7bae004611c6d4a323a",
+      "id": "TR-000275",
+      "log": "evidence/TR-000275.log",
+      "recorded_at": "2026-12-10T11:31:44.702Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:31:35.738Z",
+      "suite": "crm-notification-regression",
+      "task": "FIX-A6-CHANNEL-FALLBACK",
+      "worktree": "."
+    },
+    "TR-000276": {
+      "cmd": "cd packages/db-repositories && PLATFORM_DB_ONLY_RANGE=0001-0006 ../../node_modules/.bin/vitest run --maxWorkers=1",
+      "counts": {
+        "failed": 0,
+        "passed": 52,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "bdc687db8e5250e1a306ba27dda2f29a046b9298",
+      "id": "TR-000276",
+      "log": "evidence/TR-000276.log",
+      "recorded_at": "2026-12-10T11:32:58.669Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:58.247Z",
+      "suite": "B3-06 PostgreSQL 仓储及全包回归",
+      "task": "B3-BRAND-VOICE-PG",
+      "worktree": "."
+    },
+    "TR-000277": {
+      "cmd": "node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json",
+      "counts": {
+        "failed": 0,
+        "passed": 50,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "949c42d928c68b119d694406d02ad9d9bf7899c1",
+      "id": "TR-000277",
+      "log": "evidence/TR-000277.log",
+      "recorded_at": "2026-12-10T11:37:14.895Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:37:14.352Z",
+      "suite": "db-repositories",
+      "summary": "独立 B2 验收先红 2/2；实现后 db-repositories 全套 50/50 通过并已类型检查，未在独立 PostgreSQL 实例验证。",
+      "task": "B2-FACT-USAGE-SQL",
+      "worktree": "."
+    },
+    "TR-000278": {
+      "cmd": "./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 10218,
+      "exit_code": 0,
+      "git_head": "4cba4593ba3e7cebd71459ab1d2272e191f46204",
+      "id": "TR-000278",
+      "log": "evidence/TR-000278.log",
+      "recorded_at": "2026-12-10T14:48:33.436Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:48:23.150Z",
+      "suite": "db-repositories-pglite",
+      "summary": "独立故事验收 8 项使用全迁移 PGlite；325abd4 基线缺公开入口导致套件红灯，未执行断言；修订仅纠正刚新增测试中的事务泛型，未改断言。包括仓储整包测试和 TypeScript。",
+      "task": "B3-COMPANY-STORY-REVIEW-READ",
+      "worktree": "."
+    },
+    "TR-000279": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 864,
+      "exit_code": 1,
+      "git_head": "7cff114edb021343eaaa6fb9d78469a999a7989f",
+      "id": "TR-000279",
+      "log": "evidence/TR-000279.log",
+      "recorded_at": "2026-12-10T15:03:39.473Z",
+      "result": "fail",
+      "started_at": "2026-12-10T15:03:38.539Z",
+      "suite": "warranty-after-sales-baseline",
+      "summary": "基线无公开仓储模块，套件红灯，未执行断言。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000280": {
+      "cmd": "./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 9110,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000280",
+      "log": "evidence/TR-000280.log",
+      "recorded_at": "2026-12-10T15:04:24.595Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:15.427Z",
+      "suite": "warranty-after-sales-pglite",
+      "summary": "全迁移 PGlite；独立原子并发验收、仓储全包和类型检查。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000281": {
+      "cmd": "TEST_DB=bridge ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 5585,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000281",
+      "log": "evidence/TR-000281.log",
+      "recorded_at": "2026-12-10T15:04:30.430Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:24.793Z",
+      "suite": "warranty-after-sales-pg-bridge",
+      "summary": "真实 PostgreSQL 驱动通过进程内协议桥运行全迁移专项。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000282": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-trade-terms-read.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 1864,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000282",
+      "log": "evidence/TR-000282.log",
+      "recorded_at": "2026-12-10T15:04:32.581Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:30.661Z",
+      "suite": "existing-merchant-get",
+      "summary": "未修改的真实商户 API GET 入口测试，含质保与售后两项读权限和投影。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000283": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/d2-auto-assign-sql.test.ts --reporter=dot",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 12428,
+      "exit_code": 0,
+      "git_head": "48813303f572f7bc29ad76d5ba3c0daf7317df78",
+      "id": "TR-000283",
+      "log": "evidence/TR-000283.log",
+      "recorded_at": "2026-12-10T11:32:25.705Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:13.073Z",
+      "suite": "d2-bridge",
+      "task": "D2-AUTO-ASSIGN-SQL",
+      "worktree": "."
+    },
+    "TR-000284": {
+      "cmd": "node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 30325,
+      "exit_code": 0,
+      "git_head": "48813303f572f7bc29ad76d5ba3c0daf7317df78",
+      "id": "TR-000284",
+      "log": "evidence/TR-000284.log",
+      "recorded_at": "2026-12-10T11:32:55.547Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:24.987Z",
+      "suite": "d2-package",
+      "task": "D2-AUTO-ASSIGN-SQL",
+      "worktree": "."
+    },
+    "TR-000285": {
+      "cmd": "pnpm --filter @platform/crm-inquiries test",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 1975,
+      "exit_code": 0,
+      "git_head": "457fea2130651c9d712d434e717fbb8e6ce4390d",
+      "id": "TR-000285",
+      "log": "evidence/TR-000285.log",
+      "recorded_at": "2026-12-10T14:25:19.412Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:25:17.392Z",
+      "suite": "a6-mail-envelope-crm-regression",
+      "task": "A6-MAIL-SUBJECT-LOCALE",
       "worktree": "."
     }
   }

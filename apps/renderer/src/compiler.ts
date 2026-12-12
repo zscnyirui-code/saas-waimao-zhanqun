@@ -27,6 +27,8 @@ import {
   type ThemeTokens,
   validateSite,
 } from '@platform/sitespec'
+import { ALL_BLOCKS } from './extended-blocks.ts'
+import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
 
 export interface CompileInput {
@@ -43,6 +45,7 @@ export interface CompileInput {
 }
 
 interface CompileContext {
+  readonly breadcrumbScope: BreadcrumbScope | undefined
   readonly settings: SiteSettings
   readonly locale: SiteLocale
   readonly pagesById: ReadonlyMap<string, SitePageInput>
@@ -50,7 +53,22 @@ interface CompileContext {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly today: string
   readonly theme: Theme
+  /** 当前页面（当前语言）的规范地址，分享条等区块用 */
+  readonly canonicalUrl: string
   lcpAssigned: boolean
+}
+
+const SOCIAL_PLATFORM_NAMES: Record<SiteSettings['footer']['social'][number]['platform'], string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  x: 'X',
+  pinterest: 'Pinterest',
+  whatsapp: 'WhatsApp',
+  wechat: 'WeChat',
+  zalo: 'Zalo',
 }
 
 const FONT_STACK: Record<string, string> = {
@@ -151,6 +169,11 @@ function asArray(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
 }
 
+function resolvedImageAlt(input: unknown, asset: RenderAssetMeta | undefined): string {
+  const alt = asString(input)
+  return alt.trim() ? alt : (asset?.altText ?? '')
+}
+
 function renderResolvedImage(
   imageInput: unknown,
   ctx: CompileContext,
@@ -163,8 +186,7 @@ function renderResolvedImage(
   const src = asset ? asset.publicPath : `/media/${assetId}.webp`
   const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
   const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
-  const rawAlt = asString(imgObj.alt)
-  const alt = rawAlt.trim().length > 0 ? rawAlt : (asset?.altText ?? '')
+  const alt = resolvedImageAlt(imgObj.alt, asset)
   const attrs: string[] = [`src="${escapeHtml(src)}"`, `alt="${escapeHtml(alt)}"`, `width="${width}"`, `height="${height}"`, 'decoding="async"']
   if (opts.className) {
     attrs.push(`class="${escapeHtml(opts.className)}"`)
@@ -261,6 +283,140 @@ function renderButton(btnInput: unknown, ctx: CompileContext, className = 'btn b
   const { href, external } = resolveLinkHref(btn.link as Link | undefined, ctx)
   const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
   return `<a class="${escapeHtml(className)}" href="${escapeHtml(href)}"${rel}>${escapeHtml(label)}</a>`
+}
+
+const VARIANTS_BY_TYPE: ReadonlyMap<string, readonly string[]> = new Map(ALL_BLOCKS.map((d) => [d.type, d.variants ?? []]))
+
+/** 区块变体取值顺序：实例 _variant → 主题 blockVariants[type] → 定义里的第一个变体；定义没声明变体则为空串 */
+function resolveVariant(type: string, props: Record<string, unknown>, ctx: CompileContext): string {
+  const declared = VARIANTS_BY_TYPE.get(type) ?? []
+  if (declared.length === 0) return ''
+  return asString(props._variant) || ctx.theme.blockVariants[type] || (declared[0] as string)
+}
+
+const SOCIAL_NAMES: Record<string, string> = {
+  linkedin: 'LinkedIn',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  x: 'X',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  pinterest: 'Pinterest',
+  whatsapp: 'WhatsApp',
+  email: 'Email',
+}
+
+const SHARE_PREFIX: Record<string, string> = {
+  linkedin: 'https://www.linkedin.com/sharing/share-offsite/?url=',
+  facebook: 'https://www.facebook.com/sharer/sharer.php?u=',
+  x: 'https://x.com/intent/post?url=',
+  whatsapp: 'https://wa.me/?text=',
+  email: 'mailto:?body=',
+}
+
+const EXTERNAL_ATTRS = ' target="_blank" rel="noopener noreferrer"'
+
+function socialName(network: string): string {
+  return SOCIAL_NAMES[network] ?? network
+}
+
+function renderPageHeader(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const variant = resolveVariant('PageHeader', props, ctx)
+  const title = asString(props.title)
+  const intro = asString(props.intro)
+  const homeHref = localizedRoute('/', ctx.locale, ctx.settings.defaultLocale)
+  const crumbs =
+    props.showBreadcrumb === true
+      ? `<nav aria-label="Breadcrumb" class="page-header-crumbs"><ol><li><a href="${escapeHtml(homeHref)}">Home</a></li><li><span aria-current="page">${escapeHtml(title)}</span></li></ol></nav>`
+      : ''
+  const img =
+    variant === 'image' && props.image
+      ? `<div class="page-header-media">${renderResolvedImage(props.image, ctx, { isLcpCandidate: true, className: 'page-header-img' })}</div>`
+      : ''
+  return `<header${idAttr} class="block-page-header page-header-${escapeHtml(variant)}"><div class="container page-header-inner"><div class="page-header-copy">${crumbs}<h1>${escapeHtml(title)}</h1>${intro ? `<p class="page-header-intro">${escapeHtml(intro)}</p>` : ''}</div>${img}</div></header>`
+}
+
+function renderPricing(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const variant = resolveVariant('Pricing', props, ctx)
+  const title = asString(props.title)
+  const note = asString(props.note)
+  const plan = asRecord(props.plan)
+  let body = ''
+  if (plan.kind === 'ladder') {
+    const rows = asArray(plan.rows)
+      .map((raw) => {
+        const row = asRecord(raw)
+        return `<tr><th scope="row">${escapeHtml(asString(row.quantityLabel))}</th><td>${escapeHtml(asString(row.price))}</td></tr>`
+      })
+      .join('')
+    body = `<table class="pricing-ladder"><thead><tr><th scope="col">Quantity</th><th scope="col">Price</th></tr></thead><tbody>${rows}</tbody></table>`
+  } else if (plan.kind === 'tiers') {
+    const tiers = asArray(plan.tiers)
+      .map((raw) => {
+        const tier = asRecord(raw)
+        const features = asArray(tier.features)
+        const price = asString(tier.price)
+        return `<article class="pricing-tier card"><h3>${escapeHtml(asString(tier.name))}</h3>${price ? `<p class="pricing-price">${escapeHtml(price)}</p>` : ''}${features.length > 0 ? `<ul class="pricing-features">${features.map((f) => `<li>${escapeHtml(asString(f))}</li>`).join('')}</ul>` : ''}${tier.action ? renderButton(tier.action, ctx, 'btn btn-primary') : ''}</article>`
+      })
+      .join('')
+    body = `<div class="pricing-tiers">${tiers}</div>`
+  } else if (plan.kind === 'sample') {
+    body = `<article class="pricing-sample card"><p class="pricing-description">${escapeHtml(asString(plan.description))}</p><p class="pricing-price">${escapeHtml(asString(plan.price))}</p>${renderButton(plan.action, ctx, 'btn btn-primary')}</article>`
+  }
+  return `<section${idAttr} class="block-pricing pricing-${escapeHtml(variant)}"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${body}${note ? `<p class="pricing-note">${escapeHtml(note)}</p>` : ''}</div></section>`
+}
+
+function renderCaseStudies(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const variant = resolveVariant('CaseStudies', props, ctx)
+  const title = asString(props.title)
+  const items = asArray(props.items)
+    .map((raw) => {
+      const item = asRecord(raw)
+      const customer = asString(item.customer)
+      const img = item.image ? renderResolvedImage(item.image, ctx, { className: 'case-img' }) : ''
+      const results = asArray(item.results)
+      const dl =
+        results.length > 0
+          ? `<dl class="case-results">${results
+              .map((r) => {
+                const res = asRecord(r)
+                return `<div class="case-result"><dt>${escapeHtml(asString(res.label))}</dt><dd>${escapeHtml(asString(res.value))}</dd></div>`
+              })
+              .join('')}</dl>`
+          : ''
+      const link = item.link && typeof item.link === 'object' ? resolveLinkHref(item.link as Link, ctx) : null
+      const linkHtml = link ? `<a class="case-link" href="${escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>View details</a>` : ''
+      return `<article class="case-item card">${img}<div class="case-body"><h3>${escapeHtml(asString(item.title))}</h3>${customer ? `<p class="case-customer">${escapeHtml(customer)}</p>` : ''}<p>${escapeHtml(asString(item.summary))}</p>${dl}${linkHtml}</div></article>`
+    })
+    .join('')
+  return `<section${idAttr} class="block-case-studies case-studies-${escapeHtml(variant)}"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="case-list">${items}</div></div></section>`
+}
+
+// 商户区块 ID 与锚点均不允许冒号；用它分隔字段名，防止 label 指向其他区块。
+function formControlId(blockId: string, field: 'email' | 'q'): string {
+  return escapeHtml(`${blockId}:${field}`)
+}
+
+function renderSubscribe(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const variant = resolveVariant('Subscribe', props, ctx)
+  const blockId = asString(props.id, 'subscribe')
+  const intro = asString(props.intro)
+  const emailId = formControlId(blockId, 'email')
+  return `<section${idAttr} class="block-subscribe subscribe-${escapeHtml(variant)}"><div class="container"><h2>${escapeHtml(asString(props.title))}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/subscribe" data-subscribe-form="true" data-success-message="${escapeHtml(asString(props.successMessage))}"><div class="form-field"><label for="${emailId}">Email</label><input id="${emailId}" name="email" type="email" required autocomplete="email"></div><div class="form-consent"><label><input type="checkbox" name="marketing_consent" required> <span>${escapeHtml(asString(props.consentText))}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(asString(props.buttonLabel))}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+}
+
+function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ctx: CompileContext): string {
+  const kind = asString(props.kind, 'not-found')
+  const text = asString(props.text)
+  const actions = asArray(props.actions)
+    .map((a) => renderButton(a, ctx, 'btn btn-primary'))
+    .join('')
+  const qId = formControlId(asString(props.id, 'utility'), 'q')
+  const search =
+    kind === 'search-results'
+      ? `<form role="search" method="get" action="${escapeHtml(localizedRoute('/search', ctx.locale, ctx.settings.defaultLocale))}" class="utility-search"><label for="${qId}">Search</label><input id="${qId}" name="q" type="search" autocomplete="off"><button type="submit" class="btn btn-primary">Search</button></form>`
+      : ''
+  return `<section${idAttr} class="block-utility utility-${escapeHtml(kind)}"><div class="container"><h1>${escapeHtml(asString(props.title))}</h1>${text ? `<p>${escapeHtml(text)}</p>` : ''}${search}${actions ? `<div class="utility-actions">${actions}</div>` : ''}</div></section>`
 }
 
 function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): string {
@@ -456,24 +612,85 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'WhatsAppButton': {
       const label = asString(props.label, 'Chat on WhatsApp')
       const wa = asString(ctx.settings.contact.whatsapp)
-      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}` : '#inquiry'
+      const message = asString(props.prefillMessage)
+      const query = message ? `?${new URLSearchParams({ text: message })}` : ''
+      const href = wa ? `https://wa.me/${wa.replace(/^\+/, '')}${query}` : '#inquiry'
       return `<div${idAttr} class="block-whatsapp pos-${escapeHtml(asString(props.position, 'inline'))}"><a class="btn btn-accent" href="${escapeHtml(href)}">${escapeHtml(label)}</a></div>`
     }
     case 'Breadcrumb': {
       const homeLabel = asString(props.homeLabel, 'Home')
-      const items = asArray(props.items)
-        .map((raw) => {
-          const item = asRecord(raw)
-          const label = asString(item.label)
-          if (item.link && typeof item.link === 'object') {
-            const { href } = resolveLinkHref(item.link as Link, ctx)
-            return `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`
-          }
-          return `<li><span>${escapeHtml(label)}</span></li>`
+      const items = asArray(props.items).map((raw) => {
+        const item = asRecord(raw)
+        return { label: asString(item.label), link: item.link && typeof item.link === 'object' ? (item.link as Link) : undefined }
+      })
+      const annotate = canAnnotateBreadcrumb(ctx.breadcrumbScope, items)
+      const homeHref = localizedRoute('/', ctx.locale, ctx.settings.defaultLocale)
+      const trail = [{ label: homeLabel, href: homeHref }, ...items.map(({ label, link }) => ({ label, href: link && resolveLinkHref(link, ctx).href }))]
+      const steps = trail
+        .map(({ label, href }, index) => {
+          const name = annotate ? `<span itemprop="name">${escapeHtml(label)}</span>` : escapeHtml(label)
+          const body = href ? `<a href="${escapeHtml(href)}"${annotate ? ' itemprop="item"' : ''}>${name}</a>` : annotate ? name : `<span>${name}</span>`
+          if (!annotate) return `<li>${body}</li>`
+          return `<li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">${body}<meta itemprop="position" content="${index + 1}"></li>`
         })
         .join('')
-      return `<nav${idAttr} aria-label="Breadcrumb" class="block-breadcrumb container"><ol><li><a href="${escapeHtml(localizedRoute('/', ctx.locale, ctx.settings.defaultLocale))}">${escapeHtml(homeLabel)}</a></li>${items}</ol></nav>`
+      return `<nav${idAttr} aria-label="Breadcrumb" class="block-breadcrumb container"><ol${annotate ? ' itemscope itemtype="https://schema.org/BreadcrumbList"' : ''}>${steps}</ol></nav>`
     }
+    case 'Announcement': {
+      const variant = resolveVariant('Announcement', props, ctx)
+      const link = props.link && typeof props.link === 'object' ? resolveLinkHref(props.link as Link, ctx) : null
+      const label = asString(props.linkLabel) || 'Learn more'
+      const linkHtml = link ? `<a class="announcement-link" href="${escapeHtml(link.href)}"${link.external ? EXTERNAL_ATTRS : ''}>${escapeHtml(label)}</a>` : ''
+      return `<aside${idAttr} class="block-announcement announcement-${escapeHtml(variant)} tone-${escapeHtml(asString(props.tone, 'info'))}" aria-label="Announcement"><div class="container announcement-inner"><p>${escapeHtml(asString(props.text))}</p>${linkHtml}</div></aside>`
+    }
+    case 'PageHeader':
+      return renderPageHeader(props, idAttr, ctx)
+    case 'SocialFollow': {
+      const variant = resolveVariant('SocialFollow', props, ctx)
+      const title = asString(props.title)
+      const links = asArray(props.profiles)
+        .map((raw) => {
+          const p = asRecord(raw)
+          const net = asString(p.network)
+          return `<li><a class="social-link social-${escapeHtml(net)}" href="${escapeHtml(asString(p.url))}"${EXTERNAL_ATTRS} aria-label="Follow us on ${escapeHtml(socialName(net))}"><span class="social-name">${escapeHtml(socialName(net))}</span></a></li>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-social-follow social-follow-${escapeHtml(variant)}"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<ul class="social-list">${links}</ul></div></section>`
+    }
+    case 'SocialFeed': {
+      const variant = resolveVariant('SocialFeed', props, ctx)
+      const title = asString(props.title)
+      const posts = asArray(props.posts)
+        .map((raw) => {
+          const p = asRecord(raw)
+          const net = asString(p.network)
+          const cover = p.cover ? renderResolvedImage(p.cover, ctx, { className: 'social-cover' }) : ''
+          return `<article class="social-post card"><a href="${escapeHtml(asString(p.url))}"${EXTERNAL_ATTRS}>${cover}<span class="social-network">${escapeHtml(socialName(net))}</span><span class="social-caption">${escapeHtml(asString(p.caption))}</span></a></article>`
+        })
+        .join('')
+      return `<section${idAttr} class="block-social-feed social-feed-${escapeHtml(variant)}"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="social-posts">${posts}</div></div></section>`
+    }
+    case 'ShareBar': {
+      const label = asString(props.label)
+      const enc = encodeURIComponent(ctx.canonicalUrl)
+      const links = asArray(props.networks)
+        .map((n) => asString(n))
+        .filter((n) => SHARE_PREFIX[n] !== undefined)
+        .map((n) => {
+          const external = n === 'email' ? '' : EXTERNAL_ATTRS
+          return `<li><a class="share-link share-${escapeHtml(n)}" href="${escapeHtml(`${SHARE_PREFIX[n]}${enc}`)}"${external} aria-label="Share on ${escapeHtml(socialName(n))}">${escapeHtml(socialName(n))}</a></li>`
+        })
+        .join('')
+      return `<aside${idAttr} class="block-share-bar" aria-label="Share"><div class="container share-inner">${label ? `<span class="share-label">${escapeHtml(label)}</span>` : ''}<ul class="share-list">${links}</ul></div></aside>`
+    }
+    case 'Subscribe':
+      return renderSubscribe(props, idAttr, ctx)
+    case 'Pricing':
+      return renderPricing(props, idAttr, ctx)
+    case 'CaseStudies':
+      return renderCaseStudies(props, idAttr, ctx)
+    case 'UtilityMessage':
+      return renderUtilityMessage(props, idAttr, ctx)
     case 'ProductGrid':
     case 'CategoryGrid':
     case 'RelatedProducts': {
@@ -485,7 +702,9 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           return `<article class="card">${img}<h3>${escapeHtml(asString(item.name))}</h3>${item.summary ? `<p>${escapeHtml(asString(item.summary))}</p>` : ''}</article>`
         })
         .join('')
-      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></section>`
+      const gridVariant = resolveVariant(block.type, props, ctx)
+      const variantClass = gridVariant ? ` product-grid-${escapeHtml(gridVariant)}` : ''
+      return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container${variantClass}">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}<div class="card-grid">${items}</div></section>`
     }
     case 'ProductGallery':
     case 'FactoryGallery': {
@@ -563,6 +782,16 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const disclaimer = asString(props.templateDisclaimer)
       return `<article${idAttr} class="block-legal container"><h1>${escapeHtml(title)}</h1><p class="disclaimer">${escapeHtml(disclaimer)}</p><div class="prose">${renderRichText(props.body, ctx)}</div></article>`
     }
+    case 'ArticleBody': {
+      const author = asString(props.author)
+      const date = asString(props.publishedDate)
+      const byline = [author, date]
+        .filter((value) => value.trim())
+        .map(escapeHtml)
+        .join(' · ')
+      const cover = props.coverImage ? renderResolvedImage(props.coverImage, ctx, { className: 'article-cover' }) : ''
+      return `<article${idAttr} class="block-articlebody container"><header><h2>${escapeHtml(asString(props.headline))}</h2>${byline ? `<p class="article-byline">${byline}</p>` : ''}</header>${cover}<div class="prose">${renderRichText(props.content, ctx)}</div></article>`
+    }
     case 'CookieNotice': {
       const msg = asString(props.message)
       return `<aside${idAttr} class="block-cookie-notice container"><p>${escapeHtml(msg)}</p></aside>`
@@ -586,6 +815,12 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
       for (const key of ['eyebrow', 'headline', 'subheadline', 'title', 'intro', 'summary', 'text', 'address', 'caption', 'templateDisclaimer']) {
         const val = props[key]
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
+      }
+      if (Array.isArray(props.posts)) {
+        for (const post of props.posts) {
+          const caption = asRecord(post).caption
+          if (typeof caption === 'string') parts.push(caption)
+        }
       }
       if (props.content) parts.push(richTextToPlainResolved(props.content))
       if (props.story) parts.push(richTextToPlainResolved(props.story))
@@ -692,6 +927,13 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `  --section-pad: ${pad};`,
     `  --container-max: ${t.spacing.container}px;`,
     `  --shadow-card: ${shadow};`,
+    `  --motion-press: 80ms;`,
+    `  --motion-hover: 120ms;`,
+    `  --motion-state: 200ms;`,
+    `  --motion-overlay: 320ms;`,
+    `  --motion-slide: 480ms;`,
+    `  --motion-reveal-distance: 16px;`,
+    `  --motion-ease: cubic-bezier(0.2, 0, 0, 1);`,
     `}`,
     `*, *::before, *::after { box-sizing: border-box; }`,
     `body { margin: 0; font-family: var(--font-body); font-size: var(--font-size-base); line-height: 1.6; color: var(--color-text); background: var(--color-bg); }`,
@@ -724,8 +966,132 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.consent-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }`,
     `.consent-text { margin: 0; font-size: 0.9rem; color: var(--color-text); }`,
     `.consent-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }`,
+    ...BLOCK_CSS,
   ].join('\n')
 }
+
+const BLOCK_CSS: readonly string[] = [
+  // 颜色类过渡可常开；位移、缩放类只在 no-preference 里
+  `.btn, .card, .share-link, .social-link, .announcement-link { transition: background-color var(--motion-hover) var(--motion-ease), border-color var(--motion-hover) var(--motion-ease), color var(--motion-hover) var(--motion-ease), box-shadow var(--motion-hover) var(--motion-ease); }`,
+  // Hero 三个变体
+  `.hero-inner { display: grid; gap: 2rem; align-items: center; }`,
+  `.hero-split .hero-inner { grid-template-columns: 1fr; }`,
+  `.hero-split .hero-media img { border-radius: var(--radius-lg); width: 100%; object-fit: cover; }`,
+  `.hero-full-bleed { position: relative; isolation: isolate; color: var(--color-on-primary); background: var(--color-primary); overflow: hidden; }`,
+  `.hero-full-bleed .hero-inner { position: static; min-height: 28rem; align-content: center; }`,
+  `.hero-full-bleed .hero-media { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media img { width: 100%; height: 100%; object-fit: cover; }`,
+  `.hero-full-bleed .hero-copy { position: relative; max-width: 40rem; padding-block: 3rem; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }`,
+  `.hero-boxed .hero-inner { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 2rem; }`,
+  `.hero-boxed .hero-media img { border-radius: var(--radius-md); width: 100%; }`,
+  `@media (min-width: 48rem) { .hero-split .hero-inner { grid-template-columns: 1fr 1fr; } .hero-split.align-end .hero-copy { order: 2; } }`,
+  // ProductGrid 变体
+  `.product-grid-image-top .card { display: flex; flex-direction: column; gap: 0.5rem; }`,
+  `.product-grid-side-by-side .card-grid { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }`,
+  `.product-grid-side-by-side .card { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }`,
+  `.product-grid-overlay .card { position: relative; padding: 0; overflow: hidden; color: #fff; }`,
+  `.product-grid-overlay .card h3 { position: absolute; inset-inline: 0; bottom: 0; margin: 0; padding: 1.5rem 1rem 0.75rem; background: linear-gradient(transparent, rgba(0, 0, 0, 0.7)); }`,
+  // 公告条
+  `.block-announcement { padding-block: 0.5rem; font-size: 0.9rem; background: var(--color-primary); color: var(--color-on-primary); }`,
+  `.block-announcement p { margin: 0; }`,
+  `.block-announcement a { color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }`,
+  `.tone-promo { background: var(--color-accent); color: var(--color-on-accent); }`,
+  `.tone-notice { background: var(--color-surface); color: var(--color-text); border-block: 1px solid var(--color-border); }`,
+  `.announcement-inner { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; align-items: center; }`,
+  `.announcement-bar .announcement-inner { justify-content: flex-start; }`,
+  `.announcement-centered .announcement-inner { justify-content: center; text-align: center; }`,
+  `.announcement-split .announcement-inner { justify-content: space-between; }`,
+  // 页面标题区
+  `.block-page-header { padding-block: var(--section-pad); }`,
+  `.page-header-crumbs ol { display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; margin: 0 0 0.75rem; padding: 0; font-size: 0.9rem; color: var(--color-text-muted); }`,
+  `.page-header-crumbs li + li::before { content: "/"; margin-inline-end: 0.5rem; }`,
+  `.page-header-crumbs a { color: inherit; }`,
+  `.page-header-intro { max-width: 46rem; color: var(--color-text-muted); }`,
+  `.page-header-simple { border-bottom: 1px solid var(--color-border); }`,
+  `.page-header-banded { background: var(--color-surface); border-block: 1px solid var(--color-border); }`,
+  `.page-header-image .page-header-inner { display: grid; gap: 1.5rem; align-items: center; }`,
+  `.page-header-image .page-header-img { width: 100%; border-radius: var(--radius-lg); object-fit: cover; }`,
+  `@media (min-width: 48rem) { .page-header-image .page-header-inner { grid-template-columns: 3fr 2fr; } }`,
+  // 社媒关注与内容
+  `.block-social-follow, .block-social-feed, .block-share-bar, .site-main > section.block-social-follow, .site-main > section.block-social-feed, .site-main > section.block-share-bar { padding-block: 1.5rem; }`,
+  `.social-list, .share-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; padding: 0; }`,
+  `.social-link, .share-link { display: inline-block; padding: 0.4rem 0.9rem; border: 1px solid var(--color-border); border-radius: 999px; color: var(--color-text); text-decoration: none; background: var(--color-surface); }`,
+  `.social-link:hover, .share-link:hover { border-color: var(--color-primary); color: var(--color-primary); }`,
+  `.social-follow-bar .social-list { justify-content: flex-start; }`,
+  `.social-follow-icons .social-list { justify-content: center; }`,
+  `.social-follow-icons .social-link { min-width: 2.75rem; min-height: 2.75rem; padding: 0 0.75rem; display: inline-grid; place-items: center; border-radius: 999px; font-size: 0.8rem; white-space: nowrap; }`,
+  `.social-follow-cards .social-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }`,
+  `.social-follow-cards .social-link { display: block; padding: 1rem; border-radius: var(--radius-md); box-shadow: var(--shadow-card); }`,
+  `.social-posts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }`,
+  `.social-feed-grid .social-posts { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }`,
+  `.social-feed-carousel .social-posts { display: flex; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.5rem; }`,
+  `.social-feed-carousel .social-post { flex: 0 0 min(80%, 260px); scroll-snap-align: start; }`,
+  `.social-post { padding: 0; overflow: hidden; }`,
+  `.social-post a { display: flex; flex-direction: column; gap: 0.5rem; color: var(--color-text); text-decoration: none; padding-bottom: 1rem; }`,
+  `.social-cover { width: 100%; aspect-ratio: 1; object-fit: cover; }`,
+  `.social-network { padding-inline: 1rem; font-size: 0.8rem; font-weight: 600; color: var(--color-text-muted); }`,
+  `.social-caption { padding-inline: 1rem; }`,
+  `.share-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }`,
+  `.share-label { font-weight: 600; }`,
+  // 订阅
+  `.block-subscribe { padding-block: var(--section-pad); }`,
+  `.block-subscribe form { display: grid; gap: 0.5rem; max-width: 32rem; }`,
+  `.form-consent { font-size: 0.85rem; color: var(--color-text-muted); }`,
+  `.subscribe-band { background: var(--color-primary); color: var(--color-on-primary); }`,
+  `.subscribe-band .form-consent { color: inherit; }`,
+  `.subscribe-band .btn-primary { background: var(--color-on-primary); color: var(--color-primary); }`,
+  `.subscribe-card .container > form, .subscribe-card .container { max-width: 36rem; }`,
+  `.subscribe-card form { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 1.5rem; box-shadow: var(--shadow-card); }`,
+  `.site-main > section.subscribe-inline { padding-block: 1.5rem; }`,
+  `.subscribe-inline form { max-width: none; grid-template-columns: 1fr auto; align-items: end; }`,
+  `.subscribe-inline .form-field { grid-column: 1; grid-row: 1; margin-bottom: 0; }`,
+  `.subscribe-inline form > button[type="submit"] { grid-column: 2; grid-row: 1; }`,
+  `.subscribe-inline .form-consent, .subscribe-inline .form-status { grid-column: 1 / -1; }`,
+  // 价格与合作
+  `.block-pricing { padding-block: var(--section-pad); }`,
+  `.pricing-tiers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }`,
+  `.pricing-price { font-size: 1.5rem; font-weight: 700; margin: 0.25rem 0 0.75rem; }`,
+  `.pricing-features { padding-inline-start: 1.1rem; margin: 0 0 1rem; }`,
+  `.pricing-note { margin-top: 1rem; font-size: 0.9rem; color: var(--color-text-muted); }`,
+  `.pricing-cards .pricing-ladder { max-width: 36rem; }`,
+  `.pricing-table .pricing-tiers { display: block; }`,
+  `.pricing-table .pricing-tier { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; margin-bottom: 0.75rem; }`,
+  `.pricing-table .pricing-tier h3, .pricing-table .pricing-price { margin: 0; }`,
+  // 客户案例
+  `.block-case-studies { padding-block: var(--section-pad); }`,
+  `.case-list { display: grid; gap: 1.5rem; }`,
+  `.case-img { width: 100%; border-radius: var(--radius-md); object-fit: cover; }`,
+  `.case-customer { color: var(--color-text-muted); font-size: 0.9rem; margin: 0 0 0.5rem; }`,
+  `.case-results { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0 0; }`,
+  `.case-result dt { font-size: 0.8rem; color: var(--color-text-muted); }`,
+  `.case-result dd { margin: 0; font-weight: 700; }`,
+  `.case-studies-cards .case-list { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }`,
+  `.case-studies-alternating .case-item { display: grid; gap: 1rem; align-items: center; }`,
+  `@media (min-width: 48rem) { .case-studies-alternating .case-item { grid-template-columns: 1fr 1fr; } .case-studies-alternating .case-item:nth-child(even) .case-img { order: 2; } }`,
+  `.case-studies-featured .case-item:first-child { border-width: 2px; border-color: var(--color-primary); padding: 1.5rem; }`,
+  `.case-studies-featured .case-list { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }`,
+  `.case-studies-featured .case-item:first-child { grid-column: 1 / -1; }`,
+  // 功能页提示
+  `.block-utility, .site-main > section.block-utility { padding-block: calc(var(--section-pad) * 1.5); text-align: center; }`,
+  `.block-utility .utility-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }`,
+  `.utility-search-results { text-align: start; }`,
+  `.utility-search { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; max-width: 32rem; margin-top: 1rem; }`,
+  `.utility-search label { flex-basis: 100%; font-weight: 600; }`,
+  `.utility-search input { flex: 1 1 12rem; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); }`,
+  // 焦点可见
+  `:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }`,
+  // 主色底上的焦点框改用 on-primary，避免与背景同色看不见（WCAG 2.4.7）
+  `.subscribe-band :focus-visible, .tone-info :focus-visible, .hero-full-bleed :focus-visible { outline-color: var(--color-on-primary); }`,
+  // 位移、缩放类动效：默认静态，仅在用户未要求减少动效时启用
+  `@media (prefers-reduced-motion: no-preference) {
+  .card, .btn { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-hover); transition-timing-function: var(--motion-ease); }
+  .card:hover { transform: translateY(-2px); }
+  .btn:active { transform: scale(0.98); transition-duration: var(--motion-press); }
+  .social-link:hover, .share-link:hover { transform: translateY(-1px); }
+  @keyframes reveal-up { from { opacity: 0; transform: translateY(var(--motion-reveal-distance)); } to { opacity: 1; transform: none; } }
+  .block-utility .container { animation: reveal-up var(--motion-slide) var(--motion-ease) both; }
+}`,
+]
 
 function buildInteractiveJs(flags: InteractiveNeeds): string {
   const parts: string[] = ['(function () {', '  "use strict";']
@@ -901,11 +1267,32 @@ function renderConsentBanner(locale: SiteLocale, hasConsentBanner: boolean): str
   return `<aside class="cookie-consent-bar" role="region" aria-label="Cookie consent" data-cookie-consent-banner="true"><div class="container consent-inner"><p class="consent-text">${escapeHtml(copy.message)}</p><div class="consent-actions"><button type="button" class="btn btn-secondary" data-consent-reject="true">${escapeHtml(copy.reject)}</button><button type="button" class="btn btn-primary" data-consent-accept="true">${escapeHtml(copy.accept)}</button></div></div></aside>`
 }
 
+const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
+  en: 'Home',
+  'zh-CN': '首页',
+  'zh-TW': '首頁',
+  es: 'Inicio',
+  de: 'Startseite',
+  fr: 'Accueil',
+  pt: 'Início',
+  ar: 'الرئيسية',
+  ru: 'Главная',
+  ja: 'ホーム',
+  vi: 'Trang chủ',
+  id: 'Beranda',
+  ms: 'Laman utama',
+  th: 'หน้าหลัก',
+  ko: '홈',
+}
+
 function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
   const homeHref = localizedRoute('/', locale, defLoc)
-  const logoHtml = settings.header.logo ? renderResolvedImage(settings.header.logo, ctx, { isLogo: true, className: 'brand-logo' }) : '<span>Home</span>'
+  const logo = settings.header.logo
+  const logoHtml = logo ? renderResolvedImage(logo, ctx, { isLogo: true, className: 'brand-logo' }) : '<span>Home</span>'
+  // An image-only link still needs a name when its brand artwork is decorative.
+  const homeName = logo && !resolvedImageAlt(logo.alt, ctx.assets.get(logo.assetId)).trim() ? ` aria-label="${HOME_LINK_LABEL[locale]}"` : ''
   const navHtml = settings.header.nav
     .map((item) => {
       const label = localizeText(item.label, locale, defLoc, 'Link')
@@ -930,26 +1317,33 @@ function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
     ? `<a class="btn btn-primary" href="#inquiry">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
     : ''
 
-  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}">${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
+  return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
 }
+
+const FOOTER_TERMS_LABEL: Partial<Record<SiteLocale, string>> = { 'zh-CN': '条款', 'zh-TW': '條款' }
 
 function renderFooter(ctx: CompileContext): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
 
-  const colsHtml = settings.footer.columns
-    .map((col) => {
-      const title = localizeText(col.title, locale, defLoc)
-      const links = col.links
-        .map((l) => {
-          const { href, external } = resolveLinkHref(l.link, ctx)
-          const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
-          return `<li><a href="${escapeHtml(href)}"${rel}>${escapeHtml(localizeText(l.label, locale, defLoc))}</a></li>`
-        })
-        .join('')
-      return `<div class="footer-col"><h2>${escapeHtml(title)}</h2><ul>${links}</ul></div>`
-    })
-    .join('')
+  const columns = settings.footer.columns.map((col) => {
+    const title = localizeText(col.title, locale, defLoc)
+    const links = col.links
+      .map((l) => {
+        const { href, external } = resolveLinkHref(l.link, ctx)
+        const rel = external ? ' target="_blank" rel="noopener noreferrer"' : ''
+        return `<li><a href="${escapeHtml(href)}"${rel}>${escapeHtml(localizeText(l.label, locale, defLoc))}</a></li>`
+      })
+      .join('')
+    return `<div class="footer-col"><h2>${escapeHtml(title)}</h2><ul>${links}</ul></div>`
+  })
+  if (settings.footer.social.length > 0) {
+    const links = settings.footer.social
+      .map(({ platform, url }) => `<li><a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${SOCIAL_PLATFORM_NAMES[platform]}</a></li>`)
+      .join('')
+    columns.push(`<div class="footer-col footer-social"><ul>${links}</ul></div>`)
+  }
+  const colsHtml = columns.join('')
 
   const privacyPage = ctx.pagesById.get(settings.footer.legal.privacyPageId)
   const termsPage = ctx.pagesById.get(settings.footer.legal.termsPageId)
@@ -964,10 +1358,11 @@ function renderFooter(ctx: CompileContext): string {
   const copyright = localizeText(settings.footer.copyright, locale, defLoc)
   const aiNote = settings.footer.aiNotice ? '<p class="ai-notice">Some visual materials may be AI-assisted.</p>' : ''
 
-  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">Terms of Use</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
+  return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
 export interface PreparedCompilePlan {
+  readonly breadcrumbScopes: BreadcrumbScopes
   readonly validatedSettings: SiteSettings
   readonly servingState: StorefrontServingState
   readonly baseUrl: string
@@ -1026,6 +1421,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   return {
     validatedSettings: validation.settings,
+    breadcrumbScopes: publishedBreadcrumbScopes(input.site.pages, validation.settings),
     servingState,
     baseUrl,
     resolvableFacts,
@@ -1076,14 +1472,18 @@ export function compileSinglePageForLocale(
   if (!rawPageData) return null
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
+  const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
+  const canonicalUrl = `${plan.baseUrl}${route}`
   const ctx: CompileContext = {
     settings: resolvedSettings,
+    breadcrumbScope: plan.siteNoindex || !plan.breadcrumbScopes.get(locale)?.pageIds.has(page.id) ? undefined : plan.breadcrumbScopes.get(locale),
     locale,
     pagesById: plan.pagesById,
     confirmedFacts: input.confirmedFacts,
     assets: input.assets,
     today: input.today,
     theme: input.theme,
+    canonicalUrl,
     lcpAssigned: false,
   }
 
@@ -1091,8 +1491,6 @@ export function compileSinglePageForLocale(
   const titleTpl = localizeText(resolvedSettings.seo.titleTemplate, locale, resolvedSettings.defaultLocale, '%s')
   const fullTitle = titleTpl.includes('%s') ? titleTpl.replace('%s', rootTitle) : `${rootTitle} | ${titleTpl}`
   const desc = resolvedPage.root.props.description ?? localizeText(resolvedSettings.seo.defaultDescription, locale, resolvedSettings.defaultLocale)
-  const route = localizedRoute(page.route, locale, resolvedSettings.defaultLocale)
-  const canonicalUrl = `${plan.baseUrl}${route}`
   const pageNoindex = plan.siteNoindex || page.type === 'NOT_FOUND' || resolvedPage.root.props.noindex === true
   const robotsContent = pageNoindex ? 'noindex, nofollow' : 'index, follow'
   const isIndexablePage = page.type !== 'NOT_FOUND' && resolvedPage.root.props.noindex !== true && !page.route.includes(':slug')

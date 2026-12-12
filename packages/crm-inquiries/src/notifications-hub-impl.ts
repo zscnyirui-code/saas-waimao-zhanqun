@@ -101,6 +101,18 @@ function buildPrivacySafeSubject(rawSubjectName?: string): string {
   return rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
 }
 
+/** 只在投递边界把传输故障视为渠道失败；策略、限流和计费拒绝不能靠换渠道绕过。 */
+async function transportAccepted(deliver: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await deliver()
+  } catch (error) {
+    if (error instanceof AppError && error.code !== 'external_unavailable') {
+      throw error
+    }
+    return false
+  }
+}
+
 export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps, getNow: () => Date) {
   const hmacMaterial = deps.signingSecret && deps.signingSecret.trim().length > 0 ? deps.signingSecret : randomBytes(32).toString('hex')
   const catalog: readonly CatalogItem[] = STANDARD_NOTIFICATION_EVENTS.map((code) => {
@@ -179,6 +191,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       createdAtIso,
     })
 
+    const sender = deps.channelSender
+    const sendTo = (recipient: string): Promise<boolean> =>
+      sender ? transportAccepted(async () => (await sender(channel, recipient, outboundPayload)).ok) : Promise.resolve(false)
+
     if (channel === 'WHATSAPP_TEMPLATE') {
       if (!whatsappPaidOptIn) {
         return { ok: false, walletChargedMicros: 0 }
@@ -188,11 +204,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       if (!avail || avail.availableMicros < WHATSAPP_TEMPLATE_COST_MICROS) {
         return { ok: false, walletChargedMicros: 0 }
       }
-      if (!deps.channelSender) {
-        return { ok: false, walletChargedMicros: 0 }
-      }
-      const sendRes = await deps.channelSender('WHATSAPP_TEMPLATE', recipientUserId, outboundPayload)
-      if (!sendRes.ok) {
+      if (!(await sendTo(recipientUserId))) {
         return { ok: false, walletChargedMicros: 0 }
       }
       try {
@@ -211,11 +223,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (channel === 'IN_APP') {
-      if (deps.channelSender) {
-        const res = await deps.channelSender('IN_APP', recipientUserId, outboundPayload)
-        if (!res.ok) {
-          return { ok: false, walletChargedMicros: 0 }
-        }
+      if (sender && !(await sendTo(recipientUserId))) {
+        return { ok: false, walletChargedMicros: 0 }
       }
       appendInAppInbox(tenantId, recipientUserId, {
         eventId,
@@ -227,26 +236,24 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (channel === 'EMAIL') {
-      if (deps.channelSender) {
-        const res = await deps.channelSender('EMAIL', recipientEmail, outboundPayload)
-        return { ok: res.ok, walletChargedMicros: 0 }
+      if (sender) {
+        return { ok: await sendTo(recipientEmail), walletChargedMicros: 0 }
       }
-      await deps.mail.sendMail({
-        tenantId,
-        to: recipientEmail,
-        subject: `[${eventCode}] Merchant Notification`,
-        bodyText: redactedSummary,
-        idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
+      const ok = await transportAccepted(async () => {
+        await deps.mail.sendMail({
+          tenantId,
+          to: recipientEmail,
+          subject: params.title,
+          bodyText: redactedSummary,
+          idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
+        })
+        return true
       })
-      return { ok: true, walletChargedMicros: 0 }
+      return { ok, walletChargedMicros: 0 }
     }
 
     // WEB_PUSH / TELEGRAM / WECHAT_TEMPLATE
-    if (!deps.channelSender) {
-      return { ok: false, walletChargedMicros: 0 }
-    }
-    const res = await deps.channelSender(channel, recipientUserId, outboundPayload)
-    return { ok: res.ok, walletChargedMicros: 0 }
+    return { ok: await sendTo(recipientUserId), walletChargedMicros: 0 }
   }
 
   async function deliverAcrossChannelChain(params: {

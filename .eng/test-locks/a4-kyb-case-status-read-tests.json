@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T12:50:39.372Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a4-kyb-case-status-read.test.ts",
+      "sha256": "1c8d6d9384e83c436945de4dbdaf1a063d7e2d6b7b6b43aeebe45d12d2defc84"
+    }
+  ]
+}
