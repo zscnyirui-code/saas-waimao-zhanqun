@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T11:29:22.485Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/b2-fact-usage-sql.test.ts",
+      "sha256": "36605fc96636379d455465104f8b6684c00911faff48adf3fd0931d459e4b547"
+    }
+  ]
+}

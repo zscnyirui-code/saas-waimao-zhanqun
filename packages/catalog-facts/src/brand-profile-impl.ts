@@ -156,6 +156,13 @@ function requireNonNegativeFinite(value: number, field: string): number {
   return value
 }
 
+function requireNonNegativeInteger(value: number, field: string): number {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new AppError('invalid_input', `${field} must be a non-negative integer`)
+  }
+  return value
+}
+
 const STORY_FACT_LABELS_EN: Readonly<Record<string, string>> = {
   founded_year: 'Established in',
   factory_area_sqm: 'Factory area:',
@@ -164,12 +171,20 @@ const STORY_FACT_LABELS_EN: Readonly<Record<string, string>> = {
   annual_capacity: 'Annual capacity:',
 }
 
-const STORY_FACT_LABELS_ZH: Readonly<Record<string, string>> = {
+const STORY_FACT_LABELS_ZH_CN: Readonly<Record<string, string>> = {
   founded_year: '创立年份：',
   factory_area_sqm: '厂房面积：',
   employee_count: '员工规模：',
   production_lines: '产线数量：',
   annual_capacity: '年产能：',
+}
+
+const STORY_FACT_LABELS_ZH_TW: Readonly<Record<string, string>> = {
+  founded_year: '創立年份：',
+  factory_area_sqm: '廠房面積：',
+  employee_count: '員工規模：',
+  production_lines: '產線數量：',
+  annual_capacity: '年產能：',
 }
 
 export function createBrandProfileHandlers(
@@ -203,10 +218,10 @@ export function createBrandProfileHandlers(
     const registeredAddress = requireNonEmptyString(input.registeredAddress, 'registeredAddress')
     const factoryAddress = input.factoryAddress !== undefined && input.factoryAddress.trim().length > 0 ? input.factoryAddress.trim() : null
 
-    const foundedYear = requireNonNegativeFinite(input.foundedYear, 'foundedYear')
+    const foundedYear = requireNonNegativeInteger(input.foundedYear, 'foundedYear')
     const employeeCount = requireNonNegativeFinite(input.employeeCount, 'employeeCount')
     const factoryAreaSqm = requireNonNegativeFinite(input.factoryAreaSqm, 'factoryAreaSqm')
-    const productionLineCount = requireNonNegativeFinite(input.productionLineCount, 'productionLineCount')
+    const productionLineCount = requireNonNegativeInteger(input.productionLineCount, 'productionLineCount')
     const annualCapacityUnits = requireNonNegativeFinite(input.annualCapacityUnits, 'annualCapacityUnits')
 
     const studioBucket = getOrCreateStudioTenant(ctx, tenantId)
@@ -276,15 +291,8 @@ export function createBrandProfileHandlers(
         evidence: profileEvidence,
       })
 
+      // A saved candidate does not supersede the page's current fact. The ledger reports affected pages on confirmation.
       if (shouldAutoConfirm) await confirmProfileFact(candidate.id, profileEvidence)
-
-      if (oldFactId) {
-        for (const usage of coreBucket.usagesByConsumer.values()) {
-          if (usage.type === 'PAGE_VERSION' && usage.refs.some((ref) => ref.factId === oldFactId)) {
-            pendingPageSet.add(usage.id)
-          }
-        }
-      }
 
       nextFactIds[spec.key] = candidate.id
     }
@@ -471,7 +479,9 @@ export function createBrandProfileHandlers(
     const safeShortMonogram = escapeHtml(monogram.slice(0, 3).toUpperCase())
     const safeAssetId = escapeHtml(asset.id)
 
-    const lightBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="light-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${primaryHex}" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
+    // Contrast is symmetric: use the brand color on white only when white is readable on it.
+    const lightMonogramHex = onPrimaryTextHex === '#ffffff' ? primaryHex : onPrimaryTextHex
+    const lightBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="light-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${lightMonogramHex}" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
     const darkBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="dark-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
     const faviconSvg32 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" data-variant="favicon-32"><rect width="32" height="32" rx="6" fill="${primaryHex}"/><text x="16" y="17" dominant-baseline="middle" text-anchor="middle" fill="${onPrimaryTextHex}" font-family="sans-serif" font-size="12" font-weight="700">${safeShortMonogram}</text></svg>`
 
@@ -493,15 +503,33 @@ export function createBrandProfileHandlers(
     if (!Array.isArray(input.sampleRgbHexes) || input.sampleRgbHexes.length === 0) {
       throw new AppError('invalid_input', 'sampleRgbHexes must contain at least one RGB hex color')
     }
-    const firstHex = input.sampleRgbHexes[0] as string
-    const secondHex = (input.sampleRgbHexes[1] ?? firstHex) as string
+    const counts = new Map<string, number>()
+    for (const sample of input.sampleRgbHexes) {
+      const { hex } = parseRgbHex(sample)
+      counts.set(hex, (counts.get(hex) ?? 0) + 1)
+    }
 
-    const primaryPair = resolveReadablePrimaryPair(firstHex)
-    const accentParsed = parseRgbHex(secondHex)
+    // Map 保留首次出现顺序；同频时不替换前面的颜色。
+    let primaryHex = ''
+    let primaryCount = 0
+    let accentHex = ''
+    let accentCount = 0
+    for (const [hex, count] of counts) {
+      if (count > primaryCount) {
+        accentHex = primaryHex
+        accentCount = primaryCount
+        primaryHex = hex
+        primaryCount = count
+      } else if (count > accentCount) {
+        accentHex = hex
+        accentCount = count
+      }
+    }
+    const primaryPair = resolveReadablePrimaryPair(primaryHex)
 
     const palette: ExtractedBrandPalette = {
       primaryHex: primaryPair.primaryHex,
-      accentHex: accentParsed.hex,
+      accentHex: accentHex || primaryHex,
       onPrimaryTextHex: primaryPair.onPrimaryTextHex,
       contrastRatioOnPrimary: primaryPair.contrastRatioOnPrimary,
       fontFamily: input.fontFamily,
@@ -582,11 +610,12 @@ export function createBrandProfileHandlers(
     }
 
     const isZh = input.locale.startsWith('zh')
+    const zhLabels = input.locale === 'zh-TW' ? STORY_FACT_LABELS_ZH_TW : STORY_FACT_LABELS_ZH_CN
 
     const formattedSnippets = usableFacts.map((fact) => {
       const valStr = formatFactValue(fact.value, input.locale)
       if (isZh) {
-        const label = STORY_FACT_LABELS_ZH[fact.attributeKey] ?? `${fact.attributeKey}：`
+        const label = zhLabels[fact.attributeKey] ?? `${fact.attributeKey}：`
         return `${label}${valStr}`
       }
       const label = STORY_FACT_LABELS_EN[fact.attributeKey] ?? `${fact.attributeKey.replace(/_/g, ' ')}:`
@@ -618,6 +647,13 @@ export function createBrandProfileHandlers(
     }
 
     const studioBucket = getOrCreateStudioTenant(ctx, tenantId)
+    // An asset has one gallery group; moving it must not leave a copy in the old album.
+    for (const group of FACTORY_GALLERY_GROUPS) {
+      if (group === input.group) continue
+      const photos = studioBucket.factoryGallery[group]
+      const index = photos.indexOf(asset.id)
+      if (index !== -1) photos.splice(index, 1)
+    }
     const groupList = studioBucket.factoryGallery[input.group]
     if (!groupList.includes(asset.id)) {
       groupList.push(asset.id)

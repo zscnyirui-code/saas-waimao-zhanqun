@@ -1,6 +1,7 @@
 // New Git-only protocol. Never reads, copies, or publishes an existing claims.json.
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, rmSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import { bridgeConfig, bridgeConfigured, bridgeWrite } from './claims-git-v2-bridge.mjs'
 import { assertId, conflict, fail, sha256 } from './util.mjs'
@@ -17,6 +18,36 @@ const ident = {
   GIT_COMMITTER_NAME: 'ENG Claims', GIT_COMMITTER_EMAIL: 'claims@users.noreply.invalid',
 }
 export const enabled = () => process.env.ENG_CLAIMS_MODE === 'git-v2'
+
+/**
+ * 所有者 2026-12-12：云端会话领取不再要人工配环境变量。没设 ENG_CLAIMS_MODE（也没 ENG_CLAIMS=off）时，
+ * 远端已有生效标记就切到 git-v2；没有 ENG_CLAIMS_GIT_TOKEN 时按分支生成一个随机身份存在 .eng/runtime/（不入库），
+ * 同一容器里续期、释放用同一个。远端读不到、没有标记都不改任何东西（照旧走原逻辑）。返回是否切换。
+ */
+export function autoConfigure(root) {
+  if (process.env.ENG_CLAIMS_MODE || process.env.ENG_CLAIMS === 'off') return false
+  const remote = process.env.ENG_CLAIMS_REMOTE ?? 'origin'
+  if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(remote)) return false
+  const ls = git({ root }, ['ls-remote', '--exit-code', '--refs', remote, activeRef])
+  if (ls.status !== 0) return false
+  process.env.ENG_CLAIMS_MODE = 'git-v2'
+  if (!token.test(process.env.ENG_CLAIMS_GIT_TOKEN ?? '')) {
+    const br = git({ root }, ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout?.trim()
+    if (br) {
+      const dir = join(root, '.eng', 'runtime')
+      const file = join(dir, `claims-git-token-${sha256(br).slice(0, 16)}`)
+      let key = existsSync(file) ? readFileSync(file, 'utf8').trim() : ''
+      if (!token.test(key)) {
+        key = randomBytes(32).toString('base64url')
+        mkdirSync(dir, { recursive: true })
+        writeFileSync(file, `${key}\n`, { mode: 0o600 })
+        chmodSync(file, 0o600)
+      }
+      process.env.ENG_CLAIMS_GIT_TOKEN = key
+    }
+  }
+  return true
+}
 const down = () => fail('claims_unreachable', '无法核对或更新 Git 单任务领取；不会回退到其他写端')
 const taken = () => conflict('claimed_elsewhere', '任务已有其他会话的有效领取')
 const refOf = (id) => `${scope}${sha256(assertId(id, '任务 ID'))}`

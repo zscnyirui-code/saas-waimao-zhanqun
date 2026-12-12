@@ -2,7 +2,7 @@
 // 产品目录与多语术语（product_category / product / product_asset / glossary_term）、站点域名与发信 DNS（site / site_domain / mail_dns_setup）。
 
 import { AppError } from '@platform/core'
-import type { Db } from '@platform/db'
+import type { Db, Tx } from '@platform/db'
 import type { ExtendedPgRepositories, PgAssetRow, PgProductRow, PgSiteDomainRow } from './extended-sql-repos.ts'
 import { assertNonEmptyText, assertUuidInput, toJsonbParam } from './helpers.ts'
 
@@ -62,6 +62,20 @@ interface SqlSiteDomainRow {
   readonly hostname: string
   readonly is_primary: boolean
   readonly status: PgSiteDomainRow['status']
+}
+
+// 0001–0006 基线与 0360 之后的库共用中文源词入口。每次按当前事务所见的表结构选择，
+// 避免迁移后仍沿用旧缓存；不是通过捕获写入失败来降级。SQL 标识符只从下列常量取值。
+async function glossarySourceColumn(tx: Tx): Promise<'source_zh' | 'source_term'> {
+  const { rows } = await tx.query<{ name: string }>(
+    `SELECT attname::text AS name FROM pg_catalog.pg_attribute
+     WHERE attrelid = 'glossary_term'::regclass AND attnum > 0 AND NOT attisdropped
+       AND attname IN ('source_zh', 'source_term', 'source_locale')`,
+  )
+  const names = new Set(rows.map((row) => row.name))
+  if (names.size === 1 && names.has('source_zh')) return 'source_zh'
+  if (names.size === 2 && names.has('source_term') && names.has('source_locale')) return 'source_term'
+  throw new AppError('internal', 'unrecognized glossary_term source columns')
 }
 
 function mapProductRow(row: SqlProductRow): PgProductRow {
@@ -211,6 +225,15 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const logoAssetId = input.logoAssetId === null ? null : assertUuidInput(input.logoAssetId, 'logoAssetId')
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
+      if (logoAssetId !== null) {
+        const { rows } = await tx.query<{ kind: PgAssetRow['kind'] }>('SELECT kind FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid FOR SHARE', [
+          tenantId,
+          logoAssetId,
+        ])
+        // Missing and foreign-tenant references still fail the existing composite foreign key.
+        const logo = rows[0]
+        if (logo && logo.kind !== 'IMAGE') throw new AppError('invalid_input', 'brand logo asset must be an image')
+      }
       const res = await tx.query<{ tenant_id: string; logo_asset_id: string | null; tone: string }>(
         `INSERT INTO brand (tenant_id, logo_asset_id, design_tokens, tone, updated_at)
          VALUES ($1::uuid, $2::uuid, $3::jsonb, $4, now())
@@ -340,25 +363,23 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const note = input.note ?? null
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
-      const res = await tx.query<{ id: string; source_zh: string; locale: string; target: string }>(
-        `INSERT INTO glossary_term (tenant_id, source_zh, locale, target, note)
-         VALUES ($1::uuid, $2, $3, $4, $5)
-         ON CONFLICT (tenant_id, source_zh, locale) DO UPDATE
+      const source = await glossarySourceColumn(tx)
+      const key = source === 'source_term' ? 'source_locale, source_term' : 'source_zh'
+      const values = source === 'source_term' ? "'zh-CN', $2" : '$2'
+      const res = await tx.query<{ id: string; sourceZh: string; locale: string; target: string }>(
+        `INSERT INTO glossary_term (tenant_id, ${key}, locale, target, note)
+         VALUES ($1::uuid, ${values}, $3, $4, $5)
+         ON CONFLICT (tenant_id, ${key}, locale) DO UPDATE
            SET target = EXCLUDED.target,
                note = EXCLUDED.note
-         RETURNING id, source_zh, locale, target`,
+         RETURNING id, ${source} AS "sourceZh", locale, target`,
         [tenantId, sourceZh, locale, target, note],
       )
       const row = res.rows[0]
       if (!row) {
         throw new AppError('internal', 'failed to upsert glossary_term')
       }
-      return {
-        id: row.id,
-        sourceZh: row.source_zh,
-        locale: row.locale,
-        target: row.target,
-      }
+      return row
     })
   }
 
@@ -367,26 +388,16 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const validUserId = userId ? assertUuidInput(userId, 'userId') : null
 
     return db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
-      const res =
-        locale !== undefined
-          ? await tx.query<{ source_zh: string; locale: string; target: string }>(
-              `SELECT source_zh, locale, target
-               FROM glossary_term
-               WHERE locale = $1
-               ORDER BY source_zh ASC, locale ASC, id ASC`,
-              [locale],
-            )
-          : await tx.query<{ source_zh: string; locale: string; target: string }>(
-              `SELECT source_zh, locale, target
-               FROM glossary_term
-               ORDER BY source_zh ASC, locale ASC, id ASC`,
-            )
-
-      return res.rows.map((row) => ({
-        sourceZh: row.source_zh,
-        locale: row.locale,
-        target: row.target,
-      }))
+      const source = await glossarySourceColumn(tx)
+      const chineseSourceOnly = source === 'source_term' ? "AND source_locale = 'zh-CN'" : ''
+      const res = await tx.query<{ sourceZh: string; locale: string; target: string }>(
+        `SELECT ${source} AS "sourceZh", locale, target
+         FROM glossary_term
+         WHERE ($1::text IS NULL OR locale = $1) ${chineseSourceOnly}
+         ORDER BY ${source} ASC, locale ASC, id ASC`,
+        [locale ?? null],
+      )
+      return res.rows
     })
   }
 

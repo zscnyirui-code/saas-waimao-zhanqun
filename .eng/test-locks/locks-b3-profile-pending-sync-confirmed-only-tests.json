@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T12:18:36.271Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/profile-pending-sync-confirmed-only.test.ts",
+      "sha256": "01c6f7d24ba5b2527c3710e724a524a41c055d45cb21bbaec68f2f906a381e0c"
+    }
+  ]
+}

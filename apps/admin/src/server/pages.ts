@@ -1,5 +1,5 @@
 // 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
-import { AppError, scanFactRefs, type SiteLocale } from '@platform/core'
+import { AppError, OPEN_SITE_LOCALES, scanFactRefs, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { MESSAGES, type EnabledAdminLocale } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
@@ -30,6 +30,9 @@ export type SaveDraftResult =
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
+
+// 与事实账本 confirmedFor 一致：到期日是 UTC 下第一个不可用的日期，不依赖后台把状态标记为过期。
+const usableFact = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)"
 
 /** 沿 JSON Pointer 往下走，记住最后经过的区块（type + props），其后的第一段 props 键就是顶层属性名 */
 export function bindingsOf(page: PageData | null): FactBinding[] {
@@ -94,7 +97,7 @@ export async function loadHomeDraft(db: Db, session: PageSession, locale: SiteLo
     const ids = [...new Set(factBindings.map((b) => b.factId))]
     if (ids.length > 0) {
       const facts = await tx.query<{ id: string; value: unknown }>(
-        `SELECT id, value FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND id = ANY($2::uuid[])`,
+        `SELECT id, value FROM fact WHERE tenant_id = $1 AND ${usableFact} AND id = ANY($2::uuid[])`,
         [session.tenantId, ids],
       )
       for (const f of facts.rows) factValues[f.id] = displayFactValue(f.value)
@@ -149,11 +152,11 @@ export async function createHomeDraft(
 const fmt = (tpl: string, vars: Record<string, string>): string => tpl.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
 const editorMsgs = (l: EnabledAdminLocale | undefined) => MESSAGES[l ?? 'zh-CN'].editor
 
-/** 页面数据里每个 { $fact } 引用都必须是本租户 CONFIRMED 的事实；返回缺失 id 对应的问题文本（在调用方的事务里查） */
+/** 页面数据里每个 { $fact } 引用都必须是本租户已确认且未到期的事实；返回缺失 id 对应的问题文本（在调用方的事务里查） */
 export async function missingFactIssues(tx: Tx, tenantId: string, page: PageData, ui?: EnabledAdminLocale): Promise<string[]> {
   const ids = [...new Set(scanFactRefs(page).refs.map((r) => r.factId))]
   if (ids.length === 0) return []
-  const found = await tx.query<{ id: string }>(`SELECT id FROM fact WHERE tenant_id = $1 AND status = 'CONFIRMED' AND id = ANY($2::uuid[])`, [tenantId, ids])
+  const found = await tx.query<{ id: string }>(`SELECT id FROM fact WHERE tenant_id = $1 AND ${usableFact} AND id = ANY($2::uuid[])`, [tenantId, ids])
   const ok = new Set(found.rows.map((r) => r.id))
   return ids.filter((id) => !ok.has(id)).map((id) => fmt(editorMsgs(ui).factNotConfirmed, { id }))
 }
@@ -210,6 +213,17 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         session.tenantId,
       ])
       await insertVersion(tx, session, input.pageId, next, doc)
+      // C5-09: only invalidate existing, current R1 translations directly based on this source.
+      // The version they were translated from remains their provenance; the target content stays intact.
+      if (OPEN_SITE_LOCALES.some((locale) => locale === input.locale)) {
+        await tx.query(
+          `UPDATE translation_status SET status = 'STALE'
+           WHERE tenant_id = $1 AND page_id = $2 AND source_locale = $3
+             AND locale = ANY($4::text[]) AND status = 'UP_TO_DATE'
+             AND $5::jsonb IS DISTINCT FROM $6::jsonb`,
+          [session.tenantId, input.pageId, input.locale, OPEN_SITE_LOCALES, old === null ? null : JSON.stringify(old), JSON.stringify(parsed.page)],
+        )
+      }
       return { ok: true, draftVersion: next }
     })
   } catch (e) {

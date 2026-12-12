@@ -1,10 +1,13 @@
 // B7 术语库（B7-01 标准译名、B7-02 禁译词保护与译后还原）与翻译记忆（B7-04 多租户同语对精确匹配）
 
-import { AppError } from '@platform/core'
+import { AppError, isSiteLocale } from '@platform/core'
 import { type CatalogFactsStore, cloneGlossaryEntry, getOrCreateTenantBucket, requireNonEmptyString } from './store.ts'
 import type { CatalogFactsService, GlossaryCheckResult, GlossaryEntry } from './types.ts'
 
-const ASCII_WORD_CHAR_RE = /[A-Za-z0-9_]/
+// 拉丁字母、组合音标、数字和下划线在词内相连；汉字之间无需空格。
+const LATIN_WORD_CHAR = /[\p{Script=Latin}\p{M}0-9_]/u.source
+const STARTS_WITH_LATIN_WORD_CHAR = new RegExp(`^${LATIN_WORD_CHAR}`, 'u')
+const ENDS_WITH_LATIN_WORD_CHAR = new RegExp(`${LATIN_WORD_CHAR}$`, 'u')
 
 function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -12,29 +15,29 @@ function escapeRegExp(literal: string): string {
 
 function buildTermRegExp(termKey: string, caseInsensitive: boolean): RegExp {
   const escaped = escapeRegExp(termKey)
-  const firstChar = termKey[0] ?? ''
-  const lastChar = termKey[termKey.length - 1] ?? ''
-  const prefix = ASCII_WORD_CHAR_RE.test(firstChar) ? '(?<![A-Za-z0-9_])' : ''
-  const suffix = ASCII_WORD_CHAR_RE.test(lastChar) ? '(?![A-Za-z0-9_])' : ''
-  return new RegExp(`${prefix}${escaped}${suffix}`, caseInsensitive ? 'gi' : 'g')
+  const prefix = STARTS_WITH_LATIN_WORD_CHAR.test(termKey) ? `(?<!${LATIN_WORD_CHAR})` : ''
+  const suffix = ENDS_WITH_LATIN_WORD_CHAR.test(termKey) ? `(?!${LATIN_WORD_CHAR})` : ''
+  return new RegExp(`${prefix}${escaped}${suffix}`, caseInsensitive ? 'giu' : 'gu')
+}
+
+function translationForTag(translations: GlossaryEntry['translations'], tag: string): string | null {
+  const exact = translations[tag]
+  if (typeof exact === 'string' && exact.trim()) return exact
+
+  const folded = tag.toLowerCase()
+  for (const [storedTag, value] of Object.entries(translations)) {
+    if (storedTag.toLowerCase() === folded && typeof value === 'string' && value.trim()) return value
+  }
+  return null
 }
 
 function resolveTranslationTarget(entry: GlossaryEntry, targetLocale: string): string | null {
-  if (entry.lockedDoNotTranslate) {
-    return entry.termKey
-  }
-  const exact = entry.translations[targetLocale]
-  if (typeof exact === 'string' && exact.trim().length > 0) {
-    return exact
-  }
+  if (entry.lockedDoNotTranslate) return entry.termKey
+  // 语言标签不分大小写；先找完整标签，再沿用原有的主语言回退，不借用其他语言的译名。
+  const full = translationForTag(entry.translations, targetLocale)
+  if (full !== null) return full
   const base = targetLocale.split('-')[0]
-  if (base && base !== targetLocale) {
-    const baseHit = entry.translations[base]
-    if (typeof baseHit === 'string' && baseHit.trim().length > 0) {
-      return baseHit
-    }
-  }
-  return null
+  return base && base !== targetLocale ? translationForTag(entry.translations, base) : null
 }
 
 function choosePlaceholderPrefix(text: string): string {
@@ -52,7 +55,12 @@ function requireMemorySegment(value: string, field: string): string {
 }
 
 function translationMemoryKey(sourceLocale: string, targetLocale: string, sourceText: string): string {
-  return `${sourceLocale.length}:${sourceLocale}|${targetLocale.length}:${targetLocale}|${sourceText}`
+  const src = requireNonEmptyString(sourceLocale, 'sourceLocale')
+  const tgt = requireNonEmptyString(targetLocale, 'targetLocale')
+  if (!isSiteLocale(src) || !isSiteLocale(tgt) || src === tgt) {
+    throw new AppError('invalid_input', 'translation memory requires two different supported site locales')
+  }
+  return `${src.length}:${src}|${tgt.length}:${tgt}|${requireMemorySegment(sourceText, 'sourceText')}`
 }
 
 export function createGlossaryHandlers(
@@ -114,7 +122,9 @@ export function createGlossaryHandlers(
         if (start === undefined) continue
         const end = start + match[0].length
         if (!overlapsExisting(start, end)) {
-          spans.push({ start, end, restoreValue: term.restoreValue })
+          // 普通词忽略大小写；同一位置若恰好是租户锁定的原词，必须原样还原。
+          const restoreValue = bucket.glossaryByTerm.get(match[0])?.lockedDoNotTranslate ? match[0] : term.restoreValue
+          spans.push({ start, end, restoreValue })
         }
       }
     }
@@ -173,17 +183,11 @@ export function createGlossaryHandlers(
     translatedText: string,
   ) => {
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
-    const srcLoc = requireNonEmptyString(sourceLocale, 'sourceLocale')
-    const tgtLoc = requireNonEmptyString(targetLocale, 'targetLocale')
-    const srcText = requireMemorySegment(sourceText, 'sourceText')
+    const key = translationMemoryKey(sourceLocale, targetLocale, sourceText)
     const tgtText = requireMemorySegment(translatedText, 'translatedText')
 
-    if (srcLoc === tgtLoc) {
-      throw new AppError('invalid_input', 'sourceLocale and targetLocale must be different')
-    }
-
     const bucket = getOrCreateTenantBucket(store, normalizedTenant)
-    bucket.translationMemory.set(translationMemoryKey(srcLoc, tgtLoc, srcText), tgtText)
+    bucket.translationMemory.set(key, tgtText)
   }
 
   /** B7-04 精确命中同租户同语言对翻译记忆 */
@@ -194,12 +198,10 @@ export function createGlossaryHandlers(
     sourceText: string,
   ) => {
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
-    const srcLoc = requireNonEmptyString(sourceLocale, 'sourceLocale')
-    const tgtLoc = requireNonEmptyString(targetLocale, 'targetLocale')
-    const srcText = requireMemorySegment(sourceText, 'sourceText')
+    const key = translationMemoryKey(sourceLocale, targetLocale, sourceText)
 
     const bucket = getOrCreateTenantBucket(store, normalizedTenant)
-    return bucket.translationMemory.get(translationMemoryKey(srcLoc, tgtLoc, srcText)) ?? null
+    return bucket.translationMemory.get(key) ?? null
   }
 
   return {

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T15:38:50.788Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/b3-contacts-pg-current-schema.test.ts",
+      "sha256": "ab4aeb4b2043dc483ed394d353dfdf041c19bdea929b4b81f37f95337b9ea051"
+    }
+  ]
+}
