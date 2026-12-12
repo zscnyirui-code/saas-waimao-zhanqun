@@ -156,6 +156,13 @@ function requireNonNegativeFinite(value: number, field: string): number {
   return value
 }
 
+function requireNonNegativeInteger(value: number, field: string): number {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new AppError('invalid_input', `${field} must be a non-negative integer`)
+  }
+  return value
+}
+
 const STORY_FACT_LABELS_EN: Readonly<Record<string, string>> = {
   founded_year: 'Established in',
   factory_area_sqm: 'Factory area:',
@@ -203,10 +210,10 @@ export function createBrandProfileHandlers(
     const registeredAddress = requireNonEmptyString(input.registeredAddress, 'registeredAddress')
     const factoryAddress = input.factoryAddress !== undefined && input.factoryAddress.trim().length > 0 ? input.factoryAddress.trim() : null
 
-    const foundedYear = requireNonNegativeFinite(input.foundedYear, 'foundedYear')
+    const foundedYear = requireNonNegativeInteger(input.foundedYear, 'foundedYear')
     const employeeCount = requireNonNegativeFinite(input.employeeCount, 'employeeCount')
     const factoryAreaSqm = requireNonNegativeFinite(input.factoryAreaSqm, 'factoryAreaSqm')
-    const productionLineCount = requireNonNegativeFinite(input.productionLineCount, 'productionLineCount')
+    const productionLineCount = requireNonNegativeInteger(input.productionLineCount, 'productionLineCount')
     const annualCapacityUnits = requireNonNegativeFinite(input.annualCapacityUnits, 'annualCapacityUnits')
 
     const studioBucket = getOrCreateStudioTenant(ctx, tenantId)
