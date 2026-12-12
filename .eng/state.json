@@ -4786,13 +4786,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000381": {
+      "commit_requested": true,
+      "id": "CP-000381",
+      "note": "ENG-21：同 PR 登记新任务、领取自动配置（3.18）",
+      "saved_at": "2026-12-12T14:20:41.619Z",
+      "seq": 4211,
+      "sha256": "d2b592761694d9efb3788b52d67fcfd64aaa64c5f9d24035c9345ec2e6db1078",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 380,
-    "TR": 272
+    "CP": 381,
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7653,7 @@
       }
     }
   },
-  "head": "4b560e56b296d194873d5faedd3e8720871d6ac1839eb5c9ac151bd22ceed873",
+  "head": "c68ecfac7c0a509c8a4e5120b3517cf56a175b344992e67285efa7d52d25b1b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4193,
+  "seq": 4212,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
@@ -22523,6 +22535,100 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "B3-COMPANY-NUMERIC-PROFILE-READ": {
+      "accept": "商户按租户只读五项已确认且有效的企业档案数字；缺项不补，不写数据",
+      "attempts": 0,
+      "created_at": "2026-12-11T07:42:14.752Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-01"
+      ],
+      "id": "B3-COMPANY-NUMERIC-PROFILE-READ",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户读取已确认有效的企业档案数字",
+      "updated_at": "2026-12-11T07:42:14.752Z"
+    },
+    "B3-COMPANY-STORY-CONFIRM-PG": {
+      "accept": "保存确认完整故事与审计，不重做起草或只读",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:33.101Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-07"
+      ],
+      "id": "B3-COMPANY-STORY-CONFIRM-PG",
+      "kind": "feature",
+      "line": 6,
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B3-07 商户公司故事确认写入口",
+      "updated_at": "2026-12-11T23:27:33.101Z"
+    },
+    "B4-MARKET-CERT-HINTS-READ": {
+      "accept": "只读取行业包已有提示，不声称产品取得认证",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:34.128Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-01",
+        "PKG-18",
+        "PKG-30",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-11"
+      ],
+      "id": "B4-MARKET-CERT-HINTS-READ",
+      "kind": "feature",
+      "line": 6,
+      "module": "B4",
+      "notes": [],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-11 产品目标市场认证提示只读查询",
+      "updated_at": "2026-12-11T23:27:34.128Z"
+    },
+    "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
+      "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:33.726Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-01",
+        "PKG-18",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-07"
+      ],
+      "id": "B6-CUSTOM-ATTRIBUTE-CREATE-PG",
+      "kind": "feature",
+      "line": 6,
+      "module": "B6",
+      "notes": [],
+      "parent": "M-B6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B6-07 商户创建自定义属性",
+      "updated_at": "2026-12-11T23:27:33.726Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -22999,6 +23105,55 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D2-PLATFORM-FIRST-REPLY": {
+      "accept": "正式人工批准的回复从 QUEUED 转 SENT 时，仅首次为对应同租户非测试询盘记录 outbound_message.sent_at；不计自动回执、排队、转发或未发送，不回填、不发送外部邮件。",
+      "attempts": 0,
+      "created_at": "2026-12-12T14:33:35.476Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-05"
+      ],
+      "id": "D2-PLATFORM-FIRST-REPLY",
+      "kind": "feature",
+      "line": 11,
+      "module": "D2",
+      "notes": [],
+      "parent": "M-D2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D2-05 正式平台回复交给发信方后记录询盘首响",
+      "updated_at": "2026-12-12T14:33:35.476Z"
+    },
+    "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
+      "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:34.514Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-06"
+      ],
+      "id": "D4-BUYER-CONTACT-CSV-IMPORT-PG",
+      "kind": "feature",
+      "line": 8,
+      "module": "D4",
+      "notes": [],
+      "parent": "M-D4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D4-06 导入买家联系人 CSV 并记录来源",
+      "updated_at": "2026-12-11T23:27:34.514Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -23726,6 +23881,31 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "ENG-21": {
+      "attempts": 1,
+      "created_at": "2026-12-12T14:15:57.802Z",
+      "deps": [],
+      "evidence": [
+        "TR-000273"
+      ],
+      "fps": [],
+      "id": "ENG-21",
+      "in_progress_since": "2026-12-12T14:16:49.837Z",
+      "kind": "infra",
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "3.17 会话自贴 agents:manual；3.18 同 PR 登记新任务、领取自动配置、openPrs 缓冲区修复。需 XR-ENG-21 交叉评审。",
+          "ts": "2026-12-12T14:20:26.306Z"
+        }
+      ],
+      "passed_at": "2026-12-12T14:20:37.929Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18）",
+      "updated_at": "2026-12-12T14:20:37.929Z"
     },
     "FIX-C3-PUCK": {
       "attempts": 1,
@@ -25268,6 +25448,74 @@
       "title": "应用骨架：商户后台、官网、运营台、买家站点、渲染器；界面基础与中英文文案",
       "updated_at": "2026-12-03T09:15:03.385Z"
     },
+    "FRZ09-UI-DESKTOP-TERMS": {
+      "accept": "从原桌面买家站页脚打开同站点、同语言条款原型；没有获批正文时明确仅为预览、不代写条款；返回同一来源页。沿用原字体、文字样式、组件、按钮和效果。在浏览器从原入口实点；不发布法律文案，不改应用代码。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:03.639Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-DESKTOP-TERMS",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "买家站桌面条款入口及缺文案状态设计",
+      "updated_at": "2026-12-11T06:35:03.639Z"
+    },
+    "FRZ09-UI-MOBILE-REPORT": {
+      "accept": "从原 390px 买家站进入同站点举报流程；取消回原页，确认展示明确未发送的模拟回执并可回原页。沿用原字体、文字样式、组件、按钮和效果。从原入口实点两个分支；不创建真实举报、询盘、通知或工单。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:03.877Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-MOBILE-REPORT",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "买家站手机举报交互与模拟回执设计",
+      "updated_at": "2026-12-11T06:35:03.877Z"
+    },
+    "FRZ09-UI-OPS-QUEUE-RETRY": {
+      "accept": "在原授权队列里区分读取失败、无匹配和无权限；重试保留原队列、筛选及可合理恢复的焦点，不打开工单、不执行处置。沿用原字体、文字样式、组件、按钮和效果。从原入口实点失败与重试并验证原空态、拒绝态不串线；不读取真实业务数据。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:04.191Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-OPS-QUEUE-RETRY",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "运营队列读取失败及原筛选重试设计",
+      "updated_at": "2026-12-11T06:35:04.191Z"
+    },
+    "FRZ09-UI-SMS-ERROR": {
+      "accept": "手机短信验证码无效或过期时保留当前短信验证上下文；只有明确选择备用邮箱时才能切换渠道。沿用原字体、文字样式、组件、按钮和效果。在浏览器从原入口分别实点短信错误与既有邮箱回退；不发送真实验证码、不授权登录。",
+      "attempts": 0,
+      "created_at": "2026-12-11T06:35:04.044Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FRZ09-UI-SMS-ERROR",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "手机短信验证码失效后留在同一验证流程",
+      "updated_at": "2026-12-11T06:35:04.044Z"
+    },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
       "attempts": 0,
@@ -25566,6 +25814,29 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G4-WEEKLY-RECIPIENT-ADD-PG": {
+      "accept": "只登记同租户有效成员，不发送周报",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:33.416Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "G4-04"
+      ],
+      "id": "G4-WEEKLY-RECIPIENT-ADD-PG",
+      "kind": "feature",
+      "line": 10,
+      "module": "G4",
+      "notes": [],
+      "parent": "M-G4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "G4-04 周报额外收件人登记",
+      "updated_at": "2026-12-11T23:27:33.416Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -29340,6 +29611,22 @@
       "status": "completed",
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
+    },
+    "XR-ENG-21": {
+      "attempts": 0,
+      "created_at": "2026-12-12T14:20:38.377Z",
+      "deps": [
+        "ENG-21"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-21",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-21（实现分支 claude/project-thread-d2peea）",
+      "updated_at": "2026-12-12T14:20:38.377Z"
     },
     "XR-FIX-C3-PUCK": {
       "attempts": 0,
@@ -34870,6 +35157,22 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "node --test tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs tools/eng/tests/claims-git-v2*.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2165,
+      "exit_code": 0,
+      "git_head": "a23fdc69c2cc58ae43373a081ea01dce03de5191",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-12T14:20:25.190Z",
+      "result": "pass",
+      "started_at": "2026-12-12T14:20:22.983Z",
+      "suite": "eng-policy",
+      "task": "ENG-21",
       "worktree": "."
     }
   }

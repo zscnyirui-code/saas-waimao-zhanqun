@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：ENG-21 登记任务也全自动（3.18）</h3>
+      <p><strong>为什么：</strong>所有者追问“登记任务呢？”。新任务原来要先单独开登记 PR（自己没有合法编号，只能等所有者贴标签）；而且云端会话的 <code>task claim</code> 因缺领取身份和开放 PR 过多（输出超 1 MB）根本跑不通。</p>
+      <p><strong>做了什么：</strong>策略检查认 PR 合并后台账里新增的任务（<code>effectiveStateTasks</code>），登记、领取、实现同一个 PR；领取命令自动启用 Git 单任务领取并生成本分支身份；<code>openPrs</code> 缓冲区调到 64 MB；CLAUDE.md 改为先登记再开 PR，<code>agents:manual</code> 只用于受保护路径和零碎改动。</p>
+      <p><strong>证据：</strong><code>TR-000273</code>；本 PR 自身用 <code>[ENG-21]</code> 新编号实测登记与领取；<code>pnpm test:eng</code> 1447/1447、<code>pnpm test:gates</code> 129/129。待 <code>XR-ENG-21</code> 交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：放宽 PR 门禁，会话自己贴 <code>agents:manual</code>、自动开 PR、自动合并（3.17）</h3>
+      <p><strong>为什么：</strong>所有者 12/12 指示：没有已登记任务编号的 PR（如 #264、#326–#328）和改受保护路径的 PR 不再等所有者贴标签。</p>
+      <p><strong>做了什么：</strong>CLAUDE.md、<code>AGENTS-ON-GITHUB.md</code> 3.17、成员定时任务说明改为会话自己贴；<code>workers.json</code> 加 <code>labelers</code>（统一机器人账号用）；策略检查在标签放行时仍拦锁定测试与锁定清单（<code>lockedChangeProblems</code>）。门禁仍是 <code>agents-policy</code> 与 <code>agents-ci</code>。</p>
+      <p><strong>证据：</strong>新测试 <code>tools/eng/tests/eng-policy-self-label.test.mjs</code> 4/4；<code>pnpm test:eng</code> 1443/1443、<code>pnpm test:gates</code> 129/129 通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FU-M-J5-B-TAIL（租户导出 L1–L7 余项治理：对象存储落盘取回、同号并发互斥、未完成脱敏、开户/恢复互斥、按步续租、入口授权与脱敏）</h3>
       <p><strong>为什么：</strong>收敛 <code>docs/engineering/reviews/FIX-M-J5-B-cross-review.md</code> 留存的 7 项低级余项（L1–L7），消除租户导出落盘缺失、同号并发撞触发器、未完成导出泄漏碎片 <code>records</code>、与开户/恢复竞态、9 系统总耗时超租约、缺少入口授权及 <code>last_error</code> 泄漏凭据/邮箱等隐患。</p>
       <p><strong>做了什么：</strong>1) 独立测试作者先编写并锁定 16 条验收测试（<code>packages/oss-governance/tests/fu-m-j5-b-tail.test.ts</code>，清单 <code>.eng/test-locks/locks-fu-m-j5-b-tail-tests.json</code>）；2) 在 <code>packages/oss-governance/src/db-governance.ts</code> 与 <code>index.ts</code> 落地 L1–L7：导出落盘对象存储并提供 <code>getTenantExportArtifact</code> 按请求号取回（L1）、同号并发起步即抛 <code>AppError('conflict', { busy: true })</code>（L2）、未完成导出 <code>records</code> 全置 <code>null</code>（L3）、导出与 <code>PROVISION</code>/<code>RESUME</code> 双向互斥（L4）、按步骤惰性建行续租（L5）、入口 <code>actorTenantId</code>/<code>authorizeExport</code>/<code>requestedBy</code> 授权校验与审计记 <code>requestedBy</code>（L6）、加盐摘要 <code>saltedDigest</code>/租户删除清理导出工件/<code>provision_run.last_error</code> 脱敏（L7）；3) 推进 <code>FU-M-J5-B-TAIL</code> 至 <code>passed</code> 并登记 <code>XR-FU-M-J5-B-TAIL</code>。</p>
