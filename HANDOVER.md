@@ -82,6 +82,15 @@
 
 | ID | 标题 | 状态 | Agent | 分支 | worktree |
 |---|---|---|---|---|---|
+| A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | 测试中 | dot-native-a6-mail-subject |  |  |
+| B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | 测试中 | codex-b2 |  |  |
+| B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | 进行中 | codex-b3 |  |  |
+| B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | 进行中 | dot-native-b3-story-read |  |  |
+| B3-COMPANY-WARRANTY-AFTER-SALES-PG | 原子保存质保与售后条款（PR #242 补登） | 进行中 | dot-native-b3-warranty-after-sales |  |  |
+| D2-AUTO-ASSIGN-SQL | PostgreSQL 收件箱自动分配（PR #126 补登） | 进行中 | codex-d2 |  |  |
+| D2-RETENTION-PREVIEW | 查看待清理询盘（只读）（PR #131 补登） | 进行中 | codex-d2-retention |  |  |
+| FIX-A6-CHANNEL-FALLBACK | 渠道传输异常时继续通知降级（PR #123 补登） | 进行中 | codex-a6 |  |  |
+| FIX-G4-03-EVIDENCE | 周报数据不足时不编造建议（PR #127 补登） | 进行中 | codex-g4 |  |  |
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | 进行中 | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/） | 进行中 | claude |  |  |
 

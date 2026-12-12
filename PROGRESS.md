@@ -8,10 +8,11 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 159 |
-| 进行中 | 2 |
+| 就绪 | 150 |
+| 进行中 | 9 |
+| 测试中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 15 |
+| 已通过 | 16 |
 | 已完成 | 136 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -35,14 +36,14 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
-| TR-000273 | 2026-12-12T14:20:25.190Z | ENG-21 | eng-policy | pass | node --test tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs tools/eng/tests/claims-git-v2*.test.mjs |
-| TR-000272 | 2026-12-09T23:12:52.947Z | FU-M-J5-B-TAIL | oss-governance/fu-m-j5-b-tail | pass |  |
-| TR-000271 | 2026-12-09T22:16:51.755Z | XR-ADM-UI | cross-review | pass |  |
-| TR-000270 | 2026-12-09T22:01:56.759Z | XR-FU-ENG-17-DOCS | cross-review | pass |  |
-| TR-000269 | 2026-12-09T21:45:21.839Z | XR-FU-FRZ-09-A | cross-review | pass |  |
-| TR-000268 | 2026-12-09T21:30:09.097Z | XR-FIX-M-I6-F | cross-review | pass |  |
-| TR-000267 | 2026-12-09T20:38:03.518Z | XR-FIX-M-I6-CI-B | cross-review | pass |  |
-| TR-000266 | 2026-12-09T20:24:35.060Z | XR-FIX-ENG-18 | cross-review | pass |  |
-| TR-000265 | 2026-12-09T20:08:00.558Z | XR-FIX-FRZ-06-AMT-B | cross-review | pass |  |
-| TR-000264 | 2026-12-09T19:44:16.518Z | XR-FIX-M-J4-BOOT-B | cross-review | pass |  |
+| TR-000285 | 2026-12-10T14:25:19.412Z | A6-MAIL-SUBJECT-LOCALE | a6-mail-envelope-crm-regression | pass | pnpm --filter @platform/crm-inquiries test |
+| TR-000284 | 2026-12-10T11:32:55.547Z | D2-AUTO-ASSIGN-SQL | d2-package | pass | node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json |
+| TR-000283 | 2026-12-10T11:32:25.705Z | D2-AUTO-ASSIGN-SQL | d2-bridge | pass | pnpm --filter @platform/db-repositories exec vitest run tests/d2-auto-assign-sql.test.ts --reporter=dot |
+| TR-000282 | 2026-12-10T15:04:32.581Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | existing-merchant-get | pass | ./node_modules/.bin/vitest run tests/b3-company-trade-terms-read.test.ts |
+| TR-000281 | 2026-12-10T15:04:30.430Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | warranty-after-sales-pg-bridge | pass | TEST_DB=bridge ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts |
+| TR-000280 | 2026-12-10T15:04:24.595Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | warranty-after-sales-pglite | pass | ./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json |
+| TR-000279 | 2026-12-10T15:03:39.473Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | warranty-after-sales-baseline | fail | ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts |
+| TR-000278 | 2026-12-10T14:48:33.436Z | B3-COMPANY-STORY-REVIEW-READ | db-repositories-pglite | pass | ./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json |
+| TR-000277 | 2026-12-10T11:37:14.895Z | B2-FACT-USAGE-SQL | db-repositories | pass | node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json |
+| TR-000276 | 2026-12-10T11:32:58.669Z | B3-BRAND-VOICE-PG | B3-06 PostgreSQL 仓储及全包回归 | pass | cd packages/db-repositories && PLATFORM_DB_ONLY_RANGE=0001-0006 ../../node_modules/.bin/vitest run --maxWorkers=1 |
 <!-- eng:auto:end -->
