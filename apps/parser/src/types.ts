@@ -18,6 +18,7 @@ export type SourceFileCategory =
   | 'TEST_REPORT'
   | 'COMPANY_PROFILE'
   | 'PRICE_LIST'
+  | 'CUSTOMER_LIST'
   | 'REGISTRATION_DOC'
   | 'PRODUCT_WHITE_BG_IMAGE'
   | 'SCENE_IMAGE'

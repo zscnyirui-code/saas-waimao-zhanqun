@@ -2,6 +2,7 @@
   "version": 1,
   "maxPerWorker": 1,
   "owners": ["zscnyirui-code"],
+  "labelers": [],
   "workers": [
     { "name": "codex", "kind": "action", "families": ["codex"] },
     { "name": "residential-agent", "kind": "claude-routine", "families": ["claude"], "tiers": ["strong", "build", "light"] },
