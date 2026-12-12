@@ -2,19 +2,19 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 251 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 394 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 65 |
-| 就绪（ready） | 17 |
+| 就绪（ready） | 159 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 17 |
-| 已通过（passed） | 14 |
+| 已通过（passed） | 15 |
 | 已完成（completed） | 136 |
 
 ## 进行中（in_progress）· 2
@@ -24,7 +24,7 @@
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 17
+## 就绪（ready）· 159
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -34,15 +34,157 @@
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
+| FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
+| XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-FIX-C3-PUCK | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |
 | XR-FIX-IMG-CVE | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-I6-C-R2 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
+| A3-ONBOARDING-START-RESUME | 商户开通向导的数据库开始与续读（PR #160 补登） | feature | P2 |  | A3 |  |  |  |
+| A3-READINESS-CONTACT-VALUE | 开通向导只将已填写的联系方式计入最低资料（PR #272 补登） | feature | P2 |  | A3 |  |  |  |
+| A4-KYB-CASE-STATUS-READ | 企业所有者验证进度查询（PR #195 补登） | feature | P2 |  | A4 |  |  |  |
+| A6-13 | 持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-ALL-FAILED-COUNT-PG | 按租户只读统计全部渠道均失败的通知（PR #303 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-CHANNEL-CHAIN-UNIQUE | 单次通知不重复尝试同一渠道（PR #225 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-COALESCE-WINDOW-BOUNDARY | 通知摘要仅合并同一时间窗内的通知 | feature | P2 |  | A6 |  |  |  |
+| A6-D1-MERCHANT-NOTIFICATION-RECEIPT | 确认询盘通知成功与计费语义（PR #236 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-DELIVERY-STATUS-PG | 读取本人通知的分渠道送达状态（PR #135 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-DND-MINUTE-DISPATCH | 通知派送按收件人本地分钟执行免打扰（PR #311 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-EFFECTIVE-PREF-PG | 读取商户生效通知偏好（PostgreSQL） | feature | P2 |  | A6 |  |  |  |
+| A6-EFFECTIVE-PREF-READ-API | 商户按事件读取本人有效通知偏好（PR #270 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-INBOX-MARK-READ | 记录成员首次阅读通知（PR #152 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-INBOX-READ | 商户站内通知的持久化只读接口（PR #120 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-INBOX-UNREAD-INDICATOR | 判断当前成员是否有未读站内通知（PR #253 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 保存租户询盘提醒与升级时限（PR #267 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-MEMBER-QUIET-HOURS-WRITE-PG | 保存或清除成员本人的免打扰时段（PR #288 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-MERCHANT-MAIL-RENDERED-LANGUAGE | 修复英文回退邮件的语言标签（PR #249 补登） | feature | P2 |  | A6 |  |  |  |
+| A7-CHANGELOG-READ | 商户已发布更新日志只读 API（PR #118 补登） | feature | P2 |  | A7 |  |  |  |
+| A7-GUIDES-BY-CONTEXT | 按任务、向导步骤和阻断项读取商户帮助指南（PR #217 补登） | feature | P2 |  | A7 |  |  |  |
+| A7-OWN-TICKET-STATUS-READ-PG | 商户读取本人已提交工单的进展（PR #302 补登） | feature | P2 |  | A7 |  |  |  |
+| ADM-ASSET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-CRM | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-FACT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-INQ | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-PROD | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-QUOTE | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-SET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-WALLET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| B1-PARSE-RETRY-QUEUE | 失败解析的数据库重试排队（PR #177 补登） | feature | P2 |  | B1 |  |  |  |
+| B1-PARSER-CUSTOMER-LIST-CLASSIFICATION | 进件客户名单保持个人数据级别（PR #318 补登） | feature | P2 |  | B1 |  |  |  |
+| B1-PRODUCT-CSV | 产品 CSV 原文导入后端（PR #117 补登） | feature | P2 |  | B1 |  |  |  |
+| B2-EDITOR-FACT-EXPIRY-GATE | 首页编辑器对齐事实有效期（PR #206 补登） | feature | P2 |  | B2 |  |  |  |
+| B2-FACT-HASH-RANK | Correct standalone #1 ranking in candidate facts（PR #252 补登） | feature | P2 |  | B2 |  |  |  |
+| B2-FACT-RISK-READ | 以数据库为事实风险等级来源（PR #133 补登） | feature | P2 |  | B2 |  |  |  |
+| B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 |  |  |  |
+| B3-BRAND-FONT-CHOICE-PG | 商户独立保存品牌标题和正文字体（PR #297 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-BRAND-LOGO-ASSET-KIND-PG | 企业标志不接受视频或普通文件（PR #243 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-BRAND-VOICE-PG | 企业品牌语气 PostgreSQL 仓储（PR #124 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-IDENTITY-PG | 企业身份字段持久化（PR #153 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-INCOTERMS-EDIT | 企业档案常用贸易术语读写（PR #204 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-NUMERIC-PROFILE-READ | 商户读取已确认有效的企业档案数字 | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-PORTS-PG | 商户企业档案独立保存常用港口（PR #240 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-SAMPLE-POLICY-PG | 企业样品政策独立保存（PR #239 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-STORY-CONFIRM-PG | B3-07 商户公司故事确认写入口 | feature | P2 | FRZ-04、PKG-34、PKG-30 | B3 |  |  |  |
+| B3-COMPANY-STORY-REVIEW-READ | 商户读取企业故事及确认时间（PR #237 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-STORY-ZH-TW-LABELS | 繁体中文企业故事使用繁体事实标签（PR #284 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-WARRANTY-AFTER-SALES-PG | 原子保存质保与售后条款（PR #242 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-CONTACTS-PG | 企业联系人持久化与公开字段筛选（PR #130 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-FACTORY-GALLERY-DELETE-CLEANUP | 素材删除后移出工厂相册（PR #286 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-FACTORY-GALLERY-REASSIGN | 工厂相册照片改组后移出原组（PR #256 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-LOGO-LIGHT-MONOGRAM-CONTRAST | 浅底品牌标志不再白字叠白底（PR #263 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-PROFILE-DISCRETE-COUNTS | 企业档案年份与产线数仅接受整数（PR #221 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-PROFILE-PENDING-SYNC-CONFIRMED-ONLY | 企业数字仅在确认替代后提示页面待同步（PR #282 补登） | feature | P2 |  | B3 |  |  |  |
+| B3-STORED-BRAND-COLOR-CONTRAST-READ | 检查企业已保存品牌色对的文字对比度（PR #313 补登） | feature | P2 |  | B3 |  |  |  |
+| B4-BULK-ACTIVATION-COMPLETENESS | 批量上架沿用单件完整度校验（PR #208 补登） | feature | P2 |  | B4 |  |  |  |
+| B4-CATEGORY-LOCALIZED-LABELS | 产品分类英简繁名称读写（PR #205 补登） | feature | P2 |  | B4 |  |  |  |
+| B4-CATEGORY-REPARENT-TREE | 修复产品分类移动后的子树层级（PR #298 补登） | feature | P2 |  | B4 |  |  |  |
+| B4-MARKET-CERT-HINTS-READ | B4-11 产品目标市场认证提示只读查询 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30、PKG-34 | B4 |  |  |  |
+| B4-PRODUCT-RELATIONS-PG | 产品配件、替代型号与相关产品持久化（PR #194 补登） | feature | P2 |  | B4 |  |  |  |
+| B4-QUOTE-TIER-MINIMUM | 报价草稿未达到最低数量时不套阶梯价（PR #207 补登） | feature | P2 |  | B4 |  |  |  |
+| B5-ALT-PRESERVE-CONFIRMED | 重新生成草稿时保留商户已确认的图片替代文本（PR #271 补登） | feature | P2 |  | B5 |  |  |  |
+| B5-SCENE-REAL-SOURCE-ONLY | 场景合成只接受商户实拍产品作前景（PR #300 补登） | feature | P2 |  | B5 |  |  |  |
+| B5-SUBTITLE-CUE-ORDER | 生成字幕时按开始时间稳定排序（PR #269 补登） | feature | P2 |  | B5 |  |  |  |
+| B6-CUSTOM-ATTRIBUTE-CREATE-PG | B6-07 商户创建自定义属性 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30 | B6 |  |  |  |
+| B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登） | feature | P2 |  | B6 |  |  |  |
+| B6-PINNED-PACK-UPGRADE-PREVIEW | 行业包锁定版本和候选预览（PR #198 补登） | feature | P2 |  | B6 |  |  |  |
+| B6-PUBLISHED-INDUSTRY-DIRECTORY | 未完成：已发布行业目录（等待 A 域租户状态读取）（PR #315 补登） | feature | P2 |  | B6 |  |  |  |
+| B7-DNT-CASE-TIE | 同一原词大小写匹配冲突时保留禁译品牌（PR #258 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-DNT-LOOKUP | 按语言对读取禁译词（PR #132 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-DNT-MERCHANT-HTTP | 草稿：禁译写入拒绝停用租户，HTTP 尚未接线（PR #296 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-DNT-PAIR-INVENTORY | 商户按语言对分页查看禁译词（PR #275 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-GLOSSARY-LATIN-WORD-BOUNDARY | 修复重音术语的词边界（PR #248 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-GLOSSARY-TARGET-LOCALE-CASE | 术语匹配不因语言标签大小写漏检（PR #283 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-MERCHANT-TERM-PAIR-LIST | 商户按语言对读取普通术语（PR #224 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-MERCHANT-TERM-PAIR-UPSERT | 商户按语言对新增和更新普通术语（PR #223 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-STALE-TERM-WORD-BOUNDARY | 英文旧译法报告不匹配其他单词的一部分（PR #235 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-TERM-FACT-PROVENANCE-RPC | 商户术语仅关联已确认且有效的来源事实（PR #290 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-TM-PG | PostgreSQL 翻译记忆确认与复用（PR #121 补登） | feature | P2 |  | B7 |  |  |  |
+| B7-TM-SITE-LOCALE-PAIR | 翻译记忆读写统一校验站点语言对（PR #251 补登） | feature | P2 |  | B7 |  |  |  |
+| C1-ARTICLE-BODY-STATIC-RENDER | 买家页显示已保存的文章正文而不只显示标题（PR #325 补登） | feature | P2 |  | C1 |  |  |  |
+| C1-FOOTER-SOCIAL-PROFILES | 显示商家配置的站点页脚社交账号（PR #323 补登） | feature | P2 |  | C1 |  |  |  |
+| C1-HEADER-LOGO-HOME-NAME | 装饰性品牌标志不再让首页链接失去名称（PR #301 补登） | feature | P2 |  | C1 |  |  |  |
+| C1-THEME-HEADING-FONT-SCALE | 买家站标题使用主题指定的字号比例（PR #312 补登） | feature | P2 |  | C1 |  |  |  |
+| C1-WHATSAPP-BUTTON-PREFILL | 保留商户给 WhatsApp 联系按钮配置的预填消息（PR #316 补登） | feature | P2 |  | C1 |  |  |  |
+| C10-FORM-PRIVACY-POLICY-LINKS | 买家表单链接到本站本语言的隐私政策（PR #324 补登） | feature | P2 |  | C10 |  |  |  |
+| C3-PAGE-SAVED-VERSION-HISTORY | 页面保存历史与版本比较（PR #202 补登） | feature | P2 |  | C3 |  |  |  |
 | C3-PUCK-D | 编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置） | feature | P2 | C3-PUCK-C |  |  |  |  |
+| C5-HREFLANG-INDEXABLE-SIBLINGS | 搜索语言对应链接排除 noindex 目标（PR #212 补登） | feature | P2 |  | C5 |  |  |  |
+| C5-LOCALIZED-MISSING-PAGE | 买家站缺页优先使用当前语言的已发布 404（PR #299 补登） | feature | P2 |  | C5 |  |  |  |
+| C5-PAGE-LOCALE-COVERAGE | 页面三语覆盖只读查询（PR #196 补登） | feature | P2 |  | C5 |  |  |  |
+| C5-PUBLISHER-LOCALE-MIRROR | 发布时不再生成双重语言目录（PR #310 补登） | feature | P2 |  | C5 |  |  |  |
+| C5-RENDERER-TERMS-LINK-LOCALE | 静态买家站页脚条款入口使用当前语言（PR #292 补登） | feature | P2 |  | C5 |  |  |  |
+| C5-SOURCE-EDIT-STALE | 草稿保存源内容变更时，标记直接译文过期（PR #309 补登） | feature | P2 |  | C5 |  |  |  |
+| C6-QA-REPORT-READ | 读取发布版本的已存质检报告（PR #165 补登） | feature | P2 |  | C6 |  |  |  |
+| C9-BREADCRUMB-STRUCTURED-DATA | 为公开买家页的可见面包屑输出结构化数据（PR #319 补登） | feature | P2 |  | C9 |  |  |  |
+| C9-FAQ-PAGE-STRUCTURED-DATA | 公开买家 FAQ 页输出可见问答的结构化数据（PR #322 补登） | feature | P2 |  | C9 |  |  |  |
+| D1-INQUIRY-FORM-FIELD-INVENTORY | 询价表单可选字段盘点（PR #197 补登） | feature | P2 |  | D1 |  |  |  |
+| D1-INTENT-NONEMPTY-PRODUCTS | 询盘意向只计入保留的非空产品 ID（PR #295 补登） | feature | P2 |  | D1 |  |  |  |
+| D2-AUTO-ASSIGN-SQL | PostgreSQL 收件箱自动分配（PR #126 补登） | feature | P2 |  | D2 |  |  |  |
+| D2-FIRST-RESPONSE-PREVIEW | 只读预检询盘首次响应超时（PR #150 补登） | feature | P2 |  | D2 |  |  |  |
+| D2-PLATFORM-FIRST-REPLY | D2-05 正式平台回复交给发信方后记录询盘首响 | feature | P2 | FRZ-04、PKG-10、PKG-18 | D2 |  |  |  |
+| D2-RESTORE-CONTACT-COUNT | 捞回询盘时不重复增加联系人的询盘数（PR #304 补登） | feature | P2 |  | D2 |  |  |  |
+| D2-RETENTION-PREVIEW | 查看待清理询盘（只读）（PR #131 补登） | feature | P2 |  | D2 |  |  |  |
+| D2-SQL-MERCHANT-HIDE-PROBES | SQL 商户询盘列表隐藏每日自测（PR #257 补登） | feature | P2 |  | D2 |  |  |  |
+| D3-REPLY-TEMPLATE-INVENTORY-PG | 商户查看已存回复模板清单（PR #293 补登） | feature | P2 |  | D3 |  |  |  |
+| D4-BUYER-CONTACT-CSV-IMPORT-PG | D4-06 导入买家联系人 CSV 并记录来源 | feature | P2 | FRZ-04、PKG-10、PKG-18、PKG-32 | D4 |  |  |  |
+| D4-INQUIRY-CONTACT-LINK-PG | 新询盘入库时关联本租户买家联系人（PR #285 补登） | feature | P2 |  | D4 |  |  |  |
+| D4-OWN-DEAL-FOLLOWUP-RESCHEDULE-PG | 调整本人未关闭商机的下次跟进日期（PR #308 补登） | feature | P2 |  | D4 |  |  |  |
+| D4-OWN-DEAL-FORECAST-AMOUNT-PG | 更正本人未关闭商机的内部预计金额（PR #317 补登） | feature | P2 |  | D4 |  |  |  |
+| E2-SANDBOX-EVIDENCE | 收款连接沙箱成功记录只读预检（PR #191 补登） | feature | P2 |  | E2 |  |  |  |
+| E3-PAYMENT-STATUS-READ | 商户只读已存收款请求状态（PR #184 补登） | feature | P2 |  | E3 |  |  |  |
+| E4-DISPUTE-EVIDENCE-QUEUE | 已记录争议的待举证清单（PR #203 补登） | feature | P2 |  | E4 |  |  |  |
+| F2-SHOT-LIST | 商户拍摄清单读取与标记不拍（PR #188 补登） | feature | P2 |  | F2 |  |  |  |
+| FIX-A6-CHANNEL-FALLBACK | 渠道传输异常时继续通知降级（PR #123 补登） | fix | P2 |  | A6 |  |  |  |
+| FIX-A6-INBOX-DEDUPE | 修复站内通知落库与按收件人去重（PR #122 补登） | fix | P2 |  | A6 |  |  |  |
+| FIX-B3-05-PALETTE | 按品牌颜色样本频次提取主辅色（PR #128 补登） | fix | P2 |  | B3 |  |  |  |
+| FIX-B5-ASSET-ORIGIN-CONTRACT | 补齐素材仓储的图库来源类型（PR #129 补登） | fix | P2 |  | B5 |  |  |  |
+| FIX-B7-GLOSSARY-SCHEMA | 修复 PostgreSQL 迁移后的术语读取与保存（PR #119 补登） | fix | P2 |  | B7 |  |  |  |
+| FIX-G4-03-EVIDENCE | 周报数据不足时不编造建议（PR #127 补登） | fix | P2 |  | G4 |  |  |  |
+| FRZ09-UI-DESKTOP-TERMS | 买家站桌面条款入口及缺文案状态设计 | feature | P2 | FRZ-09 |  |  |  |  |
+| FRZ09-UI-MOBILE-REPORT | 买家站手机举报交互与模拟回执设计 | feature | P2 | FRZ-09 |  |  |  |  |
+| FRZ09-UI-OPS-QUEUE-RETRY | 运营队列读取失败及原筛选重试设计 | feature | P2 | FRZ-09 |  |  |  |  |
 | FU-C3-PUCK-B-LOCALE | 编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试） | fix | P2 | C3-PUCK-B |  |  |  |  |
+| FU-M-I6-PDF-BUDGET | PDF 扫描生成前预留共享预算（PR #116 补登） | feature | P2 |  | I6 |  |  |  |
+| G1-COUNTRY-CODE-SHAPE | 访问漏斗只按两位 ASCII 国家代码分桶（PR #291 补登） | feature | P2 |  | G1 |  |  |  |
+| G1-PAGEVIEW-UTC-ROLLUP | 汇总已存浏览事件到租户日表（PR #137 补登） | feature | P2 |  | G1 |  |  |  |
+| G1-STORED-PAGEVIEWS-HISTORY | 读取本租户最近 30 个完整 UTC 日的已存浏览量（PR #276 补登） | feature | P2 |  | G1 |  |  |  |
+| G1-STORED-TOP-PRODUCTS-READ | 读取本租户已存商品浏览排行（PR #294 补登） | feature | P2 |  | G1 |  |  |  |
+| G1-STORED-TRAFFIC-SOURCES-READ | 按已存浏览事件统计租户流量来源（PR #314 补登） | feature | P2 |  | G1 |  |  |  |
+| G3-POST-METRIC-HISTORY | 商户帖子指标日快照查询（PR #193 补登） | feature | P2 |  | G3 |  |  |  |
+| G3-POST-METRIC-SNAPSHOT-WRITE | 工作进程写入单条已取得的帖子指标日快照（#273） | feature | P2 | FRZ-04 | G3 |  |  |  |
+| G3-REPORT-MISSING-CLICKS | 对比报告区分平台缺失点击与真实零值（#305） | feature | P2 | FRZ-04 | G3 |  |  |  |
+| G4-DIGEST-SEVEN-DAY-WINDOW | 经营周报预览只统计最近七个 UTC 日期（PR #254 补登） | feature | P2 |  | G4 |  |  |  |
+| G4-LATEST-REPORT-READ | 读取最新已生成的租户周报（PR #136 补登） | feature | P2 |  | G4 |  |  |  |
+| G4-WEEKLY-RECIPIENT-ADD-PG | G4-04 周报额外收件人登记 | feature | P2 | FRZ-04、PKG-18 | G4 |  |  |  |
+| G4-WEEKLY-RECIPIENT-REMOVE-PG | 移除本租户显式登记的周报额外收件人（PR #307 补登） | feature | P2 |  | G4 |  |  |  |
+| I18N-ADMIN-LANGUAGE-ZERO-QUALITY | 后台忽略浏览器明确拒绝的语言偏好（PR #306 补登） | feature | P2 |  |  |  |  |  |
+| XR-C1-BLK2 | 独立复核买家站首批区块（PR #113 补登） | review | P2 |  | C1 |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 | XR-FU-M-J5-B-TAIL | 交叉评审：FU-M-J5-B-TAIL 租户导出 L1-L7 余项治理 | review | P2 |  |  |  |  |  |
+| XR-FU-M-J5-G-TAIL | 复核租户流程的重试归属与审计（PR #114 补登） | review | P2 |  |  |  |  |  |
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 | FU-M-J5-G-TAIL | FIX-M-J5-G 预审余低：写结果前判废时外部已停而映射 ACTIVE 需补恢复或留可重试步骤；步骤 started_at 仍为事务开始时间；重放删除首次复核抛错、复核成功后再现残留、本轮补删失败时补写 provision_run 与 last_error（先由非实现方补锁定测试） | fix | P3 | FIX-M-J5-G |  |  |  |  |
 
@@ -138,13 +280,14 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 14
+## 已通过（passed）· 15
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000219 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
+| ENG-21 | PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18） | infra | P1 |  |  |  | TR-000273 |  |
 | FIX-C3-PUCK | 修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  | TR-000261 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
 | FIX-ENG-16 | 修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作） | fix | P0 | XR-ENG-16 |  |  | TR-000253 |  |

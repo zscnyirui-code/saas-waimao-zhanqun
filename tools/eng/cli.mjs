@@ -695,6 +695,8 @@ async function main() {
       return 0
     }
     const ctx = makeCtx(opts)
+    // 领取相关的命令：远端已切到 Git 单任务领取就自动用它，身份自动生成（不必人工配环境变量）
+    if (['task', 'next', 'claims'].includes(pos[0])) gitClaims.autoConfigure(ctx.root)
     // 本会话的任务锁随任何命令自动续期（§5）；会话启动 Hook 要 1 秒内返回，只等很短的时间
     const hook = pos[0] === 'session' && pos[1] === 'start'
     const started = Date.now()

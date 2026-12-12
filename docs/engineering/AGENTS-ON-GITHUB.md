@@ -347,6 +347,33 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 - 合并：检查全绿后由开 PR 的会话自己合并，合并前再看一次有没有开着的 `agents:stop` Issue，并带上检查过的 head 提交（`sha`）。
   交叉评审不阻塞实现 PR 的合并：实现合并后登记 `XR-<任务>`，由别的会话领取评审；有高、中级发现就重开原任务。
 
+### 3.17 会话自己贴 `agents:manual`：`manualLabelers(roster)`、`lockedChangeProblems({ files, lockedPaths, lockManifests })`
+
+所有者 2026-12-12 指示：放宽规则，机器人自己贴标签、自动开 PR、自动合并，不再等所有者给没有任务编号的 PR（如 #264、#326、#327、#328）或改受保护路径的 PR 贴标签。门禁仍是 `agents-policy` 与 `agents-ci` 两个检查。
+
+- 谁贴的算数：`manualLabelers(roster)` → `workers.json` 的 `owners` 加 `labelers`，只收非空字符串、去重，owners 在前。
+  云端 Claude 会话用所有者的 GitHub 身份操作，贴的标签本来就记在所有者名下；统一机器人账号要自己贴，把它的登录名加进 `labelers`。
+- 什么时候贴：PR 标题没有 `.eng/state.json` 里未完成的任务编号，或改了受保护路径、包管理器配置时，开 PR 的会话在**推完最后一个提交之后**自己贴；之后再推提交就摘掉重贴（3.16 的“只认当前 head”不变）。
+  贴之前照常自查：本地跑过相关测试；改受保护路径的 PR 单独开、说明里写清原因。
+- 贴了也不放行的底线：`lockedChangeProblems` → 每个在 `lockedPaths` 里的路径（含改名前）一条、每个在 `lockManifests` 里的路径一条，去重，锁定测试在前。
+  策略检查在 `manualBy` 有效时追加这些问题，所以贴标签改不了锁定的测试和已有的锁定清单。3.13 的路径检查、`AGENTS_STOP=1` 急停、合并冲突检查照旧。
+- 合并：同 3.16，两项检查全绿、没有开着的 `agents:stop` Issue，带 head `sha` 合并。
+- 防不了什么（3.17）：标签不再是“所有者看过”的信号，受保护路径（规则、工具、部署）的改动只靠 CI 和事后评审兜底。要恢复人工把关，把 `labelers` 清空并把本节撤回，或在 GitHub 规则集里给 main 打开“Require review from Code Owners”。
+
+### 3.18 同一个 PR 里登记新任务：`effectiveStateTasks(baseTasks, mergedTasks)`
+
+所有者 2026-12-12 追问“登记任务呢？”：之前 M2(b) 只认 `main` 台账里已有的编号，新任务要先单独开一个登记 PR，而那个 PR 自己没有合法编号，只能等所有者贴标签。现在：
+
+- 会话 `task add` → `task claim`（推送到 `eng-claim-v2/<摘要>` 引用）→ 实现，全部在同一个分支，PR 标题写新编号，检查全绿后自己合并。
+- `effectiveStateTasks` → 基线台账加上 PR 合并树 `.eng/state.json` 里**基线没有**的任务（标 `addedInPr: true`）；基线已有的编号以基线为准，所以 PR 改不了已完成任务的状态。基线读不到返回 `null`（与原来一样不做这项检查）。
+- 领取仍是硬条件：新编号也要本分支在 Git 单任务领取里有有效租约，否则第 3.16 条照样不通过。
+- 领取命令自动配置（`claims-git-v2.mjs` 的 `autoConfigure`）：没设 `ENG_CLAIMS_MODE` 且没有 `ENG_CLAIMS=off` 时，远端有 `eng-claim-v2-active` 就切到 git-v2；没有 `ENG_CLAIMS_GIT_TOKEN` 就按分支生成随机身份存在 `.eng/runtime/claims-git-token-<分支摘要>`（0600，不入库）。容器回收后身份丢失，租约到期（6 小时）自然释放。
+- 打开的 PR 超过 100 个时，`gh api` 一页输出超过 1 MB，原来的 `spawnSync` 缓冲区溢出导致 `task claim` 报 `claims_unreachable`；缓冲区已调到 64 MB。
+
+### 3.19 有写权限的账号贴的 `agents:manual` 都算
+
+所有者 2026-12-12：其他成员的工位（如 `yaoyi73` 账号的会话）也要能自己贴标签。策略检查读贴标签账号的仓库权限（`GET /collaborators/{login}/permission`），`admin`、`maintain`、`write` 都算数，不必逐个写进 `labelers`；读不到按不算。锁定测试与锁定清单的底线（3.17）不变。
+
 ## 4. 安全要点
 
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
@@ -358,7 +385,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
    提交与事件对不上就不通过、等下一次。把 PR 的提交 `git fetch` 进来只当数据读（`git diff --raw -z`、`git diff --no-ext-diff --no-textconv`、`git ls-tree`），
    绝不检出、执行 PR 代码，不把 PR 文本拼进 shell。所有 PR 都过 3.13；没有标记的再过 3.16；带标记的过 3.5、3.11、3.10。
    - 仓库变量 `AGENTS_STOP=1` 时，带标记或流水线分支的 PR 一律不通过。
-   - `agents:manual` 只在贴它的人是名单 `owners` 里的人时算数；没标记的 PR 改代理配置或 git 属性文件（按小写比较）也要所有者认领。
+   - `agents:manual` 只在贴它的人是名单 `owners`、`labelers` 里的人或对仓库有写权限时算数（3.19）（3.17：会话可以自己贴，锁定测试与锁定清单贴了也不放行）；没标记的 PR 改代理配置或 git 属性文件（按小写比较）也要所有者认领。
    - 要靠“最后一次贴标签的人”下结论时（3.11、3.14），事件记录读不完（超过 3000 条）就按不通过处理。
    - 输出里的路径与模型文字先去掉控制字符；`::error::` 按 GitHub 的规则转义；写进评论的放在代码块里。
 3. **CI**（`agents-ci`，`pull_request`）：跑 PR 代码，`contents: read`，不引用任何密钥。
