@@ -291,15 +291,8 @@ export function createBrandProfileHandlers(
         evidence: profileEvidence,
       })
 
+      // A saved candidate does not supersede the page's current fact. The ledger reports affected pages on confirmation.
       if (shouldAutoConfirm) await confirmProfileFact(candidate.id, profileEvidence)
-
-      if (oldFactId) {
-        for (const usage of coreBucket.usagesByConsumer.values()) {
-          if (usage.type === 'PAGE_VERSION' && usage.refs.some((ref) => ref.factId === oldFactId)) {
-            pendingPageSet.add(usage.id)
-          }
-        }
-      }
 
       nextFactIds[spec.key] = candidate.id
     }

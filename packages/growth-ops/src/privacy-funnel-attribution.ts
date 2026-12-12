@@ -204,8 +204,10 @@ export function createPrivacyFunnelAndEconomicsState(): PrivacyFunnelAndEconomic
       }
 
       state.countsByStep.SITE_VISIT += 1
-      const country = input.countryCode.trim().toUpperCase()
-      if (country.length > 0) {
+      const countryCode = input.countryCode.trim()
+      // Validate before case folding so non-ASCII text cannot become a country key.
+      if (/^[A-Za-z]{2}$/.test(countryCode)) {
+        const country = countryCode.toUpperCase()
         state.countryVisits.set(country, (state.countryVisits.get(country) ?? 0) + 1)
       }
 

@@ -4,7 +4,10 @@ import { AppError } from '@platform/core'
 import { type CatalogFactsStore, cloneGlossaryEntry, getOrCreateTenantBucket, requireNonEmptyString } from './store.ts'
 import type { CatalogFactsService, GlossaryCheckResult, GlossaryEntry } from './types.ts'
 
-const ASCII_WORD_CHAR_RE = /[A-Za-z0-9_]/
+// 拉丁字母、组合音标、数字和下划线在词内相连；汉字之间无需空格。
+const LATIN_WORD_CHAR = /[\p{Script=Latin}\p{M}0-9_]/u.source
+const STARTS_WITH_LATIN_WORD_CHAR = new RegExp(`^${LATIN_WORD_CHAR}`, 'u')
+const ENDS_WITH_LATIN_WORD_CHAR = new RegExp(`${LATIN_WORD_CHAR}$`, 'u')
 
 function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -12,11 +15,9 @@ function escapeRegExp(literal: string): string {
 
 function buildTermRegExp(termKey: string, caseInsensitive: boolean): RegExp {
   const escaped = escapeRegExp(termKey)
-  const firstChar = termKey[0] ?? ''
-  const lastChar = termKey[termKey.length - 1] ?? ''
-  const prefix = ASCII_WORD_CHAR_RE.test(firstChar) ? '(?<![A-Za-z0-9_])' : ''
-  const suffix = ASCII_WORD_CHAR_RE.test(lastChar) ? '(?![A-Za-z0-9_])' : ''
-  return new RegExp(`${prefix}${escaped}${suffix}`, caseInsensitive ? 'gi' : 'g')
+  const prefix = STARTS_WITH_LATIN_WORD_CHAR.test(termKey) ? `(?<!${LATIN_WORD_CHAR})` : ''
+  const suffix = ENDS_WITH_LATIN_WORD_CHAR.test(termKey) ? `(?!${LATIN_WORD_CHAR})` : ''
+  return new RegExp(`${prefix}${escaped}${suffix}`, caseInsensitive ? 'giu' : 'gu')
 }
 
 function translationForTag(translations: GlossaryEntry['translations'], tag: string): string | null {

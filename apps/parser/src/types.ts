@@ -114,26 +114,27 @@ export interface ProductSheetImportResult {
   readonly discardedWithoutProvenance: number
 }
 
+interface ProductCategory {
+  registry: IndustryPackRegistry
+  packCode: string
+  subcategoryCode: string
+}
+
+export type ProductColumnMappingInput = ProductCategory & ({ headers: readonly string[]; csvText?: never } | { csvText: string; headers?: never })
+
+export type ProductTableImportInput = ProductCategory & {
+  tenantId: string
+  fileId: string
+  confirmedMapping: Readonly<Record<string, string>>
+  modelColumn: string
+} & ({ rows: readonly Record<string, string>[]; csvText?: never } | { csvText: string; rows?: never })
+
 export interface IntakeParserEngine {
   inspectAndRegisterUpload(input: UploadInspectionInput): SourceFileRecord
   reclassifyToPublic(input: { tenantId: string; fileId: string; merchantDoubleConfirmed: boolean }): SourceFileRecord
   parseInProcessDocument(input: { tenantId: string; fileId: string; rawContent: string }): readonly ParsedBlock[]
-  suggestTableColumnMappings(input: {
-    headers: readonly string[]
-    registry: IndustryPackRegistry
-    packCode: string
-    subcategoryCode: string
-  }): readonly ColumnMappingSuggestion[]
-  importProductTable(input: {
-    tenantId: string
-    fileId: string
-    rows: readonly Record<string, string>[]
-    confirmedMapping: Readonly<Record<string, string>>
-    modelColumn: string
-    registry: IndustryPackRegistry
-    packCode: string
-    subcategoryCode: string
-  }): ProductSheetImportResult
+  suggestTableColumnMappings(input: ProductColumnMappingInput): readonly ColumnMappingSuggestion[]
+  importProductTable(input: ProductTableImportInput): ProductSheetImportResult
   filterValidCandidateFacts(candidates: readonly Partial<ExtractedCandidateFact>[]): {
     readonly accepted: readonly ExtractedCandidateFact[]
     readonly discardedCount: number
