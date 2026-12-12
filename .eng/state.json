@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 278
+    "TR": 282
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "9682f095213254d185c99350ad56614f9acd103b2c1ded2bdc458357437b2d9e",
+  "head": "fe7e73572bfe0420ed15b4caa4e059e686dc49c6efb5034cb501e0337045e861",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4356,
+  "seq": 4361,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23294,20 +23294,27 @@
       "updated_at": "2026-12-12T14:51:31.230Z"
     },
     "B3-COMPANY-WARRANTY-AFTER-SALES-PG": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "dot-native-b3-warranty-after-sales",
       "created_at": "2026-12-12T14:51:20.846Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000279",
+        "TR-000280",
+        "TR-000281",
+        "TR-000282"
+      ],
       "fps": [],
       "id": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "in_progress_since": "2026-12-10T15:02:38.073Z",
       "kind": "feature",
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "原子保存质保与售后条款（PR #242 补登）",
-      "updated_at": "2026-12-12T14:51:20.846Z"
+      "updated_at": "2026-12-10T15:02:38.073Z"
     },
     "B3-CONTACTS-PG": {
       "attempts": 0,
@@ -37345,6 +37352,74 @@
       "suite": "db-repositories-pglite",
       "summary": "独立故事验收 8 项使用全迁移 PGlite；325abd4 基线缺公开入口导致套件红灯，未执行断言；修订仅纠正刚新增测试中的事务泛型，未改断言。包括仓储整包测试和 TypeScript。",
       "task": "B3-COMPANY-STORY-REVIEW-READ",
+      "worktree": "."
+    },
+    "TR-000279": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 864,
+      "exit_code": 1,
+      "git_head": "7cff114edb021343eaaa6fb9d78469a999a7989f",
+      "id": "TR-000279",
+      "log": "evidence/TR-000279.log",
+      "recorded_at": "2026-12-10T15:03:39.473Z",
+      "result": "fail",
+      "started_at": "2026-12-10T15:03:38.539Z",
+      "suite": "warranty-after-sales-baseline",
+      "summary": "基线无公开仓储模块，套件红灯，未执行断言。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000280": {
+      "cmd": "./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 9110,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000280",
+      "log": "evidence/TR-000280.log",
+      "recorded_at": "2026-12-10T15:04:24.595Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:15.427Z",
+      "suite": "warranty-after-sales-pglite",
+      "summary": "全迁移 PGlite；独立原子并发验收、仓储全包和类型检查。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000281": {
+      "cmd": "TEST_DB=bridge ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts",
+      "cwd": "packages/db-repositories",
+      "dirty": true,
+      "duration_ms": 5585,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000281",
+      "log": "evidence/TR-000281.log",
+      "recorded_at": "2026-12-10T15:04:30.430Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:24.793Z",
+      "suite": "warranty-after-sales-pg-bridge",
+      "summary": "真实 PostgreSQL 驱动通过进程内协议桥运行全迁移专项。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000282": {
+      "cmd": "./node_modules/.bin/vitest run tests/b3-company-trade-terms-read.test.ts",
+      "cwd": "apps/admin",
+      "dirty": true,
+      "duration_ms": 1864,
+      "exit_code": 0,
+      "git_head": "f3da251440703d1a34d18f98908758b772c26dc6",
+      "id": "TR-000282",
+      "log": "evidence/TR-000282.log",
+      "recorded_at": "2026-12-10T15:04:32.581Z",
+      "result": "pass",
+      "started_at": "2026-12-10T15:04:30.661Z",
+      "suite": "existing-merchant-get",
+      "summary": "未修改的真实商户 API GET 入口测试，含质保与售后两项读权限和投影。",
+      "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
       "worktree": "."
     }
   }
