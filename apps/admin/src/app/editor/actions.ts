@@ -12,6 +12,7 @@ import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides,
 import { getDb } from '@/server/db'
 import { createHomeDraft, loadHomeDraft, missingFactIssues, saveDraft, type SaveDraftResult } from '@/server/pages'
 import { requireSession } from '@/server/session'
+import { loadSiteTheme, saveThemeOverrides, type ThemeLoadResult, type SaveThemeResult } from '@/server/site-theme'
 import { createSandboxProposer, reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
@@ -37,9 +38,29 @@ async function uiLocaleOf(): Promise<'zh-CN' | 'en'> {
 
 const asLocale = (v: unknown): EditorLocale => (v === 'en' ? 'en' : 'zh-CN')
 
-/** 预览：overrides 是当前会话里的整站样式覆盖项（不入库），服务端重新校验后才套到主题上 */
-export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
-  await requireSession()
+/** Read and write the selected site's draft settings, never the published release. */
+export async function loadThemeAction(siteId: unknown): Promise<ThemeLoadResult> {
+  const session = await requireSession()
+  const ui = await uiLocaleOf()
+  try {
+    return await loadSiteTheme(await getDb(), session, siteId, ui)
+  } catch {
+    return { ok: false, issues: [MESSAGES[ui].editor.themeUnavailable] }
+  }
+}
+export async function saveThemeAction(siteId: unknown, overrides: unknown, baseUpdatedAt: unknown): Promise<SaveThemeResult> {
+  const session = await requireSession()
+  const ui = await uiLocaleOf()
+  try {
+    return await saveThemeOverrides(await getDb(), session, { siteId, overrides, baseUpdatedAt, uiLocale: ui })
+  } catch {
+    return { ok: false, issues: [MESSAGES[ui].editor.themeSaveFailed] }
+  }
+}
+
+/** 预览：overrides 是未保存的整站样式草稿（显式空对象表示预览主题默认值），服务端重新校验后才套到主题上 */
+export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown, siteId?: string): Promise<PreviewResult> {
+  const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, coreRegistry)
@@ -56,9 +77,19 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
       return { ...p, document: { ...doc, locales: { ...doc.locales, [locale]: parsed.page } } }
     })
-    const settings = overrides ? { ...input.site.settings, theme: { ...input.site.settings.theme, overrides } } : input.site.settings
+    let theme = input.theme
+    if (siteId !== undefined) {
+      const ui = await uiLocaleOf()
+      const stored = await getDb().then(db => loadSiteTheme(db, session, siteId, ui)).catch(() => ({ ok: false as const, issues: [MESSAGES[ui].editor.themeUnavailable] }))
+      if (!stored.ok) return { ok: false, message: stored.issues.join('; ') }
+      const catalogTheme = BUILTIN_THEMES.find(t => t.id === stored.themeId)
+      if (!catalogTheme) return { ok: false, message: MESSAGES[await uiLocaleOf()].editor.themeUnavailable }
+      theme = catalogTheme
+      overrides ??= stored.overrides
+    }
+    const settings = { ...input.site.settings, theme: { id: theme.id, overrides: overrides ?? input.site.settings.theme.overrides } }
     const site = { settings, pages }
-    const next = { ...input, site }
+    const next = { ...input, theme, site }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
     const page = pages.find((p) => p.id === DEMO_HOME_ID)
     if (!page) return { ok: false, message: 'demo home page missing' }
@@ -155,14 +186,24 @@ export async function createHomeAction(siteId: unknown, localeInput: unknown): P
 }
 
 /** 整站样式：合并一次编辑（edit 里某项传 null 表示恢复默认），回传合并后的覆盖项、生效的颜色与字体和对比度问题；覆盖项不入库 */
-export async function themeEditAction(current: unknown, edit: unknown): Promise<ThemeEditActionResult> {
-  await requireSession()
+export async function themeEditAction(current: unknown, edit: unknown, siteId?: string): Promise<ThemeEditActionResult> {
+  const session = await requireSession()
   const cur = themeOverridesSchema.safeParse(current ?? {})
   if (!cur.success) return { ok: false, issues: cur.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) }
   const merged = applyThemeEdit(cur.data, edit ?? {})
   if (!merged.ok) return merged
-  const themeId = buildDemoCompileInput().site.settings.theme.id
-  const base = BUILTIN_THEMES.find((t) => t.id === themeId) ?? BUILTIN_THEMES[0]
+  let themeId = buildDemoCompileInput().site.settings.theme.id
+  if (siteId !== undefined) {
+    const ui = await uiLocaleOf()
+    try {
+      const stored = await loadSiteTheme(await getDb(), session, siteId, ui)
+      if (!stored.ok) return stored
+      themeId = stored.themeId
+    } catch {
+      return { ok: false, issues: [MESSAGES[ui].editor.themeUnavailable] }
+    }
+  }
+  const base = BUILTIN_THEMES.find((t) => t.id === themeId)
   if (!base) return { ok: false, issues: ['theme not found'] }
   const { tokens, contrast } = themePreview(base.tokens, merged.overrides)
   const c = tokens.color

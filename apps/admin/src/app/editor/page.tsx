@@ -3,6 +3,7 @@ import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
+import { loadSiteTheme } from '@/server/site-theme'
 import { CreateHome } from './create-home'
 import { EditorClient } from './editor-client'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -25,12 +26,15 @@ export default async function EditorPage() {
   let note: string
   if (loaded?.status === 'ok' && loaded.page) {
     note = t('dbMode')
+    const initialTheme = await loadSiteTheme(await getDb(), session, loaded.siteId, locale).catch(() => null)
     body = (
       <EditorClient
+        key={loaded.siteId}
         initialPage={loaded.page}
         locale={locale}
         requiredBlockIds={requiredBlockIdsOf(loaded.page)}
-        persisted={{ pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
+        persisted={{ pageId: loaded.pageId, siteId: loaded.siteId, draftVersion: loaded.draftVersion }}
+        initialTheme={initialTheme?.ok ? initialTheme : undefined}
         factValues={loaded.factValues}
       />
     )

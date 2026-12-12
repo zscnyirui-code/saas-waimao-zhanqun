@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T10:39:00.894Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-puck-d-theme-persistence.test.ts",
+      "sha256": "a6d1fec60d00345fdf30dbcbc507d0d3965e67bc1ef3afd8493bc19414f82ae5"
+    }
+  ]
+}
