@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "678df2f8fe21a9c3a9bae33f494b76e37e5a65b1487fae4da55b701d75e3a366",
+  "head": "4e33aa83c9644fec58037fcf89aa4e06984cb8921d687b86af69632c7756cc10",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4345,
+  "seq": 4346,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25705,6 +25705,22 @@
       "status": "passed",
       "title": "修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
       "updated_at": "2026-12-09T18:24:54.034Z"
+    },
+    "FIX-DB-ENTRY": {
+      "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
+      "attempts": 0,
+      "created_at": "2026-12-12T15:41:20.658Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-DB-ENTRY",
+      "kind": "fix",
+      "module": "A1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem",
+      "updated_at": "2026-12-12T15:41:20.658Z"
     },
     "FIX-ENG-10": {
       "accept": "按 docs/engineering/reviews/ENG-10-cross-review.md 修复；独立测试锁定；登记新的 XR",
