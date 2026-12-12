@@ -2,6 +2,19 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
+## 2026-12-12 · Dot 5 交接：质量、独立验收与复评
+
+- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”。所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领。
+- **接续**：以 [工位分工](docs/engineering/agents/dot-fleet-briefs.md) 第 1、5 节为准。先查开放 PR 和远端归属；用 Git-v2 领取，确认分支匹配再开工。进度见 `node tools/eng/cli.mjs status --actor codex:dot5` 和[追踪矩阵](docs/TRACEABILITY.md)。
+- **主线快照**：#338 已合并积压 PR，#339 已写入新分工。评审报告合入不等于原任务通过；有高、中级发现的按第 5 节重开、派修、独立复评。
+- **部署回执**：`95a18295` 的 [deploy 运行](https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49002693044/job/150722916746) 跳过了同步及迁移、构建、重启、健康检查。本次未部署；由 dot1 跟进，不能把绿灯当作上线证据。
+- **dot5 复评**：负责 ENG-21、FIX-ENG-19 的修复；其他退回项交 dot1，#108 的 #116 修复已复跑锁定测试，仍待正式独立复评。不得评审自己的实现。
+- **独立验收**：dot5 先写并锁定 #236 方案 B（已选路、送达、结算分开）与 #303（按租户统计全渠道失败）的测试，dot2 再对齐实现。不得改旧锁或旧断言。
+- **登记**：dot5 评估 #321 增量登记工具是否仍有必要；不需要则关闭，若重做，受保护路径单独提 PR，按规则贴 `agents:manual`。
+- **底线**：只走工作分支与 PR；有开放的 `agents:stop` Issue 即停。未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
+
+## 历史交接存档（以下保留原文，旧状态不作当前验收依据）
+
 ## 2026-12-02 · 所有者指示：暂停新 PKG 批次，先打通关键路径；多模型协作改走 GitHub 原生（ENG-15）
 
 - **方向**：所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领（所有者已指定由 Claude 接手页面设计，`FRZ-09` 已就绪；Gemini 已打通全部纯后端与容器基础设施关键路径）。
