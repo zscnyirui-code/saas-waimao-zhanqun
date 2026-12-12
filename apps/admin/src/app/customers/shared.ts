@@ -25,10 +25,12 @@ export function hrefWith(base: CompanyFilter, patch: Record<string, string | num
 export function formatMoney(m: Money, locale: string): string {
   const fmt = new Intl.NumberFormat(locale, { style: 'currency', currency: m.currency })
   const digits = fmt.resolvedOptions().maximumFractionDigits ?? 2
-  const value = m.amountMinor / 10 ** digits
+  const minor = BigInt(m.amountMinor)
+  const scale = 10n ** BigInt(digits)
   // 整数金额不显示 .00（Figma D03/D25 的写法）
-  if (Number.isInteger(value)) return new Intl.NumberFormat(locale, { style: 'currency', currency: m.currency, maximumFractionDigits: 0 }).format(value)
-  return fmt.format(value)
+  if (minor % scale === 0n) return new Intl.NumberFormat(locale, { style: 'currency', currency: m.currency, maximumFractionDigits: 0 }).format(minor / scale)
+  // 即便最小单位是安全整数，浮点除法也可能丢掉末位。用十进制指数让 Intl 精确换算。
+  return fmt.format(`${minor}e-${digits}` as Intl.StringNumericLiteral)
 }
 
 /** 金额文字 → 最小货币单位（表单输入用）；不合法返回 null */

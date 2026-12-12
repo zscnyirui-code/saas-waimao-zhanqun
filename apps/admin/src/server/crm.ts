@@ -194,9 +194,17 @@ export interface CompanyFilter {
   pageSize?: number
 }
 
+/** 沿用安全整数的 number 接口；超出范围的历史金额和累计金额用十进制整数字符串，便于无损序列化。 */
+type MinorAmount = number | string
+
+function readMinor(text: string): MinorAmount {
+  const value = BigInt(text)
+  return value >= Number.MIN_SAFE_INTEGER && value <= Number.MAX_SAFE_INTEGER ? Number(value) : text
+}
+
 export interface Money {
   currency: string
-  amountMinor: number
+  amountMinor: MinorAmount
 }
 
 export interface CompanyListItem {
@@ -251,15 +259,15 @@ function segmentSql(seg: Segment, p: P): string {
 async function wonAmountsFor(tx: Tx, tenantId: string, companyIds: string[]): Promise<Map<string, Money[]>> {
   const out = new Map<string, Money[]>()
   if (companyIds.length === 0) return out
-  const r = await tx.query<{ company_id: string; currency: string; total: string | number }>(
-    `SELECT company_id, currency, sum(amount_minor) AS total FROM deal
+  const r = await tx.query<{ company_id: string; currency: string; total: string }>(
+    `SELECT company_id, currency, sum(amount_minor)::text AS total FROM deal
       WHERE tenant_id = $1 AND company_id = ANY($2::uuid[]) AND stage = 'WON' AND amount_minor IS NOT NULL
       GROUP BY company_id, currency ORDER BY currency`,
     [tenantId, companyIds],
   )
   for (const row of r.rows) {
     const list = out.get(row.company_id) ?? []
-    list.push({ currency: row.currency, amountMinor: Number(row.total) })
+    list.push({ currency: row.currency, amountMinor: readMinor(row.total) })
     out.set(row.company_id, list)
   }
   return out
@@ -358,7 +366,7 @@ export interface DealView {
   id: string
   title: string
   stage: DealStage
-  amountMinor: number | null
+  amountMinor: MinorAmount | null
   currency: string | null
   nextFollowUpOn: string | null
   closeReason: string | null
@@ -452,13 +460,13 @@ export async function getCompany(db: Db, session: AdminSessionLike, id: string):
       id: string
       title: string
       stage: DealStage
-      amount_minor: string | number | null
+      amount_minor: string | null
       currency: string | null
       next_follow_up_on: Date | string | null
       close_reason: string | null
       owner_user_id: string | null
     }>(
-      `SELECT d.id, d.title, d.stage, d.amount_minor, d.currency, d.next_follow_up_on, d.close_reason, m.user_id AS owner_user_id
+      `SELECT d.id, d.title, d.stage, d.amount_minor::text AS amount_minor, d.currency, d.next_follow_up_on, d.close_reason, m.user_id AS owner_user_id
          FROM deal d LEFT JOIN membership m ON m.tenant_id = d.tenant_id AND m.id = d.owner_membership_id
         WHERE d.tenant_id = $1 AND d.company_id = $2 ORDER BY d.updated_at DESC, d.id`,
       [tid, companyId],
@@ -508,7 +516,7 @@ export async function getCompany(db: Db, session: AdminSessionLike, id: string):
       id: d.id,
       title: d.title,
       stage: d.stage,
-      amountMinor: d.amount_minor === null ? null : Number(d.amount_minor),
+      amountMinor: d.amount_minor === null ? null : readMinor(d.amount_minor),
       currency: d.currency,
       nextFollowUpOn: dateOnly(d.next_follow_up_on),
       closeReason: d.close_reason,
