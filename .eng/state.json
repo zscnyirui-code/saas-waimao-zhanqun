@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "903b84ae60cf8c1668ee78957097eac75dff28e341e2265a5ee3482c7f8f6bb8",
+  "head": "0056e0fceec09ddf80c20de719c1df43a14f075b8b75da6ad49d3a7f66b637a2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4352,
+  "seq": 4353,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -26028,20 +26028,22 @@
       "updated_at": "2026-12-03T10:52:05.913Z"
     },
     "FIX-G4-03-EVIDENCE": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-g4",
       "created_at": "2026-12-12T14:50:58.711Z",
       "deps": [],
       "evidence": [],
       "fps": [],
       "id": "FIX-G4-03-EVIDENCE",
+      "in_progress_since": "2026-12-10T11:30:29.249Z",
       "kind": "fix",
       "module": "G4",
       "notes": [],
       "parent": "M-G4",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "周报数据不足时不编造建议（PR #127 补登）",
-      "updated_at": "2026-12-12T14:50:58.711Z"
+      "updated_at": "2026-12-10T11:30:29.249Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 1,
