@@ -171,12 +171,20 @@ const STORY_FACT_LABELS_EN: Readonly<Record<string, string>> = {
   annual_capacity: 'Annual capacity:',
 }
 
-const STORY_FACT_LABELS_ZH: Readonly<Record<string, string>> = {
+const STORY_FACT_LABELS_ZH_CN: Readonly<Record<string, string>> = {
   founded_year: '创立年份：',
   factory_area_sqm: '厂房面积：',
   employee_count: '员工规模：',
   production_lines: '产线数量：',
   annual_capacity: '年产能：',
+}
+
+const STORY_FACT_LABELS_ZH_TW: Readonly<Record<string, string>> = {
+  founded_year: '創立年份：',
+  factory_area_sqm: '廠房面積：',
+  employee_count: '員工規模：',
+  production_lines: '產線數量：',
+  annual_capacity: '年產能：',
 }
 
 export function createBrandProfileHandlers(
@@ -609,11 +617,12 @@ export function createBrandProfileHandlers(
     }
 
     const isZh = input.locale.startsWith('zh')
+    const zhLabels = input.locale === 'zh-TW' ? STORY_FACT_LABELS_ZH_TW : STORY_FACT_LABELS_ZH_CN
 
     const formattedSnippets = usableFacts.map((fact) => {
       const valStr = formatFactValue(fact.value, input.locale)
       if (isZh) {
-        const label = STORY_FACT_LABELS_ZH[fact.attributeKey] ?? `${fact.attributeKey}：`
+        const label = zhLabels[fact.attributeKey] ?? `${fact.attributeKey}：`
         return `${label}${valStr}`
       }
       const label = STORY_FACT_LABELS_EN[fact.attributeKey] ?? `${fact.attributeKey.replace(/_/g, ' ')}:`
