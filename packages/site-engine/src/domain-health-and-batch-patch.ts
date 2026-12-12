@@ -267,14 +267,24 @@ function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-function countCaseInsensitiveOccurrences(haystack: string, needle: string): number {
-  if (needle.length === 0 || haystack.length === 0) return 0
-  const matcher = new RegExp(escapeRegExp(needle), 'gi')
-  let count = 0
-  while (matcher.exec(haystack) !== null) {
-    count += 1
+/** 只数确实还需要更新的旧译文。已改好的长译名可含旧译名，短译名却不能遮掉外面的旧译名。 */
+function staleTranslationCounter(previous: string, updated: string): (text: string) => number {
+  const oldPattern = new RegExp(escapeRegExp(previous), 'gi')
+  // 若只是大小写修订，只有新写法的精确大小写才不再过时。
+  const caseOnlyChange = previous.length === updated.length && new RegExp(escapeRegExp(previous), 'i').test(updated)
+  const updatedPattern = updated.length >= previous.length ? new RegExp(escapeRegExp(updated), caseOnlyChange ? 'g' : 'gi') : null
+
+  return (text) => {
+    const replacements = updatedPattern ? text.matchAll(updatedPattern) : null
+    let replacement = replacements?.next().value
+    let count = 0
+    for (const hit of text.matchAll(oldPattern)) {
+      const end = hit.index + hit[0].length
+      while (replacement && replacement.index + replacement[0].length < end) replacement = replacements?.next().value
+      if (!replacement || replacement.index > hit.index) count++
+    }
+    return count
   }
-  return count
 }
 
 export function createDomainHealthAndBatchPatchSuite(deps: { readonly blockRegistry: BlockRegistry }): DomainHealthAndBatchPatchSuite {
@@ -485,19 +495,21 @@ export function createDomainHealthAndBatchPatchSuite(deps: { readonly blockRegis
 
     scanStaleGlossaryUsagesAcrossContent(input) {
       const needle = input.previousTranslation.trim()
+      const updated = input.updatedTranslation.trim()
       const targetLocale = input.locale.trim()
-      if (needle.length === 0 || targetLocale.length === 0) {
+      if (needle.length === 0 || targetLocale.length === 0 || needle === updated) {
         return {
           affectedPages: [],
           affectedSocialPostIds: [],
         }
       }
 
+      const countStale = staleTranslationCounter(needle, updated)
       const affectedPages: Array<{ readonly pageId: string; readonly route: string; readonly occurrences: number }> = []
       for (const page of input.publishedPages) {
         const localizedText = page.renderedTextByLocale[targetLocale]
         if (typeof localizedText !== 'string' || localizedText.length === 0) continue
-        const occurrences = countCaseInsensitiveOccurrences(localizedText, needle)
+        const occurrences = countStale(localizedText)
         if (occurrences > 0) {
           affectedPages.push({
             pageId: page.pageId,
@@ -510,7 +522,7 @@ export function createDomainHealthAndBatchPatchSuite(deps: { readonly blockRegis
       const affectedSocialPostIds: string[] = []
       for (const post of input.socialPosts) {
         if (post.locale !== targetLocale) continue
-        if (countCaseInsensitiveOccurrences(post.captionText, needle) > 0) {
+        if (countStale(post.captionText) > 0) {
           affectedSocialPostIds.push(post.postId)
         }
       }
