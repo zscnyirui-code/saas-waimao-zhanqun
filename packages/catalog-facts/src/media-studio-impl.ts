@@ -116,12 +116,18 @@ export function createMediaStudioHandlers(
       if (!isSiteLocale(locale)) {
         throw new AppError('invalid_input', `Unsupported locale for alt draft: ${String(locale)}`)
       }
+      // Regeneration refreshes drafts only. The merchant owns a confirmed locale's wording.
+      const existing = assetExtra.altTexts[locale]
+      if (existing?.confirmed) {
+        result[locale] = { ...existing }
+        continue
+      }
       const parts = usableFacts.map((f) => formatFactValue(f.value, locale))
       const fallback = locale.startsWith('zh') ? '工业产品实拍图' : locale === 'de' ? 'Industrielle Produktansicht' : 'Industrial product image'
       const altText = parts.length > 0 ? parts.join(' — ') : fallback
       const draft = { altText, confirmed: false }
       assetExtra.altTexts[locale] = draft
-      result[locale] = draft
+      result[locale] = { ...draft }
     }
 
     return result
@@ -168,8 +174,8 @@ export function createMediaStudioHandlers(
 
   const composeAiProductScene: BrandAndCatalogStudio['composeAiProductScene'] = (input) => {
     const cutoutAsset = requireTenantAsset(ctx, input.tenantId, input.sourceCutoutAssetId)
-    if (cutoutAsset.origin === 'AI') {
-      throw new AppError('gate_blocked', 'Source cutout for AI scene composition must originate from a non-AI product asset')
+    if (cutoutAsset.origin !== 'MERCHANT') {
+      throw new AppError('gate_blocked', 'Scene composition requires a merchant-uploaded product photo')
     }
     const fgMask = requireNonEmptyString(input.foregroundCutoutMaskSha256, 'foregroundCutoutMaskSha256')
     const compMask = requireNonEmptyString(input.compositedForegroundMaskSha256, 'compositedForegroundMaskSha256')
@@ -215,11 +221,13 @@ export function createMediaStudioHandlers(
       }
     }
 
+    // WebVTT 要求字幕按开始时间排列；稳定排序保留同时开始的字幕顺序，不改动原始转录。
+    const orderedSegments = input.transcriptSegments.toSorted((a, b) => a.startSec - b.startSec)
     const subtitleTracksVtt: Record<string, string> = {}
     for (const locale of localeSet) {
       const cues: string[] = ['WEBVTT', '']
       let cueIndex = 1
-      for (const seg of input.transcriptSegments) {
+      for (const seg of orderedSegments) {
         const text = seg.texts[locale]
         if (text === undefined || text.trim().length === 0) continue
         cues.push(String(cueIndex))

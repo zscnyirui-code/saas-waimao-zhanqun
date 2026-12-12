@@ -91,7 +91,10 @@ export function createInboxAndReplyHandlers(store: CrmInquiriesStore) {
       inq.quarantinedAsSpam = true
     } else if (prevStatus === 'SPAM' && nextStatus === 'NEW') {
       inq.quarantinedAsSpam = false
-      const contact = upsertContact(store, inq.tenantId, inq.buyerEmail, inq.buyerName, inq.inferredCompanyDomain, true)
+      // 人工标为垃圾不会解除已建立的联系人关联；只有首次关联才增加询盘数。
+      const existingContact = store.contactsByKey.get(`${inq.tenantId}\0${inq.buyerEmail}`)
+      const countNewLink = existingContact?.id !== inq.contactId
+      const contact = upsertContact(store, inq.tenantId, inq.buyerEmail, inq.buyerName, inq.inferredCompanyDomain, countNewLink)
       inq.contactId = contact.id
     }
 

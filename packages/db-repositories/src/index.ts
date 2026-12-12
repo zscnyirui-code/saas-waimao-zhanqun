@@ -6,8 +6,10 @@ import { createSiteAndInquiryRepositories } from './site-and-inquiry-repo.ts'
 import { createTenantAndAuditRepositories } from './tenant-and-audit-repo.ts'
 import type { PgDatabaseRepositories } from './types.ts'
 
+export { createPgBrandVoiceRepository, type PgBrandVoice, type PgBrandVoicePreset } from './brand-voice-repo.ts'
 export * from './extended-sql-repos.ts'
 export * from './notification-preference.ts'
+export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
 export * from './types.ts'
 
 export function createPgDatabaseRepositories(db: Db): PgDatabaseRepositories {
