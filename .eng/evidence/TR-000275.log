@@ -1,5 +1,0 @@
- RUN  v5.1.0 packages/db-repositories
- Test Files  1 passed (1)
-      Tests  10 passed (10)
-   Start at  09:58:54
-   Duration  4.98s (tests 94%, import 4%, transform 2%)

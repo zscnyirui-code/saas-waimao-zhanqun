@@ -1,5 +1,0 @@
- RUN  v5.1.0 apps/admin
- Test Files  1 passed (1)
-      Tests  7 passed (7)
-   Start at  09:59:00
-   Duration  1.54s (tests 86%, import 11%, transform 3%)
