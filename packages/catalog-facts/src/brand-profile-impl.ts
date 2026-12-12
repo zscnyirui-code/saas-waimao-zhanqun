@@ -618,6 +618,13 @@ export function createBrandProfileHandlers(
     }
 
     const studioBucket = getOrCreateStudioTenant(ctx, tenantId)
+    // An asset has one gallery group; moving it must not leave a copy in the old album.
+    for (const group of FACTORY_GALLERY_GROUPS) {
+      if (group === input.group) continue
+      const photos = studioBucket.factoryGallery[group]
+      const index = photos.indexOf(asset.id)
+      if (index !== -1) photos.splice(index, 1)
+    }
     const groupList = studioBucket.factoryGallery[input.group]
     if (!groupList.includes(asset.id)) {
       groupList.push(asset.id)
