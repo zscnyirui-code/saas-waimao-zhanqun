@@ -370,6 +370,10 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 - 领取命令自动配置（`claims-git-v2.mjs` 的 `autoConfigure`）：没设 `ENG_CLAIMS_MODE` 且没有 `ENG_CLAIMS=off` 时，远端有 `eng-claim-v2-active` 就切到 git-v2；没有 `ENG_CLAIMS_GIT_TOKEN` 就按分支生成随机身份存在 `.eng/runtime/claims-git-token-<分支摘要>`（0600，不入库）。容器回收后身份丢失，租约到期（6 小时）自然释放。
 - 打开的 PR 超过 100 个时，`gh api` 一页输出超过 1 MB，原来的 `spawnSync` 缓冲区溢出导致 `task claim` 报 `claims_unreachable`；缓冲区已调到 64 MB。
 
+### 3.19 有写权限的账号贴的 `agents:manual` 都算
+
+所有者 2026-12-12：其他成员的工位（如 `yaoyi73` 账号的会话）也要能自己贴标签。策略检查读贴标签账号的仓库权限（`GET /collaborators/{login}/permission`），`admin`、`maintain`、`write` 都算数，不必逐个写进 `labelers`；读不到按不算。锁定测试与锁定清单的底线（3.17）不变。
+
 ## 4. 安全要点
 
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
@@ -381,7 +385,7 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
    提交与事件对不上就不通过、等下一次。把 PR 的提交 `git fetch` 进来只当数据读（`git diff --raw -z`、`git diff --no-ext-diff --no-textconv`、`git ls-tree`），
    绝不检出、执行 PR 代码，不把 PR 文本拼进 shell。所有 PR 都过 3.13；没有标记的再过 3.16；带标记的过 3.5、3.11、3.10。
    - 仓库变量 `AGENTS_STOP=1` 时，带标记或流水线分支的 PR 一律不通过。
-   - `agents:manual` 只在贴它的人是名单 `owners` 或 `labelers` 里的人时算数（3.17：会话可以自己贴，锁定测试与锁定清单贴了也不放行）；没标记的 PR 改代理配置或 git 属性文件（按小写比较）也要所有者认领。
+   - `agents:manual` 只在贴它的人是名单 `owners`、`labelers` 里的人或对仓库有写权限时算数（3.19）（3.17：会话可以自己贴，锁定测试与锁定清单贴了也不放行）；没标记的 PR 改代理配置或 git 属性文件（按小写比较）也要所有者认领。
    - 要靠“最后一次贴标签的人”下结论时（3.11、3.14），事件记录读不完（超过 3000 条）就按不通过处理。
    - 输出里的路径与模型文字先去掉控制字符；`::error::` 按 GitHub 的规则转义；写进评论的放在代码块里。
 3. **CI**（`agents-ci`，`pull_request`）：跑 PR 代码，`contents: read`，不引用任何密钥。

@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "c68ecfac7c0a509c8a4e5120b3517cf56a175b344992e67285efa7d52d25b1b2",
+  "head": "0fe8f237dedfa0c6d5cd0dc1e0b4e91292307e2e6e64b0c9d8c6ce95d64491ea",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4212,
+  "seq": 4214,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
@@ -23109,7 +23109,7 @@
     "D2-PLATFORM-FIRST-REPLY": {
       "accept": "正式人工批准的回复从 QUEUED 转 SENT 时，仅首次为对应同租户非测试询盘记录 outbound_message.sent_at；不计自动回执、排队、转发或未发送，不回填、不发送外部邮件。",
       "attempts": 0,
-      "created_at": "2026-12-12T14:33:35.476Z",
+      "created_at": "2026-12-12T14:34:35.630Z",
       "deps": [
         "FRZ-04",
         "PKG-10",
@@ -23128,7 +23128,7 @@
       "priority": "P2",
       "status": "ready",
       "title": "D2-05 正式平台回复交给发信方后记录询盘首响",
-      "updated_at": "2026-12-12T14:33:35.476Z"
+      "updated_at": "2026-12-12T14:34:35.630Z"
     },
     "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
       "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
@@ -25814,6 +25814,49 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G3-POST-METRIC-SNAPSHOT-WRITE": {
+      "accept": "只允许工作进程写入同一 ACTIVE 租户内当前 PUBLISHED 帖子的已取得观察值；按 UTC 日期覆盖不累加，保留 bigint、NULL 与 0；较早观察不写入；变更与审计同一事务。",
+      "attempts": 0,
+      "created_at": "2026-12-12T14:34:36.510Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "G3-01",
+        "G3-05"
+      ],
+      "id": "G3-POST-METRIC-SNAPSHOT-WRITE",
+      "kind": "feature",
+      "module": "G3",
+      "notes": [],
+      "parent": "M-G3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "工作进程写入单条已取得的帖子指标日快照（#273）",
+      "updated_at": "2026-12-12T14:34:36.510Z"
+    },
+    "G3-REPORT-MISSING-CLICKS": {
+      "accept": "平台不提供点击数时保留 null 并明确标注，不估算、不用 0 或站内询盘替代；数值完整的现有调用保持 number 返回类型。",
+      "attempts": 0,
+      "created_at": "2026-12-12T14:34:36.092Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "G3-05"
+      ],
+      "id": "G3-REPORT-MISSING-CLICKS",
+      "kind": "feature",
+      "module": "G3",
+      "notes": [],
+      "parent": "M-G3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "对比报告区分平台缺失点击与真实零值（#305）",
+      "updated_at": "2026-12-12T14:34:36.092Z"
     },
     "G4-WEEKLY-RECIPIENT-ADD-PG": {
       "accept": "只登记同租户有效成员，不发送周报",
