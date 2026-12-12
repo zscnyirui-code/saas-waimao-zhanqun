@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:32:20.638Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c5-source-draft-staleness-independent.test.ts",
+      "sha256": "d2d8cdf0614a9497e1af0af55c40e660451e51cd874d812db041ea608be4a574"
+    }
+  ]
+}

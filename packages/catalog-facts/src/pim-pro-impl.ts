@@ -174,35 +174,48 @@ export function createPimProHandlers(
 
     const depth = computeCategoryDepth(studioBucket.categoriesById, parentId)
 
+    const categories = studioBucket.categoriesById
+    let existing: MutableCategoryNode | undefined
     if (input.categoryId !== undefined) {
       const catId = requireNonEmptyString(input.categoryId, 'categoryId')
-      if (parentId === catId) {
-        throw new AppError('validation_failed', 'Category cannot be its own parent')
-      }
-      const existing = studioBucket.categoriesById.get(catId)
+      existing = categories.get(catId)
       if (!existing) {
         throw new AppError('not_found', `Category ${catId} not found in tenant ${tenantId}`)
       }
-      existing.code = code
-      existing.names = { ...input.names }
-      existing.parentId = parentId
-      existing.depth = depth
-      if (input.sortOrder !== undefined) {
-        existing.sortOrder = input.sortOrder
+    } else {
+      for (const category of categories.values()) {
+        if (category.code === code) {
+          existing = category
+          break
+        }
       }
-      return cloneCategoryNode(existing)
     }
 
-    for (const existing of studioBucket.categoriesById.values()) {
-      if (existing.code === code) {
-        existing.names = { ...input.names }
-        existing.parentId = parentId
-        existing.depth = depth
-        if (input.sortOrder !== undefined) {
-          existing.sortOrder = input.sortOrder
+    if (existing) {
+      if (existing.parentId !== parentId) {
+        // Plan the whole move before writing any node, including its name and order.
+        const children = new Map<string, MutableCategoryNode[]>()
+        for (const node of categories.values()) {
+          if (node.parentId === null) continue
+          const siblings = children.get(node.parentId)
+          if (siblings) siblings.push(node)
+          else children.set(node.parentId, [node])
         }
-        return cloneCategoryNode(existing)
+        const updates: [MutableCategoryNode, 1 | 2 | 3][] = [[existing, depth]]
+        for (const [node, nextDepth] of updates) {
+          if (node.id === parentId) throw new AppError('validation_failed', 'Cannot move a category under itself or its descendants')
+          for (const child of children.get(node.id) ?? []) {
+            if (nextDepth === 3) throw new AppError('validation_failed', 'Category hierarchy cannot exceed 3 levels')
+            updates.push([child, nextDepth === 1 ? 2 : 3])
+          }
+        }
+        for (const [node, nextDepth] of updates) node.depth = nextDepth
+        existing.parentId = parentId
       }
+      existing.code = code
+      existing.names = { ...input.names }
+      if (input.sortOrder !== undefined) existing.sortOrder = input.sortOrder
+      return cloneCategoryNode(existing)
     }
 
     const created: MutableCategoryNode = {
