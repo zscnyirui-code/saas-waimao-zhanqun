@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:51:37.218Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c9-faq-page-structured-data.test.ts",
+      "sha256": "f80bea1be3ffbda2b5fc5561819a1a0ff74475577c06a2723454676190651fef"
+    }
+  ]
+}

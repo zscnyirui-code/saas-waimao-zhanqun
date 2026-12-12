@@ -27,8 +27,8 @@ import {
   type ThemeTokens,
   validateSite,
 } from '@platform/sitespec'
-import { ALL_BLOCKS } from './extended-blocks.ts'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { ALL_BLOCKS } from './extended-blocks.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
 
 export interface CompileInput {
@@ -56,6 +56,8 @@ interface CompileContext {
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
   readonly canonicalUrl: string
   lcpAssigned: boolean
+  // Per-page/locale, and absent unless this is an indexable FAQ page.
+  readonly annotatedFaqQuestions?: Set<string>
 }
 
 const SOCIAL_PLATFORM_NAMES: Record<SiteSettings['footer']['social'][number]['platform'], string> = {
@@ -561,7 +563,15 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const items = asArray(props.items)
         .map((raw) => {
           const item = asRecord(raw)
-          return `<details class="faq-item"><summary>${escapeHtml(asString(item.question))}</summary><div class="faq-answer">${renderRichText(item.answer, ctx)}</div></details>`
+          const question = asString(item.question)
+          const answer = renderRichText(item.answer, ctx)
+          const seen = ctx.annotatedFaqQuestions
+          const key = question.normalize('NFC').trim().replace(/\s+/gu, ' ')
+          if (seen && key && !seen.has(key) && richTextToPlainResolved(item.answer).trim()) {
+            seen.add(key)
+            return `<details class="faq-item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><summary itemprop="name">${escapeHtml(question)}</summary><div class="faq-answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><div itemprop="text">${answer}</div></div></details>`
+          }
+          return `<details class="faq-item"><summary>${escapeHtml(question)}</summary><div class="faq-answer">${answer}</div></details>`
         })
         .join('')
       return `<section${idAttr} class="block-faq"><div class="container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}${items}</div></section>`
@@ -1485,6 +1495,7 @@ export function compileSinglePageForLocale(
     theme: input.theme,
     canonicalUrl,
     lcpAssigned: false,
+    annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
 
   const rootTitle = resolvedPage.root.props.title
@@ -1549,7 +1560,7 @@ export function compileSinglePageForLocale(
     '</head>',
     '<body>',
     headerHtml,
-    `<main id="main-content" class="site-main">${mainHtml}</main>`,
+    `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${mainHtml}</main>`,
     consentHtml,
     footerHtml + scriptTag,
     '</body>',
