@@ -2,19 +2,19 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 251 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 265 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 65 |
-| 就绪（ready） | 17 |
+| 就绪（ready） | 30 |
 | 进行中（in_progress） | 2 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 0 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 17 |
-| 已通过（passed） | 14 |
+| 已通过（passed） | 15 |
 | 已完成（completed） | 136 |
 
 ## 进行中（in_progress）· 2
@@ -24,7 +24,7 @@
 | FIX-M-J5-E | J5-05 14 天闸门改用有来源的上游发布时间、锁定时间由数据库记录（需要 9 个上游版本的发布页与发布时间） | fix | P1 | FIX-M-J5-B |  | claude-0zpn2c-v |  |  |
 | FRZ-07 | 九个自托管开源系统的部署定义与最小验证（infra/）（XR-FRZ-07 交叉评审 CHANGES_REQUESTED（6 中），修复见 FIX-FRZ-07） | freeze | P2 | FRZ-06 | J5 | claude | TR-000151 |  |
 
-## 就绪（ready）· 17
+## 就绪（ready）· 30
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -34,13 +34,26 @@
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
+| FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
+| XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-FIX-C3-PUCK | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |
 | XR-FIX-IMG-CVE | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-I6-C-R2 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
+| A6-COALESCE-WINDOW-BOUNDARY | 通知摘要仅合并同一时间窗内的通知 | feature | P2 |  | A6 |  |  |  |
+| A6-EFFECTIVE-PREF-PG | 读取商户生效通知偏好（PostgreSQL） | feature | P2 |  | A6 |  |  |  |
+| B3-COMPANY-NUMERIC-PROFILE-READ | 商户读取已确认有效的企业档案数字 | feature | P2 |  | B3 |  |  |  |
+| B3-COMPANY-STORY-CONFIRM-PG | B3-07 商户公司故事确认写入口 | feature | P2 | FRZ-04、PKG-34、PKG-30 | B3 |  |  |  |
+| B4-MARKET-CERT-HINTS-READ | B4-11 产品目标市场认证提示只读查询 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30、PKG-34 | B4 |  |  |  |
+| B6-CUSTOM-ATTRIBUTE-CREATE-PG | B6-07 商户创建自定义属性 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30 | B6 |  |  |  |
 | C3-PUCK-D | 编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置） | feature | P2 | C3-PUCK-C |  |  |  |  |
+| D4-BUYER-CONTACT-CSV-IMPORT-PG | D4-06 导入买家联系人 CSV 并记录来源 | feature | P2 | FRZ-04、PKG-10、PKG-18、PKG-32 | D4 |  |  |  |
+| FRZ09-UI-DESKTOP-TERMS | 买家站桌面条款入口及缺文案状态设计 | feature | P2 | FRZ-09 |  |  |  |  |
+| FRZ09-UI-MOBILE-REPORT | 买家站手机举报交互与模拟回执设计 | feature | P2 | FRZ-09 |  |  |  |  |
+| FRZ09-UI-OPS-QUEUE-RETRY | 运营队列读取失败及原筛选重试设计 | feature | P2 | FRZ-09 |  |  |  |  |
 | FU-C3-PUCK-B-LOCALE | 编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试） | fix | P2 | C3-PUCK-B |  |  |  |  |
+| G4-WEEKLY-RECIPIENT-ADD-PG | G4-04 周报额外收件人登记 | feature | P2 | FRZ-04、PKG-18 | G4 |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
 | XR-FU-M-J5-B-TAIL | 交叉评审：FU-M-J5-B-TAIL 租户导出 L1-L7 余项治理 | review | P2 |  |  |  |  |  |
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
@@ -138,13 +151,14 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 14
+## 已通过（passed）· 15
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000219 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
+| ENG-21 | PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18） | infra | P1 |  |  |  | TR-000273 |  |
 | FIX-C3-PUCK | 修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  | TR-000261 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |
 | FIX-ENG-16 | 修复 XR-ENG-16 发现：部署密钥放进只允许 main 的 Environment、初始化与日常部署分权（日常部署用户不可 sudo bash）、503 不再算部署成功、测试服禁放真实数据并随 B-017 调整档位（改 .github/ 与 infra/deploy/ 需所有者贴 agents:manual，sudoers 与 Environment 需所有者操作） | fix | P0 | XR-ENG-16 |  |  | TR-000253 |  |

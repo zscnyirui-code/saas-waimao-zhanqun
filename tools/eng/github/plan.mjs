@@ -721,6 +721,18 @@ export function lockedChangeProblems({ files = [], lockedPaths = [], lockManifes
   return out
 }
 
+/**
+ * 3.18 同一个 PR 里登记的新任务：基线（main）台账加上 PR 合并树里**新增**的任务（基线没有的编号）。
+ * 基线已有的编号一律以基线为准（PR 改不了已完成任务的状态）。基线读不到返回 null（不放宽，交给原规则）。不修改入参。
+ */
+export function effectiveStateTasks(baseTasks, mergedTasks) {
+  if (!isObj(baseTasks)) return null
+  const out = { ...baseTasks }
+  if (isObj(mergedTasks))
+    for (const [id, t] of Object.entries(mergedTasks)) if (!Object.hasOwn(baseTasks, id) && isObj(t)) out[id] = { ...t, addedInPr: true }
+  return out
+}
+
 /** 贴 agents:manual 算数的登录名：workers.json 的 owners 加上 labelers（机器人账号），只收非空字符串、去重 */
 export function manualLabelers(r) {
   const out = []

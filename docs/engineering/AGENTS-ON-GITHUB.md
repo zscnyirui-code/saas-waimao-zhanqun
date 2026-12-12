@@ -358,7 +358,17 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 - 贴了也不放行的底线：`lockedChangeProblems` → 每个在 `lockedPaths` 里的路径（含改名前）一条、每个在 `lockManifests` 里的路径一条，去重，锁定测试在前。
   策略检查在 `manualBy` 有效时追加这些问题，所以贴标签改不了锁定的测试和已有的锁定清单。3.13 的路径检查、`AGENTS_STOP=1` 急停、合并冲突检查照旧。
 - 合并：同 3.16，两项检查全绿、没有开着的 `agents:stop` Issue，带 head `sha` 合并。
-- 防不了什么：标签不再是“所有者看过”的信号，受保护路径（规则、工具、部署）的改动只靠 CI 和事后评审兜底。要恢复人工把关，把 `labelers` 清空并把本节撤回，或在 GitHub 规则集里给 main 打开“Require review from Code Owners”。
+- 防不了什么（3.17）：标签不再是“所有者看过”的信号，受保护路径（规则、工具、部署）的改动只靠 CI 和事后评审兜底。要恢复人工把关，把 `labelers` 清空并把本节撤回，或在 GitHub 规则集里给 main 打开“Require review from Code Owners”。
+
+### 3.18 同一个 PR 里登记新任务：`effectiveStateTasks(baseTasks, mergedTasks)`
+
+所有者 2026-12-12 追问“登记任务呢？”：之前 M2(b) 只认 `main` 台账里已有的编号，新任务要先单独开一个登记 PR，而那个 PR 自己没有合法编号，只能等所有者贴标签。现在：
+
+- 会话 `task add` → `task claim`（推送到 `eng-claim-v2/<摘要>` 引用）→ 实现，全部在同一个分支，PR 标题写新编号，检查全绿后自己合并。
+- `effectiveStateTasks` → 基线台账加上 PR 合并树 `.eng/state.json` 里**基线没有**的任务（标 `addedInPr: true`）；基线已有的编号以基线为准，所以 PR 改不了已完成任务的状态。基线读不到返回 `null`（与原来一样不做这项检查）。
+- 领取仍是硬条件：新编号也要本分支在 Git 单任务领取里有有效租约，否则第 3.16 条照样不通过。
+- 领取命令自动配置（`claims-git-v2.mjs` 的 `autoConfigure`）：没设 `ENG_CLAIMS_MODE` 且没有 `ENG_CLAIMS=off` 时，远端有 `eng-claim-v2-active` 就切到 git-v2；没有 `ENG_CLAIMS_GIT_TOKEN` 就按分支生成随机身份存在 `.eng/runtime/claims-git-token-<分支摘要>`（0600，不入库）。容器回收后身份丢失，租约到期（6 小时）自然释放。
+- 打开的 PR 超过 100 个时，`gh api` 一页输出超过 1 MB，原来的 `spawnSync` 缓冲区溢出导致 `task claim` 报 `claims_unreachable`；缓冲区已调到 64 MB。
 
 ## 4. 安全要点
 

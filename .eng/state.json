@@ -4786,13 +4786,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000381": {
+      "commit_requested": true,
+      "id": "CP-000381",
+      "note": "ENG-21：同 PR 登记新任务、领取自动配置（3.18）",
+      "saved_at": "2026-12-12T14:20:41.619Z",
+      "seq": 4211,
+      "sha256": "d2b592761694d9efb3788b52d67fcfd64aaa64c5f9d24035c9345ec2e6db1078",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 380,
-    "TR": 272
+    "CP": 381,
+    "TR": 273
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7641,7 +7653,7 @@
       }
     }
   },
-  "head": "31a61558090aab0b19fac0bad4778d15510e1775cd945a4093fd0d1ec320a0d1",
+  "head": "5e4feb1b052a53aeac3c851e591383f82998383cf200c4902344bd7ae1e04a91",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4203,
+  "seq": 4211,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
@@ -23845,6 +23857,31 @@
       "status_reason": "等 FIX-ENG-19",
       "title": "多人多 Claude 云端自动化：agents-policy 按仓库写权限放行、受保护路径分级、要求 eng-claims 领取记录、允许另一 Claude 会话做交叉评审",
       "updated_at": "2026-12-03T09:15:33.018Z"
+    },
+    "ENG-21": {
+      "attempts": 1,
+      "created_at": "2026-12-12T14:15:57.802Z",
+      "deps": [],
+      "evidence": [
+        "TR-000273"
+      ],
+      "fps": [],
+      "id": "ENG-21",
+      "in_progress_since": "2026-12-12T14:16:49.837Z",
+      "kind": "infra",
+      "last_claimed_by": "claude",
+      "notes": [
+        {
+          "actor": "claude",
+          "text": "3.17 会话自贴 agents:manual；3.18 同 PR 登记新任务、领取自动配置、openPrs 缓冲区修复。需 XR-ENG-21 交叉评审。",
+          "ts": "2026-12-12T14:20:26.306Z"
+        }
+      ],
+      "passed_at": "2026-12-12T14:20:37.929Z",
+      "priority": "P1",
+      "status": "passed",
+      "title": "PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18）",
+      "updated_at": "2026-12-12T14:20:37.929Z"
     },
     "FIX-C3-PUCK": {
       "attempts": 1,
@@ -29551,6 +29588,22 @@
       "title": "交叉评审 ENG-19（实现分支 claude/project-thread-mgyoit → 由另一个会话评审）：agents-policy 领取即授权",
       "updated_at": "2026-12-03T09:15:34.395Z"
     },
+    "XR-ENG-21": {
+      "attempts": 0,
+      "created_at": "2026-12-12T14:20:38.377Z",
+      "deps": [
+        "ENG-21"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-21",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "交叉评审 ENG-21（实现分支 claude/project-thread-d2peea）",
+      "updated_at": "2026-12-12T14:20:38.377Z"
+    },
     "XR-FIX-C3-PUCK": {
       "attempts": 0,
       "created_at": "2026-12-09T18:24:54.126Z",
@@ -35080,6 +35133,22 @@
       "suite": "oss-governance/fu-m-j5-b-tail",
       "summary": "FU-M-J5-B-TAIL 锁定验收测试 16/16 + @platform/oss-governance 全量 20/20 文件 181/181 + pnpm accept 83/83 全部通过（仅在进程内 PGlite 验证，未在真实 PostgreSQL 验证）；锁定清单 .eng/test-locks/locks-fu-m-j5-b-tail-tests.json SHA-256 1cc933d5fd49b6dc045561c923c52c75cb46ab197f6bf2eab58af0fa91a58963",
       "task": "FU-M-J5-B-TAIL",
+      "worktree": "."
+    },
+    "TR-000273": {
+      "cmd": "node --test tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs tools/eng/tests/claims-git-v2*.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2165,
+      "exit_code": 0,
+      "git_head": "a23fdc69c2cc58ae43373a081ea01dce03de5191",
+      "id": "TR-000273",
+      "log": "evidence/TR-000273.log",
+      "recorded_at": "2026-12-12T14:20:25.190Z",
+      "result": "pass",
+      "started_at": "2026-12-12T14:20:22.983Z",
+      "suite": "eng-policy",
+      "task": "ENG-21",
       "worktree": "."
     }
   }
