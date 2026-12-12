@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T02:28:43.419Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-quote-draft-capacity.test.ts",
+      "sha256": "ce2c2c8b217d28345cd3bc721d0582f6d99eac80e35c6ccc274e680bb28b0eee"
+    }
+  ]
+}
