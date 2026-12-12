@@ -1,6 +1,6 @@
 'use server'
 // 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
-import { AppError, toAppError } from '@platform/core'
+import { AppError, isSiteLocale, toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
@@ -124,13 +124,21 @@ export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }
 /** 保存草稿：租户与用户只取会话；必需区块取自库里旧页面里的询盘入口 */
 export async function saveDraftAction(pageId: unknown, localeInput: unknown, baseVersion: unknown, data: unknown): Promise<SaveActionResult> {
   const session = await requireSession()
-  const locale = asLocale(localeInput)
-  if (typeof pageId !== 'string' || typeof baseVersion !== 'number' || !Number.isInteger(baseVersion)) return { ok: false, issues: ['invalid input'] }
+  if (!isSiteLocale(localeInput) || typeof pageId !== 'string' || typeof baseVersion !== 'number' || !Number.isInteger(baseVersion)) {
+    return { ok: false, issues: ['invalid input'] }
+  }
   try {
     const db = await getDb()
-    const cur = await loadHomeDraft(db, session, locale)
+    const cur = await loadHomeDraft(db, session, localeInput)
     if (cur.status !== 'ok' || cur.pageId !== pageId) return { ok: false, issues: ['page not found'] }
-    return await saveDraft(db, session, { pageId, locale, baseVersion, data, requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [], uiLocale: await uiLocaleOf() })
+    return await saveDraft(db, session, {
+      pageId,
+      locale: localeInput,
+      baseVersion,
+      data,
+      requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [],
+      uiLocale: await uiLocaleOf(),
+    })
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
@@ -140,8 +148,9 @@ export type CreateActionResult = { ok: true } | { ok: false; message: string }
 
 export async function createHomeAction(siteId: unknown, localeInput: unknown): Promise<CreateActionResult> {
   const session = await requireSession()
-  const locale = asLocale(localeInput)
-  if (typeof siteId !== 'string') return { ok: false, message: 'invalid input' }
+  // The starter templates cover only these locales. Never seed a different language silently.
+  if (typeof siteId !== 'string' || (localeInput !== 'en' && localeInput !== 'zh-CN')) return { ok: false, message: 'invalid input' }
+  const locale = localeInput
   try {
     const db = await getDb()
     const cur = await loadHomeDraft(db, session, locale)
