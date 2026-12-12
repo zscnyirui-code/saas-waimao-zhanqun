@@ -4810,13 +4810,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000383": {
+      "commit_requested": true,
+      "id": "CP-000383",
+      "note": "dot1：部署回执机制离线验收 TR-000287 通过；待独立交叉评审，真实环境未验证。",
+      "saved_at": "2026-12-12T17:55:28.723Z",
+      "seq": 4383,
+      "sha256": "c9d2476a49fcf3482ddcdf833f7f63194033c79a56898f107a6bfdb2b5894ef4",
+      "task": "ENG-DEPLOY-RECEIPT",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 382,
-    "TR": 286
+    "CP": 383,
+    "TR": 287
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7665,7 +7677,7 @@
       }
     }
   },
-  "head": "f2080ced200397f4aef3989eef75b022c3d40dca71ab97d805a5a7915a583662",
+  "head": "eae4b2fc9dfb33e12fbb48b196e4943994bae8199e76892264decdd94954f443",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22483,7 +22495,7 @@
     }
   },
   "schema": 1,
-  "seq": 4376,
+  "seq": 4384,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25631,6 +25643,35 @@
       "status": "passed",
       "title": "PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18）",
       "updated_at": "2026-12-12T14:20:37.929Z"
+    },
+    "ENG-DEPLOY-RECEIPT": {
+      "accept": "独立离线验收：部署跳过或缺证据时不通过；校验器按目标完整 SHA、main、deploy 工作流及实际执行的任务核对部署、迁移版本、后台健康 200/ok:true/db:ok 与反代校验；未通过不得提前发布成功标记。本任务只交付回执机制，不代表主机初始化、实际部署或回滚演练通过。",
+      "attempts": 1,
+      "created_at": "2026-12-12T17:50:45.962Z",
+      "deps": [
+        "XR-ENG-16"
+      ],
+      "evidence": [
+        "TR-000287"
+      ],
+      "fps": [],
+      "id": "ENG-DEPLOY-RECEIPT",
+      "in_progress_since": "2026-12-12T17:51:50.696Z",
+      "kind": "infra",
+      "last_claimed_by": "dot1",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "dot1 S2 两份独立锁 7b89938、c80f203，S3 修复 6000c33，S5 复查工作流回执截断与软链入口后未见高中项，S6 独立离线验收 56/56，三锁通过。真实环境未部署、未在真库验证；#99 R1–R3/R5、保留库 0990 倒序风险与回滚另行处理。所有者确认权限隔离、预装 pnpm、迁移历史后再通过 Actions / deploy-init / Run workflow 输入 init。DEVELOPMENT 记录沿用 MWG html。",
+          "ts": "2026-12-12T17:55:28.239Z"
+        }
+      ],
+      "passed_at": "2026-12-12T17:55:24.795Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "测试服部署回执：未执行不报成功，按目标提交核对迁移与健康结果",
+      "updated_at": "2026-12-12T17:55:28.239Z"
     },
     "F2-SHOT-LIST": {
       "attempts": 0,
@@ -31766,6 +31807,24 @@
       "title": "交叉评审 ENG-21（实现分支 claude/project-thread-d2peea）",
       "updated_at": "2026-12-12T14:20:38.377Z"
     },
+    "XR-ENG-DEPLOY-RECEIPT": {
+      "accept": "另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。",
+      "attempts": 0,
+      "created_at": "2026-12-12T17:55:32.341Z",
+      "deps": [
+        "ENG-DEPLOY-RECEIPT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-DEPLOY-RECEIPT",
+      "kind": "review",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt）",
+      "updated_at": "2026-12-12T17:55:32.341Z"
+    },
     "XR-FIX-C3-PUCK": {
       "attempts": 0,
       "created_at": "2026-12-09T18:24:54.126Z",
@@ -37569,6 +37628,23 @@
       "suite": "j4-migration-upgrade-preflight",
       "summary": "S2 先锁；S6 在 connector 原实现提交上核对完整 32 项离线 CLI、锁文件和运行手册；不联网、不连接数据库、未执行迁移部署。",
       "task": "J4-MIGRATION-UPGRADE-PREFLIGHT",
+      "worktree": "."
+    },
+    "TR-000287": {
+      "cmd": "node --test tools/accept/tests/eng-deploy-receipt.test.mjs tools/accept/tests/eng-deploy-workflow-receipt.test.mjs tools/accept/tests/fix-eng16-deploy-hardening.test.mjs && bash -n infra/deploy/deploy.sh && node --check infra/deploy/check-deploy-run.mjs && node tools/eng/collab.mjs verify-tests .eng/test-locks/eng-deploy-receipt-tests.json --json && node tools/eng/collab.mjs verify-tests .eng/test-locks/eng-deploy-workflow-receipt-tests.json --json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng-16-tests.json --json",
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 3351,
+      "exit_code": 0,
+      "git_head": "f00816b487862b1bbf14758b96c53a02ef4bc369",
+      "id": "TR-000287",
+      "log": "evidence/TR-000287.log",
+      "recorded_at": "2026-12-12T17:55:09.229Z",
+      "result": "pass",
+      "started_at": "2026-12-12T17:55:05.808Z",
+      "suite": "eng-deploy-receipt",
+      "summary": "S2 分两次先锁，S6 复核 56/56（34 个回执、12 个真实工作流脚本离线用例、10 个既有部署加固用例）及 3 份锁；仅离线模拟，未访问服务器或真实数据库。",
+      "task": "ENG-DEPLOY-RECEIPT",
       "worktree": "."
     }
   }
