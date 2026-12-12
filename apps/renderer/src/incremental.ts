@@ -2,6 +2,7 @@
 
 import { type FactRecord, isFactUsable, resolveFactRefs, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
+import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import {
   type CompileInput,
   compileSinglePageForLocale,
@@ -237,6 +238,8 @@ export function compileIncrementalSiteRelease(
   // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更或站内链接目标路由变化
   let certSnapshotChanged: boolean | null = null
   const dirtyPageIds = new Set<string>()
+  const prevBreadcrumbs = publishedBreadcrumbScopes(previousInput.site.pages, previousInput.site.settings)
+  const changedLocales = nextPlan.siteNoindex ? [] : changedBreadcrumbLocales(prevBreadcrumbs, nextPlan.breadcrumbScopes)
   const recompiledPageIds: string[] = []
   const reusedPageIds: string[] = []
 
@@ -244,6 +247,10 @@ export function compileIncrementalSiteRelease(
     const prevPage = prevPagesById.get(page.id)
     let pageDirty =
       !prevPage || prevPage.type !== page.type || prevPage.route !== page.route || canonicalJson(prevPage.document) !== canonicalJson(page.document)
+
+    if (!pageDirty && changedLocales.length) {
+      pageDirty = breadcrumbEligibilityChanged(page, nextPlan.validatedSettings, registry, changedLocales, prevBreadcrumbs, nextPlan.breadcrumbScopes)
+    }
 
     if (!pageDirty) {
       const factScan = scanFactRefs(page.document)
