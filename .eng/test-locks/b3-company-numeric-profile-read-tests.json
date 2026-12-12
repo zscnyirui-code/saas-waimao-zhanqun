@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T20:47:45.393Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/b3-company-numeric-profile-read.test.ts",
+      "sha256": "38e27b675653d2bfa908e39fa90e4ec5328d5e3e7eea2340934101349435ae56"
+    }
+  ]
+}

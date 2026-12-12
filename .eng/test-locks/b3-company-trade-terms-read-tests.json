@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T12:07:09.903Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/b3-company-trade-terms-read.test.ts",
+      "sha256": "61feaf6aff0d76853b612edff4c149ba416e155fa16d93fc5722b99ec27a9ad3"
+    }
+  ]
+}
