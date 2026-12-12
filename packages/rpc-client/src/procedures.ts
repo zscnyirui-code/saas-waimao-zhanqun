@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto'
 import type { AdminProcedureSpec, OpsProcedureSpec } from '@platform/api-server'
 import type { FactEvidenceBinding, FactSourceKind, ProductVariantInput } from '@platform/catalog-facts'
-import { AppError, type FactRecord, type FactRiskLevel, type FactSubjectType, type FactValue, type Role, type SiteLocale } from '@platform/core'
+import { AppError, type FactRecord, type FactRiskLevel, type FactSubjectType, type FactValue, isSiteLocale, type Role, type SiteLocale } from '@platform/core'
 import type { EditorBlockFieldBinding, EditorCommand, EditorViewportMode, VisualEditorEngine } from '@platform/editor-engine'
 import type { ComplianceDsrTicket } from '@platform/growth-ops'
 import type { MilestonePaymentRequest } from '@platform/trade-payments'
@@ -204,11 +204,30 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
     permission: 'fact.manage',
     mode: 'write',
     handler: (ctx, input) => {
+      const termKey = reqStr(input.termKey, 'termKey')
+      if (input.lockedDoNotTranslate !== undefined && typeof input.lockedDoNotTranslate !== 'boolean') {
+        throw new AppError('invalid_input', 'lockedDoNotTranslate must be boolean')
+      }
+      const lockedDoNotTranslate = input.lockedDoNotTranslate === true
+      const raw = input.translations === undefined && lockedDoNotTranslate ? {} : input.translations
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        throw new AppError('invalid_input', 'translations must be an object keyed by supported site locales')
+      }
+      const translations: Record<string, string> = {}
+      for (const [locale, target] of Object.entries(raw)) {
+        if (!isSiteLocale(locale) || typeof target !== 'string' || !target.trim() || (lockedDoNotTranslate && target !== termKey)) {
+          throw new AppError('invalid_input', 'glossary translation must be non-empty, use a supported site locale and respect the term lock')
+        }
+        translations[locale] = target
+      }
+      if (!lockedDoNotTranslate && Object.keys(translations).length === 0) {
+        throw new AppError('invalid_input', 'an unlocked term needs at least one translation')
+      }
       const entry = {
-        termKey: reqStr(input.termKey, 'termKey'),
+        termKey,
         tenantId: ctx.tenantId,
-        lockedDoNotTranslate: input.lockedDoNotTranslate === true,
-        translations: (input.translations as Readonly<Record<string, string>>) ?? {},
+        lockedDoNotTranslate,
+        translations,
         sourceFactId: optStr(input.sourceFactId) ?? null,
       }
       runtime.catalogFacts.upsertGlossaryTerm(entry)

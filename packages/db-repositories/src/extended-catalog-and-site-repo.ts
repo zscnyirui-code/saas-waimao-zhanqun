@@ -211,6 +211,15 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const logoAssetId = input.logoAssetId === null ? null : assertUuidInput(input.logoAssetId, 'logoAssetId')
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
+      if (logoAssetId !== null) {
+        const { rows } = await tx.query<{ kind: PgAssetRow['kind'] }>('SELECT kind FROM asset WHERE tenant_id = $1::uuid AND id = $2::uuid FOR SHARE', [
+          tenantId,
+          logoAssetId,
+        ])
+        // Missing and foreign-tenant references still fail the existing composite foreign key.
+        const logo = rows[0]
+        if (logo && logo.kind !== 'IMAGE') throw new AppError('invalid_input', 'brand logo asset must be an image')
+      }
       const res = await tx.query<{ tenant_id: string; logo_asset_id: string | null; tone: string }>(
         `INSERT INTO brand (tenant_id, logo_asset_id, design_tokens, tone, updated_at)
          VALUES ($1::uuid, $2::uuid, $3::jsonb, $4, now())

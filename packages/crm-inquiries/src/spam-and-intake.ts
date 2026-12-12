@@ -413,11 +413,11 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const domain = extractEmailDomain(buyerEmail)
     const spam = evaluateAntiSpam(store, { ...input, tenantId, idempotencyKey, buyerName, buyerEmail, message }, domain, nowMs)
     const inferredCompanyDomain = inferCompanyDomain(domain, input.hasValidMxRecord)
-    const intent = evaluateIntentTier(input, inferredCompanyDomain, spam)
+    const normalizedProducts = [...new Set((input.productIds ?? []).map((p) => p.trim()).filter(Boolean))]
+    const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
     const syntheticProbe = Boolean(input.syntheticProbe)
-    const normalizedProducts = [...new Set((input.productIds ?? []).map((p) => p.trim()).filter(Boolean))]
 
     // D2-07 短时窗口内同一买家换幂等键提交自动合并为同一会话（不建重复联系人）
     if (!spam.quarantinedAsSpam && !syntheticProbe) {
