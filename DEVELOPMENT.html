@@ -10,6 +10,11 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot1：发布前核对迁移历史（J4-MIGRATION-UPGRADE-PREFLIGHT）</h3>
+      <p>新增只读离线工具和运行手册。比对已应用迁移的文件名、摘要和编号顺序，遇到缺失、改动、倒序或无效清单时终止。</p>
+      <p>独立验收 32/32（<code>TR-000286</code>）。按 #338 前后的仓库快照模拟，已到 1003 的库不能补跑 0990。未读取真实数据库，未执行迁移或部署。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：批量补登 126 条开放 PR 的任务；连接器工位不发推送凭据</h3>
       <p><strong>为什么：</strong>所有者 12/12 批准：约 120 个开着的 PR 标题任务不在台账，策略检查一律卡住；Dot 等工位终端没有推送凭据。</p>
       <p><strong>做了什么：</strong>按各 PR 标题登记 126 条任务（状态就绪、P2、标题注明“PR #N 补登”，模块与父任务按编号前缀推断，依赖与验收标准留给各自工位补）；新增 <code>docs/engineering/agents/connector-workstation.md</code>，CLAUDE.md、AGENTS.md 指向它。</p>
