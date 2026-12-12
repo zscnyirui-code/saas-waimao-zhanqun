@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T11:28:18.111Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/fix-a6-channel-fallback.test.ts",
+      "sha256": "d1dbbcede165d969920d16a5af43d3aac2e39592dabdce3702256c7ecf3c8d3a"
+    }
+  ]
+}
