@@ -1,0 +1,88 @@
+// D4-06：仅导入买家联系人；不改写已有联系人，也不触发邮件、通知或外部工作流。
+import { ERROR_CODES } from '@platform/core'
+import { parseBuyerContactImport } from '@/server/buyer-contact-csv'
+import { getDb } from '@/server/db'
+import { currentSession } from '@/server/session'
+
+const headers = { 'Cache-Control': 'private, no-store' }
+const maxBodyBytes = 65_536
+function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'external_unavailable', status: number = ERROR_CODES[code]) {
+  return Response.json({ code }, { status, headers })
+}
+
+async function readBatch(request: Request) {
+  const reader = request.body?.getReader()
+  if (!reader) return failure('invalid_input')
+  const bytes = new Uint8Array(maxBodyBytes)
+  let size = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.byteLength > maxBodyBytes - size) {
+        void reader.cancel().catch(() => {})
+        return failure('invalid_input', 413)
+      }
+      bytes.set(value, size)
+      size += value.byteLength
+    }
+    const body = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)))
+    return parseBuyerContactImport(body) ?? failure('invalid_input')
+  } catch {
+    return failure('invalid_input')
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    const url = new URL(request.url)
+    if (request.headers.get('origin') !== url.origin) return failure('forbidden')
+    if (url.search) return failure('invalid_input')
+    if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
+    const batch = await readBatch(request)
+    if (batch instanceof Response) return batch
+
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const active = await tx.query(
+        `SELECT 1 FROM membership m JOIN tenant t ON t.id=m.tenant_id
+         WHERE t.id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND t.status IN ('ONBOARDING','ACTIVE')
+         FOR SHARE OF t,m`,
+        [session.tenantId, session.userId],
+      )
+      if (!active.rows.length) return failure('forbidden')
+      // 先锁定成员和租户，再以锁定后的角色与配置检查权限。只看自己的业务员不能看全租户去重计数。
+      const guard = await tx.query<{ allowed: boolean }>(
+        `SELECT app_member_can($1,'inquiry.view','read') AND app_member_can($1,'inquiry.reply','write')
+                AND NOT (m.role='SALES' AND t.sales_sees_own_inquiries_only) AS allowed
+         FROM membership m JOIN tenant t ON t.id=m.tenant_id WHERE t.id=$1 AND m.user_id=$2`,
+        [session.tenantId, session.userId],
+      )
+      if (!guard.rows[0]?.allowed) return failure('forbidden')
+      // Never look up or return existing buyers. Ordered insert and the tenant/email uniqueness constraint also cover concurrent imports.
+      const inserted = await tx.query(
+        `INSERT INTO contact(tenant_id,created_by,source,data_source,email,name)
+         SELECT $1::uuid,$2::uuid,'IMPORT',$3::text,c.email,c.name
+         FROM jsonb_to_recordset($4::jsonb) AS c(email text,name text)
+         ORDER BY c.email ON CONFLICT (tenant_id,email) DO NOTHING`,
+        [session.tenantId, session.userId, batch.dataSource, JSON.stringify(batch.contacts)],
+      )
+      const counts = { imported: inserted.rowCount, skipped: batch.total - inserted.rowCount }
+      if (counts.imported > 0) {
+        await tx.query(
+          `INSERT INTO audit_log(tenant_id,actor_type,actor_id,action,target_type,metadata)
+           VALUES($1,'USER',$2,'contact.csv_import','contact',$3::jsonb)`,
+          [session.tenantId, session.userId, JSON.stringify(counts)],
+        )
+      }
+      return Response.json(counts, { headers })
+    })
+  } catch (err) {
+    if (err instanceof Error && err.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
+  }
+}

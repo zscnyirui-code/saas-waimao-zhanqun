@@ -1,5 +1,5 @@
 // 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
-import { AppError, scanFactRefs, type SiteLocale } from '@platform/core'
+import { AppError, OPEN_SITE_LOCALES, scanFactRefs, type SiteLocale } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
 import { MESSAGES, type EnabledAdminLocale } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
@@ -210,6 +210,17 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         session.tenantId,
       ])
       await insertVersion(tx, session, input.pageId, next, doc)
+      // C5-09: only invalidate existing, current R1 translations directly based on this source.
+      // The version they were translated from remains their provenance; the target content stays intact.
+      if (OPEN_SITE_LOCALES.some((locale) => locale === input.locale)) {
+        await tx.query(
+          `UPDATE translation_status SET status = 'STALE'
+           WHERE tenant_id = $1 AND page_id = $2 AND source_locale = $3
+             AND locale = ANY($4::text[]) AND status = 'UP_TO_DATE'
+             AND $5::jsonb IS DISTINCT FROM $6::jsonb`,
+          [session.tenantId, input.pageId, input.locale, OPEN_SITE_LOCALES, old === null ? null : JSON.stringify(old), JSON.stringify(parsed.page)],
+        )
+      }
       return { ok: true, draftVersion: next }
     })
   } catch (e) {
