@@ -478,7 +478,9 @@ export function createBrandProfileHandlers(
     const safeShortMonogram = escapeHtml(monogram.slice(0, 3).toUpperCase())
     const safeAssetId = escapeHtml(asset.id)
 
-    const lightBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="light-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${primaryHex}" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
+    // Contrast is symmetric: use the brand color on white only when white is readable on it.
+    const lightMonogramHex = onPrimaryTextHex === '#ffffff' ? primaryHex : onPrimaryTextHex
+    const lightBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="light-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#ffffff"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="${lightMonogramHex}" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
     const darkBgSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}" role="img" data-variant="dark-bg" data-asset-id="${safeAssetId}"><rect width="100%" height="100%" fill="#0f172a"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="700">${safeMonogram}</text></svg>`
     const faviconSvg32 = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" data-variant="favicon-32"><rect width="32" height="32" rx="6" fill="${primaryHex}"/><text x="16" y="17" dominant-baseline="middle" text-anchor="middle" fill="${onPrimaryTextHex}" font-family="sans-serif" font-size="12" font-weight="700">${safeShortMonogram}</text></svg>`
 
