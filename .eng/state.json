@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 275
+    "TR": 276
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "ad76109364211b3be145cb9eeac2bb3e83f00e5b220594e0656134a973cd229e",
+  "head": "324b087910d0a1f0146927f39ab4b7fe58feb23127e0d39be5685ac6ead4bfcf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4347,
+  "seq": 4349,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23127,20 +23127,24 @@
       "updated_at": "2026-12-12T14:51:21.360Z"
     },
     "B3-BRAND-VOICE-PG": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-b3",
       "created_at": "2026-12-12T14:50:57.263Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000276"
+      ],
       "fps": [],
       "id": "B3-BRAND-VOICE-PG",
+      "in_progress_since": "2026-12-10T11:30:29.132Z",
       "kind": "feature",
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "企业品牌语气 PostgreSQL 仓储（PR #124 补登）",
-      "updated_at": "2026-12-12T14:50:57.263Z"
+      "updated_at": "2026-12-10T11:30:29.132Z"
     },
     "B3-COMPANY-IDENTITY-PG": {
       "attempts": 0,
@@ -37269,6 +37273,27 @@
       "started_at": "2026-12-10T11:31:35.738Z",
       "suite": "crm-notification-regression",
       "task": "FIX-A6-CHANNEL-FALLBACK",
+      "worktree": "."
+    },
+    "TR-000276": {
+      "cmd": "cd packages/db-repositories && PLATFORM_DB_ONLY_RANGE=0001-0006 ../../node_modules/.bin/vitest run --maxWorkers=1",
+      "counts": {
+        "failed": 0,
+        "passed": 52,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": false,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "bdc687db8e5250e1a306ba27dda2f29a046b9298",
+      "id": "TR-000276",
+      "log": "evidence/TR-000276.log",
+      "recorded_at": "2026-12-10T11:32:58.669Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:58.247Z",
+      "suite": "B3-06 PostgreSQL 仓储及全包回归",
+      "task": "B3-BRAND-VOICE-PG",
       "worktree": "."
     }
   }

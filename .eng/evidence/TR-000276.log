@@ -1,0 +1,7 @@
+RUN  v5.1.0 packages/db-repositories
+
+
+ Test Files  3 passed (3)
+      Tests  52 passed (52)
+   Start at  05:32:05
+   Duration  43.04s (tests 93%, import 4%, transform 3%)
