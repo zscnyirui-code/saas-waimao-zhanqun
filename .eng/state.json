@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 273
+    "TR": 274
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "cd3afdca5c47c3990d73e838f869d54a31f3cc4f2256d170aeb5f3f87c1b4836",
+  "head": "678df2f8fe21a9c3a9bae33f494b76e37e5a65b1487fae4da55b701d75e3a366",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4340,
+  "seq": 4345,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24626,27 +24626,32 @@
     },
     "D2-PLATFORM-FIRST-REPLY": {
       "accept": "正式人工批准的回复从 QUEUED 转 SENT 时，仅首次为对应同租户非测试询盘记录 outbound_message.sent_at；不计自动回执、排队、转发或未发送，不回填、不发送外部邮件。",
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-12T14:34:35.630Z",
       "deps": [
         "FRZ-04",
         "PKG-10",
         "PKG-18"
       ],
-      "evidence": [],
+      "evidence": [
+        "TR-000274"
+      ],
       "fps": [
         "D2-05"
       ],
       "id": "D2-PLATFORM-FIRST-REPLY",
+      "in_progress_since": "2026-12-12T15:10:58.117Z",
       "kind": "feature",
+      "last_claimed_by": "xyz-d2-first-reply",
       "line": 11,
       "module": "D2",
       "notes": [],
       "parent": "M-D2",
+      "passed_at": "2026-12-12T15:11:27.302Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "D2-05 正式平台回复交给发信方后记录询盘首响",
-      "updated_at": "2026-12-12T14:34:35.630Z"
+      "updated_at": "2026-12-12T15:11:27.302Z"
     },
     "D2-RESTORE-CONTACT-COUNT": {
       "attempts": 0,
@@ -31407,6 +31412,23 @@
       "title": "交叉评审 C3-PUCK-C（实现分支 claude/project-thread-du7ewm-d，PR #54）",
       "updated_at": "2026-12-09T15:27:17.691Z"
     },
+    "XR-D2-PLATFORM-FIRST-REPLY": {
+      "accept": "由另一会话和非实现分支按 docs/engineering/templates/cross-review.md 核对合并提交 164843c 的 D2-05 首响记录，覆盖 J2-04 六维；提交 docs/engineering/reviews/D2-PLATFORM-FIRST-REPLY-cross-review.md 并通过 collab.mjs verify-review；有高、中级问题重开原任务。",
+      "attempts": 0,
+      "created_at": "2026-12-12T15:11:27.744Z",
+      "deps": [
+        "D2-PLATFORM-FIRST-REPLY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-D2-PLATFORM-FIRST-REPLY",
+      "kind": "review",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "交叉评审 D2-PLATFORM-FIRST-REPLY（实现分支 agent/dot/d2-platform-first-reply，#274）",
+      "updated_at": "2026-12-12T15:11:27.744Z"
+    },
     "XR-ENG-05": {
       "attempts": 0,
       "created_at": "2026-12-02T07:21:21.170Z",
@@ -37210,6 +37232,23 @@
       "started_at": "2026-12-12T14:20:22.983Z",
       "suite": "eng-policy",
       "task": "ENG-21",
+      "worktree": "."
+    },
+    "TR-000274": {
+      "cmd": "node -e \"const {execFileSync:X}=require(\\\"node:child_process\\\"), A=require(\\\"node:assert/strict\\\"),git=(...a)=>X(\\\"git\\\",a,{encoding:\\\"utf8\\\"}).trim(),sha=\\\"db31375c0726af3563e7eaa3f04d7de161cbd9ca\\\",m=\\\"164843c05a11f3348bad900873524e1bb233ee90\\\";A.equal(git(\\\"rev-parse\\\",m+\\\"^2\\\"),sha);git(\\\"merge-base\\\",\\\"--is-ancestor\\\",m,\\\"HEAD\\\");git(\\\"diff\\\",\\\"--exit-code\\\",sha,m,\\\"--\\\",\\\"packages/db\\\",\\\".eng/test-locks/d2-platform-first-reply-tests.json\\\",\\\"pnpm-lock.yaml\\\",\\\"package.json\\\",\\\".github/workflows/agents-ci.yml\\\");const r=JSON.parse(X(\\\"curl\\\",[\\\"-fsSL\\\",\\\"--max-time\\\",\\\"20\\\",\\\"https://api.github.com/repos/zscnyirui-code/saas-waimao-zhanqun/actions/runs/48987600373\\\"]));A.equal(r.path,\\\".github/workflows/agents-ci.yml\\\");A.equal(r.event,\\\"pull_request\\\");A.equal(r.head_sha,sha);A.equal(r.status,\\\"completed\\\");A.equal(r.conclusion,\\\"success\\\");console.log(\\\"Verified merged\\\",m,\\\"PR head\\\",sha,\\\"CI\\\",r.html_url,r.conclusion,\\\"unchanged db tree\\\",git(\\\"rev-parse\\\",m+\\\":packages/db\\\"));X(\\\"node\\\",[\\\"tools/eng/collab.mjs\\\",\\\"verify-tests\\\",\\\".eng/test-locks/d2-platform-first-reply-tests.json\\\"],{stdio:\\\"inherit\\\"})\"",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 4779,
+      "exit_code": 0,
+      "git_head": "164843c05a11f3348bad900873524e1bb233ee90",
+      "id": "TR-000274",
+      "log": "evidence/TR-000274.log",
+      "recorded_at": "2026-12-12T15:11:15.270Z",
+      "result": "pass",
+      "started_at": "2026-12-12T15:11:10.393Z",
+      "suite": "d2-merged-ci-and-db-integrity",
+      "summary": "核验 #274 真实 Actions 48987600373、合并父提交、DB 与锁字节一致、pnpm 锁及测试指纹；非本地重跑整仓或部署。",
+      "task": "D2-PLATFORM-FIRST-REPLY",
       "worktree": "."
     }
   }
