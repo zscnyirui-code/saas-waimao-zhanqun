@@ -4,7 +4,7 @@ import type { AdminLocale } from '@platform/core'
 import { escapeHtml, formatIntegerWithCommas, sanitizeHeaderLine } from './sanitize.ts'
 import type { MerchantNotificationTemplateKind, RenderedTransactionalMail } from './types.ts'
 
-function wrapMerchantMailHtml(lang: string, heading: string, paragraphsHtml: readonly string[]): string {
+function wrapMerchantMailHtml(lang: 'zh-CN' | 'en', heading: string, paragraphsHtml: readonly string[]): string {
   const bodyItems = paragraphsHtml.map((p) => `    ${p}`).join('\n')
   return [
     `<div lang="${escapeHtml(lang)}" style="font-family: system-ui, -apple-system, sans-serif; color: #111827; max-width: 640px; line-height: 1.6;">`,
@@ -32,7 +32,7 @@ export function renderMerchantNotificationMail(locale: AdminLocale, payload: Mer
       }
 
       const subject = sanitizeHeaderLine(`[Security] Your verification code is ${payload.code}`)
-      const htmlBody = wrapMerchantMailHtml(locale, 'Security Verification Code', [
+      const htmlBody = wrapMerchantMailHtml('en', 'Security Verification Code', [
         `<p>Your one-time verification code is: <strong style="font-size: 1.25rem; letter-spacing: 0.1em;">${safeCodeHtml}</strong></p>`,
         `<p>This code expires in <strong>${escapeHtml(minutesStr)}</strong> minutes. Never share this code with anyone.</p>`,
       ])
@@ -63,7 +63,7 @@ export function renderMerchantNotificationMail(locale: AdminLocale, payload: Mer
       }
 
       const subject = sanitizeHeaderLine(`[Security Alert] Payout account change entered 24h cooling-off period (${payload.maskedAccount})`)
-      const htmlBody = wrapMerchantMailHtml(locale, 'Payout Account Change — 24h Security Cooling-Off Alert', [
+      const htmlBody = wrapMerchantMailHtml('en', 'Payout Account Change — 24h Security Cooling-Off Alert', [
         `<p>A change to your payout beneficiary account has been requested: <strong>${safeAccountHtml}</strong>.</p>`,
         `<p>To protect against wire-fraud hijacking, this payout account is locked in a 24-hour cooling-off period until <strong>${safeEffectiveHtml}</strong>. If you did not authorize this change, revoke it immediately.</p>`,
       ])
@@ -95,7 +95,7 @@ export function renderMerchantNotificationMail(locale: AdminLocale, payload: Mer
       }
 
       const subject = sanitizeHeaderLine(`[Security Alert] Workspace ownership transfer initiated to ${payload.targetUserEmail}`)
-      const htmlBody = wrapMerchantMailHtml(locale, 'Ownership Transfer Cooldown Alert', [
+      const htmlBody = wrapMerchantMailHtml('en', 'Ownership Transfer Cooldown Alert', [
         `<p>An ownership transfer has been initiated for your merchant workspace to <strong>${safeEmailHtml}</strong>.</p>`,
         `<p>This transfer is held in a security cooldown period and will take effect at <strong>${safeEffectiveHtml}</strong>. Cancel immediately in Admin Settings if this was unexpected.</p>`,
       ])
@@ -143,7 +143,7 @@ export function renderMerchantNotificationMail(locale: AdminLocale, payload: Mer
       const walletNoticeText = payload.walletDepleted
         ? '[Wallet Notice] Your wallet balance is depleted. This inquiry was delivered via our free email fallback channel — please recharge / top up your balance to resume AI features.'
         : 'Sign in to your merchant admin dashboard to review and respond to this inquiry.'
-      const htmlBody = wrapMerchantMailHtml(locale, 'New Buyer Inquiry Received', [
+      const htmlBody = wrapMerchantMailHtml('en', 'New Buyer Inquiry Received', [
         `<p><strong>Buyer:</strong> ${safeBuyerHtml}</p>`,
         `<p><strong>Inquiry Summary:</strong> ${safeSummaryHtml}</p>`,
         walletNoticeHtml,
@@ -184,7 +184,7 @@ export function renderMerchantNotificationMail(locale: AdminLocale, payload: Mer
       }
 
       const subject = sanitizeHeaderLine(`[Weekly Business Digest] ${payload.companyName}: ${visitsStr} visits & ${inquiriesStr} inquiries`)
-      const htmlBody = wrapMerchantMailHtml(locale, `${payload.companyName} — Weekly Business Digest`, [
+      const htmlBody = wrapMerchantMailHtml('en', `${payload.companyName} — Weekly Business Digest`, [
         `<p>Merchant: <strong>${safeCompanyHtml}</strong></p>`,
         '<ul>',
         `  <li>Total Human Visits: <strong>${escapeHtml(visitsStr)}</strong> (Bot traffic filtered: ${escapeHtml(botsStr)})</li>`,
