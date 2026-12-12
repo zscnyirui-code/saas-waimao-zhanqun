@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：ENG-21 登记任务也全自动（3.18）</h3>
+      <p><strong>为什么：</strong>所有者追问“登记任务呢？”。新任务原来要先单独开登记 PR（自己没有合法编号，只能等所有者贴标签）；而且云端会话的 <code>task claim</code> 因缺领取身份和开放 PR 过多（输出超 1 MB）根本跑不通。</p>
+      <p><strong>做了什么：</strong>策略检查认 PR 合并后台账里新增的任务（<code>effectiveStateTasks</code>），登记、领取、实现同一个 PR；领取命令自动启用 Git 单任务领取并生成本分支身份；<code>openPrs</code> 缓冲区调到 64 MB；CLAUDE.md 改为先登记再开 PR，<code>agents:manual</code> 只用于受保护路径和零碎改动。</p>
+      <p><strong>证据：</strong><code>TR-000273</code>；本 PR 自身用 <code>[ENG-21]</code> 新编号实测登记与领取；<code>pnpm test:eng</code> 1447/1447、<code>pnpm test:gates</code> 129/129。待 <code>XR-ENG-21</code> 交叉评审。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：放宽 PR 门禁，会话自己贴 <code>agents:manual</code>、自动开 PR、自动合并（3.17）</h3>
       <p><strong>为什么：</strong>所有者 12/12 指示：没有已登记任务编号的 PR（如 #264、#326–#328）和改受保护路径的 PR 不再等所有者贴标签。</p>
       <p><strong>做了什么：</strong>CLAUDE.md、<code>AGENTS-ON-GITHUB.md</code> 3.17、成员定时任务说明改为会话自己贴；<code>workers.json</code> 加 <code>labelers</code>（统一机器人账号用）；策略检查在标签放行时仍拦锁定测试与锁定清单（<code>lockedChangeProblems</code>）。门禁仍是 <code>agents-policy</code> 与 <code>agents-ci</code>。</p>

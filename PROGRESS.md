@@ -8,10 +8,10 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 17 |
+| 就绪 | 30 |
 | 进行中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 14 |
+| 已通过 | 15 |
 | 已完成 | 136 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -35,6 +35,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000273 | 2026-12-12T14:20:25.190Z | ENG-21 | eng-policy | pass | node --test tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs tools/eng/tests/claims-git-v2*.test.mjs |
 | TR-000272 | 2026-12-09T23:12:52.947Z | FU-M-J5-B-TAIL | oss-governance/fu-m-j5-b-tail | pass |  |
 | TR-000271 | 2026-12-09T22:16:51.755Z | XR-ADM-UI | cross-review | pass |  |
 | TR-000270 | 2026-12-09T22:01:56.759Z | XR-FU-ENG-17-DOCS | cross-review | pass |  |
@@ -44,5 +45,4 @@
 | TR-000266 | 2026-12-09T20:24:35.060Z | XR-FIX-ENG-18 | cross-review | pass |  |
 | TR-000265 | 2026-12-09T20:08:00.558Z | XR-FIX-FRZ-06-AMT-B | cross-review | pass |  |
 | TR-000264 | 2026-12-09T19:44:16.518Z | XR-FIX-M-J4-BOOT-B | cross-review | pass |  |
-| TR-000263 | 2026-12-09T18:54:54.109Z | XR-FIX-M-J5-G | cross-review | pass |  |
 <!-- eng:auto:end -->

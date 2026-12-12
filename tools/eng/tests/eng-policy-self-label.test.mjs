@@ -40,3 +40,48 @@ test('3.17 仓库名单里所有者仍然在 owners 里，labelers 是数组', a
   assert.ok(r.owners.includes('zscnyirui-code'))
   assert.ok(Array.isArray(r.labelers))
 })
+
+// 3.18：同一个 PR 里登记的新任务
+import { effectiveStateTasks, hardenedClaimedPrProblems } from '../github/plan.mjs'
+
+test('3.18 合并树新增的任务并入台账，基线已有的以基线为准', () => {
+  const base = { 'A-1': { status: 'completed' } }
+  const merged = { 'A-1': { status: 'ready' }, 'NEW-1': { status: 'in_progress' }, BAD: 'x' }
+  const r = effectiveStateTasks(base, merged)
+  assert.equal(r['A-1'].status, 'completed')
+  assert.equal(r['NEW-1'].status, 'in_progress')
+  assert.equal(r['NEW-1'].addedInPr, true)
+  assert.ok(!Object.hasOwn(r, 'BAD'))
+  assert.deepEqual(base, { 'A-1': { status: 'completed' } })
+})
+
+test('3.18 基线读不到 → null；合并树读不到 → 只用基线', () => {
+  assert.equal(effectiveStateTasks(null, { X: {} }), null)
+  assert.deepEqual(effectiveStateTasks({ A: { status: 'ready' } }, undefined), { A: { status: 'ready' } })
+})
+
+test('3.18 接进加固校验：新登记的任务不再报“不存在”，已完成的照样拦', () => {
+  const pick = (tasks, title) =>
+    hardenedClaimedPrProblems({ title, files: [{ path: 'docs/a.md', status: 'modified' }], stateTasks: tasks }).filter((m) => m.includes('.eng/state.json') || m.includes('completed'))
+  const base = { 'OLD-1': { status: 'completed' } }
+  assert.equal(pick(base, '[NEW-1] x').length, 1)
+  assert.equal(pick(effectiveStateTasks(base, { 'NEW-1': { status: 'in_progress' } }), '[NEW-1] x').length, 0)
+  assert.equal(pick(effectiveStateTasks(base, { 'OLD-1': { status: 'ready' } }), '[OLD-1] x').length, 1)
+})
+
+test('3.18 autoConfigure：已设 ENG_CLAIMS_MODE 或 ENG_CLAIMS=off 时不动环境', async () => {
+  const { autoConfigure } = await import('../lib/claims-git-v2.mjs')
+  const saved = { m: process.env.ENG_CLAIMS_MODE, c: process.env.ENG_CLAIMS }
+  try {
+    process.env.ENG_CLAIMS_MODE = 'legacy'
+    assert.equal(autoConfigure('/nonexistent'), false)
+    assert.equal(process.env.ENG_CLAIMS_MODE, 'legacy')
+    delete process.env.ENG_CLAIMS_MODE
+    process.env.ENG_CLAIMS = 'off'
+    assert.equal(autoConfigure('/nonexistent'), false)
+    assert.equal(process.env.ENG_CLAIMS_MODE, undefined)
+  } finally {
+    if (saved.m === undefined) delete process.env.ENG_CLAIMS_MODE; else process.env.ENG_CLAIMS_MODE = saved.m
+    if (saved.c === undefined) delete process.env.ENG_CLAIMS; else process.env.ENG_CLAIMS = saved.c
+  }
+})

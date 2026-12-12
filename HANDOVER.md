@@ -118,10 +118,10 @@
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
 | FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
+| FRZ09-UI-SMS-ERROR | P1 | 手机短信验证码失效后留在同一验证流程 | 手机短信验证码无效或过期时保留当前短信验证上下文；只有明确选择备用邮箱时才能切换渠道。沿用原字体、文字样式、组件、按钮和效果。在浏览器从原入口分别实点短信错误与既有邮箱回退；不发送真实验证码、不授权登录。 |
+| XR-ENG-21 | P1 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） |  |
 | XR-FIX-C3-PUCK | P1 | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 |  |
 | XR-FIX-FRZ-07 | P1 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 |  |
-| XR-FIX-IMG-CVE | P1 | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 |  |
-| XR-FIX-M-I6-C-R2 | P1 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 |  |
 
 ### 恢复指令
 

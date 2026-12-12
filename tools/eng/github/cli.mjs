@@ -27,6 +27,7 @@ import {
   changeFindings,
   formatPrMarker,
   hardenedClaimedPrProblems,
+  effectiveStateTasks,
   lockedChangeProblems,
   manualLabelers,
   parseIssueMarker,
@@ -460,6 +461,11 @@ async function policy() {
     const rawState = gitRaw(['show', 'HEAD:.eng/state.json'])
     const parsedState = JSON.parse(rawState)
     if (parsedState && typeof parsedState.tasks === 'object' && parsedState.tasks !== null) stateTasks = parsedState.tasks
+  } catch {}
+  // 3.18：本 PR 里 task add 登记的新任务也算（仍要本分支在 eng-claims 上领取），登记和实现可以同一个 PR，不必等所有者
+  try {
+    const merged = JSON.parse(gitRaw(['show', `${mergedTree}:.eng/state.json`]))
+    stateTasks = effectiveStateTasks(stateTasks, merged?.tasks)
   } catch {}
   // 所有 PR 都查大小写冲突（所有者的 macOS 不区分大小写）
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
