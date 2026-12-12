@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "ac3786875f3cb8f54bc2c7c6f40ca302b52e89c4c8412041ec78d9157ec90890",
+  "head": "7413ca4d38b83f6a0657c78adbd3381d9a74eefe884ff0a072f721b65db5bb7f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4368,
+  "seq": 4370,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25619,6 +25619,26 @@
       "status": "passed",
       "title": "PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18）",
       "updated_at": "2026-12-12T14:20:37.929Z"
+    },
+    "ENG-DEPLOY-RECEIPT": {
+      "accept": "独立离线验收：部署跳过或缺证据时不通过；校验器按目标完整 SHA、main、deploy 工作流及实际执行的任务核对部署、迁移版本、后台健康 200/ok:true/db:ok 与反代校验；未通过不得提前发布成功标记。本任务只交付回执机制，不代表主机初始化、实际部署或回滚演练通过。",
+      "attempts": 1,
+      "claimed_by": "dot1",
+      "created_at": "2026-12-12T17:20:57.887Z",
+      "deps": [
+        "XR-ENG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-DEPLOY-RECEIPT",
+      "in_progress_since": "2026-12-12T17:21:59.433Z",
+      "kind": "infra",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "测试服部署回执：未执行不报成功，按目标提交核对迁移与健康结果",
+      "updated_at": "2026-12-12T17:21:59.433Z"
     },
     "F2-SHOT-LIST": {
       "attempts": 0,
