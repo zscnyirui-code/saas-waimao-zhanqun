@@ -114,7 +114,9 @@ export function createGlossaryHandlers(
         if (start === undefined) continue
         const end = start + match[0].length
         if (!overlapsExisting(start, end)) {
-          spans.push({ start, end, restoreValue: term.restoreValue })
+          // 普通词忽略大小写；同一位置若恰好是租户锁定的原词，必须原样还原。
+          const restoreValue = bucket.glossaryByTerm.get(match[0])?.lockedDoNotTranslate ? match[0] : term.restoreValue
+          spans.push({ start, end, restoreValue })
         }
       }
     }
