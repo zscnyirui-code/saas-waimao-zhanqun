@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 276
+    "TR": 277
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "324b087910d0a1f0146927f39ab4b7fe58feb23127e0d39be5685ac6ead4bfcf",
+  "head": "903b84ae60cf8c1668ee78957097eac75dff28e341e2265a5ee3482c7f8f6bb8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4349,
+  "seq": 4352,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23079,20 +23079,24 @@
       "updated_at": "2026-12-12T14:51:01.969Z"
     },
     "B2-FACT-USAGE-SQL": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-b2",
       "created_at": "2026-12-12T14:50:57.743Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000277"
+      ],
       "fps": [],
       "id": "B2-FACT-USAGE-SQL",
+      "in_progress_since": "2026-12-10T11:30:29.243Z",
       "kind": "feature",
       "module": "B2",
       "notes": [],
       "parent": "M-B2",
       "priority": "P2",
-      "status": "ready",
+      "status": "testing",
       "title": "记录报价、回复、帖子对事实的引用（PR #125 补登）",
-      "updated_at": "2026-12-12T14:50:57.743Z"
+      "updated_at": "2026-12-10T11:37:13.607Z"
     },
     "B3-BRAND-FONT-CHOICE-PG": {
       "attempts": 0,
@@ -37294,6 +37298,28 @@
       "started_at": "2026-12-10T11:32:58.247Z",
       "suite": "B3-06 PostgreSQL 仓储及全包回归",
       "task": "B3-BRAND-VOICE-PG",
+      "worktree": "."
+    },
+    "TR-000277": {
+      "cmd": "node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json",
+      "counts": {
+        "failed": 0,
+        "passed": 50,
+        "skipped": 0
+      },
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 0,
+      "exit_code": 0,
+      "git_head": "949c42d928c68b119d694406d02ad9d9bf7899c1",
+      "id": "TR-000277",
+      "log": "evidence/TR-000277.log",
+      "recorded_at": "2026-12-10T11:37:14.895Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:37:14.352Z",
+      "suite": "db-repositories",
+      "summary": "独立 B2 验收先红 2/2；实现后 db-repositories 全套 50/50 通过并已类型检查，未在独立 PostgreSQL 实例验证。",
+      "task": "B2-FACT-USAGE-SQL",
       "worktree": "."
     }
   }

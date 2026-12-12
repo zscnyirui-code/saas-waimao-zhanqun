@@ -226,26 +226,45 @@ export function createFactRepositories(
         consumer: { type: 'PAGE_VERSION' | 'SOCIAL_POST' | 'QUOTE' | 'REPLY'; id: string },
         refs: readonly { factId: string; pointer: string }[],
       ): Promise<void> {
-        if (consumer.type !== 'PAGE_VERSION') {
-          throw new AppError('invalid_input', `baseline fact_usage only supports PAGE_VERSION, got ${consumer.type}`)
+        const { type } = consumer
+        if (!['PAGE_VERSION', 'SOCIAL_POST', 'QUOTE', 'REPLY'].includes(type)) {
+          throw new AppError('invalid_input', `invalid consumer type: ${String(type)}`)
         }
-        const specVersionId = assertUuidInput(consumer.id, 'consumer.id')
+        const id = assertUuidInput(consumer.id, 'consumer.id')
+        const rows = refs.map(({ factId, pointer }) => {
+          if (typeof pointer !== 'string' || (pointer !== '' && !pointer.startsWith('/'))) {
+            throw new AppError('invalid_input', `invalid JSON pointer: ${String(pointer)}`)
+          }
+          return { factId: assertUuidInput(factId, 'ref.factId'), pointer }
+        })
 
         await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
-          await tx.query('DELETE FROM fact_usage WHERE spec_version_id = $1::uuid', [specVersionId])
-
-          for (const ref of refs) {
-            const factId = assertUuidInput(ref.factId, 'ref.factId')
-            if (typeof ref.pointer !== 'string' || (ref.pointer !== '' && !ref.pointer.startsWith('/'))) {
-              throw new AppError('invalid_input', `invalid JSON pointer: ${String(ref.pointer)}`)
+          // 整份替换：并发写同一份内容时不能把两份引用混在一起（原先无记录也要串行）。
+          await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`fact_usage:${validTenantId}:${type}:${id}`])
+          if (type === 'PAGE_VERSION') {
+            // 现有站点发布调用传入基线 site_spec_version 的 ID，保留兼容路径。
+            await tx.query('DELETE FROM fact_usage WHERE tenant_id = $1::uuid AND spec_version_id = $2::uuid', [validTenantId, id])
+            for (const { factId, pointer } of rows) {
+              await tx.query(
+                `INSERT INTO fact_usage (tenant_id, fact_id, spec_version_id, json_pointer)
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, $4)
+                 ON CONFLICT (spec_version_id, json_pointer, fact_id) DO NOTHING`,
+                [validTenantId, factId, id, pointer],
+              )
             }
-            await tx.query(
-              `INSERT INTO fact_usage (tenant_id, fact_id, spec_version_id, json_pointer)
-               VALUES ($1::uuid, $2::uuid, $3::uuid, $4)
-               ON CONFLICT (spec_version_id, json_pointer, fact_id) DO NOTHING`,
-              [validTenantId, factId, specVersionId, ref.pointer],
-            )
+            return
           }
+
+          const scope = [validTenantId, type, id]
+          await tx.query('DELETE FROM fact_usage WHERE tenant_id = $1::uuid AND consumer_type = $2 AND consumer_id = $3::uuid', scope)
+          if (rows.length === 0) return
+          // 0340 的唯一索引不允许同一位置绑定两个不同事实；事务失败时保留原有引用。
+          await tx.query(
+            `INSERT INTO fact_usage (tenant_id, consumer_type, consumer_id, fact_id, json_pointer)
+             SELECT DISTINCT $1::uuid, $2::text, $3::uuid, ref.fact_id, ref.pointer
+             FROM unnest($4::uuid[], $5::text[]) AS ref(fact_id, pointer)`,
+            [...scope, rows.map((ref) => ref.factId), rows.map((ref) => ref.pointer)],
+          )
         })
       },
     }
