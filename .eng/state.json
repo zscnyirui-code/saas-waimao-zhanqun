@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 282
+    "TR": 284
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "fe7e73572bfe0420ed15b4caa4e059e686dc49c6efb5034cb501e0337045e861",
+  "head": "240b95ac87d1ec71a6040eeb7f8633dcf298331bf85ac228e5139ab45efe06a8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4361,
+  "seq": 4364,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24612,20 +24612,25 @@
       "updated_at": "2026-12-12T14:51:36.051Z"
     },
     "D2-AUTO-ASSIGN-SQL": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "codex-d2",
       "created_at": "2026-12-12T14:50:58.210Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000283",
+        "TR-000284"
+      ],
       "fps": [],
       "id": "D2-AUTO-ASSIGN-SQL",
+      "in_progress_since": "2026-12-10T11:30:29.187Z",
       "kind": "feature",
       "module": "D2",
       "notes": [],
       "parent": "M-D2",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "PostgreSQL 收件箱自动分配（PR #126 补登）",
-      "updated_at": "2026-12-12T14:50:58.210Z"
+      "updated_at": "2026-12-10T11:30:29.187Z"
     },
     "D2-FIRST-RESPONSE-PREVIEW": {
       "attempts": 0,
@@ -37420,6 +37425,38 @@
       "suite": "existing-merchant-get",
       "summary": "未修改的真实商户 API GET 入口测试，含质保与售后两项读权限和投影。",
       "task": "B3-COMPANY-WARRANTY-AFTER-SALES-PG",
+      "worktree": "."
+    },
+    "TR-000283": {
+      "cmd": "pnpm --filter @platform/db-repositories exec vitest run tests/d2-auto-assign-sql.test.ts --reporter=dot",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 12428,
+      "exit_code": 0,
+      "git_head": "48813303f572f7bc29ad76d5ba3c0daf7317df78",
+      "id": "TR-000283",
+      "log": "evidence/TR-000283.log",
+      "recorded_at": "2026-12-10T11:32:25.705Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:13.073Z",
+      "suite": "d2-bridge",
+      "task": "D2-AUTO-ASSIGN-SQL",
+      "worktree": "."
+    },
+    "TR-000284": {
+      "cmd": "node tools/accept/run.mjs --only typecheck:db-repositories,test:db-repositories --json",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 30325,
+      "exit_code": 0,
+      "git_head": "48813303f572f7bc29ad76d5ba3c0daf7317df78",
+      "id": "TR-000284",
+      "log": "evidence/TR-000284.log",
+      "recorded_at": "2026-12-10T11:32:55.547Z",
+      "result": "pass",
+      "started_at": "2026-12-10T11:32:24.987Z",
+      "suite": "d2-package",
+      "task": "D2-AUTO-ASSIGN-SQL",
       "worktree": "."
     }
   }
