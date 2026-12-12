@@ -1,9 +1,0 @@
-Scope: 4 of 37 workspace projects
-packages/sitespec typecheck$ tsc -p tsconfig.json
-packages/sitespec typecheck: Done
-packages/guards typecheck$ tsc -p tsconfig.json
-packages/guards typecheck: Done
-apps/renderer typecheck$ tsc -p tsconfig.json
-apps/renderer typecheck: Done
-packages/editor-engine typecheck$ tsc -p tsconfig.json
-packages/editor-engine typecheck: Done
