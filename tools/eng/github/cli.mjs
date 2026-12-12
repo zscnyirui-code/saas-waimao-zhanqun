@@ -22,10 +22,14 @@ import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
+import { readGitClaimPolicy } from './claims-git-v2-policy.mjs'
 import {
   changeFindings,
   formatPrMarker,
   hardenedClaimedPrProblems,
+  effectiveStateTasks,
+  lockedChangeProblems,
+  manualLabelers,
   parseIssueMarker,
   parsePrMarker,
   pathProblems,
@@ -355,6 +359,7 @@ function gitRaw(args) {
   return r.stdout ?? ''
 }
 const hasCommit = (sha) => spawnSync('git', ['cat-file', '-e', `${sha}^{commit}`], { cwd: ROOT }).status === 0
+const WRITE_PERMISSIONS = ['admin', 'maintain', 'write']
 const isPipelineBranch = (ref) => ref.startsWith('claude/') || ref.startsWith('agent/')
 
 function policyReport(list, human = [], note = '') {
@@ -458,17 +463,32 @@ async function policy() {
     const parsedState = JSON.parse(rawState)
     if (parsedState && typeof parsedState.tasks === 'object' && parsedState.tasks !== null) stateTasks = parsedState.tasks
   } catch {}
+  // 3.18：本 PR 里 task add 登记的新任务也算（仍要本分支在 eng-claims 上领取），登记和实现可以同一个 PR，不必等所有者
+  try {
+    const merged = JSON.parse(gitRaw(['show', `${mergedTree}:.eng/state.json`]))
+    stateTasks = effectiveStateTasks(stateTasks, merged?.tasks)
+  } catch {}
   // 所有 PR 都查大小写冲突（所有者的 macOS 不区分大小写）
   const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
   if (looksAuto) {
     const sameRepo = typeof pr.head?.repo?.full_name === 'string' && pr.head.repo.full_name === pr.base?.repo?.full_name
-    const owners = Array.isArray(r.owners) ? r.owners : []
+    // 3.17：owners 与 labelers 贴的 agents:manual 都算数（会话可以自己贴）
+    const owners = manualLabelers(r)
     const author = pr.user?.login
     const title = String(pr.title ?? '')
     const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
+    // 3.19：对本仓库有写权限的账号贴的也算（成员各自的云端会话、连接器工位都能自己贴），不必逐个登记 labelers
+    if (typeof manualBy === 'string' && !owners.includes(manualBy) && WRITE_PERMISSIONS.includes(await permissionOf(manualBy))) owners.push(manualBy)
     // 读不到一律按 null：不放行
     const permission = typeof author === 'string' ? await permissionOf(author) : null
-    const claims = await remoteClaims()
+    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, async (endpoint) => {
+      try { return (await gh('GET', endpoint)).data } catch (error) {
+        if (/失败：404\b/.test(error.message)) return null
+        throw error
+      }
+    })
+    const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
+    problems.push(...claimPolicy.problems)
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
     problems.push(
       ...hardenedClaimedPrProblems({
@@ -488,10 +508,13 @@ async function policy() {
         owners,
       }),
     )
+    // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
+    if (typeof manualBy === 'string' && owners.includes(manualBy))
+      problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
     policyReport(
       problems,
       [],
-      '领取即授权的 PR（3.16，FIX-ENG-19 加固版）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。受保护路径与包管理器配置要所有者贴 agents:manual。',
+      '领取即授权的 PR（3.16，FIX-ENG-19 加固版）：标题里的任务由本分支在 eng-claims 上领取；策略检查与 CI 通过后由开 PR 的会话自己合并。没有任务编号、改了受保护路径或包管理器配置的 PR，由会话自己在当前 head 上贴 agents:manual（3.17）；锁定的测试与锁定清单贴了也不放行。',
     )
     return { pipeline: false, auto: true, problems: [...new Set(problems)] }
   }

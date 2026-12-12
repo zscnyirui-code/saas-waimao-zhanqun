@@ -169,3 +169,11 @@
 | R-140 | 受限目的地清单 | **[所有者已确认默认值]** 新建平台参考表 restricted_destination（country 两位大写主键、level 只有 WARN、basis、effective_from、updated_by、updated_at），商户可读，只有平台能改且每次先记员工操作（COMPLIANCE_CONFIG_CHANGE）。只用于提示，不拦询盘也不拦报价：询盘来自清单国家、或报价与收款单的买家国家在清单里时，D2、E1、E3 界面经 packages/core 接口提示。以 app_platform… | I2-05；方案 §4.8 写明制裁与出口管制筛查范围线下确定、决策 100；清单随制裁变化，放表里改了不用发版且留痕。 | g9#10；`packages/db` / `packages/core` |
 | R-141 | 官网租户与注册漏斗 | 单行平台表 platform_site（singleton 主键、tenant_id 唯一，登记 table_registry）指明官网租户，应用只从这里读，不另设环境变量。0965 在 analytics_event 加 BEFORE INSERT 触发器：SIGNUP、ONBOARDING_COMPLETED、FIRST_TOPUP 三种服务端事件只能写进官网租户，汇总出的对应指标也只在它名下。来源归因：官网不用 Cookie，把访客落地时的 utm、来源域名、渠道附在“… | I7-03（官网就是一个租户）、I7-04（漏斗接入 G1）、G1-01、G1-02、A1-02。 | g9#12；`packages/db` / `packages/core` |
 | R-142 | I 域与统计的守卫补强 | 1. 必须修：staff_action.reason、revoke_reason 收紧到 4–500 字（与 audit_log_access_reason_length 一致，否则原因超过 500 字的员工操作在写审计时整笔失败）；asPlatform 拒绝超过 500 字的理由。 2. staff_action.ops_queue_item_id 改 ON DELETE SET NULL，守卫开头只放行“它原来指向的条目已不存在时置空、其余列不变”的更新；否则 kyb_c… | I3-02、I3-03、I3-05、I5-05（马来西亚 72 小时报专员、7 天内通知当事人）、A5-15、G1-04、ADR-0003、DATABASE.md §3 第 9 条。 | g9 整合项（[1][2][4][5][10][14][15][19]）、g9 外键复核（analytics_event）；`packages/db` / `packages/core` |
+
+## 五、新询盘的商户通知费（2026-12-10）
+
+| 编号 | 问题 | 裁定 | 依据 | 落在哪里 |
+|---|---|---|---|---|
+| R-143 | 新询盘通知走付费渠道时，何时可以向商户收费？ | **只有可核验的送达回执能对应这条询盘和商户收件人，才能收取该次付费通知费。** 买家收到确认邮件、已选路或入队、服务商仅受理发送，都不是商户送达。服务商已经收费但没有商户送达凭据，由平台承担，不扣商户钱包；免费渠道送达也不产生付费通知费。 | 所有者已确认，可由所有者改判。[A6-06、A6-10](modules/A6-通知中心.md)、[D1-08](modules/D1-询盘入口.md)、[A5-24](modules/A5-钱包与按量计费.md)；[决策背景 #236](https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/236)。仅适用于新询盘的商户通知。 | **待实施、待验收。** CRM 询盘入口及编排集成须验证：只有买家回执、仅服务商受理或无送达凭据时商户扣费为零；付费渠道确认送达后，重复回执不重复收费。 |
+
+本条不决定旧接口字段的迁移方式或历史账务处理。后续按 [J2-03](../engineering/MULTI-MODEL-COLLAB.md) 处理与旧验收的冲突：测试作者或总控更新验收及指纹，业务实现另行交付。

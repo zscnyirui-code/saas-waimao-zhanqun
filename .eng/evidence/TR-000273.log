@@ -1,48 +1,199 @@
-[WARN] The following settings cannot be set in a project's pnpm-workspace.yaml and were ignored: "stateDir" (Set it for the machine instead: pnpm config set --global state-dir).
-
- RUN  v5.1.0 packages/db-repositories
-
-⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
-
-Vitest caught 2 unhandled errors during the test run.
-This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
-
-⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
-Error: [vitest-pool]: Worker forks emitted error.
- ❯ EventEmitter.onTaskError ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5926:21
- ❯ EventEmitter.emit node:events:514:28
- ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5401:22
- ❯ ChildProcess.emit node:events:514:28
- ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
-
-Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file packages/db-repositories/tests/pkg34-extended-20-tables.test.ts
- ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5399:33
- ❯ ChildProcess.emit node:events:514:28
- ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
-
-
-⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯
-Error: [vitest-pool]: Worker forks emitted error.
- ❯ EventEmitter.onTaskError ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5926:21
- ❯ EventEmitter.emit node:events:514:28
- ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5401:22
- ❯ ChildProcess.emit node:events:514:28
- ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
-
-Caused by: Error: Worker exited unexpectedly with signal SIGKILL during started state while running test file packages/db-repositories/tests/db-repositories.test.ts
- ❯ ChildProcess.emitUnexpectedExit ../../node_modules/.pnpm/vitest@5.1.0_@types+node@22.20.5_happy-dom@21.0.4_vite@8.3.8_@types+node@22.20.5_esbuil_c4e2d39f2908ad270f7bc97ee7228532/node_modules/vitest/dist/chunks/index.Di8au7q4.js:5399:33
- ❯ ChildProcess.emit node:events:514:28
- ❯ ChildProcess._handle.onexit node:internal/child_process:324:12
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
-
-
- Test Files  1 passed (3)
-      Tests  25 passed (51)
-     Errors  2 errors
-   Start at  05:41:30
-   Duration  58.93s (tests 80%, import 12%, transform 8%)
-
-undefined
-packages/db-repositories:
-[ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL] Command failed with exit code 1: vitest run '--maxWorkers=1'
+  ---
+  duration_ms: 0.08971
+  type: 'test'
+  ...
+# Subtest: 规则 8：评审报告同时被锁定 → 规则 8、9 各一条，规则 8 在前
+ok 87 - 规则 8：评审报告同时被锁定 → 规则 8、9 各一条，规则 8 在前
+  ---
+  duration_ms: 0.052183
+  type: 'test'
+  ...
+# Subtest: 规则 8：所有者认领（规则 0）时不查
+ok 88 - 规则 8：所有者认领（规则 0）时不查
+  ---
+  duration_ms: 0.037579
+  type: 'test'
+  ...
+# Subtest: 规则 9：改、删、改名、新增 lockedPaths 里的文件 → 每个一条（含路径）
+ok 89 - 规则 9：改、删、改名、新增 lockedPaths 里的文件 → 每个一条（含路径）
+  ---
+  duration_ms: 0.064473
+  type: 'test'
+  ...
+# Subtest: 规则 9：renamed 的 previous 在 lockedPaths 里 → 一条（含旧路径）
+ok 90 - 规则 9：renamed 的 previous 在 lockedPaths 里 → 一条（含旧路径）
+  ---
+  duration_ms: 0.041701
+  type: 'test'
+  ...
+# Subtest: 规则 9：同一文件先 path 后 previous；同一路径只出一条；按 files 顺序
+ok 91 - 规则 9：同一文件先 path 后 previous；同一路径只出一条；按 files 顺序
+  ---
+  duration_ms: 0.043532
+  type: 'test'
+  ...
+# Subtest: 规则 10：改、删、改名基线已有的锁定清单 → 一条（含路径）；新增清单通过
+ok 92 - 规则 10：改、删、改名基线已有的锁定清单 → 一条（含路径）；新增清单通过
+  ---
+  duration_ms: 0.074279
+  type: 'test'
+  ...
+# Subtest: 规则 10：去重与顺序同规则 8
+ok 93 - 规则 10：去重与顺序同规则 8
+  ---
+  duration_ms: 0.04982
+  type: 'test'
+  ...
+# Subtest: 规则 11：受保护路径 → 每个一条（含路径）
+ok 94 - 规则 11：受保护路径 → 每个一条（含路径）
+  ---
+  duration_ms: 0.202948
+  type: 'test'
+  ...
+# Subtest: 规则 11：renamed 的 previous 受保护 → 一条（含旧路径）
+ok 95 - 规则 11：renamed 的 previous 受保护 → 一条（含旧路径）
+  ---
+  duration_ms: 1.543208
+  type: 'test'
+  ...
+# Subtest: 规则 11：大小写变体同样受保护，问题里含原样路径
+ok 96 - 规则 11：大小写变体同样受保护，问题里含原样路径
+  ---
+  duration_ms: 0.136229
+  type: 'test'
+  ...
+# Subtest: 规则 11：去重、先 path 后 previous、按 files 顺序
+ok 97 - 规则 11：去重、先 path 后 previous、按 files 顺序
+  ---
+  duration_ms: 0.077615
+  type: 'test'
+  ...
+# Subtest: 规则 9、10、11 的顺序：全部规则 9 → 全部规则 10 → 全部规则 11（与 files 顺序无关）
+ok 98 - 规则 9、10、11 的顺序：全部规则 9 → 全部规则 10 → 全部规则 11（与 files 顺序无关）
+  ---
+  duration_ms: 0.243606
+  type: 'test'
+  ...
+# Subtest: 同一路径既锁定又受保护 → 规则 9、11 各一条
+ok 99 - 同一路径既锁定又受保护 → 规则 9、11 各一条
+  ---
+  duration_ms: 0.070234
+  type: 'test'
+  ...
+# Subtest: 规则 6 → 7 → 8 → 9 → 10 → 11 依次排列
+ok 100 - 规则 6 → 7 → 8 → 9 → 10 → 11 依次排列
+  ---
+  duration_ms: 0.106549
+  type: 'test'
+  ...
+# Subtest: 规则 1–5 的问题排在规则 6 之后的问题前面
+ok 101 - 规则 1–5 的问题排在规则 6 之后的问题前面
+  ---
+  duration_ms: 0.053079
+  type: 'test'
+  ...
+# Subtest: 不修改入参（冻结后调用不抛错，内容不变）
+ok 102 - 不修改入参（冻结后调用不抛错，内容不变）
+  ---
+  duration_ms: 0.219568
+  type: 'test'
+  ...
+# Subtest: 纯函数：相同输入相同输出（含顺序）
+ok 103 - 纯函数：相同输入相同输出（含顺序）
+  ---
+  duration_ms: 0.066299
+  type: 'test'
+  ...
+# Subtest: H1(a)：交叉合并历史（两个互不为祖先的共同祖先）→ resolvePrMergeDiff 返回 ok: false 且给出拒绝原因
+ok 104 - H1(a)：交叉合并历史（两个互不为祖先的共同祖先）→ resolvePrMergeDiff 返回 ok: false 且给出拒绝原因
+  ---
+  duration_ms: 699.73947
+  type: 'test'
+  ...
+# Subtest: H1(b)：与基线存在合并冲突的 PR → resolvePrMergeDiff 返回 ok: false 且给出拒绝原因
+ok 105 - H1(b)：与基线存在合并冲突的 PR → resolvePrMergeDiff 返回 ok: false 且给出拒绝原因
+  ---
+  duration_ms: 345.480955
+  type: 'test'
+  ...
+# Subtest: H1(c)：正常单 merge-base 无冲突提交 → resolvePrMergeDiff 返回 ok: true 且 files 包含真实改动路径
+ok 106 - H1(c)：正常单 merge-base 无冲突提交 → resolvePrMergeDiff 返回 ok: true 且 files 包含真实改动路径
+  ---
+  duration_ms: 326.967353
+  type: 'test'
+  ...
+# Subtest: H2/L1(a)：isPackageManagerConfigPath 识别全部包管理器配置与 .envrc/.env-*，且不误报普通源码
+ok 107 - H2/L1(a)：isPackageManagerConfigPath 识别全部包管理器配置与 .envrc/.env-*，且不误报普通源码
+  ---
+  duration_ms: 0.253461
+  type: 'test'
+  ...
+# Subtest: H2/L1(b)：hardenedClaimedPrProblems 拦截包管理器配置与 .envrc/.env-* 改动，所有者贴 agents:manual 时放行
+ok 108 - H2/L1(b)：hardenedClaimedPrProblems 拦截包管理器配置与 .envrc/.env-* 改动，所有者贴 agents:manual 时放行
+  ---
+  duration_ms: 1.013142
+  type: 'test'
+  ...
+# Subtest: H2/L1(c)：.github/CODEOWNERS 已包含包管理器配置与 .envrc
+ok 109 - H2/L1(c)：.github/CODEOWNERS 已包含包管理器配置与 .envrc
+  ---
+  duration_ms: 0.184154
+  type: 'test'
+  ...
+# Subtest: M1(a)：verifyLockedTestsExecuted 对临时清单中真实通过的 .test.mjs 返回 ok: true 且记录 executedFiles
+ok 110 - M1(a)：verifyLockedTestsExecuted 对临时清单中真实通过的 .test.mjs 返回 ok: true 且记录 executedFiles
+  ---
+  duration_ms: 70.101898
+  type: 'test'
+  ...
+# Subtest: M1(b)：verifyLockedTestsExecuted 对临时清单中会失败的 .test.mjs 返回 ok: false 并在 failures 中列出路径
+ok 111 - M1(b)：verifyLockedTestsExecuted 对临时清单中会失败的 .test.mjs 返回 ok: false 并在 failures 中列出路径
+  ---
+  duration_ms: 71.865842
+  type: 'test'
+  ...
+# Subtest: M1(c)：tools/accept/run.mjs 已注册 verify-locked-tests 必过步骤
+ok 112 - M1(c)：tools/accept/run.mjs 已注册 verify-locked-tests 必过步骤
+  ---
+  duration_ms: 0.490394
+  type: 'test'
+  ...
+# Subtest: M2(a)：XR PR 夹带业务源码 packages/core/src/x.ts 被拒
+ok 113 - M2(a)：XR PR 夹带业务源码 packages/core/src/x.ts 被拒
+  ---
+  duration_ms: 0.469496
+  type: 'test'
+  ...
+# Subtest: M2(b)：XR PR 改了其他任务的评审报告 docs/engineering/reviews/OTHER-cross-review.md 被拒
+ok 114 - M2(b)：XR PR 改了其他任务的评审报告 docs/engineering/reviews/OTHER-cross-review.md 被拒
+  ---
+  duration_ms: 0.227122
+  type: 'test'
+  ...
+# Subtest: M2(c)：XR PR 仅改对应评审报告与 .eng/state.json、DEVELOPMENT.html 通过
+ok 115 - M2(c)：XR PR 仅改对应评审报告与 .eng/state.json、DEVELOPMENT.html 通过
+  ---
+  duration_ms: 0.109683
+  type: 'test'
+  ...
+# Subtest: M2(d)：标题编号不在 stateTasks 中或状态为 completed 被拒
+ok 116 - M2(d)：标题编号不在 stateTasks 中或状态为 completed 被拒
+  ---
+  duration_ms: 0.104745
+  type: 'test'
+  ...
+# Subtest: M2(e)：同 agent 换分支自审（claims[orig].agent === claims[xr].agent）被拒
+ok 117 - M2(e)：同 agent 换分支自审（claims[orig].agent === claims[xr].agent）被拒
+  ---
+  duration_ms: 0.072084
+  type: 'test'
+  ...
+1..117
+# tests 117
+# suites 0
+# pass 117
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2128.364596
