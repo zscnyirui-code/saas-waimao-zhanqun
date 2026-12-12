@@ -791,12 +791,28 @@ export async function addQuoteLine(db: Db, session: AdminSessionLike, quoteId: s
     )
     const n = num(m.rows[0]?.n ?? 0)
     const mx = m.rows[0]?.mx === null || m.rows[0]?.mx === undefined ? -1 : num(m.rows[0].mx)
-    if (n >= MAX_LINES || mx + 1 >= MAX_LINES) throw new AppError('invalid_input', `at most ${MAX_LINES} lines`)
+    if (n >= MAX_LINES) throw new AppError('invalid_input', `at most ${MAX_LINES} lines`)
     return guard(async () => {
+      let position = mx + 1
+      if (position >= MAX_LINES) {
+        // A deletion can leave a gap. Reclaim it in the locked draft,
+        // retaining the same display order before appending the new line.
+        await tx.query(
+          `WITH ranked AS (
+             SELECT id, (row_number() OVER (ORDER BY position, created_at, id) - 1)::smallint AS new_position
+               FROM quote_line WHERE tenant_id = $1::uuid AND quote_id = $2::uuid
+           )
+           UPDATE quote_line AS line SET position = ranked.new_position FROM ranked
+            WHERE line.tenant_id = $1::uuid AND line.quote_id = $2::uuid AND line.id = ranked.id
+              AND line.position <> ranked.new_position`,
+          [session.tenantId, qid],
+        )
+        position = n
+      }
       const r = await tx.query<{ id: string }>(
         `INSERT INTO quote_line (tenant_id, quote_id, position, kind, product_id, description, quantity, unit, unit_price_minor, price_source)
          VALUES ($1::uuid, $2::uuid, $3::smallint, $4::text, $5::uuid, $6::text, $7::numeric, $8::text, $9::bigint, $10::text) RETURNING id`,
-        [session.tenantId, qid, mx + 1, kind, productId, description, quantity, unit, price, price === null ? null : 'MANUAL'],
+        [session.tenantId, qid, position, kind, productId, description, quantity, unit, price, price === null ? null : 'MANUAL'],
       )
       return r.rows[0]?.id as string
     })
