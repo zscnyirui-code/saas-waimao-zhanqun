@@ -221,11 +221,13 @@ export function createMediaStudioHandlers(
       }
     }
 
+    // WebVTT 要求字幕按开始时间排列；稳定排序保留同时开始的字幕顺序，不改动原始转录。
+    const orderedSegments = input.transcriptSegments.toSorted((a, b) => a.startSec - b.startSec)
     const subtitleTracksVtt: Record<string, string> = {}
     for (const locale of localeSet) {
       const cues: string[] = ['WEBVTT', '']
       let cueIndex = 1
-      for (const seg of input.transcriptSegments) {
+      for (const seg of orderedSegments) {
         const text = seg.texts[locale]
         if (text === undefined || text.trim().length === 0) continue
         cues.push(String(cueIndex))
