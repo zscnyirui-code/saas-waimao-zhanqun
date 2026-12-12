@@ -4804,7 +4804,7 @@
     "B": 18,
     "BK": 7,
     "CP": 381,
-    "TR": 277
+    "TR": 278
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7653,7 +7653,7 @@
       }
     }
   },
-  "head": "687df00b6d68e6ead4a93d82e7722b39c493c768e350c6ecf65c4f25fb98c831",
+  "head": "9682f095213254d185c99350ad56614f9acd103b2c1ded2bdc458357437b2d9e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22471,7 +22471,7 @@
     }
   },
   "schema": 1,
-  "seq": 4354,
+  "seq": 4356,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23258,20 +23258,24 @@
       "updated_at": "2026-12-11T23:27:33.101Z"
     },
     "B3-COMPANY-STORY-REVIEW-READ": {
-      "attempts": 0,
+      "attempts": 1,
+      "claimed_by": "dot-native-b3-story-read",
       "created_at": "2026-12-12T14:51:19.405Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000278"
+      ],
       "fps": [],
       "id": "B3-COMPANY-STORY-REVIEW-READ",
+      "in_progress_since": "2026-12-10T14:45:42.489Z",
       "kind": "feature",
       "module": "B3",
       "notes": [],
       "parent": "M-B3",
       "priority": "P2",
-      "status": "ready",
+      "status": "in_progress",
       "title": "商户读取企业故事及确认时间（PR #237 补登）",
-      "updated_at": "2026-12-12T14:51:19.405Z"
+      "updated_at": "2026-12-10T14:45:42.489Z"
     },
     "B3-COMPANY-STORY-ZH-TW-LABELS": {
       "attempts": 0,
@@ -37324,6 +37328,23 @@
       "suite": "db-repositories",
       "summary": "独立 B2 验收先红 2/2；实现后 db-repositories 全套 50/50 通过并已类型检查，未在独立 PostgreSQL 实例验证。",
       "task": "B2-FACT-USAGE-SQL",
+      "worktree": "."
+    },
+    "TR-000278": {
+      "cmd": "./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json",
+      "cwd": "packages/db-repositories",
+      "dirty": false,
+      "duration_ms": 10218,
+      "exit_code": 0,
+      "git_head": "4cba4593ba3e7cebd71459ab1d2272e191f46204",
+      "id": "TR-000278",
+      "log": "evidence/TR-000278.log",
+      "recorded_at": "2026-12-10T14:48:33.436Z",
+      "result": "pass",
+      "started_at": "2026-12-10T14:48:23.150Z",
+      "suite": "db-repositories-pglite",
+      "summary": "独立故事验收 8 项使用全迁移 PGlite；325abd4 基线缺公开入口导致套件红灯，未执行断言；修订仅纠正刚新增测试中的事务泛型，未改断言。包括仓储整包测试和 TypeScript。",
+      "task": "B3-COMPANY-STORY-REVIEW-READ",
       "worktree": "."
     }
   }
