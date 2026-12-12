@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T20:47:35.339Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/b7-tm-site-locale-pair.test.ts",
+      "sha256": "fd3d8b63c457520f805016ac5acc5ff8f042b3abb1923bab297621a07ff86067"
+    }
+  ]
+}

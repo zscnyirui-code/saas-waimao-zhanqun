@@ -1,6 +1,6 @@
 // B7 术语库（B7-01 标准译名、B7-02 禁译词保护与译后还原）与翻译记忆（B7-04 多租户同语对精确匹配）
 
-import { AppError } from '@platform/core'
+import { AppError, isSiteLocale } from '@platform/core'
 import { type CatalogFactsStore, cloneGlossaryEntry, getOrCreateTenantBucket, requireNonEmptyString } from './store.ts'
 import type { CatalogFactsService, GlossaryCheckResult, GlossaryEntry } from './types.ts'
 
@@ -55,7 +55,12 @@ function requireMemorySegment(value: string, field: string): string {
 }
 
 function translationMemoryKey(sourceLocale: string, targetLocale: string, sourceText: string): string {
-  return `${sourceLocale.length}:${sourceLocale}|${targetLocale.length}:${targetLocale}|${sourceText}`
+  const src = requireNonEmptyString(sourceLocale, 'sourceLocale')
+  const tgt = requireNonEmptyString(targetLocale, 'targetLocale')
+  if (!isSiteLocale(src) || !isSiteLocale(tgt) || src === tgt) {
+    throw new AppError('invalid_input', 'translation memory requires two different supported site locales')
+  }
+  return `${src.length}:${src}|${tgt.length}:${tgt}|${requireMemorySegment(sourceText, 'sourceText')}`
 }
 
 export function createGlossaryHandlers(
@@ -178,17 +183,11 @@ export function createGlossaryHandlers(
     translatedText: string,
   ) => {
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
-    const srcLoc = requireNonEmptyString(sourceLocale, 'sourceLocale')
-    const tgtLoc = requireNonEmptyString(targetLocale, 'targetLocale')
-    const srcText = requireMemorySegment(sourceText, 'sourceText')
+    const key = translationMemoryKey(sourceLocale, targetLocale, sourceText)
     const tgtText = requireMemorySegment(translatedText, 'translatedText')
 
-    if (srcLoc === tgtLoc) {
-      throw new AppError('invalid_input', 'sourceLocale and targetLocale must be different')
-    }
-
     const bucket = getOrCreateTenantBucket(store, normalizedTenant)
-    bucket.translationMemory.set(translationMemoryKey(srcLoc, tgtLoc, srcText), tgtText)
+    bucket.translationMemory.set(key, tgtText)
   }
 
   /** B7-04 精确命中同租户同语言对翻译记忆 */
@@ -199,12 +198,10 @@ export function createGlossaryHandlers(
     sourceText: string,
   ) => {
     const normalizedTenant = requireNonEmptyString(tenantId, 'tenantId')
-    const srcLoc = requireNonEmptyString(sourceLocale, 'sourceLocale')
-    const tgtLoc = requireNonEmptyString(targetLocale, 'targetLocale')
-    const srcText = requireMemorySegment(sourceText, 'sourceText')
+    const key = translationMemoryKey(sourceLocale, targetLocale, sourceText)
 
     const bucket = getOrCreateTenantBucket(store, normalizedTenant)
-    return bucket.translationMemory.get(translationMemoryKey(srcLoc, tgtLoc, srcText)) ?? null
+    return bucket.translationMemory.get(key) ?? null
   }
 
   return {
