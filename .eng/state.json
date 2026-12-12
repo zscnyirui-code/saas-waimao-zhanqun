@@ -7641,7 +7641,7 @@
       }
     }
   },
-  "head": "9f695e3b877d752b359fb2171898a745124544054959818621ad385e8e1cf2fc",
+  "head": "31a61558090aab0b19fac0bad4778d15510e1775cd945a4093fd0d1ec320a0d1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22459,7 +22459,7 @@
     }
   },
   "schema": 1,
-  "seq": 4198,
+  "seq": 4203,
   "tasks": {
     "A6-COALESCE-WINDOW-BOUNDARY": {
       "accept": "窗口由首条事件固定；边界另开一批；每批重查免打扰，失败批次保留原 ID 可重试；不发送真实通知作验收。",
@@ -22542,6 +22542,81 @@
       "status": "ready",
       "title": "商户读取已确认有效的企业档案数字",
       "updated_at": "2026-12-11T07:42:14.752Z"
+    },
+    "B3-COMPANY-STORY-CONFIRM-PG": {
+      "accept": "保存确认完整故事与审计，不重做起草或只读",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:33.101Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-34",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-07"
+      ],
+      "id": "B3-COMPANY-STORY-CONFIRM-PG",
+      "kind": "feature",
+      "line": 6,
+      "module": "B3",
+      "notes": [],
+      "parent": "M-B3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B3-07 商户公司故事确认写入口",
+      "updated_at": "2026-12-11T23:27:33.101Z"
+    },
+    "B4-MARKET-CERT-HINTS-READ": {
+      "accept": "只读取行业包已有提示，不声称产品取得认证",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:34.128Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-01",
+        "PKG-18",
+        "PKG-30",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-11"
+      ],
+      "id": "B4-MARKET-CERT-HINTS-READ",
+      "kind": "feature",
+      "line": 6,
+      "module": "B4",
+      "notes": [],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-11 产品目标市场认证提示只读查询",
+      "updated_at": "2026-12-11T23:27:34.128Z"
+    },
+    "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
+      "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:33.726Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-01",
+        "PKG-18",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-07"
+      ],
+      "id": "B6-CUSTOM-ATTRIBUTE-CREATE-PG",
+      "kind": "feature",
+      "line": 6,
+      "module": "B6",
+      "notes": [],
+      "parent": "M-B6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B6-07 商户创建自定义属性",
+      "updated_at": "2026-12-11T23:27:33.726Z"
     },
     "C1-BLK2": {
       "attempts": 0,
@@ -23018,6 +23093,31 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
+      "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:34.514Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-06"
+      ],
+      "id": "D4-BUYER-CONTACT-CSV-IMPORT-PG",
+      "kind": "feature",
+      "line": 8,
+      "module": "D4",
+      "notes": [],
+      "parent": "M-D4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D4-06 导入买家联系人 CSV 并记录来源",
+      "updated_at": "2026-12-11T23:27:34.514Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -25653,6 +25753,29 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G4-WEEKLY-RECIPIENT-ADD-PG": {
+      "accept": "只登记同租户有效成员，不发送周报",
+      "attempts": 0,
+      "created_at": "2026-12-11T23:27:33.416Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "G4-04"
+      ],
+      "id": "G4-WEEKLY-RECIPIENT-ADD-PG",
+      "kind": "feature",
+      "line": 10,
+      "module": "G4",
+      "notes": [],
+      "parent": "M-G4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "G4-04 周报额外收件人登记",
+      "updated_at": "2026-12-11T23:27:33.416Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
