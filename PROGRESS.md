@@ -12,7 +12,7 @@
 | 进行中 | 9 |
 | 测试中 | 2 |
 | 外部阻塞 | 17 |
-| 已通过 | 18 |
+| 已通过 | 19 |
 | 已完成 | 136 |
 
 需求覆盖：本轮 596 个功能点，已验证 9，已验收 0，覆盖率 1.5%。已实现待验证 122。
@@ -21,6 +21,7 @@
 
 | 编号 | 时间 | 触发 | 任务 | 说明 |
 |---|---|---|---|---|
+| CP-000384 | 2026-12-12T23:04:38.060Z | manual | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | dot4：#267 原锁定验收双驱动各 6/6；仅保存询盘提醒与升级时限，未在原生 PostgreSQL 或测试服验证。待独立交叉评审。 |
 | CP-000383 | 2026-12-12T17:55:28.723Z | manual | ENG-DEPLOY-RECEIPT | dot1：部署回执机制离线验收 TR-000287 通过；待独立交叉评审，真实环境未验证。 |
 | CP-000382 | 2026-12-12T17:29:36.225Z | manual | J4-MIGRATION-UPGRADE-PREFLIGHT | dot1：迁移前滚离线预检和运行手册；TR-000286 通过，待独立交叉评审与实际环境历史核验。 |
 | CP-000381 | 2026-12-12T14:20:41.619Z | manual |  | ENG-21：同 PR 登记新任务、领取自动配置（3.18） |
@@ -30,12 +31,13 @@
 | CP-000377 | 2026-12-09T22:58:55.959Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000376 | 2026-12-09T22:56:48.062Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
 | CP-000375 | 2026-12-09T22:30:17.512Z | turn_end |  | Antigravity(google) 回合结束自动检查点 |
-| CP-000374 | 2026-12-09T22:16:52.138Z | manual |  | XR-ADM-UI 交叉评审通过（APPROVED），推进 ADM-UI completed |
 
 ### 最近的测试记录
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
+| TR-000289 | 2026-12-12T23:02:57.653Z | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | dot4-267-node-pg-bridge | pass | env TEST_DB=bridge pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1 |
+| TR-000288 | 2026-12-12T23:02:54.063Z | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | dot4-267-pglite | pass | env TEST_DB=pglite pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1 |
 | TR-000287 | 2026-12-12T17:55:09.229Z | ENG-DEPLOY-RECEIPT | eng-deploy-receipt | pass | node --test tools/accept/tests/eng-deploy-receipt.test.mjs tools/accept/tests/eng-deploy-workflow-receipt.test.mjs tools/accept/tests/fix-eng16-deploy-hardening.test.mjs && bash -n infra/deploy/deploy.sh && node --check infra/deploy/check-deploy-run.mjs && node tools/eng/collab.mjs verify-tests .eng/test-locks/eng-deploy-receipt-tests.json --json && node tools/eng/collab.mjs verify-tests .eng/test-locks/eng-deploy-workflow-receipt-tests.json --json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng-16-tests.json --json |
 | TR-000286 | 2026-12-12T17:28:37.853Z | J4-MIGRATION-UPGRADE-PREFLIGHT | j4-migration-upgrade-preflight | pass | node --test tools/accept/tests/migration-upgrade-preflight.test.mjs && node tools/eng/collab.mjs verify-tests .eng/test-locks/j4-migration-upgrade-preflight-tests.json --json && git diff --check HEAD~3...HEAD |
 | TR-000285 | 2026-12-10T14:25:19.412Z | A6-MAIL-SUBJECT-LOCALE | a6-mail-envelope-crm-regression | pass | pnpm --filter @platform/crm-inquiries test |
@@ -44,6 +46,4 @@
 | TR-000282 | 2026-12-10T15:04:32.581Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | existing-merchant-get | pass | ./node_modules/.bin/vitest run tests/b3-company-trade-terms-read.test.ts |
 | TR-000281 | 2026-12-10T15:04:30.430Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | warranty-after-sales-pg-bridge | pass | TEST_DB=bridge ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts |
 | TR-000280 | 2026-12-10T15:04:24.595Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | warranty-after-sales-pglite | pass | ./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json |
-| TR-000279 | 2026-12-10T15:03:39.473Z | B3-COMPANY-WARRANTY-AFTER-SALES-PG | warranty-after-sales-baseline | fail | ./node_modules/.bin/vitest run tests/b3-company-warranty-after-sales-pg.test.ts |
-| TR-000278 | 2026-12-10T14:48:33.436Z | B3-COMPANY-STORY-REVIEW-READ | db-repositories-pglite | pass | ./node_modules/.bin/vitest run && ./node_modules/.bin/tsc -p tsconfig.json |
 <!-- eng:auto:end -->

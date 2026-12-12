@@ -4822,13 +4822,25 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000384": {
+      "commit_requested": true,
+      "id": "CP-000384",
+      "note": "dot4：#267 原锁定验收双驱动各 6/6；仅保存询盘提醒与升级时限，未在原生 PostgreSQL 或测试服验证。待独立交叉评审。",
+      "saved_at": "2026-12-12T23:04:38.060Z",
+      "seq": 4391,
+      "sha256": "3a55fbce1f921265e028e74a94e1ce2f2edc52c0765e547c4280905cc0d73904",
+      "task": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 383,
-    "TR": 287
+    "CP": 384,
+    "TR": 289
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7677,7 +7689,7 @@
       }
     }
   },
-  "head": "eae4b2fc9dfb33e12fbb48b196e4943994bae8199e76892264decdd94954f443",
+  "head": "0efc5a0d4b23c482ddb0d0966e5a3cb62be5d0be5b3991e84549b4b8852687b3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22495,7 +22507,7 @@
     }
   },
   "schema": 1,
-  "seq": 4384,
+  "seq": 4392,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22738,20 +22750,32 @@
       "updated_at": "2026-12-12T14:51:23.736Z"
     },
     "A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-12T14:51:26.620Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000288",
+        "TR-000289"
+      ],
       "fps": [],
       "id": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "in_progress_since": "2026-12-12T23:01:48.398Z",
       "kind": "feature",
+      "last_claimed_by": "dot4",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "dot4 接续 #267，已按第 5 节排除已关闭 #115；main dd71e64 无重复写入口。原路由、锁与测试均逐字节保留。S5 已预审。PGlite TR-000288 和 node-postgres 内存桥 TR-000289 各 6/6，79 份迁移；类型与 Biome 通过。云端原生 PostgreSQL 的隔离套接字不可用，未在真库或测试服验证。仅存两项时限，不派发、不扣费，不包含设置页面。变更日志遵循 MWG html。",
+          "ts": "2026-12-12T23:04:21.524Z"
+        }
+      ],
       "parent": "M-A6",
+      "passed_at": "2026-12-12T23:04:21.758Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "保存租户询盘提醒与升级时限（PR #267 补登）",
-      "updated_at": "2026-12-12T14:51:26.620Z"
+      "updated_at": "2026-12-12T23:04:21.758Z"
     },
     "A6-MAIL-SUBJECT-LOCALE": {
       "attempts": 1,
@@ -31403,6 +31427,24 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
+      "accept": "核对租户边界、管理员权限、参数范围、幂等、相邻偏好保留与审计回滚。验证不触发投递和计费；双驱动内存结果不得当作原生部署。",
+      "attempts": 0,
+      "created_at": "2026-12-12T23:05:01.531Z",
+      "deps": [
+        "A6-INQUIRY-ESCALATION-THRESHOLDS-PG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "kind": "review",
+      "module": "A6",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）",
+      "updated_at": "2026-12-12T23:05:01.531Z"
+    },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
       "attempts": 1,
@@ -37645,6 +37687,38 @@
       "suite": "eng-deploy-receipt",
       "summary": "S2 分两次先锁，S6 复核 56/56（34 个回执、12 个真实工作流脚本离线用例、10 个既有部署加固用例）及 3 份锁；仅离线模拟，未访问服务器或真实数据库。",
       "task": "ENG-DEPLOY-RECEIPT",
+      "worktree": "."
+    },
+    "TR-000288": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9520,
+      "exit_code": 0,
+      "git_head": "dd71e64e894b426f5e805283b642a8697201040a",
+      "id": "TR-000288",
+      "log": "evidence/TR-000288.log",
+      "recorded_at": "2026-12-12T23:02:54.063Z",
+      "result": "pass",
+      "started_at": "2026-12-12T23:02:44.464Z",
+      "suite": "dot4-267-pglite",
+      "task": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "worktree": "."
+    },
+    "TR-000289": {
+      "cmd": "env TEST_DB=bridge pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3305,
+      "exit_code": 0,
+      "git_head": "dd71e64e894b426f5e805283b642a8697201040a",
+      "id": "TR-000289",
+      "log": "evidence/TR-000289.log",
+      "recorded_at": "2026-12-12T23:02:57.653Z",
+      "result": "pass",
+      "started_at": "2026-12-12T23:02:54.270Z",
+      "suite": "dot4-267-node-pg-bridge",
+      "task": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
       "worktree": "."
     }
   }

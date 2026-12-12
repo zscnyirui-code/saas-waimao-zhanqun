@@ -2,7 +2,7 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 400 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 401 个任务
 
 | 状态 | 数量 |
 |---|---|
@@ -14,7 +14,7 @@
 | 测试中（testing） | 2 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 17 |
-| 已通过（passed） | 18 |
+| 已通过（passed） | 19 |
 | 已完成（completed） | 136 |
 
 ## 进行中（in_progress）· 9
@@ -73,7 +73,6 @@
 | A6-INBOX-MARK-READ | 记录成员首次阅读通知（PR #152 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-INBOX-READ | 商户站内通知的持久化只读接口（PR #120 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-INBOX-UNREAD-INDICATOR | 判断当前成员是否有未读站内通知（PR #253 补登） | feature | P2 |  | A6 |  |  |  |
-| A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 保存租户询盘提醒与升级时限（PR #267 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-MEMBER-QUIET-HOURS-WRITE-PG | 保存或清除成员本人的免打扰时段（PR #288 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-MERCHANT-MAIL-RENDERED-LANGUAGE | 修复英文回退邮件的语言标签（PR #249 补登） | feature | P2 |  | A6 |  |  |  |
 | A7-CHANGELOG-READ | 商户已发布更新日志只读 API（PR #118 补登） | feature | P2 |  | A7 |  |  |  |
@@ -188,6 +187,7 @@
 | G4-WEEKLY-RECIPIENT-ADD-PG | G4-04 周报额外收件人登记 | feature | P2 | FRZ-04、PKG-18 | G4 |  |  |  |
 | G4-WEEKLY-RECIPIENT-REMOVE-PG | 移除本租户显式登记的周报额外收件人（PR #307 补登） | feature | P2 |  | G4 |  |  |  |
 | I18N-ADMIN-LANGUAGE-ZERO-QUALITY | 后台忽略浏览器明确拒绝的语言偏好（PR #306 补登） | feature | P2 |  |  |  |  |  |
+| XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds） | review | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
 | XR-C1-BLK2 | 独立复核买家站首批区块（PR #113 补登） | review | P2 |  | C1 |  |  |  |
 | XR-D2-PLATFORM-FIRST-REPLY | 交叉评审 D2-PLATFORM-FIRST-REPLY（实现分支 agent/dot/d2-platform-first-reply，#274） | review | P2 | D2-PLATFORM-FIRST-REPLY |  |  |  |  |
 | XR-FIX-ENG-10 | 交叉评审 FIX-ENG-10（修复 claude、原实现 gemini → 评审须为 codex）：令牌哈希登记与漂移检测 | review | P2 | FIX-ENG-10 |  |  |  |  |
@@ -288,10 +288,11 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 18
+## 已通过（passed）· 19
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 保存租户询盘提醒与升级时限（PR #267 补登） | feature | P2 |  | A6 |  | TR-000288、TR-000289 |  |
 | C3-PUCK | 编辑器接 Puck（@puckeditor/core，MIT）：桌面三栏、换样式、整站样式、手机简易模式、AI 一句话修改预览与撤销 | feature | P1 | C1-VAR | C3 |  | TR-000219 |  |
 | D2-PLATFORM-FIRST-REPLY | D2-05 正式平台回复交给发信方后记录询盘首响 | feature | P2 | FRZ-04、PKG-10、PKG-18 | D2 |  | TR-000274 |  |
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
