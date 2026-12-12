@@ -116,12 +116,18 @@ export function createMediaStudioHandlers(
       if (!isSiteLocale(locale)) {
         throw new AppError('invalid_input', `Unsupported locale for alt draft: ${String(locale)}`)
       }
+      // Regeneration refreshes drafts only. The merchant owns a confirmed locale's wording.
+      const existing = assetExtra.altTexts[locale]
+      if (existing?.confirmed) {
+        result[locale] = { ...existing }
+        continue
+      }
       const parts = usableFacts.map((f) => formatFactValue(f.value, locale))
       const fallback = locale.startsWith('zh') ? '工业产品实拍图' : locale === 'de' ? 'Industrielle Produktansicht' : 'Industrial product image'
       const altText = parts.length > 0 ? parts.join(' — ') : fallback
       const draft = { altText, confirmed: false }
       assetExtra.altTexts[locale] = draft
-      result[locale] = draft
+      result[locale] = { ...draft }
     }
 
     return result
