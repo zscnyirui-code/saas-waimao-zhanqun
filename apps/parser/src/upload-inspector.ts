@@ -114,6 +114,11 @@ function verifyMagicBytes(format: SupportedUploadFormat, headerBytes: Uint8Array
   }
 }
 
+// R-099：只识别明确的名单文件名，不读取文件正文推测是否含个人信息。
+function isCustomerListFileName(fileName: string): boolean {
+  return /(?:^|[^a-z0-9])customer[-_ ]+lists?(?=$|[^a-z0-9])|客户名单|客戶名單/i.test(fileName)
+}
+
 /** B1-05 根据文件名与格式推断默认文件分类 */
 function inferCategory(fileName: string, format: SupportedUploadFormat): SourceFileCategory {
   const lower = fileName.toLowerCase()
@@ -144,8 +149,9 @@ function inferCategory(fileName: string, format: SupportedUploadFormat): SourceF
   return 'PRODUCT_CATALOG'
 }
 
-/** B1-11 进件数据定级：价格表强制 INTERNAL；已公开来源标 PUBLIC；其余默认 INTERNAL */
+/** B1-11 / R-099：客户名单默认 PERSONAL；价格表始终 INTERNAL。 */
 function determineDataLevel(category: SourceFileCategory, alreadyPubliclyPublished?: boolean): DataLevel {
+  if (category === 'CUSTOMER_LIST') return 'PERSONAL'
   if (category === 'PRICE_LIST') {
     return 'INTERNAL'
   }
@@ -175,7 +181,7 @@ export interface UploadRegistryStore {
 /** 创建上传进件注册器（按实例隔离租户文件与内容哈希去重索引） */
 export function createUploadRegistryStore(): UploadRegistryStore {
   const recordsById = new Map<string, SourceFileRecord>()
-  const shaIndexByTenant = new Map<string, Map<string, string>>()
+  const shaIndexByTenant = new Map<string, Map<string, { firstFileId: string; customerList: boolean }>>()
 
   const inspectAndRegisterUpload = (input: UploadInspectionInput): SourceFileRecord => {
     const tenantId = input.tenantId.trim()
@@ -248,17 +254,15 @@ export function createUploadRegistryStore(): UploadRegistryStore {
     const sha256 = computeContentSha256(input.bodyTextOrBytes)
     let tenantHashes = shaIndexByTenant.get(tenantId)
     if (!tenantHashes) {
-      tenantHashes = new Map<string, string>()
+      tenantHashes = new Map()
       shaIndexByTenant.set(tenantId, tenantHashes)
     }
-    const existingFileId = tenantHashes.get(sha256) ?? null
+    const previous = tenantHashes.get(sha256)
     const id = randomUUID()
-    if (existingFileId === null) {
-      tenantHashes.set(sha256, id)
-    }
 
-    // B1-05 / B1-11：分类与数据定级
-    const category = input.categoryHint ?? inferCategory(fileName, detectedFormat)
+    // B1-04 / R-099：同租户同内容一旦识别为客户名单，后续副本沿用该定级，去重仍指向首次上传。
+    const category =
+      previous?.customerList || isCustomerListFileName(fileName) ? 'CUSTOMER_LIST' : (input.categoryHint ?? inferCategory(fileName, detectedFormat))
     const dataLevel = determineDataLevel(category, input.alreadyPubliclyPublished)
 
     // B1-14：文档内容提示注入检测（只做标记不改变系统行为）
@@ -271,13 +275,14 @@ export function createUploadRegistryStore(): UploadRegistryStore {
       fileName,
       detectedFormat,
       sha256,
-      deduplicatedOfFileId: existingFileId,
+      deduplicatedOfFileId: previous?.firstFileId ?? null,
       category,
       dataLevel,
       gpsStripped,
       suspiciousInjectionDetected: injection.detected,
       status: 'COMPLETED',
     }
+    tenantHashes.set(sha256, { firstFileId: previous?.firstFileId ?? id, customerList: category === 'CUSTOMER_LIST' })
     recordsById.set(id, record)
     return record
   }
@@ -290,6 +295,10 @@ export function createUploadRegistryStore(): UploadRegistryStore {
     // B1-11 跨租户隔离
     if (existing.tenantId !== input.tenantId) {
       throw new AppError('forbidden', 'Cannot reclassify a source file owned by another tenant')
+    }
+    // R-099：也保护在识别为客户名单之前上传的同内容记录。
+    if (existing.category === 'CUSTOMER_LIST' || shaIndexByTenant.get(existing.tenantId)?.get(existing.sha256)?.customerList) {
+      throw new AppError('forbidden', 'Customer lists cannot be reclassified to PUBLIC')
     }
     // B1-11：价格表永久 INTERNAL，不允许改标为 PUBLIC
     if (existing.category === 'PRICE_LIST') {
