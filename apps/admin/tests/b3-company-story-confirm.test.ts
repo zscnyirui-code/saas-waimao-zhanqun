@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { POST } from '../src/app/api/company/story/confirm/route'
+import { HEAD, POST } from '../src/app/api/company/story/confirm/route'
 
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession }))
@@ -13,7 +13,12 @@ const route = origin + '/api/company/story/confirm'
 const action = 'company_profile.story.confirm'
 const original = { en: 'The original workshop.', vi: 'Xưởng đầu tiên.' }
 const reviewed = { ...original, en: 'We make lamps by hand.', 'zh-CN': '我们手工制作灯具。' }
-const request = (expectedStory: unknown, story: unknown) => ({ expectedStory, story })
+const request = (expectedStory: unknown, story: unknown, expectedRevision: string = randomUUID()) => ({ expectedStory, story, expectedRevision })
+const revision = async () => {
+  const value = (await HEAD(new Request(route, { method: 'HEAD' }))).headers.get('Story-Revision')
+  if (!value) throw new Error('missing story revision in test setup')
+  return value
+}
 const post = (body: unknown, headers: Record<string, string> = {}, url = route) =>
   POST(new Request(url, { method: 'POST', headers: { origin, 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }))
 
@@ -84,7 +89,8 @@ describe('B3-07 POST /api/company/story/confirm', () => {
     const otherBefore = await other.state()
     const before = await f.state()
     currentSession.mockResolvedValue(f.session)
-    const res = await post(request(original, reviewed))
+    const body = request(original, reviewed, await revision())
+    const res = await post(body)
     expect(res.status).toBe(200)
     expect(res.headers.get('cache-control')).toContain('no-store')
     expect(await res.json()).toMatchObject({ changed: true })
@@ -96,17 +102,17 @@ describe('B3-07 POST /api/company/story/confirm', () => {
     for (const privateText of [...Object.values(reviewed), 'private@example.test']) expect(JSON.stringify(saved.audits)).not.toContain(privateText)
     expect(await other.state()).toEqual(otherBefore)
     // Retrying the exact successful request must preserve its original timestamp and audit entry.
-    expect(await (await post(request(original, reviewed))).json()).toMatchObject({ changed: false })
+    expect(await (await post(body)).json()).toMatchObject({ changed: false })
     expect(await f.state()).toEqual(saved)
   })
 
   it('records first confirmation even without text changes, then requires fresh confirmation for an edit', async () => {
     const f = await fixture({ role: 'OWNER' })
     currentSession.mockResolvedValue(f.session)
-    expect(await (await post(request(original, original))).json()).toMatchObject({ changed: true })
+    expect(await (await post(request(original, original, await revision()))).json()).toMatchObject({ changed: true })
     const first = await f.state()
     expect(first.profile).toMatchObject({ actor: f.session.userId, at: expect.any(String) })
-    expect((await post(request(original, reviewed))).status).toBe(200)
+    expect((await post(request(original, reviewed, await revision()))).status).toBe(200)
     const second = await f.state()
     expect(second.profile).toMatchObject({ story: reviewed, actor: f.session.userId })
     expect(second.profile?.at).not.toBe(first.profile?.at)
@@ -116,10 +122,10 @@ describe('B3-07 POST /api/company/story/confirm', () => {
   it('permits an empty previous map, but rejects stale edits and deletion by omission', async () => {
     const f = await fixture({ story: {} })
     currentSession.mockResolvedValue(f.session)
-    expect((await post(request({}, reviewed))).status).toBe(200)
+    expect((await post(request({}, reviewed, await revision()))).status).toBe(200)
     const saved = await f.state()
-    expect((await post(request({}, { ...reviewed, en: 'Another draft.' }))).status).toBe(409)
-    expect([400, 409]).toContain((await post(request(reviewed, { en: 'Only one language.' }))).status)
+    expect((await post(request({}, { ...reviewed, en: 'Another draft.' }, await revision()))).status).toBe(409)
+    expect([400, 409]).toContain((await post(request(reviewed, { en: 'Only one language.' }, await revision()))).status)
     expect(await f.state()).toEqual(saved)
   })
 
@@ -127,7 +133,8 @@ describe('B3-07 POST /api/company/story/confirm', () => {
     const f = await fixture()
     currentSession.mockResolvedValue(f.session)
     const stories = [reviewed, { ...original, en: 'A different reviewed text.' }]
-    const replies = await Promise.all(stories.map((story) => post(request(original, story))))
+    const expectedRevision = await revision()
+    const replies = await Promise.all(stories.map((story) => post(request(original, story, expectedRevision))))
     expect(replies.map((r) => r.status).sort()).toEqual([200, 409])
     const saved = await f.state()
     expect(saved.profile?.story).toEqual(stories[replies.findIndex((r) => r.status === 200)])
@@ -184,7 +191,7 @@ describe('B3-07 POST /api/company/story/confirm', () => {
       `ALTER TABLE audit_log ADD CONSTRAINT test_b3_story_audit CHECK (tenant_id <> '${f.session.tenantId}'::uuid OR action <> '${action}') NOT VALID`,
     )
     try {
-      const res = await post(request(original, reviewed))
+      const res = await post(request(original, reviewed, await revision()))
       expect(res.status).toBe(503)
       expect(await res.json()).toEqual({ code: 'external_unavailable' })
       expect(await f.state()).toEqual(before)

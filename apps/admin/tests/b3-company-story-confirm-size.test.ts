@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { createTestDb, type TestDb } from '@platform/db/testing'
 import { afterAll, beforeAll, expect, it, vi } from 'vitest'
-import { POST } from '../src/app/api/company/story/confirm/route'
+import { HEAD, POST } from '../src/app/api/company/story/confirm/route'
 
 const { currentSession, getDb } = vi.hoisted(() => ({ currentSession: vi.fn(), getDb: vi.fn() }))
 vi.mock('@/server/session', () => ({ currentSession }))
@@ -30,14 +30,18 @@ afterAll(async () => {
   await t?.close()
 })
 
-const post = (expectedStory: Record<string, string>, story: Record<string, string>) =>
-  POST(
-    new Request(origin + '/api/company/story/confirm', {
+const route = origin + '/api/company/story/confirm'
+const post = async (expectedStory: Record<string, string>, story: Record<string, string>) => {
+  const expectedRevision = (await HEAD(new Request(route, { method: 'HEAD' }))).headers.get('Story-Revision')
+  if (!expectedRevision) throw new Error('missing story revision in test setup')
+  return POST(
+    new Request(route, {
       method: 'POST',
       headers: { origin, 'content-type': 'application/json' },
-      body: JSON.stringify({ expectedStory, story }),
+      body: JSON.stringify({ expectedStory, story, expectedRevision }),
     }),
   )
+}
 
 it('round-trips an accepted multilingual story through a small edit with its full expected snapshot', async () => {
   // 11,500 UTF-16 units per supported locale. The first body is ~69 kB, and the valid subsequent edit is ~138 kB.
