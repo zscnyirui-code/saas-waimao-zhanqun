@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-CATEGORY-TREE-READ-PG",
+      "title": "B4-01 商户只读查询本租户产品分类树层级及顺序",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B4",
+      "fps": [
+        "B4-01"
+      ],
+      "parent": "M-B4",
+      "accept": "按当前商户在任成员产品读取权限查询本租户持久化分类，返回实际父子关系、层级与稳定顺序，区分后台名称、slug 与行业包代码。无权或停用不返回，合规空树返回空。不写分类、不替代单语言名维护或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-CATEGORY-TREE-READ-PG",
+      "text": "dot2 原工位通过 Git v2 正式领取，已核对 held/mine、in_progress 与本地锁。独立验收先锁于 b385a7c0。商户仓储 @platform/db-repositories/merchant-product-category-tree 导出 listMerchantProductCategoryTree(db, {tenantId,userId})；身份来自当前商户会话，按 depth、sortOrder、id 升序返回数组，节点仅含 id、parentId、depth、nameZh、slug、packCategoryCode、sortOrder。合法空树返回 []；非法旧父链整树拒绝。不改分类、译名或发布。79 迁移隔离 PGlite 与 PostgreSQL 驱动内存桥各 4/4；PKG-34 双驱动回归 28/28；另验旧四级树升级返回 conflict，原仓储合法改挂后子树层级同步。S5 预审无阻断，类型、Biome 与测试锁通过。"
+    },
+    {
+      "op": "changelog",
+      "task": "B4-CATEGORY-TREE-READ-PG",
+      "date": "2026-12-13",
+      "title": "新增商户产品分类树只读仓储",
+      "summary": "根据本租户持久化父链计算最多三级的树形关系，保留后台名称、网址标识和行业包代码的区别，按层级与顺序稳定返回。只允许有读取权限的在任成员访问。"
+    }
+  ]
+}
