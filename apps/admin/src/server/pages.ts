@@ -240,7 +240,9 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         if (countInquiryEntries(old) > 0 && countInquiryEntries(parsed.page) === 0) issues.push(editorMsgs(input.uiLocale).inquiryEntryRequired)
         if (issues.length > 0) return { ok: false, issues }
       } else {
-        if (countInquiryEntries(parsed.page) === 0) return { ok: false, issues: [editorMsgs(input.uiLocale).inquiryEntryRequired] }
+        const existingLocales = Object.values(row.draft_data?.locales ?? {})
+        const pageRequiresInquiry = existingLocales.length === 0 || existingLocales.some((p) => countInquiryEntries(p) > 0)
+        if (pageRequiresInquiry && countInquiryEntries(parsed.page) === 0) return { ok: false, issues: [editorMsgs(input.uiLocale).inquiryEntryRequired] }
         try {
           assertRequiredBlocksKept(parsed.page, parsed.page, input.requiredBlockIds)
         } catch (e) {
