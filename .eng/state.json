@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "11f4c3fa87ea07c0c5d21fec9657de10a10dabc61c80a054ad68808e2b8d9fe3",
+  "head": "56450e1a1538d1cc06cdc93f992c707e8306821bf612e36fcbf57ab5d6b48a0e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5113,
+  "seq": 5118,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23870,6 +23870,32 @@
       "status": "ready",
       "title": "商户已发布更新日志只读 API（PR #118 补登）",
       "updated_at": "2026-12-12T14:50:54.360Z"
+    },
+    "A7-FORM-PROBE-RETRY-DOT5": {
+      "accept": "真实本地诊断 RPC 中只为本租户首次模拟一次合成表单探针不可用；报告保留其余项并提示处理，另一租户正常，本租户显式重试恢复。用真实询盘读取和超时队列证明原普通询盘仍在、探针不混入。无外发、真实站点或生产。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:03:01.472Z",
+      "deps": [
+        "PKG-10",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-FORM-PROBE-RETRY-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A7-03、D1-07：两位合成商户各有一条普通询盘。仅对甲第一次合成提交模拟一次异常，真实诊断 RPC 仍返回四项，指向表单配置和重试。乙正常，甲显式重试后表单项恢复、指引清空，另外三项保持原状。成功提交各有一条 SYSTEM 探针审计，通知选路为 NONE。",
+          "ts": "2026-12-13T13:03:01.682Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定一键诊断表单暂时失败后的指引和重试恢复",
+      "updated_at": "2026-12-13T13:03:01.682Z"
     },
     "A7-GUIDES-BY-CONTEXT": {
       "attempts": 0,
@@ -28401,6 +28427,54 @@
       "status": "ready",
       "title": "显示商家配置的站点页脚社交账号（PR #323 补登）",
       "updated_at": "2026-12-12T14:51:48.362Z"
+    },
+    "C1-HEADER-INQUIRY-INTAKE-DOT5": {
+      "accept": "按 C1-06、R-028 核对默认双语站表单页和无表单页的页头询盘目标，区分已有本页回退与缺失跨页目标；仅以分片登记渲染器责任线修复，不改源码或旧锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:03:01.875Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-HEADER-INQUIRY-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "3e76a636：createDemoStorefront 本地 8 次 GET 均 200。compiler.ts:1516 固定 #inquiry；英中首页及联系页各有一个目标表单，/privacy、/terms、/zh-CN/privacy、/zh-CN/terms 均无该锚点。独立联系导航正常。#629 只含本页表单场景，未覆盖上述 4 页。未访问外网。",
+          "ts": "2026-12-13T13:03:02.233Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对并登记无表单页页头询盘按钮空跳转",
+      "updated_at": "2026-12-13T13:03:02.233Z"
+    },
+    "C1-HEADER-INQUIRY-TARGET": {
+      "accept": "Dot3｜apps/renderer，C1-06、R-028：本页有 InquiryForm 时保留 #inquiry；无表单时按同语种 CONTACT 实际路由指向表单，改路由后同步，不能硬写 /contact。无可达目标不输出死链，禁用时不展示。锁测用 Worker 解析英中首页、联系页、隐私页及条款页的按钮链接，核对目标语言、唯一锚点和表单，不提交询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:03:02.052Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-HEADER-INQUIRY-TARGET",
+      "kind": "fix",
+      "module": "C1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "让无表单页的页头询盘按钮指向同语种可达表单",
+      "updated_at": "2026-12-13T13:03:02.052Z"
     },
     "C1-HEADER-LOGO-HOME-NAME": {
       "attempts": 0,

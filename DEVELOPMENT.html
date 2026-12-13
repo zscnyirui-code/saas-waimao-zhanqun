@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：登记页头询盘空跳转（C1-HEADER-INQUIRY-INTAKE-DOT5）</h3>
+      <p>登记 Dot3 渲染器修复任务，未改业务代码。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：一键诊断表单暂时失败后给出指引，重试恢复不新增线索（A7-FORM-PROBE-RETRY-DOT5）</h3>
+      <p>真实 inquiries.list 含与不含垃圾箱均只见原询盘；联系人无新增，末次探针再过 121 分钟，两边超时队列各仅原单。原单回执经本地抑制，诊断期间邮件调用为零，全程无外网。定向 Vitest 7/7、api-server 类型与 Biome 通过。只验证进程内合成数据，不证明真实表单、外部投递、数据库或生产可用。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收三级分类译名与关联商品草稿的独立保存（B4-CATEGORY-COPY-SNAPSHOT-DOT5）</h3>
       <p>同名末级分类按商品归属区分。交错保存两种译名与商品文案后，仅文案保存新增一条商品版本，另一分支不变。</p>
     </article>
