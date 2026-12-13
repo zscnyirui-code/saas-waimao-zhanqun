@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C9-CATALOG-TRAIL-ROLLBACK-QA-DOT5",
+      "title": "验收产品目录退出索引及回滚时，型号页面包屑仍可往返且只标注可索引路径",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "module": "C9",
+      "fps": [],
+      "accept": "C9-01/02、C6-08/12、C7-03：英简目录同时设 noindex、型号页和地址不改；本地增量编译未发布时保持旧版，显式发布及历史回滚后沿真实 Worker 包屑与目录链接往返，核同语型号、BreadcrumbList、站点地图与搜索索引同步。仅本地合成，不声称真实收录或 CDN。"
+    },
+    {
+      "op": "task_note",
+      "id": "C9-CATALOG-TRAIL-ROLLBACK-QA-DOT5",
+      "text": "C9-01/02、C6-08/12、C7-03：合成 T1 目录英简同设 noindex，仅重编目录和引用它的型号页，增量与全量一致。候选未发布保持旧版；重发后目录从站点地图和搜索索引退出，DL-72 仍在，面包屑去标注但两语可沿目录回到同一型号。历史回滚恢复两页及索引。四轮本地 Worker 共 44 次 GET 均为 200。Vitest 1/1、类型、Biome 与锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C9-CATALOG-TRAIL-ROLLBACK-QA-DOT5",
+      "title": "锁定目录退出索引时的买家导航与回滚",
+      "summary": "本地验证目录退出索引后保留导航，回滚恢复 BreadcrumbList。使用显式合成页面，非自动商品建页、实站收录、CDN 时效或外部工具校验。"
+    }
+  ]
+}
