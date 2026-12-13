@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-PRICE-POLICY-CALENDAR-DATE",
+      "title": "商品价格策略在保存前拒绝不存在的有效期日期",
+      "module": "B4",
+      "kind": "fix",
+      "priority": "P2",
+      "parent": "M-B4",
+      "deps": [
+        "PKG-30"
+      ],
+      "fps": [
+        "B4-05"
+      ],
+      "accept": "B4-05：给出有效期就校验真实 YYYY-MM-DD，非法值报 invalid_input 且不覆盖现有策略。保持省略或 null、合法闰日、到期当天询价和停止报价预填语义，不改金额或支付。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PRICE-POLICY-CALENDAR-DATE",
+      "text": "在 catalog-facts 的 setProductPricePolicy 保存前复用 requireIsoDate。阶梯公开价、参考区间价、仅询价三类策略如提供有效期，只接受真实 YYYY-MM-DD。非法输入不能覆盖原策略或改变店面展示和报价预填。此修复不改变未填日期的现有契约，也不实现公开价格确认、历史修复或支付。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PRICE-POLICY-CALENDAR-DATE",
+      "text": "独立 S2 测试先提交于 8339253a：未修时 9 失败、3 通过。修复后云端合成内存验收 catalog-facts 27 文件 159/159 通过，包含 12 条新用例，包类型检查、Biome、新测试锁和原有 PKG-30 与报价门槛锁通过。S5 预审无阻断。未接数据库、发布或支付服务。"
+    },
+    {
+      "op": "changelog",
+      "task": "B4-PRICE-POLICY-CALENDAR-DATE",
+      "title": "拒绝商品价格策略中无效的日历日期",
+      "summary": "保存时发现日期不存在或格式错误会保留原价格策略。有效闰日仍可用，到期当天转询价，不再预填单价。",
+      "date": "2026-12-13"
+    }
+  ]
+}
