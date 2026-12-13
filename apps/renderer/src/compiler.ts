@@ -29,6 +29,15 @@ import {
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
+import {
+  annotateBlockMotionHtml,
+  buildDeferredMotionJs,
+  MOTION_LOADER_SNIPPET,
+  MOTION_NO_PREF_CSS,
+  MOTION_ROOT_TOKENS,
+  MOTION_STATIC_CSS,
+  motionPresetForBlock,
+} from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
 
@@ -423,7 +432,15 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
 }
 
 function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): string {
-  return blocks.map((raw) => renderBlock(raw as ComponentData, ctx)).join('\n')
+  return blocks
+    .map((raw) => {
+      const blk = raw as ComponentData
+      const html = renderBlock(blk, ctx)
+      const props = asRecord(blk.props)
+      const preset = motionPresetForBlock(blk.type, resolveVariant(blk.type, props, ctx))
+      return annotateBlockMotionHtml(html, preset)
+    })
+    .join('\n')
 }
 
 function renderBlock(block: ComponentData, ctx: CompileContext): string {
@@ -997,6 +1014,7 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `  --motion-slide: 480ms;`,
     `  --motion-reveal-distance: 16px;`,
     `  --motion-ease: cubic-bezier(0.2, 0, 0, 1);`,
+    ...MOTION_ROOT_TOKENS,
     `}`,
     `*, *::before, *::after { box-sizing: border-box; }`,
     `body { margin: 0; font-family: var(--font-body); font-size: var(--font-size-base); line-height: 1.6; color: var(--color-text); background: var(--color-bg); }`,
@@ -1146,6 +1164,7 @@ const BLOCK_CSS: readonly string[] = [
   // 主色底上的焦点框改用 on-primary，避免与背景同色看不见（WCAG 2.4.7）
   `.subscribe-band :focus-visible, .tone-info :focus-visible, .hero-full-bleed :focus-visible { outline-color: var(--color-on-primary); }`,
   ...ROUND2_STATIC_CSS,
+  ...MOTION_STATIC_CSS,
   // 位移、缩放类动效：默认静态，仅在用户未要求减少动效时启用
   `@media (prefers-reduced-motion: no-preference) {
   .card, .btn { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-hover); transition-timing-function: var(--motion-ease); }
@@ -1155,11 +1174,13 @@ const BLOCK_CSS: readonly string[] = [
   @keyframes reveal-up { from { opacity: 0; transform: translateY(var(--motion-reveal-distance)); } to { opacity: 1; transform: none; } }
   .block-utility .container { animation: reveal-up var(--motion-slide) var(--motion-ease) both; }
   ${ROUND2_MOTION_CSS.join('\n  ')}
+  ${MOTION_NO_PREF_CSS.join('\n  ')}
 }`,
 ]
 
 function buildInteractiveJs(flags: InteractiveNeeds): string {
   const parts: string[] = ['(function () {', '  "use strict";']
+  parts.push(...MOTION_LOADER_SNIPPET)
   if (flags.hasCarousel) {
     parts.push(
       '  document.querySelectorAll("[data-carousel]").forEach(function (root) {',
@@ -1547,6 +1568,9 @@ export interface PreparedCompilePlan {
   readonly jsContent: string | null
   readonly hashedInteractiveJsPath: string | null
   readonly interactiveScriptGzipBytes: number
+  readonly motionJsContent: string
+  readonly hashedMotionJsPath: string
+  readonly motionScriptGzipBytes: number
   readonly hasConsentBanner: boolean
   readonly siteNoindex: boolean
 }
@@ -1590,6 +1614,10 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     interactiveScriptGzipBytes = gzipSync(Buffer.from(jsContent, 'utf8')).byteLength
   }
 
+  const motionJsContent = buildDeferredMotionJs()
+  const hashedMotionJsPath = `assets/motion.${sha256Short(motionJsContent)}.js`
+  const motionScriptGzipBytes = gzipSync(Buffer.from(motionJsContent, 'utf8')).byteLength
+
   const hasConsentBanner = needs.ga4MeasurementId !== null || needs.metaPixelId !== null
   const siteNoindex = !trustAllows(input.trustLevel, 'site.indexable') || servingState !== 'NORMAL'
 
@@ -1605,6 +1633,9 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     jsContent,
     hashedInteractiveJsPath,
     interactiveScriptGzipBytes,
+    motionJsContent,
+    hashedMotionJsPath,
+    motionScriptGzipBytes,
     hasConsentBanner,
     siteNoindex,
   }
@@ -1721,6 +1752,7 @@ export function compileSinglePageForLocale(
     hreflangLinksHtml,
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
+    `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
     '</head>',
     '<body>',
     headerHtml,
@@ -1772,6 +1804,7 @@ export function compileStaticSiteRelease(input: CompileInput, registry: BlockReg
   if (plan.hashedInteractiveJsPath && plan.jsContent !== null) {
     files[plan.hashedInteractiveJsPath] = { content: plan.jsContent, contentType: 'application/javascript; charset=utf-8' }
   }
+  files[plan.hashedMotionJsPath] = { content: plan.motionJsContent, contentType: 'application/javascript; charset=utf-8' }
 
   const sitemapRoutes: string[] = []
   let searchDocumentsCount = 0
@@ -1815,6 +1848,8 @@ export function compileStaticSiteRelease(input: CompileInput, registry: BlockReg
     hashedCssPath: plan.hashedCssPath,
     hashedInteractiveJsPath: plan.hashedInteractiveJsPath,
     interactiveScriptGzipBytes: plan.interactiveScriptGzipBytes,
+    hashedMotionJsPath: plan.hashedMotionJsPath,
+    motionScriptGzipBytes: plan.motionScriptGzipBytes,
     searchDocumentsCount,
   }
 }
