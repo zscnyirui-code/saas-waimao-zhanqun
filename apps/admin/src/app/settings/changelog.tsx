@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import { Inbox } from './inbox'
 import { InquiryPreferences } from './inquiry-preferences'
 import type zhCN from './zh-CN.json'
 
@@ -38,6 +39,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
   const action = useRef<HTMLButtonElement>(null)
   const feedback = useRef<HTMLDivElement>(null)
   const preferences = useRef<HTMLElement>(null)
+  const inbox = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!loading) return
@@ -55,7 +57,9 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
           if (signal.aborted) return
           if (
             (next === 'login' || next === 'forbidden') &&
-            (action.current === document.activeElement || preferences.current?.contains(document.activeElement))
+            (action.current === document.activeElement ||
+              preferences.current?.contains(document.activeElement) ||
+              inbox.current?.contains(document.activeElement))
           )
             feedback.current?.focus()
           setResult(next)
@@ -130,8 +134,13 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
 
   return (
     <>
-      {/* 复用设置页的会话边界。日志请求确认失权时一起卸载个人偏好，取消尚未结束的读取。 */}
-      {result !== 'login' && result !== 'forbidden' && <InquiryPreferences ref={preferences} locale={locale} />}
+      {/* 复用设置页的会话边界。日志请求确认失权时一起卸载站内消息和个人偏好，取消尚未结束的读取。 */}
+      {result !== 'login' && result !== 'forbidden' && (
+        <>
+          <Inbox ref={inbox} locale={locale} />
+          <InquiryPreferences ref={preferences} locale={locale} />
+        </>
+      )}
       {updates}
     </>
   )
