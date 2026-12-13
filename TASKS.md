@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 645 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 648 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 388 |
+| 就绪（ready） | 391 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 388
+## 就绪（ready）· 391
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -129,6 +129,7 @@
 | C1-CERT-SELECTION-PUBLISH-DOT5 | 锁定商户证书墙多证书选取与更换后的买家可见范围 | review | P1 | FRZ-05、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C1-MOTION-LAYER | 买家站动效层（C1-MOTION 交付）：Site Motion 变量、8 大动效预设、减少动态效果兜底与 C7-08 120KB 延迟预算 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C10-CONSENT-RUNTIME-ACCEPT-DOT5 | C10 已编译站点同意或拒绝后的统计脚本独立验收 | review | P1 | FRZ-05、PKG-16、PKG-31 | C10 |  |  |  |
+| C3-BLOCK-ORDER-RELEASE-QA-DOT5 | 验收桌面拖拽和手机移动区块后的预览与买家阅读顺序 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-EDITOR-LIFECYCLE-WIRE | 统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳 | feature | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | C3-HISTORY-REPUBLISH-QA-DOT5 | 验收恢复从未上线的中间草稿时预览、撤销栈与独立再发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-PHOTO-SLOT-PUBLISH-QA-DOT5 | 验收手机编辑单个实拍图位后的预览和发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
@@ -172,6 +173,7 @@
 | E1-E2-BUYER-INVOICE-READ-DOT5 | 锁定买家已审报价到形式发票收款信息核验 | review | P1 | FRZ-05、PKG-03、PKG-11、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5 | 独立验收：报价修订合计边界与买家审批快照 | review | P1 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E1-SAMPLE-FREIGHT-DRAFT-DOT5 | 锁定样品草稿运费修改、回滚、重加后的总额 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-11 | E1 |  |  |  |
+| E1-YEAR-TURN-QUOTE-RPC-DOT5 | 锁定跨年重试报价草稿后买家看到的原单与新年度连续编号 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-11、PKG-13、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |
 | E2-E3-DISPUTE-READ-QA-DOT5 | 独立验收：TEST 支付记录、商户状态与待举证队列的一致读回 | review | P1 | FRZ-04、PKG-11、PKG-18 | E3 |  |  |  |
 | ENG-18-LEGACY-STATUS-NOTE-DOT5 | 为 ENG-18 主线旧阻塞补登记 Git-v2 生效及未结评审证据 | review | P1 | FIX-ENG-18、XR-FIX-ENG-18 | ENG |  |  |  |
 | F1-DISCONNECT-METRIC-HISTORY-DOT5 | 锁定社媒断开只撤待发帖、已发指标仍可查 | review | P1 | FRZ-04、FRZ-05、PKG-18 | F1 |  |  |  |
@@ -344,6 +346,7 @@
 | C10-FORM-PRIVACY-POLICY-LINKS | 买家表单链接到本站本语言的隐私政策（PR #324 补登） | feature | P2 |  | C10 |  |  |  |
 | C3-AUTOSAVE-LOCALE-STALENESS | 避免商户重复自动保存误改译文过期状态 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-AUTOSAVE-UNDO-STACK | C3-06/08 相同内容的自动保存保留上次真实编辑的撤销与重做 | fix | P2 | PKG-22 | C3 |  |  |  |
+| C3-BLOCK-FIELD-VALUE-INPUT | C3-02 商户区块隐藏和文字编辑的字段类型检查 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-BLOCK-POSITION-INPUT | C3-01/02 编辑区块前校验插入、拖拽位置与移动方向 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-COMMAND-LOCALE-STALENESS | 编辑命令没有改动页面内容时保持译文原状态 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-COMMAND-UNDO-STACK | C3-08 保留内容未变的编辑命令前最后一次有效撤销或重做 | fix | P2 | PKG-22 | C3 |  |  |  |

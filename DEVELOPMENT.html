@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收跨年重试不占用新年度报价序号（E1-YEAR-TURN-QUOTE-RPC-DOT5）</h3>
+      <p>合成本地商户与买家通过进程内 RPC 和 Worker 回读原单。仅内存状态流转，未做真实审批、邮件投递或收付，不验证数据库或重启后的编号延续。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定双语首页区块重排的预览和发布顺序（C3-BLOCK-ORDER-RELEASE-QA-DOT5）</h3>
+      <p>从桌面插入、拖拽到手机上下移动，核对中英文首页正文、必需询盘表单和撤销重做。重排只改变相应草稿，重发后买家才看到新顺序。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：区块隐藏开关和文字编辑不再误收错误类型（C3-BLOCK-FIELD-VALUE-INPUT）</h3>
+      <p>隐藏开关只接收布尔值，文字编辑只接收字符串。填错时保留原有草稿与撤销重做；仍可显示区块、清空文字或保留前后空格。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核对双商户向导与各自首发版本（A3-WIZARD-FIRST-RELEASE-DOT5）</h3>
       <p>离线集群 3 次买家 GET；新增验收及两项关联回归 3/3 通过，local-server 类型、Biome 与新增锁通过。会话、模板和步骤耗时为夹具；无外部 fetch 或模型调用审计，不代表实际充值、生成、数据库持久化或线上部署。</p>
     </article>
