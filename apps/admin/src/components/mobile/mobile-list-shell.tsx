@@ -246,7 +246,7 @@ export function MobileAnalyticsView({ locale, initialState = 'empty' }: { locale
             {metrics.map((m) => (
               <article key={m.key} className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
                 <p className="text-xs text-ink-muted">{m.label}</p>
-                <p className="mt-2 text-lg font-semibold text-ink-subtle">{copy.pendingValue}</p>
+                <p className="mt-2 text-base font-semibold text-ink-subtle">{copy.pendingValue}</p>
               </article>
             ))}
           </div>
