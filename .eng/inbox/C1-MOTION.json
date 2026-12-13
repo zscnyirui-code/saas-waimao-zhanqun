@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C1-MOTION",
+      "text": "现代 Web 指南：motion、parallax-scroll-effects、dynamic-sibling-animations、animate-to-from-top-layer（@supports (animation-timeline: view()/scroll()) and (animation-range: entry)、sibling-index() 渐进增强、@view-transition 仅限 no-preference、禁用 0.01ms、首屏后延迟自托管脚本在 prefers-reduced-motion: reduce 时绝不加载）。"
+    },
+    {
+      "op": "task_set",
+      "id": "C1-MOTION",
+      "status": "passed",
+      "reason": "落齐 Figma [127:254] Site Motion 全量 :root 变量与 [148:541] 八大动效预设（01 Fade Up ~ 08 Hover Lift）及 prefers-reduced-motion 静态兜底；新增自托管延迟动效层 assets/motion.<hash>.js（<= 120 KB，零第三方 URL，减少动态效果时不加载）并接入 C7-08 两级性能预算审计器；锁测 .eng/test-locks/locks-c1-motion-tests.json 与全量 renderer 测试全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C1-MOTION",
+      "title": "买家站动效层与 C7-08 两级预算落地（Figma 128:262 / 148:541）",
+      "summary": "在 @platform/renderer 落齐 Site Motion 全量 :root 令牌、8 个动效预设（Fade Up / Stagger / Count Up / Marquee / Parallax / Reveal Mask / Page Transition / Hover Lift）及 prefers-reduced-motion 静态兜底；输出自托管延迟动效层 assets/motion.<hash>.js，在 perf-audit 中落实 C7-08 首屏 <= 70 KB + 延迟动效层 <= 120 KB 两级预算与零外链脚本检查。"
+    }
+  ]
+}
