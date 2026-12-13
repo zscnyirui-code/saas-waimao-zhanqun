@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "576a83aa641ea4232b93b6cbc3db42c2ac6408b6fbaaf629472c24bdc146fefe",
+  "head": "bfefeca852503ad6bebf7a8e31e16b43bca606bc25893993f97e99ff0dcdcf25",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5024,
+  "seq": 5026,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -35449,6 +35449,35 @@
       "status": "ready",
       "title": "锁定经营助手区分本周归因和当前可见询盘",
       "updated_at": "2026-12-13T07:56:33.553Z"
+    },
+    "H7-QUOTE-REVISION-CARD-DOT5": {
+      "accept": "合成询盘先起草报价再修订为同单号新版本，显式传入版本标识给真实本地经营助手。仅预览无动作卡，请求发送时两版本各生成独立待确认卡，指向各自版本。未批准不发送、不收款、不记录已确认，未调用外部账号或模型。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:56:21.372Z",
+      "deps": [
+        "PKG-04",
+        "PKG-10",
+        "PKG-11",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H7-QUOTE-REVISION-CARD-DOT5",
+      "kind": "review",
+      "module": "H7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "H7-02/03/05、E1-04/07：本地合成询盘经 quotes.createDraft 建单，原服务 reviseQuote 修订；12 件灯具合计从 15000 改为 14400 美分，单号不变、版本编号不同。四次 assistant.chatTurn 分别给出两次只读预览和两张不同的待确认卡。逐版核对目标、申请人及所需权限，返回内容不含模拟买家邮箱。报价审计仅创建和修订、链完整，确认事件和结算记录均为零。定向 Vitest 1/1、接口包类型检查、Biome、锁校验通过。",
+          "ts": "2026-12-13T11:56:21.560Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定经营助手区分报价草稿预览与逐版待确认卡",
+      "updated_at": "2026-12-13T11:56:21.560Z"
     },
     "I18N-ADMIN-LANGUAGE-QUALITY-RANGE": {
       "accept": "后台共用 negotiateAdminLocale 在没有有效显式语言时只采纳解析权重 0<q≤1 的语言项。与 #511 一致，保留合法权重顺序、同权原序、简中兜底和用户已选语言。仅修改共用协商函数，不改界面、文案、RPC 或语言列表。",
