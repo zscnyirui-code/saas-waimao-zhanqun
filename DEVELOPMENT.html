@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：手机客服区分填入草稿与本地预览（ADM-MOBILE-CHAT-PREVIEW）</h3>
+      <p>规格书和询盘快捷回复只填入草稿。开始编辑下一条时，上一次的预览提示会消失，已预览的回复仍在本页保留。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：切换展会区块后需重新确认预览（ADM-MOBILE-DRAFT-CONSENT）</h3>
+      <p>手机草稿改变展会区块的显示或隐藏状态时，会取消此前的预览勾选，切回原状态也需要重新勾选。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：SEO 标题和描述按页面与编辑语种分别保留（ADM-SEO-LOCALIZED-META）</h3>
+      <p>切换编辑语言时，表单和预览显示对应文案，未填写时不再借用英文示例。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：读取最新已生成的租户周报（接管收尾 PR #136）（G4-LATEST-REPORT-READ）</h3>
+      <p>合入 packages/db-repositories/src/weekly-report-reader.ts 只读查询与独立锁定验收测试（3/3 通过），同步最新 main 并通过 ENG-22 分片台账归档。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商业照明商品表可识别中英文安装方式（B1-CSV-ENUM-OPTION）</h3>
+      <p>导入已确认映射的安装方式列时，嵌入式、吸顶明装、吊装和导轨式及其英文标签会按行业包生成对应的候选代码，不再丢失中文或误写英文复合词。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：新建产品时明确草稿保存暂不可用（ADM-PROD-DRAFT-SAVE-GUARD）</h3>
       <p>产品详情中的保存草稿按钮不再关闭抽屉。可使用关闭按钮或按 Esc 退出。</p>
     </article>

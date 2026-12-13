@@ -243,7 +243,13 @@ function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: Att
     return { t: 'boolean', b: lower === 'true' || lower === 'yes' || lower === '1' || lower === '是' }
   }
   if (attr.valueType === 'enum') {
-    return { t: 'enum', code: trimmed.toLowerCase().replace(/[^a-z0-9_-]+/g, '_') }
+    const lower = trimmed.toLowerCase()
+    // 安装方式的中英文标签不一定等于规范码，按商户已映射的当前品类字典解析。
+    if (attr.familyCode === 'lighting' && attr.subcategoryCode === 'commercial_lighting' && attr.key === 'mounting_method') {
+      const option = attr.enumOptions?.find((item) => item.code === lower || item.labels['zh-CN'] === trimmed || item.labels.en.toLowerCase() === lower)
+      if (option) return { t: 'enum', code: option.code }
+    }
+    return { t: 'enum', code: lower.replace(/[^a-z0-9_-]+/g, '_') }
   }
   if (attr.valueType === 'list') {
     const items = trimmed

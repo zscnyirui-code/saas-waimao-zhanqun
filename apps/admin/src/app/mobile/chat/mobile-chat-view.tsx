@@ -27,6 +27,12 @@ export function MobileChatView({ locale, initialState = 'empty' }: { locale: str
     setViewState(initialState)
   }, [initialState])
 
+  function editDraft(value: string) {
+    setDraftText(value)
+    setComposerError(null)
+    setLastStatus(null)
+  }
+
   function handleSend(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const trimmed = draftText.trim()
@@ -141,28 +147,10 @@ export function MobileChatView({ locale, initialState = 'empty' }: { locale: str
           <section aria-label={copy.quickTitle} className="space-y-2">
             <p className="text-xs font-medium text-ink-muted">{copy.quickTitle}</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <Button
-                type="button"
-                variant="outline"
-                data-chat-quick="spec"
-                className="min-h-11 w-full"
-                onClick={() => {
-                  setDraftText(copy.quickSpecText)
-                  setComposerError(null)
-                }}
-              >
+              <Button type="button" variant="outline" data-chat-quick="spec" className="min-h-11 w-full" onClick={() => editDraft(copy.quickSpecText)}>
                 {copy.quickSpec}
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                data-chat-quick="inquiry"
-                className="min-h-11 w-full"
-                onClick={() => {
-                  setDraftText(copy.quickInquiryText)
-                  setComposerError(null)
-                }}
-              >
+              <Button type="button" variant="outline" data-chat-quick="inquiry" className="min-h-11 w-full" onClick={() => editDraft(copy.quickInquiryText)}>
                 {copy.quickInquiry}
               </Button>
               <Button asChild variant="outline" className="min-h-11 w-full">
@@ -188,10 +176,7 @@ export function MobileChatView({ locale, initialState = 'empty' }: { locale: str
                 type="text"
                 placeholder={copy.composerPlaceholder}
                 value={draftText}
-                onChange={(e) => {
-                  setDraftText(e.target.value)
-                  if (composerError) setComposerError(null)
-                }}
+                onChange={(e) => editDraft(e.target.value)}
                 aria-invalid={composerError ? 'true' : 'false'}
                 aria-describedby={composerError ? 'mobile-chat-error' : undefined}
                 className="ui-interactive min-h-11 min-w-0 flex-1 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink aria-invalid:border-danger"
