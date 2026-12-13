@@ -26,7 +26,8 @@ export function negotiateAdminLocale(preferred: string | null | undefined, accep
       const [tag, q] = part.trim().split(/[ \t]*;[ \t]*q=/i)
       return { tag: tag ?? '', q: q === undefined ? 1 : Number(q) }
     })
-    .filter((x) => x.tag && x.q > 0 && x.q <= 1)
+    // RFC 4647 §2.1：先验证整个基本语言范围，避免把 en--US 等无效项逐段截短成可用语言。
+    .filter((x) => x.q > 0 && x.q <= 1 && /^(?:[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*|\*)$/.test(x.tag))
     .sort((a, b) => b.q - a.q)
     .map((x) => x.tag)
   return pickLocale(requested, ENABLED_ADMIN_LOCALES, DEFAULT_ADMIN_LOCALE as EnabledAdminLocale)
