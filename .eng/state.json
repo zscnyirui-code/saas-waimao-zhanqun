@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "bb5406478799538ab9e9f812771f570118594a82ac63f3dcfd47cc1b52eda978",
+  "head": "a8d7acfb643bd6db7ca1e0fee6786b75f9cfb61a7db2342f6a5518c558d73940",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4746,
+  "seq": 4748,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24094,6 +24094,34 @@
       "status": "ready",
       "title": "商户后台：按已读基线保存草稿商品单种语言文案的 PUT 接口",
       "updated_at": "2026-12-13T07:11:32.422Z"
+    },
+    "ADM-PROD-CUSTOM-ATTRIBUTE": {
+      "accept": "仅从 M11 增加入口，独立响应式页沿用 D53 和 #265：商品或变体文本、数值型定义，中英文名称至少其一、可选数值单位，默认中风险可明确升高。明确确认才单次同源提交，区分成功、重名、无权和不确定，不重放。保留桌面只读页和 M11 原行为，不创建事实、不翻译、发布或改动档案。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:00:05.010Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-01"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-07"
+      ],
+      "id": "ADM-PROD-CUSTOM-ATTRIBUTE",
+      "kind": "feature",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "B6-07 仅属性定义。M11 按 D53 入口进入，保留 #403。#265 显式提交后只认 201 单字段 UUID v4；重键须更换，未知结果先核实。MWG: forms、checkbox、html、accessibility、form-factor-adaptation、validate-input-after-interaction。隔离基线 1 绿 20 红；新增 21、#265 合成库 7、M11 回归 7、桌面 16、组件 14，共 65/65。收紧回执后复验 21/21、类型、Biome、五锁通过。Next 沙盒 320/390/1440 中英文键盘、重键更正、失权及异常回执，另验错误版本、错误变体及正确 v4。属性 POST 全部拦截模拟，实际创建仅合成隔离库，无线上写入或部署。",
+          "ts": "2026-12-13T08:00:05.143Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：从 M11 进入并确认创建商品和变体的自定义属性定义",
+      "updated_at": "2026-12-13T08:00:05.143Z"
     },
     "ADM-PROD-PACK-PREVIEW": {
       "accept": "接已合入主线的 #198 无参 GET 预览，区分未锁定和无直接后继；保留版本文本、发布状态、服务端顺序与品类增减数字字符串；仅提示还有候选，不提供升级或写入。双语、键盘可用、桌面及手机结构和加载、空、拒绝访问、重试状态。",
