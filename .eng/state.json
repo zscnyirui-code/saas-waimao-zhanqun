@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "187cbc68ae122f15706c6dda4683ffee02b8fdf973d0d761dd9343246822f56d",
+  "head": "8c08118642e90c4d0ea933a6da1e61fcfa371a7f4a80a5c13ff162820877402f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4726,
+  "seq": 4728,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26043,12 +26043,22 @@
           "actor": "claude",
           "text": "来自 C1-VAR 预审：渲染器 Hero 的 split/boxed/full-bleed 目前没有 CSS 差异；ProductGrid/CategoryGrid/RelatedProducts 不读主题或实例变体。设计稿组件集 Site/Purchase、Consult、Catalog、Global Trade、Overlays、Showcase、Mobile 与交互动效页 127:254 一并落渲染与动效 CSS，见 SITE-BLOCKS §1.6。",
           "ts": "2026-12-03T08:35:54.417Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：motion、dialog、css-layout、html、forms（原生 <dialog closedby=\"any\"> 与 overscroll-behavior: contain、原生 <details>/<summary>、<search>、<fieldset>/<legend>、WCAG 2.2.2 跑马灯暂停控件、prefers-reduced-motion: no-preference 门控位移与缩放、Mobile 390px >= 48px 触控目标）。",
+          "ts": "2026-12-13T07:30:50.265Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "补齐 Figma [96:266] 第二轮 6 类区块（Purchase / Consult / Catalog / GlobalTrade / OverlayPanel / Showcase，共 40 变体）、既有 11 类扩展区块全部 Figma 变体与未渲染区块语义输出、Site Theme 令牌、Site/Mobile 390px 响应式及 RTL 支持；锁测 .eng/test-locks/locks-c1-blk2-round2-tests.json 与全量 renderer 测试 195/195 全绿，首屏 JS <= 70 KB、零第三方脚本、视频点击加载与营销订阅独立同意全部满足。",
+          "ts": "2026-12-13T07:30:50.442Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
-      "updated_at": "2026-12-03T08:35:54.795Z"
+      "updated_at": "2026-12-13T07:30:50.442Z"
     },
     "C1-FOOTER-SOCIAL-PROFILES": {
       "attempts": 0,
