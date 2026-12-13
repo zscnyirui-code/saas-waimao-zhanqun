@@ -500,6 +500,18 @@
       "opened_at": "2026-12-13T03:37:18.102Z",
       "status": "open",
       "title": "B7 商户禁译写入：原分支远端领取已确认，本地领取未完成"
+    },
+    "B-020": {
+      "affects": [
+        "B4-PRODUCT-VARIANT-READ-PG"
+      ],
+      "detail": "2026-12-13 02:09 UTC，Git v2 连接器返回 written（d8cffcdfea50），写后核对报 claims_unreachable。远端显示该分支租约有效至 08:09:16 UTC；本地仍 ready、attempts=0，无任务锁。未开工、未补签测试。",
+      "id": "B-020",
+      "kind": "environment",
+      "needs": "恢复精确 Git 引用核对后先检查同一分支租约和竞争 PR。仅在官方 CLI 同时确认 held、mine 和本地 in_progress 后，由独立工位先锁定验收测试。",
+      "opened_at": "2026-12-13T10:05:57.986Z",
+      "status": "open",
+      "title": "B4-03：单任务租约已写入，CLI 未确认本地领取"
     }
   },
   "checkpoints": {
@@ -4861,7 +4873,7 @@
     }
   },
   "counters": {
-    "B": 19,
+    "B": 20,
     "BK": 7,
     "CP": 386,
     "TR": 290
@@ -7713,7 +7725,7 @@
       }
     }
   },
-  "head": "1df77955dd7e3bb984fcad587f7c2f9b11726e44fa94d9bd04bd5d98c8056f9e",
+  "head": "4160de11ca24140b4ea65c36a536d492c10f821e96341852f60f895a80a43de6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4868,
+  "seq": 4873,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26314,6 +26326,45 @@
       "status": "ready",
       "title": "B4-03 同一产品新建或修改时拒绝重复的非空变体规格组合",
       "updated_at": "2026-12-13T07:53:17.622Z"
+    },
+    "B4-PRODUCT-VARIANT-READ-PG": {
+      "accept": "仅商户 MEMBER 当前租户可按产品读取已保存变体，稳定排序与分页，隔离其他产品、租户和无权成员；不写入、不向买家暴露 option_values，不替代事实。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:05:57.842Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-03"
+      ],
+      "id": "B4-PRODUCT-VARIANT-READ-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "未完成。该草稿仅记录领取阻塞，不包含业务实现、验收结果或整份台账。恢复时沿用原分支与本 PR；未确认归属不得继续、重领或手改领取记录。",
+          "ts": "2026-12-13T10:05:58.092Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "#361 未完成。2026-12-13 03:05 UTC，#366 后以原身份恢复，远端 held=true、mine=true，本地 in_progress 且有锁。原领取阻塞实际解除，分片无 blocker_resolve，归并后若出现 open 记录请按真实编号核销。f54de753、edea7586 先锁 HTTP 和仓储验收。dot2 仅交付商户规格读取仓储。79 份迁移，PGlite 与 PostgreSQL 驱动内存桥各 6/6；类型、Biome、锁校验通过。临时适配联测两驱动各 7+11 通过，但适配未提交，不能算远端 HTTP 通过。未验证真实登录或部署。",
+          "ts": "2026-12-13T10:05:58.206Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "交接 dot4：按同任务授权交接，在原 #361 补 apps/admin/src/app/api/merchant/products/[productId]/variants/route.ts。GET 仅接可选单个 after=UUID；currentSession() 身份调用 @platform/db-repositories/merchant-product-variants 的 listMerchantProductVariants(db, {tenantId,userId}, productId, after)。返回 {items:[{id,modelNo,sku,optionValues,sortOrder}],nextCursor}，排序 sortOrder、id 升序，每页 50，末页 null。private, no-store；匿名 401，无权 403，外租或缺失产品 404，参数或锚点不合法 400。不可改两份测试和锁；接线后重验当前头和门禁再转正式。不另建重复任务。",
+          "ts": "2026-12-13T10:05:58.318Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-03 商户只读查询本租户产品已保存的规格变体",
+      "updated_at": "2026-12-13T10:05:58.318Z"
     },
     "B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC": {
       "accept": "仅修现有 products.upsert 的外层 variants 输入校验：明确传入 null、对象或标量时在任何写入前返回 invalid_input / HTTP 400。合成商户通过现有挂载 RPC 新建商品并对已有规格再次保存，确认失败不改变体、原 SKU 归属、修订与历史；有效数组、明确传入空数组以及省略字段均延续现有行为，且每条变体内部 attributes 的 #548 校验原样保留。独立验收先锁，随后改 RPC 边界，不改持久化、数据库迁移、权限或 UI；不调用线上服务、不触真实商户数据。RPC 路径归 Dot3，实际实施另按 Git v2 自领。",
