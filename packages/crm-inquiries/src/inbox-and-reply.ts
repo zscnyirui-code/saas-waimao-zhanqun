@@ -3,6 +3,7 @@
 import { redactPiiText } from '@platform/ai-gateway'
 import type { FactRecord, TenantContext } from '@platform/core'
 import { AppError, assertCan, assertTransition, formatFactValue, inquiryMachine, isFactUsable } from '@platform/core'
+import { markPendingTerms } from './draft-commercial-terms.ts'
 import { upsertContact } from './spam-and-intake.ts'
 import { actorFromContext, type CrmInquiriesStore, cloneContact, cloneInquiry, type MutableInquiry, recordAudit, requireNonEmptyString } from './store.ts'
 import type { ContactRecord, InquiryRecord, InquiryStatus } from './types.ts'
@@ -274,7 +275,7 @@ export function createInboxAndReplyHandlers(store: CrmInquiriesStore) {
     }
 
     const factLines = confirmedFacts.map((fact) => `- ${fact.attributeKey}: ${formatFactValue(fact.value, 'en')}`)
-    const sections = [`Dear ${inq.buyerName},`, '', templateBody]
+    const sections = [`Dear ${inq.buyerName},`, '', markPendingTerms(templateBody, inq.productIds, confirmedFacts)]
     if (factLines.length > 0) {
       sections.push('', 'Verified product & company facts:', ...factLines)
     }

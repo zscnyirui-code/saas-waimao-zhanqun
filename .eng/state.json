@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "6da8c9c702385b32de1f6cfacde2eaeaa6278984f7859ce10526f53d4b424eb7",
+  "head": "587580e14485ee3fd5b8c46f4056d11f2819907dea7d5f6da3d3a5838c039ee7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5547,
+  "seq": 5568,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25194,6 +25194,40 @@
       "title": "编辑器可保存已选择的自定义页现有语种草稿",
       "updated_at": "2026-12-13T13:40:39.079Z"
     },
+    "ADM-EDITOR-FORM-INVENTORY": {
+      "accept": "仅真实已载入且有该语言草稿的 /editor，独立收起面板显式读取 #197 现有 GET。按服务端站点、当前语言、当前页精确匹配；每批至多20页，仅按返回游标手动续查，不显示其他页、原始编号或买家数据。标明读取时的草稿版本，按表单和字段原序，区分未匹配、无草稿、无效、超限、无表单与无额外字段，双语处理失权和异常，关闭、换页或切语言清屏防晚包。无保存、字段编辑、提交、外发、发布、推断线上状态或接口权限修改；合成验收，保留原锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:50:02.641Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-12",
+        "D1-12"
+      ],
+      "id": "ADM-EDITOR-FORM-INVENTORY",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "#197 每批至多 20 页，校验游标与顺序，只保留当前页版本、结论和字段。重建视图或收起即清空。MWG: accessibility、html、form-factor-adaptation。",
+          "ts": "2026-12-13T21:50:02.804Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 72634e77，原验收 26 红 4 绿，接线后 30/30。含 #197、#445 隔离 PGlite 共 135/135；类型、Biome、12 锁通过。断网 Chromium 中英 320/390/1440 六组，使用合成回包并隔离画布，未连接真实站点。",
+          "ts": "2026-12-13T21:50:02.941Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器按需核对当前页已存草稿的询价表单可选字段",
+      "updated_at": "2026-12-13T21:50:02.941Z"
+    },
     "ADM-EDITOR-HISTORY-READ-STATE": {
       "accept": "仅修现有 C3-08 生命周期面板读取状态：失败不报零历史，不保留旧列表及其对比、恢复入口；同一视图只接收最近请求，其他页面或语言的迟到结果不得覆盖。双语安全失败提示，重开沿用已有读取，成功空列表仍为空。合成独立回归，不新增自动请求，不改历史接口、鉴权、保存、恢复、发布、原有对比语义和冻结锁。",
       "attempts": 0,
@@ -26015,12 +26049,28 @@
       "id": "ADM-INQ-OWN-MESSAGE-PAGE",
       "kind": "feature",
       "module": "D2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "沿 #891 已登记的 D2-02、D2-08、A2-06 范围，只在 D02 桌面「仅看我的」提供独立原文按钮。保留 #869 的四项摘要和原分页；打开时服务端仅接询盘编号，每次使用当前会话和 #864 的只读仓储核验本人分配、查看与回复权限。没有新增 HTTP 路由、联系人查询、写入、回复、导出或正文日志。",
+          "ts": "2026-12-13T21:30:13.074Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: accessibility、form-factor-adaptation、html。原文用双向隔离的纯文本显示，保留空白、换行，不生成链接。关闭、切换询盘、翻页、刷新、退出筛选或重建视图后撤下旧原文并忽略迟到响应。区分会话失效、无权、不在分单范围和读取失败。",
+          "ts": "2026-12-13T21:30:13.254Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "合成验收：事前锁 22 红 2 绿，接入后 24/24，管理端定向共 184/184。纯类型别名修正前后输出 JS 一致；类型、Biome、13 锁通过。原仓储 PGlite 7/7，含改派、失权与租户隔离。另用全新内存库 79 迁移，真实动作按 20+1 摘要各读一条本人分单，摘要不变。断网 Chromium 双语 768/1024/1440 桌面 6/6、320/390 手机守卫 4/4。无真实账户数据、外发或部署。",
+          "ts": "2026-12-13T21:30:13.415Z"
+        }
+      ],
       "parent": "M-D2",
       "priority": "P1",
       "status": "ready",
       "title": "商户询盘页按需查看本人接单的询盘原文（Dot4）",
-      "updated_at": "2026-12-13T20:37:06.726Z"
+      "updated_at": "2026-12-13T21:30:13.415Z"
     },
     "ADM-INQ-REPLY-TEMPLATES": {
       "accept": "仅在 /inquiries 复用现有壳与组件，保留 M02 和升级入口；D33 模板选前只读清单，首屏不预读，用户展开时明确同源 GET /api/replies/templates。按 #293 返回顺序每页最多 50 条，仅显示名称、用途和原语言；仅按 nextCursor 手动翻页，关闭、换会话、拒绝时清空，空与错误分开。中英、键盘、窄屏。隔离合成锁测保留 #568 同名异语言。不读正文、主题或买家，不编辑、套用、起草、通知或发送，不改共享组件、后端、旧锁。",
@@ -26296,6 +26346,38 @@
       "status": "ready",
       "title": "开通向导点击下一步受阻时定位到站点语言或旧址错误字段",
       "updated_at": "2026-12-13T20:02:04.523Z"
+    },
+    "ADM-ONBOARDING-INDUSTRY-DIRECTORY": {
+      "accept": "A3-01/L09：原行业选项旁独立只读目录，默认收起；显式展开才用 #315 同源 GET 取每页至多 20 条，按原序和原有游标续页，本地语言显示名称，不假设与当前选项或租户绑定一致。空、拒绝、失效、失败分别提示，关闭、离步与视图切换清屏防迟到。保留 #807 和 #865 原交互和旧锁，不代选、不确认、不推进、不发布，不写数据或改接口权限。中英键盘窄屏，合成隔离验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:43:13.242Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "A3-01"
+      ],
+      "id": "ADM-ONBOARDING-INDUSTRY-DIRECTORY",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "L09 53:119。展开才读 #315，校验排序与末项游标，只显示当前语种名称。失权、失败、收起、离步或重建即清除。视图隔离只重置目录，保留原选择。MWG: accessibility、html、form-factor-adaptation。",
+          "ts": "2026-12-13T21:43:13.464Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 7fbffd29，新验收原 18 红 3 绿，接线后 21/21；含原向导、错误定位、控件和文案共 69/69。类型、Biome、8 份锁通过。断网 Chromium 中英 320/390/1440 六组验键盘、翻页、异常与迟回，均为合成响应，非真实账号或生产联测。",
+          "ts": "2026-12-13T21:43:13.629Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "开通向导首步按需查看已启用且有发布版的行业目录",
+      "updated_at": "2026-12-13T21:43:13.629Z"
     },
     "ADM-PROD": {
       "attempts": 0,
@@ -30784,6 +30866,31 @@
       "title": "买家站标题使用主题指定的字号比例（PR #312 补登）",
       "updated_at": "2026-12-12T14:51:43.852Z"
     },
+    "C1-TPL-T03-T10-THEMES": {
+      "accept": "从 Figma 112:254 读取 T03–T10 的行业、主题名、首页区块样式与配色；在 builtin-themes.ts 新增 8 套主题（只用已有 layout/token 枚举，WCAG 4.5:1），新文件登记 T03–T10 × 8 页区块组合并映射到已有区块类型；不改 compiler.ts 与 demo-site.ts，不改既有 6 套主题与锁定测试。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:06:35.967Z",
+      "deps": [
+        "DSN-BLK",
+        "C1-VAR"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-TPL-T03-T10-THEMES",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "基线 6674002a。经 Figma REST 读取 112:254 的 T03–T10 标题、64 页顶层 Site/* 实例与 style 变体及首页配色/描边/圆角。builtin-themes.ts 新增 TEMPLATE_THEMES/ALL_BUILTIN_THEMES/getBuiltinThemeById（BUILTIN_THEMES 维持原 6 套以满足已锁 buyer-site-templates-slice 测试），8 套为 machinery-midnight、furniture-warm、textiles-ruby、auto-parts-studio、packaging-forest、electronics-midnight、building-warm、beauty-ruby；新文件 builtin-site-templates.ts 登记 8 个模板 × 8 页区块（映射到 FULL_BLOCK_REGISTRY 已有类型，Chat 无代码记 null；联系页 Footer 归一到末尾）。独立验收测试 40 项先红后绿并锁定。行业包（packages/industry-packs）没有主题挂接结构，且这 8 个行业的属性/认证/声明规则需合规数据，本任务未新增行业包；主题按行业键可由 getThemesForIndustry 选到；后台（apps/admin，他人持锁）仍按 BUILTIN_THEMES 校验主题 id，需后台工位改用 ALL_BUILTIN_THEMES 才能在编辑器选用。渲染器全套 290 项通过。",
+          "ts": "2026-12-13T22:06:36.140Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐 T03–T10 八个行业内置主题与 8 页模板组合（对齐 Figma 112:254）",
+      "updated_at": "2026-12-13T22:06:36.140Z"
+    },
     "C1-VAR": {
       "attempts": 1,
       "checkpoint": "CP-000268",
@@ -34186,6 +34293,37 @@
       "title": "对齐买家站普通联系表单与 Worker 的安全提交格式（Dot3）",
       "updated_at": "2026-12-13T21:14:32.703Z"
     },
+    "D2-ASSIGNED-INBOX-COUNTRY-PG": {
+      "accept": "listAssignedMemberInquiryInboxInDb 增加 buyerCountry?: string，用公共 isCountryCode 验证。只读 MEMBER 单条 SQL 按本租户当前接单人、ACTIVE、inquiry.view、非自测非垃圾筛选；单国或与 status 取交集，未知国家的空值不匹配。保留微秒排序、20+1、四字段摘要。未传国家时兼容 #869、#841 的 v1 和 #890 的 v2 原字节；新游标绑定国家与状态组合，最长 160，非法输入或串用返回 invalid_input。独立合成仓储入库锁测，不改旧锁、HTTP 或 UI。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:35:48.197Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-01",
+        "A2-06"
+      ],
+      "id": "D2-ASSIGNED-INBOX-COUNTRY-PG",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "延续已合入的 #890 状态筛选，直接使用已有买家国家落库值与公共格式规则，不新增公开字段或采集。国家条件在数据库分页前应用，留空的原调用继续按既有游标解析；独立验收覆盖真实合成入库、自动接单、组合游标与逐条既有兼容。",
+          "ts": "2026-12-13T21:35:48.340Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D2 本人已分配询盘按买家国家与状态组合分页筛选",
+      "updated_at": "2026-12-13T21:35:48.340Z"
+    },
     "D2-ASSIGNED-INBOX-STATUS-PG": {
       "accept": "D2-01/A2-06：沿用 #841 本人只读 MEMBER 收件箱，在数据库分页前按单个合法非 SPAM 状态筛选，仍按微秒顺序取 20+1 条且只返回四字段摘要。未传 status 兼容 #869 与旧 v1 游标；筛选游标不混用，非法输入返回 invalid_input。权限、归属、旧锁、HTTP 和界面不变。",
       "attempts": 0,
@@ -34797,6 +34935,41 @@
       "title": "D3 双语草稿重拟时剔除失效附件并核对审计",
       "updated_at": "2026-12-13T20:06:23.222Z"
     },
+    "D3-BILINGUAL-FACT-LOCALE": {
+      "accept": "公开双语起草入口用已有 buyerLocale 和 core formatFactValue 呈现已核实事实，覆盖自动识别与显式指定的数字、范围、日期、布尔等；保留原值、单位、商户 zh-CN 对照和默认英文。授权、核实附件、审计、首响及 L1 人工确认不变，不新增语种、不调模型、不发送。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:12:08.746Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-01",
+        "D3-06",
+        "D3-08",
+        "C5-03"
+      ],
+      "id": "D3-BILINGUAL-FACT-LOCALE",
+      "kind": "fix",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "只把已有双语起草入口实际选定的买家语言传给既有事实格式化器。比较英语和已支持语言显示数字、日期、布尔和范围的差别；原买家语言回退和商户对照仍走原逻辑，不改单价、数值精度、附件或客户记录，不对外发送。",
+          "ts": "2026-12-13T22:12:08.916Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D3 双语回复草稿按实际买家语言无损格式化已核实事实",
+      "updated_at": "2026-12-13T22:12:08.916Z"
+    },
     "D3-DAY14-FOLLOWUP": {
       "accept": "dot3 先锁测：公开 CRM 跟进草稿入口在 14 天前 1 毫秒仍为 7 天阶段，满 14 天时未读或已读未回均有独立阶段和对应非空草稿，每份输入仅一条；已回复始终退出，保留 3 天未读与 7 天未回分支。不实际发送或调度。",
       "attempts": 0,
@@ -34855,6 +35028,42 @@
       "status": "ready",
       "title": "核对报价跟进草稿第十四天的独立提醒阶段",
       "updated_at": "2026-12-13T15:10:36.609Z"
+    },
+    "D3-DRAFT-COMMERCIAL-PENDING": {
+      "accept": "仅修 inquiries.draftReply 的既有英文 templateBody 生成路径。逐项核验明确的单价、交付天数、认证陈述；缺少相同语义、数值及单位的有效引用或与事实冲突时，分别标为 [PRICE]、[LEAD_TIME]、[CERTIFICATION]。保留匹配事实、真实询问、普通致谢和无关说明，不凭任意确认事实放行整段。用合成草稿锁验混合承诺及无关、矛盾与有效事实，保留现有权限、无效引用拒绝、事实区及审计，不发送、不改首响。只改起草，不动手写草稿、#376、旧锁、外部模型、HTTP 或界面。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:59:16.995Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-15",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-01",
+        "D3-02",
+        "D3-06"
+      ],
+      "id": "D3-DRAFT-COMMERCIAL-PENDING",
+      "kind": "fix",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "只修已存在的英文自动草稿渲染，不把任意确认事实当作价格、交期或认证的背书。独立验收从实际草稿服务入口验证明确无据承诺留待填写，同时保留询问和普通语句。不改已保存手写稿、不联系客户；#376 是独立 QA，不接管、不重写。",
+          "ts": "2026-12-13T21:59:17.274Z"
+        }
+      ],
+      "parent": "M-D3",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D3 询盘草稿将无依据的英文商业承诺替换为明确待填项",
+      "updated_at": "2026-12-13T21:59:17.274Z"
     },
     "D3-LATEST-REPLY-HANDOFF-DOT5": {
       "accept": "全迁移 PGlite，经真实询盘仓储、正常分派及销售收件箱；同一合成询盘两次回复。新回复排队时，前一封迟到回执不能覆盖；新回复发出和送达后回读独立发信时刻并保持原始首响。回执为 SQL 夹具，不使用真实邮箱或网络。",
@@ -35434,6 +35643,39 @@
       "status": "ready",
       "title": "D4 从可见询盘读取同一联系人最近的其他可见询盘摘要",
       "updated_at": "2026-12-13T04:21:12.035Z"
+    },
+    "D4-DEAL-BASELINE-CALENDAR-DAY": {
+      "accept": "仅修正 listOwnDealEditBaselinesInDb 对 deal.next_follow_up_on 的只读投影。本人未关闭商机的跟进日不受数据库会话时区影响，与已存 date 及同一商机的到期清单一致。全迁移合成锁测覆盖 UTC、Pacific/Apia 的 2011-12-30 及相邻日、闰日与空值；保持当前成员及负责人权限、租户隔离、UUID 分页排序、金额原串和最小投影不变。只读不写，不改消费者、界面、迁移或旧锁，不包含改期 PUT 路由内联 SQL 的日期比较。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:48:49.285Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02",
+        "A2-02",
+        "A2-05"
+      ],
+      "id": "D4-DEAL-BASELINE-CALENDAR-DAY",
+      "kind": "fix",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "对齐 #431/#577 已有同一数据库日历日的到期查询。保留 #490 读 API 及其调用方，只修底层日期显示值，不卡住其他时区和正常历史日期。独立合成验收需明确区分 PostgreSQL date 与会话时区，覆盖原读方法的其它产物；超出范围的改期写入比较不作为本次交付。",
+          "ts": "2026-12-13T21:48:49.487Z"
+        }
+      ],
+      "parent": "M-D4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D4 本人未关闭商机列表按原始日历日读取下次跟进日期",
+      "updated_at": "2026-12-13T21:48:49.487Z"
     },
     "D4-DEAL-DUAL-EDIT-REPLAY-DOT5": {
       "accept": "79 迁移合成库，销售从同一 GET 基线发起跟进日期与内部预计金额两项独立 PUT；按两种顺序执行及重放，GET 与落库都保留两项变更，日期和金额各一条审计。只测商机，不涉及报价、收款或发信。",
@@ -37575,6 +37817,27 @@
       "status": "ready",
       "title": "防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程",
       "updated_at": "2026-12-13T02:05:34.825Z"
+    },
+    "ENG-24": {
+      "accept": "1. 新增 docs/engineering/agents/gemini-swarm-brief.md，完整规定服务器 /home/agents/swarm-worktrees 与独立测试库隔离、Git-v2 领取、.eng/inbox/ 分片、CI 并发节流阀及冲刺上线四条主攻赛道；2. 在 dot-fleet-briefs.md 补充三层协同边界指引且不破坏现有 5 Dot 循环；3. 通过分片台账与双门禁合入主线",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:45:02.521Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-24",
+      "kind": "ops",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "经所有者 2026-12-13 确认落地三层算力协同手册（docs/engineering/agents/gemini-swarm-brief.md）并在 dot-fleet-briefs.md 补充边界指针：1) 强制隔离服务器 /srv/waimao/app/ 与 /home/agents/saas-waimao-zhanqun 部署目录，蜂群一律在 /home/agents/swarm-worktrees/<分支> + 独立 test_db + 独立端口运行；2) 与 5 个 Dot 共享 Git-v2 单任务原子领取与 .eng/inbox/ 分片台账；3) 引入本地全绿 + 开放正式 PR 4–6 个并发节流阀防打爆 CI；4) 划分冲刺上线四条主攻赛道（补强 dot2 商户真库闭环、18 项 XR 深度交叉评审、8 项 stale-takeover 清尾、真库+浏览器端到端证据）。",
+          "ts": "2026-12-13T21:45:02.679Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册",
+      "updated_at": "2026-12-13T21:45:02.679Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS": {
       "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。",
