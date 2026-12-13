@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 623 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 624 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 366 |
+| 就绪（ready） | 367 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 366
+## 就绪（ready）· 367
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -324,6 +324,7 @@
 | C10-FORM-PRIVACY-POLICY-LINKS | 买家表单链接到本站本语言的隐私政策（PR #324 补登） | feature | P2 |  | C10 |  |  |  |
 | C3-AUTOSAVE-LOCALE-STALENESS | 避免商户重复自动保存误改译文过期状态 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-AUTOSAVE-UNDO-STACK | C3-06/08 相同内容的自动保存保留上次真实编辑的撤销与重做 | fix | P2 | PKG-22 | C3 |  |  |  |
+| C3-BLOCK-POSITION-INPUT | C3-01/02 编辑区块前校验插入、拖拽位置与移动方向 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-COMMAND-LOCALE-STALENESS | 编辑命令没有改动页面内容时保持译文原状态 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-COMMAND-UNDO-STACK | C3-08 保留内容未变的编辑命令前最后一次有效撤销或重做 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-EDITOR-DIFF-KEY-ORDER | C3-06/08 版本摘要和自动保存冲突不再误报仅对象键顺序变化 | fix | P2 | PKG-22、PKG-27 | C3 |  |  |  |

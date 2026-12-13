@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "dca73939e14632bf59d0d39bb5b0124c7190d1d9bf4473551b78107146fd2c53",
+  "head": "c32b9a83e99bcfffeb3efcd2f2a8634822e38d6759ccc85834fc666771dd8267",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4864,
+  "seq": 4866,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -27325,6 +27325,34 @@
       "status": "ready",
       "title": "C3-06/08 相同内容的自动保存保留上次真实编辑的撤销与重做",
       "updated_at": "2026-12-13T08:03:08.260Z"
+    },
+    "C3-BLOCK-POSITION-INPUT": {
+      "accept": "editor.applyCommand 插入位置只能为 0 到区块数之间的整数，拖拽起止位置为现有区块的整数下标，逐步移动只接受 UP 和 DOWN。普通无效输入返回 invalid_input，不改区块顺序、历史、审计或翻译状态。保留末尾插入、原位拖放、移动一格、手机限制、权限、锁和先前的错误语义。只改引擎，不改 RPC 结构或应用。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:57:45.719Z",
+      "deps": [
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-01",
+        "C3-02"
+      ],
+      "id": "C3-BLOCK-POSITION-INPUT",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "正式 Git v2 已核 held/mine 和同会话有效锁。S2 独立先锁 89167aa9，基线常规用例 4 红 4 绿，另四组格式用例原版未执行。修后新锁 12/12，编辑器定向合计 65/65。云端 local-server 原生 cluster.fetch 合成商户：11 个无效编辑请求返回 400 且页面、历史和审计不变；5 个正常请求顺序及记录正确，撤销重做正常。九锁、TS、Biome 与 S5 通过。仅限联调服务和编辑引擎，未改 UI、未部署。",
+          "ts": "2026-12-13T09:57:45.900Z"
+        }
+      ],
+      "parent": "M-C3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-01/02 编辑区块前校验插入、拖拽位置与移动方向",
+      "updated_at": "2026-12-13T09:57:45.900Z"
     },
     "C3-COMMAND-LOCALE-STALENESS": {
       "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。",
