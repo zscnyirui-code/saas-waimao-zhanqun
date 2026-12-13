@@ -97,7 +97,7 @@
   },
   "redirects": {
     "title": "301 跳转规则（草稿）",
-    "subtitle": "改了页面网址会自动加跳转；从旧网站搬家时可逐条登记。跳转链超过 1 跳会自动合并。",
+    "subtitle": "仅预览本地手填规则的跳转结果，不会保存或发布。",
     "fromLabel": "旧网址路径",
     "fromPlaceholder": "/old-catalog",
     "toLabel": "目标路径或完整网址",
@@ -108,7 +108,9 @@
     "errorFormat": "旧路径须以 / 开头，目标须以 / 或 https:// 开头。",
     "errorLoop": "旧网址与目标网址不能相同，已拦截自循环跳转。",
     "errorDuplicate": "该旧网址已存在跳转规则，请先删除后再修改。",
-    "addedStatus": "已登记 301 跳转草稿规则。",
+    "errorCycle": "这条规则会造成循环跳转，请更换目标。",
+    "finalLabel": "最终目标：",
+    "addedStatus": "已添加到本地草稿。",
     "schemaTitle": "结构化数据输出规则",
     "schemaRuleNote": "只写已确认的事实。不公开价格的产品不输出报价字段；没有真实评价时不输出评分。",
     "schemaRows": {

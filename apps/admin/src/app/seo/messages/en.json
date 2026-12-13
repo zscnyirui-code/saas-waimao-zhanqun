@@ -97,7 +97,7 @@
   },
   "redirects": {
     "title": "301 Redirect Rules (Draft)",
-    "subtitle": "Slug edits create automatic redirects. Add legacy URLs manually here; multi-hop chains collapse automatically.",
+    "subtitle": "This local preview uses only the rules you enter here. It does not save or publish redirects.",
     "fromLabel": "Legacy Path",
     "fromPlaceholder": "/old-catalog",
     "toLabel": "Target Path or HTTPS URL",
@@ -108,7 +108,9 @@
     "errorFormat": "Legacy path must start with / and target must start with / or https://.",
     "errorLoop": "Legacy path and target path cannot match; self-redirect blocked.",
     "errorDuplicate": "A redirect rule for this legacy path already exists.",
-    "addedStatus": "301 redirect draft rule added.",
+    "errorCycle": "This rule would create a redirect loop. Choose a different target.",
+    "finalLabel": "Final destination:",
+    "addedStatus": "Rule added to the local draft.",
     "schemaTitle": "Structured Data Rules",
     "schemaRuleNote": "Confirmed facts only. Products without public pricing omit offer fields; ratings are never fabricated.",
     "schemaRows": {
