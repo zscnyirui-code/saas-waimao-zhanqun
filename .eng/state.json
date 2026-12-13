@@ -7735,7 +7735,7 @@
       }
     }
   },
-  "head": "a052f07a8cbd2a9bf5ef4f53b125e360f67cca96845423df4d138be39b5e9f64",
+  "head": "dfb38a5a5762a13621979f2782af56057b95dbab948c41d4d03b9ac635fc5b4b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22553,7 +22553,7 @@
     }
   },
   "schema": 1,
-  "seq": 4948,
+  "seq": 4950,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -34319,6 +34319,32 @@
       "status": "ready",
       "title": "锁定社媒指标入库到后台历史的实际读写往返",
       "updated_at": "2026-12-13T06:17:35.008Z"
+    },
+    "G3-WORKER-STDIN-CORRECTION-DOT5": {
+      "accept": "全迁移合成库，实际进程脚本接收分段标准输入的同日更正，输出仅状态；真实历史 GET 保留缺失、零与大整数，重复输入不新增写入审计，不调用外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:02:33.830Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G3-WORKER-STDIN-CORRECTION-DOT5",
+      "kind": "review",
+      "module": "G3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "G3-01/05：全量 79 份迁移本地 PGlite，复用 0730 合成种子。进程内三次加载正式 worker 脚本，按 7 字节分段输入首次记录、同日更正和相同更正；输出仅为 stored、stored、unchanged 状态，错误流为空。商户历史 GET 三次核对：触达从 9007199254740995 下调到 9007199254740993，互动从零到缺失，点击从缺失到零。快照保持同一行，重放前后仍两条审计。定向 Vitest 1/1、admin 类型检查、Biome、新锁验真 1/1 通过。",
+          "ts": "2026-12-13T11:02:33.988Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定分段输入的社媒更正从工作进程到商户历史",
+      "updated_at": "2026-12-13T11:02:33.988Z"
     },
     "G4-DIGEST-SEVEN-DAY-WINDOW": {
       "attempts": 0,
