@@ -19,13 +19,26 @@ export function bridgeConfig(url) {
 
 export function bridgeWrite(ctx, cfg, ref, parent, expiry) {
   const input = JSON.stringify({
-    version: 1, repository: cfg.bridge.repository, anchor: cfg.anchor, ref, parent: parent ?? null,
+    version: 1,
+    repository: cfg.bridge.repository,
+    anchor: cfg.anchor,
+    ref,
+    parent: parent ?? null,
     lease: { schema: 1, owner: cfg.owner, branch: cfg.branch, expiry },
   })
-  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-    !['ENG_CLAIMS_GIT_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN'].includes(key)))
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(
+      ([key]) => !['ENG_CLAIMS_GIT_TOKEN', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN'].includes(key),
+    ),
+  )
   const response = spawnSync(cfg.bridge.executable, [], {
-    cwd: ctx.root, env, input, encoding: 'utf8', timeout: 45_000, maxBuffer: 4096, shell: false,
+    cwd: ctx.root,
+    env,
+    input,
+    encoding: 'utf8',
+    timeout: 45_000,
+    maxBuffer: 4096,
+    shell: false,
   })
   if (response.status !== 0 || typeof response.stdout !== 'string') throw down()
   try {
@@ -36,26 +49,44 @@ export function bridgeWrite(ctx, cfg, ref, parent, expiry) {
   throw down()
 }
 
+const TRANSIENT_CURL_CODES = new Set([6, 7, 28, 35, 52, 56])
+
+function sleepMs(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.floor(ms))
+}
+
 /** Paginate the exact public repository. No stale search result or truncated list authorizes a claim. */
 export function bridgeOpenPrs(ctx, cfg) {
   const prs = []
   for (let page = 1; page <= 5; page++) {
     const url = `https://api.github.com/repos/${cfg.bridge.repository}/pulls?state=open&per_page=100&page=${page}`
-    const result = spawnSync('curl', ['--disable', '--silent', '--fail', '--max-time', '12', url], {
-      cwd: ctx.root, encoding: 'utf8', timeout: 14_000, maxBuffer: 6 * 1024 * 1024,
-    })
+    let result = null
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt > 0) sleepMs(attempt * 400)
+      result = spawnSync('curl', ['--disable', '--silent', '--fail', '--max-time', '25', url], {
+        cwd: ctx.root,
+        encoding: 'utf8',
+        timeout: 28_000,
+        maxBuffer: 6 * 1024 * 1024,
+      })
+      if (result.status === 0) break
+      const transient = result.signal || result.error?.code === 'ETIMEDOUT' || TRANSIENT_CURL_CODES.has(result.status)
+      if (!transient) break
+    }
     try {
-      if (result.status !== 0) return { ok: false }
+      if (result?.status !== 0) return { ok: false }
       const items = JSON.parse(result.stdout)
       if (!Array.isArray(items) || items.length > 100) return { ok: false }
       for (const p of items) {
-        if (!Number.isSafeInteger(p?.number) || typeof p?.title !== 'string' || typeof p?.head?.ref !== 'string')
-          return { ok: false }
+        if (!Number.isSafeInteger(p?.number) || typeof p?.title !== 'string' || typeof p?.head?.ref !== 'string') return { ok: false }
         // A fork can have the same branch name. It must not masquerade as this work branch.
         prs.push({ number: p.number, title: p.title, head: p.head.repo?.full_name === cfg.bridge.repository ? p.head.ref : null })
       }
       if (items.length < 100) return { ok: true, prs }
-    } catch { return { ok: false } }
+    } catch {
+      return { ok: false }
+    }
   }
   return { ok: false }
 }
