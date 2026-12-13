@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 584 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 585 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 327 |
+| 就绪（ready） | 328 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 327
+## 就绪（ready）· 328
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -215,6 +215,7 @@
 | B1-PARSE-RETRY-QUEUE | 失败解析的数据库重试排队（PR #177 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-PARSER-CUSTOMER-LIST-CLASSIFICATION | 进件客户名单保持个人数据级别（PR #318 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-PRODUCT-CSV | 产品 CSV 原文导入后端（PR #117 补登） | feature | P2 |  | B1 |  |  |  |
+| B1-WIZARD-CONTACT-TEXT | 开通向导按文本保留公司联系电话和 WhatsApp 的前导零 | fix | P2 | PKG-07、PKG-08、PKG-13 | B1 |  |  |  |
 | B2-EDITOR-FACT-EXPIRY-GATE | 首页编辑器对齐事实有效期（PR #206 补登） | feature | P2 |  | B2 |  |  |  |
 | B2-FACT-CONFIRM-CALENDAR-DATE | 确认商户事实前校验确认时间的原始日历日期 | fix | P2 | FRZ-05、PKG-08 | B2 |  |  |  |
 | B2-FACT-HASH-RANK | Correct standalone #1 ranking in candidate facts（PR #252 补登） | feature | P2 |  | B2 |  |  |  |

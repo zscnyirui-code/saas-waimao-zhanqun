@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "b70b8b24d0f947f8e9634288618ed21c2ca1610967670d45edd1b13fc93c0235",
+  "head": "a5639d0327228964a4620a0988ece5d057f5177c8c918cc7ad8f8454bf8cc147",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4777,
+  "seq": 4780,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24669,6 +24669,43 @@
       "status": "ready",
       "title": "B1-15 向导导入候选过滤后按原始行绑定事实主体",
       "updated_at": "2026-12-13T04:51:12.619Z"
+    },
+    "B1-WIZARD-CONTACT-TEXT": {
+      "accept": "仅公司级 contact_phone、phone、whatsapp 的导入文本保留前导零、大小写及原有格式。弃空、原主体和来源不变，草稿不计入 A3，合成用户确认后计入联系方式。非公司同名键与数量、单位、型号及已有就绪判定不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:38:56.212Z",
+      "deps": [
+        "PKG-07",
+        "PKG-08",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [
+        "B1-08",
+        "B1-15",
+        "A3-03",
+        "A3-16"
+      ],
+      "id": "B1-WIZARD-CONTACT-TEXT",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B1-15 / A3-03：向导结构化行只对 COMPANY 的 contact_phone、phone、whatsapp 按键忽略大小写匹配；文本去两端空白，完整保留前导零与内部格式。保留主体、出处和人工确认。不改就绪判断或自由文本解析。",
+          "ts": "2026-12-13T08:38:56.391Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 先交 197a1425，原 4 红 2 绿，现 6/6。云端编排 15 文件 97/97（含 A7 新回归），14 份锁、类型、Biome 及 S5 静审通过。合成双租户：公司名与三件带模拟图产品齐备，导入后仍缺联系方式，合成用户经本地 RPC 确认后就绪，原数字完整，另一租户为空。与 #470 三方预演无冲突；不测号码可达性，无真实联系人或外部请求。",
+          "ts": "2026-12-13T08:38:56.563Z"
+        }
+      ],
+      "parent": "M-B1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "开通向导按文本保留公司联系电话和 WhatsApp 的前导零",
+      "updated_at": "2026-12-13T08:38:56.563Z"
     },
     "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5": {
       "accept": "两个合成租户共用证书号码，使用真实确认服务，证书到期后保留确认历史、从有效事实和编辑器读回排除；拒绝新保存引用和发布预检，另一租户不受影响。",
