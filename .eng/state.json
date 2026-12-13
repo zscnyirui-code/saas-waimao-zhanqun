@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "8069a3b9db7914ca5adde5d51083a93dca29885a99c0a6383064ae1f514c8f0f",
+  "head": "2dd0e213dfe75be82ad7a4c58850bbfb246295d55b1e6f640304f671aa90ca81",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4673,
+  "seq": 4675,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24268,6 +24268,37 @@
       "status": "testing",
       "title": "记录报价、回复、帖子对事实的引用（PR #125 补登）",
       "updated_at": "2026-12-10T11:37:13.607Z"
+    },
+    "B2-POWER-RISK-FLOOR": {
+      "accept": "B2-04：经内置灯饰和小家电品类族数值功率字典核对，wattage、rated_power 新候选事实默认和显式 LOW 均至少 MEDIUM。保留更高风险判断、草稿状态、原字典和其余属性；不按名字模糊匹配，不替代租户锁定版本，不改已存记录、确认流程或持久库。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:43:07.798Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B2-04",
+        "B6-02",
+        "B6-03"
+      ],
+      "id": "B2-POWER-RISK-FLOOR",
+      "kind": "fix",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 核实远端 held/mine 与本地 in_progress。S2 先锁 74dd066c：显式 LOW 的 W/kW 两例先红，修复后 5/5；原 B2 套件 47/47、B6 字典 29/29、七份锁、TS 和 Biome 通过。隔离商户 RPC 核实两包十个细分类，默认/LOW/HIGH 创建草稿分别 MEDIUM/MEDIUM/HIGH；未确认任何事实。S5 独立静审 965404c2 无阻断。只改进程内新建候选，不回填或变更行业包。",
+          "ts": "2026-12-13T06:43:07.974Z"
+        }
+      ],
+      "parent": "M-B2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B2 商户候选事实采用内置额定功率属性的风险下限",
+      "updated_at": "2026-12-13T06:43:07.974Z"
     },
     "B2-WIZARD-REIMPORT-QA-DOT5": {
       "accept": "使用本地真实向导导入与事实账本。已确认的公司事实在重复导入的不同来源尚未经人确认时保持生效；拒绝一个新候选无副作用，确认另一个才切换有效版本并保留各自来源。只用合成资料。",

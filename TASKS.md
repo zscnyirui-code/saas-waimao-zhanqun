@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 535 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 536 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 278 |
+| 就绪（ready） | 279 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 278
+## 就绪（ready）· 279
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -184,6 +184,7 @@
 | B2-FACT-READER-TENANT-DAY-PG | 按租户当地日期筛掉已到期的 PostgreSQL 已确认事实 | fix | P2 | FRZ-04、PKG-18 | B2 |  |  |  |
 | B2-FACT-RISK-READ | 以数据库为事实风险等级来源（PR #133 补登） | feature | P2 |  | B2 |  |  |  |
 | B2-FACT-TRADITIONAL-CLAIMS | 识别繁体中文候选事实中的原产地与第一名声明 | fix | P2 | PKG-08 | B2 |  |  |  |
+| B2-POWER-RISK-FLOOR | B2 商户候选事实采用内置额定功率属性的风险下限 | fix | P2 | FRZ-05、PKG-01、PKG-08 | B2 |  |  |  |
 | B3-BRAND-FONT-CHOICE-PG | 商户独立保存品牌标题和正文字体（PR #297 补登） | feature | P2 |  | B3 |  |  |  |
 | B3-BRAND-LOGO-ASSET-KIND-PG | 企业标志不接受视频或普通文件（PR #243 补登） | feature | P2 |  | B3 |  |  |  |
 | B3-COMPANY-IDENTITY-PG | 企业身份字段持久化（PR #153 补登） | feature | P2 |  | B3 |  |  |  |
