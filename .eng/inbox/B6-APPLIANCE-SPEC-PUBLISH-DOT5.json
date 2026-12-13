@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B6-APPLIANCE-SPEC-PUBLISH-DOT5",
+      "title": "锁定小家电规格分级确认及买家页分次发布",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "B6",
+      "fps": [],
+      "accept": "同款合成家电通过向导表格导入三种可信度规格，常规项确认后首发只显示已确认记录；高风险项补合成证据确认后，旧发布不变，显式再发才在中英规格表显示三项准确值、单位。"
+    },
+    {
+      "op": "task_note",
+      "id": "B6-APPLIANCE-SPEC-PUBLISH-DOT5",
+      "text": "B6-01/03、B2-03/05：同一合成电水壶由向导导入表格行，净重、功率、电压与频率分别为低、中、高风险。核对 CSV 出处及 facts.confirm 回执；无证据确认高风险项返回 412，补合成证据后确认。确认与编辑均不改旧版；显式再发布后 /、/en、/zh-CN 才从两行切换为三行。新增回归 1/1、相关原回归 21/21、类型、Biome 和三份测试锁通过。未上传真实文件、识别证据或对外发布。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B6-APPLIANCE-SPEC-PUBLISH-DOT5",
+      "title": "增加小家电分级确认与两次发布验收",
+      "summary": "合成规格通过事实引用写入双语编辑器，在本地买家页核对 1.25 kg、750 W 和补证后发布的 220 V / 50 Hz。"
+    }
+  ]
+}
