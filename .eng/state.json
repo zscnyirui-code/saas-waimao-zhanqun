@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "47d48cb41c59e4b6c2297b0843aaa6d638d2ed6e74da90f6d155060d9d2dafec",
+  "head": "54957b91aa03d4312e103649e4022cdd0472d99e6d3e21c6ccd74f4f50205bc4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4977,
+  "seq": 4980,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -27552,6 +27552,38 @@
       "title": "商户术语仅关联已确认且有效的来源事实（PR #290 补登）",
       "updated_at": "2026-12-12T14:51:33.667Z"
     },
+    "B7-TERM-REVISION-PREVIEW-DOT5": {
+      "accept": "合成商品事实确认并绑定术语；未确认更正不可替词。确认后把旧译忆明确交给新词库，单次本地重写仍不合规则需复核，旧预览不变。商户手工采纳合规新句后改英文预览；禁译型号及中文保持，未调用真实模型、未发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:23:40.837Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B7-TERM-REVISION-PREVIEW-DOT5",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B7-01/02/03/04：合成商户通过商品及事实 RPC 确认 GL-AX 的 panel light 译名并绑定术语。新版草稿绑定被拒绝（422），确认替代后改为 ceiling luminaire。把原译忆交给新词库，一次本地重写仍不合规，返回 needs_review。验收同一预览链接的双语标题，合规新句显式采纳前仍展示旧译，英文编辑后保留型号及中文；另行保存新译忆并读回。新测 1/1、回归 17/17、类型、Biome 和五份测试锁通过。离线显式串接，未调用模型、未发布。",
+          "ts": "2026-12-13T11:23:40.969Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收商品术语更正后旧译文复核与编辑器预览",
+      "updated_at": "2026-12-13T11:23:40.969Z"
+    },
     "B7-TM-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:55.809Z",
@@ -29007,6 +29039,30 @@
       "status": "ready",
       "title": "锁定两套主题发布切换的买家静态资源指纹与缓存",
       "updated_at": "2026-12-13T06:14:01.935Z"
+    },
+    "C7-SEARCH-CERTIFICATE-WALL": {
+      "accept": "仅改 apps/renderer/src/compiler.ts 的静态搜索文本提取。CertificateWall 标题保留一次；selected 按商户配置顺序仅收录当前语言已解析且实际展示的证书文字，不补入未选项；all 仅取已确认且在发布日有效的 CERTIFICATE 事实，按现有 HTML 同一 ID 升序呈现本地化值，与事实输入顺序无关。不新增事实 ID、结构字段或不可见内容。以合成多语言发布产物 search-index.*.json 锁定手选、换序、全部、到期边界、noindex 及变更页增量与全量一致，保留空白归一、220 个 UTF-16 单元安全摘要与 16 个关键词上限。不改 HTML、样式、脚本、查询、API 或旧锁；未重编旧页须另行重建，不上线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:23:41.111Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-CERTIFICATE-WALL",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 静态站内搜索按证书墙展示顺序收录买家可见的证书文字",
+      "updated_at": "2026-12-13T11:23:41.111Z"
     },
     "C7-SEARCH-EXCERPT-UNICODE": {
       "accept": "仅修改 apps/renderer/src/compiler.ts 的 compileSinglePageForLocale 静态索引 searchDoc.excerpt。合法 Unicode 文本沿用原 220 个 UTF-16 单元上限；未超限原样保留，超限保留前 217 单元及三个 ASCII 句点，仅在边界切开有效代理对时回退一个单元。独立合成锁测经编译入口验证 search-index.<locale>.json 的补充平面字符、ASCII 对照、恰好上限及变更页增量重编一致性；不改 HTML、CSS、浏览器脚本、搜索 API、冻结接口、现有锁测或部署。既存索引及未重编页面不会自动刷新，旧产物需重编受影响页面或全量重建。",
