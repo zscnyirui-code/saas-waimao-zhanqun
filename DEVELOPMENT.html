@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：断开社媒账号后保留已发帖的历史数据（F1-DISCONNECT-METRIC-HISTORY-DOT5）</h3>
+      <p>通过 worker 写入合成快照，真实指标历史 GET 在断开前、回滚后与提交后均保留触达 42、互动 0、点击缺失。回执和审计另从库中核验。仅测试本地数据库断开动作与读取接口，未接真实账号、平台或发帖服务，未调用 fetch。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：在询盘页查看回复模板（ADM-INQ-REPLY-TEMPLATES）</h3>
       <p>展开即可按名称、用途与语言查看已保存的回复模板，不会自动起草或发送。</p>
     </article>
