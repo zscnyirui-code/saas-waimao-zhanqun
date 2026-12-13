@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "bfefeca852503ad6bebf7a8e31e16b43bca606bc25893993f97e99ff0dcdcf25",
+  "head": "637f3d7efe2dce27dabbcd7dad725b25321fb9bf6294a3bdb21cfdbd837c3bc9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5026,
+  "seq": 5028,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28141,6 +28141,36 @@
       "status": "ready",
       "title": "验收商户更替联系号码时双语买家页保留询盘入口",
       "updated_at": "2026-12-13T11:13:36.148Z"
+    },
+    "C10-ANALYTICS-REMOVAL-QA-DOT5": {
+      "accept": "双语合成站明确配置两统计方，再去掉一个及全关。真实本地增量编译与全编译一致，重发前旧版不变；重发后从 Worker 首页走到对应隐私页，核对横幅和指纹、删除的 ID/加载规则不交付，询盘仍在。只读本地字节，不执行第三方代码或接触真实站。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:59:37.438Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-ANALYTICS-REMOVAL-QA-DOT5",
+      "kind": "review",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C10-02/C6-12：合成配置 GA4 与 Meta→仅 GA4→全关。两次增量编译均重建全站，结果与全编译一致；重发前指针、页面及脚本不变。25 次 Worker GET 从英简首页按页脚进入同语言隐私页。三版指纹各异，停用方标识与加载代码不再随新页交付；全关后横幅消失，首页保留询盘表单。聚焦 Vitest 1/1、类型、Biome 和新锁通过。",
+          "ts": "2026-12-13T11:59:37.667Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收分步停用第三方统计时买家页同意横幅与脚本同步切换",
+      "updated_at": "2026-12-13T11:59:37.667Z"
     },
     "C10-CONSENT-RUNTIME-ACCEPT-DOT5": {
       "accept": "验证实际渲染页面和同域脚本：默认无横幅、不发第三方统计加载请求；配置后拒绝保持不加载，同意只请求已配置标签且不重复。",
