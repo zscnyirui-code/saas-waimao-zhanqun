@@ -3,6 +3,7 @@
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · D09 产品 (8:727) + D24 产品编辑 (26:1777) 完整交互桌面工作台。
 // 复用 13 个 Radix 共用原语中的 Breadcrumb、Button、SegmentedControl、MultiSelect、SortableHeader、
 // SkeletonTable、Sheet、DataRow、Stepper 与 UploadDropzone；遵循 MWG tabs / dialog / breadcrumbs / single-line-overflow。
+import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -45,10 +46,12 @@ function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'
 
 export function ProductsCatalogWorkbench({
   locale,
+  attributeEntry,
   initialState = 'empty',
   showBreadcrumb = true,
 }: {
   locale: string
+  attributeEntry?: { source: 'products' | 'catalog'; label: string }
   initialState?: CatalogViewState
   showBreadcrumb?: boolean
 }) {
@@ -102,11 +105,18 @@ export function ProductsCatalogWorkbench({
 
       {/* D09 PageHeader (8:816) */}
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+        <div className="min-w-0 flex-1 basis-48 space-y-1">
           <h1 className="type-h1 text-ink">{p.title}</h1>
           <p className="type-body text-ink-muted">{p.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {attributeEntry ? (
+            <Button asChild variant="outline" className="min-h-11 max-w-full scroll-my-24 whitespace-normal">
+              <Link href={`/products/custom-attributes/new?from=${attributeEntry.source}`} prefetch={false}>
+                {attributeEntry.label}
+              </Link>
+            </Button>
+          ) : null}
           <Button type="button" variant="outline" className="ui-press-outline" onClick={() => setImportOpen(true)}>
             {p.batchImport}
           </Button>

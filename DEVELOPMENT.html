@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：编辑器离线状态与示例图片改用商户能看懂的说法（ADM-EDITOR-NEUTRAL-COPY）</h3>
+      <p>编辑器连不上站点数据时显示“离线草稿 · 修改不会保存”，图片字段按钮改为“使用示例图片”，不再出现“演示”字样。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：素材库在拖入文件时显示投放提示（ADM-ASSET-DRAG-FEEDBACK）</h3>
+      <p>拖入文件时高亮投放区，移出时恢复之前的选择提示；新选择仍只替换本地计数。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：知识条目编辑后不再沿用上次校验结果（OPS-KNOWLEDGE-VALIDATION）</h3>
+      <p>修改标题或来源后要重新校验；只给尚未填完整的字段关联错误提示。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：C6 成员发布走 0440 状态机（1012 迁移）与本机演示租户幂等种子（FIX-C6-PUBLISH-LOCAL-SEED）</h3>
+      <p>新增 1012_c6_member_publish_release.sql 受控发布推进函数（属主 app_platform，只授 app_user），在 @platform/db-repositories 新增 publishSiteReleaseInDb 走 BUILDING→质检→READY→LIVE 状态机并保留 0001–0006 兼容路径；新增本机演示租户幂等种子（local-demo-seed.ts、seed-local-demo.ts）并接入 tools/dev/stack.mjs 迁移后执行。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：SEO 跳转草稿显示多跳终点（ADM-SEO-REDIRECT-CHAINS）</h3>
+      <p>手填规则构成循环时会提示并保留输入。增删规则后可同时看到原目标和多跳终点，仅供本地预览。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：产品工作台新增自定义属性入口（ADM-PROD-ATTRIBUTE-ENTRY）</h3>
+      <p>从桌面产品页或目录页打开新建属性后，可直接返回对应页面。手机入口仍返回手机产品页。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐 Figma T03–T10 八个行业的内置主题与 8 页模板组合（C1-TPL-T03-T10-THEMES）</h3>
+      <p>机械、家具、纺织、汽配、包装、电子、建材、美妆各一套主题，配色与版式取自设计稿，8 页区块只用已有区块。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：编辑器新增询价表单字段查看入口（ADM-EDITOR-FORM-INVENTORY）</h3>
       <p>查看当前语言草稿中各表单的可选字段与读取时版本，不含访客填写内容。</p>
     </article>

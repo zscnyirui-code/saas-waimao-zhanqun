@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "6ef74854a81d7a71b044d758a41a48f2e55a55925d267915f85b976f41358d32",
+  "head": "bf6f0f945cc3c4901e3dbf8f3c97b405219efaed08f8327a630bb17605ed41dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5564,
+  "seq": 5595,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24615,6 +24615,38 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:50.233Z"
     },
+    "ADM-ASSET-DRAG-FEEDBACK": {
+      "accept": "仅 D11 现有桌面投放区接入 #429 2287:316 拖拽态。初始或已有选择时拖入可见反馈，移出投放区或空投放恢复原状态及计数，投放新选择按 #765 原路径只替换计数。不因子元素切换误退出，不重复打开选择器，不改变类型、多选、取消、已有双语提示、共享原语、接口或旧锁；仅合成事件，不读取文件名、路径或内容，不上传、不联网、不持久化。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:50:28.490Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B5-01"
+      ],
+      "id": "ADM-ASSET-DRAG-FEEDBACK",
+      "kind": "fix",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D11（8:1205）沿用 Upload（2287:316）。拖入标记为文件的对象时显示原拖拽外观；区域内移动不误退出，真正离开或空投放恢复原计数。复用原生选择与原有提示，不修改共享组件。MWG: html、accessibility、form-factor-adaptation。",
+          "ts": "2026-12-13T22:50:28.705Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 adf975d0，新锁测原 10 红 2 绿，现 12/12。定向 139/139，类型、Biome、11 锁通过。断网 Chromium 中英合成桌面三宽 6/6，手机原入口 2/2；只提供类型标记与长度，未打开选择器、读取文件或上传。",
+          "ts": "2026-12-13T22:50:28.899Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "桌面素材投放区拖入时显示既有拖拽反馈，离开时恢复原选择状态",
+      "updated_at": "2026-12-13T22:50:28.899Z"
+    },
     "ADM-ASSET-FILE-PICKER": {
       "accept": "仅 D11 现有按钮显式鼠标或键盘触发同一文件选择器；取消不冒充完成、不清旧选择反馈，保留既有计数、拖放、多选和类型限制。不读文件内容、名称和路径，不上传、不联网、不持久化，不新增权限或接口；保持已合工作台与公共组件原锁，合成验收先验证差异。",
       "attempts": 0,
@@ -25354,6 +25386,31 @@
       "title": "简易编辑器仅在区块确实重排时播报移动成功",
       "updated_at": "2026-12-13T16:01:26.062Z"
     },
+    "ADM-EDITOR-NEUTRAL-COPY": {
+      "accept": "前端盘点 P1-4：/editor 未接站点数据时顶栏不再显示“本地演示模式/Local demo”，改为“离线草稿 · 修改不会保存/Offline draft · changes are not saved”；图片字段预设按钮由“选用演示图/Use sample image”改为“使用示例图片/Use example image”。只改 apps/admin，不改 @platform/i18n 文案与既有锁定测试；新独立锁挂载实际 EditorClient 与图片字段双语核对，ux-hygiene-guard 保持通过。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:50:29.120Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-NEUTRAL-COPY",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "基线 6674002a。新测试 adm-editor-neutral-copy 5 项先红后绿（锁 .eng/test-locks/adm-editor-neutral-copy-tests.json），ux-hygiene-guard 通过。未改服务端、数据库或 i18n 包；顶部“未连接数据库”提示属于 @platform/i18n editor.notConnected 且被既有锁引用，保持不动。",
+          "ts": "2026-12-13T22:50:29.315Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器未接站点数据时改用面向商户的中性措辞（离线草稿 / 示例图片）",
+      "updated_at": "2026-12-13T22:50:29.315Z"
+    },
     "ADM-EDITOR-PAGES-READ-STATE": {
       "accept": "C3-10 现有编辑器多页管理：没有权威清单且读取失败时显示安全双语提示，不猜总数、类型或生成假行操作，沿用重开读取恢复。保留真实预加载与已读信息并区分刷新失败，正常成功清单与空清单按实、顶栏真实当前路由与画布可用；不改演示、权限、读写接口、保存、页面创建及其他操作。不自动重试或新增请求；隔离合成验收，不接触真实草稿或原冻结。",
       "attempts": 0,
@@ -25537,6 +25594,31 @@
       "status": "ready",
       "title": "编辑器当前内容预览不再弹出已过期的结果或错误",
       "updated_at": "2026-12-13T14:12:06.052Z"
+    },
+    "ADM-EDITOR-STATE-FRAMES": {
+      "accept": "前端盘点 P1-5 编辑器部分，只改 apps/admin：1) editConflict [237:52226]：手动保存或自动保存真实返回版本冲突时显示“保存前发现更新的草稿”卡片，列出本页基于的版本与服务器最新版本（作者类型取自真实版本记录，读不到不猜），只读比较调用既有 versionDiffAction，打开最新版本单独说明会放弃未保存修改；成功保存或回滚后消失；不新增第二个告警 live region。2) mobSaved [237:52170]：手机简易模式的保存反馈由真实自动保存状态驱动（保存中 / 已保存），再次修改即撤下。3) editSave [237:52328]：AI 修改应用后显示“已应用到草稿”与修改处数，撤销后消失，原状态播报不变。新独立锁挂载实际 EditorClient、SimpleMode 与 AiPanel，双语、390 宽，零真实保存/模型/外部请求；不改 @platform/i18n、服务端与既有锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:41:20.298Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-STATE-FRAMES",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已完成 Figma 116:254 编辑器状态画框三项：1) editConflict（edit-conflict-card.tsx + editor-client.tsx 接入手动/自动保存冲突、只读版本对比与打开最新版本）；2) mobSaved（editor-client.tsx 仅在 persisted 时把自动保存 saving/saved 透传至 SimpleMode，dirty 撤下）；3) editSave（ai-panel.tsx 应用后渲染 data-ai-applied 卡片与修改处数，新提议与撤销时清除，保留既有 role=status 播报）。独立验收 apps/admin/tests/adm-editor-state-frames.test.ts 7 项已锁并通过（.eng/test-locks/adm-editor-state-frames-tests.json），ux-hygiene-guard 7 项通过，pnpm lint 与 typecheck:admin 通过。mobProtect 已有；editGuard/mobGuard 依赖已冻结的 @platform/sitespec 标注实拍位，本项未改。",
+          "ts": "2026-12-13T22:41:20.438Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器补齐 Figma 116:254 状态画框（editConflict / mobSaved / editSave）",
+      "updated_at": "2026-12-13T22:41:20.438Z"
     },
     "ADM-EDITOR-THEME-SAVE-BARRIER": {
       "accept": "仅修正 ThemePanel 显式保存条件与颜色输入时序。无效或待校验的草稿不保存旧值，先前响应不得清除较新的编辑；最新有效修改通过后须显式保存。保留恢复、权限、冲突与对比度检查。合成组件和虚拟时钟先复现，不加自动重试、计时或服务端改动，不接真实站点。",
@@ -26421,6 +26503,38 @@
       "title": "商户后台：按商品分页读取已关联的媒体与文件",
       "updated_at": "2026-12-13T07:37:04.325Z"
     },
+    "ADM-PROD-ATTRIBUTE-ENTRY": {
+      "accept": "B6-07/D09：/products 与 /products/catalog 的同一工作台标题区为 #535 新建自定义属性提供双语可键盘操作的链接，不预取或试写。仅固定枚举标识来源，返回只使用两条预定站内地址；无参数、未知或重复值保持 M11 既有 /mobile/products 返回，绝不透传路径。保留 #848 交互、行业包预览和 #535 原控件、登录守卫、创建逻辑及旧锁；仅本地导航验收，无真实账户、实际创建、请求外发或权限变化。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:20:04.791Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-07"
+      ],
+      "id": "ADM-PROD-ATTRIBUTE-ENTRY",
+      "kind": "feature",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D09（8:816）→D53。复用 M11 中英入口文案与原有表单，返回只认 products、catalog，其他走手机页。不预取，不改守卫与创建。MWG: accessibility、html、form-factor-adaptation。",
+          "ts": "2026-12-13T22:20:04.962Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 d4a7c481，新锁测原 10 红 5 绿，现 15/15。定向回归 149/149，标题折行后相关 77/77。类型、Biome、13 锁通过。离线 Chromium 中英五宽 10/10，合成导航，不连接实际服务。",
+          "ts": "2026-12-13T22:20:05.101Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "产品桌面工作台直达既有自定义属性页并按固定来源返回",
+      "updated_at": "2026-12-13T22:20:05.101Z"
+    },
     "ADM-PROD-COPY-GET": {
       "accept": "仅新增商户商品 GET copy/[locale]，按 #418 交接用服务端会话检查权限；精确读取英简繁五字段或缺文案 null，跨租户与不存在同 404，拒绝无权、查询参数、无效编号或语言，响应私有不缓存；不回退、不翻译、不写库、不推断发布状态。",
       "attempts": 0,
@@ -26794,6 +26908,38 @@
       "status": "ready",
       "title": "SEO 逐页编辑按页面与语种隔离本地标题、描述及预览反馈",
       "updated_at": "2026-12-13T17:00:08.127Z"
+    },
+    "ADM-SEO-REDIRECT-CHAINS": {
+      "accept": "S03 仅 /seo 已有内存草稿：以原格式校验和去除首尾空白后的精确路径为准，拒绝会使草稿成环的新规则，不污染旧规则。保留原用户输入关系；展示手填多跳的最终目标，增删按已有草稿重新计算，明确仅为本地预览。原自循环、重复源、格式校验与顺序不改。中英双语、合成离线验收；不访问目标、不执行跳转、不加链接、不处理真实站点或生产规则，不发请求、不持久化、不改发布、鉴权、旧锁或其他页签。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:23:59.071Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "C9-01"
+      ],
+      "id": "ADM-SEO-REDIRECT-CHAINS",
+      "kind": "fix",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "S03（139:10703）沿用手填输入和原始顺序。仅在本地副本上解析精确路径，成环保留输入；增删后重算共享链的终点。MWG: validate-input-after-interaction、form-factor-adaptation、tabs。",
+          "ts": "2026-12-13T22:23:59.283Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 4514dbb0，新锁测原 10 红 4 绿，现 14/14。定向 92/92（旧键盘测试有 act 警告），类型、Biome、6 锁通过。断网 Chromium 合成中英三宽 6/6，含回环、删除、折行和页签切换；未访问或发布路径。",
+          "ts": "2026-12-13T22:23:59.449Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "SEO 工作台手填 301 草稿阻止多跳成环并预览最终目标",
+      "updated_at": "2026-12-13T22:23:59.449Z"
     },
     "ADM-SEO-TABS-KEYBOARD": {
       "accept": "仅 #807 /seo S01–S04 现有横排 tablist：Tab 仅停靠当前项，左右键按界面顺序循环、同步焦点和选中面板，保留上下键默认滚动、Tab 正常离开。中英文及窄屏均可用，原点击、快捷入口和初始 tab 保留，表单编辑不拦截跳键，#840 既有分语种草稿保持。不改业务规则、路由、共享组件、文案或冻结测试，不接外部请求，仅合成本地组件与键盘验收。",
@@ -30866,6 +31012,31 @@
       "title": "买家站标题使用主题指定的字号比例（PR #312 补登）",
       "updated_at": "2026-12-12T14:51:43.852Z"
     },
+    "C1-TPL-T03-T10-THEMES": {
+      "accept": "从 Figma 112:254 读取 T03–T10 的行业、主题名、首页区块样式与配色；在 builtin-themes.ts 新增 8 套主题（只用已有 layout/token 枚举，WCAG 4.5:1），新文件登记 T03–T10 × 8 页区块组合并映射到已有区块类型；不改 compiler.ts 与 demo-site.ts，不改既有 6 套主题与锁定测试。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:06:35.967Z",
+      "deps": [
+        "DSN-BLK",
+        "C1-VAR"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-TPL-T03-T10-THEMES",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "基线 6674002a。经 Figma REST 读取 112:254 的 T03–T10 标题、64 页顶层 Site/* 实例与 style 变体及首页配色/描边/圆角。builtin-themes.ts 新增 TEMPLATE_THEMES/ALL_BUILTIN_THEMES/getBuiltinThemeById（BUILTIN_THEMES 维持原 6 套以满足已锁 buyer-site-templates-slice 测试），8 套为 machinery-midnight、furniture-warm、textiles-ruby、auto-parts-studio、packaging-forest、electronics-midnight、building-warm、beauty-ruby；新文件 builtin-site-templates.ts 登记 8 个模板 × 8 页区块（映射到 FULL_BLOCK_REGISTRY 已有类型，Chat 无代码记 null；联系页 Footer 归一到末尾）。独立验收测试 40 项先红后绿并锁定。行业包（packages/industry-packs）没有主题挂接结构，且这 8 个行业的属性/认证/声明规则需合规数据，本任务未新增行业包；主题按行业键可由 getThemesForIndustry 选到；后台（apps/admin，他人持锁）仍按 BUILTIN_THEMES 校验主题 id，需后台工位改用 ALL_BUILTIN_THEMES 才能在编辑器选用。渲染器全套 290 项通过。",
+          "ts": "2026-12-13T22:06:36.140Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐 T03–T10 八个行业内置主题与 8 页模板组合（对齐 Figma 112:254）",
+      "updated_at": "2026-12-13T22:06:36.140Z"
+    },
     "C1-VAR": {
       "attempts": 1,
       "checkpoint": "CP-000268",
@@ -32560,6 +32731,29 @@
       "title": "C6 证书到期拒绝发布时保留买家原版本的独立验收",
       "updated_at": "2026-12-13T04:31:30.280Z"
     },
+    "C6-PUBLISH-FACT-EXPIRY-UTC": {
+      "accept": "用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。",
+      "attempts": 0,
+      "created_at": "2026-12-13T23:09:15.278Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "C6-02"
+      ],
+      "id": "C6-PUBLISH-FACT-EXPIRY-UTC",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [],
+      "parent": "M-C6",
+      "priority": "P0",
+      "status": "ready",
+      "title": "让数据库发布质检与编辑器使用同一 UTC 事实到期规则",
+      "updated_at": "2026-12-13T23:09:15.278Z"
+    },
     "C6-QA-REPORT-READ": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:05.878Z",
@@ -33065,6 +33259,36 @@
       "status": "ready",
       "title": "C7 站内静态搜索补入商品对比表与数据表的公开文字",
       "updated_at": "2026-12-13T04:51:13.312Z"
+    },
+    "C7-SEARCH-VARIANT-LABELS": {
+      "accept": "仅从 VariantSelector 已解析的公开展示内容按顺序提取属性名和选项标签，不采集 ID、code、skuRef、内部配置或未展示值。保持分语言、noindex、摘要 220 UTF-16 单位和 16 关键词预算、旧排除及非索引文件字节；合成事实更新时受影响页增量索引与全量一致。",
+      "attempts": 0,
+      "created_at": "2026-12-13T23:09:15.545Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-VARIANT-LABELS",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "同一已解析页面会让买家看到变体选项标签与属性，当前静态搜索未采集同一公开文字。仅更正搜索索引使用的文字，不从 SKU/选项码或其他配置增加可见信息。完整渲染和增量只在隔离合成数据检查，不调用对外发布、不改 UI/旧锁/视觉基线。",
+          "ts": "2026-12-13T23:09:15.742Z"
+        }
+      ],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 站内静态搜索收录买家可见的商品变体属性与选项标签",
+      "updated_at": "2026-12-13T23:09:15.742Z"
     },
     "C7-SEARCH-WORKER-ACCEPT-DOT5": {
       "accept": "真实本地 Worker 读取两版同站点的多语索引、目标页和站点地图；只令中文 noindex 后从索引与地图及时移除，英文保留且中文目标页仍可直达。",
@@ -34880,6 +35104,38 @@
       "title": "SQL 商户询盘列表隐藏每日自测（PR #257 补登）",
       "updated_at": "2026-12-12T14:51:25.166Z"
     },
+    "D2-SUMMARY-SKU-QUANTITY": {
+      "accept": "现有只读 CRM Hub 摘要在无已识别带单位数量、恰一商品且 mergedSubmissionCount=1 时，优先返回已存有限正数 requestedQuantity 的字符串而非正文裸数字，不补单位。已有单位文本、混品、合并历史及无有效明填值保持原行为；权限、原文、语种、首响及审计不变。仅合成内存数据，不接外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:55:27.017Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-13",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-02",
+        "D2-07"
+      ],
+      "id": "D2-SUMMARY-SKU-QUANTITY",
+      "kind": "fix",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "摘要不新增读写入口，直接使用原已核准的单品明填数量，不猜计量单位。可验证案例为已存 84、原文提到 2026 年目录或电压；保留有单位正文、重复合并、多商品和旧权限的现有处理。独立验收仅用合成业务内存快照，不走买家真实入口。",
+          "ts": "2026-12-13T22:55:27.228Z"
+        }
+      ],
+      "parent": "M-D2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D2 单品询盘摘要优先保留明填数量而非无关裸数字",
+      "updated_at": "2026-12-13T22:55:27.228Z"
+    },
     "D3-BILINGUAL-ATTACHMENT-RECHECK": {
       "accept": "同一询盘多次拟稿，已撤销核实和省略的附件不再出现在双语内容、清单或当次审计 ID 中；历史快照独立，跨租户不可代拟，无自动发送或首响。",
       "attempts": 0,
@@ -34909,6 +35165,41 @@
       "status": "ready",
       "title": "D3 双语草稿重拟时剔除失效附件并核对审计",
       "updated_at": "2026-12-13T20:06:23.222Z"
+    },
+    "D3-BILINGUAL-FACT-LOCALE": {
+      "accept": "公开双语起草入口用已有 buyerLocale 和 core formatFactValue 呈现已核实事实，覆盖自动识别与显式指定的数字、范围、日期、布尔等；保留原值、单位、商户 zh-CN 对照和默认英文。授权、核实附件、审计、首响及 L1 人工确认不变，不新增语种、不调模型、不发送。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:12:08.746Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-01",
+        "D3-06",
+        "D3-08",
+        "C5-03"
+      ],
+      "id": "D3-BILINGUAL-FACT-LOCALE",
+      "kind": "fix",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "只把已有双语起草入口实际选定的买家语言传给既有事实格式化器。比较英语和已支持语言显示数字、日期、布尔和范围的差别；原买家语言回退和商户对照仍走原逻辑，不改单价、数值精度、附件或客户记录，不对外发送。",
+          "ts": "2026-12-13T22:12:08.916Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D3 双语回复草稿按实际买家语言无损格式化已核实事实",
+      "updated_at": "2026-12-13T22:12:08.916Z"
     },
     "D3-DAY14-FOLLOWUP": {
       "accept": "dot3 先锁测：公开 CRM 跟进草稿入口在 14 天前 1 毫秒仍为 7 天阶段，满 14 天时未读或已读未回均有独立阶段和对应非空草稿，每份输入仅一条；已回复始终退出，保留 3 天未读与 7 天未回分支。不实际发送或调度。",
@@ -36729,6 +37020,40 @@
       "title": "E1 创建报价草稿时拒绝不存在的有效期日历日",
       "updated_at": "2026-12-13T06:07:25.314Z"
     },
+    "E1-QUOTE-INCOTERMS": {
+      "accept": "对齐 0350、0610 的 11 项贸易术语。在现有 quotes.createDraft 及中英草稿单据中补齐 FCA/CPT/CIP/DPU/FAS/CFR。按 ICC Incoterms 2020 通用提示卖方出口、买方进口清关与适用进口关税；FAS/CFR 限海运或内河，不计算税额。验证合成未发草稿、双语 HTML/纯文本、原五项及自定义提示不变，未知项仍拒绝且不消耗编号。保留权限、幂等、金额与人工批准，不改档案、自动预填、HTTP 或界面，不发送、不接真实资金或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:26:00.411Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-15",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05",
+        "E1-11"
+      ],
+      "id": "E1-QUOTE-INCOTERMS",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "对齐已落数据库枚举和实际进程内报价接口，不替用户选择术语。新增中英通用清关提示依据 ICC 2020 关税指南第 2 页分组，不计算金额或保证适用条款。独立验收覆盖十一项未发合成稿、未知项拒绝、幂等，以及既有文案输出，不碰线上付款、买家链接和预填。",
+          "ts": "2026-12-13T22:26:00.595Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "E1 报价草稿支持企业档案中的其余六个贸易术语并提供双语进口责任提示",
+      "updated_at": "2026-12-13T22:26:00.595Z"
+    },
     "E1-QUOTE-LINE-BOUNDS": {
       "accept": "仅修正 packages/trade-payments/src/payout-and-quotes.ts 既有创建及修订共用的行校验。按 0610 quote_line 上限，延用 trim 后描述最多 2000 个 Unicode 码点，正整数数量最大 99,999,999,999（numeric(14,3) 的 11 位整数部分）。保留 BigInt 金额、最小货币单位、权限与原有整数约定；越界 validation_failed。独立合成锁测核对 quotes.createDraft / createQuoteDraft 及 reviseQuote 的 2000/2001 码点、零单价隔离数量上界、后行无效不得耗号或记成功审计、修订失败旧版不变且合法重试可成功。不改迁移、冻结接口、HTTP/UI；不发送报价、不收付款，不声称已完成数据库或生产接入。",
       "attempts": 0,
@@ -36759,6 +37084,39 @@
       "status": "ready",
       "title": "E1 报价草稿及修订统一限制行描述长度与整数数量",
       "updated_at": "2026-12-13T03:11:50.729Z"
+    },
+    "E1-QUOTE-LINE-UNIT": {
+      "accept": "按 0610 quote_line.unit，在现有 quotes.createDraft、reviseQuote 及双语 HTML/纯文本单据中保留各行可选单位。省略不补字段，显式 null 保留；两者无单位输出逐字不变。非空值去首尾空白后须为 1..30 个 Unicode 码点。锁定零金额合成草稿混合单位同量调序、重放、版本独立和边界；无效行拒绝且不耗号、不作废、不记成功审计。沿用权限、整数数量与金额，不猜单位、不换算，不改迁移、HTTP/UI、批准或发送，不接真实资金与外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:42:30.519Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05",
+        "E1-07"
+      ],
+      "id": "E1-QUOTE-LINE-UNIT",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "使用现有草稿接口与只读单据渲染，不把外部单位名当成交易路径，不加换算或新数据迁移。独立验收覆盖同数量不同单位、版本调序、已存旧稿以及无单位输出，确保实际业务不会把 3 箱和 3 件混为同一行。",
+          "ts": "2026-12-13T22:42:30.736Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "E1 报价草稿、修订和双语单据逐行保留计量单位",
+      "updated_at": "2026-12-13T22:42:30.736Z"
     },
     "E1-QUOTE-REVISION-LIMIT": {
       "accept": "仅修正 Dot3 所有的 trade-payments 已有 reviseQuote 数字上限，按 0610:74/190 约束修订号不超过 999。保留原租户、权限、状态与行项目校验优先级。合成草稿从 v1 正常修订，998→999 同单号且旧版作废；合法输入请求第 1000 版及重试均在任何变更前返回 invalid_state，不新增报价、不作废最新版本、不改金额、不写成功审计。不改现有状态机、迁移、签名或发送流程，不触发真实链接、客户、收付款、HTTP 或 UI。",
@@ -38261,6 +38619,34 @@
       "status": "passed",
       "title": "修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
       "updated_at": "2026-12-09T18:24:54.034Z"
+    },
+    "FIX-C6-PUBLISH-LOCAL-SEED": {
+      "accept": "publishApprovedSiteReleaseInDb 在全量迁移的真实 PostgreSQL 上按 BUILDING→qa_report RUNNING→PASSED→READY→LIVE 发布，不写 site.status、不放宽 0400/0440；storage_prefix 规范为 releases/<租户>/<段>/；未确认事实阻断；基线 0001–0006 旧测不变。APP_PROFILE=local 下幂等种子建演示租户、OWNER 成员、少量产品与询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:34:01.666Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "C6-05",
+        "C6-07"
+      ],
+      "id": "FIX-C6-PUBLISH-LOCAL-SEED",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 1012 受控发布函数 c6_member_publish_release、publishSiteReleaseInDb（兼容 0001–0006 基线）、P1-1 本机演示租户幂等种子（local-demo-seed.ts + seed-local-demo.ts + stack.mjs 接线）与锁测（.eng/test-locks/fix-c6-publish-local-seed-tests.json）。已在真实 PostgreSQL 通过 c6-publish-full-schema-pg（10/10）、local-demo-seed（4/4）、invariants（15/15）及 seed CLI 二次幂等验证。",
+          "ts": "2026-12-13T22:34:01.858Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户发布走 0440 状态机并在真库可用；本机演示租户种子数据",
+      "updated_at": "2026-12-13T22:34:01.858Z"
     },
     "FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
@@ -45641,6 +46027,34 @@
       "status": "ready",
       "title": "平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉）",
       "updated_at": "2026-12-13T16:35:53.032Z"
+    },
+    "OPS-KNOWLEDGE-VALIDATION": {
+      "accept": "仅限 #798 KnowledgeWorkbench 新增条目抽屉：保留现有标题、来源必填及复核周期选项，明确操作时才作本地校验；改动被校验字段后不再宣称旧校验通过，也不残留已经修正的缺项错误。未修正的缺项仍可定位；双语、键盘及现有三态、锁测不变。不改真实知识内容、审批、权限、登记接口或全局文案，不请求、不持久化。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:35:17.701Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-KNOWLEDGE-VALIDATION",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "O42 仅本地校验。名称、来源发生实际编辑即撤销旧通过提示；补齐两项后撤销错误，未补齐的项仍关联错误提示。保留输入原文、复核周期、按钮和原有对话框。MWG: validate-input-after-interaction、accessibility、dialog。",
+          "ts": "2026-12-13T22:35:17.843Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 c7f2f68a，新锁测原 12 红 4 绿，现 16/16。定向 71/71（旧模拟环境提示不识别 search 标签）；类型、Biome、6 锁通过。断网 Chromium 合成中英三宽 6/6，含键盘校验、部分修正、改回和重开；无外发、审批或持久化。",
+          "ts": "2026-12-13T22:35:17.979Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "运营台 O42 知识条目编辑后撤销过期的本地校验反馈",
+      "updated_at": "2026-12-13T22:35:17.979Z"
     },
     "OPS-NAV-CURRENT-VISIBILITY": {
       "accept": "仅 OpsShell 现有 12 项导航。窄屏首次打开或切换当前路由、语言或收窄时，将被裁切的当前项在本横向栏内最小移动到可见处。保持已可见状态及正常手动横滚，不抢焦点、不滚正文、不改路由、链接、默认键盘操作、桌面侧栏、视觉样式及原有双语 SSR。保留三态、重试和旧锁；仅本地合成真实渲染验证，无接口、业务数据、权限或外发。",

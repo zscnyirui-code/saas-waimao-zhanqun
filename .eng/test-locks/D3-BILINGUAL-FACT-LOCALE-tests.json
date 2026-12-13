@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-13T21:37:45.681Z",
+  "files": [
+    {
+      "path": "packages/orchestration/tests/d3-bilingual-fact-locale.test.ts",
+      "sha256": "e15ecb9dc7462f8ec5a9db632593d6799441f6219cbe8513cb2b7ce9592b037d"
+    }
+  ]
+}

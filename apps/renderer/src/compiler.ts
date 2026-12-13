@@ -869,6 +869,10 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
       }
       for (const extra of extractRound2PlainText(block)) parts.push(extra)
+      if (block.type === 'VariantSelector') {
+        parts.push(asString(props.attributeLabel))
+        for (const option of asArray(props.options)) parts.push(asString(asRecord(option).label))
+      }
       if (block.type === 'ComparisonTable') {
         appendTableCells(props.columns)
         for (const rawRow of asArray(props.rows)) {

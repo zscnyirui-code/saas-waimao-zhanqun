@@ -10,6 +10,7 @@ export { createPgBrandVoiceRepository, type PgBrandVoice, type PgBrandVoicePrese
 export * from './extended-sql-repos.ts'
 export { acceptFooterReportInDb } from './footer-report-intake.ts'
 export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
+export * from './local-demo-seed.ts'
 export * from './notification-preference.ts'
 export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
 export * from './types.ts'

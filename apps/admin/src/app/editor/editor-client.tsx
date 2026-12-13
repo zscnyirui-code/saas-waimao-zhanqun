@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
+import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
@@ -19,6 +20,7 @@ import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
+import { EditConflictCard } from './edit-conflict-card'
 import {
   acquireLockAction,
   createPageAction,
@@ -44,7 +46,7 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为本机演示 */
+  /** 入库模式：页面号与当前草稿版本；缺省为离线草稿（不保存） */
   persisted?: { pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
@@ -122,6 +124,8 @@ export function EditorClient({
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
   const [edit, setEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
+  // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
+  const [manualConflict, setManualConflict] = useState<{ base: number; current: number } | null>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
 
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
@@ -234,7 +238,11 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: true, draftVersion: r.draftVersion }
         }
-        if ('conflict' in r) return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        if ('conflict' in r) {
+          // 读取真实版本记录，供冲突卡片做只读比较
+          void loadVersions(persistedPageId)
+          return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        }
         return { ok: false, issues: r.issues }
       },
       onStateChange: (next) => setAutosaveState(next),
@@ -421,6 +429,7 @@ export function EditorClient({
     setBusy(false)
     if (r.ok) {
       setVersion(r.draftVersion)
+      setManualConflict(null)
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
       autosaveRef.current?.resetVersion(r.draftVersion)
       if (editRef.current > editAtStart) {
@@ -428,7 +437,10 @@ export function EditorClient({
       }
       void loadVersions(persisted.pageId)
     } else if ('conflict' in r) {
+      setManualConflict({ base: version, current: r.currentVersion })
       setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
+      // 读取真实版本记录，供冲突卡片做只读比较
+      void loadVersions(persisted.pageId)
     } else {
       setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
     }
@@ -560,6 +572,7 @@ export function EditorClient({
       setVersion(res.draftVersion)
       autosaveRef.current?.resetVersion(res.draftVersion)
       setComparison(null)
+      setManualConflict(null)
       setLifecycleNotice({
         kind: 'ok',
         text: zh ? `已将第 ${res.restoredFrom} 版恢复为新草稿（第 ${res.draftVersion} 版）` : `Restored v${res.restoredFrom} as new draft v${res.draftVersion}`,
@@ -579,8 +592,8 @@ export function EditorClient({
 
   const autosaveLabel = !persisted
     ? zh
-      ? '本地演示模式'
-      : 'Local demo'
+      ? '离线草稿 · 修改不会保存'
+      : 'Offline draft · changes are not saved'
     : autosaveState.kind === 'saving'
       ? zh
         ? '正在自动保存…'
@@ -606,6 +619,15 @@ export function EditorClient({
                 : `Draft v${version}`
 
   const autosaveIsAlert = autosaveState.kind === 'conflict' || autosaveState.kind === 'error'
+  const conflict = manualConflict ?? (autosaveState.kind === 'conflict' ? { base: autosaveState.version, current: autosaveState.currentVersion } : null)
+  const conflictComparison = conflict && comparison?.fromVersion === conflict.base && comparison.toVersion === conflict.current ? comparison : null
+  const mobileSaveStatus: MobileSaveStatus | undefined = !persisted
+    ? undefined
+    : autosaveState.kind === 'saving'
+      ? { kind: 'saving' }
+      : autosaveState.kind === 'saved'
+        ? { kind: 'saved', savedAt: autosaveState.savedAt, version: autosaveState.version }
+        : undefined
 
   const actions = (d: Data) => (
     <>
@@ -728,6 +750,21 @@ export function EditorClient({
             {saveNote.text}
           </p>
         ) : null}
+
+        {persisted && conflict ? (
+          <EditConflictCard
+            locale={locale}
+            baseVersion={conflict.base}
+            currentVersion={conflict.current}
+            versions={versions}
+            canCompare={versions[0]?.version === conflict.current && versions.some((v) => v.version === conflict.base)}
+            comparing={conflictComparison !== null && conflictComparison.result === undefined}
+            diff={conflictComparison?.result?.ok ? conflictComparison.result.diff : null}
+            diffError={conflictComparison?.result?.ok === false ? conflictComparison.result.message : null}
+            onCompare={() => void handleCompareVersion(conflict.base, conflict.current)}
+            onOpenLatest={() => navigateToEditorPage(persisted.pageId)}
+          />
+        ) : null}
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
@@ -783,7 +820,13 @@ export function EditorClient({
           />
         </div>
       ) : (
-        <SimpleMode page={data as unknown as PageData} locale={locale} requiredBlockIds={requiredBlockIds} onChange={(p) => replaceData(toPuckData(p))} />
+        <SimpleMode
+          page={data as unknown as PageData}
+          locale={locale}
+          requiredBlockIds={requiredBlockIds}
+          saveStatus={mobileSaveStatus}
+          onChange={(p) => replaceData(toPuckData(p))}
+        />
       )}
 
       <dialog

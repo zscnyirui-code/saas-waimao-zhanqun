@@ -57,7 +57,7 @@ function extractMentionedUserIds(body: string): string[] {
   return [...new Set(mentions)]
 }
 
-function extractMentionedQuantities(message: string): string[] {
+function extractMentionedQuantities(message: string, requestedQuantity?: number): string[] {
   const matches: string[] = []
   for (const match of message.matchAll(QUANTITY_WITH_UNIT_RE)) {
     const full = match[0]?.trim()
@@ -65,6 +65,9 @@ function extractMentionedQuantities(message: string): string[] {
   }
   if (matches.length > 0) {
     return [...new Set(matches)]
+  }
+  if (typeof requestedQuantity === 'number' && Number.isFinite(requestedQuantity) && requestedQuantity > 0) {
+    return [String(requestedQuantity)]
   }
   for (const match of message.matchAll(PLAIN_NUMBER_RE)) {
     const num = match[1]?.trim()
@@ -200,7 +203,9 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
     assertCan({ role: ctx.role, grants: ctx.grants }, 'inquiry.view', 'read')
     const inq = requireTenantInquiry(ctx.tenantId, inquiryId)
     const detectedLocale = detectInquiryLocale(inq.message)
-    const mentionedQuantities = extractMentionedQuantities(inq.message)
+    // 单品明填值优先于正文裸数字，但不能代表合并会话中的多次需求。
+    const requestedQuantity = inq.productIds.length === 1 && inq.mergedSubmissionCount === 1 ? inq.requestedQuantity : undefined
+    const mentionedQuantities = extractMentionedQuantities(inq.message, requestedQuantity)
     const coreRequirements = extractCoreRequirements(inq.message, inq.productIds)
     const suggestedClarifyingQuestions = buildClarifyingQuestions(inq.message)
 
@@ -252,11 +257,11 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
       }))
 
     const buyerLocale = input.targetLocale ?? detectInquiryLocale(inq.message)
-    const factLinesEn = confirmedFacts.map((f) => `- ${f.attributeKey}: ${formatFactValue(f.value, 'en')}`)
+    const buyerFactLines = confirmedFacts.map((f) => `- ${f.attributeKey}: ${formatFactValue(f.value, buyerLocale)}`)
     const factLinesZh = confirmedFacts.map((f) => `- ${f.attributeKey}：${formatFactValue(f.value, 'zh-CN')}`)
     const attachmentLabels = attachedVerifiedItems.map((a) => a.label)
 
-    const buyerDraftText = composeBuyerLocalizedDraft(buyerLocale, inq.buyerName, factLinesEn, attachmentLabels)
+    const buyerDraftText = composeBuyerLocalizedDraft(buyerLocale, inq.buyerName, buyerFactLines, attachmentLabels)
     const zhFactsSummary = factLinesZh.length > 0 ? factLinesZh.join('；') : '无引用事实参数'
     const zhAttachSummary = attachmentLabels.length > 0 ? `已附核实资料：${attachmentLabels.join('、')}` : '未附额外资料'
     const merchantChineseReference = `【中文核对译文（L1人工确认后发送）】尊敬的 ${inq.buyerName}，感谢您的询盘。已引用核实事实：${zhFactsSummary}。${zhAttachSummary}。`
