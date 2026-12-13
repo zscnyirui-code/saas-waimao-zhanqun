@@ -21,9 +21,9 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
-import { evaluateAutomerge, isAuthenticWorkflowRun, REQUIRED_CHECK_WORKFLOWS } from './automerge.mjs'
-import { readGitClaimPolicy } from './claims-git-v2-policy.mjs'
-import { planPrHeal, STALE_LABEL } from './healer.mjs'
+import { evaluateAutomerge, isAuthenticWorkflowRun, isListCandidateForAutomerge, isQuickBlockedForAutomerge, REQUIRED_CHECK_WORKFLOWS } from './automerge.mjs'
+import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicy } from './claims-git-v2-policy.mjs'
+import { extractWorkflowRunPrNumbers, planPrHeal, STALE_LABEL, shouldFetchCommentsForHeal } from './healer.mjs'
 import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
 import {
@@ -401,11 +401,17 @@ async function freshLabelActorOf(number, label, labels, headRef, headSha) {
 const treePaths = (rev) => gitRaw(['ls-tree', '-r', '-z', '--name-only', rev]).split('\0').filter(Boolean)
 
 /** 开 PR 的账号对本仓库的权限（admin、maintain、write、triage、read、none）；读不到为 null */
-async function permissionOf(login) {
+async function permissionOf(login, cache) {
+  if (cache?.has(login)) return cache.get(login)
   try {
     const r = await gh('GET', `/collaborators/${encodeURIComponent(login)}/permission`)
-    return typeof r.data?.permission === 'string' ? r.data.permission : null
-  } catch {
+    const perm = typeof r.data?.permission === 'string' ? r.data.permission : null
+    cache?.set(login, perm)
+    return perm
+  } catch (e) {
+    if (!/失败：404\b/.test(String(e?.message))) {
+      log(`读取协作者权限失败（${clean(login, 80)}）：${clean(e?.message ?? String(e), 200)}`)
+    }
     return null
   }
 }
@@ -494,19 +500,20 @@ async function policy() {
     const owners = manualLabelers(r)
     const author = pr.user?.login
     const title = String(pr.title ?? '')
+    const permCache = new Map()
     const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
     // 3.19：对本仓库有写权限的账号贴的也算（成员各自的云端会话、连接器工位都能自己贴），不必逐个登记 labelers
-    if (typeof manualBy === 'string' && !owners.includes(manualBy) && WRITE_PERMISSIONS.includes(await permissionOf(manualBy))) owners.push(manualBy)
+    if (typeof manualBy === 'string' && !owners.includes(manualBy) && WRITE_PERMISSIONS.includes(await permissionOf(manualBy, permCache))) owners.push(manualBy)
     // 读不到一律按 null：不放行
-    const permission = typeof author === 'string' ? await permissionOf(author) : null
-    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, async (endpoint) => {
-      try {
-        return (await gh('GET', endpoint)).data
-      } catch (error) {
-        if (/失败：404\b/.test(error.message)) return null
-        throw error
-      }
+    const permission = typeof author === 'string' ? await permissionOf(author, permCache) : null
+    const claimGetter = createPolicyClaimGetter({
+      restGet: async (endpoint) => (await gh('GET', endpoint)).data,
+      gitFallback: (endpoint, ctx) => readGitClaimLeaseFromGit(endpoint, { cwd: ROOT, refByCommit: ctx?.refByCommit }),
+      onError: ({ endpoint, stage, error }) => {
+        log(`Git-v2 读取异常（${stage} ${clean(endpoint, 120)}）：${clean(error?.message ?? String(error), 200)}`)
+      },
     })
+    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, claimGetter)
     const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
     problems.push(...claimPolicy.problems)
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
@@ -867,22 +874,34 @@ async function inboxRollup() {
   return res
 }
 
-async function authenticCheckRunsOf(sha, prNumber, spec) {
+async function rawCheckRunsForCommit(sha, filter = 'all', cache) {
+  const key = `${sha}:${filter}`
+  if (cache?.has(key)) return cache.get(key)
   const runs = []
-  let next = `/commits/${sha}/check-runs?check_name=${encodeURIComponent(spec.name)}&filter=all&per_page=100`
+  let next = `/commits/${sha}/check-runs?filter=${encodeURIComponent(filter)}&per_page=100`
   for (let page = 0; next && page < 10; page++) {
     const r = await gh('GET', next)
     runs.push(...(r.data?.check_runs ?? []))
     next = r.next
   }
-  const suites = new Map()
+  cache?.set(key, runs)
+  return runs
+}
+
+async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
+  const matching = rawRuns.filter((c) => c?.name === spec.name)
+  if (matching.length === 0) return []
   const out = []
-  for (const c of runs) {
+  for (const c of matching) {
     const suite = c.check_suite?.id
     if (!Number.isInteger(suite)) continue
-    if (!suites.has(suite)) suites.set(suite, (await gh('GET', `/actions/runs?check_suite_id=${suite}&per_page=5`)).data?.workflow_runs ?? [])
-    const wf = suites.get(suite)
-    if (!wf.some((w) => isAuthenticWorkflowRun({ run: w, expectedPath: spec.path, expectedEvent: spec.event, prNumber, baseRef: 'main' }))) continue
+    if (!suitesCache.has(suite)) {
+      suitesCache.set(suite, (await gh('GET', `/actions/runs?check_suite_id=${suite}&per_page=5`)).data?.workflow_runs ?? [])
+    }
+    const wf = suitesCache.get(suite)
+    if (!wf.some((w) => isAuthenticWorkflowRun({ run: w, expectedPath: spec.path, expectedEvent: spec.event, prNumber, baseRef: 'main' }))) {
+      continue
+    }
     out.push({
       name: c.name,
       headSha: c.head_sha,
@@ -895,13 +914,36 @@ async function authenticCheckRunsOf(sha, prNumber, spec) {
   return out
 }
 
-async function openStopIssuesCount() {
-  try {
-    const list = await ghAll('/issues?state=open&labels=agents%3Astop&per_page=100', 100)
-    return list.filter((i) => !i.pull_request).length
-  } catch {
-    return null
+const isHealFailureCandidate = (c, specName, headSha) =>
+  c?.name === specName && c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
+
+function readWorkflowRunContext() {
+  const eventName = process.env.GITHUB_EVENT_NAME ?? ''
+  const ev = process.env.GITHUB_EVENT_PATH ? readJson(process.env.GITHUB_EVENT_PATH, null) : null
+  const isWorkflowRun = eventName ? eventName === 'workflow_run' : Boolean(ev?.workflow_run)
+  return { isWorkflowRun, ev }
+}
+
+async function resolveScopedPullItems({ isWorkflowRun, ev, listFilter, maxCount }) {
+  if (isWorkflowRun) {
+    const scopedNumbers = extractWorkflowRunPrNumbers(ev, 'main')
+    if (scopedNumbers.length > 0) {
+      return scopedNumbers.map((number) => ({ number }))
+    }
+    const headBranch = ev?.workflow_run?.head_branch
+    if (typeof headBranch === 'string' && headBranch && headBranch !== 'main' && REPO.includes('/')) {
+      const owner = REPO.split('/')[0]
+      const list = await ghAll(`/pulls?state=open&base=main&head=${encodeURIComponent(`${owner}:${headBranch}`)}&per_page=20`, 20)
+      return list.filter(listFilter).slice(0, maxCount)
+    }
   }
+  const pulls = await ghAll('/pulls?state=open&base=main&sort=updated&direction=asc&per_page=100', 100)
+  return pulls.filter(listFilter).slice(0, maxCount)
+}
+
+async function openStopIssuesCount() {
+  const list = await ghAll('/issues?state=open&labels=agents%3Astop&per_page=100', 100)
+  return list.filter((i) => !i.pull_request).length
 }
 
 async function automerge() {
@@ -911,16 +953,35 @@ async function automerge() {
     summary(`### 自动合并\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
     return { merged: [], skipped: [], stopped: true }
   }
-  const pulls = await ghAll('/pulls?state=open&base=main&sort=updated&direction=asc&per_page=100', 100)
-  const candidates = pulls.filter((p) => !p.draft).slice(0, 20)
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  if (isWorkflowRun && ev?.workflow_run?.conclusion && ev.workflow_run.conclusion !== 'success') {
+    summary(`### 自动合并\n\n已跳过：workflow_run 结论为 ${clean(ev.workflow_run.conclusion, 40)}`)
+    return { merged: [], skipped: [], stopped: false }
+  }
+  const candidates = await resolveScopedPullItems({
+    isWorkflowRun,
+    ev,
+    listFilter: (p) => isListCandidateForAutomerge(p, 'main'),
+    maxCount: 20,
+  })
   const merged = []
   const skipped = []
+  const permCache = new Map()
+  const suitesCache = new Map()
+  const checkRunsCache = new Map()
   for (const item of candidates) {
     const pr = (await gh('GET', `/pulls/${item.number}`)).data
     const headSha = String(pr?.head?.sha ?? '')
-    const authorPermission = typeof pr?.user?.login === 'string' ? await permissionOf(pr.user.login) : null
-    const policyRuns = /^[0-9a-f]{40}$/.test(headSha) ? await authenticCheckRunsOf(headSha, pr.number, REQUIRED_CHECK_WORKFLOWS.policy) : []
-    const ciRuns = /^[0-9a-f]{40}$/.test(headSha) ? await authenticCheckRunsOf(headSha, pr.number, REQUIRED_CHECK_WORKFLOWS.ci) : []
+    const cheapBlock = !isListCandidateForAutomerge(pr, 'main') || pr?.mergeable === false || pr?.mergeable_state === 'dirty' || !/^[0-9a-f]{40}$/.test(headSha)
+    const authorPermission = !cheapBlock && typeof pr?.user?.login === 'string' ? await permissionOf(pr.user.login, permCache) : null
+    if (isQuickBlockedForAutomerge(pr, authorPermission, 'main')) {
+      const quickVerdict = evaluateAutomerge({ pr, authorPermission, policyRuns: [], ciRuns: [], stopVar, stopIssuesCount })
+      skipped.push({ number: pr.number, problems: quickVerdict.problems })
+      continue
+    }
+    const rawRuns = await rawCheckRunsForCommit(headSha, 'all', checkRunsCache)
+    const policyRuns = await authenticRunsForSpec(rawRuns, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+    const ciRuns = await authenticRunsForSpec(rawRuns, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
     const verdict = evaluateAutomerge({ pr, authorPermission, policyRuns, ciRuns, stopVar, stopIssuesCount })
     if (!verdict.eligible) {
       skipped.push({ number: pr.number, problems: verdict.problems })
@@ -952,16 +1013,38 @@ async function heal() {
     summary(`### PR 自愈\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
     return { executed: [], stopped: true }
   }
-  const pulls = (await ghAll('/pulls?state=open&base=main&sort=updated&direction=asc&per_page=100', 100)).slice(0, 30)
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  const pulls = await resolveScopedPullItems({
+    isWorkflowRun,
+    ev,
+    listFilter: (p) => typeof p?.base?.repo?.full_name === 'string' && p.base.repo.full_name === p?.head?.repo?.full_name,
+    maxCount: 30,
+  })
   const executed = []
   const nowMs = Date.now()
+  const suitesCache = new Map()
+  const checkRunsCache = new Map()
   for (const item of pulls) {
     const pr = (await gh('GET', `/pulls/${item.number}`)).data
+    if (pr?.state !== 'open' || pr.base?.ref !== 'main') continue
+    if (typeof pr.base?.repo?.full_name !== 'string' || pr.base.repo.full_name !== pr.head?.repo?.full_name) continue
     const headSha = String(pr?.head?.sha ?? '')
-    const policyRuns = /^[0-9a-f]{40}$/.test(headSha) ? await authenticCheckRunsOf(headSha, pr.number, REQUIRED_CHECK_WORKFLOWS.policy) : []
-    const ciRuns = /^[0-9a-f]{40}$/.test(headSha) ? await authenticCheckRunsOf(headSha, pr.number, REQUIRED_CHECK_WORKFLOWS.ci) : []
-    const rawComments = await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)
-    const existingComments = rawComments.map((c) => ({ author: c?.user?.login ?? null, body: c?.body ?? '' }))
+    let policyRuns = []
+    let ciRuns = []
+    if (/^[0-9a-f]{40}$/.test(headSha)) {
+      const rawRuns = await rawCheckRunsForCommit(headSha, 'latest', checkRunsCache)
+      const failedPolicyRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.policy.name, headSha))
+      const failedCiRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.ci.name, headSha))
+      if (failedPolicyRaw.length > 0) {
+        policyRuns = await authenticRunsForSpec(failedPolicyRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+      }
+      if (failedCiRaw.length > 0) {
+        ciRuns = await authenticRunsForSpec(failedCiRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
+      }
+    }
+    const existingComments = shouldFetchCommentsForHeal({ pr, policyRuns, ciRuns })
+      ? (await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)).map((c) => ({ author: c?.user?.login ?? null, body: c?.body ?? '' }))
+      : []
     const plan = planPrHeal({ pr, nowMs, policyRuns, ciRuns, existingComments })
     for (const act of plan.actions) {
       try {

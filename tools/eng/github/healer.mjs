@@ -136,3 +136,33 @@ export function planPrHeal({ pr, nowMs = Date.now(), policyRuns = [], ciRuns = [
 
   return { actions }
 }
+
+/**
+ * 从 workflow_run 事件载荷提取指向目标基线分支（默认 main）的非重号 PR 编号清单。
+ */
+export function extractWorkflowRunPrNumbers(eventPayload, baseRef = 'main') {
+  const prs = eventPayload?.workflow_run?.pull_requests
+  if (!Array.isArray(prs)) return []
+  const out = new Set()
+  for (const pr of prs) {
+    const n = pr?.number
+    if (!Number.isSafeInteger(n) || n <= 0) continue
+    if (typeof pr?.base?.ref === 'string' && pr.base.ref !== baseRef) continue
+    out.add(n)
+  }
+  return [...out].sort((a, b) => a - b)
+}
+
+/**
+ * 仅在 PR 存在合并冲突或最新 policy/ci 检查失败/超时时才需要拉取评论（避免健康 PR 空耗配额）。
+ */
+export function shouldFetchCommentsForHeal({ pr, policyRuns = [], ciRuns = [] } = {}) {
+  if (!isObj(pr) || pr.state !== 'open') return false
+  if (pr.base?.ref !== 'main') return false
+  const baseRepo = pr.base?.repo?.full_name
+  const headRepo = pr.head?.repo?.full_name
+  if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) return false
+  const headSha = typeof pr.head?.sha === 'string' ? pr.head.sha : ''
+  if (!SHA_RE.test(headSha)) return false
+  return pr.mergeable === false || pr.mergeable_state === 'dirty' || latestFailedForSha(policyRuns, headSha) || latestFailedForSha(ciRuns, headSha)
+}

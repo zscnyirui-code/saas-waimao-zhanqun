@@ -41,6 +41,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           AGENTS_STOP: ${{ vars.AGENTS_STOP }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
       - name: 同步最新 main 并立即归并 .eng/inbox/ 分片台账
         run: |
           set -euo pipefail
