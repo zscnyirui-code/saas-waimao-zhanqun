@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-FACT-READER-TENANT-DAY-PG",
+      "title": "按租户当地日期筛掉已到期的 PostgreSQL 已确认事实",
+      "module": "B2",
+      "kind": "fix",
+      "priority": "P2",
+      "parent": "M-B2",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "fps": [
+        "B2-12"
+      ],
+      "accept": "B2-12、R-059/R-103：FactReader.confirmedFor 使用本租户持久化时区，到期当天起不返回；无期限与未来保留。兼容 0001–0006 和 0340，getMany 仍读原状态，不改变 RLS。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-READER-TENANT-DAY-PG",
+      "text": "R-059、R-103：按数据库的租户时区判断今天，FactReader.confirmedFor 到期日当天起排除。合同仍允许通过 getMany 读取历史状态；不改事实本身、前台编辑器、发布流程、计费、数据库结构或行级安全。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-READER-TENANT-DAY-PG",
+      "text": "S2 先交 bfc39dc2，未修复时全量和 0340 失败，早期 0006 兼容通过。修复后云端隔离库：新日界及原风险读测 PGlite 与 node-postgres 内存桥各 6/6，原仓储双驱动 20/20，FRZ-04 租户日界定向 1/1。类型、Biome、原锁和新锁通过；S5 预审无阻断。未连接共享真库，不代表全部发布和引用链路验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "B2-FACT-READER-TENANT-DAY-PG",
+      "title": "按商户所在时区判断已确认事实的有效期",
+      "summary": "在 PostgreSQL 读取已确认且可用的事实时，按商户当地日期判定是否到期，不再统一使用 UTC 日界。",
+      "date": "2026-12-13"
+    }
+  ]
+}
