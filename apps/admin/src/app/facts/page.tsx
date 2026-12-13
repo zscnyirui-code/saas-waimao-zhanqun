@@ -15,7 +15,7 @@ export default async function FactsPage() {
   return (
     <AppShell current="/facts" title={title}>
       <h1 className="sr-only md:not-sr-only md:text-[28px] md:font-bold">{title}</h1>
-      <PendingSyncPages />
+      <PendingSyncPages key={randomUUID()} />
       {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}
       <DntInventory key={randomUUID()} />
     </AppShell>
