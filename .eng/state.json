@@ -7689,7 +7689,7 @@
       }
     }
   },
-  "head": "0efc5a0d4b23c482ddb0d0966e5a3cb62be5d0be5b3991e84549b4b8852687b3",
+  "head": "1cac08ff991ab64af1532439cba558d6c7ac420a48aed1b2693a6d175d6999c3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22507,7 +22507,7 @@
     }
   },
   "schema": 1,
-  "seq": 4392,
+  "seq": 4394,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25667,6 +25667,23 @@
       "status": "passed",
       "title": "PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18）",
       "updated_at": "2026-12-12T14:20:37.929Z"
+    },
+    "ENG-22": {
+      "accept": "1. 分片台账 .eng/inbox/<name>.json 严格校验与防覆写，agents-policy 识别 inbox 新增任务并失败关闭；2. inbox-rollup 在 main 串行回放并渲染/核验台账、清理已处理文件且损坏文件隔离不卡队列；3. agents-automerge 在非企业版仓库基于 agents-policy + agents-ci 同 head SHA 双绿、无 agents:stop、非草稿、无 agents:hold、协作者写权限时自动合并并触发归并；4. 独立验收测试锁定且全绿，pnpm accept 通过",
+      "attempts": 1,
+      "claimed_by": "gemini",
+      "created_at": "2026-12-13T01:03:31.783Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-22",
+      "in_progress_since": "2026-12-13T01:03:35.745Z",
+      "kind": "infra",
+      "notes": [],
+      "priority": "P0",
+      "status": "in_progress",
+      "title": "无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并",
+      "updated_at": "2026-12-13T01:03:35.745Z"
     },
     "ENG-DEPLOY-RECEIPT": {
       "accept": "独立离线验收：部署跳过或缺证据时不通过；校验器按目标完整 SHA、main、deploy 工作流及实际执行的任务核对部署、迁移版本、后台健康 200/ok:true/db:ok 与反代校验；未通过不得提前发布成功标记。本任务只交付回执机制，不代表主机初始化、实际部署或回滚演练通过。",
