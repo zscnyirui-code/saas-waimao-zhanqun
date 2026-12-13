@@ -389,6 +389,14 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
   - 严格失败关闭：仅当无 `AGENTS_STOP=1` 且开放 `agents:stop` Issue 为 0、PR 为 `open` 且非草稿、目标为 `main`、同仓、无 `agents:hold` / `do-not-merge` 标签、无冲突、作者有仓库写权限、且同一 `head.sha` 上来自 `main` 工作流的 `agents-policy` 与 `agents-ci` 均最新成功时，按精确 `sha` 自动合并，并紧接着同步 `main` 立即执行 `inbox-rollup`。
   - 工位开完正式 PR（改受保护路径的按 3.17/3.19 自贴 `agents:manual`）后**无需等待或轮询 CI**，可直接切回 `main` 领取下一个任务继续推进；若需人工把关暂缓合并，保持草稿或贴 `agents:hold` 即可。
 
+### 3.21 PR 防停工自愈层（ENG-23：`tools/eng/github/healer.mjs`、`.github/workflows/agents-pr-healer.yml`）
+
+防止连接器工位或并发云端工位因机械阻碍停工或无限轮询：
+
+- **自动同步落后分支**：非草稿、无冲突、无 `agents:hold` 且落后 `main` 的同仓 PR，由工作流自动调用 `PUT /pulls/{n}/update-branch` 同步最新 `main`。
+- **失败去重诊断**：`agents-policy` / `agents-ci` 失败或出现合并冲突时，自动发送带 `<!-- agents-diag {...} -->` 标记的修复指南评论（同一 `head.sha` 与同类原因绝不重复刷屏）。
+- **24 小时停滞草稿接管标记**：草稿 PR 超过 24 小时无更新且无 `agents:hold` 时，自动贴 `agents:stale-takeover` 方便工作线或总控接管；恢复活跃或转正式后自动摘除。
+
 ## 4. 安全要点
 
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
