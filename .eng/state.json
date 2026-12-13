@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "846af4101bfd81e6833ec0c556170ec253c809e4883f9dc7bae0b020bcc9c54c",
+  "head": "a35f416f7f6dfaabe2d1d9a7b25c6dc07721296f57691f4614cb413428f7fa5c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5412,
+  "seq": 5413,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39382,12 +39382,18 @@
       "id": "G4-LATEST-REPORT-READ",
       "kind": "feature",
       "module": "G4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "总控接管收尾（agents:stale-takeover，原 PR #136）：基于最新 main 零冲突同步，原锁定测试与清单（.eng/test-locks/g4-latest-report-read-tests.json）一字未改且 verify-tests 通过；@platform/db-repositories typecheck、vitest（tests/g4-latest-report-read.test.ts 3/3）、biome lint 与 gate:secrets（3701 文件 0 命中）全部通过，转正式 PR 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-13T16:58:47.362Z"
+        }
+      ],
       "parent": "M-G4",
       "priority": "P2",
       "status": "ready",
       "title": "读取最新已生成的租户周报（PR #136 补登）",
-      "updated_at": "2026-12-12T14:51:03.012Z"
+      "updated_at": "2026-12-13T16:58:47.362Z"
     },
     "G4-RECIPIENT-ACK-RECOVERY-DOT5": {
       "accept": "本地全迁移库经真实周报额外收件人接口提交后模拟回执丢失，暂不可用不得回报空列表，恢复后能读回真实配置；重试增删不重复审计，不影响另一商户，不生成或发送周报。",
