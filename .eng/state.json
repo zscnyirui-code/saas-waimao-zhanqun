@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "2dd0e213dfe75be82ad7a4c58850bbfb246295d55b1e6f640304f671aa90ca81",
+  "head": "5fda098afddbc0a33f6bdcea1284391f99d1cd13e781317b3401995feede444e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4675,
+  "seq": 4677,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -25228,6 +25228,32 @@
       "status": "ready",
       "title": "B5-03 商户精确读取指定图片单个已开放语言的替代文本",
       "updated_at": "2026-12-13T05:21:42.191Z"
+    },
+    "B5-PREVIEW-ALT-QA-DOT5": {
+      "accept": "同一素材用于英文和德语的合法草稿，实际预览保持各自替代文本；英文修订、撤销和重做后按当前草稿呈现，不混用共享素材默认值。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:43:36.724Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-16",
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B5-PREVIEW-ALT-QA-DOT5",
+      "kind": "review",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 0b8f71af，B5-03、C3-04/08/09/15。以 EDITOR 身份为同一合成实拍素材分别设置英文和德文替代文本。复用一次正常签发的预览链接，在初次预览、改英文、撤销、重做四个阶段，逐次核对 index.html 与 de/index.html 的图片路径和 alt，以及德语译文过期标记。定向 Vitest 1/1、editor-engine 类型检查、Biome 和独立锁校验 1/1 通过。",
+          "ts": "2026-12-13T06:43:36.849Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定多语言素材替代文本的真实预览和撤销重做",
+      "updated_at": "2026-12-13T06:43:36.849Z"
     },
     "B5-SCENE-REAL-SOURCE-ONLY": {
       "attempts": 0,
