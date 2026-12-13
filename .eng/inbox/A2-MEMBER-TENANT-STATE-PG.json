@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-MEMBER-TENANT-STATE-PG",
+      "title": "A2：在已认证的成员事务内只读核对当前租户生命周期",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "module": "A2",
+      "parent": "M-A2",
+      "fps": [
+        "A2-05"
+      ],
+      "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。"
+    },
+    {
+      "op": "task_note",
+      "id": "A2-MEMBER-TENANT-STATE-PG",
+      "text": "按 A2-05、R-035/038 在 @platform/db-repositories/member-tenant-state 新增 readMemberTenantState(tx)。调用方先从可信会话创建 MEMBER 事务，再在该事务内读取；仍须另行核对资源与动作权限。可作为 #315 所需的独立 A 域前置，本任务不接目录路由、不代替 RPC 身份与权限加载。S2 独立锁在实现前 4 红（缺模块）1 绿（原身份入口）；实现后完整 79 迁移隔离 PGlite 5/5，node-postgres 内存桥锁执行 1 文件通过；另以合成 ops 开通 OWNER，重建连接后读到 ONBOARDING，提交状态改变再重建连接后读到 ACTIVE。类型、Biome 与独立预审通过，不代替交叉评审。"
+    },
+    {
+      "op": "changelog",
+      "task": "A2-MEMBER-TENANT-STATE-PG",
+      "title": "商户成员可在当前事务内核对租户状态",
+      "summary": "新增只读仓储函数，按当前租户与在任成员身份返回开通中或已启用状态；已暂停、已关闭或非成员事务拒绝。不返回成员资料，不授予业务权限，不改变会话。"
+    }
+  ]
+}
