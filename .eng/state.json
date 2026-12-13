@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "3a188793b346d0e14dc9e4f992a19f6da63669cb14e9440253fdaa706d7d45dc",
+  "head": "06ac7b445dc4dddcb064abda1d010a759324fe52cdb11077433c7e454181f850",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5484,
+  "seq": 5486,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34159,6 +34159,40 @@
       "status": "ready",
       "title": "D2：按本人已分配询盘分页读回买家明确选择的产品与数量（Dot3）",
       "updated_at": "2026-12-13T19:51:13.906Z"
+    },
+    "D2-OWN-INQUIRY-MESSAGE-PG": {
+      "accept": "可信租户与用户、已知询盘 UUID；MEMBER 只读单查询。ACTIVE 成员、ACTIVE/ONBOARDING 租户且具 inquiry.view/read 与 inquiry.reply/write；仅本人当前获分、非测试非 SPAM 返回 {id,message} 原文，否则授权范围内无匹配为 null，权限不足 forbidden，非法 UUID 为 invalid_input。不查联系人，不记录正文、不入模、不写草稿、不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T19:55:32.618Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-02",
+        "D2-08",
+        "A2-02",
+        "A2-06"
+      ],
+      "id": "D2-OWN-INQUIRY-MESSAGE-PG",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "已有 #841 返回本人分单的摘要与游标，#448 返回事件摘要，两者均未读询盘原文。此独立仓储切片给确实能回复的当前接单人按已知编号读回原文，不修改既有摘要、时间线、接单、通知或任何路由。将以合成全迁移数据进行独立验收，确认原文多语言、换行与空格、切换接单后权限、无写入与最小字段；未在此分片标记验收通过或完成。",
+          "ts": "2026-12-13T19:55:32.759Z"
+        }
+      ],
+      "parent": "M-D2",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D2：按已分配询盘编号读回本人待回复的原文（Dot3）",
+      "updated_at": "2026-12-13T19:55:32.759Z"
     },
     "D2-OWN-INQUIRY-TAGS-PG": {
       "accept": "仅增 PostgreSQL 仓储，可信租户与用户须为可用店铺的 ACTIVE 成员，具备 inquiry.view/read 和 inquiry.reply/write，限本人当前接单的非测试、非垃圾询盘。仅回 id、tags，按字面有序 expectedTags 条件更新，允许清空；遵循 0510 的 20 项、非空串、逗号拼接 800 码点限制。实际变更同事务追加一次 USER TAGS_CHANGED 及 inquiry.tags_changed 审计，不含标签内容。独立全迁移合成锁测覆盖越权、改派、陈旧冲突、空操作和回滚；不改响应、状态、出站、HTTP、UI、权限、迁移或旧锁。",
