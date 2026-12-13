@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：隔离巡检任务抛出的不可读异常（I6-SCHEDULER-FAILURE-ISOLATION）</h3>
+      <p>不再调用未知异常对象的字符串转换或消息访问器。无法安全读取时使用固定诊断，失败结果、死信和审计保持一致，释放租约并继续其余任务；保留普通错误和原始值诊断。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：锁定商户恢复原网址后的买家访问路径（C3-ROUTE-RETURN-WORKER-QA）</h3>
       <p>补充 #724 发现、#778 修复后的本地发布验收，核实改址前后发布快照隔离和恢复后旧址单跳。</p>
     </article>
