@@ -117,6 +117,10 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     throw new AppError('precondition_failed', 'payout account is in 24h security cooling-off period')
   }
 
+  if (statusBanner !== 'DRAFT_NOT_VALID_FOR_PAYMENT' && quote.lines.length === 0) {
+    throw new AppError('invalid_input', 'approved quote must contain at least one line item')
+  }
+
   // The approved total is authoritative: verify it, never reprice it for display.
   const invoiceLines = quote.lines.map((line) => ({
     line,
