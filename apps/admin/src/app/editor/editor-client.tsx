@@ -1,26 +1,43 @@
 'use client'
-// 编辑器外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；预览走服务端渲染器，发布只校验。
+// 编辑器统一外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；
+// 对齐 Figma E1 [116:254]/[116:256] 顶栏与 Tokens v2，挂载自动保存（C3-06）、编辑锁（C3-07）、
+// 版本差异与回滚（C3-08）、多页管理与 301 重定向（C3-10）、整站样式（ThemePanel）与 AI 一句话修改（AiPanel）。
 import '@puckeditor/core/puck.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
+import type { EditLockStatus, SitePageSummary, VersionDiffSummary } from '@/server/editor-lifecycle'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
+import {
+  acquireLockAction,
+  createPageAction,
+  deletePageAction,
+  duplicatePageAction,
+  listPagesAction,
+  lockStatusAction,
+  releaseLockAction,
+  renamePageRouteAction,
+  renewLockAction,
+  restoreVersionAction,
+  versionDiffAction,
+  versionHistoryAction,
+} from './lifecycle-actions'
+import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
-const BTN =
-  'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
-const BTN_PRIMARY =
-  'ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-40'
+const LOCK_HEARTBEAT_MS = 45_000
 
 type Props = {
   initialPage: PageData
@@ -28,13 +45,42 @@ type Props = {
   requiredBlockIds: readonly string[]
   /** 入库模式：页面号与当前草稿版本；缺省为本机演示 */
   persisted?: { pageId: string; draftVersion: number }
+  /** 当前页面路由（用于顶栏页选占位展示） */
+  currentRoute?: string
+  /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
+  initialPages?: readonly SitePageSummary[]
   factValues?: Readonly<Record<string, string>>
+  /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
+  onNavigatePage?: (pageId: string) => void
+  /** 版本回滚完成回调（缺省触发当前页刷新以加载回滚后的草稿） */
+  onVersionRestored?: (info: { pageId: string; draftVersion: number; restoredFrom: number }) => void
 }
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
+type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 
-export function EditorClient({ initialPage, locale, requiredBlockIds, persisted, factValues }: Props) {
+function navigateToEditorPage(pageId: string): void {
+  try {
+    window.location.assign(`/editor?pageId=${encodeURIComponent(pageId)}`)
+  } catch {
+    // 非浏览器导航环境忽略
+  }
+}
+
+export function EditorClient({
+  initialPage,
+  locale,
+  requiredBlockIds,
+  persisted,
+  currentRoute = '/',
+  initialPages,
+  factValues,
+  onNavigatePage,
+  onVersionRestored,
+}: Props) {
   const t = useTranslations('editor')
+  const zh = locale !== 'en'
+  const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
@@ -48,8 +94,40 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const [edit, setEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
+
+  // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
+  const [autosaveState, setAutosaveState] = useState<AutosaveState>({ kind: 'idle', version: persisted?.draftVersion ?? 0 })
+  const [lock, setLock] = useState<EditLockStatus>({ locked: false })
+  const [pages, setPages] = useState<SitePageSummary[]>(() => {
+    if (initialPages && initialPages.length > 0) return [...initialPages]
+    if (!persisted) return []
+    return [
+      {
+        pageId: persisted.pageId,
+        route: currentRoute,
+        pageType: currentRoute === '/' ? 'HOME' : 'CUSTOM',
+        status: 'DRAFT',
+        draftVersion: persisted.draftVersion,
+        locales: [locale],
+        updatedAt: '',
+      },
+    ]
+  })
+  const [versions, setVersions] = useState<VersionEntry[]>([])
+  const [diff, setDiff] = useState<VersionDiffSummary | null>(null)
+  const [lifecycleNotice, setLifecycleNotice] = useState<LifecycleNotice>(null)
+
   const dialogRef = useRef<HTMLDialogElement>(null)
   const lastValidDataRef = useRef<Data>(data)
+  const autosaveRef = useRef<AutosaveController<Data> | null>(null)
+  const editRef = useRef(edit)
+  editRef.current = edit
+  const heldByMeRef = useRef(false)
+  const isReadOnlyByLock = lock.locked && !lock.heldByMe
+  const isReadOnlyByLockRef = useRef(isReadOnlyByLock)
+  isReadOnlyByLockRef.current = isReadOnlyByLock
+  const persistedPageId = persisted?.pageId
+  const initialDraftVersion = persisted?.draftVersion ?? 0
 
   // 窄屏（< 1024px）默认手机简易模式；挂载后才知道宽度
   useEffect(() => {
@@ -61,6 +139,107 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     if (panel && !d.open) d.showModal()
     if (!panel && d.open) d.close()
   }, [panel])
+
+  const loadPages = useCallback(async (): Promise<void> => {
+    const res = await listPagesAction().catch(() => null)
+    if (res?.ok) setPages(res.pages)
+  }, [])
+
+  const loadVersions = useCallback(async (pageId: string): Promise<void> => {
+    const res = await versionHistoryAction(pageId).catch(() => null)
+    if (res?.ok) setVersions(res.versions)
+  }, [])
+
+  // C3-06：2 秒防抖自动保存控制器（仅入库模式启用；版本冲突停写、网络异常保留待存稿并在重连后 flush）
+  useEffect(() => {
+    if (!persistedPageId) {
+      autosaveRef.current = null
+      setAutosaveState({ kind: 'idle', version: 0 })
+      return
+    }
+    const ctrl = createAutosaveController<Data>({
+      initialVersion: initialDraftVersion,
+      debounceMs: AUTOSAVE_DEBOUNCE_MS,
+      save: async (payload, baseVersion) => {
+        if (isReadOnlyByLockRef.current) {
+          return {
+            ok: false,
+            issues: [zh ? '当前页面正在由他人编辑，已暂停自动保存' : 'Page is locked by another editor'],
+          }
+        }
+        const r = await saveDraftAction(persistedPageId, locale, baseVersion, payload)
+        if (r.ok) {
+          setVersion(r.draftVersion)
+          void loadVersions(persistedPageId)
+          return { ok: true, draftVersion: r.draftVersion }
+        }
+        if ('conflict' in r) return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        return { ok: false, issues: r.issues }
+      },
+      onStateChange: (next) => setAutosaveState(next),
+    })
+    autosaveRef.current = ctrl
+    setAutosaveState(ctrl.getState())
+
+    const onOnline = (): void => {
+      if (ctrl.getState().kind === 'error' && !isReadOnlyByLockRef.current) {
+        void ctrl.flush()
+      }
+    }
+    window.addEventListener('online', onOnline)
+    return () => {
+      window.removeEventListener('online', onOnline)
+      ctrl.dispose()
+      autosaveRef.current = null
+    }
+  }, [persistedPageId, initialDraftVersion, locale, zh, loadVersions])
+
+  // C3-07 / C3-08 / C3-10：挂载时申请编辑锁 + 心跳续期 + 卸载释放 + 加载站点页面与版本历史
+  useEffect(() => {
+    if (!persistedPageId) return
+    let cancelled = false
+
+    const initLifecycle = async (): Promise<void> => {
+      const lockRes = await acquireLockAction(persistedPageId).catch(() => null)
+      if (!cancelled && lockRes?.ok) {
+        heldByMeRef.current = lockRes.acquired
+        setLock({
+          locked: true,
+          heldByMe: lockRes.acquired,
+          holderUserId: lockRes.holderUserId,
+          holderName: lockRes.holderName,
+          expiresAt: lockRes.expiresAt,
+        })
+      }
+      if (!cancelled) {
+        await Promise.all([loadPages(), loadVersions(persistedPageId)])
+      }
+    }
+    void initLifecycle()
+
+    const heartbeat = setInterval(() => {
+      if (!heldByMeRef.current) return
+      void renewLockAction(persistedPageId)
+        .then(async (r) => {
+          if (cancelled || !r.ok) return
+          if (!r.renewed) {
+            heldByMeRef.current = false
+            const st = await lockStatusAction(persistedPageId).catch(() => null)
+            if (!cancelled && st?.ok) setLock(st.status)
+          }
+        })
+        .catch(() => {})
+    }, LOCK_HEARTBEAT_MS)
+
+    return () => {
+      cancelled = true
+      clearInterval(heartbeat)
+      if (heldByMeRef.current) {
+        heldByMeRef.current = false
+        void releaseLockAction(persistedPageId).catch(() => {})
+      }
+    }
+  }, [persistedPageId, loadPages, loadVersions])
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
 
@@ -96,6 +275,12 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     [t],
   )
 
+  const blockReadOnlyEdit = (): void => {
+    setGuardNote(zh ? '当前页面由他人编辑中，已拦截修改（只读模式）' : 'Blocked: page is locked in read-only mode by another editor')
+    setData(lastValidDataRef.current)
+    setPuckKey((k) => k + 1)
+  }
+
   const doPreview = async (d: Data): Promise<void> => {
     setBusyKind('preview')
     setBusy(true)
@@ -103,29 +288,45 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     setBusy(false)
     setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
   }
+
   const acceptData = (next: Data): void => {
+    if (isReadOnlyByLockRef.current) {
+      blockReadOnlyEdit()
+      return
+    }
     lastValidDataRef.current = next
     setGuardNote(null)
     setData(next)
     setEdit((n) => n + 1)
+    autosaveRef.current?.schedule(next)
   }
+
   const replaceData = (next: Data): void => {
+    if (isReadOnlyByLockRef.current) {
+      blockReadOnlyEdit()
+      return
+    }
     acceptData(next)
     setPuckKey((k) => k + 1)
   }
+
   const handleCanvasChange = (next: Data): void => {
+    if (isReadOnlyByLockRef.current) {
+      blockReadOnlyEdit()
+      return
+    }
     const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, coreRegistry, { requiredBlockIds })
     if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
       const msg =
         check.reason === 'max_depth'
-          ? locale === 'zh-CN'
+          ? zh
             ? `已拦截：嵌套层数不可超过 ${MAX_NESTING_DEPTH} 层`
             : `Blocked: maximum nesting depth is ${MAX_NESTING_DEPTH}`
           : check.reason === 'max_blocks'
-            ? locale === 'zh-CN'
+            ? zh
               ? `已拦截：单页区块总数不可超过 ${MAX_TOTAL_BLOCKS} 个`
               : `Blocked: maximum block count is ${MAX_TOTAL_BLOCKS}`
-            : locale === 'zh-CN'
+            : zh
               ? '已拦截：必需区块（询盘入口）不可删除或隐藏'
               : 'Blocked: required inquiry block cannot be removed or hidden'
       setGuardNote(msg)
@@ -135,7 +336,9 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     }
     acceptData(next)
   }
+
   const doPublish = async (d: Data): Promise<void> => {
+    if (isReadOnlyByLockRef.current) return
     setBusyKind('publish')
     setBusy(true)
     const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
@@ -144,14 +347,22 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   }
 
   const doSave = async (d: Data): Promise<void> => {
-    if (!persisted) return
+    if (!persisted || isReadOnlyByLockRef.current) return
+    const editAtStart = editRef.current
+    // 清除防抖计时器，避免手动保存与自动保存并发竞争同一版本号
+    autosaveRef.current?.resetVersion(version)
     setBusyKind('save')
     setBusy(true)
     const r = await saveDraftAction(persisted.pageId, locale, version, d).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
     setBusy(false)
     if (r.ok) {
       setVersion(r.draftVersion)
-      setSaveNote({ kind: 'ok', edit, text: t('saved', { version: r.draftVersion }) })
+      setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
+      autosaveRef.current?.resetVersion(r.draftVersion)
+      if (editRef.current > editAtStart) {
+        autosaveRef.current?.schedule(lastValidDataRef.current)
+      }
+      void loadVersions(persisted.pageId)
     } else if ('conflict' in r) {
       setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
     } else {
@@ -159,19 +370,176 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     }
   }
 
+  const handleTakeoverLock = async (): Promise<void> => {
+    if (!persistedPageId) return
+    const res = await acquireLockAction(persistedPageId).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    if (res.ok) {
+      heldByMeRef.current = res.acquired
+      setLock({
+        locked: true,
+        heldByMe: res.acquired,
+        holderUserId: res.holderUserId,
+        holderName: res.holderName,
+        expiresAt: res.expiresAt,
+      })
+      if (res.acquired) {
+        setGuardNote(null)
+        setLifecycleNotice({ kind: 'ok', text: zh ? '已获取编辑锁，恢复可编辑状态' : 'Edit lock acquired' })
+      }
+    } else {
+      setLifecycleNotice({ kind: 'error', text: res.message })
+    }
+  }
+
+  const handleSelectPage = (nextPageId: string): void => {
+    if (!nextPageId || nextPageId === persistedPageId) return
+    if (heldByMeRef.current && persistedPageId) {
+      heldByMeRef.current = false
+      void releaseLockAction(persistedPageId).catch(() => {})
+    }
+    if (onNavigatePage) onNavigatePage(nextPageId)
+    else navigateToEditorPage(nextPageId)
+  }
+
+  const handleCreatePage = async (input: { route: string; title: string }): Promise<void> => {
+    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    const res = await createPageAction({ route: input.route, pageType: 'CUSTOM', locale, title: input.title }).catch((e: unknown) => ({
+      ok: false as const,
+      message: String(e),
+    }))
+    if (res.ok) {
+      setLifecycleNotice({ kind: 'ok', text: zh ? `已新建页面 ${res.route}` : `Created page ${res.route}` })
+      await loadPages()
+      handleSelectPage(res.pageId)
+    } else {
+      setLifecycleNotice({ kind: 'error', text: res.message })
+    }
+  }
+
+  const handleDuplicatePage = async (sourcePageId: string, newRoute: string): Promise<void> => {
+    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    const res = await duplicatePageAction(sourcePageId, newRoute).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    if (res.ok) {
+      setLifecycleNotice({ kind: 'ok', text: zh ? `已复制生成新页面 ${res.route}` : `Duplicated page to ${res.route}` })
+      await loadPages()
+      handleSelectPage(res.pageId)
+    } else {
+      setLifecycleNotice({ kind: 'error', text: res.message })
+    }
+  }
+
+  const handleRenameRoute = async (pageId: string, newRoute: string): Promise<void> => {
+    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    const res = await renamePageRouteAction(pageId, newRoute, version, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    if (res.ok) {
+      const redirects = res.redirectsCreated.length > 0 ? ` (${res.redirectsCreated.join(', ')})` : ''
+      setLifecycleNotice({
+        kind: 'ok',
+        text: zh ? `路由已更新为 ${res.route}，并自动写入 301 重定向${redirects}` : `Route updated to ${res.route} with 301 redirects${redirects}`,
+      })
+      await loadPages()
+    } else if ('conflict' in res) {
+      setLifecycleNotice({ kind: 'error', text: t('saveConflict', { version: res.currentVersion }) })
+    } else {
+      setLifecycleNotice({ kind: 'error', text: res.issues.join('; ') })
+    }
+  }
+
+  const handleDeletePage = async (pageId: string): Promise<void> => {
+    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    const res = await deletePageAction(pageId).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
+    if (res.ok) {
+      setLifecycleNotice({ kind: 'ok', text: zh ? '已删除页面' : 'Page deleted' })
+      await loadPages()
+      if (pageId === persistedPageId) {
+        const homePage = pages.find((p) => p.pageType === 'HOME')
+        if (homePage) handleSelectPage(homePage.pageId)
+      }
+    } else {
+      setLifecycleNotice({ kind: 'error', text: res.message })
+    }
+  }
+
+  const handleCompareVersion = async (fromVersion: number, toVersion: number): Promise<void> => {
+    if (!persistedPageId) return
+    const res = await versionDiffAction(persistedPageId, fromVersion, toVersion, locale, locale).catch((e: unknown) => ({
+      ok: false as const,
+      message: String(e),
+    }))
+    if (res.ok) setDiff(res.diff)
+    else setLifecycleNotice({ kind: 'error', text: res.message })
+  }
+
+  const handleRestoreVersion = async (targetVersion: number): Promise<void> => {
+    if (!persistedPageId || isReadOnlyByLockRef.current) return
+    const res = await restoreVersionAction(persistedPageId, targetVersion, version, locale).catch((e: unknown) => ({
+      ok: false as const,
+      issues: [String(e)],
+    }))
+    if (res.ok) {
+      setVersion(res.draftVersion)
+      autosaveRef.current?.resetVersion(res.draftVersion)
+      setDiff(null)
+      setLifecycleNotice({
+        kind: 'ok',
+        text: zh ? `已将第 ${res.restoredFrom} 版恢复为新草稿（第 ${res.draftVersion} 版）` : `Restored v${res.restoredFrom} as new draft v${res.draftVersion}`,
+      })
+      void loadVersions(persistedPageId)
+      if (onVersionRestored) {
+        onVersionRestored({ pageId: persistedPageId, draftVersion: res.draftVersion, restoredFrom: res.restoredFrom })
+      } else {
+        navigateToEditorPage(persistedPageId)
+      }
+    } else if ('conflict' in res) {
+      setLifecycleNotice({ kind: 'error', text: t('saveConflict', { version: res.currentVersion }) })
+    } else {
+      setLifecycleNotice({ kind: 'error', text: res.issues.join('; ') })
+    }
+  }
+
+  const autosaveLabel = !persisted
+    ? zh
+      ? '本地演示模式'
+      : 'Local demo'
+    : autosaveState.kind === 'saving'
+      ? zh
+        ? '正在自动保存…'
+        : 'Auto-saving…'
+      : autosaveState.kind === 'saved'
+        ? zh
+          ? `已自动保存 · ${autosaveState.savedAt}`
+          : `Auto-saved · ${autosaveState.savedAt}`
+        : autosaveState.kind === 'dirty'
+          ? zh
+            ? '有未保存修改（2 秒后自动保存）'
+            : 'Unsaved edits (auto-saves in 2s)'
+          : autosaveState.kind === 'conflict'
+            ? zh
+              ? `版本冲突：库里已是第 ${autosaveState.currentVersion} 版`
+              : `Conflict: server is at v${autosaveState.currentVersion}`
+            : autosaveState.kind === 'error'
+              ? zh
+                ? `自动保存失败：${autosaveState.message}`
+                : `Autosave failed: ${autosaveState.message}`
+              : zh
+                ? `草稿第 ${version} 版`
+                : `Draft v${version}`
+
+  const autosaveIsAlert = autosaveState.kind === 'conflict' || autosaveState.kind === 'error'
+
   const actions = (d: Data) => (
     <>
       {persisted ? (
-        <button type="button" className={BTN} disabled={busy} onClick={() => void doSave(d)}>
+        <Button type="button" variant="outline" className="min-h-10" disabled={busy || isReadOnlyByLock} onClick={() => void doSave(d)}>
           {t('saveDraft')}
-        </button>
+        </Button>
       ) : null}
-      <button type="button" className={BTN} disabled={busy} onClick={() => void doPreview(d)}>
+      <Button type="button" variant="outline" className="min-h-10" disabled={busy} onClick={() => void doPreview(d)}>
         {t('preview')}
-      </button>
-      <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => void doPublish(d)}>
+      </Button>
+      <Button type="button" variant="default" className="min-h-10" disabled={busy || isReadOnlyByLock} onClick={() => void doPublish(d)}>
         {t('publish')}
-      </button>
+      </Button>
     </>
   )
 
@@ -184,40 +552,139 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
 
   return (
     <div className="mt-4" aria-busy={busy}>
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={BTN} onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
-          {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
-        </button>
+      {/* Figma E1 [116:256] 顶栏（56px）：页选 + 模式/指标 + 自动保存状态（12/400 #94a3b8）+ 动作按钮 */}
+      <div
+        role="toolbar"
+        aria-label={zh ? '编辑器顶栏工具' : 'Editor toolbar'}
+        className="flex min-h-14 flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {persisted && pages.length > 0 ? (
+            <div className="flex items-center">
+              <label htmlFor={pageSelectId} className="sr-only">
+                {zh ? '切换编辑页面' : 'Select page'}
+              </label>
+              <select
+                id={pageSelectId}
+                data-page-switcher="true"
+                value={persisted.pageId}
+                onChange={(e) => handleSelectPage(e.target.value)}
+                className="ui-interactive min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm font-normal text-ink"
+              >
+                {pages.map((p) => (
+                  <option key={p.pageId} value={p.pageId}>
+                    {p.pageType === 'HOME' ? (zh ? `首页 · ${p.route}` : `Home · ${p.route}`) : `${p.route} · ${p.pageType}`}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <span className="inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-2.5 text-sm text-ink">
+              {zh ? `首页 · ${currentRoute}` : `Home · ${currentRoute}`}
+            </span>
+          )}
+
+          <Button type="button" variant="outline" className="min-h-10" onClick={() => setMode(mode === 'visual' ? 'simple' : 'visual')}>
+            {mode === 'visual' ? t('switchToSimple') : t('switchToVisual')}
+          </Button>
+          <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
+          <span className="text-xs text-ink-muted" data-canvas-metrics="true">
+            {zh
+              ? `区块 ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · 层级 ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`
+              : `Blocks ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · Depth ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`}
+          </span>
+        </div>
+
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {/* Figma [116:276] 自动保存状态：12/400 #94a3b8（text-xs font-normal text-ink-subtle） */}
+          <span
+            data-autosave-status={autosaveState.kind}
+            role={autosaveIsAlert ? 'alert' : 'status'}
+            aria-live={autosaveIsAlert ? 'assertive' : autosaveState.kind === 'saved' ? 'polite' : 'off'}
+            className={autosaveIsAlert ? 'text-xs font-medium text-danger' : 'text-xs font-normal text-ink-subtle'}
+          >
+            {autosaveLabel}
+          </span>
+          {autosaveState.kind === 'error' ? (
+            <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void autosaveRef.current?.flush()}>
+              {zh ? '立即重试保存' : 'Retry save'}
+            </Button>
+          ) : null}
+          {mode === 'simple' ? <span className="flex flex-wrap items-center gap-2">{actions(data)}</span> : null}
+        </div>
+      </div>
+
+      {/* 独立 Live Regions（位于 toolbar 之外，避免被工具栏焦点/语义干扰） */}
+      <div className="mt-2 space-y-2">
+        {isReadOnlyByLock ? (
+          <div
+            role="alert"
+            data-edit-lock-readonly="true"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft px-3 py-2 text-xs text-warn"
+          >
+            <span>
+              {zh ? `当前页面正在由 ${lock.holderName} 编辑，你现在为只读模式。` : `Currently being edited by ${lock.holderName}. You are in read-only mode.`}
+            </span>
+            <Button type="button" variant="outline" size="sm" className="min-h-9" onClick={() => void handleTakeoverLock()}>
+              {zh ? '检查锁状态' : 'Check lock'}
+            </Button>
+          </div>
+        ) : null}
+
         {busy ? (
-          <span role="status" className="text-sm font-medium text-info">
+          <p role="status" className="text-sm font-medium text-info">
             {busyKind === 'publish' ? t('publishBusy') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
-          </span>
+          </p>
         ) : null}
-        <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
-        <span className="text-xs text-ink-muted" data-canvas-metrics="true">
-          {locale === 'zh-CN'
-            ? `区块 ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · 层级 ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`
-            : `Blocks ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · Depth ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`}
-        </span>
+
         {guardNote ? (
-          <span role="alert" className="text-xs font-medium text-danger">
+          <p role="alert" className="text-xs font-medium text-danger">
             {guardNote}
-          </span>
+          </p>
         ) : null}
+
         {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
-          <span role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
+          <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
-          </span>
+          </p>
         ) : null}
-        {mode === 'simple' ? <span className="ml-auto flex gap-2">{actions(data)}</span> : null}
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
       <AiPanel data={data} locale={locale} onReplace={replaceData} />
+      {persisted ? (
+        <LifecyclePanel
+          locale={locale}
+          currentPageId={persisted.pageId}
+          autosave={autosaveState}
+          lock={lock}
+          pages={pages}
+          versions={versions}
+          diff={diff}
+          notice={lifecycleNotice}
+          hideStatusBar
+          hideLockBanner
+          onSelectPage={handleSelectPage}
+          onCreatePage={(input) => void handleCreatePage(input)}
+          onDuplicatePage={(sourceId, route) => void handleDuplicatePage(sourceId, route)}
+          onRenameRoute={(pageId, route) => void handleRenameRoute(pageId, route)}
+          onDeletePage={(pageId) => void handleDeletePage(pageId)}
+          onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
+          onRestoreVersion={(targetV) => void handleRestoreVersion(targetV)}
+          onRetryAutosave={() => void autosaveRef.current?.flush()}
+          onTakeoverLock={() => void handleTakeoverLock()}
+          onOpenPages={() => void loadPages()}
+          onOpenVersions={() => void loadVersions(persisted.pageId)}
+        />
+      ) : null}
       {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={locale} /> : null}
 
       {mode === 'visual' ? (
-        <div className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line" style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}>
+        <div
+          data-readonly-lock={isReadOnlyByLock ? 'true' : undefined}
+          className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line"
+          style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}
+        >
           <Puck
             key={puckKey}
             config={config}
@@ -228,7 +695,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
             dnd={{ enableDragHandle: true, behavior: 'auto' }}
             height="100%"
             onChange={handleCanvasChange}
-            renderHeaderActions={({ state }) => <div className="flex gap-2">{actions(state.data)}</div>}
+            renderHeaderActions={({ state }) => <div className="flex items-center gap-2">{actions(state.data)}</div>}
             headerTitle={t('title')}
           />
         </div>
@@ -247,9 +714,9 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
             <h2 id="editor-dialog-title" className="text-base font-semibold">
               {panel?.kind === 'publish' ? t('publish') : t('previewTitle')}
             </h2>
-            <button type="button" className={BTN} onClick={() => setPanel(null)}>
+            <Button type="button" variant="outline" className="min-h-10" onClick={() => setPanel(null)}>
               {t('closeEdit')}
-            </button>
+            </Button>
           </div>
           {panel?.kind === 'preview' ? (
             // 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储

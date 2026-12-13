@@ -1,7 +1,7 @@
 'use client'
-// 编辑器生命周期独立面板（C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史与回滚 / C3-10 多页管理）：
-// 严格对齐 Tokens v2（Slate Daylight）与 Figma [116:254]，可独立挂载到编辑器外壳，不修改 editor-client.tsx。
-import { useState } from 'react'
+// 编辑器生命周期面板（C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史与回滚 / C3-10 多页管理）：
+// 严格对齐 Tokens v2（Slate Daylight）与 Figma [116:254]，既可独立渲染也已无缝挂载到 editor-client.tsx。
+import { useId, useState } from 'react'
 import type { AutosaveState } from '@/editor/autosave'
 import type { EditLockStatus, SitePageSummary, VersionDiffSummary } from '@/server/editor-lifecycle'
 
@@ -24,13 +24,21 @@ export interface LifecyclePanelProps {
   pages: readonly SitePageSummary[]
   versions: readonly VersionEntry[]
   diff?: VersionDiffSummary | null
+  notice?: { kind: 'ok' | 'error'; text: string } | null
+  /** 当外壳顶栏已承载自动保存状态或编辑锁提示条时可隐藏重复条，默认展示以兼容独立挂载 */
+  hideStatusBar?: boolean
+  hideLockBanner?: boolean
   onSelectPage?: (pageId: string) => void
   onCreatePage?: (input: { route: string; title: string }) => void
+  onDuplicatePage?: (sourcePageId: string, newRoute: string) => void
+  onRenameRoute?: (pageId: string, newRoute: string) => void
   onDeletePage?: (pageId: string) => void
   onCompareVersion?: (fromVersion: number, toVersion: number) => void
   onRestoreVersion?: (version: number) => void
   onRetryAutosave?: () => void
   onTakeoverLock?: () => void
+  onOpenVersions?: () => void
+  onOpenPages?: () => void
 }
 
 export function LifecyclePanel({
@@ -41,17 +49,29 @@ export function LifecyclePanel({
   pages,
   versions,
   diff,
+  notice,
+  hideStatusBar = false,
+  hideLockBanner = false,
   onSelectPage,
   onCreatePage,
+  onDuplicatePage,
+  onRenameRoute,
   onDeletePage,
   onCompareVersion,
   onRestoreVersion,
   onRetryAutosave,
   onTakeoverLock,
+  onOpenVersions,
+  onOpenPages,
 }: LifecyclePanelProps) {
   const zh = locale !== 'en'
+  const routeInputId = useId()
+  const titleInputId = useId()
+  const renameInputId = useId()
   const [newRoute, setNewRoute] = useState('')
   const [newTitle, setNewTitle] = useState('')
+  const [renamingPageId, setRenamingPageId] = useState<string | null>(null)
+  const [renameValue, setRenameValue] = useState('')
 
   const autosaveText =
     autosave.kind === 'saving'
@@ -83,34 +103,31 @@ export function LifecyclePanel({
   return (
     <section
       aria-label={zh ? '编辑器生命周期管理' : 'Editor lifecycle'}
-      className="mt-3 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-3"
+      className="mt-3 space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-3 shadow-[var(--shadow-card)]"
     >
       {/* C3-06 自动保存状态栏 */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p
-          role={autosave.kind === 'conflict' || autosave.kind === 'error' ? 'alert' : 'status'}
-          aria-live={autosave.kind === 'conflict' || autosave.kind === 'error' ? 'assertive' : autosave.kind === 'saved' ? 'polite' : 'off'}
-          className={`text-xs ${
-            autosave.kind === 'conflict' || autosave.kind === 'error'
-              ? 'font-medium text-danger'
-              : autosave.kind === 'saved'
-                ? 'text-ink-muted'
-                : 'text-ink-muted'
-          }`}
-        >
-          {autosaveText}
-        </p>
-        {autosave.kind === 'error' && onRetryAutosave ? (
-          <button type="button" className={BTN} onClick={onRetryAutosave}>
-            {zh ? '立即重试保存' : 'Retry save'}
-          </button>
-        ) : null}
-      </div>
+      {!hideStatusBar ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p
+            role={autosave.kind === 'conflict' || autosave.kind === 'error' ? 'alert' : 'status'}
+            aria-live={autosave.kind === 'conflict' || autosave.kind === 'error' ? 'assertive' : autosave.kind === 'saved' ? 'polite' : 'off'}
+            className={`text-xs ${autosave.kind === 'conflict' || autosave.kind === 'error' ? 'font-medium text-danger' : 'font-normal text-ink-subtle'}`}
+          >
+            {autosaveText}
+          </p>
+          {autosave.kind === 'error' && onRetryAutosave ? (
+            <button type="button" className={BTN} onClick={onRetryAutosave}>
+              {zh ? '立即重试保存' : 'Retry save'}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* C3-07 编辑锁提示条 */}
-      {isReadOnlyByLock ? (
+      {!hideLockBanner && isReadOnlyByLock ? (
         <div
           role="alert"
+          data-edit-lock-readonly="true"
           className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-warn"
         >
           <span>
@@ -124,12 +141,29 @@ export function LifecyclePanel({
         </div>
       ) : null}
 
-      {/* C3-10 多页列表与新建 */}
-      <details className="rounded-[var(--radius-control)] border border-line p-2.5">
+      {notice ? (
+        <p
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+          className={`rounded-[var(--radius-control)] px-3 py-2 text-xs font-medium ${
+            notice.kind === 'error' ? 'bg-danger-soft text-danger' : 'bg-ok-soft text-ok'
+          }`}
+        >
+          {notice.text}
+        </p>
+      ) : null}
+
+      {/* C3-10 多页列表、新建、复制与 301 改路由 */}
+      <details
+        className="rounded-[var(--radius-control)] border border-line p-2.5"
+        onToggle={(e) => {
+          if (e.currentTarget.open) onOpenPages?.()
+        }}
+      >
         <summary className="cursor-pointer text-sm font-medium text-ink">{zh ? `站点页面（${pages.length}）` : `Site pages (${pages.length})`}</summary>
         <ul className="mt-2 space-y-1.5">
           {pages.map((p) => {
             const active = p.pageId === currentPageId
+            const isRenaming = renamingPageId === p.pageId
             return (
               <li
                 key={p.pageId}
@@ -137,13 +171,80 @@ export function LifecyclePanel({
                   active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink'
                 }`}
               >
-                <span className="font-mono">{p.route}</span>
-                <span className="text-ink-muted">{p.pageType}</span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="font-mono">{p.route}</span>
+                  <span className="text-ink-muted">{p.pageType}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
                   {onSelectPage && !active ? (
                     <button type="button" className={BTN} onClick={() => onSelectPage(p.pageId)}>
                       {zh ? '切换' : 'Open'}
                     </button>
+                  ) : null}
+                  {onDuplicatePage ? (
+                    <button
+                      type="button"
+                      className={BTN}
+                      disabled={isReadOnlyByLock}
+                      onClick={() => {
+                        const base = p.route === '/' ? '/home' : p.route
+                        onDuplicatePage(p.pageId, `${base}-copy`)
+                      }}
+                    >
+                      {zh ? '复制' : 'Duplicate'}
+                    </button>
+                  ) : null}
+                  {onRenameRoute && p.pageType !== 'HOME' && active ? (
+                    isRenaming ? (
+                      <form
+                        className="flex items-center gap-1.5"
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          if (renameValue.trim()) {
+                            onRenameRoute(p.pageId, renameValue.trim())
+                            setRenamingPageId(null)
+                            setRenameValue('')
+                          }
+                        }}
+                      >
+                        <label htmlFor={renameInputId} className="sr-only">
+                          {zh ? '新路由路径（自动写入 301）' : 'New route (auto 301 redirect)'}
+                        </label>
+                        <input
+                          id={renameInputId}
+                          type="text"
+                          value={renameValue}
+                          placeholder="/new-route"
+                          onChange={(e) => setRenameValue(e.target.value)}
+                          className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2 text-xs text-ink"
+                        />
+                        <button type="submit" className={BTN_PRIMARY} disabled={isReadOnlyByLock || !renameValue.trim()}>
+                          {zh ? '确认改路由' : 'Apply 301'}
+                        </button>
+                        <button
+                          type="button"
+                          className={BTN}
+                          onClick={() => {
+                            setRenamingPageId(null)
+                            setRenameValue('')
+                          }}
+                        >
+                          {zh ? '取消' : 'Cancel'}
+                        </button>
+                      </form>
+                    ) : (
+                      <button
+                        type="button"
+                        className={BTN}
+                        disabled={isReadOnlyByLock}
+                        onClick={() => {
+                          setRenamingPageId(p.pageId)
+                          setRenameValue(p.route)
+                        }}
+                      >
+                        {zh ? '改路由(301)' : 'Rename (301)'}
+                      </button>
+                    )
                   ) : null}
                   {onDeletePage && p.pageType !== 'HOME' ? (
                     <button type="button" className={BTN} disabled={isReadOnlyByLock} onClick={() => onDeletePage(p.pageId)}>
@@ -167,26 +268,32 @@ export function LifecyclePanel({
               }
             }}
           >
-            <label className="flex flex-col gap-1 text-xs">
-              <span>{zh ? '新页面路由' : 'Route'}</span>
+            <div className="flex flex-col gap-1 text-xs">
+              <label htmlFor={routeInputId} className="text-ink-muted">
+                {zh ? '新页面路由' : 'Route'}
+              </label>
               <input
+                id={routeInputId}
                 type="text"
                 value={newRoute}
                 placeholder="/solutions"
                 onChange={(e) => setNewRoute(e.target.value)}
-                className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs"
+                className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
               />
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span>{zh ? '页面标题' : 'Title'}</span>
+            </div>
+            <div className="flex flex-col gap-1 text-xs">
+              <label htmlFor={titleInputId} className="text-ink-muted">
+                {zh ? '页面标题' : 'Title'}
+              </label>
               <input
+                id={titleInputId}
                 type="text"
                 value={newTitle}
                 placeholder={zh ? '例如：OEM 定制方案' : 'e.g. OEM Solutions'}
                 onChange={(e) => setNewTitle(e.target.value)}
-                className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs"
+                className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
               />
-            </label>
+            </div>
             <button type="submit" className={BTN_PRIMARY} disabled={isReadOnlyByLock || !newRoute.trim() || !newTitle.trim()}>
               {zh ? '新建页面' : 'Create page'}
             </button>
@@ -195,7 +302,12 @@ export function LifecyclePanel({
       </details>
 
       {/* C3-08 版本历史与差异回滚 */}
-      <details className="rounded-[var(--radius-control)] border border-line p-2.5">
+      <details
+        className="rounded-[var(--radius-control)] border border-line p-2.5"
+        onToggle={(e) => {
+          if (e.currentTarget.open) onOpenVersions?.()
+        }}
+      >
         <summary className="cursor-pointer text-sm font-medium text-ink">
           {zh ? `版本历史（${versions.length}）` : `Version history (${versions.length})`}
         </summary>
