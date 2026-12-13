@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-CERT-SELECTION-PUBLISH-DOT5",
+      "title": "锁定商户证书墙多证书选取与更换后的买家可见范围",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "C1",
+      "fps": [],
+      "accept": "登记三张合成有效证书，编辑选其中两张并按指定顺序公开；换选后原发布不变，重新发布后双语买家页面只展示新选择且顺序正确，未选证书仍保留但不展示。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-CERT-SELECTION-PUBLISH-DOT5",
+      "text": "C1-03、B2-09：本地商户登记三张仍有效的合成证书，经编辑器指定 C、A 顺序并分别设置英语和繁体中文标题。换成 B、C 草稿后发布指针和 /、/en、/zh-TW 三条路径 HTML 均不变；再发布后三处仅按序显示 B、C，三条事实均仍有效。定向 Vitest 新旧用例 2/2，local-server 类型、Biome、新锁验证通过。无外呼，未验证真实文件、证书真伪、线上部署或设备。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C1-CERT-SELECTION-PUBLISH-DOT5",
+      "title": "双语证书墙按商户选择和顺序发布",
+      "summary": "新增选取与换选联验，确认更改草稿不会提前改变买家页面，重新发布只替换展示清单，不撤销未选证书事实。无业务代码改动。"
+    }
+  ]
+}
