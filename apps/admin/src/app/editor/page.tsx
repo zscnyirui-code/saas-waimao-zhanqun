@@ -83,7 +83,7 @@ export default async function EditorPage(props?: EditorPageProps) {
   const rawPageId = typeof resolvedParams?.pageId === 'string' ? resolvedParams.pageId.trim() : undefined
   const requestedPageId = rawPageId && UUID_RE.test(rawPageId) ? rawPageId : undefined
 
-  // 数据库不可用（连不上、查询失败）或没有站点：退回本机演示模式
+  // 数据库不可用（连不上、查询失败）或没有站点：退回离线草稿（示例首页，修改不保存）
   let loaded: LoadHomeResult | { status: 'missing' } | null = null
   let initialPages: SitePageSummary[] | undefined
   try {

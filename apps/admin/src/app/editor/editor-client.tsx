@@ -44,7 +44,7 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为本机演示 */
+  /** 入库模式：页面号与当前草稿版本；缺省为离线草稿（不保存） */
   persisted?: { pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
@@ -579,8 +579,8 @@ export function EditorClient({
 
   const autosaveLabel = !persisted
     ? zh
-      ? '本地演示模式'
-      : 'Local demo'
+      ? '离线草稿 · 修改不会保存'
+      : 'Offline draft · changes are not saved'
     : autosaveState.kind === 'saving'
       ? zh
         ? '正在自动保存…'
