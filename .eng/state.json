@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "a5639d0327228964a4620a0988ece5d057f5177c8c918cc7ad8f8454bf8cc147",
+  "head": "b11679c7a9423aae5d85a6029bc2acfe489fcc6ba7064b7917e1b44c3c29afa8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4780,
+  "seq": 4782,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26840,6 +26840,33 @@
       "status": "ready",
       "title": "编辑命令没有改动页面内容时保持译文原状态",
       "updated_at": "2026-12-13T06:50:44.199Z"
+    },
+    "C3-COMMAND-UNDO-STACK": {
+      "accept": "编辑命令重复设置相同值或将区块拖回原位，不额外增加撤销步骤或清空可用重做；真实改动仍可撤销，另开编辑分支则清旧重做。成功的命令仍更新版本、历史与审计；保留原本权限、锁、拒绝行为和译文状态规则。不改自动保存及 UI。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:39:16.704Z",
+      "deps": [
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-08"
+      ],
+      "id": "C3-COMMAND-UNDO-STACK",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 已核远端 held/mine 及本地 in_progress。S2 先锁 022eea57，原 5 红 2 绿；修复后新锁 7/7、原引擎回归 41/41、定向 RPC 1/1。离线合成商户真实挂载 editor.applyCommand：三次手机同值、两次原位拖放未消耗有效撤销或重做；一次实际编辑和一次首次建立新语言仍可撤销重做，七条命令均记录审计。八锁、TS、Biome、S5 静审通过。仅限当前进程内编辑引擎。",
+          "ts": "2026-12-13T08:39:16.865Z"
+        }
+      ],
+      "parent": "M-C3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-08 保留内容未变的编辑命令前最后一次有效撤销或重做",
+      "updated_at": "2026-12-13T08:39:16.865Z"
     },
     "C3-EDITOR-LIFECYCLE": {
       "accept": "2 秒防抖自动保存不丢飞行中编辑且冲突不覆盖；编辑锁支持持锁人展示/心跳续期/过期接手/只读与跨租户隔离；版本历史支持人类可读差异描述与不可变另存回滚；多页管理支持列表/新建/复制/改路由自动写多语言 301 重定向及首页删除保护。",
