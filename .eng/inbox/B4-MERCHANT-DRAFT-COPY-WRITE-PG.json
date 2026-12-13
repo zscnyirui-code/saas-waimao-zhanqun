@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-MERCHANT-DRAFT-COPY-WRITE-PG",
+      "title": "B4-07 商户按已读内容保存草稿商品的单种语言文案",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B4",
+      "parent": "M-B4",
+      "fps": [
+        "B4-07"
+      ],
+      "accept": "同租户 ACTIVE 成员以 product.manage/write 仅保存 DRAFT 商品的英简繁单语言文案。首次基线 null，修改核对已读五字段，旧基线不覆盖，原值重放不重复写。保留可空描述、数组顺序和重复项，以当前成员记 USER 及脱敏审计。复用现有读取验收，不碰 HTTP 实现、生成、发布、商品状态或权限。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-MERCHANT-DRAFT-COPY-WRITE-PG",
+      "text": "交接 dot4：仅读写授权的 DRAFT 商品。用 #418/#464 返回的完整五字段（首次为 null）作 expected，调用 saveMerchantDraftProductCopy(db,member,productId,expected,next)；同语种完全一致重放不写入，其他陈旧基线 conflict。仅后端仓储，不含写 HTTP、发布、生成或审批。合成 PGlite 79 迁移，S2 7/7、#418 5/5、#464 GET 13/13；独立本地保存后 GET 对照通过。"
+    },
+    {
+      "op": "changelog",
+      "task": "B4-MERCHANT-DRAFT-COPY-WRITE-PG",
+      "title": "商户可按已读快照保存草稿商品的单种语言文案",
+      "summary": "仅保存草稿商品英简繁文案，保留空描述、重复项和顺序。已有文案需核对内容基线；重放相同内容不改变原作者或新增审计。"
+    }
+  ]
+}
