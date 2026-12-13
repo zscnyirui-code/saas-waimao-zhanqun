@@ -18,6 +18,7 @@ import {
   type SitePageInput,
   type SiteSettings,
   type ThemeOverrides,
+  walkBlocks,
 } from '@platform/sitespec'
 import type {
   EditorBlockFieldBinding,
@@ -744,6 +745,19 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           }
           if (collectAllBlocks(nextPageData).has(cmd.block.props.id)) {
             throw new AppError('invalid_input', `duplicate block id ${cmd.block.props.id}`)
+          }
+          // 新布局的子编号也必须在目标语言页内唯一。只沿 SiteSpec 声明的插槽走，不把普通列表当作子区块。
+          const slotsOf = (type: string) => renderer.fullBlockRegistry.get(type)?.slots ?? []
+          if (slotsOf(cmd.block.type).length > 0) {
+            const ids = new Set<string>()
+            walkBlocks(nextPageData, slotsOf, ({ block }) => {
+              if (isComponentBlock(block)) ids.add(block.props.id)
+            })
+            walkBlocks({ content: [cmd.block] }, slotsOf, ({ block }) => {
+              if (!isComponentBlock(block)) return
+              if (ids.has(block.props.id)) throw new AppError('invalid_input', `duplicate block id ${block.props.id}`)
+              ids.add(block.props.id)
+            })
           }
           nextPageData.content.splice(cmd.index, 0, structuredClone(cmd.block))
           if (cmd.required && !nextRequiredIds.includes(cmd.block.props.id)) {
