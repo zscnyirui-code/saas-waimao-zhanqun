@@ -36,5 +36,15 @@
     "nil": "Stored null",
     "empty": "Empty text",
     "invalid": "Invalid format"
+  },
+  "ports": {
+    "title": "Common ports",
+    "loading": "Loading common ports…",
+    "failed": "Common ports are temporarily unavailable.",
+    "retry": "Retry",
+    "absent": "Common ports are not set.",
+    "empty": "The port list is empty.",
+    "invalid": "The saved port list has an invalid format.",
+    "blank": "Blank entry"
   }
 }

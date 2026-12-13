@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-FACT-COMPANY-PORTS",
+      "title": "在常用贸易术语查看态按需读取企业档案中的常用港口原文",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-08"
+      ],
+      "module": "B3",
+      "fps": [
+        "B3-02"
+      ],
+      "accept": "仅在常用贸易术语查看态独立主动展开常用港口后，同源 GET /api/company/trade-terms；仅展示已存 ports 文本列表，保顺序、重复、原空白与方向，不解析链接。区分无档案、缺键、空列表、非文本异常和拒绝或失败。与其他条款独立且切换时不沿用旧内容，收起、编辑、离开查看态或重建视图后不接受迟到响应。双语键盘、窄屏可读；不预取、写入、修改授权或原冻结，不改变其他条款、报价或合同，不用真实数据。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-FACT-COMPANY-PORTS",
+      "text": "D43 / B3-02，MWG: accessibility、form-factor-adaptation、html。复用 #164 只读接口和 #657 控件。切换分组丢弃旧值和晚包。按 #240 区分缺键和空列表；保留历史空白原文，非文本报格式异常。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-FACT-COMPANY-PORTS",
+      "text": "冻结基线 18 红 7 绿，现 25/25；含政策、术语、进件、隔离 PGlite 共 167/167。11 锁、后台类型、Biome 通过。断网 Chromium 中英 320/390/1440 共 6/6，核键盘、原文、切换、拒绝与重试。无真实账号或部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-FACT-COMPANY-PORTS",
+      "title": "按需查看常用港口",
+      "summary": "在常用贸易术语中展开“常用港口”即可查看已登记原文。未设置、列表为空和读取失败分别提示。"
+    }
+  ]
+}
