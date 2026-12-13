@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-C6-PUBLISH-LOCAL-SEED",
+      "title": "商户发布走 0440 状态机并在真库可用；本机演示租户种子数据",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "C6",
+      "deps": ["FRZ-03", "FRZ-04"],
+      "fps": ["C6-05", "C6-07"],
+      "accept": "publishApprovedSiteReleaseInDb 在全量迁移的真实 PostgreSQL 上按 BUILDING→qa_report RUNNING→PASSED→READY→LIVE 发布，不写 site.status、不放宽 0400/0440；storage_prefix 规范为 releases/<租户>/<段>/；未确认事实阻断；基线 0001–0006 旧测不变。APP_PROFILE=local 下幂等种子建演示租户、OWNER 成员、少量产品与询盘。"
+    }
+  ]
+}
