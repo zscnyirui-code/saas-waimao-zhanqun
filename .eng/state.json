@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "6d572afe3a4f940e428ca36d5ec0b34a8a636653cf5736fbb1f2db9dbf37c337",
+  "head": "1a780508734e1bef543484a47043f109921dbe8d1ea727cd9f639ca4bd26b6c7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4789,
+  "seq": 4791,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -29097,6 +29097,33 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E1-E2-BUYER-INVOICE-READ-DOT5": {
+      "accept": "合成本地商户批准报价后买家两次只读查看，仅首次记录查看；中英形式发票与批准报价的编号金额一致，从正常核验链接只读回看同一锁定收款户；不发信、不接支付和转账。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:46:05.038Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-E2-BUYER-INVOICE-READ-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "E1-06/08 与 E2-05 的只读切片：商户批准两行合成报价，买家重复查看只记一次。取真实查看结果渲染英文和中文形式发票，逐项比对 HTML 与纯文本单号、总额、收款户名与掩码。单据原始核验链接经进程内读回同一锁定户，支付适配器和 fetch 均零调用，结算流水为空。Vitest 定向 4 文件 44/44，包类型、Biome、四份测试锁通过。",
+          "ts": "2026-12-13T08:46:05.243Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定买家已审报价到形式发票收款信息核验",
+      "updated_at": "2026-12-13T08:46:05.243Z"
     },
     "E1-PROFORMA-EXPIRY-BOUNDARY": {
       "accept": "仅 packages/transactional-docs/src/proforma.ts 中已人工批准的 SENT/VIEWED 报价按精确时刻判定形式发票状态。以有效期 T 为界，T 前 1 毫秒保留 OFFICIAL_ACTIVE，T 与 T 后 1 毫秒均 EXPIRED_QUOTE；跨时区等值亦然。经 renderProformaInvoice 离线合成双语验收，核对状态、纯文本与 HTML 既有标识和内容摘要，原报价不变。保留草稿、未批准、显式过期或已替代、已接受与已转订单的既有语义，保持冷静期及金额核对优先级；不改共享解析、模板样式、旧测试锁、公开链接、权限或支付逻辑，不发信、不触生产。",
