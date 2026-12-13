@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "5279e3d789febb10ad731436c11fa625a3aae45de3f56344ffcb3ae7ae10f777",
+  "head": "af33af03d65ba6e1d41193475e7a08da057d87104dac1b7a6e580a8c513087fc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5215,
+  "seq": 5217,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29771,6 +29771,36 @@
       "status": "ready",
       "title": "C3-01 插入布局前校验新树与当前页面区块编号唯一",
       "updated_at": "2026-12-13T13:07:33.419Z"
+    },
+    "C3-NESTED-CARDS-RELEASE-QA-DOT5": {
+      "accept": "C3-01/02/08/09：英简首页以编辑器正常插入同类双栏 CtaBanner 卡片，新旧节点 ID 独立。简易命令只改英文第二卡标题，撤消重做及预览一致；显式再发布前买家旧版不变，发布后两语各卡只出现一次、循实际链接抵达本语言选型指南和联系页。不实际操作浏览器、提交表单或对外。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:03:57.819Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-NESTED-CARDS-RELEASE-QA-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C3-01/02/08/09：合成商户按正常命令插入英简双栏，左右为独立 CtaBanner。手机简易命令只改英文右栏，版本 4 至 7 分别核对插入、编辑、撤消、重做后的预览和旧版。两次本地发布、16 次买家 GET，切换前首页 HTML 与 KV 均不变；切换后英简各两条按钮链接分别落在本语言指南和含询盘表单的联系页。Vitest 1/1、类型、Biome 和锁通过。",
+          "ts": "2026-12-13T14:03:57.954Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收双语嵌套导购卡片独立编辑与发布后跳转",
+      "updated_at": "2026-12-13T14:03:57.954Z"
     },
     "C3-PAGE-SAVED-VERSION-HISTORY": {
       "attempts": 0,
