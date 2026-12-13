@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-CANARY-AUDIT-ATOMICITY-DOT5",
+      "title": "独立验收：金丝雀演练动作与审计写入失败的一致性",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "accept": "本地演练创建、晋级、回滚在审计写入失败时，不应让只读状态或统计误记操作已成功；恢复后应能追查，不涉及真实部署或实际流量。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-CANARY-AUDIT-ATOMICITY-DOT5",
+      "text": "依 #386 原分支交接接续；保留 Dot5 原锁 5 例、另锁 7 例（基线 5 红 / 2 绿）。修复后 PGlite 包 166/166 无跳过、锁指纹、类型、Biome 通过。仍留草稿。仅本进程合成演练的提交与状态一致性，不代表跨进程、崩溃恢复、实际流量或部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-CANARY-AUDIT-ATOMICITY-DOT5",
+      "title": "金丝雀演练审计成功后再更新状态",
+      "summary": "启动、晋级、回滚等到完整事务成功才生效，保留失败后的重试；同一编号的重叠请求不重复推进或记成功，不阻塞其他编号。"
+    }
+  ]
+}
