@@ -22,15 +22,19 @@ export async function setMerchantGlossaryLock(db: Db, member: { readonly tenantI
 
   return db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx) => {
     // A membership can remain ACTIVE after its tenant is suspended or closed. Hold both rows
-    // until the glossary change and its redacted audit commit; use the database permission matrix.
-    const permission = await tx.query(
+    // until the glossary change and its redacted audit commit.
+    const membership = await tx.query(
       `SELECT 1 FROM tenant t JOIN membership m ON m.tenant_id=t.id
        WHERE t.id=$1::uuid AND m.user_id=$2::uuid AND m.status='ACTIVE'
-         AND t.status IN ('ONBOARDING','ACTIVE') AND app_member_can(t.id, 'fact.manage', 'write')
+         AND t.status IN ('ONBOARDING','ACTIVE')
        FOR SHARE OF t,m`,
       [tenantId, userId],
     )
-    if (!permission.rows.length) throw new AppError('forbidden', 'glossary write access required')
+    if (!membership.rows.length) throw new AppError('forbidden', 'glossary write access required')
+
+    // Read the current role in a new statement after acquiring the locks, not in the pre-wait snapshot.
+    const permission = await tx.query<{ allowed: boolean }>("SELECT app_member_can($1::uuid, 'fact.manage', 'write') AS allowed", [tenantId])
+    if (!permission.rows[0]?.allowed) throw new AppError('forbidden', 'glossary write access required')
 
     const query = locked
       ? `INSERT INTO glossary_term (tenant_id, source_locale, source_term, locale, target, do_not_translate, origin)

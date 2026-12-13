@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B7-DNT-MERCHANT-HTTP",
+      "text": "2026-12-13 UTC，#296 原工位已从领取阻塞恢复。仓库合入 #366 后按原分支、原身份核对，远端租约归本工位且有效，本地 in_progress 和任务锁均确认。原 blocked 分片只记录当时的超时，保留不改；后续以本记录为准。"
+    },
+    {
+      "op": "task_note",
+      "id": "B7-DNT-MERCHANT-HTTP",
+      "text": "交接 dot4：POST /api/glossary/do-not-translate 使用当前会话和同源 JSON，提交 sourceLocale、targetLocale、sourceTerm、locked；仅解锁时传必填 target。返回 {changed:boolean}，重复提交同一状态返回 false。查询沿用 GET，不变更 UI。租户与成员状态在事务内锁定后，另用新语句复查 fact.manage 写权限，实际变化才写脱敏审计。"
+    },
+    {
+      "op": "task_note",
+      "id": "B7-DNT-MERCHANT-HTTP",
+      "text": "独立锁测 e358ee06、cbe550d5。S5 二次静态预审通过。加固后使用合成租户：HTTP 在 PGlite、node-postgres 内存桥各 31/31（POST 9、GET 22）；仓储 6/6，同一成员降权后拒绝解锁的用例在内存桥另验 1/1。后台与仓储类型检查、Biome 通过。未验证真实并发、部署或外部服务。"
+    },
+    {
+      "op": "changelog",
+      "task": "B7-DNT-MERCHANT-HTTP",
+      "date": "2026-12-13",
+      "title": "商户禁译词可按语言对锁定和解除",
+      "summary": "新增同源写入接口；解锁必须提供明确译文。权限不满足时拒绝变更，重复操作不改写词条或追加审计。"
+    }
+  ]
+}
