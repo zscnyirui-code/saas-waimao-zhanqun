@@ -17,7 +17,7 @@ export function SheetOverlay({ className, ...props }: React.ComponentProps<typeo
     <DialogPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        'fixed inset-0 z-50 bg-scrim motion-safe:data-[state=closed]:animate-[adm-fade-out_150ms_ease-in] motion-safe:data-[state=open]:animate-[adm-fade-in_150ms_ease-out]',
+        'fixed inset-0 z-50 bg-scrim motion-safe:data-[state=closed]:animate-[adm-fade-out_var(--motion-overlay-exit)_var(--motion-ease-exit)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]',
         className,
       )}
       {...props}
@@ -29,10 +29,10 @@ type Side = 'right' | 'left' | 'bottom'
 
 const SIDE_CLASS: Record<Side, string> = {
   right:
-    'inset-y-0 right-0 h-full w-3/4 max-w-sm border-l motion-safe:data-[state=closed]:animate-[adm-slide-out-right_180ms_ease-in] motion-safe:data-[state=open]:animate-[adm-slide-in-right_220ms_ease-out]',
+    'inset-y-0 right-0 h-full w-3/4 max-w-sm border-l motion-safe:data-[state=closed]:animate-[adm-slide-out-right_var(--motion-overlay-exit)_var(--motion-ease-exit)] motion-safe:data-[state=open]:animate-[adm-slide-in-right_var(--motion-overlay-enter)_var(--motion-ease-enter)]',
   left: 'inset-y-0 left-0 h-full w-3/4 max-w-sm border-r',
   bottom:
-    'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-[var(--radius-card)] border-t motion-safe:data-[state=closed]:animate-[adm-slide-out-bottom_180ms_ease-in] motion-safe:data-[state=open]:animate-[adm-slide-in-bottom_220ms_ease-out]',
+    'inset-x-0 bottom-0 max-h-[85dvh] rounded-t-[var(--radius-card)] border-t motion-safe:data-[state=closed]:animate-[adm-slide-out-bottom_var(--motion-overlay-exit)_var(--motion-ease-exit)] motion-safe:data-[state=open]:animate-[adm-slide-in-bottom_var(--motion-overlay-enter)_var(--motion-ease-enter)]',
 }
 
 export function SheetContent({

@@ -39,6 +39,9 @@ export interface MemberNotificationPreference {
   /** 免打扰开始与结束小时（0..23，按成员个人 timeZone 计算，支持跨午夜如 22 -> 8） */
   readonly dndStartHourLocal?: number
   readonly dndEndHourLocal?: number
+  /** 与 0154 的已生效偏好同名：本地零点起的分钟，成对给出；双 null 表示关闭。不能与旧整点字段混用。 */
+  readonly quietStartMinute?: number | null
+  readonly quietEndMinute?: number | null
   readonly whatsappPaidOptIn?: boolean
 }
 

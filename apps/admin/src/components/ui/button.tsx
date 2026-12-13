@@ -4,15 +4,18 @@ import { Slot } from 'radix-ui'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
+const ACTIVE_GUARD = '[&:enabled:active:not([aria-disabled=true]):not([aria-busy=true])]'
+
 export const buttonVariants = cva(
-  'ui-interactive inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border text-sm font-medium disabled:pointer-events-none disabled:opacity-50',
+  'ui-interactive inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-control)] border text-sm font-medium disabled:pointer-events-none disabled:opacity-45 aria-[disabled=true]:pointer-events-none aria-[disabled=true]:opacity-45 aria-[busy=true]:opacity-85',
   {
     variants: {
       variant: {
-        default: 'border-brand bg-brand text-on-brand hover:bg-brand-strong',
-        secondary: 'border-transparent bg-surface-muted text-ink hover:bg-line',
-        ghost: 'border-transparent bg-transparent text-ink-muted hover:bg-surface-hover hover:text-ink',
-        outline: 'border-line bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink',
+        default: `border-brand bg-brand text-on-brand hover:bg-brand-strong ${ACTIVE_GUARD}:bg-brand-strong ${ACTIVE_GUARD}:shadow-none`,
+        secondary: `border-transparent bg-surface-muted text-ink hover:bg-line ${ACTIVE_GUARD}:border-line-strong ${ACTIVE_GUARD}:bg-surface-muted ${ACTIVE_GUARD}:text-ink ${ACTIVE_GUARD}:shadow-none`,
+        ghost: `border-transparent bg-transparent text-ink-muted hover:bg-surface-hover hover:text-ink ${ACTIVE_GUARD}:bg-surface-muted ${ACTIVE_GUARD}:text-ink ${ACTIVE_GUARD}:shadow-none`,
+        outline: `border-line bg-surface text-ink-muted hover:bg-surface-hover hover:text-ink ${ACTIVE_GUARD}:border-line-strong ${ACTIVE_GUARD}:bg-surface-muted ${ACTIVE_GUARD}:text-ink ${ACTIVE_GUARD}:shadow-none`,
+        danger: `border-danger bg-danger text-on-brand hover:bg-danger/90 ${ACTIVE_GUARD}:bg-danger/90 ${ACTIVE_GUARD}:shadow-none`,
       },
       size: {
         sm: 'px-2.5 py-1 text-xs',

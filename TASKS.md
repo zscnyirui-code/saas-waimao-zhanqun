@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 410 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 461 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 66 |
-| 就绪（ready） | 160 |
+| 等待依赖（pending） | 69 |
+| 就绪（ready） | 208 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,23 +38,53 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 160
+## 就绪（ready）· 208
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
+| FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | fix | P0 |  |  |  |  |  |
+| FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | fix | P0 |  |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | review | P0 | ENG-22 |  |  |  |  |
 | XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
 | XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 | feature | P0 |  |  |  |  |  |
 | XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
+| A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5 | 独立验收：商户续做保留进度，联系方式过期后重新核验 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15 | A3 |  |  |  |
+| A6-PREF-COMPOSITION-ACCEPT-DOT5 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | review | P1 | FRZ-04、FRZ-05、PKG-34 | A6 |  |  |  |
+| ADM-EDITOR-AI-SANDBOX-HINT | 修复英文编辑器开发模式下沙盒指令提示误显示为翻译键 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-SAVED-VERSIONS | 商户编辑器：只读展示当前首页已保存的草稿版本列表 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
+| ADM-PROD-PACK-PREVIEW | 产品页只读查看行业包锁定版本及候选品类差异 | feature | P1 | FRZ-09、ADM-UI | B6 |  |  |  |
+| ADM-PROD-RELATION-SWITCH-QA | 商户后台：锁定同账号切换租户后商品关联的读写权限 | review | P1 | FRZ-09、PKG-04、PKG-08 | B4 |  |  |  |
+| B1-WIZARD-CANDIDATE-IDENTITY-FIX | B1-15 向导导入候选过滤后按原始行绑定事实主体 | fix | P1 | PKG-07、PKG-08、PKG-13 | B1 |  |  |  |
+| B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5 | 独立验收：证书到期联动已确认事实和编辑器预检 | review | P1 | FRZ-04、FRZ-05、PKG-08、PKG-34 | B2 |  |  |  |
+| B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-08、PKG-34 | B3 |  |  |  |
+| B7-DNT-PACK-ROUNDTRIP-QA-DOT5 | 独立验收：行业包术语的禁译锁定和解锁联动 | review | P1 | FRZ-04、PKG-18 | B7 |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
+| C10-CONSENT-RUNTIME-ACCEPT-DOT5 | C10 已编译站点同意或拒绝后的统计脚本独立验收 | review | P1 | FRZ-05、PKG-16、PKG-31 | C10 |  |  |  |
+| C5-EDITOR-LOCALE-COVERAGE-DOT5 | 独立验收：同页保存与三语覆盖状态读回 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-04 | C5 |  |  |  |
+| C5-TERMS-PUBLISHED-LINK-QA-DOT5 | C5 买家站条款链接跨语言别名可达验收 | review | P1 | PKG-14、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
+| C6-PUBLISH-EXPIRY-ACCEPT-DOT5 | C6 证书到期拒绝发布时保留买家原版本的独立验收 | review | P1 | FRZ-05、PKG-08、PKG-14、PKG-16、PKG-22、PKG-25 | C6 |  |  |  |
+| C7-SEARCH-WORKER-ACCEPT-DOT5 | 独立验收：买家搜索索引、目标页与按语言停止索引 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-14 | C7 |  |  |  |
+| C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5 | 独立验收：TXT 验证前后买家 Worker 切换与网站收尾 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14 | C8 |  |  |  |
+| D1-D2-ASSIGN-INBOX-ACCEPT-DOT5 | 独立验收：买家询盘入库、自动分配与商户销售收件箱 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
+| D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5 | 独立验收：买家回执受抑制时仍保留商户询盘 | review | P1 | FRZ-04、FRZ-05、PKG-10、PKG-32 | D1 |  |  |  |
 | D2-MEMBER-INBOX-PG | D2 成员询盘收件箱：按 PostgreSQL 权限与分配范围读取最小摘要 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
+| D3-REPLY-TEMPLATE-CREATE-PG | D3 管理员创建租户共享回复模板并原子审计 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
+| D4-INQUIRY-CSV-PROVENANCE-QA-DOT5 | D4 首次询盘建联系人和 CSV 导入来源保留的独立验收 | review | P1 | FRZ-04、PKG-10、PKG-18、PKG-32 | D4 |  |  |  |
+| D4-OWN-DEAL-EDIT-BASELINES-PG | D4 本人未关闭商机的跟进日期与预计金额编辑基线分页读取 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
+| D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5 | 独立验收：销售本人商机的跟进日期读取、修改与换负责人 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-34 | D4 |  |  |  |
+| D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
+| E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5 | 独立验收：报价修订合计边界与买家审批快照 | review | P1 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
+| E2-E3-DISPUTE-READ-QA-DOT5 | 独立验收：TEST 支付记录、商户状态与待举证队列的一致读回 | review | P1 | FRZ-04、PKG-11、PKG-18 | E3 |  |  |  |
 | FIX-DB-ENTRY | 修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem | fix | P1 |  | A1 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
 | FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
+| I6-SCHEDULER-PROBE-ISOLATION | I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样 | fix | P1 | PKG-19、PKG-12 |  |  |  |  |
+| J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5 | 区分自动合并、台账归并与测试服部署回执 | ops | P1 |  | J4 |  |  |  |
+| J4-LAUNCH-EVIDENCE-WINDOW-DOT5 | 复盘：20 条主线 PR 的上线证据与三条关键路径 | review | P1 |  | J4 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-FIX-C3-PUCK | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |
@@ -77,20 +107,25 @@
 | A6-INBOX-MARK-READ | 记录成员首次阅读通知（PR #152 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-INBOX-READ | 商户站内通知的持久化只读接口（PR #120 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-INBOX-UNREAD-INDICATOR | 判断当前成员是否有未读站内通知（PR #253 补登） | feature | P2 |  | A6 |  |  |  |
+| A6-INQUIRY-ESCALATION-READ-PG | 商户读取本租户生效的询盘未读提醒和未处理升级分钟数 | feature | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
+| A6-MEMBER-BINDING-STATUS-READ-PG | 商户本人只读列出已绑定的通知渠道及验证记录状态 | feature | P2 |  | A6 |  |  |  |
 | A6-MEMBER-QUIET-HOURS-WRITE-PG | 保存或清除成员本人的免打扰时段（PR #288 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-MERCHANT-MAIL-RENDERED-LANGUAGE | 修复英文回退邮件的语言标签（PR #249 补登） | feature | P2 |  | A6 |  |  |  |
 | A7-CHANGELOG-READ | 商户已发布更新日志只读 API（PR #118 补登） | feature | P2 |  | A7 |  |  |  |
 | A7-GUIDES-BY-CONTEXT | 按任务、向导步骤和阻断项读取商户帮助指南（PR #217 补登） | feature | P2 |  | A7 |  |  |  |
 | A7-OWN-TICKET-STATUS-READ-PG | 商户读取本人已提交工单的进展（PR #302 补登） | feature | P2 |  | A7 |  |  |  |
+| ADM-ANALYTICS-TRAFFIC-SOURCES | 商户后台：展示已记录的流量来源和浏览量 | feature | P2 | ADM-UI、PKG-33 | G1 |  |  |  |
 | ADM-ASSET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-CRM | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-FACT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-FACT-PENDING-SYNC | 商户事实账本：列出企业数字变动后待同步的草稿页面 | feature | P2 | FRZ-09、ADM-UI | B3 |  |  |  |
 | ADM-INQ | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-PROD | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-QUOTE | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-SET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-UI-BUTTON-PRESSED | 商户后台：登录、语言切换与退出按钮按下态 | fix | P2 | FRZ-09、ADM-UI |  |  |  |  |
+| ADM-UI-PRIMITIVES | 商户后台补齐 Figma 2286:261 共用原语与 DataRow（基于 radix-ui） | feature | P2 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-WALLET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | B1-PARSE-RETRY-QUEUE | 失败解析的数据库重试排队（PR #177 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-PARSER-CUSTOMER-LIST-CLASSIFICATION | 进件客户名单保持个人数据级别（PR #318 补登） | feature | P2 |  | B1 |  |  |  |
@@ -117,10 +152,14 @@
 | B4-BULK-ACTIVATION-COMPLETENESS | 批量上架沿用单件完整度校验（PR #208 补登） | feature | P2 |  | B4 |  |  |  |
 | B4-CATEGORY-LOCALIZED-LABELS | 产品分类英简繁名称读写（PR #205 补登） | feature | P2 |  | B4 |  |  |  |
 | B4-CATEGORY-REPARENT-TREE | 修复产品分类移动后的子树层级（PR #298 补登） | feature | P2 |  | B4 |  |  |  |
+| B4-CATEGORY-TREE-READ-PG | B4-01 商户只读查询本租户产品分类树层级及顺序 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-MARKET-CERT-HINTS-READ | B4-11 产品目标市场认证提示只读查询 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30、PKG-34 | B4 |  |  |  |
+| B4-MERCHANT-PRODUCT-COPY-READ-PG | B4-07 商户精确读取本租户单个商品已存的指定语言文案 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
+| B4-PRODUCT-ASSET-LINKS-PG | B4-06 商户只读查询本租户商品已关联的媒体与文件 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-PRODUCT-RELATIONS-PG | 产品配件、替代型号与相关产品持久化（PR #194 补登） | feature | P2 |  | B4 |  |  |  |
 | B4-QUOTE-TIER-MINIMUM | 报价草稿未达到最低数量时不套阶梯价（PR #207 补登） | feature | P2 |  | B4 |  |  |  |
 | B5-ALT-PRESERVE-CONFIRMED | 重新生成草稿时保留商户已确认的图片替代文本（PR #271 补登） | feature | P2 |  | B5 |  |  |  |
+| B5-ASSET-STORAGE-USAGE-PG | B5-09 商户只读汇总本租户素材与派生文件的逻辑存储用量 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B5 |  |  |  |
 | B5-SCENE-REAL-SOURCE-ONLY | 场景合成只接受商户实拍产品作前景（PR #300 补登） | feature | P2 |  | B5 |  |  |  |
 | B5-SUBTITLE-CUE-ORDER | 生成字幕时按开始时间稳定排序（PR #269 补登） | feature | P2 |  | B5 |  |  |  |
 | B6-CUSTOM-ATTRIBUTE-CREATE-PG | B6-07 商户创建自定义属性 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30 | B6 |  |  |  |
@@ -154,6 +193,10 @@
 | C5-RENDERER-TERMS-LINK-LOCALE | 静态买家站页脚条款入口使用当前语言（PR #292 补登） | feature | P2 |  | C5 |  |  |  |
 | C5-SOURCE-EDIT-STALE | 草稿保存源内容变更时，标记直接译文过期（PR #309 补登） | feature | P2 |  | C5 |  |  |  |
 | C6-QA-REPORT-READ | 读取发布版本的已存质检报告（PR #165 补登） | feature | P2 |  | C6 |  |  |  |
+| C7-SEARCH-EXCERPT-UNICODE | C7 静态搜索摘要截断时保留完整 Unicode 字符边界 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
+| C7-SEARCH-PRICING-CASE-TEXT | C7 静态站内搜索补入公开套餐名和案例摘要 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
+| C7-SEARCH-PRODUCT-TABLE-TEXT | C7 站内静态搜索补入商品对比表与数据表的公开文字 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
+| C8-DOMAIN-BIND-PENDING-PG | C8 已建站点域名待验证绑定兼容未解绑唯一索引 | fix | P2 | FRZ-04、FRZ-05、PKG-09、PKG-18、PKG-34 | C8 |  |  |  |
 | C9-BREADCRUMB-STRUCTURED-DATA | 为公开买家页的可见面包屑输出结构化数据（PR #319 补登） | feature | P2 |  | C9 |  |  |  |
 | C9-FAQ-PAGE-STRUCTURED-DATA | 公开买家 FAQ 页输出可见问答的结构化数据（PR #322 补登） | feature | P2 |  | C9 |  |  |  |
 | D1-INQUIRY-FORM-FIELD-INVENTORY | 询价表单可选字段盘点（PR #197 补登） | feature | P2 |  | D1 |  |  |  |
@@ -163,10 +206,15 @@
 | D2-SQL-MERCHANT-HIDE-PROBES | SQL 商户询盘列表隐藏每日自测（PR #257 补登） | feature | P2 |  | D2 |  |  |  |
 | D3-REPLY-TEMPLATE-INVENTORY-PG | 商户查看已存回复模板清单（PR #293 补登） | feature | P2 |  | D3 |  |  |  |
 | D4-BUYER-CONTACT-CSV-IMPORT-PG | D4-06 导入买家联系人 CSV 并记录来源 | feature | P2 | FRZ-04、PKG-10、PKG-18、PKG-32 | D4 |  |  |  |
+| D4-CONTACT-INQUIRY-HISTORY-PG | D4 从可见询盘读取同一联系人最近的其他可见询盘摘要 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-INQUIRY-CONTACT-LINK-PG | 新询盘入库时关联本租户买家联系人（PR #285 补登） | feature | P2 |  | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-RESCHEDULE-PG | 调整本人未关闭商机的下次跟进日期（PR #308 补登） | feature | P2 |  | D4 |  |  |  |
 | D4-OWN-DEAL-FORECAST-AMOUNT-PG | 更正本人未关闭商机的内部预计金额（PR #317 补登） | feature | P2 |  | D4 |  |  |  |
+| D5-CHAT-ZH-TW-LEAD-CAPTURE | D5 站点客服识别繁体中文询价、交期、起订量及定制需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | DEPLOY-ADMIN-PROFILE | 测试服后台启动时必须显式指定档位 | fix | P2 |  |  |  |  |  |
+| E1-PROFORMA-TOTAL-CONSISTENCY | E1 形式发票生成时核对行项目小计之和与报价总额 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-28 | E1 |  |  |  |
+| E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
+| E1-QUOTE-LINE-BOUNDS | E1 报价草稿及修订统一限制行描述长度与整数数量 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E2-SANDBOX-EVIDENCE | 收款连接沙箱成功记录只读预检（PR #191 补登） | feature | P2 |  | E2 |  |  |  |
 | E3-PAYMENT-STATUS-READ | 商户只读已存收款请求状态（PR #184 补登） | feature | P2 |  | E3 |  |  |  |
 | E4-DISPUTE-EVIDENCE-QUEUE | 已记录争议的待举证清单（PR #203 补登） | feature | P2 |  | E4 |  |  |  |
@@ -225,7 +273,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 66
+## 等待依赖（pending）· 69
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -266,6 +314,8 @@
 | M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
 | M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
 | XR-ENG-23 | 交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer） | review | P0 | ENG-23 |  |  |  |  |
+| XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  |  |  |
+| XR-FIX-CLAIMS-MAILBOX-TIMEOUT | 交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout） | review | P0 | FIX-CLAIMS-MAILBOX-TIMEOUT |  |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
@@ -276,6 +326,7 @@
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| ADM-UI-TOKENS-SYNC | 三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫 | fix | P2 | FRZ-09、ADM-UI、ADM-UI-BUTTON-PRESSED |  |  |  |  |
 | CH-6 | 主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端） | chain | P2 | M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-F1、M-F2、M-F3、M-F4、M-H1、M-H2、M-H5、M-H6、M-I3、M-J3 |  |  |  |  |
 | CH-7 | 主链路 7：报价到收款到对账到退款（沙箱）（端到端） | chain | P2 | M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-J3 |  |  |  |  |
 | FIX-M-J5-C | M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方 | fix | P2 | FIX-M-J5 |  |  |  |  |

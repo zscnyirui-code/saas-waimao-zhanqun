@@ -488,6 +488,18 @@
       "resolved_at": "2026-12-09T14:06:40.888Z",
       "status": "resolved",
       "title": "PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码"
+    },
+    "B-019": {
+      "affects": [
+        "B7-DNT-MERCHANT-HTTP"
+      ],
+      "detail": "2026-12-13 UTC，#296 原分支首次领取时，远端接受了单任务租约，但连接器邮箱未及时返回确认；本地未取得任务锁。第二次用同一工位、同一分支按官方流程恢复，Git fetch 在 12 秒时超时，未进入续期写入。两次后停止重试，保留原草稿。",
+      "id": "B-019",
+      "kind": "environment",
+      "needs": "恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。",
+      "opened_at": "2026-12-13T03:37:18.102Z",
+      "status": "open",
+      "title": "B7 商户禁译写入：原分支远端领取已确认，本地领取未完成"
     }
   },
   "checkpoints": {
@@ -4849,7 +4861,7 @@
     }
   },
   "counters": {
-    "B": 18,
+    "B": 19,
     "BK": 7,
     "CP": 386,
     "TR": 290
@@ -7701,7 +7713,7 @@
       }
     }
   },
-  "head": "c3457fa352acdea70e2dfb90ee9219830708cdc7516559a4c1fa36998140a493",
+  "head": "bdb990ef5f4fe2a4869d7c4a0e6b8cd320725aff39302ab0abd08793bf9d80d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4411,
+  "seq": 4522,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22552,6 +22564,34 @@
       "status": "ready",
       "title": "开通向导只将已填写的联系方式计入最低资料（PR #272 补登）",
       "updated_at": "2026-12-12T14:51:28.543Z"
+    },
+    "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5": {
+      "accept": "A3-02/03：经真实后台 RPC 与内存编排，核对有效资料进入就绪、UTC 到期时仅对应租户少联系方式、换会话续做保留步骤与用时、确认替代方式后恢复就绪。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:20:20.117Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "组合检查开通的开始、推进、事实确认和最低资料判断；两个合成租户各有三个带商户实拍的产品。未确认联系方式不能准入；到期后不丢后续步骤，另一租户不受影响。不同于 #160 起始续读和 #272 单项联系方式静态覆盖；不宣称持久化重启、真实网络、浏览器或生产环境。",
+          "ts": "2026-12-13T03:20:20.236Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：商户续做保留进度，联系方式过期后重新核验",
+      "updated_at": "2026-12-13T03:20:20.236Z"
     },
     "A4-KYB-CASE-STATUS-READ": {
       "attempts": 0,
@@ -22594,12 +22634,18 @@
       "id": "A6-ALL-FAILED-COUNT-PG",
       "kind": "feature",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "PR #303。保留原 77dbda47 的只读 worker 仓储、诊断命令和原测试，不改 #355 的 SQL 契约与锁。按 dot5 → dot2 交接，S2 新增并锁定真实 worker 入口验收：原实现未集成时 2 项因模块缺失失败，集成后完整 79 份迁移的隔离 PGlite 2/2 通过，正式锁定执行器核实新测试文件实际执行。两租户同事件按收件人计数；已读不消除失败，回退成功后逐条恢复；非法租户和商户入口在事务前拒绝。S5 预审原实现无阻断。不是对原实现倒签锁，也不替代独立交叉评审。未接入运营告警、执行真实投递或验证部署。",
+          "ts": "2026-12-13T03:56:24.626Z"
+        }
+      ],
       "parent": "M-A6",
       "priority": "P2",
       "status": "ready",
       "title": "按租户只读统计全部渠道均失败的通知（PR #303 补登）",
-      "updated_at": "2026-12-12T14:51:39.923Z"
+      "updated_at": "2026-12-13T03:56:24.626Z"
     },
     "A6-CHANNEL-CHAIN-UNIQUE": {
       "attempts": 0,
@@ -22674,12 +22720,23 @@
       "id": "A6-DND-MINUTE-DISPATCH",
       "kind": "feature",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "按 §5 接手 #311 原分支。保留 #241 首条锚定的固定批次、发送中保护及失败后复用摘要 ID；收件人按个人时区以分钟判断免打扰，含开始、不含结束，支持跨夜。旧整点继续可用，单位混用或缺一端拒绝并保留原偏好。",
+          "ts": "2026-12-13T04:21:10.170Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "原 14 项与实现同提交，未倒签旧锁。接手后先独立冻结新增 3 项（9e0fad95），主线 1 绿 2 红；解冲突后 3 项通过。含主线 a45907a5 的 D1 独立用例，分钟及摘要 32/32、CRM 全包 229/229（含前者）、类型和四文件 Biome 均通过。S5 独立静态复核通过，不替代正式交叉评审。",
+          "ts": "2026-12-13T04:21:10.341Z"
+        }
+      ],
       "parent": "M-A6",
       "priority": "P2",
       "status": "ready",
       "title": "通知派送按收件人本地分钟执行免打扰（PR #311 补登）",
-      "updated_at": "2026-12-12T14:51:43.366Z"
+      "updated_at": "2026-12-13T04:21:10.341Z"
     },
     "A6-EFFECTIVE-PREF-PG": {
       "accept": "从现行迁移按字段继承优先序读取有效成员的渠道、摘要、分钟级免打扰与时区；保留显式空渠道和 false；仅只读仓储。",
@@ -22783,6 +22840,38 @@
       "title": "判断当前成员是否有未读站内通知（PR #253 补登）",
       "updated_at": "2026-12-12T14:51:23.736Z"
     },
+    "A6-INQUIRY-ESCALATION-READ-PG": {
+      "accept": "A6-05、R-071：只读本租户 notification_pref 默认行，两列独立回落 5/30。有效成员可读，非成员、停用成员或停用租户拒绝。只返回两项分钟数，不做调度、发件或计费。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:39:24.449Z",
+      "deps": [
+        "A6-INQUIRY-ESCALATION-THRESHOLDS-PG"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-05"
+      ],
+      "id": "A6-INQUIRY-ESCALATION-READ-PG",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "供 dot4 商户服务对接：从认证会话传 tenantId 和 userId，调用 @platform/db-repositories/notification-inquiry-escalation 的 readTenantInquiryEscalation(db, member)。仅返回 remindMinutes 和 escalateMinutes；缺配置逐列回落 5 和 30 分钟。无权限不回落。与 #267 的写入使用同一租户默认行，不是 D2 首响目标。",
+          "ts": "2026-12-13T04:39:24.570Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 先冻结 7c5d7b51，原主线缺模块 5 项红。S5 静审通过；79 项迁移，新增 PGlite 与内存协议桥各 5/5，相邻偏好与管理端原锁回归 13/13，类型、Biome 和锁通过。另在隔离库用合成会话调用 #267 保存 1440/1，VIEWER 读回一致，设置与审计行版本未变，无通知或投递。未连共享库、未部署。",
+          "ts": "2026-12-13T04:39:24.677Z"
+        }
+      ],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户读取本租户生效的询盘未读提醒和未处理升级分钟数",
+      "updated_at": "2026-12-13T04:39:24.677Z"
+    },
     "A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
       "attempts": 1,
       "created_at": "2026-12-12T14:51:26.620Z",
@@ -22831,6 +22920,36 @@
       "title": "邮件通知使用已渲染的本地化标题（PR #220 补登）",
       "updated_at": "2026-12-10T14:25:15.410Z"
     },
+    "A6-MEMBER-BINDING-STATUS-READ-PG": {
+      "accept": "仅本租户有效成员查询自己的 notification_binding。只返回 channel 和 verificationRecorded；不取地址，不涉及设备、发件或可发送授权。覆盖租户隔离、拒绝无效身份、未验证与已验证。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:53:09.664Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "A6-01"
+      ],
+      "id": "A6-MEMBER-BINDING-STATUS-READ-PG",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "商户服务从已认证会话取 tenantId、userId，调用 @platform/db-repositories/notification-binding-status 的 listMemberNotificationBindingStatus(db, member)。只返回 channel 和 verificationRecorded，按渠道排序；空列表表示本人无站外绑定，非法身份或权限不足返回错误。布尔值只说明库中有验证记录，不证明能投递、获授权发送或已经送达。",
+          "ts": "2026-12-13T04:53:09.806Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 先冻结测试 42bd5c83，原主线四项因缺模块而红。合成库 79 项迁移，新增 PGlite 4/4、内存协议桥 4/4；另 3 组相邻通知回归 7/7。仓储类型、两文件 Biome、测试锁及 S5 独立静态复核通过；未接共享库、HTTP、设备、发件或计费。",
+          "ts": "2026-12-13T04:53:09.944Z"
+        }
+      ],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户本人只读列出已绑定的通知渠道及验证记录状态",
+      "updated_at": "2026-12-13T04:53:09.944Z"
+    },
     "A6-MEMBER-QUIET-HOURS-WRITE-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:33.181Z",
@@ -22868,6 +22987,32 @@
       "status": "ready",
       "title": "修复英文回退邮件的语言标签（PR #249 补登）",
       "updated_at": "2026-12-12T14:51:22.298Z"
+    },
+    "A6-PREF-COMPOSITION-ACCEPT-DOT5": {
+      "accept": "完整 PGlite 迁移，以现有三个通知偏好路由串联租户阈值、成员静默分钟和有效偏好读取；覆盖两种写入顺序、租户切换权限、清除、审计与无外发扣费。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:11:21.735Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-PREF-COMPOSITION-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "连接现有 #267、#288、#270（读源 #250）的三个路由处理器，注入合成会话和真实本地 PGlite。79 迁移，2/2 正常采集、零跳过；新锁指纹 1/1、TS 和 Biome 通过。租户 A OWNER/同账号租户 B VIEWER 不交叉，无新增通知、投递、提醒出站、计费、钱包记录；仅验证偏好配置/读取，不宣称 A6-05 的 5/30 分钟定时派发已经实现。",
+          "ts": "2026-12-13T03:11:21.899Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：租户询盘阈值、成员静默与有效偏好读取",
+      "updated_at": "2026-12-13T03:11:21.899Z"
     },
     "A7-CHANGELOG-READ": {
       "attempts": 0,
@@ -22917,6 +23062,33 @@
       "title": "商户读取本人已提交工单的进展（PR #302 补登）",
       "updated_at": "2026-12-12T14:51:39.442Z"
     },
+    "ADM-ANALYTICS-TRAFFIC-SOURCES": {
+      "accept": "已登录的商户访问 /analytics，沿用现有外壳与双语数据行。只请求无参数的流量来源接口，由接口校验活跃租户与所有者；按响应顺序精确展示最近 30 个完整 UTC 日的已存页面浏览量，正确区分加载、空、身份失效、无权、异常与重试；不扩展统计范围，不展示访客或来源原始标识。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:32:24.797Z",
+      "deps": [
+        "ADM-UI",
+        "PKG-33"
+      ],
+      "evidence": [],
+      "fps": [
+        "G1-05"
+      ],
+      "id": "ADM-ANALYTICS-TRAFFIC-SOURCES",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: responsive-table、accessibility。独立锁测 17 项、已存来源接口 9 项（PGlite + pg 内存桥）、外壳与双语导航回归 41 项，合计 67/67 通过；接口另以 PGlite 直连验证 9/9，类型与静态检查通过。云端 Chromium 桌面中文和窄屏英文：未登录跳转、合成登录、断库返回 503；键盘重试通过隔离模拟响应验证七类来源、超大整数、零值和无横向溢出。未连生产或真实 PostgreSQL，未验证生产数据覆盖率。",
+          "ts": "2026-12-13T02:32:24.915Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台：展示已记录的流量来源和浏览量",
+      "updated_at": "2026-12-13T02:32:24.915Z"
+    },
     "ADM-ASSET": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:50.233Z",
@@ -22945,6 +23117,62 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:48.272Z"
     },
+    "ADM-EDITOR-AI-SANDBOX-HINT": {
+      "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:52:09.996Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-14"
+      ],
+      "id": "ADM-EDITOR-AI-SANDBOX-HINT",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: html、accessibility、form-factor-adaptation。英文指令示例的尖括号在 next-intl 开发条件下被误认成标签。原面板独立锁测英文失败、中文通过，修复后两项通过。只改一处固定无变量的提示，读取现有文案，交由 React 转义；无 HTML 注入，不改其他格式化逻辑。后台 95/95，双语文案 19/19，类型与 lint 通过。默认生产包静态渲染中英原文一致。云端 Chromium 真实 Next 开发沙盒核对 320 英文与 1440 中文，完整文案、纯文本和换行均正常；没有触发提议或调用模型。未部署，不代表 C3-14 整体验收。",
+          "ts": "2026-12-13T04:52:10.116Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复英文编辑器开发模式下沙盒指令提示误显示为翻译键",
+      "updated_at": "2026-12-13T04:52:10.116Z"
+    },
+    "ADM-EDITOR-SAVED-VERSIONS": {
+      "accept": "仅真实已入库且有当前语言的首页，展开后通过现有 GET 读取历史，按 nextBefore 查看更早条目，分开显示查询时草稿号及版本号、作者类型和本地时间；中英双语、键盘与窄屏、空错重试、切换后清除旧结果；不含比较、恢复或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:07.097Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-08"
+      ],
+      "id": "ADM-EDITOR-SAVED-VERSIONS",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: html、accessibility、form-factor-adaptation、content-first-noise-reduction。D52 仅做版本列表。UI 20、#202 接口 11、草稿与主题等回归 64，合计 95/95（数据库用 pg 内存桥）；优化时间列后 UI 20/20。新旧锁、类型与静态检查通过。云端 Chromium：真实 Next 沙盒登录，无库演示未请求历史；另调接口 401/503。以 79 项迁移的 PGlite 合成数据回放真实服务投影，隔离组件在 1440/390/320 三视口和三个时区下键盘展开、50+3 分页、同游标重试、刷新、模拟失权清屏，无横向溢出。未连生产库，未部署。",
+          "ts": "2026-12-13T04:48:07.257Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户编辑器：只读展示当前首页已保存的草稿版本列表",
+      "updated_at": "2026-12-13T04:48:07.257Z"
+    },
     "ADM-FACT": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:49.732Z",
@@ -22958,6 +23186,33 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:49.732Z"
+    },
+    "ADM-FACT-PENDING-SYNC": {
+      "accept": "已登录商户在现有 /facts 经同源只读 GET 查看待同步路径与草稿版本。空批次仍有后续游标时允许继续，禁止误报无结果。中英双语、手机及键盘可用，加载、失败重试、登录或无权限等状态明确，不暴露内部标识、不作发布或自动同步。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:25:31.114Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-01"
+      ],
+      "id": "ADM-FACT-PENDING-SYNC",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "dot4 · B3-01：沿用 AppShell 和 Slate Daylight，MWG accessibility、form-factor-adaptation、html。只读调用 #222 的 GET /api/company/pending-sync-pages；草稿路径按纯文本展示，不改事实、不发布。独立验收 10/10，含空批续读和失权清屏；连同外壳回归 66/66。原路由 PGlite 4/4，两个验收锁、Biome、类型及 Next 构建通过。云端 Playwright：未登录重定向及 API 401、沙盒登录后未连数据库 503 为真实 HTTP；重试、连过空批、403 清屏用合成响应，键盘焦点保持，中英切换，1440/390/320 无横向溢出。未做真库、部署或专稿逐像素验收。",
+          "ts": "2026-12-13T02:25:31.293Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户事实账本：列出企业数字变动后待同步的草稿页面",
+      "updated_at": "2026-12-13T02:25:31.293Z"
     },
     "ADM-INQ": {
       "attempts": 0,
@@ -23000,6 +23255,62 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:49.250Z"
+    },
+    "ADM-PROD-PACK-PREVIEW": {
+      "accept": "接已合入主线的 #198 无参 GET 预览，区分未锁定和无直接后继；保留版本文本、发布状态、服务端顺序与品类增减数字字符串；仅提示还有候选，不提供升级或写入。双语、键盘可用、桌面及手机结构和加载、空、拒绝访问、重试状态。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:36:10.011Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-15"
+      ],
+      "id": "ADM-PROD-PACK-PREVIEW",
+      "kind": "feature",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: accessibility、card、html、form-factor-adaptation。沿用 D18/M03 外壳和数据行，未核对行业包专有设计稿。独立锁测 16 项、#198 接口 11 项（pg 内存桥）、外壳与双语导航 41 项，合计 68/68；列表语义调整后锁测 16/16。接口另以 PGlite 直连 11/11；类型、静态检查通过。云端 Chromium 1440 中文及 390/320 英文：真实沙盒登录、无库 503；以模拟响应验证键盘重试、设备时区、顺序及大整数，10 行长码无横溢，重试和刷新各一次 GET，模拟 401/403 后清空旧数据。未连真实 PostgreSQL，未升级行业包，未部署。",
+          "ts": "2026-12-13T04:36:10.145Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "产品页只读查看行业包锁定版本及候选品类差异",
+      "updated_at": "2026-12-13T04:36:10.145Z"
+    },
+    "ADM-PROD-RELATION-SWITCH-QA": {
+      "accept": "完整迁移隔离库、同一账号两租户，调用既有商品关联 GET/PUT，验证切换租户与角色降级后读写权限按当前成员生效、只读时重放与新写均被拒且存量不变；只新增测试及锁，不覆盖真实登录、顶部切换或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:36:10.282Z",
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-10",
+        "A2-05"
+      ],
+      "id": "ADM-PROD-RELATION-SWITCH-QA",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "全量 79 份迁移的 PGlite 隔离库，内置适配器的同一合成账号分属两个租户；替代会话来源和连接工厂，原 GET/PUT 经 admin 数据库入口验证。A 编辑能写入和读回；切到 B 只读后不能沿用 A 权限；回 A 并降为只读，不换会话即拒绝旧关系重放和新关系写入，库中两租户原行及版本均不变。新增场景 1/1 与原商品关联验收 11/11 通过，TypeScript、Biome、独立锁通过。不涉及真实账号、界面、业务改动、原生 PostgreSQL 或测试服。",
+          "ts": "2026-12-13T04:36:10.411Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：锁定同账号切换租户后商品关联的读写权限",
+      "updated_at": "2026-12-13T04:36:10.411Z"
     },
     "ADM-QUOTE": {
       "attempts": 0,
@@ -23084,6 +23395,55 @@
       "title": "商户后台：登录、语言切换与退出按钮按下态",
       "updated_at": "2026-12-13T02:17:24.924Z"
     },
+    "ADM-UI-PRIMITIVES": {
+      "accept": "在 apps/admin/src/components/ui/ 补齐 Figma 0:1 区块 2286:261 与 2274:16431 审计确认缺失的共用原语（Textarea、Breadcrumb、Stepper/StepperItem、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable、DataRow/ListItem），交互浮层与折叠原语基于已安装依赖 radix-ui，全部走 Tokens v2 与 7 档字号，无硬编码色值，通过独立锁定验收测试与类型/Biome 检查。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:52:10.240Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-PRIMITIVES",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms（含多步进度 aria-current=step 与 label/aria-describedby/aria-invalid）、accordion、interest-triggered-tooltips（短提示 Tooltip + 点击可开 InfoPopover）、sortable-table（仅排序列设 aria-sort、原生 button 在 th 内）、natural-interactions。12 个新组件文件 + index.ts 严格对齐 Figma 2286:261 与 2274:16431（DataRow 312:169829），交互原语全部基于 radix-ui，全部使用 Tokens v2 变量类。按 #8 分工不触碰手机 M06。",
+          "ts": "2026-12-13T04:52:10.365Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台补齐 Figma 2286:261 共用原语与 DataRow（基于 radix-ui）",
+      "updated_at": "2026-12-13T04:52:10.365Z"
+    },
+    "ADM-UI-TOKENS-SYNC": {
+      "accept": "Button 全部 5 个变体（含 danger）按 Figma Button 3:20 补齐可用态门控 :active 按下反馈与禁用/忙碌不透明度；admin/ops/www 三端 globals.css 保持 Tokens v2 一致、统一 7 档字号（www 另含 Display/Hero 与 Display/Section）与浮层动效令牌（320ms/240ms）；Sheet/DropdownMenu 浮层动效接入令牌并挂 motion-safe；admin instrumentation.ts 在 Edge 下门控 Node-only 导入消除 node:fs 警告并保留生产档位失败关闭守卫。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:07.438Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "ADM-UI-BUTTON-PRESSED"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-TOKENS-SYNC",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：natural-interactions（清晰悬停/焦点/按下反馈且保持 :focus-visible 可见、无缩放位移）、forms、accordion、interest-triggered-tooltips、sortable-table。对照 Figma 0:1（Button 3:20、7 档字号 2:37–2:43、Tokens v2）与 Site Motion 128:254（overlay enter 320ms / exit 240ms）完成三端 globals.css、Button、Sheet、DropdownMenu 与 instrumentation.ts 对齐，不破坏已合并的 ADM-UI-BUTTON-PRESSED 锁定测试。",
+          "ts": "2026-12-13T04:48:07.601Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫",
+      "updated_at": "2026-12-13T04:48:07.601Z"
+    },
     "ADM-WALLET": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:51.198Z",
@@ -23145,6 +23505,65 @@
       "status": "ready",
       "title": "产品 CSV 原文导入后端（PR #117 补登）",
       "updated_at": "2026-12-12T14:50:53.898Z"
+    },
+    "B1-WIZARD-CANDIDATE-IDENTITY-FIX": {
+      "accept": "修复商户向导批量导入时过滤空值后后续记录错绑旧行主体。保留通过校验的属性和值与原行主体类型、可空编号，不改校验器或待确认状态。用合成数据覆盖中间缺行及无编号主体，复验 #402 原始锁测，原 QA 分支不修改。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:51:12.455Z",
+      "deps": [
+        "PKG-07",
+        "PKG-08",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [
+        "B1-15",
+        "A3-16",
+        "B2-01",
+        "B2-03"
+      ],
+      "id": "B1-WIZARD-CANDIDATE-IDENTITY-FIX",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "承接 #402 验收发现，不接管 dot5 原分支。表外文件 packages/orchestration/src/onboarding.ts 属 A3 开通导入调用，A3/B1/B2 归 dot2。按筛选前生成的唯一候选编号保留原主体 ID，身份缺省仍为 null，不用文件名补；主体类型、属性和值取同一校验结果。Git v2 双端核实；fcdcbba7 先锁新测，合成向导实跑混合主体、空行和同值不同型号从 2 失败 1 通过到 3/3。#402 头 5ee4699e 的原始验收与锁按原字节在仓库外复验，1 失败 1 通过到 2/2。旧导入回归定向 3/3（未选其余 24）。类型、Biome、三锁及 S5 通过。仅进程内向导，不表示持久化来源行或实际部署；主线合入后原验收可同步重跑。",
+          "ts": "2026-12-13T04:51:12.619Z"
+        }
+      ],
+      "parent": "M-B1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "B1-15 向导导入候选过滤后按原始行绑定事实主体",
+      "updated_at": "2026-12-13T04:51:12.619Z"
+    },
+    "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5": {
+      "accept": "两个合成租户共用证书号码，使用真实确认服务，证书到期后保留确认历史、从有效事实和编辑器读回排除；拒绝新保存引用和发布预检，另一租户不受影响。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:44:59.591Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-08",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "合成证据待核不能确认；合成检查通过后经人类主体实际确认。只改测试库 A 的证书有效日，由迁移触发器联动事实，再查编辑器和预检。79 迁移 PGlite，定向 2/2，锁 1/1，未生成发布版本；不涉及原生 PostgreSQL、线上撤下或证书服务。",
+          "ts": "2026-12-13T03:44:59.783Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：证书到期联动已确认事实和编辑器预检",
+      "updated_at": "2026-12-13T03:44:59.783Z"
     },
     "B2-EDITOR-FACT-EXPIRY-GATE": {
       "attempts": 0,
@@ -23496,6 +23915,34 @@
       "title": "浅底品牌标志不再白字叠白底（PR #263 补登）",
       "updated_at": "2026-12-12T14:51:26.145Z"
     },
+    "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4": {
+      "accept": "同一合成商户的员工人数新草稿不替代已确认值；经用户主体确认后，档案读新值、旧引用页只列一次，拒绝继续保存旧引用和发布预检；版本与使用记录不变，其他租户隔离。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:36:10.554Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-08",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "B3-01 / B2-03：全量 79 份迁移的隔离 PGlite，内置合成登录、商户数据库入口、真实事实仓储、两个 GET 与编辑器服务端动作。候选期旧数字可用，替代确认后旧值的两处引用仅产生一条待同步记录，拒绝旧稿保存及发布预检；保留草稿历史、引用和另一租户数据。匿名与登录专项 2/2，TypeScript、Biome 及独立锁校验通过。只加验收，不改业务；未在原生 PostgreSQL 或测试服验证，未实际发布。",
+          "ts": "2026-12-13T04:36:10.682Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检",
+      "updated_at": "2026-12-13T04:36:10.682Z"
+    },
     "B3-PROFILE-DISCRETE-COUNTS": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:16.532Z",
@@ -23592,6 +24039,36 @@
       "title": "修复产品分类移动后的子树层级（PR #298 补登）",
       "updated_at": "2026-12-12T14:51:37.472Z"
     },
+    "B4-CATEGORY-TREE-READ-PG": {
+      "accept": "按当前商户在任成员产品读取权限查询本租户持久化分类，返回实际父子关系、层级与稳定顺序，区分后台名称、slug 与行业包代码。无权或停用不返回，合规空树返回空。不写分类、不替代单语言名维护或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:21:10.528Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-01"
+      ],
+      "id": "B4-CATEGORY-TREE-READ-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "dot2 原工位通过 Git v2 正式领取，已核对 held/mine、in_progress 与本地锁。独立验收先锁于 b385a7c0。商户仓储 @platform/db-repositories/merchant-product-category-tree 导出 listMerchantProductCategoryTree(db, {tenantId,userId})；身份来自当前商户会话，按 depth、sortOrder、id 升序返回数组，节点仅含 id、parentId、depth、nameZh、slug、packCategoryCode、sortOrder。合法空树返回 []；非法旧父链整树拒绝。不改分类、译名或发布。79 迁移隔离 PGlite 与 PostgreSQL 驱动内存桥各 4/4；PKG-34 双驱动回归 28/28；另验旧四级树升级返回 conflict，原仓储合法改挂后子树层级同步。S5 预审无阻断，类型、Biome 与测试锁通过。",
+          "ts": "2026-12-13T04:21:10.689Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-01 商户只读查询本租户产品分类树层级及顺序",
+      "updated_at": "2026-12-13T04:21:10.689Z"
+    },
     "B4-MARKET-CERT-HINTS-READ": {
       "accept": "只读取行业包已有提示，不声称产品取得认证",
       "attempts": 0,
@@ -23617,6 +24094,66 @@
       "status": "ready",
       "title": "B4-11 产品目标市场认证提示只读查询",
       "updated_at": "2026-12-11T23:27:34.128Z"
+    },
+    "B4-MERCHANT-PRODUCT-COPY-READ-PG": {
+      "accept": "MEMBER 按 product.manage/read 只读可用本租户单个商品指定的开放语言文案：语言、标题、可空描述、卖点、应用场景。英简繁独立，不回退；本商品缺该文案返回 null。无权拒绝，跨租户与商品不存在一致。不取编辑身份，不生成、审批或发布。完整迁移隔离库验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:07.774Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-07"
+      ],
+      "id": "B4-MERCHANT-PRODUCT-COPY-READ-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B4-07 只读。dot4 后续可用 @platform/db-repositories/merchant-product-copy 的 readMerchantProductCopy(db, member, productId, locale)，身份由可信商户会话提供。仅返回 locale、title、description、sellingPoints、applications 或 null；无权拒绝。按 OPEN_SITE_LOCALES 精确区分 en/zh-CN/zh-TW，无文案不作回退。不生成、审批或发布，不作为买家站数据源。S2 先锁 5 红（缺模块），实现后 79 迁移隔离 PGlite 5/5，内存桥正式执行 1 个锁文件。另以合成运营开通两租户，测试库写入三语文案，两次断开重连验证按语言更新和跨租隔离。类型、Biome、S5 预审通过，未替代交叉评审。",
+          "ts": "2026-12-13T04:48:07.936Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-07 商户精确读取本租户单个商品已存的指定语言文案",
+      "updated_at": "2026-12-13T04:48:07.936Z"
+    },
+    "B4-PRODUCT-ASSET-LINKS-PG": {
+      "accept": "MEMBER 按产品权限读取本租户已挂素材，按 sort_order 与 asset_id 稳定分页，返回关联角色、变体归属及是否确认；隔离其他产品、租户和无权成员，不返回存储地址或确认人，不写入或决定公开资格。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:52:15.490Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-06"
+      ],
+      "id": "B4-PRODUCT-ASSET-LINKS-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "dot2 原工位正式领取后已核对远端 held/mine 及本地 in_progress+锁。b0075d74 先锁独立验收。商户仓储 @platform/db-repositories/merchant-product-asset-links 导出 listMerchantProductAssetLinks(db, {tenantId,userId}, productId, after?)；身份来自商户会话，按本商品 (sort_order,asset_id) 升序，每页 50 条。items 仅含 assetId、variantId、role、sortOrder、confirmed，nextCursor 末页为 null。confirmed 仅指关联已确认，不是公开授权；不读取文件地址、确认人或素材内容。S5 预审无阻断，79 迁移 PGlite 与 PostgreSQL 驱动内存桥各 5/5，PKG-34 双驱动回归 28/28，类型、Biome 和冻结校验通过。未新增 HTTP、界面或外部服务调用。",
+          "ts": "2026-12-13T03:52:15.622Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-06 商户只读查询本租户商品已关联的媒体与文件",
+      "updated_at": "2026-12-13T03:52:15.622Z"
     },
     "B4-PRODUCT-RELATIONS-PG": {
       "attempts": 0,
@@ -23665,6 +24202,36 @@
       "status": "ready",
       "title": "重新生成草稿时保留商户已确认的图片替代文本（PR #271 补登）",
       "updated_at": "2026-12-12T14:51:28.057Z"
+    },
+    "B5-ASSET-STORAGE-USAGE-PG": {
+      "accept": "当前在任成员具备产品与素材读取权限、租户有效时，按同一 SQL 快照分别汇总本租户 asset、asset_rendition 实存行字节及两者总计，精确十进制字符串，空库为零。相同摘要不折叠不同记录，删除及级联后不计；不查文件，不返回路径，不作为物理空间或计费依据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:45:27.199Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B5-09"
+      ],
+      "id": "B5-ASSET-STORAGE-USAGE-PG",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "dot4 可从 @platform/db-repositories/merchant-asset-storage-usage 调用 getMerchantAssetStorageUsage(db,{tenantId,userId})，身份取自认证会话。返回 assetBytes、renditionBytes、totalBytes 三个十进制字符串；每条在库素材（含编辑新素材）及派生记录各计一次，不含原始资料文件、不用于账单。MEMBER 只读，当前租户和 product.manage/read 同快照核验。Git v2 归属与本地在途一致，ea53b55b 先锁 5 个独立红测，79 迁移合成 PGlite、内存桥各 5/5，覆盖超过 bigint 的精度、重复摘要、级联删除、空库及权限隔离。TS、Biome、锁与 S5 预审通过。仅仓储，不表示已接入界面、计费、搜索或对象存储。",
+          "ts": "2026-12-13T04:45:27.323Z"
+        }
+      ],
+      "parent": "M-B5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B5-09 商户只读汇总本租户素材与派生文件的逻辑存储用量",
+      "updated_at": "2026-12-13T04:45:27.323Z"
     },
     "B5-SCENE-REAL-SOURCE-ONLY": {
       "attempts": 0,
@@ -23812,12 +24379,58 @@
       "id": "B7-DNT-MERCHANT-HTTP",
       "kind": "feature",
       "module": "B7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "未完成。#296 保留原有租户状态校验和测试，本次只登记领取阻塞，未新增 HTTP 写入路由、未改验收锁。恢复后先由独立测试工位锁定写入验收，再在现有禁译查询接口旁接入 POST 并验证权限、租户隔离与幂等性。",
+          "ts": "2026-12-13T03:37:18.261Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "2026-12-13 UTC，#296 原工位已从领取阻塞恢复。仓库合入 #366 后按原分支、原身份核对，远端租约归本工位且有效，本地 in_progress 和任务锁均确认。原 blocked 分片只记录当时的超时，保留不改；后续以本记录为准。",
+          "ts": "2026-12-13T03:37:18.387Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "交接 dot4：POST /api/glossary/do-not-translate 使用当前会话和同源 JSON，提交 sourceLocale、targetLocale、sourceTerm、locked；仅解锁时传必填 target。返回 {changed:boolean}，重复提交同一状态返回 false。查询沿用 GET，不变更 UI。租户与成员状态在事务内锁定后，另用新语句复查 fact.manage 写权限，实际变化才写脱敏审计。",
+          "ts": "2026-12-13T03:37:18.498Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "独立锁测 e358ee06、cbe550d5。S5 二次静态预审通过。加固后使用合成租户：HTTP 在 PGlite、node-postgres 内存桥各 31/31（POST 9、GET 22）；仓储 6/6，同一成员降权后拒绝解锁的用例在内存桥另验 1/1。后台与仓储类型检查、Biome 通过。未验证真实并发、部署或外部服务。",
+          "ts": "2026-12-13T03:37:18.608Z"
+        }
+      ],
       "parent": "M-B7",
       "priority": "P2",
       "status": "ready",
       "title": "草稿：禁译写入拒绝停用租户，HTTP 尚未接线（PR #296 补登）",
-      "updated_at": "2026-12-12T14:51:36.520Z"
+      "updated_at": "2026-12-13T03:37:18.608Z"
+    },
+    "B7-DNT-PACK-ROUNDTRIP-QA-DOT5": {
+      "accept": "合成真实数据库行业包普通术语经现有真实后台路由禁译、解锁，三个语言对消费者与普通改写读回一致、重复种入不覆盖；同字同译不自动认作禁译。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:21:10.859Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B7-DNT-PACK-ROUNDTRIP-QA-DOT5",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "把 #163 行业包种入、#296 禁译写入、#275 列表、#132 候选及 #223/#224 普通术语读写串在同一合成库。只验术语分类和审计，不代表接入实际翻译器、从外部收发或生产改写。",
+          "ts": "2026-12-13T04:21:11.019Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：行业包术语的禁译锁定和解锁联动",
+      "updated_at": "2026-12-13T04:21:11.019Z"
     },
     "B7-DNT-PAIR-INVENTORY": {
       "attempts": 0,
@@ -24121,6 +24734,32 @@
       "title": "保留商户给 WhatsApp 联系按钮配置的预填消息（PR #316 补登）",
       "updated_at": "2026-12-12T14:51:45.885Z"
     },
+    "C10-CONSENT-RUNTIME-ACCEPT-DOT5": {
+      "accept": "验证实际渲染页面和同域脚本：默认无横幅、不发第三方统计加载请求；配置后拒绝保持不加载，同意只请求已配置标签且不重复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:31:29.574Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-CONSENT-RUNTIME-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C10-02 独立验收：英语、简中两条真实编译路由均加载各自 HTML 所引用的本地哈希脚本。无配置、仅 GA4、仅 Meta、同时启用四组全部通过。初始化、拒绝时无第三方脚本；同意仅出现配置的资源和标识；重复点击不重复。拦截 append 而不插入、不加载外部脚本，无真实请求。",
+          "ts": "2026-12-13T04:31:29.709Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "C10 已编译站点同意或拒绝后的统计脚本独立验收",
+      "updated_at": "2026-12-13T04:31:29.709Z"
+    },
     "C10-FORM-PRIVACY-POLICY-LINKS": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:48.872Z",
@@ -24273,6 +24912,33 @@
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
       "updated_at": "2026-12-03T11:14:24.916Z"
     },
+    "C5-EDITOR-LOCALE-COVERAGE-DOT5": {
+      "accept": "经实际同一页面的编辑保存和覆盖读取，源版本过旧时三语状态保持；合法修改直接来源只标记下游，保留人工锁、译文及历史来源。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:31:29.865Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-04"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-EDITOR-LOCALE-COVERAGE-DOT5",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "把 #309 编辑保存和 #196 覆盖读取串联；人工锁定译文也可能是另一语言的直接来源。合成数据库与本地后台调用，无真实翻译、发布或 C6 质检报告；不改旧锁或业务代码。",
+          "ts": "2026-12-13T04:31:29.995Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：同页保存与三语覆盖状态读回",
+      "updated_at": "2026-12-13T04:31:29.995Z"
+    },
     "C5-HREFLANG-INDEXABLE-SIBLINGS": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:14.975Z",
@@ -24369,6 +25035,62 @@
       "title": "草稿保存源内容变更时，标记直接译文过期（PR #309 补登）",
       "updated_at": "2026-12-12T14:51:42.336Z"
     },
+    "C5-TERMS-PUBLISHED-LINK-QA-DOT5": {
+      "accept": "经实际本地编辑、发布和买家 Worker，从默认/英文别名/繁中页跟随实际条款链接，收到商户自定义正文；未翻译时核对正文回退，拒绝双重语言前缀。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:51:12.797Z",
+      "deps": [
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-TERMS-PUBLISHED-LINK-QA-DOT5",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "用合成站点发布仅英文正文的自定义条款页，从首页、英文别名和繁中入口跟随真实页脚链接到商户正文。繁中回退仍为该英文原文，不是系统替代模板；直接英文别名能访问，双重语言前缀返回 404。Vitest 4/4，类型、格式和新锁校验通过。",
+          "ts": "2026-12-13T04:51:12.961Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "C5 买家站条款链接跨语言别名可达验收",
+      "updated_at": "2026-12-13T04:51:12.961Z"
+    },
+    "C6-PUBLISH-EXPIRY-ACCEPT-DOT5": {
+      "accept": "真实本地编辑器、发布 RPC 与买家请求；候选证书到期拒绝发布、原指针及两路由的买家内容保持；改用有效证书后可重新发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:31:30.138Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PUBLISH-EXPIRY-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C6-02 与 B2：初始页不含证书。草稿绑定的合成证书跨 UTC 日期到期后，实际发布返回 422 fact_unconfirmed，旧版本的完整路由指针与首页、英文别名内容逐字节不变。更换有效证书后重发返回 200，仅新版出现新证书。",
+          "ts": "2026-12-13T04:31:30.280Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "C6 证书到期拒绝发布时保留买家原版本的独立验收",
+      "updated_at": "2026-12-13T04:31:30.280Z"
+    },
     "C6-QA-REPORT-READ": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:05.878Z",
@@ -24384,6 +25106,184 @@
       "status": "ready",
       "title": "读取发布版本的已存质检报告（PR #165 补登）",
       "updated_at": "2026-12-12T14:51:05.878Z"
+    },
+    "C7-SEARCH-EXCERPT-UNICODE": {
+      "accept": "仅修改 apps/renderer/src/compiler.ts 的 compileSinglePageForLocale 静态索引 searchDoc.excerpt。合法 Unicode 文本沿用原 220 个 UTF-16 单元上限；未超限原样保留，超限保留前 217 单元及三个 ASCII 句点，仅在边界切开有效代理对时回退一个单元。独立合成锁测经编译入口验证 search-index.<locale>.json 的补充平面字符、ASCII 对照、恰好上限及变更页增量重编一致性；不改 HTML、CSS、浏览器脚本、搜索 API、冻结接口、现有锁测或部署。既存索引及未重编页面不会自动刷新，旧产物需重编受影响页面或全量重建。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:35:41.996Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-EXCERPT-UNICODE",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #379：S2 远端 81ffd2d9 先锁双语静态索引及变更页增量编译，3 红 3 绿，复现摘要截断后留下孤立代理单元。S4 本地 0f646914（源码 0a3b9037）TR-000291 原锁 6/6，TR-000292 类型、Biome、锁和范围核验通过，TR-000293 静态索引与增量回归 5/5（另 26 项未选）。S5 独立预审覆盖 20 个合成场景，样本中仅两个语言索引变化，140 个非索引文件一致，变更页增量重编与全量一致。未真实发布；旧索引和复用页须重编受影响页面或全量重建。",
+          "ts": "2026-12-13T03:35:42.151Z"
+        }
+      ],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 静态搜索摘要截断时保留完整 Unicode 字符边界",
+      "updated_at": "2026-12-13T03:35:42.151Z"
+    },
+    "C7-SEARCH-PRICING-CASE-TEXT": {
+      "accept": "仅修复 apps/renderer/src/compiler.ts 的 extractPlainTextFromBlocks，补入当前语种已渲染的 Pricing.plan.kind=tiers 中各 tier.name，和 CaseStudies.items 各 title 之后的同项 summary；按原区块、条目顺序取词，沿用空白归一、摘要 220 个 UTF-16 单元与完整字符边界、现有关键词和可索引页规则。不泛化 items 的 summary，不额外索引价格、功能、客户、成果、链接等结构字段。独立离线锁测按语种检查 search-index JSON、显式 noindex、变更页增量及全量重建。未重新编译的既存页面需重编或全量重建。不改 HTML、CSS、脚本、查询服务、旧锁、部署或其他工作线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:21:11.190Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-PRICING-CASE-TEXT",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #392：S2 在 c10647c5 独立锁定双语静态索引；中英文套餐名和案例摘要、长摘要与变更页增量漏文 4 红，其他字段和 noindex 对照 2 绿。S4 本地 837b2736（源码 0be23b00）TR-000291 原锁 6/6，TR-000292 Renderer 类型、Biome、本项及 #379 双锁和范围检查通过，TR-000293 定向回归 21/21（另 68 项未选）。S5 独立预审覆盖 8 个合成场景，56 个非索引文件未变。未上线或重建任何站点；既存及复用页需重编受影响页面或全量重建。",
+          "ts": "2026-12-13T04:21:11.360Z"
+        }
+      ],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 静态站内搜索补入公开套餐名和案例摘要",
+      "updated_at": "2026-12-13T04:21:11.360Z"
+    },
+    "C7-SEARCH-PRODUCT-TABLE-TEXT": {
+      "accept": "仅改 apps/renderer/src/compiler.ts 的静态索引文本提取。保留原标题一次；按区块和逐行顺序，ComparisonTable 收录 columns 及各行 feature、values，DataTable 收录 headers 与各行单元格；只收录当前语言已解析且公开呈现的字符串，含已确认事实的展示值，不新增固定 Feature、ID、元数据、链接等结构字段，不扩大其他区块范围。离线中英合成样例锁定实际 search-index.*.json，保留空白归一、单页 noindex、220 个 UTF-16 单元与 16 个关键词上限、完整补充字符边界，变更页增量等于全量。未重编旧页需另行重建，不改 HTML、样式、脚本、查询或 API，不改旧锁，不上线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:51:13.140Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-PRODUCT-TABLE-TEXT",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #419：登记 ccf35b98，S2 独立锁测 da7c1f09（中英、无标题和增量漏值 4 红，其他列表及 noindex 两项通过）。S4 8e693928 / b07759d3：TR-000291 离线双语索引 6/6，TR-000292 类型、Biome、6 锁 7 文件和 diff 通过，TR-000293 既有 Unicode、套餐案例 12 项，搜索增量 5 项及 Worker 1 项通过。S5 独立预审 8 场景，56 个非索引文件逐字一致。不改 HTML、样式、脚本、查询或 API；未实际发布，复用旧缓存页须另重编或全量重建。",
+          "ts": "2026-12-13T04:51:13.312Z"
+        }
+      ],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 站内静态搜索补入商品对比表与数据表的公开文字",
+      "updated_at": "2026-12-13T04:51:13.312Z"
+    },
+    "C7-SEARCH-WORKER-ACCEPT-DOT5": {
+      "accept": "真实本地 Worker 读取两版同站点的多语索引、目标页和站点地图；只令中文 noindex 后从索引与地图及时移除，英文保留且中文目标页仍可直达。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:21:11.533Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-SEARCH-WORKER-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "独立于 #379 只检查渲染产物的回归。本项同时走本地渲染、增量发版、Worker 读索引、目标页面及站点地图，包含 Unicode 边界和 canonical。使用完全合成站点，不联系外部搜索引擎或真实发布，不宣称生产缓存行为。",
+          "ts": "2026-12-13T04:21:11.693Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：买家搜索索引、目标页与按语言停止索引",
+      "updated_at": "2026-12-13T04:21:11.693Z"
+    },
+    "C8-DOMAIN-BIND-PENDING-PG": {
+      "accept": "修现有 bindSiteDomainInDb 默认绑定及同站点首选切换，兼容初始与完整迁移。已存在站点新建绑定由数据库默认 PENDING_DNS，重试不降级已验证状态；解绑保留历史、重绑新 ID，冲突回滚且不改变他租户。只用合成数据，无 DNS 或其他外呼，不改建站、权限或迁移。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:51:13.485Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "C8-02",
+        "C8-07",
+        "C8-08"
+      ],
+      "id": "C8-DOMAIN-BIND-PENDING-PG",
+      "kind": "fix",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "已有站点 bindSiteDomainInDb 在 0450 后因旧冲突目标报 42P10。现按 R-061 锁租户、站点、已有域名；新绑定沿用库默认状态与未解绑唯一索引，重试保留验证，切主域和冲突回滚在同一事务。原身份 held/mine 和本地 in_progress 已核实。2c6ee41e 先锁独立验收，S5 复核通过。79 迁移原 app_user 在 PGlite 与内存桥各 5/5；历史 PKG-34 双驱动 28/28；重试不改行版本、显式 ACTIVE 仍 42501。类型、Biome、新旧锁通过。只测合成数据，无 DNS 或外部调用，未验证并发。独立 C1 依赖：ensureSiteRowInDb 在 0400 后显式写 status 触发 42501，本修复不改建站入口。",
+          "ts": "2026-12-13T04:51:13.644Z"
+        }
+      ],
+      "parent": "M-C8",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C8 已建站点域名待验证绑定兼容未解绑唯一索引",
+      "updated_at": "2026-12-13T04:51:13.644Z"
+    },
+    "C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5": {
+      "accept": "两个合成租户通过本地真实适配器与买家 Worker，核对验证和发布次序、验证前后版本切换、子域跳转保留路径参数及清退不影响其他租户。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:56:24.796Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "用本地合成域名、边缘存储和 Worker fetch，覆盖两个租户不同次序及撤出后的隔离。MX 只核对保留指引，未实测、更改 DNS、签发 TLS、触碰真实证书或用 PostgreSQL；不宣称覆盖生产上的域名切换。",
+          "ts": "2026-12-13T03:56:24.941Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：TXT 验证前后买家 Worker 切换与网站收尾",
+      "updated_at": "2026-12-13T03:56:24.941Z"
     },
     "C9-BREADCRUMB-STRUCTURED-DATA": {
       "attempts": 0,
@@ -24695,6 +25595,35 @@
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
     },
+    "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5": {
+      "accept": "经完整迁移的合成 PGlite 串联 WEB_FORM 仓储入库、轮流分配及销售收件箱，锁定分配前不可见、重放不重派也不消耗轮次、跨租户隔离和最小列表四字段。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:11:50.343Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "覆盖 D1 网站询盘与 D2-01/04 仓储边界：公开站入库角色及受限后台角色的三个真实仓储入口；两个租户复用相同邮箱、提交键及成员 ID，独立联系人、列表和轮转。79 份迁移，定向 Vitest 2/2、零跳过；新增锁校验 1/1。非 HTTP、原生 PostgreSQL、Chatwoot 或真实通知回执。既有 #285/#126/#352 的锁和实现保持不变。",
+          "ts": "2026-12-13T03:11:50.471Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：买家询盘入库、自动分配与商户销售收件箱",
+      "updated_at": "2026-12-13T03:11:50.471Z"
+    },
     "D1-INQUIRY-FORM-FIELD-INVENTORY": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:10.630Z",
@@ -24726,6 +25655,33 @@
       "status": "ready",
       "title": "询盘意向只计入保留的非空产品 ID（PR #295 补登）",
       "updated_at": "2026-12-12T14:51:36.051Z"
+    },
+    "D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5": {
+      "accept": "用真实本地 CRM 与自带沙盒邮件适配器合成双租户。匹配本租户抑制项后不落回执，但询盘和联系人保留；同邮箱另一租户不受影响，幂等重放不重新发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:40:27.085Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-10",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "正常对照、换键短时合并和原请求重放使用相同买家邮箱但独立租户。A 的沙盒抑制命中两次、无沙盒落信；B 独立入库/联系数据，沙盒成功一次，重放不新增。独立定向 2/2、锁 1/1；不证明真实发送、商户通知结算或 PostgreSQL 落库；与 #371 的数据库分配范围不同。",
+          "ts": "2026-12-13T03:40:27.254Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：买家回执受抑制时仍保留商户询盘",
+      "updated_at": "2026-12-13T03:40:27.254Z"
     },
     "D2-AUTO-ASSIGN-SQL": {
       "attempts": 1,
@@ -24876,6 +25832,38 @@
       "title": "SQL 商户询盘列表隐藏每日自测（PR #257 补登）",
       "updated_at": "2026-12-12T14:51:25.166Z"
     },
+    "D3-REPLY-TEMPLATE-CREATE-PG": {
+      "accept": "仅新增 @platform/db-repositories/managed-reply-template 的 createManagedReplyTemplateInDb。身份取自可信会话，在同一事务核对 ACTIVE/ONBOARDING 租户、ACTIVE 成员、OWNER/ADMIN 及 inquiry.reply 写权限，创建 0540 reply_template 与不含模板文本的审计。校验用途、名称、语言、主题与正文，变量只作纯文本原样存储；同租户同语言同名原子冲突，不覆盖。仅返回 id/name/purpose/language。用完整迁移合成数据独立锁测授权、租户隔离、冲突和审计回滚。仅约束此管理员入口，不改既有 SALES 底层能力、旧 SQL/RLS/锁测、GET；SALES 创建权限、变量求值、POST 另项，不发信、不改 UI，不代表 D3-07 全量或生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:02:04.611Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-07",
+        "A2-02"
+      ],
+      "id": "D3-REPLY-TEMPLATE-CREATE-PG",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "PR #369。S2 先提交独立验收及锁；S4 实现经 S5 预审。合成 PGlite 完整 79 份迁移专项 9/9，定向仓储回归 3 文件 17/17，类型、Biome、测试锁和变更范围检查通过。仅新管理员仓储入口要求 OWNER/ADMIN，不改变既有 SALES 底层能力。未做 HTTP、变量求值或发信，未在原生 PostgreSQL 或生产验证。此记录不替代正式测试证据或交叉评审。",
+          "ts": "2026-12-13T03:02:04.800Z"
+        }
+      ],
+      "parent": "M-D3",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D3 管理员创建租户共享回复模板并原子审计",
+      "updated_at": "2026-12-13T03:02:04.800Z"
+    },
     "D3-REPLY-TEMPLATE-INVENTORY-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:35.083Z",
@@ -24917,6 +25905,40 @@
       "title": "D4-06 导入买家联系人 CSV 并记录来源",
       "updated_at": "2026-12-11T23:27:34.514Z"
     },
+    "D4-CONTACT-INQUIRY-HISTORY-PG": {
+      "accept": "仅新增 @platform/db-repositories/contact-inquiry-history 的 listContactInquiryHistoryInDb(db, tenantId, userId, inquiryId)。可信会话租户及用户，UUID 无效 invalid_input；只读 MEMBER 同一 SQL 快照按 ACTIVE、inquiry.view 授权，整体无权 forbidden。锚点与各候选均须同租户、非自测、非垃圾；开启仅看本人时 SALES 只看分配给自己的记录。仅按非空 contact_id 外键取其他询盘，不由邮箱推断。已授权但锚点不可见、不存在、无联系人或没有关联记录均返回 []。排除锚点后按 received_at DESC、created_at DESC、id ASC 取最近至多 20 条，仅 id、status、channel、receivedAtIso，不返回总数、联系方式或正文。合成数据库独立锁测；不改既有查询、迁移、锁、HTTP 或 UI，不等同完整时间线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:21:11.865Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-01",
+        "D4-03",
+        "A2-06",
+        "D2-08"
+      ],
+      "id": "D4-CONTACT-INQUIRY-HISTORY-PG",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #387：S2 在 f7dae8fa 用 79 项迁移的合成 PGlite 固定 9 项验收，真实授权对照 1 绿、缺新入口 8 红。S4 本地 29038e85（源码 976a7b94）TR-000291 原锁 9/9，TR-000292 包类型、Biome、锁及范围通过，TR-000293 D2/D4 仓储定向回归 4 文件 23/23。S5 独立预审及 29 行合成数据桥接复核通过，检查可见范围、最小投影和排序。仅只读仓储，未接 Admin 或 HTTP，未用真实联系人，非完整客户时间线、原生 PostgreSQL 或生产验收。",
+          "ts": "2026-12-13T04:21:12.035Z"
+        }
+      ],
+      "parent": "M-D4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D4 从可见询盘读取同一联系人最近的其他可见询盘摘要",
+      "updated_at": "2026-12-13T04:21:12.035Z"
+    },
     "D4-INQUIRY-CONTACT-LINK-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:31.721Z",
@@ -24932,6 +25954,66 @@
       "status": "ready",
       "title": "新询盘入库时关联本租户买家联系人（PR #285 补登）",
       "updated_at": "2026-12-12T14:51:31.721Z"
+    },
+    "D4-INQUIRY-CSV-PROVENANCE-QA-DOT5": {
+      "accept": "两个隔离合成租户，完整 PGlite 迁移，经询盘仓储入口与商户 CSV 导入路由交错办理；保持首次来源，不重复创建联系人。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:31:30.422Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-INQUIRY-CSV-PROVENANCE-QA-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D4-01/06：两个租户共享相同合成邮箱和外部编号，各自从询盘或 CSV 先进入。后续 WEB_FORM、EMAIL 询盘复用本户首次联系人，重放不再创建联系人或导入审计，并保留来源、记录版本、创建者和保留期。只读商户事务回证；本地 1/1、零跳过、类型及锁通过。",
+          "ts": "2026-12-13T04:31:30.554Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D4 首次询盘建联系人和 CSV 导入来源保留的独立验收",
+      "updated_at": "2026-12-13T04:31:30.554Z"
+    },
+    "D4-OWN-DEAL-EDIT-BASELINES-PG": {
+      "accept": "仅新增 @platform/db-repositories/own-deal-edit-baselines 只读入口。可信 tenantId、userId 在同一数据库快照按现有跟进及预计金额写入口核对 ACTIVE 成员、ACTIVE/ONBOARDING 租户和 inquiry.reply 写权限。仅本人会员身份负责且未 WON/LOST 的同租户商机；按 id 升序游标分页，每页 1–50 条。只返回 id、expectedNextFollowUpOn（日期或空）、expected（最小货币单位精确整数字符串和币种或空）及 nextCursor，不返回联系人、标题等私密字段。独立锁测用完整迁移与合成数据核对权限、隔离、分页及日期/大整数精度；不改写入口、冻结接口、HTTP/UI，不声称生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:51:47.628Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02",
+        "A2-02",
+        "A2-05"
+      ],
+      "id": "D4-OWN-DEAL-EDIT-BASELINES-PG",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "PR #367。S2 先提交独立验收及锁，S4 实现后 S5 预审通过。合成 PGlite 完整 79 份迁移：本项 9/9；仓储包其余 43 个文件 220 通过、1 项既有 E2 真库环境用例跳过。类型、Biome、测试锁及范围检查通过。仅新增只读仓储入口，未接入 HTTP、Admin、生产或原生 PostgreSQL。本说明不替代正式测试证据或独立交叉评审。",
+          "ts": "2026-12-13T02:51:47.813Z"
+        }
+      ],
+      "parent": "M-D4",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D4 本人未关闭商机的跟进日期与预计金额编辑基线分页读取",
+      "updated_at": "2026-12-13T02:51:47.813Z"
     },
     "D4-OWN-DEAL-FOLLOWUP-RESCHEDULE-PG": {
       "attempts": 0,
@@ -24949,6 +26031,33 @@
       "title": "调整本人未关闭商机的下次跟进日期（PR #308 补登）",
       "updated_at": "2026-12-12T14:51:41.859Z"
     },
+    "D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5": {
+      "accept": "完整迁移的合成 PGlite 用现有基线仓储、跟进修改路由及同一仓储读回，检查精确大额金额和币种、改期和请求重试、旧基线保护、两名同租户销售转派后的可见性与审计。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:16.274Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "合并 #367 的基线读取与 #308 的改期路由分别有锁测，本项独立验收串联这两个实际入口。仅使用本地合成会话、合成归属和数据库夹具，不代表真实 HTTP 部署、原生 PostgreSQL 或生产作业；不改变旧锁、业务或界面。",
+          "ts": "2026-12-13T03:29:16.439Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：销售本人商机的跟进日期读取、修改与换负责人",
+      "updated_at": "2026-12-13T03:29:16.439Z"
+    },
     "D4-OWN-DEAL-FORECAST-AMOUNT-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:46.366Z",
@@ -24964,6 +26073,62 @@
       "status": "ready",
       "title": "更正本人未关闭商机的内部预计金额（PR #317 补登）",
       "updated_at": "2026-12-12T14:51:46.366Z"
+    },
+    "D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5": {
+      "accept": "合成买家经真实本地 Worker 获得聊天留资提示，不因提示自动建单；明确再次提交后，商户收件和来源审计一致，重复请求不多建单，另租户同邮箱和提交键互不相干。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:21:12.207Z",
+      "deps": [
+        "PKG-10",
+        "PKG-13",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "#375 是繁中聊天留资提示，本项串联现有聊天、独立询盘请求和商户收件箱；来源按安全审计字段读回。不是聊天自动提取、浏览器操作、会话绑定或原生 PostgreSQL；不使用真实外部验证、邮件和生产服务。",
+          "ts": "2026-12-13T04:21:12.365Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：买家聊天显式转询盘与商户收件箱",
+      "updated_at": "2026-12-13T04:21:12.365Z"
+    },
+    "D5-CHAT-ZH-TW-LEAD-CAPTURE": {
+      "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 中既有普通商务意图词表。经 POST /_api/chat 实际调用链，用合成访客的繁体中文報價、價格、單價、多少錢、貨期、起訂量、客製化、訂製和貼牌需求核对进入既有 LEAD_CAPTURE_PROMPT。保留 AI 披露，不提供具体报价、交期或认证承诺；普通产品咨询不得误转留资，预算耗尽仍留言。保留原简体中文及英文行为，不改安全策略、顺序、文案、API、UI、锁测或其他系统路径；不涉及真实访客、联系方式、发信、收款或对外调用，不声称已创建询盘或生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:32:53.537Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [
+        "D5-02",
+        "D5-03"
+      ],
+      "id": "D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #375：S2 首锁 ecb78365 离线 Worker POST /_api/chat 11 红 3 绿。S4 初版 2e0626a1 误将部分制造日期及退换货期限问题识别为商务需求，S2 独立追加 38323ab5 词境回归（5 红 5 绿），未改原锁。S4 终版 885b6a75（源码 8f010c89）TR-000294 双锁 24/24，TR-000295 两包类型、Biome 与双锁核验通过，TR-000296 Worker + CRM 定向 6/6（另 40 项未选）。S5 终版复审及 16/16 独立离线 Worker 复核通过。只涉及意图识别，不自动创建询盘，不发信或收付款，不代表生产或 XR 验收。",
+          "ts": "2026-12-13T03:32:53.708Z"
+        }
+      ],
+      "parent": "M-D5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D5 站点客服识别繁体中文询价、交期、起订量及定制需求",
+      "updated_at": "2026-12-13T03:32:53.708Z"
     },
     "DEPLOY-ADMIN-PROFILE": {
       "attempts": 0,
@@ -25082,6 +26247,153 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E1-PROFORMA-TOTAL-CONSISTENCY": {
+      "accept": "限已归属 dot3 的 PKG-28 实际单据入口 createTransactionalDocsEngine().renderProformaInvoice，在 packages/transactional-docs/src/proforma.ts 校验，不改共享契约。仅用离线合成报价；逐行按既有数量与最小货币单位单价安全整数规则计算小计，以 BigInt 精确求和。输入总额偏大、偏小、单行或累计越过安全整数均拒绝并返回 AppError(invalid_input)，不重定价、不改输入；保留既有冷静期优先。正确金额（含零、边界、多行与 JPY）中英输出、纯文本和内容摘要不变。独立锁测先行，不改旧锁、模板、排版、HTTP、审批、邮件或支付，不调用真实服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:08.110Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05"
+      ],
+      "id": "E1-PROFORMA-TOTAL-CONSISTENCY",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #414：登记 2083902a，S2 独立锁测 467101e1（USD 差一、JPY 差一、零报非零与累计溢出共 5 红，另 8 个对照过）。S4 ca9de3e6 / e13130f3：TR-000291 离线合成 13/13，TR-000292 类型、Biome、双锁、diff 通过，TR-000293 原单据定向 7/7，TR-000294 三币种 USD/JPY/KWD 合法样本的 HTML、纯文本及摘要与原版一致。S5 独立复核含 30 例正常输出逐字相同。仅 PKG-28 单据入口，不改模板、HTTP、审批或支付，不开具真实单据或外发。",
+          "ts": "2026-12-13T04:48:08.280Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 形式发票生成时核对行项目小计之和与报价总额",
+      "updated_at": "2026-12-13T04:48:08.280Z"
+    },
+    "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY": {
+      "accept": "仅修改 packages/trade-payments/src/payout-and-quotes.ts 的 approveAndSendQuote。与 0610 约束和 quoteMachine 对齐：在本租户有 quote.send 权限、关联账户有效的普通草稿上，截止 T 前 1 毫秒可人工批准为 SENT 并记录批准人及一次原有 quote.sent 审计；T 当刻和 T 后拒绝为 invalid_state，保持草稿 DRAFT、原批准人字段、版本和其余内容不变，不写成功审计，不将草稿改为 EXPIRED。独立锁测使用合成租户和注入时钟，限本地领域流转；不改其他生命周期、买家链接、Worker、API、迁移、旧锁或金额规则，不触发邮件、支付、部署等外部操作。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:44:25.425Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-04",
+        "E1-09"
+      ],
+      "id": "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #382：S2 在 a7afa879 先锁合成时钟，T−1 ms 对照通过，T 误批且记成功审计，T+1 ms 拒绝却把草稿改成 EXPIRED，两项失败。S4 本地 72b8e626（源码 c71c8f42）TR-000291 原锁 3/3，TR-000292 类型、Biome、锁及范围通过，TR-000293 既有授权、连续编号、行校验与修订定向 8/8（另 19 项未选）。S5 独立预审和时区边界复核通过。仅为进程内领域测试，SENT 不代表送达；未改买家链接或实际发送、收付款、部署，不代表数据库或生产验收。",
+          "ts": "2026-12-13T03:44:25.616Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿",
+      "updated_at": "2026-12-13T03:44:25.616Z"
+    },
+    "E1-QUOTE-LINE-BOUNDS": {
+      "accept": "仅修正 packages/trade-payments/src/payout-and-quotes.ts 既有创建及修订共用的行校验。按 0610 quote_line 上限，延用 trim 后描述最多 2000 个 Unicode 码点，正整数数量最大 99,999,999,999（numeric(14,3) 的 11 位整数部分）。保留 BigInt 金额、最小货币单位、权限与原有整数约定；越界 validation_failed。独立合成锁测核对 quotes.createDraft / createQuoteDraft 及 reviseQuote 的 2000/2001 码点、零单价隔离数量上界、后行无效不得耗号或记成功审计、修订失败旧版不变且合法重试可成功。不改迁移、冻结接口、HTTP/UI；不发送报价、不收付款，不声称已完成数据库或生产接入。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:11:50.599Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-07"
+      ],
+      "id": "E1-QUOTE-LINE-BOUNDS",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #370：S2 远端 051b326b 固定 6 项验收，2 绿 4 红，超界第二行原会耗号、记成功审计或替换原稿。S4 本地 03afaee2（源码 5bf886a8）TR-000291 原锁 6/6，TR-000292 trade-payments 和 api-server 类型、Biome、锁与范围通过，TR-000293 原有连续单号与权限定向 2/2（另 19 项未选）。S5 独立预审与隔离 RPC、合成草稿及修订复核通过。仅领域校验，未发报价、未收付款，不代表数据库、生产或 XR 验收。",
+          "ts": "2026-12-13T03:11:50.729Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 报价草稿及修订统一限制行描述长度与整数数量",
+      "updated_at": "2026-12-13T03:11:50.729Z"
+    },
+    "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5": {
+      "accept": "本地合成内存服务，两行各合法但总和超出安全整数的修订不可破坏已审批买家快照或审计；合法上界修订须重新批准，版本、行和总额准确读回。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:49:32.280Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "与 #370 的单行金额约束、草稿字段错误以及原有正常修订不同：独立检查审批后两个合法行的共同总和、失败修订保持原链接和已批准内容，合法边界版需要重新审批并切换买家快照。不涉及真实报价、邮件、支付、数据库或生产部署。",
+          "ts": "2026-12-13T03:49:32.402Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：报价修订合计边界与买家审批快照",
+      "updated_at": "2026-12-13T03:49:32.402Z"
+    },
+    "E2-E3-DISPUTE-READ-QA-DOT5": {
+      "accept": "用完整迁移的合成 TEST 数据串起三个只读入口，观察请求从待处理、成功、争议到退款的当前状态、沙盒记录判定与证据清单，重复读取不改数据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:44:59.924Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-11",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E2-E3-DISPUTE-READ-QA-DOT5",
+      "kind": "review",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "组合核对 #191、#184、#203 的现存入口。沙盒列的 true 只表示当前存在同连接的非 LIVE 成功或退款记录；既不是资金到账或退款指令，也不是正式模式准入。只在本地合成测试库用合法状态夹具，不接支付或退款服务商。",
+          "ts": "2026-12-13T03:45:00.060Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：TEST 支付记录、商户状态与待举证队列的一致读回",
+      "updated_at": "2026-12-13T03:45:00.060Z"
     },
     "E2-SANDBOX-EVIDENCE": {
       "attempts": 0,
@@ -25970,6 +27282,48 @@
       "status": "passed",
       "title": "修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
       "updated_at": "2026-12-09T18:24:54.034Z"
+    },
+    "FIX-CLAIMS-GIT-V2-TIMEOUT": {
+      "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:46:30.488Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CLAIMS-GIT-V2-TIMEOUT",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "针对 Dot 在 #303 / #361 反馈的 Git-v2 远端核对超时与 bridge 写后回读报 claims_unreachable 故障，已先锁定 tools/eng/tests/fix-claims-git-v2-timeout.test.mjs（.eng/test-locks/locks-fix-claims-git-v2-timeout-tests.json）再修复 claims-git-v2.mjs 与 claims-git-v2-bridge.mjs。",
+          "ts": "2026-12-13T02:46:30.655Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈",
+      "updated_at": "2026-12-13T02:46:30.655Z"
+    },
+    "FIX-CLAIMS-MAILBOX-TIMEOUT": {
+      "accept": "1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:54.829Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CLAIMS-MAILBOX-TIMEOUT",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "针对 Dot1 在 #364 / #368 触发的 GitHub 连接器写租约超时（42s/45s 不足覆盖多步 MCP create_blob/create_tree/create_commit/update_ref 往返），继 #366 合入后按约定独立修复：已先锁定 tools/eng/tests/fix-claims-mailbox-timeout.test.mjs（.eng/test-locks/locks-fix-claims-mailbox-timeout-tests.json），再将 claims-connector-mailbox.mjs 窗口提至 115000ms、claims-git-v2-bridge.mjs bridgeWrite 超时提至 120000ms，保持全部安全与失败关闭不变量。",
+          "ts": "2026-12-13T03:29:54.989Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口",
+      "updated_at": "2026-12-13T03:29:54.989Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -27588,11 +28942,17 @@
       "fps": [],
       "id": "FRZ09-UI-SMS-ERROR",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：sms-otp-form（单输入框 type=text + inputMode=numeric + autocomplete=one-time-code、提示置于输入框上方）、accessible-error-announcement（交互后才标记 aria-invalid 与 role=alert，初始 aria-invalid=false）。按 Figma 2:4（237:53709 / 237:53749 / 2243:19458）在 apps/admin/src/app/login/ 补齐手机短信验证码验证与统一错误态：验证码无效或过期时保留当前短信渠道与原手机号上下文（显示验证方式卡），点击“返回短信验证”直接回到原手机号短信验证输入并恢复焦点；只有显式点击“改用邮箱验证码”“换邮箱”或短信页既有“余额不足”/“返回邮箱登录”才切回邮箱登录；不发送真实短信、不授权登录。独立验收测试锁定于 .eng/test-locks/locks-frz09-ui-sms-error-tests.json。",
+          "ts": "2026-12-13T04:53:10.092Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "手机短信验证码失效后留在同一验证流程",
-      "updated_at": "2026-12-11T06:35:04.044Z"
+      "updated_at": "2026-12-13T04:53:10.092Z"
     },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",
@@ -28147,6 +29507,74 @@
       "status": "ready",
       "title": "后台忽略浏览器明确拒绝的语言偏好（PR #306 补登）",
       "updated_at": "2026-12-12T14:51:40.884Z"
+    },
+    "I6-SCHEDULER-PROBE-ISOLATION": {
+      "accept": "首页探测抛错时按既有失败值记录，不截断当前租户的独立合成询盘或后续租户；保留过滤、HTTP 状态及采样器失败语义。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:40:21.179Z",
+      "deps": [
+        "PKG-19",
+        "PKG-12"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I6-SCHEDULER-PROBE-ISOLATION",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "独立初红 4/6，调度器验收最终 24/24，零跳过，类型、Biome 和锁指纹通过。仅使用合成站点与依赖，没有访问真实租户或部署。",
+          "ts": "2026-12-13T02:40:21.349Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样",
+      "updated_at": "2026-12-13T02:40:21.349Z"
+    },
+    "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5": {
+      "accept": "按精确主线提交验证一组普通合并对照和包含业务代码的自动合并；分开记录合并、台账归并与部署的结果、来源及证据边界。只读，不改工作流或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:36:31.938Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5",
+      "kind": "ops",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Git 主线祖先已核对；#348 的 deploy 确实被触发但预检失败；#353/#355/#352 的自动合并 SHA 没查到 push 部署作业（#352 实含仓储源码）。与 GitHub 官方 GITHUB_TOKEN 规则一致。分片或合并成功不作为测试服上线证据。",
+          "ts": "2026-12-13T02:36:32.124Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "区分自动合并、台账归并与测试服部署回执",
+      "updated_at": "2026-12-13T02:36:32.124Z"
+    },
+    "J4-LAUNCH-EVIDENCE-WINDOW-DOT5": {
+      "accept": "对同一主线截点的 20 条 PR 入口分类，区分代码、验收和真实部署；保持原百分比为基线，不在缺原始权重时重算；保留三条优先路径下一份具体证据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:45:34.332Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-LAUNCH-EVIDENCE-WINDOW-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "90be5d43 固定截点，近期 20 条可核对 PR 为 9 业务/运行源改动、4 工程底座、3 独立验收、1 部署回执证据、2 仅台账、1 首父无净内容变化。这里统计 PR 落地类别，不是功能进度得分。三条路径报告逐项说明哪些仅本地合成、哪些仍需真实环境回执；不将草稿、更晚提交或自动合并当成已验收、部署或上线。",
+          "ts": "2026-12-13T03:45:34.514Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复盘：20 条主线 PR 的上线证据与三条关键路径",
+      "updated_at": "2026-12-13T03:45:34.514Z"
     },
     "J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",
@@ -32084,6 +33512,40 @@
       "status": "ready",
       "title": "交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
       "updated_at": "2026-12-09T18:24:54.126Z"
+    },
+    "XR-FIX-CLAIMS-GIT-V2-TIMEOUT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-CLAIMS-GIT-V2-TIMEOUT-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:46:30.817Z",
+      "deps": [
+        "FIX-CLAIMS-GIT-V2-TIMEOUT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-CLAIMS-GIT-V2-TIMEOUT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout）",
+      "updated_at": "2026-12-13T02:46:30.817Z"
+    },
+    "XR-FIX-CLAIMS-MAILBOX-TIMEOUT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-CLAIMS-MAILBOX-TIMEOUT-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:55.131Z",
+      "deps": [
+        "FIX-CLAIMS-MAILBOX-TIMEOUT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-CLAIMS-MAILBOX-TIMEOUT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout）",
+      "updated_at": "2026-12-13T03:29:55.131Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
