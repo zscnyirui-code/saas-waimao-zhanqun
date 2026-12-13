@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "f5dd63a9c4426dbbc392ecc780ce3c53c62606893c5837b9f63b974791241077",
+  "head": "8dc6adc6b112110f0d39bbea67b96bd92f8da1070367705432038bb7c6cc2790",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5452,
+  "seq": 5455,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45371,6 +45371,38 @@
       "status": "ready",
       "title": "修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验",
       "updated_at": "2026-12-13T18:00:18.313Z"
+    },
+    "WWW-DRAWER-BREAKPOINT": {
+      "accept": "仅现有 WwwMobileDrawer：开着的手机抽屉进入与 lg:hidden 一致的桌面断点时正常关闭，恢复桌面键盘操作，aria-expanded 同步；窄屏内调整不误关，回窄屏不自开且可再打开。保留中英文路由、原生 Esc/遮罩/按钮、无障碍语义和 #796 冻结验收。不请求账号、外部服务或真实业务，云端合成浏览器先验证切换问题。",
+      "attempts": 0,
+      "created_at": "2026-12-13T18:20:10.714Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [
+        "I7-01",
+        "I7-02"
+      ],
+      "id": "WWW-DRAWER-BREAKPOINT",
+      "kind": "fix",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "I7，MWG: navigation-drawer / dialog。监听与 lg:hidden 一致的 64rem 断点，仅在进入桌面且抽屉仍打开时调用原生关闭；展开值与实际开合同步，卸载时移除监听。保留原生手机关闭回焦，不修改导航内容、路由或账号。",
+          "ts": "2026-12-13T18:20:10.903Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "原版 6/12，修正后 12/12，官网 7 组共 118/118，7 锁、类型及格式通过。断网 Chromium 中英六组实测 1023→1024、窄屏内调整、反复跨界：原生模态退出后焦点在页面，Tab 可进入可见控件；关闭时不抢焦，手机 Esc、关闭按钮和遮罩回焦正常。仅合成页面。",
+          "ts": "2026-12-13T18:20:11.063Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "官网窄屏导航切到桌面断点时关闭原生抽屉并释放模态",
+      "updated_at": "2026-12-13T18:20:11.063Z"
     },
     "WWW-FULL-PAGES-SLICE": {
       "accept": "统一导航壳（WwwHeader/WwwFooter）与 390px 原生 <dialog> 手机抽屉导航接入 /features、/pricing、/rates、/cases、/templates、/help、/status、/join 真实路由；全部子页双语 zh-CN/en 对照 Figma 2:5 与现有 Tokens v2，/cases 与 /templates 显式标明示例场景非真实客户背书，/status 显式标注状态源待接入/静态说明且不伪造实时可用率；锁测、全量单测、类型、构建与 Playwright 1440x900/390x844 实测通过。",
