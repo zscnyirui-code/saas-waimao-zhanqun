@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-HISTORY-SPAM-REFILL-QA",
+      "title": "D4 联系人最近历史在询盘标垃圾后按可见范围补位",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "module": "D4",
+      "fps": [
+        "D4-03",
+        "D2-03",
+        "D2-08"
+      ],
+      "accept": "完整迁移合成库，真实只读仓储：同一联系人历史项标为垃圾后，销售和只读成员各自按可见范围补齐最近 20 条；锚点标为垃圾后查不到关联历史，读取不改记录。"
+    },
+    {
+      "op": "task_note",
+      "id": "D4-HISTORY-SPAM-REFILL-QA",
+      "text": "独立验收 dot3 #387 的只读联系人历史，基于 9a1ae06c。完整迁移的 PGlite 合成库，标垃圾仅作为已提交的测试夹具；实际调用 listContactInquiryHistoryInDb。新增 1 项与原历史、跨渠道回读 10 项共 11/11，独立指纹、仓储类型和 Biome 检查通过。仅验证最近询盘摘要，不是业务写入、完整时间线或实站验收。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D4-HISTORY-SPAM-REFILL-QA",
+      "title": "补测询盘标垃圾后联系人历史的补位",
+      "summary": "核对销售与只读成员各自可见的最近 20 条摘要、垃圾锚点返回空列表、换锚点后不回流；检查读取前后询盘、联系人和审计行版本不变。"
+    }
+  ]
+}
