@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：商品规格冲突可按来源分别确认并核对导出（B2-IMPORT-CHOICE-RPC-DOT5）</h3>
+      <p>新增独立联验，核对两款商品的不同功率来源、各自确认人和时间；未选草稿不进入已确认列表。仅新增验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可读取指定语言的图片替代文本（ADM-ASSET-IMAGE-ALT-GET）</h3>
+      <p>只返回所选语言的已存文字。尚未填写时返回 null，不使用其他语言或文件名代替。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补充误标询盘捞回后的计时与清理验收（D2-RESTORE-SLA-RETENTION-DOT5）</h3>
       <p>用受控时钟串联收件箱、首次响应、分类留存和回执计数。仅覆盖本地 CRM 领域服务与沙盒邮件，不代表数据库持久化、实际发信、前端或生产验收。</p>
     </article>
