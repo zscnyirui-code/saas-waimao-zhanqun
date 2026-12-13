@@ -594,6 +594,10 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
       if (entry.state.status !== 'CANARY_RUNNING') {
         throw new AppError('invalid_state', `发布 ${entry.state.releaseId} 已处于终态 ${entry.state.status}，不再接受评估`)
       }
+      // 整包不合法时尚未发生评估；对象内的异常指标仍按下方不健康规则回滚。
+      if (telemetry === null || typeof telemetry !== 'object' || Array.isArray(telemetry)) {
+        throw new AppError('invalid_input', '金丝雀评估需要非数组的遥测对象')
+      }
       const { canaryPolicy } = this.loadEnvironmentMatrix()
       const validMetric = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
       // 指标缺失、非有限数或为负：按不健康处理（失败关闭，回滚）
