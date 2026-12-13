@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-REPLY-TEMPLATE-CONTENT-PG",
+      "title": "D3 管理员读取与按原文校验更新回复模板主题和正文",
+      "module": "D3",
+      "fps": [
+        "D3-07"
+      ],
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "accept": "D3-07/0540：沿用 #401 的 MEMBER 管理权限，按本租户已知 ID 读写仅返回 {id,subject,body}。主题可空且 null 不等同空串，主题/正文 500/20000 码点；先核对原文，再判无变更；实际修改与最小审计原子提交。销售清单与旧草稿快照不变，不解析变量、不发信。"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-REPLY-TEMPLATE-CONTENT-PG",
+      "text": "现有 #369 负责创建、#401 仅改名，#781 验证旧草稿历史。仅增加同店管理成员按模板编号读回与条件更新主题、正文，保留空主题、字面文本和旧草稿。独立用合成数据库验收，不读实际邮件、不发送、不接页面或部署。"
+    }
+  ]
+}
