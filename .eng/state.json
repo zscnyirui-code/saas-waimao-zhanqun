@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "91761a874b78e4c36b59d033406cec41d6edd836556a2e1ded343249f7b2618c",
+  "head": "26377a4fea2a89a5084f3691744a6a5fb91861f19897d431ad09bcf49ef76a4e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4709,
+  "seq": 4711,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22778,6 +22778,32 @@
       "status": "ready",
       "title": "A4-11 企业验证提交前拒绝证明文件保留截止的不存在日期",
       "updated_at": "2026-12-13T06:01:07.332Z"
+    },
+    "A4-KYB-REVIEW-STATUS-DOT5": {
+      "accept": "离线全迁移数据库用两家合成企业的状态元数据，合法发起一户重新复核后真实商户状态接口读到新轮次及申诉重置，重复读取不变且另一户不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:18:07.387Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-KYB-REVIEW-STATUS-DOT5",
+      "kind": "review",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Dot5 独立验收 A4-10/12。离线 PGlite 完整 79 份迁移，用两家合成企业既有状态和测试复核员，在 ops 数据库入口只将甲户状态切换到 IN_REVIEW。轮次与申诉标记均由 0130 触发器处理。以各自业主会话夹具和 admin 数据库入口调用真实 GET /api/merchant/kyb/status，甲由第 1 轮进入第 2 轮，已用申诉重置；乙仍在第 4 轮，复核时间不变。目标 Vitest 1/1、admin 类型检查、单文件 Biome、锁摘要核验通过。",
+          "ts": "2026-12-13T07:18:07.557Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定企业复核轮次到商户状态回读",
+      "updated_at": "2026-12-13T07:18:07.557Z"
     },
     "A4-KYB-UBO-EXACT-TOTAL": {
       "accept": "普通持股 25.03%、39.02%、35.95% 无论顺序均为 100%，不因二进制误差误拒。单人 25%–100% 和总和不可超过 100% 保持；不放宽、不取整、不新增小数位上限。原有拒绝在任何计费或筛查前发生，审核、身份与存储不变。",
