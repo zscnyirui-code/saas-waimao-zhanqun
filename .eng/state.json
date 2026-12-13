@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "bf8bea49e0531496938b0ea593fad0c3d9658e4f26644a94529a63e4e76593d9",
+  "head": "8bf2454c0fc6b009d75cf0fe6afa3f917c8822a351a3d913fb71cb3681aae925",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4685,
+  "seq": 4688,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -25953,6 +25953,39 @@
       "status": "ready",
       "title": "避免商户重复自动保存误改译文过期状态",
       "updated_at": "2026-12-13T06:07:23.598Z"
+    },
+    "C3-COMMAND-LOCALE-STALENESS": {
+      "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:50:43.852Z",
+      "deps": [
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-15",
+        "C5-05"
+      ],
+      "id": "C3-COMMAND-LOCALE-STALENESS",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "C3-15 / C5-05：editor.applyCommand 完成校验与编辑后，沿用 #459 的深比较。按目标语言比较命令前后实际页面，不把同值写入或原位移动算作内容改动。成功仍增加版本、保留历史与审计；未改自动保存、管理界面或权限。",
+          "ts": "2026-12-13T06:50:44.041Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 独立验收先冻结于 a991bfe9：原 4 红 2 绿，现 6/6。云端隔离 editor-engine 四文件 64/64，类型、Biome、五份测试锁、S5 静审通过。用合成数据走挂载的 RPC 处理器验证新译保持、实改标旧、同值不清、真改恢复、撤销重做、越界及只读与他人锁拒绝。未接外部服务，非浏览器或持久化验收。",
+          "ts": "2026-12-13T06:50:44.199Z"
+        }
+      ],
+      "parent": "M-C3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "编辑命令没有改动页面内容时保持译文原状态",
+      "updated_at": "2026-12-13T06:50:44.199Z"
     },
     "C3-PAGE-SAVED-VERSION-HISTORY": {
       "attempts": 0,
