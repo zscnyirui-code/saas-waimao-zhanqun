@@ -50,7 +50,6 @@ export default async function LoginPage() {
         </div>
         <div className="mx-auto flex w-full max-w-[36rem] flex-1 flex-col py-8 md:justify-center md:py-10">
           <h1 className="text-3xl font-semibold">{t('auth.title')}</h1>
-          <p className="mt-3 text-sm text-ink-muted">{t('auth.subtitle')}</p>
           <LoginForm available={isLoginAvailable()} />
           <p className="mt-6 text-xs text-ink-muted">{t('auth.legalNotice')}</p>
         </div>

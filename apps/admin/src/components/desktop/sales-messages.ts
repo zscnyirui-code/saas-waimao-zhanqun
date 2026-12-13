@@ -196,7 +196,7 @@ const zhCN = {
     errorMessage: '报价与收款没有加载出来：网络连接中断。你的筛选条件已保留，点“重新加载”即可；多次失败请查看系统状态。',
     readonlyNotice: '当前主视图为只读核对模式；支付与争议举证遵循平台不经手资金原则。',
     disputesSectionTitle: '退款与争议举证队列',
-    d23PreviewSummary: '展开报价单编辑结构与发送前检查清单（D23）',
+    d23PreviewSummary: '展开报价单编辑结构与发送前检查清单',
     editor: {
       title: '报价单编辑器',
       subtitle: '价格引用已确认产品价格表，资金通过你连接的支付机构直达你的账户。',
@@ -435,7 +435,7 @@ const en = {
     errorMessage: 'Could not load quotes and payments due to a network interruption. Your filters are preserved; click Reload.',
     readonlyNotice: 'Read-only overview: payments settle directly via your connected provider and dispute evidence stays read-only.',
     disputesSectionTitle: 'Refunds & dispute evidence queue',
-    d23PreviewSummary: 'Expand quote workspace schema & pre-send checks (D23)',
+    d23PreviewSummary: 'Expand quote workspace schema & pre-send checks',
     editor: {
       title: 'Quote editor',
       subtitle: 'Unit prices reference verified catalog price tables; funds settle directly into your connected provider account.',
