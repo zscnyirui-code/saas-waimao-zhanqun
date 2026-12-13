@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "8d60e83ad6ead083eeac0ac65cb9630b74e2ea539fd92bfb59108c398329803c",
+  "head": "2d39da11436582898761f15e46c3c8f023039f3da2adf423694f758dc1318242",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5383,
+  "seq": 5384,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -33719,6 +33719,33 @@
       "status": "ready",
       "title": "锁定同一询盘两次回复的最新投递与首次响应",
       "updated_at": "2026-12-13T11:38:01.329Z"
+    },
+    "D3-OWN-MANUAL-DRAFT-SAVE-PG": {
+      "accept": "仅新增 PostgreSQL 创建草稿入口：可信会话的同店在任成员须有 inquiry.view/read 和 inquiry.reply/write，且仍是该条非测试非垃圾询盘的当前接单人。受限 MEMBER 事务创建其本人 USER/DRAFT；不做更新，把正文排除在日志外。复用现有同租户幂等键，相同主体、询盘、内容和键重放或并发只产生一条，拒绝异主体、内容变化或已定稿的冲突，不返回对方资料或覆盖旧稿；每次重放继续核验权限。独立锁测用全量迁移、两个合成租户，验证重读仍为未发，越权无写入，出站记录、送达事件和首次回复不变。不接 AI、模板、审批、SMTP、队列、HTTP 或 UI；不改权限、旧迁移和旧锁。只交付持久化草稿，不宣称 D3-01 全功能或回复已发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T16:08:41.249Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-01",
+        "A2-02",
+        "A2-06"
+      ],
+      "id": "D3-OWN-MANUAL-DRAFT-SAVE-PG",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [],
+      "parent": "M-D3",
+      "priority": "P1",
+      "status": "ready",
+      "title": "为本人接单的询盘保存一份手写未发送回复草稿（Dot3）",
+      "updated_at": "2026-12-13T16:08:41.249Z"
     },
     "D3-OWN-REPLY-DELIVERY-PG": {
       "accept": "仅新增 @platform/db-repositories/own-reply-delivery 的 getLatestOwnReplyDeliveryInDb(db, tenantId, userId, inquiryId)。租户和用户来自可信会话，非法 UUID 为 invalid_input。只读 MEMBER 单查询同快照核验 ACTIVE 成员、inquiry.view 读和 inquiry.reply 写权限，无权 forbidden。限同租户、非自测、非垃圾且当前可见的询盘；SALES 本人开关启用时限分配给本人。仅取本人批准的 outbound_message REPLY，按原始 approved_at 降序、消息 id 升序取一条；缺失、不可见、无本人回复均 null。只返 {replyDraftId,status,sentAtIso}，原样保留七态与可空的 UTC 发信时间；排队不等于交给发信方，SENT 不等于 DELIVERED。不取自动回执、转发、联系方式、正文、失败原因或发信方信息。离线合成库锁测，不写库、不发信、不改既有锁、迁移、HTTP 或 UI。",
