@@ -291,12 +291,12 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       },
       importSheet: {
         title: '批量导入产品目录',
-        description: '上传表格或产品规格文件，导入后需逐项核对事实引用才可上线。',
+        description: '这里只统计本地选取的文件数量，不会上传或导入。关闭后清空选择。',
         dropTitle: '拖入 Excel / CSV 产品表，或点击选择文件',
-        dropHint: '支持 .xlsx、.csv，单次导入不自动跳过事实核验',
+        dropHint: '可多选 .xlsx 或 .csv 文件',
         formatLabel: '字段校验',
-        formatValue: '自动检查型号唯一性、币种格式与事实引用状态',
-        selectedHint: '已选择待检文件，将在接入导入服务后执行解析',
+        formatValue: '导入前请核对型号唯一性、币种格式与事实引用状态',
+        selectedHint: '已选本地文件',
       },
     },
     facts: {
@@ -501,12 +501,12 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       },
       importSheet: {
         title: 'Batch import catalog',
-        description: 'Upload spreadsheet files; imported items require fact verification before going live.',
+        description: 'This panel only counts local files. It does not upload or import them. Closing it clears the selection.',
         dropTitle: 'Drop Excel / CSV sheet here or browse files',
-        dropHint: 'Supports .xlsx and .csv; fact verification is never skipped',
+        dropHint: 'Select one or more .xlsx or .csv files',
         formatLabel: 'Validation rules',
-        formatValue: 'Verifies unique SKU, currency format, and linked fact status',
-        selectedHint: 'Files queued for inspection once import service is connected',
+        formatValue: 'Check SKU uniqueness, currency format, and linked facts before import',
+        selectedHint: 'Local files selected',
       },
     },
     facts: {
