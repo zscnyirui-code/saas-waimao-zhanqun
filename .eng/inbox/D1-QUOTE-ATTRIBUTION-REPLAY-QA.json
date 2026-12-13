@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-QUOTE-ATTRIBUTION-REPLAY-QA",
+      "title": "锁定单品询价数量与推广归因从 Worker 到商户收件箱的联合重放",
+      "kind": "chain",
+      "priority": "P1",
+      "accept": "D1-05/06/10：本地合成两名买家同款单品询价，经 Worker 显式 JSON 提交，交错同键改值重放，商户 inquiries.list 按原询盘号核对商品、数量、来源、帖子和去查询串及片段的落地路径；每人只收一笔。无外联，不含真实表单、发信或 PG。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-QUOTE-ATTRIBUTION-REPLAY-QA",
+      "text": "临时代质量线验收，补上 #702、#713 所记问题在 #847 和 #854 修复后的整链回归。基线 9a1ae06c，本地 Worker 两名合成买家询同款灯具，首交各 201；同键交换数量及推广字段后交错重放各 200，均返回原编号。商户 RPC 在重放前和每次重放后仍仅两条，分别保留 37、84、最初来源、帖子、商品和不含查询串及片段的落地路径。两次沙箱回执尝试均被抑制，外部请求和送达均为零。新测 1/1，邻近锁测 8/8，4 份指纹、local-server 类型检查与 Biome 通过。只覆盖显式 JSON 与内存链路，不代表 #396 的静态表单、PG 或真实投递已通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D1-QUOTE-ATTRIBUTION-REPLAY-QA",
+      "title": "补齐单品询价数量与推广归因的联合重放验收",
+      "summary": "锁定本地买家 Worker 至商户收件箱按原编号留存首次字段的行为。仅新增测试和锁，不变更业务代码。"
+    }
+  ]
+}
