@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-MANIFEST-PREFLIGHT-MATRIX-DOT5",
+      "title": "核对离线候选构建指纹与迁移历史的双向兼容边界",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-03",
+        "FRZ-09"
+      ],
+      "accept": "用独立的合成新旧候选树和两份保留历史，运行 release-manifest create/verify 与 migration-upgrade-preflight 两个真实离线 CLI。各自清单一致时，旧历史对新候选仍有待应用，新历史对旧候选缺文件、不能据清单回切；同版历史无差时仅替换构建产物则前滚预检仍通过而指纹不符。对账退出码、逐项摘要及输入未改；不连库、不执行 SQL、不部署、不证明恢复。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-MANIFEST-PREFLIGHT-MATRIX-DOT5",
+      "text": "基线 78b2f189：两份独立合成迁移历史、新旧两代候选和一份只混入旧版客户端脚本的副本。调用真实离线 CLI 共十次：清单生成 2、核对 3、前滚预检 5。逐字节核对构建与迁移摘要；各自同代历史无差，旧历史对新候选退出 0 仍有一项待应用，新历史对旧候选退出 1 并列出一项缺失。混入旧脚本时前滚预检仍无差，原清单比对退出 1。每次调用前后材料摘要不变。launch-readiness 定向 Vitest 1/1、类型、Biome 和测试前后锁核验通过。未连接数据库或真实主机，不证明来源、已部署或可恢复。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-MANIFEST-PREFLIGHT-MATRIX-DOT5",
+      "title": "分开核对构建完整性与迁移前滚条件",
+      "summary": "增加双版本离线交叉回归，区分文件一致、历史兼容、尚待应用和混入旧脚本四类结果，不执行迁移或部署。"
+    }
+  ]
+}
