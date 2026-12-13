@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 14
+### 未解决 · 15
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -23,6 +23,7 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 | 2026-11-29T19:50:07.477Z |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，移除也不会清掉历史。 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |  | 2026-12-03T06:56:38.254Z |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | XR-FIX-FRZ-06 实测：NODE_ENV=production 且未设 APP_PROFILE 时适配器按 local 处理并用公开签名种子，伪造的收款回调与签名 URL 被接受；后台登录页同样开放并显示 devCode（XR-FRZ-09 L4）。@platform/db 对未设置按线上处理，两处相反。FRZ-09 锁定测试要求未设置时本机登录可用。 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local | FIX-FRZ-06-B、FRZ-06 | 2026-12-03T09:15:00.023Z |
+| B-019 | environment | B7 商户禁译写入：原分支远端领取已确认，本地领取未完成 | 2026-12-13 UTC，#296 原分支首次领取时，远端接受了单任务租约，但连接器邮箱未及时返回确认；本地未取得任务锁。第二次用同一工位、同一分支按官方流程恢复，Git fetch 在 12 秒时超时，未进入续期写入。两次后停止重试，保留原草稿。 | 恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。 | B7-DNT-MERCHANT-HTTP | 2026-12-13T03:37:18.102Z |
 
 ### 已解决 · 4
 

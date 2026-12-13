@@ -818,6 +818,9 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
 
 function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileContext): string {
   const parts: string[] = []
+  const appendTableCells = (cells: unknown): void => {
+    for (const cell of asArray(cells)) parts.push(asString(cell))
+  }
   const visit = (list: readonly unknown[]): void => {
     for (const raw of list) {
       const block = raw as ComponentData
@@ -825,6 +828,23 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
       for (const key of ['eyebrow', 'headline', 'subheadline', 'title', 'intro', 'summary', 'text', 'address', 'caption', 'templateDisclaimer']) {
         const val = props[key]
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
+      }
+      if (block.type === 'ComparisonTable') {
+        appendTableCells(props.columns)
+        for (const rawRow of asArray(props.rows)) {
+          const row = asRecord(rawRow)
+          parts.push(asString(row.feature))
+          appendTableCells(row.values)
+        }
+      } else if (block.type === 'DataTable') {
+        appendTableCells(props.headers)
+        for (const row of asArray(props.rows)) appendTableCells(row)
+      }
+      if (block.type === 'Pricing') {
+        const plan = asRecord(props.plan)
+        if (plan.kind === 'tiers') {
+          for (const tier of asArray(plan.tiers)) parts.push(asString(asRecord(tier).name))
+        }
       }
       if (Array.isArray(props.posts)) {
         for (const post of props.posts) {
@@ -845,6 +865,7 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
               for (const k of ['label', 'title', 'text', 'value', 'question', 'heading', 'quote', 'company', 'name', 'caption']) {
                 if (typeof rec[k] === 'string') parts.push(rec[k] as string)
               }
+              if (block.type === 'CaseStudies' && typeof rec.summary === 'string') parts.push(rec.summary)
               if (rec.answer) parts.push(richTextToPlainResolved(rec.answer))
               if (rec.body) parts.push(richTextToPlainResolved(rec.body))
               if (rec.content) parts.push(richTextToPlainResolved(rec.content))
@@ -1573,8 +1594,14 @@ export function compileSinglePageForLocale(
   let searchDoc: SearchIndexDocument | null = null
   if (isIndexablePage) {
     const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
-    const rawExcerpt = plainBody || desc || rootTitle
-    const excerpt = rawExcerpt.length > 220 ? `${rawExcerpt.slice(0, 217)}...` : rawExcerpt
+    let excerpt = plainBody || desc || rootTitle
+    const excerptLimit = 220
+    if (excerpt.length > excerptLimit) {
+      const ellipsis = '...'
+      const end = excerptLimit - ellipsis.length
+      const splitsPair = (excerpt.codePointAt(end - 1) ?? 0) > 0xffff
+      excerpt = excerpt.slice(0, splitsPair ? end - 1 : end) + ellipsis
+    }
     searchDoc = {
       id: `${locale}:${page.id}`,
       route,
