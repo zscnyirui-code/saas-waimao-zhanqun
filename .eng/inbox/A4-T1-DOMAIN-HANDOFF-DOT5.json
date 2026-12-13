@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A4-T1-DOMAIN-HANDOFF-DOT5",
+      "title": "锁定企业复核通过后原商户会话开启自有域名申请",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "module": "A4",
+      "fps": [],
+      "accept": "A4-02/03、C8-02/04/12：两店本地合法 owner 会话，T0 给企业验证提示且不调用沙箱主机服务；A 合成补件经本地 REVIEWER 升 T1，原会话重试申请仅到 PENDING_TXT，按先 TXT 后 CNAME、保留 MX 指引，诊断仍未激活，B 仍 T0。不改真实 DNS 或资料。"
+    },
+    {
+      "op": "task_note",
+      "id": "A4-T1-DOMAIN-HANDOFF-DOT5",
+      "text": "两个合成店主通过 members.listWorkspaces 读等级。甲店提交补充说明后仍为 T0，申请自有域名仍提示先验证企业。运营复核通过后原会话读回 T1，重试同一 .test 域名返回 PENDING_TXT。乙店全程 T0，沙盒主机服务仅收到甲店一次申请。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A4-T1-DOMAIN-HANDOFF-DOT5",
+      "title": "企业复核通过后从原会话提交自有域名申请",
+      "summary": "核对 TXT 名称和值、验证后再加 CNAME、保留 MX。点名诊断仍未激活，边缘路由为空。新测试及复核审计回归 2/2，rpc-client 类型与 Biome 通过。仅本地 Admin/Ops RPC 和内存沙盒，未发邮件、未出网，不涉及真实资料、付款、DNS、证书签发或部署。"
+    }
+  ]
+}
