@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "72a2d3b47fbe9ed56dc271a4ea0d668031c18ae355a427edf0032b58ca7559ab",
+  "head": "b4c9c53597928d39d95611dcbaed87761728175e09af20ba6c699e9e4c3abe0a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4722,
+  "seq": 4723,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -31189,11 +31189,17 @@
       "fps": [],
       "id": "FU-C3-PUCK-B-LOCALE",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 FU-C3-PUCK-B-LOCALE：1) pages.ts 的 createHomeDraft 与 saveDraft 均核对 site.locales，未启用语言拒写；2) 新语言首次保存及已有语言保存均要求至少保留一个可见询盘入口（countInquiryEntries 递归扫描插槽并排除 hidden 子树）；3) 补齐 55P03（他人未过期 edit_lock）与 23505（重复 HOME 页映射 AppError conflict）PGlite 真库锁测及 actions.ts 严格语言校验；4) mobile-simple.ts 与 simple-mode.tsx 按 Figma 2279:154135 / 237:52170 补齐保存中/已保存/冲突/错误状态反馈（已查阅 modern-web-guidance: accessibility、forms）。测试先锁于 .eng/test-locks/locks-fu-c3-puck-b-locale-tests.json。",
+          "ts": "2026-12-13T07:27:27.467Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试）",
-      "updated_at": "2026-12-03T11:14:09.121Z"
+      "updated_at": "2026-12-13T07:27:27.467Z"
     },
     "FU-EDITOR-PREVIEW-KEY": {
       "accept": "staging/production 下无密钥失败关闭，用公开默认键伪造的预览令牌被拒；local 行为不变",
