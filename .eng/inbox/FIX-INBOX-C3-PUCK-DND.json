@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-INBOX-C3-PUCK-DND",
+      "title": "清理 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留、补登变更记录并拦截分片台账越级 task_set passed",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "J2",
+      "accept": "1. 移除 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 与 .reason.txt；2. 通过 .eng/inbox/FIX-INBOX-C3-PUCK-DND.json 补登 C3-PUCK-DND-CANVAS 变更记录及验证备注；3. validateInboxFile 在 PR 门禁拦截无法流转的 task_set passed；4. 锁定新验收测试且全量 eng/gates/lint/secret-scan 通过"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-PUCK-DND-CANVAS",
+      "text": "总控巡检清理：PR #434 已合入 main（a67a95ba），复核 apps/admin/tests/c3-puck-dnd-canvas.test.ts 15/15 通过且 .eng/test-locks/locks-c3-puck-dnd-canvas-tests.json 锁定有效；原分片因含 task_set passed 在 inbox-rollup 被隔离（task_add 与 task_note 已入账），本分片已清理 .eng/inbox-rejected/ 残留并补登 DEVELOPMENT.html 变更记录。待按 J2-04 经独立测试证据标为 passed 后登记交叉评审。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-INBOX-C3-PUCK-DND",
+      "text": "先锁定 tools/eng/tests/fix-inbox-task-set-guard.test.mjs（.eng/test-locks/locks-fix-inbox-task-set-guard-tests.json），再加固 tools/eng/github/inbox.mjs（在 validateInboxFile 阶段拦截同分片 task_add+passed 及非 testing/无证据任务的 task_set passed），移除 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json* 并补登 PR #434 变更记录；fix-inbox-task-set-guard.test.mjs、eng22-inbox-rollup.test.mjs、tools/eng/tests、tools/accept/tests、biome lint、license-gate 与 secret-scan 全部通过。"
+    },
+    {
+      "op": "task_add",
+      "id": "XR-FIX-INBOX-C3-PUCK-DND",
+      "title": "交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd）",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FIX-INBOX-C3-PUCK-DND"
+      ],
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-INBOX-C3-PUCK-DND-cross-review.md，经 collab.mjs verify-review 通过"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C3-PUCK-DND-CANVAS",
+      "title": "可视化编辑器升级真区块所见即所得画布与交互式属性面板",
+      "summary": "将编辑器画布占位框升级为挂载 Site Theme CSS 变量与容器查询（360/768/1280）的真实买家站区块预览（安全兜底零外链脚本），完善 Section/Columns/Grid 嵌套插槽（≤4 层、≤500 块）与必需区块守卫，新增 _variant 可视化样式卡片选择器及图片/链接/按钮/媒体/列表交互式属性编辑器，保持事实绑定字段严格只读（补登 PR #434）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "FIX-INBOX-C3-PUCK-DND",
+      "title": "清理被隔离的 C3-PUCK-DND-CANVAS 分片并在 PR 门禁拦截越级 task_set passed",
+      "summary": "移除 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留并补登 PR #434 变更记录；在 tools/eng/github/inbox.mjs 的 validateInboxFile 阶段拦截同分片 task_add 后直接 task_set passed 及非 testing/无证据任务的 task_set passed，避免合并后才在 main 归并阶段被隔离。"
+    }
+  ]
+}

@@ -1,1 +1,0 @@
-operations[2] (task_set) 失败：不允许从 ready 流转到 passed

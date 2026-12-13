@@ -127,6 +127,20 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
           if (!isXr) problems.push(`${prefix}：非评审任务 ${String(op.id ?? '')} 禁止通过分片台账直接标 completed（需走独立交叉评审）`)
         } else if (!ALLOWED_TASK_STATUSES.has(status)) {
           problems.push(`${prefix}.status 不允许通过分片台账设置：${String(status ?? '')}`)
+        } else if (status === 'passed' && okId) {
+          if (Object.hasOwn(addedTasks, op.id)) {
+            problems.push(
+              `${prefix}：任务 ${op.id} 同分片新增后不能直接标为 passed（须先处于 testing 且具备 test run 证据；分片请仅保留 task_add / task_note / changelog）`,
+            )
+          } else if (isObj(baseTasks)) {
+            const baseTask = Object.hasOwn(baseTasks, op.id) ? baseTasks[op.id] : null
+            const hasEvidence = Array.isArray(baseTask?.evidence) && baseTask.evidence.length > 0
+            if (baseTask?.status !== 'testing' || !hasEvidence) {
+              problems.push(
+                `${prefix}：任务 ${op.id} 当前状态不允许通过分片台账直接标为 passed（须先处于 testing 且具备 test run 证据；分片请仅保留 task_add / task_note / changelog）`,
+              )
+            }
+          }
         }
         if (op.reason !== undefined && !isNonEmptyStr(op.reason, 2000)) problems.push(`${prefix}.reason 不合法`)
         if (op.note !== undefined && !isNonEmptyStr(op.note, 2000)) problems.push(`${prefix}.note 不合法`)
