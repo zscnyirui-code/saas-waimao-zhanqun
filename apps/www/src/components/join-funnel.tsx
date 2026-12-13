@@ -1,7 +1,7 @@
 'use client'
 
 import { type FormEvent, useState } from 'react'
-import { type JoinValidationResult, validateJoinInput } from './join-validation'
+import { type JoinInput, type JoinValidationResult, validateJoinInput } from './join-validation'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 
@@ -17,14 +17,22 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
   const copy = (locale === 'en' ? en : zhCN).join
   const loginHref = `${adminUrl.replace(/\/$/, '')}/login`
 
-  const [company, setCompany] = useState('')
-  const [email, setEmail] = useState('')
-  const [inviteCode, setInviteCode] = useState('')
+  const [input, setInput] = useState<JoinInput>({ company: '', email: '', inviteCode: '' })
   const [result, setResult] = useState<JoinValidationResult | null>(null)
+
+  const editField = (field: keyof JoinInput, value: string) => {
+    setInput((current) => ({ ...current, [field]: value }))
+    // 通过只适用于上次提交的整组值；未改字段的错误仍然有效。
+    setResult((current) => {
+      if (current?.ok) return null
+      if (!current?.errors[field]) return current
+      return { ok: false, errors: { ...current.errors, [field]: false } }
+    })
+  }
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setResult(validateJoinInput({ company, email, inviteCode }))
+    setResult(validateJoinInput(input))
   }
 
   const companyInvalid = result?.errors.company ?? false
@@ -63,8 +71,8 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
               type="text"
               autoComplete="organization"
               placeholder={copy.companyPlaceholder}
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
+              value={input.company}
+              onChange={(e) => editField('company', e.target.value)}
               aria-describedby={companyInvalid ? 'join-company-hint join-company-error' : 'join-company-hint'}
               aria-invalid={companyInvalid ? 'true' : 'false'}
               className={inputClass}
@@ -90,8 +98,8 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
               autoComplete="email"
               spellCheck={false}
               placeholder={copy.emailPlaceholder}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={input.email}
+              onChange={(e) => editField('email', e.target.value)}
               aria-describedby={emailInvalid ? 'join-email-hint join-email-error' : 'join-email-hint'}
               aria-invalid={emailInvalid ? 'true' : 'false'}
               className={inputClass}
@@ -117,8 +125,8 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
               autoComplete="off"
               spellCheck={false}
               placeholder={copy.invitePlaceholder}
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
+              value={input.inviteCode}
+              onChange={(e) => editField('inviteCode', e.target.value)}
               aria-describedby={inviteInvalid ? 'join-invite-hint join-invite-error' : 'join-invite-hint'}
               aria-invalid={inviteInvalid ? 'true' : 'false'}
               className={`font-mono ${inputClass}`}
