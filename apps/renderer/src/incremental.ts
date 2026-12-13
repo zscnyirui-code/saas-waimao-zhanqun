@@ -321,6 +321,7 @@ export function compileIncrementalSiteRelease(
   if (nextPlan.hashedInteractiveJsPath && nextPlan.jsContent !== null) {
     files[nextPlan.hashedInteractiveJsPath] = { content: nextPlan.jsContent, contentType: 'application/javascript; charset=utf-8' }
   }
+  files[nextPlan.hashedMotionJsPath] = { content: nextPlan.motionJsContent, contentType: 'application/javascript; charset=utf-8' }
 
   const sitemapRoutes: string[] = []
   let searchDocumentsCount = 0
@@ -389,6 +390,8 @@ export function compileIncrementalSiteRelease(
       hashedCssPath: nextPlan.hashedCssPath,
       hashedInteractiveJsPath: nextPlan.hashedInteractiveJsPath,
       interactiveScriptGzipBytes: nextPlan.interactiveScriptGzipBytes,
+      hashedMotionJsPath: nextPlan.hashedMotionJsPath,
+      motionScriptGzipBytes: nextPlan.motionScriptGzipBytes,
       searchDocumentsCount,
     },
     mode: 'INCREMENTAL',
