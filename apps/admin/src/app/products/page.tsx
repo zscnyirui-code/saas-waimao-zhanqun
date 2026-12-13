@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { requireSession } from '@/server/session'
@@ -14,7 +15,7 @@ export default async function ProductsPage() {
   return (
     <AppShell current="/products" title={title}>
       <h1 className="sr-only md:not-sr-only md:text-[28px] md:font-bold">{title}</h1>
-      <PackPreview key={locale} locale={locale} copy={locale === 'en' ? en : zhCN} />
+      <PackPreview key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
     </AppShell>
   )
 }
