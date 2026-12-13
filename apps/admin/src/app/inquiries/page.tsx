@@ -8,6 +8,7 @@ import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
+import { readAssignedAction } from './assigned-action'
 import en from './escalation/en.json'
 import zhCN from './escalation/zh-CN.json'
 import { ReplyTemplates } from './reply-templates'
@@ -34,6 +35,8 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
 
       <div className="hidden md:block">
         <SalesInquiriesDesktop
+          key={randomUUID()}
+          readAssignedAction={readAssignedAction}
           locale={locale}
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
