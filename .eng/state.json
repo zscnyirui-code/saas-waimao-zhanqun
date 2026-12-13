@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "993d2c9e541050dee821517d3e0cf35bd2c0babd0f156eaaf68abb6cef125886",
+  "head": "9d7fc7c75dc1df246b8974e9c3fa79e8a9cc836f9a37084b1d252a5ef94e3177",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5254,
+  "seq": 5257,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29925,6 +29925,36 @@
       "title": "统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳",
       "updated_at": "2026-12-13T10:42:49.544Z"
     },
+    "C3-FORM-SETTINGS-INTAKE-DOT5": {
+      "accept": "C3-12、D1-12：本地合成商户保留固定必填，显式配置采购数量、双语标签和回执提示，核对编辑器回读、预览、原版及显式本地重发后的 Worker 表单结构。确有断点只加分片登记对应工位修复，不实际提交询盘、不发送或改业务源码。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:31:18.628Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-FORM-SETTINGS-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "7eb4b5be 本地两次发布、12 次 GET，设置回读正确，旧版不变。新预览与重发后各四份表单仍与原版相同：首页无数量，联系页仍可选 Quantity，两语提示未更新，断言失败。未提交询盘。",
+          "ts": "2026-12-13T14:31:18.896Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对询价表单设置能否进入双语预览和已发布页面",
+      "updated_at": "2026-12-13T14:31:18.896Z"
+    },
     "C3-HISTORY-REPUBLISH-QA-DOT5": {
       "accept": "真实本地编辑入口重复同值后撤销、重做正确；恢复未曾上线的中间草稿只改变预览和新草稿，已发布买家页保持旧版，独立再发才可见恢复内容。",
       "attempts": 0,
@@ -29987,6 +30017,28 @@
       "status": "ready",
       "title": "验收行内缩短提案的采纳、撤销与双语重发",
       "updated_at": "2026-12-13T11:22:02.867Z"
+    },
+    "C3-INQUIRY-SETTINGS-PUBLISH": {
+      "accept": "Dot2 牵头，协同 Dot1 发布、Dot3 渲染。先锁测：显式 configureInquiryForm 后，英简首页新增必填 quantity，联系页原可选数量改必填且不重复；标签（Requested units／本次采购数量）及 data-success-message 按语种生效。预览即见，旧版不动，site.compileAndPublish 后 Worker 一致。保留姓名、邮箱、留言及同意必填；未配置沿用原模板。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:31:18.767Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-INQUIRY-SETTINGS-PUBLISH",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "让询价表单设置进入双语预览和发布快照",
+      "updated_at": "2026-12-13T14:31:18.767Z"
     },
     "C3-INSERT-SUBTREE-UNIQUE": {
       "accept": "原生 INSERT_BLOCK 在写入前按 SiteSpec 登记插槽核对新子树的区块编号；与当前语言页或新树内其他区块重复时返回 invalid_input，不改变草稿、历史、审计或撤销重做。保留合法嵌套、空插槽、普通字段列表、语言隔离、原有根编号检查、位置边界、权限和锁；不改界面或发布。",
