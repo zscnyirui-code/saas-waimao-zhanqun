@@ -24,7 +24,10 @@ export interface MutableInquiry {
   message: string
   mergedSubmissionCount: number
   productIds: string[]
+  requestedQuantity?: number
   sourceSocialPostId: string | null
+  utmSource?: string
+  landingPath?: string
   createdAtIso: string
   firstRespondedAtIso: string | null
 }

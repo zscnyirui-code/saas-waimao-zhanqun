@@ -1,7 +1,7 @@
 {
   "title": "SEO 与搜索可见性",
-  "subtitle": "本期展示站内可修复问题、逐页元信息草稿、301 跳转规则与页面体检；收录、点击与排名数据将在 R3 接入。",
-  "connectGsc": "连接 Search Console（R3）",
+  "subtitle": "本期展示站内可修复问题、逐页元信息草稿、301 跳转规则与页面体检；收录、点击与排名数据待后续接入。",
+  "connectGsc": "连接 Search Console（待接入）",
   "tabsLabel": "SEO 工作台分组",
   "tabs": {
     "overview": "概览",
@@ -10,7 +10,7 @@
     "health": "页面体检"
   },
   "mobileSummary": {
-    "badge": "移动精简视图 · MS01",
+    "badge": "移动精简视图",
     "note": "手机端可快速查看待检项并一键跳转修复；批量逐页编辑与跳转管理建议在桌面端完成。",
     "openPages": "逐页标题编辑",
     "openRedirects": "管理 301 跳转",
@@ -18,9 +18,9 @@
   },
   "overview": {
     "metrics": {
-      "indexed": { "label": "收录数据 · R3", "value": "—", "hint": "本期未接入" },
-      "clicks": { "label": "搜索点击 · R3", "value": "—", "hint": "本期未接入" },
-      "ranking": { "label": "查询排名 · R3", "value": "—", "hint": "本期未接入" },
+      "indexed": { "label": "收录数据", "value": "—", "hint": "本期未接入" },
+      "clicks": { "label": "搜索点击", "value": "—", "hint": "本期未接入" },
+      "ranking": { "label": "查询排名", "value": "—", "hint": "本期未接入" },
       "schema": { "label": "结构化数据检查", "value": "—", "hint": "待发布后检测" }
     },
     "issuesTitle": "待核查与可修复清单",
@@ -53,7 +53,7 @@
     },
     "webmasterTitle": "站长工具与索引推送",
     "webmaster": {
-      "gsc": { "name": "Google Search Console", "desc": "R3 接入所有权验证与搜索表现数据", "status": "待接入" },
+      "gsc": { "name": "Google Search Console", "desc": "后续接入所有权验证与搜索表现数据", "status": "待接入" },
       "bing": { "name": "Bing Webmaster Tools", "desc": "可在域名页添加 TXT 记录完成验证", "status": "待验证" },
       "sitemap": { "name": "站点地图 sitemap.xml", "desc": "站点发布后按已发布页面与语种自动生成", "status": "待发布生成" },
       "indexNow": { "name": "IndexNow 主动推送", "desc": "发布后可通知支持主动推送的搜索引擎，不保证收录", "status": "规则就绪" }
@@ -124,7 +124,7 @@
   "health": {
     "aiTitle": "AI 搜索可读性体检",
     "aiStatus": "待接入检测",
-    "aiCompliance": "合规声明（C9-04 / C9-05）：不做隐藏文字、不针对模型写专门内容、不按“关键词 × 城市”批量造页。",
+    "aiCompliance": "合规声明：不做隐藏文字、不针对模型写专门内容、不按“关键词 × 城市”批量造页。",
     "aiChecks": {
       "company": { "label": "公司事实页完整度", "value": "—", "note": "待核对企业事实库" },
       "specs": { "label": "规格表机器可读", "value": "—", "note": "待发布后检查表格与单位" },

@@ -105,9 +105,10 @@ export async function executeScheduledJob(
           continue
         }
 
-        const candidateHost = `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
+        let candidateHost: string
         let pointer: Awaited<ReturnType<typeof runtime.adapters.edgeKv.resolveHost>>
         try {
+          candidateHost = deps.getPublishedStorefrontHost?.(tenantId) ?? `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
           pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
         } catch {
           // 归属不明时不采样，巡检完其余租户再统一告警，避免写入适配器原始错误。

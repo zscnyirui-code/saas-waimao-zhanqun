@@ -2,7 +2,7 @@
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK：139:10226（S01 139:10227 / S02 139:10465 / S03 139:10703 / S04 139:10941）+ 手机 MS01（141:1499）。
 // 遵循 MWG tabs（单行可横滚 tablist + 非纯色底线指示）、validate-input-after-interaction（交互后或提交后校验 + aria-invalid/role="alert"）与 form-factor-adaptation（>=44px 触控靶）。
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Textarea } from '@/components/ui/textarea'
@@ -126,6 +126,26 @@ const TARGET_RE = /^(\/[a-z0-9/._-]*|https:\/\/[^\s]+)$/i
 export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: string; initialTab?: SeoTabKey }) {
   const copy = locale === 'en' ? en : zhCN
   const [activeTab, setActiveTab] = useState<SeoTabKey>(initialTab)
+
+  const tabButtons = useRef<(HTMLButtonElement | null)[]>([])
+
+  function handleTabKey(event: React.KeyboardEvent<HTMLButtonElement>, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return
+    const count = TAB_KEYS.length
+    let next: number
+    if (event.key === 'ArrowLeft') next = (index + count - 1) % count
+    else if (event.key === 'ArrowRight') next = (index + 1) % count
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = count - 1
+    else return
+
+    const tab = TAB_KEYS[next]
+    const button = tabButtons.current[next]
+    if (!tab || !button) return
+    event.preventDefault()
+    setActiveTab(tab)
+    button.focus()
+  }
 
   // S02 state
   const [selectedSlot, setSelectedSlot] = useState<PageSlotKey>('products')
@@ -279,7 +299,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
 
       {/* 4 Tabs: S01 / S02 / S03 / S04 */}
       <div role="tablist" aria-label={copy.tabsLabel} className="flex gap-1 overflow-x-auto border-b border-line pb-px">
-        {TAB_KEYS.map((tabKey) => {
+        {TAB_KEYS.map((tabKey, index) => {
           const selected = activeTab === tabKey
           return (
             <button
@@ -287,7 +307,13 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
               id={`seo-tab-${tabKey}`}
               type="button"
               role="tab"
+              ref={(button) => {
+                tabButtons.current[index] = button
+              }}
               aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
+              onKeyDown={(event) => handleTabKey(event, index)}
               onClick={() => setActiveTab(tabKey)}
               className="ui-interactive relative min-h-11 shrink-0 whitespace-nowrap border-b-2 border-transparent px-3.5 py-2 text-sm font-medium text-ink-muted hover:text-ink aria-selected:border-brand aria-selected:text-brand"
             >

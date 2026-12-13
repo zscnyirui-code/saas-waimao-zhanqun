@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "7c3549fb954794a58a1d5b146468c2a73391e2972aaf7d0581c7343c36966265",
+  "head": "c341214b10366441cd8974fd614d2e3bcb36153f52f215c3e760ad70cd200152",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5428,
+  "seq": 5447,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26355,6 +26355,38 @@
       "status": "ready",
       "title": "SEO 逐页编辑按页面与语种隔离本地标题、描述及预览反馈",
       "updated_at": "2026-12-13T17:00:08.127Z"
+    },
+    "ADM-SEO-TABS-KEYBOARD": {
+      "accept": "仅 #807 /seo S01–S04 现有横排 tablist：Tab 仅停靠当前项，左右键按界面顺序循环、同步焦点和选中面板，保留上下键默认滚动、Tab 正常离开。中英文及窄屏均可用，原点击、快捷入口和初始 tab 保留，表单编辑不拦截跳键，#840 既有分语种草稿保持。不改业务规则、路由、共享组件、文案或冻结测试，不接外部请求，仅合成本地组件与键盘验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T17:49:39.076Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "C9-01"
+      ],
+      "id": "ADM-SEO-TABS-KEYBOARD",
+      "kind": "fix",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "S01–S04，MWG: tabs。只处理本组页签上的无修饰左右键及 Home/End，焦点与面板同步，按需将焦点滚入可见区。保留点击、直接入口和原表单状态，不改变共享组件、业务调用或文案。",
+          "ts": "2026-12-13T17:49:39.265Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "原版 6/26，现 26/26，含回归 5 组 79/79（表单聚焦有 React act 警告），5 锁、类型和格式通过。断网 Chromium 中英 320/390/1440 六组：实测焦点可见、正反 Tab、上下键未拦截、循环及首末切换、点击与双语草稿保留。仅本地合成场景。",
+          "ts": "2026-12-13T17:49:39.401Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "SEO 工作台四个横排标签支持左右键循环切换与单个 Tab 停靠点",
+      "updated_at": "2026-12-13T17:49:39.401Z"
     },
     "ADM-SET": {
       "attempts": 0,
@@ -33446,6 +33478,30 @@
       "title": "询盘意向只计入保留的非空产品 ID（PR #295 补登）",
       "updated_at": "2026-12-12T14:51:36.051Z"
     },
+    "D1-PUBLIC-INQUIRY-INSERT-PG": {
+      "accept": "仅新增隔离可验的 D1 仓储入口，输入为上游已完成校验且由服务端绑定到同一租户/站点及可信公开同意版本的普通表单。沿用 edge 的 asPublic 和 0500 既有限权契约，只写允许字段，不查询/返回历史行、联系人或重复身份，不改变现有权限、表、测试锁或公开 HTTP。数据库提交成功或合法幂等重放仅给非识别性确认；失败不能报成功。独立事前锁测用全迁移的原生隔离 PostgreSQL 和合成数据，证同租户同键只落一条、另一租户同键互不影响、实际事务失败不误报；计数/断言由独立测试审计身份完成，不给应用增加读取权。该库切片不接真实 Worker、未验证入网请求、反垃圾外部服务、分派、通知、发布或生产；#396 正常表单格式及 #347 完整 Worker 回执和发布上下文另行接续。",
+      "attempts": 0,
+      "created_at": "2026-12-13T17:54:42.691Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D1-06"
+      ],
+      "id": "D1-PUBLIC-INQUIRY-INSERT-PG",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [],
+      "parent": "M-D1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "为已验证买家表单提供仅写的持久询盘仓储（Dot3）",
+      "updated_at": "2026-12-13T17:54:42.691Z"
+    },
     "D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5": {
       "accept": "用真实本地 CRM 与自带沙盒邮件适配器合成双租户。匹配本租户抑制项后不落回执，但询盘和联系人保留；同邮箱另一租户不受影响，幂等重放不重新发信。",
       "attempts": 0,
@@ -33488,11 +33544,22 @@
       "id": "D1-SKU-QUANTITY-CRM",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "按 #713 已归并的单品询价数量验收推进。现有内存 CRM 接收明确的结构化数量并据此评分，但回写询盘记录时未保留该字段；本次只修正现有 CRM 库的记录与读回。两名合成买家提交同一商品、不含数字的正文，分别确认 37、84，可从首次回执和商户收件箱逐单读取，原幂等键重放不会丢值、串单或多出记录。",
+          "ts": "2026-12-13T17:38:36.126Z"
+        },
+        {
+          "actor": "codex:dot3",
+          "text": "保留商品关联、来源和现有意向规则：缺省数量保持未填，不从正文或其他记录推断，不新增单位转换或报价。结构化数量只对应能够辨认的单一商品，不能挂到合并后的多商品记录；普通兼容行为通过独立新锁及原回归验证。本 PR 不涉及真实表单、Worker、PostgreSQL、实际买家、外发、页面、部署或既往受限链路。分片只写范围，不标记通过或完成。",
+          "ts": "2026-12-13T17:38:36.315Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "保留单品询价的结构化数量供商户跟进",
-      "updated_at": "2026-12-13T13:14:16.690Z"
+      "updated_at": "2026-12-13T17:38:36.315Z"
     },
     "D1-SKU-QUANTITY-INTAKE-DOT5": {
       "accept": "D1-01/06/10、D2-02/09、E1-01：用本地合成单品、正文无数量的正常报价请求，核对首次提交、同键重放、CRM 入参与商户收件箱的实际数量、商品和意向；若数量丢失，独立登记 Dot3 修复，不推断浏览器、数据库或报价生成。",
@@ -33539,11 +33606,22 @@
       "id": "D1-SOURCE-FIELDS-CRM",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "按 #702 已归并的 D1-05 验收推进。现有内存 CRM 接收商品询盘中明确提供的推广来源和落地路径，但记录及商户列表未保留这两个已有字段。仅在内存收件箱保留有效来源及不含查询串、片段的站内落地路径；不采集或发出新的跟踪信息，不改 Worker、表单、PG、生产接入或外部通知。缺省不猜，不用后续重放覆盖首次归因。",
+          "ts": "2026-12-13T18:00:51.414Z"
+        },
+        {
+          "actor": "codex:dot3",
+          "text": "独立验收走纯内存公开 CRM 入口与商户列表，使用合成同商品不同买家、来源与路径，核对初交和交错同键重放均不丢、不串单，帖子、商品、原询盘 ID 与幂等条数保持不变；检查查询参数及片段不回读、缺少来源时原样省略。与 #847 相邻源码只做加法，保留数量修复，不改旧测试或锁。此分片记范围，实际首红与通过证据留在业务 PR。",
+          "ts": "2026-12-13T18:00:51.579Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "商户收件箱保留商品询盘的推广来源与落地页",
-      "updated_at": "2026-12-13T13:03:49.133Z"
+      "updated_at": "2026-12-13T18:00:51.579Z"
     },
     "D1-SOURCE-FIELDS-INTAKE-DOT5": {
       "accept": "在本地站点提交带有合成推广来源、产品路径和帖子标识的普通买家询盘，按同一编号比对 Worker、CRM 入参与商户 RPC 回读；若存在丢失只新增分片登记给 dot3，不改业务或真实数据。",
@@ -34004,11 +34082,22 @@
       "id": "D3-DAY14-FOLLOWUP",
       "kind": "fix",
       "module": "D3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "按 #772 已归并的 D3-09 验收推进。现有 CRM Pro 入口只返回第 3 或第 7 天未回复报价的跟进草稿；本任务只补第 14 天对应草稿和公开类型，不新增作业、队列、通知、外部渠道、生产任务或界面。仍按现有报价状态生成候选草稿，实际商户发送流程不变。",
+          "ts": "2026-12-13T17:38:36.524Z"
+        },
+        {
+          "actor": "codex:dot3",
+          "text": "验收用同一只读合成时钟和公开 Hub 入口，比较跨过满第 14 天前一毫秒、刚满、后一毫秒和更久的输出。未读及看过但未回复均最多一份相应第 14 天草稿，已回复不生成；保留第 3 天未读限定和第 7 天现有行为。第 14 天正文与主题非空且不复用第 7 天文案，不触发发信、外部模型或计费。仅记录计划，不在分片标为通过或完成；以独立新锁、真实首红与原 PR 的验收证据为准。",
+          "ts": "2026-12-13T17:38:36.715Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "为无后续的报价补齐第十四天跟进草稿",
-      "updated_at": "2026-12-13T15:10:36.474Z"
+      "updated_at": "2026-12-13T17:38:36.715Z"
     },
     "D3-DAY14-FOLLOWUP-INTAKE-DOT5": {
       "accept": "D3-09：本地合成时间轴经正常 CRM 服务核对第 3 天未读、第 7 天未回与第 14 天仍无后续的草稿阶段，并以已回复作对照。若第 14 天仍返回第 7 天阶段，只增分片登记 Dot3 补齐，不接通发送、调度或真实报价。",
@@ -35324,11 +35413,22 @@
       "id": "E1-PROFORMA-TAX-LOCALE",
       "kind": "fix",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "按 #698 已归并的 E1-05/11 验收推进。现有报价服务为 EXW、FOB、CIF、DAP、DDP 生成中文默认责任提示，英文形式发票的标题已本地化但责任段仍照录中文。只在英文渲染时，按同一贸易术语与完整原默认文案精确匹配；HTML 与纯文本使用同一英文显示，保留仓库原定责任方及平台不代算税费的语义。",
+          "ts": "2026-12-13T17:56:54.342Z"
+        },
+        {
+          "actor": "codex:dot3",
+          "text": "独立验收走真实库入口生成合成报价，再离线渲染中英文两种格式；核对五种默认责任文本、定制与近似原文、错误术语对照、正确转义、原报价与金额、草稿和批准状态。仅显示翻译，不修改已存报价、真实贸易条款、税费金额、审批/收款、通知或生产；不提供额外贸易法律判断。只记计划，不在分片标记通过或完成，以原 PR 独立首红和本地测试证据为准。",
+          "ts": "2026-12-13T17:56:54.550Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "英文形式发票按语言显示平台默认贸易术语责任提示",
-      "updated_at": "2026-12-13T12:47:29.490Z"
+      "updated_at": "2026-12-13T17:56:54.550Z"
     },
     "E1-PROFORMA-TAX-LOCALE-INTAKE-DOT5": {
       "accept": "按 E1-05/11 在隔离环境把合成报价服务的默认提示传给中英文形式发票，核对 HTML 与纯文本责任段；若缺口成立，只新增台账分片登记给 dot3，不改业务代码、金额或条款。",
@@ -37354,6 +37454,27 @@
       "status": "ready",
       "title": "修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取",
       "updated_at": "2026-12-13T05:21:42.948Z"
+    },
+    "FIX-HEALER-STALE-TAKEOVER": {
+      "accept": "1. healer.mjs 新增 shouldInspectDraftActivity 与 effectiveDraftActivityAt 纯函数，planPrHeal 支持 lastActivityAt：排除 github-actions[bot] 评论与事件后计算真实草稿活动时间，缺失核查来源时失败关闭回退 pr.updated_at；2. cli.mjs heal() 突破 30 PR 截断上限至 100 并仅对命中 shouldInspectDraftActivity 的旧草稿查询提交/评论/事件，不增加健康/非草稿/新草稿 PR 任何请求且避免重复贴标评论；3. 新增并锁定 tools/eng/tests/fix-healer-stale-takeover.test.mjs，全部既有锁测与 pnpm accept 门禁全绿",
+      "attempts": 0,
+      "created_at": "2026-12-13T17:54:42.915Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-HEALER-STALE-TAKEOVER",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "2026-12-13 巡检发现 agents-pr-healer 运行 49133693286 于 16:23Z 将 16:07Z 刚贴上 agents:stale-takeover 的 #188、#276 全部摘除：因贴标与评论推高 pr.updated_at，16 分钟后被误判恢复活跃；且 #212/#236/#266/#287/#302/#312/#313/#324（45-75h 未提交）因 02:08Z 诊断评论刷高 updated_at 被掩盖，另有 32 个开放 PR 超出 maxCount=30 截断。已按 TDD 先锁定 tools/eng/tests/fix-healer-stale-takeover.test.mjs 后修复 healer.mjs 与 cli.mjs；因修改受保护路径 tools/eng/github/，按 CLAUDE.md §5 与 3.17 自贴 agents:manual，交由 agents-automerge 自动合并与归并。",
+          "ts": "2026-12-13T17:54:43.117Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞",
+      "updated_at": "2026-12-13T17:54:43.117Z"
     },
     "FIX-IMG-CVE": {
       "attempts": 1,
@@ -40580,6 +40701,31 @@
       "status": "ready",
       "title": "I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样",
       "updated_at": "2026-12-13T02:40:21.349Z"
+    },
+    "I6-SCHEDULER-PUBLISHED-HOST": {
+      "accept": "本地联调集群通过 site.compileAndPublish 最近一次成功回执选择本租户巡检主机；失败或未完成发布不替换；采样前用实时 edgeKv 复核租户归属，不重复、不串租户。未提供发布信息时保留默认主机和独立调度调用；不承诺重启后恢复、跨进程持久化或外网监控。",
+      "attempts": 0,
+      "created_at": "2026-12-13T17:44:06.250Z",
+      "deps": [
+        "PKG-19",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I6-SCHEDULER-PUBLISHED-HOST",
+      "kind": "fix",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "本地集群按租户保存最近成功发布的规范化回执主机。巡检逐租户选取主机后仍查询实时边缘路由；缺失或归属不符即跳过，不再探测旧默认别名。没有发布信息才沿用默认子域。先锁定 7 项合成验收，修复前 5 项失败；修复后本地集群 112/112、调度器 63/63，均无跳过。两个包的类型检查、格式与 61 份相关锁通过，独立预审另验 11 次合成集群巡检及 9 项调度器场景。仅单集群内存记录，不保证跨时点原子、跨重启恢复或外网监控。",
+          "ts": "2026-12-13T17:44:06.437Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "I6 合成巡检覆盖已发布的非默认主机",
+      "updated_at": "2026-12-13T17:44:06.437Z"
     },
     "I6-SWEEP-INBOX-ISOLATION-DOT5": {
       "accept": "通过合成 Ops 会话运行本地实际全量巡检。一次真实本地发布的商户只产生其首页和询盘 API 的探测记录；未发布对照不探测、重复追踪不重复探测，重复巡检不会在任一商户收件箱产生线索或虚假逾期。不访问真实主机，不注入漏洞、发信或部署。",
@@ -45156,6 +45302,29 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "UX-FIX-NAV-CLEANUP-P1P2": {
+      "accept": "主导航死路全打通、本地演示会话 6 页温和降级、三端内部代号与调试词清零、移动端标题/步骤条/顶栏触控高度达标、新增 ux-hygiene-guard.test.ts 锁测及三端单测/typecheck/build 全部通过。",
+      "attempts": 0,
+      "created_at": "2026-12-13T18:00:18.134Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "UX-FIX-NAV-CLEANUP-P1P2",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：form-factor-adaptation, navbar（手机顶栏触控高度 min-h-10、390px 紧凑步骤条零裁切、响应式标题隐藏重复、未接入搜索禁用态）。",
+          "ts": "2026-12-13T18:00:18.313Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验",
+      "updated_at": "2026-12-13T18:00:18.313Z"
+    },
     "WWW-FULL-PAGES-SLICE": {
       "accept": "统一导航壳（WwwHeader/WwwFooter）与 390px 原生 <dialog> 手机抽屉导航接入 /features、/pricing、/rates、/cases、/templates、/help、/status、/join 真实路由；全部子页双语 zh-CN/en 对照 Figma 2:5 与现有 Tokens v2，/cases 与 /templates 显式标明示例场景非真实客户背书，/status 显式标注状态源待接入/静态说明且不伪造实时可用率；锁测、全量单测、类型、构建与 Playwright 1440x900/390x844 实测通过。",
       "attempts": 0,
@@ -46033,6 +46202,23 @@
       "status": "pending",
       "title": "交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit）",
       "updated_at": "2026-12-13T05:21:43.071Z"
+    },
+    "XR-FIX-HEALER-STALE-TAKEOVER": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-HEALER-STALE-TAKEOVER-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T17:54:43.328Z",
+      "deps": [
+        "FIX-HEALER-STALE-TAKEOVER"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-HEALER-STALE-TAKEOVER",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover）",
+      "updated_at": "2026-12-13T17:54:43.328Z"
     },
     "XR-FIX-IMG-CVE": {
       "attempts": 0,

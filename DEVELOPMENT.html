@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：全站 UX 导航、演示降级与文案触控治理（PR 1）（UX-FIX-NAV-CLEANUP-P1P2）</h3>
+      <p>新增 /site、/site/pages、/site/theme、/site/domains、/site/releases、/live-chat、/automation 7 条真实双语业务页并补充 M06 手机快捷入口；新增 isUnprovisionedLocalDemoSession 守卫与 LocalDemoNotice 温和降级 6 页本地体验 403；清洗 admin/ops/www 内部代号与工程自证文案、统一 /facts 未接入语义并禁用运营台未接入全局搜索；修复手机端重复标题与步骤条裁切并提升三端顶栏按钮至 min-h-10；新增并锁定 ux-hygiene-guard.test.ts。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 agents-pr-healer 停滞草稿秒摘除与 30 PR 截断漏洞（FIX-HEALER-STALE-TAKEOVER）</h3>
+      <p>在 healer.mjs 新增 shouldInspectDraftActivity 与 effectiveDraftActivityAt 纯函数并在 planPrHeal 支持 lastActivityAt，排除 github-actions[bot] 评论与贴摘标事件刷新 updated_at 导致的误判秒摘除与停滞掩盖，仅在必要旧草稿上按需核查；同步在 cli.mjs heal() 将扫描上限由 30 提至 100 并去重停滞提示尾评。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：SEO 工作台可用键盘切换四个页签（ADM-SEO-TABS-KEYBOARD）</h3>
+      <p>Tab 进入当前页签，左右键可循环切换，Home 和 End 直达首尾。窄屏下获得焦点的页签会滚动到可见位置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：合成巡检使用最近成功发布的主机（I6-SCHEDULER-PUBLISHED-HOST）</h3>
+      <p>本地运营巡检覆盖非默认子域，发布中断仍保留上次成功主机。巡检前复核路由的租户归属，不重复探测默认别名。验收仅用本地合成数据。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：手机客服区分填入草稿与本地预览（ADM-MOBILE-CHAT-PREVIEW）</h3>
       <p>规格书和询盘快捷回复只填入草稿。开始编辑下一条时，上一次的预览提示会消失，已预览的回复仍在本页保留。</p>
     </article>
