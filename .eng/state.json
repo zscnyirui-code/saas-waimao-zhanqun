@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "5cae92064912dfd9f82082bd1473a55d687bf5209c42f362b5dae289a64f6aa6",
+  "head": "250cab020a9d44a33acc81462541a08e87bc221167f896d0cb0fc69709e0c9b5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4644,
+  "seq": 4646,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -27650,6 +27650,33 @@
       "status": "ready",
       "title": "独立验收：报价修订合计边界与买家审批快照",
       "updated_at": "2026-12-13T03:49:32.402Z"
+    },
+    "E1-SAMPLE-FREIGHT-DRAFT-DOT5": {
+      "accept": "全迁移离线 PGlite，两家合成商户各有未签发样品草稿，样品 ITEM 与运费 SHIPPING 分行。运费修改回滚保留原总额，提交改单价、删除重加不重复计费，另一草稿不变，仍未批准未编号。仅数据库企业草稿模型，不签发、不对客、不关联资金或支付。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:16:28.486Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-11"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-SAMPLE-FREIGHT-DRAFT-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 d1b6288，E1-02。全迁移 PGlite 中通过 admin 入口的合成 SALES 成员事务，分别核对表头和明细持久值。样品 2×375，运费 450 改为 825；事务内总额 1575，回滚后 1200，再提交变为 1575。另一用例移除运费后 750，重加 275 后 1025；免费运费保留零元行。对照租户 EUR 草稿始终 1000（均为最小单位）。@platform/db 的 tests/e1-sample-freight-draft-dot5.test.ts 在 CI=true 下 2/2 通过（6.11 秒）；包类型检查、Biome 和新增锁校验通过。未调用签发、发送、开票或收款流程，未验证线上库。",
+          "ts": "2026-12-13T06:16:28.650Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定样品草稿运费修改、回滚、重加后的总额",
+      "updated_at": "2026-12-13T06:16:28.650Z"
     },
     "E2-E3-DISPUTE-READ-QA-DOT5": {
       "accept": "用完整迁移的合成 TEST 数据串起三个只读入口，观察请求从待处理、成功、争议到退款的当前状态、沙盒记录判定与证据清单，重复读取不改数据。",
