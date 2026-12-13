@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：推广浏览跨时区重放与来源统计验收（G1-PAID-EVENT-REPLAY-DOT5）</h3>
+      <p>以合成事件事务核对实际来源 GET、worker 按 UTC 日汇总和库内记录，确认同一观察重放不重复计数。仅覆盖存储与报表，未接 Umami 导入或投放服务，未调用 fetch、采集真实流量或产生广告费用。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收跨年重试不占用新年度报价序号（E1-YEAR-TURN-QUOTE-RPC-DOT5）</h3>
       <p>合成本地商户与买家通过进程内 RPC 和 Worker 回读原单。仅内存状态流转，未做真实审批、邮件投递或收付，不验证数据库或重启后的编号延续。</p>
     </article>

@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "298470395177eb271267bcaadd91316a8641e8ae76639bdef976088722ebd815",
+  "head": "01fbf1d11b762451056b5543ea19557b2bbca9de36b14b5f3f46dd4963a6ff4c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4921,
+  "seq": 4923,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -33832,6 +33832,32 @@
       "status": "ready",
       "title": "汇总已存浏览事件到租户日表（PR #137 补登）",
       "updated_at": "2026-12-12T14:51:03.486Z"
+    },
+    "G1-PAID-EVENT-REPLAY-DOT5": {
+      "accept": "全迁移本地合成库中，同一推广浏览用不同时区表示重放同一事件键和时刻，重复与同批写入不增加来源 GET 或日汇总；同键异时、同刻异键及旁户仍独立计数，不采集或收费。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:45:27.556Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-PAID-EVENT-REPLAY-DOT5",
+      "kind": "review",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "G1-01/05/06：本地 PGlite 全量 79 份迁移，两家合成商户。甲首条推广浏览用次日 UTC+8 表示同一时刻重放，唯一约束返回 23505，同事务另一条写入回滚。明细与日表未变，来源仍为 1。另行提交同刻异键、同键晚 1 毫秒的浏览后，推广浏览依次为 2、3。乙同键同刻独立计数，推广和自然搜索各 1。定向 Vitest 1/1、admin 类型检查、Biome、新锁验真 1/1 通过。",
+          "ts": "2026-12-13T10:45:27.737Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定推广浏览重放不虚增商户来源统计",
+      "updated_at": "2026-12-13T10:45:27.737Z"
     },
     "G1-STORED-PAGEVIEWS-HISTORY": {
       "attempts": 0,
