@@ -809,6 +809,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (cmd.asset.origin === 'AI_GENERATED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
             throw new AppError('invalid_input', 'AI_GENERATED images are forbidden in REAL_PRODUCT_PHOTO slots (C3-04)')
           }
+          if (cmd.asset.origin === 'STOCK_LICENSED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
+            throw new AppError('invalid_input', 'STOCK_LICENSED images are forbidden in REAL_PRODUCT_PHOTO slots (B5-01)')
+          }
           const isBound = page.factBindings.some((b) => b.blockId === cmd.blockId && b.propKey === cmd.propKey)
           if (isBound) {
             throw new AppError('invalid_input', `field ${cmd.blockId}.${cmd.propKey} is bound to a fact`)
