@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "b6590402685ecc8e2677ded4451528bff815846d51f1c9a44e80c7ae1fa2db16",
+  "head": "af2c47830454fe466305c7e9045b3f24411d3d7d8f80804dd18450034b73c272",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5085,
+  "seq": 5088,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -27647,6 +27647,52 @@
       "status": "ready",
       "title": "锁定小家电规格分级确认及买家页分次发布",
       "updated_at": "2026-12-13T09:54:50.146Z"
+    },
+    "B6-APPLIANCE-VOLUME-INTAKE-DOT5": {
+      "accept": "合成厨房与清洁家电表，核对升和毫升表头、单元格与候选筛选；确认偏差后只发分片，登记给 dot2。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:46:07.082Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B6-APPLIANCE-VOLUME-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "412b8ef8 B6-01/03、B1-09：合成 appliance 厨房与清洁目录，CSV 和 rows 对「额定容量（mL）」「Dust Bin Capacity (L)」均未建议属性和单位。显式映射后，裸数 1500→1500 L、0.6→0.6 mL，错误候选均通过筛选。自带单位的 1500 mL、0.6 L 未换算；标准单位值及不带单位表头对照正常。共 16 条候选，4 条偏差千倍。未确认或发布，不代表线上商户数据。",
+          "ts": "2026-12-13T12:46:07.475Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验家电产品表容量单位与候选值的千倍偏差",
+      "updated_at": "2026-12-13T12:46:07.475Z"
+    },
+    "B6-APPLIANCE-VOLUME-UNIT": {
+      "accept": "dot2：在 apps/parser 新增锁测并修正表格导入。CSV 与 rows 识别容量列 L/mL，厨房 capacity 1500 mL→1.5 L、清洁 dust_bin_capacity_ml 0.6 L→600 mL。单元格单位优先，无单位列沿用字典，保留型号、文件与原行列。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:46:07.302Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B6-APPLIANCE-VOLUME-UNIT",
+      "kind": "fix",
+      "module": "B6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "按家电行业包识别容量表头并双向换算升与毫升",
+      "updated_at": "2026-12-13T12:46:07.302Z"
     },
     "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
       "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
