@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B1-WIZARD-PRODUCT-ROW-QA-DOT5",
+      "title": "B1 向导表格缺项时保持商品型号的独立验收",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B1",
+      "deps": [
+        "PKG-07",
+        "PKG-08",
+        "PKG-13"
+      ],
+      "accept": "经导入向导写入待确认事实：空值不能生成候选，后续两行必须保持原型号，完整值对照通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "B1-WIZARD-PRODUCT-ROW-QA-DOT5",
+      "text": "A3-16 / B1-15 / B2-01/03：锁住真实运行时的导入和事实账本读取。合成样例 1 通过、1 失败；首行空白时后续的数值错绑到前面的型号。全部仍是 DRAFT；未请求外网、未验证发布路径。类型和锁校验通过。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "向导过滤候选后仍使用原输入数组的顺序关联商品",
+      "detail": "需要商品导入工作线保留候选过滤前的行标识，按原型号写入待确认事实；使用本 PR 已锁测试验收，不改现有锁。",
+      "affects": [
+        "B1-WIZARD-PRODUCT-ROW-QA-DOT5"
+      ]
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B1-WIZARD-PRODUCT-ROW-QA-DOT5",
+      "title": "记录商品功率空行错配的回归验收",
+      "summary": "草稿锁定一绿一红并移交业务实现，不表示已修复、已合并或线上数据已受影响。"
+    }
+  ]
+}
