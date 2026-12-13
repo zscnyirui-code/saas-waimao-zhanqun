@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5",
+      "title": "核对 8d3c8b61 之后的主线改动与三条上线路径",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "accept": "固定主线区间 (8d3c8b61,ab382973] 核对首父合并分类、测试锁与精确部署回执，区分本地验收证据与运行环境仍缺的证据。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5",
+      "text": "已实跑 docs/engineering/LAUNCH-GAP-2026-12-13-POST8D3C8B61.md 的只读复核脚本。第一父链 51 笔提交含 27 个不同 PR 和 24 次归并。26 份锁对应 27 个不同测试文件，路径和 SHA-256 全匹配；#424 一锁两文件，#530 仅为上期复盘。按完整 SHA 查询 21+30 笔 push 运行均返回空列表，不能判断手动部署和服务器现有版本。未重跑业务测试或操作服务器。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5",
+      "title": "核对 8d3c8b61 后 27 项合并的上线证据",
+      "summary": "区分 9 项业务与接口、5 项商户后台、1 项买家站渲染、11 项独立验收和上期报告。说明本地型号发布、询盘历史与误标恢复的证据边界，列出运行版本、真实文件导入和授权回复仍需补齐的回执。"
+    }
+  ]
+}
