@@ -3,7 +3,8 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import zhCN from '@/components/messages/zh-CN.json'
 import { OpsShell } from '@/components/ops-shell'
-import { OpsTriStatePanel, parseOpsViewState } from '@/components/ops-tristate'
+import { OpsTriStatePanel } from '@/components/ops-tristate'
+import { parseOpsViewState } from '@/components/ops-view-state'
 
 export const dynamic = 'force-dynamic'
 

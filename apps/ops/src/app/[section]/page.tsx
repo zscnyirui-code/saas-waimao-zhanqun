@@ -5,7 +5,8 @@ import en from '@/components/messages/en.json'
 import zhCN from '@/components/messages/zh-CN.json'
 import { findOpsSection } from '@/components/ops-nav'
 import { OpsShell } from '@/components/ops-shell'
-import { OpsTriStatePanel, parseOpsViewState } from '@/components/ops-tristate'
+import { OpsTriStatePanel } from '@/components/ops-tristate'
+import { parseOpsViewState } from '@/components/ops-view-state'
 
 export const dynamic = 'force-dynamic'
 

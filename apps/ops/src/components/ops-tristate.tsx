@@ -4,14 +4,9 @@ import { useEffect, useState } from 'react'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import type { OpsSectionSlug } from './ops-nav'
+import { type OpsViewState, parseOpsViewState } from './ops-view-state'
 
-export type OpsViewState = 'loading' | 'empty' | 'error'
-
-export function parseOpsViewState(raw?: string | string[]): OpsViewState {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (value === 'loading' || value === 'error') return value
-  return 'empty'
-}
+export { type OpsViewState, parseOpsViewState }
 
 /**
  * 平台运营台统一三态面板（Figma 2:6 · 加载骨架 / 引导空态 / 带重试出错态）：
