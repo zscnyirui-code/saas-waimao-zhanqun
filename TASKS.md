@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 460 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 461 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 69 |
-| 就绪（ready） | 207 |
+| 就绪（ready） | 208 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 207
+## 就绪（ready）· 208
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -108,6 +108,7 @@
 | A6-INBOX-READ | 商户站内通知的持久化只读接口（PR #120 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-INBOX-UNREAD-INDICATOR | 判断当前成员是否有未读站内通知（PR #253 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-INQUIRY-ESCALATION-READ-PG | 商户读取本租户生效的询盘未读提醒和未处理升级分钟数 | feature | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
+| A6-MEMBER-BINDING-STATUS-READ-PG | 商户本人只读列出已绑定的通知渠道及验证记录状态 | feature | P2 |  | A6 |  |  |  |
 | A6-MEMBER-QUIET-HOURS-WRITE-PG | 保存或清除成员本人的免打扰时段（PR #288 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-MERCHANT-MAIL-RENDERED-LANGUAGE | 修复英文回退邮件的语言标签（PR #249 补登） | feature | P2 |  | A6 |  |  |  |
 | A7-CHANGELOG-READ | 商户已发布更新日志只读 API（PR #118 补登） | feature | P2 |  | A7 |  |  |  |

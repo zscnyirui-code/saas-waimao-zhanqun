@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "c9cb379bd97125a57c668e95864b8740ac08bd9e54b347059fab3d81d9a09798",
+  "head": "bdb990ef5f4fe2a4869d7c4a0e6b8cd320725aff39302ab0abd08793bf9d80d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4518,
+  "seq": 4522,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22919,6 +22919,36 @@
       "status": "testing",
       "title": "邮件通知使用已渲染的本地化标题（PR #220 补登）",
       "updated_at": "2026-12-10T14:25:15.410Z"
+    },
+    "A6-MEMBER-BINDING-STATUS-READ-PG": {
+      "accept": "仅本租户有效成员查询自己的 notification_binding。只返回 channel 和 verificationRecorded；不取地址，不涉及设备、发件或可发送授权。覆盖租户隔离、拒绝无效身份、未验证与已验证。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:53:09.664Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "A6-01"
+      ],
+      "id": "A6-MEMBER-BINDING-STATUS-READ-PG",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "商户服务从已认证会话取 tenantId、userId，调用 @platform/db-repositories/notification-binding-status 的 listMemberNotificationBindingStatus(db, member)。只返回 channel 和 verificationRecorded，按渠道排序；空列表表示本人无站外绑定，非法身份或权限不足返回错误。布尔值只说明库中有验证记录，不证明能投递、获授权发送或已经送达。",
+          "ts": "2026-12-13T04:53:09.806Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 先冻结测试 42bd5c83，原主线四项因缺模块而红。合成库 79 项迁移，新增 PGlite 4/4、内存协议桥 4/4；另 3 组相邻通知回归 7/7。仓储类型、两文件 Biome、测试锁及 S5 独立静态复核通过；未接共享库、HTTP、设备、发件或计费。",
+          "ts": "2026-12-13T04:53:09.944Z"
+        }
+      ],
+      "parent": "M-A6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户本人只读列出已绑定的通知渠道及验证记录状态",
+      "updated_at": "2026-12-13T04:53:09.944Z"
     },
     "A6-MEMBER-QUIET-HOURS-WRITE-PG": {
       "attempts": 0,
@@ -28912,11 +28942,17 @@
       "fps": [],
       "id": "FRZ09-UI-SMS-ERROR",
       "kind": "fix",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：sms-otp-form（单输入框 type=text + inputMode=numeric + autocomplete=one-time-code、提示置于输入框上方）、accessible-error-announcement（交互后才标记 aria-invalid 与 role=alert，初始 aria-invalid=false）。按 Figma 2:4（237:53709 / 237:53749 / 2243:19458）在 apps/admin/src/app/login/ 补齐手机短信验证码验证与统一错误态：验证码无效或过期时保留当前短信渠道与原手机号上下文（显示验证方式卡），点击“返回短信验证”直接回到原手机号短信验证输入并恢复焦点；只有显式点击“改用邮箱验证码”“换邮箱”或短信页既有“余额不足”/“返回邮箱登录”才切回邮箱登录；不发送真实短信、不授权登录。独立验收测试锁定于 .eng/test-locks/locks-frz09-ui-sms-error-tests.json。",
+          "ts": "2026-12-13T04:53:10.092Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "手机短信验证码失效后留在同一验证流程",
-      "updated_at": "2026-12-11T06:35:04.044Z"
+      "updated_at": "2026-12-13T04:53:10.092Z"
     },
     "FU-C3-PUCK-B-LOCALE": {
       "accept": "新语言首次保存缺询盘入口被拒；不在 site.locales 的语言被拒；55P03、23505 分支有测试",

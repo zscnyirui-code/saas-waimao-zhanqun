@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐登录页手机短信验证码失效流程与上下文保留（FRZ09-UI-SMS-ERROR）</h3>
+      <p>登录页按 Figma 2:4（2243:19458）新增手机号短信验证与统一失效反馈态：短信验证码无效或过期时留在同一短信流程并保留原手机号，仅在显式选择备用邮箱或余额不足回退时切换回邮箱登录，不发送真实短信且不授权登录。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户后台可读取本人通知渠道的验证记录状态（A6-MEMBER-BINDING-STATUS-READ-PG）</h3>
+      <p>仅有效租户的在任成员可查询本人记录。一次只读查询分清未绑定和无权限，结果不含地址、时间、设备或绑定编号。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：商户后台补齐 Figma 2286:261 共用 UI 原语与 DataRow（ADM-UI-PRIMITIVES）</h3>
       <p>基于 radix-ui 与 Tokens v2 新增 Textarea、Breadcrumb、Stepper、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable 与 DataRow/ListItem 共用组件。</p>
     </article>
