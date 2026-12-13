@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 Git-v2 远端领取核对超时、写后回读延迟与批量拉取瓶颈（FIX-CLAIMS-GIT-V2-TIMEOUT）</h3>
+      <p>将 tools/eng/lib/claims-git-v2.mjs 默认网络超时从 12s 提至 30s 并增加有界瞬时重试；bridgeWrite 写后新增 verifyBridgeReadback 轮询回读容忍 GitHub REST 到 Git HTTPS 的复制延迟（修复 #361）；checkMany 改为按批单次 git fetch 并复用本地已缓存不可变提交对象（60+ 串行拉取压成 1 次）；bridgeOpenPrs 提升超时至 25s 并对瞬时网络错误重试。全链路保持失败关闭，锁定测试与既有 claims-git-v2 测试全绿。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：隔离首页巡检异常（I6-SCHEDULER-PROBE-ISOLATION）</h3>
       <p>个别站点的首页探测失败会留下失败样本，但不再中断整批多租户首页与合成询盘采样。</p>
     </article>
