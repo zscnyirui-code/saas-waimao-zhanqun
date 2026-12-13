@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5",
+      "title": "独立验收：买家询盘入库、自动分配与商户销售收件箱",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D2",
+      "deps": ["FRZ-04", "FRZ-05", "PKG-04", "PKG-10", "PKG-18", "PKG-34"],
+      "accept": "经完整迁移的合成 PGlite 串联 WEB_FORM 仓储入库、轮流分配及销售收件箱，锁定分配前不可见、重放不重派也不消耗轮次、跨租户隔离和最小列表四字段。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5",
+      "text": "覆盖 D1 网站询盘与 D2-01/04 仓储边界：公开站入库角色及受限后台角色的三个真实仓储入口；两个租户复用相同邮箱、提交键及成员 ID，独立联系人、列表和轮转。79 份迁移，定向 Vitest 2/2、零跳过；新增锁校验 1/1。非 HTTP、原生 PostgreSQL、Chatwoot 或真实通知回执。既有 #285/#126/#352 的锁和实现保持不变。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5",
+      "title": "锁定买家询盘至商户销售收件箱的仓储链路",
+      "summary": "两租户轮转、入库重放、脱敏最小列表及审计核对；仅新增独立验收与锁定清单，不改变产品代码。"
+    }
+  ]
+}
