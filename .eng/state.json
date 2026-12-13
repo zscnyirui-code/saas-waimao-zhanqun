@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "fdc9a435510418bb70dd5836ee1600eb21ae97cdf81d7f1b554b150b3e11feee",
+  "head": "576a83aa641ea4232b93b6cbc3db42c2ac6408b6fbaaf629472c24bdc146fefe",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5022,
+  "seq": 5024,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -36144,6 +36144,31 @@
       "status": "ready",
       "title": "复核 4d509e13 至 79524eda 的主线成果和上线证据",
       "updated_at": "2026-12-13T05:57:13.052Z"
+    },
+    "J4-POST6EBAA614-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "冻结 6ebaa614 后至 4b5c4741 的主线第一父链，排重锁和测试对象、按同 SHA 核验 push 部署记录。分别列流程改善与尚缺的实际环境链路，不以绿灯推断运行版本或完成率。附可复跑只读脚本。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:55:55.772Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST6EBAA614-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "见 docs/engineering/LAUNCH-GAP-2026-12-13-POST6EBAA614.md。固定 (6ebaa614, 4b5c4741] 第一父链 41 笔：22 个不同 PR、19 次归并、24 片。业务 3、商户后台 2、仅验收 16、仅登记 1；21 对新锁与测试在合入和截点 Git 对象一致，内容摘要匹配。#525 和 #524 的旧阻塞 B-021、B-022 仍开放但对应代码及锁测已在主线，不能仅按 ready 重领。本次只读复核，不改变原任务状态。按 41 个完整 SHA 查询 push 运行均为空，不能据此推断服务器状态。#619 只登记衔接，非部署修复。先核对环境版本，再核商品发布和买家检索，最后串验询盘、一次授权回复及回执。",
+          "ts": "2026-12-13T11:55:55.956Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核 6ebaa614 后主线锁测与三条上线链路",
+      "updated_at": "2026-12-13T11:55:55.956Z"
     },
     "J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5": {
       "accept": "固定审计区间，以主线首父链、独立测试锁和精确部署回执核对三个上线优先路径；不把本地与CI当作部署。",
