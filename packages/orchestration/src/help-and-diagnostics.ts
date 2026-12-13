@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import type { PlatformAdapterSuite } from '@platform/adapters'
-import type { AuditSink, TenantContext } from '@platform/core'
+import { type AuditSink, normalizeHostname, type TenantContext } from '@platform/core'
 import type { CrmInquiriesService } from '@platform/crm-inquiries'
 import type { TenancyService } from '@platform/tenancy'
 import type { TradePaymentsService } from '@platform/trade-payments'
@@ -150,7 +150,17 @@ export function createHelpAndDiagnosticsHandlers(deps: HelpAndDiagnosticsDeps): 
     const subdomains = deps.trackers.subdomainsByTenant.get(tenantId)
 
     if (requestedHostname && requestedHostname.trim().length > 0) {
-      const normalizedHost = requestedHostname.trim().toLowerCase()
+      const host = requestedHostname.trim()
+      // 只接受单个 DNS 根点；通用规范化还会去掉多余尾点和 IP 方括号，不能让错误输入命中已绑定域名。
+      if (host === '.' || host.includes('..') || host.includes('[') || host.includes(']')) {
+        return {
+          check: 'DOMAIN_DNS_SSL',
+          healthy: false,
+          summary: '域名格式不正确',
+          fixSteps: ['请输入不含方括号的域名，末尾最多保留一个根点'],
+        }
+      }
+      const normalizedHost = normalizeHostname(host)
       const boundCustom = customDomains?.get(normalizedHost)
       if (boundCustom?.txtVerified && boundCustom.sslStatus === 'ACTIVE') {
         return {
