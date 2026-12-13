@@ -6,8 +6,8 @@ import {
   CORE_BLOCKS,
   createRegistry,
   defineBlock,
-  type embedSchema,
-  type factOnly,
+  embedSchema,
+  factOnly,
   ICONS,
   idSchema,
   imageSchema,
@@ -69,7 +69,7 @@ export const Header = defineBlock({
     ctaLink: linkSchema.optional(),
   }),
   defaults: { brandName: 'Manufacturer', sticky: true, showLanguageSwitcher: true, showSearch: false },
-  variants: ['classic', 'centered', 'split'],
+  variants: ['classic', 'centered', 'split', 'mega-menu', 'transparent', 'with-search'],
 })
 
 export const Footer = defineBlock({
@@ -122,6 +122,7 @@ export const CategoryGrid = defineBlock({
   }),
   defaults: { columns: 3, items: [] },
   requires: ['products'],
+  variants: ['tiles', 'icon-list', 'large', 'sidebar'],
 })
 
 export const ProductGallery = defineBlock({
@@ -180,6 +181,7 @@ export const DownloadList = defineBlock({
       .max(30),
   }),
   defaults: { title: 'Datasheets & Certificates', items: [] },
+  variants: ['list', 'cards', 'gated'],
 })
 
 export const RelatedProducts = defineBlock({
@@ -223,6 +225,7 @@ export const ComparisonTable = defineBlock({
     showUnitRow: true,
   },
   requires: ['products'],
+  variants: ['products', 'us-vs-others'],
   migrations: {
     1: (props) => ({
       ...props,
@@ -253,6 +256,7 @@ export const FactoryGallery = defineBlock({
   }),
   defaults: { layout: 'grid', items: [] },
   requires: ['factory_photos'],
+  variants: ['grid', 'masonry', 'carousel', 'before-after'],
 })
 
 export const CompanyTimeline = defineBlock({
@@ -338,6 +342,7 @@ export const TradeShows = defineBlock({
       .max(20),
   }),
   defaults: { title: 'Upcoming Trade Shows', events: [] },
+  variants: ['list', 'next-up'],
 })
 
 // ---------------------------------------------------------------- 转化 (conversion: +3)
@@ -397,6 +402,7 @@ export const InquiryCart = defineBlock({
     consentText: 'By submitting your inquiry list you agree to our privacy policy.',
   },
   inquiryEntry: true,
+  variants: ['drawer', 'page'],
 })
 
 // ---------------------------------------------------------------- 内容 (content: +5)
@@ -474,6 +480,7 @@ export const ArticleList = defineBlock({
     showDate: z.boolean(),
   }),
   defaults: { title: 'Industry Insights', columns: 3, limit: 6, showDate: true },
+  variants: ['card-grid', 'featured', 'list', 'article'],
 })
 
 export const ArticleBody = defineBlock({
@@ -533,6 +540,7 @@ export const TeamGrid = defineBlock({
       .max(24),
   }),
   defaults: { title: 'Engineering & Sales Team', members: [] },
+  variants: ['grid', 'sales-contacts', 'leader-quote'],
 })
 
 export const StaticMap = defineBlock({
@@ -548,6 +556,7 @@ export const StaticMap = defineBlock({
     directionsUrl: safeUrl.optional(),
   }),
   defaults: { title: 'Factory Location', address: 'Industrial Park' },
+  variants: ['map-card', 'offices'],
 })
 
 export const OemProcess = defineBlock({
@@ -583,6 +592,7 @@ export const OemProcess = defineBlock({
       },
     ],
   },
+  variants: ['numbered', 'vertical', 'cards', 'arrows'],
   migrations: {
     1: (props) => ({
       ...props,
@@ -646,6 +656,436 @@ export const LegalDocument = defineBlock({
   },
 })
 
+// ---------------------------------------------------------------- C1-BLK2 第一批新增区块
+
+const httpsUrl = safeUrl.refine((u) => u.startsWith('https://'), 'only https links are allowed')
+const SOCIAL_NETWORKS = ['linkedin', 'facebook', 'instagram', 'x', 'youtube', 'tiktok', 'pinterest'] as const
+const socialNetwork = z.enum(SOCIAL_NETWORKS)
+
+export const Announcement = defineBlock({
+  type: 'Announcement',
+  version: 1,
+  group: 'navigation',
+  label: { 'zh-CN': '公告条', en: 'Announcement bar' },
+  props: z.strictObject({
+    text: plainText(140, 1),
+    link: linkSchema.optional(),
+    linkLabel: plainText(30).optional(),
+    tone: z.enum(['info', 'promo', 'notice']),
+  }),
+  defaults: { text: 'Free samples available this month', tone: 'info' },
+  variants: ['bar', 'centered', 'split'],
+})
+
+export const PageHeader = defineBlock({
+  type: 'PageHeader',
+  version: 1,
+  group: 'hero',
+  label: { 'zh-CN': '页面标题区', en: 'Page header' },
+  props: z.strictObject({
+    title: plainText(90, 1),
+    intro: plainText(240).optional(),
+    image: imageSchema.optional(),
+    showBreadcrumb: z.boolean(),
+  }),
+  defaults: { title: 'Page title', showBreadcrumb: true },
+  variants: ['simple', 'banded', 'image'],
+})
+
+export const SocialFollow = defineBlock({
+  type: 'SocialFollow',
+  version: 1,
+  group: 'conversion',
+  label: { 'zh-CN': '社媒关注条', en: 'Social follow' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    profiles: z
+      .array(z.strictObject({ network: socialNetwork, url: httpsUrl }))
+      .min(1)
+      .max(10),
+  }),
+  defaults: { profiles: [{ network: 'linkedin', url: 'https://www.linkedin.com/' }] },
+  variants: ['bar', 'icons', 'cards'],
+})
+
+export const SocialFeed = defineBlock({
+  type: 'SocialFeed',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '社媒内容卡片', en: 'Social feed' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    posts: z
+      .array(z.strictObject({ network: socialNetwork, url: httpsUrl, caption: plainText(200, 1), cover: imageSchema.optional() }))
+      .min(1)
+      .max(12),
+  }),
+  defaults: { posts: [{ network: 'instagram', url: 'https://www.instagram.com/', caption: 'Latest from our factory' }] },
+  variants: ['grid', 'carousel'],
+})
+
+export const ShareBar = defineBlock({
+  type: 'ShareBar',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '分享条', en: 'Share bar' },
+  props: z.strictObject({
+    label: plainText(40).optional(),
+    networks: z
+      .array(z.enum(['linkedin', 'facebook', 'x', 'whatsapp', 'email']))
+      .min(1)
+      .max(5)
+      .refine((a) => new Set(a).size === a.length, 'networks must not repeat'),
+  }),
+  defaults: { networks: ['linkedin', 'facebook', 'x'] },
+})
+
+export const Subscribe = defineBlock({
+  type: 'Subscribe',
+  version: 1,
+  group: 'conversion',
+  label: { 'zh-CN': '营销订阅', en: 'Subscribe' },
+  props: z.strictObject({
+    title: plainText(80, 1),
+    intro: plainText(240).optional(),
+    buttonLabel: plainText(30, 1),
+    consentText: plainText(400, 1),
+    successMessage: plainText(200, 1),
+  }),
+  defaults: {
+    title: 'Get product news',
+    buttonLabel: 'Subscribe',
+    consentText: 'I agree to receive marketing emails. I can unsubscribe at any time.',
+    successMessage: 'Thanks for subscribing.',
+  },
+  variants: ['band', 'card', 'inline'],
+})
+
+export const Pricing = defineBlock({
+  type: 'Pricing',
+  version: 1,
+  group: 'product',
+  label: { 'zh-CN': '价格与合作', en: 'Pricing' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    note: plainText(200).optional(),
+    plan: z.discriminatedUnion('kind', [
+      z.strictObject({
+        kind: z.literal('ladder'),
+        rows: z
+          .array(z.strictObject({ quantityLabel: plainText(40, 1), price: factOnly }))
+          .min(1)
+          .max(8),
+      }),
+      z.strictObject({
+        kind: z.literal('tiers'),
+        tiers: z
+          .array(
+            z.strictObject({
+              name: plainText(40, 1),
+              features: z.array(plainText(80, 1)).max(8),
+              price: factOnly.optional(),
+              action: button.optional(),
+            }),
+          )
+          .min(1)
+          .max(4),
+      }),
+      z.strictObject({ kind: z.literal('sample'), description: plainText(200, 1), price: factOnly, action: button }),
+    ]),
+  }),
+  defaults: { plan: { kind: 'tiers', tiers: [{ name: 'Standard', features: [] }] } },
+  variants: ['cards', 'table'],
+})
+
+export const CaseStudies = defineBlock({
+  type: 'CaseStudies',
+  version: 1,
+  group: 'trust',
+  label: { 'zh-CN': '客户案例', en: 'Case studies' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    items: z
+      .array(
+        z.strictObject({
+          title: plainText(90, 1),
+          customer: plainText(80).optional(),
+          summary: plainText(300, 1),
+          image: imageSchema.optional(),
+          results: z.array(z.strictObject({ label: plainText(40, 1), value: factOnly })).max(4),
+          link: linkSchema.optional(),
+        }),
+      )
+      .min(1)
+      .max(12),
+  }),
+  defaults: { items: [{ title: 'Case title', summary: 'Case summary', results: [] }] },
+  variants: ['cards', 'alternating', 'featured'],
+  requires: ['testimonial_evidence'],
+})
+
+export const UtilityMessage = defineBlock({
+  type: 'UtilityMessage',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '功能页提示', en: 'Utility message' },
+  props: z.strictObject({
+    kind: z.enum(['not-found', 'search-results', 'thank-you']),
+    title: plainText(90, 1),
+    text: plainText(300).optional(),
+    actions: z.array(button).max(3),
+  }),
+  defaults: { kind: 'not-found', title: 'Page not found', actions: [] },
+})
+
+// ---------------------------------------------------------------- C1-BLK2 第二轮新增区块（Figma 96:266 第二排）
+
+export const Purchase = defineBlock({
+  type: 'Purchase',
+  version: 1,
+  group: 'product',
+  label: { 'zh-CN': '样品与交易', en: 'Purchase' },
+  props: z.strictObject({
+    title: plainText(90, 1),
+    subtitle: plainText(160).optional(),
+    sku: plainText(40).optional(),
+    priceSummary: textOrFact(80).optional(),
+    moq: textOrFact(60).optional(),
+    leadTime: textOrFact(80).optional(),
+    options: z.array(z.strictObject({ label: plainText(40, 1), values: z.array(plainText(40, 1)).min(1).max(12) })).max(6),
+    terms: z.array(z.strictObject({ title: plainText(50, 1), detail: textOrFact(180, 1) })).max(8),
+    steps: z.array(z.strictObject({ label: plainText(50, 1), status: z.enum(['done', 'current', 'upcoming']), meta: plainText(60).optional() })).max(8),
+    paymentMethods: z.array(plainText(40, 1)).max(8),
+    hostedCheckoutUrl: httpsUrl.optional(),
+    paymentSafetyNote: plainText(240).optional(),
+    primaryAction: button.optional(),
+    secondaryAction: button.optional(),
+    image: imageSchema.optional(),
+  }),
+  defaults: {
+    title: 'Sample & Trade Order',
+    options: [],
+    terms: [],
+    steps: [],
+    paymentMethods: ['PayPal', 'T/T Bank transfer'],
+    paymentSafetyNote: 'Hosted secure checkout only. This site never handles card numbers.',
+  },
+  variants: ['buy-box', 'sample-checkout', 'sticky-bar', 'quick-view', 'order-tracking', 'trade-terms'],
+})
+
+export const Consult = defineBlock({
+  type: 'Consult',
+  version: 1,
+  group: 'conversion',
+  label: { 'zh-CN': '咨询与预约', en: 'Consult' },
+  props: z.strictObject({
+    title: plainText(90, 1),
+    intro: plainText(240).optional(),
+    submitLabel: plainText(40, 1),
+    consentText: plainText(400, 1),
+    successMessage: plainText(200, 1),
+    responseNote: plainText(160).optional(),
+    channels: z.array(z.strictObject({ kind: z.enum(['whatsapp', 'email', 'phone', 'video']), label: plainText(40, 1), href: safeUrl })).max(6),
+    salesReps: z
+      .array(
+        z.strictObject({
+          name: plainText(60, 1),
+          region: plainText(60, 1),
+          languages: plainText(80, 1),
+          hours: plainText(60, 1),
+          contactUrl: safeUrl.optional(),
+          photo: imageSchema.optional(),
+        }),
+      )
+      .max(8),
+    slots: z.array(plainText(40, 1)).max(12),
+    wizardSteps: z.array(plainText(40, 1)).max(5),
+  }),
+  defaults: {
+    title: 'Talk to an Engineer',
+    submitLabel: 'Send Request',
+    consentText: 'By submitting this form you agree that we process your contact details to respond.',
+    successMessage: 'Thank you. Our regional specialist will reply within one business day.',
+    channels: [],
+    salesReps: [],
+    slots: [],
+    wizardSteps: ['Products', 'Specs & files', 'Contact'],
+  },
+  inquiryEntry: true,
+  variants: ['modal', 'book-a-call', 'rfq-wizard', 'contact-dock', 'callback', 'regional-sales', 'sample-request'],
+})
+
+export const Catalog = defineBlock({
+  type: 'Catalog',
+  version: 1,
+  group: 'product',
+  label: { 'zh-CN': '目录与筛选', en: 'Catalog' },
+  props: z.strictObject({
+    title: plainText(90).optional(),
+    totalCount: z.number().int().min(0).max(100000).optional(),
+    query: plainText(80).optional(),
+    filterGroups: z
+      .array(
+        z.strictObject({
+          name: plainText(50, 1),
+          key: z.string().regex(/^[a-z][a-z0-9_-]{0,31}$/),
+          options: z.array(plainText(50, 1)).min(1).max(20),
+        }),
+      )
+      .max(10),
+    items: z
+      .array(
+        z.strictObject({
+          id: idSchema,
+          name: plainText(90, 1),
+          specSummary: textOrFact(140).optional(),
+          priceHint: textOrFact(60).optional(),
+          moq: textOrFact(40).optional(),
+          image: imageSchema.optional(),
+          link: linkSchema.optional(),
+        }),
+      )
+      .max(48),
+    reviews: z
+      .array(
+        z.strictObject({
+          authorName: plainText(80, 1),
+          company: plainText(100, 1),
+          rating: z.number().int().min(1).max(5),
+          quote: plainText(400, 1),
+          evidenceRef: plainText(80, 1),
+        }),
+      )
+      .max(20),
+    currentPage: z.number().int().min(1).max(1000).optional(),
+    totalPages: z.number().int().min(1).max(1000).optional(),
+    suggestions: z.array(plainText(50, 1)).max(8),
+    emptyAction: button.optional(),
+  }),
+  defaults: {
+    filterGroups: [],
+    items: [],
+    reviews: [],
+    suggestions: [],
+  },
+  requires: ['products'],
+  variants: ['filter-sidebar', 'list-view', 'pagination', 'no-results', 'buyer-reviews', 'compare-tray'],
+})
+
+export const GlobalTrade = defineBlock({
+  type: 'GlobalTrade',
+  version: 1,
+  group: 'company',
+  label: { 'zh-CN': '外贸能力与保障', en: 'Global trade' },
+  props: z.strictObject({
+    title: plainText(90, 1),
+    intro: plainText(240).optional(),
+    regions: z.array(plainText(60, 1)).max(30),
+    checkpoints: z.array(z.strictObject({ title: plainText(60, 1), detail: textOrFact(200, 1) })).max(12),
+    configOptions: z.array(z.strictObject({ label: plainText(50, 1), choices: z.array(plainText(50, 1)).min(1).max(10) })).max(8),
+    certificates: z
+      .array(
+        z.strictObject({
+          name: plainText(60, 1),
+          issuer: plainText(80, 1),
+          number: factOnly,
+          verifyUrl: httpsUrl,
+        }),
+      )
+      .max(24),
+    image: imageSchema.optional(),
+    video: embedSchema.optional(),
+    videoPoster: imageSchema.optional(),
+    action: button.optional(),
+    consentText: plainText(400).optional(),
+  }),
+  defaults: {
+    title: 'Global Trade Capabilities',
+    regions: [],
+    checkpoints: [],
+    configOptions: [],
+    certificates: [],
+  },
+  variants: [
+    'export-map',
+    'distributor-program',
+    'oem-configurator',
+    'quality-control',
+    'packaging-shipping',
+    'factory-tour',
+    'warranty-support',
+    'certificate-verify',
+  ],
+})
+
+export const OverlayPanel = defineBlock({
+  type: 'OverlayPanel',
+  version: 1,
+  group: 'content',
+  label: { 'zh-CN': '站点浮层组件', en: 'Overlay panel' },
+  props: z.strictObject({
+    title: plainText(90, 1),
+    triggerLabel: plainText(40, 1),
+    description: plainText(240).optional(),
+    closeLabel: plainText(30, 1),
+    items: z
+      .array(
+        z.strictObject({
+          label: plainText(80, 1),
+          link: linkSchema.optional(),
+          image: imageSchema.optional(),
+          caption: plainText(160).optional(),
+          tone: z.enum(['info', 'success', 'error']).optional(),
+        }),
+      )
+      .max(16),
+    video: embedSchema.optional(),
+    videoPoster: imageSchema.optional(),
+    subscribeConsentText: plainText(400).optional(),
+    subscribeButtonLabel: plainText(30).optional(),
+    currencies: z.array(plainText(12, 1)).max(12),
+  }),
+  defaults: {
+    title: 'Quick Panel',
+    triggerLabel: 'Open',
+    closeLabel: 'Close',
+    items: [],
+    currencies: ['USD', 'EUR'],
+  },
+  variants: ['mobile-menu', 'search', 'lightbox', 'video-modal', 'subscribe-popup', 'language-currency', 'toasts'],
+})
+
+export const Showcase = defineBlock({
+  type: 'Showcase',
+  version: 1,
+  group: 'trust',
+  label: { 'zh-CN': '品牌展示与对比', en: 'Showcase' },
+  props: z.strictObject({
+    title: plainText(90).optional(),
+    intro: plainText(240).optional(),
+    logos: z.array(z.strictObject({ name: plainText(60, 1), image: imageSchema.optional() })).max(24),
+    beforeImage: imageSchema.optional(),
+    afterImage: imageSchema.optional(),
+    beforeLabel: plainText(40).optional(),
+    afterLabel: plainText(40).optional(),
+    eventDateIso: plainText(32).optional(),
+    eventLocation: plainText(100).optional(),
+    awards: z.array(z.strictObject({ year: plainText(12, 1), title: plainText(80, 1), issuer: plainText(80, 1) })).max(16),
+    tabs: z.array(z.strictObject({ label: plainText(50, 1), heading: plainText(90, 1), bullets: z.array(plainText(120, 1)).max(6) })).max(8),
+    quote: plainText(400).optional(),
+    author: plainText(80).optional(),
+    video: embedSchema.optional(),
+    videoPoster: imageSchema.optional(),
+    action: button.optional(),
+  }),
+  defaults: {
+    logos: [],
+    awards: [],
+    tabs: [],
+  },
+  variants: ['logo-marquee', 'before-after', 'event-countdown', 'press-awards', 'tabs', 'video-testimonial'],
+})
+
 // Unused exports check: keep icon/button/factOnly/embedSchema cleanly available if needed
 export type ExtendedBlockPrimitives = {
   icon: z.infer<typeof icon>
@@ -686,6 +1126,21 @@ export const EXTENDED_BLOCKS: readonly BlockDefinition[] = [
   CookieNotice,
   AiDisclosureBadge,
   LegalDocument,
+  Announcement,
+  PageHeader,
+  SocialFollow,
+  SocialFeed,
+  ShareBar,
+  Subscribe,
+  Pricing,
+  CaseStudies,
+  UtilityMessage,
+  Purchase,
+  Consult,
+  Catalog,
+  GlobalTrade,
+  OverlayPanel,
+  Showcase,
 ] as unknown as readonly BlockDefinition[]
 
 export const ALL_BLOCKS: readonly BlockDefinition[] = [...CORE_BLOCKS, ...EXTENDED_BLOCKS]

@@ -26,7 +26,7 @@ export function LanguageSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={t('common.language')} aria-busy={pending || undefined}>
+        <Button variant="outline" size="sm" className="ui-press-outline min-h-10 min-w-10" aria-label={t('common.language')} aria-busy={pending || undefined}>
           <span aria-hidden="true">{LOCALE_SHORT[locale] ?? locale}</span>
         </Button>
       </DropdownMenuTrigger>

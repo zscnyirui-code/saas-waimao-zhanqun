@@ -4,9 +4,10 @@ import { randomUUID } from 'node:crypto'
 import { AppError, type FactRecord } from '@platform/core'
 import type { SocialGatePlatform } from '@platform/guards'
 import type { ContentPillar } from '@platform/industry-packs'
-import type { ConnectedSocialAccount, PlannedSocialSlot, PrivacyPageviewInput, WeeklyBusinessDigest } from './types.ts'
+import type { ConnectedSocialAccount, GrowthOpsService, PlannedSocialSlot, PrivacyPageviewInput, WeeklyBusinessDigest } from './types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const DIGEST_DAYS = 7
 const HOUR_MS = 60 * 60 * 1000
 
 /** G1-03 常见爬虫、无头浏览器与脚本探针 User-Agent 识别规则 */
@@ -58,7 +59,7 @@ export interface SocialAndAnalyticsState {
   }): void
   cancelAllPlannedSlotsForTenant(tenantId: string): number
   recordStorefrontVisit(input: PrivacyPageviewInput): { counted: boolean; setCookieHeader: null }
-  recordAttributedInquiry(input: { tenantId: string; socialPostId?: string }): void
+  recordAttributedInquiry: GrowthOpsService['recordAttributedInquiry']
   buildWeeklyDigest(tenantId: string): WeeklyBusinessDigest
 }
 
@@ -98,24 +99,30 @@ function isBotUserAgent(userAgent: string): boolean {
   return trimmed.length === 0 || BOT_USER_AGENT_PATTERN.test(trimmed)
 }
 
+function emptyAnalyticsCounters(): TenantAnalyticsCounters {
+  return { totalVisits: 0, botFilteredCount: 0, totalInquiries: 0, socialAttributedVisits: 0, socialAttributedInquiries: 0 }
+}
+
 /** 创建 F1/F2/F4 社媒运营与 G1..G4 隐私统计状态机 */
-export function createSocialAndAnalyticsState(): SocialAndAnalyticsState {
+export function createSocialAndAnalyticsState(now: () => Date = () => new Date()): SocialAndAnalyticsState {
   const accountsById = new Map<string, MutableSocialAccount>()
   const plannedSlots: MutablePlannedSlot[] = []
-  const analyticsByTenant = new Map<string, TenantAnalyticsCounters>()
+  // Seven rotating UTC-date slots per tenant; never retain individual visits or inquiries.
+  const analyticsByTenant = new Map<string, Map<number, { day: number; counters: TenantAnalyticsCounters }>>()
+  const utcDay = () => Math.floor(now().getTime() / DAY_MS)
 
-  const getOrCreateAnalytics = (tenantId: string): TenantAnalyticsCounters => {
-    const existing = analyticsByTenant.get(tenantId)
-    if (existing) return existing
-    const created: TenantAnalyticsCounters = {
-      totalVisits: 0,
-      botFilteredCount: 0,
-      totalInquiries: 0,
-      socialAttributedVisits: 0,
-      socialAttributedInquiries: 0,
+  const getOrCreateAnalytics = (tenantId: string, day = utcDay()): TenantAnalyticsCounters => {
+    let buckets = analyticsByTenant.get(tenantId)
+    if (!buckets) {
+      buckets = new Map()
+      analyticsByTenant.set(tenantId, buckets)
     }
-    analyticsByTenant.set(tenantId, created)
-    return created
+    const slot = ((day % DIGEST_DAYS) + DIGEST_DAYS) % DIGEST_DAYS
+    const existing = buckets.get(slot)
+    if (existing?.day === day) return existing.counters
+    const counters = emptyAnalyticsCounters()
+    buckets.set(slot, { day, counters })
+    return counters
   }
 
   return {
@@ -257,9 +264,13 @@ export function createSocialAndAnalyticsState(): SocialAndAnalyticsState {
     },
 
     // G2/G3 询盘与社媒回流归因计数
-    recordAttributedInquiry(input: { tenantId: string; socialPostId?: string }): void {
+    recordAttributedInquiry(input): void {
       const tenantId = assertNonEmptyText(input.tenantId, 'tenantId')
-      const counters = getOrCreateAnalytics(tenantId)
+      // 首次受理和异步回执可能跨 UTC 日；过期事件不能覆盖七日环中较新的计数。
+      const today = utcDay()
+      const day = input.createdAtIso === undefined ? today : Math.floor(Date.parse(input.createdAtIso) / DAY_MS)
+      if (!Number.isFinite(day) || day <= today - DIGEST_DAYS || day > today) return
+      const counters = getOrCreateAnalytics(tenantId, day)
       counters.totalInquiries += 1
       if (input.socialPostId && input.socialPostId.trim().length > 0) {
         counters.socialAttributedInquiries += 1
@@ -268,17 +279,15 @@ export function createSocialAndAnalyticsState(): SocialAndAnalyticsState {
 
     // G4 租户经营周报（按租户完全隔离）
     buildWeeklyDigest(tenantId: string): WeeklyBusinessDigest {
-      const counters = analyticsByTenant.get(tenantId)
-      if (!counters) {
-        return {
-          tenantId,
-          totalVisits: 0,
-          botFilteredCount: 0,
-          totalInquiries: 0,
-          socialAttributedVisits: 0,
-          socialAttributedInquiries: 0,
-          conversionRateBps: 0,
-        }
+      const today = utcDay()
+      const counters = emptyAnalyticsCounters()
+      for (const { day, counters: daily } of analyticsByTenant.get(tenantId)?.values() ?? []) {
+        if (day <= today - DIGEST_DAYS || day > today) continue
+        counters.totalVisits += daily.totalVisits
+        counters.botFilteredCount += daily.botFilteredCount
+        counters.totalInquiries += daily.totalInquiries
+        counters.socialAttributedVisits += daily.socialAttributedVisits
+        counters.socialAttributedInquiries += daily.socialAttributedInquiries
       }
 
       const conversionRateBps = counters.totalVisits === 0 ? 0 : Math.round((counters.totalInquiries / counters.totalVisits) * 10_000)

@@ -1,7 +1,7 @@
 // C4 对话改站受限补丁守卫 + C5 多语言过期译文标记 + C9 反关键词×城市批量造页、JSON-LD、站点地图与 robots.txt。
 
 import { AppError, type FactRecord, isFactUsable, type TrustLevel, trustAllows } from '@platform/core'
-import { applyGuardedPatch, type BlockRegistry, type PageData, validatePageData, validateSite } from '@platform/sitespec'
+import { applyGuardedPatch, type BlockRegistry, type PageData, patchSchema, validatePageData, validateSite } from '@platform/sitespec'
 import { canonicalJson } from './shared.ts'
 import type { SiteEngine, SiteEngineDeps, StorefrontServingState, StructuredProductSeoInput } from './types.ts'
 
@@ -222,7 +222,10 @@ export function createPatchAndSeoHandlers(
   deps: SiteEngineDeps,
 ): Pick<SiteEngine, 'applySafeConversationPatch' | 'detectProgrammaticDoorwayAbuse' | 'buildProductJsonLd' | 'buildSitemapXml' | 'buildRobotsTxt'> {
   const applySafeConversationPatch: SiteEngine['applySafeConversationPatch'] = (input) => {
-    // 先检查补丁操作内是否夹带脚本/iframe等恶意片段
+    // C4-03/08：读取每项内容前先核对操作列表格式；后续内容校验仍检查原始输入。
+    const parsed = patchSchema.safeParse(input.operations)
+    if (!parsed.success) throw new AppError('validation_failed', 'invalid patch', { issues: parsed.error.issues })
+
     for (const op of input.operations) {
       if (op.value !== undefined && containsDangerousMarkup(op.value)) {
         throw new AppError('validation_failed', 'patch contains disallowed script or embedded markup')

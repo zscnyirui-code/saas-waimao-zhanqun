@@ -1,7 +1,7 @@
 // E1 报价单与形式发票（Proforma Invoice）渲染器：遵循 responsive-table 与 @media print，支持中英双语、防诈骗冷静期阻断及草稿汇款信息屏蔽。
 
 import { createHash } from 'node:crypto'
-import { AppError } from '@platform/core'
+import { AppError, safeInt } from '@platform/core'
 import { buildInvoiceVerificationUrl, computeLineSubtotalMinor, escapeHtml, formatIntegerWithCommas, formatMinorUnitsMajor } from './sanitize.ts'
 import type { ProformaInvoiceRenderInput, RenderedProformaDocument } from './types.ts'
 
@@ -93,6 +93,30 @@ const LABELS_BY_LOCALE: Readonly<Record<'en' | 'zh-CN', ProformaLabels>> = {
   },
 }
 
+// Match the exact quote-service wording, not just the term. Custom or revised text must survive verbatim.
+const DEFAULT_TAX_HINTS: Readonly<Record<ProformaInvoiceRenderInput['quote']['incoterm'], { source: string; en: string }>> = {
+  EXW: {
+    source: 'EXW（工厂交货）：买家承担全部出口清关、国际运输及目的国进口关税与税费；平台不代算进口税费。',
+    en: 'EXW (Ex Works): The buyer is responsible for all export customs clearance, international transport, and import duties and taxes in the destination country. The platform does not calculate import duties or taxes.',
+  },
+  FOB: {
+    source: 'FOB（装运港船上交货）：卖家承担装运前出口清关及装船费用，买家承担海运费及目的国进口关税与税费；平台不代算进口税费。',
+    en: 'FOB (Free On Board): The seller handles export customs clearance before shipment and pays for loading. The buyer pays for ocean freight and import duties and taxes in the destination country. The platform does not calculate import duties or taxes.',
+  },
+  CIF: {
+    source: 'CIF（成本加保险费加运费）：卖家承担运费与保险至目的港，买家承担目的港清关、进口关税及当地税费；平台不代算进口税费。',
+    en: 'CIF (Cost, Insurance and Freight): The seller pays for freight and insurance to the destination port. The buyer is responsible for customs clearance at that port, import duties, and local taxes. The platform does not calculate import duties or taxes.',
+  },
+  DAP: {
+    source: 'DAP（目的地交货）：卖家承担运至指定目的地的运费与风险，买家承担目的国进口清关、进口关税及当地税费；平台不代算进口税费。',
+    en: 'DAP (Delivered at Place): The seller bears the freight costs and risk of transport to the named destination. The buyer is responsible for import customs clearance, import duties, and local taxes in the destination country. The platform does not calculate import duties or taxes.',
+  },
+  DDP: {
+    source: 'DDP（完税后交货）：卖家承担运至指定目的地并完成目的国进口清关、进口关税与税费的责任；平台仅汇总货款，不代算进口税费。',
+    en: 'DDP (Delivered Duty Paid): The seller is responsible for delivery to the named destination, import customs clearance, and import duties and taxes in the destination country. The platform only totals the price of the goods and does not calculate import duties or taxes.',
+  },
+}
+
 function resolveStatusBanner(quote: ProformaInvoiceRenderInput['quote'], nowIso: string | undefined): RenderedProformaDocument['statusBanner'] {
   if (quote.status === 'DRAFT' || !quote.approvedByUserId) {
     return 'DRAFT_NOT_VALID_FOR_PAYMENT'
@@ -102,7 +126,8 @@ function resolveStatusBanner(quote: ProformaInvoiceRenderInput['quote'], nowIso:
   }
   const referenceNowMs = Date.parse(nowIso ?? new Date().toISOString())
   const validUntilMs = Date.parse(quote.validUntilIso)
-  if (Number.isFinite(referenceNowMs) && Number.isFinite(validUntilMs) && validUntilMs < referenceNowMs) {
+  const atOfferDeadline = (quote.status === 'SENT' || quote.status === 'VIEWED') && validUntilMs === referenceNowMs
+  if (Number.isFinite(referenceNowMs) && Number.isFinite(validUntilMs) && (validUntilMs < referenceNowMs || atOfferDeadline)) {
     return 'EXPIRED_QUOTE'
   }
   return 'OFFICIAL_ACTIVE'
@@ -114,6 +139,20 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
 
   if (input.payoutAccountInCooldown === true && statusBanner !== 'DRAFT_NOT_VALID_FOR_PAYMENT') {
     throw new AppError('precondition_failed', 'payout account is in 24h security cooling-off period')
+  }
+
+  if (statusBanner !== 'DRAFT_NOT_VALID_FOR_PAYMENT' && quote.lines.length === 0) {
+    throw new AppError('invalid_input', 'approved quote must contain at least one line item')
+  }
+
+  // The approved total is authoritative: verify it, never reprice it for display.
+  const invoiceLines = quote.lines.map((line) => ({
+    line,
+    subtotalMinor: computeLineSubtotalMinor(line.quantity, line.unitPriceMinor),
+  }))
+  const sumMinor = invoiceLines.reduce((sum, { subtotalMinor }) => sum + BigInt(subtotalMinor), 0n)
+  if (safeInt(sumMinor, 'lineItemsTotalMinor') !== safeInt(quote.totalAmountMinor, 'totalAmountMinor')) {
+    throw new AppError('invalid_input', 'quote total does not match its line subtotals')
   }
 
   const labels = LABELS_BY_LOCALE[input.locale]
@@ -133,14 +172,15 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
   const safeSellerAddress = escapeHtml(input.sellerAddress)
   const safeBuyerCompany = escapeHtml(input.buyerCompanyName)
   const safeBuyerContact = escapeHtml(input.buyerContactName)
-  const safeTaxHint = escapeHtml(quote.taxResponsibilityHint)
+  const defaultHint = DEFAULT_TAX_HINTS[quote.incoterm]
+  const taxHint = input.locale === 'en' && defaultHint && quote.taxResponsibilityHint === defaultHint.source ? defaultHint.en : quote.taxResponsibilityHint
+  const safeTaxHint = escapeHtml(taxHint)
   const safeVerificationUrl = escapeHtml(verificationUrl)
   const safeTotalFormatted = escapeHtml(totalFormatted)
 
-  const tableRowsHtml = quote.lines
-    .map((line) => {
+  const tableRowsHtml = invoiceLines
+    .map(({ line, subtotalMinor }) => {
       const unitFormatted = `${quote.currency} ${formatMinorUnitsMajor(line.unitPriceMinor, quote.currency)}`
-      const subtotalMinor = computeLineSubtotalMinor(line.quantity, line.unitPriceMinor)
       const subtotalFormatted = `${quote.currency} ${formatMinorUnitsMajor(subtotalMinor, quote.currency)}`
       const qtyFormatted = formatIntegerWithCommas(line.quantity)
       return [
@@ -264,9 +304,8 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     '</html>',
   ].join('\n')
 
-  const plainLines = quote.lines.map((line, idx) => {
+  const plainLines = invoiceLines.map(({ line, subtotalMinor }, idx) => {
     const unitFormatted = `${quote.currency} ${formatMinorUnitsMajor(line.unitPriceMinor, quote.currency)}`
-    const subtotalMinor = computeLineSubtotalMinor(line.quantity, line.unitPriceMinor)
     const subtotalFormatted = `${quote.currency} ${formatMinorUnitsMajor(subtotalMinor, quote.currency)}`
     const qtyFormatted = formatIntegerWithCommas(line.quantity)
     return `${idx + 1}. [${line.sku}] ${line.description} | ${labels.colQuantity}: ${qtyFormatted} | ${labels.colUnitPrice}: ${unitFormatted} | ${labels.colSubtotal}: ${subtotalFormatted}`
@@ -294,7 +333,7 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     ...plainLines,
     '',
     `${labels.grandTotalLabel}: ${totalFormatted}`,
-    `${labels.taxNoticeTitle} (${quote.incoterm}): ${quote.taxResponsibilityHint}`,
+    `${labels.taxNoticeTitle} (${quote.incoterm}): ${taxHint}`,
     '',
     ...plainPaymentLines,
   ].join('\n')

@@ -41,28 +41,20 @@ export function createPlatformScheduler(deps: PlatformSchedulerDeps): PlatformSc
   const customHooks = new Map<ScheduledJobKey, () => Promise<void> | void>()
   const deadLetters: DeadLetterEntry[] = []
 
-  const tryAcquireJobLease: PlatformScheduler['tryAcquireJobLease'] = (jobKey, holderId) => {
-    const normalizedHolder = normalizeHolderId(holderId)
+  function acquireJobLease(jobKey: ScheduledJobKey, holderId: string): JobLease | null {
     const nowMs = now().getTime()
     const existing = leases.get(jobKey)
-
-    if (existing && nowMs < existing.expiresAtMs) {
-      if (existing.holderId === normalizedHolder) {
-        leases.set(jobKey, {
-          holderId: normalizedHolder,
-          expiresAtMs: nowMs + leaseTtlMs,
-        })
-        return true
-      }
-      return false
+    if (existing && nowMs < existing.expiresAtMs && existing.holderId !== holderId) {
+      return null
     }
 
-    leases.set(jobKey, {
-      holderId: normalizedHolder,
-      expiresAtMs: nowMs + leaseTtlMs,
-    })
-    return true
+    // 每次获取或续租都用新对象标识这一代；同名持有者在同一毫秒也可能重新获取。
+    const lease = { holderId, expiresAtMs: nowMs + leaseTtlMs }
+    leases.set(jobKey, lease)
+    return lease
   }
+
+  const tryAcquireJobLease: PlatformScheduler['tryAcquireJobLease'] = (jobKey, holderId) => acquireJobLease(jobKey, normalizeHolderId(holderId)) !== null
 
   const releaseJobLease: PlatformScheduler['releaseJobLease'] = (jobKey, holderId) => {
     const normalizedHolder = normalizeHolderId(holderId)
@@ -95,7 +87,8 @@ export function createPlatformScheduler(deps: PlatformSchedulerDeps): PlatformSc
   const runJob: PlatformScheduler['runJob'] = async (jobKey, opts) => {
     const holderId = opts?.holderId !== undefined ? normalizeHolderId(opts.holderId) : `scheduler-${randomUUID()}`
 
-    if (!tryAcquireJobLease(jobKey, holderId)) {
+    const runLease = acquireJobLease(jobKey, holderId)
+    if (!runLease) {
       return {
         jobKey,
         status: 'SKIPPED_LOCKED',
@@ -160,7 +153,9 @@ export function createPlatformScheduler(deps: PlatformSchedulerDeps): PlatformSc
         errorMessage,
       }
     } finally {
-      releaseJobLease(jobKey, holderId)
+      if (leases.get(jobKey) === runLease) {
+        leases.delete(jobKey)
+      }
     }
   }
 

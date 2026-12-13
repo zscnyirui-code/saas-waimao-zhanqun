@@ -8,9 +8,12 @@ import type { StorefrontChatReply } from './types.ts'
 /** D5-01 欧盟 AI 法强制披露句 */
 const AI_DISCLOSURE_PREFIX = '[AI Assistant] Please note that you are chatting with an AI support assistant.'
 
-/** D5-02 价格/交期/MOQ/定制触发留资引导 */
+/** D5-02 价格/交期/MOQ/定制触发留资引导。
+ * 逐词排除退换货、退換貨等语境，同句其他商务需求仍然有效。
+ * 简中「定制」只在前接确/判且后接造时跨词（确定＋制造），保留「明确＋定制需求」。
+ */
 const LEAD_CAPTURE_RE =
-  /\b(?:price|pricing|cost|quote|quotation|fob|cif|exw|ddp|dap|discount|lead\s*time|leadtime|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|底价|最低价|最低报价|最低单价|出厂价|批发价|折扣|交期|货期|起订量|最小起订量|定制|贴牌/i
+  /\b(?:prices?|pricing|cost|how\s+much\s+for|quote|quotation|fob|cif|exw|ddp|dap|discount|lead(?:\s+|-)?times?|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized|ise)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|底价|最低价|最低报价|最低单价|出厂价|批发价|折扣|交期|(?<![退换])货期|起订量|最小起订量|(?<![确判])定制|定制(?!造)|贴牌|報價|價格|單價|多少錢|底價|最低價|出廠價|批發價|(?<![退換])貨期|起訂量|訂製|(?<![確判])定製|客製|貼牌/i
 
 /** D5-03 认证/法律承诺/质保违约等高风险越界词 */
 const COMPLIANCE_OR_WARRANTY_RE =
@@ -78,9 +81,9 @@ function findMatchingPublishedFacts(visitorMessage: string, publishedFactsSummar
   const matched: string[] = []
   for (const fact of publishedFactsSummary) {
     const factLower = fact.toLowerCase()
-    // 纯数字词按整词比对，避免“40 尺柜”命中事实里的 40W / 4000lm
+    // 含数字的词可单独触发回答，须整词匹配，避免 LX15 命中 LX150、50W 命中 150W。
     const factTokens = new Set(factLower.match(/[a-z0-9]+/g) ?? [])
-    const hits = queryTerms.filter((tok) => (/^\d+$/.test(tok) ? factTokens.has(tok) : factLower.includes(tok)))
+    const hits = queryTerms.filter((tok) => (/\d/.test(tok) ? factTokens.has(tok) : factLower.includes(tok)))
     if (hits.length >= 2 || (hits.length === 1 && /\d/.test(hits[0] ?? ''))) {
       matched.push(fact)
     }

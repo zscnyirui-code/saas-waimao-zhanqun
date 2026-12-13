@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T15:20:11.278Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a7-guides-by-context.test.ts",
+      "sha256": "174dc7f2d4eb0a3349a146c4664aa6f722abeadbb450ab71630cee6579dd478b"
+    }
+  ]
+}

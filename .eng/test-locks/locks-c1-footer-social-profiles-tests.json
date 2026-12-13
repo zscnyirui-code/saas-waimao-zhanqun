@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:50:52.107Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c1-footer-social-profiles.test.ts",
+      "sha256": "1b7d6f579536385491c1081a146993ae515a70d1d54c2c92d943c1592dca7664"
+    }
+  ]
+}

@@ -1,16 +1,20 @@
 'use client'
-// 整站样式面板（C3-11）：品牌色等颜色、标题与正文字体、恢复默认、对比度提示。覆盖项只在当前会话里，不入库。
+// 整站样式面板（C3-11 / C3-PUCK-D）：品牌色等颜色、标题与正文字体、恢复默认、对比度提示与入库保存（带乐观锁与只读提示）。
 import { FONT_FAMILIES, type ThemeOverrides } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { type ThemeEditActionResult, themeEditAction } from './actions'
+import { loadThemeAction, saveThemeAction, type ThemeEditActionResult, themeEditAction } from './actions'
 
 const BTN =
   'ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium hover:bg-surface-hover disabled:opacity-40'
+const BTN_PRIMARY =
+  'ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-40'
 const INPUT = 'ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm'
 
 const COLOR_KEYS = ['primary', 'accent', 'text', 'background'] as const
 type ColorKey = (typeof COLOR_KEYS)[number]
+// 每次输入都是独立草稿。A → B → A 时，第一次 A 的响应也不能清除第二次 A。
+type ColorDrafts = Partial<Record<ColorKey, { value: string }>>
 const COLOR_LABEL: Record<ColorKey, 'themeColorPrimary' | 'themeColorAccent' | 'themeColorText' | 'themeColorBackground'> = {
   primary: 'themeColorPrimary',
   accent: 'themeColorAccent',
@@ -21,29 +25,79 @@ const HEX = /^#[0-9a-fA-F]{6}$/
 
 type Edit = { color?: Partial<Record<ColorKey, string | null>>; font?: Partial<Record<'heading' | 'body', string | null>> }
 type Effective = Extract<ThemeEditActionResult, { ok: true }>
+type PersistedSnapshot = { siteId: string; updatedAt: string; canEdit: boolean; savedOverrides: ThemeOverrides }
 
 export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides; onChange: (o: ThemeOverrides) => void }) {
   const t = useTranslations('editor')
   const [eff, setEff] = useState<Effective | null>(null)
+  const [snapshot, setSnapshot] = useState<PersistedSnapshot | null>(null)
+  const [notice, setNotice] = useState<'saved' | 'conflict' | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [reloading, setReloading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [drafts, setDrafts] = useState<Partial<Record<ColorKey, string>>>({})
+  const [drafts, setDrafts] = useState<ColorDrafts>({})
+  const [validating, setValidating] = useState(0)
   const latest = useRef(overrides)
   latest.current = overrides
   const queue = useRef<Promise<void>>(Promise.resolve())
-  const pending = useRef<Partial<Record<ColorKey, string>>>({})
+  const pending = useRef<ColorDrafts>({})
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (timer.current) clearTimeout(timer.current)
+    }
+  }, [])
+
+  const loadPersisted = useCallback(async (): Promise<void> => {
+    const r = await loadThemeAction().catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    if (!mounted.current) return
+    if (r.ok) {
+      setError(null)
+      setNotice(null)
+      setDrafts({})
+      setEff({ ok: true, overrides: r.overrides, colors: r.colors, fonts: r.fonts, contrast: r.contrast })
+      latest.current = r.overrides
+      onChange(r.overrides)
+      if (r.persisted && r.siteId && r.updatedAt) {
+        setSnapshot({ siteId: r.siteId, updatedAt: r.updatedAt, canEdit: r.canEdit, savedOverrides: r.overrides })
+      } else {
+        setSnapshot(null)
+      }
+    } else {
+      setError(r.issues.join('; '))
+    }
+  }, [onChange])
 
   // 串行：每次改动排在前一次之后，并基于前一次返回的最新覆盖项合并，连续快速修改不会丢更新
   const send = useCallback(
-    (edit: Edit): Promise<void> => {
+    (edit: Edit, batch?: ColorDrafts): Promise<void> => {
+      setValidating((count) => count + 1)
       const run = async (): Promise<void> => {
         const r = await themeEditAction(latest.current, edit).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+        if (!mounted.current) return
+        setValidating((count) => count - 1)
         if (r.ok) {
+          if (batch) {
+            setDrafts((current) => {
+              const next = { ...current }
+              for (const key of COLOR_KEYS) {
+                if (batch[key] && current[key] === batch[key]) delete next[key]
+              }
+              return next
+            })
+          }
           setError(null)
+          setNotice((prev) => (prev === 'saved' ? null : prev))
           setEff(r)
           latest.current = r.overrides
           onChange(r.overrides)
-        } else setError(r.issues.join('; '))
+        } else {
+          setError(r.issues.join('; '))
+        }
       }
       const next = queue.current.then(run, run)
       queue.current = next
@@ -55,35 +109,57 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
   // 颜色输入去抖约 200ms：拖动取色器时只发最后一个值
   const sendColorDebounced = useCallback(
     (k: ColorKey, v: string): void => {
-      pending.current[k] = v
+      const draft = { value: v }
+      setDrafts((d) => ({ ...d, [k]: draft }))
+      if (!HEX.test(v)) {
+        delete pending.current[k]
+        return
+      }
+      pending.current[k] = draft
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => {
         timer.current = null
-        const color = pending.current
+        const batch = pending.current
         pending.current = {}
-        void send({ color }).then(() => setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([key]) => !(key in color)))))
+        if (!Object.keys(batch).length) return
+        const color = Object.fromEntries(Object.entries(batch).map(([key, draft]) => [key, draft.value]))
+        void send({ color }, batch)
       }, 200)
     },
     [send],
   )
+
   const cancelPending = (k?: ColorKey): void => {
     if (k) delete pending.current[k]
-    else pending.current = {}
-  }
-  useEffect(
-    () => () => {
+    else {
       if (timer.current) clearTimeout(timer.current)
-    },
-    [],
-  )
+      timer.current = null
+      pending.current = {}
+    }
+  }
 
-  // 第一次打开时取主题默认值（空编辑）
+  // 首次挂载时读取站点主题与已入库覆盖项（刷新后自动恢复）
   useEffect(() => {
-    void send({})
-  }, [send])
+    void loadPersisted()
+  }, [loadPersisted])
 
   const hasOverrides = Object.keys(overrides.color ?? {}).length + Object.keys(overrides.font ?? {}).length > 0
+  const hasDrafts = COLOR_KEYS.some((k) => drafts[k] !== undefined)
+  const dirty = snapshot !== null && (hasDrafts || JSON.stringify(overrides) !== JSON.stringify(snapshot.savedOverrides))
+  // 全量恢复和重读须等已发出的校验结束；尚未发出的颜色可以直接放弃。
+  const idle = !saving && !reloading && validating === 0
+  const canSave = snapshot?.canEdit && idle && dirty && !hasDrafts && notice !== 'conflict' && eff?.contrast.length === 0
+
+  const reload = async (): Promise<void> => {
+    if (!idle) return
+    cancelPending()
+    setReloading(true)
+    await loadPersisted()
+    if (mounted.current) setReloading(false)
+  }
+
   const resetAll = (): void => {
+    if (!idle) return
     cancelPending()
     setDrafts({})
     const edit: Edit = {
@@ -93,20 +169,47 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
     void send(edit)
   }
 
+  const savePersisted = async (): Promise<void> => {
+    if (!snapshot || !canSave) return
+    setSaving(true)
+    setError(null)
+    try {
+      const r = await saveThemeAction(snapshot.siteId, latest.current, snapshot.updatedAt)
+      if (!mounted.current) return
+      if (r.ok) {
+        setEff({ ok: true, overrides: r.overrides, colors: r.colors, fonts: r.fonts, contrast: r.contrast })
+        setSnapshot({ ...snapshot, updatedAt: r.updatedAt, savedOverrides: r.overrides })
+        latest.current = r.overrides
+        onChange(r.overrides)
+        setNotice('saved')
+      } else if ('conflict' in r) {
+        setNotice('conflict')
+      } else {
+        setError(r.issues.join('; ') || t('themeSaveFailed'))
+      }
+    } catch {
+      if (mounted.current) setError(t('themeSaveFailed'))
+    } finally {
+      if (mounted.current) setSaving(false)
+    }
+  }
+
   return (
     <details className="mt-3 rounded-[var(--radius-card)] border border-line bg-surface p-3">
       <summary className="ui-interactive cursor-pointer text-sm font-semibold">{t('themeTitle')}</summary>
-      <p className="mt-2 text-sm text-ink-muted">{t('themeSessionNote')}</p>
+      <p className="mt-2 text-sm text-ink-muted">{snapshot ? t('themePersistNote') : t('themeSessionNote')}</p>
       {error ? (
         <p role="alert" className="mt-2 text-sm text-danger">
           {t('themeInvalid', { message: error })}
         </p>
       ) : null}
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <fieldset disabled={saving || reloading} className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <legend className="sr-only">{t('themeTitle')}</legend>
         {COLOR_KEYS.map((k) => {
           const label = t(COLOR_LABEL[k])
-          const value = drafts[k] ?? eff?.colors[k] ?? ''
-          const invalid = drafts[k] !== undefined && !HEX.test(drafts[k] as string)
+          const draft = drafts[k]?.value
+          const value = draft ?? eff?.colors[k] ?? ''
+          const invalid = draft !== undefined && !HEX.test(draft)
           const isOverridden = Object.hasOwn(overrides.color ?? {}, k)
           return (
             <div key={k} className="flex flex-col gap-1">
@@ -118,13 +221,9 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
                   id={`theme-color-${k}`}
                   type="color"
                   className="ui-interactive h-11 w-14 cursor-pointer rounded-[var(--radius-control)] border border-line bg-surface p-1"
-                  value={(HEX.test(drafts[k] ?? '') ? (drafts[k] as string) : (eff?.colors[k] ?? '')).toLowerCase().replace(/^(?!#[0-9a-f]{6}$).*$/, '#000000')}
+                  value={(draft && !invalid ? draft : (eff?.colors[k] ?? '')).toLowerCase().replace(/^(?!#[0-9a-f]{6}$).*$/, '#000000')}
                   disabled={!eff}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    setDrafts((d) => ({ ...d, [k]: v }))
-                    sendColorDebounced(k, v)
-                  }}
+                  onChange={(e) => sendColorDebounced(k, e.target.value)}
                 />
                 <input
                   type="text"
@@ -137,12 +236,7 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
                   aria-invalid={invalid}
                   value={value}
                   disabled={!eff}
-                  onChange={(e) => {
-                    const v = e.target.value
-                    setDrafts((d) => ({ ...d, [k]: v }))
-                    if (HEX.test(v)) sendColorDebounced(k, v)
-                    else cancelPending(k)
-                  }}
+                  onChange={(e) => sendColorDebounced(k, e.target.value)}
                 />
                 <button
                   type="button"
@@ -185,14 +279,39 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
             </select>
           </div>
         ))}
-      </div>
-      <div className="mt-3 flex flex-wrap items-start gap-3">
-        <button type="button" className={BTN} disabled={!hasOverrides && Object.keys(drafts).length === 0} onClick={resetAll}>
+      </fieldset>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        {snapshot?.canEdit ? (
+          <button type="button" className={BTN_PRIMARY} disabled={!canSave} onClick={() => void savePersisted()}>
+            {saving ? t('themeSaving') : t('themeSave')}
+          </button>
+        ) : null}
+        {snapshot && !snapshot.canEdit ? (
+          <p role="status" className="text-sm text-ink-muted">
+            {t('themeReadOnly')}
+          </p>
+        ) : null}
+        {notice === 'saved' && !dirty ? (
+          <p role="status" className="text-sm font-medium text-ok">
+            {t('themeSaved')}
+          </p>
+        ) : null}
+        {notice === 'conflict' ? (
+          <>
+            <p role="alert" className="text-sm font-medium text-danger">
+              {t('themeConflict')}
+            </p>
+            <button type="button" className={BTN} disabled={!idle} onClick={() => void reload()}>
+              {t('themeReload')}
+            </button>
+          </>
+        ) : null}
+        <button type="button" className={BTN} disabled={!idle || (!hasOverrides && !hasDrafts)} onClick={resetAll}>
           {t('themeResetAll')}
         </button>
         {eff ? (
           eff.contrast.length === 0 ? (
-            <p role="status" className="self-center text-sm font-medium text-ok">
+            <p role="status" className="text-sm font-medium text-ok">
               {t('themeContrastOk')}
             </p>
           ) : (
@@ -206,7 +325,7 @@ export function ThemePanel({ overrides, onChange }: { overrides: ThemeOverrides;
             </div>
           )
         ) : null}
-        {hasOverrides ? <p className="self-center text-sm text-ink-muted">{t('themeApplied')}</p> : null}
+        {hasOverrides ? <p className="text-sm text-ink-muted">{t('themeApplied')}</p> : null}
       </div>
     </details>
   )

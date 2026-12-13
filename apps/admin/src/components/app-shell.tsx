@@ -2,13 +2,13 @@ import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { signOut } from '@/app/login/actions'
-import { Icon } from './icons'
-import { LanguageSwitcher } from './language-switcher'
-import { DesktopNavList } from './desktop-nav'
-import { MoreSheet } from './more-sheet'
-import { DESKTOP_NAV, isCurrentPath, MOBILE_NAV } from './nav'
 import { Button } from '@/components/ui/button'
 import { isLocalProfile } from '@/server/profile'
+import { DesktopNavList } from './desktop-nav'
+import { Icon } from './icons'
+import { LanguageSwitcher } from './language-switcher'
+import { MoreSheet } from './more-sheet'
+import { DESKTOP_NAV, isCurrentPath, MOBILE_NAV } from './nav'
 import { NavIcon } from './nav-icons'
 
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
@@ -55,13 +55,13 @@ export async function AppShell({ current, title, children }: { current: string; 
             <Link
               href="/editor"
               aria-current={isCurrent('/editor') ? 'page' : undefined}
-              className="ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand"
+              className="ui-interactive inline-flex min-h-10 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand"
             >
               {t('editor.entry')}
             </Link>
             <LanguageSwitcher />
             <form action={signOut}>
-              <Button type="submit" variant="outline" size="sm">
+              <Button type="submit" variant="outline" size="sm" className="ui-press-outline min-h-10 min-w-10 md:min-w-0">
                 <Icon name="logOut" size={14} />
                 <span className="sr-only md:not-sr-only">{t('auth.signOut')}</span>
               </Button>

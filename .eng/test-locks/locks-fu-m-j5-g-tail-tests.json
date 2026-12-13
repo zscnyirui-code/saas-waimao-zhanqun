@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T00:24:10.592Z",
+  "files": [
+    {
+      "path": "packages/oss-governance/tests/fu-m-j5-g-tail.test.ts",
+      "sha256": "3dd584b867a908b2f42b632f2a5fda90ade9b0177c79c51d46fc06dd672398c7"
+    }
+  ]
+}

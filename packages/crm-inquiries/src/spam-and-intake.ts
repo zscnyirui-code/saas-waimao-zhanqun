@@ -12,7 +12,7 @@ import {
   requireNonEmptyString,
   type StoredPolicy,
 } from './store.ts'
-import type { AssignmentPolicy, InquiryIntentTier, InquiryRecord, InquirySubmissionInput } from './types.ts'
+import type { AssignmentPolicy, InquiryIntentTier, InquiryRecord, InquirySubmissionInput, InquirySubmissionResult } from './types.ts'
 
 /** D1-04 常见免费/公共邮箱域名：不用于推导企业官网域名 */
 const PUBLIC_EMAIL_DOMAINS = new Set([
@@ -190,6 +190,10 @@ function evaluateAntiSpam(store: CrmInquiriesStore, input: InquirySubmissionInpu
   }
 }
 
+function isSpecificQuantity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
 function evaluateIntentTier(
   input: InquirySubmissionInput,
   inferredCompanyDomain: string | null,
@@ -206,7 +210,7 @@ function evaluateIntentTier(
     score += 2
     reasons.push('corporate_email_domain')
   }
-  if (typeof input.requestedQuantity === 'number' && Number.isFinite(input.requestedQuantity) && input.requestedQuantity > 0) {
+  if (isSpecificQuantity(input.requestedQuantity)) {
     score += 2
     reasons.push('specific_quantity')
   }
@@ -238,6 +242,16 @@ function evaluateIntentTier(
   return {
     tier: score >= 4 ? 'HIGH_INTENT' : 'NORMAL',
     reasons,
+  }
+}
+
+function firstAttribution(input: InquirySubmissionInput): Pick<InquiryRecord, 'utmSource' | 'landingPath'> {
+  const utmSource = typeof input.utmSource === 'string' ? input.utmSource.trim() : ''
+  const path = typeof input.landingPath === 'string' ? input.landingPath.split(/[?#]/, 1)[0]?.trim() : undefined
+  const local = path?.startsWith('/') && !path.startsWith('//') && !/[\\\s\p{Cc}]/u.test(path)
+  return {
+    ...(utmSource ? { utmSource } : {}),
+    ...(local ? { landingPath: path } : {}),
   }
 }
 
@@ -386,9 +400,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     store.policiesByTenant.set(tid, stored)
   }
 
-  async function submitInquiry(
-    input: InquirySubmissionInput,
-  ): Promise<{ inquiry: InquiryRecord; deduplicated: boolean; merchantNotified: boolean; notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' }> {
+  async function submitInquiry(input: InquirySubmissionInput): Promise<InquirySubmissionResult> {
     const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
     const idempotencyKey = requireNonEmptyString(input.idempotencyKey, 'idempotencyKey')
     const buyerName = requireNonEmptyString(input.buyerName, 'buyerName')
@@ -413,11 +425,12 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const domain = extractEmailDomain(buyerEmail)
     const spam = evaluateAntiSpam(store, { ...input, tenantId, idempotencyKey, buyerName, buyerEmail, message }, domain, nowMs)
     const inferredCompanyDomain = inferCompanyDomain(domain, input.hasValidMxRecord)
-    const intent = evaluateIntentTier(input, inferredCompanyDomain, spam)
+    const normalizedProducts = [...new Set((input.productIds ?? []).map((p) => p.trim()).filter(Boolean))]
+    const requestedQuantity = normalizedProducts.length === 1 && isSpecificQuantity(input.requestedQuantity) ? input.requestedQuantity : undefined
+    const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
     const syntheticProbe = Boolean(input.syntheticProbe)
-    const normalizedProducts = [...new Set((input.productIds ?? []).map((p) => p.trim()).filter(Boolean))]
 
     // D2-07 短时窗口内同一买家换幂等键提交自动合并为同一会话（不建重复联系人）
     if (!spam.quarantinedAsSpam && !syntheticProbe) {
@@ -426,6 +439,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         mergeTarget.mergedSubmissionCount += 1
         mergeTarget.message = `${mergeTarget.message}\n\n---\n${message}`
         mergeTarget.productIds = [...new Set([...mergeTarget.productIds, ...normalizedProducts])]
+        // A scalar cannot describe a mixed-product thread. A productless follow-up cannot revise the previous SKU's quantity.
+        if (mergeTarget.productIds.length !== 1) delete mergeTarget.requestedQuantity
+        else if (requestedQuantity !== undefined) mergeTarget.requestedQuantity = requestedQuantity
         if (!mergeTarget.buyerPhone && buyerPhone) {
           mergeTarget.buyerPhone = buyerPhone
         }
@@ -486,7 +502,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       message,
       mergedSubmissionCount: 1,
       productIds: normalizedProducts,
+      ...(requestedQuantity !== undefined ? { requestedQuantity } : {}),
       sourceSocialPostId: input.sourceSocialPostId?.trim() || null,
+      ...(!spam.quarantinedAsSpam && !syntheticProbe && normalizedProducts.length > 0 ? firstAttribution(input) : {}),
       createdAtIso: nowDate.toISOString(),
       firstRespondedAtIso: null,
     }
@@ -528,6 +546,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
 
     return {
       inquiry: snapshot,
+      created: true,
       deduplicated: false,
       merchantNotified,
       notificationChannel,

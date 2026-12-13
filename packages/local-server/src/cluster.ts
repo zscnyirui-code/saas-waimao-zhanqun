@@ -160,6 +160,9 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const wwwHost = normalizeHost(deps?.hosts?.wwwHost ?? DEFAULT_WWW_HOST)
   const webhookHost = normalizeHost(deps?.hosts?.webhookHost ?? DEFAULT_WEBHOOK_HOST)
   const reservedControlHosts = new Set<string>([adminHost, opsHost, wwwHost, webhookHost])
+  if (reservedControlHosts.has('') || reservedControlHosts.size !== 4) {
+    throw new AppError('precondition_failed', '后台、运营台、官网和 Webhook 的主机名规范化后必须非空且互不相同')
+  }
 
   const runtime = deps?.runtime ?? createPlatformBackendRuntime({ now })
   const renderer = createStaticSiteRenderer()
@@ -167,6 +170,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const adminTokens = new Map<string, SessionResolverResult>()
   const opsTokens = new Map<string, OpsBearerPrincipal>()
   const trackedTenants = new Set<string>()
+  const publishedHostByTenant = new Map<string, string>()
   const editorTracker = createTenantEditorTracker()
 
   // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
@@ -221,6 +225,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const scheduler = createPlatformScheduler({
     runtime,
     getKnownTenantIds: () => [...trackedTenants],
+    getPublishedStorefrontHost: (tenantId) => publishedHostByTenant.get(tenantId),
     now,
   })
 
@@ -302,7 +307,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
       const domainHostname = readRequiredString(input.domainHostname, 'domainHostname')
       const industry = readOptionalString(input.industry) ?? 'lighting'
 
-      return compileAndPublishTenantSite({
+      const receipt = await compileAndPublishTenantSite({
         ctx,
         domainHostname,
         industry,
@@ -313,6 +318,9 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
         renderer,
         now,
       })
+      // 仅使用发布完成后的规范化回执；上传中或失败时仍保留上次成功的主机。
+      publishedHostByTenant.set(ctx.tenantId, receipt.domainHostname)
+      return receipt
     },
   })
 
