@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "b7e6e3839d94c3f3feb8ac51dc417ceb93bf2b764182b8c1f444e4ae4ea3596b",
+  "head": "47d48cb41c59e4b6c2297b0843aaa6d638d2ed6e74da90f6d155060d9d2dafec",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4975,
+  "seq": 4977,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26431,6 +26431,39 @@
       "status": "ready",
       "title": "锁定修改商品型号不清除原主图和就绪状态",
       "updated_at": "2026-12-13T07:52:14.363Z"
+    },
+    "B4-LADDER-EXPIRY-PUBLISH-DOT5": {
+      "accept": "合成商户发布仅询价页；确认两档各自有效期的商品价并在中英文页面绑定。次档到期后下一版拒绝发布、旧询价页不变；确认替价并重绑发布后两个语种显示新第二档，第一档及询价入口不变。不启用收款。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:23:03.118Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-LADDER-EXPIRY-PUBLISH-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B4-05、B2-03/12、C1-03、C6-02：合成商品两档公开价经 facts.confirm 确认，绑定英简 Pricing.ladder。次档到期当日账本仍为 CONFIRMED，发布返回 422；确认替价但只改英文时仍为 422。两次均保留仅询价版本和原文，补齐简中引用、显式发布后读回 100–499 件 USD 9.85 与 500 件起 USD 8.15，旧次档不出现，询价入口保持。新测 1/1、原回归 3/3、包类型、Biome、新旧四锁通过。仅进程内编辑、编译及 Worker，不涉及已上线价格自动下架、真实询价、收款或部署。",
+          "ts": "2026-12-13T11:23:03.309Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收阶梯价单档到期阻断及换价后双语发布",
+      "updated_at": "2026-12-13T11:23:03.309Z"
     },
     "B4-MARKET-CERT-HINTS-READ": {
       "accept": "只读取行业包已有提示，不声称产品取得认证",
