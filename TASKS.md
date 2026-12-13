@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 592 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 593 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 335 |
+| 就绪（ready） | 336 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 335
+## 就绪（ready）· 336
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -167,6 +167,7 @@
 | J4-POST3F8BD320-LAUNCH-RECEIPTS-DOT5 | 复核新一批主线合并、测试锁与上线回执 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POST4D509E13-LAUNCH-RECEIPTS-DOT5 | 复核 4d509e13 至 79524eda 的主线成果和上线证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5 | 复核后续主线合并、锁测与上线证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
+| J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5 | 核对 8d3c8b61 之后的主线改动与三条上线路径 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | OPS-UI-TRISTATE | 补齐平台运营台核心页面外壳与加载/空/出错三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | WWW-UI-HERO-FUNNEL | 补齐平台官网 W01 首屏与邀请码开户/登录注册漏斗 | feature | P1 | FRZ-09 |  |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |

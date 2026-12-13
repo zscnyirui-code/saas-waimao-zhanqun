@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "47062dde44efb972e03ba616c95e2e1a7d38b27c637e35bc05d705961d242a22",
+  "head": "f6caaea1c41cccfda1e890f8383ef87050a2ac939d8ccef0a73f3481166cded8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4795,
+  "seq": 4797,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -33208,6 +33208,31 @@
       "status": "ready",
       "title": "复核后续主线合并、锁测与上线证据",
       "updated_at": "2026-12-13T06:41:45.085Z"
+    },
+    "J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定主线区间 (8d3c8b61,ab382973] 核对首父合并分类、测试锁与精确部署回执，区分本地验收证据与运行环境仍缺的证据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:49:54.731Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "已实跑 docs/engineering/LAUNCH-GAP-2026-12-13-POST8D3C8B61.md 的只读复核脚本。第一父链 51 笔提交含 27 个不同 PR 和 24 次归并。26 份锁对应 27 个不同测试文件，路径和 SHA-256 全匹配；#424 一锁两文件，#530 仅为上期复盘。按完整 SHA 查询 21+30 笔 push 运行均返回空列表，不能判断手动部署和服务器现有版本。未重跑业务测试或操作服务器。",
+          "ts": "2026-12-13T08:49:54.907Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对 8d3c8b61 之后的主线改动与三条上线路径",
+      "updated_at": "2026-12-13T08:49:54.907Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
