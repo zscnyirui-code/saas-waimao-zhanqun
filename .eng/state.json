@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "c4a0d7b263cdb113edc24c21c0bef0ed24f74182c1bec1b46db8247bd799cb7d",
+  "head": "b2c873dc770802df7a66b3b90ac55046424fe0e444a50945f6fbc5a564a9efa7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4434,
+  "seq": 4441,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25151,6 +25151,33 @@
       "title": "调整本人未关闭商机的下次跟进日期（PR #308 补登）",
       "updated_at": "2026-12-12T14:51:41.859Z"
     },
+    "D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5": {
+      "accept": "完整迁移的合成 PGlite 用现有基线仓储、跟进修改路由及同一仓储读回，检查精确大额金额和币种、改期和请求重试、旧基线保护、两名同租户销售转派后的可见性与审计。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:16.274Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "合并 #367 的基线读取与 #308 的改期路由分别有锁测，本项独立验收串联这两个实际入口。仅使用本地合成会话、合成归属和数据库夹具，不代表真实 HTTP 部署、原生 PostgreSQL 或生产作业；不改变旧锁、业务或界面。",
+          "ts": "2026-12-13T03:29:16.439Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：销售本人商机的跟进日期读取、修改与换负责人",
+      "updated_at": "2026-12-13T03:29:16.439Z"
+    },
     "D4-OWN-DEAL-FORECAST-AMOUNT-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:46.366Z",
@@ -25166,6 +25193,36 @@
       "status": "ready",
       "title": "更正本人未关闭商机的内部预计金额（PR #317 补登）",
       "updated_at": "2026-12-12T14:51:46.366Z"
+    },
+    "D5-CHAT-ZH-TW-LEAD-CAPTURE": {
+      "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 中既有普通商务意图词表。经 POST /_api/chat 实际调用链，用合成访客的繁体中文報價、價格、單價、多少錢、貨期、起訂量、客製化、訂製和貼牌需求核对进入既有 LEAD_CAPTURE_PROMPT。保留 AI 披露，不提供具体报价、交期或认证承诺；普通产品咨询不得误转留资，预算耗尽仍留言。保留原简体中文及英文行为，不改安全策略、顺序、文案、API、UI、锁测或其他系统路径；不涉及真实访客、联系方式、发信、收款或对外调用，不声称已创建询盘或生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:32:53.537Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [
+        "D5-02",
+        "D5-03"
+      ],
+      "id": "D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #375：S2 首锁 ecb78365 离线 Worker POST /_api/chat 11 红 3 绿。S4 初版 2e0626a1 误将部分制造日期及退换货期限问题识别为商务需求，S2 独立追加 38323ab5 词境回归（5 红 5 绿），未改原锁。S4 终版 885b6a75（源码 8f010c89）TR-000294 双锁 24/24，TR-000295 两包类型、Biome 与双锁核验通过，TR-000296 Worker + CRM 定向 6/6（另 40 项未选）。S5 终版复审及 16/16 独立离线 Worker 复核通过。只涉及意图识别，不自动创建询盘，不发信或收付款，不代表生产或 XR 验收。",
+          "ts": "2026-12-13T03:32:53.708Z"
+        }
+      ],
+      "parent": "M-D5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D5 站点客服识别繁体中文询价、交期、起订量及定制需求",
+      "updated_at": "2026-12-13T03:32:53.708Z"
     },
     "DEPLOY-ADMIN-PROFILE": {
       "attempts": 0,
@@ -26224,6 +26281,27 @@
       "status": "ready",
       "title": "修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈",
       "updated_at": "2026-12-13T02:46:30.655Z"
+    },
+    "FIX-CLAIMS-MAILBOX-TIMEOUT": {
+      "accept": "1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:54.829Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CLAIMS-MAILBOX-TIMEOUT",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "针对 Dot1 在 #364 / #368 触发的 GitHub 连接器写租约超时（42s/45s 不足覆盖多步 MCP create_blob/create_tree/create_commit/update_ref 往返），继 #366 合入后按约定独立修复：已先锁定 tools/eng/tests/fix-claims-mailbox-timeout.test.mjs（.eng/test-locks/locks-fix-claims-mailbox-timeout-tests.json），再将 claims-connector-mailbox.mjs 窗口提至 115000ms、claims-git-v2-bridge.mjs bridgeWrite 超时提至 120000ms，保持全部安全与失败关闭不变量。",
+          "ts": "2026-12-13T03:29:54.989Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口",
+      "updated_at": "2026-12-13T03:29:54.989Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -32401,6 +32479,23 @@
       "status": "pending",
       "title": "交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout）",
       "updated_at": "2026-12-13T02:46:30.817Z"
+    },
+    "XR-FIX-CLAIMS-MAILBOX-TIMEOUT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-CLAIMS-MAILBOX-TIMEOUT-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:55.131Z",
+      "deps": [
+        "FIX-CLAIMS-MAILBOX-TIMEOUT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-CLAIMS-MAILBOX-TIMEOUT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout）",
+      "updated_at": "2026-12-13T03:29:55.131Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
