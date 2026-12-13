@@ -93,6 +93,30 @@ const LABELS_BY_LOCALE: Readonly<Record<'en' | 'zh-CN', ProformaLabels>> = {
   },
 }
 
+// Match the exact quote-service wording, not just the term. Custom or revised text must survive verbatim.
+const DEFAULT_TAX_HINTS: Readonly<Record<ProformaInvoiceRenderInput['quote']['incoterm'], { source: string; en: string }>> = {
+  EXW: {
+    source: 'EXW（工厂交货）：买家承担全部出口清关、国际运输及目的国进口关税与税费；平台不代算进口税费。',
+    en: 'EXW (Ex Works): The buyer is responsible for all export customs clearance, international transport, and import duties and taxes in the destination country. The platform does not calculate import duties or taxes.',
+  },
+  FOB: {
+    source: 'FOB（装运港船上交货）：卖家承担装运前出口清关及装船费用，买家承担海运费及目的国进口关税与税费；平台不代算进口税费。',
+    en: 'FOB (Free On Board): The seller handles export customs clearance before shipment and pays for loading. The buyer pays for ocean freight and import duties and taxes in the destination country. The platform does not calculate import duties or taxes.',
+  },
+  CIF: {
+    source: 'CIF（成本加保险费加运费）：卖家承担运费与保险至目的港，买家承担目的港清关、进口关税及当地税费；平台不代算进口税费。',
+    en: 'CIF (Cost, Insurance and Freight): The seller pays for freight and insurance to the destination port. The buyer is responsible for customs clearance at that port, import duties, and local taxes. The platform does not calculate import duties or taxes.',
+  },
+  DAP: {
+    source: 'DAP（目的地交货）：卖家承担运至指定目的地的运费与风险，买家承担目的国进口清关、进口关税及当地税费；平台不代算进口税费。',
+    en: 'DAP (Delivered at Place): The seller bears the freight costs and risk of transport to the named destination. The buyer is responsible for import customs clearance, import duties, and local taxes in the destination country. The platform does not calculate import duties or taxes.',
+  },
+  DDP: {
+    source: 'DDP（完税后交货）：卖家承担运至指定目的地并完成目的国进口清关、进口关税与税费的责任；平台仅汇总货款，不代算进口税费。',
+    en: 'DDP (Delivered Duty Paid): The seller is responsible for delivery to the named destination, import customs clearance, and import duties and taxes in the destination country. The platform only totals the price of the goods and does not calculate import duties or taxes.',
+  },
+}
+
 function resolveStatusBanner(quote: ProformaInvoiceRenderInput['quote'], nowIso: string | undefined): RenderedProformaDocument['statusBanner'] {
   if (quote.status === 'DRAFT' || !quote.approvedByUserId) {
     return 'DRAFT_NOT_VALID_FOR_PAYMENT'
@@ -148,7 +172,9 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
   const safeSellerAddress = escapeHtml(input.sellerAddress)
   const safeBuyerCompany = escapeHtml(input.buyerCompanyName)
   const safeBuyerContact = escapeHtml(input.buyerContactName)
-  const safeTaxHint = escapeHtml(quote.taxResponsibilityHint)
+  const defaultHint = DEFAULT_TAX_HINTS[quote.incoterm]
+  const taxHint = input.locale === 'en' && defaultHint && quote.taxResponsibilityHint === defaultHint.source ? defaultHint.en : quote.taxResponsibilityHint
+  const safeTaxHint = escapeHtml(taxHint)
   const safeVerificationUrl = escapeHtml(verificationUrl)
   const safeTotalFormatted = escapeHtml(totalFormatted)
 
@@ -307,7 +333,7 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     ...plainLines,
     '',
     `${labels.grandTotalLabel}: ${totalFormatted}`,
-    `${labels.taxNoticeTitle} (${quote.incoterm}): ${quote.taxResponsibilityHint}`,
+    `${labels.taxNoticeTitle} (${quote.incoterm}): ${taxHint}`,
     '',
     ...plainPaymentLines,
   ].join('\n')
