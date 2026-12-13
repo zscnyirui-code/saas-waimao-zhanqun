@@ -32,6 +32,8 @@ export interface DeadLetterEntry {
 export interface PlatformSchedulerDeps {
   readonly runtime: PlatformBackendRuntime
   readonly getKnownTenantIds: () => readonly string[]
+  /** 最近成功发布的规范化主机；没有发布信息时沿用默认子域。 */
+  readonly getPublishedStorefrontHost?: (tenantId: string) => string | undefined
   readonly getExternalPointedHostnames?: () => readonly string[]
   readonly now?: () => Date
   readonly leaseTtlMs?: number
