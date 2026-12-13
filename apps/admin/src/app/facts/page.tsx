@@ -6,6 +6,7 @@ import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
 import { LocalDemoNotice } from '@/components/local-demo-notice'
 import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
+import { CompanyStory } from './company-story'
 import { DntInventory } from './dnt-inventory'
 import en from './incoterms/en.json'
 import zhCN from './incoterms/zh-CN.json'
@@ -36,6 +37,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
             {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}
             <DntInventory key={randomUUID()} />
           </div>
+          {!unprovisionedDemo && <CompanyStory key={randomUUID()} />}
         </div>
       </div>
     </AppShell>
