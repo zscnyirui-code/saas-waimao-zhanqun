@@ -870,10 +870,13 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         ...page.locales,
         [cmd.locale]: nextPageData,
       }
+      // 命令仍记版本与审计；只有本语言的页面内容实际变更才更新译文状态。
+      if (!isDeepStrictEqual(page.locales[cmd.locale], nextPageData)) {
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
+      }
       page.locales = nextLocales
       page.factBindings = nextFactBindings
       page.requiredBlockIds = nextRequiredIds
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId
