@@ -93,8 +93,23 @@ const LABELS_BY_LOCALE: Readonly<Record<'en' | 'zh-CN', ProformaLabels>> = {
   },
 }
 
+// 仅匹配报价服务的默认提示；不根据术语代码单独覆盖商户自定义文字。
+function buyerImportHint(code: ProformaInvoiceRenderInput['quote']['incoterm']) {
+  const waterOnly = code === 'FAS' || code === 'CFR'
+  return {
+    source: `${code}${waterOnly ? '（仅适用于海运或内河运输）' : ''}：一般由卖方办理出口清关，买方办理进口清关并承担适用的进口关税。平台不代算进口税费。`,
+    en: `${code}${waterOnly ? ' (sea or inland waterway transport only)' : ''}: In general, the seller handles export clearance. The buyer handles import clearance and pays any applicable import duties. The platform does not calculate import duties or taxes.`,
+  }
+}
+
 // Match the exact quote-service wording, not just the term. Custom or revised text must survive verbatim.
 const DEFAULT_TAX_HINTS: Readonly<Record<ProformaInvoiceRenderInput['quote']['incoterm'], { source: string; en: string }>> = {
+  FCA: buyerImportHint('FCA'),
+  CPT: buyerImportHint('CPT'),
+  CIP: buyerImportHint('CIP'),
+  DPU: buyerImportHint('DPU'),
+  FAS: buyerImportHint('FAS'),
+  CFR: buyerImportHint('CFR'),
   EXW: {
     source: 'EXW（工厂交货）：买家承担全部出口清关、国际运输及目的国进口关税与税费；平台不代算进口税费。',
     en: 'EXW (Ex Works): The buyer is responsible for all export customs clearance, international transport, and import duties and taxes in the destination country. The platform does not calculate import duties or taxes.',
