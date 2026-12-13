@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-ROUTE-RETURN-WORKER-QA",
+      "title": "复测商户将地址改回后发布的页面和旧址跳转",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-14",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "accept": "C3-10、C7-03：沿用 #724 的本地合成 A→B→A 场景，基于 #778 修复经编辑器与发布器实际生成页面，独立从 Worker 读取当前页、原址与跳转目标；重发前仍读旧版，恢复后旧址单跳到正文。禁止手填跳转映射、真实发版或外部请求。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-ROUTE-RETURN-WORKER-QA",
+      "text": "9a1ae06c：本地合成商户经编辑器改址，两次改稿均不改变正在服务的页面和发布指针。显式发布三版，Worker 共 13 次 GET（8 次 200、3 次 301、2 次 404）；恢复后 /lighting-guide 直接返回原页面正文，/lamp-guide 经一次 301 抵达同一正文。新增 1/1、关联 #778 编辑器回归 2/2，local-server 类型、Biome 及两份锁核验通过。无外部请求，不代表线上、浏览器或 CDN 缓存结果。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-ROUTE-RETURN-WORKER-QA",
+      "date": "2026-12-13",
+      "title": "锁定商户恢复原网址后的买家访问路径",
+      "summary": "补充 #724 发现、#778 修复后的本地发布验收，核实改址前后发布快照隔离和恢复后旧址单跳。"
+    }
+  ]
+}
