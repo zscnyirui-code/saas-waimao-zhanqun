@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-NAV-CURRENT-VISIBILITY",
+      "title": "运营台窄屏横向导航只在当前项被裁切时将其显示出来",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09"
+      ],
+      "module": "I1",
+      "fps": [],
+      "accept": "仅 OpsShell 现有 12 项导航。窄屏首次打开或切换当前路由、语言或收窄时，将被裁切的当前项在本横向栏内最小移动到可见处。保持已可见状态及正常手动横滚，不抢焦点、不滚正文、不改路由、链接、默认键盘操作、桌面侧栏、视觉样式及原有双语 SSR。保留三态、重试和旧锁；仅本地合成真实渲染验证，无接口、业务数据、权限或外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-NAV-CURRENT-VISIBILITY",
+      "text": "OpsSidebar 88:2037；MWG: navbar、form-factor-adaptation、accessibility。保留 SSR 和 12 个普通链接。首开、路由或语言切换、溢出增大时仅按裁切量调整横栏 scrollLeft；不抢焦点，不拉回手动横滚，卸载时断开观察。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-NAV-CURRENT-VISIBILITY",
+      "text": "冻结验收原 10 红 4 绿，现 14/14；含三态、重试、工作台、运营台 FRZ-09 合计 55/55。五锁、运营台类型、Biome 通过。断网 Chromium 双语 320/390/767/768/1440 共 10/10，核 12 项切换、Tab 与收窄；标题换行有浏览器原生锚定，未调用页面滚动。仅合成验证，不涉及真实业务或部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "OPS-NAV-CURRENT-VISIBILITY",
+      "title": "窄屏运营台显示当前导航项",
+      "summary": "进入靠后栏目或收窄窗口时，横向导航露出被遮挡的当前项。已经完整可见时不滚动。"
+    }
+  ]
+}

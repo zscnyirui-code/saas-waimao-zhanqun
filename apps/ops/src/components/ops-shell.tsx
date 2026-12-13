@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OPS_NAV } from './ops-nav'
+import { OpsNavStrip } from './ops-nav-strip'
 
 /**
  * 平台运营台外壳（Figma 2:6 · OpsSidebar 88:2037 + OpsTopbar 88:2045）：
@@ -46,7 +47,7 @@ export function OpsShell({
           </div>
         </div>
         <nav aria-label={copy.navLabel} className="p-2">
-          <ul className="flex gap-1 overflow-x-auto md:block md:space-y-0.5 md:overflow-visible">
+          <OpsNavStrip current={current} locale={locale}>
             {OPS_NAV.map((item) => {
               const isCurrent = current === item.href
               return (
@@ -61,7 +62,7 @@ export function OpsShell({
                 </li>
               )
             })}
-          </ul>
+          </OpsNavStrip>
         </nav>
       </aside>
 
