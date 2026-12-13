@@ -1,0 +1,46 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "D5-HOW-MUCH-INTAKE-DOT5",
+   "title": "核对英文买家直接问总价时能否进入留资引导",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-10",
+    "PKG-14"
+   ],
+   "module": "D5",
+   "accept": "D5-01/02/03/05、C5-01：同一合成商品和功率事实，经本地 Worker 比较 How much for、明确 price、功率问题与预算降级；检查 AI 披露和零建单、零外发，漏接则登记 Dot3 独立修复。"
+  },
+  {
+   "op": "task_add",
+   "id": "D5-CHAT-EN-HOW-MUCH",
+   "title": "识别英语买家 How much for 批量询价并引导留资",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-10",
+    "PKG-14"
+   ],
+   "module": "D5",
+   "accept": "dot3 先锁测：离线 Worker 同型号有功率事实时，How much for 100 units of the LX150 lamp? 和明确 price 问价均引导留资，不直接报价；How much power 仍答功率。保留预算降级及 AI 披露，不自动建单或外发。"
+  },
+  {
+   "op": "task_note",
+   "id": "D5-HOW-MUCH-INTAKE-DOT5",
+   "text": "5c45c76c 本地 POST /_api/chat 共四次均 200 且有 AI 披露。How much for 批量问价只答 15 W，未引导联系；同意图 price 正常引导，功率问题答 15 W，预算耗尽改为留言。模型调用、建单、联系人、邮件和外部请求均为零。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "D5-HOW-MUCH-INTAKE-DOT5",
+   "title": "登记英文批量问价误答功率",
+   "summary": "交 dot3 的 D5-CHAT-EN-HOW-MUCH。仅本地 Worker 与显式合成事实，不证明线上知识接线，不含业务修复。"
+  }
+ ]
+}
