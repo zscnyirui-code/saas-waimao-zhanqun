@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-SAMPLE-PREVIEW-CLEAR-DOT5",
+      "title": "锁定重新打开向导与独立清除示例预览",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "module": "A3",
+      "fps": [],
+      "accept": "本地两个商户分别保存和续做向导；各自示例与双水印状态独立、单户清除只改变其示例并保留原进度，不对外发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-SAMPLE-PREVIEW-CLEAR-DOT5",
+      "text": "Dot5 独立锁测 A3-02/06。两名合成业主经后台 RPC 创建向导并保存行业与步骤耗时。编排服务分别启用或清理示例；以新会话调用 onboarding.startOrResume 读取状态，比较示例及水印标记、已完成步骤、原进度、开始时间和发布编号。仅核对向导的示例发布前置条件，不真正发布。目标 Vitest 1/1、api-server 类型检查、单文件 Biome、锁摘要复核均通过。会话解析使用夹具，后端为同一内存实例；不覆盖持久化、服务重启、视觉水印或线上认证。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A3-SAMPLE-PREVIEW-CLEAR-DOT5",
+      "title": "锁定向导示例预览跨会话续做与独立清除",
+      "summary": "一户清除示例不重置向导，不影响另一户的水印要求和示例发布限制。两个商户交替续做，未产生任何站点发布。仅新增验收测试及锁。"
+    }
+  ]
+}
