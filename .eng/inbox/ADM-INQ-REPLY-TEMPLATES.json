@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQ-REPLY-TEMPLATES",
+      "title": "D3 在原询盘页按需查看本商户回复模板清单",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "D3",
+      "fps": [
+        "D3-07"
+      ],
+      "accept": "仅在 /inquiries 复用现有壳与组件，保留 M02 和升级入口；D33 模板选前只读清单，首屏不预读，用户展开时明确同源 GET /api/replies/templates。按 #293 返回顺序每页最多 50 条，仅显示名称、用途和原语言；仅按 nextCursor 手动翻页，关闭、换会话、拒绝时清空，空与错误分开。中英、键盘、窄屏。隔离合成锁测保留 #568 同名异语言。不读正文、主题或买家，不编辑、套用、起草、通知或发送，不改共享组件、后端、旧锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-REPLY-TEMPLATES",
+      "text": "MWG: accessibility、html。沿用 M02、#429 Accordion 和 ListItem；仅 D33 选前清单，保留同名异语。验证 UUID 递增和整页末项游标，读取失败撤屏，重试从首页开始。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-REPLY-TEMPLATES",
+      "text": "原基线 25 红 2 绿；隔离回归 121/121（新增 27，含 #293、#568、#523）。类型与格式通过。Next 本地实测未登录 401、坏游标 400、无库 503，均私有不缓存。320/390/1440 Chromium 合成清单核零预读、50+1 翻页焦点、长标题与失权；桌面另核切换语言。未部署，未用真实客户或发送消息。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-INQ-REPLY-TEMPLATES",
+      "title": "在询盘页查看回复模板",
+      "summary": "展开即可按名称、用途与语言查看已保存的回复模板，不会自动起草或发送。"
+    }
+  ]
+}
