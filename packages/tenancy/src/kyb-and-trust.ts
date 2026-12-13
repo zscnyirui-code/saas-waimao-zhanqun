@@ -67,7 +67,8 @@ function validateKybSubmission(input: KybSubmissionInput): void {
   if (!Array.isArray(input.beneficialOwners) || input.beneficialOwners.length === 0) {
     throw new AppError('validation_failed', '至少需要申报一位持股 25% 及以上的最终受益人')
   }
-  let totalOwnership = 0
+  let totalOwnership = 0n
+  let decimalPlaces = 0
   for (const owner of input.beneficialOwners) {
     if (!owner.name?.trim() || !owner.nationality?.trim() || !owner.residencyCountry?.trim()) {
       throw new AppError('validation_failed', '最终受益人姓名、国籍与常住地不能为空')
@@ -75,9 +76,15 @@ function validateKybSubmission(input: KybSubmissionInput): void {
     if (!Number.isFinite(owner.ownershipPercent) || owner.ownershipPercent < UBO_MIN_OWNERSHIP_PERCENT || owner.ownershipPercent > 100) {
       throw new AppError('validation_failed', `最终受益人持股比例必须 >= ${UBO_MIN_OWNERSHIP_PERCENT}% 且 <= 100%`)
     }
-    totalOwnership += owner.ownershipPercent
+    // 25 到 100 的有限数不会用指数记法。按实际小数位对齐为整数，避免误拒恰好 100% 或放过微小超额。
+    const [whole, fraction = ''] = owner.ownershipPercent.toString().split('.')
+    if (fraction.length > decimalPlaces) {
+      totalOwnership *= 10n ** BigInt(fraction.length - decimalPlaces)
+      decimalPlaces = fraction.length
+    }
+    totalOwnership += BigInt(`${whole}${fraction.padEnd(decimalPlaces, '0')}`)
   }
-  if (totalOwnership > 100) {
+  if (totalOwnership > 100n * 10n ** BigInt(decimalPlaces)) {
     throw new AppError('validation_failed', '最终受益人持股比例总和不能超过 100%')
   }
 }
