@@ -54,6 +54,9 @@ export interface InquiryRecord {
   /** Only an explicit quantity for one unambiguous product, never inferred from the message. */
   readonly requestedQuantity?: number
   readonly sourceSocialPostId: string | null
+  /** D1-05 首次商品询盘的推广来源与站内落地路径，不含查询串或片段。 */
+  readonly utmSource?: string
+  readonly landingPath?: string
   readonly createdAtIso: string
   readonly firstRespondedAtIso: string | null
 }
