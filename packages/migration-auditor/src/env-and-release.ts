@@ -244,9 +244,15 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
   const cp = m.canaryPolicy as Record<string, unknown> | undefined
   if (!cp || typeof cp !== 'object') invalidMatrix('缺少 canaryPolicy')
   const stages = cp.stagesPercent
-  if (!Array.isArray(stages) || stages.length === 0 || !stages.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 100)) {
-    invalidMatrix('canaryPolicy.stagesPercent 非法')
+  if (!Array.isArray(stages) || stages.length < 2) invalidMatrix('canaryPolicy.stagesPercent 至少需要试投和全量两个阶段')
+  let previous = 0
+  for (const stage of stages) {
+    if (typeof stage !== 'number' || !Number.isFinite(stage) || stage <= previous || stage > 100) {
+      invalidMatrix('canaryPolicy.stagesPercent 必须在 (0, 100] 内严格递增')
+    }
+    previous = stage
   }
+  if (previous !== 100) invalidMatrix('canaryPolicy.stagesPercent 必须以 100 结束')
   for (const k of ['maxErrorRateBps', 'maxP95LatencyMs'] as const) {
     if (typeof cp[k] !== 'number' || !Number.isFinite(cp[k]) || (cp[k] as number) < 0) invalidMatrix(`canaryPolicy.${k} 非法`)
   }
@@ -331,7 +337,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
   return {
     loadEnvironmentMatrix() {
       const configPath = resolve(repoRoot(), 'infra/environments/environments.json')
-      return JSON.parse(readFileSync(configPath, 'utf8')) as EnvironmentMatrixConfig
+      return validateMatrixShape(JSON.parse(readFileSync(configPath, 'utf8')))
     },
 
     validateEnvironmentBoot(input) {
