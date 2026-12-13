@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "BUYER-SITE-TEMPLATES-SLICE",
+      "title": "买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer）",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": ["FRZ-04"],
+      "module": "C1",
+      "fps": [],
+      "accept": "补齐 Figma 20:56 Warm Architectural / 20:2628 Midnight Technical / 17:2 & 312:119950 工业目录三套视觉主题、390px 手机粘性底部询盘栏（BM/T01）与 RTL (ar) 逻辑属性；新增 B05/B06/B07/B08/B09/B11/B12/P01/P02+P05/P03/P04 11 套独立页面渲染器并导出；100% 保持既有 BUILTIN_THEMES 与 packages/launch-readiness/tests/fix-m-j3-remaining.test.ts 视觉基线哈希不变；零第三方外链脚本、XSS 严格转义、单页 CSS+JS <= 70KB、prefers-reduced-motion 降级，Playwright 1440x900 与 390x844（含 ar RTL）零溢出零页错零外链请求。"
+    },
+    {
+      "op": "task_note",
+      "id": "BUYER-SITE-TEMPLATES-SLICE",
+      "text": "现代 Web 指南：css-layout, responsive-design, form-factor-adaptation（使用 margin-inline/padding-inline/inset-inline 逻辑属性支持 RTL，@container 查询实现双栏/侧栏自适应，clamp() 流体字阶，>=44px 触控目标与 safe-area-inset 手机粘性底部询盘栏，prefers-reduced-motion 完整降级）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "BUYER-SITE-TEMPLATES-SLICE",
+      "title": "交付买家站点三套行业主题预设、390px/RTL 响应式与 11 套完整页面模板渲染器",
+      "summary": "在 apps/renderer 新增 buyer-site-themes.ts 与 buyer-pages-templates.ts（零侵入原 builtin-themes.ts 与 compiler.ts，18 组视觉回归基线哈希 100% 保持不变），覆盖 Warm Architectural (20:56) / Midnight Technical (20:2628) / Industrial Catalog (17:2) 与 B05–B12 / P01–P05 全页面模板，通过 TDD 锁测与 Playwright 1440x900 & 390x844（含 ar RTL）双视口零溢出零外链核验。"
+    }
+  ]
+}
