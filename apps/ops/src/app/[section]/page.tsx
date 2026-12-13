@@ -5,7 +5,7 @@ import en from '@/components/messages/en.json'
 import zhCN from '@/components/messages/zh-CN.json'
 import { findOpsSection } from '@/components/ops-nav'
 import { OpsShell } from '@/components/ops-shell'
-import { OpsTriStatePanel } from '@/components/ops-tristate'
+import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseOpsViewState } from '@/components/ops-view-state'
 
 export const dynamic = 'force-dynamic'
@@ -36,7 +36,7 @@ export default async function OpsSectionPage({
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
     >
-      <OpsTriStatePanel section={item.slug} locale={locale} initialState={parseOpsViewState(query.state)} />
+      <OpsRoutePanel section={item.slug} locale={locale} initialState={parseOpsViewState(query.state)} />
     </OpsShell>
   )
 }

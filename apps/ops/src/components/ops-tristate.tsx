@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import type { OpsSectionSlug } from './ops-nav'
@@ -8,20 +8,23 @@ import { type OpsViewState, parseOpsViewState } from './ops-view-state'
 
 export { type OpsViewState, parseOpsViewState }
 
+type PanelProps = { section: OpsSectionSlug; locale: string; initialState?: OpsViewState }
+
+// 路由负责发起刷新。面板只显示服务端传入的状态，点击重试不代表列表为空。
+export function OpsRoutePanel(props: PanelProps) {
+  const router = useRouter()
+  return <OpsTriStatePanel {...props} retryAction={() => router.refresh()} />
+}
+
 /**
  * 平台运营台统一三态面板（Figma 2:6 · 加载骨架 / 引导空态 / 带重试出错态）：
  * - 加载态：原生 indeterminate <progress>（mwg: spinner）+ aria-busy 骨架表格行
  * - 空态：清晰引导文案，不伪造租户数或告警数，不含模拟/联调原型文案
  * - 出错态：role="alert" + 「重新加载」重试按钮
  */
-export function OpsTriStatePanel({ section, locale, initialState = 'empty' }: { section: OpsSectionSlug; locale: string; initialState?: OpsViewState }) {
+export function OpsTriStatePanel({ section, locale, initialState: viewState = 'empty', retryAction }: PanelProps & { retryAction?: () => void }) {
   const copy = locale === 'en' ? en : zhCN
   const item = copy.sections[section]
-  const [viewState, setViewState] = useState<OpsViewState>(initialState)
-
-  useEffect(() => {
-    setViewState(initialState)
-  }, [initialState])
 
   if (viewState === 'loading') {
     return (
@@ -58,7 +61,7 @@ export function OpsTriStatePanel({ section, locale, initialState = 'empty' }: { 
           <button
             type="button"
             data-ops-action="retry"
-            onClick={() => setViewState('empty')}
+            onClick={retryAction}
             className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
           >
             {copy.reload}
