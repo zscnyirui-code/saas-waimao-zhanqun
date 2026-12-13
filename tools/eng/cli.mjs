@@ -294,7 +294,8 @@ async function dispatch(ctx, pos, o, rest) {
         })
         let receipt
         if (gitClaims.enabled()) {
-          const task = r.checkpoint.task ?? o.task
+          // --if-changed 可能沿用另一任务的检查点；只对本次明确指定的任务续期。
+          const task = o.task
           receipt = o['no-git'] || !task ? { status: 'not_due' } : checkpointGitRenewal(ctx, task)
         } else if (!o['no-git']) renewClaimsQuietly(ctx)
         const g = r.checkpoint.git
