@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A4-KYB-INBOX-RECEIPT-DOT5",
+      "title": "锁定企业补件状态与双语站内消息已读回执相互独立",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "A4",
+      "fps": [],
+      "accept": "全迁移本地合成审核员将演示案件 IN_REVIEW 转为 NEEDS_INFO，业主经真实进度 GET 回读；显式布置对应 kyb.decided 站内记录，设置页中英文展开只读同条消息，不改案件或已读。经本人仓储确认后重开只见该条已读，轮次、补件状态与申诉机会不变。不代表自动分发、原因展示或真实审核。"
+    },
+    {
+      "op": "task_note",
+      "id": "A4-KYB-INBOX-RECEIPT-DOT5",
+      "text": "79 份迁移的临时 PGlite，合成审核员通过运营数据库入口将第二轮演示案件转为待补件。按核心事件目录校验后显式布置 kyb.decided 站内夹具。业主切换中英文，设置页展示同一编号对应的标题、UTC 时间与未读标记。通过本人仓储确认后重开，双语均显示已读。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A4-KYB-INBOX-RECEIPT-DOT5",
+      "title": "企业补件进度与中英文站内信阅读回执相互独立",
+      "summary": "业主 4 次进度查询、设置页 4 次打开，补件轮次和申诉机会未因阅读而改变，站外投递记录为空。新测 1/1、回归 32/32，后台类型及 Biome 通过。仅合成会话和模拟 DOM，不代表自动派发、已读按钮、原因展示或真实审核。"
+    }
+  ]
+}
