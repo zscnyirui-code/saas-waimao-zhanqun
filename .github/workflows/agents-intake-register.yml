@@ -113,12 +113,13 @@ jobs:
           cp tools/eng/github/task-registration-create-only.sh "$hooks/pre-push"
           chmod 700 "$hooks/pre-push"
           export INTAKE_CREATE_REF="$ref" INTAKE_CREATE_COMMIT="$commit" INTAKE_CREATE_REMOTE="$repo"
-          basic="$(node -e 'const t = process.env.GH_TOKEN; if (!t) process.exit(1); process.stdout.write(Buffer.from("x-access-token:" + t).toString("base64"));')"
-          printf '::add-mask::%s\n' "$basic"
-          # Scope the ephemeral credential to GitHub subprocesses; do not persist it.
-          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
-          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $basic"
-          unset basic GH_TOKEN
+          # Supply the runner credential through Git's standard helper protocol.
+          # The earlier CLI step never sees it; this helper only answers github.com.
+          export GIT_CONFIG_COUNT=3
+          export GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
+          export GIT_CONFIG_KEY_1=credential.helper
+          export GIT_CONFIG_VALUE_1='!node tools/eng/github/task-registration-credential.mjs'
+          export GIT_CONFIG_KEY_2=credential.useHttpPath GIT_CONFIG_VALUE_2=true
           [[ "$(git ls-remote --exit-code --refs "$repo" refs/heads/main)" == "$base"$'\trefs/heads/main' ]]
           before="$(git ls-remote --refs "$repo" "$ref")"
           [[ -z "$before" ]]
@@ -130,6 +131,6 @@ jobs:
           # If main moved after creation, keep the evidence branch but never ask to
           # open or merge an out-of-date registration; the failed run is the signal.
           [[ "$(git ls-remote --exit-code --refs "$repo" refs/heads/main)" == "$base"$'\trefs/heads/main' ]]
-          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1 GIT_CONFIG_KEY_2 GIT_CONFIG_VALUE_2 GH_TOKEN
           printf '### 仅登记工作分支\n\n任务：`%s` · 分支：`%s` · 提交：`%s` · 基线：`%s`\n\n没有开 PR、领取或部署。\n' \
             "$task" "$branch" "$commit" "$base" >> "$GITHUB_STEP_SUMMARY"
