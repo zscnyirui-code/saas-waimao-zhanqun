@@ -23,5 +23,18 @@
   "missing": "未找到企业档案。",
   "failed": "暂时无法读取贸易术语。",
   "unknown": "无法确认是否已保存。请重新读取核实，不要重复提交。",
-  "conflict": "企业档案已变更。请重新读取后再调整。"
+  "conflict": "企业档案已变更。请重新读取后再调整。",
+  "policies": {
+    "title": "其他贸易条款",
+    "loading": "正在读取其他贸易条款…",
+    "failed": "暂时无法读取其他贸易条款。",
+    "retry": "重试",
+    "sample_policy": "样品政策",
+    "warranty": "质保",
+    "after_sales": "售后",
+    "absent": "未设置",
+    "nil": "已存空值",
+    "empty": "空文本",
+    "invalid": "格式异常"
+  }
 }
