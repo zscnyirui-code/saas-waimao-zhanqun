@@ -51,6 +51,8 @@ export interface InquiryRecord {
   readonly message: string
   readonly mergedSubmissionCount: number
   readonly productIds: readonly string[]
+  /** Only an explicit quantity for one unambiguous product, never inferred from the message. */
+  readonly requestedQuantity?: number
   readonly sourceSocialPostId: string | null
   readonly createdAtIso: string
   readonly firstRespondedAtIso: string | null
