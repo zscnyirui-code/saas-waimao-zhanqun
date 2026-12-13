@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "55832f77a7904e0db7255a532889eedd198f23ca25e40e3c257d32d735d6e1ff",
+  "head": "cfdedc8fb24bf9dd59bae0bc913f4679c1ceafd837e032f9a495185b0f25cdeb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4573,
+  "seq": 4575,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -23772,6 +23772,31 @@
       "status": "testing",
       "title": "记录报价、回复、帖子对事实的引用（PR #125 补登）",
       "updated_at": "2026-12-10T11:37:13.607Z"
+    },
+    "B2-WIZARD-REIMPORT-QA-DOT5": {
+      "accept": "使用本地真实向导导入与事实账本。已确认的公司事实在重复导入的不同来源尚未经人确认时保持生效；拒绝一个新候选无副作用，确认另一个才切换有效版本并保留各自来源。只用合成资料。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:43:11.465Z",
+      "deps": [
+        "PKG-08",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-WIZARD-REIMPORT-QA-DOT5",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B2-02/03/08、A3-02/03/16。用本地商户身份经向导导入合成的结构化表格行，回退再导入两份不同公司名，分别选前一份、后一份。复核冲突来源、拒绝后就绪检查仍读旧名、确认后仅新名有效。Vitest 2/2，orchestration 类型检查、Biome 及新增锁 1/1 通过。未测真实文件解码、数据库持久化或浏览器。",
+          "ts": "2026-12-13T05:43:11.642Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定向导二次导入事实需要确认才生效",
+      "updated_at": "2026-12-13T05:43:11.642Z"
     },
     "B3-BRAND-FONT-CHOICE-PG": {
       "attempts": 0,
