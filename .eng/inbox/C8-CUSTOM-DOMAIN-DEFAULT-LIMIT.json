@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C8-CUSTOM-DOMAIN-DEFAULT-LIMIT",
+      "title": "对齐站点引擎和数据库的自有域名默认上限",
+      "module": "C8",
+      "kind": "fix",
+      "priority": "P2",
+      "parent": "M-C8",
+      "deps": [
+        "PKG-09"
+      ],
+      "fps": [
+        "C8-11",
+        "A5-15"
+      ],
+      "accept": "C8-11、A5-15、R-061：未配置上限的合格租户默认可登记两个自有域名，顺序申请第三个在请求证书前拒绝；平台子域不计入，其他租户独立，保留 T0 禁止及显式上限含 0。"
+    },
+    {
+      "op": "task_note",
+      "id": "C8-CUSTOM-DOMAIN-DEFAULT-LIMIT",
+      "text": "将 site-engine 自有域名默认上限按 R-061 和 0965 从 5 调整为 2。T0 仍禁止；未指定覆盖的合格租户按已登记自有域名计数，平台子域不计入。保留显式上限（含 0）。本次仅对齐进程内默认值，不读取数据库覆盖配置、不改现存绑定、不处理异步并发或真实签发。"
+    },
+    {
+      "op": "task_note",
+      "id": "C8-CUSTOM-DOMAIN-DEFAULT-LIMIT",
+      "text": "S2 先锁后改：原版 2 红 4 绿，修复后新增 6/6、站点引擎原有 C8 筛选 28/28；T0 合成会话 RPC 403，T1/T2 直调本地沙盒运行时各两个待验证域名后拒第三。类型、Biome、五份锁及 S5 静审通过。未连接真实 DNS 或证书服务。"
+    },
+    {
+      "op": "changelog",
+      "task": "C8-CUSTOM-DOMAIN-DEFAULT-LIMIT",
+      "title": "统一自有域名默认上限",
+      "summary": "未另行配置上限时，同一合格租户默认最多登记两个自有域名；顺序申请第三个会在调用证书适配器前被拒绝。",
+      "date": "2026-12-13"
+    }
+  ]
+}
