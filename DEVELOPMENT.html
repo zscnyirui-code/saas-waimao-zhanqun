@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：修复资料导入丢失产品型号前导零（B1-MODEL-IDENTIFIER-TEXT）</h3>
+      <p>产品型号不再按数量或带单位数值解析，避免丢失前导零、尾缀大小写或长编号精度。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：企业验证按持股占比精确合计（A4-KYB-UBO-EXACT-TOTAL）</h3>
+      <p>将每位受益人的已解析百分比按小数位对齐后用整数比较总和，避免恰好 100% 因顺序被误拒或略超 100% 被误收。不改变个人占比限制、审核和费用流程。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：素材库新增只读存储用量明细（ADM-ASSET-STORAGE-USAGE）</h3>
       <p>可查看素材、派生文件和合计的逻辑字节数。读取失败时不会显示零值或沿用上次数据。</p>
     </article>

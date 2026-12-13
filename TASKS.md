@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 543 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 545 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 286 |
+| 就绪（ready） | 288 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 286
+## 就绪（ready）· 288
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -147,6 +147,7 @@
 | A3-READINESS-CONTACT-VALUE | 开通向导只将已填写的联系方式计入最低资料（PR #272 补登） | feature | P2 |  | A3 |  |  |  |
 | A4-KYB-CASE-STATUS-READ | 企业所有者验证进度查询（PR #195 补登） | feature | P2 |  | A4 |  |  |  |
 | A4-KYB-RETENTION-CALENDAR-DATE | A4-11 企业验证提交前拒绝证明文件保留截止的不存在日期 | fix | P2 | FRZ-05、PKG-03、PKG-04 | A4 |  |  |  |
+| A4-KYB-UBO-EXACT-TOTAL | A4-05 企业验证按十进制精确核对最终受益人持股总额 | fix | P2 | FRZ-05、PKG-03、PKG-04 | A4 |  |  |  |
 | A6-13 | 持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-ALL-FAILED-COUNT-PG | 按租户只读统计全部渠道均失败的通知（PR #303 补登） | feature | P2 |  | A6 |  |  |  |
 | A6-CHANNEL-CHAIN-UNIQUE | 单次通知不重复尝试同一渠道（PR #225 补登） | feature | P2 |  | A6 |  |  |  |
@@ -181,6 +182,7 @@
 | ADM-UI-PRIMITIVES | 商户后台补齐 Figma 2286:261 共用原语与 DataRow（基于 radix-ui） | feature | P2 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-WALLET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | B1-CANDIDATE-SUBJECT-FILTER | 候选事实过滤未定义的主体类型，保留后续有效商品行 | fix | P2 | PKG-07 | B1 |  |  |  |
+| B1-MODEL-IDENTIFIER-TEXT | 向导与外部资料导入按文本保留产品型号和前导零 | fix | P2 | PKG-07、PKG-08、PKG-13 | B1 |  |  |  |
 | B1-PARSE-RETRY-QUEUE | 失败解析的数据库重试排队（PR #177 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-PARSER-CUSTOMER-LIST-CLASSIFICATION | 进件客户名单保持个人数据级别（PR #318 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-PRODUCT-CSV | 产品 CSV 原文导入后端（PR #117 补登） | feature | P2 |  | B1 |  |  |  |

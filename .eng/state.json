@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "3d1cd59ced58b3c34349e296d67cba5acebcb5799d49d4dc73da8e8b89c893fc",
+  "head": "fb6f4d9caad4bad29f46ab32bc347049f09dd231daf998286fc743f1202512ec",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4690,
+  "seq": 4695,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22778,6 +22778,35 @@
       "status": "ready",
       "title": "A4-11 企业验证提交前拒绝证明文件保留截止的不存在日期",
       "updated_at": "2026-12-13T06:01:07.332Z"
+    },
+    "A4-KYB-UBO-EXACT-TOTAL": {
+      "accept": "普通持股 25.03%、39.02%、35.95% 无论顺序均为 100%，不因二进制误差误拒。单人 25%–100% 和总和不可超过 100% 保持；不放宽、不取整、不新增小数位上限。原有拒绝在任何计费或筛查前发生，审核、身份与存储不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:59:52.796Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "A4-05"
+      ],
+      "id": "A4-KYB-UBO-EXACT-TOTAL",
+      "kind": "fix",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 已核实远端 held/mine 和本地 in_progress。S2 先锁 e0c30e8d，原实现 2 红，修复后 11/11；原租户与证件日期锁 27/27，TS、Biome、三份锁通过。隔离 kyb.submitCase 9 组：25.03、39.02、35.95 正序 422→200，反序仍 200；微小超额 422，5 组合法重放各只触发一次内存模拟，仍为 PENDING_REVIEW、T0。S5 静审 351dd823 无阻断。限已解析 number 的十进制值，不恢复 JSON 已丢精度。无真实资料、外部服务或实际扣费。",
+          "ts": "2026-12-13T06:59:52.928Z"
+        }
+      ],
+      "parent": "M-A4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "A4-05 企业验证按十进制精确核对最终受益人持股总额",
+      "updated_at": "2026-12-13T06:59:52.928Z"
     },
     "A5-ASSET-USAGE-ROUNDTRIP-DOT5": {
       "accept": "全迁移本地数据库的正常上传后元数据经真实仓库写入，后台实际只读用量对同内容不同素材及已登记衍生图准确计数，重复读取不变且两商户彼此独立。",
@@ -24081,6 +24110,43 @@
       "status": "ready",
       "title": "候选事实过滤未定义的主体类型，保留后续有效商品行",
       "updated_at": "2026-12-13T06:23:56.094Z"
+    },
+    "B1-MODEL-IDENTIFIER-TEXT": {
+      "accept": "B1-08/B1-15 与 B6-01：仅规范 model_number 按文本保留型号写法、前导零与大小写。沿用既有外部 Model、Model Number、SKU 对应；不猜别名。保留合法数量与单位、金额值、原出处、主体、行序以及草稿状态。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:59:53.072Z",
+      "deps": [
+        "PKG-07",
+        "PKG-08",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [
+        "B1-08",
+        "B1-15",
+        "B6-01",
+        "A3-16"
+      ],
+      "id": "B1-MODEL-IDENTIFIER-TEXT",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "外部资料提取与向导结构化导入分别解析数值。两处仅对 model_number 沿用既有空白处理后按文本保存，不把型号尾缀当单位。未增加别名，不改变数值规格、所有权声明、原主体、出处或 DRAFT 约束。#470 的回退与审计保持独立。",
+          "ts": "2026-12-13T06:59:53.204Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 独立验收先提交 76592733，原 5 红 1 绿，现 6/6。云端隔离定向测试共 39 通过、38 未选；两包类型、Biome、8 份清单、S5 静审通过。另用合成 BOM CSV 解析四个型号，测试程序转为向导结构化输入，读回 8 条草稿：00123 与 123 区分，007aB 与长编号原样，4 条功率均为 150 W。未使用真实商户资料或外部服务。",
+          "ts": "2026-12-13T06:59:53.332Z"
+        }
+      ],
+      "parent": "M-B1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "向导与外部资料导入按文本保留产品型号和前导零",
+      "updated_at": "2026-12-13T06:59:53.332Z"
     },
     "B1-PARSE-RETRY-QUEUE": {
       "attempts": 0,
