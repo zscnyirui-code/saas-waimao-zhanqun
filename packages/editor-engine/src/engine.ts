@@ -200,7 +200,7 @@ function computePageDiff(fromVersion: number, toVersion: number, fromData: PageD
     const prevBlock = fromBlocks.get(id)
     if (!prevBlock) {
       addedBlockIds.push(id)
-    } else if (JSON.stringify(prevBlock) !== JSON.stringify(nextBlock)) {
+    } else if (!isDeepStrictEqual(prevBlock, nextBlock)) {
       modifiedBlockIds.push(id)
     }
   }
@@ -211,7 +211,7 @@ function computePageDiff(fromVersion: number, toVersion: number, fromData: PageD
     }
   }
 
-  const rootChanged = JSON.stringify(fromData?.root ?? null) !== JSON.stringify(toData?.root ?? null)
+  const rootChanged = !isDeepStrictEqual(fromData?.root ?? null, toData?.root ?? null)
   const zhParts: string[] = []
   const enParts: string[] = []
 

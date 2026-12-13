@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-EDITOR-DIFF-KEY-ORDER",
+      "title": "C3-06/08 版本摘要和自动保存冲突不再误报仅对象键顺序变化",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "PKG-22",
+        "PKG-27"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-06",
+        "C3-08"
+      ],
+      "parent": "M-C3",
+      "accept": "商户编辑自动保存的冲突摘要和历史版本比较应忽略页面元数据、区块及其嵌套属性的对象键顺序，保留真实字段变化、属性数组顺序、增删与版本差异。旧版本仍然冲突，不修改页面、版本、审计、权限、语言状态、文案或编辑 UI。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-EDITOR-DIFF-KEY-ORDER",
+      "text": "Git v2 已核远端 held/mine 和本地 in_progress。S2 独立先锁 650d6ef6，原 3 红 3 绿；修复后新验收 6/6、编辑器回归 48/48、定向 RPC 1/1。另走合成商户 editor.autosave，4 次保存与 4 次旧版本冲突，逐次比对双语摘要与 diffVersions；冲突不修改页面、审计或版本。九份锁、TS、Biome、S5 静审通过。仅限进程内摘要比较，不改变顶层移动的原提示。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-EDITOR-DIFF-KEY-ORDER",
+      "date": "2026-12-13",
+      "title": "自动保存冲突和版本比较不再误报对象字段顺序差异",
+      "summary": "仅调整页面标题元数据、区块或嵌套对象字段的先后顺序，不再视作内容修改；块内数组换序和真实内容改变仍然识别。旧版本仍不允许覆盖。"
+    }
+  ]
+}
