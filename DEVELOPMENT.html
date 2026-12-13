@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定首次联系人的来源和跨渠道关联（D4-INQUIRY-CSV-PROVENANCE-QA-DOT5）</h3>
+      <p>使用真实入库和 CSV 处理器、合成授权夹具；不代表买家网页到 PG 已接通，也不验证并发、真实邮箱或生产数据。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定候选证书过期时发布不切换买家版本（C6-PUBLISH-EXPIRY-ACCEPT-DOT5）</h3>
+      <p>离线进程内验收 1/1，类型、格式和新锁通过；无外部访问，非真部署、进程崩溃恢复或已发布证书撤回。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定编辑保存后的三语直接依赖和覆盖状态（C5-EDITOR-LOCALE-COVERAGE-DOT5）</h3>
+      <p>独立验证保存冲突、人工锁与翻译状态读回，只加验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站点可选统计的同意交互（C10-CONSENT-RUNTIME-ACCEPT-DOT5）</h3>
+      <p>本地 Vitest 4/4、类型和锁校验通过。未验证真实上报、Pixel 远端初始化、地区判定、同意跨页持久化或其他合规功能。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家主动聊天留资到商户收件箱（D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5）</h3>
       <p>明确提交、重放去重、多租户和来源记录联动；只增加独立测试、锁与分片。</p>
     </article>
