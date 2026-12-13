@@ -60,9 +60,9 @@ afterEach(async () => {
   expect(save).not.toHaveBeenCalled()
 })
 
-async function mount(locale: EnabledAdminLocale, node: ReactElement) {
+async function mount(locale: EnabledAdminLocale, children: ReactElement) {
   await act(async () => {
-    root.render(h(NextIntlClientProvider, { locale, messages: MESSAGES[locale], timeZone: 'UTC', children: node }))
+    root.render(h(NextIntlClientProvider, { locale, messages: MESSAGES[locale], timeZone: 'UTC', children }))
   })
 }
 
