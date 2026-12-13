@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 860 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 862 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 599 |
+| 就绪（ready） | 601 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 599
+## 就绪（ready）· 601
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -208,6 +208,7 @@
 | C1-HEADER-INQUIRY-INTAKE-DOT5 | 核对并登记无表单页页头询盘按钮空跳转 | review | P1 | FRZ-05、PKG-16 | C1 |  |  |  |
 | C1-HEADER-INQUIRY-TARGET | 让无表单页的页头询盘按钮指向同语种可达表单 | fix | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C1 |  |  |  |
 | C1-MOTION-LAYER | 买家站动效层（C1-MOTION 交付）：Site Motion 变量、8 大动效预设、减少动态效果兜底与 C7-08 120KB 延迟预算 | feature | P1 | C1-VAR | C1 |  |  |  |
+| C1-TABS-PRODUCT-WORKER-QA-DOT5 | 验收买家产品页两组选项卡独立切换及重发后的说明顺序 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C1 |  |  |  |
 | C1-WHATSAPP-FALLBACK-RELEASE-QA-DOT5 | 验收商户更替联系号码时双语买家页保留询盘入口 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C10-ANALYTICS-REMOVAL-QA-DOT5 | 验收分步停用第三方统计时买家页同意横幅与脚本同步切换 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C10 |  |  |  |
 | C10-CONSENT-RUNTIME-ACCEPT-DOT5 | C10 已编译站点同意或拒绝后的统计脚本独立验收 | review | P1 | FRZ-05、PKG-16、PKG-31 | C10 |  |  |  |
@@ -284,6 +285,7 @@
 | D3-REPLY-TEMPLATE-CREATE-PG | D3 管理员创建租户共享回复模板并原子审计 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D3-REPLY-TEMPLATE-ROUNDTRIP-DOT5 | 锁定管理员创建及改名后销售端回复模板清单读回 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D3-TEMPLATE-REUSE-DRAFT-DOT5 | 锁定回复模板旧名复用后销售草稿的原始归属 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
+| D4-COMPANY-PRETAG-HANDOFF-DOT5 | 锁定已分级企业联系人首次询盘后的公司视图与历史原文 | review | P1 | PKG-10、PKG-13、PKG-14、PKG-32 | D4 |  |  |  |
 | D4-DEAL-DUAL-EDIT-REPLAY-DOT5 | 锁定销售从同一商机快照分别改期和改预计金额后的重放 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
 | D4-DUE-INFLIGHT-SNAPSHOT-DOT5 | 锁定商机改期过程中旧快照晚到不覆盖新清单 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34、ADM-UI | D4 |  |  |  |
 | D4-DUE-WINDOW-REFILL-DOT5 | 锁定销售清除与恢复跟进日期时到期清单第 50 位的补位 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |

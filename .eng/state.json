@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "ce723175fa738c0d77996ef5da5831f26c95c439f43464e23126bf81bb985bcd",
+  "head": "7c465386b09ca08ad4c6c55fb68f0c3ebaeae372d85bc23616a75c7ec2e84cef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5341,
+  "seq": 5345,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29841,6 +29841,35 @@
       "title": "C1 初始站点创建由数据库赋默认状态，兼容 0400 列级权限",
       "updated_at": "2026-12-13T06:07:23.083Z"
     },
+    "C1-TABS-PRODUCT-WORKER-QA-DOT5": {
+      "accept": "C1-04/05、C7-01/03：真实本地编译发布产品介绍，读取 Worker HTML 与实际引用的首屏脚本，用离线 DOM 激活 Tabs 和 Showcase 两组选项卡，核对选中状态、面板可见性、名称关联与互不串组；调换产品资料顺序后重发，按新标签显示新正文。非真机、键盘或视觉验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:53:57.455Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-TABS-PRODUCT-WORKER-QA-DOT5",
+      "kind": "review",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C1-04/05、C7-01/03：本地 Worker 三轮读回产品介绍及首屏脚本，6 个 GET 均 200。仅执行与本版编译产物及摘要相符的内置脚本。离线 DOM 交错点击 15 次，每组只选中对应标签和展示一个面板，名称关联正确、互不串组。候选不改变旧版；显式重发后首项由安装变为包装，各标签显示更新后的正文。Vitest 1/1、类型、Biome 和锁通过。",
+          "ts": "2026-12-13T15:53:57.683Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收买家产品页两组选项卡独立切换及重发后的说明顺序",
+      "updated_at": "2026-12-13T15:53:57.683Z"
+    },
     "C1-THEME-HEADING-FONT-SCALE": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:43.852Z",
@@ -33648,6 +33677,33 @@
       "status": "ready",
       "title": "D4-06 导入买家联系人 CSV 并记录来源",
       "updated_at": "2026-12-11T23:27:34.514Z"
+    },
+    "D4-COMPANY-PRETAG-HANDOFF-DOT5": {
+      "accept": "D4-01/05、D2-02/07：商户先给合成联系人设置 VIP 与职务，真实本地 Worker 接收同邮箱首次询盘、同域另一人询盘、第一人改用完整姓名补充并重放。企业视图总数 0→1→2→2，复用首人原 ID、职务和等级，第二人不继承；联系人显示最新姓名，收件保留初次署名及两段原文，重放不重复。无真实通知及外联。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:53:57.882Z",
+      "deps": [
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-COMPANY-PRETAG-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "店主在公司视图预录采购联系人并标记 VIP 及职务。通过本地 Worker 先用同一邮箱的大写形式询盘，再由同域工程同事询盘，采购人补全姓名和需求，最后同键重放。四次 POST 为 201、201、201、200，公司总询盘数从 0 到 1 到 2，补充及重放后仍为 2。原联系人 ID、VIP 和职务保留，同事独立建档且为普通等级。联系人更新为完整姓名，历史询盘仍保留首个署名与两段原文，同事询盘不变。定向新测 1/1、相邻回归 4/4（另 17 项未选），Worker 类型、Biome 与 5 份锁通过。",
+          "ts": "2026-12-13T15:53:58.056Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定已分级企业联系人首次询盘后的公司视图与历史原文",
+      "updated_at": "2026-12-13T15:53:58.056Z"
     },
     "D4-CONTACT-INQUIRY-HISTORY-PG": {
       "accept": "仅新增 @platform/db-repositories/contact-inquiry-history 的 listContactInquiryHistoryInDb(db, tenantId, userId, inquiryId)。可信会话租户及用户，UUID 无效 invalid_input；只读 MEMBER 同一 SQL 快照按 ACTIVE、inquiry.view 授权，整体无权 forbidden。锚点与各候选均须同租户、非自测、非垃圾；开启仅看本人时 SALES 只看分配给自己的记录。仅按非空 contact_id 外键取其他询盘，不由邮箱推断。已授权但锚点不可见、不存在、无联系人或没有关联记录均返回 []。排除锚点后按 received_at DESC、created_at DESC、id ASC 取最近至多 20 条，仅 id、status、channel、receivedAtIso，不返回总数、联系方式或正文。合成数据库独立锁测；不改既有查询、迁移、锁、HTTP 或 UI，不等同完整时间线。",
