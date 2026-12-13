@@ -58,16 +58,26 @@ export function WwwMobileDrawer({
     const dialog = dialogRef.current
     if (!dialog) return
 
-    const onClose = () => setIsOpen(false)
+    // 与 lg:hidden 同步。仅用 CSS 隐藏不会解除原生模态，桌面链接仍会被阻断。
+    const desktop = window.matchMedia('(min-width: 64rem)')
+    const onBreakpointChange = (event: MediaQueryListEvent) => {
+      if (!event.matches || !dialog.open) return
+      dialog.close()
+      setIsOpen(false)
+    }
+    // 原生 close 事件可能在再次打开之后才到达。
+    const onClose = () => setIsOpen(dialog.open)
     const onBackdropClick = (event: MouseEvent) => {
       if (sheetRef.current && !sheetRef.current.contains(event.target as Node)) {
         dialog.close()
       }
     }
 
+    desktop.addEventListener('change', onBreakpointChange)
     dialog.addEventListener('close', onClose)
     dialog.addEventListener('click', onBackdropClick)
     return () => {
+      desktop.removeEventListener('change', onBreakpointChange)
       dialog.removeEventListener('close', onClose)
       dialog.removeEventListener('click', onBackdropClick)
     }
