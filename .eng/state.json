@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "ee119f869f338ba3c8e84f1c3985d1e45edacfe70fa5865f15daaf56b2b00d1c",
+  "head": "66804eae37ddf395f6febafacf39f20a7fcd6aef1889f446d1c57013176f786f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5168,
+  "seq": 5170,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23213,6 +23213,34 @@
       "status": "ready",
       "title": "A4-05 企业验证按十进制精确核对最终受益人持股总额",
       "updated_at": "2026-12-13T06:59:52.928Z"
+    },
+    "A4-T1-DOMAIN-HANDOFF-DOT5": {
+      "accept": "A4-02/03、C8-02/04/12：两店本地合法 owner 会话，T0 给企业验证提示且不调用沙箱主机服务；A 合成补件经本地 REVIEWER 升 T1，原会话重试申请仅到 PENDING_TXT，按先 TXT 后 CNAME、保留 MX 指引，诊断仍未激活，B 仍 T0。不改真实 DNS 或资料。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:32:22.294Z",
+      "deps": [
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-T1-DOMAIN-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "两个合成店主通过 members.listWorkspaces 读等级。甲店提交补充说明后仍为 T0，申请自有域名仍提示先验证企业。运营复核通过后原会话读回 T1，重试同一 .test 域名返回 PENDING_TXT。乙店全程 T0，沙盒主机服务仅收到甲店一次申请。",
+          "ts": "2026-12-13T13:32:22.507Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定企业复核通过后原商户会话开启自有域名申请",
+      "updated_at": "2026-12-13T13:32:22.507Z"
     },
     "A4-TRUST-REBUILD-WORKER-DOT5": {
       "accept": "合成企业本地核验由 T0 升至 T1，真实租户档位增量编译须整站重建并与全量一致；重发前旧版 noindex，重发后本地 Worker 公共页放开抓取并保留显式不收录页，零外发。",
