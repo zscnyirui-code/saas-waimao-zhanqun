@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F2-PLAN-RPC-IDEMPOTENCY",
+      "title": "F2 社媒周计划带幂等键重试时复用已成功的创建回执",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "module": "F2",
+      "parent": "M-F2",
+      "fps": [
+        "F2-02",
+        "F2-04"
+      ],
+      "accept": "商户 social.generatePlan 在同一服务实例成功返回后，带同一显式幂等键和相同请求串行重试仅取回原创建回执，不再追加排期。变更载荷返回 idempotency_conflict，失败不占键，权限先验、租户及过程隔离、无键生成语义不变。只用本地合成事实，不连接社媒、发布或外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "F2-PLAN-RPC-IDEMPOTENCY",
+      "text": "仅使已有周计划生成 RPC 使用项目现成的显式幂等键支持。以本地合成的串行成功重试、同键变化、失败重试及合法无键调用验证；不宣称跨实例或重启持久性，也不扩展发布权。既有无键行为、登录鉴权和排期权限照旧。"
+    }
+  ]
+}
