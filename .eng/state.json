@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "07d3c713be31d8d48c6895cada395e76bb305940c8e4f29f5b4c9b8ff3f9f9ea",
+  "head": "ffd5803459b7742008d386b82311373851daab93e077673a3da63f8f7fbf1489",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4652,
+  "seq": 4654,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24732,6 +24732,36 @@
       "status": "ready",
       "title": "B4-11 产品目标市场认证提示只读查询",
       "updated_at": "2026-12-11T23:27:34.128Z"
+    },
+    "B4-MERCHANT-DRAFT-COPY-WRITE-PG": {
+      "accept": "同租户 ACTIVE 成员以 product.manage/write 仅保存 DRAFT 商品的英简繁单语言文案。首次基线 null，修改核对已读五字段，旧基线不覆盖，原值重放不重复写。保留可空描述、数组顺序和重复项，以当前成员记 USER 及脱敏审计。复用现有读取验收，不碰 HTTP 实现、生成、发布、商品状态或权限。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:21:54.098Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-07"
+      ],
+      "id": "B4-MERCHANT-DRAFT-COPY-WRITE-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "交接 dot4：仅读写授权的 DRAFT 商品。用 #418/#464 返回的完整五字段（首次为 null）作 expected，调用 saveMerchantDraftProductCopy(db,member,productId,expected,next)；同语种完全一致重放不写入，其他陈旧基线 conflict。仅后端仓储，不含写 HTTP、发布、生成或审批。合成 PGlite 79 迁移，S2 7/7、#418 5/5、#464 GET 13/13；独立本地保存后 GET 对照通过。",
+          "ts": "2026-12-13T06:21:54.221Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-07 商户按已读内容保存草稿商品的单种语言文案",
+      "updated_at": "2026-12-13T06:21:54.221Z"
     },
     "B4-MERCHANT-PRODUCT-COPY-READ-PG": {
       "accept": "MEMBER 按 product.manage/read 只读可用本租户单个商品指定的开放语言文案：语言、标题、可空描述、卖点、应用场景。英简繁独立，不回退；本商品缺该文案返回 null。无权拒绝，跨租户与商品不存在一致。不取编辑身份，不生成、审批或发布。完整迁移隔离库验收。",
