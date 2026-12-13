@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-STOREFRONT-TEST-ENTRY",
+      "title": "测试服买家站合成回环入口与双健康探针",
+      "kind": "infra",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "PKG-14",
+        "PKG-16",
+        "FIX-FRZ-06-B"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "J4-STOREFRONT-TEST-ENTRY",
+      "text": "只承接本草稿原有的单项登记授权，按 ENG-22 改用分片以解决老台账冲突。此草稿不领取、不含店铺源码、测试、锁测或部署改动；继续保持草稿。"
+    }
+  ]
+}

@@ -4822,13 +4822,37 @@
       "trigger": "manual",
       "wip_requested": false,
       "write_error": null
+    },
+    "CP-000384": {
+      "commit_requested": true,
+      "id": "CP-000384",
+      "note": "dot4：#267 原锁定验收双驱动各 6/6；仅保存询盘提醒与升级时限，未在原生 PostgreSQL 或测试服验证。待独立交叉评审。",
+      "saved_at": "2026-12-12T23:04:38.060Z",
+      "seq": 4391,
+      "sha256": "3a55fbce1f921265e028e74a94e1ce2f2edc52c0765e547c4280905cc0d73904",
+      "task": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
+    },
+    "CP-000386": {
+      "commit_requested": true,
+      "id": "CP-000386",
+      "note": "ENG-22 同步 #348 后重放台账，119/119 验收测试通过（TR-000290），待 XR-ENG-22 独立交叉评审",
+      "saved_at": "2026-12-13T01:21:01.160Z",
+      "seq": 4400,
+      "sha256": "d75dbb865db0b80633beb4ed2c4bdbc4399b702d74becfa2e571b5a5cd496675",
+      "task": null,
+      "trigger": "manual",
+      "wip_requested": false,
+      "write_error": null
     }
   },
   "counters": {
     "B": 18,
     "BK": 7,
-    "CP": 383,
-    "TR": 287
+    "CP": 386,
+    "TR": 290
   },
   "db": {
     "migrated_at": "2026-12-02T07:19:54.738Z",
@@ -7677,7 +7701,7 @@
       }
     }
   },
-  "head": "0555ee09fa6b4e4b110b6f3cada61ff8abc2c5187ba6939a26b08beceb06baea",
+  "head": "fa1d1d4595612dddd3194335af5467c9f8912176a1d0065ce2812e9306747a0d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22495,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4385,
+  "seq": 4406,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22689,6 +22713,28 @@
       "title": "商户按事件读取本人有效通知偏好（PR #270 补登）",
       "updated_at": "2026-12-12T14:51:27.586Z"
     },
+    "A6-FAILED-COUNT-ACCEPT-DOT5": {
+      "accept": "基于完整迁移验证：按失败通知而非渠道或事件去重键计数，真实回退及迟到失败、关闭后读标记不改变计数、租户隔离、系统读事务拒写。只验证合成数据库契约，不声称 #303 接口已交付。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:10:44.369Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-FAILED-COUNT-ACCEPT-DOT5",
+      "kind": "fix",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "为 #303 独立锁定验收；完整迁移 PGlite 2/2、SHA-256 测试锁 1/1、Biome lint 通过。未改业务实现、既有测试/锁；不代表平台告警、真实渠道或测试服已验收。",
+          "ts": "2026-12-13T02:10:44.610Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "锁定 A6 全渠道失败计数的独立验收",
+      "updated_at": "2026-12-13T02:10:44.610Z"
+    },
     "A6-INBOX-MARK-READ": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:04.440Z",
@@ -22738,20 +22784,32 @@
       "updated_at": "2026-12-12T14:51:23.736Z"
     },
     "A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
-      "attempts": 0,
+      "attempts": 1,
       "created_at": "2026-12-12T14:51:26.620Z",
       "deps": [],
-      "evidence": [],
+      "evidence": [
+        "TR-000288",
+        "TR-000289"
+      ],
       "fps": [],
       "id": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "in_progress_since": "2026-12-12T23:01:48.398Z",
       "kind": "feature",
+      "last_claimed_by": "dot4",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "dot4 接续 #267，已按第 5 节排除已关闭 #115；main dd71e64 无重复写入口。原路由、锁与测试均逐字节保留。S5 已预审。PGlite TR-000288 和 node-postgres 内存桥 TR-000289 各 6/6，79 份迁移；类型与 Biome 通过。云端原生 PostgreSQL 的隔离套接字不可用，未在真库或测试服验证。仅存两项时限，不派发、不扣费，不包含设置页面。变更日志遵循 MWG html。",
+          "ts": "2026-12-12T23:04:21.524Z"
+        }
+      ],
       "parent": "M-A6",
+      "passed_at": "2026-12-12T23:04:21.758Z",
       "priority": "P2",
-      "status": "ready",
+      "status": "passed",
       "title": "保存租户询盘提醒与升级时限（PR #267 补登）",
-      "updated_at": "2026-12-12T14:51:26.620Z"
+      "updated_at": "2026-12-12T23:04:21.758Z"
     },
     "A6-MAIL-SUBJECT-LOCALE": {
       "attempts": 1,
@@ -24844,6 +24902,20 @@
       "title": "更正本人未关闭商机的内部预计金额（PR #317 补登）",
       "updated_at": "2026-12-12T14:51:46.366Z"
     },
+    "DEPLOY-ADMIN-PROFILE": {
+      "attempts": 0,
+      "created_at": "2026-12-13T00:59:00.571Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DEPLOY-ADMIN-PROFILE",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "测试服后台启动时必须显式指定档位",
+      "updated_at": "2026-12-13T00:59:00.571Z"
+    },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
       "attempts": 0,
@@ -25643,6 +25715,49 @@
       "status": "passed",
       "title": "PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18）",
       "updated_at": "2026-12-12T14:20:37.929Z"
+    },
+    "ENG-22": {
+      "accept": "1. 分片台账 .eng/inbox/<name>.json 严格校验与防覆写，agents-policy 识别 inbox 新增任务并失败关闭；2. inbox-rollup 在 main 串行回放并渲染/核验台账、清理已处理文件且损坏文件隔离不卡队列；3. agents-automerge 在非企业版仓库基于 agents-policy + agents-ci 同 head SHA 双绿、无 agents:stop、非草稿、无 agents:hold、协作者写权限时自动合并并触发归并；4. 独立验收测试锁定且全绿，pnpm accept 通过",
+      "attempts": 1,
+      "created_at": "2026-12-13T01:20:55.275Z",
+      "deps": [],
+      "evidence": [
+        "TR-000290"
+      ],
+      "fps": [],
+      "id": "ENG-22",
+      "in_progress_since": "2026-12-13T01:20:55.635Z",
+      "kind": "infra",
+      "last_claimed_by": "gemini",
+      "notes": [],
+      "passed_at": "2026-12-13T01:20:59.371Z",
+      "priority": "P0",
+      "status": "passed",
+      "title": "无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并",
+      "updated_at": "2026-12-13T01:20:59.371Z"
+    },
+    "ENG-23": {
+      "accept": "1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:05:34.706Z",
+      "deps": [
+        "ENG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-23",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "本 PR 同步作为 ENG-22 分片台账 .eng/inbox/ 与事件驱动自动合并的首个真实线上端到端验证：未修改 .eng/events.jsonl、.eng/state.json 或 DEVELOPMENT.html，仅新增本 1.2KB 分片并由 main 自动归并。锁定清单 .eng/test-locks/locks-eng23-tests.json。",
+          "ts": "2026-12-13T02:05:34.825Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程",
+      "updated_at": "2026-12-13T02:05:34.825Z"
     },
     "ENG-DEPLOY-RECEIPT": {
       "accept": "独立离线验收：部署跳过或缺证据时不通过；校验器按目标完整 SHA、main、deploy 工作流及实际执行的任务核对部署、迁移版本、后台健康 200/ok:true/db:ok 与反代校验；未通过不得提前发布成功标记。本任务只交付回执机制，不代表主机初始化、实际部署或回滚演练通过。",
@@ -27494,6 +27609,21 @@
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
       "updated_at": "2026-12-09T22:01:57.717Z"
     },
+    "FU-ENG-18-CLAIM-OBS": {
+      "accept": "区分无需续期、续期成功、无有效领取及协调失败；协调失败不破坏检查点；查询区分空列表与不可核实；不改变领取事务、默认模式或 TTL，仅用合成记录验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:09:10.881Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-ENG-18-CLAIM-OBS",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "让检查点明确报告自动续期结果",
+      "updated_at": "2026-12-13T02:09:10.881Z"
+    },
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
       "attempts": 1,
@@ -27983,27 +28113,6 @@
       "status": "passed",
       "title": "测试服发布前：只读核验保留库迁移清单与目标版本能否顺序前滚",
       "updated_at": "2026-12-12T17:29:35.692Z"
-    },
-    "J4-STOREFRONT-TEST-ENTRY": {
-      "accept": "仅使用明确启用的本地合成数据，复用现有 storefront-worker 与 renderer，在 127.0.0.1 上提供测试入口。严格校验 Host，只接受 GET/HEAD；分别验证 Worker 与渲染结果健康，拒绝空正文、矛盾或无效的健康证据。不接入真实租户，不对外发起流量，不改 nginx、systemd 或部署。",
-      "attempts": 0,
-      "created_at": "2026-12-12T19:20:19.855Z",
-      "deps": [
-        "FRZ-09",
-        "PKG-14",
-        "PKG-16",
-        "FIX-FRZ-06-B"
-      ],
-      "evidence": [],
-      "fps": [],
-      "id": "J4-STOREFRONT-TEST-ENTRY",
-      "kind": "infra",
-      "module": "J4",
-      "notes": [],
-      "priority": "P1",
-      "status": "ready",
-      "title": "测试服买家站合成回环入口与双健康探针",
-      "updated_at": "2026-12-12T19:20:19.855Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
@@ -31424,6 +31533,24 @@
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
     },
+    "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
+      "accept": "核对租户边界、管理员权限、参数范围、幂等、相邻偏好保留与审计回滚。验证不触发投递和计费；双驱动内存结果不得当作原生部署。",
+      "attempts": 0,
+      "created_at": "2026-12-12T23:05:01.531Z",
+      "deps": [
+        "A6-INQUIRY-ESCALATION-THRESHOLDS-PG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "kind": "review",
+      "module": "A6",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）",
+      "updated_at": "2026-12-12T23:05:01.531Z"
+    },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
       "attempts": 1,
@@ -31827,6 +31954,40 @@
       "status": "ready",
       "title": "交叉评审 ENG-21（实现分支 claude/project-thread-d2peea）",
       "updated_at": "2026-12-12T14:20:38.377Z"
+    },
+    "XR-ENG-22": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T01:20:59.730Z",
+      "deps": [
+        "ENG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-22",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox）",
+      "updated_at": "2026-12-13T01:20:59.730Z"
+    },
+    "XR-ENG-23": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-23-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:05:34.937Z",
+      "deps": [
+        "ENG-23"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-23",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）",
+      "updated_at": "2026-12-13T02:05:34.937Z"
     },
     "XR-ENG-DEPLOY-RECEIPT": {
       "accept": "另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。",
@@ -37666,6 +37827,54 @@
       "suite": "eng-deploy-receipt",
       "summary": "S2 分两次先锁，S6 复核 56/56（34 个回执、12 个真实工作流脚本离线用例、10 个既有部署加固用例）及 3 份锁；仅离线模拟，未访问服务器或真实数据库。",
       "task": "ENG-DEPLOY-RECEIPT",
+      "worktree": "."
+    },
+    "TR-000288": {
+      "cmd": "env TEST_DB=pglite pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 9520,
+      "exit_code": 0,
+      "git_head": "dd71e64e894b426f5e805283b642a8697201040a",
+      "id": "TR-000288",
+      "log": "evidence/TR-000288.log",
+      "recorded_at": "2026-12-12T23:02:54.063Z",
+      "result": "pass",
+      "started_at": "2026-12-12T23:02:44.464Z",
+      "suite": "dot4-267-pglite",
+      "task": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "worktree": "."
+    },
+    "TR-000289": {
+      "cmd": "env TEST_DB=bridge pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 3305,
+      "exit_code": 0,
+      "git_head": "dd71e64e894b426f5e805283b642a8697201040a",
+      "id": "TR-000289",
+      "log": "evidence/TR-000289.log",
+      "recorded_at": "2026-12-12T23:02:57.653Z",
+      "result": "pass",
+      "started_at": "2026-12-12T23:02:54.270Z",
+      "suite": "dot4-267-node-pg-bridge",
+      "task": "A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
+      "worktree": "."
+    },
+    "TR-000290": {
+      "cmd": "node --test tools/eng/tests/eng22-inbox-rollup.test.mjs tools/eng/tests/eng22-automerge.test.mjs tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs",
+      "cwd": ".",
+      "dirty": true,
+      "duration_ms": 2534,
+      "exit_code": 0,
+      "git_head": "33e5706d79f654aeb152f2b224541d1666de31f5",
+      "id": "TR-000290",
+      "log": "evidence/TR-000290.log",
+      "recorded_at": "2026-12-13T01:20:58.656Z",
+      "result": "pass",
+      "started_at": "2026-12-13T01:20:55.998Z",
+      "suite": "eng-22-automation",
+      "task": "ENG-22",
       "worktree": "."
     }
   }

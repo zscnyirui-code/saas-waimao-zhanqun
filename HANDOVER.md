@@ -9,10 +9,10 @@
 - **主线快照**：#338 已合并积压 PR，#339 已写入新分工。评审报告合入不等于原任务通过；有高、中级发现的按第 5 节重开、派修、独立复评。
 - **ENG-18（#231）**：#37 交付旧领取锁（TR-000180），#42 评审退回，#69 改为台账损坏时拒写，#91 复评通过。`XR-ENG-18`、`FIX-ENG-18`、`XR-FIX-ENG-18` 均已完成（依次为 TR-000199、TR-000237、TR-000266）；原任务仍为 `blocked`（“等 FIX-ENG-18”），待 CLI 对账。
 - **领取与门禁**：#246、#247 的 [Git 单任务领取](docs/engineering/ENG-CLAIMS-GIT-V2.md) 已启用（`eng-claim-v2-active` 存在，旧 `eng-claims` 不存在）。现行策略仍无法从单任务记录核验 XR 独立性；`ENG-19` 仍阻塞，#100、#333 的整改未完成，不自动解锁下游。
-- **部署回执**：`95a18295` 的 [deploy 运行](https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49002693044/job/150722916746) 跳过了同步及迁移、构建、重启、健康检查。本次未部署；由 dot1 跟进，不能把绿灯当作上线证据。
+- **部署回执**：#342 合入后，`dd71e64e` 的 [deploy 运行](https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49015353765/job/150764066820) 明确报「未部署」，跳过同步、迁移、构建、重启和健康检查。两层回执判据的 18 个隔离例中，3 个误收目标提交之外的旧迁移版本；#343 的离线预检 12/12，并在 PGlite 验证了拒绝倒序和正常前滚。真实保留库未核验，两项正式 XR 仍待独立身份门禁。
 - **dot5 复评**：负责 ENG-21、FIX-ENG-19 的修复；其他退回项交 dot1，#108 的 #116 修复已复跑锁定测试，仍待正式独立复评。不得评审自己的实现。
 - **独立验收**：dot5 先写并锁定 #236 方案 B（已选路、送达、结算分开）与 #303（按租户统计全渠道失败）的测试，dot2 再对齐实现。不得改旧锁或旧断言。
-- **登记**：dot5 评估 #321 增量登记工具是否仍有必要；不需要则关闭，若重做，受保护路径单独提 PR，按规则贴 `agents:manual`。
+- **登记**：#321 仍需可信增量写入；#345 仅是 Dot 1 带匹配租约、双门禁通过的登记草稿，不是主线登记或 Dot 5 的写入凭据。隔离验证：同序号候选不能拼接或覆写快照；须从新主线用 CLI 重放意图。重复 ID 拒绝且不追加。
 - **底线**：只走工作分支与 PR；有开放的 `agents:stop` Issue 即停。未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
 
 ## 历史交接存档（以下保留原文，旧状态不作当前验收依据）
@@ -90,7 +90,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000383（2026-12-12T17:55:28.723Z）dot1：部署回执机制离线验收 TR-000287 通过；待独立交叉评审，真实环境未验证。
+- 最近检查点：CP-000386（2026-12-13T01:21:01.160Z）ENG-22 同步 #348 后重放台账，119/119 验收测试通过（TR-000290），待 XR-ENG-22 独立交叉评审
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -136,7 +136,9 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
+| XR-ENG-22 | P0 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过 |
 | XR-ENG-DEPLOY-RECEIPT | P0 | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | 另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。 |
 | XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
 | XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
@@ -144,8 +146,6 @@
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
 | FIX-DB-ENTRY | P1 | 修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem | connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts |
-| FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
-| FRZ09-UI-SMS-ERROR | P1 | 手机短信验证码失效后留在同一验证流程 | 手机短信验证码无效或过期时保留当前短信验证上下文；只有明确选择备用邮箱时才能切换渠道。沿用原字体、文字样式、组件、按钮和效果。在浏览器从原入口分别实点短信错误与既有邮箱回退；不发送真实验证码、不授权登录。 |
 
 ### 恢复指令
 
