@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "9fd74fddd5565e11d2afa8c041c0497119c4ec6c7945cb72f1f8d91a80e5472f",
+  "head": "58661d99df04fc7f51c7f9929ef5c59a0472b9e7278a62da43b3fabbf5c09fdd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4750,
+  "seq": 4753,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24573,6 +24573,40 @@
       "status": "ready",
       "title": "首页编辑器对齐事实有效期（PR #206 补登）",
       "updated_at": "2026-12-12T14:51:13.517Z"
+    },
+    "B2-FACT-CONFIRM-CALENDAR-DATE": {
+      "accept": "拒绝不存在的确认年月日，失败时不替代原事实、不改变草稿和审计；保留合法闰日、UTC、正负时区偏移、小数秒及现有权限、证据、有效期逻辑。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:07:33.574Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B2-03",
+        "B2-14"
+      ],
+      "id": "B2-FACT-CONFIRM-CALENDAR-DATE",
+      "kind": "fix",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "商户 facts.confirm 在替代旧事实、转换草稿及记审计前，用已有日历日期校验规则检查 confirmedAtIso 原始年月日，并保留原有完整时间解析。合法时间原样登记，到期日仍按输入的日期判断，不转 UTC；未调整权限、人工与证据门槛、时区、数据库或历史事实。",
+          "ts": "2026-12-13T08:07:33.751Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 测试及锁先行 513e87c0，原 3 红 4 绿，现 7/7。独立云端 catalog-facts 全 36 文件 222/222，新旧 11 锁、双包类型、Biome 和 S5 静审通过。合成双租户进程内 RPC：4 次无效日期或时间均 400，状态和确认审计不变；3 次合法闰日保留 UTC、正负偏移与小数秒，每次写一条确认审计。另一租户结果为空，无外部请求。",
+          "ts": "2026-12-13T08:07:33.926Z"
+        }
+      ],
+      "parent": "M-B2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "确认商户事实前校验确认时间的原始日历日期",
+      "updated_at": "2026-12-13T08:07:33.926Z"
     },
     "B2-FACT-HASH-RANK": {
       "attempts": 0,
