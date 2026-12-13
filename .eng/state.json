@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "2316f6ef9ef380f9cd9c3b01052f45a03f18ac289ff9c576f4158e905bd60692",
+  "head": "2b7ade1b381e75000cd33e1de73cac6fea3f0800b36d023a35e916e6147dfd94",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4898,
+  "seq": 4900,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23683,6 +23683,32 @@
       "status": "ready",
       "title": "锁定工单升级时的分租户诊断快照与审计",
       "updated_at": "2026-12-13T08:14:18.227Z"
+    },
+    "A7-WIZARD-HELP-LOCALES-DOT5": {
+      "accept": "本地全迁移 PGlite，十一种既存向导步骤通过真实 session POST 与帮助 GET 显式联读 22 份中英文指南、正文及截图引用；替换单步英文指南不影响中文、进度或向导事件，不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:28:07.859Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-WIZARD-HELP-LOCALES-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A3-01/02、A7-01：79 份迁移的进程内 PGlite，11 个合成商户各有一份不同进度。真实 session POST 返回的 currentStep 由测试显式传入帮助 GET，核对 22 份指南正文及截图引用，语言 Cookie 优先。归档并替换版面解析的英文指南后，英文读新版、中文不变；11 份向导进度、草稿、行版本和进入事件保持不变。",
+          "ts": "2026-12-13T10:28:08.068Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户恢复向导后十一步中英文帮助与单语换版",
+      "updated_at": "2026-12-13T10:28:08.068Z"
     },
     "ADM-ANALYTICS-TRAFFIC-SOURCES": {
       "accept": "已登录的商户访问 /analytics，沿用现有外壳与双语数据行。只请求无参数的流量来源接口，由接口校验活跃租户与所有者；按响应顺序精确展示最近 30 个完整 UTC 日的已存页面浏览量，正确区分加载、空、身份失效、无权、异常与重试；不扩展统计范围，不展示访客或来源原始标识。",
