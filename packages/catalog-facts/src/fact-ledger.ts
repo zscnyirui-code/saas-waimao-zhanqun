@@ -104,6 +104,10 @@ const SUPERLATIVE_CLAIM_TEXT_RE =
 // “全國第一季”是时间范围，并非名次。
 const TRADITIONAL_RANK_CLAIM_RE = /(?:全國|行業|業界)\s*第一\s*(?=$|\p{P}|名|品牌|供應商|廠商)/u
 
+// B2-04：补齐明确的中文排名。范围和名次后还须有句界或商家称号，避免把“全球第一季”“全国最大功率”当作宣传。
+const CHINESE_MARKET_RANK_RE =
+  /(?:全球|世界|全[国國]|行[业業])\s*(?:第一名?|最大)\s*(?=$|[，。！？；、,.!?;」』”]|(?:的\s*)?(?:品牌|供[应應]商|[制製]造商|[厂廠]商))/u
+
 function extractTextFragments(value: FactValue): string[] {
   if (value.t === 'text') return [value.text]
   if (value.t === 'list') {
@@ -138,7 +142,8 @@ function resolveFactRiskLevel(subjectType: FactSubjectType, attributeKey: string
         ORIGIN_CLAIM_TEXT_RE.test(fragment) ||
         TRADITIONAL_ORIGIN_CLAIM_RE.test(fragment) ||
         SUPERLATIVE_CLAIM_TEXT_RE.test(fragment) ||
-        TRADITIONAL_RANK_CLAIM_RE.test(fragment)
+        TRADITIONAL_RANK_CLAIM_RE.test(fragment) ||
+        CHINESE_MARKET_RANK_RE.test(fragment)
       ) {
         floor = 'HIGH'
         break
