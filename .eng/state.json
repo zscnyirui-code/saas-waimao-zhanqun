@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f8457d1491f9f46e3f52b78cc74e52e8b959e9b0e3d789247cc0c893f5525b91",
+  "head": "3987ed94bbf26c0b39338827331781847c989c3836f24a70616a4fb19f214c75",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4755,
+  "seq": 4759,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22941,6 +22941,32 @@
       "status": "ready",
       "title": "锁定素材元数据写入到后台用量汇总",
       "updated_at": "2026-12-13T06:47:02.778Z"
+    },
+    "A5-HOLD-BUDGET-RETURN-DOT5": {
+      "accept": "合成账本分别验证月总、自动化分项月、询盘日预算：在途两笔冻结占满额度，取消一笔、按实际金额结算另一笔后只恢复未用额度；同键重试不重复记账，流水与可用余额对平。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:12:56.128Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-HOLD-BUDGET-RETURN-DOT5",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A5-10/13/22/25：分别启用月总预算、社媒分项月预算或询盘日预算。合成余额 5 美元，预算 100 万微美元。冻结 60 万和 40 万后预算用尽；取消后者，前者按 35 万结算。余下恰可使用 65 万，多 1 微美元即拒绝。重试冻结、释放、结算和消费，不重复占用或记账。逐阶段核对总额、在途冻结、可用余额、流水和内存对账结果。",
+          "ts": "2026-12-13T08:12:56.301Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定在途冻结、取消与按实结算后的可用预算",
+      "updated_at": "2026-12-13T08:12:56.301Z"
     },
     "A6-13": {
       "attempts": 0,
@@ -25233,6 +25259,33 @@
       "status": "ready",
       "title": "检查企业已保存品牌色对的文字对比度（PR #313 补登）",
       "updated_at": "2026-12-12T14:51:44.433Z"
+    },
+    "B3-TERMS-CROSS-EDIT-DOT5": {
+      "accept": "全迁移本地合成库，通过真实商户读取及两项独立写入口交替保存付款方式与贸易术语，正常重放后整档保留两项及未改邻项，并确认审计仅记录有效两次写入。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:12:56.511Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-30",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-TERMS-CROSS-EDIT-DOT5",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B3-02：本地 PGlite 全部 79 项迁移。合成 OWNER、EDITOR 先读取同一档案，分别经真实路由保存有序贸易术语和付款方式标签。两份原请求重放后整档六项、行版本及两条最小审计不变；报价、付款计划和出站事件均为零。定向 Vitest 1/1，admin 类型、Biome 及新增锁验证通过。仅替换会话和连接来源，不含原生多连接并发、浏览器或真实支付。",
+          "ts": "2026-12-13T08:12:56.705Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定企业贸易术语和付款方式交替保存后的整档回读",
+      "updated_at": "2026-12-13T08:12:56.705Z"
     },
     "B4-BULK-ACTIVATION-COMPLETENESS": {
       "attempts": 0,

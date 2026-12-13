@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 573 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 575 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 316 |
+| 就绪（ready） | 318 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 316
+## 就绪（ready）· 318
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -61,6 +61,7 @@
 | A4-KYB-APPEAL-REPLAY-DOT5 | 锁定企业补件申诉各阶段的正常重放 | review | P1 | FRZ-05、PKG-03、PKG-04 | A4 |  |  |  |
 | A4-KYB-REVIEW-STATUS-DOT5 | 锁定企业复核轮次到商户状态回读 | review | P1 | FRZ-04、FRZ-05、PKG-18 | A4 |  |  |  |
 | A5-ASSET-USAGE-ROUNDTRIP-DOT5 | 锁定素材元数据写入到后台用量汇总 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A5 |  |  |  |
+| A5-HOLD-BUDGET-RETURN-DOT5 | 锁定在途冻结、取消与按实结算后的可用预算 | review | P1 | FRZ-05、PKG-03、PKG-05 | A5 |  |  |  |
 | A6-INBOX-HTTP-REPLAY-DOT5 | 锁定站内信已读后重投仍只留一条且不复亮 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A6 |  |  |  |
 | A6-PREF-COMPOSITION-ACCEPT-DOT5 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | review | P1 | FRZ-04、FRZ-05、PKG-34 | A6 |  |  |  |
 | A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准 | fix | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-15 | A7 |  |  |  |
@@ -93,6 +94,7 @@
 | B2-WIZARD-REIMPORT-QA-DOT5 | 锁定向导二次导入事实需要确认才生效 | review | P1 | PKG-08、PKG-13 | B2 |  |  |  |
 | B2-WIZARD-SPEC-PUBLISH-QA-DOT5 | 锁定商品确认事实替换时旧发布保留、修复引用后再切换 | review | P1 | FRZ-05、PKG-07、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | B2 |  |  |  |
 | B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-08、PKG-34 | B3 |  |  |  |
+| B3-TERMS-CROSS-EDIT-DOT5 | 锁定企业贸易术语和付款方式交替保存后的整档回读 | review | P1 | FRZ-04、FRZ-05、PKG-30、PKG-34 | B3 |  |  |  |
 | B4-IMAGE-PRESERVE-RPC-DOT5 | 锁定修改商品型号不清除原主图和就绪状态 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15、PKG-27 | B4 |  |  |  |
 | B4-PHOTO-READINESS-QA-DOT5 | 锁定商品实拍变更后建站向导就绪状态 | review | P1 | PKG-04、PKG-08、PKG-13、PKG-15、PKG-27 | B4 |  |  |  |
 | B5-PREVIEW-ALT-QA-DOT5 | 锁定多语言素材替代文本的真实预览和撤销重做 | review | P1 | FRZ-05、PKG-16、PKG-22 | B5 |  |  |  |

@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：企业贸易条款跨字段保存和重试联验（B3-TERMS-CROSS-EDIT-DOT5）</h3>
+      <p>从共同基线先后保存两项选择，核对商户全量回读、四项相邻条款及操作者审计，确认原请求重试不重复写入。仅新增验收测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：钱包预算：取消与按实结算后只恢复未使用额度（A5-HOLD-BUDGET-RETURN-DOT5）</h3>
+      <p>新增 a5-hold-budget-return-dot5.test.ts 独立锁测。Vitest 3/3、adapters 类型检查、单文件 Biome 及测试锁校验通过。仅用内存账本与模拟补偿额度，未接入真实支付、Lago 或外部供应商，未改业务实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：继续编辑后不再误报当前内容已保存（ADM-EDITOR-SAVE-FEEDBACK）</h3>
       <p>保存后或等待回执期间有新编辑时，隐藏旧成功提示。保留服务端版本供下次手动保存。</p>
     </article>
