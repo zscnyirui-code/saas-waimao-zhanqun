@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-CHANGE-RESTORE-INTAKE-DOT5",
+      "title": "拆分 #102 双写阶段修复与按变更可追溯的恢复证明",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "PKG-24"
+      ],
+      "accept": "只读核对 #102 的定向用例、TR-000178、#368 双写锁、#599 演练记录和迁移预检的不同对象；登记 dot1 在变更级绑定已验证备份/恢复记录的独立缺项，不改门禁与原状态，不复评或实操恢复。"
+    },
+    {
+      "op": "task_add",
+      "id": "J4-CHANGE-RESTORE-PROOF",
+      "title": "按变更核对已验证的备份与恢复记录",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "PKG-24"
+      ],
+      "accept": "dot1 接手 #102 第二项，由非实现方先锁合成验收。两个变更计划入口对同一变更、目标版本和备份恢复核验记录给出一致判断；证据缺失、不匹配、核验失败或不可读时均不报回退就绪。复测成功保留旧失败记录。仅用合成数据，不操作真实备份或迁移。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-CHANGE-RESTORE-INTAKE-DOT5",
+      "text": "见 docs/engineering/reviews/J4-change-restore-evidence-2026-12-13.md。1566d77d 核对七对锁与测试、两份历史日志和原评审。#102 定向 32 项通过、26 项选跳，不等于 TR-000286 预检 32/32。#368 处理阶段校验，#599 核对演练历史，不能代替逐变更的恢复证明。只登记 dot1 后续，不代领、不复评。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-CHANGE-RESTORE-INTAKE-DOT5",
+      "title": "区分双写阶段校验和变更恢复证明",
+      "summary": "登记独立恢复证据缺项，不调整原状态或门禁。"
+    }
+  ]
+}
