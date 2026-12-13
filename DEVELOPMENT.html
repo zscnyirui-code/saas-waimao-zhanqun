@@ -10,6 +10,54 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐平台官网 W01 首屏与邀请码开户注册漏斗（WWW-UI-HERO-FUNNEL）</h3>
+      <p>按 Figma 2:5 在 apps/www 落地 W01 官网首页（深色顶栏与 48/700 首屏、示例行业非客户背书声明、四项特性、三步上线、底部 CTA 与 Footer）及 /join 凭邀请码开户与登录漏斗，中英文成对且通过无障碍校验测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐平台运营台核心外壳与 O01–O42 加载/空/出错三态（OPS-UI-TRISTATE）</h3>
+      <p>按 Figma 2:6 在 apps/ops 落地 248px 深紫黑员工侧栏、65px 顶栏、吉隆坡时区说明与 O01–O42（含 O42 平台知识库）核心页面的加载骨架、引导空态和带重试出错态，中英文成对且不含模拟/原型文案。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复盘 #381 后实际合入的三条上线证据（J4-POST381-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>固定范围、可复算分类，补充真实失败与跳过证据；没有发布或重跑工作流，无原权重不报新比例。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取（FIX-GITHUB-API-RATELIMIT）</h3>
+      <p>收紧 agents-pr-healer workflow_run 仅在失败/超时结论触发并传递 GITHUB_EVENT_NAME；在 automerge 与 heal 中实现 workflow_run 目标 PR 作用域收敛、权限/workflow_run 套件/check-runs（合并单次查询，heal 用 filter=latest）缓存及评论条件拉取；移除 openStopIssuesCount 吞错假绿并在 policy 读取 Git-v2 领取遇到非 404 REST 错误时打印脱敏日志并安全降级至精确 ref 只读 Git 核对。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D4 按到期日列出本人最早待跟进的未关闭商机（D4-OWN-DEAL-FOLLOWUP-DUE-PG）</h3>
+      <p>同一快照校验租户、成员和 inquiry.reply 写权限，区分授权后空结果与拒绝访问。按跟进日及 UUID 升序只取截至指定日期最早 50 条，仅返回商机 ID 与跟进日期。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定文章正文保存和发布的买家可见边界（C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5）</h3>
+      <p>仅本地普通自定义页；无浏览器 UI、真实部署、动态文章路由或实际翻译验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：按图片和指定语言读取已有替代文本（B5-MERCHANT-IMAGE-ALT-READ-PG）</h3>
+      <p>商户可查询一张图片的英语、简体或繁体替代文本。只取请求的语言，无文本时不自动借用其他语言，也不会返回存储路径或文件内容。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：拒绝商品价格策略中无效的日历日期（B4-PRICE-POLICY-CALENDAR-DATE）</h3>
+      <p>保存时发现日期不存在或格式错误会保留原价格策略。有效闰日仍可用，到期当天转询价，不再预填单价。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户编辑前可一次读出完整企业故事和对应版本（B3-COMPANY-STORY-EDIT-BASELINE-PG）</h3>
+      <p>编辑者取得的多语言原文和版本来自同一条记录。读取不确认故事，也不返回确认人、联系方式或其他档案内容。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态（ADM-MOBILE-M06-M13）</h3>
+      <p>按 Figma 2:3 落地手机后台 M06「更多」身份/经营/账户分组卡片、M02 询盘加载/空/出错三态以及 M10 客户、M11 产品、M12 素材、M13 数据移动视图，保留无障碍外壳契约与中英文成对文案。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：在首页编辑器查看三种语言的保存状态（ADM-EDITOR-LOCALE-COVERAGE）</h3>
+      <p>按需查看英语、简体中文和繁体中文的启用情况、草稿、翻译状态及来源语言。保存成功后收起旧结果，再次展开可读取最新记录。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户平台子域诊断按实际挂接情况判断（A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX）</h3>
+      <p>仅分配名称或已撤销路由的子域不再误报就绪；指引商户发布站点、确认挂接。点名检查只看该子域，自定义域名的验证方式不变。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐登录页手机短信验证码失效流程与上下文保留（FRZ09-UI-SMS-ERROR）</h3>
       <p>登录页按 Figma 2:4（2243:19458）新增手机号短信验证与统一失效反馈态：短信验证码无效或过期时留在同一短信流程并保留原手机号，仅在显式选择备用邮箱或余额不足回退时切换回邮箱登录，不发送真实短信且不授权登录。</p>
     </article>
