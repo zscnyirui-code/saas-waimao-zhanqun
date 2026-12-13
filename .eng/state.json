@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "ffd5803459b7742008d386b82311373851daab93e077673a3da63f8f7fbf1489",
+  "head": "65f0ce7d9603d50fc6ebb466dee2797b9caf67a64d746d533e2b217e79762f08",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4654,
+  "seq": 4657,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23938,6 +23938,39 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:51.198Z"
+    },
+    "B1-CANDIDATE-SUBJECT-FILTER": {
+      "accept": "B1-08/B1-15：候选事实的主体类型以 core.FACT_SUBJECT_TYPES 为准。缺失或未知类型逐项丢弃并准确计数；保留合法项的顺序、主体及出处，向导混排导入只产生对应的 DRAFT，不因未知主体截断。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:23:55.731Z",
+      "deps": [
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [
+        "B1-08",
+        "B1-15"
+      ],
+      "id": "B1-CANDIDATE-SUBJECT-FILTER",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B1 候选结构统一使用 @platform/core 的 FACT_SUBJECT_TYPES，和 B2 创建事实对齐。解析器对未知主体按现有 discardedCount 计数，不猜测或重绑后续主体。沿用现有 #426 的向导导入映射，仍仅生成 DRAFT；不更改解析来源、权限以及数据库，也不引入整批事务。",
+          "ts": "2026-12-13T06:23:55.921Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 先锁后改：原版 5 红 1 绿，修后 6/6；旧解析与 CSV 选中 17 项，#426 三项，原向导选中三项通过；合计 29 过、37 未选。合成表格含未知主体、空值，导入 3/5 行且主体、顺序、来源不变，另租户无记录。类型、Biome、六锁、S5 通过。",
+          "ts": "2026-12-13T06:23:56.094Z"
+        }
+      ],
+      "parent": "M-B1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "候选事实过滤未定义的主体类型，保留后续有效商品行",
+      "updated_at": "2026-12-13T06:23:56.094Z"
     },
     "B1-PARSE-RETRY-QUEUE": {
       "attempts": 0,
