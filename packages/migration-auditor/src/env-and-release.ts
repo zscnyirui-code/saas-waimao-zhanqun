@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { AppError } from '@platform/core'
-import type { Db, PlatformCtx, TenantCtx } from '@platform/db'
+import type { Db, PlatformCtx, TenantCtx, Tx } from '@platform/db'
 
 export const ENVIRONMENT_KEYS = ['local', 'preview', 'staging', 'production'] as const
 export type EnvironmentKey = (typeof ENVIRONMENT_KEYS)[number]
@@ -328,6 +328,28 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
   let canaryRollbacks = 0
   let canaryPromotions = 0
 
+  // 仅在本次演练服务实例内互斥。审计未提交时，同一编号不能启动或推进到其他阶段。
+  const pendingCanaryAudits = new Set<string>()
+  function readCanaryForChange(releaseId: string) {
+    if (pendingCanaryAudits.has(releaseId)) throw new AppError('conflict', '该金丝雀发布正在提交审计，请稍后重试')
+    return canaries.get(releaseId)
+  }
+
+  async function commitCanaryChange(ctx: PlatformCtx, state: CanaryReleaseState, stageIndex: number, writeAudit: (tx: Tx) => Promise<void>) {
+    const { releaseId } = state
+    pendingCanaryAudits.add(releaseId)
+    try {
+      // INSERT 返回不代表事务已提交。失败时保留原阶段和计数，允许重试。
+      await db.asPlatform(ctx, writeAudit)
+      canaries.set(releaseId, { state, stageIndex })
+      if (state.status === 'PROMOTED') canaryPromotions += 1
+      if (state.status === 'ROLLED_BACK') canaryRollbacks += 1
+      return state
+    } finally {
+      pendingCanaryAudits.delete(releaseId)
+    }
+  }
+
   return {
     loadEnvironmentMatrix() {
       const configPath = resolve(repoRoot(), 'infra/environments/environments.json')
@@ -538,13 +560,14 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
 
     async startCanaryRelease(ctx, input) {
       const matrix = this.loadEnvironmentMatrix()
-      const existing = canaries.get(input.releaseId.trim())
+      const releaseId = input.releaseId.trim()
+      const existing = readCanaryForChange(releaseId)
       if (existing && existing.state.status === 'CANARY_RUNNING') {
-        throw new AppError('conflict', `发布 ${input.releaseId.trim()} 仍在金丝雀进行中，不能重复启动`)
+        throw new AppError('conflict', `发布 ${releaseId} 仍在金丝雀进行中，不能重复启动`)
       }
       const firstPercent = matrix.canaryPolicy.stagesPercent[0] ?? 5
       const state: CanaryReleaseState = {
-        releaseId: input.releaseId.trim(),
+        releaseId,
         previousStableVersion: input.previousStableVersion.trim(),
         candidateVersion: input.candidateVersion.trim(),
         activeVersion: input.candidateVersion.trim(),
@@ -552,9 +575,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
         status: 'CANARY_RUNNING',
         isDrill: Boolean(input.isDrill),
       }
-      canaries.set(state.releaseId, { state, stageIndex: 0 })
-
-      await db.asPlatform(ctx, async (tx) => {
+      return commitCanaryChange(ctx, state, 0, async (tx) => {
         await tx.query(
           `INSERT INTO audit_log (actor_type, action, target_type, metadata)
            VALUES ('STAFF', 'j4.release.canary_started', 'release', $1::jsonb)`,
@@ -569,12 +590,10 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
           ],
         )
       })
-
-      return state
     },
 
     async evaluateCanaryStep(ctx, releaseId, telemetry) {
-      const entry = canaries.get(releaseId.trim())
+      const entry = readCanaryForChange(releaseId.trim())
       if (!entry) {
         throw new AppError('not_found', `未找到金丝雀发布记录: ${releaseId}`)
       }
@@ -597,10 +616,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
           trafficPercent: 0,
           status: 'ROLLED_BACK',
         }
-        entry.state = rolledBack
-        canaryRollbacks += 1
-
-        await db.asPlatform(ctx, async (tx) => {
+        return commitCanaryChange(ctx, rolledBack, entry.stageIndex, async (tx) => {
           await tx.query(
             `INSERT INTO audit_log (actor_type, action, target_type, metadata)
              VALUES ('STAFF', 'j4.release.canary_rolled_back', 'release', $1::jsonb)`,
@@ -616,8 +632,6 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
             ],
           )
         })
-
-        return rolledBack
       }
 
       const nextIndex = entry.stageIndex + 1
@@ -629,12 +643,8 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
         trafficPercent: nextPercent,
         status: promoted ? 'PROMOTED' : 'CANARY_RUNNING',
       }
-      entry.stageIndex = nextIndex
-      entry.state = nextState
-
       if (promoted) {
-        canaryPromotions += 1
-        await db.asPlatform(ctx, async (tx) => {
+        return commitCanaryChange(ctx, nextState, nextIndex, async (tx) => {
           await tx.query(
             `INSERT INTO audit_log (actor_type, action, target_type, metadata)
              VALUES ('STAFF', 'j4.release.canary_promoted', 'release', $1::jsonb)`,
@@ -648,6 +658,8 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
         })
       }
 
+      entry.stageIndex = nextIndex
+      entry.state = nextState
       return nextState
     },
 
