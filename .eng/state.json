@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "6720d27661e605073570f15dab5427bcb965c3b05cbb86f1023a9ae41141fb13",
+  "head": "bb5406478799538ab9e9f812771f570118594a82ac63f3dcfd47cc1b52eda978",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4744,
+  "seq": 4746,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -28183,6 +28183,34 @@
       "status": "ready",
       "title": "D4 首次询盘建联系人和 CSV 导入来源保留的独立验收",
       "updated_at": "2026-12-13T04:31:30.554Z"
+    },
+    "D4-INQUIRY-HISTORY-ROUNDTRIP-DOT5": {
+      "accept": "全迁移本地库通过真实仓库写入同一合成买家的两种渠道询盘，历史双向读回、重放不增加记录，另一买家历史保持独立。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:57:17.545Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-INQUIRY-HISTORY-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D4-01 / D4-03 询盘历史切片：全量迁移 PGlite 仅预置商户和成员。通过 worker 仓储分别写入表单和邮件，再以商户所有者读取历史。跨渠道同编号分开存放，邮箱大小写归一后复用联系人，两笔互见且只返回四个摘要字段；同名不同邮箱的买家独立。双渠道重放后 ID、联系人、接收时间和历史不变。Vitest 定向回归 3 文件 14/14，包类型、Biome 与三份锁校验通过。",
+          "ts": "2026-12-13T07:57:17.732Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定同一买家跨渠道询盘与联系人历史回读",
+      "updated_at": "2026-12-13T07:57:17.732Z"
     },
     "D4-OWN-DEAL-EDIT-BASELINES-PG": {
       "accept": "仅新增 @platform/db-repositories/own-deal-edit-baselines 只读入口。可信 tenantId、userId 在同一数据库快照按现有跟进及预计金额写入口核对 ACTIVE 成员、ACTIVE/ONBOARDING 租户和 inquiry.reply 写权限。仅本人会员身份负责且未 WON/LOST 的同租户商机；按 id 升序游标分页，每页 1–50 条。只返回 id、expectedNextFollowUpOn（日期或空）、expected（最小货币单位精确整数字符串和币种或空）及 nextCursor，不返回联系人、标题等私密字段。独立锁测用完整迁移与合成数据核对权限、隔离、分页及日期/大整数精度；不改写入口、冻结接口、HTTP/UI，不声称生产验收。",
