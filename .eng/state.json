@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "5e32b2ef2214a38e9f8d1fb1df97cddd5559853cec9ec0a3826c4c3a7059fe35",
+  "head": "4ea9b3ff7a041b6281f0eabcafc1bbdc6496ba46f06caf7be0967ab4953fe48e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4799,
+  "seq": 4801,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -24413,6 +24413,33 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:48.772Z"
+    },
+    "ADM-QUOTE-DISPUTE-EVIDENCE": {
+      "accept": "仅在 /quotes 对接 #203 已有只读接口，按后台权限展示本租户前 20 项 OPEN 的截止时间、缺失标记与原序清单，保留重复项，hasMore 仅提示。不推断逾期、不取证据文件、不提交、确认、退款或操作支付。沿用原独立冻结测试，合成数据回归。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:55:56.674Z",
+      "deps": [
+        "ADM-UI",
+        "PKG-11"
+      ],
+      "evidence": [],
+      "fps": [
+        "E4-04"
+      ],
+      "id": "ADM-QUOTE-DISPUTE-EVIDENCE",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "E4-04 / D40 下方清单：只读 #203，由接口核对本租户所有者或财务权限，保留原序、重复项、缺失标记和原始时间，按设备时区显示。服务端重新解析视图后仅重挂清单，丢弃旧数据和迟到响应。原独立验收和锁逐字节复用；同语种重挂新增 2 项先红后绿，修后两组 23/23。相邻回归 33/33（含 #203、dot5 隔离库、按钮及移动导航），类型、Biome 通过。回环 Next 验登录守卫和接口 401、无库 503；隔离 Chromium 合成响应验 320、390、1440 宽度、双语三时区、键盘重读与失权。MWG：accessibility、html、form-factor-adaptation、card。无真实争议资料，不含支付操作、完整 D40 或部署验收。",
+          "ts": "2026-12-13T08:55:56.847Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间",
+      "updated_at": "2026-12-13T08:55:56.847Z"
     },
     "ADM-SET": {
       "attempts": 0,
