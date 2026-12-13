@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "9906aafc373209d64747fe8710ab40bd1b2506ea38ea5cec2702909ea97d8553",
+  "head": "facb82ef3b53cc9000300e66af9959ff0c63deaac1619f0a89882fb81a625fd3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5524,
+  "seq": 5526,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34438,6 +34438,40 @@
       "status": "ready",
       "title": "D2：按已分配询盘编号读回本人待回复的原文（Dot3）",
       "updated_at": "2026-12-13T19:55:32.759Z"
+    },
+    "D2-OWN-INQUIRY-NOTES-PG": {
+      "accept": "仅可用租户当前接单且有查看和回复双权的 ACTIVE 成员可追加 USER NOTE 或按编号读回 {id,body,createdAtIso}；同作者同询盘同键原文重放，异文冲突；改派重验，审计无正文且同事务，不发信、不提及通知。",
+      "attempts": 0,
+      "created_at": "2026-12-13T20:39:51.132Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-06",
+        "D2-08",
+        "A2-02",
+        "A2-06"
+      ],
+      "id": "D2-OWN-INQUIRY-NOTES-PG",
+      "kind": "feature",
+      "module": "M-D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "范围：只新增数据库仓库入口，不接 HTTP、界面或任何外部发送。只读指定编号、由本入口持久化的内部备注，不读取普通 NOTE 的历史任意载荷。追加事件与最小审计原子提交；改派后依据当前授权，旧接单者不再可读。同作者、同询盘与相同幂等键只产生一个事件，不同正文返回冲突。计划独立验收覆盖权限、改派、幂等、并发或事务语义，以及审计故障回滚；使用隔离合成数据。",
+          "ts": "2026-12-13T20:39:51.333Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "持久化本人当前接单询盘的内部备注并按事件编号读回",
+      "updated_at": "2026-12-13T20:39:51.333Z"
     },
     "D2-OWN-INQUIRY-TAGS-PG": {
       "accept": "仅增 PostgreSQL 仓储，可信租户与用户须为可用店铺的 ACTIVE 成员，具备 inquiry.view/read 和 inquiry.reply/write，限本人当前接单的非测试、非垃圾询盘。仅回 id、tags，按字面有序 expectedTags 条件更新，允许清空；遵循 0510 的 20 项、非空串、逗号拼接 800 码点限制。实际变更同事务追加一次 USER TAGS_CHANGED 及 inquiry.tags_changed 审计，不含标签内容。独立全迁移合成锁测覆盖越权、改派、陈旧冲突、空操作和回滚；不改响应、状态、出站、HTTP、UI、权限、迁移或旧锁。",
