@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { ProductsReadonlyShell } from '@/components/desktop/catalog-products-shell'
 import { requireSession } from '@/server/session'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -13,8 +14,12 @@ export default async function ProductsPage() {
   const title = t('products')
   return (
     <AppShell current="/products" title={title}>
-      <h1 className="sr-only md:not-sr-only md:text-[28px] md:font-bold">{title}</h1>
-      <PackPreview key={locale} locale={locale} copy={locale === 'en' ? en : zhCN} />
+      <div className="space-y-6">
+        <ProductsReadonlyShell locale={locale} />
+        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <PackPreview key={locale} locale={locale} copy={locale === 'en' ? en : zhCN} />
+        </div>
+      </div>
     </AppShell>
   )
 }

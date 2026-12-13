@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
-import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { Button } from '@/components/ui/button'
+import { parseCatalogViewState } from '@/components/desktop/catalog-data'
+import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
 import { requireSession } from '@/server/session'
 import { DntInventory } from './dnt-inventory'
 import en from './incoterms/en.json'
@@ -11,20 +11,30 @@ import { PendingSyncPages } from './pending-sync-pages'
 
 export const dynamic = 'force-dynamic'
 
-export default async function FactsPage() {
+export default async function FactsPage(props?: { searchParams?: Promise<{ state?: string | string[] }> }) {
   await requireSession()
-  const [locale, t] = await Promise.all([getLocale(), getTranslations('nav')])
+  const [locale, t, params] = await Promise.all([
+    getLocale(),
+    getTranslations('nav'),
+    props?.searchParams ?? Promise.resolve<{ state?: string | string[] }>({}),
+  ])
   const title = t('facts')
+  const incotermsTitle = (locale === 'en' ? en : zhCN).title
 
   return (
     <AppShell current="/facts" title={title}>
-      <h1 className="sr-only md:not-sr-only md:text-[28px] md:font-bold">{title}</h1>
-      <PendingSyncPages key={randomUUID()} />
-      {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}
-      <DntInventory key={randomUUID()} />
-      <Button asChild variant="outline" className="mt-4 min-h-11">
-        <Link href="/facts/incoterms">{(locale === 'en' ? en : zhCN).title}</Link>
-      </Button>
+      <div className="space-y-6">
+        <FactsDesktopWorkbench locale={locale} incotermsTitle={incotermsTitle} initialState={parseCatalogViewState(params.state)} />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            <PendingSyncPages key={randomUUID()} />
+          </div>
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+            {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}
+            <DntInventory key={randomUUID()} />
+          </div>
+        </div>
+      </div>
     </AppShell>
   )
 }
