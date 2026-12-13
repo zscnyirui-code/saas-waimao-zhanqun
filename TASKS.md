@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 955 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 956 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 693 |
+| 就绪（ready） | 694 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 693
+## 就绪（ready）· 694
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -727,6 +727,7 @@
 | J5-EXPORT-SECOND-READER-QA | 验收同租户导出由独立服务实例按请求号取回与缺件拒绝 | review | P2 | FRZ-04、PKG-17、FIX-M-J5-B、FU-M-J5-B-TAIL |  |  |  |  |
 | J5-RESUME-REPAIR-AUDIT-QA | 验收单系统补恢复重试的执行归属、幂等与审计落库 | review | P2 | FRZ-04、PKG-17、FIX-M-J5-G |  |  |  |  |
 | J5-SBOM-INVENTORY-BINDING-DOT5 | 核验九项自托管清单到 CycloneDX 组件的逐项绑定与顺序独立性 | review | P2 | PKG-03、PKG-17 |  |  |  |  |
+| OPS-KNOWLEDGE-VALIDATION | 运营台 O42 知识条目编辑后撤销过期的本地校验反馈 | fix | P2 | FRZ-09 |  |  |  |  |
 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds） | review | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
 | XR-C1-BLK2 | 独立复核买家站首批区块（PR #113 补登） | review | P2 |  | C1 |  |  |  |
 | XR-D2-PLATFORM-FIRST-REPLY | 交叉评审 D2-PLATFORM-FIRST-REPLY（实现分支 agent/dot/d2-platform-first-reply，#274） | review | P2 | D2-PLATFORM-FIRST-REPLY |  |  |  |  |
