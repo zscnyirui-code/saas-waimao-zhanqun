@@ -57,7 +57,7 @@ function extractMentionedUserIds(body: string): string[] {
   return [...new Set(mentions)]
 }
 
-function extractMentionedQuantities(message: string): string[] {
+function extractMentionedQuantities(message: string, requestedQuantity?: number): string[] {
   const matches: string[] = []
   for (const match of message.matchAll(QUANTITY_WITH_UNIT_RE)) {
     const full = match[0]?.trim()
@@ -65,6 +65,9 @@ function extractMentionedQuantities(message: string): string[] {
   }
   if (matches.length > 0) {
     return [...new Set(matches)]
+  }
+  if (typeof requestedQuantity === 'number' && Number.isFinite(requestedQuantity) && requestedQuantity > 0) {
+    return [String(requestedQuantity)]
   }
   for (const match of message.matchAll(PLAIN_NUMBER_RE)) {
     const num = match[1]?.trim()
@@ -200,7 +203,9 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
     assertCan({ role: ctx.role, grants: ctx.grants }, 'inquiry.view', 'read')
     const inq = requireTenantInquiry(ctx.tenantId, inquiryId)
     const detectedLocale = detectInquiryLocale(inq.message)
-    const mentionedQuantities = extractMentionedQuantities(inq.message)
+    // 单品明填值优先于正文裸数字，但不能代表合并会话中的多次需求。
+    const requestedQuantity = inq.productIds.length === 1 && inq.mergedSubmissionCount === 1 ? inq.requestedQuantity : undefined
+    const mentionedQuantities = extractMentionedQuantities(inq.message, requestedQuantity)
     const coreRequirements = extractCoreRequirements(inq.message, inq.productIds)
     const suggestedClarifyingQuestions = buildClarifyingQuestions(inq.message)
 
