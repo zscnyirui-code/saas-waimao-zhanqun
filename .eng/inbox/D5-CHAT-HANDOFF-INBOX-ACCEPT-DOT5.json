@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5",
+      "title": "独立验收：买家聊天显式转询盘与商户收件箱",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D5",
+      "deps": ["PKG-10", "PKG-13", "PKG-14"],
+      "accept": "合成买家经真实本地 Worker 获得聊天留资提示，不因提示自动建单；明确再次提交后，商户收件和来源审计一致，重复请求不多建单，另租户同邮箱和提交键互不相干。"
+    },
+    {
+      "op": "task_note",
+      "id": "D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5",
+      "text": "#375 是繁中聊天留资提示，本项串联现有聊天、独立询盘请求和商户收件箱；来源按安全审计字段读回。不是聊天自动提取、浏览器操作、会话绑定或原生 PostgreSQL；不使用真实外部验证、邮件和生产服务。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5",
+      "title": "锁定买家主动聊天留资到商户收件箱",
+      "summary": "明确提交、重放去重、多租户和来源记录联动；只增加独立测试、锁与分片。"
+    }
+  ]
+}
