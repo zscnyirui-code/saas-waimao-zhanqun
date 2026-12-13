@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-WIZARD-FIRST-RELEASE-DOT5",
+      "title": "锁定两个向导分时续做后首发版本与买家页一致",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "A3",
+      "fps": [],
+      "accept": "两个合成商户用实际本地 RPC 保存步骤和模板稿；甲先发，乙停在草稿后换会话继续，原草稿、耗时、步骤保持。分别首发后向导 releaseId、发布回执、KV 及买家页对应，不是外网部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-WIZARD-FIRST-RELEASE-DOT5",
+      "text": "A3-02/14、C6-01：两个合成业主按运行时顺序提交进度与各自模板稿。甲编译首发，乙停在预览，1 小时后用新会话读回原步骤、耗时和稿件，尚无发布指针。乙首发后两户分别续读，核对不同的发布编号、编译回执、KV、存储与买家首页，正文逐字相符；两户各有 11 条推进审计。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A3-WIZARD-FIRST-RELEASE-DOT5",
+      "title": "核对双商户向导与各自首发版本",
+      "summary": "离线集群 3 次买家 GET；新增验收及两项关联回归 3/3 通过，local-server 类型、Biome 与新增锁通过。会话、模板和步骤耗时为夹具；无外部 fetch 或模型调用审计，不代表实际充值、生成、数据库持久化或线上部署。"
+    }
+  ]
+}
