@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：修正合成询盘巡检对异常回执的误判（I6-SCHEDULER-INQUIRY-RECEIPT）</h3>
+      <p>巡检不再把租户错配、询盘编号无效或自测及隔离标记异常的回执计作成功。只在原租户记录失败样本，其他租户继续巡检。仅使用合成数据验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：跨月补录按商户、日期及指标核对用量（I4-USAGE-DAY-AUDIT-DOT5）</h3>
+      <p>新增本地仓储验收：提交前中断时用量与员工审计同时回滚，确认回滚后正常补录仅增加一条审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：联系人已入库但回执丢失时先核实、再补录（D4-IMPORT-COMMIT-RECEIPT-DOT5）</h3>
+      <p>本地隔离 DOM、原生同源请求、实际处理器与 PGlite 事务；使用合成会话和进程内传输，不代表真实浏览器、线上网络或认证。未接触买家或外发。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验证同名模板替换不改变已存草稿（D3-TEMPLATE-REUSE-DRAFT-DOT5）</h3>
+      <p>使用管理仓储与实际清单 GET；仅在本地替换会话和数据库连接，草稿经 MEMBER 事务显式保存。不代表前端自动套用、真实登录或邮件投递。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定预览重开前后品牌样式与显式发布的一致性（C3-PREVIEW-RENEW-BRAND-QA-DOT5）</h3>
+      <p>本地合成商户按正常编辑流程验证两次品牌修改和预览换新，使用模拟时间。仅核对编译及 Worker 返回，不代表浏览器实际字体加载、管理端交互或实站部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核验业务电话按商户公开选择随重发显示或撤下（B3-PHONE-DISCLOSURE-RELEASE-DOT5）</h3>
+      <p>确认电话不等于公开；显式选择公开后页脚显示号码，取消并重发后四页撤下号码但保留邮箱。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：新建页面失败时保留路由和标题（ADM-EDITOR-CREATE-FORM）</h3>
+      <p>等待结果时重复点击或按回车不会重复提交。若无法确认是否创建成功，请先核对站点页面列表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：首发中断保留向导草稿，原名重试后自助指引清除（A7-FIRST-RELEASE-RETRY-DOT5）</h3>
+      <p>首发步骤只记一次。新测 1/1、相关回归 12/12、本地服务类型与 Biome 通过。仅内存集群和合成向导里程碑，一次存储故障由夹具注入；不代表真实账号、DNS、持久化、线上部署或自动重试。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分测试服部署成功与商户业务验收（J4-POST63592231-LAUNCH-RECEIPTS-DOT5）</h3>
       <p>按 20 项主线实质改动核对编辑器、交期导入、向导和运营台边界。列出同版本的三条补证路径，未重跑作业或连接主机。</p>
     </article>
