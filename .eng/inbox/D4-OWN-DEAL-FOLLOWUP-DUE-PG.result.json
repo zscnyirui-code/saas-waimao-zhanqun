@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "text": "Dot3 #431：登记 4dee0428，S2 独立锁测 a4d2d2ca（#367 对照通过，8 项缺入口失败）。S4 47c78a39 / 2459e060：TR-000291 合成 PGlite 79 迁移 9/9，TR-000292 类型、Biome、五锁与 diff 通过，TR-000293 既有 #367 与 #387 回归 18/18。S5 独立预审核对日期、角色和同快照读取。只新增只读仓储，不含 HTTP，不连接生产库，不发出或调度通知。"
+    },
+    {
+      "op": "changelog",
+      "task": "D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "title": "D4 按到期日列出本人最早待跟进的未关闭商机",
+      "summary": "同一快照校验租户、成员和 inquiry.reply 写权限，区分授权后空结果与拒绝访问。按跟进日及 UUID 升序只取截至指定日期最早 50 条，仅返回商机 ID 与跟进日期。"
+    }
+  ]
+}

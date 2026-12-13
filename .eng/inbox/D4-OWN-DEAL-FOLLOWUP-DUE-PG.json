@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-OWN-DEAL-FOLLOWUP-DUE-PG",
+      "title": "D4 按到期日读取本人最早待跟进的未关闭商机",
+      "priority": "P2",
+      "kind": "feature",
+      "module": "D4",
+      "parent": "M-D4",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "fps": [
+        "D4-02",
+        "A2-02",
+        "A2-05"
+      ],
+      "accept": "仅新增 @platform/db-repositories/own-deal-followup-due 的 listOwnDueDealFollowUpsInDb(db, tenantId, userId, throughOn)。可信会话 UUID，截止日期显式传入，按 isoDateSchema 校验 YYYY-MM-DD 且排除 0000 年，非法 invalid_input。只读 MEMBER 单条业务查询同快照核验 ACTIVE 成员、ACTIVE/ONBOARDING 租户、inquiry.reply 写权限；拒绝 forbidden，授权无匹配返回 []。仅同租户当前成员本人未关闭商机，跟进日非空且在 0001-01-01 至 throughOn（含）内，按日期再按 UUID 升序取最早 50 条，只返 {id, expectedNextFollowUpOn} 数组，日期保持 YYYY-MM-DD。离线合成库测试改期、转派、跨租户与权限刷新等。不读回金额、联系人、总数，不写库、不通知、不动旧锁与现有入口、HTTP 或 UI。"
+    }
+  ]
+}
