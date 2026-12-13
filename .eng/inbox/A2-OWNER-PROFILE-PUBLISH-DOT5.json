@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-OWNER-PROFILE-PUBLISH-DOT5",
+      "title": "锁定工作区交接后新店主确认公司人数到买家页的独立切换",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-08",
+        "PKG-25"
+      ],
+      "module": "A2",
+      "fps": [],
+      "accept": "本地合成商户在交接前已发布引用公司人数的页面并保留待确认更正。双方正常完成 24 小时交接后，新店主合法重登，经 facts.confirm、editor.applyCommand 明确重绑；旧页面仍逐字节不变。仅显式 site.compileAndPublish 后本地 Worker 切换人数，接手人原工作区同名页面与指针不变；核对确认归属及回执。不涉及真实账户、邮件、款项或外部发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "A2-OWNER-PROFILE-PUBLISH-DOT5",
+      "text": "原店主已发布引用员工人数 32 的公司页，提出 47 人更正。接收人正常加入团队并接受交接，模拟时钟满 24 小时后完成交割，使用本地会话重登。核对待确认记录和旧页面，经 facts.confirm 确认、editor.applyCommand 重绑后逐次比较，买家页字节和发布指针都未提前改变。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A2-OWNER-PROFILE-PUBLISH-DOT5",
+      "title": "工作区交接后，新店主确认公司人数并显式重发",
+      "summary": "本地显式重发后，买家访问 /about 才看到 47 人，发布回执匹配新指针；接收人原工作区的 89 人同名页、版本和路由保持不变。提议、确认与编辑各有对应成员审计。新测和四项回归共 5/5，类型与 Biome 通过。仅进程内账本、编辑器及 Worker，无真实账户、邮件、资金、部署或自动同步。"
+    }
+  ]
+}
