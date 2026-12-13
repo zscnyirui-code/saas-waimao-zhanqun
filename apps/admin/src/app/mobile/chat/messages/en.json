@@ -16,15 +16,15 @@
   "emptyBody": "Connect WhatsApp or website live chat to view buyer threads, fact citations, and takeover requests here.",
   "errorMessage": "Could not load conversation. Check your connection and tap Reload.",
   "quickTitle": "Quick Actions",
-  "quickSpec": "Send Spec Sheet",
+  "quickSpec": "Insert spec reply",
   "quickSpecText": "Please share your target model and quantity so I can send the verified technical datasheet.",
-  "quickInquiry": "Convert to Inquiry",
+  "quickInquiry": "Insert inquiry reply",
   "quickInquiryText": "We logged your custom requirement as a formal inquiry for our engineering team to quote.",
   "quickSample": "Send Sample Invoice",
-  "composerLabel": "Reply draft (auto-translated once channel connects)",
+  "composerLabel": "Reply draft (local preview only)",
   "composerPlaceholder": "Type a reply draft or tap a quick action above...",
   "composerError": "Enter a reply message before submitting a draft preview.",
-  "sendAction": "Send",
+  "sendAction": "Preview reply",
   "draftTag": "Draft preview · Not sent",
-  "draftStatus": "Added to local draft preview (external channel not connected; nothing sent)."
+  "draftStatus": "Added to the local preview. No message sent or inquiry created."
 }

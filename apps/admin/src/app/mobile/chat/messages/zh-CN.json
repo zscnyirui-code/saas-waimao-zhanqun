@@ -16,15 +16,15 @@
   "emptyBody": "连接 WhatsApp 或站内实时客服后，买家对话、AI 事实引用与人工接管请求会出现在这里。",
   "errorMessage": "会话没有加载出来：请检查网络连接后点击“重新加载”。",
   "quickTitle": "快捷操作",
-  "quickSpec": "发产品规格书",
+  "quickSpec": "填入规格书回复",
   "quickSpecText": "请提供型号与数量，我将发送已确认的产品规格书给您核对。",
-  "quickInquiry": "转正式询盘",
+  "quickInquiry": "填入询盘回复",
   "quickInquiryText": "已登记您的定制需求，我们将转入正式询盘单并由工程师回复报价。",
   "quickSample": "发样品收款单",
-  "composerLabel": "快捷回复草稿（中文草稿，接入翻译后自动译成英文发送）",
+  "composerLabel": "回复草稿（仅本地预览）",
   "composerPlaceholder": "输入中文回复草稿，或点击上方快捷回复…",
   "composerError": "请先输入回复内容，再提交草稿预览。",
-  "sendAction": "发送",
+  "sendAction": "预览回复",
   "draftTag": "草稿预览 · 未外发",
-  "draftStatus": "已写入本地草稿消息预览（未接通外部渠道，未实际发送）。"
+  "draftStatus": "已添加本地预览，未发送消息或登记询盘。"
 }
