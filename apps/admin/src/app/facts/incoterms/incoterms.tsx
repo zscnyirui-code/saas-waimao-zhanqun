@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { ListItem } from '@/components/ui/data-row'
 import type en from './en.json'
+import { TradePolicies } from './trade-policies'
 
 // 与 #204 的 Incoterms 2020 写入清单一致。已有顺序不能按清单重新排序或静默去重。
 const codes = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'] as const
@@ -178,6 +179,7 @@ export function Incoterms({ t }: { t: typeof en }) {
           </Button>
         </div>
       )}
+      {state.phase === 'view' && <TradePolicies t={t} />}
       {state.phase === 'edit' && (
         <div className="flex flex-wrap gap-3">
           <Button
