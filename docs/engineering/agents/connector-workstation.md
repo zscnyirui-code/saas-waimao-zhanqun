@@ -56,3 +56,12 @@
 
 入口不可读、校验失败、基线不符、分支已存在或停机时不回退到旧路径。
 若评论触发后失去回执，先查准确分支和提交，不盲目重发。
+
+## 推荐路径：分片台账 `.eng/inbox/` 与事件驱动自动合并（ENG-22）
+
+合入 `ENG-22` 后，连接器工位与所有并发云端工位均**不必再通过连接器整份上传 `.eng/events.jsonl`（2.3MB）、`.eng/state.json`（1.4MB）或 `DEVELOPMENT.html`**，也**不必轮询等待 13 分钟 CI 后再手动合并**：
+
+1. **只新增 1–2 KB 分片 JSON**：在工作分支的 PR 中新增 `.eng/inbox/<任务编号>.json`（`schema: 1`，含 `actor` 与 `operations`，支持 `task_add`、`task_note`、`task_set`、`blocker_add`、`changelog`），与业务代码和锁定测试一起提交即可。
+2. **开正式 PR 即脱手**：标题写 `[<任务ID>]`（若改受保护路径，最后推完提交后按 3.17/3.19 自贴 `agents:manual`），确认非草稿后即可**直接切回 `main` 领取下一个任务**。
+3. **自动合并与自动归并**：同一 `head.sha` 上 `agents-policy` 与 `agents-ci` 双绿后，`.github/workflows/agents-automerge.yml` 会自动按精确 `sha` 合并 PR 并立即运行 `inbox-rollup`，把 `.eng/inbox/*.json` 串行回放进主线台账、渲染状态视图并核验通过；若需人工把关暂缓合并，保持草稿或贴 `agents:hold` 即可。
+

@@ -2,19 +2,19 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 401 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 404 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 65 |
-| 就绪（ready） | 153 |
+| 就绪（ready） | 155 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 2 |
 | 失败（failed） | 0 |
 | 外部阻塞（blocked） | 17 |
-| 已通过（passed） | 19 |
+| 已通过（passed） | 20 |
 | 已完成（completed） | 136 |
 
 ## 进行中（in_progress）· 9
@@ -38,11 +38,12 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 153
+## 就绪（ready）· 155
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
+| XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | review | P0 | ENG-22 |  |  |  |  |
 | XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
 | XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 | feature | P0 |  |  |  |  |  |
 | XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
@@ -161,6 +162,7 @@
 | D4-INQUIRY-CONTACT-LINK-PG | 新询盘入库时关联本租户买家联系人（PR #285 补登） | feature | P2 |  | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-RESCHEDULE-PG | 调整本人未关闭商机的下次跟进日期（PR #308 补登） | feature | P2 |  | D4 |  |  |  |
 | D4-OWN-DEAL-FORECAST-AMOUNT-PG | 更正本人未关闭商机的内部预计金额（PR #317 补登） | feature | P2 |  | D4 |  |  |  |
+| DEPLOY-ADMIN-PROFILE | 测试服后台启动时必须显式指定档位 | fix | P2 |  |  |  |  |  |
 | E2-SANDBOX-EVIDENCE | 收款连接沙箱成功记录只读预检（PR #191 补登） | feature | P2 |  | E2 |  |  |  |
 | E3-PAYMENT-STATUS-READ | 商户只读已存收款请求状态（PR #184 补登） | feature | P2 |  | E3 |  |  |  |
 | E4-DISPUTE-EVIDENCE-QUEUE | 已记录争议的待举证清单（PR #203 补登） | feature | P2 |  | E4 |  |  |  |
@@ -288,7 +290,7 @@
 | M-G4 | 模块 G4 经营周报（R2，5 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-G2 | G4 |  |  |  |
 | M-H7 | 模块 H7 经营助手（对话入口）（R2，8 个功能点） | module | P2 | FRZ-04、FRZ-05、FRZ-06、M-H4、M-D2 | H7 |  |  |  |
 
-## 已通过（passed）· 19
+## 已通过（passed）· 20
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -298,6 +300,7 @@
 | ENG-05 | 开发服务栈与本机 PostgreSQL 18（Preview 通道） | infra | P0 |  |  |  | TR-000010、TR-000020、TR-000149 |  |
 | ENG-10 | Figma 项目文件、设计令牌与状态登记 | infra | P2 | ENG-01 |  |  | TR-000138、TR-000176 |  |
 | ENG-21 | PR 门禁：会话自贴 agents:manual（3.17）与同 PR 登记新任务（3.18） | infra | P1 |  |  |  | TR-000273 |  |
+| ENG-22 | 无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并 | infra | P0 |  |  |  | TR-000290 |  |
 | ENG-DEPLOY-RECEIPT | 测试服部署回执：未执行不报成功，按目标提交核对迁移与健康结果 | infra | P0 | XR-ENG-16 | J4 |  | TR-000287 |  |
 | FIX-C3-PUCK | 修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  | TR-000261 |  |
 | FIX-ENG-10 | 修复 ENG-10 交叉评审发现（2 中）：令牌源文件哈希与 recover 漂移检测、如实描述同步方式 | fix | P2 |  |  |  | TR-000175 |  |

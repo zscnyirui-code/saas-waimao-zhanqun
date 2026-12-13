@@ -374,6 +374,21 @@ PR 合并进 main 之后要执行的步骤，纯规划。`marker` 是 PR 标记�
 
 所有者 2026-12-12：其他成员的工位（如 `yaoyi73` 账号的会话）也要能自己贴标签。策略检查读贴标签账号的仓库权限（`GET /collaborators/{login}/permission`），`admin`、`maintain`、`write` 都算数，不必逐个写进 `labelers`；读不到按不算。锁定测试与锁定清单的底线（3.17）不变。
 
+### 3.20 分片台账 `.eng/inbox/`、main 串行归并与事件驱动自动合并（ENG-22）
+
+为了彻底消除连接器工位整份上传 2.3MB `.eng/events.jsonl` / 1.4MB `.eng/state.json` 触发安全拦截、多工位并行改台账必冲突、以及非企业版仓库缺少 Merge Queue 导致工位反复轮询等 CI 的问题：
+
+- **分片台账（`.eng/inbox/<名称>.json`，`tools/eng/github/inbox.mjs`）**：
+  - 工位在 PR 中无需修改 `.eng/events.jsonl`、`.eng/state.json` 或 `DEVELOPMENT.html`，只需新增一个 ≤ 64 KB 的 `.eng/inbox/<任务编号>.json`（`schema: 1`，含 `actor` 与 1..50 条 `operations`：`task_add` / `task_note` / `task_set` / `blocker_add` / `changelog`）。
+  - `agents-policy` 强制校验：PR 只允许**新增**合法 `.eng/inbox/*.json`，禁止修改或删除已有分片；非法 JSON、越权操作（如对非 `XR-*` 任务直接 `task_set completed`）、重复登记或读取失败一律失败关闭；合法 `task_add` 会自动合入 `effectiveStateTasks` 供 3.16/3.18 核验。
+- **main 串行自动归并（`.github/workflows/eng-ledger-rollup.yml`、`cli.mjs inbox-rollup`）**：
+  - 合并到 `main` 后，串行并发组 `eng-main-write` 自动回放所有 `.eng/inbox/*.json`（以无密钥环境调用 `eng` CLI，HTML 变更记录自动转义后写入 `DEVELOPMENT.html`），删除已处理分片、执行 `eng render` 与 `eng verify` 后提交回 `main`。
+  - 损坏或冲突的分片会隔离移入 `.eng/inbox-rejected/` 并写 `.reason.txt`，不卡住队列里其他合法分片。
+- **事件驱动自动合并（`.github/workflows/agents-automerge.yml`、`tools/eng/github/automerge.mjs`）**：
+  - 不依赖 GitHub Enterprise 或 Merge Queue；由 `workflow_run`（`agents-policy` / `agents-ci` 完成）+ 15 分钟兜底定时任务触发，只在 `main` 上运行，绝不检出或执行 PR 代码。
+  - 严格失败关闭：仅当无 `AGENTS_STOP=1` 且开放 `agents:stop` Issue 为 0、PR 为 `open` 且非草稿、目标为 `main`、同仓、无 `agents:hold` / `do-not-merge` 标签、无冲突、作者有仓库写权限、且同一 `head.sha` 上来自 `main` 工作流的 `agents-policy` 与 `agents-ci` 均最新成功时，按精确 `sha` 自动合并，并紧接着同步 `main` 立即执行 `inbox-rollup`。
+  - 工位开完正式 PR（改受保护路径的按 3.17/3.19 自贴 `agents:manual`）后**无需等待或轮询 CI**，可直接切回 `main` 领取下一个任务继续推进；若需人工把关暂缓合并，保持草稿或贴 `agents:hold` 即可。
+
 ## 4. 安全要点
 
 1. **两个机器人身份**。`AGENTS_BOT_TOKEN`：开 PR、成员定时任务连的 GitHub 账号，**不在**规则集放行名单里，没有 Workflows 权限。
