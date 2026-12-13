@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：按页读取本人未关闭商机的编辑基线（D4-OWN-DEAL-EDIT-BASELINES-PG）</h3>
+      <p>在同一权限快照内核对成员、租户及写权限，按 ID 游标每次读取至多 50 条。仅返回商机编号、下次跟进日期、最小货币单位金额字符串及币种，不暴露联系人或标题，不改原写入口。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 Git-v2 远端领取核对超时、写后回读延迟与批量拉取瓶颈（FIX-CLAIMS-GIT-V2-TIMEOUT）</h3>
       <p>将 tools/eng/lib/claims-git-v2.mjs 默认网络超时从 12s 提至 30s 并增加有界瞬时重试；bridgeWrite 写后新增 verifyBridgeReadback 轮询回读容忍 GitHub REST 到 Git HTTPS 的复制延迟（修复 #361）；checkMany 改为按批单次 git fetch 并复用本地已缓存不可变提交对象（60+ 串行拉取压成 1 次）；bridgeOpenPrs 提升超时至 25s 并对瞬时网络错误重试。全链路保持失败关闭，锁定测试与既有 claims-git-v2 测试全绿。</p>
     </article>

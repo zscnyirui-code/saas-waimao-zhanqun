@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "07add0be5899162f934aaced1a25ba531b42d12f0193a958060b843f0c2da7b6",
+  "head": "54bfb612e4b6ef0ee4fd81e0f75278d1180a46f4b5e3fa85940dd229043094a2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4422,
+  "seq": 4424,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24986,6 +24986,39 @@
       "status": "ready",
       "title": "新询盘入库时关联本租户买家联系人（PR #285 补登）",
       "updated_at": "2026-12-12T14:51:31.721Z"
+    },
+    "D4-OWN-DEAL-EDIT-BASELINES-PG": {
+      "accept": "仅新增 @platform/db-repositories/own-deal-edit-baselines 只读入口。可信 tenantId、userId 在同一数据库快照按现有跟进及预计金额写入口核对 ACTIVE 成员、ACTIVE/ONBOARDING 租户和 inquiry.reply 写权限。仅本人会员身份负责且未 WON/LOST 的同租户商机；按 id 升序游标分页，每页 1–50 条。只返回 id、expectedNextFollowUpOn（日期或空）、expected（最小货币单位精确整数字符串和币种或空）及 nextCursor，不返回联系人、标题等私密字段。独立锁测用完整迁移与合成数据核对权限、隔离、分页及日期/大整数精度；不改写入口、冻结接口、HTTP/UI，不声称生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:51:47.628Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02",
+        "A2-02",
+        "A2-05"
+      ],
+      "id": "D4-OWN-DEAL-EDIT-BASELINES-PG",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "PR #367。S2 先提交独立验收及锁，S4 实现后 S5 预审通过。合成 PGlite 完整 79 份迁移：本项 9/9；仓储包其余 43 个文件 220 通过、1 项既有 E2 真库环境用例跳过。类型、Biome、测试锁及范围检查通过。仅新增只读仓储入口，未接入 HTTP、Admin、生产或原生 PostgreSQL。本说明不替代正式测试证据或独立交叉评审。",
+          "ts": "2026-12-13T02:51:47.813Z"
+        }
+      ],
+      "parent": "M-D4",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D4 本人未关闭商机的跟进日期与预计金额编辑基线分页读取",
+      "updated_at": "2026-12-13T02:51:47.813Z"
     },
     "D4-OWN-DEAL-FOLLOWUP-RESCHEDULE-PG": {
       "attempts": 0,
