@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-FOUNDING-EVIDENCE-READBACK-DOT5",
+      "title": "验收成立年份更正时登记证据、商户确认与企业档案读回一致",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "module": "B2",
+      "fps": [],
+      "accept": "B2-02/03/04/05/14、B3-01：全迁移 PGlite 用合成行业包将成立年份定为 HIGH；两版提取原件与各自登记证明分开登记，检查待定和通过但未确认均不改变档案；授权成员分别确认后核对企业数字 GET、历史替代、原件及证据关联和审计。检查结果仅夹具，无真实资料、识别、发布或外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FOUNDING-EVIDENCE-READBACK-DOT5",
+      "text": "本地 PGlite 全迁移 79 份，四份材料元数据。企业数字 GET 读六次：两版成立年份在证据待查和已通过未确认时均不生效；编辑确认 2011，店主更正确认 2009，原件、登记证明摘要、替代关系和确认审计均对应。新测 1/1、定向回归 5/5、TS、Biome 和五锁通过。会话、提取值及检查结果为夹具，无真实上传、核证或发布。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B2-FOUNDING-EVIDENCE-READBACK-DOT5",
+      "title": "核对成立年份更正时登记证明与两次确认记录",
+      "summary": "更正后的成立年份经成员确认才显示，历史原件与登记证明仍可分开追溯。"
+    }
+  ]
+}
