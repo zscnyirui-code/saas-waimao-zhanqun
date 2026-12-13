@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-PRODUCT-VARIANT-READ-PG",
+      "title": "B4-03 商户只读查询本租户产品已保存的规格变体",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "module": "B4",
+      "fps": [
+        "B4-03"
+      ],
+      "accept": "仅商户 MEMBER 当前租户可按产品读取已保存变体，稳定排序与分页，隔离其他产品、租户和无权成员；不写入、不向买家暴露 option_values，不替代事实。",
+      "parent": "M-B4"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "environment",
+      "title": "B4-03：单任务租约已写入，CLI 未确认本地领取",
+      "detail": "2026-12-13 02:09 UTC，Git v2 连接器返回 written（d8cffcdfea50），写后核对报 claims_unreachable。远端显示该分支租约有效至 08:09:16 UTC；本地仍 ready、attempts=0，无任务锁。未开工、未补签测试。",
+      "needs": "恢复精确 Git 引用核对后先检查同一分支租约和竞争 PR。仅在官方 CLI 同时确认 held、mine 和本地 in_progress 后，由独立工位先锁定验收测试。",
+      "affects": [
+        "B4-PRODUCT-VARIANT-READ-PG"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PRODUCT-VARIANT-READ-PG",
+      "text": "未完成。该草稿仅记录领取阻塞，不包含业务实现、验收结果或整份台账。恢复时沿用原分支与本 PR；未确认归属不得继续、重领或手改领取记录。"
+    }
+  ]
+}
