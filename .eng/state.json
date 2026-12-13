@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "b51d2825d0f87a6c77bbc00d893f0fac97f8910b028364aaffee3186343f8559",
+  "head": "31434455616183860291d62ee8ae86abd3302dcdce6e8464127ac2f332f69985",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5585,
+  "seq": 5590,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24615,6 +24615,38 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:50.233Z"
     },
+    "ADM-ASSET-DRAG-FEEDBACK": {
+      "accept": "仅 D11 现有桌面投放区接入 #429 2287:316 拖拽态。初始或已有选择时拖入可见反馈，移出投放区或空投放恢复原状态及计数，投放新选择按 #765 原路径只替换计数。不因子元素切换误退出，不重复打开选择器，不改变类型、多选、取消、已有双语提示、共享原语、接口或旧锁；仅合成事件，不读取文件名、路径或内容，不上传、不联网、不持久化。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:50:28.490Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B5-01"
+      ],
+      "id": "ADM-ASSET-DRAG-FEEDBACK",
+      "kind": "fix",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D11（8:1205）沿用 Upload（2287:316）。拖入标记为文件的对象时显示原拖拽外观；区域内移动不误退出，真正离开或空投放恢复原计数。复用原生选择与原有提示，不修改共享组件。MWG: html、accessibility、form-factor-adaptation。",
+          "ts": "2026-12-13T22:50:28.705Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 adf975d0，新锁测原 10 红 2 绿，现 12/12。定向 139/139，类型、Biome、11 锁通过。断网 Chromium 中英合成桌面三宽 6/6，手机原入口 2/2；只提供类型标记与长度，未打开选择器、读取文件或上传。",
+          "ts": "2026-12-13T22:50:28.899Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "桌面素材投放区拖入时显示既有拖拽反馈，离开时恢复原选择状态",
+      "updated_at": "2026-12-13T22:50:28.899Z"
+    },
     "ADM-ASSET-FILE-PICKER": {
       "accept": "仅 D11 现有按钮显式鼠标或键盘触发同一文件选择器；取消不冒充完成、不清旧选择反馈，保留既有计数、拖放、多选和类型限制。不读文件内容、名称和路径，不上传、不联网、不持久化，不新增权限或接口；保持已合工作台与公共组件原锁，合成验收先验证差异。",
       "attempts": 0,
@@ -25353,6 +25385,31 @@
       "status": "ready",
       "title": "简易编辑器仅在区块确实重排时播报移动成功",
       "updated_at": "2026-12-13T16:01:26.062Z"
+    },
+    "ADM-EDITOR-NEUTRAL-COPY": {
+      "accept": "前端盘点 P1-4：/editor 未接站点数据时顶栏不再显示“本地演示模式/Local demo”，改为“离线草稿 · 修改不会保存/Offline draft · changes are not saved”；图片字段预设按钮由“选用演示图/Use sample image”改为“使用示例图片/Use example image”。只改 apps/admin，不改 @platform/i18n 文案与既有锁定测试；新独立锁挂载实际 EditorClient 与图片字段双语核对，ux-hygiene-guard 保持通过。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:50:29.120Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-NEUTRAL-COPY",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "基线 6674002a。新测试 adm-editor-neutral-copy 5 项先红后绿（锁 .eng/test-locks/adm-editor-neutral-copy-tests.json），ux-hygiene-guard 通过。未改服务端、数据库或 i18n 包；顶部“未连接数据库”提示属于 @platform/i18n editor.notConnected 且被既有锁引用，保持不动。",
+          "ts": "2026-12-13T22:50:29.315Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器未接站点数据时改用面向商户的中性措辞（离线草稿 / 示例图片）",
+      "updated_at": "2026-12-13T22:50:29.315Z"
     },
     "ADM-EDITOR-PAGES-READ-STATE": {
       "accept": "C3-10 现有编辑器多页管理：没有权威清单且读取失败时显示安全双语提示，不猜总数、类型或生成假行操作，沿用重开读取恢复。保留真实预加载与已读信息并区分刷新失败，正常成功清单与空清单按实、顶栏真实当前路由与画布可用；不改演示、权限、读写接口、保存、页面创建及其他操作。不自动重试或新增请求；隔离合成验收，不接触真实草稿或原冻结。",
