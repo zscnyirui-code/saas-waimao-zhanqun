@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f85415e0568711db04b755d1b3e0782e68cd7e3346fde16cb1adb46209d8b272",
+  "head": "ca7dd05abc487f55fb3f183d846673d200a7dc6a071b4d4409442e20eb656f2f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4458,
+  "seq": 4460,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25521,6 +25521,33 @@
       "status": "ready",
       "title": "E1 报价草稿及修订统一限制行描述长度与整数数量",
       "updated_at": "2026-12-13T03:11:50.729Z"
+    },
+    "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5": {
+      "accept": "本地合成内存服务，两行各合法但总和超出安全整数的修订不可破坏已审批买家快照或审计；合法上界修订须重新批准，版本、行和总额准确读回。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:49:32.280Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "与 #370 的单行金额约束、草稿字段错误以及原有正常修订不同：独立检查审批后两个合法行的共同总和、失败修订保持原链接和已批准内容，合法边界版需要重新审批并切换买家快照。不涉及真实报价、邮件、支付、数据库或生产部署。",
+          "ts": "2026-12-13T03:49:32.402Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：报价修订合计边界与买家审批快照",
+      "updated_at": "2026-12-13T03:49:32.402Z"
     },
     "E2-E3-DISPUTE-READ-QA-DOT5": {
       "accept": "用完整迁移的合成 TEST 数据串起三个只读入口，观察请求从待处理、成功、争议到退款的当前状态、沙盒记录判定与证据清单，重复读取不改数据。",
