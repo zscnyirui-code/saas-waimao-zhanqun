@@ -84,12 +84,13 @@ export default async function EditorPage(props?: EditorPageProps) {
   const requestedPageId = rawPageId && UUID_RE.test(rawPageId) ? rawPageId : undefined
 
   // 数据库不可用（连不上、查询失败）或没有站点：退回本机演示模式
-  let loaded: LoadHomeResult | null = null
+  let loaded: LoadHomeResult | { status: 'missing' } | null = null
   let initialPages: SitePageSummary[] | undefined
   try {
     const db = await getDb()
     if (requestedPageId) {
-      loaded = (await loadPageDraftById(db, session, requestedPageId, locale)) ?? (await loadHomeDraft(db, session, locale))
+      // 指定页查无结果时不能改开首页；不区分页面不存在或当前成员不可见。
+      loaded = (await loadPageDraftById(db, session, requestedPageId, locale)) ?? { status: 'missing' }
     } else {
       loaded = await loadHomeDraft(db, session, locale)
     }
@@ -107,7 +108,10 @@ export default async function EditorPage(props?: EditorPageProps) {
 
   let body: React.ReactNode
   let note: string
-  if (loaded?.status === 'ok' && loaded.page) {
+  if (loaded?.status === 'missing') {
+    note = (locale === 'en' ? en : zhCN).missing
+    body = null
+  } else if (loaded?.status === 'ok' && loaded.page) {
     note = t('dbMode')
     body = (
       <EditorClient
