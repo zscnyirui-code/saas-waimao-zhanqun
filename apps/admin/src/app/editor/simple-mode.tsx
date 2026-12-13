@@ -89,8 +89,8 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
           </div>
           {saveView.kind === 'saving' || saveView.kind === 'saved' ? (
             <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-info-soft px-2.5 py-0.5 text-xs text-info">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-info" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-canvas px-2.5 py-0.5 text-xs text-ink-muted">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-ink-muted" />
                 {t('mobilePreviewNoteBadge')}
               </span>
               <p className="mt-2 text-sm font-medium text-ink">{t('mobilePreviewNoteTitle')}</p>
@@ -100,12 +100,12 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
           {onBackToBlocks || onPreview ? (
             <div className="space-y-2">
               {onBackToBlocks ? (
-                <button type="button" className={`${BTN} w-full`} onClick={onBackToBlocks}>
+                <button type="button" className={BTN_PRIMARY} onClick={onBackToBlocks}>
                   {t('mobileBackToBlocks')}
                 </button>
               ) : null}
               {onPreview ? (
-                <button type="button" className={BTN_PRIMARY} onClick={onPreview}>
+                <button type="button" className={`${BTN} w-full`} onClick={onPreview}>
                   {t('mobileSharePreview')}
                 </button>
               ) : null}
