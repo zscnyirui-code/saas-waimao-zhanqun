@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "637f3d7efe2dce27dabbcd7dad725b25321fb9bf6294a3bdb21cfdbd837c3bc9",
+  "head": "ade2995ff628922a695a9efc170e97884b0f16d4ed5047551e379c39d4f435ff",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5028,
+  "seq": 5031,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29837,6 +29837,40 @@
       "title": "锁定首选域名、旧链接和站点地图的一致性",
       "updated_at": "2026-12-13T07:11:12.620Z"
     },
+    "C9-RENAME-MARKET-RELEASE-QA-DOT5": {
+      "accept": "本地先发布仅英文指南，经实际编辑器改址与补简繁、显式重发；重发前旧指针、页面和站点地图保持，重发后旧英文规范路径自动 301。Worker 读取新三语正文、语言切换、canonical/hreflang/x-default 和 sitemap；不手填映射、不触及真实域名或收录。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:00:48.525Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-05",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C9-RENAME-MARKET-RELEASE-QA-DOT5",
+      "kind": "review",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C3-10/C5-09/C7-03/C9-01：本地 T1 英文指南发版后退回草稿，编辑器改址并保存简繁正文。重发前原指针、正文和站点地图不变，三个新址均为 404。重发后旧英文规范地址自动 301，跟随 Location 和英→简→繁→英切换核对正文、当前语言、canonical、hreflang、x-default 与地图。13 次 Worker GET；Vitest 1/1、类型、Biome、新锁通过。",
+          "ts": "2026-12-13T12:00:48.721Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收英文指南改址并新增简繁版后旧书签与三语入口同步切换",
+      "updated_at": "2026-12-13T12:00:48.721Z"
+    },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
       "attempts": 0,
@@ -31481,6 +31515,31 @@
       "status": "ready",
       "title": "锁定买家已审报价到形式发票收款信息核验",
       "updated_at": "2026-12-13T08:46:05.243Z"
+    },
+    "E1-PROFORMA-EMPTY-LINES": {
+      "accept": "仅在 packages/transactional-docs/src/proforma.ts 的现有离线单据生成入口校验已批准非草稿快照。按 0610 报价发送至少一行的规则，空明细即使合计为零也应抛 AppError(invalid_input)，不可输出正式单据；不得补行或修改报价。保留草稿及未审批预览、既有冷静期 precondition_failed 优先级、明细小计与安全整数总额校验、报价状态与到期边界。以中英文合成输入从 createTransactionalDocsEngine().renderProformaInvoice 锁定 SENT、VIEWED 无明细拒绝、草稿预览及冷静期；有实际明细且单价为零的免费样品仍可生成，正常单据的 HTML、纯文本和摘要保持一致。不改业务审批、HTML 模板、样式、交易或外部服务，不访问核验链接、不发信、不付款、不操作生产。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:00:48.882Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05"
+      ],
+      "id": "E1-PROFORMA-EMPTY-LINES",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 拒绝生成已批准但无行项目的正式单据，保留免费样品零元单",
+      "updated_at": "2026-12-13T12:00:48.882Z"
     },
     "E1-PROFORMA-EXPIRY-BOUNDARY": {
       "accept": "仅 packages/transactional-docs/src/proforma.ts 中已人工批准的 SENT/VIEWED 报价按精确时刻判定形式发票状态。以有效期 T 为界，T 前 1 毫秒保留 OFFICIAL_ACTIVE，T 与 T 后 1 毫秒均 EXPIRED_QUOTE；跨时区等值亦然。经 renderProformaInvoice 离线合成双语验收，核对状态、纯文本与 HTML 既有标识和内容摘要，原报价不变。保留草稿、未批准、显式过期或已替代、已接受与已转订单的既有语义，保持冷静期及金额核对优先级；不改共享解析、模板样式、旧测试锁、公开链接、权限或支付逻辑，不发信、不触生产。",
