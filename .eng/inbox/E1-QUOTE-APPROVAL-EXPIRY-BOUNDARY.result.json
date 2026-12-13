@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
+      "text": "Dot3 #382：S2 在 a7afa879 先锁合成时钟，T−1 ms 对照通过，T 误批且记成功审计，T+1 ms 拒绝却把草稿改成 EXPIRED，两项失败。S4 本地 72b8e626（源码 c71c8f42）TR-000291 原锁 3/3，TR-000292 类型、Biome、锁及范围通过，TR-000293 既有授权、连续编号、行校验与修订定向 8/8（另 19 项未选）。S5 独立预审和时区边界复核通过。仅为进程内领域测试，SENT 不代表送达；未改买家链接或实际发送、收付款、部署，不代表数据库或生产验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
+      "title": "人工批准报价时严格检查有效期并保留被拒草稿",
+      "summary": "对本租户已有权限的批准操作，截止前 1 毫秒仍可批准并只记一次成功审计。恰好到期及其后返回 invalid_state，不改草稿状态、批准人、版本或审计，重试同样。"
+    }
+  ]
+}
