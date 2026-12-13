@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I6-SCHEDULER-FAILURE-ISOLATION",
+      "title": "巡检任务异常不可读取时仍隔离、记录死信并执行其余任务",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "I6",
+      "deps": [
+        "PKG-19",
+        "PKG-12"
+      ],
+      "accept": "合成时钟下，单任务同步抛出或异步拒绝不可转字符串、消息不可读或类型异常的值时，整轮仍给出八项按序结果。故障项用固定非敏感文案记录失败、死信和审计，其余任务继续，租约可再次取得；保留普通错误诊断和安全原始值的现有行为。不得访问真实商户、外部服务或修改既有锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "I6-SCHEDULER-FAILURE-ISOLATION",
+      "text": "调度器不再调用未知异常对象的字符串转换或消息访问器。S2 独立锁测 17 项，基线 11 红 6 绿；S3 在 2c1de431 上调度器 80/80、8 锁、类型与格式检查通过，S5 另核 40/40。合入 eeaeed57 的候选仍为 80/80；仅合成验证，不覆盖普通异常文案全面脱敏或外部审计落盘。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "主线 CRM 缺少 InquiryRecord 类型导入，调度器类型检查受阻",
+      "detail": "主线 eeaeed57 已含 #858。packages/crm-inquiries/src/spam-and-intake.ts 第 248 行 TS2304、第 252 行 TS2322，未修改的 CRM 包单独运行类型检查也报相同两项。",
+      "needs": "由 CRM 对应工作线恢复类型导入；主线修复后在原分支重新领取并验证类型与回归。",
+      "affects": [
+        "I6-SCHEDULER-FAILURE-ISOLATION"
+      ]
+    }
+  ]
+}
