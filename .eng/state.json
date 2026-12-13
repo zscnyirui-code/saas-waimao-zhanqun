@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f078c2ec11b7a3ce57d0bae0b2afa39f90cf06c3280c78af4227cc9c1758091c",
+  "head": "ddaf59cbf73d44949aad22f7314549479070bac020ad99ab55c9136e4ae9533d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4450,
+  "seq": 4452,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25431,6 +25431,38 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY": {
+      "accept": "仅修改 packages/trade-payments/src/payout-and-quotes.ts 的 approveAndSendQuote。与 0610 约束和 quoteMachine 对齐：在本租户有 quote.send 权限、关联账户有效的普通草稿上，截止 T 前 1 毫秒可人工批准为 SENT 并记录批准人及一次原有 quote.sent 审计；T 当刻和 T 后拒绝为 invalid_state，保持草稿 DRAFT、原批准人字段、版本和其余内容不变，不写成功审计，不将草稿改为 EXPIRED。独立锁测使用合成租户和注入时钟，限本地领域流转；不改其他生命周期、买家链接、Worker、API、迁移、旧锁或金额规则，不触发邮件、支付、部署等外部操作。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:44:25.425Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-04",
+        "E1-09"
+      ],
+      "id": "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #382：S2 在 a7afa879 先锁合成时钟，T−1 ms 对照通过，T 误批且记成功审计，T+1 ms 拒绝却把草稿改成 EXPIRED，两项失败。S4 本地 72b8e626（源码 c71c8f42）TR-000291 原锁 3/3，TR-000292 类型、Biome、锁及范围通过，TR-000293 既有授权、连续编号、行校验与修订定向 8/8（另 19 项未选）。S5 独立预审和时区边界复核通过。仅为进程内领域测试，SENT 不代表送达；未改买家链接或实际发送、收付款、部署，不代表数据库或生产验收。",
+          "ts": "2026-12-13T03:44:25.616Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿",
+      "updated_at": "2026-12-13T03:44:25.616Z"
     },
     "E1-QUOTE-LINE-BOUNDS": {
       "accept": "仅修正 packages/trade-payments/src/payout-and-quotes.ts 既有创建及修订共用的行校验。按 0610 quote_line 上限，延用 trim 后描述最多 2000 个 Unicode 码点，正整数数量最大 99,999,999,999（numeric(14,3) 的 11 位整数部分）。保留 BigInt 金额、最小货币单位、权限与原有整数约定；越界 validation_failed。独立合成锁测核对 quotes.createDraft / createQuoteDraft 及 reviseQuote 的 2000/2001 码点、零单价隔离数量上界、后行无效不得耗号或记成功审计、修订失败旧版不变且合法重试可成功。不改迁移、冻结接口、HTTP/UI；不发送报价、不收付款，不声称已完成数据库或生产接入。",
