@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C8-LEGACY-BOOKMARK-WORKER-QA-DOT5",
+      "title": "验收旧站目录书签迁移后相近型号与联系页准确落地",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-36"
+      ],
+      "module": "C8",
+      "fps": [],
+      "accept": "C8-07、C7-03、C9-01：由实际站点路由和旧站路径清单生成映射，显式随本地版本发布；从别名域和主域跟随 301 到正确的两款相近型号资料页和联系表单，规范地址一致，未匹配路径保持 404，原有干净路径不自跳。禁止手填映射替代生成器、真实 DNS、提交询盘或声称后台自动接线。"
+    },
+    {
+      "op": "task_note",
+      "id": "C8-LEGACY-BOOKMARK-WORKER-QA-DOT5",
+      "text": "C8-07、C7-03、C9-01：本地模拟 T1 商户迁站。混合新旧路径，按实际路由用 buildLegacyDomainRedirectMap 生成映射。两次发布：仅生成时三条旧书签仍为 404；显式带映射重发后，主域、旧自有域、平台域的 9 条路径都经 301 到对应 A10、A12 资料或联系表单。正文及规范地址相符，干净路径不跳转，未匹配旧页仍为 404。Vitest 1/1、类型、Biome 和锁校验通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C8-LEGACY-BOOKMARK-WORKER-QA-DOT5",
+      "title": "锁定旧站资料书签与买家落地页的一致性",
+      "summary": "通过本地编译和 Worker 读回确认迁站后两个相似型号未串页。使用合成资料页及沙盒域名，不含后台自动导入、商品模板展开、真实 DNS 或询盘提交。"
+    }
+  ]
+}
