@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C7-SEARCH-PRODUCT-TABLE-TEXT",
+      "text": "Dot3 #419：登记 ccf35b98，S2 独立锁测 da7c1f09（中英、无标题和增量漏值 4 红，其他列表及 noindex 两项通过）。S4 8e693928 / b07759d3：TR-000291 离线双语索引 6/6，TR-000292 类型、Biome、6 锁 7 文件和 diff 通过，TR-000293 既有 Unicode、套餐案例 12 项，搜索增量 5 项及 Worker 1 项通过。S5 独立预审 8 场景，56 个非索引文件逐字一致。不改 HTML、样式、脚本、查询或 API；未实际发布，复用旧缓存页须另重编或全量重建。"
+    },
+    {
+      "op": "changelog",
+      "task": "C7-SEARCH-PRODUCT-TABLE-TEXT",
+      "title": "C7 静态搜索收录商品对比表和数据表的公开文字",
+      "summary": "按当前语言和展示顺序收录表头、特性及单元格文本，包含已解析的事实展示值，不收录固定 Feature 标签、ID 或结构元数据。沿用 noindex、关键词和 Unicode 摘要边界。"
+    }
+  ]
+}
