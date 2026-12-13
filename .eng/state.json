@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "facb82ef3b53cc9000300e66af9959ff0c63deaac1619f0a89882fb81a625fd3",
+  "head": "19bc64e69d41d938969218b1f77f0cd44aca3b5dcdbef7d0f32cc9913da76af2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5526,
+  "seq": 5528,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34786,6 +34786,40 @@
       "status": "ready",
       "title": "锁定同一询盘两次回复的最新投递与首次响应",
       "updated_at": "2026-12-13T11:38:01.329Z"
+    },
+    "D3-OWN-MANUAL-DRAFT-DISCARD-PG": {
+      "accept": "仅新增受限 MEMBER 仓储。可信会话同店有效成员须具备 inquiry.view/read 与 inquiry.reply/write，仍是非测试非垃圾询盘接单人和纯手写草稿原作者。按询盘和草稿双 ID 锁行并逐字核对已读语言、可空主题和正文；只将匹配的 USER/DRAFT 标为 DISCARDED，原文与幂等键保留。变更与脱敏审计原子提交，相同放弃重试不重复审计。合成双租户全迁移锁测覆盖过期快照、改派、撤权、已发与非纯手写拒绝、审计失败回滚，#861 重读为 null，#842 旧创建键重放仍 conflict。不更改首响或发送记录，不删除、不发送、不接 UI、HTTP、真实数据，不改迁移或旧锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T20:45:25.651Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-01",
+        "D3-06",
+        "A2-02",
+        "A2-06"
+      ],
+      "id": "D3-OWN-MANUAL-DRAFT-DISCARD-PG",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "延续 #842 与 #861 已落的合约：只放弃本人一份仍未发送、未改派的手写草稿；不放宽查看或编辑权限。保留草稿原文及创建幂等键，不发送、不外联。独立验收锁先证实缺少正式入口，再由另一工位实现。",
+          "ts": "2026-12-13T20:45:25.844Z"
+        }
+      ],
+      "parent": "M-D3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "按已读原文安全放弃本人接单的未发送手写回复草稿",
+      "updated_at": "2026-12-13T20:45:25.844Z"
     },
     "D3-OWN-MANUAL-DRAFT-READ-PG": {
       "accept": "仅新增 PostgreSQL 只读仓储：可信会话的同店在任成员须同时具备 inquiry.view/read 和 inquiry.reply/write，按询盘与草稿双 ID 读取本人为当前接单的非测试非垃圾询盘保存的纯手写 USER/DRAFT。只返回 id、language、可空 subject、body；无权限 forbidden，UUID 非法 invalid_input，已改派、非本人、跨店错配、已定稿或非纯手写等不匹配一律 null。独立锁测使用全量迁移和合成租户，核对原文与空主题、权限复核和读前后无写入、无出站副作用。无真实数据、AI、审批、发送、HTTP、UI、迁移或旧锁变更。",
