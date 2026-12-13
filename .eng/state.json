@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "c0965d16694722e5c0352853818fe2de90970782d04aa9d104c59cd0eac03e32",
+  "head": "d2d35b4798a9c0b4c56ef83693e69d04f85229c7e3f9685fe31058ec508b05ef",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4487,
+  "seq": 4493,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23138,6 +23138,62 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:49.250Z"
     },
+    "ADM-PROD-PACK-PREVIEW": {
+      "accept": "接已合入主线的 #198 无参 GET 预览，区分未锁定和无直接后继；保留版本文本、发布状态、服务端顺序与品类增减数字字符串；仅提示还有候选，不提供升级或写入。双语、键盘可用、桌面及手机结构和加载、空、拒绝访问、重试状态。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:36:10.011Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-15"
+      ],
+      "id": "ADM-PROD-PACK-PREVIEW",
+      "kind": "feature",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: accessibility、card、html、form-factor-adaptation。沿用 D18/M03 外壳和数据行，未核对行业包专有设计稿。独立锁测 16 项、#198 接口 11 项（pg 内存桥）、外壳与双语导航 41 项，合计 68/68；列表语义调整后锁测 16/16。接口另以 PGlite 直连 11/11；类型、静态检查通过。云端 Chromium 1440 中文及 390/320 英文：真实沙盒登录、无库 503；以模拟响应验证键盘重试、设备时区、顺序及大整数，10 行长码无横溢，重试和刷新各一次 GET，模拟 401/403 后清空旧数据。未连真实 PostgreSQL，未升级行业包，未部署。",
+          "ts": "2026-12-13T04:36:10.145Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "产品页只读查看行业包锁定版本及候选品类差异",
+      "updated_at": "2026-12-13T04:36:10.145Z"
+    },
+    "ADM-PROD-RELATION-SWITCH-QA": {
+      "accept": "完整迁移隔离库、同一账号两租户，调用既有商品关联 GET/PUT，验证切换租户与角色降级后读写权限按当前成员生效、只读时重放与新写均被拒且存量不变；只新增测试及锁，不覆盖真实登录、顶部切换或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:36:10.282Z",
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-10",
+        "A2-05"
+      ],
+      "id": "ADM-PROD-RELATION-SWITCH-QA",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "全量 79 份迁移的 PGlite 隔离库，内置适配器的同一合成账号分属两个租户；替代会话来源和连接工厂，原 GET/PUT 经 admin 数据库入口验证。A 编辑能写入和读回；切到 B 只读后不能沿用 A 权限；回 A 并降为只读，不换会话即拒绝旧关系重放和新关系写入，库中两租户原行及版本均不变。新增场景 1/1 与原商品关联验收 11/11 通过，TypeScript、Biome、独立锁通过。不涉及真实账号、界面、业务改动、原生 PostgreSQL 或测试服。",
+          "ts": "2026-12-13T04:36:10.411Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：锁定同账号切换租户后商品关联的读写权限",
+      "updated_at": "2026-12-13T04:36:10.411Z"
+    },
     "ADM-QUOTE": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:48.772Z",
@@ -23659,6 +23715,34 @@
       "status": "ready",
       "title": "浅底品牌标志不再白字叠白底（PR #263 补登）",
       "updated_at": "2026-12-12T14:51:26.145Z"
+    },
+    "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4": {
+      "accept": "同一合成商户的员工人数新草稿不替代已确认值；经用户主体确认后，档案读新值、旧引用页只列一次，拒绝继续保存旧引用和发布预检；版本与使用记录不变，其他租户隔离。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:36:10.554Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-08",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "B3-01 / B2-03：全量 79 份迁移的隔离 PGlite，内置合成登录、商户数据库入口、真实事实仓储、两个 GET 与编辑器服务端动作。候选期旧数字可用，替代确认后旧值的两处引用仅产生一条待同步记录，拒绝旧稿保存及发布预检；保留草稿历史、引用和另一租户数据。匿名与登录专项 2/2，TypeScript、Biome 及独立锁校验通过。只加验收，不改业务；未在原生 PostgreSQL 或测试服验证，未实际发布。",
+          "ts": "2026-12-13T04:36:10.682Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检",
+      "updated_at": "2026-12-13T04:36:10.682Z"
     },
     "B3-PROFILE-DISCRETE-COUNTS": {
       "attempts": 0,
