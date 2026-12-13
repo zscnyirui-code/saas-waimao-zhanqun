@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G3-SNAPSHOT-HISTORY-QA-DOT5",
+      "title": "锁定社媒指标入库到后台历史的实际读写往返",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "module": "G3",
+      "fps": [],
+      "accept": "合成商户离线全迁移 PGlite：通过实际 worker 仓储写入快照、真实后台 GET 读取同一历史；迟到样本不回退，新样本替换不累加，两日倒序，零、空值及大整数不失真。另一合成商户只读自己的历史。无真实采集、社媒发布、浏览器界面或定时调度。"
+    },
+    {
+      "op": "task_note",
+      "id": "G3-SNAPSHOT-HISTORY-QA-DOT5",
+      "text": "基线 fa8ad9cc。G3-01/05：两例各建独立 PGlite 并执行 79 项迁移，复用 0730 合成种子，两位所有者分别确认自己的帖子。10 次 worker 仓储调用、11 次商户历史 GET，验证补录不补零、按快照日期倒序、更新可下调、迟到及重放不重复审计、空值与零及大整数精确保留。仅在临时库模拟一次审计拒写，确认旧值保留，恢复后重试仅生效一次。Vitest 2/2、后台类型检查、Biome、新锁 1/1 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "G3-SNAPSHOT-HISTORY-QA-DOT5",
+      "title": "社媒日快照写入与商户历史读取联合验收",
+      "summary": "串联已有 worker 仓储和后台历史 GET，覆盖数据更正、补录、幂等和审计失败回滚。仅替换会话及数据库连接来源，未验证真实登录、外部采集、发布、定时调度、浏览器或原生 PostgreSQL。"
+    }
+  ]
+}
