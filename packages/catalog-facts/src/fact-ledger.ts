@@ -4,7 +4,7 @@
 
 import type { FactReader, FactRecord, FactRiskLevel, FactSubjectType, FactUsageRecorder, FactValue } from '@platform/core'
 import { AppError, assertTransition, FACT_RISK_LEVELS, FACT_SUBJECT_TYPES, factMachine, parseFactValue } from '@platform/core'
-import { GLOBAL_ATTRIBUTES } from '@platform/industry-packs'
+import { APPLIANCE_PACK, GLOBAL_ATTRIBUTES, LIGHTING_PACK } from '@platform/industry-packs'
 import {
   type CatalogFactsStore,
   cloneEvidence,
@@ -35,6 +35,13 @@ const RISK_RANK: Readonly<Record<FactRiskLevel, number>> = {
 
 const GLOBAL_RISK_BY_KEY: ReadonlyMap<string, FactRiskLevel> = new Map(
   GLOBAL_ATTRIBUTES.map((attr) => [attr.key, attr.key === 'origin_country' ? 'HIGH' : attr.riskLevel]),
+)
+
+// B2-04：只收录两个内置品类族的额定功率，不通过名称推断自定义属性或租户锁定版本。
+const POWER_RISK_BY_KEY: ReadonlyMap<string, FactRiskLevel> = new Map(
+  [...LIGHTING_PACK.attributes.filter((attr) => attr.key === 'wattage'), ...APPLIANCE_PACK.attributes.filter((attr) => attr.key === 'rated_power')]
+    .filter((attr) => attr.layer === 'FAMILY' && attr.valueType === 'number' && attr.unit === 'W')
+    .map((attr) => [attr.key, attr.riskLevel]),
 )
 
 // B2-04 / B2-06 高风险属性键（认证、专利、产能、成立年份、客户案例、原产地声明）
@@ -75,6 +82,8 @@ function resolveFactRiskLevel(subjectType: FactSubjectType, attributeKey: string
   }
 
   let floor: FactRiskLevel = GLOBAL_RISK_BY_KEY.get(attributeKey) ?? 'LOW'
+  const powerFloor = POWER_RISK_BY_KEY.get(attributeKey)
+  if (powerFloor && RISK_RANK[powerFloor] > RISK_RANK[floor]) floor = powerFloor
 
   if (subjectType === 'CERTIFICATE' || subjectType === 'CASE' || HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)) {
     floor = 'HIGH'
