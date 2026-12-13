@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "8bf2454c0fc6b009d75cf0fe6afa3f917c8822a351a3d913fb71cb3681aae925",
+  "head": "3d1cd59ced58b3c34349e296d67cba5acebcb5799d49d4dc73da8e8b89c893fc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4688,
+  "seq": 4690,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23384,6 +23384,34 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:50.233Z"
+    },
+    "ADM-ASSET-STORAGE-USAGE": {
+      "accept": "从 /assets 打开独立 /assets/usage，中英双语、键盘可达、窄屏可读；复用已合并 #457 同源只读接口，精确保留素材、派生和合计字节字符串。区分未登录、无权与不可用，切换会话或重读时不得沿用旧值，不估算配额或费用，不读取对象。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:52:48.214Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B5-09"
+      ],
+      "id": "ADM-ASSET-STORAGE-USAGE",
+      "kind": "feature",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "B5-09 仅用量：M12 素材列表保留三态，进入详情才读取。沿用 #429 DataRow、Button；MWG html、accessibility、form-factor-adaptation。三项按 #457 原串展示；重读、服务端重新解析视图或失权均丢弃旧值。云端隔离基线 1 绿 15 红，修改后新增 16、原接口 13、手机列表 7、组件 14 共 50/50，类型、Biome、五锁通过。Next 沙盒实际验证登录守卫、401、无库 503；浏览器合成响应核验超大值、零值、失权、30 秒超时与手动重试，320 / 390 / 1440 键盘和换行。无生产数据、对象访问或部署。",
+          "ts": "2026-12-13T06:52:48.402Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：从素材页查看素材与派生文件的逻辑存储用量",
+      "updated_at": "2026-12-13T06:52:48.402Z"
     },
     "ADM-ASSET-STORAGE-USAGE-GET": {
       "accept": "新增 GET /api/merchant/assets/storage-usage，仅据当前认证会话调用既有用量仓储；拒绝查询参数，严格只返回 assetBytes、renditionBytes、totalBytes 三个精确十进制字符串，私有不缓存。验证空库、超 bigint、成员权限及租户隔离；不访问对象、不修改数据、不涉及配额、账单或界面。",
