@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-FEATURED-PRODUCT-SWAP-QA-DOT5",
+      "title": "验收首页主推商品切换后新旧型号与规格各归其页",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "module": "C1",
+      "fps": [],
+      "accept": "C1-01/03、C7-03、B4-02：合成商户登记两个相近型号及各自确认功率，按商品 ID 显式配置双语详情页。旧版首页主推 A；只编译新品候选时仍见旧版，新品地址不可达。发布后首页 product 按钮抵达 B、A 原链接可读，英简型号和功率不串页。不声称自动生成商品详情或实际商品上架。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-FEATURED-PRODUCT-SWAP-QA-DOT5",
+      "text": "C1-01/03、C7-03、B4-02：合成商户分别确认 PL-410X 36 W、PL-410Y 54 W。本地编译两版并显式发布，16 次 Worker GET：新品候选编译前后，英简首页均仍指向旧款，候选发布前新品地址均为 404；发布后循主视觉 product 链接抵达新品，保存的两条旧链接仍读回原型号、功率及相同正文。Vitest 1/1、类型、Biome 和锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C1-FEATURED-PRODUCT-SWAP-QA-DOT5",
+      "title": "锁定首页换品与历史商品链接的双语一致性",
+      "summary": "直接核对双语首页实际链接和各自确认的商品事实。按商品 ID 明确配置独立 CUSTOM 详情页，不代表商品模板自动展开、实际商品上架或线上部署。"
+    }
+  ]
+}
