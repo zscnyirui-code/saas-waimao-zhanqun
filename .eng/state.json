@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "cfdedc8fb24bf9dd59bae0bc913f4679c1ceafd837e032f9a495185b0f25cdeb",
+  "head": "a23711887f14c62c68621580b4b6fff8425bdd9c3f8fe3727cd4a293f8f2df70",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4575,
+  "seq": 4577,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -25476,6 +25476,35 @@
       "status": "ready",
       "title": "C5 买家站条款链接跨语言别名可达验收",
       "updated_at": "2026-12-13T04:51:12.961Z"
+    },
+    "C5-TRILINGUAL-WORKER-ALTERNATES-DOT5": {
+      "accept": "在实际买家 Worker 跟随三语联系页的 hreflang；核对各页面独立正文、互链、自有 canonical 和 x-default。降档重新发布后，原 URL 仍可访问但不输出 hreflang，并返回明确的禁止索引信号。只用合成站点和本地运行时。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:44:54.270Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-TRILINGUAL-WORKER-ALTERNATES-DOT5",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C5-09/C9-01：本地编译和发布两个版本，从买家 Worker 跟随英语、简体、繁体和 x-default 链接，检查三份独立正文。T0 整站重发后沿用原网址，核对 HTML、HTTP 与 robots.txt；不替代 #212 单页 noindex 的处理。定向 Vitest 1/1、类型、Biome 和新锁校验通过；未验证真实搜索收录、浏览器或 CDN。",
+          "ts": "2026-12-13T05:44:54.426Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定三语买家联系页语言互链与发布档位",
+      "updated_at": "2026-12-13T05:44:54.426Z"
     },
     "C6-PUBLISH-EXPIRY-ACCEPT-DOT5": {
       "accept": "真实本地编辑器、发布 RPC 与买家请求；候选证书到期拒绝发布、原指针及两路由的买家内容保持；改用有效证书后可重新发布。",
