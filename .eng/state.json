@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "1cf8e621ab435194f4975414381be44f19f4a9677fc34ac787f484c4e7f0314c",
+  "head": "81870b2d742427ad07e1354851f6cd22f3661715674e7044921dbd59924c462f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4993,
+  "seq": 4996,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30380,6 +30380,34 @@
       "title": "SQL 商户询盘列表隐藏每日自测（PR #257 补登）",
       "updated_at": "2026-12-12T14:51:25.166Z"
     },
+    "D3-LATEST-REPLY-HANDOFF-DOT5": {
+      "accept": "全迁移 PGlite，经真实询盘仓储、正常分派及销售收件箱；同一合成询盘两次回复。新回复排队时，前一封迟到回执不能覆盖；新回复发出和送达后回读独立发信时刻并保持原始首响。回执为 SQL 夹具，不使用真实邮箱或网络。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:38:01.136Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-LATEST-REPLY-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "离线 PGlite 加载 79 项迁移。由 worker 仓储写入合成 WEB_FORM 询盘，自动分派到销售，从成员收件箱取得同一编号。仅保存草稿不算批准；第一条排队时没有首响，交付发信方后才记录。第二条已保存未批准时仍显示第一条；批准后显示第二条 QUEUED 且发信时间为空，第一条迟到的 DELIVERED 不覆盖它。第二条 SENT、DELIVERED 均读回第二个独立 UTC 发信时刻，询盘首响仍为第一条的数据库原始时间。Vitest 定向 9/9，另 4 项未选；仓储包类型、Biome 与四份锁校验通过。",
+          "ts": "2026-12-13T11:38:01.329Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定同一询盘两次回复的最新投递与首次响应",
+      "updated_at": "2026-12-13T11:38:01.329Z"
+    },
     "D3-OWN-REPLY-DELIVERY-PG": {
       "accept": "仅新增 @platform/db-repositories/own-reply-delivery 的 getLatestOwnReplyDeliveryInDb(db, tenantId, userId, inquiryId)。租户和用户来自可信会话，非法 UUID 为 invalid_input。只读 MEMBER 单查询同快照核验 ACTIVE 成员、inquiry.view 读和 inquiry.reply 写权限，无权 forbidden。限同租户、非自测、非垃圾且当前可见的询盘；SALES 本人开关启用时限分配给本人。仅取本人批准的 outbound_message REPLY，按原始 approved_at 降序、消息 id 升序取一条；缺失、不可见、无本人回复均 null。只返 {replyDraftId,status,sentAtIso}，原样保留七态与可空的 UTC 发信时间；排队不等于交给发信方，SENT 不等于 DELIVERED。不取自动回执、转发、联系方式、正文、失败原因或发信方信息。离线合成库锁测，不写库、不发信、不改既有锁、迁移、HTTP 或 UI。",
       "attempts": 0,
@@ -31472,6 +31500,33 @@
       "status": "ready",
       "title": "已记录争议的待举证清单（PR #203 补登）",
       "updated_at": "2026-12-12T14:51:12.060Z"
+    },
+    "E4-DISPUTE-STATUS-READ-PG": {
+      "accept": "只增 @platform/db-repositories/dispute-status 的 getDisputeStatusInDb(db,tenantId,userId,disputeId)，不改现有 OPEN 队列。三个 UUID 非法均 invalid_input；按可信会话在同一 MEMBER 只读快照复核 ACTIVE 成员、ONBOARDING/ACTIVE 租户及 app_member_can 的 refund.create/read（沿用 #203）。无权 forbidden，授权后不存在或跨租均为 null。只返回 {id,status,evidenceDueAtIso,evidenceSubmittedAtIso,closedAtIso}，后三项按已存时间给 UTC ISO 或 null。保留 OPEN、SUBMITTED、WON、LOST 原始状态和过期截止时间，不推导胜负或补造提交。全迁移 PGlite 仅用 TEST 合成记录验证角色、租户隔离、四态与只读；不返回金额、个人资料、外部编号、证据内容或备注。不动迁移、权限矩阵、旧锁、API 或 UI，不连接支付机构，不提交举证、退款、对账或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:38:01.541Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-11",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "E4-04",
+        "A2-02",
+        "A2-05"
+      ],
+      "id": "E4-DISPUTE-STATUS-READ-PG",
+      "kind": "feature",
+      "module": "E4",
+      "notes": [],
+      "parent": "M-E4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E4 按已知争议编号只读核对举证与结案状态",
+      "updated_at": "2026-12-13T11:38:01.541Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
