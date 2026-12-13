@@ -7,10 +7,11 @@ import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
 import en from '../../products/custom-attributes/new/en.json'
 import zhCN from '../../products/custom-attributes/new/zh-CN.json'
+import { MobileProductsPublishCard } from './mobile-products-publish'
 
 export const dynamic = 'force-dynamic'
 
-/** 手机后台 M11「产品」移动视图（Figma 2:3 · 2292:10119），与桌面 /products 并存零冲突 */
+/** 手机后台 M11「产品」与 M08「简易发布」移动视图（Figma 2:3 · 2292:10119 / 57:211），与桌面 /products 并存零冲突 */
 export default async function MobileProductsPage({ searchParams }: { searchParams: Promise<{ state?: string | string[] }> }) {
   await requireSession()
   const [locale, t, params] = await Promise.all([getLocale(), getTranslations(), searchParams])
@@ -24,6 +25,7 @@ export default async function MobileProductsPage({ searchParams }: { searchParam
           <Link href="/products/custom-attributes/new">{(locale === 'en' ? en : zhCN).add}</Link>
         </Button>
       </div>
+      <MobileProductsPublishCard locale={locale} />
     </AppShell>
   )
 }
