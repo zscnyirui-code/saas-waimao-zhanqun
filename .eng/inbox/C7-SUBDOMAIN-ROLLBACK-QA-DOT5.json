@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-SUBDOMAIN-ROLLBACK-QA-DOT5",
+      "title": "验收回滚到仅平台子域版时，买家页面与收录指令一同恢复",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "module": "C7",
+      "fps": [],
+      "accept": "对同一合成站按历史版本跨两次发布回滚并恢复，走实际发布管理和 Worker GET/HEAD：逐版核对单一 LIVE、实际正文、robots、收录指令、站点地图和缓存头；不接外部域名/CDN或声称真实索引。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-SUBDOMAIN-ROLLBACK-QA-DOT5",
+      "text": "C7-03/09、C6-08、C9-01：合成 T1 站点先后发仅平台子域不收录版和两版正常目录，按历史编号回到首版再恢复末版。15 次 GET、15 次 HEAD 核对唯一 LIVE、KV、首页正文、HTTP 与 HTML 收录指令、缓存头和地图八条日期。限收录版 robots 禁抓且不宣告地图，静态 XML 仍可直读。两次恢复结果与原快照一致，Vitest 1/1、类型、Biome、新锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C7-SUBDOMAIN-ROLLBACK-QA-DOT5",
+      "title": "核对历史回滚时买家正文与收录指令同步恢复",
+      "summary": "在同一本地平台子域跨两个发布版本回滚，恢复对应版本的买家首页、robots.txt 和站点地图。未测试真实域名、CDN、实际收录或生产回滚时限。"
+    }
+  ]
+}
