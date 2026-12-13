@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-MEMBER-INVITE-ISSUE-PG",
+      "title": "由获授权的商户成员在 PostgreSQL 签发普通邮箱邀请（Dot2）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A2",
+      "parent": "M-A2",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-18"
+      ],
+      "fps": [
+        "A2-03",
+        "A2-09",
+        "A5-15"
+      ],
+      "accept": "以已认证的同租户在任 MEMBER 为发起人，在同一事务核对 member.manage/write、可分配的既有角色、已有成员及现有成员限额，签发单份 PENDING 邮箱邀请与一次成员操作审计。使用 0110 现有七天数据库期限与唯一约束，只持久化摘要，不保存或写日志中的明文令牌。独立锁测用全量迁移的隔离 PostgreSQL 和两组合成租户，证明正常签发、并发重复不会新增第二条待接受邀请或审计、越权/满员/已有成员拒绝且无写入、旁户不受影响。只做签发仓储；不做接受、创建 membership、外发邮件、HTTP/页面、真实邮件或真实身份，不改旧锁、迁移或放宽权限。完整接受入组另依正式最小授权契约，不以本卡代替。"
+    }
+  ]
+}
