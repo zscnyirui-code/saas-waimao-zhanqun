@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-DEPLOY-MIGRATION-PROOF",
+      "kind": "infra",
+      "priority": "P0",
+      "title": "测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单",
+      "deps": [
+        "ENG-DEPLOY-RECEIPT",
+        "J4-MIGRATION-UPGRADE-PREFLIGHT"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "J4-DEPLOY-MIGRATION-PROOF",
+      "text": "只离线核对完整目标提交的 SQL 名称与 SHA-256、可信已应用清单和同次 Actions 运行回执。当前工位锁测 128/128；旧预检缺 pg，已在锁与相关代码字节一致的另一云端工位独立通过 32/32。未跑全仓验收，未连接真实主机或数据库，未部署；材料匹配不证明来源或真实部署，受保护工具须由总控复核。"
+    }
+  ]
+}
