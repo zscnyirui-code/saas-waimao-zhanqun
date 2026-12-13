@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-PUSH-DEVICE-PREF-ROUNDTRIP-DOT5",
+      "title": "锁定停用单台推送设备后的网站发布偏好和站内未读",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "A6",
+      "fps": [],
+      "accept": "全迁移本地库中成员从真实正常入口停用自己两台同名设备中的一台；重放并刷新后仅该设备停用，发布渠道偏好和已存站内未读不变，仅记一次撤销审计，零发送。"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-PUSH-DEVICE-PREF-ROUNDTRIP-DOT5",
+      "text": "A6-01 至 04：79 个迁移，PGlite 直连及内存 pg 桥分别选第二台、第一台同名设备。真实商户接口首次与重试均返回 204，重建 admin 数据入口复查：选中设备 REVOKED，另一台 ACTIVE，撤销审计仅一条；site.published 个人渠道顺序、原通知编号、时间和未读点保持不变。新增 2 例及相关定向回归 4 例通过，后台类型、Biome 和测试锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A6-PUSH-DEVICE-PREF-ROUNDTRIP-DOT5",
+      "title": "停用网页推送设备不影响发布提醒和站内未读",
+      "summary": "离线验证设备列表、停用、有效偏好和收件箱四个处理器。合成会话和已存站内通知，无新增站外送达记录或 fetch 调用；不涉及真实订阅、浏览器、第三方发送或实际网站发布。"
+    }
+  ]
+}
