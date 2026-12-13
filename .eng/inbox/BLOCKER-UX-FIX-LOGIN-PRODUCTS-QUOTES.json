@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定",
+      "detail": "PR #848（agent/gemini-ux-fix-login-products-quotes）虽已通过 agents-ci 且已贴 agents:manual，但同时修改了 3 份既有锁定测试（apps/admin/tests/frz09-ui-sms-error.test.ts、adm-prod-pack-preview.test.ts、adm-quote-dispute-evidence.test.ts）及对应 .eng/test-locks/*.json 清单，被 agents-policy 依据规则 3.17（lockedChangeProblems：贴标签也不放行）强制拦截。由于 P0-1 移除 /login 原型按钮与 P0-3 升级 /products、/quotes 主路由交互与原锁定断言存在直接契约冲突，非所有者严禁修改锁定测试或削弱门禁策略。",
+      "needs": "请所有者复核 PR #848（https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/848 ）中 3 份锁定测试更新范围后亲自裁定并由仓库管理员身份合入/放行，或明确指示拆分保留原锁定契约的替代方案。",
+      "affects": [
+        "FRZ09-UI-SMS-ERROR",
+        "ADM-PROD-PACK-PREVIEW",
+        "ADM-QUOTE-DISPUTE-EVIDENCE"
+      ]
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "title": "巡检登记 PR #848 锁定测试修改阻塞项",
+      "summary": "总控巡检发现非草稿 PR #848 因修改 3 份既有锁定测试及锁定清单被 agents-policy 拦截；依《必须停下等所有者的事》原则严禁擅自绕过，已通过 .eng/inbox/ 登记 owner_approval 阻塞项并在 PR #848 留存精准说明待所有者裁定。"
+    }
+  ]
+}
