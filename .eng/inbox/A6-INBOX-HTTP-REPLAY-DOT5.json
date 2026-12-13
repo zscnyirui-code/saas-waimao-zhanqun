@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-INBOX-HTTP-REPLAY-DOT5",
+      "title": "锁定站内信已读后重投仍只留一条且不复亮",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "A6",
+      "fps": [],
+      "accept": "合成商户在全迁移离线 PGlite 使用实际站内通知写入、GET 消息和未读查询，标记已读后以相同去重标识重投仍只一条、首次阅读时间保持且不复亮；新通知才复亮，其他合法收件人各自状态不受影响。不外发，不计费，不声称已读写入走 HTTP。"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-INBOX-HTTP-REPLAY-DOT5",
+      "text": "Dot5 独立锁测 A6-01。离线 PGlite 全量 79 份迁移，仅预置合成租户、用户、成员。由实际仓储写入站内信，调用 GET /api/notifications、未读查询和首次阅读仓储，重投后比较原编号、列表、已读时间和未读标记。另验新键出现第二条及同租户同事、同账号另一工作区各自仍未读。仅替换会话与数据库入口。目标 Vitest 1/1、admin 类型检查、单文件 Biome 和锁摘要复核通过；不覆盖邮件、计费或 HTTP 已读写接口。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A6-INBOX-HTTP-REPLAY-DOT5",
+      "title": "补齐站内信已读后重投的联动验收",
+      "summary": "将站内信落库、收件箱列表、首次已读和未读提示连起来验证；同一消息重投不重复显示、不恢复未读，新消息仍能点亮提示。仅新增测试与锁。"
+    }
+  ]
+}
