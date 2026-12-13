@@ -37,11 +37,16 @@ interface CatalogItem {
   readonly batchable: boolean
 }
 
-interface CoalescedItem {
-  readonly eventId: string
+interface CoalescedBatch {
+  readonly groupKey: string
+  readonly tenantId: string
+  readonly recipientUserId: string
   readonly eventCode: NotificationEventCode
-  readonly redactedSummary: string
-  readonly createdAtIso: string
+  readonly startMs: number
+  readonly endMs: number
+  count: number
+  digestEventId?: string
+  sending: boolean
 }
 
 interface InAppInboxEntry {
@@ -61,39 +66,58 @@ interface SignedQuickActionPayload {
   readonly expiresAtMs: number
 }
 
-function getLocalHourInTimeZone(date: Date, timeZone: string): number {
+function getLocalMinuteInTimeZone(date: Date, timeZone: string): number {
   let parts: Intl.DateTimeFormatPart[]
   try {
     parts = new Intl.DateTimeFormat('en-US', {
       timeZone,
-      hour: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
       hourCycle: 'h23',
     }).formatToParts(date)
   } catch {
     throw new AppError('invalid_input', `无效的时区标识: ${timeZone}`)
   }
-  const hourPart = parts.find((p) => p.type === 'hour')?.value
-  const parsed = hourPart !== undefined ? Number.parseInt(hourPart, 10) : Number.NaN
-  if (!Number.isFinite(parsed)) {
-    return date.getUTCHours()
-  }
-  return parsed % 24
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value)
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value)
+  if (!Number.isInteger(hour) || !Number.isInteger(minute)) throw new AppError('invalid_input', '无法确定收件人本地时间')
+  return (hour % 24) * 60 + minute
 }
 
-function isWithinDndWindow(localHour: number, startHour?: number, endHour?: number): boolean {
-  if (startHour === undefined || endHour === undefined || startHour === endHour) {
-    return false
-  }
-  if (startHour < endHour) {
-    return localHour >= startHour && localHour < endHour
-  }
-  // 跨午夜免打扰窗口（例如 22 -> 8）
-  return localHour >= startHour || localHour < endHour
+type QuietWindow = readonly [start: number, end: number]
+type StoredPreference = MemberNotificationPreference & { readonly quietWindow: QuietWindow | null }
+
+function normalizeQuietWindow(pref: MemberNotificationPreference): QuietWindow | null {
+  const { quietStartMinute, quietEndMinute, dndStartHourLocal, dndEndHourLocal } = pref
+  const hasMinutes = quietStartMinute !== undefined || quietEndMinute !== undefined
+  const hasHours = dndStartHourLocal !== undefined || dndEndHourLocal !== undefined
+  if (hasMinutes && hasHours) throw new AppError('invalid_input', '免打扰分钟与整点格式不能混用')
+  if ((!hasMinutes && !hasHours) || (quietStartMinute === null && quietEndMinute === null)) return null
+
+  const start = hasMinutes ? quietStartMinute : dndStartHourLocal
+  const end = hasMinutes ? quietEndMinute : dndEndHourLocal
+  const scale = hasMinutes ? 1 : 60
+  const max = hasMinutes ? 1439 : 23
+  const valid = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= max
+  if (!valid(start) || !valid(end) || start === end) throw new AppError('invalid_input', '免打扰起止须成对提供，且是范围内不同的整数')
+  return [start * scale, end * scale]
 }
 
 /** A6-09 出站通知摘要严格脱敏：严禁暴露买家完整明文邮箱、电话或长段私密留言正文 */
 function buildPrivacySafeSubject(rawSubjectName?: string): string {
   return rawSubjectName ? redactPiiText(rawSubjectName).text.replace(/\s+/g, ' ').trim().slice(0, 80) : ''
+}
+
+/** 只在投递边界把传输故障视为渠道失败；策略、限流和计费拒绝不能靠换渠道绕过。 */
+async function transportAccepted(deliver: () => Promise<boolean>): Promise<boolean> {
+  try {
+    return await deliver()
+  } catch (error) {
+    if (error instanceof AppError && error.code !== 'external_unavailable') {
+      throw error
+    }
+    return false
+  }
 }
 
 export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps, getNow: () => Date) {
@@ -108,13 +132,17 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   })
   const catalogByCode = new Map<NotificationEventCode, CatalogItem>(catalog.map((item) => [item.code, item]))
 
-  const prefsByMember = new Map<string, MemberNotificationPreference>()
-  const coalescedQueues = new Map<string, CoalescedItem[]>()
+  const prefsByMember = new Map<string, StoredPreference>()
+  const coalescedBatches = new Set<CoalescedBatch>()
+  const latestBatchByGroup = new Map<string, CoalescedBatch>()
   const inAppInboxByMember = new Map<string, InAppInboxEntry[]>()
   const consumedQuickActionNonces = new Set<string>()
 
-  function inMemberQuietHours(pref: MemberNotificationPreference, at: Date): boolean {
-    return isWithinDndWindow(getLocalHourInTimeZone(at, pref.timeZone), pref.dndStartHourLocal, pref.dndEndHourLocal)
+  function inMemberQuietHours(pref: StoredPreference, at: Date): boolean {
+    if (!pref.quietWindow) return false
+    const [start, end] = pref.quietWindow
+    const minute = getLocalMinuteInTimeZone(at, pref.timeZone)
+    return start < end ? minute >= start && minute < end : minute >= start || minute < end
   }
 
   function listRegisteredEventCatalog(): readonly CatalogItem[] {
@@ -126,14 +154,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const userId = requireNonEmptyString(pref.userId, 'userId')
     const timeZone = requireNonEmptyString(pref.timeZone, 'timeZone')
     // 立即校验 IANA 时区合法性
-    getLocalHourInTimeZone(getNow(), timeZone)
-    const { dndStartHourLocal: start, dndEndHourLocal: end } = pref
-    if (start !== undefined || end !== undefined) {
-      const validHour = (hour: number | undefined) => hour !== undefined && Number.isInteger(hour) && hour >= 0 && hour <= 23
-      if (!validHour(start) || !validHour(end) || start === end) {
-        throw new AppError('invalid_input', '免打扰起止小时必须成对提供，取 0 到 23 之间不同的整数')
-      }
-    }
+    getLocalMinuteInTimeZone(getNow(), timeZone)
+    const quietWindow = normalizeQuietWindow(pref)
 
     prefsByMember.set(`${tenantId}\0${userId}`, {
       ...pref,
@@ -141,6 +163,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       userId,
       timeZone,
       preferredChannels: [...pref.preferredChannels],
+      quietWindow,
     })
   }
 
@@ -173,6 +196,10 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       createdAtIso,
     })
 
+    const sender = deps.channelSender
+    const sendTo = (recipient: string): Promise<boolean> =>
+      sender ? transportAccepted(async () => (await sender(channel, recipient, outboundPayload)).ok) : Promise.resolve(false)
+
     if (channel === 'WHATSAPP_TEMPLATE') {
       if (!whatsappPaidOptIn) {
         return { ok: false, walletChargedMicros: 0 }
@@ -182,11 +209,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
       if (!avail || avail.availableMicros < WHATSAPP_TEMPLATE_COST_MICROS) {
         return { ok: false, walletChargedMicros: 0 }
       }
-      if (!deps.channelSender) {
-        return { ok: false, walletChargedMicros: 0 }
-      }
-      const sendRes = await deps.channelSender('WHATSAPP_TEMPLATE', recipientUserId, outboundPayload)
-      if (!sendRes.ok) {
+      if (!(await sendTo(recipientUserId))) {
         return { ok: false, walletChargedMicros: 0 }
       }
       try {
@@ -205,11 +228,8 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (channel === 'IN_APP') {
-      if (deps.channelSender) {
-        const res = await deps.channelSender('IN_APP', recipientUserId, outboundPayload)
-        if (!res.ok) {
-          return { ok: false, walletChargedMicros: 0 }
-        }
+      if (sender && !(await sendTo(recipientUserId))) {
+        return { ok: false, walletChargedMicros: 0 }
       }
       appendInAppInbox(tenantId, recipientUserId, {
         eventId,
@@ -221,26 +241,24 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (channel === 'EMAIL') {
-      if (deps.channelSender) {
-        const res = await deps.channelSender('EMAIL', recipientEmail, outboundPayload)
-        return { ok: res.ok, walletChargedMicros: 0 }
+      if (sender) {
+        return { ok: await sendTo(recipientEmail), walletChargedMicros: 0 }
       }
-      await deps.mail.sendMail({
-        tenantId,
-        to: recipientEmail,
-        subject: `[${eventCode}] Merchant Notification`,
-        bodyText: redactedSummary,
-        idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
+      const ok = await transportAccepted(async () => {
+        await deps.mail.sendMail({
+          tenantId,
+          to: recipientEmail,
+          subject: params.title,
+          bodyText: redactedSummary,
+          idempotencyKey: `notify-mail:${tenantId}:${eventId}`,
+        })
+        return true
       })
-      return { ok: true, walletChargedMicros: 0 }
+      return { ok, walletChargedMicros: 0 }
     }
 
     // WEB_PUSH / TELEGRAM / WECHAT_TEMPLATE
-    if (!deps.channelSender) {
-      return { ok: false, walletChargedMicros: 0 }
-    }
-    const res = await deps.channelSender(channel, recipientUserId, outboundPayload)
-    return { ok: res.ok, walletChargedMicros: 0 }
+    return { ok: await sendTo(recipientUserId), walletChargedMicros: 0 }
   }
 
   async function deliverAcrossChannelChain(params: {
@@ -259,7 +277,7 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
   }> {
     const pref = prefsByMember.get(`${params.tenantId}\0${params.recipientUserId}`)
     // A6-04：未设置时可走邮件；显式关闭全部站外渠道时，回退也不能重新打开邮件。
-    const chain: NotificationChannelKind[] = [...(pref?.preferredChannels ?? [])]
+    const chain: NotificationChannelKind[] = [...new Set(pref?.preferredChannels ?? [])]
     const allowOutbound = !pref || chain.some((channel) => channel !== 'IN_APP')
     if (allowOutbound && !chain.includes('EMAIL')) chain.push('EMAIL')
     if (!chain.includes('IN_APP')) chain.push('IN_APP')
@@ -340,15 +358,26 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     }
 
     if (!eventMeta.isSecurityCritical && eventMeta.batchable && typeof input.coalesceWindowMs === 'number' && input.coalesceWindowMs > 0) {
-      const batchKey = `${tenantId}\0${recipientUserId}\0${input.eventCode}`
-      const queue = coalescedQueues.get(batchKey) ?? []
-      queue.push({
-        eventId,
-        eventCode: input.eventCode,
-        redactedSummary,
-        createdAtIso,
-      })
-      coalescedQueues.set(batchKey, queue)
+      const groupKey = JSON.stringify([tenantId, recipientUserId, input.eventCode])
+      const nowMs = nowDate.getTime()
+      const latest = latestBatchByGroup.get(groupKey)
+      // 窗口由首条通知固定；已开始投递的摘要不再接收新通知。
+      if (latest && !latest.digestEventId && nowMs >= latest.startMs && nowMs < latest.endMs) {
+        latest.count++
+      } else {
+        const batch: CoalescedBatch = {
+          groupKey,
+          tenantId,
+          recipientUserId,
+          eventCode: input.eventCode,
+          startMs: nowMs,
+          endMs: nowMs + input.coalesceWindowMs,
+          count: 1,
+          sending: false,
+        }
+        coalescedBatches.add(batch)
+        latestBatchByGroup.set(groupKey, batch)
+      }
       return {
         eventId,
         status: 'BATCH_QUEUED',
@@ -388,36 +417,41 @@ export function createNotificationsHubHandlers(deps: NotificationsAndCrmProDeps,
     const tid = requireNonEmptyString(tenantId, 'tenantId')
     const uid = requireNonEmptyString(recipientUserId, 'recipientUserId')
     const email = requireNonEmptyString(recipientEmail, 'recipientEmail').toLowerCase()
-    const prefix = `${tid}\0${uid}\0`
 
     let flushedBatches = 0
     let mergedCount = 0
 
-    for (const [key, items] of [...coalescedQueues.entries()]) {
-      if (!key.startsWith(prefix) || items.length === 0) continue
+    for (const batch of [...coalescedBatches]) {
+      if (batch.tenantId !== tid || batch.recipientUserId !== uid || !coalescedBatches.has(batch)) continue
+      // 同一收件人的并行 flush 不越过正在发送的摘要。
+      if (batch.sending) break
       // 安全事件从不入合并队列。两批之间时区、偏好或当前时间都可能变化，发送前重查；静默时保留队列。
       const pref = prefsByMember.get(`${tid}\0${uid}`)
       if (pref && inMemberQuietHours(pref, getNow())) break
-      coalescedQueues.delete(key)
 
-      const first = items[0]
-      if (!first) continue
-      const digestEventId = `ntf-batch-${randomUUID()}`
-      const digest = renderNotificationCopy(first.eventCode, prefsByMember.get(`${tid}\0${uid}`)?.locale, { count: items.length })
+      const digestEventId = batch.digestEventId ?? `ntf-batch-${randomUUID()}`
+      batch.digestEventId = digestEventId
+      const digest = renderNotificationCopy(batch.eventCode, pref?.locale, { count: batch.count })
+      batch.sending = true
+      try {
+        await deliverAcrossChannelChain({
+          tenantId: tid,
+          recipientUserId: uid,
+          recipientEmail: email,
+          eventId: digestEventId,
+          eventCode: batch.eventCode,
+          title: digest.title,
+          redactedSummary: digest.summary,
+          createdAtIso: getNow().toISOString(),
+        })
+      } finally {
+        batch.sending = false
+      }
 
-      await deliverAcrossChannelChain({
-        tenantId: tid,
-        recipientUserId: uid,
-        recipientEmail: email,
-        eventId: digestEventId,
-        eventCode: first.eventCode,
-        title: digest.title,
-        redactedSummary: digest.summary,
-        createdAtIso: getNow().toISOString(),
-      })
-
+      coalescedBatches.delete(batch)
+      if (latestBatchByGroup.get(batch.groupKey) === batch) latestBatchByGroup.delete(batch.groupKey)
       flushedBatches += 1
-      mergedCount += items.length
+      mergedCount += batch.count
     }
 
     return { flushedBatches, mergedCount }

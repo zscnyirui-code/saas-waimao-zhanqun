@@ -1,0 +1,95 @@
+{
+  "brandName": "外贸建站与经营平台",
+  "navLabel": "官网主导航",
+  "nav": {
+    "product": "产品",
+    "industries": "行业方案",
+    "pricing": "价格",
+    "cases": "案例",
+    "help": "帮助中心",
+    "signIn": "登录",
+    "join": "凭邀请码开户"
+  },
+  "hero": {
+    "titleLine1": "交资料，",
+    "titleLine2": "得一个会接询盘的外贸官网",
+    "subtitle": "上传产品目录，AI 抽取参数、生成多语言网站。每一个参数都能追溯到你确认过的资料。询盘、报价、收款和社媒发布，一个后台搞定。",
+    "primaryCta": "凭邀请码开户",
+    "secondaryCta": "浏览模板",
+    "complianceNote": "凭邀请码开户 · 平台不经手商户货款 · 使用前可先看预估"
+  },
+  "industries": {
+    "disclaimer": "示例行业 · 非客户背书",
+    "items": {
+      "commercialLighting": "商业照明",
+      "outdoorLighting": "户外照明",
+      "kitchenAppliances": "厨房电器",
+      "homeAppliances": "生活电器",
+      "personalCare": "个护电器"
+    }
+  },
+  "features": {
+    "heading": "从资料到成交，一条链路",
+    "ledgerTitle": "事实账本",
+    "ledgerBody": "产品参数、证书、数字都来自你确认过的资料，过期自动提醒，绝不胡编。",
+    "siteTitle": "AI 建站",
+    "siteBody": "英语、简体和繁体中文。发布前检查搜索信息、内容事实与合规页面。",
+    "quoteTitle": "询盘到收款",
+    "quoteBody": "多渠道询盘统一收件箱，AI 起草回复和报价单，支付机构直接收款。",
+    "socialTitle": "社媒自动发布",
+    "socialBody": "按书面授权自动排期发布，过检查闸门，随时一键停止。"
+  },
+  "steps": {
+    "heading": "三步上线",
+    "step1Title": "上传资料",
+    "step1Body": "产品目录、证书、工厂照片、旧网站",
+    "step2Title": "确认事实",
+    "step2Body": "逐条确认 AI 抽取的参数，过期会提醒",
+    "step3Title": "预览并发布",
+    "step3Body": "先发平台子域；符合条件后再绑自有域名"
+  },
+  "cta": {
+    "heading": "用自己的样本，看看买家会看到什么",
+    "button": "凭邀请码开户"
+  },
+  "footer": {
+    "copyright": "© 2026 · 吉隆坡 · 宁波",
+    "colProduct": "产品",
+    "colCompany": "公司",
+    "colLegal": "法律",
+    "aiSite": "AI 建站",
+    "inquiryQuote": "询盘与报价",
+    "socialAuto": "社媒自动发布",
+    "about": "关于我们",
+    "security": "安全与合规",
+    "securityTxt": "security.txt",
+    "terms": "服务条款",
+    "privacy": "隐私政策",
+    "subprocessors": "子处理方清单"
+  },
+  "join": {
+    "eyebrow": "内测开通",
+    "title": "凭邀请码开户或登录",
+    "subtitle": "内测开户需输入有效邀请码。注册不赠送用量额度。已有账号可使用邮箱或已授权的登录方式。",
+    "prepLabel": "开户前",
+    "prepValue": "准备公司名称、工作邮箱与有效邀请码",
+    "pricingLabel": "费用",
+    "pricingValue": "不设月费；收费服务按实际消耗。",
+    "companyLabel": "公司名称",
+    "companyHint": "用于标识您的企业工作台。",
+    "companyPlaceholder": "例如：宁波明光照明有限公司",
+    "companyError": "请填写至少 2 个字符的公司名称。",
+    "emailLabel": "工作邮箱",
+    "emailHint": "用于接收后续开通通知与登录验证。",
+    "emailPlaceholder": "owner@example.com",
+    "emailError": "请输入有效的工作邮箱地址。",
+    "inviteLabel": "邀请码",
+    "inviteHint": "输入 6 位以上字母、数字或连字符组成的邀请码。",
+    "invitePlaceholder": "INV-2026-01",
+    "inviteError": "请输入格式有效的邀请码（至少 6 位字母、数字或连字符）。",
+    "submitButton": "校验邀请码并继续",
+    "signInButton": "已有账号，前往商户后台登录",
+    "backHome": "返回首页",
+    "precheckReady": "表单格式核验通过：正式开通服务（I7 / A1）接入后将校验邀请码并引导进入商户后台，当前不会发送验证邮件或创建账号。"
+  }
+}

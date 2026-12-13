@@ -8,7 +8,7 @@ export interface PgAssetRow {
   readonly id: string
   readonly tenantId: string
   readonly kind: 'IMAGE' | 'VIDEO' | 'DOCUMENT'
-  readonly origin: 'UPLOADED' | 'AI_GENERATED' | 'AI_EDITED'
+  readonly origin: 'UPLOADED' | 'AI_GENERATED' | 'AI_EDITED' | 'LICENSED_STOCK'
   readonly storageKey: string
   readonly sha256: string
   readonly isFactualDepiction: boolean
@@ -84,7 +84,7 @@ export interface ExtendedPgRepositories {
     readonly tenantId: string
     readonly userId?: string
     readonly kind: 'IMAGE' | 'VIDEO' | 'DOCUMENT'
-    readonly origin: 'UPLOADED' | 'AI_GENERATED' | 'AI_EDITED'
+    readonly origin: PgAssetRow['origin']
     readonly storageKey: string
     readonly mimeType: string
     readonly sizeBytes: number

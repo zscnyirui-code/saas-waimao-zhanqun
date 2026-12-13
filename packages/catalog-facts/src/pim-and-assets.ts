@@ -41,9 +41,9 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
       primaryAssetId = requireNonEmptyString(input.primaryAssetId, 'primaryAssetId')
       const registeredAsset = bucket.assetsById.get(primaryAssetId)
       if (registeredAsset) {
-        // B5 验收：AI 生成的图片无法设为产品主图
-        if (registeredAsset.origin === 'AI') {
-          throw new AppError('validation_failed', 'AI-generated asset cannot be set as primary product image')
+        // B4-06 / 0330：已登记的主图必须是商户实拍上传，图库授权不代表实拍。
+        if (registeredAsset.origin !== 'MERCHANT') {
+          throw new AppError('validation_failed', 'Only merchant-uploaded photos can be set as the primary product image')
         }
       } else {
         // 跨租户隔离：若该编号属于其他租户的素材则拒绝引用
@@ -55,12 +55,24 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
       }
     }
 
-    if (input.productId !== undefined) {
-      const productId = requireNonEmptyString(input.productId, 'productId')
-      const existing = bucket.productsById.get(productId)
-      if (!existing) {
-        throw new AppError('not_found', `product ${productId} not found in tenant ${tenantId}`)
+    const productId = input.productId === undefined ? null : requireNonEmptyString(input.productId, 'productId')
+    const existing = productId === null ? undefined : bucket.productsById.get(productId)
+    if (productId !== null && !existing) {
+      throw new AppError('not_found', `product ${productId} not found in tenant ${tenantId}`)
+    }
+
+    // B4-03 / 0330：变体 SKU 在租户内唯一。沿用请求内的去空格比较，保留原始展示值。
+    if (seenSkus.size > 0) {
+      for (const product of bucket.productsById.values()) {
+        if (product.id === productId) continue
+        for (const variant of product.variants) {
+          const sku = variant.sku.trim()
+          if (seenSkus.has(sku)) throw new AppError('conflict', `duplicate variant sku: ${sku}`)
+        }
       }
+    }
+
+    if (existing) {
       const updated: ProductCatalogItem = {
         id: existing.id,
         tenantId,

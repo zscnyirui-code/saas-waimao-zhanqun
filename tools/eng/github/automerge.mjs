@@ -1,0 +1,126 @@
+// ENG-22：事件驱动自动合并判定（纯函数，失败关闭，不依赖 GitHub Enterprise 或 Merge Queue）。
+// 核心底线：同 headSha 上来自 main 工作流的 agents-policy + agents-ci 均最新成功、无急停、非草稿、同仓、协作者写权限、无暂停标签。
+
+export const HOLD_LABELS = ['agents:hold', 'do-not-merge']
+export const WRITE_PERMISSIONS = ['admin', 'maintain', 'write']
+export const REQUIRED_CHECK_WORKFLOWS = {
+  policy: { name: 'agents-policy', path: '.github/workflows/agents-policy.yml', event: 'pull_request_target' },
+  ci: { name: 'agents-ci', path: '.github/workflows/agents-ci.yml', event: 'pull_request' },
+}
+
+const SHA_RE = /^[0-9a-f]{40}$/
+const isObj = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v)
+
+/**
+ * 核验 check-run 所属的 workflow_run 确来自 main 上对应路径与事件（防止同名伪造检查）。
+ */
+export function isAuthenticWorkflowRun({ run, expectedPath, expectedEvent, prNumber, baseRef = 'main' } = {}) {
+  if (!isObj(run)) return false
+  const p = String(run.path ?? '')
+  if (p !== expectedPath && p !== `${expectedPath}@refs/heads/${baseRef}`) return false
+  if (run.event !== expectedEvent) return false
+  if (Array.isArray(run.pull_requests) && run.pull_requests.length > 0) {
+    return run.pull_requests.some((pr) => pr?.number === prNumber && pr?.base?.ref === baseRef)
+  }
+  return true
+}
+
+function runTimestamp(r) {
+  const c = Date.parse(r?.completedAt ?? '')
+  if (Number.isFinite(c)) return c
+  const s = Date.parse(r?.startedAt ?? '')
+  if (Number.isFinite(s)) return s
+  return 0
+}
+
+function latestCheckProblem(label, runs, headSha) {
+  const list = Array.isArray(runs) ? runs.filter((r) => isObj(r) && r.headSha === headSha) : []
+  if (list.length === 0) return `缺少当前提交（${headSha.slice(0, 8)}）的 ${label} 检查记录`
+  if (list.some((r) => r.status && r.status !== 'completed')) {
+    return `${label} 在当前提交仍有运行中/排队中的检查`
+  }
+  const latest = [...list].sort((a, b) => runTimestamp(a) - runTimestamp(b)).at(-1)
+  if (latest?.status !== 'completed' || latest?.conclusion !== 'success') {
+    return `${label} 最新检查未通过（status=${String(latest?.status ?? 'unknown')}, conclusion=${String(latest?.conclusion ?? 'none')}）`
+  }
+  return null
+}
+
+/**
+ * 判断单个 PR 是否满足无人值守自动合并条件（纯函数，失败关闭）。
+ */
+export function evaluateAutomerge({ pr, authorPermission, policyRuns, ciRuns, stopVar = '', stopIssuesCount } = {}) {
+  const problems = []
+  if (stopVar === '1') problems.push('仓库变量 AGENTS_STOP=1，已急停')
+  if (stopIssuesCount !== 0) problems.push(`存在开放的 agents:stop 急停 Issue 或无法核实数量（count=${String(stopIssuesCount)}）`)
+
+  if (!isObj(pr)) {
+    return { eligible: false, reason: 'missing_pr', problems: [...problems, '缺少 PR 对象'], sha: null }
+  }
+  if (pr.state !== 'open') problems.push(`PR 状态不是 open（${String(pr.state ?? '')}）`)
+  if (pr.draft === true) problems.push('草稿 PR 不自动合并')
+  if (pr.base?.ref !== 'main') problems.push(`目标分支不是 main（${String(pr.base?.ref ?? '')}）`)
+
+  const baseRepo = pr.base?.repo?.full_name
+  const headRepo = pr.head?.repo?.full_name
+  if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) {
+    problems.push('跨仓 fork PR 禁止自动合并')
+  }
+
+  const headSha = typeof pr.head?.sha === 'string' ? pr.head.sha : ''
+  if (!SHA_RE.test(headSha)) {
+    problems.push(`PR head SHA 非法：${headSha}`)
+  }
+
+  const labelNames = (Array.isArray(pr.labels) ? pr.labels : []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+  const hold = labelNames.filter((l) => HOLD_LABELS.includes(l))
+  if (hold.length > 0) problems.push(`PR 带有暂停合并标签：${hold.join('、')}`)
+
+  if (pr.mergeable === false || pr.mergeable_state === 'dirty') {
+    problems.push('PR 与 main 存在合并冲突')
+  }
+
+  if (!WRITE_PERMISSIONS.includes(authorPermission)) {
+    problems.push(`PR 作者对仓库没有写权限（permission=${String(authorPermission ?? 'null')}）`)
+  }
+
+  if (SHA_RE.test(headSha)) {
+    const pErr = latestCheckProblem('agents-policy', policyRuns, headSha)
+    if (pErr) problems.push(pErr)
+    const cErr = latestCheckProblem('agents-ci', ciRuns, headSha)
+    if (cErr) problems.push(cErr)
+  }
+
+  return {
+    eligible: problems.length === 0,
+    reason: problems.length === 0 ? 'eligible' : 'blocked',
+    problems,
+    sha: problems.length === 0 ? headSha : null,
+  }
+}
+
+/**
+ * 从 PR 列表阶段快速过滤明确无望自动合并的项（草稿、非 open、非 main、fork、含暂停标签），避免后续详情/检查请求。
+ */
+export function isListCandidateForAutomerge(pr, baseRef = 'main') {
+  if (!isObj(pr) || pr.state !== 'open' || pr.draft !== false) return false
+  if (pr.base?.ref !== baseRef) return false
+  const baseRepo = pr.base?.repo?.full_name
+  const headRepo = pr.head?.repo?.full_name
+  if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) return false
+  const labelNames = (Array.isArray(pr.labels) ? pr.labels : []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+  if (labelNames.some((l) => HOLD_LABELS.includes(l))) return false
+  return true
+}
+
+/**
+ * 在查询 /check-runs 与 /actions/runs 之前，先短路冲突、无写权限或缺少合法 headSha 的 PR。
+ */
+export function isQuickBlockedForAutomerge(pr, authorPermission, baseRef = 'main') {
+  if (!isListCandidateForAutomerge(pr, baseRef)) return true
+  if (pr.mergeable === false || pr.mergeable_state === 'dirty') return true
+  const headSha = typeof pr.head?.sha === 'string' ? pr.head.sha : ''
+  if (!SHA_RE.test(headSha)) return true
+  if (!WRITE_PERMISSIONS.includes(authorPermission)) return true
+  return false
+}

@@ -39,6 +39,9 @@ export interface MemberNotificationPreference {
   /** 免打扰开始与结束小时（0..23，按成员个人 timeZone 计算，支持跨午夜如 22 -> 8） */
   readonly dndStartHourLocal?: number
   readonly dndEndHourLocal?: number
+  /** 与 0154 的已生效偏好同名：本地零点起的分钟，成对给出；双 null 表示关闭。不能与旧整点字段混用。 */
+  readonly quietStartMinute?: number | null
+  readonly quietEndMinute?: number | null
   readonly whatsappPaidOptIn?: boolean
 }
 
@@ -119,12 +122,15 @@ export interface NotificationsAndCrmProDeps {
     bodyJson: string,
     signatureHeader: string,
     target: { readonly href: string; readonly pinnedIps: readonly string[] },
+    options?: { readonly signal: AbortSignal },
   ) => Promise<{ readonly status: number }>
   /**
    * 投递前解析商户 Webhook 主机并复核公网。不注入时使用 createDefaultWebhookHostResolver()（独立 Resolver，8.8.8.8，A+AAAA），
    * 解析失败、结果为空或任一 IP 非公网都拒绝投递（fail-closed）；注入时只用注入的解析器。
    */
   readonly resolveWebhookHostIps?: (hostname: string) => Promise<readonly string[]>
+  /** 单次异步投递的整体等待预算，含准备、发送、尽力而为的审计；默认 15000 毫秒。依赖可协作响应取消。 */
+  readonly webhookDispatchDeadlineMs?: number
   readonly now?: () => Date
 }
 

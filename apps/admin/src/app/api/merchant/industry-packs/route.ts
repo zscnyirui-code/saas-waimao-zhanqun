@@ -1,5 +1,6 @@
 // B6: list choices for onboarding, not the tenant's pinned version or a pack's editorial metadata.
-import { ERROR_CODES } from '@platform/core'
+import { ERROR_CODES, isAppError } from '@platform/core'
+import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -30,8 +31,9 @@ export async function GET(request: Request): Promise<Response> {
     if (!page) return failure('invalid_input')
 
     const db = await getDb()
-    const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, (tx) =>
-      tx.query<{ packs: Pack[] }>(
+    const { rows } = await db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      await readMemberTenantState(tx)
+      return tx.query<{ packs: Pack[] }>(
         `SELECT (
            SELECT COALESCE(jsonb_agg(jsonb_build_object('code', choices.code, 'names', choices.names)
                                      ORDER BY choices.code COLLATE "C"), '[]'::jsonb)
@@ -46,14 +48,15 @@ export async function GET(request: Request): Promise<Response> {
          ) AS packs
          WHERE app_member_can($1::uuid, 'fact.manage', 'read')`,
         [session.tenantId, page.after, page.limit + 1],
-      ),
-    )
+      )
+    })
     const row = rows[0]
     if (!row) return failure('forbidden')
     const packs = row.packs.slice(0, page.limit)
     const nextCursor = row.packs.length > page.limit ? packs.at(-1)?.code : null
     return Response.json({ packs, nextCursor }, { headers })
   } catch (error) {
+    if (isAppError(error) && error.code === 'forbidden') return failure('forbidden')
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
   }

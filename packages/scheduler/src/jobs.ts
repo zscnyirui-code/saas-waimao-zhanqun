@@ -96,6 +96,7 @@ export async function executeScheduledJob(
     case 'SYNTHETIC_STOREFRONT_PROBE': {
       let probedTenants = 0
       let unhealthyTenants = 0
+      let hostLookupFailed = false
       const nowMs = now().getTime()
 
       for (const tenantId of tenantIds) {
@@ -105,25 +106,39 @@ export async function executeScheduledJob(
         }
 
         const candidateHost = `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
-        const pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
+        let pointer: Awaited<ReturnType<typeof runtime.adapters.edgeKv.resolveHost>>
+        try {
+          pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
+        } catch {
+          // 归属不明时不采样，巡检完其余租户再统一告警，避免写入适配器原始错误。
+          hostLookupFailed = true
+          continue
+        }
         if (!pointer || pointer.tenantId !== tenantId) {
           continue
         }
 
         const pageStart = performance.now()
-        const pageRes = await runtime.siteEngine.handleStorefrontRequest(
-          {
-            method: 'GET',
-            hostname: candidateHost,
-            pathname: '/',
-          },
-          nowMs,
-        )
+        let pageStatusCode: number
+        try {
+          const pageRes = await runtime.siteEngine.handleStorefrontRequest(
+            {
+              method: 'GET',
+              hostname: candidateHost,
+              pathname: '/',
+            },
+            nowMs,
+          )
+          pageStatusCode = pageRes.status
+        } catch {
+          // 没有 HTTP 响应时仍记录失败样本；采样器自身的异常交由任务级隔离。
+          pageStatusCode = 0
+        }
         const pageLatencyMs = Math.max(0, Math.round(performance.now() - pageStart))
         runtime.growthOps.recordSyntheticProbe({
           tenantId,
           target: 'HOMEPAGE',
-          statusCode: pageRes.status,
+          statusCode: pageStatusCode,
           latencyMs: pageLatencyMs,
         })
 
@@ -163,6 +178,10 @@ export async function executeScheduledJob(
         if (!slo.healthy) {
           unhealthyTenants += 1
         }
+      }
+
+      if (hostLookupFailed) {
+        throw new AppError('internal', 'synthetic storefront probe host lookup failed')
       }
 
       return {

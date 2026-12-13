@@ -1,0 +1,98 @@
+{
+  "brandTitle": "Platform Operations",
+  "brandSubtitle": "Staff only · Kuala Lumpur time",
+  "timezoneNotice": "All timestamps are shown in Kuala Lumpur time (UTC+8).",
+  "navLabel": "Operations primary navigation",
+  "searchLabel": "Search operations console",
+  "searchPlaceholder": "Search by tenant, domain, email, or ticket ID…",
+  "staffStatus": "Staff sign-in pending connection (I1)",
+  "loadingLabel": "Loading operations data",
+  "reload": "Reload",
+  "viewOverview": "Back to Overview",
+  "sections": {
+    "overview": {
+      "nav": "Overview",
+      "title": "Operations Overview",
+      "emptyTitle": "No operations items require attention",
+      "emptyBody": "Tenant health, moderation queues, and service alerts will appear here once module I1 is connected.",
+      "errorMessage": "Could not load operations overview. Check your connection and select Reload."
+    },
+    "tenants": {
+      "nav": "Tenants",
+      "title": "Tenant Directory",
+      "emptyTitle": "No tenant records available yet",
+      "emptyBody": "Search tenants by status, domain, or work email once the tenant directory is connected.",
+      "errorMessage": "Could not load tenant directory. Select Reload to try again."
+    },
+    "trust-safety": {
+      "nav": "Trust & Safety",
+      "title": "Trust & Safety",
+      "emptyTitle": "No open abuse reports or risk cases",
+      "emptyBody": "Abuse reports, pre-publish flags, and payment risk reviews will appear here once connected.",
+      "errorMessage": "Could not load Trust & Safety queue. Select Reload to try again."
+    },
+    "kyb": {
+      "nav": "KYB Review",
+      "title": "Business Verification Review",
+      "emptyTitle": "No pending KYB verification cases",
+      "emptyBody": "Merchant verification exception reviews will queue here by priority once connected.",
+      "errorMessage": "Could not load KYB review queue. Select Reload to try again."
+    },
+    "audit": {
+      "nav": "Audit Log",
+      "title": "Audit Log",
+      "emptyTitle": "No audit entries to display",
+      "emptyBody": "High-risk operations and dual-review approvals will be archived here in Kuala Lumpur time.",
+      "errorMessage": "Could not load audit log entries. Select Reload to try again."
+    },
+    "metering": {
+      "nav": "Metering & Cost",
+      "title": "Metering & Cost",
+      "emptyTitle": "No metering or cost reports yet",
+      "emptyBody": "Third-party channel fees, model usage, and monthly reconciliation will appear here once connected.",
+      "errorMessage": "Could not load metering data. Select Reload to try again."
+    },
+    "model-gateway": {
+      "nav": "Model Gateway",
+      "title": "Model Gateway",
+      "emptyTitle": "No model routes configured yet",
+      "emptyBody": "Model onboarding approvals, health checks, and rate limits will appear here once connected.",
+      "errorMessage": "Could not load Model Gateway status. Select Reload to try again."
+    },
+    "compliance": {
+      "nav": "Compliance",
+      "title": "Compliance Operations",
+      "emptyTitle": "No compliance items pending review",
+      "emptyBody": "Subprocessor updates, policy versions, and retention schedules will be tracked here once connected.",
+      "errorMessage": "Could not load compliance items. Select Reload to try again."
+    },
+    "knowledge": {
+      "nav": "Knowledge Base",
+      "title": "Platform Knowledge Base",
+      "emptyTitle": "No regulatory or platform rule entries yet",
+      "emptyBody": "Manage platform rule entries with review deadlines; overdue entries carry a stale-review warning before AI citations.",
+      "errorMessage": "Could not load Knowledge Base entries or overdue review status. Select Reload to try again."
+    },
+    "observability": {
+      "nav": "Observability & Alerts",
+      "title": "Observability & Alerts",
+      "emptyTitle": "No active service alerts",
+      "emptyBody": "SLO metrics, backup recovery drills, and incident runbooks will appear here once connected.",
+      "errorMessage": "Could not load observability status. Select Reload to try again."
+    },
+    "feature-flags": {
+      "nav": "Feature Flags",
+      "title": "Feature Flags",
+      "emptyTitle": "No feature flags configured yet",
+      "emptyBody": "Rollout percentages, tenant overrides, and canary rollback controls will appear here once connected.",
+      "errorMessage": "Could not load feature flags. Select Reload to try again."
+    },
+    "staff": {
+      "nav": "Staff & Access",
+      "title": "Staff & Permissions",
+      "emptyTitle": "No staff access records available yet",
+      "emptyBody": "Platform staff roles and temporary read-only access reviews will be managed here once connected.",
+      "errorMessage": "Could not load staff directory. Select Reload to try again."
+    }
+  }
+}

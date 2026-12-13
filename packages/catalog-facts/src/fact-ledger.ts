@@ -45,8 +45,20 @@ const HIGH_RISK_ATTRIBUTE_RE =
 const ORIGIN_CLAIM_TEXT_RE =
   /\b(?:made|manufactured|produced|assembled|origin(?:ated)?)\s+(?:in|from)\b|\bcountry\s+of\s+origin\b|\b(?:vietnam|malaysia|thailand|indonesia|cambodia|singapore|philippines|myanmar|laos|southeast\s+asia)\b|原产(?:地|于)?|(?:越南|马来西亚|泰国|印度尼西亚|印尼|柬埔寨|新加坡|菲律宾|缅甸|老挝|东南亚)(?:制造|组装|生产|工厂|基地)?|(?:制造|组装)(?:基地|厂)/i
 
+// 繁体地名可能只是寄送目的地，需与制造、组装等表述连用。
+const TRADITIONAL_REGION = /(?:馬來西亞|泰國|印度尼西亞|菲律賓|緬甸|寮國|老撾|東南亞|臺灣|台灣)/u.source
+const TRADITIONAL_ORIGIN_CLAIM_RE = new RegExp(
+  String.raw`原產(?:地|於)|${TRADITIONAL_REGION}\s*(?:製造|組裝|生產|設廠|工廠)|(?:製造|組裝|生產)\s*於\s*${TRADITIONAL_REGION}`,
+  'u',
+)
+
 // B2-04 绝对化用语检测
-const SUPERLATIVE_CLAIM_TEXT_RE = /\b(?:world'?s?\s+(?:largest|biggest|first|best|no\.?\s*1)|number\s+one|#1)\b|全球最大|全国第一|行业第一/i
+// A hash is not a word character: match a standalone #1 without treating part of a model ID as a rank.
+const SUPERLATIVE_CLAIM_TEXT_RE =
+  /\b(?:world'?s?\s+(?:largest|biggest|first|best|no\.?\s*1)|number\s+one)\b|(?<![\p{L}\p{M}\p{N}_#])#1(?![\p{L}\p{M}\p{N}_])|全球最大|全国第一|行业第一/iu
+
+// “全國第一季”是时间范围，并非名次。
+const TRADITIONAL_RANK_CLAIM_RE = /(?:全國|行業|業界)\s*第一\s*(?=$|\p{P}|名|品牌|供應商|廠商)/u
 
 function extractTextFragments(value: FactValue): string[] {
   if (value.t === 'text') return [value.text]
@@ -70,7 +82,12 @@ function resolveFactRiskLevel(subjectType: FactSubjectType, attributeKey: string
 
   if (floor !== 'HIGH') {
     for (const fragment of extractTextFragments(value)) {
-      if (ORIGIN_CLAIM_TEXT_RE.test(fragment) || SUPERLATIVE_CLAIM_TEXT_RE.test(fragment)) {
+      if (
+        ORIGIN_CLAIM_TEXT_RE.test(fragment) ||
+        TRADITIONAL_ORIGIN_CLAIM_RE.test(fragment) ||
+        SUPERLATIVE_CLAIM_TEXT_RE.test(fragment) ||
+        TRADITIONAL_RANK_CLAIM_RE.test(fragment)
+      ) {
         floor = 'HIGH'
         break
       }

@@ -16,6 +16,12 @@
 
 商户后台已有 `GET /api/health`，用于开发预览的数据库连通性检查。它无需登录，无请求参数。探测成功返回 HTTP 200，正文含 `ok: true`、`db: "ok"`、当前连接的登录身份、角色、可用角色列表和运行档位（`login`、`role`、`roles`、`profile`）。数据库探测或连接身份校验抛错时返回 HTTP 503 和 `{"ok":false,"db":"down"}`。实现见 [后台健康检查处理器](../apps/admin/src/app/api/health/route.ts)。
 
+### 商户企业档案：读取已确认的企业数字（B3-01）
+
+`GET /api/company/numeric-facts` 不接受租户或企业编号，仅按当前商户会话读取。返回的 `numericFacts` 对象只包含有已确认、未过期数值事实的键：`founded_year`、`employee_count`、`factory_area_sqm`、`production_lines`、`annual_capacity`。有效期截至当天（UTC）的事实不再返回。缺少数据时省略键，零值保留，例如 `{"numericFacts":{"employee_count":{"t":"number","n":0}}}`。数值附带已保存的单位时返回 `unit`，不推测单位。
+
+需要当前租户成员的 `fact.manage` 读权限。无会话返回 401，无权限返回 403，服务不可用返回 503。所有响应禁止缓存。见[处理器](../apps/admin/src/app/api/company/numeric-facts/route.ts)。
+
 ### 商户企业档案：查询待同步的页面草稿（B3-01）
 
 `GET /api/company/pending-sync-pages` 按商户会话读取本租户各页面**当前草稿版本**。页面若还引用已被新确认数值替代的成立年份、员工人数、厂房面积、产线数或年产能，就在清单中出现一次。连续多次替代和引用索引上线前保存的版本也计入。当前草稿已改用新事实的页面不再列出。接口不修改、重新绑定或发布页面。

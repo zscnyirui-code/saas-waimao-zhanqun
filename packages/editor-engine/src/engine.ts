@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { resolveAppProfile, resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, assertCan, type SiteLocale, type TenantContext, type TrustLevel } from '@platform/core'
 import { scanClaimsAndOutput } from '@platform/guards'
@@ -969,8 +970,11 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         ...page.locales,
         [input.locale]: structuredClone(input.pendingData),
       }
+      // 保存会增加版本，但同一份内容不应改变译文状态。对象键序无关，区块数组顺序有意义。
+      if (!isDeepStrictEqual(page.locales[input.locale], nextLocales[input.locale])) {
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
+      }
       page.locales = nextLocales
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId

@@ -10,6 +10,493 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定商品起订量更正与发布切换（B2-WIZARD-SPEC-PUBLISH-QA-DOT5）</h3>
+      <p>通过进程内向导、编辑器 RPC、静态编译和买家 Worker 验收重新绑定前后两个型号的起订量。仅合成数据，不含文件解码、数据库或真实发布。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：社媒日快照写入与商户历史读取联合验收（G3-SNAPSHOT-HISTORY-QA-DOT5）</h3>
+      <p>串联已有 worker 仓储和后台历史 GET，覆盖数据更正、补录、幂等和审计失败回滚。仅替换会话及数据库连接来源，未验证真实登录、外部采集、发布、定时调度、浏览器或原生 PostgreSQL。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可读取本人未关闭商机的跟进日期和预计金额（ADM-CRM-DEAL-BASELINES）</h3>
+      <p>保留原始日历日、预计金额精度及币种，供更正前核对。即使是管理员，也不会返回其他成员负责的商机。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：样品草稿运费变更验收（E1-SAMPLE-FREIGHT-DRAFT-DOT5）</h3>
+      <p>新增两项离线数据库测试：修改运费和总额一起回滚，移除重加只计当次运费；区分免运费和没有运费行，确认草稿未批准、未编号。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补齐重新入组后的工作区角色验收（A2-WORKSPACE-ROSTER-RPC-DOT5）</h3>
+      <p>从两位业主的清单核对同一账号接受邀请、退出与重新加入的结果，防止旧成员关联重复出现；仅增加后端验收及锁，不改业务实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站切换主题后的资源地址及缓存（C7-PUBLISHED-ASSET-CACHE-DOT5）</h3>
+      <p>使用两套现有照明主题，换主题时样式指纹更新，切回后复原，未变脚本沿用相同地址。只增加本地验收测试、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补齐例行巡检与商户收件箱隔离联调验收（I6-SWEEP-INBOX-ISOLATION-DOT5）</h3>
+      <p>从本地 Admin 发布和 Ops 入口联调实际调度、首页采样及 CRM 收件箱，覆盖未发布对照、追踪去重和跨 SLA 重跑。只新增测试及其锁，不代表线上探测、真实部署或数据库持久化已验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：询盘首响和逾期预览联测（D2-REPLY-SLA-ROUNDTRIP-DOT5）</h3>
+      <p>锁定自动回执不冲减未回复数、正式回复事务失败可重试、提交后只影响本租户一次。仅新增离线数据库验收和测试锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补齐站内信已读后重投的联动验收（A6-INBOX-HTTP-REPLAY-DOT5）</h3>
+      <p>将站内信落库、收件箱列表、首次已读和未读提示连起来验证；同一消息重投不重复显示、不恢复未读，新消息仍能点亮提示。仅新增测试与锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：在客户页从 CSV 导入联系人（ADM-CRM-CONTACT-IMPORT）</h3>
+      <p>选择一份 UTF-8 CSV，填写数据来源并确认导入。已有邮箱会跳过，不会覆盖原联系人，也不会向买家发送消息。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商品保存前检查同租户的变体货号（B4-PRODUCT-SKU-TENANT-UNIQUE）</h3>
+      <p>新建或编辑时不能占用其他商品的规格 SKU；本商品原货号和其他商户同名货号不受影响。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：金丝雀比例从小流量严格递增到全量（J4-CANARY-STAGE-ORDER）</h3>
+      <p>启动和演练读取采用一致的矩阵规则，拒绝首档全量、重复、倒序、稀疏及未以全量收尾的梯度；保留合法小数和现有默认比例。无效配置不开始或推进演练。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：合成巡检隔离单租户的站点指针查询失败（I6-SCHEDULER-HOST-LOOKUP-ISOLATION）</h3>
+      <p>保留其他租户采样；无法核验归属时不发起探测，扫描结束仍用现有失败审计和死信报告固定错误。不回显底层错误，不伪造健康状态。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：创建报价草稿时拒绝有效期中不存在的日期（E1-QUOTE-DRAFT-CALENDAR-DATE）</h3>
+      <p>按输入自身的 YYYY-MM-DD 核对日历日，拒绝将不存在的日期自动滚入下月。保留合法闰日、偏移和输入原值，仍要求实际时刻严格晚于现在。验证失败不占用单号、不新增草稿或成功审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D5 避免将简中制造日期与退换货期限问题误判为留资意向（D5-CHAT-ZH-CN-LEAD-BOUNDARIES）</h3>
+      <p>普通问题有匹配事实则按事实答复，无匹配时仍转交；同句中另有真实询价、货期或定制需求时仍提示留资。繁中与英文匹配规则不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D2 按成员可见范围读取询盘最近 20 条事件摘要（D2-MEMBER-INQUIRY-TIMELINE-PG）</h3>
+      <p>同一快照核验成员与询盘读取权限，按当前分配范围过滤。先按事件原时间倒序、同时间按 ID 升序截取，再转 UTC 时间。仅返回 ID、类型与时间，不读取事件负载、操作人或联系人。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：自定义域名解绑后，商户诊断不再显示已激活（C8-CUSTOM-DOMAIN-DIAGNOSTIC-SWEEP）</h3>
+      <p>站点引擎确认清退后，商户的默认和指定域名检查不再使用旧的激活信息。其他活跃租户的域名状态与原有清退结果不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定旧址跳转和页面随历史版本一起恢复（C6-WORKER-REDIRECT-ROLLBACK-DOT5）</h3>
+      <p>同一旧址依次指向第一版、第二版和回滚后的第一版；跟随 301 验证正文与规范网址。仅新增本地验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：避免重复自动保存误改译文过期状态（C3-AUTOSAVE-LOCALE-STALENESS）</h3>
+      <p>重复保存同一份页面草稿不再误报其他语言需要重译，也不会将原来已过期的译文误标为最新。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：修复建站调用显式写入平台状态导致的拒绝（C1-SITE-ROW-DEFAULT-PG）</h3>
+      <p>新站交给数据库赋默认草稿状态；重试保留已有站点 ID、语言和状态。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：按商户所在时区判断已确认事实的有效期（B2-FACT-READER-TENANT-DAY-PG）</h3>
+      <p>在 PostgreSQL 读取已确认且可用的事实时，按商户当地日期判定是否到期，不再统一使用 UTC 日界。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：读取当前租户的询盘提醒和升级时限（ADM-INQUIRY-ESCALATION-GET）</h3>
+      <p>商户后台可读取当前租户生效的未读提醒和未处理升级分钟数。读取不改变通知设置，不发送提醒，也不产生费用。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可读取素材逻辑存储用量（ADM-ASSET-STORAGE-USAGE-GET）</h3>
+      <p>接口分别返回素材、派生文件的字节数和合计值。只读取当前租户有权查看的记录，不访问文件，不涉及配额或账单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：首次巡检已到 72 小时的向导提醒不再重复计次（A3-CHURN-LATE-WINDOW-DEDUPE）</h3>
+      <p>按 24、72 小时两个阶段各计一次。首次评估已进入 72 小时阶段时，重复巡检不会增加提醒数；原有发布和退订条件保持不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户成员可在当前事务内核对租户状态（A2-MEMBER-TENANT-STATE-PG）</h3>
+      <p>新增只读仓储函数，按当前租户与在任成员身份返回开通中或已启用状态；已暂停、已关闭或非成员事务拒绝。不返回成员资料，不授予业务权限，不改变会话。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：统一自有域名默认上限（C8-CUSTOM-DOMAIN-DEFAULT-LIMIT）</h3>
+      <p>未另行配置上限时，同一合格租户默认最多登记两个自有域名；顺序申请第三个会在调用证书适配器前被拒绝。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：企业验证提交前校验证明文件保留截止日期（A4-KYB-RETENTION-CALENDAR-DATE）</h3>
+      <p>提交时拒绝非闰年 2 月 29 日等无效保留截止日，不让错误日期进入后续流程；保留合法闰日与时区偏移。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：材质、起订量和交期的风险下限对齐事实账本（B6-GLOBAL-TRADE-RISK-FLOOR）</h3>
+      <p>三项新候选事实默认至少为中等风险；原有高风险判断不降级。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复核 26 个主线 PR 与三条上线优先路径（J4-POST4D509E13-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>区分业务、界面、独立验收、登记、复盘与工程改动；列出测试服、买家目录及询盘回复的验收缺口，并附只读重建窗口与校验测试摘要的命令。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：在资料与事实中按语言对查看禁译词（ADM-FACT-DNT-INVENTORY）</h3>
+      <p>展开禁译词清单，选择源语言和目标语言，即可查询翻译时应保留原文的词语。可加载更多，切换语言后不会保留上一组词语。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：繁体候选事实与证据核验（B2-FACT-TRADITIONAL-CLAIMS）</h3>
+      <p>明确的繁体产地和排名声明也要提交证据后才能确认，避免漏掉同义说法。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家浏览上报与商户周报的一致性（G1-VISITS-DIGEST-RPC-DOT5）</h3>
+      <p>只验证本地内存服务的浏览上报和周报读取，不代表浏览器自动埋点、独立访客去重、Umami、数据库持久化、询盘转化或周报投递。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复询不改写已成交或流失的旧询盘（D2-CLOSED-RETURN-ACCEPT-DOT5）</h3>
+      <p>新增 CRM 公开服务回归测试，覆盖轮流分配、个人收件箱、短时追加、幂等重放和联系人计数。使用合成数据与本地邮件沙盒，未验证 HTTP、数据库持久化或真实邮件送达。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补齐商户自助诊断的社媒连接状态验收（A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5）</h3>
+      <p>固定时钟验证本地连接记录到期与断开时诊断不再报正常，重新连接后恢复，并对照另一商户。不涉及真实 OAuth、平台发帖、持久化或线上部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定三语联系页的搜索互链与整站禁止索引（C5-TRILINGUAL-WORKER-ALTERNATES-DOT5）</h3>
+      <p>T1 联系页互指且各有规范网址；T0 重发仍可访问，撤下语言互链并明确禁止收录。仅新增合成验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：向导重导公司名：保留旧值直至商户确认（B2-WIZARD-REIMPORT-QA-DOT5）</h3>
+      <p>新增两条独立验收，覆盖两种商户选择顺序下候选的来源、拒绝与替代。只增加测试及锁，未改业务实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：后台健康探针恢复与并发验收（J4-ADMIN-HEALTH-RECOVERY-DOT5）</h3>
+      <p>锁定并发共享初始连接、连接失败后重试、复用可用连接但每次重查数据库。仅验证进程内处理链，不代表远端 PostgreSQL、测试服部署或外部健康检查已通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商品编辑不再把图库图片当作商户实拍主图（B4-PRIMARY-IMAGE-MERCHANT-ONLY）</h3>
+      <p>新增和修改商品时拒绝已登记的图库和 AI 主图；失败不再覆盖已有商品或主图。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可按指定语言读取已存商品文案（ADM-PROD-COPY-GET）</h3>
+      <p>分别读取英文、简体或繁体的标题、描述、卖点与应用场景。若尚未保存指定版本，不以其他语言或内部商品名代替。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定两次向导提醒之间的发布与退订（A3-CHURN-PUBLISH-CUTOFF-DOT5）</h3>
+      <p>本地 Vitest 1/1、类型和锁通过。只记录资格与记次，不验证真实时钟调度、存储或邮件投递。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：清理被隔离的 C3-PUCK-DND-CANVAS 分片并在 PR 门禁拦截越级 task_set passed（FIX-INBOX-C3-PUCK-DND）</h3>
+      <p>移除 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留并补登 PR #434 变更记录；在 tools/eng/github/inbox.mjs 的 validateInboxFile 阶段拦截同分片 task_add 后直接 task_set passed 及非 testing/无证据任务的 task_set passed，避免合并后才在 main 归并阶段被隔离。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：可视化编辑器升级真区块所见即所得画布与交互式属性面板（C3-PUCK-DND-CANVAS）</h3>
+      <p>将编辑器画布占位框升级为挂载 Site Theme CSS 变量与容器查询（360/768/1280）的真实买家站区块预览（安全兜底零外链脚本），完善 Section/Columns/Grid 嵌套插槽（≤4 层、≤500 块）与必需区块守卫，新增 _variant 可视化样式卡片选择器及图片/链接/按钮/媒体/列表交互式属性编辑器，保持事实绑定字段严格只读（补登 PR #434）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：非商户来源的中文图片草稿不再误称实拍（B5-ALT-NONPHOTO-NEUTRAL）</h3>
+      <p>AI 或图库图片缺少可用事实时，简繁中文使用中性说明，不覆盖商户的确认文本。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户可按商品编号读取本租户商品主数据（B4-MERCHANT-PRODUCT-DETAIL-PG）</h3>
+      <p>仅允许开通中或已启用租户的在任成员按产品读取权限查看单个商品。按存储状态区分草稿、上架和下架，不包含价格、事实、媒体、变体或文案。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D3 支持管理员按清单原名重命名共享回复模板（D3-REPLY-TEMPLATE-RENAME-PG）</h3>
+      <p>同一事务核验租户、在任 OWNER/ADMIN 及 inquiry.reply 写权限后锁定模板。旧名过期或同语种重名报冲突；目标名称已满足时不重复写入或审计。只返清单所需的四个字段，不改已有路径与 SQL 授权。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：本地控制面主机名启动校验（J4-LOCAL-CONTROL-HOSTS）</h3>
+      <p>对 Admin、Ops、WWW、Webhook 默认和覆盖值按现有规则规范化，拒绝空值和重名。保留启动档位先决检查；在访问运行时前用固定消息拒绝，不回显配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐平台官网 W01 首屏与邀请码开户注册漏斗（WWW-UI-HERO-FUNNEL）</h3>
+      <p>按 Figma 2:5 在 apps/www 落地 W01 官网首页（深色顶栏与 48/700 首屏、示例行业非客户背书声明、四项特性、三步上线、底部 CTA 与 Footer）及 /join 凭邀请码开户与登录漏斗，中英文成对且通过无障碍校验测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐平台运营台核心外壳与 O01–O42 加载/空/出错三态（OPS-UI-TRISTATE）</h3>
+      <p>按 Figma 2:6 在 apps/ops 落地 248px 深紫黑员工侧栏、65px 顶栏、吉隆坡时区说明与 O01–O42（含 O42 平台知识库）核心页面的加载骨架、引导空态和带重试出错态，中英文成对且不含模拟/原型文案。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复盘 #381 后实际合入的三条上线证据（J4-POST381-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>固定范围、可复算分类，补充真实失败与跳过证据；没有发布或重跑工作流，无原权重不报新比例。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取（FIX-GITHUB-API-RATELIMIT）</h3>
+      <p>收紧 agents-pr-healer workflow_run 仅在失败/超时结论触发并传递 GITHUB_EVENT_NAME；在 automerge 与 heal 中实现 workflow_run 目标 PR 作用域收敛、权限/workflow_run 套件/check-runs（合并单次查询，heal 用 filter=latest）缓存及评论条件拉取；移除 openStopIssuesCount 吞错假绿并在 policy 读取 Git-v2 领取遇到非 404 REST 错误时打印脱敏日志并安全降级至精确 ref 只读 Git 核对。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D4 按到期日列出本人最早待跟进的未关闭商机（D4-OWN-DEAL-FOLLOWUP-DUE-PG）</h3>
+      <p>同一快照校验租户、成员和 inquiry.reply 写权限，区分授权后空结果与拒绝访问。按跟进日及 UUID 升序只取截至指定日期最早 50 条，仅返回商机 ID 与跟进日期。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定文章正文保存和发布的买家可见边界（C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5）</h3>
+      <p>仅本地普通自定义页；无浏览器 UI、真实部署、动态文章路由或实际翻译验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：按图片和指定语言读取已有替代文本（B5-MERCHANT-IMAGE-ALT-READ-PG）</h3>
+      <p>商户可查询一张图片的英语、简体或繁体替代文本。只取请求的语言，无文本时不自动借用其他语言，也不会返回存储路径或文件内容。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：拒绝商品价格策略中无效的日历日期（B4-PRICE-POLICY-CALENDAR-DATE）</h3>
+      <p>保存时发现日期不存在或格式错误会保留原价格策略。有效闰日仍可用，到期当天转询价，不再预填单价。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户编辑前可一次读出完整企业故事和对应版本（B3-COMPANY-STORY-EDIT-BASELINE-PG）</h3>
+      <p>编辑者取得的多语言原文和版本来自同一条记录。读取不确认故事，也不返回确认人、联系方式或其他档案内容。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态（ADM-MOBILE-M06-M13）</h3>
+      <p>按 Figma 2:3 落地手机后台 M06「更多」身份/经营/账户分组卡片、M02 询盘加载/空/出错三态以及 M10 客户、M11 产品、M12 素材、M13 数据移动视图，保留无障碍外壳契约与中英文成对文案。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：在首页编辑器查看三种语言的保存状态（ADM-EDITOR-LOCALE-COVERAGE）</h3>
+      <p>按需查看英语、简体中文和繁体中文的启用情况、草稿、翻译状态及来源语言。保存成功后收起旧结果，再次展开可读取最新记录。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户平台子域诊断按实际挂接情况判断（A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX）</h3>
+      <p>仅分配名称或已撤销路由的子域不再误报就绪；指引商户发布站点、确认挂接。点名检查只看该子域，自定义域名的验证方式不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：补齐登录页手机短信验证码失效流程与上下文保留（FRZ09-UI-SMS-ERROR）</h3>
+      <p>登录页按 Figma 2:4（2243:19458）新增手机号短信验证与统一失效反馈态：短信验证码无效或过期时留在同一短信流程并保留原手机号，仅在显式选择备用邮箱或余额不足回退时切换回邮箱登录，不发送真实短信且不授权登录。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户后台可读取本人通知渠道的验证记录状态（A6-MEMBER-BINDING-STATUS-READ-PG）</h3>
+      <p>仅有效租户的在任成员可查询本人记录。一次只读查询分清未绑定和无权限，结果不含地址、时间、设备或绑定编号。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：商户后台补齐 Figma 2286:261 共用 UI 原语与 DataRow（ADM-UI-PRIMITIVES）</h3>
+      <p>基于 radix-ui 与 Tokens v2 新增 Textarea、Breadcrumb、Stepper、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable 与 DataRow/ListItem 共用组件。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：修复编辑器英文沙盒提示（ADM-EDITOR-AI-SANDBOX-HINT）</h3>
+      <p>开发模式下，编辑器会完整显示英文指令示例与先预览、再应用的说明，不再显示翻译键。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：修复既有站点的待验证域名绑定（C8-DOMAIN-BIND-PENDING-PG）</h3>
+      <p>按未解绑的主机名检查占用；已有域名可切为首选，不丢验证状态或多占名额。解绑后再次绑定保留旧记录，新增记录从待验证开始。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：C7 静态搜索收录商品对比表和数据表的公开文字（C7-SEARCH-PRODUCT-TABLE-TEXT）</h3>
+      <p>按当前语言和展示顺序收录表头、特性及单元格文本，包含已解析的事实展示值，不收录固定 Feature 标签、ID 或结构元数据。沿用 noindex、关键词和 Unicode 摘要边界。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定已发布站点三入口的实际条款链接和回退（C5-TERMS-PUBLISHED-LINK-QA-DOT5）</h3>
+      <p>真实本地发布/买家请求；不是法律审阅、译文验收、浏览器 E2E 或真实部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：向导过滤无效候选后仍保留商品与规格的对应关系（B1-WIZARD-CANDIDATE-IDENTITY-FIX）</h3>
+      <p>中间缺值、缺属性时不再将后续规格串到前一件商品或工厂。没有主体编号仍为空，导入继续只生成待确认事实。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：E1 形式发票生成前核对原报价总额与行小计（E1-PROFORMA-TOTAL-CONSISTENCY）</h3>
+      <p>冷静期拦截仍优先。按最小货币单位精确累加既有行小计，溢出或不一致即拒绝，不替用户改价。中英输出复用同一份已核验行小计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户可读取指定商品的已存英简繁文案（B4-MERCHANT-PRODUCT-COPY-READ-PG）</h3>
+      <p>仅按本租户单件商品、指定语言及当前成员读取权限查询，保留描述空值、卖点和应用场景顺序。简繁体独立，不返回编辑者。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：三端样式令牌、按钮按下态与 Edge 启动守卫统一（ADM-UI-TOKENS-SYNC）</h3>
+      <p>补齐 Button 五变体按下反馈与 danger 变体，对齐 admin/ops/www 三端 Tokens v2、7 档字号与浮层动效时长（320ms/240ms），并在 Edge 编译路径门控 instrumentation.ts 的 Node-only 导入以消除开发态 node:fs 警告。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：编辑器可查看首页已保存版本（ADM-EDITOR-SAVED-VERSIONS）</h3>
+      <p>展开后按版本号从新到旧显示保存记录，区分查询时的草稿号与历史版本号。支持查看更早的版本，不会改动页面。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：读取商户素材库的逻辑存储用量（B5-ASSET-STORAGE-USAGE-PG）</h3>
+      <p>按两类实际记录分别合计素材和派生文件字节，一份素材有多个规格时不重复累加原件。空库显示零，超大合计保留全部整数位。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户后台可读回本租户的询盘提醒和升级时限（A6-INQUIRY-ESCALATION-READ-PG）</h3>
+      <p>在任成员能读取管理员保存的两项时限，未配置时分别按 5 和 30 分钟显示。读取不会写入设置或触发通知。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：在产品页查看行业包版本和品类差异（ADM-PROD-PACK-PREVIEW）</h3>
+      <p>显示锁定版本及其已发布的直接候选，按品类代码比较新增和移除数量。仅供查看，不更改现有版本。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定首次联系人的来源和跨渠道关联（D4-INQUIRY-CSV-PROVENANCE-QA-DOT5）</h3>
+      <p>使用真实入库和 CSV 处理器、合成授权夹具；不代表买家网页到 PG 已接通，也不验证并发、真实邮箱或生产数据。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定候选证书过期时发布不切换买家版本（C6-PUBLISH-EXPIRY-ACCEPT-DOT5）</h3>
+      <p>离线进程内验收 1/1，类型、格式和新锁通过；无外部访问，非真部署、进程崩溃恢复或已发布证书撤回。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定编辑保存后的三语直接依赖和覆盖状态（C5-EDITOR-LOCALE-COVERAGE-DOT5）</h3>
+      <p>独立验证保存冲突、人工锁与翻译状态读回，只加验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站点可选统计的同意交互（C10-CONSENT-RUNTIME-ACCEPT-DOT5）</h3>
+      <p>本地 Vitest 4/4、类型和锁校验通过。未验证真实上报、Pixel 远端初始化、地区判定、同意跨页持久化或其他合规功能。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家主动聊天留资到商户收件箱（D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5）</h3>
+      <p>明确提交、重放去重、多租户和来源记录联动；只增加独立测试、锁与分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：按可见询盘查询同一联系人的其他询盘摘要（D4-CONTACT-INQUIRY-HISTORY-PG）</h3>
+      <p>在只读成员事务内一次查询，同时检查锚点和候选记录的租户、权限及分配范围。按非空联系人外键关联，排除自测、垃圾与锚点，最近至多 20 条，只含编号、状态、渠道和接收时间；不按邮箱推断，不返回正文、联系方式或总数。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站单语言停止索引时的搜索和站点地图读回（C7-SEARCH-WORKER-ACCEPT-DOT5）</h3>
+      <p>真实本地应用层验证语言独立和页面仍可访问；仅增加独立验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：静态搜索纳入公开套餐名和案例摘要（C7-SEARCH-PRICING-CASE-TEXT）</h3>
+      <p>按当前语种及原顺序补入 Pricing 的 tiers 套餐名和 CaseStudies 各条标题后的摘要。不额外提取价格、功能、客户、成果或链接字段；保持 220 单元、完整代理对、关键词数量与 noindex 规则，不改界面或查询服务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定行业包术语的禁译锁和解锁传播（B7-DNT-PACK-ROUNDTRIP-QA-DOT5）</h3>
+      <p>本地术语读写、分类一致与复用时不覆盖人工设置，只增加独立验收、锁与分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：新增商户产品分类树只读仓储（B4-CATEGORY-TREE-READ-PG）</h3>
+      <p>根据本租户持久化父链计算最多三级的树形关系，保留后台名称、网址标识和行业包代码的区别，按层级与顺序稳定返回。只允许有读取权限的在任成员访问。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：通知摘要在收件人本地免打扰结束后再发送（A6-DND-MINUTE-DISPATCH）</h3>
+      <p>逐批重新核对个人静默时间；22:45 开始静默时保留待发批，次日 07:15 手动清空可继续，失败重试不重发已完成的批次。仅进程内派送与合成验收，不涉及数据库偏好自动接入、定时调度、真实发送或付费。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站 TXT 验证、连续发布、跳转与清退（C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5）</h3>
+      <p>本地买家路由的阶段隔离和两个租户不同版本；仅新增独立验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：按租户只读统计所有渠道均失败的通知（A6-ALL-FAILED-COUNT-PG）</h3>
+      <p>供可信 worker 按一个租户查询失败通知总数，每条通知只计一次。只返回十进制计数，不返回消息内容或收件人，不改已读状态、不触发重发。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户仓储支持分页读取产品关联媒体（B4-PRODUCT-ASSET-LINKS-PG）</h3>
+      <p>按本产品的顺序展示主图、图集、视频、文档等关联，保留变体归属和确认状态。仅允许有权限的在任成员读取本租户记录，不更改发布资格。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定跨报价行总额边界与审批后的安全修订（E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5）</h3>
+      <p>防止失败修订损坏现行买家版本，核对合法上界修订的审批和金额读回；只新增独立验收、锁、台账分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：整理 20 条主线 PR 的上线证据，不混淆合入与上线（J4-LAUNCH-EVIDENCE-WINDOW-DOT5）</h3>
+      <p>可追溯的提交样本、三条关键路径的证据差异和后续验收凭证；仅新增复盘和一份分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定合成 TEST 支付请求四态下三个只读入口（E2-E3-DISPUTE-READ-QA-DOT5）</h3>
+      <p>买卖方链路的当前状态、沙盒记录与举证清单一致性；仅新增独立测试、锁及分片，无外部副作用。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定证书到期导致的事实失效和编辑器预检（B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5）</h3>
+      <p>有效证据、确认历史、发版预检及双租户独立，测试时不发布。只增加独立验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：人工批准报价时严格检查有效期并保留被拒草稿（E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY）</h3>
+      <p>对本租户已有权限的批准操作，截止前 1 毫秒仍可批准并只记一次成功审计。恰好到期及其后返回 invalid_state，不改草稿状态、批准人、版本或审计，重试同样。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家回执受抑制时仍保留租户询盘（D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5）</h3>
+      <p>合成双租户独立、回执抑制、重复请求不重发；仅新增测试、锁及台账分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户禁译词可按语言对锁定和解除（B7-DNT-MERCHANT-HTTP）</h3>
+      <p>新增同源写入接口；解锁必须提供明确译文。权限不满足时拒绝变更，重复操作不改写词条或追加审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：修复静态搜索摘要截断时拆开 Unicode 代理对的问题（C7-SEARCH-EXCERPT-UNICODE）</h3>
+      <p>保留原 220 个 UTF-16 单元上限和三个 ASCII 句点。仅当截断位置会拆开合法代理对时回退一个单元。未超限文本及页面 HTML、样式、浏览器脚本不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：站点客服识别繁体中文询价及定制需求（D5-CHAT-ZH-TW-LEAD-CAPTURE）</h3>
+      <p>繁体中文报价、货期、起订量与定制问题沿用现有留资提示；区分「確定製造日期」「退換貨期限」等普通问题，同句另有询价或定制需求仍可触发。保持 AI 披露和预算回退。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口（FIX-CLAIMS-MAILBOX-TIMEOUT）</h3>
+      <p>将 tools/eng/github/claims-connector-mailbox.mjs 默认等待窗口由 42s 提至 115s（支持有界 ENV 超时且保持 0700 权限与 4KB 限额失败关闭），并将 tools/eng/lib/claims-git-v2-bridge.mjs 的 bridgeWrite 默认超时由 45s 提至 120s（严格大于 mailbox 窗口），彻底解除 Dot1/Dot2 在 #364、#368 遭遇的多步 MCP 领取回执超时阻塞。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定销售本人商机改期和转派后的读写一致性（D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5）</h3>
+      <p>串起商机基线、跟进日期修改和读回，出现重试或转派不破坏金额币种、所有权和审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定商户开通续做与联系方式到期恢复（A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5）</h3>
+      <p>确认、到期和替代资料三个阶段的真实后台入口串联，独立租户对照；只新增验收测试、锁及台账分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：报价草稿及修订拒绝超长描述与超量行（E1-QUOTE-LINE-BOUNDS）</h3>
+      <p>按 0610 quote_line 容量，在占号或替换旧版前检查每行。描述 trim 后至多 2,000 个 Unicode 码点，正整数数量至多 99,999,999,999；保留权限和最小货币单位的 BigInt 汇总。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家询盘至商户销售收件箱的仓储链路（D1-D2-ASSIGN-INBOX-ACCEPT-DOT5）</h3>
+      <p>两租户轮转、入库重放、脱敏最小列表及审计核对；仅新增独立验收与锁定清单，不改变产品代码。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定询盘提醒配置、静默偏好与有效设置的联动（A6-PREF-COMPOSITION-ACCEPT-DOT5）</h3>
+      <p>配置以原顺序和逆序两次独立验收，同账号跨租户权限、分钟继承与实现无发送副作用；不修改业务代码或既有测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：管理员创建租户共享回复模板（D3-REPLY-TEMPLATE-CREATE-PG）</h3>
+      <p>新增管理员专用仓储入口。在同一事务中核对成员与租户状态、角色及写权限，保存模板并写入不含模板文本的审计记录。同一租户、语言和名称发生冲突时保留原模板。变量只按普通文本存储。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：按页读取本人未关闭商机的编辑基线（D4-OWN-DEAL-EDIT-BASELINES-PG）</h3>
+      <p>在同一权限快照内核对成员、租户及写权限，按 ID 游标每次读取至多 50 条。仅返回商机编号、下次跟进日期、最小货币单位金额字符串及币种，不暴露联系人或标题，不改原写入口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 Git-v2 远端领取核对超时、写后回读延迟与批量拉取瓶颈（FIX-CLAIMS-GIT-V2-TIMEOUT）</h3>
+      <p>将 tools/eng/lib/claims-git-v2.mjs 默认网络超时从 12s 提至 30s 并增加有界瞬时重试；bridgeWrite 写后新增 verifyBridgeReadback 轮询回读容忍 GitHub REST 到 Git HTTPS 的复制延迟（修复 #361）；checkMany 改为按批单次 git fetch 并复用本地已缓存不可变提交对象（60+ 串行拉取压成 1 次）；bridgeOpenPrs 提升超时至 25s 并对瞬时网络错误重试。全链路保持失败关闭，锁定测试与既有 claims-git-v2 测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：隔离首页巡检异常（I6-SCHEDULER-PROBE-ISOLATION）</h3>
+      <p>个别站点的首页探测失败会留下失败样本，但不再中断整批多租户首页与合成询盘采样。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补齐自动合并后的部署取证口径（J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5）</h3>
+      <p>对照正常合并与三次自动合并，明确只有目标提交的实际服务器部署回执才可报告已部署。未触发任何部署，也未改工作流。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可按来源查看已记录的页面浏览量（ADM-ANALYTICS-TRAFFIC-SOURCES）</h3>
+      <p>数据页仅列出已有的流量来源，使用最近 30 个完整 UTC 日，不含当天。来源为空、权限不足和暂时无法加载分别提示；读取失败时可重试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：资料与事实：查看待同步页面（ADM-FACT-PENDING-SYNC）</h3>
+      <p>列出企业档案数字更新后仍引用旧值的草稿路径和版本。可用键盘继续检查或重试，权限失效时清除结果。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台按钮按下反馈（ADM-UI-BUTTON-PRESSED）</h3>
+      <p>发送验证码、登录、语言切换和退出按钮按下时显示对应颜色。保留键盘焦点和减弱动效设置，不改变提交动作。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：新增成员询盘收件箱只读摘要（D2-MEMBER-INBOX-PG）</h3>
+      <p>在同一租户权限快照中核对成员、询盘读取权限及销售分配范围，排除测试与垃圾询盘，仅返回编号、状态、渠道与收件时间。仅完成仓储入口，未接后台页面或生产。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · gemini：落地防停工自愈层与 Dot 熔断切轨规程（首单 .eng/inbox/ + 自动合并端到端实测）（ENG-23）</h3>
+      <p>新增 tools/eng/github/healer.mjs 与 .github/workflows/agents-pr-healer.yml，支持无冲突落后 PR 自动同步主线、冲突/检查失败去重精准诊断评论、24h 停滞草稿自动标 agents:stale-takeover；升级 docs/engineering/agents/dot-fleet-briefs.md 确立 5 个 GPT Dot 主力编码 + Gemini 总控监督模式与 2 次遇阻熔断切轨铁律。本 PR 全程仅通过 .eng/inbox/ENG-23.json 分片归并并由 agents-automerge 自动合入。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Gemini：落地无人值守自动化底座（ENG-22：分片台账 .eng/inbox/、main 串行归并与事件驱动自动合并）</h3>
+      <p><strong>为什么：</strong>消除连接器工位整份上传 2.3MB <code>.eng/events.jsonl</code> 与 1.4MB <code>.eng/state.json</code> 触发安全拦截、多工位并行改台账冲突，以及非企业版 GitHub 仓库缺少 Merge Queue 导致的 30 分钟轮询循环。</p>
+      <p><strong>做了什么：</strong>1) 新增 <code>tools/eng/github/inbox.mjs</code> 并接入 <code>agents-policy</code> 与 <code>inbox-rollup</code>，允许 PR 只新增 ≤ 64 KB 的 <code>.eng/inbox/&lt;名称&gt;.json</code>（严格校验、禁止改删已有分片、禁止非 XR 直接 <code>completed</code>、HTML 转义写 <code>DEVELOPMENT.html</code>、损坏分片隔离至 <code>.eng/inbox-rejected/</code>）；2) 新增 <code>.github/workflows/eng-ledger-rollup.yml</code> 在 <code>main</code> 串行归并并核验；3) 新增 <code>tools/eng/github/automerge.mjs</code> 与 <code>.github/workflows/agents-automerge.yml</code>，在 <code>agents-policy</code> + <code>agents-ci</code> 同 head SHA 双绿、无急停、非草稿、无 <code>agents:hold</code>、协作者有写权限时自动按精确 SHA 合并并立即归并分片台账。</p>
+      <p><strong>证据：</strong>锁定验收测试 <code>tools/eng/tests/eng22-inbox-rollup.test.mjs</code> 与 <code>eng22-automerge.test.mjs</code>（清单 <code>.eng/test-locks/locks-eng22-tests.json</code>）10/10 通过；不依赖真实服务器或企业版规则集，合入 <code>main</code> 后由 GitHub Actions 实测触发。待 <code>XR-ENG-22</code> 独立交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot4：接续询盘提醒与升级时限（A6-INQUIRY-ESCALATION-THRESHOLDS-PG）</h3>
+      <p>复核 #267：授权管理员可保存本租户的提醒和升级分钟数，保留其他偏好。重复提交同值不重复记审计，审计失败时回滚。仅保存设置，不派发通知或扣费。</p>
+      <p>原锁定验收在 PGlite（<code>TR-000288</code>）和 node-postgres 内存桥（<code>TR-000289</code>）各通过 6/6。原生 PostgreSQL 与测试服务器尚未验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot1：核对测试服部署回执（ENG-DEPLOY-RECEIPT）</h3>
+      <p>部署前提不满足时明确报“未部署”。核对指定提交、迁移版本、后台健康和反向代理结果，拒绝跳过、截断或与提交不符的证据。</p>
+      <p>离线验收 56/56（<code>TR-000287</code>），包含原有部署加固测试。未连接真实服务器或数据库，未完成实际部署或回滚演练。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot1：发布前核对迁移历史（J4-MIGRATION-UPGRADE-PREFLIGHT）</h3>
+      <p>新增只读离线工具和运行手册。比对已应用迁移的文件名、摘要和编号顺序，遇到缺失、改动、倒序或无效清单时终止。</p>
+      <p>独立验收 32/32（<code>TR-000286</code>）。按 #338 前后的仓库快照模拟，已到 1003 的库不能补跑 0990。未读取真实数据库，未执行迁移或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：批量补登 126 条开放 PR 的任务；连接器工位不发推送凭据</h3>
+      <p><strong>为什么：</strong>所有者 12/12 批准：约 120 个开着的 PR 标题任务不在台账，策略检查一律卡住；Dot 等工位终端没有推送凭据。</p>
+      <p><strong>做了什么：</strong>按各 PR 标题登记 126 条任务（状态就绪、P2、标题注明“PR #N 补登”，模块与父任务按编号前缀推断，依赖与验收标准留给各自工位补）；新增 <code>docs/engineering/agents/connector-workstation.md</code>，CLAUDE.md、AGENTS.md 指向它。</p>
+      <p><strong>证据：</strong><code>eng verify</code> 4340 条事件通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：ENG-21 登记任务也全自动（3.18）</h3>
+      <p><strong>为什么：</strong>所有者追问“登记任务呢？”。新任务原来要先单独开登记 PR（自己没有合法编号，只能等所有者贴标签）；而且云端会话的 <code>task claim</code> 因缺领取身份和开放 PR 过多（输出超 1 MB）根本跑不通。</p>
+      <p><strong>做了什么：</strong>策略检查认 PR 合并后台账里新增的任务（<code>effectiveStateTasks</code>），登记、领取、实现同一个 PR；领取命令自动启用 Git 单任务领取并生成本分支身份；<code>openPrs</code> 缓冲区调到 64 MB；CLAUDE.md 改为先登记再开 PR，<code>agents:manual</code> 只用于受保护路径和零碎改动。</p>
+      <p><strong>证据：</strong><code>TR-000273</code>；本 PR 自身用 <code>[ENG-21]</code> 新编号实测登记与领取；<code>pnpm test:eng</code> 1447/1447、<code>pnpm test:gates</code> 129/129。待 <code>XR-ENG-21</code> 交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：放宽 PR 门禁，会话自己贴 <code>agents:manual</code>、自动开 PR、自动合并（3.17）</h3>
+      <p><strong>为什么：</strong>所有者 12/12 指示：没有已登记任务编号的 PR（如 #264、#326–#328）和改受保护路径的 PR 不再等所有者贴标签。</p>
+      <p><strong>做了什么：</strong>CLAUDE.md、<code>AGENTS-ON-GITHUB.md</code> 3.17、成员定时任务说明改为会话自己贴；<code>workers.json</code> 加 <code>labelers</code>（统一机器人账号用）；策略检查在标签放行时仍拦锁定测试与锁定清单（<code>lockedChangeProblems</code>）。门禁仍是 <code>agents-policy</code> 与 <code>agents-ci</code>。</p>
+      <p><strong>证据：</strong>新测试 <code>tools/eng/tests/eng-policy-self-label.test.mjs</code> 4/4；<code>pnpm test:eng</code> 1443/1443、<code>pnpm test:gates</code> 129/129 通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FU-M-J5-B-TAIL（租户导出 L1–L7 余项治理：对象存储落盘取回、同号并发互斥、未完成脱敏、开户/恢复互斥、按步续租、入口授权与脱敏）</h3>
       <p><strong>为什么：</strong>收敛 <code>docs/engineering/reviews/FIX-M-J5-B-cross-review.md</code> 留存的 7 项低级余项（L1–L7），消除租户导出落盘缺失、同号并发撞触发器、未完成导出泄漏碎片 <code>records</code>、与开户/恢复竞态、9 系统总耗时超租约、缺少入口授权及 <code>last_error</code> 泄漏凭据/邮箱等隐患。</p>
       <p><strong>做了什么：</strong>1) 独立测试作者先编写并锁定 16 条验收测试（<code>packages/oss-governance/tests/fu-m-j5-b-tail.test.ts</code>，清单 <code>.eng/test-locks/locks-fu-m-j5-b-tail-tests.json</code>）；2) 在 <code>packages/oss-governance/src/db-governance.ts</code> 与 <code>index.ts</code> 落地 L1–L7：导出落盘对象存储并提供 <code>getTenantExportArtifact</code> 按请求号取回（L1）、同号并发起步即抛 <code>AppError('conflict', { busy: true })</code>（L2）、未完成导出 <code>records</code> 全置 <code>null</code>（L3）、导出与 <code>PROVISION</code>/<code>RESUME</code> 双向互斥（L4）、按步骤惰性建行续租（L5）、入口 <code>actorTenantId</code>/<code>authorizeExport</code>/<code>requestedBy</code> 授权校验与审计记 <code>requestedBy</code>（L6）、加盐摘要 <code>saltedDigest</code>/租户删除清理导出工件/<code>provision_run.last_error</code> 脱敏（L7）；3) 推进 <code>FU-M-J5-B-TAIL</code> 至 <code>passed</code> 并登记 <code>XR-FU-M-J5-B-TAIL</code>。</p>

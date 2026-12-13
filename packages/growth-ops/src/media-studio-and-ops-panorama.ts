@@ -7,6 +7,17 @@ import { createOpsGovernancePanoramaPart } from './ops-panorama-impl.ts'
 
 export type CardAspectRatio = '1:1' | '4:5' | '16:9' | '9:16'
 
+export interface SocialReportStat<Clicks extends number | null> {
+  readonly platform: SocialGatePlatform
+  readonly posts: number
+  readonly clicks: Clicks
+  readonly inquiries: number
+}
+
+interface SocialReport<Clicks extends number | null> {
+  readonly rows: readonly (SocialReportStat<Clicks> & { readonly apiMetricGapNote: string | null })[]
+}
+
 export interface ProgrammaticSocialCard {
   readonly ratio: CardAspectRatio
   readonly widthPx: number
@@ -106,17 +117,9 @@ export interface MediaStudioAndOpsPanoramaSuite {
     readonly baseWeightsBps: Readonly<Record<string, number>>
     readonly inquiriesByPillar: Readonly<Record<string, number>>
   }): Readonly<Record<string, number>>
-  buildCrossPlatformSocialReport(input: {
-    readonly stats: readonly { readonly platform: SocialGatePlatform; readonly posts: number; readonly clicks: number; readonly inquiries: number }[]
-  }): {
-    readonly rows: readonly {
-      readonly platform: SocialGatePlatform
-      readonly posts: number
-      readonly clicks: number
-      readonly inquiries: number
-      readonly apiMetricGapNote: string | null
-    }[]
-  }
+  // Numeric-only callers retain their original return type.
+  buildCrossPlatformSocialReport(input: { readonly stats: readonly SocialReportStat<number>[] }): SocialReport<number>
+  buildCrossPlatformSocialReport(input: { readonly stats: readonly SocialReportStat<number | null>[] }): SocialReport<number | null>
   formatScheduledWeeklyDigestDelivery(input: {
     readonly tenantId: string
     readonly memberEmail: string
