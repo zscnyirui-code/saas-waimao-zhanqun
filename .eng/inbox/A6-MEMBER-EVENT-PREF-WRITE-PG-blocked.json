@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-MEMBER-EVENT-PREF-WRITE-PG",
+      "title": "商户本人按事件保存通知渠道和摘要偏好",
+      "module": "A6",
+      "priority": "P2",
+      "kind": "feature",
+      "parent": "M-A6",
+      "deps": [],
+      "fps": [
+        "A6-04"
+      ],
+      "accept": "成员仅可设置本租户本人的可通知事件渠道、摘要覆盖；空列表与 false 保留，双 null 恢复继承；幂等、变更及审计同事务，不影响静默或租户阈值。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "environment",
+      "title": "Git-v2 远端已领取，本地互斥目录遗留，未进入开发",
+      "detail": "正式 next 可领取，原分支经授权连接器已写单任务租约；工位临时盘满（ENOSPC）使回执未交回 CLI。按原身份只读核对 held、mine、精确提交均为真，本地仍为 ready、无任务心跳锁。原进程已退出，领取互斥目录仍在；官方 recover --dry-run 未提供此类恢复动作。",
+      "needs": "由工程工具维护工位提供安全的中断恢复流程。使用有空间的临时目录、原分支和原身份重新核对远端及开放 PR；正式流程确认本地 in_progress、锁有效和远端仍属本工位后，再由独立验收人先锁测试。",
+      "affects": [
+        "A6-MEMBER-EVENT-PREF-WRITE-PG"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "A6-MEMBER-EVENT-PREF-WRITE-PG",
+      "text": "未完成。本草稿仅登记和留痕，不手动清理互斥目录、不改租约、未开发或修改测试。已有读取、整点静默设置及询盘升级阈值均不替代本人按事件保存渠道的功能，不接外部发送。"
+    }
+  ]
+}
