@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 942 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 943 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 680 |
+| 就绪（ready） | 681 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 680
+## 就绪（ready）· 681
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -679,6 +679,7 @@
 | E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E1-QUOTE-DRAFT-CALENDAR-DATE | E1 创建报价草稿时拒绝不存在的有效期日历日 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E1-QUOTE-LINE-BOUNDS | E1 报价草稿及修订统一限制行描述长度与整数数量 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
+| E1-QUOTE-REVISION-LIMIT | E1 报价修订达到第 999 版后保持原稿并拒绝越界 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E2-SANDBOX-EVIDENCE | 收款连接沙箱成功记录只读预检（PR #191 补登） | feature | P2 |  | E2 |  |  |  |
 | E3-PAYMENT-STATUS-READ | 商户只读已存收款请求状态（PR #184 补登） | feature | P2 |  | E3 |  |  |  |
 | E4-DISPUTE-EVIDENCE-QUEUE | 已记录争议的待举证清单（PR #203 补登） | feature | P2 |  | E4 |  |  |  |
