@@ -258,7 +258,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       readonlySectionHint: '每项产品参数均绑定事实编号，未达到完整度门槛的产品保持未上线状态。',
       detail: {
         title: '新建产品 · 事实绑定工作台',
-        subtitle: '未上线 · 参数仅可引用已确认事实账本条目',
+        subtitle: '未上线 · 参数仅可引用已确认事实账本条目。此处无法保存草稿。',
         shareSpec: '分享规格书',
         syncSite: '同步到网站',
         save: '保存草稿',
@@ -468,7 +468,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       readonlySectionHint: 'Every specification binds to a confirmed fact ID; items below threshold remain offline.',
       detail: {
         title: 'New product · Fact-bound editor',
-        subtitle: 'Offline · Parameters may reference confirmed ledger facts only',
+        subtitle: 'Offline · Parameters may reference confirmed ledger facts only. You cannot save drafts here.',
         shareSpec: 'Share spec sheet',
         syncSite: 'Sync to site',
         save: 'Save draft',

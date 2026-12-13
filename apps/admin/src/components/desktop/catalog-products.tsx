@@ -204,7 +204,7 @@ export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { l
               <Button type="button" variant="outline" size="sm" disabled>
                 {p.detail.syncSite}
               </Button>
-              <Button type="button" variant="default" size="sm" onClick={() => setDetailOpen(false)}>
+              <Button type="button" variant="default" size="sm" disabled>
                 {p.detail.save}
               </Button>
             </div>
