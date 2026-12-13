@@ -35,6 +35,41 @@ function sameCopy(a: MerchantProductCopy | null, b: MerchantProductCopy | null):
   )
 }
 
+// B4-13：在已锁定商品的事务中记录修改后的版本。各集合按同一语句快照读取，避免联表乘积。
+// 含成本和底价的快照只在库内写入；bigint 用十进制文本保留精度，不把金额放进审计或响应。
+const appendRevisionSql = `
+  INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+  SELECT p.tenant_id, p.id,
+    (SELECT coalesce(max(r.revision), 0) + 1 FROM product_revision r
+     WHERE r.tenant_id = p.tenant_id AND r.product_id = p.id),
+    jsonb_build_object(
+      'schema', 1,
+      'product', jsonb_build_object(
+        'id', p.id, 'categoryId', p.category_id, 'sku', p.sku, 'modelNo', p.model_no, 'nameZh', p.name_zh,
+        'slug', p.slug, 'status', p.status, 'sortOrder', p.sort_order, 'priceDisplay', p.price_display),
+      'copies', coalesce((
+        SELECT jsonb_agg(jsonb_build_object(
+          'locale', c.locale, 'title', c.title, 'description', c.description,
+          'sellingPoints', c.selling_points, 'applications', c.applications) ORDER BY c.locale COLLATE "C")
+        FROM product_copy c WHERE c.tenant_id = p.tenant_id AND c.product_id = p.id
+      ), '[]'::jsonb),
+      'variants', coalesce((
+        SELECT jsonb_agg(jsonb_build_object(
+          'id', v.id, 'modelNo', v.model_no, 'sku', v.sku, 'optionValues', v.option_values, 'sortOrder', v.sort_order)
+          ORDER BY v.sort_order, v.id)
+        FROM product_variant v WHERE v.tenant_id = p.tenant_id AND v.product_id = p.id
+      ), '[]'::jsonb),
+      'prices', coalesce((
+        SELECT jsonb_agg(jsonb_build_object(
+          'id', t.id, 'variantId', t.variant_id, 'kind', t.kind, 'currency', t.currency,
+          'minQty', t.min_qty::text, 'priceMinor', t.price_minor::text, 'priceMaxMinor', t.price_max_minor::text,
+          'factId', t.fact_id) ORDER BY t.id)
+        FROM price_tier t WHERE t.tenant_id = p.tenant_id AND t.product_id = p.id
+      ), '[]'::jsonb)
+    ), 'USER', $3
+  FROM product p
+  WHERE p.tenant_id = $1 AND p.id = $2 AND p.status = 'DRAFT'`
+
 /** B4-07：按该语言的已读内容保存草稿文案。null 表示首次创建；相同内容重放不改作者和审计。 */
 export async function saveMerchantDraftProductCopy(
   db: Db,
@@ -87,6 +122,9 @@ export async function saveMerchantDraftProductCopy(
       const saved = await tx.query<{ id: string }>(sql, [...key, desired.title, desired.description, desired.sellingPoints, desired.applications, userId])
       const copyId = saved.rows[0]?.id
       if (!copyId) throw new AppError('conflict', '产品文案已变更，请重新读取')
+
+      const version = await tx.query(appendRevisionSql, [tenantId, product, userId])
+      if (version.rowCount !== 1) throw new AppError('conflict', '商品版本未能保存，请重新读取')
 
       await insertAuditLog(tx, {
         tenantId,
