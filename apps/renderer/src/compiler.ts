@@ -912,11 +912,15 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
           if (typeof r.value === 'string') parts.push(r.value)
         }
       }
-      if (block.type === 'CertificateWall' && source.kind === 'all') {
-        for (const f of ctx.confirmedFacts.values()) {
-          if (f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, ctx.today)) {
-            parts.push(formatFactValue(f.value, ctx.locale))
-          }
+      if (block.type === 'CertificateWall') {
+        // Match the rendered list: selected values are already localized; all-mode ignores map insertion order.
+        if (source.kind === 'selected') {
+          for (const value of asArray(source.certificates)) parts.push(asString(value))
+        } else if (source.kind === 'all') {
+          const validCerts = [...ctx.confirmedFacts.values()]
+            .filter((f) => f.subjectType === 'CERTIFICATE' && isFactUsable({ status: f.status, valid_until: f.validUntil }, ctx.today))
+            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+          for (const f of validCerts) parts.push(formatFactValue(f.value, ctx.locale))
         }
       }
       for (const slotKey of ['children', 'first', 'second', 'third']) {
