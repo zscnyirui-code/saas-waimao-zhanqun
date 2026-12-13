@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G3-INQUIRY-DIGEST-INTAKE-DOT5",
+      "title": "核对买家站首条有效社媒询盘是否进入商户周报",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-10",
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "module": "G3",
+      "fps": [],
+      "accept": "在本地合成站点通过真实浏览和询盘入口提交同一帖子来源，依次核对商户收件箱和周报，不直接调用归因计数器。记录入口与读数差异、幂等重放及 dot3 修复验收条件，不改业务代码。"
+    },
+    {
+      "op": "task_note",
+      "id": "G3-INQUIRY-DIGEST-INTAKE-DOT5",
+      "text": "e7c51e57 本地复现：同一帖子访问和有效询盘各一。首次、重放、补充后收件箱同一行，周报社媒访问 1、总询盘及社媒询盘均 0。诊断退出 1，未改业务。详见 docs/engineering/reviews/g3-inquiry-digest-intake-dot5.md。"
+    },
+    {
+      "op": "task_add",
+      "id": "G3-INQUIRY-DIGEST-BRIDGE",
+      "title": "把买家站新增有效询盘及社媒来源计入商户经营周报",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "G3",
+      "deps": [
+        "PKG-10",
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "accept": "dot3：两家合成商户走买家站浏览和询盘接口，收件箱与周报核对直访及社媒有效询盘各计一次、保留原帖编号。重放、补充不重计，探针不计，租户隔离，按首次日期滚出七个 UTC 日。独立回归不直接写计数器。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "G3-INQUIRY-DIGEST-INTAKE-DOT5",
+      "title": "复现买家询盘周报漏计",
+      "summary": "仅验证本地内存链，登记 dot3 修复任务，未触发外发或部署。"
+    }
+  ]
+}
