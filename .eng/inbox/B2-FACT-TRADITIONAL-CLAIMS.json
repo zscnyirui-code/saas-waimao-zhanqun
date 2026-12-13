@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-FACT-TRADITIONAL-CLAIMS",
+      "title": "识别繁体中文候选事实中的原产地与第一名声明",
+      "module": "B2",
+      "kind": "fix",
+      "priority": "P2",
+      "parent": "M-B2",
+      "deps": [
+        "PKG-08"
+      ],
+      "fps": [
+        "B2-04",
+        "B2-05",
+        "B2-06"
+      ],
+      "accept": "B2-04/05/06：文本和列表中明确的繁体原产地、制造场所与排名声明须按高风险保留原证据要求，普通地名、序号与参数不误判，不改变既有简中、英文及型号判断。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-TRADITIONAL-CLAIMS",
+      "text": "商户录入或导入候选事实时，文本及列表内明确的繁体原产地、制造地和排名声明按 HIGH 处理，沿用原人工确认和证据一致性要求。单纯的繁体寄送地、参数及普通时间序号不因此升级。仅改进程内 fact-ledger 的既有规则，不改 PostgreSQL、旧数据、页面扫描器或界面。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-TRADITIONAL-CLAIMS",
+      "text": "S2 两组新锁在 79524eda 共 11 红 9 绿；实现后按 9b296ed0 隔离验收，目录包 30 文件 184/184、类型、Biome、6 份锁核对均通过；S5 已复核反向语序及季度。合成双租户挂载 RPC 测过起草、缺证或不一致 412、合成有效证据 200、租户隔离和向导导入保持草稿；无真实请求。"
+    },
+    {
+      "op": "changelog",
+      "task": "B2-FACT-TRADITIONAL-CLAIMS",
+      "title": "繁体候选事实与证据核验",
+      "summary": "明确的繁体产地和排名声明也要提交证据后才能确认，避免漏掉同义说法。",
+      "date": "2026-12-13"
+    }
+  ]
+}
