@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "cc0645047073e07bd7a03c9419b10fc861e7637d6155c6626763793de38b7492",
+  "head": "9d861c3d948af8f77fae7f2659a3392343620bd8b2456cd20c5b2364d9920d09",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4408,
+  "seq": 4410,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23053,6 +23053,30 @@
       "status": "completed",
       "title": "后台接 shadcn/ui + Magic UI + motion，替换手写外壳组件",
       "updated_at": "2026-12-09T22:16:52.363Z"
+    },
+    "ADM-UI-BUTTON-PRESSED": {
+      "accept": "登录发码与登录提交、语言切换和退出登录的可用原生按钮按下时对齐 Button 3:20，复用现有令牌，保留 150ms ease-out、减少动效和键盘焦点；不作用于禁用、忙碌、输入框、链接、抽屉及编辑器，不改变请求与处理逻辑。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:17:24.758Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-BUTTON-PRESSED",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "对照 Button 3:20，主按钮按下色与悬停同色，描边按钮按下时边框更深；不新增令牌。参考 MWG natural-interactions、motion。独立锁定验收从 2 项失败到 5/5，通过含相邻回归共 136/136，类型与 Biome 检查通过。Playwright 在中文桌面和英文手机视口实测四处按下态，键盘焦点 2px，常规 150ms ease-out，减少动效时 0s；两次均完成沙盒登录和退出。未发真实邮件，未在测试服验证。",
+          "ts": "2026-12-13T02:17:24.924Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台：登录、语言切换与退出按钮按下态",
+      "updated_at": "2026-12-13T02:17:24.924Z"
     },
     "ADM-WALLET": {
       "attempts": 0,
