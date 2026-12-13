@@ -80,7 +80,8 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
         categoryCode,
         status: existing.status,
         variants: cloneVariants(input.variants),
-        primaryAssetId,
+        // B4-06：编辑时省略主图表示保留，显式 null 才清除。
+        primaryAssetId: input.primaryAssetId === undefined ? existing.primaryAssetId : primaryAssetId,
       }
       bucket.productsById.set(existing.id, updated)
       return cloneProduct(updated)
