@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 857 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 860 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 596 |
+| 就绪（ready） | 599 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 596
+## 就绪（ready）· 599
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -136,6 +136,7 @@
 | ADM-INQUIRY-ESCALATION-GET | 商户后台：读取本租户生效的询盘未读提醒和未处理升级时限 | feature | P1 | FRZ-09、PKG-04、PKG-10 | A6 |  |  |  |
 | ADM-INQUIRY-FORM-SAVE-QA | 商户询价表单：核对保存草稿、盘点与本地编译预览字段一致 | review | P1 | FRZ-09、C3-PUCK-B、C3-PUCK-C | D1 |  |  |  |
 | ADM-MOBILE-M06-M13 | 补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态 | feature | P1 | FRZ-09 |  |  |  |  |
+| ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
 | ADM-PROD-ASSET-LINKS | 商户后台：按商品分页读取已关联的媒体与文件 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B4 |  |  |  |
 | ADM-PROD-COPY-GET | 商户后台按商品编号及指定语言读取已存文案 | feature | P1 | FRZ-09、PKG-04、PKG-08、PKG-34 | B4 |  |  |  |
 | ADM-PROD-COPY-PUT | 商户后台：按已读基线保存草稿商品单种语言文案的 PUT 接口 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B4 |  |  |  |
@@ -235,6 +236,7 @@
 | C5-TRILINGUAL-WORKER-ALTERNATES-DOT5 | 锁定三语买家联系页语言互链与发布档位 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-14、PKG-16、PKG-31 | C5 |  |  |  |
 | C6-LIVE-DIFF-WORKER-QA-DOT5 | 核对发布前差异清单与买家实际增删改页面一致 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C6 |  |  |  |
 | C6-MANUAL-PDF-ROLLBACK-QA-DOT5 | 验收站点回滚后英简同名 PDF 说明书与下载链接一起复原 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-30、PKG-31 | C6 |  |  |  |
+| C6-PG-PUBLISH-CONTRACT-INTAKE-DOT5 | 登记全量 PostgreSQL 发布仓储的旧接口合同缺口 | review | P1 | FRZ-04、PKG-04、PKG-08、PKG-16 | C6 |  |  |  |
 | C6-PUBLISH-EXPIRY-ACCEPT-DOT5 | C6 证书到期拒绝发布时保留买家原版本的独立验收 | review | P1 | FRZ-05、PKG-08、PKG-14、PKG-16、PKG-22、PKG-25 | C6 |  |  |  |
 | C6-ROUTE-DEPENDENTS-WORKER-QA-DOT5 | 验收内页改址后的增量发布与双语买家入口 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C6 |  |  |  |
 | C6-STALE-REPORT-INTAKE-DOT5 | 登记过期译文到同版候选质检报告的接线缺口 | review | P1 | FRZ-04、FRZ-05、PKG-18 | C6 |  |  |  |
@@ -558,6 +560,7 @@
 | C5-PUBLISHER-LOCALE-MIRROR | 发布时不再生成双重语言目录（PR #310 补登） | feature | P2 |  | C5 |  |  |  |
 | C5-RENDERER-TERMS-LINK-LOCALE | 静态买家站页脚条款入口使用当前语言（PR #292 补登） | feature | P2 |  | C5 |  |  |  |
 | C5-SOURCE-EDIT-STALE | 草稿保存源内容变更时，标记直接译文过期（PR #309 补登） | feature | P2 |  | C5 |  |  |  |
+| C6-PG-PUBLISH-CONTRACT | 明确旧 PostgreSQL 发布仓储的退役或接入合同 | fix | P2 | FRZ-04、PKG-04、PKG-08、PKG-16 | C6 |  |  |  |
 | C6-QA-REPORT-READ | 读取发布版本的已存质检报告（PR #165 补登） | feature | P2 |  | C6 |  |  |  |
 | C7-SEARCH-CERTIFICATE-WALL | C7 静态站内搜索按证书墙展示顺序收录买家可见的证书文字 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
 | C7-SEARCH-EXCERPT-UNICODE | C7 静态搜索摘要截断时保留完整 Unicode 字符边界 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |

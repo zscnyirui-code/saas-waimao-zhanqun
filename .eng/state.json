@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "c641a563363ffa52f9f0c94e41790106a5cc7b34d2f8c75d2eb5c08411273f6a",
+  "head": "ce723175fa738c0d77996ef5da5831f26c95c439f43464e23126bf81bb985bcd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5336,
+  "seq": 5341,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -25619,6 +25619,30 @@
       "status": "ready",
       "title": "补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态",
       "updated_at": "2026-12-13T05:21:41.208Z"
+    },
+    "ADM-MOBILE-SEO-ONBOARDING": {
+      "accept": "严格隔离于 apps/admin 专属路由（/seo、/onboarding、/analytics、/mobile/products、/mobile/analytics、/mobile/chat、/mobile/quotes），零触碰既有锁测与 Wave 2 桌面模块；完整对照 Figma（S01–S04/MS01、L04–L05/L09–L12、M07/M08/M09/M13），未接数据源诚实展示 — 与待接入，所有触控按钮 >= 44px（min-h-11），通过 TDD 锁测、typecheck、build、Biome 及 Playwright Chromium 1440x900 / 390x844 双视口零溢出零页错实测。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:53:22.112Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-SEO-ONBOARDING",
+      "kind": "feature",
+      "module": "ADM",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：form-factor-adaptation、tabs、validate-input-after-interaction（单行可横滚 ARIA tablist 非纯色底线指示、交互/提交后校验与 aria-invalid/role=alert、>=44px 触控靶与零溢出）。交付 7 个专属路由（新增 /seo、/onboarding、/mobile/chat、/mobile/quotes；升级 /analytics、/mobile/products、/mobile/analytics），完整保留 TrafficSources 既有锁测兼容。已通过 TDD 锁测（.eng/test-locks/locks-adm-mobile-seo-onboarding-tests.json）、vitest、typecheck、APP_PROFILE=local next build、Biome 与 Playwright Chromium 1440x900/390x844 全路由实测。",
+          "ts": "2026-12-13T15:53:22.327Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片",
+      "updated_at": "2026-12-13T15:53:22.327Z"
     },
     "ADM-PROD": {
       "attempts": 0,
@@ -31345,6 +31369,54 @@
       "status": "ready",
       "title": "验收站点回滚后英简同名 PDF 说明书与下载链接一起复原",
       "updated_at": "2026-12-13T13:58:58.167Z"
+    },
+    "C6-PG-PUBLISH-CONTRACT": {
+      "accept": "核实当前支持的发布入口和旧仓储公开合同；若无使用方，按兼容流程退役并更新文档；若保留，接回已有受控发布流程并在完整 PG 迁移的隔离环境核对正常授权发布、质检和审计、既有约束不削弱。不更换登录身份或手动上线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:53:22.660Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-04",
+        "PKG-08",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PG-PUBLISH-CONTRACT",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "明确旧 PostgreSQL 发布仓储的退役或接入合同",
+      "updated_at": "2026-12-13T15:53:22.660Z"
+    },
+    "C6-PG-PUBLISH-CONTRACT-INTAKE-DOT5": {
+      "accept": "对照 #769 已合入真库证据、主线引用和全态 PR，标明旧仓储接口在 79 迁移下未验证可用、报告的成功路径与其不同，以及当前无应用调用证据。交发布业务线确认退役或接回受控流程；不复现、接管、放宽门禁、改源码或碰主机。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:53:22.505Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-04",
+        "PKG-08",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PG-PUBLISH-CONTRACT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "#769 记录完整 79 迁移下旧仓储未完成发布。核对证据和原锁，受控流程成功不覆盖旧入口；旧接口直接引用只见声明、实现与测试，不能推断测试服故障。",
+          "ts": "2026-12-13T15:53:22.818Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "登记全量 PostgreSQL 发布仓储的旧接口合同缺口",
+      "updated_at": "2026-12-13T15:53:22.818Z"
     },
     "C6-PUBLISH-EXPIRY-ACCEPT-DOT5": {
       "accept": "真实本地编辑器、发布 RPC 与买家请求；候选证书到期拒绝发布、原指针及两路由的买家内容保持；改用有效证书后可重新发布。",
