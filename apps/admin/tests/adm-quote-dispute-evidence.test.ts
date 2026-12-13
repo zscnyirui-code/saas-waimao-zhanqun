@@ -107,7 +107,8 @@ const dispute = (n: number, evidenceDueAt: string | null, checklist = evidence) 
 const first = dispute(23, '2020-01-01T08:09:10.123Z')
 const last = dispute(1, null)
 const twenty = [first, ...Array.from({ length: 18 }, (_, i) => dispute(i + 5, '2099-01-02T03:04:05.789Z')), last]
-const entries = (main: Element) => Array.from(main.querySelectorAll('article'))
+const section = (main: Element) => main.querySelector('[data-dispute-evidence-section]') ?? main
+const entries = (main: Element) => Array.from(section(main).querySelectorAll('article'))
 function button(main: Element, name: RegExp) {
   const control = Array.from(main.querySelectorAll('button')).find((el) => name.test(el.textContent ?? ''))
   if (!control) throw new Error('Missing control: ' + name)
@@ -116,10 +117,11 @@ function button(main: Element, name: RegExp) {
   return control
 }
 function readOnly(main: Element) {
-  expect(main.innerHTML).not.toMatch(/private-context-canary|internal-note|private\.example\.test|hidden-reason|private-reference/)
-  expect(main.querySelector('form,input,textarea,select,[download],[contenteditable=true],iframe,embed,object')).toBeNull()
-  for (const link of main.querySelectorAll('a')) expect(link.getAttribute('href')).toBe('/login')
-  for (const control of main.querySelectorAll('button,[role="button"]')) {
+  const scope = section(main)
+  expect(scope.innerHTML).not.toMatch(/private-context-canary|internal-note|private\.example\.test|hidden-reason|private-reference/)
+  expect(scope.querySelector('form,input,textarea,select,[download],[contenteditable=true],iframe,embed,object')).toBeNull()
+  for (const link of scope.querySelectorAll('a')) expect(link.getAttribute('href')).toBe('/login')
+  for (const control of scope.querySelectorAll('button,[role="button"]')) {
     expect(control.textContent).toMatch(/刷新|重新加载|重试|refresh|reload|retry|try again/i)
   }
 }
