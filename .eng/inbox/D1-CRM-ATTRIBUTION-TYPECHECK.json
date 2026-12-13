@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-CRM-ATTRIBUTION-TYPECHECK",
+      "title": "恢复询盘来源归因与新增回执共存时的 CRM 类型检查",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-10"
+      ],
+      "module": "D1",
+      "parent": "M-D1",
+      "accept": "按 D1-05 与 G3-02 核对来源归因和首次创建结果共存。CRM 包 tsc 通过，既有归因字段保持可选，首次创建标记、重放语义及运行时代码不变。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-CRM-ATTRIBUTION-TYPECHECK",
+      "text": "主线 #854 保留首次来源和站内落地路径，#858 接入内存经营周报。合入后两项运行逻辑仍在，但共用 CRM 源码的既有 InquiryRecord 类型导入未保留；独立云端 CRM 包类型检查复现 TS2304 和连带 TS2322。此小修只恢复既有类型导入，并新增独立组合回归；不改变任何运行、路由、发送、真实表单、支付、数据或生产。#866 的阻塞另由其原工位跟进，不修改该 PR。"
+    }
+  ]
+}
