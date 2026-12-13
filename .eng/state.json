@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "3987ed94bbf26c0b39338827331781847c989c3836f24a70616a4fb19f214c75",
+  "head": "c6734ea7775528a9236946af0ffc4bc2f500e768481a0eb27592e60ca9d76402",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4759,
+  "seq": 4761,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23505,6 +23505,35 @@
       "status": "ready",
       "title": "锁定社媒连接到期和断开后的自助诊断",
       "updated_at": "2026-12-13T05:46:16.713Z"
+    },
+    "A7-SUPPORT-SNAPSHOT-AUDIT-DOT5": {
+      "accept": "两家合成商户通过本地入口正常提交升级工单，验证发布前后诊断快照独立且历史稳定，探针不进收件箱；审计关联发起人和工单、不含正文且保持完整，不连接外部客服系统。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:14:18.052Z",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-10",
+        "PKG-12",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-SUPPORT-SNAPSHOT-AUDIT-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "在 b7a89ca5 的本地运行时，两个合成商户各保留一条对照询盘。通过实际工单升级入口，校验三张工单四项诊断的时间、域名状态和历史快照，含垃圾箱的列表也不出现探针。逐笔核对审计中的发起人、工单编号和探针，确认工单标题未写入审计、链完整。Vitest 单文件 1/1 通过，orchestration 类型检查、Biome check 和 verify-tests（1 项，无偏差）通过。未连接外部客服、发送真实消息或验证持久化工单。",
+          "ts": "2026-12-13T08:14:18.227Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定工单升级时的分租户诊断快照与审计",
+      "updated_at": "2026-12-13T08:14:18.227Z"
     },
     "ADM-ANALYTICS-TRAFFIC-SOURCES": {
       "accept": "已登录的商户访问 /analytics，沿用现有外壳与双语数据行。只请求无参数的流量来源接口，由接口校验活跃租户与所有者；按响应顺序精确展示最近 30 个完整 UTC 日的已存页面浏览量，正确区分加载、空、身份失效、无权、异常与重试；不扩展统计范围，不展示访客或来源原始标识。",
