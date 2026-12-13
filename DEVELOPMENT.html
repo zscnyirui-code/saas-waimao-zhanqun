@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：周报收件人不会随成员重新加入自动恢复（G4-RECIPIENT-REJOIN-DOT5）</h3>
+      <p>锁定周报额外收件人的离组与再登记。核对真实接口与数据库记录，周报、工作流、通知及投递记录均为零，未调用 fetch。成员变更使用本地合成事务，不验证实际邀请、会话撤销、周报生成或外部投递。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复核团队名额释放后原邀请与角色保留（A2-INVITE-SEAT-RETRY-DOT5）</h3>
       <p>新增测试与工作区清单回归共 2/2 通过，rpc-client 类型、Biome 与新增测试锁通过。会话解析为夹具，接受和移除走内存 tenancy 服务，外部 fetch 为零；不覆盖邮件投递、会话吊销、真库或并发争抢。</p>
     </article>
