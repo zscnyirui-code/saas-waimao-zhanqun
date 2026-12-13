@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "aa3be78a7868b32ca687fe7f82b3ba9d626edaa31e844f4c0cc6fc55e2629b41",
+  "head": "c3d3c8f34fddabe52cac245d2e435b232386788c40dbd22a5d40564325544fa9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5351,
+  "seq": 5355,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -22807,6 +22807,32 @@
       "status": "ready",
       "title": "锁定入驻团队多语故事确认后换成员回读与审计归属",
       "updated_at": "2026-12-13T12:17:52.678Z"
+    },
+    "A2-TERMS-DRAFT-HANDOFF-DOT5": {
+      "accept": "全迁移本地合成商户两位在册成员从实际 /facts/incoterms 同版起步。编辑勾选只作预览，业主先显式保存；编辑旧稿遇冲突不覆盖或重放，主动重新读取后按新顺序调整并保存。重开核对顺序、相邻条款及两次审计归属，不涉及真实账户、交易或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:55:10.719Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-TERMS-DRAFT-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "79 份迁移的临时 PGlite 内，两位成员同版打开贸易术语页。编辑勾选 FCA 不写库，业主保存 CIF、DAP。编辑保存旧稿得到 409，页面提示重读；行版本与审计未变。主动重读后依次调整为 DAP、FCA、CIF，成功保存。业主重开后显示新顺序和原样品、质保、售后条款。",
+          "ts": "2026-12-13T15:55:10.965Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定团队贸易术语草稿遇同事先保存后的重读与接续",
+      "updated_at": "2026-12-13T15:55:10.965Z"
     },
     "A2-WORKSPACE-ROSTER-RPC-DOT5": {
       "accept": "以两名合成业主走本地真实 RPC。未接受邀请不出现，接受后显示正确角色，移除后不在工作区清单，重新邀请并接受显示新角色且不重复。作为对照，另一个业主的自身清单始终不变。不验证已签发会话立即吊销、邮件或真库。",
@@ -40287,6 +40313,31 @@
       "status": "ready",
       "title": "本地联调集群启动时校验四个控制面主机名互不重叠",
       "updated_at": "2026-12-13T05:26:18.449Z"
+    },
+    "J4-MANIFEST-PREFLIGHT-MATRIX-DOT5": {
+      "accept": "用独立的合成新旧候选树和两份保留历史，运行 release-manifest create/verify 与 migration-upgrade-preflight 两个真实离线 CLI。各自清单一致时，旧历史对新候选仍有待应用，新历史对旧候选缺文件、不能据清单回切；同版历史无差时仅替换构建产物则前滚预检仍通过而指纹不符。对账退出码、逐项摘要及输入未改；不连库、不执行 SQL、不部署、不证明恢复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:55:11.148Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-MANIFEST-PREFLIGHT-MATRIX-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 78b2f189：两份独立合成迁移历史、新旧两代候选和一份只混入旧版客户端脚本的副本。调用真实离线 CLI 共十次：清单生成 2、核对 3、前滚预检 5。逐字节核对构建与迁移摘要；各自同代历史无差，旧历史对新候选退出 0 仍有一项待应用，新历史对旧候选退出 1 并列出一项缺失。混入旧脚本时前滚预检仍无差，原清单比对退出 1。每次调用前后材料摘要不变。launch-readiness 定向 Vitest 1/1、类型、Biome 和测试前后锁核验通过。未连接数据库或真实主机，不证明来源、已部署或可恢复。",
+          "ts": "2026-12-13T15:55:11.312Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对离线候选构建指纹与迁移历史的双向兼容边界",
+      "updated_at": "2026-12-13T15:55:11.312Z"
     },
     "J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",
