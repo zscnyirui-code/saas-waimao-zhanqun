@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 803 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 804 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 542 |
+| 就绪（ready） | 543 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 542
+## 就绪（ready）· 543
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -343,6 +343,7 @@
 | J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5 | 复核后续主线合并、锁测与上线证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POST83C481DC-LAUNCH-RECEIPTS-DOT5 | 复盘 83c481dc 后主线验收与失败的部署回执 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5 | 核对 8d3c8b61 之后的主线改动与三条上线路径 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
+| J4-POST952E0880-LAUNCH-RECEIPTS-DOT5 | 复核 952e0880 后主线验收、部署触发与实际前置失败界线 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POSTAB382973-LAUNCH-RECEIPTS-DOT5 | 复核 ab382973 后的主线合并、测试锁与部署证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POSTE05E90AA-LAUNCH-RECEIPTS-DOT5 | 复核 e05e90aa 后的主线合并、测试锁与部署证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-RECHECK-READBACK-DOT5 | 锁定后台健康恢复不把重检中的候选版本读成上次通过 | review | P1 | FRZ-04、FRZ-09、FIX-M-J4-BOOT-B | J4 |  |  |  |
