@@ -241,6 +241,16 @@ function evaluateIntentTier(
   }
 }
 
+function firstAttribution(input: InquirySubmissionInput): Pick<InquiryRecord, 'utmSource' | 'landingPath'> {
+  const utmSource = typeof input.utmSource === 'string' ? input.utmSource.trim() : ''
+  const path = typeof input.landingPath === 'string' ? input.landingPath.split(/[?#]/, 1)[0]?.trim() : undefined
+  const local = path?.startsWith('/') && !path.startsWith('//') && !/[\\\s\p{Cc}]/u.test(path)
+  return {
+    ...(utmSource ? { utmSource } : {}),
+    ...(local ? { landingPath: path } : {}),
+  }
+}
+
 function findMergeTarget(store: CrmInquiriesStore, tenantId: string, normalizedEmail: string, nowMs: number): MutableInquiry | undefined {
   let latestMatch: MutableInquiry | undefined
   let latestCreatedMs = -1
@@ -487,6 +497,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       mergedSubmissionCount: 1,
       productIds: normalizedProducts,
       sourceSocialPostId: input.sourceSocialPostId?.trim() || null,
+      ...(!spam.quarantinedAsSpam && !syntheticProbe && normalizedProducts.length > 0 ? firstAttribution(input) : {}),
       createdAtIso: nowDate.toISOString(),
       firstRespondedAtIso: null,
     }
