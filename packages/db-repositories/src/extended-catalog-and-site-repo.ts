@@ -406,9 +406,10 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const resolvedLocale = defaultLocale !== undefined ? assertNonEmptyText(defaultLocale, 'defaultLocale') : 'en'
 
     return db.asTenant({ tenantId: validTenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
+      // 0400：站点状态由平台维护。新站点沿用数据库默认的 DRAFT。
       const insertRes = await tx.query<{ id: string }>(
-        `INSERT INTO site (tenant_id, default_locale, locales, status)
-         VALUES ($1::uuid, $2, $3::text[], 'DRAFT')
+        `INSERT INTO site (tenant_id, default_locale, locales)
+         VALUES ($1::uuid, $2, $3::text[])
          ON CONFLICT (tenant_id) DO NOTHING
          RETURNING id`,
         [validTenantId, resolvedLocale, [resolvedLocale]],
