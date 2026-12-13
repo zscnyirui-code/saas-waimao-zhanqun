@@ -3,7 +3,7 @@
 // 冲突检测（B2-08）与 RFC-4180 CSV 导出（B2-14）。
 
 import type { FactReader, FactRecord, FactRiskLevel, FactSubjectType, FactUsageRecorder, FactValue } from '@platform/core'
-import { AppError, assertTransition, FACT_RISK_LEVELS, FACT_SUBJECT_TYPES, factMachine, parseFactValue } from '@platform/core'
+import { AppError, assertTransition, FACT_RISK_LEVELS, FACT_SUBJECT_TYPES, factMachine, isoDateSchema, parseFactValue } from '@platform/core'
 import { APPLIANCE_PACK, GLOBAL_ATTRIBUTES, LIGHTING_PACK } from '@platform/industry-packs'
 import {
   type CatalogFactsStore,
@@ -340,7 +340,9 @@ export function createFactLedgerHandlers(
     const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
     const factId = requireNonEmptyString(input.factId, 'factId')
     const confirmedAtIso = requireNonEmptyString(input.confirmedAtIso, 'confirmedAtIso')
-    if (Number.isNaN(Date.parse(confirmedAtIso))) {
+    // Date.parse 会自动进位部分无效日。校验输入的原始日期，不转成可能跨日的 UTC 日期。
+    const confirmDate = confirmedAtIso.slice(0, 10)
+    if (!isoDateSchema.safeParse(confirmDate).success || Number.isNaN(Date.parse(confirmedAtIso))) {
       throw new AppError('invalid_input', 'confirmedAtIso must be a valid ISO datetime string')
     }
 
@@ -353,11 +355,8 @@ export function createFactLedgerHandlers(
     // 状态机守卫：仅允许 DRAFT -> CONFIRMED
     assertTransition(factMachine, fact.status, 'CONFIRMED', 'human')
 
-    if (fact.validUntil !== null) {
-      const confirmDate = confirmedAtIso.slice(0, 10)
-      if (/^\d{4}-\d{2}-\d{2}$/.test(confirmDate) && fact.validUntil <= confirmDate) {
-        throw new AppError('precondition_failed', `fact ${fact.id} is already expired on ${confirmDate}`)
-      }
+    if (fact.validUntil !== null && fact.validUntil <= confirmDate) {
+      throw new AppError('precondition_failed', `fact ${fact.id} is already expired on ${confirmDate}`)
     }
 
     const incomingEvidence = input.evidence !== undefined ? validateEvidenceInput(input.evidence) : cloneEvidence(fact.evidence)
