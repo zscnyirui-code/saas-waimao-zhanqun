@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 481 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 483 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 70 |
-| 就绪（ready） | 227 |
+| 等待依赖（pending） | 71 |
+| 就绪（ready） | 228 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 227
+## 就绪（ready）· 228
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -86,6 +86,7 @@
 | E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5 | 独立验收：报价修订合计边界与买家审批快照 | review | P1 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E2-E3-DISPUTE-READ-QA-DOT5 | 独立验收：TEST 支付记录、商户状态与待举证队列的一致读回 | review | P1 | FRZ-04、PKG-11、PKG-18 | E3 |  |  |  |
 | FIX-DB-ENTRY | 修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem | fix | P1 |  | A1 |  |  |  |
+| FIX-INBOX-C3-PUCK-DND | 清理 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留、补登变更记录并拦截分片台账越级 task_set passed | fix | P1 |  | J2 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
 | FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
 | I2-FOOTER-REPORT-INTAKE-PG | 页脚举报入库第一步：在已解析的本站上下文幂等登记一条最小举报 | feature | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
@@ -292,7 +293,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 70
+## 等待依赖（pending）· 71
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -346,6 +347,7 @@
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| XR-FIX-INBOX-C3-PUCK-DND | 交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd） | review | P1 | FIX-INBOX-C3-PUCK-DND |  |  |  |  |
 | ADM-UI-TOKENS-SYNC | 三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫 | fix | P2 | FRZ-09、ADM-UI、ADM-UI-BUTTON-PRESSED |  |  |  |  |
 | CH-6 | 主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端） | chain | P2 | M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-F1、M-F2、M-F3、M-F4、M-H1、M-H2、M-H5、M-H6、M-I3、M-J3 |  |  |  |  |
 | CH-7 | 主链路 7：报价到收款到对账到退款（沙箱）（端到端） | chain | P2 | M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-J3 |  |  |  |  |

@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：清理被隔离的 C3-PUCK-DND-CANVAS 分片并在 PR 门禁拦截越级 task_set passed（FIX-INBOX-C3-PUCK-DND）</h3>
+      <p>移除 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留并补登 PR #434 变更记录；在 tools/eng/github/inbox.mjs 的 validateInboxFile 阶段拦截同分片 task_add 后直接 task_set passed 及非 testing/无证据任务的 task_set passed，避免合并后才在 main 归并阶段被隔离。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：可视化编辑器升级真区块所见即所得画布与交互式属性面板（C3-PUCK-DND-CANVAS）</h3>
+      <p>将编辑器画布占位框升级为挂载 Site Theme CSS 变量与容器查询（360/768/1280）的真实买家站区块预览（安全兜底零外链脚本），完善 Section/Columns/Grid 嵌套插槽（≤4 层、≤500 块）与必需区块守卫，新增 _variant 可视化样式卡片选择器及图片/链接/按钮/媒体/列表交互式属性编辑器，保持事实绑定字段严格只读（补登 PR #434）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：非商户来源的中文图片草稿不再误称实拍（B5-ALT-NONPHOTO-NEUTRAL）</h3>
       <p>AI 或图库图片缺少可用事实时，简繁中文使用中性说明，不覆盖商户的确认文本。</p>
     </article>
