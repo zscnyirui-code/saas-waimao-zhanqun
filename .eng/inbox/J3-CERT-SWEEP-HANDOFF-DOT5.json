@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J3-CERT-SWEEP-HANDOFF-DOT5",
+      "title": "锁定巡检跨日接手后到期证书只结转一次",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J3",
+      "deps": [
+        "PKG-08",
+        "PKG-12",
+        "PKG-13",
+        "PKG-19"
+      ],
+      "accept": "双合成租户真实本地证书登记、引用与到期巡检。内存作业租约跨 UTC 日界，接手前跳过，到期后各到期事实只结转一次；共享页面和帖子去重，重跑不增审计，旁户不变，无真实撤站或重发。"
+    },
+    {
+      "op": "task_note",
+      "id": "J3-CERT-SWEEP-HANDOFF-DOT5",
+      "text": "J3 × B2-10，基线 9a935590：同一进程调用证书登记、引用记录与 CERT_EXPIRY_SWEEP。合成租户甲的两份证书跨年到期，乙的同号证书未到期。60 秒内存作业租约到期前 1 毫秒跳过，恰到期按新 UTC 日期接手，甲两项事实各转 EXPIRED 并各记一条 fact.expire；共享页面和帖子各返回一个编号。重跑仅增加一次作业成功审计，不增加过期审计，乙的事实和审计不变，审计链完整。目标 Vitest 1/1、scheduler 类型检查、Biome 及新锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J3-CERT-SWEEP-HANDOFF-DOT5",
+      "title": "验收跨日接续巡检不重复结转证书事实",
+      "summary": "新增合成证书、共享引用与作业租约边界测试。只核对本地影响清单，不代表分布式进程接管、实际核证、站点徽章撤除、重发或社媒撤帖；未访问外网。"
+    }
+  ]
+}
