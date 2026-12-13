@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import type { StaffRole, TrustCapability } from '@platform/core'
-import { AppError, accessOf, applyMarkup, assertTrust, STAFF_ROLES } from '@platform/core'
+import { AppError, accessOf, applyMarkup, assertTrust, isoDateSchema, STAFF_ROLES } from '@platform/core'
 import type { MutableKybCase, TenancyStore } from './store.ts'
 import { cloneKybCase, findActiveMembership, recordAudit, requireActiveContext, requireActiveTenant, requireNonEmptyString } from './store.ts'
 import type { KybCaseRecord, KybDocumentRecord, KybSubmissionInput, TenancyService } from './types.ts'
@@ -51,7 +51,14 @@ function validateKybSubmission(input: KybSubmissionInput): void {
     throw new AppError('validation_failed', '至少需要上传一份企业验证证明文件')
   }
   for (const doc of input.documents) {
-    if (!doc.docKind || !doc.encryptedStorageKey?.trim() || !doc.retainUntilIso?.trim() || Number.isNaN(Date.parse(doc.retainUntilIso))) {
+    // Date.parse 会把 4 月 31 日等进位到下月。按原时区的日历日校验，避免转成 UTC 后跨日。
+    const retainUntil = typeof doc.retainUntilIso === 'string' ? doc.retainUntilIso.trim() : ''
+    if (
+      !doc.docKind ||
+      !doc.encryptedStorageKey?.trim() ||
+      !isoDateSchema.safeParse(retainUntil.slice(0, 10)).success ||
+      Number.isNaN(Date.parse(retainUntil))
+    ) {
       throw new AppError('validation_failed', '验证文件元数据不完整或保留期格式非法')
     }
   }
