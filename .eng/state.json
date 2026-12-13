@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "bdb990ef5f4fe2a4869d7c4a0e6b8cd320725aff39302ab0abd08793bf9d80d3",
+  "head": "5ca1645a82a2655f897bd7e6c672f5f31f2724ef92fcfaa42da55a5e1e58d0d2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4522,
+  "seq": 4525,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24911,6 +24911,36 @@
       "status": "ready",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
       "updated_at": "2026-12-03T11:14:24.916Z"
+    },
+    "C3-PUCK-DND-CANVAS": {
+      "accept": "真区块所见即所得预览（挂载 Site Theme CSS 变量，360/768/1280 视口响应，安全兜底零外链脚本）；Section/Columns/Grid ≤4 层与 ≤500 块嵌套拖拽守卫；_variant 可视化样式卡片选择器；图片/链接/列表交互式属性编辑器且保持事实字段严格只读；锁定测试与既有 C3-PUCK 测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:59:40.014Z",
+      "deps": [
+        "C3-PUCK",
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-01",
+        "C3-03",
+        "C3-05",
+        "C3-11"
+      ],
+      "id": "C3-PUCK-DND-CANVAS",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：drag-and-drop、size-aware-styling、forms、accessibility（容器查询自适应 360/768/1280 视口、键盘可访问列表排序控件、原生 fieldset/legend 与 aria-pressed 样式卡片、安全链接与表单校验）；Figma 对齐：7mr9fvY1SlHWP3QUu2ndvK 页 [116:254]（E1 116:255 / 样式网格 116:503 / 事实只读 116:628 / 图片字段 116:635 / 选中覆层 116:642-643 / E3 落点 116:1556）与 [96:266]（Site Blocks）。",
+          "ts": "2026-12-13T04:59:40.216Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "可视化编辑器组件化拖拽排版画布：真区块所见即所得、嵌套插槽守卫、可视化样式卡片与复杂字段编辑器",
+      "updated_at": "2026-12-13T04:59:40.216Z"
     },
     "C5-EDITOR-LOCALE-COVERAGE-DOT5": {
       "accept": "经实际同一页面的编辑保存和覆盖读取，源版本过旧时三语状态保持；合法修改直接来源只标记下游，保留人工锁、译文及历史来源。",
@@ -29477,6 +29507,25 @@
       "status": "ready",
       "title": "G4-04 周报额外收件人登记",
       "updated_at": "2026-12-11T23:27:33.416Z"
+    },
+    "G4-WEEKLY-RECIPIENT-LIST-PG": {
+      "accept": "对现有 /api/reports/weekly/recipients 增加只读 GET。身份与租户只取自会话；只允许 ONBOARDING/ACTIVE 租户的 ACTIVE OWNER。使用既有 weekly_report_recipient 和成员关系，不列隐式所有者或其他租户；只返回显式额外收件人的 userId 和继续分页所需游标，不含姓名、邮箱或添加人。固定有界分页，按稳定键排序，页边界无重漏，无记录返回空；成功与错误均 private,no-store。以合成 PG 通过现有 POST→GET→DELETE→GET、跨租户、非所有者/停用、分页及 GET 无写入验证。此列表表示已登记配置，不是实际投递资格；不改收件人、不生成周报、不调度或发送邮件。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:59:40.540Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "G4-04"
+      ],
+      "id": "G4-WEEKLY-RECIPIENT-LIST-PG",
+      "kind": "feature",
+      "module": "G4",
+      "notes": [],
+      "parent": "M-G4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "所有者查看本租户已显式登记的周报额外收件人成员编号",
+      "updated_at": "2026-12-13T04:59:40.540Z"
     },
     "G4-WEEKLY-RECIPIENT-REMOVE-PG": {
       "attempts": 0,
