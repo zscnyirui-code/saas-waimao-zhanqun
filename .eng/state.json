@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "c3457fa352acdea70e2dfb90ee9219830708cdc7516559a4c1fa36998140a493",
+  "head": "32e619d4852d70a260c8b04dbb236fdce1185582ab3d73bbf2ed83fea26377a6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4411,
+  "seq": 4413,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22958,6 +22958,33 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:49.732Z"
+    },
+    "ADM-FACT-PENDING-SYNC": {
+      "accept": "已登录商户在现有 /facts 经同源只读 GET 查看待同步路径与草稿版本。空批次仍有后续游标时允许继续，禁止误报无结果。中英双语、手机及键盘可用，加载、失败重试、登录或无权限等状态明确，不暴露内部标识、不作发布或自动同步。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:25:31.114Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-01"
+      ],
+      "id": "ADM-FACT-PENDING-SYNC",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "dot4 · B3-01：沿用 AppShell 和 Slate Daylight，MWG accessibility、form-factor-adaptation、html。只读调用 #222 的 GET /api/company/pending-sync-pages；草稿路径按纯文本展示，不改事实、不发布。独立验收 10/10，含空批续读和失权清屏；连同外壳回归 66/66。原路由 PGlite 4/4，两个验收锁、Biome、类型及 Next 构建通过。云端 Playwright：未登录重定向及 API 401、沙盒登录后未连数据库 503 为真实 HTTP；重试、连过空批、403 清屏用合成响应，键盘焦点保持，中英切换，1440/390/320 无横向溢出。未做真库、部署或专稿逐像素验收。",
+          "ts": "2026-12-13T02:25:31.293Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户事实账本：列出企业数字变动后待同步的草稿页面",
+      "updated_at": "2026-12-13T02:25:31.293Z"
     },
     "ADM-INQ": {
       "attempts": 0,
