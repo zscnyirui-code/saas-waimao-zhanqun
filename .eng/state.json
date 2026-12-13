@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "e95f4dcbb5665acae7bf98c1bad09906e5324d14d4ddc99abbbe139d6f01cfd2",
+  "head": "e63db6bd3824ed0fe753eac031f0a83cc2082865d2265867d4ea14303c27d034",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4669,
+  "seq": 4671,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24910,6 +24910,34 @@
       "status": "ready",
       "title": "B4-02 商户按商品 ID 只读本租户商品主数据",
       "updated_at": "2026-12-13T05:27:02.689Z"
+    },
+    "B4-PHOTO-READINESS-QA-DOT5": {
+      "accept": "经本地商户RPC维护三款商品，用实际就绪入口验证补图、移除和恢复对实拍覆盖的影响，重复保存不增计。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:40:11.760Z",
+      "deps": [
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-PHOTO-READINESS-QA-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 3f8bd320，B4-06、B5-01、A3-03。商户经进程内 RPC 确认企业名称和联系邮箱，再用 products.upsert 保存 A、B、C 三款商品。C 补图后就绪，撤掉 A 主图后仅缺三件实拍商品，重复保存 C 不抵扣缺项，恢复 A 后再次就绪。实际 checkMinimumReadiness 合格数依次 2、2、3、3、2、2、3。定向 Vitest 1/1、rpc-client 类型检查、Biome、独立锁校验 1/1 通过。",
+          "ts": "2026-12-13T06:40:11.934Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商品实拍变更后建站向导就绪状态",
+      "updated_at": "2026-12-13T06:40:11.934Z"
     },
     "B4-PRICE-POLICY-CALENDAR-DATE": {
       "accept": "B4-05：给出有效期就校验真实 YYYY-MM-DD，非法值报 invalid_input 且不覆盖现有策略。保持省略或 null、合法闰日、到期当天询价和停止报价预填语义，不改金额或支付。",
