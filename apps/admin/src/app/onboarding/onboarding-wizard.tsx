@@ -3,7 +3,7 @@
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:4]：L09（53:119）→ L04（13:112）→ L12（53:207）→ L10（53:141）→ L05（13:170）→ L11（53:168）。
 // 复用 Stepper / StepperItem / UploadDropzone / Button，全部交互按钮 >= 44px（min-h-11），双视口 1440px / 390px 零横向溢出。
 import Link from 'next/link'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Stepper, StepperItem, type StepperItemState } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
@@ -18,7 +18,7 @@ type ThemeKey = 'technical' | 'architectural' | 'catalog'
 const STEP_ORDER: readonly StepKey[] = ['industry', 'upload', 'capture', 'theme', 'generate', 'launch']
 const URL_RE = /^https?:\/\/[^\s/$.?#].[^\s]*$/i
 
-export function OnboardingWizard({ locale }: { locale: string }) {
+export function OnboardingWizard({ locale, directory }: { locale: string; directory?: ReactNode }) {
   const copy = locale === 'en' ? en : zhCN
   const [stepIndex, setStepIndex] = useState(0)
   const currentStep = STEP_ORDER[stepIndex] ?? 'industry'
@@ -172,6 +172,7 @@ export function OnboardingWizard({ locale }: { locale: string }) {
                 </button>
               ))}
             </div>
+            {directory}
           </div>
 
           <div className="space-y-2">

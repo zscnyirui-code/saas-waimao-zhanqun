@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { getLocale } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { requireSession } from '@/server/session'
+import { IndustryDirectory } from './industry-directory'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OnboardingWizard } from './onboarding-wizard'
@@ -15,7 +17,7 @@ export default async function OnboardingPage() {
 
   return (
     <AppShell current="/onboarding" title={copy.title}>
-      <OnboardingWizard locale={locale} />
+      <OnboardingWizard locale={locale} directory={<IndustryDirectory key={randomUUID()} locale={locale === 'en' ? 'en' : 'zh-CN'} />} />
     </AppShell>
   )
 }

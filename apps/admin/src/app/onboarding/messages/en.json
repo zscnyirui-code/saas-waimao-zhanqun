@@ -23,6 +23,20 @@
       "lighting": "Commercial & Industrial Lighting (High Bay / Outdoor / Strips / Solar)",
       "appliances": "Kitchen & Home Small Appliances"
     },
+    "directory": {
+      "label": "Industry directory",
+      "help": "Enabled industry packs with a published version. Browsing does not change your selection.",
+      "loading": "Loading industry packs…",
+      "empty": "No industry packs on this page.",
+      "count": "Industry packs on this page:",
+      "next": "Next page",
+      "login": "Sign in again to view the directory.",
+      "forbidden": "You do not have permission to view this directory.",
+      "invalid": "This page position is no longer valid.",
+      "restart": "Back to first page",
+      "failed": "The directory is temporarily unavailable.",
+      "retry": "Retry"
+    },
     "modelLabel": "Business Model",
     "models": {
       "oem": "Direct Factory OEM/ODM",
