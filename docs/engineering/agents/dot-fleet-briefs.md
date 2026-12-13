@@ -31,46 +31,45 @@
 - S6 集成：eng 记录（test run、task set、checkpoint）、建分支、经连接提交文件并读回核对、开 PR、盯 agents-policy 与 agents-ci、同步主线、合并。
 主会话只调度和裁决，不和子代理抢同一个文件。
 
-【每个任务的固定流程（CLAUDE.md 第 4 节）】
-task claim <ID> --agent <dotN> --actor codex:<dotN> → S2 写并锁定验收测试 → S3/S4 实现 → S5 预审 → node tools/eng/cli.mjs test run … 留证据 → task set --status passed → DEVELOPMENT.html 变更记录顶部写一条 → checkpoint save --commit → 登记 XR-<任务>（--kind review，标题写实现分支）→ eng render。
-- 所有 eng 命令都带 --actor codex:<dotN>。
-- 分支名：agent/<dotN>-<任务编号小写>，一个任务一个分支、一个 PR；PR 标题写 [<任务ID>]。新任务的 task add、task claim 和实现放在同一个 PR（3.18）。
-- 领取报 claimed_elsewhere 就换任务；报 claims_unreachable 先重试，不要加 --no-remote-claim。放弃时 task release。
-- 领到后立刻经连接建分支、提交、开草稿 PR，占住任务。
-- 前端（HTML/CSS/浏览器端 JS）开写前和预审时查 node tools/dev/mwg.mjs search|retrieve，用到的指南 id 写进 task note。不用 npx。
-- 外部服务一律经 packages/adapters；模型调用只走 packages/ai-gateway；对外副作用经工作流并带幂等键；模块之间只经 packages/core 导出的接口调用。
-- 新表必须带 tenant_id、行级安全策略和跨租户测试；金额用最小货币单位整数加币种；只增不改的表不给应用角色改删权限。
+【每个任务的固定流程（CLAUDE.md 第 4 节 + ENG-22/23 自动化底座）】
+- 分工总原则（所有者 2026-12-12 裁定）：5 个 GPT Dot（dot1–dot5）是业务编码主力；Gemini/Antigravity 云端工位负责总控监督、底座护航、防停工清障与受保护路径收口。
+- 流程：task claim <ID> --agent <dotN> --actor codex:<dotN> → S2 写并锁定验收测试 → S3/S4 实现 → S5 预审 → 跑任务相关测试留证 → 新增 1–2 KB 分片台账 `.eng/inbox/<ID>.json`（不再通过连接器整份上传 2.3MB `.eng/events.jsonl`、1.4MB `.eng/state.json` 或 `DEVELOPMENT.html`）→ 建分支推代码+锁测+分片 → 开正式 PR `[<ID>]` → **立刻脱手切回 main 领下一个任务，不等 CI**。
+- 所有 eng 命令都带 `--actor codex:<dotN>`；若是新任务，本地可先 `task add` + `task claim` 登记远端 Git-v2 租约，然后**不要提交 `.eng/events.jsonl` / `.eng/state.json`**，只提交 `.eng/inbox/<ID>.json`（`schema: 1`，含 `actor` 与 `operations`：`task_add` / `task_note` / `task_set` / `blocker_add` / `changelog`），`agents-policy` 会自动识别新任务，合入 `main` 后由 `eng-ledger-rollup.yml` 自动回放并渲染！
+- 分支名：`agent/<dotN>-<任务编号小写>`，一个任务一个分支、一个 PR；PR 标题写 `[<任务ID>]`。
+- 领取报 `claimed_elsewhere` 就换任务；报 `claims_unreachable` 先重试，不要加 `--no-remote-claim`。放弃时 `task release`。
+- 前端（HTML/CSS/浏览器端 JS）开写前和预审时查 `node tools/dev/mwg.mjs search|retrieve`，用到的指南 id 写进分片 `task_note`。不用 npx。
+- 外部服务一律经 `packages/adapters`；模型调用只走 `packages/ai-gateway`；对外副作用经工作流并带幂等键；模块之间只经 `packages/core` 导出的接口调用。
+- 新表必须带 `tenant_id`、行级安全策略和跨租户测试；金额用最小货币单位整数加币种；只增不改的表不给应用角色改删权限。
 
-【合并门禁】
-- agents-policy 与 agents-ci 都绿、仓库里没有开着的 agents:stop Issue，就用连接按检查过的 head 提交自己合并。
-- 只有改了受保护路径（.github/、tools/、根 package.json、infra/deploy/、infra/environments/、各代理配置目录、CLAUDE.md、AGENTS.md 等）或确实没有任务编号的零碎改动，才自己贴 agents:manual；贴完再推提交要摘掉重贴。受保护路径的改动单独开 PR，说明里写原因。
-- 锁定的测试文件和已有的 .eng/test-locks/ 清单谁都不能改（贴标签也不行）。确实要改的，停下登记阻塞项等所有者。
-- 实现 PR 不等交叉评审就能合并，但原任务停在 passed；XR 通过后才 completed；XR 有高、中级发现就重开原任务。
-
-【“完成”的定义】
-CI 全绿不算完成。完成 = 锁定的验收测试通过 + eng test run 证据 + 该工作线要求的真实证据（见各工作线）。只在沙盒适配器上跑通的，写“沙盒”，不写“真实集成”；没在真 PostgreSQL 上跑过的，写“未在真库验证”，不标 verified。
+【自动合并与门禁（ENG-22，零轮询）】
+- 开完**正式 PR（非草稿）**后，**禁止设 30 分钟定时复查原地等 CI**！`.github/workflows/agents-automerge.yml` 会在同一 `head.sha` 上 `agents-policy` 与 `agents-ci` 双绿、且无开放 `agents:stop` Issue 时自动按精确 SHA 合并，并紧接着把 `.eng/inbox/*.json` 归并进 `main`。
+- 若确实需改受保护路径（原则上留给总控工位），在推完最后一个提交后自贴 `agents:manual`；贴完再推提交必须摘掉重贴。若想暂缓合并，保持草稿或贴 `agents:hold`。
+- 锁定的测试文件和已有的 `.eng/test-locks/` 清单谁都不能改（贴标签也不行）。确实要改的，写入 `.eng/inbox/<ID>-blocked.json` 登记阻塞项后切换下一个任务。
+- 实现 PR 不等交叉评审就能自动合并，但非 `XR-*` 任务禁止在分片里直接 `task_set completed`（`agents-policy` 会拦截）；XR 通过后才 `completed`。
 
 【防冲突】
-- 只改自己工作线拥有的路径；需要别的工作线的代码改动时，task add 一个任务（写清依赖）留给对方，不要越界改。
-- 公共热点文件：
-  · packages/db/migrations：编号必须大于主线上已有的最大编号。合并前若别人先合了更大的编号，把自己**尚未合并**的迁移改成更大的号；已合并的迁移一个字都不改。
-  · packages/core 已冻结的对外接口签名不改，只能新增导出。packages/sitespec 同理。
-  · pnpm-lock.yaml：只在确实加依赖时改；冲突时以主线为准重新 pnpm install 生成。
-  · .eng/events.jsonl 是哈希链，不手工合并：主线前进导致冲突时，先 git merge origin/main，冲突的 .eng/events.jsonl 与 .eng/state.json 取主线版本，再把本任务的 eng 命令重新执行一遍，eng verify 通过后提交；TASKS.md、PROGRESS.md、HANDOVER.md 自动区、TRACEABILITY.md 用 eng render 重新生成。
-  · DEVELOPMENT.html 只在顶部插一条，冲突时两边都保留。HANDOVER.md 顶部人工区段只由 dot5 维护，其他 Dot 用 task note 记交接。
+- 只改自己工作线拥有的路径；需要别的工作线的代码改动时，在 `.eng/inbox/` 里 `task_add` 一个任务（写清依赖）留给对方，不要越界改。
+- **不再碰全局热点文件**：`.eng/events.jsonl`、`.eng/state.json`、`TASKS.md`、`PROGRESS.md`、`HANDOVER.md`、`DEVELOPMENT.html` 一律由 `main` 串行归并生成；PR 只需新增独立的 `.eng/inbox/<任务编号>.json`（≤ 64 KB，PR 禁止改删已有分片）。
+- 公共路径：`packages/db/migrations` 编号必须大于主线最大编号（已合并迁移一字不改）；`packages/core` / `packages/sitespec` 只新增导出；`pnpm-lock.yaml` 仅在确实加依赖时改。
 - 不 force push，不直接写 main，不改仓库设置，不在终端/仓库/日志里放令牌。
 
-【持续运行】
-做完一个任务就回到 eng next 取本工作线的下一个；本工作线暂时没有就绪任务时，按顺序：① 认领别的工作线开出的 XR-* 评审（不能评审自己分支实现的任务）；② 帮 dot5 补验收测试；③ 按《上线差距盘点》的缺口在本工作线 task add 新任务（每条写清验收标准和依赖）。
-不重复造轮子：先找高星开源和仓库已有实现（CLAUDE.md 原则 6）。
+【遇阻熔断与定时主循环铁律（ENG-23，彻底防停工）】
+- **同错最多试 2 次，第 3 次强制熔断切轨**：遇到连接器限制、环境缺凭据、上游依赖未就绪、规范歧义等阻碍，最多尝试 2 种本地可行方案；仍受阻时**严禁停在原地反复复查或等人工回复**！必须立刻执行 3 步脱身：① 提交草稿 PR 并新增 `.eng/inbox/<ID>-blocked.json`（用 `blocker_add` / `task_note` 写清卡点）；② 释放/标停当前任务；③ **30 秒内回到 `eng next` 认领本工作线下一个无依赖任务继续推进**。
+- **把定时唤醒当统一主循环，不当单任务轮询**：每次启动或定时唤醒严格按序执行：
+  1. 检查仓库有无开放 `agents:stop` Issue（有则停止合并与推进）；
+  2. 扫自己名下开放 PR：有 `agents-pr-healer` 发的诊断评论或冲突就优先修掉重推；无冲突的落后 PR 会由 `agents-pr-healer.yml` 自动同步；
+  3. 超过 24 小时无活动的草稿会被自动贴 `agents:stale-takeover`，对应工作线或总控可直接接管收尾；
+  4. 无待修 PR 时立刻 `eng next` 领本工作线下一个任务 → 写锁测+实现+1KB `.eng/inbox/` → 开正式 PR 交给 `agents-automerge` → 立刻继续下一个。
+- 除下方《必须停下等所有者的事》或额度耗尽外，**禁止以“等待你的指示 / 等下一次复查”结束工作循环**。
+- 本工作线暂时没有就绪任务时，按顺序：① 认领别的工作线开出的 `XR-*` 评审（不能评审自己分支实现的任务）；② 帮 dot5 补验收测试；③ 按《上线差距盘点》的缺口在本工作线通过 `.eng/inbox/` 登记新任务。不重复造轮子（CLAUDE.md 原则 6）。
 
 【额度用完】
-停在原地等重置，不换账号、不硬重试。停之前把未完成的改动提交到自己的分支并开（或更新）草稿 PR，task note 写清做到哪一步。重置后先 eng recover；领取超过 6 小时会过期，重新 task claim，报 claimed_elsewhere 就放手换任务。
+停在原地等重置，不换账号、不硬重试。停之前把未完成的改动提交到自己的分支并开（或更新）草稿 PR，写清做到哪一步。重置后先同步 `origin/main` 与 `eng recover`；领取超过 6 小时会过期，重新 `task claim`，报 `claimed_elsewhere` 就放手换任务。
 
 【必须停下等所有者的事（其余一律自己决定、自己推进）】
 花真实的钱；生产服务器、生产数据、生产部署；任何真实密钥和凭据（不索要、不猜、不写进文件）；以所有者名义开通或授权第三方账户（支付、云、域名、邮件、社媒、模型）；给真实客户或真实邮箱、社媒发东西；改锁定测试或锁定清单；改仓库设置、分支保护、全局安全配置。
-遇到这些：node tools/eng/cli.mjs blocker add 登记（写清需要所有者做什么），在 PR 或 task note 里说明，然后去做别的任务，不要原地等。
-发现仓库里有开着的、带 agents:stop 标签的 Issue：立即停止合并和推进，只保留草稿。
+遇到这些：用 `.eng/inbox/<ID>-blocker.json` 的 `blocker_add` 登记（写清需要所有者做什么），然后**立刻去做别的任务，不要原地等**。
+发现仓库里有开着的、带 `agents:stop` 标签的 Issue：立即停止合并和推进，只保留草稿。
 ```
 
 ---

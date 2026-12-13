@@ -23,6 +23,7 @@ import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import { evaluateAutomerge, isAuthenticWorkflowRun, REQUIRED_CHECK_WORKFLOWS } from './automerge.mjs'
 import { readGitClaimPolicy } from './claims-git-v2-policy.mjs'
+import { planPrHeal, STALE_LABEL } from './healer.mjs'
 import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
 import {
@@ -944,6 +945,49 @@ async function automerge() {
   return { merged, skipped, stopped: false }
 }
 
+async function heal() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopVar === '1' || stopIssuesCount !== 0) {
+    summary(`### PR 自愈\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
+    return { executed: [], stopped: true }
+  }
+  const pulls = (await ghAll('/pulls?state=open&base=main&sort=updated&direction=asc&per_page=100', 100)).slice(0, 30)
+  const executed = []
+  const nowMs = Date.now()
+  for (const item of pulls) {
+    const pr = (await gh('GET', `/pulls/${item.number}`)).data
+    const headSha = String(pr?.head?.sha ?? '')
+    const policyRuns = /^[0-9a-f]{40}$/.test(headSha) ? await authenticCheckRunsOf(headSha, pr.number, REQUIRED_CHECK_WORKFLOWS.policy) : []
+    const ciRuns = /^[0-9a-f]{40}$/.test(headSha) ? await authenticCheckRunsOf(headSha, pr.number, REQUIRED_CHECK_WORKFLOWS.ci) : []
+    const rawComments = await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)
+    const existingComments = rawComments.map((c) => ({ author: c?.user?.login ?? null, body: c?.body ?? '' }))
+    const plan = planPrHeal({ pr, nowMs, policyRuns, ciRuns, existingComments })
+    for (const act of plan.actions) {
+      try {
+        if (act.type === 'update_branch') {
+          await gh('PUT', `/pulls/${pr.number}/update-branch`, { expected_head_sha: act.sha })
+        } else if (act.type === 'diagnose_comment') {
+          await gh('POST', `/issues/${pr.number}/comments`, { body: act.body })
+        } else if (act.type === 'mark_stale_draft') {
+          await ensureLabels([STALE_LABEL])
+          await gh('POST', `/issues/${pr.number}/labels`, { labels: [STALE_LABEL] })
+          await gh('POST', `/issues/${pr.number}/comments`, { body: act.body })
+        } else if (act.type === 'unmark_stale_draft') {
+          await gh('DELETE', `/issues/${pr.number}/labels/${encodeURIComponent(STALE_LABEL)}`).catch(() => {})
+        }
+        executed.push({ pr: pr.number, type: act.type })
+      } catch (e) {
+        log(`PR #${pr.number} 自愈动作 ${act.type} 跳过：${clean(e?.message ?? String(e), 200)}`)
+      }
+    }
+  }
+  summary(
+    `### PR 自愈巡检（ENG-23）\n\n扫描 ${pulls.length} 个 PR，执行 ${executed.length} 个动作：${executed.map((e) => `#${e.pr}:${e.type}`).join('、') || '无'}`,
+  )
+  return { scanned: pulls.length, executed, stopped: false }
+}
+
 // ---------------------------------------------------------------- 入口
 const COMMANDS = {
   sync,
@@ -957,6 +1001,7 @@ const COMMANDS = {
   attest,
   'inbox-rollup': inboxRollup,
   automerge,
+  heal,
 }
 // 急停时 policy 照样跑（它负责拒绝流水线的 PR），attest 一律不通过，其余直接退出
 if (process.env.AGENTS_STOP === '1' && cmd !== 'policy') {
@@ -964,7 +1009,7 @@ if (process.env.AGENTS_STOP === '1' && cmd !== 'policy') {
   if (cmd === 'attest') process.exitCode = 1
 } else if (!COMMANDS[cmd]) {
   log(
-    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge> [--apply] [--event 文件]',
+    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge|heal> [--apply] [--event 文件]',
   )
   process.exitCode = 2
 } else {

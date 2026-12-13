@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ENG-23",
+      "title": "防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程",
+      "kind": "infra",
+      "priority": "P0",
+      "deps": ["ENG-22"],
+      "accept": "1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿"
+    },
+    {
+      "op": "task_note",
+      "id": "ENG-23",
+      "text": "本 PR 同步作为 ENG-22 分片台账 .eng/inbox/ 与事件驱动自动合并的首个真实线上端到端验证：未修改 .eng/events.jsonl、.eng/state.json 或 DEVELOPMENT.html，仅新增本 1.2KB 分片并由 main 自动归并。锁定清单 .eng/test-locks/locks-eng23-tests.json。"
+    },
+    {
+      "op": "task_add",
+      "id": "XR-ENG-23",
+      "title": "交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）",
+      "kind": "review",
+      "priority": "P0",
+      "deps": ["ENG-23"],
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-23-cross-review.md，经 collab.mjs verify-review 通过"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-12",
+      "task": "ENG-23",
+      "title": "落地防停工自愈层与 Dot 熔断切轨规程（首单 .eng/inbox/ + 自动合并端到端实测）",
+      "summary": "新增 tools/eng/github/healer.mjs 与 .github/workflows/agents-pr-healer.yml，支持无冲突落后 PR 自动同步主线、冲突/检查失败去重精准诊断评论、24h 停滞草稿自动标 agents:stale-takeover；升级 docs/engineering/agents/dot-fleet-briefs.md 确立 5 个 GPT Dot 主力编码 + Gemini 总控监督模式与 2 次遇阻熔断切轨铁律。本 PR 全程仅通过 .eng/inbox/ENG-23.json 分片归并并由 agents-automerge 自动合入。"
+    }
+  ]
+}
