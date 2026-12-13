@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "af2c47830454fe466305c7e9045b3f24411d3d7d8f80804dd18450034b73c272",
+  "head": "8faddd64de3910781e4d30dd43ca8af035202dce9d2790456fb22f090149f27c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5088,
+  "seq": 5093,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -22812,6 +22812,54 @@
       "status": "ready",
       "title": "A3 发布或退订后的两次向导提醒资格独立验收",
       "updated_at": "2026-12-13T05:34:06.103Z"
+    },
+    "A3-FIRST-STEP-INTAKE-DOT5": {
+      "accept": "从新开通页、行业目录和本地运行时对照查看真实 PostgreSQL 断点；核实选择行业及业务类型后的持久化入口，若确缺，仅以窄任务登记供 Dot2 领取，Dot4 接界面，不借内存推进冒称落库。无源码、迁移、旧锁或原状态改动。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:46:34.400Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-13",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-FIRST-STEP-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "核对 #160 首建续读、#315 只读目录、#553/#614 内存推进，四份测试哈希一致。首步保存未接入；只登记，不代领。",
+          "ts": "2026-12-13T12:46:34.724Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对开通向导首步持久化断点并登记行业确认",
+      "updated_at": "2026-12-13T12:46:34.724Z"
+    },
+    "A3-INDUSTRY-CHECKPOINT-PG": {
+      "accept": "Dot2 提供商户写入口，Dot4 接界面。双租户隔离库不预置向导进度；授权成员确认时同事务保存业务类型、为租户及向导绑定同一有效发布版，INDUSTRY→MARKETS，完成和进入事件各一次。换会话续读原断点；同选重试不重写，冲突、选项失效或事务失败无部分变更，不替换旧绑定。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:46:34.573Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-01",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-INDUSTRY-CHECKPOINT-PG",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "确认行业和业务类型后续做目标市场",
+      "updated_at": "2026-12-13T12:46:34.573Z"
     },
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -36273,6 +36321,35 @@
       "status": "ready",
       "title": "锁定经营助手区分本周归因和当前可见询盘",
       "updated_at": "2026-12-13T07:56:33.553Z"
+    },
+    "H7-QA-FACT-REASONS-DOT5": {
+      "accept": "合成候选站点绑定两项待确认规格，逐项确认后真实质检阻断从两条减至一条再清零。明确传入当轮定位和修复提示，经后台助手 RPC 核对只读答复不遗留已修项目，不建动作卡或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:46:34.893Z",
+      "deps": [
+        "PKG-01",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H7-QA-FACT-REASONS-DOT5",
+      "kind": "review",
+      "module": "H7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "H7-02/03/05、C6-02/04：同一合成商品的重量、光通量由事实台账逐项确认。候选首页引用的两条事实编号不变，质检阻断从两行到只剩光通量，再到零项。两次后台 assistant.chatTurn 均返回 200，只读答复含对应行位置和修复提示，第二次不含重量行；未返回动作卡，两轮答复前后台账记录不变。模型、动作确认、发布及全局 fetch 调用均为零。定向 Vitest 1/1、local-server 类型检查、Biome、测试锁验真通过。",
+          "ts": "2026-12-13T12:46:35.045Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定经营助手只解释本轮质检尚未确认的商品规格",
+      "updated_at": "2026-12-13T12:46:35.045Z"
     },
     "H7-QUOTE-REVISION-CARD-DOT5": {
       "accept": "合成询盘先起草报价再修订为同单号新版本，显式传入版本标识给真实本地经营助手。仅预览无动作卡，请求发送时两版本各生成独立待确认卡，指向各自版本。未批准不发送、不收款、不记录已确认，未调用外部账号或模型。",
