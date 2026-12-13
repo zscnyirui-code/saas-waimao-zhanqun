@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 695 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 697 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 438 |
+| 就绪（ready） | 440 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 438
+## 就绪（ready）· 440
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -137,6 +137,7 @@
 | B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC | 商品保存入口拒绝显式非数组的变体清单，避免清空旧规格（Dot3） | fix | P1 |  | B4 |  |  |  |
 | B4-VARIANT-PAGE-REVISION-DOT5 | 验收商户跨页规格与商品文案留版快照一致 | review | P1 | FRZ-04、FRZ-05、FRZ-09、ADM-UI、PKG-04、PKG-08、PKG-18、PKG-34 | B4 |  |  |  |
 | B5-PREVIEW-ALT-QA-DOT5 | 锁定多语言素材替代文本的真实预览和撤销重做 | review | P1 | FRZ-05、PKG-16、PKG-22 | B5 |  |  |  |
+| B5-SHARED-PHOTO-RETIRE-DOT5 | 验收两款在架商品共享实拍主图的换图与清理 | review | P1 | FRZ-05、PKG-01、PKG-08、PKG-30 | B5 |  |  |  |
 | B6-APPLIANCE-SPEC-PUBLISH-DOT5 | 锁定小家电规格分级确认及买家页分次发布 | review | P1 | FRZ-05、PKG-01、PKG-07、PKG-08、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B6 |  |  |  |
 | B7-DNT-PACK-ROUNDTRIP-QA-DOT5 | 独立验收：行业包术语的禁译锁定和解锁联动 | review | P1 | FRZ-04、PKG-18 | B7 |  |  |  |
 | B7-GLOSSARY-PUBLISH-DOT5 | 锁定禁译品牌与标准译法进入双语买家标题 | review | P1 | FRZ-05、PKG-08、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B7 |  |  |  |
@@ -195,6 +196,7 @@
 | D4-OWN-DEAL-EDIT-BASELINES-PG | D4 本人未关闭商机的跟进日期与预计金额编辑基线分页读取 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5 | 独立验收：销售本人商机的跟进日期读取、修改与换负责人 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-34 | D4 |  |  |  |
 | D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
+| D5-CHAT-MESSAGE-ROUTING-DOT5 | 锁定英文咨询转留言后两名销售的收件箱轮派 | review | P1 | PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D5 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | E1-BUYER-AMEND-DRAFT-DOT5 | 锁定买家两次变更需求后的报价草稿修订链 | review | P1 | PKG-10、PKG-11、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |
 | E1-E2-BUYER-INVOICE-READ-DOT5 | 锁定买家已审报价到形式发票收款信息核验 | review | P1 | FRZ-05、PKG-03、PKG-11、PKG-28 | E1 |  |  |  |
