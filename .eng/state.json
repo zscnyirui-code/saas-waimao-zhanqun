@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "a8d7acfb643bd6db7ca1e0fee6786b75f9cfb61a7db2342f6a5518c558d73940",
+  "head": "9fd74fddd5565e11d2afa8c041c0497119c4ec6c7945cb72f1f8d91a80e5472f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4748,
+  "seq": 4750,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26484,6 +26484,34 @@
       "status": "ready",
       "title": "避免商户重复自动保存误改译文过期状态",
       "updated_at": "2026-12-13T06:07:23.598Z"
+    },
+    "C3-AUTOSAVE-UNDO-STACK": {
+      "accept": "编辑后自动保存相同页面内容，撤销一步应回到编辑前；撤销后自动保存相同内容仍可重做。空保存仍成功，增加版本、历史和审计，译文状态不变。真实编辑仍进入撤销并清除重做，原版本冲突、权限、锁及命令行为不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:03:08.135Z",
+      "deps": [
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-06",
+        "C3-08"
+      ],
+      "id": "C3-AUTOSAVE-UNDO-STACK",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 远端 held/mine 及本地 in_progress 已核。S2 验收先锁 bcff62c0，原 2 红 2 绿，修复后新锁 4/4、原引擎 37/37、RPC 定向 1/1。离线合成商户 editor.autosave 实测：撤销后原样保存仍能重做，重复原样保存后一步撤销回原标题，真实变化另开新分支，4 次自动保存均记审计。七锁、TS、Biome 和 S5 静审通过。",
+          "ts": "2026-12-13T08:03:08.260Z"
+        }
+      ],
+      "parent": "M-C3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-06/08 相同内容的自动保存保留上次真实编辑的撤销与重做",
+      "updated_at": "2026-12-13T08:03:08.260Z"
     },
     "C3-COMMAND-LOCALE-STALENESS": {
       "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。",
