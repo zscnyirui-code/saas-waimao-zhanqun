@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-DUE-WINDOW-REFILL-DOT5",
+      "title": "锁定销售清除与恢复跟进日期时到期清单第 50 位的补位",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "D4",
+      "accept": "全迁移本地建立 51 个本人未关闭商机，清除首项最早跟进日后原第 51 项补位；从实际编辑清单游标读空值并恢复原日，前 50 恢复原序，重放不增审计，其他商机和阶段不变。"
+    },
+    {
+      "op": "task_note",
+      "id": "D4-DUE-WINDOW-REFILL-DOT5",
+      "text": "79 迁移 PGlite 预置 51 个洽谈中商机：编号最大的 1 个在闰日到期，另 50 个在次日同日到期。从 due-followups 首项发起清日 PUT 后，原第 51 项补入。沿 edit-baselines 首屏响应的真实游标在第二页读到空值，恢复原日；前 50 项顺序精确复原。两次 PUT 各原样重放一次，均无额外行版本变动或审计。核对两条改期审计、其他商机行版本、阶段及各响应的私有不缓存标记。Vitest 本项及四组相关路由共 39/39，管理端 tsc、新测试 Biome、五份测试锁均通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D4-DUE-WINDOW-REFILL-DOT5",
+      "title": "验收到期跟进清单动态补位和还原",
+      "summary": "合成销售会话调用实际 GET/PUT 处理函数，验证到期排序与按编号分页之间的回读衔接。仅本地夹具，未跑浏览器或生产数据库，路由期间无外部 fetch。"
+    }
+  ]
+}
