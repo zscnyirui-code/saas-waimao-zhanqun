@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B1-LEAD-TIME-BUYER-DOT5",
+      "title": "验收同名交期表只改周天表头后来源与买家承诺同步换版",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-01",
+        "PKG-03",
+        "PKG-07",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B1",
+      "fps": [],
+      "accept": "B1-04/08/09、B2-02/03、B4-07：同一合成灯具、同名 CSV、同一格 2-3，仅表头 weeks→days。实际登记摘要与本地 PGlite 来源，相同字节复用编号、改表头新建来源，交期 14–21→2–3 天且替代可追溯。待确认或未重发不改变旧版；显式改绑后英简买家规格与站内索引一起切换。仅本地合成，不声称自动联动或上线。"
+    },
+    {
+      "op": "task_note",
+      "id": "B1-LEAD-TIME-BUYER-DOT5",
+      "text": "全量 79 迁移的 PGlite：合成 LP-25 同名 shipment.csv 两版各登记两次。解析器识别副本，仓储按摘要仅保留两个来源。第 2 行原值 2-3 不变，表头由 weeks 改 days。仓储确认替代链保留两份摘要；待确认、已确认未重发的英简规格和索引逐字节不变。显式改绑后 14–21 days 切至 2–3 days，共 16 次本地 Worker GET。新测 1/1、回归 37/37、类型、Biome、六锁通过。无真实存储、模型或外网。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B1-LEAD-TIME-BUYER-DOT5",
+      "title": "核验同名交期表只改单位后的买家承诺",
+      "summary": "同名文件修正周天表头，实测确认前后来源可追踪，只有显式重发才切换英简页面和搜索摘要。"
+    }
+  ]
+}
