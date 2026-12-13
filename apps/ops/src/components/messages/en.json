@@ -4,8 +4,8 @@
   "timezoneNotice": "All timestamps are shown in Kuala Lumpur time (UTC+8).",
   "navLabel": "Operations primary navigation",
   "searchLabel": "Search operations console",
-  "searchPlaceholder": "Search by tenant, domain, email, or ticket ID…",
-  "staffStatus": "Staff sign-in pending connection (I1)",
+  "searchPlaceholder": "Global search (data source pending connection)",
+  "staffStatus": "Staff sign-in pending connection",
   "loadingLabel": "Loading operations data",
   "reload": "Reload",
   "viewOverview": "Back to Overview",
@@ -14,7 +14,7 @@
       "nav": "Overview",
       "title": "Operations Overview",
       "emptyTitle": "No operations items require attention",
-      "emptyBody": "Tenant health, moderation queues, and service alerts will appear here once module I1 is connected.",
+      "emptyBody": "Tenant health, moderation queues, and service alerts will appear here once the operations backend is connected.",
       "errorMessage": "Could not load operations overview. Check your connection and select Reload."
     },
     "tenants": {
@@ -105,7 +105,7 @@
       "allOption": "All",
       "openModule": "Open full view",
       "filterActiveHint": "Filters are ready and will query live records once the data source is connected.",
-      "pendingSubmitNotice": "Form validation passed. Live approval API (I1) is pending connection, so no decision or access grant has been issued."
+      "pendingSubmitNotice": "Form validation passed. Live approval API is pending connection, so no decision or access grant has been issued."
     },
     "overview": {
       "kpiSectionTitle": "Key Operations Metrics",
@@ -127,7 +127,7 @@
           "hint": "SLO target ≥ 99.9%; live probe feed pending connection"
         }
       },
-      "queuesTitle": "Five-Queue Workbench (O11)",
+      "queuesTitle": "Five-Queue Workbench",
       "queuesSubtitle": "Queued in Kuala Lumpur time (UTC+8). Switch queues to inspect SLA policy; sensitive evidence still requires separate authorization.",
       "queues": {
         "kyb": {
@@ -169,7 +169,7 @@
         "sla": "SLA Status",
         "owner": "Assignee"
       },
-      "queueEmptyRow": "No live tickets in this queue yet (I1 operations queue source pending connection).",
+      "queueEmptyRow": "No live tickets in this queue yet (operations queue source pending connection).",
       "alertsTitle": "Overnight Alerts & SRE Status Summary",
       "alertsSubtitle": "Only four P0 incident classes page on-call overnight; all other alerts route to business-hours queues.",
       "alertsLink": "Open Observability & Alerts",
@@ -215,7 +215,7 @@
       },
       "emptyRow": "No tenant records match the current filters (tenant directory source pending connection).",
       "drawer": {
-        "title": "Tenant 360 Controlled Temporary Read-Only Request (O05 / O15)",
+        "title": "Tenant 360 Controlled Temporary Read-Only Request",
         "subtitle": "Scoped to one tenant and one support ticket. Countdown starts only after approval and expires automatically with export disabled.",
         "auditNotice": "Dual audit event notice: request and execution are recorded as two separate audit events; independent peer approval is required (no self-approval).",
         "targetLabel": "Target tenant & ticket reference",
@@ -277,7 +277,7 @@
         "requestSupplement": "Request Supplement (Hold)",
         "dismiss": "Dismiss Report",
         "escalate": "Escalate to Legal",
-        "disabledHint": "Select a live case once module I1 moderation workflows are connected."
+        "disabledHint": "Select a live case once moderation workflows are connected."
       }
     },
     "kyb": {
@@ -310,7 +310,7 @@
         "payout-limit": "New-merchant limit override"
       },
       "checklistButton": "Independent Review Criteria",
-      "holdCardTitle": "No-Release Supplement Policy (O11.4)",
+      "holdCardTitle": "No-Release Supplement Policy",
       "holdCardBody": "After requesting customs declarations, factory credentials, or buyer contracts, unapproved payout links remain strictly restricted without auto-release or duplicate alerts. Internal review requires independent dual approval and does not replace PSP clearance.",
       "holdBadges": {
         "waitingDocs": "Awaiting merchant documents",
@@ -375,7 +375,7 @@
       },
       "emptyRow": "No audit entries match the current filters (immutable audit archive pending connection).",
       "drawer": {
-        "title": "Export Current Audit Filter · Fields & Scope (O12.3)",
+        "title": "Export Current Audit Filter · Fields & Scope",
         "subtitle": "Exports include redacted metadata only—never raw PII or secrets—and retain filter state if export fails.",
         "fieldsLabel": "Included CSV columns",
         "fieldsValue": "Timestamp (UTC+8), Tenant, Operator, Action (separate request/execution), Target, Summary, Request ID, Redacted Source",
@@ -444,7 +444,7 @@
         "ocrParse": "OCR & image parsing"
       },
       "drawer": {
-        "title": "New Model 3-Step Onboarding Checklist (O09 / O29)",
+        "title": "New Model 3-Step Onboarding Checklist",
         "subtitle": "Models failing any gate are blocked from the tenant-facing selectable list:",
         "step1": "Step 1 · Compliance & Data Tier Review: confirm residency and transfer boundaries (L1/L2/L3).",
         "step2": "Step 2 · Langfuse Eval & 90-Case Injection Regression: pass isolated holdout and security gates.",
@@ -496,7 +496,7 @@
       },
       "emptyRow": "No metering reconciliation entries for this period (metering source pending connection).",
       "drawer": {
-        "title": "Monthly Cost Reconciliation Policy (O13 / O38)",
+        "title": "Monthly Cost Reconciliation Policy",
         "subtitle": "Finance and operations monthly reviews enforce strict separation:",
         "rule1": "Daily provider token invoices are compared against gateway metering; variance > 1% raises an alert.",
         "rule2": "Third-party per-use charges (SMS, verification, social channels) are itemized separately from model revenue.",
@@ -518,7 +518,7 @@
           "hint": "Data-subject request queue pending connection"
         }
       },
-      "jurisdictionTitle": "Jurisdiction Statutory Breach Clocks (O07 / O41)",
+      "jurisdictionTitle": "Jurisdiction Statutory Breach Clocks",
       "jurisdictions": {
         "myPdpa": {
           "name": "Malaysia PDPA",
@@ -595,7 +595,7 @@
       },
       "emptyRow": "No regulatory or platform rule entries match the current filters (Knowledge Base source pending connection).",
       "drawer": {
-        "title": "New Regulatory & Platform Rule Entry (O42)",
+        "title": "New Regulatory & Platform Rule Entry",
         "subtitle": "Every entry requires an authoritative source and review cadence to prevent stale AI citations.",
         "entryLabel": "Rule entry title (required)",
         "entryPlaceholder": "e.g. EU CE marking rule or social publishing cadence limit",
@@ -700,7 +700,7 @@
       },
       "flagsEmptyRow": "No feature flags match the current filters (feature flag source pending connection).",
       "drawer": {
-        "title": "In-App Announcements & Pack Schema Validation (O08 / O40)",
+        "title": "In-App Announcements & Pack Schema Validation",
         "subtitle": "All rollout changes and platform announcements follow schema validation and audit logging:",
         "rule1": "Uploaded industry packs run strict schema checks; missing certifications or claim rules block publication.",
         "rule2": "Canary rollouts support lossless rollback to the previous verified version by cohort or percentage.",
@@ -726,7 +726,7 @@
       "searchLabel": "Search staff",
       "searchPlaceholder": "Filter by staff name, ID, or permission scope…",
       "roleChangeButton": "Role-Change Dual Review",
-      "matrixTitle": "Role Responsibilities & Dual-Review Boundaries (O14 / O39)",
+      "matrixTitle": "Role Responsibilities & Dual-Review Boundaries",
       "matrix": {
         "operator": {
           "role": "Operator",
@@ -749,11 +749,11 @@
         "dualReview": "Dual-Review Eligibility",
         "tempAccess": "Temporary Access Log"
       },
-      "emptyRow": "No staff directory records match the current filters (I1 staff identity & RBAC source pending connection).",
+      "emptyRow": "No staff directory records match the current filters (staff identity & RBAC source pending connection).",
       "drawer": {
         "title": "Dual-Review Policy for Staff Role Changes",
         "subtitle": "Role grants, privilege elevations, and offboarding revocations enforce least privilege:",
-        "body": "Granting independent-reviewer or high-risk operational roles requires an admin request plus confirmation by a second reviewer, emitting separate request and execution audit events. Staff identity (Logto / I1) is pending connection."
+        "body": "Granting independent-reviewer or high-risk operational roles requires an admin request plus confirmation by a second reviewer, emitting separate request and execution audit events. Staff identity (Logto) is pending connection."
       }
     }
   }

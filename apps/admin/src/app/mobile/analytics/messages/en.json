@@ -1,6 +1,6 @@
 {
-  "title": "Funnel Breakdown Slices (M13)",
-  "subtitle": "Distinguishes zero, unknown, and pending sources without fabricated metrics. Breakdowns populate after pipelines connect.",
+  "title": "Funnel Breakdown Slices",
+  "subtitle": "Once analytics feeds connect, view verified traffic and inquiry performance by channel, country, and product.",
   "sliceLabel": "Breakdown dimension",
   "slices": {
     "channel": "By Channel",

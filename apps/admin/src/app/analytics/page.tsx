@@ -1,5 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
+import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -9,8 +11,8 @@ import { TrafficSources } from './traffic-sources'
 export const dynamic = 'force-dynamic'
 
 export default async function AnalyticsPage() {
-  await requireSession()
-  const [locale, t] = await Promise.all([getLocale(), getTranslations()])
+  const session = await requireSession()
+  const [locale, t, unprovisionedDemo] = await Promise.all([getLocale(), getTranslations(), isUnprovisionedLocalDemoSession(session)])
   const title = t('nav.analytics')
   const copy = locale === 'en' ? en : zhCN
 
@@ -26,7 +28,7 @@ export default async function AnalyticsPage() {
           {copy.title}
         </h2>
         <p className="mt-1 text-sm text-ink-muted">{copy.scope}</p>
-        <TrafficSources key={locale} copy={copy} />
+        {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <TrafficSources key={locale} copy={copy} />}
       </section>
     </AppShell>
   )

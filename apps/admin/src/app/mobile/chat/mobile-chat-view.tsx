@@ -1,7 +1,7 @@
 'use client'
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:3] · M07 手机实时客服接管与快捷回复（49:192）。
-// 严格遵循零假业务数据原则：未接入实时渠道时诚实呈现空态与本地草稿演练，所有按钮 min-h-11（>=44px），390x844 零横向溢出。
+// 严格遵循零假业务数据原则：未接入实时渠道时诚实呈现空态与回复草稿预览，所有按钮 min-h-11（>=44px），390x844 零横向溢出。
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { MobileViewState } from '@/components/mobile/view-state'
@@ -58,7 +58,7 @@ export function MobileChatView({ locale, initialState = 'empty' }: { locale: str
           >
             ‹ {copy.backToMore}
           </Link>
-          <h1 className="text-lg font-bold text-ink">{copy.title}</h1>
+          <h1 className="sr-only md:not-sr-only md:text-lg md:font-bold md:text-ink">{copy.title}</h1>
         </div>
         <Link href="/live-chat" className="ui-interactive inline-flex min-h-11 items-center text-xs font-medium text-brand hover:text-brand-strong">
           {copy.desktopViewLink}
@@ -108,7 +108,7 @@ export function MobileChatView({ locale, initialState = 'empty' }: { locale: str
               </div>
               <Button
                 type="button"
-                variant={takenOver ? 'outline' : 'default'}
+                variant={takenOver ? 'secondary' : 'outline'}
                 data-chat-action="takeover"
                 aria-pressed={takenOver}
                 className="min-h-11 w-full sm:w-auto"
