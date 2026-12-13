@@ -159,7 +159,9 @@ export async function executeScheduledJob(
             resolvedCountryCode: 'SG',
             syntheticProbe: true,
           })
-          if (!inqRes.inquiry.syntheticProbe || inqRes.inquiry.quarantinedAsSpam) {
+          // 只采信本租户有编号的自测回执；采样始终使用巡检租户，不记录回执内容。
+          const { id, tenantId: receiptTenantId, syntheticProbe, quarantinedAsSpam } = inqRes.inquiry
+          if (receiptTenantId !== tenantId || typeof id !== 'string' || !id.trim() || syntheticProbe !== true || quarantinedAsSpam !== false) {
             inquiryStatusCode = 500
           }
         } catch {
