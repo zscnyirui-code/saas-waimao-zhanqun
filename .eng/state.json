@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "b11679c7a9423aae5d85a6029bc2acfe489fcc6ba7064b7917e1b44c3c29afa8",
+  "head": "7816efb5d6da0c147c5bdaf28170565590f106eccea6577c2515ca2e7bc24d1a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4782,
+  "seq": 4784,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23969,6 +23969,34 @@
       "status": "ready",
       "title": "商户事实账本：列出企业数字变动后待同步的草稿页面",
       "updated_at": "2026-12-13T02:25:31.293Z"
+    },
+    "ADM-FACT-STORY-BASELINE": {
+      "accept": "只读 GET 由已认证会话接入 #430 仓储，限本租户有档案编辑权限的有效成员；仅原样返回 expectedStory 与 expectedRevision，全语种及空白不裁剪，空故事与无档案分离。隔离合成库核对 #259 HEAD；不暴露确认人，私有不缓存，不改确认、写入、界面或原有路由。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:41:18.759Z",
+      "deps": [
+        "FRZ-09",
+        "PKG-30",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B3-07"
+      ],
+      "id": "ADM-FACT-STORY-BASELINE",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "B3-07 / R-144：GET /api/company/story/edit-baseline 经 #430 核对编辑权限，从同一快照返回 expectedStory 和 expectedRevision，保留所有已存语言、段落和空白。已有档案的空故事为 {}，有权但无档案才返回 404。与 #259 HEAD 一样拒绝明确不同源的请求与查询参数。所有响应私有且不缓存，不传确认人或时间，不调用确认。17 项原本因缺入口失败，修后全过。隔离 PGlite 全 79 迁移验证与原 HEAD 版本一致、租户切换、权限、只读；含原回归，后台 32/32、仓储 13/13，六锁、类型、Biome 通过。回环 Next 合成会话另验 10 个 GET、5 个 HEAD 的未登录、来源、查询及无库错误，不含真实档案或部署。",
+          "ts": "2026-12-13T08:41:18.930Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台：企业故事编辑者只读核对同一快照的原文和版本",
+      "updated_at": "2026-12-13T08:41:18.930Z"
     },
     "ADM-INQ": {
       "attempts": 0,
