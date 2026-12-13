@@ -866,15 +866,14 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         }
       }
 
-      page.undoStack.push(cloneEditableSnapshot(page))
-      page.redoStack.length = 0
-
       const nextLocales: Partial<Record<SiteLocale, PageData>> = {
         ...page.locales,
         [cmd.locale]: nextPageData,
       }
-      // 命令仍记版本与审计；只有本语言的页面内容实际变更才更新译文状态。
+      // 同值命令仍记版本和审计；仅实际编辑才占用撤销步骤、清空重做和更新译文状态。
       if (!isDeepStrictEqual(page.locales[cmd.locale], nextPageData)) {
+        page.undoStack.push(cloneEditableSnapshot(page))
+        page.redoStack.length = 0
         page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
       }
       page.locales = nextLocales
