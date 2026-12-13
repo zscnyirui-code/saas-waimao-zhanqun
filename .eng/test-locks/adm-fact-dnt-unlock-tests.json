@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-13T08:42:55.891Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-fact-dnt-unlock.test.ts",
+      "sha256": "58f5b6577266c5a2458eed35bc08abdf8ecefd4fb07a61220df3079c3af8f7b8"
+    }
+  ]
+}
