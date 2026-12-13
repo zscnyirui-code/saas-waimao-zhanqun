@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：测试服后台启动要求显式 local 档位（DEPLOY-ADMIN-PROFILE）</h3>
+      <p>只有明确 APP_PROFILE=local 才读取本机部署配置并启动；缺失、非法或其他档位失败关闭，配置读取和 JSON 解析错误不回显原文。初始化规范随 unit 更新到 v4；合并或初始化之前仍须核对真实保留库迁移历史与测试服上线前提。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核对发布前候选差异与买家实际页面变化（C6-LIVE-DIFF-WORKER-QA-DOT5）</h3>
       <p>锁定发布引擎直接从保留版计算的双语页面增删改清单。未验证商户后台接线、持久化质检报告、真实域名或部署。</p>
     </article>
