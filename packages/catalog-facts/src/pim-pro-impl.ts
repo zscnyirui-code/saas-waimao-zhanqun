@@ -777,6 +777,18 @@ export function createPimProHandlers(
       throw new AppError('not_found', `Version ${targetVersion} not found for product ${product.id}`)
     }
 
+    // B4-03/13：历史货号可能已被同店另一商品使用。沿用普通保存的比较规则，全部通过后再恢复。
+    const restoredSkus = new Set(found.product.variants.map((variant) => requireNonEmptyString(variant.sku, 'variant.sku')))
+    if (restoredSkus.size > 0) {
+      for (const other of coreBucket.productsById.values()) {
+        if (other.id === product.id) continue
+        for (const variant of other.variants) {
+          const sku = variant.sku.trim()
+          if (restoredSkus.has(sku)) throw new AppError('conflict', `duplicate variant sku: ${sku}`)
+        }
+      }
+    }
+
     coreBucket.productsById.set(product.id, cloneProduct(found.product))
     extra.categoryIds = [...found.categoryIds]
     extra.parentAttributes = cloneAttributesRecord(found.parentAttributes)
