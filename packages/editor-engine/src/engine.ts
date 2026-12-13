@@ -736,6 +736,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
 
       switch (cmd.kind) {
         case 'INSERT_BLOCK': {
+          if (!Number.isInteger(cmd.index)) {
+            throw new AppError('invalid_input', 'insert index must be an integer')
+          }
           if (cmd.index < 0 || cmd.index > nextPageData.content.length) {
             throw new AppError('invalid_input', `insert index ${cmd.index} out of bounds`)
           }
@@ -751,6 +754,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           break
         }
         case 'REORDER_BLOCK_DRAG': {
+          if (!Number.isInteger(cmd.fromIndex) || !Number.isInteger(cmd.toIndex)) {
+            throw new AppError('invalid_input', 'reorder indices must be integers')
+          }
           if (cmd.fromIndex < 0 || cmd.fromIndex >= nextPageData.content.length || cmd.toIndex < 0 || cmd.toIndex >= nextPageData.content.length) {
             throw new AppError('invalid_input', 'reorder index out of bounds')
           }
@@ -767,6 +773,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           const idx = nextPageData.content.findIndex((b) => b.props.id === cmd.blockId)
           if (idx < 0) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
+          }
+          if (cmd.direction !== 'UP' && cmd.direction !== 'DOWN') {
+            throw new AppError('invalid_input', 'move direction must be UP or DOWN')
           }
           const targetIdx = cmd.direction === 'UP' ? idx - 1 : idx + 1
           if (targetIdx < 0 || targetIdx >= nextPageData.content.length) {
