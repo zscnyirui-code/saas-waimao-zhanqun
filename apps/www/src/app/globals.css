@@ -182,3 +182,14 @@ button.ui-interactive.ui-press-outline:enabled:active:not([aria-disabled="true"]
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* 原生 <dialog> 抽屉（mwg: dialog / navigation-drawer）：阻止弹窗滚到边界后穿透到背后页面，不用 html/body overflow:hidden */
+dialog.www-drawer:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.www-drawer::backdrop {
+  background: var(--color-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

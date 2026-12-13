@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "WWW-FULL-PAGES-SLICE",
+      "title": "平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status）",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04"
+      ],
+      "module": "I7",
+      "fps": [
+        "I7-01",
+        "I7-02",
+        "I7-03"
+      ],
+      "accept": "统一导航壳（WwwHeader/WwwFooter）与 390px 原生 <dialog> 手机抽屉导航接入 /features、/pricing、/rates、/cases、/templates、/help、/status、/join 真实路由；全部子页双语 zh-CN/en 对照 Figma 2:5 与现有 Tokens v2，/cases 与 /templates 显式标明示例场景非真实客户背书，/status 显式标注状态源待接入/静态说明且不伪造实时可用率；锁测、全量单测、类型、构建与 Playwright 1440x900/390x844 实测通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-FULL-PAGES-SLICE",
+      "text": "现代 Web 指南：navbar、navigation-drawer、dialog、declarative-dialog-popover-control（原生 <dialog> showModal() 手机抽屉、aria-expanded/aria-controls 同步、aria-current=\"page\" 非颜色单独标识、dialog:modal/::backdrop overscroll-behavior: contain）。对照 Figma 2:5 节点 54:24 / 237:73399、15:119 / 237:73445、54:54 / 237:73497、54:79 / 237:73549、237:73595..73691、54:107 / 237:73737、54:128 实现全部 7 个子页与统一导航壳，沿用 apps/www/src/app/globals.css Tokens v2。"
+    },
+    {
+      "op": "task_note",
+      "id": "WWW-FULL-PAGES-SLICE",
+      "text": "TDD 锁测 apps/www/tests/www-full-pages-slice.test.ts（.eng/test-locks/locks-www-full-pages-slice-tests.json）与原有 5 份测试全绿（6 文件 106/106）；@platform/www typecheck、APP_PROFILE=local next build（11 路由）、biome lint apps/www、secret-scan 全过；Playwright Chromium 在 1440x900 与 390x844 实点全部 9 路由（/、/features、/pricing、/rates、/cases、/templates、/help、/status、/join）确认 18/18 HTTP 200、scrollWidth <= innerWidth、pageerror === []，并验证 390px 抽屉开关跳转与中英语言切换。"
+    },
+    {
+      "op": "changelog",
+      "task": "WWW-FULL-PAGES-SLICE",
+      "title": "平台官网补齐七个公开子页与手机端原生导航抽屉",
+      "summary": "官网顶栏与页脚统一接入 /features、/pricing、/rates、/cases、/templates、/help、/status、/join 真实路由，新增 390px 无障碍导航抽屉、中英双语页面、示例场景免责标注及诚实状态说明。"
+    }
+  ]
+}
