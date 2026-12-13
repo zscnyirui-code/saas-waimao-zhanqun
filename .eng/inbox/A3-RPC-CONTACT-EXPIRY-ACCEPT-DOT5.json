@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5",
+      "title": "独立验收：商户续做保留进度，联系方式过期后重新核验",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A3",
+      "deps": ["FRZ-05", "PKG-04", "PKG-08", "PKG-13", "PKG-15"],
+      "accept": "A3-02/03：经真实后台 RPC 与内存编排，核对有效资料进入就绪、UTC 到期时仅对应租户少联系方式、换会话续做保留步骤与用时、确认替代方式后恢复就绪。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5",
+      "text": "组合检查开通的开始、推进、事实确认和最低资料判断；两个合成租户各有三个带商户实拍的产品。未确认联系方式不能准入；到期后不丢后续步骤，另一租户不受影响。不同于 #160 起始续读和 #272 单项联系方式静态覆盖；不宣称持久化重启、真实网络、浏览器或生产环境。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5",
+      "title": "锁定商户开通续做与联系方式到期恢复",
+      "summary": "确认、到期和替代资料三个阶段的真实后台入口串联，独立租户对照；只新增验收测试、锁及台账分片。"
+    }
+  ]
+}
