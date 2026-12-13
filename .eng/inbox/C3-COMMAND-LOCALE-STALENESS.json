@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-COMMAND-LOCALE-STALENESS",
+      "title": "编辑命令没有改动页面内容时保持译文原状态",
+      "module": "C3",
+      "kind": "fix",
+      "priority": "P2",
+      "parent": "M-C3",
+      "deps": [
+        "PKG-22"
+      ],
+      "fps": [
+        "C3-15",
+        "C5-05"
+      ],
+      "accept": "C3-15 与 C5-05：同值编辑与原位置移动不应把译文标旧，也不能误清旧标记；真实源文及区块顺序变动照常标旧，改译文只清本语言。保留命令校验、权限、锁、撤销、版本和审计。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-COMMAND-LOCALE-STALENESS",
+      "text": "C3-15 / C5-05：editor.applyCommand 完成校验与编辑后，沿用 #459 的深比较。按目标语言比较命令前后实际页面，不把同值写入或原位移动算作内容改动。成功仍增加版本、保留历史与审计；未改自动保存、管理界面或权限。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-COMMAND-LOCALE-STALENESS",
+      "text": "S2 独立验收先冻结于 a991bfe9：原 4 红 2 绿，现 6/6。云端隔离 editor-engine 四文件 64/64，类型、Biome、五份测试锁、S5 静审通过。用合成数据走挂载的 RPC 处理器验证新译保持、实改标旧、同值不清、真改恢复、撤销重做、越界及只读与他人锁拒绝。未接外部服务，非浏览器或持久化验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-COMMAND-LOCALE-STALENESS",
+      "title": "重复编辑不再误改译文状态",
+      "summary": "商户原位拖动区块或保存相同文字时保留译文状态；实际改动源文后标旧，修改单种译文只清除该语言的过期标记。",
+      "date": "2026-12-13"
+    }
+  ]
+}
