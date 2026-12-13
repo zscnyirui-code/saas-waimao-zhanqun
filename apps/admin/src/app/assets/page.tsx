@@ -1,6 +1,7 @@
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { MobileCollectionView, parseMobileViewState } from '@/components/mobile/mobile-list-shell'
+import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
+import { parseMobileViewState } from '@/components/mobile/view-state'
 import { requireSession } from '@/server/session'
 
 export const dynamic = 'force-dynamic'

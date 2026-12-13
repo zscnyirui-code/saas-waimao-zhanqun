@@ -4,16 +4,11 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { type MobileViewState, parseMobileViewState } from './view-state'
 
-export type MobileViewState = 'loading' | 'empty' | 'error'
+export { type MobileViewState, parseMobileViewState }
 export type MobileCollectionKind = 'inquiries' | 'customers' | 'products' | 'assets'
 export type AnalyticsRange = 'day' | 'week' | 'month'
-
-export function parseMobileViewState(raw?: string | string[]): MobileViewState {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (value === 'loading' || value === 'error') return value
-  return 'empty'
-}
 
 const EMPTY_ACTION_HREF: Record<MobileCollectionKind, string> = {
   inquiries: '/site',
