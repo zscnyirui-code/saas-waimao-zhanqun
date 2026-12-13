@@ -544,7 +544,9 @@
       "kind": "owner_approval",
       "needs": "请所有者复核 PR #848（https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/848 ）中 3 份锁定测试更新范围后亲自裁定并由仓库管理员身份合入/放行，或明确指示拆分保留原锁定契约的替代方案。",
       "opened_at": "2026-12-13T18:38:20.718Z",
-      "status": "open",
+      "resolution": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）已由所有者复核并合入 main（2026-12-13），该阻塞项已完成消解。",
+      "resolved_at": "2026-12-13T23:48:22.204Z",
+      "status": "resolved",
       "title": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定"
     }
   },
@@ -7759,7 +7761,7 @@
       }
     }
   },
-  "head": "2b4eba065be99b93667545571928721279dabdd0230ce69a5de848295e90a71b",
+  "head": "2a43affd87c723ea1e865af12e12bbec4643214132db91a6c894a980818e1022",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22579,7 @@
     }
   },
   "schema": 1,
-  "seq": 5612,
+  "seq": 5613,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
