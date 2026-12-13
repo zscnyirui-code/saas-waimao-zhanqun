@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-E1-DRAFT-RETENTION-DOT5",
+      "title": "锁定关联报价草稿后的询盘留存预览",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-11",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "accept": "全迁移本地数据库内，同买家两条有效询盘只有实际关联已提交草稿的一条从到期清理预览排除；覆盖回滚、幂等和另一商户的对照。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-E1-DRAFT-RETENTION-DOT5",
+      "text": "基线 3f8bd32，全迁移 PGlite 串联 insertInquiryInDb、成员收件箱、合成商户的草稿事务及 previewInquiryRetentionInDb。两例分别将同一买家的第一条、第二条询盘及所属联系人关联草稿。提交前中断，回滚后无草稿，两条仍在清理预览；提交后只留下另一条。按相同外部编号重放不新增询盘，对照租户的联系人、预览与收件箱不受影响。@platform/db-repositories 的 tests/d1-e1-draft-retention-dot5.test.ts 在 CI=true 下 2/2 通过（6.90 秒），包类型检查、单文件 Biome、新增测试锁校验通过。只读预览，不执行清理、审批或对外发送，未验证线上数据库和界面。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D1-E1-DRAFT-RETENTION-DOT5",
+      "title": "关联报价草稿的询盘留存验收",
+      "summary": "新增离线双租户测试，锁定保留范围按实际关联的询盘判断，不能误把同一联系人名下所有询盘从到期预览排除。"
+    }
+  ]
+}
