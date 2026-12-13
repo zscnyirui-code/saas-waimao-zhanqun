@@ -241,13 +241,22 @@ export function ProductsCatalogWorkbench({
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="type-h3 text-ink">{p.detail.paramsTitle}</h3>
-                <span className="type-caption text-brand">{p.detail.addFromLedger}</span>
-              </div>
-              <DataRow label={p.detail.paramsEmptyLabel} value={p.detail.paramsEmptyValue} />
-              <DataRow label={p.detail.factRuleLabel} value={p.detail.factRuleValue} />
+            <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
+              {detailTab === 'specs' ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="type-h3 text-ink">{p.detail.paramsTitle}</h3>
+                    <span className="type-caption text-brand">{p.detail.addFromLedger}</span>
+                  </div>
+                  <DataRow label={p.detail.paramsEmptyLabel} value={p.detail.paramsEmptyValue} />
+                  <DataRow label={p.detail.factRuleLabel} value={p.detail.factRuleValue} />
+                </>
+              ) : (
+                <>
+                  <h3 className="type-h3 text-ink">{p.detail.tabs[detailTab]}</h3>
+                  <p className="type-body text-ink-muted">{p.detail.sectionUnavailable}</p>
+                </>
+              )}
             </section>
 
             <aside className="space-y-4">
