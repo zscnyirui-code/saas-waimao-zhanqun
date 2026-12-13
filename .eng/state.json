@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "e7bf7351c7482c15f1b60ae03722142c0dac60296432b8060a6cba1460b4c2a4",
+  "head": "bd68bcbb62ce884e1c5f0c4b34097f1d8c9b560f78ef68d996ec19e2c9a20f52",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5574,
+  "seq": 5576,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -36852,6 +36852,40 @@
       "status": "ready",
       "title": "E1 创建报价草稿时拒绝不存在的有效期日历日",
       "updated_at": "2026-12-13T06:07:25.314Z"
+    },
+    "E1-QUOTE-INCOTERMS": {
+      "accept": "对齐 0350、0610 的 11 项贸易术语。在现有 quotes.createDraft 及中英草稿单据中补齐 FCA/CPT/CIP/DPU/FAS/CFR。按 ICC Incoterms 2020 通用提示卖方出口、买方进口清关与适用进口关税；FAS/CFR 限海运或内河，不计算税额。验证合成未发草稿、双语 HTML/纯文本、原五项及自定义提示不变，未知项仍拒绝且不消耗编号。保留权限、幂等、金额与人工批准，不改档案、自动预填、HTTP 或界面，不发送、不接真实资金或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:26:00.411Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-15",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05",
+        "E1-11"
+      ],
+      "id": "E1-QUOTE-INCOTERMS",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "对齐已落数据库枚举和实际进程内报价接口，不替用户选择术语。新增中英通用清关提示依据 ICC 2020 关税指南第 2 页分组，不计算金额或保证适用条款。独立验收覆盖十一项未发合成稿、未知项拒绝、幂等，以及既有文案输出，不碰线上付款、买家链接和预填。",
+          "ts": "2026-12-13T22:26:00.595Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "E1 报价草稿支持企业档案中的其余六个贸易术语并提供双语进口责任提示",
+      "updated_at": "2026-12-13T22:26:00.595Z"
     },
     "E1-QUOTE-LINE-BOUNDS": {
       "accept": "仅修正 packages/trade-payments/src/payout-and-quotes.ts 既有创建及修订共用的行校验。按 0610 quote_line 上限，延用 trim 后描述最多 2000 个 Unicode 码点，正整数数量最大 99,999,999,999（numeric(14,3) 的 11 位整数部分）。保留 BigInt 金额、最小货币单位、权限与原有整数约定；越界 validation_failed。独立合成锁测核对 quotes.createDraft / createQuoteDraft 及 reviseQuote 的 2000/2001 码点、零单价隔离数量上界、后行无效不得耗号或记成功审计、修订失败旧版不变且合法重试可成功。不改迁移、冻结接口、HTTP/UI；不发送报价、不收付款，不声称已完成数据库或生产接入。",
