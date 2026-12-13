@@ -55,12 +55,24 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
       }
     }
 
-    if (input.productId !== undefined) {
-      const productId = requireNonEmptyString(input.productId, 'productId')
-      const existing = bucket.productsById.get(productId)
-      if (!existing) {
-        throw new AppError('not_found', `product ${productId} not found in tenant ${tenantId}`)
+    const productId = input.productId === undefined ? null : requireNonEmptyString(input.productId, 'productId')
+    const existing = productId === null ? undefined : bucket.productsById.get(productId)
+    if (productId !== null && !existing) {
+      throw new AppError('not_found', `product ${productId} not found in tenant ${tenantId}`)
+    }
+
+    // B4-03 / 0330：变体 SKU 在租户内唯一。沿用请求内的去空格比较，保留原始展示值。
+    if (seenSkus.size > 0) {
+      for (const product of bucket.productsById.values()) {
+        if (product.id === productId) continue
+        for (const variant of product.variants) {
+          const sku = variant.sku.trim()
+          if (seenSkus.has(sku)) throw new AppError('conflict', `duplicate variant sku: ${sku}`)
+        }
       }
+    }
+
+    if (existing) {
       const updated: ProductCatalogItem = {
         id: existing.id,
         tenantId,
