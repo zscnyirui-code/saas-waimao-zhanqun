@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 942 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 948 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 680 |
+| 就绪（ready） | 686 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,12 +38,13 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 680
+## 就绪（ready）· 686
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发 | fix | P0 | FRZ-04、PKG-25 | J4 |  |  |  |
 | ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
+| ENG-24 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | ops | P0 |  |  |  |  |  |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
 | FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | fix | P0 |  |  |  |  |  |
 | FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | fix | P0 |  |  |  |  |  |
@@ -128,6 +129,7 @@
 | ADM-EDITOR-AUTOSAVE-PENDING | 编辑器自动保存回执不得把仍在排队的更新显示为已保存 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-CREATE-FORM | 编辑器新建页面未成功时保留输入并拦截重复提交 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-CUSTOM-DRAFT | 编辑器可保存已选择的自定义页现有语种草稿 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-FORM-INVENTORY | 编辑器按需核对当前页已存草稿的询价表单可选字段 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-EDITOR-HISTORY-READ-STATE | 编辑器读取版本历史失败时撤下旧列表并提示重新展开 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-LOCALE-COVERAGE | 商户首页编辑器：只读核对已存英简繁草稿与翻译状态 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C5 |  |  |  |
 | ADM-EDITOR-MISSING-PAGE | 编辑器按指定页面读取为空时不再改开首页 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
@@ -162,6 +164,7 @@
 | ADM-MOBILE-M06-M13 | 补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
 | ADM-ONBOARDING-ERROR-FOCUS | 开通向导点击下一步受阻时定位到站点语言或旧址错误字段 | fix | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
+| ADM-ONBOARDING-INDUSTRY-DIRECTORY | 开通向导首步按需查看已启用且有发布版的行业目录 | feature | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
 | ADM-PROD-ASSET-LINKS | 商户后台：按商品分页读取已关联的媒体与文件 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B4 |  |  |  |
 | ADM-PROD-COPY-GET | 商户后台按商品编号及指定语言读取已存文案 | feature | P1 | FRZ-09、PKG-04、PKG-08、PKG-34 | B4 |  |  |  |
 | ADM-PROD-COPY-PUT | 商户后台：按已读基线保存草稿商品单种语言文案的 PUT 接口 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B4 |  |  |  |
@@ -311,6 +314,7 @@
 | D1-SKU-QUANTITY-INTAKE-DOT5 | 核对单品询价数量从买家表单到商户收件箱的传递 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D1-SOURCE-FIELDS-INTAKE-DOT5 | 核对并登记买家商品询盘的推广来源与落地页传递 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D1-STOREFRONT-FORM-TRANSPORT | 对齐买家站普通联系表单与 Worker 的安全提交格式（Dot3） | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-14、PKG-15 | D1 |  |  |  |
+| D2-ASSIGNED-INBOX-COUNTRY-PG | D2 本人已分配询盘按买家国家与状态组合分页筛选 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
 | D2-ASSIGNED-INBOX-STATUS-PG | D2 本人已分配询盘按状态有界分页筛选 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
 | D2-CLOSED-RETURN-ACCEPT-DOT5 | 锁定已成交或流失的客户再次询盘独立分配 | review | P1 | PKG-10 | D2 |  |  |  |
 | D2-D3-BILINGUAL-NOTE-HANDOFF-DOT5 | 锁定买家补充询盘后内部协作备注与双语草拟的交接 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
@@ -662,6 +666,7 @@
 | D3-REPLY-TEMPLATE-RENAME-PG | D3 管理员按原名并发校验重命名租户共享回复模板 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D4-BUYER-CONTACT-CSV-IMPORT-PG | D4-06 导入买家联系人 CSV 并记录来源 | feature | P2 | FRZ-04、PKG-10、PKG-18、PKG-32 | D4 |  |  |  |
 | D4-CONTACT-INQUIRY-HISTORY-PG | D4 从可见询盘读取同一联系人最近的其他可见询盘摘要 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
+| D4-DEAL-BASELINE-CALENDAR-DAY | D4 本人未关闭商机列表按原始日历日读取下次跟进日期 | fix | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-INQUIRY-CONTACT-LINK-PG | 新询盘入库时关联本租户买家联系人（PR #285 补登） | feature | P2 |  | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-DUE-PG | D4 按到期日读取本人最早待跟进的未关闭商机 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-RESCHEDULE-PG | 调整本人未关闭商机的下次跟进日期（PR #308 补登） | feature | P2 |  | D4 |  |  |  |
@@ -679,6 +684,7 @@
 | E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E1-QUOTE-DRAFT-CALENDAR-DATE | E1 创建报价草稿时拒绝不存在的有效期日历日 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E1-QUOTE-LINE-BOUNDS | E1 报价草稿及修订统一限制行描述长度与整数数量 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
+| E1-QUOTE-REVISION-LIMIT | E1 报价修订达到第 999 版后保持原稿并拒绝越界 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E2-SANDBOX-EVIDENCE | 收款连接沙箱成功记录只读预检（PR #191 补登） | feature | P2 |  | E2 |  |  |  |
 | E3-PAYMENT-STATUS-READ | 商户只读已存收款请求状态（PR #184 补登） | feature | P2 |  | E3 |  |  |  |
 | E4-DISPUTE-EVIDENCE-QUEUE | 已记录争议的待举证清单（PR #203 补登） | feature | P2 |  | E4 |  |  |  |

@@ -328,6 +328,10 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
       }
 
       const { lines, totalAmountMinor } = validateAndSumQuoteLines(updatedLines)
+      // 0610 约束 quote.revision 为 1..999，越界时不能先作废当前版本。
+      if (oldQuote.version >= 999) {
+        throw new AppError('invalid_state', '报价已达修订版本上限')
+      }
       oldQuote.status = 'SUPERSEDED'
 
       const nextId = newId()

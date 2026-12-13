@@ -32,7 +32,7 @@
 主会话只调度和裁决，不和子代理抢同一个文件。
 
 【每个任务的固定流程（CLAUDE.md 第 4 节 + ENG-22/23 自动化底座）】
-- 分工总原则（所有者 2026-12-12 裁定）：5 个 GPT Dot（dot1–dot5）是业务编码主力；Gemini/Antigravity 云端工位负责总控监督、底座护航、防停工清障与受保护路径收口。
+- 分工总原则（所有者 2026-12-12/13 裁定）：5 个 GPT Dot（dot1–dot5）是业务编码主力；本地 Mac Gemini App 蜂群（`carbon` 模型，分支 `agent/swarm-*`，详见 `docs/engineering/agents/gemini-swarm-brief.md`）在服务器独立隔离工作区与独立测试库并行攻坚重型闭环、真库验收、交叉评审与历史积压，同样严格走 Git-v2 原子领取与 `.eng/inbox/` 分片，与 5 个 Dot 全局互斥不撞单；云端总控监督工位（`--actor gemini`）负责 30 分钟巡检、底座护航、防停工清障与受保护路径收口。
 - 流程：task claim <ID> --agent <dotN> --actor codex:<dotN> → S2 写并锁定验收测试 → S3/S4 实现 → S5 预审 → 跑任务相关测试留证 → 新增 1–2 KB 分片台账 `.eng/inbox/<ID>.json`（不再通过连接器整份上传 2.3MB `.eng/events.jsonl`、1.4MB `.eng/state.json` 或 `DEVELOPMENT.html`）→ 建分支推代码+锁测+分片 → 开正式 PR `[<ID>]` → **立刻脱手切回 main 领下一个任务，不等 CI**。
 - 所有 eng 命令都带 `--actor codex:<dotN>`；若是新任务，本地可先 `task add` + `task claim` 登记远端 Git-v2 租约，然后**不要提交 `.eng/events.jsonl` / `.eng/state.json`**，只提交 `.eng/inbox/<ID>.json`（`schema: 1`，含 `actor` 与 `operations`：`task_add` / `task_note` / `task_set` / `blocker_add` / `changelog`），`agents-policy` 会自动识别新任务，合入 `main` 后由 `eng-ledger-rollup.yml` 自动回放并渲染！
 - 分支名：`agent/<dotN>-<任务编号小写>`，一个任务一个分支、一个 PR；PR 标题写 `[<任务ID>]`。

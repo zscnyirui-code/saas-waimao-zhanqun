@@ -11,6 +11,7 @@ import { requireSession } from '@/server/session'
 import { CreateHome } from './create-home'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 import { EditorClient } from './editor-client'
+import { FormInventory } from './form-inventory'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { SavedVersions } from './saved-versions'
@@ -146,6 +147,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
         <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={locale === 'en' ? en : zhCN} />
       ) : null}
+      {loaded?.status === 'ok' && loaded.page ? <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} /> : null}
       {body}
     </AppShell>
   )
