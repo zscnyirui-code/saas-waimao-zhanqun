@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-STOREFRONT-FORM-SUBMIT-ACCEPT-DOT5",
+      "title": "独立验收：渲染的买家普通询盘表单可通过本地 Worker 的格式校验",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D1",
+      "deps": ["PKG-03", "PKG-09", "PKG-10", "PKG-14"],
+      "accept": "合成买家通过真实渲染的普通表单向本地 Worker 提交，协议不应被标为不可解析；本地没有合法验证时必须保持拒绝并不新增线索。本项不验 PostgreSQL 或真实发信。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-STOREFRONT-FORM-SUBMIT-ACCEPT-DOT5",
+      "text": "经实际页面构造普通询盘提交时，当前网页发出的表单格式和 Worker 支持格式不同，返回 400 且未出现线索。只验本地发布夹具和正常输入处理，不改防护、不演示绕过、不声称生产现象。#347 为已关闭的数据库入库旧登记，和本测试的传输边界不同。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "普通买家表单与询盘路由提交格式未对齐",
+      "detail": "渲染页面所用普通提交在本地被解析层直接拒绝。校验流程不可放宽。",
+      "needs": "Dot3 按用户正常入口统一客户端提交与 Worker 解析，保留可信服务端验证、校验和幂等，再验收真实链路，勿改旧锁。",
+      "affects": ["D1-STOREFRONT-FORM-SUBMIT-ACCEPT-DOT5"]
+    }
+  ]
+}
