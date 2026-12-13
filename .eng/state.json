@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "7a42396338b61a0455a7a475c0d5a45d9158fc8d954d7ef97a7988f5aa68c0e9",
+  "head": "c1bece4cf58cb28b6a3e5db142e5082916aca3ed756d4fa74c0ce82f1c6433ac",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5178,
+  "seq": 5180,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -41956,6 +41956,33 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "WWW-JOIN-PRECHECK-STATE": {
+      "accept": "官网 /join 仅双语本地格式反馈。任意字段编辑撤销上次通过，只清该字段旧错并保留其他字段错误与提示，须再次显式核验才计算；保持原格式、初始无障碍提示、输入、链接及旧锁，不发请求、不创建账号、不核验真实邀请码，真实组件隔离合成测试先证差异。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:37:35.722Z",
+      "deps": [
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [
+        "I7-01",
+        "I7-02"
+      ],
+      "id": "WWW-JOIN-PRECHECK-STATE",
+      "kind": "fix",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "#438 的 JoinFunnel，Figma cnjoin 237:73937；mwg: accessible-error-announcement、validate-input-after-interaction。S4 独立冻结中英组件测试：原 14 失败、2 通过；修复后 16/16，原 #438 6/6，均含于 www 86/86。TypeScript、Biome、新旧锁通过。云端默认 Next 开发器 /join，Chromium 159，中英各 390×844、1440×900，键盘提交及撤销、焦点顺序、错误关联和无横向溢出均实测；所有输入为合成值，表单本地拦截。非默认 Webpack 开发器受原启动依赖 node:fs 限制；不改启动配置，不代表线上验收。",
+          "ts": "2026-12-13T13:37:35.966Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "官网开户表单编辑时撤销已过时的本地格式反馈",
+      "updated_at": "2026-12-13T13:37:35.966Z"
     },
     "WWW-UI-HERO-FUNNEL": {
       "accept": "按 Figma 2:5（W01 15:2 / cnjoin 237:73937）补齐 apps/www 官网深色顶栏与 Hero（48/700、32/700）、示例行业（标明非客户背书）、四项核心能力、三步上线、底部 CTA/Footer 以及 /join 凭邀请码开户与登录漏斗（带无障碍校验与双语成对文案，不发真验证码、不触碰 globals.css）。",
