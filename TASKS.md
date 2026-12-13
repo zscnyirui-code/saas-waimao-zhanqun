@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 540 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 541 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 283 |
+| 就绪（ready） | 284 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 283
+## 就绪（ready）· 284
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -266,6 +266,7 @@
 | C8-CUSTOM-DOMAIN-DEFAULT-LIMIT | 对齐站点引擎和数据库的自有域名默认上限 | fix | P2 | PKG-09 | C8 |  |  |  |
 | C8-CUSTOM-DOMAIN-DIAGNOSTIC-SWEEP | C8-08 商户自定义域清退后同步诊断缓存 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-15 | C8 |  |  |  |
 | C8-DOMAIN-BIND-PENDING-PG | C8 已建站点域名待验证绑定兼容未解绑唯一索引 | fix | P2 | FRZ-04、FRZ-05、PKG-09、PKG-18、PKG-34 | C8 |  |  |  |
+| C8-DOMAIN-DIAGNOSTIC-FQDN | C8-06 商户点名诊断带 DNS 根点的完整域名时匹配已登记主机 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-15 | C8 |  |  |  |
 | C9-BREADCRUMB-STRUCTURED-DATA | 为公开买家页的可见面包屑输出结构化数据（PR #319 补登） | feature | P2 |  | C9 |  |  |  |
 | C9-FAQ-PAGE-STRUCTURED-DATA | 公开买家 FAQ 页输出可见问答的结构化数据（PR #322 补登） | feature | P2 |  | C9 |  |  |  |
 | D1-INQUIRY-FORM-FIELD-INVENTORY | 询价表单可选字段盘点（PR #197 补登） | feature | P2 |  | D1 |  |  |  |

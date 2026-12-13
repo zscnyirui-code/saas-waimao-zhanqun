@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "84fda92d300e03d05665f53997711e824c1c582ae8bf431e4ca9c9d8001218f9",
+  "head": "bf8bea49e0531496938b0ea593fad0c3d9658e4f26644a94529a63e4e76593d9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4683,
+  "seq": 4685,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26652,6 +26652,39 @@
       "status": "ready",
       "title": "C8 已建站点域名待验证绑定兼容未解绑唯一索引",
       "updated_at": "2026-12-13T04:51:13.644Z"
+    },
+    "C8-DOMAIN-DIAGNOSTIC-FQDN": {
+      "accept": "diagnostics.run 在本租户点名查询主机时，合法单个 DNS 根点、大小写及外层空格与规范主机等价。自有域申请待验证和已生效状态不混淆；平台域仍按点名主机的当前租户挂接路由判定。无效、未分配或其他租户域名不得退回聚合健康结论。不改自定义域、路由、DNS、外部服务及认证。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:49:10.830Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [
+        "C8-06",
+        "A7-03"
+      ],
+      "id": "C8-DOMAIN-DIAGNOSTIC-FQDN",
+      "kind": "fix",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "C8-06/A7-03：现有 diagnostics.run 的非空点名诊断采用公开的主机规范化；先排除多点、单独根点及方括号。保持本租户挂接和激活条件，不回退默认健康。S2 独立冻结 3 红 1 绿转 4/4，#471 1/1、#439 5/5、#449 3/3；四份锁执行、两包类型及格式检查通过。PKG-27 注册计数定向 1/1。仅内置合成适配器，未调用外部 DNS 或修改路由、证书、绑定及权限。",
+          "ts": "2026-12-13T06:49:10.975Z"
+        }
+      ],
+      "parent": "M-C8",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C8-06 商户点名诊断带 DNS 根点的完整域名时匹配已登记主机",
+      "updated_at": "2026-12-13T06:49:10.975Z"
     },
     "C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5": {
       "accept": "两个合成租户通过本地真实适配器与买家 Worker，核对验证和发布次序、验证前后版本切换、子域跳转保留路径参数及清退不影响其他租户。",
