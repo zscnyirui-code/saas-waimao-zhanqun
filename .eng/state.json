@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "7816efb5d6da0c147c5bdaf28170565590f106eccea6577c2515ca2e7bc24d1a",
+  "head": "a6a59dbdd285fd289e7ff4da6795e9eefcd6ea23ab7f5ce2a6411fccdcd086d7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4784,
+  "seq": 4785,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -27085,11 +27085,17 @@
       "fps": [],
       "id": "C3-PUCK-D",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 C3-PUCK-D：1) 新增 server/site-theme.ts 将整站样式覆盖项持久化到 site.settings.theme.overrides（保留兄弟字段、核对 page.edit 写权限、4.5:1 对比度闸门、updated_at 乐观并发冲突、写 audit_log），previewAction 与 themeEditAction 改用库里站点主题，theme-panel.tsx 挂载时自动恢复已保存覆盖项并支持保存/只读/冲突重载；2) editor/ai-edit.ts 新增 detectPromptInjection、AI_PATCH_OUTPUT_SCHEMA、createGatewayAiProposer（经 @platform/core ModelGateway 结构化输出）与不可变多步撤销栈 pushUndoState/popUndoState；3) 新增 server/ai-proposer.ts 在有真实模型凭据或注入网关时把成本与 token 记入租户 model_call（幂等去重）与 audit_log，无凭据或网关故障/余额不足时优雅降级到沙盒并明示原因；4) ai-panel.tsx 对齐 Figma 116:976（✦ AI 修改、指令气泡、序号变更计划卡、绿框程序校验条与多步撤销栈，已查阅 modern-web-guidance: accessibility、forms）。先锁测于 .eng/test-locks/locks-c3-puck-d-tests.json。",
+          "ts": "2026-12-13T08:42:28.583Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置）",
-      "updated_at": "2026-12-03T11:14:24.916Z"
+      "updated_at": "2026-12-13T08:42:28.583Z"
     },
     "C3-PUCK-DND-CANVAS": {
       "accept": "真区块所见即所得预览（挂载 Site Theme CSS 变量，360/768/1280 视口响应，安全兜底零外链脚本）；Section/Columns/Grid ≤4 层与 ≤500 块嵌套拖拽守卫；_variant 可视化样式卡片选择器；图片/链接/列表交互式属性编辑器且保持事实字段严格只读；锁定测试与既有 C3-PUCK 测试全绿。",
