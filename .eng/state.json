@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "e65deebb126b2d87b808920693c47e6141819f42ce09a400080b1d668658a68c",
+  "head": "51b2bf69f7fbe0f682f8bdc90ee74c90868369491d9173832b711cf71d060550",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4853,
+  "seq": 4856,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -25052,6 +25052,42 @@
       "status": "ready",
       "title": "确认商户事实前校验确认时间的原始日历日期",
       "updated_at": "2026-12-13T08:07:33.926Z"
+    },
+    "B2-FACT-CONFIRM-RPC-TIME": {
+      "accept": "仅限 facts.confirm 商户入口：显式提供的时间必须为非空字符串，错误拒绝为 invalid_input 且不确认、不替代原事实、不审计。保留省略时的默认和本来有效的时间、偏移、精度、权限与证据路径。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:53:46.433Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [
+        "B2-03"
+      ],
+      "id": "B2-FACT-CONFIRM-RPC-TIME",
+      "kind": "fix",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "商户 RPC facts.confirm 保留省略 confirmedAtIso 取服务器时间的约定。仅显式给出的字段必须是非空字符串；合法偏移与小数秒沿用原处理。不改过程数量、证据要求或权限。",
+          "ts": "2026-12-13T09:53:46.615Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 独立先锁，修复后离线合成回归 12 个文件 82/82，含新增 10 项、原 API、RPC 客户端和 #538 旧日历。六锁、类型、Biome、S5 静审通过；与 #470 草稿合并树对照仅本项一行及新锁测，无触碰原分支。",
+          "ts": "2026-12-13T09:53:46.765Z"
+        }
+      ],
+      "parent": "M-B2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户事实确认只在省略时间时使用默认值",
+      "updated_at": "2026-12-13T09:53:46.765Z"
     },
     "B2-FACT-HASH-RANK": {
       "attempts": 0,
