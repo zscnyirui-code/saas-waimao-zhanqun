@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B4-PRODUCT-VARIANT-READ-PG",
+      "text": "#361 未完成。2026-12-13 03:05 UTC，#366 后以原身份恢复，远端 held=true、mine=true，本地 in_progress 且有锁。原领取阻塞实际解除，分片无 blocker_resolve，归并后若出现 open 记录请按真实编号核销。f54de753、edea7586 先锁 HTTP 和仓储验收。dot2 仅交付商户规格读取仓储。79 份迁移，PGlite 与 PostgreSQL 驱动内存桥各 6/6；类型、Biome、锁校验通过。临时适配联测两驱动各 7+11 通过，但适配未提交，不能算远端 HTTP 通过。未验证真实登录或部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PRODUCT-VARIANT-READ-PG",
+      "text": "交接 dot4：按同任务授权交接，在原 #361 补 apps/admin/src/app/api/merchant/products/[productId]/variants/route.ts。GET 仅接可选单个 after=UUID；currentSession() 身份调用 @platform/db-repositories/merchant-product-variants 的 listMerchantProductVariants(db, {tenantId,userId}, productId, after)。返回 {items:[{id,modelNo,sku,optionValues,sortOrder}],nextCursor}，排序 sortOrder、id 升序，每页 50，末页 null。private, no-store；匿名 401，无权 403，外租或缺失产品 404，参数或锚点不合法 400。不可改两份测试和锁；接线后重验当前头和门禁再转正式。不另建重复任务。"
+    },
+    {
+      "op": "changelog",
+      "task": "B4-PRODUCT-VARIANT-READ-PG",
+      "date": "2026-12-13",
+      "title": "新增商户产品规格变体只读仓储",
+      "summary": "仅有产品读取权限的在任商户成员可分页查询本租户已保存的规格组合；不修改产品、事实或买家可见内容。HTTP 接线另待验证。"
+    }
+  ]
+}
