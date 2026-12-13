@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "5ca1645a82a2655f897bd7e6c672f5f31f2724ef92fcfaa42da55a5e1e58d0d2",
+  "head": "20bd02a7a26d586efdb6650bdd2a0502d08c2801efc91011192288a6fe98f746",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4525,
+  "seq": 4526,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -29556,6 +29556,28 @@
       "status": "ready",
       "title": "后台忽略浏览器明确拒绝的语言偏好（PR #306 补登）",
       "updated_at": "2026-12-12T14:51:40.884Z"
+    },
+    "I2-FOOTER-REPORT-INTAKE-PG": {
+      "accept": "仅给后续受信任的买家 Worker 提供 PostgreSQL 收件仓储；本项不接 HTTP、页脚或运营界面。以服务端已解析的站点/租户上下文经 db.asPublic 写 0910 的 abuse_report，不从买家输入取租户、目标 URL、来源或状态。只接收既有允许的类别和不含个人信息的提交编号，使用服务端规范站点 URL（无查询和片段）、约定的不含个人信息的类别说明，固定 SITE_FOOTER，数据库置 NEW；不接自由文本、姓名、电邮、证据、附件或请求头，不读取其他记录、不触发处置。在一次性原生 PostgreSQL 以独立事前锁测验证：同站同编号重复或并发只入一条；同一编号在不同合法站点的独立租户互不影响；无效类别不入库；买家只获相同的不透明受理结果，不返回原文、内部编号或他人数据。只用合成数据，不增加数据库权限、改迁移、发通知或写真实举报；生产链路另验。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:07:18.892Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "C10-05",
+        "I2-03"
+      ],
+      "id": "I2-FOOTER-REPORT-INTAKE-PG",
+      "kind": "feature",
+      "module": "I2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "页脚举报入库第一步：在已解析的本站上下文幂等登记一条最小举报",
+      "updated_at": "2026-12-13T05:07:18.892Z"
     },
     "I6-SCHEDULER-PROBE-ISOLATION": {
       "accept": "首页探测抛错时按既有失败值记录，不截断当前租户的独立合成询盘或后续租户；保留过滤、HTTP 状态及采样器失败语义。",
