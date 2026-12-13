@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "103beeb8764b72d91c1e1f4dff1ca1f175b9a3058eb6e7c84cabca0c1602d871",
+  "head": "5cae92064912dfd9f82082bd1473a55d687bf5209c42f362b5dae289a64f6aa6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4642,
+  "seq": 4644,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22561,6 +22561,33 @@
       "status": "ready",
       "title": "A2：在已认证的成员事务内只读核对当前租户生命周期",
       "updated_at": "2026-12-13T06:07:20.924Z"
+    },
+    "A2-WORKSPACE-ROSTER-RPC-DOT5": {
+      "accept": "以两名合成业主走本地真实 RPC。未接受邀请不出现，接受后显示正确角色，移除后不在工作区清单，重新邀请并接受显示新角色且不重复。作为对照，另一个业主的自身清单始终不变。不验证已签发会话立即吊销、邮件或真库。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:14:25.579Z",
+      "deps": [
+        "PKG-04",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-WORKSPACE-ROSTER-RPC-DOT5",
+      "kind": "review",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Dot5 独立锁测 A2-03/04/05。两位合成业主各自在自己工作区，使用本地 Admin RPC 发送邀请和读取 members.listWorkspaces；接受与移除调用 tenancy 服务。验证待接受不可见、加入后为编辑、移除后消失、再加入为业务且不重复，邀请方清单不变。全程禁用外部 fetch。目标 Vitest 1/1、rpc-client 类型检查、单文件 Biome、锁摘要复核均通过。会话解析为夹具，不覆盖生产鉴权、邮件投递、数据库持久化或页面。",
+          "ts": "2026-12-13T06:14:25.701Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定成员邀请和移除后的实际工作区清单",
+      "updated_at": "2026-12-13T06:14:25.701Z"
     },
     "A3-CHURN-LATE-WINDOW-DEDUPE": {
       "accept": "向导提醒按 24 和 72 小时两个阶段各一次。首次调度已到 72 小时的未完成向导，只给当期一次资格，同一窗口重跑和其后巡检不重复、不虚增计次；保留正常 24→72 两次、退订与发布抑制。仅合成运行时验证资格，不改调度、持久化、发送或费用。",
