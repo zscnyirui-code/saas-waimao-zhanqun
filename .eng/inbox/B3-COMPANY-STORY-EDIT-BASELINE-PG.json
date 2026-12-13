@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B3-COMPANY-STORY-EDIT-BASELINE-PG",
+      "title": "同一快照读取可编辑的企业故事原文与版本",
+      "module": "B3",
+      "kind": "feature",
+      "priority": "P2",
+      "parent": "M-B3",
+      "deps": [
+        "FRZ-04",
+        "PKG-30",
+        "PKG-34"
+      ],
+      "fps": [
+        "B3-07"
+      ],
+      "accept": "B3-07：只允许本租户在任且有 fact.manage 写权限的成员，以只读 MEMBER 事务从同一行读取 expectedStory 和 expectedRevision。无档案、非授权、空故事区分；不确认、不改原文或其他字段。"
+    },
+    {
+      "op": "task_note",
+      "id": "B3-COMPANY-STORY-EDIT-BASELINE-PG",
+      "text": "供 dot4 商户服务对接：从已认证会话取 tenantId 和 userId，调用 @platform/db-repositories/company-story-edit-baseline 的 readCompanyStoryEditBaseline(db, member)。将返回的 expectedStory 和 expectedRevision 原样与商户审阅的 story 一起交给现有 #259 POST；改动后重新取快照。仅编辑者可读版本，无档案 not_found；已有档案未写故事可用 {} 开始。普通阅读仍用 #237。"
+    },
+    {
+      "op": "task_note",
+      "id": "B3-COMPANY-STORY-EDIT-BASELINE-PG",
+      "text": "S2 首交 0d1bb4a7，基线五项因缺模块而红。S5 静审通过；79 迁移，PGlite 与内存桥新测各 5/5，#237 原测 8/8，#259 原测 15/15，类型、Biome 和锁校验通过。另以合成会话将快照交 #259，首次确认和再次修改均可读回，VIEWER 仍只可普通阅读。未接外部库或部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "B3-COMPANY-STORY-EDIT-BASELINE-PG",
+      "title": "商户编辑前可一次读出完整企业故事和对应版本",
+      "summary": "编辑者取得的多语言原文和版本来自同一条记录。读取不确认故事，也不返回确认人、联系方式或其他档案内容。",
+      "date": "2026-12-13"
+    }
+  ]
+}
