@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 600 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 601 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 343 |
+| 就绪（ready） | 344 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 343
+## 就绪（ready）· 344
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -151,6 +151,7 @@
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
 | FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
 | G1-VISITS-DIGEST-RPC-DOT5 | 验收买家站浏览上报进入本租户后台周报 | review | P1 | PKG-12、PKG-14、PKG-15、PKG-25 | G1 |  |  |  |
+| G2-TRAFFIC-PRODUCT-RECONCILE-DOT5 | 锁定迟到浏览事件对来源统计、商品排行和日表的影响 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G2 |  |  |  |
 | G3-SNAPSHOT-HISTORY-QA-DOT5 | 锁定社媒指标入库到后台历史的实际读写往返 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G3 |  |  |  |
 | G4-RECIPIENT-ACK-RECOVERY-DOT5 | 锁定周报收件人保存回执丢失后的查询与重试 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G4 |  |  |  |
 | H2-STEP-RETRY-MIRROR-DOT5 | 锁定建站步骤重试与待审批状态的数据库回读 | review | P1 | FRZ-04、PKG-18、PKG-34 | H2 |  |  |  |
