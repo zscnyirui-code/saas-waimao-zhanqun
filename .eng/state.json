@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "64e73126185d528b08b142fc70869c060f143b3e2eef1cd0f38817c72edd81d2",
+  "head": "63b75f499dc0d5c5d11d201b3664bbb60b8ae5d06547df8f86f4e1cc3aa0512a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5056,
+  "seq": 5058,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29473,6 +29473,38 @@
       "status": "ready",
       "title": "冻结候选页时将过期译文写入同版本质检警告",
       "updated_at": "2026-12-13T11:30:13.339Z"
+    },
+    "C6-UPLOAD-INTERRUPT-QA-DOT5": {
+      "accept": "本地商户通过编辑器与发布 RPC 首发两页再改稿；候选部分对象已写入后一次合成存储失败，首选指针和买家两页仍为原版；恢复后的显式重试切换独立完整新版。非真实进程中断、外部存储或生产。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:23:37.349Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-UPLOAD-INTERRUPT-QA-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C6-01/07：两篇指南首发后分别退回草稿并通过编辑 RPC 改题。候选第一篇新版已写入并读回，第二篇尚未落盘时模拟一次存储拒绝，发布返回 503 external_unavailable。8 次 Worker GET 对照首发、中断时、失败后和重试后：前两次复查均为原指针与原 HTML，草稿保留。重试两页切至独立新版，旧对象仍一致。Vitest 1/1、类型、Biome 和新锁通过。",
+          "ts": "2026-12-13T12:23:37.509Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收二次发布上传中断后买家仍读完整旧版并可显式重试",
+      "updated_at": "2026-12-13T12:23:37.509Z"
     },
     "C6-WORKER-REDIRECT-ROLLBACK-DOT5": {
       "accept": "编译和实际本地发布两版包含不同旧址重定向与正文的站点，回滚到第一版不重传文件。通过真实买家 Worker 跟随 301 验证各版本目标、正文、canonical、已无效的另一地址和单一当前版本。仅合成数据，无线上切换。",
