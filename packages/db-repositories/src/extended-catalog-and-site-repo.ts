@@ -434,29 +434,72 @@ export function createExtendedCatalogAndSiteRepositories(db: Db): CatalogAndSite
     const status = input.status ?? 'PENDING_DNS'
 
     return db.asTenant({ tenantId, userId: null, actor: 'SYSTEM' }, async (tx) => {
-      if (input.isPrimary) {
+      // R-061：先锁租户以稳定当前信任等级与域名额度，再锁本租户的目标站点。
+      const tenant = await tx.query<{ trust: string | null }>(`SELECT to_jsonb(t)->>'trust_level' AS trust FROM tenant t WHERE t.id = $1 FOR UPDATE`, [
+        tenantId,
+      ])
+      if (!tenant.rows[0]) throw new AppError('not_found', 'site not found')
+      const site = await tx.query('SELECT id FROM site WHERE tenant_id = $1 AND id = $2 FOR UPDATE', [tenantId, siteId])
+      if (!site.rows[0]) throw new AppError('not_found', 'site not found')
+
+      // 0965 在 INSERT 前检查额度；满额的站点仍可选择已有域名，不能用一次 INSERT 模拟重试。
+      const pending = status === 'PENDING_DNS'
+      const existing = pending
+        ? (
+            await tx.query<SqlSiteDomainRow>(
+              `SELECT id, tenant_id, site_id, hostname, is_primary, status FROM site_domain
+              WHERE tenant_id = $1 AND site_id = $2 AND hostname = $3 AND status <> 'REMOVED'
+              FOR UPDATE`,
+              [tenantId, siteId, hostname],
+            )
+          ).rows[0]
+        : undefined
+      if (existing && tenant.rows[0].trust === 'T0') throw new AppError('forbidden', 'custom domains require T1')
+
+      if (input.isPrimary && !existing?.is_primary) {
         await tx.query(
-          `UPDATE site_domain
-           SET is_primary = false
-           WHERE site_id = $1::uuid AND is_primary = true AND hostname <> $2`,
-          [siteId, hostname],
+          `UPDATE site_domain SET is_primary = false
+            WHERE tenant_id = $1 AND site_id = $2 AND is_primary AND hostname <> $3`,
+          [tenantId, siteId, hostname],
         )
       }
 
-      const res = await tx.query<SqlSiteDomainRow>(
-        `INSERT INTO site_domain (tenant_id, site_id, hostname, is_primary, status)
-         VALUES ($1::uuid, $2::uuid, $3, $4::boolean, $5)
-         ON CONFLICT (hostname) DO UPDATE
-           SET site_id = EXCLUDED.site_id,
-               is_primary = EXCLUDED.is_primary,
-               status = EXCLUDED.status
-         RETURNING id, tenant_id, site_id, hostname, is_primary, status`,
-        [tenantId, siteId, hostname, input.isPrimary, status],
-      )
-      const row = res.rows[0]
-      if (!row) {
-        throw new AppError('internal', 'failed to bind site_domain')
+      let row = existing
+      if (existing && existing.is_primary !== input.isPrimary) {
+        row = (
+          await tx.query<SqlSiteDomainRow>(
+            `UPDATE site_domain SET is_primary = $4
+            WHERE tenant_id = $1 AND site_id = $2 AND id = $3
+            RETURNING id, tenant_id, site_id, hostname, is_primary, status`,
+            [tenantId, siteId, existing.id, input.isPrimary],
+          )
+        ).rows[0]
+      } else if (!existing && pending) {
+        // 0450 由库写入初始状态，只约束未解绑的主机名；冲突不能修改别人的域名。
+        row = (
+          await tx.query<SqlSiteDomainRow>(
+            `INSERT INTO site_domain (tenant_id, site_id, hostname, is_primary)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (hostname) WHERE status <> 'REMOVED' DO NOTHING
+           RETURNING id, tenant_id, site_id, hostname, is_primary, status`,
+            [tenantId, siteId, hostname, input.isPrimary],
+          )
+        ).rows[0]
+      } else if (!pending) {
+        // 兼容基线的显式状态；0450 之后数据库不授予 INSERT(status)，不切换身份或降级重试。
+        row = (
+          await tx.query<SqlSiteDomainRow>(
+            `INSERT INTO site_domain (tenant_id, site_id, hostname, is_primary, status)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (hostname) WHERE status <> 'REMOVED' DO UPDATE
+             SET is_primary = EXCLUDED.is_primary, status = EXCLUDED.status
+             WHERE site_domain.tenant_id = EXCLUDED.tenant_id AND site_domain.site_id = EXCLUDED.site_id
+           RETURNING id, tenant_id, site_id, hostname, is_primary, status`,
+            [tenantId, siteId, hostname, input.isPrimary, status],
+          )
+        ).rows[0]
       }
+      if (!row) throw new AppError('conflict', 'hostname unavailable')
       return {
         id: row.id,
         tenantId: row.tenant_id,

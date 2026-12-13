@@ -362,7 +362,7 @@
     "aiTitle": "AI Edit",
     "aiGatewayTag": "AI Gateway",
     "aiSandboxTag": "Sandbox",
-    "aiSandboxNote": "Falls back to the deterministic sandbox proposer when no model key is configured (supports \"change the headline to X\" and \"hide <block name>\"). Proposals are always reviewed first with a full undo stack.",
+    "aiSandboxNote": "This is the sandbox proposer (fixed rules, not a real model). It only understands \"change the headline to X\" and \"hide <block name>\". Proposals are previewed first; the page changes only after you apply.",
     "aiFallbackNoCredentials": "No model API key is configured; switched to sandbox preview mode.",
     "aiFallbackGatewayError": "AI gateway is temporarily unavailable; gracefully fell back to sandbox preview mode.",
     "aiFallbackInsufficientBalance": "Wallet balance or budget limit reached; switched to sandbox preview mode.",
