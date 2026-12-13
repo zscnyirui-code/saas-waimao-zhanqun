@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f0632a76d964e684df93a2816579acbf38cddf3a7e10e6abf84c6bb571438f95",
+  "head": "b03ed01bd21a5f1b23650ccdb543bc84a05e3aec08c523096750f3da1c61931f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4592,
+  "seq": 4594,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -22636,6 +22636,35 @@
       "status": "ready",
       "title": "企业所有者验证进度查询（PR #195 补登）",
       "updated_at": "2026-12-12T14:51:09.687Z"
+    },
+    "A4-KYB-RETENTION-CALENDAR-DATE": {
+      "accept": "kyb.submitCase 调用的租户服务在受理前校验每份证明材料 retainUntilIso 的真实日历日；非闰年 2 月 29 日和 4 月 31 日按原 validation_failed 拒绝，不产生扣费、筛查、案件或提交审计；保留合法闰日、UTC 与偏移时间及精度。仅提交输入校验，不变更权限、费用、审核、存储或保留策略。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:01:07.171Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "A4-11"
+      ],
+      "id": "A4-KYB-RETENTION-CALENDAR-DATE",
+      "kind": "fix",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "商户 kyb.submitCase：逐份按输入原日历日核验 retainUntilIso，不存在日期按原 validation_failed 拒绝，保留合法闰日和正负时区偏移、精度。S2 先锁 2 红 2 绿转 4/4，原租户定向 2/2，专项锁执行、新旧锁清单、类型及格式通过；S5 预审无阻断。云端隔离 RPC 实测第二份材料 2100-02-29 从误受理 200 改为 422，不记录计费、筛查或提交；同键更正和重放均 200，仅一案。只用合成元数据和内存调用计数，不涉及真实文件、服务或支付，不改权益和保留策略。",
+          "ts": "2026-12-13T06:01:07.332Z"
+        }
+      ],
+      "parent": "M-A4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "A4-11 企业验证提交前拒绝证明文件保留截止的不存在日期",
+      "updated_at": "2026-12-13T06:01:07.332Z"
     },
     "A6-13": {
       "attempts": 0,
