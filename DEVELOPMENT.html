@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收询盘、销售修订、店主确认和买家逐版阅读（E1-SALES-OWNER-REVIEW-DOT5）</h3>
+      <p>创建与确认走商户 RPC，改版直接使用同一运行时修订服务。合成成员及非银行夹具，询盘回执本地抑制。SENT 仅为内存状态，非实际投递、付款或线上验证；未测旧链接。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：暂停站点时保留已收询盘并明确告知在途买家（C7-FREEZE-INBOX-CONTINUITY-DOT5）</h3>
+      <p>从真实渲染的表单读取提交地址，使用进程内请求和商户收件箱 RPC。成功收件的两次回执均被本地邮件抑制规则拦下，无外网请求。针对性 Vitest 3/3、local-server 类型及 Biome 通过。仅验证合成数据与内存状态，不证明浏览器操作、生产落库、真实发信、线上管控、双人复核或解冻。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：登记安装方式中英文枚举丢失与错码（B1-CSV-ENUM-OPTION-INTAKE-DOT5）</h3>
+      <p>两入口均复现；已登记 dot2 修复项。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核对历史回滚时买家正文与收录指令同步恢复（C7-SUBDOMAIN-ROLLBACK-QA-DOT5）</h3>
       <p>在同一本地平台子域跨两个发布版本回滚，恢复对应版本的买家首页、robots.txt 和站点地图。未测试真实域名、CDN、实际收录或生产回滚时限。</p>
     </article>

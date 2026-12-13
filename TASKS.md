@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 722 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 726 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 465 |
+| 就绪（ready） | 469 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 465
+## 就绪（ready）· 469
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -121,6 +121,8 @@
 | ADM-SETTINGS-INQUIRY-PREFS | A6 商户在设置中按需查看本人两类询盘的摘要和免打扰偏好 | feature | P1 | FRZ-09、ADM-UI | A6 |  |  |  |
 | ADM-SETTINGS-LOGO-PREFLIGHT | 商户设置按需预检当前品牌标志的像素尺寸与派生记录 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | B1-APPLIANCE-CSV-QA-DOT5 | 锁定家电目录 CSV 导入规范化与来源保留 | review | P1 | PKG-01、PKG-07 | B1 |  |  |  |
+| B1-CSV-ENUM-OPTION | 产品表按行业包中英文选项还原灯具安装方式 | fix | P1 | FRZ-05、PKG-01、PKG-07 | B1 |  |  |  |
+| B1-CSV-ENUM-OPTION-INTAKE-DOT5 | 核验并登记商品表安装方式中英文枚举导入缺口 | review | P1 | FRZ-05、PKG-01、PKG-07 | B1 |  |  |  |
 | B1-MODEL-SPEC-PUBLISH-DOT5 | 锁定表格型号文本从向导到买家规格页 | review | P1 | FRZ-05、PKG-07、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | B1 |  |  |  |
 | B1-WIZARD-CANDIDATE-IDENTITY-FIX | B1-15 向导导入候选过滤后按原始行绑定事实主体 | fix | P1 | PKG-07、PKG-08、PKG-13 | B1 |  |  |  |
 | B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5 | 独立验收：证书到期联动已确认事实和编辑器预检 | review | P1 | FRZ-04、FRZ-05、PKG-08、PKG-34 | B2 |  |  |  |
@@ -173,6 +175,7 @@
 | C6-STALE-TRANSLATION-FINDING-PG | 冻结候选页时将过期译文写入同版本质检警告 | feature | P1 | FRZ-04、FRZ-05、PKG-01、PKG-18、C3-PUCK-B | C6 |  |  |  |
 | C6-UPLOAD-INTERRUPT-QA-DOT5 | 验收二次发布上传中断后买家仍读完整旧版并可显式重试 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C6 |  |  |  |
 | C6-WORKER-REDIRECT-ROLLBACK-DOT5 | 锁定买家旧链接随发布历史回滚恢复 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C6 |  |  |  |
+| C7-FREEZE-INBOX-CONTINUITY-DOT5 | 锁定站点冻结前已收询盘、在途表单与另一商户的连续性 | review | P1 | PKG-09、PKG-10、PKG-12、PKG-14、PKG-15、PKG-25 | C7 |  |  |  |
 | C7-IES-DOWNLOAD-REVISION-DOT5 | 验收双语下载中心替换灯具光度资料后，买家取得正确版本 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C7 |  |  |  |
 | C7-MOTION-LOADER-WORKER-QA-DOT5 | 验收减少动画偏好不加载动效包及重发后的延迟加载 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-OFFLINE-RESUME-WORKER-DOT5 | 锁定买家站点临时下线与恢复的 Worker 验收 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
@@ -214,6 +217,7 @@
 | E1-BUYER-AMEND-DRAFT-DOT5 | 锁定买家两次变更需求后的报价草稿修订链 | review | P1 | PKG-10、PKG-11、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |
 | E1-E2-BUYER-INVOICE-READ-DOT5 | 锁定买家已审报价到形式发票收款信息核验 | review | P1 | FRZ-05、PKG-03、PKG-11、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5 | 独立验收：报价修订合计边界与买家审批快照 | review | P1 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
+| E1-SALES-OWNER-REVIEW-DOT5 | 锁定销售接单起草、店主逐版确认与买家重复查看的角色交接 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-11、PKG-13、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |
 | E1-SAMPLE-FREIGHT-DRAFT-DOT5 | 锁定样品草稿运费修改、回滚、重加后的总额 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-11 | E1 |  |  |  |
 | E1-YEAR-TURN-QUOTE-RPC-DOT5 | 锁定跨年重试报价草稿后买家看到的原单与新年度连续编号 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-11、PKG-13、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |
 | E2-E3-DISPUTE-READ-QA-DOT5 | 独立验收：TEST 支付记录、商户状态与待举证队列的一致读回 | review | P1 | FRZ-04、PKG-11、PKG-18 | E3 |  |  |  |

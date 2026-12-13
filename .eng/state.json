@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "7c71db0bfe484ddf1dcdd14f9d79a6c3f1126576aa2313deb82a5baf2f274e3f",
+  "head": "3e8c10ec06095ce5ed7e9ef4dd23960c5d6f78fd9aab507a78cc8132f5dd4c14",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5070,
+  "seq": 5077,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -25417,6 +25417,52 @@
       "status": "ready",
       "title": "候选事实过滤未定义的主体类型，保留后续有效商品行",
       "updated_at": "2026-12-13T06:23:56.094Z"
+    },
+    "B1-CSV-ENUM-OPTION": {
+      "accept": "dot2：原文 CSV 与 rows 输入经安装方式映射及候选筛选，四种中英文标签和规范码均还原为 recessed、surface、suspended、track；保留型号、来源、行号和单位换算，不导入未确认列。新建锁测，不改既有测试。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:34:15.553Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-CSV-ENUM-OPTION",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "产品表按行业包中英文选项还原灯具安装方式",
+      "updated_at": "2026-12-13T12:34:15.553Z"
+    },
+    "B1-CSV-ENUM-OPTION-INTAKE-DOT5": {
+      "accept": "用合成灯具目录核对真实表格导入与候选筛选，登记给 dot2 修复。仅新增分片，不改源码、既有锁或台账。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:34:15.397Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-CSV-ENUM-OPTION-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "f814852c：lighting/commercial_lighting，安装方式→mounting_method。CSV 与 rows 各 12 款，importProductTable→filterValidCandidateFacts 均仅 6/12 正确。嵌入式、吸顶明装、吊装、导轨式变 _ 被丢弃；Surface Mounted、Track Mounted 成 surface_mounted、track_mounted 错码却保留；四规范码均正确。0.018 kW 均转 18 W。仅合成核验，未修复。",
+          "ts": "2026-12-13T12:34:15.682Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验并登记商品表安装方式中英文枚举导入缺口",
+      "updated_at": "2026-12-13T12:34:15.682Z"
     },
     "B1-MODEL-IDENTIFIER-TEXT": {
       "accept": "B1-08/B1-15 与 B6-01：仅规范 model_number 按文本保留型号写法、前导零与大小写。沿用既有外部 Model、Model Number、SKU 对应；不猜别名。保留合法数量与单位、金额值、原出处、主体、行序以及草稿状态。",
@@ -29536,6 +29582,35 @@
       "title": "锁定买家旧链接随发布历史回滚恢复",
       "updated_at": "2026-12-13T06:07:23.938Z"
     },
+    "C7-FREEZE-INBOX-CONTINUITY-DOT5": {
+      "accept": "隔离双商户本地集群，正常入箱后通过已授权模拟工单暂停；先前打开的普通联系表单明确失败，不产生新询盘或回执，原收件箱保持，另一商户仍接到新询盘，记录单次处置审计。不验证真实运营、邮件、复核、解冻或外站。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:34:15.819Z",
+      "deps": [
+        "PKG-09",
+        "PKG-10",
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-FREEZE-INBOX-CONTINUITY-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C7-09、D1-01/06、I1-03：双商户在隔离集群本地编译发布。甲首条询盘正常入箱；另一位买家事先打开联系表单，模拟工单生效后提交，页面和表单均返回 451、no-store、noindex。甲的原始询盘和联系人保持不变，没有额外回执，处置审计仅一条；乙正常打开页面并收件。",
+          "ts": "2026-12-13T12:34:15.940Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定站点冻结前已收询盘、在途表单与另一商户的连续性",
+      "updated_at": "2026-12-13T12:34:15.940Z"
+    },
     "C7-IES-DOWNLOAD-REVISION-DOT5": {
       "accept": "用合成文本资料和显式工件，实际生成双语下载页并由 Worker 沿链接读取。只替换 A 时编译但未发布不改 v1，重发才两语同指新 A，B 不变，新发布版不引用旧 A。不验证自动附件挂载、光度有效性或真实下载。",
       "attempts": 0,
@@ -32105,6 +32180,38 @@
       "status": "ready",
       "title": "独立验收：报价修订合计边界与买家审批快照",
       "updated_at": "2026-12-13T03:49:32.402Z"
+    },
+    "E1-SALES-OWNER-REVIEW-DOT5": {
+      "accept": "本地 Worker 询盘分给受邀合成销售；销售起草、店主显式模拟确认、买家阅读，再改描述不改金额；新版重新待批，店主再次确认后才可给买家，审计按版本与角色区分、每版重复查看不重复记账。不真实发信、支付或使用真实账号。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:34:16.078Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-10",
+        "PKG-11",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-SALES-OWNER-REVIEW-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "本地 Worker 收到买家询价，受邀销售从本人收件箱起草。买家看过黑色灯具报价后补充改为白色，两次留言归入同一询盘。销售显式修订描述；单号、币种、单价、数量、总额保持一致，新版编号不同且回到待批。店主逐版模拟确认，买家每版读两次，四次响应均为 VIEWED，仅新增两条查看审计。报价共六条审计，逐条核对角色、成员、版本及目标，链完整。新增和相邻回归共 4/4，类型、Biome 与四份锁通过。",
+          "ts": "2026-12-13T12:34:16.198Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定销售接单起草、店主逐版确认与买家重复查看的角色交接",
+      "updated_at": "2026-12-13T12:34:16.198Z"
     },
     "E1-SAMPLE-FREIGHT-DRAFT-DOT5": {
       "accept": "全迁移离线 PGlite，两家合成商户各有未签发样品草稿，样品 ITEM 与运费 SHIPPING 分行。运费修改回滚保留原总额，提交改单价、删除重加不重复计费，另一草稿不变，仍未批准未编号。仅数据库企业草稿模型，不签发、不对客、不关联资金或支付。",
