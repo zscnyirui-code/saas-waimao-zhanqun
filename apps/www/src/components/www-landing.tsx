@@ -100,7 +100,7 @@ export function WwwLanding({
       <main id="main" className="flex-1">
         <section className="bg-[#090d16] px-4 py-16 text-white md:px-8 md:py-24">
           <div className="mx-auto max-w-4xl text-center">
-            <h1 className="text-[36px] font-bold leading-[44px] tracking-tight md:text-[48px] md:leading-[56px]">
+            <h1 className="text-[32px] font-bold leading-[40px] tracking-tight md:text-[48px] md:leading-[56px]">
               {copy.hero.titleLine1}
               <br />
               {copy.hero.titleLine2}
