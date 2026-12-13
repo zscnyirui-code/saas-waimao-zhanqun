@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "415dd6c600ff34777b942319fa1965c4178ea3f689de6b8a1d1e9046ee1f2d64",
+  "head": "2599ea3fa5e8d01dd0271724f7ac86053e59d561cc4633dde452da30d4718ef3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5536,
+  "seq": 5537,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32114,12 +32114,18 @@
       "id": "C5-HREFLANG-INDEXABLE-SIBLINGS",
       "kind": "feature",
       "module": "C5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "延续第 5 节的既有任务。旧登记草稿 #212 已关闭未合；正式 ID 已在主线登记，不重复登记。当前 compiler 对同页语言版本生成 hreflang 时未根据该版本实际 noindex 过滤。只改公开 head 元数据：排除不可索引的版本；默认版本不可索引时不输出指向它的 x-default；保持可索引版本排序、自链接、缺译回退及原页面类型抑制。独立验收先锁混合索引、默认 noindex、缺译和增量/全量等价，不改页面可见内容、样式或旧视觉基线。",
+          "ts": "2026-12-13T20:58:45.421Z"
+        }
+      ],
       "parent": "M-C5",
       "priority": "P2",
       "status": "ready",
       "title": "搜索语言对应链接排除 noindex 目标（PR #212 补登）",
-      "updated_at": "2026-12-12T14:51:14.975Z"
+      "updated_at": "2026-12-13T20:58:45.421Z"
     },
     "C5-LOCALIZED-MISSING-PAGE": {
       "attempts": 0,
