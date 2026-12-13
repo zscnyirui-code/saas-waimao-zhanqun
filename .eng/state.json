@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "fb5418a9d7027fc064271dfa8c863ff23594a26233719e7dfca6b64abe24868c",
+  "head": "9edcaf8819ef0d2767e8fa49d420c9ab9758daaa1ce4223101e4053d2d7f5db6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4835,
+  "seq": 4838,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26152,6 +26152,24 @@
       "status": "ready",
       "title": "B4-03 同一产品新建或修改时拒绝重复的非空变体规格组合",
       "updated_at": "2026-12-13T07:53:17.622Z"
+    },
+    "B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC": {
+      "accept": "仅修现有 products.upsert 的外层 variants 输入校验：明确传入 null、对象或标量时在任何写入前返回 invalid_input / HTTP 400。合成商户通过现有挂载 RPC 新建商品并对已有规格再次保存，确认失败不改变体、原 SKU 归属、修订与历史；有效数组、明确传入空数组以及省略字段均延续现有行为，且每条变体内部 attributes 的 #548 校验原样保留。独立验收先锁，随后改 RPC 边界，不改持久化、数据库迁移、权限或 UI；不调用线上服务、不触真实商户数据。RPC 路径归 Dot3，实际实施另按 Git v2 自领。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:45:31.680Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B4-03"
+      ],
+      "id": "B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商品保存入口拒绝显式非数组的变体清单，避免清空旧规格（Dot3）",
+      "updated_at": "2026-12-13T09:45:31.680Z"
     },
     "B4-QUOTE-TIER-MINIMUM": {
       "attempts": 0,
@@ -33743,6 +33761,31 @@
       "status": "ready",
       "title": "核对 8d3c8b61 之后的主线改动与三条上线路径",
       "updated_at": "2026-12-13T08:49:54.907Z"
+    },
+    "J4-POSTAB382973-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定 (ab382973,e05e90aa]，逐笔核对首父合并、归并及新增测试锁与文件摘要，明确部署和两条业务验收仍缺哪些证据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:45:31.820Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POSTAB382973-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "已运行 docs/engineering/LAUNCH-GAP-2026-12-13-POSTAB382973.md 的只读脚本：50 个首父提交含 26 个 PR 和 24 次归并，扣除 #554 仍有 25 个。27 份锁对应 30 个不同测试文件，路径及 SHA-256 均匹配。50 次精确 SHA 的 push 查询未见部署运行；历史 #447 是前提失败后跳过部署，不能据此推断当前服务器。版本回执和所有者流程见 infra/deploy/README.md。未重跑业务测试，未连接服务器。",
+          "ts": "2026-12-13T09:45:31.945Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核 ab382973 后的主线合并、测试锁与部署证据",
+      "updated_at": "2026-12-13T09:45:31.945Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
