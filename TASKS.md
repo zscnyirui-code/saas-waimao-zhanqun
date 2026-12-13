@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 579 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 580 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 322 |
+| 就绪（ready） | 323 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 322
+## 就绪（ready）· 323
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -105,6 +105,7 @@
 | C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5 | C1 已发布文章正文只在重新发布后切换的独立验收 | review | P1 | FRZ-04、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C10-CONSENT-RUNTIME-ACCEPT-DOT5 | C10 已编译站点同意或拒绝后的统计脚本独立验收 | review | P1 | FRZ-05、PKG-16、PKG-31 | C10 |  |  |  |
+| C3-PHOTO-SLOT-PUBLISH-QA-DOT5 | 验收手机编辑单个实拍图位后的预览和发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-PUCK-DND-CANVAS | 可视化编辑器组件化拖拽排版画布：真区块所见即所得、嵌套插槽守卫、可视化样式卡片与复杂字段编辑器 | feature | P1 | C3-PUCK、C3-PUCK-C | C3 |  |  |  |
 | C5-EDITOR-LOCALE-COVERAGE-DOT5 | 独立验收：同页保存与三语覆盖状态读回 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-04 | C5 |  |  |  |
 | C5-TERMS-PUBLISHED-LINK-QA-DOT5 | C5 买家站条款链接跨语言别名可达验收 | review | P1 | PKG-14、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
