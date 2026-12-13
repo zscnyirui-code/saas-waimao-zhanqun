@@ -381,8 +381,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
       if (quote.status !== 'DRAFT') {
         throw new AppError('invalid_state', `报价单当前状态为 ${quote.status}，仅草稿状态可批准发送`)
       }
-      if (store.now().getTime() > Date.parse(quote.validUntilIso)) {
-        quote.status = 'EXPIRED'
+      if (store.now().getTime() >= Date.parse(quote.validUntilIso)) {
         throw new AppError('invalid_state', '报价单已超过有效期，无法发送')
       }
 
