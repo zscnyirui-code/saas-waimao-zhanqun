@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "75e45b6e3750eef42d60b5c636b32340529799475477145906f9abd81c2008dd",
+  "head": "705cfb60e7e8376fc1e04e6ea5f62e6de655ebb7dac1b355f1aac251edc67f68",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4631,
+  "seq": 4633,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23319,6 +23319,34 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:48.272Z"
+    },
+    "ADM-CRM-CONTACT-IMPORT": {
+      "accept": "D4-06 R2：复用 #429 UI，从 #432 客户页进入。仅用户明确确认后向同源 #268 POST 本人选定 CSV 与来源；限单次提交，成功只报新增和跳过数，不明结果提示先核实、不自动重试。无持久缓存和敏感回显，不触达买家；仅以隔离合成数据验收，保留旧锁及共享组件。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:10:12.552Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-10"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-06"
+      ],
+      "id": "ADM-CRM-CONTACT-IMPORT",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D4-06 R2：从 M10 客户页进入，沿用上传区、文本框与按钮及双语外壳。MWG: html、forms、accessibility、accessible-error-announcement、validate-input-after-interaction、form-factor-adaptation。选单个 CSV 并填写来源，确认后才解码并核算 UTF-8 整包上限，仅向 #268 同源提交一次。只报两项计数；断线或结果不明先核实，不重传。云端合成数据 50/50：新锁 22、#268 隔离库 7、#429 原语 14、#432 手机回归 7。四锁、Biome 和类型检查通过。Next 沙盒实测登录守卫、401、Origin 不符 403和无效输入 400。Chromium 1440、390、320 视口验证键盘、拖入替换、清屏，320 另验离页后晚到文件不提交；成功和断线为拦截回放。未用真实联系人、未触达买家、未部署。",
+          "ts": "2026-12-13T06:10:12.691Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户在客户页选择 CSV 并填写来源后明确导入联系人",
+      "updated_at": "2026-12-13T06:10:12.691Z"
     },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
