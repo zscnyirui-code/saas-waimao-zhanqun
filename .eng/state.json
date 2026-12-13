@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "90841242c7c84b6784c976e730f559db9d7ffd1d10b1992265e7c751d0222f94",
+  "head": "75e45b6e3750eef42d60b5c636b32340529799475477145906f9abd81c2008dd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4629,
+  "seq": 4631,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24758,6 +24758,34 @@
       "status": "ready",
       "title": "产品配件、替代型号与相关产品持久化（PR #194 补登）",
       "updated_at": "2026-12-12T14:51:09.202Z"
+    },
+    "B4-PRODUCT-SKU-TENANT-UNIQUE": {
+      "accept": "仅修内存 upsertProduct：同租户不同商品的 SKU 按现有去两端空格、区分大小写的方式比对；任一重复报 conflict 且不创建或修改商品。允许原商品重存和异租户重用，保留原 SKU 字符、原权限和主图约束。不改历史数据、版本恢复、迁移、批量流程或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:09:21.500Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-03"
+      ],
+      "id": "B4-PRODUCT-SKU-TENANT-UNIQUE",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B4-03 / 0330:106：先查当前租户其他产品的变体，按原请求内 trim 语义区分大小写，不改展示字符；冲突在写入前拒绝。S2 先交 12cf75d4，4 红 2 绿转 6/6；历史商品 89/89、A3 就绪和商户 RPC 筛选 3/3，十锁、TS、Biome、S5 静审通过。离线合成 products.upsert 同租异物重号新增和编辑从 200 改为 409 conflict，同一产品重存和大小写不同 200，释放可重用。仅内存 upsert，不回填历史，不改 SQL；Studio.restoreProductVersion 直接写快照另需独立核验。",
+          "ts": "2026-12-13T06:09:21.620Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4 产品新建和编辑时拒绝占用本租户其他产品的规格 SKU",
+      "updated_at": "2026-12-13T06:09:21.620Z"
     },
     "B4-QUOTE-TIER-MINIMUM": {
       "attempts": 0,
