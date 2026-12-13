@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "866e1597c9d0278c6d98d902cdee5e4392cb0a81518d898a7eccdb9d99d7c865",
+  "head": "c942763cc2bc3fbeb746869308b75003618ffe068ce5b4d333ca0b396c0fb4a3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5443,
+  "seq": 5445,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45290,6 +45290,29 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "UX-FIX-NAV-CLEANUP-P1P2": {
+      "accept": "主导航死路全打通、本地演示会话 6 页温和降级、三端内部代号与调试词清零、移动端标题/步骤条/顶栏触控高度达标、新增 ux-hygiene-guard.test.ts 锁测及三端单测/typecheck/build 全部通过。",
+      "attempts": 0,
+      "created_at": "2026-12-13T18:00:18.134Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "UX-FIX-NAV-CLEANUP-P1P2",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：form-factor-adaptation, navbar（手机顶栏触控高度 min-h-10、390px 紧凑步骤条零裁切、响应式标题隐藏重复、未接入搜索禁用态）。",
+          "ts": "2026-12-13T18:00:18.313Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验",
+      "updated_at": "2026-12-13T18:00:18.313Z"
     },
     "WWW-FULL-PAGES-SLICE": {
       "accept": "统一导航壳（WwwHeader/WwwFooter）与 390px 原生 <dialog> 手机抽屉导航接入 /features、/pricing、/rates、/cases、/templates、/help、/status、/join 真实路由；全部子页双语 zh-CN/en 对照 Figma 2:5 与现有 Tokens v2，/cases 与 /templates 显式标明示例场景非真实客户背书，/status 显式标注状态源待接入/静态说明且不伪造实时可用率；锁测、全量单测、类型、构建与 Playwright 1440x900/390x844 实测通过。",
