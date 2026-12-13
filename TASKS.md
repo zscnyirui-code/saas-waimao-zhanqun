@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 930 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 932 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 668 |
+| 就绪（ready） | 670 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 668
+## 就绪（ready）· 670
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -150,6 +150,7 @@
 | ADM-HOME-UNCONNECTED-STATES | 商户首页对未接入的自动化、网站与询盘不再误报空状态 | fix | P1 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-INQ-DRAWER-FOCUS | 桌面询盘抽屉关闭后回到实际触发按钮 | fix | P1 | FRZ-09、ADM-UI | D2 |  |  |  |
 | ADM-INQ-OWN-ASSIGNED-PAGE | 把商户询盘页的「仅看我的」接到真实分页（Dot4） | feature | P1 | FRZ-09、ADM-UI、PKG-10、PKG-18 | D2 |  |  |  |
+| ADM-INQ-OWN-MESSAGE-PAGE | 商户询盘页按需查看本人接单的询盘原文（Dot4） | feature | P1 | FRZ-09、ADM-UI、PKG-10、PKG-18 | D2 |  |  |  |
 | ADM-INQ-REPLY-TEMPLATES | D3 在原询盘页按需查看本商户回复模板清单 | feature | P1 | FRZ-09、ADM-UI | D3 |  |  |  |
 | ADM-INQUIRY-ESCALATION | 商户后台：从询盘页查看和调整本企业未读提醒与未处理升级时限 | feature | P1 | FRZ-09、ADM-UI、PKG-10 | A6 |  |  |  |
 | ADM-INQUIRY-ESCALATION-GET | 商户后台：读取本租户生效的询盘未读提醒和未处理升级时限 | feature | P1 | FRZ-09、PKG-04、PKG-10 | A6 |  |  |  |
@@ -701,6 +702,7 @@
 | I18N-ADMIN-LANGUAGE-RANGE-SHAPE | 后台语言协商忽略缺段或拼写错误的浏览器语言标签 | fix | P2 | FRZ-05、FRZ-09 |  |  |  |  |
 | I18N-ADMIN-LANGUAGE-ZERO-QUALITY | 后台忽略浏览器明确拒绝的语言偏好（PR #306 补登） | feature | P2 |  |  |  |  |  |
 | I18N-MERCHANT-RPC-ERROR-LOCALE | 商户 RPC 公开错误提示采用有效浏览器语言偏好 | fix | P2 | FRZ-05、FRZ-09、PKG-15 |  |  |  |  |
+| J5-RESUME-REPAIR-AUDIT-QA | 验收单系统补恢复重试的执行归属、幂等与审计落库 | review | P2 | FRZ-04、PKG-17、FIX-M-J5-G |  |  |  |  |
 | J5-SBOM-INVENTORY-BINDING-DOT5 | 核验九项自托管清单到 CycloneDX 组件的逐项绑定与顺序独立性 | review | P2 | PKG-03、PKG-17 |  |  |  |  |
 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds） | review | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
 | XR-C1-BLK2 | 独立复核买家站首批区块（PR #113 补登） | review | P2 |  | C1 |  |  |  |
