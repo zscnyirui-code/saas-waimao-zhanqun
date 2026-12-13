@@ -532,6 +532,20 @@
       "opened_at": "2026-12-13T11:08:27.867Z",
       "status": "open",
       "title": "D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁"
+    },
+    "B-023": {
+      "affects": [
+        "FRZ09-UI-SMS-ERROR",
+        "ADM-PROD-PACK-PREVIEW",
+        "ADM-QUOTE-DISPUTE-EVIDENCE"
+      ],
+      "detail": "PR #848（agent/gemini-ux-fix-login-products-quotes）虽已通过 agents-ci 且已贴 agents:manual，但同时修改了 3 份既有锁定测试（apps/admin/tests/frz09-ui-sms-error.test.ts、adm-prod-pack-preview.test.ts、adm-quote-dispute-evidence.test.ts）及对应 .eng/test-locks/*.json 清单，被 agents-policy 依据规则 3.17（lockedChangeProblems：贴标签也不放行）强制拦截。由于 P0-1 移除 /login 原型按钮与 P0-3 升级 /products、/quotes 主路由交互与原锁定断言存在直接契约冲突，非所有者严禁修改锁定测试或削弱门禁策略。",
+      "id": "B-023",
+      "kind": "owner_approval",
+      "needs": "请所有者复核 PR #848（https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/848 ）中 3 份锁定测试更新范围后亲自裁定并由仓库管理员身份合入/放行，或明确指示拆分保留原锁定契约的替代方案。",
+      "opened_at": "2026-12-13T18:38:20.718Z",
+      "status": "open",
+      "title": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定"
     }
   },
   "checkpoints": {
@@ -4893,7 +4907,7 @@
     }
   },
   "counters": {
-    "B": 22,
+    "B": 23,
     "BK": 7,
     "CP": 386,
     "TR": 290
@@ -7745,7 +7759,7 @@
       }
     }
   },
-  "head": "32bab190d6d6964adceee44dc6b94f253075c30059a365c3e0c74029babd03b6",
+  "head": "dbfefc7e8a5af1dde8166a7be240ea54343559f9862acabca22186556b9b4335",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5460,
+  "seq": 5461,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
