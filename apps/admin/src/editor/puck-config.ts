@@ -1,14 +1,31 @@
-// Puck 配置（C3-01）：组件、分组、字段都由区块注册表（Zod 唯一来源）推出，不手写第二份。
+// Puck 配置（C3-01 + C3-PUCK-DND-CANVAS）：
+// 组件、分组、字段均由区块注册表（Zod 唯一来源）推出；渲染接入真实买家站预览与 Site Theme CSS 变量。
 import { MESSAGES } from '@platform/i18n'
-import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema } from '@platform/sitespec'
+import { type BlockDefinition, type BlockGroup, type BlockRegistry, blockPropsJsonSchema, type Theme, type ThemeOverrides } from '@platform/sitespec'
 import type { Config, Field } from '@puckeditor/core'
-import { type EditorLocale, makeFactField, makeReadonlyJsonField } from './fields.tsx'
-import { renderPlaceholder, RootRender } from './placeholder.tsx'
+import { createElement, type ReactNode } from 'react'
+import { CanvasRootRender, renderBlockPreview } from './block-preview.tsx'
+import { containerTypesOf } from './dnd-guards.ts'
+import {
+  type EditorLocale,
+  makeArrayField,
+  makeButtonField,
+  makeEnumListField,
+  makeFactField,
+  makeHeroMediaField,
+  makeImageField,
+  makeLinkField,
+  makeReadonlyJsonField,
+  makeRichTextField,
+} from './fields.tsx'
 
 export interface PuckConfigOptions {
   locale: EditorLocale
   requiredBlockIds?: readonly string[]
   factValues?: Readonly<Record<string, string>>
+  baseTheme?: Theme
+  themeOverrides?: ThemeOverrides
+  depthByBlockId?: ReadonlyMap<string, number>
 }
 
 const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
@@ -25,9 +42,14 @@ const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
 
 interface Json {
   type?: string
+  const?: unknown
   enum?: unknown[]
   anyOf?: Json[]
+  oneOf?: Json[]
   properties?: Record<string, Json>
+  items?: Json
+  minItems?: number
+  maxItems?: number
   maxLength?: number
   minimum?: number
   maximum?: number
@@ -35,6 +57,51 @@ interface Json {
 
 const isFactRefSchema = (s: Json): boolean => s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, '$fact')
 const isFactRefValue = (v: unknown): boolean => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.hasOwn(v, '$fact')
+
+const isImageObjectSchema = (s: Json): boolean =>
+  s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, 'assetId') && Object.hasOwn(s.properties, 'alt')
+
+function isImageSchema(s: Json): { match: boolean; nullable: boolean } {
+  if (isImageObjectSchema(s)) return { match: true, nullable: false }
+  const branches = s.anyOf ?? s.oneOf
+  if (Array.isArray(branches) && branches.some(isImageObjectSchema) && branches.some((b) => b.type === 'null')) {
+    return { match: true, nullable: true }
+  }
+  return { match: false, nullable: false }
+}
+
+function discriminatedKinds(s: Json): Set<string> | null {
+  const branches = s.oneOf ?? s.anyOf
+  if (!Array.isArray(branches) || branches.length < 2) return null
+  const kinds = new Set<string>()
+  for (const branch of branches) {
+    const k = branch.properties?.kind
+    if (typeof k?.const === 'string') kinds.add(k.const)
+    else if (Array.isArray(k?.enum) && k.enum.length === 1 && typeof k.enum[0] === 'string') kinds.add(k.enum[0])
+    else return null
+  }
+  return kinds
+}
+
+const isLinkSchema = (s: Json): boolean => {
+  const kinds = discriminatedKinds(s)
+  return Boolean(kinds?.has('inquiry') && kinds.has('url') && kinds.has('page'))
+}
+
+const isHeroMediaSchema = (s: Json): boolean => {
+  const kinds = discriminatedKinds(s)
+  return Boolean(kinds?.has('none') && kinds.has('image') && kinds.has('carousel') && kinds.has('video'))
+}
+
+const isButtonSchema = (s: Json): boolean =>
+  s.type === 'object' &&
+  s.properties !== undefined &&
+  Object.hasOwn(s.properties, 'label') &&
+  Object.hasOwn(s.properties, 'link') &&
+  isLinkSchema(s.properties.link as Json)
+
+const isRichTextSchema = (s: Json): boolean =>
+  s.type === 'object' && s.properties !== undefined && Object.hasOwn(s.properties, 'blocks') && s.properties.blocks?.type === 'array'
 
 function stringField(maxLength: number | undefined): Field {
   return maxLength !== undefined && maxLength <= 160 ? { type: 'text' } : { type: 'textarea' }
@@ -53,14 +120,56 @@ function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: Edito
   if (schema.type === 'boolean') {
     const yes = locale === 'zh-CN' ? '是' : 'Yes'
     const no = locale === 'zh-CN' ? '否' : 'No'
-    return { type: 'radio', options: [{ label: yes, value: true }, { label: no, value: false }] }
+    return {
+      type: 'radio',
+      options: [
+        { label: yes, value: true },
+        { label: no, value: false },
+      ],
+    }
   }
-  if (schema.type === 'number' || schema.type === 'integer') return { type: 'number', ...(typeof schema.minimum === 'number' ? { min: schema.minimum } : {}), ...(typeof schema.maximum === 'number' ? { max: schema.maximum } : {}) }
+  if (schema.type === 'number' || schema.type === 'integer') {
+    return {
+      type: 'number',
+      ...(typeof schema.minimum === 'number' ? { min: schema.minimum } : {}),
+      ...(typeof schema.maximum === 'number' ? { max: schema.maximum } : {}),
+    }
+  }
   if (schema.type === 'string') return stringField(schema.maxLength)
   if (isFactRefSchema(schema)) return makeFactField(locale, factValues) as unknown as Field
   const tof = textOrFactSpec(schema)
   if (tof !== null) {
     return isFactRefValue((def.defaults as Record<string, unknown>)[key]) ? (makeFactField(locale, factValues) as unknown as Field) : stringField(tof.maxLength)
+  }
+
+  // 复杂字段：保持 platformKind: 'readonly-json' 兼容既有锁测，同时升级交互式编辑 UI
+  const imgCheck = isImageSchema(schema)
+  if (imgCheck.match) return makeImageField(locale, { allowClear: imgCheck.nullable || !Object.hasOwn(def.defaults, key) }) as unknown as Field
+  if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
+  if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
+  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale) as unknown as Field
+  if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
+  if (schema.type === 'array' && schema.items) {
+    if (schema.items.type === 'string' && Array.isArray(schema.items.enum)) {
+      return makeEnumListField(
+        locale,
+        schema.items.enum.map((v) => String(v)),
+      ) as unknown as Field
+    }
+    if (schema.items.type === 'object' && schema.items.properties) {
+      return makeArrayField(
+        locale,
+        {
+          minItems: schema.minItems,
+          maxItems: schema.maxItems,
+          itemProperties: schema.items.properties as Record<
+            string,
+            { type?: string; enum?: unknown[]; properties?: Record<string, unknown>; anyOf?: unknown[] }
+          >,
+        },
+        factValues,
+      ) as unknown as Field
+    }
   }
   return makeReadonlyJsonField(locale) as unknown as Field
 }
@@ -80,15 +189,23 @@ export function fieldsForBlock(def: BlockDefinition, locale: EditorLocale, factV
     out[key] = { ...fieldFor(key, schema, def, locale, factValues), label: propLabel(key, locale) } as Field
   }
   if (def.variants && def.variants.length > 0) {
-    out._variant = { label: propLabel('_variant', locale), type: 'select', options: def.variants.map((v) => ({ label: v, value: v })) } as Field
+    out._variant = {
+      label: propLabel('_variant', locale),
+      type: 'select',
+      options: def.variants.map((v) => ({ label: v, value: v })),
+      metadata: { variantPicker: true, blockType: def.type },
+    } as Field
   }
   return out
 }
 
 export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions): Config {
   const required = new Set(opts.requiredBlockIds ?? [])
+  const containerTypes = containerTypesOf(registry)
+  const factValues = opts.factValues ?? {}
   const components: Record<string, unknown> = {}
   const groups = new Map<string, string[]>()
+
   for (const def of registry.list()) {
     const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
     const tofFields = new Map<string, number | undefined>()
@@ -116,16 +233,40 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
             },
           }
         : {}),
-      render: (props: Record<string, unknown>) => renderPlaceholder(def.label[opts.locale], def.slots ?? [], props),
+      render: (renderProps: Record<string, unknown>) => {
+        const id = typeof renderProps.id === 'string' ? renderProps.id : ''
+        const depth = opts.depthByBlockId?.get(id) ?? 1
+        return renderBlockPreview({
+          def,
+          props: renderProps,
+          locale: opts.locale,
+          factValues,
+          required: required.has(id),
+          depth,
+          containerTypes,
+          defaultTheme: opts.baseTheme,
+        })
+      },
       resolvePermissions: (data: { props: { id?: string } }) => (required.has(String(data.props.id)) ? { delete: false, duplicate: false } : {}),
     }
     groups.set(def.group, [...(groups.get(def.group) ?? []), def.type])
   }
+
   const categories: Record<string, { title: string; components: string[] }> = {}
-  for (const [group, types] of groups) categories[group] = { title: GROUP_TITLES[group as BlockGroup]?.[opts.locale] ?? group, components: types }
+  for (const [group, types] of groups) {
+    categories[group] = { title: GROUP_TITLES[group as BlockGroup]?.[opts.locale] ?? group, components: types }
+  }
+
   return {
     components,
     categories,
-    root: { fields: { title: { type: 'text', label: propLabel('title', opts.locale) }, description: { type: 'textarea', label: propLabel('description', opts.locale) } }, render: RootRender },
+    root: {
+      fields: {
+        title: { type: 'text', label: propLabel('title', opts.locale) },
+        description: { type: 'textarea', label: propLabel('description', opts.locale) },
+      },
+      render: ({ children }: { children?: ReactNode }) =>
+        createElement(CanvasRootRender, { baseTheme: opts.baseTheme, themeOverrides: opts.themeOverrides, children }),
+    },
   } as unknown as Config
 }

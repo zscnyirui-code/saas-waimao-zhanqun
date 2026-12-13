@@ -1,11 +1,15 @@
+import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { getDb } from '@/server/db'
 import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { CreateHome } from './create-home'
-import { EditorClient } from './editor-client'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
+import { EditorClient } from './editor-client'
+import en from './messages/en.json'
+import zhCN from './messages/zh-CN.json'
+import { SavedVersions } from './saved-versions'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +56,10 @@ export default async function EditorPage() {
       <p className="mt-1 text-sm text-ink-muted" role="status">
         {note}
       </p>
+      {loaded?.status === 'ok' && loaded.page ? (
+        // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
+        <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={locale === 'en' ? en : zhCN} />
+      ) : null}
       {body}
     </AppShell>
   )
