@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-OWN-INQUIRY-TAGS-PG",
+      "title": "D2-06 本人接单的询盘内部标签读取与条件更新（PostgreSQL）",
+      "kind": "feature",
+      "priority": "P2",
+      "module": "D2",
+      "parent": "M-D2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "fps": [
+        "D2-06",
+        "A2-02",
+        "A2-06"
+      ],
+      "accept": "仅增 PostgreSQL 仓储，可信租户与用户须为可用店铺的 ACTIVE 成员，具备 inquiry.view/read 和 inquiry.reply/write，限本人当前接单的非测试、非垃圾询盘。仅回 id、tags，按字面有序 expectedTags 条件更新，允许清空；遵循 0510 的 20 项、非空串、逗号拼接 800 码点限制。实际变更同事务追加一次 USER TAGS_CHANGED 及 inquiry.tags_changed 审计，不含标签内容。独立全迁移合成锁测覆盖越权、改派、陈旧冲突、空操作和回滚；不改响应、状态、出站、HTTP、UI、权限、迁移或旧锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-OWN-INQUIRY-TAGS-PG",
+      "text": "已有 inquiry.tags 与 TAGS_CHANGED，但仓储层缺读回、条件更新和清空。保持既有标签字面与次序，仅本人当前接单，旧值不符则冲突；标签变化与有限事件、审计同事务。不接页面、真实数据、外发或部署；遵循独立新锁验收，现不标完成。"
+    }
+  ]
+}
