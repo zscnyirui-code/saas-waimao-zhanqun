@@ -137,15 +137,15 @@
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
 | ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
+| FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-22 | P0 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过 |
 | XR-ENG-DEPLOY-RECEIPT | P0 | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | 另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。 |
 | XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
 | XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | P0 | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | 另一个会话独立复核输入可信边界、保留历史的顺序和摘要校验、纯离线无写入及测试锁；不把快照当实际部署。 |
-| C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
-| DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
-| FIX-DB-ENTRY | P1 | 修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem | connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts |
+| A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5 | P1 | 独立验收：商户续做保留进度，联系方式过期后重新核验 | A3-02/03：经真实后台 RPC 与内存编排，核对有效资料进入就绪、UTC 到期时仅对应租户少联系方式、换会话续做保留步骤与用时、确认替代方式后恢复就绪。 |
+| A6-PREF-COMPOSITION-ACCEPT-DOT5 | P1 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | 完整 PGlite 迁移，以现有三个通知偏好路由串联租户阈值、成员静默分钟和有效偏好读取；覆盖两种写入顺序、租户切换权限、清除、审计与无外发扣费。 |
 
 ### 恢复指令
 
