@@ -252,11 +252,11 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
       }))
 
     const buyerLocale = input.targetLocale ?? detectInquiryLocale(inq.message)
-    const factLinesEn = confirmedFacts.map((f) => `- ${f.attributeKey}: ${formatFactValue(f.value, 'en')}`)
+    const buyerFactLines = confirmedFacts.map((f) => `- ${f.attributeKey}: ${formatFactValue(f.value, buyerLocale)}`)
     const factLinesZh = confirmedFacts.map((f) => `- ${f.attributeKey}：${formatFactValue(f.value, 'zh-CN')}`)
     const attachmentLabels = attachedVerifiedItems.map((a) => a.label)
 
-    const buyerDraftText = composeBuyerLocalizedDraft(buyerLocale, inq.buyerName, factLinesEn, attachmentLabels)
+    const buyerDraftText = composeBuyerLocalizedDraft(buyerLocale, inq.buyerName, buyerFactLines, attachmentLabels)
     const zhFactsSummary = factLinesZh.length > 0 ? factLinesZh.join('；') : '无引用事实参数'
     const zhAttachSummary = attachmentLabels.length > 0 ? `已附核实资料：${attachmentLabels.join('、')}` : '未附额外资料'
     const merchantChineseReference = `【中文核对译文（L1人工确认后发送）】尊敬的 ${inq.buyerName}，感谢您的询盘。已引用核实事实：${zhFactsSummary}。${zhAttachSummary}。`
