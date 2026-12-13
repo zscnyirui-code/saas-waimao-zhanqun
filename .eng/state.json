@@ -522,6 +522,16 @@
       "opened_at": "2026-12-13T10:57:06.074Z",
       "status": "open",
       "title": "D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁"
+    },
+    "B-022": {
+      "affects": [],
+      "detail": "首红验收已在本地独立锁定。GitHub 连接未批准写入本任务的新验收锁，测试和锁均未提交，原登记分片保持不变。未开始实现，也未修改任何既有锁。",
+      "id": "B-022",
+      "kind": "environment",
+      "needs": "需允许本任务新增独立验收锁与对应测试，恢复时核对原分支、有效领取及原锁测内容后再继续；不可跳过锁测。",
+      "opened_at": "2026-12-13T11:08:27.867Z",
+      "status": "open",
+      "title": "D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁"
     }
   },
   "checkpoints": {
@@ -4883,7 +4893,7 @@
     }
   },
   "counters": {
-    "B": 21,
+    "B": 22,
     "BK": 7,
     "CP": 386,
     "TR": 290
@@ -7735,7 +7745,7 @@
       }
     }
   },
-  "head": "a911c738216b0ed3fc3288854e87283aa39af8b95a2e42290c86c88c11fa9c57",
+  "head": "db82c81d5b1e2bf593977c92da8e4b517f6af21e9021c248970c6840581a61c8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22553,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4953,
+  "seq": 4956,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30506,6 +30516,35 @@
       "status": "ready",
       "title": "更正本人未关闭商机的内部预计金额（PR #317 补登）",
       "updated_at": "2026-12-12T14:51:46.366Z"
+    },
+    "D5-CHAT-EN-LEAD-VARIANTS": {
+      "accept": "仅修正现有英文留资意图规则。通过离线买家 Worker POST /_api/chat 合成请求验证，询问价格复数、交期复数或带连字符、英式 customise 的真实商务语句触发留资提示，不会直接报价或承诺交期；英文普通词及事实问答、原中英文识别、AI 披露、预算降级与既有守卫不变。由 S2 独立锁测试；不改旧锁、UI、接口或策略，不提交联系方式、不创建询盘、不调用真实模型或发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:08:28.068Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [
+        "D5-02"
+      ],
+      "id": "D5-CHAT-EN-LEAD-VARIANTS",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 第 17 线：以 0ffff2c2 排重，#375、#409 处理繁简中文，#390 只验主动留资后的收件箱链路。本项在 Worker /_api/chat 所调用的 packages/crm-inquiries/src/storefront-chat.ts 修正现有英文留资判定，不新增聊天策略。原分支已通过官方单任务领取并核实 held/mine。此分片只登记范围，不代表测试或生产验收通过。",
+          "ts": "2026-12-13T11:08:28.249Z"
+        }
+      ],
+      "parent": "M-D5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D5 站点客服识别英文价格复数、交期复数及连字符和英式定制用语",
+      "updated_at": "2026-12-13T11:08:28.249Z"
     },
     "D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5": {
       "accept": "合成买家经真实本地 Worker 获得聊天留资提示，不因提示自动建单；明确再次提交后，商户收件和来源审计一致，重复请求不多建单，另租户同邮箱和提交键互不相干。",
