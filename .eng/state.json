@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "57ba2897fea643fb4db05c1f3bd19db7a90afd0604d323063a1611a07b43c5ba",
+  "head": "fba3ecae505eaf796682a6fa68f1357713a54613bc36a78d6db67626ab2925df",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5185,
+  "seq": 5186,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -22883,11 +22883,17 @@
       "id": "A3-INDUSTRY-CHECKPOINT-PG",
       "kind": "feature",
       "module": "A3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Dot4 对接：@platform/db-repositories/onboarding-industry 的 confirmOnboardingIndustry(tx, {sessionId, industryCode, businessType}) 仅接受可信 MEMBER 事务和这三项。sessionId 取原向导 UUID；industryCode 取目录代码（2–40 位）、businessType 取业务类型选项键（1–40 位），均为小写 ASCII 字母开头、其后可有小写字母/数字/下划线，不收自由文本或版本。首次 true，原选择重放 false，不替换旧版；继续用原无参数 POST 续读 MARKETS。服务端同事务锁定租户与向导的同一启用发布版，保存 step_data.INDUSTRY.businessType 及两事件。S2 先锁 1668d1a5；79 迁移 PGlite 与 pg 内存桥各 36/36，含真实 #160 开/续、#315 目录、仓储写和换成员联验。类型、Biome、S5 通过。HTTP 写路由与界面尚未接入。",
+          "ts": "2026-12-13T13:47:33.405Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "确认行业和业务类型后续做目标市场",
-      "updated_at": "2026-12-13T12:46:34.573Z"
+      "updated_at": "2026-12-13T13:47:33.405Z"
     },
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
