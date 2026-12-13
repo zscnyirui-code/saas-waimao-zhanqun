@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "dd4d76267ced846075182d01ade59b5d990e6be860ac19db9d84ef58b5867856",
+  "head": "ada1428e2dd2bf81bc5e156d7ce0bd79dd3c53be86442b273628ccf40965bdfd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5193,
+  "seq": 5196,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -27926,6 +27926,52 @@
       "status": "ready",
       "title": "报价草稿未达到最低数量时不套阶梯价（PR #207 补登）",
       "updated_at": "2026-12-12T14:51:13.998Z"
+    },
+    "B4-RESTORE-SKU": {
+      "accept": "dot2：在 packages/catalog-facts 为 B4-03/13 新增锁测。恢复前沿用普通保存的同店货号比较规则；旧货号已被另一款商品使用时返回 conflict，目录、矩阵、文案及历史不变；货号空闲或仍归本商品时可正常恢复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:51:28.255Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-RESTORE-SKU",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "恢复商品历史版本前校验同店变体货号占用",
+      "updated_at": "2026-12-13T13:51:28.255Z"
+    },
+    "B4-RESTORE-SKU-INTAKE-DOT5": {
+      "accept": "B4-03/13：本地合成两款商品，甲改号后同店乙使用旧号，对照普通编辑与历史恢复，复查目录、变体矩阵和历史记录。若确认重复占用，仅分片登记 Dot2 修复，不改业务代码或真实商品。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:51:28.113Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-RESTORE-SKU-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "4b5e1492 本地 PIM 合成同店商品：Desk v1 货号 L-100，v2 改为 L-101。空闲时来回恢复两版正常。Wall 改用 L-100 后，Desk 普通改回被拒，目录不变；restoreProductVersion 恢复 v1 却成功，导出目录和变体矩阵均见 Desk 3000 K 与 Wall 4000 K 共用 L-100。两款历史记录各 2/1 条，内容未变。未连数据库、真实商品或站点。",
+          "ts": "2026-12-13T13:51:28.394Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验商品恢复历史版本时已转用的货号能否保持唯一",
+      "updated_at": "2026-12-13T13:51:28.394Z"
     },
     "B4-SKU-SELECTOR-RELEASE-DOT5": {
       "accept": "本地两款各两 SKU，逐个确认型号功率事实，显式组装同页两组选项。Worker 读每组独立且仅首项默认；改一组的排序并显式更新区块，重发前旧版不动，重发后默认 SKU 与功率正确且另一组不变。没有浏览器点击、询价外发或自动同步结论。",
