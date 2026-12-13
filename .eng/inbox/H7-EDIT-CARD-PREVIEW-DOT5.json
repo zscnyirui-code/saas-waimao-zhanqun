@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "H7-EDIT-CARD-PREVIEW-DOT5",
+      "title": "锁定经营助手两份改站提案中仅选定卡片交给编辑器后预览可撤回",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "H7",
+      "fps": [],
+      "accept": "H7-02/05/08：合成商户经助手 RPC 为同一首页生成两份不同标题卡，待确认与单独确认时均不改变草稿；调用方显式把选定卡指令交给编辑器 RPC，仅英文预览采用所选标题，中文不改，撤销恢复，重复确认不增加审计。不声称自动写回、发布、对外或调用真实模型。"
+    },
+    {
+      "op": "task_note",
+      "id": "H7-EDIT-CARD-PREVIEW-DOT5",
+      "text": "两次 assistant.chatTurn 均返回首页英文标题待确认卡。商户选第一张，确认后仍为草稿 v2；调用方将返回卡片的目标和指令交给 editor.applyCommand 才生成 v3。重复确认返回 invalid_state，审计仅一条且链完整。撤销到 v4，英文原标题与中文翻译状态一并恢复。定向 Vitest 1/1、local-server 类型检查、Biome 与新增测试锁验证通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "H7-EDIT-CARD-PREVIEW-DOT5",
+      "title": "核对经营助手选卡、双语草稿预览和撤销",
+      "summary": "同一预览链接分七步复核双语首页标题和询盘表单。未选标题从未出现，中文内容不变。补丁由合成调用方预先提供，确认和编辑是分开的操作；不代表自动改站，未调用模型、发布或外部服务。"
+    }
+  ]
+}
