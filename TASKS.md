@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 741 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 742 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 484 |
+| 就绪（ready） | 485 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 484
+## 就绪（ready）· 485
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -95,6 +95,7 @@
 | ADM-EDITOR-AI-SANDBOX-HINT | 修复英文编辑器开发模式下沙盒指令提示误显示为翻译键 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-AI-STALE-PROPOSAL | 编辑器应用 AI 提案前核对草稿，避免覆盖后续手工修改 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-AUTOSAVE-PENDING | 编辑器自动保存回执不得把仍在排队的更新显示为已保存 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-HISTORY-READ-STATE | 编辑器读取版本历史失败时撤下旧列表并提示重新展开 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-LOCALE-COVERAGE | 商户首页编辑器：只读核对已存英简繁草稿与翻译状态 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C5 |  |  |  |
 | ADM-EDITOR-SAVE-FEEDBACK | 编辑器继续修改草稿后不误报当前内容已保存 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-EDITOR-SAVED-VERSIONS | 商户编辑器：只读展示当前首页已保存的草稿版本列表 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
