@@ -44,6 +44,22 @@ const POWER_RISK_BY_KEY: ReadonlyMap<string, FactRiskLevel> = new Map(
     .map((attr) => [attr.key, attr.riskLevel]),
 )
 
+// B6-03：只按小家电内置字典中三项明确的品类族定义抬高风险，不匹配自定义近似键。
+const APPLIANCE_HIGH_RISK_KEYS: ReadonlySet<string> = new Set(
+  APPLIANCE_PACK.attributes
+    .filter(
+      (attr) =>
+        attr.familyCode === APPLIANCE_PACK.code &&
+        attr.layer === 'FAMILY' &&
+        attr.subcategoryCode === undefined &&
+        attr.riskLevel === 'HIGH' &&
+        ((attr.key === 'rated_voltage_frequency' && attr.valueType === 'text' && attr.unit === 'V/Hz') ||
+          (attr.key === 'safety_protections' && attr.valueType === 'list' && attr.unit === undefined) ||
+          (attr.key === 'energy_efficiency_rating' && attr.valueType === 'enum' && attr.unit === undefined)),
+    )
+    .map((attr) => attr.key),
+)
+
 // B6-06：只认内置细分品类中明确列为高风险的无线协议、食品接触材质键，不从自由文本推断行业。
 const SENSITIVE_CLAIM_KEYS: ReadonlySet<string> = new Set(
   [
@@ -106,7 +122,13 @@ function resolveFactRiskLevel(subjectType: FactSubjectType, attributeKey: string
   const powerFloor = POWER_RISK_BY_KEY.get(attributeKey)
   if (powerFloor && RISK_RANK[powerFloor] > RISK_RANK[floor]) floor = powerFloor
 
-  if (subjectType === 'CERTIFICATE' || subjectType === 'CASE' || SENSITIVE_CLAIM_KEYS.has(attributeKey) || HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)) {
+  if (
+    subjectType === 'CERTIFICATE' ||
+    subjectType === 'CASE' ||
+    SENSITIVE_CLAIM_KEYS.has(attributeKey) ||
+    APPLIANCE_HIGH_RISK_KEYS.has(attributeKey) ||
+    HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)
+  ) {
     floor = 'HIGH'
   }
 
