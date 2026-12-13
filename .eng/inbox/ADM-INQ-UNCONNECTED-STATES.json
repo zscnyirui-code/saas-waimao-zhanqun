@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQ-UNCONNECTED-STATES",
+      "title": "桌面询盘总列表尚未读取时不再把筛选、收件箱或导出误报为空",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "D2",
+      "fps": [
+        "D2-01"
+      ],
+      "accept": "仅 D02 桌面现有全量视图未收到 items 时区分未读取与确实为空：七项筛选、左栏数量与提示、导出说明不能宣称零项、无记录或自动推断站点状态。双语保留 /site 入口、选择与三态；显式提供的列表或空集仍按原语义。保 #869 本人分单原独立读、#903 原文、模板和手机视图；不改授权、接口、业务动作、旧锁，不预读或导出，不发布、不联网，仅合成界面验证。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-UNCONNECTED-STATES",
+      "text": "D02（6:113）仅未提供全量列表时，七个筛选与左栏数量用短横线代替未知计数，保留网站管理入口。导出只给出说明；显式列表、空集与本人分单独立显示。MWG: card、accessibility、dialog。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-UNCONNECTED-STATES",
+      "text": "基线 dfc6206e，新锁测原 10 红 4 绿，现 14/14。定向 198/198，类型、Biome、14 锁通过。断网 Chromium 中英合成桌面三宽 6/6，手机布局 2/2，含筛选、关闭回焦、分单空集和重试，未读取真实询盘或下载文件。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-INQ-UNCONNECTED-STATES",
+      "title": "询盘收件箱区分尚未读取与确实为空",
+      "summary": "未读取全部询盘时不再显示零条，也不再推断网站未发布。导出说明不会把未知列表显示成无记录。"
+    }
+  ]
+}

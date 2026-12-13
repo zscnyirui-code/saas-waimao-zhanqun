@@ -35,6 +35,9 @@ const zhCN = {
     mineOnly: '仅看我的',
     panes: {
       inboxTitle: '询盘收件箱',
+      notLoadedTitle: '尚未读取全部询盘',
+      notLoadedBody: '暂时无法显示询盘总数和各状态的数量。',
+      siteCta: '查看网站管理',
       emptyTitle: '还没有询盘',
       emptyBody: '网站上线后，买家的询盘会出现在这里。先把网站发布出去吧。',
       emptyCta: '去发布网站',
@@ -75,6 +78,7 @@ const zhCN = {
     },
     infoSheet: {
       exportTitle: '导出 CSV',
+      exportNotLoaded: '尚未读取全部询盘，无法确认可导出的记录。此处仅提供说明，不会下载文件。',
       exportBody: '当前暂无可导出的询盘记录。收到买家询盘后，可按当前筛选条件导出 CSV。',
       manualTitle: '手动录入询盘',
       manualBody: '展会名片、电话或线下沟通线索可按企业权限录入并归入统一收件箱。',
@@ -273,6 +277,9 @@ const en = {
     mineOnly: 'Mine only',
     panes: {
       inboxTitle: 'Inquiry inbox',
+      notLoadedTitle: 'Full inbox not loaded',
+      notLoadedBody: 'The total and the counts by status are unavailable.',
+      siteCta: 'Manage website',
       emptyTitle: 'No inquiries yet',
       emptyBody: 'Buyer inquiries will appear here once your site is live. Publish your site first.',
       emptyCta: 'Publish site',
@@ -314,6 +321,7 @@ const en = {
     },
     infoSheet: {
       exportTitle: 'Export CSV',
+      exportNotLoaded: 'The full inbox has not been loaded, so exportable records are unknown. This panel does not download a file.',
       exportBody: 'No inquiries available to export yet. Once inquiries arrive, export them using your active filters.',
       manualTitle: 'Manual inquiry entry',
       manualBody: 'Trade-show cards, phone calls, and offline leads can be logged by authorized members into the unified inbox.',
