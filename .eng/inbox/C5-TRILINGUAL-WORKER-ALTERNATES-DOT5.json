@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C5-TRILINGUAL-WORKER-ALTERNATES-DOT5",
+      "title": "锁定三语买家联系页语言互链与发布档位",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C5",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "accept": "在实际买家 Worker 跟随三语联系页的 hreflang；核对各页面独立正文、互链、自有 canonical 和 x-default。降档重新发布后，原 URL 仍可访问但不输出 hreflang，并返回明确的禁止索引信号。只用合成站点和本地运行时。"
+    },
+    {
+      "op": "task_note",
+      "id": "C5-TRILINGUAL-WORKER-ALTERNATES-DOT5",
+      "text": "C5-09/C9-01：本地编译和发布两个版本，从买家 Worker 跟随英语、简体、繁体和 x-default 链接，检查三份独立正文。T0 整站重发后沿用原网址，核对 HTML、HTTP 与 robots.txt；不替代 #212 单页 noindex 的处理。定向 Vitest 1/1、类型、Biome 和新锁校验通过；未验证真实搜索收录、浏览器或 CDN。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C5-TRILINGUAL-WORKER-ALTERNATES-DOT5",
+      "title": "锁定三语联系页的搜索互链与整站禁止索引",
+      "summary": "T1 联系页互指且各有规范网址；T0 重发仍可访问，撤下语言互链并明确禁止收录。仅新增合成验收、锁和分片。"
+    }
+  ]
+}
