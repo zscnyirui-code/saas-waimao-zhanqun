@@ -8,10 +8,9 @@
       "text": "现代 Web 指南：motion、dialog、css-layout、html、forms（原生 <dialog closedby=\"any\"> 与 overscroll-behavior: contain、原生 <details>/<summary>、<search>、<fieldset>/<legend>、WCAG 2.2.2 跑马灯暂停控件、prefers-reduced-motion: no-preference 门控位移与缩放、Mobile 390px >= 48px 触控目标）。"
     },
     {
-      "op": "task_set",
+      "op": "task_note",
       "id": "C1-BLK2",
-      "status": "passed",
-      "reason": "补齐 Figma [96:266] 第二轮 6 类区块（Purchase / Consult / Catalog / GlobalTrade / OverlayPanel / Showcase，共 40 变体）、既有 11 类扩展区块全部 Figma 变体与未渲染区块语义输出、Site Theme 令牌、Site/Mobile 390px 响应式及 RTL 支持；锁测 .eng/test-locks/locks-c1-blk2-round2-tests.json 与全量 renderer 测试 195/195 全绿，首屏 JS <= 70 KB、零第三方脚本、视频点击加载与营销订阅独立同意全部满足。"
+      "text": "补齐 Figma [96:266] 第二轮 6 类区块（Purchase / Consult / Catalog / GlobalTrade / OverlayPanel / Showcase，共 40 变体）、既有 11 类扩展区块全部 Figma 变体与未渲染区块语义输出、Site Theme 令牌、Site/Mobile 390px 响应式及 RTL 支持；锁测 .eng/test-locks/locks-c1-blk2-round2-tests.json 与全量 renderer 测试 195/195 全绿，首屏 JS <= 70 KB、零第三方脚本、视频点击加载与营销订阅独立同意全部满足。"
     },
     {
       "op": "changelog",
