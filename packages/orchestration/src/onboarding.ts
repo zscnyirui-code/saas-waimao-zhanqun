@@ -60,8 +60,10 @@ function cloneSession(session: MutableOnboardingSession): OnboardingSessionState
   }
 }
 
-function parseRawEntryValue(rawValue: string): FactValue {
+function parseRawEntryValue(attributeKey: string, rawValue: string): FactValue {
   const trimmed = rawValue.trim()
+  // 向导直接从结构化行建草稿，型号与 B1 外部提取一样按文本保存。
+  if (attributeKey === 'model_number') return { t: 'text', text: trimmed }
   const numWithUnit = /^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°/%]+)?$/.exec(trimmed)
   if (numWithUnit?.[1]) {
     const parsedNum = Number.parseFloat(numWithUnit[1])
@@ -231,7 +233,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         subjectType: entry.subjectType,
         subjectRef: entry.subjectId ?? sourceUrlOrRef,
         attributeKey: entry.attributeKey.trim(),
-        value: parseRawEntryValue(entry.rawValue),
+        value: parseRawEntryValue(entry.attributeKey.trim(), entry.rawValue),
         confidence: 0.9,
         provenance: {
           sourceKind: input.sourceKind,

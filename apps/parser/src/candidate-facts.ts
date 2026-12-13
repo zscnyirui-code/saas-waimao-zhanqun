@@ -104,6 +104,8 @@ function normalizeAttributeKey(rawKey: string): string {
 
 function parseExternalValue(attributeKey: string, rawVal: string): FactValue {
   const trimmed = rawVal.trim()
+  // B6-01：型号是文本标识，数字前缀与字母后缀都属于型号本身。
+  if (attributeKey === 'model_number') return { t: 'text', text: trimmed }
   if (attributeKey === 'ip_rating') {
     return { t: 'enum', code: trimmed.toLowerCase().replace(/[^a-z0-9_-]+/g, '') }
   }
