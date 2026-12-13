@@ -5,6 +5,7 @@ import type { Data } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useRef, useState } from 'react'
 import { popUndoState, pushUndoState } from '@/editor/ai-edit'
+import { deepEqual } from '@/editor/tree'
 import { type AiProposeResult, aiProposeAction } from './actions'
 import type { EditorLocale } from './demo-page'
 
@@ -20,7 +21,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [instruction, setInstruction] = useState('')
   const [submittedInstruction, setSubmittedInstruction] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<AiProposeResult | null>(null)
+  const [review, setReview] = useState<{ source: Data; locale: EditorLocale; result: AiProposeResult } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [undoStack, setUndoStack] = useState<Data[]>([])
   const [note, setNote] = useState<Note>(null)
@@ -33,21 +34,26 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     e.preventDefault()
     const trimmed = instruction.trim()
     if (busy || trimmed === '') return
+    // 整页预览只适用于发起提议时的草稿，响应到达时用户可能已继续编辑。
+    const source = structuredClone(data)
     setBusy(true)
     setNote(null)
     setFailure(null)
-    setResult(null)
+    setReview(null)
     setSubmittedInstruction(trimmed)
     const r = await aiProposeAction(data, trimmed, locale).catch((err: unknown) => {
       setFailure(String(err))
       return null
     })
     setBusy(false)
-    if (r) setResult(r)
+    if (r) setReview({ source, locale, result: r })
   }
 
+  const result = review?.result
   const proposal = result?.ok ? result : null
   const hasChange = proposal ? proposal.changed.length + proposal.removed.length > 0 || proposal.rootChanged : false
+  const matchesDraft = () => review?.locale === locale && deepEqual(review.source, data)
+  const stale = hasChange && !matchesDraft()
   const isGateway = proposal?.mode === 'gateway'
 
   const fallbackBanner =
@@ -180,19 +186,26 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               <p className="text-ink-muted">{t('aiNoChange')}</p>
             )}
 
-            <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiValidationClean')}</p>
+            {stale ? (
+              <p role="status" className="mt-3 rounded-[var(--radius-control)] bg-warn-soft px-3 py-2 text-xs text-warn">
+                {locale === 'zh-CN' ? '草稿已更改，请重新生成提议。' : 'The draft has changed. Request a new proposal.'}
+              </p>
+            ) : (
+              <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiValidationClean')}</p>
+            )}
 
-            {hasChange ? <p className="mt-2 text-xs text-ink-muted">{t('aiUndoHint')}</p> : null}
+            {hasChange && !stale ? <p className="mt-2 text-xs text-ink-muted">{t('aiUndoHint')}</p> : null}
 
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
                 className={BTN_PRIMARY}
-                disabled={!hasChange}
+                disabled={!hasChange || stale}
                 onClick={() => {
+                  if (!hasChange || !matchesDraft()) return
                   setUndoStack((prev) => pushUndoState(prev, data))
                   onReplace(proposal.data)
-                  setResult(null)
+                  setReview(null)
                   setNote({ kind: 'ok', text: t('aiApplied') })
                   focusInput()
                 }}
@@ -203,7 +216,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
                 type="button"
                 className={BTN}
                 onClick={() => {
-                  setResult(null)
+                  setReview(null)
                   focusInput()
                 }}
               >
