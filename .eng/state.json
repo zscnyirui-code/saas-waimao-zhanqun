@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "b2c873dc770802df7a66b3b90ac55046424fe0e444a50945f6fbc5a564a9efa7",
+  "head": "dfadfa48bdf77a87317ef24967f06c4733c66690c11f5b7fd40087447873d943",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4441,
+  "seq": 4443,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24492,6 +24492,36 @@
       "status": "ready",
       "title": "读取发布版本的已存质检报告（PR #165 补登）",
       "updated_at": "2026-12-12T14:51:05.878Z"
+    },
+    "C7-SEARCH-EXCERPT-UNICODE": {
+      "accept": "仅修改 apps/renderer/src/compiler.ts 的 compileSinglePageForLocale 静态索引 searchDoc.excerpt。合法 Unicode 文本沿用原 220 个 UTF-16 单元上限；未超限原样保留，超限保留前 217 单元及三个 ASCII 句点，仅在边界切开有效代理对时回退一个单元。独立合成锁测经编译入口验证 search-index.<locale>.json 的补充平面字符、ASCII 对照、恰好上限及变更页增量重编一致性；不改 HTML、CSS、浏览器脚本、搜索 API、冻结接口、现有锁测或部署。既存索引及未重编页面不会自动刷新，旧产物需重编受影响页面或全量重建。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:35:41.996Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-EXCERPT-UNICODE",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #379：S2 远端 81ffd2d9 先锁双语静态索引及变更页增量编译，3 红 3 绿，复现摘要截断后留下孤立代理单元。S4 本地 0f646914（源码 0a3b9037）TR-000291 原锁 6/6，TR-000292 类型、Biome、锁和范围核验通过，TR-000293 静态索引与增量回归 5/5（另 26 项未选）。S5 独立预审覆盖 20 个合成场景，样本中仅两个语言索引变化，140 个非索引文件一致，变更页增量重编与全量一致。未真实发布；旧索引和复用页须重编受影响页面或全量重建。",
+          "ts": "2026-12-13T03:35:42.151Z"
+        }
+      ],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 静态搜索摘要截断时保留完整 Unicode 字符边界",
+      "updated_at": "2026-12-13T03:35:42.151Z"
     },
     "C9-BREADCRUMB-STRUCTURED-DATA": {
       "attempts": 0,
