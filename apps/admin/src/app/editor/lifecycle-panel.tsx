@@ -1,7 +1,7 @@
 'use client'
 // 编辑器生命周期面板（C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史与回滚 / C3-10 多页管理）：
 // 严格对齐 Tokens v2（Slate Daylight）与 Figma [116:254]，既可独立渲染也已无缝挂载到 editor-client.tsx。
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { AutosaveState } from '@/editor/autosave'
 import type { EditLockStatus, SitePageSummary, VersionDiffSummary } from '@/server/editor-lifecycle'
 
@@ -31,7 +31,7 @@ export interface LifecyclePanelProps {
   hideStatusBar?: boolean
   hideLockBanner?: boolean
   onSelectPage?: (pageId: string) => void
-  onCreatePage?: (input: { route: string; title: string }) => void
+  onCreatePage?: (input: { route: string; title: string }) => Promise<boolean>
   onDuplicatePage?: (sourcePageId: string, newRoute: string) => void
   onRenameRoute?: (pageId: string, newRoute: string) => void
   onDeletePage?: (pageId: string) => void
@@ -72,8 +72,10 @@ export function LifecyclePanel({
   const routeInputId = useId()
   const titleInputId = useId()
   const renameInputId = useId()
-  const [newRoute, setNewRoute] = useState('')
-  const [newTitle, setNewTitle] = useState('')
+  const [draft, setDraft] = useState({ route: '', title: '' })
+  const updateDraft = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }))
+  const creatingRef = useRef(false)
+  const [creating, setCreating] = useState(false)
   const [renamingPageId, setRenamingPageId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
@@ -263,12 +265,20 @@ export function LifecyclePanel({
         {onCreatePage ? (
           <form
             className="mt-2 flex flex-wrap items-end gap-2"
-            onSubmit={(e) => {
+            aria-busy={creating}
+            onSubmit={async (e) => {
               e.preventDefault()
-              if (newRoute.trim() && newTitle.trim()) {
-                onCreatePage({ route: newRoute.trim(), title: newTitle.trim() })
-                setNewRoute('')
-                setNewTitle('')
+              const route = draft.route.trim()
+              const title = draft.title.trim()
+              if (creatingRef.current || isReadOnlyByLock || !route || !title) return
+              // 重绘前也拦截重复提交；只有仍是提交时那份输入，成功后才一起清空。
+              creatingRef.current = true
+              setCreating(true)
+              try {
+                if (await onCreatePage({ route, title })) setDraft((current) => (current === draft ? { route: '', title: '' } : current))
+              } finally {
+                creatingRef.current = false
+                setCreating(false)
               }
             }}
           >
@@ -279,9 +289,9 @@ export function LifecyclePanel({
               <input
                 id={routeInputId}
                 type="text"
-                value={newRoute}
+                value={draft.route}
                 placeholder="/solutions"
-                onChange={(e) => setNewRoute(e.target.value)}
+                onChange={(e) => updateDraft({ route: e.target.value })}
                 className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
               />
             </div>
@@ -292,13 +302,13 @@ export function LifecyclePanel({
               <input
                 id={titleInputId}
                 type="text"
-                value={newTitle}
+                value={draft.title}
                 placeholder={zh ? '例如：OEM 定制方案' : 'e.g. OEM Solutions'}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={(e) => updateDraft({ title: e.target.value })}
                 className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
               />
             </div>
-            <button type="submit" className={BTN_PRIMARY} disabled={isReadOnlyByLock || !newRoute.trim() || !newTitle.trim()}>
+            <button type="submit" className={BTN_PRIMARY} disabled={creating || isReadOnlyByLock || !draft.route.trim() || !draft.title.trim()}>
               {zh ? '新建页面' : 'Create page'}
             </button>
           </form>

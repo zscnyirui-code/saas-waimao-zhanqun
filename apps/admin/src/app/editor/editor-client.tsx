@@ -454,12 +454,18 @@ export function EditorClient({
     else navigateToEditorPage(nextPageId)
   }
 
-  const handleCreatePage = async (input: { route: string; title: string }): Promise<void> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return
-    const res = await createPageAction({ route: input.route, pageType: 'CUSTOM', locale, title: input.title }).catch((e: unknown) => ({
-      ok: false as const,
-      message: String(e),
-    }))
+  const handleCreatePage = async (input: { route: string; title: string }): Promise<boolean> => {
+    if (!persistedPageId || isReadOnlyByLockRef.current) return false
+    let res: Awaited<ReturnType<typeof createPageAction>>
+    try {
+      res = await createPageAction({ route: input.route, pageType: 'CUSTOM', locale, title: input.title })
+    } catch {
+      setLifecycleNotice({
+        kind: 'error',
+        text: zh ? '无法确认是否已创建页面，请先核对站点页面列表。' : 'Could not confirm creation. Check the site pages before trying again.',
+      })
+      return false
+    }
     if (res.ok) {
       setLifecycleNotice({ kind: 'ok', text: zh ? `已新建页面 ${res.route}` : `Created page ${res.route}` })
       await loadPages()
@@ -467,6 +473,7 @@ export function EditorClient({
     } else {
       setLifecycleNotice({ kind: 'error', text: res.message })
     }
+    return res.ok
   }
 
   const handleDuplicatePage = async (sourcePageId: string, newRoute: string): Promise<void> => {
@@ -726,7 +733,7 @@ export function EditorClient({
           hideStatusBar
           hideLockBanner
           onSelectPage={handleSelectPage}
-          onCreatePage={(input) => void handleCreatePage(input)}
+          onCreatePage={handleCreatePage}
           onDuplicatePage={(sourceId, route) => void handleDuplicatePage(sourceId, route)}
           onRenameRoute={(pageId, route) => void handleRenameRoute(pageId, route)}
           onDeletePage={(pageId) => void handleDeletePage(pageId)}
