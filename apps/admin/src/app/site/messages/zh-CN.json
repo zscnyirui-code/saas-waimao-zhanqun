@@ -24,8 +24,8 @@
       },
       "pages": {
         "title": "页面管理",
-        "desc": "查看首页、产品中心、工厂实力、认证质检与联系页的页面槽位与草稿状态。",
-        "cta": "管理页面"
+        "desc": "查看首页、产品中心等六类常见页面的参考路径。",
+        "cta": "查看示例"
       },
       "theme": {
         "title": "主题与整站样式",
@@ -46,27 +46,19 @@
   },
   "pages": {
     "title": "页面管理",
-    "subtitle": "核对独立站核心页面槽位与多语言草稿准备情况，点击即可进入可视化编辑器或 SEO 工作台。",
+    "subtitle": "以下六个页面名称和路径仅供参考，未读取本站实际页面、语种或发布状态。请在编辑器中选择要编辑的页面。",
     "openEditor": "进入可视化编辑器",
     "openSeo": "前往 SEO 工作台",
     "openFacts": "核对事实账本",
-    "tableCaption": "独立站核心页面清单",
-    "cols": {
-      "page": "页面名称",
-      "route": "路径",
-      "locales": "目标语种",
-      "status": "发布状态",
-      "action": "快捷入口"
-    },
-    "statusDraft": "待编辑 / 未发布",
-    "editAction": "去编辑",
+    "tableCaption": "独立站页面名称与路径示例",
+    "cols": { "page": "页面名称", "route": "参考路径" },
     "rows": {
-      "home": { "name": "首页", "route": "/", "locales": "EN · 简中 · 繁中" },
-      "products": { "name": "产品中心", "route": "/products", "locales": "EN · 简中 · 繁中" },
-      "factory": { "name": "工厂与产能", "route": "/factory", "locales": "EN · 简中 · 繁中" },
-      "quality": { "name": "认证与质检", "route": "/quality", "locales": "EN · 简中 · 繁中" },
-      "about": { "name": "关于我们", "route": "/about", "locales": "EN · 简中 · 繁中" },
-      "contact": { "name": "联系与询盘", "route": "/contact", "locales": "EN · 简中 · 繁中" }
+      "home": { "name": "首页", "route": "/" },
+      "products": { "name": "产品中心", "route": "/products" },
+      "factory": { "name": "工厂与产能", "route": "/factory" },
+      "quality": { "name": "认证与质检", "route": "/quality" },
+      "about": { "name": "关于我们", "route": "/about" },
+      "contact": { "name": "联系与询盘", "route": "/contact" }
     }
   },
   "theme": {

@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SITE-PAGE-SLOT-GUARD",
+      "title": "站点页面管理：防止静态页面槽位的去编辑误开首页",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-10"
+      ],
+      "accept": "仅 /site/pages 与本地中英 pages、站点页管理入口说明。保留六个参考槽位和总入口编辑器、SEO、事实；不让各行无 pageId 误开默认首页，不伪造页面已存在、语言准备度、草稿或发布状态；引导在编辑器中选择真实页面。保 #855、#712 旧锁及原登录外壳，独立合成验收；不改编辑器、权限、全局资源，不新增查询、写入或外部动作。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-PAGE-SLOT-GUARD",
+      "text": "C3-10 · MWG: accessibility / table。保留名称、路径与行列标题，说明未读取本站页面、语种或发布状态。总览与清单均为参考，统一从编辑器入口选页。其他目的地及会话守卫不改。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SITE-PAGE-SLOT-GUARD",
+      "text": "云端合成：新锁 12 红 6 绿转 18/18；含邻接共 121/121。768px 中文提示折行调整后受影响两组再验 25/25。离线 Chromium 两语五宽 10/10，核链接、键盘顺序和布局。类型、格式、七锁通过。未访问真实站点。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-SITE-PAGE-SLOT-GUARD",
+      "title": "区分站点参考路径和真实页面",
+      "summary": "不再把示例标为未发布草稿或全部链接到首页。请到编辑器选择实际页面。"
+    }
+  ]
+}
