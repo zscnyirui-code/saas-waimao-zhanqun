@@ -1573,8 +1573,14 @@ export function compileSinglePageForLocale(
   let searchDoc: SearchIndexDocument | null = null
   if (isIndexablePage) {
     const plainBody = extractPlainTextFromBlocks(resolvedPage.content, ctx)
-    const rawExcerpt = plainBody || desc || rootTitle
-    const excerpt = rawExcerpt.length > 220 ? `${rawExcerpt.slice(0, 217)}...` : rawExcerpt
+    let excerpt = plainBody || desc || rootTitle
+    const excerptLimit = 220
+    if (excerpt.length > excerptLimit) {
+      const ellipsis = '...'
+      const end = excerptLimit - ellipsis.length
+      const splitsPair = (excerpt.codePointAt(end - 1) ?? 0) > 0xffff
+      excerpt = excerpt.slice(0, splitsPair ? end - 1 : end) + ellipsis
+    }
     searchDoc = {
       id: `${locale}:${page.id}`,
       route,
