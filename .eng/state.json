@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "9d861c3d948af8f77fae7f2659a3392343620bd8b2456cd20c5b2364d9920d09",
+  "head": "c3457fa352acdea70e2dfb90ee9219830708cdc7516559a4c1fa36998140a493",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4410,
+  "seq": 4411,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22840,12 +22840,18 @@
       "id": "A6-MEMBER-QUIET-HOURS-WRITE-PG",
       "kind": "feature",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "成员可按整点保存或清除本人的免打扰时段。原实测基线为 dd71e64 加原分支 2a56681：PGlite 33/33，node-postgres 内存桥 19/19，各含锁定验收 5/5。同步主线后原实现、验收与锁未变。未在原生 PostgreSQL 或测试服务器验证。",
+          "ts": "2026-12-13T02:19:53.487Z"
+        }
+      ],
       "parent": "M-A6",
       "priority": "P2",
       "status": "ready",
       "title": "保存或清除成员本人的免打扰时段（PR #288 补登）",
-      "updated_at": "2026-12-12T14:51:33.181Z"
+      "updated_at": "2026-12-13T02:19:53.487Z"
     },
     "A6-MERCHANT-MAIL-RENDERED-LANGUAGE": {
       "attempts": 0,
