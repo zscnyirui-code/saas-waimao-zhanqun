@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I6-SCHEDULER-HOST-LOOKUP-ISOLATION",
+      "title": "合成巡检按租户隔离站点指针解析异常并统一脱敏告警",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "PKG-19",
+        "PKG-12"
+      ],
+      "module": "I6",
+      "accept": "I6-01/02、C7-11：单租户 resolveHost 抛错或拒绝时不伪造样本，不请求该租户的首页或询盘，继续其他租户；扫描后按现有 FAILED_ISOLATED、死信和审计报告固定脱敏错误。空或跨租户指针仍跳过，采样器失败不可吞，保留 #363 首页异常隔离行为。"
+    },
+    {
+      "op": "task_note",
+      "id": "I6-SCHEDULER-HOST-LOOKUP-ISOLATION",
+      "text": "独立锁测基线 6 红 / 1 绿；实现后调度器 31/31，无跳过，含原 #363 回归。类型、Biome、新旧锁指纹和差异检查通过。只用合成依赖和请求，未访问真实站点、提交真实询盘或部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "I6-SCHEDULER-HOST-LOOKUP-ISOLATION",
+      "title": "合成巡检隔离单租户的站点指针查询失败",
+      "summary": "保留其他租户采样；无法核验归属时不发起探测，扫描结束仍用现有失败审计和死信报告固定错误。不回显底层错误，不伪造健康状态。"
+    }
+  ]
+}
