@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "db139c63ea086e63ea5ca90939f94736ec3a4597470eadec6777e0778f8cfd0a",
+  "head": "e95f4dcbb5665acae7bf98c1bad09906e5324d14d4ddc99abbbe139d6f01cfd2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4666,
+  "seq": 4669,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -25298,12 +25298,18 @@
       "id": "B6-PUBLISHED-INDUSTRY-DIRECTORY",
       "kind": "feature",
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "原 #315 已发布行业目录，等待 A 域的依赖由 #400 提供。现在在已有只读 MEMBER 事务起始调用 readMemberTenantState，核对当前成员及当前租户状态；仅 ACTIVE、ONBOARDING 可继续，仍须通过 fact.manage/read。拒绝时返回私有不缓存的 403，不显示内部原因。未选择行业包的开通中租户仍能查看可选目录。沿用原查询、双语名称投影及分页，不改绑定、成员资格、权限规则或数据库。原测试和锁未修改。独立合成基线 14/15，仅暂停租户一项不符；接入后 PGlite 原 #315 15/15、#400 5/5，覆盖暂停、关闭、成员身份及重新加载状态。两份锁、后台类型检查和 Biome 通过。未调用真实服务，未部署。",
+          "ts": "2026-12-13T06:39:51.141Z"
+        }
+      ],
       "parent": "M-B6",
       "priority": "P2",
       "status": "ready",
       "title": "未完成：已发布行业目录（等待 A 域租户状态读取）（PR #315 补登）",
-      "updated_at": "2026-12-12T14:51:45.406Z"
+      "updated_at": "2026-12-13T06:39:51.141Z"
     },
     "B7-DNT-CASE-TIE": {
       "attempts": 0,
@@ -26260,6 +26266,35 @@
       "status": "ready",
       "title": "锁定买家旧链接随发布历史回滚恢复",
       "updated_at": "2026-12-13T06:07:23.938Z"
+    },
+    "C7-OFFLINE-RESUME-WORKER-DOT5": {
+      "accept": "两个合成站点正常发布；指定站点临时下线返回503且不缓存不索引，恢复原发布的首页和本地化联系页，另一站点不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:39:51.320Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-OFFLINE-RESUME-WORKER-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C7-09：两个合成商户分别在本地编译发布一次，通过 12 次买家 Worker GET 比较英文首页、简体联系页和响应头。仅甲站临时下线，返回 503、no-store、noindex；恢复后无需重新发布即可读回相同页面。乙站前后不变，两站版本指针均未改变。定向 Vitest 1/1、类型检查、Biome 和新锁通过。非运营入口、外部可用率、CDN 或浏览器缓存验收。",
+          "ts": "2026-12-13T06:39:51.489Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定买家站点临时下线与恢复的 Worker 验收",
+      "updated_at": "2026-12-13T06:39:51.489Z"
     },
     "C7-PUBLISHED-ASSET-CACHE-DOT5": {
       "accept": "两套已有主题通过本地真实编译和发布走 A、B、A 三版；实际买家 Worker 页面引用的同站样式与脚本可读取，摘要与文件名契合，资源缓存和 HTML 缓存区分。验证页面随主题切换，未变脚本地址稳定；无真实 CDN 或浏览器缓存命中测试。",
