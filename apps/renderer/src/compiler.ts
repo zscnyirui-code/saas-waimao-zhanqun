@@ -826,6 +826,12 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         const val = props[key]
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
       }
+      if (block.type === 'Pricing') {
+        const plan = asRecord(props.plan)
+        if (plan.kind === 'tiers') {
+          for (const tier of asArray(plan.tiers)) parts.push(asString(asRecord(tier).name))
+        }
+      }
       if (Array.isArray(props.posts)) {
         for (const post of props.posts) {
           const caption = asRecord(post).caption
@@ -845,6 +851,7 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
               for (const k of ['label', 'title', 'text', 'value', 'question', 'heading', 'quote', 'company', 'name', 'caption']) {
                 if (typeof rec[k] === 'string') parts.push(rec[k] as string)
               }
+              if (block.type === 'CaseStudies' && typeof rec.summary === 'string') parts.push(rec.summary)
               if (rec.answer) parts.push(richTextToPlainResolved(rec.answer))
               if (rec.body) parts.push(richTextToPlainResolved(rec.body))
               if (rec.content) parts.push(richTextToPlainResolved(rec.content))

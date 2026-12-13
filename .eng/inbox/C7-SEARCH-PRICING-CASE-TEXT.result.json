@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C7-SEARCH-PRICING-CASE-TEXT",
+      "text": "Dot3 #392：S2 在 c10647c5 独立锁定双语静态索引；中英文套餐名和案例摘要、长摘要与变更页增量漏文 4 红，其他字段和 noindex 对照 2 绿。S4 本地 837b2736（源码 0be23b00）TR-000291 原锁 6/6，TR-000292 Renderer 类型、Biome、本项及 #379 双锁和范围检查通过，TR-000293 定向回归 21/21（另 68 项未选）。S5 独立预审覆盖 8 个合成场景，56 个非索引文件未变。未上线或重建任何站点；既存及复用页需重编受影响页面或全量重建。"
+    },
+    {
+      "op": "changelog",
+      "task": "C7-SEARCH-PRICING-CASE-TEXT",
+      "title": "静态搜索纳入公开套餐名和案例摘要",
+      "summary": "按当前语种及原顺序补入 Pricing 的 tiers 套餐名和 CaseStudies 各条标题后的摘要。不额外提取价格、功能、客户、成果或链接字段；保持 220 单元、完整代理对、关键词数量与 noindex 规则，不改界面或查询服务。"
+    }
+  ]
+}
