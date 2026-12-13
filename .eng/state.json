@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "a6a59dbdd285fd289e7ff4da6795e9eefcd6ea23ab7f5ce2a6411fccdcd086d7",
+  "head": "798af23983f1cf06a1632b2b1e2b0ec3eea1e7acfa9624f8de444b7622c3ace9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4785,
+  "seq": 4787,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -27383,6 +27383,36 @@
       "status": "ready",
       "title": "读取发布版本的已存质检报告（PR #165 补登）",
       "updated_at": "2026-12-12T14:51:05.878Z"
+    },
+    "C6-ROUTE-DEPENDENTS-WORKER-QA-DOT5": {
+      "accept": "只改自定义指南路由，验证增量重编指南及其链接引用页、复用无关页并与全量产物一致；发布后双语买家页面链接和站内搜索都到新路径，不影响已发布版本的既有访问。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:44:31.903Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-ROUTE-DEPENDENTS-WORKER-QA-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C6-02/12、C5-09，ab382973。自定义指南保留编号、正文，只改路由；首页仍按编号引用。增量编译仅重编指南和首页，复用其余四页，产物与全量一致。切换前旧版、路由指针及双语入口不变；切换后从英、简中首页实际链接访问对应语言正文，站内索引不再指向旧地址，联系页及无关索引项保持一致。Vitest 1/1，包类型、Biome、新锁校验通过。",
+          "ts": "2026-12-13T08:44:32.095Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收内页改址后的增量发布与双语买家入口",
+      "updated_at": "2026-12-13T08:44:32.095Z"
     },
     "C6-WORKER-REDIRECT-ROLLBACK-DOT5": {
       "accept": "编译和实际本地发布两版包含不同旧址重定向与正文的站点，回滚到第一版不重传文件。通过真实买家 Worker 跟随 301 验证各版本目标、正文、canonical、已无效的另一地址和单一当前版本。仅合成数据，无线上切换。",
