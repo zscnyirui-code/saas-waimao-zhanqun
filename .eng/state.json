@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "b2ad122b9dd8c00ac8eec5a1d789a4a37b942ef8abd4fc6448a794f73fb3e364",
+  "head": "6765c325c2430ff7e6e22e9cb91ed761872eeccbcbb5fcb74b6d8675df85e24e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4428,
+  "seq": 4432,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24775,6 +24775,35 @@
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
     },
+    "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5": {
+      "accept": "经完整迁移的合成 PGlite 串联 WEB_FORM 仓储入库、轮流分配及销售收件箱，锁定分配前不可见、重放不重派也不消耗轮次、跨租户隔离和最小列表四字段。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:11:50.343Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-D2-ASSIGN-INBOX-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "覆盖 D1 网站询盘与 D2-01/04 仓储边界：公开站入库角色及受限后台角色的三个真实仓储入口；两个租户复用相同邮箱、提交键及成员 ID，独立联系人、列表和轮转。79 份迁移，定向 Vitest 2/2、零跳过；新增锁校验 1/1。非 HTTP、原生 PostgreSQL、Chatwoot 或真实通知回执。既有 #285/#126/#352 的锁和实现保持不变。",
+          "ts": "2026-12-13T03:11:50.471Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：买家询盘入库、自动分配与商户销售收件箱",
+      "updated_at": "2026-12-13T03:11:50.471Z"
+    },
     "D1-INQUIRY-FORM-FIELD-INVENTORY": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:10.630Z",
@@ -25227,6 +25256,37 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E1-QUOTE-LINE-BOUNDS": {
+      "accept": "仅修正 packages/trade-payments/src/payout-and-quotes.ts 既有创建及修订共用的行校验。按 0610 quote_line 上限，延用 trim 后描述最多 2000 个 Unicode 码点，正整数数量最大 99,999,999,999（numeric(14,3) 的 11 位整数部分）。保留 BigInt 金额、最小货币单位、权限与原有整数约定；越界 validation_failed。独立合成锁测核对 quotes.createDraft / createQuoteDraft 及 reviseQuote 的 2000/2001 码点、零单价隔离数量上界、后行无效不得耗号或记成功审计、修订失败旧版不变且合法重试可成功。不改迁移、冻结接口、HTTP/UI；不发送报价、不收付款，不声称已完成数据库或生产接入。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:11:50.599Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-07"
+      ],
+      "id": "E1-QUOTE-LINE-BOUNDS",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #370：S2 远端 051b326b 固定 6 项验收，2 绿 4 红，超界第二行原会耗号、记成功审计或替换原稿。S4 本地 03afaee2（源码 5bf886a8）TR-000291 原锁 6/6，TR-000292 trade-payments 和 api-server 类型、Biome、锁与范围通过，TR-000293 原有连续单号与权限定向 2/2（另 19 项未选）。S5 独立预审与隔离 RPC、合成草稿及修订复核通过。仅领域校验，未发报价、未收付款，不代表数据库、生产或 XR 验收。",
+          "ts": "2026-12-13T03:11:50.729Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 报价草稿及修订统一限制行描述长度与整数数量",
+      "updated_at": "2026-12-13T03:11:50.729Z"
     },
     "E2-SANDBOX-EVIDENCE": {
       "attempts": 0,
