@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "9cf48f63e9631bbb4034787c551c1d4a0b7ad16f92f5c71e93e0805950eea545",
+  "head": "ac6ee94182d54355a60340d38a2af3c5176211ec22c23c92a471a7bf1095b57a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4806,
+  "seq": 4810,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26509,6 +26509,37 @@
       "status": "ready",
       "title": "修复重音术语的词边界（PR #248 补登）",
       "updated_at": "2026-12-12T14:51:21.826Z"
+    },
+    "B7-GLOSSARY-PUBLISH-DOT5": {
+      "accept": "用合成术语和进程内替身验证漏用标准词至多纠正一次，将已校验文字经常规编辑发布；双语买家标题保留原品牌和型号、使用各自标准词且不带占位符，零模型外呼。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:12:25.389Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B7-GLOSSARY-PUBLISH-DOT5",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B7-01/02/03 合成商户设置 LumaNova、Lp-AX 禁译与面板灯双语标准词。英文草稿漏词触发本地替身修正一次，繁中完整命中无重写。模拟商户复制校验结果，经 editor.applyCommand、site.compileAndPublish 在进程内发布，三个买家路径均核对唯一主标题及占位符。新增回归 1/1、术语回归 18/18、类型、Biome 及四份测试锁通过。未接真实模型，不代表编辑器已经自动调用翻译。",
+          "ts": "2026-12-13T09:12:25.532Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定禁译品牌与标准译法进入双语买家标题",
+      "updated_at": "2026-12-13T09:12:25.532Z"
     },
     "B7-GLOSSARY-TARGET-LOCALE-CASE": {
       "attempts": 0,
@@ -33031,6 +33062,37 @@
       "status": "ready",
       "title": "锁定例行合成巡检不会写入商户询盘",
       "updated_at": "2026-12-13T06:12:46.166Z"
+    },
+    "J3-SMOKE-ROLLBACK-WORKER-DOT5": {
+      "accept": "两个合成站点经本地买家 Worker 正常读页，引入关键内页缺失使冒烟失败后自动回滚；验证旧页、发布指针、审计和旁站不变，修正版可重新发布，不接服务器。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:12:25.658Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-12",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J3-SMOKE-ROLLBACK-WORKER-DOT5",
+      "kind": "review",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "本地演练 J3 / C6-09 / 手册 01：用渲染器编译两个合成站点，第二版发布包只缺中文联系页。自定义冒烟检查直接经买家 Worker 读取首页 200 和联系页 404，触发自动切回。回读首版首页、联系页和路由指针，对照旁站内容与审计不变；核验回滚记录、历史版本及修正版发布。单文件 Vitest 1/1 通过；storefront-worker 类型检查、Biome check、verify-tests 1 项通过。未触发真实部署、外部告警或 CDN 操作。",
+          "ts": "2026-12-13T09:12:25.772Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定本地发布冒烟失败后的买家页面自动恢复",
+      "updated_at": "2026-12-13T09:12:25.772Z"
     },
     "J4-ADMIN-HEALTH-RECOVERY-DOT5": {
       "accept": "走实际启动校验、后台 GET /api/health 和数据库单例。首次连接失败时并发探针共享一次连接并返回 503；在合成数据库恢复后返回 200，每个后续探针仍检查数据库而不是缓存健康结果。无测试服或生产部署。",

@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：新增买家站关键内页缺失时的本地回滚演练（J3-SMOKE-ROLLBACK-WORKER-DOT5）</h3>
+      <p>在首页可用但中文联系页缺失的场景中，用 Worker 真实响应判断冒烟结果，核对旧版恢复和修正版再次发布。只新增锁定验收测试，不改发布逻辑。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补充术语校验到双语买家标题的发布回归（B7-GLOSSARY-PUBLISH-DOT5）</h3>
+      <p>覆盖商户采用已校验文案后，英文及繁中标题保留禁译品牌和型号、使用本语种标准词。仅限本地合成站点，无外部发布。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：对话改站遇到补丁格式错误时统一提示校验失败（C4-PATCH-OPERATIONS-SHAPE）</h3>
       <p>读取补丁各项前先用公共 SiteSpec 结构核验；保留原文案与整站校验、操作顺序、空列表和译文过期语义。</p>
     </article>
