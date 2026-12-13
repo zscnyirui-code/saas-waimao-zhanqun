@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "6765c325c2430ff7e6e22e9cb91ed761872eeccbcbb5fcb74b6d8675df85e24e",
+  "head": "c4a0d7b263cdb113edc24c21c0bef0ed24f74182c1bec1b46db8247bd799cb7d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4432,
+  "seq": 4434,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22552,6 +22552,34 @@
       "status": "ready",
       "title": "开通向导只将已填写的联系方式计入最低资料（PR #272 补登）",
       "updated_at": "2026-12-12T14:51:28.543Z"
+    },
+    "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5": {
+      "accept": "A3-02/03：经真实后台 RPC 与内存编排，核对有效资料进入就绪、UTC 到期时仅对应租户少联系方式、换会话续做保留步骤与用时、确认替代方式后恢复就绪。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:20:20.117Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "组合检查开通的开始、推进、事实确认和最低资料判断；两个合成租户各有三个带商户实拍的产品。未确认联系方式不能准入；到期后不丢后续步骤，另一租户不受影响。不同于 #160 起始续读和 #272 单项联系方式静态覆盖；不宣称持久化重启、真实网络、浏览器或生产环境。",
+          "ts": "2026-12-13T03:20:20.236Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：商户续做保留进度，联系方式过期后重新核验",
+      "updated_at": "2026-12-13T03:20:20.236Z"
     },
     "A4-KYB-CASE-STATUS-READ": {
       "attempts": 0,
