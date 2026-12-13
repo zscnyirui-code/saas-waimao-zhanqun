@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "e3d441734348c399fc92a400bd0ec8354843d4b0b663ad39a7645fbe6df08eb5",
+  "head": "cbf18ce30df151d1cdb4c8f9390e3c11f5f331b8635866234fb9375f580d8436",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5581,
+  "seq": 5583,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25537,6 +25537,31 @@
       "status": "ready",
       "title": "编辑器当前内容预览不再弹出已过期的结果或错误",
       "updated_at": "2026-12-13T14:12:06.052Z"
+    },
+    "ADM-EDITOR-STATE-FRAMES": {
+      "accept": "前端盘点 P1-5 编辑器部分，只改 apps/admin：1) editConflict [237:52226]：手动保存或自动保存真实返回版本冲突时显示“保存前发现更新的草稿”卡片，列出本页基于的版本与服务器最新版本（作者类型取自真实版本记录，读不到不猜），只读比较调用既有 versionDiffAction，打开最新版本单独说明会放弃未保存修改；成功保存或回滚后消失；不新增第二个告警 live region。2) mobSaved [237:52170]：手机简易模式的保存反馈由真实自动保存状态驱动（保存中 / 已保存），再次修改即撤下。3) editSave [237:52328]：AI 修改应用后显示“已应用到草稿”与修改处数，撤销后消失，原状态播报不变。新独立锁挂载实际 EditorClient、SimpleMode 与 AiPanel，双语、390 宽，零真实保存/模型/外部请求；不改 @platform/i18n、服务端与既有锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:41:20.298Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-STATE-FRAMES",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "已完成 Figma 116:254 编辑器状态画框三项：1) editConflict（edit-conflict-card.tsx + editor-client.tsx 接入手动/自动保存冲突、只读版本对比与打开最新版本）；2) mobSaved（editor-client.tsx 仅在 persisted 时把自动保存 saving/saved 透传至 SimpleMode，dirty 撤下）；3) editSave（ai-panel.tsx 应用后渲染 data-ai-applied 卡片与修改处数，新提议与撤销时清除，保留既有 role=status 播报）。独立验收 apps/admin/tests/adm-editor-state-frames.test.ts 7 项已锁并通过（.eng/test-locks/adm-editor-state-frames-tests.json），ux-hygiene-guard 7 项通过，pnpm lint 与 typecheck:admin 通过。mobProtect 已有；editGuard/mobGuard 依赖已冻结的 @platform/sitespec 标注实拍位，本项未改。",
+          "ts": "2026-12-13T22:41:20.438Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器补齐 Figma 116:254 状态画框（editConflict / mobSaved / editSave）",
+      "updated_at": "2026-12-13T22:41:20.438Z"
     },
     "ADM-EDITOR-THEME-SAVE-BARRIER": {
       "accept": "仅修正 ThemePanel 显式保存条件与颜色输入时序。无效或待校验的草稿不保存旧值，先前响应不得清除较新的编辑；最新有效修改通过后须显式保存。保留恢复、权限、冲突与对比度检查。合成组件和虚拟时钟先复现，不加自动重试、计时或服务端改动，不接真实站点。",
