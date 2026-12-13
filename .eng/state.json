@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "3f02734810c9aca99deaf372819743badf8ba2ae66ae9b1baed6db2ee76ea103",
+  "head": "47eeab124237803bda0b43b8a43d1b23aba706298c542611294bb6ac90b2d8d4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4892,
+  "seq": 4896,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -25870,6 +25870,33 @@
       "status": "ready",
       "title": "锁定企业贸易术语和付款方式交替保存后的整档回读",
       "updated_at": "2026-12-13T08:12:56.705Z"
+    },
+    "B4-ARCHIVE-CATALOG-RESTORE-DOT5": {
+      "accept": "合成商品上架留版后归档并变更主图、SKU、双语文案，确认最新光通量；恢复旧版后目录、矩阵、英中规格书使用恢复的上架状态与文案，仍引用最新确认光通量，另一个商品不变。仅离线 PIM。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:22:22.465Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-ARCHIVE-CATALOG-RESTORE-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B4-03/06/07/08/09/13：合成台灯与壁灯通过真实完整度检查。台灯首版上架，第二版归档并更换主图、SKU 与双语文案，两次留版后另行确认光通量由 760 改为 840 lm。恢复首版后目录 CSV 与变体矩阵复原，原事实保持被替代，英中 HTML 规格书恢复原文案并使用最新确认值；壁灯 540 lm 不变。新测 1/1、原定向回归 14/14、类型、Biome 和三份测试锁通过。显式留版、传入账本已确认事实，未使用真实素材、数据库或线上发布。",
+          "ts": "2026-12-13T10:22:22.597Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收归档恢复后的商品目录、变体和双语规格书沿用最新确认事实",
+      "updated_at": "2026-12-13T10:22:22.597Z"
     },
     "B4-BULK-ACTIVATION-COMPLETENESS": {
       "attempts": 0,
@@ -29721,6 +29748,36 @@
       "status": "ready",
       "title": "锁定销售从同一商机快照分别改期和改预计金额后的重放",
       "updated_at": "2026-12-13T09:43:09.907Z"
+    },
+    "D4-DUE-WINDOW-REFILL-DOT5": {
+      "accept": "全迁移本地建立 51 个本人未关闭商机，清除首项最早跟进日后原第 51 项补位；从实际编辑清单游标读空值并恢复原日，前 50 恢复原序，重放不增审计，其他商机和阶段不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:22:22.741Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-DUE-WINDOW-REFILL-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "79 迁移 PGlite 预置 51 个洽谈中商机：编号最大的 1 个在闰日到期，另 50 个在次日同日到期。从 due-followups 首项发起清日 PUT 后，原第 51 项补入。沿 edit-baselines 首屏响应的真实游标在第二页读到空值，恢复原日；前 50 项顺序精确复原。两次 PUT 各原样重放一次，均无额外行版本变动或审计。核对两条改期审计、其他商机行版本、阶段及各响应的私有不缓存标记。Vitest 本项及四组相关路由共 39/39，管理端 tsc、新测试 Biome、五份测试锁均通过。",
+          "ts": "2026-12-13T10:22:22.868Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定销售清除与恢复跟进日期时到期清单第 50 位的补位",
+      "updated_at": "2026-12-13T10:22:22.868Z"
     },
     "D4-INQUIRY-CONTACT-LINK-PG": {
       "attempts": 0,
