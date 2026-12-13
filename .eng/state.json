@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "a10bfca92b7e87f70b435de74e274ea75fe36657342b7cf72f3a3f14d8995507",
+  "head": "926452a6e41b6f7b7badf985ae10342b3f76e2669a9ada459e35a4fef9547212",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5152,
+  "seq": 5155,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -25778,6 +25778,52 @@
       "status": "ready",
       "title": "核验并登记商品表安装方式中英文枚举导入缺口",
       "updated_at": "2026-12-13T12:34:15.682Z"
+    },
+    "B1-CSV-LEAD-TIME-INTAKE-DOT5": {
+      "accept": "B1-08/09、B6-01：合成商品表以 CSV 和 rows 明确映射标准交期，对照周与天的相同区间及单元格单位；真实导入和候选过滤若丢单位，仅分片登记给 Dot2，不改源码和既有锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:24:47.337Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-CSV-LEAD-TIME-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "1566d77d：合成灯具表两入口均正确识别 weeks/days，目标 days。导入后 16 条候选均通过过滤：8 条交期全为 text，裸值 2-3 在周、天列完全相同，单位仅留在行列出处；2-3 days 和 2-3 weeks 保留原文但未归一。8 条净重均正确从 1250 g 换算为 1.25 kg。未改真实商品、未确认或发布。",
+          "ts": "2026-12-13T13:24:47.634Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验并登记商品表标准交期区间丢失周天单位",
+      "updated_at": "2026-12-13T13:24:47.634Z"
+    },
+    "B1-CSV-LEAD-TIME-RANGE": {
+      "accept": "dot2：在 apps/parser 新建锁测并修正 CSV 与 rows 的 lead_time_days。Lead Time (weeks) 中 2-3 应为 range 14–21 days，(days) 中为 2–3 days；显式 days/weeks 优先于表头。保留型号、文件及行列出处，净重换算不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:24:47.485Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-CSV-LEAD-TIME-RANGE",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商品表导入时将以周或天表示的交期区间统一为天",
+      "updated_at": "2026-12-13T13:24:47.485Z"
     },
     "B1-MODEL-IDENTIFIER-TEXT": {
       "accept": "B1-08/B1-15 与 B6-01：仅规范 model_number 按文本保留型号写法、前导零与大小写。沿用既有外部 Model、Model Number、SKU 对应；不猜别名。保留合法数量与单位、金额值、原出处、主体、行序以及草稿状态。",
