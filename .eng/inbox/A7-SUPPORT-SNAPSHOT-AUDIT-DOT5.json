@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A7-SUPPORT-SNAPSHOT-AUDIT-DOT5",
+      "title": "锁定工单升级时的分租户诊断快照与审计",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A7",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-10",
+        "PKG-12",
+        "PKG-13"
+      ],
+      "accept": "两家合成商户通过本地入口正常提交升级工单，验证发布前后诊断快照独立且历史稳定，探针不进收件箱；审计关联发起人和工单、不含正文且保持完整，不连接外部客服系统。"
+    },
+    {
+      "op": "task_note",
+      "id": "A7-SUPPORT-SNAPSHOT-AUDIT-DOT5",
+      "text": "在 b7a89ca5 的本地运行时，两个合成商户各保留一条对照询盘。通过实际工单升级入口，校验三张工单四项诊断的时间、域名状态和历史快照，含垃圾箱的列表也不出现探针。逐笔核对审计中的发起人、工单编号和探针，确认工单标题未写入审计、链完整。Vitest 单文件 1/1 通过，orchestration 类型检查、Biome check 和 verify-tests（1 项，无偏差）通过。未连接外部客服、发送真实消息或验证持久化工单。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A7-SUPPORT-SNAPSHOT-AUDIT-DOT5",
+      "title": "补充工单诊断快照和审计的独立验收",
+      "summary": "在本地给一家商户发布目录，另一家保持未发布。核对新工单反映各自站点状态，旧工单不随发布改写，探针不进入商户收件箱。只新增锁定测试，不改业务代码。"
+    }
+  ]
+}
