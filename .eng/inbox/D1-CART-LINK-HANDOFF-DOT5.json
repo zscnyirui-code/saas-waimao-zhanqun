@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-CART-LINK-HANDOFF-DOT5",
+      "title": "锁定买家从双语商品链接组建询盘车后的商户收件与摘要",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-08",
+        "PKG-09",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-32"
+      ],
+      "module": "D1",
+      "accept": "D1-02/06、D2-02：本地同一发布版本中英商品链接分别解析实际两款型号，按买家选择 B、A、另一语言 B 的顺序显式组装 INQUIRY_CART，真实 Worker 首次提交及原键重放仅一笔；商户收件及同一 CRM 的业务摘要仅按 B、A 各列一次，入口标识可追溯。无真实外联，不声称浏览器购物车或逐行数量接通。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-CART-LINK-HANDOFF-DOT5",
+      "text": "本地编译并发布同一中英站点，6 次真实 Worker GET 核对两个首页及四个详情页。英语 DESK-B、英语 PANEL-A、中文 DESK-B 从页面链接显式组装成一次询盘车提交，首次 201、同键重放 200。商户收件和同一 CRM 需求摘要均按 DESK-B、PANEL-A 顺序仅列一次对应的产品 ID；重放后仍一笔询盘、一个联系人、一条 INQUIRY_CART 提交审计，首响为空。定向新测 1/1、相邻回归 7/7、Worker 类型、Biome 与 5 份锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D1-CART-LINK-HANDOFF-DOT5",
+      "title": "验证双语选品询盘在商户收件与摘要中的身份和顺序",
+      "summary": "显式详情路由、进程内 Worker 及内存 CRM。本地回执被抑制，邮件箱、外部请求、模型和扣费均为零；不涵盖浏览器持久化、数量绑定、真实上线和通知。"
+    }
+  ]
+}
