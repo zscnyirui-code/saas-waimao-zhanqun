@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-PROFORMA-TOTAL-CONSISTENCY",
+      "title": "E1 形式发票生成时核对行项目小计之和与报价总额",
+      "priority": "P2",
+      "kind": "fix",
+      "module": "E1",
+      "parent": "M-E1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "fps": [
+        "E1-01",
+        "E1-05"
+      ],
+      "accept": "限已归属 dot3 的 PKG-28 实际单据入口 createTransactionalDocsEngine().renderProformaInvoice，在 packages/transactional-docs/src/proforma.ts 校验，不改共享契约。仅用离线合成报价；逐行按既有数量与最小货币单位单价安全整数规则计算小计，以 BigInt 精确求和。输入总额偏大、偏小、单行或累计越过安全整数均拒绝并返回 AppError(invalid_input)，不重定价、不改输入；保留既有冷静期优先。正确金额（含零、边界、多行与 JPY）中英输出、纯文本和内容摘要不变。独立锁测先行，不改旧锁、模板、排版、HTTP、审批、邮件或支付，不调用真实服务。"
+    }
+  ]
+}

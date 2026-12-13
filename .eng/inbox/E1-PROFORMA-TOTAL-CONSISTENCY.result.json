@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "E1-PROFORMA-TOTAL-CONSISTENCY",
+      "text": "Dot3 #414：登记 2083902a，S2 独立锁测 467101e1（USD 差一、JPY 差一、零报非零与累计溢出共 5 红，另 8 个对照过）。S4 ca9de3e6 / e13130f3：TR-000291 离线合成 13/13，TR-000292 类型、Biome、双锁、diff 通过，TR-000293 原单据定向 7/7，TR-000294 三币种 USD/JPY/KWD 合法样本的 HTML、纯文本及摘要与原版一致。S5 独立复核含 30 例正常输出逐字相同。仅 PKG-28 单据入口，不改模板、HTTP、审批或支付，不开具真实单据或外发。"
+    },
+    {
+      "op": "changelog",
+      "task": "E1-PROFORMA-TOTAL-CONSISTENCY",
+      "title": "E1 形式发票生成前核对原报价总额与行小计",
+      "summary": "冷静期拦截仍优先。按最小货币单位精确累加既有行小计，溢出或不一致即拒绝，不替用户改价。中英输出复用同一份已核验行小计。"
+    }
+  ]
+}
