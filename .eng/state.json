@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "862d6764af49140ffd8096c43dc4e2afe3902201ad73829ab482ec87774ab54c",
+  "head": "2cae2127288522f59bbec0b58f2016c2e88b7f335c3cbda7d589b074a28a1059",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5163,
+  "seq": 5166,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -34016,6 +34016,50 @@
       "status": "ready",
       "title": "防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程",
       "updated_at": "2026-12-13T02:05:34.825Z"
+    },
+    "ENG-CONNECTOR-INBOX-DOCS": {
+      "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:30:34.147Z",
+      "deps": [
+        "ENG-09",
+        "ENG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-CONNECTOR-INBOX-DOCS",
+      "kind": "fix",
+      "module": "ENG",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "统一连接器普通交付与根工位的分片和自动合并说明",
+      "updated_at": "2026-12-13T13:30:34.147Z"
+    },
+    "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5": {
+      "accept": "只读比对连接器普通流程、根工位入口与 §3.20–3.21，登记总控修订，不动受保护文档和 #321 特殊入口。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:30:33.921Z",
+      "deps": [
+        "ENG-09",
+        "ENG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5",
+      "kind": "review",
+      "module": "ENG",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "1566d77d：docs/engineering/agents/connector-workstation.md:13,15–16 仍写上传整份台账、默认草稿和手动合并，与同文 60–66 及 AGENTS-ON-GITHUB.md §3.20–3.21 不一致。根 AGENTS.md:17,19 仍写旧领取、手改全局视图和手动合并。根入口受保护，按 dot-fleet-briefs.md §1 交总控。",
+          "ts": "2026-12-13T13:30:34.332Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对连接器工位的旧交付指令并交总控统一",
+      "updated_at": "2026-12-13T13:30:34.332Z"
     },
     "ENG-DEPLOY-RECEIPT": {
       "accept": "独立离线验收：部署跳过或缺证据时不通过；校验器按目标完整 SHA、main、deploy 工作流及实际执行的任务核对部署、迁移版本、后台健康 200/ok:true/db:ok 与反代校验；未通过不得提前发布成功标记。本任务只交付回执机制，不代表主机初始化、实际部署或回滚演练通过。",
