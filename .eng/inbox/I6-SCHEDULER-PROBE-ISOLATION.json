@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I6-SCHEDULER-PROBE-ISOLATION",
+      "title": "I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "PKG-19",
+        "PKG-12"
+      ],
+      "accept": "首页探测抛错时按既有失败值记录，不截断当前租户的独立合成询盘或后续租户；保留过滤、HTTP 状态及采样器失败语义。"
+    },
+    {
+      "op": "task_note",
+      "id": "I6-SCHEDULER-PROBE-ISOLATION",
+      "text": "独立初红 4/6，调度器验收最终 24/24，零跳过，类型、Biome 和锁指纹通过。仅使用合成站点与依赖，没有访问真实租户或部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "I6-SCHEDULER-PROBE-ISOLATION",
+      "title": "隔离首页巡检异常",
+      "summary": "个别站点的首页探测失败会留下失败样本，但不再中断整批多租户首页与合成询盘采样。"
+    }
+  ]
+}
