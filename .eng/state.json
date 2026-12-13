@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "63b75f499dc0d5c5d11d201b3664bbb60b8ae5d06547df8f86f4e1cc3aa0512a",
+  "head": "8197e6c2fbadf16ddedb81edeb2bfd2aed386fc80a02300b2c70200adfc619ff",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5058,
+  "seq": 5060,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30978,6 +30978,34 @@
       "status": "ready",
       "title": "D3 读取可见询盘上本人最近批准的平台回复投递状态",
       "updated_at": "2026-12-13T10:57:06.299Z"
+    },
+    "D3-REPLY-FAILED-HANDOFF-DOT5": {
+      "accept": "在隔离全迁移 PGlite 中以真实仓储写入询盘和分派，销售回复未交接即失败不记首响，店主另一封 SENT 后 FAILED 保留原始交接和首响，分别回读各自回执。不假设送达或完整 HTTP 回复写入；受约束合成夹具，零真实发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:23:58.381Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-REPLY-FAILED-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "离线 PGlite 全部 79 项迁移。仓储接收一笔 WEB_FORM 询盘，自动分派并由销售与店主分别从成员收件箱核对。销售将待填项改为澄清问题，确认后草稿已定稿，邮件仅排队；直接失败无交接时间，不计首次响应。店主另起草稿排队，交给发信方后再失败，原始交接时刻与询盘首响保持一致。两人分别读回本人草稿编号与失败状态，只有店主的回执有发信时间。定向锁测 10/10，另 4 项未选，仓储类型、Biome 与五份锁通过。",
+          "ts": "2026-12-13T12:23:58.565Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定销售与店主两次回复失败时各自的交接回执和询盘首响",
+      "updated_at": "2026-12-13T12:23:58.565Z"
     },
     "D3-REPLY-TEMPLATE-CREATE-PG": {
       "accept": "仅新增 @platform/db-repositories/managed-reply-template 的 createManagedReplyTemplateInDb。身份取自可信会话，在同一事务核对 ACTIVE/ONBOARDING 租户、ACTIVE 成员、OWNER/ADMIN 及 inquiry.reply 写权限，创建 0540 reply_template 与不含模板文本的审计。校验用途、名称、语言、主题与正文，变量只作纯文本原样存储；同租户同语言同名原子冲突，不覆盖。仅返回 id/name/purpose/language。用完整迁移合成数据独立锁测授权、租户隔离、冲突和审计回滚。仅约束此管理员入口，不改既有 SALES 底层能力、旧 SQL/RLS/锁测、GET；SALES 创建权限、变量求值、POST 另项，不发信、不改 UI，不代表 D3-07 全量或生产验收。",
