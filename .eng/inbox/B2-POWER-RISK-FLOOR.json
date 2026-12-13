@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-POWER-RISK-FLOOR",
+      "title": "B2 商户候选事实采用内置额定功率属性的风险下限",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08"
+      ],
+      "module": "B2",
+      "fps": [
+        "B2-04",
+        "B6-02",
+        "B6-03"
+      ],
+      "parent": "M-B2",
+      "accept": "B2-04：经内置灯饰和小家电品类族数值功率字典核对，wattage、rated_power 新候选事实默认和显式 LOW 均至少 MEDIUM。保留更高风险判断、草稿状态、原字典和其余属性；不按名字模糊匹配，不替代租户锁定版本，不改已存记录、确认流程或持久库。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-POWER-RISK-FLOOR",
+      "text": "Git v2 核实远端 held/mine 与本地 in_progress。S2 先锁 74dd066c：显式 LOW 的 W/kW 两例先红，修复后 5/5；原 B2 套件 47/47、B6 字典 29/29、七份锁、TS 和 Biome 通过。隔离商户 RPC 核实两包十个细分类，默认/LOW/HIGH 创建草稿分别 MEDIUM/MEDIUM/HIGH；未确认任何事实。S5 独立静审 965404c2 无阻断。只改进程内新建候选，不回填或变更行业包。"
+    },
+    {
+      "op": "changelog",
+      "task": "B2-POWER-RISK-FLOOR",
+      "date": "2026-12-13",
+      "title": "额定功率候选事实采用内置风险下限",
+      "summary": "灯饰 wattage 和小家电 rated_power 遵守品类族定义，不因显式请求低风险而降级。保留高风险和证据要求，近名属性不受影响。"
+    }
+  ]
+}
