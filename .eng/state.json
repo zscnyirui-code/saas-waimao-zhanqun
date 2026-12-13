@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "58661d99df04fc7f51c7f9929ef5c59a0472b9e7278a62da43b3fabbf5c09fdd",
+  "head": "f8457d1491f9f46e3f52b78cc74e52e8b959e9b0e3d789247cc0c893f5525b91",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4753,
+  "seq": 4755,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23704,6 +23704,34 @@
       "status": "ready",
       "title": "商户首页编辑器：只读核对已存英简繁草稿与翻译状态",
       "updated_at": "2026-12-13T05:21:40.958Z"
+    },
+    "ADM-EDITOR-SAVE-FEEDBACK": {
+      "accept": "仅修正编辑器手动保存的成功反馈：成功后再编辑或请求期间编辑不误报新内容已保存；保留当前内容与已成功返回的版本基线、错误和冲突，下一次手动保存仍须显式触发。独立合成场景先复现，不改保存服务、自动保存、主题或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:10:11.892Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-06"
+      ],
+      "id": "ADM-EDITOR-SAVE-FEEDBACK",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "C3-06 手动保存提示：每次接纳本地修改时推进编辑序号；保存成功按发起时序号展示，迟到的回执仍更新下次显式保存所需版本，不改写当前内容。守卫拒绝的变化不计入；保留错误与冲突提示。MWG：accessibility、html、form-factor-adaptation。中英简易模式合成回归基线 4 红 3 绿，修后 7 项全过；含编辑器相关回归共 8 个文件 94 例通过，新旧 7 份锁、类型检查和 Biome 通过。隔离 Chromium 另验桌面 Puck 保存 A 后转入简易模式改 B、窄屏简易模式在 A 请求中改 B：无旧成功提示，手动保存 B 沿用版本 18，回执 19 才提示成功。仅合成草稿及模拟动作，无真实读写；不含自动保存、完整页面验收或部署。",
+          "ts": "2026-12-13T08:10:12.031Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器继续修改草稿后不误报当前内容已保存",
+      "updated_at": "2026-12-13T08:10:12.031Z"
     },
     "ADM-EDITOR-SAVED-VERSIONS": {
       "accept": "仅真实已入库且有当前语言的首页，展开后通过现有 GET 读取历史，按 nextBefore 查看更早条目，分开显示查询时草稿号及版本号、作者类型和本地时间；中英双语、键盘与窄屏、空错重试、切换后清除旧结果；不含比较、恢复或发布。",
