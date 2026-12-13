@@ -81,9 +81,9 @@ function findMatchingPublishedFacts(visitorMessage: string, publishedFactsSummar
   const matched: string[] = []
   for (const fact of publishedFactsSummary) {
     const factLower = fact.toLowerCase()
-    // 纯数字词按整词比对，避免“40 尺柜”命中事实里的 40W / 4000lm
+    // 含数字的词可单独触发回答，须整词匹配，避免 LX15 命中 LX150、50W 命中 150W。
     const factTokens = new Set(factLower.match(/[a-z0-9]+/g) ?? [])
-    const hits = queryTerms.filter((tok) => (/^\d+$/.test(tok) ? factTokens.has(tok) : factLower.includes(tok)))
+    const hits = queryTerms.filter((tok) => (/\d/.test(tok) ? factTokens.has(tok) : factLower.includes(tok)))
     if (hits.length >= 2 || (hits.length === 1 && /\d/.test(hits[0] ?? ''))) {
       matched.push(fact)
     }
