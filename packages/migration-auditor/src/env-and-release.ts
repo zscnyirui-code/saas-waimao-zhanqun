@@ -203,19 +203,26 @@ function lexSql(sql: string): SqlToken[] {
   return out
 }
 
-/** EXPAND 阶段破坏性语句检测：基于词法扫描的代码 token，返回违规标签 */
-function findExpandDestructive(sql: string): string[] {
+/** 收缩前的正向 SQL 只做词法检查，不执行计划，也不验证回退能力。 */
+function findDestructiveSql(sql: string, phase: 'EXPAND' | 'MIGRATE_DUAL_WRITE'): string[] {
   const toks = lexSql(sql)
   const found = new Set<string>()
   const w = (k: number) => (toks[k]?.kind === 'word' ? toks[k]?.text : undefined)
+  let onConflict = false
   for (let k = 0; k < toks.length; k++) {
     const t = w(k)
+    if (toks[k]?.kind === 'punct' && toks[k]?.text === ';') onConflict = false
+    if (t === 'on' && w(k + 1) === 'conflict') onConflict = true
     if (t === 'drop') found.add('DROP（列 / 表 / 索引 / 架构 / 视图 / 约束）')
     else if (t === 'truncate') found.add('TRUNCATE')
     else if (t === 'rename') found.add('RENAME（列 / 约束 / 表改名）')
     else if (t === 'delete') found.add('DELETE')
-    else if (t === 'do') found.add('DO 块（不可审计）')
-    else if (t === 'execute') found.add('EXECUTE 动态 SQL（不可审计）')
+    else if (t === 'do') {
+      // 双写回填的 ON CONFLICT [冲突目标] DO NOTHING / UPDATE 不是匿名代码块。
+      const upsert = phase === 'MIGRATE_DUAL_WRITE' && onConflict && (w(k + 1) === 'nothing' || w(k + 1) === 'update')
+      if (!upsert) found.add('DO 块（不可审计）')
+      onConflict = false
+    } else if (t === 'execute') found.add('EXECUTE 动态 SQL（不可审计）')
     else if (t === 'alter' && w(k + 1) === 'table') {
       for (let j = k + 2; j < toks.length && toks[j]?.text !== ';'; j++) {
         if (w(j) !== 'type') continue
@@ -501,8 +508,8 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
           violations.push(`阶段 ${step.phase} 缺少可回退 rollbackSql`)
         }
 
-        if (step.phase === 'EXPAND') {
-          for (const label of findExpandDestructive(step.sql)) violations.push(`EXPAND 阶段禁止破坏性语句：${label}`)
+        if (step.phase === 'EXPAND' || step.phase === 'MIGRATE_DUAL_WRITE') {
+          for (const label of findDestructiveSql(step.sql, step.phase)) violations.push(`${step.phase} 阶段禁止破坏性语句：${label}`)
         }
 
         if (step.phase === 'MIGRATE_DUAL_WRITE' && !step.dualWriteFlagKey?.trim()) {
