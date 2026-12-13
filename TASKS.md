@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 785 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 786 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 524 |
+| 就绪（ready） | 525 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 524
+## 就绪（ready）· 525
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -242,6 +242,7 @@
 | D4-INQUIRY-HISTORY-ROUNDTRIP-DOT5 | 锁定同一买家跨渠道询盘与联系人历史回读 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-OWN-DEAL-EDIT-BASELINES-PG | D4 本人未关闭商机的跟进日期与预计金额编辑基线分页读取 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5 | 独立验收：销售本人商机的跟进日期读取、修改与换负责人 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-34 | D4 |  |  |  |
+| D4-REOPEN-DUE-HANDOFF-DOT5 | 锁定商机成交或流失后退出待跟进、重开后按原日期恢复并可改期 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
 | D5-CHAT-EN-HOW-MUCH | 识别英语买家 How much for 批量询价并引导留资 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
 | D5-CHAT-MESSAGE-ROUTING-DOT5 | 锁定英文咨询转留言后两名销售的收件箱轮派 | review | P1 | PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D5 |  |  |  |
