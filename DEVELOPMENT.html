@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：接通自动合并后主线版本的受控测试服部署移交（DEPLOY-AUTOMERGE-HANDOFF-TEST）</h3>
+      <p>agents-automerge 在同提交双绿自动合并与分片台账归并后，经 deploy-handoff 核验急停、主线 SHA 一致性与同 SHA 单次去重，仅以内置令牌向 deploy.yml 下发一次 workflow_dispatch；保留 deploy.yml 的 test-server 环境与只读权限，离线合成验收 78/78 通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收工厂相册改组后双语图集重发（B3-FACTORY-GALLERY-RELEASE-DOT5）</h3>
+      <p>本地相册改组并显式编译后，两语买家页在重发前仍保留原分组；重发后改组照片只在检测组出现，邻图不变。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：登记单品询盘数量缺失（D1-SKU-QUANTITY-INTAKE-DOT5）</h3>
       <p>D1-SKU-QUANTITY-CRM 交 dot3；仅 Worker JSON 到内存收件箱，未改业务、未验浏览器或报价。</p>
     </article>

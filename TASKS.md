@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 757 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 759 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 76 |
-| 就绪（ready） | 497 |
+| 等待依赖（pending） | 77 |
+| 就绪（ready） | 498 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 497
+## 就绪（ready）· 498
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -139,6 +139,7 @@
 | B2-RANGE-RECEIPT-PUBLISH-DOT5 | 验收商品区间与日期从确认回执到双语买家详情和站内索引 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B2 |  |  |  |
 | B2-WIZARD-REIMPORT-QA-DOT5 | 锁定向导二次导入事实需要确认才生效 | review | P1 | PKG-08、PKG-13 | B2 |  |  |  |
 | B2-WIZARD-SPEC-PUBLISH-QA-DOT5 | 锁定商品确认事实替换时旧发布保留、修复引用后再切换 | review | P1 | FRZ-05、PKG-07、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | B2 |  |  |  |
+| B3-FACTORY-GALLERY-RELEASE-DOT5 | 验收工厂实拍重新分组后双语买家图集的发布边界 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-30 | B3 |  |  |  |
 | B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-08、PKG-34 | B3 |  |  |  |
 | B3-PROFILE-STORY-FRESHNESS-DOT5 | 验收企业数字更正经确认后才进入三语公司故事草稿 | review | P1 | FRZ-05、PKG-01、PKG-08、PKG-30 | B3 |  |  |  |
 | B3-TERMS-CROSS-EDIT-DOT5 | 锁定企业贸易术语和付款方式交替保存后的整档回读 | review | P1 | FRZ-04、FRZ-05、PKG-30、PKG-34 | B3 |  |  |  |
@@ -562,7 +563,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 76
+## 等待依赖（pending）· 77
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -602,6 +603,7 @@
 | M-H6 | 模块 H6 自主度与常设授权（R1，5 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-H2 | H6 |  |  |  |
 | M-I3 | 模块 I3 审计日志（R1，6 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A2 | I3 |  |  |  |
 | M-I4 | 模块 I4 计量与成本（R1，8 个功能点） | module | P0 | FRZ-04、FRZ-05、FRZ-06、M-A5、M-H1 | I4 |  |  |  |
+| XR-DEPLOY-AUTOMERGE-HANDOFF-TEST | 独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test） | review | P0 | DEPLOY-AUTOMERGE-HANDOFF-TEST | J4 |  |  |  |
 | XR-ENG-23 | 交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer） | review | P0 | ENG-23 |  |  |  |  |
 | XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 交叉评审 FIX-AUTOMERGE-CONCURRENCY-CATCHUP：agents-automerge 并发补合机制（实现分支 agent/gemini-fix-automerge-catchup） | review | P0 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP |  |  |  |  |
 | XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  |  |  |

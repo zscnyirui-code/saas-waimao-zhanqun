@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "d1450376f3e55730616c8c2885f0abcd02e5355ab73b46d443df29557c1d5579",
+  "head": "f7f9cf4179f3c10a1cec3b52b355e5f69e231c230c07a7a5677176bcd2a8819b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5134,
+  "seq": 5138,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26708,6 +26708,37 @@
       "status": "ready",
       "title": "工厂相册照片改组后移出原组（PR #256 补登）",
       "updated_at": "2026-12-12T14:51:24.688Z"
+    },
+    "B3-FACTORY-GALLERY-RELEASE-DOT5": {
+      "accept": "B3-08、B5-01、C1-01/05、C7-01/02/03：从实际相册把合成实拍从车间移入检测组，按相册顺序显式组装两语 FactoryGallery；本地重发前 Worker 仍读旧图集，重发后两语图、分组说明和顺序一致，移动图只出现一次，邻图不变。非自动同步或真实上传。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:15:02.290Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-FACTORY-GALLERY-RELEASE-DOT5",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B3-08、B5-01、C1-01/05、C7-01/02/03：四张合成实拍元数据，移动中间的照度计图，从车间组移到检测组。按相册服务实际读回顺序显式构建双语 FactoryGallery。编译新版本但未重发时，两语 Worker 仍逐字返回首版；重发后车间 3→2、检测 1→2，照度计仅出现一次，其余图片相对顺序不变。核查两语分组标题、图注、图片路径、尺寸和懒加载。新验收 1/1、五组回归 32/32、TS、Biome、五份锁通过。仅本地 HTML，不覆盖自动同步、真图上传或图片下载。",
+          "ts": "2026-12-13T13:15:02.423Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收工厂实拍重新分组后双语买家图集的发布边界",
+      "updated_at": "2026-12-13T13:15:02.423Z"
     },
     "B3-LOGO-LIGHT-MONOGRAM-CONTRAST": {
       "attempts": 0,
@@ -32386,11 +32417,17 @@
       "id": "DEPLOY-AUTOMERGE-HANDOFF-TEST",
       "kind": "fix",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "总控已实现受控测试服部署移交（实现分支 agent/gemini-deploy-automerge-handoff-test）：automerge.mjs 新增纯函数 evaluateDeployHandoff（严格失败关闭），cli.mjs 在 tryAutomergeCandidates 写入同提交双绿合并证明并新增 deploy-handoff 子命令（校验急停、主线 ref、成功事件、双绿合并记录、远端 main HEAD 一致性与 deploy.yml 同 SHA 去重后，以内置 GITHUB_TOKEN 发起单次 workflow_dispatch），agents-automerge.yml 仅最小提升 actions: write 并在 inbox-rollup 后调用 deploy-handoff，不接触 test-server 环境或任何部署密钥，deploy.yml 保持原环境保护与最小权限。离线合成事件与回归测试 78/78 全绿，已锁定 .eng/test-locks/locks-deploy-automerge-handoff-tests.json；未提供新凭据、未直推、未执行真实部署。",
+          "ts": "2026-12-13T13:15:02.562Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "接通自动合并后主线版本的受控测试服部署触发",
-      "updated_at": "2026-12-13T10:58:59.254Z"
+      "updated_at": "2026-12-13T13:15:02.562Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -41539,6 +41576,24 @@
       "status": "ready",
       "title": "交叉评审 D2-PLATFORM-FIRST-REPLY（实现分支 agent/dot/d2-platform-first-reply，#274）",
       "updated_at": "2026-12-12T15:11:27.744Z"
+    },
+    "XR-DEPLOY-AUTOMERGE-HANDOFF-TEST": {
+      "accept": "由非实现分支独立复核 evaluateDeployHandoff、cli.mjs deploy-handoff 与 agents-automerge.yml 的同 SHA 单次去重、失败/非主线/停工/漂移失败关闭、最小权限与环境保护边界，按模板写 docs/engineering/reviews/DEPLOY-AUTOMERGE-HANDOFF-TEST-cross-review.md 并经 collab.mjs verify-review 通过。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:15:02.689Z",
+      "deps": [
+        "DEPLOY-AUTOMERGE-HANDOFF-TEST"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-DEPLOY-AUTOMERGE-HANDOFF-TEST",
+      "kind": "review",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "独立交叉评审：DEPLOY-AUTOMERGE-HANDOFF-TEST（实现分支 agent/gemini-deploy-automerge-handoff-test）",
+      "updated_at": "2026-12-13T13:15:02.689Z"
     },
     "XR-ENG-05": {
       "attempts": 0,
