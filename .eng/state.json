@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "3bbb3dda6b9f032ea5f36e3e534aed90e915e1e7026bae9eeb9122a1f2d96b8f",
+  "head": "3c0536e6dd77bf9f1a346c67dde404fcef8f741e2d6296a74da32a42391d5ebb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5012,
+  "seq": 5014,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -25510,6 +25510,40 @@
       "status": "ready",
       "title": "独立验收：证书到期联动已确认事实和编辑器预检",
       "updated_at": "2026-12-13T03:44:59.783Z"
+    },
+    "B2-CSV-SPEC-HANDOFF-DOT5": {
+      "accept": "合成原始 CSV 登记后按商户选列解析双型号功率和质保，显式单位优先，千瓦和年换算成瓦和月。将原文件 ID 与型号类型值明确交给台账；未选列不入账，未确认引用拒绝发布，全部确认后买家规格不串型号。非自动导入、真实上传或生产。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:50:05.365Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-CSV-SPEC-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B1-08/09、B2-02/03/12、C1-03：本地登记合成灯具 CSV，核对原始字节摘要和第 2、4 行出处。商户仅选功率、质保，按型号显式传入类型值及原文件 ID，未选材质不入账。三条确认、一条草稿时发布返回 422 fact_unconfirmed 且无路由。补确认后另行发布，默认和英文两条 Worker 路径实读 GL-A 27 W、36 months，GL-B 45 W、18 months。新测 1/1、回归 16/16、TS、Biome 和五份锁通过。无模型、真实上传或生产发布，不代表自动导入。",
+          "ts": "2026-12-13T11:50:05.546Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收灯具原始 CSV 规格换算、商户确认与买家页交接",
+      "updated_at": "2026-12-13T11:50:05.546Z"
     },
     "B2-EDITOR-FACT-EXPIRY-GATE": {
       "attempts": 0,
