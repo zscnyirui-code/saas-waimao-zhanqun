@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C6-PUBLISH-FACT-EXPIRY-UTC",
+      "title": "让数据库发布质检与编辑器使用同一 UTC 事实到期规则",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "C6",
+      "parent": "M-C6",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "fps": [
+        "C6-02"
+      ],
+      "accept": "用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。"
+    }
+  ]
+}
