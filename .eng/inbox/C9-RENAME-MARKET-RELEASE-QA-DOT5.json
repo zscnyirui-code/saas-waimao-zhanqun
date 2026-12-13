@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C9-RENAME-MARKET-RELEASE-QA-DOT5",
+      "title": "验收英文指南改址并新增简繁版后旧书签与三语入口同步切换",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-05",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "C9",
+      "fps": [],
+      "accept": "本地先发布仅英文指南，经实际编辑器改址与补简繁、显式重发；重发前旧指针、页面和站点地图保持，重发后旧英文规范路径自动 301。Worker 读取新三语正文、语言切换、canonical/hreflang/x-default 和 sitemap；不手填映射、不触及真实域名或收录。"
+    },
+    {
+      "op": "task_note",
+      "id": "C9-RENAME-MARKET-RELEASE-QA-DOT5",
+      "text": "C3-10/C5-09/C7-03/C9-01：本地 T1 英文指南发版后退回草稿，编辑器改址并保存简繁正文。重发前原指针、正文和站点地图不变，三个新址均为 404。重发后旧英文规范地址自动 301，跟随 Location 和英→简→繁→英切换核对正文、当前语言、canonical、hreflang、x-default 与地图。13 次 Worker GET；Vitest 1/1、类型、Biome、新锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C9-RENAME-MARKET-RELEASE-QA-DOT5",
+      "title": "核对英文指南改址后的旧书签和三语买家入口",
+      "summary": "合成商户用编辑器生成改址规则，按实际买家链接验收三语发布，未手填跳转表。无真实支付、认证、域名、外网或搜索引擎收录验证，不覆盖旧译文链接。"
+    }
+  ]
+}
