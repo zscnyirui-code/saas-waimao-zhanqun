@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "235e8a2a32f6374099ad898e33926a2e52b5c98c86e21cf534d6902a13b39246",
+  "head": "c3e5c4c9b0fd9f7c71cbc242dddbe47f7dc43eb9746176fcd8bb3a0ebdc22f13",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5416,
+  "seq": 5418,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34010,12 +34010,23 @@
       "id": "D3-OWN-MANUAL-DRAFT-SAVE-PG",
       "kind": "feature",
       "module": "D3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "按 #829 已归并的 D3-01 / A2-02 / A2-06 验收推进。本次只增加商户本人为当前接单咨询创建 USER/DRAFT 的 PostgreSQL 入口。可信会话的同租户在任成员同时具备读取和回复权限，且仍是有效询盘的当前接单人；重放须重新检查，不依赖上一次授权。合成验收只触及隔离数据库，不接触实际商户、买家和外部服务。",
+          "ts": "2026-12-13T17:17:43.809Z"
+        },
+        {
+          "actor": "codex:dot3",
+          "text": "验收范围：同店同作者同询盘同内容同幂等键重放只保留一份未发草稿；拒绝不同意图或已定稿冲突，不覆盖历史草稿，不泄露冲突方资料。比对重新读取的状态、改派以后拒绝原接单人、出站与交付事件没有产生、首次回复时间未改变，正文不写日志。无审批、模板、AI、发件、HTTP 或界面。具体第一红、回归运行和审阅证据留在原 PR，不在分片标为通过或完成。",
+          "ts": "2026-12-13T17:17:44.007Z"
+        }
+      ],
       "parent": "M-D3",
       "priority": "P1",
       "status": "ready",
       "title": "为本人接单的询盘保存一份手写未发送回复草稿（Dot3）",
-      "updated_at": "2026-12-13T16:08:41.249Z"
+      "updated_at": "2026-12-13T17:17:44.007Z"
     },
     "D3-OWN-REPLY-DELIVERY-PG": {
       "accept": "仅新增 @platform/db-repositories/own-reply-delivery 的 getLatestOwnReplyDeliveryInDb(db, tenantId, userId, inquiryId)。租户和用户来自可信会话，非法 UUID 为 invalid_input。只读 MEMBER 单查询同快照核验 ACTIVE 成员、inquiry.view 读和 inquiry.reply 写权限，无权 forbidden。限同租户、非自测、非垃圾且当前可见的询盘；SALES 本人开关启用时限分配给本人。仅取本人批准的 outbound_message REPLY，按原始 approved_at 降序、消息 id 升序取一条；缺失、不可见、无本人回复均 null。只返 {replyDraftId,status,sentAtIso}，原样保留七态与可空的 UTC 发信时间；排队不等于交给发信方，SENT 不等于 DELIVERED。不取自动回执、转发、联系方式、正文、失败原因或发信方信息。离线合成库锁测，不写库、不发信、不改既有锁、迁移、HTTP 或 UI。",
