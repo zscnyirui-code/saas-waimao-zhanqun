@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "8faddd64de3910781e4d30dd43ca8af035202dce9d2790456fb22f090149f27c",
+  "head": "8daa1386402ce36af1c1afcb3aa6987107afe7e96ca16ae661b35e5f118dcb27",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5093,
+  "seq": 5096,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -32206,6 +32206,54 @@
       "status": "ready",
       "title": "E1 形式发票已发送和已查看报价在有效期截止瞬间起标记过期",
       "updated_at": "2026-12-13T07:28:48.603Z"
+    },
+    "E1-PROFORMA-TAX-LOCALE": {
+      "accept": "dot3 以真实报价服务生成的合成 FOB 等默认提示锁测。英文 HTML 与纯文本责任段均按仓库既有语义用英文展示；保留中文及自定义文案、原报价与金额。仅核对语言，不代算税费，不改审批、收款或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:47:29.490Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-PROFORMA-TAX-LOCALE",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "英文形式发票按语言显示平台默认贸易术语责任提示",
+      "updated_at": "2026-12-13T12:47:29.490Z"
+    },
+    "E1-PROFORMA-TAX-LOCALE-INTAKE-DOT5": {
+      "accept": "按 E1-05/11 在隔离环境把合成报价服务的默认提示传给中英文形式发票，核对 HTML 与纯文本责任段；若缺口成立，只新增台账分片登记给 dot3，不改业务代码、金额或条款。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:47:29.311Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-PROFORMA-TAX-LOCALE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "412b8ef8 离线：createQuoteDraft → renderProformaInvoice，EXW、FOB、CIF、DAP、DDP 各一份合成草稿，分别渲染 en、zh-CN。两种输出标题均正确，英文 HTML 与纯文本的 10 处责任正文均照录中文默认值，中文 10 处对照一致。原报价未变，无审批、发信、网络或结算。",
+          "ts": "2026-12-13T12:47:29.664Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对并登记英文形式发票默认税费提示的语言缺口",
+      "updated_at": "2026-12-13T12:47:29.664Z"
     },
     "E1-PROFORMA-TOTAL-CONSISTENCY": {
       "accept": "限已归属 dot3 的 PKG-28 实际单据入口 createTransactionalDocsEngine().renderProformaInvoice，在 packages/transactional-docs/src/proforma.ts 校验，不改共享契约。仅用离线合成报价；逐行按既有数量与最小货币单位单价安全整数规则计算小计，以 BigInt 精确求和。输入总额偏大、偏小、单行或累计越过安全整数均拒绝并返回 AppError(invalid_input)，不重定价、不改输入；保留既有冷静期优先。正确金额（含零、边界、多行与 JPY）中英输出、纯文本和内容摘要不变。独立锁测先行，不改旧锁、模板、排版、HTTP、审批、邮件或支付，不调用真实服务。",
