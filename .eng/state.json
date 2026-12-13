@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "65fe330de7313e7a6dab924a176f3bb3ee6bec03ab04ec52a8671f21d5c49037",
+  "head": "24e57adeaf207ae7666e4d87f21890b7e8860a20a9ff72e3dd42ced8fc4eef62",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4984,
+  "seq": 4987,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28977,6 +28977,54 @@
       "status": "ready",
       "title": "验收内页改址后的增量发布与双语买家入口",
       "updated_at": "2026-12-13T08:44:32.095Z"
+    },
+    "C6-STALE-REPORT-INTAKE-DOT5": {
+      "accept": "核对 C6-03/04、已有 WARNING 规则、候选快照和报告 GET，登记给原业务线一项可独立实现的持久化接线，不把本地预览标记当作生产闭环，当前只新增台账分片。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:30:13.196Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-STALE-REPORT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "5a425b55：#309 标记过期，#643 仅本地。guards 已有警告规则，#165 GET 仅读已存报告。缺同版 qa_finding 写入，仅登记。",
+          "ts": "2026-12-13T11:30:13.449Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "登记过期译文到同版候选质检报告的接线缺口",
+      "updated_at": "2026-12-13T11:30:13.449Z"
+    },
+    "C6-STALE-TRANSLATION-FINDING-PG": {
+      "accept": "Dot2｜C6-03/04：在平台授权事务冻结 BUILDING 候选的 release_page 与页面版本时，同一快照只取该租户已启用且有译文的 STALE 项；同版 RUNNING 报告按页和语种幂等写入一条 WARNING stale_translation，含 page_id、locale、文档指针、原因和可定位的站内修复引用。保持既有 GET 白名单，不透出原始 fix_url。全迁移库核对改源文后简中过期、修正后新候选无警告而旧报告不变；排除异户、锁定和缺译，失败整笔回滚。警告不阻断，不改已有阻断项，不自动通过或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:30:13.339Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-01",
+        "PKG-18",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-STALE-TRANSLATION-FINDING-PG",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "冻结候选页时将过期译文写入同版本质检警告",
+      "updated_at": "2026-12-13T11:30:13.339Z"
     },
     "C6-WORKER-REDIRECT-ROLLBACK-DOT5": {
       "accept": "编译和实际本地发布两版包含不同旧址重定向与正文的站点，回滚到第一版不重传文件。通过真实买家 Worker 跟随 301 验证各版本目标、正文、canonical、已无效的另一地址和单一当前版本。仅合成数据，无线上切换。",
