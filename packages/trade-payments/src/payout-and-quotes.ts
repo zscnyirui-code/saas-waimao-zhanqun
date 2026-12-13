@@ -32,6 +32,10 @@ const INCOTERM_TAX_HINTS: Record<IncotermCode, string> = {
   DDP: 'DDP（完税后交货）：卖家承担运至指定目的地并完成目的国进口清关、进口关税与税费的责任；平台仅汇总货款，不代算进口税费。',
 }
 
+// 0610 quote_line: PostgreSQL 按 Unicode 码点计长；numeric(14,3) 的整数部分最多 11 位。
+const MAX_LINE_DESCRIPTION = 2_000
+const MAX_LINE_QUANTITY = 99_999_999_999
+
 function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: QuoteLineItem[]; totalAmountMinor: number } {
   if (!Array.isArray(rawLines) || rawLines.length === 0) {
     throw new AppError('validation_failed', '报价单至少需要包含一条行项目')
@@ -44,8 +48,14 @@ function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: 
   for (const item of rawLines) {
     const sku = requireNonEmptyString(item.sku, 'sku')
     const description = requireNonEmptyString(item.description, 'description')
+    if (description.length > 2 * MAX_LINE_DESCRIPTION || [...description].length > MAX_LINE_DESCRIPTION) {
+      throw new AppError('validation_failed', `行项目 ${sku} 描述不能超过 ${MAX_LINE_DESCRIPTION} 个字符`)
+    }
     if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
       throw new AppError('validation_failed', `行项目 ${sku} 数量必须为正整数`)
+    }
+    if (item.quantity > MAX_LINE_QUANTITY) {
+      throw new AppError('validation_failed', `行项目 ${sku} 数量不能超过 ${MAX_LINE_QUANTITY}`)
     }
     if (!Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor < 0) {
       throw new AppError('validation_failed', `行项目 ${sku} 单价必须为非负整数最小货币单位`)
