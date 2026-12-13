@@ -42,6 +42,10 @@ export function MobileCollectionView({
   const tabEntries = Object.entries(section.tabs) as [string, string][]
   const firstTab = Object.keys(en[kind].tabs)[0] ?? 'all'
   const [activeTab, setActiveTab] = useState(firstTab)
+  const activeIndex = Math.max(
+    0,
+    tabEntries.findIndex(([key]) => key === activeTab),
+  )
   const [viewState, setViewState] = useState<MobileViewState>(initialState)
 
   useEffect(() => {
@@ -74,15 +78,29 @@ export function MobileCollectionView({
       </div>
 
       <div role="tablist" aria-label={section.tabsLabel} className="flex gap-1 overflow-x-auto border-b border-line pb-px">
-        {tabEntries.map(([tabKey, label]) => {
-          const selected = activeTab === tabKey
+        {tabEntries.map(([tabKey, label], index) => {
+          const selected = index === activeIndex
           return (
             <button
               key={tabKey}
               type="button"
               role="tab"
               aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
               onClick={() => setActiveTab(tabKey)}
+              onKeyDown={(event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+                if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return
+                const step = event.key === 'ArrowLeft' ? -1 : 1
+                const nextIndex = (index + step + tabEntries.length) % tabEntries.length
+                const entry = tabEntries[nextIndex]
+                const next = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('button[role="tab"]')[nextIndex]
+                if (!entry || !next) return
+                event.preventDefault()
+                setActiveTab(entry[0])
+                next.focus({ preventScroll: true })
+                next.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+              }}
               className="ui-interactive relative shrink-0 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink aria-selected:border-brand aria-selected:text-brand"
             >
               {label}
