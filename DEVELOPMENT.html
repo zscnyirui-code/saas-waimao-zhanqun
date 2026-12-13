@@ -10,6 +10,66 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核对历史回滚时买家正文与收录指令同步恢复（C7-SUBDOMAIN-ROLLBACK-QA-DOT5）</h3>
+      <p>在同一本地平台子域跨两个发布版本回滚，恢复对应版本的买家首页、robots.txt 和站点地图。未测试真实域名、CDN、实际收录或生产回滚时限。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复核 25 个主线 PR 及跨截点的两份分片（J4-POST4B5C4741-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>附只读核对脚本。区分本地目录到买家页、交接与实际送达、空明细与免费样品，不把本地测试当成部署验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收双语灯具下载中心与附件版本同步（C7-IES-DOWNLOAD-REVISION-DOT5）</h3>
+      <p>沿英中下载中心链接读取两款灯具合成文件，确认新版本生效前后页面和附件匹配，替换一款不改变另一款。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分九系统历史归档、运行日志和评审结论（J4-SELFHOSTED-RECEIPT-TRACE-DOT5）</h3>
+      <p>对照两份合并报告、测试登记与独立归档。附只读脚本，不披露原始交互，不启动容器，不复演、不执行部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：结构化文案重试后商户可用余额与审计逐笔对齐（H1-RETRY-WALLET-RPC-DOT5）</h3>
+      <p>文案从本地运行时直接调用，余额走进程内 wallet.getSnapshot。使用合成登录与本地确定性传输，仅核对本地价目计量；外部模型适配器、托管收银台和全局 fetch 均未调用。不代表真实支付、供应商账单、主备切换或持久化。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分平台回复交接前、后的失败回执（D3-REPLY-FAILED-HANDOFF-DOT5）</h3>
+      <p>本人回执与团队首响同时核对。使用本地 SQL 模拟草稿、成员确认与投递状态，由真实数据库触发器写入时间；未调用线上服务或实际发信，不等于收件、完整 HTTP 写入或生产验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定二次发布上传中断后的买家阅读与重试（C6-UPLOAD-INTERRUPT-QA-DOT5）</h3>
+      <p>进程内验证部分上传不切换买家版本，恢复后由商户显式重试。未杀进程，不含真实存储、CDN、自动重试或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分 B-014 已有评审记录与批次待核范围（J4-B014-XR-EVIDENCE-DOT5）</h3>
+      <p>核对四项历史评审、当前测试入口和文件摘要，附只读复核脚本。不把历史通过数当作当前实跑，不代替独立签收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商品页重建时重新读取行业包（ADM-PROD-PACK-SESSION）</h3>
+      <p>即使界面语言不变，新视图也不再沿用上一次的行业包预览或错误提示。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验证站内信跨窗口补读及重试时的未读点（A6-INBOX-WINDOW-ACK-DOT5）</h3>
+      <p>79 份迁移的隔离 PGlite，合成成员经本地会话和站内信 GET 读取，已读操作调用实际成员仓储。初始一条为历史夹具，后续 51 条经站内入箱。针对性 Vitest 6/6、admin 类型检查及 Biome 通过。未测试浏览器、HTTP 写接口、真实身份或站外送达。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：商品轮播改序后，竖版分镜沿用对应图片的已确认规格（F4-CAROUSEL-TIMELINE-DOT5）</h3>
+      <p>覆盖七张图、三轮共二十一段分镜及曲库标识。仅本地内存服务和显式交接，不证明自动串接、实际音乐授权、素材上传或视频成片。模型调用、视频适配器、社媒连接及 fetch 调用均为零，未发布。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收商品实拍缺口与补图重发后的买家页（C2-PRODUCT-SLOT-WORKER-DOT5）</h3>
+      <p>商品位不会以图库、AI 图或低清图充当实拍。显式采用补图结果并本地重发后，买家页展示新图而功率保持不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：入驻团队补译和更正公司故事后保留原确认归属（A2-STORY-TEAM-RETURN-DOT5）</h3>
+      <p>在 79 份迁移的隔离 PGlite 库，以本地合成会话串联三个同源处理函数和普通阅读仓储。两个不同确认版本对应两条审计记录，没有外网请求。针对性 Vitest 32/32、admin 类型和 Biome 通过。进度为预置夹具，不代表真实身份验证、线上翻译、页面自动接线或外部发布。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收到期跟进查询的旧快照晚到场景（D4-DUE-INFLIGHT-SNAPSHOT-DOT5）</h3>
+      <p>仅组件使用独立 DOM，连接真实本地处理器，未访问外网。只验证跨截止日的两次查询，不涵盖同截止日重查、真实浏览器或线上环境；未更改 #663 原锁测和任何业务校验。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户事实证据标志校验类型（B2-FACT-EVIDENCE-BOOLEAN-SHAPE）</h3>
+      <p>录入或确认事实时，已填写的证据匹配和授权标志须为布尔值。不合格式的输入不会替代已确认内容。可选项仍可留空，原证据和人工确认要求不变。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：自动保存时不再提前提示成功（ADM-EDITOR-AUTOSAVE-PENDING）</h3>
       <p>保存中继续编辑时，顶栏会保留未保存提示，直到最新修改也保存成功。</p>
     </article>

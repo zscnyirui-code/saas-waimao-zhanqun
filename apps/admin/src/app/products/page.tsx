@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { ProductsReadonlyShell } from '@/components/desktop/catalog-products-shell'
@@ -17,7 +18,7 @@ export default async function ProductsPage() {
       <div className="space-y-6">
         <ProductsReadonlyShell locale={locale} />
         <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-          <PackPreview key={locale} locale={locale} copy={locale === 'en' ? en : zhCN} />
+          <PackPreview key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
         </div>
       </div>
     </AppShell>
