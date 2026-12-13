@@ -1,7 +1,7 @@
 // E1 报价单与形式发票（Proforma Invoice）渲染器：遵循 responsive-table 与 @media print，支持中英双语、防诈骗冷静期阻断及草稿汇款信息屏蔽。
 
 import { createHash } from 'node:crypto'
-import { AppError } from '@platform/core'
+import { AppError, safeInt } from '@platform/core'
 import { buildInvoiceVerificationUrl, computeLineSubtotalMinor, escapeHtml, formatIntegerWithCommas, formatMinorUnitsMajor } from './sanitize.ts'
 import type { ProformaInvoiceRenderInput, RenderedProformaDocument } from './types.ts'
 
@@ -116,6 +116,16 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     throw new AppError('precondition_failed', 'payout account is in 24h security cooling-off period')
   }
 
+  // The approved total is authoritative: verify it, never reprice it for display.
+  const invoiceLines = quote.lines.map((line) => ({
+    line,
+    subtotalMinor: computeLineSubtotalMinor(line.quantity, line.unitPriceMinor),
+  }))
+  const sumMinor = invoiceLines.reduce((sum, { subtotalMinor }) => sum + BigInt(subtotalMinor), 0n)
+  if (safeInt(sumMinor, 'lineItemsTotalMinor') !== safeInt(quote.totalAmountMinor, 'totalAmountMinor')) {
+    throw new AppError('invalid_input', 'quote total does not match its line subtotals')
+  }
+
   const labels = LABELS_BY_LOCALE[input.locale]
   const documentNumber = quote.version > 1 ? `${quote.quoteNumber}-v${quote.version}` : quote.quoteNumber
   const verificationUrl = buildInvoiceVerificationUrl(input.verificationBaseUrl, quote.verificationQrToken)
@@ -137,10 +147,9 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
   const safeVerificationUrl = escapeHtml(verificationUrl)
   const safeTotalFormatted = escapeHtml(totalFormatted)
 
-  const tableRowsHtml = quote.lines
-    .map((line) => {
+  const tableRowsHtml = invoiceLines
+    .map(({ line, subtotalMinor }) => {
       const unitFormatted = `${quote.currency} ${formatMinorUnitsMajor(line.unitPriceMinor, quote.currency)}`
-      const subtotalMinor = computeLineSubtotalMinor(line.quantity, line.unitPriceMinor)
       const subtotalFormatted = `${quote.currency} ${formatMinorUnitsMajor(subtotalMinor, quote.currency)}`
       const qtyFormatted = formatIntegerWithCommas(line.quantity)
       return [
@@ -264,9 +273,8 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     '</html>',
   ].join('\n')
 
-  const plainLines = quote.lines.map((line, idx) => {
+  const plainLines = invoiceLines.map(({ line, subtotalMinor }, idx) => {
     const unitFormatted = `${quote.currency} ${formatMinorUnitsMajor(line.unitPriceMinor, quote.currency)}`
-    const subtotalMinor = computeLineSubtotalMinor(line.quantity, line.unitPriceMinor)
     const subtotalFormatted = `${quote.currency} ${formatMinorUnitsMajor(subtotalMinor, quote.currency)}`
     const qtyFormatted = formatIntegerWithCommas(line.quantity)
     return `${idx + 1}. [${line.sku}] ${line.description} | ${labels.colQuantity}: ${qtyFormatted} | ${labels.colUnitPrice}: ${unitFormatted} | ${labels.colSubtotal}: ${subtotalFormatted}`

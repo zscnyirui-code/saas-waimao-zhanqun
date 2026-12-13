@@ -831,6 +831,9 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
 
 function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileContext): string {
   const parts: string[] = []
+  const appendTableCells = (cells: unknown): void => {
+    for (const cell of asArray(cells)) parts.push(asString(cell))
+  }
   const visit = (list: readonly unknown[]): void => {
     for (const raw of list) {
       const block = raw as ComponentData
@@ -840,6 +843,17 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
       }
       for (const extra of extractRound2PlainText(block)) parts.push(extra)
+      if (block.type === 'ComparisonTable') {
+        appendTableCells(props.columns)
+        for (const rawRow of asArray(props.rows)) {
+          const row = asRecord(rawRow)
+          parts.push(asString(row.feature))
+          appendTableCells(row.values)
+        }
+      } else if (block.type === 'DataTable') {
+        appendTableCells(props.headers)
+        for (const row of asArray(props.rows)) appendTableCells(row)
+      }
       if (block.type === 'Pricing') {
         const plan = asRecord(props.plan)
         if (plan.kind === 'tiers') {
