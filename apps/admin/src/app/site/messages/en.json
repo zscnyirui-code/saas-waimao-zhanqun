@@ -24,8 +24,8 @@
       },
       "pages": {
         "title": "Pages",
-        "desc": "Review core storefront page slots across Home, Products, Factory, Quality, About, and Contact.",
-        "cta": "Manage Pages"
+        "desc": "See example paths for six common storefront pages, from Home to Contact.",
+        "cta": "View examples"
       },
       "theme": {
         "title": "Theme & Global Styles",
@@ -46,27 +46,19 @@
   },
   "pages": {
     "title": "Site Pages",
-    "subtitle": "Inspect core storefront page slots and multilingual draft readiness, then launch the visual editor or SEO workbench.",
+    "subtitle": "These six examples are for reference only. This list does not show your actual pages, languages or publication status. Open the editor to choose a page.",
     "openEditor": "Open Visual Editor",
     "openSeo": "Open SEO Workbench",
     "openFacts": "Review Fact Ledger",
-    "tableCaption": "Core storefront page inventory",
-    "cols": {
-      "page": "Page",
-      "route": "Route",
-      "locales": "Target Locales",
-      "status": "Publish Status",
-      "action": "Action"
-    },
-    "statusDraft": "Draft / Not published",
-    "editAction": "Edit",
+    "tableCaption": "Examples of storefront page names and paths",
+    "cols": { "page": "Page name", "route": "Example path" },
     "rows": {
-      "home": { "name": "Home", "route": "/", "locales": "EN · zh-CN · zh-TW" },
-      "products": { "name": "Products", "route": "/products", "locales": "EN · zh-CN · zh-TW" },
-      "factory": { "name": "Factory & Capacity", "route": "/factory", "locales": "EN · zh-CN · zh-TW" },
-      "quality": { "name": "Quality & Certificates", "route": "/quality", "locales": "EN · zh-CN · zh-TW" },
-      "about": { "name": "About Us", "route": "/about", "locales": "EN · zh-CN · zh-TW" },
-      "contact": { "name": "Contact & RFQ", "route": "/contact", "locales": "EN · zh-CN · zh-TW" }
+      "home": { "name": "Home", "route": "/" },
+      "products": { "name": "Products", "route": "/products" },
+      "factory": { "name": "Factory & Capacity", "route": "/factory" },
+      "quality": { "name": "Quality & Certificates", "route": "/quality" },
+      "about": { "name": "About Us", "route": "/about" },
+      "contact": { "name": "Contact & RFQ", "route": "/contact" }
     }
   },
   "theme": {
