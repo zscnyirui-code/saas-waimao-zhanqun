@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C8-DUAL-PRIMARY-HANDOFF-QA-DOT5",
+      "title": "验收已发布双自定义域往返切换时两站买家入口与版本一致",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-36"
+      ],
+      "module": "C8",
+      "fps": [],
+      "accept": "合成本地站点第二域完成沙盒验证后，主域来回切换不重发也即时生效，旧主域和平台子域单跳保留语言路径与查询；重发后三入口均到新版，旁站原域、页面和指针保持不变。"
+    },
+    {
+      "op": "task_note",
+      "id": "C8-DUAL-PRIMARY-HANDOFF-QA-DOT5",
+      "text": "C8-04/07、C7-03：两家合成商户各发布中文联系页。A 的 shop 域待验证时无指针并返回 404；沙盒 TXT 验证后先作别名，再从 www 切至 shop 并切回，未重新编译发布。平台和别名始终单跳至当时主域，路径及查询保留。A 再发布后三入口均到新版，B 的 HTML、跳转及指针不变。45 次本地 Worker GET，聚焦 Vitest 1/1、Worker 类型、Biome 和新锁通过。T1 与编译基址显式指定，外部 fetch 为零，不涉及真实 DNS、证书或 canonical 自动改写。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C8-DUAL-PRIMARY-HANDOFF-QA-DOT5",
+      "title": "锁定双自定义域切换及再发布后的买家入口",
+      "summary": "用实际本地编译器、站点引擎和 Worker 验收主域往返切换、带查询的中文联系页书签与询盘入口，并核对旁站内容及版本不变。"
+    }
+  ]
+}
