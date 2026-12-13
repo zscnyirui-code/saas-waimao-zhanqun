@@ -1,6 +1,7 @@
-// 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
+// 首页和自定义页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
 import { AppError, OPEN_SITE_LOCALES, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
+import { readMemberTenantState } from '@platform/db-repositories/member-tenant-state'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
@@ -28,6 +29,11 @@ export type SaveDraftInput = {
   data: unknown
   requiredBlockIds: readonly string[]
   uiLocale?: EnabledAdminLocale
+}
+// 自定义页的必需区块只从事务内锁定的旧稿提取；不采用请求内容或首页的区块清单。
+type CustomDraftInput = Omit<SaveDraftInput, 'requiredBlockIds'> & {
+  customSiteId: string
+  requiredBlockIdsOf: (page: PageData) => readonly string[]
 }
 export type SaveDraftResult = { ok: true; draftVersion: number } | { ok: false; conflict: true; currentVersion: number } | { ok: false; issues: string[] }
 
@@ -203,15 +209,32 @@ const isVersionConflict = (e: unknown): boolean => {
   return x?.code === '23514' && typeof x.message === 'string' && x.message.includes('版本冲突')
 }
 
-export async function saveDraft(db: Db, session: PageSession, input: SaveDraftInput): Promise<SaveDraftResult> {
+export async function saveDraft(db: Db, session: PageSession, input: SaveDraftInput | CustomDraftInput): Promise<SaveDraftResult> {
   try {
     return await db.asTenant(ctxOf(session), async (tx): Promise<SaveDraftResult> => {
-      const cur = await tx.query<{ draft_version: number; draft_data: PageDoc }>(
-        `SELECT draft_version, draft_data FROM page WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+      const custom = 'customSiteId' in input
+      if (custom) {
+        await readMemberTenantState(tx)
+        const can = await tx.query<{ allowed: boolean }>(`SELECT app_member_can($1::uuid, 'page.edit', 'write') AS allowed`, [session.tenantId])
+        if (can.rows[0]?.allowed !== true) throw new AppError('forbidden', '没有编辑权限')
+      }
+      const cur = await tx.query<{ page_type: string; site_id: string; status: string; draft_version: number; draft_data: PageDoc }>(
+        `SELECT page_type, site_id, status, draft_version, draft_data FROM page WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
         [input.pageId, session.tenantId],
       )
       const row = cur.rows[0]
-      if (!row) throw new AppError('not_found', 'page not found')
+      if (!row || row.page_type !== (custom ? 'CUSTOM' : 'HOME')) throw new AppError('not_found', 'page not found')
+      const old = row.draft_data?.locales?.[input.locale] ?? null
+      let requiredBlockIds: readonly string[]
+      if (custom) {
+        // 只更新已有草稿；待发布或已发布页需要单独的状态转换。
+        if (row.site_id !== input.customSiteId || row.status !== 'DRAFT' || !old || !fromPuckData(old, coreRegistry).ok) {
+          throw new AppError('not_found', 'page not found')
+        }
+        requiredBlockIds = input.requiredBlockIdsOf(old)
+      } else {
+        requiredBlockIds = input.requiredBlockIds
+      }
       const site = await tx.query<{ locales: string[] }>(
         `SELECT s.locales FROM page p JOIN site s ON s.id = p.site_id AND s.tenant_id = p.tenant_id WHERE p.id = $1 AND p.tenant_id = $2`,
         [input.pageId, session.tenantId],
@@ -224,7 +247,6 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
       const factIssues = await missingFactIssues(tx, session.tenantId, parsed.page, input.uiLocale)
       if (factIssues.length > 0) return { ok: false, issues: factIssues }
-      const old = row.draft_data?.locales?.[input.locale] ?? null
       if (old) {
         const issues: string[] = []
         try {
@@ -233,7 +255,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
           issues.push(e instanceof AppError ? e.message : String(e))
         }
         try {
-          assertRequiredBlocksKept(old, parsed.page, input.requiredBlockIds)
+          assertRequiredBlocksKept(old, parsed.page, requiredBlockIds)
         } catch (e) {
           issues.push(e instanceof AppError ? e.message : String(e))
         }
@@ -244,7 +266,7 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         const pageRequiresInquiry = existingLocales.length === 0 || existingLocales.some((p) => countInquiryEntries(p) > 0)
         if (pageRequiresInquiry && countInquiryEntries(parsed.page) === 0) return { ok: false, issues: [editorMsgs(input.uiLocale).inquiryEntryRequired] }
         try {
-          assertRequiredBlocksKept(parsed.page, parsed.page, input.requiredBlockIds)
+          assertRequiredBlocksKept(parsed.page, parsed.page, requiredBlockIds)
         } catch (e) {
           return { ok: false, issues: [e instanceof AppError ? e.message : String(e)] }
         }

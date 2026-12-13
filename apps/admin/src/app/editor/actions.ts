@@ -9,6 +9,7 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
+import { z } from 'zod'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
@@ -207,13 +208,18 @@ export async function saveDraftAction(pageId: unknown, localeInput: unknown, bas
   try {
     const db = await getDb()
     const cur = await loadHomeDraft(db, session, localeInput)
-    if (cur.status !== 'ok' || cur.pageId !== pageId) return { ok: false, issues: ['page not found'] }
+    if (cur.status === 'no_site') return { ok: false, issues: ['page not found'] }
+    const target =
+      cur.status === 'ok' && cur.pageId === pageId
+        ? { requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [] }
+        : { customSiteId: cur.siteId, requiredBlockIdsOf }
+    if ('customSiteId' in target && !z.guid().safeParse(pageId).success) return { ok: false, issues: ['page not found'] }
     return await saveDraft(db, session, {
       pageId,
       locale: localeInput,
       baseVersion,
       data,
-      requiredBlockIds: cur.page ? requiredBlockIdsOf(cur.page) : [],
+      ...target,
       uiLocale: await uiLocaleOf(),
     })
   } catch (e) {
