@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-POSTAB382973-LAUNCH-RECEIPTS-DOT5",
+      "title": "复核 ab382973 后的主线合并、测试锁与部署证据",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "accept": "固定 (ab382973,e05e90aa]，逐笔核对首父合并、归并及新增测试锁与文件摘要，明确部署和两条业务验收仍缺哪些证据。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-POSTAB382973-LAUNCH-RECEIPTS-DOT5",
+      "text": "已运行 docs/engineering/LAUNCH-GAP-2026-12-13-POSTAB382973.md 的只读脚本：50 个首父提交含 26 个 PR 和 24 次归并，扣除 #554 仍有 25 个。27 份锁对应 30 个不同测试文件，路径及 SHA-256 均匹配。50 次精确 SHA 的 push 查询未见部署运行；历史 #447 是前提失败后跳过部署，不能据此推断当前服务器。版本回执和所有者流程见 infra/deploy/README.md。未重跑业务测试，未连接服务器。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-POSTAB382973-LAUNCH-RECEIPTS-DOT5",
+      "title": "核对 ab382973 后 26 个合并和运行证据",
+      "summary": "区分 12 项业务或后台改动、13 项仅验收及上期报告，说明本地站点回滚、显式发布与验单的验证范围。后台健康不能代替买家页面与询盘实测，列出受控环境仍需取得的证据。"
+    }
+  ]
+}
