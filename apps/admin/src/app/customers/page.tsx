@@ -1,8 +1,12 @@
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { MobileCollectionView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
+import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
+import en from './import/en.json'
+import zhCN from './import/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +19,11 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   return (
     <AppShell current="/customers" title={title}>
       <MobileCollectionView kind="customers" locale={locale} initialState={parseMobileViewState(params.state)} />
+      <div className="mx-auto mt-4 max-w-2xl">
+        <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto">
+          <Link href="/customers/import">{(locale === 'en' ? en : zhCN).title}</Link>
+        </Button>
+      </div>
     </AppShell>
   )
 }

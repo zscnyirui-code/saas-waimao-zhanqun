@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CRM-CONTACT-IMPORT",
+      "title": "商户在客户页选择 CSV 并填写来源后明确导入联系人",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D4",
+      "fps": [
+        "D4-06"
+      ],
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-10"
+      ],
+      "accept": "D4-06 R2：复用 #429 UI，从 #432 客户页进入。仅用户明确确认后向同源 #268 POST 本人选定 CSV 与来源；限单次提交，成功只报新增和跳过数，不明结果提示先核实、不自动重试。无持久缓存和敏感回显，不触达买家；仅以隔离合成数据验收，保留旧锁及共享组件。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-CONTACT-IMPORT",
+      "text": "D4-06 R2：从 M10 客户页进入，沿用上传区、文本框与按钮及双语外壳。MWG: html、forms、accessibility、accessible-error-announcement、validate-input-after-interaction、form-factor-adaptation。选单个 CSV 并填写来源，确认后才解码并核算 UTF-8 整包上限，仅向 #268 同源提交一次。只报两项计数；断线或结果不明先核实，不重传。云端合成数据 50/50：新锁 22、#268 隔离库 7、#429 原语 14、#432 手机回归 7。四锁、Biome 和类型检查通过。Next 沙盒实测登录守卫、401、Origin 不符 403和无效输入 400。Chromium 1440、390、320 视口验证键盘、拖入替换、清屏，320 另验离页后晚到文件不提交；成功和断线为拦截回放。未用真实联系人、未触达买家、未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-CRM-CONTACT-IMPORT",
+      "title": "在客户页从 CSV 导入联系人",
+      "summary": "选择一份 UTF-8 CSV，填写数据来源并确认导入。已有邮箱会跳过，不会覆盖原联系人，也不会向买家发送消息。"
+    }
+  ]
+}
