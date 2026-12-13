@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-DRAFT-COMMERCIAL-PENDING",
+      "title": "D3 询盘草稿将无依据的英文商业承诺替换为明确待填项",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-15",
+        "PKG-32"
+      ],
+      "module": "D3",
+      "parent": "M-D3",
+      "fps": [
+        "D3-01",
+        "D3-02",
+        "D3-06"
+      ],
+      "accept": "仅修 inquiries.draftReply 的既有英文 templateBody 生成路径。逐项核验明确的单价、交付天数、认证陈述；缺少相同语义、数值及单位的有效引用或与事实冲突时，分别标为 [PRICE]、[LEAD_TIME]、[CERTIFICATION]。保留匹配事实、真实询问、普通致谢和无关说明，不凭任意确认事实放行整段。用合成草稿锁验混合承诺及无关、矛盾与有效事实，保留现有权限、无效引用拒绝、事实区及审计，不发送、不改首响。只改起草，不动手写草稿、#376、旧锁、外部模型、HTTP 或界面。"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-DRAFT-COMMERCIAL-PENDING",
+      "text": "只修已存在的英文自动草稿渲染，不把任意确认事实当作价格、交期或认证的背书。独立验收从实际草稿服务入口验证明确无据承诺留待填写，同时保留询问和普通语句。不改已保存手写稿、不联系客户；#376 是独立 QA，不接管、不重写。"
+    }
+  ]
+}
