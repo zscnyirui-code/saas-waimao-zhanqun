@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "19bc64e69d41d938969218b1f77f0cd44aca3b5dcdbef7d0f32cc9913da76af2",
+  "head": "5deb5802f19beba376bfd8d388b877e7283ad057108c8c4c2b29c86ac6fd928e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5528,
+  "seq": 5532,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24931,6 +24931,39 @@
       "status": "ready",
       "title": "D4 在客户页按所选截止日查看本人最早到期的商机跟进",
       "updated_at": "2026-12-13T10:34:26.826Z"
+    },
+    "ADM-CRM-OPEN-DEALS": {
+      "accept": "D4-02：从 /customers 独立进入 /customers/open-deals，沿原会话守卫。仅主动查看或续页时用现有 #490 GET /api/crm/deals/edit-baselines，每页至多 50 条，只原序展示本人商机标识、可空日历日和可空预计金额（明示最小货币单位，保精确原字符串和币种）。仅用真实 nextCursor，换页不拼接、刷新从首批起，失权、失效或视图重建清旧数据，区分空、失败与拒绝。中英、键盘及窄屏可用。保现有入口、锁测及零预取，不猜标题、阶段、客户或总额，不写、改期、收付或发信，不改接口与权限，仅合成验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T20:46:54.180Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-10"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02"
+      ],
+      "id": "ADM-CRM-OPEN-DEALS",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D4-02；MWG: accessibility、form-factor-adaptation、html、card。只读 #490，校验升序和末项游标，不换算日期和金额。",
+          "ts": "2026-12-13T20:46:54.540Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "新锁 25 红 3 绿 → 28/28。修订中文拒权提示后复测 35/35，其余 112/112。后台类型、Biome、10 锁通过。离线 Chromium 中英 320/390/1440 合成 6/6：键盘、50+1、零值、大整数、异常和迟到响应。",
+          "ts": "2026-12-13T20:46:54.732Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "客户页按需查看本人未关闭商机、跟进日和内部预计金额",
+      "updated_at": "2026-12-13T20:46:54.732Z"
     },
     "ADM-DESK-CATALOG": {
       "accept": "严格对齐 Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]（D09 8:727 / D24 26:1777 / D10 8:971 / D36 46:4703 / D11 8:1205）、Tokens v2 与 7 档字号，充分复用 apps/admin/src/components/ui/ 13 个 Radix 共用原语（UploadDropzone、SegmentedControl、SortableHeader、DataRow、MultiSelect、Stepper、SkeletonCard、SkeletonTable、Breadcrumb、Sheet、Button），零硬编码色值与零假数据；/products 保留 PackPreview 与既有锁测 100% 兼容并新增交互式 /products/catalog 工作台，/facts 保留 PendingSyncPages、DntInventory 与 /facts/incoterms，/assets 保留 md:hidden MobileCollectionView 与 /assets/usage；通过全量关联单测、typecheck、Biome 与 next build。",
@@ -40004,12 +40037,18 @@
       "id": "G1-STORED-PAGEVIEWS-HISTORY",
       "kind": "feature",
       "module": "G1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "总控（gemini）按 agents:stale-takeover 规程接管并解除 PR #276 停滞卡点：原分支实现与锁定验收测试（SHA-256 78089ff5）已齐全，因 2026-12-12T15:16Z 工作流 startup_failure 中断检查且当时主线尚未合入补登而滞留。本次已合并最新 main、校验锁定测试指纹与底座门禁、续期 Git-v2 领取租约、补充本分片并转为正式 PR，交由 agents-policy 与 agents-ci（含全量 pnpm accept）验证后自动合并。",
+          "ts": "2026-12-13T20:46:54.941Z"
+        }
+      ],
       "parent": "M-G1",
       "priority": "P2",
       "status": "ready",
       "title": "读取本租户最近 30 个完整 UTC 日的已存浏览量（PR #276 补登）",
-      "updated_at": "2026-12-12T14:51:29.606Z"
+      "updated_at": "2026-12-13T20:46:54.941Z"
     },
     "G1-STORED-TOP-PRODUCTS-READ": {
       "attempts": 0,
