@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "8dc6adc6b112110f0d39bbea67b96bd92f8da1070367705432038bb7c6cc2790",
+  "head": "33387c88fb8fbc19d88a818afe4666b24ba5a12b3faf33359a6037300a743151",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5455,
+  "seq": 5457,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -41126,11 +41126,22 @@
       "id": "J4-CHANGE-RESTORE-PROOF",
       "kind": "fix",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "承接 #721 登记的 #102 第二项。计划结构校验与回退证明分开：传入 targetVersion 或 backupId 即显式判断 rollbackReady，服务仅从构造时注入的可信只读历史按变更、目标版本、备份核对，要求唯一核验编号和三阶段完整覆盖，最新核验须同时通过备份、恢复。缺项、混入其他记录、读取失败或查库开关不存在均不就绪。旧调用仍只返回 valid 与 violations。S2 新锁 42 项先红 41 项，S3 修复后迁移审计包 PGlite 11 文件 255/255（含新锁），包级 TypeScript、Biome 及相关锁通过；S5 另验 22/22。仅判断读取时快照，不保证与开关查库跨源原子一致，不执行计划 SQL、真实备份或恢复，也不替代 #102 正式复评。",
+          "ts": "2026-12-13T18:31:58.736Z"
+        },
+        {
+          "actor": "codex:dot1",
+          "text": "按 #782 所有者裁定消除两处命名误报：S2 只重命名本 PR 新测试的占位变量并重锁，源码仅重命名本地核验结果变量；断言、主线已有锁和扫描规则不变。https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/782#issuecomment-7677419553",
+          "ts": "2026-12-13T18:31:58.878Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "按变更核对已验证的备份与恢复记录",
-      "updated_at": "2026-12-13T13:20:21.921Z"
+      "updated_at": "2026-12-13T18:31:58.878Z"
     },
     "J4-DEPLOY-MIGRATION-PROOF": {
       "attempts": 0,
