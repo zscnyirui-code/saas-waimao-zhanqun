@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-BUYER-PAGES-INQUIRY",
+      "title": "买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3）",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "C1",
+      "deps": ["FRZ-03", "FRZ-04", "FRZ-05"],
+      "fps": ["D1-02"],
+      "accept": "P0-2/P0-3/P1-3：compileStaticSiteRelease 接入 11 个买家模板（B05–B12、P01–P05）按语言生成路由页（无商户数据的页不造假、按需生成；可收录页入 sitemap，询盘/报价/支付页 noindex；模板内联脚本外置为同源哈希文件以满足 script-src self）；按 Figma 312:119950 BM/T01/en/09–11 实现买家三步询盘（核对→预览→已发送，手机 390px 无溢出、键盘可达、提交到既有 /_api/inquiry）；演示站 Send inquiry 点击区 ≥44px、无 /media 404、面向买家不出现“演示”。不改 builtin-themes.ts 与既有锁定测试。"
+    }
+  ]
+}
