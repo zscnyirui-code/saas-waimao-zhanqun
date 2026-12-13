@@ -1,10 +1,11 @@
 // D2-01 / A2-06. Both IDs come from the authenticated member session.
-import { AppError, isoDateSchema } from '@platform/core'
+import { AppError, inquiryMachine, isoDateSchema } from '@platform/core'
 import type { Db } from '@platform/db'
 import { assertUuidInput } from './helpers.ts'
 import type { MemberInquirySummary } from './inquiry-member-inbox.ts'
 
 const pageSize = 20
+const inboxStatuses = new Set(inquiryMachine.states.filter((state) => state !== 'SPAM'))
 type AssignedRow = { id: null } | { id: string; status: MemberInquirySummary['status']; channel: string; received: string; created: string }
 
 function validInstant(value: string | undefined): value is string {
@@ -18,12 +19,12 @@ function validInstant(value: string | undefined): value is string {
 
 // A cursor is only a position, never an authority. Keep both exact UTC timestamps
 // independent of JS Date precision and of whether the previous row is still assigned.
-function decodeCursor(after: string | null) {
+function decodeCursor(after: string | null, scope: string) {
   if (after === null) return null
   if (typeof after !== 'string' || after.length > 160) throw new AppError('invalid_input', 'invalid inbox cursor')
   const bytes = Buffer.from(after, 'base64url')
   const [version, received, created, id, extra] = bytes.toString('utf8').split('|')
-  if (bytes.toString('base64url') !== after || version !== 'v1' || extra !== undefined || !validInstant(received) || !validInstant(created)) {
+  if (bytes.toString('base64url') !== after || version !== scope || extra !== undefined || !validInstant(received) || !validInstant(created)) {
     throw new AppError('invalid_input', 'invalid inbox cursor')
   }
   return { received, created, id: assertUuidInput(id, 'after') }
@@ -33,12 +34,16 @@ export async function listAssignedMemberInquiryInboxInDb(
   db: Db,
   tenantId: string,
   userId: string,
-  options: { after?: string | null } = {},
+  options: { after?: string | null; status?: MemberInquirySummary['status'] } = {},
 ): Promise<{ readonly items: readonly MemberInquirySummary[]; readonly nextCursor: string | null }> {
   const tenant = assertUuidInput(tenantId, 'tenantId')
   const user = assertUuidInput(userId, 'userId')
   if (!options || typeof options !== 'object' || Array.isArray(options)) throw new AppError('invalid_input', 'page options required')
-  const cursor = decodeCursor(options.after ?? null)
+  const { status } = options
+  if (status !== undefined && !inboxStatuses.has(status)) throw new AppError('invalid_input', 'invalid inbox status')
+  // Preserve v1 byte-for-byte for unfiltered callers. A filtered position belongs to one queue only.
+  const scope = status === undefined ? 'v1' : `v2:${status}`
+  const cursor = decodeCursor(options.after ?? null, scope)
 
   try {
     return await db.asTenant({ tenantId: tenant, userId: user, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -52,12 +57,13 @@ export async function listAssignedMemberInquiryInboxInDb(
            JOIN membership m ON m.tenant_id = t.id AND m.user_id = $2 AND m.status = 'ACTIVE'
            LEFT JOIN inquiry i ON i.tenant_id = t.id AND i.assignee_id = m.user_id
              AND NOT i.is_test AND i.status <> 'SPAM'
+             AND ($6::text IS NULL OR i.status = $6)
              AND ($3::timestamptz IS NULL OR (i.received_at, i.created_at) < ($3, $4::timestamptz)
                   OR (i.received_at = $3 AND i.created_at = $4 AND i.id > $5::uuid))
           WHERE t.id = $1 AND app_member_can(t.id, 'inquiry.view', 'read')
           ORDER BY i.received_at DESC, i.created_at DESC, i.id ASC
-          LIMIT $6`,
-        [tenant, user, cursor?.received ?? null, cursor?.created ?? null, cursor?.id ?? null, pageSize + 1],
+          LIMIT $7`,
+        [tenant, user, cursor?.received ?? null, cursor?.created ?? null, cursor?.id ?? null, status ?? null, pageSize + 1],
       )
       if (!rows.length) throw new AppError('forbidden', 'inquiry read access required')
       const items: MemberInquirySummary[] = []
@@ -66,7 +72,7 @@ export async function listAssignedMemberInquiryInboxInDb(
         if (row.id === null) continue
         items.push({ id: row.id, status: row.status, channel: row.channel, receivedAtIso: new Date(row.received).toISOString() })
         if (items.length === pageSize && rows.length > pageSize) {
-          nextCursor = Buffer.from(`v1|${row.received}|${row.created}|${row.id}`).toString('base64url')
+          nextCursor = Buffer.from(`${scope}|${row.received}|${row.created}|${row.id}`).toString('base64url')
         }
       }
       return { items, nextCursor }
