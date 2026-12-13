@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "a23711887f14c62c68621580b4b6fff8425bdd9c3f8fe3727cd4a293f8f2df70",
+  "head": "52cc65f464d70480f78c30c4d028c8e137e5cb52406baf68d57fe6472edf4475",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4577,
+  "seq": 4579,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -23120,6 +23120,33 @@
       "status": "ready",
       "title": "A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准",
       "updated_at": "2026-12-13T05:21:40.707Z"
+    },
+    "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5": {
+      "accept": "走本地实际 diagnostics.run RPC，以合成商户记录核对社媒连接到期前后、重连及断开；另一商户连接保持稳定。无需真实 OAuth、社媒发布或外部令牌。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:46:16.548Z",
+      "deps": [
+        "PKG-04",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A7-03：两个合成商户共用一个本地运行时，12 次 diagnostics.run 均返回 200。甲在未连接、到期前 1 毫秒、到期时、到期后 1 毫秒、重新连接、主动断开这六个阶段依次为否、是、否、否、是、否；乙六次均有效。异常项有修复步骤。定向 Vitest 1/1、api-server 类型检查、Biome 和新锁校验 1/1 通过，出站 fetch 为零。",
+          "ts": "2026-12-13T05:46:16.713Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定社媒连接到期和断开后的自助诊断",
+      "updated_at": "2026-12-13T05:46:16.713Z"
     },
     "ADM-ANALYTICS-TRAFFIC-SOURCES": {
       "accept": "已登录的商户访问 /analytics，沿用现有外壳与双语数据行。只请求无参数的流量来源接口，由接口校验活跃租户与所有者；按响应顺序精确展示最近 30 个完整 UTC 日的已存页面浏览量，正确区分加载、空、身份失效、无权、异常与重试；不扩展统计范围，不展示访客或来源原始标识。",
