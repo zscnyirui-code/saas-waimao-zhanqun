@@ -21,10 +21,9 @@
       "accept": "2 秒防抖自动保存不丢飞行中编辑且冲突不覆盖；编辑锁支持持锁人展示/心跳续期/过期接手/只读与跨租户隔离；版本历史支持人类可读差异描述与不可变另存回滚；多页管理支持列表/新建/复制/改路由自动写多语言 301 重定向及首页删除保护。"
     },
     {
-      "op": "task_set",
+      "op": "task_note",
       "id": "C3-EDITOR-LIFECYCLE",
-      "status": "passed",
-      "note": "完成 C3-EDITOR-LIFECYCLE 独立套件（零文件冲突，未修改 editor-client.tsx 与既有页面）：1) editor/autosave.ts 实现 C3-06 2 秒防抖自动保存控制器（连输重置计时、飞行中变更补存、冲突停写、离线保留待存稿供重连 flush）；2) server/editor-lifecycle.ts 实现 C3-07 编辑锁（acquire/renew/release/status、过期原子接手、VIEWER/跨租户拦截）、C3-08 版本差异人类可读摘要与不可变另存回滚（尊重 55P03 与乐观锁并记审计）、C3-10 多页列表/新建/复制/改路由自动写入多语言 301 redirect/删除（保护首页）；3) lifecycle-actions.ts 与 lifecycle-panel.tsx 补齐独立服务端动作与 Tokens v2 面板组件（已查阅 modern-web-guidance: accessibility、forms）。先锁测于 .eng/test-locks/locks-c3-editor-lifecycle-tests.json。"
+      "text": "完成 C3-EDITOR-LIFECYCLE 独立套件（零文件冲突，未修改 editor-client.tsx 与既有页面）：1) editor/autosave.ts 实现 C3-06 2 秒防抖自动保存控制器（连输重置计时、飞行中变更补存、冲突停写、离线保留待存稿供重连 flush）；2) server/editor-lifecycle.ts 实现 C3-07 编辑锁（acquire/renew/release/status、过期原子接手、VIEWER/跨租户拦截）、C3-08 版本差异人类可读摘要与不可变另存回滚（尊重 55P03 与乐观锁并记审计）、C3-10 多页列表/新建/复制/改路由自动写入多语言 301 redirect/删除（保护首页）；3) lifecycle-actions.ts 与 lifecycle-panel.tsx 补齐独立服务端动作与 Tokens v2 面板组件（已查阅 modern-web-guidance: accessibility、forms）。先锁测于 .eng/test-locks/locks-c3-editor-lifecycle-tests.json。"
     },
     {
       "op": "changelog",
