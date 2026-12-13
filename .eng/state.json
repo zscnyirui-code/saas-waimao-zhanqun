@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "6a9196bd2d6b2662e39e0a6e4067eb7b01a7f4f45b44d820ae182ea0f77e890a",
+  "head": "6fee1fbcd42dcb22ccebeb50f55cfcfa6732c87b7aacdc5168a590bc81b8d199",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5387,
+  "seq": 5389,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -40057,6 +40057,32 @@
       "status": "ready",
       "title": "区分买家首页恢复和运营巡检累计错误率",
       "updated_at": "2026-12-13T10:25:52.723Z"
+    },
+    "I6-PROBE-SALES-ROTATION-DOT5": {
+      "accept": "在本地已发布合成店铺，三笔普通买家表单间穿插两轮带工单 Ops 巡检，核自测入库审计及正常采样；两名销售仍按甲乙甲轮派，只有三名买家进联系人、各自收件箱和店主二次验证导出，导出审计数量与验链一致。不接真实账户或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T16:13:18.356Z",
+      "deps": [
+        "PKG-10",
+        "PKG-19",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I6-PROBE-SALES-ROTATION-DOT5",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "I6-02、D1-07、D2-04/10：在进程内店铺经 Worker 提交三名合成买家的联系表单，穿插两次带工单的 ops.runSchedulerSweep。首页与询盘共四个样本为 200；内存 CRM 留下三条 BUYER 和两条 SYSTEM 审计，轮派仍为甲乙甲。三名联系人、销售各自收件箱、店主 CSV 及导出计数一致，验链通过。定向 Vitest 1/1，local-server 类型检查、Biome 与新锁前后核验通过。二次验证用本地记录；无 SQL 持久化、真实账户、发信或线上可用性结论。",
+          "ts": "2026-12-13T16:13:18.673Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定合成巡检不抢占买家询盘轮派名额或混入导出",
+      "updated_at": "2026-12-13T16:13:18.673Z"
     },
     "I6-SCHEDULER-HOST-LOOKUP-ISOLATION": {
       "accept": "I6-01/02、C7-11：单租户 resolveHost 抛错或拒绝时不伪造样本，不请求该租户的首页或询盘，继续其他租户；扫描后按现有 FAILED_ISOLATED、死信和审计报告固定脱敏错误。空或跨租户指针仍跳过，采样器失败不可吞，保留 #363 首页异常隔离行为。",
