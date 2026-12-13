@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { ProductsReadonlyShell } from '@/components/desktop/catalog-products-shell'
+import { ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 import { requireSession } from '@/server/session'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -16,10 +16,10 @@ export default async function ProductsPage() {
   return (
     <AppShell current="/products" title={title}>
       <div className="space-y-6">
-        <ProductsReadonlyShell locale={locale} showStepper={false} />
-        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <ProductsCatalogWorkbench locale={locale} showBreadcrumb={false} />
+        <section data-pack-preview-section="" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <PackPreview key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
-        </div>
+        </section>
       </div>
     </AppShell>
   )

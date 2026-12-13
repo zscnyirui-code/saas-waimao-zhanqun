@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "UX-FIX-LOGIN-PRODUCTS-QUOTES",
+      "title": "修复 /login 原型按钮与 /products /quotes 主入口假控件",
+      "kind": "fix",
+      "priority": "P0",
+      "deps": ["FRZ-04"],
+      "accept": "移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "UX-FIX-LOGIN-PRODUCTS-QUOTES",
+      "text": "完成 P0-1 /login 短信登录原型按钮清除、事件驱动行内 role=alert + aria-invalid=true 错误反馈与顶栏副标题渠道一致化；完成 P0-3 /products 与 /quotes 主路由升格为可交互工作台，并在 [data-pack-preview-section] 与 [data-dispute-evidence-section] 内保留原样只读组件；同步更新并重锁 locks-frz09-ui-sms-error-tests.json、adm-prod-pack-preview-tests.json 与 adm-quote-dispute-evidence-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "UX-FIX-LOGIN-PRODUCTS-QUOTES",
+      "title": "修复 /login 原型按钮与 /products /quotes 主入口假控件",
+      "summary": "清理 /login 短信流程原型状态跳转按钮，改为事件驱动行内错误提示与渠道一致副标题；将 /products 与 /quotes 主路由升级为真实可交互桌面工作台并保留行业包预览及争议举证队列只读契约。"
+    }
+  ]
+}

@@ -130,7 +130,7 @@ export function SalesQuotesReadonlyDesktop({ locale, title, children }: SalesQuo
         </div>
       </section>
 
-      {/* 原生 details/summary 展开 D23 报价单结构与发送前检查清单（零 button / 零 input / 零 a） */}
+      {/* 原生 details/summary 展开报价单结构与发送前检查清单（零 button / 零 input / 零 a） */}
       <details data-d23-preview="" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
         <summary className="type-body-strong cursor-pointer select-none text-ink">{t.d23PreviewSummary}</summary>
         <div className="mt-4 grid grid-cols-1 gap-4 border-t border-line pt-4 lg:grid-cols-[minmax(0,1fr)_340px]">

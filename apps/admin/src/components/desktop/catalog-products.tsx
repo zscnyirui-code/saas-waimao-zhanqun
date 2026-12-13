@@ -43,7 +43,15 @@ function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'
   )
 }
 
-export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { locale: string; initialState?: CatalogViewState }) {
+export function ProductsCatalogWorkbench({
+  locale,
+  initialState = 'empty',
+  showBreadcrumb = true,
+}: {
+  locale: string
+  initialState?: CatalogViewState
+  showBreadcrumb?: boolean
+}) {
   const copy = CATALOG_COPY[normalizeCatalogLocale(locale)]
   const p = copy.products
 
@@ -74,21 +82,23 @@ export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { l
 
   return (
     <div data-catalog-page="products-workbench" data-catalog-state={viewState} className="space-y-5">
-      <Breadcrumb aria-label={p.catalogTitle}>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/">{copy.common.home}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/products">{p.title}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{p.catalogBreadcrumb}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      {showBreadcrumb ? (
+        <Breadcrumb aria-label={p.catalogTitle}>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/">{copy.common.home}</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/products">{p.title}</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{p.catalogBreadcrumb}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      ) : null}
 
       {/* D09 PageHeader (8:816) */}
       <header className="flex flex-wrap items-start justify-between gap-3">
