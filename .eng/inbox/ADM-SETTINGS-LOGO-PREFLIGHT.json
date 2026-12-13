@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SETTINGS-LOGO-PREFLIGHT",
+      "title": "商户设置按需预检当前品牌标志的像素尺寸与派生记录",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-08"
+      ],
+      "module": "B3",
+      "fps": [
+        "B3-04"
+      ],
+      "accept": "设置页 D43 默认收起，点击才按 B3-04 同源只读查询当前品牌标志。展示未选、已存像素和四种原判定及浅色、深色、图标的记录状态；中英文加载、权限与错误处理，收起及新会话或语言视图清屏，迟到响应无效。保留日志及询盘偏好原行为，不呈现或缓存素材标识，不加载对象、不推断清晰度或可发布性、不生成上传、不写入。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SETTINGS-LOGO-PREFLIGHT",
+      "text": "MWG: accessibility、html、form-factor-adaptation。按 dot4 分工在商户设置接 D43 的只读预检。复用 #429 按钮、#176 宽高和判定。素材标识仅验形，不保留。仅在自身请求失权、收起或视图重建时清空本面板，不改日志。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SETTINGS-LOGO-PREFLIGHT",
+      "text": "旧页 29 红 1 绿；隔离回归 112/112，含新增 30、原预检 9、原日志视图 18。类型与格式通过。本地 Next 401、未配库 503；320/390/1440 Chromium 合成验证首屏不查、键盘重试、四档、缺值、失权和桌面换语言。未读取素材文件，未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-SETTINGS-LOGO-PREFLIGHT",
+      "title": "在设置中预检品牌标志",
+      "summary": "展开后查看已有像素尺寸、判定及浅色版、深色版和网站图标的记录。不能据此认定文件清晰或可发布。"
+    }
+  ]
+}
