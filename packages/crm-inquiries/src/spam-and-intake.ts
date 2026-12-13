@@ -190,6 +190,10 @@ function evaluateAntiSpam(store: CrmInquiriesStore, input: InquirySubmissionInpu
   }
 }
 
+function isSpecificQuantity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
 function evaluateIntentTier(
   input: InquirySubmissionInput,
   inferredCompanyDomain: string | null,
@@ -206,7 +210,7 @@ function evaluateIntentTier(
     score += 2
     reasons.push('corporate_email_domain')
   }
-  if (typeof input.requestedQuantity === 'number' && Number.isFinite(input.requestedQuantity) && input.requestedQuantity > 0) {
+  if (isSpecificQuantity(input.requestedQuantity)) {
     score += 2
     reasons.push('specific_quantity')
   }
@@ -414,6 +418,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const spam = evaluateAntiSpam(store, { ...input, tenantId, idempotencyKey, buyerName, buyerEmail, message }, domain, nowMs)
     const inferredCompanyDomain = inferCompanyDomain(domain, input.hasValidMxRecord)
     const normalizedProducts = [...new Set((input.productIds ?? []).map((p) => p.trim()).filter(Boolean))]
+    const requestedQuantity = normalizedProducts.length === 1 && isSpecificQuantity(input.requestedQuantity) ? input.requestedQuantity : undefined
     const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
@@ -426,6 +431,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         mergeTarget.mergedSubmissionCount += 1
         mergeTarget.message = `${mergeTarget.message}\n\n---\n${message}`
         mergeTarget.productIds = [...new Set([...mergeTarget.productIds, ...normalizedProducts])]
+        // A scalar cannot describe a mixed-product thread. A productless follow-up cannot revise the previous SKU's quantity.
+        if (mergeTarget.productIds.length !== 1) delete mergeTarget.requestedQuantity
+        else if (requestedQuantity !== undefined) mergeTarget.requestedQuantity = requestedQuantity
         if (!mergeTarget.buyerPhone && buyerPhone) {
           mergeTarget.buyerPhone = buyerPhone
         }
@@ -486,6 +494,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       message,
       mergedSubmissionCount: 1,
       productIds: normalizedProducts,
+      ...(requestedQuantity !== undefined ? { requestedQuantity } : {}),
       sourceSocialPostId: input.sourceSocialPostId?.trim() || null,
       createdAtIso: nowDate.toISOString(),
       firstRespondedAtIso: null,
