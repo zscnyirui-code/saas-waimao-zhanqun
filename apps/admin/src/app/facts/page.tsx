@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { requireSession } from '@/server/session'
+import { DntInventory } from './dnt-inventory'
 import { PendingSyncPages } from './pending-sync-pages'
 
 export const dynamic = 'force-dynamic'
@@ -14,6 +16,8 @@ export default async function FactsPage() {
     <AppShell current="/facts" title={title}>
       <h1 className="sr-only md:not-sr-only md:text-[28px] md:font-bold">{title}</h1>
       <PendingSyncPages />
+      {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}
+      <DntInventory key={randomUUID()} />
     </AppShell>
   )
 }
