@@ -1,7 +1,9 @@
 # 测试服务器自动部署
 
 PR 合并到 `main` 后，GitHub Actions 经 SSH 把代码同步到所有者的云主机并重启服务，组员不需要登录服务器。
-这是一套**测试环境**（`APP_PROFILE=local`，外部系统全部走内置或沙盒适配器，走明文 HTTP Basic Auth）：**严禁存放真实商户数据或真实生产凭据**（仅用于合成数据验证；待按 `B-017` 裁定切换为 `staging` 并启用 HTTPS）。
+这是一套**测试环境**（`APP_PROFILE=local`，外部系统全部走内置或沙盒适配器，走明文 HTTP Basic Auth）：**严禁存放真实商户数据或真实生产凭据**，仅用于合成数据验证。
+
+后台使用生产构建（`NODE_ENV=production`），但测试服只允许 `waimao-admin.service` 显式指定的 `APP_PROFILE=local`。按 B-017，启动器在读密钥前拒绝未设、带空白或其他档位，不会把 `staging` 或 `production` 改成本机档位。预发须另行准备域名与 HTTPS，不能只改这个变量。
 
 > 本版回执仅做了隔离环境验收。指定提交是否真正完成测试服部署，按下方命令核验，不以 Actions 列表里一个绿色图标为准。
 
@@ -35,7 +37,9 @@ node infra/deploy/check-deploy-run.mjs --sha <完整的40位小写提交SHA> [--
 
 回执证明**该次运行**通过上述检查，不代表当前在线版本。标记记录最近通过服务端检查的提交；标记更新后连接中断仍可能导致回执缺失。保留旧标记不是保留旧文件，也不是自动回滚。
 
-## 所有者要做的（各一次）
+## 所有者要做的（首次配置或初始化版本升级）
+
+初始化版本 4 新增后台服务的显式档位。旧主机（包括版本 3）须先按第 2 步重新运行 `deploy-init`，再运行 `deploy`；版本不符时不会同步代码。
 
 1. 在 GitHub Settings → Environments 建立只允许 `main` 分支部署的 `test-server` Environment，将日常部署私钥存入该 Environment secret `DEPLOY_SSH_KEY`；另建 `test-server-init` Environment（要求所有者手工审批）存放初始化私钥 `DEPLOY_INIT_SSH_KEY`（初始化完毕后可移除）。
 2. 核对服务器已预装符合 `package.json` 的 pnpm，确认初始化与日常部署权限隔离、已有数据库能按顺序前滚；在 Actions 页面选 `deploy-init` → Run workflow，输入 `init`。
