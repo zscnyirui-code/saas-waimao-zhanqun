@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "ee4e769c3b8370fc4364f51ed90e0d9d8e575eb1ca7f2e806555fd2312ac6fbc",
+  "head": "fb20c60074d017256d4dc58c39e95215688acff548a2711328bcaee1d01c1caf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5230,
+  "seq": 5232,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -38617,6 +38617,31 @@
       "status": "ready",
       "title": "J4 双写阶段保留旧结构，统一两个变更计划校验入口",
       "updated_at": "2026-12-13T06:33:03.768Z"
+    },
+    "J4-FIRST-TEST-DEPLOY-SUCCESS-DOT5": {
+      "accept": "仅复核 (63592231,c5304da4] 既有主线 Actions。核对三次成功的归并 SHA、对应 PR、同步与部署步骤，以及可用白名单迁移版本、版本标记、健康与匿名结果和未知项。区分 #365、#750 与 B-017。不接主机、不重跑、不签 XR 或改任务状态。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:18:40.647Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-FIRST-TEST-DEPLOY-SUCCESS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "核对 (63592231,c5304da4] 主线 8 个提交与已有 Actions 回执。#727 归并后前置准备失败；#731、#733、#737 归并提交 195d85d4、2a86e68e、c5304da4 的同步与部署均成功，各自回读标记与完整目标 SHA 一致。三次迁移版本均为 1011_b3_story_revision.sql，后台健康 200、数据库 ok，经 nginx 匿名访问 401。详见 docs/engineering/reviews/TEST-DEPLOY-FIRST-SUCCESS-2026-12-13.md。只说明当次测试服作业，不证明当前版本、业务验收、生产可用或 B-017 已解决。",
+          "ts": "2026-12-13T14:18:40.809Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对 63592231 后首次测试服部署成功的版本与健康回执",
+      "updated_at": "2026-12-13T14:18:40.809Z"
     },
     "J4-FLAG-ROLLBACK-COHORT-DOT5": {
       "accept": "全迁移本地库经实际发布治理服务反复调整同一开关，验证灰度比例切回恢复同批商户，全关即时生效且重启服务后保留已提交的配置。",
