@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-REPLY-SLA-ROUNDTRIP-DOT5",
+      "title": "锁定已确认的首次回复写入和逾期预览之间的数据库往返",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "accept": "全迁移离线 PGlite，两家合成商户各有超时询盘。自动回执、已确认但排队的正式回复和回滚的事务都不减少计数；合成成员已确认的正式回复提交 SENT 后只更新所属商户，重放和送达不重复记首响。仅验证数据库协议与真实预览仓储，不发送邮件。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-REPLY-SLA-ROUNDTRIP-DOT5",
+      "text": "基线 58d2e2f，串联 #274 的数据库首响触发器与 #150 的 previewOverdueFirstResponses。全迁移 PGlite，合成 SALES 成员分开起草、确认；排队时草稿虽为 SENT，超时预览仍为 2/1。事务内看到首响后主动回滚，重读仍为 2/1；提交后变为 1/1，重放与 DELIVERED 均保留原首响时间。@platform/db-repositories 的 tests/d2-reply-sla-roundtrip-dot5.test.ts 通过 2/2（9.12 秒）；包类型检查、单文件 Biome 和新增锁校验通过。未接入邮件服务、真实 PostgreSQL、A6 升级或商户界面。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D2-REPLY-SLA-ROUNDTRIP-DOT5",
+      "title": "询盘首响和逾期预览联测",
+      "summary": "锁定自动回执不冲减未回复数、正式回复事务失败可重试、提交后只影响本租户一次。仅新增离线数据库验收和测试锁。"
+    }
+  ]
+}
