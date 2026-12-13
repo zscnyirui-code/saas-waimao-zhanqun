@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：社媒日快照写入与商户历史读取联合验收（G3-SNAPSHOT-HISTORY-QA-DOT5）</h3>
+      <p>串联已有 worker 仓储和后台历史 GET，覆盖数据更正、补录、幂等和审计失败回滚。仅替换会话及数据库连接来源，未验证真实登录、外部采集、发布、定时调度、浏览器或原生 PostgreSQL。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可读取本人未关闭商机的跟进日期和预计金额（ADM-CRM-DEAL-BASELINES）</h3>
       <p>保留原始日历日、预计金额精度及币种，供更正前核对。即使是管理员，也不会返回其他成员负责的商机。</p>
     </article>
