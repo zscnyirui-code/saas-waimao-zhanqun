@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "F2-UTM-CUTOVER-WORKER-DOT5",
+      "title": "验收主域切换后四周社媒计划逐槽直达正确商品并保留追踪",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-33"
+      ],
+      "module": "F2",
+      "fps": [],
+      "accept": "F2-04/06、C8-07、C9-01：两款已确认合成商品按固定详情路由编译，本地 Worker 跟随平台子域旧排期链接至首选域，逐槽核对四项 UTM、型号、规格和无参数 canonical。不发帖、不外联，不声称真实 DNS、自动建页或统计归因。"
+    },
+    {
+      "op": "task_note",
+      "id": "F2-UTM-CUTOVER-WORKER-DOT5",
+      "text": "在本地为 CL-430A、CL-430B 确认 24 W、48 W，生成三平台四周共 24 条计划。逐条读取原链接；切主域后复用原计划并跟随 301，共 72 次 Worker GET，核对四项 UTM 与干净的规范地址。4 个商品槽位均回到相符的功率与型号，20 个其他槽位返回首页。定向 Vitest 1/1、Worker 类型检查、Biome 与锁校验通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "F2-UTM-CUTOVER-WORKER-DOT5",
+      "title": "主域切换后复查社媒排期旧链接",
+      "summary": "显式准备商品详情页并按首选域重新编译静态文件。沙箱模拟 TXT、T1 与主域启用，不接真实域名、社媒账号或模型，不发帖、不外联，未验证自动生成页面或统计归因。"
+    }
+  ]
+}
