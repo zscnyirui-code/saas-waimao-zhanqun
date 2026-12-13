@@ -7689,7 +7689,7 @@
       }
     }
   },
-  "head": "14d838f3842c9dda16c748a6cea2eea3b646681a4a49ff0fe12f1ff95f38ad64",
+  "head": "e3e98ca0f4cb2631b32f267a8dfde565d0c505d3652937e727701715cd64679a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22507,7 +22507,7 @@
     }
   },
   "schema": 1,
-  "seq": 4393,
+  "seq": 4394,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -27531,6 +27531,20 @@
       "status": "completed",
       "title": "ENG-17 评审余项：AGENTS-ON-GITHUB 3.15 急停与 3.14/3.16 表述更新、claude-auto-routine 受保护路径清单补全、plan.mjs autoProblems 标注已废弃不得接入 policy",
       "updated_at": "2026-12-09T22:01:57.717Z"
+    },
+    "FU-ENG-18-CLAIM-OBS": {
+      "attempts": 0,
+      "created_at": "2026-12-13T01:19:13.902Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FU-ENG-18-CLAIM-OBS",
+      "kind": "fix",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "让检查点明确报告自动续期结果",
+      "updated_at": "2026-12-13T01:19:13.902Z"
     },
     "FU-FRZ-06-SEEDS": {
       "accept": "staging/production 下这四处缺密钥或用公开种子时失败关闭；local 不变；orchestration 与 local-server 把签名密钥传下去",
