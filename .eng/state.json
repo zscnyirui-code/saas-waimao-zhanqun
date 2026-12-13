@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "591ef5477e6d672f395bc708d2eb2d0d08ceeecee08318d5b3af45adc522a933",
+  "head": "66ed1b035bb7715472aaf56a24395df34efb716ec28434e3d4648f5d3bbba51e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4935,
+  "seq": 4937,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23120,6 +23120,34 @@
       "status": "ready",
       "title": "锁定在途冻结、取消与按实结算后的可用预算",
       "updated_at": "2026-12-13T08:12:56.301Z"
+    },
+    "A5-ZERO-INBOX-RPC-DOT5": {
+      "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:52:35.933Z",
+      "deps": [
+        "PKG-05",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-ZERO-INBOX-RPC-DOT5",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A5-08/14：同一未充值商户首发和手工修改后重发，买家三次读取首页均可见表单与 noindex，改稿期间旧版不变。两位合成买家各提交一次，商户收件箱保留德、英原文、编号和时间。两条提交审计均选用 EMAIL_FREE；这不是送达回执。",
+          "ts": "2026-12-13T10:52:36.124Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定未充值商户手工改站前后可持续收取原文询盘",
+      "updated_at": "2026-12-13T10:52:36.124Z"
     },
     "A6-13": {
       "attempts": 0,
