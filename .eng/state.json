@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "47eeab124237803bda0b43b8a43d1b23aba706298c542611294bb6ac90b2d8d4",
+  "head": "2316f6ef9ef380f9cd9c3b01052f45a03f18ac289ff9c576f4158e905bd60692",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4896,
+  "seq": 4898,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -34102,6 +34102,33 @@
       "status": "ready",
       "title": "锁定季度恢复演练补录顺序、失败留痕与逐笔审计",
       "updated_at": "2026-12-13T10:20:40.761Z"
+    },
+    "I6-PROBE-RECOVERY-RPC-DOT5": {
+      "accept": "合成已发布双租户只运行本地探针，A 首页正常、临时不可用、恢复，B 始终正常。实际运营入口只读回已有样本得出的历史错误率，阈值与重复读取不改计数；不触发外网或真实停服。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:25:52.542Z",
+      "deps": [
+        "PKG-09",
+        "PKG-12",
+        "PKG-19",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I6-PROBE-RECOVERY-RPC-DOT5",
+      "kind": "review",
+      "module": "I6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "I6-02：a72cf84b 进程内注册两家合成店铺并发布本地首页，仅执行 SYNTHETIC_STOREFRONT_PROBE。三轮共 12 个合成样本，A 首页 200→503→200，B 首页和两家询盘探针均为 200。带工单的 ops.evaluateTenantSlo 返回 A 历史错误率 0→2500→1667 bps，B 恒为 0。阈值等于错误率时判健康，两个非零读数的阈值各低 1 bps 时判不健康；恢复默认阈值再读，累计结果不变且无额外采样。目标 Vitest 1/1、rpc-client 类型检查、Biome 和新测试锁通过。",
+          "ts": "2026-12-13T10:25:52.723Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "区分买家首页恢复和运营巡检累计错误率",
+      "updated_at": "2026-12-13T10:25:52.723Z"
     },
     "I6-SCHEDULER-HOST-LOOKUP-ISOLATION": {
       "accept": "I6-01/02、C7-11：单租户 resolveHost 抛错或拒绝时不伪造样本，不请求该租户的首页或询盘，继续其他租户；扫描后按现有 FAILED_ISOLATED、死信和审计报告固定脱敏错误。空或跨租户指针仍跳过，采样器失败不可吞，保留 #363 首页异常隔离行为。",
