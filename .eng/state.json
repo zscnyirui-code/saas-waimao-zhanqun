@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "37b2d9606c8cf88dd07fc6e87d660df316368b4a808a6c8c91e39ee49f1a7212",
+  "head": "49caa2dd8483b95694cd5703856565ce2e2a967ec2289ef108c9eab0877bec90",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4769,
+  "seq": 4771,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -32372,6 +32372,32 @@
       "status": "ready",
       "title": "移除本租户显式登记的周报额外收件人（PR #307 补登）",
       "updated_at": "2026-12-12T14:51:41.360Z"
+    },
+    "H2-STEP-RETRY-MIRROR-DOT5": {
+      "accept": "全量迁移的本地 PGlite 下两个合成租户同键分别启动任务，记录失败、重试成功和人工等待；重建仓储后两户的步骤键、尝试次数和待审批状态与请求保持独立且不重复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:25:06.516Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H2-STEP-RETRY-MIRROR-DOT5",
+      "kind": "review",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "H2-03/05/06：两个合成商户同键启动 W2_SITE_BUILD。全量迁移的 PGlite 内存桥分别在步骤失败、生成待审请求后断开连接并重建仓储。每户同键重取原运行，render 第 1 次失败、第 2 次成功且幂等键相同；review 单独从第 1 次开始。商户只读事务各见 1 条待审批运行、3 条步骤、1 条本人待审请求。定向 Vitest 1/1、db-repositories 类型检查、Biome 和新锁验真 1/1 通过。只验证已提交记录的重连回读，不推断引擎崩溃续跑或外部副作用去重。",
+          "ts": "2026-12-13T08:25:06.674Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定建站步骤重试与待审批状态的数据库回读",
+      "updated_at": "2026-12-13T08:25:06.674Z"
     },
     "H4-FACT-REVISION-ACCEPT-DOT5": {
       "accept": "合成商户本地实际录入、确认、待更正、确认替换；结构化问答只读当前已确认事实并与公开文档更新分开验证。",
