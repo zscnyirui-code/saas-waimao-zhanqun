@@ -133,6 +133,16 @@ function resolveStatusBanner(quote: ProformaInvoiceRenderInput['quote'], nowIso:
   return 'OFFICIAL_ACTIVE'
 }
 
+function formatLineQuantity({ quantity, unit }: ProformaInvoiceRenderInput['quote']['lines'][number]): string {
+  const count = formatIntegerWithCommas(quantity)
+  if (unit === undefined || unit === null) return count
+  // Snapshots can also be supplied directly. A unit must stay on its own item's line.
+  if (typeof unit !== 'string' || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(unit)) {
+    throw new AppError('invalid_input', 'quote line unit must be single-line text')
+  }
+  return `${count} ${unit}`
+}
+
 export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput): RenderedProformaDocument {
   const { quote } = input
   const statusBanner = resolveStatusBanner(quote, input.nowIso)
@@ -182,7 +192,7 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
     .map(({ line, subtotalMinor }) => {
       const unitFormatted = `${quote.currency} ${formatMinorUnitsMajor(line.unitPriceMinor, quote.currency)}`
       const subtotalFormatted = `${quote.currency} ${formatMinorUnitsMajor(subtotalMinor, quote.currency)}`
-      const qtyFormatted = formatIntegerWithCommas(line.quantity)
+      const qtyFormatted = formatLineQuantity(line)
       return [
         '          <tr>',
         `            <th scope="row">${escapeHtml(line.sku)}</th>`,
@@ -307,7 +317,7 @@ export function renderProformaInvoiceDocument(input: ProformaInvoiceRenderInput)
   const plainLines = invoiceLines.map(({ line, subtotalMinor }, idx) => {
     const unitFormatted = `${quote.currency} ${formatMinorUnitsMajor(line.unitPriceMinor, quote.currency)}`
     const subtotalFormatted = `${quote.currency} ${formatMinorUnitsMajor(subtotalMinor, quote.currency)}`
-    const qtyFormatted = formatIntegerWithCommas(line.quantity)
+    const qtyFormatted = formatLineQuantity(line)
     return `${idx + 1}. [${line.sku}] ${line.description} | ${labels.colQuantity}: ${qtyFormatted} | ${labels.colUnitPrice}: ${unitFormatted} | ${labels.colSubtotal}: ${subtotalFormatted}`
   })
 

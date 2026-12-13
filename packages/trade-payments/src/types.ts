@@ -13,6 +13,7 @@ export interface QuoteLineItem {
   readonly quantity: number
   readonly unitPriceMinor: number
   readonly sourceFactId?: string | null
+  readonly unit?: string | null
 }
 
 export interface LockedPayoutAccount {

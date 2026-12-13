@@ -35,6 +35,16 @@ const INCOTERM_TAX_HINTS: Record<IncotermCode, string> = {
 // 0610 quote_line: PostgreSQL 按 Unicode 码点计长；numeric(14,3) 的整数部分最多 11 位。
 const MAX_LINE_DESCRIPTION = 2_000
 const MAX_LINE_QUANTITY = 99_999_999_999
+const MAX_LINE_UNIT = 30
+
+function normalizeLineUnit(raw: QuoteLineItem['unit']): QuoteLineItem['unit'] {
+  if (raw === undefined || raw === null) return raw
+  const unit = requireNonEmptyString(raw, 'unit')
+  if (unit.length > 2 * MAX_LINE_UNIT || [...unit].length > MAX_LINE_UNIT || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(unit)) {
+    throw new AppError('validation_failed', '行项目计量单位须为不超过 30 个字符的单行文本')
+  }
+  return unit
+}
 
 function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: QuoteLineItem[]; totalAmountMinor: number } {
   if (!Array.isArray(rawLines) || rawLines.length === 0) {
@@ -60,6 +70,7 @@ function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: 
     if (!Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor < 0) {
       throw new AppError('validation_failed', `行项目 ${sku} 单价必须为非负整数最小货币单位`)
     }
+    const unit = normalizeLineUnit(item.unit)
     const lineTotal = BigInt(item.quantity) * BigInt(item.unitPriceMinor)
     totalBig += lineTotal
     normalizedLines.push(
@@ -69,6 +80,7 @@ function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: 
         quantity: item.quantity,
         unitPriceMinor: item.unitPriceMinor,
         ...(item.sourceFactId !== undefined ? { sourceFactId: item.sourceFactId } : {}),
+        ...(unit !== undefined ? { unit } : {}),
       }),
     )
   }
