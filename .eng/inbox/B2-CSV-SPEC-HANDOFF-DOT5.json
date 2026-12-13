@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-CSV-SPEC-HANDOFF-DOT5",
+      "title": "验收灯具原始 CSV 规格换算、商户确认与买家页交接",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "B2",
+      "fps": [],
+      "accept": "合成原始 CSV 登记后按商户选列解析双型号功率和质保，显式单位优先，千瓦和年换算成瓦和月。将原文件 ID 与型号类型值明确交给台账；未选列不入账，未确认引用拒绝发布，全部确认后买家规格不串型号。非自动导入、真实上传或生产。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-CSV-SPEC-HANDOFF-DOT5",
+      "text": "B1-08/09、B2-02/03/12、C1-03：本地登记合成灯具 CSV，核对原始字节摘要和第 2、4 行出处。商户仅选功率、质保，按型号显式传入类型值及原文件 ID，未选材质不入账。三条确认、一条草稿时发布返回 422 fact_unconfirmed 且无路由。补确认后另行发布，默认和英文两条 Worker 路径实读 GL-A 27 W、36 months，GL-B 45 W、18 months。新测 1/1、回归 16/16、TS、Biome 和五份锁通过。无模型、真实上传或生产发布，不代表自动导入。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B2-CSV-SPEC-HANDOFF-DOT5",
+      "title": "验收灯具原始 CSV 规格换算、商户确认与买家页交接",
+      "summary": "离线验证双型号目录列选择与单位换算、保留来源的商户确认、草稿阻断及买家规格表读回。"
+    }
+  ]
+}
