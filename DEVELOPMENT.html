@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收跨日巡检摘要与故障恢复留痕（J3-OPS-DIGEST-CUTOVER-DOT5）</h3>
+      <p>区分当日采样、作业回执和全链总数。仅本地内存审计，非外部不可变存储或线上定时器验证；无真实资产操作、外部通知与联网。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核对买家动效偏好、延迟加载与重发预算（C7-MOTION-LOADER-WORKER-QA-DOT5）</h3>
+      <p>本地发布后按买家页实际引用验收脚本加载时机，动效偏好不影响询盘监听。未提交表单或联网，未验证浏览器渲染、CDN 命中、LCP 或 CLS。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：编辑器避免复制布局时重复使用子区块编号（C3-DUPLICATE-NESTED-GUARD）</h3>
+      <p>区段、分栏或网格里已有子区块时，当前命令只提供一个新编号，暂不能整组复制。此时保留原草稿和历史。仍可复制空布局、普通列表和单个内容区块。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：首页区分数据未接入与业务为空（ADM-HOME-UNCONNECTED-STATES）</h3>
+      <p>没有接入业务数据时，首页不再断言自动化未开启、网站未发布或没有询盘。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：按需查看其他贸易条款（ADM-FACT-TRADE-POLICIES）</h3>
+      <p>在常用贸易术语下展开“其他贸易条款”，可查看样品政策、质保及售后原文，并区分未设置、空值和格式异常。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：管理员邀请团队后，商品更正按操作人留痕（A2-DELEGATED-FACT-RPC-DOT5）</h3>
+      <p>进程内商户 RPC 串联三次邀请、商品录入、两次提议确认及三次只读查询；接受邀请调用本地成员服务。新增验收和席位、名册、事实排期回归 4/4，rpc-client 类型与 Biome 通过。会话与身份为夹具，发信和外网调用均为零；不覆盖真实登录、跨进程持久化、页面或邮件投递。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验收最新回复状态与询盘首次响应的不同时间线（D3-LATEST-REPLY-HANDOFF-DOT5）</h3>
       <p>真实仓储入库、分派、成员投递状态投影与数据库触发器。草稿、批准及回执为本地 SQL 夹具，不涉及 HTTP 表单、SMTP、外部邮件或线上送达验证。</p>
     </article>
