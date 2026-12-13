@@ -3,7 +3,7 @@
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:4]：L09（53:119）→ L04（13:112）→ L12（53:207）→ L10（53:141）→ L05（13:170）→ L11（53:168）。
 // 复用 Stepper / StepperItem / UploadDropzone / Button，全部交互按钮 >= 44px（min-h-11），双视口 1440px / 390px 零横向溢出。
 import Link from 'next/link'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Stepper, StepperItem, type StepperItemState } from '@/components/ui/stepper'
 import { UploadDropzone } from '@/components/ui/upload-dropzone'
@@ -22,6 +22,17 @@ export function OnboardingWizard({ locale }: { locale: string }) {
   const copy = locale === 'en' ? en : zhCN
   const [stepIndex, setStepIndex] = useState(0)
   const currentStep = STEP_ORDER[stepIndex] ?? 'industry'
+
+  const firstLocaleRef = useRef<HTMLInputElement>(null)
+  const sourceUrlRef = useRef<HTMLInputElement>(null)
+  const [focusRequest, setFocusRequest] = useState<{ field: 'locale' | 'url' } | null>(null)
+
+  // 只响应明确的下一步操作，等错误说明挂载后再定位；同一错误再次提交也能定位。
+  useLayoutEffect(() => {
+    if (!focusRequest) return
+    const target = focusRequest.field === 'locale' ? firstLocaleRef : sourceUrlRef
+    target.current?.focus()
+  }, [focusRequest])
 
   // L09 state
   const [industry, setIndustry] = useState<IndustryKey>('lighting')
@@ -87,7 +98,11 @@ export function OnboardingWizard({ locale }: { locale: string }) {
   }
 
   function handleNext() {
-    if (!validateCurrentStep()) return
+    if (!validateCurrentStep()) {
+      if (currentStep === 'industry') setFocusRequest({ field: 'locale' })
+      if (currentStep === 'upload') setFocusRequest({ field: 'url' })
+      return
+    }
     setStepIndex((prev) => Math.min(STEP_ORDER.length - 1, prev + 1))
   }
 
@@ -187,7 +202,10 @@ export function OnboardingWizard({ locale }: { locale: string }) {
                   >
                     <input
                       type="checkbox"
+                      ref={key === 'en' ? firstLocaleRef : undefined}
                       checked={selectedLocales.includes(key)}
+                      aria-invalid={localeError ? true : undefined}
+                      aria-describedby={localeError ? 'onboarding-locales-error' : undefined}
                       onChange={() => {
                         setSelectedLocales((prev) => toggleItem(prev, key))
                         setLocaleError(null)
@@ -199,7 +217,7 @@ export function OnboardingWizard({ locale }: { locale: string }) {
                 ))}
               </div>
               {localeError ? (
-                <p role="alert" className="text-xs text-danger">
+                <p id="onboarding-locales-error" role="alert" className="text-xs text-danger">
                   {localeError}
                 </p>
               ) : null}
@@ -288,6 +306,7 @@ export function OnboardingWizard({ locale }: { locale: string }) {
               {copy.l04.urlHint}
             </p>
             <input
+              ref={sourceUrlRef}
               id="onboarding-source-url"
               data-onboarding-field="source-url"
               type="url"

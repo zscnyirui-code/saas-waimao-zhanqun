@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ONBOARDING-ERROR-FOCUS",
+      "title": "开通向导点击下一步受阻时定位到站点语言或旧址错误字段",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "A3",
+      "fps": [
+        "A3-01"
+      ],
+      "accept": "仅现有 /onboarding 的 L09 和 L04 本地错误定位：明确下一步因未选语言或旧址格式错误受阻才聚焦对应语言组首项或旧址框，关联原有中英文错误，重复失败仍可定位。失焦和实时纠错不劫持，按原规则清除提示。不改行业、校验、首屏布局、合法前进返回、其他步骤、接口或权限；不接真实数据、网址请求或文件。独立合成测试，#807 和 #855 旧锁不动。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-ERROR-FOCUS",
+      "text": "L09、L04 / MWG: accessibility。下一步被拒后，在错误挂载时定位至语言首项或旧址框。语言组关联错误说明；旧址保留原格式提示。失焦和纠正不移焦，不改校验或接口。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-ERROR-FOCUS",
+      "text": "基线 8/16，修正后 16/16；定向六组 61/61，六锁、类型及格式通过。断网 Chromium 中英 320/390/1440 六组，Enter 与空格 24 次拒绝均定位正确且可见，聚焦时原提示可引用；Tab、失焦、旧址留空及两种原允许协议往返均通过。仅合成验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-ONBOARDING-ERROR-FOCUS",
+      "title": "开通向导下一步受阻时定位到需要修改的字段",
+      "summary": "没选站点语言或旧网址格式不对时，点击下一步会把焦点移到对应位置，并保留输入供修改。旧网址仍可留空。"
+    }
+  ]
+}
