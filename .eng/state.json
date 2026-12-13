@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "798af23983f1cf06a1632b2b1e2b0ec3eea1e7acfa9624f8de444b7622c3ace9",
+  "head": "6d572afe3a4f940e428ca36d5ec0b34a8a636653cf5736fbb1f2db9dbf37c337",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4787,
+  "seq": 4789,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26581,6 +26581,36 @@
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
       "updated_at": "2026-12-13T07:30:50.442Z"
+    },
+    "C1-CERT-SELECTION-PUBLISH-DOT5": {
+      "accept": "登记三张合成有效证书，编辑选其中两张并按指定顺序公开；换选后原发布不变，重新发布后双语买家页面只展示新选择且顺序正确，未选证书仍保留但不展示。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:45:41.296Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-CERT-SELECTION-PUBLISH-DOT5",
+      "kind": "review",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C1-03、B2-09：本地商户登记三张仍有效的合成证书，经编辑器指定 C、A 顺序并分别设置英语和繁体中文标题。换成 B、C 草稿后发布指针和 /、/en、/zh-TW 三条路径 HTML 均不变；再发布后三处仅按序显示 B、C，三条事实均仍有效。定向 Vitest 新旧用例 2/2，local-server 类型、Biome、新锁验证通过。无外呼，未验证真实文件、证书真伪、线上部署或设备。",
+          "ts": "2026-12-13T08:45:41.475Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户证书墙多证书选取与更换后的买家可见范围",
+      "updated_at": "2026-12-13T08:45:41.475Z"
     },
     "C1-FOOTER-SOCIAL-PROFILES": {
       "attempts": 0,
