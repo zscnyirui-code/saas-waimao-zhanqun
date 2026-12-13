@@ -16,6 +16,9 @@ const { cookieLookup, getDb } = vi.hoisted(() => ({
 vi.mock('next/headers', () => ({
   cookies: async () => ({ get: cookieLookup }),
 }))
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+}))
 vi.mock('@/server/db', () => ({ getDb }))
 
 const auth = createBuiltinAuthAdapter('local')
@@ -35,6 +38,7 @@ const confirmEndpoint = `${origin}/api/onboarding/industry`
 
 const packs = {
   multi: 'a3_http_multi',
+  replay: 'a3_http_replay',
   other: 'a3_http_other',
   disabled: 'a3_http_disabled',
   retired: 'a3_http_retired',
@@ -64,9 +68,9 @@ beforeAll(async () => {
     await tx.query('SET LOCAL ROLE app_platform')
     await tx.query(
       `INSERT INTO industry_pack (code, names, enabled)
-       SELECT code, jsonb_build_object('en', 'EN ' || code, 'zh-CN', '示例 ' || code), code <> $6
-       FROM unnest(ARRAY[$1::text, $2::text, $3::text, $4::text, $5::text, $6::text]) AS f(code)`,
-      [packs.multi, packs.other, packs.retired, packs.draft, packs.ephemeral, packs.disabled],
+       SELECT code, jsonb_build_object('en', 'EN ' || code, 'zh-CN', '示例 ' || code), code <> $7
+       FROM unnest(ARRAY[$1::text, $2::text, $3::text, $4::text, $5::text, $6::text, $7::text]) AS f(code)`,
+      [packs.multi, packs.replay, packs.other, packs.retired, packs.draft, packs.ephemeral, packs.disabled],
     )
     await tx.query(
       `INSERT INTO pack_version (pack_id, version)
@@ -77,8 +81,8 @@ beforeAll(async () => {
       `INSERT INTO pack_version (pack_id, version)
        SELECT id, v FROM industry_pack
        CROSS JOIN unnest(ARRAY['9.3', '1.10', '1.9', '99.0']) AS f(v)
-       WHERE code = $1`,
-      [packs.multi],
+       WHERE code = ANY($1::text[])`,
+      [[packs.multi, packs.replay]],
     )
     await tx.query(
       `UPDATE pack_version
@@ -86,7 +90,7 @@ beforeAll(async () => {
               changelog = $2::jsonb,
               published_at = now() - CASE WHEN version = '9.3' THEN interval '2 days' ELSE interval '1 day' END
         WHERE pack_code = ANY($1::text[]) AND version <> '99.0'`,
-      [[packs.multi, packs.other, packs.disabled, packs.retired, packs.ephemeral], JSON.stringify({ en: 'Fixture' })],
+      [[packs.multi, packs.replay, packs.other, packs.disabled, packs.retired, packs.ephemeral], JSON.stringify({ en: 'Fixture' })],
     )
     await tx.query("UPDATE pack_version SET status = 'RETIRED' WHERE pack_code = $1", [packs.retired])
   })
@@ -128,13 +132,15 @@ async function seedTenantFixture(tenantStatus: 'ONBOARDING' | 'ACTIVE' | 'SUSPEN
   const viewerId = randomUUID()
   const salesId = randomUUID()
   const suspendedEditorId = randomUUID()
+  const initialPack = tenantStatus === 'ONBOARDING' ? null : 'lighting'
+  const initialVersion = tenantStatus === 'ONBOARDING' ? null : '1.0'
 
   await t.admin.transaction(async (tx) => {
     await tx.query('SET LOCAL ROLE app_platform')
     await tx.query(
-      `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status)
-       VALUES ($1, $2, 'Fixture Co', '合成商户', 'MY', NULL, NULL, $3)`,
-      [tenantId, `a3-http-${tenantId.slice(0, 12)}`, tenantStatus],
+      `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status, closed_at)
+       VALUES ($1, $2, 'Fixture Co', '合成商户', 'MY', $4, $5, $3, CASE WHEN $3 = 'CLOSED' THEN now() ELSE NULL END)`,
+      [tenantId, `a3-http-${tenantId.slice(0, 12)}`, tenantStatus, initialPack, initialVersion],
     )
     for (const [idx, uid] of [ownerId, editorId, viewerId, salesId, suspendedEditorId].entries()) {
       await tx.query("INSERT INTO user_account (id, email, display_name) VALUES ($1, $2, 'Fixture Member')", [uid, `a3-http-${idx}-${uid}@example.test`])
@@ -194,7 +200,9 @@ async function seedTenantFixture(tenantStatus: 'ONBOARDING' | 'ACTIVE' | 'SUSPEN
           `SELECT session_id, actor_id, event, step, xmin::text AS stamp
              FROM onboarding_event
             WHERE tenant_id = $1
-            ORDER BY id`,
+            ORDER BY (xmin::text)::bigint ASC,
+                     CASE event WHEN 'STEP_COMPLETED' THEN 1 WHEN 'STEP_ENTERED' THEN 2 ELSE 3 END ASC,
+                     step ASC`,
           [tenantId],
         )
       ).rows
@@ -271,13 +279,13 @@ describe('A3-INDUSTRY-CONFIRM-HTTP POST /api/onboarding/industry', () => {
 
     const dir = await readDirectoryJson()
     const codes = dir.packs.map((p) => p.code)
-    expect(codes).toContain(packs.multi)
+    expect(codes).toContain(packs.replay)
     expect(codes).toContain(packs.other)
     for (const ineligible of [packs.disabled, packs.retired, packs.draft]) {
       expect(codes).not.toContain(ineligible)
     }
 
-    const selection = { sessionId, industryCode: packs.multi, businessType: 'oem_factory' }
+    const selection = { sessionId, industryCode: packs.replay, businessType: 'oem_factory' }
     const confirmed = await postConfirm(selection)
     expect(confirmed.status).toBe(200)
     expect(await confirmed.json()).toStrictEqual({ changed: true })
@@ -289,7 +297,7 @@ describe('A3-INDUSTRY-CONFIRM-HTTP POST /api/onboarding/industry', () => {
     expect(await openSessionJson()).toStrictEqual(expectedResume)
 
     const afterConfirm = await merchant.snapshot()
-    const expectedBinding = { industry_pack: packs.multi, industry_pack_version: '1.9' }
+    const expectedBinding = { industry_pack: packs.replay, industry_pack_version: '1.9' }
     expect(afterConfirm.tenant).toMatchObject(expectedBinding)
     expect(afterConfirm.sessions).toHaveLength(1)
     expect(afterConfirm.sessions[0]).toMatchObject({
@@ -309,24 +317,22 @@ describe('A3-INDUSTRY-CONFIRM-HTTP POST /api/onboarding/industry', () => {
       event: 'STEP_ENTERED',
       step: 'INDUSTRY',
     })
-    expect(afterConfirm.events.slice(1)).toEqual(
-      expect.arrayContaining([
-        {
-          session_id: sessionId,
-          actor_id: merchant.ownerId,
-          event: 'STEP_COMPLETED',
-          step: 'INDUSTRY',
-          stamp: afterConfirm.tenant.stamp,
-        },
-        {
-          session_id: sessionId,
-          actor_id: merchant.ownerId,
-          event: 'STEP_ENTERED',
-          step: 'MARKETS',
-          stamp: afterConfirm.tenant.stamp,
-        },
-      ]),
-    )
+    expect(afterConfirm.events.slice(1)).toEqual([
+      {
+        session_id: sessionId,
+        actor_id: merchant.ownerId,
+        event: 'STEP_COMPLETED',
+        step: 'INDUSTRY',
+        stamp: afterConfirm.tenant.stamp,
+      },
+      {
+        session_id: sessionId,
+        actor_id: merchant.ownerId,
+        event: 'STEP_ENTERED',
+        step: 'MARKETS',
+        stamp: afterConfirm.tenant.stamp,
+      },
+    ])
 
     // 换新会话（退出旧 Cookie 后同成员重登 + 同租户另一位 EDITOR 登录）续读同一 sessionId 仍为 MARKETS，不增写事件
     signOutCookie()
@@ -345,27 +351,21 @@ describe('A3-INDUSTRY-CONFIRM-HTTP POST /api/onboarding/industry', () => {
     expect(await replayByEditor.json()).toStrictEqual({ changed: false })
     expect(await merchant.snapshot()).toStrictEqual(afterConfirm)
 
+    // pack_version 状态机单向推进（DRAFT -> PUBLISHED -> RETIRED），使用独立 packs.replay 夹具不影响后续用例
     await t.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
-      await tx.query("UPDATE pack_version SET status = 'RETIRED' WHERE pack_code = $1 AND version = '1.9'", [packs.multi])
+      await tx.query("UPDATE pack_version SET status = 'RETIRED' WHERE pack_code = $1 AND version = '1.9'", [packs.replay])
       await tx.query("UPDATE pack_version SET status = 'PUBLISHED', changelog = $2::jsonb, published_at = now() WHERE pack_code = $1 AND version = '99.0'", [
-        packs.multi,
+        packs.replay,
         JSON.stringify({ en: 'Next' }),
       ])
     })
-    try {
-      const replayAfterCatalogChange = await postConfirm(selection)
-      expect(replayAfterCatalogChange.status).toBe(200)
-      expect(await replayAfterCatalogChange.json()).toStrictEqual({ changed: false })
-      expect(await openSessionJson()).toStrictEqual(expectedResume)
-      expect(await merchant.snapshot()).toStrictEqual(afterConfirm)
-    } finally {
-      await t.admin.transaction(async (tx) => {
-        await tx.query('SET LOCAL ROLE app_platform')
-        await tx.query("UPDATE pack_version SET status = 'PUBLISHED' WHERE pack_code = $1 AND version = '1.9'", [packs.multi])
-        await tx.query("UPDATE pack_version SET status = 'DRAFT', published_at = NULL WHERE pack_code = $1 AND version = '99.0'", [packs.multi])
-      })
-    }
+
+    const replayAfterCatalogChange = await postConfirm(selection)
+    expect(replayAfterCatalogChange.status).toBe(200)
+    expect(await replayAfterCatalogChange.json()).toStrictEqual({ changed: false })
+    expect(await openSessionJson()).toStrictEqual(expectedResume)
+    expect(await merchant.snapshot()).toStrictEqual(afterConfirm)
 
     // 对照租户全程不受影响
     expect(await peer.snapshot()).toStrictEqual(peerInitial)
@@ -611,12 +611,15 @@ describe('A3-INDUSTRY-CONFIRM-HTTP POST /api/onboarding/industry', () => {
     expect(await merchant.snapshot()).toStrictEqual(committed)
 
     // 租户已有旧绑定或向导已不在首步时同样返回 409 conflict，零改动
-    const prePinned = await seedTenantFixture('ACTIVE')
+    const prePinned = await seedTenantFixture('ONBOARDING')
     await signInAs(prePinned.tenantId, prePinned.ownerId)
     const prePinnedOpen = await openSessionJson()
     await t.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
-      await tx.query("UPDATE tenant SET industry_pack = $2, industry_pack_version = '1.0' WHERE id = $1", [prePinned.tenantId, packs.other])
+      await tx.query("UPDATE tenant SET status = 'ACTIVE', industry_pack = $2, industry_pack_version = '1.0' WHERE id = $1", [
+        prePinned.tenantId,
+        packs.other,
+      ])
     })
     const prePinnedBefore = await prePinned.snapshot()
     const prePinnedRes = await postConfirm({
