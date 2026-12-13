@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-AUTOSAVE-UNDO-STACK",
+      "title": "C3-06/08 相同内容的自动保存保留上次真实编辑的撤销与重做",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "PKG-22"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-06",
+        "C3-08"
+      ],
+      "parent": "M-C3",
+      "accept": "编辑后自动保存相同页面内容，撤销一步应回到编辑前；撤销后自动保存相同内容仍可重做。空保存仍成功，增加版本、历史和审计，译文状态不变。真实编辑仍进入撤销并清除重做，原版本冲突、权限、锁及命令行为不变。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-AUTOSAVE-UNDO-STACK",
+      "text": "Git v2 远端 held/mine 及本地 in_progress 已核。S2 验收先锁 bcff62c0，原 2 红 2 绿，修复后新锁 4/4、原引擎 37/37、RPC 定向 1/1。离线合成商户 editor.autosave 实测：撤销后原样保存仍能重做，重复原样保存后一步撤销回原标题，真实变化另开新分支，4 次自动保存均记审计。七锁、TS、Biome 和 S5 静审通过。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-AUTOSAVE-UNDO-STACK",
+      "date": "2026-12-13",
+      "title": "原样自动保存不再占用撤销步骤或抹去重做",
+      "summary": "没有内容变化的自动保存仍记录版本和审计；仅实际编辑才进入撤销栈并清除旧重做。权限、锁、冲突及译文状态规则不变。"
+    }
+  ]
+}

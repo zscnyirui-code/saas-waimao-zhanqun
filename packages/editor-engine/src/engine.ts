@@ -969,15 +969,14 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
       }
 
       const defaultLocale = tenant.settings?.defaultLocale ?? 'en'
-      page.undoStack.push(cloneEditableSnapshot(page))
-      page.redoStack.length = 0
-
       const nextLocales: Partial<Record<SiteLocale, PageData>> = {
         ...page.locales,
         [input.locale]: structuredClone(input.pendingData),
       }
-      // 保存会增加版本，但同一份内容不应改变译文状态。对象键序无关，区块数组顺序有意义。
+      // 同值保存仍记版本和审计，但不占用撤销步骤、清空重做或改变译文状态。
       if (!isDeepStrictEqual(page.locales[input.locale], nextLocales[input.locale])) {
+        page.undoStack.push(cloneEditableSnapshot(page))
+        page.redoStack.length = 0
         page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
       }
       page.locales = nextLocales
