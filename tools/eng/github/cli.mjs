@@ -22,7 +22,9 @@ import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
 import {
+  DEPLOY_WORKFLOW_FILE,
   evaluateAutomerge,
+  evaluateDeployHandoff,
   isAuthenticWorkflowRun,
   isListCandidateForAutomerge,
   isQuickBlockedForAutomerge,
@@ -953,8 +955,27 @@ async function openStopIssuesCount() {
   return list.filter((i) => !i.pull_request).length
 }
 
+function appendAutomergeHandoff(filePath, records) {
+  if (!filePath || !Array.isArray(records) || records.length === 0) return
+  const existing = readJson(filePath, null)
+  const mergedPrs = Array.isArray(existing?.mergedPrs) ? [...existing.mergedPrs] : []
+  const seen = new Set(mergedPrs.map((m) => `${m?.number}:${m?.headSha}`))
+  for (const r of records) {
+    const key = `${r.number}:${r.headSha}`
+    if (!seen.has(key)) {
+      mergedPrs.push(r)
+      seen.add(key)
+    }
+  }
+  fs.mkdirSync(path.dirname(filePath), { recursive: true })
+  const tmp = `${filePath}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, `${JSON.stringify({ schema: 1, mergedPrs }, null, 2)}\n`, 'utf8')
+  fs.renameSync(tmp, filePath)
+}
+
 async function tryAutomergeCandidates(candidates, { stopVar, stopIssuesCount }) {
   const merged = []
+  const handoffProofs = []
   const skipped = []
   const permCache = new Map()
   const suitesCache = new Map()
@@ -979,13 +1000,23 @@ async function tryAutomergeCandidates(candidates, { stopVar, stopIssuesCount }) 
     }
     try {
       const m = await gh('PUT', `/pulls/${pr.number}/merge`, { sha: verdict.sha, merge_method: 'merge' })
-      merged.push({ number: pr.number, sha: verdict.sha, mergeSha: m.data?.sha ?? null })
+      const mergeSha = m.data?.sha ?? null
+      merged.push({ number: pr.number, sha: verdict.sha, mergeSha })
+      handoffProofs.push({
+        number: pr.number,
+        baseRef: 'main',
+        headSha: verdict.sha,
+        mergeSha,
+        policy: { headSha: verdict.sha, status: 'completed', conclusion: 'success' },
+        ci: { headSha: verdict.sha, status: 'completed', conclusion: 'success' },
+      })
     } catch (e) {
       const msg = clean(e?.message ?? String(e), 200)
       skipped.push({ number: pr.number, problems: [`合并请求未完成：${msg}`] })
       log(`自动合并 PR #${pr.number} 跳过：${msg}`)
     }
   }
+  appendAutomergeHandoff(process.env.AUTOMERGE_HANDOFF_FILE || '', handoffProofs)
   return { merged, skipped }
 }
 
@@ -1152,6 +1183,121 @@ async function heal() {
   return { scanned: pulls.length, executed, stopped: false }
 }
 
+async function deployHandoff() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  if (stopVar === '1') {
+    summary('### 自动合并后测试服部署移交\n\n已停止：AGENTS_STOP=1，不下发部署触发。')
+    return { dispatched: false, stopped: true, reason: 'stopped', problems: ['仓库变量 AGENTS_STOP=1，已急停'], sha: null }
+  }
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopIssuesCount !== 0) {
+    summary(`### 自动合并后测试服部署移交\n\n已停止：开放急停 Issue 数=${String(stopIssuesCount)}，不下发部署触发。`)
+    return {
+      dispatched: false,
+      stopped: true,
+      reason: 'stopped',
+      problems: [`存在开放的 agents:stop 急停 Issue（count=${String(stopIssuesCount)}）`],
+      sha: null,
+    }
+  }
+
+  const ref = opt('--ref') ?? process.env.GITHUB_REF ?? ''
+  const beforeSha = opt('--before-sha') ?? process.env.BEFORE_SHA ?? ''
+  const requestedTargetSha = opt('--target-sha') ?? process.env.TARGET_SHA ?? ''
+  const handoffFile = opt('--handoff-file') ?? process.env.AUTOMERGE_HANDOFF_FILE ?? ''
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  const eventName = process.env.GITHUB_EVENT_NAME || (isWorkflowRun ? 'workflow_run' : '')
+  const workflowRun = ev?.workflow_run ?? null
+
+  const handoffData = handoffFile ? readJson(handoffFile, null) : null
+  const mergedPrs = Array.isArray(handoffData?.mergedPrs) ? handoffData.mergedPrs : []
+  if (mergedPrs.length === 0) {
+    summary('### 自动合并后测试服部署移交\n\n本轮未自动合并新 PR，跳过部署触发。')
+    return { dispatched: false, stopped: false, reason: 'no_verified_automerge', problems: ['本轮无自动合并记录'], sha: null }
+  }
+
+  const precheck = evaluateDeployHandoff({
+    ref,
+    targetSha: requestedTargetSha || '0'.repeat(40),
+    beforeSha,
+    eventName,
+    workflowRun,
+    mergedPrs,
+    existingDeployRuns: [],
+    stopVar,
+    stopIssuesCount,
+  })
+  if (!precheck.shouldDispatch) {
+    summary(`### 自动合并后测试服部署移交\n\n未下发：${precheck.problems.map((p) => clean(p, 200)).join('；')}`)
+    return {
+      dispatched: false,
+      stopped: false,
+      reason: precheck.reason,
+      problems: precheck.problems,
+      sha: precheck.sha,
+    }
+  }
+
+  const liveMain = (await gh('GET', '/git/ref/heads/main')).data
+  const remoteMainSha = String(liveMain?.object?.sha ?? '')
+  if (!/^[0-9a-f]{40}$/.test(remoteMainSha)) {
+    throw new CliError('无法获取远端 main 最新提交 SHA')
+  }
+  if (requestedTargetSha && remoteMainSha !== requestedTargetSha) {
+    const msg = `远端 main 已推进至 ${remoteMainSha.slice(0, 8)}，与本轮目标 ${requestedTargetSha.slice(0, 8)} 不一致，放弃下发`
+    summary(`### 自动合并后测试服部署移交\n\n未下发：${msg}`)
+    return {
+      dispatched: false,
+      stopped: false,
+      reason: 'main_sha_mismatch',
+      problems: [msg],
+      sha: requestedTargetSha,
+    }
+  }
+
+  const targetSha = requestedTargetSha || remoteMainSha
+  const runsResp = await gh(
+    'GET',
+    `/actions/workflows/${encodeURIComponent(DEPLOY_WORKFLOW_FILE)}/runs?branch=main&head_sha=${encodeURIComponent(targetSha)}&per_page=10`,
+  )
+  const existingDeployRuns = Array.isArray(runsResp.data?.workflow_runs) ? runsResp.data.workflow_runs : null
+  const verdict = evaluateDeployHandoff({
+    ref,
+    targetSha,
+    beforeSha,
+    eventName,
+    workflowRun,
+    mergedPrs,
+    existingDeployRuns,
+    stopVar,
+    stopIssuesCount,
+  })
+  if (!verdict.shouldDispatch) {
+    summary(`### 自动合并后测试服部署移交\n\n未下发：${verdict.problems.map((p) => clean(p, 200)).join('；')}`)
+    return {
+      dispatched: false,
+      stopped: false,
+      reason: verdict.reason,
+      problems: verdict.problems,
+      sha: verdict.sha,
+    }
+  }
+
+  await gh('POST', `/actions/workflows/${encodeURIComponent(verdict.workflow)}/dispatches`, { ref: verdict.ref })
+  summary(
+    `### 自动合并后测试服部署移交\n\n已受控移交 \`${verdict.workflow}\`（\`ref=${verdict.ref}\`，\`sha=${verdict.sha}\`，本轮合入 PR：${mergedPrs.map((m) => `#${m.number}`).join('、')}）。`,
+  )
+  return {
+    dispatched: true,
+    stopped: false,
+    reason: 'dispatched',
+    sha: verdict.sha,
+    ref: verdict.ref,
+    workflow: verdict.workflow,
+    mergedPrs: mergedPrs.map((m) => m.number),
+  }
+}
+
 // ---------------------------------------------------------------- 入口
 const COMMANDS = {
   sync,
@@ -1166,15 +1312,16 @@ const COMMANDS = {
   'inbox-rollup': inboxRollup,
   automerge,
   'automerge-catchup': automergeCatchup,
+  'deploy-handoff': deployHandoff,
   heal,
 }
-// 急停时 policy 照样跑（它负责拒绝流水线的 PR），attest 一律不通过，其余直接退出
-if (process.env.AGENTS_STOP === '1' && cmd !== 'policy') {
+// 急停时 policy 照样跑（它负责拒绝流水线的 PR），deploy-handoff 自行返回结构化急停结果，attest 一律不通过，其余直接退出
+if (process.env.AGENTS_STOP === '1' && cmd !== 'policy' && cmd !== 'deploy-handoff') {
   log('AGENTS_STOP=1：多模型流水线已停，什么都不做')
   if (cmd === 'attest') process.exitCode = 1
 } else if (!COMMANDS[cmd]) {
   log(
-    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge|automerge-catchup|heal> [--apply] [--event 文件]',
+    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge|automerge-catchup|deploy-handoff|heal> [--apply] [--event 文件]',
   )
   process.exitCode = 2
 } else {
