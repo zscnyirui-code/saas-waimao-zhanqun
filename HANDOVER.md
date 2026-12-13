@@ -144,8 +144,8 @@
 | XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
 | XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | P0 | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | 另一个会话独立复核输入可信边界、保留历史的顺序和摘要校验、纯离线无写入及测试锁；不把快照当实际部署。 |
+| A6-PREF-COMPOSITION-ACCEPT-DOT5 | P1 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | 完整 PGlite 迁移，以现有三个通知偏好路由串联租户阈值、成员静默分钟和有效偏好读取；覆盖两种写入顺序、租户切换权限、清除、审计与无外发扣费。 |
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
-| D2-MEMBER-INBOX-PG | P1 | D2 成员询盘收件箱：按 PostgreSQL 权限与分配范围读取最小摘要 | 仅新增 @platform/db-repositories/inquiry-member-inbox 只读入口。可信 tenantId、userId 在同一数据库快照核对 ACTIVE 成员、inquiry.view 读取权限及租户 sales_sees_own_inquiries_only。开启时 SALES 只见分配给本人的询盘。隔离租户，排除 is_test 和 SPAM；仅返回白名单摘要，不返回联系人、原文或其他个人数据。独立锁定测试用完整迁移与合成数据核对授权、分配开关、隔离、过滤和输出边界；不改旧系统入口、冻结接口、HTTP/UI，不声称生产验收。 |
 
 ### 恢复指令
 

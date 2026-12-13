@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "fb841ec258137638baa6ca581a60c731e56cb065999677c1da90fc42b121a9ae",
+  "head": "b2ad122b9dd8c00ac8eec5a1d789a4a37b942ef8abd4fc6448a794f73fb3e364",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4426,
+  "seq": 4428,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22868,6 +22868,32 @@
       "status": "ready",
       "title": "修复英文回退邮件的语言标签（PR #249 补登）",
       "updated_at": "2026-12-12T14:51:22.298Z"
+    },
+    "A6-PREF-COMPOSITION-ACCEPT-DOT5": {
+      "accept": "完整 PGlite 迁移，以现有三个通知偏好路由串联租户阈值、成员静默分钟和有效偏好读取；覆盖两种写入顺序、租户切换权限、清除、审计与无外发扣费。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:11:21.735Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-PREF-COMPOSITION-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "连接现有 #267、#288、#270（读源 #250）的三个路由处理器，注入合成会话和真实本地 PGlite。79 迁移，2/2 正常采集、零跳过；新锁指纹 1/1、TS 和 Biome 通过。租户 A OWNER/同账号租户 B VIEWER 不交叉，无新增通知、投递、提醒出站、计费、钱包记录；仅验证偏好配置/读取，不宣称 A6-05 的 5/30 分钟定时派发已经实现。",
+          "ts": "2026-12-13T03:11:21.899Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：租户询盘阈值、成员静默与有效偏好读取",
+      "updated_at": "2026-12-13T03:11:21.899Z"
     },
     "A7-CHANGELOG-READ": {
       "attempts": 0,
