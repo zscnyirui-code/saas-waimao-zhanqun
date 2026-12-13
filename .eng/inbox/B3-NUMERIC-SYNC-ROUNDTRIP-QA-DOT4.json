@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4",
+      "title": "独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-08",
+        "PKG-34"
+      ],
+      "accept": "同一合成商户的员工人数新草稿不替代已确认值；经用户主体确认后，档案读新值、旧引用页只列一次，拒绝继续保存旧引用和发布预检；版本与使用记录不变，其他租户隔离。"
+    },
+    {
+      "op": "task_note",
+      "id": "B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4",
+      "text": "B3-01 / B2-03：全量 79 份迁移的隔离 PGlite，内置合成登录、商户数据库入口、真实事实仓储、两个 GET 与编辑器服务端动作。候选期旧数字可用，替代确认后旧值的两处引用仅产生一条待同步记录，拒绝旧稿保存及发布预检；保留草稿历史、引用和另一租户数据。匿名与登录专项 2/2，TypeScript、Biome 及独立锁校验通过。只加验收，不改业务；未在原生 PostgreSQL 或测试服验证，未实际发布。"
+    }
+  ]
+}
