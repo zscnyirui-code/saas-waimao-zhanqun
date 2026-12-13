@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-PROD-RELATION-SWITCH-QA",
+      "title": "商户后台：锁定同账号切换租户后商品关联的读写权限",
+      "kind": "review",
+      "module": "B4",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-08"
+      ],
+      "fps": [
+        "B4-10",
+        "A2-05"
+      ],
+      "accept": "完整迁移隔离库、同一账号两租户，调用既有商品关联 GET/PUT，验证切换租户与角色降级后读写权限按当前成员生效、只读时重放与新写均被拒且存量不变；只新增测试及锁，不覆盖真实登录、顶部切换或部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-PROD-RELATION-SWITCH-QA",
+      "text": "全量 79 份迁移的 PGlite 隔离库，内置适配器的同一合成账号分属两个租户；替代会话来源和连接工厂，原 GET/PUT 经 admin 数据库入口验证。A 编辑能写入和读回；切到 B 只读后不能沿用 A 权限；回 A 并降为只读，不换会话即拒绝旧关系重放和新关系写入，库中两租户原行及版本均不变。新增场景 1/1 与原商品关联验收 11/11 通过，TypeScript、Biome、独立锁通过。不涉及真实账号、界面、业务改动、原生 PostgreSQL 或测试服。"
+    }
+  ]
+}
