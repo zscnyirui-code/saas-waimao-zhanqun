@@ -14,10 +14,25 @@ const denied = () => new AppError('forbidden', 'manual reply draft access requir
 
 /** Reopen one known draft. Team visibility does not grant access to a colleague's unsent text. */
 export async function getOwnManualDraftInDb(db: Db, tenantId: string, userId: string, inquiryId: string, draftId: string): Promise<OwnManualDraft | null> {
+  return readOwnManualDraft(db, tenantId, userId, inquiryId, { draftId })
+}
+
+/** Resume by inquiry after reconnecting, without requiring a cached draft ID. */
+export async function getLatestOwnManualDraftInDb(db: Db, tenantId: string, userId: string, inquiryId: string): Promise<OwnManualDraft | null> {
+  return readOwnManualDraft(db, tenantId, userId, inquiryId, 'latest')
+}
+
+async function readOwnManualDraft(
+  db: Db,
+  tenantId: string,
+  userId: string,
+  inquiryId: string,
+  selection: 'latest' | { draftId: string },
+): Promise<OwnManualDraft | null> {
   const tenant = assertUuidInput(tenantId, 'tenantId')
   const user = assertUuidInput(userId, 'userId')
   const inquiry = assertUuidInput(inquiryId, 'inquiryId')
-  const draft = assertUuidInput(draftId, 'draftId')
+  const draft = selection === 'latest' ? null : assertUuidInput(selection.draftId, 'draftId')
 
   try {
     return await db.asTenant({ tenantId: tenant, userId: user, actor: 'MEMBER', readOnly: true }, async (tx) => {
@@ -28,13 +43,16 @@ export async function getOwnManualDraftInDb(db: Db, tenantId: string, userId: st
            JOIN membership m ON m.tenant_id = t.id AND m.user_id = $2 AND m.status = 'ACTIVE'
            LEFT JOIN inquiry i ON i.tenant_id = t.id AND i.id = $3 AND i.assignee_id = m.user_id
              AND NOT i.is_test AND i.status <> 'SPAM'
-           LEFT JOIN reply_draft d ON d.tenant_id = i.tenant_id AND d.inquiry_id = i.id AND d.id = $4
+           LEFT JOIN reply_draft d ON d.tenant_id = i.tenant_id AND d.inquiry_id = i.id
+             AND ($4::uuid IS NULL OR d.id = $4)
              AND d.created_by = m.user_id AND d.author_type = 'USER' AND d.status = 'DRAFT'
              AND d.template_id IS NULL AND d.tone IS NULL AND d.translation IS NULL AND d.translation_locale IS NULL
              AND d.attachments = '[]'::jsonb AND d.pending_fields = '[]'::jsonb
              AND d.sent_via IS NULL AND d.sent_by IS NULL AND d.sent_at IS NULL
           WHERE t.id = $1 AND t.status IN ('ACTIVE', 'ONBOARDING')
-            AND app_member_can(t.id, 'inquiry.view', 'read') AND app_member_can(t.id, 'inquiry.reply', 'write')`,
+            AND app_member_can(t.id, 'inquiry.view', 'read') AND app_member_can(t.id, 'inquiry.reply', 'write')
+          ORDER BY d.created_at DESC, d.id ASC
+          LIMIT 1`,
         [tenant, user, inquiry, draft],
       )
       const row = rows[0]
