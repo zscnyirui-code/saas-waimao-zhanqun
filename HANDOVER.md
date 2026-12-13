@@ -141,6 +141,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| C6-PUBLISH-FACT-EXPIRY-UTC | P0 | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | 用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。 |
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | P0 | 接通自动合并后主线版本的受控测试服部署触发 | 由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。 |
 | ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
 | ENG-24 | P0 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | 1. 新增 docs/engineering/agents/gemini-swarm-brief.md，完整规定服务器 /home/agents/swarm-worktrees 与独立测试库隔离、Git-v2 领取、.eng/inbox/ 分片、CI 并发节流阀及冲刺上线四条主攻赛道；2. 在 dot-fleet-briefs.md 补充三层协同边界指引且不破坏现有 5 Dot 循环；3. 通过分片台账与双门禁合入主线 |
@@ -150,7 +151,6 @@
 | FIX-CLAIMS-MAILBOX-TIMEOUT | P0 | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | 1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过 |
 | FIX-D1-ATTRIBUTION-TYPE-IMPORT | P0 | 恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3） | 在最新主线复核 #854 和 #858 同时已合后，确认 CRM 单包 TypeScript 对 firstAttribution 的 InquiryRecord 引用报 TS2304/TS2322。只恢复缺失的类型导入，保留 InquirySubmissionResult 和现有运行行为，不改旧锁、公共回执、计数、归因、授权或迁移，也不接触部署。独立验证原提交失败、新提交 CRM 类型检查通过，并复跑询盘首来源锁定用例和经营周报桥锁定用例；Git v2 自领后实施。如已有相同修复或主线已恢复，不重复开业务 PR。 |
 | FIX-GITHUB-API-RATELIMIT | P0 | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | 1. healer workflow_run 仅在失败/超时时触发且作用域收敛至关联 PR，避免成功运行刷屏；2. automerge 与 heal 复用权限/套件/check-runs 缓存、跳过无效列表项、仅在必要时拉取评论并支持 workflow_run 单 PR 收敛；3. openStopIssuesCount 遇到 API 异常严格失败退出（不再掩盖为 stopped:true 假绿）；4. policy 读取 Git-v2 领取遇到非 404 REST 异常时记录日志并安全降级至精确 ref Git 只读核对；5. 全部新锁测与 pnpm test:eng / test:gates / lint / secret-scan / accept 通过 |
-| FIX-HEALER-STALE-TAKEOVER | P0 | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | 1. healer.mjs 新增 shouldInspectDraftActivity 与 effectiveDraftActivityAt 纯函数，planPrHeal 支持 lastActivityAt：排除 github-actions[bot] 评论与事件后计算真实草稿活动时间，缺失核查来源时失败关闭回退 pr.updated_at；2. cli.mjs heal() 突破 30 PR 截断上限至 100 并仅对命中 shouldInspectDraftActivity 的旧草稿查询提交/评论/事件，不增加健康/非草稿/新草稿 PR 任何请求且避免重复贴标评论；3. 新增并锁定 tools/eng/tests/fix-healer-stale-takeover.test.mjs，全部既有锁测与 pnpm accept 门禁全绿 |
 
 ### 恢复指令
 

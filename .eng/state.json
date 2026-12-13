@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "205b352850bdc0ca8cf20b46db215691380a306bb67415c77e7ae691ba9722f7",
+  "head": "bf6f0f945cc3c4901e3dbf8f3c97b405219efaed08f8327a630bb17605ed41dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5592,
+  "seq": 5595,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32731,6 +32731,29 @@
       "title": "C6 证书到期拒绝发布时保留买家原版本的独立验收",
       "updated_at": "2026-12-13T04:31:30.280Z"
     },
+    "C6-PUBLISH-FACT-EXPIRY-UTC": {
+      "accept": "用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。",
+      "attempts": 0,
+      "created_at": "2026-12-13T23:09:15.278Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "C6-02"
+      ],
+      "id": "C6-PUBLISH-FACT-EXPIRY-UTC",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [],
+      "parent": "M-C6",
+      "priority": "P0",
+      "status": "ready",
+      "title": "让数据库发布质检与编辑器使用同一 UTC 事实到期规则",
+      "updated_at": "2026-12-13T23:09:15.278Z"
+    },
     "C6-QA-REPORT-READ": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:05.878Z",
@@ -33236,6 +33259,36 @@
       "status": "ready",
       "title": "C7 站内静态搜索补入商品对比表与数据表的公开文字",
       "updated_at": "2026-12-13T04:51:13.312Z"
+    },
+    "C7-SEARCH-VARIANT-LABELS": {
+      "accept": "仅从 VariantSelector 已解析的公开展示内容按顺序提取属性名和选项标签，不采集 ID、code、skuRef、内部配置或未展示值。保持分语言、noindex、摘要 220 UTF-16 单位和 16 关键词预算、旧排除及非索引文件字节；合成事实更新时受影响页增量索引与全量一致。",
+      "attempts": 0,
+      "created_at": "2026-12-13T23:09:15.545Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-VARIANT-LABELS",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "同一已解析页面会让买家看到变体选项标签与属性，当前静态搜索未采集同一公开文字。仅更正搜索索引使用的文字，不从 SKU/选项码或其他配置增加可见信息。完整渲染和增量只在隔离合成数据检查，不调用对外发布、不改 UI/旧锁/视觉基线。",
+          "ts": "2026-12-13T23:09:15.742Z"
+        }
+      ],
+      "parent": "M-C7",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C7 站内静态搜索收录买家可见的商品变体属性与选项标签",
+      "updated_at": "2026-12-13T23:09:15.742Z"
     },
     "C7-SEARCH-WORKER-ACCEPT-DOT5": {
       "accept": "真实本地 Worker 读取两版同站点的多语索引、目标页和站点地图；只令中文 noindex 后从索引与地图及时移除，英文保留且中文目标页仍可直达。",
