@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-HOME-UNCONNECTED-STATES",
+      "title": "商户首页对未接入的自动化、网站与询盘不再误报空状态",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "fps": [],
+      "accept": "D01/M01 现有商户首页的自动化、网站、最新询盘三处在未获取业务数据时，复用中英文资源明确尚未接入，不断言未开启、未发布或零询盘，也不以成功图标暗示已核实。保留收件箱入口、原待办与技术自检；数据库连通及不可用两种情况下均不推断业务状态。不新增接口、查询或全局资源，不改既有锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-HOME-UNCONNECTED-STATES",
+      "text": "MWG: card、accessibility。D01/M01 的自动化、网站、最新询盘卡片复用现有双语接入提示，撤下询盘的成功勾。技术自检仍仅报告数据库连接；未改统计、待办、收件箱、会话守卫或接口。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-HOME-UNCONNECTED-STATES",
+      "text": "原验收 16 红 5 绿，修后 21/21；含既有外壳、导航、移动与语言回归共 98/98。合成探针覆盖连通和不可用；隔离 Next 断库环境以 Chromium 实测 320/390/1440 中英六组，三卡可见、无横溢、可键盘聚焦收件箱并展开自检。未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-HOME-UNCONNECTED-STATES",
+      "title": "首页区分数据未接入与业务为空",
+      "summary": "没有接入业务数据时，首页不再断言自动化未开启、网站未发布或没有询盘。"
+    }
+  ]
+}
