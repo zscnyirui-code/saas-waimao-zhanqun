@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "26b31021697a0be9d6580e879102a0a5addbdd2e1c3ca863ef6fcd5cb536da96",
+  "head": "a6c4e10b5e2e9ab43a1b6860e226b55190776cc707067005c01803195ce961b4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4823,
+  "seq": 4825,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28967,6 +28967,34 @@
       "status": "ready",
       "title": "D3 管理员按原名并发校验重命名租户共享回复模板",
       "updated_at": "2026-12-13T05:26:38.483Z"
+    },
+    "D3-REPLY-TEMPLATE-ROUNDTRIP-DOT5": {
+      "accept": "全迁移合成数据库中管理员创建报价跟进模板，销售经正常清单读回；改名及同请求重放后只保留同一 ID 的新名称，主题正文与两条有效写审计不变，不发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:22:21.461Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-REPLY-TEMPLATE-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D3-07：全迁移合成 PGlite 管理员经仓储创建英、繁中同名报价跟进模板；销售经真实 GET 处理器读取清单。仅改英文后重放同一请求，两个 ID 稳定，繁中名及主题正文不变；英文创建、改名各一条审计，对照仅一条创建。重放后行版本及审计 ID 未变，草稿、发信和发件箱事件均为零。Vitest 后台 7/7、仓储 18/18，双包类型、Biome 和四份锁均通过。",
+          "ts": "2026-12-13T09:22:21.640Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定管理员创建及改名后销售端回复模板清单读回",
+      "updated_at": "2026-12-13T09:22:21.640Z"
     },
     "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
       "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
