@@ -7,3 +7,9 @@ export function parseOpsViewState(raw?: string | string[]): OpsViewState {
   if (value === 'loading' || value === 'error') return value
   return 'empty'
 }
+
+export function parseExplicitOpsViewState(raw?: string | string[]): OpsViewState | null {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (value === 'loading' || value === 'empty' || value === 'error') return value
+  return null
+}

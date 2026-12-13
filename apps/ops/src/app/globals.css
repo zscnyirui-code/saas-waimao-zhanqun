@@ -172,3 +172,19 @@ button.ui-interactive.ui-press-outline:enabled:active:not([aria-disabled="true"]
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* 原生模态 <dialog> 滚动隔离与遮罩（mwg: dialog / prevent-page-scroll-under-modal-dialog） */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: var(--color-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.ops-drawer[open] {
+  display: flex;
+  flex-direction: column;
+}
