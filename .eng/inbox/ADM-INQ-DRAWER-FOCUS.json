@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQ-DRAWER-FOCUS",
+      "title": "桌面询盘抽屉关闭后回到实际触发按钮",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "D2",
+      "fps": [
+        "D2-01",
+        "D2-02"
+      ],
+      "accept": "D02 及 D33 的四个现有入口按 Esc 或关闭后，焦点只回到本次仍可用可见的触发按钮。保留初始聚焦与模态内键盘约束；合成验收，不改公共组件、既有锁、首屏查询、数据或发送。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-DRAWER-FOCUS",
+      "text": "D02/D33（MWG: dialog、accessibility）。每个受控抽屉分别记录本次点击的真实按钮；仅在入口仍连接、可见且可用，并确实取得焦点时接管关闭归焦。沿用 Radix 初焦、键盘约束和退出方式，不改共用组件、文案、业务读取或发送。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQ-DRAWER-FOCUS",
+      "text": "双语原 8/32，修正后 32/32；含回归 133/133，8 份锁、类型和格式通过。断网 Chromium 合成空态：768/1024/1440 两语各走 11 条关闭路径（Esc、叉号和说明内关闭）与 Tab 循环，另验 320/390 移动布局、遮罩关闭和入口禁用或隐藏。未预取回复模板，未用真实询盘或账户。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-INQ-DRAWER-FOCUS",
+      "title": "桌面询盘抽屉关闭后返回原按钮",
+      "summary": "关闭导出、手动录入、接入来源的说明或双语回复工作台，键盘可从仍可用的原入口继续操作。"
+    }
+  ]
+}
