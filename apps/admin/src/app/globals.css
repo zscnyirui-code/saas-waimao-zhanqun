@@ -116,6 +116,17 @@ h3 {
   }
 }
 
+/* Button 3:20：仅登录和页头明确标记的可用按钮响应按下，保留键盘焦点环。 */
+button.ui-interactive.ui-press-primary:enabled:active:not([aria-disabled="true"]):not([aria-busy="true"]) {
+  background-color: var(--color-brand-strong);
+}
+
+button.ui-interactive.ui-press-outline:enabled:active:not([aria-disabled="true"]):not([aria-busy="true"]) {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+}
+
 /* 浮层动画（Sheet、DropdownMenu）：只动 opacity 与 transform；调用处都挂在 motion-safe: 下，减少动效时直接出现 */
 @keyframes adm-fade-in {
   from {
