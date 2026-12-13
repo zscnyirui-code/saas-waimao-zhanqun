@@ -5,6 +5,7 @@
 // 兼容既有的 ReplyTemplates 锁测边界：主视图零原生表单元素、零 button[aria-expanded]、链接仅限 /inquiries/escalation 与 /site。
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
+import type { readAssignedAction } from '@/app/inquiries/assigned-action'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -13,6 +14,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
+import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
 import { getSalesDesktopCopy } from './sales-messages'
 import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type InquiryStatusFilter } from './sales-view-state'
 
@@ -46,14 +48,30 @@ export interface SalesInquiriesDesktopProps {
   escalationHref: string
   escalationLabel: string
   items?: readonly DesktopInquiryRow[]
+  readAssignedAction?: typeof readAssignedAction
 }
 
-export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalationHref, escalationLabel, items = [] }: SalesInquiriesDesktopProps) {
+export function SalesInquiriesDesktop({
+  locale,
+  initialState = 'empty',
+  escalationHref,
+  escalationLabel,
+  items = [],
+  readAssignedAction,
+}: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
   const [statusFilter, setStatusFilter] = useState<InquiryStatusFilter>('all')
-  const [mineOnly, setMineOnly] = useState(false)
+  const [localMineOnly, setLocalMineOnly] = useState(false)
+  const assigned = useAssignedInquiries(readAssignedAction)
+  const mineOnly = readAssignedAction ? assigned.view !== null : localMineOnly
+
+  function toggleMine() {
+    if (!readAssignedAction) setLocalMineOnly((v) => !v)
+    else if (assigned.view) assigned.close()
+    else void assigned.load()
+  }
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
@@ -82,7 +100,26 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
   }, [items])
 
   const filtered = useMemo(() => filterInquiryRows(items, statusFilter, mineOnly), [items, statusFilter, mineOnly])
-  const selected = useMemo(() => filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null, [filtered, selectedId])
+  const selected = assigned.view ? null : (filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null)
+
+  // 两种视图沿用同一右栏；四字段摘要不扩展为联系人。
+  const buyerInfo = (
+    <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+      <h2 className="type-h3 border-b border-line pb-3 text-ink">{t.panes.buyerInfoTitle}</h2>
+      <div className="space-y-2">
+        <DataRow label={t.panes.buyerFields.company} value={selected?.company ?? copy.common.dash} />
+        <DataRow label={t.panes.buyerFields.email} value={selected?.email ?? copy.common.dash} />
+        <DataRow label={t.panes.buyerFields.phone} value={selected?.phone ?? copy.common.dash} />
+        <DataRow label={t.panes.buyerFields.source} value={selected?.source ?? copy.common.dash} />
+        <DataRow label={t.panes.buyerFields.history} value={selected?.history ?? copy.common.dash} />
+        <DataRow label={t.panes.buyerFields.owner} value={selected?.owner ?? copy.common.dash} />
+      </div>
+      <div className="mt-auto rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+        <p className="type-body-strong text-ink">{t.panes.internalNoteTitle}</p>
+        <p className="type-caption mt-1 text-ink-muted">{t.panes.internalNoteHint}</p>
+      </div>
+    </div>
+  )
 
   const infoContent =
     infoMode === 'export'
@@ -105,7 +142,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
           <Button asChild variant="outline">
             <Link href={escalationHref}>{escalationLabel}</Link>
           </Button>
-          <Button type="button" variant="outline" onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
+          <Button type="button" variant="outline" disabled={!!assigned.view} onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
             {t.actions.exportCsv}
           </Button>
           <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('manual'))}>
@@ -119,19 +156,21 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
 
       {/* Filters — 7 态 SegmentedControl + 仅看我的勾选按钮 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl
-          aria-label={t.filtersLabel}
-          value={statusFilter}
-          onValueChange={(next) => setStatusFilter(next as InquiryStatusFilter)}
-          className="max-w-full overflow-x-auto"
-        >
-          {STATUS_KEYS.map((key) => (
-            <SegmentedControlItem key={key} value={key} className="gap-1.5 whitespace-nowrap">
-              <span>{t.filters[key]}</span>
-              <span className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">{counts[key]}</span>
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
+        {!assigned.view ? (
+          <SegmentedControl
+            aria-label={t.filtersLabel}
+            value={statusFilter}
+            onValueChange={(next) => setStatusFilter(next as InquiryStatusFilter)}
+            className="max-w-full overflow-x-auto"
+          >
+            {STATUS_KEYS.map((key) => (
+              <SegmentedControlItem key={key} value={key} className="gap-1.5 whitespace-nowrap">
+                <span>{t.filters[key]}</span>
+                <span className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">{counts[key]}</span>
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        ) : null}
 
         <div className="flex items-center gap-2">
           {/* biome-ignore lint/a11y/useSemanticElements: 兼容既有 ReplyTemplates 锁测（main 内禁止原生 input），使用原生 button + role="checkbox" 与 aria-checked */}
@@ -139,7 +178,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
             type="button"
             role="checkbox"
             aria-checked={mineOnly}
-            onClick={() => setMineOnly((v) => !v)}
+            onClick={toggleMine}
             className="ui-interactive inline-flex min-h-9 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-1.5 text-sm text-ink hover:bg-surface-hover"
           >
             <span
@@ -153,14 +192,28 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          <Button type="button" variant="outline" size="sm" data-action="open-inquiry-studio" onClick={studioFocus.openFrom(() => setStudioOpen(true))}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-action="open-inquiry-studio"
+            disabled={!!assigned.view}
+            onClick={studioFocus.openFrom(() => setStudioOpen(true))}
+          >
             {t.actions.openStudio}
           </Button>
         </div>
       </div>
 
       {/* 三态渲染：Loading / Error / Empty-or-Data */}
-      {viewState === 'loading' ? (
+      {assigned.view ? (
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
+          <AssignedInquiries locale={locale} view={assigned.view} load={assigned.load} />
+          {buyerInfo}
+        </section>
+      ) : null}
+
+      {!assigned.view && viewState === 'loading' ? (
         <section data-desktop-view-state="loading" aria-busy="true" className="grid grid-cols-1 gap-4 lg:grid-cols-[340px_minmax(0,1fr)_300px]">
           <SkeletonCard lines={4} label={copy.common.loadingLabel} />
           <SkeletonCard lines={5} label={copy.common.loadingLabel} />
@@ -168,7 +221,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
         </section>
       ) : null}
 
-      {viewState === 'error' ? (
+      {!assigned.view && viewState === 'error' ? (
         <section data-desktop-view-state="error" className="space-y-4">
           <div role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-card)] border border-danger/25 bg-danger-soft px-4 py-3 text-danger">
             <Icon name="alertTriangle" size={18} className="mt-0.5 shrink-0" />
@@ -180,7 +233,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
         </section>
       ) : null}
 
-      {viewState === 'empty' ? (
+      {!assigned.view && viewState === 'empty' ? (
         <section data-desktop-view-state="empty" className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
           {/* 左栏 340px：询盘收件箱列表卡 */}
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -260,22 +313,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
             )}
           </div>
 
-          {/* 右栏 300px：买家信息与内部备注说明卡 */}
-          <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <h2 className="type-h3 border-b border-line pb-3 text-ink">{t.panes.buyerInfoTitle}</h2>
-            <div className="space-y-2">
-              <DataRow label={t.panes.buyerFields.company} value={selected?.company ?? copy.common.dash} />
-              <DataRow label={t.panes.buyerFields.email} value={selected?.email ?? copy.common.dash} />
-              <DataRow label={t.panes.buyerFields.phone} value={selected?.phone ?? copy.common.dash} />
-              <DataRow label={t.panes.buyerFields.source} value={selected?.source ?? copy.common.dash} />
-              <DataRow label={t.panes.buyerFields.history} value={selected?.history ?? copy.common.dash} />
-              <DataRow label={t.panes.buyerFields.owner} value={selected?.owner ?? copy.common.dash} />
-            </div>
-            <div className="mt-auto rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
-              <p className="type-body-strong text-ink">{t.panes.internalNoteTitle}</p>
-              <p className="type-caption mt-1 text-ink-muted">{t.panes.internalNoteHint}</p>
-            </div>
-          </div>
+          {buyerInfo}
         </section>
       ) : null}
 
