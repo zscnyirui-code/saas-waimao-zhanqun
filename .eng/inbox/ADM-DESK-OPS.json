@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-DESK-OPS",
+      "title": "商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28）",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "ADM-UI-PRIMITIVES"
+      ],
+      "accept": "严格按 Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]（D12 8:1398、D13 9:1035、D14 9:1255、D15 9:1468、D17 10:1362、D30 27:2461、D18 10:1580、D19 10:1956、D20 10:2114、D27 26:2329、D28 27:2080）、Tokens v2 与 7 档字号实现 /marketing（含账号/计划/帖子/授权子路由）、/wallet 与 /settings 完整桌面工作台，复用 apps/admin/src/components/ui/ Radix 共用原语，零硬编码色值、零假数据/虚构余额，/settings 原样保留挂载 Changelog（含 InquiryPreferences）与 LogoPreflight 且全部既有锁测与新增独立锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-DESK-OPS",
+      "text": "现代 Web 指南：sortable-table（表头原生 button 与单列 aria-sort、Intl.Collator 排序、可键盘滚动的 role=region 容器）、responsive-table（语义表格与窄屏水平滚动保护）、search-hidden-content（面板显隐与辅助技术可读）、forms（语义表单、标签关联与 aria-current=step 多步指示）、accessibility（唯一 main/h1、地标命名、键盘焦点与 24/44px 点击目标）。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-DESK-OPS",
+      "date": "2026-12-13",
+      "title": "商户后台交付营销（D12–D15）、钱包与用量（D17/D30）及设置（D18–D20/D27/D28）桌面工作台",
+      "summary": "新建 /marketing（含 /accounts、/plans、/posts、/grants）与 /wallet 专页路由并升级 /settings 桌面工作台，全部复用 Radix 共用原语与 Tokens v2，保持空库诚实空态并完整保留既有 Changelog、InquiryPreferences 与 LogoPreflight 契约。"
+    }
+  ]
+}
