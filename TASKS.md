@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 658 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 660 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 401 |
+| 就绪（ready） | 403 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,10 +38,11 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 401
+## 就绪（ready）· 403
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发 | fix | P0 | FRZ-04、PKG-25 | J4 |  |  |  |
 | ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
 | FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | fix | P0 |  |  |  |  |  |
@@ -208,6 +209,7 @@
 | I6-SWEEP-INBOX-ISOLATION-DOT5 | 锁定例行合成巡检不会写入商户询盘 | review | P1 | PKG-25、FRZ-05 | I6 |  |  |  |
 | J3-SMOKE-ROLLBACK-WORKER-DOT5 | 锁定本地发布冒烟失败后的买家页面自动恢复 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-12、PKG-13、PKG-14、PKG-16、PKG-31 | J3 |  |  |  |
 | J4-ADMIN-HEALTH-RECOVERY-DOT5 | 锁定商户后台健康探针在本地数据库恢复后恢复服务 | review | P1 | FRZ-09、FIX-M-J4-BOOT-B | J4 |  |  |  |
+| J4-AUTOMERGE-DEPLOY-HANDOFF-INTAKE-DOT5 | 登记自动合并后的测试服部署衔接，由总控接手 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5 | 区分自动合并、台账归并与测试服部署回执 | ops | P1 |  | J4 |  |  |  |
 | J4-CANARY-STAGE-ORDER | J4 金丝雀阶梯必须先小流量、严格递增且终止于全量 | fix | P1 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-DUAL-WRITE-PHASE-GUARD | J4 双写阶段保留旧结构，统一两个变更计划校验入口 | fix | P1 | FIX-M-J4、PKG-24 |  |  |  |  |

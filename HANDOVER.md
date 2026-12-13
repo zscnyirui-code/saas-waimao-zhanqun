@@ -139,6 +139,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| DEPLOY-AUTOMERGE-HANDOFF-TEST | P0 | 接通自动合并后主线版本的受控测试服部署触发 | 由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。 |
 | ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | P0 | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | 1. automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，从 GraphQL Open PR 快照中 fail-closed 筛选非草稿、同仓、无暂停标签、非冲突且 agents-policy 与 agents-ci 最新检查均 COMPLETED/SUCCESS 的滞留 PR；2. cli.mjs 新增 automerge-catchup 子命令：停机急停严格校验后仅发 1 次 GraphQL 查询，无滞留 PR 时零额外 REST 调用，有滞留 PR 时按严格 REST 鉴权（authenticRunsForSpec + evaluateAutomerge）最多补合指定上限个 PR；3. agents-automerge.yml 在 workflow_run 路径追加 automerge-catchup 步骤，并在原有 inbox-rollup 前统一合并所有已合入分片；4. 全部新锁测与 pnpm test:eng / test:gates / lint / gate:secrets 通过 |
 | FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
@@ -148,7 +149,6 @@
 | XR-ENG-22 | P0 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过 |
 | XR-ENG-DEPLOY-RECEIPT | P0 | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | 另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。 |
 | XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
-| XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
 
 ### 恢复指令
 

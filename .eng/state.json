@@ -7735,7 +7735,7 @@
       }
     }
   },
-  "head": "f0b6906dd2d842a5fbadc54a291faa65d3d08c540a67804cdf720e6903faa807",
+  "head": "06ef2bcc38b035f3caad40633f3167cfb978b415cc6414c92d8c0a2d5528cc91",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22553,7 +22553,7 @@
     }
   },
   "schema": 1,
-  "seq": 4943,
+  "seq": 4946,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30574,6 +30574,25 @@
       "title": "测试服后台启动时必须显式指定档位",
       "updated_at": "2026-12-13T00:59:00.571Z"
     },
+    "DEPLOY-AUTOMERGE-HANDOFF-TEST": {
+      "accept": "由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:58:59.254Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "DEPLOY-AUTOMERGE-HANDOFF-TEST",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "接通自动合并后主线版本的受控测试服部署触发",
+      "updated_at": "2026-12-13T10:58:59.254Z"
+    },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
       "attempts": 0,
@@ -34840,6 +34859,31 @@
       "status": "ready",
       "title": "锁定商户后台健康探针在本地数据库恢复后恢复服务",
       "updated_at": "2026-12-13T05:41:03.091Z"
+    },
+    "J4-AUTOMERGE-DEPLOY-HANDOFF-INTAKE-DOT5": {
+      "accept": "记录经核验的自动合并令牌与 push 工作流之间的触发缺口，新增总控实施任务与离线验收边界。仅登记，不改受保护路径、权限或实际部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:58:59.072Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-AUTOMERGE-DEPLOY-HANDOFF-INTAKE-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "现有 deploy 监听 main push 或手工触发；agents-automerge 以 github.token 运行合并，GitHub 不为内建令牌导致的 push 递归开工作流。#365 已做对照，#613 新窗口 52 SHA 无 push 运行。该问题未改受保护路径，不代表当前服务器状态。",
+          "ts": "2026-12-13T10:58:59.434Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "登记自动合并后的测试服部署衔接，由总控接手",
+      "updated_at": "2026-12-13T10:58:59.434Z"
     },
     "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5": {
       "accept": "按精确主线提交验证一组普通合并对照和包含业务代码的自动合并；分开记录合并、台账归并与部署的结果、来源及证据边界。只读，不改工作流或部署。",
