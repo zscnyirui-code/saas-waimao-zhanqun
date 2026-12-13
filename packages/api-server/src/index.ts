@@ -1,16 +1,31 @@
 // @platform/api-server：商户后台与平台运营台纯后端过程路由器，落实零裸接口、租户隔离、RBAC、步进验证、幂等重放与错误码映射。
 
 import { randomUUID } from 'node:crypto'
-import { AppError, isPermission, STAFF_ROLES, type StaffRole } from '@platform/core'
+import { AppError, isPermission, pickLocale, STAFF_ROLES, type StaffRole } from '@platform/core'
 import { registerBuiltinProcedures } from './builtin-procedures.ts'
 import { getLocalizedErrorMessage, mapErrorCodeToHttpStatus, resolvePublicErrorLocale, toPublicErrorResponse } from './error-mapping.ts'
 import { createIdempotencyStore, extractIdempotencyKey, paginateByCursor } from './pagination-and-idempotency.ts'
-import type { AdminProcedureSpec, CreatePlatformApiServerDeps, OpsProcedureSpec, OpsStaffContext, PlatformApiServer } from './types.ts'
+import type { AdminProcedureSpec, CreatePlatformApiServerDeps, OpsProcedureSpec, OpsStaffContext, PlatformApiServer, SessionResolverResult } from './types.ts'
 
 export * from './types.ts'
 
 const RPC_PREFIX = '/api/rpc/'
 const STAFF_ROLE_SET: ReadonlySet<string> = new Set(STAFF_ROLES)
+
+// 与商户后台 #306 一致：仅正权重参与协商，同权重保留原顺序。运营台仍走原有规则。
+function merchantBrowserLocale(header: string | null): 'zh-CN' | 'en' {
+  const requested = (header ?? '')
+    .split(',')
+    .map((part) => {
+      const [tag, q] = part.trim().split(/[ \t]*;[ \t]*q=/i)
+      return { tag: tag ?? '', q: q === undefined ? 1 : Number(q) }
+    })
+    // 只把可能匹配公开错误文案的语言族传给协商器；未知标签不应影响错误响应。
+    .filter((item) => item.q > 0 && item.q <= 1 && /^(?:en|zh)(?:-[a-z0-9]{1,8})*$/i.test(item.tag))
+    .sort((a, b) => b.q - a.q)
+    .map((item) => item.tag)
+  return pickLocale(requested, ['zh-CN', 'en'] as const, 'zh-CN')
+}
 
 function extractProcedureName(request: Request): string | null {
   let pathname: string
@@ -130,7 +145,7 @@ export function createPlatformApiServer(deps: CreatePlatformApiServerDeps): Plat
   registerBuiltinProcedures(deps.runtime, registerAdminProcedure, registerOpsProcedure)
 
   async function handleAdminFetch(request: Request): Promise<Response> {
-    let locale = resolvePublicErrorLocale(undefined, request.headers.get('accept-language'))
+    let sessionLocale: SessionResolverResult['locale']
     try {
       const credential = extractBearerCredential(request)
       if (!credential) {
@@ -141,7 +156,7 @@ export function createPlatformApiServer(deps: CreatePlatformApiServerDeps): Plat
       if (!session) {
         throw new AppError('unauthenticated', 'invalid admin session')
       }
-      locale = resolvePublicErrorLocale(session.locale, request.headers.get('accept-language'))
+      sessionLocale = session.locale
 
       const procedureName = extractProcedureName(request)
       if (!procedureName) {
@@ -189,6 +204,7 @@ export function createPlatformApiServer(deps: CreatePlatformApiServerDeps): Plat
 
       return jsonOkResponse(result)
     } catch (err) {
+      const locale = sessionLocale ? resolvePublicErrorLocale(sessionLocale) : merchantBrowserLocale(request.headers.get('accept-language'))
       return toPublicErrorResponse(err, locale)
     }
   }

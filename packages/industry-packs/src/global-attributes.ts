@@ -36,7 +36,7 @@ export const GLOBAL_ATTRIBUTES: readonly AttributeDef[] = [
     layer: 'GLOBAL',
     valueType: 'text',
     required: true,
-    riskLevel: 'LOW',
+    riskLevel: 'MEDIUM',
     labels: { 'zh-CN': '主体材质', en: 'Primary Material' },
   },
   {
@@ -54,7 +54,7 @@ export const GLOBAL_ATTRIBUTES: readonly AttributeDef[] = [
     unit: 'pcs',
     allowedUnits: ['pcs', 'sets', 'cartons'],
     required: true,
-    riskLevel: 'LOW',
+    riskLevel: 'MEDIUM',
     labels: { 'zh-CN': '最小起订量 (MOQ)', en: 'Minimum Order Quantity (MOQ)' },
   },
   {
@@ -64,7 +64,7 @@ export const GLOBAL_ATTRIBUTES: readonly AttributeDef[] = [
     unit: 'days',
     allowedUnits: ['days', 'weeks'],
     required: false,
-    riskLevel: 'LOW',
+    riskLevel: 'MEDIUM',
     labels: { 'zh-CN': '标准交期', en: 'Standard Lead Time' },
   },
   {

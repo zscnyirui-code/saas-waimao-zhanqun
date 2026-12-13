@@ -208,16 +208,24 @@ export function createFactRepositories(
         }
         const normalizedSubjectId = subjectId === null ? null : subjectId.toLowerCase()
 
+        // R-059：与 app_tenant_today 同一日界。0100 起优先解析 tenant.time_zone；
+        // 仅更早的基线没有该列时用外层 UTC，兼容还没有 0960 函数的迁移段。
         const rows = await db.asTenant({ tenantId: validTenantId, userId: validUserId, actor: validUserId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
           const res = await tx.query<SqlFactRow>(
             `SELECT ${FACT_SELECT_COLUMNS}, stored_risk_level
              FROM ${FACT_READER_ROWS}
-             WHERE subject_type = $1
+             CROSS JOIN (VALUES ('UTC'::text)) AS legacy_zone(time_zone)
+             CROSS JOIN LATERAL (
+               SELECT (now() AT TIME ZONE time_zone)::date AS today
+               FROM tenant WHERE id = $3::uuid
+             ) AS tenant_day
+             WHERE tenant_id = $3::uuid
+               AND subject_type = $1
                AND subject_id IS NOT DISTINCT FROM $2::uuid
                AND status = 'CONFIRMED'
-               AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)
+               AND (valid_until IS NULL OR valid_until > tenant_day.today)
              ORDER BY attribute_key ASC, created_at ASC`,
-            [subjectType, normalizedSubjectId],
+            [subjectType, normalizedSubjectId, validTenantId],
           )
           return res.rows
         })

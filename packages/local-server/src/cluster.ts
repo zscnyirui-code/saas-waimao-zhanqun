@@ -160,6 +160,9 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const wwwHost = normalizeHost(deps?.hosts?.wwwHost ?? DEFAULT_WWW_HOST)
   const webhookHost = normalizeHost(deps?.hosts?.webhookHost ?? DEFAULT_WEBHOOK_HOST)
   const reservedControlHosts = new Set<string>([adminHost, opsHost, wwwHost, webhookHost])
+  if (reservedControlHosts.has('') || reservedControlHosts.size !== 4) {
+    throw new AppError('precondition_failed', '后台、运营台、官网和 Webhook 的主机名规范化后必须非空且互不相同')
+  }
 
   const runtime = deps?.runtime ?? createPlatformBackendRuntime({ now })
   const renderer = createStaticSiteRenderer()

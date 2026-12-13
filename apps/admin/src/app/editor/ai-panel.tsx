@@ -49,7 +49,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
         {t('aiTitle')}
         <span className="rounded-[var(--radius-control)] border border-line px-2 py-0.5 text-xs font-medium text-ink-muted">{t('aiSandboxTag')}</span>
       </h2>
-      <p className="mt-1 text-sm text-ink-muted">{t('aiSandboxNote')}</p>
+      <p className="mt-1 text-sm text-ink-muted">{t.raw('aiSandboxNote')}</p>
       <form className="mt-2 flex flex-wrap items-end gap-2" onSubmit={(e) => void submit(e)}>
         <div className="flex min-w-0 flex-1 basis-72 flex-col gap-1">
           <label htmlFor="ai-instruction" className="text-sm font-medium">
