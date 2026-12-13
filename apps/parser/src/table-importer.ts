@@ -78,15 +78,30 @@ function canonicalizeUnit(rawUnit: string, attr?: AttributeDef): string {
   return CANONICAL_UNIT_MAP.get(trimmed.toLowerCase()) ?? trimmed
 }
 
-function parseHeaderAndUnit(headerName: string): { readonly baseName: string; readonly detectedUnit: string | null } {
+// 容量只在家电包的这两个细分属性上有 L/mL 换算约定，不把单位扩展到其他字段。
+function isApplianceVolume(attr: AttributeDef | null | undefined): attr is AttributeDef {
+  return (
+    attr?.familyCode === 'appliance' &&
+    attr.valueType === 'number' &&
+    attr.allowedUnits?.includes('L') === true &&
+    attr.allowedUnits.includes('mL') &&
+    ((attr.key === 'capacity' && attr.unit === 'L') || (attr.key === 'dust_bin_capacity_ml' && attr.unit === 'mL'))
+  )
+}
+
+function parseHeaderAndUnit(
+  headerName: string,
+  resolveAttribute: (baseName: string) => AttributeDef | null | undefined,
+): { readonly baseName: string; readonly detectedUnit: string | null } {
   const match = /^(.*?)\s*[（([]\s*([^()[\]（）]+?)\s*[)）\]]\s*$/.exec(headerName.trim())
   if (match?.[1] && match[2]) {
     const candidateUnit = match[2].trim()
-    if (CANONICAL_UNIT_MAP.has(candidateUnit.toLowerCase())) {
-      return {
-        baseName: match[1].trim(),
-        detectedUnit: CANONICAL_UNIT_MAP.get(candidateUnit.toLowerCase()) ?? candidateUnit,
-      }
+    const baseName = match[1].trim()
+    const detectedUnit = CANONICAL_UNIT_MAP.get(candidateUnit.toLowerCase())
+    if (detectedUnit) return { baseName, detectedUnit }
+    if (/^m?l$/i.test(candidateUnit)) {
+      const attr = resolveAttribute(baseName)
+      if (isApplianceVolume(attr)) return { baseName, detectedUnit: canonicalizeUnit(candidateUnit, attr) }
     }
   }
   return { baseName: headerName.trim(), detectedUnit: null }
@@ -163,12 +178,15 @@ const UNIT_CONVERSION_FACTORS: ReadonlyMap<string, number> = new Map([
   ['Ah->mAh', 1000],
 ])
 
-function convertUnitValue(value: number, fromUnit: string | null, toUnit: string | null): { readonly n: number; readonly unit?: string } {
-  if (!toUnit) {
-    return fromUnit ? { n: roundClean(value), unit: fromUnit } : { n: roundClean(value) }
-  }
+function convertUnitValue(value: number, fromUnit: string | null, attr?: AttributeDef): { readonly n: number; readonly unit?: string } {
+  const toUnit = attr?.unit ?? fromUnit
+  if (!toUnit) return { n: roundClean(value) }
   if (!fromUnit || fromUnit.toLowerCase() === toUnit.toLowerCase()) {
     return { n: roundClean(value), unit: toUnit }
+  }
+  if (isApplianceVolume(attr)) {
+    if (fromUnit === 'mL' && toUnit === 'L') return { n: roundClean(value / 1000), unit: toUnit }
+    if (fromUnit === 'L' && toUnit === 'mL') return { n: roundClean(value * 1000), unit: toUnit }
   }
   const factor = UNIT_CONVERSION_FACTORS.get(`${fromUnit}->${toUnit}`)
   if (factor !== undefined) {
@@ -189,8 +207,7 @@ function parseNumericCell(raw: string, headerUnit: string | null, attr?: Attribu
   }
   const cellUnit = match[2] ? canonicalizeUnit(match[2], attr) : null
   const sourceUnit = cellUnit ?? headerUnit ?? attr?.unit ?? null
-  const targetUnit = attr?.unit ?? sourceUnit
-  const converted = convertUnitValue(rawNumber, sourceUnit, targetUnit)
+  const converted = convertUnitValue(rawNumber, sourceUnit, attr)
   return {
     t: 'number',
     n: converted.n,
@@ -243,7 +260,7 @@ export function suggestTableColumnMappings(input: ProductColumnMappingInput): re
   const attrs = resolveAttributesForCategory(input.registry, input.packCode, input.subcategoryCode)
   const headers = input.csvText === undefined ? input.headers : readProductCsv(input.csvText).headers
   return headers.map((headerName) => {
-    const { baseName, detectedUnit } = parseHeaderAndUnit(headerName)
+    const { baseName, detectedUnit } = parseHeaderAndUnit(headerName, (name) => findMatchingAttribute(name, attrs).attr)
     const { attr, confidence } = findMatchingAttribute(baseName, attrs)
     const normalizedDetectedUnit = detectedUnit ? canonicalizeUnit(detectedUnit, attr ?? undefined) : null
     return {
@@ -304,7 +321,7 @@ export function importProductTableRows(input: ProductTableImportInput): ProductS
       }
 
       const attr = attrByKey.get(attributeKey)
-      const { detectedUnit } = parseHeaderAndUnit(columnName)
+      const { detectedUnit } = parseHeaderAndUnit(columnName, () => attr)
       const headerUnit = detectedUnit ? canonicalizeUnit(detectedUnit, attr) : null
       const value = parseCellToFactValue(rawCell, headerUnit, attr)
 
