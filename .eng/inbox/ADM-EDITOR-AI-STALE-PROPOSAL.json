@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-AI-STALE-PROPOSAL",
+      "title": "编辑器应用 AI 提案前核对草稿，避免覆盖后续手工修改",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-C"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-14",
+        "C4-04"
+      ],
+      "accept": "仅保护 AiPanel 应用操作。草稿内容在提案请求中或结果预览后改动时，禁止过时整页替换并给出双语提示，保留手工编辑。未变内容保持原应用与撤销、无改动和等待逻辑。不自动重试、新增模型调用、保存、翻译或发布。独立合成验收在真实组件先复现两种时序。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-AI-STALE-PROPOSAL",
+      "text": "仅修正 AiPanel。渲染和应用时核对原始草稿快照与编辑语言，不符则禁用并提示重新提议；同语种下恢复等值内容仍可应用、撤销。MWG accessibility、html。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-AI-STALE-PROPOSAL",
+      "text": "独立合成验收：中英等待中及预览后改稿原有 4 红，修复后 9 文件 153/153；等值内容切换语言另锁复现 2 红，补核语言后实际挂载面板的 4 文件 19/19（两新锁 8+3）。类型、格式、锁校验通过。离线 Chromium 390 与 1440 覆盖迟到、预览、双向切语言、显式重提、应用及撤销。模型操作均模拟，不代表生产或完整 C4 验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-AI-STALE-PROPOSAL",
+      "title": "编辑器不再把旧提议套用到改过的草稿",
+      "summary": "手工修改或切换编辑语言后，原提议将提示重新生成；不会自动请求，也不会覆盖新内容。"
+    }
+  ]
+}
