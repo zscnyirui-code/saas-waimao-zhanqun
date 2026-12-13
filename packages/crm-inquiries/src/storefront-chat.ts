@@ -74,7 +74,25 @@ function extractQueryTerms(text: string): string[] {
   return [...new Set(rawTerms.filter((t) => !STOPWORDS.has(t) && (t.length >= 2 || /^\d+$/.test(t))))]
 }
 
+// 此处保留复合编号内的连接符，避免把 LX15-B 的一段当作独立 LX15。
+function catalogTokens(text: string): string[] {
+  return text.toLowerCase().match(/[a-z0-9]+(?:[-_./:+\u2010\u2011][a-z0-9]+)*/g) ?? []
+}
+
+function explicitSingleModel(text: string): string | undefined {
+  const model = /(?:^|[\s('"])model\s+(?:\(\s*)?([a-z]+\d+)\b/.exec(text.toLowerCase())?.[1]
+  if (!model) return undefined
+
+  // 按不同编号计数，不把 this model 或重复同一编号当作多款；复合、并列型号仍走通用匹配。
+  const tokens = catalogTokens(text)
+  const codes = new Set(tokens.filter((token, i) => /\d/.test(token) && (/^[a-z]/.test(token) || tokens[i - 1] === 'model')))
+  return codes.size === 1 && codes.has(model) ? model : undefined
+}
+
 function findMatchingPublishedFacts(visitorMessage: string, publishedFactsSummary: readonly string[]): string[] {
+  const model = explicitSingleModel(visitorMessage)
+  if (model) return publishedFactsSummary.filter((fact) => catalogTokens(fact).includes(model))
+
   const queryTerms = extractQueryTerms(visitorMessage)
   if (queryTerms.length === 0) return []
 
