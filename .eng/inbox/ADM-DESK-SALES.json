@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-DESK-SALES",
+      "title": "商户后台桌面销售组 3 页（询盘 D02/D33、客户 D03/D25、报价与收款 D04/D23）",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "ADM-UI-PRIMITIVES"
+      ],
+      "accept": "按 Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]（D02 6:113 / D33 46:4288 / D03 6:329 / D25 26:2004 / D04 6:578 / D23 11:1849）与 Tokens v2/7 档字号实现 /inquiries、/customers、/quotes（只读兼容既有争议举证锁测）及 /quotes/editor（完整交互工作台），复用 Radix 共用原语，零硬编码色值与零虚构金额/假数据，保留移动端 M02/M10 与全部既有子模块，通过独立锁定验收测试、既有锁测、typecheck、Biome 与 next build。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-DESK-SALES",
+      "text": "现代 Web 指南：sortable-table（SortableHeader 原生 button 在 th 内、仅排序列设 aria-sort、Intl.Collator/数值稳定排序与单一 sr-only role=status 播报）、responsive-table（role=region + aria-labelledby + tabindex=0 横向滚动语义表）、tabs（单行可滚动分段切换与非纯色选中指示）。全部桌面组件复用 SegmentedControl、SortableHeader、DataRow、ListItem、SkeletonCard、SkeletonTable、Breadcrumb、DatePicker、InfoPopover、Sheet、Textarea、Button 共用原语；纯函数/文案模块不含 use client，严防 RSC 边界问题；/quotes 遵循协调者裁定方案 A 保持 adm-quote-dispute-evidence 锁测零改动并同步交付 /quotes/editor 完整交互工作台。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-DESK-SALES",
+      "title": "商户后台补齐询盘、客户与报价收款桌面端工作台",
+      "summary": "按 Figma D02/D33、D03/D25、D04/D23 与 Tokens v2 落地 /inquiries、/customers、/quotes 与 /quotes/editor 桌面业务视图，复用 Radix 共用原语并保留移动端三态及全部既有子模块。"
+    }
+  ]
+}
