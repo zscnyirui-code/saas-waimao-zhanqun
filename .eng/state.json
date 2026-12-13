@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "2599ea3fa5e8d01dd0271724f7ac86053e59d561cc4633dde452da30d4718ef3",
+  "head": "76982df52dd0f2baa5fb2410dba698471fb34ca0c967a6e82b83c357a14ea731",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5537,
+  "seq": 5539,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35272,6 +35272,41 @@
       "status": "ready",
       "title": "锁定已分级企业联系人首次询盘后的公司视图与历史原文",
       "updated_at": "2026-12-13T15:53:58.056Z"
+    },
+    "D4-CONTACT-INQUIRY-HISTORY-CURSOR-PG": {
+      "accept": "contact-inquiry-history 新增 listContactInquiryHistoryPageInDb(db,tenantId,userId,inquiryId,{after?}={}) 返回 {items,nextCursor}。每页只读 MEMBER 同一 SQL 复验 #387 ACTIVE、inquiry.view、同租户、锚与候选 SALES 可见范围、非自测非垃圾，按非空 contact_id 取其他询盘。无权 forbidden，锚不可见或无历史为空页。按 received_at DESC、created_at DESC、id ASC 每页至多 20 条原摘要，有后页才给绑定该锚的微秒位置游标，不含联系人或客户数据；非法或异锚游标 invalid_input。保留旧入口及返回，不改迁移、旧锁、HTTP 或 UI。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:04:21.910Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-01",
+        "D4-03",
+        "A2-06",
+        "D2-08"
+      ],
+      "id": "D4-CONTACT-INQUIRY-HISTORY-CURSOR-PG",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "继续使用 #387 已有只读历史授权及 #285 实际联系人归档，新增分页而不更改旧入口。每一页按当前快照重验锚和候选的范围；游标仅含锚和排序位置，不带联系人、正文或买家信息。验收覆盖真实合成入库批次、排序边界、无后页与权限或状态变化。",
+          "ts": "2026-12-13T21:04:22.050Z"
+        }
+      ],
+      "parent": "M-D4",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D4 从可见询盘续读同一联系人的其他可见询盘摘要",
+      "updated_at": "2026-12-13T21:04:22.050Z"
     },
     "D4-CONTACT-INQUIRY-HISTORY-PG": {
       "accept": "仅新增 @platform/db-repositories/contact-inquiry-history 的 listContactInquiryHistoryInDb(db, tenantId, userId, inquiryId)。可信会话租户及用户，UUID 无效 invalid_input；只读 MEMBER 同一 SQL 快照按 ACTIVE、inquiry.view 授权，整体无权 forbidden。锚点与各候选均须同租户、非自测、非垃圾；开启仅看本人时 SALES 只看分配给自己的记录。仅按非空 contact_id 外键取其他询盘，不由邮箱推断。已授权但锚点不可见、不存在、无联系人或没有关联记录均返回 []。排除锚点后按 received_at DESC、created_at DESC、id ASC 取最近至多 20 条，仅 id、status、channel、receivedAtIso，不返回总数、联系方式或正文。合成数据库独立锁测；不改既有查询、迁移、锁、HTTP 或 UI，不等同完整时间线。",
