@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "4c0b6f2bb2121171b5a3978f2255befb5fa961e906ac39acc2c00ab7993bd114",
+  "head": "72a2d3b47fbe9ed56dc271a4ea0d668031c18ae355a427edf0032b58ca7559ab",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4720,
+  "seq": 4722,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26451,6 +26451,34 @@
       "status": "ready",
       "title": "可视化编辑器组件化拖拽排版画布：真区块所见即所得、嵌套插槽守卫、可视化样式卡片与复杂字段编辑器",
       "updated_at": "2026-12-13T05:27:48.944Z"
+    },
+    "C3-REAL-PHOTO-STOCK-REJECT": {
+      "accept": "商户 SELECT_ASSET_FOR_SLOT 对显式 STOCK_LICENSED 选入 REAL_PRODUCT_PHOTO 报 invalid_input，失败不改当前内容或历史。保留商户上传、原 AI 拒绝及授权图库在装饰/普通槽位的既有行为。仅校验命令声明来源，不对文件或真实性进行鉴定。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:24:52.907Z",
+      "deps": [
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-04",
+        "B5-01"
+      ],
+      "id": "C3-REAL-PHOTO-STOCK-REJECT",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 已核远端 held/mine 及本地 in_progress。S2 先锁 057a40f8：原授权图库实拍位不报错且会改变草稿、历史和审计，修复后新锁 5/5、原编辑引擎用例 32/32、挂载 RPC 定向 1/1，另以桌面、移动 12 条离线合成命令核对，拒绝后无写入。S5 已静审。仅核对命令声明来源，不验图或鉴真。",
+          "ts": "2026-12-13T07:24:53.072Z"
+        }
+      ],
+      "parent": "M-C3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-04 商户编辑命令拒绝将授权图库图片选作商品实拍",
+      "updated_at": "2026-12-13T07:24:53.072Z"
     },
     "C5-EDITOR-LOCALE-COVERAGE-DOT5": {
       "accept": "经实际同一页面的编辑保存和覆盖读取，源版本过旧时三语状态保持；合法修改直接来源只标记下游，保留人工锁、译文及历史来源。",
