@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-QUOTE-DISPUTE-EVIDENCE",
+      "title": "商户报价与收款：中英文只读核对已记录的争议举证清单及截止时间",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "ADM-UI",
+        "PKG-11"
+      ],
+      "module": "E4",
+      "fps": [
+        "E4-04"
+      ],
+      "accept": "仅在 /quotes 对接 #203 已有只读接口，按后台权限展示本租户前 20 项 OPEN 的截止时间、缺失标记与原序清单，保留重复项，hasMore 仅提示。不推断逾期、不取证据文件、不提交、确认、退款或操作支付。沿用原独立冻结测试，合成数据回归。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-QUOTE-DISPUTE-EVIDENCE",
+      "text": "E4-04 / D40 下方清单：只读 #203，由接口核对本租户所有者或财务权限，保留原序、重复项、缺失标记和原始时间，按设备时区显示。服务端重新解析视图后仅重挂清单，丢弃旧数据和迟到响应。原独立验收和锁逐字节复用；同语种重挂新增 2 项先红后绿，修后两组 23/23。相邻回归 33/33（含 #203、dot5 隔离库、按钮及移动导航），类型、Biome 通过。回环 Next 验登录守卫和接口 401、无库 503；隔离 Chromium 合成响应验 320、390、1440 宽度、双语三时区、键盘重读与失权。MWG：accessibility、html、form-factor-adaptation、card。无真实争议资料，不含支付操作、完整 D40 或部署验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-QUOTE-DISPUTE-EVIDENCE",
+      "title": "报价页显示争议材料清单与截止时间",
+      "summary": "商户所有者和财务成员可按系统记录只读核对待举证材料；截止时间缺失时明确提示，不推断逾期。"
+    }
+  ]
+}
