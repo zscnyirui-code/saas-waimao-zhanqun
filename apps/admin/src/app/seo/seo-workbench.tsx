@@ -2,7 +2,7 @@
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK：139:10226（S01 139:10227 / S02 139:10465 / S03 139:10703 / S04 139:10941）+ 手机 MS01（141:1499）。
 // 遵循 MWG tabs（单行可横滚 tablist + 非纯色底线指示）、validate-input-after-interaction（交互后或提交后校验 + aria-invalid/role="alert"）与 form-factor-adaptation（>=44px 触控靶）。
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 import { Textarea } from '@/components/ui/textarea'
@@ -36,6 +36,23 @@ interface RedirectRule {
   id: string
   from: string
   to: string
+}
+
+// 仅压缩预览副本中的路径，保留每条手填边，便于删除后重新解析。
+function previewDestinations(rules: readonly RedirectRule[]) {
+  const ends = new Map(rules.map(({ from, to }) => [from, to]))
+  for (const { from } of rules) {
+    const chain = new Set<string>()
+    let path = from
+    while (!chain.has(path)) {
+      const next = ends.get(path)
+      if (next === undefined) break
+      chain.add(path)
+      path = next
+    }
+    for (const source of chain) ends.set(source, path)
+  }
+  return ends
 }
 
 const TAB_KEYS: readonly SeoTabKey[] = ['overview', 'pages', 'redirects', 'health']
@@ -157,6 +174,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
 
   // S03 state
   const [redirects, setRedirects] = useState<RedirectRule[]>([])
+  const destinations = useMemo(() => previewDestinations(redirects), [redirects])
   const [fromPath, setFromPath] = useState('')
   const [toPath, setToPath] = useState('')
   const [redirectError, setRedirectError] = useState<string | null>(null)
@@ -223,8 +241,14 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
       setRedirectError(copy.redirects.errorLoop)
       return
     }
-    if (redirects.some((r) => r.from === from)) {
+    if (destinations.has(from)) {
       setRedirectError(copy.redirects.errorDuplicate)
+      return
+    }
+
+    // 新源尚无出边，因此只有目标链的终点正是新源时才会成环。
+    if (destinations.get(to) === from) {
+      setRedirectError(copy.redirects.errorCycle)
       return
     }
 
@@ -668,6 +692,12 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                         <span className="font-semibold text-ink">{rule.from}</span>
                         <span className="mx-2 text-ink-subtle">→ 301 →</span>
                         <span className="text-brand">{rule.to}</span>
+                        {destinations.get(rule.from) !== rule.to ? (
+                          <p className="text-ink-muted">
+                            <span className="font-sans">{copy.redirects.finalLabel} </span>
+                            <bdi>{destinations.get(rule.from)}</bdi>
+                          </p>
+                        ) : null}
                       </div>
                       <Button
                         type="button"
