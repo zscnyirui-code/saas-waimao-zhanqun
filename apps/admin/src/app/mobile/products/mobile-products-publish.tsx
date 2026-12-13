@@ -45,6 +45,7 @@ export function MobileProductsPublishCard({ locale }: { locale: string }) {
               className="min-h-11 shrink-0"
               onClick={() => {
                 setShowExpo((prev) => !prev)
+                setConsented(false)
                 setSaved(false)
               }}
             >
