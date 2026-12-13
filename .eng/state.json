@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "3e8c10ec06095ce5ed7e9ef4dd23960c5d6f78fd9aab507a78cc8132f5dd4c14",
+  "head": "23f4d01dd5c128520eb5388d435da331bd4e1af8bf4302fa3a3dbc9275c0852e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5077,
+  "seq": 5079,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29396,6 +29396,36 @@
       "status": "ready",
       "title": "锁定三语买家联系页语言互链与发布档位",
       "updated_at": "2026-12-13T05:44:54.426Z"
+    },
+    "C6-LIVE-DIFF-WORKER-QA-DOT5": {
+      "accept": "真实编译双语站，差异清单以实际已发布版本自动对比候选指纹，不手传 livePages；一篇双语新增、一篇双语撤下、一页仅英文更新及不变页，发布前后 Worker 路由与正文和清单一致，新版自比清零。仅进程内与 Worker，非后台界面、真正部署或网络。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:40:45.820Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-LIVE-DIFF-WORKER-QA-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C6-11：以真实编译的候选页 SHA-256 和发布引擎已保留的 LIVE 版本比较，不手传 livePages。候选发布前后各读 14 条买家路由，28 次本地 Worker GET 核对：新增双语样品页、撤下双语安装页、仅英文照明页修改，9 条不变；两版各 12 条正文和 2 条本地化 404。差异清单与观察一致，新版自比归零。Vitest 1/1、类型、Biome、新锁通过。",
+          "ts": "2026-12-13T12:40:45.964Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对发布前差异清单与买家实际增删改页面一致",
+      "updated_at": "2026-12-13T12:40:45.964Z"
     },
     "C6-PUBLISH-EXPIRY-ACCEPT-DOT5": {
       "accept": "真实本地编辑器、发布 RPC 与买家请求；候选证书到期拒绝发布、原指针及两路由的买家内容保持；改用有效证书后可重新发布。",
