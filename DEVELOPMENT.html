@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：站点客服识别繁体中文询价及定制需求（D5-CHAT-ZH-TW-LEAD-CAPTURE）</h3>
+      <p>繁体中文报价、货期、起订量与定制问题沿用现有留资提示；区分「確定製造日期」「退換貨期限」等普通问题，同句另有询价或定制需求仍可触发。保持 AI 披露和预算回退。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口（FIX-CLAIMS-MAILBOX-TIMEOUT）</h3>
       <p>将 tools/eng/github/claims-connector-mailbox.mjs 默认等待窗口由 42s 提至 115s（支持有界 ENV 超时且保持 0700 权限与 4KB 限额失败关闭），并将 tools/eng/lib/claims-git-v2-bridge.mjs 的 bridgeWrite 默认超时由 45s 提至 120s（严格大于 mailbox 窗口），彻底解除 Dot1/Dot2 在 #364、#368 遭遇的多步 MCP 领取回执超时阻塞。</p>
     </article>

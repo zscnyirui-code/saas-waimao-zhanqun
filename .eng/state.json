@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "ba943ada2597ddd229381c3163d2b4658dfc71345cfc5166c4759bdf1e11740a",
+  "head": "b2c873dc770802df7a66b3b90ac55046424fe0e444a50945f6fbc5a564a9efa7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4439,
+  "seq": 4441,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25193,6 +25193,36 @@
       "status": "ready",
       "title": "更正本人未关闭商机的内部预计金额（PR #317 补登）",
       "updated_at": "2026-12-12T14:51:46.366Z"
+    },
+    "D5-CHAT-ZH-TW-LEAD-CAPTURE": {
+      "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 中既有普通商务意图词表。经 POST /_api/chat 实际调用链，用合成访客的繁体中文報價、價格、單價、多少錢、貨期、起訂量、客製化、訂製和貼牌需求核对进入既有 LEAD_CAPTURE_PROMPT。保留 AI 披露，不提供具体报价、交期或认证承诺；普通产品咨询不得误转留资，预算耗尽仍留言。保留原简体中文及英文行为，不改安全策略、顺序、文案、API、UI、锁测或其他系统路径；不涉及真实访客、联系方式、发信、收款或对外调用，不声称已创建询盘或生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:32:53.537Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [
+        "D5-02",
+        "D5-03"
+      ],
+      "id": "D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #375：S2 首锁 ecb78365 离线 Worker POST /_api/chat 11 红 3 绿。S4 初版 2e0626a1 误将部分制造日期及退换货期限问题识别为商务需求，S2 独立追加 38323ab5 词境回归（5 红 5 绿），未改原锁。S4 终版 885b6a75（源码 8f010c89）TR-000294 双锁 24/24，TR-000295 两包类型、Biome 与双锁核验通过，TR-000296 Worker + CRM 定向 6/6（另 40 项未选）。S5 终版复审及 16/16 独立离线 Worker 复核通过。只涉及意图识别，不自动创建询盘，不发信或收付款，不代表生产或 XR 验收。",
+          "ts": "2026-12-13T03:32:53.708Z"
+        }
+      ],
+      "parent": "M-D5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D5 站点客服识别繁体中文询价、交期、起订量及定制需求",
+      "updated_at": "2026-12-13T03:32:53.708Z"
     },
     "DEPLOY-ADMIN-PROFILE": {
       "attempts": 0,
