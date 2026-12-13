@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "07daa3b0ebe02c31d2972190985e744cddfd9126cef93b5267c0625effef38ff",
+  "head": "aba58069a853341a96738b9ef3e051c7eff2232cf3b1029fef75194e8af0df7a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4911,
+  "seq": 4913,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -27791,6 +27791,36 @@
       "status": "ready",
       "title": "编辑器生命周期套件：2 秒自动保存（C3-06）、编辑锁与心跳（C3-07）、版本差异与回滚（C3-08）及多页管理与 301 重定向（C3-10）",
       "updated_at": "2026-12-13T08:28:45.805Z"
+    },
+    "C3-EDITOR-LIFECYCLE-WIRE": {
+      "accept": "editor-client.tsx 统一挂载 C3-06 2 秒防抖自动保存（顶栏 12/400 #94a3b8 状态显示与重连补存）、C3-07 多标签页编辑锁与心跳（他人持锁时只读拦截写操作并支持检查抢锁）、C3-08 版本历史差异对比与不可变回滚回调、C3-10 顶栏多页切换器与新建/复制/301 改路由/删除联动，page.tsx 支持 ?pageId= 服务端加载且零 RSC/'use client' 边界错误；全量编辑器测试、typecheck、Biome 与 next build 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:42:49.408Z",
+      "deps": [
+        "C3-PUCK-B",
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-06",
+        "C3-07",
+        "C3-08",
+        "C3-10"
+      ],
+      "id": "C3-EDITOR-LIFECYCLE-WIRE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：toolbar、accessibility、dialog、forms（role=toolbar 语义顶栏、独立 Live Regions 避免 inert 阻断、显式 label/htmlFor 与原生 select 键盘可达）；Figma 对齐：7mr9fvY1SlHWP3QUu2ndvK 页 [116:254]（E1 116:255 / 116:256 56px 顶栏 + 116:260 页选 + 116:276 自动保存 12/400 #94a3b8 + Tokens v2 与 Radix Button 原语）。TDD 先锁测于 .eng/test-locks/locks-c3-editor-wire-tests.json，未改动任何既有锁测或共享台账文件。",
+          "ts": "2026-12-13T10:42:49.544Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳",
+      "updated_at": "2026-12-13T10:42:49.544Z"
     },
     "C3-HISTORY-REPUBLISH-QA-DOT5": {
       "accept": "真实本地编辑入口重复同值后撤销、重做正确；恢复未曾上线的中间草稿只改变预览和新草稿，已发布买家页保持旧版，独立再发才可见恢复内容。",

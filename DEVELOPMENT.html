@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：统一挂载编辑器生命周期套件至可视化拖拽画布外壳（C3-EDITOR-LIFECYCLE-WIRE）</h3>
+      <p>将 2 秒防抖自动保存（C3-06）、多人编辑锁与只读拦截（C3-07）、版本历史差异与回滚（C3-08）及多页切换/新建/复制/301 改路由（C3-10）无缝集成到 /editor 统一画布与 Figma E1 56px 顶栏，并与 ThemePanel/AiPanel 及 Tokens v2 保持一致风格。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：买家站动效层与 C7-08 两级预算落地（C1-MOTION / Figma 128:262 &amp; 148:541）（C1-MOTION-LAYER）</h3>
       <p>在 @platform/renderer 落齐 Site Motion 全量 :root 令牌、8 个动效预设（Fade Up / Stagger / Count Up / Marquee / Parallax / Reveal Mask / Page Transition / Hover Lift）及 prefers-reduced-motion 静态兜底；输出自托管延迟动效层 assets/motion.&lt;hash&gt;.js，在 perf-audit 中落实 C7-08 首屏 &lt;= 70 KB + 延迟动效层 &lt;= 120 KB 两级预算与零外链脚本检查，并同步刷新视觉基线。</p>
     </article>
