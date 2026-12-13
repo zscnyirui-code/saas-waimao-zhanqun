@@ -6,6 +6,7 @@
 import Link from 'next/link'
 import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import type { readAssignedAction } from '@/app/inquiries/assigned-action'
+import type { readMessageAction } from '@/app/inquiries/message-action'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -49,6 +50,7 @@ export interface SalesInquiriesDesktopProps {
   escalationLabel: string
   items?: readonly DesktopInquiryRow[]
   readAssignedAction?: typeof readAssignedAction
+  readMessageAction?: typeof readMessageAction
 }
 
 export function SalesInquiriesDesktop({
@@ -58,6 +60,7 @@ export function SalesInquiriesDesktop({
   escalationLabel,
   items = [],
   readAssignedAction,
+  readMessageAction,
 }: SalesInquiriesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.inquiries
@@ -208,7 +211,7 @@ export function SalesInquiriesDesktop({
       {/* 三态渲染：Loading / Error / Empty-or-Data */}
       {assigned.view ? (
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-[340px_minmax(0,1fr)_300px]">
-          <AssignedInquiries locale={locale} view={assigned.view} load={assigned.load} />
+          <AssignedInquiries locale={locale} view={assigned.view} load={assigned.load} readMessageAction={readMessageAction} />
           {buyerInfo}
         </section>
       ) : null}
