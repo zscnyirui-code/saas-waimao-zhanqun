@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ASSET-IMAGE-ALT-GET",
+      "title": "商户后台：按开放语种读取本租户单张图片的已存替代文本",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B5",
+      "fps": [
+        "B5-03"
+      ],
+      "accept": "仅用当前会话和 #441 仓储只读本租户 IMAGE 精确语言的替代文本，保持原文或 null，无回退；无效、拒绝、不可见与服务异常安全分离，私有不缓存。合成数据联验 #527 关联的 assetId，不取对象、路径、文件名，不生成、确认、发布或更改界面。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ASSET-IMAGE-ALT-GET",
+      "text": "B5-03 只读切片：GET /api/merchant/assets/[assetId]/alt/[locale] 从当前会话调用 #441，沿用商品读取权限、租户和图片可见性。只接受标准 UUID、en / zh-CN / zh-TW，不收查询参数。仅返回 alt 原文或 null；图片不存在、异租、非图片统一 404，无权 403，未登录 401，非法输入 400，异常 503，响应私有且不缓存。S2 的 14 项用例原本因缺入口失败，修后全过。79 迁移隔离 PGlite 合成数据联验 #527 关联到图片及独立图片、角色、租户切换、无写入。含回归，后台 55/55、仓储 10/10，六锁、类型、Biome 通过。另在云端回环 Next 用合成会话核验 401×2、400×6、无库 503×3。不读取文件、不判断公开许可，不含生成、编辑、发布或部署验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-ASSET-IMAGE-ALT-GET",
+      "title": "商户后台可读取指定语言的图片替代文本",
+      "summary": "只返回所选语言的已存文字。尚未填写时返回 null，不使用其他语言或文件名代替。"
+    }
+  ]
+}
