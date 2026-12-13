@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B6-GLOBAL-TRADE-RISK-FLOOR",
+      "title": "B6 通用属性材质、起订量与交期风险下限对齐 B2-04",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08"
+      ],
+      "module": "B6",
+      "fps": [
+        "B6-01",
+        "B2-04"
+      ],
+      "parent": "M-B6",
+      "accept": "仅将通用字典 material、moq、lead_time_days 风险改为 MEDIUM，使新候选事实未指定或请求 LOW 时不再错误降级。保留 HIGH、其他属性、草稿状态与版本化行业包；不改已存事实、审批、数据库或迁移。"
+    },
+    {
+      "op": "task_note",
+      "id": "B6-GLOBAL-TRADE-RISK-FLOOR",
+      "text": "B2-04/B6-01、0340：通用字典 material、moq、lead_time_days 三个下限改为 MEDIUM，不改类别包版本和已存事实。S2 测试先交 2a142e42，3 红 1 绿转 4/4，两默认行业包十个细分品类与字典、注册表。原行业包 25/25、事实账本 21/21，三锁、TS、Biome 过。离线合成 facts.createDraft 默认或请求 LOW 均由 LOW 升为 MEDIUM，HIGH 原样，尺寸保持 LOW；无自动确认。另在 79 迁移 PGlite 走原建草稿仓储，三条均 MEDIUM/DRAFT。本任务仅通用元数据，不改数据库、确认流程或真实商户数据。"
+    },
+    {
+      "op": "changelog",
+      "task": "B6-GLOBAL-TRADE-RISK-FLOOR",
+      "date": "2026-12-13",
+      "title": "材质、起订量和交期的风险下限对齐事实账本",
+      "summary": "三项新候选事实默认至少为中等风险；原有高风险判断不降级。"
+    }
+  ]
+}
