@@ -96,6 +96,7 @@ export async function executeScheduledJob(
     case 'SYNTHETIC_STOREFRONT_PROBE': {
       let probedTenants = 0
       let unhealthyTenants = 0
+      let hostLookupFailed = false
       const nowMs = now().getTime()
 
       for (const tenantId of tenantIds) {
@@ -105,7 +106,14 @@ export async function executeScheduledJob(
         }
 
         const candidateHost = `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
-        const pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
+        let pointer: Awaited<ReturnType<typeof runtime.adapters.edgeKv.resolveHost>>
+        try {
+          pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
+        } catch {
+          // 归属不明时不采样，巡检完其余租户再统一告警，避免写入适配器原始错误。
+          hostLookupFailed = true
+          continue
+        }
         if (!pointer || pointer.tenantId !== tenantId) {
           continue
         }
@@ -170,6 +178,10 @@ export async function executeScheduledJob(
         if (!slo.healthy) {
           unhealthyTenants += 1
         }
+      }
+
+      if (hostLookupFailed) {
+        throw new AppError('internal', 'synthetic storefront probe host lookup failed')
       }
 
       return {
