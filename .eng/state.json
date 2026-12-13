@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "66804eae37ddf395f6febafacf39f20a7fcd6aef1889f446d1c57013176f786f",
+  "head": "0159ad1c8ae43dd59e2cb977fdbb5c1ca1a8ddb9f63002ea248b01570c1df2d5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5170,
+  "seq": 5173,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -37161,6 +37161,52 @@
       "status": "ready",
       "title": "锁定提示词候选漏写商品单位时版本评分与本地追踪可区分",
       "updated_at": "2026-12-13T12:42:38.814Z"
+    },
+    "H4-CHUNK-REVISION-IDENTITY": {
+      "accept": "dot2：同一文档同页同段改稿后只检索到新文，按不同生成编号保存并回读时新旧引用可区分。旧编号可失效但不得命中新文，无须留旧正文。独立回归覆盖换页与删除，其他商户检索不受影响。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:34:46.494Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-06",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H4-CHUNK-REVISION-IDENTITY",
+      "kind": "fix",
+      "module": "H4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "区分同页原位改稿前后的知识片段引用",
+      "updated_at": "2026-12-13T13:34:46.494Z"
+    },
+    "H4-CITATION-REVISION-INTAKE-DOT5": {
+      "accept": "H4-02/05/06：用合成操作手册在同一文档、页码和段落原位改写内容，分别检索并按两个生成编号保存和回读片段引用，核对旧引用能否与新版区分；以换页作对照。记录实际范围并将证实的修复项交 Dot2，不调用模型或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:34:46.225Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-06",
+        "PKG-13"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H4-CITATION-REVISION-INTAKE-DOT5",
+      "kind": "review",
+      "module": "H4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "1566d77d 本地复现：同页改稿只搜到新文字，两次生成引用却同号，移页后编号才变。诊断退出 1。见 docs/engineering/reviews/h4-citation-revision-intake-dot5.md。",
+          "ts": "2026-12-13T13:34:46.362Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对同页改稿后新旧知识引用能否区分",
+      "updated_at": "2026-12-13T13:34:46.362Z"
     },
     "H4-FACT-REVISION-ACCEPT-DOT5": {
       "accept": "合成商户本地实际录入、确认、待更正、确认替换；结构化问答只读当前已确认事实并与公开文档更新分开验证。",
