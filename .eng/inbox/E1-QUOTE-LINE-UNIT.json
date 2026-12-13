@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-QUOTE-LINE-UNIT",
+      "title": "E1 报价草稿、修订和双语单据逐行保留计量单位",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-15",
+        "PKG-28"
+      ],
+      "module": "E1",
+      "parent": "M-E1",
+      "fps": [
+        "E1-01",
+        "E1-05",
+        "E1-07"
+      ],
+      "accept": "按 0610 quote_line.unit，在现有 quotes.createDraft、reviseQuote 及双语 HTML/纯文本单据中保留各行可选单位。省略不补字段，显式 null 保留；两者无单位输出逐字不变。非空值去首尾空白后须为 1..30 个 Unicode 码点。锁定零金额合成草稿混合单位同量调序、重放、版本独立和边界；无效行拒绝且不耗号、不作废、不记成功审计。沿用权限、整数数量与金额，不猜单位、不换算，不改迁移、HTTP/UI、批准或发送，不接真实资金与外部服务。"
+    },
+    {
+      "op": "task_note",
+      "id": "E1-QUOTE-LINE-UNIT",
+      "text": "使用现有草稿接口与只读单据渲染，不把外部单位名当成交易路径，不加换算或新数据迁移。独立验收覆盖同数量不同单位、版本调序、已存旧稿以及无单位输出，确保实际业务不会把 3 箱和 3 件混为同一行。"
+    }
+  ]
+}
