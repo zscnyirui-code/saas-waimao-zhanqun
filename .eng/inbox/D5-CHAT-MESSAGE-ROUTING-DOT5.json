@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D5-CHAT-MESSAGE-ROUTING-DOT5",
+      "title": "锁定英文咨询转留言后两名销售的收件箱轮派",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "module": "D5",
+      "accept": "本地发布站识别英文定制与交期咨询，合成预算标志提示留言而不自动建单。测试显式提交 AI_CHAT_HANDOFF，重放原键不占轮派；另一个买家提交后，实际商户收件箱各销售读一单，核对联系人和来源审计。无外发、真实模型或自动同意绑定。"
+    },
+    {
+      "op": "task_note",
+      "id": "D5-CHAT-MESSAGE-ROUTING-DOT5",
+      "text": "本地发布后，两位合成买家的 customise、lead-times 咨询均提示主动留资，提供已达上限的预算标志后提示留言。四次响应均披露 AI，未建询盘或联系人。买家另行选择提交留言，首键重放不增加回执或改变分派。两位受邀销售以 salesOwnOnly 通过商户 RPC 各读一笔自己的留言，店主读回两笔；两名联系人各计一单，两条 BUYER 审计标明 AI_CHAT_HANDOFF。沙箱回执两次均受抑制，模型和外部 fetch 调用为零。Vitest 含英文和询盘回归 15/15，local-server 类型、Biome 与五份锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D5-CHAT-MESSAGE-ROUTING-DOT5",
+      "title": "验证聊天降级后买家主动留言与轮派",
+      "summary": "本地 Worker 和商户 RPC，使用真实内存 CRM。预算标志由夹具提供，买家在测试中明确选择单独提交；不证明自动会话或同意绑定、计费、浏览器操作、数据库持久化或真实邮件投递。"
+    }
+  ]
+}
