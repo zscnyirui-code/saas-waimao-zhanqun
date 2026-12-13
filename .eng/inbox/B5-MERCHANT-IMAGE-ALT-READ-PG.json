@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B5-MERCHANT-IMAGE-ALT-READ-PG",
+      "title": "B5-03 商户精确读取指定图片单个已开放语言的替代文本",
+      "kind": "feature",
+      "priority": "P2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B5",
+      "fps": [
+        "B5-03"
+      ],
+      "parent": "M-B5",
+      "accept": "按认证会话和产品与素材读取权限在有效租户中查本租户 IMAGE 的单一已开放语种，返回原样替代文本或 null，不回退、不返回其他语种和素材元数据。外租、缺失或非图片统一不可见。只读，不生成、确认、发布、加载文件或改动界面。"
+    },
+    {
+      "op": "task_note",
+      "id": "B5-MERCHANT-IMAGE-ALT-READ-PG",
+      "text": "dot4 可由可信会话调用 @platform/db-repositories/merchant-image-alt 的 getMerchantImageAltText(db,{tenantId,userId},assetId,locale)。按 OPEN_SITE_LOCALES 精确匹配，原文保留空格，缺语种返回 null；不表示已确认或可以公开。MEMBER 只读、有效租户与 product.manage/read 同快照，非图片/外租户/缺失同 not_found。Git v2 双端核对；28400ace 先锁 5 项红测，79 迁移合成 PGlite、内存桥各 5/5，类型、Biome、锁与 S5 预审通过。另用合成记录将三语查询值传给现有 SELECT_ASSET_FOR_SLOT，内存草稿各自原样保留 assetId 和 alt。未修改调用端、加载图片、生成文案或发布。"
+    },
+    {
+      "op": "changelog",
+      "task": "B5-MERCHANT-IMAGE-ALT-READ-PG",
+      "date": "2026-12-13",
+      "title": "按图片和指定语言读取已有替代文本",
+      "summary": "商户可查询一张图片的英语、简体或繁体替代文本。只取请求的语言，无文本时不自动借用其他语言，也不会返回存储路径或文件内容。"
+    }
+  ]
+}
