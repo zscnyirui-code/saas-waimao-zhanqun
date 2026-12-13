@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J5-SBOM-INVENTORY-BINDING-DOT5",
+      "title": "核验九项自托管清单到 CycloneDX 组件的逐项绑定与顺序独立性",
+      "kind": "review",
+      "priority": "P2",
+      "deps": [
+        "PKG-03",
+        "PKG-17"
+      ],
+      "accept": "J5-01/05：从本地静态清单生成物料清单，逐项核对容器仓库、摘要、版本、许可与适配器退出方案。调换清单和适配器顺序不能串号，含 triggerdev 对应 trigger_dev。不操作镜像、联网或声明安全扫描与真实部署通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "J5-SBOM-INVENTORY-BINDING-DOT5",
+      "text": "基线 9a1ae06c。对默认清单、仅倒序容器、仅倒序适配器三组输入分别核对九项 OCI 仓库及摘要、许可、版本、适配器和退出方案。错序用例在内存使用独立退路标识，不改镜像或清单。新增 2 项与关联旧测 1 项通过，另 17 项未选；包类型、单文件 Biome 和新旧两份锁校验通过。只验静态映射，不代表上游来源、扫描或部署通过。"
+    },
+    {
+      "op": "changelog",
+      "task": "J5-SBOM-INVENTORY-BINDING-DOT5",
+      "date": "2026-12-13",
+      "title": "回归验证九项组件与物料清单逐项对应",
+      "summary": "覆盖默认导出和两种独立错序，检查每个服务的仓库、摘要及适配器属性是否对应。"
+    }
+  ]
+}
