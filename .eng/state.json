@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "ac6ee94182d54355a60340d38a2af3c5176211ec22c23c92a471a7bf1095b57a",
+  "head": "752826dd6e4ca99e199641a2ecc053a8d6c9e47ab4750e3c3ce7e686fa270d18",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4810,
+  "seq": 4812,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28018,6 +28018,37 @@
       "status": "ready",
       "title": "公开买家 FAQ 页输出可见问答的结构化数据（PR #322 补登）",
       "updated_at": "2026-12-12T14:51:47.874Z"
+    },
+    "C9-LOCALE-SHARE-META-QA-DOT5": {
+      "accept": "同一页英简繁三语；仅撤销简中页面级摘要，预览先回退且原发布不变；重发后各语言分别输出自己的摘要、分享元数据、规范链接和正文，不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:15:01.774Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C9-LOCALE-SHARE-META-QA-DOT5",
+      "kind": "review",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C9-01/03、C5-09，a815db7f。合成商户仅移除简中页面摘要字段。预览改用简中站点默认；重发前买家三语页面与发布指针未变化。重发后逐页核对标题模板、description、Open Graph 标题/摘要/地址/语言、规范链接和正文。英文保留自定义摘要，繁中沿用其默认，两页 HTML 均不变。Vitest 1/1、包类型、Biome、新锁校验通过。",
+          "ts": "2026-12-13T09:15:02.019Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收逐页分享摘要撤销后仅该语言恢复站点默认",
+      "updated_at": "2026-12-13T09:15:02.019Z"
     },
     "C9-PRIMARY-SITEMAP-WORKER-DOT5": {
       "accept": "本地合成租户验证并启用主域后实际编译发布；追踪平台旧链接到首选正式页面，验证 canonical、robots 宣告及 sitemap 只列首选域的规范地址。",
