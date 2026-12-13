@@ -81,7 +81,10 @@ export interface PgDatabaseRepositories {
   factReaderForTenant(tenantId: string, userId?: string): FactReader
   factUsageRecorderForTenant(tenantId: string, userId?: string): FactUsageRecorder
 
-  /** C1/C6 站点配置审批与唯一 LIVE 发布版本切换（真实触发 PostgreSQL release_requires_approved_spec 触发器与 site_release_one_live 唯一索引） */
+  /**
+   * @deprecated 仅为兼容 0001–0006 基线测试保留。完整迁移不支持此入口，
+   * 应用和工作进程不得接入。发布路径与质检要求见本包 README.md。
+   */
   publishApprovedSiteReleaseInDb(input: {
     readonly tenantId: string
     readonly userId: string
