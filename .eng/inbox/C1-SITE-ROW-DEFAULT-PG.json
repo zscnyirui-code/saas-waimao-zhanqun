@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-SITE-ROW-DEFAULT-PG",
+      "title": "C1 初始站点创建由数据库赋默认状态，兼容 0400 列级权限",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "C1",
+      "fps": [
+        "C1-01",
+        "C5-01"
+      ],
+      "parent": "M-C1",
+      "accept": "只修既有 ensureSiteRowInDb 的初始写入，依赖数据库默认 DRAFT 状态，兼容初始及完整迁移；保留默认与指定语言、幂等返回原站点、既有状态不改和租户隔离。只在隔离测试库验证；不改变授权、表结构、域名绑定、发布和外部服务。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-SITE-ROW-DEFAULT-PG",
+      "text": "C1-01/C5-01，原 ensureSiteRowInDb 要求写入 0400 已收回的 status 列，导致正常建站与重试均报 42501。现使用 0001 默认 DRAFT，原 worker/app_user 和租户隔离保持，重入不更新原站点。S2 先锁 515d2990，3 红转完整 79 迁移 PGlite、内存桥各 3/3，涵盖默认 en、简繁分租户、历史 SUSPENDED 与原语言及行版本不变。#406 原绑定 5/5，历史 PKG-34 双引擎 28/28。合成 T1 新站接待验证绑定，重试同 ID、原 zh-TW，只有一行 DRAFT/PENDING_DNS。三锁、TS、Biome 通过。仅 SQL 仓储，不含应用接线、发布、DNS、授权或迁移变更。"
+    },
+    {
+      "op": "changelog",
+      "task": "C1-SITE-ROW-DEFAULT-PG",
+      "date": "2026-12-13",
+      "title": "修复建站调用显式写入平台状态导致的拒绝",
+      "summary": "新站交给数据库赋默认草稿状态；重试保留已有站点 ID、语言和状态。"
+    }
+  ]
+}
