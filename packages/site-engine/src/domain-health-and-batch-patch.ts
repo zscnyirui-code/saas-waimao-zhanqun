@@ -267,12 +267,23 @@ function escapeRegExp(literal: string): string {
   return literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
+function glossaryTranslationPattern(translation: string, useWordBoundaries: boolean): string {
+  const literal = escapeRegExp(translation)
+  if (!useWordBoundaries) return literal
+  // 与术语保护规则一致：仅在 ASCII 字母、数字或下划线端点要求词界。
+  const prefix = /^[A-Za-z0-9_]/.test(translation) ? '(?<![A-Za-z0-9_])' : ''
+  const suffix = /[A-Za-z0-9_]$/.test(translation) ? '(?![A-Za-z0-9_])' : ''
+  return `${prefix}${literal}${suffix}`
+}
+
 /** 只数确实还需要更新的旧译文。已改好的长译名可含旧译名，短译名却不能遮掉外面的旧译名。 */
-function staleTranslationCounter(previous: string, updated: string): (text: string) => number {
-  const oldPattern = new RegExp(escapeRegExp(previous), 'gi')
+function staleTranslationCounter(previous: string, updated: string, locale: string): (text: string) => number {
+  const useWordBoundaries = locale.split('-')[0]?.toLowerCase() === 'en'
+  const oldPattern = new RegExp(glossaryTranslationPattern(previous, useWordBoundaries), 'gi')
   // 若只是大小写修订，只有新写法的精确大小写才不再过时。
   const caseOnlyChange = previous.length === updated.length && new RegExp(escapeRegExp(previous), 'i').test(updated)
-  const updatedPattern = updated.length >= previous.length ? new RegExp(escapeRegExp(updated), caseOnlyChange ? 'g' : 'gi') : null
+  const updatedPattern =
+    updated.length >= previous.length ? new RegExp(glossaryTranslationPattern(updated, useWordBoundaries), caseOnlyChange ? 'g' : 'gi') : null
 
   return (text) => {
     const replacements = updatedPattern ? text.matchAll(updatedPattern) : null
@@ -504,7 +515,7 @@ export function createDomainHealthAndBatchPatchSuite(deps: { readonly blockRegis
         }
       }
 
-      const countStale = staleTranslationCounter(needle, updated)
+      const countStale = staleTranslationCounter(needle, updated, targetLocale)
       const affectedPages: Array<{ readonly pageId: string; readonly route: string; readonly occurrences: number }> = []
       for (const page of input.publishedPages) {
         const localizedText = page.renderedTextByLocale[targetLocale]

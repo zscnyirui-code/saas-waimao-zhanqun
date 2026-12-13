@@ -167,10 +167,19 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const dedupeKey = assertNonEmptyText(input.dedupeKey, 'dedupeKey')
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
+      // 0154 replaces the legacy tenant-wide unique constraint; inspect the same table this transaction writes.
+      const shape = await tx.query(`SELECT 1 FROM pg_catalog.pg_constraint
+        WHERE conrelid = 'notification'::regclass AND contype = 'u' AND conname = 'notification_dedupe_per_user'`)
+      const perRecipient = shape.rows.length > 0
+      if (perRecipient && input.channel !== 'IN_APP') {
+        throw new AppError('invalid_input', 'only IN_APP notifications can be stored in the inbox')
+      }
+
+      const conflictKey = perRecipient ? 'tenant_id, user_id, dedupe_key' : 'tenant_id, dedupe_key'
       const insertRes = await tx.query<{ id: string }>(
-        `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6)
-         ON CONFLICT (tenant_id, dedupe_key) DO NOTHING
+        `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status)
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, ${perRecipient ? "'DELIVERED'" : 'DEFAULT'})
+         ON CONFLICT (${conflictKey}) DO NOTHING
          RETURNING id`,
         [tenantId, userId, input.channel, templateKey, toJsonbParam(input.payload), dedupeKey],
       )
@@ -185,8 +194,8 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
       const existingRes = await tx.query<{ id: string }>(
         `SELECT id
          FROM notification
-         WHERE tenant_id = $1::uuid AND dedupe_key = $2`,
-        [tenantId, dedupeKey],
+         WHERE tenant_id = $1::uuid AND dedupe_key = $2${perRecipient ? ' AND user_id = $3::uuid' : ''}`,
+        perRecipient ? [tenantId, dedupeKey, userId] : [tenantId, dedupeKey],
       )
       const existing = existingRes.rows[0]
       if (!existing) {

@@ -293,7 +293,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         if (COMPANY_NAME_KEYS.has(keyLower) && fact.value.t === 'text' && fact.value.text.trim().length > 0) {
           confirmedCompanyName = fact.value.text.trim()
         }
-        if (CONTACT_ATTRIBUTE_KEYS.has(keyLower) || keyLower.startsWith('contact_')) {
+        if (CONTACT_ATTRIBUTE_KEYS.has(keyLower) && fact.value.t === 'text' && fact.value.text.trim().length > 0) {
           hasConfirmedContact = true
         }
       }
