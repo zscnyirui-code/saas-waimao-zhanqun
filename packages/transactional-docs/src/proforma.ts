@@ -102,7 +102,8 @@ function resolveStatusBanner(quote: ProformaInvoiceRenderInput['quote'], nowIso:
   }
   const referenceNowMs = Date.parse(nowIso ?? new Date().toISOString())
   const validUntilMs = Date.parse(quote.validUntilIso)
-  if (Number.isFinite(referenceNowMs) && Number.isFinite(validUntilMs) && validUntilMs < referenceNowMs) {
+  const atOfferDeadline = (quote.status === 'SENT' || quote.status === 'VIEWED') && validUntilMs === referenceNowMs
+  if (Number.isFinite(referenceNowMs) && Number.isFinite(validUntilMs) && (validUntilMs < referenceNowMs || atOfferDeadline)) {
     return 'EXPIRED_QUOTE'
   }
   return 'OFFICIAL_ACTIVE'
