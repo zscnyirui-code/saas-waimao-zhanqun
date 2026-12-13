@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 555 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 557 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 298 |
+| 就绪（ready） | 300 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 298
+## 就绪（ready）· 300
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@
 | XR-FIX-ENG-16 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 | feature | P0 |  |  |  |  |  |
 | XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
+| A2-OWNERSHIP-HANDOFF-AUDIT-DOT5 | 锁定工作区所有权正常交割与审计记录 | review | P1 | PKG-04、PKG-12、PKG-13 | A2 |  |  |  |
 | A2-WORKSPACE-ROSTER-RPC-DOT5 | 锁定成员邀请和移除后的实际工作区清单 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A3-CHURN-PUBLISH-CUTOFF-DOT5 | A3 发布或退订后的两次向导提醒资格独立验收 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
 | A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5 | 独立验收：商户续做保留进度，联系方式过期后重新核验 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15 | A3 |  |  |  |
@@ -71,6 +72,7 @@
 | ADM-EDITOR-LOCALE-COVERAGE | 商户首页编辑器：只读核对已存英简繁草稿与翻译状态 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C5 |  |  |  |
 | ADM-EDITOR-SAVED-VERSIONS | 商户编辑器：只读展示当前首页已保存的草稿版本列表 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-FACT-DNT-INVENTORY | 商户在事实账本按语言对查看禁译词清单 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B7 |  |  |  |
+| ADM-FACT-INCOTERMS | 商户后台：查看和按选择顺序调整企业档案中的常用贸易术语 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-FACT-PENDING-SESSION | 资料与事实页重新取得会话后从首页刷新待同步草稿 | fix | P1 | FRZ-09、ADM-UI、PKG-04 | B3 |  |  |  |
 | ADM-INQUIRY-ESCALATION-GET | 商户后台：读取本租户生效的询盘未读提醒和未处理升级时限 | feature | P1 | FRZ-09、PKG-04、PKG-10 | A6 |  |  |  |
 | ADM-INQUIRY-FORM-SAVE-QA | 商户询价表单：核对保存草稿、盘点与本地编译预览字段一致 | review | P1 | FRZ-09、C3-PUCK-B、C3-PUCK-C | D1 |  |  |  |
