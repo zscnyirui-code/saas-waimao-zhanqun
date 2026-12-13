@@ -60,10 +60,15 @@ function cloneSession(session: MutableOnboardingSession): OnboardingSessionState
   }
 }
 
-function parseRawEntryValue(attributeKey: string, rawValue: string): FactValue {
-  const trimmed = rawValue.trim()
-  // 向导直接从结构化行建草稿，型号与 B1 外部提取一样按文本保存。
-  if (attributeKey === 'model_number') return { t: 'text', text: trimmed }
+const COMPANY_PHONE_KEYS = new Set(['contact_phone', 'phone', 'whatsapp'])
+
+function parseRawEntryValue(entry: OnboardingSourceImportInput['rawEntries'][number]): FactValue {
+  const attributeKey = entry.attributeKey.trim()
+  const trimmed = entry.rawValue.trim()
+  // 型号和公司联系电话是文本标识，不能按数量解析而丢失前导零。
+  if (attributeKey === 'model_number' || (entry.subjectType === 'COMPANY' && COMPANY_PHONE_KEYS.has(attributeKey.toLowerCase()))) {
+    return { t: 'text', text: trimmed }
+  }
   const numWithUnit = /^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°/%]+)?$/.exec(trimmed)
   if (numWithUnit?.[1]) {
     const parsedNum = Number.parseFloat(numWithUnit[1])
@@ -233,7 +238,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         subjectType: entry.subjectType,
         subjectRef: entry.subjectId ?? sourceUrlOrRef,
         attributeKey: entry.attributeKey.trim(),
-        value: parseRawEntryValue(entry.attributeKey.trim(), entry.rawValue),
+        value: parseRawEntryValue(entry),
         confidence: 0.9,
         provenance: {
           sourceKind: input.sourceKind,
