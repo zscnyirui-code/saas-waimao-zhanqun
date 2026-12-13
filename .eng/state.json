@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "bcf41e49466477fda6cbcc71b5addf0683faf7237a6bd7dbb807b354f6811e0f",
+  "head": "1f6a1b89a746b9c4c5e1177012daf27220431c37b402e5c3f253a7c7f982d223",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4882,
+  "seq": 4884,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -22571,6 +22571,33 @@
       "status": "ready",
       "title": "锁定工作区协议版本更新后的历史回执与重读",
       "updated_at": "2026-12-13T08:51:30.393Z"
+    },
+    "A2-INVITE-SEAT-RETRY-DOT5": {
+      "accept": "合成工作区最后一席有两张有效邀请，第一张加入后第二张因名额不足暂不能接受；空出一席后七日内原邀请正常加入，保持角色，活跃人数正确且仅一条加入审计。不发送真实邮件。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:15:59.485Z",
+      "deps": [
+        "PKG-04",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-INVITE-SEAT-RETRY-DOT5",
+      "kind": "review",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A2-03/09、A5-15：本地 Admin RPC 发出两张指向最后一席的邀请，逐人核对活跃成员。编辑加入满 5 人后，业务加入返回 precondition_failed，名册和加入审计均未增加。6 天后所有者移除一名只读成员，业务用同一邀请加入，角色 SALES，人数恢复为 5。按邀请编号核对唯一加入记录、成员、时间和审计链。",
+          "ts": "2026-12-13T10:15:59.638Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定团队末位名额占满后的原邀请恢复与审计",
+      "updated_at": "2026-12-13T10:15:59.638Z"
     },
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",

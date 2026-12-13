@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 630 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 631 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 373 |
+| 就绪（ready） | 374 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 373
+## 就绪（ready）· 374
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -54,6 +54,7 @@
 | XR-FIX-ENG-19 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 | feature | P0 |  |  |  |  |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
 | A1-TERMS-VERSION-RECEIPT-PG-DOT5 | 锁定工作区协议版本更新后的历史回执与重读 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A1 |  |  |  |
+| A2-INVITE-SEAT-RETRY-DOT5 | 锁定团队末位名额占满后的原邀请恢复与审计 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-OWNERSHIP-HANDOFF-AUDIT-DOT5 | 锁定工作区所有权正常交割与审计记录 | review | P1 | PKG-04、PKG-12、PKG-13 | A2 |  |  |  |
 | A2-WORKSPACE-ROSTER-RPC-DOT5 | 锁定成员邀请和移除后的实际工作区清单 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A3-CHURN-PUBLISH-CUTOFF-DOT5 | A3 发布或退订后的两次向导提醒资格独立验收 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
