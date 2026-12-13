@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "92c9d18cbce6e4d62fe2fa463cc27fd08e65c75cf64eaff110e83b2d532dfef9",
+  "head": "ba943ada2597ddd229381c3163d2b4658dfc71345cfc5166c4759bdf1e11740a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4436,
+  "seq": 4439,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -26251,6 +26251,27 @@
       "status": "ready",
       "title": "修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈",
       "updated_at": "2026-12-13T02:46:30.655Z"
+    },
+    "FIX-CLAIMS-MAILBOX-TIMEOUT": {
+      "accept": "1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:54.829Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-CLAIMS-MAILBOX-TIMEOUT",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "针对 Dot1 在 #364 / #368 触发的 GitHub 连接器写租约超时（42s/45s 不足覆盖多步 MCP create_blob/create_tree/create_commit/update_ref 往返），继 #366 合入后按约定独立修复：已先锁定 tools/eng/tests/fix-claims-mailbox-timeout.test.mjs（.eng/test-locks/locks-fix-claims-mailbox-timeout-tests.json），再将 claims-connector-mailbox.mjs 窗口提至 115000ms、claims-git-v2-bridge.mjs bridgeWrite 超时提至 120000ms，保持全部安全与失败关闭不变量。",
+          "ts": "2026-12-13T03:29:54.989Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口",
+      "updated_at": "2026-12-13T03:29:54.989Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
@@ -32428,6 +32449,23 @@
       "status": "pending",
       "title": "交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout）",
       "updated_at": "2026-12-13T02:46:30.817Z"
+    },
+    "XR-FIX-CLAIMS-MAILBOX-TIMEOUT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-CLAIMS-MAILBOX-TIMEOUT-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:55.131Z",
+      "deps": [
+        "FIX-CLAIMS-MAILBOX-TIMEOUT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-CLAIMS-MAILBOX-TIMEOUT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout）",
+      "updated_at": "2026-12-13T03:29:55.131Z"
     },
     "XR-FIX-ENG-10": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-ENG-10-cross-review.md；范围 tools/eng/lib/records.mjs、recover.mjs、tools/eng/tests/fix-eng10-token-drift.test.mjs；collab.mjs verify-review 通过",
