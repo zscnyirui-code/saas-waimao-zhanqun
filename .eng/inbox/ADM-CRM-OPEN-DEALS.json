@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CRM-OPEN-DEALS",
+      "title": "客户页按需查看本人未关闭商机、跟进日和内部预计金额",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-10"
+      ],
+      "module": "D4",
+      "fps": [
+        "D4-02"
+      ],
+      "accept": "D4-02：从 /customers 独立进入 /customers/open-deals，沿原会话守卫。仅主动查看或续页时用现有 #490 GET /api/crm/deals/edit-baselines，每页至多 50 条，只原序展示本人商机标识、可空日历日和可空预计金额（明示最小货币单位，保精确原字符串和币种）。仅用真实 nextCursor，换页不拼接、刷新从首批起，失权、失效或视图重建清旧数据，区分空、失败与拒绝。中英、键盘及窄屏可用。保现有入口、锁测及零预取，不猜标题、阶段、客户或总额，不写、改期、收付或发信，不改接口与权限，仅合成验收。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-OPEN-DEALS",
+      "text": "D4-02；MWG: accessibility、form-factor-adaptation、html、card。只读 #490，校验升序和末项游标，不换算日期和金额。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-OPEN-DEALS",
+      "text": "新锁 25 红 3 绿 → 28/28。修订中文拒权提示后复测 35/35，其余 112/112。后台类型、Biome、10 锁通过。离线 Chromium 中英 320/390/1440 合成 6/6：键盘、50+1、零值、大整数、异常和迟到响应。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-CRM-OPEN-DEALS",
+      "title": "按需查看我的未关闭商机",
+      "summary": "从客户页查看本人负责商机的编号、下次跟进日和内部预计金额，区分未设置与零。"
+    }
+  ]
+}

@@ -9,6 +9,8 @@ import followEn from './follow-ups/en.json'
 import followZhCN from './follow-ups/zh-CN.json'
 import en from './import/en.json'
 import zhCN from './import/zh-CN.json'
+import dealsEn from './open-deals/en.json'
+import dealsZhCN from './open-deals/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,6 +35,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         importLabel={importLabel}
         followUpsHref="/customers/follow-ups"
         followUpsLabel={followUpsLabel}
+        openDealsLabel={(locale === 'en' ? dealsEn : dealsZhCN).title}
       />
     </AppShell>
   )
