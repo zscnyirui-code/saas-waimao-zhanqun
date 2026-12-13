@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-LAUNCH-EVIDENCE-WINDOW-DOT5",
+      "title": "复盘：20 条主线 PR 的上线证据与三条关键路径",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "accept": "对同一主线截点的 20 条 PR 入口分类，区分代码、验收和真实部署；保持原百分比为基线，不在缺原始权重时重算；保留三条优先路径下一份具体证据。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-LAUNCH-EVIDENCE-WINDOW-DOT5",
+      "text": "90be5d43 固定截点，近期 20 条可核对 PR 为 9 业务/运行源改动、4 工程底座、3 独立验收、1 部署回执证据、2 仅台账、1 首父无净内容变化。这里统计 PR 落地类别，不是功能进度得分。三条路径报告逐项说明哪些仅本地合成、哪些仍需真实环境回执；不将草稿、更晚提交或自动合并当成已验收、部署或上线。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-LAUNCH-EVIDENCE-WINDOW-DOT5",
+      "title": "整理 20 条主线 PR 的上线证据，不混淆合入与上线",
+      "summary": "可追溯的提交样本、三条关键路径的证据差异和后续验收凭证；仅新增复盘和一份分片。"
+    }
+  ]
+}
