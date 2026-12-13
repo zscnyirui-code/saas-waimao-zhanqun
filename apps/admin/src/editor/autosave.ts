@@ -81,7 +81,8 @@ export function createAutosaveController<TPayload>(opts: AutosaveControllerOptio
         if (disposed) return
         if (res.ok) {
           version = res.draftVersion
-          emit({ kind: 'saved', version, savedAt: formatTime(new Date()) })
+          // 回执只确认本次提交；排队中的新修改还没有保存。
+          emit(pending !== null ? { kind: 'dirty', version } : { kind: 'saved', version, savedAt: formatTime(new Date()) })
           if (pending !== null) armTimer()
         } else if ('conflict' in res) {
           pending = payload

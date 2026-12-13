@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-AUTOSAVE-PENDING",
+      "title": "编辑器自动保存回执不得把仍在排队的更新显示为已保存",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "C3-PUCK-B",
+        "C3-PUCK-C"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-06"
+      ],
+      "accept": "仅自动保存控制器可见状态：A 保存期间继续编辑 B，A 成功回执照常推进版本且待写 B 显示 dirty，不误报已保存；保持两秒防抖、原队列与重试冲突语义，B 成功后才显示已保存。独立合成回归，不改既有锁、手动保存、发布、接口或其他写路径。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-AUTOSAVE-PENDING",
+      "text": "MWG: accessibility。C3-06 仅调整自动保存成功时的状态通知。有下一稿排队时仍显示未保存，已确认的版本照常推进；不变更计时、请求、手动保存、重试和冲突处理。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-AUTOSAVE-PENDING",
+      "text": "原版 3 红 5 绿，修后 8/8。含原接线、生命周期、手动保存及引擎回归共 99/99，类型和格式通过。云端 Chromium 在 320、390、1440 下用真实编辑组件与模拟回执验证：首稿确认后约两秒提交最新稿，只有新稿成功后显示已自动保存。无真实草稿写入，未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-AUTOSAVE-PENDING",
+      "title": "自动保存时不再提前提示成功",
+      "summary": "保存中继续编辑时，顶栏会保留未保存提示，直到最新修改也保存成功。"
+    }
+  ]
+}
