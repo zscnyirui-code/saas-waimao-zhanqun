@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分 B-014 已有评审记录与批次待核范围（J4-B014-XR-EVIDENCE-DOT5）</h3>
+      <p>核对四项历史评审、当前测试入口和文件摘要，附只读复核脚本。不把历史通过数当作当前实跑，不代替独立签收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商品页重建时重新读取行业包（ADM-PROD-PACK-SESSION）</h3>
+      <p>即使界面语言不变，新视图也不再沿用上一次的行业包预览或错误提示。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验证站内信跨窗口补读及重试时的未读点（A6-INBOX-WINDOW-ACK-DOT5）</h3>
+      <p>79 份迁移的隔离 PGlite，合成成员经本地会话和站内信 GET 读取，已读操作调用实际成员仓储。初始一条为历史夹具，后续 51 条经站内入箱。针对性 Vitest 6/6、admin 类型检查及 Biome 通过。未测试浏览器、HTTP 写接口、真实身份或站外送达。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：商品轮播改序后，竖版分镜沿用对应图片的已确认规格（F4-CAROUSEL-TIMELINE-DOT5）</h3>
       <p>覆盖七张图、三轮共二十一段分镜及曲库标识。仅本地内存服务和显式交接，不证明自动串接、实际音乐授权、素材上传或视频成片。模型调用、视频适配器、社媒连接及 fetch 调用均为零，未发布。</p>
     </article>
