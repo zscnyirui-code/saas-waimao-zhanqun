@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CRM-DUE-FOLLOWUPS",
+      "title": "D4 商户端读取本人截至指定日期最早到期的商机跟进",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-34"
+      ],
+      "module": "D4",
+      "fps": [
+        "D4-02"
+      ],
+      "accept": "仅新增 GET /api/crm/deals/due-followups，可信会话租户和成员复用 #431 仓储与授权。只收单一显式真实非零年份 throughOn 日历日，含当天不换算时区；按日期及 UUID 升序最多 50 条本人成员未关闭商机，只返回 items 的 id 与 expectedNextFollowUpOn，区分无权和授权空集；沿用 #490 拒绝和私有不缓存，独立合成锁测与 #308 改期复读。不改数据库、权限、原入口、旧锁，不含金额、联系人、通知、UI 或实际业务操作。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-DUE-FOLLOWUPS",
+      "text": "沿用 #431 只读 MEMBER 与 inquiry.reply/write，单一 throughOn 先校验再取库。只投影 id、expectedNextFollowUpOn，私有不缓存。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-DUE-FOLLOWUPS",
+      "text": "独立合成控制先确认缺路由 14 红。PGlite 管理端 38/38（含新增 14/14）、原仓储 18/18；覆盖权限、改派、改期与过期提交、闰日和 52 取 50。隔离 Next 实测未登录 2 次 401、参数错误 9 次 400、合法日期未配库 3 次 503，均无缓存；成功响应在临时库验证。类型与格式通过，未连接真实商户。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-CRM-DUE-FOLLOWUPS",
+      "title": "本人商机的到期跟进查询",
+      "summary": "可按指定日期读取本人截至当天最早到期的 50 条未结束商机跟进，不自动发送提醒。"
+    }
+  ]
+}
