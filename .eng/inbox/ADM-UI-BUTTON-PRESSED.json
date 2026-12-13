@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-UI-BUTTON-PRESSED",
+      "title": "商户后台：登录、语言切换与退出按钮按下态",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "accept": "登录发码与登录提交、语言切换和退出登录的可用原生按钮按下时对齐 Button 3:20，复用现有令牌，保留 150ms ease-out、减少动效和键盘焦点；不作用于禁用、忙碌、输入框、链接、抽屉及编辑器，不改变请求与处理逻辑。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-UI-BUTTON-PRESSED",
+      "text": "对照 Button 3:20，主按钮按下色与悬停同色，描边按钮按下时边框更深；不新增令牌。参考 MWG natural-interactions、motion。独立锁定验收从 2 项失败到 5/5，通过含相邻回归共 136/136，类型与 Biome 检查通过。Playwright 在中文桌面和英文手机视口实测四处按下态，键盘焦点 2px，常规 150ms ease-out，减少动效时 0s；两次均完成沙盒登录和退出。未发真实邮件，未在测试服验证。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-UI-BUTTON-PRESSED",
+      "title": "商户后台按钮按下反馈",
+      "summary": "发送验证码、登录、语言切换和退出按钮按下时显示对应颜色。保留键盘焦点和减弱动效设置，不改变提交动作。"
+    }
+  ]
+}
