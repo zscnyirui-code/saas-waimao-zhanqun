@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "69f46cf07a3198581fcacb8bda76d4d3c389a40222fbb4155a3351174a386091",
+  "head": "55832f77a7904e0db7255a532889eedd198f23ca25e40e3c257d32d735d6e1ff",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4571,
+  "seq": 4573,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -30070,6 +30070,31 @@
       "status": "ready",
       "title": "I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样",
       "updated_at": "2026-12-13T02:40:21.349Z"
+    },
+    "J4-ADMIN-HEALTH-RECOVERY-DOT5": {
+      "accept": "走实际启动校验、后台 GET /api/health 和数据库单例。首次连接失败时并发探针共享一次连接并返回 503；在合成数据库恢复后返回 200，每个后续探针仍检查数据库而不是缓存健康结果。无测试服或生产部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:41:02.915Z",
+      "deps": [
+        "FRZ-09",
+        "FIX-M-J4-BOOT-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-ADMIN-HEALTH-RECOVERY-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基于 79524eda，实际执行 Node 启动钩子（生产构建标志、显式 local 档位与 sandbox）、后台 GET 和 getDb。模拟第一次建池失败，恢复连接使用全量迁移的进程内 PGlite 与真实 admin 入口；再注入一次事务失败。6 次探测依次 503、503、200、200、503、200；两次建池尝试，恢复后四次事务尝试。独立 Vitest 1/1、Admin 类型检查、Biome 和新锁校验均通过。",
+          "ts": "2026-12-13T05:41:03.091Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户后台健康探针在本地数据库恢复后恢复服务",
+      "updated_at": "2026-12-13T05:41:03.091Z"
     },
     "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5": {
       "accept": "按精确主线提交验证一组普通合并对照和包含业务代码的自动合并；分开记录合并、台账归并与部署的结果、来源及证据边界。只读，不改工作流或部署。",
