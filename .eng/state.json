@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "52c2e1a982a0c45dd92795bd04d7303dd4f7e3b5833ae88cb739c3434a18b336",
+  "head": "9d8a12cef0a00d38d741b3164a0799d9aecdd358c1aad5ce19a8507c02ff8a7b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4816,
+  "seq": 4818,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -27366,6 +27366,36 @@
       "status": "ready",
       "title": "C3-04 商户编辑命令拒绝将授权图库图片选作商品实拍",
       "updated_at": "2026-12-13T07:24:53.072Z"
+    },
+    "C4-BATCH-COPY-PUBLISH-QA-DOT5": {
+      "accept": "本地两页英文指南分别追加不同询价说明；预演不改原稿，整批确认只动两份草稿不改买家页，显式发布才同时展示各自说明，简中与无关页不变，撤回只改草稿。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:16:49.573Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-36"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C4-BATCH-COPY-PUBLISH-QA-DOT5",
+      "kind": "review",
+      "module": "C4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C4-03/04/06/07，e411a852。两个英文指南分别追加不同询价说明。预演逐页列出路由和摘要，不改原稿；整批确认后核对完整草稿，买家页面和发布指针仍不变。显式发布后两页分别出现自己的说明及询价链接，简中指南及英简首页原样保留。整批撤回后重新编译草稿与初版相同，Worker 仍显示已发布的第二版。Vitest 1/1、包类型、Biome、新锁校验通过。",
+          "ts": "2026-12-13T09:16:49.754Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收多页英文文案整批确认与独立发布",
+      "updated_at": "2026-12-13T09:16:49.754Z"
     },
     "C4-PATCH-OPERATIONS-SHAPE": {
       "accept": "商户 site.patchByChat 对普通缺失、非列表或操作项格式错误统一返回 validation_failed，原站点保持不变。复用现有 SiteSpec 补丁结构契约，保留空列表、合法操作顺序、原有内容与整站校验、译文状态。不改模型调用、重试调度、真实发布、前端或共享协议。",
