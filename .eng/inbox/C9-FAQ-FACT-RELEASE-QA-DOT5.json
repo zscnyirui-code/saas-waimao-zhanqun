@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C9-FAQ-FACT-RELEASE-QA-DOT5",
+      "title": "验收双语 FAQ 使用已确认事实后买家问答、结构化标注和站内搜索一致",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-05",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "module": "C9",
+      "fps": [],
+      "accept": "合成 T1 双语 FAQ 绑定待确认功率不准发布，旧指针、问答和站内搜索不变；确认同一引用仅改变预览，显式重发才在两语言答案、FAQPage 标注和站内索引显示准确值与单位。"
+    },
+    {
+      "op": "task_note",
+      "id": "C9-FAQ-FACT-RELEASE-QA-DOT5",
+      "text": "C9-02/04、B2-03：合成 T1 商户先发布双语 FAQ，再将两种语言的功率答案只绑定到同一商品事实。待确认时发布返回 422 fact_unconfirmed，旧指针、两页和两份搜索索引均不变。确认后预览显示 48 W，草稿无需改写；独立重发后，买家可见答案、FAQPage 问答标注与站内摘要才同步显示 48 W，样品问答不变。16 次本地 Worker GET，聚焦 Vitest 1/1、类型、Biome 与新锁通过。使用内存账本及沙盒核验，外部 fetch 为零，不涉及实际资金、证照或外部收录。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C9-FAQ-FACT-RELEASE-QA-DOT5",
+      "title": "锁定双语 FAQ 产品事实确认与发布边界",
+      "summary": "从编辑器、事实账本到本地 Worker 验证：未确认功率不能发布，确认不自动改写已发布内容，重发后中英文问答与搜索摘要同步更新。"
+    }
+  ]
+}
