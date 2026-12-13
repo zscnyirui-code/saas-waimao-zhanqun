@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B5-PREVIEW-ALT-QA-DOT5",
+      "title": "锁定多语言素材替代文本的真实预览和撤销重做",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-16",
+        "PKG-22"
+      ],
+      "module": "B5",
+      "fps": [],
+      "accept": "同一素材用于英文和德语的合法草稿，实际预览保持各自替代文本；英文修订、撤销和重做后按当前草稿呈现，不混用共享素材默认值。"
+    },
+    {
+      "op": "task_note",
+      "id": "B5-PREVIEW-ALT-QA-DOT5",
+      "text": "基线 0b8f71af，B5-03、C3-04/08/09/15。以 EDITOR 身份为同一合成实拍素材分别设置英文和德文替代文本。复用一次正常签发的预览链接，在初次预览、改英文、撤销、重做四个阶段，逐次核对 index.html 与 de/index.html 的图片路径和 alt，以及德语译文过期标记。定向 Vitest 1/1、editor-engine 类型检查、Biome 和独立锁校验 1/1 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B5-PREVIEW-ALT-QA-DOT5",
+      "title": "锁定双语预览中的图片替代文本与草稿历史",
+      "summary": "英文更新后德语原文保留，撤销与重做同步恢复预览和翻译状态。两种语言均使用各自的商户文本而非素材库默认值。仅为本地草稿编译，不启用新语种、不生成图片、不对外发布。"
+    }
+  ]
+}
