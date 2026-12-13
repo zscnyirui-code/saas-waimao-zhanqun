@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-SEARCH-VARIANT-LABELS",
+      "title": "C7 站内静态搜索收录买家可见的商品变体属性与选项标签",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "module": "C7",
+      "parent": "M-C7",
+      "fps": [
+        "C7-10"
+      ],
+      "accept": "仅从 VariantSelector 已解析的公开展示内容按顺序提取属性名和选项标签，不采集 ID、code、skuRef、内部配置或未展示值。保持分语言、noindex、摘要 220 UTF-16 单位和 16 关键词预算、旧排除及非索引文件字节；合成事实更新时受影响页增量索引与全量一致。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-SEARCH-VARIANT-LABELS",
+      "text": "同一已解析页面会让买家看到变体选项标签与属性，当前静态搜索未采集同一公开文字。仅更正搜索索引使用的文字，不从 SKU/选项码或其他配置增加可见信息。完整渲染和增量只在隔离合成数据检查，不调用对外发布、不改 UI/旧锁/视觉基线。"
+    }
+  ]
+}
