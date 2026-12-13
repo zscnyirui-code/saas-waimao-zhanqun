@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-ADMIN-HEALTH-RECOVERY-DOT5",
+      "title": "锁定商户后台健康探针在本地数据库恢复后恢复服务",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-09",
+        "FIX-M-J4-BOOT-B"
+      ],
+      "accept": "走实际启动校验、后台 GET /api/health 和数据库单例。首次连接失败时并发探针共享一次连接并返回 503；在合成数据库恢复后返回 200，每个后续探针仍检查数据库而不是缓存健康结果。无测试服或生产部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-ADMIN-HEALTH-RECOVERY-DOT5",
+      "text": "基于 79524eda，实际执行 Node 启动钩子（生产构建标志、显式 local 档位与 sandbox）、后台 GET 和 getDb。模拟第一次建池失败，恢复连接使用全量迁移的进程内 PGlite 与真实 admin 入口；再注入一次事务失败。6 次探测依次 503、503、200、200、503、200；两次建池尝试，恢复后四次事务尝试。独立 Vitest 1/1、Admin 类型检查、Biome 和新锁校验均通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-ADMIN-HEALTH-RECOVERY-DOT5",
+      "title": "后台健康探针恢复与并发验收",
+      "summary": "锁定并发共享初始连接、连接失败后重试、复用可用连接但每次重查数据库。仅验证进程内处理链，不代表远端 PostgreSQL、测试服部署或外部健康检查已通过。"
+    }
+  ]
+}
