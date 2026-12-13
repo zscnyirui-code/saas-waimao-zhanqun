@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：目录漏页补录后可检索到正确页码（H4-OCR-PAGE-RECOVERY-DOT5）</h3>
+      <p>扫描页由本地文字回调模拟，主调按任务快照显式映射成功页、重建内存索引并保存引用。未调用真实 OCR、模型或外部服务，未测试自动重试、前端上传、同页改稿后的历史内容或生产持久化。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：验证双语选品询盘在商户收件与摘要中的身份和顺序（D1-CART-LINK-HANDOFF-DOT5）</h3>
+      <p>显式详情路由、进程内 Worker 及内存 CRM。本地回执被抑制，邮件箱、外部请求、模型和扣费均为零；不涵盖浏览器持久化、数量绑定、真实上线和通知。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定双语企业介绍复制后独立刊登和联系入口（C3-ABOUT-COPY-PUBLISH-QA-DOT5）</h3>
+      <p>本地编辑器复制、预览和显式发布连续验收，原页和副本使用独立地址与索引条目。只使用合成资料；未提交询盘、访问外部站点或验证浏览器交互。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核对两款商品原产地单独修订的证据记录（B2-ORIGIN-EVIDENCE-REVISION-DOT5）</h3>
+      <p>商户 RPC 核对同批两款商品的原产地、各版证据及确认记录，修订仅替代目标款。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：工作区交接后，新店主确认公司人数并显式重发（A2-OWNER-PROFILE-PUBLISH-DOT5）</h3>
+      <p>本地显式重发后，买家访问 /about 才看到 47 人，发布回执匹配新指针；接收人原工作区的 89 人同名页、版本和路由保持不变。提议、确认与编辑各有对应成员审计。新测和四项回归共 5/5，类型与 Biome 通过。仅进程内账本、编辑器及 Worker，无真实账户、邮件、资金、部署或自动同步。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：批量导入抽屉仅显示本次选取数量（ADM-PROD-IMPORT-SELECTION）</h3>
       <p>取消选择时保留原计数，关闭抽屉再打开时清空。选择文件不会触发上传或导入。</p>
     </article>
