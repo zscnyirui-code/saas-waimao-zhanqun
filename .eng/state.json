@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "9d7fc7c75dc1df246b8974e9c3fa79e8a9cc836f9a37084b1d252a5ef94e3177",
+  "head": "26572056dc22978ff9f02ba9a01d26800a2a49274fbe16df5ae757ba04c995c5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5257,
+  "seq": 5260,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -22894,6 +22894,52 @@
       "status": "ready",
       "title": "确认行业和业务类型后续做目标市场",
       "updated_at": "2026-12-13T13:47:33.405Z"
+    },
+    "A3-INDUSTRY-CONFIRM-HTTP": {
+      "accept": "Dot4 在 apps/admin 新增同源 POST，仅收 sessionId、industryCode、businessType；由服务端会话取得 MEMBER 身份，复用 Dot2 的 #733，不重写 SQL。锁测经实际开向导、目录和确认，同会话及换会话续读同 ID 到 MARKETS、双绑定同版、两事件各一次。同选重试不重写；冲突、选项失效或失败无部分变更，另一租户不变。保持原续读契约，页面另接。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:34:57.072Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-INDUSTRY-CONFIRM-HTTP",
+      "kind": "feature",
+      "module": "A3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户经后台提交行业和业务类型并从目标市场续做",
+      "updated_at": "2026-12-13T14:34:57.072Z"
+    },
+    "A3-INDUSTRY-CONFIRM-HTTP-INTAKE-DOT5": {
+      "accept": "A3-01/02/14：对照 #160、#315、#733、实际后台及 RPC 入口、测试锁与在途 PR，区分仓储写入和商户可调用接口。缺口成立时仅登记缺失的 HTTP 适配，不改业务、旧锁或既有任务状态，不真实登录或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:34:56.878Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-INDUSTRY-CONFIRM-HTTP-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "#160 无参开续、#315 只读目录、#733 是仓储；#470、#753 不含提交接口。8 份旧锁一致，未重跑。",
+          "ts": "2026-12-13T14:34:57.257Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核向导行业确认的 HTTP 断点并登记后台适配",
+      "updated_at": "2026-12-13T14:34:57.257Z"
     },
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
