@@ -98,3 +98,82 @@ export function evaluateAutomerge({ pr, authorPermission, policyRuns, ciRuns, st
     sha: problems.length === 0 ? headSha : null,
   }
 }
+
+/**
+ * 从 PR 列表阶段快速过滤明确无望自动合并的项（草稿、非 open、非 main、fork、含暂停标签），避免后续详情/检查请求。
+ */
+export function isListCandidateForAutomerge(pr, baseRef = 'main') {
+  if (!isObj(pr) || pr.state !== 'open' || pr.draft !== false) return false
+  if (pr.base?.ref !== baseRef) return false
+  const baseRepo = pr.base?.repo?.full_name
+  const headRepo = pr.head?.repo?.full_name
+  if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) return false
+  const labelNames = (Array.isArray(pr.labels) ? pr.labels : []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+  if (labelNames.some((l) => HOLD_LABELS.includes(l))) return false
+  return true
+}
+
+/**
+ * 在查询 /check-runs 与 /actions/runs 之前，先短路冲突、无写权限或缺少合法 headSha 的 PR。
+ */
+export function isQuickBlockedForAutomerge(pr, authorPermission, baseRef = 'main') {
+  if (!isListCandidateForAutomerge(pr, baseRef)) return true
+  if (pr.mergeable === false || pr.mergeable_state === 'dirty') return true
+  const headSha = typeof pr.head?.sha === 'string' ? pr.head.sha : ''
+  if (!SHA_RE.test(headSha)) return true
+  if (!WRITE_PERMISSIONS.includes(authorPermission)) return true
+  return false
+}
+
+function graphqlCheckRunTimestamp(c) {
+  const completed = Date.parse(c?.completedAt ?? '')
+  if (Number.isFinite(completed)) return completed
+  const started = Date.parse(c?.startedAt ?? '')
+  if (Number.isFinite(started)) return started
+  return 0
+}
+
+function isGraphqlCheckDoubleGreen(contexts) {
+  if (!Array.isArray(contexts) || contexts.length === 0) return false
+  for (const requiredName of ['agents-policy', 'agents-ci']) {
+    const runs = contexts.filter((c) => isObj(c) && (!c.__typename || c.__typename === 'CheckRun') && c.name === requiredName)
+    if (runs.length === 0) return false
+    if (runs.some((r) => r.status && r.status !== 'COMPLETED')) return false
+    const latest = [...runs].sort((a, b) => graphqlCheckRunTimestamp(a) - graphqlCheckRunTimestamp(b)).at(-1)
+    if (latest?.status !== 'COMPLETED' || latest?.conclusion !== 'SUCCESS') return false
+  }
+  return true
+}
+
+/**
+ * 从单次 GraphQL 开放 PR 快照中 fail-closed 筛选因并发取消或重跑遗漏的双绿 PR 编号（最早更新优先）。
+ * 选出的 PR 仍须经过严格 REST 真实 workflow_run 与权限核验后才会合并。
+ */
+export function selectCatchupPrNumbersFromGraphql(graphqlData, { baseRef = 'main', excludeNumbers = [], maxCount = 8 } = {}) {
+  const nodes = graphqlData?.data?.repository?.pullRequests?.nodes
+  if (!Array.isArray(nodes) || !Number.isInteger(maxCount) || maxCount <= 0) return []
+  const excluded = new Set(Array.isArray(excludeNumbers) ? excludeNumbers : [])
+  const eligible = []
+  for (const pr of nodes) {
+    if (!isObj(pr) || !Number.isSafeInteger(pr.number) || pr.number <= 0) continue
+    if (excluded.has(pr.number)) continue
+    if (pr.isDraft !== false) continue
+    if (typeof pr.baseRefName === 'string' && pr.baseRefName !== baseRef) continue
+    const baseRepo = pr.baseRepository?.nameWithOwner
+    const headRepo = pr.headRepository?.nameWithOwner
+    if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) continue
+    if (pr.mergeable === 'CONFLICTING') continue
+    const headSha = typeof pr.headRefOid === 'string' ? pr.headRefOid : ''
+    if (!SHA_RE.test(headSha)) continue
+    const labels = (Array.isArray(pr.labels?.nodes) ? pr.labels.nodes : []).map((l) => l?.name).filter(Boolean)
+    if (labels.some((l) => HOLD_LABELS.includes(l))) continue
+    const headCommit = Array.isArray(pr.commits?.nodes) ? pr.commits.nodes[0]?.commit : null
+    if (typeof headCommit?.oid === 'string' && headCommit.oid !== headSha) continue
+    const contexts = headCommit?.statusCheckRollup?.contexts?.nodes
+    if (!isGraphqlCheckDoubleGreen(contexts)) continue
+    const updatedMs = Date.parse(pr.updatedAt ?? '')
+    eligible.push({ number: pr.number, updatedMs: Number.isFinite(updatedMs) ? updatedMs : 0 })
+  }
+  eligible.sort((a, b) => a.updatedMs - b.updatedMs || a.number - b.number)
+  return eligible.slice(0, maxCount).map((x) => x.number)
+}

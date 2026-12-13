@@ -56,7 +56,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
         ? t('aiFallbackInsufficientBalance')
         : proposal.fallbackReason === 'gateway_error'
           ? t('aiFallbackGatewayError')
-          : t('aiFallbackNoCredentials')
+          : t('aiFallbackMissingKeyMode')
       : null
 
   const planSteps: { key: string; text: string }[] = proposal
@@ -180,7 +180,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               <p className="text-ink-muted">{t('aiNoChange')}</p>
             )}
 
-            <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiVerifiedPass')}</p>
+            <p className="mt-3 rounded-[var(--radius-control)] bg-ok-soft px-3 py-2 text-xs text-ok">{t('aiValidationClean')}</p>
 
             {hasChange ? <p className="mt-2 text-xs text-ink-muted">{t('aiUndoHint')}</p> : null}
 

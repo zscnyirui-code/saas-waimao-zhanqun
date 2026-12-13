@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { resolveAppProfile, resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, assertCan, type SiteLocale, type TenantContext, type TrustLevel } from '@platform/core'
 import { scanClaimsAndOutput } from '@platform/guards'
@@ -808,6 +809,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (cmd.asset.origin === 'AI_GENERATED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
             throw new AppError('invalid_input', 'AI_GENERATED images are forbidden in REAL_PRODUCT_PHOTO slots (C3-04)')
           }
+          if (cmd.asset.origin === 'STOCK_LICENSED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
+            throw new AppError('invalid_input', 'STOCK_LICENSED images are forbidden in REAL_PRODUCT_PHOTO slots (B5-01)')
+          }
           const isBound = page.factBindings.some((b) => b.blockId === cmd.blockId && b.propKey === cmd.propKey)
           if (isBound) {
             throw new AppError('invalid_input', `field ${cmd.blockId}.${cmd.propKey} is bound to a fact`)
@@ -869,10 +873,13 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         ...page.locales,
         [cmd.locale]: nextPageData,
       }
+      // 命令仍记版本与审计；只有本语言的页面内容实际变更才更新译文状态。
+      if (!isDeepStrictEqual(page.locales[cmd.locale], nextPageData)) {
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
+      }
       page.locales = nextLocales
       page.factBindings = nextFactBindings
       page.requiredBlockIds = nextRequiredIds
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId
@@ -969,8 +976,11 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         ...page.locales,
         [input.locale]: structuredClone(input.pendingData),
       }
+      // 保存会增加版本，但同一份内容不应改变译文状态。对象键序无关，区块数组顺序有意义。
+      if (!isDeepStrictEqual(page.locales[input.locale], nextLocales[input.locale])) {
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
+      }
       page.locales = nextLocales
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId

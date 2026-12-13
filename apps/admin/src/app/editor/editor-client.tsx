@@ -1,16 +1,19 @@
 'use client'
-// 编辑器外壳：桌面（≥1024px）用 Puck 三栏，窄屏默认手机简易模式；预览走服务端渲染器，发布只校验。
+// 编辑器外壳：桌面（≥1024px）用 Puck 三栏所见即所得画布，窄屏默认手机简易模式；预览走服务端渲染器，发布只校验。
 import '@puckeditor/core/puck.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
+import { createEditorOverrides } from '@/editor/editor-overrides'
 import { buildPuckConfig } from '@/editor/puck-config'
-import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { toPuckData } from '@/editor/puck-data'
-import { AiPanel } from './ai-panel'
+import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { previewAction, publishAction, saveDraftAction } from './actions'
+import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
+import { LocaleCoverage } from './locale-coverage'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
@@ -34,7 +37,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const t = useTranslations('editor')
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
-  // 整站样式覆盖项：只在本次会话，不入库；puckKey 变化时重挂载 Puck 以装入 AI 应用/撤销后的数据
+  // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
   const [puckKey, setPuckKey] = useState(0)
   const [panel, setPanel] = useState<Panel>(null)
@@ -42,7 +45,9 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'save'>('preview')
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
+  const [guardNote, setGuardNote] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const lastValidDataRef = useRef<Data>(data)
 
   // 窄屏（< 1024px）默认手机简易模式；挂载后才知道宽度
   useEffect(() => {
@@ -55,7 +60,31 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     if (!panel && d.open) d.close()
   }, [panel])
 
-  const config = useMemo(() => buildPuckConfig(coreRegistry, { locale, requiredBlockIds, factValues }), [locale, requiredBlockIds, factValues])
+  const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
+
+  const config = useMemo(
+    () =>
+      buildPuckConfig(coreRegistry, {
+        locale,
+        requiredBlockIds,
+        factValues,
+        themeOverrides: overrides,
+        depthByBlockId: treeMetrics.depthByBlockId,
+      }),
+    [locale, requiredBlockIds, factValues, overrides, treeMetrics.depthByBlockId],
+  )
+
+  const editorOverrides = useMemo(
+    () =>
+      createEditorOverrides({
+        locale,
+        requiredBlockIds,
+        registry: coreRegistry,
+        depthByBlockId: treeMetrics.depthByBlockId,
+      }),
+    [locale, requiredBlockIds, treeMetrics.depthByBlockId],
+  )
+
   const viewports = useMemo(
     () => [
       { width: 360, height: 'auto' as const, label: t('viewportMobile'), icon: 'Smartphone' as const },
@@ -73,8 +102,34 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
   }
   const replaceData = (next: Data): void => {
+    lastValidDataRef.current = next
+    setGuardNote(null)
     setData(next)
     setPuckKey((k) => k + 1)
+  }
+  const handleCanvasChange = (next: Data): void => {
+    const check = validateCanvasTransition(lastValidDataRef.current as unknown as PageData, next, coreRegistry, { requiredBlockIds })
+    if (!check.ok && (check.reason === 'max_depth' || check.reason === 'max_blocks' || check.reason === 'required_block')) {
+      const msg =
+        check.reason === 'max_depth'
+          ? locale === 'zh-CN'
+            ? `已拦截：嵌套层数不可超过 ${MAX_NESTING_DEPTH} 层`
+            : `Blocked: maximum nesting depth is ${MAX_NESTING_DEPTH}`
+          : check.reason === 'max_blocks'
+            ? locale === 'zh-CN'
+              ? `已拦截：单页区块总数不可超过 ${MAX_TOTAL_BLOCKS} 个`
+              : `Blocked: maximum block count is ${MAX_TOTAL_BLOCKS}`
+            : locale === 'zh-CN'
+              ? '已拦截：必需区块（询盘入口）不可删除或隐藏'
+              : 'Blocked: required inquiry block cannot be removed or hidden'
+      setGuardNote(msg)
+      setData(lastValidDataRef.current)
+      setPuckKey((k) => k + 1)
+      return
+    }
+    setGuardNote(null)
+    lastValidDataRef.current = next
+    setData(next)
   }
   const doPublish = async (d: Data): Promise<void> => {
     setBusyKind('publish')
@@ -116,7 +171,12 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     </>
   )
 
-  if (mode === null) return <p role="status" className="mt-6 text-sm text-ink-muted">{t('loading')}</p>
+  if (mode === null)
+    return (
+      <p role="status" className="mt-6 text-sm text-ink-muted">
+        {t('loading')}
+      </p>
+    )
 
   return (
     <div className="mt-4" aria-busy={busy}>
@@ -130,6 +190,16 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
           </span>
         ) : null}
         <span className="text-sm text-ink-muted">{mode === 'visual' ? t('desktopMode') : t('mobileMode')}</span>
+        <span className="text-xs text-ink-muted" data-canvas-metrics="true">
+          {locale === 'zh-CN'
+            ? `区块 ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · 层级 ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`
+            : `Blocks ${treeMetrics.totalBlocks}/${MAX_TOTAL_BLOCKS} · Depth ${treeMetrics.maxDepth}/${MAX_NESTING_DEPTH} · 🔒 ${requiredBlockIds.length}`}
+        </span>
+        {guardNote ? (
+          <span role="alert" className="text-xs font-medium text-danger">
+            {guardNote}
+          </span>
+        ) : null}
         {saveNote ? (
           <span role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
@@ -140,23 +210,26 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
       <AiPanel data={data} locale={locale} onReplace={replaceData} />
+      {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={locale} /> : null}
 
       {mode === 'visual' ? (
         <div className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line" style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}>
           <Puck
             key={puckKey}
             config={config}
+            overrides={editorOverrides}
             dictionary={locale === 'zh-CN' ? PUCK_DICTIONARY_ZH : undefined}
             data={data}
             viewports={viewports}
+            dnd={{ enableDragHandle: true, behavior: 'auto' }}
             height="100%"
-            onChange={(d) => setData(d)}
+            onChange={handleCanvasChange}
             renderHeaderActions={({ state }) => <div className="flex gap-2">{actions(state.data)}</div>}
             headerTitle={t('title')}
           />
         </div>
       ) : (
-        <SimpleMode page={data as unknown as PageData} locale={locale} requiredBlockIds={requiredBlockIds} onChange={(p) => setData(toPuckData(p))} />
+        <SimpleMode page={data as unknown as PageData} locale={locale} requiredBlockIds={requiredBlockIds} onChange={(p) => replaceData(toPuckData(p))} />
       )}
 
       <dialog
@@ -167,14 +240,21 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
       >
         <div className="flex h-full flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 id="editor-dialog-title" className="text-base font-semibold">{panel?.kind === 'publish' ? t('publish') : t('previewTitle')}</h2>
+            <h2 id="editor-dialog-title" className="text-base font-semibold">
+              {panel?.kind === 'publish' ? t('publish') : t('previewTitle')}
+            </h2>
             <button type="button" className={BTN} onClick={() => setPanel(null)}>
               {t('closeEdit')}
             </button>
           </div>
           {panel?.kind === 'preview' ? (
             // 只给 allow-scripts，不给 allow-same-origin：预览页脚本拿不到后台的 Cookie 与存储
-            <iframe title={t('previewTitle')} sandbox="allow-scripts" srcDoc={panel.html} className="min-h-0 w-full flex-1 rounded-[var(--radius-control)] border border-line bg-white" />
+            <iframe
+              title={t('previewTitle')}
+              sandbox="allow-scripts"
+              srcDoc={panel.html}
+              className="min-h-0 w-full flex-1 rounded-[var(--radius-control)] border border-line bg-white"
+            />
           ) : null}
           {panel?.kind === 'previewError' ? (
             <p role="alert" className="text-sm text-danger">

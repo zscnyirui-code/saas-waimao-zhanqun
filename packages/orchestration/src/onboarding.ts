@@ -26,6 +26,7 @@ interface MutableOnboardingSession {
   watermarkRequired: boolean
   publishedReleaseId: string | null
   reminderCountSent: number
+  lastReminderWindowHours: number
   optedOutReminders: boolean
   readonly startedAtIso: string
   lastActiveAtIso: string
@@ -36,9 +37,7 @@ const DEFAULT_FREE_LAYOUT_SECTIONS = ['Hero', 'FeatureStrip', 'ProductGrid', 'Fa
 
 const ESTIMATED_FIRST_GEN_MIN_USD_MICROS = 150_000
 const ESTIMATED_FIRST_GEN_MAX_USD_MICROS = 650_000
-const MAX_CHURN_REMINDERS = 2
-const FIRST_REMINDER_HOURS = 24
-const SECOND_REMINDER_HOURS = 72
+const CHURN_REMINDER_HOURS = [24, 72] as const
 
 const COMPANY_NAME_KEYS = new Set(['company_name', 'legal_name', 'companyname'])
 const CONTACT_ATTRIBUTE_KEYS = new Set(['contact_email', 'contact_phone', 'contact_info', 'email', 'phone', 'whatsapp'])
@@ -61,8 +60,10 @@ function cloneSession(session: MutableOnboardingSession): OnboardingSessionState
   }
 }
 
-function parseRawEntryValue(rawValue: string): FactValue {
+function parseRawEntryValue(attributeKey: string, rawValue: string): FactValue {
   const trimmed = rawValue.trim()
+  // 向导直接从结构化行建草稿，型号与 B1 外部提取一样按文本保存。
+  if (attributeKey === 'model_number') return { t: 'text', text: trimmed }
   const numWithUnit = /^(-?\d+(?:\.\d+)?)\s*([a-zA-Z°/%]+)?$/.exec(trimmed)
   if (numWithUnit?.[1]) {
     const parsedNum = Number.parseFloat(numWithUnit[1])
@@ -131,6 +132,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
       watermarkRequired: false,
       publishedReleaseId: deps.trackers.publishedReleaseByTenant.get(tid) ?? null,
       reminderCountSent: 0,
+      lastReminderWindowHours: 0,
       optedOutReminders: optedOutTenants.has(tid),
       startedAtIso: nowIso,
       lastActiveAtIso: nowIso,
@@ -231,7 +233,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         subjectType: entry.subjectType,
         subjectRef: entry.subjectId ?? sourceUrlOrRef,
         attributeKey: entry.attributeKey.trim(),
-        value: parseRawEntryValue(entry.rawValue),
+        value: parseRawEntryValue(entry.attributeKey.trim(), entry.rawValue),
         confidence: 0.9,
         provenance: {
           sourceKind: input.sourceKind,
@@ -389,21 +391,15 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         return { shouldSendReminder: false, totalRemindersSent: session.reminderCountSent }
       }
 
-      if (session.reminderCountSent >= MAX_CHURN_REMINDERS) {
+      // A3-12：首次检查可能已到 72 小时。只计当前阶段一次，不能用累计次数推断阶段。
+      const dueWindow = CHURN_REMINDER_HOURS.findLast((hours) => hoursSinceLastActive >= hours)
+      if (dueWindow === undefined || dueWindow <= session.lastReminderWindowHours) {
         return { shouldSendReminder: false, totalRemindersSent: session.reminderCountSent }
       }
 
-      if (session.reminderCountSent === 0 && hoursSinceLastActive >= FIRST_REMINDER_HOURS) {
-        session.reminderCountSent = 1
-        return { shouldSendReminder: true, totalRemindersSent: 1 }
-      }
-
-      if (session.reminderCountSent === 1 && hoursSinceLastActive >= SECOND_REMINDER_HOURS) {
-        session.reminderCountSent = 2
-        return { shouldSendReminder: true, totalRemindersSent: 2 }
-      }
-
-      return { shouldSendReminder: false, totalRemindersSent: session.reminderCountSent }
+      session.lastReminderWindowHours = dueWindow
+      session.reminderCountSent += 1
+      return { shouldSendReminder: true, totalRemindersSent: session.reminderCountSent }
     },
 
     optOutOnboardingReminders(tenantId: string): void {

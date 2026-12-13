@@ -29,6 +29,7 @@ import {
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
+import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
 import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
 
 export interface CompileInput {
@@ -810,6 +811,18 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       return `<p${idAttr} class="block-ai-badge container"><span>${escapeHtml(asString(props.label))}</span></p>`
     }
     default: {
+      const rendered = renderRound2OrExtendedBlock(block, idAttr, {
+        escapeHtml,
+        sanitizeHref,
+        resolveVariant: (type, p) => resolveVariant(type, p, ctx),
+        resolveLinkHref: (link) => resolveLinkHref(link, ctx),
+        renderResolvedImage: (img, opts) => renderResolvedImage(img, ctx, opts),
+        renderButton: (btn, cls) => renderButton(btn, ctx, cls),
+        renderRichText: (doc) => renderRichText(doc, ctx),
+        localizedRoute: (route) => localizedRoute(route, ctx.locale, ctx.settings.defaultLocale),
+        whatsapp: asString(ctx.settings.contact.whatsapp),
+      })
+      if (rendered !== null) return rendered
       const title = asString(props.title) || asString(props.headline)
       return `<section${idAttr} class="block-${escapeHtml(block.type.toLowerCase())} container">${title ? `<h2>${escapeHtml(title)}</h2>` : ''}</section>`
     }
@@ -829,6 +842,7 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         const val = props[key]
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
       }
+      for (const extra of extractRound2PlainText(block)) parts.push(extra)
       if (block.type === 'ComparisonTable') {
         appendTableCells(props.columns)
         for (const rawRow of asArray(props.rows)) {
@@ -916,15 +930,30 @@ function extractKeywords(title: string, excerpt: string): string[] {
 
 interface InteractiveNeeds {
   readonly hasForm: boolean
+  readonly hasSubscribe: boolean
   readonly hasCarousel: boolean
   readonly hasLangSwitcher: boolean
   readonly hasCart: boolean
+  readonly hasVideoTrigger: boolean
+  readonly hasDialogFallback: boolean
+  readonly hasShowcaseControls: boolean
   readonly ga4MeasurementId: string | null
   readonly metaPixelId: string | null
 }
 
 function hasAnyInteractiveNeed(needs: InteractiveNeeds): boolean {
-  return needs.hasForm || needs.hasCarousel || needs.hasLangSwitcher || needs.hasCart || needs.ga4MeasurementId !== null || needs.metaPixelId !== null
+  return (
+    needs.hasForm ||
+    needs.hasSubscribe ||
+    needs.hasCarousel ||
+    needs.hasLangSwitcher ||
+    needs.hasCart ||
+    needs.hasVideoTrigger ||
+    needs.hasDialogFallback ||
+    needs.hasShowcaseControls ||
+    needs.ga4MeasurementId !== null ||
+    needs.metaPixelId !== null
+  )
 }
 
 function buildThemeCss(theme: Theme, settings: SiteSettings): string {
@@ -946,6 +975,9 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `  --color-text: ${c.text};`,
     `  --color-text-muted: ${c.textMuted};`,
     `  --color-border: ${c.border};`,
+    `  --color-inverse-bg: ${c.text};`,
+    `  --color-inverse-text: ${c.background};`,
+    `  --color-danger: #dc2626;`,
     `  --font-heading: ${headingFont};`,
     `  --font-body: ${bodyFont};`,
     `  --font-size-base: ${t.font.baseSize}px;`,
@@ -1113,6 +1145,7 @@ const BLOCK_CSS: readonly string[] = [
   `:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }`,
   // 主色底上的焦点框改用 on-primary，避免与背景同色看不见（WCAG 2.4.7）
   `.subscribe-band :focus-visible, .tone-info :focus-visible, .hero-full-bleed :focus-visible { outline-color: var(--color-on-primary); }`,
+  ...ROUND2_STATIC_CSS,
   // 位移、缩放类动效：默认静态，仅在用户未要求减少动效时启用
   `@media (prefers-reduced-motion: no-preference) {
   .card, .btn { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-hover); transition-timing-function: var(--motion-ease); }
@@ -1121,6 +1154,7 @@ const BLOCK_CSS: readonly string[] = [
   .social-link:hover, .share-link:hover { transform: translateY(-1px); }
   @keyframes reveal-up { from { opacity: 0; transform: translateY(var(--motion-reveal-distance)); } to { opacity: 1; transform: none; } }
   .block-utility .container { animation: reveal-up var(--motion-slide) var(--motion-ease) both; }
+  ${ROUND2_MOTION_CSS.join('\n  ')}
 }`,
 ]
 
@@ -1154,6 +1188,89 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
       '      fetch(form.getAttribute("action") || "/_api/inquiry", { method: "POST", body: body })',
       '        .then(function (r) { if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || "Submitted") : "Error"; })',
       '        .catch(function () { if (status) status.textContent = "Network error"; });',
+      '    });',
+      '  });',
+    )
+  }
+  if (flags.hasSubscribe) {
+    parts.push(
+      '  document.querySelectorAll("form[data-subscribe-form]").forEach(function (form) {',
+      '    form.addEventListener("submit", function (ev) {',
+      '      ev.preventDefault();',
+      '      var status = form.querySelector(".form-status");',
+      '      var body = new FormData(form);',
+      '      fetch(form.getAttribute("action") || "/_api/subscribe", { method: "POST", body: body })',
+      '        .then(function (r) { if (status) status.textContent = r.ok ? (form.getAttribute("data-success-message") || "Subscribed") : "Error"; })',
+      '        .catch(function () { if (status) status.textContent = "Network error"; });',
+      '    });',
+      '  });',
+    )
+  }
+  if (flags.hasVideoTrigger) {
+    parts.push(
+      '  document.querySelectorAll("[data-video-trigger]").forEach(function (btn) {',
+      '    btn.addEventListener("click", function () {',
+      '      var box = btn.closest(".video-placeholder");',
+      '      if (!box) return;',
+      '      var provider = box.getAttribute("data-provider");',
+      '      var vid = box.getAttribute("data-video-id") || "";',
+      '      var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
+      '      if (!src) return;',
+      '      var frame = document.createElement("iframe");',
+      '      frame.src = src;',
+      '      frame.title = btn.getAttribute("aria-label") || "Video player";',
+      '      frame.allow = "autoplay; fullscreen; picture-in-picture";',
+      '      frame.allowFullscreen = true;',
+      '      box.innerHTML = "";',
+      '      box.appendChild(frame);',
+      '    });',
+      '  });',
+    )
+  }
+  if (flags.hasDialogFallback) {
+    parts.push(
+      '  if (typeof HTMLButtonElement !== "undefined" && !("commandForElement" in HTMLButtonElement.prototype)) {',
+      '    document.querySelectorAll("[data-dialog-open]").forEach(function (btn) {',
+      '      btn.addEventListener("click", function () {',
+      '        var dlg = document.getElementById(btn.getAttribute("data-dialog-open") || "");',
+      '        if (dlg && typeof dlg.showModal === "function") dlg.showModal();',
+      '      });',
+      '    });',
+      '  }',
+    )
+  }
+  if (flags.hasShowcaseControls) {
+    parts.push(
+      '  document.querySelectorAll("[data-marquee-toggle]").forEach(function (btn) {',
+      '    btn.addEventListener("click", function () {',
+      '      var sec = btn.closest(".showcase-logo-marquee");',
+      '      var vp = sec && sec.querySelector("[data-marquee-root]");',
+      '      if (!vp) return;',
+      '      var paused = vp.getAttribute("data-marquee-paused") === "true";',
+      '      vp.setAttribute("data-marquee-paused", paused ? "false" : "true");',
+      '      btn.textContent = paused ? "Pause" : "Play";',
+      '    });',
+      '  });',
+      '  document.querySelectorAll("[data-before-after-range]").forEach(function (input) {',
+      '    input.addEventListener("input", function () {',
+      '      var stage = input.closest(".before-after-stage");',
+      '      if (stage) stage.style.setProperty("--compare-pos", input.value + "%");',
+      '    });',
+      '  });',
+      '  document.querySelectorAll("[data-tab-list]").forEach(function (list) {',
+      '    var root = list.closest("[data-tab-root]");',
+      '    if (!root) return;',
+      '    var tabs = list.querySelectorAll("[role=tab]");',
+      '    tabs.forEach(function (tab) {',
+      '      tab.addEventListener("click", function () {',
+      '        tabs.forEach(function (t) {',
+      '          var active = t === tab;',
+      '          t.setAttribute("aria-selected", active ? "true" : "false");',
+      '          t.classList.toggle("is-active", active);',
+      '          var panel = document.getElementById(t.getAttribute("aria-controls") || "");',
+      '          if (panel) panel.hidden = !active;',
+      '        });',
+      '      });',
       '    });',
       '  });',
     )
@@ -1222,8 +1339,12 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
 
 function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePageInput[], registry: BlockRegistry): InteractiveNeeds {
   let hasForm = false
+  let hasSubscribe = false
   let hasCarousel = false
   let hasCart = false
+  let hasVideoTrigger = false
+  let hasDialogFallback = false
+  let hasShowcaseControls = false
   const hasLangSwitcher = settings.header.languageSwitcher && settings.locales.length > 1
   const ga4Raw = settings.analytics.ga4MeasurementId?.trim() ?? ''
   const pixelRaw = settings.analytics.metaPixelId?.trim() ?? ''
@@ -1235,7 +1356,18 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
       if (!raw || typeof raw !== 'object') continue
       const blk = raw as ComponentData
       const props = asRecord(blk.props)
-      if (blk.type === 'InquiryForm' || blk.type === 'ContactForm') hasForm = true
+      if (blk.type === 'InquiryForm' || blk.type === 'ContactForm' || blk.type === 'Consult') hasForm = true
+      if (blk.type === 'GlobalTrade' && props._variant === 'distributor-program') hasForm = true
+      if (blk.type === 'Subscribe') hasSubscribe = true
+      if (blk.type === 'OverlayPanel') {
+        hasDialogFallback = true
+        if (props._variant === 'subscribe-popup') hasSubscribe = true
+        if (props._variant === 'video-modal' && props.video) hasVideoTrigger = true
+      }
+      if (blk.type === 'Consult' && props._variant === 'modal') hasDialogFallback = true
+      if (blk.type === 'Purchase' && props._variant === 'quick-view') hasDialogFallback = true
+      if ((blk.type === 'GlobalTrade' || blk.type === 'Showcase') && props.video) hasVideoTrigger = true
+      if (blk.type === 'Showcase' || blk.type === 'Tabs') hasShowcaseControls = true
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
       if ((blk.type === 'ProductGallery' || blk.type === 'FactoryGallery') && props.layout === 'carousel') hasCarousel = true
@@ -1257,7 +1389,18 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
     }
   }
 
-  return { hasForm, hasCarousel, hasLangSwitcher, hasCart, ga4MeasurementId, metaPixelId }
+  return {
+    hasForm,
+    hasSubscribe,
+    hasCarousel,
+    hasLangSwitcher,
+    hasCart,
+    hasVideoTrigger,
+    hasDialogFallback,
+    hasShowcaseControls,
+    ga4MeasurementId,
+    metaPixelId,
+  }
 }
 
 const CONSENT_COPY: Partial<Record<SiteLocale, { message: string; accept: string; reject: string }>> = {

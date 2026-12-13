@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import type { StaffRole, TrustCapability } from '@platform/core'
-import { AppError, accessOf, applyMarkup, assertTrust, STAFF_ROLES } from '@platform/core'
+import { AppError, accessOf, applyMarkup, assertTrust, isCountryCode, isoDateSchema, STAFF_ROLES } from '@platform/core'
 import type { MutableKybCase, TenancyStore } from './store.ts'
 import { cloneKybCase, findActiveMembership, recordAudit, requireActiveContext, requireActiveTenant, requireNonEmptyString } from './store.ts'
 import type { KybCaseRecord, KybDocumentRecord, KybSubmissionInput, TenancyService } from './types.ts'
@@ -25,11 +25,18 @@ const TRUST_CAPABILITY_MAP = {
   online_payment: 'payment.collect_online',
 } as const satisfies Record<'subdomain_noindex_publish' | 'custom_domain' | 'social_autopublish' | 'cert_badge' | 'online_payment', TrustCapability>
 
+// 与 0130 的三个国家代码列一致。只折叠 ASCII 小写，避免将 ß、ı 等字符转成合法代码。
+function isKybCountryCode(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const code = value.trim()
+  return code.length === 2 && isCountryCode(code.replace(/[a-z]/g, (letter) => letter.toUpperCase()))
+}
+
 function validateKybSubmission(input: KybSubmissionInput): void {
   if (typeof input.idempotencyKey !== 'string' || input.idempotencyKey.trim().length === 0) {
     throw new AppError('validation_failed', 'idempotencyKey 不能为空')
   }
-  if (typeof input.registrationCountry !== 'string' || input.registrationCountry.trim().length < 2) {
+  if (!isKybCountryCode(input.registrationCountry)) {
     throw new AppError('validation_failed', '注册国家代码无效')
   }
   if (typeof input.registrationNumber !== 'string' || input.registrationNumber.trim().length === 0) {
@@ -51,7 +58,14 @@ function validateKybSubmission(input: KybSubmissionInput): void {
     throw new AppError('validation_failed', '至少需要上传一份企业验证证明文件')
   }
   for (const doc of input.documents) {
-    if (!doc.docKind || !doc.encryptedStorageKey?.trim() || !doc.retainUntilIso?.trim() || Number.isNaN(Date.parse(doc.retainUntilIso))) {
+    // Date.parse 会把 4 月 31 日等进位到下月。按原时区的日历日校验，避免转成 UTC 后跨日。
+    const retainUntil = typeof doc.retainUntilIso === 'string' ? doc.retainUntilIso.trim() : ''
+    if (
+      !doc.docKind ||
+      !doc.encryptedStorageKey?.trim() ||
+      !isoDateSchema.safeParse(retainUntil.slice(0, 10)).success ||
+      Number.isNaN(Date.parse(retainUntil))
+    ) {
       throw new AppError('validation_failed', '验证文件元数据不完整或保留期格式非法')
     }
   }
@@ -60,17 +74,27 @@ function validateKybSubmission(input: KybSubmissionInput): void {
   if (!Array.isArray(input.beneficialOwners) || input.beneficialOwners.length === 0) {
     throw new AppError('validation_failed', '至少需要申报一位持股 25% 及以上的最终受益人')
   }
-  let totalOwnership = 0
+  let totalOwnership = 0n
+  let decimalPlaces = 0
   for (const owner of input.beneficialOwners) {
-    if (!owner.name?.trim() || !owner.nationality?.trim() || !owner.residencyCountry?.trim()) {
-      throw new AppError('validation_failed', '最终受益人姓名、国籍与常住地不能为空')
+    if (!owner.name?.trim()) {
+      throw new AppError('validation_failed', '最终受益人姓名不能为空')
+    }
+    if (!isKybCountryCode(owner.nationality) || !isKybCountryCode(owner.residencyCountry)) {
+      throw new AppError('validation_failed', '最终受益人国籍或常住地国家代码无效')
     }
     if (!Number.isFinite(owner.ownershipPercent) || owner.ownershipPercent < UBO_MIN_OWNERSHIP_PERCENT || owner.ownershipPercent > 100) {
       throw new AppError('validation_failed', `最终受益人持股比例必须 >= ${UBO_MIN_OWNERSHIP_PERCENT}% 且 <= 100%`)
     }
-    totalOwnership += owner.ownershipPercent
+    // 25 到 100 的有限数不会用指数记法。按实际小数位对齐为整数，避免误拒恰好 100% 或放过微小超额。
+    const [whole, fraction = ''] = owner.ownershipPercent.toString().split('.')
+    if (fraction.length > decimalPlaces) {
+      totalOwnership *= 10n ** BigInt(fraction.length - decimalPlaces)
+      decimalPlaces = fraction.length
+    }
+    totalOwnership += BigInt(`${whole}${fraction.padEnd(decimalPlaces, '0')}`)
   }
-  if (totalOwnership > 100) {
+  if (totalOwnership > 100n * 10n ** BigInt(decimalPlaces)) {
     throw new AppError('validation_failed', '最终受益人持股比例总和不能超过 100%')
   }
 }
