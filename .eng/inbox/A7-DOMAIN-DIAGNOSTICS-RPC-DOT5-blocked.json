@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A7-DOMAIN-DIAGNOSTICS-RPC-DOT5",
+      "title": "A7 默认与点名的站点域名自助报告保持一致",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A7",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "accept": "通过真实诊断 RPC，唯一平台子域尚未挂接或已清退时，两种诊断均不宣称本地路由就绪；挂接后均一致。"
+    },
+    {
+      "op": "task_note",
+      "id": "A7-DOMAIN-DIAGNOSTICS-RPC-DOT5",
+      "text": "A7-03/C8-01。合成站点四态、8 个真实本地 RPC。未分配和正常挂载两例通过；仅分配、清退后二例失败，同一状态默认显示已就绪、点名报告未就绪。路由未被诊断修改；未请求实际 DNS、证书或发信。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "单域默认诊断与明确点名读取的本地路由状态不一致",
+      "detail": "由商户工作线统一两模式对唯一平台子域的就绪判断与修复提示，再用本草稿原锁验收。仅证实本地路由口径，不认定生产故障。",
+      "affects": [
+        "A7-DOMAIN-DIAGNOSTICS-RPC-DOT5"
+      ]
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A7-DOMAIN-DIAGNOSTICS-RPC-DOT5",
+      "title": "锁定诊断单域状态差异",
+      "summary": "独立验收 2 绿 2 红，类型、格式、锁通过；保留草稿移交业务修复。"
+    }
+  ]
+}
