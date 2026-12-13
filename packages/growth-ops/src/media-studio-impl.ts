@@ -7,6 +7,7 @@ import type {
   MediaStudioAndOpsPanoramaSuite,
   ProgrammaticSocialCard,
   SlideshowVideoTimeline,
+  SocialReportStat,
   VideoGenerationProviderAdapter,
 } from './media-studio-and-ops-panorama.ts'
 
@@ -300,14 +301,12 @@ export function createMediaStudioAnalyticsPart(): MediaStudioAnalyticsPick {
       return out
     },
 
-    buildCrossPlatformSocialReport(input) {
-      const rows = input.stats.map((row) => ({
-        platform: row.platform,
-        posts: row.posts,
-        clicks: row.clicks,
-        inquiries: row.inquiries,
-        apiMetricGapNote: PLATFORM_API_METRIC_GAP_NOTES[row.platform] ?? null,
-      }))
+    buildCrossPlatformSocialReport<Clicks extends number | null>(input: { readonly stats: readonly SocialReportStat<Clicks>[] }) {
+      const rows = input.stats.map((row) => {
+        const platformNote = PLATFORM_API_METRIC_GAP_NOTES[row.platform] ?? null
+        const apiMetricGapNote = row.clicks === null ? [platformNote, '平台未提供点击数。'].filter(Boolean).join(' ') : platformNote
+        return { platform: row.platform, posts: row.posts, clicks: row.clicks, inquiries: row.inquiries, apiMetricGapNote }
+      })
       return { rows }
     },
 

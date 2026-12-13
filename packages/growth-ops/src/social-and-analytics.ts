@@ -7,6 +7,7 @@ import type { ContentPillar } from '@platform/industry-packs'
 import type { ConnectedSocialAccount, PlannedSocialSlot, PrivacyPageviewInput, WeeklyBusinessDigest } from './types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
+const DIGEST_DAYS = 7
 const HOUR_MS = 60 * 60 * 1000
 
 /** G1-03 常见爬虫、无头浏览器与脚本探针 User-Agent 识别规则 */
@@ -98,24 +99,31 @@ function isBotUserAgent(userAgent: string): boolean {
   return trimmed.length === 0 || BOT_USER_AGENT_PATTERN.test(trimmed)
 }
 
+function emptyAnalyticsCounters(): TenantAnalyticsCounters {
+  return { totalVisits: 0, botFilteredCount: 0, totalInquiries: 0, socialAttributedVisits: 0, socialAttributedInquiries: 0 }
+}
+
 /** 创建 F1/F2/F4 社媒运营与 G1..G4 隐私统计状态机 */
-export function createSocialAndAnalyticsState(): SocialAndAnalyticsState {
+export function createSocialAndAnalyticsState(now: () => Date = () => new Date()): SocialAndAnalyticsState {
   const accountsById = new Map<string, MutableSocialAccount>()
   const plannedSlots: MutablePlannedSlot[] = []
-  const analyticsByTenant = new Map<string, TenantAnalyticsCounters>()
+  // Seven rotating UTC-date slots per tenant; never retain individual visits or inquiries.
+  const analyticsByTenant = new Map<string, Map<number, { day: number; counters: TenantAnalyticsCounters }>>()
+  const utcDay = () => Math.floor(now().getTime() / DAY_MS)
 
   const getOrCreateAnalytics = (tenantId: string): TenantAnalyticsCounters => {
-    const existing = analyticsByTenant.get(tenantId)
-    if (existing) return existing
-    const created: TenantAnalyticsCounters = {
-      totalVisits: 0,
-      botFilteredCount: 0,
-      totalInquiries: 0,
-      socialAttributedVisits: 0,
-      socialAttributedInquiries: 0,
+    let buckets = analyticsByTenant.get(tenantId)
+    if (!buckets) {
+      buckets = new Map()
+      analyticsByTenant.set(tenantId, buckets)
     }
-    analyticsByTenant.set(tenantId, created)
-    return created
+    const day = utcDay()
+    const slot = ((day % DIGEST_DAYS) + DIGEST_DAYS) % DIGEST_DAYS
+    const existing = buckets.get(slot)
+    if (existing?.day === day) return existing.counters
+    const counters = emptyAnalyticsCounters()
+    buckets.set(slot, { day, counters })
+    return counters
   }
 
   return {
@@ -268,17 +276,15 @@ export function createSocialAndAnalyticsState(): SocialAndAnalyticsState {
 
     // G4 租户经营周报（按租户完全隔离）
     buildWeeklyDigest(tenantId: string): WeeklyBusinessDigest {
-      const counters = analyticsByTenant.get(tenantId)
-      if (!counters) {
-        return {
-          tenantId,
-          totalVisits: 0,
-          botFilteredCount: 0,
-          totalInquiries: 0,
-          socialAttributedVisits: 0,
-          socialAttributedInquiries: 0,
-          conversionRateBps: 0,
-        }
+      const today = utcDay()
+      const counters = emptyAnalyticsCounters()
+      for (const { day, counters: daily } of analyticsByTenant.get(tenantId)?.values() ?? []) {
+        if (day <= today - DIGEST_DAYS || day > today) continue
+        counters.totalVisits += daily.totalVisits
+        counters.botFilteredCount += daily.botFilteredCount
+        counters.totalInquiries += daily.totalInquiries
+        counters.socialAttributedVisits += daily.socialAttributedVisits
+        counters.socialAttributedInquiries += daily.socialAttributedInquiries
       }
 
       const conversionRateBps = counters.totalVisits === 0 ? 0 : Math.round((counters.totalInquiries / counters.totalVisits) * 10_000)

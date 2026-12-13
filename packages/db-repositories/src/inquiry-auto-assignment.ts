@@ -1,0 +1,73 @@
+// D2-04: post-intake assignment of a persisted inquiry; never sends a notification.
+import { accessOf, type Member } from '@platform/core'
+import type { Db } from '@platform/db'
+import { assertUuidInput, insertAuditLog } from './helpers.ts'
+
+/** Trusted tenant worker only. Run after the inquiry and its product items have committed.
+ * Returns the newly assigned user ID, or null when there is no eligible transition.
+ */
+export async function autoAssignInquiryInDb(db: Db, tenantId: string, inquiryId: string): Promise<string | null> {
+  const tenant = assertUuidInput(tenantId, 'tenantId')
+  const id = assertUuidInput(inquiryId, 'inquiryId')
+
+  return db.asTenant({ tenantId: tenant, userId: null, actor: 'SYSTEM' }, async (tx) => {
+    const eligibleInquiry = await tx.query<{ buyer_country: string | null }>(
+      `SELECT buyer_country FROM inquiry WHERE tenant_id = $1 AND id = $2 AND status = 'NEW'
+         AND NOT is_test AND assignee_id IS NULL FOR UPDATE`,
+      [tenant, id],
+    )
+    const inquiry = eligibleInquiry.rows[0]
+    if (!inquiry) return null
+
+    // Serialise all assignment decisions for this tenant. In particular, a second worker
+    // reads the committed last_assigned_at of the first rather than choosing the same rep.
+    const setting = await tx.query<{ assignment_mode: 'MANUAL' | 'ROUND_ROBIN' | 'RULES' }>(
+      'SELECT assignment_mode FROM inquiry_setting WHERE tenant_id = $1 FOR NO KEY UPDATE',
+      [tenant],
+    )
+    const mode = setting.rows[0]?.assignment_mode ?? 'MANUAL'
+    if (mode === 'MANUAL') return null
+
+    const rules = await tx.query<{ id: string; user_id: string; role: Member['role']; grants: string[] }>(
+      `SELECT r.id, m.user_id, m.role,
+         ARRAY(SELECT g.permission FROM role_grant g
+           WHERE g.tenant_id = r.tenant_id AND g.membership_id = m.id AND g.revoked_at IS NULL) AS grants
+       FROM inquiry_assignment_rule r
+       JOIN membership m ON m.tenant_id = r.tenant_id AND m.id = r.membership_id AND m.status = 'ACTIVE'
+       WHERE r.tenant_id = $1 AND r.enabled AND (
+         ($3 = 'ROUND_ROBIN' AND r.match_country IS NULL AND r.match_category_id IS NULL) OR
+         ($3 = 'RULES' AND (r.match_country IS NULL OR r.match_country = $4)
+           AND (r.match_category_id IS NULL OR EXISTS (
+             SELECT 1 FROM inquiry_item it
+             JOIN product p ON p.tenant_id = it.tenant_id AND p.id = it.product_id
+             WHERE it.tenant_id = r.tenant_id AND it.inquiry_id = $2 AND p.category_id = r.match_category_id
+           )))
+       ) ORDER BY CASE WHEN $3 = 'ROUND_ROBIN' THEN r.last_assigned_at END ASC NULLS FIRST,
+                  r.position, r.id
+       FOR SHARE OF r, m`,
+      [tenant, id, mode, inquiry.buyer_country],
+    )
+    const rule = rules.rows.find((member) => accessOf({ role: member.role, grants: member.grants }, 'inquiry.reply').level === 'write')
+    if (!rule) return null
+
+    const metadata = { from: null, to: rule.user_id, mode, ruleId: rule.id }
+    await tx.query('UPDATE inquiry SET assignee_id = $3 WHERE tenant_id = $1 AND id = $2', [tenant, id, rule.user_id])
+    if (mode === 'ROUND_ROBIN') {
+      await tx.query('UPDATE inquiry_assignment_rule SET last_assigned_at = clock_timestamp() WHERE tenant_id = $1 AND id = $2', [tenant, rule.id])
+    }
+    await tx.query(
+      `INSERT INTO inquiry_event (tenant_id, inquiry_id, type, actor_type, payload)
+       VALUES ($1, $2, 'ASSIGN', 'SYSTEM', $3::jsonb)`,
+      [tenant, id, JSON.stringify(metadata)],
+    )
+    await insertAuditLog(tx, {
+      tenantId: tenant,
+      actor: { type: 'SYSTEM', id: null },
+      action: 'inquiry.auto_assigned',
+      targetType: 'inquiry',
+      targetId: id,
+      metadata,
+    })
+    return rule.user_id
+  })
+}

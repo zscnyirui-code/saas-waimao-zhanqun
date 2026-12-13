@@ -265,6 +265,7 @@ function readOptionalEditorSettings(editor: VisualEditorEngine, ctx: TenantConte
 function mirrorDefaultLocaleHtmlFiles(
   files: Readonly<Record<string, { readonly content: string; readonly contentType: string }>>,
   defaultLocale: SiteLocale,
+  publishedLocales: ReadonlySet<string>,
 ): Readonly<Record<string, { readonly content: string; readonly contentType: string }>> {
   const out: Record<string, { readonly content: string; readonly contentType: string }> = { ...files }
   const localePrefix = `${defaultLocale}/`
@@ -286,8 +287,7 @@ function mirrorDefaultLocaleHtmlFiles(
       continue
     }
     const firstSegment = relPath.split('/')[0] ?? ''
-    const alreadyPrefixed = firstSegment === defaultLocale || firstSegment === 'zh-CN' || firstSegment === 'en'
-    if (!alreadyPrefixed) {
+    if (!publishedLocales.has(firstSegment)) {
       const localizedPath = `${localePrefix}${relPath}`
       if (!out[localizedPath]) {
         out[localizedPath] = entry
@@ -531,7 +531,7 @@ export async function compileAndPublishTenantSite(params: {
     assets,
   })
 
-  const enrichedFiles = mirrorDefaultLocaleHtmlFiles(compiled.files, defaultLocale)
+  const enrichedFiles = mirrorDefaultLocaleHtmlFiles(compiled.files, defaultLocale, localeSet)
 
   if (normalizedDomain.endsWith('.sites.platform.local')) {
     const subLabel = normalizedDomain.slice(0, -'.sites.platform.local'.length)

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:27:05.512Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/b5-scene-real-source-only.test.ts",
+      "sha256": "7f5492b69dbb9b2494eefa64b8f07d69c1dd61084fe91fd4dc7defe663d7dbba"
+    }
+  ]
+}

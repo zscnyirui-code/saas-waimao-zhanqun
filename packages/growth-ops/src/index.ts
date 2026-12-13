@@ -14,7 +14,7 @@ export * from './types.ts'
 /** 创建增长运营与治理服务实例（内置独立 I3 哈希链审计账本） */
 export function createGrowthOpsService(opts?: { now?: () => Date }): GrowthOpsService {
   const auditLedger = createImmutableAuditLedger(opts)
-  const socialAndAnalytics = createSocialAndAnalyticsState()
+  const socialAndAnalytics = createSocialAndAnalyticsState(opts?.now)
   const opsAndSlo = createOpsAndSloState({ auditLedger, socialAndAnalytics })
 
   return {
