@@ -8,7 +8,7 @@
 | 状态 | 任务数 |
 |---|---|
 | 等待依赖 | 65 |
-| 就绪 | 154 |
+| 就绪 | 155 |
 | 进行中 | 9 |
 | 测试中 | 2 |
 | 外部阻塞 | 17 |
@@ -36,7 +36,7 @@
 
 | 编号 | 时间 | 任务 | 套件 | 结果 | 命令 |
 |---|---|---|---|---|---|
-| TR-000290 | 2026-12-13T01:09:03.753Z | ENG-22 | eng-22-automation | pass | node --test tools/eng/tests/eng22-inbox-rollup.test.mjs tools/eng/tests/eng22-automerge.test.mjs tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs |
+| TR-000290 | 2026-12-13T01:20:58.656Z | ENG-22 | eng-22-automation | pass | node --test tools/eng/tests/eng22-inbox-rollup.test.mjs tools/eng/tests/eng22-automerge.test.mjs tools/eng/tests/eng-policy-self-label.test.mjs tools/eng/tests/eng19-claimed-pr.test.mjs tools/eng/tests/fix-eng19-hardening.test.mjs |
 | TR-000289 | 2026-12-12T23:02:57.653Z | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | dot4-267-node-pg-bridge | pass | env TEST_DB=bridge pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1 |
 | TR-000288 | 2026-12-12T23:02:54.063Z | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | dot4-267-pglite | pass | env TEST_DB=pglite pnpm --filter @platform/admin exec vitest run tests/a6-inquiry-escalation-thresholds.test.ts --maxWorkers=1 |
 | TR-000287 | 2026-12-12T17:55:09.229Z | ENG-DEPLOY-RECEIPT | eng-deploy-receipt | pass | node --test tools/accept/tests/eng-deploy-receipt.test.mjs tools/accept/tests/eng-deploy-workflow-receipt.test.mjs tools/accept/tests/fix-eng16-deploy-hardening.test.mjs && bash -n infra/deploy/deploy.sh && node --check infra/deploy/check-deploy-run.mjs && node tools/eng/collab.mjs verify-tests .eng/test-locks/eng-deploy-receipt-tests.json --json && node tools/eng/collab.mjs verify-tests .eng/test-locks/eng-deploy-workflow-receipt-tests.json --json && node tools/eng/collab.mjs verify-tests .eng/test-locks/locks-fix-eng-16-tests.json --json |
