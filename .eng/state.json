@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "930a3ae818ab9f02bf68a5b244e8bf5a9900dc075efc4110071a708128640834",
+  "head": "6eaba3c51944432fd62bea2070ee662f4da94c65abddb4de38e774d3bee6b65a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5313,
+  "seq": 5315,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28828,11 +28828,17 @@
       "id": "B6-APPLIANCE-VOLUME-UNIT",
       "kind": "fix",
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#695，基准 6260cb8a 含 #751。B1-09/B6-01、03 仅针对既有家电数值属性及字典已允许的 L/mL：厨房 capacity 1500 mL→1.5 L，清洁 dust_bin_capacity_ml 0.6 L→600 mL。数值单元格明示单位优先，其次读取商户映射列的表头，均缺则保留字典默认。混合双值保留文本，不擅自确认列或事实。S2 锁测先提交 cbada4700a6792c4d5ec6c9f52bad61c5b1a8c81，测试/清单 SHA256 91f6fa9d4080411c810c56c4818e317bd7d4b6e9b702da72132db3443d425e57 / ead90016896393ee65ad57f8ff418999a33aabe1f170968ac0e5c207d0517ec0；基准 12 红 12 绿，修后 24/24。解析器容量、家电、CSV、交期合计 69/69，另选 B1-09 两项 2/2。独立 createPlatformBackendRuntime().parser 合成 CSV/rows 八组核对型号、文件、物理行列、重量、交期和单位优先级，两组非容量对照不误识别；10 锁、TS、Biome、S5 静审通过。仅在解析和候选层验收，无外联、A3/HTTP、事实确认或发布。",
+          "ts": "2026-12-13T15:48:42.196Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "按家电行业包识别容量表头并双向换算升与毫升",
-      "updated_at": "2026-12-13T12:46:07.302Z"
+      "updated_at": "2026-12-13T15:48:42.196Z"
     },
     "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
       "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
@@ -32826,6 +32832,32 @@
       "status": "ready",
       "title": "只读预检询盘首次响应超时（PR #150 补登）",
       "updated_at": "2026-12-12T14:51:03.975Z"
+    },
+    "D2-MEMBER-INBOX-ASSIGNED-CURSOR-PG": {
+      "accept": "基于已合并 #352 仓储，新增兼容的专用只读查询；现有入口、行为和锁测不变。租户及登录用户来自可信会话，数据库同一查询核实 ACTIVE、inquiry.view/read 与本租户，并始终只读当前用户被分配的有效询盘（不受全店可见开关放宽）。SQL 有界取 20+1，用稳定组合游标及唯一键处理相同收件时间，不在 JS 中截取全量；输出仅 ID、状态、渠道、收件时间及继续游标。独立锁测以全量迁移的隔离 PostgreSQL 验证两销售两租户、同时间跨页无漏重、重派后下一次刷新反映归属、异常游标、无权限与真空区分，以及不读取测试与垃圾询盘。不做 HTTP/界面、通知、生产接入或改权限/既有锁。该库切片完成后 Dot4 可另接询盘页，不等 M-D2 整体上线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:48:42.406Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-01",
+        "A2-06"
+      ],
+      "id": "D2-MEMBER-INBOX-ASSIGNED-CURSOR-PG",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [],
+      "parent": "M-D2",
+      "priority": "P1",
+      "status": "ready",
+      "title": "为商户收件箱提供分配给本人的有界分页查询（Dot3）",
+      "updated_at": "2026-12-13T15:48:42.406Z"
     },
     "D2-MEMBER-INBOX-PG": {
       "accept": "仅新增 @platform/db-repositories/inquiry-member-inbox 只读入口。可信 tenantId、userId 在同一数据库快照核对 ACTIVE 成员、inquiry.view 读取权限及租户 sales_sees_own_inquiries_only。开启时 SALES 只见分配给本人的询盘。隔离租户，排除 is_test 和 SPAM；仅返回白名单摘要，不返回联系人、原文或其他个人数据。独立锁定测试用完整迁移与合成数据核对授权、分配开关、隔离、过滤和输出边界；不改旧系统入口、冻结接口、HTTP/UI，不声称生产验收。",
