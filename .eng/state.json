@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "17247bed363ddc85dffc71e00027a1eb839c3e4c56359ecc6fe601150640f1e6",
+  "head": "3d446e4358c7fcbf00d42c71f7c91f0f342e257c7e709a2467774409b9dd1842",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4878,
+  "seq": 4880,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29268,6 +29268,35 @@
       "status": "passed",
       "title": "D2-05 正式平台回复交给发信方后记录询盘首响",
       "updated_at": "2026-12-12T15:11:27.302Z"
+    },
+    "D2-REGION-ROUTING-TIMELINE-DOT5": {
+      "accept": "全迁移 PGlite 接收合成表单询盘；原规则分给原销售，未命中待分，调整规则后既有单重试不改归属，新单与原待分单按当前规则分派；可见清单、时间线和分配审计一致，不计首响且不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:13:10.465Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-REGION-ROUTING-TIMELINE-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "以 79 项迁移的本地 PGlite 运行新回归，三条合成 WEB_FORM 经 insertInquiryInDb 写入。原 SE 单给甲，NO 无匹配仍待分。加入更优先的 SE 规则及通用兜底后，旧单不改派，NO 重试走兜底给甲，新 SE 单给乙。再次分派均无变更，两人收件箱各 2/1 条，逐单对齐 ASSIGN 事件、时间线与审计规则 ID。均 NEW、无首响；通知、投递和外发记录为零。Vitest 本项及四组关联测试 24/24、五锁、仓储包类型检查及新增测试 Biome 通过。",
+          "ts": "2026-12-13T10:13:10.594Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定询盘地区规则调整前后的归属、收件箱与分配时间线",
+      "updated_at": "2026-12-13T10:13:10.594Z"
     },
     "D2-REPLY-SLA-ROUNDTRIP-DOT5": {
       "accept": "全迁移离线 PGlite，两家合成商户各有超时询盘。自动回执、已确认但排队的正式回复和回滚的事务都不减少计数；合成成员已确认的正式回复提交 SENT 后只更新所属商户，重放和送达不重复记首响。仅验证数据库协议与真实预览仓储，不发送邮件。",
