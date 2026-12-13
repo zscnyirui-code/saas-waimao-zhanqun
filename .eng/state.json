@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "926452a6e41b6f7b7badf985ae10342b3f76e2669a9ada459e35a4fef9547212",
+  "head": "92c061a37e557477885b1999af00c320db89c8a9ab3ed1768f2aafa8431963ea",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5155,
+  "seq": 5158,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29665,6 +29665,56 @@
       "status": "ready",
       "title": "C3-04 商户编辑命令拒绝将授权图库图片选作商品实拍",
       "updated_at": "2026-12-13T07:24:53.072Z"
+    },
+    "C3-ROUTE-RETURN-INTAKE-DOT5": {
+      "accept": "C3-10、C7-03：在本地同一合成页面 A→B→A 分别显式发布，独立读两地址及正文，核对改回后当前页 200 和旧页 301 是否可达；若确认缺口，仅分片登记编辑器修复，不手填映射，不改源码或旧锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:25:33.607Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-14",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-ROUTE-RETURN-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "1566d77d 本地合成页 A=/lighting-guide、B=/lamp-guide，3 次发布成功，10 次独立 GET。首版 A 200 有正文、B 404；第二版 A 301 到 B、B 200 有正文；第三版 A、B 互指 301，A 应为 200 的断言失败。engine.ts:615 追加两条规则。未对线上或后台数据库作结论。",
+          "ts": "2026-12-13T13:25:33.985Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对商户把已发布页面改回原址时买家能否打开",
+      "updated_at": "2026-12-13T13:25:33.985Z"
+    },
+    "C3-ROUTE-RETURN-REDIRECT": {
+      "accept": "Dot2｜packages/editor-engine，C3-10、C7-03：改回原址时，listRedirects 不再把当前页面地址列为跳转来源，前用地址仍指向当前页，其他页面有效规则保留。独立锁测用编辑器改址和 site.compileAndPublish 依次发布 A、B、A；草稿不影响前版，最后 Worker 直接读 A 返回 200 正文、B 返回 301 到 A，不能自跳或互指。不手填映射。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:25:33.799Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-14",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-ROUTE-RETURN-REDIRECT",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "页面改回原址后不再被旧 301 规则挡住",
+      "updated_at": "2026-12-13T13:25:33.799Z"
     },
     "C4-BATCH-COPY-PUBLISH-QA-DOT5": {
       "accept": "本地两页英文指南分别追加不同询价说明；预演不改原稿，整批确认只动两份草稿不改买家页，显式发布才同时展示各自说明，简中与无关页不变，撤回只改草稿。",
