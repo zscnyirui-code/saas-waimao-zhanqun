@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-OWN-MANUAL-DRAFT-SAVE-PG",
+      "title": "为本人接单的询盘保存一份手写未发送回复草稿（Dot3）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D3",
+      "parent": "M-D3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "fps": [
+        "D3-01",
+        "A2-02",
+        "A2-06"
+      ],
+      "accept": "仅新增 PostgreSQL 创建草稿入口：可信会话的同店在任成员须有 inquiry.view/read 和 inquiry.reply/write，且仍是该条非测试非垃圾询盘的当前接单人。受限 MEMBER 事务创建其本人 USER/DRAFT；不做更新，把正文排除在日志外。复用现有同租户幂等键，相同主体、询盘、内容和键重放或并发只产生一条，拒绝异主体、内容变化或已定稿的冲突，不返回对方资料或覆盖旧稿；每次重放继续核验权限。独立锁测用全量迁移、两个合成租户，验证重读仍为未发，越权无写入，出站记录、送达事件和首次回复不变。不接 AI、模板、审批、SMTP、队列、HTTP 或 UI；不改权限、旧迁移和旧锁。只交付持久化草稿，不宣称 D3-01 全功能或回复已发。"
+    }
+  ]
+}
