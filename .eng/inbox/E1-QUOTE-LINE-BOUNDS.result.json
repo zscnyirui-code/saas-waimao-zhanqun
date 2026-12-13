@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "E1-QUOTE-LINE-BOUNDS",
+      "text": "Dot3 #370：S2 远端 051b326b 固定 6 项验收，2 绿 4 红，超界第二行原会耗号、记成功审计或替换原稿。S4 本地 03afaee2（源码 5bf886a8）TR-000291 原锁 6/6，TR-000292 trade-payments 和 api-server 类型、Biome、锁与范围通过，TR-000293 原有连续单号与权限定向 2/2（另 19 项未选）。S5 独立预审与隔离 RPC、合成草稿及修订复核通过。仅领域校验，未发报价、未收付款，不代表数据库、生产或 XR 验收。"
+    },
+    {
+      "op": "changelog",
+      "task": "E1-QUOTE-LINE-BOUNDS",
+      "title": "报价草稿及修订拒绝超长描述与超量行",
+      "summary": "按 0610 quote_line 容量，在占号或替换旧版前检查每行。描述 trim 后至多 2,000 个 Unicode 码点，正整数数量至多 99,999,999,999；保留权限和最小货币单位的 BigInt 汇总。"
+    }
+  ]
+}
