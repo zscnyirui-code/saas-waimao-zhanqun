@@ -14,6 +14,7 @@ import { createEditorOverrides } from '@/editor/editor-overrides'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
+import { deepEqual } from '@/editor/tree'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
@@ -56,7 +57,15 @@ type Props = {
   onVersionRestored?: (info: { pageId: string; draftVersion: number; restoredFrom: number }) => void
 }
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
-type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
+type PreviewRequest = {
+  kind: 'previewRequest'
+  pageId: string | undefined
+  locale: EditorLocale
+  edit: number
+  overrides: ThemeOverrides
+  result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
+}
+type Panel = PreviewRequest | { kind: 'publish'; issues: string[] } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 type HistoryView = {
   pageId: string | undefined
@@ -98,7 +107,8 @@ export function EditorClient({
   // 整站样式覆盖项：实时透传到画布 Site Theme CSS 变量；puckKey 变化时重挂载 Puck 以装入外部/回滚数据
   const [overrides, setOverrides] = useState<ThemeOverrides>({})
   const [puckKey, setPuckKey] = useState(0)
-  const [panel, setPanel] = useState<Panel>(null)
+  const [activePanel, setPanel] = useState<Panel>(null)
+  const panel = activePanel?.kind === 'previewRequest' ? activePanel.result : activePanel
   const [busy, setBusy] = useState(false)
   const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'save'>('preview')
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
@@ -140,6 +150,13 @@ export function EditorClient({
   isReadOnlyByLockRef.current = isReadOnlyByLock
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
+
+  // 预览只属于发起它的这次输入；切走即丢弃，切回也不接收旧回包。等值的主题重载不算更改。
+  if (
+    activePanel?.kind === 'previewRequest' &&
+    (activePanel.pageId !== persistedPageId || activePanel.locale !== locale || activePanel.edit !== edit || !deepEqual(activePanel.overrides, overrides))
+  )
+    setPanel(null)
 
   // 切页或切换语言即使随后切回，也不复用先前的历史或在途请求。仅切换语言不触发额外加载。
   if (history.pageId !== persistedPageId || history.locale !== locale) setHistory({ pageId: persistedPageId, locale, read: { status: 'idle' } })
@@ -315,11 +332,14 @@ export function EditorClient({
   }
 
   const doPreview = async (d: Data): Promise<void> => {
+    const request: PreviewRequest = { kind: 'previewRequest', pageId: persistedPageId, locale, edit, overrides }
+    setPanel(request)
     setBusyKind('preview')
     setBusy(true)
     const r = await previewAction(d, locale, overrides).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
     setBusy(false)
-    setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
+    const result: PreviewRequest['result'] = r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message }
+    setPanel((current) => (current === request ? { ...request, result } : current))
   }
 
   const acceptData = (next: Data): void => {
