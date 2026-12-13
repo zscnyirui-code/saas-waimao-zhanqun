@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分测试服部署成功与商户业务验收（J4-POST63592231-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>按 20 项主线实质改动核对编辑器、交期导入、向导和运营台边界。列出同版本的三条补证路径，未重跑作业或连接主机。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：主域切换后复查社媒排期旧链接（F2-UTM-CUTOVER-WORKER-DOT5）</h3>
+      <p>显式准备商品详情页并按首选域重新编译静态文件。沙箱模拟 TXT、T1 与主域启用，不接真实域名、社媒账号或模型，不发帖、不外联，未验证自动生成页面或统计归因。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：登记十四天跟进草稿仍沿用七天阶段（D3-DAY14-FOLLOWUP-INTAKE-DOT5）</h3>
+      <p>D3-DAY14-FOLLOWUP 交 dot3，仅本地生成器证据；不推断调度状态，不涉及真实报价、联系或外发。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定目录退出索引时的买家导航与回滚（C9-CATALOG-TRAIL-ROLLBACK-QA-DOT5）</h3>
+      <p>本地验证目录退出索引后保留导航，回滚恢复 BreadcrumbList。使用显式合成页面，非自动商品建页、实站收录、CDN 时效或外部工具校验。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：改回原网址后，买家可直接打开页面（C3-ROUTE-RETURN-REDIRECT）</h3>
+      <p>商户发布改回原地址的页面时，旧的跳转规则不再挡住正文。前一个地址仍跳到当前页，其他页面的有效跳转保持不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定双语联系页独立撤下活动与保留询价表单（C3-CAMPAIGN-REMOVAL-QA-DOT5）</h3>
+      <p>仅删与必需询价表单分开的可选活动区。核对合成页面及站内索引，未实际提交询盘、外联、运行真实浏览器或上线。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核验自定义参数在商品和两规格上的修订隔离（B6-CUSTOM-FACT-READBACK-DOT5）</h3>
+      <p>显式录入的吊灯长度只修订目标变体，商品本身和另一变体未变，独立高风险包装参数保留草稿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：核验同名交期表只改单位后的买家承诺（B1-LEAD-TIME-BUYER-DOT5）</h3>
+      <p>同名文件修正周天表头，实测确认前后来源可追踪，只有显式重发才切换英简页面和搜索摘要。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：设置页如实展示两类询盘摘要与个人时段的继承变化（A6-INQUIRY-PREF-VIEW-PG-DOT5）</h3>
+      <p>三次回读前后偏好行版本、审计和通知均未变；两次设置操作审计指向同一记录。新测 1/1、相关回归 51/51、后台类型与 Biome 通过。仅合成会话和模拟 DOM，事件摘要为预置数据，非页面编辑、真实浏览器或通知投递。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：完成测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-REAL-PG-E2E）</h3>
       <p>核实测试服 38.55.254.22 deploy.yml Run 49116723552（SHA 195d85d4，最新迁移 1011_b3_story_revision.sql，/api/health 200 ok，nginx 401）覆盖全部 16 个前端切片 PR；新增并锁定 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts，在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎验证路径 ②（开户→商品与事实→LIVE 发布→目录与搜索→FORCE RLS 与列权拒绝）及路径 ③（重复询盘幂等→轮派→收件箱隔离→首回触发器与沙盒回执）全绿，补充全栈 Playwright 真库实测与诚实边界留证（docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md）。</p>
     </article>
