@@ -1,0 +1,50 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "C6-STALE-REPORT-INTAKE-DOT5",
+   "title": "登记过期译文到同版候选质检报告的接线缺口",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-04",
+    "FRZ-05",
+    "PKG-18"
+   ],
+   "module": "C6",
+   "fps": [],
+   "accept": "核对 C6-03/04、已有 WARNING 规则、候选快照和报告 GET，登记给原业务线一项可独立实现的持久化接线，不把本地预览标记当作生产闭环，当前只新增台账分片。"
+  },
+  {
+   "op": "task_add",
+   "id": "C6-STALE-TRANSLATION-FINDING-PG",
+   "title": "冻结候选页时将过期译文写入同版本质检警告",
+   "kind": "feature",
+   "priority": "P1",
+   "module": "C6",
+   "deps": [
+    "FRZ-04",
+    "FRZ-05",
+    "PKG-01",
+    "PKG-18",
+    "C3-PUCK-B"
+   ],
+   "fps": [],
+   "accept": "Dot2｜C6-03/04：在平台授权事务冻结 BUILDING 候选的 release_page 与页面版本时，同一快照只取该租户已启用且有译文的 STALE 项；同版 RUNNING 报告按页和语种幂等写入一条 WARNING stale_translation，含 page_id、locale、文档指针、原因和可定位的站内修复引用。保持既有 GET 白名单，不透出原始 fix_url。全迁移库核对改源文后简中过期、修正后新候选无警告而旧报告不变；排除异户、锁定和缺译，失败整笔回滚。警告不阻断，不改已有阻断项，不自动通过或发布。"
+  },
+  {
+   "op": "task_note",
+   "id": "C6-STALE-REPORT-INTAKE-DOT5",
+   "text": "5a425b55：#309 标记过期，#643 仅本地。guards 已有警告规则，#165 GET 仅读已存报告。缺同版 qa_finding 写入，仅登记。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "C6-STALE-REPORT-INTAKE-DOT5",
+   "title": "登记过期译文警告写入任务",
+   "summary": "Dot2 接手候选冻结时写入，不改读接口。"
+  }
+ ]
+}
