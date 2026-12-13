@@ -7,8 +7,8 @@
   "channelBadge": "实时通道 · 待接入",
   "windowLabel": "24 小时服务窗口：—",
   "takeoverBannerTitle": "人工接管状态",
-  "takeoverIdle": "当前由 AI 顾问值守（未接入外部实时消息通道，仅支持本地接管演练）。",
-  "takeoverActive": "已切换为人工接管模式（本地草稿演练，不会向外部渠道外发消息）。",
+  "takeoverIdle": "当前由 AI 顾问值守；暂未连接外部实时消息通道，您可先预置回复草稿，接入渠道后即可实时接管买家会话。",
+  "takeoverActive": "已切换为人工接管状态；外部实时消息通道尚未连接，当前草稿仅保存在页面预览中，不会对外发送。",
   "takeoverButtonStart": "立即接管",
   "takeoverButtonStop": "切回 AI 值守",
   "timelineTitle": "会话消息流",
@@ -26,5 +26,5 @@
   "composerError": "请先输入回复内容，再提交草稿预览。",
   "sendAction": "发送",
   "draftTag": "草稿预览 · 未外发",
-  "draftStatus": "已写入本地草稿消息预览（未接通外部渠道，未实际发送）。"
+  "draftStatus": "已保存至会话预览（尚未连接外部消息通道，不会实际外发）。"
 }

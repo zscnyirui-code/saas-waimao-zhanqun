@@ -23,7 +23,7 @@ export async function LanguageSwitcher() {
           lang={l}
           aria-pressed={l === locale}
           title={t(`locale.${l}`)}
-          className="ui-interactive rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[var(--shadow-card)]"
+          className="ui-interactive inline-flex min-h-10 min-w-10 items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-[var(--shadow-card)]"
         >
           <span aria-hidden="true">{LOCALE_SHORT[l]}</span>
           <span className="sr-only">{t(`locale.${l}`)}</span>

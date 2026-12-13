@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "UX-FIX-NAV-CLEANUP-P1P2",
+      "title": "修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验",
+      "kind": "fix",
+      "priority": "P0",
+      "deps": ["FRZ-04"],
+      "accept": "主导航死路全打通、本地演示会话 6 页温和降级、三端内部代号与调试词清零、移动端标题/步骤条/顶栏触控高度达标、新增 ux-hygiene-guard.test.ts 锁测及三端单测/typecheck/build 全部通过。"
+    },
+    {
+      "op": "task_note",
+      "id": "UX-FIX-NAV-CLEANUP-P1P2",
+      "text": "现代 Web 指南：form-factor-adaptation, navbar（手机顶栏触控高度 min-h-10、390px 紧凑步骤条零裁切、响应式标题隐藏重复、未接入搜索禁用态）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "UX-FIX-NAV-CLEANUP-P1P2",
+      "title": "全站 UX 导航、演示降级与文案触控治理（PR 1）",
+      "summary": "新增 /site、/site/pages、/site/theme、/site/domains、/site/releases、/live-chat、/automation 7 条真实双语业务页并补充 M06 手机快捷入口；新增 isUnprovisionedLocalDemoSession 守卫与 LocalDemoNotice 温和降级 6 页本地体验 403；清洗 admin/ops/www 内部代号与工程自证文案、统一 /facts 未接入语义并禁用运营台未接入全局搜索；修复手机端重复标题与步骤条裁切并提升三端顶栏按钮至 min-h-10；新增并锁定 ux-hygiene-guard.test.ts。"
+    }
+  ]
+}

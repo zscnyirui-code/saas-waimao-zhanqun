@@ -16,7 +16,7 @@
     "finish": "Back to Dashboard"
   },
   "l09": {
-    "badge": "Step 1 · L09 · Free Upload & Layout Parsing (A3-15)",
+    "badge": "Step 1 · Free Upload & Layout Parsing",
     "title": "Choose Industry Pack & Target Markets",
     "industryLabel": "Primary Industry Pack",
     "industries": {
@@ -50,10 +50,10 @@
       "amazon": "Own Amazon storefront public pages",
       "social": "Authorized social account posts or export archive"
     },
-    "sampleToggle": "Materials not ready? Preview layout with watermarked sample data (A3-06)"
+    "sampleToggle": "Materials not ready? Preview layout with watermarked sample data"
   },
   "l04": {
-    "badge": "Step 2 · L04 · Source Upload & Free Layout Parsing",
+    "badge": "Step 2 · Source Upload & Free Layout Parsing",
     "title": "Upload Catalogs, Certificates, or Enter Existing Site URL",
     "desc": "Supports PDF, Excel, Word, JPG/PNG (up to 200 MB per file). AI extracts candidate facts only; nothing publishes until confirmed.",
     "dropTitle": "Drop files here or click to choose",
@@ -67,12 +67,12 @@
     "queuePending": "Pending parse"
   },
   "l12": {
-    "badge": "Step 3 · L12 · Mobile Workshop Capture & Fact Review (A3-04 / B2-07)",
+    "badge": "Step 3 · Mobile Workshop Capture & Fact Review",
     "title": "Workshop Batch Capture & High-Risk Evidence Gate",
     "captureDesc": "Capture factory photos, nameplates, certificates, or printed brochures on mobile. GPS EXIF metadata is stripped automatically.",
     "captureButton": "Capture / Select Workshop Photos",
     "capturedCount": "Selected photos:",
-    "cardTitle": "High-Risk Fact Verification Card (B2-05 / B2-06)",
+    "cardTitle": "High-Risk Fact Verification Card",
     "cardField": "Candidate check: Certificate or Country-of-Origin claim (e.g. CE / COO)",
     "cardNotice": "High-risk claims such as certifications or origin require supporting evidence. Confirm remains locked until proof is attached.",
     "evidenceCheckbox": "I have attached and verified the original supporting document (unlocks Confirm)",
@@ -82,7 +82,7 @@
     "skippedStatus": "Candidate fact skipped and excluded from published pages."
   },
   "l10": {
-    "badge": "Step 4 · L10 · Cost Estimate & 3 Real-Content Themes",
+    "badge": "Step 4 · Cost Estimate & 3 Real-Content Themes",
     "title": "Review Cost Estimate & Choose Site Theme",
     "costTitle": "Model Usage Estimate Policy (No Auto-Charge)",
     "costNotice": "Layout inspection is free. Before any paid model run, step and full estimates require confirmation. First top-up locks billing currency; beta slips require manual bank matching.",
@@ -105,13 +105,13 @@
     }
   },
   "l05": {
-    "badge": "Step 5 · L05 · Draft Site Generation",
+    "badge": "Step 5 · Draft Site Generation",
     "title": "Generate Draft Site From Confirmed Facts",
     "desc": "Draft generation uses confirmed facts only and never publishes automatically. Review the preview before publishing.",
-    "startButton": "Start Draft Generation (Local Preview)",
-    "readyStatus": "Draft readiness checklist completed in local preview mode. Continue to review post-launch tasks.",
+    "startButton": "Generate Site Draft Preview",
+    "readyStatus": "Draft readiness checklist is complete. Continue to review post-launch tasks.",
     "pendingLabel": "Pending",
-    "doneLabel": "Ready (preview)",
+    "doneLabel": "Ready",
     "checklist": {
       "structure": "Site structure: Home, Products, Factory, About, Contact",
       "products": "Product page slots bound to confirmed fact records",
@@ -121,7 +121,7 @@
     }
   },
   "l11": {
-    "badge": "Step 6 · L11 · First Publish & Post-Launch Checklist",
+    "badge": "Step 6 · First Publish & Post-Launch Checklist",
     "title": "Preview Tier Status & 6 Guided Next Steps",
     "t0Notice": "Current tier is T0: preview on platform subdomain with automatic noindex. Reach T1 business verification for custom domains; online checkout requires T2 payment approval.",
     "tasksTitle": "Six Post-Launch Tasks",

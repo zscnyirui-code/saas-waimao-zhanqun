@@ -41,6 +41,11 @@ export function MoreGroupedCards({
     { key: 'facts', label: copy.facts, href: '/facts', icon: 'facts' },
     { key: 'assets', label: copy.assets, href: '/assets', icon: 'assets' },
     { key: 'analytics', label: copy.analytics, href: '/mobile/analytics', icon: 'analytics' },
+    { key: 'editor', label: copy.editor, href: '/editor', icon: 'site' },
+    { key: 'seo', label: copy.seo, href: '/seo', icon: 'site' },
+    { key: 'onboarding', label: copy.onboarding, href: '/onboarding', icon: 'home' },
+    { key: 'liveChat', label: copy.liveChat, href: '/live-chat', icon: 'liveChat' },
+    { key: 'automation', label: copy.automation, href: '/automation', icon: 'automation' },
   ]
 
   const accountItems: GroupLinkItem[] = [

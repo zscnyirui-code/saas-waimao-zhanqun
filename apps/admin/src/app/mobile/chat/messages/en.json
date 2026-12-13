@@ -7,8 +7,8 @@
   "channelBadge": "Channel · Pending",
   "windowLabel": "24h reply window: —",
   "takeoverBannerTitle": "Human Takeover Status",
-  "takeoverIdle": "AI advisor standby (no external messaging channel connected; local preview only).",
-  "takeoverActive": "Human takeover active (local draft preview; nothing is sent externally).",
+  "takeoverIdle": "AI advisor is on standby. No external live messaging channel is connected yet; you can prepare reply drafts until channels are connected.",
+  "takeoverActive": "Human takeover mode selected. External messaging channels are not connected yet, so drafts stay in preview and are not sent externally.",
   "takeoverButtonStart": "Take Over Now",
   "takeoverButtonStop": "Return to AI",
   "timelineTitle": "Conversation Timeline",
@@ -26,5 +26,5 @@
   "composerError": "Enter a reply message before submitting a draft preview.",
   "sendAction": "Send",
   "draftTag": "Draft preview · Not sent",
-  "draftStatus": "Added to local draft preview (external channel not connected; nothing sent)."
+  "draftStatus": "Saved to conversation preview (external messaging channel not connected; nothing sent)."
 }

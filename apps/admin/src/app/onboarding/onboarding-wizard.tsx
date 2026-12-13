@@ -102,17 +102,35 @@ export function OnboardingWizard({ locale }: { locale: string }) {
   return (
     <div data-onboarding-wizard="" className="mx-auto w-full max-w-[1040px] space-y-5">
       <header className="space-y-1">
-        <h1 className="type-h1 text-ink">{copy.title}</h1>
+        <h1 className="sr-only md:not-sr-only type-h1 text-ink">{copy.title}</h1>
         <p className="type-body text-ink-muted">{copy.subtitle}</p>
       </header>
 
-      {/* 6 步进度条（390px 视口内横向可滚，不撑宽页面） */}
+      {/* 移动端紧凑进度条（< md，390px 零裁切）+ 桌面端完整 6 步 Stepper（>= md） */}
       <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
-        <Stepper aria-label={copy.stepperLabel}>
-          {STEP_ORDER.map((key, idx) => (
-            <StepperItem key={key} step={idx + 1} label={copy.steps[key]} state={stepState(idx)} />
-          ))}
-        </Stepper>
+        <div className="space-y-2 md:hidden" data-onboarding-mobile-progress="">
+          <div className="flex items-center justify-between gap-2 text-xs font-medium text-ink">
+            <span className="truncate">
+              {locale === 'en'
+                ? `Step ${stepIndex + 1} / ${STEP_ORDER.length} · ${copy.steps[currentStep]}`
+                : `第 ${stepIndex + 1} / ${STEP_ORDER.length} 步 · ${copy.steps[currentStep]}`}
+            </span>
+            <span className="shrink-0 tabular-nums text-ink-muted">{Math.round(((stepIndex + 1) / STEP_ORDER.length) * 100)}%</span>
+          </div>
+          <progress
+            aria-label={copy.stepperLabel}
+            value={stepIndex + 1}
+            max={STEP_ORDER.length}
+            className="h-2 w-full overflow-hidden rounded-full accent-brand"
+          />
+        </div>
+        <div className="hidden md:block">
+          <Stepper aria-label={copy.stepperLabel}>
+            {STEP_ORDER.map((key, idx) => (
+              <StepperItem key={key} step={idx + 1} label={copy.steps[key]} state={stepState(idx)} />
+            ))}
+          </Stepper>
+        </div>
       </div>
 
       {/* Step 1: L09 行业品类、目标市场与导入源 */}

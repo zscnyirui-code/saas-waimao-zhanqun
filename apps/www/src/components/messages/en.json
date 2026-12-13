@@ -103,7 +103,7 @@
     "submitButton": "Validate invite and continue",
     "signInButton": "Already have an account? Sign in to Merchant Admin",
     "backHome": "Back to home",
-    "precheckReady": "Form format verified. Once onboarding services (I7 / A1) are connected, invitation verification will guide you into Merchant Admin. No email is sent and no account is created here."
+    "precheckReady": "Form format verified. Once onboarding services are connected, invitation verification will guide you into Merchant Admin. No email is sent and no account is created here."
   },
   "pages": {
     "features": {
@@ -322,13 +322,13 @@
       "componentsNote": "Once live probes and observability feeds are wired, this table will reflect real telemetry. All entries are transparently marked pending integration.",
       "badgePending": "Pending integration",
       "comp1Name": "Buyer storefront rendering & SSL",
-      "comp1Note": "Static notice: awaiting edge availability and certificate renewal probe integration.",
+      "comp1Note": "Awaiting edge availability and certificate renewal probe integration.",
       "comp2Name": "Inquiry intake & notification email",
-      "comp2Note": "Static notice: awaiting daily synthetic inquiry probe and delivery receipt feed.",
+      "comp2Note": "Awaiting daily synthetic inquiry probe and delivery receipt feed.",
       "comp3Name": "Merchant Admin API",
-      "comp3Note": "Static notice: awaiting production health and error-budget telemetry source.",
+      "comp3Note": "Awaiting production health and error-budget telemetry source.",
       "comp4Name": "Payment provider webhooks & reconciliation",
-      "comp4Note": "Static notice: monitoring integration pending; no fabricated success rates shown.",
+      "comp4Note": "Awaiting payment webhook and reconciliation telemetry integration.",
       "subprocessorsHeading": "Public subprocessor list",
       "subprocessorsNotice": "At least 30 days advance notice is provided before adding or replacing core subprocessors.",
       "sub1Name": "Cloudflare",

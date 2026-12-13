@@ -71,9 +71,10 @@ export function OpsShell({
             <input
               type="search"
               name="q"
+              disabled
               aria-label={copy.searchLabel}
               placeholder={copy.searchPlaceholder}
-              className="ui-interactive w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="w-full cursor-not-allowed rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 py-2 text-sm text-ink-muted opacity-75 placeholder:text-ink-subtle"
             />
           </search>
           <div className="flex shrink-0 items-center gap-3">

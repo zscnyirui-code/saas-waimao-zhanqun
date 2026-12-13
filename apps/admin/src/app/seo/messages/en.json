@@ -1,7 +1,7 @@
 {
   "title": "SEO & Search Visibility",
-  "subtitle": "Inspect fixable site checks, page metadata drafts, 301 redirect rules, and page health. Indexing, clicks, and rankings connect in R3.",
-  "connectGsc": "Connect Search Console (R3)",
+  "subtitle": "Inspect fixable site checks, page metadata drafts, 301 redirect rules, and page health. Indexing, clicks, and rankings are pending integration.",
+  "connectGsc": "Connect Search Console (Pending)",
   "tabsLabel": "SEO workbench sections",
   "tabs": {
     "overview": "Overview",
@@ -10,7 +10,7 @@
     "health": "Page Health"
   },
   "mobileSummary": {
-    "badge": "Mobile Quick View · MS01",
+    "badge": "Mobile Quick View",
     "note": "Review priority checks on mobile and jump directly to fixes. Bulk metadata and redirect editing works best on desktop.",
     "openPages": "Edit Page Titles",
     "openRedirects": "Manage 301 Rules",
@@ -18,9 +18,9 @@
   },
   "overview": {
     "metrics": {
-      "indexed": { "label": "Indexed Pages · R3", "value": "—", "hint": "Not connected yet" },
-      "clicks": { "label": "Search Clicks · R3", "value": "—", "hint": "Not connected yet" },
-      "ranking": { "label": "Query Ranking · R3", "value": "—", "hint": "Not connected yet" },
+      "indexed": { "label": "Indexed Pages", "value": "—", "hint": "Not connected yet" },
+      "clicks": { "label": "Search Clicks", "value": "—", "hint": "Not connected yet" },
+      "ranking": { "label": "Query Ranking", "value": "—", "hint": "Not connected yet" },
       "schema": { "label": "Schema Validation", "value": "—", "hint": "Pending publish scan" }
     },
     "issuesTitle": "Actionable Readiness Checklist",
@@ -53,7 +53,7 @@
     },
     "webmasterTitle": "Webmaster Tools & Indexing Signals",
     "webmaster": {
-      "gsc": { "name": "Google Search Console", "desc": "Ownership verification and search metrics connect in R3", "status": "Pending" },
+      "gsc": { "name": "Google Search Console", "desc": "Ownership verification and search metrics pending integration", "status": "Pending" },
       "bing": { "name": "Bing Webmaster Tools", "desc": "Verify via DNS TXT record on the Domains page", "status": "Unverified" },
       "sitemap": { "name": "Sitemap (sitemap.xml)", "desc": "Generated per published page and locale after publish", "status": "Pending publish" },
       "indexNow": { "name": "IndexNow Ping", "desc": "Notifies participating engines on publish; indexing is not guaranteed", "status": "Rule ready" }
@@ -124,7 +124,7 @@
   "health": {
     "aiTitle": "AI Search Readability Audit",
     "aiStatus": "Pending scan",
-    "aiCompliance": "Policy (C9-04 / C9-05): No hidden text, no model-specific cloaking, and no bulk keyword x city doorway pages.",
+    "aiCompliance": "Policy: No hidden text, no model-specific cloaking, and no bulk keyword x city doorway pages.",
     "aiChecks": {
       "company": { "label": "Company fact completeness", "value": "—", "note": "Pending fact base audit" },
       "specs": { "label": "Machine-readable spec tables", "value": "—", "note": "Pending published table scan" },
