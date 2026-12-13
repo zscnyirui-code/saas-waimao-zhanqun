@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "49caa2dd8483b95694cd5703856565ce2e2a967ec2289ef108c9eab0877bec90",
+  "head": "3cd15b089ca13177da11a641299546e447941ff900dbd30406b4bf09a05fc1b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4771,
+  "seq": 4773,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26747,6 +26747,35 @@
       "status": "ready",
       "title": "编辑命令没有改动页面内容时保持译文原状态",
       "updated_at": "2026-12-13T06:50:44.199Z"
+    },
+    "C3-EDITOR-LIFECYCLE": {
+      "accept": "2 秒防抖自动保存不丢飞行中编辑且冲突不覆盖；编辑锁支持持锁人展示/心跳续期/过期接手/只读与跨租户隔离；版本历史支持人类可读差异描述与不可变另存回滚；多页管理支持列表/新建/复制/改路由自动写多语言 301 重定向及首页删除保护。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:28:45.678Z",
+      "deps": [
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-06",
+        "C3-07",
+        "C3-08",
+        "C3-10"
+      ],
+      "id": "C3-EDITOR-LIFECYCLE",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 C3-EDITOR-LIFECYCLE 独立套件（零文件冲突，未修改 editor-client.tsx 与既有页面）：1) editor/autosave.ts 实现 C3-06 2 秒防抖自动保存控制器（连输重置计时、飞行中变更补存、冲突停写、离线保留待存稿供重连 flush）；2) server/editor-lifecycle.ts 实现 C3-07 编辑锁（acquire/renew/release/status、过期原子接手、VIEWER/跨租户拦截）、C3-08 版本差异人类可读摘要与不可变另存回滚（尊重 55P03 与乐观锁并记审计）、C3-10 多页列表/新建/复制/改路由自动写入多语言 301 redirect/删除（保护首页）；3) lifecycle-actions.ts 与 lifecycle-panel.tsx 补齐独立服务端动作与 Tokens v2 面板组件（已查阅 modern-web-guidance: accessibility、forms）。先锁测于 .eng/test-locks/locks-c3-editor-lifecycle-tests.json。",
+          "ts": "2026-12-13T08:28:45.805Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "编辑器生命周期套件：2 秒自动保存（C3-06）、编辑锁与心跳（C3-07）、版本差异与回滚（C3-08）及多页管理与 301 重定向（C3-10）",
+      "updated_at": "2026-12-13T08:28:45.805Z"
     },
     "C3-PAGE-SAVED-VERSION-HISTORY": {
       "attempts": 0,
