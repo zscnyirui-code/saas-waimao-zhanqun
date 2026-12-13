@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B1-CSV-LEAD-TIME-INTAKE-DOT5",
+   "title": "核验并登记商品表标准交期区间丢失周天单位",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-01",
+    "PKG-07"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "B1-08/09、B6-01：合成商品表以 CSV 和 rows 明确映射标准交期，对照周与天的相同区间及单元格单位；真实导入和候选过滤若丢单位，仅分片登记给 Dot2，不改源码和既有锁。"
+  },
+  {
+   "op": "task_add",
+   "id": "B1-CSV-LEAD-TIME-RANGE",
+   "title": "商品表导入时将以周或天表示的交期区间统一为天",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-01",
+    "PKG-07"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "dot2：在 apps/parser 新建锁测并修正 CSV 与 rows 的 lead_time_days。Lead Time (weeks) 中 2-3 应为 range 14–21 days，(days) 中为 2–3 days；显式 days/weeks 优先于表头。保留型号、文件及行列出处，净重换算不变。"
+  },
+  {
+   "op": "task_note",
+   "id": "B1-CSV-LEAD-TIME-INTAKE-DOT5",
+   "text": "1566d77d：合成灯具表两入口均正确识别 weeks/days，目标 days。导入后 16 条候选均通过过滤：8 条交期全为 text，裸值 2-3 在周、天列完全相同，单位仅留在行列出处；2-3 days 和 2-3 weeks 保留原文但未归一。8 条净重均正确从 1250 g 换算为 1.25 kg。未改真实商品、未确认或发布。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "B1-CSV-LEAD-TIME-INTAKE-DOT5",
+   "title": "登记商品交期区间单位缺口",
+   "summary": "周与天的相同区间被导入为相同文本，已登记 dot2 修复项。"
+  }
+ ]
+}
