@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-OWN-INQUIRY-MESSAGE-PG",
+      "title": "D2：按已分配询盘编号读回本人待回复的原文（Dot3）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D2",
+      "parent": "M-D2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "fps": [
+        "D2-02",
+        "D2-08",
+        "A2-02",
+        "A2-06"
+      ],
+      "accept": "可信租户与用户、已知询盘 UUID；MEMBER 只读单查询。ACTIVE 成员、ACTIVE/ONBOARDING 租户且具 inquiry.view/read 与 inquiry.reply/write；仅本人当前获分、非测试非 SPAM 返回 {id,message} 原文，否则授权范围内无匹配为 null，权限不足 forbidden，非法 UUID 为 invalid_input。不查联系人，不记录正文、不入模、不写草稿、不外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-OWN-INQUIRY-MESSAGE-PG",
+      "text": "已有 #841 返回本人分单的摘要与游标，#448 返回事件摘要，两者均未读询盘原文。此独立仓储切片给确实能回复的当前接单人按已知编号读回原文，不修改既有摘要、时间线、接单、通知或任何路由。将以合成全迁移数据进行独立验收，确认原文多语言、换行与空格、切换接单后权限、无写入与最小字段；未在此分片标记验收通过或完成。"
+    }
+  ]
+}
