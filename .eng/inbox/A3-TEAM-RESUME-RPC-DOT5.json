@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-TEAM-RESUME-RPC-DOT5",
+      "title": "锁定业主与受邀编辑接力续做向导及逐步操作记录",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "module": "A3",
+      "fps": [],
+      "accept": "业主开始向导后，正常接受邀请的编辑在新会话接续；业主回来读到同一开始时间、步骤和耗时，编辑自己的独立工作区进度不变；核对逐步真实操作者及审计链。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-TEAM-RESUME-RPC-DOT5",
+      "text": "A3-02/14 与 A2-03/05/09：两名合成商户通过本地注册，甲选定行业并邀请乙为编辑。乙接受后在新会话接续导入步骤，甲重新打开时停在事实确认，开始时间与两步耗时保留。核对乙自有工作区的行业及进度不变，逐工作区确认推进次数、实际成员和审计链完整。走进程内 handleAdminFetch，使用本地会话解析及沙盒邮件，未发出网络请求。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A3-TEAM-RESUME-RPC-DOT5",
+      "title": "开通向导：锁定受邀编辑接力续做和操作归属",
+      "summary": "新增 a3-team-resume-rpc-dot5.test.ts 及独立测试锁。定向 Vitest 1/1、API 服务类型检查、单文件 Biome、锁校验通过。只验证单进程内的向导进度，不含真实文件导入、外部认证、数据库持久化或跨进程重启。"
+    }
+  ]
+}
