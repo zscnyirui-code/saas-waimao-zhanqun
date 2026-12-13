@@ -177,3 +177,111 @@ export function selectCatchupPrNumbersFromGraphql(graphqlData, { baseRef = 'main
   eligible.sort((a, b) => a.updatedMs - b.updatedMs || a.number - b.number)
   return eligible.slice(0, maxCount).map((x) => x.number)
 }
+
+export const DEPLOY_WORKFLOW_FILE = 'deploy.yml'
+export const DEPLOY_WORKFLOW_PATH = `.github/workflows/${DEPLOY_WORKFLOW_FILE}`
+const DEPLOY_HANDOFF_EVENTS = ['push', 'workflow_dispatch']
+
+function isVerifiedDoubleGreenMerge(item, baseRef = 'main') {
+  if (!isObj(item)) return false
+  if (!Number.isSafeInteger(item.number) || item.number <= 0) return false
+  if (item.baseRef !== baseRef) return false
+  const headSha = typeof item.headSha === 'string' ? item.headSha : ''
+  if (!SHA_RE.test(headSha)) return false
+  for (const key of ['policy', 'ci']) {
+    const check = item[key]
+    if (!isObj(check)) return false
+    if (check.headSha !== headSha) return false
+    if (check.status !== 'completed' || check.conclusion !== 'success') return false
+  }
+  return true
+}
+
+function isMatchingDeployRun(run, targetSha, baseRef = 'main') {
+  if (!isObj(run)) return false
+  const p = String(run.path ?? '')
+  if (p !== DEPLOY_WORKFLOW_PATH && p !== `${DEPLOY_WORKFLOW_PATH}@refs/heads/${baseRef}`) return false
+  if (run.head_branch !== baseRef) return false
+  if (run.head_sha !== targetSha) return false
+  if (!DEPLOY_HANDOFF_EVENTS.includes(run.event)) return false
+  return true
+}
+
+/**
+ * 判定自动合并后是否应向测试服 deploy.yml 移交一次受控 workflow_dispatch（纯函数，失败关闭）。
+ * 同一主线 SHA 仅允许移交一次；停工、非主线、失败事件、未推进或无同提交双绿合并记录均不下发。
+ */
+export function evaluateDeployHandoff({
+  ref = '',
+  targetSha = '',
+  beforeSha = '',
+  eventName = '',
+  workflowRun = null,
+  mergedPrs = [],
+  existingDeployRuns = null,
+  stopVar = '',
+  stopIssuesCount,
+  baseRef = 'main',
+} = {}) {
+  const problems = []
+  if (stopVar === '1') problems.push('仓库变量 AGENTS_STOP=1，已急停')
+  if (stopIssuesCount !== 0) problems.push(`存在开放的 agents:stop 急停 Issue 或无法核实数量（count=${String(stopIssuesCount)}）`)
+
+  const expectedRef = `refs/heads/${baseRef}`
+  if (ref !== expectedRef) {
+    problems.push(`非主线分支禁止移交部署（ref=${String(ref ?? '')}）`)
+  }
+  if (typeof targetSha !== 'string' || !SHA_RE.test(targetSha)) {
+    problems.push(`目标主线 SHA 非法：${String(targetSha ?? '')}`)
+  }
+  if (typeof beforeSha === 'string' && SHA_RE.test(beforeSha) && beforeSha === targetSha) {
+    problems.push('主线提交未推进，无需移交部署')
+  }
+
+  if (eventName === 'workflow_run') {
+    if (!isObj(workflowRun)) {
+      problems.push('缺少触发 workflow_run 载荷')
+    } else {
+      if (workflowRun.status && workflowRun.status !== 'completed') {
+        problems.push(`触发 workflow_run 尚未完成（status=${String(workflowRun.status)}）`)
+      }
+      if (workflowRun.conclusion !== 'success') {
+        problems.push(`触发 workflow_run 未成功（conclusion=${String(workflowRun.conclusion ?? 'none')}）`)
+      }
+    }
+  }
+
+  const validMerges = Array.isArray(mergedPrs) ? mergedPrs.filter((m) => isVerifiedDoubleGreenMerge(m, baseRef)) : []
+  if (validMerges.length === 0) {
+    problems.push('缺少经同提交双绿核验的主线自动合并记录')
+  } else if (Array.isArray(mergedPrs) && validMerges.length !== mergedPrs.length) {
+    problems.push('自动合并移交记录包含未通过同提交双绿核验的条目')
+  }
+
+  let alreadyDispatched = false
+  if (!Array.isArray(existingDeployRuns)) {
+    problems.push('无法核实目标主线 SHA 是否已存在 deploy.yml 运行记录')
+  } else if (SHA_RE.test(targetSha) && existingDeployRuns.some((r) => isMatchingDeployRun(r, targetSha, baseRef))) {
+    alreadyDispatched = true
+    problems.push(`主线提交 ${targetSha.slice(0, 8)} 已存在 deploy.yml 运行记录，拒绝重复移交`)
+  }
+
+  if (problems.length === 0) {
+    return {
+      shouldDispatch: true,
+      reason: 'eligible',
+      problems: [],
+      sha: targetSha,
+      ref: baseRef,
+      workflow: DEPLOY_WORKFLOW_FILE,
+    }
+  }
+  return {
+    shouldDispatch: false,
+    reason: alreadyDispatched && problems.length === 1 ? 'already_dispatched' : 'blocked',
+    problems,
+    sha: SHA_RE.test(targetSha) ? targetSha : null,
+    ref: baseRef,
+    workflow: DEPLOY_WORKFLOW_FILE,
+  }
+}
