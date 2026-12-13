@@ -150,7 +150,7 @@
 | FIX-HEALER-STALE-TAKEOVER | P0 | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | 1. healer.mjs 新增 shouldInspectDraftActivity 与 effectiveDraftActivityAt 纯函数，planPrHeal 支持 lastActivityAt：排除 github-actions[bot] 评论与事件后计算真实草稿活动时间，缺失核查来源时失败关闭回退 pr.updated_at；2. cli.mjs heal() 突破 30 PR 截断上限至 100 并仅对命中 shouldInspectDraftActivity 的旧草稿查询提交/评论/事件，不增加健康/非草稿/新草稿 PR 任何请求且避免重复贴标评论；3. 新增并锁定 tools/eng/tests/fix-healer-stale-takeover.test.mjs，全部既有锁测与 pnpm accept 门禁全绿 |
 | J4-DEPLOY-MIGRATION-PROOF | P0 | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 |  |
 | LAUNCH-REAL-PG-E2E | P0 | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | 1. 核实测试服（38.55.254.22）最新 deploy.yml 成功回执（Run 49116723552 @ 195d85d4）及 16 个前端 PR 祖先关系；2. 新增独立锁测 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts 覆盖路径 ②（商户开户→商品与事实账本→受控发布 LIVE 站点→买家站目录与搜索回读→0400 列级权限与跨租户 FORCE RLS 读写硬拒绝）与路径 ③（买家重复提交询盘幂等落单条→轮派规则分配→成员/跨租户收件箱隔离→授权回复触发器 1003 首回写入与沙盒回执）；3. 在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎全绿，并在本机真实 PG 18.7 + apps/admin + 买家渲染站上完成 Playwright 1440×900/390×844 端到端实测；4. 诚实留证 docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md 明确区分远端测试服回执、本机真库实测与未验证项（沙盒不等于真实发信） |
-| UX-FIX-NAV-CLEANUP-P1P2 | P0 | 修复主导航空壳、演示态 403、内部编号外泄与移动端触控体验 | 主导航死路全打通、本地演示会话 6 页温和降级、三端内部代号与调试词清零、移动端标题/步骤条/顶栏触控高度达标、新增 ux-hygiene-guard.test.ts 锁测及三端单测/typecheck/build 全部通过。 |
+| UX-FIX-LOGIN-PRODUCTS-QUOTES | P0 | 修复 /login 原型按钮与 /products /quotes 主入口假控件 | 移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。 |
 
 ### 恢复指令
 
