@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "c40a4cf30b3d317dab79d4f4e71c33009290474cc5cb713b399bc32ac704fba3",
+  "head": "6720d27661e605073570f15dab5427bcb965c3b05cbb86f1023a9ae41141fb13",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4742,
+  "seq": 4744,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -32057,6 +32057,34 @@
       "status": "ready",
       "title": "锁定知识检索随已确认参数更正更新",
       "updated_at": "2026-12-13T06:44:59.603Z"
+    },
+    "H7-ASSISTANT-INQUIRY-RPC-DOT5": {
+      "accept": "两家合成商户通过实际本地助手读取真实周报与商户询盘，核对本周归因及可见询盘在时间滚动后不混淆，无外部调用或动作卡。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:56:33.401Z",
+      "deps": [
+        "PKG-04",
+        "PKG-10",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H7-ASSISTANT-INQUIRY-RPC-DOT5",
+      "kind": "review",
+      "module": "H7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "H7-02/06、G4-01：两家本地合成商户，3 条买家询盘和 1 条隐藏探针；在两个 UTC 日界前后用 assistant.chatTurn 分别对照 analytics.weeklyDigest、inquiries.list。甲的七日询盘 2→1→0，收件箱始终 2；乙为 1→1→0，收件箱始终 1。6 次回答均无动作卡，fetch 和模型调用为零。定向 Vitest 1/1、api-server 类型检查、Biome 和独立锁验真 1/1 通过。CRM 与归因分别写入，不验证自动归因、数据库或线上服务。",
+          "ts": "2026-12-13T07:56:33.553Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定经营助手区分本周归因和当前可见询盘",
+      "updated_at": "2026-12-13T07:56:33.553Z"
     },
     "I18N-ADMIN-LANGUAGE-ZERO-QUALITY": {
       "attempts": 0,
