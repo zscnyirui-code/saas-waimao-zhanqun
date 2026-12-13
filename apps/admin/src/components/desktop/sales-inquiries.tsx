@@ -58,7 +58,7 @@ export function SalesInquiriesDesktop({
   initialState = 'empty',
   escalationHref,
   escalationLabel,
-  items = [],
+  items,
   readAssignedAction,
   readMessageAction,
 }: SalesInquiriesDesktopProps) {
@@ -75,7 +75,7 @@ export function SalesInquiriesDesktop({
     else if (assigned.view) assigned.close()
     else void assigned.load()
   }
-  const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null)
+  const [selectedId, setSelectedId] = useState<string | null>(items?.[0]?.id ?? null)
   const studioFocus = useDrawerFocus()
   const infoFocus = useDrawerFocus()
   const [studioOpen, setStudioOpen] = useState(false)
@@ -86,7 +86,9 @@ export function SalesInquiriesDesktop({
     setViewState(initialState)
   }, [initialState])
 
+  // 三态布局中的 empty 不代表收到了全量列表；只有显式空数组才有零计数。
   const counts = useMemo(() => {
+    if (!items) return null
     const map: Record<InquiryStatusFilter, number> = {
       all: items.length,
       new: 0,
@@ -102,7 +104,7 @@ export function SalesInquiriesDesktop({
     return map
   }, [items])
 
-  const filtered = useMemo(() => filterInquiryRows(items, statusFilter, mineOnly), [items, statusFilter, mineOnly])
+  const filtered = useMemo(() => filterInquiryRows(items ?? [], statusFilter, mineOnly), [items, statusFilter, mineOnly])
   const selected = assigned.view ? null : (filtered.find((r) => r.id === selectedId) ?? filtered[0] ?? null)
 
   // 两种视图沿用同一右栏；四字段摘要不扩展为联系人。
@@ -126,7 +128,7 @@ export function SalesInquiriesDesktop({
 
   const infoContent =
     infoMode === 'export'
-      ? { title: t.infoSheet.exportTitle, body: t.infoSheet.exportBody }
+      ? { title: t.infoSheet.exportTitle, body: items ? t.infoSheet.exportBody : t.infoSheet.exportNotLoaded }
       : infoMode === 'manual'
         ? { title: t.infoSheet.manualTitle, body: t.infoSheet.manualBody }
         : infoMode === 'sources'
@@ -169,7 +171,9 @@ export function SalesInquiriesDesktop({
             {STATUS_KEYS.map((key) => (
               <SegmentedControlItem key={key} value={key} className="gap-1.5 whitespace-nowrap">
                 <span>{t.filters[key]}</span>
-                <span className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">{counts[key]}</span>
+                <span aria-hidden={!counts} className="type-caption rounded-[var(--radius-pill)] bg-canvas px-1.5 py-0.5 tabular-nums text-ink-muted">
+                  {counts?.[key] ?? copy.common.dash}
+                </span>
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
@@ -242,7 +246,9 @@ export function SalesInquiriesDesktop({
           <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
               <h2 className="type-h3 text-ink">{t.panes.inboxTitle}</h2>
-              <span className="type-caption rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 tabular-nums text-ink-muted">{filtered.length}</span>
+              <span aria-hidden={!items} className="type-caption rounded-[var(--radius-pill)] bg-surface-muted px-2 py-0.5 tabular-nums text-ink-muted">
+                {items ? filtered.length : copy.common.dash}
+              </span>
             </div>
 
             {filtered.length === 0 ? (
@@ -250,10 +256,10 @@ export function SalesInquiriesDesktop({
                 <span className="inline-flex size-10 items-center justify-center rounded-full bg-surface-muted text-ink-muted">
                   <Icon name="mail" size={18} />
                 </span>
-                <h3 className="type-h3 text-ink">{t.panes.emptyTitle}</h3>
-                <p className="type-body max-w-xs text-ink-muted">{t.panes.emptyBody}</p>
+                <h3 className="type-h3 text-ink">{items ? t.panes.emptyTitle : t.panes.notLoadedTitle}</h3>
+                <p className="type-body max-w-xs text-ink-muted">{items ? t.panes.emptyBody : t.panes.notLoadedBody}</p>
                 <Button asChild variant="default" className="mt-1">
-                  <Link href="/site">{t.panes.emptyCta}</Link>
+                  <Link href="/site">{items ? t.panes.emptyCta : t.panes.siteCta}</Link>
                 </Button>
               </div>
             ) : (
