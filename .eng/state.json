@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "d890e9f40125b223919ead5107d8ab9d8cf5cb0957e8edfae7a1c0444f22c507",
+  "head": "c6940f736d4814019f8b2e5e2f10b86be27c6b6b361ead93738d97099390032b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4559,
+  "seq": 4561,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24365,6 +24365,37 @@
       "status": "ready",
       "title": "报价草稿未达到最低数量时不套阶梯价（PR #207 补登）",
       "updated_at": "2026-12-12T14:51:13.998Z"
+    },
+    "B5-ALT-NONPHOTO-NEUTRAL": {
+      "accept": "仅修既有确定性替代文本的中文兜底。AI 和授权图库素材在没有可用事实时不得被称作实拍；简繁使用各自的中性表达。保留商户确认文本与原有有效事实优先级、商户上传及非中文输出。不访问文件、模型或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:27:26.743Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [
+        "B5-01",
+        "B5-03",
+        "C5-09"
+      ],
+      "id": "B5-ALT-NONPHOTO-NEUTRAL",
+      "kind": "fix",
+      "module": "B5",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "商户素材后台 B5-01/03、C5-09：只修现有 generateMultilingualAltDrafts 的无可用事实中文草稿。复现：AI、授权图库与商户上传先前均称「工业产品实拍图」。现非商户来源用「产品图片」/「產品圖像」，有效事实和商户确认原文优先；不改语种范围、授权与发布规则。独立锁测先交 78fa59e9，4 失败 1 通过转 5/5；原确认回归 3/3、PKG-30 精选 B5-02/03/04 1/1（其余 18 未选），三锁、TS、Biome 通过。只用合成元数据，无文件、模型或外部调用；不涉及已存文案回写或 UI。",
+          "ts": "2026-12-13T05:27:26.867Z"
+        }
+      ],
+      "parent": "M-B5",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B5-03 非商户实拍来源缺少可用事实时使用中性简繁图像说明",
+      "updated_at": "2026-12-13T05:27:26.867Z"
     },
     "B5-ALT-PRESERVE-CONFIRMED": {
       "attempts": 0,
