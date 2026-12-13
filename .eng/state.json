@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "b504b2e7538fd70140bdc394a9bde0da8ea8edfb05fab9237f0d84472873cf3d",
+  "head": "339d91b47dd622d59a949f78acbc42db90f0c8d471ce8c2f7e1613df055c6840",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4736,
+  "seq": 4738,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -25190,6 +25190,35 @@
       "status": "ready",
       "title": "B4-01 商户只读查询本租户产品分类树层级及顺序",
       "updated_at": "2026-12-13T04:21:10.689Z"
+    },
+    "B4-IMAGE-PRESERVE-RPC-DOT5": {
+      "accept": "合成商户经真实本地商品 RPC 保存三款有图商品，修改型号时不传主图且原图保留；显式移除与替换后向导准确重算。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:52:14.199Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-IMAGE-PRESERVE-RPC-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B4-02/03/06、A3-03：经本地商户 RPC 建三款实拍商品，核对实际请求体、商品回值和向导判定。仅改型号、明确清除、指定新图后计数 3→3→2→3；再改 SKU 保留新图，另两款仍用各自原图。定向 Vitest 新旧锁 2/2，rpc-client 类型、Biome 与新增测试锁校验通过。仅合成素材元数据，无联网、真实上传或数据库验收。",
+          "ts": "2026-12-13T07:52:14.363Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定修改商品型号不清除原主图和就绪状态",
+      "updated_at": "2026-12-13T07:52:14.363Z"
     },
     "B4-MARKET-CERT-HINTS-READ": {
       "accept": "只读取行业包已有提示，不声称产品取得认证",
