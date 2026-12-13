@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B1-WIZARD-CANDIDATE-IDENTITY-FIX",
+      "title": "B1-15 向导导入候选过滤后按原始行绑定事实主体",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "PKG-07",
+        "PKG-08",
+        "PKG-13"
+      ],
+      "module": "B1",
+      "fps": [
+        "B1-15",
+        "A3-16",
+        "B2-01",
+        "B2-03"
+      ],
+      "parent": "M-B1",
+      "accept": "修复商户向导批量导入时过滤空值后后续记录错绑旧行主体。保留通过校验的属性和值与原行主体类型、可空编号，不改校验器或待确认状态。用合成数据覆盖中间缺行及无编号主体，复验 #402 原始锁测，原 QA 分支不修改。"
+    },
+    {
+      "op": "task_note",
+      "id": "B1-WIZARD-CANDIDATE-IDENTITY-FIX",
+      "text": "承接 #402 验收发现，不接管 dot5 原分支。表外文件 packages/orchestration/src/onboarding.ts 属 A3 开通导入调用，A3/B1/B2 归 dot2。按筛选前生成的唯一候选编号保留原主体 ID，身份缺省仍为 null，不用文件名补；主体类型、属性和值取同一校验结果。Git v2 双端核实；fcdcbba7 先锁新测，合成向导实跑混合主体、空行和同值不同型号从 2 失败 1 通过到 3/3。#402 头 5ee4699e 的原始验收与锁按原字节在仓库外复验，1 失败 1 通过到 2/2。旧导入回归定向 3/3（未选其余 24）。类型、Biome、三锁及 S5 通过。仅进程内向导，不表示持久化来源行或实际部署；主线合入后原验收可同步重跑。"
+    },
+    {
+      "op": "changelog",
+      "task": "B1-WIZARD-CANDIDATE-IDENTITY-FIX",
+      "date": "2026-12-13",
+      "title": "向导过滤无效候选后仍保留商品与规格的对应关系",
+      "summary": "中间缺值、缺属性时不再将后续规格串到前一件商品或工厂。没有主体编号仍为空，导入继续只生成待确认事实。"
+    }
+  ]
+}

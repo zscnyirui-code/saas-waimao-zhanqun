@@ -225,7 +225,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
       }
 
       const sourceUrlOrRef = requireNonEmptyText(input.sourceUrlOrRef, 'sourceUrlOrRef')
-      const candidatesForValidation: Partial<ExtractedCandidateFact>[] = input.rawEntries.map((entry, idx) => ({
+      const candidatesForValidation: ExtractedCandidateFact[] = input.rawEntries.map((entry, idx) => ({
         id: `import-${ctx.tenantId}-${idx + 1}`,
         tenantId: ctx.tenantId,
         subjectType: entry.subjectType,
@@ -239,6 +239,9 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
           rowOrRegion: `entry:${idx + 1}`,
         },
       }))
+
+      // B1 会丢弃不合格行。按筛选前的候选编号保留原主体，不能把仅供解析的文件名当成主体编号。
+      const subjectIds = new Map(candidatesForValidation.map(({ id }, i) => [id, input.rawEntries[i]?.subjectId ?? null]))
 
       // 经 B1 候选事实强出处校验管线过滤，缺失出处或合法结构的值绝不入账
       const { accepted } = deps.parser.filterValidCandidateFacts(candidatesForValidation)
@@ -255,17 +258,16 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
       const sourceKindForLedger = input.sourceKind === 'LEGACY_WEBSITE' ? 'LEGACY_SITE_IMPORTED' : 'FILE_EXTRACTED'
       let importedCandidateCount = 0
 
-      for (let i = 0; i < accepted.length; i += 1) {
-        const entry = input.rawEntries[i]
-        const validated = accepted[i]
-        if (!entry || !validated) continue
+      for (const validated of accepted) {
+        const subjectId = subjectIds.get(validated.id)
+        if (subjectId === undefined) throw new AppError('internal', '导入候选缺少对应的原始行')
 
         // 严守原则一：外部导入只创建 DRAFT 候选事实，绝不自动确认
         await deps.catalogFacts.createCandidateFact({
           tenantId: ctx.tenantId,
           actor: { type: 'AI', id: 'intake.import' },
-          subjectType: entry.subjectType,
-          subjectId: entry.subjectId ?? null,
+          subjectType: validated.subjectType,
+          subjectId,
           attributeKey: validated.attributeKey,
           value: validated.value,
           sourceKind: sourceKindForLedger,
