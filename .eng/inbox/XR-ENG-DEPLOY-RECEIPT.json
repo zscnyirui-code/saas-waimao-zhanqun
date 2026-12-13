@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "XR-ENG-DEPLOY-RECEIPT",
+      "text": "独立交叉评审完成（实现作者 codex，评审作者 gemini），结论：CHANGES_REQUESTED。肯定跳过/截断失败关闭、原子写 .deployed-commit 与三份锁定测试零篡改；查出 1 项中级缺陷 M1（infra/deploy/deploy.sh、check-deploy-run.mjs 与 .github/workflows/deploy.yml 仅按正则校验迁移文件名语法，未核对目标提交 TARGET_SHA 的 packages/db/migrations 实际最大迁移文件名与总文件数，#358 仅提供独立离线脚本未接入部署与回执校验主链路）及 3 项低级缺陷（L1 两层健康 JSON 解析口径不一致、L2 3100/api/health 首次 503 早退与 4000/health 旧快照竞态、L3 作业日志首行 UTF-8 BOM 未剥离）。已同步登记受保护路径修复任务 FIX-ENG-DEPLOY-RECEIPT。"
+    },
+    {
+      "op": "task_add",
+      "id": "FIX-ENG-DEPLOY-RECEIPT",
+      "title": "测试服部署回执绑定目标提交实际迁移集合并统一两层健康判据",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "J4",
+      "deps": [
+        "ENG-DEPLOY-RECEIPT"
+      ],
+      "accept": "闭合 XR-ENG-DEPLOY-RECEIPT 指出的 M1 与 L1–L3：在 infra/deploy/deploy.sh、.github/workflows/deploy.yml 与 infra/deploy/check-deploy-run.mjs 中核对目标提交 packages/db/migrations 的实际最大迁移文件名与总文件数，拒绝旧迁移版本、同号异名文件与超界应用计数；统一 parseReceipt 与 verifyServerReceipt 的健康 JSON 严格判据与首行 UTF-8 BOM 剥离；修复重启后 503 早退轮询；由非实现方先行补充独立锁定测试，不改动既有锁测。"
+    }
+  ]
+}
