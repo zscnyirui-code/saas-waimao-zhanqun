@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "0ab078cb45bfd08880ab3e6ca6818075ba90685bf860f27faa710a950642a898",
+  "head": "f078c2ec11b7a3ce57d0bae0b2afa39f90cf06c3280c78af4227cc9c1758091c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4448,
+  "seq": 4450,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24926,6 +24926,33 @@
       "status": "ready",
       "title": "询盘意向只计入保留的非空产品 ID（PR #295 补登）",
       "updated_at": "2026-12-12T14:51:36.051Z"
+    },
+    "D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5": {
+      "accept": "用真实本地 CRM 与自带沙盒邮件适配器合成双租户。匹配本租户抑制项后不落回执，但询盘和联系人保留；同邮箱另一租户不受影响，幂等重放不重新发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:40:27.085Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-10",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "正常对照、换键短时合并和原请求重放使用相同买家邮箱但独立租户。A 的沙盒抑制命中两次、无沙盒落信；B 独立入库/联系数据，沙盒成功一次，重放不新增。独立定向 2/2、锁 1/1；不证明真实发送、商户通知结算或 PostgreSQL 落库；与 #371 的数据库分配范围不同。",
+          "ts": "2026-12-13T03:40:27.254Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：买家回执受抑制时仍保留商户询盘",
+      "updated_at": "2026-12-13T03:40:27.254Z"
     },
     "D2-AUTO-ASSIGN-SQL": {
       "attempts": 1,
