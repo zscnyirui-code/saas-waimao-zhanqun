@@ -488,6 +488,18 @@
       "resolved_at": "2026-12-09T14:06:40.888Z",
       "status": "resolved",
       "title": "PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码"
+    },
+    "B-019": {
+      "affects": [
+        "B7-DNT-MERCHANT-HTTP"
+      ],
+      "detail": "2026-12-13 UTC，#296 原分支首次领取时，远端接受了单任务租约，但连接器邮箱未及时返回确认；本地未取得任务锁。第二次用同一工位、同一分支按官方流程恢复，Git fetch 在 12 秒时超时，未进入续期写入。两次后停止重试，保留原草稿。",
+      "id": "B-019",
+      "kind": "environment",
+      "needs": "恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。",
+      "opened_at": "2026-12-13T03:37:18.102Z",
+      "status": "open",
+      "title": "B7 商户禁译写入：原分支远端领取已确认，本地领取未完成"
     }
   },
   "checkpoints": {
@@ -4849,7 +4861,7 @@
     }
   },
   "counters": {
-    "B": 18,
+    "B": 19,
     "BK": 7,
     "CP": 386,
     "TR": 290
@@ -7701,7 +7713,7 @@
       }
     }
   },
-  "head": "dfadfa48bdf77a87317ef24967f06c4733c66690c11f5b7fd40087447873d943",
+  "head": "0ab078cb45bfd08880ab3e6ca6818075ba90685bf860f27faa710a950642a898",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4443,
+  "seq": 4448,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23920,12 +23932,33 @@
       "id": "B7-DNT-MERCHANT-HTTP",
       "kind": "feature",
       "module": "B7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "未完成。#296 保留原有租户状态校验和测试，本次只登记领取阻塞，未新增 HTTP 写入路由、未改验收锁。恢复后先由独立测试工位锁定写入验收，再在现有禁译查询接口旁接入 POST 并验证权限、租户隔离与幂等性。",
+          "ts": "2026-12-13T03:37:18.261Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "2026-12-13 UTC，#296 原工位已从领取阻塞恢复。仓库合入 #366 后按原分支、原身份核对，远端租约归本工位且有效，本地 in_progress 和任务锁均确认。原 blocked 分片只记录当时的超时，保留不改；后续以本记录为准。",
+          "ts": "2026-12-13T03:37:18.387Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "交接 dot4：POST /api/glossary/do-not-translate 使用当前会话和同源 JSON，提交 sourceLocale、targetLocale、sourceTerm、locked；仅解锁时传必填 target。返回 {changed:boolean}，重复提交同一状态返回 false。查询沿用 GET，不变更 UI。租户与成员状态在事务内锁定后，另用新语句复查 fact.manage 写权限，实际变化才写脱敏审计。",
+          "ts": "2026-12-13T03:37:18.498Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "独立锁测 e358ee06、cbe550d5。S5 二次静态预审通过。加固后使用合成租户：HTTP 在 PGlite、node-postgres 内存桥各 31/31（POST 9、GET 22）；仓储 6/6，同一成员降权后拒绝解锁的用例在内存桥另验 1/1。后台与仓储类型检查、Biome 通过。未验证真实并发、部署或外部服务。",
+          "ts": "2026-12-13T03:37:18.608Z"
+        }
+      ],
       "parent": "M-B7",
       "priority": "P2",
       "status": "ready",
       "title": "草稿：禁译写入拒绝停用租户，HTTP 尚未接线（PR #296 补登）",
-      "updated_at": "2026-12-12T14:51:36.520Z"
+      "updated_at": "2026-12-13T03:37:18.608Z"
     },
     "B7-DNT-PAIR-INVENTORY": {
       "attempts": 0,

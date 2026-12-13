@@ -131,6 +131,7 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
+| B-019 | environment | B7 商户禁译写入：原分支远端领取已确认，本地领取未完成 | 恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。 |
 
 ### 推荐的下一批任务
 

@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户禁译词可按语言对锁定和解除（B7-DNT-MERCHANT-HTTP）</h3>
+      <p>新增同源写入接口；解锁必须提供明确译文。权限不满足时拒绝变更，重复操作不改写词条或追加审计。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：修复静态搜索摘要截断时拆开 Unicode 代理对的问题（C7-SEARCH-EXCERPT-UNICODE）</h3>
       <p>保留原 220 个 UTF-16 单元上限和三个 ASCII 句点。仅当截断位置会拆开合法代理对时回退一个单元。未超限文本及页面 HTML、样式、浏览器脚本不变。</p>
     </article>
