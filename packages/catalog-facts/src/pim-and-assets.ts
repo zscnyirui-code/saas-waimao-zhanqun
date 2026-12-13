@@ -23,14 +23,19 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
     }
 
     const seenSkus = new Set<string>()
+    const seenOptions = new Set<string>()
     for (const variant of input.variants) {
       const sku = requireNonEmptyString(variant.sku, 'variant.sku')
       if (seenSkus.has(sku)) {
         throw new AppError('conflict', `duplicate variant sku: ${sku}`)
       }
       seenSkus.add(sku)
-      for (const attrValue of Object.values(variant.attributes)) {
-        parseFactValue(attrValue)
+      // 0330：同一商品内的非空组合唯一。属性按键排序，值由事实解析器按类型重建，保留列表顺序。
+      const keys = Object.keys(variant.attributes).sort()
+      if (keys.length > 0) {
+        const options = JSON.stringify(keys.map((key) => [key, parseFactValue(variant.attributes[key])]))
+        if (seenOptions.has(options)) throw new AppError('conflict', 'duplicate variant option combination')
+        seenOptions.add(options)
       }
     }
 
