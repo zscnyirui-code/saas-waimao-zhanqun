@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FU-ENG-18-CLAIM-OBS",
+      "title": "让检查点明确报告自动续期结果",
+      "kind": "fix",
+      "priority": "P2",
+      "accept": "区分无需续期、续期成功、无有效领取及协调失败；协调失败不破坏检查点；查询区分空列表与不可核实；不改变领取事务、默认模式或 TTL，仅用合成记录验收。"
+    }
+  ]
+}
