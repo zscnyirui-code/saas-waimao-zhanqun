@@ -24,7 +24,19 @@ import type { IncotermCode, LockedPayoutAccount, QuoteLineItem, QuoteVersionReco
 
 const VALID_PAYOUT_CHANNELS = new Set<LockedPayoutAccount['channel']>(['HYPERSWITCH_PAYPAL', 'AIRWALLEX_DIRECT', 'BANK_BENEFICIARY'])
 
+// ICC Incoterms® 2020 关税指引（2025-04，第 2 页 §3）：以下六项只提示一般清关和关税责任。
+function buyerImportHint(code: IncotermCode): string {
+  const scope = code === 'FAS' || code === 'CFR' ? '（仅适用于海运或内河运输）' : ''
+  return `${code}${scope}：一般由卖方办理出口清关，买方办理进口清关并承担适用的进口关税。平台不代算进口税费。`
+}
+
 const INCOTERM_TAX_HINTS: Record<IncotermCode, string> = {
+  FCA: buyerImportHint('FCA'),
+  CPT: buyerImportHint('CPT'),
+  CIP: buyerImportHint('CIP'),
+  DPU: buyerImportHint('DPU'),
+  FAS: buyerImportHint('FAS'),
+  CFR: buyerImportHint('CFR'),
   EXW: 'EXW（工厂交货）：买家承担全部出口清关、国际运输及目的国进口关税与税费；平台不代算进口税费。',
   FOB: 'FOB（装运港船上交货）：卖家承担装运前出口清关及装船费用，买家承担海运费及目的国进口关税与税费；平台不代算进口税费。',
   CIF: 'CIF（成本加保险费加运费）：卖家承担运费与保险至目的港，买家承担目的港清关、进口关税及当地税费；平台不代算进口税费。',
