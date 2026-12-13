@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "26377a4fea2a89a5084f3691744a6a5fb91861f19897d431ad09bcf49ef76a4e",
+  "head": "06870e091fb9ce54019acb6f20ad20a1015c4e06f6888ff591a811858f06584c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4711,
+  "seq": 4713,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -27320,6 +27320,37 @@
       "status": "ready",
       "title": "独立验收：买家询盘入库、自动分配与商户销售收件箱",
       "updated_at": "2026-12-13T03:11:50.471Z"
+    },
+    "D1-D2-CSV-HANDOFF-DOT5": {
+      "accept": "隔离本地平台上同一买家的合法询盘重放及追加，商户收件箱和经正常二次验证的导出均只有一条合并记录；审计计数匹配，另一商户保持独立。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:18:58.620Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-D2-CSV-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 7156526b，本地集群以两个合成商户和同一买家验证 D1-06、D2-07/10。JSON 请求提交、原键重放、一分钟后新键追加并重放。商户 A 的 inquiries.list 与 inquiries.exportCsv 均为同一条询盘，合并计数 2；B 同键为独立一条，计数 1。两边各有一次导出审计、导出数均为 1，审计链完整。通过本地 recordStepUpAuth 记录验证状态，实际 RPC 核验有效期，并非真人 MFA；邮件为沙盒，外部 fetch 零调用。@platform/local-server 的 tests/d1-d2-csv-handoff-dot5.test.ts 通过 1/1（2.33 秒），包类型、Biome、测试锁校验通过。未验证浏览器提交、线上持久化或真实邮件。",
+          "ts": "2026-12-13T07:18:58.796Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定买家询盘合并到商户收件箱和导出",
+      "updated_at": "2026-12-13T07:18:58.796Z"
     },
     "D1-E1-DRAFT-RETENTION-DOT5": {
       "accept": "全迁移本地数据库内，同买家两条有效询盘只有实际关联已提交草稿的一条从到期清理预览排除；覆盖回滚、幂等和另一商户的对照。",
