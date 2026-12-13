@@ -30,7 +30,7 @@ type Props = {
   persisted?: { pageId: string; draftVersion: number }
   factValues?: Readonly<Record<string, string>>
 }
-type SaveNote = { kind: 'ok' | 'conflict' | 'error'; text: string } | null
+type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
 
 export function EditorClient({ initialPage, locale, requiredBlockIds, persisted, factValues }: Props) {
@@ -44,6 +44,8 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
   const [busy, setBusy] = useState(false)
   const [busyKind, setBusyKind] = useState<'preview' | 'publish' | 'save'>('preview')
   const [version, setVersion] = useState(persisted?.draftVersion ?? 0)
+  // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
+  const [edit, setEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -101,10 +103,14 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     setBusy(false)
     setPanel(r.ok ? { kind: 'preview', html: r.html } : { kind: 'previewError', message: r.message })
   }
-  const replaceData = (next: Data): void => {
+  const acceptData = (next: Data): void => {
     lastValidDataRef.current = next
     setGuardNote(null)
     setData(next)
+    setEdit((n) => n + 1)
+  }
+  const replaceData = (next: Data): void => {
+    acceptData(next)
     setPuckKey((k) => k + 1)
   }
   const handleCanvasChange = (next: Data): void => {
@@ -127,9 +133,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
       setPuckKey((k) => k + 1)
       return
     }
-    setGuardNote(null)
-    lastValidDataRef.current = next
-    setData(next)
+    acceptData(next)
   }
   const doPublish = async (d: Data): Promise<void> => {
     setBusyKind('publish')
@@ -147,7 +151,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
     setBusy(false)
     if (r.ok) {
       setVersion(r.draftVersion)
-      setSaveNote({ kind: 'ok', text: t('saved', { version: r.draftVersion }) })
+      setSaveNote({ kind: 'ok', edit, text: t('saved', { version: r.draftVersion }) })
     } else if ('conflict' in r) {
       setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
     } else {
@@ -200,7 +204,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
             {guardNote}
           </span>
         ) : null}
-        {saveNote ? (
+        {saveNote && (saveNote.kind !== 'ok' || saveNote.edit === edit) ? (
           <span role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
           </span>
