@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "C3-ROUTE-RETURN-INTAKE-DOT5",
+   "title": "核对商户把已发布页面改回原址时买家能否打开",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-09",
+    "PKG-14",
+    "PKG-22",
+    "PKG-25"
+   ],
+   "module": "C3",
+   "fps": [],
+   "accept": "C3-10、C7-03：在本地同一合成页面 A→B→A 分别显式发布，独立读两地址及正文，核对改回后当前页 200 和旧页 301 是否可达；若确认缺口，仅分片登记编辑器修复，不手填映射，不改源码或旧锁。"
+  },
+  {
+   "op": "task_add",
+   "id": "C3-ROUTE-RETURN-REDIRECT",
+   "title": "页面改回原址后不再被旧 301 规则挡住",
+   "kind": "fix",
+   "priority": "P1",
+   "module": "C3",
+   "deps": [
+    "FRZ-05",
+    "PKG-09",
+    "PKG-14",
+    "PKG-22",
+    "PKG-25"
+   ],
+   "fps": [],
+   "accept": "Dot2｜packages/editor-engine，C3-10、C7-03：改回原址时，listRedirects 不再把当前页面地址列为跳转来源，前用地址仍指向当前页，其他页面有效规则保留。独立锁测用编辑器改址和 site.compileAndPublish 依次发布 A、B、A；草稿不影响前版，最后 Worker 直接读 A 返回 200 正文、B 返回 301 到 A，不能自跳或互指。不手填映射。"
+  },
+  {
+   "op": "task_note",
+   "id": "C3-ROUTE-RETURN-INTAKE-DOT5",
+   "text": "1566d77d 本地合成页 A=/lighting-guide、B=/lamp-guide，3 次发布成功，10 次独立 GET。首版 A 200 有正文、B 404；第二版 A 301 到 B、B 200 有正文；第三版 A、B 互指 301，A 应为 200 的断言失败。engine.ts:615 追加两条规则。未对线上或后台数据库作结论。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "C3-ROUTE-RETURN-INTAKE-DOT5",
+   "title": "登记页面改回原址后的 301 互指",
+   "summary": "交 Dot2 修复，仅登记，不改运行代码。"
+  }
+ ]
+}
