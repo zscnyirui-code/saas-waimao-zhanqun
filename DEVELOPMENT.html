@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家主动聊天留资到商户收件箱（D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5）</h3>
+      <p>明确提交、重放去重、多租户和来源记录联动；只增加独立测试、锁与分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：按可见询盘查询同一联系人的其他询盘摘要（D4-CONTACT-INQUIRY-HISTORY-PG）</h3>
+      <p>在只读成员事务内一次查询，同时检查锚点和候选记录的租户、权限及分配范围。按非空联系人外键关联，排除自测、垃圾与锚点，最近至多 20 条，只含编号、状态、渠道和接收时间；不按邮箱推断，不返回正文、联系方式或总数。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站单语言停止索引时的搜索和站点地图读回（C7-SEARCH-WORKER-ACCEPT-DOT5）</h3>
+      <p>真实本地应用层验证语言独立和页面仍可访问；仅增加独立验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：静态搜索纳入公开套餐名和案例摘要（C7-SEARCH-PRICING-CASE-TEXT）</h3>
+      <p>按当前语种及原顺序补入 Pricing 的 tiers 套餐名和 CaseStudies 各条标题后的摘要。不额外提取价格、功能、客户、成果或链接字段；保持 220 单元、完整代理对、关键词数量与 noindex 规则，不改界面或查询服务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定行业包术语的禁译锁和解锁传播（B7-DNT-PACK-ROUNDTRIP-QA-DOT5）</h3>
+      <p>本地术语读写、分类一致与复用时不覆盖人工设置，只增加独立验收、锁与分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：新增商户产品分类树只读仓储（B4-CATEGORY-TREE-READ-PG）</h3>
+      <p>根据本租户持久化父链计算最多三级的树形关系，保留后台名称、网址标识和行业包代码的区别，按层级与顺序稳定返回。只允许有读取权限的在任成员访问。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：通知摘要在收件人本地免打扰结束后再发送（A6-DND-MINUTE-DISPATCH）</h3>
+      <p>逐批重新核对个人静默时间；22:45 开始静默时保留待发批，次日 07:15 手动清空可继续，失败重试不重发已完成的批次。仅进程内派送与合成验收，不涉及数据库偏好自动接入、定时调度、真实发送或付费。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站 TXT 验证、连续发布、跳转与清退（C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5）</h3>
       <p>本地买家路由的阶段隔离和两个租户不同版本；仅新增独立验收、锁和分片。</p>
     </article>
