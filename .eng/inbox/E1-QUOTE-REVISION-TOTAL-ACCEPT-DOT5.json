@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5",
+      "title": "独立验收：报价修订合计边界与买家审批快照",
+      "kind": "review",
+      "priority": "P1",
+      "module": "E1",
+      "deps": ["FRZ-04", "FRZ-05", "PKG-11", "PKG-15"],
+      "accept": "本地合成内存服务，两行各合法但总和超出安全整数的修订不可破坏已审批买家快照或审计；合法上界修订须重新批准，版本、行和总额准确读回。"
+    },
+    {
+      "op": "task_note",
+      "id": "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5",
+      "text": "与 #370 的单行金额约束、草稿字段错误以及原有正常修订不同：独立检查审批后两个合法行的共同总和、失败修订保持原链接和已批准内容，合法边界版需要重新审批并切换买家快照。不涉及真实报价、邮件、支付、数据库或生产部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "E1-QUOTE-REVISION-TOTAL-ACCEPT-DOT5",
+      "title": "锁定跨报价行总额边界与审批后的安全修订",
+      "summary": "防止失败修订损坏现行买家版本，核对合法上界修订的审批和金额读回；只新增独立验收、锁、台账分片。"
+    }
+  ]
+}
