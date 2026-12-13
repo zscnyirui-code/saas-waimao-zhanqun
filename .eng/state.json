@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "54957b91aa03d4312e103649e4022cdd0472d99e6d3e21c6ccd74f4f50205bc4",
+  "head": "596a26535462ddcf6c265700f9267879670b7fb8d52d380a747d2da0ca566770",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4980,
+  "seq": 4982,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -35604,6 +35604,31 @@
       "status": "ready",
       "title": "复核后续主线合并、锁测与上线证据",
       "updated_at": "2026-12-13T06:41:45.085Z"
+    },
+    "J4-POST83C481DC-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "对固定第一父链逐笔排重 PR 与归并，匹配新锁、源文件和哈希，对所有同一 SHA 的 push Actions 明确区分空、未部署及有回执。三条优先路径分别列实际证据和缺口，不以本地测试或 CI 推断环境部署，不补造上线百分比。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:28:18.597Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST83C481DC-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "见 docs/engineering/LAUNCH-GAP-2026-12-13-POST83C481DC.md。固定 (83c481dc,6ebaa614] 第一父链 38 笔：22 个 PR、16 次归并。排除复盘 #613 后，4 项业务、3 项后台、14 项验收，新增锁与测试逐笔核对，21 个文件哈希全部匹配。38 笔 push 查询有 37 笔空，仅 #609 对应部署在同步前失败，另一次归并运行取消。不能判定服务器现状；未连接服务器或重跑部署。",
+          "ts": "2026-12-13T11:28:18.779Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复盘 83c481dc 后主线验收与失败的部署回执",
+      "updated_at": "2026-12-13T11:28:18.779Z"
     },
     "J4-POST8D3C8B61-LAUNCH-RECEIPTS-DOT5": {
       "accept": "固定主线区间 (8d3c8b61,ab382973] 核对首父合并分类、测试锁与精确部署回执，区分本地验收证据与运行环境仍缺的证据。",
