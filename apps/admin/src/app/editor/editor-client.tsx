@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
+import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
@@ -19,6 +20,7 @@ import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
+import { EditConflictCard } from './edit-conflict-card'
 import {
   acquireLockAction,
   createPageAction,
@@ -617,6 +619,15 @@ export function EditorClient({
                 : `Draft v${version}`
 
   const autosaveIsAlert = autosaveState.kind === 'conflict' || autosaveState.kind === 'error'
+  const conflict = manualConflict ?? (autosaveState.kind === 'conflict' ? { base: autosaveState.version, current: autosaveState.currentVersion } : null)
+  const conflictComparison = conflict && comparison?.fromVersion === conflict.base && comparison.toVersion === conflict.current ? comparison : null
+  const mobileSaveStatus: MobileSaveStatus | undefined = !persisted
+    ? undefined
+    : autosaveState.kind === 'saving'
+      ? { kind: 'saving' }
+      : autosaveState.kind === 'saved'
+        ? { kind: 'saved', savedAt: autosaveState.savedAt, version: autosaveState.version }
+        : undefined
 
   const actions = (d: Data) => (
     <>
@@ -739,6 +750,21 @@ export function EditorClient({
             {saveNote.text}
           </p>
         ) : null}
+
+        {persisted && conflict ? (
+          <EditConflictCard
+            locale={locale}
+            baseVersion={conflict.base}
+            currentVersion={conflict.current}
+            versions={versions}
+            canCompare={versions[0]?.version === conflict.current && versions.some((v) => v.version === conflict.base)}
+            comparing={conflictComparison !== null && conflictComparison.result === undefined}
+            diff={conflictComparison?.result?.ok ? conflictComparison.result.diff : null}
+            diffError={conflictComparison?.result?.ok === false ? conflictComparison.result.message : null}
+            onCompare={() => void handleCompareVersion(conflict.base, conflict.current)}
+            onOpenLatest={() => navigateToEditorPage(persisted.pageId)}
+          />
+        ) : null}
       </div>
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
@@ -794,7 +820,13 @@ export function EditorClient({
           />
         </div>
       ) : (
-        <SimpleMode page={data as unknown as PageData} locale={locale} requiredBlockIds={requiredBlockIds} onChange={(p) => replaceData(toPuckData(p))} />
+        <SimpleMode
+          page={data as unknown as PageData}
+          locale={locale}
+          requiredBlockIds={requiredBlockIds}
+          saveStatus={mobileSaveStatus}
+          onChange={(p) => replaceData(toPuckData(p))}
+        />
       )}
 
       <dialog

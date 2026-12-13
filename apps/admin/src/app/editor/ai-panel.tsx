@@ -25,6 +25,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
   const [failure, setFailure] = useState<string | null>(null)
   const [undoStack, setUndoStack] = useState<Data[]>([])
   const [note, setNote] = useState<Note>(null)
+  const [appliedCount, setAppliedCount] = useState<number | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const focusInput = (): void => {
     requestAnimationFrame(() => inputRef.current?.focus())
@@ -38,6 +39,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
     const source = structuredClone(data)
     setBusy(true)
     setNote(null)
+    setAppliedCount(null)
     setFailure(null)
     setReview(null)
     setSubmittedInstruction(trimmed)
@@ -117,6 +119,7 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
               if (!popped.restored) return
               onReplace(popped.restored)
               setUndoStack(popped.stack)
+              setAppliedCount(null)
               setNote({ kind: 'info', text: t('aiUndone') })
               focusInput()
             }}
@@ -146,6 +149,19 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
       <p role="status" aria-live="polite" className="mt-2 text-sm font-medium empty:hidden">
         {proposal ? t('aiSummary', { summary: proposal.summary }) : (note?.text ?? '')}
       </p>
+
+      {appliedCount !== null ? (
+        <section data-ai-applied="true" className="mt-3 rounded-[var(--radius-card)] border border-ok/25 bg-ok-soft p-3 text-sm">
+          <h3 className="font-semibold text-ink">{locale !== 'en' ? '已应用到草稿' : 'Applied to draft'}</h3>
+          <p className="mt-1 text-ink-muted">
+            {locale !== 'en'
+              ? `已应用所示 ${appliedCount} 处修改`
+              : appliedCount === 1
+                ? 'Applied the 1 change shown'
+                : `Applied the ${appliedCount} changes shown`}
+          </p>
+        </section>
+      ) : null}
 
       {proposal ? (
         <div className="mt-3 space-y-3">
@@ -203,9 +219,11 @@ export function AiPanel({ data, locale, onReplace }: { data: Data; locale: Edito
                 disabled={!hasChange || stale}
                 onClick={() => {
                   if (!hasChange || !matchesDraft()) return
+                  const totalChanges = proposal.changed.length + proposal.removed.length + (proposal.rootChanged ? 1 : 0)
                   setUndoStack((prev) => pushUndoState(prev, data))
                   onReplace(proposal.data)
                   setReview(null)
+                  setAppliedCount(totalChanges)
                   setNote({ kind: 'ok', text: t('aiApplied') })
                   focusInput()
                 }}

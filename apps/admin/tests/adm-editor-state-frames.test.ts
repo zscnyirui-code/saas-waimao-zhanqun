@@ -99,7 +99,13 @@ afterEach(async () => {
   expect(network).not.toHaveBeenCalled()
   expect(preview).not.toHaveBeenCalled()
   expect(publish).not.toHaveBeenCalled()
-  for (const op of [lifecycle.restoreVersionAction, lifecycle.createPageAction, lifecycle.deletePageAction, lifecycle.duplicatePageAction, lifecycle.renamePageRouteAction])
+  for (const op of [
+    lifecycle.restoreVersionAction,
+    lifecycle.createPageAction,
+    lifecycle.deletePageAction,
+    lifecycle.duplicatePageAction,
+    lifecycle.renamePageRouteAction,
+  ])
     expect(op).not.toHaveBeenCalled()
 })
 
@@ -108,7 +114,12 @@ function buttons() {
 }
 function control(label: string, scope: ParentNode = host) {
   const button = Array.from(scope.querySelectorAll('button')).find((el) => el.textContent?.trim() === label)
-  if (!button) throw Error(`Missing button: ${label} (have: ${buttons().map((b) => b.textContent?.trim()).join(' | ')})`)
+  if (!button)
+    throw Error(
+      `Missing button: ${label} (have: ${buttons()
+        .map((b) => b.textContent?.trim())
+        .join(' | ')})`,
+    )
   return button
 }
 async function click(label: string, scope: ParentNode = host) {
@@ -277,8 +288,10 @@ describe('editSave：AI 修改应用后说明已应用到草稿及应用范围',
       data = next
       render()
     })
-    const render = () =>
-      root.render(h(NextIntlClientProvider, { locale, messages, timeZone: 'UTC' }, h(AiPanel, { data, locale, onReplace }) as ReactElement))
+    const render = () => {
+      const children = h(AiPanel, { data, locale, onReplace }) as ReactElement
+      root.render(h(NextIntlClientProvider, { locale, messages, timeZone: 'UTC', children }))
+    }
     await act(async () => render())
     const field = host.querySelector('#ai-instruction') as HTMLInputElement
     const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set

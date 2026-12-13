@@ -89,7 +89,9 @@ export function EditConflictCard({
             {author ? ` · ${author}` : ''}
           </p>
           <p className="mt-1 text-sm text-ink-muted">
-            {zh ? '同一页面已有更新的版本。先只读比较，再打开最新版本继续编辑。' : 'This page has a newer version. Compare it read-only, then open the latest version to continue.'}
+            {zh
+              ? '同一页面已有更新的版本。先只读比较，再打开最新版本继续编辑。'
+              : 'This page has a newer version. Compare it read-only, then open the latest version to continue.'}
           </p>
         </div>
       </div>
@@ -97,7 +99,9 @@ export function EditConflictCard({
       {diffError ? <p className="mt-3 text-sm text-danger">{diffError}</p> : null}
       {diff ? (
         <div className="mt-3 rounded-[var(--radius-control)] border border-line bg-surface-muted p-3 text-sm">
-          <p className="font-medium text-ink">{zh ? `${v(diff.fromVersion)} → ${v(diff.toVersion)} 的差异` : `Changes ${v(diff.fromVersion)} → ${v(diff.toVersion)}`}</p>
+          <p className="font-medium text-ink">
+            {zh ? `${v(diff.fromVersion)} → ${v(diff.toVersion)} 的差异` : `Changes ${v(diff.fromVersion)} → ${v(diff.toVersion)}`}
+          </p>
           {diff.summaryLines.length > 0 ? (
             <ul className="mt-1 list-disc space-y-1 pl-5 text-ink-muted">
               {diff.summaryLines.map((line) => (
@@ -119,7 +123,9 @@ export function EditConflictCard({
         </button>
       </div>
       <p className="mt-2 text-xs text-ink-muted">
-        {zh ? '打开最新版本会放弃当前未保存的修改；需要保留时先复制要用的文字。' : 'Opening the latest version discards unsaved changes on this page. Copy any text you need first.'}
+        {zh
+          ? '打开最新版本会放弃当前未保存的修改；需要保留时先复制要用的文字。'
+          : 'Opening the latest version discards unsaved changes on this page. Copy any text you need first.'}
       </p>
     </section>
   )

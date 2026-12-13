@@ -15,7 +15,7 @@
     {
       "op": "task_note",
       "id": "ADM-EDITOR-STATE-FRAMES",
-      "text": "交接：测试 adm-editor-state-frames 7 项已锁且在基线全红（断言失败）。已写 edit-conflict-card.tsx 与 editor-client 冲突状态记录（manualConflict、冲突时刷新版本记录）；尚未完成：editor-client 渲染 EditConflictCard、SimpleMode 传入 saveStatus、AiPanel 已应用卡片（appliedCount），以及 pnpm accept。mobProtect 已有（必需区块隐藏按钮禁用 + 说明 + dnd-guards 拦截）；editGuard/mobGuard 需要 sitespec 标注实拍位，sitespec 已冻结，未做。"
+      "text": "已完成 Figma 116:254 编辑器状态画框三项：1) editConflict（edit-conflict-card.tsx + editor-client.tsx 接入手动/自动保存冲突、只读版本对比与打开最新版本）；2) mobSaved（editor-client.tsx 仅在 persisted 时把自动保存 saving/saved 透传至 SimpleMode，dirty 撤下）；3) editSave（ai-panel.tsx 应用后渲染 data-ai-applied 卡片与修改处数，新提议与撤销时清除，保留既有 role=status 播报）。独立验收 apps/admin/tests/adm-editor-state-frames.test.ts 7 项已锁并通过（.eng/test-locks/adm-editor-state-frames-tests.json），ux-hygiene-guard 7 项通过，pnpm lint 与 typecheck:admin 通过。mobProtect 已有；editGuard/mobGuard 依赖已冻结的 @platform/sitespec 标注实拍位，本项未改。"
     }
   ]
 }
