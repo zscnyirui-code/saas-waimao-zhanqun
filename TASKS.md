@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 752 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 754 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 75 |
-| 就绪（ready） | 493 |
+| 就绪（ready） | 495 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 493
+## 就绪（ready）· 495
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -271,6 +271,7 @@
 | I2-FOOTER-REPORT-INTAKE-PG | 页脚举报入库第一步：在已解析的本站上下文幂等登记一条最小举报 | feature | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
 | I3-REVIEW-TICKET-AUDIT-DOT5 | 锁定双商户企业复核的案件审计与运营工单对账 | review | P1 | PKG-04、PKG-12、PKG-27 | I3 |  |  |  |
 | I6-DRILL-HISTORY-AUDIT-DOT5 | 锁定季度恢复演练补录顺序、失败留痕与逐笔审计 | review | P1 | FRZ-04、PKG-12 | I6 |  |  |  |
+| I6-PDF-RECEIPTS-DOT5 | 核对 #108 评审后 #116 实际受测版本与主线继承 | review | P1 | XR-FIX-M-I6-C、FRZ-04 | I6 |  |  |  |
 | I6-PROBE-RECOVERY-RPC-DOT5 | 区分买家首页恢复和运营巡检累计错误率 | review | P1 | PKG-09、PKG-12、PKG-19、PKG-27 | I6 |  |  |  |
 | I6-SCHEDULER-HOST-LOOKUP-ISOLATION | 合成巡检按租户隔离站点指针解析异常并统一脱敏告警 | fix | P1 | PKG-19、PKG-12 | I6 |  |  |  |
 | I6-SCHEDULER-PROBE-ISOLATION | I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样 | fix | P1 | PKG-19、PKG-12 |  |  |  |  |
@@ -445,6 +446,7 @@
 | C3-DUPLICATE-NESTED-GUARD | C3-05 避免复制嵌套区块时重复子区块编号 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-EDITOR-DIFF-KEY-ORDER | C3-06/08 版本摘要和自动保存冲突不再误报仅对象键顺序变化 | fix | P2 | PKG-22、PKG-27 | C3 |  |  |  |
 | C3-EDITOR-LIFECYCLE | 编辑器生命周期套件：2 秒自动保存（C3-06）、编辑锁与心跳（C3-07）、版本差异与回滚（C3-08）及多页管理与 301 重定向（C3-10） | feature | P2 | C3-PUCK-B | C3 |  |  |  |
+| C3-INSERT-SUBTREE-UNIQUE | C3-01 插入布局前校验新树与当前页面区块编号唯一 | fix | P2 | PKG-22 | C3 |  |  |  |
 | C3-PAGE-SAVED-VERSION-HISTORY | 页面保存历史与版本比较（PR #202 补登） | feature | P2 |  | C3 |  |  |  |
 | C3-PUCK-D | 编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置） | feature | P2 | C3-PUCK-C |  |  |  |  |
 | C3-REAL-PHOTO-STOCK-REJECT | C3-04 商户编辑命令拒绝将授权图库图片选作商品实拍 | fix | P2 | PKG-22 | C3 |  |  |  |
