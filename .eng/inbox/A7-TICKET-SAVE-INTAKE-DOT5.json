@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A7-TICKET-SAVE-INTAKE-DOT5",
+      "title": "核对商户普通工单与首条消息的保存入口并登记缺口",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "PKG-13",
+        "PKG-18"
+      ],
+      "module": "A7",
+      "fps": [],
+      "accept": "A7-02：比对本地诊断工单、0140 持久化表与 #302 只读草稿；核实普通商户工单写侧入口后仅登记 Dot2/Dot4 独立缺项，保留特殊工单读侧裁决，不改源码、不发送消息。"
+    },
+    {
+      "op": "task_add",
+      "id": "A7-MERCHANT-TICKET-CREATE-PG",
+      "kind": "feature",
+      "module": "A7",
+      "priority": "P1",
+      "title": "普通商户工单和本人首条消息一起保存",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "accept": "Dot2 提供写接口，Dot4 另接界面。授权成员本人从后台提交 GENERAL/SITE，保存优先级；同事务建 ADMIN 来源 OPEN 工单和首条 USER 消息，仅回编号及状态。双租户隔离库验证换会话同键重试只建一次，冲突不覆盖、失败无半单；审计不含标题正文。不含特殊工单、#302 读取、外发或 Chatwoot。"
+    },
+    {
+      "op": "task_note",
+      "id": "A7-TICKET-SAVE-INTAKE-DOT5",
+      "text": "对照 #542 内存诊断、0140 迁移和 #302 只读草稿。四份测试与锁一致，未找到商户普通工单落库入口；只登记，不代领。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A7-TICKET-SAVE-INTAKE-DOT5",
+      "title": "登记商户普通工单的写入缺口",
+      "summary": "区分诊断快照、数据库约束与工单进展查询，列出首条消息原子保存、去重和回滚条件，未改实现。"
+    }
+  ]
+}
