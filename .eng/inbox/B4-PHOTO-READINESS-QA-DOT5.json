@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-PHOTO-READINESS-QA-DOT5",
+      "title": "锁定商品实拍变更后建站向导就绪状态",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "module": "B4",
+      "fps": [],
+      "accept": "经本地商户RPC维护三款商品，用实际就绪入口验证补图、移除和恢复对实拍覆盖的影响，重复保存不增计。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PHOTO-READINESS-QA-DOT5",
+      "text": "基线 3f8bd320，B4-06、B5-01、A3-03。商户经进程内 RPC 确认企业名称和联系邮箱，再用 products.upsert 保存 A、B、C 三款商品。C 补图后就绪，撤掉 A 主图后仅缺三件实拍商品，重复保存 C 不抵扣缺项，恢复 A 后再次就绪。实际 checkMinimumReadiness 合格数依次 2、2、3、3、2、2、3。定向 Vitest 1/1、rpc-client 类型检查、Biome、独立锁校验 1/1 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B4-PHOTO-READINESS-QA-DOT5",
+      "title": "验收商户编辑主图后的向导就绪变化",
+      "summary": "按有合格实拍主图的不同商品计数，重复保存同一商品不应增加数量。仅验证合成素材元数据与进程内服务联动，不涉及真实文件上传、图像鉴定、数据库或部署。"
+    }
+  ]
+}
