@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 458 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 460 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 69 |
-| 就绪（ready） | 205 |
+| 就绪（ready） | 207 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 205
+## 就绪（ready）· 207
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
 | A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5 | 独立验收：商户续做保留进度，联系方式过期后重新核验 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15 | A3 |  |  |  |
 | A6-PREF-COMPOSITION-ACCEPT-DOT5 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | review | P1 | FRZ-04、FRZ-05、PKG-34 | A6 |  |  |  |
+| ADM-EDITOR-AI-SANDBOX-HINT | 修复英文编辑器开发模式下沙盒指令提示误显示为翻译键 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-SAVED-VERSIONS | 商户编辑器：只读展示当前首页已保存的草稿版本列表 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-PROD-PACK-PREVIEW | 产品页只读查看行业包锁定版本及候选品类差异 | feature | P1 | FRZ-09、ADM-UI | B6 |  |  |  |
 | ADM-PROD-RELATION-SWITCH-QA | 商户后台：锁定同账号切换租户后商品关联的读写权限 | review | P1 | FRZ-09、PKG-04、PKG-08 | B4 |  |  |  |
@@ -123,6 +124,7 @@
 | ADM-QUOTE | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-SET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-UI-BUTTON-PRESSED | 商户后台：登录、语言切换与退出按钮按下态 | fix | P2 | FRZ-09、ADM-UI |  |  |  |  |
+| ADM-UI-PRIMITIVES | 商户后台补齐 Figma 2286:261 共用原语与 DataRow（基于 radix-ui） | feature | P2 | FRZ-09、ADM-UI |  |  |  |  |
 | ADM-WALLET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | B1-PARSE-RETRY-QUEUE | 失败解析的数据库重试排队（PR #177 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-PARSER-CUSTOMER-LIST-CLASSIFICATION | 进件客户名单保持个人数据级别（PR #318 补登） | feature | P2 |  | B1 |  |  |  |

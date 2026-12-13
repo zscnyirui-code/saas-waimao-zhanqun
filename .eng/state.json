@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "3bf841940ef9e5118b2f9dac3ecd3871586e33bba31124163f675abc928fb228",
+  "head": "c9cb379bd97125a57c668e95864b8740ac08bd9e54b347059fab3d81d9a09798",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4514,
+  "seq": 4518,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23087,6 +23087,34 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:48.272Z"
     },
+    "ADM-EDITOR-AI-SANDBOX-HINT": {
+      "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:52:09.996Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-C"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-14"
+      ],
+      "id": "ADM-EDITOR-AI-SANDBOX-HINT",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: html、accessibility、form-factor-adaptation。英文指令示例的尖括号在 next-intl 开发条件下被误认成标签。原面板独立锁测英文失败、中文通过，修复后两项通过。只改一处固定无变量的提示，读取现有文案，交由 React 转义；无 HTML 注入，不改其他格式化逻辑。后台 95/95，双语文案 19/19，类型与 lint 通过。默认生产包静态渲染中英原文一致。云端 Chromium 真实 Next 开发沙盒核对 320 英文与 1440 中文，完整文案、纯文本和换行均正常；没有触发提议或调用模型。未部署，不代表 C3-14 整体验收。",
+          "ts": "2026-12-13T04:52:10.116Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复英文编辑器开发模式下沙盒指令提示误显示为翻译键",
+      "updated_at": "2026-12-13T04:52:10.116Z"
+    },
     "ADM-EDITOR-SAVED-VERSIONS": {
       "accept": "仅真实已入库且有当前语言的首页，展开后通过现有 GET 读取历史，按 nextBefore 查看更早条目，分开显示查询时草稿号及版本号、作者类型和本地时间；中英双语、键盘与窄屏、空错重试、切换后清除旧结果；不含比较、恢复或发布。",
       "attempts": 0,
@@ -23336,6 +23364,30 @@
       "status": "ready",
       "title": "商户后台：登录、语言切换与退出按钮按下态",
       "updated_at": "2026-12-13T02:17:24.924Z"
+    },
+    "ADM-UI-PRIMITIVES": {
+      "accept": "在 apps/admin/src/components/ui/ 补齐 Figma 0:1 区块 2286:261 与 2274:16431 审计确认缺失的共用原语（Textarea、Breadcrumb、Stepper/StepperItem、Accordion、SegmentedControl、SortableHeader、UploadDropzone、DatePicker、Tooltip/InfoPopover、MultiSelect、SkeletonCard/SkeletonTable、DataRow/ListItem），交互浮层与折叠原语基于已安装依赖 radix-ui，全部走 Tokens v2 与 7 档字号，无硬编码色值，通过独立锁定验收测试与类型/Biome 检查。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:52:10.240Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-PRIMITIVES",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms（含多步进度 aria-current=step 与 label/aria-describedby/aria-invalid）、accordion、interest-triggered-tooltips（短提示 Tooltip + 点击可开 InfoPopover）、sortable-table（仅排序列设 aria-sort、原生 button 在 th 内）、natural-interactions。12 个新组件文件 + index.ts 严格对齐 Figma 2286:261 与 2274:16431（DataRow 312:169829），交互原语全部基于 radix-ui，全部使用 Tokens v2 变量类。按 #8 分工不触碰手机 M06。",
+          "ts": "2026-12-13T04:52:10.365Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台补齐 Figma 2286:261 共用原语与 DataRow（基于 radix-ui）",
+      "updated_at": "2026-12-13T04:52:10.365Z"
     },
     "ADM-UI-TOKENS-SYNC": {
       "accept": "Button 全部 5 个变体（含 danger）按 Figma Button 3:20 补齐可用态门控 :active 按下反馈与禁用/忙碌不透明度；admin/ops/www 三端 globals.css 保持 Tokens v2 一致、统一 7 档字号（www 另含 Display/Hero 与 Display/Section）与浮层动效令牌（320ms/240ms）；Sheet/DropdownMenu 浮层动效接入令牌并挂 motion-safe；admin instrumentation.ts 在 Edge 下门控 Node-only 导入消除 node:fs 警告并保留生产档位失败关闭守卫。",
