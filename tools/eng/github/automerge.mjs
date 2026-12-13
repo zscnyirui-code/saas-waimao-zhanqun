@@ -98,3 +98,29 @@ export function evaluateAutomerge({ pr, authorPermission, policyRuns, ciRuns, st
     sha: problems.length === 0 ? headSha : null,
   }
 }
+
+/**
+ * 从 PR 列表阶段快速过滤明确无望自动合并的项（草稿、非 open、非 main、fork、含暂停标签），避免后续详情/检查请求。
+ */
+export function isListCandidateForAutomerge(pr, baseRef = 'main') {
+  if (!isObj(pr) || pr.state !== 'open' || pr.draft !== false) return false
+  if (pr.base?.ref !== baseRef) return false
+  const baseRepo = pr.base?.repo?.full_name
+  const headRepo = pr.head?.repo?.full_name
+  if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) return false
+  const labelNames = (Array.isArray(pr.labels) ? pr.labels : []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+  if (labelNames.some((l) => HOLD_LABELS.includes(l))) return false
+  return true
+}
+
+/**
+ * 在查询 /check-runs 与 /actions/runs 之前，先短路冲突、无写权限或缺少合法 headSha 的 PR。
+ */
+export function isQuickBlockedForAutomerge(pr, authorPermission, baseRef = 'main') {
+  if (!isListCandidateForAutomerge(pr, baseRef)) return true
+  if (pr.mergeable === false || pr.mergeable_state === 'dirty') return true
+  const headSha = typeof pr.head?.sha === 'string' ? pr.head.sha : ''
+  if (!SHA_RE.test(headSha)) return true
+  if (!WRITE_PERMISSIONS.includes(authorPermission)) return true
+  return false
+}
