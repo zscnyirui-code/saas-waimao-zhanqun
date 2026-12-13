@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { AppError, type FactRecord } from '@platform/core'
 import type { SocialGatePlatform } from '@platform/guards'
 import type { ContentPillar } from '@platform/industry-packs'
-import type { ConnectedSocialAccount, PlannedSocialSlot, PrivacyPageviewInput, WeeklyBusinessDigest } from './types.ts'
+import type { ConnectedSocialAccount, GrowthOpsService, PlannedSocialSlot, PrivacyPageviewInput, WeeklyBusinessDigest } from './types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const DIGEST_DAYS = 7
@@ -59,7 +59,7 @@ export interface SocialAndAnalyticsState {
   }): void
   cancelAllPlannedSlotsForTenant(tenantId: string): number
   recordStorefrontVisit(input: PrivacyPageviewInput): { counted: boolean; setCookieHeader: null }
-  recordAttributedInquiry(input: { tenantId: string; socialPostId?: string }): void
+  recordAttributedInquiry: GrowthOpsService['recordAttributedInquiry']
   buildWeeklyDigest(tenantId: string): WeeklyBusinessDigest
 }
 
@@ -111,13 +111,12 @@ export function createSocialAndAnalyticsState(now: () => Date = () => new Date()
   const analyticsByTenant = new Map<string, Map<number, { day: number; counters: TenantAnalyticsCounters }>>()
   const utcDay = () => Math.floor(now().getTime() / DAY_MS)
 
-  const getOrCreateAnalytics = (tenantId: string): TenantAnalyticsCounters => {
+  const getOrCreateAnalytics = (tenantId: string, day = utcDay()): TenantAnalyticsCounters => {
     let buckets = analyticsByTenant.get(tenantId)
     if (!buckets) {
       buckets = new Map()
       analyticsByTenant.set(tenantId, buckets)
     }
-    const day = utcDay()
     const slot = ((day % DIGEST_DAYS) + DIGEST_DAYS) % DIGEST_DAYS
     const existing = buckets.get(slot)
     if (existing?.day === day) return existing.counters
@@ -265,9 +264,13 @@ export function createSocialAndAnalyticsState(now: () => Date = () => new Date()
     },
 
     // G2/G3 询盘与社媒回流归因计数
-    recordAttributedInquiry(input: { tenantId: string; socialPostId?: string }): void {
+    recordAttributedInquiry(input): void {
       const tenantId = assertNonEmptyText(input.tenantId, 'tenantId')
-      const counters = getOrCreateAnalytics(tenantId)
+      // 首次受理和异步回执可能跨 UTC 日；过期事件不能覆盖七日环中较新的计数。
+      const today = utcDay()
+      const day = input.createdAtIso === undefined ? today : Math.floor(Date.parse(input.createdAtIso) / DAY_MS)
+      if (!Number.isFinite(day) || day <= today - DIGEST_DAYS || day > today) return
+      const counters = getOrCreateAnalytics(tenantId, day)
       counters.totalInquiries += 1
       if (input.socialPostId && input.socialPostId.trim().length > 0) {
         counters.socialAttributedInquiries += 1

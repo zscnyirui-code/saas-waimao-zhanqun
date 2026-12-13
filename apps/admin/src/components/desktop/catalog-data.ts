@@ -338,13 +338,13 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
         { step: '3', label: '写入事实账本', state: 'upcoming' },
       ],
       uploadSheet: {
-        title: '上传 / 导入原始资料',
-        description: '进件上传接口尚未接入；这里仅用于核对支持的原始资料格式并统计本地所选文件数量，不会上传或触发解析。',
+        title: '选择本地资料',
+        description: '这里只统计本地选择的文件数量，不会上传或解析文件。',
         dropTitle: '拖入 PDF、Excel、Word 或图片文件',
         dropHint: '支持 .pdf、.xlsx、.docx、.png、.jpg',
-        formatsLabel: '解析说明',
-        formatsValue: '接入解析后将自动记录页码或原件出处，绝不未经确认写入正式事实账本。',
-        selectedHint: '已本地选取文件（进件服务未接入，不会上传或解析）',
+        formatsLabel: '选择说明',
+        formatsValue: '重新选择或拖入文件会替换本次选择，关闭后清空。',
+        selectedHint: '已选本地文件',
       },
       auditSheet: {
         title: '候选事实人工确认队列',
@@ -548,14 +548,13 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
         { step: '3', label: 'Commit to ledger', state: 'upcoming' },
       ],
       uploadSheet: {
-        title: 'Upload / Import source documents',
-        description:
-          'Document upload is not connected yet. Use this panel to inspect supported source formats and count local files without uploading or parsing.',
+        title: 'Select local documents',
+        description: 'This panel counts local files only. It does not upload or process them.',
         dropTitle: 'Drop PDF, Excel, Word, or image files',
         dropHint: 'Supports .pdf, .xlsx, .docx, .png, .jpg',
-        formatsLabel: 'Extraction policy',
-        formatsValue: 'Once connected, records page provenance automatically and never writes unconfirmed items to the live ledger.',
-        selectedHint: 'Local files selected (upload not connected)',
+        formatsLabel: 'Selection',
+        formatsValue: 'Choosing or dropping files replaces the selection. Closing this panel clears it.',
+        selectedHint: 'Local files selected',
       },
       auditSheet: {
         title: 'Human confirmation queue',
