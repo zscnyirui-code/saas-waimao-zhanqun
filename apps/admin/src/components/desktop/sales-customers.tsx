@@ -58,6 +58,7 @@ export interface SalesCustomersDesktopProps {
   importLabel: string
   followUpsHref: string
   followUpsLabel: string
+  openDealsLabel?: string
   items?: readonly DesktopCustomerRow[]
 }
 
@@ -68,6 +69,7 @@ export function SalesCustomersDesktop({
   importLabel,
   followUpsHref,
   followUpsLabel,
+  openDealsLabel,
   items = [],
 }: SalesCustomersDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
@@ -122,7 +124,7 @@ export function SalesCustomersDesktop({
 
   return (
     <div data-desktop-section="customers" className="relative mx-auto max-w-[1128px] space-y-5">
-      {/* PageHeader — 移动端仅展示唯一的导入/跟进操作入口，桌面端呈现完整 D03 页头 */}
+      {/* PageHeader — 移动端仅展示客户相关操作入口，桌面端呈现完整 D03 页头 */}
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4 md:mt-0">
         <div className="hidden min-w-0 flex-1 space-y-1 md:block">
           <h1 className="type-h1 text-ink">{t.title}</h1>
@@ -135,6 +137,13 @@ export function SalesCustomersDesktop({
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9">
             <Link href={followUpsHref}>{followUpsLabel}</Link>
           </Button>
+          {openDealsLabel && (
+            <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9">
+              <Link href="/customers/open-deals" prefetch={false}>
+                {openDealsLabel}
+              </Link>
+            </Button>
+          )}
           <Button type="button" variant="default" className="hidden md:inline-flex" onClick={addFocus.openFrom(() => setAddOpen(true))}>
             {t.actions.addCustomer}
           </Button>
