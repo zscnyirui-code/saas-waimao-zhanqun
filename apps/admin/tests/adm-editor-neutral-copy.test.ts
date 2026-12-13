@@ -62,7 +62,7 @@ afterEach(async () => {
 
 async function mount(locale: EnabledAdminLocale, node: ReactElement) {
   await act(async () => {
-    root.render(h(NextIntlClientProvider, { locale, messages: MESSAGES[locale], timeZone: 'UTC' }, node))
+    root.render(h(NextIntlClientProvider, { locale, messages: MESSAGES[locale], timeZone: 'UTC', children: node }))
   })
 }
 
