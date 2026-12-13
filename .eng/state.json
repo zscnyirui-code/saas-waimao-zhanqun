@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "645883b84f037de85e52c8591b3be6a939201a576d8e0c786663ec44019c9e9e",
+  "head": "187cbc68ae122f15706c6dda4683ffee02b8fdf973d0d761dd9343246822f56d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4725,
+  "seq": 4726,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -28331,6 +28331,32 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E1-PROFORMA-EXPIRY-BOUNDARY": {
+      "accept": "仅 packages/transactional-docs/src/proforma.ts 中已人工批准的 SENT/VIEWED 报价按精确时刻判定形式发票状态。以有效期 T 为界，T 前 1 毫秒保留 OFFICIAL_ACTIVE，T 与 T 后 1 毫秒均 EXPIRED_QUOTE；跨时区等值亦然。经 renderProformaInvoice 离线合成双语验收，核对状态、纯文本与 HTML 既有标识和内容摘要，原报价不变。保留草稿、未批准、显式过期或已替代、已接受与已转订单的既有语义，保持冷静期及金额核对优先级；不改共享解析、模板样式、旧测试锁、公开链接、权限或支付逻辑，不发信、不触生产。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:28:48.603Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05",
+        "E1-09"
+      ],
+      "id": "E1-PROFORMA-EXPIRY-BOUNDARY",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 形式发票已发送和已查看报价在有效期截止瞬间起标记过期",
+      "updated_at": "2026-12-13T07:28:48.603Z"
     },
     "E1-PROFORMA-TOTAL-CONSISTENCY": {
       "accept": "限已归属 dot3 的 PKG-28 实际单据入口 createTransactionalDocsEngine().renderProformaInvoice，在 packages/transactional-docs/src/proforma.ts 校验，不改共享契约。仅用离线合成报价；逐行按既有数量与最小货币单位单价安全整数规则计算小计，以 BigInt 精确求和。输入总额偏大、偏小、单行或累计越过安全整数均拒绝并返回 AppError(invalid_input)，不重定价、不改输入；保留既有冷静期优先。正确金额（含零、边界、多行与 JPY）中英输出、纯文本和内容摘要不变。独立锁测先行，不改旧锁、模板、排版、HTTP、审批、邮件或支付，不调用真实服务。",
