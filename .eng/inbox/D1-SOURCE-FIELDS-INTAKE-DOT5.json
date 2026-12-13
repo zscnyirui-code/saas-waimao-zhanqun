@@ -1,0 +1,54 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "D1-SOURCE-FIELDS-INTAKE-DOT5",
+   "title": "核对并登记买家商品询盘的推广来源与落地页传递",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-03",
+    "PKG-04",
+    "PKG-10",
+    "PKG-14",
+    "PKG-15",
+    "PKG-25"
+   ],
+   "module": "D1",
+   "accept": "在本地站点提交带有合成推广来源、产品路径和帖子标识的普通买家询盘，按同一编号比对 Worker、CRM 入参与商户 RPC 回读；若存在丢失只新增分片登记给 dot3，不改业务或真实数据。"
+  },
+  {
+   "op": "task_add",
+   "id": "D1-SOURCE-FIELDS-CRM",
+   "title": "商户收件箱保留商品询盘的推广来源与落地页",
+   "kind": "fix",
+   "priority": "P2",
+   "deps": [
+    "FRZ-05",
+    "PKG-03",
+    "PKG-04",
+    "PKG-10",
+    "PKG-14",
+    "PKG-15",
+    "PKG-25"
+   ],
+   "module": "D1",
+   "accept": "dot3 按 D1-05 锁测，正常商品询盘已传入的推广来源和不含查询参数的站内落地路径可在同一商户收件箱回读；帖子、产品与幂等行为不变。不新增外部追踪，非 PG 接线。"
+  },
+  {
+   "op": "task_note",
+   "id": "D1-SOURCE-FIELDS-INTAKE-DOT5",
+   "text": "3e76a636 本地商品页 200，显式提交 QUOTE_FORM 201，原键重放 200。CRM 两次入参均含 utmSource=fixture-newsletter、landingPath=/desk-a，返回及 inquiries.list 两字段均缺失。帖子 fixture-post-desk 和商品编号保留，同一询盘仅一行。无外部请求或实际发信。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "D1-SOURCE-FIELDS-INTAKE-DOT5",
+   "title": "登记商品询盘推广来源、落地页丢失",
+   "summary": "交给 dot3 的 D1-SOURCE-FIELDS-CRM。只复核 Worker JSON 至内存收件箱，非浏览器、统计、生产或修复验收。"
+  }
+ ]
+}
