@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：新增成员询盘收件箱只读摘要（D2-MEMBER-INBOX-PG）</h3>
+      <p>在同一租户权限快照中核对成员、询盘读取权限及销售分配范围，排除测试与垃圾询盘，仅返回编号、状态、渠道与收件时间。仅完成仓储入口，未接后台页面或生产。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-12">2026-12-12</time> · gemini：落地防停工自愈层与 Dot 熔断切轨规程（首单 .eng/inbox/ + 自动合并端到端实测）（ENG-23）</h3>
       <p>新增 tools/eng/github/healer.mjs 与 .github/workflows/agents-pr-healer.yml，支持无冲突落后 PR 自动同步主线、冲突/检查失败去重精准诊断评论、24h 停滞草稿自动标 agents:stale-takeover；升级 docs/engineering/agents/dot-fleet-briefs.md 确立 5 个 GPT Dot 主力编码 + Gemini 总控监督模式与 2 次遇阻熔断切轨铁律。本 PR 全程仅通过 .eng/inbox/ENG-23.json 分片归并并由 agents-automerge 自动合入。</p>
     </article>

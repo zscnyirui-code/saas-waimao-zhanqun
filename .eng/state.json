@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "fa1d1d4595612dddd3194335af5467c9f8912176a1d0065ce2812e9306747a0d",
+  "head": "cc0645047073e07bd7a03c9419b10fc861e7637d6155c6626763793de38b7492",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4406,
+  "seq": 4408,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24733,6 +24733,39 @@
       "status": "ready",
       "title": "只读预检询盘首次响应超时（PR #150 补登）",
       "updated_at": "2026-12-12T14:51:03.975Z"
+    },
+    "D2-MEMBER-INBOX-PG": {
+      "accept": "仅新增 @platform/db-repositories/inquiry-member-inbox 只读入口。可信 tenantId、userId 在同一数据库快照核对 ACTIVE 成员、inquiry.view 读取权限及租户 sales_sees_own_inquiries_only。开启时 SALES 只见分配给本人的询盘。隔离租户，排除 is_test 和 SPAM；仅返回白名单摘要，不返回联系人、原文或其他个人数据。独立锁定测试用完整迁移与合成数据核对授权、分配开关、隔离、过滤和输出边界；不改旧系统入口、冻结接口、HTTP/UI，不声称生产验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:14:28.563Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-01",
+        "A2-06",
+        "D1-07"
+      ],
+      "id": "D2-MEMBER-INBOX-PG",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "原分支 agent/dot3-d2-member-inbox-pg，PR #352。S2 先提交独立验收及锁，S4 实现后 S5 预审通过。合成 PGlite 全 79 迁移：本项 8/8，仓储包 42 个文件共 218 通过、1 项既有 E2 真库条件跳过。类型、Biome、测试锁通过。只读数据库入口，未接 Admin、HTTP、真实 PostgreSQL 或生产，不发邮件；实际 HTTP 接入前需要分页。此记录不替代正式测试证据及交叉评审。",
+          "ts": "2026-12-13T02:14:28.731Z"
+        }
+      ],
+      "parent": "M-D2",
+      "priority": "P1",
+      "status": "ready",
+      "title": "D2 成员询盘收件箱：按 PostgreSQL 权限与分配范围读取最小摘要",
+      "updated_at": "2026-12-13T02:14:28.731Z"
     },
     "D2-PLATFORM-FIRST-REPLY": {
       "accept": "正式人工批准的回复从 QUEUED 转 SENT 时，仅首次为对应同租户非测试询盘记录 outbound_message.sent_at；不计自动回执、排队、转发或未发送，不回填、不发送外部邮件。",

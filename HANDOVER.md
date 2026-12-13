@@ -144,8 +144,8 @@
 | XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | P0 | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | 另一个会话独立复核输入可信边界、保留历史的顺序和摘要校验、纯离线无写入及测试锁；不把快照当实际部署。 |
 | C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
+| D2-MEMBER-INBOX-PG | P1 | D2 成员询盘收件箱：按 PostgreSQL 权限与分配范围读取最小摘要 | 仅新增 @platform/db-repositories/inquiry-member-inbox 只读入口。可信 tenantId、userId 在同一数据库快照核对 ACTIVE 成员、inquiry.view 读取权限及租户 sales_sees_own_inquiries_only。开启时 SALES 只见分配给本人的询盘。隔离租户，排除 is_test 和 SPAM；仅返回白名单摘要，不返回联系人、原文或其他个人数据。独立锁定测试用完整迁移与合成数据核对授权、分配开关、隔离、过滤和输出边界；不改旧系统入口、冻结接口、HTTP/UI，不声称生产验收。 |
 | DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
-| FIX-DB-ENTRY | P1 | 修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem | connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts |
 
 ### 恢复指令
 
