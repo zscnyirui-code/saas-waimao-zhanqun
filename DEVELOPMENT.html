@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：买家站动效层与 C7-08 两级预算落地（C1-MOTION / Figma 128:262 &amp; 148:541）（C1-MOTION-LAYER）</h3>
+      <p>在 @platform/renderer 落齐 Site Motion 全量 :root 令牌、8 个动效预设（Fade Up / Stagger / Count Up / Marquee / Parallax / Reveal Mask / Page Transition / Hover Lift）及 prefers-reduced-motion 静态兜底；输出自托管延迟动效层 assets/motion.&lt;hash&gt;.js，在 perf-audit 中落实 C7-08 首屏 &lt;= 70 KB + 延迟动效层 &lt;= 120 KB 两级预算与零外链脚本检查，并同步刷新视觉基线。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：明确中文排名候选启用原有高风险证据要求（B2-FACT-CHINESE-RANK-CLAIMS）</h3>
+      <p>对明确的中文第一或最大营销声明，新候选请求低风险也按高风险草稿处理；单说最大功率、第一批次不因新规则触发。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：按截止日查看到期跟进（ADM-CRM-DUE-FOLLOWUPS-VIEW）</h3>
+      <p>从客户页选择截止日期，可查看本人截至该日最早到期的至多 50 项未关闭商机跟进。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：后台按有效浏览器语言偏好显示帮助和更新内容（I18N-ADMIN-LANGUAGE-RANGE-SHAPE）</h3>
       <p>遇到缺段、超长或含非法字符的语言标签时，跳过该项并继续查找，避免选择错误语言。已手选的语言仍优先。</p>
     </article>

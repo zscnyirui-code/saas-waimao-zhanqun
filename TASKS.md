@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 640 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 643 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 383 |
+| 就绪（ready） | 386 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 383
+## 就绪（ready）· 386
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -79,6 +79,7 @@
 | ADM-CRM-CONTACT-IMPORT | 商户在客户页选择 CSV 并填写来源后明确导入联系人 | feature | P1 | FRZ-09、ADM-UI、PKG-10 | D4 |  |  |  |
 | ADM-CRM-DEAL-BASELINES | 商户按页读取本人未关闭商机的跟进日期和预计金额编辑基线 | feature | P1 | FRZ-09、PKG-04、PKG-10、PKG-34 | D4 |  |  |  |
 | ADM-CRM-DUE-FOLLOWUPS | D4 商户端读取本人截至指定日期最早到期的商机跟进 | feature | P1 | FRZ-09、PKG-04、PKG-10、PKG-34 | D4 |  |  |  |
+| ADM-CRM-DUE-FOLLOWUPS-VIEW | D4 在客户页按所选截止日查看本人最早到期的商机跟进 | feature | P1 | FRZ-09、ADM-UI | D4 |  |  |  |
 | ADM-EDITOR-AI-SANDBOX-HINT | 修复英文编辑器开发模式下沙盒指令提示误显示为翻译键 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-AI-STALE-PROPOSAL | 编辑器应用 AI 提案前核对草稿，避免覆盖后续手工修改 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-LOCALE-COVERAGE | 商户首页编辑器：只读核对已存英简繁草稿与翻译状态 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C5 |  |  |  |
@@ -125,6 +126,7 @@
 | C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5 | C1 已发布文章正文只在重新发布后切换的独立验收 | review | P1 | FRZ-04、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C1-CERT-SELECTION-PUBLISH-DOT5 | 锁定商户证书墙多证书选取与更换后的买家可见范围 | review | P1 | FRZ-05、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
+| C1-MOTION-LAYER | 买家站动效层（C1-MOTION 交付）：Site Motion 变量、8 大动效预设、减少动态效果兜底与 C7-08 120KB 延迟预算 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C10-CONSENT-RUNTIME-ACCEPT-DOT5 | C10 已编译站点同意或拒绝后的统计脚本独立验收 | review | P1 | FRZ-05、PKG-16、PKG-31 | C10 |  |  |  |
 | C3-HISTORY-REPUBLISH-QA-DOT5 | 验收恢复从未上线的中间草稿时预览、撤销栈与独立再发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-PHOTO-SLOT-PUBLISH-QA-DOT5 | 验收手机编辑单个实拍图位后的预览和发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
@@ -262,6 +264,7 @@
 | B1-PRODUCT-CSV | 产品 CSV 原文导入后端（PR #117 补登） | feature | P2 |  | B1 |  |  |  |
 | B1-WIZARD-CONTACT-TEXT | 开通向导按文本保留公司联系电话和 WhatsApp 的前导零 | fix | P2 | PKG-07、PKG-08、PKG-13 | B1 |  |  |  |
 | B2-EDITOR-FACT-EXPIRY-GATE | 首页编辑器对齐事实有效期（PR #206 补登） | feature | P2 |  | B2 |  |  |  |
+| B2-FACT-CHINESE-RANK-CLAIMS | 将明确的全球、世界、全国及行业第一或最大中文声明纳入候选事实高风险下限 | fix | P2 | FRZ-05、PKG-08 | B2 |  |  |  |
 | B2-FACT-CONFIRM-CALENDAR-DATE | 确认商户事实前校验确认时间的原始日历日期 | fix | P2 | FRZ-05、PKG-08 | B2 |  |  |  |
 | B2-FACT-CONFIRM-RPC-TIME | 商户事实确认只在省略时间时使用默认值 | fix | P2 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15 | B2 |  |  |  |
 | B2-FACT-HASH-RANK | Correct standalone #1 ranking in candidate facts（PR #252 补登） | feature | P2 |  | B2 |  |  |  |

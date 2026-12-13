@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "94272d1edc3d06447c23edbaf8fa64fbd8d95fb1b53d53d673123775ae765bc4",
+  "head": "07daa3b0ebe02c31d2972190985e744cddfd9126cef93b5267c0625effef38ff",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4902,
+  "seq": 4911,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23940,6 +23940,38 @@
       "title": "D4 商户端读取本人截至指定日期最早到期的商机跟进",
       "updated_at": "2026-12-13T09:46:34.424Z"
     },
+    "ADM-CRM-DUE-FOLLOWUPS-VIEW": {
+      "accept": "原 /customers 保留 M10、导入入口及首屏零请求，仅加 /customers/follow-ups 独立只读入口。复用 #577，用户明确提交真实非零年份日历日后才发单一 throughOn 的同源 GET；不默认今天，不换算时区。按原序列出截至当天本人最早 50 项商机标识与跟进日期，空、无权、未登录和错误区分，换日或会话清空，不受旧响应覆盖。双语、键盘与窄屏可用；不推测客户姓名、总数、金额、下一页，不改期、不通知、不写业务数据、不改旧锁或服务，仅隔离合成验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:34:26.574Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02"
+      ],
+      "id": "ADM-CRM-DUE-FOLLOWUPS-VIEW",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: forms、accessibility、capture-location-agnostic-data。沿用 M10、#429，D46 仅读本人到期项。换日、失权或切换视图清空结果。",
+          "ts": "2026-12-13T10:34:26.702Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "旧页 20 红 1 绿；隔离回归 114/114（新 21，#577 14，#480 22）。类型与格式通过。真 Next 本地 2 次 401、9 次 400、未配库 3 次 503。320/390/1440 Chromium 合成数据验证零预读、闰日 50 项、清除日期、键盘重试与失权；桌面另核语言切换。未部署，不发通知。",
+          "ts": "2026-12-13T10:34:26.826Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D4 在客户页按所选截止日查看本人最早到期的商机跟进",
+      "updated_at": "2026-12-13T10:34:26.826Z"
+    },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
       "attempts": 0,
@@ -25144,6 +25176,40 @@
       "status": "ready",
       "title": "首页编辑器对齐事实有效期（PR #206 补登）",
       "updated_at": "2026-12-12T14:51:13.517Z"
+    },
+    "B2-FACT-CHINESE-RANK-CLAIMS": {
+      "accept": "仅对固定范围及明确排名边界的中文第一或最大声明抬高新候选风险，支持文本和列表；季度、批次、一般技术参数和型号不受新增规则影响。保留原分类、人工确认和证据要求，不动历史事实。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:34:26.956Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B2-04",
+        "B2-05"
+      ],
+      "id": "B2-FACT-CHINESE-RANK-CLAIMS",
+      "kind": "fix",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "按 B2-04/05，仅对新候选的文本或列表条目补充全球、世界、全国、行业与第一或最大组合的句末、指定标点和称号边界。沿用既有高风险证明、人工确认，不回写历史；既有宽规则未改，不覆盖所有语序。",
+          "ts": "2026-12-13T10:34:27.076Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 独立先锁 8 红 10 绿；修复后目录包 40 文件 278/278，另以合成会话联验已挂商户事实建草稿和证据确认 RPC 1/1。9 份锁、TS、Biome、S5 静审通过。无真实宣传、外发或发布。",
+          "ts": "2026-12-13T10:34:27.197Z"
+        }
+      ],
+      "parent": "M-B2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "将明确的全球、世界、全国及行业第一或最大中文声明纳入候选事实高风险下限",
+      "updated_at": "2026-12-13T10:34:27.197Z"
     },
     "B2-FACT-CONFIRM-CALENDAR-DATE": {
       "accept": "拒绝不存在的确认年月日，失败时不替代原事实、不改变草稿和审计；保留合法闰日、UTC、正负时区偏移、小数秒及现有权限、证据、有效期逻辑。",
@@ -27341,12 +27407,45 @@
           "actor": "claude",
           "text": "所有者 2026-12-03 同意放宽买家站脚本预算：C7-08 改为首屏 ≤70 KB（renderer 锁定测试不变）+ 首屏后延迟加载的动效层 ≤120 KB，自托管、零第三方、减少动态效果时不加载；3D、灯箱点了才加载不计入。预设见 Figma 148:541。",
           "ts": "2026-12-03T10:07:04.450Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "已通过 C1-MOTION-LAYER（基于含 PR #428 C1-BLK2 的最新 main 交付）落齐 Figma [127:254] Motion Spec 128:262 全量 :root 变量与 [148:541] 八大动效预设、自托管延迟动效层 assets/motion.<hash>.js（<= 120 KB，零外链，reduced-motion 绝不加载）及 C7-08 两级性能预算审计；锁测 .eng/test-locks/locks-c1-motion-layer-tests.json 全绿。",
+          "ts": "2026-12-13T10:34:27.568Z"
         }
       ],
       "priority": "P1",
       "status": "pending",
       "title": "买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB）",
-      "updated_at": "2026-12-03T10:07:04.450Z"
+      "updated_at": "2026-12-13T10:34:27.568Z"
+    },
+    "C1-MOTION-LAYER": {
+      "accept": "严格对齐 Figma 128:262 Site Motion 变量与 148:541 八大动效预设；prefers-reduced-motion: reduce 绝不加载延迟动效脚本且 8 预设全静态降级；C7-08 两级预算（首屏 <=70KB + 延迟动效层 <=120KB）与零外链脚本全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:34:27.328Z",
+      "deps": [
+        "C1-VAR"
+      ],
+      "evidence": [],
+      "fps": [
+        "C1-05",
+        "C7-08"
+      ],
+      "id": "C1-MOTION-LAYER",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：motion、parallax-scroll-effects、dynamic-sibling-animations、animate-to-from-top-layer（@supports (animation-timeline: view()/scroll()) and (animation-range: entry)、--sibling-index 上限 8 项交错、@view-transition 仅限 no-preference、禁用 0.01ms、WCAG 2.2.2 跑马灯暂停联动、首屏后延迟自托管脚本在 prefers-reduced-motion: reduce 时绝不加载）。",
+          "ts": "2026-12-13T10:34:27.446Z"
+        }
+      ],
+      "parent": "C1-MOTION",
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站动效层（C1-MOTION 交付）：Site Motion 变量、8 大动效预设、减少动态效果兜底与 C7-08 120KB 延迟预算",
+      "updated_at": "2026-12-13T10:34:27.446Z"
     },
     "C1-SITE-ROW-DEFAULT-PG": {
       "accept": "只修既有 ensureSiteRowInDb 的初始写入，依赖数据库默认 DRAFT 状态，兼容初始及完整迁移；保留默认与指定语言、幂等返回原站点、既有状态不改和租户隔离。只在隔离测试库验证；不改变授权、表结构、域名绑定、发布和外部服务。",
