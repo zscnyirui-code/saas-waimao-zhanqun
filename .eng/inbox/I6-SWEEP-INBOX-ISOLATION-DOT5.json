@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I6-SWEEP-INBOX-ISOLATION-DOT5",
+      "title": "锁定例行合成巡检不会写入商户询盘",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I6",
+      "deps": [
+        "PKG-25",
+        "FRZ-05"
+      ],
+      "accept": "通过合成 Ops 会话运行本地实际全量巡检。一次真实本地发布的商户只产生其首页和询盘 API 的探测记录；未发布对照不探测、重复追踪不重复探测，重复巡检不会在任一商户收件箱产生线索或虚假逾期。不访问真实主机，不注入漏洞、发信或部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "I6-SWEEP-INBOX-ISOLATION-DOT5",
+      "text": "在 58d2e2f 的 local 集群用两组模拟商户和带工单的 Ops 会话调用两轮 ops.runSchedulerSweep。A 重复追踪，首轮仅 A 已发布；121 分钟后 B 发布，次轮 A、B 各一组探测。两轮共 6 个成功样本、3 条独立合成询盘；商户含垃圾箱列表为空，越过 SLA 后无逾期、无通知或发信。Vitest 定向 1/1，测试锁 1/1，local-server 类型检查和测试文件 Biome 均通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "I6-SWEEP-INBOX-ISOLATION-DOT5",
+      "title": "补齐例行巡检与商户收件箱隔离联调验收",
+      "summary": "从本地 Admin 发布和 Ops 入口联调实际调度、首页采样及 CRM 收件箱，覆盖未发布对照、追踪去重和跨 SLA 重跑。只新增测试及其锁，不代表线上探测、真实部署或数据库持久化已验收。"
+    }
+  ]
+}
