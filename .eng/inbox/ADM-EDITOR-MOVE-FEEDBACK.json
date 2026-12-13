@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-MOVE-FEEDBACK",
+      "title": "简易编辑器仅在区块确实重排时播报移动成功",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "C3-PUCK-B",
+        "C3-PUCK-C"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-02",
+        "C3-07"
+      ],
+      "accept": "简易模式上移或下移被只读阻止时，不播报成功、不抢焦点，原有顺序和只读提示保持；实际重排后保留双语反馈和可用按钮回焦。合成验收，不改锁、权限、保存、其它动作及旧锁测。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-MOVE-FEEDBACK",
+      "text": "C3-02、C3-07（MWG: accessibility）。简易模式按本轮渲染的目标位置核对区块，移动生效才更新双语读屏文本并让同一可用按钮留在视口。只读拦截时不报成功，也不再延后抢焦点。保留编辑锁提示、顺序规则与保存链路。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-MOVE-FEEDBACK",
+      "text": "原合成验收 4/12，修正后 12/12；含回归 15 组 213/213、12 份锁、类型与格式通过。断网 Chromium 320/390/1440 中英，模拟持锁与只读，实按 Tab、Enter、空格，检查列表、状态文本与焦点位置。另修 320 英文下移后焦点按钮超出视口。未接真实草稿、网络、保存或发布。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-MOVE-FEEDBACK",
+      "title": "简易模式的移动提示以实际顺序为准",
+      "summary": "只读时不会误报区块已移动或把焦点抢回。移动后，同一操作按钮仍可用时会保持可见。"
+    }
+  ]
+}
