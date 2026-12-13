@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：E1 形式发票生成前核对原报价总额与行小计（E1-PROFORMA-TOTAL-CONSISTENCY）</h3>
+      <p>冷静期拦截仍优先。按最小货币单位精确累加既有行小计，溢出或不一致即拒绝，不替用户改价。中英输出复用同一份已核验行小计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户可读取指定商品的已存英简繁文案（B4-MERCHANT-PRODUCT-COPY-READ-PG）</h3>
+      <p>仅按本租户单件商品、指定语言及当前成员读取权限查询，保留描述空值、卖点和应用场景顺序。简繁体独立，不返回编辑者。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：三端样式令牌、按钮按下态与 Edge 启动守卫统一（ADM-UI-TOKENS-SYNC）</h3>
+      <p>补齐 Button 五变体按下反馈与 danger 变体，对齐 admin/ops/www 三端 Tokens v2、7 档字号与浮层动效时长（320ms/240ms），并在 Edge 编译路径门控 instrumentation.ts 的 Node-only 导入以消除开发态 node:fs 警告。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：编辑器可查看首页已保存版本（ADM-EDITOR-SAVED-VERSIONS）</h3>
+      <p>展开后按版本号从新到旧显示保存记录，区分查询时的草稿号与历史版本号。支持查看更早的版本，不会改动页面。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：读取商户素材库的逻辑存储用量（B5-ASSET-STORAGE-USAGE-PG）</h3>
       <p>按两类实际记录分别合计素材和派生文件字节，一份素材有多个规格时不重复累加原件。空库显示零，超大合计保留全部整数位。</p>
     </article>

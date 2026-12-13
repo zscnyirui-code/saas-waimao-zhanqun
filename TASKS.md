@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 450 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 454 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 68 |
-| 就绪（ready） | 198 |
+| 等待依赖（pending） | 69 |
+| 就绪（ready） | 201 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 198
+## 就绪（ready）· 201
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,7 @@
 | XR-J4-MIGRATION-UPGRADE-PREFLIGHT | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | review | P0 | J4-MIGRATION-UPGRADE-PREFLIGHT | J4 |  |  |  |
 | A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5 | 独立验收：商户续做保留进度，联系方式过期后重新核验 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15 | A3 |  |  |  |
 | A6-PREF-COMPOSITION-ACCEPT-DOT5 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | review | P1 | FRZ-04、FRZ-05、PKG-34 | A6 |  |  |  |
+| ADM-EDITOR-SAVED-VERSIONS | 商户编辑器：只读展示当前首页已保存的草稿版本列表 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-PROD-PACK-PREVIEW | 产品页只读查看行业包锁定版本及候选品类差异 | feature | P1 | FRZ-09、ADM-UI | B6 |  |  |  |
 | ADM-PROD-RELATION-SWITCH-QA | 商户后台：锁定同账号切换租户后商品关联的读写权限 | review | P1 | FRZ-09、PKG-04、PKG-08 | B4 |  |  |  |
 | B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5 | 独立验收：证书到期联动已确认事实和编辑器预检 | review | P1 | FRZ-04、FRZ-05、PKG-08、PKG-34 | B2 |  |  |  |
@@ -148,6 +149,7 @@
 | B4-CATEGORY-REPARENT-TREE | 修复产品分类移动后的子树层级（PR #298 补登） | feature | P2 |  | B4 |  |  |  |
 | B4-CATEGORY-TREE-READ-PG | B4-01 商户只读查询本租户产品分类树层级及顺序 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-MARKET-CERT-HINTS-READ | B4-11 产品目标市场认证提示只读查询 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30、PKG-34 | B4 |  |  |  |
+| B4-MERCHANT-PRODUCT-COPY-READ-PG | B4-07 商户精确读取本租户单个商品已存的指定语言文案 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-PRODUCT-ASSET-LINKS-PG | B4-06 商户只读查询本租户商品已关联的媒体与文件 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-PRODUCT-RELATIONS-PG | 产品配件、替代型号与相关产品持久化（PR #194 补登） | feature | P2 |  | B4 |  |  |  |
 | B4-QUOTE-TIER-MINIMUM | 报价草稿未达到最低数量时不套阶梯价（PR #207 补登） | feature | P2 |  | B4 |  |  |  |
@@ -203,6 +205,7 @@
 | D4-OWN-DEAL-FORECAST-AMOUNT-PG | 更正本人未关闭商机的内部预计金额（PR #317 补登） | feature | P2 |  | D4 |  |  |  |
 | D5-CHAT-ZH-TW-LEAD-CAPTURE | D5 站点客服识别繁体中文询价、交期、起订量及定制需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | DEPLOY-ADMIN-PROFILE | 测试服后台启动时必须显式指定档位 | fix | P2 |  |  |  |  |  |
+| E1-PROFORMA-TOTAL-CONSISTENCY | E1 形式发票生成时核对行项目小计之和与报价总额 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY | E1 人工批准报价严格校验有效期并在到期拒绝时保留原草稿 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E1-QUOTE-LINE-BOUNDS | E1 报价草稿及修订统一限制行描述长度与整数数量 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-15 | E1 |  |  |  |
 | E2-SANDBOX-EVIDENCE | 收款连接沙箱成功记录只读预检（PR #191 补登） | feature | P2 |  | E2 |  |  |  |
@@ -263,7 +266,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 68
+## 等待依赖（pending）· 69
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -316,6 +319,7 @@
 | M-I2 | 模块 I2 信任与安全（R1，8 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I2 |  |  |  |
 | M-I5 | 模块 I5 合规运营（R1，14 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-I1 | I5 |  |  |  |
 | M-I7 | 模块 I7 平台官网与获客（R1，4 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、FRZ-09 | I7 |  |  |  |
+| ADM-UI-TOKENS-SYNC | 三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫 | fix | P2 | FRZ-09、ADM-UI、ADM-UI-BUTTON-PRESSED |  |  |  |  |
 | CH-6 | 主链路 6：签授权到内容计划到过闸门到发帖（沙箱）（端到端） | chain | P2 | M-B2、M-B3、M-B4、M-B5、M-B6、M-B7、M-F1、M-F2、M-F3、M-F4、M-H1、M-H2、M-H5、M-H6、M-I3、M-J3 |  |  |  |  |
 | CH-7 | 主链路 7：报价到收款到对账到退款（沙箱）（端到端） | chain | P2 | M-A6、M-D1、M-D2、M-D3、M-E1、M-E2、M-E3、M-E4、M-J3 |  |  |  |  |
 | FIX-M-J5-C | M-J5 修复后安全审查余项：编排步骤加租约防并发重复调外部（RUNNING 可原样再进）、组件非 ADOPTED 时删除记失败继续而非中途抛错、重复开户外部返回新对象时映射与孤儿处理、assertRequestScope 与插入之间的并发窗口（真库验证）、审计去重限定系统写入方 | fix | P2 | FIX-M-J5 |  |  |  |  |

@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f0d7fbec8b4fd1918134f29ca6f19d7aa8709b34ea8e2e7d010b69ad11824164",
+  "head": "5eae689d60a576e7cb25f7294a91a45e55c2ec0b788381d0191a856df9bb339c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4498,
+  "seq": 4506,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23087,6 +23087,34 @@
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:48.272Z"
     },
+    "ADM-EDITOR-SAVED-VERSIONS": {
+      "accept": "仅真实已入库且有当前语言的首页，展开后通过现有 GET 读取历史，按 nextBefore 查看更早条目，分开显示查询时草稿号及版本号、作者类型和本地时间；中英双语、键盘与窄屏、空错重试、切换后清除旧结果；不含比较、恢复或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:07.097Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-B"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-08"
+      ],
+      "id": "ADM-EDITOR-SAVED-VERSIONS",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: html、accessibility、form-factor-adaptation、content-first-noise-reduction。D52 仅做版本列表。UI 20、#202 接口 11、草稿与主题等回归 64，合计 95/95（数据库用 pg 内存桥）；优化时间列后 UI 20/20。新旧锁、类型与静态检查通过。云端 Chromium：真实 Next 沙盒登录，无库演示未请求历史；另调接口 401/503。以 79 项迁移的 PGlite 合成数据回放真实服务投影，隔离组件在 1440/390/320 三视口和三个时区下键盘展开、50+3 分页、同游标重试、刷新、模拟失权清屏，无横向溢出。未连生产库，未部署。",
+          "ts": "2026-12-13T04:48:07.257Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户编辑器：只读展示当前首页已保存的草稿版本列表",
+      "updated_at": "2026-12-13T04:48:07.257Z"
+    },
     "ADM-FACT": {
       "attempts": 0,
       "created_at": "2026-12-12T14:50:49.732Z",
@@ -23308,6 +23336,31 @@
       "status": "ready",
       "title": "商户后台：登录、语言切换与退出按钮按下态",
       "updated_at": "2026-12-13T02:17:24.924Z"
+    },
+    "ADM-UI-TOKENS-SYNC": {
+      "accept": "Button 全部 5 个变体（含 danger）按 Figma Button 3:20 补齐可用态门控 :active 按下反馈与禁用/忙碌不透明度；admin/ops/www 三端 globals.css 保持 Tokens v2 一致、统一 7 档字号（www 另含 Display/Hero 与 Display/Section）与浮层动效令牌（320ms/240ms）；Sheet/DropdownMenu 浮层动效接入令牌并挂 motion-safe；admin instrumentation.ts 在 Edge 下门控 Node-only 导入消除 node:fs 警告并保留生产档位失败关闭守卫。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:07.438Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "ADM-UI-BUTTON-PRESSED"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-UI-TOKENS-SYNC",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：natural-interactions（清晰悬停/焦点/按下反馈且保持 :focus-visible 可见、无缩放位移）、forms、accordion、interest-triggered-tooltips、sortable-table。对照 Figma 0:1（Button 3:20、7 档字号 2:37–2:43、Tokens v2）与 Site Motion 128:254（overlay enter 320ms / exit 240ms）完成三端 globals.css、Button、Sheet、DropdownMenu 与 instrumentation.ts 对齐，不破坏已合并的 ADM-UI-BUTTON-PRESSED 锁定测试。",
+          "ts": "2026-12-13T04:48:07.601Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "pending",
+      "title": "三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫",
+      "updated_at": "2026-12-13T04:48:07.601Z"
     },
     "ADM-WALLET": {
       "attempts": 0,
@@ -23927,6 +23980,36 @@
       "status": "ready",
       "title": "B4-11 产品目标市场认证提示只读查询",
       "updated_at": "2026-12-11T23:27:34.128Z"
+    },
+    "B4-MERCHANT-PRODUCT-COPY-READ-PG": {
+      "accept": "MEMBER 按 product.manage/read 只读可用本租户单个商品指定的开放语言文案：语言、标题、可空描述、卖点、应用场景。英简繁独立，不回退；本商品缺该文案返回 null。无权拒绝，跨租户与商品不存在一致。不取编辑身份，不生成、审批或发布。完整迁移隔离库验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:07.774Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-07"
+      ],
+      "id": "B4-MERCHANT-PRODUCT-COPY-READ-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B4-07 只读。dot4 后续可用 @platform/db-repositories/merchant-product-copy 的 readMerchantProductCopy(db, member, productId, locale)，身份由可信商户会话提供。仅返回 locale、title、description、sellingPoints、applications 或 null；无权拒绝。按 OPEN_SITE_LOCALES 精确区分 en/zh-CN/zh-TW，无文案不作回退。不生成、审批或发布，不作为买家站数据源。S2 先锁 5 红（缺模块），实现后 79 迁移隔离 PGlite 5/5，内存桥正式执行 1 个锁文件。另以合成运营开通两租户，测试库写入三语文案，两次断开重连验证按语言更新和跨租隔离。类型、Biome、S5 预审通过，未替代交叉评审。",
+          "ts": "2026-12-13T04:48:07.936Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-07 商户精确读取本租户单个商品已存的指定语言文案",
+      "updated_at": "2026-12-13T04:48:07.936Z"
     },
     "B4-PRODUCT-ASSET-LINKS-PG": {
       "accept": "MEMBER 按产品权限读取本租户已挂素材，按 sort_order 与 asset_id 稳定分页，返回关联角色、变体归属及是否确认；隔离其他产品、租户和无权成员，不返回存储地址或确认人，不写入或决定公开资格。",
@@ -25960,6 +26043,37 @@
       "status": "completed",
       "title": "Figma：后台 SEO 工作台（逐页标题描述与搜索预览、301、站点地图、结构化数据与 hreflang 状态、站长工具与收录数据、分享卡片、图片 alt 与性能体检、AI 搜索可见性）",
       "updated_at": "2026-12-03T10:07:14.338Z"
+    },
+    "E1-PROFORMA-TOTAL-CONSISTENCY": {
+      "accept": "限已归属 dot3 的 PKG-28 实际单据入口 createTransactionalDocsEngine().renderProformaInvoice，在 packages/transactional-docs/src/proforma.ts 校验，不改共享契约。仅用离线合成报价；逐行按既有数量与最小货币单位单价安全整数规则计算小计，以 BigInt 精确求和。输入总额偏大、偏小、单行或累计越过安全整数均拒绝并返回 AppError(invalid_input)，不重定价、不改输入；保留既有冷静期优先。正确金额（含零、边界、多行与 JPY）中英输出、纯文本和内容摘要不变。独立锁测先行，不改旧锁、模板、排版、HTTP、审批、邮件或支付，不调用真实服务。",
+      "attempts": 0,
+      "created_at": "2026-12-13T04:48:08.110Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-11",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-05"
+      ],
+      "id": "E1-PROFORMA-TOTAL-CONSISTENCY",
+      "kind": "fix",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 #414：登记 2083902a，S2 独立锁测 467101e1（USD 差一、JPY 差一、零报非零与累计溢出共 5 红，另 8 个对照过）。S4 ca9de3e6 / e13130f3：TR-000291 离线合成 13/13，TR-000292 类型、Biome、双锁、diff 通过，TR-000293 原单据定向 7/7，TR-000294 三币种 USD/JPY/KWD 合法样本的 HTML、纯文本及摘要与原版一致。S5 独立复核含 30 例正常输出逐字相同。仅 PKG-28 单据入口，不改模板、HTTP、审批或支付，不开具真实单据或外发。",
+          "ts": "2026-12-13T04:48:08.280Z"
+        }
+      ],
+      "parent": "M-E1",
+      "priority": "P2",
+      "status": "ready",
+      "title": "E1 形式发票生成时核对行项目小计之和与报价总额",
+      "updated_at": "2026-12-13T04:48:08.280Z"
     },
     "E1-QUOTE-APPROVAL-EXPIRY-BOUNDARY": {
       "accept": "仅修改 packages/trade-payments/src/payout-and-quotes.ts 的 approveAndSendQuote。与 0610 约束和 quoteMachine 对齐：在本租户有 quote.send 权限、关联账户有效的普通草稿上，截止 T 前 1 毫秒可人工批准为 SENT 并记录批准人及一次原有 quote.sent 审计；T 当刻和 T 后拒绝为 invalid_state，保持草稿 DRAFT、原批准人字段、版本和其余内容不变，不写成功审计，不将草稿改为 EXPIRED。独立锁测使用合成租户和注入时钟，限本地领域流转；不改其他生命周期、买家链接、Worker、API、迁移、旧锁或金额规则，不触发邮件、支付、部署等外部操作。",
