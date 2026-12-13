@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 560 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 561 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 303 |
+| 就绪（ready） | 304 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 303
+## 就绪（ready）· 304
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -156,6 +156,7 @@
 | A3-ONBOARDING-START-RESUME | 商户开通向导的数据库开始与续读（PR #160 补登） | feature | P2 |  | A3 |  |  |  |
 | A3-READINESS-CONTACT-VALUE | 开通向导只将已填写的联系方式计入最低资料（PR #272 补登） | feature | P2 |  | A3 |  |  |  |
 | A4-KYB-CASE-STATUS-READ | 企业所有者验证进度查询（PR #195 补登） | feature | P2 |  | A4 |  |  |  |
+| A4-KYB-COUNTRY-CODE-SHAPE | A4-05 企业验证提交前统一核对注册国、受益人国籍与常住地的国家代码格式 | fix | P2 | FRZ-05、PKG-03、PKG-04 | A4 |  |  |  |
 | A4-KYB-RETENTION-CALENDAR-DATE | A4-11 企业验证提交前拒绝证明文件保留截止的不存在日期 | fix | P2 | FRZ-05、PKG-03、PKG-04 | A4 |  |  |  |
 | A4-KYB-UBO-EXACT-TOTAL | A4-05 企业验证按十进制精确核对最终受益人持股总额 | fix | P2 | FRZ-05、PKG-03、PKG-04 | A4 |  |  |  |
 | A6-13 | 持久化 Telegram 渠道绑定，换绑后重新验证（PR #175 补登） | feature | P2 |  | A6 |  |  |  |
