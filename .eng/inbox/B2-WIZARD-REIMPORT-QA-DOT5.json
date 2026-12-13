@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-WIZARD-REIMPORT-QA-DOT5",
+      "title": "锁定向导二次导入事实需要确认才生效",
+      "kind": "review",
+      "priority": "P1",
+      "module": "B2",
+      "deps": [
+        "PKG-08",
+        "PKG-13"
+      ],
+      "accept": "使用本地真实向导导入与事实账本。已确认的公司事实在重复导入的不同来源尚未经人确认时保持生效；拒绝一个新候选无副作用，确认另一个才切换有效版本并保留各自来源。只用合成资料。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-WIZARD-REIMPORT-QA-DOT5",
+      "text": "B2-02/03/08、A3-02/03/16。用本地商户身份经向导导入合成的结构化表格行，回退再导入两份不同公司名，分别选前一份、后一份。复核冲突来源、拒绝后就绪检查仍读旧名、确认后仅新名有效。Vitest 2/2，orchestration 类型检查、Biome 及新增锁 1/1 通过。未测真实文件解码、数据库持久化或浏览器。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B2-WIZARD-REIMPORT-QA-DOT5",
+      "title": "向导重导公司名：保留旧值直至商户确认",
+      "summary": "新增两条独立验收，覆盖两种商户选择顺序下候选的来源、拒绝与替代。只增加测试及锁，未改业务实现。"
+    }
+  ]
+}
