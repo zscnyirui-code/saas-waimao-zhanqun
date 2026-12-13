@@ -112,7 +112,7 @@ export interface GrowthOpsService {
 
   // G1..G4
   recordStorefrontVisit(input: PrivacyPageviewInput): { counted: boolean; setCookieHeader: null }
-  recordAttributedInquiry(input: { tenantId: string; socialPostId?: string }): void
+  recordAttributedInquiry(input: { tenantId: string; socialPostId?: string; createdAtIso?: string }): void
   buildWeeklyDigest(tenantId: string): WeeklyBusinessDigest
 
   // I1 / I2 运营跨租户访问（必填工单号与理由并写审计）与恶意租户一键紧急冻结

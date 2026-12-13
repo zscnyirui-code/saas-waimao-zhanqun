@@ -12,7 +12,7 @@ import {
   requireNonEmptyString,
   type StoredPolicy,
 } from './store.ts'
-import type { AssignmentPolicy, InquiryIntentTier, InquiryRecord, InquirySubmissionInput } from './types.ts'
+import type { AssignmentPolicy, InquiryIntentTier, InquirySubmissionInput, InquirySubmissionResult } from './types.ts'
 
 /** D1-04 常见免费/公共邮箱域名：不用于推导企业官网域名 */
 const PUBLIC_EMAIL_DOMAINS = new Set([
@@ -400,9 +400,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     store.policiesByTenant.set(tid, stored)
   }
 
-  async function submitInquiry(
-    input: InquirySubmissionInput,
-  ): Promise<{ inquiry: InquiryRecord; deduplicated: boolean; merchantNotified: boolean; notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' }> {
+  async function submitInquiry(input: InquirySubmissionInput): Promise<InquirySubmissionResult> {
     const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
     const idempotencyKey = requireNonEmptyString(input.idempotencyKey, 'idempotencyKey')
     const buyerName = requireNonEmptyString(input.buyerName, 'buyerName')
@@ -548,6 +546,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
 
     return {
       inquiry: snapshot,
+      created: true,
       deduplicated: false,
       merchantNotified,
       notificationChannel,
