@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
@@ -7,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { requireSession } from '@/server/session'
 import en from './escalation/en.json'
 import zhCN from './escalation/zh-CN.json'
+import { ReplyTemplates } from './reply-templates'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,6 +26,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           <Link href="/inquiries/escalation">{(locale === 'en' ? en : zhCN).title}</Link>
         </Button>
       </div>
+      <ReplyTemplates key={randomUUID()} />
     </AppShell>
   )
 }
