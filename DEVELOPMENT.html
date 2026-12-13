@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 agents-pr-healer 停滞草稿秒摘除与 30 PR 截断漏洞（FIX-HEALER-STALE-TAKEOVER）</h3>
+      <p>在 healer.mjs 新增 shouldInspectDraftActivity 与 effectiveDraftActivityAt 纯函数并在 planPrHeal 支持 lastActivityAt，排除 github-actions[bot] 评论与贴摘标事件刷新 updated_at 导致的误判秒摘除与停滞掩盖，仅在必要旧草稿上按需核查；同步在 cli.mjs heal() 将扫描上限由 30 提至 100 并去重停滞提示尾评。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：SEO 工作台可用键盘切换四个页签（ADM-SEO-TABS-KEYBOARD）</h3>
       <p>Tab 进入当前页签，左右键可循环切换，Home 和 End 直达首尾。窄屏下获得焦点的页签会滚动到可见位置。</p>
     </article>

@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 898 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 901 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 77 |
-| 就绪（ready） | 637 |
+| 等待依赖（pending） | 78 |
+| 就绪（ready） | 639 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 637
+## 就绪（ready）· 639
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -48,6 +48,7 @@
 | FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | fix | P0 |  |  |  |  |  |
 | FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | fix | P0 |  |  |  |  |  |
 | FIX-GITHUB-API-RATELIMIT | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | fix | P0 |  |  |  |  |  |
+| FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | fix | P0 |  |  |  |  |  |
 | J4-DEPLOY-MIGRATION-PROOF | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 | infra | P0 | ENG-DEPLOY-RECEIPT、J4-MIGRATION-UPGRADE-PREFLIGHT |  |  |  |  |
 | LAUNCH-REAL-PG-E2E | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | chain | P0 | FRZ-04 |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
@@ -286,6 +287,7 @@
 | D1-D2-OPEN-WINDOW-RPC-DOT5 | 锁定买家首笔询盘合并边界与新会话的产品归属 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
 | D1-D3-FACT-REFRESH-RPC-DOT5 | 锁定买家询盘在产品规格更正后重新起草的事实版本 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D3 |  |  |  |
 | D1-E1-DRAFT-RETENTION-DOT5 | 锁定关联报价草稿后的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D1 |  |  |  |
+| D1-PUBLIC-INQUIRY-INSERT-PG | 为已验证买家表单提供仅写的持久询盘仓储（Dot3） | feature | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-18 | D1 |  |  |  |
 | D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5 | 独立验收：买家回执受抑制时仍保留商户询盘 | review | P1 | FRZ-04、FRZ-05、PKG-10、PKG-32 | D1 |  |  |  |
 | D1-SKU-QUANTITY-CRM | 保留单品询价的结构化数量供商户跟进 | fix | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D1-SKU-QUANTITY-INTAKE-DOT5 | 核对单品询价数量从买家表单到商户收件箱的传递 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
@@ -702,7 +704,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 77
+## 等待依赖（pending）· 78
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -748,6 +750,7 @@
 | XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  |  |  |
 | XR-FIX-CLAIMS-MAILBOX-TIMEOUT | 交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout） | review | P0 | FIX-CLAIMS-MAILBOX-TIMEOUT |  |  |  |  |
 | XR-FIX-GITHUB-API-RATELIMIT | 交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit） | review | P0 | FIX-GITHUB-API-RATELIMIT |  |  |  |  |
+| XR-FIX-HEALER-STALE-TAKEOVER | 交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover） | review | P0 | FIX-HEALER-STALE-TAKEOVER |  |  |  |  |
 | ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
