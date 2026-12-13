@@ -95,7 +95,7 @@ export function SalesCustomersDesktop({
       : `${copy.common.sortedBy}: ${t.columns[sort.key]} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
 
   return (
-    <div data-desktop-section="customers" className="mx-auto max-w-[1128px] space-y-5">
+    <div data-desktop-section="customers" className="relative mx-auto max-w-[1128px] space-y-5">
       {/* PageHeader — 移动端仅展示唯一的导入/跟进操作入口，桌面端呈现完整 D03 页头 */}
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4 md:mt-0">
         <div className="hidden min-w-0 flex-1 space-y-1 md:block">
@@ -167,7 +167,7 @@ export function SalesCustomersDesktop({
             aria-labelledby="customers-table-caption"
             className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
           >
-            <div className="overflow-x-auto">
+            <div className="relative overflow-x-auto">
               <table className="w-full min-w-[820px] border-collapse text-left">
                 <caption id="customers-table-caption" className="sr-only">
                   {t.tableCaption}
@@ -195,7 +195,7 @@ export function SalesCustomersDesktop({
                     <th scope="col" className="bg-surface-muted px-3 py-2 text-sm font-medium text-ink-muted">
                       {t.columns.tag}
                     </th>
-                    <th scope="col" className="bg-surface-muted px-3 py-2 text-right text-sm font-medium text-ink-muted">
+                    <th scope="col" className="relative bg-surface-muted px-3 py-2 text-right text-sm font-medium text-ink-muted">
                       <span className="sr-only">{t.columns.action}</span>
                     </th>
                   </tr>

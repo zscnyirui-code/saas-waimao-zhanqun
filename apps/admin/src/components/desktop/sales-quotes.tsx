@@ -71,7 +71,7 @@ export function SalesQuotesDesktop({ locale, initialState = 'empty', items = [] 
       : `${copy.common.sortedBy}: ${t.columns[sort.key]} (${sort.direction === 'asc' ? copy.common.ascending : copy.common.descending})`
 
   return (
-    <div data-desktop-section="quotes-editor" className="mx-auto max-w-[1128px] space-y-5">
+    <div data-desktop-section="quotes-editor" className="relative mx-auto max-w-[1128px] space-y-5">
       {/* 面包屑 */}
       <Breadcrumb aria-label={t.actions.editorCrumb}>
         <BreadcrumbList>
@@ -198,7 +198,7 @@ export function SalesQuotesDesktop({ locale, initialState = 'empty', items = [] 
               aria-labelledby="quotes-editor-caption"
               className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
             >
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full min-w-[780px] border-collapse text-left">
                   <caption id="quotes-editor-caption" className="sr-only">
                     {t.tableCaption}
@@ -223,7 +223,7 @@ export function SalesQuotesDesktop({ locale, initialState = 'empty', items = [] 
                       <th scope="col" className="bg-surface-muted px-3 py-2 text-sm font-medium text-ink-muted">
                         {t.columns.payment}
                       </th>
-                      <th scope="col" className="bg-surface-muted px-3 py-2 text-right text-sm font-medium text-ink-muted">
+                      <th scope="col" className="relative bg-surface-muted px-3 py-2 text-right text-sm font-medium text-ink-muted">
                         <span className="sr-only">{t.columns.action}</span>
                       </th>
                     </tr>

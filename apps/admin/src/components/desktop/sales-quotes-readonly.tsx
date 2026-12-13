@@ -89,7 +89,7 @@ export function SalesQuotesReadonlyDesktop({ locale, title, children }: SalesQuo
         aria-labelledby="quotes-readonly-caption"
         className="overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
       >
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <caption id="quotes-readonly-caption" className="sr-only">
               {t.tableCaption}
