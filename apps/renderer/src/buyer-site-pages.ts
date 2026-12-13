@@ -1,0 +1,520 @@
+// P0-2：将 11 套买家页面模板（B05–B12、P01–P05）接入静态站点发布产物。
+// 不修改 buyer-pages-templates.ts 模板源；在编译期按语言生成路由页、外置内联脚本为同源哈希 JS、
+// 本地化站内链接并移除指向不存在路由的导航项与语言胶囊、处理路由冲突与 sitemap/robots/canonical。
+
+import { createHash } from 'node:crypto'
+import { AppError, type SiteLocale } from '@platform/core'
+import type { SiteSettings, Theme } from '@platform/sitespec'
+import {
+  type AntiFraudBankVerifyPageInput,
+  type BuyerPageShellOptions,
+  type BuyerQuotePiPageInput,
+  type CatalogSearchPageInput,
+  type FactoryCapabilitiesPageInput,
+  type InquiryBasketPageInput,
+  type MilestoneCheckoutPageInput,
+  type OemOdmEngineeringPageInput,
+  type PaymentOutcomeReceiptPageInput,
+  type PrivacyCookieDsarPageInput,
+  renderAntiFraudBankVerifyPage,
+  renderBuyerQuotePiPage,
+  renderFactoryCapabilitiesPage,
+  renderInquiryBasketPage,
+  renderMilestoneCheckoutPage,
+  renderNotFoundOrSuspendedPage,
+  renderOemOdmEngineeringPage,
+  renderPaymentOutcomeReceiptPage,
+  renderPrivacyCookieDsarPage,
+  renderProductCatalogSearchPage,
+  renderTechnicalDownloadsFaqPage,
+  type TechnicalDownloadsFaqPageInput,
+} from './buyer-pages-templates.ts'
+import type { BuyerThemePresetId } from './buyer-site-themes.ts'
+
+export interface BuyerQuoteBundleInput {
+  readonly token: string
+  readonly quote: Omit<BuyerQuotePiPageInput, keyof BuyerPageShellOptions>
+  readonly checkout?: Omit<MilestoneCheckoutPageInput, keyof BuyerPageShellOptions | 'verifyAccountHref'> & {
+    readonly verifyAccountHref?: string
+  }
+  readonly bankVerify?: Omit<AntiFraudBankVerifyPageInput, keyof BuyerPageShellOptions | 'returnToCheckoutHref' | 'reportMismatchHref'> & {
+    readonly returnToCheckoutHref?: string
+    readonly reportMismatchHref?: string
+  }
+  readonly outcome?: Omit<PaymentOutcomeReceiptPageInput, keyof BuyerPageShellOptions>
+}
+
+export interface BuyerPagesCompileInput {
+  readonly themePreset?: BuyerThemePresetId
+  readonly brandName?: string
+  readonly legalEntityName?: string
+  readonly companyAddress?: string
+  readonly contactEmail?: string
+  readonly whatsappHref?: string
+  readonly reportSiteHref?: string
+  readonly basket?: Omit<InquiryBasketPageInput, keyof BuyerPageShellOptions>
+  readonly catalog?: Omit<CatalogSearchPageInput, keyof BuyerPageShellOptions>
+  readonly factory?: Omit<FactoryCapabilitiesPageInput, keyof BuyerPageShellOptions>
+  readonly oemOdm?: Omit<OemOdmEngineeringPageInput, keyof BuyerPageShellOptions>
+  readonly downloadsFaq?: Omit<TechnicalDownloadsFaqPageInput, keyof BuyerPageShellOptions>
+  readonly privacyCenter?: Omit<PrivacyCookieDsarPageInput, keyof BuyerPageShellOptions>
+  readonly quotes?: readonly BuyerQuoteBundleInput[]
+}
+
+export interface AppendBuyerTemplatePagesParams {
+  readonly buyerPages: BuyerPagesCompileInput | undefined
+  readonly settings: SiteSettings
+  readonly theme: Theme
+  readonly baseUrl: string
+  readonly siteNoindex: boolean
+  readonly files: Record<string, { readonly content: string; readonly contentType: string }>
+  readonly sitemapRoutes: string[]
+}
+
+const QUOTE_TOKEN_RE = /^[A-Za-z0-9_-]{24,128}$/
+
+function sha256Short(input: string): string {
+  return createHash('sha256').update(input, 'utf8').digest('hex').slice(0, 12)
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+}
+
+function localizedRoute(route: string, locale: SiteLocale, defaultLocale: SiteLocale): string {
+  const clean = route.startsWith('/') ? route : `/${route}`
+  if (locale === defaultLocale) return clean
+  return clean === '/' ? `/${locale}` : `/${locale}${clean}`
+}
+
+function routeToHtmlFilePath(locRoute: string): string {
+  const trimmed = locRoute.replace(/^\/+|\/+$/g, '')
+  return trimmed.length === 0 ? 'index.html' : `${trimmed}/index.html`
+}
+
+function normalizeRoutePath(rawPath: string): string {
+  const clean = rawPath.split(/[?#]/)[0] ?? '/'
+  const trimmed = clean.replace(/^\/+|\/+$/g, '')
+  return trimmed.length === 0 ? '/' : `/${trimmed}`
+}
+
+function inferThemePreset(theme: Theme, explicit?: BuyerThemePresetId): BuyerThemePresetId {
+  if (explicit) return explicit
+  if (theme.id.includes('industrial') || theme.id.includes('midnight')) return 'midnight-technical'
+  if (theme.industry === 'small-appliance') return 'industrial-catalog'
+  return 'warm-architectural'
+}
+
+function inferBrandName(settings: SiteSettings, locale: SiteLocale, explicit?: string): string {
+  if (explicit && explicit.trim().length > 0) return explicit
+  const tpl = settings.seo.titleTemplate[locale] ?? settings.seo.titleTemplate[settings.defaultLocale] ?? ''
+  const cleaned = tpl
+    .replace(/%s/g, '')
+    .replace(/^[\s·|—-]+|[\s·|—-]+$/g, '')
+    .trim()
+  return cleaned || 'Storefront'
+}
+
+function validateQuoteTokens(buyerPages: BuyerPagesCompileInput | undefined): void {
+  if (!buyerPages?.quotes) return
+  for (const item of buyerPages.quotes) {
+    if (typeof item.token !== 'string' || !QUOTE_TOKEN_RE.test(item.token)) {
+      throw new AppError('validation_failed', `invalid quote token: must be 24-128 URL-safe characters`)
+    }
+  }
+}
+
+interface PlannedBuyerRoute {
+  readonly baseRoute: string
+  readonly indexable: boolean
+  readonly render: (locale: SiteLocale, shell: BuyerPageShellOptions, availableRoutes: ReadonlySet<string>) => string
+}
+
+function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defaultLocale: SiteLocale): readonly PlannedBuyerRoute[] {
+  const routes: PlannedBuyerRoute[] = []
+
+  routes.push({
+    baseRoute: '/inquiry-basket',
+    indexable: false,
+    render: (_locale, shell) =>
+      renderInquiryBasketPage({
+        ...shell,
+        items: buyerPages?.basket?.items ?? [],
+        attachments: buyerPages?.basket?.attachments,
+        mode: buyerPages?.basket?.mode,
+        receiptCode: buyerPages?.basket?.receiptCode,
+        formAction: buyerPages?.basket?.formAction ?? '/_api/inquiry',
+      }).html,
+  })
+
+  routes.push({
+    baseRoute: '/_status/not-found',
+    indexable: false,
+    render: (locale, shell, availableRoutes) => {
+      const homeHref = localizedRoute('/', locale, defaultLocale)
+      const productsRoute = localizedRoute('/products', locale, defaultLocale)
+      const catalogHref = availableRoutes.has(productsRoute) ? productsRoute : localizedRoute('/inquiry', locale, defaultLocale)
+      return renderNotFoundOrSuspendedPage({
+        ...shell,
+        variant: 'not_found',
+        homeHref,
+        catalogHref,
+      }).html
+    },
+  })
+
+  routes.push({
+    baseRoute: '/_status/suspended',
+    indexable: false,
+    render: (locale, shell) =>
+      renderNotFoundOrSuspendedPage({
+        ...shell,
+        variant: 'suspended',
+        homeHref: localizedRoute('/', locale, defaultLocale),
+      }).html,
+  })
+
+  if (buyerPages?.catalog) {
+    const catalog = buyerPages.catalog
+    routes.push({
+      baseRoute: '/products',
+      indexable: true,
+      render: (_locale, shell) =>
+        renderProductCatalogSearchPage({
+          ...shell,
+          ...catalog,
+        }).html,
+    })
+  }
+
+  if (buyerPages?.factory) {
+    const factory = buyerPages.factory
+    routes.push({
+      baseRoute: '/factory',
+      indexable: true,
+      render: (_locale, shell) =>
+        renderFactoryCapabilitiesPage({
+          ...shell,
+          ...factory,
+        }).html,
+    })
+  }
+
+  if (buyerPages?.oemOdm) {
+    const oemOdm = buyerPages.oemOdm
+    routes.push({
+      baseRoute: '/oem-odm',
+      indexable: true,
+      render: (_locale, shell) =>
+        renderOemOdmEngineeringPage({
+          ...shell,
+          ...oemOdm,
+          formAction: oemOdm.formAction ?? '/_api/inquiry',
+        }).html,
+    })
+  }
+
+  if (buyerPages?.downloadsFaq) {
+    const downloadsFaq = buyerPages.downloadsFaq
+    routes.push({
+      baseRoute: '/downloads',
+      indexable: true,
+      render: (_locale, shell) =>
+        renderTechnicalDownloadsFaqPage({
+          ...shell,
+          ...downloadsFaq,
+        }).html,
+    })
+  }
+
+  if (buyerPages?.privacyCenter) {
+    const privacyCenter = buyerPages.privacyCenter
+    routes.push({
+      baseRoute: '/privacy-center',
+      indexable: true,
+      render: (_locale, shell) =>
+        renderPrivacyCookieDsarPage({
+          ...shell,
+          ...privacyCenter,
+          dsarFormAction: privacyCenter.dsarFormAction ?? '/_api/dsar',
+        }).html,
+    })
+  }
+
+  for (const bundle of buyerPages?.quotes ?? []) {
+    const baseQuoteRoute = `/quote/${bundle.token}`
+    routes.push({
+      baseRoute: baseQuoteRoute,
+      indexable: false,
+      render: (locale, shell) =>
+        renderBuyerQuotePiPage({
+          ...shell,
+          ...bundle.quote,
+          checkoutHref: bundle.quote.checkoutHref ?? (bundle.checkout ? localizedRoute(`${baseQuoteRoute}/checkout`, locale, defaultLocale) : '#checkout'),
+          pdfHref: bundle.quote.pdfHref ?? '#pdf',
+          revisionActionHref: bundle.quote.revisionActionHref ?? localizedRoute('/inquiry', locale, defaultLocale),
+        }).html,
+    })
+
+    if (bundle.checkout) {
+      const checkout = bundle.checkout
+      routes.push({
+        baseRoute: `${baseQuoteRoute}/checkout`,
+        indexable: false,
+        render: (locale, shell) =>
+          renderMilestoneCheckoutPage({
+            ...shell,
+            ...checkout,
+            verifyAccountHref:
+              checkout.verifyAccountHref ?? (bundle.bankVerify ? localizedRoute(`${baseQuoteRoute}/verify-account`, locale, defaultLocale) : '#verify'),
+            wireSlipUploadAction: checkout.wireSlipUploadAction ?? '/_api/payments/wire-slip',
+          }).html,
+      })
+    }
+
+    if (bundle.bankVerify) {
+      const bankVerify = bundle.bankVerify
+      routes.push({
+        baseRoute: `${baseQuoteRoute}/verify-account`,
+        indexable: false,
+        render: (locale, shell) =>
+          renderAntiFraudBankVerifyPage({
+            ...shell,
+            ...bankVerify,
+            returnToCheckoutHref:
+              bankVerify.returnToCheckoutHref ?? localizedRoute(bundle.checkout ? `${baseQuoteRoute}/checkout` : baseQuoteRoute, locale, defaultLocale),
+            reportMismatchHref: bankVerify.reportMismatchHref ?? '/_api/report',
+          }).html,
+      })
+    }
+
+    if (bundle.outcome) {
+      const outcome = bundle.outcome
+      routes.push({
+        baseRoute: `${baseQuoteRoute}/payment`,
+        indexable: false,
+        render: (locale, shell) =>
+          renderPaymentOutcomeReceiptPage({
+            ...shell,
+            ...outcome,
+            latestPiHref: outcome.latestPiHref ?? localizedRoute(baseQuoteRoute, locale, defaultLocale),
+            contactSalesHref: outcome.contactSalesHref ?? localizedRoute('/inquiry', locale, defaultLocale),
+          }).html,
+      })
+    }
+  }
+
+  return routes
+}
+
+function extractInlineScriptsToAssets(html: string, files: Record<string, { readonly content: string; readonly contentType: string }>): string {
+  return html.replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/g, (full, attrs = '', body = '') => {
+    if (/type="application\/ld\+json"/i.test(attrs) || /\ssrc="/i.test(attrs)) {
+      return full
+    }
+    const trimmed = body.trim()
+    if (trimmed.length === 0) return ''
+    const jsPath = `assets/buyer.${sha256Short(trimmed)}.js`
+    if (!files[jsPath]) {
+      files[jsPath] = { content: trimmed, contentType: 'application/javascript; charset=utf-8' }
+    }
+    return `<script src="/${jsPath}" defer></script>`
+  })
+}
+
+function hasLocalePrefix(path: string, locales: readonly SiteLocale[], defaultLocale: SiteLocale): boolean {
+  for (const loc of locales) {
+    if (loc === defaultLocale) continue
+    if (path === `/${loc}` || path.startsWith(`/${loc}/`)) return true
+  }
+  return false
+}
+
+function localizeInternalHref(
+  rawHref: string,
+  locale: SiteLocale,
+  defaultLocale: SiteLocale,
+  locales: readonly SiteLocale[],
+): { readonly href: string; readonly routePath: string; readonly isSpecial: boolean } {
+  if (!rawHref.startsWith('/') || rawHref.startsWith('//')) {
+    return { href: rawHref, routePath: rawHref, isSpecial: true }
+  }
+  const match = rawHref.match(/^([^?#]*)(.*)$/)
+  const rawPath = match?.[1] ?? rawHref
+  const suffix = match?.[2] ?? ''
+  if (rawPath.startsWith('/_api/') || rawPath.startsWith('/assets/')) {
+    return { href: rawHref, routePath: rawPath, isSpecial: true }
+  }
+  const normPath = normalizeRoutePath(rawPath)
+  const locPath = hasLocalePrefix(normPath, locales, defaultLocale) ? normPath : localizedRoute(normPath, locale, defaultLocale)
+  return {
+    href: `${locPath}${suffix}`,
+    routePath: locPath,
+    isSpecial: false,
+  }
+}
+
+function rewriteBuyerPageLinks(html: string, locale: SiteLocale, settings: SiteSettings, availableRoutes: ReadonlySet<string>): string {
+  const defaultLocale = settings.defaultLocale
+  const locales = settings.locales
+  const fallbackHref = localizedRoute('/inquiry', locale, defaultLocale)
+
+  // 1. 清理主导航中指向不存在路由的 <li>
+  let out = html.replace(/<ul class="bt-nav-list">([\s\S]*?)<\/ul>/, (_m, inner: string) => {
+    const cleaned = inner.replace(/<li><a\b([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a><\/li>\s*/g, (_li, pre, href, post, label) => {
+      const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
+      if (!resolved.isSpecial && !availableRoutes.has(resolved.routePath)) {
+        return ''
+      }
+      return `<li><a${pre}href="${escapeHtml(resolved.href)}"${post}>${label}</a></li>\n`
+    })
+    return `<ul class="bt-nav-list">\n${cleaned}</ul>`
+  })
+
+  // 2. 清理语言切换胶囊中不存在的语言路由
+  out = out.replace(/<a class="bt-lang-pill"([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a>\s*/g, (_a, pre, href, post, label) => {
+    const normPath = normalizeRoutePath(href)
+    if (!availableRoutes.has(normPath)) {
+      return ''
+    }
+    return `<a class="bt-lang-pill"${pre}href="${escapeHtml(normPath)}"${post}>${label}</a>\n`
+  })
+
+  // 3. 清理页脚中指向不存在路由的链接
+  out = out.replace(/<div class="bt-footer-links">([\s\S]*?)<\/div>/, (_m, inner: string) => {
+    const cleaned = inner.replace(/<a\b([^>]*)\bhref="([^"]*)"([^>]*)>([\s\S]*?)<\/a>\s*/g, (_a, pre, href, post, label) => {
+      const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
+      if (!resolved.isSpecial && !availableRoutes.has(resolved.routePath)) {
+        return ''
+      }
+      return `<a${pre}href="${escapeHtml(resolved.href)}"${post}>${label}</a>\n`
+    })
+    return `<div class="bt-footer-links">\n${cleaned}</div>`
+  })
+
+  // 4. 重写其余所有站内链接：存在的按语言加前缀，不存在的降级到同语言 /inquiry（避免死链）
+  out = out.replace(/\bhref="(\/[^"]*)"/g, (_m, href: string) => {
+    if (href.startsWith('//')) return `href="${href}"`
+    const resolved = localizeInternalHref(href, locale, defaultLocale, locales)
+    if (resolved.isSpecial || availableRoutes.has(resolved.routePath)) {
+      return `href="${escapeHtml(resolved.href)}"`
+    }
+    return `href="${escapeHtml(fallbackHref)}"`
+  })
+
+  return out
+}
+
+function injectSeoMeta(params: {
+  readonly html: string
+  readonly canonicalUrl: string
+  readonly pageNoindex: boolean
+  readonly baseRoute: string
+  readonly baseUrl: string
+  readonly settings: SiteSettings
+  readonly availableRoutes: ReadonlySet<string>
+}): string {
+  const robotsValue = params.pageNoindex ? 'noindex, nofollow' : 'index, follow'
+  const headInsert: string[] = [`<meta name="robots" content="${robotsValue}">`, `<link rel="canonical" href="${escapeHtml(params.canonicalUrl)}">`]
+
+  if (!params.pageNoindex) {
+    const indexableLocales = params.settings.locales.filter((loc) =>
+      params.availableRoutes.has(localizedRoute(params.baseRoute, loc, params.settings.defaultLocale)),
+    )
+    for (const loc of indexableLocales) {
+      const altHref = `${params.baseUrl}${localizedRoute(params.baseRoute, loc, params.settings.defaultLocale)}`
+      headInsert.push(`<link rel="alternate" hreflang="${escapeHtml(loc)}" href="${escapeHtml(altHref)}">`)
+    }
+    if (indexableLocales.includes(params.settings.defaultLocale)) {
+      const xDefaultHref = `${params.baseUrl}${localizedRoute(params.baseRoute, params.settings.defaultLocale, params.settings.defaultLocale)}`
+      headInsert.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(xDefaultHref)}">`)
+    }
+  }
+
+  const replacement = headInsert.join('\n')
+  if (/<meta name="robots" content="[^"]*">/.test(params.html)) {
+    return params.html.replace(/<meta name="robots" content="[^"]*">/, replacement)
+  }
+  return params.html.replace('</head>', `${replacement}\n</head>`)
+}
+
+export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams): void {
+  const { buyerPages, settings, theme, baseUrl, siteNoindex, files, sitemapRoutes } = params
+  validateQuoteTokens(buyerPages)
+
+  const defaultLocale = settings.defaultLocale
+  const plannedRoutes = buildPlannedRoutes(buyerPages, defaultLocale)
+
+  // 收集已存在的站点路由与将要生成的买家页路由
+  const availableRoutes = new Set<string>()
+  for (const filePath of Object.keys(files)) {
+    if (filePath === 'index.html') {
+      availableRoutes.add('/')
+    } else if (filePath.endsWith('/index.html')) {
+      availableRoutes.add(`/${filePath.slice(0, -'/index.html'.length)}`)
+    }
+  }
+  for (const planned of plannedRoutes) {
+    for (const locale of settings.locales) {
+      availableRoutes.add(localizedRoute(planned.baseRoute, locale, defaultLocale))
+    }
+  }
+
+  const themePreset = inferThemePreset(theme, buyerPages?.themePreset)
+
+  for (const locale of settings.locales) {
+    const brandName = inferBrandName(settings, locale, buyerPages?.brandName)
+    const legalEntityName = buyerPages?.legalEntityName ?? brandName
+    const whatsappRaw = settings.contact.whatsapp?.trim()
+    const whatsappHref = buyerPages?.whatsappHref ?? (whatsappRaw ? `https://wa.me/${whatsappRaw.replace(/^\+/, '')}` : undefined)
+
+    for (const planned of plannedRoutes) {
+      const locRoute = localizedRoute(planned.baseRoute, locale, defaultLocale)
+      const filePath = routeToHtmlFilePath(locRoute)
+      // 站点自己的页面占用同一路由时以站点页为准，不被买家模板覆盖
+      if (files[filePath]) continue
+
+      const languageSwitchHrefs: Partial<Record<SiteLocale, string>> = {}
+      for (const targetLocale of settings.locales) {
+        languageSwitchHrefs[targetLocale] = localizedRoute(planned.baseRoute, targetLocale, defaultLocale)
+      }
+
+      const shell: BuyerPageShellOptions = {
+        locale,
+        themePreset,
+        brandName,
+        legalEntityName,
+        companyAddress: buyerPages?.companyAddress ?? (typeof settings.contact.address === 'string' ? settings.contact.address : undefined),
+        contactEmail: buyerPages?.contactEmail ?? (typeof settings.contact.email === 'string' ? settings.contact.email : undefined),
+        basketCount: buyerPages?.basket?.items.length ?? 0,
+        whatsappHref,
+        reportSiteHref: buyerPages?.reportSiteHref ?? '/_api/report',
+        languageSwitchHrefs,
+      }
+
+      const rawHtml = planned.render(locale, shell, availableRoutes)
+      const noInlineJsHtml = extractInlineScriptsToAssets(rawHtml, files)
+      const pageNoindex = siteNoindex || !planned.indexable
+      const canonicalUrl = `${baseUrl}${locRoute}`
+      const seoHtml = injectSeoMeta({
+        html: noInlineJsHtml,
+        canonicalUrl,
+        pageNoindex,
+        baseRoute: planned.baseRoute,
+        baseUrl,
+        settings,
+        availableRoutes,
+      })
+      const finalHtml = rewriteBuyerPageLinks(seoHtml, locale, settings, availableRoutes)
+
+      files[filePath] = {
+        content: finalHtml,
+        contentType: 'text/html; charset=utf-8',
+      }
+
+      if (!pageNoindex && planned.indexable) {
+        sitemapRoutes.push(locRoute)
+      }
+    }
+  }
+}

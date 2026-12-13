@@ -4,6 +4,7 @@ import { type FactRecord, isFactUsable, resolveFactRefs, type SiteLocale, scanFa
 import type { BlockRegistry, PageData, SitePageInput } from '@platform/sitespec'
 import { breadcrumbEligibilityChanged, changedBreadcrumbLocales, publishedBreadcrumbScopes } from './breadcrumb.ts'
 import {
+  appendBuyerPagesToRelease,
   type CompileInput,
   compileSinglePageForLocale,
   compileStaticSiteRelease,
@@ -187,6 +188,7 @@ export function compileIncrementalSiteRelease(
     prevServingState !== nextPlan.servingState ||
     canonicalJson(previousInput.theme) !== canonicalJson(nextInput.theme) ||
     canonicalJson(previousInput.site.settings) !== canonicalJson(nextInput.site.settings) ||
+    canonicalJson(previousInput.buyerPages ?? null) !== canonicalJson(nextInput.buyerPages ?? null) ||
     previousArtifact.hashedCssPath !== nextPlan.hashedCssPath ||
     previousArtifact.hashedInteractiveJsPath !== nextPlan.hashedInteractiveJsPath
 
@@ -373,6 +375,8 @@ export function compileIncrementalSiteRelease(
       contentType: 'application/json; charset=utf-8',
     }
   }
+
+  appendBuyerPagesToRelease(nextInput, nextPlan, files, sitemapRoutes)
 
   files['robots.txt'] = {
     content: nextPlan.siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${nextPlan.baseUrl}/sitemap.xml`,

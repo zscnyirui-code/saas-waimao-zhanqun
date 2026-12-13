@@ -237,7 +237,9 @@ describe('P0-2 买家模板接入站点产物', () => {
     if (!terms) throw new Error('demo terms page missing')
     const nextSite = {
       ...next.site,
-      pages: next.site.pages.map((p) => (p.id === terms.id ? { ...p, document: JSON.parse(JSON.stringify(p.document).replace('quotations', 'all quotations')) } : p)),
+      pages: next.site.pages.map((p) =>
+        p.id === terms.id ? { ...p, document: JSON.parse(JSON.stringify(p.document).replace('quotations', 'all quotations')) } : p,
+      ),
     }
     const nextInput = { ...next, site: nextSite }
     const inc = compileIncrementalSiteRelease(full, prevInput, nextInput, renderer.fullBlockRegistry)
@@ -321,23 +323,34 @@ describe('P1-3 演示站修正', () => {
   })
 
   it('素材缺失时不输出指向 /media 的坏图', () => {
+    const missingAssetId = '00000000-0000-4000-8000-000000009999'
     const base = demoInput()
     const pages = base.site.pages.map((p) => {
       if (p.type !== 'HOME') return p
       const doc = JSON.parse(JSON.stringify(p.document))
-      doc.locales.en.content[0].props.media = { kind: 'image', image: { assetId: 'missing-hero', alt: 'Hero' } }
+      doc.locales.en.content[0].props.media = { kind: 'image', image: { assetId: missingAssetId, alt: 'Hero' } }
       return { ...p, document: doc }
     })
     const out = renderer.compileStaticSiteRelease({ ...base, site: { ...base.site, pages } })
     for (const [path, file] of Object.entries(out.files)) {
-      if (path.endsWith('.html')) expect(file.content, path).not.toContain('/media/missing-hero')
+      if (path.endsWith('.html')) expect(file.content, path).not.toContain(`/media/${missingAssetId}`)
     }
   })
 
   it('面向买家的标题、表单、回执与版权里不再出现“演示/demo”字样', () => {
     const pages = Object.entries(plain.files).filter(([p]) => p.endsWith('.html'))
     for (const [path, file] of pages) {
-      for (const banned of ['This is a demo site', 'Send a test inquiry', 'Demo Lighting Co.', 'Demo content. All rights reserved.', '演示灯饰公司', '这是演示站点', '演示内容，保留所有权利', '发一条测试询盘', '演示站点的联系表单']) {
+      for (const banned of [
+        'This is a demo site',
+        'Send a test inquiry',
+        'Demo Lighting Co.',
+        'Demo content. All rights reserved.',
+        '演示灯饰公司',
+        '这是演示站点',
+        '演示内容，保留所有权利',
+        '发一条测试询盘',
+        '演示站点的联系表单',
+      ]) {
         expect(file.content, `${path}: ${banned}`).not.toContain(banned)
       }
       expect(file.content.match(/<title>[^<]*<\/title>/)?.[0] ?? '', path).not.toMatch(/demo|演示/i)
