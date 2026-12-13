@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "H4-CITATION-REVISION-INTAKE-DOT5",
+      "title": "核对同页改稿后新旧知识引用能否区分",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "PKG-06",
+        "PKG-13"
+      ],
+      "module": "H4",
+      "fps": [],
+      "accept": "H4-02/05/06：用合成操作手册在同一文档、页码和段落原位改写内容，分别检索并按两个生成编号保存和回读片段引用，核对旧引用能否与新版区分；以换页作对照。记录实际范围并将证实的修复项交 Dot2，不调用模型或外部服务。"
+    },
+    {
+      "op": "task_note",
+      "id": "H4-CITATION-REVISION-INTAKE-DOT5",
+      "text": "1566d77d 本地复现：同页改稿只搜到新文字，两次生成引用却同号，移页后编号才变。诊断退出 1。见 docs/engineering/reviews/h4-citation-revision-intake-dot5.md。"
+    },
+    {
+      "op": "task_add",
+      "id": "H4-CHUNK-REVISION-IDENTITY",
+      "title": "区分同页原位改稿前后的知识片段引用",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "H4",
+      "deps": [
+        "FRZ-04",
+        "PKG-06",
+        "PKG-13"
+      ],
+      "accept": "dot2：同一文档同页同段改稿后只检索到新文，按不同生成编号保存并回读时新旧引用可区分。旧编号可失效但不得命中新文，无须留旧正文。独立回归覆盖换页与删除，其他商户检索不受影响。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "H4-CITATION-REVISION-INTAKE-DOT5",
+      "title": "复现知识片段改稿后引用同号",
+      "summary": "仅验证本地内存检索和引用回读，登记 dot2 修复；未调用模型或实测 H7 对话。"
+    }
+  ]
+}
