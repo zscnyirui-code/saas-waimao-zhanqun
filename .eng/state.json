@@ -7725,7 +7725,7 @@
       }
     }
   },
-  "head": "3d446e4358c7fcbf00d42c71f7c91f0f342e257c7e709a2467774409b9dd1842",
+  "head": "bcf41e49466477fda6cbcc71b5addf0683faf7237a6bd7dbb807b354f6811e0f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22543,7 @@
     }
   },
   "schema": 1,
-  "seq": 4880,
+  "seq": 4882,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28576,6 +28576,41 @@
       "status": "ready",
       "title": "为公开买家页的可见面包屑输出结构化数据（PR #319 补登）",
       "updated_at": "2026-12-12T14:51:47.368Z"
+    },
+    "C9-FAQ-FACT-RELEASE-QA-DOT5": {
+      "accept": "合成 T1 双语 FAQ 绑定待确认功率不准发布，旧指针、问答和站内搜索不变；确认同一引用仅改变预览，显式重发才在两语言答案、FAQPage 标注和站内索引显示准确值与单位。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:14:31.138Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-05",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C9-FAQ-FACT-RELEASE-QA-DOT5",
+      "kind": "review",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C9-02/04、B2-03：合成 T1 商户先发布双语 FAQ，再将两种语言的功率答案只绑定到同一商品事实。待确认时发布返回 422 fact_unconfirmed，旧指针、两页和两份搜索索引均不变。确认后预览显示 48 W，草稿无需改写；独立重发后，买家可见答案、FAQPage 问答标注与站内摘要才同步显示 48 W，样品问答不变。16 次本地 Worker GET，聚焦 Vitest 1/1、类型、Biome 与新锁通过。使用内存账本及沙盒核验，外部 fetch 为零，不涉及实际资金、证照或外部收录。",
+          "ts": "2026-12-13T10:14:31.265Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收双语 FAQ 使用已确认事实后买家问答、结构化标注和站内搜索一致",
+      "updated_at": "2026-12-13T10:14:31.265Z"
     },
     "C9-FAQ-PAGE-STRUCTURED-DATA": {
       "attempts": 0,
