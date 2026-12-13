@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-FORM-INVENTORY",
+      "title": "编辑器按需核对当前页已存草稿的询价表单可选字段",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-B"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-12",
+        "D1-12"
+      ],
+      "accept": "仅真实已载入且有该语言草稿的 /editor，独立收起面板显式读取 #197 现有 GET。按服务端站点、当前语言、当前页精确匹配；每批至多20页，仅按返回游标手动续查，不显示其他页、原始编号或买家数据。标明读取时的草稿版本，按表单和字段原序，区分未匹配、无草稿、无效、超限、无表单与无额外字段，双语处理失权和异常，关闭、换页或切语言清屏防晚包。无保存、字段编辑、提交、外发、发布、推断线上状态或接口权限修改；合成验收，保留原锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-FORM-INVENTORY",
+      "text": "#197 每批至多 20 页，校验游标与顺序，只保留当前页版本、结论和字段。重建视图或收起即清空。MWG: accessibility、html、form-factor-adaptation。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-FORM-INVENTORY",
+      "text": "基线 72634e77，原验收 26 红 4 绿，接线后 30/30。含 #197、#445 隔离 PGlite 共 135/135；类型、Biome、12 锁通过。断网 Chromium 中英 320/390/1440 六组，使用合成回包并隔离画布，未连接真实站点。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-FORM-INVENTORY",
+      "title": "编辑器新增询价表单字段查看入口",
+      "summary": "查看当前语言草稿中各表单的可选字段与读取时版本，不含访客填写内容。"
+    }
+  ]
+}
