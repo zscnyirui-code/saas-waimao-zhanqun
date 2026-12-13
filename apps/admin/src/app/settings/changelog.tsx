@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
+import { InquiryPreferences } from './inquiry-preferences'
 import type zhCN from './zh-CN.json'
 
 const release = z.strictObject({
@@ -36,6 +37,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
   const loading = result === 'loading'
   const action = useRef<HTMLButtonElement>(null)
   const feedback = useRef<HTMLDivElement>(null)
+  const preferences = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!loading) return
@@ -51,7 +53,11 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
       void readUpdates(locale, signal).then(
         (next) => {
           if (signal.aborted) return
-          if ((next === 'login' || next === 'forbidden') && action.current === document.activeElement) feedback.current?.focus()
+          if (
+            (next === 'login' || next === 'forbidden') &&
+            (action.current === document.activeElement || preferences.current?.contains(document.activeElement))
+          )
+            feedback.current?.focus()
           setResult(next)
         },
         () => {
@@ -65,7 +71,7 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
     }
   }, [loading, locale])
 
-  return (
+  const updates = (
     <section
       aria-labelledby="changelog-heading"
       className="space-y-3 text-sm max-md:[&_:focus-visible]:scroll-mb-[calc(6rem+env(safe-area-inset-bottom))]"
@@ -120,5 +126,13 @@ export function Changelog({ locale, t }: { locale: EnabledAdminLocale; t: typeof
         </Accordion>
       )}
     </section>
+  )
+
+  return (
+    <>
+      {/* 复用设置页的会话边界。日志请求确认失权时一起卸载个人偏好，取消尚未结束的读取。 */}
+      {result !== 'login' && result !== 'forbidden' && <InquiryPreferences ref={preferences} locale={locale} />}
+      {updates}
+    </>
   )
 }
