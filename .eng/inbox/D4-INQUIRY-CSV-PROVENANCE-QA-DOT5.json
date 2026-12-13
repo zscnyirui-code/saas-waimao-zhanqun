@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-INQUIRY-CSV-PROVENANCE-QA-DOT5",
+      "title": "D4 首次询盘建联系人和 CSV 导入来源保留的独立验收",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D4",
+      "deps": [
+        "FRZ-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-32"
+      ],
+      "accept": "两个隔离合成租户，完整 PGlite 迁移，经询盘仓储入口与商户 CSV 导入路由交错办理；保持首次来源，不重复创建联系人。"
+    },
+    {
+      "op": "task_note",
+      "id": "D4-INQUIRY-CSV-PROVENANCE-QA-DOT5",
+      "text": "D4-01/06：两个租户共享相同合成邮箱和外部编号，各自从询盘或 CSV 先进入。后续 WEB_FORM、EMAIL 询盘复用本户首次联系人，重放不再创建联系人或导入审计，并保留来源、记录版本、创建者和保留期。只读商户事务回证；本地 1/1、零跳过、类型及锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D4-INQUIRY-CSV-PROVENANCE-QA-DOT5",
+      "title": "锁定首次联系人的来源和跨渠道关联",
+      "summary": "使用真实入库和 CSV 处理器、合成授权夹具；不代表买家网页到 PG 已接通，也不验证并发、真实邮箱或生产数据。"
+    }
+  ]
+}
