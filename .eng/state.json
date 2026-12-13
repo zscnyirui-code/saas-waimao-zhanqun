@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "040bbac3bcc0c2daa3a4e981817961e182268c937eeb15bb8206183550fd0ab5",
+  "head": "1ad96aa0d5ba44945cdd8cfb59b3d1326886e75e3d5e9b99b659de6ebbde2de1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5033,
+  "seq": 5035,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -35297,6 +35297,35 @@
       "status": "ready",
       "title": "锁定分段输入的社媒更正从工作进程到商户历史",
       "updated_at": "2026-12-13T11:02:33.988Z"
+    },
+    "G4-DIGEST-LOCALE-RPC-DOT5": {
+      "accept": "同一合成商户三名成员按地区信号选择中文、英文、越文，真实周报统计 RPC 输出由测试明确交给已有格式器。跨滚动窗口核对标题、正文、收件人和访问、询盘数字，排除爬虫。仅预览，不代表自动接线、持久化、定时或发送。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:03:15.834Z",
+      "deps": [
+        "PKG-04",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15",
+        "PKG-35",
+        "PKG-37"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G4-DIGEST-LOCALE-RPC-DOT5",
+      "kind": "review",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "G4-01/05：同一合成商户的所有者、管理员、销售在相同时区用 zh-SG、en-MY、vi-VN 初始化语言。三轮共 9 次 analytics.weeklyDigest，逐份核对标题、正文中的统计及收件人。七日 UTC 日期窗口跨日后，访问数 17→7→0，询盘 5→2→0，过滤的爬虫 3→1→0 不计入访问。定向 Vitest 1/1、接口包类型检查、Biome、锁核验通过。",
+          "ts": "2026-12-13T12:03:16.022Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定中英越三语周报预览与后台七日统计一致",
+      "updated_at": "2026-12-13T12:03:16.022Z"
     },
     "G4-DIGEST-SEVEN-DAY-WINDOW": {
       "attempts": 0,
