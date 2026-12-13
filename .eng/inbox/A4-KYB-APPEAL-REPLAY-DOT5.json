@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A4-KYB-APPEAL-REPLAY-DOT5",
+      "title": "锁定企业补件申诉各阶段的正常重放",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04"
+      ],
+      "module": "A4",
+      "fps": [],
+      "accept": "两个合成商户在本地测试正常提交企业审核；甲补件、申诉再获批准，原请求重复提交只读回原案件当前状态，不重复产生模拟费用或筛查，乙独立。"
+    },
+    {
+      "op": "task_note",
+      "id": "A4-KYB-APPEAL-REPLAY-DOT5",
+      "text": "A4-05/07/08/12/13：两个本地合成商户用相同幂等键，交换申请顺序。甲在要求补件、提交申诉、批准 T1 后各重放原申请，逐次核对同案最新状态、原因和申诉标记；乙保留原待审案件与 T0。核对每商户各一次模拟扣费、筛查与提交审计。仅内存服务及合成元数据，不含真实证件、外部核验、真实扣费或数据库持久化。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A4-KYB-APPEAL-REPLAY-DOT5",
+      "title": "企业验证：补件和申诉后的重试不重复计费",
+      "summary": "新增独立锁测 a4-kyb-appeal-replay-dot5.test.ts。两种申请顺序均通过（Vitest 2/2）；tenancy 类型检查、单文件 Biome、测试锁校验通过。未改业务代码。"
+    }
+  ]
+}
