@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-INVITE-SEAT-RETRY-DOT5",
+      "title": "锁定团队末位名额占满后的原邀请恢复与审计",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "module": "A2",
+      "fps": [],
+      "accept": "合成工作区最后一席有两张有效邀请，第一张加入后第二张因名额不足暂不能接受；空出一席后七日内原邀请正常加入，保持角色，活跃人数正确且仅一条加入审计。不发送真实邮件。"
+    },
+    {
+      "op": "task_note",
+      "id": "A2-INVITE-SEAT-RETRY-DOT5",
+      "text": "A2-03/09、A5-15：本地 Admin RPC 发出两张指向最后一席的邀请，逐人核对活跃成员。编辑加入满 5 人后，业务加入返回 precondition_failed，名册和加入审计均未增加。6 天后所有者移除一名只读成员，业务用同一邀请加入，角色 SALES，人数恢复为 5。按邀请编号核对唯一加入记录、成员、时间和审计链。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A2-INVITE-SEAT-RETRY-DOT5",
+      "title": "复核团队名额释放后原邀请与角色保留",
+      "summary": "新增测试与工作区清单回归共 2/2 通过，rpc-client 类型、Biome 与新增测试锁通过。会话解析为夹具，接受和移除走内存 tenancy 服务，外部 fetch 为零；不覆盖邮件投递、会话吊销、真库或并发争抢。"
+    }
+  ]
+}
