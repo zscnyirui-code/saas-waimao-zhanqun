@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A5-HOLD-BUDGET-RETURN-DOT5",
+      "title": "锁定在途冻结、取消与按实结算后的可用预算",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-05"
+      ],
+      "module": "A5",
+      "fps": [],
+      "accept": "合成账本分别验证月总、自动化分项月、询盘日预算：在途两笔冻结占满额度，取消一笔、按实际金额结算另一笔后只恢复未用额度；同键重试不重复记账，流水与可用余额对平。"
+    },
+    {
+      "op": "task_note",
+      "id": "A5-HOLD-BUDGET-RETURN-DOT5",
+      "text": "A5-10/13/22/25：分别启用月总预算、社媒分项月预算或询盘日预算。合成余额 5 美元，预算 100 万微美元。冻结 60 万和 40 万后预算用尽；取消后者，前者按 35 万结算。余下恰可使用 65 万，多 1 微美元即拒绝。重试冻结、释放、结算和消费，不重复占用或记账。逐阶段核对总额、在途冻结、可用余额、流水和内存对账结果。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A5-HOLD-BUDGET-RETURN-DOT5",
+      "title": "钱包预算：取消与按实结算后只恢复未使用额度",
+      "summary": "新增 a5-hold-budget-return-dot5.test.ts 独立锁测。Vitest 3/3、adapters 类型检查、单文件 Biome 及测试锁校验通过。仅用内存账本与模拟补偿额度，未接入真实支付、Lago 或外部供应商，未改业务实现。"
+    }
+  ]
+}
