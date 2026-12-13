@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：平台官网补齐七个公开子页与手机端原生导航抽屉（WWW-FULL-PAGES-SLICE）</h3>
+      <p>官网顶栏与页脚统一接入 /features、/pricing、/rates、/cases、/templates、/help、/status、/join 真实路由，新增 390px 无障碍导航抽屉、中英双语页面、示例场景免责标注及诚实状态说明。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：金丝雀演练拒绝整包非法遥测，允许下一次正常评估（J4-CANARY-INVALID-TELEMETRY-AUDIT）</h3>
+      <p>将无效的整包输入与指标不健康区分，拒绝时不改演练状态、计数或审计。对象内异常指标仍按原规则回滚。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：交付买家站点三套行业主题预设、390px/RTL 响应式与 11 套完整页面模板渲染器（BUYER-SITE-TEMPLATES-SLICE）</h3>
+      <p>在 apps/renderer 新增 buyer-site-themes.ts 与 buyer-pages-templates.ts（零侵入原 builtin-themes.ts 与 compiler.ts，18 组视觉回归基线哈希 100% 保持不变），覆盖 Warm Architectural (20:56) / Midnight Technical (20:2628) / Industrial Catalog (17:2) 与 B05–B12 / P01–P05 全页面模板，通过 TDD 锁测与 Playwright 1440x900 &amp; 390x844（含 ar RTL）双视口零溢出零外链核验。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：家电产品表按升与毫升换算容量（B6-APPLIANCE-VOLUME-UNIT）</h3>
       <p>厨房额定容量按升保存候选值，清洁电器的尘盒容量按毫升保存。单元格标注优先于表头，原型号和数据出处保留。</p>
     </article>

@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 847 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 851 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 586 |
+| 就绪（ready） | 590 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 586
+## 就绪（ready）· 590
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -59,6 +59,7 @@
 | A1-TERMS-VERSION-RECEIPT-PG-DOT5 | 锁定工作区协议版本更新后的历史回执与重读 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A1 |  |  |  |
 | A2-DELEGATED-FACT-RPC-DOT5 | 锁定管理员代邀编辑后的商品事实协作与操作归属 | review | P1 | PKG-04、PKG-08、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-INVITE-SEAT-RETRY-DOT5 | 锁定团队末位名额占满后的原邀请恢复与审计 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
+| A2-MEMBER-INVITE-ISSUE-PG | 由获授权的商户成员在 PostgreSQL 签发普通邮箱邀请（Dot2） | feature | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-04、PKG-18 | A2 |  |  |  |
 | A2-OWNERSHIP-HANDOFF-AUDIT-DOT5 | 锁定工作区所有权正常交割与审计记录 | review | P1 | PKG-04、PKG-12、PKG-13 | A2 |  |  |  |
 | A2-REINVITE-SALES-INBOX-DOT5 | 锁定七天后重邀业务员、跨工作区切换与分单回读 | review | P1 | PKG-04、PKG-10、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-STORY-TEAM-RETURN-DOT5 | 锁定入驻团队多语故事确认后换成员回读与审计归属 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A2 |  |  |  |
@@ -194,6 +195,7 @@
 | B7-GLOSSARY-PUBLISH-DOT5 | 锁定禁译品牌与标准译法进入双语买家标题 | review | P1 | FRZ-05、PKG-08、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B7 |  |  |  |
 | B7-PG-TM-RELEASE-DOT5 | 验收同一商品句段在两页复用翻译记忆，重发时只更新已改语种 | review | P1 | FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-18、PKG-34 | B7 |  |  |  |
 | B7-TERM-REVISION-PREVIEW-DOT5 | 验收商品术语更正后旧译文复核与编辑器预览 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-13、PKG-15、PKG-16、PKG-22、PKG-27 | B7 |  |  |  |
+| BUYER-SITE-TEMPLATES-SLICE | 买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer） | feature | P1 | FRZ-04 | C1 |  |  |  |
 | C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5 | C1 已发布文章正文只在重新发布后切换的独立验收 | review | P1 | FRZ-04、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
 | C1-CATALOG-RESET-DETAIL-QA-DOT5 | 验收双语筛选侧栏重置到目录及反序商品行逐项落点 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16 | C1 |  |  |  |
@@ -365,6 +367,7 @@
 | J4-AUTOMERGE-DEPLOY-HANDOFF-INTAKE-DOT5 | 登记自动合并后的测试服部署衔接，由总控接手 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5 | 区分自动合并、台账归并与测试服部署回执 | ops | P1 |  | J4 |  |  |  |
 | J4-B014-XR-EVIDENCE-DOT5 | 核实 B-014 四份历史交叉评审与未登记批次的证据边界 | review | P1 | FRZ-08、ENG-12、ENG-13、ENG-15 | J4 |  |  |  |
+| J4-CANARY-INVALID-TELEMETRY-AUDIT | 金丝雀演练拒绝缺失或非对象的整包遥测且不误记回滚 | fix | P1 | FRZ-04、PKG-24 | J4 |  |  |  |
 | J4-CANARY-STAGE-ORDER | J4 金丝雀阶梯必须先小流量、严格递增且终止于全量 | fix | P1 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-CHANGE-RESTORE-INTAKE-DOT5 | 拆分 #102 双写阶段修复与按变更可追溯的恢复证明 | review | P1 | FRZ-04、PKG-24 | J4 |  |  |  |
 | J4-CHANGE-RESTORE-PROOF | 按变更核对已验证的备份与恢复记录 | fix | P1 | FRZ-04、PKG-24 | J4 |  |  |  |
@@ -394,6 +397,7 @@
 | J5-EXPORT-EVIDENCE-DOT5 | 核对 #103 租户导出评审与后续主线的证据边界 | review | P1 | FIX-M-J5-B、XR-FIX-M-J5-B | J5 |  |  |  |
 | OPS-UI-RETRY-STATE | 运营台错误面板原路重试不再直接判为空态 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-UI-TRISTATE | 补齐平台运营台核心页面外壳与加载/空/出错三态 | feature | P1 | FRZ-09 |  |  |  |  |
+| WWW-FULL-PAGES-SLICE | 平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status） | feature | P1 | FRZ-04 | I7 |  |  |  |
 | WWW-JOIN-PRECHECK-STATE | 官网开户表单编辑时撤销已过时的本地格式反馈 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-UI-HERO-FUNNEL | 补齐平台官网 W01 首屏与邀请码开户/登录注册漏斗 | feature | P1 | FRZ-09 |  |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
