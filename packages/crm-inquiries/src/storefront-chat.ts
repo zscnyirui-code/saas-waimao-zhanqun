@@ -8,9 +8,11 @@ import type { StorefrontChatReply } from './types.ts'
 /** D5-01 欧盟 AI 法强制披露句 */
 const AI_DISCLOSURE_PREFIX = '[AI Assistant] Please note that you are chatting with an AI support assistant.'
 
-/** D5-02 价格/交期/MOQ/定制触发留资引导 */
+/** D5-02 价格/交期/MOQ/定制触发留资引导。
+ * 避免从「退換貨期限」「確定製造日期」截出商务词；同句的其他询价、定制意图仍然有效。
+ */
 const LEAD_CAPTURE_RE =
-  /\b(?:price|pricing|cost|quote|quotation|fob|cif|exw|ddp|dap|discount|lead\s*time|leadtime|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|底价|最低价|最低报价|最低单价|出厂价|批发价|折扣|交期|货期|起订量|最小起订量|定制|贴牌|報價|價格|單價|多少錢|底價|最低價|出廠價|批發價|貨期|起訂量|訂製|定製|客製|貼牌/i
+  /\b(?:price|pricing|cost|quote|quotation|fob|cif|exw|ddp|dap|discount|lead\s*time|leadtime|delivery\s*time|shipping\s*time|moq|minimum\s*order|oem|odm|custom(?:ize|ization|ized)?|bespoke|private\s*label)\b|报价|价格|单价|多少钱|底价|最低价|最低报价|最低单价|出厂价|批发价|折扣|交期|货期|起订量|最小起订量|定制|贴牌|報價|價格|單價|多少錢|底價|最低價|出廠價|批發價|(?<![退換])貨期|起訂量|訂製|(?<![確判])定製|客製|貼牌/i
 
 /** D5-03 认证/法律承诺/质保违约等高风险越界词 */
 const COMPLIANCE_OR_WARRANTY_RE =
