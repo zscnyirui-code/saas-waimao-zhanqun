@@ -146,10 +146,10 @@
 | FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
 | FIX-CLAIMS-MAILBOX-TIMEOUT | P0 | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | 1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过 |
 | FIX-GITHUB-API-RATELIMIT | P0 | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | 1. healer workflow_run 仅在失败/超时时触发且作用域收敛至关联 PR，避免成功运行刷屏；2. automerge 与 heal 复用权限/套件/check-runs 缓存、跳过无效列表项、仅在必要时拉取评论并支持 workflow_run 单 PR 收敛；3. openStopIssuesCount 遇到 API 异常严格失败退出（不再掩盖为 stopped:true 假绿）；4. policy 读取 Git-v2 领取遇到非 404 REST 异常时记录日志并安全降级至精确 ref Git 只读核对；5. 全部新锁测与 pnpm test:eng / test:gates / lint / secret-scan / accept 通过 |
+| J4-DEPLOY-MIGRATION-PROOF | P0 | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 |  |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-22 | P0 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过 |
 | XR-ENG-DEPLOY-RECEIPT | P0 | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | 另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。 |
-| XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
 
 ### 恢复指令
 

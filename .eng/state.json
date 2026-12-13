@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "fb20c60074d017256d4dc58c39e95215688acff548a2711328bcaee1d01c1caf",
+  "head": "ca896986c644f06ca492b8bdd8552f592afdd39d59506103daf32c1c144e9e5b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5232,
+  "seq": 5236,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28993,6 +28993,36 @@
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
       "updated_at": "2026-12-13T07:30:50.442Z"
+    },
+    "C1-CATALOG-RESET-DETAIL-QA-DOT5": {
+      "accept": "C1-01/03/04、C5-09：合成商户确认两款规格，显式配置双语筛选侧栏、目录与详情，真实本地编译发布。Worker 从实际 Reset 链接清空查询回同语目录，英简行序相反仍逐条按详情链接抵达对应型号、规格与语言。不宣称动态过滤、分页或真实站点。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:20:00.637Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-CATALOG-RESET-DETAIL-QA-DOT5",
+      "kind": "review",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C1-01/03/04、C5-09：确认 WL-90C 为 24 W、WL-90S 为 48 W；本地编译发布后实际 Worker 读回 12 次。两语均从带参数的侧栏按 Reset 链接回本语无查询目录；英文两行、简中反序两行的摘要、详情链接与规格表逐一对应，4 次详情切换语言仍为同型号同功率。Vitest 1/1、Worker 类型、Biome 与锁校验通过。",
+          "ts": "2026-12-13T14:20:00.808Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收双语筛选侧栏重置到目录及反序商品行逐项落点",
+      "updated_at": "2026-12-13T14:20:00.808Z"
     },
     "C1-CERT-SELECTION-PUBLISH-DOT5": {
       "accept": "登记三张合成有效证书，编辑选其中两张并按指定顺序公开；换选后原发布不变，重新发布后双语买家页面只展示新选择且顺序正确，未选证书仍保留但不展示。",
@@ -38593,6 +38623,29 @@
       "status": "ready",
       "title": "按变更核对已验证的备份与恢复记录",
       "updated_at": "2026-12-13T13:20:21.921Z"
+    },
+    "J4-DEPLOY-MIGRATION-PROOF": {
+      "attempts": 0,
+      "created_at": "2026-12-13T14:20:00.943Z",
+      "deps": [
+        "ENG-DEPLOY-RECEIPT",
+        "J4-MIGRATION-UPGRADE-PREFLIGHT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-DEPLOY-MIGRATION-PROOF",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "只离线核对完整目标提交的 SQL 名称与 SHA-256、可信已应用清单和同次 Actions 运行回执。当前工位锁测 128/128；旧预检缺 pg，已在锁与相关代码字节一致的另一云端工位独立通过 32/32。未跑全仓验收，未连接真实主机或数据库，未部署；材料匹配不证明来源或真实部署，受保护工具须由总控复核。",
+          "ts": "2026-12-13T14:20:01.066Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单",
+      "updated_at": "2026-12-13T14:20:01.066Z"
     },
     "J4-DUAL-WRITE-PHASE-GUARD": {
       "accept": "仅检查正向计划：双写阶段不得提前收缩旧结构，两个入口均返回含阶段名的违规；保留正常回填、开关核查、回退及合法 CONTRACT 行为。只做离线静态校验，不执行计划 SQL，不宣称已验证备份。",
