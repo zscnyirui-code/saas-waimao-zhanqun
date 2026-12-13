@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 622 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 623 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 365 |
+| 就绪（ready） | 366 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 365
+## 就绪（ready）· 366
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -139,6 +139,7 @@
 | C9-PRIMARY-SITEMAP-WORKER-DOT5 | 锁定首选域名、旧链接和站点地图的一致性 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-36 | C9 |  |  |  |
 | D1-D2-ASSIGN-INBOX-ACCEPT-DOT5 | 独立验收：买家询盘入库、自动分配与商户销售收件箱 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
 | D1-D2-CSV-HANDOFF-DOT5 | 锁定买家询盘合并到商户收件箱和导出 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
+| D1-D3-FACT-REFRESH-RPC-DOT5 | 锁定买家询盘在产品规格更正后重新起草的事实版本 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D3 |  |  |  |
 | D1-E1-DRAFT-RETENTION-DOT5 | 锁定关联报价草稿后的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D1 |  |  |  |
 | D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5 | 独立验收：买家回执受抑制时仍保留商户询盘 | review | P1 | FRZ-04、FRZ-05、PKG-10、PKG-32 | D1 |  |  |  |
 | D2-CLOSED-RETURN-ACCEPT-DOT5 | 锁定已成交或流失的客户再次询盘独立分配 | review | P1 | PKG-10 | D2 |  |  |  |

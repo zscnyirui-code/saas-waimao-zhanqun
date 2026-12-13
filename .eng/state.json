@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "07415077ade127b4868fe485545401f8762741d2c034e4e8f631feaa3b408163",
+  "head": "dca73939e14632bf59d0d39bb5b0124c7190d1d9bf4473551b78107146fd2c53",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4862,
+  "seq": 4864,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28849,6 +28849,38 @@
       "status": "ready",
       "title": "锁定买家询盘合并到商户收件箱和导出",
       "updated_at": "2026-12-13T07:18:58.796Z"
+    },
+    "D1-D3-FACT-REFRESH-RPC-DOT5": {
+      "accept": "本地 Worker 接收合成买家询盘，真实商户 RPC 读回后按已确认规格起草；规格更正确认后旧引用失效，新草稿只含新值，两次草稿可追溯，询盘原文与首响不变，不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:57:18.946Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-D3-FACT-REFRESH-RPC-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "在 local-server 的本地站点通过 /_api/inquiry 提交关联产品的询盘，inquiries.list 读回同一原文。首次草稿只列 60 deg；另提 90 deg 未确认时旧值仍有效，经 facts.confirm 后旧引用返回 422 fact_unconfirmed，重拟只列 90 deg。审计仅两次成功草拟，按序关联同一询盘与各自事实 ID，链完整；状态仍 NEW、无首响。起草期邮件调用为零，全程无外部 fetch。Vitest 本项及 B2 规格发布、D1/D2 导出共 3/3，三份锁、包类型及新增测试 Biome 均通过。",
+          "ts": "2026-12-13T09:57:19.141Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定买家询盘在产品规格更正后重新起草的事实版本",
+      "updated_at": "2026-12-13T09:57:19.141Z"
     },
     "D1-E1-DRAFT-RETENTION-DOT5": {
       "accept": "全迁移本地数据库内，同买家两条有效询盘只有实际关联已提交草稿的一条从到期清理预览排除；覆盖回滚、幂等和另一商户的对照。",
