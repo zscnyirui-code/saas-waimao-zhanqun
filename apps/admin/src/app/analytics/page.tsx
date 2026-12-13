@@ -3,6 +3,7 @@ import { AppShell } from '@/components/app-shell'
 import { requireSession } from '@/server/session'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { AnalyticsOverviewPanel } from './overview-panel'
 import { TrafficSources } from './traffic-sources'
 
 export const dynamic = 'force-dynamic'
@@ -16,9 +17,10 @@ export default async function AnalyticsPage() {
   return (
     <AppShell current="/analytics" title={title}>
       <h1 className="sr-only md:not-sr-only md:text-2xl md:font-semibold">{title}</h1>
+      <AnalyticsOverviewPanel locale={locale} />
       <section
         aria-labelledby="traffic-sources"
-        className="max-w-3xl rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:mt-6 md:p-5"
+        className="mt-5 max-w-5xl rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:mt-6 md:p-5"
       >
         <h2 id="traffic-sources" className="text-base font-medium">
           {copy.title}
