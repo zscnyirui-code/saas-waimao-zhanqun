@@ -23,6 +23,7 @@ export interface LifecyclePanelProps {
   lock: EditLockStatus
   pages: readonly SitePageSummary[]
   versions: readonly VersionEntry[]
+  historyStatus?: 'idle' | 'loading' | 'failed' | 'ready'
   diff?: VersionDiffSummary | null
   diffError?: string | null
   notice?: { kind: 'ok' | 'error'; text: string } | null
@@ -49,6 +50,7 @@ export function LifecyclePanel({
   lock,
   pages,
   versions,
+  historyStatus = 'ready',
   diff,
   diffError,
   notice,
@@ -303,16 +305,25 @@ export function LifecyclePanel({
         ) : null}
       </details>
 
-      {/* C3-08 版本历史与差异回滚 */}
+      {/* C3-08 版本历史与差异回滚。切换上下文时只收起历史，不重建其他控件。 */}
       <details
+        key={`${currentPageId}:${locale}`}
         className="rounded-[var(--radius-control)] border border-line p-2.5"
         onToggle={(e) => {
           if (e.currentTarget.open) onOpenVersions?.()
         }}
       >
         <summary className="cursor-pointer text-sm font-medium text-ink">
-          {zh ? `版本历史（${versions.length}）` : `Version history (${versions.length})`}
+          {zh ? '版本历史' : 'Version history'}
+          {historyStatus === 'ready' && (zh ? `（${versions.length}）` : ` (${versions.length})`)}
+          {historyStatus === 'loading' && <span role="status">{zh ? ' · 正在读取…' : ' · Loading…'}</span>}
+          {historyStatus === 'failed' && (zh ? ' · 读取失败' : ' · Unavailable')}
         </summary>
+        {historyStatus === 'failed' && (
+          <p role="alert" className="mt-2 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+            {zh ? '暂时无法读取版本历史，请收起后重新展开。' : 'Unable to load version history. Close and reopen this section to try again.'}
+          </p>
+        )}
         <ol className="mt-2 space-y-1.5">
           {versions.map((v, idx) => {
             const latest = versions[0]?.version ?? v.version

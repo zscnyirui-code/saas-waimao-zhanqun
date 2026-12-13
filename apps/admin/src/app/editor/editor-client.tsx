@@ -58,6 +58,11 @@ type Props = {
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
+type HistoryView = {
+  pageId: string | undefined
+  locale: EditorLocale
+  read: { status: 'idle' | 'loading' | 'failed' } | { status: 'ready'; versions: readonly VersionEntry[] }
+}
 type Comparison = {
   pageId: string
   locale: EditorLocale
@@ -120,7 +125,7 @@ export function EditorClient({
       },
     ]
   })
-  const [versions, setVersions] = useState<VersionEntry[]>([])
+  const [history, setHistory] = useState<HistoryView>({ pageId: persisted?.pageId, locale, read: { status: 'idle' } })
   const [comparison, setComparison] = useState<Comparison | null>(null)
   const [lifecycleNotice, setLifecycleNotice] = useState<LifecycleNotice>(null)
 
@@ -135,6 +140,10 @@ export function EditorClient({
   isReadOnlyByLockRef.current = isReadOnlyByLock
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
+
+  // 切页或切换语言即使随后切回，也不复用先前的历史或在途请求。仅切换语言不触发额外加载。
+  if (history.pageId !== persistedPageId || history.locale !== locale) setHistory({ pageId: persistedPageId, locale, read: { status: 'idle' } })
+  const versions = history.read.status === 'ready' ? history.read.versions : []
 
   // 离开本次选择就丢弃它，不在切回同页、同语言或同版本对时恢复旧反馈。
   if (
@@ -163,8 +172,15 @@ export function EditorClient({
   }, [])
 
   const loadVersions = useCallback(async (pageId: string): Promise<void> => {
+    // 每轮读取独占一个占位；即便返回相同版本对，也不接回上一轮的对比。
+    const request = { status: 'loading' as const }
+    setHistory((view) => (view.pageId === pageId ? { ...view, read: request } : view))
+    setComparison((current) => (current?.pageId === pageId ? null : current))
     const res = await versionHistoryAction(pageId).catch(() => null)
-    if (res?.ok) setVersions(res.versions)
+    setHistory((view) => {
+      if (view.read !== request) return view
+      return { ...view, read: res?.ok ? { status: 'ready', versions: res.versions } : { status: 'failed' } }
+    })
   }, [])
 
   // C3-06：2 秒防抖自动保存控制器（仅入库模式启用；版本冲突停写、网络异常保留待存稿并在重连后 flush）
@@ -683,6 +699,7 @@ export function EditorClient({
           lock={lock}
           pages={pages}
           versions={versions}
+          historyStatus={history.read.status}
           diff={comparison?.result?.ok ? comparison.result.diff : null}
           diffError={comparison?.result?.ok === false ? comparison.result.message : null}
           notice={lifecycleNotice}
