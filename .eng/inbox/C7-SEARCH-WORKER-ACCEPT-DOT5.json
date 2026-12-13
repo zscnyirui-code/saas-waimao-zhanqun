@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-SEARCH-WORKER-ACCEPT-DOT5",
+      "title": "独立验收：买家搜索索引、目标页与按语言停止索引",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C7",
+      "deps": ["FRZ-05", "PKG-03", "PKG-09", "PKG-14"],
+      "accept": "真实本地 Worker 读取两版同站点的多语索引、目标页和站点地图；只令中文 noindex 后从索引与地图及时移除，英文保留且中文目标页仍可直达。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-SEARCH-WORKER-ACCEPT-DOT5",
+      "text": "独立于 #379 只检查渲染产物的回归。本项同时走本地渲染、增量发版、Worker 读索引、目标页面及站点地图，包含 Unicode 边界和 canonical。使用完全合成站点，不联系外部搜索引擎或真实发布，不宣称生产缓存行为。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C7-SEARCH-WORKER-ACCEPT-DOT5",
+      "title": "锁定买家站单语言停止索引时的搜索和站点地图读回",
+      "summary": "真实本地应用层验证语言独立和页面仍可访问；仅增加独立验收、锁和分片。"
+    }
+  ]
+}
