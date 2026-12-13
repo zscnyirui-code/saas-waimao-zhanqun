@@ -665,7 +665,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
       assertCan(ctx, 'page.edit', 'read')
       const tenant = tenants.get(ctx.tenantId)
       if (!tenant) return []
-      return tenant.redirects.map((r) => ({ ...r }))
+      // C3-10：发布时当前页面优先于历史 301；隐藏冲突来源，不改写改址历史或已发布的快照。
+      const currentRoutes = new Set(Array.from(tenant.pages.values(), (page) => page.route))
+      return tenant.redirects.filter((rule) => !currentRoutes.has(rule.fromRoute)).map((rule) => ({ ...rule }))
     },
 
     getPage(ctx, pageId) {

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C3-ROUTE-RETURN-REDIRECT",
+      "text": "C3-10 / C7-03（#724）。基准 2b10cf1e 已含 #749。仅在 listRedirects 的本租户输出排除与现有页面路由完全相同的来源；保留改址历史、无关规则、审计和已发布快照。S2 首先独立锁定 editor-engine 列表验收，提交 36107c9600ef6bbac732d1176693abe079aa7fc0，测试/清单 SHA256 d4a558479e11e01a5942b97b3aafff0170b93b612f5f4938ba2df52558d25295 / d57c9957700a658031b427abd4ad0ec076e349a1ed3731dcf5b36561d17e9789。修后编辑器相关 14 文件 113/113，14 锁、TS、Biome 通过，S5 静审无阻断。S2 另在 59dec2c4 同版引擎和发布器上先冻结 c3-route-return-redirect-release.test.ts；一次性集群验收不反向引入 local-server，不入本 PR，测试/清单 SHA256 57b8da57e26e0dfb79b1e070fa90a68d4a78d986e244a35d2b92ac6341b0c1b5 / b838b7a538771d05fc62b3ef7ffe9619b6ac8c4d831d1ec56abb649cd29fb7f1。隔离副本首次漏带原环境声明，补齐同基准原件后，修正版实调 site.compileAndPublish 三次（A→B→A），两次草稿不动旧指针和正文，五阶段 25 次不跟随 Worker GET：末版 /lighting-guide 与其简中页 200、/lamp-guide 301 到当前页，无关书签保持。与 #660 共 2/2，运行前后均核锁；无外联或部署。未处理历史链压缩或改写语言前缀。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-ROUTE-RETURN-REDIRECT",
+      "date": "2026-12-13",
+      "title": "改回原网址后，买家可直接打开页面",
+      "summary": "商户发布改回原地址的页面时，旧的跳转规则不再挡住正文。前一个地址仍跳到当前页，其他页面的有效跳转保持不变。"
+    }
+  ]
+}
