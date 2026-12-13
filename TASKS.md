@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 406 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 407 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 66 |
-| 就绪（ready） | 156 |
+| 就绪（ready） | 157 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 156
+## 就绪（ready）· 157
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -176,6 +176,7 @@
 | FRZ09-UI-MOBILE-REPORT | 买家站手机举报交互与模拟回执设计 | feature | P2 | FRZ-09 |  |  |  |  |
 | FRZ09-UI-OPS-QUEUE-RETRY | 运营队列读取失败及原筛选重试设计 | feature | P2 | FRZ-09 |  |  |  |  |
 | FU-C3-PUCK-B-LOCALE | 编辑器新语言首次保存也要满足必需区块（至少一个询盘入口）并核对 site.locales；保存/建首页的编辑锁与唯一约束分支补测试（先由非实现方补锁定测试） | fix | P2 | C3-PUCK-B |  |  |  |  |
+| FU-ENG-18-CLAIM-OBS | 让检查点明确报告自动续期结果 | fix | P2 |  |  |  |  |  |
 | FU-M-I6-PDF-BUDGET | PDF 扫描生成前预留共享预算（PR #116 补登） | feature | P2 |  | I6 |  |  |  |
 | G1-COUNTRY-CODE-SHAPE | 访问漏斗只按两位 ASCII 国家代码分桶（PR #291 补登） | feature | P2 |  | G1 |  |  |  |
 | G1-PAGEVIEW-UTC-ROLLUP | 汇总已存浏览事件到租户日表（PR #137 补登） | feature | P2 |  | G1 |  |  |  |
