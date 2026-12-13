@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "0159ad1c8ae43dd59e2cb977fdbb5c1ca1a8ddb9f63002ea248b01570c1df2d5",
+  "head": "afa56a77f8bc46522c78a639806683a405b7dc6cd6f26eec54135b2c8413f8ec",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5173,
+  "seq": 5175,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30399,6 +30399,35 @@
       "status": "ready",
       "title": "验收双语下载中心替换灯具光度资料后，买家取得正确版本",
       "updated_at": "2026-12-13T12:28:14.718Z"
+    },
+    "C7-MISSING-CONTACT-PATH-QA-DOT5": {
+      "accept": "C7-03、C5-09、C1-05：真实编译和本地发布含页面引用按钮的多语言缺页；从英简繁不存在的深层路径收到 404，读取正文中实际链接，进入同语种非默认路径联系页，核对询价字段、同意项、按钮和成功提示配置；按联系页语言链接切换后仍在对应表单。不提交询盘，不声称手机浏览器实测。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:35:27.811Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-MISSING-CONTACT-PATH-QA-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C7-03、C5-09、C1-05：合成商户配置三语缺页正文按钮，以页面 ID 指向 /sales/request-sample 而非默认 /contact。编译、本地发布后发起 12 次 Worker GET，英简繁深层缺页均为 404，循按钮到同语种表单和六次跨语种切换均为 200。核对必填项、公司、电话、同意、提交按钮及成功提示配置。Vitest 1/1、类型、Biome 和锁通过。",
+          "ts": "2026-12-13T13:35:28.015Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收买家从多语言缺页找回联系表单",
+      "updated_at": "2026-12-13T13:35:28.015Z"
     },
     "C7-MOTION-LOADER-WORKER-QA-DOT5": {
       "accept": "真实本地双语编译及两次发布，Worker 读取 HTML、首屏及动效地址。在受控 DOM 中执行本地生成脚本，减少动效时不追加；普通延迟加载一次并保留询盘监听，重发后核对同源、缓存、内容指纹和预算。不提交表单或接触线上。",
