@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_set",
+      "id": "FU-C3-PUCK-B-LOCALE",
+      "status": "passed",
+      "note": "完成 FU-C3-PUCK-B-LOCALE：1) pages.ts 的 createHomeDraft 与 saveDraft 均核对 site.locales，未启用语言拒写；2) 新语言首次保存及已有语言保存均要求至少保留一个可见询盘入口（countInquiryEntries 递归扫描插槽并排除 hidden 子树）；3) 补齐 55P03（他人未过期 edit_lock）与 23505（重复 HOME 页映射 AppError conflict）PGlite 真库锁测及 actions.ts 严格语言校验；4) mobile-simple.ts 与 simple-mode.tsx 按 Figma 2279:154135 / 237:52170 补齐保存中/已保存/冲突/错误状态反馈（已查阅 modern-web-guidance: accessibility、forms）。测试先锁于 .eng/test-locks/locks-fu-c3-puck-b-locale-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "task": "FU-C3-PUCK-B-LOCALE",
+      "date": "2026-12-13",
+      "title": "编辑器新语言首存询盘入口校验、site.locales 核对与移动端保存状态反馈",
+      "summary": "补齐首页草稿保存与创建的站点启用语言核对、新语言首次保存可见询盘入口兜底、55P03 编辑锁与 23505 唯一约束测试覆盖，以及对齐 Figma 2279:154135 / 237:52170 的移动端保存双态卡片。"
+    }
+  ]
+}
