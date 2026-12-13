@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "74e7663b90d4f3ce3049b720eb7eb5c8dbc6e6e12432c3f13fa8fd3471108b1c",
+  "head": "d6237192ba57a6d267b573c4ff80400d5890becffdfebad2e83444ac8cdf781d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5123,
+  "seq": 5125,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -24327,6 +24327,29 @@
       "status": "pending",
       "title": "商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11）",
       "updated_at": "2026-12-13T13:03:48.808Z"
+    },
+    "ADM-DESK-OPS": {
+      "accept": "严格按 Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]（D12 8:1398、D13 9:1035、D14 9:1255、D15 9:1468、D17 10:1362、D30 27:2461、D18 10:1580、D19 10:1956、D20 10:2114、D27 26:2329、D28 27:2080）、Tokens v2 与 7 档字号实现 /marketing（含账号/计划/帖子/授权子路由）、/wallet 与 /settings 完整桌面工作台，复用 apps/admin/src/components/ui/ Radix 共用原语，零硬编码色值、零假数据/虚构余额，/settings 原样保留挂载 Changelog（含 InquiryPreferences）与 LogoPreflight 且全部既有锁测与新增独立锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:05:45.959Z",
+      "deps": [
+        "ADM-UI-PRIMITIVES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DESK-OPS",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：sortable-table（表头原生 button 与单列 aria-sort、Intl.Collator 排序、可键盘滚动的 role=region 容器）、responsive-table（语义表格与窄屏水平滚动保护）、search-hidden-content（面板显隐与辅助技术可读）、forms（语义表单、标签关联与 aria-current=step 多步指示）、accessibility（唯一 main/h1、地标命名、键盘焦点与 24/44px 点击目标）。",
+          "ts": "2026-12-13T13:05:46.094Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28）",
+      "updated_at": "2026-12-13T13:05:46.094Z"
     },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
