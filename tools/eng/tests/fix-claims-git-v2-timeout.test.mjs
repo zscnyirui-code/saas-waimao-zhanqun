@@ -145,8 +145,8 @@ test('FIX-CLAIMS-GIT-V2-TIMEOUT: checkMany 批量单次 fetch 并复用本地已
     const ids = ['TASK-BATCH-1', 'TASK-BATCH-2', 'TASK-BATCH-3', 'TASK-BATCH-4']
     for (const id of ids) change({ root: work }, cfg1, id, 'acquire')
 
-    // 另一份全新克隆，不含上述 4 个租约提交对象
-    gitOk(root, ['clone', remote, work2])
+    // 另一份 --no-local 单分支全新克隆（走真实 upload-pack，不硬链裸库对象），不含上述 4 个租约提交对象
+    gitOk(root, ['clone', '--no-local', '--single-branch', '--branch', 'main', remote, work2])
     gitOk(work2, ['checkout', '-b', 'agent/reader-2'])
 
     spawnSync('mkdir', ['-p', binDir])
