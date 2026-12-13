@@ -32,7 +32,14 @@ import {
   selectCatchupPrNumbersFromGraphql,
 } from './automerge.mjs'
 import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicy } from './claims-git-v2-policy.mjs'
-import { extractWorkflowRunPrNumbers, planPrHeal, STALE_LABEL, shouldFetchCommentsForHeal } from './healer.mjs'
+import {
+  effectiveDraftActivityAt,
+  extractWorkflowRunPrNumbers,
+  planPrHeal,
+  STALE_LABEL,
+  shouldFetchCommentsForHeal,
+  shouldInspectDraftActivity,
+} from './healer.mjs'
 import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
 import {
@@ -1118,6 +1125,23 @@ async function automergeCatchup() {
   return { merged, skipped, stopped: false }
 }
 
+async function healHeadCommitDate(headSha, cache) {
+  if (!/^[0-9a-f]{40}$/.test(headSha)) return null
+  if (cache?.has(headSha)) return cache.get(headSha)
+  try {
+    const data = (await gh('GET', `/commits/${headSha}`)).data
+    const c1 = data?.commit?.committer?.date
+    const c2 = data?.commit?.author?.date
+    const t1 = typeof c1 === 'string' ? Date.parse(c1) : NaN
+    const t2 = typeof c2 === 'string' ? Date.parse(c2) : NaN
+    const best = Number.isFinite(t1) && (!Number.isFinite(t2) || t1 >= t2) ? c1 : Number.isFinite(t2) ? c2 : null
+    cache?.set(headSha, best)
+    return best
+  } catch {
+    return null
+  }
+}
+
 async function heal() {
   const stopVar = process.env.AGENTS_STOP ?? ''
   const stopIssuesCount = await openStopIssuesCount()
@@ -1130,12 +1154,13 @@ async function heal() {
     isWorkflowRun,
     ev,
     listFilter: (p) => typeof p?.base?.repo?.full_name === 'string' && p.base.repo.full_name === p?.head?.repo?.full_name,
-    maxCount: 30,
+    maxCount: 100,
   })
   const executed = []
   const nowMs = Date.now()
   const suitesCache = new Map()
   const checkRunsCache = new Map()
+  const commitsCache = new Map()
   for (const item of pulls) {
     const pr = (await gh('GET', `/pulls/${item.number}`)).data
     if (pr?.state !== 'open' || pr.base?.ref !== 'main') continue
@@ -1154,10 +1179,30 @@ async function heal() {
         ciRuns = await authenticRunsForSpec(failedCiRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
       }
     }
-    const existingComments = shouldFetchCommentsForHeal({ pr, policyRuns, ciRuns })
-      ? (await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)).map((c) => ({ author: c?.user?.login ?? null, body: c?.body ?? '' }))
-      : []
-    const plan = planPrHeal({ pr, nowMs, policyRuns, ciRuns, existingComments })
+    let rawComments = null
+    if (shouldFetchCommentsForHeal({ pr, policyRuns, ciRuns })) {
+      rawComments = await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)
+    }
+    const existingComments = Array.isArray(rawComments) ? rawComments.map((c) => ({ author: c?.user?.login ?? null, body: c?.body ?? '' })) : []
+    let lastActivityAt = null
+    if (shouldInspectDraftActivity({ pr, nowMs })) {
+      if (!Array.isArray(rawComments)) {
+        try {
+          rawComments = await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)
+        } catch {
+          rawComments = null
+        }
+      }
+      let draftEvents = null
+      try {
+        draftEvents = await ghAll(`/issues/${pr.number}/events?per_page=100`, 1000, { strict: true })
+      } catch {
+        draftEvents = null
+      }
+      const headCommitDate = await healHeadCommitDate(headSha, commitsCache)
+      lastActivityAt = effectiveDraftActivityAt({ pr, headCommitDate, comments: rawComments, events: draftEvents })
+    }
+    const plan = planPrHeal({ pr, nowMs, policyRuns, ciRuns, existingComments, lastActivityAt })
     for (const act of plan.actions) {
       try {
         if (act.type === 'update_branch') {
@@ -1167,7 +1212,11 @@ async function heal() {
         } else if (act.type === 'mark_stale_draft') {
           await ensureLabels([STALE_LABEL])
           await gh('POST', `/issues/${pr.number}/labels`, { labels: [STALE_LABEL] })
-          await gh('POST', `/issues/${pr.number}/comments`, { body: act.body })
+          const lastRaw = Array.isArray(rawComments) ? rawComments.at(-1) : null
+          const alreadySameTail = (lastRaw?.user?.login ?? null) === BOT_LOGIN && lastRaw?.body === act.body
+          if (!alreadySameTail) {
+            await gh('POST', `/issues/${pr.number}/comments`, { body: act.body })
+          }
         } else if (act.type === 'unmark_stale_draft') {
           await gh('DELETE', `/issues/${pr.number}/labels/${encodeURIComponent(STALE_LABEL)}`).catch(() => {})
         }

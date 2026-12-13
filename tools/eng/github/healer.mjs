@@ -83,10 +83,65 @@ function sameDiagAlreadyPosted(existingComments, sha, reasons) {
   return false
 }
 
+function maxIsoTimestamp(dates) {
+  let maxMs = -Infinity
+  for (const raw of dates) {
+    if (typeof raw !== 'string' || !raw) continue
+    const ts = Date.parse(raw)
+    if (Number.isFinite(ts) && ts > maxMs) maxMs = ts
+  }
+  return Number.isFinite(maxMs) ? new Date(maxMs).toISOString() : null
+}
+
+/**
+ * 仅对“已有 stale 标签或创建超 24h、但 updated_at 看似未满 24h”的同仓草稿 PR 核查真实活动时间，
+ * 避免机器人自己的贴标/摘标/诊断评论刷新 updated_at 后导致秒摘除或掩盖停滞。
+ */
+export function shouldInspectDraftActivity({ pr, nowMs = Date.now() } = {}) {
+  if (!isObj(pr) || pr.state !== 'open' || pr.draft !== true || pr.base?.ref !== 'main') return false
+  const baseRepo = pr.base?.repo?.full_name
+  const headRepo = pr.head?.repo?.full_name
+  if (typeof baseRepo !== 'string' || !baseRepo || baseRepo !== headRepo) return false
+  const labels = (Array.isArray(pr.labels) ? pr.labels : []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean)
+  if (labels.some((l) => HOLD_LABELS.has(l))) return false
+  const updatedMs = Date.parse(pr.updated_at ?? '')
+  const staleMs = STALE_DRAFT_HOURS * 3600 * 1000
+  if (!Number.isFinite(updatedMs) || nowMs - updatedMs >= staleMs) return false
+  if (labels.includes(STALE_LABEL)) return true
+  const createdMs = Date.parse(pr.created_at ?? '')
+  return Number.isFinite(createdMs) && nowMs - createdMs >= staleMs
+}
+
+/**
+ * 计算草稿 PR 的真实非机器人活动时间（排除 github-actions[bot] 评论与事件）。
+ * 任一核查来源缺失或无效时失败关闭回退到 pr.updated_at，防止 API 异常误标停滞。
+ */
+export function effectiveDraftActivityAt({ pr, headCommitDate = null, comments = null, events = null } = {}) {
+  const fallback = typeof pr?.updated_at === 'string' ? pr.updated_at : null
+  const commitTs = typeof headCommitDate === 'string' ? Date.parse(headCommitDate) : NaN
+  if (!Number.isFinite(commitTs) || !Array.isArray(comments) || !Array.isArray(events)) {
+    return fallback
+  }
+  const candidates = [pr?.created_at, headCommitDate]
+  for (const c of comments) {
+    if (!isObj(c)) continue
+    const author = typeof c.author === 'string' ? c.author : (c.user?.login ?? null)
+    if (author === BOT_LOGIN) continue
+    candidates.push(c.updated_at ?? c.created_at)
+  }
+  for (const e of events) {
+    if (!isObj(e)) continue
+    const actor = typeof e.actor === 'string' ? e.actor : (e.actor?.login ?? null)
+    if (actor === BOT_LOGIN) continue
+    candidates.push(e.created_at)
+  }
+  return maxIsoTimestamp(candidates) ?? fallback
+}
+
 /**
  * 为单个开放 PR 规划自愈动作（纯函数，失败关闭，绝不处理 fork PR）。
  */
-export function planPrHeal({ pr, nowMs = Date.now(), policyRuns = [], ciRuns = [], existingComments = [] } = {}) {
+export function planPrHeal({ pr, nowMs = Date.now(), policyRuns = [], ciRuns = [], existingComments = [], lastActivityAt = null } = {}) {
   const actions = []
   if (!isObj(pr) || pr.state !== 'open') return { actions }
   if (pr.base?.ref !== 'main') return { actions }
@@ -121,7 +176,8 @@ export function planPrHeal({ pr, nowMs = Date.now(), policyRuns = [], ciRuns = [
   }
 
   // 3) 24 小时停滞草稿自动贴 agents:stale-takeover；恢复活跃或转正式后自动摘除
-  const updatedMs = Date.parse(pr.updated_at ?? '')
+  const activityIso = typeof lastActivityAt === 'string' && lastActivityAt ? lastActivityAt : pr.updated_at
+  const updatedMs = Date.parse(activityIso ?? '')
   const staleMs = STALE_DRAFT_HOURS * 3600 * 1000
   const isStaleDraft = pr.draft === true && Number.isFinite(updatedMs) && nowMs - updatedMs >= staleMs
   if (isStaleDraft && !hasStale && !hasHold) {
