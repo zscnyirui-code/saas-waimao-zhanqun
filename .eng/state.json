@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "afa56a77f8bc46522c78a639806683a405b7dc6cd6f26eec54135b2c8413f8ec",
+  "head": "7a42396338b61a0455a7a475c0d5a45d9158fc8d954d7ef97a7988f5aa68c0e9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5175,
+  "seq": 5178,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -32541,6 +32541,26 @@
       "title": "D4 按商机编号只读本人负责商机的当前阶段（含已成交和已流失）",
       "updated_at": "2026-12-13T11:32:58.981Z"
     },
+    "D5-CHAT-EN-HOW-MUCH": {
+      "accept": "dot3 先锁测：离线 Worker 同型号有功率事实时，How much for 100 units of the LX150 lamp? 和明确 price 问价均引导留资，不直接报价；How much power 仍答功率。保留预算降级及 AI 披露，不自动建单或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:36:16.956Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-EN-HOW-MUCH",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "识别英语买家 How much for 批量询价并引导留资",
+      "updated_at": "2026-12-13T13:36:16.956Z"
+    },
     "D5-CHAT-EN-LEAD-VARIANTS": {
       "accept": "仅修正现有英文留资意图规则。通过离线买家 Worker POST /_api/chat 合成请求验证，询问价格复数、交期复数或带连字符、英式 customise 的真实商务语句触发留资提示，不会直接报价或承诺交期；英文普通词及事实问答、原中英文识别、AI 披露、预算降级与既有守卫不变。由 S2 独立锁测试；不改旧锁、UI、接口或策略，不提交联系方式、不创建询盘、不调用真实模型或发信。",
       "attempts": 0,
@@ -32706,6 +32726,32 @@
       "status": "ready",
       "title": "D5 站点客服识别繁体中文询价、交期、起订量及定制需求",
       "updated_at": "2026-12-13T03:32:53.708Z"
+    },
+    "D5-HOW-MUCH-INTAKE-DOT5": {
+      "accept": "D5-01/02/03/05、C5-01：同一合成商品和功率事实，经本地 Worker 比较 How much for、明确 price、功率问题与预算降级；检查 AI 披露和零建单、零外发，漏接则登记 Dot3 独立修复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:36:16.714Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-HOW-MUCH-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "5c45c76c 本地 POST /_api/chat 共四次均 200 且有 AI 披露。How much for 批量问价只答 15 W，未引导联系；同意图 price 正常引导，功率问题答 15 W，预算耗尽改为留言。模型调用、建单、联系人、邮件和外部请求均为零。",
+          "ts": "2026-12-13T13:36:17.154Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对英文买家直接问总价时能否进入留资引导",
+      "updated_at": "2026-12-13T13:36:17.154Z"
     },
     "DEPLOY-ADMIN-PROFILE": {
       "attempts": 0,
