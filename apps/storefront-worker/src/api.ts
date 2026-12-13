@@ -151,6 +151,26 @@ async function handleInquiry(request: Request, hostname: string, runtime: Platfo
   }
 
   const result = await runtime.crmInquiries.submitInquiry(input)
+  // 只计创建此编号的调用。并发补充可能在首次回执前就改变合并次数，不能按快照次数判断。
+  const { inquiry } = result
+  if (
+    result.created &&
+    !result.deduplicated &&
+    inquiry.tenantId === tenantId &&
+    !inquiry.syntheticProbe &&
+    !inquiry.quarantinedAsSpam &&
+    inquiry.status !== 'SPAM'
+  ) {
+    try {
+      runtime.growthOps.recordAttributedInquiry({
+        tenantId: inquiry.tenantId,
+        socialPostId: inquiry.sourceSocialPostId ?? undefined,
+        createdAtIso: inquiry.createdAtIso,
+      })
+    } catch {
+      // 统计不可用不应让已成功受理的询盘变成失败回执。
+    }
+  }
   return jsonResponse(
     result.deduplicated ? 200 : 201,
     {

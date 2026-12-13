@@ -56,6 +56,15 @@ export interface InquiryRecord {
   readonly firstRespondedAtIso: string | null
 }
 
+export interface InquirySubmissionResult {
+  inquiry: InquiryRecord
+  /** 仅创建此询盘编号的调用携带；重放、换键补充不携带，不属于询盘记录或公开回执。 */
+  readonly created?: true
+  deduplicated: boolean
+  merchantNotified: boolean
+  notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH'
+}
+
 export interface ContactRecord {
   readonly id: string
   readonly tenantId: string
@@ -90,9 +99,7 @@ export interface CrmInquiriesDeps {
 export interface CrmInquiriesService {
   setAssignmentPolicy(tenantId: string, policy: AssignmentPolicy): void
   // D1 提交、反垃圾隔离、幂等去重、短时重复合并、探针隐身、自动建客户与通知降级（A6 + A5-14）
-  submitInquiry(
-    input: InquirySubmissionInput,
-  ): Promise<{ inquiry: InquiryRecord; deduplicated: boolean; merchantNotified: boolean; notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' }>
+  submitInquiry(input: InquirySubmissionInput): Promise<InquirySubmissionResult>
   // D2 列表（自动排除 syntheticProbe 与跨租户数据；支持 SALES 仅看本人与 VIEWER 脱敏联系方式）、状态流转、超时升级、保留期清理与二次验证 CSV 导出
   listMerchantInquiries(ctx: TenantContext, opts?: { includeSpam?: boolean; salesOwnOnly?: boolean }): readonly InquiryRecord[]
   transitionInquiryStatus(ctx: TenantContext, inquiryId: string, nextStatus: InquiryStatus): Promise<InquiryRecord>
