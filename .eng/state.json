@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f6fffb365c25a29d5189196a0431bf3553bf4aad8c20ce4e06a0f19612f1b8a8",
+  "head": "fb5418a9d7027fc064271dfa8c863ff23594a26233719e7dfca6b64abe24868c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4833,
+  "seq": 4835,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29123,6 +29123,36 @@
       "status": "ready",
       "title": "D4 从可见询盘读取同一联系人最近的其他可见询盘摘要",
       "updated_at": "2026-12-13T04:21:12.035Z"
+    },
+    "D4-DEAL-DUAL-EDIT-REPLAY-DOT5": {
+      "accept": "79 迁移合成库，销售从同一 GET 基线发起跟进日期与内部预计金额两项独立 PUT；按两种顺序执行及重放，GET 与落库都保留两项变更，日期和金额各一条审计。只测商机，不涉及报价、收款或发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:43:09.717Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-DEAL-DUAL-EDIT-REPLAY-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D4-02：79 份迁移的 PGlite 合成库，销售以本地会话读取本人商机，按同一 GET 响应预生成两个 PUT。分别先改跟进日、先改预计金额和币种，核对每步 GET；再原样重放两个操作。已提交日期、金额、币种和行版本不变，改期及金额各一条审计，记录 ID 不变。Vitest 定向 4 文件 27/27（新增 2），后台类型、Biome 与四份测试锁通过。",
+          "ts": "2026-12-13T09:43:09.907Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定销售从同一商机快照分别改期和改预计金额后的重放",
+      "updated_at": "2026-12-13T09:43:09.907Z"
     },
     "D4-INQUIRY-CONTACT-LINK-PG": {
       "attempts": 0,
