@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D2-MEMBER-INQUIRY-TIMELINE-PG",
+      "text": "Dot3 #448：登记 82921871，S2 独立锁测 4053518a（#126 实际分配及 PKG-34 备注对照通过，8 项缺入口失败）。S4 c977f943 / bafe1ebc：TR-000291 合成 PGlite 79 迁移 9/9，TR-000292 类型、Biome、六锁与 diff 通过，TR-000293 成员收件箱、联系人历史、自动分配与重放定向回归 23/23。S5 独立预审用 37 行合成数据核验可见范围、最小字段和排序精度。仅只读仓储，不改首响、HTTP、UI 或生产环境，不发信。"
+    },
+    {
+      "op": "changelog",
+      "task": "D2-MEMBER-INQUIRY-TIMELINE-PG",
+      "title": "D2 按成员可见范围读取询盘最近 20 条事件摘要",
+      "summary": "同一快照核验成员与询盘读取权限，按当前分配范围过滤。先按事件原时间倒序、同时间按 ID 升序截取，再转 UTC 时间。仅返回 ID、类型与时间，不读取事件负载、操作人或联系人。"
+    }
+  ]
+}
