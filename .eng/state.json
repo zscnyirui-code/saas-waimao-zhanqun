@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "11de028ae081ef7c7d1ddcdf08f4726648bf9db689b9ef7a9cd5510d827078db",
+  "head": "7c71db0bfe484ddf1dcdd14f9d79a6c3f1126576aa2313deb82a5baf2f274e3f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5068,
+  "seq": 5070,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29793,6 +29793,36 @@
       "status": "ready",
       "title": "独立验收：买家搜索索引、目标页与按语言停止索引",
       "updated_at": "2026-12-13T04:21:11.693Z"
+    },
+    "C7-SUBDOMAIN-ROLLBACK-QA-DOT5": {
+      "accept": "对同一合成站按历史版本跨两次发布回滚并恢复，走实际发布管理和 Worker GET/HEAD：逐版核对单一 LIVE、实际正文、robots、收录指令、站点地图和缓存头；不接外部域名/CDN或声称真实索引。",
+      "attempts": 0,
+      "created_at": "2026-12-13T12:30:33.414Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-SUBDOMAIN-ROLLBACK-QA-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C7-03/09、C6-08、C9-01：合成 T1 站点先后发仅平台子域不收录版和两版正常目录，按历史编号回到首版再恢复末版。15 次 GET、15 次 HEAD 核对唯一 LIVE、KV、首页正文、HTTP 与 HTML 收录指令、缓存头和地图八条日期。限收录版 robots 禁抓且不宣告地图，静态 XML 仍可直读。两次恢复结果与原快照一致，Vitest 1/1、类型、Biome、新锁通过。",
+          "ts": "2026-12-13T12:30:33.598Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收回滚到仅平台子域版时，买家页面与收录指令一同恢复",
+      "updated_at": "2026-12-13T12:30:33.598Z"
     },
     "C8-CUSTOM-DOMAIN-DEFAULT-LIMIT": {
       "accept": "C8-11、A5-15、R-061：未配置上限的合格租户默认可登记两个自有域名，顺序申请第三个在请求证书前拒绝；平台子域不计入，其他租户独立，保留 T0 禁止及显式上限含 0。",
