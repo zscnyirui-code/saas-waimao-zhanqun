@@ -7689,7 +7689,7 @@
       }
     }
   },
-  "head": "0efc5a0d4b23c482ddb0d0966e5a3cb62be5d0be5b3991e84549b4b8852687b3",
+  "head": "f80608bd821b30fcc6c55471b65aafe9aec36251eb3cb2862626a5ed5a43670a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22507,7 +22507,7 @@
     }
   },
   "schema": 1,
-  "seq": 4392,
+  "seq": 4393,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24630,6 +24630,28 @@
       "status": "pending",
       "title": "主链路 7：报价到收款到对账到退款（沙箱）（端到端）",
       "updated_at": "2026-11-28T04:59:49.183Z"
+    },
+    "D1-EDGE-INQUIRY-PG": {
+      "attempts": 0,
+      "created_at": "2026-12-13T00:58:45.562Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-10",
+        "PKG-14",
+        "PKG-16",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-EDGE-INQUIRY-PG",
+      "kind": "feature",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家表单询盘经边缘 Worker 幂等入库",
+      "updated_at": "2026-12-13T00:58:45.562Z"
     },
     "D1-INQUIRY-FORM-FIELD-INVENTORY": {
       "attempts": 0,
