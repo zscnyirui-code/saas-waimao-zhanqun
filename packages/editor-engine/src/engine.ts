@@ -795,6 +795,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (!target) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          if (typeof cmd.hidden !== 'boolean') {
+            throw new AppError('invalid_input', 'hidden must be a boolean')
+          }
           ;(target.props as Record<string, unknown>).hidden = cmd.hidden
           summaryZh = `${cmd.hidden ? '隐藏' : '显示'}区块 ${cmd.blockId}`
           summaryEn = `${cmd.hidden ? 'Hidden' : 'Shown'} block ${cmd.blockId}`
@@ -808,6 +811,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           const target = findBlockMutable(nextPageData.content, cmd.blockId)
           if (!target) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
+          }
+          if (typeof cmd.nextValue !== 'string') {
+            throw new AppError('invalid_input', 'nextValue must be a string')
           }
           ;(target.props as Record<string, unknown>)[cmd.propKey] = cmd.nextValue
           summaryZh = `修改区块 ${cmd.blockId} 字段 ${cmd.propKey}`
