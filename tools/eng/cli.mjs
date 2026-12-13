@@ -292,21 +292,11 @@ async function dispatch(ctx, pos, o, rest) {
           noGit: !!o['no-git'],
           ifChanged: !!o['if-changed'],
         })
-        if (!o['no-git']) {
-          if (gitClaims.enabled()) {
-            const task = r.checkpoint.task ?? o.task
-            if (task) {
-              try {
-                const cfg = gitClaims.config(ctx)
-                const record = gitClaims.checkMany(ctx, cfg, [task]).get(task)
-                if (record?.mine && record.expiry - Date.now() < (6 * 3600 - 30 * 60) * 1000)
-                  gitClaims.withTaskGuard(ctx, task, () => gitClaims.change(ctx, cfg, task, 'renew'))
-              } catch {
-                process.stderr.write('Git 单任务领取续期未完成；请核对当前领取\n')
-              }
-            }
-          } else renewClaimsQuietly(ctx)
-        }
+        let receipt
+        if (gitClaims.enabled()) {
+          const task = r.checkpoint.task ?? o.task
+          receipt = o['no-git'] || !task ? { status: 'not_due' } : checkpointGitRenewal(ctx, task)
+        } else if (!o['no-git']) renewClaimsQuietly(ctx)
         const g = r.checkpoint.git
         const tail = r.skipped
           ? '（没有变化，沿用上一个）'
@@ -317,7 +307,8 @@ async function dispatch(ctx, pos, o, rest) {
               : r.wip_commit
                 ? `；未提交内容已保全到 ${g.wip_ref}`
                 : ''
-        return { data: r, text: `检查点 ${r.checkpoint.id}：${r.checkpoint.note}${tail}` }
+        const renewalText = receipt ? `；领取续期：${RENEWAL_TEXT[receipt.status]}${receipt.code ? `（${receipt.code}）` : ''}` : ''
+        return { data: receipt ? { ...r, claim_renewal: receipt } : r, text: `检查点 ${r.checkpoint.id}：${r.checkpoint.note}${tail}${renewalText}` }
       }
       if (c2 === 'list') {
         const all = Object.values(loadState(ctx).checkpoints).sort((a, b) => (a.id < b.id ? -1 : 1))
@@ -590,6 +581,32 @@ async function nextWithRemote(ctx, o) {
   if (r.resumable.length) L.push('可接续（中断或失败）：', ...r.resumable.map((t) => `  ${taskLine(t)}`))
   L.push('就绪：', ...(r.ready.length ? r.ready.map((t) => `  ${taskLine(t)}`) : ['  无']))
   return { data: r, text: L.join('\n') }
+}
+
+const RENEWAL_TEXT = {
+  not_due: '无需续期',
+  renewed: '已续期',
+  no_active_own_claim: '没有本分支可续期的有效领取',
+  unverifiable: '无法核实，请核对领取',
+}
+
+const RENEWAL_ERROR_CODES = new Set(['claims_corrupt', 'claims_unreachable', 'claims_contended', 'claims_cutover_required', 'claims_identity_required'])
+
+/** 此时本地检查点已保存。回执只含状态和固定错误码，不带租约、身份或 Git 原始诊断。 */
+function checkpointGitRenewal(ctx, task) {
+  try {
+    const cfg = gitClaims.config(ctx)
+    const record = gitClaims.checkMany(ctx, cfg, [task]).get(task)
+    if (!record?.mine) return { status: 'no_active_own_claim' }
+    if (record.expiry - Date.now() >= (claims.DEFAULT_CLAIM_TTL_SEC - claims.RENEW_AFTER_SEC) * 1000) return { status: 'not_due' }
+    gitClaims.withTaskGuard(ctx, task, () => gitClaims.change(ctx, cfg, task, 'renew'))
+    return { status: 'renewed' }
+  } catch (e) {
+    // 核对到实际写入之间，租约可能已到期或易主。
+    if (e instanceof EngError && ['claim_not_current', 'claimed_elsewhere'].includes(e.code)) return { status: 'no_active_own_claim' }
+    const code = e instanceof EngError && RENEWAL_ERROR_CODES.has(e.code) ? e.code : 'claim_renewal_unverified'
+    return { status: 'unverifiable', code }
+  }
 }
 
 /** 检查点保存后顺带续期本分支在 eng-claims 上的领取（只在心跳超过 30 分钟时联网）；失败不影响命令 */
