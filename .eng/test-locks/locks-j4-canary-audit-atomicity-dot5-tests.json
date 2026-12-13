@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-13T03:33:31.479Z",
+  "files": [
+    {
+      "path": "packages/migration-auditor/tests/j4-canary-audit-atomicity.test.ts",
+      "sha256": "b041527db086fb704a84a561ed3c7a2c2a45f65d8092590433f0350b1ad462b4"
+    }
+  ]
+}
