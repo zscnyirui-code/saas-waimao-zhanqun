@@ -18,7 +18,7 @@
     {
       "op": "task_note",
       "id": "C1-TPL-T03-T10-THEMES",
-      "text": "基线 6674002a。经 Figma REST 读取 112:254 的 T03–T10 标题、64 页顶层 Site/* 实例与 style 变体及首页配色/描边/圆角。builtin-themes.ts 在既有 6 套之后追加 machinery-midnight、furniture-warm、textiles-ruby、auto-parts-studio、packaging-forest、electronics-midnight、building-warm、beauty-ruby；新文件 builtin-site-templates.ts 登记 8 个模板 × 8 页区块（映射到 FULL_BLOCK_REGISTRY 已有类型，Chat 无代码记 null；联系页 Footer 归一到末尾）。独立验收测试 40 项先红后绿并锁定。行业包（packages/industry-packs）没有主题挂接结构，且这 8 个行业的属性/认证/声明规则需合规数据，本任务未新增行业包；主题按行业键可由 getThemesForIndustry 选到，编辑器按主题 id 可用。"
+      "text": "基线 6674002a。经 Figma REST 读取 112:254 的 T03–T10 标题、64 页顶层 Site/* 实例与 style 变体及首页配色/描边/圆角。builtin-themes.ts 新增 TEMPLATE_THEMES/ALL_BUILTIN_THEMES/getBuiltinThemeById（BUILTIN_THEMES 维持原 6 套以满足已锁 buyer-site-templates-slice 测试），8 套为 machinery-midnight、furniture-warm、textiles-ruby、auto-parts-studio、packaging-forest、electronics-midnight、building-warm、beauty-ruby；新文件 builtin-site-templates.ts 登记 8 个模板 × 8 页区块（映射到 FULL_BLOCK_REGISTRY 已有类型，Chat 无代码记 null；联系页 Footer 归一到末尾）。独立验收测试 40 项先红后绿并锁定。行业包（packages/industry-packs）没有主题挂接结构，且这 8 个行业的属性/认证/声明规则需合规数据，本任务未新增行业包；主题按行业键可由 getThemesForIndustry 选到；后台（apps/admin，他人持锁）仍按 BUILTIN_THEMES 校验主题 id，需后台工位改用 ALL_BUILTIN_THEMES 才能在编辑器选用。渲染器全套 290 项通过。"
     },
     {
       "op": "changelog",

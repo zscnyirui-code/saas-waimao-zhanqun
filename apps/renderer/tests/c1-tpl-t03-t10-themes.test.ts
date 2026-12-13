@@ -1,12 +1,12 @@
 // C1-TPL-T03-T10-THEMES 独立验收测试（J2-03）：T03–T10 八个行业内置主题与 8 页模板组合。
 // 期望值直接抄自 Figma 文件 7mr9fvY1SlHWP3QUu2ndvK 页 112:254（REST API 读出的模板标题、首页 Header/Hero/Products/Footer 样式与配色），
 // 测试只核对：主题能被行业选到、通过 themeSchema 与 WCAG 4.5:1、版式与设计稿样式一致、8 页区块全部落在已有区块类型上、
-// 换上新主题后静态编译产物确实使用新主题颜色；既有 6 套主题保持原样（id 与顺序不变）。
+// 换上新主题后静态编译产物确实使用新主题颜色；BUILTIN_THEMES 仍只有既有 6 套（已锁定测试要求），新主题在 TEMPLATE_THEMES。
 
 import type { Theme } from '@platform/sitespec'
 import { checkContrast, themeSchema } from '@platform/sitespec'
 import { describe, expect, it } from 'vitest'
-import { BUILTIN_THEMES, getThemesForIndustry } from '../src/builtin-themes.ts'
+import { ALL_BUILTIN_THEMES, BUILTIN_THEMES, getBuiltinThemeById, getThemesForIndustry, TEMPLATE_THEMES } from '../src/builtin-themes.ts'
 import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { FULL_BLOCK_REGISTRY } from '../src/extended-blocks.ts'
 import { createStaticSiteRenderer } from '../src/index.ts'
@@ -190,16 +190,19 @@ const ORIGINAL_SIX = ['lighting-studio', 'lighting-architectural', 'lighting-ind
 const PAGE_KINDS = ['home', 'products', 'product', 'factory', 'oem', 'certifications', 'resources', 'contact']
 
 function themeById(id: string): Theme {
-  const theme = BUILTIN_THEMES.find((t) => t.id === id)
+  const theme = getBuiltinThemeById(id)
   if (!theme) throw new Error(`missing builtin theme ${id}`)
   return theme
 }
 
 describe('C1-TPL-T03-T10-THEMES 内置主题：T03–T10 八个行业', () => {
-  it('既有 6 套主题 id 与顺序保持不变，新增 8 套排在其后且 id 全局唯一', () => {
-    expect(BUILTIN_THEMES.slice(0, 6).map((t) => t.id)).toEqual(ORIGINAL_SIX)
-    expect(BUILTIN_THEMES.slice(6).map((t) => t.id)).toEqual(FIGMA.map((f) => f.themeId))
-    expect(new Set(BUILTIN_THEMES.map((t) => t.id)).size).toBe(BUILTIN_THEMES.length)
+  it('BUILTIN_THEMES 仍是既有 6 套；新增 8 套在 TEMPLATE_THEMES，ALL_BUILTIN_THEMES 合并后 id 全局唯一', () => {
+    expect(BUILTIN_THEMES.map((t) => t.id)).toEqual(ORIGINAL_SIX)
+    expect(TEMPLATE_THEMES.map((t) => t.id)).toEqual(FIGMA.map((f) => f.themeId))
+    expect(ALL_BUILTIN_THEMES.map((t) => t.id)).toEqual([...ORIGINAL_SIX, ...FIGMA.map((f) => f.themeId)])
+    expect(new Set(ALL_BUILTIN_THEMES.map((t) => t.id)).size).toBe(ALL_BUILTIN_THEMES.length)
+    expect(getThemesForIndustry('lighting').map((t) => t.id)).toEqual(['lighting-studio', 'lighting-architectural', 'lighting-industrial'])
+    expect(getBuiltinThemeById('no-such-theme')).toBeUndefined()
   })
 
   it.each(FIGMA)('$id $zh：按行业键 $industry 能选到主题，通过 themeSchema 与 WCAG 2.2 AA 4.5:1', (f) => {

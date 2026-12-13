@@ -5,7 +5,7 @@
 // 只引用渲染器已有区块类型（FULL_BLOCK_REGISTRY）；设计稿里尚无代码的组件（Chat 站内 AI 客服，按 D5 走 R2）记为 null，不发明新区块。
 
 import type { Theme } from '@platform/sitespec'
-import { BUILTIN_THEMES } from './builtin-themes.ts'
+import { getBuiltinThemeById } from './builtin-themes.ts'
 
 export type SiteTemplateId = 'T03' | 'T04' | 'T05' | 'T06' | 'T07' | 'T08' | 'T09' | 'T10'
 export type SitePageKind = 'home' | 'products' | 'product' | 'factory' | 'oem' | 'certifications' | 'resources' | 'contact'
@@ -1111,7 +1111,7 @@ export function getSiteTemplatesForIndustry(industry: string): readonly BuiltinS
 
 /** 模板对应的内置主题；主题缺失属于数据错误，直接抛出 */
 export function getSiteTemplateTheme(template: BuiltinSiteTemplate): Theme {
-  const theme = BUILTIN_THEMES.find((t) => t.id === template.themeId)
+  const theme = getBuiltinThemeById(template.themeId)
   if (!theme) throw new Error(`site template ${template.id} references missing theme ${template.themeId}`)
   return theme
 }

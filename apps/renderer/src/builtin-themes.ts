@@ -242,7 +242,7 @@ const RAW_THEMES: readonly Theme[] = [
 
 // ---- C1-TPL-T03-T10-THEMES：Figma 112:254 模板 T03–T10（主题变量集 96:254 的 Midnight/Warm/Ruby/Studio/Forest 模式）。
 // 颜色取自各模板首页实际填充与描边；字体按买家站标准用 Inter；版式由首页 Header/Hero/Products/Footer 样式经
-// builtin-site-templates.ts 的 FIGMA_LAYOUT_MAP 归并到 themeSchema 已有枚举。每个新行业目前只有 1 套主题，排在既有 6 套之后。
+// builtin-site-templates.ts 的 FIGMA_LAYOUT_MAP 归并到 themeSchema 已有枚举。每个新行业目前只有 1 套主题，单独放在 TEMPLATE_THEMES。
 
 type Palette = Theme['tokens']['color']
 
@@ -418,8 +418,18 @@ function figmaTemplateThemes(): Theme[] {
   }))
 }
 
-export const BUILTIN_THEMES: readonly Theme[] = Object.freeze([...RAW_THEMES, ...figmaTemplateThemes()].map((t) => Object.freeze(themeSchema.parse(t))))
+export const BUILTIN_THEMES: readonly Theme[] = Object.freeze(RAW_THEMES.map((t) => Object.freeze(themeSchema.parse(t))))
+
+/** Figma T03–T10 的 8 套行业主题。BUILTIN_THEMES 保持原 6 套不变（已锁定测试要求），新主题单独导出 */
+export const TEMPLATE_THEMES: readonly Theme[] = Object.freeze(figmaTemplateThemes().map((t) => Object.freeze(themeSchema.parse(t))))
+
+/** 全部内置主题：原 6 套 + T03–T10 的 8 套，id 全局唯一 */
+export const ALL_BUILTIN_THEMES: readonly Theme[] = Object.freeze([...BUILTIN_THEMES, ...TEMPLATE_THEMES])
 
 export function getThemesForIndustry(industry: string): readonly Theme[] {
-  return BUILTIN_THEMES.filter((t) => t.industry === industry)
+  return ALL_BUILTIN_THEMES.filter((t) => t.industry === industry)
+}
+
+export function getBuiltinThemeById(id: string): Theme | undefined {
+  return ALL_BUILTIN_THEMES.find((t) => t.id === id)
 }
