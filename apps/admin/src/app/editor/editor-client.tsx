@@ -14,7 +14,7 @@ import { createEditorOverrides } from '@/editor/editor-overrides'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
-import type { EditLockStatus, SitePageSummary, VersionDiffSummary } from '@/server/editor-lifecycle'
+import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
@@ -58,6 +58,13 @@ type Props = {
 type SaveNote = { kind: 'ok'; text: string; edit: number } | { kind: 'conflict' | 'error'; text: string } | null
 type Panel = { kind: 'preview'; html: string } | { kind: 'previewError'; message: string } | { kind: 'publish'; issues: string[] } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
+type Comparison = {
+  pageId: string
+  locale: EditorLocale
+  fromVersion: number
+  toVersion: number
+  result?: Awaited<ReturnType<typeof versionDiffAction>>
+}
 
 function navigateToEditorPage(pageId: string): void {
   try {
@@ -114,7 +121,7 @@ export function EditorClient({
     ]
   })
   const [versions, setVersions] = useState<VersionEntry[]>([])
-  const [diff, setDiff] = useState<VersionDiffSummary | null>(null)
+  const [comparison, setComparison] = useState<Comparison | null>(null)
   const [lifecycleNotice, setLifecycleNotice] = useState<LifecycleNotice>(null)
 
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -128,6 +135,16 @@ export function EditorClient({
   isReadOnlyByLockRef.current = isReadOnlyByLock
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
+
+  // 离开本次选择就丢弃它，不在切回同页、同语言或同版本对时恢复旧反馈。
+  if (
+    comparison &&
+    (comparison.pageId !== persistedPageId ||
+      comparison.locale !== locale ||
+      comparison.toVersion !== versions[0]?.version ||
+      !versions.some((v) => v.version === comparison.fromVersion))
+  )
+    setComparison(null)
 
   // 窄屏（< 1024px）默认手机简易模式；挂载后才知道宽度
   useEffect(() => {
@@ -462,12 +479,18 @@ export function EditorClient({
 
   const handleCompareVersion = async (fromVersion: number, toVersion: number): Promise<void> => {
     if (!persistedPageId) return
-    const res = await versionDiffAction(persistedPageId, fromVersion, toVersion, locale, locale).catch((e: unknown) => ({
-      ok: false as const,
-      message: String(e),
-    }))
-    if (res.ok) setDiff(res.diff)
-    else setLifecycleNotice({ kind: 'error', text: res.message })
+    // 每次点击用独立对象占位：即使重复选择同一对，也只接受最后一次的结果。
+    const request = { pageId: persistedPageId, locale, fromVersion, toVersion }
+    setComparison(request)
+    const failure = { ok: false as const, message: zh ? '版本对比失败，请重试。' : 'Unable to compare versions. Please try again.' }
+    const result = await versionDiffAction(persistedPageId, fromVersion, toVersion, locale, locale).catch(() => failure)
+    setComparison((current) => {
+      if (current !== request) return current
+      if (result.ok && (result.diff.fromVersion !== fromVersion || result.diff.toVersion !== toVersion || result.diff.locale !== locale)) {
+        return { ...request, result: failure }
+      }
+      return { ...request, result }
+    })
   }
 
   const handleRestoreVersion = async (targetVersion: number): Promise<void> => {
@@ -479,7 +502,7 @@ export function EditorClient({
     if (res.ok) {
       setVersion(res.draftVersion)
       autosaveRef.current?.resetVersion(res.draftVersion)
-      setDiff(null)
+      setComparison(null)
       setLifecycleNotice({
         kind: 'ok',
         text: zh ? `已将第 ${res.restoredFrom} 版恢复为新草稿（第 ${res.draftVersion} 版）` : `Restored v${res.restoredFrom} as new draft v${res.draftVersion}`,
@@ -660,7 +683,8 @@ export function EditorClient({
           lock={lock}
           pages={pages}
           versions={versions}
-          diff={diff}
+          diff={comparison?.result?.ok ? comparison.result.diff : null}
+          diffError={comparison?.result?.ok === false ? comparison.result.message : null}
           notice={lifecycleNotice}
           hideStatusBar
           hideLockBanner
