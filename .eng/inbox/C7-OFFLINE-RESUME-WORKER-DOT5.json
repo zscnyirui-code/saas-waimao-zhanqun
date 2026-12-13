@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-OFFLINE-RESUME-WORKER-DOT5",
+      "title": "锁定买家站点临时下线与恢复的 Worker 验收",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C7",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "accept": "两个合成站点正常发布；指定站点临时下线返回503且不缓存不索引，恢复原发布的首页和本地化联系页，另一站点不变。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-OFFLINE-RESUME-WORKER-DOT5",
+      "text": "C7-09：两个合成商户分别在本地编译发布一次，通过 12 次买家 Worker GET 比较英文首页、简体联系页和响应头。仅甲站临时下线，返回 503、no-store、noindex；恢复后无需重新发布即可读回相同页面。乙站前后不变，两站版本指针均未改变。定向 Vitest 1/1、类型检查、Biome 和新锁通过。非运营入口、外部可用率、CDN 或浏览器缓存验收。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C7-OFFLINE-RESUME-WORKER-DOT5",
+      "title": "验证临时下线只影响选定站点",
+      "summary": "锁定两个买家站点的本地服务状态切换，验证恢复后原版本及另一站点仍然可用。只新增验收、测试锁和分片。"
+    }
+  ]
+}
