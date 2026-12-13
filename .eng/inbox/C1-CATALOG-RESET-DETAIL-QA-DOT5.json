@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-CATALOG-RESET-DETAIL-QA-DOT5",
+      "title": "验收双语筛选侧栏重置到目录及反序商品行逐项落点",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "module": "C1",
+      "fps": [],
+      "accept": "C1-01/03/04、C5-09：合成商户确认两款规格，显式配置双语筛选侧栏、目录与详情，真实本地编译发布。Worker 从实际 Reset 链接清空查询回同语目录，英简行序相反仍逐条按详情链接抵达对应型号、规格与语言。不宣称动态过滤、分页或真实站点。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-CATALOG-RESET-DETAIL-QA-DOT5",
+      "text": "C1-01/03/04、C5-09：确认 WL-90C 为 24 W、WL-90S 为 48 W；本地编译发布后实际 Worker 读回 12 次。两语均从带参数的侧栏按 Reset 链接回本语无查询目录；英文两行、简中反序两行的摘要、详情链接与规格表逐一对应，4 次详情切换语言仍为同型号同功率。Vitest 1/1、Worker 类型、Biome 与锁校验通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C1-CATALOG-RESET-DETAIL-QA-DOT5",
+      "title": "锁定目录重置、反序商品卡和跨语言详情的对应关系",
+      "summary": "合成商户显式配置静态筛选侧栏、目录及两款详情页，逐一跟随页面链接。未验证动态筛选、分页、自动商品建页、真实浏览器或线上站点。"
+    }
+  ]
+}
