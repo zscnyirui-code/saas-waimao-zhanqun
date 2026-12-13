@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：修复既有站点的待验证域名绑定（C8-DOMAIN-BIND-PENDING-PG）</h3>
+      <p>按未解绑的主机名检查占用；已有域名可切为首选，不丢验证状态或多占名额。解绑后再次绑定保留旧记录，新增记录从待验证开始。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：C7 静态搜索收录商品对比表和数据表的公开文字（C7-SEARCH-PRODUCT-TABLE-TEXT）</h3>
+      <p>按当前语言和展示顺序收录表头、特性及单元格文本，包含已解析的事实展示值，不收录固定 Feature 标签、ID 或结构元数据。沿用 noindex、关键词和 Unicode 摘要边界。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定已发布站点三入口的实际条款链接和回退（C5-TERMS-PUBLISHED-LINK-QA-DOT5）</h3>
+      <p>真实本地发布/买家请求；不是法律审阅、译文验收、浏览器 E2E 或真实部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：向导过滤无效候选后仍保留商品与规格的对应关系（B1-WIZARD-CANDIDATE-IDENTITY-FIX）</h3>
+      <p>中间缺值、缺属性时不再将后续规格串到前一件商品或工厂。没有主体编号仍为空，导入继续只生成待确认事实。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：E1 形式发票生成前核对原报价总额与行小计（E1-PROFORMA-TOTAL-CONSISTENCY）</h3>
       <p>冷静期拦截仍优先。按最小货币单位精确累加既有行小计，溢出或不一致即拒绝，不替用户改价。中英输出复用同一份已核验行小计。</p>
     </article>
