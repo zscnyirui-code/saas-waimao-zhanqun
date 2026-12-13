@@ -24,6 +24,7 @@ export interface LifecyclePanelProps {
   pages: readonly SitePageSummary[]
   versions: readonly VersionEntry[]
   diff?: VersionDiffSummary | null
+  diffError?: string | null
   notice?: { kind: 'ok' | 'error'; text: string } | null
   /** 当外壳顶栏已承载自动保存状态或编辑锁提示条时可隐藏重复条，默认展示以兼容独立挂载 */
   hideStatusBar?: boolean
@@ -49,6 +50,7 @@ export function LifecyclePanel({
   pages,
   versions,
   diff,
+  diffError,
   notice,
   hideStatusBar = false,
   hideLockBanner = false,
@@ -337,6 +339,11 @@ export function LifecyclePanel({
             )
           })}
         </ol>
+        {diffError ? (
+          <p role="alert" className="mt-2 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+            {diffError}
+          </p>
+        ) : null}
         {diff ? (
           <div role="status" className="mt-2 rounded-[var(--radius-control)] bg-canvas p-2.5 text-xs text-ink">
             <p className="font-medium">
