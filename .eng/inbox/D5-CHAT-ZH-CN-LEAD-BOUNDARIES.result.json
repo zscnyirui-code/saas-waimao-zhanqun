@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D5-CHAT-ZH-CN-LEAD-BOUNDARIES",
+      "text": "Dot3 #409：登记 deb6aa82，S2 独立锁测 50a4c12c（5 个匹配事实、1 个异型号转交均误触发留资，9 个对照通过）。S4 7fb28fd3 / 5fd979aa：TR-000291 离线合成 Worker 15/15，TR-000292 两包类型、Biome、6 锁 7 文件及 diff 通过，TR-000293 既有 Worker 27 和 CRM 15 项定向回归通过。S5 独立预审 14 个合成 Worker 场景。只修正简中商务词上下文，不改变原有披露、预算和守卫，不接入真实会话、提交联系方式、写询盘或外发。"
+    },
+    {
+      "op": "changelog",
+      "task": "D5-CHAT-ZH-CN-LEAD-BOUNDARIES",
+      "title": "D5 避免将简中制造日期与退换货期限问题误判为留资意向",
+      "summary": "普通问题有匹配事实则按事实答复，无匹配时仍转交；同句中另有真实询价、货期或定制需求时仍提示留资。繁中与英文匹配规则不变。"
+    }
+  ]
+}

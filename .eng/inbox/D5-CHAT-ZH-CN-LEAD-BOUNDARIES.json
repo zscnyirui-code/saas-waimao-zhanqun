@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D5-CHAT-ZH-CN-LEAD-BOUNDARIES",
+      "title": "D5 站点客服区分简体中文制造日期、退换货期限问答与真实商务需求",
+      "priority": "P2",
+      "kind": "fix",
+      "module": "D5",
+      "parent": "M-D5",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "fps": [
+        "D5-01",
+        "D5-02"
+      ],
+      "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 简中商务词的上下文。通过离线买家 Worker POST /_api/chat 的合成 150W 已发布事实验证：确定制造日期、判定制造日期、退货期限、换货期限、退换货期限均按事实答复而非提示留资，无匹配事实沿用转交；真实货期、定制以及同句另有报价、货期或定制的需求仍提示留资，不因一句中的普通问答整体跳过。保持原繁中与英文行为、AI 披露、预算降级及既有优先级。独立锁测先行，不改旧锁、守卫、回复文本、HTTP、UI 或外部服务，不提交联系方式、不写询盘、不外发。"
+    }
+  ]
+}
