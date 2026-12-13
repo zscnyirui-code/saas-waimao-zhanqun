@@ -1,7 +1,7 @@
 // B1-08, B1-13, B1-15：候选事实出处强校验门禁、五类外部来源统一导入管线与删件孤儿事实联动。
 
 import { randomUUID } from 'node:crypto'
-import { type FactSubjectType, type FactValue, parseFactValue } from '@platform/core'
+import { FACT_SUBJECT_TYPES, type FactSubjectType, type FactValue, parseFactValue } from '@platform/core'
 import type { CandidateFactProvenance, ExtractedCandidateFact, ImportSourceKind } from './types.ts'
 
 const VALID_IMPORT_SOURCE_KINDS: ReadonlySet<ImportSourceKind> = new Set([
@@ -45,6 +45,7 @@ export function filterValidCandidateFacts(candidates: readonly Partial<Extracted
       typeof item.tenantId !== 'string' ||
       !item.tenantId.trim() ||
       !item.subjectType ||
+      !FACT_SUBJECT_TYPES.includes(item.subjectType) ||
       typeof item.subjectRef !== 'string' ||
       !item.subjectRef.trim() ||
       typeof item.attributeKey !== 'string' ||
