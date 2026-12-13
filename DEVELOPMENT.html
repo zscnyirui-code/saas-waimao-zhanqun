@@ -10,6 +10,12 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Gemini：落地无人值守自动化底座（ENG-22：分片台账 .eng/inbox/、main 串行归并与事件驱动自动合并）</h3>
+      <p><strong>为什么：</strong>消除连接器工位整份上传 2.3MB <code>.eng/events.jsonl</code> 与 1.4MB <code>.eng/state.json</code> 触发安全拦截、多工位并行改台账冲突，以及非企业版 GitHub 仓库缺少 Merge Queue 导致的 30 分钟轮询循环。</p>
+      <p><strong>做了什么：</strong>1) 新增 <code>tools/eng/github/inbox.mjs</code> 并接入 <code>agents-policy</code> 与 <code>inbox-rollup</code>，允许 PR 只新增 ≤ 64 KB 的 <code>.eng/inbox/&lt;名称&gt;.json</code>（严格校验、禁止改删已有分片、禁止非 XR 直接 <code>completed</code>、HTML 转义写 <code>DEVELOPMENT.html</code>、损坏分片隔离至 <code>.eng/inbox-rejected/</code>）；2) 新增 <code>.github/workflows/eng-ledger-rollup.yml</code> 在 <code>main</code> 串行归并并核验；3) 新增 <code>tools/eng/github/automerge.mjs</code> 与 <code>.github/workflows/agents-automerge.yml</code>，在 <code>agents-policy</code> + <code>agents-ci</code> 同 head SHA 双绿、无急停、非草稿、无 <code>agents:hold</code>、协作者有写权限时自动按精确 SHA 合并并立即归并分片台账。</p>
+      <p><strong>证据：</strong>锁定验收测试 <code>tools/eng/tests/eng22-inbox-rollup.test.mjs</code> 与 <code>eng22-automerge.test.mjs</code>（清单 <code>.eng/test-locks/locks-eng22-tests.json</code>）10/10 通过；不依赖真实服务器或企业版规则集，合入 <code>main</code> 后由 GitHub Actions 实测触发。待 <code>XR-ENG-22</code> 独立交叉评审。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-12">2026-12-12</time> · dot4：接续询盘提醒与升级时限（A6-INQUIRY-ESCALATION-THRESHOLDS-PG）</h3>
       <p>复核 #267：授权管理员可保存本租户的提醒和升级分钟数，保留其他偏好。重复提交同值不重复记审计，审计失败时回滚。仅保存设置，不派发通知或扣费。</p>
       <p>原锁定验收在 PGlite（<code>TR-000288</code>）和 node-postgres 内存桥（<code>TR-000289</code>）各通过 6/6。原生 PostgreSQL 与测试服务器尚未验证。</p>
