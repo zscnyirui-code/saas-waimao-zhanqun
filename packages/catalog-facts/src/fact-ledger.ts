@@ -44,6 +44,27 @@ const POWER_RISK_BY_KEY: ReadonlyMap<string, FactRiskLevel> = new Map(
     .map((attr) => [attr.key, attr.riskLevel]),
 )
 
+// B6-06：只认内置细分品类中明确列为高风险的无线协议、食品接触材质键，不从自由文本推断行业。
+const SENSITIVE_CLAIM_KEYS: ReadonlySet<string> = new Set(
+  [
+    { pack: LIGHTING_PACK, subcategory: 'smart_lighting', key: 'wireless_protocol' },
+    { pack: APPLIANCE_PACK, subcategory: 'kitchen_appliance', key: 'food_contact_material' },
+  ]
+    .filter(({ pack, subcategory, key }) =>
+      pack.attributes.some(
+        (attr) =>
+          attr.key === key &&
+          attr.familyCode === pack.code &&
+          attr.subcategoryCode === subcategory &&
+          attr.layer === 'SUBCATEGORY' &&
+          attr.valueType === 'list' &&
+          attr.unit === undefined &&
+          attr.riskLevel === 'HIGH',
+      ),
+    )
+    .map(({ key }) => key),
+)
+
 // B2-04 / B2-06 高风险属性键（认证、专利、产能、成立年份、客户案例、原产地声明）
 const HIGH_RISK_ATTRIBUTE_RE =
   /(?:^|_)(?:country_of_origin|origin_country|place_of_origin|origin|made_in|manufacturing_claim|certif\w*|ul_listing|ce_cert\w*|patent\w*|capacity|monthly_capacity|annual_capacity|production_capacity|founded_year|established_year|client_case\w*|case_study\w*)(?:$|_)/i
@@ -85,7 +106,7 @@ function resolveFactRiskLevel(subjectType: FactSubjectType, attributeKey: string
   const powerFloor = POWER_RISK_BY_KEY.get(attributeKey)
   if (powerFloor && RISK_RANK[powerFloor] > RISK_RANK[floor]) floor = powerFloor
 
-  if (subjectType === 'CERTIFICATE' || subjectType === 'CASE' || HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)) {
+  if (subjectType === 'CERTIFICATE' || subjectType === 'CASE' || SENSITIVE_CLAIM_KEYS.has(attributeKey) || HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)) {
     floor = 'HIGH'
   }
 
