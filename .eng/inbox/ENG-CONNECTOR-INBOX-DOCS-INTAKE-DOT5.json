@@ -1,0 +1,44 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5",
+   "title": "核对连接器工位的旧交付指令并交总控统一",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "ENG-09",
+    "ENG-15"
+   ],
+   "module": "ENG",
+   "accept": "只读比对连接器普通流程、根工位入口与 §3.20–3.21，登记总控修订，不动受保护文档和 #321 特殊入口。"
+  },
+  {
+   "op": "task_add",
+   "id": "ENG-CONNECTOR-INBOX-DOCS",
+   "title": "统一连接器普通交付与根工位的分片和自动合并说明",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "ENG-09",
+    "ENG-15"
+   ],
+   "module": "ENG",
+   "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。"
+  },
+  {
+   "op": "task_note",
+   "id": "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5",
+   "text": "1566d77d：docs/engineering/agents/connector-workstation.md:13,15–16 仍写上传整份台账、默认草稿和手动合并，与同文 60–66 及 AGENTS-ON-GITHUB.md §3.20–3.21 不一致。根 AGENTS.md:17,19 仍写旧领取、手改全局视图和手动合并。根入口受保护，按 dot-fleet-briefs.md §1 交总控。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5",
+   "title": "登记连接器交付指令冲突",
+   "summary": "ENG-CONNECTOR-INBOX-DOCS 交 Gemini。只登记，未改规程、执行逻辑或 #321 特殊入口。"
+  }
+ ]
+}
