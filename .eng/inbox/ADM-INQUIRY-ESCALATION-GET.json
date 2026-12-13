@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-INQUIRY-ESCALATION-GET",
+      "title": "商户后台：读取本租户生效的询盘未读提醒和未处理升级时限",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "A6",
+      "fps": [
+        "A6-05"
+      ],
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10"
+      ],
+      "accept": "原询盘时限路由新增只读 GET，仅以当前认证会话调用既有租户时限仓储，返回 remindMinutes 和 escalateMinutes。拒绝查询参数，身份与权限失败不回落，私有不缓存；验证保存后读回、租户隔离及默认值。不改 POST、SQL、调度、发件或计费。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-INQUIRY-ESCALATION-GET",
+      "text": "A6-05、R-071：按 #415 的商户后台交接，在 #267 原路由增加无参数 GET。仅当前租户有效成员（含 VIEWER）可读，租户须为 ACTIVE 或 ONBOARDING。只有缺配置才按列回落 5/30 分钟；不涉及 D2 首响。原 POST 和辅助函数字节不变。隔离回归 81/81：新 GET 12、原写入 6、偏好读取与组合 16、会话 42、仓储 5。覆盖 79 项迁移的 PGlite 与 node-postgres 内存桥，合成库核对保存后读回、跨租户、失权拒绝与读取前后无变更。Next 沙盒实测未登录 401、带参 400、缺库 503，均仅返回错误码且私有不缓存。五锁、类型检查与 Biome 通过；未连外部服务，未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-INQUIRY-ESCALATION-GET",
+      "title": "读取当前租户的询盘提醒和升级时限",
+      "summary": "商户后台可读取当前租户生效的未读提醒和未处理升级分钟数。读取不改变通知设置，不发送提醒，也不产生费用。"
+    }
+  ]
+}
