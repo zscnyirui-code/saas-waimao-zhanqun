@@ -43,7 +43,8 @@ export interface PullRequestPreviewInstance {
   readonly status: 'ACTIVE' | 'DESTROYED'
 }
 
-export type DbChangePhase = 'EXPAND' | 'MIGRATE_DUAL_WRITE' | 'CONTRACT'
+const DB_CHANGE_PHASES = ['EXPAND', 'MIGRATE_DUAL_WRITE', 'CONTRACT'] as const
+export type DbChangePhase = (typeof DB_CHANGE_PHASES)[number]
 
 export interface DbChangeStepInput {
   readonly phase: DbChangePhase
@@ -52,6 +53,37 @@ export interface DbChangeStepInput {
   readonly dualWriteFlagKey?: string
   readonly backupVerified?: boolean
 }
+
+export interface DbChangePlanInput {
+  readonly changeId: string
+  readonly steps: readonly DbChangeStepInput[]
+  readonly targetVersion?: string
+  readonly backupId?: string
+}
+
+export interface DbChangePlanResult {
+  /** 计划校验（查库入口还核对开关），不代表可回退。 */
+  readonly valid: boolean
+  readonly violations: readonly string[]
+  /** 仅请求核验时返回。只有显式 true 才表示本次变更有匹配的回退证据。 */
+  readonly rollbackReady?: boolean
+}
+
+export interface RestoreBinding {
+  readonly changeId: string
+  readonly targetVersion: string
+  readonly backupId: string
+}
+
+export interface RestoreVerification extends RestoreBinding {
+  readonly verificationId: string
+  readonly backupVerified: boolean
+  readonly restoreVerified: boolean
+  readonly phases: readonly DbChangePhase[]
+}
+
+/** 仅由服务构造方接入可信、按旧到新排列的只读历史。计划调用方不能提供核验记录。 */
+export type ReadRestoreHistory = (binding: RestoreBinding) => readonly RestoreVerification[]
 
 export type CanaryReleaseStatus = 'CANARY_RUNNING' | 'PROMOTED' | 'ROLLED_BACK'
 
@@ -94,14 +126,8 @@ export interface EnvAndReleaseGovernanceService {
     },
   ): Promise<void>
   isFeatureEnabledForTenant(ctx: TenantCtx, flagKey: string): Promise<boolean>
-  validateThreeStepDbChangePlan(input: { readonly changeId: string; readonly steps: readonly DbChangeStepInput[] }): {
-    readonly valid: boolean
-    readonly violations: readonly string[]
-  }
-  validateThreeStepDbChangePlanWithDb(
-    ctx: PlatformCtx,
-    input: { readonly changeId: string; readonly steps: readonly DbChangeStepInput[] },
-  ): Promise<{ readonly valid: boolean; readonly violations: readonly string[] }>
+  validateThreeStepDbChangePlan(input: DbChangePlanInput): DbChangePlanResult
+  validateThreeStepDbChangePlanWithDb(ctx: PlatformCtx, input: DbChangePlanInput): Promise<DbChangePlanResult>
   startCanaryRelease(
     ctx: PlatformCtx,
     input: {
@@ -127,6 +153,43 @@ export interface EnvAndReleaseGovernanceService {
 }
 
 const FLAG_KEY_RE = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/
+
+function isEvidenceId(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0 && value.trim() === value
+}
+
+/** 每次读取完整历史，不缓存、不覆盖旧失败；仅最后一次核验可决定就绪。 */
+function hasRestoreProof(input: DbChangePlanInput, read: ReadRestoreHistory | undefined): boolean {
+  if (!read) return false
+  try {
+    if (!Object.hasOwn(input, 'changeId') || !Object.hasOwn(input, 'targetVersion') || !Object.hasOwn(input, 'backupId')) return false
+    const { changeId, targetVersion, backupId } = input
+    if (!isEvidenceId(changeId) || !isEvidenceId(targetVersion) || !isEvidenceId(backupId)) return false
+    const history = read({ changeId, targetVersion, backupId })
+    if (!Array.isArray(history) || history.length === 0) return false
+    const seen = new Set<string>()
+    let latestPassed = false
+    for (const row of history) {
+      if (!row || typeof row !== 'object' || Array.isArray(row)) return false
+      for (const key of ['changeId', 'targetVersion', 'backupId', 'verificationId', 'backupVerified', 'restoreVerified', 'phases']) {
+        if (!Object.hasOwn(row, key)) return false
+      }
+      if (row.changeId !== changeId || row.targetVersion !== targetVersion || row.backupId !== backupId) return false
+      const { verificationId, backupVerified, restoreVerified, phases } = row
+      if (!isEvidenceId(verificationId) || seen.has(verificationId)) return false
+      seen.add(verificationId)
+      if (typeof backupVerified !== 'boolean' || typeof restoreVerified !== 'boolean') return false
+      if (!Array.isArray(phases) || phases.length !== DB_CHANGE_PHASES.length) return false
+      const covered = new Set(phases)
+      if (!DB_CHANGE_PHASES.every((phase) => covered.has(phase))) return false
+      latestPassed = backupVerified && restoreVerified
+    }
+    return latestPassed
+  } catch {
+    // 读取故障与畸形记录都不能放行，也不能向计划调用方回显来源信息。
+    return false
+  }
+}
 
 type SqlToken = { readonly kind: 'word' | 'quoted' | 'punct'; readonly text: string }
 
@@ -327,8 +390,11 @@ export function assertBootEnvironmentFromConfig(input: {
 const repoRoot = (): string => resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
 
 /** 创建 M-J4 四套环境拓扑、真库功能开关、数据库三步变更与金丝雀自动回滚治理服务 */
-export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }): EnvAndReleaseGovernanceService {
-  const { db } = opts
+export function createEnvAndReleaseGovernanceService(opts: {
+  readonly db: Db
+  readonly readRestoreHistory?: ReadRestoreHistory
+}): EnvAndReleaseGovernanceService {
+  const { db, readRestoreHistory } = opts
   const previews = new Map<number, PullRequestPreviewInstance>()
   const canaries = new Map<
     string,
@@ -494,14 +560,12 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
 
     validateThreeStepDbChangePlan(input) {
       const violations: string[] = []
-      const expectedOrder: readonly DbChangePhase[] = ['EXPAND', 'MIGRATE_DUAL_WRITE', 'CONTRACT']
-
-      if (input.steps.length !== 3) {
+      if (input.steps.length !== DB_CHANGE_PHASES.length) {
         violations.push(`数据库无停机变更计划必须严格分为 3 步（EXPAND -> MIGRATE_DUAL_WRITE -> CONTRACT），实际 ${input.steps.length} 步`)
       } else {
         input.steps.forEach((step, idx) => {
-          if (step.phase !== expectedOrder[idx]) {
-            violations.push(`第 ${idx + 1} 步阶段应为 ${expectedOrder[idx]}，实际为 ${step.phase}`)
+          if (step.phase !== DB_CHANGE_PHASES[idx]) {
+            violations.push(`第 ${idx + 1} 步阶段应为 ${DB_CHANGE_PHASES[idx]}，实际为 ${step.phase}`)
           }
         })
       }
@@ -522,15 +586,14 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
           violations.push('MIGRATE_DUAL_WRITE 阶段必须关联双写控制功能开关 dualWriteFlagKey')
         }
 
-        if (step.phase === 'CONTRACT' && !step.backupVerified) {
+        if (step.phase === 'CONTRACT' && step.backupVerified !== true) {
           violations.push('CONTRACT 删旧结构阶段前必须确认快照与数据一致性核验（backupVerified=true）')
         }
       }
 
-      return {
-        valid: violations.length === 0,
-        violations,
-      }
+      const valid = violations.length === 0
+      if (!('targetVersion' in input || 'backupId' in input)) return { valid, violations }
+      return { valid, violations, rollbackReady: valid && hasRestoreProof(input, readRestoreHistory) }
     },
 
     async validateThreeStepDbChangePlanWithDb(ctx, input) {
@@ -546,7 +609,8 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
         })
         if (!found) violations.push(`双写控制功能开关 ${key} 在 feature_flag 中不存在`)
       }
-      return { valid: violations.length === 0, violations }
+      if (violations.length === base.violations.length) return base
+      return base.rollbackReady === undefined ? { valid: false, violations } : { valid: false, violations, rollbackReady: false }
     },
 
     async startCanaryRelease(ctx, input) {
