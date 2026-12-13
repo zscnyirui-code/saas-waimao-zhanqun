@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "81d515929c8077759a5d43247e88167063e116c9d65feac1df501015138c7019",
+  "head": "f79ee90a9364fa75f2966ee5910e09eed3ab9d0fbfd0ffce7b57df10bcbea882",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4400,
+  "seq": 4403,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25713,6 +25713,29 @@
       "status": "passed",
       "title": "无人值守自动化底座：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并",
       "updated_at": "2026-12-13T01:20:59.371Z"
+    },
+    "ENG-23": {
+      "accept": "1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:05:34.706Z",
+      "deps": [
+        "ENG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-23",
+      "kind": "infra",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "本 PR 同步作为 ENG-22 分片台账 .eng/inbox/ 与事件驱动自动合并的首个真实线上端到端验证：未修改 .eng/events.jsonl、.eng/state.json 或 DEVELOPMENT.html，仅新增本 1.2KB 分片并由 main 自动归并。锁定清单 .eng/test-locks/locks-eng23-tests.json。",
+          "ts": "2026-12-13T02:05:34.825Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程",
+      "updated_at": "2026-12-13T02:05:34.825Z"
     },
     "ENG-DEPLOY-RECEIPT": {
       "accept": "独立离线验收：部署跳过或缺证据时不通过；校验器按目标完整 SHA、main、deploy 工作流及实际执行的任务核对部署、迁移版本、后台健康 200/ok:true/db:ok 与反代校验；未通过不得提前发布成功标记。本任务只交付回执机制，不代表主机初始化、实际部署或回滚演练通过。",
@@ -31911,6 +31934,23 @@
       "status": "ready",
       "title": "交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox）",
       "updated_at": "2026-12-13T01:20:59.730Z"
+    },
+    "XR-ENG-23": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-23-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:05:34.937Z",
+      "deps": [
+        "ENG-23"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-ENG-23",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 ENG-23：防停工自愈层与 Dot 熔断切轨规程（实现分支 agent/gemini-eng-23-pr-healer）",
+      "updated_at": "2026-12-13T02:05:34.937Z"
     },
     "XR-ENG-DEPLOY-RECEIPT": {
       "accept": "另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。",
