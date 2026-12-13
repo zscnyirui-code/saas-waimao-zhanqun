@@ -25,11 +25,11 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
     <AppShell current="/facts" title={title}>
       <div className="space-y-6">
         <FactsDesktopWorkbench locale={locale} incotermsTitle={incotermsTitle} initialState={parseCatalogViewState(params.state)} />
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             <PendingSyncPages key={randomUUID()} />
           </div>
-          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+          <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}
             <DntInventory key={randomUUID()} />
           </div>

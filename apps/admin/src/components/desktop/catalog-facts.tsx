@@ -85,9 +85,9 @@ export function FactsDesktopWorkbench({
       </header>
 
       {/* D10 双栏主区 (8:1068) — 380px 资料进件 + 1fr 候选事实 */}
-      <div className="grid gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[380px_minmax(0,1fr)]">
         {/* 左栏：资料进件卡 (8:1069) */}
-        <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <section className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="type-h3 text-ink">{f.intakeTitle}</h2>
             <span className="type-caption text-ink-muted">{f.intakeAllLabel}</span>
@@ -109,12 +109,17 @@ export function FactsDesktopWorkbench({
         </section>
 
         {/* 右栏：候选事实卡 (8:1097) */}
-        <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
+        <section className="flex min-w-0 flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="type-h3 text-ink">{f.ledgerTitle}</h2>
-            <SegmentedControl value={statusTab} onValueChange={(next) => setStatusTab(next as FactStatusKey)} aria-label={f.tabsLabel}>
+            <SegmentedControl
+              value={statusTab}
+              onValueChange={(next) => setStatusTab(next as FactStatusKey)}
+              aria-label={f.tabsLabel}
+              className="max-w-full overflow-x-auto"
+            >
               {FACT_STATUS_KEYS.map((key) => (
-                <SegmentedControlItem key={key} value={key}>
+                <SegmentedControlItem key={key} value={key} className="whitespace-nowrap">
                   {f.statusTabs[key]}
                 </SegmentedControlItem>
               ))}
@@ -134,7 +139,7 @@ export function FactsDesktopWorkbench({
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
+            <div className="relative overflow-x-auto rounded-[var(--radius-control)] border border-line">
               <table className="w-full min-w-[560px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-line bg-surface-muted">
