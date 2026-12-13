@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "ddaf59cbf73d44949aad22f7314549479070bac020ad99ab55c9136e4ae9533d",
+  "head": "523f0986212c245c755dc0eda5dfcfc4f7ec43f1567215a483c655f551f32dbb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4452,
+  "seq": 4456,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -23265,6 +23265,33 @@
       "status": "ready",
       "title": "产品 CSV 原文导入后端（PR #117 补登）",
       "updated_at": "2026-12-12T14:50:53.898Z"
+    },
+    "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5": {
+      "accept": "两个合成租户共用证书号码，使用真实确认服务，证书到期后保留确认历史、从有效事实和编辑器读回排除；拒绝新保存引用和发布预检，另一租户不受影响。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:44:59.591Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-08",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "合成证据待核不能确认；合成检查通过后经人类主体实际确认。只改测试库 A 的证书有效日，由迁移触发器联动事实，再查编辑器和预检。79 迁移 PGlite，定向 2/2，锁 1/1，未生成发布版本；不涉及原生 PostgreSQL、线上撤下或证书服务。",
+          "ts": "2026-12-13T03:44:59.783Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：证书到期联动已确认事实和编辑器预检",
+      "updated_at": "2026-12-13T03:44:59.783Z"
     },
     "B2-EDITOR-FACT-EXPIRY-GATE": {
       "attempts": 0,
@@ -25494,6 +25521,32 @@
       "status": "ready",
       "title": "E1 报价草稿及修订统一限制行描述长度与整数数量",
       "updated_at": "2026-12-13T03:11:50.729Z"
+    },
+    "E2-E3-DISPUTE-READ-QA-DOT5": {
+      "accept": "用完整迁移的合成 TEST 数据串起三个只读入口，观察请求从待处理、成功、争议到退款的当前状态、沙盒记录判定与证据清单，重复读取不改数据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:44:59.924Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-11",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E2-E3-DISPUTE-READ-QA-DOT5",
+      "kind": "review",
+      "module": "E3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "组合核对 #191、#184、#203 的现存入口。沙盒列的 true 只表示当前存在同连接的非 LIVE 成功或退款记录；既不是资金到账或退款指令，也不是正式模式准入。只在本地合成测试库用合法状态夹具，不接支付或退款服务商。",
+          "ts": "2026-12-13T03:45:00.060Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：TEST 支付记录、商户状态与待举证队列的一致读回",
+      "updated_at": "2026-12-13T03:45:00.060Z"
     },
     "E2-SANDBOX-EVIDENCE": {
       "attempts": 0,
