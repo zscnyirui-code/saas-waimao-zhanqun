@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-DRAFT-FACT-BOUNDARY-QA-DOT5",
+      "title": "独立验收：询盘回复草稿不承诺未经证实的价格、交期或认证",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D3",
+      "deps": ["FRZ-05", "PKG-04", "PKG-13", "PKG-15", "PKG-32"],
+      "accept": "真实 RPC 草稿入口，合成询盘且无可用事实时不生成带未经确认价格、交期、认证的肯定承诺；普通致谢成功且起草不发送、首响不改。D3-02 的待填标记另保留验收要求。"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-DRAFT-FACT-BOUNDARY-QA-DOT5",
+      "text": "fa9a8fa 的真实本地 inquiries.draftReply 把模板默认承诺在引用为空时原样放回草稿。普通致谢正常，两次均没有新增邮件调用；这不是已发送、真实买家收到、审批绕过或生产事故。与 #369 模板数据库写入、#274 已批准发送后的首响判定是不同边界。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "title": "D3-02：草稿中的事实型承诺目前可在无确认依据时保留",
+      "detail": "当前只核对显式事实 ID，没有拦截模板默认文字含有的未核实价格、交期及认证。保留普通致谢正对照和事实边界独立验收。",
+      "needs": "Dot3 在草稿生成处按规格处理无事实承诺，区分正常商户编辑与系统模板草稿，并保留明确待填标记；修复后同分支或正式交接复测，不修改旧锁。",
+      "affects": ["D3-DRAFT-FACT-BOUNDARY-QA-DOT5"]
+    }
+  ]
+}
