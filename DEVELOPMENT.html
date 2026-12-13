@@ -10,6 +10,62 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：金丝雀比例从小流量严格递增到全量（J4-CANARY-STAGE-ORDER）</h3>
+      <p>启动和演练读取采用一致的矩阵规则，拒绝首档全量、重复、倒序、稀疏及未以全量收尾的梯度；保留合法小数和现有默认比例。无效配置不开始或推进演练。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：合成巡检隔离单租户的站点指针查询失败（I6-SCHEDULER-HOST-LOOKUP-ISOLATION）</h3>
+      <p>保留其他租户采样；无法核验归属时不发起探测，扫描结束仍用现有失败审计和死信报告固定错误。不回显底层错误，不伪造健康状态。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：创建报价草稿时拒绝有效期中不存在的日期（E1-QUOTE-DRAFT-CALENDAR-DATE）</h3>
+      <p>按输入自身的 YYYY-MM-DD 核对日历日，拒绝将不存在的日期自动滚入下月。保留合法闰日、偏移和输入原值，仍要求实际时刻严格晚于现在。验证失败不占用单号、不新增草稿或成功审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D5 避免将简中制造日期与退换货期限问题误判为留资意向（D5-CHAT-ZH-CN-LEAD-BOUNDARIES）</h3>
+      <p>普通问题有匹配事实则按事实答复，无匹配时仍转交；同句中另有真实询价、货期或定制需求时仍提示留资。繁中与英文匹配规则不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D2 按成员可见范围读取询盘最近 20 条事件摘要（D2-MEMBER-INQUIRY-TIMELINE-PG）</h3>
+      <p>同一快照核验成员与询盘读取权限，按当前分配范围过滤。先按事件原时间倒序、同时间按 ID 升序截取，再转 UTC 时间。仅返回 ID、类型与时间，不读取事件负载、操作人或联系人。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：自定义域名解绑后，商户诊断不再显示已激活（C8-CUSTOM-DOMAIN-DIAGNOSTIC-SWEEP）</h3>
+      <p>站点引擎确认清退后，商户的默认和指定域名检查不再使用旧的激活信息。其他活跃租户的域名状态与原有清退结果不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定旧址跳转和页面随历史版本一起恢复（C6-WORKER-REDIRECT-ROLLBACK-DOT5）</h3>
+      <p>同一旧址依次指向第一版、第二版和回滚后的第一版；跟随 301 验证正文与规范网址。仅新增本地验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：避免重复自动保存误改译文过期状态（C3-AUTOSAVE-LOCALE-STALENESS）</h3>
+      <p>重复保存同一份页面草稿不再误报其他语言需要重译，也不会将原来已过期的译文误标为最新。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：修复建站调用显式写入平台状态导致的拒绝（C1-SITE-ROW-DEFAULT-PG）</h3>
+      <p>新站交给数据库赋默认草稿状态；重试保留已有站点 ID、语言和状态。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：按商户所在时区判断已确认事实的有效期（B2-FACT-READER-TENANT-DAY-PG）</h3>
+      <p>在 PostgreSQL 读取已确认且可用的事实时，按商户当地日期判定是否到期，不再统一使用 UTC 日界。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：读取当前租户的询盘提醒和升级时限（ADM-INQUIRY-ESCALATION-GET）</h3>
+      <p>商户后台可读取当前租户生效的未读提醒和未处理升级分钟数。读取不改变通知设置，不发送提醒，也不产生费用。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可读取素材逻辑存储用量（ADM-ASSET-STORAGE-USAGE-GET）</h3>
+      <p>接口分别返回素材、派生文件的字节数和合计值。只读取当前租户有权查看的记录，不访问文件，不涉及配额或账单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：首次巡检已到 72 小时的向导提醒不再重复计次（A3-CHURN-LATE-WINDOW-DEDUPE）</h3>
+      <p>按 24、72 小时两个阶段各计一次。首次评估已进入 72 小时阶段时，重复巡检不会增加提醒数；原有发布和退订条件保持不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户成员可在当前事务内核对租户状态（A2-MEMBER-TENANT-STATE-PG）</h3>
+      <p>新增只读仓储函数，按当前租户与在任成员身份返回开通中或已启用状态；已暂停、已关闭或非成员事务拒绝。不返回成员资料，不授予业务权限，不改变会话。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：统一自有域名默认上限（C8-CUSTOM-DOMAIN-DEFAULT-LIMIT）</h3>
       <p>未另行配置上限时，同一合格租户默认最多登记两个自有域名；顺序申请第三个会在调用证书适配器前被拒绝。</p>
     </article>
