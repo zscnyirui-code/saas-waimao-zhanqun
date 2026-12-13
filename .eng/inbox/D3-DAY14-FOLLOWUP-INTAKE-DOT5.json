@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "D3-DAY14-FOLLOWUP-INTAKE-DOT5",
+   "title": "核对报价跟进草稿第十四天的独立提醒阶段",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-03",
+    "PKG-10",
+    "PKG-32"
+   ],
+   "module": "D3",
+   "accept": "D3-09：本地合成时间轴经正常 CRM 服务核对第 3 天未读、第 7 天未回与第 14 天仍无后续的草稿阶段，并以已回复作对照。若第 14 天仍返回第 7 天阶段，只增分片登记 Dot3 补齐，不接通发送、调度或真实报价。"
+  },
+  {
+   "op": "task_add",
+   "id": "D3-DAY14-FOLLOWUP",
+   "title": "为无后续的报价补齐第十四天跟进草稿",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-03",
+    "PKG-10",
+    "PKG-32"
+   ],
+   "module": "D3",
+   "accept": "dot3 先锁测：公开 CRM 跟进草稿入口在 14 天前 1 毫秒仍为 7 天阶段，满 14 天时未读或已读未回均有独立阶段和对应非空草稿，每份输入仅一条；已回复始终退出，保留 3 天未读与 7 天未回分支。不实际发送或调度。"
+  },
+  {
+   "op": "task_note",
+   "id": "D3-DAY14-FOLLOWUP-INTAKE-DOT5",
+   "text": "1c6a3873，V4.4:1138、D3-09 要求 3/7/14 天。真实 generateUnviewedQuoteFollowUpDrafts，合成未读、已读未回、已回复三组，8 个时点共 12 条草稿。3 天仅未读、7 天两类未回复均正确，14 天前后各 1 毫秒、恰好 14 天和 15 天，均与 7 天阶段、主题和正文完全相同。已回复 0，外部调用 0；PKG-32 锁一致。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "D3-DAY14-FOLLOWUP-INTAKE-DOT5",
+   "title": "登记十四天跟进草稿仍沿用七天阶段",
+   "summary": "D3-DAY14-FOLLOWUP 交 dot3，仅本地生成器证据；不推断调度状态，不涉及真实报价、联系或外发。"
+  }
+ ]
+}
