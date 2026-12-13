@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D5-CHAT-ZH-TW-LEAD-CAPTURE",
+      "title": "D5 站点客服识别繁体中文询价、交期、起订量及定制需求",
+      "priority": "P2",
+      "kind": "fix",
+      "module": "D5",
+      "parent": "M-D5",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14"
+      ],
+      "fps": [
+        "D5-02",
+        "D5-03"
+      ],
+      "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 中既有普通商务意图词表。经 POST /_api/chat 实际调用链，用合成访客的繁体中文報價、價格、單價、多少錢、貨期、起訂量、客製化、訂製和貼牌需求核对进入既有 LEAD_CAPTURE_PROMPT。保留 AI 披露，不提供具体报价、交期或认证承诺；普通产品咨询不得误转留资，预算耗尽仍留言。保留原简体中文及英文行为，不改安全策略、顺序、文案、API、UI、锁测或其他系统路径；不涉及真实访客、联系方式、发信、收款或对外调用，不声称已创建询盘或生产验收。"
+    }
+  ]
+}
