@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T20:55:41.345Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/brand-logo-light-monogram-contrast.test.ts",
+      "sha256": "a81f4a2e48c1fa768b57b24780fc1df2e44ec05a3cd081e391701e5f9e6c0ca6"
+    }
+  ]
+}

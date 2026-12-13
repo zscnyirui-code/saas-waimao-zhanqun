@@ -1,9 +1,10 @@
 // B1-09：产品表列映射建议、行业标准单位自动换算与多规格同型号分组归并。
 
 import { randomUUID } from 'node:crypto'
-import type { FactValue } from '@platform/core'
-import { type AttributeDef, type IndustryPackRegistry, resolveAttributesForCategory } from '@platform/industry-packs'
-import type { ColumnMappingSuggestion, ExtractedCandidateFact, ProductSheetImportResult } from './types.ts'
+import { AppError, type FactValue } from '@platform/core'
+import { type AttributeDef, resolveAttributesForCategory } from '@platform/industry-packs'
+import { readProductCsv } from './product-csv.ts'
+import type { ColumnMappingSuggestion, ExtractedCandidateFact, ProductColumnMappingInput, ProductSheetImportResult, ProductTableImportInput } from './types.ts'
 
 const KNOWN_UNITS: readonly string[] = [
   'lm/W',
@@ -220,14 +221,10 @@ function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: Att
 }
 
 /** B1-09 按行业包属性字典推荐“表头 → 属性”映射与目标标准单位 */
-export function suggestTableColumnMappings(input: {
-  headers: readonly string[]
-  registry: IndustryPackRegistry
-  packCode: string
-  subcategoryCode: string
-}): readonly ColumnMappingSuggestion[] {
+export function suggestTableColumnMappings(input: ProductColumnMappingInput): readonly ColumnMappingSuggestion[] {
   const attrs = resolveAttributesForCategory(input.registry, input.packCode, input.subcategoryCode)
-  return input.headers.map((headerName) => {
+  const headers = input.csvText === undefined ? input.headers : readProductCsv(input.csvText).headers
+  return headers.map((headerName) => {
     const { baseName, detectedUnit } = parseHeaderAndUnit(headerName)
     const { attr, confidence } = findMatchingAttribute(baseName, attrs)
     const normalizedDetectedUnit = detectedUnit ? canonicalizeUnit(detectedUnit, attr ?? undefined) : null
@@ -241,17 +238,20 @@ export function suggestTableColumnMappings(input: {
   })
 }
 
+function* numberedRows(input: ProductTableImportInput) {
+  if (input.csvText !== undefined) {
+    const csv = readProductCsv(input.csvText)
+    if (![input.modelColumn, ...Object.keys(input.confirmedMapping)].every((column) => csv.headers.includes(column))) {
+      throw new AppError('invalid_input', 'A selected column is missing from the product CSV')
+    }
+    yield* csv.rows()
+    return
+  }
+  for (const [index, row] of input.rows.entries()) yield { line: index + 1, row }
+}
+
 /** B1-09 导入商户产品表：统一单位换算、按型号归并多规格行并附加行级出处 */
-export function importProductTableRows(input: {
-  tenantId: string
-  fileId: string
-  rows: readonly Record<string, string>[]
-  confirmedMapping: Readonly<Record<string, string>>
-  modelColumn: string
-  registry: IndustryPackRegistry
-  packCode: string
-  subcategoryCode: string
-}): ProductSheetImportResult {
+export function importProductTableRows(input: ProductTableImportInput): ProductSheetImportResult {
   const attrs = resolveAttributesForCategory(input.registry, input.packCode, input.subcategoryCode)
   const attrByKey = new Map<string, AttributeDef>(attrs.map((a) => [a.key, a]))
   const hasFileId = input.fileId.trim().length > 0
@@ -263,8 +263,7 @@ export function importProductTableRows(input: {
   const groups = new Map<string, MutableModelGroup>()
   let discardedWithoutProvenance = 0
 
-  for (let rowIdx = 0; rowIdx < input.rows.length; rowIdx += 1) {
-    const row = input.rows[rowIdx]
+  for (const { line, row } of numberedRows(input)) {
     if (!row) continue
     const modelCode = (row[input.modelColumn] ?? '').trim()
     if (!modelCode) continue
@@ -302,7 +301,7 @@ export function importProductTableRows(input: {
         provenance: {
           sourceKind: 'UPLOADED_FILE',
           sourceFileId: input.fileId,
-          rowOrRegion: `row:${rowIdx + 1}:${columnName}`,
+          rowOrRegion: `row:${line}:${columnName}`,
         },
       })
     }

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T20:23:22.943Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/b7-glossary-latin-boundary.test.ts",
+      "sha256": "c5bd78585742cbc49ec219bd037bc0dc852aee257b647ffd968a18d8d548c231"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T23:13:42.342Z",
+  "files": [
+    {
+      "path": "packages/db/tests/d2-platform-first-reply.test.ts",
+      "sha256": "d95416f6611393ec99709ec1613ea1d9db2082a719ca36b64b78de0dbfaed053"
+    }
+  ]
+}

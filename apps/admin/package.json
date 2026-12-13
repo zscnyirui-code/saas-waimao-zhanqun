@@ -15,6 +15,7 @@
     "@platform/adapters": "workspace:*",
     "@platform/core": "workspace:*",
     "@platform/db": "workspace:*",
+    "@platform/db-repositories": "workspace:*",
     "@platform/i18n": "workspace:*",
     "@platform/migration-auditor": "workspace:*",
     "@platform/renderer": "workspace:*",
