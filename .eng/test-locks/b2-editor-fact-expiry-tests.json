@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T13:32:08.375Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/b2-editor-fact-expiry.test.ts",
+      "sha256": "6cef577cc73165c1c024e41ff891ef37e514389be7b91d6841fe8ad333cc490d"
+    }
+  ]
+}

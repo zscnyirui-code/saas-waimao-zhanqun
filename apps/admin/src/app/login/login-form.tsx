@@ -8,7 +8,7 @@ import { INITIAL_LOGIN_STATE, type LoginState } from './state'
 const inputClass =
   'ui-interactive block w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 py-2.5 text-base text-ink placeholder:text-ink-subtle aria-invalid:border-danger'
 const primaryButton =
-  'ui-interactive mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60'
+  'ui-interactive ui-press-primary mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60'
 
 /**
  * 两步登录：填邮箱发码 → 填 6 位验证码。都是原生表单提交给服务端动作，脚本没加载完也能用。

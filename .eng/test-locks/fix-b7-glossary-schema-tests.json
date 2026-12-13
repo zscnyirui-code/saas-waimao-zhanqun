@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T11:21:23.910Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/b7-glossary-schema-compat.test.ts",
+      "sha256": "32e24e95ccc2b333a1a9be9e15c7eef1cce427c2525fdb596cd33f33087fa754"
+    }
+  ]
+}

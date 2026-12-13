@@ -111,19 +111,26 @@ export async function executeScheduledJob(
         }
 
         const pageStart = performance.now()
-        const pageRes = await runtime.siteEngine.handleStorefrontRequest(
-          {
-            method: 'GET',
-            hostname: candidateHost,
-            pathname: '/',
-          },
-          nowMs,
-        )
+        let pageStatusCode: number
+        try {
+          const pageRes = await runtime.siteEngine.handleStorefrontRequest(
+            {
+              method: 'GET',
+              hostname: candidateHost,
+              pathname: '/',
+            },
+            nowMs,
+          )
+          pageStatusCode = pageRes.status
+        } catch {
+          // 没有 HTTP 响应时仍记录失败样本；采样器自身的异常交由任务级隔离。
+          pageStatusCode = 0
+        }
         const pageLatencyMs = Math.max(0, Math.round(performance.now() - pageStart))
         runtime.growthOps.recordSyntheticProbe({
           tenantId,
           target: 'HOMEPAGE',
-          statusCode: pageRes.status,
+          statusCode: pageStatusCode,
           latencyMs: pageLatencyMs,
         })
 

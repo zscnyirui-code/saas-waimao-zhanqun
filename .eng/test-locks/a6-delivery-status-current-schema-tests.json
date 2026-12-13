@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-12T15:32:34.311Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/a6-delivery-status-current-schema.test.ts",
+      "sha256": "d183910337556dfe8f0196c5653cbceab7cf091849de4bde5fd2e42e54d26a88"
+    }
+  ]
+}

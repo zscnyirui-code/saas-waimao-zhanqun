@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T14:59:25.286Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/a6-coalesce-window-boundary.test.ts",
+      "sha256": "03931e40fc6c6fdda5e877104b098ce400c506e4b54907781f473aaa452ba725"
+    }
+  ]
+}

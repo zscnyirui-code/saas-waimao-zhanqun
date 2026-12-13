@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-11T19:23:38.316Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/g1-stored-top-products-read.test.ts",
+      "sha256": "6b6c1154e137024210dfc6fa512ad0e292129b21a05152d1d96e79a64dba5baf"
+    }
+  ]
+}
