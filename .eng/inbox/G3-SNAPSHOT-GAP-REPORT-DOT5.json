@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G3-SNAPSHOT-GAP-REPORT-DOT5",
+      "title": "验收双平台已存点击更正后对比报告只撤回对应的缺数说明",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "PKG-18",
+        "PKG-37"
+      ],
+      "module": "G3",
+      "fps": [],
+      "accept": "G3-01/04/05：同一商户两条合成历史帖子经真实 worker 存入观测，由 Admin GET 读取后显式交给跨平台报告；核缺失、实测零、正数与迟到重放，不丢平台固有说明。仅本地，不接社媒、发帖或推断自动归因。"
+    },
+    {
+      "op": "task_note",
+      "id": "G3-SNAPSHOT-GAP-REPORT-DOT5",
+      "text": "本地 PGlite 应用 79 份迁移，复用同一合成商户两条历史帖子。工作进程仓储先保存两条点击缺失观测，随后分别更正为 Facebook 0、Instagram 13。商户 GET 共 8 次，核对 4 轮对比报告，各行只在实测值返回后撤销缺数说明，Instagram 的外链限制始终保留。新值重放及旧值迟到无变化，各帖恰两条保存审计。定向 Vitest 1/1、Admin 类型检查、Biome 与锁校验通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "G3-SNAPSHOT-GAP-REPORT-DOT5",
+      "title": "核对两平台快照更正后的点击说明",
+      "summary": "主调显式转交单日单帖点击数，仅将小整数字符串无损转成数字，缺失保持 null；平台、帖数与询盘数为夹具。未接社媒或发帖，不代表自动报表、实际归因或任意大整数兼容。"
+    }
+  ]
+}
