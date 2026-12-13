@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "cbb822193e977574817f3682855a4f46966c0709f4c4c154a490708da87a2a28",
+  "head": "91761a874b78e4c36b59d033406cec41d6edd836556a2e1ded343249f7b2618c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4707,
+  "seq": 4709,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -29101,6 +29101,35 @@
       "status": "passed",
       "title": "测试服部署回执：未执行不报成功，按目标提交核对迁移与健康结果",
       "updated_at": "2026-12-12T17:55:28.239Z"
+    },
+    "F2-FACT-PLAN-RPC-DOT5": {
+      "accept": "合成商户经真实本地 RPC 确认和更正公司、产品资料；两平台内容计划只引用当时确认的数据，待确认更正不抢替，确认后更新且不重复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:16:52.517Z",
+      "deps": [
+        "PKG-04",
+        "PKG-08",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "F2-FACT-PLAN-RPC-DOT5",
+      "kind": "review",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 7156526b。F2-01/04、B2-03：合成所有者经本地 RPC 建品、录入、确认并核对资料；从灯饰行业包取两个内容支柱，计划请求不传事实。分别生成 4 份单周计划，LinkedIn 与 Facebook 共 16 个排期位。两项更正待确认时仍用旧来源；确认商品功率 100W→120W 后只替换商品来源，确认公司更名后再换公司来源。逐平台核验每种来源只出现一次。外部 fetch、模型调用均为 0。定向 Vitest 1/1、RPC 包类型检查、Biome、锁校验 1/1 通过。",
+          "ts": "2026-12-13T07:16:52.687Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定内容计划只引用当前已确认的商品事实",
+      "updated_at": "2026-12-13T07:16:52.687Z"
     },
     "F2-SHOT-LIST": {
       "attempts": 0,
