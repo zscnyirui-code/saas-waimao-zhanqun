@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户接口按用户语言偏好返回错误提示（I18N-MERCHANT-RPC-ERROR-LOCALE）</h3>
+      <p>会话未设置语言时，商户 RPC 忽略零权重和不支持的语言，优先使用权重更高的中英文，平权保留原顺序；没有匹配项仍使用简中。运营接口保持原行为。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：可按已读内容保存单种语言的商品草稿文案（ADM-PROD-COPY-PUT）</h3>
       <p>仅保存有权限的草稿。原内容已变化时提示冲突；同值重放不会重复写入或新增审计。</p>
     </article>
