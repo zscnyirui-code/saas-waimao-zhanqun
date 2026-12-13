@@ -1,0 +1,98 @@
+{
+  "brandTitle": "平台运营台",
+  "brandSubtitle": "员工专用 · 吉隆坡时区",
+  "timezoneNotice": "所有时间按吉隆坡时区（UTC+8）。",
+  "navLabel": "运营台主导航",
+  "searchLabel": "搜索运营台",
+  "searchPlaceholder": "按租户、域名、邮箱、工单号搜索…",
+  "staffStatus": "员工独立登录待接入（I1）",
+  "loadingLabel": "正在加载运营数据",
+  "reload": "重新加载",
+  "viewOverview": "返回运营总览",
+  "sections": {
+    "overview": {
+      "nav": "运营总览",
+      "title": "运营总览",
+      "emptyTitle": "暂无待处理的运营事项",
+      "emptyBody": "接入 I1 运营台后端与队列后，这里会集中展示租户健康、风控待审与服务告警。",
+      "errorMessage": "运营总览加载失败：请检查网络连接后点“重新加载”。"
+    },
+    "tenants": {
+      "nav": "租户",
+      "title": "租户管理",
+      "emptyTitle": "暂无租户列表数据",
+      "emptyBody": "租户台账与站点域名索引接入后，可按状态、域名或邮箱检索商户租户。",
+      "errorMessage": "租户列表加载失败：暂时无法读取租户数据，请点“重新加载”。"
+    },
+    "trust-safety": {
+      "nav": "信任与安全",
+      "title": "信任与安全",
+      "emptyTitle": "暂无待处置的举报或风控事项",
+      "emptyBody": "内容滥用举报、发布前检测异常与支付风控队列接入后会在这里汇总。",
+      "errorMessage": "信任与安全队列加载失败：请点“重新加载”重试。"
+    },
+    "kyb": {
+      "nav": "企业验证审核",
+      "title": "企业验证审核",
+      "emptyTitle": "当前没有待审核的企业验证申请",
+      "emptyBody": "商户提交企业主体资料并进入人工例外复核队列后，会在这里按优先级排队。",
+      "errorMessage": "企业验证审核队列加载失败：请点“重新加载”重试。"
+    },
+    "audit": {
+      "nav": "审计日志",
+      "title": "审计日志",
+      "emptyTitle": "暂无可检索的审计记录",
+      "emptyBody": "高风险运营操作与双人复核记录接入后，将按吉隆坡时区不可篡改归档。",
+      "errorMessage": "审计日志加载失败：暂时无法拉取日志，请点“重新加载”。"
+    },
+    "metering": {
+      "nav": "计量与成本",
+      "title": "计量与成本",
+      "emptyTitle": "暂无计量复核与成本报表",
+      "emptyBody": "第三方通道费用、模型消耗与租户用量对账接入后将按月汇总展示。",
+      "errorMessage": "计量与成本数据加载失败：请点“重新加载”重试。"
+    },
+    "model-gateway": {
+      "nav": "模型网关",
+      "title": "模型网关",
+      "emptyTitle": "暂无已接入的模型路由配置",
+      "emptyBody": "模型准入审批、路由健康与限流阈值接入后会在这里统一查看。",
+      "errorMessage": "模型网关状态加载失败：请点“重新加载”重试。"
+    },
+    "compliance": {
+      "nav": "合规运营",
+      "title": "合规运营",
+      "emptyTitle": "暂无待复核的合规事项",
+      "emptyBody": "子处理方变更、条款版本与数据保留到期任务接入后会在这里追踪。",
+      "errorMessage": "合规运营列表加载失败：请点“重新加载”重试。"
+    },
+    "knowledge": {
+      "nav": "平台知识库",
+      "title": "平台知识库",
+      "emptyTitle": "暂无已登记的法规与平台规则条目",
+      "emptyBody": "登记法规、认证与平台规则条目并设置复核周期；超过复核期限的条目在 AI 引用前会提示可能已过时。",
+      "errorMessage": "平台知识库加载失败：无法读取规则条目与过期复核状态，请点“重新加载”。"
+    },
+    "observability": {
+      "nav": "可观测性与告警",
+      "title": "可观测性与告警",
+      "emptyTitle": "暂无触发中的服务告警",
+      "emptyBody": "SLO 采样指标、备份恢复演练记录与值守手册接入后会在这里呈现。",
+      "errorMessage": "告警与 SLO 状态加载失败：请点“重新加载”重试。"
+    },
+    "feature-flags": {
+      "nav": "功能开关",
+      "title": "功能开关",
+      "emptyTitle": "暂无已发布的功能开关规则",
+      "emptyBody": "灰度比例、单租户覆盖与金丝雀回退状态接入后会在这里受控管理。",
+      "errorMessage": "功能开关列表加载失败：请点“重新加载”重试。"
+    },
+    "staff": {
+      "nav": "员工与权限",
+      "title": "员工与权限",
+      "emptyTitle": "暂无运营员工角色列表",
+      "emptyBody": "平台员工分级权限与临时只读访问复核记录接入后会在这里维护。",
+      "errorMessage": "员工与权限列表加载失败：请点“重新加载”重试。"
+    }
+  }
+}

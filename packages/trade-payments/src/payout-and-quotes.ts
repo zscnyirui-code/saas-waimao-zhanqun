@@ -2,7 +2,7 @@
 
 import { assertNoCardholderData } from '@platform/adapters'
 import type { TenantContext } from '@platform/core'
-import { AppError, assertCan, isCurrencyCode, SYSTEM_ACTOR, safeInt } from '@platform/core'
+import { AppError, assertCan, isCurrencyCode, isoDateSchema, SYSTEM_ACTOR, safeInt } from '@platform/core'
 import {
   clonePayoutAccount,
   cloneQuote,
@@ -32,6 +32,10 @@ const INCOTERM_TAX_HINTS: Record<IncotermCode, string> = {
   DDP: 'DDP（完税后交货）：卖家承担运至指定目的地并完成目的国进口清关、进口关税与税费的责任；平台仅汇总货款，不代算进口税费。',
 }
 
+// 0610 quote_line: PostgreSQL 按 Unicode 码点计长；numeric(14,3) 的整数部分最多 11 位。
+const MAX_LINE_DESCRIPTION = 2_000
+const MAX_LINE_QUANTITY = 99_999_999_999
+
 function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: QuoteLineItem[]; totalAmountMinor: number } {
   if (!Array.isArray(rawLines) || rawLines.length === 0) {
     throw new AppError('validation_failed', '报价单至少需要包含一条行项目')
@@ -44,8 +48,14 @@ function validateAndSumQuoteLines(rawLines: readonly QuoteLineItem[]): { lines: 
   for (const item of rawLines) {
     const sku = requireNonEmptyString(item.sku, 'sku')
     const description = requireNonEmptyString(item.description, 'description')
+    if (description.length > 2 * MAX_LINE_DESCRIPTION || [...description].length > MAX_LINE_DESCRIPTION) {
+      throw new AppError('validation_failed', `行项目 ${sku} 描述不能超过 ${MAX_LINE_DESCRIPTION} 个字符`)
+    }
     if (!Number.isSafeInteger(item.quantity) || item.quantity <= 0) {
       throw new AppError('validation_failed', `行项目 ${sku} 数量必须为正整数`)
+    }
+    if (item.quantity > MAX_LINE_QUANTITY) {
+      throw new AppError('validation_failed', `行项目 ${sku} 数量不能超过 ${MAX_LINE_QUANTITY}`)
     }
     if (!Number.isSafeInteger(item.unitPriceMinor) || item.unitPriceMinor < 0) {
       throw new AppError('validation_failed', `行项目 ${sku} 单价必须为非负整数最小货币单位`)
@@ -244,6 +254,10 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
 
       const now = store.now()
       const validUntilMs = requireValidIsoTimeMs(input.validUntilIso, 'validUntilIso')
+      // Date.parse 会把某些无效日期滚入下月；校验输入当地的日历日，而不是转换后的 UTC 日期。
+      if (!isoDateSchema.safeParse(input.validUntilIso.trim().slice(0, 10)).success) {
+        throw new AppError('validation_failed', '报价有效期必须包含真实的日历日期')
+      }
       if (validUntilMs <= now.getTime()) {
         throw new AppError('validation_failed', '报价有效期必须晚于当前时间')
       }
@@ -371,8 +385,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
       if (quote.status !== 'DRAFT') {
         throw new AppError('invalid_state', `报价单当前状态为 ${quote.status}，仅草稿状态可批准发送`)
       }
-      if (store.now().getTime() > Date.parse(quote.validUntilIso)) {
-        quote.status = 'EXPIRED'
+      if (store.now().getTime() >= Date.parse(quote.validUntilIso)) {
         throw new AppError('invalid_state', '报价单已超过有效期，无法发送')
       }
 

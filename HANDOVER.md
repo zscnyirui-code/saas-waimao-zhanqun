@@ -90,7 +90,7 @@
 ## 当前交接状态（自动生成）
 
 - 阶段：foundation；需求基线：V4.4（claude/方案/外贸AI建站平台-开发方案-V4.4.md）；架构版本：A1
-- 最近检查点：CP-000384（2026-12-12T23:04:38.060Z）dot4：#267 原锁定验收双驱动各 6/6；仅保存询盘提醒与升级时限，未在原生 PostgreSQL 或测试服验证。待独立交叉评审。
+- 最近检查点：CP-000386（2026-12-13T01:21:01.160Z）ENG-22 同步 #348 后重放台账，119/119 验收测试通过（TR-000290），待 XR-ENG-22 独立交叉评审
 - 数据库迁移版本：0970_events_and_audit.sql
 
 ### 进行中的任务
@@ -131,21 +131,25 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local |
+| B-019 | environment | B7 商户禁译写入：原分支远端领取已确认，本地领取未完成 | 恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。 |
+| B-020 | environment | B4-03：单任务租约已写入，CLI 未确认本地领取 | 恢复精确 Git 引用核对后先检查同一分支租约和竞争 PR。仅在官方 CLI 同时确认 held、mine 和本地 in_progress 后，由独立工位先锁定验收测试。 |
+| B-021 | environment | D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁 | 需确认本任务可新增独立验收锁及其对应测试，恢复时核实原分支、有效领取及原锁测内容后再继续；不可跳过锁测。 |
+| B-022 | environment | D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁 | 需允许本任务新增独立验收锁与对应测试，恢复时核对原分支、有效领取及原锁测内容后再继续；不可跳过锁测。 |
 
 ### 推荐的下一批任务
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| DEPLOY-AUTOMERGE-HANDOFF-TEST | P0 | 接通自动合并后主线版本的受控测试服部署触发 | 由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。 |
+| ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
+| FIX-AUTOMERGE-CONCURRENCY-CATCHUP | P0 | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | 1. automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，从 GraphQL Open PR 快照中 fail-closed 筛选非草稿、同仓、无暂停标签、非冲突且 agents-policy 与 agents-ci 最新检查均 COMPLETED/SUCCESS 的滞留 PR；2. cli.mjs 新增 automerge-catchup 子命令：停机急停严格校验后仅发 1 次 GraphQL 查询，无滞留 PR 时零额外 REST 调用，有滞留 PR 时按严格 REST 鉴权（authenticRunsForSpec + evaluateAutomerge）最多补合指定上限个 PR；3. agents-automerge.yml 在 workflow_run 路径追加 automerge-catchup 步骤，并在原有 inbox-rollup 前统一合并所有已合入分片；4. 全部新锁测与 pnpm test:eng / test:gates / lint / gate:secrets 通过 |
+| FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
+| FIX-CLAIMS-MAILBOX-TIMEOUT | P0 | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | 1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过 |
+| FIX-GITHUB-API-RATELIMIT | P0 | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | 1. healer workflow_run 仅在失败/超时时触发且作用域收敛至关联 PR，避免成功运行刷屏；2. automerge 与 heal 复用权限/套件/check-runs 缓存、跳过无效列表项、仅在必要时拉取评论并支持 workflow_run 单 PR 收敛；3. openStopIssuesCount 遇到 API 异常严格失败退出（不再掩盖为 stopped:true 假绿）；4. policy 读取 Git-v2 领取遇到非 404 REST 异常时记录日志并安全降级至精确 ref Git 只读核对；5. 全部新锁测与 pnpm test:eng / test:gates / lint / secret-scan / accept 通过 |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-22 | P0 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过 |
 | XR-ENG-DEPLOY-RECEIPT | P0 | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | 另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。 |
 | XR-FIX-ENG-16 | P0 | 交叉评审 FIX-ENG-16：部署工作流 Environment 隔离、分权最小 sudoers、503 失败关闭与提交核对 |  |
-| XR-FIX-ENG-19 | P0 | 交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固 |  |
-| XR-J4-MIGRATION-UPGRADE-PREFLIGHT | P0 | 独立交叉评审：J4 迁移前滚预检（实现分支 agent/dot1-j4-migration-upgrade-preflight） | 另一个会话独立复核输入可信边界、保留历史的顺序和摘要校验、纯离线无写入及测试锁；不把快照当实际部署。 |
-| C1-BLK2 | P1 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 |  |
-| DSN-AUTO | P1 | Figma：自动化配方库与流程画布、询价表单字段设计器 | 见 SITE-GAP-AUDIT A6–A7 |
-| FIX-DB-ENTRY | P1 | 修 connectFromEnv 未传入口参数：生产进程的 Db 入口守卫退化为 all，admin/ops/edge 进程也能开程序会话与 asSystem | connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts |
-| FIX-M-J3-C | P1 | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | undefined |
 
 ### 恢复指令
 

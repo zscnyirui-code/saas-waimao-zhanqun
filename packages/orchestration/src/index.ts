@@ -423,6 +423,21 @@ export function createPlatformBackendRuntime(opts?: { now?: () => Date }): Platf
       map.set(record.hostname, record)
       return record
     },
+    async sweepDanglingDomains(activeTenantIds, externalPointedHostnames) {
+      // C8-08：仅在引擎确认清退后更新诊断；不删除扫描期间重新绑定的新记录。
+      const candidates = [...trackers.customDomainsByTenant]
+        .filter(([tenantId]) => !activeTenantIds.has(tenantId))
+        .flatMap(([, records]) => [...records.values()])
+      const result = await siteEngineRaw.sweepDanglingDomains(activeTenantIds, externalPointedHostnames)
+      const unbound = new Set(result.unboundHostnames)
+      for (const record of candidates) {
+        const records = trackers.customDomainsByTenant.get(record.tenantId)
+        if (!unbound.has(record.hostname) || records?.get(record.hostname) !== record) continue
+        records.delete(record.hostname)
+        if (records.size === 0) trackers.customDomainsByTenant.delete(record.tenantId)
+      }
+      return result
+    },
     async publishStaticRelease(input) {
       const res = await siteEngineRaw.publishStaticRelease(input)
       trackers.publishedReleaseByTenant.set(input.tenantId, input.releaseId)

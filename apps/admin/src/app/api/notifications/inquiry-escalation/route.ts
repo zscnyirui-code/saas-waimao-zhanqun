@@ -1,8 +1,11 @@
 // A6-05: setting the tenant's two timers does not dispatch or reschedule a notification.
-import { ERROR_CODES } from '@platform/core'
+import { ERROR_CODES, isAppError } from '@platform/core'
+import { readTenantInquiryEscalation } from '@platform/db-repositories/notification-inquiry-escalation'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
+
+export const dynamic = 'force-dynamic'
 
 const headers = { 'Cache-Control': 'private, no-store' }
 const maxBytes = 4096
@@ -35,6 +38,20 @@ async function readThresholds(request: Request) {
     return failure('invalid_input')
   } finally {
     reader.releaseLock()
+  }
+}
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    if (new URL(request.url).search) return failure('invalid_input')
+
+    const { remindMinutes, escalateMinutes } = await readTenantInquiryEscalation(await getDb(), session)
+    return Response.json({ remindMinutes, escalateMinutes }, { headers })
+  } catch (error) {
+    if (isAppError(error) && (error.code === 'unauthenticated' || error.code === 'forbidden' || error.code === 'invalid_input')) return failure(error.code)
+    return failure('external_unavailable')
   }
 }
 

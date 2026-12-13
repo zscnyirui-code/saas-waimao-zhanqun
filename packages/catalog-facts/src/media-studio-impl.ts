@@ -16,6 +16,14 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)))
 }
 
+function defaultAltText(locale: SiteLocale, merchantUpload: boolean): string {
+  if (locale === 'zh-CN' || locale === 'zh-TW') {
+    if (merchantUpload) return '工业产品实拍图'
+    return locale === 'zh-TW' ? '產品圖像' : '产品图片'
+  }
+  return locale === 'de' ? 'Industrielle Produktansicht' : 'Industrial product image'
+}
+
 function formatVttTimestamp(seconds: number): string {
   const totalMs = Math.max(0, Math.round(seconds * 1000))
   const hours = Math.floor(totalMs / 3_600_000)
@@ -123,8 +131,7 @@ export function createMediaStudioHandlers(
         continue
       }
       const parts = usableFacts.map((f) => formatFactValue(f.value, locale))
-      const fallback = locale.startsWith('zh') ? '工业产品实拍图' : locale === 'de' ? 'Industrielle Produktansicht' : 'Industrial product image'
-      const altText = parts.length > 0 ? parts.join(' — ') : fallback
+      const altText = parts.length > 0 ? parts.join(' — ') : defaultAltText(locale, asset.origin === 'MERCHANT')
       const draft = { altText, confirmed: false }
       assetExtra.altTexts[locale] = draft
       result[locale] = { ...draft }

@@ -198,8 +198,26 @@ function parseNumericCell(raw: string, headerUnit: string | null, attr?: Attribu
   }
 }
 
+// B1-09：只接受带明确单位的完整交期区间。单元格优先；字典目标单位不是来源单位。
+function parseLeadTimeRange(text: string, headerUnit: string | null): FactValue {
+  const fallback = { t: 'text', text } as const
+  const match = /^(\d+)\s*-\s*(\d+)(?:\s*(days|weeks))?$/i.exec(text)
+  if (!match) return fallback
+
+  const unit = match[3]?.toLowerCase() ?? headerUnit
+  const factor = unit === 'days' ? 1 : unit === 'weeks' ? UNIT_CONVERSION_FACTORS.get('weeks->days') : undefined
+  if (factor === undefined) return fallback
+  const min = Number(match[1]) * factor
+  const max = Number(match[2]) * factor
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max) return fallback
+  return { t: 'range', min, max, unit: 'days' }
+}
+
 function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: AttributeDef): FactValue {
   const trimmed = raw.trim()
+  if (attr?.key === 'lead_time_days' && attr.valueType === 'range' && attr.unit === 'days') {
+    return parseLeadTimeRange(trimmed, headerUnit)
+  }
   if (!attr || attr.valueType === 'number') {
     return parseNumericCell(trimmed, headerUnit, attr)
   }

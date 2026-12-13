@@ -19,7 +19,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Rea
         data-slot="dropdown-menu-content"
         sideOffset={sideOffset}
         className={cn(
-          'z-50 min-w-36 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface p-1 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_120ms_ease-out]',
+          'z-50 min-w-36 overflow-hidden rounded-[var(--radius-control)] border border-line bg-surface p-1 text-ink shadow-[var(--shadow-floating)] motion-safe:data-[state=open]:animate-[adm-fade-in_var(--motion-overlay-enter)_var(--motion-ease-enter)]',
           className,
         )}
         {...props}

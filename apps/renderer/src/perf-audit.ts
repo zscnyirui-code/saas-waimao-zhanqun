@@ -4,6 +4,7 @@ import { gzipSync } from 'node:zlib'
 import type { CompiledReleaseArtifact, PerformanceBudgetAudit } from './types.ts'
 
 export const MAX_COMPRESSED_SCRIPT_BYTES = 70 * 1024
+export const MAX_DEFERRED_MOTION_BYTES = 120 * 1024
 
 function extractAttr(tag: string, name: string): string | null {
   const re = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i')
@@ -84,6 +85,29 @@ export function auditCompiledReleasePerformance(artifact: CompiledReleaseArtifac
     violations.push(`Compressed script bytes (${compressedScriptBytes}) exceed budget (${MAX_COMPRESSED_SCRIPT_BYTES})`)
   }
 
+  // 1b. C7-08 第二级预算：首屏后延迟加载的动效层（<= 120 KB，自托管、零第三方 URL）
+  let measuredMotionBytes = 0
+  if (artifact.hashedMotionJsPath) {
+    if (isExternalScriptSrc(artifact.hashedMotionJsPath)) {
+      thirdPartyScriptCount += 1
+      violations.push(`Disallowed external motion layer script: ${artifact.hashedMotionJsPath}`)
+    } else {
+      const motionKey = artifact.hashedMotionJsPath.replace(/^\/+/, '')
+      const motionFile = artifact.files[motionKey]
+      if (motionFile) {
+        measuredMotionBytes = gzipSync(Buffer.from(motionFile.content, 'utf8')).byteLength
+        if (/https?:\/\//i.test(motionFile.content)) {
+          thirdPartyScriptCount += 1
+          violations.push(`Disallowed third-party URL inside motion layer script: ${motionKey}`)
+        }
+      }
+    }
+  }
+  const deferredMotionScriptBytes = Math.max(measuredMotionBytes, artifact.motionScriptGzipBytes ?? 0)
+  if (deferredMotionScriptBytes > MAX_DEFERRED_MOTION_BYTES) {
+    violations.push(`Deferred motion script bytes (${deferredMotionScriptBytes}) exceed budget (${MAX_DEFERRED_MOTION_BYTES})`)
+  }
+
   // 2. 检查首屏主图 fetchpriority="high"（禁 loading="lazy"）、屏下图片 loading="lazy" 及全部图片显式宽高防 CLS
   const mainMatch = /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html)
   const bodyHtml = mainMatch?.[1] ?? html
@@ -132,6 +156,8 @@ export function auditCompiledReleasePerformance(artifact: CompiledReleaseArtifac
     withinBudget: violations.length === 0,
     compressedScriptBytes,
     maxAllowedScriptBytes: MAX_COMPRESSED_SCRIPT_BYTES,
+    deferredMotionScriptBytes,
+    maxAllowedMotionScriptBytes: MAX_DEFERRED_MOTION_BYTES,
     hasLcpHeroHighPriority,
     allOffscreenImagesLazy,
     allImagesHaveDimensions,

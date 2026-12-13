@@ -1,5 +1,7 @@
 // This inventory lists stored locks; unlike candidate lookup, the caller need not already know the terms.
-import { ERROR_CODES, isSiteLocale } from '@platform/core'
+import { ERROR_CODES, isAppError, isSiteLocale } from '@platform/core'
+import { setMerchantGlossaryLock } from '@platform/db-repositories/merchant-glossary-lock'
+import { z } from 'zod'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
@@ -8,8 +10,8 @@ const headers = { 'Cache-Control': 'private, no-store' }
 const pageSize = 50
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 
-function failure(code: 'invalid_input' | 'unauthenticated' | 'forbidden' | 'external_unavailable') {
-  return Response.json({ code }, { status: ERROR_CODES[code], headers })
+function failure(code: 'invalid_input' | 'unauthenticated' | 'forbidden' | 'external_unavailable', status: number = ERROR_CODES[code]) {
+  return Response.json({ code }, { status, headers })
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -51,6 +53,60 @@ export async function GET(request: Request): Promise<Response> {
     const items = rows[0]?.id === null ? [] : rows.slice(0, pageSize)
     return Response.json({ items, nextCursor: rows.length > pageSize ? items.at(-1)?.id : null }, { headers })
   } catch (error) {
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
+  }
+}
+
+// Preserve exact spellings: reject blank or unrepresentable text rather than normalizing a key.
+const term = z.string().refine((value) => value.trim().length > 0 && !value.includes('\0') && !/[\uD800-\uDFFF]/u.test(value))
+const locale = z.string().refine(isSiteLocale)
+const key = { sourceLocale: locale, sourceTerm: term, targetLocale: locale }
+const change = z
+  .discriminatedUnion('locked', [z.strictObject({ ...key, locked: z.literal(true) }), z.strictObject({ ...key, locked: z.literal(false), target: term })])
+  .refine((input) => input.sourceLocale !== input.targetLocale)
+
+async function readChange(request: Request) {
+  if (!request.body) return failure('invalid_input')
+  const reader = request.body.getReader()
+  const bytes = new Uint8Array(4096)
+  let size = 0
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (value.byteLength > bytes.length - size) {
+        void reader.cancel().catch(() => {})
+        return failure('invalid_input', 413)
+      }
+      bytes.set(value, size)
+      size += value.byteLength
+    }
+    const json = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size))
+    const parsed = change.safeParse(JSON.parse(json))
+    return parsed.success ? parsed.data : failure('invalid_input')
+  } catch {
+    return failure('invalid_input')
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    const url = new URL(request.url)
+    if (request.headers.get('origin') !== url.origin) return failure('forbidden')
+    if (url.search) return failure('invalid_input')
+    if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') return failure('invalid_input', 415)
+    const input = await readChange(request)
+    if (input instanceof Response) return input
+
+    const changed = await setMerchantGlossaryLock(await getDb(), session, input)
+    return Response.json({ changed }, { headers })
+  } catch (error) {
+    if (isAppError(error) && (error.code === 'forbidden' || error.code === 'invalid_input')) return failure(error.code)
     if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
     return failure('external_unavailable')
   }

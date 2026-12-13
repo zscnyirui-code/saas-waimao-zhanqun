@@ -1,10 +1,10 @@
-import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
+import type { ReactNode } from 'react'
 import { AppShell } from '@/components/app-shell'
 import { Icon, type IconName } from '@/components/icons'
-import type { NavIconKey } from '@/components/nav'
 import { NumberTicker } from '@/components/magicui/number-ticker'
+import type { NavIconKey } from '@/components/nav'
 import { NavIcon } from '@/components/nav-icons'
 import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
@@ -133,13 +133,13 @@ export default async function HomePage() {
             <h2 id="automation-title" className="text-base font-semibold">
               {t('home.automationTitle')}
             </h2>
-            <p className="mt-3 text-sm text-ink-muted">{t('home.automationOff')}</p>
+            <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
           </Card>
           <Card labelledBy="site-title">
             <h2 id="site-title" className="text-base font-semibold">
               {t('home.siteTitle')}
             </h2>
-            <p className="mt-3 text-sm text-ink-muted">{t('home.siteNotPublished')}</p>
+            <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
           </Card>
         </div>
       </div>
@@ -157,12 +157,7 @@ export default async function HomePage() {
             <Icon name="arrowRight" size={14} />
           </Link>
         </div>
-        <div className="flex flex-col items-center px-4 py-8 text-center">
-          <span aria-hidden="true" className="flex size-12 items-center justify-center rounded-full bg-ok-soft text-ok">
-            <Icon name="check" size={24} />
-          </span>
-          <p className="mt-3 text-sm font-medium text-ink">{t('home.recentEmpty')}</p>
-        </div>
+        <p className="mt-3 text-sm text-ink-muted">{t('home.statPending')}</p>
       </Card>
 
       {/* 技术自检信息：默认收起，摘要行只显示数据库状态 */}

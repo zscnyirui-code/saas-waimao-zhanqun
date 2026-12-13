@@ -9,15 +9,23 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildAppEnv } from '../../tools/dev/app-env.mjs'
 
+// B-017：此入口始终运行生产构建。读密钥前先校验原始档位，不能让开发工具的 local 默认值掩盖漏配或错配。
+const profile = process.env.APP_PROFILE
+if (profile !== 'local') {
+  console.error('测试服务器后台必须显式设置 APP_PROFILE=local，拒绝启动。')
+  process.exit(1)
+}
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const PORT = 3100
-const def = { name: 'admin', port: PORT, db: 'admin', env: { NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } }
+const def = { name: 'admin', port: PORT, db: 'admin', env: { APP_PROFILE: profile, NODE_ENV: 'production', HOSTNAME: '127.0.0.1' } }
 
 let secrets
 try {
   secrets = JSON.parse(fs.readFileSync(path.join(ROOT, '.data/secrets.json'), 'utf8'))
-} catch (e) {
-  console.error(`.data/secrets.json 读不出来（${e.code ?? e.message}）：先让 waimao-stack 服务启动一次，由它生成密钥并拉起数据库。`)
+} catch {
+  // JSON 解析异常可能包含密钥文件的原文片段。
+  console.error('无法读取或解析 .data/secrets.json：请检查 waimao-stack 服务、文件权限和 JSON 格式。')
   process.exit(3)
 }
 const built = buildAppEnv({ baseEnv: process.env, def, secrets, pgPort: Number(process.env.PGPORT || 54329), dbName: process.env.PGDATABASE || 'platform' })

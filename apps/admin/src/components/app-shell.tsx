@@ -61,7 +61,7 @@ export async function AppShell({ current, title, children }: { current: string; 
             </Link>
             <LanguageSwitcher />
             <form action={signOut}>
-              <Button type="submit" variant="outline" size="sm">
+              <Button type="submit" variant="outline" size="sm" className="ui-press-outline">
                 <Icon name="logOut" size={14} />
                 <span className="sr-only md:not-sr-only">{t('auth.signOut')}</span>
               </Button>
