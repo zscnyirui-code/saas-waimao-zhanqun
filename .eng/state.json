@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "1c7d0b5ed4c0d14e67fce5fbf5eb211660fd06b0d00ce83b7441836806f09c53",
+  "head": "53ad420f0da30fa6b1ab595d87876b628ae4df0c475144eaf98011975ead6667",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4659,
+  "seq": 4662,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -28675,6 +28675,27 @@
       "status": "ready",
       "title": "修复站内通知落库与按收件人去重（PR #122 补登）",
       "updated_at": "2026-12-12T14:50:56.273Z"
+    },
+    "FIX-AUTOMERGE-CONCURRENCY-CATCHUP": {
+      "accept": "1. automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，从 GraphQL Open PR 快照中 fail-closed 筛选非草稿、同仓、无暂停标签、非冲突且 agents-policy 与 agents-ci 最新检查均 COMPLETED/SUCCESS 的滞留 PR；2. cli.mjs 新增 automerge-catchup 子命令：停机急停严格校验后仅发 1 次 GraphQL 查询，无滞留 PR 时零额外 REST 调用，有滞留 PR 时按严格 REST 鉴权（authenticRunsForSpec + evaluateAutomerge）最多补合指定上限个 PR；3. agents-automerge.yml 在 workflow_run 路径追加 automerge-catchup 步骤，并在原有 inbox-rollup 前统一合并所有已合入分片；4. 全部新锁测与 pnpm test:eng / test:gates / lint / gate:secrets 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:30:57.559Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-AUTOMERGE-CONCURRENCY-CATCHUP",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "2026-12-13 巡检发现 agents-automerge.yml 共享 eng-main-write 并发组时，GitHub Actions 仅保留 1 运行 + 1 排队，并发突发导致中间 workflow_run 被取消（cancelled）且 schedule 长时间未触发，致使 10+ 个已双绿 PR 滞留未合并。本 PR 保留既有 workflow_run 单 PR 作用域及全部速率风暴防线（fix-github-api-ratelimit.test.mjs），新增 selectCatchupPrNumbersFromGraphql 与 automerge-catchup：仅以 1 次 GraphQL 查询探测滞留双绿 PR（无滞留则零 REST 详查），命中后仍走完整 REST authenticRunsForSpec + evaluateAutomerge 鉴权补合。修改受保护路径 .github/workflows/agents-automerge.yml 与 tools/eng/github/，按 CLAUDE.md §5 与 3.17 自贴 agents:manual。",
+          "ts": "2026-12-13T06:30:57.678Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制",
+      "updated_at": "2026-12-13T06:30:57.678Z"
     },
     "FIX-B3-05-PALETTE": {
       "attempts": 0,
@@ -35334,6 +35355,23 @@
       "status": "ready",
       "title": "独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt）",
       "updated_at": "2026-12-12T17:55:32.341Z"
+    },
+    "XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-AUTOMERGE-CONCURRENCY-CATCHUP-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:30:57.793Z",
+      "deps": [
+        "FIX-AUTOMERGE-CONCURRENCY-CATCHUP"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-AUTOMERGE-CONCURRENCY-CATCHUP",
+      "kind": "review",
+      "notes": [],
+      "priority": "P0",
+      "status": "pending",
+      "title": "交叉评审 FIX-AUTOMERGE-CONCURRENCY-CATCHUP：agents-automerge 并发补合机制（实现分支 agent/gemini-fix-automerge-catchup）",
+      "updated_at": "2026-12-13T06:30:57.793Z"
     },
     "XR-FIX-C3-PUCK": {
       "attempts": 0,
