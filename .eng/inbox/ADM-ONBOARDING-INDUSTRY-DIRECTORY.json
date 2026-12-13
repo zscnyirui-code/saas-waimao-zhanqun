@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ONBOARDING-INDUSTRY-DIRECTORY",
+      "title": "开通向导首步按需查看已启用且有发布版的行业目录",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "A3",
+      "fps": [
+        "A3-01"
+      ],
+      "accept": "A3-01/L09：原行业选项旁独立只读目录，默认收起；显式展开才用 #315 同源 GET 取每页至多 20 条，按原序和原有游标续页，本地语言显示名称，不假设与当前选项或租户绑定一致。空、拒绝、失效、失败分别提示，关闭、离步与视图切换清屏防迟到。保留 #807 和 #865 原交互和旧锁，不代选、不确认、不推进、不发布，不写数据或改接口权限。中英键盘窄屏，合成隔离验收。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-INDUSTRY-DIRECTORY",
+      "text": "L09 53:119。展开才读 #315，校验排序与末项游标，只显示当前语种名称。失权、失败、收起、离步或重建即清除。视图隔离只重置目录，保留原选择。MWG: accessibility、html、form-factor-adaptation。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-INDUSTRY-DIRECTORY",
+      "text": "基线 7fbffd29，新验收原 18 红 3 绿，接线后 21/21；含原向导、错误定位、控件和文案共 69/69。类型、Biome、8 份锁通过。断网 Chromium 中英 320/390/1440 六组验键盘、翻页、异常与迟回，均为合成响应，非真实账号或生产联测。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-ONBOARDING-INDUSTRY-DIRECTORY",
+      "title": "开通第一步可查看行业目录",
+      "summary": "点击查看有发布版本的行业包，可翻页浏览，不会更改已选行业或自动绑定。"
+    }
+  ]
+}
