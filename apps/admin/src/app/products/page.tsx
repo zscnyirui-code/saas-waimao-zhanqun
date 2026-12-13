@@ -3,6 +3,8 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 import { requireSession } from '@/server/session'
+import attributeEn from './custom-attributes/new/en.json'
+import attributeZh from './custom-attributes/new/zh-CN.json'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { PackPreview } from './pack-preview'
@@ -16,7 +18,11 @@ export default async function ProductsPage() {
   return (
     <AppShell current="/products" title={title}>
       <div className="space-y-6">
-        <ProductsCatalogWorkbench locale={locale} showBreadcrumb={false} />
+        <ProductsCatalogWorkbench
+          locale={locale}
+          attributeEntry={{ source: 'products', label: (locale === 'en' ? attributeEn : attributeZh).add }}
+          showBreadcrumb={false}
+        />
         <section data-pack-preview-section="" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <PackPreview key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
         </section>

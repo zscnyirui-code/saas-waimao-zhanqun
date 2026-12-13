@@ -3,6 +3,8 @@ import { AppShell } from '@/components/app-shell'
 import { parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { ProductsCatalogWorkbench } from '@/components/desktop/catalog-products'
 import { requireSession } from '@/server/session'
+import attributeEn from '../custom-attributes/new/en.json'
+import attributeZh from '../custom-attributes/new/zh-CN.json'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +16,11 @@ export default async function ProductsCatalogPage({ searchParams }: { searchPara
 
   return (
     <AppShell current="/products" title={title}>
-      <ProductsCatalogWorkbench locale={locale} initialState={parseCatalogViewState(params.state)} />
+      <ProductsCatalogWorkbench
+        locale={locale}
+        attributeEntry={{ source: 'catalog', label: (locale === 'en' ? attributeEn : attributeZh).add }}
+        initialState={parseCatalogViewState(params.state)}
+      />
     </AppShell>
   )
 }
