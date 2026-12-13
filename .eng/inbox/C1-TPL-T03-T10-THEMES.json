@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-TPL-T03-T10-THEMES",
+      "title": "补齐 T03–T10 八个行业内置主题与 8 页模板组合（对齐 Figma 112:254）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "C1",
+      "deps": [
+        "DSN-BLK",
+        "C1-VAR"
+      ],
+      "accept": "从 Figma 112:254 读取 T03–T10 的行业、主题名、首页区块样式与配色；在 builtin-themes.ts 新增 8 套主题（只用已有 layout/token 枚举，WCAG 4.5:1），新文件登记 T03–T10 × 8 页区块组合并映射到已有区块类型；不改 compiler.ts 与 demo-site.ts，不改既有 6 套主题与锁定测试。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-TPL-T03-T10-THEMES",
+      "text": "基线 6674002a。经 Figma REST 读取 112:254 的 T03–T10 标题、64 页顶层 Site/* 实例与 style 变体及首页配色/描边/圆角。builtin-themes.ts 在既有 6 套之后追加 machinery-midnight、furniture-warm、textiles-ruby、auto-parts-studio、packaging-forest、electronics-midnight、building-warm、beauty-ruby；新文件 builtin-site-templates.ts 登记 8 个模板 × 8 页区块（映射到 FULL_BLOCK_REGISTRY 已有类型，Chat 无代码记 null；联系页 Footer 归一到末尾）。独立验收测试 40 项先红后绿并锁定。行业包（packages/industry-packs）没有主题挂接结构，且这 8 个行业的属性/认证/声明规则需合规数据，本任务未新增行业包；主题按行业键可由 getThemesForIndustry 选到，编辑器按主题 id 可用。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C1-TPL-T03-T10-THEMES",
+      "title": "补齐 Figma T03–T10 八个行业的内置主题与 8 页模板组合",
+      "summary": "机械、家具、纺织、汽配、包装、电子、建材、美妆各一套主题，配色与版式取自设计稿，8 页区块只用已有区块。"
+    }
+  ]
+}
