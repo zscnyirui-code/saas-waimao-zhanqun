@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C10-FORM-PRIVACY-POLICY-LINKS",
+      "text": "接管停滞草稿 PR #324（原头提交 6017d2cd）。遵循 modern-web-guidance（forms、html、accessibility、privacy）：隐私政策链接置于表单同意区域且独立于 checkbox <label> 外部，避免交互元素嵌套导致点击链接误触勾选；使用明确的自描述本地化链接文本。根因修复：(1) 基于最新 main（710181a4）消解 C1-BLK2、C1-MOTION-LAYER 与 C5-HREFLANG 在 apps/renderer/src/compiler.ts 的插入位差异；(2) 为 InquiryForm、ContactForm、InquiryCart 统一按 settings.footer.legal.privacyPageId 解析已校验的 PRIVACY 页面当前语种路由，不硬编码 /privacy，保留未默认勾选的必填 consent 复选框与 /_api/inquiry 提交契约，并在 PRIVACY 路由变更时经增量编译自动同步；(3) 同步刷新 packages/launch-readiness/visual-baselines.json 中 6 套内置主题的 *::inquiry_form 视觉摘要基线，消除原 #324 在 agents-ci 的 J3 视觉矩阵漂移红灯。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C10-FORM-PRIVACY-POLICY-LINKS",
+      "title": "买家表单渲染指向本站当前语种隐私政策页的合规链接（C10-03）",
+      "summary": "在 @platform/renderer 中为 InquiryForm、ContactForm 与 InquiryCart 表单同意区域补齐指向站点已配置 PRIVACY 页面对应语种路由的本地化隐私政策链接（覆盖 15 语种标签），不硬编码默认 slug、不包裹在复选框 label 内、不改变必填未勾选 consent 复选框与 /_api/inquiry 提交行为，并同步刷新 J3 区块视觉基线。"
+    }
+  ]
+}
