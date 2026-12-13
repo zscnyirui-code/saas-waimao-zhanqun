@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "542e9a26dc516782a9b74fed96e5ae9ba0e652995f755590aec081a2a101c6fa",
+  "head": "78a3abba949e11c019eab1bf3a386480625ed8bbe93708188bf93f128d89354d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5145,
+  "seq": 5148,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -37521,6 +37521,50 @@
       "status": "ready",
       "title": "J4 金丝雀阶梯必须先小流量、严格递增且终止于全量",
       "updated_at": "2026-12-13T06:07:26.002Z"
+    },
+    "J4-CHANGE-RESTORE-INTAKE-DOT5": {
+      "accept": "只读核对 #102 的定向用例、TR-000178、#368 双写锁、#599 演练记录和迁移预检的不同对象；登记 dot1 在变更级绑定已验证备份/恢复记录的独立缺项，不改门禁与原状态，不复评或实操恢复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:20:21.663Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-24"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-CHANGE-RESTORE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "见 docs/engineering/reviews/J4-change-restore-evidence-2026-12-13.md。1566d77d 核对七对锁与测试、两份历史日志和原评审。#102 定向 32 项通过、26 项选跳，不等于 TR-000286 预检 32/32。#368 处理阶段校验，#599 核对演练历史，不能代替逐变更的恢复证明。只登记 dot1 后续，不代领、不复评。",
+          "ts": "2026-12-13T13:20:22.115Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "拆分 #102 双写阶段修复与按变更可追溯的恢复证明",
+      "updated_at": "2026-12-13T13:20:22.115Z"
+    },
+    "J4-CHANGE-RESTORE-PROOF": {
+      "accept": "dot1 接手 #102 第二项，由非实现方先锁合成验收。两个变更计划入口对同一变更、目标版本和备份恢复核验记录给出一致判断；证据缺失、不匹配、核验失败或不可读时均不报回退就绪。复测成功保留旧失败记录。仅用合成数据，不操作真实备份或迁移。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:20:21.921Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-24"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-CHANGE-RESTORE-PROOF",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "按变更核对已验证的备份与恢复记录",
+      "updated_at": "2026-12-13T13:20:21.921Z"
     },
     "J4-DUAL-WRITE-PHASE-GUARD": {
       "accept": "仅检查正向计划：双写阶段不得提前收缩旧结构，两个入口均返回含阶段名的违规；保留正常回填、开关核查、回退及合法 CONTRACT 行为。只做离线静态校验，不执行计划 SQL，不宣称已验证备份。",
