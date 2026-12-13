@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "actor": "codex:dot-g4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G4-WEEKLY-RECIPIENT-LIST-PG",
+      "title": "所有者查看本租户已显式登记的周报额外收件人成员编号",
+      "kind": "feature",
+      "priority": "P2",
+      "module": "G4",
+      "parent": "M-G4",
+      "fps": [
+        "G4-04"
+      ],
+      "accept": "对现有 /api/reports/weekly/recipients 增加只读 GET。身份与租户只取自会话；只允许 ONBOARDING/ACTIVE 租户的 ACTIVE OWNER。使用既有 weekly_report_recipient 和成员关系，不列隐式所有者或其他租户；只返回显式额外收件人的 userId 和继续分页所需游标，不含姓名、邮箱或添加人。固定有界分页，按稳定键排序，页边界无重漏，无记录返回空；成功与错误均 private,no-store。以合成 PG 通过现有 POST→GET→DELETE→GET、跨租户、非所有者/停用、分页及 GET 无写入验证。此列表表示已登记配置，不是实际投递资格；不改收件人、不生成周报、不调度或发送邮件。"
+    }
+  ]
+}
