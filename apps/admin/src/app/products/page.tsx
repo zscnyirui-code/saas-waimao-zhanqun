@@ -16,7 +16,7 @@ export default async function ProductsPage() {
   return (
     <AppShell current="/products" title={title}>
       <div className="space-y-6">
-        <ProductsReadonlyShell locale={locale} />
+        <ProductsReadonlyShell locale={locale} showStepper={false} />
         <div className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <PackPreview key={randomUUID()} locale={locale} copy={locale === 'en' ? en : zhCN} />
         </div>

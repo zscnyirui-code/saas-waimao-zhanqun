@@ -6,7 +6,7 @@ import { DataRow } from '@/components/ui/data-row'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
 import { CATALOG_COPY, normalizeCatalogLocale, PRODUCT_DETAIL_TAB_KEYS, PRODUCT_FILTER_KEYS, PRODUCT_SORT_KEYS } from './catalog-data'
 
-export function ProductsReadonlyShell({ locale }: { locale: string }) {
+export function ProductsReadonlyShell({ locale, showStepper = true }: { locale: string; showStepper?: boolean }) {
   const copy = CATALOG_COPY[normalizeCatalogLocale(locale)].products
 
   return (
@@ -109,11 +109,31 @@ export function ProductsReadonlyShell({ locale }: { locale: string }) {
             <div className="space-y-3">
               <div className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
                 <h3 className="type-h3 text-ink">{copy.detail.completenessTitle}</h3>
-                <Stepper aria-label={copy.detail.completenessTitle}>
-                  {copy.detail.completenessSteps.map((s) => (
-                    <StepperItem key={s.step} step={s.step} label={s.label} state={s.state} />
-                  ))}
-                </Stepper>
+                {showStepper ? (
+                  <Stepper aria-label={copy.detail.completenessTitle}>
+                    {copy.detail.completenessSteps.map((s) => (
+                      <StepperItem key={s.step} step={s.step} label={s.label} state={s.state} />
+                    ))}
+                  </Stepper>
+                ) : (
+                  <ul className="space-y-2">
+                    {copy.detail.completenessSteps.map((s) => (
+                      <li key={s.step} className="flex items-center gap-2 type-body text-ink">
+                        <span
+                          aria-hidden="true"
+                          className={
+                            s.state === 'current'
+                              ? 'inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-brand bg-brand-soft type-caption font-medium text-brand'
+                              : 'inline-flex size-6 shrink-0 items-center justify-center rounded-full border border-line bg-surface-muted type-caption text-ink-muted'
+                          }
+                        >
+                          {s.step}
+                        </span>
+                        <span className={s.state === 'current' ? 'font-medium text-ink' : 'text-ink-muted'}>{s.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
               <div className="space-y-1.5 rounded-[var(--radius-card)] border border-line bg-canvas p-4">
                 <h3 className="type-h3 text-ink">{copy.detail.referencesTitle}</h3>
