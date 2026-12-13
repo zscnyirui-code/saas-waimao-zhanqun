@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "2dda69b13044b78aee5e1834c57138825ffc368d17647f6b8326f47010e22c32",
+  "head": "e262dd692c96a63167dfd2167b37e2e33e30a51f25290175c41593d824bb27fe",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4989,
+  "seq": 4990,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30830,6 +30830,31 @@
       "status": "ready",
       "title": "更正本人未关闭商机的内部预计金额（PR #317 补登）",
       "updated_at": "2026-12-12T14:51:46.366Z"
+    },
+    "D4-OWN-DEAL-STAGE-PG": {
+      "accept": "仅新增 @platform/db-repositories/own-deal-stage 公开子路径 getOwnDealStageInDb(db, tenantId, userId, dealId)。按本人商机编辑基线的 MEMBER 只读单快照约束，限 ACTIVE/ONBOARDING 租户、ACTIVE 成员及 inquiry.reply/write 权限，按同租户 owner_membership_id 与商机编号匹配，精确返回 {id, stage}；包括 NEW、IN_PROGRESS、QUOTED、NEGOTIATING、WON、LOST。无匹配或改派后返回 null，无权 forbidden，非法 UUID 为 invalid_input。不投影客户、标题、金额、跟进日或关闭原因。合成数据库从原编辑基线取得本人商机编号，锁定阶段推进、关闭、重开、改派和原有投影不变；不修改商机、权限、迁移、旧锁或 HTTP/UI，不产生通知、付款或真实外联。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:32:58.981Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02"
+      ],
+      "id": "D4-OWN-DEAL-STAGE-PG",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [],
+      "parent": "M-D4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D4 按商机编号只读本人负责商机的当前阶段（含已成交和已流失）",
+      "updated_at": "2026-12-13T11:32:58.981Z"
     },
     "D5-CHAT-EN-LEAD-VARIANTS": {
       "accept": "仅修正现有英文留资意图规则。通过离线买家 Worker POST /_api/chat 合成请求验证，询问价格复数、交期复数或带连字符、英式 customise 的真实商务语句触发留资提示，不会直接报价或承诺交期；英文普通词及事实问答、原中英文识别、AI 披露、预算降级与既有守卫不变。由 S2 独立锁测试；不改旧锁、UI、接口或策略，不提交联系方式、不创建询盘、不调用真实模型或发信。",
