@@ -174,35 +174,48 @@ export function createPimProHandlers(
 
     const depth = computeCategoryDepth(studioBucket.categoriesById, parentId)
 
+    const categories = studioBucket.categoriesById
+    let existing: MutableCategoryNode | undefined
     if (input.categoryId !== undefined) {
       const catId = requireNonEmptyString(input.categoryId, 'categoryId')
-      if (parentId === catId) {
-        throw new AppError('validation_failed', 'Category cannot be its own parent')
-      }
-      const existing = studioBucket.categoriesById.get(catId)
+      existing = categories.get(catId)
       if (!existing) {
         throw new AppError('not_found', `Category ${catId} not found in tenant ${tenantId}`)
       }
-      existing.code = code
-      existing.names = { ...input.names }
-      existing.parentId = parentId
-      existing.depth = depth
-      if (input.sortOrder !== undefined) {
-        existing.sortOrder = input.sortOrder
+    } else {
+      for (const category of categories.values()) {
+        if (category.code === code) {
+          existing = category
+          break
+        }
       }
-      return cloneCategoryNode(existing)
     }
 
-    for (const existing of studioBucket.categoriesById.values()) {
-      if (existing.code === code) {
-        existing.names = { ...input.names }
-        existing.parentId = parentId
-        existing.depth = depth
-        if (input.sortOrder !== undefined) {
-          existing.sortOrder = input.sortOrder
+    if (existing) {
+      if (existing.parentId !== parentId) {
+        // Plan the whole move before writing any node, including its name and order.
+        const children = new Map<string, MutableCategoryNode[]>()
+        for (const node of categories.values()) {
+          if (node.parentId === null) continue
+          const siblings = children.get(node.parentId)
+          if (siblings) siblings.push(node)
+          else children.set(node.parentId, [node])
         }
-        return cloneCategoryNode(existing)
+        const updates: [MutableCategoryNode, 1 | 2 | 3][] = [[existing, depth]]
+        for (const [node, nextDepth] of updates) {
+          if (node.id === parentId) throw new AppError('validation_failed', 'Cannot move a category under itself or its descendants')
+          for (const child of children.get(node.id) ?? []) {
+            if (nextDepth === 3) throw new AppError('validation_failed', 'Category hierarchy cannot exceed 3 levels')
+            updates.push([child, nextDepth === 1 ? 2 : 3])
+          }
+        }
+        for (const [node, nextDepth] of updates) node.depth = nextDepth
+        existing.parentId = parentId
       }
+      existing.code = code
+      existing.names = { ...input.names }
+      if (input.sortOrder !== undefined) existing.sortOrder = input.sortOrder
+      return cloneCategoryNode(existing)
     }
 
     const created: MutableCategoryNode = {
@@ -529,15 +542,18 @@ export function createPimProHandlers(
     return evaluation
   }
 
+  const checkActivationGate = (tenantId: string, productId: string, minScore?: number): ProductCompletenessEvaluation => {
+    const evaluation = evaluateProductCompleteness(tenantId, productId, minScore)
+    if (!evaluation.publishReady) {
+      throw new AppError('gate_blocked', `Product ${productId} completeness (${evaluation.score}) did not pass publish gate`, { evaluation })
+    }
+    return evaluation
+  }
+
   const activateProductWithGate: BrandAndCatalogStudio['activateProductWithGate'] = async (tenantId, actor, productId, minScore = 80) => {
     const validActor = requireNonBuyerActor(actor, 'activateProductWithGate')
     const product = requireTenantProduct(ctx, tenantId, productId)
-    const evaluation = evaluateProductCompleteness(product.tenantId, product.id, minScore)
-    if (!evaluation.publishReady) {
-      throw new AppError('gate_blocked', `Product ${product.id} completeness (${evaluation.score}) did not pass publish gate`, {
-        evaluation,
-      })
-    }
+    const evaluation = checkActivationGate(product.tenantId, product.id, minScore)
 
     const coreBucket = getOrCreateTenantBucket(ctx.store, product.tenantId)
     const updated = {
@@ -587,6 +603,12 @@ export function createPimProHandlers(
         })
       }
     } else if (input.action.kind === 'SET_STATUS') {
+      // 整批先过门禁再改状态，避免后面的未达标产品让前面的产品被部分上架。
+      if (input.action.status === 'ACTIVE') {
+        for (const id of uniqueIds) {
+          if (coreBucket.productsById.get(id)?.status !== 'ACTIVE') checkActivationGate(tenantId, id)
+        }
+      }
       for (const id of uniqueIds) {
         const prod = coreBucket.productsById.get(id)
         if (!prod) continue

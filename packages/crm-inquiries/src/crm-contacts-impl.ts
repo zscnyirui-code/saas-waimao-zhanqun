@@ -2,9 +2,10 @@
 
 import { createHash, createHmac, randomUUID } from 'node:crypto'
 import { redactPiiText } from '@platform/ai-gateway'
-import { AppError, assertCan, assertResolvedIpsPublic, assertStaticallyPublicUrl, SYSTEM_ACTOR, type TenantContext } from '@platform/core'
-import type { CustomerTierTag, EnrichedCompanyAccountView, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
+import { AppError, assertCan, assertResolvedIpsPublic, assertStaticallyPublicUrl, normalizeHostname, SYSTEM_ACTOR, type TenantContext } from '@platform/core'
 import { createDefaultWebhookHostResolver } from './default-webhook-host-resolver.ts'
+import { runDispatchWithinDeadline } from './dispatch-time-budget.ts'
+import type { CustomerTierTag, EnrichedCompanyAccountView, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
 import { extractEmailDomain, inferCompanyDomain } from './spam-and-intake.ts'
 import { actorFromContext, type CrmInquiriesStore, cloneInquiry, type MutableContact, type MutableInquiry, requireNonEmptyString } from './store.ts'
 import type { CrmInquiriesService, InquiryRecord } from './types.ts'
@@ -355,7 +356,8 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
   ): Promise<{ readonly delivered: number }> {
     const tid = requireNonEmptyString(tenantId, 'tenantId')
     const hooks = webhooksByTenant.get(tid) ?? []
-    if (hooks.length === 0 || !deps.outboundWebhookSender) {
+    const sender = deps.outboundWebhookSender
+    if (hooks.length === 0 || !sender) {
       return { delivered: 0 }
     }
 
@@ -366,35 +368,38 @@ export function createCrmContactsProHandlers(deps: NotificationsAndCrmProDeps, c
       payload,
     })
 
-    let delivered = 0
-    for (const hook of hooks) {
-      const target = await resolveDeliveryTarget(hook.endpointUrl)
-      if (!target.ok) {
-        // 投递被拦留审计：只记主机名与原因，不记完整地址（查询串可能带令牌）和密钥
-        try {
-          await deps.audit.record({
-            tenantId: tid,
-            actor: SYSTEM_ACTOR,
-            action: 'crm.webhook.delivery_blocked',
-            targetType: 'crm_webhook',
-            targetId: null,
-            ip: null,
-            metadata: { host: target.host, reason: target.reason, eventType },
-          })
-        } catch {
-          // 审计写入失败不阻断同租户其余 Webhook 的投递；被拦的这一条照样不投递
-        }
-        continue
-      }
-      const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
-      const signatureHeader = `sha256=${digestHex}`
-      const res = await deps.outboundWebhookSender(hook.endpointUrl, bodyJson, signatureHeader, target)
-      if (res.status >= 200 && res.status < 300) {
-        delivered += 1
-      }
-    }
+    const recordBlocked = (host: string, reason: string) =>
+      deps.audit.record({
+        tenantId: tid,
+        actor: SYSTEM_ACTOR,
+        action: 'crm.webhook.delivery_blocked',
+        targetType: 'crm_webhook',
+        targetId: null,
+        ip: null,
+        metadata: { host, reason, eventType },
+      })
 
-    return { delivered }
+    type SignedTarget = { readonly ok: true; readonly target: Extract<DeliveryTarget, { ok: true }>; readonly signatureHeader: string }
+    return runDispatchWithinDeadline<OutboundWebhookRegistration, SignedTarget, Extract<DeliveryTarget, { ok: false }>>(
+      hooks,
+      {
+        prepare: async (hook, signal, stillOpen) => {
+          const target = await resolveDeliveryTarget(hook.endpointUrl)
+          if (!target.ok) return target
+          if (!stillOpen()) throw signal.reason
+          const digestHex = createHmac('sha256', hook.hmacMaterial).update(bodyJson).digest('hex')
+          return { ok: true, target, signatureHeader: `sha256=${digestHex}` }
+        },
+        send: async (hook, prepared, signal) => {
+          const res = await sender(hook.endpointUrl, bodyJson, prepared.signatureHeader, prepared.target, { signal })
+          return res.status >= 200 && res.status < 300
+        },
+        audit: (_hook, target) => recordBlocked(target.host, target.reason),
+        // 如同普通拦截审计，仅记主机；不传完整地址、签名材料或载荷。
+        onDeadline: (hook) => recordBlocked(normalizeHostname(new URL(hook.endpointUrl).hostname), 'deadline_exceeded'),
+      },
+      { deadlineMs: deps.webhookDispatchDeadlineMs },
+    )
   }
 
   function recordChatSessionPiiForErasure(tenantId: string, sessionId: string, buyerEmail: string, transcript: string): void {

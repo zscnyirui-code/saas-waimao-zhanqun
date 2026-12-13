@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T11:27:14.902Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a6-inbox-read.test.ts",
+      "sha256": "2501f31f3bcaa29dc946f53d33e18d46490e4304caf8004073bcfeb4c516095a"
+    }
+  ]
+}

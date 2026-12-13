@@ -1,0 +1,31 @@
+import { getLocale, getTranslations } from 'next-intl/server'
+import { AppShell } from '@/components/app-shell'
+import { requireSession } from '@/server/session'
+import en from './messages/en.json'
+import zhCN from './messages/zh-CN.json'
+import { TrafficSources } from './traffic-sources'
+
+export const dynamic = 'force-dynamic'
+
+export default async function AnalyticsPage() {
+  await requireSession()
+  const [locale, t] = await Promise.all([getLocale(), getTranslations()])
+  const title = t('nav.analytics')
+  const copy = locale === 'en' ? en : zhCN
+
+  return (
+    <AppShell current="/analytics" title={title}>
+      <h1 className="sr-only md:not-sr-only md:text-2xl md:font-semibold">{title}</h1>
+      <section
+        aria-labelledby="traffic-sources"
+        className="max-w-3xl rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)] md:mt-6 md:p-5"
+      >
+        <h2 id="traffic-sources" className="text-base font-medium">
+          {copy.title}
+        </h2>
+        <p className="mt-1 text-sm text-ink-muted">{copy.scope}</p>
+        <TrafficSources key={locale} copy={copy} />
+      </section>
+    </AppShell>
+  )
+}

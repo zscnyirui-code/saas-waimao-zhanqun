@@ -36,7 +36,7 @@ Generate a private key 下载 .pem，再 Install App → Only select repositorie
 | 5 | Settings → Rules → Rulesets | 按第三节建 |
 | 6 | Issues → Labels | 建 `agents`、`agents:manual`、`agents:hold`、`agents:stop`、`role:test/implement/review`、`family:claude/codex/gemini/deepseek`、`tier:strong/build/light`、`prio:P0`–`P3`、`lane:codex`。GitHub 建 Issue 时只要有一个标签不存在就整个拒掉；流水线贴之前会自己补建，提前建好更稳 |
 | 7 | Settings → Secrets and variables → Actions → Variables | 试点时加 `AGENTS_ENABLED=1`。要停时加 `AGENTS_STOP=1`：它挡住新的分派和写回，但已经在跑的 Codex 任务不会自己停，要在 Actions 页面把正在跑的 agents-work 一起取消；同时开一个带 `agents:stop` 标签的 Issue（成员的定时任务看到它就不干活） |
-| 8 | Settings → Collaborators | 每来一个成员，把他的 GitHub 账号加为协作者（写权限）就行，成员照 [claude-auto-routine.md](claude-auto-routine.md) 建定时任务（ENG-19 领取即授权，不用再改名单）。`.github/agents/workers.json` 只剩两个用处：`owners` 是贴 `agents:manual` 算数的登录名；`workers` 只给旧的 Issue 分派流水线（Codex 工位）用 |
+| 8 | Settings → Collaborators | 每来一个成员，把他的 GitHub 账号加为协作者（写权限）就行，成员照 [claude-auto-routine.md](claude-auto-routine.md) 建定时任务（ENG-19 领取即授权，不用再改名单）。`.github/agents/workers.json` 只剩两个用处：`owners` 和 `labelers` 是贴 `agents:manual` 算数的登录名（会话用所有者身份时已在 `owners` 里；统一机器人账号要自己贴就把它的登录名加进 `labelers`）；`workers` 只给旧的 Issue 分派流水线（Codex 工位）用 |
 | 9 | 可选：Settings → Actions → Runners | 把云主机注册成自托管运行器，再把 workflow 的 `runs-on` 改成它，省 Actions 分钟 |
 
 ## 三、规则集

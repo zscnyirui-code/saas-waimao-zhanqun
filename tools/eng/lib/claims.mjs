@@ -250,7 +250,7 @@ export async function openPrs(cfg) {
   const all = []
   let ghErr = null
   for (let page = 1; page <= 5; page++) {
-    const r = spawnSync('gh', ['api', `repos/${slug}/pulls?state=open&per_page=100&page=${page}`], { encoding: 'utf8', timeout: 20_000 })
+    const r = spawnSync('gh', ['api', `repos/${slug}/pulls?state=open&per_page=100&page=${page}`], { encoding: 'utf8', timeout: 20_000, maxBuffer: 64 * 1024 * 1024 })
     if (r.status !== 0) {
       ghErr = (r.stderr || r.error?.message || `gh 退出码 ${r.status}`).trim()
       break

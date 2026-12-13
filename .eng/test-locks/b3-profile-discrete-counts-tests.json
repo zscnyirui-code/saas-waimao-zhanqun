@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T14:25:16.185Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/b3-profile-discrete-counts.test.ts",
+      "sha256": "55fec20d0db59cd88ae54573de5c2aab2d59e0601e84ebff01a56b94e5071204"
+    }
+  ]
+}

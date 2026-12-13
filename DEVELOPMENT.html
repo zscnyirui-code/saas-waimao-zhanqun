@@ -10,6 +10,97 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：报价草稿及修订拒绝超长描述与超量行（E1-QUOTE-LINE-BOUNDS）</h3>
+      <p>按 0610 quote_line 容量，在占号或替换旧版前检查每行。描述 trim 后至多 2,000 个 Unicode 码点，正整数数量至多 99,999,999,999；保留权限和最小货币单位的 BigInt 汇总。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家询盘至商户销售收件箱的仓储链路（D1-D2-ASSIGN-INBOX-ACCEPT-DOT5）</h3>
+      <p>两租户轮转、入库重放、脱敏最小列表及审计核对；仅新增独立验收与锁定清单，不改变产品代码。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定询盘提醒配置、静默偏好与有效设置的联动（A6-PREF-COMPOSITION-ACCEPT-DOT5）</h3>
+      <p>配置以原顺序和逆序两次独立验收，同账号跨租户权限、分钟继承与实现无发送副作用；不修改业务代码或既有测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：管理员创建租户共享回复模板（D3-REPLY-TEMPLATE-CREATE-PG）</h3>
+      <p>新增管理员专用仓储入口。在同一事务中核对成员与租户状态、角色及写权限，保存模板并写入不含模板文本的审计记录。同一租户、语言和名称发生冲突时保留原模板。变量只按普通文本存储。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：按页读取本人未关闭商机的编辑基线（D4-OWN-DEAL-EDIT-BASELINES-PG）</h3>
+      <p>在同一权限快照内核对成员、租户及写权限，按 ID 游标每次读取至多 50 条。仅返回商机编号、下次跟进日期、最小货币单位金额字符串及币种，不暴露联系人或标题，不改原写入口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 Git-v2 远端领取核对超时、写后回读延迟与批量拉取瓶颈（FIX-CLAIMS-GIT-V2-TIMEOUT）</h3>
+      <p>将 tools/eng/lib/claims-git-v2.mjs 默认网络超时从 12s 提至 30s 并增加有界瞬时重试；bridgeWrite 写后新增 verifyBridgeReadback 轮询回读容忍 GitHub REST 到 Git HTTPS 的复制延迟（修复 #361）；checkMany 改为按批单次 git fetch 并复用本地已缓存不可变提交对象（60+ 串行拉取压成 1 次）；bridgeOpenPrs 提升超时至 25s 并对瞬时网络错误重试。全链路保持失败关闭，锁定测试与既有 claims-git-v2 测试全绿。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：隔离首页巡检异常（I6-SCHEDULER-PROBE-ISOLATION）</h3>
+      <p>个别站点的首页探测失败会留下失败样本，但不再中断整批多租户首页与合成询盘采样。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：补齐自动合并后的部署取证口径（J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5）</h3>
+      <p>对照正常合并与三次自动合并，明确只有目标提交的实际服务器部署回执才可报告已部署。未触发任何部署，也未改工作流。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台可按来源查看已记录的页面浏览量（ADM-ANALYTICS-TRAFFIC-SOURCES）</h3>
+      <p>数据页仅列出已有的流量来源，使用最近 30 个完整 UTC 日，不含当天。来源为空、权限不足和暂时无法加载分别提示；读取失败时可重试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：资料与事实：查看待同步页面（ADM-FACT-PENDING-SYNC）</h3>
+      <p>列出企业档案数字更新后仍引用旧值的草稿路径和版本。可用键盘继续检查或重试，权限失效时清除结果。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：商户后台按钮按下反馈（ADM-UI-BUTTON-PRESSED）</h3>
+      <p>发送验证码、登录、语言切换和退出按钮按下时显示对应颜色。保留键盘焦点和减弱动效设置，不改变提交动作。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：新增成员询盘收件箱只读摘要（D2-MEMBER-INBOX-PG）</h3>
+      <p>在同一租户权限快照中核对成员、询盘读取权限及销售分配范围，排除测试与垃圾询盘，仅返回编号、状态、渠道与收件时间。仅完成仓储入口，未接后台页面或生产。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · gemini：落地防停工自愈层与 Dot 熔断切轨规程（首单 .eng/inbox/ + 自动合并端到端实测）（ENG-23）</h3>
+      <p>新增 tools/eng/github/healer.mjs 与 .github/workflows/agents-pr-healer.yml，支持无冲突落后 PR 自动同步主线、冲突/检查失败去重精准诊断评论、24h 停滞草稿自动标 agents:stale-takeover；升级 docs/engineering/agents/dot-fleet-briefs.md 确立 5 个 GPT Dot 主力编码 + Gemini 总控监督模式与 2 次遇阻熔断切轨铁律。本 PR 全程仅通过 .eng/inbox/ENG-23.json 分片归并并由 agents-automerge 自动合入。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Gemini：落地无人值守自动化底座（ENG-22：分片台账 .eng/inbox/、main 串行归并与事件驱动自动合并）</h3>
+      <p><strong>为什么：</strong>消除连接器工位整份上传 2.3MB <code>.eng/events.jsonl</code> 与 1.4MB <code>.eng/state.json</code> 触发安全拦截、多工位并行改台账冲突，以及非企业版 GitHub 仓库缺少 Merge Queue 导致的 30 分钟轮询循环。</p>
+      <p><strong>做了什么：</strong>1) 新增 <code>tools/eng/github/inbox.mjs</code> 并接入 <code>agents-policy</code> 与 <code>inbox-rollup</code>，允许 PR 只新增 ≤ 64 KB 的 <code>.eng/inbox/&lt;名称&gt;.json</code>（严格校验、禁止改删已有分片、禁止非 XR 直接 <code>completed</code>、HTML 转义写 <code>DEVELOPMENT.html</code>、损坏分片隔离至 <code>.eng/inbox-rejected/</code>）；2) 新增 <code>.github/workflows/eng-ledger-rollup.yml</code> 在 <code>main</code> 串行归并并核验；3) 新增 <code>tools/eng/github/automerge.mjs</code> 与 <code>.github/workflows/agents-automerge.yml</code>，在 <code>agents-policy</code> + <code>agents-ci</code> 同 head SHA 双绿、无急停、非草稿、无 <code>agents:hold</code>、协作者有写权限时自动按精确 SHA 合并并立即归并分片台账。</p>
+      <p><strong>证据：</strong>锁定验收测试 <code>tools/eng/tests/eng22-inbox-rollup.test.mjs</code> 与 <code>eng22-automerge.test.mjs</code>（清单 <code>.eng/test-locks/locks-eng22-tests.json</code>）10/10 通过；不依赖真实服务器或企业版规则集，合入 <code>main</code> 后由 GitHub Actions 实测触发。待 <code>XR-ENG-22</code> 独立交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot4：接续询盘提醒与升级时限（A6-INQUIRY-ESCALATION-THRESHOLDS-PG）</h3>
+      <p>复核 #267：授权管理员可保存本租户的提醒和升级分钟数，保留其他偏好。重复提交同值不重复记审计，审计失败时回滚。仅保存设置，不派发通知或扣费。</p>
+      <p>原锁定验收在 PGlite（<code>TR-000288</code>）和 node-postgres 内存桥（<code>TR-000289</code>）各通过 6/6。原生 PostgreSQL 与测试服务器尚未验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot1：核对测试服部署回执（ENG-DEPLOY-RECEIPT）</h3>
+      <p>部署前提不满足时明确报“未部署”。核对指定提交、迁移版本、后台健康和反向代理结果，拒绝跳过、截断或与提交不符的证据。</p>
+      <p>离线验收 56/56（<code>TR-000287</code>），包含原有部署加固测试。未连接真实服务器或数据库，未完成实际部署或回滚演练。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · dot1：发布前核对迁移历史（J4-MIGRATION-UPGRADE-PREFLIGHT）</h3>
+      <p>新增只读离线工具和运行手册。比对已应用迁移的文件名、摘要和编号顺序，遇到缺失、改动、倒序或无效清单时终止。</p>
+      <p>独立验收 32/32（<code>TR-000286</code>）。按 #338 前后的仓库快照模拟，已到 1003 的库不能补跑 0990。未读取真实数据库，未执行迁移或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：批量补登 126 条开放 PR 的任务；连接器工位不发推送凭据</h3>
+      <p><strong>为什么：</strong>所有者 12/12 批准：约 120 个开着的 PR 标题任务不在台账，策略检查一律卡住；Dot 等工位终端没有推送凭据。</p>
+      <p><strong>做了什么：</strong>按各 PR 标题登记 126 条任务（状态就绪、P2、标题注明“PR #N 补登”，模块与父任务按编号前缀推断，依赖与验收标准留给各自工位补）；新增 <code>docs/engineering/agents/connector-workstation.md</code>，CLAUDE.md、AGENTS.md 指向它。</p>
+      <p><strong>证据：</strong><code>eng verify</code> 4340 条事件通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：ENG-21 登记任务也全自动（3.18）</h3>
+      <p><strong>为什么：</strong>所有者追问“登记任务呢？”。新任务原来要先单独开登记 PR（自己没有合法编号，只能等所有者贴标签）；而且云端会话的 <code>task claim</code> 因缺领取身份和开放 PR 过多（输出超 1 MB）根本跑不通。</p>
+      <p><strong>做了什么：</strong>策略检查认 PR 合并后台账里新增的任务（<code>effectiveStateTasks</code>），登记、领取、实现同一个 PR；领取命令自动启用 Git 单任务领取并生成本分支身份；<code>openPrs</code> 缓冲区调到 64 MB；CLAUDE.md 改为先登记再开 PR，<code>agents:manual</code> 只用于受保护路径和零碎改动。</p>
+      <p><strong>证据：</strong><code>TR-000273</code>；本 PR 自身用 <code>[ENG-21]</code> 新编号实测登记与领取；<code>pnpm test:eng</code> 1447/1447、<code>pnpm test:gates</code> 129/129。待 <code>XR-ENG-21</code> 交叉评审。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-12">2026-12-12</time> · Claude：放宽 PR 门禁，会话自己贴 <code>agents:manual</code>、自动开 PR、自动合并（3.17）</h3>
+      <p><strong>为什么：</strong>所有者 12/12 指示：没有已登记任务编号的 PR（如 #264、#326–#328）和改受保护路径的 PR 不再等所有者贴标签。</p>
+      <p><strong>做了什么：</strong>CLAUDE.md、<code>AGENTS-ON-GITHUB.md</code> 3.17、成员定时任务说明改为会话自己贴；<code>workers.json</code> 加 <code>labelers</code>（统一机器人账号用）；策略检查在标签放行时仍拦锁定测试与锁定清单（<code>lockedChangeProblems</code>）。门禁仍是 <code>agents-policy</code> 与 <code>agents-ci</code>。</p>
+      <p><strong>证据：</strong>新测试 <code>tools/eng/tests/eng-policy-self-label.test.mjs</code> 4/4；<code>pnpm test:eng</code> 1443/1443、<code>pnpm test:gates</code> 129/129 通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-09">2026-12-09</time> · Gemini：完成 FU-M-J5-B-TAIL（租户导出 L1–L7 余项治理：对象存储落盘取回、同号并发互斥、未完成脱敏、开户/恢复互斥、按步续租、入口授权与脱敏）</h3>
       <p><strong>为什么：</strong>收敛 <code>docs/engineering/reviews/FIX-M-J5-B-cross-review.md</code> 留存的 7 项低级余项（L1–L7），消除租户导出落盘缺失、同号并发撞触发器、未完成导出泄漏碎片 <code>records</code>、与开户/恢复竞态、9 系统总耗时超租约、缺少入口授权及 <code>last_error</code> 泄漏凭据/邮箱等隐患。</p>
       <p><strong>做了什么：</strong>1) 独立测试作者先编写并锁定 16 条验收测试（<code>packages/oss-governance/tests/fu-m-j5-b-tail.test.ts</code>，清单 <code>.eng/test-locks/locks-fu-m-j5-b-tail-tests.json</code>）；2) 在 <code>packages/oss-governance/src/db-governance.ts</code> 与 <code>index.ts</code> 落地 L1–L7：导出落盘对象存储并提供 <code>getTenantExportArtifact</code> 按请求号取回（L1）、同号并发起步即抛 <code>AppError('conflict', { busy: true })</code>（L2）、未完成导出 <code>records</code> 全置 <code>null</code>（L3）、导出与 <code>PROVISION</code>/<code>RESUME</code> 双向互斥（L4）、按步骤惰性建行续租（L5）、入口 <code>actorTenantId</code>/<code>authorizeExport</code>/<code>requestedBy</code> 授权校验与审计记 <code>requestedBy</code>（L6）、加盐摘要 <code>saltedDigest</code>/租户删除清理导出工件/<code>provision_run.last_error</code> 脱敏（L7）；3) 推进 <code>FU-M-J5-B-TAIL</code> 至 <code>passed</code> 并登记 <code>XR-FU-M-J5-B-TAIL</code>。</p>
