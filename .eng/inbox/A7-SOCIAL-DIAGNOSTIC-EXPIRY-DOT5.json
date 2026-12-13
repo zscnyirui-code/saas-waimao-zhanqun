@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5",
+      "title": "锁定社媒连接到期和断开后的自助诊断",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-04",
+        "PKG-12",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "module": "A7",
+      "fps": [],
+      "accept": "走本地实际 diagnostics.run RPC，以合成商户记录核对社媒连接到期前后、重连及断开；另一商户连接保持稳定。无需真实 OAuth、社媒发布或外部令牌。"
+    },
+    {
+      "op": "task_note",
+      "id": "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5",
+      "text": "A7-03：两个合成商户共用一个本地运行时，12 次 diagnostics.run 均返回 200。甲在未连接、到期前 1 毫秒、到期时、到期后 1 毫秒、重新连接、主动断开这六个阶段依次为否、是、否、否、是、否；乙六次均有效。异常项有修复步骤。定向 Vitest 1/1、api-server 类型检查、Biome 和新锁校验 1/1 通过，出站 fetch 为零。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5",
+      "title": "补齐商户自助诊断的社媒连接状态验收",
+      "summary": "固定时钟验证本地连接记录到期与断开时诊断不再报正常，重新连接后恢复，并对照另一商户。不涉及真实 OAuth、平台发帖、持久化或线上部署。"
+    }
+  ]
+}
