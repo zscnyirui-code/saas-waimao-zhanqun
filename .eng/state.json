@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "250cab020a9d44a33acc81462541a08e87bc221167f896d0cb0fc69709e0c9b5",
+  "head": "79ca78e26ff8b83e262d5add9e59d2e70c34a17ddfc48b421d4d4c7cc65832fe",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4646,
+  "seq": 4648,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -23401,6 +23401,35 @@
       "status": "ready",
       "title": "商户在客户页选择 CSV 并填写来源后明确导入联系人",
       "updated_at": "2026-12-13T06:10:12.691Z"
+    },
+    "ADM-CRM-DEAL-BASELINES": {
+      "accept": "仅 GET /api/crm/deals/edit-baselines，按当前会话复用 #367，严格核对 after 与 limit，私有不缓存；保留 #308/#317 所需的日期、十进制字符串金额与币种或 null，不向管理角色扩权。不读联系人标题，不改写接口、SQL、UI、收付款或旧锁；仅隔离合成库验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:17:14.002Z",
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02"
+      ],
+      "id": "ADM-CRM-DEAL-BASELINES",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D4-02 / A2-02 / A2-05：只读 GET 复用 #367，以当前会话检查询盘回复写权限，仅返回本人负责且未关闭的商机。只接收一次 after 和 limit（1–50），按实际游标续读。返回编号、日历日及最小单位十进制字符串与币种，保留空值，不带标题和联系人。全部响应私有不缓存。隔离合成数据 23/23：新锁 15 项用 PGlite 完整迁移和 admin 受限连接，覆盖 50+1 分页、跨租户、改派、读取零副作用及 GET → #317 PUT → GET；存量 bigint 精确更正，过期预期值再改返回 409，跟进日不变。原 #317 回归 8 项用进程内 PostgreSQL 驱动桥。六锁、Biome 与类型检查通过。未改 #308、#317 的写入规则，不涉及收付款，未部署。",
+          "ts": "2026-12-13T06:17:14.169Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户按页读取本人未关闭商机的跟进日期和预计金额编辑基线",
+      "updated_at": "2026-12-13T06:17:14.169Z"
     },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
