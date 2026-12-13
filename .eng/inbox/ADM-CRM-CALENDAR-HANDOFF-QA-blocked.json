@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CRM-CALENDAR-HANDOFF-QA",
+      "title": "后台商机 API 跨时区交接跳过日的改期、重放及冲突验收",
+      "kind": "review",
+      "priority": "P2",
+      "deps": [
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "module": "D4",
+      "fps": [
+        "D4-02"
+      ],
+      "accept": "仅新增 apps/admin/tests 的合成迁移库验收和新锁。#904 仅仓储读，新增 #490 取跟进基线、#308 条件改期、#577 截止日读回跨事务 UTC 与 Pacific/Apia 交接。2011-12-30 原值可作条件并可重新写回；相同目标重放不重写，过期不同目标不覆盖，读回日历日、日期窗口和审计次数与实际变更一致。不改接口、仓储、权限、UI 或旧锁，不用真实账号、资料、网络、外部服务，不连生产。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-CALENDAR-HANDOFF-QA",
+      "text": "未完成，仅新增合成验收与冻结锁。199df9ed 上 PGlite、PG 驱动内存桥各 2/4 通过，另各 2 项失败。不是原生 PostgreSQL 或线上验证。#490 与 #577 读取保留日历日，#904 不覆盖 #308 改期写侧。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "other",
+      "affects": [
+        "ADM-CRM-CALENDAR-HANDOFF-QA"
+      ],
+      "title": "D4-02：Pacific/Apia 下商机跟进改期和同目标重放失败",
+      "detail": "UTC 读取 2011-12-30 后在 Pacific/Apia 改至 31 日，误报未变，读回仍为 30 日。UTC 改回 30 日后在 Pacific/Apia 重放相同目标，误报冲突。#308 对 DATE 的比较混同 30 日和 31 日。",
+      "needs": "Dot3 协调 D4 写侧修复 #308，按原日历日比较，不改变授权、重放或审计契约。修复后两驱动重验原锁；本草稿不改实现、不合并。"
+    }
+  ]
+}
