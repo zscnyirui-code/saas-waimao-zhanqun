@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-FAILURE-ALERT-INTAKE-DOT5",
+      "title": "核对全渠道失败计数与运营告警缺口并登记后续",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "A6",
+      "fps": [],
+      "accept": "固定主线核对 #303/#355 的已有计数和当前调用方，登记独立运营告警与恢复接线给 Dot2、Dot1/Dot4 协作；只记定向证据和后续验收标准，不改变源码、旧锁、旧状态或真实通知。"
+    },
+    {
+      "op": "task_add",
+      "id": "A6-ALL-CHANNELS-FAILED-OPS-ALERT",
+      "kind": "feature",
+      "module": "A6",
+      "priority": "P1",
+      "title": "全渠道失败通知接入运营告警与恢复",
+      "deps": [
+        "FRZ-04",
+        "PKG-15",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "accept": "Dot2 接入现有 worker 单租户计数并留审计；Dot1 协调调度、Dot4 展示。合成双租户隔离，0→2→2→1 去重更新同一告警；读失败不可视为零或自动清除，成功归零只恢复一次，再次非零另起。只提供规范化计数，不回传收件人、载荷或原始错误；不外发、不计费。"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-FAILURE-ALERT-INTAKE-DOT5",
+      "text": "按固定主线核对 #355、#303 及汇总锁，三份摘要一致。仅诊断脚本调用计数，未找到调度到运营台的接线。后续业务仅登记，不代领。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A6-FAILURE-ALERT-INTAKE-DOT5",
+      "title": "登记 A6 全渠道失败运营告警缺口",
+      "summary": "保留原计数与锁，列明去重、读取异常、恢复和跨租户隔离验收；未实现告警。"
+    }
+  ]
+}
