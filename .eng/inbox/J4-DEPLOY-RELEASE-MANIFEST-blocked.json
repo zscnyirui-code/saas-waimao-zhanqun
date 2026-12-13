@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-DEPLOY-RELEASE-MANIFEST",
+      "title": "测试服恢复准备：离线生成并核对候选后台构建指纹清单",
+      "kind": "infra",
+      "priority": "P1",
+      "deps": [
+        "FRZ-03",
+        "FRZ-09"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "J4-DEPLOY-RELEASE-MANIFEST",
+      "text": "原隔离工位已通过 110/110 离线合成验收，含 3 份相关验收锁。新基线候选缺少 tsx，离线 pnpm 安装缺镜像元数据，未能重跑；由总控先复核受保护路径和当前提交的 CI。未部署，未验证真实数据库或回滚。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "environment",
+      "title": "新基线候选缺离线依赖元数据，保护路径待复核",
+      "detail": "当前验证停在依赖安装，不是实现断言或额度限制。需要可用的仓库锁定依赖缓存，或由总控核查当前候选提交的验收和政策门禁。",
+      "affects": [
+        "J4-DEPLOY-RELEASE-MANIFEST"
+      ]
+    }
+  ]
+}
