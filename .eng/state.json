@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "fe12c94823d46da6340d3bfa9b5dbeebac499ef37dd615166be45ced80965d6a",
+  "head": "7a561117f6c38698d05c2a87ae3e7a1bd170e576ab7203b31500516c5bcb85d5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5489,
+  "seq": 5493,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23801,6 +23801,28 @@
       "status": "ready",
       "title": "读取本人通知的分渠道送达状态（PR #135 补登）",
       "updated_at": "2026-12-12T14:51:02.506Z"
+    },
+    "A6-DIGEST-ROUTING-ISOLATION-QA": {
+      "accept": "同成员两租户在静默前交错入队；甲在静默中撤销外发，结束后只保留一条中文站内摘要；乙推送失败仅回退一次英文邮件。核对分租户计数、成员隔离和重复刷新，全部渠道为内存替身。",
+      "attempts": 0,
+      "created_at": "2026-12-13T20:03:52.122Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-DIGEST-ROUTING-ISOLATION-QA",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "临时代验 A6-04/06/07；主线 9a1ae06c 上，甲、乙共用一个合成成员，分别在静默前排队 2、3 条。乙并发刷两次，仅一次推送失败后回退邮件；甲静默中关闭站外渠道，到 07:15 仅入一条站内摘要。5 文件 Vitest 15/15，新增指纹 1/1，包类型及 Biome 通过。仅验证内存路由，不验证真实送达、静默期新到达或计费。",
+          "ts": "2026-12-13T20:03:52.323Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定同一成员跨租户询盘摘要的静默、撤销外发与推送回退隔离",
+      "updated_at": "2026-12-13T20:03:52.323Z"
     },
     "A6-DND-MINUTE-DISPATCH": {
       "attempts": 0,
@@ -34773,6 +34795,40 @@
       "status": "ready",
       "title": "锁定回复模板旧名复用后销售草稿的原始归属",
       "updated_at": "2026-12-13T15:16:35.812Z"
+    },
+    "D4-BASELINE-CURSOR-HANDOFF-QA": {
+      "accept": "完整迁移合成库与真实 GET 续页：改派后按新归属分页、角色变更即时拒绝并可恢复、同用户切租户只返回当前可见数据；无读写副作用。",
+      "attempts": 0,
+      "created_at": "2026-12-13T20:03:52.539Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "D4-02",
+        "A2-02",
+        "A2-05"
+      ],
+      "id": "D4-BASELINE-CURSOR-HANDOFF-QA",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "独立验收 #490 的 D4-02 / A2-02 / A2-05 续页语义。9a1ae06c 完整迁移的 PGlite 合成库、内置本地会话和受限 admin 连接调用真实 GET。新增 3/3，原编辑基线 15/15，合计 18/18；新锁、admin 类型和 Biome 检查通过。仅新增测试，不涉及实站、浏览器或部署，不改现有实现与锁。",
+          "ts": "2026-12-13T20:03:52.733Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D4 商机编辑基线续页按当前改派、角色和租户重新授权",
+      "updated_at": "2026-12-13T20:03:52.733Z"
     },
     "D4-BUYER-CONTACT-CSV-IMPORT-PG": {
       "accept": "只导入本租户联系人并登记来源，不覆写已有联系人或发送消息",
