@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "58449504c7d0fac9de2aa0cdadb430e6519482eef10d44204d10707271baf48f",
+  "head": "7d3a9d2245646a005ff710918cefb6e6323bcdf4465919b677a10e1ec249deb9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5219,
+  "seq": 5221,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -29592,6 +29592,33 @@
       "status": "ready",
       "title": "C3-08 保留内容未变的编辑命令前最后一次有效撤销或重做",
       "updated_at": "2026-12-13T08:39:16.865Z"
+    },
+    "C3-DELETE-NESTED-REQUIRED": {
+      "accept": "在编辑器 DELETE_BLOCK 删除当前语言页既有布局前，按 SiteSpec 已登记插槽读取原页面必需区块 ID；布局包含必需子区块时拒绝，不修改页面、撤销、重做、历史、翻译或审计。保留普通布局和列表、其他语言、原有权限/页面锁及顶层校验行为。不改 Puck 界面或发布规则。",
+      "attempts": 0,
+      "created_at": "2026-12-13T14:08:53.739Z",
+      "deps": [
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [
+        "C3-05"
+      ],
+      "id": "C3-DELETE-NESTED-REQUIRED",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 与本工位已核实。沿用 #711 的 SiteSpec 遍历，只在 DELETE_BLOCK 检查目标语言页中原有的必需编号。S2 先锁 c29b609b，修正后 13 个编辑器文件 111/111（新增 13）。合成商户经已挂载的 editor.createPage / editor.applyCommand：含必需询盘表单的布局在英文、简中、默认内容继承路径均 400，页面、历史、命令审计不变；相邻可选布局删除 200，可撤销、重做，其他语言不变。13 锁、类型、Biome、独立 S5 静审通过。未改必需项配置、事实绑定清理、自动保存、界面或发布。",
+          "ts": "2026-12-13T14:08:53.942Z"
+        }
+      ],
+      "parent": "M-C3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C3-05 删除布局前保留已登记的必需子区块",
+      "updated_at": "2026-12-13T14:08:53.942Z"
     },
     "C3-DUPLICATE-NESTED-GUARD": {
       "accept": "现有 DUPLICATE_BLOCK 命令仅提供一个新根编号，不能无损分配子编号。在已有权限、编辑锁、必需区块、目标和编号碰撞校验之后，源区块已登记插槽包含实际子区块时返回 invalid_input，不改草稿、版本、译文、审计、撤销和重做。叶节点、空插槽及普通列表原样可复制；不修改事实绑定、命令结构、应用和发布逻辑。",
