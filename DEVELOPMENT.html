@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot3：D3 支持管理员按清单原名重命名共享回复模板（D3-REPLY-TEMPLATE-RENAME-PG）</h3>
+      <p>同一事务核验租户、在任 OWNER/ADMIN 及 inquiry.reply 写权限后锁定模板。旧名过期或同语种重名报冲突；目标名称已满足时不重复写入或审计。只返清单所需的四个字段，不改已有路径与 SQL 授权。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：本地控制面主机名启动校验（J4-LOCAL-CONTROL-HOSTS）</h3>
       <p>对 Admin、Ops、WWW、Webhook 默认和覆盖值按现有规则规范化，拒绝空值和重名。保留启动档位先决检查；在访问运行时前用固定消息拒绝，不回显配置。</p>
     </article>
