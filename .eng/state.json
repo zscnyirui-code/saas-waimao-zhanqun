@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "dae646d80526d8dd8e01daf64ab032527a52a25d2c2e7409854f30b24ec462f8",
+  "head": "b504b2e7538fd70140bdc394a9bde0da8ea8edfb05fab9237f0d84472873cf3d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4734,
+  "seq": 4736,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -32326,6 +32326,31 @@
       "status": "ready",
       "title": "J4 上一轮复盘后 21 个实际合入的验收与部署证据",
       "updated_at": "2026-12-13T05:21:43.323Z"
+    },
+    "J4-POST3F8BD320-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定3f8bd320到8d3c8b61的主线窗口，按首父链分类核对合并与归并、新增测试锁和精确部署回执，明确真实上线仍缺哪些证据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:50:56.141Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST3F8BD320-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "已运行 docs/engineering/LAUNCH-GAP-2026-12-13-POST3F8BD320.md 的只读脚本。固定 (3f8bd320, 8d3c8b61]，第一父链 59 笔提交含 31 个不同 PR 和 28 次台账归并。新增 31 份锁与 31 个不同测试文件的路径、SHA-256 均匹配；未重跑业务测试。按 59 个完整 SHA 查询 push 运行，未查到 deploy 工作流，不推断手动部署或服务器现有版本。",
+          "ts": "2026-12-13T07:50:56.312Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核新一批主线合并、测试锁与上线回执",
+      "updated_at": "2026-12-13T07:50:56.312Z"
     },
     "J4-POST4D509E13-LAUNCH-RECEIPTS-DOT5": {
       "accept": "锁定第一父链窗口 (4d509e13,79524eda]，逐 PR 按主变化归类、核对新增锁和测试摘要、分开描述部署回执与两条业务路径的可用证据。记录真实边界，缺少原始权重不重算完成率。",
