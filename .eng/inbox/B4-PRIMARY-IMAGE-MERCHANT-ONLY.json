@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B4-PRIMARY-IMAGE-MERCHANT-ONLY",
+      "title": "B4 商品主图写入仅允许已登记来源中的商户实拍",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-05",
+        "PKG-08"
+      ],
+      "module": "B4",
+      "fps": [
+        "B4-06",
+        "B5-01",
+        "A3-03"
+      ],
+      "parent": "M-B4",
+      "accept": "只修现有 upsertProduct 已登记素材来源判断，新增或编辑主图时拒绝已登记的授权图库及 AI；失败不改原商品。商户上传、旧版未登记占位编号和租户边界行为保持。仅合成元数据，不触及历史评分、数据库结构、渲染或文件服务。"
+    },
+    {
+      "op": "task_note",
+      "id": "B4-PRIMARY-IMAGE-MERCHANT-ONLY",
+      "text": "B4-06/B5-01、0330：只修 upsertProduct 的主图来源校验。注册素材仅商户上传可作主图；既有未登记占位与跨租户边界不变。S2 先锁 586396b0，2 红 3 绿转 5/5，含被拒后 CSV 与商品快照不变。原 PKG-08、PKG-30 和批量上架回归 49/49，四锁、TS、Biome 通过。离线合成 admin products.upsert 实测：图库新建及替换从 200 变为 422 validation_failed，商户图 200、AI 422；替换失败后 A3 合格商品数维持 1，原会从 1 降到 0。没有真实图片、外部请求或 SQL 变更；不含历史数据、评分或渲染。"
+    },
+    {
+      "op": "changelog",
+      "task": "B4-PRIMARY-IMAGE-MERCHANT-ONLY",
+      "date": "2026-12-13",
+      "title": "商品编辑不再把图库图片当作商户实拍主图",
+      "summary": "新增和修改商品时拒绝已登记的图库和 AI 主图；失败不再覆盖已有商品或主图。"
+    }
+  ]
+}

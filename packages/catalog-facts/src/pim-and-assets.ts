@@ -41,9 +41,9 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
       primaryAssetId = requireNonEmptyString(input.primaryAssetId, 'primaryAssetId')
       const registeredAsset = bucket.assetsById.get(primaryAssetId)
       if (registeredAsset) {
-        // B5 验收：AI 生成的图片无法设为产品主图
-        if (registeredAsset.origin === 'AI') {
-          throw new AppError('validation_failed', 'AI-generated asset cannot be set as primary product image')
+        // B4-06 / 0330：已登记的主图必须是商户实拍上传，图库授权不代表实拍。
+        if (registeredAsset.origin !== 'MERCHANT') {
+          throw new AppError('validation_failed', 'Only merchant-uploaded photos can be set as the primary product image')
         }
       } else {
         // 跨租户隔离：若该编号属于其他租户的素材则拒绝引用
