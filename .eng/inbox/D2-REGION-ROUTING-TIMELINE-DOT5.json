@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-REGION-ROUTING-TIMELINE-DOT5",
+      "title": "锁定询盘地区规则调整前后的归属、收件箱与分配时间线",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "D2",
+      "accept": "全迁移 PGlite 接收合成表单询盘；原规则分给原销售，未命中待分，调整规则后既有单重试不改归属，新单与原待分单按当前规则分派；可见清单、时间线和分配审计一致，不计首响且不外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-REGION-ROUTING-TIMELINE-DOT5",
+      "text": "以 79 项迁移的本地 PGlite 运行新回归，三条合成 WEB_FORM 经 insertInquiryInDb 写入。原 SE 单给甲，NO 无匹配仍待分。加入更优先的 SE 规则及通用兜底后，旧单不改派，NO 重试走兜底给甲，新 SE 单给乙。再次分派均无变更，两人收件箱各 2/1 条，逐单对齐 ASSIGN 事件、时间线与审计规则 ID。均 NEW、无首响；通知、投递和外发记录为零。Vitest 本项及四组关联测试 24/24、五锁、仓储包类型检查及新增测试 Biome 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D2-REGION-ROUTING-TIMELINE-DOT5",
+      "title": "验收地区规则变更不改派旧单，待分和新单按新规则落位",
+      "summary": "使用真实询盘写入、自动分配与成员只读仓储，路由配置变动为 SQL 夹具。未调用真实网络、发信或生产数据库，不证明生产表单入站或自动调度已接入。"
+    }
+  ]
+}
