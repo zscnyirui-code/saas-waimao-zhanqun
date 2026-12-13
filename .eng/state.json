@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "b57af19c4abbc27de83ab28de0cc5f2cab72de60c87107f5ea234b43dc13db29",
+  "head": "6754c657c4110463eb64022fcc5b88274dae5aec0a5a1a128f825639817c0546",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 4960,
+  "seq": 4962,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -34987,6 +34987,33 @@
       "status": "ready",
       "title": "锁定巡检跨日接手后到期证书只结转一次",
       "updated_at": "2026-12-13T11:01:13.592Z"
+    },
+    "J3-INQUIRY-SLA-SWEEP-DOT5": {
+      "accept": "隔离本地两个合成商户，补充和重放不改首次提交时间。真实 Ops 巡检在最早询盘的 120 分钟边界前后核对应为 0/1、另一笔到点为 2；商户在 CRM 标记有效跟进后只保留另一待跟进项。核对审计，不接入真实邮件，不清理记录。",
+      "attempts": 0,
+      "created_at": "2026-12-13T11:15:39.777Z",
+      "deps": [
+        "PKG-10",
+        "PKG-14",
+        "PKG-19",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J3-INQUIRY-SLA-SWEEP-DOT5",
+      "kind": "review",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "J3 × D1-06 / D2-05、07，基线 875485fb。本地 Worker 接收甲乙两店相隔 4 分钟的同键询盘，甲第 9 分钟补充，首响到期前 1 毫秒重放补充，跟进后再重放首单。5 轮带测试工单的 ops.runSchedulerSweep，逾期数和作业审计均为 0→1→2→1→1。甲原始提交满 120 分钟准时入列，CRM 转 IN_PROGRESS 后只余乙。两店各一条会话，甲一次状态审计，沙箱买家回执甲 2 乙 1，清理与死信均为 0。定向 Vitest 1/1、local-server 类型检查、Biome 与新增测试锁通过。",
+          "ts": "2026-12-13T11:15:39.997Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定买家补充询盘后两小时首响巡检仍从原提交计时",
+      "updated_at": "2026-12-13T11:15:39.997Z"
     },
     "J3-SMOKE-ROLLBACK-WORKER-DOT5": {
       "accept": "两个合成站点经本地买家 Worker 正常读页，引入关键内页缺失使冒烟失败后自动回滚；验证旧页、发布指针、审计和旁站不变，修正版可重新发布，不接服务器。",
