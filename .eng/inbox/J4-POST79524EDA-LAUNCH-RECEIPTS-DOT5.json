@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5",
+      "title": "复核后续主线合并、锁测与上线证据",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "accept": "固定审计区间，以主线首父链、独立测试锁和精确部署回执核对三个上线优先路径；不把本地与CI当作部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5",
+      "text": "固定区间 (79524eda, 3f8bd320]。复核首父链 79 笔提交：48 个 PR、31 次台账归并。报告内只读脚本已实跑，48 份新增锁对应 48 个不同测试文件，路径和 SHA-256 均匹配。逐一查询 79 个 SHA 的 push 运行，仅 #447 查到 deploy，作业 150952249771 在部署前提检查失败，未执行代码同步和健康检查。未判断手动运行或服务器现有版本，未重跑全量测试。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5",
+      "title": "核对 79524eda 之后的主线改动及三条上线路径",
+      "summary": "按第一父提交净变化分开统计业务、运行保障、界面和仅验收 PR；区分站点回滚与服务器回滚、正式回复首响与外部送达。列出同版本复核所需证据，不推算上线百分比。"
+    }
+  ]
+}
