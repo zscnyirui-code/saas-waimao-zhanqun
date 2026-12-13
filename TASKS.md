@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 891 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 892 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 630 |
+| 就绪（ready） | 631 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 630
+## 就绪（ready）· 631
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -434,6 +434,7 @@
 | J4-RECHECK-READBACK-DOT5 | 锁定后台健康恢复不把重检中的候选版本读成上次通过 | review | P1 | FRZ-04、FRZ-09、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-SELFHOSTED-RECEIPT-TRACE-DOT5 | 核对 #104/#105 合并报告与九系统验收台账的差异 | review | P1 | PKG-17、FRZ-04 | J4 |  |  |  |
 | J5-EXPORT-EVIDENCE-DOT5 | 核对 #103 租户导出评审与后续主线的证据边界 | review | P1 | FIX-M-J5-B、XR-FIX-M-J5-B | J5 |  |  |  |
+| OPS-FULL-CONSOLE-SLICE | 平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉） | feature | P1 | FRZ-04 |  |  |  |  |
 | OPS-UI-RETRY-STATE | 运营台错误面板原路重试不再直接判为空态 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-UI-TRISTATE | 补齐平台运营台核心页面外壳与加载/空/出错三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | WWW-FULL-PAGES-SLICE | 平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status） | feature | P1 | FRZ-04 | I7 |  |  |  |

@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "964a38566c393825d6dae1f5e8835fd8dd75c9a199f2098e044f0aa553f7098a",
+  "head": "82c1742e6151846b8d718c4528139e752944f16df75deec7445077be71bb7fd8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5406,
+  "seq": 5408,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -43894,6 +43894,29 @@
       "status_reason": "等 FIX-M-J5 修完交叉评审发现后再回到 passed",
       "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）",
       "updated_at": "2026-12-03T00:53:07.422Z"
+    },
+    "OPS-FULL-CONSOLE-SLICE": {
+      "accept": "对照 Figma 2:6（05 平台运营台）在 apps/ops 落地全部 12 屏真实业务切片（O01 运营总览含 4 张 KPI 卡与五队列工作台、O02/O05 租户筛选与受控临时只读抽屉、O03 信任安全与 O04 企业验证/高风险收款补件不放行复核台、O05 审计日志双事件提示与空态导出、O29 模型网关、O38 计量成本、O41 合规三辖区计时、O42 平台知识库、O44 可观测性及九大开源组件治理、O40 功能开关与行业包灰度、O39 员工权限），双语成对且严禁伪造假数据，保留 ?state=loading|empty|error 原有三态契约与锁测，1440x900 与 390x844 零溢出零页错。",
+      "attempts": 0,
+      "created_at": "2026-12-13T16:35:52.885Z",
+      "deps": [
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-FULL-CONSOLE-SLICE",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：dialog（原生 <dialog> 模态抽屉、overscroll-behavior: contain 与 ::backdrop 滚动隔离）、responsive-table（语义 <table>/<caption>/<th scope=col> 与可聚焦水平滚动区）、accessibility（显式 <label for>、aria-pressed 切换、aria-disabled 说明与 polite 状态区）。保留原有 ops-ui-tristate 与 ops-ui-retry-state 锁测 100% 不变；独立验收测试锁定于 .eng/test-locks/locks-ops-full-console-slice-tests.json。",
+          "ts": "2026-12-13T16:35:53.032Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉）",
+      "updated_at": "2026-12-13T16:35:53.032Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
