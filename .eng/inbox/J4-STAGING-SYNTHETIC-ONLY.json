@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-STAGING-SYNTHETIC-ONLY",
+      "title": "预发启动矩阵必须使用合成数据，不能沿用生产数据策略",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "PKG-24",
+        "FIX-M-J4-BOOT-B"
+      ],
+      "accept": "J4 预发环境只能使用合成数据。已解析的矩阵及配置读取入口都要拒绝预发套用生产数据枚举，校验和断言不得放行。正常预发保留显式 live 适配器限制和模拟真实数据标记的拒绝逻辑；正常本地、预览和生产不变。仅使用合成配置，不访问服务、数据库或实际环境。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-STAGING-SYNTHETIC-ONLY",
+      "text": "J4 / V4.4：共享矩阵校验拒绝预发套用生产数据策略；启动守卫仍报 precondition_failed，治理服务读取无效矩阵仍报 invalid_input。不改变其他档位、沙盒限制或现有真实数据标记检查。先锁定 17 项（7 红、10 绿），修复后 17/17，S5 独立合成校验 69/69，与 #782 整合后包内 285/285。#858 缺失类型导入由 #870 修复，原草稿恢复。"
+    },
+    {
+      "op": "changelog",
+      "task": "J4-STAGING-SYNTHETIC-ONLY",
+      "date": "2026-12-13",
+      "title": "预发环境启动时拒绝生产数据策略",
+      "summary": "预发矩阵只认 SYNTHETIC_ONLY，配置错误时拒绝启动，不静默改写。覆盖已解析对象、配置文件及服务校验入口。仅验证合成配置，未读取实际数据、启动服务或部署。"
+    }
+  ]
+}

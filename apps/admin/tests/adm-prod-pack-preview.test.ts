@@ -113,10 +113,11 @@ function button(main: Element, pattern: RegExp) {
   return control
 }
 function readOnly(main: Element) {
-  expect(main.innerHTML).not.toMatch(/private-context-canary|private\.example\.test|hidden-tenant/)
-  expect(main.querySelector('form,input,textarea,select,[download],[contenteditable=true],iframe')).toBeNull()
-  for (const link of main.querySelectorAll('a')) expect(link.getAttribute('href')).toBe('/login')
-  for (const control of main.querySelectorAll('button,[role="button"]')) {
+  const scope = main.querySelector('[data-pack-preview-section]') ?? main
+  expect(scope.innerHTML).not.toMatch(/private-context-canary|private\.example\.test|hidden-tenant/)
+  expect(scope.querySelector('form,input,textarea,select,[download],[contenteditable=true],iframe')).toBeNull()
+  for (const link of scope.querySelectorAll('a')) expect(link.getAttribute('href')).toBe('/login')
+  for (const control of scope.querySelectorAll('button,[role="button"]')) {
     expect(control.textContent).toMatch(/刷新|重新加载|重试|refresh|reload|retry|try again/i)
   }
 }

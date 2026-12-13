@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 18
+### 未解决 · 19
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -27,6 +27,7 @@
 | B-020 | environment | B4-03：单任务租约已写入，CLI 未确认本地领取 | 2026-12-13 02:09 UTC，Git v2 连接器返回 written（d8cffcdfea50），写后核对报 claims_unreachable。远端显示该分支租约有效至 08:09:16 UTC；本地仍 ready、attempts=0，无任务锁。未开工、未补签测试。 | 恢复精确 Git 引用核对后先检查同一分支租约和竞争 PR。仅在官方 CLI 同时确认 held、mine 和本地 in_progress 后，由独立工位先锁定验收测试。 | B4-PRODUCT-VARIANT-READ-PG | 2026-12-13T10:05:57.986Z |
 | B-021 | environment | D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁 | 独立先红验收已在本地锁定。GitHub 连接审批将必需的新验收锁误判为额外结果分片，未批准写入。测试和锁均未提交，原登记分片未修改，未开始实现。 | 需确认本任务可新增独立验收锁及其对应测试，恢复时核实原分支、有效领取及原锁测内容后再继续；不可跳过锁测。 |  | 2026-12-13T10:57:06.074Z |
 | B-022 | environment | D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁 | 首红验收已在本地独立锁定。GitHub 连接未批准写入本任务的新验收锁，测试和锁均未提交，原登记分片保持不变。未开始实现，也未修改任何既有锁。 | 需允许本任务新增独立验收锁与对应测试，恢复时核对原分支、有效领取及原锁测内容后再继续；不可跳过锁测。 |  | 2026-12-13T11:08:27.867Z |
+| B-023 | owner_approval | PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定 | PR #848（agent/gemini-ux-fix-login-products-quotes）虽已通过 agents-ci 且已贴 agents:manual，但同时修改了 3 份既有锁定测试（apps/admin/tests/frz09-ui-sms-error.test.ts、adm-prod-pack-preview.test.ts、adm-quote-dispute-evidence.test.ts）及对应 .eng/test-locks/*.json 清单，被 agents-policy 依据规则 3.17（lockedChangeProblems：贴标签也不放行）强制拦截。由于 P0-1 移除 /login 原型按钮与 P0-3 升级 /products、/quotes 主路由交互与原锁定断言存在直接契约冲突，非所有者严禁修改锁定测试或削弱门禁策略。 | 请所有者复核 PR #848（https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/848 ）中 3 份锁定测试更新范围后亲自裁定并由仓库管理员身份合入/放行，或明确指示拆分保留原锁定契约的替代方案。 | FRZ09-UI-SMS-ERROR、ADM-PROD-PACK-PREVIEW、ADM-QUOTE-DISPUTE-EVIDENCE | 2026-12-13T18:38:20.718Z |
 
 ### 已解决 · 4
 
