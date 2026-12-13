@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "f9b3af05358014c813a263ab0562f541440d8b86977d4add5a55b393bab685c5",
+  "head": "7eb2f3542020e28e9d80f0ea9aa29f363c69feaa8b2df3339de2ddc0adaf6b59",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4417,
+  "seq": 4419,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -28201,6 +28201,30 @@
       "status": "ready",
       "title": "后台忽略浏览器明确拒绝的语言偏好（PR #306 补登）",
       "updated_at": "2026-12-12T14:51:40.884Z"
+    },
+    "I6-SCHEDULER-PROBE-ISOLATION": {
+      "accept": "首页探测抛错时按既有失败值记录，不截断当前租户的独立合成询盘或后续租户；保留过滤、HTTP 状态及采样器失败语义。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:40:21.179Z",
+      "deps": [
+        "PKG-19",
+        "PKG-12"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I6-SCHEDULER-PROBE-ISOLATION",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "独立初红 4/6，调度器验收最终 24/24，零跳过，类型、Biome 和锁指纹通过。仅使用合成站点与依赖，没有访问真实租户或部署。",
+          "ts": "2026-12-13T02:40:21.349Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "I6 合成巡检隔离单租户首页请求异常，保留询盘和后续租户采样",
+      "updated_at": "2026-12-13T02:40:21.349Z"
     },
     "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5": {
       "accept": "按精确主线提交验证一组普通合并对照和包含业务代码的自动合并；分开记录合并、台账归并与部署的结果、来源及证据边界。只读，不改工作流或部署。",
