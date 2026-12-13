@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "1d4ea1a67808f07b4f52a94bbb4b04d45b20c22e8e2b2f4c0580c3ab715e0f8e",
+  "head": "11f4c3fa87ea07c0c5d21fec9657de10a10dabc61c80a054ad68808e2b8d9fe3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5111,
+  "seq": 5113,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26801,6 +26801,34 @@
       "status": "ready",
       "title": "批量上架沿用单件完整度校验（PR #208 补登）",
       "updated_at": "2026-12-12T14:51:14.506Z"
+    },
+    "B4-CATEGORY-COPY-SNAPSHOT-DOT5": {
+      "accept": "完整 PGlite 迁移，真实商户详情定位同名末级分类；编辑分类英简译名并交错保存关联草稿文案，复读层级、后台名、关联商品与版本快照，确保同名异支不变、分类改名不改商品版本。非买家发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:00:56.474Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-CATEGORY-COPY-SNAPSHOT-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B4-01/02/07/13：完整迁移的本地 PGlite，合成 EDITOR 通过商户详情定位顶灯、壁灯下同名的明装系列。先改顶灯英文分类名，再保存英文商品文案，最后按初读版本改简中分类名。VIEWER 复读三级树、详情、分类和文案，顶灯译名均更新，壁灯不变，后台中文名及两商品归属不变。商品快照数 0→0→1→1，唯一快照含原分类 ID、新文案与编辑人；发布记录、外部请求均为零。新测 1/1、五组回归 37/37，类型、Biome 与六份锁通过。不覆盖浏览器和买家发布。",
+          "ts": "2026-12-13T13:00:56.630Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收三级商品分类译名与草稿文案交错保存后的归属和版本",
+      "updated_at": "2026-12-13T13:00:56.630Z"
     },
     "B4-CATEGORY-LOCALIZED-LABELS": {
       "attempts": 0,
