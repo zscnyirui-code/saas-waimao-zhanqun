@@ -872,6 +872,14 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (!srcBlock) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          // 命令只提供一个新编号；连同子区块复制会在同一页重复使用它们的编号。
+          const registry = renderer.fullBlockRegistry
+          for (const slot of registry.get(srcBlock.type)?.slots ?? []) {
+            const children = srcBlock.props[slot]
+            if (Array.isArray(children) && children.some((child) => isComponentBlock(child) && registry.has(child.type))) {
+              throw new AppError('invalid_input', 'duplicating a block with nested blocks requires new child IDs')
+            }
+          }
           const duplicated = structuredClone(srcBlock)
           duplicated.props = { ...duplicated.props, id: cmd.newBlockId }
           nextPageData.content.splice(idx + 1, 0, duplicated)
