@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 748 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 751 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 73 |
-| 就绪（ready） | 491 |
+| 等待依赖（pending） | 74 |
+| 就绪（ready） | 493 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 491
+## 就绪（ready）· 493
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -208,6 +208,7 @@
 | D1-D3-FACT-REFRESH-RPC-DOT5 | 锁定买家询盘在产品规格更正后重新起草的事实版本 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D3 |  |  |  |
 | D1-E1-DRAFT-RETENTION-DOT5 | 锁定关联报价草稿后的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D1 |  |  |  |
 | D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5 | 独立验收：买家回执受抑制时仍保留商户询盘 | review | P1 | FRZ-04、FRZ-05、PKG-10、PKG-32 | D1 |  |  |  |
+| D1-SOURCE-FIELDS-INTAKE-DOT5 | 核对并登记买家商品询盘的推广来源与落地页传递 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D2-CLOSED-RETURN-ACCEPT-DOT5 | 锁定已成交或流失的客户再次询盘独立分配 | review | P1 | PKG-10 | D2 |  |  |  |
 | D2-D3-BILINGUAL-NOTE-HANDOFF-DOT5 | 锁定买家补充询盘后内部协作备注与双语草拟的交接 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
 | D2-MEMBER-INBOX-PG | D2 成员询盘收件箱：按 PostgreSQL 权限与分配范围读取最小摘要 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
@@ -467,6 +468,7 @@
 | C9-FAQ-PAGE-STRUCTURED-DATA | 公开买家 FAQ 页输出可见问答的结构化数据（PR #322 补登） | feature | P2 |  | C9 |  |  |  |
 | D1-INQUIRY-FORM-FIELD-INVENTORY | 询价表单可选字段盘点（PR #197 补登） | feature | P2 |  | D1 |  |  |  |
 | D1-INTENT-NONEMPTY-PRODUCTS | 询盘意向只计入保留的非空产品 ID（PR #295 补登） | feature | P2 |  | D1 |  |  |  |
+| D1-SOURCE-FIELDS-CRM | 商户收件箱保留商品询盘的推广来源与落地页 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D2-FIRST-RESPONSE-PREVIEW | 只读预检询盘首次响应超时（PR #150 补登） | feature | P2 |  | D2 |  |  |  |
 | D2-MEMBER-INQUIRY-TIMELINE-PG | D2 按成员询盘可见范围读取最近二十条事件摘要 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
 | D2-RESTORE-CONTACT-COUNT | 捞回询盘时不重复增加联系人的询盘数（PR #304 补登） | feature | P2 |  | D2 |  |  |  |
@@ -556,7 +558,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 73
+## 等待依赖（pending）· 74
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -601,6 +603,7 @@
 | XR-FIX-CLAIMS-GIT-V2-TIMEOUT | 交叉评审 FIX-CLAIMS-GIT-V2-TIMEOUT：Git-v2 远端核对超时与批量拉取修复（实现分支 agent/gemini-fix-claims-git-v2-timeout） | review | P0 | FIX-CLAIMS-GIT-V2-TIMEOUT |  |  |  |  |
 | XR-FIX-CLAIMS-MAILBOX-TIMEOUT | 交叉评审 FIX-CLAIMS-MAILBOX-TIMEOUT：GitHub 连接器 mailbox 与 bridgeWrite 超时修复（实现分支 agent/gemini-fix-claims-mailbox-timeout） | review | P0 | FIX-CLAIMS-MAILBOX-TIMEOUT |  |  |  |  |
 | XR-FIX-GITHUB-API-RATELIMIT | 交叉评审 FIX-GITHUB-API-RATELIMIT：GitHub Actions 速率风暴治理与 Git-v2 只读兜底（实现分支 agent/gemini-fix-github-api-ratelimit） | review | P0 | FIX-GITHUB-API-RATELIMIT |  |  |  |  |
+| ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |

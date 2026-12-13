@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "56450e1a1538d1cc06cdc93f992c707e8306821bf612e36fcbf57ab5d6b48a0e",
+  "head": "74e7663b90d4f3ce3049b720eb7eb5c8dbc6e6e12432c3f13fa8fd3471108b1c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5118,
+  "seq": 5123,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -24303,6 +24303,30 @@
       "status": "ready",
       "title": "D4 在客户页按所选截止日查看本人最早到期的商机跟进",
       "updated_at": "2026-12-13T10:34:26.826Z"
+    },
+    "ADM-DESK-CATALOG": {
+      "accept": "严格对齐 Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2]（D09 8:727 / D24 26:1777 / D10 8:971 / D36 46:4703 / D11 8:1205）、Tokens v2 与 7 档字号，充分复用 apps/admin/src/components/ui/ 13 个 Radix 共用原语（UploadDropzone、SegmentedControl、SortableHeader、DataRow、MultiSelect、Stepper、SkeletonCard、SkeletonTable、Breadcrumb、Sheet、Button），零硬编码色值与零假数据；/products 保留 PackPreview 与既有锁测 100% 兼容并新增交互式 /products/catalog 工作台，/facts 保留 PendingSyncPages、DntInventory 与 /facts/incoterms，/assets 保留 md:hidden MobileCollectionView 与 /assets/usage；通过全量关联单测、typecheck、Biome 与 next build。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:03:48.637Z",
+      "deps": [
+        "ADM-UI-PRIMITIVES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-DESK-CATALOG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：tabs、dialog、breadcrumbs、toolbar、single-line-overflow（单行截断保留 DOM 全文、ARIA 语义标签与键盘聚焦、原生与 Radix 对话/抽屉无障碍语义、工具栏分组与状态指示）；Figma 对齐：7mr9fvY1SlHWP3QUu2ndvK ver 2432210216139434431 页 [2:2]（D09 8:727、D24 26:1777、D10 8:971、D36 46:4703、D11 8:1205）。TDD 先锁测于 .eng/test-locks/locks-adm-desk-catalog-tests.json，零改动既有锁测、dot4 在途文件与共享台账。",
+          "ts": "2026-12-13T13:03:48.808Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11）",
+      "updated_at": "2026-12-13T13:03:48.808Z"
     },
     "ADM-EDITOR-AI-SANDBOX-HINT": {
       "accept": "用现有 next-intl 开发条件和真实编辑器面板先复现英文提示错误；仅该静态提示按中英文现有文案作为纯文本展示，保留尖括号示例、沙盒声明和预览后应用说明，双语无格式错误。不得改共享文案、翻译器、操作或测试基础设施。",
@@ -31104,6 +31128,60 @@
       "status": "ready",
       "title": "独立验收：买家回执受抑制时仍保留商户询盘",
       "updated_at": "2026-12-13T03:40:27.254Z"
+    },
+    "D1-SOURCE-FIELDS-CRM": {
+      "accept": "dot3 按 D1-05 锁测，正常商品询盘已传入的推广来源和不含查询参数的站内落地路径可在同一商户收件箱回读；帖子、产品与幂等行为不变。不新增外部追踪，非 PG 接线。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:03:49.133Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-SOURCE-FIELDS-CRM",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户收件箱保留商品询盘的推广来源与落地页",
+      "updated_at": "2026-12-13T13:03:49.133Z"
+    },
+    "D1-SOURCE-FIELDS-INTAKE-DOT5": {
+      "accept": "在本地站点提交带有合成推广来源、产品路径和帖子标识的普通买家询盘，按同一编号比对 Worker、CRM 入参与商户 RPC 回读；若存在丢失只新增分片登记给 dot3，不改业务或真实数据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:03:48.966Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-SOURCE-FIELDS-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "3e76a636 本地商品页 200，显式提交 QUOTE_FORM 201，原键重放 200。CRM 两次入参均含 utmSource=fixture-newsletter、landingPath=/desk-a，返回及 inquiries.list 两字段均缺失。帖子 fixture-post-desk 和商品编号保留，同一询盘仅一行。无外部请求或实际发信。",
+          "ts": "2026-12-13T13:03:49.282Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对并登记买家商品询盘的推广来源与落地页传递",
+      "updated_at": "2026-12-13T13:03:49.282Z"
     },
     "D2-AUTO-ASSIGN-SQL": {
       "attempts": 1,
