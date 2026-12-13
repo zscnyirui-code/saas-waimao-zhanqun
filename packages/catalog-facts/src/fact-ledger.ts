@@ -160,6 +160,11 @@ function validateEvidenceInput(evidence: FactEvidenceBinding | null | undefined)
   if (typeof evidence.evidenceFileId !== 'string' || evidence.evidenceFileId.trim().length === 0) {
     throw new AppError('invalid_input', 'evidence.evidenceFileId must be a non-empty string')
   }
+  for (const key of ['certNumberMatched', 'holderMatched', 'modelMatched', 'expiryMatched', 'thirdPartyHolderAuthorized'] as const) {
+    if (evidence[key] !== undefined && typeof evidence[key] !== 'boolean') {
+      throw new AppError('invalid_input', `evidence.${key} must be a boolean`)
+    }
+  }
   return {
     ...cloneEvidence(evidence),
     evidenceFileId: evidence.evidenceFileId.trim(),
