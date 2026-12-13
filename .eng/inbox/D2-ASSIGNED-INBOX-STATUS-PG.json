@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-ASSIGNED-INBOX-STATUS-PG",
+      "title": "D2 本人已分配询盘按状态有界分页筛选",
+      "module": "D2",
+      "fps": [
+        "D2-01",
+        "A2-06"
+      ],
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "accept": "D2-01/A2-06：沿用 #841 本人只读 MEMBER 收件箱，在数据库分页前按单个合法非 SPAM 状态筛选，仍按微秒顺序取 20+1 条且只返回四字段摘要。未传 status 兼容 #869 与旧 v1 游标；筛选游标不混用，非法输入返回 invalid_input。权限、归属、旧锁、HTTP 和界面不变。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-ASSIGNED-INBOX-STATUS-PG",
+      "text": "只扩展已有接单人员数据库收件箱，不新增入库、任务分配或任何外部操作。筛选需要在数据库排序和行数限制前执行。非筛选调用保留已发布游标和返回值，筛选游标绑定所选状态，避免错页；独立验收覆盖同微秒顺序、租户与接单范围，以及实际 #869 兼容。只提交新验收与锁，不改现有测试。"
+    }
+  ]
+}
