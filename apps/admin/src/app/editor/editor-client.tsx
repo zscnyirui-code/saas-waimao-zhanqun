@@ -13,6 +13,7 @@ import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { previewAction, publishAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
+import { LocaleCoverage } from './locale-coverage'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
@@ -209,6 +210,7 @@ export function EditorClient({ initialPage, locale, requiredBlockIds, persisted,
 
       <ThemePanel overrides={overrides} onChange={setOverrides} />
       <AiPanel data={data} locale={locale} onReplace={replaceData} />
+      {persisted ? <LocaleCoverage key={`${locale}:${version}`} persisted={persisted} locale={locale} /> : null}
 
       {mode === 'visual' ? (
         <div className="mt-3 overflow-hidden rounded-[var(--radius-card)] border border-line" style={{ height: 'calc(100dvh - 12rem)', minHeight: 520 }}>
