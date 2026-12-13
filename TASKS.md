@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 531 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 532 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 274 |
+| 就绪（ready） | 275 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 274
+## 就绪（ready）· 275
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,7 @@
 | A2-WORKSPACE-ROSTER-RPC-DOT5 | 锁定成员邀请和移除后的实际工作区清单 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A3-CHURN-PUBLISH-CUTOFF-DOT5 | A3 发布或退订后的两次向导提醒资格独立验收 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
 | A3-RPC-CONTACT-EXPIRY-ACCEPT-DOT5 | 独立验收：商户续做保留进度，联系方式过期后重新核验 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-15 | A3 |  |  |  |
+| A3-SAMPLE-PREVIEW-CLEAR-DOT5 | 锁定重新打开向导与独立清除示例预览 | review | P1 | PKG-04、PKG-13、PKG-15 | A3 |  |  |  |
 | A6-INBOX-HTTP-REPLAY-DOT5 | 锁定站内信已读后重投仍只留一条且不复亮 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A6 |  |  |  |
 | A6-PREF-COMPOSITION-ACCEPT-DOT5 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | review | P1 | FRZ-04、FRZ-05、PKG-34 | A6 |  |  |  |
 | A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准 | fix | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-15 | A7 |  |  |  |

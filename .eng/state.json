@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "866c70d13496a2269ed0749092c4a57756e1009353b7adbaaefb5e9bcf903c8e",
+  "head": "db139c63ea086e63ea5ca90939f94736ec3a4597470eadec6777e0778f8cfd0a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4664,
+  "seq": 4666,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22707,6 +22707,32 @@
       "status": "ready",
       "title": "独立验收：商户续做保留进度，联系方式过期后重新核验",
       "updated_at": "2026-12-13T03:20:20.236Z"
+    },
+    "A3-SAMPLE-PREVIEW-CLEAR-DOT5": {
+      "accept": "本地两个商户分别保存和续做向导；各自示例与双水印状态独立、单户清除只改变其示例并保留原进度，不对外发布。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:38:03.651Z",
+      "deps": [
+        "PKG-04",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-SAMPLE-PREVIEW-CLEAR-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Dot5 独立锁测 A3-02/06。两名合成业主经后台 RPC 创建向导并保存行业与步骤耗时。编排服务分别启用或清理示例；以新会话调用 onboarding.startOrResume 读取状态，比较示例及水印标记、已完成步骤、原进度、开始时间和发布编号。仅核对向导的示例发布前置条件，不真正发布。目标 Vitest 1/1、api-server 类型检查、单文件 Biome、锁摘要复核均通过。会话解析使用夹具，后端为同一内存实例；不覆盖持久化、服务重启、视觉水印或线上认证。",
+          "ts": "2026-12-13T06:38:04.020Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定重新打开向导与独立清除示例预览",
+      "updated_at": "2026-12-13T06:38:04.020Z"
     },
     "A4-KYB-CASE-STATUS-READ": {
       "attempts": 0,
