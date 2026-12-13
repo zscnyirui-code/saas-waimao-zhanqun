@@ -2,7 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import type { StaffRole, TrustCapability } from '@platform/core'
-import { AppError, accessOf, applyMarkup, assertTrust, isoDateSchema, STAFF_ROLES } from '@platform/core'
+import { AppError, accessOf, applyMarkup, assertTrust, isCountryCode, isoDateSchema, STAFF_ROLES } from '@platform/core'
 import type { MutableKybCase, TenancyStore } from './store.ts'
 import { cloneKybCase, findActiveMembership, recordAudit, requireActiveContext, requireActiveTenant, requireNonEmptyString } from './store.ts'
 import type { KybCaseRecord, KybDocumentRecord, KybSubmissionInput, TenancyService } from './types.ts'
@@ -25,11 +25,18 @@ const TRUST_CAPABILITY_MAP = {
   online_payment: 'payment.collect_online',
 } as const satisfies Record<'subdomain_noindex_publish' | 'custom_domain' | 'social_autopublish' | 'cert_badge' | 'online_payment', TrustCapability>
 
+// 与 0130 的三个国家代码列一致。只折叠 ASCII 小写，避免将 ß、ı 等字符转成合法代码。
+function isKybCountryCode(value: unknown): boolean {
+  if (typeof value !== 'string') return false
+  const code = value.trim()
+  return code.length === 2 && isCountryCode(code.replace(/[a-z]/g, (letter) => letter.toUpperCase()))
+}
+
 function validateKybSubmission(input: KybSubmissionInput): void {
   if (typeof input.idempotencyKey !== 'string' || input.idempotencyKey.trim().length === 0) {
     throw new AppError('validation_failed', 'idempotencyKey 不能为空')
   }
-  if (typeof input.registrationCountry !== 'string' || input.registrationCountry.trim().length < 2) {
+  if (!isKybCountryCode(input.registrationCountry)) {
     throw new AppError('validation_failed', '注册国家代码无效')
   }
   if (typeof input.registrationNumber !== 'string' || input.registrationNumber.trim().length === 0) {
@@ -70,8 +77,11 @@ function validateKybSubmission(input: KybSubmissionInput): void {
   let totalOwnership = 0n
   let decimalPlaces = 0
   for (const owner of input.beneficialOwners) {
-    if (!owner.name?.trim() || !owner.nationality?.trim() || !owner.residencyCountry?.trim()) {
-      throw new AppError('validation_failed', '最终受益人姓名、国籍与常住地不能为空')
+    if (!owner.name?.trim()) {
+      throw new AppError('validation_failed', '最终受益人姓名不能为空')
+    }
+    if (!isKybCountryCode(owner.nationality) || !isKybCountryCode(owner.residencyCountry)) {
+      throw new AppError('validation_failed', '最终受益人国籍或常住地国家代码无效')
     }
     if (!Number.isFinite(owner.ownershipPercent) || owner.ownershipPercent < UBO_MIN_OWNERSHIP_PERCENT || owner.ownershipPercent > 100) {
       throw new AppError('validation_failed', `最终受益人持股比例必须 >= ${UBO_MIN_OWNERSHIP_PERCENT}% 且 <= 100%`)
