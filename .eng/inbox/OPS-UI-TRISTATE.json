@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-UI-TRISTATE",
+      "title": "补齐平台运营台核心页面外壳与加载/空/出错三态",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09"
+      ],
+      "accept": "按 Figma 2:6 落地运营台 OpsSidebar（248px #1a0f29、员工专用·吉隆坡时区）、OpsTopbar（65px）及 O01–O42（含 O42 平台知识库）核心路由的加载骨架、引导空态与带重试出错态，无模拟/联调原型文案，双语成对，不触碰 globals.css。"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-UI-TRISTATE",
+      "text": "现代 Web 指南：navbar（aria-current=page 导航语义与主导航地标）、spinner（原生 indeterminate <progress> 与 aria-busy 骨架加载态）、card（语义化卡片分区）。按 Figma 2:6（OpsSidebar 88:2037 / OpsTopbar 88:2045 / O01–O42 含 O42 平台知识库 2294:1855）落地运营台深紫黑 248px 侧栏、65px 顶栏（含 <search> 地标与语言切换）、吉隆坡时区声明及全部 12 个核心分栏路由的加载骨架/引导空态/带重试出错态，无模拟或联调原型字样，不触碰 globals.css。独立验收测试锁定于 .eng/test-locks/locks-ops-ui-tristate-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "task": "OPS-UI-TRISTATE",
+      "date": "2026-12-13",
+      "title": "补齐平台运营台核心外壳与 O01–O42 加载/空/出错三态",
+      "summary": "按 Figma 2:6 在 apps/ops 落地 248px 深紫黑员工侧栏、65px 顶栏、吉隆坡时区说明与 O01–O42（含 O42 平台知识库）核心页面的加载骨架、引导空态和带重试出错态，中英文成对且不含模拟/原型文案。"
+    }
+  ]
+}
