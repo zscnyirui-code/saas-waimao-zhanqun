@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "fb6f4d9caad4bad29f46ab32bc347049f09dd231daf998286fc743f1202512ec",
+  "head": "f569a4dcb4e0bbd05b1d5b11012820e720076a263542430853839546560653b0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4695,
+  "seq": 4697,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -25122,6 +25122,38 @@
       "status": "ready",
       "title": "商品价格策略在保存前拒绝不存在的有效期日期",
       "updated_at": "2026-12-13T05:21:41.945Z"
+    },
+    "B4-PRIMARY-IMAGE-EDIT-PRESERVE": {
+      "accept": "已挂载的 products.upsert 由商户按现有 product.manage/write 权限调用。新建未指定主图仍为空；编辑未传 primaryAssetId 或为 undefined 时保留原图，显式 null 清空，指定新图沿用原有验证。使用已登记的合成商户图片核对向导有效商品计数，保留品牌图库、AI 图片与 SKU 校验，不变更 RPC 注册、SQL、发布或版本恢复。",
+      "attempts": 0,
+      "created_at": "2026-12-13T07:01:49.482Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-06",
+        "A3-03"
+      ],
+      "id": "B4-PRIMARY-IMAGE-EDIT-PRESERVE",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B4-06：保持已挂载 products.upsert 的可省略、可为空语义。只改现有商品的主图赋值。S2 先锁 2 红 2 绿转 4/4；catalog-facts 全包 199/199（含 #463、#482），原 RPC 定向 2/2、四份锁执行、类型与格式检查均通过。额外本地合成客户端至向导差分，初始→仅改型号→主动清空→换图的有效商品数由 3→2→2→3 修正为 3→3→2→3。仅进程内，未触及真实图片、发布、数据库或版本恢复。",
+          "ts": "2026-12-13T07:01:49.604Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-06 编辑商品型号或规格时未指定主图则保留原图",
+      "updated_at": "2026-12-13T07:01:49.604Z"
     },
     "B4-PRIMARY-IMAGE-MERCHANT-ONLY": {
       "accept": "只修现有 upsertProduct 已登记素材来源判断，新增或编辑主图时拒绝已登记的授权图库及 AI；失败不改原商品。商户上传、旧版未登记占位编号和租户边界行为保持。仅合成元数据，不触及历史评分、数据库结构、渲染或文件服务。",

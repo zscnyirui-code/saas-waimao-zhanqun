@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 545 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 546 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 288 |
+| 就绪（ready） | 289 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 288
+## 就绪（ready）· 289
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -218,6 +218,7 @@
 | B4-MERCHANT-PRODUCT-COPY-READ-PG | B4-07 商户精确读取本租户单个商品已存的指定语言文案 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-MERCHANT-PRODUCT-DETAIL-PG | B4-02 商户按商品 ID 只读本租户商品主数据 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-PRICE-POLICY-CALENDAR-DATE | 商品价格策略在保存前拒绝不存在的有效期日期 | fix | P2 | PKG-30 | B4 |  |  |  |
+| B4-PRIMARY-IMAGE-EDIT-PRESERVE | B4-06 编辑商品型号或规格时未指定主图则保留原图 | fix | P2 | FRZ-05、PKG-08、PKG-13、PKG-15、PKG-27 | B4 |  |  |  |
 | B4-PRIMARY-IMAGE-MERCHANT-ONLY | B4 商品主图写入仅允许已登记来源中的商户实拍 | fix | P2 | FRZ-05、PKG-08 | B4 |  |  |  |
 | B4-PRODUCT-ASSET-LINKS-PG | B4-06 商户只读查询本租户商品已关联的媒体与文件 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-PRODUCT-RELATIONS-PG | 产品配件、替代型号与相关产品持久化（PR #194 补登） | feature | P2 |  | B4 |  |  |  |
