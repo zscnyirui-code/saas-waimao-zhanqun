@@ -12,7 +12,7 @@ import {
   requireNonEmptyString,
   type StoredPolicy,
 } from './store.ts'
-import type { AssignmentPolicy, InquiryIntentTier, InquirySubmissionInput, InquirySubmissionResult } from './types.ts'
+import type { AssignmentPolicy, InquiryIntentTier, InquiryRecord, InquirySubmissionInput, InquirySubmissionResult } from './types.ts'
 
 /** D1-04 常见免费/公共邮箱域名：不用于推导企业官网域名 */
 const PUBLIC_EMAIL_DOMAINS = new Set([

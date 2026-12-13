@@ -72,12 +72,12 @@ export function ProductsReadonlyShell({ locale, showStepper = true }: { locale: 
         </div>
       </section>
 
-      {/* D24 产品编辑结构只读预览 (26:1777) — 原生 <details>/<summary>，不引入受限按钮 */}
+      {/* 产品编辑结构只读预览 — 原生 <details>/<summary>，不引入受限按钮 */}
       <details className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-        <summary className="cursor-pointer list-none type-h3 text-ink">{copy.readonlyDisclosure}</summary>
+        <summary className="cursor-pointer list-none type-h3 text-ink">{copy.readonlyDisclosure.replace(/\s*D24\s*/g, ' ').trim()}</summary>
         <div className="mt-4 space-y-4 border-t border-line pt-4">
           <div className="space-y-1">
-            <h2 className="type-h2 text-ink">{copy.readonlySectionTitle}</h2>
+            <h2 className="type-h2 text-ink">{copy.readonlySectionTitle.replace(/\s*[（(]D24[）)]/g, '').trim()}</h2>
             <p className="type-body text-ink-muted">{copy.readonlySectionHint}</p>
           </div>
 

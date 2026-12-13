@@ -4,7 +4,7 @@
 // 复用 SegmentedControl、SortableHeader、DataRow、ListItem、SkeletonTable、Breadcrumb、Sheet、Button 共用原语。
 // 严格保持 /customers/import 与 /customers/follow-ups 在 DOM 中各唯一出现 1 次（兼容 adm-crm-due-followups-view 锁测）。
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,30 @@ import {
 } from './sales-view-state'
 
 const STAGE_KEYS: readonly CustomerStageFilter[] = ['all', 'active', 'newLead', 'won', 'dormant', 'blocked']
+
+// 详情抽屉有多个入口，列表排序后也只回到实际打开它的按钮。
+function useDrawerFocus() {
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const openFrom = (open: () => void) => (event: MouseEvent<HTMLButtonElement>) => {
+    opener.current = event.currentTarget
+    open()
+  }
+
+  function restoreFocus(event: Event) {
+    const button = opener.current
+    if (!button) return
+    // Radix 在卸载后通知；期间用户可能已经聚焦到另一处。
+    const { activeElement, body } = button.ownerDocument
+    if (activeElement && activeElement !== body) return
+    opener.current = null
+    if (!button.isConnected || button.disabled || button.closest('[hidden], [inert], [aria-disabled="true"], [aria-hidden="true"]')) return
+    if (button.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return
+    button.focus()
+    if (button.ownerDocument.activeElement === button) event.preventDefault()
+  }
+
+  return { openFrom, restoreFocus }
+}
 
 export interface SalesCustomersDesktopProps {
   locale: string
@@ -52,6 +76,8 @@ export function SalesCustomersDesktop({
   const [stage, setStage] = useState<CustomerStageFilter>('all')
   const [sort, setSort] = useState<SortState<CustomerSortKey>>({ key: 'company', direction: 'none' })
   const [detailTarget, setDetailTarget] = useState<DesktopCustomerRow | null>(null)
+  const detailFocus = useDrawerFocus()
+  const addFocus = useDrawerFocus()
   const [detailOpen, setDetailOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
 
@@ -109,7 +135,7 @@ export function SalesCustomersDesktop({
           <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9">
             <Link href={followUpsHref}>{followUpsLabel}</Link>
           </Button>
-          <Button type="button" variant="default" className="hidden md:inline-flex" onClick={() => setAddOpen(true)}>
+          <Button type="button" variant="default" className="hidden md:inline-flex" onClick={addFocus.openFrom(() => setAddOpen(true))}>
             {t.actions.addCustomer}
           </Button>
         </div>
@@ -133,7 +159,13 @@ export function SalesCustomersDesktop({
             ))}
           </SegmentedControl>
 
-          <Button type="button" variant="outline" size="sm" data-action="open-customer-detail" onClick={() => openDetail(visibleRows[0] ?? null)}>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-action="open-customer-detail"
+            onClick={detailFocus.openFrom(() => openDetail(visibleRows[0] ?? null))}
+          >
             {t.actions.inspectDetail}
           </Button>
         </div>
@@ -225,7 +257,13 @@ export function SalesCustomersDesktop({
                           <span className="type-caption inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-ink-muted">{row.tag}</span>
                         </td>
                         <td className="px-3 py-3 text-right">
-                          <Button type="button" variant="ghost" size="sm" data-action="open-customer-detail" onClick={() => openDetail(row)}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            data-action="open-customer-detail"
+                            onClick={detailFocus.openFrom(() => openDetail(row))}
+                          >
                             {copy.common.view}
                           </Button>
                         </td>
@@ -241,7 +279,7 @@ export function SalesCustomersDesktop({
 
       {/* D25 客户详情抽屉（26:2004） */}
       <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-4xl gap-5 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={detailFocus.restoreFocus} className="w-full max-w-4xl gap-5 p-6">
           <SheetHeader>
             <Breadcrumb aria-label={t.detail.crumbFallback}>
               <BreadcrumbList>
@@ -338,7 +376,7 @@ export function SalesCustomersDesktop({
 
       {/* 新增客户说明抽屉 */}
       <Sheet open={addOpen} onOpenChange={setAddOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="max-w-md p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={addFocus.restoreFocus} className="max-w-md p-6">
           <SheetHeader>
             <SheetTitle className="type-h2 text-ink">{t.addSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{t.addSheet.body}</SheetDescription>

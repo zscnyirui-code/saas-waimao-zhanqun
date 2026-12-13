@@ -14,9 +14,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
-import { UploadDropzone, type UploadDropzoneState } from '@/components/ui/upload-dropzone'
+import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import {
   CATALOG_COPY,
+  type CatalogCopy,
   type CatalogViewState,
   cycleSortDirection,
   FACT_SORT_KEYS,
@@ -25,6 +26,21 @@ import {
   type FactStatusKey,
   normalizeCatalogLocale,
 } from './catalog-data'
+
+// 仅统计本次本地选择。关闭时随原生选择器卸载，避免下次打开时沿用旧计数。
+function IntakeSelection({ copy }: { copy: CatalogCopy['facts']['uploadSheet'] }) {
+  const [count, setCount] = useState(0)
+  return (
+    <UploadDropzone
+      state={count > 0 ? 'done' : 'default'}
+      title={copy.dropTitle}
+      hint={count > 0 ? `${copy.selectedHint} (${count})` : copy.dropHint}
+      accept=".pdf,.xlsx,.docx,.png,.jpg,.jpeg"
+      multiple
+      onFilesSelected={(files) => setCount(files.length)}
+    />
+  )
+}
 
 export function FactsDesktopWorkbench({
   locale,
@@ -45,8 +61,6 @@ export function FactsDesktopWorkbench({
 
   const [uploadOpen, setUploadOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
-  const [uploadState, setUploadState] = useState<UploadDropzoneState>('default')
-  const [stagedFiles, setStagedFiles] = useState(0)
 
   useEffect(() => {
     setViewState(initialState)
@@ -201,17 +215,7 @@ export function FactsDesktopWorkbench({
             <SheetTitle className="type-h2 text-ink">{f.uploadSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{f.uploadSheet.description}</SheetDescription>
           </SheetHeader>
-          <UploadDropzone
-            state={uploadState}
-            title={f.uploadSheet.dropTitle}
-            hint={stagedFiles > 0 ? `${f.uploadSheet.selectedHint} (${stagedFiles})` : f.uploadSheet.dropHint}
-            accept=".pdf,.xlsx,.docx,.png,.jpg,.jpeg"
-            multiple
-            onFilesSelected={(files) => {
-              setStagedFiles(files.length)
-              setUploadState('done')
-            }}
-          />
+          {uploadOpen ? <IntakeSelection copy={f.uploadSheet} /> : null}
           <DataRow label={f.uploadSheet.formatsLabel} value={f.uploadSheet.formatsValue} />
         </SheetContent>
       </Sheet>

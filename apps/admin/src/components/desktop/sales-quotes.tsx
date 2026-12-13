@@ -28,11 +28,13 @@ const TAB_KEYS: readonly QuoteTabKey[] = ['quotes', 'proforma', 'payments', 'rec
 
 export interface SalesQuotesDesktopProps {
   locale: string
+  title?: string
+  showBreadcrumb?: boolean
   initialState?: DesktopViewState
   items?: readonly DesktopQuoteRow[]
 }
 
-export function SalesQuotesDesktop({ locale, initialState = 'empty', items = [] }: SalesQuotesDesktopProps) {
+export function SalesQuotesDesktop({ locale, title, showBreadcrumb = true, initialState = 'empty', items = [] }: SalesQuotesDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
   const t = copy.quotes
   const [viewState, setViewState] = useState<DesktopViewState>(initialState)
@@ -73,22 +75,24 @@ export function SalesQuotesDesktop({ locale, initialState = 'empty', items = [] 
   return (
     <div data-desktop-section="quotes-editor" className="relative mx-auto max-w-[1128px] space-y-5">
       {/* 面包屑 */}
-      <Breadcrumb aria-label={t.actions.editorCrumb}>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbLink href="/quotes">{t.actions.backToOverview}</BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{t.actions.editorCrumb}</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      {showBreadcrumb ? (
+        <Breadcrumb aria-label={t.actions.editorCrumb}>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/quotes">{t.actions.backToOverview}</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>{t.actions.editorCrumb}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      ) : null}
 
       {/* PageHeader — D04 (6:578) */}
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-1 space-y-1">
-          <h1 className="type-h1 text-ink">{t.title}</h1>
+          <h1 className="type-h1 text-ink">{title ?? t.title}</h1>
           <p className="type-body text-ink-muted">{t.subtitle}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -178,7 +182,7 @@ export function SalesQuotesDesktop({ locale, initialState = 'empty', items = [] 
             </div>
           </div>
 
-          <div role="status" className="sr-only">
+          <div role={sortAnnouncement ? 'status' : undefined} aria-live="polite" aria-atomic="true" className="sr-only">
             {sortAnnouncement}
           </div>
 
