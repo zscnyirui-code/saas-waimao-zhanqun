@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "6a796a6fc169b03cf5a9e1668aa56d37dc1005e231b9e7e23193a584c1384f17",
+  "head": "d890e9f40125b223919ead5107d8ab9d8cf5cb0957e8edfae7a1c0444f22c507",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4557,
+  "seq": 4559,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -24241,6 +24241,36 @@
       "status": "ready",
       "title": "B4-07 商户精确读取本租户单个商品已存的指定语言文案",
       "updated_at": "2026-12-13T04:48:07.936Z"
+    },
+    "B4-MERCHANT-PRODUCT-DETAIL-PG": {
+      "accept": "商户 MEMBER 通过 product.manage/read 在可用本租户按单个商品 ID 只读编号、分类、SKU、型号、中文名、slug 和状态；无权或停用时拒绝，跨租户同不存在。不取事实、价格、素材、变体或多语文案，不改会话或数据；用完整迁移隔离合成库验收。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:27:02.530Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "B4-02"
+      ],
+      "id": "B4-MERCHANT-PRODUCT-DETAIL-PG",
+      "kind": "feature",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B4-02 仅交付商品主数据读。dot4 可经 @platform/db-repositories/merchant-product-detail 的 readMerchantProductDetail(db, member, productId) 从已认证会话传入 tenantId 和 userId；商户只读，不判断买家可见性。七字段 id、categoryId、sku、modelNo、nameZh、slug、status。保留空值，跨租户与不存在返回相同 not_found。S2 实现前五红（缺模块），79 迁移隔离 PGlite 五项全过，内存桥正式锁执行一文件通过。另以合成运营开通双租户，分类和商品仓储写入同 SKU/slug，断开重连两次，甲修改后乙仍为草稿。类型、Biome、S5 独立预审通过，不代替交叉评审。未接 UI、RPC 或外部服务。",
+          "ts": "2026-12-13T05:27:02.689Z"
+        }
+      ],
+      "parent": "M-B4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B4-02 商户按商品 ID 只读本租户商品主数据",
+      "updated_at": "2026-12-13T05:27:02.689Z"
     },
     "B4-PRICE-POLICY-CALENDAR-DATE": {
       "accept": "B4-05：给出有效期就校验真实 YYYY-MM-DD，非法值报 invalid_input 且不覆盖现有策略。保持省略或 null、合法闰日、到期当天询价和停止报价预填语义，不改金额或支付。",
