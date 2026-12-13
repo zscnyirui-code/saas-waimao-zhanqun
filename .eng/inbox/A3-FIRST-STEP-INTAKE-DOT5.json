@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-FIRST-STEP-INTAKE-DOT5",
+      "title": "核对开通向导首步持久化断点并登记行业确认",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-13",
+        "PKG-18"
+      ],
+      "module": "A3",
+      "fps": [],
+      "accept": "从新开通页、行业目录和本地运行时对照查看真实 PostgreSQL 断点；核实选择行业及业务类型后的持久化入口，若确缺，仅以窄任务登记供 Dot2 领取，Dot4 接界面，不借内存推进冒称落库。无源码、迁移、旧锁或原状态改动。"
+    },
+    {
+      "op": "task_add",
+      "id": "A3-INDUSTRY-CHECKPOINT-PG",
+      "kind": "feature",
+      "module": "A3",
+      "priority": "P1",
+      "title": "确认行业和业务类型后续做目标市场",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-01",
+        "PKG-18"
+      ],
+      "accept": "Dot2 提供商户写入口，Dot4 接界面。双租户隔离库不预置向导进度；授权成员确认时同事务保存业务类型、为租户及向导绑定同一有效发布版，INDUSTRY→MARKETS，完成和进入事件各一次。换会话续读原断点；同选重试不重写，冲突、选项失效或事务失败无部分变更，不替换旧绑定。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-FIRST-STEP-INTAKE-DOT5",
+      "text": "核对 #160 首建续读、#315 只读目录、#553/#614 内存推进，四份测试哈希一致。首步保存未接入；只登记，不代领。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A3-FIRST-STEP-INTAKE-DOT5",
+      "title": "登记开通向导首步保存缺口",
+      "summary": "区分数据库续读与内存推进，列明行业版本绑定、换会话续读及失败回滚验收，未改实现。"
+    }
+  ]
+}
