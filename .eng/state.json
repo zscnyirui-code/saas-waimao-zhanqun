@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "92c061a37e557477885b1999af00c320db89c8a9ab3ed1768f2aafa8431963ea",
+  "head": "72e51b15ac8d0ecac4f0dd588ac2ef0feaa15208ebb5606252ca894eb922b56c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5158,
+  "seq": 5161,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23941,6 +23941,27 @@
       "title": "按任务、向导步骤和阻断项读取商户帮助指南（PR #217 补登）",
       "updated_at": "2026-12-12T14:51:15.484Z"
     },
+    "A7-MERCHANT-TICKET-CREATE-PG": {
+      "accept": "Dot2 提供写接口，Dot4 另接界面。授权成员本人从后台提交 GENERAL/SITE，保存优先级；同事务建 ADMIN 来源 OPEN 工单和首条 USER 消息，仅回编号及状态。双租户隔离库验证换会话同键重试只建一次，冲突不覆盖、失败无半单；审计不含标题正文。不含特殊工单、#302 读取、外发或 Chatwoot。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:25:59.037Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-MERCHANT-TICKET-CREATE-PG",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "普通商户工单和本人首条消息一起保存",
+      "updated_at": "2026-12-13T13:25:59.037Z"
+    },
     "A7-OWN-TICKET-STATUS-READ-PG": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:39.442Z",
@@ -24043,6 +24064,32 @@
       "status": "ready",
       "title": "锁定工单升级时的分租户诊断快照与审计",
       "updated_at": "2026-12-13T08:14:18.227Z"
+    },
+    "A7-TICKET-SAVE-INTAKE-DOT5": {
+      "accept": "A7-02：比对本地诊断工单、0140 持久化表与 #302 只读草稿；核实普通商户工单写侧入口后仅登记 Dot2/Dot4 独立缺项，保留特殊工单读侧裁决，不改源码、不发送消息。",
+      "attempts": 0,
+      "created_at": "2026-12-13T13:25:58.851Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-13",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-TICKET-SAVE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "对照 #542 内存诊断、0140 迁移和 #302 只读草稿。四份测试与锁一致，未找到商户普通工单落库入口；只登记，不代领。",
+          "ts": "2026-12-13T13:25:59.213Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对商户普通工单与首条消息的保存入口并登记缺口",
+      "updated_at": "2026-12-13T13:25:59.213Z"
     },
     "A7-WIZARD-HELP-LOCALES-DOT5": {
       "accept": "本地全迁移 PGlite，十一种既存向导步骤通过真实 session POST 与帮助 GET 显式联读 22 份中英文指南、正文及截图引用；替换单步英文指南不影响中文、进度或向导事件，不外发。",
