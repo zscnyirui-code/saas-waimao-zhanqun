@@ -616,10 +616,7 @@ describe('A3-INDUSTRY-CONFIRM-HTTP POST /api/onboarding/industry', () => {
     const prePinnedOpen = await openSessionJson()
     await t.admin.transaction(async (tx) => {
       await tx.query('SET LOCAL ROLE app_platform')
-      await tx.query("UPDATE tenant SET status = 'ACTIVE', industry_pack = $2, industry_pack_version = '1.0' WHERE id = $1", [
-        prePinned.tenantId,
-        packs.other,
-      ])
+      await tx.query("UPDATE tenant SET status = 'ACTIVE', industry_pack = $2, industry_pack_version = '1.0' WHERE id = $1", [prePinned.tenantId, packs.other])
     })
     const prePinnedBefore = await prePinned.snapshot()
     const prePinnedRes = await postConfirm({
