@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "3727eb70a9ba1f69d3b9bd0f92e678945558293d9e46af35c2796ade96b63b95",
+  "head": "f0632a76d964e684df93a2816579acbf38cddf3a7e10e6abf84c6bb571438f95",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4590,
+  "seq": 4592,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -24730,6 +24730,36 @@
       "status": "ready",
       "title": "B6-07 商户创建自定义属性",
       "updated_at": "2026-12-11T23:27:33.726Z"
+    },
+    "B6-GLOBAL-TRADE-RISK-FLOOR": {
+      "accept": "仅将通用字典 material、moq、lead_time_days 风险改为 MEDIUM，使新候选事实未指定或请求 LOW 时不再错误降级。保留 HIGH、其他属性、草稿状态与版本化行业包；不改已存事实、审批、数据库或迁移。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:59:34.142Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-01",
+        "B2-04"
+      ],
+      "id": "B6-GLOBAL-TRADE-RISK-FLOOR",
+      "kind": "fix",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "B2-04/B6-01、0340：通用字典 material、moq、lead_time_days 三个下限改为 MEDIUM，不改类别包版本和已存事实。S2 测试先交 2a142e42，3 红 1 绿转 4/4，两默认行业包十个细分品类与字典、注册表。原行业包 25/25、事实账本 21/21，三锁、TS、Biome 过。离线合成 facts.createDraft 默认或请求 LOW 均由 LOW 升为 MEDIUM，HIGH 原样，尺寸保持 LOW；无自动确认。另在 79 迁移 PGlite 走原建草稿仓储，三条均 MEDIUM/DRAFT。本任务仅通用元数据，不改数据库、确认流程或真实商户数据。",
+          "ts": "2026-12-13T05:59:34.286Z"
+        }
+      ],
+      "parent": "M-B6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "B6 通用属性材质、起订量与交期风险下限对齐 B2-04",
+      "updated_at": "2026-12-13T05:59:34.286Z"
     },
     "B6-PINNED-CONTENT-PILLARS-READ": {
       "attempts": 0,
