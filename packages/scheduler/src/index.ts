@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
+import { types } from 'node:util'
 import { AppError } from '@platform/core'
 import { executeScheduledJob } from './jobs.ts'
 import {
@@ -20,6 +21,17 @@ const DEFAULT_LEASE_TTL_MS = 60_000
 interface JobLease {
   readonly holderId: string
   readonly expiresAtMs: number
+}
+
+function describeJobFailure(reason: unknown): string {
+  if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) return String(reason)
+
+  // 不调用未知对象的字符串转换或 message getter，避免收尾时再次抛错或泄露对象内容。
+  if (types.isNativeError(reason)) {
+    const message = Object.getOwnPropertyDescriptor(reason, 'message')?.value
+    if (typeof message === 'string') return message
+  }
+  return 'Scheduled job failed'
 }
 
 function normalizeHolderId(holderId: string): string {
@@ -127,7 +139,7 @@ export function createPlatformScheduler(deps: PlatformSchedulerDeps): PlatformSc
       }
     } catch (error) {
       const durationMs = Math.max(0, Math.round(performance.now() - startPerf))
-      const errorMessage = error instanceof Error ? error.message : String(error)
+      const errorMessage = describeJobFailure(error)
 
       deadLetters.push({
         jobKey,
