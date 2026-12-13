@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-RENAME-RECEIPT",
+      "title": "编辑器改路由保留失败输入并按实际回执显示 301 结果",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-10"
+      ],
+      "accept": "仅 C3-10 活动非首页的原改路由表单与反馈，等待同一次提交时防重，失败或冲突保留原输入，异常提示先核实不重放，不用晚包抹掉后续编辑；确认成功才清对应未变输入。按回执给中英文提示，空 redirectsCreated 不声称写入 301。沿用原请求参数、编辑锁与版本、手动取消和成功刷新；不改服务端、重定向逻辑、鉴权或其他编辑动作，只做独立合成验收，不接真实站点或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-RENAME-RECEIPT",
+      "text": "C3-10 · MWG: form / accessibility。仅裁边传参，原输入保留。成功回执与目标一致才刷新列表，空重定向只确认当前路径。切页、切语言后不接旧回执。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-RENAME-RECEIPT",
+      "text": "原 14 红 8 绿，现 22/22；含邻接回归 145/145。离线 Chromium 两语三宽 6/6，核回车防重、冲突、异常、回执不全、后续输入、空列表、切页与取消。管理端类型、格式和十锁通过。仅模拟动作，未改真实路由，不代表全仓门禁。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-RENAME-RECEIPT",
+      "title": "确认路由更改后再清理对应输入",
+      "summary": "等待期间防重复提交，失败保留输入。只显示回执中的重定向来源。"
+    }
+  ]
+}

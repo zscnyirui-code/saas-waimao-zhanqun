@@ -499,21 +499,24 @@ export function EditorClient({
     }
   }
 
-  const handleRenameRoute = async (pageId: string, newRoute: string): Promise<void> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return
-    const res = await renamePageRouteAction(pageId, newRoute, version, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
-    if (res.ok) {
-      const redirects = res.redirectsCreated.length > 0 ? ` (${res.redirectsCreated.join(', ')})` : ''
-      setLifecycleNotice({
-        kind: 'ok',
-        text: zh ? `路由已更新为 ${res.route}，并自动写入 301 重定向${redirects}` : `Route updated to ${res.route} with 301 redirects${redirects}`,
-      })
-      await loadPages()
-    } else if ('conflict' in res) {
-      setLifecycleNotice({ kind: 'error', text: t('saveConflict', { version: res.currentVersion }) })
-    } else {
-      setLifecycleNotice({ kind: 'error', text: res.issues.join('; ') })
+  const handleRenameRoute = async (pageId: string, newRoute: string): Promise<LifecycleNotice> => {
+    if (!persistedPageId || pageId !== persistedPageId || isReadOnlyByLockRef.current) return null
+    const res = await renamePageRouteAction(pageId, newRoute, version, locale)
+    if (res?.ok === false) {
+      if ('conflict' in res) return { kind: 'error', text: t('saveConflict', { version: res.currentVersion }) }
+      return { kind: 'error', text: zh ? '路由更改失败，请核对路径和编辑权限。' : 'Could not change the route. Check the path and your edit permissions.' }
     }
+    // 原路径不变时也可能成功，只有实际回执列出的路径才有 301。
+    if (
+      res?.ok !== true ||
+      res.route !== newRoute ||
+      !Array.isArray(res.redirectsCreated) ||
+      !res.redirectsCreated.every((path) => typeof path === 'string' && path.startsWith('/'))
+    )
+      return null
+    const confirmed = zh ? `当前路由：${res.route}` : `Current route: ${res.route}`
+    const redirects = res.redirectsCreated.join(', ')
+    return { kind: 'ok', text: redirects ? `${confirmed} · ${zh ? '301 重定向来源' : '301 redirects from'}: ${redirects}` : confirmed }
   }
 
   const handleDeletePage = async (pageId: string): Promise<void> => {
@@ -747,7 +750,7 @@ export function EditorClient({
           onSelectPage={handleSelectPage}
           onCreatePage={handleCreatePage}
           onDuplicatePage={(sourceId, route) => void handleDuplicatePage(sourceId, route)}
-          onRenameRoute={(pageId, route) => void handleRenameRoute(pageId, route)}
+          onRenameRoute={handleRenameRoute}
           onDeletePage={(pageId) => void handleDeletePage(pageId)}
           onCompareVersion={(fromV, toV) => void handleCompareVersion(fromV, toV)}
           onRestoreVersion={(targetV) => void handleRestoreVersion(targetV)}

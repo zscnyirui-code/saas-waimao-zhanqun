@@ -1,7 +1,7 @@
 'use client'
 // 编辑器生命周期面板（C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史与回滚 / C3-10 多页管理）：
 // 严格对齐 Tokens v2（Slate Daylight）与 Figma [116:254]，既可独立渲染也已无缝挂载到 editor-client.tsx。
-import { useId, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { AutosaveState } from '@/editor/autosave'
 import type { EditLockStatus, SitePageSummary, VersionDiffSummary } from '@/server/editor-lifecycle'
 
@@ -34,7 +34,7 @@ export interface LifecyclePanelProps {
   onSelectPage?: (pageId: string) => void
   onCreatePage?: (input: { route: string; title: string }) => Promise<boolean>
   onDuplicatePage?: (sourcePageId: string, newRoute: string) => void
-  onRenameRoute?: (pageId: string, newRoute: string) => void
+  onRenameRoute?: (pageId: string, newRoute: string) => Promise<LifecyclePanelProps['notice']>
   onDeletePage?: (pageId: string) => void
   onCompareVersion?: (fromVersion: number, toVersion: number) => void
   onRestoreVersion?: (version: number) => void
@@ -42,6 +42,104 @@ export interface LifecyclePanelProps {
   onTakeoverLock?: () => void
   onOpenVersions?: () => void
   onOpenPages?: () => void
+}
+
+// 只挂载在当前非首页行。切换页面或语言时卸载，旧回执不能刷新或覆盖新表单。
+function RenameRoute({
+  page,
+  zh,
+  readOnly,
+  rename,
+  onConfirmed,
+}: {
+  page: SitePageSummary
+  zh: boolean
+  readOnly: boolean
+  rename: NonNullable<LifecyclePanelProps['onRenameRoute']>
+  onConfirmed?: () => void
+}) {
+  const inputId = useId()
+  const [draft, setDraft] = useState<{ value: string } | null>(null)
+  const [notice, setNotice] = useState<LifecyclePanelProps['notice']>(null)
+  const pending = useRef(false)
+  const [busy, setBusy] = useState(false)
+  useLayoutEffect(
+    () => () => {
+      pending.current = false
+    },
+    [],
+  )
+
+  return (
+    <>
+      {draft ? (
+        <form
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
+          aria-busy={busy}
+          onSubmit={async (event) => {
+            event.preventDefault()
+            const route = draft.value.trim()
+            if (pending.current || readOnly || !route) return
+            pending.current = true
+            setBusy(true)
+            setNotice(null)
+            const result = await rename(page.pageId, route).catch(() => null)
+            if (!pending.current) return
+            pending.current = false
+            setBusy(false)
+            setNotice(
+              result ?? {
+                kind: 'error',
+                text: zh ? '无法确认是否已更改路由，请先核对站点页面列表。' : 'Could not confirm the route change. Check the site pages before trying again.',
+              },
+            )
+            if (result?.kind === 'ok') {
+              setDraft((current) => (current === draft ? null : current))
+              onConfirmed?.()
+            }
+          }}
+        >
+          <label htmlFor={inputId} className="sr-only">
+            {zh ? '新路由路径' : 'New route'}
+          </label>
+          <input
+            id={inputId}
+            type="text"
+            value={draft.value}
+            placeholder="/new-route"
+            onChange={(e) => setDraft({ value: e.target.value })}
+            className="min-h-9 min-w-0 max-w-full rounded-[var(--radius-control)] border border-line bg-surface px-2 text-xs text-ink"
+          />
+          <button type="submit" className={BTN_PRIMARY} disabled={readOnly || busy || !draft.value.trim()}>
+            {zh ? '确认改路由' : 'Apply'}
+          </button>
+          <button type="button" className={BTN} onClick={() => setDraft(null)}>
+            {zh ? '取消' : 'Cancel'}
+          </button>
+        </form>
+      ) : (
+        <button
+          type="button"
+          className={BTN}
+          disabled={readOnly || busy}
+          onClick={() => {
+            setNotice(null)
+            setDraft({ value: page.route })
+          }}
+        >
+          {zh ? '改路由' : 'Rename'}
+        </button>
+      )}
+      {notice ? (
+        <p
+          role={notice.kind === 'error' ? 'alert' : 'status'}
+          className={`basis-full [overflow-wrap:anywhere] ${notice.kind === 'error' ? 'text-danger' : 'text-ok'}`}
+        >
+          {notice.text}
+        </p>
+      ) : null}
+    </>
+  )
 }
 
 export function LifecyclePanel({
@@ -73,13 +171,10 @@ export function LifecyclePanel({
   const zh = locale !== 'en'
   const routeInputId = useId()
   const titleInputId = useId()
-  const renameInputId = useId()
   const [draft, setDraft] = useState({ route: '', title: '' })
   const updateDraft = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }))
   const creatingRef = useRef(false)
   const [creating, setCreating] = useState(false)
-  const [renamingPageId, setRenamingPageId] = useState<string | null>(null)
-  const [renameValue, setRenameValue] = useState('')
 
   const autosaveText =
     autosave.kind === 'saving'
@@ -188,7 +283,6 @@ export function LifecyclePanel({
         <ul className="mt-2 space-y-1.5">
           {pages.map((p) => {
             const active = p.pageId === currentPageId
-            const isRenaming = renamingPageId === p.pageId
             return (
               <li
                 key={p.pageId}
@@ -220,56 +314,7 @@ export function LifecyclePanel({
                     </button>
                   ) : null}
                   {onRenameRoute && p.pageType !== 'HOME' && active ? (
-                    isRenaming ? (
-                      <form
-                        className="flex items-center gap-1.5"
-                        onSubmit={(e) => {
-                          e.preventDefault()
-                          if (renameValue.trim()) {
-                            onRenameRoute(p.pageId, renameValue.trim())
-                            setRenamingPageId(null)
-                            setRenameValue('')
-                          }
-                        }}
-                      >
-                        <label htmlFor={renameInputId} className="sr-only">
-                          {zh ? '新路由路径（自动写入 301）' : 'New route (auto 301 redirect)'}
-                        </label>
-                        <input
-                          id={renameInputId}
-                          type="text"
-                          value={renameValue}
-                          placeholder="/new-route"
-                          onChange={(e) => setRenameValue(e.target.value)}
-                          className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2 text-xs text-ink"
-                        />
-                        <button type="submit" className={BTN_PRIMARY} disabled={isReadOnlyByLock || !renameValue.trim()}>
-                          {zh ? '确认改路由' : 'Apply 301'}
-                        </button>
-                        <button
-                          type="button"
-                          className={BTN}
-                          onClick={() => {
-                            setRenamingPageId(null)
-                            setRenameValue('')
-                          }}
-                        >
-                          {zh ? '取消' : 'Cancel'}
-                        </button>
-                      </form>
-                    ) : (
-                      <button
-                        type="button"
-                        className={BTN}
-                        disabled={isReadOnlyByLock}
-                        onClick={() => {
-                          setRenamingPageId(p.pageId)
-                          setRenameValue(p.route)
-                        }}
-                      >
-                        {zh ? '改路由(301)' : 'Rename (301)'}
-                      </button>
-                    )
+                    <RenameRoute key={locale} page={p} zh={zh} readOnly={isReadOnlyByLock} rename={onRenameRoute} onConfirmed={onOpenPages} />
                   ) : null}
                   {onDeletePage && p.pageType !== 'HOME' ? (
                     <button type="button" className={BTN} disabled={isReadOnlyByLock} onClick={() => onDeletePage(p.pageId)}>
