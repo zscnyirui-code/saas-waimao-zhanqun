@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "e63db6bd3824ed0fe753eac031f0a83cc2082865d2265867d4ea14303c27d034",
+  "head": "8069a3b9db7914ca5adde5d51083a93dca29885a99c0a6383064ae1f514c8f0f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4671,
+  "seq": 4673,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -31529,6 +31529,31 @@
       "status": "ready",
       "title": "复核 4d509e13 至 79524eda 的主线成果和上线证据",
       "updated_at": "2026-12-13T05:57:13.052Z"
+    },
+    "J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定审计区间，以主线首父链、独立测试锁和精确部署回执核对三个上线优先路径；不把本地与CI当作部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:41:44.923Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST79524EDA-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "固定区间 (79524eda, 3f8bd320]。复核首父链 79 笔提交：48 个 PR、31 次台账归并。报告内只读脚本已实跑，48 份新增锁对应 48 个不同测试文件，路径和 SHA-256 均匹配。逐一查询 79 个 SHA 的 push 运行，仅 #447 查到 deploy，作业 150952249771 在部署前提检查失败，未执行代码同步和健康检查。未判断手动运行或服务器现有版本，未重跑全量测试。",
+          "ts": "2026-12-13T06:41:45.085Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核后续主线合并、锁测与上线证据",
+      "updated_at": "2026-12-13T06:41:45.085Z"
     },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
