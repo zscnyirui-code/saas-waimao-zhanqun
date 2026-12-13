@@ -1,0 +1,50 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "C1-HEADER-INQUIRY-INTAKE-DOT5",
+   "title": "核对并登记无表单页页头询盘按钮空跳转",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-16"
+   ],
+   "module": "C1",
+   "fps": [],
+   "accept": "按 C1-06、R-028 核对默认双语站表单页和无表单页的页头询盘目标，区分已有本页回退与缺失跨页目标；仅以分片登记渲染器责任线修复，不改源码或旧锁。"
+  },
+  {
+   "op": "task_add",
+   "id": "C1-HEADER-INQUIRY-TARGET",
+   "title": "让无表单页的页头询盘按钮指向同语种可达表单",
+   "kind": "fix",
+   "priority": "P1",
+   "module": "C1",
+   "deps": [
+    "FRZ-05",
+    "PKG-03",
+    "PKG-09",
+    "PKG-13",
+    "PKG-14",
+    "PKG-16"
+   ],
+   "fps": [],
+   "accept": "Dot3｜apps/renderer，C1-06、R-028：本页有 InquiryForm 时保留 #inquiry；无表单时按同语种 CONTACT 实际路由指向表单，改路由后同步，不能硬写 /contact。无可达目标不输出死链，禁用时不展示。锁测用 Worker 解析英中首页、联系页、隐私页及条款页的按钮链接，核对目标语言、唯一锚点和表单，不提交询盘。"
+  },
+  {
+   "op": "task_note",
+   "id": "C1-HEADER-INQUIRY-INTAKE-DOT5",
+   "text": "3e76a636：createDemoStorefront 本地 8 次 GET 均 200。compiler.ts:1516 固定 #inquiry；英中首页及联系页各有一个目标表单，/privacy、/terms、/zh-CN/privacy、/zh-CN/terms 均无该锚点。独立联系导航正常。#629 只含本页表单场景，未覆盖上述 4 页。未访问外网。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "C1-HEADER-INQUIRY-INTAKE-DOT5",
+   "title": "登记页头询盘空跳转",
+   "summary": "登记 Dot3 渲染器修复任务，未改业务代码。"
+  }
+ ]
+}
