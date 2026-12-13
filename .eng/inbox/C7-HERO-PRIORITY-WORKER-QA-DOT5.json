@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-HERO-PRIORITY-WORKER-QA-DOT5",
+      "title": "验收三套内置照明主题换首图后的买家图片优先级与脚本预算",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "module": "C7",
+      "fps": [],
+      "accept": "在本地三套内置照明主题依次轮换同一组轮播首图，真实编译、显式随版附合成静态图并发布；Worker 首页仅当前首图高优先且不懒载，其余轮播低优先懒载，尺寸和实际图片字节相符；回取自托管脚本，gzip 对照静态审计，首屏不超过 70 KiB。不推断浏览器 LCP/CLS 或线上表现。"
+    },
+    {
+      "op": "task_note",
+      "id": "C7-HERO-PRIORITY-WORKER-QA-DOT5",
+      "text": "C7-07/08：本地 Studio、Architectural、Industrial 三版轮换同一组三幅合成饰面色样。15 个 Worker GET 均 200，三次仅活动首图高优先且不懒载，其余六次低优先懒载；逐一核对尺寸、替代文本、实际 SVG 字节及 SHA-256。首屏自托管脚本摘要吻合，gzip 与编译审计一致且不超过 70 KiB。Vitest 1/1、类型、Biome 与锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C7-HERO-PRIORITY-WORKER-QA-DOT5",
+      "title": "锁定三套照明主题轮播换首图后的加载优先级与首屏预算",
+      "summary": "按实际首页地址回取图和脚本。合成静态图显式随版附入，仅验收 HTML 提示和文件，不代替自动转码、真机 4G、LCP/CLS 或线上测量。"
+    }
+  ]
+}
