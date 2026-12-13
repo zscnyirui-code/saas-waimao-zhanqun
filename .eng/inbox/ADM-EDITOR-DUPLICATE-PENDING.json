@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-DUPLICATE-PENDING",
+      "title": "编辑器复制页面待回执期间防重复触发与冲突反馈",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "C3-PUCK-B",
+        "C3-PUCK-C"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-10"
+      ],
+      "accept": "仅现有编辑器 C3-10 站点页面复制入口。通过原锁检查的明确点击才请求原源页和原目标路由；复制及成功后原刷新导航未结束时不可再重复发起复制。确认成功后才按原逻辑刷新并导航一次；失败或异常不导航、不自动重试，异常仅双语提示先核对清单而不透传原始错误，保留原只读守卫。不改接口、服务端、权限、路由生成、其它编辑动作、冻结测试。仅合成模拟动作，不接真实站点、不实际复制或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-DUPLICATE-PENDING",
+      "text": "E1 116:254，复制至清单刷新期间禁用重复复制；限制在原页面及语言，核对目标路径、新编号和版本。结果不明先提示核对，保留相邻表单。MWG: accessibility、button、html。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-DUPLICATE-PENDING",
+      "text": "基线 b1662879 原 12 红 6 绿，现 18/18；定向 170/170、类型、Biome、12 锁通过。离线 Chromium 中英三宽 6/6，含等待、清单刷新、迟到与失败回执、保留输入和单次模拟导航。只模拟动作，无站点写入。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-DUPLICATE-PENDING",
+      "title": "等待复制结果时阻止重复提交",
+      "summary": "复制失败或结果不明时保留输入，不显示内部错误。切换页面后不再因旧回执跳转。"
+    }
+  ]
+}

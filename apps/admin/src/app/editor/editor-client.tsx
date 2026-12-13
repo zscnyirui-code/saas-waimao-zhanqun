@@ -6,7 +6,8 @@ import '@puckeditor/core/puck.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
@@ -153,6 +154,17 @@ export function EditorClient({
   isReadOnlyByLockRef.current = isReadOnlyByLock
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
+
+  // 复制和随后刷新共用一把本地互斥锁；切页、换语言或卸载即作废，切回也不接旧回执。
+  const duplicateScope = useRef<{ pageId: string; locale: EditorLocale; pending: boolean } | null>(null)
+  const [duplicating, setDuplicating] = useState(false)
+  useLayoutEffect(() => {
+    duplicateScope.current = persistedPageId ? { pageId: persistedPageId, locale, pending: false } : null
+    setDuplicating(false)
+    return () => {
+      duplicateScope.current = null
+    }
+  }, [persistedPageId, locale])
 
   // 预览只属于发起它的这次输入；切走即丢弃，切回也不接收旧回包。等值的主题重载不算更改。
   if (
@@ -500,14 +512,49 @@ export function EditorClient({
   }
 
   const handleDuplicatePage = async (sourcePageId: string, newRoute: string): Promise<void> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return
-    const res = await duplicatePageAction(sourcePageId, newRoute).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
-    if (res.ok) {
-      setLifecycleNotice({ kind: 'ok', text: zh ? `已复制生成新页面 ${res.route}` : `Duplicated page to ${res.route}` })
+    const scope = duplicateScope.current
+    if (!scope || scope.pending || isReadOnlyByLockRef.current) return
+    scope.pending = true
+    setDuplicating(true)
+    setLifecycleNotice(null)
+    try {
+      let res: Awaited<ReturnType<typeof duplicatePageAction>> | null
+      try {
+        res = await duplicatePageAction(sourcePageId, newRoute)
+      } catch {
+        res = null
+      }
+      if (scope !== duplicateScope.current) return
+      if (res?.ok === false) {
+        setLifecycleNotice({
+          kind: 'error',
+          text: zh ? '复制失败，请核对页面路径和编辑权限。' : 'Could not duplicate the page. Check the path and your edit permissions.',
+        })
+        return
+      }
+      if (
+        res?.ok !== true ||
+        res.route !== newRoute ||
+        res.draftVersion !== 1 ||
+        !z.uuidv4().safeParse(res.pageId).success ||
+        res.pageId === scope.pageId ||
+        pages.some((p) => p.pageId === res.pageId)
+      ) {
+        setLifecycleNotice({
+          kind: 'error',
+          text: zh ? '复制结果尚不确定，请先核对站点页面列表。' : 'Could not confirm duplication. Check the site pages before trying again.',
+        })
+        return
+      }
       await loadPages()
+      if (scope !== duplicateScope.current) return
+      setLifecycleNotice({ kind: 'ok', text: zh ? `已复制生成新页面 ${res.route}` : `Duplicated page to ${res.route}` })
       handleSelectPage(res.pageId)
-    } else {
-      setLifecycleNotice({ kind: 'error', text: res.message })
+    } finally {
+      if (scope === duplicateScope.current) {
+        scope.pending = false
+        setDuplicating(false)
+      }
     }
   }
 
@@ -786,6 +833,7 @@ export function EditorClient({
           hideLockBanner
           onSelectPage={handleSelectPage}
           onCreatePage={handleCreatePage}
+          duplicating={duplicating}
           onDuplicatePage={(sourceId, route) => void handleDuplicatePage(sourceId, route)}
           onRenameRoute={handleRenameRoute}
           onDeletePage={(pageId) => void handleDeletePage(pageId)}
