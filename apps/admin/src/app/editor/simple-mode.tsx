@@ -3,7 +3,7 @@
 import { AppError } from '@platform/core'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
 import { describeMobileSaveState, listBlocks, type MobileSaveStatus, moveBlock, toggleHidden } from '@/editor/mobile-simple'
 import { fieldsForBlock, propLabel } from '@/editor/puck-config'
@@ -44,6 +44,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
   const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [announce, setAnnounce] = useState('')
+  const [pendingMove, setPendingMove] = useState<{ id: string; dir: 'up' | 'down'; target: number } | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const rows = listBlocks(page, coreRegistry, locale, requiredBlockIds)
   const saveView = saveStatus && saveStatus.kind !== 'idle' ? describeMobileSaveState(saveStatus, locale) : null
@@ -57,14 +58,25 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
     }
   }
 
-  // 移动后焦点留在被移动区块的同一个按钮（重排后按 id 找回）
-  const move = (id: string, dir: 'up' | 'down'): void => {
+  const move = (id: string, dir: 'up' | 'down', index: number): void => {
+    setAnnounce('')
     run(() => moveBlock(page, id, dir))
-    setAnnounce(dir === 'up' ? t('movedUp') : t('movedDown'))
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => listRef.current?.querySelector<HTMLElement>(`[data-move="${CSS.escape(`${id}:${dir}`)}"]`)?.focus()),
-    )
+    setPendingMove({ id, dir, target: index + (dir === 'up' ? -1 : 1) })
   }
+
+  // onChange 返回不代表父组件接受了移动（例如他人持锁）。只核对本轮实际渲染的顺序。
+  useLayoutEffect(() => {
+    if (!pendingMove) return
+    setPendingMove(null)
+    const { id, dir, target } = pendingMove
+    if (rows[target]?.id !== id) return
+    setAnnounce(dir === 'up' ? t('movedUp') : t('movedDown'))
+    const button = listRef.current?.querySelector<HTMLButtonElement>(`[data-move="${CSS.escape(`${id}:${dir}`)}"]`)
+    if (!button || button.disabled) return
+    button.focus()
+    // 已聚焦的按钮随区块移出视口时，再次 focus 不一定会滚动。
+    if (button.ownerDocument.activeElement === button) button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [pendingMove, rows, t])
 
   return (
     <section aria-label={t('blockList')} className="mt-4">
@@ -141,10 +153,16 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                   {row.required ? <span className="ml-2 rounded-full bg-info-soft px-2 py-0.5 text-xs text-info">{t('required')}</span> : null}
                   {row.hidden ? <span className="ml-2 rounded-full bg-warn-soft px-2 py-0.5 text-xs text-warn">{t('hiddenTag')}</span> : null}
                 </span>
-                <button type="button" className={BTN} data-move={`${row.id}:up`} disabled={index === 0} onClick={() => move(row.id, 'up')}>
+                <button type="button" className={BTN} data-move={`${row.id}:up`} disabled={index === 0} onClick={() => move(row.id, 'up', index)}>
                   {t('moveUp')}
                 </button>
-                <button type="button" className={BTN} data-move={`${row.id}:down`} disabled={index === rows.length - 1} onClick={() => move(row.id, 'down')}>
+                <button
+                  type="button"
+                  className={BTN}
+                  data-move={`${row.id}:down`}
+                  disabled={index === rows.length - 1}
+                  onClick={() => move(row.id, 'down', index)}
+                >
                   {t('moveDown')}
                 </button>
                 <button
