@@ -203,19 +203,26 @@ function lexSql(sql: string): SqlToken[] {
   return out
 }
 
-/** EXPAND 阶段破坏性语句检测：基于词法扫描的代码 token，返回违规标签 */
-function findExpandDestructive(sql: string): string[] {
+/** 收缩前的正向 SQL 只做词法检查，不执行计划，也不验证回退能力。 */
+function findDestructiveSql(sql: string, phase: 'EXPAND' | 'MIGRATE_DUAL_WRITE'): string[] {
   const toks = lexSql(sql)
   const found = new Set<string>()
   const w = (k: number) => (toks[k]?.kind === 'word' ? toks[k]?.text : undefined)
+  let onConflict = false
   for (let k = 0; k < toks.length; k++) {
     const t = w(k)
+    if (toks[k]?.kind === 'punct' && toks[k]?.text === ';') onConflict = false
+    if (t === 'on' && w(k + 1) === 'conflict') onConflict = true
     if (t === 'drop') found.add('DROP（列 / 表 / 索引 / 架构 / 视图 / 约束）')
     else if (t === 'truncate') found.add('TRUNCATE')
     else if (t === 'rename') found.add('RENAME（列 / 约束 / 表改名）')
     else if (t === 'delete') found.add('DELETE')
-    else if (t === 'do') found.add('DO 块（不可审计）')
-    else if (t === 'execute') found.add('EXECUTE 动态 SQL（不可审计）')
+    else if (t === 'do') {
+      // 双写回填的 ON CONFLICT [冲突目标] DO NOTHING / UPDATE 不是匿名代码块。
+      const upsert = phase === 'MIGRATE_DUAL_WRITE' && onConflict && (w(k + 1) === 'nothing' || w(k + 1) === 'update')
+      if (!upsert) found.add('DO 块（不可审计）')
+      onConflict = false
+    } else if (t === 'execute') found.add('EXECUTE 动态 SQL（不可审计）')
     else if (t === 'alter' && w(k + 1) === 'table') {
       for (let j = k + 2; j < toks.length && toks[j]?.text !== ';'; j++) {
         if (w(j) !== 'type') continue
@@ -244,9 +251,15 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
   const cp = m.canaryPolicy as Record<string, unknown> | undefined
   if (!cp || typeof cp !== 'object') invalidMatrix('缺少 canaryPolicy')
   const stages = cp.stagesPercent
-  if (!Array.isArray(stages) || stages.length === 0 || !stages.every((n) => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 100)) {
-    invalidMatrix('canaryPolicy.stagesPercent 非法')
+  if (!Array.isArray(stages) || stages.length < 2) invalidMatrix('canaryPolicy.stagesPercent 至少需要试投和全量两个阶段')
+  let previous = 0
+  for (const stage of stages) {
+    if (typeof stage !== 'number' || !Number.isFinite(stage) || stage <= previous || stage > 100) {
+      invalidMatrix('canaryPolicy.stagesPercent 必须在 (0, 100] 内严格递增')
+    }
+    previous = stage
   }
+  if (previous !== 100) invalidMatrix('canaryPolicy.stagesPercent 必须以 100 结束')
   for (const k of ['maxErrorRateBps', 'maxP95LatencyMs'] as const) {
     if (typeof cp[k] !== 'number' || !Number.isFinite(cp[k]) || (cp[k] as number) < 0) invalidMatrix(`canaryPolicy.${k} 非法`)
   }
@@ -331,7 +344,7 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
   return {
     loadEnvironmentMatrix() {
       const configPath = resolve(repoRoot(), 'infra/environments/environments.json')
-      return JSON.parse(readFileSync(configPath, 'utf8')) as EnvironmentMatrixConfig
+      return validateMatrixShape(JSON.parse(readFileSync(configPath, 'utf8')))
     },
 
     validateEnvironmentBoot(input) {
@@ -501,8 +514,8 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
           violations.push(`阶段 ${step.phase} 缺少可回退 rollbackSql`)
         }
 
-        if (step.phase === 'EXPAND') {
-          for (const label of findExpandDestructive(step.sql)) violations.push(`EXPAND 阶段禁止破坏性语句：${label}`)
+        if (step.phase === 'EXPAND' || step.phase === 'MIGRATE_DUAL_WRITE') {
+          for (const label of findDestructiveSql(step.sql, step.phase)) violations.push(`${step.phase} 阶段禁止破坏性语句：${label}`)
         }
 
         if (step.phase === 'MIGRATE_DUAL_WRITE' && !step.dualWriteFlagKey?.trim()) {
@@ -580,6 +593,10 @@ export function createEnvAndReleaseGovernanceService(opts: { readonly db: Db }):
       }
       if (entry.state.status !== 'CANARY_RUNNING') {
         throw new AppError('invalid_state', `发布 ${entry.state.releaseId} 已处于终态 ${entry.state.status}，不再接受评估`)
+      }
+      // 整包不合法时尚未发生评估；对象内的异常指标仍按下方不健康规则回滚。
+      if (telemetry === null || typeof telemetry !== 'object' || Array.isArray(telemetry)) {
+        throw new AppError('invalid_input', '金丝雀评估需要非数组的遥测对象')
       }
       const { canaryPolicy } = this.loadEnvironmentMatrix()
       const validMetric = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0

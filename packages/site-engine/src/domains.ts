@@ -4,7 +4,8 @@ import { AppError, assertTrust, type TrustLevel } from '@platform/core'
 import { assertSafeIdentifier, assertValidCustomHostname, getOrCreateTenantState, normalizeHostname, type SiteEngineState } from './shared.ts'
 import type { BoundDomainRecord, SiteEngine, SiteEngineDeps, SubdomainCheckResult } from './types.ts'
 
-const DEFAULT_MAX_CUSTOM_DOMAINS_PER_TENANT = 5
+// R-061 / 0965：未另设上限时，默认可登记两个自有域名（如根域与 www）。
+const DEFAULT_MAX_CUSTOM_DOMAINS_PER_TENANT = 2
 
 /** C8-01 系统保留子域词（基础设施、后台入口、邮箱服务与平台敏感路径） */
 const RESERVED_SUBDOMAIN_WORDS = new Set([

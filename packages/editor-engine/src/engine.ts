@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { resolveAppProfile, resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, assertCan, type SiteLocale, type TenantContext, type TrustLevel } from '@platform/core'
 import { scanClaimsAndOutput } from '@platform/guards'
@@ -17,6 +18,7 @@ import {
   type SitePageInput,
   type SiteSettings,
   type ThemeOverrides,
+  walkBlocks,
 } from '@platform/sitespec'
 import type {
   EditorBlockFieldBinding,
@@ -199,7 +201,7 @@ function computePageDiff(fromVersion: number, toVersion: number, fromData: PageD
     const prevBlock = fromBlocks.get(id)
     if (!prevBlock) {
       addedBlockIds.push(id)
-    } else if (JSON.stringify(prevBlock) !== JSON.stringify(nextBlock)) {
+    } else if (!isDeepStrictEqual(prevBlock, nextBlock)) {
       modifiedBlockIds.push(id)
     }
   }
@@ -210,7 +212,7 @@ function computePageDiff(fromVersion: number, toVersion: number, fromData: PageD
     }
   }
 
-  const rootChanged = JSON.stringify(fromData?.root ?? null) !== JSON.stringify(toData?.root ?? null)
+  const rootChanged = !isDeepStrictEqual(fromData?.root ?? null, toData?.root ?? null)
   const zhParts: string[] = []
   const enParts: string[] = []
 
@@ -663,7 +665,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
       assertCan(ctx, 'page.edit', 'read')
       const tenant = tenants.get(ctx.tenantId)
       if (!tenant) return []
-      return tenant.redirects.map((r) => ({ ...r }))
+      // C3-10：发布时当前页面优先于历史 301；隐藏冲突来源，不改写改址历史或已发布的快照。
+      const currentRoutes = new Set(Array.from(tenant.pages.values(), (page) => page.route))
+      return tenant.redirects.filter((rule) => !currentRoutes.has(rule.fromRoute)).map((rule) => ({ ...rule }))
     },
 
     getPage(ctx, pageId) {
@@ -735,11 +739,27 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
 
       switch (cmd.kind) {
         case 'INSERT_BLOCK': {
+          if (!Number.isInteger(cmd.index)) {
+            throw new AppError('invalid_input', 'insert index must be an integer')
+          }
           if (cmd.index < 0 || cmd.index > nextPageData.content.length) {
             throw new AppError('invalid_input', `insert index ${cmd.index} out of bounds`)
           }
           if (collectAllBlocks(nextPageData).has(cmd.block.props.id)) {
             throw new AppError('invalid_input', `duplicate block id ${cmd.block.props.id}`)
+          }
+          // 新布局的子编号也必须在目标语言页内唯一。只沿 SiteSpec 声明的插槽走，不把普通列表当作子区块。
+          const slotsOf = (type: string) => renderer.fullBlockRegistry.get(type)?.slots ?? []
+          if (slotsOf(cmd.block.type).length > 0) {
+            const ids = new Set<string>()
+            walkBlocks(nextPageData, slotsOf, ({ block }) => {
+              if (isComponentBlock(block)) ids.add(block.props.id)
+            })
+            walkBlocks({ content: [cmd.block] }, slotsOf, ({ block }) => {
+              if (!isComponentBlock(block)) return
+              if (ids.has(block.props.id)) throw new AppError('invalid_input', `duplicate block id ${block.props.id}`)
+              ids.add(block.props.id)
+            })
           }
           nextPageData.content.splice(cmd.index, 0, structuredClone(cmd.block))
           if (cmd.required && !nextRequiredIds.includes(cmd.block.props.id)) {
@@ -750,6 +770,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           break
         }
         case 'REORDER_BLOCK_DRAG': {
+          if (!Number.isInteger(cmd.fromIndex) || !Number.isInteger(cmd.toIndex)) {
+            throw new AppError('invalid_input', 'reorder indices must be integers')
+          }
           if (cmd.fromIndex < 0 || cmd.fromIndex >= nextPageData.content.length || cmd.toIndex < 0 || cmd.toIndex >= nextPageData.content.length) {
             throw new AppError('invalid_input', 'reorder index out of bounds')
           }
@@ -766,6 +789,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           const idx = nextPageData.content.findIndex((b) => b.props.id === cmd.blockId)
           if (idx < 0) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
+          }
+          if (cmd.direction !== 'UP' && cmd.direction !== 'DOWN') {
+            throw new AppError('invalid_input', 'move direction must be UP or DOWN')
           }
           const targetIdx = cmd.direction === 'UP' ? idx - 1 : idx + 1
           if (targetIdx < 0 || targetIdx >= nextPageData.content.length) {
@@ -785,6 +811,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (!target) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          if (typeof cmd.hidden !== 'boolean') {
+            throw new AppError('invalid_input', 'hidden must be a boolean')
+          }
           ;(target.props as Record<string, unknown>).hidden = cmd.hidden
           summaryZh = `${cmd.hidden ? '隐藏' : '显示'}区块 ${cmd.blockId}`
           summaryEn = `${cmd.hidden ? 'Hidden' : 'Shown'} block ${cmd.blockId}`
@@ -799,6 +828,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (!target) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          if (typeof cmd.nextValue !== 'string') {
+            throw new AppError('invalid_input', 'nextValue must be a string')
+          }
           ;(target.props as Record<string, unknown>)[cmd.propKey] = cmd.nextValue
           summaryZh = `修改区块 ${cmd.blockId} 字段 ${cmd.propKey}`
           summaryEn = `Updated ${cmd.blockId}.${cmd.propKey}`
@@ -807,6 +839,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         case 'SELECT_ASSET_FOR_SLOT': {
           if (cmd.asset.origin === 'AI_GENERATED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
             throw new AppError('invalid_input', 'AI_GENERATED images are forbidden in REAL_PRODUCT_PHOTO slots (C3-04)')
+          }
+          if (cmd.asset.origin === 'STOCK_LICENSED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
+            throw new AppError('invalid_input', 'STOCK_LICENSED images are forbidden in REAL_PRODUCT_PHOTO slots (B5-01)')
           }
           const isBound = page.factBindings.some((b) => b.blockId === cmd.blockId && b.propKey === cmd.propKey)
           if (isBound) {
@@ -832,6 +867,20 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (idx < 0) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          // C3-05：删除布局会同时移除其子树；只检查当前语言页中由注册表声明的插槽。
+          const target = nextPageData.content[idx]
+          if (target && page.requiredBlockIds.length) {
+            const required = new Set(page.requiredBlockIds)
+            walkBlocks(
+              { content: [target] },
+              (type) => renderer.fullBlockRegistry.get(type)?.slots ?? [],
+              ({ block }) => {
+                if (isComponentBlock(block) && required.has(block.props.id)) {
+                  throw new AppError('invalid_input', `required block ${block.props.id} cannot be deleted (C3-05)`)
+                }
+              },
+            )
+          }
           nextPageData.content.splice(idx, 1)
           nextFactBindings = nextFactBindings.filter((b) => b.blockId !== cmd.blockId)
           summaryZh = `删除区块 ${cmd.blockId}`
@@ -853,6 +902,14 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (!srcBlock) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          // 命令只提供一个新编号；连同子区块复制会在同一页重复使用它们的编号。
+          const registry = renderer.fullBlockRegistry
+          for (const slot of registry.get(srcBlock.type)?.slots ?? []) {
+            const children = srcBlock.props[slot]
+            if (Array.isArray(children) && children.some((child) => isComponentBlock(child) && registry.has(child.type))) {
+              throw new AppError('invalid_input', 'duplicating a block with nested blocks requires new child IDs')
+            }
+          }
           const duplicated = structuredClone(srcBlock)
           duplicated.props = { ...duplicated.props, id: cmd.newBlockId }
           nextPageData.content.splice(idx + 1, 0, duplicated)
@@ -862,17 +919,19 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         }
       }
 
-      page.undoStack.push(cloneEditableSnapshot(page))
-      page.redoStack.length = 0
-
       const nextLocales: Partial<Record<SiteLocale, PageData>> = {
         ...page.locales,
         [cmd.locale]: nextPageData,
       }
+      // 同值命令仍记版本和审计；仅实际编辑才占用撤销步骤、清空重做和更新译文状态。
+      if (!isDeepStrictEqual(page.locales[cmd.locale], nextPageData)) {
+        page.undoStack.push(cloneEditableSnapshot(page))
+        page.redoStack.length = 0
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
+      }
       page.locales = nextLocales
       page.factBindings = nextFactBindings
       page.requiredBlockIds = nextRequiredIds
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId
@@ -962,15 +1021,17 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
       }
 
       const defaultLocale = tenant.settings?.defaultLocale ?? 'en'
-      page.undoStack.push(cloneEditableSnapshot(page))
-      page.redoStack.length = 0
-
       const nextLocales: Partial<Record<SiteLocale, PageData>> = {
         ...page.locales,
         [input.locale]: structuredClone(input.pendingData),
       }
+      // 同值保存仍记版本和审计，但不占用撤销步骤、清空重做或改变译文状态。
+      if (!isDeepStrictEqual(page.locales[input.locale], nextLocales[input.locale])) {
+        page.undoStack.push(cloneEditableSnapshot(page))
+        page.redoStack.length = 0
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
+      }
       page.locales = nextLocales
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId

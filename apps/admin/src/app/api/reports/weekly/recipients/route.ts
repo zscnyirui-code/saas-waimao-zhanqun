@@ -1,11 +1,12 @@
-// G4-04：只登记周报额外收件人；所有者始终隐式接收。此处不生成或发送周报。
+// G4-04：查看或登记周报额外收件人；所有者始终隐式接收。此处不生成或发送周报。
 import { ERROR_CODES } from '@platform/core'
 import { z } from 'zod'
 import { getDb } from '@/server/db'
 import { currentSession } from '@/server/session'
 
 const headers = { 'Cache-Control': 'private, no-store' }
-const schema = z.strictObject({ userId: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i) })
+const userIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const schema = z.strictObject({ userId: z.string().regex(userIdPattern) })
 const maxBytes = 4096
 
 function failure(code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'not_found' | 'external_unavailable', status: number = ERROR_CODES[code]) {
@@ -34,6 +35,44 @@ async function recipientId(request: Request): Promise<string | Response> {
     return failure('invalid_input')
   } finally {
     reader.releaseLock()
+  }
+}
+
+const pageSize = 50
+
+export async function GET(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    const params = new URL(request.url).searchParams
+    const after = params.get('after')
+    if (request.body !== null || params.size > 1 || (params.size === 1 && (after === null || after.length !== 36 || !userIdPattern.test(after)))) {
+      return failure('invalid_input')
+    }
+
+    const db = await getDb()
+    const { rows } = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, (tx) =>
+      tx.query<{ userId: string | null }>(
+        `SELECT page.user_id AS "userId"
+         FROM tenant t JOIN membership actor ON actor.tenant_id=t.id AND actor.user_id=$2
+         LEFT JOIN LATERAL (
+           SELECT r.user_id FROM weekly_report_recipient r
+           JOIN membership m ON m.tenant_id=r.tenant_id AND m.user_id=r.user_id AND m.role<>'OWNER'
+           WHERE r.tenant_id=t.id AND ($3::uuid IS NULL OR r.user_id>$3::uuid)
+           ORDER BY r.user_id LIMIT $4
+         ) page ON true
+         WHERE t.id=$1 AND t.status IN ('ACTIVE','ONBOARDING') AND actor.status='ACTIVE' AND actor.role='OWNER'
+         ORDER BY page.user_id`,
+        [session.tenantId, session.userId, after, pageSize + 1],
+      ),
+    )
+    // 零行是未授权；所有者的空配置返回一行 NULL。不按目标成员状态过滤：配置不等于投递资格。
+    if (rows.length === 0) return failure('forbidden')
+    const items = rows.slice(0, pageSize).filter((row): row is { userId: string } => row.userId !== null)
+    return Response.json({ items, nextCursor: rows.length > pageSize ? items[pageSize - 1]?.userId : null }, { headers })
+  } catch (error) {
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
   }
 }
 

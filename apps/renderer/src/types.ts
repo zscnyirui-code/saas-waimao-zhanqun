@@ -33,6 +33,9 @@ export interface CompiledReleaseArtifact {
   readonly hashedCssPath: string
   readonly hashedInteractiveJsPath: string | null
   readonly interactiveScriptGzipBytes: number
+  /** C1-MOTION / C7-08 两级预算：首屏后延迟加载的自托管动效脚本路径与压缩体积（<= 120 KB） */
+  readonly hashedMotionJsPath?: string | null
+  readonly motionScriptGzipBytes?: number
   readonly searchDocumentsCount: number
 }
 
@@ -40,6 +43,8 @@ export interface PerformanceBudgetAudit {
   readonly withinBudget: boolean
   readonly compressedScriptBytes: number
   readonly maxAllowedScriptBytes: number
+  readonly deferredMotionScriptBytes?: number
+  readonly maxAllowedMotionScriptBytes?: number
   readonly hasLcpHeroHighPriority: boolean
   readonly allOffscreenImagesLazy: boolean
   readonly allImagesHaveDimensions: boolean

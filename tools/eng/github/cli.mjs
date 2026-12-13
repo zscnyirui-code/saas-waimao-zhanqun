@@ -21,13 +21,25 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
+import {
+  DEPLOY_WORKFLOW_FILE,
+  evaluateAutomerge,
+  evaluateDeployHandoff,
+  isAuthenticWorkflowRun,
+  isListCandidateForAutomerge,
+  isQuickBlockedForAutomerge,
+  REQUIRED_CHECK_WORKFLOWS,
+  selectCatchupPrNumbersFromGraphql,
+} from './automerge.mjs'
+import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicy } from './claims-git-v2-policy.mjs'
+import { extractWorkflowRunPrNumbers, planPrHeal, STALE_LABEL, shouldFetchCommentsForHeal } from './healer.mjs'
+import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
-import { readGitClaimPolicy } from './claims-git-v2-policy.mjs'
 import {
   changeFindings,
+  effectiveStateTasks,
   formatPrMarker,
   hardenedClaimedPrProblems,
-  effectiveStateTasks,
   lockedChangeProblems,
   manualLabelers,
   parseIssueMarker,
@@ -398,11 +410,17 @@ async function freshLabelActorOf(number, label, labels, headRef, headSha) {
 const treePaths = (rev) => gitRaw(['ls-tree', '-r', '-z', '--name-only', rev]).split('\0').filter(Boolean)
 
 /** 开 PR 的账号对本仓库的权限（admin、maintain、write、triage、read、none）；读不到为 null */
-async function permissionOf(login) {
+async function permissionOf(login, cache) {
+  if (cache?.has(login)) return cache.get(login)
   try {
     const r = await gh('GET', `/collaborators/${encodeURIComponent(login)}/permission`)
-    return typeof r.data?.permission === 'string' ? r.data.permission : null
-  } catch {
+    const perm = typeof r.data?.permission === 'string' ? r.data.permission : null
+    cache?.set(login, perm)
+    return perm
+  } catch (e) {
+    if (!/失败：404\b/.test(String(e?.message))) {
+      log(`读取协作者权限失败（${clean(login, 80)}）：${clean(e?.message ?? String(e), 200)}`)
+    }
     return null
   }
 }
@@ -468,25 +486,43 @@ async function policy() {
     const merged = JSON.parse(gitRaw(['show', `${mergedTree}:.eng/state.json`]))
     stateTasks = effectiveStateTasks(stateTasks, merged?.tasks)
   } catch {}
-  // 所有 PR 都查大小写冲突（所有者的 macOS 不区分大小写）
-  const problems = pathProblems({ files, basePaths: treePaths('HEAD') })
+  // ENG-22：分片台账（.eng/inbox/*.json）严格校验（只允许新增合法 JSON）；新登记的任务也合入 stateTasks 供 3.16/3.18 核验
+  const inboxCheck = inboxPolicyCheck({
+    files,
+    readMergedFile: (p) => {
+      try {
+        return gitRaw(['show', `${mergedTree}:${p}`])
+      } catch {
+        return null
+      }
+    },
+    baseTasks: stateTasks,
+  })
+  if (Object.keys(inboxCheck.addedTasks).length > 0) {
+    stateTasks = effectiveStateTasks(stateTasks, inboxCheck.addedTasks)
+  }
+  // 所有 PR 都查大小写冲突（所有者的 macOS 不区分大小写）与分片台账格式
+  const problems = [...pathProblems({ files, basePaths: treePaths('HEAD') }), ...inboxCheck.problems]
   if (looksAuto) {
     const sameRepo = typeof pr.head?.repo?.full_name === 'string' && pr.head.repo.full_name === pr.base?.repo?.full_name
     // 3.17：owners 与 labelers 贴的 agents:manual 都算数（会话可以自己贴）
     const owners = manualLabelers(r)
     const author = pr.user?.login
     const title = String(pr.title ?? '')
+    const permCache = new Map()
     const manualBy = await freshLabelActorOf(pr.number, 'agents:manual', labels, headRef, headSha)
     // 3.19：对本仓库有写权限的账号贴的也算（成员各自的云端会话、连接器工位都能自己贴），不必逐个登记 labelers
-    if (typeof manualBy === 'string' && !owners.includes(manualBy) && WRITE_PERMISSIONS.includes(await permissionOf(manualBy))) owners.push(manualBy)
+    if (typeof manualBy === 'string' && !owners.includes(manualBy) && WRITE_PERMISSIONS.includes(await permissionOf(manualBy, permCache))) owners.push(manualBy)
     // 读不到一律按 null：不放行
-    const permission = typeof author === 'string' ? await permissionOf(author) : null
-    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, async (endpoint) => {
-      try { return (await gh('GET', endpoint)).data } catch (error) {
-        if (/失败：404\b/.test(error.message)) return null
-        throw error
-      }
+    const permission = typeof author === 'string' ? await permissionOf(author, permCache) : null
+    const claimGetter = createPolicyClaimGetter({
+      restGet: async (endpoint) => (await gh('GET', endpoint)).data,
+      gitFallback: (endpoint, ctx) => readGitClaimLeaseFromGit(endpoint, { cwd: ROOT, refByCommit: ctx?.refByCommit }),
+      onError: ({ endpoint, stage, error }) => {
+        log(`Git-v2 读取异常（${stage} ${clean(endpoint, 120)}）：${clean(error?.message ?? String(error), 200)}`)
+      },
     })
+    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, claimGetter)
     const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
     problems.push(...claimPolicy.problems)
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
@@ -830,14 +866,463 @@ async function workPrompt() {
   return out
 }
 
+// ---------------------------------------------------------------- inbox-rollup & automerge（ENG-22）
+
+async function inboxRollup() {
+  const res = applyInboxRollup({
+    root: ROOT,
+    runEng: (actor, args) => eng(actor, args, { untrusted: true }),
+  })
+  const lines = [
+    '### 分片台账归并（.eng/inbox/）',
+    '',
+    `已处理：${res.processed.length ? res.processed.join('、') : '无'}`,
+    `已隔离：${res.rejected.length ? res.rejected.map((r) => `${r.file}（${clean(r.reason, 120)}）`).join('；') : '无'}`,
+  ]
+  summary(lines.join('\n'))
+  return res
+}
+
+async function rawCheckRunsForCommit(sha, filter = 'all', cache) {
+  const key = `${sha}:${filter}`
+  if (cache?.has(key)) return cache.get(key)
+  const runs = []
+  let next = `/commits/${sha}/check-runs?filter=${encodeURIComponent(filter)}&per_page=100`
+  for (let page = 0; next && page < 10; page++) {
+    const r = await gh('GET', next)
+    runs.push(...(r.data?.check_runs ?? []))
+    next = r.next
+  }
+  cache?.set(key, runs)
+  return runs
+}
+
+async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
+  const matching = rawRuns.filter((c) => c?.name === spec.name)
+  if (matching.length === 0) return []
+  const out = []
+  for (const c of matching) {
+    const suite = c.check_suite?.id
+    if (!Number.isInteger(suite)) continue
+    if (!suitesCache.has(suite)) {
+      suitesCache.set(suite, (await gh('GET', `/actions/runs?check_suite_id=${suite}&per_page=5`)).data?.workflow_runs ?? [])
+    }
+    const wf = suitesCache.get(suite)
+    if (!wf.some((w) => isAuthenticWorkflowRun({ run: w, expectedPath: spec.path, expectedEvent: spec.event, prNumber, baseRef: 'main' }))) {
+      continue
+    }
+    out.push({
+      name: c.name,
+      headSha: c.head_sha,
+      status: c.status,
+      conclusion: c.conclusion,
+      startedAt: c.started_at,
+      completedAt: c.completed_at,
+    })
+  }
+  return out
+}
+
+const isHealFailureCandidate = (c, specName, headSha) =>
+  c?.name === specName && c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
+
+function readWorkflowRunContext() {
+  const eventName = process.env.GITHUB_EVENT_NAME ?? ''
+  const ev = process.env.GITHUB_EVENT_PATH ? readJson(process.env.GITHUB_EVENT_PATH, null) : null
+  const isWorkflowRun = eventName ? eventName === 'workflow_run' : Boolean(ev?.workflow_run)
+  return { isWorkflowRun, ev }
+}
+
+async function resolveScopedPullItems({ isWorkflowRun, ev, listFilter, maxCount }) {
+  if (isWorkflowRun) {
+    const scopedNumbers = extractWorkflowRunPrNumbers(ev, 'main')
+    if (scopedNumbers.length > 0) {
+      return scopedNumbers.map((number) => ({ number }))
+    }
+    const headBranch = ev?.workflow_run?.head_branch
+    if (typeof headBranch === 'string' && headBranch && headBranch !== 'main' && REPO.includes('/')) {
+      const owner = REPO.split('/')[0]
+      const list = await ghAll(`/pulls?state=open&base=main&head=${encodeURIComponent(`${owner}:${headBranch}`)}&per_page=20`, 20)
+      return list.filter(listFilter).slice(0, maxCount)
+    }
+  }
+  const pulls = await ghAll('/pulls?state=open&base=main&sort=updated&direction=asc&per_page=100', 100)
+  return pulls.filter(listFilter).slice(0, maxCount)
+}
+
+async function openStopIssuesCount() {
+  const list = await ghAll('/issues?state=open&labels=agents%3Astop&per_page=100', 100)
+  return list.filter((i) => !i.pull_request).length
+}
+
+function appendAutomergeHandoff(filePath, records) {
+  if (!filePath || !Array.isArray(records) || records.length === 0) return
+  const existing = readJson(filePath, null)
+  const mergedPrs = Array.isArray(existing?.mergedPrs) ? [...existing.mergedPrs] : []
+  const seen = new Set(mergedPrs.map((m) => `${m?.number}:${m?.headSha}`))
+  for (const r of records) {
+    const key = `${r.number}:${r.headSha}`
+    if (!seen.has(key)) {
+      mergedPrs.push(r)
+      seen.add(key)
+    }
+  }
+  fs.mkdirSync(path.dirname(filePath), { recursive: true })
+  const tmp = `${filePath}.${process.pid}.tmp`
+  fs.writeFileSync(tmp, `${JSON.stringify({ schema: 1, mergedPrs }, null, 2)}\n`, 'utf8')
+  fs.renameSync(tmp, filePath)
+}
+
+async function tryAutomergeCandidates(candidates, { stopVar, stopIssuesCount }) {
+  const merged = []
+  const handoffProofs = []
+  const skipped = []
+  const permCache = new Map()
+  const suitesCache = new Map()
+  const checkRunsCache = new Map()
+  for (const item of candidates) {
+    const pr = (await gh('GET', `/pulls/${item.number}`)).data
+    const headSha = String(pr?.head?.sha ?? '')
+    const cheapBlock = !isListCandidateForAutomerge(pr, 'main') || pr?.mergeable === false || pr?.mergeable_state === 'dirty' || !/^[0-9a-f]{40}$/.test(headSha)
+    const authorPermission = !cheapBlock && typeof pr?.user?.login === 'string' ? await permissionOf(pr.user.login, permCache) : null
+    if (isQuickBlockedForAutomerge(pr, authorPermission, 'main')) {
+      const quickVerdict = evaluateAutomerge({ pr, authorPermission, policyRuns: [], ciRuns: [], stopVar, stopIssuesCount })
+      skipped.push({ number: pr.number, problems: quickVerdict.problems })
+      continue
+    }
+    const rawRuns = await rawCheckRunsForCommit(headSha, 'all', checkRunsCache)
+    const policyRuns = await authenticRunsForSpec(rawRuns, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+    const ciRuns = await authenticRunsForSpec(rawRuns, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
+    const verdict = evaluateAutomerge({ pr, authorPermission, policyRuns, ciRuns, stopVar, stopIssuesCount })
+    if (!verdict.eligible) {
+      skipped.push({ number: pr.number, problems: verdict.problems })
+      continue
+    }
+    try {
+      const m = await gh('PUT', `/pulls/${pr.number}/merge`, { sha: verdict.sha, merge_method: 'merge' })
+      const mergeSha = m.data?.sha ?? null
+      merged.push({ number: pr.number, sha: verdict.sha, mergeSha })
+      handoffProofs.push({
+        number: pr.number,
+        baseRef: 'main',
+        headSha: verdict.sha,
+        mergeSha,
+        policy: { headSha: verdict.sha, status: 'completed', conclusion: 'success' },
+        ci: { headSha: verdict.sha, status: 'completed', conclusion: 'success' },
+      })
+    } catch (e) {
+      const msg = clean(e?.message ?? String(e), 200)
+      skipped.push({ number: pr.number, problems: [`合并请求未完成：${msg}`] })
+      log(`自动合并 PR #${pr.number} 跳过：${msg}`)
+    }
+  }
+  appendAutomergeHandoff(process.env.AUTOMERGE_HANDOFF_FILE || '', handoffProofs)
+  return { merged, skipped }
+}
+
+async function automerge() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopVar === '1' || stopIssuesCount !== 0) {
+    summary(`### 自动合并\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
+    return { merged: [], skipped: [], stopped: true }
+  }
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  if (isWorkflowRun && ev?.workflow_run?.conclusion && ev.workflow_run.conclusion !== 'success') {
+    summary(`### 自动合并\n\n已跳过：workflow_run 结论为 ${clean(ev.workflow_run.conclusion, 40)}`)
+    return { merged: [], skipped: [], stopped: false }
+  }
+  const candidates = await resolveScopedPullItems({
+    isWorkflowRun,
+    ev,
+    listFilter: (p) => isListCandidateForAutomerge(p, 'main'),
+    maxCount: 20,
+  })
+  const { merged, skipped } = await tryAutomergeCandidates(candidates, { stopVar, stopIssuesCount })
+  const lines = [
+    '### 事件驱动自动合并（ENG-22）',
+    '',
+    `本次合并：${merged.length ? merged.map((m) => `#${m.number}`).join('、') : '无'}`,
+    `本次跳过：${skipped.length}`,
+  ]
+  summary(lines.join('\n'))
+  return { merged, skipped, stopped: false }
+}
+
+const CATCHUP_GRAPHQL_QUERY = `
+query($owner:String!,$name:String!){
+  repository(owner:$owner,name:$name){
+    pullRequests(states:OPEN,baseRefName:"main",first:100,orderBy:{field:UPDATED_AT,direction:DESC}){
+      nodes{
+        number
+        isDraft
+        mergeable
+        baseRefName
+        headRefOid
+        updatedAt
+        baseRepository{nameWithOwner}
+        headRepository{nameWithOwner}
+        labels(first:15){nodes{name}}
+        commits(last:1){
+          nodes{
+            commit{
+              oid
+              statusCheckRollup{
+                contexts(last:50){
+                  nodes{
+                    __typename
+                    ... on CheckRun { name status conclusion startedAt completedAt }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}`
+
+async function automergeCatchup() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopVar === '1' || stopIssuesCount !== 0) {
+    summary(`### 自动合并补合\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
+    return { merged: [], skipped: [], stopped: true }
+  }
+  if (!REPO.includes('/')) throw new CliError('GITHUB_REPOSITORY 不对')
+  const [owner, name] = REPO.split('/')
+  const gql = await gh('POST', process.env.GITHUB_GRAPHQL_URL || `${API}/graphql`, {
+    query: CATCHUP_GRAPHQL_QUERY,
+    variables: { owner, name },
+  })
+  if (gql.data?.errors?.length) {
+    throw new CliError(`GraphQL 扫描滞留 PR 失败：${clean(gql.data.errors[0]?.message)}`)
+  }
+  const prNumbers = selectCatchupPrNumbersFromGraphql(gql.data, { baseRef: 'main', maxCount: 8 })
+  if (prNumbers.length === 0) {
+    summary('### 自动合并补合\n\n无滞留双绿 PR。')
+    return { merged: [], skipped: [], stopped: false }
+  }
+  const { merged, skipped } = await tryAutomergeCandidates(
+    prNumbers.map((number) => ({ number })),
+    { stopVar, stopIssuesCount },
+  )
+  const lines = [
+    '### 自动合并补合（并发取消/重跑兜底）',
+    '',
+    `本次补合：${merged.length ? merged.map((m) => `#${m.number}`).join('、') : '无'}`,
+    `本次跳过：${skipped.length}`,
+  ]
+  summary(lines.join('\n'))
+  return { merged, skipped, stopped: false }
+}
+
+async function heal() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopVar === '1' || stopIssuesCount !== 0) {
+    summary(`### PR 自愈\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
+    return { executed: [], stopped: true }
+  }
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  const pulls = await resolveScopedPullItems({
+    isWorkflowRun,
+    ev,
+    listFilter: (p) => typeof p?.base?.repo?.full_name === 'string' && p.base.repo.full_name === p?.head?.repo?.full_name,
+    maxCount: 30,
+  })
+  const executed = []
+  const nowMs = Date.now()
+  const suitesCache = new Map()
+  const checkRunsCache = new Map()
+  for (const item of pulls) {
+    const pr = (await gh('GET', `/pulls/${item.number}`)).data
+    if (pr?.state !== 'open' || pr.base?.ref !== 'main') continue
+    if (typeof pr.base?.repo?.full_name !== 'string' || pr.base.repo.full_name !== pr.head?.repo?.full_name) continue
+    const headSha = String(pr?.head?.sha ?? '')
+    let policyRuns = []
+    let ciRuns = []
+    if (/^[0-9a-f]{40}$/.test(headSha)) {
+      const rawRuns = await rawCheckRunsForCommit(headSha, 'latest', checkRunsCache)
+      const failedPolicyRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.policy.name, headSha))
+      const failedCiRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.ci.name, headSha))
+      if (failedPolicyRaw.length > 0) {
+        policyRuns = await authenticRunsForSpec(failedPolicyRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+      }
+      if (failedCiRaw.length > 0) {
+        ciRuns = await authenticRunsForSpec(failedCiRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
+      }
+    }
+    const existingComments = shouldFetchCommentsForHeal({ pr, policyRuns, ciRuns })
+      ? (await ghAll(`/issues/${pr.number}/comments?per_page=100`, 200)).map((c) => ({ author: c?.user?.login ?? null, body: c?.body ?? '' }))
+      : []
+    const plan = planPrHeal({ pr, nowMs, policyRuns, ciRuns, existingComments })
+    for (const act of plan.actions) {
+      try {
+        if (act.type === 'update_branch') {
+          await gh('PUT', `/pulls/${pr.number}/update-branch`, { expected_head_sha: act.sha })
+        } else if (act.type === 'diagnose_comment') {
+          await gh('POST', `/issues/${pr.number}/comments`, { body: act.body })
+        } else if (act.type === 'mark_stale_draft') {
+          await ensureLabels([STALE_LABEL])
+          await gh('POST', `/issues/${pr.number}/labels`, { labels: [STALE_LABEL] })
+          await gh('POST', `/issues/${pr.number}/comments`, { body: act.body })
+        } else if (act.type === 'unmark_stale_draft') {
+          await gh('DELETE', `/issues/${pr.number}/labels/${encodeURIComponent(STALE_LABEL)}`).catch(() => {})
+        }
+        executed.push({ pr: pr.number, type: act.type })
+      } catch (e) {
+        log(`PR #${pr.number} 自愈动作 ${act.type} 跳过：${clean(e?.message ?? String(e), 200)}`)
+      }
+    }
+  }
+  summary(
+    `### PR 自愈巡检（ENG-23）\n\n扫描 ${pulls.length} 个 PR，执行 ${executed.length} 个动作：${executed.map((e) => `#${e.pr}:${e.type}`).join('、') || '无'}`,
+  )
+  return { scanned: pulls.length, executed, stopped: false }
+}
+
+async function deployHandoff() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  if (stopVar === '1') {
+    summary('### 自动合并后测试服部署移交\n\n已停止：AGENTS_STOP=1，不下发部署触发。')
+    return { dispatched: false, stopped: true, reason: 'stopped', problems: ['仓库变量 AGENTS_STOP=1，已急停'], sha: null }
+  }
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopIssuesCount !== 0) {
+    summary(`### 自动合并后测试服部署移交\n\n已停止：开放急停 Issue 数=${String(stopIssuesCount)}，不下发部署触发。`)
+    return {
+      dispatched: false,
+      stopped: true,
+      reason: 'stopped',
+      problems: [`存在开放的 agents:stop 急停 Issue（count=${String(stopIssuesCount)}）`],
+      sha: null,
+    }
+  }
+
+  const ref = opt('--ref') ?? process.env.GITHUB_REF ?? ''
+  const beforeSha = opt('--before-sha') ?? process.env.BEFORE_SHA ?? ''
+  const requestedTargetSha = opt('--target-sha') ?? process.env.TARGET_SHA ?? ''
+  const handoffFile = opt('--handoff-file') ?? process.env.AUTOMERGE_HANDOFF_FILE ?? ''
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  const eventName = process.env.GITHUB_EVENT_NAME || (isWorkflowRun ? 'workflow_run' : '')
+  const workflowRun = ev?.workflow_run ?? null
+
+  const handoffData = handoffFile ? readJson(handoffFile, null) : null
+  const mergedPrs = Array.isArray(handoffData?.mergedPrs) ? handoffData.mergedPrs : []
+  if (mergedPrs.length === 0) {
+    summary('### 自动合并后测试服部署移交\n\n本轮未自动合并新 PR，跳过部署触发。')
+    return { dispatched: false, stopped: false, reason: 'no_verified_automerge', problems: ['本轮无自动合并记录'], sha: null }
+  }
+
+  const precheck = evaluateDeployHandoff({
+    ref,
+    targetSha: requestedTargetSha || '0'.repeat(40),
+    beforeSha,
+    eventName,
+    workflowRun,
+    mergedPrs,
+    existingDeployRuns: [],
+    stopVar,
+    stopIssuesCount,
+  })
+  if (!precheck.shouldDispatch) {
+    summary(`### 自动合并后测试服部署移交\n\n未下发：${precheck.problems.map((p) => clean(p, 200)).join('；')}`)
+    return {
+      dispatched: false,
+      stopped: false,
+      reason: precheck.reason,
+      problems: precheck.problems,
+      sha: precheck.sha,
+    }
+  }
+
+  const liveMain = (await gh('GET', '/git/ref/heads/main')).data
+  const remoteMainSha = String(liveMain?.object?.sha ?? '')
+  if (!/^[0-9a-f]{40}$/.test(remoteMainSha)) {
+    throw new CliError('无法获取远端 main 最新提交 SHA')
+  }
+  if (requestedTargetSha && remoteMainSha !== requestedTargetSha) {
+    const msg = `远端 main 已推进至 ${remoteMainSha.slice(0, 8)}，与本轮目标 ${requestedTargetSha.slice(0, 8)} 不一致，放弃下发`
+    summary(`### 自动合并后测试服部署移交\n\n未下发：${msg}`)
+    return {
+      dispatched: false,
+      stopped: false,
+      reason: 'main_sha_mismatch',
+      problems: [msg],
+      sha: requestedTargetSha,
+    }
+  }
+
+  const targetSha = requestedTargetSha || remoteMainSha
+  const runsResp = await gh(
+    'GET',
+    `/actions/workflows/${encodeURIComponent(DEPLOY_WORKFLOW_FILE)}/runs?branch=main&head_sha=${encodeURIComponent(targetSha)}&per_page=10`,
+  )
+  const existingDeployRuns = Array.isArray(runsResp.data?.workflow_runs) ? runsResp.data.workflow_runs : null
+  const verdict = evaluateDeployHandoff({
+    ref,
+    targetSha,
+    beforeSha,
+    eventName,
+    workflowRun,
+    mergedPrs,
+    existingDeployRuns,
+    stopVar,
+    stopIssuesCount,
+  })
+  if (!verdict.shouldDispatch) {
+    summary(`### 自动合并后测试服部署移交\n\n未下发：${verdict.problems.map((p) => clean(p, 200)).join('；')}`)
+    return {
+      dispatched: false,
+      stopped: false,
+      reason: verdict.reason,
+      problems: verdict.problems,
+      sha: verdict.sha,
+    }
+  }
+
+  await gh('POST', `/actions/workflows/${encodeURIComponent(verdict.workflow)}/dispatches`, { ref: verdict.ref })
+  summary(
+    `### 自动合并后测试服部署移交\n\n已受控移交 \`${verdict.workflow}\`（\`ref=${verdict.ref}\`，\`sha=${verdict.sha}\`，本轮合入 PR：${mergedPrs.map((m) => `#${m.number}`).join('、')}）。`,
+  )
+  return {
+    dispatched: true,
+    stopped: false,
+    reason: 'dispatched',
+    sha: verdict.sha,
+    ref: verdict.ref,
+    workflow: verdict.workflow,
+    mergedPrs: mergedPrs.map((m) => m.number),
+  }
+}
+
 // ---------------------------------------------------------------- 入口
-const COMMANDS = { sync, dispatch, policy, pending, writeback, reviews: () => registerReviews(), 'work-prompt': workPrompt, publish, attest }
-// 急停时 policy 照样跑（它负责拒绝流水线的 PR），attest 一律不通过，其余直接退出
-if (process.env.AGENTS_STOP === '1' && cmd !== 'policy') {
+const COMMANDS = {
+  sync,
+  dispatch,
+  policy,
+  pending,
+  writeback,
+  reviews: () => registerReviews(),
+  'work-prompt': workPrompt,
+  publish,
+  attest,
+  'inbox-rollup': inboxRollup,
+  automerge,
+  'automerge-catchup': automergeCatchup,
+  'deploy-handoff': deployHandoff,
+  heal,
+}
+// 急停时 policy 照样跑（它负责拒绝流水线的 PR），deploy-handoff 自行返回结构化急停结果，attest 一律不通过，其余直接退出
+if (process.env.AGENTS_STOP === '1' && cmd !== 'policy' && cmd !== 'deploy-handoff') {
   log('AGENTS_STOP=1：多模型流水线已停，什么都不做')
   if (cmd === 'attest') process.exitCode = 1
 } else if (!COMMANDS[cmd]) {
-  log('用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest> [--apply] [--event 文件]')
+  log(
+    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge|automerge-catchup|deploy-handoff|heal> [--apply] [--event 文件]',
+  )
   process.exitCode = 2
 } else {
   try {

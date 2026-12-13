@@ -10,7 +10,7 @@ APP_USER="${APP_USER:-deploy}"
 BASE=/srv/waimao
 APP="$BASE/app"
 # 初始化内容的版本：改了本脚本里装的东西或 systemd 服务就加一。部署前会核对，对不上就提示重新运行 deploy-init
-INIT_VERSION=3
+INIT_VERSION=4
 say() { printf '\n== %s\n' "$*"; }
 
 [ "$(id -u)" = 0 ] || { echo "错误：要用 sudo 运行" >&2; exit 1; }
@@ -94,6 +94,7 @@ Wants=waimao-stack.service
 User=$APP_USER
 WorkingDirectory=$APP
 Environment=LC_ALL=C.UTF-8 TZ=UTC
+Environment=APP_PROFILE=local
 ExecStart=/usr/bin/env node infra/deploy/run-admin.mjs
 Restart=always
 RestartSec=5

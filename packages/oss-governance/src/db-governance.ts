@@ -6,6 +6,7 @@ import type { PlatformAdapterSuite, TenantDataLifecycle } from '@platform/adapte
 import { AppError, type DataLevel } from '@platform/core'
 import type { Db, PlatformCtx, SystemCtx, Tx } from '@platform/db'
 import { classifyLicensePolicy } from './license-policy.ts'
+import { mayFinalizeRepairAttempt, planRepairAttempt } from './repair-attempt.ts'
 import { loadDefaultSelfHostedSpecs } from './specs.ts'
 import type { R1SelfHostedServiceKey } from './types.ts'
 
@@ -165,7 +166,14 @@ export interface PgOssGovernanceService {
       reason?: string | null
       requestedBy?: string | null
     },
-  ): Promise<{ completed: boolean; updatedSystems: readonly string[]; failedSystems: readonly string[]; backfillFailedSystems?: readonly string[] }>
+  ): Promise<{
+    completed: boolean
+    updatedSystems: readonly string[]
+    failedSystems: readonly string[]
+    backfillFailedSystems?: readonly string[]
+    /** 本次单系统补恢复未获执行权或写回权；不代表外部动作或另一次尝试已经失败。 */
+    unconfirmedSystems?: readonly string[]
+  }>
   reconcileTenantSystems(
     sysCtx: SystemCtx,
     input: { tenantId: string; requestId: string },
@@ -732,6 +740,93 @@ async function hasLifecycleHistory(tx: Tx, tenantId: string): Promise<boolean> {
   return res.rows.length > 0
 }
 
+// 在迟到的外部停用回执与作废记录之间不留崩溃窗口。只保留需要恢复的单个 ACTIVE 映射，
+// 用独立的 FAILED RESUME 步骤等待常规、带既有生命周期闸门的重放，不在锁外盲目反向开户。
+async function queueSupersededSuspendRepair(tx: Tx, tenantId: string, system: string, sourceRunId: string): Promise<void> {
+  const result = await tx.query<{ id: string; request_id: string }>(
+    `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason, created_at)
+     SELECT $1, gen_random_uuid(), 'RESUME', $2, $4, r.requested_by, '迟到停用回执：单系统待补恢复', clock_timestamp()
+       FROM provision_run s
+       JOIN provision_run r ON r.tenant_id = s.tenant_id AND r.action = 'RESUME' AND r.status = 'SUCCEEDED' AND r.created_at > s.created_at
+      WHERE s.tenant_id = $1 AND s.system = $2 AND s.id = $3
+        AND EXISTS (SELECT 1 FROM ext_tenant_map m JOIN oss_component c ON c.key = m.system
+                     WHERE m.tenant_id = s.tenant_id AND m.system = s.system AND m.status = 'ACTIVE' AND c.status = 'ADOPTED')
+        AND NOT EXISTS (SELECT 1 FROM provision_run d WHERE d.tenant_id = s.tenant_id AND d.action = 'DELETE')
+        AND NOT EXISTS (SELECT 1 FROM provision_run n WHERE n.tenant_id = s.tenant_id AND n.action = 'SUSPEND'
+                         AND n.created_at > r.created_at AND n.status IN ('PENDING','RUNNING','SUCCEEDED'))
+      ORDER BY r.created_at DESC, r.id DESC LIMIT 1
+      ON CONFLICT (system, idempotency_key) DO NOTHING RETURNING id, request_id`,
+    [tenantId, system, sourceRunId, `resume-backfill:${sourceRunId}`],
+  )
+  const row = result.rows[0]
+  if (!row) return
+  await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [row.id])
+  await failStep(tx, row.id, '外部停用回执晚于恢复；待单系统补恢复')
+  await appendPlatformAudit(tx, {
+    tenantId,
+    actorType: 'SYSTEM',
+    action: 'j5.tenant.resume_repair_required',
+    targetType: 'tenant',
+    targetId: tenantId,
+    metadata: { system, sourceRunId, repairRequestId: row.request_id },
+  })
+}
+
+// 只领取已登记的单系统补恢复；普通生命周期请求仍走 beginStep。调用方已在本事务里取得租户锁并检查恢复门禁。
+async function claimResumeRepair(tx: Tx, tenantId: string, requestId: string, system: string): Promise<BeginStepResult | 'busy'> {
+  const row = (await tx.query<{
+    id: string; status: ProvisionStepStatus; attempts: number; idempotency_key: string; external_ref: string | null
+    started_ms: number | null; now_ms: number
+  }>(
+    `SELECT id, status, attempts, idempotency_key, external_ref,
+            (extract(epoch FROM started_at) * 1000)::float8 AS started_ms,
+            (extract(epoch FROM clock_timestamp()) * 1000)::float8 AS now_ms
+       FROM provision_run WHERE tenant_id = $1 AND request_id = $2 AND system = $3
+        AND action = 'RESUME' AND starts_with(idempotency_key, 'resume-backfill:') FOR UPDATE`,
+    [tenantId, requestId, system],
+  )).rows[0]
+  if (!row) throw new AppError('invalid_state', '补恢复步骤不存在')
+  const plan = planRepairAttempt({ status: row.status, attempts: row.attempts, startedAtMs: row.started_ms }, row.now_ms, PROVISION_LEASE_MINUTES * 60_000)
+  if (plan.kind === 'busy') return 'busy'
+  const step = { runId: row.id, idemKey: row.idempotency_key, attempts: row.attempts, externalRef: row.external_ref }
+  if (plan.kind === 'done') return { ...step, done: true }
+  // 触发器只在进入 RUNNING 时更新尝试号与开始时间；过期租约的两步流转必须在同一事务内。
+  if (row.status === 'RUNNING') {
+    const expired = await tx.query(`UPDATE provision_run SET status = 'FAILED', last_error = '租约过期'
+       WHERE id = $1 AND attempts = $2 AND status = 'RUNNING' RETURNING id`, [row.id, row.attempts])
+    if (!expired.rows.length) throw new AppError('invalid_state', '补恢复租约已变化')
+  }
+  const running = await tx.query<{ attempts: number }>(`UPDATE provision_run SET status = 'RUNNING', last_error = NULL
+     WHERE id = $1 AND attempts = $2 AND status = $3 RETURNING attempts`, [row.id, row.attempts, row.status === 'RUNNING' ? 'FAILED' : row.status])
+  if (running.rows[0]?.attempts !== plan.attempt) throw new AppError('invalid_state', '未能领取补恢复步骤')
+  return { ...step, attempts: plan.attempt, done: false }
+}
+
+// 同一个租户锁内复核生命周期，锁定步骤并按尝试号写回。失去执行权者不能写映射、写成功审计或发起补停。
+async function finishResumeRepair(
+  tx: Tx, tenantId: string, step: BeginStepResult, externalRef: string | null, error: string | null,
+): Promise<'succeeded' | 'failed' | 'stale-resume' | 'lost-claim'> {
+  await lockTenantLifecycle(tx, tenantId)
+  const owner = (await tx.query<{ status: ProvisionStepStatus; attempts: number }>(
+    `SELECT status, attempts FROM provision_run WHERE tenant_id = $1 AND id = $2 AND action = 'RESUME'
+        AND starts_with(idempotency_key, 'resume-backfill:') FOR UPDATE`, [tenantId, step.runId],
+  )).rows[0]
+  if (!owner || !mayFinalizeRepairAttempt(owner, step.attempts)) return 'lost-claim'
+  let stale = false
+  if (error === null) {
+    await assertNoDeleteInProgress(tx, tenantId)
+    stale = await suspendedAfterStepStart(tx, tenantId, step.runId)
+  }
+  const failure = stale ? '恢复步骤发起后租户已被停用，结果作废' : error
+  const finished = await tx.query(
+    `UPDATE provision_run SET status = $4, external_ref = $5, last_error = $6
+       WHERE tenant_id = $1 AND id = $2 AND status = 'RUNNING' AND attempts = $3 RETURNING id`,
+    [tenantId, step.runId, step.attempts, failure === null ? 'SUCCEEDED' : 'FAILED', failure === null ? externalRef : null, failure === null ? null : sanitizeLastError(failure)],
+  )
+  if (!finished.rows.length) return 'lost-claim'
+  return stale ? 'stale-resume' : failure === null ? 'succeeded' : 'failed'
+}
+
 // 重放停用时对已成功的系统重新补停：有待补停步骤就重新调用 suspendTenant，成功则收口，失败则保持待补停并返回 false
 async function retryBackfillSuspend(db: Db, sysCtx: SystemCtx, tenantId: string, system: string, adapter: TenantDataLifecycle): Promise<boolean> {
   const claimed = await db.asSystem(sysCtx, (tx) => claimBackfillSuspend(tx, tenantId, system))
@@ -748,65 +843,87 @@ async function retryBackfillSuspend(db: Db, sysCtx: SystemCtx, tenantId: string,
   return true
 }
 
-// 同号重放已完成的删除时的复核补删。无残留：什么都不写，返回 null。有残留：用幂等键 delete-recheck:<租户>:<系统>:<原 DELETE 步骤 id>
-// 建（或沿用同一行）一条 DELETE 步骤，补删并复核；成功写审计，失败写 last_error 并返回错误文案
+// 每轮有残留或读取失败才落库；同一未完成的轮次沿用旧行，已成功的轮次保留不动。
 async function recheckCompletedDelete(
   db: Db,
   sysCtx: SystemCtx,
   p: { tenantId: string; system: string; sourceRunId: string; requestedBy?: string | null; reason: string; adapter: TenantDataLifecycle },
 ): Promise<string | null> {
-  let residue: boolean
-  try {
-    residue = await Promise.resolve(p.adapter.hasAnyTenantData(p.tenantId))
-  } catch (err) {
-    return err instanceof Error ? err.message : String(err)
-  }
-  if (!residue) return null
-
   const key = `delete-recheck:${p.tenantId}:${p.system}:${p.sourceRunId}`
-  // 认领复核步骤：同一幂等键只一行；失败的沿用同一行重试；已成功的行不可改，只补删并写审计
-  const claim = await db.asSystem(sysCtx, async (tx) => {
-    await lockTenantLifecycle(tx, p.tenantId)
-    const ex = await tx.query<{ id: string; status: ProvisionStepStatus; lease_active: boolean }>(
-      `SELECT id, status, (status = 'RUNNING' AND started_at > now() - make_interval(mins => ${PROVISION_LEASE_MINUTES})) AS lease_active
-         FROM provision_run WHERE tenant_id = $1 AND system = $2 AND idempotency_key = $3`,
-      [p.tenantId, p.system, key],
-    )
-    const row = ex.rows[0]
-    if (row?.status === 'SUCCEEDED') return { runId: null as string | null, busy: false }
-    if (row?.lease_active) return { runId: null as string | null, busy: true }
-    let runId = row?.id
-    if (!runId) {
-      const ins = await tx.query<{ id: string }>(
-        `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason, created_at)
-         VALUES ($1, gen_random_uuid(), 'DELETE', $2, $3, $4, $5, clock_timestamp())
-         RETURNING id`,
-        [p.tenantId, p.system, key, p.requestedBy ?? null, p.reason],
+  const busy = `${p.system} 重放复核正在进行`
+  const current = async (tx: Tx) =>
+    (
+      await tx.query<{ id: string; status: ProvisionStepStatus; attempts: number; lease_active: boolean }>(
+        `SELECT id, status, attempts,
+            (status = 'RUNNING' AND started_at >= clock_timestamp() - make_interval(mins => ${PROVISION_LEASE_MINUTES})) AS lease_active
+       FROM provision_run WHERE tenant_id = $1 AND system = $2 AND action = 'DELETE'
+        AND (idempotency_key = $3 OR starts_with(idempotency_key, $3 || ':'))
+      ORDER BY (status <> 'SUCCEEDED') DESC, created_at DESC, id DESC LIMIT 1`,
+        [p.tenantId, p.system, key],
       )
-      runId = ins.rows[0]?.id ?? ''
-    } else if (row?.status === 'RUNNING') {
-      await failStep(tx, runId, '租约过期')
-    }
-    await tx.query(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1`, [runId])
-    return { runId, busy: false }
-  })
-  if (claim.busy) return `${p.system} 重放复核正在进行`
+    ).rows[0]
 
+  const observed = await db.asSystem(sysCtx, current)
+  if (observed?.lease_active) return busy
   let errMsg: string | null = null
-  let proofId: string | null = null
+  let residue = false
   try {
-    const purged = await p.adapter.purgeTenantData(p.tenantId)
-    proofId = purged.proofId
-    if (await Promise.resolve(p.adapter.hasAnyTenantData(p.tenantId))) errMsg = `${p.system} 重放复核后仍有租户数据`
+    residue = await p.adapter.hasAnyTenantData(p.tenantId)
   } catch (err) {
     errMsg = err instanceof Error ? err.message : String(err)
   }
+  // 正常干净重放是只读；若上一轮尚未确认，干净的结果仍需把那一行收口。
+  if (!residue && errMsg === null && (!observed || observed.status === 'SUCCEEDED')) return null
 
-  await db.asSystem(sysCtx, async (tx) => {
-    if (errMsg === null) {
-      if (claim.runId) {
-        await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [claim.runId, proofId])
-      }
+  const claim = await db.asSystem(sysCtx, async (tx) => {
+    await lockTenantLifecycle(tx, p.tenantId)
+    const row = await current(tx)
+    if (row?.lease_active || row?.id !== observed?.id || row?.status !== observed?.status || row?.attempts !== observed?.attempts) return null
+    let runId: string
+    if (!row || row.status === 'SUCCEEDED') {
+      const ins = await tx.query<{ id: string }>(
+        `INSERT INTO provision_run (tenant_id, request_id, action, system, idempotency_key, requested_by, reason, created_at)
+         VALUES ($1, gen_random_uuid(), 'DELETE', $2, $3, $4, $5, clock_timestamp()) RETURNING id`,
+        [p.tenantId, p.system, row ? `${key}:${row.id}` : key, p.requestedBy ?? null, p.reason],
+      )
+      const created = ins.rows[0]
+      if (!created) throw new AppError('invalid_state', '未能创建删除复核步骤')
+      runId = created.id
+    } else {
+      runId = row.id
+      if (row.status === 'RUNNING') await failStep(tx, runId, '租约过期')
+    }
+    const running = await tx.query<{ attempts: number }>(`UPDATE provision_run SET status = 'RUNNING' WHERE id = $1 RETURNING attempts`, [runId])
+    const started = running.rows[0]
+    if (!started) throw new AppError('invalid_state', '未能认领删除复核步骤')
+    return { runId, attempts: started.attempts }
+  })
+  if (!claim) return busy
+
+  let proofId: string | null = null
+  if (residue && errMsg === null) {
+    try {
+      proofId = (await p.adapter.purgeTenantData(p.tenantId)).proofId
+      if (await p.adapter.hasAnyTenantData(p.tenantId)) errMsg = `${p.system} 重放复核后仍有租户数据`
+    } catch (err) {
+      errMsg = err instanceof Error ? err.message : String(err)
+    }
+  }
+  return db.asSystem(sysCtx, async (tx) => {
+    // 按尝试号围住结果写入，迟到的旧尝试不能覆盖接管者或在其名下重复写成功审计。
+    const finished = await tx.query<{ id: string }>(
+      `UPDATE provision_run SET status = $3, external_ref = $4, last_error = $5
+       WHERE id = $1 AND attempts = $2 AND status = 'RUNNING' RETURNING id`,
+      [
+        claim.runId,
+        claim.attempts,
+        errMsg === null ? 'SUCCEEDED' : 'FAILED',
+        errMsg === null ? proofId : null,
+        errMsg === null ? null : sanitizeLastError(errMsg),
+      ],
+    )
+    if (!finished.rows.length) return busy
+    if (errMsg === null && residue) {
       await appendPlatformAudit(tx, {
         tenantId: p.tenantId,
         actorType: 'SYSTEM',
@@ -815,11 +932,9 @@ async function recheckCompletedDelete(
         targetId: p.tenantId,
         metadata: { system: p.system, sourceRunId: p.sourceRunId, recheckRunId: claim.runId },
       })
-    } else if (claim.runId) {
-      await failStep(tx, claim.runId, errMsg)
     }
+    return errMsg
   })
-  return errMsg
 }
 
 // 成功审计每个请求只写一次（重放不重复写）
@@ -1396,7 +1511,16 @@ export function createPgOssGovernanceService(opts: {
             )
           }
         }
-        return { rows: mapsRes.rows, compStatus, suspendBegins }
+        // 内部补恢复请求只负责它登记的系统；普通 RESUME 仍按原语义处理全部系统。
+        const repairs =
+          input.action === 'RESUME'
+            ? await tx.query<{ system: string }>(
+                `SELECT system FROM provision_run
+               WHERE tenant_id = $1 AND request_id = $2 AND action = 'RESUME' AND starts_with(idempotency_key, 'resume-backfill:')`,
+                [input.tenantId, input.requestId],
+              )
+            : null
+        return { rows: mapsRes.rows, compStatus, suspendBegins, repairs: repairs?.rows.map((r) => r.system) ?? [] }
       })
 
       const updatedSystems: string[] = []
@@ -1405,34 +1529,36 @@ export function createPgOssGovernanceService(opts: {
 
       const mapBySystem = new Map(maps.rows.map((m) => [m.system, m]))
       // 停用与恢复都遍历全部受管系统：外部可能已建出对象却没留映射，从未开户就被停用的租户也要有恢复的出路（R2-4）
-      const targets = MANAGED_R1_SYSTEMS.map((d) => d.dbKey)
+      const isRepair = maps.repairs.length > 0
+      const unconfirmedRepair = (system: string) => ({ completed: false, updatedSystems, failedSystems, backfillFailedSystems, unconfirmedSystems: [system] })
+      if (maps.repairs.length > 1) throw new AppError('invalid_state', '补恢复请求只能包含一个系统')
+      const targets = isRepair ? maps.repairs : MANAGED_R1_SYSTEMS.map((d) => d.dbKey)
 
       // 停用判废：持租户锁检查，被取代则把本步骤及其后尚未完成的停用步骤置 FAILED（固定文案），返回 true
-      const voidSuspendIfSuperseded = (system: string, runId: string): Promise<boolean> =>
-        db.asSystem(scopedSysCtx, async (tx) => {
-          await lockTenantLifecycle(tx, input.tenantId)
-          if (!(await lifecycleSucceededAfterStep(tx, input.tenantId, runId))) return false
-          const idx = targets.indexOf(system)
-          const toFail = [runId]
-          for (const later of targets.slice(idx + 1)) {
-            const b = maps.suspendBegins.get(later)
-            if (b && !b.done) toFail.push(b.runId)
-          }
-          for (const id of toFail) {
-            const st = await tx.query<{ status: ProvisionStepStatus }>(`SELECT status FROM provision_run WHERE id = $1 AND tenant_id = $2`, [
-              id,
-              input.tenantId,
-            ])
-            if (st.rows[0]?.status === 'RUNNING') await failStep(tx, id, SUPERSEDED_BY_RESUME)
-          }
-          return true
-        })
+      const voidSuspendIfSuperseded = async (tx: Tx, system: string, runId: string, externalApplied = false): Promise<boolean> => {
+        await lockTenantLifecycle(tx, input.tenantId)
+        if (!(await lifecycleSucceededAfterStep(tx, input.tenantId, runId))) return false
+        const idx = targets.indexOf(system)
+        const toFail = [runId]
+        for (const later of targets.slice(idx + 1)) {
+          const b = maps.suspendBegins.get(later)
+          if (b && !b.done) toFail.push(b.runId)
+        }
+        for (const id of toFail) {
+          const st = await tx.query<{ status: ProvisionStepStatus }>(`SELECT status FROM provision_run WHERE id = $1 AND tenant_id = $2`, [id, input.tenantId])
+          if (st.rows[0]?.status === 'RUNNING') await failStep(tx, id, SUPERSEDED_BY_RESUME)
+        }
+        if (externalApplied) await queueSupersededSuspendRepair(tx, input.tenantId, system, runId)
+        return true
+      }
 
       for (const system of targets) {
         const mapRow = mapBySystem.get(system)
-        if (input.action === 'RESUME' && maps.compStatus.get(system) !== 'ADOPTED') continue
         const descriptor = MANAGED_BY_DB_KEY.get(system)
-        if (!descriptor) continue
+        if (!descriptor || (input.action === 'RESUME' && maps.compStatus.get(system) !== 'ADOPTED')) {
+          if (isRepair) failedSystems.push(system)
+          continue
+        }
         // 停用遍历全部受管系统；触发器（0145）对 ADOPTED 与 RETIRED 都允许停用编排，
         // 只有 CANDIDATE/REJECTED 等会被拦下，这里先判断，记为该系统失败，其余系统照常
         const compStatus = maps.compStatus.get(system)
@@ -1445,6 +1571,7 @@ export function createPgOssGovernanceService(opts: {
           maps.suspendBegins.get(system) ??
           (await db.asSystem(scopedSysCtx, async (tx) => {
             if (input.action === 'RESUME') await assertCanProvisionOrResume(tx, input.tenantId, 'RESUME', input.requestId)
+            if (isRepair) return claimResumeRepair(tx, input.tenantId, input.requestId, system)
             return beginStep(tx, {
               tenantId: input.tenantId,
               requestId: input.requestId,
@@ -1455,6 +1582,7 @@ export function createPgOssGovernanceService(opts: {
               reason: input.reason?.trim() ?? null,
             })
           }))
+        if (begin === 'busy') return unconfirmedRepair(system)
         if (begin.done) {
           if (input.action === 'SUSPEND') {
             // 该系统有僵尸落地后补停失败的记录：重放时重新补停，成功才算该系统已停用
@@ -1470,7 +1598,7 @@ export function createPgOssGovernanceService(opts: {
 
         // A：停用在调外部之前，持租户锁检查本步骤之后是否已有成功的恢复/开户；有则判废，其余未完成的步骤一并作废，中止后续系统
         if (input.action === 'SUSPEND') {
-          const voided = await voidSuspendIfSuperseded(system, begin.runId)
+          const voided = await db.asSystem(scopedSysCtx, (tx) => voidSuspendIfSuperseded(tx, system, begin.runId))
           if (voided) {
             failedSystems.push(system)
             break
@@ -1490,28 +1618,43 @@ export function createPgOssGovernanceService(opts: {
         }
 
         if (errMsg === null) {
-          if (input.action === 'SUSPEND' && (await voidSuspendIfSuperseded(system, begin.runId))) {
-            failedSystems.push(system)
-            break
-          }
           const superseded = await db.asSystem(scopedSysCtx, async (tx) => {
-            if (input.action === 'RESUME') {
-              await assertNoDeleteInProgress(tx, input.tenantId)
-              // 本恢复步骤发起后若出现过停用：该步记失败，不改映射（R2-2）
-              if (await suspendedAfterStepStart(tx, input.tenantId, begin.runId)) {
-                await failStep(tx, begin.runId, '恢复步骤发起后租户已被停用，结果作废')
-                return true
+            if (isRepair) {
+              const result = await finishResumeRepair(tx, input.tenantId, begin, mapRow?.external_id ?? null, null)
+              if (result !== 'succeeded') return result
+              await appendPlatformAudit(tx, {
+                tenantId: input.tenantId, actorType: 'SYSTEM', action: 'j5.tenant.resumed', targetType: 'tenant', targetId: input.tenantId,
+                metadata: { requestId: input.requestId, systemCount: 1, system, repairAttempt: begin.attempts },
+              })
+            } else {
+              if (input.action === 'SUSPEND' && (await voidSuspendIfSuperseded(tx, system, begin.runId, true))) return 'stale-suspend'
+              if (input.action === 'RESUME') {
+                await assertNoDeleteInProgress(tx, input.tenantId)
+                // 本恢复步骤发起后若出现过停用：该步记失败，不改映射（R2-2）
+                if (await suspendedAfterStepStart(tx, input.tenantId, begin.runId)) {
+                  await failStep(tx, begin.runId, '恢复步骤发起后租户已被停用，结果作废')
+                  return 'stale-resume'
+                }
               }
+              await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [
+                begin.runId,
+                mapRow?.external_id ?? null,
+              ])
             }
-            await tx.query(`UPDATE provision_run SET status = 'SUCCEEDED', external_ref = $2, last_error = NULL WHERE id = $1`, [
-              begin.runId,
-              mapRow?.external_id ?? null,
-            ])
             if (mapRow && mapRow.status !== targetStatus) {
               await tx.query(`UPDATE ext_tenant_map SET status = $2, last_run_id = $3 WHERE id = $1`, [mapRow.id, targetStatus, begin.runId])
             }
             return false
           })
+          if (superseded === 'lost-claim') return unconfirmedRepair(system)
+          if (superseded === 'failed') {
+            failedSystems.push(system)
+            continue
+          }
+          if (superseded === 'stale-suspend') {
+            failedSystems.push(system)
+            break
+          }
           if (superseded) {
             try {
               await adapter.suspendTenant(input.tenantId)
@@ -1528,13 +1671,18 @@ export function createPgOssGovernanceService(opts: {
           }
           updatedSystems.push(system)
         } else {
-          await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg))
+          if (isRepair) {
+            const result = await db.asSystem(scopedSysCtx, (tx) => finishResumeRepair(tx, input.tenantId, begin, null, errMsg))
+            if (result === 'lost-claim') return unconfirmedRepair(system)
+          } else {
+            await db.asSystem(scopedSysCtx, (tx) => failStep(tx, begin.runId, errMsg))
+          }
           failedSystems.push(system)
         }
       }
 
       const completed = failedSystems.length === 0
-      if (completed && updatedSystems.length > 0) {
+      if (!isRepair && completed && updatedSystems.length > 0) {
         await db.asSystem(scopedSysCtx, (tx) =>
           auditOncePerRequest(tx, input.requestId, {
             tenantId: input.tenantId,

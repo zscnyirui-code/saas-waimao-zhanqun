@@ -3,8 +3,8 @@
 // 冲突检测（B2-08）与 RFC-4180 CSV 导出（B2-14）。
 
 import type { FactReader, FactRecord, FactRiskLevel, FactSubjectType, FactUsageRecorder, FactValue } from '@platform/core'
-import { AppError, assertTransition, FACT_RISK_LEVELS, FACT_SUBJECT_TYPES, factMachine, parseFactValue } from '@platform/core'
-import { GLOBAL_ATTRIBUTES } from '@platform/industry-packs'
+import { AppError, assertTransition, FACT_RISK_LEVELS, FACT_SUBJECT_TYPES, factMachine, isoDateSchema, parseFactValue } from '@platform/core'
+import { APPLIANCE_PACK, GLOBAL_ATTRIBUTES, LIGHTING_PACK } from '@platform/industry-packs'
 import {
   type CatalogFactsStore,
   cloneEvidence,
@@ -37,6 +37,50 @@ const GLOBAL_RISK_BY_KEY: ReadonlyMap<string, FactRiskLevel> = new Map(
   GLOBAL_ATTRIBUTES.map((attr) => [attr.key, attr.key === 'origin_country' ? 'HIGH' : attr.riskLevel]),
 )
 
+// B2-04：只收录两个内置品类族的额定功率，不通过名称推断自定义属性或租户锁定版本。
+const POWER_RISK_BY_KEY: ReadonlyMap<string, FactRiskLevel> = new Map(
+  [...LIGHTING_PACK.attributes.filter((attr) => attr.key === 'wattage'), ...APPLIANCE_PACK.attributes.filter((attr) => attr.key === 'rated_power')]
+    .filter((attr) => attr.layer === 'FAMILY' && attr.valueType === 'number' && attr.unit === 'W')
+    .map((attr) => [attr.key, attr.riskLevel]),
+)
+
+// B6-03：只按小家电内置字典中三项明确的品类族定义抬高风险，不匹配自定义近似键。
+const APPLIANCE_HIGH_RISK_KEYS: ReadonlySet<string> = new Set(
+  APPLIANCE_PACK.attributes
+    .filter(
+      (attr) =>
+        attr.familyCode === APPLIANCE_PACK.code &&
+        attr.layer === 'FAMILY' &&
+        attr.subcategoryCode === undefined &&
+        attr.riskLevel === 'HIGH' &&
+        ((attr.key === 'rated_voltage_frequency' && attr.valueType === 'text' && attr.unit === 'V/Hz') ||
+          (attr.key === 'safety_protections' && attr.valueType === 'list' && attr.unit === undefined) ||
+          (attr.key === 'energy_efficiency_rating' && attr.valueType === 'enum' && attr.unit === undefined)),
+    )
+    .map((attr) => attr.key),
+)
+
+// B6-06：只认内置细分品类中明确列为高风险的无线协议、食品接触材质键，不从自由文本推断行业。
+const SENSITIVE_CLAIM_KEYS: ReadonlySet<string> = new Set(
+  [
+    { pack: LIGHTING_PACK, subcategory: 'smart_lighting', key: 'wireless_protocol' },
+    { pack: APPLIANCE_PACK, subcategory: 'kitchen_appliance', key: 'food_contact_material' },
+  ]
+    .filter(({ pack, subcategory, key }) =>
+      pack.attributes.some(
+        (attr) =>
+          attr.key === key &&
+          attr.familyCode === pack.code &&
+          attr.subcategoryCode === subcategory &&
+          attr.layer === 'SUBCATEGORY' &&
+          attr.valueType === 'list' &&
+          attr.unit === undefined &&
+          attr.riskLevel === 'HIGH',
+      ),
+    )
+    .map(({ key }) => key),
+)
+
 // B2-04 / B2-06 高风险属性键（认证、专利、产能、成立年份、客户案例、原产地声明）
 const HIGH_RISK_ATTRIBUTE_RE =
   /(?:^|_)(?:country_of_origin|origin_country|place_of_origin|origin|made_in|manufacturing_claim|certif\w*|ul_listing|ce_cert\w*|patent\w*|capacity|monthly_capacity|annual_capacity|production_capacity|founded_year|established_year|client_case\w*|case_study\w*)(?:$|_)/i
@@ -45,8 +89,24 @@ const HIGH_RISK_ATTRIBUTE_RE =
 const ORIGIN_CLAIM_TEXT_RE =
   /\b(?:made|manufactured|produced|assembled|origin(?:ated)?)\s+(?:in|from)\b|\bcountry\s+of\s+origin\b|\b(?:vietnam|malaysia|thailand|indonesia|cambodia|singapore|philippines|myanmar|laos|southeast\s+asia)\b|原产(?:地|于)?|(?:越南|马来西亚|泰国|印度尼西亚|印尼|柬埔寨|新加坡|菲律宾|缅甸|老挝|东南亚)(?:制造|组装|生产|工厂|基地)?|(?:制造|组装)(?:基地|厂)/i
 
+// 繁体地名可能只是寄送目的地，需与制造、组装等表述连用。
+const TRADITIONAL_REGION = /(?:馬來西亞|泰國|印度尼西亞|菲律賓|緬甸|寮國|老撾|東南亞|臺灣|台灣)/u.source
+const TRADITIONAL_ORIGIN_CLAIM_RE = new RegExp(
+  String.raw`原產(?:地|於)|${TRADITIONAL_REGION}\s*(?:製造|組裝|生產|設廠|工廠)|(?:製造|組裝|生產)\s*於\s*${TRADITIONAL_REGION}`,
+  'u',
+)
+
 // B2-04 绝对化用语检测
-const SUPERLATIVE_CLAIM_TEXT_RE = /\b(?:world'?s?\s+(?:largest|biggest|first|best|no\.?\s*1)|number\s+one|#1)\b|全球最大|全国第一|行业第一/i
+// A hash is not a word character: match a standalone #1 without treating part of a model ID as a rank.
+const SUPERLATIVE_CLAIM_TEXT_RE =
+  /\b(?:world'?s?\s+(?:largest|biggest|first|best|no\.?\s*1)|number\s+one)\b|(?<![\p{L}\p{M}\p{N}_#])#1(?![\p{L}\p{M}\p{N}_])|全球最大|全国第一|行业第一/iu
+
+// “全國第一季”是时间范围，并非名次。
+const TRADITIONAL_RANK_CLAIM_RE = /(?:全國|行業|業界)\s*第一\s*(?=$|\p{P}|名|品牌|供應商|廠商)/u
+
+// B2-04：补齐明确的中文排名。范围和名次后还须有句界或商家称号，避免把“全球第一季”“全国最大功率”当作宣传。
+const CHINESE_MARKET_RANK_RE =
+  /(?:全球|世界|全[国國]|行[业業])\s*(?:第一名?|最大)\s*(?=$|[，。！？；、,.!?;」』”]|(?:的\s*)?(?:品牌|供[应應]商|[制製]造商|[厂廠]商))/u
 
 function extractTextFragments(value: FactValue): string[] {
   if (value.t === 'text') return [value.text]
@@ -63,14 +123,28 @@ function resolveFactRiskLevel(subjectType: FactSubjectType, attributeKey: string
   }
 
   let floor: FactRiskLevel = GLOBAL_RISK_BY_KEY.get(attributeKey) ?? 'LOW'
+  const powerFloor = POWER_RISK_BY_KEY.get(attributeKey)
+  if (powerFloor && RISK_RANK[powerFloor] > RISK_RANK[floor]) floor = powerFloor
 
-  if (subjectType === 'CERTIFICATE' || subjectType === 'CASE' || HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)) {
+  if (
+    subjectType === 'CERTIFICATE' ||
+    subjectType === 'CASE' ||
+    SENSITIVE_CLAIM_KEYS.has(attributeKey) ||
+    APPLIANCE_HIGH_RISK_KEYS.has(attributeKey) ||
+    HIGH_RISK_ATTRIBUTE_RE.test(attributeKey)
+  ) {
     floor = 'HIGH'
   }
 
   if (floor !== 'HIGH') {
     for (const fragment of extractTextFragments(value)) {
-      if (ORIGIN_CLAIM_TEXT_RE.test(fragment) || SUPERLATIVE_CLAIM_TEXT_RE.test(fragment)) {
+      if (
+        ORIGIN_CLAIM_TEXT_RE.test(fragment) ||
+        TRADITIONAL_ORIGIN_CLAIM_RE.test(fragment) ||
+        SUPERLATIVE_CLAIM_TEXT_RE.test(fragment) ||
+        TRADITIONAL_RANK_CLAIM_RE.test(fragment) ||
+        CHINESE_MARKET_RANK_RE.test(fragment)
+      ) {
         floor = 'HIGH'
         break
       }
@@ -85,6 +159,11 @@ function validateEvidenceInput(evidence: FactEvidenceBinding | null | undefined)
   if (evidence === undefined || evidence === null) return null
   if (typeof evidence.evidenceFileId !== 'string' || evidence.evidenceFileId.trim().length === 0) {
     throw new AppError('invalid_input', 'evidence.evidenceFileId must be a non-empty string')
+  }
+  for (const key of ['certNumberMatched', 'holderMatched', 'modelMatched', 'expiryMatched', 'thirdPartyHolderAuthorized'] as const) {
+    if (evidence[key] !== undefined && typeof evidence[key] !== 'boolean') {
+      throw new AppError('invalid_input', `evidence.${key} must be a boolean`)
+    }
   }
   return {
     ...cloneEvidence(evidence),
@@ -293,7 +372,9 @@ export function createFactLedgerHandlers(
     const tenantId = requireNonEmptyString(input.tenantId, 'tenantId')
     const factId = requireNonEmptyString(input.factId, 'factId')
     const confirmedAtIso = requireNonEmptyString(input.confirmedAtIso, 'confirmedAtIso')
-    if (Number.isNaN(Date.parse(confirmedAtIso))) {
+    // Date.parse 会自动进位部分无效日。校验输入的原始日期，不转成可能跨日的 UTC 日期。
+    const confirmDate = confirmedAtIso.slice(0, 10)
+    if (!isoDateSchema.safeParse(confirmDate).success || Number.isNaN(Date.parse(confirmedAtIso))) {
       throw new AppError('invalid_input', 'confirmedAtIso must be a valid ISO datetime string')
     }
 
@@ -306,11 +387,8 @@ export function createFactLedgerHandlers(
     // 状态机守卫：仅允许 DRAFT -> CONFIRMED
     assertTransition(factMachine, fact.status, 'CONFIRMED', 'human')
 
-    if (fact.validUntil !== null) {
-      const confirmDate = confirmedAtIso.slice(0, 10)
-      if (/^\d{4}-\d{2}-\d{2}$/.test(confirmDate) && fact.validUntil <= confirmDate) {
-        throw new AppError('precondition_failed', `fact ${fact.id} is already expired on ${confirmDate}`)
-      }
+    if (fact.validUntil !== null && fact.validUntil <= confirmDate) {
+      throw new AppError('precondition_failed', `fact ${fact.id} is already expired on ${confirmDate}`)
     }
 
     const incomingEvidence = input.evidence !== undefined ? validateEvidenceInput(input.evidence) : cloneEvidence(fact.evidence)

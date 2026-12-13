@@ -23,14 +23,22 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
     }
 
     const seenSkus = new Set<string>()
+    const seenOptions = new Set<string>()
     for (const variant of input.variants) {
       const sku = requireNonEmptyString(variant.sku, 'variant.sku')
       if (seenSkus.has(sku)) {
         throw new AppError('conflict', `duplicate variant sku: ${sku}`)
       }
       seenSkus.add(sku)
-      for (const attrValue of Object.values(variant.attributes)) {
-        parseFactValue(attrValue)
+      if (variant.attributes === null || typeof variant.attributes !== 'object' || Array.isArray(variant.attributes)) {
+        throw new AppError('invalid_input', 'variant.attributes must be an object')
+      }
+      // 0330：同一商品内的非空组合唯一。属性按键排序，值由事实解析器按类型重建，保留列表顺序。
+      const keys = Object.keys(variant.attributes).sort()
+      if (keys.length > 0) {
+        const options = JSON.stringify(keys.map((key) => [key, parseFactValue(variant.attributes[key])]))
+        if (seenOptions.has(options)) throw new AppError('conflict', 'duplicate variant option combination')
+        seenOptions.add(options)
       }
     }
 
@@ -41,9 +49,9 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
       primaryAssetId = requireNonEmptyString(input.primaryAssetId, 'primaryAssetId')
       const registeredAsset = bucket.assetsById.get(primaryAssetId)
       if (registeredAsset) {
-        // B5 验收：AI 生成的图片无法设为产品主图
-        if (registeredAsset.origin === 'AI') {
-          throw new AppError('validation_failed', 'AI-generated asset cannot be set as primary product image')
+        // B4-06 / 0330：已登记的主图必须是商户实拍上传，图库授权不代表实拍。
+        if (registeredAsset.origin !== 'MERCHANT') {
+          throw new AppError('validation_failed', 'Only merchant-uploaded photos can be set as the primary product image')
         }
       } else {
         // 跨租户隔离：若该编号属于其他租户的素材则拒绝引用
@@ -55,12 +63,24 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
       }
     }
 
-    if (input.productId !== undefined) {
-      const productId = requireNonEmptyString(input.productId, 'productId')
-      const existing = bucket.productsById.get(productId)
-      if (!existing) {
-        throw new AppError('not_found', `product ${productId} not found in tenant ${tenantId}`)
+    const productId = input.productId === undefined ? null : requireNonEmptyString(input.productId, 'productId')
+    const existing = productId === null ? undefined : bucket.productsById.get(productId)
+    if (productId !== null && !existing) {
+      throw new AppError('not_found', `product ${productId} not found in tenant ${tenantId}`)
+    }
+
+    // B4-03 / 0330：变体 SKU 在租户内唯一。沿用请求内的去空格比较，保留原始展示值。
+    if (seenSkus.size > 0) {
+      for (const product of bucket.productsById.values()) {
+        if (product.id === productId) continue
+        for (const variant of product.variants) {
+          const sku = variant.sku.trim()
+          if (seenSkus.has(sku)) throw new AppError('conflict', `duplicate variant sku: ${sku}`)
+        }
       }
+    }
+
+    if (existing) {
       const updated: ProductCatalogItem = {
         id: existing.id,
         tenantId,
@@ -68,7 +88,8 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
         categoryCode,
         status: existing.status,
         variants: cloneVariants(input.variants),
-        primaryAssetId,
+        // B4-06：编辑时省略主图表示保留，显式 null 才清除。
+        primaryAssetId: input.primaryAssetId === undefined ? existing.primaryAssetId : primaryAssetId,
       }
       bucket.productsById.set(existing.id, updated)
       return cloneProduct(updated)

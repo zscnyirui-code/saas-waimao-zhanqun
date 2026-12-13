@@ -45,6 +45,12 @@
   --radius-pill: 9999px;
   --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06);
   --shadow-floating: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 24px 48px -12px rgb(15 23 42 / 0.18);
+
+  /* 浮层动效（对齐 Figma Site Motion 128:254：overlay enter 320ms / exit 240ms；按钮保持 150ms ease-out） */
+  --motion-overlay-enter: 320ms;
+  --motion-overlay-exit: 240ms;
+  --motion-ease-enter: cubic-bezier(0, 0, 0, 1);
+  --motion-ease-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 /* 只提供浅色主题：声明 light，原生控件和滚动条不会在深色系统里变黑而与页面不符（mwg: dark-mode） */
@@ -116,6 +122,17 @@ h3 {
   }
 }
 
+/* Button 3:20：仅登录和页头明确标记的可用按钮响应按下，保留键盘焦点环。 */
+button.ui-interactive.ui-press-primary:enabled:active:not([aria-disabled="true"]):not([aria-busy="true"]) {
+  background-color: var(--color-brand-strong);
+}
+
+button.ui-interactive.ui-press-outline:enabled:active:not([aria-disabled="true"]):not([aria-busy="true"]) {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-line-strong);
+  color: var(--color-ink);
+}
+
 /* 浮层动画（Sheet、DropdownMenu）：只动 opacity 与 transform；调用处都挂在 motion-safe: 下，减少动效时直接出现 */
 @keyframes adm-fade-in {
   from {
@@ -154,4 +171,44 @@ dialog:modal {
 }
 dialog::backdrop {
   background: var(--color-scrim);
+}
+
+/* Figma 7 档文字样式（页 0:1 节点 2:37–2:43，与 DESIGN-STANDARD-UNIFY-2026-12-11 一致） */
+@layer components {
+  .type-h1 {
+    font-size: 1.75rem;
+    line-height: 2.25rem;
+    font-weight: 700;
+  }
+  .type-h2 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+    font-weight: 700;
+  }
+  .type-h3 {
+    font-size: 1rem;
+    line-height: 1.5rem;
+    font-weight: 500;
+  }
+  .type-body {
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    font-weight: 400;
+  }
+  .type-body-strong {
+    font-size: 0.875rem;
+    line-height: 1.375rem;
+    font-weight: 500;
+  }
+  .type-caption {
+    font-size: 0.75rem;
+    line-height: 1.125rem;
+    font-weight: 400;
+  }
+  .type-metric {
+    font-size: 1.75rem;
+    line-height: 2.125rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
 }

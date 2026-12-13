@@ -1,9 +1,10 @@
 // B1-09：产品表列映射建议、行业标准单位自动换算与多规格同型号分组归并。
 
 import { randomUUID } from 'node:crypto'
-import type { FactValue } from '@platform/core'
-import { type AttributeDef, type IndustryPackRegistry, resolveAttributesForCategory } from '@platform/industry-packs'
-import type { ColumnMappingSuggestion, ExtractedCandidateFact, ProductSheetImportResult } from './types.ts'
+import { AppError, type FactValue } from '@platform/core'
+import { type AttributeDef, resolveAttributesForCategory } from '@platform/industry-packs'
+import { readProductCsv } from './product-csv.ts'
+import type { ColumnMappingSuggestion, ExtractedCandidateFact, ProductColumnMappingInput, ProductSheetImportResult, ProductTableImportInput } from './types.ts'
 
 const KNOWN_UNITS: readonly string[] = [
   'lm/W',
@@ -77,15 +78,30 @@ function canonicalizeUnit(rawUnit: string, attr?: AttributeDef): string {
   return CANONICAL_UNIT_MAP.get(trimmed.toLowerCase()) ?? trimmed
 }
 
-function parseHeaderAndUnit(headerName: string): { readonly baseName: string; readonly detectedUnit: string | null } {
+// 容量只在家电包的这两个细分属性上有 L/mL 换算约定，不把单位扩展到其他字段。
+function isApplianceVolume(attr: AttributeDef | null | undefined): attr is AttributeDef {
+  return (
+    attr?.familyCode === 'appliance' &&
+    attr.valueType === 'number' &&
+    attr.allowedUnits?.includes('L') === true &&
+    attr.allowedUnits.includes('mL') &&
+    ((attr.key === 'capacity' && attr.unit === 'L') || (attr.key === 'dust_bin_capacity_ml' && attr.unit === 'mL'))
+  )
+}
+
+function parseHeaderAndUnit(
+  headerName: string,
+  resolveAttribute: (baseName: string) => AttributeDef | null | undefined,
+): { readonly baseName: string; readonly detectedUnit: string | null } {
   const match = /^(.*?)\s*[（([]\s*([^()[\]（）]+?)\s*[)）\]]\s*$/.exec(headerName.trim())
   if (match?.[1] && match[2]) {
     const candidateUnit = match[2].trim()
-    if (CANONICAL_UNIT_MAP.has(candidateUnit.toLowerCase())) {
-      return {
-        baseName: match[1].trim(),
-        detectedUnit: CANONICAL_UNIT_MAP.get(candidateUnit.toLowerCase()) ?? candidateUnit,
-      }
+    const baseName = match[1].trim()
+    const detectedUnit = CANONICAL_UNIT_MAP.get(candidateUnit.toLowerCase())
+    if (detectedUnit) return { baseName, detectedUnit }
+    if (/^m?l$/i.test(candidateUnit)) {
+      const attr = resolveAttribute(baseName)
+      if (isApplianceVolume(attr)) return { baseName, detectedUnit: canonicalizeUnit(candidateUnit, attr) }
     }
   }
   return { baseName: headerName.trim(), detectedUnit: null }
@@ -162,12 +178,15 @@ const UNIT_CONVERSION_FACTORS: ReadonlyMap<string, number> = new Map([
   ['Ah->mAh', 1000],
 ])
 
-function convertUnitValue(value: number, fromUnit: string | null, toUnit: string | null): { readonly n: number; readonly unit?: string } {
-  if (!toUnit) {
-    return fromUnit ? { n: roundClean(value), unit: fromUnit } : { n: roundClean(value) }
-  }
+function convertUnitValue(value: number, fromUnit: string | null, attr?: AttributeDef): { readonly n: number; readonly unit?: string } {
+  const toUnit = attr?.unit ?? fromUnit
+  if (!toUnit) return { n: roundClean(value) }
   if (!fromUnit || fromUnit.toLowerCase() === toUnit.toLowerCase()) {
     return { n: roundClean(value), unit: toUnit }
+  }
+  if (isApplianceVolume(attr)) {
+    if (fromUnit === 'mL' && toUnit === 'L') return { n: roundClean(value / 1000), unit: toUnit }
+    if (fromUnit === 'L' && toUnit === 'mL') return { n: roundClean(value * 1000), unit: toUnit }
   }
   const factor = UNIT_CONVERSION_FACTORS.get(`${fromUnit}->${toUnit}`)
   if (factor !== undefined) {
@@ -188,8 +207,7 @@ function parseNumericCell(raw: string, headerUnit: string | null, attr?: Attribu
   }
   const cellUnit = match[2] ? canonicalizeUnit(match[2], attr) : null
   const sourceUnit = cellUnit ?? headerUnit ?? attr?.unit ?? null
-  const targetUnit = attr?.unit ?? sourceUnit
-  const converted = convertUnitValue(rawNumber, sourceUnit, targetUnit)
+  const converted = convertUnitValue(rawNumber, sourceUnit, attr)
   return {
     t: 'number',
     n: converted.n,
@@ -197,8 +215,26 @@ function parseNumericCell(raw: string, headerUnit: string | null, attr?: Attribu
   }
 }
 
+// B1-09：只接受带明确单位的完整交期区间。单元格优先；字典目标单位不是来源单位。
+function parseLeadTimeRange(text: string, headerUnit: string | null): FactValue {
+  const fallback = { t: 'text', text } as const
+  const match = /^(\d+)\s*-\s*(\d+)(?:\s*(days|weeks))?$/i.exec(text)
+  if (!match) return fallback
+
+  const unit = match[3]?.toLowerCase() ?? headerUnit
+  const factor = unit === 'days' ? 1 : unit === 'weeks' ? UNIT_CONVERSION_FACTORS.get('weeks->days') : undefined
+  if (factor === undefined) return fallback
+  const min = Number(match[1]) * factor
+  const max = Number(match[2]) * factor
+  if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max) return fallback
+  return { t: 'range', min, max, unit: 'days' }
+}
+
 function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: AttributeDef): FactValue {
   const trimmed = raw.trim()
+  if (attr?.key === 'lead_time_days' && attr.valueType === 'range' && attr.unit === 'days') {
+    return parseLeadTimeRange(trimmed, headerUnit)
+  }
   if (!attr || attr.valueType === 'number') {
     return parseNumericCell(trimmed, headerUnit, attr)
   }
@@ -220,15 +256,11 @@ function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: Att
 }
 
 /** B1-09 按行业包属性字典推荐“表头 → 属性”映射与目标标准单位 */
-export function suggestTableColumnMappings(input: {
-  headers: readonly string[]
-  registry: IndustryPackRegistry
-  packCode: string
-  subcategoryCode: string
-}): readonly ColumnMappingSuggestion[] {
+export function suggestTableColumnMappings(input: ProductColumnMappingInput): readonly ColumnMappingSuggestion[] {
   const attrs = resolveAttributesForCategory(input.registry, input.packCode, input.subcategoryCode)
-  return input.headers.map((headerName) => {
-    const { baseName, detectedUnit } = parseHeaderAndUnit(headerName)
+  const headers = input.csvText === undefined ? input.headers : readProductCsv(input.csvText).headers
+  return headers.map((headerName) => {
+    const { baseName, detectedUnit } = parseHeaderAndUnit(headerName, (name) => findMatchingAttribute(name, attrs).attr)
     const { attr, confidence } = findMatchingAttribute(baseName, attrs)
     const normalizedDetectedUnit = detectedUnit ? canonicalizeUnit(detectedUnit, attr ?? undefined) : null
     return {
@@ -241,17 +273,20 @@ export function suggestTableColumnMappings(input: {
   })
 }
 
+function* numberedRows(input: ProductTableImportInput) {
+  if (input.csvText !== undefined) {
+    const csv = readProductCsv(input.csvText)
+    if (![input.modelColumn, ...Object.keys(input.confirmedMapping)].every((column) => csv.headers.includes(column))) {
+      throw new AppError('invalid_input', 'A selected column is missing from the product CSV')
+    }
+    yield* csv.rows()
+    return
+  }
+  for (const [index, row] of input.rows.entries()) yield { line: index + 1, row }
+}
+
 /** B1-09 导入商户产品表：统一单位换算、按型号归并多规格行并附加行级出处 */
-export function importProductTableRows(input: {
-  tenantId: string
-  fileId: string
-  rows: readonly Record<string, string>[]
-  confirmedMapping: Readonly<Record<string, string>>
-  modelColumn: string
-  registry: IndustryPackRegistry
-  packCode: string
-  subcategoryCode: string
-}): ProductSheetImportResult {
+export function importProductTableRows(input: ProductTableImportInput): ProductSheetImportResult {
   const attrs = resolveAttributesForCategory(input.registry, input.packCode, input.subcategoryCode)
   const attrByKey = new Map<string, AttributeDef>(attrs.map((a) => [a.key, a]))
   const hasFileId = input.fileId.trim().length > 0
@@ -263,8 +298,7 @@ export function importProductTableRows(input: {
   const groups = new Map<string, MutableModelGroup>()
   let discardedWithoutProvenance = 0
 
-  for (let rowIdx = 0; rowIdx < input.rows.length; rowIdx += 1) {
-    const row = input.rows[rowIdx]
+  for (const { line, row } of numberedRows(input)) {
     if (!row) continue
     const modelCode = (row[input.modelColumn] ?? '').trim()
     if (!modelCode) continue
@@ -287,7 +321,7 @@ export function importProductTableRows(input: {
       }
 
       const attr = attrByKey.get(attributeKey)
-      const { detectedUnit } = parseHeaderAndUnit(columnName)
+      const { detectedUnit } = parseHeaderAndUnit(columnName, () => attr)
       const headerUnit = detectedUnit ? canonicalizeUnit(detectedUnit, attr) : null
       const value = parseCellToFactValue(rawCell, headerUnit, attr)
 
@@ -302,7 +336,7 @@ export function importProductTableRows(input: {
         provenance: {
           sourceKind: 'UPLOADED_FILE',
           sourceFileId: input.fileId,
-          rowOrRegion: `row:${rowIdx + 1}:${columnName}`,
+          rowOrRegion: `row:${line}:${columnName}`,
         },
       })
     }

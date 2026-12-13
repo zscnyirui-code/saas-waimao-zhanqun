@@ -16,6 +16,14 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)))
 }
 
+function defaultAltText(locale: SiteLocale, merchantUpload: boolean): string {
+  if (locale === 'zh-CN' || locale === 'zh-TW') {
+    if (merchantUpload) return '工业产品实拍图'
+    return locale === 'zh-TW' ? '產品圖像' : '产品图片'
+  }
+  return locale === 'de' ? 'Industrielle Produktansicht' : 'Industrial product image'
+}
+
 function formatVttTimestamp(seconds: number): string {
   const totalMs = Math.max(0, Math.round(seconds * 1000))
   const hours = Math.floor(totalMs / 3_600_000)
@@ -116,12 +124,17 @@ export function createMediaStudioHandlers(
       if (!isSiteLocale(locale)) {
         throw new AppError('invalid_input', `Unsupported locale for alt draft: ${String(locale)}`)
       }
+      // Regeneration refreshes drafts only. The merchant owns a confirmed locale's wording.
+      const existing = assetExtra.altTexts[locale]
+      if (existing?.confirmed) {
+        result[locale] = { ...existing }
+        continue
+      }
       const parts = usableFacts.map((f) => formatFactValue(f.value, locale))
-      const fallback = locale.startsWith('zh') ? '工业产品实拍图' : locale === 'de' ? 'Industrielle Produktansicht' : 'Industrial product image'
-      const altText = parts.length > 0 ? parts.join(' — ') : fallback
+      const altText = parts.length > 0 ? parts.join(' — ') : defaultAltText(locale, asset.origin === 'MERCHANT')
       const draft = { altText, confirmed: false }
       assetExtra.altTexts[locale] = draft
-      result[locale] = draft
+      result[locale] = { ...draft }
     }
 
     return result
@@ -168,8 +181,8 @@ export function createMediaStudioHandlers(
 
   const composeAiProductScene: BrandAndCatalogStudio['composeAiProductScene'] = (input) => {
     const cutoutAsset = requireTenantAsset(ctx, input.tenantId, input.sourceCutoutAssetId)
-    if (cutoutAsset.origin === 'AI') {
-      throw new AppError('gate_blocked', 'Source cutout for AI scene composition must originate from a non-AI product asset')
+    if (cutoutAsset.origin !== 'MERCHANT') {
+      throw new AppError('gate_blocked', 'Scene composition requires a merchant-uploaded product photo')
     }
     const fgMask = requireNonEmptyString(input.foregroundCutoutMaskSha256, 'foregroundCutoutMaskSha256')
     const compMask = requireNonEmptyString(input.compositedForegroundMaskSha256, 'compositedForegroundMaskSha256')
@@ -215,11 +228,13 @@ export function createMediaStudioHandlers(
       }
     }
 
+    // WebVTT 要求字幕按开始时间排列；稳定排序保留同时开始的字幕顺序，不改动原始转录。
+    const orderedSegments = input.transcriptSegments.toSorted((a, b) => a.startSec - b.startSec)
     const subtitleTracksVtt: Record<string, string> = {}
     for (const locale of localeSet) {
       const cues: string[] = ['WEBVTT', '']
       let cueIndex = 1
-      for (const seg of input.transcriptSegments) {
+      for (const seg of orderedSegments) {
         const text = seg.texts[locale]
         if (text === undefined || text.trim().length === 0) continue
         cues.push(String(cueIndex))
@@ -290,6 +305,10 @@ export function createMediaStudioHandlers(
     coreBucket.assetsById.delete(asset.id)
     coreBucket.assetIdBySha256.delete(asset.sha256)
     studioBucket.assetExtrasById.delete(asset.id)
+    for (const photos of Object.values(studioBucket.factoryGallery)) {
+      const index = photos.indexOf(asset.id)
+      if (index !== -1) photos.splice(index, 1)
+    }
 
     await ctx.deps.audit.record({
       tenantId: asset.tenantId,
