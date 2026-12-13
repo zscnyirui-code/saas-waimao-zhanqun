@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I3-TEMPLATE-DIGEST-READ-DOT5",
+      "title": "核对同一店主切换两店后的模板审计与平台日摘要",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I3",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "accept": "I3-01/02/06：全迁移本地 PGlite，同一合法店主切换两家合成商户，交错创建同名回复模板并改名、重放。商户通过实际审计仓储反复读取各自模板编号、动作和角色，运营按 UTC 日复核 audit_log_day_digest，独立逐字节复算；重放不增记录，日志无正文。不发信、不声称外部归档或界面已接。"
+    },
+    {
+      "op": "task_note",
+      "id": "I3-TEMPLATE-DIGEST-READ-DOT5",
+      "text": "基线 efe24ffa，I3-01/02/03/05/06。离线 PGlite 须加载全部迁移（本次 79 份）。同一合成 OWNER 分别在甲乙店创建同名、不同正文的回复模板，各改名一次、各重放一次。7 次对账；商户 listTenantAuditLogsFromDb 只回审计编号、动作和操作者类型，模板编号由本店只读事务按日志编号独立核对。运营按 UTC 日期取规范 JSON 行，Node 按时间与编号顺序以换行拼接后计算 UTF-8 SHA-256，逐日对照异时区会话的 audit_log_day_digest。两次重放后仍 4 条，标题和正文未入日志，发件及草稿均 0。定向 Vitest 1/1，包级 tsc、Biome、锁前后核验通过。无真实账户、发送、浏览器、日志导出或外部不可变存储。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "I3-TEMPLATE-DIGEST-READ-DOT5",
+      "title": "核对商户切店后的模板记录与平台日摘要",
+      "summary": "两店操作分开回读，四条模板变更记录逐笔对应；重复改名后原记录和平台日摘要均不变。仅新增本地验收与锁。"
+    }
+  ]
+}
