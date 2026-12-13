@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-10T11:40:34.086Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/g4-latest-report-read.test.ts",
+      "sha256": "7147a0d2a81849238b298197f1c761b2156e8f94dfbe902fb5211788be2cd34a"
+    }
+  ]
+}
