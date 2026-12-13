@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "81d71ed1d43e63855a10316638f0b486c8391e6a4c50ddf618f297993ca4e8db",
+  "head": "28be74868c97ed5f2884d36b9359229aa34193acfaab66e8256d83d4f1ff74a4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4581,
+  "seq": 4583,
   "tasks": {
     "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
       "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
@@ -29966,6 +29966,33 @@
       "status": "ready",
       "title": "按已存浏览事件统计租户流量来源（PR #314 补登）",
       "updated_at": "2026-12-12T14:51:44.914Z"
+    },
+    "G1-VISITS-DIGEST-RPC-DOT5": {
+      "accept": "通过本地买家站点和后台真实请求：有效浏览和社媒来源记入本租户，合成爬虫样本不给访客增加计数，第二租户互不干扰，七日窗口按指定时间滚动；证明无外部分析调用与访客跟踪 Cookie。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:51:07.796Z",
+      "deps": [
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-VISITS-DIGEST-RPC-DOT5",
+      "kind": "review",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "两个合成租户分别经本地 RPC 发布首页；买家 Worker 四次上报，甲普通与社媒各计一次、社媒爬虫不计，乙仅一次普通浏览。后台 11 次周报读取核对独立计数及无新上报时按 UTC 日期先后移出窗口。首页与上报均无 Set-Cookie，外部 fetch 为零。Vitest 1/1、类型、Biome、锁验证通过。",
+          "ts": "2026-12-13T05:51:07.951Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收买家站浏览上报进入本租户后台周报",
+      "updated_at": "2026-12-13T05:51:07.951Z"
     },
     "G3-POST-METRIC-HISTORY": {
       "attempts": 0,
