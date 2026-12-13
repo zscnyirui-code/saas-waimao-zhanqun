@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-ASSIGNED-INBOX-COUNTRY-PG",
+      "title": "D2 本人已分配询盘按买家国家与状态组合分页筛选",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "D2",
+      "fps": [
+        "D2-01",
+        "A2-06"
+      ],
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "accept": "listAssignedMemberInquiryInboxInDb 增加 buyerCountry?: string，用公共 isCountryCode 验证。只读 MEMBER 单条 SQL 按本租户当前接单人、ACTIVE、inquiry.view、非自测非垃圾筛选；单国或与 status 取交集，未知国家的空值不匹配。保留微秒排序、20+1、四字段摘要。未传国家时兼容 #869、#841 的 v1 和 #890 的 v2 原字节；新游标绑定国家与状态组合，最长 160，非法输入或串用返回 invalid_input。独立合成仓储入库锁测，不改旧锁、HTTP 或 UI。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-ASSIGNED-INBOX-COUNTRY-PG",
+      "text": "延续已合入的 #890 状态筛选，直接使用已有买家国家落库值与公共格式规则，不新增公开字段或采集。国家条件在数据库分页前应用，留空的原调用继续按既有游标解析；独立验收覆盖真实合成入库、自动接单、组合游标与逐条既有兼容。"
+    }
+  ]
+}
