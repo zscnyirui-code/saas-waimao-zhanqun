@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 765 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 766 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 504 |
+| 就绪（ready） | 505 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 504
+## 就绪（ready）· 505
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -58,6 +58,7 @@
 | A2-DELEGATED-FACT-RPC-DOT5 | 锁定管理员代邀编辑后的商品事实协作与操作归属 | review | P1 | PKG-04、PKG-08、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-INVITE-SEAT-RETRY-DOT5 | 锁定团队末位名额占满后的原邀请恢复与审计 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-OWNERSHIP-HANDOFF-AUDIT-DOT5 | 锁定工作区所有权正常交割与审计记录 | review | P1 | PKG-04、PKG-12、PKG-13 | A2 |  |  |  |
+| A2-REINVITE-SALES-INBOX-DOT5 | 锁定七天后重邀业务员、跨工作区切换与分单回读 | review | P1 | PKG-04、PKG-10、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-STORY-TEAM-RETURN-DOT5 | 锁定入驻团队多语故事确认后换成员回读与审计归属 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A2 |  |  |  |
 | A2-WORKSPACE-ROSTER-RPC-DOT5 | 锁定成员邀请和移除后的实际工作区清单 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A3-CHURN-PUBLISH-CUTOFF-DOT5 | A3 发布或退订后的两次向导提醒资格独立验收 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
