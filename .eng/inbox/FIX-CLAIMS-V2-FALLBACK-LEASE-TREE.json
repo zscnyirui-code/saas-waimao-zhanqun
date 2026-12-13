@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-CLAIMS-V2-FALLBACK-LEASE-TREE",
+      "title": "Git v2 策略的只读 Git 后备：按既有协议核对租约提交的单文件根树",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "ENG",
+      "deps": [
+        "FIX-GITHUB-API-RATELIMIT"
+      ],
+      "fps": [],
+      "accept": "仅在 #422 已有的只读 Git 后备中，使用当前已读取的根树清单确认整个提交只包含规范条目：模式 100644 的常规 blob，名称为 lease.json。不能确认此格式时不出具有效领取核对结果。标准记录和原有分支、到期、切换标记及错误处理语义保持不变；不增加网络请求，不扩大可访问端点，不改 REST 正常路径、Git v2 写入协议、既有锁或权限。用独立事前锁定的离线合成用例对比规范记录与不完整/非规范目录，并运行相邻原测试和正式门禁。不得在运行中的仓库测试或重写真实租约；不覆盖其他门禁或分页。"
+    }
+  ]
+}
