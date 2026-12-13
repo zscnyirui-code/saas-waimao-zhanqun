@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B7-TERM-REVISION-PREVIEW-DOT5",
+      "title": "验收商品术语更正后旧译文复核与编辑器预览",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-27"
+      ],
+      "module": "B7",
+      "fps": [],
+      "accept": "合成商品事实确认并绑定术语；未确认更正不可替词。确认后把旧译忆明确交给新词库，单次本地重写仍不合规则需复核，旧预览不变。商户手工采纳合规新句后改英文预览；禁译型号及中文保持，未调用真实模型、未发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "B7-TERM-REVISION-PREVIEW-DOT5",
+      "text": "B7-01/02/03/04：合成商户通过商品及事实 RPC 确认 GL-AX 的 panel light 译名并绑定术语。新版草稿绑定被拒绝（422），确认替代后改为 ceiling luminaire。把原译忆交给新词库，一次本地重写仍不合规，返回 needs_review。验收同一预览链接的双语标题，合规新句显式采纳前仍展示旧译，英文编辑后保留型号及中文；另行保存新译忆并读回。新测 1/1、回归 17/17、类型、Biome 和五份测试锁通过。离线显式串接，未调用模型、未发布。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B7-TERM-REVISION-PREVIEW-DOT5",
+      "title": "验收商品术语更正后旧译文复核与编辑器预览",
+      "summary": "离线核对未确认术语不可替换、旧译忆命中新词复核、手工采纳后英文草稿预览更新，中文与型号不变。"
+    }
+  ]
+}
