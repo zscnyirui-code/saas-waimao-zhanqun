@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D2-MEMBER-INBOX-PG",
+      "text": "原分支 agent/dot3-d2-member-inbox-pg，PR #352。S2 先提交独立验收及锁，S4 实现后 S5 预审通过。合成 PGlite 全 79 迁移：本项 8/8，仓储包 42 个文件共 218 通过、1 项既有 E2 真库条件跳过。类型、Biome、测试锁通过。只读数据库入口，未接 Admin、HTTP、真实 PostgreSQL 或生产，不发邮件；实际 HTTP 接入前需要分页。此记录不替代正式测试证据及交叉评审。"
+    },
+    {
+      "op": "changelog",
+      "task": "D2-MEMBER-INBOX-PG",
+      "title": "新增成员询盘收件箱只读摘要",
+      "summary": "在同一租户权限快照中核对成员、询盘读取权限及销售分配范围，排除测试与垃圾询盘，仅返回编号、状态、渠道与收件时间。仅完成仓储入口，未接后台页面或生产。"
+    }
+  ]
+}
