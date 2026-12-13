@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "1723541988225a223b7fd57afa6d3c2afb73b8aeea296a0145cec1f7a73c0223",
+  "head": "26b31021697a0be9d6580e879102a0a5addbdd2e1c3ca863ef6fcd5cb536da96",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4821,
+  "seq": 4823,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23453,6 +23453,33 @@
       "status": "ready",
       "title": "独立验收：租户询盘阈值、成员静默与有效偏好读取",
       "updated_at": "2026-12-13T03:11:21.899Z"
+    },
+    "A6-PUSH-DEVICE-PREF-ROUNDTRIP-DOT5": {
+      "accept": "全迁移本地库中成员从真实正常入口停用自己两台同名设备中的一台；重放并刷新后仅该设备停用，发布渠道偏好和已存站内未读不变，仅记一次撤销审计，零发送。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:21:28.113Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-PUSH-DEVICE-PREF-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A6-01 至 04：79 个迁移，PGlite 直连及内存 pg 桥分别选第二台、第一台同名设备。真实商户接口首次与重试均返回 204，重建 admin 数据入口复查：选中设备 REVOKED，另一台 ACTIVE，撤销审计仅一条；site.published 个人渠道顺序、原通知编号、时间和未读点保持不变。新增 2 例及相关定向回归 4 例通过，后台类型、Biome 和测试锁通过。",
+          "ts": "2026-12-13T09:21:28.302Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定停用单台推送设备后的网站发布偏好和站内未读",
+      "updated_at": "2026-12-13T09:21:28.302Z"
     },
     "A7-CHANGELOG-READ": {
       "attempts": 0,
