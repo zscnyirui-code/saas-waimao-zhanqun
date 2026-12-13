@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "743aab26d5380fa72dce0d1353c459d5cf23a7d5c89994edef65a33a4c4a26c4",
+  "head": "2b4eba065be99b93667545571928721279dabdd0230ce69a5de848295e90a71b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5610,
+  "seq": 5612,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38758,6 +38758,34 @@
       "status": "ready",
       "title": "修复 PostgreSQL 迁移后的术语读取与保存（PR #119 补登）",
       "updated_at": "2026-12-12T14:50:54.828Z"
+    },
+    "FIX-BUYER-PAGES-INQUIRY": {
+      "accept": "P0-2/P0-3/P1-3：compileStaticSiteRelease 接入 11 个买家模板（B05–B12、P01–P05）按语言生成路由页（无商户数据的页不造假、按需生成；可收录页入 sitemap，询盘/报价/支付页 noindex；模板内联脚本外置为同源哈希文件以满足 script-src self）；按 Figma 312:119950 BM/T01/en/09–11 实现买家三步询盘（核对→预览→已发送，手机 390px 无溢出、键盘可达、提交到既有 /_api/inquiry）；演示站 Send inquiry 点击区 ≥44px、无 /media 404、面向买家不出现“演示”。不改 builtin-themes.ts 与既有锁定测试。",
+      "attempts": 0,
+      "created_at": "2026-12-13T23:46:19.944Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [
+        "D1-02"
+      ],
+      "id": "FIX-BUYER-PAGES-INQUIRY",
+      "kind": "fix",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 P0-2/P0-3/P1-3 实现与验证：新增 buyer-site-pages.ts（接入 11 套买家模板按语言输出路由页、外置内联脚本为同源哈希 JS、本地化站内链接并清理无效导航/语言胶囊、处理路由冲突与 sitemap/robots/canonical、校验报价令牌）与 buyer-inquiry-flow.ts（套用站点外壳的三步询盘 /inquiry，同源哈希 CSS/JS，JSON 提交 /_api/inquiry 仅展示接口返回 inquiryId）；compiler.ts 导出外壳渲染函数、按钮/输入框加 min-block-size: 44px、Hero 与 og:image 素材缺失时不输出 /media 坏图；incremental.ts 同步追加买家页并在 buyerPages 变化时触发全量重建；demo-site.ts 去掉未锁住的面向买家“演示/demo”文案。未改动 builtin-themes.ts、buyer-pages-templates.ts 与任何既有锁定测试。renderer 25 文件 269 条测试与 Playwright 1440/390 自检全绿。",
+          "ts": "2026-12-13T23:46:20.110Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3）",
+      "updated_at": "2026-12-13T23:46:20.110Z"
     },
     "FIX-C3-PUCK": {
       "attempts": 1,
