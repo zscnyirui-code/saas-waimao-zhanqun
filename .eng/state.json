@@ -512,6 +512,16 @@
       "opened_at": "2026-12-13T10:05:57.986Z",
       "status": "open",
       "title": "B4-03：单任务租约已写入，CLI 未确认本地领取"
+    },
+    "B-021": {
+      "affects": [],
+      "detail": "独立先红验收已在本地锁定。GitHub 连接审批将必需的新验收锁误判为额外结果分片，未批准写入。测试和锁均未提交，原登记分片未修改，未开始实现。",
+      "id": "B-021",
+      "kind": "environment",
+      "needs": "需确认本任务可新增独立验收锁及其对应测试，恢复时核实原分支、有效领取及原锁测内容后再继续；不可跳过锁测。",
+      "opened_at": "2026-12-13T10:57:06.074Z",
+      "status": "open",
+      "title": "D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁"
     }
   },
   "checkpoints": {
@@ -4873,7 +4883,7 @@
     }
   },
   "counters": {
-    "B": 20,
+    "B": 21,
     "BK": 7,
     "CP": 386,
     "TR": 290
@@ -7725,7 +7735,7 @@
       }
     }
   },
-  "head": "8f95638a83b24d643b2b4b244e0c2373654591c35143fe671b56242d5542f3de",
+  "head": "f0b6906dd2d842a5fbadc54a291faa65d3d08c540a67804cdf720e6903faa807",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22543,7 +22553,7 @@
     }
   },
   "schema": 1,
-  "seq": 4941,
+  "seq": 4943,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -30012,6 +30022,34 @@
       "status": "ready",
       "title": "SQL 商户询盘列表隐藏每日自测（PR #257 补登）",
       "updated_at": "2026-12-12T14:51:25.166Z"
+    },
+    "D3-OWN-REPLY-DELIVERY-PG": {
+      "accept": "仅新增 @platform/db-repositories/own-reply-delivery 的 getLatestOwnReplyDeliveryInDb(db, tenantId, userId, inquiryId)。租户和用户来自可信会话，非法 UUID 为 invalid_input。只读 MEMBER 单查询同快照核验 ACTIVE 成员、inquiry.view 读和 inquiry.reply 写权限，无权 forbidden。限同租户、非自测、非垃圾且当前可见的询盘；SALES 本人开关启用时限分配给本人。仅取本人批准的 outbound_message REPLY，按原始 approved_at 降序、消息 id 升序取一条；缺失、不可见、无本人回复均 null。只返 {replyDraftId,status,sentAtIso}，原样保留七态与可空的 UTC 发信时间；排队不等于交给发信方，SENT 不等于 DELIVERED。不取自动回执、转发、联系方式、正文、失败原因或发信方信息。离线合成库锁测，不写库、不发信、不改既有锁、迁移、HTTP 或 UI。",
+      "attempts": 0,
+      "created_at": "2026-12-13T10:57:06.299Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-05",
+        "D3-06",
+        "D3-10",
+        "A2-06"
+      ],
+      "id": "D3-OWN-REPLY-DELIVERY-PG",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [],
+      "parent": "M-D3",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D3 读取可见询盘上本人最近批准的平台回复投递状态",
+      "updated_at": "2026-12-13T10:57:06.299Z"
     },
     "D3-REPLY-TEMPLATE-CREATE-PG": {
       "accept": "仅新增 @platform/db-repositories/managed-reply-template 的 createManagedReplyTemplateInDb。身份取自可信会话，在同一事务核对 ACTIVE/ONBOARDING 租户、ACTIVE 成员、OWNER/ADMIN 及 inquiry.reply 写权限，创建 0540 reply_template 与不含模板文本的审计。校验用途、名称、语言、主题与正文，变量只作纯文本原样存储；同租户同语言同名原子冲突，不覆盖。仅返回 id/name/purpose/language。用完整迁移合成数据独立锁测授权、租户隔离、冲突和审计回滚。仅约束此管理员入口，不改既有 SALES 底层能力、旧 SQL/RLS/锁测、GET；SALES 创建权限、变量求值、POST 另项，不发信、不改 UI，不代表 D3-07 全量或生产验收。",
