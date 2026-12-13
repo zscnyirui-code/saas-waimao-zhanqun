@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "af9fef621ce7ea7d3f5bf8469e91a3c4ae5a8477639aaba48eeeaccd96183ce2",
+  "head": "846af4101bfd81e6833ec0c556170ec253c809e4883f9dc7bae0b020bcc9c54c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5411,
+  "seq": 5412,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26592,11 +26592,17 @@
       "id": "B1-CSV-ENUM-OPTION",
       "kind": "fix",
       "module": "B1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#687，基准 d43cf433（含 #751 / #793）。B1-09 仅在商户确认映射到 lighting/commercial_lighting.mounting_method 后，按当前属性 enumOptions 解析中英文标签与规范码。四种方式分别为 recessed / surface / suspended / track。其他枚举和未知值沿用原规范化逻辑，不改变建议及筛选规则。S2 先提交 ca360cb82cfb33b86c74b987686b595dbcfb53d2，测试与清单 SHA256 7a6bbba383f6b898130dcf5e1992114bed257cc59ed54f4d635d2a6af0aeb6c6 / cf5b60333554c372038a564416fb1fb913bfdde77052c1903032826a9d2a6ae5。独立基准 12 红 16 绿，修后 28/28；解析器六个文件 103/103，另选原 B1-09 2/2。createPlatformBackendRuntime().parser 英文列 CSV 与 rows 各核 12 款、36 条筛后候选，保留前导零、原文件与物理行列、功率和交期换算，未确认 MOQ 不导入。TS、Biome、10 份锁校验、S5 静审通过。仅解析器合成验证，未涉及 A3、HTTP、事实确认或发布。",
+          "ts": "2026-12-13T16:54:13.767Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "产品表按行业包中英文选项还原灯具安装方式",
-      "updated_at": "2026-12-13T12:34:15.553Z"
+      "updated_at": "2026-12-13T16:54:13.767Z"
     },
     "B1-CSV-ENUM-OPTION-INTAKE-DOT5": {
       "accept": "用合成灯具目录核对真实表格导入与候选筛选，登记给 dot2 修复。仅新增分片，不改源码、既有锁或台账。",
