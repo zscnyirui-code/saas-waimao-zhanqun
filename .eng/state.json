@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "c6c0947fec1422fb0c28555b45491699621533f307cab13493ac3ebeb5e13f77",
+  "head": "84fda92d300e03d05665f53997711e824c1c582ae8bf431e4ca9c9d8001218f9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4679,
+  "seq": 4683,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22778,6 +22778,33 @@
       "status": "ready",
       "title": "A4-11 企业验证提交前拒绝证明文件保留截止的不存在日期",
       "updated_at": "2026-12-13T06:01:07.332Z"
+    },
+    "A5-ASSET-USAGE-ROUNDTRIP-DOT5": {
+      "accept": "全迁移本地数据库的正常上传后元数据经真实仓库写入，后台实际只读用量对同内容不同素材及已登记衍生图准确计数，重复读取不变且两商户彼此独立。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:47:02.636Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-ASSET-USAGE-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Dot5 独立验收 A5-15/B5-09。PGlite 全部 79 份迁移，两个合成业主使用 admin 数据库入口，真实 insertAssetInDb 写入上传图及授权图库元数据。调用 GET /api/merchant/assets/storage-usage 核对原图、派生图及总量字符串。甲从空库到两份同摘要不同键的原图共 4402 字节；另以 SQL 夹具登记 WebP、AVIF 共 703 字节，合计 5105。乙仍为 608。仅替换会话和数据库入口。目标 Vitest 1/1、admin 类型检查、单文件 Biome、锁校验通过。",
+          "ts": "2026-12-13T06:47:02.778Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定素材元数据写入到后台用量汇总",
+      "updated_at": "2026-12-13T06:47:02.778Z"
     },
     "A6-13": {
       "attempts": 0,
@@ -26992,6 +27019,36 @@
       "status": "ready",
       "title": "独立验收：买家询盘入库、自动分配与商户销售收件箱",
       "updated_at": "2026-12-13T03:11:50.471Z"
+    },
+    "D1-E1-DRAFT-RETENTION-DOT5": {
+      "accept": "全迁移本地数据库内，同买家两条有效询盘只有实际关联已提交草稿的一条从到期清理预览排除；覆盖回滚、幂等和另一商户的对照。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:47:02.900Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-11",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-E1-DRAFT-RETENTION-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 3f8bd32，全迁移 PGlite 串联 insertInquiryInDb、成员收件箱、合成商户的草稿事务及 previewInquiryRetentionInDb。两例分别将同一买家的第一条、第二条询盘及所属联系人关联草稿。提交前中断，回滚后无草稿，两条仍在清理预览；提交后只留下另一条。按相同外部编号重放不新增询盘，对照租户的联系人、预览与收件箱不受影响。@platform/db-repositories 的 tests/d1-e1-draft-retention-dot5.test.ts 在 CI=true 下 2/2 通过（6.90 秒），包类型检查、单文件 Biome、新增测试锁校验通过。只读预览，不执行清理、审批或对外发送，未验证线上数据库和界面。",
+          "ts": "2026-12-13T06:47:03.021Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定关联报价草稿后的询盘留存预览",
+      "updated_at": "2026-12-13T06:47:03.021Z"
     },
     "D1-INQUIRY-FORM-FIELD-INVENTORY": {
       "attempts": 0,
