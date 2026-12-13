@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "c2ccc52ef5519e2f81b2d1fda2de2141d2f1146b6020f37d9aa8ecb44ff4b44c",
+  "head": "07d3c713be31d8d48c6895cada395e76bb305940c8e4f29f5b4c9b8ff3f9f9ea",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4650,
+  "seq": 4652,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -24205,6 +24205,37 @@
       "status": "ready",
       "title": "锁定向导二次导入事实需要确认才生效",
       "updated_at": "2026-12-13T05:43:11.642Z"
+    },
+    "B2-WIZARD-SPEC-PUBLISH-QA-DOT5": {
+      "accept": "使用合成 A、B 型号和结构化向导导入。确认后通过实际编辑、编译和 Worker 发布两件商品的 MOQ；重导 A 的候选不改变公开内容，确认新 A 后旧引用不能发布、上一版继续供买家读取；重新绑定 A 新事实后发布只更新 A，B 不变。没有真实 CSV 解码、真库或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:18:14.114Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-WIZARD-SPEC-PUBLISH-QA-DOT5",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 58d2e2f。B2-02/03/12、C1-03、C6-02：向导重导 A 的 MOQ，待确认时保留原值。确认后旧表格引用触发 422 fact_unconfirmed，检查域名指针和 /、/en 两条买家路由的原始响应字节。改绑后再发布，A 从 500 改为 200，B 仍为 750。独立 Vitest 1/1、local-server 类型检查、Biome 和锁校验 1/1 通过。",
+          "ts": "2026-12-13T06:18:14.235Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商品确认事实替换时旧发布保留、修复引用后再切换",
+      "updated_at": "2026-12-13T06:18:14.235Z"
     },
     "B3-BRAND-FONT-CHOICE-PG": {
       "attempts": 0,

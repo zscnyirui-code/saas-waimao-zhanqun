@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定商品起订量更正与发布切换（B2-WIZARD-SPEC-PUBLISH-QA-DOT5）</h3>
+      <p>通过进程内向导、编辑器 RPC、静态编译和买家 Worker 验收重新绑定前后两个型号的起订量。仅合成数据，不含文件解码、数据库或真实发布。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：社媒日快照写入与商户历史读取联合验收（G3-SNAPSHOT-HISTORY-QA-DOT5）</h3>
       <p>串联已有 worker 仓储和后台历史 GET，覆盖数据更正、补录、幂等和审计失败回滚。仅替换会话及数据库连接来源，未验证真实登录、外部采集、发布、定时调度、浏览器或原生 PostgreSQL。</p>
     </article>
