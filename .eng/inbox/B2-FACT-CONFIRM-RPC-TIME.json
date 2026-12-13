@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B2-FACT-CONFIRM-RPC-TIME",
+      "title": "商户事实确认只在省略时间时使用默认值",
+      "module": "B2",
+      "kind": "fix",
+      "priority": "P2",
+      "parent": "M-B2",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15"
+      ],
+      "fps": [
+        "B2-03"
+      ],
+      "accept": "仅限 facts.confirm 商户入口：显式提供的时间必须为非空字符串，错误拒绝为 invalid_input 且不确认、不替代原事实、不审计。保留省略时的默认和本来有效的时间、偏移、精度、权限与证据路径。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-CONFIRM-RPC-TIME",
+      "text": "商户 RPC facts.confirm 保留省略 confirmedAtIso 取服务器时间的约定。仅显式给出的字段必须是非空字符串；合法偏移与小数秒沿用原处理。不改过程数量、证据要求或权限。"
+    },
+    {
+      "op": "task_note",
+      "id": "B2-FACT-CONFIRM-RPC-TIME",
+      "text": "S2 独立先锁，修复后离线合成回归 12 个文件 82/82，含新增 10 项、原 API、RPC 客户端和 #538 旧日历。六锁、类型、Biome、S5 静审通过；与 #470 草稿合并树对照仅本项一行及新锁测，无触碰原分支。"
+    },
+    {
+      "op": "changelog",
+      "task": "B2-FACT-CONFIRM-RPC-TIME",
+      "title": "商户 RPC 拒绝显式无效事实确认时间",
+      "summary": "确认时间显式填空或类型错误时返回 invalid_input，不替代旧事实、不追加审计；未传时间仍按原流程确认。",
+      "date": "2026-12-13"
+    }
+  ]
+}

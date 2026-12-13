@@ -60,7 +60,7 @@ export function registerBuiltinProcedures(
         tenantId: ctx.tenantId,
         actor: { type: 'USER', id: ctx.userId },
         factId: readRequiredString(input.factId, 'factId'),
-        confirmedAtIso: readOptionalString(input.confirmedAtIso) ?? new Date().toISOString(),
+        confirmedAtIso: Object.hasOwn(input, 'confirmedAtIso') ? readRequiredString(input.confirmedAtIso, 'confirmedAtIso') : new Date().toISOString(),
         evidence: (input.evidence as FactEvidenceBinding | null | undefined) ?? undefined,
       }),
   })
