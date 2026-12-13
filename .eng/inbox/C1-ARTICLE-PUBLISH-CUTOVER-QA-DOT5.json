@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5",
+      "title": "C1 已发布文章正文只在重新发布后切换的独立验收",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C1",
+      "deps": [
+        "FRZ-04",
+        "PKG-14",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "accept": "真实本地编辑器、发布、买家 Worker；同商户普通自定义文章，草稿正文换版不提前切换，显式发布后三入口才切换。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5",
+      "text": "同标题、同区块 ID，实际保存先删除旧正文区块再插入新正文。两次保存后，默认、英文别名与繁中回退仍是既有版本；显式再发布后三入口切换，检查路由指针与 12 次买家读取。本地 1/1，类型、格式和锁均通过，外网 fetch 0。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5",
+      "title": "锁定文章正文保存和发布的买家可见边界",
+      "summary": "仅本地普通自定义页；无浏览器 UI、真实部署、动态文章路由或实际翻译验收。"
+    }
+  ]
+}
