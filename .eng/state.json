@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "ca08fadacdf8c279b431ad655641074d63cab68f5c57f394da4f9c6da8021888",
+  "head": "e580327a890b73f243e7dacfc0c83ee9ca37338e095ba77ba12d01a4f96f0f87",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5550,
+  "seq": 5552,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34201,6 +34201,37 @@
       "status": "ready",
       "title": "对齐买家站普通联系表单与 Worker 的安全提交格式（Dot3）",
       "updated_at": "2026-12-13T21:14:32.703Z"
+    },
+    "D2-ASSIGNED-INBOX-COUNTRY-PG": {
+      "accept": "listAssignedMemberInquiryInboxInDb 增加 buyerCountry?: string，用公共 isCountryCode 验证。只读 MEMBER 单条 SQL 按本租户当前接单人、ACTIVE、inquiry.view、非自测非垃圾筛选；单国或与 status 取交集，未知国家的空值不匹配。保留微秒排序、20+1、四字段摘要。未传国家时兼容 #869、#841 的 v1 和 #890 的 v2 原字节；新游标绑定国家与状态组合，最长 160，非法输入或串用返回 invalid_input。独立合成仓储入库锁测，不改旧锁、HTTP 或 UI。",
+      "attempts": 0,
+      "created_at": "2026-12-13T21:35:48.197Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-01",
+        "A2-06"
+      ],
+      "id": "D2-ASSIGNED-INBOX-COUNTRY-PG",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "延续已合入的 #890 状态筛选，直接使用已有买家国家落库值与公共格式规则，不新增公开字段或采集。国家条件在数据库分页前应用，留空的原调用继续按既有游标解析；独立验收覆盖真实合成入库、自动接单、组合游标与逐条既有兼容。",
+          "ts": "2026-12-13T21:35:48.340Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "D2 本人已分配询盘按买家国家与状态组合分页筛选",
+      "updated_at": "2026-12-13T21:35:48.340Z"
     },
     "D2-ASSIGNED-INBOX-STATUS-PG": {
       "accept": "D2-01/A2-06：沿用 #841 本人只读 MEMBER 收件箱，在数据库分页前按单个合法非 SPAM 状态筛选，仍按微秒顺序取 20+1 条且只返回四字段摘要。未传 status 兼容 #869 与旧 v1 游标；筛选游标不混用，非法输入返回 invalid_input。权限、归属、旧锁、HTTP 和界面不变。",
