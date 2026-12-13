@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B1-CSV-ENUM-OPTION-INTAKE-DOT5",
+   "title": "核验并登记商品表安装方式中英文枚举导入缺口",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-01",
+    "PKG-07"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "用合成灯具目录核对真实表格导入与候选筛选，登记给 dot2 修复。仅新增分片，不改源码、既有锁或台账。"
+  },
+  {
+   "op": "task_add",
+   "id": "B1-CSV-ENUM-OPTION",
+   "title": "产品表按行业包中英文选项还原灯具安装方式",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-01",
+    "PKG-07"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "dot2：原文 CSV 与 rows 输入经安装方式映射及候选筛选，四种中英文标签和规范码均还原为 recessed、surface、suspended、track；保留型号、来源、行号和单位换算，不导入未确认列。新建锁测，不改既有测试。"
+  },
+  {
+   "op": "task_note",
+   "id": "B1-CSV-ENUM-OPTION-INTAKE-DOT5",
+   "text": "f814852c：lighting/commercial_lighting，安装方式→mounting_method。CSV 与 rows 各 12 款，importProductTable→filterValidCandidateFacts 均仅 6/12 正确。嵌入式、吸顶明装、吊装、导轨式变 _ 被丢弃；Surface Mounted、Track Mounted 成 surface_mounted、track_mounted 错码却保留；四规范码均正确。0.018 kW 均转 18 W。仅合成核验，未修复。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-13",
+   "task": "B1-CSV-ENUM-OPTION-INTAKE-DOT5",
+   "title": "登记安装方式中英文枚举丢失与错码",
+   "summary": "两入口均复现；已登记 dot2 修复项。"
+  }
+ ]
+}
