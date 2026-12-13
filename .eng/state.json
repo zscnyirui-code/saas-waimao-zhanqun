@@ -7745,7 +7745,7 @@
       }
     }
   },
-  "head": "edcc3464bd41c010c4db6eff8eae45954217670cd8bb61ce1ae05c658726821f",
+  "head": "da8795a26296c5ceefd53515b17f31d982b9354e80eac9978172ce14df241999",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22563,7 +22563,7 @@
     }
   },
   "schema": 1,
-  "seq": 5370,
+  "seq": 5372,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -23311,6 +23311,33 @@
       "status": "ready",
       "title": "A4-05 企业验证提交前统一核对注册国、受益人国籍与常住地的国家代码格式",
       "updated_at": "2026-12-13T07:32:49.935Z"
+    },
+    "A4-KYB-INBOX-RECEIPT-DOT5": {
+      "accept": "全迁移本地合成审核员将演示案件 IN_REVIEW 转为 NEEDS_INFO，业主经真实进度 GET 回读；显式布置对应 kyb.decided 站内记录，设置页中英文展开只读同条消息，不改案件或已读。经本人仓储确认后重开只见该条已读，轮次、补件状态与申诉机会不变。不代表自动分发、原因展示或真实审核。",
+      "attempts": 0,
+      "created_at": "2026-12-13T15:58:27.287Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A4-KYB-INBOX-RECEIPT-DOT5",
+      "kind": "review",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "79 份迁移的临时 PGlite，合成审核员通过运营数据库入口将第二轮演示案件转为待补件。按核心事件目录校验后显式布置 kyb.decided 站内夹具。业主切换中英文，设置页展示同一编号对应的标题、UTC 时间与未读标记。通过本人仓储确认后重开，双语均显示已读。",
+          "ts": "2026-12-13T15:58:27.496Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定企业补件状态与双语站内消息已读回执相互独立",
+      "updated_at": "2026-12-13T15:58:27.496Z"
     },
     "A4-KYB-RETENTION-CALENDAR-DATE": {
       "accept": "kyb.submitCase 调用的租户服务在受理前校验每份证明材料 retainUntilIso 的真实日历日；非闰年 2 月 29 日和 4 月 31 日按原 validation_failed 拒绝，不产生扣费、筛查、案件或提交审计；保留合法闰日、UTC 与偏移时间及精度。仅提交输入校验，不变更权限、费用、审核、存储或保留策略。",
