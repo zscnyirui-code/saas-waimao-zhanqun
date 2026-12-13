@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "ae76535c4f6abfd84a51354d2da203c9c5478f436b3fc357aabf7272fece3cdd",
+  "head": "f9b3af05358014c813a263ab0562f541440d8b86977d4add5a55b393bab685c5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4415,
+  "seq": 4417,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -28201,6 +28201,28 @@
       "status": "ready",
       "title": "后台忽略浏览器明确拒绝的语言偏好（PR #306 补登）",
       "updated_at": "2026-12-12T14:51:40.884Z"
+    },
+    "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5": {
+      "accept": "按精确主线提交验证一组普通合并对照和包含业务代码的自动合并；分开记录合并、台账归并与部署的结果、来源及证据边界。只读，不改工作流或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:36:31.938Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-AUTOMERGE-DEPLOY-RECEIPT-QA-DOT5",
+      "kind": "ops",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Git 主线祖先已核对；#348 的 deploy 确实被触发但预检失败；#353/#355/#352 的自动合并 SHA 没查到 push 部署作业（#352 实含仓储源码）。与 GitHub 官方 GITHUB_TOKEN 规则一致。分片或合并成功不作为测试服上线证据。",
+          "ts": "2026-12-13T02:36:32.124Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "区分自动合并、台账归并与测试服部署回执",
+      "updated_at": "2026-12-13T02:36:32.124Z"
     },
     "J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",
