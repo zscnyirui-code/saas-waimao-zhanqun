@@ -17,6 +17,8 @@ export function bridgeConfig(url) {
   return { executable, repository }
 }
 
+export const DEFAULT_BRIDGE_WRITE_TIMEOUT_MS = 120_000
+
 export function bridgeWrite(ctx, cfg, ref, parent, expiry) {
   const input = JSON.stringify({
     version: 1,
@@ -36,7 +38,7 @@ export function bridgeWrite(ctx, cfg, ref, parent, expiry) {
     env,
     input,
     encoding: 'utf8',
-    timeout: 45_000,
+    timeout: DEFAULT_BRIDGE_WRITE_TIMEOUT_MS,
     maxBuffer: 4096,
     shell: false,
   })
