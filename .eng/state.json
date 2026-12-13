@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "88c536f293a2df3d195a5c7e6b339193ae341f21efcb7e29ed428ca1dfe44e75",
+  "head": "f6fffb365c25a29d5189196a0431bf3553bf4aad8c20ce4e06a0f19612f1b8a8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4831,
+  "seq": 4833,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -33201,6 +33201,30 @@
       "status": "ready",
       "title": "锁定经营助手区分本周归因和当前可见询盘",
       "updated_at": "2026-12-13T07:56:33.553Z"
+    },
+    "I18N-ADMIN-LANGUAGE-QUALITY-RANGE": {
+      "accept": "后台共用 negotiateAdminLocale 在没有有效显式语言时只采纳解析权重 0<q≤1 的语言项。与 #511 一致，保留合法权重顺序、同权原序、简中兜底和用户已选语言。仅修改共用协商函数，不改界面、文案、RPC 或语言列表。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:37:48.957Z",
+      "deps": [
+        "FRZ-05",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I18N-ADMIN-LANGUAGE-QUALITY-RANGE",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 已核 held/mine 与本地有效锁。S2 独立先锁 3702aaf3，基线 6 红 7 绿；修后新锁 13/13，共用语言包 32/32（含新锁）、商户 29/29、运营与官网语言切换各 10/10、商户 RPC 14/14。另以模拟请求头和独立 Cookie 验三端真实请求配置回调 81/81，四份锁、TS、Biome、S5 均通过。仅限制解析出的权重上限，不重写请求头语法或语言标签规则。",
+          "ts": "2026-12-13T09:37:49.170Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "后台语言选择排除超过上限的浏览器偏好权重",
+      "updated_at": "2026-12-13T09:37:49.170Z"
     },
     "I18N-ADMIN-LANGUAGE-ZERO-QUALITY": {
       "attempts": 0,
