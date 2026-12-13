@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A2-TERMS-DRAFT-HANDOFF-DOT5",
+      "title": "锁定团队贸易术语草稿遇同事先保存后的重读与接续",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "module": "A2",
+      "fps": [],
+      "accept": "全迁移本地合成商户两位在册成员从实际 /facts/incoterms 同版起步。编辑勾选只作预览，业主先显式保存；编辑旧稿遇冲突不覆盖或重放，主动重新读取后按新顺序调整并保存。重开核对顺序、相邻条款及两次审计归属，不涉及真实账户、交易或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "A2-TERMS-DRAFT-HANDOFF-DOT5",
+      "text": "79 份迁移的临时 PGlite 内，两位成员同版打开贸易术语页。编辑勾选 FCA 不写库，业主保存 CIF、DAP。编辑保存旧稿得到 409，页面提示重读；行版本与审计未变。主动重读后依次调整为 DAP、FCA、CIF，成功保存。业主重开后显示新顺序和原样品、质保、售后条款。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A2-TERMS-DRAFT-HANDOFF-DOT5",
+      "title": "贸易术语草稿遇同事先保存后可以重读接续",
+      "summary": "两人共 8 次本地请求，只有两次实际写入，署名依次为业主、编辑。新测 1/1，相关回归 71/71，后台类型和 Biome 通过。使用本地会话与页面子树，模拟 DOM 和同源传输，未连真实浏览器、账户或外部服务。"
+    }
+  ]
+}
