@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C7-SEARCH-PRODUCT-TABLE-TEXT",
+      "title": "C7 站内静态搜索补入商品对比表与数据表的公开文字",
+      "priority": "P2",
+      "kind": "fix",
+      "module": "C7",
+      "parent": "M-C7",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "fps": [
+        "C7-10"
+      ],
+      "accept": "仅改 apps/renderer/src/compiler.ts 的静态索引文本提取。保留原标题一次；按区块和逐行顺序，ComparisonTable 收录 columns 及各行 feature、values，DataTable 收录 headers 与各行单元格；只收录当前语言已解析且公开呈现的字符串，含已确认事实的展示值，不新增固定 Feature、ID、元数据、链接等结构字段，不扩大其他区块范围。离线中英合成样例锁定实际 search-index.*.json，保留空白归一、单页 noindex、220 个 UTF-16 单元与 16 个关键词上限、完整补充字符边界，变更页增量等于全量。未重编旧页需另行重建，不改 HTML、样式、脚本、查询或 API，不改旧锁，不上线。"
+    }
+  ]
+}
