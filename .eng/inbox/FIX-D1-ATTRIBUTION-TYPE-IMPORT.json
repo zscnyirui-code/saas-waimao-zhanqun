@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-D1-ATTRIBUTION-TYPE-IMPORT",
+      "title": "恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3）",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "D1",
+      "parent": "M-D1",
+      "deps": [
+        "FRZ-08",
+        "PKG-12"
+      ],
+      "accept": "在最新主线复核 #854 和 #858 同时已合后，确认 CRM 单包 TypeScript 对 firstAttribution 的 InquiryRecord 引用报 TS2304/TS2322。只恢复缺失的类型导入，保留 InquirySubmissionResult 和现有运行行为，不改旧锁、公共回执、计数、归因、授权或迁移，也不接触部署。独立验证原提交失败、新提交 CRM 类型检查通过，并复跑询盘首来源锁定用例和经营周报桥锁定用例；Git v2 自领后实施。如已有相同修复或主线已恢复，不重复开业务 PR。"
+    }
+  ]
+}
