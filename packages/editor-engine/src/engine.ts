@@ -865,6 +865,20 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (idx < 0) {
             throw new AppError('not_found', `block ${cmd.blockId} not found`)
           }
+          // C3-05：删除布局会同时移除其子树；只检查当前语言页中由注册表声明的插槽。
+          const target = nextPageData.content[idx]
+          if (target && page.requiredBlockIds.length) {
+            const required = new Set(page.requiredBlockIds)
+            walkBlocks(
+              { content: [target] },
+              (type) => renderer.fullBlockRegistry.get(type)?.slots ?? [],
+              ({ block }) => {
+                if (isComponentBlock(block) && required.has(block.props.id)) {
+                  throw new AppError('invalid_input', `required block ${block.props.id} cannot be deleted (C3-05)`)
+                }
+              },
+            )
+          }
           nextPageData.content.splice(idx, 1)
           nextFactBindings = nextFactBindings.filter((b) => b.blockId !== cmd.blockId)
           summaryZh = `删除区块 ${cmd.blockId}`
