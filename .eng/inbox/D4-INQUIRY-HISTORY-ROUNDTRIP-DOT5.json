@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D4-INQUIRY-HISTORY-ROUNDTRIP-DOT5",
+      "title": "锁定同一买家跨渠道询盘与联系人历史回读",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "module": "D4",
+      "accept": "全迁移本地库通过真实仓库写入同一合成买家的两种渠道询盘，历史双向读回、重放不增加记录，另一买家历史保持独立。"
+    },
+    {
+      "op": "task_note",
+      "id": "D4-INQUIRY-HISTORY-ROUNDTRIP-DOT5",
+      "text": "D4-01 / D4-03 询盘历史切片：全量迁移 PGlite 仅预置商户和成员。通过 worker 仓储分别写入表单和邮件，再以商户所有者读取历史。跨渠道同编号分开存放，邮箱大小写归一后复用联系人，两笔互见且只返回四个摘要字段；同名不同邮箱的买家独立。双渠道重放后 ID、联系人、接收时间和历史不变。Vitest 定向回归 3 文件 14/14，包类型、Biome 与三份锁校验通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D4-INQUIRY-HISTORY-ROUNDTRIP-DOT5",
+      "title": "补充买家跨渠道询盘与联系人历史往返验收",
+      "summary": "以合成询盘串联入库与商户历史读取，核对同名买家分离和重复投递。仅覆盖本地数据库仓储，不代表邮件收发、HTTP、完整客户时间线或生产验证。"
+    }
+  ]
+}
