@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-OWN-REPLY-DELIVERY-PG",
+      "title": "D3 读取可见询盘上本人最近批准的平台回复投递状态",
+      "priority": "P2",
+      "kind": "feature",
+      "module": "D3",
+      "parent": "M-D3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "fps": [
+        "D3-05",
+        "D3-06",
+        "D3-10",
+        "A2-06"
+      ],
+      "accept": "仅新增 @platform/db-repositories/own-reply-delivery 的 getLatestOwnReplyDeliveryInDb(db, tenantId, userId, inquiryId)。租户和用户来自可信会话，非法 UUID 为 invalid_input。只读 MEMBER 单查询同快照核验 ACTIVE 成员、inquiry.view 读和 inquiry.reply 写权限，无权 forbidden。限同租户、非自测、非垃圾且当前可见的询盘；SALES 本人开关启用时限分配给本人。仅取本人批准的 outbound_message REPLY，按原始 approved_at 降序、消息 id 升序取一条；缺失、不可见、无本人回复均 null。只返 {replyDraftId,status,sentAtIso}，原样保留七态与可空的 UTC 发信时间；排队不等于交给发信方，SENT 不等于 DELIVERED。不取自动回执、转发、联系方式、正文、失败原因或发信方信息。离线合成库锁测，不写库、不发信、不改既有锁、迁移、HTTP 或 UI。"
+    }
+  ]
+}

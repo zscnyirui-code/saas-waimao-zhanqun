@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "environment",
+      "title": "D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁",
+      "detail": "独立先红验收已在本地锁定。GitHub 连接审批将必需的新验收锁误判为额外结果分片，未批准写入。测试和锁均未提交，原登记分片未修改，未开始实现。",
+      "needs": "需确认本任务可新增独立验收锁及其对应测试，恢复时核实原分支、有效领取及原锁测内容后再继续；不可跳过锁测。"
+    }
+  ]
+}
