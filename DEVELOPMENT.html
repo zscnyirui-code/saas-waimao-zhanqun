@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：双写阶段拒绝提前收缩旧结构（J4-DUAL-WRITE-PHASE-GUARD）</h3>
+      <p>两个计划校验入口均在双写阶段检查已知的破坏性正向语句，保留常见幂等 UPSERT、开关检查和 CONTRACT 行为。不是完整 PostgreSQL 解析或执行验证。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：修复 agents-automerge 并发队列取消导致双绿 PR 滞留的补合机制（FIX-AUTOMERGE-CONCURRENCY-CATCHUP）</h3>
       <p>在 automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，在 cli.mjs 新增 automerge-catchup 子命令并在 .github/workflows/agents-automerge.yml 的 workflow_run 路径于 inbox-rollup 前执行补合：无滞留 PR 时仅 1 次 /issues + 1 次 /graphql（零额外 REST 请求），命中滞留双绿 PR 时按严格 REST 真实 workflow_run 与权限核验按序补合，彻底防止并发取消或 cron 延迟造成双绿 PR 长期积压。</p>
     </article>

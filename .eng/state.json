@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "53ad420f0da30fa6b1ab595d87876b628ae4df0c475144eaf98011975ead6667",
+  "head": "866c70d13496a2269ed0749092c4a57756e1009353b7adbaaefb5e9bcf903c8e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4662,
+  "seq": 4664,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -31290,6 +31290,30 @@
       "status": "ready",
       "title": "J4 金丝雀阶梯必须先小流量、严格递增且终止于全量",
       "updated_at": "2026-12-13T06:07:26.002Z"
+    },
+    "J4-DUAL-WRITE-PHASE-GUARD": {
+      "accept": "仅检查正向计划：双写阶段不得提前收缩旧结构，两个入口均返回含阶段名的违规；保留正常回填、开关核查、回退及合法 CONTRACT 行为。只做离线静态校验，不执行计划 SQL，不宣称已验证备份。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:33:03.640Z",
+      "deps": [
+        "FIX-M-J4",
+        "PKG-24"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-DUAL-WRITE-PHASE-GUARD",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "领取超时修复合入后在 #368 原分支正式接回。22 项锁测基线 11 红 / 11 绿；PGlite 定向全包 176/176 零跳过，独立预审另过 6 项边界。类型、Biome、锁指纹和差异检查通过。只覆盖 #102 第一条已有词法规则；没有执行计划 SQL，也没有验证实际备份、回滚或部署。",
+          "ts": "2026-12-13T06:33:03.768Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "J4 双写阶段保留旧结构，统一两个变更计划校验入口",
+      "updated_at": "2026-12-13T06:33:03.768Z"
     },
     "J4-LAUNCH-EVIDENCE-WINDOW-DOT5": {
       "accept": "对同一主线截点的 20 条 PR 入口分类，区分代码、验收和真实部署；保持原百分比为基线，不在缺原始权重时重算；保留三条优先路径下一份具体证据。",
