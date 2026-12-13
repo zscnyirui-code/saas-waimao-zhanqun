@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：C6 成员发布走 0440 状态机（1012 迁移）与本机演示租户幂等种子（FIX-C6-PUBLISH-LOCAL-SEED）</h3>
+      <p>新增 1012_c6_member_publish_release.sql 受控发布推进函数（属主 app_platform，只授 app_user），在 @platform/db-repositories 新增 publishSiteReleaseInDb 走 BUILDING→质检→READY→LIVE 状态机并保留 0001–0006 兼容路径；新增本机演示租户幂等种子（local-demo-seed.ts、seed-local-demo.ts）并接入 tools/dev/stack.mjs 迁移后执行。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：SEO 跳转草稿显示多跳终点（ADM-SEO-REDIRECT-CHAINS）</h3>
       <p>手填规则构成循环时会提示并保留输入。增删规则后可同时看到原目标和多跳终点，仅供本地预览。</p>
     </article>

@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "bd68bcbb62ce884e1c5f0c4b34097f1d8c9b560f78ef68d996ec19e2c9a20f52",
+  "head": "dfb143a5faeda1d43ff12a645da70204d147d28809c0ca967b18e53e176977b2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5576,
+  "seq": 5578,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38419,6 +38419,34 @@
       "status": "passed",
       "title": "修复 C3-PUCK 交叉评审问题：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步",
       "updated_at": "2026-12-09T18:24:54.034Z"
+    },
+    "FIX-C6-PUBLISH-LOCAL-SEED": {
+      "accept": "publishApprovedSiteReleaseInDb 在全量迁移的真实 PostgreSQL 上按 BUILDING→qa_report RUNNING→PASSED→READY→LIVE 发布，不写 site.status、不放宽 0400/0440；storage_prefix 规范为 releases/<租户>/<段>/；未确认事实阻断；基线 0001–0006 旧测不变。APP_PROFILE=local 下幂等种子建演示租户、OWNER 成员、少量产品与询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-13T22:34:01.666Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04"
+      ],
+      "evidence": [],
+      "fps": [
+        "C6-05",
+        "C6-07"
+      ],
+      "id": "FIX-C6-PUBLISH-LOCAL-SEED",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 1012 受控发布函数 c6_member_publish_release、publishSiteReleaseInDb（兼容 0001–0006 基线）、P1-1 本机演示租户幂等种子（local-demo-seed.ts + seed-local-demo.ts + stack.mjs 接线）与锁测（.eng/test-locks/fix-c6-publish-local-seed-tests.json）。已在真实 PostgreSQL 通过 c6-publish-full-schema-pg（10/10）、local-demo-seed（4/4）、invariants（15/15）及 seed CLI 二次幂等验证。",
+          "ts": "2026-12-13T22:34:01.858Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户发布走 0440 状态机并在真库可用；本机演示租户种子数据",
+      "updated_at": "2026-12-13T22:34:01.858Z"
     },
     "FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
