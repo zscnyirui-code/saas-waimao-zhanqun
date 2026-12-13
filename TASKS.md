@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 918 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 919 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 656 |
+| 就绪（ready） | 657 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 656
+## 就绪（ready）· 657
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -637,6 +637,7 @@
 | D2-RESTORE-CONTACT-COUNT | 捞回询盘时不重复增加联系人的询盘数（PR #304 补登） | feature | P2 |  | D2 |  |  |  |
 | D2-SQL-MERCHANT-HIDE-PROBES | SQL 商户询盘列表隐藏每日自测（PR #257 补登） | feature | P2 |  | D2 |  |  |  |
 | D3-OWN-REPLY-DELIVERY-PG | D3 读取可见询盘上本人最近批准的平台回复投递状态 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
+| D3-REPLY-TEMPLATE-CONTENT-PG | D3 管理员读取与按原文校验更新回复模板主题和正文 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D3-REPLY-TEMPLATE-INVENTORY-PG | 商户查看已存回复模板清单（PR #293 补登） | feature | P2 |  | D3 |  |  |  |
 | D3-REPLY-TEMPLATE-RENAME-PG | D3 管理员按原名并发校验重命名租户共享回复模板 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D4-BUYER-CONTACT-CSV-IMPORT-PG | D4-06 导入买家联系人 CSV 并记录来源 | feature | P2 | FRZ-04、PKG-10、PKG-18、PKG-32 | D4 |  |  |  |

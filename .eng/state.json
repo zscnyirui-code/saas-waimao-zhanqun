@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "7a561117f6c38698d05c2a87ae3e7a1bd170e576ab7203b31500516c5bcb85d5",
+  "head": "d2a707e9fabde1b4ecd3e8c6fe0ed43125d1a9c2d11d74d22fd8c902236e2d33",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5493,
+  "seq": 5495,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34659,6 +34659,36 @@
       "status": "ready",
       "title": "锁定销售与店主两次回复失败时各自的交接回执和询盘首响",
       "updated_at": "2026-12-13T12:23:58.565Z"
+    },
+    "D3-REPLY-TEMPLATE-CONTENT-PG": {
+      "accept": "D3-07/0540：沿用 #401 的 MEMBER 管理权限，按本租户已知 ID 读写仅返回 {id,subject,body}。主题可空且 null 不等同空串，主题/正文 500/20000 码点；先核对原文，再判无变更；实际修改与最小审计原子提交。销售清单与旧草稿快照不变，不解析变量、不发信。",
+      "attempts": 0,
+      "created_at": "2026-12-13T20:04:22.015Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-07"
+      ],
+      "id": "D3-REPLY-TEMPLATE-CONTENT-PG",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "现有 #369 负责创建、#401 仅改名，#781 验证旧草稿历史。仅增加同店管理成员按模板编号读回与条件更新主题、正文，保留空主题、字面文本和旧草稿。独立用合成数据库验收，不读实际邮件、不发送、不接页面或部署。",
+          "ts": "2026-12-13T20:04:22.210Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "D3 管理员读取与按原文校验更新回复模板主题和正文",
+      "updated_at": "2026-12-13T20:04:22.210Z"
     },
     "D3-REPLY-TEMPLATE-CREATE-PG": {
       "accept": "仅新增 @platform/db-repositories/managed-reply-template 的 createManagedReplyTemplateInDb。身份取自可信会话，在同一事务核对 ACTIVE/ONBOARDING 租户、ACTIVE 成员、OWNER/ADMIN 及 inquiry.reply 写权限，创建 0540 reply_template 与不含模板文本的审计。校验用途、名称、语言、主题与正文，变量只作纯文本原样存储；同租户同语言同名原子冲突，不覆盖。仅返回 id/name/purpose/language。用完整迁移合成数据独立锁测授权、租户隔离、冲突和审计回滚。仅约束此管理员入口，不改既有 SALES 底层能力、旧 SQL/RLS/锁测、GET；SALES 创建权限、变量求值、POST 另项，不发信、不改 UI，不代表 D3-07 全量或生产验收。",
