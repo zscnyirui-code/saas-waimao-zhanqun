@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "9d3384a0b29c81c7875ad6d4ddd2c5af21172cf52191809652b7e79b51004ece",
+  "head": "07415077ade127b4868fe485545401f8762741d2c034e4e8f631feaa3b408163",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4860,
+  "seq": 4862,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -28359,6 +28359,37 @@
       "status": "ready",
       "title": "C8-06 商户点名诊断带 DNS 根点的完整域名时匹配已登记主机",
       "updated_at": "2026-12-13T06:49:10.975Z"
+    },
+    "C8-DUAL-PRIMARY-HANDOFF-QA-DOT5": {
+      "accept": "合成本地站点第二域完成沙盒验证后，主域来回切换不重发也即时生效，旧主域和平台子域单跳保留语言路径与查询；重发后三入口均到新版，旁站原域、页面和指针保持不变。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:55:45.915Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-36"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C8-DUAL-PRIMARY-HANDOFF-QA-DOT5",
+      "kind": "review",
+      "module": "C8",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C8-04/07、C7-03：两家合成商户各发布中文联系页。A 的 shop 域待验证时无指针并返回 404；沙盒 TXT 验证后先作别名，再从 www 切至 shop 并切回，未重新编译发布。平台和别名始终单跳至当时主域，路径及查询保留。A 再发布后三入口均到新版，B 的 HTML、跳转及指针不变。45 次本地 Worker GET，聚焦 Vitest 1/1、Worker 类型、Biome 和新锁通过。T1 与编译基址显式指定，外部 fetch 为零，不涉及真实 DNS、证书或 canonical 自动改写。",
+          "ts": "2026-12-13T09:55:46.104Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收已发布双自定义域往返切换时两站买家入口与版本一致",
+      "updated_at": "2026-12-13T09:55:46.104Z"
     },
     "C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5": {
       "accept": "两个合成租户通过本地真实适配器与买家 Worker，核对验证和发布次序、验证前后版本切换、子域跳转保留路径参数及清退不影响其他租户。",
