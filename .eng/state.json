@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "cc51408c58efb3b3c1f40ea01932cf6fd75c6c20a11ef54d9e3acf71349ea023",
+  "head": "103beeb8764b72d91c1e1f4dff1ca1f175b9a3058eb6e7c84cabca0c1602d871",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4640,
+  "seq": 4642,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26055,6 +26055,35 @@
       "status": "ready",
       "title": "锁定买家旧链接随发布历史回滚恢复",
       "updated_at": "2026-12-13T06:07:23.938Z"
+    },
+    "C7-PUBLISHED-ASSET-CACHE-DOT5": {
+      "accept": "两套已有主题通过本地真实编译和发布走 A、B、A 三版；实际买家 Worker 页面引用的同站样式与脚本可读取，摘要与文件名契合，资源缓存和 HTML 缓存区分。验证页面随主题切换，未变脚本地址稳定；无真实 CDN 或浏览器缓存命中测试。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:14:01.768Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-PUBLISHED-ASSET-CACHE-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C7-02/C1-04：本地三次正式版本发布，以 18 个 Worker 请求核对首页和简体联系页引用的同站资源、主题主色及布局、样式与脚本实收字节 SHA-256、GET/HEAD 缓存头和空 HEAD 正文。定向 Vitest 1/1、类型检查、Biome、新锁校验通过。没有请求外部服务，不验证旧版预览、浏览器、CDN 或线上缓存命中。",
+          "ts": "2026-12-13T06:14:01.935Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定两套主题发布切换的买家静态资源指纹与缓存",
+      "updated_at": "2026-12-13T06:14:01.935Z"
     },
     "C7-SEARCH-EXCERPT-UNICODE": {
       "accept": "仅修改 apps/renderer/src/compiler.ts 的 compileSinglePageForLocale 静态索引 searchDoc.excerpt。合法 Unicode 文本沿用原 220 个 UTF-16 单元上限；未超限原样保留，超限保留前 217 单元及三个 ASCII 句点，仅在边界切开有效代理对时回退一个单元。独立合成锁测经编译入口验证 search-index.<locale>.json 的补充平面字符、ASCII 对照、恰好上限及变更页增量重编一致性；不改 HTML、CSS、浏览器脚本、搜索 API、冻结接口、现有锁测或部署。既存索引及未重编页面不会自动刷新，旧产物需重编受影响页面或全量重建。",
