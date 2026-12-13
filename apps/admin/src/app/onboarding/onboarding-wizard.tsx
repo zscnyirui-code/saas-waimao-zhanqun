@@ -23,6 +23,16 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
   const [stepIndex, setStepIndex] = useState(0)
   const currentStep = STEP_ORDER[stepIndex] ?? 'industry'
 
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null)
+  const previousStep = useRef(currentStep)
+
+  // 只在新步骤已挂载时定位标题；首次渲染和同一步的校验不移动焦点。
+  useLayoutEffect(() => {
+    if (previousStep.current === currentStep) return
+    previousStep.current = currentStep
+    stepHeadingRef.current?.focus()
+  }, [currentStep])
+
   const firstLocaleRef = useRef<HTMLInputElement>(null)
   const sourceUrlRef = useRef<HTMLInputElement>(null)
   const [focusRequest, setFocusRequest] = useState<{ field: 'locale' | 'url' } | null>(null)
@@ -155,7 +165,9 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
           className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
         >
           <span className="inline-flex rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">{copy.l09.badge}</span>
-          <h2 className="type-h2 text-ink">{copy.l09.title}</h2>
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
+            {copy.l09.title}
+          </h2>
 
           <div className="space-y-2">
             <p className="text-sm font-medium text-ink">{copy.l09.industryLabel}</p>
@@ -281,7 +293,9 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
         <section data-onboarding-step="upload" className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <span className="inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.l04.badge}</span>
           <div className="space-y-1">
-            <h2 className="type-h2 text-ink">{copy.l04.title}</h2>
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
+              {copy.l04.title}
+            </h2>
             <p className="text-sm text-ink-muted">{copy.l04.desc}</p>
           </div>
 
@@ -358,7 +372,9 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
         >
           <span className="inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.l12.badge}</span>
           <div className="space-y-1">
-            <h2 className="type-h2 text-ink">{copy.l12.title}</h2>
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
+              {copy.l12.title}
+            </h2>
             <p className="text-sm text-ink-muted">{copy.l12.captureDesc}</p>
           </div>
 
@@ -435,7 +451,9 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
       {currentStep === 'theme' ? (
         <section data-onboarding-step="theme" className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <span className="inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.l10.badge}</span>
-          <h2 className="type-h2 text-ink">{copy.l10.title}</h2>
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
+            {copy.l10.title}
+          </h2>
 
           <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-4">
             <h3 className="text-sm font-medium text-ink">{copy.l10.costTitle}</h3>
@@ -479,7 +497,9 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
         >
           <span className="inline-flex rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-medium text-brand">{copy.l05.badge}</span>
           <div className="space-y-1">
-            <h2 className="type-h2 text-ink">{copy.l05.title}</h2>
+            <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
+              {copy.l05.title}
+            </h2>
             <p className="text-sm text-ink-muted">{copy.l05.desc}</p>
           </div>
 
@@ -514,7 +534,9 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
       {currentStep === 'launch' ? (
         <section data-onboarding-step="launch" className="space-y-5 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
           <span className="inline-flex rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">{copy.l11.badge}</span>
-          <h2 className="type-h2 text-ink">{copy.l11.title}</h2>
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
+            {copy.l11.title}
+          </h2>
           <p className="rounded-[var(--radius-control)] bg-info-soft px-3.5 py-2.5 text-xs leading-relaxed text-info">{copy.l11.t0Notice}</p>
 
           <div className="space-y-2.5">
