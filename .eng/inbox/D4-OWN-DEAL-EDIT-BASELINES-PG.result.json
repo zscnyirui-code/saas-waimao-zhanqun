@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "actor": "codex:dot3",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D4-OWN-DEAL-EDIT-BASELINES-PG",
+      "text": "PR #367。S2 先提交独立验收及锁，S4 实现后 S5 预审通过。合成 PGlite 完整 79 份迁移：本项 9/9；仓储包其余 43 个文件 220 通过、1 项既有 E2 真库环境用例跳过。类型、Biome、测试锁及范围检查通过。仅新增只读仓储入口，未接入 HTTP、Admin、生产或原生 PostgreSQL。本说明不替代正式测试证据或独立交叉评审。"
+    },
+    {
+      "op": "changelog",
+      "task": "D4-OWN-DEAL-EDIT-BASELINES-PG",
+      "title": "按页读取本人未关闭商机的编辑基线",
+      "summary": "在同一权限快照内核对成员、租户及写权限，按 ID 游标每次读取至多 50 条。仅返回商机编号、下次跟进日期、最小货币单位金额字符串及币种，不暴露联系人或标题，不改原写入口。"
+    }
+  ]
+}
