@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 595 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 597 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 73 |
-| 就绪（ready） | 338 |
+| 就绪（ready） | 340 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 338
+## 就绪（ready）· 340
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -272,6 +272,7 @@
 | B5-MERCHANT-IMAGE-ALT-READ-PG | B5-03 商户精确读取指定图片单个已开放语言的替代文本 | feature | P2 | FRZ-04、FRZ-05、PKG-18、PKG-34 | B5 |  |  |  |
 | B5-SCENE-REAL-SOURCE-ONLY | 场景合成只接受商户实拍产品作前景（PR #300 补登） | feature | P2 |  | B5 |  |  |  |
 | B5-SUBTITLE-CUE-ORDER | 生成字幕时按开始时间稳定排序（PR #269 补登） | feature | P2 |  | B5 |  |  |  |
+| B6-APPLIANCE-FAMILY-RISK-FLOOR | 小家电额定电压与频率、安全保护和能效声明沿用行业包高风险下限 | fix | P2 | FRZ-05、PKG-01、PKG-08 | B6 |  |  |  |
 | B6-CUSTOM-ATTRIBUTE-CREATE-PG | B6-07 商户创建自定义属性 | feature | P2 | FRZ-04、PKG-01、PKG-18、PKG-30 | B6 |  |  |  |
 | B6-GLOBAL-TRADE-RISK-FLOOR | B6 通用属性材质、起订量与交期风险下限对齐 B2-04 | fix | P2 | FRZ-05、PKG-01、PKG-08 | B6 |  |  |  |
 | B6-PINNED-CONTENT-PILLARS-READ | 未完成：商户锁定版本内容支柱的只读验收（PR #287 补登） | feature | P2 |  | B6 |  |  |  |
@@ -305,6 +306,7 @@
 | C3-PAGE-SAVED-VERSION-HISTORY | 页面保存历史与版本比较（PR #202 补登） | feature | P2 |  | C3 |  |  |  |
 | C3-PUCK-D | 编辑器第四刀：AI 一句话修改接真实模型（经 ai-gateway 结构化输出、成本计到租户、提示注入防护）、整站样式覆盖项入库（站点设置）、预览用库里站点主题（先由非实现方补锁定测试；真实模型凭据由所有者配置） | feature | P2 | C3-PUCK-C |  |  |  |  |
 | C3-REAL-PHOTO-STOCK-REJECT | C3-04 商户编辑命令拒绝将授权图库图片选作商品实拍 | fix | P2 | PKG-22 | C3 |  |  |  |
+| C4-PATCH-OPERATIONS-SHAPE | C4-03/08 商户对话改站先校验补丁操作列表格式 | fix | P2 | FRZ-05、PKG-09、PKG-27 | C4 |  |  |  |
 | C5-HREFLANG-INDEXABLE-SIBLINGS | 搜索语言对应链接排除 noindex 目标（PR #212 补登） | feature | P2 |  | C5 |  |  |  |
 | C5-LOCALIZED-MISSING-PAGE | 买家站缺页优先使用当前语言的已发布 404（PR #299 补登） | feature | P2 |  | C5 |  |  |  |
 | C5-PAGE-LOCALE-COVERAGE | 页面三语覆盖只读查询（PR #196 补登） | feature | P2 |  | C5 |  |  |  |

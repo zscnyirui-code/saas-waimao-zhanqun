@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "4ea9b3ff7a041b6281f0eabcafc1bbdc6496ba46f06caf7be0967ab4953fe48e",
+  "head": "9cf48f63e9631bbb4034787c551c1d4a0b7ad16f92f5c71e93e0805950eea545",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4801,
+  "seq": 4806,
   "tasks": {
     "A1-TERMS-VERSION-RECEIPT-PG-DOT5": {
       "accept": "全迁移本地数据库下，两工作区各签同版合成条款、仅甲随后确认新版；重建仓储读回保留甲新旧版、乙旧版与原签署人；同版本重试返回原回执，不新增或覆盖历史。",
@@ -26204,6 +26204,42 @@
       "title": "生成字幕时按开始时间稳定排序（PR #269 补登）",
       "updated_at": "2026-12-12T14:51:27.120Z"
     },
+    "B6-APPLIANCE-FAMILY-RISK-FLOOR": {
+      "accept": "对新增小家电内置 FAMILY 的 rated_voltage_frequency、safety_protections、energy_efficiency_rating 精确键设置 HIGH 下限，保留 DRAFT、证据要求和人工确认；不影响近似键、普通功率、已有事实或字典。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:07:43.031Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08"
+      ],
+      "evidence": [],
+      "fps": [
+        "B6-03",
+        "B2-04",
+        "B2-05"
+      ],
+      "id": "B6-APPLIANCE-FAMILY-RISK-FLOOR",
+      "kind": "fix",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "仅识别小家电内置 FAMILY 的三个精确键，核对类型、单位与字典 HIGH。x_ 近似自定义键不纳入，功率下限、ip_rating、旧事实、证据与用户确认流程均不变。不做动态租户锁版或真实证书核验。",
+          "ts": "2026-12-13T09:07:43.225Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "S2 先锁 16 例，主线 9 红 7 绿；修复后合成目录与行业包 41 文件 289/289、两包类型、Biome、分支 35 份锁通过。离线商户 RPC 验证 12 个 HIGH 草稿、确认 0、另一租户可见 0。S5 静审无阻断。",
+          "ts": "2026-12-13T09:07:43.407Z"
+        }
+      ],
+      "parent": "M-B6",
+      "priority": "P2",
+      "status": "ready",
+      "title": "小家电额定电压与频率、安全保护和能效声明沿用行业包高风险下限",
+      "updated_at": "2026-12-13T09:07:43.407Z"
+    },
     "B6-CUSTOM-ATTRIBUTE-CREATE-PG": {
       "accept": "只创建本租户自定义属性定义，不修改行业包或提交声明",
       "attempts": 0,
@@ -27270,6 +27306,36 @@
       "status": "ready",
       "title": "C3-04 商户编辑命令拒绝将授权图库图片选作商品实拍",
       "updated_at": "2026-12-13T07:24:53.072Z"
+    },
+    "C4-PATCH-OPERATIONS-SHAPE": {
+      "accept": "商户 site.patchByChat 对普通缺失、非列表或操作项格式错误统一返回 validation_failed，原站点保持不变。复用现有 SiteSpec 补丁结构契约，保留空列表、合法操作顺序、原有内容与整站校验、译文状态。不改模型调用、重试调度、真实发布、前端或共享协议。",
+      "attempts": 0,
+      "created_at": "2026-12-13T09:07:43.591Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [
+        "C4-03",
+        "C4-08"
+      ],
+      "id": "C4-PATCH-OPERATIONS-SHAPE",
+      "kind": "fix",
+      "module": "C4",
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "Git v2 已核远端 held/mine 及本地 in_progress。S2 独立先锁 9a1939ff，仅静态校验基线；修复后操作列表验收 10/10、原站点文案回归 2/2、SiteSpec 结构回归 9/9。另在合成会话挂载 site.patchByChat：7 次普通结构错误均按原公开错误返回 422，4 次正常调用验证空列表、顺序、英简中与内容无净变化。五份锁、TS、Biome、S5 静审通过。仅处理改站前格式核验，不涉及模型重试或发布。",
+          "ts": "2026-12-13T09:07:43.764Z"
+        }
+      ],
+      "parent": "M-C4",
+      "priority": "P2",
+      "status": "ready",
+      "title": "C4-03/08 商户对话改站先校验补丁操作列表格式",
+      "updated_at": "2026-12-13T09:07:43.764Z"
     },
     "C5-EDITOR-LOCALE-COVERAGE-DOT5": {
       "accept": "经实际同一页面的编辑保存和覆盖读取，源版本过旧时三语状态保持；合法修改直接来源只标记下游，保留人工锁、译文及历史来源。",
