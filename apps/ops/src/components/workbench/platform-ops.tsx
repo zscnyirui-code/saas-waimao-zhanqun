@@ -374,6 +374,15 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   const entryId = useId()
   const sourceId = useId()
   const cycleId = useId()
+  const errorId = useId()
+  const entryInvalid = validationError && entryName.trim() === ''
+  const sourceInvalid = validationError && sourceRef.trim() === ''
+
+  function clearStaleFeedback(nextName: string, nextSource: string) {
+    if (nextName === entryName && nextSource === sourceRef) return
+    setSubmitNotice('')
+    if (nextName.trim() && nextSource.trim()) setValidationError(false)
+  }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -483,7 +492,12 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               type="text"
               required
               value={entryName}
-              onChange={(e) => setEntryName(e.target.value)}
+              aria-invalid={entryInvalid}
+              aria-describedby={entryInvalid ? errorId : undefined}
+              onChange={(e) => {
+                setEntryName(e.target.value)
+                clearStaleFeedback(e.target.value, sourceRef)
+              }}
               placeholder={kb.drawer.entryPlaceholder}
               className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
@@ -497,7 +511,12 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               type="text"
               required
               value={sourceRef}
-              onChange={(e) => setSourceRef(e.target.value)}
+              aria-invalid={sourceInvalid}
+              aria-describedby={sourceInvalid ? errorId : undefined}
+              onChange={(e) => {
+                setSourceRef(e.target.value)
+                clearStaleFeedback(entryName, e.target.value)
+              }}
               placeholder={kb.drawer.sourcePlaceholder}
               className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
@@ -520,7 +539,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             </select>
           </div>
           {validationError ? (
-            <p role="alert" className="text-xs text-danger">
+            <p id={errorId} role="alert" className="text-xs text-danger">
               {kb.drawer.validationError}
             </p>
           ) : null}
