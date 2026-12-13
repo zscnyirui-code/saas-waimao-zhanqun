@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "45655de569a1b49ab541647c4a70447ea30d353ef00f9d0f3ed4c3e405f73dbb",
+  "head": "bc7cbadeb9c1ade4e550591c13e5430a2dc69270abca2f7f8aa67ac464700044",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,8 +22531,36 @@
     }
   },
   "schema": 1,
-  "seq": 4565,
+  "seq": 4567,
   "tasks": {
+    "A3-CHURN-PUBLISH-CUTOFF-DOT5": {
+      "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:34:05.712Z",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-19"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-CHURN-PUBLISH-CUTOFF-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A3-12：同批三合成租户运行七次实际调度。24小时前一秒、整点和重跑为 0/3/0；两次之间一户本地发布、一户退订、一户继续，72小时前一秒、整点、重跑及200小时为 0/1/0/0；三户最后记次 1/1/2。无外网和真实通知。",
+          "ts": "2026-12-13T05:34:06.103Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "A3 发布或退订后的两次向导提醒资格独立验收",
+      "updated_at": "2026-12-13T05:34:06.103Z"
+    },
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:05.390Z",
