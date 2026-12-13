@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 411 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 412 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 66 |
-| 就绪（ready） | 161 |
+| 就绪（ready） | 162 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 161
+## 就绪（ready）· 162
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -82,6 +82,7 @@
 | A7-CHANGELOG-READ | 商户已发布更新日志只读 API（PR #118 补登） | feature | P2 |  | A7 |  |  |  |
 | A7-GUIDES-BY-CONTEXT | 按任务、向导步骤和阻断项读取商户帮助指南（PR #217 补登） | feature | P2 |  | A7 |  |  |  |
 | A7-OWN-TICKET-STATUS-READ-PG | 商户读取本人已提交工单的进展（PR #302 补登） | feature | P2 |  | A7 |  |  |  |
+| ADM-ANALYTICS-TRAFFIC-SOURCES | 商户后台：展示已记录的流量来源和浏览量 | feature | P2 | ADM-UI、PKG-33 | G1 |  |  |  |
 | ADM-ASSET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-CRM | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-FACT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |

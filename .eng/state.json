@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "32e619d4852d70a260c8b04dbb236fdce1185582ab3d73bbf2ed83fea26377a6",
+  "head": "ae76535c4f6abfd84a51354d2da203c9c5478f436b3fc357aabf7272fece3cdd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4413,
+  "seq": 4415,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -22916,6 +22916,33 @@
       "status": "ready",
       "title": "商户读取本人已提交工单的进展（PR #302 补登）",
       "updated_at": "2026-12-12T14:51:39.442Z"
+    },
+    "ADM-ANALYTICS-TRAFFIC-SOURCES": {
+      "accept": "已登录的商户访问 /analytics，沿用现有外壳与双语数据行。只请求无参数的流量来源接口，由接口校验活跃租户与所有者；按响应顺序精确展示最近 30 个完整 UTC 日的已存页面浏览量，正确区分加载、空、身份失效、无权、异常与重试；不扩展统计范围，不展示访客或来源原始标识。",
+      "attempts": 0,
+      "created_at": "2026-12-13T02:32:24.797Z",
+      "deps": [
+        "ADM-UI",
+        "PKG-33"
+      ],
+      "evidence": [],
+      "fps": [
+        "G1-05"
+      ],
+      "id": "ADM-ANALYTICS-TRAFFIC-SOURCES",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "MWG: responsive-table、accessibility。独立锁测 17 项、已存来源接口 9 项（PGlite + pg 内存桥）、外壳与双语导航回归 41 项，合计 67/67 通过；接口另以 PGlite 直连验证 9/9，类型与静态检查通过。云端 Chromium 桌面中文和窄屏英文：未登录跳转、合成登录、断库返回 503；键盘重试通过隔离模拟响应验证七类来源、超大整数、零值和无横向溢出。未连生产或真实 PostgreSQL，未验证生产数据覆盖率。",
+          "ts": "2026-12-13T02:32:24.915Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台：展示已记录的流量来源和浏览量",
+      "updated_at": "2026-12-13T02:32:24.915Z"
     },
     "ADM-ASSET": {
       "attempts": 0,
