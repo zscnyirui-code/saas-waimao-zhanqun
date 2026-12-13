@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ASSET-STORAGE-USAGE-GET",
+      "title": "商户后台：只读查询本租户素材与派生文件的逻辑存储字节数",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "B5",
+      "fps": [
+        "B5-09"
+      ],
+      "deps": [
+        "FRZ-09",
+        "PKG-04",
+        "PKG-08"
+      ],
+      "accept": "新增 GET /api/merchant/assets/storage-usage，仅据当前认证会话调用既有用量仓储；拒绝查询参数，严格只返回 assetBytes、renditionBytes、totalBytes 三个精确十进制字符串，私有不缓存。验证空库、超 bigint、成员权限及租户隔离；不访问对象、不修改数据、不涉及配额、账单或界面。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ASSET-STORAGE-USAGE-GET",
+      "text": "按 B5-09 的存储用量子项，在商户后台接入 #416。读取当前租户的素材与派生文件记录，三项均保留原十进制字符串，不计算物理占用。只读 MEMBER 事务沿用 product.manage 读权限及租户状态校验，不接受查询参数。隔离验证：PGlite 全量 79 项迁移，GET 锁测 13/13，含空库、跨租户、无权拒绝、合计 18446744073709551624 和读取前后无变更；node-postgres 内存桥仓储回归 12/12；只选产品与素材六个角色权限，6/6。Next 沙盒实测未登录 401、带参 400、无库 503，错误仅返回错误码且私有不缓存。五锁、类型检查和 Biome 通过。未连外部服务，未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-ASSET-STORAGE-USAGE-GET",
+      "title": "商户后台可读取素材逻辑存储用量",
+      "summary": "接口分别返回素材、派生文件的字节数和合计值。只读取当前租户有权查看的记录，不访问文件，不涉及配额或账单。"
+    }
+  ]
+}
