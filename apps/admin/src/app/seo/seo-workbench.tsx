@@ -15,9 +15,15 @@ export type { SeoTabKey }
 type PageSlotKey = 'home' | 'products' | 'quality' | 'oem' | 'contact'
 type SeoLocaleKey = 'en' | 'zh-CN' | 'zh-TW' | 'es'
 
-interface PageDraft {
+interface PageMeta {
   title: string
   description: string
+}
+
+const EMPTY_META: PageMeta = { title: '', description: '' }
+
+interface PageDraft {
+  meta: Partial<Record<SeoLocaleKey, PageMeta>>
   slug: string
   canonicalMode: 'auto' | 'custom'
   canonicalCustom: string
@@ -43,8 +49,12 @@ const LOCALE_OPTIONS: readonly { key: SeoLocaleKey; label: string }[] = [
 
 const DEFAULT_DRAFTS: Record<PageSlotKey, PageDraft> = {
   home: {
-    title: 'Industrial Manufacturer | Direct B2B Supply',
-    description: 'Review verified factory specifications, compliance documents, and direct OEM inquiry channels.',
+    meta: {
+      en: {
+        title: 'Industrial Manufacturer | Direct B2B Supply',
+        description: 'Review verified factory specifications, compliance documents, and direct OEM inquiry channels.',
+      },
+    },
     slug: '/',
     canonicalMode: 'auto',
     canonicalCustom: '',
@@ -53,8 +63,12 @@ const DEFAULT_DRAFTS: Record<PageSlotKey, PageDraft> = {
     showPrice: false,
   },
   products: {
-    title: 'Product Catalog | Verified Specifications',
-    description: 'Browse product specifications backed by confirmed factory facts and downloadable technical sheets.',
+    meta: {
+      en: {
+        title: 'Product Catalog | Verified Specifications',
+        description: 'Browse product specifications backed by confirmed factory facts and downloadable technical sheets.',
+      },
+    },
     slug: '/products',
     canonicalMode: 'auto',
     canonicalCustom: '',
@@ -63,8 +77,12 @@ const DEFAULT_DRAFTS: Record<PageSlotKey, PageDraft> = {
     showPrice: false,
   },
   quality: {
-    title: 'Quality Control & Certifications',
-    description: 'Inspect documented quality processes and verified compliance certificates.',
+    meta: {
+      en: {
+        title: 'Quality Control & Certifications',
+        description: 'Inspect documented quality processes and verified compliance certificates.',
+      },
+    },
     slug: '/quality',
     canonicalMode: 'auto',
     canonicalCustom: '',
@@ -73,8 +91,12 @@ const DEFAULT_DRAFTS: Record<PageSlotKey, PageDraft> = {
     showPrice: false,
   },
   oem: {
-    title: 'OEM & ODM Customization',
-    description: 'Submit project drawings, MOQ expectations, and delivery targets for engineering review.',
+    meta: {
+      en: {
+        title: 'OEM & ODM Customization',
+        description: 'Submit project drawings, MOQ expectations, and delivery targets for engineering review.',
+      },
+    },
     slug: '/oem',
     canonicalMode: 'auto',
     canonicalCustom: '',
@@ -83,8 +105,12 @@ const DEFAULT_DRAFTS: Record<PageSlotKey, PageDraft> = {
     showPrice: false,
   },
   contact: {
-    title: 'Contact & Direct Inquiry',
-    description: 'Reach our export sales engineering team with your model list and destination port.',
+    meta: {
+      en: {
+        title: 'Contact & Direct Inquiry',
+        description: 'Reach our export sales engineering team with your model list and destination port.',
+      },
+    },
     slug: '/contact',
     canonicalMode: 'auto',
     canonicalCustom: '',
@@ -116,7 +142,18 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
   const [redirectError, setRedirectError] = useState<string | null>(null)
   const [redirectStatus, setRedirectStatus] = useState<string | null>(null)
 
-  const currentDraft = drafts[selectedSlot]
+  // 编辑语言独立于后台显示语言。英文示例仅供英文，路径与收录设置仍属于整页。
+  const page = drafts[selectedSlot]
+  const currentDraft = { ...page, ...(page.meta[editLocale] ?? EMPTY_META) }
+
+  function updateMeta(patch: Partial<PageMeta>) {
+    setMetaSaved(false)
+    setDrafts((prev) => {
+      const draft = prev[selectedSlot]
+      const next = { ...(draft.meta[editLocale] ?? EMPTY_META), ...patch }
+      return { ...prev, [selectedSlot]: { ...draft, meta: { ...draft.meta, [editLocale]: next } } }
+    })
+  }
 
   function updateDraft(patch: Partial<PageDraft>) {
     setMetaSaved(false)
@@ -126,7 +163,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
     }))
   }
 
-  function validateMeta(draft: PageDraft) {
+  function validateMeta(draft: PageMeta & Pick<PageDraft, 'slug'>) {
     const errs: { title?: string; description?: string; slug?: string } = {}
     const trimmedTitle = draft.title.trim()
     if (trimmedTitle.length === 0 || trimmedTitle.length > 60) {
@@ -358,7 +395,12 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                       key={opt.key}
                       type="button"
                       aria-pressed={editLocale === opt.key}
-                      onClick={() => setEditLocale(opt.key)}
+                      onClick={() => {
+                        if (editLocale === opt.key) return
+                        setEditLocale(opt.key)
+                        setMetaErrors({})
+                        setMetaSaved(false)
+                      }}
                       className="ui-interactive min-h-11 rounded-[var(--radius-control)] border border-line px-2.5 text-xs font-medium text-ink-muted hover:bg-surface-hover aria-pressed:border-brand aria-pressed:bg-brand-soft aria-pressed:text-brand"
                     >
                       {opt.label}
@@ -383,7 +425,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                   type="text"
                   required
                   value={currentDraft.title}
-                  onChange={(e) => updateDraft({ title: e.target.value })}
+                  onChange={(e) => updateMeta({ title: e.target.value })}
                   onBlur={() => setMetaErrors((prev) => ({ ...prev, title: validateMeta(currentDraft).title }))}
                   aria-invalid={metaErrors.title ? 'true' : 'false'}
                   aria-describedby={metaErrors.title ? 'seo-page-title-hint seo-page-title-error' : 'seo-page-title-hint'}
@@ -404,7 +446,7 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                 maxLength={160}
                 showCount
                 value={currentDraft.description}
-                onChange={(e) => updateDraft({ description: e.target.value })}
+                onChange={(e) => updateMeta({ description: e.target.value })}
                 onBlur={() => setMetaErrors((prev) => ({ ...prev, description: validateMeta(currentDraft).description }))}
               />
 
@@ -479,7 +521,8 @@ export function SeoWorkbench({ locale, initialTab = 'overview' }: { locale: stri
                   variant="outline"
                   className="min-h-11"
                   onClick={() => {
-                    updateDraft(DEFAULT_DRAFTS[selectedSlot])
+                    const defaults = DEFAULT_DRAFTS[selectedSlot]
+                    updateDraft({ ...defaults, meta: { ...page.meta, [editLocale]: defaults.meta[editLocale] ?? EMPTY_META } })
                     setMetaErrors({})
                   }}
                 >
