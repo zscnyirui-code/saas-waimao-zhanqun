@@ -139,12 +139,18 @@ function checkDeployment(sha, evidence, files) {
   requireProof(run.head_sha === sha && run.head_branch === 'main' && ['push', 'workflow_dispatch'].includes(run.event))
   requireProof(run.path === '.github/workflows/deploy.yml' && run.name === 'deploy')
   requireProof(Array.isArray(jobs.jobs) && jobs.jobs.length === jobs.total_count)
+  // 整页都须来自同一次尝试。其他作业可因条件跳过，不能用它们的成功替代 deploy。
+  const ids = new Set()
+  for (const entry of jobs.jobs) {
+    requireProof(positive(entry.id) && !ids.has(entry.id))
+    ids.add(entry.id)
+    requireProof(entry.run_id === run.id && entry.run_attempt === run.run_attempt)
+    requireProof(entry.head_sha === sha && entry.head_branch === run.head_branch && entry.workflow_name === run.name)
+  }
   const deploy = jobs.jobs.filter((job) => job.name === 'deploy')
   requireProof(deploy.length === 1)
   const [job] = deploy
-  requireProof(positive(job.id) && jobs.jobs.filter((entry) => entry.id === job.id).length === 1)
-  requireProof(job.run_id === run.id && job.run_attempt === run.run_attempt && succeeded(job))
-  requireProof(job.head_sha === sha && job.head_branch === 'main' && job.workflow_name === run.name && Array.isArray(job.steps))
+  requireProof(succeeded(job) && Array.isArray(job.steps))
   let previous = 0
   for (const step of job.steps) {
     requireProof(positive(step.number) && step.number > previous)
