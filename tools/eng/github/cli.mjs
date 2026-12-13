@@ -21,7 +21,14 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
-import { evaluateAutomerge, isAuthenticWorkflowRun, isListCandidateForAutomerge, isQuickBlockedForAutomerge, REQUIRED_CHECK_WORKFLOWS } from './automerge.mjs'
+import {
+  evaluateAutomerge,
+  isAuthenticWorkflowRun,
+  isListCandidateForAutomerge,
+  isQuickBlockedForAutomerge,
+  REQUIRED_CHECK_WORKFLOWS,
+  selectCatchupPrNumbersFromGraphql,
+} from './automerge.mjs'
 import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicy } from './claims-git-v2-policy.mjs'
 import { extractWorkflowRunPrNumbers, planPrHeal, STALE_LABEL, shouldFetchCommentsForHeal } from './healer.mjs'
 import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
@@ -946,24 +953,7 @@ async function openStopIssuesCount() {
   return list.filter((i) => !i.pull_request).length
 }
 
-async function automerge() {
-  const stopVar = process.env.AGENTS_STOP ?? ''
-  const stopIssuesCount = await openStopIssuesCount()
-  if (stopVar === '1' || stopIssuesCount !== 0) {
-    summary(`### 自动合并\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
-    return { merged: [], skipped: [], stopped: true }
-  }
-  const { isWorkflowRun, ev } = readWorkflowRunContext()
-  if (isWorkflowRun && ev?.workflow_run?.conclusion && ev.workflow_run.conclusion !== 'success') {
-    summary(`### 自动合并\n\n已跳过：workflow_run 结论为 ${clean(ev.workflow_run.conclusion, 40)}`)
-    return { merged: [], skipped: [], stopped: false }
-  }
-  const candidates = await resolveScopedPullItems({
-    isWorkflowRun,
-    ev,
-    listFilter: (p) => isListCandidateForAutomerge(p, 'main'),
-    maxCount: 20,
-  })
+async function tryAutomergeCandidates(candidates, { stopVar, stopIssuesCount }) {
   const merged = []
   const skipped = []
   const permCache = new Map()
@@ -996,10 +986,101 @@ async function automerge() {
       log(`自动合并 PR #${pr.number} 跳过：${msg}`)
     }
   }
+  return { merged, skipped }
+}
+
+async function automerge() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopVar === '1' || stopIssuesCount !== 0) {
+    summary(`### 自动合并\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
+    return { merged: [], skipped: [], stopped: true }
+  }
+  const { isWorkflowRun, ev } = readWorkflowRunContext()
+  if (isWorkflowRun && ev?.workflow_run?.conclusion && ev.workflow_run.conclusion !== 'success') {
+    summary(`### 自动合并\n\n已跳过：workflow_run 结论为 ${clean(ev.workflow_run.conclusion, 40)}`)
+    return { merged: [], skipped: [], stopped: false }
+  }
+  const candidates = await resolveScopedPullItems({
+    isWorkflowRun,
+    ev,
+    listFilter: (p) => isListCandidateForAutomerge(p, 'main'),
+    maxCount: 20,
+  })
+  const { merged, skipped } = await tryAutomergeCandidates(candidates, { stopVar, stopIssuesCount })
   const lines = [
     '### 事件驱动自动合并（ENG-22）',
     '',
     `本次合并：${merged.length ? merged.map((m) => `#${m.number}`).join('、') : '无'}`,
+    `本次跳过：${skipped.length}`,
+  ]
+  summary(lines.join('\n'))
+  return { merged, skipped, stopped: false }
+}
+
+const CATCHUP_GRAPHQL_QUERY = `
+query($owner:String!,$name:String!){
+  repository(owner:$owner,name:$name){
+    pullRequests(states:OPEN,baseRefName:"main",first:100,orderBy:{field:UPDATED_AT,direction:DESC}){
+      nodes{
+        number
+        isDraft
+        mergeable
+        baseRefName
+        headRefOid
+        updatedAt
+        baseRepository{nameWithOwner}
+        headRepository{nameWithOwner}
+        labels(first:15){nodes{name}}
+        commits(last:1){
+          nodes{
+            commit{
+              oid
+              statusCheckRollup{
+                contexts(last:50){
+                  nodes{
+                    __typename
+                    ... on CheckRun { name status conclusion startedAt completedAt }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}`
+
+async function automergeCatchup() {
+  const stopVar = process.env.AGENTS_STOP ?? ''
+  const stopIssuesCount = await openStopIssuesCount()
+  if (stopVar === '1' || stopIssuesCount !== 0) {
+    summary(`### 自动合并补合\n\n已停止：AGENTS_STOP=${stopVar || '0'}，开放急停 Issue 数=${String(stopIssuesCount)}`)
+    return { merged: [], skipped: [], stopped: true }
+  }
+  if (!REPO.includes('/')) throw new CliError('GITHUB_REPOSITORY 不对')
+  const [owner, name] = REPO.split('/')
+  const gql = await gh('POST', process.env.GITHUB_GRAPHQL_URL || `${API}/graphql`, {
+    query: CATCHUP_GRAPHQL_QUERY,
+    variables: { owner, name },
+  })
+  if (gql.data?.errors?.length) {
+    throw new CliError(`GraphQL 扫描滞留 PR 失败：${clean(gql.data.errors[0]?.message)}`)
+  }
+  const prNumbers = selectCatchupPrNumbersFromGraphql(gql.data, { baseRef: 'main', maxCount: 8 })
+  if (prNumbers.length === 0) {
+    summary('### 自动合并补合\n\n无滞留双绿 PR。')
+    return { merged: [], skipped: [], stopped: false }
+  }
+  const { merged, skipped } = await tryAutomergeCandidates(
+    prNumbers.map((number) => ({ number })),
+    { stopVar, stopIssuesCount },
+  )
+  const lines = [
+    '### 自动合并补合（并发取消/重跑兜底）',
+    '',
+    `本次补合：${merged.length ? merged.map((m) => `#${m.number}`).join('、') : '无'}`,
     `本次跳过：${skipped.length}`,
   ]
   summary(lines.join('\n'))
@@ -1084,6 +1165,7 @@ const COMMANDS = {
   attest,
   'inbox-rollup': inboxRollup,
   automerge,
+  'automerge-catchup': automergeCatchup,
   heal,
 }
 // 急停时 policy 照样跑（它负责拒绝流水线的 PR），attest 一律不通过，其余直接退出
@@ -1092,7 +1174,7 @@ if (process.env.AGENTS_STOP === '1' && cmd !== 'policy') {
   if (cmd === 'attest') process.exitCode = 1
 } else if (!COMMANDS[cmd]) {
   log(
-    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge|heal> [--apply] [--event 文件]',
+    '用法：node tools/eng/github/cli.mjs <sync|dispatch|policy|pending|writeback|reviews|work-prompt|publish|attest|inbox-rollup|automerge|automerge-catchup|heal> [--apply] [--event 文件]',
   )
   process.exitCode = 2
 } else {
