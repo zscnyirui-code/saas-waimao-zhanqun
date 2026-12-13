@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-CHURN-PUBLISH-CUTOFF-DOT5",
+      "title": "A3 发布或退订后的两次向导提醒资格独立验收",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A3",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-19"
+      ],
+      "accept": "真实本地调度入口，以调用方给出的时长核对 24 和 72 小时边界、重跑不重复、已发布和退订后不再入第二轮。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-CHURN-PUBLISH-CUTOFF-DOT5",
+      "text": "A3-12：同批三合成租户运行七次实际调度。24小时前一秒、整点和重跑为 0/3/0；两次之间一户本地发布、一户退订、一户继续，72小时前一秒、整点、重跑及200小时为 0/1/0/0；三户最后记次 1/1/2。无外网和真实通知。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "A3-CHURN-PUBLISH-CUTOFF-DOT5",
+      "title": "锁定两次向导提醒之间的发布与退订",
+      "summary": "本地 Vitest 1/1、类型和锁通过。只记录资格与记次，不验证真实时钟调度、存储或邮件投递。"
+    }
+  ]
+}
