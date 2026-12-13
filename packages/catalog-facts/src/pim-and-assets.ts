@@ -30,6 +30,9 @@ export function createPimAndAssetsHandlers(store: CatalogFactsStore): Pick<Catal
         throw new AppError('conflict', `duplicate variant sku: ${sku}`)
       }
       seenSkus.add(sku)
+      if (variant.attributes === null || typeof variant.attributes !== 'object' || Array.isArray(variant.attributes)) {
+        throw new AppError('invalid_input', 'variant.attributes must be an object')
+      }
       // 0330：同一商品内的非空组合唯一。属性按键排序，值由事实解析器按类型重建，保留列表顺序。
       const keys = Object.keys(variant.attributes).sort()
       if (keys.length > 0) {
