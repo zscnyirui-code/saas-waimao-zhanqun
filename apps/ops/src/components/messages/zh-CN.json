@@ -474,7 +474,7 @@
       "dimensionLabel": "核对维度",
       "dimensionOptions": {
         "all": "全部项目",
-        "provider-token": "供应商 Token 对账",
+        "provider-metering": "供应商 Token 对账",
         "third-party": "第三方按次费",
         "platform-own": "平台自身承担（不记费）",
         "daily-anomaly": "单租户单日异常"

@@ -474,7 +474,7 @@
       "dimensionLabel": "Reconciliation dimension",
       "dimensionOptions": {
         "all": "All items",
-        "provider-token": "Provider token reconciliation",
+        "provider-metering": "Provider token reconciliation",
         "third-party": "Third-party per-use fees",
         "platform-own": "Platform-absorbed (non-billable)",
         "daily-anomaly": "Single-tenant daily anomaly"
