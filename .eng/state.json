@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "d2068c48d2ab63447683edaf106ffce62341d0b916cde3e6029d6151b0248048",
+  "head": "3687f6005a6e5e1e49136e50671a5ad1272c45f7c5135d0321ef7d404b3e95d9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4636,
+  "seq": 4638,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -26853,6 +26853,35 @@
       "status": "passed",
       "title": "D2-05 正式平台回复交给发信方后记录询盘首响",
       "updated_at": "2026-12-12T15:11:27.302Z"
+    },
+    "D2-REPLY-SLA-ROUNDTRIP-DOT5": {
+      "accept": "全迁移离线 PGlite，两家合成商户各有超时询盘。自动回执、已确认但排队的正式回复和回滚的事务都不减少计数；合成成员已确认的正式回复提交 SENT 后只更新所属商户，重放和送达不重复记首响。仅验证数据库协议与真实预览仓储，不发送邮件。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:12:23.330Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-REPLY-SLA-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 58d2e2f，串联 #274 的数据库首响触发器与 #150 的 previewOverdueFirstResponses。全迁移 PGlite，合成 SALES 成员分开起草、确认；排队时草稿虽为 SENT，超时预览仍为 2/1。事务内看到首响后主动回滚，重读仍为 2/1；提交后变为 1/1，重放与 DELIVERED 均保留原首响时间。@platform/db-repositories 的 tests/d2-reply-sla-roundtrip-dot5.test.ts 通过 2/2（9.12 秒）；包类型检查、单文件 Biome 和新增锁校验通过。未接入邮件服务、真实 PostgreSQL、A6 升级或商户界面。",
+          "ts": "2026-12-13T06:12:23.504Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定已确认的首次回复写入和逾期预览之间的数据库往返",
+      "updated_at": "2026-12-13T06:12:23.504Z"
     },
     "D2-RESTORE-CONTACT-COUNT": {
       "attempts": 0,
