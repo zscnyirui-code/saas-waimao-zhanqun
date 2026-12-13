@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-UI-TOKENS-SYNC",
+      "title": "三端令牌/7档字号/浮层动效统一、全站 Button 按下态与 Edge instrumentation 守卫",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "ADM-UI-BUTTON-PRESSED"
+      ],
+      "accept": "Button 全部 5 个变体（含 danger）按 Figma Button 3:20 补齐可用态门控 :active 按下反馈与禁用/忙碌不透明度；admin/ops/www 三端 globals.css 保持 Tokens v2 一致、统一 7 档字号（www 另含 Display/Hero 与 Display/Section）与浮层动效令牌（320ms/240ms）；Sheet/DropdownMenu 浮层动效接入令牌并挂 motion-safe；admin instrumentation.ts 在 Edge 下门控 Node-only 导入消除 node:fs 警告并保留生产档位失败关闭守卫。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-UI-TOKENS-SYNC",
+      "text": "现代 Web 指南：natural-interactions（清晰悬停/焦点/按下反馈且保持 :focus-visible 可见、无缩放位移）、forms、accordion、interest-triggered-tooltips、sortable-table。对照 Figma 0:1（Button 3:20、7 档字号 2:37–2:43、Tokens v2）与 Site Motion 128:254（overlay enter 320ms / exit 240ms）完成三端 globals.css、Button、Sheet、DropdownMenu 与 instrumentation.ts 对齐，不破坏已合并的 ADM-UI-BUTTON-PRESSED 锁定测试。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-UI-TOKENS-SYNC",
+      "title": "三端样式令牌、按钮按下态与 Edge 启动守卫统一",
+      "summary": "补齐 Button 五变体按下反馈与 danger 变体，对齐 admin/ops/www 三端 Tokens v2、7 档字号与浮层动效时长（320ms/240ms），并在 Edge 编译路径门控 instrumentation.ts 的 Node-only 导入以消除开发态 node:fs 警告。"
+    }
+  ]
+}
