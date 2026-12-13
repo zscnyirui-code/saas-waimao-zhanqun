@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-DELETE-NESTED-REQUIRED",
+      "title": "C3-05 删除布局前保留已登记的必需子区块",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "PKG-22"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-05"
+      ],
+      "parent": "M-C3",
+      "accept": "在编辑器 DELETE_BLOCK 删除当前语言页既有布局前，按 SiteSpec 已登记插槽读取原页面必需区块 ID；布局包含必需子区块时拒绝，不修改页面、撤销、重做、历史、翻译或审计。保留普通布局和列表、其他语言、原有权限/页面锁及顶层校验行为。不改 Puck 界面或发布规则。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-DELETE-NESTED-REQUIRED",
+      "text": "Git v2 与本工位已核实。沿用 #711 的 SiteSpec 遍历，只在 DELETE_BLOCK 检查目标语言页中原有的必需编号。S2 先锁 c29b609b，修正后 13 个编辑器文件 111/111（新增 13）。合成商户经已挂载的 editor.createPage / editor.applyCommand：含必需询盘表单的布局在英文、简中、默认内容继承路径均 400，页面、历史、命令审计不变；相邻可选布局删除 200，可撤销、重做，其他语言不变。13 锁、类型、Biome、独立 S5 静审通过。未改必需项配置、事实绑定清理、自动保存、界面或发布。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-DELETE-NESTED-REQUIRED",
+      "date": "2026-12-13",
+      "title": "删除布局时保留其中的必需区块",
+      "summary": "整组删除区段、分栏或网格前，编辑器会检查当前语言布局中的必需区块，避免误删必需的询盘入口。普通布局仍可删除、撤销和重做。"
+    }
+  ]
+}
