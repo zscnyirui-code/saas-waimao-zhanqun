@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "33130067921d0d7c9af6625c07148a2f2a6a1c2cf899468c541e43abacd720b7",
+  "head": "d2068c48d2ab63447683edaf106ffce62341d0b916cde3e6029d6151b0248048",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4634,
+  "seq": 4636,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -22908,6 +22908,33 @@
       "status": "ready",
       "title": "锁定 A6 全渠道失败计数的独立验收",
       "updated_at": "2026-12-13T02:10:44.610Z"
+    },
+    "A6-INBOX-HTTP-REPLAY-DOT5": {
+      "accept": "合成商户在全迁移离线 PGlite 使用实际站内通知写入、GET 消息和未读查询，标记已读后以相同去重标识重投仍只一条、首次阅读时间保持且不复亮；新通知才复亮，其他合法收件人各自状态不受影响。不外发，不计费，不声称已读写入走 HTTP。",
+      "attempts": 0,
+      "created_at": "2026-12-13T06:12:03.457Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-INBOX-HTTP-REPLAY-DOT5",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "Dot5 独立锁测 A6-01。离线 PGlite 全量 79 份迁移，仅预置合成租户、用户、成员。由实际仓储写入站内信，调用 GET /api/notifications、未读查询和首次阅读仓储，重投后比较原编号、列表、已读时间和未读标记。另验新键出现第二条及同租户同事、同账号另一工作区各自仍未读。仅替换会话与数据库入口。目标 Vitest 1/1、admin 类型检查、单文件 Biome 和锁摘要复核通过；不覆盖邮件、计费或 HTTP 已读写接口。",
+          "ts": "2026-12-13T06:12:03.633Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定站内信已读后重投仍只留一条且不复亮",
+      "updated_at": "2026-12-13T06:12:03.633Z"
     },
     "A6-INBOX-MARK-READ": {
       "attempts": 0,
