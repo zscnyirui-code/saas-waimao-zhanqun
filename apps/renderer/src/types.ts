@@ -3,6 +3,7 @@
 import type { FactRecord, SiteLocale, TrustLevel } from '@platform/core'
 import type { StorefrontServingState } from '@platform/site-engine'
 import type { BlockRegistry, SitePageInput, SiteSettings, Theme } from '@platform/sitespec'
+import type { BuyerPagesCompileInput } from './buyer-site-pages.ts'
 
 export interface SiteSpec {
   readonly settings: SiteSettings
@@ -71,6 +72,7 @@ export interface StaticSiteRenderer {
     readonly theme: Theme
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
+    readonly buyerPages?: BuyerPagesCompileInput
   }): CompiledReleaseArtifact
 
   /** C7-07/08 校验生成的 HTML 与脚本是否满足现代 Web 性能预算（首屏压缩脚本 <= 70 KB、首屏主图 fetchpriority="high" 且禁 lazy、屏下图片 loading="lazy"、显式宽高防 CLS、零第三方脚本） */

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-BUYER-PAGES-INQUIRY",
+      "title": "买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3）",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "C1",
+      "deps": ["FRZ-03", "FRZ-04", "FRZ-05"],
+      "fps": ["D1-02"],
+      "accept": "P0-2/P0-3/P1-3：compileStaticSiteRelease 接入 11 个买家模板（B05–B12、P01–P05）按语言生成路由页（无商户数据的页不造假、按需生成；可收录页入 sitemap，询盘/报价/支付页 noindex；模板内联脚本外置为同源哈希文件以满足 script-src self）；按 Figma 312:119950 BM/T01/en/09–11 实现买家三步询盘（核对→预览→已发送，手机 390px 无溢出、键盘可达、提交到既有 /_api/inquiry）；演示站 Send inquiry 点击区 ≥44px、无 /media 404、面向买家不出现“演示”。不改 builtin-themes.ts 与既有锁定测试。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-BUYER-PAGES-INQUIRY",
+      "text": "完成 P0-2/P0-3/P1-3 实现与验证：新增 buyer-site-pages.ts（接入 11 套买家模板按语言输出路由页、外置内联脚本为同源哈希 JS、本地化站内链接并清理无效导航/语言胶囊、处理路由冲突与 sitemap/robots/canonical、校验报价令牌）与 buyer-inquiry-flow.ts（套用站点外壳的三步询盘 /inquiry，同源哈希 CSS/JS，JSON 提交 /_api/inquiry 仅展示接口返回 inquiryId）；compiler.ts 导出外壳渲染函数、按钮/输入框加 min-block-size: 44px、Hero 与 og:image 素材缺失时不输出 /media 坏图；incremental.ts 同步追加买家页并在 buyerPages 变化时触发全量重建；demo-site.ts 去掉未锁住的面向买家“演示/demo”文案。未改动 builtin-themes.ts、buyer-pages-templates.ts 与任何既有锁定测试。renderer 25 文件 269 条测试与 Playwright 1440/390 自检全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "FIX-BUYER-PAGES-INQUIRY",
+      "title": "买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3）",
+      "summary": "静态站点编译器接入 11 套买家页面模板（外置同源哈希脚本、按需生成、站内链接按语言本地化）与站点外壳三步询盘 /inquiry，增量编译与演示站点击区/文案同步对齐。"
+    }
+  ]
+}

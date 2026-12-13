@@ -28,6 +28,8 @@ import {
   validateSite,
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
+import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
 import {
   annotateBlockMotionHtml,
@@ -52,6 +54,7 @@ export interface CompileInput {
   readonly theme: Theme
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly buyerPages?: BuyerPagesCompileInput
 }
 
 interface CompileContext {
@@ -189,12 +192,13 @@ function resolvedImageAlt(input: unknown, asset: RenderAssetMeta | undefined): s
 function renderResolvedImage(
   imageInput: unknown,
   ctx: CompileContext,
-  opts: { isLcpCandidate?: boolean; isSecondaryHidden?: boolean; isLogo?: boolean; className?: string },
+  opts: { isLcpCandidate?: boolean; isSecondaryHidden?: boolean; isLogo?: boolean; className?: string; requireAsset?: boolean },
 ): string {
   const imgObj = asRecord(imageInput)
   const assetId = asString(imgObj.assetId)
   if (!assetId) return ''
   const asset = ctx.assets.get(assetId)
+  if (!asset && opts.requireAsset) return ''
   const src = asset ? asset.publicPath : `/media/${assetId}.webp`
   const width = asset ? Math.max(1, Math.trunc(asset.width)) : 800
   const height = asset ? Math.max(1, Math.trunc(asset.height)) : 600
@@ -486,7 +490,8 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const variant = asString(props._variant) || (ctx.theme.blockVariants.Hero ?? ctx.theme.layout.hero)
       let mediaHtml = ''
       if (media.kind === 'image') {
-        mediaHtml = `<div class="hero-media">${renderResolvedImage(media.image, ctx, { isLcpCandidate: true, className: 'hero-img' })}</div>`
+        const heroImg = renderResolvedImage(media.image, ctx, { isLcpCandidate: true, className: 'hero-img', requireAsset: true })
+        mediaHtml = heroImg ? `<div class="hero-media">${heroImg}</div>` : ''
       } else if (media.kind === 'carousel') {
         const slides = asArray(media.images)
           .map((img, idx) => {
@@ -494,14 +499,18 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
               isLcpCandidate: idx === 0,
               isSecondaryHidden: idx > 0,
               className: 'hero-carousel-img',
+              requireAsset: true,
             })
-            return `<div class="carousel-slide${idx === 0 ? ' is-active' : ''}" data-slide-index="${idx}">${imgTag}</div>`
+            return imgTag ? `<div class="carousel-slide${idx === 0 ? ' is-active' : ''}" data-slide-index="${idx}">${imgTag}</div>` : ''
           })
+          .filter(Boolean)
           .join('')
-        mediaHtml = `<div class="hero-media hero-carousel" data-carousel="true"><div class="carousel-track">${slides}</div><div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="Previous slide">&lsaquo;</button><button type="button" class="carousel-next" aria-label="Next slide">&rsaquo;</button></div></div>`
+        mediaHtml = slides
+          ? `<div class="hero-media hero-carousel" data-carousel="true"><div class="carousel-track">${slides}</div><div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="Previous slide">&lsaquo;</button><button type="button" class="carousel-next" aria-label="Next slide">&rsaquo;</button></div></div>`
+          : ''
       } else if (media.kind === 'video') {
         const video = asRecord(media.video)
-        const poster = renderResolvedImage(media.poster, ctx, { isLcpCandidate: true, className: 'hero-poster' })
+        const poster = renderResolvedImage(media.poster, ctx, { isLcpCandidate: true, className: 'hero-poster', requireAsset: true })
         mediaHtml = `<div class="hero-media video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${poster}</div>`
       }
       const actionsHtml =
@@ -1034,7 +1043,7 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `.nav-list { list-style: none; display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0; padding: 0; }`,
     `.nav-list a { color: var(--color-text); text-decoration: none; font-weight: 500; }`,
     `.site-main > section, .site-main > figure, .site-main > article { padding-block: var(--section-pad); }`,
-    `.btn { display: inline-block; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
+    `.btn { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding: 0.65rem 1.25rem; border-radius: var(--radius-md); text-decoration: none; font-weight: 600; cursor: pointer; border: 1px solid transparent; }`,
     `.btn-primary { background: var(--color-primary); color: var(--color-on-primary); }`,
     `.btn-accent { background: var(--color-accent); color: var(--color-on-accent); }`,
     `.btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }`,
@@ -1046,7 +1055,7 @@ function buildThemeCss(theme: Theme, settings: SiteSettings): string {
     `th, td { border: 1px solid var(--color-border); padding: 0.65rem 0.85rem; text-align: start; }`,
     `.is-striped tbody tr:nth-child(even) { background: var(--color-surface); }`,
     `.form-field { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.85rem; }`,
-    `.form-field input, .form-field textarea { padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); }`,
+    `.form-field input, .form-field textarea { min-block-size: 44px; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-text); }`,
     `.site-footer { background: var(--color-surface); border-top: 1px solid var(--color-border); padding-block: 2.5rem; margin-top: 2rem; color: var(--color-text-muted); }`,
     `.footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }`,
     `.site-footer a { color: var(--color-text); }`,
@@ -1488,7 +1497,7 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
   ko: '홈',
 }
 
-function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
+function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
   const homeHref = localizedRoute('/', locale, defLoc)
@@ -1508,7 +1517,7 @@ function renderHeader(ctx: CompileContext, currentPage: SitePageInput): string {
   if (settings.header.languageSwitcher && settings.locales.length > 1) {
     const links = settings.locales
       .map((loc) => {
-        const href = localizedRoute(currentPage.route, loc, defLoc)
+        const href = localizedRoute(currentRoute, loc, defLoc)
         const current = loc === locale ? ' aria-current="page"' : ''
         return `<a href="${escapeHtml(href)}"${current}>${escapeHtml(loc.toUpperCase())}</a>`
       })
@@ -1739,16 +1748,18 @@ export function compileSinglePageForLocale(
   const ogImgRef = resolvedPage.root.props.ogImage ?? resolvedSettings.seo.ogImage
   if (ogImgRef?.assetId) {
     const ogAsset = input.assets.get(ogImgRef.assetId)
-    const rawPath = ogAsset ? ogAsset.publicPath : `/media/${ogImgRef.assetId}.webp`
-    const ogImageUrl = /^https?:\/\//i.test(rawPath) ? rawPath : `${plan.baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`
-    ogTags.push(`<meta property="og:image" content="${escapeHtml(ogImageUrl)}">`)
-    const ogAlt = ogImgRef.alt.trim().length > 0 ? ogImgRef.alt : (ogAsset?.altText ?? '')
-    if (ogAlt.length > 0) {
-      ogTags.push(`<meta property="og:image:alt" content="${escapeHtml(ogAlt)}">`)
+    if (ogAsset) {
+      const rawPath = ogAsset.publicPath
+      const ogImageUrl = /^https?:\/\//i.test(rawPath) ? rawPath : `${plan.baseUrl}${rawPath.startsWith('/') ? rawPath : `/${rawPath}`}`
+      ogTags.push(`<meta property="og:image" content="${escapeHtml(ogImageUrl)}">`)
+      const ogAlt = ogImgRef.alt.trim().length > 0 ? ogImgRef.alt : (ogAsset.altText ?? '')
+      if (ogAlt.length > 0) {
+        ogTags.push(`<meta property="og:image:alt" content="${escapeHtml(ogAlt)}">`)
+      }
     }
   }
 
-  const headerHtml = renderHeader(ctx, page)
+  const headerHtml = renderHeader(ctx, page.route)
   const mainHtml = renderBlockList(resolvedPage.content, ctx)
   const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
   const footerHtml = renderFooter(ctx)
@@ -1811,6 +1822,126 @@ export function compileSinglePageForLocale(
   }
 }
 
+export interface SiteShellDocumentOptions {
+  readonly input: CompileInput
+  readonly plan: PreparedCompilePlan
+  readonly resolvedSettings: SiteSettings
+  readonly locale: SiteLocale
+  readonly route: string
+  readonly title: string
+  readonly description?: string
+  readonly noindex?: boolean
+  readonly mainHtml: string
+  readonly extraHeadHtml?: string
+  readonly extraBodyEndHtml?: string
+}
+
+export function renderSiteShellDocument(options: SiteShellDocumentOptions): string {
+  const { input, plan, resolvedSettings, locale, route, title, description, mainHtml, extraHeadHtml, extraBodyEndHtml } = options
+  const locRoute = localizedRoute(route, locale, resolvedSettings.defaultLocale)
+  const canonicalUrl = `${plan.baseUrl}${locRoute}`
+  const ctx: CompileContext = {
+    settings: resolvedSettings,
+    breadcrumbScope: undefined,
+    locale,
+    pagesById: plan.pagesById,
+    confirmedFacts: input.confirmedFacts,
+    assets: input.assets,
+    today: input.today,
+    theme: input.theme,
+    canonicalUrl,
+    lcpAssigned: false,
+  }
+
+  const titleTpl = localizeText(resolvedSettings.seo.titleTemplate, locale, resolvedSettings.defaultLocale, '%s')
+  const fullTitle = titleTpl.includes('%s') ? titleTpl.replace('%s', title) : `${title} | ${titleTpl}`
+  const desc = description ?? localizeText(resolvedSettings.seo.defaultDescription, locale, resolvedSettings.defaultLocale)
+  const pageNoindex = plan.siteNoindex || options.noindex === true
+  const robotsContent = pageNoindex ? 'noindex, nofollow' : 'index, follow'
+
+  const headerHtml = renderHeader(ctx, route)
+  const consentHtml = renderConsentBanner(locale, plan.hasConsentBanner)
+  const footerHtml = renderFooter(ctx)
+  const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
+  const extraEnd = extraBodyEndHtml ? `\n${extraBodyEndHtml}` : ''
+
+  return [
+    '<!doctype html>',
+    `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
+    '<head>',
+    '<meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${escapeHtml(fullTitle)}</title>`,
+    desc ? `<meta name="description" content="${escapeHtml(desc)}">` : '',
+    `<meta name="robots" content="${robotsContent}">`,
+    `<link rel="canonical" href="${escapeHtml(canonicalUrl)}">`,
+    `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
+    extraHeadHtml ?? '',
+    `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
+    '</head>',
+    '<body>',
+    headerHtml,
+    `<main id="main-content" class="site-main">${mainHtml}</main>`,
+    consentHtml,
+    footerHtml + scriptTag + extraEnd,
+    '</body>',
+    '</html>',
+  ]
+    .filter(Boolean)
+    .join('\n')
+}
+
+export function appendBuyerPagesToRelease(
+  input: CompileInput,
+  plan: PreparedCompilePlan,
+  files: Record<string, { readonly content: string; readonly contentType: string }>,
+  sitemapRoutes: string[],
+): void {
+  const inquiryAssets = getBuyerInquiryFlowAssets()
+  let emittedInquiryPage = false
+
+  for (const locale of plan.validatedSettings.locales) {
+    const locRoute = localizedRoute('/inquiry', locale, plan.validatedSettings.defaultLocale)
+    const trimmed = locRoute.replace(/^\/+|\/+$/g, '')
+    const filePath = trimmed.length === 0 ? 'index.html' : `${trimmed}/index.html`
+    if (files[filePath]) continue
+
+    const resolvedSettings = resolveFactRefs(plan.validatedSettings, plan.resolvableFacts, { locale, today: input.today })
+    const homeHref = localizedRoute('/', locale, resolvedSettings.defaultLocale)
+    const flow = renderBuyerInquiryFlowMainHtml({ locale, homeHref })
+    const html = renderSiteShellDocument({
+      input,
+      plan,
+      resolvedSettings,
+      locale,
+      route: '/inquiry',
+      title: flow.title,
+      description: flow.description,
+      noindex: true,
+      mainHtml: flow.mainHtml,
+      extraHeadHtml: `<link rel="stylesheet" href="/${escapeHtml(inquiryAssets.cssPath)}">`,
+      extraBodyEndHtml: `<script src="/${escapeHtml(inquiryAssets.jsPath)}" defer></script>`,
+    })
+    files[filePath] = { content: html, contentType: 'text/html; charset=utf-8' }
+    emittedInquiryPage = true
+  }
+
+  if (emittedInquiryPage) {
+    files[inquiryAssets.cssPath] = { content: inquiryAssets.cssContent, contentType: 'text/css; charset=utf-8' }
+    files[inquiryAssets.jsPath] = { content: inquiryAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
+  }
+
+  appendBuyerTemplatePages({
+    buyerPages: input.buyerPages,
+    settings: plan.validatedSettings,
+    theme: input.theme,
+    baseUrl: plan.baseUrl,
+    siteNoindex: plan.siteNoindex,
+    files,
+    sitemapRoutes,
+  })
+}
+
 export function compileStaticSiteRelease(input: CompileInput, registry: BlockRegistry): CompiledReleaseArtifact {
   const plan = prepareCompilePlan(input, registry)
   const files: Record<string, { readonly content: string; readonly contentType: string }> = {}
@@ -1847,6 +1978,8 @@ export function compileStaticSiteRelease(input: CompileInput, registry: BlockReg
       contentType: 'application/json; charset=utf-8',
     }
   }
+
+  appendBuyerPagesToRelease(input, plan, files, sitemapRoutes)
 
   files['robots.txt'] = {
     content: plan.siteNoindex ? 'User-agent: *\nDisallow: /' : `User-agent: *\nAllow: /\nSitemap: ${plan.baseUrl}/sitemap.xml`,
