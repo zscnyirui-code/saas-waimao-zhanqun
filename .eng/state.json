@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "f6c9ccac15e80ef10da5157be275153ec789289297d8abec84215b5575394ec2",
+  "head": "5c9659320f67fe4f21b059b5608e5c1d79c263f57b5ad8cd10b24f160156e521",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4553,
+  "seq": 4555,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -29907,6 +29907,31 @@
       "status": "ready",
       "title": "复盘：20 条主线 PR 的上线证据与三条关键路径",
       "updated_at": "2026-12-13T03:45:34.514Z"
+    },
+    "J4-LOCAL-CONTROL-HOSTS": {
+      "accept": "启动档位守卫优先；Admin、Ops、WWW、Webhook 默认值与覆盖值经现有规则规范化后须非空且两两不同，否则在组装运行时前抛 precondition_failed，信息不回显主机名。默认及合法覆盖照常启动；仅用合成配置离线测试。",
+      "attempts": 0,
+      "created_at": "2026-12-13T05:26:18.119Z",
+      "deps": [
+        "PKG-25",
+        "FIX-FRZ-06-B"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-LOCAL-CONTROL-HOSTS",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "领取超时修复合入后在 #364 原分支正式接回。独立锁测基线 25 红 / 3 绿，修复后工作线 54/54，最新主线快照独立预审 58/58，零跳过。锁指纹、类型、Biome 与差异检查通过。仅合成主机配置与请求；不做完整 DNS 校验，不连接真实站点或部署。",
+          "ts": "2026-12-13T05:26:18.449Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "本地联调集群启动时校验四个控制面主机名互不重叠",
+      "updated_at": "2026-12-13T05:26:18.449Z"
     },
     "J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",
