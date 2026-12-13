@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-SELFHOSTED-RECEIPT-TRACE-DOT5",
+      "title": "核对 #104/#105 合并报告与九系统验收台账的差异",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J4",
+      "deps": [
+        "PKG-17",
+        "FRZ-04"
+      ],
+      "accept": "对照 #74 与固定主线的两份 TR、归档摘要、九个系统集合和原评审报告对象，区分通过登记、历史归档与未签收结论；列明复核所需非敏感回执，不复演、不补签、不改状态或门禁。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-SELFHOSTED-RECEIPT-TRACE-DOT5",
+      "text": "见 docs/engineering/reviews/selfhosted-receipt-evidence-2026-12-13.md。比对 #74 合并提交 1fd2d1c6 与主线 f0e82eb7：TR-000248、249 分别登记 82、165 通过，两份日志在两端均为 0 字节，不能据此还原运行或否认执行。另存的清单、报告与原始归档对象两端相同；九项标识集合与原始文件摘要核对一致。#104、#105 合并的两份报告对象分别与主线相符，结构校验均通过，结论仍要求修改。两原任务为 passed，评审任务均为 ready，无关联测试记录。列明 dot1 修复后非实现方复核所需的生命周期与扫描回执，不改原结论或任务状态。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "J4-SELFHOSTED-RECEIPT-TRACE-DOT5",
+      "title": "区分九系统历史归档、运行日志和评审结论",
+      "summary": "对照两份合并报告、测试登记与独立归档。附只读脚本，不披露原始交互，不启动容器，不复演、不执行部署。"
+    }
+  ]
+}
