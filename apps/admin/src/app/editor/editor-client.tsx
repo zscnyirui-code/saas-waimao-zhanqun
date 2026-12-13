@@ -67,6 +67,13 @@ type PreviewRequest = {
 }
 type Panel = PreviewRequest | { kind: 'publish'; issues: string[] } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
+type PagesView = {
+  pageId: string | undefined
+  locale: EditorLocale
+  initialPages: Props['initialPages']
+  pages: readonly SitePageSummary[]
+  read: { status: 'idle' | 'loading' | 'failed' | 'ready' }
+}
 type HistoryView = {
   pageId: string | undefined
   locale: EditorLocale
@@ -120,20 +127,12 @@ export function EditorClient({
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
   const [autosaveState, setAutosaveState] = useState<AutosaveState>({ kind: 'idle', version: persisted?.draftVersion ?? 0 })
   const [lock, setLock] = useState<EditLockStatus>({ locked: false })
-  const [pages, setPages] = useState<SitePageSummary[]>(() => {
-    if (initialPages && initialPages.length > 0) return [...initialPages]
-    if (!persisted) return []
-    return [
-      {
-        pageId: persisted.pageId,
-        route: currentRoute,
-        pageType: currentRoute === '/' ? 'HOME' : 'CUSTOM',
-        status: 'DRAFT',
-        draftVersion: persisted.draftVersion,
-        locales: [locale],
-        updatedAt: '',
-      },
-    ]
+  const [pageList, setPageList] = useState<PagesView>({
+    pageId: persisted?.pageId,
+    locale,
+    initialPages,
+    pages: initialPages ?? [],
+    read: { status: initialPages ? 'ready' : 'idle' },
   })
   const [history, setHistory] = useState<HistoryView>({ pageId: persisted?.pageId, locale, read: { status: 'idle' } })
   const [comparison, setComparison] = useState<Comparison | null>(null)
@@ -157,6 +156,12 @@ export function EditorClient({
     (activePanel.pageId !== persistedPageId || activePanel.locale !== locale || activePanel.edit !== edit || !deepEqual(activePanel.overrides, overrides))
   )
     setPanel(null)
+
+  // 当前路由不是站点清单。新页面、语言或服务端预载到达时，旧读取不再属于这个视图。
+  if (pageList.pageId !== persistedPageId || pageList.locale !== locale || pageList.initialPages !== initialPages) {
+    setPageList({ pageId: persistedPageId, locale, initialPages, pages: initialPages ?? [], read: { status: initialPages ? 'ready' : 'idle' } })
+  }
+  const { pages } = pageList
 
   // 切页或切换语言即使随后切回，也不复用先前的历史或在途请求。仅切换语言不触发额外加载。
   if (history.pageId !== persistedPageId || history.locale !== locale) setHistory({ pageId: persistedPageId, locale, read: { status: 'idle' } })
@@ -184,8 +189,14 @@ export function EditorClient({
   }, [panel])
 
   const loadPages = useCallback(async (): Promise<void> => {
+    // 同一视图仅接收最后一次读取；刷新失败时保留真实的预载或上次列表。
+    const request = { status: 'loading' as const }
+    setPageList((view) => ({ ...view, read: request }))
     const res = await listPagesAction().catch(() => null)
-    if (res?.ok) setPages(res.pages)
+    setPageList((view) => {
+      if (view.read !== request) return view
+      return res?.ok ? { ...view, pages: res.pages, read: { status: 'ready' } } : { ...view, read: { status: 'failed' } }
+    })
   }, [])
 
   const loadVersions = useCallback(async (pageId: string): Promise<void> => {
@@ -625,7 +636,7 @@ export function EditorClient({
         className="flex min-h-14 flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line bg-surface px-3 py-2 shadow-[var(--shadow-card)]"
       >
         <div className="flex flex-wrap items-center gap-2">
-          {persisted && pages.length > 0 ? (
+          {persisted && pages.some((p) => p.pageId === persisted.pageId) ? (
             <div className="flex items-center">
               <label htmlFor={pageSelectId} className="sr-only">
                 {zh ? '切换编辑页面' : 'Select page'}
@@ -646,7 +657,7 @@ export function EditorClient({
             </div>
           ) : (
             <span className="inline-flex min-h-9 items-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-2.5 text-sm text-ink">
-              {zh ? `首页 · ${currentRoute}` : `Home · ${currentRoute}`}
+              {persisted ? currentRoute : zh ? `首页 · ${currentRoute}` : `Home · ${currentRoute}`}
             </span>
           )}
 
@@ -725,6 +736,7 @@ export function EditorClient({
           autosave={autosaveState}
           lock={lock}
           pages={pages}
+          pagesStatus={pageList.read.status}
           versions={versions}
           historyStatus={history.read.status}
           diff={comparison?.result?.ok ? comparison.result.diff : null}

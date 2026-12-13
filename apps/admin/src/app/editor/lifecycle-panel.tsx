@@ -22,6 +22,7 @@ export interface LifecyclePanelProps {
   autosave: AutosaveState
   lock: EditLockStatus
   pages: readonly SitePageSummary[]
+  pagesStatus?: 'idle' | 'loading' | 'failed' | 'ready'
   versions: readonly VersionEntry[]
   historyStatus?: 'idle' | 'loading' | 'failed' | 'ready'
   diff?: VersionDiffSummary | null
@@ -49,6 +50,7 @@ export function LifecyclePanel({
   autosave,
   lock,
   pages,
+  pagesStatus = 'ready',
   versions,
   historyStatus = 'ready',
   diff,
@@ -165,7 +167,24 @@ export function LifecyclePanel({
           if (e.currentTarget.open) onOpenPages?.()
         }}
       >
-        <summary className="cursor-pointer text-sm font-medium text-ink">{zh ? `站点页面（${pages.length}）` : `Site pages (${pages.length})`}</summary>
+        <summary className="cursor-pointer text-sm font-medium text-ink">
+          {zh ? '站点页面' : 'Site pages'}
+          {pagesStatus === 'ready' && (zh ? `（${pages.length}）` : ` (${pages.length})`)}
+          {pagesStatus === 'loading' && <span role="status">{zh ? ' · 正在读取…' : ' · Loading…'}</span>}
+          {pagesStatus === 'failed' && (zh ? ' · 读取失败' : ' · Unavailable')}
+        </summary>
+        {pagesStatus === 'failed' && (
+          <p role="alert" className="mt-2 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+            {pages.length
+              ? zh
+                ? '刷新失败，仍显示上次读取的列表。请收起后重新展开。'
+                : 'Refresh failed. Showing the previous list. Close and reopen to try again.'
+              : zh
+                ? '暂时无法读取站点页面，请收起后重新展开。'
+                : 'Unable to load site pages. Close and reopen to try again.'}
+          </p>
+        )}
+        {pagesStatus === 'idle' && <p className="mt-2 text-xs text-ink-muted">{zh ? '请收起后重新展开以读取列表。' : 'Close and reopen to load the list.'}</p>}
         <ul className="mt-2 space-y-1.5">
           {pages.map((p) => {
             const active = p.pageId === currentPageId
