@@ -9,7 +9,7 @@ import { buildDemoCompileInput } from '../src/demo-site.ts'
 import { type CompiledReleaseArtifact, type CompileInput, compileIncrementalSiteRelease, createStaticSiteRenderer } from '../src/index.ts'
 
 const renderer = createStaticSiteRenderer()
-const QUOTE_TOKEN = 'q7Jm2Xc9TfP4sLw8Rk3VbN6d'
+const QUOTE_TOKEN = 'quote-sample-token-00001'
 
 type BuyerPagesInput = NonNullable<CompileInput['buyerPages']>
 
