@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-CANARY-INVALID-TELEMETRY-AUDIT",
+      "title": "金丝雀演练拒绝缺失或非对象的整包遥测且不误记回滚",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "PKG-24"
+      ],
+      "module": "J4",
+      "fps": [],
+      "accept": "J4、原 M-J4 评审 P2：对正在演练的发布，整包遥测缺失、非对象或数组时，使用固定且不回显输入的 invalid_input AppError 拒绝评估。不得改变阶段、指标计数或写入审计；下一次合法评估正常继续。保留既有字段缺失、异常值及正常晋级与回滚契约。仅用合成演练。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-CANARY-INVALID-TELEMETRY-AUDIT",
+      "text": "在发布存在与运行状态校验后、读取矩阵及推进状态前拒绝缺失、空值、非对象或数组的整包遥测。诊断固定，不回显输入，不推进阶段、增加回滚计数或误写审计。保留对象内指标缺失、异常、超阈值的原回滚语义及合法重试。S2 先锁 13 项，原实现 9 红 4 绿；S3 修复后迁移审计包 PGlite 11 文件 226/226（含新锁），包级 TypeScript、Biome 及相关锁通过；S5 独立核对 28 次评估。仅合成演练，不涉及真实发布、流量调度或 #386 的审计提交一致性。"
+    },
+    {
+      "op": "changelog",
+      "task": "J4-CANARY-INVALID-TELEMETRY-AUDIT",
+      "date": "2026-12-13",
+      "title": "金丝雀演练拒绝整包非法遥测，允许下一次正常评估",
+      "summary": "将无效的整包输入与指标不健康区分，拒绝时不改演练状态、计数或审计。对象内异常指标仍按原规则回滚。"
+    }
+  ]
+}
