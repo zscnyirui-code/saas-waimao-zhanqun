@@ -335,6 +335,7 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
     if (seen.has(env.key)) invalidMatrix(`环境键重复 ${env.key}`)
     seen.add(env.key)
     if (env.dataPolicy !== 'SYNTHETIC_ONLY' && env.dataPolicy !== 'REAL_TENANT_ISOLATED') invalidMatrix(`${env.key} 的 dataPolicy 未知`)
+    if (env.key === 'staging' && env.dataPolicy !== 'SYNTHETIC_ONLY') invalidMatrix('staging 仅允许使用合成数据（SYNTHETIC_ONLY）')
     if (typeof env.allowSandboxAdapters !== 'boolean') invalidMatrix(`${env.key} 缺少 allowSandboxAdapters`)
     if ((env.key === 'staging' || env.key === 'production') && env.allowSandboxAdapters) invalidMatrix(`${env.key} 不得允许沙盒适配器`)
   }
