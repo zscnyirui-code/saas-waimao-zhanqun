@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-BILINGUAL-ATTACHMENT-RECHECK",
+      "title": "D3 双语草稿重拟时剔除失效附件并核对审计",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D3",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-32"
+      ],
+      "accept": "同一询盘多次拟稿，已撤销核实和省略的附件不再出现在双语内容、清单或当次审计 ID 中；历史快照独立，跨租户不可代拟，无自动发送或首响。"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-BILINGUAL-ATTACHMENT-RECHECK",
+      "text": "D3-01/06/08 独立验收：真实进程内编排与 CRM，共用同一询盘三次拟稿；核对西语正文、中文对照、附件清单与审计快照。另一注册租户被拒，两侧无新增草稿审计。仅消费调用方传入的核实标志，不验证文件来源，无真实模型、邮件、数据库或投递。新增 2/2，连同 D2-D3 交接回归 3/3；锁 1/1、编排类型与 Biome 通过。与 #376 的模板事实边界无关。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "D3-BILINGUAL-ATTACHMENT-RECHECK",
+      "title": "补齐双语回复重拟时的附件隔离验收",
+      "summary": "覆盖撤回核实、删除、替换和省略附件，以及跨租户拒绝、审计快照、人工发送边界；不变更业务代码。"
+    }
+  ]
+}
