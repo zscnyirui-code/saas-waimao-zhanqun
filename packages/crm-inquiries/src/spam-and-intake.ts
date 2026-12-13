@@ -190,6 +190,10 @@ function evaluateAntiSpam(store: CrmInquiriesStore, input: InquirySubmissionInpu
   }
 }
 
+function isSpecificQuantity(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0
+}
+
 function evaluateIntentTier(
   input: InquirySubmissionInput,
   inferredCompanyDomain: string | null,
@@ -206,7 +210,7 @@ function evaluateIntentTier(
     score += 2
     reasons.push('corporate_email_domain')
   }
-  if (typeof input.requestedQuantity === 'number' && Number.isFinite(input.requestedQuantity) && input.requestedQuantity > 0) {
+  if (isSpecificQuantity(input.requestedQuantity)) {
     score += 2
     reasons.push('specific_quantity')
   }
@@ -238,6 +242,16 @@ function evaluateIntentTier(
   return {
     tier: score >= 4 ? 'HIGH_INTENT' : 'NORMAL',
     reasons,
+  }
+}
+
+function firstAttribution(input: InquirySubmissionInput): Pick<InquiryRecord, 'utmSource' | 'landingPath'> {
+  const utmSource = typeof input.utmSource === 'string' ? input.utmSource.trim() : ''
+  const path = typeof input.landingPath === 'string' ? input.landingPath.split(/[?#]/, 1)[0]?.trim() : undefined
+  const local = path?.startsWith('/') && !path.startsWith('//') && !/[\\\s\p{Cc}]/u.test(path)
+  return {
+    ...(utmSource ? { utmSource } : {}),
+    ...(local ? { landingPath: path } : {}),
   }
 }
 
@@ -414,6 +428,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const spam = evaluateAntiSpam(store, { ...input, tenantId, idempotencyKey, buyerName, buyerEmail, message }, domain, nowMs)
     const inferredCompanyDomain = inferCompanyDomain(domain, input.hasValidMxRecord)
     const normalizedProducts = [...new Set((input.productIds ?? []).map((p) => p.trim()).filter(Boolean))]
+    const requestedQuantity = normalizedProducts.length === 1 && isSpecificQuantity(input.requestedQuantity) ? input.requestedQuantity : undefined
     const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
@@ -426,6 +441,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         mergeTarget.mergedSubmissionCount += 1
         mergeTarget.message = `${mergeTarget.message}\n\n---\n${message}`
         mergeTarget.productIds = [...new Set([...mergeTarget.productIds, ...normalizedProducts])]
+        // A scalar cannot describe a mixed-product thread. A productless follow-up cannot revise the previous SKU's quantity.
+        if (mergeTarget.productIds.length !== 1) delete mergeTarget.requestedQuantity
+        else if (requestedQuantity !== undefined) mergeTarget.requestedQuantity = requestedQuantity
         if (!mergeTarget.buyerPhone && buyerPhone) {
           mergeTarget.buyerPhone = buyerPhone
         }
@@ -486,7 +504,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       message,
       mergedSubmissionCount: 1,
       productIds: normalizedProducts,
+      ...(requestedQuantity !== undefined ? { requestedQuantity } : {}),
       sourceSocialPostId: input.sourceSocialPostId?.trim() || null,
+      ...(!spam.quarantinedAsSpam && !syntheticProbe && normalizedProducts.length > 0 ? firstAttribution(input) : {}),
       createdAtIso: nowDate.toISOString(),
       firstRespondedAtIso: null,
     }

@@ -13,9 +13,10 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
 import { Stepper, StepperItem } from '@/components/ui/stepper'
-import { UploadDropzone, type UploadDropzoneState } from '@/components/ui/upload-dropzone'
+import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import {
   CATALOG_COPY,
+  type CatalogCopy,
   type CatalogViewState,
   cycleSortDirection,
   normalizeCatalogLocale,
@@ -26,6 +27,21 @@ import {
   type ProductFilterKey,
   type ProductSortKey,
 } from './catalog-data'
+
+// 与抽屉同一次打开共用计数；关闭时连同原生输入一起卸载，不把选取视为导入。
+function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'] }) {
+  const [count, setCount] = useState(0)
+  return (
+    <UploadDropzone
+      state={count > 0 ? 'done' : 'default'}
+      title={copy.dropTitle}
+      hint={count > 0 ? `${copy.selectedHint} (${count})` : copy.dropHint}
+      accept=".xlsx,.csv"
+      multiple
+      onFilesSelected={(files) => setCount(files.length)}
+    />
+  )
+}
 
 export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { locale: string; initialState?: CatalogViewState }) {
   const copy = CATALOG_COPY[normalizeCatalogLocale(locale)]
@@ -40,8 +56,6 @@ export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { l
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailTab, setDetailTab] = useState<ProductDetailTabKey>('specs')
   const [importOpen, setImportOpen] = useState(false)
-  const [uploadState, setUploadState] = useState<UploadDropzoneState>('default')
-  const [selectedFileCount, setSelectedFileCount] = useState(0)
 
   useEffect(() => {
     setViewState(initialState)
@@ -190,7 +204,7 @@ export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { l
               <Button type="button" variant="outline" size="sm" disabled>
                 {p.detail.syncSite}
               </Button>
-              <Button type="button" variant="default" size="sm" onClick={() => setDetailOpen(false)}>
+              <Button type="button" variant="default" size="sm" disabled>
                 {p.detail.save}
               </Button>
             </div>
@@ -245,17 +259,7 @@ export function ProductsCatalogWorkbench({ locale, initialState = 'empty' }: { l
             <SheetTitle className="type-h2 text-ink">{p.importSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{p.importSheet.description}</SheetDescription>
           </SheetHeader>
-          <UploadDropzone
-            state={uploadState}
-            title={p.importSheet.dropTitle}
-            hint={selectedFileCount > 0 ? `${p.importSheet.selectedHint} (${selectedFileCount})` : p.importSheet.dropHint}
-            accept=".xlsx,.csv"
-            multiple
-            onFilesSelected={(files) => {
-              setSelectedFileCount(files.length)
-              setUploadState('done')
-            }}
-          />
+          {importOpen ? <ImportSelection copy={p.importSheet} /> : null}
           <DataRow label={p.importSheet.formatLabel} value={p.importSheet.formatValue} />
         </SheetContent>
       </Sheet>

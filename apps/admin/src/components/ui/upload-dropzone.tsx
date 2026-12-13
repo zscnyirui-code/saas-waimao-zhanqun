@@ -16,6 +16,7 @@ export interface UploadDropzoneProps {
   multiple?: boolean
   disabled?: boolean
   inputLabel?: string
+  inputRef?: React.Ref<HTMLInputElement>
   onFilesSelected?: (files: FileList) => void
   className?: string
 }
@@ -45,6 +46,7 @@ export function UploadDropzone({
   multiple,
   disabled,
   inputLabel,
+  inputRef,
   onFilesSelected,
   className,
 }: UploadDropzoneProps) {
@@ -96,6 +98,7 @@ export function UploadDropzone({
       )}
     >
       <input
+        ref={inputRef}
         id={inputId}
         type="file"
         accept={accept}

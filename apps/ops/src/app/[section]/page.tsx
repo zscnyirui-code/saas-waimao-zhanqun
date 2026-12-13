@@ -6,11 +6,12 @@ import zhCN from '@/components/messages/zh-CN.json'
 import { findOpsSection } from '@/components/ops-nav'
 import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
-import { parseOpsViewState } from '@/components/ops-view-state'
+import { parseExplicitOpsViewState } from '@/components/ops-view-state'
+import { OpsConsoleWorkbench } from '@/components/ops-workbench'
 
 export const dynamic = 'force-dynamic'
 
-/** 平台运营台 O02–O42（含 O42 平台知识库）核心路由与统一三态 */
+/** 平台运营台 O02–O44（含 O42 平台知识库）核心路由：默认呈现真实业务切片，显式 ?state= 保留统一三态 */
 export default async function OpsSectionPage({
   params,
   searchParams,
@@ -27,6 +28,7 @@ export default async function OpsSectionPage({
   const item = findOpsSection(section)
   if (!item || item.slug === 'overview') notFound()
   const copy = locale === 'en' ? en : zhCN
+  const explicitState = parseExplicitOpsViewState(query.state)
 
   return (
     <OpsShell
@@ -36,7 +38,11 @@ export default async function OpsSectionPage({
       skipToContentLabel={t('common.skipToContent')}
       languageSwitcher={<LanguageSwitcher />}
     >
-      <OpsRoutePanel section={item.slug} locale={locale} initialState={parseOpsViewState(query.state)} />
+      {explicitState ? (
+        <OpsRoutePanel section={item.slug} locale={locale} initialState={explicitState} />
+      ) : (
+        <OpsConsoleWorkbench section={item.slug} locale={locale} />
+      )}
     </OpsShell>
   )
 }

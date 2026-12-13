@@ -3,6 +3,8 @@ import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { parseCatalogViewState } from '@/components/desktop/catalog-data'
 import { FactsDesktopWorkbench } from '@/components/desktop/catalog-facts'
+import { LocalDemoNotice } from '@/components/local-demo-notice'
+import { isUnprovisionedLocalDemoSession } from '@/server/demo-workspace-guard'
 import { requireSession } from '@/server/session'
 import { DntInventory } from './dnt-inventory'
 import en from './incoterms/en.json'
@@ -12,11 +14,12 @@ import { PendingSyncPages } from './pending-sync-pages'
 export const dynamic = 'force-dynamic'
 
 export default async function FactsPage(props?: { searchParams?: Promise<{ state?: string | string[] }> }) {
-  await requireSession()
-  const [locale, t, params] = await Promise.all([
+  const session = await requireSession()
+  const [locale, t, params, unprovisionedDemo] = await Promise.all([
     getLocale(),
     getTranslations('nav'),
     props?.searchParams ?? Promise.resolve<{ state?: string | string[] }>({}),
+    isUnprovisionedLocalDemoSession(session),
   ])
   const title = t('facts')
   const incotermsTitle = (locale === 'en' ? en : zhCN).title
@@ -27,7 +30,7 @@ export default async function FactsPage(props?: { searchParams?: Promise<{ state
         <FactsDesktopWorkbench locale={locale} incotermsTitle={incotermsTitle} initialState={parseCatalogViewState(params.state)} />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-            <PendingSyncPages key={randomUUID()} />
+            {unprovisionedDemo ? <LocalDemoNotice locale={locale} /> : <PendingSyncPages key={randomUUID()} />}
           </div>
           <div className="min-w-0 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
             {/* 只重置本次服务端会话下的禁译词查询，不将用户或租户编号交给客户端。 */}

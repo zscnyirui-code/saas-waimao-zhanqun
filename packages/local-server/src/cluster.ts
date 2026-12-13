@@ -170,6 +170,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const adminTokens = new Map<string, SessionResolverResult>()
   const opsTokens = new Map<string, OpsBearerPrincipal>()
   const trackedTenants = new Set<string>()
+  const publishedHostByTenant = new Map<string, string>()
   const editorTracker = createTenantEditorTracker()
 
   // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
@@ -224,6 +225,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const scheduler = createPlatformScheduler({
     runtime,
     getKnownTenantIds: () => [...trackedTenants],
+    getPublishedStorefrontHost: (tenantId) => publishedHostByTenant.get(tenantId),
     now,
   })
 
@@ -305,7 +307,7 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
       const domainHostname = readRequiredString(input.domainHostname, 'domainHostname')
       const industry = readOptionalString(input.industry) ?? 'lighting'
 
-      return compileAndPublishTenantSite({
+      const receipt = await compileAndPublishTenantSite({
         ctx,
         domainHostname,
         industry,
@@ -316,6 +318,9 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
         renderer,
         now,
       })
+      // 仅使用发布完成后的规范化回执；上传中或失败时仍保留上次成功的主机。
+      publishedHostByTenant.set(ctx.tenantId, receipt.domainHostname)
+      return receipt
     },
   })
 

@@ -2,7 +2,13 @@
 
 import { randomUUID } from 'node:crypto'
 import { AppError, assertCan, type FactRecord, formatFactValue, isFactUsable, type SiteLocale, type TenantContext } from '@platform/core'
-import type { BilingualReplyDraft, InquiryInternalNote, InquirySummaryAndLanguage, NotificationsAndCrmProDeps } from './notifications-and-crm-pro.ts'
+import type {
+  BilingualReplyDraft,
+  InquiryInternalNote,
+  InquirySummaryAndLanguage,
+  NotificationsAndCrmProDeps,
+  QuoteFollowUpDraft,
+} from './notifications-and-crm-pro.ts'
 import { actorFromContext, type CrmInquiriesStore, requireNonEmptyString } from './store.ts'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -382,20 +388,10 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
       readonly buyerViewedAtIso: string | null
       readonly buyerRepliedAtIso: string | null
     }[]
-  }): readonly {
-    readonly quoteId: string
-    readonly stage: 'DAY_3_GENTLE' | 'DAY_7_FOLLOWUP'
-    readonly draftSubject: string
-    readonly draftBody: string
-  }[] {
+  }): readonly QuoteFollowUpDraft[] {
     requireNonEmptyString(input.tenantId, 'tenantId')
     const nowMs = getNow().getTime()
-    const out: {
-      readonly quoteId: string
-      readonly stage: 'DAY_3_GENTLE' | 'DAY_7_FOLLOWUP'
-      readonly draftSubject: string
-      readonly draftBody: string
-    }[] = []
+    const out: QuoteFollowUpDraft[] = []
 
     for (const quote of input.quotes) {
       // 买家已回复的报价严禁生成自动跟进打扰草稿
@@ -404,7 +400,14 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
       if (!Number.isFinite(sentMs)) continue
       const elapsedMs = nowMs - sentMs
 
-      if (elapsedMs >= 7 * DAY_MS) {
+      if (elapsedMs >= 14 * DAY_MS) {
+        out.push({
+          quoteId: quote.quoteId,
+          stage: 'DAY_14_FOLLOWUP',
+          draftSubject: `Next steps for Quotation ${quote.quoteId}`,
+          draftBody: `Hello, are you still considering Quotation ${quote.quoteId}? Please let us know if you need more information or would prefer to revisit it later.`,
+        })
+      } else if (elapsedMs >= 7 * DAY_MS) {
         out.push({
           quoteId: quote.quoteId,
           stage: 'DAY_7_FOLLOWUP',

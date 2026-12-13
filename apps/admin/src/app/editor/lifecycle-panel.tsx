@@ -1,7 +1,7 @@
 'use client'
 // 编辑器生命周期面板（C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史与回滚 / C3-10 多页管理）：
 // 严格对齐 Tokens v2（Slate Daylight）与 Figma [116:254]，既可独立渲染也已无缝挂载到 editor-client.tsx。
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { AutosaveState } from '@/editor/autosave'
 import type { EditLockStatus, SitePageSummary, VersionDiffSummary } from '@/server/editor-lifecycle'
 
@@ -22,6 +22,7 @@ export interface LifecyclePanelProps {
   autosave: AutosaveState
   lock: EditLockStatus
   pages: readonly SitePageSummary[]
+  pagesStatus?: 'idle' | 'loading' | 'failed' | 'ready'
   versions: readonly VersionEntry[]
   historyStatus?: 'idle' | 'loading' | 'failed' | 'ready'
   diff?: VersionDiffSummary | null
@@ -31,7 +32,7 @@ export interface LifecyclePanelProps {
   hideStatusBar?: boolean
   hideLockBanner?: boolean
   onSelectPage?: (pageId: string) => void
-  onCreatePage?: (input: { route: string; title: string }) => void
+  onCreatePage?: (input: { route: string; title: string }) => Promise<boolean>
   onDuplicatePage?: (sourcePageId: string, newRoute: string) => void
   onRenameRoute?: (pageId: string, newRoute: string) => void
   onDeletePage?: (pageId: string) => void
@@ -49,6 +50,7 @@ export function LifecyclePanel({
   autosave,
   lock,
   pages,
+  pagesStatus = 'ready',
   versions,
   historyStatus = 'ready',
   diff,
@@ -72,8 +74,10 @@ export function LifecyclePanel({
   const routeInputId = useId()
   const titleInputId = useId()
   const renameInputId = useId()
-  const [newRoute, setNewRoute] = useState('')
-  const [newTitle, setNewTitle] = useState('')
+  const [draft, setDraft] = useState({ route: '', title: '' })
+  const updateDraft = (patch: Partial<typeof draft>) => setDraft((current) => ({ ...current, ...patch }))
+  const creatingRef = useRef(false)
+  const [creating, setCreating] = useState(false)
   const [renamingPageId, setRenamingPageId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
 
@@ -163,7 +167,24 @@ export function LifecyclePanel({
           if (e.currentTarget.open) onOpenPages?.()
         }}
       >
-        <summary className="cursor-pointer text-sm font-medium text-ink">{zh ? `站点页面（${pages.length}）` : `Site pages (${pages.length})`}</summary>
+        <summary className="cursor-pointer text-sm font-medium text-ink">
+          {zh ? '站点页面' : 'Site pages'}
+          {pagesStatus === 'ready' && (zh ? `（${pages.length}）` : ` (${pages.length})`)}
+          {pagesStatus === 'loading' && <span role="status">{zh ? ' · 正在读取…' : ' · Loading…'}</span>}
+          {pagesStatus === 'failed' && (zh ? ' · 读取失败' : ' · Unavailable')}
+        </summary>
+        {pagesStatus === 'failed' && (
+          <p role="alert" className="mt-2 rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs font-medium text-danger">
+            {pages.length
+              ? zh
+                ? '刷新失败，仍显示上次读取的列表。请收起后重新展开。'
+                : 'Refresh failed. Showing the previous list. Close and reopen to try again.'
+              : zh
+                ? '暂时无法读取站点页面，请收起后重新展开。'
+                : 'Unable to load site pages. Close and reopen to try again.'}
+          </p>
+        )}
+        {pagesStatus === 'idle' && <p className="mt-2 text-xs text-ink-muted">{zh ? '请收起后重新展开以读取列表。' : 'Close and reopen to load the list.'}</p>}
         <ul className="mt-2 space-y-1.5">
           {pages.map((p) => {
             const active = p.pageId === currentPageId
@@ -263,12 +284,20 @@ export function LifecyclePanel({
         {onCreatePage ? (
           <form
             className="mt-2 flex flex-wrap items-end gap-2"
-            onSubmit={(e) => {
+            aria-busy={creating}
+            onSubmit={async (e) => {
               e.preventDefault()
-              if (newRoute.trim() && newTitle.trim()) {
-                onCreatePage({ route: newRoute.trim(), title: newTitle.trim() })
-                setNewRoute('')
-                setNewTitle('')
+              const route = draft.route.trim()
+              const title = draft.title.trim()
+              if (creatingRef.current || isReadOnlyByLock || !route || !title) return
+              // 重绘前也拦截重复提交；只有仍是提交时那份输入，成功后才一起清空。
+              creatingRef.current = true
+              setCreating(true)
+              try {
+                if (await onCreatePage({ route, title })) setDraft((current) => (current === draft ? { route: '', title: '' } : current))
+              } finally {
+                creatingRef.current = false
+                setCreating(false)
               }
             }}
           >
@@ -279,9 +308,9 @@ export function LifecyclePanel({
               <input
                 id={routeInputId}
                 type="text"
-                value={newRoute}
+                value={draft.route}
                 placeholder="/solutions"
-                onChange={(e) => setNewRoute(e.target.value)}
+                onChange={(e) => updateDraft({ route: e.target.value })}
                 className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
               />
             </div>
@@ -292,13 +321,13 @@ export function LifecyclePanel({
               <input
                 id={titleInputId}
                 type="text"
-                value={newTitle}
+                value={draft.title}
                 placeholder={zh ? '例如：OEM 定制方案' : 'e.g. OEM Solutions'}
-                onChange={(e) => setNewTitle(e.target.value)}
+                onChange={(e) => updateDraft({ title: e.target.value })}
                 className="min-h-9 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-xs text-ink"
               />
             </div>
-            <button type="submit" className={BTN_PRIMARY} disabled={isReadOnlyByLock || !newRoute.trim() || !newTitle.trim()}>
+            <button type="submit" className={BTN_PRIMARY} disabled={creating || isReadOnlyByLock || !draft.route.trim() || !draft.title.trim()}>
               {zh ? '新建页面' : 'Create page'}
             </button>
           </form>

@@ -168,7 +168,7 @@ function hasRestoreProof(input: DbChangePlanInput, read: ReadRestoreHistory | un
     const history = read({ changeId, targetVersion, backupId })
     if (!Array.isArray(history) || history.length === 0) return false
     const seen = new Set<string>()
-    let latestPassed = false
+    let latestVerified = false
     for (const row of history) {
       if (!row || typeof row !== 'object' || Array.isArray(row)) return false
       for (const key of ['changeId', 'targetVersion', 'backupId', 'verificationId', 'backupVerified', 'restoreVerified', 'phases']) {
@@ -182,9 +182,9 @@ function hasRestoreProof(input: DbChangePlanInput, read: ReadRestoreHistory | un
       if (!Array.isArray(phases) || phases.length !== DB_CHANGE_PHASES.length) return false
       const covered = new Set(phases)
       if (!DB_CHANGE_PHASES.every((phase) => covered.has(phase))) return false
-      latestPassed = backupVerified && restoreVerified
+      latestVerified = backupVerified && restoreVerified
     }
-    return latestPassed
+    return latestVerified
   } catch {
     // 读取故障与畸形记录都不能放行，也不能向计划调用方回显来源信息。
     return false
@@ -657,6 +657,10 @@ export function createEnvAndReleaseGovernanceService(opts: {
       }
       if (entry.state.status !== 'CANARY_RUNNING') {
         throw new AppError('invalid_state', `发布 ${entry.state.releaseId} 已处于终态 ${entry.state.status}，不再接受评估`)
+      }
+      // 整包不合法时尚未发生评估；对象内的异常指标仍按下方不健康规则回滚。
+      if (telemetry === null || typeof telemetry !== 'object' || Array.isArray(telemetry)) {
+        throw new AppError('invalid_input', '金丝雀评估需要非数组的遥测对象')
       }
       const { canaryPolicy } = this.loadEnvironmentMatrix()
       const validMetric = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0

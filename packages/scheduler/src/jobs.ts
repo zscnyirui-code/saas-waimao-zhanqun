@@ -105,9 +105,10 @@ export async function executeScheduledJob(
           continue
         }
 
-        const candidateHost = `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
+        let candidateHost: string
         let pointer: Awaited<ReturnType<typeof runtime.adapters.edgeKv.resolveHost>>
         try {
+          candidateHost = deps.getPublishedStorefrontHost?.(tenantId) ?? `${tenant.slug}.${PLATFORM_SITE_ROOT_DOMAIN}`
           pointer = await runtime.adapters.edgeKv.resolveHost(candidateHost)
         } catch {
           // 归属不明时不采样，巡检完其余租户再统一告警，避免写入适配器原始错误。
@@ -159,7 +160,9 @@ export async function executeScheduledJob(
             resolvedCountryCode: 'SG',
             syntheticProbe: true,
           })
-          if (!inqRes.inquiry.syntheticProbe || inqRes.inquiry.quarantinedAsSpam) {
+          // 只采信本租户有编号的自测回执；采样始终使用巡检租户，不记录回执内容。
+          const { id, tenantId: receiptTenantId, syntheticProbe, quarantinedAsSpam } = inqRes.inquiry
+          if (receiptTenantId !== tenantId || typeof id !== 'string' || !id.trim() || syntheticProbe !== true || quarantinedAsSpam !== false) {
             inquiryStatusCode = 500
           }
         } catch {

@@ -3,6 +3,7 @@ import { AppShell } from '@/components/app-shell'
 import { MobileAnalyticsView } from '@/components/mobile/mobile-list-shell'
 import { parseMobileViewState } from '@/components/mobile/view-state'
 import { requireSession } from '@/server/session'
+import { MobileAnalyticsDetailPanel } from './mobile-analytics-detail'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +16,7 @@ export default async function MobileAnalyticsPage({ searchParams }: { searchPara
   return (
     <AppShell current="/analytics" title={title}>
       <MobileAnalyticsView locale={locale} initialState={parseMobileViewState(params.state)} />
+      <MobileAnalyticsDetailPanel locale={locale} />
     </AppShell>
   )
 }

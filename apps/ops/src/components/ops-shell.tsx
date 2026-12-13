@@ -71,9 +71,10 @@ export function OpsShell({
             <input
               type="search"
               name="q"
+              disabled
               aria-label={copy.searchLabel}
               placeholder={copy.searchPlaceholder}
-              className="ui-interactive w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="w-full cursor-not-allowed rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 py-2 text-sm text-ink-muted opacity-75 placeholder:text-ink-subtle"
             />
           </search>
           <div className="flex shrink-0 items-center gap-3">
@@ -82,10 +83,10 @@ export function OpsShell({
           </div>
         </header>
 
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main id="main" className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-6 md:px-8 md:py-8">
           <h1 className="text-[28px] font-bold leading-[36px] text-ink">{title}</h1>
           <p className="mt-1 text-xs text-ink-muted">{copy.timezoneNotice}</p>
-          <div className="mt-6">{children}</div>
+          <div className="mt-6 min-w-0">{children}</div>
         </main>
       </div>
     </div>

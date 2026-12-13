@@ -4,7 +4,7 @@
 // 复用 SegmentedControl、DataRow、SkeletonCard、Breadcrumb、Sheet、Textarea、Button 共用原语，全部走 Tokens v2 与 7 档字号。
 // 兼容既有的 ReplyTemplates 锁测边界：主视图零原生表单元素、零 button[aria-expanded]、链接仅限 /inquiries/escalation 与 /site。
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from '@/components/icons'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
@@ -19,6 +19,26 @@ import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type 
 type InfoDrawerMode = 'export' | 'manual' | 'sources' | null
 
 const STATUS_KEYS: readonly InquiryStatusFilter[] = ['all', 'new', 'processing', 'quoted', 'negotiating', 'won', 'spam']
+
+// 三个说明入口共用一个受控抽屉，不能靠单个 SheetTrigger 或打开前的焦点推断来源。
+function useDrawerFocus() {
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const openFrom = (open: () => void) => (event: MouseEvent<HTMLButtonElement>) => {
+    opener.current = event.currentTarget
+    open()
+  }
+
+  function restoreFocus(event: Event) {
+    const button = opener.current
+    opener.current = null
+    if (!button?.isConnected || button.disabled || button.closest('[hidden], [inert], [aria-disabled="true"], [aria-hidden="true"]')) return
+    if (button.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return
+    button.focus()
+    if (button.ownerDocument.activeElement === button) event.preventDefault()
+  }
+
+  return { openFrom, restoreFocus }
+}
 
 export interface SalesInquiriesDesktopProps {
   locale: string
@@ -35,6 +55,8 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
   const [statusFilter, setStatusFilter] = useState<InquiryStatusFilter>('all')
   const [mineOnly, setMineOnly] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.id ?? null)
+  const studioFocus = useDrawerFocus()
+  const infoFocus = useDrawerFocus()
   const [studioOpen, setStudioOpen] = useState(false)
   const [infoMode, setInfoMode] = useState<InfoDrawerMode>(null)
   const [internalNote, setInternalNote] = useState('')
@@ -83,13 +105,13 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
           <Button asChild variant="outline">
             <Link href={escalationHref}>{escalationLabel}</Link>
           </Button>
-          <Button type="button" variant="outline" onClick={() => setInfoMode('export')}>
+          <Button type="button" variant="outline" onClick={infoFocus.openFrom(() => setInfoMode('export'))}>
             {t.actions.exportCsv}
           </Button>
-          <Button type="button" variant="default" onClick={() => setInfoMode('manual')}>
+          <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('manual'))}>
             {t.actions.manualEntry}
           </Button>
-          <Button type="button" variant="default" onClick={() => setInfoMode('sources')}>
+          <Button type="button" variant="default" onClick={infoFocus.openFrom(() => setInfoMode('sources'))}>
             {t.actions.connectSources}
           </Button>
         </div>
@@ -131,7 +153,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
             <span className="type-body">{t.mineOnly}</span>
           </button>
 
-          <Button type="button" variant="outline" size="sm" data-action="open-inquiry-studio" onClick={() => setStudioOpen(true)}>
+          <Button type="button" variant="outline" size="sm" data-action="open-inquiry-studio" onClick={studioFocus.openFrom(() => setStudioOpen(true))}>
             {t.actions.openStudio}
           </Button>
         </div>
@@ -259,7 +281,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
 
       {/* D33 询盘详情与双语回复工作台抽屉（通过 Portal 挂载到 document.body，不污染主区 DOM） */}
       <Sheet open={studioOpen} onOpenChange={setStudioOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-4xl gap-5 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={studioFocus.restoreFocus} className="w-full max-w-4xl gap-5 p-6">
           <SheetHeader>
             <Breadcrumb aria-label={t.studio.title}>
               <BreadcrumbList>
@@ -323,7 +345,7 @@ export function SalesInquiriesDesktop({ locale, initialState = 'empty', escalati
 
       {/* 导出 / 手动录入 / 接入来源 说明抽屉 */}
       <Sheet open={infoMode !== null} onOpenChange={(open) => !open && setInfoMode(null)}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="max-w-md p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={infoFocus.restoreFocus} className="max-w-md p-6">
           {infoContent ? (
             <>
               <SheetHeader>

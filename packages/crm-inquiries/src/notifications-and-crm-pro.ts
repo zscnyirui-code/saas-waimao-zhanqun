@@ -89,6 +89,13 @@ export interface BilingualReplyDraft {
   readonly attachedVerifiedItems: readonly { readonly id: string; readonly kind: 'DATASHEET' | 'CERTIFICATE' | 'REAL_PHOTO'; readonly label: string }[]
 }
 
+export interface QuoteFollowUpDraft {
+  readonly quoteId: string
+  readonly stage: 'DAY_3_GENTLE' | 'DAY_7_FOLLOWUP' | 'DAY_14_FOLLOWUP'
+  readonly draftSubject: string
+  readonly draftBody: string
+}
+
 export type CustomerTierTag = 'VIP' | 'NORMAL' | 'WATCH' | 'COMPETITOR' | 'BLACKLIST'
 
 export interface EnrichedCompanyAccountView {
@@ -216,7 +223,7 @@ export interface NotificationsAndCrmProHub {
       readonly buyerViewedAtIso: string | null
       readonly buyerRepliedAtIso: string | null
     }[]
-  }): readonly { readonly quoteId: string; readonly stage: 'DAY_3_GENTLE' | 'DAY_7_FOLLOWUP'; readonly draftSubject: string; readonly draftBody: string }[]
+  }): readonly QuoteFollowUpDraft[]
   upsertReplySnippet(ctx: TenantContext, snippet: { readonly key: string; readonly locale: SiteLocale; readonly content: string }): void
   listReplySnippets(ctx: TenantContext, locale?: SiteLocale): readonly { readonly key: string; readonly locale: SiteLocale; readonly content: string }[]
 

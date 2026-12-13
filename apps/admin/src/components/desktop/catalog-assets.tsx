@@ -4,7 +4,7 @@
 // 复用 UploadDropzone、Button、SegmentedControl、SortableHeader、SkeletonCard、SkeletonTable、Breadcrumb、Sheet、DataRow；
 // 诚实展示 0 B 存储用量并保留 /assets/usage 逻辑字节数明细入口。
 import Link from 'next/link'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -43,6 +43,7 @@ export function AssetsDesktopWorkbench({
   const copy = CATALOG_COPY[normalizeCatalogLocale(locale)]
   const a = copy.assets
   const folderInputId = useId()
+  const pickerRef = useRef<HTMLInputElement>(null)
 
   const [viewState, setViewState] = useState<CatalogViewState>(initialState)
   const [activeFilter, setActiveFilter] = useState<AssetFilterKey>('all')
@@ -90,12 +91,7 @@ export function AssetsDesktopWorkbench({
           <Button type="button" variant="outline" className="ui-press-outline" onClick={() => setFolderOpen(true)}>
             {a.newFolder}
           </Button>
-          <Button
-            type="button"
-            variant="default"
-            className="ui-press-primary"
-            onClick={() => setUploadState((prev) => (prev === 'dragover' ? 'default' : 'dragover'))}
-          >
+          <Button type="button" variant="default" className="ui-press-primary" onClick={() => pickerRef.current?.click()}>
             {a.uploadAsset}
           </Button>
         </div>
@@ -103,6 +99,7 @@ export function AssetsDesktopWorkbench({
 
       {/* D11 上传投放区 — 复用 UploadDropzone 原语 */}
       <UploadDropzone
+        inputRef={pickerRef}
         state={uploadState}
         title={a.dropTitle}
         hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}

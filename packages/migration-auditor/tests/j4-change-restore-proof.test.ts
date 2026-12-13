@@ -17,7 +17,7 @@ const steps: readonly DbChangeStepInput[] = [
 const plan = { ...binding, steps }
 const success = Object.freeze({ ...binding, verificationId: 'restore-17', backupVerified: true, restoreVerified: true, phases: Object.freeze(phases) })
 const failure = Object.freeze({ ...success, verificationId: 'restore-16', restoreVerified: false })
-const secret = 'SYNTHETIC_PRIVATE_MATERIAL_DO_NOT_ECHO'
+const sentinel = 'SYNTHETIC_PRIVATE_MATERIAL_DO_NOT_ECHO'
 type Reader = (identity: typeof binding) => unknown
 let t: TestDb
 
@@ -53,7 +53,7 @@ async function both(read: Reader | undefined, ready: boolean, input: Input = pla
   const local = svc.validateThreeStepDbChangePlan(input)
   const checked = await svc.validateThreeStepDbChangePlanWithDb(staff, input)
   for (const result of [local, checked]) {
-    expect(JSON.stringify(result)).not.toContain(secret)
+    expect(JSON.stringify(result)).not.toContain(sentinel)
     expect(result).toMatchObject({ rollbackReady: ready })
     if (ready) expect(result).toMatchObject({ valid: true, violations: [] })
   }
@@ -83,14 +83,14 @@ describe('变更回退就绪与计划结构是两件事', () => {
   it('来源不可读时不泄露异常且不沿用上次成功', async () => {
     let available = true
     const svc = service(() => {
-      if (!available) throw new Error(secret)
+      if (!available) throw new Error(sentinel)
       return [success]
     })
     expect(svc.validateThreeStepDbChangePlan(plan)).toMatchObject({ rollbackReady: true })
     available = false
     for (const result of [svc.validateThreeStepDbChangePlan(plan), await svc.validateThreeStepDbChangePlanWithDb(staff, plan)]) {
       expect(result).toMatchObject({ rollbackReady: false })
-      expect(JSON.stringify(result)).not.toContain(secret)
+      expect(JSON.stringify(result)).not.toContain(sentinel)
     }
   })
 
