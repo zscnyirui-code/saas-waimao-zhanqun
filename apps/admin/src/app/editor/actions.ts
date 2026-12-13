@@ -9,20 +9,40 @@ import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import { type ContrastProblem, coreRegistry, type PageData, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { Data } from '@puckeditor/core'
 import { getLocale } from 'next-intl/server'
-import { createSandboxProposer, reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
+import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
+import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
 import { createHomeDraft, loadHomeDraft, missingFactIssues, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
+import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 
 export type PreviewResult = { ok: true; html: string } | { ok: false; message: string }
 export type ThemeColors = { primary: string; accent: string; background: string; surface: string; text: string; textMuted: string; onPrimary: string }
 export type ThemeEditActionResult =
   | { ok: true; overrides: ThemeOverrides; colors: ThemeColors; fonts: { heading: string; body: string }; contrast: ContrastProblem[] }
+  | { ok: false; issues: string[] }
+export type LoadThemeActionResult =
+  | {
+      ok: true
+      persisted: boolean
+      siteId?: string
+      themeId: string
+      updatedAt?: string
+      canEdit: boolean
+      overrides: ThemeOverrides
+      colors: ThemeColors
+      fonts: { heading: string; body: string }
+      contrast: ContrastProblem[]
+    }
+  | { ok: false; issues: string[] }
+export type SaveThemeActionResult =
+  | { ok: true; updatedAt: string; overrides: ThemeOverrides; colors: ThemeColors; fonts: { heading: string; body: string }; contrast: ContrastProblem[] }
+  | { ok: false; conflict: true; currentUpdatedAt: string }
   | { ok: false; issues: string[] }
 export type PublishResult = { ok: true } | { ok: false; issues: string[] }
 
@@ -37,18 +57,74 @@ async function uiLocaleOf(): Promise<'zh-CN' | 'en'> {
 
 const asLocale = (v: unknown): EditorLocale => (v === 'en' ? 'en' : 'zh-CN')
 
-/** 预览：overrides 是当前会话里的整站样式覆盖项（不入库），服务端重新校验后才套到主题上 */
+function themeViewOf(
+  themeId: string,
+  overrides: ThemeOverrides,
+): {
+  colors: ThemeColors
+  fonts: { heading: string; body: string }
+  contrast: ContrastProblem[]
+} | null {
+  const base = BUILTIN_THEMES.find((t) => t.id === themeId) ?? BUILTIN_THEMES[0]
+  if (!base) return null
+  const { tokens, contrast } = themePreview(base.tokens, overrides)
+  const c = tokens.color
+  return {
+    colors: {
+      primary: c.primary,
+      accent: c.accent,
+      background: c.background,
+      surface: c.surface,
+      text: c.text,
+      textMuted: c.textMuted,
+      onPrimary: c.onPrimary,
+    },
+    fonts: { heading: tokens.font.heading, body: tokens.font.body },
+    contrast,
+  }
+}
+
+async function resolveTenantTheme(session: { tenantId: string; userId: string }): Promise<{
+  persisted: boolean
+  siteId?: string
+  themeId: string
+  overrides: ThemeOverrides
+  updatedAt?: string
+  canEdit: boolean
+}> {
+  const fallbackThemeId = buildDemoCompileInput().site.settings.theme.id
+  try {
+    const db = await getDb()
+    const loaded = await loadSiteTheme(db, session, undefined, await uiLocaleOf())
+    if (loaded.ok) {
+      return {
+        persisted: true,
+        siteId: loaded.siteId,
+        themeId: loaded.themeId,
+        overrides: loaded.overrides,
+        updatedAt: loaded.updatedAt,
+        canEdit: loaded.canEdit,
+      }
+    }
+  } catch {
+    // 无库或未配置站点时回退到演示主题
+  }
+  return { persisted: false, themeId: fallbackThemeId, overrides: {}, canEdit: false }
+}
+
+/** 预览：优先使用库里站点主题（theme.id 与已保存覆盖项）；若传入当前未保存的 overridesInput 则先校验再套用 */
 export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
-  await requireSession()
+  const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, coreRegistry)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
-    let overrides: ThemeOverrides | undefined
+    const dbTheme = await resolveTenantTheme(session)
+    let overrides: ThemeOverrides | undefined = Object.keys(dbTheme.overrides).length > 0 ? dbTheme.overrides : undefined
     if (overridesInput !== undefined && overridesInput !== null) {
       const o = themeOverridesSchema.safeParse(overridesInput)
       if (!o.success) return { ok: false, message: o.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') }
-      overrides = o.data
+      overrides = Object.keys(o.data).length > 0 ? o.data : undefined
     }
     const input = buildDemoCompileInput()
     const pages = input.site.pages.map((p) => {
@@ -56,7 +132,8 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
       return { ...p, document: { ...doc, locales: { ...doc.locales, [locale]: parsed.page } } }
     })
-    const settings = overrides ? { ...input.site.settings, theme: { ...input.site.settings.theme, overrides } } : input.site.settings
+    const baseTheme = { id: dbTheme.themeId, ...(overrides ? { overrides } : {}) }
+    const settings = { ...input.site.settings, theme: baseTheme }
     const site = { settings, pages }
     const next = { ...input, site }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
@@ -163,39 +240,69 @@ export async function createHomeAction(siteId: unknown, localeInput: unknown): P
   }
 }
 
-/** 整站样式：合并一次编辑（edit 里某项传 null 表示恢复默认），回传合并后的覆盖项、生效的颜色与字体和对比度问题；覆盖项不入库 */
+/** 载入站点主题与已入库覆盖项（用于编辑器打开/刷新恢复与并发冲突重读） */
+export async function loadThemeAction(): Promise<LoadThemeActionResult> {
+  const session = await requireSession()
+  const resolved = await resolveTenantTheme(session)
+  const view = themeViewOf(resolved.themeId, resolved.overrides)
+  if (!view) return { ok: false, issues: ['theme not found'] }
+  return {
+    ok: true,
+    persisted: resolved.persisted,
+    siteId: resolved.siteId,
+    themeId: resolved.themeId,
+    updatedAt: resolved.updatedAt,
+    canEdit: resolved.canEdit,
+    overrides: resolved.overrides,
+    ...view,
+  }
+}
+
+/** 保存整站样式覆盖项到库（site.settings.theme.overrides），带乐观并发与对比度检查 */
+export async function saveThemeAction(siteId: unknown, overridesInput: unknown, baseUpdatedAt: unknown): Promise<SaveThemeActionResult> {
+  const session = await requireSession()
+  const parsed = themeOverridesSchema.safeParse(overridesInput ?? {})
+  if (!parsed.success) return { ok: false, issues: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) }
+  try {
+    const db = await getDb()
+    const uiLocale = await uiLocaleOf()
+    const saved = await saveThemeOverrides(db, session, { siteId, overrides: parsed.data, baseUpdatedAt, uiLocale })
+    if (!saved.ok) return saved
+    const loaded = await loadSiteTheme(db, session, siteId, uiLocale)
+    const themeId = loaded.ok ? loaded.themeId : buildDemoCompileInput().site.settings.theme.id
+    const view = themeViewOf(themeId, parsed.data)
+    if (!view) return { ok: false, issues: ['theme not found'] }
+    return { ok: true, updatedAt: saved.updatedAt, overrides: parsed.data, ...view }
+  } catch (e) {
+    return { ok: false, issues: [toAppError(e).message] }
+  }
+}
+
+/** 整站样式：合并一次编辑（edit 里某项传 null 表示恢复默认），基于站点当前主题计算生效色值、字体和对比度 */
 export async function themeEditAction(current: unknown, edit: unknown): Promise<ThemeEditActionResult> {
-  await requireSession()
+  const session = await requireSession()
   const cur = themeOverridesSchema.safeParse(current ?? {})
   if (!cur.success) return { ok: false, issues: cur.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`) }
   const merged = applyThemeEdit(cur.data, edit ?? {})
   if (!merged.ok) return merged
-  const themeId = buildDemoCompileInput().site.settings.theme.id
-  const base = BUILTIN_THEMES.find((t) => t.id === themeId) ?? BUILTIN_THEMES[0]
-  if (!base) return { ok: false, issues: ['theme not found'] }
-  const { tokens, contrast } = themePreview(base.tokens, merged.overrides)
-  const c = tokens.color
+  const resolved = await resolveTenantTheme(session)
+  const view = themeViewOf(resolved.themeId, merged.overrides)
+  if (!view) return { ok: false, issues: ['theme not found'] }
   return {
     ok: true,
     overrides: merged.overrides,
-    colors: {
-      primary: c.primary,
-      accent: c.accent,
-      background: c.background,
-      surface: c.surface,
-      text: c.text,
-      textMuted: c.textMuted,
-      onPrimary: c.onPrimary,
-    },
-    fonts: { heading: tokens.font.heading, body: tokens.font.body },
-    contrast,
+    ...view,
   }
 }
 
 export type AiProposeResult =
   | {
       ok: true
-      sandbox: true
+      mode: 'gateway' | 'sandbox'
+      sandbox: boolean
+      fallbackReason?: AiFallbackReason
+      endpointKey?: string
+      costMicrosUsd?: number
       data: Data
       summary: string
       changed: { id: string; type: string; label: string }[]
@@ -204,7 +311,7 @@ export type AiProposeResult =
     }
   | { ok: false; issues: string[] }
 
-/** AI 一句话修改：提议与审查都在服务端；必需区块与事实绑定取自库里的页面（无库时用演示页），不信任前端。本机档位用沙盒提议器 */
+/** AI 一句话修改：提示注入防护、ai-gateway 结构化输出与计量（无凭据或故障优雅降级沙盒）、程序审查全部在服务端完成 */
 export async function aiProposeAction(data: unknown, instructionInput: unknown, localeInput: unknown): Promise<AiProposeResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
@@ -229,8 +336,20 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
         bindings = r.factBindings
       }
     }
-    const proposal = await createSandboxProposer().propose({ page: parsed.page, instruction: instruction.instruction, locale })
-    const reviewed = reviewAiProposal(parsed.page, proposal, coreRegistry, { requiredBlockIds: requiredBlockIdsOf(baseline), factBindings: bindings })
+    const proposed = await proposeEditorAiEdit({
+      db,
+      session,
+      page: parsed.page,
+      instruction: instruction.instruction,
+      locale,
+      uiLocale: await uiLocaleOf(),
+    })
+    if (!proposed.ok) return proposed
+
+    const reviewed = reviewAiProposal(parsed.page, proposed.proposal, coreRegistry, {
+      requiredBlockIds: requiredBlockIdsOf(baseline),
+      factBindings: bindings,
+    })
     if (!reviewed.ok) return reviewed
     const changed: { id: string; type: string; label: string }[] = []
     walkAll(reviewed.preview.content as unknown[], (b) => {
@@ -243,7 +362,31 @@ export async function aiProposeAction(data: unknown, instructionInput: unknown, 
       const id = b.props.id
       if (typeof id === 'string' && reviewed.removedBlockIds.includes(id)) removed.push({ id, label: coreRegistry.get(b.type)?.label[locale] ?? b.type })
     })
-    return { ok: true, sandbox: true, data: toPuckData(reviewed.preview), summary: reviewed.summary, changed, removed, rootChanged: reviewed.rootChanged }
+    if (proposed.mode === 'gateway') {
+      return {
+        ok: true,
+        mode: 'gateway',
+        sandbox: false,
+        endpointKey: proposed.endpointKey,
+        costMicrosUsd: proposed.costMicrosUsd,
+        data: toPuckData(reviewed.preview),
+        summary: reviewed.summary,
+        changed,
+        removed,
+        rootChanged: reviewed.rootChanged,
+      }
+    }
+    return {
+      ok: true,
+      mode: 'sandbox',
+      sandbox: true,
+      fallbackReason: proposed.fallbackReason,
+      data: toPuckData(reviewed.preview),
+      summary: reviewed.summary,
+      changed,
+      removed,
+      rootChanged: reviewed.rootChanged,
+    }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }

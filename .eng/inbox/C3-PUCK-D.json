@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C3-PUCK-D",
+      "text": "完成 C3-PUCK-D：1) 新增 server/site-theme.ts 将整站样式覆盖项持久化到 site.settings.theme.overrides（保留兄弟字段、核对 page.edit 写权限、4.5:1 对比度闸门、updated_at 乐观并发冲突、写 audit_log），previewAction 与 themeEditAction 改用库里站点主题，theme-panel.tsx 挂载时自动恢复已保存覆盖项并支持保存/只读/冲突重载；2) editor/ai-edit.ts 新增 detectPromptInjection、AI_PATCH_OUTPUT_SCHEMA、createGatewayAiProposer（经 @platform/core ModelGateway 结构化输出）与不可变多步撤销栈 pushUndoState/popUndoState；3) 新增 server/ai-proposer.ts 在有真实模型凭据或注入网关时把成本与 token 记入租户 model_call（幂等去重）与 audit_log，无凭据或网关故障/余额不足时优雅降级到沙盒并明示原因；4) ai-panel.tsx 对齐 Figma 116:976（✦ AI 修改、指令气泡、序号变更计划卡、绿框程序校验条与多步撤销栈，已查阅 modern-web-guidance: accessibility、forms）。先锁测于 .eng/test-locks/locks-c3-puck-d-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "task": "C3-PUCK-D",
+      "date": "2026-12-13",
+      "title": "编辑器整站样式持久化入库、预览读库主题与 AI 一句话修改接入模型网关",
+      "summary": "实现整站样式覆盖项入库 site.settings、刷新自动恢复、乐观并发与对比度保护；AI 一句话修改接入 ModelGateway 结构化输出、租户成本计量、提示注入防护、无密钥或故障优雅降级沙盒与多步撤销栈，并按 Figma 116:976 更新 AI 修改面板。"
+    }
+  ]
+}

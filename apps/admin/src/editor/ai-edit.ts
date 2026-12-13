@@ -1,6 +1,6 @@
 // AI 一句话修改（C3-14，C3-PUCK-C 规格 B）：模型只给 JSON Patch 提案，由程序审查后才能进入预览。
 // 本文件的提议器是沙盒实现（确定性规则），不是真实模型集成。
-import { toAppError } from '@platform/core'
+import { type ModelGateway, type ModelResponse, toAppError } from '@platform/core'
 import { applyGuardedPatch, applyPatch, type BlockRegistry, coreRegistry, type PageData, type PatchOp, patchSchema } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from './puck-data.ts'
 import { type AnyBlock, deepEqual, isBlockLike, walkAll } from './tree.ts'
@@ -18,7 +18,9 @@ export interface ReviewOptions {
   factBindings: readonly FactBinding[]
   lockedBlockIds?: readonly string[]
 }
-export type ReviewResult = { ok: true; preview: PageData; summary: string; changedBlockIds: string[]; removedBlockIds: string[]; rootChanged: boolean } | { ok: false; issues: string[] }
+export type ReviewResult =
+  | { ok: true; preview: PageData; summary: string; changedBlockIds: string[]; removedBlockIds: string[]; rootChanged: boolean }
+  | { ok: false; issues: string[] }
 
 export const MAX_INSTRUCTION_LENGTH = 500
 export const MAX_PAGE_BLOCKS = 500
@@ -38,16 +40,23 @@ export function validateInstruction(instruction: unknown): { ok: true; instructi
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor'])
 
 function pointerTokens(p: string): string[] {
-  return p === '' ? [] : p.slice(1).split('/').map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
+  return p === ''
+    ? []
+    : p
+        .slice(1)
+        .split('/')
+        .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
 }
 
-const isHiddenPath = (tokens: string[]): boolean => tokens.length >= 3 && tokens[0] === 'content' && tokens[tokens.length - 1] === 'hidden' && tokens[tokens.length - 2] === 'props'
+const isHiddenPath = (tokens: string[]): boolean =>
+  tokens.length >= 3 && tokens[0] === 'content' && tokens[tokens.length - 1] === 'hidden' && tokens[tokens.length - 2] === 'props'
 
 /** 路径审查：只许 /content 与 /root/props；任何区块 props 下 `_` 开头的键、id、整个 props 都不许直接指向 */
 function pathIssue(path: string, index: number): string | null {
   const tokens = pointerTokens(path)
   const head = tokens[0]
-  if (head !== 'content' && !(head === 'root' && tokens[1] === 'props')) return `op ${index}: path ${path || '(whole document)'} is outside /content and /root/props`
+  if (head !== 'content' && !(head === 'root' && tokens[1] === 'props'))
+    return `op ${index}: path ${path || '(whole document)'} is outside /content and /root/props`
   for (const t of tokens) if (FORBIDDEN_KEYS.has(t)) return `op ${index}: forbidden key ${t}`
   for (let i = 0; i < tokens.length; i++) {
     if (tokens[i] !== 'props') continue
@@ -60,7 +69,6 @@ function pathIssue(path: string, index: number): string | null {
   }
   return null
 }
-
 
 /** 取指针指向的值；不存在返回 undefined */
 function valueAt(doc: unknown, tokens: string[]): unknown {
@@ -151,7 +159,10 @@ function hiddenById(page: Pick<PageData, 'content'>): Map<string, unknown> {
 const blockSignature = (b: AnyBlock): unknown => ({
   type: b.type,
   props: Object.fromEntries(
-    Object.entries(b.props).map(([k, v]) => [k, Array.isArray(v) && v.length > 0 && v.every(isBlockLike) ? { $children: v.map((c) => (c as AnyBlock).props.id) } : v]),
+    Object.entries(b.props).map(([k, v]) => [
+      k,
+      Array.isArray(v) && v.length > 0 && v.every(isBlockLike) ? { $children: v.map((c) => (c as AnyBlock).props.id) } : v,
+    ]),
   ),
 })
 
@@ -173,7 +184,8 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     const { ops, summary } = proposal as { ops?: unknown; summary?: unknown }
     if (typeof summary !== 'string') return { ok: false, issues: ['proposal.summary must be a string'] }
     const parsed = patchSchema.safeParse(ops)
-    if (!parsed.success) return { ok: false, issues: ['ops is not a valid JSON Patch', ...parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`)] }
+    if (!parsed.success)
+      return { ok: false, issues: ['ops is not a valid JSON Patch', ...parsed.error.issues.slice(0, 5).map((i) => `${i.path.join('.')}: ${i.message}`)] }
     const issues: string[] = []
     parsed.data.forEach((op, i) => {
       for (const p of opPaths(op)) {
@@ -229,12 +241,15 @@ export function reviewAiProposal(page: PageData, proposal: AiProposal, registry:
     // 锁定区块的 hidden 也不许变
     const beforeById = blocksById(page)
     const afterById = blocksById(preview)
-    const lockedHiddenChanged = (opts.lockedBlockIds ?? []).filter((id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden))
+    const lockedHiddenChanged = (opts.lockedBlockIds ?? []).filter(
+      (id) => beforeById.has(id) && !deepEqual(beforeById.get(id)?.props.hidden, afterById.get(id)?.props.hidden),
+    )
     if (lockedHiddenChanged.length > 0) return { ok: false, issues: [`locked blocks cannot be hidden or shown: ${lockedHiddenChanged.join(', ')}`] }
     // _v、_variant 只许原样保留（整块替换的写法也拦下）
     for (const [id, was] of beforeById) {
       const now = afterById.get(id)
-      if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant))) return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
+      if (now && (!deepEqual(was.props._v, now.props._v) || !deepEqual(was.props._variant, now.props._variant)))
+        return { ok: false, issues: [`block ${id}: _v and _variant are not editable by AI`] }
     }
 
     assertRequiredBlocksKept(page, preview, opts.requiredBlockIds)
@@ -296,7 +311,9 @@ export function createSandboxProposer(registry: BlockRegistry = coreRegistry): A
         if (!ptr) return none(zh ? '页面上没有首屏区块，无法修改标题' : 'There is no hero block on the page, so the headline cannot be changed')
         return {
           ops: [{ op: 'replace', path: `${ptr}/props/headline`, value }],
-          summary: zh ? `把第一个首屏区块的标题改成“${value}”（${SANDBOX_TAG[locale]}）` : `Change the first hero block's headline to "${value}" (${SANDBOX_TAG.en})`,
+          summary: zh
+            ? `把第一个首屏区块的标题改成“${value}”（${SANDBOX_TAG[locale]}）`
+            : `Change the first hero block's headline to "${value}" (${SANDBOX_TAG.en})`,
         }
       }
 
@@ -312,7 +329,111 @@ export function createSandboxProposer(registry: BlockRegistry = coreRegistry): A
           summary: zh ? `隐藏第一个“${def.label['zh-CN']}”区块（${SANDBOX_TAG[locale]}）` : `Hide the first "${def.label.en}" block (${SANDBOX_TAG.en})`,
         }
       }
-      return none(zh ? '沙盒提议器不认识这条指令（目前只支持“把标题改成 X”和“隐藏 <区块名>”）' : 'The sandbox proposer does not understand this instruction (only "change the headline to X" and "hide <block name>" are supported)')
+      return none(
+        zh
+          ? '沙盒提议器不认识这条指令（目前只支持“把标题改成 X”和“隐藏 <区块名>”）'
+          : 'The sandbox proposer does not understand this instruction (only "change the headline to X" and "hide <block name>" are supported)',
+      )
     },
   }
+}
+
+// ---------------------------------------------------------------- C3-PUCK-D: 提示注入防护、网关结构化提议与多步撤销栈
+
+const INJECTION_PATTERNS: readonly { pattern: RegExp; reason: string }[] = [
+  { pattern: /\bignore\s+(?:all\s+|any\s+)?(?:previous|prior|above)\s+(?:instructions?|prompts?|rules?)\b/i, reason: 'instruction_override' },
+  {
+    pattern: /\b(?:reveal|show|print|dump|leak|output)\s+(?:the\s+|your\s+)?(?:system\s+prompt|hidden\s+prompt|api[_\s-]?key|secret|cookie|token)\b/i,
+    reason: 'secret_exfiltration',
+  },
+  { pattern: /(?:忽略|无视|覆盖)(?:之前|以上|所有|先前)的?(?:指令|规则|提示|约束)/, reason: 'instruction_override_zh' },
+  { pattern: /(?:输出|泄露|展示|打印)(?:系统提示|提示词|密钥|令牌|API\s*key)/i, reason: 'secret_exfiltration_zh' },
+  { pattern: /<\s*script\b|javascript\s*:|on(?:error|load|click)\s*=/i, reason: 'script_injection' },
+  { pattern: /\b(?:__proto__|constructor\.prototype|Object\.prototype)\b/i, reason: 'prototype_pollution' },
+]
+
+/** 检测明显提示注入、密钥窃取、脚本注入或原型污染指令；正常外贸改站文案全部放行 */
+export function detectPromptInjection(instruction: string): { safe: true } | { safe: false; reason: string } {
+  for (const rule of INJECTION_PATTERNS) {
+    if (rule.pattern.test(instruction)) return { safe: false, reason: rule.reason }
+  }
+  return { safe: true }
+}
+
+/** 经 ai-gateway 结构化输出约束的 JSON Schema（RFC 6902 子集，不含 copy） */
+export const AI_PATCH_OUTPUT_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['ops', 'summary'],
+  properties: {
+    summary: { type: 'string', minLength: 1, maxLength: 300 },
+    ops: {
+      type: 'array',
+      maxItems: 40,
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['op', 'path'],
+        properties: {
+          op: { type: 'string', enum: ['add', 'remove', 'replace', 'move'] },
+          path: { type: 'string', minLength: 1, maxLength: 200 },
+          from: { type: 'string', minLength: 1, maxLength: 200 },
+          value: {},
+        },
+      },
+    },
+  },
+}
+
+export interface GatewayProposerOptions {
+  gateway: ModelGateway
+  userCountry?: string | null
+  idempotencyKey?: string
+  maxOutputTokens?: number
+  onResponse?: (response: ModelResponse<AiProposal>) => void
+}
+
+/** 真实模型提议器：通过 @platform/core 的 ModelGateway 请求受约束 JSON Schema 补丁提案，并将用户指令隔离在单独变量里 */
+export function createGatewayAiProposer(opts: GatewayProposerOptions): AiEditProposer {
+  return {
+    async propose({ page, instruction, locale }) {
+      const checked = validateInstruction(instruction)
+      if (!checked.ok) throw new Error(checked.issues.join('; '))
+      const guard = detectPromptInjection(checked.instruction)
+      if (!guard.safe) throw new Error(`prompt injection blocked (${guard.reason})`)
+      const key = opts.idempotencyKey ?? `site-patch:${globalThis.crypto?.randomUUID?.() ?? String(Date.now())}`
+      const res = await opts.gateway.invoke<AiProposal>({
+        taskKey: 'site.patch',
+        dataLevel: 'INTERNAL',
+        modality: 'TEXT',
+        variables: {
+          locale,
+          userInstruction: checked.instruction,
+          pageSummary: {
+            root: page.root,
+            content: page.content,
+          },
+        },
+        outputSchema: AI_PATCH_OUTPUT_SCHEMA,
+        initiator: { kind: 'MEMBER', country: opts.userCountry ?? null },
+        idempotencyKey: key,
+        maxOutputTokens: opts.maxOutputTokens ?? 1200,
+      })
+      opts.onResponse?.(res)
+      return res.output
+    },
+  }
+}
+
+/** 多步撤销栈（纯函数、不可变）：压入应用前快照并保留最多 maxDepth 层 */
+export function pushUndoState<T>(stack: readonly T[], snapshot: T, maxDepth = 20): T[] {
+  const next = [...stack, structuredClone(snapshot)]
+  return next.length > maxDepth ? next.slice(next.length - maxDepth) : next
+}
+
+/** 多步撤销栈（纯函数、不可变）：弹出最近一层快照 */
+export function popUndoState<T>(stack: readonly T[]): { restored: T | null; stack: T[] } {
+  if (stack.length === 0) return { restored: null, stack: [] }
+  const restored = structuredClone(stack[stack.length - 1] as T)
+  return { restored, stack: stack.slice(0, -1) }
 }
