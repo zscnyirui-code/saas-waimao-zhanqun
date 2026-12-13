@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：锁定买家站 TXT 验证、连续发布、跳转与清退（C8-TXT-WORKER-CUTOVER-ACCEPT-DOT5）</h3>
+      <p>本地买家路由的阶段隔离和两个租户不同版本；仅新增独立验收、锁和分片。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：按租户只读统计所有渠道均失败的通知（A6-ALL-FAILED-COUNT-PG）</h3>
+      <p>供可信 worker 按一个租户查询失败通知总数，每条通知只计一次。只返回十进制计数，不返回消息内容或收件人，不改已读状态、不触发重发。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商户仓储支持分页读取产品关联媒体（B4-PRODUCT-ASSET-LINKS-PG）</h3>
       <p>按本产品的顺序展示主图、图集、视频、文档等关联，保留变体归属和确认状态。仅允许有权限的在任成员读取本租户记录，不更改发布资格。</p>
     </article>
