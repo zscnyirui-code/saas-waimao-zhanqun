@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-STATE-FRAMES",
+      "title": "编辑器补齐 Figma 116:254 状态画框（editConflict / mobSaved / editSave）",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "C3",
+      "deps": ["FRZ-09", "ADM-UI"],
+      "accept": "前端盘点 P1-5 编辑器部分，只改 apps/admin：1) editConflict [237:52226]：手动保存或自动保存真实返回版本冲突时显示“保存前发现更新的草稿”卡片，列出本页基于的版本与服务器最新版本（作者类型取自真实版本记录，读不到不猜），只读比较调用既有 versionDiffAction，打开最新版本单独说明会放弃未保存修改；成功保存或回滚后消失；不新增第二个告警 live region。2) mobSaved [237:52170]：手机简易模式的保存反馈由真实自动保存状态驱动（保存中 / 已保存），再次修改即撤下。3) editSave [237:52328]：AI 修改应用后显示“已应用到草稿”与修改处数，撤销后消失，原状态播报不变。新独立锁挂载实际 EditorClient、SimpleMode 与 AiPanel，双语、390 宽，零真实保存/模型/外部请求；不改 @platform/i18n、服务端与既有锁。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-STATE-FRAMES",
+      "text": "交接：测试 adm-editor-state-frames 7 项已锁且在基线全红（断言失败）。已写 edit-conflict-card.tsx 与 editor-client 冲突状态记录（manualConflict、冲突时刷新版本记录）；尚未完成：editor-client 渲染 EditConflictCard、SimpleMode 传入 saveStatus、AiPanel 已应用卡片（appliedCount），以及 pnpm accept。mobProtect 已有（必需区块隐藏按钮禁用 + 说明 + dnd-guards 拦截）；editGuard/mobGuard 需要 sitespec 标注实拍位，sitespec 已冻结，未做。"
+    }
+  ]
+}

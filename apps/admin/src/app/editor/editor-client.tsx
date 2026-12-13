@@ -122,6 +122,8 @@ export function EditorClient({
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
   const [edit, setEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
+  // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
+  const [manualConflict, setManualConflict] = useState<{ base: number; current: number } | null>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
 
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
@@ -234,7 +236,11 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: true, draftVersion: r.draftVersion }
         }
-        if ('conflict' in r) return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        if ('conflict' in r) {
+          // 读取真实版本记录，供冲突卡片做只读比较
+          void loadVersions(persistedPageId)
+          return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        }
         return { ok: false, issues: r.issues }
       },
       onStateChange: (next) => setAutosaveState(next),
@@ -421,6 +427,7 @@ export function EditorClient({
     setBusy(false)
     if (r.ok) {
       setVersion(r.draftVersion)
+      setManualConflict(null)
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
       autosaveRef.current?.resetVersion(r.draftVersion)
       if (editRef.current > editAtStart) {
@@ -428,7 +435,10 @@ export function EditorClient({
       }
       void loadVersions(persisted.pageId)
     } else if ('conflict' in r) {
+      setManualConflict({ base: version, current: r.currentVersion })
       setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
+      // 读取真实版本记录，供冲突卡片做只读比较
+      void loadVersions(persisted.pageId)
     } else {
       setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
     }
@@ -560,6 +570,7 @@ export function EditorClient({
       setVersion(res.draftVersion)
       autosaveRef.current?.resetVersion(res.draftVersion)
       setComparison(null)
+      setManualConflict(null)
       setLifecycleNotice({
         kind: 'ok',
         text: zh ? `已将第 ${res.restoredFrom} 版恢复为新草稿（第 ${res.draftVersion} 版）` : `Restored v${res.restoredFrom} as new draft v${res.draftVersion}`,
