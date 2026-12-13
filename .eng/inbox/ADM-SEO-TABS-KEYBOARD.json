@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-SEO-TABS-KEYBOARD",
+      "title": "SEO 工作台四个横排标签支持左右键循环切换与单个 Tab 停靠点",
+      "kind": "fix",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "module": "C9",
+      "fps": [
+        "C9-01"
+      ],
+      "accept": "仅 #807 /seo S01–S04 现有横排 tablist：Tab 仅停靠当前项，左右键按界面顺序循环、同步焦点和选中面板，保留上下键默认滚动、Tab 正常离开。中英文及窄屏均可用，原点击、快捷入口和初始 tab 保留，表单编辑不拦截跳键，#840 既有分语种草稿保持。不改业务规则、路由、共享组件、文案或冻结测试，不接外部请求，仅合成本地组件与键盘验收。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SEO-TABS-KEYBOARD",
+      "text": "S01–S04，MWG: tabs。只处理本组页签上的无修饰左右键及 Home/End，焦点与面板同步，按需将焦点滚入可见区。保留点击、直接入口和原表单状态，不改变共享组件、业务调用或文案。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-SEO-TABS-KEYBOARD",
+      "text": "原版 6/26，现 26/26，含回归 5 组 79/79（表单聚焦有 React act 警告），5 锁、类型和格式通过。断网 Chromium 中英 320/390/1440 六组：实测焦点可见、正反 Tab、上下键未拦截、循环及首末切换、点击与双语草稿保留。仅本地合成场景。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-SEO-TABS-KEYBOARD",
+      "title": "SEO 工作台可用键盘切换四个页签",
+      "summary": "Tab 进入当前页签，左右键可循环切换，Home 和 End 直达首尾。窄屏下获得焦点的页签会滚动到可见位置。"
+    }
+  ]
+}
