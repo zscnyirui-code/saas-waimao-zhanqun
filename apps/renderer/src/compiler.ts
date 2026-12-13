@@ -1677,7 +1677,8 @@ export function compileSinglePageForLocale(
 ): CompiledPageLocaleOutput | null {
   const doc = asRecord(page.document)
   const localesMap = asRecord(doc.locales)
-  const rawPageData = (localesMap[locale] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
+  const pageDataFor = (loc: SiteLocale) => (localesMap[loc] ?? localesMap[resolvedSettings.defaultLocale]) as PageData | undefined
+  const rawPageData = pageDataFor(locale)
   if (!rawPageData) return null
 
   const resolvedPage = resolveFactRefs(rawPageData, plan.resolvableFacts, { locale, today: input.today })
@@ -1705,15 +1706,21 @@ export function compileSinglePageForLocale(
   const robotsContent = pageNoindex ? 'noindex, nofollow' : 'index, follow'
   const isIndexablePage = page.type !== 'NOT_FOUND' && resolvedPage.root.props.noindex !== true && !page.route.includes(':slug')
 
-  // C5-03：对可收录的页面生成所有语言的双向 hreflang 与 x-default 标签；404 与 noindex 页绝不输出
+  // C5-04/09：互链只指向同页可收录的版本；缺译时与实际渲染使用同一份回退数据。
   let hreflangLinksHtml = ''
   if (!pageNoindex && isIndexablePage) {
-    const alternateTags = resolvedSettings.locales.map((loc) => {
+    const indexableLocales = resolvedSettings.locales.filter((loc) => {
+      const sibling = pageDataFor(loc)
+      return sibling && sibling.root.props.noindex !== true
+    })
+    const alternateTags = indexableLocales.map((loc) => {
       const altHref = `${plan.baseUrl}${localizedRoute(page.route, loc, resolvedSettings.defaultLocale)}`
       return `<link rel="alternate" hreflang="${escapeHtml(loc)}" href="${escapeHtml(altHref)}">`
     })
-    const xDefaultHref = `${plan.baseUrl}${localizedRoute(page.route, resolvedSettings.defaultLocale, resolvedSettings.defaultLocale)}`
-    alternateTags.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(xDefaultHref)}">`)
+    if (indexableLocales.includes(resolvedSettings.defaultLocale)) {
+      const xDefaultHref = `${plan.baseUrl}${localizedRoute(page.route, resolvedSettings.defaultLocale, resolvedSettings.defaultLocale)}`
+      alternateTags.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(xDefaultHref)}">`)
+    }
     hreflangLinksHtml = alternateTags.join('\n')
   }
 
