@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B5-PG-PHOTO-ROLE-READBACK-DOT5",
+      "title": "验收同店两款商品共用图片时单款主图与图集换位后的关联和图注",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B5",
+      "fps": [],
+      "accept": "B5-01/03、B4-06：本地 PGlite 经仓储登记两款草稿和两张合成实拍元数据，预置独立英简图注，仅一款用 bindProductAssetInDb 分步调换主图与图集并重放。商户真实 GET 按关联 ID 读取，确认只换目标款、无重复或误确认，图注跟随图片，另一款和主数据保持不变。非上传、原子换图或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "B5-PG-PHOTO-ROLE-READBACK-DOT5",
+      "text": "本地 79 份迁移的 PGlite：两款草稿共用两张合成实拍元数据，图注预置。目标款先将正面调为图集，此时无主图；再提升侧面为主图并重放。四阶段共 48 次商户 GET 验证商品、关联、英简图注：未重复、未自动确认，另一款不变。新测 1/1，定向选取正向 10/10，类型、Biome、八锁通过。非原子操作，不涉及上传、真实图片、外联或发布。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "B5-PG-PHOTO-ROLE-READBACK-DOT5",
+      "title": "核验共享图片在单款商品换位后的角色与双语图注",
+      "summary": "两款共用图片，单款分步换位并重放后关联独立，英文和简体图注随图片编号保持一致。"
+    }
+  ]
+}
