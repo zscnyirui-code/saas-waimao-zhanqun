@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "523f0986212c245c755dc0eda5dfcfc4f7ec43f1567215a483c655f551f32dbb",
+  "head": "f85415e0568711db04b755d1b3e0782e68cd7e3346fde16cb1adb46209d8b272",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4456,
+  "seq": 4458,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -28700,6 +28700,28 @@
       "status": "ready",
       "title": "区分自动合并、台账归并与测试服部署回执",
       "updated_at": "2026-12-13T02:36:32.124Z"
+    },
+    "J4-LAUNCH-EVIDENCE-WINDOW-DOT5": {
+      "accept": "对同一主线截点的 20 条 PR 入口分类，区分代码、验收和真实部署；保持原百分比为基线，不在缺原始权重时重算；保留三条优先路径下一份具体证据。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:45:34.332Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-LAUNCH-EVIDENCE-WINDOW-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "90be5d43 固定截点，近期 20 条可核对 PR 为 9 业务/运行源改动、4 工程底座、3 独立验收、1 部署回执证据、2 仅台账、1 首父无净内容变化。这里统计 PR 落地类别，不是功能进度得分。三条路径报告逐项说明哪些仅本地合成、哪些仍需真实环境回执；不将草稿、更晚提交或自动合并当成已验收、部署或上线。",
+          "ts": "2026-12-13T03:45:34.514Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复盘：20 条主线 PR 的上线证据与三条关键路径",
+      "updated_at": "2026-12-13T03:45:34.514Z"
     },
     "J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",
