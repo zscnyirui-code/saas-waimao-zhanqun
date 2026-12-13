@@ -26,7 +26,7 @@ export function negotiateAdminLocale(preferred: string | null | undefined, accep
       const [tag, q] = part.trim().split(/[ \t]*;[ \t]*q=/i)
       return { tag: tag ?? '', q: q === undefined ? 1 : Number(q) }
     })
-    .filter((x) => x.tag && x.q > 0)
+    .filter((x) => x.tag && x.q > 0 && x.q <= 1)
     .sort((a, b) => b.q - a.q)
     .map((x) => x.tag)
   return pickLocale(requested, ENABLED_ADMIN_LOCALES, DEFAULT_ADMIN_LOCALE as EnabledAdminLocale)

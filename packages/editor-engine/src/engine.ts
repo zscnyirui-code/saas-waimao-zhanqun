@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
+import { isDeepStrictEqual } from 'node:util'
 import { resolveAppProfile, resolvePackageSigningKey } from '@platform/adapters'
 import { AppError, assertCan, type SiteLocale, type TenantContext, type TrustLevel } from '@platform/core'
 import { scanClaimsAndOutput } from '@platform/guards'
@@ -199,7 +200,7 @@ function computePageDiff(fromVersion: number, toVersion: number, fromData: PageD
     const prevBlock = fromBlocks.get(id)
     if (!prevBlock) {
       addedBlockIds.push(id)
-    } else if (JSON.stringify(prevBlock) !== JSON.stringify(nextBlock)) {
+    } else if (!isDeepStrictEqual(prevBlock, nextBlock)) {
       modifiedBlockIds.push(id)
     }
   }
@@ -210,7 +211,7 @@ function computePageDiff(fromVersion: number, toVersion: number, fromData: PageD
     }
   }
 
-  const rootChanged = JSON.stringify(fromData?.root ?? null) !== JSON.stringify(toData?.root ?? null)
+  const rootChanged = !isDeepStrictEqual(fromData?.root ?? null, toData?.root ?? null)
   const zhParts: string[] = []
   const enParts: string[] = []
 
@@ -808,6 +809,9 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
           if (cmd.asset.origin === 'AI_GENERATED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
             throw new AppError('invalid_input', 'AI_GENERATED images are forbidden in REAL_PRODUCT_PHOTO slots (C3-04)')
           }
+          if (cmd.asset.origin === 'STOCK_LICENSED' && cmd.slotKind === 'REAL_PRODUCT_PHOTO') {
+            throw new AppError('invalid_input', 'STOCK_LICENSED images are forbidden in REAL_PRODUCT_PHOTO slots (B5-01)')
+          }
           const isBound = page.factBindings.some((b) => b.blockId === cmd.blockId && b.propKey === cmd.propKey)
           if (isBound) {
             throw new AppError('invalid_input', `field ${cmd.blockId}.${cmd.propKey} is bound to a fact`)
@@ -862,17 +866,19 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         }
       }
 
-      page.undoStack.push(cloneEditableSnapshot(page))
-      page.redoStack.length = 0
-
       const nextLocales: Partial<Record<SiteLocale, PageData>> = {
         ...page.locales,
         [cmd.locale]: nextPageData,
       }
+      // 同值命令仍记版本和审计；仅实际编辑才占用撤销步骤、清空重做和更新译文状态。
+      if (!isDeepStrictEqual(page.locales[cmd.locale], nextPageData)) {
+        page.undoStack.push(cloneEditableSnapshot(page))
+        page.redoStack.length = 0
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
+      }
       page.locales = nextLocales
       page.factBindings = nextFactBindings
       page.requiredBlockIds = nextRequiredIds
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, cmd.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId
@@ -962,15 +968,17 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
       }
 
       const defaultLocale = tenant.settings?.defaultLocale ?? 'en'
-      page.undoStack.push(cloneEditableSnapshot(page))
-      page.redoStack.length = 0
-
       const nextLocales: Partial<Record<SiteLocale, PageData>> = {
         ...page.locales,
         [input.locale]: structuredClone(input.pendingData),
       }
+      // 同值保存仍记版本和审计，但不占用撤销步骤、清空重做或改变译文状态。
+      if (!isDeepStrictEqual(page.locales[input.locale], nextLocales[input.locale])) {
+        page.undoStack.push(cloneEditableSnapshot(page))
+        page.redoStack.length = 0
+        page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
+      }
       page.locales = nextLocales
-      page.staleLocales = computeUpdatedStaleLocales(page.staleLocales, nextLocales, input.locale, defaultLocale)
       page.draftVersion += 1
       page.updatedAtIso = nowIso()
       page.updatedByUserId = ctx.userId

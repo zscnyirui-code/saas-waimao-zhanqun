@@ -2,7 +2,7 @@
 
 import { assertNoCardholderData } from '@platform/adapters'
 import type { TenantContext } from '@platform/core'
-import { AppError, assertCan, isCurrencyCode, SYSTEM_ACTOR, safeInt } from '@platform/core'
+import { AppError, assertCan, isCurrencyCode, isoDateSchema, SYSTEM_ACTOR, safeInt } from '@platform/core'
 import {
   clonePayoutAccount,
   cloneQuote,
@@ -254,6 +254,10 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
 
       const now = store.now()
       const validUntilMs = requireValidIsoTimeMs(input.validUntilIso, 'validUntilIso')
+      // Date.parse 会把某些无效日期滚入下月；校验输入当地的日历日，而不是转换后的 UTC 日期。
+      if (!isoDateSchema.safeParse(input.validUntilIso.trim().slice(0, 10)).success) {
+        throw new AppError('validation_failed', '报价有效期必须包含真实的日历日期')
+      }
       if (validUntilMs <= now.getTime()) {
         throw new AppError('validation_failed', '报价有效期必须晚于当前时间')
       }
@@ -381,8 +385,7 @@ export function createPayoutAndQuotesHandlers(store: TradePaymentsStore): Payout
       if (quote.status !== 'DRAFT') {
         throw new AppError('invalid_state', `报价单当前状态为 ${quote.status}，仅草稿状态可批准发送`)
       }
-      if (store.now().getTime() > Date.parse(quote.validUntilIso)) {
-        quote.status = 'EXPIRED'
+      if (store.now().getTime() >= Date.parse(quote.validUntilIso)) {
         throw new AppError('invalid_state', '报价单已超过有效期，无法发送')
       }
 

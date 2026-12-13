@@ -1,7 +1,7 @@
 // 首页草稿的入库读写（C3-PUCK-B）：租户号与用户号只取会话；所有 SQL 参数化；保存用 FOR UPDATE 加版本比对做乐观并发。
-import { AppError, OPEN_SITE_LOCALES, scanFactRefs, type SiteLocale } from '@platform/core'
+import { AppError, OPEN_SITE_LOCALES, type SiteLocale, scanFactRefs } from '@platform/core'
 import type { Db, Tx } from '@platform/db'
-import { MESSAGES, type EnabledAdminLocale } from '@platform/i18n'
+import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 
@@ -21,11 +21,15 @@ export type LoadHomeResult =
       factValues: Record<string, string>
     }
 
-export type SaveDraftInput = { pageId: string; locale: SiteLocale; baseVersion: number; data: unknown; requiredBlockIds: readonly string[]; uiLocale?: EnabledAdminLocale }
-export type SaveDraftResult =
-  | { ok: true; draftVersion: number }
-  | { ok: false; conflict: true; currentVersion: number }
-  | { ok: false; issues: string[] }
+export type SaveDraftInput = {
+  pageId: string
+  locale: SiteLocale
+  baseVersion: number
+  data: unknown
+  requiredBlockIds: readonly string[]
+  uiLocale?: EnabledAdminLocale
+}
+export type SaveDraftResult = { ok: true; draftVersion: number } | { ok: false; conflict: true; currentVersion: number } | { ok: false; issues: string[] }
 
 type PageDoc = { schemaVersion: number; locales: Record<string, PageData> }
 
@@ -40,7 +44,10 @@ export function bindingsOf(page: PageData | null): FactBinding[] {
   const out: FactBinding[] = []
   const seen = new Set<string>()
   for (const ref of scanFactRefs(page).refs) {
-    const segs = ref.pointer.split('/').slice(1).map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
+    const segs = ref.pointer
+      .split('/')
+      .slice(1)
+      .map((s) => s.replace(/~1/g, '/').replace(/~0/g, '~'))
     let node: unknown = page
     let blockId: string | null = null
     let propKey: string | null = null
@@ -134,19 +141,49 @@ export async function createHomeDraft(
   siteId: string,
   locale: SiteLocale,
   page: PageData,
+  uiLocale?: EnabledAdminLocale,
 ): Promise<{ pageId: string; draftVersion: 1 }> {
   const parsed = fromPuckData(page, coreRegistry)
   if (!parsed.ok) throw new AppError('validation_failed', parsed.issues.join('; '))
   const doc: PageDoc = { schemaVersion: 1, locales: { [locale]: parsed.page } }
-  return db.asTenant(ctxOf(session), async (tx) => {
-    const r = await tx.query<{ id: string }>(
-      `INSERT INTO page (tenant_id, site_id, route, page_type, draft_data, draft_version) VALUES ($1, $2, '/', 'HOME', $3::jsonb, 1) RETURNING id`,
-      [session.tenantId, siteId, JSON.stringify(doc)],
-    )
-    const pageId = (r.rows[0] as { id: string }).id
-    await insertVersion(tx, session, pageId, 1, doc)
-    return { pageId, draftVersion: 1 as const }
-  })
+  try {
+    return await db.asTenant(ctxOf(session), async (tx) => {
+      const site = await tx.query<{ locales: string[] }>(`SELECT locales FROM site WHERE id = $1 AND tenant_id = $2`, [siteId, session.tenantId])
+      const row = site.rows[0]
+      if (!row) throw new AppError('not_found', 'site not found')
+      if (!(row.locales ?? []).includes(locale)) throw new AppError('validation_failed', fmt(editorMsgs(uiLocale).localeNotEnabled, { locale }))
+      const r = await tx.query<{ id: string }>(
+        `INSERT INTO page (tenant_id, site_id, route, page_type, draft_data, draft_version) VALUES ($1, $2, '/', 'HOME', $3::jsonb, 1) RETURNING id`,
+        [session.tenantId, siteId, JSON.stringify(doc)],
+      )
+      const pageId = (r.rows[0] as { id: string }).id
+      await insertVersion(tx, session, pageId, 1, doc)
+      return { pageId, draftVersion: 1 as const }
+    })
+  } catch (e) {
+    if (!(e instanceof AppError) && (e as { code?: string } | null)?.code === '23505') throw new AppError('conflict', editorMsgs(uiLocale).homeExists)
+    throw e
+  }
+}
+
+/** 页面里（含插槽内）未隐藏的询盘入口区块个数；隐藏区块整棵子树都不计入 */
+export function countInquiryEntries(page: PageData): number {
+  let n = 0
+  const walk = (nodes: unknown): void => {
+    if (!Array.isArray(nodes)) return
+    for (const node of nodes) {
+      if (node === null || typeof node !== 'object') continue
+      const b = node as { type?: unknown; props?: unknown }
+      if (typeof b.type !== 'string' || b.props === null || typeof b.props !== 'object') continue
+      const props = b.props as Record<string, unknown>
+      if (props.hidden === true) continue
+      const def = coreRegistry.get(b.type)
+      if (def?.inquiryEntry) n++
+      for (const slot of def?.slots ?? []) walk(props[slot])
+    }
+  }
+  walk((page as { content?: unknown }).content)
+  return n
 }
 
 const fmt = (tpl: string, vars: Record<string, string>): string => tpl.replace(/\{(\w+)\}/g, (m, k: string) => vars[k] ?? m)
@@ -175,6 +212,13 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
       )
       const row = cur.rows[0]
       if (!row) throw new AppError('not_found', 'page not found')
+      const site = await tx.query<{ locales: string[] }>(
+        `SELECT s.locales FROM page p JOIN site s ON s.id = p.site_id AND s.tenant_id = p.tenant_id WHERE p.id = $1 AND p.tenant_id = $2`,
+        [input.pageId, session.tenantId],
+      )
+      if (!(site.rows[0]?.locales ?? []).includes(input.locale)) {
+        return { ok: false, issues: [fmt(editorMsgs(input.uiLocale).localeNotEnabled, { locale: input.locale })] }
+      }
       if (row.draft_version !== input.baseVersion) return { ok: false, conflict: true, currentVersion: row.draft_version }
       const parsed = fromPuckData(input.data, coreRegistry)
       if (!parsed.ok) return { ok: false, issues: parsed.issues }
@@ -193,8 +237,12 @@ export async function saveDraft(db: Db, session: PageSession, input: SaveDraftIn
         } catch (e) {
           issues.push(e instanceof AppError ? e.message : String(e))
         }
+        if (countInquiryEntries(old) > 0 && countInquiryEntries(parsed.page) === 0) issues.push(editorMsgs(input.uiLocale).inquiryEntryRequired)
         if (issues.length > 0) return { ok: false, issues }
       } else {
+        const existingLocales = Object.values(row.draft_data?.locales ?? {})
+        const pageRequiresInquiry = existingLocales.length === 0 || existingLocales.some((p) => countInquiryEntries(p) > 0)
+        if (pageRequiresInquiry && countInquiryEntries(parsed.page) === 0) return { ok: false, issues: [editorMsgs(input.uiLocale).inquiryEntryRequired] }
         try {
           assertRequiredBlocksKept(parsed.page, parsed.page, input.requiredBlockIds)
         } catch (e) {

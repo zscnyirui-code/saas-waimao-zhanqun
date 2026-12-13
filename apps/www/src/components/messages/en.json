@@ -1,0 +1,95 @@
+{
+  "brandName": "Trade Site & Growth Platform",
+  "navLabel": "Website primary navigation",
+  "nav": {
+    "product": "Product",
+    "industries": "Industries",
+    "pricing": "Pricing",
+    "cases": "Examples",
+    "help": "Help Center",
+    "signIn": "Sign in",
+    "join": "Register with invite"
+  },
+  "hero": {
+    "titleLine1": "Send your catalog,",
+    "titleLine2": "get an export website built for inquiries",
+    "subtitle": "Upload product catalogs so AI extracts specifications and builds multilingual pages. Every specification stays traceable to materials you confirmed. Inquiries, quotes, payments, and social publishing work in one admin.",
+    "primaryCta": "Register with invite",
+    "secondaryCta": "Browse templates",
+    "complianceNote": "Invite-only onboarding · Platform never holds merchant trade funds · View estimates before running"
+  },
+  "industries": {
+    "disclaimer": "Sample industries · Not customer endorsements",
+    "items": {
+      "commercialLighting": "Commercial Lighting",
+      "outdoorLighting": "Outdoor Lighting",
+      "kitchenAppliances": "Kitchen Appliances",
+      "homeAppliances": "Home Appliances",
+      "personalCare": "Personal Care"
+    }
+  },
+  "features": {
+    "heading": "One traceable pipeline from materials to orders",
+    "ledgerTitle": "Fact Ledger",
+    "ledgerBody": "Product specs, certificates, and figures come strictly from materials you confirmed, with expiry reminders and zero fabrication.",
+    "siteTitle": "AI Website Builder",
+    "siteBody": "English, Simplified Chinese, and Traditional Chinese. Pre-publish checks verify metadata, factual claims, and compliance pages.",
+    "quoteTitle": "Inquiry to Payment",
+    "quoteBody": "Unified inbox across channels, AI-drafted replies and quotes, and direct settlement through hosted payment providers.",
+    "socialTitle": "Authorized Social Publishing",
+    "socialBody": "Schedule posts under written authorization, pass safety checks, and stop all automation with one click."
+  },
+  "steps": {
+    "heading": "Go live in three steps",
+    "step1Title": "Upload materials",
+    "step1Body": "Product catalogs, certificates, factory photos, and existing site links",
+    "step2Title": "Confirm facts",
+    "step2Body": "Review AI-extracted specs item by item with automated expiry reminders",
+    "step3Title": "Preview and publish",
+    "step3Body": "Start on a platform subdomain, then connect your own domain once verified"
+  },
+  "cta": {
+    "heading": "See what buyers will read using your own samples",
+    "button": "Register with invite"
+  },
+  "footer": {
+    "copyright": "© 2026 · Kuala Lumpur · Ningbo",
+    "colProduct": "Product",
+    "colCompany": "Company",
+    "colLegal": "Legal",
+    "aiSite": "AI Website Builder",
+    "inquiryQuote": "Inquiries & Quotes",
+    "socialAuto": "Social Automation",
+    "about": "About",
+    "security": "Security & Compliance",
+    "securityTxt": "security.txt",
+    "terms": "Terms of Service",
+    "privacy": "Privacy Policy",
+    "subprocessors": "Subprocessors"
+  },
+  "join": {
+    "eyebrow": "Invite-only access",
+    "title": "Register with an invitation or sign in",
+    "subtitle": "Closed onboarding requires a valid invitation code. Registration does not include complimentary usage credits. Existing accounts can sign in with work email.",
+    "prepLabel": "Before you start",
+    "prepValue": "Prepare your company name, work email, and a valid invitation code",
+    "pricingLabel": "Pricing",
+    "pricingValue": "No monthly subscription fees; paid usage is billed by actual consumption.",
+    "companyLabel": "Company name",
+    "companyHint": "Identifies your merchant workspace.",
+    "companyPlaceholder": "e.g. Luminex Lighting Co.",
+    "companyError": "Enter a company name of at least 2 characters.",
+    "emailLabel": "Work email",
+    "emailHint": "Used for onboarding updates and sign-in verification.",
+    "emailPlaceholder": "owner@example.com",
+    "emailError": "Enter a valid work email address.",
+    "inviteLabel": "Invitation code",
+    "inviteHint": "Enter an invitation code with at least 6 letters, digits, or hyphens.",
+    "invitePlaceholder": "INV-2026-01",
+    "inviteError": "Enter a valid invitation code (at least 6 letters, numbers, or hyphens).",
+    "submitButton": "Validate invite and continue",
+    "signInButton": "Already have an account? Sign in to Merchant Admin",
+    "backHome": "Back to home",
+    "precheckReady": "Form format verified. Once onboarding services (I7 / A1) are connected, invitation verification will guide you into Merchant Admin. No email is sent and no account is created here."
+  }
+}

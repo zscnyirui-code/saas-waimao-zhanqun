@@ -8,9 +8,10 @@ import type { PgDatabaseRepositories } from './types.ts'
 
 export { createPgBrandVoiceRepository, type PgBrandVoice, type PgBrandVoicePreset } from './brand-voice-repo.ts'
 export * from './extended-sql-repos.ts'
+export { acceptFooterReportInDb } from './footer-report-intake.ts'
+export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
 export * from './notification-preference.ts'
 export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
-export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
 export * from './types.ts'
 
 export function createPgDatabaseRepositories(db: Db): PgDatabaseRepositories {

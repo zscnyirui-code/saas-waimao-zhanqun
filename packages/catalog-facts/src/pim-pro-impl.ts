@@ -13,7 +13,7 @@ import type {
   ProductRelationKind,
   ProductVersionSnapshot,
 } from './brand-catalog-studio.ts'
-import { cloneProduct, getOrCreateTenantBucket, newUuid, requireNonEmptyString } from './store.ts'
+import { cloneProduct, getOrCreateTenantBucket, newUuid, requireIsoDate, requireNonEmptyString } from './store.ts'
 import {
   cloneAttributesRecord,
   cloneCategoryNode,
@@ -375,6 +375,9 @@ export function createPimProHandlers(
       throw new AppError('invalid_input', `Invalid price display mode: ${String(policy.mode)}`)
     }
     requireNonEmptyString(policy.currency, 'currency')
+    if (policy.validUntilDate !== undefined && policy.validUntilDate !== null) {
+      requireIsoDate(policy.validUntilDate, 'validUntilDate')
+    }
 
     if (policy.mode === 'TIERED_PUBLIC') {
       if (!policy.tiers || policy.tiers.length === 0) {
