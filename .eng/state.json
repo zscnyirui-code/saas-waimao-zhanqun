@@ -7701,7 +7701,7 @@
       }
     }
   },
-  "head": "c4a0d7b263cdb113edc24c21c0bef0ed24f74182c1bec1b46db8247bd799cb7d",
+  "head": "92c9d18cbce6e4d62fe2fa463cc27fd08e65c75cf64eaff110e83b2d532dfef9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22519,7 +22519,7 @@
     }
   },
   "schema": 1,
-  "seq": 4434,
+  "seq": 4436,
   "tasks": {
     "A3-ONBOARDING-START-RESUME": {
       "attempts": 0,
@@ -25150,6 +25150,33 @@
       "status": "ready",
       "title": "调整本人未关闭商机的下次跟进日期（PR #308 补登）",
       "updated_at": "2026-12-12T14:51:41.859Z"
+    },
+    "D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5": {
+      "accept": "完整迁移的合成 PGlite 用现有基线仓储、跟进修改路由及同一仓储读回，检查精确大额金额和币种、改期和请求重试、旧基线保护、两名同租户销售转派后的可见性与审计。",
+      "attempts": 0,
+      "created_at": "2026-12-13T03:29:16.274Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "合并 #367 的基线读取与 #308 的改期路由分别有锁测，本项独立验收串联这两个实际入口。仅使用本地合成会话、合成归属和数据库夹具，不代表真实 HTTP 部署、原生 PostgreSQL 或生产作业；不改变旧锁、业务或界面。",
+          "ts": "2026-12-13T03:29:16.439Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "独立验收：销售本人商机的跟进日期读取、修改与换负责人",
+      "updated_at": "2026-12-13T03:29:16.439Z"
     },
     "D4-OWN-DEAL-FORECAST-AMOUNT-PG": {
       "attempts": 0,
