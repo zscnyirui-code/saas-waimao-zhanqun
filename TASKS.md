@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 910 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 911 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 648 |
+| 就绪（ready） | 649 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 648
+## 就绪（ready）· 649
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -626,6 +626,7 @@
 | D1-SOURCE-FIELDS-CRM | 商户收件箱保留商品询盘的推广来源与落地页 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D2-FIRST-RESPONSE-PREVIEW | 只读预检询盘首次响应超时（PR #150 补登） | feature | P2 |  | D2 |  |  |  |
 | D2-MEMBER-INQUIRY-TIMELINE-PG | D2 按成员询盘可见范围读取最近二十条事件摘要 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
+| D2-OWN-INQUIRY-TAGS-PG | D2-06 本人接单的询盘内部标签读取与条件更新（PostgreSQL） | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
 | D2-RESTORE-CONTACT-COUNT | 捞回询盘时不重复增加联系人的询盘数（PR #304 补登） | feature | P2 |  | D2 |  |  |  |
 | D2-SQL-MERCHANT-HIDE-PROBES | SQL 商户询盘列表隐藏每日自测（PR #257 补登） | feature | P2 |  | D2 |  |  |  |
 | D3-OWN-REPLY-DELIVERY-PG | D3 读取可见询盘上本人最近批准的平台回复投递状态 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |

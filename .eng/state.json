@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "bb0ba7a71f917e46855f13056978cb8aac76f8e71c98f4ded0a022f256ee9699",
+  "head": "6e597ad957382c4b0862a1d0cfc7fde012d3c7fd2ee96c33ca5916cc0ac7c5ac",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5472,
+  "seq": 5474,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34050,6 +34050,40 @@
       "status": "ready",
       "title": "锁定流失询盘由原销售重开洽谈后买家补充的归属与首响",
       "updated_at": "2026-12-13T16:02:10.034Z"
+    },
+    "D2-OWN-INQUIRY-TAGS-PG": {
+      "accept": "仅增 PostgreSQL 仓储，可信租户与用户须为可用店铺的 ACTIVE 成员，具备 inquiry.view/read 和 inquiry.reply/write，限本人当前接单的非测试、非垃圾询盘。仅回 id、tags，按字面有序 expectedTags 条件更新，允许清空；遵循 0510 的 20 项、非空串、逗号拼接 800 码点限制。实际变更同事务追加一次 USER TAGS_CHANGED 及 inquiry.tags_changed 审计，不含标签内容。独立全迁移合成锁测覆盖越权、改派、陈旧冲突、空操作和回滚；不改响应、状态、出站、HTTP、UI、权限、迁移或旧锁。",
+      "attempts": 0,
+      "created_at": "2026-12-13T19:50:07.322Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-06",
+        "A2-02",
+        "A2-06"
+      ],
+      "id": "D2-OWN-INQUIRY-TAGS-PG",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "已有 inquiry.tags 与 TAGS_CHANGED，但仓储层缺读回、条件更新和清空。保持既有标签字面与次序，仅本人当前接单，旧值不符则冲突；标签变化与有限事件、审计同事务。不接页面、真实数据、外发或部署；遵循独立新锁验收，现不标完成。",
+          "ts": "2026-12-13T19:50:07.508Z"
+        }
+      ],
+      "parent": "M-D2",
+      "priority": "P2",
+      "status": "ready",
+      "title": "D2-06 本人接单的询盘内部标签读取与条件更新（PostgreSQL）",
+      "updated_at": "2026-12-13T19:50:07.508Z"
     },
     "D2-PLATFORM-FIRST-REPLY": {
       "accept": "正式人工批准的回复从 QUEUED 转 SENT 时，仅首次为对应同租户非测试询盘记录 outbound_message.sent_at；不计自动回执、排队、转发或未发送，不回填、不发送外部邮件。",
