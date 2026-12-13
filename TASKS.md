@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 822 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 828 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 77 |
-| 就绪（ready） | 561 |
+| 就绪（ready） | 567 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 561
+## 就绪（ready）· 567
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -49,6 +49,7 @@
 | FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | fix | P0 |  |  |  |  |  |
 | FIX-GITHUB-API-RATELIMIT | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | fix | P0 |  |  |  |  |  |
 | J4-DEPLOY-MIGRATION-PROOF | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 | infra | P0 | ENG-DEPLOY-RECEIPT、J4-MIGRATION-UPGRADE-PREFLIGHT |  |  |  |  |
+| LAUNCH-REAL-PG-E2E | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | chain | P0 | FRZ-04 |  |  |  |  |
 | XR-ENG-05 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） | review | P0 | ENG-05 |  |  |  |  |
 | XR-ENG-22 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | review | P0 | ENG-22 |  |  |  |  |
 | XR-ENG-DEPLOY-RECEIPT | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | review | P0 | ENG-DEPLOY-RECEIPT | J4 |  |  |  |
@@ -97,6 +98,7 @@
 | A7-SUPPORT-SNAPSHOT-AUDIT-DOT5 | 锁定工单升级时的分租户诊断快照与审计 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-10、PKG-12、PKG-13 | A7 |  |  |  |
 | A7-TICKET-SAVE-INTAKE-DOT5 | 核对商户普通工单与首条消息的保存入口并登记缺口 | review | P1 | FRZ-04、PKG-13、PKG-18 | A7 |  |  |  |
 | A7-WIZARD-HELP-LOCALES-DOT5 | 锁定商户恢复向导后十一步中英文帮助与单语换版 | review | P1 | FRZ-03、FRZ-04、FRZ-09 | A7 |  |  |  |
+| ADM-ASSET-FILE-PICKER | 桌面素材库按钮打开既有原生文件选择器 | fix | P1 | FRZ-09、ADM-UI | B5 |  |  |  |
 | ADM-ASSET-IMAGE-ALT-GET | 商户后台：按开放语种读取本租户单张图片的已存替代文本 | feature | P1 | FRZ-09、PKG-18、PKG-34 | B5 |  |  |  |
 | ADM-ASSET-STORAGE-USAGE | 商户后台：从素材页查看素材与派生文件的逻辑存储用量 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B5 |  |  |  |
 | ADM-ASSET-STORAGE-USAGE-GET | 商户后台：只读查询本租户素材与派生文件的逻辑存储字节数 | feature | P1 | FRZ-09、PKG-04、PKG-08 | B5 |  |  |  |
@@ -116,6 +118,7 @@
 | ADM-EDITOR-STALE-DIFF | 编辑器版本对比仅保留当前选择的差异或错误 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-STALE-PREVIEW | 编辑器当前内容预览不再弹出已过期的结果或错误 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-THEME-SAVE-BARRIER | 编辑器样式保存等待当前颜色校验，防止旧结果误清新输入 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-VERSION-SCOPE | 编辑器双语保存历史范围与当前选中页面一致 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-FACT-DNT-INVENTORY | 商户在事实账本按语言对查看禁译词清单 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B7 |  |  |  |
 | ADM-FACT-INCOTERMS | 商户后台：查看和按选择顺序调整企业档案中的常用贸易术语 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-FACT-PENDING-SESSION | 资料与事实页重新取得会话后从首页刷新待同步草稿 | fix | P1 | FRZ-09、ADM-UI、PKG-04 | B3 |  |  |  |
@@ -303,6 +306,7 @@
 | G3-HISTORY-CUTOFF-BACKFILL-DOT5 | 锁定社媒快照跨月补录与更正时商户最近三十条历史的进出边界 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G3 |  |  |  |
 | G3-INQUIRY-DIGEST-BRIDGE | 把买家站新增有效询盘及社媒来源计入商户经营周报 | fix | P1 | PKG-10、PKG-12、PKG-14、PKG-15、PKG-25 | G3 |  |  |  |
 | G3-INQUIRY-DIGEST-INTAKE-DOT5 | 核对买家站首条有效社媒询盘是否进入商户周报 | review | P1 | PKG-10、PKG-12、PKG-14、PKG-15、PKG-25 | G3 |  |  |  |
+| G3-PILLAR-INBOX-WEIGHTS-DOT5 | 锁定合并询盘交给下周内容支柱权重时不按提交次数重复计数 | review | P1 | PKG-01、PKG-04、PKG-08、PKG-10、PKG-12、PKG-13、PKG-15、PKG-37 | G3 |  |  |  |
 | G3-SNAPSHOT-HISTORY-QA-DOT5 | 锁定社媒指标入库到后台历史的实际读写往返 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G3 |  |  |  |
 | G3-WORKER-STDIN-CORRECTION-DOT5 | 锁定分段输入的社媒更正从工作进程到商户历史 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G3 |  |  |  |
 | G4-DIGEST-LOCALE-RPC-DOT5 | 锁定中英越三语周报预览与后台七日统计一致 | review | P1 | PKG-04、PKG-12、PKG-13、PKG-15、PKG-35、PKG-37 | G4 |  |  |  |
@@ -315,6 +319,7 @@
 | H2-STEP-RETRY-MIRROR-DOT5 | 锁定建站步骤重试与待审批状态的数据库回读 | review | P1 | FRZ-04、PKG-18、PKG-34 | H2 |  |  |  |
 | H2-WEEKLY-INQUIRY-QUEUE-DOT5 | 锁定周报运行中到达的询盘优先于排队周报且不阻塞另一商户 | review | P1 | PKG-02、PKG-12、PKG-33 | H2 |  |  |  |
 | H3-PROMPT-SCORE-TRACE-DOT5 | 锁定提示词候选漏写商品单位时版本评分与本地追踪可区分 | review | P1 | PKG-03、PKG-06、PKG-08、PKG-13 | H3 |  |  |  |
+| H3-QA-CANARY-DELTA-DOT5 | 锁定发布前质检警告与阻断对灰度建议的不同影响 | review | P1 | FRZ-05、PKG-01、PKG-06、PKG-13 | H3 |  |  |  |
 | H4-CHUNK-REVISION-IDENTITY | 区分同页原位改稿前后的知识片段引用 | fix | P1 | FRZ-04、PKG-06、PKG-13 | H4 |  |  |  |
 | H4-CITATION-REVISION-INTAKE-DOT5 | 核对同页改稿后新旧知识引用能否区分 | review | P1 | FRZ-04、PKG-06、PKG-13 | H4 |  |  |  |
 | H4-FACT-REVISION-ACCEPT-DOT5 | 锁定知识检索随已确认参数更正更新 | review | P1 | PKG-04、PKG-06、PKG-08、PKG-13 | H4 |  |  |  |
@@ -345,6 +350,7 @@
 | J4-CANARY-STAGE-ORDER | J4 金丝雀阶梯必须先小流量、严格递增且终止于全量 | fix | P1 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-CHANGE-RESTORE-INTAKE-DOT5 | 拆分 #102 双写阶段修复与按变更可追溯的恢复证明 | review | P1 | FRZ-04、PKG-24 | J4 |  |  |  |
 | J4-CHANGE-RESTORE-PROOF | 按变更核对已验证的备份与恢复记录 | fix | P1 | FRZ-04、PKG-24 | J4 |  |  |  |
+| J4-DEPLOY-RELEASE-MANIFEST | 测试服恢复准备：离线生成并核对候选后台构建指纹清单 | infra | P1 | FRZ-03、FRZ-09 |  |  |  |  |
 | J4-DUAL-WRITE-PHASE-GUARD | J4 双写阶段保留旧结构，统一两个变更计划校验入口 | fix | P1 | FIX-M-J4、PKG-24 |  |  |  |  |
 | J4-FIRST-TEST-DEPLOY-SUCCESS-DOT5 | 核对 63592231 后首次测试服部署成功的版本与健康回执 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-FLAG-ROLLBACK-COHORT-DOT5 | 锁定灰度切回后的同批商户和开关覆盖 | review | P1 | PKG-24、FRZ-04 | J4 |  |  |  |

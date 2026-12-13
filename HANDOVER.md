@@ -147,9 +147,9 @@
 | FIX-CLAIMS-MAILBOX-TIMEOUT | P0 | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | 1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过 |
 | FIX-GITHUB-API-RATELIMIT | P0 | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | 1. healer workflow_run 仅在失败/超时时触发且作用域收敛至关联 PR，避免成功运行刷屏；2. automerge 与 heal 复用权限/套件/check-runs 缓存、跳过无效列表项、仅在必要时拉取评论并支持 workflow_run 单 PR 收敛；3. openStopIssuesCount 遇到 API 异常严格失败退出（不再掩盖为 stopped:true 假绿）；4. policy 读取 Git-v2 领取遇到非 404 REST 异常时记录日志并安全降级至精确 ref Git 只读核对；5. 全部新锁测与 pnpm test:eng / test:gates / lint / secret-scan / accept 通过 |
 | J4-DEPLOY-MIGRATION-PROOF | P0 | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 |  |
+| LAUNCH-REAL-PG-E2E | P0 | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | 1. 核实测试服（38.55.254.22）最新 deploy.yml 成功回执（Run 49116723552 @ 195d85d4）及 16 个前端 PR 祖先关系；2. 新增独立锁测 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts 覆盖路径 ②（商户开户→商品与事实账本→受控发布 LIVE 站点→买家站目录与搜索回读→0400 列级权限与跨租户 FORCE RLS 读写硬拒绝）与路径 ③（买家重复提交询盘幂等落单条→轮派规则分配→成员/跨租户收件箱隔离→授权回复触发器 1003 首回写入与沙盒回执）；3. 在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎全绿，并在本机真实 PG 18.7 + apps/admin + 买家渲染站上完成 Playwright 1440×900/390×844 端到端实测；4. 诚实留证 docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md 明确区分远端测试服回执、本机真库实测与未验证项（沙盒不等于真实发信） |
 | XR-ENG-05 | P0 | 交叉评审 ENG-05 开发服务栈、PostgreSQL 18.7 全量 72 迁移自动应用与强杀恢复演练（收口实测 gemini / 原实现 claude → 评审须为 codex 或非经手方） |  |
 | XR-ENG-22 | P0 | 交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox） | 按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-22-cross-review.md，核验安全边界、失败关闭与锁定测试，经 collab.mjs verify-review 通过 |
-| XR-ENG-DEPLOY-RECEIPT | P0 | 独立交叉评审：部署回执（实现分支 agent/dot1-eng-deploy-receipt） | 另一个会话独立复核跳过及截断失败、当前运行和目标提交约束、迁移与健康证据、标记写入时序及锁定测试，离线结果不得充作真实部署。 |
 
 ### 恢复指令
 

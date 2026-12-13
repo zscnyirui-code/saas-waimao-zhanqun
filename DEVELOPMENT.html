@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini：完成测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-REAL-PG-E2E）</h3>
+      <p>核实测试服 38.55.254.22 deploy.yml Run 49116723552（SHA 195d85d4，最新迁移 1011_b3_story_revision.sql，/api/health 200 ok，nginx 401）覆盖全部 16 个前端切片 PR；新增并锁定 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts，在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎验证路径 ②（开户→商品与事实→LIVE 发布→目录与搜索→FORCE RLS 与列权拒绝）及路径 ③（重复询盘幂等→轮派→收件箱隔离→首回触发器与沙盒回执）全绿，补充全栈 Playwright 真库实测与诚实边界留证（docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot1：新增测试服候选后台构建材料的离线清单核对（J4-DEPLOY-RELEASE-MANIFEST）</h3>
+      <p>对专用暂存副本的后台构建文件、依赖锁和迁移文件生成指纹，并与独立保存的清单逐项比对。异常路径、敏感文件、材料缺失或摘要差异均不作通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：区分站点质检警告和阻断对灰度建议的影响（H3-QA-CANARY-DELTA-DOT5）</h3>
+      <p>由调用方显式填入各合成候选页质检通过与否，修改率和反馈保持相同，复读比较结果稳定。仅验证内存中的质量建议，不代表线上自动采集、投放或发布。未调用模型、邮件或外部服务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：复核重放和补充询盘后的下周支柱权重（G3-PILLAR-INBOX-WEIGHTS-DOT5）</h3>
+      <p>调用方按合成历史帖子映射汇总商户收件箱 RPC 结果，再调用权重计算器。没有自动归因或计划回写，未接社媒、发帖、调用模型或外部服务，回执仅走本地沙箱，钱包无流水。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot2：商品恢复历史版本时保留同店货号唯一性（B4-RESTORE-SKU）</h3>
+      <p>商品恢复历史版本前，先检查旧货号是否已被同店其他商品使用。若已占用，保留当前商品内容和历史；释放后可正常恢复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：已保存版本的说明改为当前页面（ADM-EDITOR-VERSION-SCOPE）</h3>
+      <p>查看自定义页面的版本历史时，不再误提示为首页记录。中文和英文均明确范围包含当前页面的所有语言。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot4：桌面素材库的上传按钮可以打开文件选择器（ADM-ASSET-FILE-PICKER）</h3>
+      <p>点击按钮或用 Enter、空格打开已有选择器，取消后保留之前的选取数量。选取不代表已上传。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-13">2026-12-13</time> · codex:dot5：登记开通向导行业确认 HTTP 适配（A3-INDUSTRY-CONFIRM-HTTP-INTAKE-DOT5）</h3>
       <p>只登记 Dot4 适配，不改仓储、页面及原状态。</p>
     </article>
