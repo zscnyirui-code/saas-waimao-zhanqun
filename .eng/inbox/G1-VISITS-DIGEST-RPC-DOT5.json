@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G1-VISITS-DIGEST-RPC-DOT5",
+      "title": "验收买家站浏览上报进入本租户后台周报",
+      "kind": "review",
+      "priority": "P1",
+      "module": "G1",
+      "deps": [
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "accept": "通过本地买家站点和后台真实请求：有效浏览和社媒来源记入本租户，合成爬虫样本不给访客增加计数，第二租户互不干扰，七日窗口按指定时间滚动；证明无外部分析调用与访客跟踪 Cookie。"
+    },
+    {
+      "op": "task_note",
+      "id": "G1-VISITS-DIGEST-RPC-DOT5",
+      "text": "两个合成租户分别经本地 RPC 发布首页；买家 Worker 四次上报，甲普通与社媒各计一次、社媒爬虫不计，乙仅一次普通浏览。后台 11 次周报读取核对独立计数及无新上报时按 UTC 日期先后移出窗口。首页与上报均无 Set-Cookie，外部 fetch 为零。Vitest 1/1、类型、Biome、锁验证通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "G1-VISITS-DIGEST-RPC-DOT5",
+      "title": "锁定买家浏览上报与商户周报的一致性",
+      "summary": "只验证本地内存服务的浏览上报和周报读取，不代表浏览器自动埋点、独立访客去重、Umami、数据库持久化、询盘转化或周报投递。"
+    }
+  ]
+}
