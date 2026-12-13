@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G2-FORM-DROPOFF-INBOX-DOT5",
+      "title": "核对合并询盘的表单提交次数与流失提醒阈值",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "PKG-10",
+        "PKG-13",
+        "PKG-15",
+        "PKG-33",
+        "PKG-37"
+      ],
+      "module": "G2",
+      "fps": [],
+      "accept": "五次合成表单开启，真实本地 CRM 接收和商户收件箱回读后显式汇总提交次数；同键重试不改 60% 流失提示，同买家新键补充仍两会话、三次提交，40% 时高流失提示消失但中英周报仍给出有依据的表单建议。无外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "G2-FORM-DROPOFF-INBOX-DOT5",
+      "text": "本地两位合成买家共五次 CRM 调用，经商户 inquiries.list 四次回读。两条新询盘对应两次提交；按五次表单开启计，放弃率恰为 60%，出现精简非必填字段提示。同键重试不变；换键补充合入原会话，仍两条询盘，提交次数变为三次。放弃率降到 40% 后高流失提醒消失，中英周报仍基于 3/5 建议优化；再次重试不变。定向 Vitest 1/1、api-server 类型检查、Biome、测试锁验真通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-13",
+      "task": "G2-FORM-DROPOFF-INBOX-DOT5",
+      "title": "分清表单高流失提醒与周报建议",
+      "summary": "固定五次合成开启，调用方将收件箱的 mergedSubmissionCount 显式汇总给漏斗服务，不把投递次数或会话数当成提交数。未验证浏览器自动埋点、持久化或定时周报。合成回执已抑制，未发信、调用模型或外部网络。"
+    }
+  ]
+}
