@@ -7713,7 +7713,7 @@
       }
     }
   },
-  "head": "c6734ea7775528a9236946af0ffc4bc2f500e768481a0eb27592e60ca9d76402",
+  "head": "5311f5ff6669c3da1d54e2e4deb6f6b44ae25bfb1ebdc6e0df2830b73b8c154d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22531,7 +22531,7 @@
     }
   },
   "schema": 1,
-  "seq": 4761,
+  "seq": 4763,
   "tasks": {
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
@@ -28167,6 +28167,32 @@
       "status": "ready",
       "title": "捞回询盘时不重复增加联系人的询盘数（PR #304 补登）",
       "updated_at": "2026-12-12T14:51:40.400Z"
+    },
+    "D2-RESTORE-SLA-RETENTION-DOT5": {
+      "accept": "本地 CRM 合成询盘由商户误标后捞回，恢复原收件箱与首响计时；未捞回项仍按垃圾期限清理，捞回项按默认十二个月保留，状态操作不重复发送回执。",
+      "attempts": 0,
+      "created_at": "2026-12-13T08:15:35.448Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-10"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-RESTORE-SLA-RETENTION-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D2-03/05/09/11：两条合成询盘均经商户标记垃圾，仅在第 90 分钟捞回一条。恢复原记录，首响按原始时间满 120 分钟触发逾期，转入处理中后移出。逐毫秒核对未捞回项满 30 天清理、捞回项跨闰日满 12 个月才清理；重复清理无新增，沙盒回执每人一次。Vitest 3 文件 28/28、包类型、Biome 和三份测试锁均通过。",
+          "ts": "2026-12-13T08:15:35.615Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户捞回误标询盘后的首响计时与留存",
+      "updated_at": "2026-12-13T08:15:35.615Z"
     },
     "D2-RETENTION-PREVIEW": {
       "attempts": 1,
