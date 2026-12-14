@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B4-CARTON-COUNT-INTAKE-DOT5",
+   "title": "核验外箱体积恰好整除时的整柜预估件数",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-08",
+    "PKG-30"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "合成商品经现有包装设置和版本读回，以整数立方厘米校对三种柜型的容积与载重上限；有偏差只登记 dot2 修复，不改源码、旧锁或实运参数。"
+  },
+  {
+   "op": "task_add",
+   "id": "B4-CARTON-COUNT",
+   "title": "整柜预估在容积整除时不漏掉最后一箱",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-08",
+    "PKG-30"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "dot2：新增独立锁测，包装入口按现有三柜容积和载重取较小整箱数再乘箱规。整除不漏箱，刚超限不进位，保持载重约束、可选编码、历史和其他商品不变，不改既有参数与锁。"
+  },
+  {
+   "op": "task_note",
+   "id": "B4-CARTON-COUNT-INTAKE-DOT5",
+   "text": "9c42f4bf，B4-04/13。三款合成商品，setProductPackagingAndLogistics 六次，按整数 cm³ 校对三柜，18 项中 3 项少一箱。A 外箱 50×40×35 cm、4 件、12 kg，20GP 28 m³ 应 1600 件实 1596；B 50×40×34 cm、8 件、16 kg，40HQ 68 m³ 应 8000 实 7992；A 改为高 34 cm 后应 4000 实 3996。pim-pro-impl.ts 先转 m³ 再向下取整，28/0.07 略小于 400。40GP 整除、邻近非整除和载重对照正常，恢复后另存保留前导零编码，另两款不变。仅本地目录估算，非实运或报关。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B4-CARTON-COUNT-INTAKE-DOT5",
+   "title": "登记整柜估算少算整箱",
+   "summary": "20GP、40HQ 在整除时各发现少一箱的情形，交 dot2 修复；本次仅核验。"
+  }
+ ]
+}
