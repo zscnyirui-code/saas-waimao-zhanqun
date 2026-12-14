@@ -191,8 +191,8 @@ export async function runPublishRelease(
       locale,
       pageId: preflight.pageId ?? null,
       route: preflight.route ?? '/',
-      settings: assembled.siteSpec.settings,
-      pages: assembled.siteSpec.pages,
+      pages: assembled.authoredSpecPages,
+      ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
     }
 
     const storefrontTarget = options?.storefrontTarget !== undefined ? options.storefrontTarget : getConfiguredStorefrontPublishTarget()
