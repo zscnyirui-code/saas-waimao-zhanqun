@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "5620c69a44fa46d4fce2ad3e20e2bea51e9a108216b73fe043b22d0f2992f4c0",
+  "head": "8758d6eb085c95b2c7a73d7e4c09902531a4dc9eda8f4e5041c28740a286f087",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5998,
+  "seq": 5999,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29022,11 +29022,17 @@
       "id": "B1-OEM-BOOLEAN",
       "kind": "fix",
       "module": "B1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#1081；648298dd（含 #1119）。B1-08/09：仅在商户选列到全局布尔属性 oem_odm_supported 后，支持/不支持分别生成 true/false；保留 是/否、Yes/No、1/0 和 true/false。其他非空答复按去掉首尾空白的原文保留为 text 候选，空白与未选列不导入。S2 先提交 d52eaeda4fd06d4e81c7fc96dafafc5fc97853db，测试与清单 SHA256 61fadf1b5f735a8b81cd43280657483e92587fabb243351549bfcfc22813636b / e384cebac1e34b31a20c3b5d0671134bb0a20dde3b85467088ab3bfa98bcb775。原版 6 红 8 绿，修后 14/14；包含在商品表与候选回归 8 文件 121/121 内，另选原 B1-08/09 三项 3/3。createPlatformBackendRuntime().parser 英文列 CSV 与 rows 各 10 行 5 型号，保留逐行出处和 18 W 换算，筛后各 19 条；不选列仅功率，缺文件标识全丢弃。包装行业对照、TS、Biome、9 份测试锁及 S5 静审通过。仅合成商品表解析，未涉及 A3、HTTP、确认、持久化或发布。",
+          "ts": "2026-12-14T11:50:40.533Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商品表区分支持定制、不支持和待确认",
-      "updated_at": "2026-12-14T08:28:59.500Z"
+      "updated_at": "2026-12-14T11:50:40.533Z"
     },
     "B1-OEM-BOOLEAN-INTAKE-DOT5": {
       "accept": "合成 CSV 与 rows 经过商户映射、导入及筛选，核对 OEM 定制布尔候选、邻列功率和出处；发现偏差只登记 dot2 修复，不写业务和旧锁，不入库或发布。",
