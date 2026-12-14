@@ -19,6 +19,7 @@ export interface MutableInquiry {
   buyerName: string
   buyerEmail: string
   buyerPhone: string | null
+  companyName?: string
   inferredCompanyDomain: string | null
   buyerCountry: string | null
   message: string
