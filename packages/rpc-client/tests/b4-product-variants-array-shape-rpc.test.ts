@@ -74,7 +74,7 @@ describe('B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC: products.upsert variants outer sh
           categoryCode: 'valves',
           variants: badVariants,
         }),
-      ).rejects.toMatchObject({ code: 'invalid_input', status: 400 })
+      ).rejects.toMatchObject({ code: 'invalid_input', httpStatus: 400 })
     }
 
     expect(upsertSpy).not.toHaveBeenCalled()
