@@ -64,6 +64,7 @@ const HEADER_ALIASES: Record<string, readonly string[]> = {
   lead_time_days: ['lead time', 'delivery time', '交期', '标准交期'],
   cut_length_mm: ['cut length', 'minimum cut length', '可裁剪长度', '裁剪长度'],
   certifications: ['certifications', 'certification', 'certs', '认证'],
+  suction_power_pa: ['suction', 'suction power', 'max suction', 'vacuum suction', '吸力', '最大吸力', '真空吸力'],
 }
 
 function canonicalizeUnit(rawUnit: string, attr?: AttributeDef): string {
@@ -89,6 +90,20 @@ function isApplianceVolume(attr: AttributeDef | null | undefined): attr is Attri
   )
 }
 
+// 清洁电器吸力只在家电包 cleaning_appliance 的 suction_power_pa 上识别 Pa / kPa / AW。
+function isCleaningApplianceSuction(attr: AttributeDef | null | undefined): attr is AttributeDef {
+  return (
+    attr?.familyCode === 'appliance' &&
+    attr.subcategoryCode === 'cleaning_appliance' &&
+    attr.key === 'suction_power_pa' &&
+    attr.valueType === 'number' &&
+    attr.unit === 'Pa' &&
+    attr.allowedUnits?.includes('Pa') === true &&
+    attr.allowedUnits.includes('kPa') &&
+    attr.allowedUnits.includes('AW')
+  )
+}
+
 function parseHeaderAndUnit(
   headerName: string,
   resolveAttribute: (baseName: string) => AttributeDef | null | undefined,
@@ -102,6 +117,10 @@ function parseHeaderAndUnit(
     if (/^m?l$/i.test(candidateUnit)) {
       const attr = resolveAttribute(baseName)
       if (isApplianceVolume(attr)) return { baseName, detectedUnit: canonicalizeUnit(candidateUnit, attr) }
+    }
+    if (/^(?:k?pa|aw)$/i.test(candidateUnit)) {
+      const attr = resolveAttribute(baseName)
+      if (isCleaningApplianceSuction(attr)) return { baseName, detectedUnit: canonicalizeUnit(candidateUnit, attr) }
     }
   }
   return { baseName: headerName.trim(), detectedUnit: null }
@@ -187,6 +206,10 @@ function convertUnitValue(value: number, fromUnit: string | null, attr?: Attribu
   if (isApplianceVolume(attr)) {
     if (fromUnit === 'mL' && toUnit === 'L') return { n: roundClean(value / 1000), unit: toUnit }
     if (fromUnit === 'L' && toUnit === 'mL') return { n: roundClean(value * 1000), unit: toUnit }
+  }
+  if (isCleaningApplianceSuction(attr)) {
+    if (fromUnit === 'kPa' && toUnit === 'Pa') return { n: roundClean(value * 1000), unit: 'Pa' }
+    if (fromUnit === 'AW') return { n: roundClean(value), unit: 'AW' }
   }
   const factor = UNIT_CONVERSION_FACTORS.get(`${fromUnit}->${toUnit}`)
   if (factor !== undefined) {

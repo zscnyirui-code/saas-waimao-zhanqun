@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败（FIX-C6-PUBLISH-SPEC-PAGES）</h3>
+      <p>解耦发布快照落库与静态编译兜底页：site_spec_version.spec.pages 仅保留商户真实保存的页面快照，上架商品事实归入 catalogPages 参与数据库质检，修复主线 test:admin 回归。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：清洁电器吸力导入区分 Pa、kPa 与 AW（B6-APPLIANCE-SUCTION-UNIT）</h3>
+      <p>产品表 CSV 与 rows 导入在 cleaning_appliance 下识别 suction_power_pa 带单位表头，kPa 自动换算为 Pa、AW 保留原单位不误标 Pa，并保持单元格单位优先与逐行出处。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：规格书同名参数只采用当前已确认的产品事实（B4-SHEET-FACT-PRECEDENCE）</h3>
+      <p>generateProductDatasheetHtml 按属性键去重合并父属性与当前有效已确认事实，避免同名功率重复或更正后残留旧父属性，同时保留候选不抢占、合法多选与不同型号隔离。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：打通询价表单设置进入双语预览与发布快照（C3-INQUIRY-SETTINGS-PUBLISH）</h3>
+      <p>编辑器显式 configureInquiryForm 后双语预览即刻生效、线上旧版保持不动，重发后英简首页与联系页按语种同步字段必填状态、标签与提交提示，并保留固定必填字段与未配置租户原模板行为。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：目录阶梯起价和区间两端按币种最小单位精度展示（B4-PRICE-CURRENCY-EXPONENT）</h3>
+      <p>resolveStorefrontPriceInternal 接入 @platform/core 币种指数精度格式化 VND/USD/KWD 等阶梯起价与区间上下限，同时保留快照存储、报价预填整数与到期询价降级。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：补验联系表单与追加商品后的回复承诺（D1-D3-MERGED-TERMS-DOT5）</h3>
+      <p>同会话从单品变多品时，英文回复把不再明确归属的单价与交期留给商户填写。仅本地进程内 Worker 和商户 RPC，非浏览器、数据库持久化、正式报价或发信。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：接通商户显式发布仓储、质检失败报告保留与买家详情/目录/搜索同版本读回（C6-MERCHANT-PUBLISH-PG）</h3>
       <p>在保持 C3 预检（publishAction）零落库语义与 @platform/db-repositories 公开契约不变的前提下，将后台显式发布（publishReleaseAction / runPublishRelease）接通数据库已保存草稿页与已确认上架商品汇编、#911 publishSiteReleaseInDb（c6_member_publish_release）受控质检推进及同一 releaseId 的静态编译与边缘 Worker 路由切换；质检阻断时保留 FAILED 报告且线上仍为旧版，跨租户完全隔离（PGlite 全迁移 + 本地 builtin 沙盒验证）。</p>
     </article>
