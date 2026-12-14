@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记巡检漏计已绑定首页缺页（I6-HOMEPAGE-404-INTAKE-DOT5）</h3>
+      <p>区别 #602 临时 503。仅合成内存静态版本，非编辑器会放行缺页的证据；无外联、真实巡检、部署或修复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：区分首页草稿作者与正式发布人（I3-EDITOR-PUBLISHER-RECEIPT-DOT5）</h3>
+      <p>通过编辑保存和店主发布动作，把两份发布审计逐一对应到原草稿、质检报告和商户日志。仅本地合成验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定同一回复模板跨角色分别改名与修文（D3-TEMPLATE-SPLIT-EDIT-DOT5）</h3>
+      <p>店主与管理员分工保存不会互相覆盖，销售能读回改名后的原模板编号。仅串行交错验证本地仓储和销售清单处理器，不代表多连接并发、线上编辑或实际发信。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：D1-INQUIRY-FLOW-RECEIPT-UI：三步询盘页对齐 Worker 字段契约并仅在回执可核实时进入已发送（D1-INQUIRY-FLOW-RECEIPT-UI）</h3>
+      <p>修复买家站三步 /inquiry 页客户端提交载荷与回执分类：补齐 idempotencyKey/buyerName/buyerEmail/companyName 等 Worker 契约字段；仅在 201 首次受理或 200 幂等回放返回合法 inquiryId 时显示已送出与纯文本回执号，缺失/异常回执及断网均保留输入与预览并提示无法确认且勿重复提交（隔离 DOM 编译产物验证）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验证工厂开放日专页的同址切换、撤下与恢复（C6-FACTORY-ROUTE-HANDOFF-DOT5）</h3>
+      <p>开放日结束后，下载页原链接可回到默认工厂页；恢复历史版本后仍显示当时的开放日说明。本次只新增离线回归测试和测试锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：编辑器跨语言发布核验（C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5）</h3>
+      <p>双语草稿仍在，当前规格只含最后发布的语言。未修复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收共用配件改号后的商品关联（B4-SHARED-ACCESSORY-ID-DOT5）</h3>
+      <p>新配件沿用已空出的型号与 SKU，原关联仍按商品编号指向原配件。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：按最后一个语言版本的旧引用核验待同步清单（B3-BILINGUAL-PENDING-RETIRE-DOT5）</h3>
+      <p>中英首页先后撤下过时规模区块，保留询盘与历史，不改业务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：普通工单尚无受控截图引用入口（A7-TICKET-SCREENSHOT-INTAKE-DOT5）</h3>
+      <p>仅核验无图路径，登记待前置的 Dot2 任务。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：复核编辑器落库与买家同版读回的差距（J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5）</h3>
       <p>区分本地发布动作、页面模拟、数据库指针和买家实际读取；登记与验收分别计数。未发布站点、未改业务、未部署。</p>
     </article>

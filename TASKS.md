@@ -2,18 +2,18 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1081 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1092 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 80 |
-| 就绪（ready） | 817 |
+| 就绪（ready） | 827 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
 | 测试中（testing） | 2 |
 | 失败（failed） | 0 |
-| 外部阻塞（blocked） | 17 |
+| 外部阻塞（blocked） | 18 |
 | 已通过（passed） | 20 |
 | 已完成（completed） | 136 |
 
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 817
+## 就绪（ready）· 827
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -128,6 +128,7 @@
 | A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5 | 锁定社媒连接到期和断开后的自助诊断 | review | P1 | PKG-04、PKG-12、PKG-13、PKG-15 | A7 |  |  |  |
 | A7-SUPPORT-SNAPSHOT-AUDIT-DOT5 | 锁定工单升级时的分租户诊断快照与审计 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-10、PKG-12、PKG-13 | A7 |  |  |  |
 | A7-TICKET-SAVE-INTAKE-DOT5 | 核对商户普通工单与首条消息的保存入口并登记缺口 | review | P1 | FRZ-04、PKG-13、PKG-18 | A7 |  |  |  |
+| A7-TICKET-SCREENSHOT-INTAKE-DOT5 | 核对商户普通工单是否能关联已验证的截图 | review | P1 | FRZ-04、FRZ-09、PKG-13、PKG-15、PKG-18 | A7 |  |  |  |
 | A7-WIZARD-HELP-LOCALES-DOT5 | 锁定商户恢复向导后十一步中英文帮助与单语换版 | review | P1 | FRZ-03、FRZ-04、FRZ-09 | A7 |  |  |  |
 | ADM-ASSET-FILE-PICKER | 桌面素材库按钮打开既有原生文件选择器 | fix | P1 | FRZ-09、ADM-UI | B5 |  |  |  |
 | ADM-ASSET-IMAGE-ALT-GET | 商户后台：按开放语种读取本租户单张图片的已存替代文本 | feature | P1 | FRZ-09、PKG-18、PKG-34 | B5 |  |  |  |
@@ -239,6 +240,7 @@
 | B2-WIZARD-REIMPORT-QA-DOT5 | 锁定向导二次导入事实需要确认才生效 | review | P1 | PKG-08、PKG-13 | B2 |  |  |  |
 | B2-WIZARD-SPEC-PUBLISH-QA-DOT5 | 锁定商品确认事实替换时旧发布保留、修复引用后再切换 | review | P1 | FRZ-05、PKG-07、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | B2 |  |  |  |
 | B3-AFTERSALES-RECEIPT-DOT5 | 验收质保与售后审计失败时整对回滚、重试后商户读回一致 | review | P1 | FRZ-04、PKG-18、ADM-UI | B3 |  |  |  |
+| B3-BILINGUAL-PENDING-RETIRE-DOT5 | 锁定中英首页逐语种撤下过期资料后待同步清单才清零 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-18、PKG-30 | B3 |  |  |  |
 | B3-FACTORY-GALLERY-RELEASE-DOT5 | 验收工厂实拍重新分组后双语买家图集的发布边界 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-30 | B3 |  |  |  |
 | B3-NUMERIC-SYNC-ROUNDTRIP-QA-DOT4 | 独立验收：企业数字替代确认联动档案、待同步清单和编辑器预检 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-08、PKG-34 | B3 |  |  |  |
 | B3-PALETTE-FONT-HANDOFF-DOT5 | 验收品牌配色校正后编辑选字体不回退对比度 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-34 | B3 |  |  |  |
@@ -259,6 +261,7 @@
 | B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC | 商品保存入口拒绝显式非数组的变体清单，避免清空旧规格（Dot3） | fix | P1 |  | B4 |  |  |  |
 | B4-RESTORE-SKU | 恢复商品历史版本前校验同店变体货号占用 | fix | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
 | B4-RESTORE-SKU-INTAKE-DOT5 | 核验商品恢复历史版本时已转用的货号能否保持唯一 | review | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
+| B4-SHARED-ACCESSORY-ID-DOT5 | 验收两款商品共用配件改号后原关联不误指复用旧号的新件 | review | P1 | FRZ-04、FRZ-09、PKG-18、PKG-34 | B4 |  |  |  |
 | B4-SHEET-FACT-INTAKE-DOT5 | 核验产品规格书同一参数的旧父属性与最新确认值是否并列 | review | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
 | B4-SHEET-FACT-PRECEDENCE | 规格书同名参数只采用当前已确认的产品事实 | fix | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
 | B4-SKU-SELECTOR-RELEASE-DOT5 | 验收同页两款灯具的 SKU 功率选项与重发切换 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B4 |  |  |  |
@@ -327,6 +330,9 @@
 | C5-TERMS-PUBLISHED-LINK-QA-DOT5 | C5 买家站条款链接跨语言别名可达验收 | review | P1 | PKG-14、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
 | C5-TRADITIONAL-NAV-ROUNDTRIP-QA-DOT5 | 验收默认繁中站点从首页进入深层指南后切换语言仍在同页 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
 | C5-TRILINGUAL-WORKER-ALTERNATES-DOT5 | 锁定三语买家联系页语言互链与发布档位 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-14、PKG-16、PKG-31 | C5 |  |  |  |
+| C6-EDITOR-LOCALE-SNAPSHOT | 编辑器换语发布时保留其他已发布的有效首页语言 | fix | P1 | FRZ-04、FRZ-05、PKG-18、C3-PUCK-B | C6 |  |  |  |
+| C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5 | 核对编辑器跨语言发布后的当前首页快照 | review | P1 | FRZ-04、FRZ-05、PKG-18、C3-PUCK-B | C6 |  |  |  |
+| C6-FACTORY-ROUTE-HANDOFF-DOT5 | 验收工厂开放日专页接管模板原址、撤下及历史恢复 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C6 |  |  |  |
 | C6-LIVE-DIFF-WORKER-QA-DOT5 | 核对发布前差异清单与买家实际增删改页面一致 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C6 |  |  |  |
 | C6-MANUAL-PDF-ROLLBACK-QA-DOT5 | 验收站点回滚后英简同名 PDF 说明书与下载链接一起复原 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-30、PKG-31 | C6 |  |  |  |
 | C6-MERCHANT-PUBLISH-PG | 接通商户显式发布与买家同版读回 | feature | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-15、PKG-16、PKG-18、PKG-31 | C6 |  |  |  |
@@ -416,6 +422,7 @@
 | D3-REPLY-TEMPLATE-CREATE-PG | D3 管理员创建租户共享回复模板并原子审计 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D3-REPLY-TEMPLATE-ROUNDTRIP-DOT5 | 锁定管理员创建及改名后销售端回复模板清单读回 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D3-TEMPLATE-REUSE-DRAFT-DOT5 | 锁定回复模板旧名复用后销售草稿的原始归属 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
+| D3-TEMPLATE-SPLIT-EDIT-DOT5 | 锁定店主改名与管理员修文后销售所见仍对应同一回复模板 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D3 |  |  |  |
 | D4-BASELINE-CURSOR-HANDOFF-QA | D4 商机编辑基线续页按当前改派、角色和租户重新授权 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
 | D4-COMPANY-PRETAG-HANDOFF-DOT5 | 锁定已分级企业联系人首次询盘后的公司视图与历史原文 | review | P1 | PKG-10、PKG-13、PKG-14、PKG-32 | D4 |  |  |  |
 | D4-CONTACT-INQUIRY-HISTORY-CURSOR-PG | D4 从可见询盘续读同一联系人的其他可见询盘摘要 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
@@ -523,6 +530,7 @@
 | I2-FOOTER-DISMISS-REPLAY-DOT5 | 核对页脚反馈结案后的重复提交与运营审计 | review | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
 | I2-FOOTER-REPORT-INTAKE-PG | 页脚举报入库第一步：在已解析的本站上下文幂等登记一条最小举报 | feature | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
 | I3-BILLING-BUNDLE-AUDIT-DOT5 | 核对两店合成账单导出包与最小审计摘要逐次对应 | review | P1 | PKG-05、PKG-12、PKG-15、PKG-23、PKG-27 | I3 |  |  |  |
+| I3-EDITOR-PUBLISHER-RECEIPT-DOT5 | 核对编辑保存、店主显式发布与后续草稿的署名和版本边界 | review | P1 | FRZ-03、FRZ-04、FRZ-05、FRZ-09、PKG-18、C3-PUCK-B | I3 |  |  |  |
 | I3-RELEASE-AUDIT-CUTOVER-DOT5 | 验收发布审计落库失败时，质检、主站和路由不出现部分切换 | review | P1 | FRZ-03、FRZ-04、FRZ-09、PKG-18 | I3 |  |  |  |
 | I3-REVIEW-TICKET-AUDIT-DOT5 | 锁定双商户企业复核的案件审计与运营工单对账 | review | P1 | PKG-04、PKG-12、PKG-27 | I3 |  |  |  |
 | I3-TEMPLATE-DIGEST-READ-DOT5 | 核对同一店主切换两店后的模板审计与平台日摘要 | review | P1 | FRZ-04、PKG-18 | I3 |  |  |  |
@@ -531,6 +539,8 @@
 | I5-INQUIRY-LAST-ACTIVITY-INTAKE-DOT5 | 核验买家追加询盘后保留期是否从最后一次往来起算 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-19、PKG-25 | I5 |  |  |  |
 | I5-LEAP-INQUIRY-RETENTION-DOT5 | 验收闰日询盘到期清理后商户收件箱、导出与运营计数一致 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-19、PKG-25 | I5 |  |  |  |
 | I6-DRILL-HISTORY-AUDIT-DOT5 | 锁定季度恢复演练补录顺序、失败留痕与逐笔审计 | review | P1 | FRZ-04、PKG-12 | I6 |  |  |  |
+| I6-HOMEPAGE-404-INTAKE-DOT5 | 核验已发布站点首页持续缺页时运营巡检是否误报健康 | review | P1 | PKG-09、PKG-10、PKG-12、PKG-13、PKG-19 | I6 |  |  |  |
+| I6-HOMEPAGE-404-SLO | 已发布站点的指定首页合成探针收到 404 时计入可用性错误 | fix | P1 | PKG-09、PKG-10、PKG-12、PKG-13、PKG-19 | I6 |  |  |  |
 | I6-PDF-RECEIPTS-DOT5 | 核对 #108 评审后 #116 实际受测版本与主线继承 | review | P1 | XR-FIX-M-I6-C、FRZ-04 | I6 |  |  |  |
 | I6-PROBE-RECOVERY-RPC-DOT5 | 区分买家首页恢复和运营巡检累计错误率 | review | P1 | PKG-09、PKG-12、PKG-19、PKG-27 | I6 |  |  |  |
 | I6-PROBE-SALES-ROTATION-DOT5 | 锁定合成巡检不抢占买家询盘轮派名额或混入导出 | review | P1 | PKG-10、PKG-19、PKG-25 | I6 |  |  |  |
@@ -860,10 +870,11 @@
 | FIX-M-I6-DNS-B | Webhook DNS 复核低级余项：setServers 失败后不缓存解析器实例；Resolver 设 timeout/tries 并给投递整体 deadline、每租户 Webhook 数量上限；NAT64 自定义前缀可配置拒绝；发送器契约写明只连 pinnedIps 且按原主机名做 SNI 与证书校验 | fix | P3 | FIX-M-I6-DNS |  |  |  |  |
 | FU-M-J5-G-TAIL | FIX-M-J5-G 预审余低：写结果前判废时外部已停而映射 ACTIVE 需补恢复或留可重试步骤；步骤 started_at 仍为事务开始时间；重放删除首次复核抛错、复核成功后再现残留、本轮补删失败时补写 provision_run 与 last_error（先由非实现方补锁定测试） | fix | P3 | FIX-M-J5-G |  |  |  |  |
 
-## 外部阻塞（blocked）· 17
+## 外部阻塞（blocked）· 18
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| A7-TICKET-SCREENSHOT-PG | Dot2：普通工单首条消息关联已验证截图（待私有暂存服务提供可核验归属和验证结果的截图引用后再解阻；不得用外链或自报元数据代替。） | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
 | ENG-14 | 调度器 v2：各自分支传输（云端会话只推自己的分支、本地机器推 worker/ 分支）与本地顶替总控（所有者 2026-11-29 15:36Z 在决策卡选“改用 GitHub 原生加开源 Action”：自写的各自分支传输停用、不合入，由 ENG-15 取代。代码与锁定测试保留在提交 fecf032 备查，安全复查 C1–C9 随之作废。） | feature | P1 |  |  |  |  |  |
 | ENG-16 | 测试服务器自动部署：合并到 main 后经 GitHub Actions SSH 部署后台与数据库（等 FIX-ENG-16（含所有者在服务器与仓库设置里的操作）） | infra | P1 |  |  |  | TR-000179 |  |
 | ENG-18 | 跨分支领取锁：eng-claims 分支原子领取、next 过滤已领与已开 PR、领取过期（等 FIX-ENG-18） | infra | P1 |  | ENG |  | TR-000180 |  |
