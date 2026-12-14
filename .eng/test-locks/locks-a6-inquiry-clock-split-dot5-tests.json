@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T06:11:14.751Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a6-inquiry-clock-split-dot5.test.ts",
+      "sha256": "d414d5f6d9dc34f13c029ecadab34c34671bbe0d51051a29b5a79005228bf132"
+    }
+  ]
+}
