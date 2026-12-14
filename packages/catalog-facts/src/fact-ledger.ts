@@ -325,6 +325,10 @@ export function createFactLedgerHandlers(
       sourceFileId = requireNonEmptyString(input.sourceFileId, 'sourceFileId')
     }
 
+    const sourceRowOrRegion =
+      input.sourceRowOrRegion !== undefined && input.sourceRowOrRegion !== null
+        ? requireNonEmptyString(input.sourceRowOrRegion, 'sourceRowOrRegion')
+        : null
     const validUntil = input.validUntil !== undefined && input.validUntil !== null ? requireIsoDate(input.validUntil, 'validUntil') : null
     const evidence = validateEvidenceInput(input.evidence)
     const riskLevel = resolveFactRiskLevel(input.subjectType, attributeKey, validatedValue, input.riskLevel)
@@ -342,6 +346,7 @@ export function createFactLedgerHandlers(
       validUntil,
       sourceKind: input.sourceKind,
       sourceFileId,
+      sourceRowOrRegion,
       confirmedByUserId: null,
       confirmedAtIso: null,
       supersededByFactId: null,
@@ -543,6 +548,7 @@ export function createFactLedgerHandlers(
       'attributeKey',
       'valueType',
       'value',
+      'sourceRowOrRegion',
       'status',
       'riskLevel',
       'sourceKind',
@@ -564,6 +570,7 @@ export function createFactLedgerHandlers(
         fact.attributeKey,
         fact.value.t,
         formatCsvValueCell(fact.value),
+        fact.sourceRowOrRegion,
         fact.status,
         fact.riskLevel,
         fact.sourceKind,
