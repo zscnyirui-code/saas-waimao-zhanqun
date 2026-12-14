@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-STOREFRONT-FORM-TRANSPORT",
+      "text": "现代 Web 指南：forms（使用 reportValidity、提交中禁用按钮防重放、role=status/aria-live 回执提示，且同意勾选框不可客户端推断）。已将 apps/renderer/src/compiler.ts 普通联系/询盘表单改为显式 application/x-www-form-urlencoded（或含非空附件时走 multipart 供服务端拒收）提交并携带幂等键与归因字段；apps/storefront-worker/src/api.ts 与 http.ts 支持 urlencoded 与 multipart 表单解析、重复字段/超限/未知格式/非空附件拦截、显式同意校验与服务端 Turnstile 验证（验证不可用保持拒绝），同时完整兼容既有 application/json 契约与旧锁。独立验收测试锁定于 .eng/test-locks/d1-storefront-form-transport-tests.json。"
+    },
+    {
+      "op": "task_set",
+      "id": "D1-STOREFRONT-FORM-TRANSPORT",
+      "status": "testing",
+      "note": "已完成渲染器表单脚本与 storefront-worker 表单传输格式对齐，独立验收测试、renderer 与 storefront-worker 全量测试及 lint/typecheck 验证中。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D1-STOREFRONT-FORM-TRANSPORT",
+      "title": "对齐买家站普通联系/询盘表单与 storefront-worker 的安全表单传输格式",
+      "summary": "更新 renderer form[data-inquiry-form] 提交脚本并扩展 storefront-worker POST /_api/inquiry 支持 application/x-www-form-urlencoded 与 multipart/form-data，落实显式字段映射、不可推断同意、重复字段/超限/未知格式/附件拒绝及服务端 Turnstile 验证，保持既有 JSON 契约与全部旧锁全绿。"
+    }
+  ]
+}

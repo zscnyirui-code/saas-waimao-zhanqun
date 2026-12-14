@@ -1,9 +1,10 @@
 // 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
+import { randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
-import { jsonResponse, parseJsonObjectBody } from './http.ts'
+import { jsonResponse, parseJsonObjectBody, readBoundedBytes } from './http.ts'
 
 const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
   'CONTACT_FORM',
@@ -13,6 +14,128 @@ const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
   'INQUIRY_CART',
   'AI_CHAT_HANDOFF',
 ])
+
+const MAX_FORM_FIELDS = 32
+const MAX_FORM_SCALAR_CHARS = 512
+const MAX_FORM_MESSAGE_CHARS = 10_000
+const MAX_FORM_TOKEN_CHARS = 4096
+const EXPLICIT_CONSENT_VALUES = new Set(['on', 'true', '1'])
+const BASIC_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const POSITIVE_NUMBER_RE = /^\d+(?:\.\d+)?$/
+
+function extractMediaType(contentType: string | null): string {
+  if (!contentType) return ''
+  return contentType.split(';', 1)[0]?.trim().toLowerCase() ?? ''
+}
+
+function decodeFormComponent(raw: string): string {
+  try {
+    return decodeURIComponent(raw.replace(/\+/g, ' '))
+  } catch {
+    throw new AppError('invalid_input', 'Malformed URL-encoded form field')
+  }
+}
+
+function enforceFormFieldLength(key: string, value: string): void {
+  const limit =
+    key === 'message' ? MAX_FORM_MESSAGE_CHARS : key === 'cf-turnstile-response' || key === 'turnstileToken' ? MAX_FORM_TOKEN_CHARS : MAX_FORM_SCALAR_CHARS
+  if (value.length > limit) {
+    throw new AppError('invalid_input', `Form field ${key} exceeds maximum length`)
+  }
+}
+
+async function parseFormFields(
+  request: Request,
+  mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
+  maxBytes: number,
+): Promise<ReadonlyMap<string, string>> {
+  const bytes = await readBoundedBytes(request, maxBytes)
+  if (bytes.byteLength === 0) {
+    throw new AppError('invalid_input', 'Request body must not be empty')
+  }
+
+  const fields = new Map<string, string>()
+
+  if (mediaType === 'application/x-www-form-urlencoded') {
+    const rawText = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    if (!rawText.trim()) {
+      throw new AppError('invalid_input', 'Request body must not be empty')
+    }
+    const pairs = rawText.split('&')
+    if (pairs.length > MAX_FORM_FIELDS) {
+      throw new AppError('invalid_input', 'Too many form fields')
+    }
+    for (const pair of pairs) {
+      if (pair.length === 0) continue
+      const eqIdx = pair.indexOf('=')
+      const rawKey = eqIdx >= 0 ? pair.slice(0, eqIdx) : pair
+      const rawVal = eqIdx >= 0 ? pair.slice(eqIdx + 1) : ''
+      const key = decodeFormComponent(rawKey)
+      const val = decodeFormComponent(rawVal)
+      if (!key) {
+        throw new AppError('invalid_input', 'Empty form field name is not allowed')
+      }
+      if (fields.has(key)) {
+        throw new AppError('invalid_input', `Duplicate form field: ${key}`)
+      }
+      enforceFormFieldLength(key, val)
+      fields.set(key, val)
+    }
+    return fields
+  }
+
+  const contentType = request.headers.get('content-type') ?? ''
+  let formData: FormData
+  try {
+    formData = await new Request('https://local.invalid/', {
+      method: 'POST',
+      headers: { 'content-type': contentType },
+      body: bytes,
+    }).formData()
+  } catch {
+    throw new AppError('invalid_input', 'Malformed multipart/form-data body')
+  }
+
+  let count = 0
+  for (const [key, value] of formData.entries()) {
+    count += 1
+    if (count > MAX_FORM_FIELDS) {
+      throw new AppError('invalid_input', 'Too many form fields')
+    }
+    if (!key) {
+      throw new AppError('invalid_input', 'Empty form field name is not allowed')
+    }
+    if (fields.has(key)) {
+      throw new AppError('invalid_input', `Duplicate form field: ${key}`)
+    }
+    if (typeof value !== 'string') {
+      const hasFileContent = value.size > 0 || (typeof value.name === 'string' && value.name.length > 0)
+      if (hasFileContent || key !== 'attachment') {
+        throw new AppError('invalid_input', 'File attachments are not supported on plain contact forms')
+      }
+      continue
+    }
+    enforceFormFieldLength(key, value)
+    fields.set(key, value)
+  }
+
+  return fields
+}
+
+function optionalFormString(fields: ReadonlyMap<string, string>, key: string): string | undefined {
+  const raw = fields.get(key)
+  if (raw === undefined) return undefined
+  const trimmed = raw.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
+
+function requireFormString(fields: ReadonlyMap<string, string>, key: string): string {
+  const val = optionalFormString(fields, key)
+  if (!val) {
+    throw new AppError('validation_failed', `${key} must be a non-empty string`)
+  }
+  return val
+}
 
 function requireStringField(body: Record<string, unknown>, field: string): string {
   const value = body[field]
@@ -79,8 +202,186 @@ async function resolveTenantIdByHost(runtime: PlatformBackendRuntime, hostname: 
   return pointer.tenantId
 }
 
+async function submitAndRespondInquiry(runtime: PlatformBackendRuntime, tenantId: string, input: InquirySubmissionInput): Promise<Response> {
+  const result = await runtime.crmInquiries.submitInquiry(input)
+  // 只计创建此编号的调用。并发补充可能在首次回执前就改变合并次数，不能按快照次数判断。
+  const { inquiry } = result
+  if (
+    result.created &&
+    !result.deduplicated &&
+    inquiry.tenantId === tenantId &&
+    !inquiry.syntheticProbe &&
+    !inquiry.quarantinedAsSpam &&
+    inquiry.status !== 'SPAM'
+  ) {
+    try {
+      runtime.growthOps.recordAttributedInquiry({
+        tenantId: inquiry.tenantId,
+        socialPostId: inquiry.sourceSocialPostId ?? undefined,
+        createdAtIso: inquiry.createdAtIso,
+      })
+    } catch {
+      // 统计不可用不应让已成功受理的询盘变成失败回执。
+    }
+  }
+  return jsonResponse(
+    result.deduplicated ? 200 : 201,
+    {
+      inquiryId: result.inquiry.id,
+      deduplicated: result.deduplicated,
+      status: result.inquiry.status,
+      intentTier: result.inquiry.intentTier,
+    },
+    { noindex: true },
+  )
+}
+
+async function handleFormInquiry(
+  request: Request,
+  tenantId: string,
+  runtime: PlatformBackendRuntime,
+  mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
+  maxBytes: number,
+): Promise<Response> {
+  const fields = await parseFormFields(request, mediaType, maxBytes)
+
+  // 语义别名重复检测（防同一语义字段被拆成不同键绕过重复字段检查）
+  if (fields.has('cf-turnstile-response') && fields.has('turnstileToken')) {
+    throw new AppError('invalid_input', 'Duplicate Turnstile token field')
+  }
+  if (fields.has('honeypot') && fields.has('honeypotValue')) {
+    throw new AppError('invalid_input', 'Duplicate honeypot field')
+  }
+
+  // 同意不可推断：必须显式提供且为勾选确认值
+  const rawConsent = fields.get('consent')?.trim().toLowerCase()
+  if (!rawConsent || !EXPLICIT_CONSENT_VALUES.has(rawConsent)) {
+    throw new AppError('validation_failed', 'Explicit consent is required')
+  }
+
+  const buyerName = requireFormString(fields, 'name')
+  const buyerEmail = requireFormString(fields, 'email')
+  if (!BASIC_EMAIL_RE.test(buyerEmail)) {
+    throw new AppError('validation_failed', 'email must be a valid email address')
+  }
+  const baseMessage = requireFormString(fields, 'message')
+  const subject = optionalFormString(fields, 'subject')
+  const message = subject ? `Subject: ${subject}\n\n${baseMessage}` : baseMessage
+
+  const buyerPhone = optionalFormString(fields, 'phone')
+  const companyName = optionalFormString(fields, 'company')
+  const honeypotValue = optionalFormString(fields, 'honeypot') ?? optionalFormString(fields, 'honeypotValue')
+  const landingPath = optionalFormString(fields, 'landingPath')
+  const utmSource = optionalFormString(fields, 'utmSource')
+  const idempotencyKey = optionalFormString(fields, 'idempotencyKey') ?? `form-${randomUUID()}`
+
+  let requestedQuantity: number | undefined
+  const rawQuantity = optionalFormString(fields, 'quantity')
+  if (rawQuantity !== undefined) {
+    if (!POSITIVE_NUMBER_RE.test(rawQuantity)) {
+      throw new AppError('validation_failed', 'quantity must be a positive finite number')
+    }
+    const parsedQuantity = Number(rawQuantity)
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+      throw new AppError('validation_failed', 'quantity must be a positive finite number')
+    }
+    requestedQuantity = parsedQuantity
+  }
+
+  // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
+  const turnstileToken = optionalFormString(fields, 'cf-turnstile-response') ?? optionalFormString(fields, 'turnstileToken')
+  if (!turnstileToken) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
+  }
+
+  const verifier = runtime.adapters?.turnstile
+  if (!verifier || typeof verifier.verifyToken !== 'function') {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Turnstile verification unavailable',
+      },
+      { noindex: true },
+    )
+  }
+
+  let verifyResult: { verified: boolean }
+  try {
+    verifyResult = await verifier.verifyToken({
+      tenantId,
+      token: turnstileToken,
+      remoteAction: 'inquiry_form',
+    })
+  } catch {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Turnstile verification unavailable',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (!verifyResult || verifyResult.verified !== true) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
+  }
+
+  const input: InquirySubmissionInput = {
+    tenantId,
+    idempotencyKey,
+    entryKind: 'CONTACT_FORM',
+    buyerName,
+    buyerEmail,
+    buyerPhone,
+    companyName,
+    message,
+    requestedQuantity,
+    turnstileVerified: true,
+    honeypotValue,
+    sourceIpForRateLimit: extractClientIpForRateLimit(request),
+    resolvedCountryCode: extractCountryCode(request),
+    utmSource,
+    landingPath,
+  }
+
+  return submitAndRespondInquiry(runtime, tenantId, input)
+}
+
 async function handleInquiry(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
   const tenantId = await resolveTenantIdByHost(runtime, hostname)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    return handleFormInquiry(request, tenantId, runtime, mediaType, maxJsonBodyBytes)
+  }
+
+  if (mediaType !== 'application/json') {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for inquiry submission',
+      },
+      { noindex: true },
+    )
+  }
+
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
   // D1-04：Turnstile 未通过的请求在网关直接拦截，不落库（亦完全忽略请求体伪造的 tenantId）
@@ -150,37 +451,7 @@ async function handleInquiry(request: Request, hostname: string, runtime: Platfo
     syntheticProbe: body.syntheticProbe,
   }
 
-  const result = await runtime.crmInquiries.submitInquiry(input)
-  // 只计创建此编号的调用。并发补充可能在首次回执前就改变合并次数，不能按快照次数判断。
-  const { inquiry } = result
-  if (
-    result.created &&
-    !result.deduplicated &&
-    inquiry.tenantId === tenantId &&
-    !inquiry.syntheticProbe &&
-    !inquiry.quarantinedAsSpam &&
-    inquiry.status !== 'SPAM'
-  ) {
-    try {
-      runtime.growthOps.recordAttributedInquiry({
-        tenantId: inquiry.tenantId,
-        socialPostId: inquiry.sourceSocialPostId ?? undefined,
-        createdAtIso: inquiry.createdAtIso,
-      })
-    } catch {
-      // 统计不可用不应让已成功受理的询盘变成失败回执。
-    }
-  }
-  return jsonResponse(
-    result.deduplicated ? 200 : 201,
-    {
-      inquiryId: result.inquiry.id,
-      deduplicated: result.deduplicated,
-      status: result.inquiry.status,
-      intentTier: result.inquiry.intentTier,
-    },
-    { noindex: true },
-  )
+  return submitAndRespondInquiry(runtime, tenantId, input)
 }
 
 async function handlePageview(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
