@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G1-BUYER-BEACON-INTAKE-DOT5",
+      "title": "核对买家页访问汇总的第一方接线",
+      "kind": "review",
+      "priority": "P1",
+      "module": "G1",
+      "deps": [
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-25",
+        "PKG-31"
+      ],
+      "accept": "明确产品允许的第一方匿名汇总边界及同版浏览器到看板接线, 合成模拟许可/拒绝/禁用/自测，未接线只登记, 不联系真实服务、不允许默认启用。"
+    },
+    {
+      "op": "task_add",
+      "id": "G1-BUYER-PAGEVIEW-BEACON",
+      "title": "规划合规的买家页匿名汇总接线",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "G1",
+      "parent": "M-G1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-06",
+        "M-C7"
+      ],
+      "accept": "Dot3 仅在产品明确允许的本地第一方通路验证：同版合成普通买家许可后看板应计一次；未许可、拒绝、禁用、自测、商户及爬虫不计。不设标识或 Cookie，不请求第三方；不授权真实采集或上线。"
+    },
+    {
+      "op": "task_note",
+      "id": "G1-BUYER-BEACON-INTAKE-DOT5",
+      "text": "V4.4 C10-02 默认无横幅；G1 模块又要求同意后采集，不据此推定许可。G1-01/02/04/05/08：fa189095 合成站 happy-dom 运行首页脚本，页签切换成功，周报 0→0；手动同域 POST /_api/pageview 后为 1，仅证 growthOps。SiteSpec 只可选 GA4/Meta；未见第一方许可至 Umami 汇总路径，许可、拒绝、禁用、自测均无入口作对照。非回归或部署证据。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "G1-BUYER-BEACON-INTAKE-DOT5",
+      "title": "买家浏览汇总边界",
+      "summary": "仅登记 R1 接线计划，未启用采集。"
+    }
+  ]
+}
