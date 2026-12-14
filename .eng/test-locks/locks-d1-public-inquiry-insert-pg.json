@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T04:26:00.000Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/d1-public-inquiry-insert-pg.test.ts",
+      "sha256": "bb70e4ee07b9aabaafc531d240a3720cca8e6246eaaedfc55cfc8d150cb2a24b"
+    }
+  ]
+}
