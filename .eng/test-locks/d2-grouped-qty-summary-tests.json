@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T09:05:38.641Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/d2-grouped-qty-summary.test.ts",
+      "sha256": "bda3a9fa630370c99137b1cebac15bd1377ae9a4be43debbaf7ccd0aae995fe8"
+    }
+  ]
+}

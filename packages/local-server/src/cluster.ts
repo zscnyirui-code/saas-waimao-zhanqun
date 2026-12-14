@@ -3,7 +3,7 @@
 import { fileURLToPath } from 'node:url'
 import { deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
-import { AppError, SITE_LOCALES, type SiteLocale } from '@platform/core'
+import { AppError, SITE_LOCALES, type SiteLocale, type TenantContext } from '@platform/core'
 import {
   createVisualEditorEngine,
   type EditorBlockFieldBinding,
@@ -171,6 +171,8 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const opsTokens = new Map<string, OpsBearerPrincipal>()
   const trackedTenants = new Set<string>()
   const publishedHostByTenant = new Map<string, string>()
+  const publishedSiteContextByTenant = new Map<string, { readonly ctx: TenantContext; readonly domainHostname: string; readonly industry: string }>()
+  const withdrawnCertFactIdsByTenant = new Map<string, Set<string>>()
   const editorTracker = createTenantEditorTracker()
 
   // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
@@ -226,6 +228,34 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
     runtime,
     getKnownTenantIds: () => [...trackedTenants],
     getPublishedStorefrontHost: (tenantId) => publishedHostByTenant.get(tenantId),
+    republishTenantSiteAfterCertExpiry: async ({ tenantId, expiredFactIds }) => {
+      let withdrawn = withdrawnCertFactIdsByTenant.get(tenantId)
+      if (!withdrawn) {
+        withdrawn = new Set<string>()
+        withdrawnCertFactIdsByTenant.set(tenantId, withdrawn)
+      }
+      for (const factId of expiredFactIds) {
+        withdrawn.add(factId.toLowerCase())
+      }
+      const publishedCtx = publishedSiteContextByTenant.get(tenantId)
+      if (!publishedCtx) {
+        return false
+      }
+      const receipt = await compileAndPublishTenantSite({
+        ctx: publishedCtx.ctx,
+        domainHostname: publishedCtx.domainHostname,
+        industry: publishedCtx.industry,
+        reservedControlHosts,
+        runtime,
+        editor,
+        tracker: editorTracker,
+        renderer,
+        now,
+        withdrawnExpiredFactIds: withdrawn,
+      })
+      publishedHostByTenant.set(tenantId, receipt.domainHostname)
+      return true
+    },
     now,
   })
 
@@ -355,9 +385,11 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
         tracker: editorTracker,
         renderer,
         now,
+        withdrawnExpiredFactIds: withdrawnCertFactIdsByTenant.get(ctx.tenantId),
       })
       // 仅使用发布完成后的规范化回执；上传中或失败时仍保留上次成功的主机。
       publishedHostByTenant.set(ctx.tenantId, receipt.domainHostname)
+      publishedSiteContextByTenant.set(ctx.tenantId, { ctx, domainHostname: receipt.domainHostname, industry })
       return receipt
     },
   })

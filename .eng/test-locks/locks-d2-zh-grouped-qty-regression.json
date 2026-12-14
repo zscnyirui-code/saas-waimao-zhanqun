@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:50:30.000Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/d2-zh-grouped-qty-regression.test.ts",
+      "sha256": "24c714d5aa532816ca1bce4b73b828b988bb7adac9566dc172507c0b855295a5"
+    }
+  ]
+}
