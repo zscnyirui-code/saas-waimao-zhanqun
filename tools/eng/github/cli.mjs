@@ -40,7 +40,7 @@ import {
   shouldFetchCommentsForHeal,
   shouldInspectDraftActivity,
 } from './healer.mjs'
-import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
+import { hardenedApplyInboxRollup, hardenedInboxPolicyCheck } from './inbox.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
 import {
   changeFindings,
@@ -481,12 +481,16 @@ async function policy() {
   const mergedTree = mergeDiff.mergedTree
   const locks = lockState('HEAD')
   const r = roster()
-  // 从基线 HEAD 读取任务台账，供 M2 核验标题任务存在且未完成
+  // 从基线 HEAD 读取任务台账与权威阻塞分类，供 M2 与分片销项权限核验（绝不采信 PR 合并树里的分类篡改）
   let stateTasks = null
+  let stateBlockers = null
   try {
     const rawState = gitRaw(['show', 'HEAD:.eng/state.json'])
     const parsedState = JSON.parse(rawState)
     if (parsedState && typeof parsedState.tasks === 'object' && parsedState.tasks !== null) stateTasks = parsedState.tasks
+    if (parsedState && typeof parsedState.blockers === 'object' && parsedState.blockers !== null && !Array.isArray(parsedState.blockers)) {
+      stateBlockers = parsedState.blockers
+    }
   } catch {}
   // 3.18：本 PR 里 task add 登记的新任务也算（仍要本分支在 eng-claims 上领取），登记和实现可以同一个 PR，不必等所有者
   try {
@@ -494,7 +498,7 @@ async function policy() {
     stateTasks = effectiveStateTasks(stateTasks, merged?.tasks)
   } catch {}
   // ENG-22：分片台账（.eng/inbox/*.json）严格校验（只允许新增合法 JSON）；新登记的任务也合入 stateTasks 供 3.16/3.18 核验
-  const inboxCheck = inboxPolicyCheck({
+  const inboxCheck = hardenedInboxPolicyCheck({
     files,
     readMergedFile: (p) => {
       try {
@@ -504,6 +508,7 @@ async function policy() {
       }
     },
     baseTasks: stateTasks,
+    baseBlockers: stateBlockers,
   })
   if (Object.keys(inboxCheck.addedTasks).length > 0) {
     stateTasks = effectiveStateTasks(stateTasks, inboxCheck.addedTasks)
@@ -876,7 +881,7 @@ async function workPrompt() {
 // ---------------------------------------------------------------- inbox-rollup & automerge（ENG-22）
 
 async function inboxRollup() {
-  const res = applyInboxRollup({
+  const res = hardenedApplyInboxRollup({
     root: ROOT,
     runEng: (actor, args) => eng(actor, args, { untrusted: true }),
   })
