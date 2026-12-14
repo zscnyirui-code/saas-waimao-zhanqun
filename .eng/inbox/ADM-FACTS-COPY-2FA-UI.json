@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-FACTS-COPY-2FA-UI",
+      "title": "修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "ADM-DESK-OPS",
+        "ADM-DESK-CATALOG"
+      ],
+      "accept": "去除 /facts 中「当前仅演示文件选取」文案并保持中英一致的诚实工程文案；在 /settings 安全（两步验证）分区补齐 TOTP 开启引导、6 位数字验证码校验反馈与恢复码管理抽屉，严格遵循 Tokens v2、1440/390 响应式与 MWG 无障碍规范，后端服务未接入时严禁伪造「已开启」状态或假恢复码；新增独立锁定验收测试、既有回归测试、Biome 与 admin typecheck 全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-FACTS-COPY-2FA-UI",
+      "text": "现代 Web 指南：dialog（Radix Sheet 模态抽屉、关闭回焦与 Esc 关闭）、sms-otp-form（单一 type=text inputMode=numeric autoComplete=one-time-code 6 位数字输入、标签与提示位于输入框上方、允许前导零）、accessible-error-announcement（初始 aria-invalid=false，交互或提交失败后切换 aria-invalid=true 并动态关联 aria-describedby 与 role=alert）。修复 /facts 进件 dropHint 中英文诚实文案；/settings 安全分区新增两步验证开启抽屉与恢复码管理抽屉，合法 6 位验证码提交后诚实提示后端 TOTP 服务待接入并保持「未开启 / Off」状态。独立锁测 5/5 与回归测试（adm-desk-ops 9/9、adm-fact-intake-selection 16/16）、admin typecheck、Biome 均通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "ADM-FACTS-COPY-2FA-UI",
+      "title": "修正 /facts 进件提示文案并补齐设置页两步验证与恢复码交互抽屉",
+      "summary": "移除 /facts「当前仅演示」文案改为诚实待接入说明，并在 /settings 安全分区新增两步验证（TOTP）开启引导、6 位数字校验表单与恢复码说明抽屉（中英双语、严禁伪造已开启态）。"
+    }
+  ]
+}

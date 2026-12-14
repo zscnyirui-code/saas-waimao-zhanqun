@@ -4,7 +4,7 @@
 // 严格保留既有 <Changelog>（内含 <InquiryPreferences>）与 <LogoPreflight> 契约，不触碰其源码，空库诚实空态。
 
 import type { EnabledAdminLocale } from '@platform/i18n'
-import { type ReactNode, useState } from 'react'
+import { type FormEvent, type ReactNode, useId, useRef, useState } from 'react'
 import {
   getColumnSort,
   NOTIFICATION_EVENTS,
@@ -30,7 +30,7 @@ import { InfoPopover } from '@/components/ui/tooltip'
 
 type MemberSortKey = 'name' | 'mail' | 'role' | 'twoFactor' | 'lastLogin'
 type AuditSortKey = 'time' | 'actor' | 'action' | 'target' | 'ip'
-type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'verification' | 'quietHours' | null
+type SettingsDrawerKind = 'company' | 'export' | 'deleteAccount' | 'invite' | 'verification' | 'quietHours' | 'twoFactorSetup' | 'recoveryCodes' | null
 
 const COPY = {
   'zh-CN': {
@@ -152,8 +152,37 @@ const COPY = {
     secTwoFactorValue: '未开启',
     secAlertLabel: '异地登录告警',
     secAlertValue: '默认强制开启（不受免打扰限制）',
+    secRecoveryLabel: '一次性恢复码',
+    secRecoveryValue: '未生成（需先开启两步验证）',
+    secEnableBtn: '开启两步验证',
+    secRecoveryBtn: '查看恢复码说明',
     secPolicyQ: '哪些操作强制二次确认？',
     secPolicyA: '签署常设自动化授权、修改收款信息、发起退款及删除企业账户均要求明确二次确认并记录审计日志。',
+    // 两步验证与恢复码抽屉
+    drawerTwoFactorTitle: '开启两步验证（TOTP）',
+    drawerTwoFactorDesc: '通过支持 TOTP 的身份验证器应用生成 6 位动态验证码，为登录与高敏操作提供双重保护。',
+    drawerTwoFactorPending: '后端 TOTP 绑定与校验服务待接入。当前仅展示开启步骤与 6 位验证码格式校验预览，提交后不会伪造“已开启”状态。',
+    totpStepperAria: '两步验证开启步骤',
+    totpStep1: '安装验证器应用',
+    totpStep2: '扫描绑定二维码',
+    totpStep3: '输入 6 位动态验证码',
+    totpQrLabel: '二维码与手动绑定密钥',
+    totpQrValue: '待后端 TOTP 服务接入后动态下发（当前不生成假密钥）',
+    totpInputLabel: '6 位动态验证码',
+    totpInputHint: '请输入验证器生成的 6 位数字验证码（允许前导零）。',
+    totpInputPlaceholder: '例如 012345',
+    totpInputError: '请输入完整的 6 位数字验证码。',
+    totpPendingResult: '验证码格式校验通过，但后端 TOTP 校验服务尚未接入，两步验证仍保持“未开启”状态。',
+    totpSubmitBtn: '校验并开启两步验证',
+    drawerRecoveryTitle: '恢复码管理',
+    drawerRecoveryDesc: '当手机遗失或无法访问验证器应用时，可使用一次性恢复码完成身份核验。',
+    drawerRecoveryPending: '后端 TOTP 与恢复码签发服务待接入。需接入服务端并完成两步验证绑定后，方可签发、下载或重置恢复码。',
+    recoveryStatusLabel: '当前恢复码状态',
+    recoveryStatusValue: '未生成（后端服务待接入）',
+    recoveryPolicyLabel: '签发与作废规则',
+    recoveryPolicyValue: '每次签发 10 组一次性恢复码，每组仅可使用一次；重新生成将立即作废旧恢复码。',
+    recoveryRegenBtn: '重新生成恢复码',
+    recoveryDisabledHint: '两步验证未开启且后端服务待接入，暂不可签发或重置恢复码。',
     // 抽屉文案
     drawerCompanyTitle: '编辑公司资料',
     drawerCompanyDesc: '公司中文名、英文名与工厂地址同步用于站点关于我们与报价抬头，须完成后端写入接口接入后提交。',
@@ -283,9 +312,39 @@ const COPY = {
     secTwoFactorValue: 'Off',
     secAlertLabel: 'Unusual Login Alerts',
     secAlertValue: 'Always enabled (bypasses quiet hours)',
+    secRecoveryLabel: 'One-Time Recovery Codes',
+    secRecoveryValue: 'Not generated (enable 2FA first)',
+    secEnableBtn: 'Set Up Two-Factor Auth',
+    secRecoveryBtn: 'Recovery Codes',
     secPolicyQ: 'Which operations require explicit re-confirmation?',
     secPolicyA:
       'Signing automation grants, modifying payout details, issuing refunds, and deleting the company account all require confirmation and audit logging.',
+    drawerTwoFactorTitle: 'Set Up Two-Factor Auth (TOTP)',
+    drawerTwoFactorDesc: 'Generate 6-digit one-time codes with a TOTP authenticator app to protect sign-ins and sensitive actions.',
+    drawerTwoFactorPending:
+      'Backend TOTP enrollment and verification service is not connected yet. You can preview the setup steps and 6-digit code format validation below; submitting will not fabricate an enabled state.',
+    totpStepperAria: 'Two-factor authentication setup steps',
+    totpStep1: 'Install authenticator app',
+    totpStep2: 'Scan enrollment QR code',
+    totpStep3: 'Enter 6-digit code',
+    totpQrLabel: 'QR Code & Manual Setup Key',
+    totpQrValue: 'Issued dynamically once the backend TOTP service connects (no fake secret generated)',
+    totpInputLabel: '6-digit verification code',
+    totpInputHint: 'Enter the 6-digit numeric code from your authenticator app (leading zeros allowed).',
+    totpInputPlaceholder: 'e.g. 012345',
+    totpInputError: 'Please enter a complete 6-digit numeric verification code.',
+    totpPendingResult: 'Code format is valid, but the backend TOTP verification service is not connected yet. Two-factor authentication remains Off.',
+    totpSubmitBtn: 'Verify & Enable 2FA',
+    drawerRecoveryTitle: 'Recovery Codes',
+    drawerRecoveryDesc: 'Use one-time recovery codes to verify your identity if you lose access to your authenticator app.',
+    drawerRecoveryPending:
+      'Backend TOTP and recovery code issuance service is not connected yet. Recovery codes can only be issued, downloaded, or rotated after 2FA enrollment connects.',
+    recoveryStatusLabel: 'Recovery Code Status',
+    recoveryStatusValue: 'Not generated (backend service pending)',
+    recoveryPolicyLabel: 'Issuance & Rotation Policy',
+    recoveryPolicyValue: '10 single-use recovery codes are issued per batch; regenerating immediately invalidates all previous codes.',
+    recoveryRegenBtn: 'Regenerate Recovery Codes',
+    recoveryDisabledHint: 'Unavailable while 2FA is Off and the backend service is pending connection.',
     drawerCompanyTitle: 'Edit Company Profile',
     drawerCompanyDesc: 'Company names and factory details populate your About Us page and quote headers once write APIs are enabled.',
     drawerExportTitle: 'Export All Data (CSV / JSON)',
@@ -317,6 +376,35 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
   const [auditSort, setAuditSort] = useState<SortState<AuditSortKey>>({ key: null, direction: 'none' })
   const [auditDate, setAuditDate] = useState<string>('')
   const [drawer, setDrawer] = useState<SettingsDrawerKind>(null)
+  const [totpCode, setTotpCode] = useState<string>('')
+  const [totpTouched, setTotpTouched] = useState<boolean>(false)
+  const [totpPendingNotice, setTotpPendingNotice] = useState<boolean>(false)
+  const totpInputRef = useRef<HTMLInputElement>(null)
+  const totpInputId = useId()
+  const totpHintId = `${totpInputId}-hint`
+  const totpErrorId = `${totpInputId}-error`
+
+  const totpValidFormat = /^\d{6}$/.test(totpCode.trim())
+  const totpInvalid = totpTouched && !totpValidFormat
+  const totpDescribedBy = totpInvalid ? `${totpHintId} ${totpErrorId}` : totpHintId
+
+  const openDrawer = (kind: SettingsDrawerKind) => {
+    setTotpCode('')
+    setTotpTouched(false)
+    setTotpPendingNotice(false)
+    setDrawer(kind)
+  }
+
+  const handleTotpSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setTotpTouched(true)
+    if (!/^\d{6}$/.test(totpCode.trim())) {
+      setTotpPendingNotice(false)
+      totpInputRef.current?.focus()
+      return
+    }
+    setTotpPendingNotice(true)
+  }
 
   const currentNav = SETTINGS_NAV_SECTIONS.find((item) => item.id === section) ?? SETTINGS_NAV_SECTIONS[0]
   const toggleMemberSort = (key: MemberSortKey) => setMemberSort((prev) => nextSortState(prev, key))
@@ -349,6 +437,10 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
         return { title: t.drawerVerifyTitle, desc: t.drawerVerifyDesc }
       case 'quietHours':
         return { title: t.drawerQuietTitle, desc: t.drawerQuietDesc }
+      case 'twoFactorSetup':
+        return { title: t.drawerTwoFactorTitle, desc: t.drawerTwoFactorDesc }
+      case 'recoveryCodes':
+        return { title: t.drawerRecoveryTitle, desc: t.drawerRecoveryDesc }
       default:
         return null
     }
@@ -776,13 +868,24 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
           {/* 安全（两步验证） */}
           {section === 'security' ? (
             <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
-              <div className="space-y-1">
-                <h2 className="type-h2 text-ink">{t.securityHeading}</h2>
-                <p className="type-body text-ink-muted">{t.securitySubtitle}</p>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h2 className="type-h2 text-ink">{t.securityHeading}</h2>
+                  <p className="type-body text-ink-muted">{t.securitySubtitle}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button type="button" onClick={() => openDrawer('twoFactorSetup')}>
+                    {t.secEnableBtn}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => openDrawer('recoveryCodes')}>
+                    {t.secRecoveryBtn}
+                  </Button>
+                </div>
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <DataRow label={t.secTwoFactorLabel} value={t.secTwoFactorValue} />
                 <DataRow label={t.secAlertLabel} value={t.secAlertValue} />
+                <DataRow label={t.secRecoveryLabel} value={t.secRecoveryValue} />
               </div>
               <Accordion type="multiple">
                 <AccordionItem value="reconfirm-policy">
@@ -798,17 +901,89 @@ export function OpsSettingsWorkbench({ locale, title, changelogSlot, logoPreflig
         </div>
       </div>
 
-      <Sheet open={drawer !== null} onOpenChange={(open) => !open && setDrawer(null)}>
-        <SheetContent side="right" closeLabel={t.closeDrawer}>
+      <Sheet open={drawer !== null} onOpenChange={(open) => !open && openDrawer(null)}>
+        <SheetContent side="right" closeLabel={t.closeDrawer} className="w-full sm:w-3/4 max-w-md">
           {drawerMeta ? (
             <>
               <SheetHeader>
                 <SheetTitle>{drawerMeta.title}</SheetTitle>
                 <SheetDescription>{drawerMeta.desc}</SheetDescription>
               </SheetHeader>
-              <div className="mt-2 space-y-3">
-                <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
-              </div>
+              {drawer === 'twoFactorSetup' ? (
+                <div className="mt-2 space-y-4">
+                  <div className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-3 type-caption text-warn">{t.drawerTwoFactorPending}</div>
+                  <Stepper aria-label={t.totpStepperAria}>
+                    <StepperItem step={1} label={t.totpStep1} state="current" />
+                    <StepperItem step={2} label={t.totpStep2} state="upcoming" />
+                    <StepperItem step={3} label={t.totpStep3} state="upcoming" />
+                  </Stepper>
+                  <DataRow label={t.totpQrLabel} value={t.totpQrValue} />
+                  <form noValidate onSubmit={handleTotpSubmit} className="space-y-3">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor={totpInputId} className="type-body-strong text-ink">
+                        {t.totpInputLabel}
+                      </label>
+                      <p id={totpHintId} className="type-caption text-ink-muted">
+                        {t.totpInputHint}
+                      </p>
+                      <input
+                        ref={totpInputRef}
+                        id={totpInputId}
+                        name="totpCode"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="\d{6}"
+                        maxLength={6}
+                        required
+                        value={totpCode}
+                        placeholder={t.totpInputPlaceholder}
+                        aria-invalid={totpInvalid ? 'true' : 'false'}
+                        aria-describedby={totpDescribedBy}
+                        onChange={(event) => {
+                          setTotpCode(event.target.value)
+                          if (totpPendingNotice) setTotpPendingNotice(false)
+                        }}
+                        onBlur={() => {
+                          if (totpCode.length > 0) setTotpTouched(true)
+                        }}
+                        className="ui-interactive min-h-12 w-full rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 font-mono text-base tracking-[0.3em] text-ink placeholder:tracking-normal placeholder:text-ink-subtle hover:border-line-strong focus-visible:border-brand aria-invalid:border-danger"
+                      />
+                      {totpInvalid ? (
+                        <p id={totpErrorId} role="alert" className="type-caption text-danger">
+                          {t.totpInputError}
+                        </p>
+                      ) : null}
+                    </div>
+                    {totpPendingNotice ? (
+                      <div role="status" className="rounded-[var(--radius-control)] border border-line bg-surface-muted px-3.5 py-3 type-caption text-ink">
+                        {t.totpPendingResult}
+                      </div>
+                    ) : null}
+                    <Button type="submit" className="w-full">
+                      {t.totpSubmitBtn}
+                    </Button>
+                  </form>
+                </div>
+              ) : drawer === 'recoveryCodes' ? (
+                <div className="mt-2 space-y-4">
+                  <div className="rounded-[var(--radius-control)] bg-warn-soft px-3.5 py-3 type-caption text-warn">{t.drawerRecoveryPending}</div>
+                  <div className="space-y-3">
+                    <DataRow label={t.recoveryStatusLabel} value={t.recoveryStatusValue} />
+                    <DataRow label={t.recoveryPolicyLabel} value={t.recoveryPolicyValue} />
+                  </div>
+                  <div className="space-y-2">
+                    <Button type="button" variant="outline" className="w-full" disabled>
+                      {t.recoveryRegenBtn}
+                    </Button>
+                    <p className="type-caption text-ink-muted">{t.recoveryDisabledHint}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-2 space-y-3">
+                  <DataRow label={t.drawerFieldStatus} value={t.drawerFieldStatusVal} />
+                </div>
+              )}
             </>
           ) : null}
         </SheetContent>
