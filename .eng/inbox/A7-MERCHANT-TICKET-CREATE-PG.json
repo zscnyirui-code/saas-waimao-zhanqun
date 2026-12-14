@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "created_at": "2026-12-14T01:25:00Z",
+  "actions": [
+    {
+      "type": "task_note",
+      "id": "A7-MERCHANT-TICKET-CREATE-PG",
+      "note": "新增 POST /api/support/tickets 真库持久化接口与独立验收测试：同事务写入 ticket（ADMIN/OPEN）、首条 USER ticket_message 与无 PII 审计日志；按 (tenantId, userId, idempotencyKey) 推导确定性 UUIDv5 实现跨会话幂等重放与 409 冲突保护，不占用 external_ref。"
+    },
+    {
+      "type": "changelog",
+      "entry": "feat(a7): 落地商户后台普通工单创建接口 POST /api/support/tickets 真库同事务持久化与幂等保护（A7-MERCHANT-TICKET-CREATE-PG）"
+    }
+  ]
+}

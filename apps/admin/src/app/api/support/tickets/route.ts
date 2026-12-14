@@ -1,0 +1,156 @@
+// A7-02: persist a merchant's general or site support ticket with its opening message in one transaction.
+import { createHash } from 'node:crypto'
+import { ERROR_CODES } from '@platform/core'
+import { z } from 'zod'
+import { getDb } from '@/server/db'
+import { currentSession } from '@/server/session'
+
+export const dynamic = 'force-dynamic'
+
+const headers = { 'Cache-Control': 'private, no-store' }
+const maxBytes = 16384
+
+const schema = z.strictObject({
+  category: z.enum(['GENERAL', 'SITE']),
+  priority: z.enum(['LOW', 'NORMAL', 'HIGH', 'URGENT']).default('NORMAL'),
+  subject: z
+    .string()
+    .transform((value) => value.trim())
+    .refine((value) => value.length > 0 && value.length <= 200),
+  body: z
+    .string()
+    .transform((value) => value.trim())
+    .refine((value) => value.length > 0 && value.length <= 8000),
+  idempotencyKey: z
+    .string()
+    .transform((value) => value.trim())
+    .refine((value) => value.length > 0 && value.length <= 128),
+})
+
+function failure(
+  code: 'unauthenticated' | 'forbidden' | 'invalid_input' | 'idempotency_conflict' | 'external_unavailable',
+  status: number = ERROR_CODES[code],
+) {
+  return Response.json({ code }, { status, headers })
+}
+
+function deriveTicketId(tenantId: string, userId: string, idempotencyKey: string): string {
+  const digest = createHash('sha256').update(`a7-ticket-create-v1:${tenantId}:${userId}:${idempotencyKey}`).digest()
+  const bytes = Uint8Array.from(digest.subarray(0, 16))
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x50
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80
+  const hex = Buffer.from(bytes).toString('hex')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`
+}
+
+async function readPayload(request: Request) {
+  if (!request.body) return failure('invalid_input')
+  const bytes = new Uint8Array(maxBytes)
+  const reader = request.body.getReader()
+  let length = 0
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      if (value.byteLength > bytes.length - length) {
+        void reader.cancel().catch(() => {})
+        return failure('invalid_input', 413)
+      }
+      bytes.set(value, length)
+      length += value.byteLength
+    }
+    const result = schema.safeParse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length))))
+    return result.success ? result.data : failure('invalid_input')
+  } catch {
+    return failure('invalid_input')
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+export async function POST(request: Request): Promise<Response> {
+  try {
+    const session = await currentSession()
+    if (!session) return failure('unauthenticated')
+    const url = new URL(request.url)
+    if (request.headers.get('origin') !== url.origin) return failure('forbidden')
+    if (url.search) return failure('invalid_input')
+    if (request.headers.get('content-type')?.split(';', 1)[0]?.trim().toLowerCase() !== 'application/json') {
+      return failure('invalid_input', 415)
+    }
+
+    const payload = await readPayload(request)
+    if (payload instanceof Response) return payload
+
+    const db = await getDb()
+    return await db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+      const { tenantId, userId } = session
+      const actor = await tx.query<{ role: string }>(
+        `SELECT m.role FROM membership m JOIN tenant t ON t.id = m.tenant_id
+         WHERE m.tenant_id = $1 AND m.user_id = $2 AND m.status = 'ACTIVE'
+           AND t.status IN ('ONBOARDING', 'ACTIVE') FOR SHARE OF t, m`,
+        [tenantId, userId],
+      )
+      const role = actor.rows[0]?.role
+      if (!role || role === 'VIEWER') return failure('forbidden')
+
+      const ticketId = deriveTicketId(tenantId, userId, payload.idempotencyKey)
+      const inserted = await tx.query<{ id: string; status: string }>(
+        `INSERT INTO ticket (id, tenant_id, category, priority, subject, source, opened_by, context)
+         VALUES ($1, $2, $3, $4, $5, 'ADMIN', $6, '{}'::jsonb)
+         ON CONFLICT (id) DO NOTHING
+         RETURNING id, status`,
+        [ticketId, tenantId, payload.category, payload.priority, payload.subject, userId],
+      )
+      const created = inserted.rows[0]
+      if (created) {
+        await tx.query(
+          `INSERT INTO ticket_message (tenant_id, ticket_id, author_type, author_id, body, attachments)
+           VALUES ($1, $2, 'USER', $3, $4, '[]'::jsonb)`,
+          [tenantId, created.id, userId, payload.body],
+        )
+        await tx.query(
+          `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+           VALUES ($1, 'USER', $2, 'support.ticket.create', 'ticket', $3, $4::jsonb)`,
+          [tenantId, userId, created.id, JSON.stringify({ category: payload.category, priority: payload.priority, source: 'ADMIN' })],
+        )
+        return Response.json({ id: created.id, status: created.status }, { status: 201, headers })
+      }
+
+      const existing = await tx.query<{
+        id: string
+        status: string
+        category: string
+        priority: string
+        subject: string
+        source: string
+        opened_by: string | null
+        body: string | null
+      }>(
+        `SELECT t.id, t.status, t.category, t.priority, t.subject, t.source, t.opened_by, m.body
+         FROM ticket t
+         LEFT JOIN ticket_message m ON m.tenant_id = t.tenant_id AND m.ticket_id = t.id
+         WHERE t.tenant_id = $1 AND t.id = $2
+         ORDER BY m.created_at ASC, m.id ASC
+         LIMIT 1`,
+        [tenantId, ticketId],
+      )
+      const row = existing.rows[0]
+      if (
+        !row ||
+        row.category !== payload.category ||
+        row.priority !== payload.priority ||
+        row.subject !== payload.subject ||
+        row.body !== payload.body ||
+        row.opened_by !== userId ||
+        row.source !== 'ADMIN'
+      ) {
+        return failure('idempotency_conflict')
+      }
+      return Response.json({ id: row.id, status: row.status }, { status: 200, headers })
+    })
+  } catch (error) {
+    if (error instanceof Error && error.message === '该用户不是此租户的 ACTIVE 成员') return failure('forbidden')
+    return failure('external_unavailable')
+  }
+}
