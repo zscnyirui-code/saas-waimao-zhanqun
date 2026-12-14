@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "a8a878ff37b110b141fb7c32140eaa2b5415295749bcde4025fb7574330d1f8f",
+  "head": "0ee98899132b0453f173426e591fb493834339d5124f08eccc34b066ec25c4de",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5676,
+  "seq": 5677,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -30186,11 +30186,17 @@
       "id": "B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "在 packages/rpc-client/src/procedures.ts 的 products.upsert 过程入口显式校验 input.variants：当传入非 undefined 且非数组（null、对象、字符串、数字、布尔值）时抛出 AppError('invalid_input', 'variants must be an array')，防止静默降级为 [] 清空已有变体；新增锁定单测 packages/rpc-client/tests/b4-product-variants-array-shape-rpc.test.ts 并通过 Biome 2.6.6 离线检查。",
+          "ts": "2026-12-14T03:56:33.799Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商品保存入口拒绝显式非数组的变体清单，避免清空旧规格（Dot3）",
-      "updated_at": "2026-12-13T09:45:31.680Z"
+      "updated_at": "2026-12-14T03:56:33.799Z"
     },
     "B4-QUOTE-TIER-MINIMUM": {
       "attempts": 0,

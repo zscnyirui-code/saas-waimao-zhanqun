@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：products.upsert 显式校验 variants 外层数组形态（B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC）</h3>
+      <p>修复 products.upsert 对非数组 variants 静默回退为空数组的问题，非数组载荷显式返回 400 invalid_input 且不触发 upsertProduct，保留省略 variants 时默认 [] 与合法数组写入行为。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot3：本人接单询盘可保存内部报价草稿（E1-OWN-INQUIRY-QUOTE-DRAFT-CREATE-PG）</h3>
       <p>草稿只写入已授权的当前接单人的同租户询盘，同一操作只留一份草稿和一条审计；没有发送或报价金额计算。</p>
     </article>
