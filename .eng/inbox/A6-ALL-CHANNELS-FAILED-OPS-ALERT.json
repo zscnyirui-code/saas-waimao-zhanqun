@@ -1,15 +1,18 @@
 {
   "schema": 1,
-  "actor": "gemini:swarm",
+  "actor": "gemini",
   "operations": [
     {
       "op": "task_note",
-      "task_id": "A6-ALL-CHANNELS-FAILED-OPS-ALERT",
-      "note": "完成 A6-06 全渠道失败通知运营告警与恢复模块 packages/db-repositories/src/notification-failed-ops-alert.ts：接入既有 worker 单租户计数 readAllChannelsFailedCount 并写审计；双租户隔离、0->2->2->1 去重更新同一告警、读失败不视为零不误清、归零单次恢复、再次非零另起新告警；严格脱敏不回传收件人/载荷/原始错误且不外发不计费。新增独立锁定验收测试 packages/db-repositories/tests/a6-all-channels-failed-ops-alert.test.ts。"
+      "id": "A6-ALL-CHANNELS-FAILED-OPS-ALERT",
+      "text": "完成 A6-06 全渠道失败通知运营告警与恢复模块 packages/db-repositories/src/notification-failed-ops-alert.ts：接入既有 worker 单租户计数 readAllChannelsFailedCount 并写审计；双租户隔离、0->2->2->1 去重更新同一告警、读失败不视为零不误清、归零单次恢复、再次非零另起新告警；严格脱敏不回传收件人/载荷/原始错误且不外发不计费。新增独立锁定验收测试 packages/db-repositories/tests/a6-all-channels-failed-ops-alert.test.ts。"
     },
     {
       "op": "changelog",
-      "entry": "A6-ALL-CHANNELS-FAILED-OPS-ALERT: 接入 worker 单租户全渠道失败通知计数到运营告警状态机（去重更新、读失败保活、归零单次恢复与脱敏审计）。"
+      "date": "2026-12-14",
+      "task": "A6-ALL-CHANNELS-FAILED-OPS-ALERT",
+      "title": "A6-06 全渠道失败通知运营告警与恢复",
+      "summary": "接入 worker 单租户全渠道失败通知计数到运营告警状态机，实现双租户隔离、去重更新、读失败保活、归零单次恢复、再次非零另起与脱敏审计。"
     }
   ]
 }
