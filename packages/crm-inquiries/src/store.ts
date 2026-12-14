@@ -59,6 +59,7 @@ export interface SubmissionSnapshot {
 export interface CrmInquiriesStore {
   readonly deps: CrmInquiriesDeps
   readonly inquiriesById: Map<string, MutableInquiry>
+  readonly lastBuyerActivityMsById: Map<string, number>
   readonly contactsByKey: Map<string, MutableContact>
   readonly policiesByTenant: Map<string, StoredPolicy>
   readonly submissionIdem: Map<string, SubmissionSnapshot>
@@ -70,6 +71,7 @@ export function createCrmInquiriesStore(deps: CrmInquiriesDeps): CrmInquiriesSto
   return {
     deps,
     inquiriesById: new Map(),
+    lastBuyerActivityMsById: new Map(),
     contactsByKey: new Map(),
     policiesByTenant: new Map(),
     submissionIdem: new Map(),
