@@ -10,6 +10,58 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告（FIX-VERIFY-LOCKED-TESTS-REPORT）</h3>
+      <p>修复 tools/accept/verify-locked-tests.mjs 在 Vitest 批次非零退出时丢弃 JSON 报告与 stderr 尾部并把整批虚标为全失败的问题，在保持严格 fail-closed 的前提下精准输出批次编号、真实失败/未执行文件、首个失败断言摘要及异常 stderr 尾部，方便 P0 与 Dot PR 快速定位 CI 失败断言。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定商品新译文随显式发布切换的买家读回（C6-PRODUCT-COPY-RELEASE-DOT5）</h3>
+      <p>新增正向锁测 1/1，后台类型、Biome 和新旧相关测试锁通过。使用合成会话、商品状态夹具与显式配置的内存发布目标，不验证审批、冷启动、外部搜索或真实部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐 Git-v2 交叉评审 XR-* 独立身份门禁（FIX-ENG-26-XR-GIT-V2-POLICY）</h3>
+      <p>在保留既有锁定测试不变的前提下新增 readGitClaimPolicyWithXr 并接入 agents-policy，核验 XR-* 独立租约与分支/身份隔离，解锁交叉评审 PR 自动放行。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：同一买家两张分单，销售重试各取原草稿回执（D2-E1-ASSIGNED-RECEIPTS-DOT5）</h3>
+      <p>新增 D2/E1 联验 1/1，既有 3 文件正向选测 5/5，另 22 项未选。后台 TypeScript、Biome 和新旧共 6 份测试锁核验通过。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：商户后台五大核心操作页接入真实 PostgreSQL API 闭环（LAUNCH-P0-ADMIN-CORE-WIRING）</h3>
+      <p>为商户后台开通向导（目标市场与站点语言）、商品管理与事实账本（含 UTC 到期与高风险证据门禁）、站点发布与版本回滚台、询盘收件箱与受控双语回复工作台（含待填承诺阻断与沙盒代发回执）、报价签发与收款请求（含同事务 quote_version 与 TEST 沙盒/线下核销诚实标识）接通真实 PostgreSQL 成员事务接口与客户端交互闭环。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：买家询盘表单接入 Turnstile 人机验证并放行边缘 CSP（D1-FORM-TURNSTILE-WIDGET）</h3>
+      <p>为买家站询盘表单接入按需加载的 Cloudflare Turnstile 容器与三语错误提示，放行 Storefront Worker / site-engine CSP，保持首屏零第三方脚本与既有视觉基线不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复运营台租户详情与工单详情页生产构建 500（FIX-OPS-DETAIL-RSC-BOUNDARY）</h3>
+      <p>抽离 parseJitState/parseTicketStatus 至纯共享模块 detail-state.ts，解除服务端页面调用 client 模块函数的 RSC 边界错误，并加全量 page.tsx 边界守护锁定测试。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：三端 Next 应用补齐 Content-Security-Policy 安全响应头（SEC-CSP-HEADERS）</h3>
+      <p>为 admin、www、ops 配置完整 CSP 策略，防止点击劫持、base 标签劫持与插件注入，且兼容 Next.js 水合与编辑器预览。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：为平台运营台补齐员工鉴权与强制 2FA 拦截守卫（OPS-STAFF-AUTH-2FA）</h3>
+      <p>运营台新增 Next.js proxy.ts 鉴权中间件、HMAC-SHA256 签名 ops_session 会话与 /login 强制 TOTP 2FA 登录页，消除未登录直访运营台全部页面的高危缺口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户后台落地 L08 协议重大更新重签拦截页（LEGAL-RESIGN-GATE）</h3>
+      <p>新增 /legal-hold 协议重签拦截与逐项同意确认流程，覆盖 5 类必签协议、无默认预选与防开放重定向。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户后台落地 D07/C8 自定义域名管理工作台（DOMAIN-C8-UI）</h3>
+      <p>升级 /site/domains，支持域名校验与 TXT/CNAME 引导生成、身份核验确认、CAA 提示、原生弹窗解绑二次确认与健康事件日志。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户发布链路接通买家功能页模板编译（BUYER-PAGES-PUBLISH-WIRE）</h3>
+      <p>merchant-site-compile.ts 组装真实租户与上架商品数据并向 compileStaticSiteRelease 传入 buyerPages，使产品目录、工厂实力、OEM/ODM、资料下载、隐私中心与询盘篮页在发布时自动生成。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐买家基础页语义 H1 与贸易术语空档案引导入口（A11Y-EDITOR-BUYER-H1）</h3>
+      <p>买家站联系/隐私/条款/404 页面具备完整 &lt;h1&gt; 无障碍层级；/facts/incoterms 未建档时提供跳转 /facts 完善企业档案的明确入口。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通买家站 storefront-worker 询盘与页脚举报直连真库及商户收件箱受控回复闭环（LAUNCH-P0-INQUIRY-WORKER-PG）</h3>
       <p>在 apps/storefront-worker/src/api.ts、index.ts、types.ts 接入 pgEdge 只写真库入口，按主机名与已发布产物解析可信站点归属，表单与 JSON 询盘直连 acceptPublicInquiryInDb、页脚举报 /_api/report 直连 acceptFooterReportInDb，并补齐覆盖 PGlite 与原生 PG 的端到端独立锁测。</p>
     </article>

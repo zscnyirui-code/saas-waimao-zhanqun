@@ -3,7 +3,8 @@ import { LanguageSwitcher } from '@/components/language-switcher'
 import en from '@/components/messages/en.json'
 import zhCN from '@/components/messages/zh-CN.json'
 import { OpsShell } from '@/components/ops-shell'
-import { parseTicketStatus, TicketDetailWorkbench } from '@/components/workbench/ticket-detail'
+import { parseTicketStatus } from '@/components/workbench/detail-state'
+import { TicketDetailWorkbench } from '@/components/workbench/ticket-detail'
 
 export const dynamic = 'force-dynamic'
 
