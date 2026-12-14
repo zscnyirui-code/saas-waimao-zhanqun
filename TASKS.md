@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1159 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1160 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 82 |
-| 就绪（ready） | 892 |
+| 就绪（ready） | 893 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 892
+## 就绪（ready）· 893
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -492,6 +492,7 @@
 | E1-EQUAL-TOTAL-DRAFT-PREVIEW-DOT5 | 锁定同额换行报价草稿修订后的双语量价预览 | review | P1 | FRZ-05、PKG-03、PKG-11、PKG-28 | E1 |  |  |  |
 | E1-OWN-INQUIRY-QUOTE-DRAFT-CREATE-PG | 为本人当前接单询盘保存内部报价草稿 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-11、PKG-18 | E1 |  |  |  |
 | E1-OWN-INQUIRY-QUOTE-DRAFT-HTTP | 为本人接单的询盘提供内部报价草稿接口 | feature | P1 | FRZ-04、FRZ-09、PKG-18 | E1 |  |  |  |
+| E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | 商户按询盘和报价编号读取本人未发送草稿 | feature | P1 |  | E1 |  |  |  |
 | E1-PROFORMA-TAX-LOCALE-INTAKE-DOT5 | 核对并登记英文形式发票默认税费提示的语言缺口 | review | P1 | FRZ-05、PKG-03、PKG-11、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-INCOTERMS | E1 报价草稿支持企业档案中的其余六个贸易术语并提供双语进口责任提示 | fix | P1 | FRZ-04、FRZ-05、PKG-03、PKG-11、PKG-15、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-LINE-UNIT | E1 报价草稿、修订和双语单据逐行保留计量单位 | fix | P1 | FRZ-04、FRZ-05、PKG-11、PKG-15、PKG-28 | E1 |  |  |  |
