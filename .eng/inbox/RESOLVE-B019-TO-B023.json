@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "blocker_resolve",
+      "id": "B-019",
+      "resolution": "PR #296（B7-DNT-MERCHANT-HTTP）已于 2026-12-13T03:37:04Z 合入 main，原远端领取回执阻塞已解除。"
+    },
+    {
+      "op": "blocker_resolve",
+      "id": "B-020",
+      "resolution": "PR #361（B4-PRODUCT-VARIANT-READ-PG）已于 2026-12-13T10:05:54Z 合入 main，原租约回读阻塞已解除（对齐任务备注核销要求）。"
+    },
+    {
+      "op": "blocker_resolve",
+      "id": "B-021",
+      "resolution": "PR #525（D3-OWN-REPLY-DELIVERY-PG）已于 2026-12-13T10:57:02Z 合入 main，原验收锁保存阻塞已解除。"
+    },
+    {
+      "op": "blocker_resolve",
+      "id": "B-022",
+      "resolution": "PR #524（D5-CHAT-EN-LEAD-VARIANTS）已于 2026-12-13T11:08:23Z 合入 main，原验收锁保存阻塞已解除。"
+    },
+    {
+      "op": "blocker_resolve",
+      "id": "B-023",
+      "resolution": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）已由所有者于 2026-12-13T18:54:45Z 复核合入 main，替代冲突 PR #938 完成销项。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "title": "巡检清障：无损转换 PR #938 并批量销项 B-019–B-023",
+      "summary": "将冲突 PR #938 无损转换为 .eng/inbox/RESOLVE-B019-TO-B023.json 分片，同步核销已由 #296、#361、#525、#524、#848 合入 main 解除的过期阻塞项 B-019 至 B-023。"
+    }
+  ]
+}
