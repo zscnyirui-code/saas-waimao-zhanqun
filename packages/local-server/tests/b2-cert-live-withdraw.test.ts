@@ -9,7 +9,7 @@ import { createLocalPlatformCluster } from '../src/index.ts'
 
 const hostname = 'b2-cert-withdraw-fixture.sites.neutral-host.test'
 const wallTitles = { en: 'Quality Certifications', 'zh-CN': '质量认证证书' } as const
-const unrelatedCopy = 'Precision CNC Aluminum Housings — OEM & ODM'
+const unrelatedCopy = 'Precision CNC Aluminum Housings — OEM and ODM'
 
 afterEach(() => {
   vi.unstubAllGlobals()
