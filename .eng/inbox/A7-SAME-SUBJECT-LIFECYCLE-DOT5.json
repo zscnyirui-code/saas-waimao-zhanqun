@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"A7-SAME-SUBJECT-LIFECYCLE-DOT5","title":"锁定商户同题普通工单和网站工单各自的办结、关闭与重开进度","kind":"review","priority":"P1","module":"A7","deps":["FRZ-04","FRZ-09","PKG-15","PKG-18"],"fps":[],"accept":"同店同人同题提交 GENERAL 与 SITE，各按原编号 GET。通过本人正常数据库事务分单办结、关闭、重开和补充，核对分类、优先级、消息、时间与创建审计各自独立。不声称有关闭接口或真实外发。"},
+    {"op":"task_note","id":"A7-SAME-SUBJECT-LIFECYCLE-DOT5","text":"b1e309b7，A7-02。80 迁移 PGlite，合成同店同人以相同标题分别提交 GENERAL（默认 NORMAL）和 SITE（HIGH）。#956 两次 POST 取得不同编号；甲办结后关闭，乙直接关闭，再只重开乙追加一条本人说明。每阶段都按两个原编号调用 #971 GET，五轮共十次。甲保留办结及关闭时间；乙清除关闭时间。类别、优先级、原消息和创建审计仍各归原单。状态变更与追加说明仅用 0140 本人事务 SQL 夹具，非 HTTP 写接口。未验界面、实际客服、Chatwoot 或外发。"},
+    {"op":"task_note","id":"A7-SAME-SUBJECT-LIFECYCLE-DOT5","text":"新增 apps/admin/tests/a7-same-subject-lifecycle-dot5.test.ts 1/1，提交和查询两文件选跑 3/3（另 7 未选）；Admin tsc、Biome、新旧 6 锁通过。"},
+    {"op":"changelog","date":"2026-12-14","task":"A7-SAME-SUBJECT-LIFECYCLE-DOT5","title":"同题工单按编号独立读回关闭和重开结果","summary":"用同题双单核对不同进度与原始消息，不改业务实现。"}
+  ]
+}
