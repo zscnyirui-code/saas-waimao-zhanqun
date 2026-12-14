@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：商户读取本人已提交工单的进展（接管 PR #302）（A7-OWN-TICKET-STATUS-READ-PG）</h3>
+      <p>新增 GET /api/support/tickets/[ticketId]/status 只读接口与真库 PostgreSQL 锁定验收测试，在 MEMBER 只读事务中严格按 (tenant_id, opened_by, id) 返回 status、firstResponseDueAt 与 firstRespondedAt，不暴露分配信息或上下文。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：新增企业已保存品牌色对文字对比度只读接口（B3-05，接管 PR #313）（B3-STORED-BRAND-COLOR-CONTRAST-READ）</h3>
       <p>落地 GET /api/company/brand/color-contrast 与全量迁移隔离库独立锁测，仅依据租户 brand.design_tokens 已保存色值评测六组文字对比度并返回 private, no-store 响应。</p>
     </article>

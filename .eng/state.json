@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "8d4f92cee1891405199c9cf6b6b22d2d4afdf7a8fb5b6c23ec586506b3c23974",
+  "head": "ef83802217dc7fa0ffe72d494912c6e844477d3876e0377a48307127020caa30",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5674,
+  "seq": 5675,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24456,12 +24456,18 @@
       "id": "A7-OWN-TICKET-STATUS-READ-PG",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "接管超 24 小时停滞草稿 PR #302（agents:stale-takeover），基于最新 main 重建并补齐 eng-claim-v2 租约、Biome 2.6.6 离线校验与 .eng/inbox/A7-OWN-TICKET-STATUS-READ-PG.json 分片。保留原独立锁测 SHA-256（781446a200bbc2d512db181a8cb7e609bea390bd185d22b10b2bfae54e8535cb）与只读接口 GET /api/support/tickets/[ticketId]/status。",
+          "ts": "2026-12-14T03:52:07.606Z"
+        }
+      ],
       "parent": "M-A7",
       "priority": "P2",
       "status": "ready",
       "title": "商户读取本人已提交工单的进展（PR #302 补登）",
-      "updated_at": "2026-12-12T14:51:39.442Z"
+      "updated_at": "2026-12-14T03:52:07.606Z"
     },
     "A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX": {
       "accept": "依据 #410 商户工作线交接，平台子域仅分配或路由已清退时，默认和点名两种本地诊断均不得判为已就绪，提供平台子域挂接提示；已挂接本租户路由时正常。不改路由、其他检查或自定义域名策略，不请求外部 DNS。",
