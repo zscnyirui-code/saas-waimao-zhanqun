@@ -1,0 +1,44 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B1-MULTIMODEL-SOURCE-INTAKE-DOT5",
+   "title": "核验同一外部资料内两款商品的型号、功率与起订量归属",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "PKG-07"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "合成旧站 HTML 与导出键值文本分别按单款、正逆双款核对真实外部导入候选的主体、值与出处；错绑只登记 Dot2 修复，不修改业务或原锁，不入库或发布。"
+  },
+  {
+   "op": "task_add",
+   "id": "B1-MULTIMODEL-SOURCE-SCOPE",
+   "title": "外部资料按显式型号分段归属商品候选事实",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "PKG-07"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "dot2：apps/parser 新增独立锁测。旧站 HTML 和导出键值文本按显式 Model 分段，正逆序各归本款，保留型号文本、值及出处；歧义项不绑定，留待复核，不猜测或合并。单款和公司字段不变，与结构化向导分开验。"
+  },
+  {
+   "op": "task_note",
+   "id": "B1-MULTIMODEL-SOURCE-INTAKE-DOT5",
+   "text": "20c099a4 B1-08/15、B2-01：importExternalSource 读合成旧站与导出文本。0017-A 为 12 W/160 pcs，0017-B 为 24 W/800 pcs。两来源各按 AB、BA 输入，4 组的第 4–6 行型号、功率、起订量均错绑首款（12/24）。单款对照 12/12 正确；全部 36 条值、来源和行号均保留。结构化向导另取主体，本次不涉及真实抓取、入库或发布。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B1-MULTIMODEL-SOURCE-INTAKE-DOT5",
+   "title": "登记外部资料内多款商品的候选错绑",
+   "summary": "后款的规格挂到了首款。已登记给 dot2，尚未修复。"
+  }
+ ]
+}
