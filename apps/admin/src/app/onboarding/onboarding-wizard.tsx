@@ -10,6 +10,7 @@ import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
+import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
 
 type StepKey = 'industry' | 'upload' | 'capture' | 'theme' | 'generate' | 'launch'
@@ -292,6 +293,7 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
             </div>
 
             <OnboardingIndustryConfirm locale={uiLanguage} onContinue={handleNext} />
+            <OnboardingMarketsConfirm locale={uiLanguage} onContinue={handleNext} />
           </section>
         ) : null}
 

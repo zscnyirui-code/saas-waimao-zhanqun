@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "LAUNCH-P0-ADMIN-CORE-WIRING",
+      "text": "查阅现代 Web 指南（MWG guide IDs: html, accessibility, forms, responsive-table, card, breadcrumbs），严格沿用 Tokens v2 语义类与 Radix Sheet / SegmentedControl / SortableHeader / Breadcrumb 共用原语，保持零裸十六进制色值与既有 DOM 锁测边界。J2-03 TDD 先行编写并锁定 apps/admin/tests/launch-p0-admin-core-wiring-api.test.ts 与 apps/admin/tests/launch-p0-admin-core-wiring-ui.test.ts（.eng/test-locks/launch-p0-admin-core-wiring-tests.json，先证 10/10 行为级红灯）。在 DB_ENTRY=admin（仅 app_user/app_auth 角色，全走 db.asTenant 且租户与用户严格取自服务端会话）下打通五大商户后台核心操作页真实 PostgreSQL API 与界面闭环：1）开通向导（/onboarding + GET/POST /api/onboarding/markets）在行业确认后持久化 ISO-2 目标市场与 BCP-47 站点启用语言，同步维护 site_settings_shape 一致性并支持跨会话读回；2）商品与事实账本（/products + /facts + /api/merchant/products* + /api/merchant/facts*）支持商品新建、多语种文案保存、上架状态切换，候选事实录入、人工确认、高风险无核验证据 409 阻断及 UTC 日界到期状态展示；3）站点发布台（/site/releases + GET/POST /api/releases + POST /api/releases/[releaseId]/rollback）支持读取草稿与发布历史、显式触发数据库受控质检发布（阻断时保留 FAILED 版本与 qa_report 且不动线上指针）、展示真实上线版本回执及历史版本受控回滚；4）询盘收件箱与双语受控回复（/inquiries + /api/merchant/inquiries*）支持收件箱加载、VIEWER 联系方式脱敏、认领接单、双语回复草稿保存、未决商业承诺待填项（pending_fields）强制阻断发送，以及填清后按列授权排入 outbound_message（如实展示 QUEUED · SANDBOX_QUEUE 沙盒队列，不虚报外部已送达）；5）报价与收款请求（/quotes + /api/merchant/quotes* + GET/POST /api/payment-requests）支持报价草稿明细创建/更新、数据库重算总额、人工批准签发并在同一事务写入不可变 quote_version、创建里程碑付款计划与收款请求（如实区分 PSP_SANDBOX 测试模式与 OFFLINE_MANUAL 线下人工核销，不虚报真实资金结算）。沙盒 / PGlite 全量迁移库 10/10 验收测试与既有 33 组 539 条后台锁定回归测试全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "LAUNCH-P0-ADMIN-CORE-WIRING",
+      "title": "商户后台五大核心操作页接入真实 PostgreSQL API 闭环",
+      "summary": "为商户后台开通向导（目标市场与站点语言）、商品管理与事实账本（含 UTC 到期与高风险证据门禁）、站点发布与版本回滚台、询盘收件箱与受控双语回复工作台（含待填承诺阻断与沙盒代发回执）、报价签发与收款请求（含同事务 quote_version 与 TEST 沙盒/线下核销诚实标识）接通真实 PostgreSQL 成员事务接口与客户端交互闭环。"
+    }
+  ]
+}
