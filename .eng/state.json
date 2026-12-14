@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "500ac66682065a91cd5229dfcf514cb708bfa7a39d9fbae41c50d60eb659636f",
+  "head": "d229bb8679387f42552b1ae020e1169a8c75d646f9502f2401ddf06ab4eb7f97",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6134,
+  "seq": 6137,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45639,6 +45639,30 @@
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-14T08:30:20.487Z"
     },
+    "FIX-VERIFY-LOCKED-TESTS-BUDGET": {
+      "accept": "1. tools/accept/run.mjs 的 verify:locked-tests 保持 required: true，超时预算 >= 60 分钟；2. tools/accept/verify-locked-tests.mjs 导出 DEFAULT_VITEST_BATCH_TIMEOUT_MS >= 25 分钟且显式 batchTimeoutMs 覆盖仍 fail-closed；3. .github/workflows/agents-ci.yml 的 timeout-minutes >= 110；4. 新增 J2-03 独立锁测先红后绿，现有 accept 与 eng 门禁全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T23:00:12.616Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-VERIFY-LOCKED-TESTS-BUDGET",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检确认仓内锁定清单已增至 985 份 / 1122 个唯一测试文件（apps/admin 306、db-repositories 122），leading-steps (~13-15m) + verify:locked-tests 35m 上限（单批 15m）已在 #1222（LAUNCH-REAL-PG-E2E 两次 50m41s / 49m33s）、#1223（XR-ENG-22 49m21s）、#1215（32m19s / 48m36s / 37m59s）及多个 dot PR 上频繁触发超时假红。在零豁免、零放宽、保持默认并发<=2与 fail-closed 的前提下：1）run.mjs 将 verify:locked-tests step timeoutMs 提至 60m；2）verify-locked-tests.mjs 将 DEFAULT_VITEST_BATCH_TIMEOUT_MS 提至 25m 并导出常量；3）agents-ci.yml 将 timeout-minutes 提至 110。因修改受保护路径 tools/accept/ 与 .github/workflows/，推完最终提交后自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-14T23:00:12.853Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞",
+      "updated_at": "2026-12-14T23:00:12.853Z"
+    },
     "FIX-VERIFY-LOCKED-TESTS-REPORT": {
       "accept": "1. Vitest 批次非零退出但存在合法 JSON 报告时，仍严格 fail-closed（ok: false），只将真实失败/未执行文件写入 failures 并附批次编号与首个失败断言摘要，已通过文件保留在 executedFiles；2. 非零退出但全部匹配文件通过（如进程崩溃）时仍严格 ok: false 并附批次号、exit 与 stderr 尾部；3. 报告缺失、超时或进程异常时严格 fail-closed（executedFiles 为空），全部文件标未核验并附批次诊断与输出尾部；4. 保留既有锁定测试零改动，新锁测先红后绿。",
       "attempts": 0,
@@ -50690,11 +50714,17 @@
       "id": "LAUNCH-P0-TESTSERVER-STOREFRONT",
       "kind": "infra",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm-c",
+          "text": "补齐测试服买家站 renderer 与 storefront-worker 部署/运行入口、双健康探针校验器与 B-017 启动失败关闭守卫（零触碰受保护 infra/deploy 脚本，留由总控审核挂载）：1）新增 apps/renderer/src/release-writer.ts（导出 writeCompiledReleaseToStaticRoot / renderCompileBundleFileToStaticRoot 及命令行入口），按 STOREFRONT_STATIC_ROOT 同构目录布局（objects/ + releases/*.manifest.json + routes/<host>.json）先写对象与清单、最后原子切换域名路由指针，并全程校验非符号链接与防路径穿越；2）新增 apps/storefront-worker/src/boot-guard.ts 与 server-runtime.ts（并在 serve.ts 按档位分流且 100% 保留 FRZ-09 startStorefrontDevServer 兼容），接入 infra/environments/environments.json 的 B-017 守卫（NODE_ENV=production 漏配 APP_PROFILE、staging/production 缺 ADAPTER_MODE=live、未知档位、缺 STOREFRONT_STATIC_ROOT、缺/弱 PLATFORM_SIGNING_SECRET、符号链接一律失败关闭，绝不回退内置演示站），按请求真实 Host 头免重启热读已发布静态版本，并在 /_api/health 接入 pgEdge 探库；3）新增 apps/storefront-worker/src/health-probe.ts（verifyDualHealthProbes / assertDualHealthProbes + CLI），联动核验后台 /api/health、买家站 /_api/health 与同版买家页 200 可访及无 Set-Cookie 泄漏；4）新增锁定验收测试 apps/storefront-worker/tests/launch-p0-testserver-storefront.test.ts。",
+          "ts": "2026-12-14T22:07:16.762Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收",
-      "updated_at": "2026-12-14T14:06:25.425Z"
+      "updated_at": "2026-12-14T22:07:16.762Z"
     },
     "LAUNCH-REAL-PG-E2E": {
       "accept": "1. 核实测试服（38.55.254.22）最新 deploy.yml 成功回执（Run 49116723552 @ 195d85d4）及 16 个前端 PR 祖先关系；2. 新增独立锁测 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts 覆盖路径 ②（商户开户→商品与事实账本→受控发布 LIVE 站点→买家站目录与搜索回读→0400 列级权限与跨租户 FORCE RLS 读写硬拒绝）与路径 ③（买家重复提交询盘幂等落单条→轮派规则分配→成员/跨租户收件箱隔离→授权回复触发器 1003 首回写入与沙盒回执）；3. 在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎全绿，并在本机真实 PG 18.7 + apps/admin + 买家渲染站上完成 Playwright 1440×900/390×844 端到端实测；4. 诚实留证 docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md 明确区分远端测试服回执、本机真库实测与未验证项（沙盒不等于真实发信）",
