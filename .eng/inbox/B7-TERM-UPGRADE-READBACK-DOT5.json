@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B7-TERM-UPGRADE-READBACK-DOT5",
+      "title": "验收旧版中文商品术语带数据升级后按语言对更正与回读",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FRZ-04",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "module": "B7",
+      "fps": [],
+      "accept": "隔离旧版 PGlite 先写入合成双语术语再运行当前迁移；编号备注保留，单一语言对更新不影响其余。分页、兼容读取和审计去重；无实际升级、模型或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "B7-TERM-UPGRADE-READBACK-DOT5",
+      "text": "B7-01：隔离 PGlite 从 0350 的 34 个迁移起步，旧中文仓储预存 4 条灯具译名，原 migrateUp 在同库追加 46 个迁移至 1012。验证全部 80 个文件已应用，无待执行、修改或缺失；四条 ID、备注及默认 zh-CN 均保留。编辑仅更正简中到英文，查看者沿修改前游标续读；同值重试不新增审计。Vitest 新增 1/1，兼容、写入、分页回归 13/13；类型、Biome、4 份锁校验通过。未连接真实数据库、模型或发布服务，不代表评估集命中率。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B7-TERM-UPGRADE-READBACK-DOT5",
+      "title": "为旧版商品术语带数据升级补充回归验收",
+      "summary": "同一盏灯的英文译名从 LED lamp 更正为 LED light source，原中文入口和分页读取均可见新译法，简中法译与繁中英译不变。仅新增隔离仓储验收和测试锁，不改业务实现或迁移。"
+    }
+  ]
+}
