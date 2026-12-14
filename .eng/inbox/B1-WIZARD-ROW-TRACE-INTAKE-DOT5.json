@@ -1,0 +1,56 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B1-WIZARD-ROW-TRACE-INTAKE-DOT5",
+   "title": "核验同一导出表内材质冲突的原始条目定位能否随商户确认保留",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-04",
+    "PKG-07",
+    "PKG-08",
+    "PKG-13",
+    "PKG-15",
+    "PKG-27"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "用合成向导条目和分文件对照，核对筛选后材质冲突、确认、重读与导出能否区分同文件内的出处。位置丢失只登记 Dot2 修复，不改源码、原锁或真实数据。"
+  },
+  {
+   "op": "task_add",
+   "id": "B1-WIZARD-ROW-TRACE",
+   "title": "向导导入后保留同文件候选的原始条目位置",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-04",
+    "PKG-07",
+    "PKG-08",
+    "PKG-13",
+    "PKG-15",
+    "PKG-27"
+   ],
+   "module": "B1",
+   "fps": [],
+   "accept": "dot2：独立锁测向导导入，冲突和确认后可按事实追溯原文件及过滤前条目，区分同值重复项；保留主体、文件与确认状态，不按过滤后序号猜测或将条目号当物理行。"
+  },
+  {
+   "op": "task_note",
+   "id": "B1-WIZARD-ROW-TRACE-INTAKE-DOT5",
+   "text": "d4b47336，B1-15/B2-07。合成同款材质 Glass、空、Steel、Glass。onboarding.ts 生成 entry:1/3/4，入账只传文件。商户 facts.listConflicts 三项，两条 Glass 除编号全同。确认 Steel 后读回正确，CSV 一确认两草稿；冲突、回执和导出均无位置。拆三文件可区分出处。只用本地结构化条目及内存 RPC，不含真实表格解析、数据库和发布。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B1-WIZARD-ROW-TRACE-INTAKE-DOT5",
+   "title": "登记向导材质冲突丢失原始条目位置",
+   "summary": "同文件可见文件名但无法定位重复项，已登记给 dot2，未修复。"
+  }
+ ]
+}
