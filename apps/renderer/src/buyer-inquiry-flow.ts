@@ -102,8 +102,39 @@ const ZH_CN_COPY: InquiryFlowCopy = {
   emptyValue: '—',
 }
 
+const ZH_TW_COPY: InquiryFlowCopy = {
+  pageTitle: '檢查詢價',
+  pageDescription: '填寫、核對並送出您的採購詢價。',
+  step1Label: '檢查詢價',
+  step2Label: '核對詢價',
+  step3Label: '詢價已送出',
+  editHeading: '檢查詢價',
+  editIntro: '請填寫您的聯絡資訊與採購需求，下一步可再次核對內容。',
+  nameLabel: '聯絡人姓名',
+  emailLabel: '商務信箱',
+  companyLabel: '公司名稱（選填）',
+  countryLabel: '國家 / 地區（選填）',
+  messageLabel: '採購與專案需求',
+  consentLabel: '我同意供應商為回覆本次詢價處理我提交的商務聯絡方式。',
+  toReviewButton: '核對詢價',
+  reviewHeading: '核對詢價',
+  reviewIntro: '送出前請確認以下詢價資訊正確無誤。',
+  editButton: '返回修改',
+  sendButton: '送出詢價',
+  sentHeading: '詢價已送出',
+  sentIntro: '您的詢價已成功登記，請保留下方回執編號以便後續聯繫。',
+  referenceLabel: '回執編號',
+  returnHomeLabel: '返回首頁',
+  sendingStatus: '正在送出詢價…',
+  validationError: '請先填寫所有必填欄位並勾選同意項目。',
+  submitError: '詢價送出失敗，請檢查填寫內容後重試。',
+  networkError: '網路異常，詢價未能送出，請重試。',
+  emptyValue: '—',
+}
+
 function getInquiryFlowCopy(locale: SiteLocale): InquiryFlowCopy {
-  if (locale === 'zh-CN' || locale === 'zh-TW') return ZH_CN_COPY
+  if (locale === 'zh-CN') return ZH_CN_COPY
+  if (locale === 'zh-TW') return ZH_TW_COPY
   return EN_COPY
 }
 
