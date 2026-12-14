@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1029 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1035 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 79 |
-| 就绪（ready） | 766 |
+| 就绪（ready） | 772 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 766
+## 就绪（ready）· 772
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -113,6 +113,7 @@
 | A6-INQUIRY-PREF-VIEW-PG-DOT5 | 锁定设置页两类询盘摘要与个人免打扰的实际回读 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A6 |  |  |  |
 | A6-PREF-COMPOSITION-ACCEPT-DOT5 | 独立验收：租户询盘阈值、成员静默与有效偏好读取 | review | P1 | FRZ-04、FRZ-05、PKG-34 | A6 |  |  |  |
 | A6-PUSH-DEVICE-PREF-ROUNDTRIP-DOT5 | 锁定停用单台推送设备后的网站发布偏好和站内未读 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A6 |  |  |  |
+| A7-CHANGELOG-RECALL-DOT5 | 锁定商户刷新已撤回中文更新说明和更正重发后的双语读回 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-18 | A7 |  |  |  |
 | A7-FIRST-RELEASE-RETRY-DOT5 | 锁定商户首发上传中断后的自助指引和重试恢复 | review | P1 | PKG-09、PKG-13、PKG-14、PKG-15、PKG-25 | A7 |  |  |  |
 | A7-FORM-PROBE-RETRY-DOT5 | 锁定一键诊断表单暂时失败后的指引和重试恢复 | review | P1 | PKG-10、PKG-13、PKG-15 | A7 |  |  |  |
 | A7-MERCHANT-TICKET-CREATE-PG | 普通商户工单和本人首条消息一起保存 | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
@@ -244,6 +245,8 @@
 | B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC | 商品保存入口拒绝显式非数组的变体清单，避免清空旧规格（Dot3） | fix | P1 |  | B4 |  |  |  |
 | B4-RESTORE-SKU | 恢复商品历史版本前校验同店变体货号占用 | fix | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
 | B4-RESTORE-SKU-INTAKE-DOT5 | 核验商品恢复历史版本时已转用的货号能否保持唯一 | review | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
+| B4-SHEET-FACT-INTAKE-DOT5 | 核验产品规格书同一参数的旧父属性与最新确认值是否并列 | review | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
+| B4-SHEET-FACT-PRECEDENCE | 规格书同名参数只采用当前已确认的产品事实 | fix | P1 | FRZ-05、PKG-08、PKG-30 | B4 |  |  |  |
 | B4-SKU-SELECTOR-RELEASE-DOT5 | 验收同页两款灯具的 SKU 功率选项与重发切换 | review | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B4 |  |  |  |
 | B4-VARIANT-PAGE-REVISION-DOT5 | 验收商户跨页规格与商品文案留版快照一致 | review | P1 | FRZ-04、FRZ-05、FRZ-09、ADM-UI、PKG-04、PKG-08、PKG-18、PKG-34 | B4 |  |  |  |
 | B5-PG-PHOTO-ROLE-READBACK-DOT5 | 验收同店两款商品共用图片时单款主图与图集换位后的关联和图注 | review | P1 | FRZ-04、FRZ-09、PKG-18、PKG-34 | B5 |  |  |  |
@@ -342,6 +345,7 @@
 | D1-E1-DRAFT-RETENTION-DOT5 | 锁定关联报价草稿后的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D1 |  |  |  |
 | D1-INQUIRY-FLOW-RECEIPT-UI | 三步询盘仅在服务端回执可核实时显示已送出（Dot3） | fix | P1 | FRZ-05、PKG-14、PKG-16 | D1 |  |  |  |
 | D1-PUBLIC-INQUIRY-INSERT-PG | 为已验证买家表单提供仅写的持久询盘仓储（Dot3） | feature | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-18 | D1 |  |  |  |
+| D1-PUBLIC-INQUIRY-TARGET-READ-PG | 校验公开询盘请求对应的已发布站点 | feature | P1 | FRZ-04、FRZ-05、PKG-18 | D1 |  |  |  |
 | D1-QUOTE-ATTRIBUTION-REPLAY-QA | 锁定单品询价数量与推广归因从 Worker 到商户收件箱的联合重放 | chain | P1 |  |  |  |  |  |
 | D1-QUOTE-SCOPE-MERGE-QA | 锁定补充询价从单款到多款时商户收件箱的数量归属 | chain | P1 |  |  |  |  |  |
 | D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5 | 独立验收：买家回执受抑制时仍保留商户询盘 | review | P1 | FRZ-04、FRZ-05、PKG-10、PKG-32 | D1 |  |  |  |
@@ -399,6 +403,8 @@
 | D5-CHAT-EXPLICIT-MODEL-MATCH | D5 客服明确单一型号时不以普通词重合引用其他型号的规格 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
 | D5-CHAT-MESSAGE-ROUTING-DOT5 | 锁定英文咨询转留言后两名销售的收件箱轮派 | review | P1 | PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D5 |  |  |  |
+| D5-CHAT-MODEL-SUFFIX | 客服明确单一后缀型号时不混答同系列其他款（Dot3） | fix | P1 | FRZ-05、PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
+| D5-CHAT-MODEL-SUFFIX-INTAKE-DOT5 | 核对客服按同系列不同后缀型号回答商品规格 | review | P1 | FRZ-05、PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
 | D5-HOW-MUCH-INTAKE-DOT5 | 核对英文买家直接问总价时能否进入留资引导 | review | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | DSN-AUTO | Figma：自动化配方库与流程画布、询价表单字段设计器 | feature | P1 |  | H6 |  |  |  |
 | E1-BUYER-AMEND-DRAFT-DOT5 | 锁定买家两次变更需求后的报价草稿修订链 | review | P1 | PKG-10、PKG-11、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |

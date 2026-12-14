@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "1fa675da96382fdee9e568281bb6cfb43894d615dfc71c2b99ff2d02b633c5c0",
+  "head": "364c9c17af18669f7993945b8876af0deac06b1e122059bc0f803affd550ba45",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5747,
+  "seq": 5756,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24401,6 +24401,33 @@
       "status": "ready",
       "title": "商户已发布更新日志只读 API（PR #118 补登）",
       "updated_at": "2026-12-12T14:50:54.360Z"
+    },
+    "A7-CHANGELOG-RECALL-DOT5": {
+      "accept": "A7-06 本地设置展开后，夹具归档中文说明，刷新撤下原文且保留同语对照；英文同名不变，中文同名更正重发后仅见新版。实际 GET 与商户页面只读核对，不接真实发布、登录或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:09:03.756Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-CHANGELOG-RECALL-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A7-06（R2）仅验收。PGlite 全部 80 迁移，合成只读商户在设置页主体四次打开、两次点击刷新，经 setLocale 和真实 GET /api/changelog 共六次读取，展开八项核对标题、时间、原文和 aria-expanded。中文归档后保留另一篇；同一行更正重发后按新时间重排，英文同名不变。逐阶段只读快照一致。新测 1/1、四文件定向回归 9/9（23 未选），后台类型、Biome、五锁通过。MWG forms/accessibility。文章变化是夹具，非真实运营、登录、线上浏览或外发。",
+          "ts": "2026-12-14T08:09:03.946Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户刷新已撤回中文更新说明和更正重发后的双语读回",
+      "updated_at": "2026-12-14T08:09:03.946Z"
     },
     "A7-FIRST-RELEASE-RETRY-DOT5": {
       "accept": "A7-03、A3-02：合成本地商户向导进入首发，实际本地发布 RPC 分配平台子域后由夹具令首次存储写入暂失败。新合成会话仍原草稿、无发布回执，买家 404；自助诊断提示发布挂接而非客户 TXT。原名显式重试后，向导回执、路由、买家正文一致，诊断恢复。无真实域名、外联或部署。",
@@ -30487,6 +30514,52 @@
       "title": "核验商品恢复历史版本时已转用的货号能否保持唯一",
       "updated_at": "2026-12-13T13:51:28.394Z"
     },
+    "B4-SHEET-FACT-INTAKE-DOT5": {
+      "accept": "合成两款灯具，核对功率更正前后的事实账本与英简 HTML 规格书；如旧属性与当前已确认事实同名并列，只登记 Dot2 修复，不改业务或原锁，不入库或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:09:04.141Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-SHEET-FACT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "fa189095 B4-02/12、B2-03：LP-A 将已确认的 18 W 手动写入父属性 wattage。confirmedFor 结果传给 generateProductDatasheetHtml，初始和起草 24 W 后中英文都列两行 18 W；确认后旧事实 SUPERSEDED，账本只返回 24 W，规格书仍列 18 W 与 24 W。LP-B 始终只列 12 W。仅本地合成数据、领域接口和 HTML，非数据库、实际 PDF 或买家展示。",
+          "ts": "2026-12-14T08:09:04.435Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验产品规格书同一参数的旧父属性与最新确认值是否并列",
+      "updated_at": "2026-12-14T08:09:04.435Z"
+    },
+    "B4-SHEET-FACT-PRECEDENCE": {
+      "accept": "dot2：在 catalog-facts 新增独立锁测。英简规格书中同款同键单值功率只列当前有效确认值一次，候选不抢占、更正后不并列旧父属性；保留不同键、合法多选及其他型号，不改全局账本规则。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:09:04.288Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-SHEET-FACT-PRECEDENCE",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "规格书同名参数只采用当前已确认的产品事实",
+      "updated_at": "2026-12-14T08:09:04.288Z"
+    },
     "B4-SKU-SELECTOR-RELEASE-DOT5": {
       "accept": "本地两款各两 SKU，逐个确认型号功率事实，显式组装同页两组选项。Worker 读每组独立且仅首项默认；改一组的排序并显式更新区块，重发前旧版不动，重发后默认 SKU 与功率正确且另一组不变。没有浏览器点击、询价外发或自动同步结论。",
       "attempts": 0,
@@ -35398,6 +35471,26 @@
       "title": "为已验证买家表单提供仅写的持久询盘仓储（Dot3）",
       "updated_at": "2026-12-13T17:54:42.691Z"
     },
+    "D1-PUBLIC-INQUIRY-TARGET-READ-PG": {
+      "accept": "Dot3：只做可独立验收的内部只读归属校验。根据服务端已规范化主机名以及已知的可信发布指针，在原有最小权限公开事务内核实数据库路由与同租户同站点的 LIVE 版本。满足已实现的可服务策略才返回最小内部站点归属；缺失、冻结、下线、版本不符或无法验证时拒绝，不猜测站点、不信请求正文、不读取询盘。先独立锁定双站、失配、冻结与有效路由的合成隔离验收；不改数据库授权、迁移、数据库写入、表单、公开回执或部署。此卡不替代 #991 写入、#1009 表单或 #941 回执。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:09:04.823Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "校验公开询盘请求对应的已发布站点",
+      "updated_at": "2026-12-14T08:09:04.823Z"
+    },
     "D1-QUOTE-ATTRIBUTION-REPLAY-QA": {
       "accept": "D1-05/06/10：本地合成两名买家同款单品询价，经 Worker 显式 JSON 提交，交错同键改值重放，商户 inquiries.list 按原询盘号核对商品、数量、来源、帖子和去查询串及片段的落地路径；每人只收一笔。无外联，不含真实表单、发信或 PG。",
       "attempts": 0,
@@ -37741,6 +37834,57 @@
       "status": "ready",
       "title": "锁定英文咨询转留言后两名销售的收件箱轮派",
       "updated_at": "2026-12-13T11:54:08.686Z"
+    },
+    "D5-CHAT-MODEL-SUFFIX": {
+      "accept": "Dot3：英文明确问单款 model LX15-B，A/B 分列的摘要正反序都只答 B，只有 A 则转人工。保留 #925 的无型号系列说明及多款比较、#672 的完整型号和功率匹配、原有披露与分流。仅离线合成 Worker 新增锁测，不改旧锁。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:09:05.149Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [
+        "D5-01",
+        "D5-03"
+      ],
+      "id": "D5-CHAT-MODEL-SUFFIX",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "客服明确单一后缀型号时不混答同系列其他款（Dot3）",
+      "updated_at": "2026-12-14T08:09:05.149Z"
+    },
+    "D5-CHAT-MODEL-SUFFIX-INTAKE-DOT5": {
+      "accept": "用同系列相斥的合成已发布资料验证真实本地 Worker 回答单一明确后缀型号，不得让其他后缀覆盖或混入；记录结果，只登记 Dot3 修复，不改既有锁、做线上外联或建单。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:09:05.003Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-MODEL-SUFFIX-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "20c099a4 与 7c86bc29 相关源码、两锁一致。合成 POST /_api/chat 问 What is the lamp finish for model LX15-B? The LX15-A lamp has a bronze finish. The LX15-B lamp has a pearl finish. 两款正反序均混答，只有 A 仍答 A，只有 B 正确。共 12 次均 200 含 AI 披露，含 8 项通过的对照，未调用模型、建单或外发。",
+          "ts": "2026-12-14T08:09:05.287Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对客服按同系列不同后缀型号回答商品规格",
+      "updated_at": "2026-12-14T08:09:05.287Z"
     },
     "D5-CHAT-ZH-CN-LEAD-BOUNDARIES": {
       "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 简中商务词的上下文。通过离线买家 Worker POST /_api/chat 的合成 150W 已发布事实验证：确定制造日期、判定制造日期、退货期限、换货期限、退换货期限均按事实答复而非提示留资，无匹配事实沿用转交；真实货期、定制以及同句另有报价、货期或定制的需求仍提示留资，不因一句中的普通问答整体跳过。保持原繁中与英文行为、AI 披露、预算降级及既有优先级。独立锁测先行，不改旧锁、守卫、回复文本、HTTP、UI 或外部服务，不提交联系方式、不写询盘、不外发。",
