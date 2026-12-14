@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G4-REPORT-RETRY-READBACK-DOT5",
+      "title": "锁定周报生成重试期间所有者与登记成员读回同一完整周次",
+      "kind": "review",
+      "priority": "P1",
+      "module": "G4",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "accept": "全迁移本地 PGlite 经实际后台 POST 登记合成成员，显式写入模拟周报状态。新一期生成、失败和重试期间仍读上期，完成后双方新会话只读新一期且指标、待办、建议不混用。只验证读回，不含自动生成、重试、邮件或部署。"
+    },
+    {
+      "op": "task_note",
+      "id": "G4-REPORT-RETRY-READBACK-DOT5",
+      "text": "G4-01 至 G4-04。apps/admin/tests/g4-report-retry-readback-dot5.test.ts：PGlite 内存协议桥全 80 迁移，注入合成会话与测试库，实际 POST /api/reports/weekly/recipients 登记成员。手动设置同一周报行 GENERATING→FAILED→GENERATING→READY，核对状态确实转换；两次断连，所有者与成员通过 latestForMember 共 14 次读取，核对周次、编号、指标、待办、建议和生成时间。两期均无发送时间，工作流、通知、投递各 0。Vitest 新增 1/1，含回归 4 文件 6/6，后台类型、Biome 与 4 锁通过。状态为合成夹具，不验证自动生成或重试、真实发送、线上数据库或界面。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "G4-REPORT-RETRY-READBACK-DOT5",
+      "title": "经营周报：新一期未就绪时继续读上期",
+      "summary": "验收所有者和登记成员的后台副本。新周次模拟生成、失败和重试期间读取上一期完整内容；就绪并重连后，两人都读到同一期新指标、空待办和新建议，没有混入半成品。仅测本地读回。"
+    }
+  ]
+}
