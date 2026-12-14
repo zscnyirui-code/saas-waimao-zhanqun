@@ -1,34 +1,44 @@
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
-import type { AssignedResult, readAssignedAction } from '@/app/inquiries/assigned-action'
+import type { AssignedResult, AssignedStatus, readAssignedAction } from '@/app/inquiries/assigned-action'
 import type { MessageResult, readMessageAction } from '@/app/inquiries/message-action'
 import { Button } from '@/components/ui/button'
+import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmented-control'
 
-type View = AssignedResult | { kind: 'loading' }
+type View = (AssignedResult | { kind: 'loading' }) & { filter?: AssignedStatus }
 
 // 每次显式操作只读一页。关闭即丢弃游标、快照与在途结果，不跨视图缓存。
 export function useAssignedInquiries(read: typeof readAssignedAction | undefined) {
   const [view, setView] = useState<View | null>(null)
-  const current = useRef<symbol | null>(null)
+  const current = useRef<{ filter?: AssignedStatus } | null>(null)
+
+  useEffect(
+    () => () => {
+      current.current = null
+    },
+    [],
+  )
 
   function close() {
     current.current = null
     setView(null)
   }
 
-  async function load(after?: string) {
-    if (!read || current.current) return
-    const request = Symbol()
+  async function load(after?: string, filter?: AssignedStatus) {
+    // 同一筛选不重复读取；换态立即取代在途请求，切回原状态也不接纳旧响应。
+    if (!read || (current.current && current.current.filter === filter)) return
+    const request = { filter }
     current.current = request
-    setView({ kind: 'loading' })
+    setView({ kind: 'loading', filter })
     let result: AssignedResult
     try {
-      result = after === undefined ? await read() : await read(after)
+      if (filter !== undefined) result = await read(after, filter)
+      else result = after === undefined ? await read() : await read(after)
     } catch {
       result = { kind: 'unavailable' }
     }
     if (current.current !== request) return
     current.current = null
-    setView(result)
+    setView({ ...result, filter })
   }
 
   return { view, load, close }
@@ -46,6 +56,8 @@ const zh = {
     unavailable: '暂时无法读取询盘原文，请稍后重新打开。',
   },
   title: '分配给我的询盘',
+  all: '全部',
+  filterLabel: '按状态筛选分配给我的询盘',
   note: '只读摘要，每页最多 20 条。刷新将返回第一页。',
   refresh: '刷新',
   next: '下一页',
@@ -80,6 +92,8 @@ const en = {
     unavailable: 'Could not load the message. Please reopen it later.',
   },
   title: 'Inquiries assigned to me',
+  all: 'All',
+  filterLabel: 'Filter my assigned inquiries by status',
   note: 'Read-only summaries, up to 20 per page. Refresh returns to the first page.',
   refresh: 'Refresh',
   next: 'Next page',
@@ -103,6 +117,7 @@ const en = {
   },
 } satisfies typeof zh
 
+const statusKeys = Object.keys(zh.statuses) as AssignedStatus[]
 type ReadMessage = typeof readMessageAction
 type Detail = { id: string; result: MessageResult | { kind: 'loading' } }
 
@@ -149,14 +164,20 @@ export function AssignedInquiries({
 }: {
   locale: string
   view: View
-  load: (after?: string) => void
+  load: (after?: string, filter?: AssignedStatus) => void
   readMessageAction?: ReadMessage
 }) {
   const message = useOriginalMessage(readMessageAction)
   const panel = useId()
   function changePage(after?: string) {
     message.close()
-    load(after)
+    load(after, view.filter)
+  }
+  function changeFilter(value: string) {
+    const filter = statusKeys.find((key) => key === value)
+    if (value !== 'all' && !filter) return
+    message.close()
+    load(undefined, filter)
   }
   const t = locale === 'en' ? en : zh
   const title = useRef<HTMLHeadingElement>(null)
@@ -171,6 +192,14 @@ export function AssignedInquiries({
           {t.refresh}
         </Button>
       </div>
+      <SegmentedControl aria-label={t.filterLabel} value={view.filter ?? 'all'} onValueChange={changeFilter} className="max-w-full flex-wrap">
+        <SegmentedControlItem value="all">{t.all}</SegmentedControlItem>
+        {statusKeys.map((status) => (
+          <SegmentedControlItem key={status} value={status} className="whitespace-nowrap">
+            {t.statuses[status]}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
       <p className="type-caption text-ink-muted">{t.note}</p>
       {view.kind === 'loading' ? (
         <p role="status">{t.loading}</p>
