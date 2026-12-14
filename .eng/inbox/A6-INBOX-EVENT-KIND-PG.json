@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A6-INBOX-EVENT-KIND-PG",
+      "text": "#1075，648298dd，A6-01/03/07。商户站内通知 enqueueNotificationInDb 新增可选 eventType，限 core 可通知事件。0154 后显式写入，不由模板或载荷推断，不回填；同人同键重投保留首条类型、已读和版本；旧库与未传参数照旧。仓储新锁先提交 cf898bc3c59beee58dd375e3a7f830a5bf241cb6，S2 原 6 红 3 绿，现 PGlite 和内存 PG 桥各 9/9。#122 两项、PKG34 旧库通知双引擎两项、原 admin 四文件 37 项通过；10 份锁、TS、Biome 通过。另在同基线独立临时副本静态冻结跨线消费测试 SHA256 e0657c56b48abe6daaee7ec2c2c780b906f87048a7e35a2997035ecd6aac8726，清单 2bd3eb7e1a36968e1f9a1a8a68a805dc3240ae19b55147f0b9625f0c17638a1a，不提交 apps/admin。81 迁移合成收件箱经沙盒会话、真正的 GET 与中英 Inbox，原红现 1/1：成功/失败标题不同，摘要通用，已读重投、隔离、未登录与注销、无载荷外露及无站外行。只含仓储参数和写入，未接实际发布生产者、渠道或部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A6-INBOX-EVENT-KIND-PG",
+      "title": "站内通知可按事件类型区分网站已发布和发布失败",
+      "summary": "写入方提供事件类型后，商户在中英文收件箱能看到对应标题。同一通知重投不会改变原来的类型或已读状态，未提供类型的摘要仍用通用标题。"
+    }
+  ]
+}
