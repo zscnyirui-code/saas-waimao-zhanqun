@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "9be2dc8a7c5856ec0226dcd376d043f2712994c501f8f0098d81647c284caaed",
+  "head": "19d62a4e2f6145b0fc67ecd3438100af38d9c8c94576fbb7bd7b8187d9014094",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6096,
+  "seq": 6097,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -26322,11 +26322,17 @@
       "id": "ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
       "kind": "fix",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "查阅现代 Web 指南（MWG guide IDs: html, accessibility, forms），保持编辑器动作栏既有语义化按钮与状态反馈地标不变。J2-03 TDD 先锁定 apps/admin/tests/adm-editor-publish-page-revision-guard.test.ts 与 apps/admin/tests/adm-editor-publish-page-revision-guard-ui.test.ts（.eng/test-locks/adm-editor-publish-page-revision-guard-tests.json，先证 7/7 红灯）。在 apps/admin/src/server/editor-publish.ts、apps/admin/src/server/merchant-site-compile.ts、apps/admin/src/app/editor/publish-action.ts、apps/admin/src/app/editor/actions.ts、apps/admin/src/app/editor/page.tsx 与 apps/admin/src/app/editor/editor-client.tsx 中接通编辑器发布准备输入边界：EditorPage 向 EditorClient 透传所属 siteId / pageId / draftVersion，点击发布时显式携带当前目标站点、页面与预期已保存草稿版本号；服务端在创建任何发布候选前于当前可信成员会话及 site.publish 权限内只读核对站点归属、页面归属、启用语种、静态可编辑页面类型、已保存草稿版本号及画布与该已存草稿的一致性；缺失上下文、页面不存在、跨站/异站、模板页（/:slug）、并发保存推进版本、过期版本号或画布含未存修改时一律在只读准备阶段拒绝，绝不退回发布首页或当前最新版，不产生任何 site_spec_version / site_release / qa_report / 审计写入且不动既有线上指针；非首页有效发布时保留已入库首页原样并仅按目标页组装发布规格（沙盒 / PGlite 全迁移库核验全绿）。",
+          "ts": "2026-12-14T15:02:05.296Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "编辑器发布准备必须匹配当前页面与已保存草稿版本",
-      "updated_at": "2026-12-14T08:26:29.968Z"
+      "updated_at": "2026-12-14T15:02:05.296Z"
     },
     "ADM-EDITOR-PUBLISH-RELEASE": {
       "accept": "保留 publishAction 预检行为不破坏既有锁定测试；新增 publishReleaseAction 校验通过后调用 publishSiteReleaseInDb 落库并推进 LIVE；编辑器发布按钮接入 publishReleaseAction 并展示双语状态反馈（发布中/发布成功含版本号/质检未通过/冲突/无站点/失败）。",
