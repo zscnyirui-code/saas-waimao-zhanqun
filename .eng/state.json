@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "8b55310aec3f549cfb6454ac89fedc74b0946a2f48877054bd3608e96dbe38e4",
+  "head": "d221645b8307a9c68671eb355463a81c9a42ad0a8bd68105662bb277e99ccf27",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5660,
+  "seq": 5661,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39819,11 +39819,17 @@
       "id": "FIX-INBOX-BLOCKER-OWNER-GUARD",
       "kind": "fix",
       "module": "J2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 tools/eng/github/inbox.mjs 与 tools/eng/github/cli.mjs 落地 hardenedInboxPolicyCheck 与 hardenedApplyInboxRollup：仅允许分片 blocker_resolve 关闭 environment / other 普通工程阻塞，严格拒绝 owner_approval / external_credential / external_review 与缺失/不可读分类（不采信分片 actor、自由文本、写权限或 agents:manual）；policy 与 inbox-rollup 均只读 Git HEAD:.eng/state.json 权威阻塞分类并原子拒写，未修改既有锁定测试与 B-023 历史事实。已锁定独立合成验收 tools/eng/tests/fix-inbox-blocker-owner-guard.test.mjs（.eng/test-locks/locks-fix-inbox-blocker-owner-guard-tests.json），受保护路径自贴 agents:manual。",
+          "ts": "2026-12-14T02:41:08.574Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "保留所有者专属阻塞项的销项授权",
-      "updated_at": "2026-12-14T01:34:11.181Z"
+      "updated_at": "2026-12-14T02:41:08.574Z"
     },
     "FIX-INBOX-BLOCKER-RESOLVE": {
       "accept": "1. validateInboxFile 与 inboxPolicyCheck 校验 op=blocker_resolve（B- 开头合法编号与 1..2000 字符非空 resolution）；2. applyInboxRollup 回放 blocker_resolve 并隔离未知编号至 .eng/inbox-rejected/、重复销项幂等；3. 新锁测与全量 eng 测试通过",
