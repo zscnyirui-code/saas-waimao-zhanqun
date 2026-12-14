@@ -449,6 +449,8 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
           mergeTarget.intentTier = 'HIGH_INTENT'
         }
         mergeTarget.intentReasons = [...new Set([...mergeTarget.intentReasons, ...intent.reasons])]
+        const prevActivityMs = store.lastBuyerActivityMsById.get(mergeTarget.id) ?? Date.parse(mergeTarget.createdAtIso)
+        store.lastBuyerActivityMsById.set(mergeTarget.id, Math.max(prevActivityMs, nowMs))
 
         upsertContact(store, tenantId, buyerEmail, buyerName, inferredCompanyDomain, false)
         await sendBuyerAutoReceipt(store, { ...input, tenantId, idempotencyKey, buyerName }, buyerEmail)
@@ -509,6 +511,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       firstRespondedAtIso: null,
     }
     store.inquiriesById.set(inquiryId, record)
+    store.lastBuyerActivityMsById.set(inquiryId, nowMs)
 
     let merchantNotified = false
     let notificationChannel: 'NONE' | 'EMAIL_FREE' | 'PAID_PUSH' = 'NONE'
