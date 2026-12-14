@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "LAUNCH-P0-INQUIRY-WORKER-PG",
+      "text": "完成 storefront-worker 表单询盘 /_api/inquiry 与页脚举报 /_api/report 按主机名与可信发布版本解析站点归属并直连真库 acceptPublicInquiryInDb / acceptFooterReportInDb（启用 pgEdge 时替换内存 Store，保留无 pgEdge 旧契约兼容）；新增 PGlite 与隔离 PG 18.7 独立端到端锁测（跨租户隔离、同键幂等、商户收件箱读回与受控回复草稿闭环）并锁定 SHA-256。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "LAUNCH-P0-INQUIRY-WORKER-PG",
+      "title": "打通买家站 storefront-worker 询盘与页脚举报直连真库及商户收件箱受控回复闭环",
+      "summary": "在 apps/storefront-worker/src/api.ts、index.ts、types.ts 接入 pgEdge 只写真库入口，按主机名与已发布产物解析可信站点归属，表单与 JSON 询盘直连 acceptPublicInquiryInDb、页脚举报 /_api/report 直连 acceptFooterReportInDb，并补齐覆盖 PGlite 与原生 PG 的端到端独立锁测。"
+    }
+  ]
+}
