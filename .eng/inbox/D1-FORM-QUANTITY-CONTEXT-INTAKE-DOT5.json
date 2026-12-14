@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5","title":"核对未选品联系表单的明填采购数量是否可回读","kind":"review","priority":"P1","module":"D1","deps":["FRZ-03","FRZ-04","FRZ-05","PKG-10","PKG-14","PKG-15","PKG-16","PKG-25"],"fps":[],"accept":"对照已合入映射、CRM 与商户读口，核对未选品数量是否只剩意向标识。仅登记独立上下文，不改商品数量、默认收集或权限。"},
+    {"op":"task_note","id":"D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5","text":"648298dd 静态复核 D1-01/12、C3-12：#1116 支持商户配置 quantity，#1009 锁测的 350 只核到 CRM 入参与意向。普通表单 api.ts:345–363 不带商品；spam-and-intake.ts:428–429,505 仅对单品保留数量，inquiries.list 无独立字段。#713/#847 单品、#1062 来源、#1120 回执、#1132 配置均不同。本次未提交表单，未验 Worker 运行、浏览器或实库。"},
+    {"op":"task_add","id":"D1-FORM-QUANTITY-CONTEXT-CRM","kind":"fix","module":"D1","priority":"P1","deps":["FRZ-03","FRZ-04","FRZ-05","PKG-10","PKG-14","PKG-15","PKG-16","PKG-25"],"title":"单独保留未选品联系表单的采购数量","accept":"Dot3 先锁本地正常 CONTACT_FORM：仅对未选品且明填的有效数量，让授权商户按对应提交读回数值及表单来源。同键重放不重复；新键补充不串值、不追挂后选商品。未填不猜，不推断单位、价格或报价，不改默认收集、原文、单品 requestedQuantity、权限或公开回执。仅内存，无外发。"},
+    {"op":"changelog","date":"2026-12-14","task":"D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5","title":"登记未选品表单的数量读回缺口","summary":"单独登记询盘级上下文，不改商品语义，未实施。"}
+  ]
+}
