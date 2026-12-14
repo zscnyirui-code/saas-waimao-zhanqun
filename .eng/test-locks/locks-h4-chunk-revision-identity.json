@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T05:19:00.000Z",
+  "files": [
+    {
+      "path": "packages/ai-gateway/tests/h4-chunk-revision-identity.test.ts",
+      "sha256": "250f88fc3c4873b5a0e79d3660f69ef644bae3b690edd27cf72584fba2047148"
+    }
+  ]
+}
