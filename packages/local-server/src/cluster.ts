@@ -300,6 +300,44 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   })
 
   apiServer.registerAdminProcedure({
+    name: 'editor.configureInquiryForm',
+    permission: 'page.edit',
+    mode: 'write',
+    handler: (ctx, input) => {
+      if (!Array.isArray(input.fields)) {
+        throw new AppError('invalid_input', 'fields must be an array of InquiryFormFieldConfig')
+      }
+      const fields = input.fields.map((raw, idx) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new AppError('invalid_input', `fields[${idx}] must be an object`)
+        }
+        const rec = raw as Record<string, unknown>
+        const key = readRequiredString(rec.key, `fields[${idx}].key`)
+        const labelZh = typeof rec.labelZh === 'string' ? rec.labelZh : ''
+        const labelEn = typeof rec.labelEn === 'string' ? rec.labelEn : ''
+        const required = Boolean(rec.required)
+        return { key, labelZh, labelEn, required }
+      })
+      const postSubmitMessageZh = typeof input.postSubmitMessageZh === 'string' ? input.postSubmitMessageZh : ''
+      const postSubmitMessageEn = typeof input.postSubmitMessageEn === 'string' ? input.postSubmitMessageEn : ''
+      return editor.configureInquiryForm(ctx, {
+        fields,
+        postSubmitMessageZh,
+        postSubmitMessageEn,
+      })
+    },
+  })
+
+  apiServer.registerAdminProcedure({
+    name: 'editor.getInquiryFormSettings',
+    permission: 'page.edit',
+    mode: 'read',
+    handler: (ctx) => {
+      return editor.getInquiryFormSettings(ctx)
+    },
+  })
+
+  apiServer.registerAdminProcedure({
     name: 'site.compileAndPublish',
     permission: 'site.publish',
     mode: 'write',
