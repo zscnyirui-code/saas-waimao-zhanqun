@@ -28,6 +28,7 @@ import {
   validateSite,
 } from '@platform/sitespec'
 import { type BreadcrumbScope, type BreadcrumbScopes, canAnnotateBreadcrumb, publishedBreadcrumbScopes } from './breadcrumb.ts'
+import { type BuyerChatWidgetAssets, getBuyerChatWidgetAssets, getBuyerChatWidgetCopy, renderBuyerChatWidgetHtml } from './buyer-chat-widget.ts'
 import { getBuyerInquiryFlowAssets, renderBuyerInquiryFlowMainHtml } from './buyer-inquiry-flow.ts'
 import { appendBuyerTemplatePages, type BuyerPagesCompileInput } from './buyer-site-pages.ts'
 import { ALL_BLOCKS } from './extended-blocks.ts'
@@ -55,6 +56,7 @@ export interface CompileInput {
   readonly confirmedFacts: ReadonlyMap<string, FactRecord>
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly buyerPages?: BuyerPagesCompileInput
+  readonly enableStorefrontChat?: boolean
 }
 
 interface CompileContext {
@@ -836,6 +838,14 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     case 'AiDisclosureBadge': {
       return `<p${idAttr} class="block-ai-badge container"><span>${escapeHtml(asString(props.label))}</span></p>`
     }
+    case 'ChatLauncher': {
+      const copy = getBuyerChatWidgetCopy(ctx.locale)
+      const title = asString(props.title) || copy.dialogTitle
+      const intro = asString(props.intro) || copy.welcomeMessage
+      const buttonLabel = asString(props.buttonLabel) || copy.launcherLabel
+      const variant = resolveVariant(block.type, props, ctx)
+      return `<section${idAttr} class="block-chat-launcher chat-launcher-${escapeHtml(variant)} container"><div class="chat-launcher-card"><div class="chat-launcher-copy"><h2>${escapeHtml(title)}</h2><p>${escapeHtml(intro)}</p></div><button type="button" class="btn btn-primary" data-chat-open="true" command="show-modal" commandfor="buyer-chat-dialog">${escapeHtml(buttonLabel)}</button></div></section>`
+    }
     default: {
       const rendered = renderRound2OrExtendedBlock(block, idAttr, {
         escapeHtml,
@@ -1573,6 +1583,47 @@ function renderFooter(ctx: CompileContext): string {
   return `<footer class="site-footer" data-layout="${escapeHtml(theme.layout.footer)}"><div class="container footer-grid">${colsHtml}<div class="footer-legal"><h2>Legal</h2><ul><li><a href="${escapeHtml(privacyHref)}">Privacy Policy</a></li><li><a href="${escapeHtml(termsHref)}">${escapeHtml(FOOTER_TERMS_LABEL[locale] ?? 'Terms of Use')}</a></li><li><a href="/_api/report" rel="nofollow">Report this site</a></li></ul>${contactItems.length > 0 ? `<div class="footer-contact">${contactItems.join(' | ')}</div>` : ''}</div></div><div class="container footer-bottom"><p>${escapeHtml(copyright)}</p>${aiNote}</div></footer>`
 }
 
+function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as ComponentData
+    const props = asRecord(blk.props)
+    if (blk.type === 'ChatLauncher') return props
+    for (const slotKey of ['children', 'first', 'second', 'third', 'items']) {
+      if (Array.isArray(props[slotKey])) {
+        const nested = findChatLauncherBlockProps(props[slotKey] as unknown[])
+        if (nested) return nested
+      }
+    }
+  }
+  return null
+}
+
+function siteHasChatLauncherBlock(pages: readonly SitePageInput[], locales: readonly SiteLocale[]): boolean {
+  for (const page of pages) {
+    const doc = asRecord(page.document)
+    const localesMap = asRecord(doc.locales)
+    for (const loc of locales) {
+      const pageData = localesMap[loc]
+      if (pageData && typeof pageData === 'object' && findChatLauncherBlockProps(asArray((pageData as PageData).content))) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function collectPublishedFactsSummary(input: CompileInput, locale: SiteLocale, blockFacts?: readonly string[]): readonly string[] {
+  if (blockFacts && blockFacts.length > 0) {
+    return blockFacts.slice(0, 20)
+  }
+  const usable = [...input.confirmedFacts.values()]
+    .filter((f) => isFactUsable({ status: f.status, valid_until: f.validUntil }, input.today))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, 12)
+  return usable.map((f) => formatFactValue(f.value, locale)).filter((v) => v.trim().length > 0)
+}
+
 export interface PreparedCompilePlan {
   readonly breadcrumbScopes: BreadcrumbScopes
   readonly validatedSettings: SiteSettings
@@ -1590,6 +1641,7 @@ export interface PreparedCompilePlan {
   readonly motionScriptGzipBytes: number
   readonly hasConsentBanner: boolean
   readonly siteNoindex: boolean
+  readonly chatAssets: BuyerChatWidgetAssets | null
 }
 
 export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry): PreparedCompilePlan {
@@ -1637,6 +1689,8 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
 
   const hasConsentBanner = needs.ga4MeasurementId !== null || needs.metaPixelId !== null
   const siteNoindex = !trustAllows(input.trustLevel, 'site.indexable') || servingState !== 'NORMAL'
+  const chatEnabled = input.enableStorefrontChat === true || siteHasChatLauncherBlock(input.site.pages, validation.settings.locales)
+  const chatAssets = chatEnabled ? getBuyerChatWidgetAssets() : null
 
   return {
     validatedSettings: validation.settings,
@@ -1655,6 +1709,7 @@ export function prepareCompilePlan(input: CompileInput, registry: BlockRegistry)
     motionScriptGzipBytes,
     hasConsentBanner,
     siteNoindex,
+    chatAssets,
   }
 }
 
@@ -1765,6 +1820,25 @@ export function compileSinglePageForLocale(
   const footerHtml = renderFooter(ctx)
   const scriptTag = plan.hashedInteractiveJsPath ? `\n<script src="/${escapeHtml(plan.hashedInteractiveJsPath)}" defer></script>` : ''
 
+  const chatBlockProps = findChatLauncherBlockProps(resolvedPage.content)
+  const shouldInjectChat = Boolean(plan.chatAssets && (input.enableStorefrontChat === true || chatBlockProps !== null))
+  let chatCssTag = ''
+  let chatWidgetHtml = ''
+  let chatScriptTag = ''
+  if (shouldInjectChat && plan.chatAssets) {
+    const blockFacts = Array.isArray(chatBlockProps?.publishedFactsSummary)
+      ? (chatBlockProps.publishedFactsSummary as unknown[]).filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : undefined
+    chatCssTag = `<link rel="stylesheet" href="/${escapeHtml(plan.chatAssets.cssPath)}">`
+    chatWidgetHtml = renderBuyerChatWidgetHtml({
+      locale,
+      launcherLabel: typeof chatBlockProps?.buttonLabel === 'string' ? chatBlockProps.buttonLabel : undefined,
+      welcomeMessage: typeof chatBlockProps?.welcomeMessage === 'string' ? chatBlockProps.welcomeMessage : undefined,
+      publishedFactsSummary: collectPublishedFactsSummary(input, locale, blockFacts),
+    })
+    chatScriptTag = `\n<script src="/${escapeHtml(plan.chatAssets.jsPath)}" defer></script>`
+  }
+
   const html = [
     '<!doctype html>',
     `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
@@ -1778,13 +1852,15 @@ export function compileSinglePageForLocale(
     hreflangLinksHtml,
     ogTags.join('\n'),
     `<link rel="stylesheet" href="/${escapeHtml(plan.hashedCssPath)}">`,
+    chatCssTag,
     `<meta name="site-motion-layer" content="/${escapeHtml(plan.hashedMotionJsPath)}">`,
     '</head>',
     '<body>',
     headerHtml,
     `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${mainHtml}</main>`,
     consentHtml,
-    footerHtml + scriptTag,
+    chatWidgetHtml,
+    footerHtml + scriptTag + chatScriptTag,
     '</body>',
     '</html>',
   ]
@@ -1929,6 +2005,11 @@ export function appendBuyerPagesToRelease(
   if (emittedInquiryPage) {
     files[inquiryAssets.cssPath] = { content: inquiryAssets.cssContent, contentType: 'text/css; charset=utf-8' }
     files[inquiryAssets.jsPath] = { content: inquiryAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
+  }
+
+  if (plan.chatAssets) {
+    files[plan.chatAssets.cssPath] = { content: plan.chatAssets.cssContent, contentType: 'text/css; charset=utf-8' }
+    files[plan.chatAssets.jsPath] = { content: plan.chatAssets.jsContent, contentType: 'application/javascript; charset=utf-8' }
   }
 
   appendBuyerTemplatePages({

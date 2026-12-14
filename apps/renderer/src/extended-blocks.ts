@@ -1086,6 +1086,26 @@ export const Showcase = defineBlock({
   variants: ['logo-marquee', 'before-after', 'event-countdown', 'press-awards', 'tabs', 'video-testimonial'],
 })
 
+export const ChatLauncher = defineBlock({
+  type: 'ChatLauncher',
+  version: 1,
+  group: 'conversion',
+  label: { 'zh-CN': '站内 AI 客服', en: 'AI Chat Launcher' },
+  props: z.strictObject({
+    title: plainText(80).optional(),
+    intro: plainText(240).optional(),
+    buttonLabel: plainText(40).optional(),
+    welcomeMessage: plainText(240).optional(),
+    publishedFactsSummary: z.array(plainText(200, 1)).max(20).optional(),
+    position: z.enum(['floating', 'inline']).optional(),
+  }),
+  defaults: {
+    position: 'floating',
+  },
+  inquiryEntry: true,
+  variants: ['launchers', 'floating', 'inline-card'],
+})
+
 // Unused exports check: keep icon/button/factOnly/embedSchema cleanly available if needed
 export type ExtendedBlockPrimitives = {
   icon: z.infer<typeof icon>
@@ -1141,6 +1161,7 @@ export const EXTENDED_BLOCKS: readonly BlockDefinition[] = [
   GlobalTrade,
   OverlayPanel,
   Showcase,
+  ChatLauncher,
 ] as unknown as readonly BlockDefinition[]
 
 export const ALL_BLOCKS: readonly BlockDefinition[] = [...CORE_BLOCKS, ...EXTENDED_BLOCKS]

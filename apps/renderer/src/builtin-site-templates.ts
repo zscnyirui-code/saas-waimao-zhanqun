@@ -109,10 +109,24 @@ export const FIGMA_LAYOUT_MAP = Object.freeze({
   footer: Object.freeze({ Columns: 'columns', Compact: 'compact', Centered: 'centered' }),
 } as const satisfies Record<keyof Theme['layout'], Record<string, string>>)
 
+export const FIGMA_CHAT_ENABLED_BLOCK_TYPE_MAP: Readonly<Record<string, string | null>> = Object.freeze({
+  ...FIGMA_BLOCK_TYPE_MAP,
+  Chat: 'ChatLauncher',
+})
+
 export function resolveFigmaBlockType(figma: string, figmaStyle: string): string | null {
   const styled = FIGMA_BLOCK_TYPE_MAP[`${figma}/${figmaStyle}`]
   if (styled !== undefined) return styled
   const base = FIGMA_BLOCK_TYPE_MAP[figma]
+  if (base === undefined) throw new Error(`unmapped Figma block: ${figma}/${figmaStyle}`)
+  return base
+}
+
+/** 启用站内 AI 客服时的 Figma 组件映射：将 Chat 映射到 ChatLauncher，其余与 FIGMA_BLOCK_TYPE_MAP 一致。 */
+export function resolveFigmaBlockTypeWithChat(figma: string, figmaStyle: string): string | null {
+  const styled = FIGMA_CHAT_ENABLED_BLOCK_TYPE_MAP[`${figma}/${figmaStyle}`]
+  if (styled !== undefined) return styled
+  const base = FIGMA_CHAT_ENABLED_BLOCK_TYPE_MAP[figma]
   if (base === undefined) throw new Error(`unmapped Figma block: ${figma}/${figmaStyle}`)
   return base
 }
