@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：开户中断后重试与店主状态回读（A1-PROVISION-OWNER-RETRY-DOT5）</h3>
+      <p>新增隔离数据库验收：开户事务中断不留半份记录，显式重试后店主能重复读取未完成状态和原行业版本，未生成企业验证案件。仅测试与锁定，不改业务行为。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：products.upsert 显式校验 variants 外层数组形态（B4-PRODUCT-VARIANTS-ARRAY-SHAPE-RPC）</h3>
       <p>修复 products.upsert 对非数组 variants 静默回退为空数组的问题，非数组载荷显式返回 400 invalid_input 且不触发 upsertProduct，保留省略 variants 时默认 [] 与合法数组写入行为。</p>
     </article>
