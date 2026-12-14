@@ -42,7 +42,14 @@ import {
   motionPresetForBlock,
 } from './motion-layer.ts'
 import { extractRound2PlainText, ROUND2_MOTION_CSS, ROUND2_STATIC_CSS, renderRound2OrExtendedBlock } from './round2-blocks-render.ts'
-import type { CompiledReleaseArtifact, RenderAssetMeta, SearchIndexDocument, SiteSpec } from './types.ts'
+import type {
+  CompiledReleaseArtifact,
+  CompileInquiryFormFieldConfig,
+  CompileInquiryFormSettings,
+  RenderAssetMeta,
+  SearchIndexDocument,
+  SiteSpec,
+} from './types.ts'
 
 export interface CompileInput {
   readonly tenantId: string
@@ -57,6 +64,7 @@ export interface CompileInput {
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
   readonly buyerPages?: BuyerPagesCompileInput
   readonly enableStorefrontChat?: boolean
+  readonly inquiryForm?: CompileInquiryFormSettings
 }
 
 interface CompileContext {
@@ -70,6 +78,7 @@ interface CompileContext {
   readonly theme: Theme
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
   readonly canonicalUrl: string
+  readonly inquiryForm?: CompileInquiryFormSettings
   lcpAssigned: boolean
   // Per-page/locale, and absent unless this is an indexable FAQ page.
   readonly annotatedFaqQuestions?: Set<string>
@@ -613,15 +622,76 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const submitLabel = asString(props.submitLabel, 'Send Inquiry')
       const successMsg = asString(props.successMessage, 'Thank you.')
       const consentText = asString(props.consentText)
-      const extraInputs = extraFields
+      const inquiryCfg = ctx.inquiryForm
+      if (!inquiryCfg) {
+        const extraInputs = extraFields
+          .map((field) => {
+            const fieldId = `${blockId}-${field}`
+            const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+            const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
+            return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
+          })
+          .join('')
+        return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      }
+
+      const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
+      const fixedKeys = new Set(['name', 'email', 'message', 'consent'])
+      const validKeyPattern = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/
+      const configuredByKey = new Map<string, CompileInquiryFormFieldConfig>()
+      for (const rawCfg of inquiryCfg.fields) {
+        const key = rawCfg.key.trim()
+        if (!validKeyPattern.test(key)) continue
+        const prev = configuredByKey.get(key)
+        configuredByKey.set(key, {
+          key,
+          labelZh: rawCfg.labelZh.trim() || prev?.labelZh || '',
+          labelEn: rawCfg.labelEn.trim() || prev?.labelEn || '',
+          required: Boolean(rawCfg.required) || Boolean(prev?.required),
+        })
+      }
+
+      const resolveFieldLabel = (key: string, fallback: string): string => {
+        const cfg = configuredByKey.get(key)
+        if (!cfg) return fallback
+        const primary = (isZh ? cfg.labelZh : cfg.labelEn).trim()
+        const secondary = (isZh ? cfg.labelEn : cfg.labelZh).trim()
+        return primary || secondary || fallback
+      }
+
+      const mergedExtraFields: string[] = []
+      const seenExtra = new Set<string>()
+      for (const rawField of extraFields) {
+        const key = rawField.trim()
+        if (!validKeyPattern.test(key) || fixedKeys.has(key) || seenExtra.has(key)) continue
+        seenExtra.add(key)
+        mergedExtraFields.push(key)
+      }
+      for (const rawCfg of inquiryCfg.fields) {
+        const key = rawCfg.key.trim()
+        if (!validKeyPattern.test(key) || fixedKeys.has(key) || seenExtra.has(key)) continue
+        seenExtra.add(key)
+        mergedExtraFields.push(key)
+      }
+
+      const extraInputs = mergedExtraFields
         .map((field) => {
           const fieldId = `${blockId}-${field}`
-          const labelText = field.charAt(0).toUpperCase() + field.slice(1)
+          const defaultLabel = field.charAt(0).toUpperCase() + field.slice(1)
+          const labelText = resolveFieldLabel(field, defaultLabel)
           const inputType = field === 'phone' ? 'tel' : field === 'attachment' ? 'file' : 'text'
-          return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
+          const requiredAttr = configuredByKey.get(field)?.required ? ' required' : ''
+          return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"${requiredAttr}></div>`
         })
         .join('')
-      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+
+      const nameLabel = resolveFieldLabel('name', 'Name')
+      const emailLabel = resolveFieldLabel('email', 'Email')
+      const messageLabel = resolveFieldLabel('message', 'Message')
+      const configuredSuccess = (isZh ? inquiryCfg.postSubmitMessageZh : inquiryCfg.postSubmitMessageEn).trim()
+      const effectiveSuccessMsg = configuredSuccess || successMsg
+
+      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const blockId = asString(props.id, 'contact-form')
@@ -1762,6 +1832,7 @@ export function compileSinglePageForLocale(
     today: input.today,
     theme: input.theme,
     canonicalUrl,
+    inquiryForm: input.inquiryForm,
     lcpAssigned: false,
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
   }
@@ -1926,6 +1997,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     today: input.today,
     theme: input.theme,
     canonicalUrl,
+    inquiryForm: input.inquiryForm,
     lcpAssigned: false,
   }
 

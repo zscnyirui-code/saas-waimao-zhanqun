@@ -71,6 +71,7 @@ interface TenantEditorState {
   readonly redirects: RedirectRule301[]
   previewEpoch: number
   inquiryForm: InquiryFormSettings
+  hasConfiguredInquiryForm: boolean
   readonly proposals: Map<string, InlineAiPreviewProposal>
 }
 
@@ -426,6 +427,7 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         redirects: [],
         previewEpoch: 1,
         inquiryForm: structuredClone(DEFAULT_INQUIRY_FORM),
+        hasConfiguredInquiryForm: false,
         proposals: new Map(),
       }
       tenants.set(tenantId, state)
@@ -1254,6 +1256,7 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
         theme: effectiveTheme,
         confirmedFacts: input.confirmedFacts ?? new Map(),
         assets: input.assets ?? new Map(),
+        ...(tenant.hasConfiguredInquiryForm ? { inquiryForm: structuredClone(tenant.inquiryForm) } : {}),
       })
     },
 
@@ -1288,6 +1291,7 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
       assertCan(ctx, 'page.edit', 'write')
       const tenant = getOrCreateTenant(ctx.tenantId, ctx.trustLevel)
       tenant.inquiryForm = structuredClone(settings)
+      tenant.hasConfiguredInquiryForm = true
       recordAudit(ctx, 'site.inquiry_form_configured', 'inquiry_form', ctx.tenantId, {
         fieldCount: settings.fields.length,
       })
@@ -1297,6 +1301,15 @@ export function createVisualEditorEngine(deps: EditorEngineDeps): VisualEditorEn
     getInquiryFormSettings(ctx) {
       assertCan(ctx, 'page.edit', 'read')
       const tenant = getOrCreateTenant(ctx.tenantId, ctx.trustLevel)
+      return structuredClone(tenant.inquiryForm)
+    },
+
+    getConfiguredInquiryFormSettings(ctx) {
+      assertCan(ctx, 'page.edit', 'read')
+      const tenant = tenants.get(ctx.tenantId)
+      if (!tenant?.hasConfiguredInquiryForm) {
+        return null
+      }
       return structuredClone(tenant.inquiryForm)
     },
 
