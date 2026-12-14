@@ -164,13 +164,16 @@ export function createInboxAndReplyHandlers(store: CrmInquiriesStore) {
       if (inq.status === 'SPAM' || inq.quarantinedAsSpam) {
         if (nowMs - createdMs >= spamCutoffMs) {
           store.inquiriesById.delete(id)
+          store.lastBuyerActivityMsById.delete(id)
           removedIds.add(id)
           deletedSpam += 1
         }
       } else {
-        const expireAtMs = addMonthsUtc(createdMs, retentionMonths)
+        const lastActivityMs = store.lastBuyerActivityMsById.get(id) ?? createdMs
+        const expireAtMs = addMonthsUtc(lastActivityMs, retentionMonths)
         if (nowMs >= expireAtMs) {
           store.inquiriesById.delete(id)
+          store.lastBuyerActivityMsById.delete(id)
           removedIds.add(id)
           deletedExpiredNormal += 1
         }

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D2-INQUIRY-LAST-ACTIVITY-RETENTION",
+      "text": "J2-03 TDD 锁定 packages/crm-inquiries/tests/d2-inquiry-last-activity-retention.test.ts（SHA-256: 4dd8d6ec4ba6ae54f8b168f4f7f90971cc9ba379965a2f898b9b560309351281）与 packages/local-server/tests/d2-inquiry-last-activity-retention.test.ts（SHA-256: 27e4e623e41a7152ee2798b1e2cd07362abd567c63b94986cdd0384b82b24705），先证旧实现首笔满 12 个月即提前清理（0/2/0/1）红灯。按 R-056 与 D2-07/D2-11 在 CrmInquiriesStore 记录 lastBuyerActivityMsById：仅在首笔落库与同会话新幂等键非重放买家补充时刷新最后有效买家往来时间，purgeExpiredInquiries 对普通询盘按最后一次有效买家往来顺延默认 12 个月（UTC 加月钳制）；不改动 createdAtIso 收件时间、10 分钟合并窗口锚点与 2 小时首响 SLA，且幂等重放、收件箱/摘要读取与内部协作备注均不续期。复现并打通 I5-INQUIRY-LAST-ACTIVITY-INTAKE-DOT5 四轮巡检清理与审计计数为 0/1/0/2、三店收件箱 111→101→101→000（本地内存/合成集群核验）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D2-INQUIRY-LAST-ACTIVITY-RETENTION",
+      "title": "按买家最后一次有效补充计算合并询盘保留期",
+      "summary": "CRM 合并会话在买家以新幂等键非重放补充需求时刷新最后有效往来时间并以此起算正常询盘保留期（不改收件时间、10 分钟合并窗口与 2 小时首响，重放/读取/内部备注不续期），四轮巡检清理计数对齐 0/1/0/2。"
+    }
+  ]
+}
