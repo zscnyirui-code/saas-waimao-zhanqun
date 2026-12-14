@@ -188,3 +188,8 @@ dialog.ops-drawer[open] {
   display: flex;
   flex-direction: column;
 }
+
+dialog.ops-modal[open] {
+  display: flex;
+  flex-direction: column;
+}
