@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-CONTENT-F04-STATES",
+      "title": "补齐商户内容工作台与 F04 询盘通知恢复状态画框",
+      "kind": "fix",
+      "priority": "P1"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-CONTENT-F04-STATES",
+      "text": "按 Figma 7mr9fvY1SlHWP3QUu2ndvK [312:169828] 与 [237:120125] 补齐商户内容工作台 6 态画框（CT/D.vsource、CT/D.pack、CT/D.packdone、CT/D.expired、CT/D.private、CT/D.hist 及手机态 CT/M.*）与 F04 询盘通知失败及同号恢复 8 态画框（邮件通知失败、站内通知已进入队列、售前已接手待回复 + 同号通知恢复 5 态：留在队列 / 暂时拒收 / 等待邮件结果 / 邮件已接收 / 原询盘与邮件）。全量真实数据驱动、零假数据与零原型演示文案、复用 Tokens v2 与共用原语、桌面 1440 与手机 390 无溢出、zh-CN/en 双语完备且不破坏既有锁定测试。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "ADM-CONTENT-F04-STATES",
+      "title": "补齐商户内容工作台与 F04 询盘通知恢复状态画框",
+      "summary": "新增产品内容治理 6 态（变体来源、包装字段与保存反馈、价格过期转询价、价格不公开、版本对比）与询盘通知失败及同号恢复 8 态响应式双语组件与独立验收锁测。"
+    }
+  ]
+}
