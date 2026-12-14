@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1223 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1224 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 954 |
+| 就绪（ready） | 955 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 954
+## 就绪（ready）· 955
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -385,6 +385,7 @@
 | C6-MERCHANT-PUBLISH-PG | 接通商户显式发布与买家同版读回 | feature | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-15、PKG-16、PKG-18、PKG-31 | C6 |  |  |  |
 | C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5 | 登记显式商户发布到买家同版本读回的验收缺口 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-15、PKG-16、PKG-18、PKG-31 | C6 |  |  |  |
 | C6-PG-PUBLISH-CONTRACT-INTAKE-DOT5 | 登记全量 PostgreSQL 发布仓储的旧接口合同缺口 | review | P1 | FRZ-04、PKG-04、PKG-08、PKG-16 | C6 |  |  |  |
+| C6-PRODUCT-COPY-RELEASE-DOT5 | 验收商户补存单款商品译文后买家目录、详情与搜索随发布切换 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-16、PKG-18、PKG-31、PKG-34 | C6 |  |  |  |
 | C6-PRODUCT-MAIN-PHOTO | 显式发布时为自动生成的商品目录和详情绑定合格主图 | feature | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-15、PKG-16、PKG-18、PKG-31、PKG-34 | C6 |  |  |  |
 | C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5 | 核对商户发布时在架商品主图是否进入买家目录与详情 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-15、PKG-16、PKG-18、PKG-31、PKG-34 | C6 |  |  |  |
 | C6-PUBLISH-EXPIRY-ACCEPT-DOT5 | C6 证书到期拒绝发布时保留买家原版本的独立验收 | review | P1 | FRZ-05、PKG-08、PKG-14、PKG-16、PKG-22、PKG-25 | C6 |  |  |  |
