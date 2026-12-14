@@ -167,7 +167,10 @@ export async function publishAction(data: unknown, localeInput: unknown): Promis
 }
 
 /** 正式发布：执行与 publishAction 相同的完整预检，校验通过且 DB 有站点时调用 publishSiteReleaseInDb 落库并切换版本 */
-export async function publishReleaseAction(data: unknown, localeInput: unknown): Promise<PublishReleaseResult> {
+export async function publishReleaseAction(data: unknown, localeInput: unknown, ...rest: [targetInput?: unknown]): Promise<PublishReleaseResult> {
+  if (rest.length > 0) {
+    return runPublishRelease(data, localeInput, { hasExplicitTarget: true, target: rest[0] })
+  }
   return runPublishRelease(data, localeInput)
 }
 

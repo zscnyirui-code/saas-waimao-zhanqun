@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
+      "text": "查阅现代 Web 指南（MWG guide IDs: html, accessibility, forms），保持编辑器动作栏既有语义化按钮与状态反馈地标不变。J2-03 TDD 先锁定 apps/admin/tests/adm-editor-publish-page-revision-guard.test.ts 与 apps/admin/tests/adm-editor-publish-page-revision-guard-ui.test.ts（.eng/test-locks/adm-editor-publish-page-revision-guard-tests.json，先证 7/7 红灯）。在 apps/admin/src/server/editor-publish.ts、apps/admin/src/server/merchant-site-compile.ts、apps/admin/src/app/editor/publish-action.ts、apps/admin/src/app/editor/actions.ts、apps/admin/src/app/editor/page.tsx 与 apps/admin/src/app/editor/editor-client.tsx 中接通编辑器发布准备输入边界：EditorPage 向 EditorClient 透传所属 siteId / pageId / draftVersion，点击发布时显式携带当前目标站点、页面与预期已保存草稿版本号；服务端在创建任何发布候选前于当前可信成员会话及 site.publish 权限内只读核对站点归属、页面归属、启用语种、静态可编辑页面类型、已保存草稿版本号及画布与该已存草稿的一致性；缺失上下文、页面不存在、跨站/异站、模板页（/:slug）、并发保存推进版本、过期版本号或画布含未存修改时一律在只读准备阶段拒绝，绝不退回发布首页或当前最新版，不产生任何 site_spec_version / site_release / qa_report / 审计写入且不动既有线上指针；非首页有效发布时保留已入库首页原样并仅按目标页组装发布规格（沙盒 / PGlite 全迁移库核验全绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD",
+      "title": "编辑器发布准备必须匹配当前页面与已保存草稿版本",
+      "summary": "为商户后台编辑器发布入口补齐候选创建前的只读输入边界守卫：在成员会话与 site.publish 权限内核对当前授权站点、页面、语种与预期已保存草稿版本，拒绝缺失、异站、不受支持页面、并发保存与过期版本且零数据库发布状态污染。"
+    }
+  ]
+}
