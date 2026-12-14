@@ -1,6 +1,0 @@
-{"schema":1,"actor":"codex:dot5","operations":[
-  {"op":"task_add","id":"D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5","title":"复核中文询盘紧贴分组数量时摘要丢单位或截尾","kind":"review","priority":"P1","module":"D2","deps":["FRZ-05","PKG-04","PKG-10","PKG-13","PKG-32"],"fps":[],"accept":"对照 #1124 前后合成中文原文与数量摘要，核对紧贴、双数量、空格及外语分组。仅登记 Dot3 修复，不改旧锁、原询盘或明填量，不发信。"},
-  {"op":"task_note","id":"D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5","text":"#1124 已合 21e5407f，0dc3eeb1 归并，原任务仍 ready。离线截取 reply-assistant-impl.ts 原函数，对比 5c39bb95→175b0569 合成文本，无单品明填量：“请报价1,200件”由 1,200件 变 200；同句加“，另需 30 套”由两组变仅 30 套；“请报价1200件”丢件。新边界排斥“价”，裸数回退截尾。空一格再写 1,200件 正常，德西点号、窄空格已修。半角空格分组 1 200 pcs 两版均截尾，是旧问题。未提交真实询盘或跑整链。"},
-  {"op":"task_add","id":"D2-ZH-GROUPED-QTY-REGRESSION","title":"Dot3：修复中文紧贴分组数量时询盘摘要截尾或漏项","kind":"fix","priority":"P1","module":"D2","deps":["FRZ-05","PKG-04","PKG-10","PKG-13","PKG-32"],"fps":["D2-02"],"accept":"新增 CRM Hub 锁测：“请报价1,200件”保留 1,200件；再接“，另需 30 套”两组按序去重；“请报价1200件”保留件，型号 HB200X 不混入数量。保留 #1124 外语分组及 #921 明填回退，不猜单位、不换算、不改原文、明填量或旧锁。与 #1134 表单留存分开。"},
-  {"op":"changelog","date":"2026-12-14","task":"D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5","title":"中文询盘数量摘要回归复核","summary":"对比合并前后原函数，登记 Dot3 修复，未改业务。"}
-]}

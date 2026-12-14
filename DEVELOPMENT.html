@@ -10,6 +10,26 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：已发布站点的指定首页合成探针收到 404 时计入可用性错误（I6-HOMEPAGE-404-SLO）</h3>
+      <p>SLO 评估将正常对外服务租户的指定首页合成探针（HOMEPAGE）404 计入可用性错误率，保留原状态码、询盘采样及 100 bps 告警阈值，任意访客缺页与紧急冻结停服不受影响。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：中文询盘数量摘要回归复核（D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5）</h3>
+      <p>对比合并前后原函数，登记 Dot3 修复，未改业务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按买家最后一次有效补充计算合并询盘保留期（D2-INQUIRY-LAST-ACTIVITY-RETENTION）</h3>
+      <p>CRM 合并会话在买家以新幂等键非重放补充需求时刷新最后有效往来时间并以此起算正常询盘保留期（不改收件时间、10 分钟合并窗口与 2 小时首响，重放/读取/内部备注不续期），四轮巡检清理计数对齐 0/1/0/2。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记详情页询价的商品归属缺口（D1-DETAIL-PRODUCT-INTAKE-DOT5）</h3>
+      <p>区分详情商品、普通表单采购量与三步回执，仅登记。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：巡检后自动撤下已发布的过期证书徽章并重发（B2-CERT-LIVE-WITHDRAW）</h3>
+      <p>实现证书到期当天巡检自动撤下过期证书徽章并重发至双语买家页（保留有效证书与无关文案、同日复跑幂等）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C1-HEADER-INQUIRY-TARGET：买家站无表单页的页头询盘按钮指向同语种可达联系页表单</h3>
       <p>修复静态站点编译器页头询盘按钮在隐私页、条款页等无表单页输出死锚点 #inquiry 的问题：动态解析同语种实际 CONTACT 页路由并拼接 #inquiry，保证单页 #inquiry 锚点唯一、无可达表单不输出死链且禁用时不展示。</p>
     </article>
