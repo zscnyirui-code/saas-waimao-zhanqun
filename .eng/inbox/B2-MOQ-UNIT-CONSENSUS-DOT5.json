@@ -1,0 +1,38 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B2-MOQ-UNIT-CONSENSUS-DOT5",
+   "title": "验收起订量只改单位时保留已确认箱规和其他商品",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-01",
+    "PKG-04",
+    "PKG-07",
+    "PKG-08",
+    "PKG-13",
+    "PKG-15",
+    "PKG-27"
+   ],
+   "module": "B2",
+   "fps": [],
+   "accept": "B2-01/03/08/14：本地合成商户已有 20 pcs，向导再录同款 20 sets 与 20 cartons，核对单位冲突、采纳前后列表、导出与审计，只替换所选起订量，箱规、另一款、未选草稿不变；不换算箱规，不发布。"
+  },
+  {
+   "op": "task_note",
+   "id": "B2-MOQ-UNIT-CONSENSUS-DOT5",
+   "text": "b1e309b7，B2-01/03/08/14。商户 RPC 先确认 A 款 20 pcs、每箱 6 套及 B 款 20 sets。两次均按相同顺序用向导导入 A 款 20 sets 和 20 cartons，出一组冲突，采纳前旧值有效。分别选择第一份、第二份，按所选单位只替换 A 款起订量；未选仍为草稿。逐项核对五条导出、旧新指针、确认人及时点，四条确认审计与链完整性通过。新增 2/2，六个相关套件 19/19，类型、Biome、七锁通过。仅本地结构化行和内存 RPC，非文件解码、数据库或线上验证。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B2-MOQ-UNIT-CONSENSUS-DOT5",
+   "title": "验收相同数字、不同起订单位的冲突与确认",
+   "summary": "商户分别选套或箱，保留独立箱规、另一款和未选来源，已确认的旧件数可追溯。"
+  }
+ ]
+}
