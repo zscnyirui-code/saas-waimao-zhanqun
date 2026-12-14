@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：区分已记录映射全部匹配和九项开户齐备（J5-PARTIAL-RECONCILE-HANDOFF-DOT5）</h3>
+      <p>新锁测 1/1，原库登记、开户与对账 4/4，另 9 项未选。包类型、Biome 与新旧四份锁验过。仅本地合成，不证明真实九系统开户、重启恢复或线上可用。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定带已发布站点升级后的首发与历史质检交接（J4-1012-LIVE-HANDOFF-DOT5）</h3>
+      <p>新锁测 1/1，相关选测 4/4，另 11 项未选。后台类型、Biome、五份锁验过。1012 与测试服 fed408d8 版本同文件；这里只验本地合成数据库和后台入口，不证明线上业务、外部 KV、产物或 Worker。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记联系询盘首次来源缺口（D1-CONTACT-FIRST-TOUCH-INTAKE-DOT5）</h3>
+      <p>只登记，未改 CRM、HTML 或 PG。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收两份同额报价的核对与返回链接（C7-QUOTE-VERIFY-RETURN-DOT5）</h3>
+      <p>同站两份报价按各自的页面链接核对后，倒序返回的结账页与离开前逐字节相同。仅本地合成读回，未调用支付或对外发送。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：编辑器整页预览核验（C3-THEME-PREVIEW-BASE-INTAKE-DOT5）</h3>
+      <p>机械与家具预览套用演示底色。仅登记，未修复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记恢复历史版本后在架商品主图已不存在的问题（B4-RESTORE-PHOTO-INTAKE-DOT5）</h3>
+      <p>目录在架与完整度不符，已登记给 dot2，尚未修复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：ADM-ONBOARDING-CONFIRM-INDUSTRY：开通向导首步接通服务端行业与业务类型确认及跨会话进度读回（ADM-ONBOARDING-CONFIRM-INDUSTRY）</h3>
+      <p>在 /onboarding 首步接入已发布行业目录加载与同源 POST /api/onboarding/industry 显式保存，并在复核同会话服务端进度到达 MARKETS 后才显示已保存与可继续，支持跨登录会话续读与失败/超时/失效回执保留输入（PGlite + happy-dom 真实路由处理器验证）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：区分询盘提醒时限与首响逾期目标（A6-INQUIRY-CLOCK-SPLIT-DOT5）</h3>
+      <p>商户修改提醒和升级分钟，首响逾期预览仍只按自己的响应目标计算。仅增加回归验收。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记巡检漏计已绑定首页缺页（I6-HOMEPAGE-404-INTAKE-DOT5）</h3>
       <p>区别 #602 临时 503。仅合成内存静态版本，非编辑器会放行缺页的证据；无外联、真实巡检、部署或修复。</p>
     </article>
