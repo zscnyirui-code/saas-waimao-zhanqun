@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T04:43:29.519Z",
+  "files": [
+    {
+      "path": "packages/industry-packs/tests/eight-industry-packs.test.ts",
+      "sha256": "22b46677fa07a8da64b51f24ca0f5f35e8efc5b1c1fbb8bcd3ab71ea1ee8a359"
+    }
+  ]
+}
