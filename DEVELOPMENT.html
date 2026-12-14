@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot3：本人接单询盘可保存内部报价草稿（E1-OWN-INQUIRY-QUOTE-DRAFT-CREATE-PG）</h3>
+      <p>草稿只写入已授权的当前接单人的同租户询盘，同一操作只留一份草稿和一条审计；没有发送或报价金额计算。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：商户读取本人已提交工单的进展（接管 PR #302）（A7-OWN-TICKET-STATUS-READ-PG）</h3>
       <p>新增 GET /api/support/tickets/[ticketId]/status 只读接口与真库 PostgreSQL 锁定验收测试，在 MEMBER 只读事务中严格按 (tenant_id, opened_by, id) 返回 status、firstResponseDueAt 与 firstRespondedAt，不暴露分配信息或上下文。</p>
     </article>
