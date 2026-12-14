@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5",
+      "title": "核对编辑器跨语言发布后的当前首页快照",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C6",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "C3-PUCK-B"
+      ],
+      "accept": "全迁移隔离库核对英简双向和同语发布、前版冻结及当前规格；只登记已证实的跨语言缺口，不推断买家可见性。"
+    },
+    {
+      "op": "task_add",
+      "id": "C6-EDITOR-LOCALE-SNAPSHOT",
+      "title": "编辑器换语发布时保留其他已发布的有效首页语言",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "C6",
+      "parent": "M-C6",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "C3-PUCK-B"
+      ],
+      "accept": "Dot4 主责 editor-publish.ts，Dot2 协同。C5-01/09、C6-01/07：换语重发后，唯一 LIVE 首页沿用上版已批准且仍启用的其他语言，不夹带未批准稿；保留单语行为和质检，失败不切换，旧版不改。非 #980 商品读回。"
+    },
+    {
+      "op": "task_note",
+      "id": "C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5",
+      "text": "fed408d8 / #1008，PGlite 全 80 迁移，模拟数据库连接、店主会话和界面语言。保存并重开后走 publishAction 与 publishReleaseAction：英→简、简→英都只在新 LIVE 规格看到后者；英→英正常更新。英1→简2→英3 三次 QA 都 PASSED，release_page 均空，旧规格未改，两语草稿仍在。未测买家页或部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5",
+      "title": "编辑器跨语言发布核验",
+      "summary": "双语草稿仍在，当前规格只含最后发布的语言。未修复。"
+    }
+  ]
+}
