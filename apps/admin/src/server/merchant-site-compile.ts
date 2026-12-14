@@ -98,6 +98,13 @@ interface ProductFactRow {
   attribute_key: string
 }
 
+export interface AuthoredSpecPageEntry {
+  readonly id: string | null
+  readonly route: string
+  readonly locale: SiteLocale
+  readonly document: PageData
+}
+
 export interface AssembledMerchantSitePayload {
   readonly defaultLocale: SiteLocale
   readonly locales: readonly SiteLocale[]
@@ -106,6 +113,8 @@ export interface AssembledMerchantSitePayload {
   readonly servingState: 'NORMAL' | 'FROZEN_ABUSE' | 'OFFLINE'
   readonly theme: Theme
   readonly siteSpec: SiteSpec
+  readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
+  readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
 }
 
@@ -423,14 +432,32 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const usedRoutes = new Set<string>()
   const presentTypes = new Set<PageType>()
   const pages: SitePageInput[] = []
+  const authoredSpecPages: AuthoredSpecPageEntry[] = []
 
   // 1. 组装商户已入库草稿页（首页使用当前通过预检的页面数据并与其它已保存语种合并）
   const persistedHome = snapshot.pages.find((p) => p.page_type === 'HOME')
-  const homeId = params.activeHomePageId ?? persistedHome?.id ?? deterministicUuid(siteId, 'compliance:HOME')
+  const authoredHomeId = params.activeHomePageId ?? persistedHome?.id ?? null
+  const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
   const homeRoute = params.activeHomeRoute && isValidRoute(params.activeHomeRoute, 'HOME') ? params.activeHomeRoute : '/'
+  authoredSpecPages.push({
+    id: authoredHomeId,
+    route: homeRoute,
+    locale: activeLocale,
+    document: activeHomePage,
+  })
   const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
   for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
-    if (isSiteLocale(loc) && doc) homeLocales[loc] = doc
+    if (isSiteLocale(loc) && doc) {
+      homeLocales[loc] = doc
+      if (loc !== activeLocale) {
+        authoredSpecPages.push({
+          id: authoredHomeId,
+          route: homeRoute,
+          locale: loc,
+          document: doc,
+        })
+      }
+    }
   }
   homeLocales[activeLocale] = activeHomePage
   if (!homeLocales[defaultLocale]) {
@@ -454,7 +481,15 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
     for (const [loc, doc] of Object.entries(row.draft_data?.locales ?? {})) {
-      if (isSiteLocale(loc) && doc) docLocales[loc] = doc
+      if (isSiteLocale(loc) && doc) {
+        docLocales[loc] = doc
+        authoredSpecPages.push({
+          id: row.id,
+          route: row.route,
+          locale: loc,
+          document: doc,
+        })
+      }
     }
     if (!docLocales[defaultLocale]) {
       const firstDoc = Object.values(docLocales).find((d): d is PageData => d !== undefined)
@@ -522,6 +557,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   let catalogPageId: string | null = null
+  const generatedCatalogPages: SitePageInput[] = []
   if (snapshot.products.length > 0) {
     const detailPageIdByProduct = new Map<string, string>()
 
@@ -598,12 +634,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       }
 
-      pages.push({
+      const detailPage: SitePageInput = {
         id: detailPageId,
         type: 'CUSTOM',
         route: detailRoute,
         document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: detailLocales },
-      })
+      }
+      pages.push(detailPage)
+      generatedCatalogPages.push(detailPage)
     }
 
     if (!usedRoutes.has('/products')) {
@@ -654,12 +692,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       }
 
-      pages.push({
+      const catalogPage: SitePageInput = {
         id: catalogPageId,
         type: 'CUSTOM',
         route: '/products',
         document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: catalogLocales },
-      })
+      }
+      pages.push(catalogPage)
+      generatedCatalogPages.push(catalogPage)
     }
   }
 
@@ -739,6 +779,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     servingState: asServingState(snapshot.tenant?.site_status),
     theme: selectedTheme,
     siteSpec: { settings, pages },
+    authoredSpecPages,
+    generatedCatalogPages,
     assets,
   }
 }
