@@ -5,7 +5,7 @@ import type { EdgeKvAdapter } from '@platform/adapters'
 import { type FactRecord, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
-import type { RenderAssetMeta, SiteSpec } from '@platform/renderer'
+import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -116,6 +116,74 @@ export interface AssembledMerchantSitePayload {
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly buyerPages: BuyerPagesCompileInput
+}
+
+export interface MerchantBuyerPagesSource {
+  readonly brandName: string
+  readonly legalEntityName: string
+  readonly contactEmail: string
+  readonly industryPack?: string | null
+  readonly products: readonly {
+    readonly id: string
+    readonly sku: string
+    readonly name: string
+    readonly detailHref: string
+  }[]
+}
+
+/** 将商户真实租户信息与上架商品组装为 @platform/renderer 的 BuyerPagesCompileInput（零虚假证书、零编造事实） */
+export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
+  const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const catalogProducts = source.products.map((p) => ({
+    id: p.id,
+    sku: p.sku,
+    name: p.name,
+    categoryPath: [] as readonly string[],
+    certifications: [] as readonly string[],
+    moqLabel: '',
+    detailHref: p.detailHref,
+  }))
+
+  return {
+    brandName: source.brandName,
+    legalEntityName: source.legalEntityName,
+    contactEmail: source.contactEmail,
+    catalog: {
+      categories: [],
+      products: catalogProducts,
+    },
+    factory: {
+      confirmedMetrics: [],
+      qcStages: [
+        { title: 'IQC · Incoming Inspection', description: 'Raw material and component verification before production.' },
+        { title: 'IPQC · In-Process Control', description: 'Line inspection during assembly and functional checkpoints.' },
+        { title: 'OQC · Pre-Shipment Audit', description: 'Final functional, packaging, and shipping mark inspection before dispatch.' },
+      ],
+      certifications: [],
+    },
+    oemOdm: {
+      industry,
+      processSteps: [
+        { stepNumber: 1, title: 'Specification Review', details: 'Align target market requirements, electrical/mechanical drawings, and compliance scope.' },
+        { stepNumber: 2, title: 'Engineering & Sampling', details: 'Prepare prototype samples and test reports for buyer sign-off.' },
+        { stepNumber: 3, title: 'Pilot Run & QC Sign-off', details: 'Validate tooling, packaging artwork, and pre-production inspection criteria.' },
+        { stepNumber: 4, title: 'Mass Production & Export', details: 'Scheduled manufacturing, final inspection, and export documentation handoff.' },
+      ],
+      formAction: '/_api/inquiry',
+    },
+    downloadsFaq: {
+      downloads: [],
+      faqs: [],
+    },
+    privacyCenter: {
+      controllerName: source.legalEntityName,
+      processorName: 'Trade Platform Storefront Hosting',
+      subProcessors: [],
+      dsarFormAction: '/_api/dsar',
+      cookieConsentDefault: 'essential_only',
+    },
+  }
 }
 
 const USABLE_PRODUCT_FACT_SQL = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)"
@@ -822,6 +890,19 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     })
   }
 
+  const buyerPages = buildMerchantBuyerPagesInput({
+    brandName: brandEn,
+    legalEntityName: brandEn,
+    contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
+    industryPack: snapshot.tenant?.industry_pack,
+    products: snapshot.products.slice(0, 48).map((product) => ({
+      id: product.id,
+      sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
+      name: productTitleFor(product, defaultLocale),
+      detailHref: `/products/${encodeURIComponent(product.slug)}`,
+    })),
+  })
+
   return {
     defaultLocale,
     locales,
@@ -833,6 +914,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     authoredSpecPages,
     generatedCatalogPages,
     assets,
+    buyerPages,
   }
 }
 
@@ -868,6 +950,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
+      buyerPages: assembled.buyerPages,
     },
     FULL_BLOCK_REGISTRY,
   )
