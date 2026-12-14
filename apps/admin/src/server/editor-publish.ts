@@ -1,7 +1,9 @@
-// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE）：
-// 预检（preflightEditorPublish）只做结构、必需区块、事实绑定与已确认事实校验，不落库；
-// 正式发布（runPublishRelease）先跑同一套预检，通过且存在站点时调用 @platform/db-repositories 的
-// publishSiteReleaseInDb，经 1012 受控状态机（BUILDING → 质检 → READY → LIVE）落库并切换版本。
+// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG）：
+// 预检（preflightEditorPublish）只做结构、必需区块、事实绑定与已确认事实校验，不落库、不切版；
+// 正式发布（runPublishRelease）汇总数据库已保存草稿与已确认上架商品（ACTIVE + product_copy + 已确认事实），
+// 经 @platform/db-repositories 的 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行数据库质检与状态机：
+//   - 质检阻断时在库内保留 FAILED 版本与质检报告，不动当前线上指针与买家站点内容；
+//   - 质检通过推进 LIVE 后，使用同一 releaseId 编译静态站点（含商品目录、商品详情与搜索索引）并切换边缘路由。
 import { randomUUID } from 'node:crypto'
 import { toAppError } from '@platform/core'
 import type { Db } from '@platform/db'
@@ -12,8 +14,18 @@ import { getLocale } from 'next-intl/server'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from '@/app/editor/demo-page'
 import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData } from '@/editor/puck-data'
 import { getDb } from '@/server/db'
+import {
+  assembleMerchantSiteSpecFromDb,
+  compileAndCutoverStorefrontRelease,
+  configureStorefrontPublishTarget,
+  getConfiguredStorefrontPublishTarget,
+  type StorefrontPublishTarget,
+} from '@/server/merchant-site-compile'
 import { loadHomeDraft, missingFactIssues } from '@/server/pages'
+import { readReleaseQaReport } from '@/server/release-qa-report'
 import { type AdminSession, requireSession } from '@/server/session'
+
+export { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget, type StorefrontPublishTarget }
 
 export type PublishReleaseResult =
   | {
@@ -21,11 +33,18 @@ export type PublishReleaseResult =
       siteId: string
       specVersionId: string
       releaseId: string
+      qaReportId?: string | null
       version: number
       status: PgSiteReleaseSummary['status']
       storagePrefix: string | null
     }
-  | { ok: false; code: 'validation_failed'; issues: string[] }
+  | {
+      ok: false
+      code: 'validation_failed'
+      issues: string[]
+      releaseId?: string
+      qaReportId?: string
+    }
   | { ok: false; code: 'no_site'; message: string }
   | { ok: false; code: 'conflict'; message: string }
   | { ok: false; code: 'forbidden'; message: string }
@@ -53,7 +72,12 @@ async function uiLocaleOf(): Promise<'zh-CN' | 'en'> {
   }
 }
 
-export async function preflightEditorPublish(session: AdminSession, data: unknown, locale: EditorLocale): Promise<PreflightOutcome> {
+async function runPreflightCheck(
+  session: AdminSession,
+  data: unknown,
+  locale: EditorLocale,
+  opts: { readonly checkFactsInMemory: boolean },
+): Promise<PreflightOutcome> {
   const parsed = fromPuckData(data, coreRegistry)
   if (!parsed.ok) return { ok: false, issues: parsed.issues }
 
@@ -80,12 +104,14 @@ export async function preflightEditorPublish(session: AdminSession, data: unknow
       siteId = r.siteId
       pageId = r.pageId
       route = r.route
-      const ui = await uiLocaleOf()
-      issues.push(
-        ...(await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, (tx) =>
-          missingFactIssues(tx, session.tenantId, parsed.page, ui),
-        )),
-      )
+      if (opts.checkFactsInMemory) {
+        const ui = await uiLocaleOf()
+        issues.push(
+          ...(await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, (tx) =>
+            missingFactIssues(tx, session.tenantId, parsed.page, ui),
+          )),
+        )
+      }
     }
   }
 
@@ -106,6 +132,10 @@ export async function preflightEditorPublish(session: AdminSession, data: unknow
   return { ok: true, page: parsed.page, db, siteId, pageId, route }
 }
 
+export async function preflightEditorPublish(session: AdminSession, data: unknown, locale: EditorLocale): Promise<PreflightOutcome> {
+  return runPreflightCheck(session, data, locale, { checkFactsInMemory: true })
+}
+
 function isPgConflictError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false
   const e = err as { code?: unknown; cause?: unknown }
@@ -117,13 +147,19 @@ function isPgConflictError(err: unknown): boolean {
   return false
 }
 
-export async function runPublishRelease(data: unknown, localeInput: unknown): Promise<PublishReleaseResult> {
+export async function runPublishRelease(
+  data: unknown,
+  localeInput: unknown,
+  options?: { readonly storefrontTarget?: StorefrontPublishTarget | null },
+): Promise<PublishReleaseResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   const ui = await uiLocaleOf()
+  let dbRef: Db | null = null
 
   try {
-    const preflight = await preflightEditorPublish(session, data, locale)
+    // 正式发布先做结构、必需区块与绑定防篡改检查；事实确认与到期阻断交由数据库受控发布函数统一质检并落库保留报告
+    const preflight = await runPreflightCheck(session, data, locale, { checkFactsInMemory: false })
     if (!preflight.ok) {
       return { ok: false, code: 'validation_failed', issues: preflight.issues }
     }
@@ -137,49 +173,61 @@ export async function runPublishRelease(data: unknown, localeInput: unknown): Pr
     }
 
     const db = preflight.db
-    const siteMeta = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<{ default_locale: string; locales: string[] }>(`SELECT default_locale, locales FROM site WHERE id = $1 AND tenant_id = $2`, [
-        preflight.siteId,
-        session.tenantId,
-      ])
-      return res.rows[0] ?? null
+    dbRef = db
+
+    const assembled = await assembleMerchantSiteSpecFromDb({
+      db,
+      session,
+      siteId: preflight.siteId,
+      activeLocale: locale,
+      activeHomePage: preflight.page,
+      activeHomePageId: preflight.pageId,
+      activeHomeRoute: preflight.route,
     })
 
-    const defaultLocale = siteMeta?.default_locale || locale
-    const locales = siteMeta?.locales && siteMeta.locales.length > 0 ? siteMeta.locales : [locale]
     const storagePrefix = `releases/${session.tenantId}/editor-${randomUUID()}/`
     const specJson: Record<string, unknown> = {
       schemaVersion: '1.0',
       locale,
       pageId: preflight.pageId ?? null,
       route: preflight.route ?? '/',
-      pages: [
-        {
-          id: preflight.pageId ?? null,
-          route: preflight.route ?? '/',
-          locale,
-          document: preflight.page,
-        },
-      ],
+      settings: assembled.siteSpec.settings,
+      pages: assembled.siteSpec.pages,
     }
+
+    const storefrontTarget = options?.storefrontTarget !== undefined ? options.storefrontTarget : getConfiguredStorefrontPublishTarget()
+    const checkedAtIso = (storefrontTarget?.now ? storefrontTarget.now() : new Date()).toISOString()
 
     const repos = createPgDatabaseRepositories(db)
     const summary = await repos.publishSiteReleaseInDb({
       tenantId: session.tenantId,
       userId: session.userId,
-      defaultLocale,
-      locales,
+      defaultLocale: assembled.defaultLocale,
+      locales: assembled.locales,
       specJson,
-      factCheckJson: { ok: true, checkedAt: new Date().toISOString(), locale },
+      factCheckJson: { ok: true, checkedAt: checkedAtIso, locale },
       storagePrefix,
     })
 
-    const versionRow = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-      const res = await tx.query<{ version: number }>(`SELECT version FROM site_spec_version WHERE id = $1 AND tenant_id = $2`, [
-        summary.specVersionId,
-        session.tenantId,
-      ])
-      return res.rows[0]?.version ?? 1
+    if (storefrontTarget) {
+      await compileAndCutoverStorefrontRelease({
+        target: storefrontTarget,
+        repos,
+        session,
+        releaseId: summary.releaseId,
+        assembled,
+      })
+    }
+
+    const releaseMeta = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ version: number; qa_report_id: string | null }>(
+        `SELECT v.version, r.qa_report_id
+         FROM site_release r
+         JOIN site_spec_version v ON v.tenant_id = r.tenant_id AND v.id = r.spec_version_id
+         WHERE r.id = $1::uuid AND r.tenant_id = $2::uuid`,
+        [summary.releaseId, session.tenantId],
+      )
+      return res.rows[0] ?? { version: 1, qa_report_id: null }
     })
 
     return {
@@ -187,7 +235,8 @@ export async function runPublishRelease(data: unknown, localeInput: unknown): Pr
       siteId: summary.siteId,
       specVersionId: summary.specVersionId,
       releaseId: summary.releaseId,
-      version: versionRow,
+      qaReportId: releaseMeta.qa_report_id,
+      version: releaseMeta.version,
       status: summary.status,
       storagePrefix: summary.storagePrefix,
     }
@@ -201,7 +250,28 @@ export async function runPublishRelease(data: unknown, localeInput: unknown): Pr
     }
     const appErr = toAppError(e)
     if (appErr.code === 'validation_failed') {
-      return { ok: false, code: 'validation_failed', issues: [appErr.message] }
+      const details = appErr.details && typeof appErr.details === 'object' ? (appErr.details as { releaseId?: unknown; qaReportId?: unknown }) : null
+      const failedReleaseId = typeof details?.releaseId === 'string' ? details.releaseId : undefined
+      const failedQaReportId = typeof details?.qaReportId === 'string' ? details.qaReportId : undefined
+      let issues = [appErr.message]
+      if (dbRef && failedReleaseId) {
+        try {
+          const qa = await readReleaseQaReport(dbRef, session, failedReleaseId)
+          const findingMessages = (qa.report?.findings ?? []).map((f) => f.message).filter((m) => m.length > 0)
+          if (findingMessages.length > 0) {
+            issues = findingMessages
+          }
+        } catch {
+          // 保持底层错误消息兜底
+        }
+      }
+      return {
+        ok: false,
+        code: 'validation_failed',
+        issues,
+        ...(failedReleaseId ? { releaseId: failedReleaseId } : {}),
+        ...(failedQaReportId ? { qaReportId: failedQaReportId } : {}),
+      }
     }
     if (appErr.code === 'conflict') {
       return { ok: false, code: 'conflict', message: appErr.message }

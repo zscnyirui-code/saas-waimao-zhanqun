@@ -53,6 +53,19 @@ export interface PerformanceBudgetAudit {
   readonly violations: readonly string[]
 }
 
+export interface CompileInquiryFormFieldConfig {
+  readonly key: string
+  readonly labelZh: string
+  readonly labelEn: string
+  readonly required: boolean
+}
+
+export interface CompileInquiryFormSettings {
+  readonly fields: readonly CompileInquiryFormFieldConfig[]
+  readonly postSubmitMessageZh: string
+  readonly postSubmitMessageEn: string
+}
+
 export interface StaticSiteRenderer {
   /** C1 完整组件注册表（基于 @platform/sitespec 首批 16 区块无损扩展至 >= 40 个标准外贸 B2B 区块，覆盖全部 9 个分组） */
   readonly fullBlockRegistry: BlockRegistry
@@ -73,6 +86,8 @@ export interface StaticSiteRenderer {
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
     readonly buyerPages?: BuyerPagesCompileInput
+    readonly enableStorefrontChat?: boolean
+    readonly inquiryForm?: CompileInquiryFormSettings
   }): CompiledReleaseArtifact
 
   /** C7-07/08 校验生成的 HTML 与脚本是否满足现代 Web 性能预算（首屏压缩脚本 <= 70 KB、首屏主图 fetchpriority="high" 且禁 lazy、屏下图片 loading="lazy"、显式宽高防 CLS、零第三方脚本） */
