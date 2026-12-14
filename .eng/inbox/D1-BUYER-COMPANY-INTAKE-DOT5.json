@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "D1-BUYER-COMPANY-INTAKE-DOT5",
+   "title": "核对买家明填公司名能否随同号询盘交给商户",
+   "kind": "review",
+   "priority": "P1",
+   "module": "D1",
+   "deps": ["FRZ-05","PKG-03","PKG-04","PKG-10","PKG-14","PKG-15","PKG-25"],
+   "fps": [],
+   "accept": "两家合成公司及未填对照经本地 Worker JSON、内存 CRM 和授权店主 inquiries.list 核对原名、域名、意向标志及同键重试。仅登记 Dot3 修复，不改权限，公开回执不得返回公司名。"
+  },
+  {
+   "op": "task_add",
+   "id": "D1-BUYER-COMPANY-CRM",
+   "title": "保留买家明填的公司名供商户按询盘号查阅（Dot3）",
+   "kind": "fix",
+   "priority": "P1",
+   "module": "D1",
+   "deps": ["FRZ-05","PKG-03","PKG-04","PKG-10","PKG-14","PKG-15","PKG-25"],
+   "fps": ["D1-01","D1-06","D1-09","D1-12"],
+   "accept": "Dot3：本地 JSON 联系表单经 CRM 到授权店主 inquiries.list，同域不同邮箱分别填两家公司，按编号保留原名。未填不推断；域名、意向评分独立；同键重试编号、原值和时间不变。沿用现有资料权限，公开回执不得返回公司名。新增合成锁测，不改旧锁。"
+  },
+  {
+   "op": "task_note",
+   "id": "D1-BUYER-COMPANY-INTAKE-DOT5",
+   "text": "fa189095，V4.4:1078/1093、D2-02、0500:171。JSON Worker→内存 CRM 收到两家不同原名及未填对照。首交 3×201，逆序重试 3×200。编号、时间、原文吻合，推导域名相同，意向标记有/有/无；记录、授权列表及联系人均只保留域名，原名 0/2。公开回执无公司；沙箱抑制 3 次，外联 0。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "D1-BUYER-COMPANY-INTAKE-DOT5",
+   "title": "登记询盘公司名交接缺口",
+   "summary": "仅本地 JSON 核对并登记 Dot3 修复；不含 HTML、数据库或线上验证。"
+  }
+ ]
+}
