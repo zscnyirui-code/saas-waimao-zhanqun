@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1225 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1227 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 956 |
+| 就绪（ready） | 958 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 956
+## 就绪（ready）· 958
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -62,6 +62,7 @@
 | FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | fix | P0 |  |  |  |  |  |
 | FIX-INBOX-BLOCKER-OWNER-GUARD | 保留所有者专属阻塞项的销项授权 | fix | P0 |  | J2 |  |  |  |
 | FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突 | fix | P0 |  | J2 |  |  |  |
+| FIX-VERIFY-LOCKED-TESTS-BUDGET | 提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-REPORT | 补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告 | infra | P0 |  | J3 |  |  |  |
 | FIX-VERIFY-LOCKED-TESTS-TIMEOUT | 优化 verify:locked-tests 分片并发执行与超时预算，解除 CI 20 分钟超时阻塞 | infra | P0 | FRZ-05 | J3 |  |  |  |
 | J4-DEPLOY-MIGRATION-PROOF | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 | infra | P0 | ENG-DEPLOY-RECEIPT、J4-MIGRATION-UPGRADE-PREFLIGHT |  |  |  |  |
@@ -445,6 +446,7 @@
 | D1-PLAIN-FORM-RECEIPT-UI | 普通买家询盘表单按可核实回执展示受理状态 | fix | P1 |  | D1 |  |  |  |
 | D1-PUBLIC-INQUIRY-INSERT-PG | 为已验证买家表单提供仅写的持久询盘仓储（Dot3） | feature | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-18 | D1 |  |  |  |
 | D1-PUBLIC-INQUIRY-TARGET-READ-PG | 校验公开询盘请求对应的已发布站点 | feature | P1 | FRZ-04、FRZ-05、PKG-18 | D1 |  |  |  |
+| D1-PUBLIC-OWNER-INBOX-DOT5 | 锁定公开询盘受理后店主收件箱新增与正常重试不重记 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D1 |  |  |  |
 | D1-QUOTE-ATTRIBUTION-REPLAY-QA | 锁定单品询价数量与推广归因从 Worker 到商户收件箱的联合重放 | chain | P1 |  |  |  |  |  |
 | D1-QUOTE-SCOPE-MERGE-QA | 锁定补充询价从单款到多款时商户收件箱的数量归属 | chain | P1 |  |  |  |  |  |
 | D1-RECEIPT-SUPPRESSION-ACCEPT-DOT5 | 独立验收：买家回执受抑制时仍保留商户询盘 | review | P1 | FRZ-04、FRZ-05、PKG-10、PKG-32 | D1 |  |  |  |

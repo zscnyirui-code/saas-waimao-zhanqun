@@ -10,6 +10,18 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：提升 verify:locked-tests 步骤（60m）与单批（25m）超时预算，解除 P0 CI 超时阻塞（FIX-VERIFY-LOCKED-TESTS-BUDGET）</h3>
+      <p>将 tools/accept/run.mjs 的 verify:locked-tests 超时提至 60 分钟、verify-locked-tests.mjs 默认单批超时提至 25 分钟、agents-ci.yml 作业超时提至 110 分钟，并锁定 J2-03 独立验收测试，消除 P0 与交叉评审 PR 的 35m/15m 超时假红。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm-c：补齐测试服买家站 renderer 与 storefront-worker 运行入口、双健康探针与 B-017 守卫（LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
+      <p>新增买家站静态版本原子落盘器（release-writer）、多租户 Host 透传与磁盘热读 HTTP 网关运行时（startStorefrontServer）、B-017 环境/密钥/非符号链接启动失败关闭守卫，以及后台与买家站双健康探针及同版买家页校验器。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：补验公开询盘受理与店主收件箱衔接（D1-PUBLIC-OWNER-INBOX-DOT5）</h3>
+      <p>同一合成买家分别咨询两款灯具，店主重开收件箱可见两条独立新单，逐笔重试后各自编号和时间不变。仅验证本地仓储，不代表公网表单接通。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告（FIX-VERIFY-LOCKED-TESTS-REPORT）</h3>
       <p>修复 tools/accept/verify-locked-tests.mjs 在 Vitest 批次非零退出时丢弃 JSON 报告与 stderr 尾部并把整批虚标为全失败的问题，在保持严格 fail-closed 的前提下精准输出批次编号、真实失败/未执行文件、首个失败断言摘要及异常 stderr 尾部，方便 P0 与 Dot PR 快速定位 CI 失败断言。</p>
     </article>
