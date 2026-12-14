@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "H4-CHUNK-REVISION-IDENTITY",
+      "text": "在 packages/ai-gateway/src/retrieval.ts 为每份 (tenantId, docId) 文档维护单调递增修订号（r1/r2/...）并写入 chunkId，使同一文档同页同段改稿、换页及删后重摄入均产生独立片段编号，旧编号自动失效且绝不命中新文，不同生成编号保存回读可清晰区分新旧引用，且旁户检索完全隔离。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "H4-CHUNK-REVISION-IDENTITY",
+      "title": "H4 知识片段改稿修订标识与新旧引用区分",
+      "summary": "更新 packages/ai-gateway/src/retrieval.ts 生成带文档单调修订号的 chunkId，并新增锁定独立回归测试覆盖同页同段改稿、换页、删除重建与双租户隔离。"
+    }
+  ]
+}
