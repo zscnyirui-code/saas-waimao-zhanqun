@@ -1,9 +1,1 @@
-{
-  "schema": 2,
-  "task_id": "B2-CERT-LIVE-WITHDRAW",
-  "actor": "gemini:swarm",
-  "worktree": "agent/swarm-a-b2-cert-live-withdraw",
-  "claimed_at": "2026-12-14T06:34:00.000Z",
-  "lease_expires_at": "2026-12-14T07:34:00.000Z",
-  "heartbeat_at": "2026-12-14T06:34:00.000Z"
-}
+{"schema":1,"owner":"32b6c918cda50d03c0e68e214bce79a943317474853400852a80b675e290b1da","branch":"1984e5f9726230e5112f25bf2701aadbffe96fbc42487799386665d0bead40c0","expiry":0}
