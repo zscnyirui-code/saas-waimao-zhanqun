@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-INQUIRY-FLOW-RECEIPT-UI",
+      "text": "现代 Web 指南：forms、accessible-error-announcement（按多步表单焦点路由、表单控件 aria-invalid 初始 false 与失焦/提交同步、状态区 role=status/aria-live=polite 及非纯色彩边框提示、纯 textContent 防 XSS 实现）。已更新 apps/renderer/src/buyer-inquiry-flow.ts：1) 请求体补齐 Worker 受理契约字段 idempotencyKey（未改动输入重试时复用同一幂等键，修改任意输入后自动轮换）、entryKind=CONTACT_FORM、buyerName、buyerEmail、companyName、message、landingPath，不伪造 turnstileVerified；2) 严格分类服务端响应——仅 HTTP 201 + deduplicated:false（首次受理）或 HTTP 200 + deduplicated:true（幂等回放）且带合法服务端 inquiryId 字符串时才进入第三步“已发送”并纯文本显示编号；3) HTTP 2xx 缺失/异常回执与断网（fetch 抛错）统一停留预览步、保留全部已填内容与预览、显示“无法确认+请勿重复提交”提示、零自动重发、不生成假编号、不暗示邮件已发；4xx/5xx 明确失败保持独立错误提示且支持返回修改可恢复交互。独立锁测 apps/renderer/tests/d1-inquiry-flow-receipt-ui.test.ts（.eng/test-locks/d1-inquiry-flow-receipt-ui-tests.json）通过真实编译产物在 happy-dom 隔离注入合成响应全绿（仅证明前端如实显示，未报真实 Worker、写库、发信或线上可用）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D1-INQUIRY-FLOW-RECEIPT-UI",
+      "title": "D1-INQUIRY-FLOW-RECEIPT-UI：三步询盘页对齐 Worker 字段契约并仅在回执可核实时进入已发送",
+      "summary": "修复买家站三步 /inquiry 页客户端提交载荷与回执分类：补齐 idempotencyKey/buyerName/buyerEmail/companyName 等 Worker 契约字段；仅在 201 首次受理或 200 幂等回放返回合法 inquiryId 时显示已送出与纯文本回执号，缺失/异常回执及断网均保留输入与预览并提示无法确认且勿重复提交（隔离 DOM 编译产物验证）。"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T05:49:22.587Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/d1-inquiry-flow-receipt-ui.test.ts",
+      "sha256": "e73288b9a6e6f0bee322054fc627434d270f55e45f57170f1a4ff2b9a2018931"
+    }
+  ]
+}
