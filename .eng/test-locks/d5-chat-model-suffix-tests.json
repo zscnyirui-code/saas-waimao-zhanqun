@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T11:52:43.415Z",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/d5-chat-model-suffix.test.ts",
+      "sha256": "1481663ac802ecb51b1e28ab4872f5ac34b30208425b6d5bc4208afd306dcd3d"
+    }
+  ]
+}

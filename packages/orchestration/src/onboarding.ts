@@ -119,10 +119,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
       if (optedOutTenants.has(tid)) {
         existing.optedOutReminders = true
       }
-      const publishedId = deps.trackers.publishedReleaseByTenant.get(tid)
-      if (publishedId) {
-        existing.publishedReleaseId = publishedId
-      }
+      existing.publishedReleaseId = deps.trackers.publishedReleaseByTenant.get(tid) ?? null
       existing.lastActiveAtIso = nowIso
       return existing
     }
@@ -392,8 +389,9 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         return { shouldSendReminder: false, totalRemindersSent: 0 }
       }
 
-      const publishedId = deps.trackers.publishedReleaseByTenant.get(tid) ?? session.publishedReleaseId
-      if (session.optedOutReminders || optedOutTenants.has(tid) || publishedId !== null) {
+      const publishedId = deps.trackers.publishedReleaseByTenant.get(tid) ?? null
+      session.publishedReleaseId = publishedId
+      if (session.optedOutReminders || optedOutTenants.has(tid) || publishedId !== null || session.completedSteps.includes('PUBLISH_FIRST_SITE')) {
         return { shouldSendReminder: false, totalRemindersSent: session.reminderCountSent }
       }
 

@@ -98,6 +98,13 @@ interface ProductFactRow {
   attribute_key: string
 }
 
+export interface AuthoredSpecPageEntry {
+  readonly id: string | null
+  readonly route: string
+  readonly locale: SiteLocale
+  readonly document: PageData
+}
+
 export interface AssembledMerchantSitePayload {
   readonly defaultLocale: SiteLocale
   readonly locales: readonly SiteLocale[]
@@ -106,6 +113,8 @@ export interface AssembledMerchantSitePayload {
   readonly servingState: 'NORMAL' | 'FROZEN_ABUSE' | 'OFFLINE'
   readonly theme: Theme
   readonly siteSpec: SiteSpec
+  readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
+  readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
 }
 
@@ -319,11 +328,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   readonly session: AdminSession
   readonly siteId: string
   readonly activeLocale: EditorLocale
-  readonly activeHomePage: PageData
+  readonly activeHomePage?: PageData
   readonly activeHomePageId?: string
   readonly activeHomeRoute?: string
+  readonly activePage?: {
+    readonly pageId: string
+    readonly pageType: PageType
+    readonly route: string
+    readonly document: PageData
+  }
 }): Promise<AssembledMerchantSitePayload> {
-  const { db, session, siteId, activeLocale, activeHomePage } = params
+  const { db, session, siteId, activeLocale } = params
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const tenantRes = await tx.query<TenantRow>(
@@ -423,38 +438,108 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const usedRoutes = new Set<string>()
   const presentTypes = new Set<PageType>()
   const pages: SitePageInput[] = []
+  const authoredSpecPages: AuthoredSpecPageEntry[] = []
 
-  // 1. 组装商户已入库草稿页（首页使用当前通过预检的页面数据并与其它已保存语种合并）
+  // 1. 组装商户已入库草稿页（当前目标页若为首页则合并首页当前语种；若为非首页则保持已入库首页原样并仅更新目标页当前语种）
   const persistedHome = snapshot.pages.find((p) => p.page_type === 'HOME')
-  const homeId = params.activeHomePageId ?? persistedHome?.id ?? deterministicUuid(siteId, 'compliance:HOME')
-  const homeRoute = params.activeHomeRoute && isValidRoute(params.activeHomeRoute, 'HOME') ? params.activeHomeRoute : '/'
-  const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
-  for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
-    if (isSiteLocale(loc) && doc) homeLocales[loc] = doc
+  const isPublishingNonHomePage = params.activePage !== undefined && params.activePage.pageType !== 'HOME'
+  const effectiveActiveHomeDoc = !isPublishingNonHomePage ? (params.activePage?.document ?? params.activeHomePage) : undefined
+
+  if (effectiveActiveHomeDoc) {
+    const authoredHomeId = params.activePage?.pageId ?? params.activeHomePageId ?? persistedHome?.id ?? null
+    const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
+    const rawHomeRoute = params.activePage?.route ?? params.activeHomeRoute
+    const homeRoute = rawHomeRoute && isValidRoute(rawHomeRoute, 'HOME') ? rawHomeRoute : '/'
+    authoredSpecPages.push({
+      id: authoredHomeId,
+      route: homeRoute,
+      locale: activeLocale,
+      document: effectiveActiveHomeDoc,
+    })
+    const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
+    for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
+      if (isSiteLocale(loc) && doc) {
+        homeLocales[loc] = doc
+        if (loc !== activeLocale) {
+          authoredSpecPages.push({
+            id: authoredHomeId,
+            route: homeRoute,
+            locale: loc,
+            document: doc,
+          })
+        }
+      }
+    }
+    homeLocales[activeLocale] = effectiveActiveHomeDoc
+    if (!homeLocales[defaultLocale]) {
+      homeLocales[defaultLocale] = effectiveActiveHomeDoc
+    }
+    usedIds.add(homeId)
+    usedRoutes.add(homeRoute)
+    presentTypes.add('HOME')
+    pages.push({
+      id: homeId,
+      type: 'HOME',
+      route: homeRoute,
+      document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: homeLocales },
+    })
+  } else if (persistedHome) {
+    const homeRoute = isValidRoute(persistedHome.route, 'HOME') ? persistedHome.route : '/'
+    const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
+    for (const [loc, doc] of Object.entries(persistedHome.draft_data?.locales ?? {})) {
+      if (isSiteLocale(loc) && doc) {
+        homeLocales[loc] = doc
+        authoredSpecPages.push({
+          id: persistedHome.id,
+          route: homeRoute,
+          locale: loc,
+          document: doc,
+        })
+      }
+    }
+    if (!homeLocales[defaultLocale]) {
+      const firstDoc = Object.values(homeLocales).find((d): d is PageData => d !== undefined)
+      homeLocales[defaultLocale] = firstDoc ?? buildDefaultCompliancePage('HOME', defaultLocale)
+    }
+    usedIds.add(persistedHome.id)
+    usedRoutes.add(homeRoute)
+    presentTypes.add('HOME')
+    pages.push({
+      id: persistedHome.id,
+      type: 'HOME',
+      route: homeRoute,
+      document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: homeLocales },
+    })
   }
-  homeLocales[activeLocale] = activeHomePage
-  if (!homeLocales[defaultLocale]) {
-    homeLocales[defaultLocale] = activeHomePage
-  }
-  usedIds.add(homeId)
-  usedRoutes.add(homeRoute)
-  presentTypes.add('HOME')
-  pages.push({
-    id: homeId,
-    type: 'HOME',
-    route: homeRoute,
-    document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: homeLocales },
-  })
 
   for (const row of snapshot.pages) {
-    if (row.id === homeId || row.page_type === 'HOME') continue
+    if (row.page_type === 'HOME' || usedIds.has(row.id)) continue
     const pageType = row.page_type as PageType
     if ((SINGLETON_PAGE_TYPES as readonly string[]).includes(pageType) && presentTypes.has(pageType)) continue
-    if (!isValidRoute(row.route, pageType) || usedRoutes.has(row.route) || usedIds.has(row.id)) continue
+    if (!isValidRoute(row.route, pageType) || usedRoutes.has(row.route)) continue
 
+    const isTargetRow = isPublishingNonHomePage && params.activePage?.pageId === row.id
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
+    if (isTargetRow && params.activePage) {
+      docLocales[activeLocale] = params.activePage.document
+      authoredSpecPages.push({
+        id: row.id,
+        route: row.route,
+        locale: activeLocale,
+        document: params.activePage.document,
+      })
+    }
     for (const [loc, doc] of Object.entries(row.draft_data?.locales ?? {})) {
-      if (isSiteLocale(loc) && doc) docLocales[loc] = doc
+      if (isSiteLocale(loc) && doc) {
+        if (isTargetRow && loc === activeLocale) continue
+        docLocales[loc] = doc
+        authoredSpecPages.push({
+          id: row.id,
+          route: row.route,
+          locale: loc,
+          document: doc,
+        })
+      }
     }
     if (!docLocales[defaultLocale]) {
       const firstDoc = Object.values(docLocales).find((d): d is PageData => d !== undefined)
@@ -522,6 +607,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   let catalogPageId: string | null = null
+  const generatedCatalogPages: SitePageInput[] = []
   if (snapshot.products.length > 0) {
     const detailPageIdByProduct = new Map<string, string>()
 
@@ -598,12 +684,14 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       }
 
-      pages.push({
+      const detailPage: SitePageInput = {
         id: detailPageId,
         type: 'CUSTOM',
         route: detailRoute,
         document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: detailLocales },
-      })
+      }
+      pages.push(detailPage)
+      generatedCatalogPages.push(detailPage)
     }
 
     if (!usedRoutes.has('/products')) {
@@ -654,25 +742,28 @@ export async function assembleMerchantSiteSpecFromDb(params: {
         }
       }
 
-      pages.push({
+      const catalogPage: SitePageInput = {
         id: catalogPageId,
         type: 'CUSTOM',
         route: '/products',
         document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: catalogLocales },
-      })
+      }
+      pages.push(catalogPage)
+      generatedCatalogPages.push(catalogPage)
     }
   }
 
   const validPageIds = new Set(pages.map((p) => p.id))
+  const homePage = pages.find((p) => p.type === 'HOME')
   const contactPage = pages.find((p) => p.type === 'CONTACT')
   const privacyPage = pages.find((p) => p.type === 'PRIVACY')
   const termsPage = pages.find((p) => p.type === 'TERMS')
-  if (!contactPage || !privacyPage || !termsPage) {
+  if (!homePage || !contactPage || !privacyPage || !termsPage) {
     throw new Error('failed to assemble required compliance pages')
   }
 
   const defaultNav: SiteSettings['header']['nav'] = [
-    { label: buildLocalizedMap(locales, 'Home', '首页'), link: { kind: 'page', pageId: homeId } },
+    { label: buildLocalizedMap(locales, 'Home', '首页'), link: { kind: 'page', pageId: homePage.id } },
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, 'Products', '产品目录'), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
@@ -739,6 +830,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     servingState: asServingState(snapshot.tenant?.site_status),
     theme: selectedTheme,
     siteSpec: { settings, pages },
+    authoredSpecPages,
+    generatedCatalogPages,
     assets,
   }
 }

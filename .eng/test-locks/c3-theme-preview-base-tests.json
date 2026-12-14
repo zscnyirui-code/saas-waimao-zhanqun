@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:14:18.981Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/c3-theme-preview-base.test.ts",
+      "sha256": "9d93aeda0464f9655539b954a2aa5b9fcc0d69994b6b9d444685f8cf60fefab2"
+    }
+  ]
+}
