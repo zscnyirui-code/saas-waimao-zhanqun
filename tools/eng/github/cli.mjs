@@ -21,6 +21,7 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
+import { DIRECTIVE_REL_PATH, evaluatePolicyPriorityGate } from '../lib/directive.mjs'
 import {
   DEPLOY_WORKFLOW_FILE,
   evaluateAutomerge,
