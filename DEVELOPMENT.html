@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：核对客服浮窗的询盘受理回执（D5-CHAT-WIDGET-LEAD-INTAKE-DOT5）</h3>
+      <p>静态核对发现留资与收件箱之间缺少可核对的回执，仅登记。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：ADM-CRM-DEAL-RESCHEDULE：商户后台本人未关闭商机显式调整跟进日期页面与写后基线核实</h3>
       <p>新增 /customers/reschedule 独立路由与中英双语文案，并在 /customers 提供零预取入口链接；按公历原始日期调用 #958 PUT /api/crm/deals/[dealId]/follow-up 并写后重读服务端基线确认，完整覆盖权限拦截、409/404 冲突重读与断网保留输入（PGlite 实测）。</p>
     </article>

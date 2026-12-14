@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "4c5da05d53773eef847a0965cd88f14b83441cab0999c132304ee2ad8da650cb",
+  "head": "90d5540b081d1c25685bfbb45a260725ac3da678ea4f81c436f16ee544a1c356",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5971,
+  "seq": 5974,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -40226,6 +40226,57 @@
       "status": "ready",
       "title": "核对客服按同系列不同后缀型号回答商品规格",
       "updated_at": "2026-12-14T08:09:05.287Z"
+    },
+    "D5-CHAT-WIDGET-LEAD-BRIDGE": {
+      "accept": "Dot3，D5-02：沿用正式同域校验。独立锁测以同版编译浮窗和本地 Worker 完成合成询价、填资料、明确勾选并提交。买家回执编号与商户收件箱唯一客服留资询盘的编号一致，正文和落地页相符。仅本地沙箱。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:37:09.055Z",
+      "deps": [
+        "PKG-03",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-WIDGET-LEAD-BRIDGE",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [],
+      "parent": "M-D5",
+      "priority": "P1",
+      "status": "ready",
+      "title": "接通客服浮窗明确同意留资后的询盘受理与回执",
+      "updated_at": "2026-12-14T08:37:09.055Z"
+    },
+    "D5-CHAT-WIDGET-LEAD-INTAKE-DOT5": {
+      "accept": "静态核对同版浮窗、同源 Worker 和商户收件箱的正常受理路径与现有锁测。只登记缺口，不发送询盘、不调用模型或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:37:08.873Z",
+      "deps": [
+        "PKG-03",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-WIDGET-LEAD-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "fd0d8db1：询价可引导填写资料，明确同意后仍缺少从浮窗到商户收件箱的正常受理回执。#1073 浮窗用模拟回执，#390、#651 单独提交询盘；三项原锁一致，不能据此认定已联通。不涉及普通联系表单、三步页或增量编译。未实际发起询盘或验证线上送达。",
+          "ts": "2026-12-14T08:37:09.195Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对客服浮窗明确同意留资后的询盘受理回执",
+      "updated_at": "2026-12-14T08:37:09.195Z"
     },
     "D5-CHAT-ZH-CN-LEAD-BOUNDARIES": {
       "accept": "仅修正 packages/crm-inquiries/src/storefront-chat.ts 简中商务词的上下文。通过离线买家 Worker POST /_api/chat 的合成 150W 已发布事实验证：确定制造日期、判定制造日期、退货期限、换货期限、退换货期限均按事实答复而非提示留资，无匹配事实沿用转交；真实货期、定制以及同句另有报价、货期或定制的需求仍提示留资，不因一句中的普通问答整体跳过。保持原繁中与英文行为、AI 披露、预算降级及既有优先级。独立锁测先行，不改旧锁、守卫、回复文本、HTTP、UI 或外部服务，不提交联系方式、不写询盘、不外发。",
