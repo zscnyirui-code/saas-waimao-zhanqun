@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { LanguageSwitcher } from '@/components/language-switcher'
 import { getWwwCopy, WwwShell } from '@/components/www-shell'
-import { ActionConfirmClient, type ActionKind, resolveActionLinkState } from './confirm-client'
+import { resolveActionLinkState } from './action-link-state'
+import { ActionConfirmClient, type ActionKind } from './confirm-client'
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3100'
 

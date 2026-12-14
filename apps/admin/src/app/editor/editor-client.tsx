@@ -50,8 +50,8 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为离线草稿（不保存） */
-  persisted?: { pageId: string; draftVersion: number }
+  /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
+  persisted?: { siteId?: string; pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
@@ -454,7 +454,10 @@ export function EditorClient({
     if (isReadOnlyByLockRef.current) return
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishReleaseAction(d, locale).catch((e: unknown) => ({
+    const publishTarget = persisted
+      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: version }
+      : { siteId: null, pageId: null, expectedDraftVersion: null }
+    const r = await publishReleaseAction(d, locale, publishTarget).catch((e: unknown) => ({
       ok: false as const,
       code: 'failed' as const,
       message: String(e),

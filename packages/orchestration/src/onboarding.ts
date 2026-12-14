@@ -119,10 +119,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
       if (optedOutTenants.has(tid)) {
         existing.optedOutReminders = true
       }
-      const publishedId = deps.trackers.publishedReleaseByTenant.get(tid)
-      if (publishedId) {
-        existing.publishedReleaseId = publishedId
-      }
+      existing.publishedReleaseId = deps.trackers.publishedReleaseByTenant.get(tid) ?? null
       existing.lastActiveAtIso = nowIso
       return existing
     }
@@ -269,7 +266,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         const subjectId = subjectIds.get(validated.id)
         if (subjectId === undefined) throw new AppError('internal', '导入候选缺少对应的原始行')
 
-        // 严守原则一：外部导入只创建 DRAFT 候选事实，绝不自动确认
+        // 严守原则一：外部导入只创建 DRAFT 候选事实，绝不自动确认；保留过滤前原始条目位置供冲突与确认追溯
         await deps.catalogFacts.createCandidateFact({
           tenantId: ctx.tenantId,
           actor: { type: 'AI', id: 'intake.import' },
@@ -279,6 +276,7 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
           value: validated.value,
           sourceKind: sourceKindForLedger,
           sourceFileId: sourceUrlOrRef,
+          sourceRowOrRegion: validated.provenance.rowOrRegion ?? null,
         })
         importedCandidateCount += 1
       }
@@ -391,8 +389,9 @@ export function createOnboardingHandlers(deps: OnboardingDeps): OnboardingHandle
         return { shouldSendReminder: false, totalRemindersSent: 0 }
       }
 
-      const publishedId = deps.trackers.publishedReleaseByTenant.get(tid) ?? session.publishedReleaseId
-      if (session.optedOutReminders || optedOutTenants.has(tid) || publishedId !== null) {
+      const publishedId = deps.trackers.publishedReleaseByTenant.get(tid) ?? null
+      session.publishedReleaseId = publishedId
+      if (session.optedOutReminders || optedOutTenants.has(tid) || publishedId !== null || session.completedSteps.includes('PUBLISH_FIRST_SITE')) {
         return { shouldSendReminder: false, totalRemindersSent: session.reminderCountSent }
       }
 
