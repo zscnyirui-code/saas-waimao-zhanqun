@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "77f044525443abac6b741157dc8375317938e611a70b1cc83904a87ca88bed3d",
+  "head": "38a0536ff9a9759684b6ac8220e969f6d69b2610167008ebcbd25971243eca0a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5721,
+  "seq": 5739,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25725,6 +25725,28 @@
       "title": "编辑器页面清单读取失败时不伪造单页数量、类型和操作",
       "updated_at": "2026-12-13T16:29:16.415Z"
     },
+    "ADM-EDITOR-PUBLISH-RELEASE": {
+      "accept": "保留 publishAction 预检行为不破坏既有锁定测试；新增 publishReleaseAction 校验通过后调用 publishSiteReleaseInDb 落库并推进 LIVE；编辑器发布按钮接入 publishReleaseAction 并展示双语状态反馈（发布中/发布成功含版本号/质检未通过/冲突/无站点/失败）。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:28.363Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-EDITOR-PUBLISH-RELEASE",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "P0-1 修复完成：抽出 apps/admin/src/server/editor-publish.ts 共享预检与正式发布逻辑；保留 publishAction 仅预检不落库（兼容全部既有锁测）；新增 publishReleaseAction 调用 @platform/db-repositories 的 publishSiteReleaseInDb 走 1012 受控状态机落库并切换 LIVE 版本；EditorClient 接入 ./publish-action 并展示双语 Tokens v2 状态反馈（MWG: dialog）。独立锁测 adm-editor-publish-release.test.ts + adm-editor-publish-ui.test.ts 及既有编辑器回归测试全绿。",
+          "ts": "2026-12-14T06:01:28.550Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复后台编辑器发布按钮未真实落库",
+      "updated_at": "2026-12-14T06:01:28.550Z"
+    },
     "ADM-EDITOR-RENAME-RECEIPT": {
       "accept": "仅 C3-10 活动非首页的原改路由表单与反馈，等待同一次提交时防重，失败或冲突保留原输入，异常提示先核实不重放，不用晚包抹掉后续编辑；确认成功才清对应未变输入。按回执给中英文提示，空 redirectsCreated 不声称写入 301。沿用原请求参数、编辑锁与版本、手动取消和成功刷新；不改服务端、重定向逻辑、鉴权或其他编辑动作，只做独立合成验收，不接真实站点或发布。",
       "attempts": 0,
@@ -26366,6 +26388,30 @@
       "status": "ready",
       "title": "资料与事实：进件、待人工确认与即将到期证书三项缺数据时不报空或零",
       "updated_at": "2026-12-13T16:11:56.488Z"
+    },
+    "ADM-FACTS-COPY-2FA-UI": {
+      "accept": "去除 /facts 中「当前仅演示文件选取」文案并保持中英一致的诚实工程文案；在 /settings 安全（两步验证）分区补齐 TOTP 开启引导、6 位数字验证码校验反馈与恢复码管理抽屉，严格遵循 Tokens v2、1440/390 响应式与 MWG 无障碍规范，后端服务未接入时严禁伪造「已开启」状态或假恢复码；新增独立锁定验收测试、既有回归测试、Biome 与 admin typecheck 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:28.782Z",
+      "deps": [
+        "ADM-DESK-OPS",
+        "ADM-DESK-CATALOG"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-FACTS-COPY-2FA-UI",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：dialog（Radix Sheet 模态抽屉、关闭回焦与 Esc 关闭）、sms-otp-form（单一 type=text inputMode=numeric autoComplete=one-time-code 6 位数字输入、标签与提示位于输入框上方、允许前导零）、accessible-error-announcement（初始 aria-invalid=false，交互或提交失败后切换 aria-invalid=true 并动态关联 aria-describedby 与 role=alert）。修复 /facts 进件 dropHint 中英文诚实文案；/settings 安全分区新增两步验证开启抽屉与恢复码管理抽屉，合法 6 位验证码提交后诚实提示后端 TOTP 服务待接入并保持「未开启 / Off」状态。独立锁测 5/5 与回归测试（adm-desk-ops 9/9、adm-fact-intake-selection 16/16）、admin typecheck、Biome 均通过。",
+          "ts": "2026-12-14T06:01:28.971Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI",
+      "updated_at": "2026-12-14T06:01:28.971Z"
     },
     "ADM-FORM-INVENTORY-HANDOFF-QA": {
       "accept": "仅隔离迁移库合成配置：串联 #197 原 GET 与 #908 现有 FormInventory，只在主动查询后按真实游标续查 20+1 页，核对不同页及英简同区块标识的字段顺序、版本与无附加字段，不展示其他页或区块标识、不回退别的语种。仅新增独立验收与锁，不改业务源码、既有锁或 API；无真实请求、买家数据、提交流程、发送、预览和发布。",
@@ -30932,6 +30978,28 @@
       "title": "验收商户自定义参数从后台建档到商品与两种规格各自确认修订",
       "updated_at": "2026-12-13T15:10:35.479Z"
     },
+    "B6-EIGHT-INDUSTRY-PACKS": {
+      "accept": "为 machinery、furniture、textiles、auto_parts、packaging、electronics、building_materials、beauty_personal_care 编写完整真实外贸行业包并在 index.ts 导出注册，使默认注册表完整覆盖 10 个行业，独立锁测、类型检查、lint 及全仓依赖包测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:29.210Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "B6-EIGHT-INDUSTRY-PACKS",
+      "kind": "feature",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "在 packages/industry-packs/src/ 新增 machinery-pack.ts、furniture-pack.ts、textiles-pack.ts、auto-parts-pack.ts、packaging-pack.ts、electronics-pack.ts、building-materials-pack.ts、beauty-personal-care-pack.ts，覆盖三层属性、多国认证矩阵、声明合规规则、询价字段、页面预设、中英术语种子与 6 大内容支柱；index.ts 导出 8 个行业包常量与 DEFAULT_INDUSTRY_PACKS 并在 createDefaultIndustryRegistry 中注册全部 10 个行业。既有 LIGHTING_PACK 与 APPLIANCE_PACK 100% 保持原样。独立锁测 packages/industry-packs/tests/eight-industry-packs.test.ts 锁定于 .eng/test-locks/b6-eight-industry-packs-tests.json，packages/industry-packs 全部 58/58 测试通过。",
+          "ts": "2026-12-14T06:01:29.398Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐 packages/industry-packs 缺失的 8 个外贸行业包并纳入默认注册表",
+      "updated_at": "2026-12-14T06:01:29.398Z"
+    },
     "B6-GLOBAL-TRADE-RISK-FLOOR": {
       "accept": "仅将通用字典 material、moq、lead_time_days 风险改为 MEDIUM，使新候选事实未指定或请求 LOW 时不再错误降级。保留 HIGH、其他属性、草稿状态与版本化行业包；不改已存事实、审批、数据库或迁移。",
       "attempts": 0,
@@ -31536,6 +31604,30 @@
       "status": "ready",
       "title": "按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量",
       "updated_at": "2026-12-13T07:30:50.442Z"
+    },
+    "C1-BUYER-ZHTW-COVERAGE": {
+      "accept": "补齐 buyer-inquiry-flow.ts、buyer-site-themes.ts 与 buyer-pages-templates.ts 的繁体中文（zh-TW）文案覆盖，消除简体回退与硬编码英文表头/字段泄露，TDD 锁定验收测试并跑通 renderer typecheck、全量测试与 pnpm lint。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:29.632Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-BUYER-ZHTW-COVERAGE",
+      "kind": "feature",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "P1-7：1) buyer-inquiry-flow.ts 新增 ZH_TW_COPY 并将 zh-TW 独立路由至繁体文案，消除回退 zh-CN 简体的问题；2) buyer-site-themes.ts 三套主题预设字体栈补充 Noto Sans TC / Noto Serif TC，保留规范繁体名称；3) buyer-pages-templates.ts 为 P03 防诈骗警示语新增独立 zh-TW 繁体分支，并将 B05/B06/B07/B08/B11/P01/P02/P03/P04 残余硬编码英文表头、字段与内联提示全部纳入四语 COPY 字典。TDD 先行锁定 tests/c1-buyer-zhtw-coverage.test.ts，MWG 查阅 forms 指南。",
+          "ts": "2026-12-14T06:01:29.818Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐买家站繁体中文（zh-TW）文案覆盖",
+      "updated_at": "2026-12-14T06:01:29.818Z"
     },
     "C1-CATALOG-RESET-DETAIL-QA-DOT5": {
       "accept": "C1-01/03/04、C5-09：合成商户确认两款规格，显式配置双语筛选侧栏、目录与详情，真实本地编译发布。Worker 从实际 Reset 链接清空查询回同语目录，英简行序相反仍逐条按详情链接抵达对应型号、规格与语言。不宣称动态过滤、分页或真实站点。",
@@ -32462,6 +32554,34 @@
       "status": "ready",
       "title": "C3-06/08 版本摘要和自动保存冲突不再误报仅对象键顺序变化",
       "updated_at": "2026-12-13T09:16:03.023Z"
+    },
+    "C3-EDITOR-HANDOFF-DOT5": {
+      "accept": "全迁移 PGlite 合成店主和编辑，店主走实际 Server Actions 持锁改首页主标题并释放，编辑读新版本仅改询价标题再释放。店主回读两处文案、三份版本和对应逐版差异，历史 GET 不增版本。仅模拟会话和数据库入口，不发布或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:30.052Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "C3-PUCK-C",
+        "PKG-04"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-EDITOR-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C3-06/07/08：全量 80 迁移本地 PGlite，合成店主与编辑经 admin 入口和实际 Server Actions 顺序持锁保存、主动释放。v1 原稿，店主修改主标题存为 v2，编辑重读 v2 只改询价标题存为 v3。店主核对最终文案、三版作者与快照；两次逐版差异只列各自区块字段。历史 GET 返回 200，与版本列表一致，回读前后版本记录不变，发布数为零。新增 1/1，含生命周期与版本历史回归 16/16；Admin 类型、Biome、验锁通过。只替换会话和数据库提供者并阻止外联；不证明真机、并发编辑或上线。",
+          "ts": "2026-12-14T06:01:30.239Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收店主交接首页编辑后，两人改动在草稿与逐版差异中各自保留",
+      "updated_at": "2026-12-14T06:01:30.239Z"
     },
     "C3-EDITOR-LIFECYCLE": {
       "accept": "2 秒防抖自动保存不丢飞行中编辑且冲突不覆盖；编辑锁支持持锁人展示/心跳续期/过期接手/只读与跨租户隔离；版本历史支持人类可读差异描述与不可变另存回滚；多页管理支持列表/新建/复制/改路由自动写多语言 301 重定向及首页删除保护。",
@@ -37404,6 +37524,31 @@
       "title": "锁定商机成交或流失后退出待跟进、重开后按原日期恢复并可改期",
       "updated_at": "2026-12-13T13:48:43.695Z"
     },
+    "D4-TIER-EXPORT-RECONCILE-DOT5": {
+      "accept": "合成两家企业联系人。店主调整同企业采购主联系人，旧 VIP 降级、新人升 VIP；分别读分级和全量导出，对照 ID、职务、各人询盘数、另一企业和公司汇总。空分组只有表头，旧快照和逐次审计可回读。仅正常授权合成内存 CSV，无外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:30.475Z",
+      "deps": [
+        "PKG-10",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-TIER-EXPORT-RECONCILE-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D4-01/05，基线 20120aa2。用四笔合成询盘建立两家企业的三名联系人。店主将原采购负责人转为普通并调整职务，再把同事升为 VIP。换岗前、空档和接任后三次读取企业视图，各导出 VIP、普通及全部名单。逐行核对身份、职务和各人原询盘数。VIP 数量 1→0→1，空档只有表头；两家公司询盘总量始终 3 和 1，另一企业、旧快照及四笔原询盘均未变。九条导出审计逐次核对请求、等级和人数。",
+          "ts": "2026-12-14T06:01:30.664Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定采购联系人换岗后企业视图与分级导出名单同步",
+      "updated_at": "2026-12-14T06:01:30.664Z"
+    },
     "D5-CHAT-EN-HOW-MUCH": {
       "accept": "dot3 先锁测：离线 Worker 同型号有功率事实时，How much for 100 units of the LX150 lamp? 和明确 price 问价均引导留资，不直接报价；How much power 仍答功率。保留预算降级及 AI 披露，不自动建单或外发。",
       "attempts": 0,
@@ -39605,6 +39750,32 @@
       "status": "ready",
       "title": "锁定跨夏令时调频后四周排期与首周双语预算预告",
       "updated_at": "2026-12-13T14:28:54.134Z"
+    },
+    "F2-SHOT-ACK-RECOVERY-DOT5": {
+      "accept": "全迁移本地库，两条合成拍摄任务经真实后台标记不拍，分别模拟提交前回滚与提交后回执丢失。两次错误相同，重连 GET 分别待拍与已处理，显式重试只补写回滚项，原处理人、时间和行版本保留。无真实上传、发帖或自动恢复。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:30.901Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "F2-SHOT-ACK-RECOVERY-DOT5",
+      "kind": "review",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "F2-09。apps/admin/tests/f2-shot-ack-recovery-dot5.test.ts：PGlite 内存协议桥全 80 迁移，注入合成会话与本地测试库，真实调用 4 次清单 GET 与 4 次 dismiss POST。两次在事务内读取到已处理，分别模拟提交前失败和提交后回执丢失，均返回 503 external_unavailable。两次断连后核对列表与库中记录，管理员重试只补写首项，第二项保留编辑、处理时间和 xmin。素材、帖子、渲染、工作流各 0，无外联。Vitest 新增 1/1，含回归 2 文件 12/12，后台类型、Biome 与两锁通过。未验证自动重试、真实上传发帖、线上数据库或浏览器。",
+          "ts": "2026-12-14T06:01:31.087Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定拍摄任务标记不拍遇相同错误后的重连判定和重试",
+      "updated_at": "2026-12-14T06:01:31.087Z"
     },
     "F2-SHOT-LIST": {
       "attempts": 0,
@@ -43287,6 +43458,32 @@
       "status": "ready",
       "title": "核对企业验证例外待办与商户补件进度在提交中断后的同步恢复",
       "updated_at": "2026-12-14T05:02:28.989Z"
+    },
+    "I1-PACK-RETIRE-CUTBACK-DOT5": {
+      "accept": "全迁移 PGlite 运营显式发布再退役 2.0，1.0 仍发布。三店从实际向导选择 1.0、2.0、1.0；升级预览撤下退役候选，已选店重放不换版，退役后首次初始化词库仍各取原选择。不验自动灰度、线上或真实翻译。",
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:31.322Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I1-PACK-RETIRE-CUTBACK-DOT5",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基于 fe54fb5d，80 迁移 PGlite，显式 ops 事务发布与退役；注入合成会话和 admin 数据库。三店经行业目录、向导开始及续做、确认和升级预览四个实际入口，退役后再显式调用词库初始化与普通词条读回。新增 1/1，既有五套 20/20（含 B7 指定范围 3 例）；五锁、admin 类型和新增测试 Biome 通过。不验真实灰度、自动升级、在线发布、界面或翻译服务。",
+          "ts": "2026-12-14T06:01:31.512Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对行业包新版退役后三批商户的版本选择与术语读回",
+      "updated_at": "2026-12-14T06:01:31.512Z"
     },
     "I1-TICKET-QUEUE-HANDOFF-DOT5": {
       "accept": "I1-02、A7-02、I3-02：全迁移临时内存 PGlite，两合成商户普通工单由合法运营事务显式入队、接手、等待和办结。队列进度不冒充客服首响；首条员工消息记时，后续转交、补答、原工单再开另起队列后首次响应与旧案结果保持，逐条对账处理人、理由和状态，旁店独立。只核数据库触发器和显式 SQL，不声称接口自动入队、工作日 SLA、外发或真实工单。",
@@ -47629,6 +47826,26 @@
       "status": "ready",
       "title": "运营台窄屏横向导航只在当前项被裁切时将其显示出来",
       "updated_at": "2026-12-13T20:15:42.635Z"
+    },
+    "OPS-O05-O43-DETAILS": {
+      "attempts": 0,
+      "created_at": "2026-12-14T06:01:31.743Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-O05-O43-DETAILS",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "新增 O05/O27 租户 360 详情页（apps/ops/src/app/tenants/[tenantId]/page.tsx + tenant-detail.tsx），覆盖五维概览、JIT 30 分钟临时只读状态机（未申请/审批中/已授权倒计时）、冻结/解冻与补账/冲正原生 <dialog> 二次确认及诚实待接入提示，并在 overview-tenants.tsx 补充 /tenants/[tenantId] 下钻链接；新增 O43 商户支持工单详情页（apps/ops/src/app/tickets/[ticketId]/page.tsx + ticket-detail.tsx），覆盖待领取/处理中/已答复/邮件通知失败保底降级态、站内保底送达提示与重试邮件原生 <dialog> 确认；完成中英双语、Esc 回焦可访问性及锁定验收测试 ops-o05-tenant-and-o43-ticket-detail.test.ts。",
+          "ts": "2026-12-14T06:01:31.931Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "运营台 O05/O27 租户 360 详情页与 O43 商户支持工单详情页",
+      "updated_at": "2026-12-14T06:01:31.931Z"
     },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",

@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：运营台新增 O05/O27 租户 360 详情页与 O43 商户支持工单详情页（OPS-O05-O43-DETAILS）</h3>
+      <p>在 apps/ops 新增 /tenants/[tenantId] 租户 360 详情页（五维概览、JIT 30 分钟状态机与合规二次确认原生弹窗）、在租户列表补充下钻链接，并新增 /tickets/[ticketId] 商户支持工单详情页（含邮件通知失败站内保底降级态与重试确认），全部支持 zh-CN/en 双语与键盘 Esc 回焦无障碍。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：行业包新版退役后，已选版本仍可初始化术语（I1-PACK-RETIRE-CUTBACK-DOT5）</h3>
+      <p>甲店先选择 1.0，2.0 发布后出现升级候选，退役后候选消失。乙店在新版可选时确认，保留已退役的 2.0。丙店退役后选择，回到仍发布的 1.0。三店重试不换版，首次初始化后分别读回各自版本的译法，重复初始化不再插入。仅本地合成验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：拍摄清单：标记不拍报错后读回并重试（F2-SHOT-ACK-RECOVERY-DOT5）</h3>
+      <p>本地验证两次相同的失败提示可以对应不同数据状态。重连后，列表区分仍待拍与已经标记不拍的任务。另一名管理员显式重试只写回滚项，不覆盖先前处理人和时间。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收采购换岗前后的联系人分级与企业清单（D4-TIER-EXPORT-RECONCILE-DOT5）</h3>
+      <p>Vitest 新测 1/1，CRM 包类型、Biome 和 6 份锁通过。仅本地内存服务，店主和已二次验证状态为合成夹具，沙箱抑制回执，无真实数据、外发或落库，不是浏览器验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定首页编辑交接后的文案与版本差异（C3-EDITOR-HANDOFF-DOT5）</h3>
+      <p>店主改完标题主动交接，编辑从新稿继续改询价标题。离线验证两处改动均保留，逐版对比能分清每次修改，查看历史不会额外保存。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐买家站繁体中文（zh-TW）文案覆盖（C1-BUYER-ZHTW-COVERAGE）</h3>
+      <p>为买家三步询盘流、三套主题字体栈及 11 套买家页面模板补齐规范繁体中文文案，消除简体回退与英文硬编码表头。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：补齐 8 个外贸行业包，默认注册表完整支持 10 大行业（B6-EIGHT-INDUSTRY-PACKS）</h3>
+      <p>新增工业机械、家具、纺织服装、汽车零配件、印刷包装、消费与工控电子、建筑装饰材料、美妆个护 8 个纯数据行业包及独立验收测试，与既有灯饰、小家电构成完整 10 行业体系。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修正 /facts 进件提示文案并补齐设置页两步验证与恢复码交互抽屉（ADM-FACTS-COPY-2FA-UI）</h3>
+      <p>移除 /facts「当前仅演示」文案改为诚实待接入说明，并在 /settings 安全分区新增两步验证（TOTP）开启引导、6 位数字校验表单与恢复码说明抽屉（中英双语、严禁伪造已开启态）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：后台编辑器发布按钮接入真实数据库发布通道（ADM-EDITOR-PUBLISH-RELEASE）</h3>
+      <p>保留 publishAction 作为预检入口，新增 publishReleaseAction 对接 publishSiteReleaseInDb 落库并切换版本，EditorClient 发布按钮接入正式发布并展示发布中、发布成功（含版本号）、质检阻断、冲突与无站点等双语反馈。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收销售翻页期间的新询盘轮派与旧单重试（D2-INBOX-ARRIVAL-CURSOR-DOT5）</h3>
       <p>Vitest 1/1、仓储包类型、Biome 和 8 份锁校验通过。仅本地合成仓储验收，不代表页面、真实流量、原生 PostgreSQL 或部署验证。</p>
     </article>

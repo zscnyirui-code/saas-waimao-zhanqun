@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1017 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1026 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 78 |
-| 就绪（ready） | 755 |
+| 等待依赖（pending） | 79 |
+| 就绪（ready） | 763 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,10 +38,11 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 755
+## 就绪（ready）· 763
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
+| ADM-EDITOR-PUBLISH-RELEASE | 修复后台编辑器发布按钮未真实落库 | fix | P0 |  | C3 |  |  |  |
 | C6-PUBLISH-FACT-EXPIRY-UTC | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C6 |  |  |  |
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | 接通自动合并后主线版本的受控测试服部署触发 | fix | P0 | FRZ-04、PKG-25 | J4 |  |  |  |
 | ENG-23 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | infra | P0 | ENG-22 |  |  |  |  |
@@ -253,6 +254,7 @@
 | B6-APPLIANCE-VOLUME-INTAKE-DOT5 | 核验家电产品表容量单位与候选值的千倍偏差 | review | P1 | FRZ-05、PKG-01、PKG-07 | B6 |  |  |  |
 | B6-APPLIANCE-VOLUME-UNIT | 按家电行业包识别容量表头并双向换算升与毫升 | fix | P1 | FRZ-05、PKG-01、PKG-07 | B6 |  |  |  |
 | B6-CUSTOM-FACT-READBACK-DOT5 | 验收商户自定义参数从后台建档到商品与两种规格各自确认修订 | review | P1 | FRZ-04、FRZ-05、PKG-01、PKG-18、PKG-30、PKG-34 | B6 |  |  |  |
+| B6-EIGHT-INDUSTRY-PACKS | 补齐 packages/industry-packs 缺失的 8 个外贸行业包并纳入默认注册表 | feature | P1 |  | B6 |  |  |  |
 | B7-DNT-CURSOR-RECLASSIFY-DOT5 | 锁定禁译术语游标词重分类前后的真实续页与刷新 | review | P1 | FRZ-04、PKG-18、ADM-UI | B7 |  |  |  |
 | B7-DNT-PACK-ROUNDTRIP-QA-DOT5 | 独立验收：行业包术语的禁译锁定和解锁联动 | review | P1 | FRZ-04、PKG-18 | B7 |  |  |  |
 | B7-GLOSSARY-PUBLISH-DOT5 | 锁定禁译品牌与标准译法进入双语买家标题 | review | P1 | FRZ-05、PKG-08、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B7 |  |  |  |
@@ -262,6 +264,7 @@
 | BUYER-SITE-TEMPLATES-SLICE | 买家站点三套主题模板、全页面切片与移动端响应式（apps/renderer） | feature | P1 | FRZ-04 | C1 |  |  |  |
 | C1-ARTICLE-PUBLISH-CUTOVER-QA-DOT5 | C1 已发布文章正文只在重新发布后切换的独立验收 | review | P1 | FRZ-04、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C1-BLK2 | 按设计稿补齐区块与样式：社媒、订阅、公告条、价格与合作、案例、功能页等新类型，各区块样式扩到设计稿数量 | feature | P1 | C1-VAR | C1 |  |  |  |
+| C1-BUYER-ZHTW-COVERAGE | 补齐买家站繁体中文（zh-TW）文案覆盖 | feature | P1 | FRZ-05 | C1 |  |  |  |
 | C1-CATALOG-RESET-DETAIL-QA-DOT5 | 验收双语筛选侧栏重置到目录及反序商品行逐项落点 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16 | C1 |  |  |  |
 | C1-CERT-SELECTION-PUBLISH-DOT5 | 锁定商户证书墙多证书选取与更换后的买家可见范围 | review | P1 | FRZ-05、PKG-08、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C1-FEATURED-PRODUCT-SWAP-QA-DOT5 | 验收首页主推商品切换后新旧型号与规格各归其页 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16 | C1 |  |  |  |
@@ -279,6 +282,7 @@
 | C3-ABOUT-COPY-PUBLISH-QA-DOT5 | 验收已发布双语企业介绍复制成展厅页，独立改稿后保留同语联系入口 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-BLOCK-ORDER-RELEASE-QA-DOT5 | 验收桌面拖拽和手机移动区块后的预览与买家阅读顺序 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-CAMPAIGN-REMOVAL-QA-DOT5 | 验收撤下英文活动专区后询价入口与双语目录摘要 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
+| C3-EDITOR-HANDOFF-DOT5 | 验收店主交接首页编辑后，两人改动在草稿与逐版差异中各自保留 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、C3-PUCK-C、PKG-04 | C3 |  |  |  |
 | C3-EDITOR-LIFECYCLE-WIRE | 统一挂载编辑器生命周期套件（2 秒自动保存、编辑锁、版本差异回滚与多页切换）到可视化画布外壳 | feature | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | C3-FORM-SETTINGS-INTAKE-DOT5 | 核对询价表单设置能否进入双语预览和已发布页面 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-HISTORY-REPUBLISH-QA-DOT5 | 验收恢复从未上线的中间草稿时预览、撤销栈与独立再发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
@@ -389,6 +393,7 @@
 | D4-OWN-DEAL-EDIT-BASELINES-PG | D4 本人未关闭商机的跟进日期与预计金额编辑基线分页读取 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5 | 独立验收：销售本人商机的跟进日期读取、修改与换负责人 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-34 | D4 |  |  |  |
 | D4-REOPEN-DUE-HANDOFF-DOT5 | 锁定商机成交或流失后退出待跟进、重开后按原日期恢复并可改期 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
+| D4-TIER-EXPORT-RECONCILE-DOT5 | 锁定采购联系人换岗后企业视图与分级导出名单同步 | review | P1 | PKG-10、PKG-32 | D4 |  |  |  |
 | D5-CHAT-EN-HOW-MUCH | 识别英语买家 How much for 批量询价并引导留资 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-EXPLICIT-MODEL-MATCH | D5 客服明确单一型号时不以普通词重合引用其他型号的规格 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
@@ -422,6 +427,7 @@
 | F2-PLAN-FACT-VALIDITY | F2 生成社媒周计划时不再引用当天已失效的事实 | fix | P1 | FRZ-05、PKG-08、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
 | F2-PLAN-RPC-IDEMPOTENCY | F2 社媒周计划带幂等键重试时复用已成功的创建回执 | fix | P1 | FRZ-04、FRZ-05、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
 | F2-PLAN-TIME-BUDGET-DOT5 | 锁定跨夏令时调频后四周排期与首周双语预算预告 | review | P1 | PKG-04、PKG-05、PKG-08、PKG-12、PKG-13、PKG-15、PKG-33 | F2 |  |  |  |
+| F2-SHOT-ACK-RECOVERY-DOT5 | 锁定拍摄任务标记不拍遇相同错误后的重连判定和重试 | review | P1 | FRZ-04、FRZ-05、PKG-18 | F2 |  |  |  |
 | F2-UTM-CUTOVER-WORKER-DOT5 | 验收主域切换后四周社媒计划逐槽直达正确商品并保留追踪 | review | P1 | PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-33 | F2 |  |  |  |
 | F3-PHOTO-DRAFT-REVIEW-DOT5 | 验收营销草稿补齐实拍派生图后仍需商户确认 | review | P1 | PKG-01、PKG-08、PKG-12、PKG-13、PKG-30 | F3 |  |  |  |
 | F3-SLOT-FACT-EXPIRY-DOT5 | 锁定跨越规格到期日的社媒排期复核与更正影响清单 | review | P1 | PKG-01、PKG-08、PKG-12、PKG-13 | F3 |  |  |  |
@@ -466,6 +472,7 @@
 | H7-QA-FACT-REASONS-DOT5 | 锁定经营助手只解释本轮质检尚未确认的商品规格 | review | P1 | PKG-01、PKG-04、PKG-08、PKG-13、PKG-15、PKG-25 | H7 |  |  |  |
 | H7-QUOTE-REVISION-CARD-DOT5 | 锁定经营助手区分报价草稿预览与逐版待确认卡 | review | P1 | PKG-04、PKG-10、PKG-11、PKG-12、PKG-13、PKG-15 | H7 |  |  |  |
 | I1-KYB-QUEUE-ROLLBACK-DOT5 | 核对企业验证例外待办与商户补件进度在提交中断后的同步恢复 | review | P1 | FRZ-04、FRZ-09、PKG-18 | I1 |  |  |  |
+| I1-PACK-RETIRE-CUTBACK-DOT5 | 核对行业包新版退役后三批商户的版本选择与术语读回 | review | P1 | FRZ-04、FRZ-09、PKG-18 | I1 |  |  |  |
 | I1-TICKET-QUEUE-HANDOFF-DOT5 | 核对普通工单转交与重新入队时的首响和运营审计 | review | P1 | FRZ-04 | I1 |  |  |  |
 | I1-TICKET-REPLY-READBACK-DOT5 | 验收商户提交工单后跨会话读回运营首响与同号重放 | review | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | I1 |  |  |  |
 | I2-FOOTER-DISMISS-REPLAY-DOT5 | 核对页脚反馈结案后的重复提交与运营审计 | review | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
@@ -530,6 +537,7 @@
 | J5-QUARTERLY-REVIEW-HANDOFF-DOT5 | 验收开源组件季度复查在中断、换班重试与目录重建后的交接 | review | P1 | FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
 | OPS-FULL-CONSOLE-SLICE | 平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉） | feature | P1 | FRZ-04 |  |  |  |  |
 | OPS-NAV-CURRENT-VISIBILITY | 运营台窄屏横向导航只在当前项被裁切时将其显示出来 | fix | P1 | FRZ-09 | I1 |  |  |  |
+| OPS-O05-O43-DETAILS | 运营台 O05/O27 租户 360 详情页与 O43 商户支持工单详情页 | feature | P1 |  |  |  |  |  |
 | OPS-UI-RETRY-STATE | 运营台错误面板原路重试不再直接判为空态 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-UI-TRISTATE | 补齐平台运营台核心页面外壳与加载/空/出错三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | WWW-DRAWER-BREAKPOINT | 官网窄屏导航切到桌面断点时关闭原生抽屉并释放模态 | fix | P1 | FRZ-09 | I7 |  |  |  |
@@ -820,7 +828,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 78
+## 等待依赖（pending）· 79
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -869,6 +877,7 @@
 | XR-FIX-HEALER-STALE-TAKEOVER | 交叉评审 FIX-HEALER-STALE-TAKEOVER：agents-pr-healer 停滞草稿真活动核查与全量扫描修复（实现分支 agent/gemini-fix-healer-stale-takeover） | review | P0 | FIX-HEALER-STALE-TAKEOVER |  |  |  |  |
 | ADM-DESK-CATALOG | 商户后台桌面业务页第 2 组：产品（D09/D24）、资料与事实（D10/D36）、素材（D11） | feature | P1 | ADM-UI-PRIMITIVES | B4 |  |  |  |
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
+| ADM-FACTS-COPY-2FA-UI | 修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI | feature | P1 | ADM-DESK-OPS、ADM-DESK-CATALOG |  |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
