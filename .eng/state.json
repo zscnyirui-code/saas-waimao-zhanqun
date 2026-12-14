@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "75508db3d37041d082363e03764caa35ca0778310ddad484b377dbe0dc4b91f6",
+  "head": "ef57c343531ae644dcca492572efeda2934182d8e38c231669651dcd0956ff2e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5984,
+  "seq": 5988,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31604,11 +31604,17 @@
       "id": "B4-SHEET-FACT-PRECEDENCE",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已按现代 Web 指南（MWG ID: html）修复 B4-12 产品 HTML 规格书同名参数并列旧父属性与重复展示问题（衔接 B4-SHEET-FACT-INTAKE-DOT5）：在 @platform/catalog-facts generateProductDatasheetHtml 中按属性键汇总当前有效已确认事实（产品级优先于租户级），同名属性优先采用当前有效 CONFIRMED 事实且只渲染一次，未确认候选（DRAFT）或已失效（SUPERSEDED / 过期）事实不抢占；完整保留不同属性键、合法多选（list）参数与其他产品型号规格，不改变全局事实账本规则。（本地合成领域数据与 HTML 解析验证）",
+          "ts": "2026-12-14T09:12:55.435Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "规格书同名参数只采用当前已确认的产品事实",
-      "updated_at": "2026-12-14T08:09:04.288Z"
+      "updated_at": "2026-12-14T09:12:55.435Z"
     },
     "B4-SKU-SELECTOR-RELEASE-DOT5": {
       "accept": "本地两款各两 SKU，逐个确认型号功率事实，显式组装同页两组选项。Worker 读每组独立且仅首项默认；改一组的排序并显式更新区块，重发前旧版不动，重发后默认 SKU 与功率正确且另一组不变。没有浏览器点击、询价外发或自动同步结论。",
@@ -32035,11 +32041,17 @@
       "id": "B6-APPLIANCE-SUCTION-UNIT",
       "kind": "fix",
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已修复清洁电器吸力导入单位识别与换算问题（衔接 B6-APPLIANCE-SUCTION-INTAKE-DOT5）：在 apps/parser table-importer 中针对 appliance/cleaning_appliance 的 suction_power_pa 支持 CSV 与 rows 表头单位识别（Pa / kPa / AW / 无单位），将 kPa 自动乘 1000 换算为标准 Pa、明示 Pa 保持不变、单元格显式单位优先于表头单位、无单位默认沿用 Pa，对非等量纲的 AW（Air Watts）保留原单位 AW（多单位并列歧义值保留原文待人工复核），绝不误标或换算为 Pa；完整保留型号归并、文件 ID、物理行列出处及尘盒容量 L->mL 换算。（纯后端合成数据测试验证）",
+          "ts": "2026-12-14T09:14:05.342Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "清洁电器吸力导入区分 Pa、kPa 与 AW",
-      "updated_at": "2026-12-14T08:19:25.205Z"
+      "updated_at": "2026-12-14T09:14:05.342Z"
     },
     "B6-APPLIANCE-VOLUME-INTAKE-DOT5": {
       "accept": "合成厨房与清洁家电表，核对升和毫升表头、单元格与候选筛选；确认偏差后只发分片，登记给 dot2。",
@@ -42931,6 +42943,28 @@
       "status": "ready",
       "title": "商户发布走 0440 状态机并在真库可用；本机演示租户种子数据",
       "updated_at": "2026-12-13T22:34:01.858Z"
+    },
+    "FIX-C6-PUBLISH-SPEC-PAGES": {
+      "accept": "site_spec_version.spec.pages 仅写入商户实际保存的页面快照（不混入编译期合成的 auto-404-body 等兜底合规页），同时保留 ACTIVE 上架商品事实供 1013 受控发布质检扫描与静态站点编译切流，使 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 同时全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T10:39:25.983Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-C6-PUBLISH-SPEC-PAGES",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 apps/admin/tests/fix-c6-publish-spec-pages.test.ts（SHA-256: 5dbcc657e6fc58df9b5ec34387377e5afcaeaef55a3ecb07783d5867b21e8ab9，先证旧实现混入 auto-404-body 等 4 个编译兜底页红灯）。更新 apps/admin/src/server/merchant-site-compile.ts 与 apps/admin/src/server/editor-publish.ts：将商户已入库的真实页面草稿快照（authoredSpecPages）与静态编译所需的兜底合规页解耦，site_spec_version.spec.pages 仅保存真实草稿页快照，ACTIVE 上架商品衍生目录/详情页在存在商品时写入 spec.catalogPages 供 1013 c6_member_publish_release 扫描 $fact，静态产物编译继续使用完整 assembled.siteSpec（PGlite 沙盒核验 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 全绿）。",
+          "ts": "2026-12-14T10:39:26.141Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
+      "updated_at": "2026-12-14T10:39:26.141Z"
     },
     "FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
