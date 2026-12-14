@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"A7-TICKET-SLA-INTAKE-DOT5","title":"核对商户普通工单首响期限的计算与回读来源","kind":"review","priority":"P1","module":"A7","deps":["FRZ-04","FRZ-09","PKG-13","PKG-15","PKG-18"],"fps":[],"accept":"同店两类合成普通工单经本地 POST、重放与状态 GET，对照平台接手及明确赋值，区分首响目标、已存期限和回复时间。若无工作日历计算来源仅登记后续，不判定真实超时。"},
+    {"op":"task_note","id":"A7-TICKET-SLA-INTAKE-DOT5","text":"9c42f4bf，本地 PGlite 80 迁移，合成同店 GENERAL 和 SITE：#956 各开一次，#971 读进度，平台 SQL 夹具入队接手后两单期限和实际首响仍空。甲单员工回复只记首响；乙单显式给期限只读到期限。同键重放后仍两单，各一条开单消息和创建审计。共 4 POST、8 GET，1/1 通过。0140 要求应用按工作日历计算，未见自动写入；O43 仅示目标，#805/#987 未验工作日历。未验线上时效、界面或外发。"},
+    {"op":"task_add","id":"A7-TICKET-FIRST-DUE-PG","title":"Dot2：按工作日历为普通工单写入首次响应期限","kind":"feature","priority":"P1","module":"A7","deps":["FRZ-04","PKG-15","PKG-18"],"fps":["A7-02"],"accept":"平台侧为 GENERAL/SITE 按指定起算点、时区和工作日历计算一个工作日的期限并写库。合成锁测跨周末、休息日和调休，按原编号 GET 读回；重放、转交和回信不重置期限或实际首响。无日历保留空值，不默认加 24 小时，不猜线上政策或补历史空值。商户不可指定期限，原权限、原锁不变。不含特殊工单及外发。"},
+    {"op":"changelog","date":"2026-12-14","task":"A7-TICKET-SLA-INTAKE-DOT5","title":"普通工单尚无自动首响期限","summary":"已区分实际回复与显式期限，登记平台侧工作日历计算任务。"}
+  ]
+}
