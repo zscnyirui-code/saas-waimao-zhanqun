@@ -116,3 +116,45 @@ export function directiveSummaryData(directive, role) {
     whitelist: roleWhitelist(directive, role).map((w) => w.id),
   }
 }
+
+const DONE_TASK_STATUSES = new Set(['completed', 'passed'])
+
+/**
+ * agents-policy 硬门禁（纯函数）：
+ * 当本工位（agy1 / swarm）的上线 P0 白名单仍有未完成任务时，直接拦截其提交的 P2/P3 低难度 PR，
+ * 并在拦截原因中附带最新作战令（要求 agy1 切换 carbon 蜂群模式、给出待清零的 P0 白名单 ID）。
+ * dot1-dot5、XR-*、P0/P1、有效 agents:manual 特批以及白名单清零后一律放行。
+ */
+export function evaluatePolicyPriorityGate({ directive, headRef = '', taskIds = [], stateTasks = null, manualBy = null, owners = [] } = {}) {
+  if (!isObj(directive) || !isObj(stateTasks)) return []
+  if (typeof manualBy === 'string' && Array.isArray(owners) && owners.includes(manualBy)) return []
+  const role = detectWorkerRole({ branch: headRef })
+  if (role !== 'agy1' && role !== 'swarm') return []
+
+  const whitelist = roleWhitelist(directive, role)
+  const openP0Ids = whitelist
+    .map((w) => w.id)
+    .filter((id) => {
+      if (!Object.hasOwn(stateTasks, id)) return false
+      const st = String(stateTasks[id]?.status ?? '')
+      return !DONE_TASK_STATUSES.has(st)
+    })
+  if (openP0Ids.length === 0) return []
+
+  const roleCfg = isObj(directive.roles?.[role]) ? directive.roles[role] : null
+  const briefHint = roleCfg?.brief ? `，详见 ${roleCfg.brief}` : ''
+  const modeHint = role === 'agy1' ? '请立即切换为 carbon 模型并启动蜂群模式' : '请保持 carbon 蜂群模式'
+  const problems = []
+  for (const id of Array.isArray(taskIds) ? taskIds : []) {
+    if (typeof id !== 'string' || !id || id.startsWith('XR-')) continue
+    const task = Object.hasOwn(stateTasks, id) ? stateTasks[id] : null
+    if (!isObj(task)) continue
+    const prio = String(task.priority ?? 'P2').toUpperCase()
+    if (prio === 'P2' || prio === 'P3') {
+      problems.push(
+        `[P0 硬门禁] ${role} 为高难主力，当前上线 P0 白名单尚未清零（待办：${openP0Ids.join('、')}），禁止提交 ${prio} 低难度任务 ${id}；${modeHint}${briefHint}`,
+      )
+    }
+  }
+  return problems
+}
