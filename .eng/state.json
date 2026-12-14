@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "71230f31bc64dc9d02bdd5e04e9e8e29dbd877ff844dc79b19ae0dc04b3c87f3",
+  "head": "fc6f8b8e177a31593d58dd5aaef20fdadd69178fdb2ee13d45607620523e61db",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5946,
+  "seq": 5963,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23894,6 +23894,54 @@
       "status": "ready",
       "title": "锁定在途冻结、取消与按实结算后的可用预算",
       "updated_at": "2026-12-13T08:12:56.301Z"
+    },
+    "A5-INVOICE-HISTORY-INTAKE-DOT5": {
+      "accept": "A5-19：本地合成店主只读核对无记录和已有引用时中英文 D30 的呈现，区分引用与样票；如未接通，仅登记 Dot2 查询路径。不含真实票据、开具、作废操作、支付或下载。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:32.228Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A5-INVOICE-HISTORY-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "b1e309b7，0152 的 invoice_ref 支持商户侧 SELECT，未见现成查询接口。隔离 PGlite 全 80 迁移，合成同店本人只读 SQL 先 0 条后 2 条（零额、无附件，作废标记有无各一，静态夹具）。两轮中英 /wallet 工作台切到 D30，表体均称暂无历史，工作台 getDb/fetch 均 0，记录未动。离线 DOM 对照 1/1；#706 锁空库，#147/#148 样票另计。未验证真实签发或线上展示。",
+          "ts": "2026-12-14T08:31:32.376Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对已有票据引用时商户历史表仍显示空白",
+      "updated_at": "2026-12-14T08:31:32.376Z"
+    },
+    "A5-INVOICE-REF-READ-PG": {
+      "accept": "按已有 wallet.manage 读权限和本店会话，只读列出 invoice_ref 的类型、号码、币种、最小单位金额（无损）、日期和作废状态。按出具时间、类型、编号稳定排序，真空表与读取错误分开。合成锁测同日多条、作废标记、零记录及重复查询不改库；不返回存储键、外部编号或附件，不扩大权限。不改税率、计费或票据，不接外部；D30 展示另归 Dot4。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:32.521Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "A5-19"
+      ],
+      "id": "A5-INVOICE-REF-READ-PG",
+      "kind": "feature",
+      "module": "A5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot2：只读列出本店已有票据引用",
+      "updated_at": "2026-12-14T08:31:32.521Z"
     },
     "A5-ZERO-INBOX-RPC-DOT5": {
       "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
@@ -28431,11 +28479,17 @@
       "id": "ADM-SUPPORT-TICKET-SUBMIT",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 ADM-SUPPORT-TICKET-SUBMIT（A7-02）：1) 现代 Web 指南（MWG）引用：forms、accessible-error-announcement、required-field-feedback（双选项分类采用 fieldset/legend + radio；必填控件初始显式 aria-invalid=\"false\"，错误消息仅在非法时挂入 aria-describedby，提交失败聚焦首个非法控件）；2) 在商户工作台 /settings 帮助与支持区（changelog.tsx）默认折叠挂载 SupportTicketSubmit，不产生额外初始请求与初始表单 DOM，展开后同源 POST /api/support/tickets（仅开放 GENERAL/SITE、主题与首条正文，固定默认 NORMAL 优先级）；3) 严格校验 201/200 回执必须包含合法 UUID 工单号与合法状态（OPEN/WAITING_CUSTOMER/RESOLVED/CLOSED）才展示已提交回执；超时/断网、非法 2xx、401 与 403 VIEWER 均不报成功且完整保留输入；未改输入显式重试复用同一 idempotencyKey，任意输入变更后清空旧键按新操作处理；4) 验证口径：全迁移 PGlite 隔离库 + HappyDOM 双语（zh-CN 390px / en 1440px）与既有 /settings 回归测试全绿，未发真实通知或访问真实数据。",
+          "ts": "2026-12-14T08:31:32.708Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户后台提交普通工单并显示真实回执",
-      "updated_at": "2026-12-14T03:35:15.425Z"
+      "updated_at": "2026-12-14T08:31:32.708Z"
     },
     "ADM-THEMES-EDITGUARD": {
       "attempts": 0,
@@ -36694,6 +36748,38 @@
       "title": "验收英文指南改址并新增简繁版后旧书签与三语入口同步切换",
       "updated_at": "2026-12-13T12:00:48.721Z"
     },
+    "C9-SHARE-CARD-WORKER-DOT5": {
+      "accept": "本地两型号分享栏只解析站内地址。A 指定及更换分享图时检查增量与全量一致，未发布仍取原图，发布后沿旧链接核对型号、图文和字节，B 沿用默认。仅合成装包，不触发真实分享、发信或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:32.899Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C9-SHARE-CARD-WORKER-DOT5",
+      "kind": "review",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C9-01/03、C6-12、C7-02/03。两款型号的分享栏只解析出站内地址。显式打包合成 SVG，DL-12 从站点默认图改为铜色专图，再换成白色。两次增量与全量一致，仅重编对应型号；仅编译时仍读旧版。原有链接在每次发布后读到当前型号、说明、图文和字节摘要。DL-120 一直沿用默认图，网页未变。新测与相关回归 66/66，Worker 类型、格式与 7 份测试锁通过。",
+          "ts": "2026-12-14T08:31:33.046Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "验收买家沿原有型号分享链接读取当前分享图与站点默认图",
+      "updated_at": "2026-12-14T08:31:33.046Z"
+    },
     "CH-1": {
       "accept": "浏览器端到端跑通并留截图与日志；在本机服务栈上运行",
       "attempts": 0,
@@ -39920,6 +40006,54 @@
       "title": "独立验收：买家聊天显式转询盘与商户收件箱",
       "updated_at": "2026-12-13T04:21:12.365Z"
     },
+    "D5-CHAT-INCREMENTAL": {
+      "accept": "dot3：新增独立锁测，显式开启、关闭或撤回开关时，增量按钮和 CSS/JS 与同输入全量一致，不残留缺件引用；既有页面区块保持独立语义，未变输入保持复用。勿改原锁或消息接口。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:33.381Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-INCREMENTAL",
+      "kind": "fix",
+      "module": "D5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "按客服开关刷新增量页面和资源",
+      "updated_at": "2026-12-14T08:31:33.381Z"
+    },
+    "D5-CHAT-INCREMENTAL-INTAKE-DOT5": {
+      "accept": "D5-01/C6-12：本地演示站只切换 enableStorefrontChat，对比增量与全量按钮、样式和脚本，核对原产物不变；有偏差仅登记给 dot3，不发消息、不发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:33.235Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-CHAT-INCREMENTAL-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "71447dbe（#1073），buildDemoCompileInput、T1、英简双语，无聊天区块。增量均复用 5 页。默认关→开：全量 10 个按钮，增量 0 个，两者都有 2 份浮窗资源。开→false 或省略：全量无按钮及其资源，增量各留 10 个按钮，20 条引用均缺同版文件。incremental.ts 沿用旧 HTML，资源按新开关生成。关→关、开→开文件与全量一致，三份原产物摘要不变。仅本地静态编译，不代表线上或浏览器结果。",
+          "ts": "2026-12-14T08:31:33.528Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验客服浮窗开关切换后的增量页面和同版静态资源",
+      "updated_at": "2026-12-14T08:31:33.528Z"
+    },
     "D5-CHAT-MESSAGE-ROUTING-DOT5": {
       "accept": "本地发布站识别英文定制与交期咨询，合成预算标志提示留言而不自动建单。测试显式提交 AI_CHAT_HANDOFF，重放原键不占轮派；另一个买家提交后，实际商户收件箱各销售读一单，核对联系人和来源审计。无外发、真实模型或自动同意绑定。",
       "attempts": 0,
@@ -41055,6 +41189,36 @@
       "status": "ready",
       "title": "E4 按已知争议编号只读核对举证与结案状态",
       "updated_at": "2026-12-13T11:38:01.541Z"
+    },
+    "E4-EVIDENCE-REFRESH-DOT5": {
+      "accept": "完整迁移隔离库 TEST 夹具，两笔待举证争议中原无期限项补入更早期限、仅第二条同类材料变已准备；商户原组件点刷新，经实际 GET 重排且逐案保留材料顺序与状态，重读不写。仅核对已存状态，不调用签发、支付、上传、提交或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:33.713Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-11",
+        "PKG-18",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E4-EVIDENCE-REFRESH-DOT5",
+      "kind": "review",
+      "module": "E4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "b1e309b7，E4-04。80 项迁移的本地 PGlite，按 #203、#384 准备隔离 TEST 背景行和合成商户会话。原装 DisputeEvidence 在本地 DOM 首读及点两次刷新，进程内直连证据队列 GET。夹具将原无期限案的期限改为较另一案早一秒，只把其第二条沟通记录标为已准备。核对 3 次返回与卡片：按期重排，编号、重复项及准备状态对应；读前后两案及背景请求行版本不变，未产生事件、台账、退款或工作流。仅测读取；不代表接通了回调或商户编辑，不触发签发、收付、上传或外部服务。",
+          "ts": "2026-12-14T08:31:33.859Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户按争议编号刷新截止顺序与同类证据准备进度",
+      "updated_at": "2026-12-14T08:31:33.859Z"
     },
     "ENG-01": {
       "accept": "tools/eng/tests 全部通过；规格 docs/engineering/ENG-STATE-SPEC.md 的每条行为有测试",
@@ -45544,6 +45708,55 @@
       "title": "移除本租户显式登记的周报额外收件人（PR #307 补登）",
       "updated_at": "2026-12-12T14:51:41.360Z"
     },
+    "H1-POLICY-ROUTE-KEY": {
+      "accept": "Dot2，H1-13：按 0200 起任务、数据级别、同意书和资格四列唯一键登记。全迁移库公开配置可新增、同键更新不换号，重读值与审计一致，保留其他路由、旧基线兼容及全部约束。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:34.188Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H1-POLICY-ROUTE-KEY",
+      "kind": "fix",
+      "module": "H1",
+      "notes": [],
+      "parent": "M-H1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "恢复平台公开文案策略在全迁移库的登记与更新",
+      "updated_at": "2026-12-14T08:31:34.188Z"
+    },
+    "H1-POLICY-ROUTE-KEY-INTAKE-DOT5": {
+      "accept": "对照隔离旧基线与当前全迁移 PGlite，真实仓储登记合成公开文案端点及策略，独立读回事务结果和审计。只登记实证缺口，不调模型或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:34.045Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H1-POLICY-ROUTE-KEY-INTAKE-DOT5",
+      "kind": "review",
+      "module": "H1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "b1e309b7 本地两套隔离 PGlite，合成运营管理员经 ops 仓储。0001–0006 的 PUBLIC 文案策略新增、更新同号，审计两条。干净全量 80 迁移：自托管端点登记及审计各 1；registerModelPolicyByPlatform 首次保存报 42P10，另开事务读回策略及其审计均 0。非商户选模，无真实请求。",
+          "ts": "2026-12-14T08:31:34.335Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对全迁移后平台公开文案路由策略的登记兼容性",
+      "updated_at": "2026-12-14T08:31:34.335Z"
+    },
     "H1-RETRY-WALLET-RPC-DOT5": {
       "accept": "合成商户在本地运行时生成结构化文案，未充值不扣费，三次格式不符合并一笔实际消耗，后续独立成功另计一笔；按调用编号核对钱包明细、审计与后台余额 RPC，不接真实模型或支付。",
       "attempts": 0,
@@ -48134,6 +48347,52 @@
       "status": "ready",
       "title": "核对 #104/#105 合并报告与九系统验收台账的差异",
       "updated_at": "2026-12-13T12:25:13.129Z"
+    },
+    "J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5": {
+      "accept": "在隔离 PGlite 用原 0001–0006 与常规运营仓储写公开文案配置，比较空库、仅员工、含历史审计三组实际升级及数据回读。仅登记兼容性计划，不修改迁移或推断部署。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:34.523Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "CP-000010 的六份 SQL 与 71447dbe 一致；PKG-34 测试限至 0006。ops 仓储登记公开文案端点与策略，2 条 STAFF 均有 actor_id、目标及 metadata.reason。空库和只含员工的对照库均从 6 升至 80/80。含历史库顺序提交至 0820；0900_i3_audit_log.sql 因 audit_log_staff_shape（23514）回滚，59 项已应用、21 项待应用。新增三列未落库，两条审计及端点、策略标识和关联未变。0900:62–69 新列默认取会话，后置迁移无法先行。",
+          "ts": "2026-12-14T08:31:34.816Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对早期基线保留员工审计时的升级边界",
+      "updated_at": "2026-12-14T08:31:34.816Z"
+    },
+    "J4-STAFF-AUDIT-UPGRADE-PLAN": {
+      "accept": "Dot1 会同总控区分一次性夹具与需保留的历史；制定升级前只读判定、受阻停升与经批准的恢复验证方案。用三组合成库核对前后记录。不得改旧迁移、跳过约束、补造员工或理由、删除数据或手调迁移登记。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:31:34.667Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-STAFF-AUDIT-UPGRADE-PLAN",
+      "kind": "review",
+      "module": "J4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "给含早期员工审计的保留库制定升级前判定与保护方案",
+      "updated_at": "2026-12-14T08:31:34.667Z"
     },
     "J4-STAGING-SYNTHETIC-ONLY": {
       "accept": "J4 预发环境只能使用合成数据。已解析的矩阵及配置读取入口都要拒绝预发套用生产数据枚举，校验和断言不得放行。正常预发保留显式 live 适配器限制和模拟真实数据标记的拒绝逻辑；正常本地、预览和生产不变。仅使用合成配置，不访问服务、数据库或实际环境。",

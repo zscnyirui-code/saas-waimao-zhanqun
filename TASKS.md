@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1142 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1152 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 82 |
-| 就绪（ready） | 875 |
+| 就绪（ready） | 885 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 875
+## 就绪（ready）· 885
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -109,6 +109,8 @@
 | A5-ASSET-USAGE-ROUNDTRIP-DOT5 | 锁定素材元数据写入到后台用量汇总 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A5 |  |  |  |
 | A5-DISPUTE-SNAPSHOT-RPC-DOT5 | 锁定有在途预留时同工单冲正重放与商户可用余额 | review | P1 | PKG-05、PKG-15、PKG-25 | A5 |  |  |  |
 | A5-HOLD-BUDGET-RETURN-DOT5 | 锁定在途冻结、取消与按实结算后的可用预算 | review | P1 | FRZ-05、PKG-03、PKG-05 | A5 |  |  |  |
+| A5-INVOICE-HISTORY-INTAKE-DOT5 | 核对已有票据引用时商户历史表仍显示空白 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-18 | A5 |  |  |  |
+| A5-INVOICE-REF-READ-PG | Dot2：只读列出本店已有票据引用 | feature | P1 | FRZ-04、PKG-18 | A5 |  |  |  |
 | A5-ZERO-INBOX-RPC-DOT5 | 锁定未充值商户手工改站前后可持续收取原文询盘 | review | P1 | PKG-05、PKG-10、PKG-14、PKG-15、PKG-25 | A5 |  |  |  |
 | A6-ALL-CHANNELS-FAILED-OPS-ALERT | 全渠道失败通知接入运营告警与恢复 | feature | P1 | FRZ-04、PKG-15、PKG-18、PKG-34 | A6 |  |  |  |
 | A6-DEVICE-RECEIPT-RETENTION-DOT5 | 锁定停用推送设备后原通知和备用邮件的回执历史 | review | P1 | FRZ-04、FRZ-09、PKG-18、PKG-34 | A6 |  |  |  |
@@ -470,6 +472,8 @@
 | D5-CHAT-EN-HOW-MUCH | 识别英语买家 How much for 批量询价并引导留资 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-EXPLICIT-MODEL-MATCH | D5 客服明确单一型号时不以普通词重合引用其他型号的规格 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
+| D5-CHAT-INCREMENTAL | 按客服开关刷新增量页面和资源 | fix | P1 | FRZ-05、PKG-09、PKG-16、PKG-31 | D5 |  |  |  |
+| D5-CHAT-INCREMENTAL-INTAKE-DOT5 | 核验客服浮窗开关切换后的增量页面和同版静态资源 | review | P1 | FRZ-05、PKG-09、PKG-16、PKG-31 | D5 |  |  |  |
 | D5-CHAT-MESSAGE-ROUTING-DOT5 | 锁定英文咨询转留言后两名销售的收件箱轮派 | review | P1 | PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D5 |  |  |  |
 | D5-CHAT-MODEL-SUFFIX | 客服明确单一后缀型号时不混答同系列其他款（Dot3） | fix | P1 | FRZ-05、PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
 | D5-CHAT-MODEL-SUFFIX-INTAKE-DOT5 | 核对客服按同系列不同后缀型号回答商品规格 | review | P1 | FRZ-05、PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
@@ -492,6 +496,7 @@
 | E1-SAMPLE-FREIGHT-DRAFT-DOT5 | 锁定样品草稿运费修改、回滚、重加后的总额 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-11 | E1 |  |  |  |
 | E1-YEAR-TURN-QUOTE-RPC-DOT5 | 锁定跨年重试报价草稿后买家看到的原单与新年度连续编号 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-11、PKG-13、PKG-14、PKG-15、PKG-25 | E1 |  |  |  |
 | E2-E3-DISPUTE-READ-QA-DOT5 | 独立验收：TEST 支付记录、商户状态与待举证队列的一致读回 | review | P1 | FRZ-04、PKG-11、PKG-18 | E3 |  |  |  |
+| E4-EVIDENCE-REFRESH-DOT5 | 锁定商户按争议编号刷新截止顺序与同类证据准备进度 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-11、PKG-18、ADM-UI | E4 |  |  |  |
 | ENG-18-LEGACY-STATUS-NOTE-DOT5 | 为 ENG-18 主线旧阻塞补登记 Git-v2 生效及未结评审证据 | review | P1 | FIX-ENG-18、XR-FIX-ENG-18 | ENG |  |  |  |
 | ENG-CONNECTOR-INBOX-DOCS | 统一连接器普通交付与根工位的分片和自动合并说明 | fix | P1 | ENG-09、ENG-15 | ENG |  |  |  |
 | ENG-CONNECTOR-INBOX-DOCS-INTAKE-DOT5 | 核对连接器工位的旧交付指令并交总控统一 | review | P1 | ENG-09、ENG-15 | ENG |  |  |  |
@@ -537,6 +542,8 @@
 | G4-RECIPIENT-REJOIN-DOT5 | 锁定成员离开再加入后周报收件人须重新登记 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G4 |  |  |  |
 | G4-REPORT-RETRY-READBACK-DOT5 | 锁定周报生成重试期间所有者与登记成员读回同一完整周次 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G4 |  |  |  |
 | G4-RETURNING-BUYER-ATTRIBUTION-DOT5 | 锁定同一买家直访与社媒两笔询盘在周报滚动时的来源归属 | review | P1 | PKG-10、PKG-12、PKG-14、PKG-15、PKG-25 | G4 |  |  |  |
+| H1-POLICY-ROUTE-KEY | 恢复平台公开文案策略在全迁移库的登记与更新 | fix | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | H1 |  |  |  |
+| H1-POLICY-ROUTE-KEY-INTAKE-DOT5 | 核对全迁移后平台公开文案路由策略的登记兼容性 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | H1 |  |  |  |
 | H1-RETRY-WALLET-RPC-DOT5 | 锁定结构化文案重试失败及后续成功的商户余额与审计一致 | review | P1 | PKG-02、PKG-05、PKG-12、PKG-13、PKG-15、PKG-25 | H1 |  |  |  |
 | H2-APPROVAL-ATOMIC-RETRY-DOT5 | 锁定资料确认审批在提交前中断后的原子回滚与重试 | review | P1 | FRZ-04、PKG-18、PKG-34 | H2 |  |  |  |
 | H2-APPROVAL-STEP-LINK | 审批请求持久化所挂的人工步骤编号 | fix | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | H2 |  |  |  |
@@ -629,6 +636,8 @@
 | J4-POSTE05E90AA-LAUNCH-RECEIPTS-DOT5 | 复核 e05e90aa 后的主线合并、测试锁与部署证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-RECHECK-READBACK-DOT5 | 锁定后台健康恢复不把重检中的候选版本读成上次通过 | review | P1 | FRZ-04、FRZ-09、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-SELFHOSTED-RECEIPT-TRACE-DOT5 | 核对 #104/#105 合并报告与九系统验收台账的差异 | review | P1 | PKG-17、FRZ-04 | J4 |  |  |  |
+| J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5 | 核对早期基线保留员工审计时的升级边界 | review | P1 | FRZ-03、FRZ-04、PKG-34 | J4 |  |  |  |
+| J4-STAFF-AUDIT-UPGRADE-PLAN | 给含早期员工审计的保留库制定升级前判定与保护方案 | review | P1 | FRZ-03、FRZ-04、PKG-34 | J4 |  |  |  |
 | J4-STAGING-SYNTHETIC-ONLY | 预发启动矩阵必须使用合成数据，不能沿用生产数据策略 | fix | P1 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-STORY-UPGRADE-BOOT-DOT5 | 验收后台旧库升级后保留多语公司故事的确认状态与独立版本 | review | P1 | FRZ-03、FRZ-04、FRZ-09、PKG-18 | J4 |  |  |  |
 | J5-EXPORT-EVIDENCE-DOT5 | 核对 #103 租户导出评审与后续主线的证据边界 | review | P1 | FIX-M-J5-B、XR-FIX-M-J5-B | J5 |  |  |  |
@@ -832,6 +841,7 @@
 | C8-DOMAIN-DIAGNOSTIC-FQDN | C8-06 商户点名诊断带 DNS 根点的完整域名时匹配已登记主机 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-15 | C8 |  |  |  |
 | C9-BREADCRUMB-STRUCTURED-DATA | 为公开买家页的可见面包屑输出结构化数据（PR #319 补登） | feature | P2 |  | C9 |  |  |  |
 | C9-FAQ-PAGE-STRUCTURED-DATA | 公开买家 FAQ 页输出可见问答的结构化数据（PR #322 补登） | feature | P2 |  | C9 |  |  |  |
+| C9-SHARE-CARD-WORKER-DOT5 | 验收买家沿原有型号分享链接读取当前分享图与站点默认图 | review | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C9 |  |  |  |
 | D1-CONTACT-FIRST-TOUCH-CRM | 保留无商品联系询盘的首次来源 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D1-INQUIRY-FORM-FIELD-INVENTORY | 询价表单可选字段盘点（PR #197 补登） | feature | P2 |  | D1 |  |  |  |
 | D1-INTENT-NONEMPTY-PRODUCTS | 询盘意向只计入保留的非空产品 ID（PR #295 补登） | feature | P2 |  | D1 |  |  |  |
