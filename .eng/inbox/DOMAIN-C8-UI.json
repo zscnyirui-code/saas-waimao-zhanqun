@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "DOMAIN-C8-UI",
+      "title": "商户后台自定义域名管理工作台（D07 / F03-C8 / OX14）"
+    },
+    {
+      "op": "task_note",
+      "id": "DOMAIN-C8-UI",
+      "text": "将 /site/domains 从静态说明页升级为完整 D07/F03-C8 域名工作台：新增纯共享校验模块 domain-rules.ts（主机名规范化、拒绝 IP/localhost/保留域、确定性 TXT/CNAME 引导生成）与客户端组件 domains-workbench.tsx（身份核验勾选、TXT/CAA 检查与诚实 B-006 待接入提示、原生 <dialog> OX14 解绑二次确认与焦点恢复、健康事件日志、中英双语与 44px 触控区）；新增独立锁定测试 apps/admin/tests/domain-c8-ui.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "DOMAIN-C8-UI",
+      "title": "商户后台落地 D07/C8 自定义域名管理工作台",
+      "summary": "升级 /site/domains，支持域名校验与 TXT/CNAME 引导生成、身份核验确认、CAA 提示、原生弹窗解绑二次确认与健康事件日志。"
+    }
+  ]
+}
