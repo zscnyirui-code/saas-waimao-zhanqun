@@ -328,7 +328,8 @@ test('e2e cli.mjs policy: Git-v2 下合规 XR PR 放行，同分支自审/历史
         const ref = u.searchParams.get('ref')
         if (ref === xrCommit) {
           const activeBranch = scenario === 'same-branch' ? implBranch : scenario === 'dirty-code' ? 'agent/swarm-b-xr-fix-a-dirty' : reviewBranch
-          return send(200, encoded({ schema: 1, owner: sha256('reviewer'), branch: sha256(`eng-claim-branch-v2:${activeBranch}`), expiry: Date.now() + 3600_000 }))
+          const branchHash = sha256(`eng-claim-branch-v2:${activeBranch}`)
+          return send(200, encoded({ schema: 1, owner: sha256('reviewer'), branch: branchHash, expiry: Date.now() + 3600_000 }))
         }
         if (ref === origCommit) {
           return send(200, encoded({ schema: 1, owner: sha256('impl'), branch: sha256(`eng-claim-branch-v2:${implBranch}`), expiry: 100 }))
