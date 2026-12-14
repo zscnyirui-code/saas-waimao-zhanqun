@@ -1041,7 +1041,8 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
         catalogLocales[loc] = {
           root: {
-            props: {\n              title: zh ? '产品目录' : 'Product Catalog',
+            props: {
+              title: zh ? '产品目录' : 'Product Catalog',
               description: zh ? '浏览已确认上架产品与规格参数。' : 'Browse confirmed export products and verified specifications.',
             },
           },
