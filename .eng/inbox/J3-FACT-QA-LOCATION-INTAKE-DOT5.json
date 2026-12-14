@@ -1,0 +1,6 @@
+{"schema":1,"actor":"codex:dot5","operations":[
+  {"op":"task_add","id":"J3-FACT-QA-LOCATION-INTAKE-DOT5","title":"核对两页各有未确认事实时发布报告能否指明页面和文档位置","kind":"review","priority":"P1","deps":["FRZ-03","FRZ-04","FRZ-05","FRZ-09","PKG-18"],"module":"J3","accept":"本地 PGlite 两页两语言各引用一个待确认数字，逐项确认并生成三个独立版本；对照冻结规格、绑定质检和后台读服务的页面、语言、指针及旧报告。只登记定位差异，不改源码或上线。"},
+  {"op":"task_add","id":"C6-FACT-QA-LOCATION-PG","title":"受控发布时将未确认事实阻断项定位到候选页、语言和文档位置","kind":"fix","priority":"P1","deps":["FRZ-03","FRZ-04","FRZ-05","FRZ-09","PKG-18"],"module":"C6","accept":"Dot2 先锁测再追加迁移。对冻结规格中能定位的同店事实引用，随版保留页、语言和文档内指针。逐项确认后仅新报告收窄，旧报告不变。保留报告读取白名单和到期规则，不返回原始修复链接。"},
+  {"op":"task_note","id":"J3-FACT-QA-LOCATION-INTAKE-DOT5","text":"8b5dde6b，C6-02/04。实测 581379b4 的 apps/admin 和 packages 同树。80 迁移合成 PGlite，英文首页产能、中文 /about 出口年数各一项待确认。publishSiteReleaseInDb 三次冻结的页与输入一致；逐项确认后阻断数 2→1→0，旧报告复读一致。前三条 unconfirmed_fact 有事实编号但 page_id、locale、pointer 都为空；readReleaseQaReport 返回的语言和指针也为空。见 0440:128、1012:73。"},
+  {"op":"changelog","date":"2026-12-14","task":"J3-FACT-QA-LOCATION-INTAKE-DOT5","title":"登记两页质检报告缺少事实位置","summary":"本地仓储与后台读服务核对，非编辑器或线上实测。区别 #994 通用指引和 #646 译文警告。未改发布逻辑。"}
+]}
