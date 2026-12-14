@@ -58,7 +58,8 @@ export async function GET(request: Request): Promise<Response> {
           const back = row[bg]
           if (!valid(front) || !valid(back)) return { pair, status: 'unavailable', ratio: null }
           const ratio = contrastRatio(front, back)
-          return { pair, status: ratio >= required ? 'pass' : 'fail', ratio: Math.floor(ratio * 100) / 100 }
+          const status = ratio < required ? 'fail' : 'pass'
+          return { pair, status, ratio: Math.floor(ratio * 100) / 100 }
         }),
       },
       { headers },
