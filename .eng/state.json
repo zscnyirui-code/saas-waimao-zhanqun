@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "45cfe463deef7077ce31295065a1e9f52f048cc0d12b52f919abdce456cdf90a",
+  "head": "e274c32a4a2ff8b334db9ceddc5a83d32f789a7f16514ac6b504de8cbcf409d3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6101,
+  "seq": 6102,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25126,11 +25126,17 @@
       "id": "A7-TICKET-FIRST-DUE-PG",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 A7-TICKET-FIRST-DUE-PG（80 迁移 PGlite 沙盒与合成工作日历验证，不含特殊工单、线上策略猜测或外部渠道派发）：在 @platform/db-repositories 新增 computeOneWorkingDayDueAt 与 assignOrdinaryTicketFirstResponseDueInDb（packages/db-repositories/src/support-ticket-first-due.ts），严格限定 app_platform 平台侧事务与 GENERAL/SITE 普通工单，按显式起算点、IANA 时区与工作日历（跨周末、法定休息日、调休补班日及非工作日开单）计算 1 个工作日的首次响应期限并写入 ticket.first_response_due_at，支持商户按原编号经 GET /api/support/tickets/[ticketId]/status 读回；未传日历时保留空值（不默认加 24 小时、不回填历史空值行），重放、客服转交及多次往来回信均不重置既有期限或首次响应时间，商户端仍禁止指定期限。遵循 J2-03 先锁定 apps/admin/tests/a7-ticket-first-due-pg.test.ts SHA-256（4/4 红灯验证后转绿）。",
+          "ts": "2026-12-14T16:09:14.436Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot2：按工作日历为普通工单写入首次响应期限",
-      "updated_at": "2026-12-14T08:28:59.080Z"
+      "updated_at": "2026-12-14T16:09:14.436Z"
     },
     "A7-TICKET-SAVE-INTAKE-DOT5": {
       "accept": "A7-02：比对本地诊断工单、0140 持久化表与 #302 只读草稿；核实普通商户工单写侧入口后仅登记 Dot2/Dot4 独立缺项，保留特殊工单读侧裁决，不改源码、不发送消息。",
