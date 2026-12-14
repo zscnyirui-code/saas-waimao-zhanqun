@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "ci_failure",
+      "title": "C6-STALE-TRANSLATION-FINDING-PG（#1111）连续 3 次 agents-ci 失败，按熔断规则挂起转草稿",
+      "detail": "提交 7b059724 及此前 2 轮修复在 agents-policy 全绿的情况下连续 3 次 agents-ci 失败（最新 run 49288217318）。本工位为无人值守云端连接器模式，无法拉取 Actions 日志或本机联网跑真库 CI，按最多 2 次自动重试与第 3 次写 -blocked.json 熔断铁律停止盲试并释放正式 PR 槽位给 P0 上线白名单。",
+      "needs": "请本地环境或总控拉取 run 49288217318 失败日志定位 packages/db-repositories/tests/c6-stale-translation-finding-pg.test.ts 具体断言或 schema 差异后继续修复。"
+    }
+  ]
+}
