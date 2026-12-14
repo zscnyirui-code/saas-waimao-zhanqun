@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "OPS-STAFF-AUTH-2FA",
+      "title": "平台运营台员工鉴权、签名会话与强制 2FA 中间件拦截（I1-08）"
+    },
+    {
+      "op": "task_note",
+      "id": "OPS-STAFF-AUTH-2FA",
+      "text": "新增 apps/ops/src/server/staff-session.ts（Web Crypto HMAC-SHA256 签名验签、8 小时短会话、mfaVerified=true 强制校验、防开放重定向与生产 fail-closed 密钥解析）、apps/ops/src/proxy.ts（拦截全部受保护页面 307 跳 /login?next=... 与受保护 API 返回 401，仅放行 /login 与 /api/health）及 /login 强制 TOTP 2FA 登录页与登出动作；新增独立锁定验收测试 apps/ops/tests/ops-staff-auth-2fa.test.ts 并通过生产构建 HTTP 实测。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "OPS-STAFF-AUTH-2FA",
+      "title": "为平台运营台补齐员工鉴权与强制 2FA 拦截守卫",
+      "summary": "运营台新增 Next.js proxy.ts 鉴权中间件、HMAC-SHA256 签名 ops_session 会话与 /login 强制 TOTP 2FA 登录页，消除未登录直访运营台全部页面的高危缺口。"
+    }
+  ]
+}
