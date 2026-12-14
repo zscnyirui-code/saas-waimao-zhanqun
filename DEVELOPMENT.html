@@ -10,6 +10,42 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：后台升级后，已确认的公司故事和待确认草稿保持各自状态（J4-STORY-UPGRADE-BOOT-DOT5）</h3>
+      <p>两家店原文相同，升级后版本不同。甲店旧确认时间、署名和审计不变。乙店只确认原文，首次确认生成新版本，原请求重放不重复写入；迁移重跑也不改变记录。仅本地合成数据验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记合并询盘仍按首笔时间清理（I5-INQUIRY-LAST-ACTIVITY-INTAKE-DOT5）</h3>
+      <p>不同于 #1032 单次询盘。仅合成内存，未改实现，未操作真实数据、外发或验证 PG。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：跨闰月核对商户每日浏览量和流量来源（G1-UTC-LEAP-READBACK-DOT5）</h3>
+      <p>两次相隔两秒的浏览在当地都是 3 月 1 日，按 UTC 分属闰日和次日。确认当日未结束不计、未汇总不补零，三十日窗口移过后两种报表剔除过期数字，原始历史仍在。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收老买家复询后的原单协作记录读回（D2-D4-RETURN-CASEBOOK-DOT5）</h3>
+      <p>新测 1/1、相邻回归 4/4、后台类型、Biome 和 12 份锁通过。仅本地 PGlite 与合成会话；历史、备注、标签走仓储，不代表已接页面、浏览器、原生 PostgreSQL 或线上验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记首页手选商品网格缺卡问题（C7-PRODUCT-GRID-INTAKE-DOT5）</h3>
+      <p>可暂从目录打开商品详情。仅登记 Dot3 修复，未改源码或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：买家目录组合筛选后核对型号与询价位置（C7-CATALOG-FILTER-DETAIL-DOT5）</h3>
+      <p>本地 Worker 验证四款灯具的目录筛选和两条详情路径，核对已确认功率与询价同意框初始状态。只验收合成数据，不发送表单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记清洁电器表格吸力单位误标（B6-APPLIANCE-SUCTION-INTAKE-DOT5）</h3>
+      <p>两入口复现千倍偏差，已登记给 dot2，尚未修复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：两人先后调整询盘提醒与升级时限（A6-ESCALATION-TEAM-REBASE-DOT5）</h3>
+      <p>本地验证管理员先调提醒后，店主旧表单不覆盖；重新读取、调整升级分钟，双方看到同一结果。只加锁测，无业务修改、外发或真实浏览器验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：公司资料页未显示已确认人数（A2-COMPANY-FIGURES-INTAKE-DOT5）</h3>
+      <p>双语对照复现，登记 Dot4 修复，未改业务或验证线上。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：暂停后重取周计划创建回执，不会让已撤排期重新待发（I1-PAUSE-REMAINING-SLOTS-DOT5）</h3>
       <p>甲店先断开一个渠道，运营只撤余下两条。再次取回原创建回执后，接班人重复暂停没有新增撤销；乙店两渠道各两条保留到对照核验。只验同一内存实例内的合成排期与交接。</p>
     </article>

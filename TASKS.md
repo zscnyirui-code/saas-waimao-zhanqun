@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1055 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1068 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 79 |
-| 就绪（ready） | 792 |
+| 就绪（ready） | 805 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 792
+## 就绪（ready）· 805
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -70,6 +70,7 @@
 | A1-HOME-FACT-REENTRY-DOT5 | 锁定商户重登后从首页待办找回跨批次待同步草稿 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-PROVISION-OWNER-RETRY-DOT5 | 验收开户合成事务中断后重试与店主状态回读 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A1 |  |  |  |
 | A1-TERMS-VERSION-RECEIPT-PG-DOT5 | 锁定工作区协议版本更新后的历史回执与重读 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A1 |  |  |  |
+| A2-COMPANY-FIGURES-INTAKE-DOT5 | 核验已确认员工人数在设置页仍显示空白 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-18、PKG-30 | A2 |  |  |  |
 | A2-DELEGATED-FACT-RPC-DOT5 | 锁定管理员代邀编辑后的商品事实协作与操作归属 | review | P1 | PKG-04、PKG-08、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-INVITE-SEAT-RETRY-DOT5 | 锁定团队末位名额占满后的原邀请恢复与审计 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A2-MEMBER-INVITE-ISSUE-PG | 由获授权的商户成员在 PostgreSQL 签发普通邮箱邀请（Dot2） | feature | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-04、PKG-18 | A2 |  |  |  |
@@ -109,6 +110,7 @@
 | A6-DIGEST-ROUTING-ISOLATION-QA | 锁定同一成员跨租户询盘摘要的静默、撤销外发与推送回退隔离 | feature | P1 |  | A6 |  |  |  |
 | A6-DUAL-PUSH-READ-DOT5 | 锁定发布通知双设备分批送达与站内已读互不干扰 | review | P1 | FRZ-04、PKG-18、PKG-34 | A6 |  |  |  |
 | A6-ESCALATION-FORM-PG-DOT5 | 锁定询盘提醒表单保存成功但回执丢失时只读恢复 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A6 |  |  |  |
+| A6-ESCALATION-TEAM-REBASE-DOT5 | 锁定店主与管理员分改询盘提醒和升级分钟后的重读接续 | review | P1 | FRZ-04、FRZ-09、PKG-18 | A6 |  |  |  |
 | A6-FAILURE-ALERT-INTAKE-DOT5 | 核对全渠道失败计数与运营告警缺口并登记后续 | review | P1 | FRZ-04、PKG-18、PKG-34 | A6 |  |  |  |
 | A6-INBOX-HTTP-REPLAY-DOT5 | 锁定站内信已读后重投仍只留一条且不复亮 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | A6 |  |  |  |
 | A6-INBOX-WINDOW-ACK-DOT5 | 锁定站内信滑出最近五十条后的延迟已读与未读点 | review | P1 | FRZ-04、FRZ-09、PKG-18、PKG-34 | A6 |  |  |  |
@@ -202,6 +204,7 @@
 | ADM-SEO-STATE-FRAMES | 补齐 SEO 工作台状态画框与校验反馈 | fix | P1 |  | C9 |  |  |  |
 | ADM-SEO-TABS-KEYBOARD | SEO 工作台四个横排标签支持左右键循环切换与单个 Tab 停靠点 | fix | P1 | FRZ-09、ADM-UI | C9 |  |  |  |
 | ADM-SETTINGS-CHANGELOG | A7 商户在设置中查看当前后台语言的已发布更新日志 | feature | P1 | FRZ-09、ADM-UI | A7 |  |  |  |
+| ADM-SETTINGS-COMPANY-NUMBERS | Dot4：公司资料显示已确认的员工人数 | fix | P1 | FRZ-04、FRZ-09、ADM-UI | B3 |  |  |  |
 | ADM-SETTINGS-INBOX | 设置页按需只读本人的最近站内消息摘要 | feature | P1 | FRZ-09、ADM-UI | A6 |  |  |  |
 | ADM-SETTINGS-INQUIRY-PREFS | A6 商户在设置中按需查看本人两类询盘的摘要和免打扰偏好 | feature | P1 | FRZ-09、ADM-UI | A6 |  |  |  |
 | ADM-SETTINGS-KYB-STATUS | Dot4：设置页企业验证进度与店主查询结果一致 | fix | P1 | FRZ-04、FRZ-09、ADM-UI | A4 |  |  |  |
@@ -262,6 +265,8 @@
 | B5-PREVIEW-ALT-QA-DOT5 | 锁定多语言素材替代文本的真实预览和撤销重做 | review | P1 | FRZ-05、PKG-16、PKG-22 | B5 |  |  |  |
 | B5-SHARED-PHOTO-RETIRE-DOT5 | 验收两款在架商品共享实拍主图的换图与清理 | review | P1 | FRZ-05、PKG-01、PKG-08、PKG-30 | B5 |  |  |  |
 | B6-APPLIANCE-SPEC-PUBLISH-DOT5 | 锁定小家电规格分级确认及买家页分次发布 | review | P1 | FRZ-05、PKG-01、PKG-07、PKG-08、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | B6 |  |  |  |
+| B6-APPLIANCE-SUCTION-INTAKE-DOT5 | 核验清洁电器导入表的吸力数值、单位和逐行出处 | review | P1 | FRZ-05、PKG-01、PKG-07 | B6 |  |  |  |
+| B6-APPLIANCE-SUCTION-UNIT | 清洁电器吸力导入区分 Pa、kPa 与 AW | fix | P1 | FRZ-05、PKG-01、PKG-07 | B6 |  |  |  |
 | B6-APPLIANCE-VOLUME-INTAKE-DOT5 | 核验家电产品表容量单位与候选值的千倍偏差 | review | P1 | FRZ-05、PKG-01、PKG-07 | B6 |  |  |  |
 | B6-APPLIANCE-VOLUME-UNIT | 按家电行业包识别容量表头并双向换算升与毫升 | fix | P1 | FRZ-05、PKG-01、PKG-07 | B6 |  |  |  |
 | B6-CUSTOM-FACT-READBACK-DOT5 | 验收商户自定义参数从后台建档到商品与两种规格各自确认修订 | review | P1 | FRZ-04、FRZ-05、PKG-01、PKG-18、PKG-30、PKG-34 | B6 |  |  |  |
@@ -327,6 +332,7 @@
 | C6-UPLOAD-INTERRUPT-QA-DOT5 | 验收二次发布上传中断后买家仍读完整旧版并可显式重试 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C6 |  |  |  |
 | C6-WORKER-REDIRECT-ROLLBACK-DOT5 | 锁定买家旧链接随发布历史回滚恢复 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C6 |  |  |  |
 | C7-CAROUSEL-CYCLE-DOT5 | 验收买家翻看主视觉到首尾时双向循环且当前图片与说明一致 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
+| C7-CATALOG-FILTER-DETAIL-DOT5 | 验收买家在商品目录组合筛选后进入对应型号的规格与询价位置 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-COMPARE-CATALOG-CUTOVER-DOT5 | 验收买家对比表、反序目录与两款详情的起订量同步切换 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C7 |  |  |  |
 | C7-FREEZE-INBOX-CONTINUITY-DOT5 | 锁定站点冻结前已收询盘、在途表单与另一商户的连续性 | review | P1 | PKG-09、PKG-10、PKG-12、PKG-14、PKG-15、PKG-25 | C7 |  |  |  |
 | C7-HERO-PRIORITY-WORKER-QA-DOT5 | 验收三套内置照明主题换首图后的买家图片优先级与脚本预算 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
@@ -335,6 +341,8 @@
 | C7-MISSING-CONTACT-PATH-QA-DOT5 | 验收买家从多语言缺页找回联系表单 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-MOTION-LOADER-WORKER-QA-DOT5 | 验收减少动画偏好不加载动效包及重发后的延迟加载 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-OFFLINE-RESUME-WORKER-DOT5 | 锁定买家站点临时下线与恢复的 Worker 验收 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
+| C7-PRODUCT-GRID | 首页手选商品网格按同版公开目录显示商品和可达入口 | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
+| C7-PRODUCT-GRID-INTAKE-DOT5 | 核验首页手选商品网格缺少商品卡与询盘入口 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-PRODUCT-SPEC | 按商品绑定的规格表展示该商品已确认的公开参数 | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-PRODUCT-SPEC-INTAKE-DOT5 | 核验按商品绑定的规格表丢失已确认功率 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-PUBLISHED-ASSET-CACHE-DOT5 | 锁定两套主题发布切换的买家静态资源指纹与缓存 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
@@ -370,8 +378,10 @@
 | D2-ASSIGNED-INBOX-STATUS-PG | D2 本人已分配询盘按状态有界分页筛选 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
 | D2-CLOSED-RETURN-ACCEPT-DOT5 | 锁定已成交或流失的客户再次询盘独立分配 | review | P1 | PKG-10 | D2 |  |  |  |
 | D2-D3-BILINGUAL-NOTE-HANDOFF-DOT5 | 锁定买家补充询盘后内部协作备注与双语草拟的交接 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
+| D2-D4-RETURN-CASEBOOK-DOT5 | 锁定老买家再次询盘时销售从联系人历史找回原单协作记录 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
 | D2-E1-LAST-LINK-PREVIEW-DOT5 | 锁定两份报价草稿分次改挂时的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D2 |  |  |  |
 | D2-INBOX-ARRIVAL-CURSOR-DOT5 | 锁定两名销售翻页间新到询盘的续页与刷新归属 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
+| D2-INQUIRY-LAST-ACTIVITY-RETENTION | 按买家最后一次有效补充计算合并询盘保留期 | fix | P1 | PKG-10、PKG-14、PKG-15、PKG-19、PKG-25 | D2 |  |  |  |
 | D2-MEMBER-INBOX-ASSIGNED-CURSOR-PG | 为商户收件箱提供分配给本人的有界分页查询（Dot3） | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
 | D2-MEMBER-INBOX-PG | D2 成员询盘收件箱：按 PostgreSQL 权限与分配范围读取最小摘要 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
 | D2-NEGOTIATING-RETURN-RPC-DOT5 | 锁定流失询盘由原销售重开洽谈后买家补充的归属与首响 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
@@ -459,6 +469,7 @@
 | FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
 | G1-PAID-EVENT-REPLAY-DOT5 | 锁定推广浏览重放不虚增商户来源统计 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G1 |  |  |  |
 | G1-PRODUCT-SUCCESSOR-RANK-DOT5 | 锁定旧款下架并关联替代型号后，商品榜不转移历史浏览 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | G1 |  |  |  |
+| G1-UTC-LEAP-READBACK-DOT5 | 锁定跨闰月浏览日表的缺日、真零与三十日滚出 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G1 |  |  |  |
 | G1-VISITS-DIGEST-RPC-DOT5 | 验收买家站浏览上报进入本租户后台周报 | review | P1 | PKG-12、PKG-14、PKG-15、PKG-25 | G1 |  |  |  |
 | G2-CRM-TOUCH-WINDOW-DOT5 | 锁定商户询盘按提交时刻回看三十天首末来源 | review | P1 | PKG-04、PKG-10、PKG-13、PKG-15、PKG-33 | G2 |  |  |  |
 | G2-FORM-DROPOFF-INBOX-DOT5 | 核对合并询盘的表单提交次数与流失提醒阈值 | review | P1 | PKG-10、PKG-13、PKG-15、PKG-33、PKG-37 | G2 |  |  |  |
@@ -506,6 +517,7 @@
 | I3-TEMPLATE-DIGEST-READ-DOT5 | 核对同一店主切换两店后的模板审计与平台日摘要 | review | P1 | FRZ-04、PKG-18 | I3 |  |  |  |
 | I4-USAGE-DAY-AUDIT-DOT5 | 核对跨月补录用量的分租户日汇总与运营审计 | review | P1 | FRZ-04、PKG-18、PKG-34 | I4 |  |  |  |
 | I5-DSR-CLOCK-AUDIT-DOT5 | 锁定同一请求人跨商户数据工单的到期时间与完成审计 | review | P1 | PKG-12、PKG-15、PKG-27 | I5 |  |  |  |
+| I5-INQUIRY-LAST-ACTIVITY-INTAKE-DOT5 | 核验买家追加询盘后保留期是否从最后一次往来起算 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-19、PKG-25 | I5 |  |  |  |
 | I5-LEAP-INQUIRY-RETENTION-DOT5 | 验收闰日询盘到期清理后商户收件箱、导出与运营计数一致 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-19、PKG-25 | I5 |  |  |  |
 | I6-DRILL-HISTORY-AUDIT-DOT5 | 锁定季度恢复演练补录顺序、失败留痕与逐笔审计 | review | P1 | FRZ-04、PKG-12 | I6 |  |  |  |
 | I6-PDF-RECEIPTS-DOT5 | 核对 #108 评审后 #116 实际受测版本与主线继承 | review | P1 | XR-FIX-M-I6-C、FRZ-04 | I6 |  |  |  |
@@ -558,6 +570,7 @@
 | J4-RECHECK-READBACK-DOT5 | 锁定后台健康恢复不把重检中的候选版本读成上次通过 | review | P1 | FRZ-04、FRZ-09、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-SELFHOSTED-RECEIPT-TRACE-DOT5 | 核对 #104/#105 合并报告与九系统验收台账的差异 | review | P1 | PKG-17、FRZ-04 | J4 |  |  |  |
 | J4-STAGING-SYNTHETIC-ONLY | 预发启动矩阵必须使用合成数据，不能沿用生产数据策略 | fix | P1 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
+| J4-STORY-UPGRADE-BOOT-DOT5 | 验收后台旧库升级后保留多语公司故事的确认状态与独立版本 | review | P1 | FRZ-03、FRZ-04、FRZ-09、PKG-18 | J4 |  |  |  |
 | J5-EXPORT-EVIDENCE-DOT5 | 核对 #103 租户导出评审与后续主线的证据边界 | review | P1 | FIX-M-J5-B、XR-FIX-M-J5-B | J5 |  |  |  |
 | J5-QUARTERLY-REVIEW-HANDOFF-DOT5 | 验收开源组件季度复查在中断、换班重试与目录重建后的交接 | review | P1 | FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
 | OPS-FULL-CONSOLE-SLICE | 平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉） | feature | P1 | FRZ-04 |  |  |  |  |
