@@ -1,6 +1,6 @@
 // C1 完整 40 区块目录与行业各 3 套差异化主题 + C7 服务端静态 HTML/CSS/搜索索引编译与 Core Web Vitals 性能预算校验契约。
 
-import type { FactRecord, SiteLocale, TrustLevel } from '@platform/core'
+import type { DataLevel, FactRecord, SiteLocale, TrustLevel } from '@platform/core'
 import type { StorefrontServingState } from '@platform/site-engine'
 import type { BlockRegistry, SitePageInput, SiteSettings, Theme } from '@platform/sitespec'
 import type { BuyerPagesCompileInput } from './buyer-site-pages.ts'
@@ -66,6 +66,14 @@ export interface CompileInquiryFormSettings {
   readonly postSubmitMessageEn: string
 }
 
+export interface CompilePublicSpecAttribute {
+  readonly key: string
+  readonly labels?: Readonly<Partial<Record<SiteLocale, string>>>
+  readonly enumLabels?: Readonly<Partial<Record<SiteLocale, Readonly<Record<string, string>>>>>
+  readonly dataLevel?: DataLevel
+  readonly publicVisible?: boolean
+}
+
 export interface StaticSiteRenderer {
   /** C1 完整组件注册表（基于 @platform/sitespec 首批 16 区块无损扩展至 >= 40 个标准外贸 B2B 区块，覆盖全部 9 个分组） */
   readonly fullBlockRegistry: BlockRegistry
@@ -85,6 +93,7 @@ export interface StaticSiteRenderer {
     readonly theme: Theme
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
+    readonly publicSpecAttributes?: readonly CompilePublicSpecAttribute[]
     readonly buyerPages?: BuyerPagesCompileInput
     readonly enableStorefrontChat?: boolean
     readonly inquiryForm?: CompileInquiryFormSettings
