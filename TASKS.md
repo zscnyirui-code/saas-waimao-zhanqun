@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1167 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1168 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 83 |
-| 就绪（ready） | 899 |
+| 就绪（ready） | 900 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 899
+## 就绪（ready）· 900
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -521,6 +521,7 @@
 | F2-PLAN-TIME-BUDGET-DOT5 | 锁定跨夏令时调频后四周排期与首周双语预算预告 | review | P1 | PKG-04、PKG-05、PKG-08、PKG-12、PKG-13、PKG-15、PKG-33 | F2 |  |  |  |
 | F2-SHOT-ACK-RECOVERY-DOT5 | 锁定拍摄任务标记不拍遇相同错误后的重连判定和重试 | review | P1 | FRZ-04、FRZ-05、PKG-18 | F2 |  |  |  |
 | F2-UTM-CUTOVER-WORKER-DOT5 | 验收主域切换后四周社媒计划逐槽直达正确商品并保留追踪 | review | P1 | PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-33 | F2 |  |  |  |
+| F3-LOCALE-REPLACEMENT-DOT5 | 核验双语营销计划只换一份文案时的复核记录与事实版本 | review | P1 | FRZ-04、FRZ-05、PKG-18 | F3 |  |  |  |
 | F3-PHOTO-DRAFT-REVIEW-DOT5 | 验收营销草稿补齐实拍派生图后仍需商户确认 | review | P1 | PKG-01、PKG-08、PKG-12、PKG-13、PKG-30 | F3 |  |  |  |
 | F3-SLOT-FACT-EXPIRY-DOT5 | 锁定跨越规格到期日的社媒排期复核与更正影响清单 | review | P1 | PKG-01、PKG-08、PKG-12、PKG-13 | F3 |  |  |  |
 | F4-CARD-FACT-TEXT-DOT5 | 锁定四比例社媒卡片与已确认商品事实逐字一致 | review | P1 | FRZ-05、PKG-04、PKG-08、PKG-13、PKG-37 | F4 |  |  |  |
