@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm-c",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "LAUNCH-P0-TESTSERVER-STOREFRONT",
+      "text": "补齐测试服买家站 renderer 与 storefront-worker 部署/运行入口、双健康探针校验器与 B-017 启动失败关闭守卫（零触碰受保护 infra/deploy 脚本，留由总控审核挂载）：1）新增 apps/renderer/src/release-writer.ts（导出 writeCompiledReleaseToStaticRoot / renderCompileBundleFileToStaticRoot 及命令行入口），按 STOREFRONT_STATIC_ROOT 同构目录布局（objects/ + releases/*.manifest.json + routes/<host>.json）先写对象与清单、最后原子切换域名路由指针，并全程校验非符号链接与防路径穿越；2）新增 apps/storefront-worker/src/boot-guard.ts 与 server-runtime.ts（并在 serve.ts 按档位分流且 100% 保留 FRZ-09 startStorefrontDevServer 兼容），接入 infra/environments/environments.json 的 B-017 守卫（NODE_ENV=production 漏配 APP_PROFILE、staging/production 缺 ADAPTER_MODE=live、未知档位、缺 STOREFRONT_STATIC_ROOT、缺/弱 PLATFORM_SIGNING_SECRET、符号链接一律失败关闭，绝不回退内置演示站），按请求真实 Host 头免重启热读已发布静态版本，并在 /_api/health 接入 pgEdge 探库；3）新增 apps/storefront-worker/src/health-probe.ts（verifyDualHealthProbes / assertDualHealthProbes + CLI），联动核验后台 /api/health、买家站 /_api/health 与同版买家页 200 可访及无 Set-Cookie 泄漏；4）新增锁定验收测试 apps/storefront-worker/tests/launch-p0-testserver-storefront.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "LAUNCH-P0-TESTSERVER-STOREFRONT",
+      "title": "补齐测试服买家站 renderer 与 storefront-worker 运行入口、双健康探针与 B-017 守卫",
+      "summary": "新增买家站静态版本原子落盘器（release-writer）、多租户 Host 透传与磁盘热读 HTTP 网关运行时（startStorefrontServer）、B-017 环境/密钥/非符号链接启动失败关闭守卫，以及后台与买家站双健康探针及同版买家页校验器。"
+    }
+  ]
+}
