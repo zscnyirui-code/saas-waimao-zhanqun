@@ -131,7 +131,14 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-ink">{copy.currencyLabel}</span>
-              <SegmentedControl aria-label={copy.currencyLabel} value={currency} onValueChange={(v) => setCurrency(v as SampleCurrency)}>
+              <SegmentedControl
+                aria-label={copy.currencyLabel}
+                value={currency}
+                onValueChange={(v) => {
+                  if (v !== currency) setDraftSummary(null)
+                  setCurrency(v as SampleCurrency)
+                }}
+              >
                 <SegmentedControlItem value="USD" className="min-h-11">
                   USD
                 </SegmentedControlItem>
@@ -156,6 +163,7 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
                 placeholder={copy.itemPlaceholder}
                 value={sampleItem}
                 onChange={(e) => {
+                  if (e.target.value !== sampleItem) setDraftSummary(null)
                   setSampleItem(e.target.value)
                   if (itemError) setItemError(null)
                 }}
@@ -183,6 +191,7 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
                   step="0.01"
                   value={sampleFee}
                   onChange={(e) => {
+                    if (e.target.value !== sampleFee) setDraftSummary(null)
                     setSampleFee(e.target.value)
                     if (feeError) setFeeError(null)
                   }}
@@ -202,6 +211,7 @@ export function MobileQuotesView({ locale, initialState = 'empty' }: { locale: s
                   step="0.01"
                   value={courierFee}
                   onChange={(e) => {
+                    if (e.target.value !== courierFee) setDraftSummary(null)
                     setCourierFee(e.target.value)
                     if (feeError) setFeeError(null)
                   }}
