@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1160 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1164 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 82 |
-| 就绪（ready） | 893 |
+| 就绪（ready） | 897 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 893
+## 就绪（ready）· 897
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -51,6 +51,7 @@
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | fix | P0 |  |  |  |  |  |
 | FIX-BUYER-PAGES-INQUIRY | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | fix | P0 | FRZ-03、FRZ-04、FRZ-05 | C1 |  |  |  |
 | FIX-C6-PUBLISH-LOCAL-SEED | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据 | fix | P0 | FRZ-03、FRZ-04 | C6 |  |  |  |
+| FIX-C6-PUBLISH-SPEC-PAGES | 修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败 | fix | P0 |  | C6 |  |  |  |
 | FIX-CLAIMS-GIT-V2-TIMEOUT | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | fix | P0 |  |  |  |  |  |
 | FIX-CLAIMS-MAILBOX-TIMEOUT | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | fix | P0 |  |  |  |  |  |
 | FIX-D1-ATTRIBUTION-TYPE-IMPORT | 恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3） | fix | P0 | FRZ-08、PKG-12 | D1 |  |  |  |
@@ -407,6 +408,7 @@
 | D1-D2-CSV-HANDOFF-DOT5 | 锁定买家询盘合并到商户收件箱和导出 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
 | D1-D2-OPEN-WINDOW-RPC-DOT5 | 锁定买家首笔询盘合并边界与新会话的产品归属 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
 | D1-D3-FACT-REFRESH-RPC-DOT5 | 锁定买家询盘在产品规格更正后重新起草的事实版本 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D3 |  |  |  |
+| D1-D3-MERGED-TERMS-DOT5 | 锁定买家同号补选第二款后重新起草不混用单价与交期 | review | P1 | FRZ-05、PKG-01、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D3 |  |  |  |
 | D1-E1-DRAFT-RETENTION-DOT5 | 锁定关联报价草稿后的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D1 |  |  |  |
 | D1-INQUIRY-FLOW-RECEIPT-UI | 三步询盘仅在服务端回执可核实时显示已送出（Dot3） | fix | P1 | FRZ-05、PKG-14、PKG-16 | D1 |  |  |  |
 | D1-PLAIN-FORM-RECEIPT-UI | 普通买家询盘表单按可核实回执展示受理状态 | fix | P1 |  | D1 |  |  |  |
@@ -835,6 +837,8 @@
 | C7-BASKET-ADD | 从目录加入询盘车后保留买家所选型号和每行数量 | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-BASKET-ADD-INTAKE-DOT5 | 核验买家从目录加入两个型号后询盘车仍为空 | review | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-CERT-SEARCH-REPUBLISH-QA | 验收商户调整双语证书墙后静态搜索与买家正文同步切换 | review | P2 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25、PKG-31 |  |  |  |  |
+| C7-MARQUEE-STATIC-CONTROL | 消除静止跑马灯误导性的英文播放开关 | fix | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
+| C7-MARQUEE-STATIC-CONTROL-INTAKE-DOT5 | 核验减弱动效时买家跑马灯的三语静态提示 | review | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-QUOTE-VERIFY-RETURN-DOT5 | 验收两份同额报价核对收款信息后分别返回原单 | review | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-SEARCH-CERTIFICATE-WALL | C7 静态站内搜索按证书墙展示顺序收录买家可见的证书文字 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
 | C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品 | feature | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |

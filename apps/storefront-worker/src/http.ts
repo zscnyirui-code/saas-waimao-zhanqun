@@ -108,7 +108,7 @@ export function errorResponse(err: unknown): Response {
   return jsonResponse(appErr.status, appErr.toJSON(), { noindex: true })
 }
 
-export async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
+export async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
   const contentLengthHeader = request.headers.get('content-length')
   if (contentLengthHeader !== null) {
     const declaredLength = Number(contentLengthHeader)
