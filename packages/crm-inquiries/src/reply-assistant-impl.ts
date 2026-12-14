@@ -20,7 +20,7 @@ const GROUP_SEP_CLASS = String.raw`[.,'’\u00A0\u202F\u2009\u2007]`
 const QUANTITY_NUMERAL_SRC = String.raw`(?:\d{1,3}(?:${GROUP_SEP_CLASS}\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`
 const QUANTITY_UNIT_SRC = '(?:pcs|pieces|units|unidades|st[uü]ck|stk|sets|قطعة|proyectores|台|件|套)'
 const QUANTITY_WITH_UNIT_RE = new RegExp(
-  String.raw`(?<![\p{L}\p{N}])(?<!\d${GROUP_SEP_CLASS})(${QUANTITY_NUMERAL_SRC})\s*(${QUANTITY_UNIT_SRC})(?![\p{Script=Latin}\p{N}])`,
+  String.raw`(?<![\p{Script=Latin}\p{N}])(?<!\d${GROUP_SEP_CLASS})(${QUANTITY_NUMERAL_SRC})\s*(${QUANTITY_UNIT_SRC})(?![\p{Script=Latin}\p{N}])`,
   'giu',
 )
 const PLAIN_NUMBER_RE = /(?<![A-Za-z0-9])(\d{2,})(?![A-Za-z0-9])/g

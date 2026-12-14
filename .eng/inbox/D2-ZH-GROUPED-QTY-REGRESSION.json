@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D2-ZH-GROUPED-QTY-REGRESSION",
+      "text": "修复 packages/crm-inquiries/src/reply-assistant-impl.ts 中 QUANTITY_WITH_UNIT_RE 的左边界后行断言：由 (?<![\\p{L}\\p{N}]) 调整为 (?<![\\p{Script=Latin}\\p{N}])，与右边界保持一致，允许汉字紧贴数字（如“请报价1,200件”、“请报价1200件”），同时继续隔离拉丁字母型号前缀（如 HB200X）并保留 #1124 外语分组与 #921 单品明填回退契约。新增独立锁定验收测试 packages/crm-inquiries/tests/d2-zh-grouped-qty-regression.test.ts（SHA-256: 24c714d5aa532816ca1bce4b73b828b988bb7adac9566dc172507c0b855295a5）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D2-ZH-GROUPED-QTY-REGRESSION",
+      "title": "修复中文紧贴分组数量时询盘摘要截尾或漏项",
+      "summary": "将 QUANTITY_WITH_UNIT_RE 左边界从泛 Unicode 字母改为仅限制拉丁字母与数字，完整保留“请报价1,200件”“请报价1200件”与多组数量去重，且不混入型号 HB200X。"
+    }
+  ]
+}
