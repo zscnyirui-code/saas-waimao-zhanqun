@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T07:22:49.642Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a7-same-subject-lifecycle-dot5.test.ts",
+      "sha256": "abc286bb50bfd7e22727e0fc4b34615030c6adb341cc7ebd65fd1fbc88d5e7d3"
+    }
+  ]
+}
