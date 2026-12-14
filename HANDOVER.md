@@ -2,18 +2,13 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-12-12 · Dot 5 交接：质量、独立验收与复评
+## 2026-12-14 · 总控交接：P0 优先上线与 `agy1`/`swarm` 双 `carbon` 蜂群主攻
 
-- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”。所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领。
-- **接续**：以 [工位分工](docs/engineering/agents/dot-fleet-briefs.md) 第 1、5 节为准。先查开放 PR 和远端归属；用 Git-v2 领取，确认分支匹配再开工。进度见 `node tools/eng/cli.mjs status --actor codex:dot5` 和[追踪矩阵](docs/TRACEABILITY.md)。
-- **主线快照**：#338 已合并积压 PR，#339 已写入新分工。评审报告合入不等于原任务通过；有高、中级发现的按第 5 节重开、派修、独立复评。
-- **ENG-18（#231）**：#37 交付旧领取锁（TR-000180），#42 评审退回，#69 改为台账损坏时拒写，#91 复评通过。`XR-ENG-18`、`FIX-ENG-18`、`XR-FIX-ENG-18` 均已完成（依次为 TR-000199、TR-000237、TR-000266）；原任务仍为 `blocked`（“等 FIX-ENG-18”），待 CLI 对账。
-- **领取与门禁**：#246、#247 的 [Git 单任务领取](docs/engineering/ENG-CLAIMS-GIT-V2.md) 已启用（`eng-claim-v2-active` 存在，旧 `eng-claims` 不存在）。现行策略仍无法从单任务记录核验 XR 独立性；`ENG-19` 仍阻塞，#100、#333 的整改未完成，不自动解锁下游。
-- **部署回执**：#342 合入后，`dd71e64e` 的 [deploy 运行](https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49015353765/job/150764066820) 明确报「未部署」，跳过同步、迁移、构建、重启和健康检查。两层回执判据的 18 个隔离例中，3 个误收目标提交之外的旧迁移版本；#343 的离线预检 12/12，并在 PGlite 验证了拒绝倒序和正常前滚。真实保留库未核验，两项正式 XR 仍待独立身份门禁。
-- **dot5 复评**：负责 ENG-21、FIX-ENG-19 的修复；其他退回项交 dot1，#108 的 #116 修复已复跑锁定测试，仍待正式独立复评。不得评审自己的实现。
-- **独立验收**：dot5 先写并锁定 #236 方案 B（已选路、送达、结算分开）与 #303（按租户统计全渠道失败）的测试，dot2 再对齐实现。不得改旧锁或旧断言。
-- **登记**：#321 仍需可信增量写入；#345 仅是 Dot 1 带匹配租约、双门禁通过的登记草稿，不是主线登记或 Dot 5 的写入凭据。隔离验证：同序号候选不能拼接或覆写快照；须从新主线用 CLI 重放意图。重复 ID 拒绝且不追加。
-- **底线**：只走工作分支与 PR；有开放的 `agents:stop` Issue 即停。未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
+- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”；2026-12-14 新裁定：**以优先上线跑通为准，严格按 `P0 > P1 > P2` 推进**，高难度攻坚交由 **`agy1`（切 `carbon` 蜂群模式）** 与 **`swarm`（本地 Mac `carbon` 蜂群）**，**`dot1`–`dot5` 收敛低难度收口**，指令经 `docs/engineering/agents/launch-directive.json` 随 `git pull` + `eng next/claim` 自动下发。
+- **`agy1` 主攻（[手册](docs/engineering/agents/agy1-carbon-swarm-brief.md)）**：立即切 `carbon` 蜂群模式，优先攻克 **`LAUNCH-P0-ADMIN-CORE-WIRING`**（商户后台开通向导/商品与事实账本/发布台/收件箱与回复/报价收款接真库 API），P0 清零前禁接 P2/P3。
+- **`swarm` 主攻（[手册](docs/engineering/agents/gemini-swarm-brief.md)）**：保持 `carbon` 蜂群模式，按序攻克 **`LAUNCH-P0-INQUIRY-WORKER-PG`**（Worker 询盘直连真库）、**`LAUNCH-P0-PUBLISH-ATOMIC-EDGE`**（发布 DB 与边缘上传原子闭环）、**`LAUNCH-P0-TESTSERVER-STOREFRONT`** 与 **`LAUNCH-REAL-PG-E2E`**，P0 清零前禁接 P2/P3。
+- **`dot1`–`dot5` 收敛（[手册](docs/engineering/agents/dot-fleet-briefs.md)）**：聚焦低难度小修与草稿收尾；`dot5` 停止批量新建非 P0 碎登记（新边缘问题一律标 `P2`），每个 Dot 在跑正式 PR ≤ 2 个。
+- **进度与底线**：实时进度见 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)，最新断链见 [LAUNCH-GAP-2026-12-14-POSTFED408D8.md](docs/engineering/LAUNCH-GAP-2026-12-14-POSTFED408D8.md)；只走分支+PR+`.eng/inbox/`，见开放 `agents:stop` 即停，未接真库/UI 禁标 `verified`，双池耗尽等重置不换账号。
 
 ## 历史交接存档（以下保留原文，旧状态不作当前验收依据）
 
