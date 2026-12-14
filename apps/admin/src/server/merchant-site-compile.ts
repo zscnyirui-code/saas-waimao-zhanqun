@@ -5,7 +5,7 @@ import type { EdgeKvAdapter } from '@platform/adapters'
 import { type FactRecord, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
-import type { RenderAssetMeta, SiteSpec } from '@platform/renderer'
+import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -116,6 +116,74 @@ export interface AssembledMerchantSitePayload {
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly buyerPages: BuyerPagesCompileInput
+}
+
+export interface MerchantBuyerPagesSource {
+  readonly brandName: string
+  readonly legalEntityName: string
+  readonly contactEmail: string
+  readonly industryPack?: string | null
+  readonly products: readonly {
+    readonly id: string
+    readonly sku: string
+    readonly name: string
+    readonly detailHref: string
+  }[]
+}
+
+/** 将商户真实租户信息与上架商品组装为 @platform/renderer 的 BuyerPagesCompileInput（零虚假证书、零编造事实） */
+export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
+  const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const catalogProducts = source.products.map((p) => ({
+    id: p.id,
+    sku: p.sku,
+    name: p.name,
+    categoryPath: [] as readonly string[],
+    certifications: [] as readonly string[],
+    moqLabel: '',
+    detailHref: p.detailHref,
+  }))
+
+  return {
+    brandName: source.brandName,
+    legalEntityName: source.legalEntityName,
+    contactEmail: source.contactEmail,
+    catalog: {
+      categories: [],
+      products: catalogProducts,
+    },
+    factory: {
+      confirmedMetrics: [],
+      qcStages: [
+        { title: 'IQC · Incoming Inspection', description: 'Raw material and component verification before production.' },
+        { title: 'IPQC · In-Process Control', description: 'Line inspection during assembly and functional checkpoints.' },
+        { title: 'OQC · Pre-Shipment Audit', description: 'Final functional, packaging, and shipping mark inspection before dispatch.' },
+      ],
+      certifications: [],
+    },
+    oemOdm: {
+      industry,
+      processSteps: [
+        { stepNumber: 1, title: 'Specification Review', details: 'Align target market requirements, electrical/mechanical drawings, and compliance scope.' },
+        { stepNumber: 2, title: 'Engineering & Sampling', details: 'Prepare prototype samples and test reports for buyer sign-off.' },
+        { stepNumber: 3, title: 'Pilot Run & QC Sign-off', details: 'Validate tooling, packaging artwork, and pre-production inspection criteria.' },
+        { stepNumber: 4, title: 'Mass Production & Export', details: 'Scheduled manufacturing, final inspection, and export documentation handoff.' },
+      ],
+      formAction: '/_api/inquiry',
+    },
+    downloadsFaq: {
+      downloads: [],
+      faqs: [],
+    },
+    privacyCenter: {
+      controllerName: source.legalEntityName,
+      processorName: 'Trade Platform Storefront Hosting',
+      subProcessors: [],
+      dsarFormAction: '/_api/dsar',
+      cookieConsentDefault: 'essential_only',
+    },
+  }
 }
 
 const USABLE_PRODUCT_FACT_SQL = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)"
@@ -328,11 +396,17 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   readonly session: AdminSession
   readonly siteId: string
   readonly activeLocale: EditorLocale
-  readonly activeHomePage: PageData
+  readonly activeHomePage?: PageData
   readonly activeHomePageId?: string
   readonly activeHomeRoute?: string
+  readonly activePage?: {
+    readonly pageId: string
+    readonly pageType: PageType
+    readonly route: string
+    readonly document: PageData
+  }
 }): Promise<AssembledMerchantSitePayload> {
-  const { db, session, siteId, activeLocale, activeHomePage } = params
+  const { db, session, siteId, activeLocale } = params
 
   const snapshot = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
     const tenantRes = await tx.query<TenantRow>(
@@ -434,54 +508,98 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   const pages: SitePageInput[] = []
   const authoredSpecPages: AuthoredSpecPageEntry[] = []
 
-  // 1. 组装商户已入库草稿页（首页使用当前通过预检的页面数据并与其它已保存语种合并）
+  // 1. 组装商户已入库草稿页（当前目标页若为首页则合并首页当前语种；若为非首页则保持已入库首页原样并仅更新目标页当前语种）
   const persistedHome = snapshot.pages.find((p) => p.page_type === 'HOME')
-  const authoredHomeId = params.activeHomePageId ?? persistedHome?.id ?? null
-  const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
-  const homeRoute = params.activeHomeRoute && isValidRoute(params.activeHomeRoute, 'HOME') ? params.activeHomeRoute : '/'
-  authoredSpecPages.push({
-    id: authoredHomeId,
-    route: homeRoute,
-    locale: activeLocale,
-    document: activeHomePage,
-  })
-  const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
-  for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
-    if (isSiteLocale(loc) && doc) {
-      homeLocales[loc] = doc
-      if (loc !== activeLocale) {
+  const isPublishingNonHomePage = params.activePage !== undefined && params.activePage.pageType !== 'HOME'
+  const effectiveActiveHomeDoc = !isPublishingNonHomePage ? (params.activePage?.document ?? params.activeHomePage) : undefined
+
+  if (effectiveActiveHomeDoc) {
+    const authoredHomeId = params.activePage?.pageId ?? params.activeHomePageId ?? persistedHome?.id ?? null
+    const homeId = authoredHomeId ?? deterministicUuid(siteId, 'compliance:HOME')
+    const rawHomeRoute = params.activePage?.route ?? params.activeHomeRoute
+    const homeRoute = rawHomeRoute && isValidRoute(rawHomeRoute, 'HOME') ? rawHomeRoute : '/'
+    authoredSpecPages.push({
+      id: authoredHomeId,
+      route: homeRoute,
+      locale: activeLocale,
+      document: effectiveActiveHomeDoc,
+    })
+    const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
+    for (const [loc, doc] of Object.entries(persistedHome?.draft_data?.locales ?? {})) {
+      if (isSiteLocale(loc) && doc) {
+        homeLocales[loc] = doc
+        if (loc !== activeLocale) {
+          authoredSpecPages.push({
+            id: authoredHomeId,
+            route: homeRoute,
+            locale: loc,
+            document: doc,
+          })
+        }
+      }
+    }
+    homeLocales[activeLocale] = effectiveActiveHomeDoc
+    if (!homeLocales[defaultLocale]) {
+      homeLocales[defaultLocale] = effectiveActiveHomeDoc
+    }
+    usedIds.add(homeId)
+    usedRoutes.add(homeRoute)
+    presentTypes.add('HOME')
+    pages.push({
+      id: homeId,
+      type: 'HOME',
+      route: homeRoute,
+      document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: homeLocales },
+    })
+  } else if (persistedHome) {
+    const homeRoute = isValidRoute(persistedHome.route, 'HOME') ? persistedHome.route : '/'
+    const homeLocales: Partial<Record<SiteLocale, PageData>> = {}
+    for (const [loc, doc] of Object.entries(persistedHome.draft_data?.locales ?? {})) {
+      if (isSiteLocale(loc) && doc) {
+        homeLocales[loc] = doc
         authoredSpecPages.push({
-          id: authoredHomeId,
+          id: persistedHome.id,
           route: homeRoute,
           locale: loc,
           document: doc,
         })
       }
     }
+    if (!homeLocales[defaultLocale]) {
+      const firstDoc = Object.values(homeLocales).find((d): d is PageData => d !== undefined)
+      homeLocales[defaultLocale] = firstDoc ?? buildDefaultCompliancePage('HOME', defaultLocale)
+    }
+    usedIds.add(persistedHome.id)
+    usedRoutes.add(homeRoute)
+    presentTypes.add('HOME')
+    pages.push({
+      id: persistedHome.id,
+      type: 'HOME',
+      route: homeRoute,
+      document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: homeLocales },
+    })
   }
-  homeLocales[activeLocale] = activeHomePage
-  if (!homeLocales[defaultLocale]) {
-    homeLocales[defaultLocale] = activeHomePage
-  }
-  usedIds.add(homeId)
-  usedRoutes.add(homeRoute)
-  presentTypes.add('HOME')
-  pages.push({
-    id: homeId,
-    type: 'HOME',
-    route: homeRoute,
-    document: { schemaVersion: SITESPEC_SCHEMA_VERSION, locales: homeLocales },
-  })
 
   for (const row of snapshot.pages) {
-    if (row.id === homeId || row.page_type === 'HOME') continue
+    if (row.page_type === 'HOME' || usedIds.has(row.id)) continue
     const pageType = row.page_type as PageType
     if ((SINGLETON_PAGE_TYPES as readonly string[]).includes(pageType) && presentTypes.has(pageType)) continue
-    if (!isValidRoute(row.route, pageType) || usedRoutes.has(row.route) || usedIds.has(row.id)) continue
+    if (!isValidRoute(row.route, pageType) || usedRoutes.has(row.route)) continue
 
+    const isTargetRow = isPublishingNonHomePage && params.activePage?.pageId === row.id
     const docLocales: Partial<Record<SiteLocale, PageData>> = {}
+    if (isTargetRow && params.activePage) {
+      docLocales[activeLocale] = params.activePage.document
+      authoredSpecPages.push({
+        id: row.id,
+        route: row.route,
+        locale: activeLocale,
+        document: params.activePage.document,
+      })
+    }
     for (const [loc, doc] of Object.entries(row.draft_data?.locales ?? {})) {
       if (isSiteLocale(loc) && doc) {
+        if (isTargetRow && loc === activeLocale) continue
         docLocales[loc] = doc
         authoredSpecPages.push({
           id: row.id,
@@ -704,15 +822,16 @@ export async function assembleMerchantSiteSpecFromDb(params: {
   }
 
   const validPageIds = new Set(pages.map((p) => p.id))
+  const homePage = pages.find((p) => p.type === 'HOME')
   const contactPage = pages.find((p) => p.type === 'CONTACT')
   const privacyPage = pages.find((p) => p.type === 'PRIVACY')
   const termsPage = pages.find((p) => p.type === 'TERMS')
-  if (!contactPage || !privacyPage || !termsPage) {
+  if (!homePage || !contactPage || !privacyPage || !termsPage) {
     throw new Error('failed to assemble required compliance pages')
   }
 
   const defaultNav: SiteSettings['header']['nav'] = [
-    { label: buildLocalizedMap(locales, 'Home', '首页'), link: { kind: 'page', pageId: homeId } },
+    { label: buildLocalizedMap(locales, 'Home', '首页'), link: { kind: 'page', pageId: homePage.id } },
     ...(catalogPageId && isLinkValid({ kind: 'page', pageId: catalogPageId }, validPageIds)
       ? [{ label: buildLocalizedMap(locales, 'Products', '产品目录'), link: { kind: 'page' as const, pageId: catalogPageId } }]
       : []),
@@ -771,6 +890,19 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     })
   }
 
+  const buyerPages = buildMerchantBuyerPagesInput({
+    brandName: brandEn,
+    legalEntityName: brandEn,
+    contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
+    industryPack: snapshot.tenant?.industry_pack,
+    products: snapshot.products.slice(0, 48).map((product) => ({
+      id: product.id,
+      sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
+      name: productTitleFor(product, defaultLocale),
+      detailHref: `/products/${encodeURIComponent(product.slug)}`,
+    })),
+  })
+
   return {
     defaultLocale,
     locales,
@@ -782,6 +914,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     authoredSpecPages,
     generatedCatalogPages,
     assets,
+    buyerPages,
   }
 }
 
@@ -817,6 +950,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
+      buyerPages: assembled.buyerPages,
+      turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
   )

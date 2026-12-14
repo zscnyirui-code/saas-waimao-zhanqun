@@ -2,13 +2,24 @@
 // M1（FIX-ENG-19）：逐文件核验 .eng/test-locks/*.json 中全部锁定测试均被真实执行且通过，
 // 直接调用根目录 node --test / vitest run，绕过子包 package.json 的 scripts.test，防止改脚本或排除配置让锁定测试假绿。
 
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
+const DEFAULT_VITEST_BATCH_SIZE = 80
+const DEFAULT_CONCURRENCY = 2
+const MAX_CONCURRENCY = 4
+const DEFAULT_VITEST_BATCH_TIMEOUT_MS = 15 * 60_000
+
+function resolveConcurrency(override) {
+  const raw = override ?? process.env.ACCEPT_LOCKED_CONCURRENCY
+  const n = Number(raw)
+  if (!Number.isFinite(n) || n < 1) return DEFAULT_CONCURRENCY
+  return Math.min(MAX_CONCURRENCY, Math.floor(n))
+}
 
 function collectLockedTestPaths(root, lockFiles) {
   const manifests = Array.isArray(lockFiles)
@@ -99,19 +110,71 @@ function safePkgTestEnv(pkgDir) {
   return env
 }
 
-function runVitestGroup(root, pkgDir, relPaths) {
+function spawnVitestAsync(bin, args, { cwd, env, timeoutMs }) {
+  return new Promise((resolve) => {
+    let settled = false
+    let timedOut = false
+    let exitCode = null
+    let spawnErr = null
+    let killTimer = null
+
+    const child = spawn(bin, args, {
+      cwd,
+      env,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+
+    // 必须排空输出流防止子进程阻塞在 pipe 缓冲区，仅保留尾部排障片段
+    child.stdout?.on('data', () => {})
+    child.stderr?.on('data', () => {})
+
+    const finish = () => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      if (killTimer) clearTimeout(killTimer)
+      resolve({ status: exitCode, timedOut, error: spawnErr })
+    }
+
+    const timer = setTimeout(() => {
+      timedOut = true
+      try {
+        child.kill('SIGTERM')
+      } catch {}
+      killTimer = setTimeout(() => {
+        try {
+          child.kill('SIGKILL')
+        } catch {}
+      }, 5000)
+      killTimer.unref?.()
+    }, timeoutMs)
+    timer.unref?.()
+
+    child.on('error', (err) => {
+      spawnErr = err
+      finish()
+    })
+    child.on('close', (code) => {
+      exitCode = code
+      finish()
+    })
+  })
+}
+
+async function runVitestGroupAsync(root, pkgDir, relPaths, { timeoutMs = DEFAULT_VITEST_BATCH_TIMEOUT_MS } = {}) {
+  const t0 = Date.now()
+  const pkgRel = path.relative(root, pkgDir).split(path.sep).join('/') || '.'
   const vitestBin = path.join(root, 'node_modules', '.bin', 'vitest')
   const pkgVitestBin = path.join(pkgDir, 'node_modules', '.bin', 'vitest')
   const bin = fs.existsSync(pkgVitestBin) ? pkgVitestBin : vitestBin
   const relToPkg = relPaths.map((rp) => path.relative(pkgDir, path.join(root, rp)))
   const outFile = path.join(os.tmpdir(), `vitest-locked-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}.json`)
-  const r = spawnSync(bin, ['run', '--reporter=json', `--outputFile=${outFile}`, ...relToPkg], {
+  const r = await spawnVitestAsync(bin, ['run', '--reporter=json', `--outputFile=${outFile}`, ...relToPkg], {
     cwd: pkgDir,
     env: safePkgTestEnv(pkgDir),
-    encoding: 'utf8',
-    timeout: 10 * 60_000,
-    maxBuffer: 32 * 1024 * 1024,
+    timeoutMs,
   })
+  const ms = Date.now() - t0
   const failures = []
   const executed = []
   let report = null
@@ -124,9 +187,10 @@ function runVitestGroup(root, pkgDir, relPaths) {
       fs.rmSync(outFile, { force: true })
     } catch {}
   }
-  if (r.status !== 0 || !report || !Array.isArray(report.testResults)) {
-    for (const rp of relPaths) failures.push(`${rp}：vitest 执行失败（exit=${r.status}）`)
-    return { executed, failures }
+  if (r.timedOut || r.error || r.status !== 0 || !report || !Array.isArray(report.testResults)) {
+    const suffix = r.timedOut ? ', timeout' : r.error ? `, ${r.error.code ?? r.error.message}` : ''
+    for (const rp of relPaths) failures.push(`${rp}：vitest 执行失败（exit=${r.status}${suffix}）`)
+    return { executed, failures, pkgRel, count: relPaths.length, ms }
   }
   const byAbs = new Map()
   for (const tr of report.testResults) {
@@ -144,18 +208,52 @@ function runVitestGroup(root, pkgDir, relPaths) {
       executed.push(rp)
     }
   }
-  return { executed, failures }
+  return { executed, failures, pkgRel, count: relPaths.length, ms }
+}
+
+function buildVitestBatches(vitestByPkg, batchSize = DEFAULT_VITEST_BATCH_SIZE) {
+  const batches = []
+  for (const [pkgDir, group] of vitestByPkg) {
+    for (let i = 0; i < group.length; i += batchSize) {
+      batches.push({
+        index: batches.length,
+        pkgDir,
+        relPaths: group.slice(i, i + batchSize),
+      })
+    }
+  }
+  return batches
+}
+
+async function runVitestBatchesConcurrently(root, batches, concurrency) {
+  if (batches.length === 0) return []
+  const results = new Array(batches.length)
+  // LPT 调度：大包/大 batch 先启动，缩短尾延迟
+  const queue = [...batches].sort((a, b) => b.relPaths.length - a.relPaths.length || a.index - b.index)
+  const workerCount = Math.min(concurrency, queue.length)
+  await Promise.all(
+    Array.from({ length: workerCount }, async () => {
+      while (queue.length > 0) {
+        const batch = queue.shift()
+        if (!batch) break
+        results[batch.index] = await runVitestGroupAsync(root, batch.pkgDir, batch.relPaths)
+      }
+    }),
+  )
+  return results
 }
 
 /**
  * 逐文件直接执行并校验锁定清单中的所有测试文件。
  * - skipToolsNodeTests=true（全仓 run.mjs 已直接通过 node --test 执行 tools/eng/tests 与 tools/accept/tests 时）：
  *   仍校验 tools/ 下的锁定 .test.mjs 真实存在且位于受保护目录内，避免重复跑 140s；所有 packages/ 与 apps/ 的锁定测试一律绕过子包 scripts.test 直接用 vitest 执行。
+ * - 大包（>80 文件）自动分片并以有界并发（默认 2）执行，避免 20 分钟超时与单进程内存膨胀。
  */
-export function verifyLockedTestsExecuted({ root = DEFAULT_ROOT, lockFiles, skipToolsNodeTests = false } = {}) {
+export async function verifyLockedTestsExecuted({ root = DEFAULT_ROOT, lockFiles, skipToolsNodeTests = false, concurrency, batchSize = DEFAULT_VITEST_BATCH_SIZE } = {}) {
+  const startedAt = Date.now()
   const defaultLockDir = path.join(root, '.eng', 'test-locks')
   if (lockFiles === undefined && !fs.existsSync(defaultLockDir)) {
-    return { ok: true, checkedFiles: 0, executedFiles: [], failures: [] }
+    return { ok: true, checkedFiles: 0, executedFiles: [], failures: [], stats: { ms: 0, batches: 0, concurrency: 1, byPackage: [] } }
   }
   const { files, failures } = collectLockedTestPaths(root, lockFiles)
   const executedFiles = []
@@ -186,10 +284,18 @@ export function verifyLockedTestsExecuted({ root = DEFAULT_ROOT, lockFiles, skip
   executedFiles.push(...nodeRes.executed)
   failures.push(...nodeRes.failures)
 
-  for (const [pkgDir, group] of vitestByPkg) {
-    const res = runVitestGroup(root, pkgDir, group)
+  const effectiveConcurrency = resolveConcurrency(concurrency)
+  const batches = buildVitestBatches(vitestByPkg, batchSize)
+  const batchResults = await runVitestBatchesConcurrently(root, batches, effectiveConcurrency)
+  const byPkgMs = new Map()
+  for (const res of batchResults) {
     executedFiles.push(...res.executed)
     failures.push(...res.failures)
+    const prev = byPkgMs.get(res.pkgRel) ?? { pkg: res.pkgRel, files: 0, batches: 0, ms: 0 }
+    prev.files += res.count
+    prev.batches += 1
+    prev.ms += res.ms
+    byPkgMs.set(res.pkgRel, prev)
   }
 
   return {
@@ -197,13 +303,27 @@ export function verifyLockedTestsExecuted({ root = DEFAULT_ROOT, lockFiles, skip
     checkedFiles: files.length,
     executedFiles,
     failures,
+    stats: {
+      ms: Date.now() - startedAt,
+      batches: batches.length,
+      concurrency: effectiveConcurrency,
+      byPackage: [...byPkgMs.values()].sort((a, b) => b.ms - a.ms),
+    },
   }
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
 if (isMain) {
   const skipToolsNodeTests = process.argv.includes('--skip-tools-node')
-  const res = verifyLockedTestsExecuted({ skipToolsNodeTests })
+  const res = await verifyLockedTestsExecuted({ skipToolsNodeTests })
+  const s = res.stats
+  if (s && s.batches > 0) {
+    const top = s.byPackage
+      .slice(0, 5)
+      .map((p) => `${p.pkg}:${(p.ms / 1000).toFixed(1)}s(${p.files}f/${p.batches}b)`)
+      .join(', ')
+    process.stdout.write(`锁定测试分片统计：总耗时 ${(s.ms / 1000).toFixed(1)}s，并发=${s.concurrency}，批数=${s.batches}${top ? `，最慢包=[${top}]` : ''}\n`)
+  }
   if (!res.ok) {
     process.stderr.write(`锁定测试执行核验失败（检查 ${res.checkedFiles} 个文件，失败 ${res.failures.length} 项）：\n`)
     for (const f of res.failures) process.stderr.write(`  ✗ ${f}\n`)
