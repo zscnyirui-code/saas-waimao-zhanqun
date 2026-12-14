@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "e274c32a4a2ff8b334db9ceddc5a83d32f789a7f16514ac6b504de8cbcf409d3",
+  "head": "67a155da955c278d19218cf3006039b316efb9c092835668d3707640f30836d5",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6102,
+  "seq": 6104,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45414,6 +45414,30 @@
       "status": "ready",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-14T08:30:20.487Z"
+    },
+    "FIX-VERIFY-LOCKED-TESTS-TIMEOUT": {
+      "accept": "1. verifyLockedTestsExecuted 对大包（>80 文件）按批拆片并以有界并发（默认 2，可配置 1..4）真实执行全部锁定测试并汇总每个文件结果；2. 任意测试失败、缺失或跳过仍严格 fail-closed 返回 ok: false；3. tools/accept/run.mjs 的 verify:locked-tests 保留 required: true 且超时预算 >= 35 分钟，.github/workflows/agents-ci.yml timeout-minutes >= 90；4. 新增独立锁定测试在修复前红灯、修复后全绿，现有 eng 与 accept 门禁全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T16:47:56.153Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-VERIFY-LOCKED-TESTS-TIMEOUT",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检确认仓内锁定清单已增至 966 份 / 1100 个测试文件（apps/admin 296、db-repositories 121），导致 tools/accept/verify-locked-tests.mjs 串行跑 36 个包频繁触发 run.mjs 20 分钟上限（verify:locked-tests timeout 1200.1s），阻塞 P0 PR #1212（LAUNCH-P0-INQUIRY-WORKER-PG）、#1213（LAUNCH-P0-ADMIN-CORE-WIRING）及大批开放 PR。已在保留全部锁测、零豁免与 fail-closed 的前提下：1）在 verify-locked-tests.mjs 对 >80 文件大包分片并以 LPT 有界并发（默认 2）异步执行且输出最慢包耗时统计；2）在 run.mjs 将 test:<pkg> 提至 30m、verify:locked-tests 提至 35m；3）在 agents-ci.yml 将 timeout-minutes 提至 90。新增锁定测试 tools/accept/tests/fix-verify-locked-tests-timeout.test.mjs（.eng/test-locks/locks-fix-verify-locked-tests-timeout-tests.json）已证实先红后绿。因修改受保护路径 tools/accept/ 与 .github/workflows/，按 §3.17/§3.19 自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-14T16:47:56.383Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "优化 verify:locked-tests 分片并发执行与超时预算，解除 CI 20 分钟超时阻塞",
+      "updated_at": "2026-12-14T16:47:56.383Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
