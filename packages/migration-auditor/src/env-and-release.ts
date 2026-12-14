@@ -331,7 +331,7 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
   for (const e of m.environments as unknown[]) {
     const env = e as Record<string, unknown> | null
     if (!env || typeof env !== 'object') invalidMatrix('environments 项非法')
-    if (typeof env.key !== 'string' || !ENV_KEY_SET.has(env.key)) invalidMatrix(`未知环境键 ${String(env.key)}`)
+    if (typeof env.key !== 'string' || !ENV_KEY_SET.has(env.key)) invalidMatrix('未知环境键')
     if (seen.has(env.key)) invalidMatrix(`环境键重复 ${env.key}`)
     seen.add(env.key)
     if (env.dataPolicy !== 'SYNTHETIC_ONLY' && env.dataPolicy !== 'REAL_TENANT_ISOLATED') invalidMatrix(`${env.key} 的 dataPolicy 未知`)
@@ -420,7 +420,7 @@ export function createEnvAndReleaseGovernanceService(opts: {
       const violations: string[] = []
 
       if (!spec) {
-        violations.push(`未知环境标识: ${input.envKey}`)
+        violations.push('未知环境标识')
         return { allowed: false, violations }
       }
       if (input.sandboxEnabled && !spec.allowSandboxAdapters) {
