@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SITE-DELIVERY-ROLLBACK-UI",
+      "title": "站点交付 D08 定时发布排期与版本回滚工作台"
+    },
+    {
+      "op": "task_note",
+      "id": "SITE-DELIVERY-ROLLBACK-UI",
+      "text": "将 /site/releases 升级为 D08 站点交付与回滚工作台：新增纯共享模块 release-controls.ts（保留最近 10 版上限、5 分钟至 30 天定时发布窗口校验、禁止回滚当前线上/失败版本校验）与客户端工作台 releases-workbench.tsx（定时发布预约与取消、原生 <dialog> 回滚原因必填二次确认与焦点回退、诚实空态与待接入提示、双语与 44px 触控区）；新增独立锁定测试 apps/admin/tests/site-delivery-rollback-ui.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "SITE-DELIVERY-ROLLBACK-UI",
+      "title": "商户后台落地 D08 定时发布排期与版本回滚工作台",
+      "summary": "升级 /site/releases，支持未来 5 分钟至 30 天定时发布窗口预约、版本历史与原生弹窗回滚二次确认。"
+    }
+  ]
+}
