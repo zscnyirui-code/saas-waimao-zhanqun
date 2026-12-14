@@ -18,15 +18,15 @@ let testDb: TestDb
 const worker = () => createDb(testDb.appDriver, { entry: 'worker' })
 const tenantCtx = (tenantId: string) => ({ tenantId, actor: 'SYSTEM' as const })
 
-async function createFailedNotification(tenantId: string): Promise<string> {
+async function createFailedNotification(tenantId: string): Promise<{ notifId: string; deliveryId: string }> {
   const notifId = randomUUID()
   const deliveryId = randomUUID()
   await worker().asTenant(tenantCtx(tenantId), async (tx) => {
     await tx.query(
-      "INSERT INTO notification(id,tenant_id,user_id,template_key,payload,dedupe_key,status) VALUES ($1,$2,$3,'synthetic',$4::jsonb,$5,'QUEUED')",
+      "INSERT INTO notification(id,tenant_id,user_id,template_key,payload,dedupe_key,status) VALUES ($1,$2,$3,'inquiry.received',$4::jsonb,$5,'QUEUED')",
       [notifId, tenantId, user, JSON.stringify({ recipient: secretRecipient, note: secretPayloadText }), notifId],
     )
-    await tx.query("INSERT INTO notification_delivery(id,tenant_id,notification_id,channel,idempotency_key,status) VALUES ($1,$2,$3,'EMAIL',$4,'QUEUED')", [
+    await tx.query("INSERT INTO notification_delivery(id,tenant_id,notification_id,channel,idempotency_key,status) VALUES ($1,$2,$3,'TELEGRAM',$4,'QUEUED')", [
       deliveryId,
       tenantId,
       notifId,
@@ -34,32 +34,30 @@ async function createFailedNotification(tenantId: string): Promise<string> {
     ])
     await tx.query("UPDATE notification_delivery SET status='FAILED',error_code='raw_smtp_secret_error' WHERE id=$1", [deliveryId])
   })
-  return notifId
+  return { notifId, deliveryId }
 }
 
-async function resolveNotification(tenantId: string, notifId: string): Promise<void> {
+async function resolveNotification(tenantId: string, parent: { notifId: string; deliveryId: string }): Promise<void> {
   const recoveryId = randomUUID()
   await worker().asTenant(tenantCtx(tenantId), async (tx) => {
-    await tx.query("INSERT INTO notification_delivery(id,tenant_id,notification_id,channel,idempotency_key,status) VALUES ($1,$2,$3,'EMAIL',$4,'QUEUED')", [
-      recoveryId,
-      tenantId,
-      notifId,
-      recoveryId,
-    ])
+    await tx.query(
+      "INSERT INTO notification_delivery(id,tenant_id,notification_id,channel,idempotency_key,status,fallback_of_id) VALUES ($1,$2,$3,'EMAIL',$4,'QUEUED',$5)",
+      [recoveryId, tenantId, parent.notifId, recoveryId, parent.deliveryId],
+    )
     await tx.query("UPDATE notification_delivery SET status='DELIVERED' WHERE id=$1", [recoveryId])
   })
 }
 
 beforeAll(async () => {
-  testDb = await createTestDb({ engine: 'pglite', files: loadMigrations(undefined, { range: '0100-0154' }) })
+  testDb = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: false })
   await testDb.admin.exec(`SET ROLE app_platform;
-    INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version) VALUES
-    ('${tenants[0]}','a6-alert-a','Alert Tenant A','告警甲','CN','lighting','1'),
-    ('${tenants[1]}','a6-alert-b','Alert Tenant B','告警乙','CN','lighting','1');
+    INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version,status) VALUES
+    ('${tenants[0]}','a6-alert-a','Alert Tenant A','告警甲','VN','lighting','1.0','ACTIVE'),
+    ('${tenants[1]}','a6-alert-b','Alert Tenant B','告警乙','VN','lighting','1.0','ACTIVE');
     INSERT INTO user_account(id,email,display_name) VALUES ('${user}','${secretRecipient}','Fixture');
     INSERT INTO membership(tenant_id,user_id,role) VALUES ('${tenants[0]}','${user}','OWNER'),('${tenants[1]}','${user}','OWNER');
     RESET ROLE;`)
-}, 120000)
+}, 120_000)
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -67,7 +65,7 @@ afterEach(() => {
 
 afterAll(async () => {
   await testDb?.close()
-})
+}, 30_000)
 
 it('A6-06：双租户隔离、0→2→2→1 去重更新同一告警、读失败不误清、归零单次恢复、再次非零另起且不泄密不外发', async () => {
   const outbound = vi.fn(() => {
@@ -210,4 +208,4 @@ it('A6-06：双租户隔离、0→2→2→1 去重更新同一告警、读失败
   expect(serialized).not.toContain('raw_smtp_secret_error')
   expect(serialized).not.toContain('FATAL_RAW_DB_ERR')
   expect(outbound).not.toHaveBeenCalled()
-}, 30000)
+}, 30_000)
