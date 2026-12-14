@@ -1,15 +1,18 @@
 {
   "schema": 1,
-  "actor": "gemini:swarm",
+  "actor": "gemini",
   "operations": [
     {
       "op": "task_note",
-      "task_id": "C6-STALE-TRANSLATION-FINDING-PG",
-      "note": "完成 C6-03/04 冻结候选页过期译文质检警告持久化模块 packages/db-repositories/src/release-stale-translation-findings.ts：在平台授权事务（app_platform）对 BUILDING 候选的 release_page 与 page_version 同一快照仅筛选本租户已启用且存在译文的 STALE 项，幂等写入同版 RUNNING 报告为 WARNING stale_translation；保持 GET 白名单对外返回结构化 fixRef 不透出原始 fix_url；不改既有阻断项、不自动通过或发布、失败整笔回滚。新增全迁移库独立锁定验收测试 packages/db-repositories/tests/c6-stale-translation-finding-pg.test.ts。"
+      "id": "C6-STALE-TRANSLATION-FINDING-PG",
+      "text": "完成 C6-03/04 冻结候选页过期译文质检警告持久化模块 packages/db-repositories/src/release-stale-translation-findings.ts：在平台授权事务（app_platform）对 BUILDING 候选的 release_page 与 page_version 同一快照仅筛选本租户已启用且存在译文的 STALE 项，幂等写入同版 RUNNING 报告为 WARNING stale_translation；保持 GET 白名单对外返回结构化 fixRef 不透出原始 fix_url；不改既有阻断项、不自动通过或发布、失败整笔回滚。新增全迁移库独立锁定验收测试 packages/db-repositories/tests/c6-stale-translation-finding-pg.test.ts。"
     },
     {
       "op": "changelog",
-      "entry": "C6-STALE-TRANSLATION-FINDING-PG: 冻结 BUILDING 候选页时按页与语种幂等写入 WARNING stale_translation 质检警告，排除异户/锁定/缺译/未启用语种并保持脱敏读取白名单。"
+      "date": "2026-12-14",
+      "task": "C6-STALE-TRANSLATION-FINDING-PG",
+      "title": "C6-03/04 冻结候选页过期译文质检警告持久化",
+      "summary": "在平台授权事务冻结 BUILDING 候选页时按页与语种幂等写入 WARNING stale_translation 质检警告，排除异户/锁定/缺译/未启用语种并保持脱敏读取白名单。"
     }
   ]
 }
