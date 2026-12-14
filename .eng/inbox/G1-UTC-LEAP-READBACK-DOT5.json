@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G1-UTC-LEAP-READBACK-DOT5",
+      "title": "锁定跨闰月浏览日表的缺日、真零与三十日滚出",
+      "kind": "review",
+      "priority": "P1",
+      "module": "G1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "accept": "隔离全迁移本地库用固定合成日历测试页面浏览；按正常 edge 流程入库，真实汇总与商户浏览量和来源 GET 区分缺日、零、正数，验证未完日与三十日窗口、历史及另一店不变。无真实采集或定时运行。"
+    },
+    {
+      "op": "task_note",
+      "id": "G1-UTC-LEAP-READBACK-DOT5",
+      "text": "G1-01/05/06。apps/admin/tests/g1-utc-leap-readback-dot5.test.ts：PGlite 协议桥全 80 迁移，固定 2028 年合成日历、店主会话与本地库。两店通过 edge.asPublic 写 5 条夹具，发生时间由库生成；显式调用 4 次真实汇总，12 组 pageviews / traffic-sources GET。2 月 27 日仅表单开始为 0，28 日未汇总不显示，29 日 2 次社媒浏览，3 月 1 日直接浏览 1 次。明细分区、日表编号与行版本及另一店读回稳定。Vitest 新增 1/1，含回归 6 文件 31/31，后台类型、Biome 和六锁通过。未涉及真实浏览器采集、Umami、定时任务或线上库。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "G1-UTC-LEAP-READBACK-DOT5",
+      "title": "跨闰月核对商户每日浏览量和流量来源",
+      "summary": "两次相隔两秒的浏览在当地都是 3 月 1 日，按 UTC 分属闰日和次日。确认当日未结束不计、未汇总不补零，三十日窗口移过后两种报表剔除过期数字，原始历史仍在。"
+    }
+  ]
+}
