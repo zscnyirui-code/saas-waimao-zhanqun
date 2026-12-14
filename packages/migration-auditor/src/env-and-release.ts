@@ -324,7 +324,10 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
   }
   if (previous !== 100) invalidMatrix('canaryPolicy.stagesPercent 必须以 100 结束')
   for (const k of ['maxErrorRateBps', 'maxP95LatencyMs'] as const) {
-    if (typeof cp[k] !== 'number' || !Number.isFinite(cp[k]) || (cp[k] as number) < 0) invalidMatrix(`canaryPolicy.${k} 非法`)
+    const limit = cp[k]
+    if (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 0 || (k === 'maxErrorRateBps' && limit > 10_000)) {
+      invalidMatrix(`canaryPolicy.${k} 非法`)
+    }
   }
   if (!Array.isArray(m.environments)) invalidMatrix('缺少 environments')
   const seen = new Set<string>()

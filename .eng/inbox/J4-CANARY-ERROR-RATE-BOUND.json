@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-CANARY-ERROR-RATE-BOUND",
+      "title": "金丝雀配置拒绝高于 100% 的错误率上限",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "J4",
+      "deps": [
+        "PKG-24",
+        "FIX-M-J4-BOOT-B"
+      ],
+      "accept": "J4 环境与发布及 ENV-AND-RELEASE-GUIDE §3：错误率 1% = 100 bps，故 maxErrorRateBps 不得大于 10000。配置对象启动守卫和服务文件入口均拒绝超上限的有限数，保留 0、合法小数、10000、原默认值及毫秒阈值语义。非法矩阵不得启动或推进演练、记审计或计数；恢复后可继续。仅合成演练，不改遥测或真实流量。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-CANARY-ERROR-RATE-BOUND",
+      "text": "按 J4 和发布指南 §3 的单位约束 maxErrorRateBps；沿用启动守卫 precondition_failed 与矩阵读取 invalid_input。S2 新锁 59da79ae，基线 10 红 8 绿。S3 仅改共用校验，PGlite 全包 303/303（含新增 18），后台、运营台和官网启动守卫分别 33/33、31/31、31/31；类型、Biome、15 组锁指纹通过。S5 独立预审覆盖 17 组合成输入及演练续跑，不代替正式交叉评审；无生产流量或部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "J4-CANARY-ERROR-RATE-BOUND",
+      "title": "金丝雀演练拒绝超过百分之百的错误率上限",
+      "summary": "启动与配置读取统一拒绝不可能的比例。修正配置后可从原阶段继续，不会因错误配置提前放量或误报回滚。未改变毫秒阈值与遥测语义。"
+    }
+  ]
+}
