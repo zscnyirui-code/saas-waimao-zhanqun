@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-CONFIRM-INDUSTRY",
+      "text": "现代 Web 指南：forms、accessible-error-announcement、spinner、brand-consistent-forms（原生 fieldset+legend 单选组与 accent-brand 品牌色、>=44px 触控靶 min-h-11、在途 aria-busy/aria-disabled 防重提交、role=status/role=alert 仅在交互后渲染避免抢读）。已接通向导首步（apps/admin/src/app/onboarding/onboarding-step1-context.tsx、onboarding-industry-confirm.tsx、onboarding-progress.tsx、onboarding-wizard.tsx 与中英双语文案）：1) 复用 #950 /api/onboarding/session 真实会话（sessionId 仅保留于客户端内存，不写入 DOM）、#905 /api/merchant/industry-packs 已发布行业目录（支持游标翻页）与 #931 /api/onboarding/industry 同源确认接口；2) 显式确认前强校验活跃会话、真实目录选项与合法业务类型，请求体严格只含 sessionId/industryCode/businessType 三字段；3) 提交返回 { changed } 后立即复核 /api/onboarding/session，仅在回执属于同一 sessionId 且服务端已推进到 MARKETS 时才显示已保存与可继续；任意异常 2xx、串会话回执、未推进回执、4xx/5xx、15s 超时或后续更改选项均保留输入且不宣称成功。独立锁测 apps/admin/tests/adm-onboarding-confirm-industry.test.ts（.eng/test-locks/adm-onboarding-confirm-industry-tests.json）基于 PGlite 与真实路由处理器覆盖首次确认、跨登录会话续读、并发防重与五类失败/失效回执及超时（PGlite 合成夹具验证，未连生产环境或真实商户资料）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "ADM-ONBOARDING-CONFIRM-INDUSTRY",
+      "title": "ADM-ONBOARDING-CONFIRM-INDUSTRY：开通向导首步接通服务端行业与业务类型确认及跨会话进度读回",
+      "summary": "在 /onboarding 首步接入已发布行业目录加载与同源 POST /api/onboarding/industry 显式保存，并在复核同会话服务端进度到达 MARKETS 后才显示已保存与可继续，支持跨登录会话续读与失败/超时/失效回执保留输入（PGlite + happy-dom 真实路由处理器验证）。"
+    }
+  ]
+}
