@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "LEGAL-RESIGN-GATE",
+      "title": "商户后台 L08 / A1-09 协议重大更新重签拦截与确认页"
+    },
+    {
+      "op": "task_note",
+      "id": "LEGAL-RESIGN-GATE",
+      "text": "新增 /legal-hold 协议重大更新重签拦截与确认页，对齐 packages/tenancy 的 5 类必签协议（TERMS/DPA/PRIVACY/AI_NOTICE/ACCEPTABLE_USE）：纯共享模型 legal-hold-model.ts（含参数解析与防开放重定向）、逐项显式勾选无默认预选的客户端组件 legal-hold-client.tsx、Server Action 签署回执 Cookie 写入与回跳；新增独立锁定测试 apps/admin/tests/legal-resign-gate.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "LEGAL-RESIGN-GATE",
+      "title": "商户后台落地 L08 协议重大更新重签拦截页",
+      "summary": "新增 /legal-hold 协议重签拦截与逐项同意确认流程，覆盖 5 类必签协议、无默认预选与防开放重定向。"
+    }
+  ]
+}
