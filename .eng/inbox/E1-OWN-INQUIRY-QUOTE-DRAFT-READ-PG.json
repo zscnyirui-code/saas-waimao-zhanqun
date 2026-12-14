@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "actor": "zscnyirui-code",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG",
+      "title": "商户按询盘和报价编号读取本人未发送草稿",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [],
+      "module": "E1",
+      "fps": [
+        "E1-01"
+      ],
+      "accept": "基于已合并 #970，同一业务权限下提供内部只读精确查找。仅当前有效成员仍为询盘分配人，并且同租户、本人创建、指定询盘和草稿均匹配、单据为未发送的 QUOTE/DRAFT 时，返回最小 id、status、currency 字段。先独立锁定合成隔离真库验收，验证刷新读回同一项与权限错误不暴露内容；不扩大现有权限，不列举、不写数据库业务或审计、不创建草稿、不连 HTTP/UI、发信、发送报价或付款。与 #1042 创建及 #984 合成验收独立。"
+    }
+  ]
+}
