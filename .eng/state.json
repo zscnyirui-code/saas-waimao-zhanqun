@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "1e6e431e088b03e84acdb19ec229250a4cb976afc92d29c1feeabec4afa84c1d",
+  "head": "4c5da05d53773eef847a0965cd88f14b83441cab0999c132304ee2ad8da650cb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5970,
+  "seq": 5971,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25599,11 +25599,17 @@
       "id": "ADM-CRM-DEAL-RESCHEDULE",
       "kind": "feature",
       "module": "D4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成本人未关闭商机显式调整跟进日期独立页面（/customers/reschedule），与只读商机列表（/customers/open-deals）和跟进清单严格隔离：开写前查阅本地现代 Web 指南 capture-location-agnostic-data、forms、required-field-feedback、accessible-error-announcement。页面仅显式读取本人未关闭商机日期基线（GET /api/crm/deals/edit-baselines，不保存或触碰预计金额与任何报价记录），明确选择一笔商机后调用 #958 PUT /api/crm/deals/[dealId]/follow-up 提交原始 YYYY-MM-DD 公历日（零时区偏移）；仅在 PUT 200 且再次重读服务端基线核实同一笔商机日期后才显示已保存；409 基线变化或 404 商机转派/关闭时自动重读最新基线并清晰提示、绝不自动覆盖；断网或不确定回执保留当前选择与填写日期（本地 PGlite + HappyDOM zh-CN/en 390px/1440px 实测通过）。",
+          "ts": "2026-12-14T08:36:42.143Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户为本人未关闭商机显式调整跟进日期",
-      "updated_at": "2026-12-14T04:15:40.372Z"
+      "updated_at": "2026-12-14T08:36:42.143Z"
     },
     "ADM-CRM-DRAWER-FOCUS": {
       "accept": "仅 D03/D25 SalesCustomersDesktop，新增说明、工具栏和行内详情入口关闭后焦点回到本次仍可用的打开按钮；同一详情抽屉须准确区分各行。不可用、已隐藏或卸载时不抢焦点。保留原初始焦点和模态循环，保持 #704 原锁及唯一导入和跟进入口，独立合成验收，不改共享组件、业务接口、客户数据或 M10。",
