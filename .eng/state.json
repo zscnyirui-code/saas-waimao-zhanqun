@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "a5203177593e16822c06e2589b25e42a01098e5e511706e1508e244c82782709",
+  "head": "8b55310aec3f549cfb6454ac89fedc74b0946a2f48877054bd3608e96dbe38e4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5659,
+  "seq": 5660,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -37369,6 +37369,28 @@
       "status": "ready",
       "title": "锁定同额换行报价草稿修订后的双语量价预览",
       "updated_at": "2026-12-13T14:23:35.554Z"
+    },
+    "E1-OWN-INQUIRY-QUOTE-DRAFT-CREATE-PG": {
+      "accept": "Dot3 独立增量：只在已有商户成员事务中，为当前仍分配给本人的同租户询盘创建真实 PostgreSQL QUOTE/DRAFT，需同时通过现有询盘与报价权限，联系人及创建者从权威关联和会话取得，币种必须显式合法。返回最小内部草稿回执；同次明确操作的提交或重试只写一次，新操作不被误判成同一次。不发编号、不建外链、不创建行项、不计算价格、不发送、不改公开入口；保留既有租户隔离及草稿对询盘留存预览的规则，不读取真实商户资料。先独立锁定隔离验收，再覆盖成功事务、缺权限/已改派/跨租户均不写、重试同一回执和失败原子性；不改既有锁或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-14T02:37:30.096Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-11",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-OWN-INQUIRY-QUOTE-DRAFT-CREATE-PG",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "为本人当前接单询盘保存内部报价草稿",
+      "updated_at": "2026-12-14T02:37:30.096Z"
     },
     "E1-PROFORMA-EMPTY-LINES": {
       "accept": "仅在 packages/transactional-docs/src/proforma.ts 的现有离线单据生成入口校验已批准非草稿快照。按 0610 报价发送至少一行的规则，空明细即使合计为零也应抛 AppError(invalid_input)，不可输出正式单据；不得补行或修改报价。保留草稿及未审批预览、既有冷静期 precondition_failed 优先级、明细小计与安全整数总额校验、报价状态与到期边界。以中英文合成输入从 createTransactionalDocsEngine().renderProformaInvoice 锁定 SENT、VIEWED 无明细拒绝、草稿预览及冷静期；有实际明细且单价为零的免费样品仍可生成，正常单据的 HTML、纯文本和摘要保持一致。不改业务审批、HTML 模板、样式、交易或外部服务，不访问核验链接、不发信、不付款、不操作生产。",
