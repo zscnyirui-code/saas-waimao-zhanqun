@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-SITE-BASE-THEME",
+      "text": "完成持久页面编辑画布按当前页面所属站点只读接入已保存基础主题（C3）：开写前查阅本地现代 Web 指南 design-token-reactivity、css。由现有授权页面读取结果（loadPageDraftById / loadHomeDraft）提供所属 siteId，在可信会话与明确站点作用域下读取站点 settings 并经 siteSettingsSchema 与 getBuiltinThemeById 双重校验后仅把合法 baseThemeId 传入 EditorClient 画布根节点 CSS 自定义属性；严格忽略客户端伪造的 siteId，无法确认站点、站点不可读、无配置或未知主题时绝不回退首站，统一使用明确中性缺省且不暗示保存状态，离线默认画布、编辑锁、权限、覆盖项、预览与发布逻辑保持不变（本地隔离 HappyDOM 套件及全部编辑器回归测试通过）。"
+    },
+    {
+      "op": "changelog",
+      "title": "ADM-EDITOR-SITE-BASE-THEME：编辑画布按当前页面所属站点读取已保存基础主题",
+      "summary": "在 /editor 服务端入口按已授权页面的所属站点作用域只读解析并校验已保存内置基础主题 ID，传入持久页面 EditorClient 画布（覆盖同租户多站隔离、未知主题、站点不可读与离线默认画布中性缺省）。",
+      "FP": ["C3-11"],
+      "tests": [
+        "apps/admin/tests/adm-editor-site-base-theme.test.ts"
+      ]
+    }
+  ]
+}
