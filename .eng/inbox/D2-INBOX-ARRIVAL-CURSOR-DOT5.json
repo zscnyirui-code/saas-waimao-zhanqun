@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D2-INBOX-ARRIVAL-CURSOR-DOT5",
+      "title": "锁定两名销售翻页间新到询盘的续页与刷新归属",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "fps": [],
+      "accept": "本地全迁移 PGlite，合成询盘真实入库轮派、两销售各按国家与新单读取 20+1。翻页间重复提交旧单，再来匹配和不匹配的新单。旧游标续读不漏不重复，刷新各 20+2，按原编号核原文；每笔仅分派一次，重放不耗轮次。无真实站点、发信或付款。"
+    },
+    {
+      "op": "task_note",
+      "id": "D2-INBOX-ARRIVAL-CURSOR-DOT5",
+      "text": "D2-01/02/04，基线 2fe2f26e。隔离 PGlite 空库运行 80 份迁移。只预设团队与轮派规则。两名销售各按国家和 NEW 读首批 20 条；重放首位销售第 20 条原提交，再轮派四笔新询盘。两人用原游标均只续到原末条，刷新后各 20+2，另一国家新单单独可读。逐笔核对 46 条原文、负责人、分配事件和审计，重放没有多占轮次。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D2-INBOX-ARRIVAL-CURSOR-DOT5",
+      "title": "验收销售翻页期间的新询盘轮派与旧单重试",
+      "summary": "Vitest 1/1、仓储包类型、Biome 和 8 份锁校验通过。仅本地合成仓储验收，不代表页面、真实流量、原生 PostgreSQL 或部署验证。"
+    }
+  ]
+}
