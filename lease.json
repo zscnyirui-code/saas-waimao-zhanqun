@@ -1,7 +1,1 @@
-{
-  "schema": 2,
-  "task_id": "C6-STALE-TRANSLATION-FINDING-PG",
-  "actor": "gemini:swarm",
-  "branch": "agent/swarm-a-c6-stale-translation-finding-pg",
-  "claimed_at": "2026-12-14T07:38:00.000Z"
-}
+{"schema":1,"owner":"b1413fef8e66f8f0e03db32d0f8a962e7cce404bbc8518101d22b6945f7e8475","branch":"14e3c88ae6532ffe95d96e87fe18c56a12e79546530b23888a79e655f60c06dd","expiry":0}
