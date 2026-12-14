@@ -1,0 +1,6 @@
+{"schema":1,"actor":"codex:dot5","operations":[
+  {"op":"task_add","id":"J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5","title":"核对早期基线保留员工审计时的升级边界","kind":"review","priority":"P1","deps":["FRZ-03","FRZ-04","PKG-34"],"module":"J4","accept":"在隔离 PGlite 用原 0001–0006 与常规运营仓储写公开文案配置，比较空库、仅员工、含历史审计三组实际升级及数据回读。仅登记兼容性计划，不修改迁移或推断部署。"},
+  {"op":"task_add","id":"J4-STAFF-AUDIT-UPGRADE-PLAN","title":"给含早期员工审计的保留库制定升级前判定与保护方案","kind":"review","priority":"P1","deps":["FRZ-03","FRZ-04","PKG-34"],"module":"J4","accept":"Dot1 会同总控区分一次性夹具与需保留的历史；制定升级前只读判定、受阻停升与经批准的恢复验证方案。用三组合成库核对前后记录。不得改旧迁移、跳过约束、补造员工或理由、删除数据或手调迁移登记。"},
+  {"op":"task_note","id":"J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5","text":"CP-000010 的六份 SQL 与 71447dbe 一致；PKG-34 测试限至 0006。ops 仓储登记公开文案端点与策略，2 条 STAFF 均有 actor_id、目标及 metadata.reason。空库和只含员工的对照库均从 6 升至 80/80。含历史库顺序提交至 0820；0900_i3_audit_log.sql 因 audit_log_staff_shape（23514）回滚，59 项已应用、21 项待应用。新增三列未落库，两条审计及端点、策略标识和关联未变。0900:62–69 新列默认取会话，后置迁移无法先行。"},
+  {"op":"changelog","date":"2026-12-14","task":"J4-STAFF-AUDIT-UPGRADE-INTAKE-DOT5","title":"登记早期审计存量升级边界","summary":"仅隔离 PGlite。#343 离线清单预检通过（6/80，待 74），不保证带数据可迁移。未证实存在同类实库，非部署结论或新库策略修复。"}
+]}
