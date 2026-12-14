@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：统一备份审计拒绝非布尔启用标记（J5-UNIFIED-BACKUP-FLAG）</h3>
+      <p>清单中的字符串“false”等不再被误判为已经纳入统一备份。仅纠正审计结果，未变更自托管服务、部署清单或真实备份配置。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：核对买家询盘回执与商户重开后台后的收件证据（J4-POST4BB529ED-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>对照 54932659 实际部署、发布目标及收件路径，列出同一版本、同一询盘从提交重试到销售沙盒回复的验收步骤。未执行真实提交或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：三步变更不再把纯注释或分号算作执行与回退语句（J4-CHANGE-EMPTY-STATEMENT）</h3>
+      <p>变更计划的任一步骤缺少正向或回退语句时，即使已提供匹配的恢复历史也不会标为回退就绪。保留旧版返回格式。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：落地 Git 自动下发上线作战令与 P0 必杀白名单（agy1/swarm 双 carbon 蜂群主攻）（ENG-25）</h3>
+      <p>所有工位拉取 main 跑 eng next/claim 时自动接收最新分工与 P0 &gt; P1 &gt; P2 纠偏指令；要求 agy1 切换 carbon 蜂群模式主攻后台核心页真 API 接线，swarm 主攻 Worker 询盘真库/发布原子性/测试服端到端，dot1-5 收敛低难度收口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：商户双语起草入口核验（D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5）</h3>
+      <p>登记预览接线，未改业务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定买家补填公司名后的逐单回读（D1-COMPANY-SUPPLEMENT-DOT5）</h3>
+      <p>同一采购邮箱可在不同会话分别补充公司名，下一次未填时不带出上一笔公司。只新增本地验收和独立测试锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：钱包账单页明确历史记录尚未读取（ADM-WALLET-INVOICE-UNCONNECTED）</h3>
+      <p>中英文账单页不再把未读取的记录显示成空账单。开票说明不显示占位金额，也不能提交申请或下载发票。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：工单提交不再因回执迟迟未返回而卡住（ADM-SUPPORT-TICKET-RECEIPT-TIMEOUT）</h3>
+      <p>提交后 30 秒仍无法确认结果时会保留输入，允许手动重试。过期回执不会覆盖新结果。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记主站预览语言入口差异（C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5）</h3>
       <p>仅静态审阅，未修复或发布。</p>
     </article>

@@ -1,6 +1,0 @@
-{"schema":1,"actor":"codex:dot5","operations":[
-  {"op":"task_add","id":"D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5","title":"核对商户起草入口能否显式选择买家语言并取得中文对照","kind":"review","priority":"P1","module":"D3","deps":["FRZ-05","PKG-01","PKG-03","PKG-04","PKG-08","PKG-10","PKG-13","PKG-15","PKG-32"],"fps":[],"accept":"对照 D3-01/06 与商户 RPC、CRM 双语能力及原锁，核实显式语言和事实对照缺口。仅登记英简预览接线，不改旧稿、界面或发信。"},
-  {"op":"task_note","id":"D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5","text":"54932659 静查：api-server/src/builtin-procedures.ts:81–90 只传询盘、事实编号和模板，crm-inquiries/src/inbox-and-reply.ts:251–298 按英文格式只回 draftText。#907/#1070 锁旧英文；#914 直接调用 Hub，未接商户 RPC。D33 仍空，#1167 繁中文案与 #1138 报价跟进另计。未运行商户流程或外发。"},
-  {"op":"task_add","id":"D3-BILINGUAL-PREVIEW-RPC","title":"Dot2 商户 RPC 接入 Dot3 现有双语询盘草稿预览","kind":"feature","priority":"P1","module":"D3","deps":["FRZ-05","PKG-01","PKG-03","PKG-04","PKG-08","PKG-10","PKG-13","PKG-15","PKG-32"],"fps":["D3-01","D3-02","D3-06"],"accept":"独立新增商户预览过程，沿用可信会话、inquiry.reply 写权限与同店 CRM Hub。仅传询盘、已确认事实编号及 en/zh-CN，不接自由模板、附件或发信。先锁本地合成商户真实 RPC：同一询盘依次选英、简，核对买家稿、中文对照、数值和单位一致，原稿不变；每次一条审计，L1 未发、首响不变。保留旧英文 RPC 和商业待填项；不改旧锁、界面、持久化或调用模型，不依赖 #1167。"},
-  {"op":"changelog","date":"2026-12-14","task":"D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5","title":"商户双语起草入口核验","summary":"登记预览接线，未改业务。"}
-]}

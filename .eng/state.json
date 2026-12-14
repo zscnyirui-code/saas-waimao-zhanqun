@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "4eb93ce2951e2dc4442a7ae625c139454445087468610ca2a8b5b7c0652deb86",
+  "head": "56fdfaa04907a2eed44b54a29dee7cbd38ef3ddc05966f12c8a33c04c65ac5fb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6068,
+  "seq": 6090,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -28595,6 +28595,39 @@
       "title": "核对商户能否从工单回执按原编号刷新进展",
       "updated_at": "2026-12-14T14:02:39.665Z"
     },
+    "ADM-SUPPORT-TICKET-RECEIPT-TIMEOUT": {
+      "accept": "只修现有 SupportTicketSubmit 读回执等待状态。请求开始后 30 秒覆盖 200/201 响应头及 JSON 正文等待；超时不报成功，保留输入，未改内容显式重试用原操作键，编辑后按原规则生成新键。超时、卸载或新操作后，旧结果和异常不得改变新状态。仅用离线双语合成测试，保留有效回执、旧锁及现有错误处理，不改接口、权限或工单语义，不自动重发、不触真实服务或数据。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:23.162Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "A7-02"
+      ],
+      "id": "ADM-SUPPORT-TICKET-RECEIPT-TIMEOUT",
+      "kind": "fix",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "A7-02：只在当前操作仍有效时更新表单。计时器覆盖请求和正文读取，折叠即终止等待。原请求、文案与键生成规则不变。参考 MWG：forms。",
+          "ts": "2026-12-14T14:06:23.324Z"
+        },
+        {
+          "actor": "codex:dot4",
+          "text": "基线 099d910b。独立验收原 8 红 14 绿，现 22/22；原 #1088 3/3（PGlite 隔离库 81 项迁移），设置回归 111/111，合计 136/136。离线 Chromium 中英 320、390、1440 共 6/6：26 秒收到响应头，29,999 毫秒仍等，30 秒解除；手动同键重试后只接纳新回执。7 份锁、类型及 Biome 通过。仅合成夹具，未访问真实服务。",
+          "ts": "2026-12-14T14:06:23.483Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot4：普通工单的提交等待时限覆盖回执正文读取",
+      "updated_at": "2026-12-14T14:06:23.483Z"
+    },
     "ADM-SUPPORT-TICKET-SUBMIT": {
       "accept": "Dot4：把当前商户工作台到普通工单的入口接入 #956 的同源 POST /api/support/tickets，仅 GENERAL/SITE、主题与第一条正文，使用默认普通优先级；保持现有会话与权限。仅在 201/200 回执包含有效工单 ID 和合法状态时显示已提交；超时、未授权、无效回执不报成功且保留输入，同一操作显式重试使用同一操作键，输入变更按新操作处理。独立先锁隔离验收，覆盖新建、幂等回执与超时/无效回执，不改旧锁、API、计费、附件、读取工单历史或运营回复，不发真实通知、不访问真实商户数据或部署。",
       "attempts": 0,
@@ -28758,6 +28791,31 @@
       "status": "ready",
       "title": "商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登）",
       "updated_at": "2026-12-12T14:50:51.198Z"
+    },
+    "ADM-WALLET-INVOICE-UNCONNECTED": {
+      "accept": "仅 D30 现有双语工作台：未读取账单与发票历史不得断言为空；按钮和抽屉明确仅为开票说明，不宣称可开票金额或资格，不呈现占位余额和消费，不提供申请、下载等操作。保留 D17 原值、其他抽屉和旧锁；不读取真实数据，不新增请求、权限或业务动作。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:23.674Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-WALLET-INVOICE-UNCONNECTED",
+      "kind": "fix",
+      "module": "A5",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "D30 / A5-19：/wallet 未传入账单或发票数据。历史表显示未读取，入口与抽屉只介绍开票，不显示金额、消费或资格，也不提供申请和下载。D17、其他抽屉、计费规则和布局保持原样。MWG：responsive-table、dialog。54932659 上独立冻结验收原 6 红 6 绿，修正后 12/12；原 ADM-DESK-OPS 9/9，两份锁、后台类型检查和 Biome 通过。离线 Chromium 以真实工作台核对中英 390/768/1440 三档共 6 项，键盘可开关，无外部请求。另对照修正前后：Esc 关闭后焦点均回到页面主体，未恢复至入口；本次不改共享交互。仅合成环境，未读取真实账务、未部署。",
+          "ts": "2026-12-14T14:06:23.856Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "钱包账单页区分未读取历史与真实空表，开票入口仅显示说明",
+      "updated_at": "2026-12-14T14:06:23.856Z"
     },
     "B1-APPLIANCE-CSV-QA-DOT5": {
       "accept": "合成家电表通过真实 CSV 解析及候选筛选，保留行列和文件来源，正确规范重量、功率及容量；未经确认需要核实的材质不进入候选。",
@@ -37834,6 +37892,36 @@
       "title": "锁定买家从双语商品链接组建询盘车后的商户收件与摘要",
       "updated_at": "2026-12-13T15:52:27.584Z"
     },
+    "D1-COMPANY-SUPPLEMENT-DOT5": {
+      "accept": "本地合成买家首次留空公司，随后用新键在同会话补填；同一邮箱的新需求先空后补另一家公司。经普通 JSON Worker、内存 CRM 与授权店主 inquiries.list 逐号验证原文、创建时间、公司名、意向标记及逆序重放，联系人计两笔。不接真实验证、数据库、邮件或外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:24.067Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-COMPANY-SUPPLEMENT-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "54932659，D1-06/12、D2-02/07。合成本地集群走 JSON Worker、内存 CRM 和店主 inquiries.list。采购联系人连续两天的首单均未填公司，各于一分钟后换键补填不同公司。4 次 201 归入两张询盘，6 次商户 RPC 读回：补填前均无公司及其意向标记，补填后两条各保留两段原文、各自首创时间和公司，域名相同，联系人只计两单。逆序 4 次 200 均回原单，历史不变；4 次沙箱回执受抑制，外联为零。新测及相邻窗口、数量回归 3/3，本包类型、Biome、测试锁通过。仅合成验证夹具，非线上表单、数据库或实投。",
+          "ts": "2026-12-14T14:06:24.258Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验同一买家补填公司名后按询盘分别读回，下一次询价不沿用旧名",
+      "updated_at": "2026-12-14T14:06:24.258Z"
+    },
     "D1-CONTACT-FIRST-TOUCH-CRM": {
       "accept": "Dot3：未选品 CONTACT_FORM 沿 #854 保留首次明传 utmSource 与去查询串及片段的站内 landingPath，仅授权商户可读。未传不猜，同键重试、短时补品不覆盖首次值。锁测三组。公共回执不增字段，不新采集、不改追踪、通知、权限或旧锁。",
       "attempts": 0,
@@ -39551,6 +39639,68 @@
       "status": "ready",
       "title": "D3 双语回复草稿按实际买家语言无损格式化已核实事实",
       "updated_at": "2026-12-13T22:12:08.916Z"
+    },
+    "D3-BILINGUAL-PREVIEW-RPC": {
+      "accept": "独立新增商户预览过程，沿用可信会话、inquiry.reply 写权限与同店 CRM Hub。仅传询盘、已确认事实编号及 en/zh-CN，不接自由模板、附件或发信。先锁本地合成商户真实 RPC：同一询盘依次选英、简，核对买家稿、中文对照、数值和单位一致，原稿不变；每次一条审计，L1 未发、首响不变。保留旧英文 RPC 和商业待填项；不改旧锁、界面、持久化或调用模型，不依赖 #1167。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:24.764Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-15",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D3-01",
+        "D3-02",
+        "D3-06"
+      ],
+      "id": "D3-BILINGUAL-PREVIEW-RPC",
+      "kind": "feature",
+      "module": "D3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot2 商户 RPC 接入 Dot3 现有双语询盘草稿预览",
+      "updated_at": "2026-12-14T14:06:24.764Z"
+    },
+    "D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5": {
+      "accept": "对照 D3-01/06 与商户 RPC、CRM 双语能力及原锁，核实显式语言和事实对照缺口。仅登记英简预览接线，不改旧稿、界面或发信。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:24.448Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-15",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-BILINGUAL-PREVIEW-RPC-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "54932659 静查：api-server/src/builtin-procedures.ts:81–90 只传询盘、事实编号和模板，crm-inquiries/src/inbox-and-reply.ts:251–298 按英文格式只回 draftText。#907/#1070 锁旧英文；#914 直接调用 Hub，未接商户 RPC。D33 仍空，#1167 繁中文案与 #1138 报价跟进另计。未运行商户流程或外发。",
+          "ts": "2026-12-14T14:06:24.612Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对商户起草入口能否显式选择买家语言并取得中文对照",
+      "updated_at": "2026-12-14T14:06:24.612Z"
     },
     "D3-BILINGUAL-TRADITIONAL-ZH": {
       "accept": "Dot3：既有双语起草入口自动识别或显式指定 zh-TW 时，买家正文使用繁体中文固定文和附件前缀；保留核实事实数值、原附件名、商户简体对照、英文及简体旧输出。只改固定文，不改语言判定、权限、审计、人工确认或发送。",
@@ -43105,6 +43255,29 @@
       "status": "ready",
       "title": "制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册",
       "updated_at": "2026-12-13T21:45:02.679Z"
+    },
+    "ENG-25": {
+      "accept": "1. docs/engineering/agents/launch-directive.json + tools/eng/lib/directive.mjs 接入 cli.mjs 的 next/task claim/status/recover，各工位拉取 main 领取任务时自动下发最新作战令与 P0 优先级纠偏告警；2. 无指令文件时保持 100% 向后兼容；3. 新增 agy1-carbon-swarm-brief.md 并更新 gemini-swarm-brief.md、dot-fleet-briefs.md 与 HANDOVER.md 顶部区段（<=15行）；4. 登记 4 个上线必杀 P0 战役任务，锁定测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:24.953Z",
+      "deps": [
+        "FRZ-05"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-25",
+      "kind": "ops",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "按所有者 2026-12-14 裁定落地 Git 自动下发作战令机制：新增 docs/engineering/agents/launch-directive.json、tools/eng/lib/directive.mjs 与 agy1-carbon-swarm-brief.md，更新 gemini-swarm-brief.md、dot-fleet-briefs.md、HANDOVER.md 与 tools/eng/cli.mjs（next/task claim/status/recover 自动输出工位专属作战令与 P0 纠偏告警）。同步登记 4 项真实上线 P0 战役任务。锁定测试 tools/eng/tests/eng25-launch-directive.test.mjs 3/3 全绿，eng23/healer 回归 8/8 全绿。",
+          "ts": "2026-12-14T14:06:25.731Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度）",
+      "updated_at": "2026-12-14T14:06:25.731Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS": {
       "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。",
@@ -48834,6 +49007,31 @@
       "title": "J4 金丝雀阶梯必须先小流量、严格递增且终止于全量",
       "updated_at": "2026-12-13T06:07:26.002Z"
     },
+    "J4-CHANGE-EMPTY-STATEMENT": {
+      "accept": "三步数据库计划任一阶段的正向或回退仅有空白、分号、行注释或嵌套块注释时，两入口均须判为无效；即使有相符恢复历史，也不得报告回退就绪。保留合法语句中引号、美元引用与注释内容，兼容旧计划返回形状及原有破坏性语句规则；不执行计划或声称验证 SQL 语法和实际恢复能力。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:25.923Z",
+      "deps": [
+        "FIX-M-J4",
+        "PKG-24"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-CHANGE-EMPTY-STATEMENT",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "S2 先锁三阶段正向与回退、旧版调用、恢复证据及开关校验，基线 41 项中 31 红 10 绿。S3 复用原词法器，行注释支持 CR、LF 和 CRLF；略过注释和空白后若只剩分号则无效，两入口均不得报告回退就绪，合法语句和双写阶段限制保持不变。PGlite 迁移审计包 14 文件 326/326；TypeScript、Biome、15 份相关测试锁共 38 个指纹通过。与同文件四项并行候选按基线逐项三方合并无冲突。仅校验词法空语句，不判断 SQL 语法或语义，不执行计划，不代表完成真实恢复演练。",
+          "ts": "2026-12-14T14:06:26.081Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "三步变更计划不能用纯注释或空语句充当正向与回退 SQL",
+      "updated_at": "2026-12-14T14:06:26.081Z"
+    },
     "J4-CHANGE-RESTORE-INTAKE-DOT5": {
       "accept": "只读核对 #102 的定向用例、TR-000178、#368 双写锁、#599 演练记录和迁移预检的不同对象；登记 dot1 在变更级绑定已验证备份/恢复记录的独立缺项，不改门禁与原状态，不复评或实操恢复。",
       "attempts": 0,
@@ -49334,6 +49532,33 @@
       "status": "ready",
       "title": "复盘 4b5c4741 后 21 项实质改动的测试与部署证据",
       "updated_at": "2026-12-13T12:28:15.101Z"
+    },
+    "J4-POST4BB529ED-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定 (4bb529ed,54932659]，核对第一父链 87 个 PR、49 份测试锁与分片归并。区分测试服回执、注入发布、本地表单与数据库受理，列出同版买家到商户回复的可复核验收步骤；不实发、不部署、不操作远端主机。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:26.273Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST4BB529ED-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "固定 (4bb529ed,54932659] 第一父链 125 笔，87 个 PR（产品 23、验收 23、工程 2、登记 37、历史报告 2）、38 次归并。逐项比对 49 份新锁、89 份分片（含上期 2）、198 个事件和 86 条日志。部署作业 49282458793 已核实 54932659 后台与数据库健康；#1114 表单入口、#1049 三步页、#1121 本地公司名与 #991 持久写入分开核对。#1120、#1122 仅验收要求，#1163 不计入截点；无同版商户发布至回复的全程实证。详见 docs/engineering/LAUNCH-GAP-2026-12-14-POST4BB529ED.md。",
+          "ts": "2026-12-14T14:06:26.428Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "复核后台发布、买家询盘回执与商户收件的同版证据",
+      "updated_at": "2026-12-14T14:06:26.428Z"
     },
     "J4-POST4D509E13-LAUNCH-RECEIPTS-DOT5": {
       "accept": "锁定第一父链窗口 (4d509e13,79524eda]，逐 PR 按主变化归类、核对新增锁和测试摘要、分开描述部署回执与两条业务路径的可用证据。记录真实边界，缺少原始权重不重算完成率。",
@@ -50001,6 +50226,110 @@
       "status": "ready",
       "title": "核验九项自托管清单到 CycloneDX 组件的逐项绑定与顺序独立性",
       "updated_at": "2026-12-13T20:31:51.561Z"
+    },
+    "J5-UNIFIED-BACKUP-FLAG": {
+      "accept": "J5-10、I6-04：自托管九组件清单的 includedInUnifiedBackup 必须为布尔 true。经 JSON 读取的字符串、数字、对象、数组、空值和缺失项均应由 auditSelfHostedSpecs 对应服务报 J5-10，保留布尔 false 及多项违规汇总语义。原始清单、镜像摘要、Compose 与 SBOM 不改；纯合成离线，不证明真实备份或恢复演练。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:26.622Z",
+      "deps": [
+        "PKG-17"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J5-UNIFIED-BACKUP-FLAG",
+      "kind": "fix",
+      "module": "J5",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "原清单读取后，字符串“false”会被真值判断计为已纳入备份，生成的 Compose 标签却为 false。仅收紧公共审计条件，保留逐组件、逐规则汇总。独立锁测双入口 30 例初始 18 红 12 绿，修复 d2a96324 后包内离线回归 28 文件 231/231，类型、Biome、27 组锁及包内密钥扫描通过。独立预审另验 306 单项与 18 组混合对照；九组件原清单、镜像序列、Compose 和固定时间 SBOM 摘要不变。仅验证静态声明，未操作容器或真实备份。",
+          "ts": "2026-12-14T14:06:26.772Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "自托管统一备份审计只承认显式布尔启用标记",
+      "updated_at": "2026-12-14T14:06:26.772Z"
+    },
+    "LAUNCH-P0-ADMIN-CORE-WIRING": {
+      "accept": "由 agy1（切换 carbon 蜂群模式）主攻：严格遵循 DESIGN-STANDARD-UNIFY-2026-12-11.md Tokens v2 视觉基准与 modern-web-guidance，将 apps/admin 开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价/收款页接入真实 PostgreSQL API（不造假数据、不改旧锁），双语+响应式+锁定验收测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:25.579Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-P0-ADMIN-CORE-WIRING",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "商户后台核心操作页（开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价收款）接入真实 PostgreSQL API",
+      "updated_at": "2026-12-14T14:06:25.579Z"
+    },
+    "LAUNCH-P0-INQUIRY-WORKER-PG": {
+      "accept": "由 swarm（carbon 蜂群）主攻：将 storefront-worker/src/api.ts 表单与举报入口接入按主机名与可信发布版本解析的站点归属，并直连真库 acceptPublicInquiryInDb（替换内存 Store）；带跨租户隔离、同键幂等与商户收件箱读回+受控回复真库端到端锁测，PGlite 与隔离 PG 18.7 全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:25.117Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-14"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-P0-INQUIRY-WORKER-PG",
+      "kind": "chain",
+      "module": "D1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "打通买家站 storefront-worker 询盘/举报直连真库 acceptPublicInquiryInDb → 商户收件箱与回复闭环",
+      "updated_at": "2026-12-14T14:06:25.117Z"
+    },
+    "LAUNCH-P0-PUBLISH-ATOMIC-EDGE": {
+      "accept": "由 swarm（carbon 蜂群）主攻：确保后台正常启动具备明确发布目标配置，发布回执对齐实际编译上传目录；验证已有 V1 时 V2 上传中断后数据库/边缘指向/买家正文一致保留 V1，重试成功后按回执目录逐字节读回 V2，真库与锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:25.270Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
+      "kind": "chain",
+      "module": "C6",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "打通后台发布 DB 事务与静态产物编译上传原子性闭环（默认发布目标、失败保留旧版 V1、重试逐字节一致）",
+      "updated_at": "2026-12-14T14:06:25.270Z"
+    },
+    "LAUNCH-P0-TESTSERVER-STOREFRONT": {
+      "accept": "由 swarm（carbon 蜂群）主攻：补齐测试服买家站 renderer 与 storefront-worker 部署/运行入口与双健康探针校验（受保护部署脚本改动留给总控审核/贴标），并在隔离环境验证同版买家页可访、健康检查 200 与 B-017 fail-closed 守卫。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:06:25.425Z",
+      "deps": [
+        "FRZ-09",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "LAUNCH-P0-TESTSERVER-STOREFRONT",
+      "kind": "infra",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收",
+      "updated_at": "2026-12-14T14:06:25.425Z"
     },
     "LAUNCH-REAL-PG-E2E": {
       "accept": "1. 核实测试服（38.55.254.22）最新 deploy.yml 成功回执（Run 49116723552 @ 195d85d4）及 16 个前端 PR 祖先关系；2. 新增独立锁测 packages/launch-readiness/tests/launch-real-pg-e2e.test.ts 覆盖路径 ②（商户开户→商品与事实账本→受控发布 LIVE 站点→买家站目录与搜索回读→0400 列级权限与跨租户 FORCE RLS 读写硬拒绝）与路径 ③（买家重复提交询盘幂等落单条→轮派规则分配→成员/跨租户收件箱隔离→授权回复触发器 1003 首回写入与沙盒回执）；3. 在真实 PostgreSQL 18.7（79 个迁移）与 PGlite 双引擎全绿，并在本机真实 PG 18.7 + apps/admin + 买家渲染站上完成 Playwright 1440×900/390×844 端到端实测；4. 诚实留证 docs/engineering/evidence/launch-real-pg-e2e-2026-12-13.md 明确区分远端测试服回执、本机真库实测与未验证项（沙盒不等于真实发信）",
