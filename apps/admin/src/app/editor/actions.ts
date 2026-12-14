@@ -137,7 +137,8 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     const baseTheme = { id: dbTheme.themeId, ...(overrides ? { overrides } : {}) }
     const settings = { ...input.site.settings, theme: baseTheme }
     const site = { settings, pages }
-    const next = { ...input, site }
+    // 编译器从顶层 theme 取基础色板与布局，再叠加站点设置中的覆盖项。
+    const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
     const page = pages.find((p) => p.id === DEMO_HOME_ID)
     if (!page) return { ok: false, message: 'demo home page missing' }

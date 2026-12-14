@@ -2,18 +2,13 @@
 
 自动区由 `node tools/eng/cli.mjs render` 维护；人工补充的交接说明写在自动区之外。
 
-## 2026-12-12 · Dot 5 交接：质量、独立验收与复评
+## 2026-12-14 · 总控交接：P0 优先上线与 `agy1`/`swarm` 双 `carbon` 蜂群主攻
 
-- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”。所有 Agent 暂停新开 `PKG-*` 批次，不再在内存 Store 上扩功能；任务一律从 `node tools/eng/cli.mjs next` 认领。
-- **接续**：以 [工位分工](docs/engineering/agents/dot-fleet-briefs.md) 第 1、5 节为准。先查开放 PR 和远端归属；用 Git-v2 领取，确认分支匹配再开工。进度见 `node tools/eng/cli.mjs status --actor codex:dot5` 和[追踪矩阵](docs/TRACEABILITY.md)。
-- **主线快照**：#338 已合并积压 PR，#339 已写入新分工。评审报告合入不等于原任务通过；有高、中级发现的按第 5 节重开、派修、独立复评。
-- **ENG-18（#231）**：#37 交付旧领取锁（TR-000180），#42 评审退回，#69 改为台账损坏时拒写，#91 复评通过。`XR-ENG-18`、`FIX-ENG-18`、`XR-FIX-ENG-18` 均已完成（依次为 TR-000199、TR-000237、TR-000266）；原任务仍为 `blocked`（“等 FIX-ENG-18”），待 CLI 对账。
-- **领取与门禁**：#246、#247 的 [Git 单任务领取](docs/engineering/ENG-CLAIMS-GIT-V2.md) 已启用（`eng-claim-v2-active` 存在，旧 `eng-claims` 不存在）。现行策略仍无法从单任务记录核验 XR 独立性；`ENG-19` 仍阻塞，#100、#333 的整改未完成，不自动解锁下游。
-- **部署回执**：#342 合入后，`dd71e64e` 的 [deploy 运行](https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49015353765/job/150764066820) 明确报「未部署」，跳过同步、迁移、构建、重启和健康检查。两层回执判据的 18 个隔离例中，3 个误收目标提交之外的旧迁移版本；#343 的离线预检 12/12，并在 PGlite 验证了拒绝倒序和正常前滚。真实保留库未核验，两项正式 XR 仍待独立身份门禁。
-- **dot5 复评**：负责 ENG-21、FIX-ENG-19 的修复；其他退回项交 dot1，#108 的 #116 修复已复跑锁定测试，仍待正式独立复评。不得评审自己的实现。
-- **独立验收**：dot5 先写并锁定 #236 方案 B（已选路、送达、结算分开）与 #303（按租户统计全渠道失败）的测试，dot2 再对齐实现。不得改旧锁或旧断言。
-- **登记**：#321 仍需可信增量写入；#345 仅是 Dot 1 带匹配租约、双门禁通过的登记草稿，不是主线登记或 Dot 5 的写入凭据。隔离验证：同序号候选不能拼接或覆写快照；须从新主线用 CLI 重放意图。重复 ID 拒绝且不追加。
-- **底线**：只走工作分支与 PR；有开放的 `agents:stop` Issue 即停。未接真库或 UI 的功能点禁标 `verified`；双池额度耗尽等重置、不换账号（所有者 2026-11-29 裁定）。
+- **所有者指示**：“暂停新 PKG 批次，先打通关键路径”；2026-12-14 新裁定：**以优先上线跑通为准，严格按 `P0 > P1 > P2` 推进**，高难度攻坚交由 **`agy1`（切 `carbon` 蜂群模式）** 与 **`swarm`（本地 Mac `carbon` 蜂群）**，**`dot1`–`dot5` 收敛低难度收口**，指令经 `docs/engineering/agents/launch-directive.json` 随 `git pull` + `eng next/claim` 自动下发。
+- **`agy1` 主攻（[手册](docs/engineering/agents/agy1-carbon-swarm-brief.md)）**：立即切 `carbon` 蜂群模式，优先攻克 **`LAUNCH-P0-ADMIN-CORE-WIRING`**（商户后台开通向导/商品与事实账本/发布台/收件箱与回复/报价收款接真库 API），P0 清零前禁接 P2/P3。
+- **`swarm` 主攻（[手册](docs/engineering/agents/gemini-swarm-brief.md)）**：保持 `carbon` 蜂群模式，按序攻克 **`LAUNCH-P0-INQUIRY-WORKER-PG`**（Worker 询盘直连真库）、**`LAUNCH-P0-PUBLISH-ATOMIC-EDGE`**（发布 DB 与边缘上传原子闭环）、**`LAUNCH-P0-TESTSERVER-STOREFRONT`** 与 **`LAUNCH-REAL-PG-E2E`**，P0 清零前禁接 P2/P3。
+- **`dot1`–`dot5` 收敛（[手册](docs/engineering/agents/dot-fleet-briefs.md)）**：聚焦低难度小修与草稿收尾；`dot5` 停止批量新建非 P0 碎登记（新边缘问题一律标 `P2`），每个 Dot 在跑正式 PR ≤ 2 个。
+- **进度与底线**：实时进度见 `node tools/eng/cli.mjs status` 与 [TRACEABILITY.md](docs/TRACEABILITY.md)，最新断链见 [LAUNCH-GAP-2026-12-14-POSTFED408D8.md](docs/engineering/LAUNCH-GAP-2026-12-14-POSTFED408D8.md)；只走分支+PR+`.eng/inbox/`，见开放 `agents:stop` 即停，未接真库/UI 禁标 `verified`，双池耗尽等重置不换账号。
 
 ## 历史交接存档（以下保留原文，旧状态不作当前验收依据）
 
@@ -142,10 +137,10 @@
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | P0 | 接通自动合并后主线版本的受控测试服部署触发 | 由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。 |
 | ENG-23 | P0 | 防停工自愈层：PR 自动同步主线、失败诊断评论、24h 停滞标记与 Dot 熔断切轨规程 | 1. healer.mjs 规划无冲突落后 PR 自动同步、冲突/失败去重诊断评论、24h 停滞草稿自动标 agents:stale-takeover 及恢复摘标；2. agents-pr-healer.yml 在 main 上事件驱动加 30 分钟巡检运行且遵守急停；3. dot-fleet-briefs.md 更新 2 次熔断切轨铁律与 .eng/inbox/ 主循环；4. 独立锁定测试全绿 |
 | ENG-24 | P0 | 制定 Mac Gemini App (carbon) 蜂群与服务器隔离工作区协同上线手册 | 1. 新增 docs/engineering/agents/gemini-swarm-brief.md，完整规定服务器 /home/agents/swarm-worktrees 与独立测试库隔离、Git-v2 领取、.eng/inbox/ 分片、CI 并发节流阀及冲刺上线四条主攻赛道；2. 在 dot-fleet-briefs.md 补充三层协同边界指引且不破坏现有 5 Dot 循环；3. 通过分片台账与双门禁合入主线 |
+| ENG-25 | P0 | Git 自动下发上线作战令（agy1/swarm 双 carbon 蜂群主攻 P0、dot1-5 收敛低难度） | 1. docs/engineering/agents/launch-directive.json + tools/eng/lib/directive.mjs 接入 cli.mjs 的 next/task claim/status/recover，各工位拉取 main 领取任务时自动下发最新作战令与 P0 优先级纠偏告警；2. 无指令文件时保持 100% 向后兼容；3. 新增 agy1-carbon-swarm-brief.md 并更新 gemini-swarm-brief.md、dot-fleet-briefs.md 与 HANDOVER.md 顶部区段（<=15行）；4. 登记 4 个上线必杀 P0 战役任务，锁定测试全绿。 |
 | FIX-AUTOMERGE-CONCURRENCY-CATCHUP | P0 | 修复 agents-automerge 并发队列取消导致双绿 PR 滞留的 GraphQL 补合机制 | 1. automerge.mjs 新增纯函数 selectCatchupPrNumbersFromGraphql，从 GraphQL Open PR 快照中 fail-closed 筛选非草稿、同仓、无暂停标签、非冲突且 agents-policy 与 agents-ci 最新检查均 COMPLETED/SUCCESS 的滞留 PR；2. cli.mjs 新增 automerge-catchup 子命令：停机急停严格校验后仅发 1 次 GraphQL 查询，无滞留 PR 时零额外 REST 调用，有滞留 PR 时按严格 REST 鉴权（authenticRunsForSpec + evaluateAutomerge）最多补合指定上限个 PR；3. agents-automerge.yml 在 workflow_run 路径追加 automerge-catchup 步骤，并在原有 inbox-rollup 前统一合并所有已合入分片；4. 全部新锁测与 pnpm test:eng / test:gates / lint / gate:secrets 通过 |
 | FIX-BUYER-PAGES-INQUIRY | P0 | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | P0-2/P0-3/P1-3：compileStaticSiteRelease 接入 11 个买家模板（B05–B12、P01–P05）按语言生成路由页（无商户数据的页不造假、按需生成；可收录页入 sitemap，询盘/报价/支付页 noindex；模板内联脚本外置为同源哈希文件以满足 script-src self）；按 Figma 312:119950 BM/T01/en/09–11 实现买家三步询盘（核对→预览→已发送，手机 390px 无溢出、键盘可达、提交到既有 /_api/inquiry）；演示站 Send inquiry 点击区 ≥44px、无 /media 404、面向买家不出现“演示”。不改 builtin-themes.ts 与既有锁定测试。 |
 | FIX-C6-PUBLISH-LOCAL-SEED | P0 | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据 | publishApprovedSiteReleaseInDb 在全量迁移的真实 PostgreSQL 上按 BUILDING→qa_report RUNNING→PASSED→READY→LIVE 发布，不写 site.status、不放宽 0400/0440；storage_prefix 规范为 releases/<租户>/<段>/；未确认事实阻断；基线 0001–0006 旧测不变。APP_PROFILE=local 下幂等种子建演示租户、OWNER 成员、少量产品与询盘。 |
-| FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
 
 ### 恢复指令
 
