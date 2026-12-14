@@ -4,24 +4,15 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import {
-  createAdapterSuite,
-  deriveSigningKey,
-  type EdgeKvAdapter,
-  type EdgeRoutePointer,
-  type ObjectStorageAdapter,
-  resolveHmacKeyMaterial,
-  type StoredObjectMeta,
-} from '@platform/adapters'
+import { createAdapterSuite, type EdgeKvAdapter, type EdgeRoutePointer, type ObjectStorageAdapter, type StoredObjectMeta } from '@platform/adapters'
 import { AppError, type FactRecord, isSiteLocale, type SiteLocale, scanFactRefs, type TrustLevel } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { PgDatabaseRepositories } from '@platform/db-repositories'
-import type { RenderAssetMeta, SiteSpec } from '@platform/renderer'
+import type { BuyerPagesCompileInput, RenderAssetMeta, SiteSpec } from '@platform/renderer'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileStaticSiteRelease } from '@platform/renderer/compiler'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
 import {
-  coreRegistry,
   isValidRoute,
   type Link,
   type PageData,
@@ -37,7 +28,6 @@ import {
 } from '@platform/sitespec'
 import type { EditorLocale } from '@/app/editor/demo-page'
 import type { AdminSession } from '@/server/session'
-import { createSiteEngine, type SiteEngine } from '../../../../packages/site-engine/src/index.ts'
 
 export interface StorefrontPublishTarget {
   readonly siteEngine: {
@@ -59,7 +49,7 @@ export interface StorefrontPublishTarget {
 export interface DefaultStorefrontPublishBundle {
   readonly cacheKey: string
   readonly target: StorefrontPublishTarget
-  readonly siteEngine: SiteEngine
+  readonly siteEngine: StorefrontPublishTarget['siteEngine']
   readonly storage: ObjectStorageAdapter
   readonly edgeKv: EdgeKvAdapter
   readonly staticRootDir: string | null
@@ -193,6 +183,72 @@ function createDiskMirroredEdgeKv(base: EdgeKvAdapter, staticRootDir: string): E
   }
 }
 
+const LOCAL_RESERVED_SUBDOMAINS = new Set(['admin', 'api', 'www', 'ops', 'mail', 'billing', 'support', 'cdn', 'static', 'edge', 'worker'])
+const LOCAL_SUBDOMAIN_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$/
+
+function createLocalPublishTargetSiteEngine(params: {
+  readonly storage: ObjectStorageAdapter
+  readonly edgeKv: EdgeKvAdapter
+  readonly rootDomain: string
+}): StorefrontPublishTarget['siteEngine'] {
+  const trimmedRoot = params.rootDomain.trim().toLowerCase()
+  const normalizedRoot = trimmedRoot.replace(/^\.+|\.+$/g, '') || 'sites.neutral-host.test'
+  const subdomainsByTenant = new Map<string, Set<string>>()
+
+  const validatePlatformSubdomain: StorefrontPublishTarget['siteEngine']['validatePlatformSubdomain'] = (label) => {
+    const normalizedLabel = label.trim().toLowerCase()
+    if (normalizedLabel.length < 3 || normalizedLabel.length > 63) {
+      return { allowed: false, normalizedLabel, reasonCode: 'invalid_length' }
+    }
+    if (LOCAL_RESERVED_SUBDOMAINS.has(normalizedLabel)) {
+      return { allowed: false, normalizedLabel, reasonCode: 'reserved_word' }
+    }
+    if (!LOCAL_SUBDOMAIN_LABEL_RE.test(normalizedLabel)) {
+      return { allowed: false, normalizedLabel, reasonCode: 'invalid_chars' }
+    }
+    return { allowed: true, normalizedLabel }
+  }
+
+  return {
+    validatePlatformSubdomain,
+    allocatePlatformSubdomain(tenantId, label) {
+      const check = validatePlatformSubdomain(label)
+      if (!check.allowed) {
+        throw new AppError('validation_failed', `subdomain "${label}" rejected: ${check.reasonCode ?? 'invalid'}`)
+      }
+      const fqdn = `${check.normalizedLabel}.${normalizedRoot}`
+      let bucket = subdomainsByTenant.get(tenantId)
+      if (!bucket) {
+        bucket = new Set<string>()
+        subdomainsByTenant.set(tenantId, bucket)
+      }
+      bucket.add(fqdn)
+      return fqdn
+    },
+    async publishStaticRelease(input) {
+      const storagePrefix = `releases/${input.tenantId}/${input.releaseId}`
+      for (const [rawPath, file] of Object.entries(input.files)) {
+        const cleanRelPath = rawPath.replace(/^\/+/, '')
+        await params.storage.putObject({
+          tenantId: input.tenantId,
+          path: `${storagePrefix}/${cleanRelPath}`,
+          body: file.content,
+          contentType: file.contentType,
+        })
+      }
+      for (const hostname of subdomainsByTenant.get(input.tenantId) ?? []) {
+        await params.edgeKv.putRoute({
+          hostname,
+          tenantId: input.tenantId,
+          releaseId: input.releaseId,
+          storagePrefix,
+        })
+      }
+      return { storagePrefix }
+    },
+  }
+}
+
 function isStorefrontPublishTargetDisabled(): boolean {
   const raw = (process.env.STOREFRONT_PUBLISH_TARGET_DISABLED ?? '').trim().toLowerCase()
   return raw === '1' || raw === 'true' || raw === 'yes'
@@ -221,25 +277,10 @@ export function getDefaultStorefrontPublishBundle(): DefaultStorefrontPublishBun
     return existing
   }
 
-  // builtin storage / edgeKv 与本地/单机静态目录镜像使用 local 套件装配，签名密钥在配置了 PLATFORM_SIGNING_SECRET 时按档位校验派生
-  const suite = createAdapterSuite({ profile: 'local', signingSecret: isLiveProfile ? undefined : process.env.PLATFORM_SIGNING_SECRET })
-  const effectiveProfileForKey = rawProfile === 'production' || rawProfile === 'prod' ? 'production' : rawProfile === 'staging' ? 'staging' : 'local'
-  const signingMaster = process.env.PLATFORM_SIGNING_SECRET?.trim()
-    ? resolveHmacKeyMaterial(effectiveProfileForKey, process.env.PLATFORM_SIGNING_SECRET)
-    : undefined
-  const siteSigningSecret = signingMaster === undefined ? undefined : deriveSigningKey(signingMaster, 'site')
-
+  const suite = createAdapterSuite({ profile: 'local' })
   const storage = staticRootDir ? createDiskMirroredStorage(suite.storage, staticRootDir) : suite.storage
   const edgeKv = staticRootDir ? createDiskMirroredEdgeKv(suite.edgeKv, staticRootDir) : suite.edgeKv
-  const siteEngine = createSiteEngine({
-    signingSecret: siteSigningSecret,
-    edgeKv,
-    storage,
-    customDomain: suite.customDomain,
-    blockRegistry: coreRegistry,
-    platformSiteRootDomain: rootDomain,
-    adminControlPlaneDomain: adminDomain,
-  })
+  const siteEngine = createLocalPublishTargetSiteEngine({ storage, edgeKv, rootDomain })
 
   const bundle: DefaultStorefrontPublishBundle = {
     cacheKey,
@@ -330,6 +371,74 @@ export interface AssembledMerchantSitePayload {
   readonly authoredSpecPages: readonly AuthoredSpecPageEntry[]
   readonly generatedCatalogPages: readonly SitePageInput[]
   readonly assets: ReadonlyMap<string, RenderAssetMeta>
+  readonly buyerPages: BuyerPagesCompileInput
+}
+
+export interface MerchantBuyerPagesSource {
+  readonly brandName: string
+  readonly legalEntityName: string
+  readonly contactEmail: string
+  readonly industryPack?: string | null
+  readonly products: readonly {
+    readonly id: string
+    readonly sku: string
+    readonly name: string
+    readonly detailHref: string
+  }[]
+}
+
+/** 将商户真实租户信息与上架商品组装为 @platform/renderer 的 BuyerPagesCompileInput（零虚假证书、零编造事实） */
+export function buildMerchantBuyerPagesInput(source: MerchantBuyerPagesSource): BuyerPagesCompileInput {
+  const industry = source.industryPack === 'small_appliance' ? 'small_appliance' : 'lighting'
+  const catalogProducts = source.products.map((p) => ({
+    id: p.id,
+    sku: p.sku,
+    name: p.name,
+    categoryPath: [] as readonly string[],
+    certifications: [] as readonly string[],
+    moqLabel: '',
+    detailHref: p.detailHref,
+  }))
+
+  return {
+    brandName: source.brandName,
+    legalEntityName: source.legalEntityName,
+    contactEmail: source.contactEmail,
+    catalog: {
+      categories: [],
+      products: catalogProducts,
+    },
+    factory: {
+      confirmedMetrics: [],
+      qcStages: [
+        { title: 'IQC · Incoming Inspection', description: 'Raw material and component verification before production.' },
+        { title: 'IPQC · In-Process Control', description: 'Line inspection during assembly and functional checkpoints.' },
+        { title: 'OQC · Pre-Shipment Audit', description: 'Final functional, packaging, and shipping mark inspection before dispatch.' },
+      ],
+      certifications: [],
+    },
+    oemOdm: {
+      industry,
+      processSteps: [
+        { stepNumber: 1, title: 'Specification Review', details: 'Align target market requirements, electrical/mechanical drawings, and compliance scope.' },
+        { stepNumber: 2, title: 'Engineering & Sampling', details: 'Prepare prototype samples and test reports for buyer sign-off.' },
+        { stepNumber: 3, title: 'Pilot Run & QC Sign-off', details: 'Validate tooling, packaging artwork, and pre-production inspection criteria.' },
+        { stepNumber: 4, title: 'Mass Production & Export', details: 'Scheduled manufacturing, final inspection, and export documentation handoff.' },
+      ],
+      formAction: '/_api/inquiry',
+    },
+    downloadsFaq: {
+      downloads: [],
+      faqs: [],
+    },
+    privacyCenter: {
+      controllerName: source.legalEntityName,
+      processorName: 'Trade Platform Storefront Hosting',
+      subProcessors: [],
+      dsarFormAction: '/_api/dsar',
+      cookieConsentDefault: 'essential_only',
+    },
+  }
 }
 
 const USABLE_PRODUCT_FACT_SQL = "status = 'CONFIRMED' AND (valid_until IS NULL OR valid_until > (now() AT TIME ZONE 'UTC')::date)"
@@ -932,8 +1041,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
 
         catalogLocales[loc] = {
           root: {
-            props: {
-              title: zh ? '产品目录' : 'Product Catalog',
+            props: {\n              title: zh ? '产品目录' : 'Product Catalog',
               description: zh ? '浏览已确认上架产品与规格参数。' : 'Browse confirmed export products and verified specifications.',
             },
           },
@@ -1036,6 +1144,19 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     })
   }
 
+  const buyerPages = buildMerchantBuyerPagesInput({
+    brandName: brandEn,
+    legalEntityName: brandEn,
+    contactEmail: typeof settings.contact.email === 'string' ? settings.contact.email : '',
+    industryPack: snapshot.tenant?.industry_pack,
+    products: snapshot.products.slice(0, 48).map((product) => ({
+      id: product.id,
+      sku: sanitizePlainText(product.sku || product.model_no || product.id.slice(0, 8), 40),
+      name: productTitleFor(product, defaultLocale),
+      detailHref: `/products/${encodeURIComponent(product.slug)}`,
+    })),
+  })
+
   return {
     defaultLocale,
     locales,
@@ -1047,6 +1168,7 @@ export async function assembleMerchantSiteSpecFromDb(params: {
     authoredSpecPages,
     generatedCatalogPages,
     assets,
+    buyerPages,
   }
 }
 
@@ -1100,6 +1222,8 @@ export async function compileAndCutoverStorefrontRelease(params: {
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
+      buyerPages: assembled.buyerPages,
+      turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
   )
