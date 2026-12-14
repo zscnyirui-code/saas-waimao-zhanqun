@@ -53,11 +53,11 @@ function buildPageDoc(locales: readonly string[]): string {
 }
 
 beforeAll(async () => {
-  testDb = await createTestDb({ engine: 'pglite', files: loadMigrations() })
+  testDb = await createTestDb({ engine: 'pglite', files: loadMigrations(), cache: false })
   await testDb.admin.exec(`SET ROLE app_platform;
-    INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version) VALUES
-      ('${tenantA}','c6-stale-a','Stale Tenant A','过期甲','CN','lighting','1'),
-      ('${tenantB}','c6-stale-b','Stale Tenant B','过期乙','CN','lighting','1');
+    INSERT INTO tenant(id,slug,legal_name,display_name_zh,country,industry_pack,industry_pack_version,status) VALUES
+      ('${tenantA}','c6-stale-a','Stale Tenant A','过期甲','VN','lighting','1.0','ACTIVE'),
+      ('${tenantB}','c6-stale-b','Stale Tenant B','过期乙','VN','lighting','1.0','ACTIVE');
     INSERT INTO user_account(id,email,display_name) VALUES
       ('${ownerA}','owner-a@c6-stale.example','Owner A'),
       ('${ownerB}','owner-b@c6-stale.example','Owner B');
@@ -68,11 +68,11 @@ beforeAll(async () => {
       ('${siteA}','${tenantA}','en',ARRAY['en','zh-CN','zh-TW'],'${settingsSnapshotA}'::jsonb),
       ('${siteB}','${tenantB}','en',ARRAY['en','zh-CN'],'${settingsSnapshotB}'::jsonb);
     RESET ROLE;`)
-}, 120000)
+}, 120_000)
 
 afterAll(async () => {
   await testDb?.close()
-})
+}, 30_000)
 
 it('C6-03/04：冻结候选页幂等写入 STALE 译文警告，排除异户/锁定/缺译/未启用语种，不改阻断项且不透出 fix_url，修正后新候选无警告且旧报告不变，失败整笔回滚', async () => {
   const db = createDb(testDb.appDriver, { entry: 'all' })
@@ -298,4 +298,4 @@ it('C6-03/04：冻结候选页幂等写入 STALE 译文警告，排除异户/锁
       recordStaleTranslationFindingsInTx(tx, { tenantId: tenantA, releaseId: release2, reportId: reportRollback }),
     ),
   ).rejects.toMatchObject({ code: 'forbidden' })
-}, 60000)
+}, 60_000)
