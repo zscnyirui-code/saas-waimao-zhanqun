@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "C6 发布质检定位：已锁定的同页重复引用夹具不满足属性名约束",
+      "detail": "#1092，基线 648298dd。独立 S2 的 14 项合成检查中，10 项通过，3 项确认现有未确认事实阻断项没有定位（中英两页、RFC 6901 转义、UTC 当日到期），另 1 项在准备数据时失败：location_repeatedInPage 含大写字母，触发 fact_attribute_key_check（23514），未执行该断言。不能算成 4 项产品失败。",
+      "needs": "请所有者裁定首份未提交的独立验收锁如何处置，以及能否由独立 S2 重新冻结符合小写约束的同页重复数据。不得改数据库约束、跳过重复位置验收或覆盖原锁。裁定后仍须先核对授权、最新迁移编号和完整验收，再实施。",
+      "affects": [
+        "C6-FACT-QA-LOCATION-PG"
+      ]
+    },
+    {
+      "op": "task_note",
+      "id": "C6-FACT-QA-LOCATION-PG",
+      "text": "未完成，仅记录阻塞。原测试 SHA-256 2477783aeb5c4cd3ba272187c40fc17bc9ccab0d7aa6dc6168ed82c0609e4dbf；原锁 SHA-256 17b532ec833e75c7b7b6a03ec441d5a84ecb0c6485f07ca0089029d9c9461ded。两者保留于独立临时副本，未提交、未替换。无产品和迁移改动；未预占编号，未重写历史报告。"
+    }
+  ]
+}
