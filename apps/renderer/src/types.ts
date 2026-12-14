@@ -66,6 +66,20 @@ export interface CompileInquiryFormSettings {
   readonly postSubmitMessageEn: string
 }
 
+export interface CompilePublicProductItem {
+  readonly id: string
+  readonly sku?: string
+  readonly name: string | Readonly<Partial<Record<SiteLocale, string>>>
+  readonly summary?: string | Readonly<Partial<Record<SiteLocale, string>>>
+  readonly image?: Readonly<{
+    readonly assetId: string
+    readonly alt?: string | Readonly<Partial<Record<SiteLocale, string>>>
+  }> | null
+  readonly detailHref: string
+  readonly status?: 'DRAFT' | 'ACTIVE' | 'ARCHIVED' | 'DISCONTINUED'
+  readonly publicVisible?: boolean
+}
+
 export interface StaticSiteRenderer {
   /** C1 完整组件注册表（基于 @platform/sitespec 首批 16 区块无损扩展至 >= 40 个标准外贸 B2B 区块，覆盖全部 9 个分组） */
   readonly fullBlockRegistry: BlockRegistry
@@ -85,6 +99,7 @@ export interface StaticSiteRenderer {
     readonly theme: Theme
     readonly confirmedFacts: ReadonlyMap<string, FactRecord>
     readonly assets: ReadonlyMap<string, RenderAssetMeta>
+    readonly products?: readonly CompilePublicProductItem[]
     readonly buyerPages?: BuyerPagesCompileInput
     readonly enableStorefrontChat?: boolean
     readonly inquiryForm?: CompileInquiryFormSettings
