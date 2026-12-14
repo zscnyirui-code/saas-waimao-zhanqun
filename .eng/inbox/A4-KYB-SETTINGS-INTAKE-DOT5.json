@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"A4-KYB-SETTINGS-INTAKE-DOT5","title":"核对企业验证已通过但设置仍显示未提交","kind":"review","priority":"P1","module":"A4","deps":["FRZ-04","FRZ-09","ADM-UI","PKG-18"],"fps":[],"accept":"本地合成店主已通过与无案件两组，中英文对照真实状态 GET 和设置 D19；仅记录证据，登记 Dot4 复用已有接口、区分无案与加载或暂时失败。不接真实身份、资料或外联，不改业务。"},
+    {"op":"task_note","id":"A4-KYB-SETTINGS-INTAKE-DOT5","text":"7c86bc29 实测，e0f6fc26 相关代码未变。PGlite 80 迁移，合成两店主会话；T0 无案与 T1 已通过各重开中英文 SettingsPage 主体，点击企业验证。独立 GET /api/merchant/kyb/status 各两次 200，分别为 case:null 与 APPROVED；四次页面均仅请求 /api/changelog，aria-current=step 仍为待提交 / Pending Submission，提示尚未提交，四项材料均显示未提交。商户及案件行版本未变。仅本地临时 DOM 观测。"},
+    {"op":"task_add","id":"ADM-SETTINGS-KYB-STATUS","title":"Dot4：设置页企业验证进度与店主查询结果一致","kind":"fix","priority":"P1","module":"A4","deps":["FRZ-04","FRZ-09","ADM-UI"],"fps":["A4-12"],"accept":"D19 复用 GET /api/merchant/kyb/status，中英文提示和当前步骤匹配案件进度。已通过不提示重交；区分无案、待提交、加载、暂时失败与无权读取，不推断单份材料状态。用合成店主对照锁测，保留原样式、权限及旧锁，不改审核逻辑。"},
+    {"op":"changelog","date":"2026-12-14","task":"A4-KYB-SETTINGS-INTAKE-DOT5","title":"企业验证通过后设置仍提示未提交","summary":"双语对照复现，已登记 Dot4 修复任务；未改产品、未验证线上。"}
+  ]
+}
