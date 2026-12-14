@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：只读列出本店已有票据引用（A5-INVOICE-REF-READ-PG）</h3>
+      <p>新增 @platform/db-repositories/invoice-refs（listMerchantInvoiceRefsInDb），按 wallet.manage 读权限与本店会话稳定排序列出无损最小单位金额、日期与作废状态，剥离存储键与外部编号并区分真空表与读取错误。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：编辑器发布准备必须匹配当前页面与已保存草稿版本（ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD）</h3>
       <p>为商户后台编辑器发布入口补齐候选创建前的只读输入边界守卫：在成员会话与 site.publish 权限内核对当前授权站点、页面、语种与预期已保存草稿版本，拒绝缺失、异站、不受支持页面、并发保存与过期版本且零数据库发布状态污染。</p>
     </article>

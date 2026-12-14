@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "19d62a4e2f6145b0fc67ecd3438100af38d9c8c94576fbb7bd7b8187d9014094",
+  "head": "b246c93fa4f6976e7a726cccd3eb7e7aa26221ee8dacdce04ef95bd6ffaa0dde",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6097,
+  "seq": 6098,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23975,11 +23975,17 @@
       "id": "A5-INVOICE-REF-READ-PG",
       "kind": "feature",
       "module": "A5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 packages/db-repositories/tests/a5-invoice-ref-read-pg.test.ts（SHA-256: 7937e2a8fffe94e76b0167ad99962fbe31c786d83f99924a5831c580e232d651，先证 2 项红灯）。实现 packages/db-repositories/src/invoice-refs.ts（listMerchantInvoiceRefsInDb）并在主入口导出：在只读租户成员事务内单快照校验租户活跃状态（ONBOARDING / ACTIVE）、成员在册与 app_member_can(tenant_id, 'wallet.manage', 'read')，按 issued_at DESC、doc_type ASC、number ASC、id ASC 稳定排序返回类型、号码、币种、十进制无损最小单位金额（totalMinor / taxMinor）、出具与账期日期及作废状态；严格区分获授权零记录真空表（[]）、无权访问（forbidden）与底层读取故障（原样抛出），不查询也不返回存储键、外部编号、来源通道或充值单引用，重复查询零写库副作用（全迁移 PGlite 沙盒核验）。",
+          "ts": "2026-12-14T15:04:41.466Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot2：只读列出本店已有票据引用",
-      "updated_at": "2026-12-14T08:31:32.521Z"
+      "updated_at": "2026-12-14T15:04:41.466Z"
     },
     "A5-ZERO-INBOX-RPC-DOT5": {
       "accept": "合成本地商户真实钱包快照在首发、两次不同买家询盘和手工改稿重发前后始终无充值、赠额或冻结；两版网页可读，收件箱保留两条原文和编号及 EMAIL_FREE 审计，不发生支付、投递或模型调用。",
