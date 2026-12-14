@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T18:01:00.000Z",
+  "files": [
+    {
+      "path": "apps/storefront-worker/tests/launch-p0-testserver-storefront.test.ts",
+      "sha256": "3eb59a562f3c03ee222957a0e378aaae80f373d7c2259252214156a073b3d6cf"
+    }
+  ]
+}
