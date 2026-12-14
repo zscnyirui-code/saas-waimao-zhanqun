@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A5-INVOICE-REF-READ-PG",
+      "text": "J2-03 TDD 锁定 packages/db-repositories/tests/a5-invoice-ref-read-pg.test.ts（SHA-256: 7937e2a8fffe94e76b0167ad99962fbe31c786d83f99924a5831c580e232d651，先证 2 项红灯）。实现 packages/db-repositories/src/invoice-refs.ts（listMerchantInvoiceRefsInDb）并在主入口导出：在只读租户成员事务内单快照校验租户活跃状态（ONBOARDING / ACTIVE）、成员在册与 app_member_can(tenant_id, 'wallet.manage', 'read')，按 issued_at DESC、doc_type ASC、number ASC、id ASC 稳定排序返回类型、号码、币种、十进制无损最小单位金额（totalMinor / taxMinor）、出具与账期日期及作废状态；严格区分获授权零记录真空表（[]）、无权访问（forbidden）与底层读取故障（原样抛出），不查询也不返回存储键、外部编号、来源通道或充值单引用，重复查询零写库副作用（全迁移 PGlite 沙盒核验）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A5-INVOICE-REF-READ-PG",
+      "title": "只读列出本店已有票据引用",
+      "summary": "新增 @platform/db-repositories/invoice-refs（listMerchantInvoiceRefsInDb），按 wallet.manage 读权限与本店会话稳定排序列出无损最小单位金额、日期与作废状态，剥离存储键与外部编号并区分真空表与读取错误。"
+    }
+  ]
+}

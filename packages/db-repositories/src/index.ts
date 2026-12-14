@@ -10,6 +10,11 @@ export { createPgBrandVoiceRepository, type PgBrandVoice, type PgBrandVoicePrese
 export * from './extended-sql-repos.ts'
 export { acceptFooterReportInDb } from './footer-report-intake.ts'
 export { autoAssignInquiryInDb } from './inquiry-auto-assignment.ts'
+export {
+  type InvoiceRefDocType,
+  listMerchantInvoiceRefsInDb,
+  type MerchantInvoiceRefItem,
+} from './invoice-refs.ts'
 export * from './local-demo-seed.ts'
 export * from './member-invite.ts'
 export * from './notification-preference.ts'
