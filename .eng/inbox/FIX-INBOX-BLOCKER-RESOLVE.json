@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-INBOX-BLOCKER-RESOLVE",
+      "title": "分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "J2",
+      "accept": "1. validateInboxFile 与 inboxPolicyCheck 校验 op=blocker_resolve（B- 开头合法编号与 1..2000 字符非空 resolution）；2. applyInboxRollup 回放 blocker_resolve 并隔离未知编号至 .eng/inbox-rejected/、重复销项幂等；3. 新锁测与全量 eng 测试通过"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-INBOX-BLOCKER-RESOLVE",
+      "text": "在 tools/eng/github/inbox.mjs 新增 blocker_resolve 分片操作（validateInboxFile + runOp），先写并锁定 tools/eng/tests/eng22-inbox-blocker-resolve.test.mjs（.eng/test-locks/locks-eng22-inbox-blocker-resolve-tests.json），解除 PR #938 等阻塞项销项直接改 .eng/events.jsonl / .eng/state.json 必冲突卡点。因改动受保护路径 tools/eng/github/inbox.mjs，按规则 3.17 自贴 agents:manual。"
+    },
+    {
+      "op": "changelog",
+      "task": "FIX-INBOX-BLOCKER-RESOLVE",
+      "title": "分片台账 .eng/inbox/ 新增 blocker_resolve 阻塞项销项支持",
+      "summary": "为 tools/eng/github/inbox.mjs 新增 blocker_resolve 校验与回放支持，使阻塞项销项可通过 1 KB .eng/inbox/ 分片完成而不再直接改动全局 .eng/events.jsonl 与 .eng/state.json。"
+    }
+  ]
+}
