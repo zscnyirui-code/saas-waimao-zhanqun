@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1213 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1219 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 944 |
+| 就绪（ready） | 950 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 944
+## 就绪（ready）· 950
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -709,6 +709,7 @@
 | XR-FIX-IMG-CVE | 交叉评审 FIX-IMG-CVE：9 个自托管开源系统满 14 天最新 @sha256 镜像摘要升级与实测验证 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-I6-C-R2 | 交叉评审 FIX-M-I6-C-R2：PDF 预测器预算前置/残行/%吞噬/DecodeParms/Fl 与 fetchPublicUrlPinned IPv6 规范化修复 | feature | P1 |  |  |  |  |  |
 | XR-FIX-M-J4 | 交叉评审 FIX-M-J4（修复 claude、原实现 gemini → 评审须为 codex） | review | P1 | FIX-M-J4 |  |  |  |  |
+| A11Y-EDITOR-BUYER-H1 | 补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA | feature | P2 |  |  |  |  |  |
 | A2-MEMBER-TENANT-STATE-PG | A2：在已认证的成员事务内只读核对当前租户生命周期 | feature | P2 | FRZ-03、FRZ-04、PKG-18 | A2 |  |  |  |
 | A3-CHURN-LATE-WINDOW-DEDUPE | A3-12 首次评估已到 72 小时的向导提醒去重 | fix | P2 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
 | A3-ONBOARDING-START-RESUME | 商户开通向导的数据库开始与续读（PR #160 补登） | feature | P2 |  | A3 |  |  |  |
@@ -841,6 +842,7 @@
 | B7-TERM-FACT-PROVENANCE-RPC | 商户术语仅关联已确认且有效的来源事实（PR #290 补登） | feature | P2 |  | B7 |  |  |  |
 | B7-TM-PG | PostgreSQL 翻译记忆确认与复用（PR #121 补登） | feature | P2 |  | B7 |  |  |  |
 | B7-TM-SITE-LOCALE-PAIR | 翻译记忆读写统一校验站点语言对（PR #251 补登） | feature | P2 |  | B7 |  |  |  |
+| BUYER-PAGES-PUBLISH-WIRE | 商户发布编译链路接入 buyerPages 买家功能页生成 | feature | P2 |  |  |  |  |  |
 | C1-ARTICLE-BODY-STATIC-RENDER | 买家页显示已保存的文章正文而不只显示标题（PR #325 补登） | feature | P2 |  | C1 |  |  |  |
 | C1-FOOTER-SOCIAL-PROFILES | 显示商家配置的站点页脚社交账号（PR #323 补登） | feature | P2 |  | C1 |  |  |  |
 | C1-HEADER-LOGO-HOME-NAME | 装饰性品牌标志不再让首页链接失去名称（PR #301 补登） | feature | P2 |  | C1 |  |  |  |
@@ -922,6 +924,7 @@
 | D5-CHAT-ZH-CN-LEAD-BOUNDARIES | D5 站点客服区分简体中文制造日期、退换货期限问答与真实商务需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-ZH-TW-LEAD-CAPTURE | D5 站点客服识别繁体中文询价、交期、起订量及定制需求 | fix | P2 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | DEPLOY-ADMIN-PROFILE | 测试服后台启动时必须显式指定档位 | fix | P2 |  |  |  |  |  |
+| DOMAIN-C8-UI | 商户后台自定义域名管理工作台（D07 / F03-C8 / OX14） | feature | P2 |  |  |  |  |  |
 | E1-PREFILL-CURRENCY | 为目录报价预填提供可核对来源币种的兼容契约 | feature | P2 | FRZ-05、PKG-01、PKG-08、PKG-30 | E1 |  |  |  |
 | E1-PREFILL-CURRENCY-INTAKE-DOT5 | 核对同一商品重定价后目录预填能否区分币种 | review | P2 | FRZ-05、PKG-01、PKG-08、PKG-30 | E1 |  |  |  |
 | E1-PROFORMA-EMPTY-LINES | E1 拒绝生成已批准但无行项目的正式单据，保留免费样品零元单 | fix | P2 | FRZ-04、FRZ-05、PKG-11、PKG-28 | E1 |  |  |  |
@@ -977,7 +980,10 @@
 | J5-RESUME-REPAIR-AUDIT-QA | 验收单系统补恢复重试的执行归属、幂等与审计落库 | review | P2 | FRZ-04、PKG-17、FIX-M-J5-G |  |  |  |  |
 | J5-SBOM-INVENTORY-BINDING-DOT5 | 核验九项自托管清单到 CycloneDX 组件的逐项绑定与顺序独立性 | review | P2 | PKG-03、PKG-17 |  |  |  |  |
 | J5-UNIFIED-BACKUP-FLAG | 自托管统一备份审计只承认显式布尔启用标记 | fix | P2 | PKG-17 | J5 |  |  |  |
+| LEGAL-RESIGN-GATE | 商户后台 L08 / A1-09 协议重大更新重签拦截与确认页 | feature | P2 |  |  |  |  |  |
 | OPS-KNOWLEDGE-VALIDATION | 运营台 O42 知识条目编辑后撤销过期的本地校验反馈 | fix | P2 | FRZ-09 |  |  |  |  |
+| OPS-STAFF-AUTH-2FA | 平台运营台员工鉴权、签名会话与强制 2FA 中间件拦截（I1-08） | feature | P2 |  |  |  |  |  |
+| SEC-CSP-HEADERS | 为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头 | feature | P2 |  |  |  |  |  |
 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds） | review | P2 | A6-INQUIRY-ESCALATION-THRESHOLDS-PG | A6 |  |  |  |
 | XR-C1-BLK2 | 独立复核买家站首批区块（PR #113 补登） | review | P2 |  | C1 |  |  |  |
 | XR-D2-PLATFORM-FIRST-REPLY | 交叉评审 D2-PLATFORM-FIRST-REPLY（实现分支 agent/dot/d2-platform-first-reply，#274） | review | P2 | D2-PLATFORM-FIRST-REPLY |  |  |  |  |

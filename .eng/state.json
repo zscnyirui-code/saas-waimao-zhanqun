@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "d5c2289e8698e0b330dc123c6309488e6698d203fdac7c3034ee39cca1e3968b",
+  "head": "03e509a0026db027de84ebc38f5107be89d140336df5b2fad82d5720a390e99d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6107,
+  "seq": 6119,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -22667,6 +22667,26 @@
       "status": "ready",
       "title": "锁定工作区协议版本更新后的历史回执与重读",
       "updated_at": "2026-12-13T08:51:30.393Z"
+    },
+    "A11Y-EDITOR-BUYER-H1": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:46:50.959Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "A11Y-EDITOR-BUYER-H1",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 apps/renderer/src/compiler.ts 中为未含 <h1> 的 CONTACT/PRIVACY/TERMS/NOT_FOUND 页面自动补齐语义化 sr-only <h1>（零 CSS 改动，视觉基线零漂移）；在 apps/admin/src/app/facts/incoterms 缺失企业档案（404 missing）态补齐中英双语前往 /facts 完善企业档案的引导 CTA；新增独立锁定验收测试并通过 launch-readiness 校验。",
+          "ts": "2026-12-14T17:46:51.206Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "补齐买家站联系/隐私/条款/404 语义 H1 及贸易术语缺失企业档案引导 CTA",
+      "updated_at": "2026-12-14T17:46:51.206Z"
     },
     "A2-COMPANY-FIGURES-INTAKE-DOT5": {
       "accept": "合成店主及只读成员中英真实设置与 numeric-facts GET，核对无记录、确认零、待确认和确认新值；如证实读回差异仅登记 Dot4 修复，不改权限、原锁、样式或在线数据。",
@@ -32995,6 +33015,26 @@
       "title": "翻译记忆读写统一校验站点语言对（PR #251 补登）",
       "updated_at": "2026-12-12T14:51:22.785Z"
     },
+    "BUYER-PAGES-PUBLISH-WIRE": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:46:51.502Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "BUYER-PAGES-PUBLISH-WIRE",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 apps/admin/src/server/merchant-site-compile.ts 中新增 buildMerchantBuyerPagesInput 并接入 assembleMerchantSiteForPublish 与 compileAndCutoverStorefrontRelease，使真实发布自动产出 /products、/factory、/oem-odm、/downloads、/privacy-center、/inquiry-basket 等多语言买家功能页（零编造事实与证书、站点自建路由优先不被覆盖）；新增独立锁定验收测试 apps/admin/tests/buyer-pages-publish-wire.test.ts。",
+          "ts": "2026-12-14T17:46:51.727Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户发布编译链路接入 buyerPages 买家功能页生成",
+      "updated_at": "2026-12-14T17:46:51.727Z"
+    },
     "BUYER-SITE-TEMPLATES-SLICE": {
       "accept": "补齐 Figma 20:56 Warm Architectural / 20:2628 Midnight Technical / 17:2 & 312:119950 工业目录三套视觉主题、390px 手机粘性底部询盘栏（BM/T01）与 RTL (ar) 逻辑属性；新增 B05/B06/B07/B08/B09/B11/B12/P01/P02+P05/P03/P04 11 套独立页面渲染器并导出；100% 保持既有 BUILTIN_THEMES 与 packages/launch-readiness/tests/fix-m-j3-remaining.test.ts 视觉基线哈希不变；零第三方外链脚本、XSS 严格转义、单页 CSS+JS <= 70KB、prefers-reduced-motion 降级，Playwright 1440x900 与 390x844（含 ar RTL）零溢出零页错零外链请求。",
       "attempts": 0,
@@ -41533,6 +41573,26 @@
       "status": "ready",
       "title": "接通自动合并后主线版本的受控测试服部署触发",
       "updated_at": "2026-12-13T13:15:02.562Z"
+    },
+    "DOMAIN-C8-UI": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:46:52.015Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOMAIN-C8-UI",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "将 /site/domains 从静态说明页升级为完整 D07/F03-C8 域名工作台：新增纯共享校验模块 domain-rules.ts（主机名规范化、拒绝 IP/localhost/保留域、确定性 TXT/CNAME 引导生成）与客户端组件 domains-workbench.tsx（身份核验勾选、TXT/CAA 检查与诚实 B-006 待接入提示、原生 <dialog> OX14 解绑二次确认与焦点恢复、健康事件日志、中英双语与 44px 触控区）；新增独立锁定测试 apps/admin/tests/domain-c8-ui.test.ts。",
+          "ts": "2026-12-14T17:46:52.246Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台自定义域名管理工作台（D07 / F03-C8 / OX14）",
+      "updated_at": "2026-12-14T17:46:52.246Z"
     },
     "DSN-AUTO": {
       "accept": "见 SITE-GAP-AUDIT A6–A7",
@@ -50478,6 +50538,26 @@
       "title": "测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③）",
       "updated_at": "2026-12-13T14:50:36.852Z"
     },
+    "LEGAL-RESIGN-GATE": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:46:52.523Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "LEGAL-RESIGN-GATE",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "新增 /legal-hold 协议重大更新重签拦截与确认页，对齐 packages/tenancy 的 5 类必签协议（TERMS/DPA/PRIVACY/AI_NOTICE/ACCEPTABLE_USE）：纯共享模型 legal-hold-model.ts（含参数解析与防开放重定向）、逐项显式勾选无默认预选的客户端组件 legal-hold-client.tsx、Server Action 签署回执 Cookie 写入与回跳；新增独立锁定测试 apps/admin/tests/legal-resign-gate.test.ts。",
+          "ts": "2026-12-14T17:46:52.750Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "商户后台 L08 / A1-09 协议重大更新重签拦截与确认页",
+      "updated_at": "2026-12-14T17:46:52.750Z"
+    },
     "M-A1": {
       "accept": "docs/spec/modules/ 里 A1 的“验收”一栏有自动化测试且全绿；功能点逐条有测试；有跨租户测试；关键动作写审计日志；后台文案中英文齐全",
       "attempts": 0,
@@ -52988,6 +53068,26 @@
       "title": "运营台 O05/O27 租户 360 详情页与 O43 商户支持工单详情页",
       "updated_at": "2026-12-14T06:01:31.931Z"
     },
+    "OPS-STAFF-AUTH-2FA": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:46:53.027Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-STAFF-AUTH-2FA",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "新增 apps/ops/src/server/staff-session.ts（Web Crypto HMAC-SHA256 签名验签、8 小时短会话、mfaVerified=true 强制校验、防开放重定向与生产 fail-closed 密钥解析）、apps/ops/src/proxy.ts（拦截全部受保护页面 307 跳 /login?next=... 与受保护 API 返回 401，仅放行 /login 与 /api/health）及 /login 强制 TOTP 2FA 登录页与登出动作；新增独立锁定验收测试 apps/ops/tests/ops-staff-auth-2fa.test.ts 并通过生产构建 HTTP 实测。",
+          "ts": "2026-12-14T17:46:53.257Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "平台运营台员工鉴权、签名会话与强制 2FA 中间件拦截（I1-08）",
+      "updated_at": "2026-12-14T17:46:53.257Z"
+    },
     "OPS-UI-RETRY-STATE": {
       "accept": "仅刷新当前路由，保留 URL、查询和基本键盘焦点；现有 URL 驱动的服务端状态为准，刷新仍失败不得显示零条或恢复。合成双语真实组件先验旧行为；不改旧锁、视觉、权限、接口，不新增筛选、队列、写入或真实数据请求。",
       "attempts": 0,
@@ -54051,6 +54151,26 @@
       "status": "completed",
       "title": "纯后端第三十七批：growth-ops 扩展与五份安全响应手册（F1/F4 四比例卡片排版/多图轮播/15-30s视频清单与正版音乐守卫；G2/G3/G4 流失诊断与社媒回写；I1/I2/I5/I6/J5 运营台360全景、FeatureFlag、侵权反通知、数据地图、泄露倒计时、security.txt、季度复查与5份Runbooks）",
       "updated_at": "2026-11-28T15:32:57.445Z"
+    },
+    "SEC-CSP-HEADERS": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:46:53.549Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "SEC-CSP-HEADERS",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 apps/admin/next.config.ts、apps/www/next.config.ts、apps/ops/next.config.ts 统一配置 Content-Security-Policy（default-src 'self'、frame-ancestors 'none'、object-src 'none'、base-uri 'self'、form-action 'self'、禁用 unsafe-eval；admin 允许编辑器预览 frame-src 'self' blob:，www/ops 严格 frame-src 'none'），新增独立锁定测试 apps/ops/tests/sec-csp-headers.test.ts。",
+          "ts": "2026-12-14T17:46:53.772Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头",
+      "updated_at": "2026-12-14T17:46:53.772Z"
     },
     "UX-FIX-LOGIN-PRODUCTS-QUOTES": {
       "accept": "移除 /login 短信原型按钮并改为事件驱动行内错误反馈与渠道一致副标题；/products 与 /quotes 主路由直接挂载可交互工作台并保留只读行业包预览与争议举证队列；同步更新并重锁 3 份测试清单，admin 测试、typecheck、build 与 biome 全绿。",

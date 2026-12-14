@@ -10,6 +10,30 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：三端 Next 应用补齐 Content-Security-Policy 安全响应头（SEC-CSP-HEADERS）</h3>
+      <p>为 admin、www、ops 配置完整 CSP 策略，防止点击劫持、base 标签劫持与插件注入，且兼容 Next.js 水合与编辑器预览。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：为平台运营台补齐员工鉴权与强制 2FA 拦截守卫（OPS-STAFF-AUTH-2FA）</h3>
+      <p>运营台新增 Next.js proxy.ts 鉴权中间件、HMAC-SHA256 签名 ops_session 会话与 /login 强制 TOTP 2FA 登录页，消除未登录直访运营台全部页面的高危缺口。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户后台落地 L08 协议重大更新重签拦截页（LEGAL-RESIGN-GATE）</h3>
+      <p>新增 /legal-hold 协议重签拦截与逐项同意确认流程，覆盖 5 类必签协议、无默认预选与防开放重定向。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户后台落地 D07/C8 自定义域名管理工作台（DOMAIN-C8-UI）</h3>
+      <p>升级 /site/domains，支持域名校验与 TXT/CNAME 引导生成、身份核验确认、CAA 提示、原生弹窗解绑二次确认与健康事件日志。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户发布链路接通买家功能页模板编译（BUYER-PAGES-PUBLISH-WIRE）</h3>
+      <p>merchant-site-compile.ts 组装真实租户与上架商品数据并向 compileStaticSiteRelease 传入 buyerPages，使产品目录、工厂实力、OEM/ODM、资料下载、隐私中心与询盘篮页在发布时自动生成。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐买家基础页语义 H1 与贸易术语空档案引导入口（A11Y-EDITOR-BUYER-H1）</h3>
+      <p>买家站联系/隐私/条款/404 页面具备完整 &lt;h1&gt; 无障碍层级；/facts/incoterms 未建档时提供跳转 /facts 完善企业档案的明确入口。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通买家站 storefront-worker 询盘与页脚举报直连真库及商户收件箱受控回复闭环（LAUNCH-P0-INQUIRY-WORKER-PG）</h3>
       <p>在 apps/storefront-worker/src/api.ts、index.ts、types.ts 接入 pgEdge 只写真库入口，按主机名与已发布产物解析可信站点归属，表单与 JSON 询盘直连 acceptPublicInquiryInDb、页脚举报 /_api/report 直连 acceptFooterReportInDb，并补齐覆盖 PGlite 与原生 PG 的端到端独立锁测。</p>
     </article>
