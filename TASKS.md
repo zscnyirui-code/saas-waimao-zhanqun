@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1186 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1190 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 917 |
+| 就绪（ready） | 921 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 917
+## 就绪（ready）· 921
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -459,6 +459,7 @@
 | D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5 | 复核中文询盘紧贴分组数量时摘要丢单位或截尾 | review | P1 | FRZ-05、PKG-04、PKG-10、PKG-13、PKG-32 | D2 |  |  |  |
 | D3-BILINGUAL-ATTACHMENT-RECHECK | D3 双语草稿重拟时剔除失效附件并核对审计 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
 | D3-BILINGUAL-FACT-LOCALE | D3 双语回复草稿按实际买家语言无损格式化已核实事实 | fix | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
+| D3-BILINGUAL-TRADITIONAL-ZH | 双语回复草稿的繁中买家正文与选定语言一致 | fix | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
 | D3-DAY14-FOLLOWUP | 为无后续的报价补齐第十四天跟进草稿 | fix | P1 | FRZ-05、PKG-03、PKG-10、PKG-32 | D3 |  |  |  |
 | D3-DAY14-FOLLOWUP-INTAKE-DOT5 | 核对报价跟进草稿第十四天的独立提醒阶段 | review | P1 | FRZ-05、PKG-03、PKG-10、PKG-32 | D3 |  |  |  |
 | D3-DRAFT-COMMERCIAL-PENDING | D3 询盘草稿将无依据的英文商业承诺替换为明确待填项 | fix | P1 | FRZ-05、PKG-01、PKG-04、PKG-08、PKG-10、PKG-13、PKG-15、PKG-32 | D3 |  |  |  |
@@ -511,6 +512,7 @@
 | E1-OWN-INQUIRY-QUOTE-DRAFT-HTTP | 为本人接单的询盘提供内部报价草稿接口 | feature | P1 | FRZ-04、FRZ-09、PKG-18 | E1 |  |  |  |
 | E1-OWN-INQUIRY-QUOTE-DRAFT-READ-PG | 商户按询盘和报价编号读取本人未发送草稿 | feature | P1 |  | E1 |  |  |  |
 | E1-PROFORMA-TAX-LOCALE-INTAKE-DOT5 | 核对并登记英文形式发票默认税费提示的语言缺口 | review | P1 | FRZ-05、PKG-03、PKG-11、PKG-28 | E1 |  |  |  |
+| E1-QUOTE-DRAFT-SESSION-RETRY-QA | 锁定同一商户成员重新登录后重试只保留一份内部报价草稿 | review | P1 | FRZ-04、FRZ-09、PKG-18 | E1 |  |  |  |
 | E1-QUOTE-INCOTERMS | E1 报价草稿支持企业档案中的其余六个贸易术语并提供双语进口责任提示 | fix | P1 | FRZ-04、FRZ-05、PKG-03、PKG-11、PKG-15、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-LINE-UNIT | E1 报价草稿、修订和双语单据逐行保留计量单位 | fix | P1 | FRZ-04、FRZ-05、PKG-11、PKG-15、PKG-28 | E1 |  |  |  |
 | E1-QUOTE-PLACE-INTAKE-DOT5 | 核对未发报价草稿能否保留贸易术语指定地点 | review | P1 | FRZ-04、FRZ-05、PKG-03、PKG-11、PKG-15、PKG-28 | E1 |  |  |  |
@@ -915,6 +917,7 @@
 | E4-DISPUTE-EVIDENCE-QUEUE | 已记录争议的待举证清单（PR #203 补登） | feature | P2 |  | E4 |  |  |  |
 | E4-DISPUTE-STATUS-READ-PG | E4 按已知争议编号只读核对举证与结案状态 | feature | P2 | FRZ-04、FRZ-05、PKG-04、PKG-11、PKG-18 | E4 |  |  |  |
 | F12-MOTION-OPS-KEYBOARD | Renderer 轮播/跑马灯显式播放暂停控制（Figma 12）与运营台 F12 键盘焦点闭环（Figma 14） | feature | P2 |  |  |  |  |  |
+| F2-PLAN-CALENDAR-DATE | 社媒周计划拒绝不存在的起始日，避免自动排至下月 | fix | P2 | FRZ-04、FRZ-05、PKG-08、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
 | F2-SHOT-LIST | 商户拍摄清单读取与标记不拍（PR #188 补登） | feature | P2 |  | F2 |  |  |  |
 | FIX-A6-INBOX-DEDUPE | 修复站内通知落库与按收件人去重（PR #122 补登） | fix | P2 |  | A6 |  |  |  |
 | FIX-B3-05-PALETTE | 按品牌颜色样本频次提取主辅色（PR #128 补登） | fix | P2 |  | B3 |  |  |  |
@@ -943,6 +946,7 @@
 | I18N-ADMIN-LANGUAGE-RANGE-SHAPE | 后台语言协商忽略缺段或拼写错误的浏览器语言标签 | fix | P2 | FRZ-05、FRZ-09 |  |  |  |  |
 | I18N-ADMIN-LANGUAGE-ZERO-QUALITY | 后台忽略浏览器明确拒绝的语言偏好（PR #306 补登） | feature | P2 |  |  |  |  |  |
 | I18N-MERCHANT-RPC-ERROR-LOCALE | 商户 RPC 公开错误提示采用有效浏览器语言偏好 | fix | P2 | FRZ-05、FRZ-09、PKG-15 |  |  |  |  |
+| J4-CANARY-ERROR-RATE-BOUND | 金丝雀配置拒绝高于 100% 的错误率上限 | fix | P2 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-POST141056A1-LAUNCH-RECEIPTS-DOT5 | 复盘 141056a1 后主线的发布、获客询盘与部署证据 | review | P2 | FRZ-04、PKG-25 |  |  |  |  |
 | J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5 | 复盘 6aa4ae3f 后编辑器发布、买家站与测试服回执边界 | review | P2 | FRZ-04、FRZ-05、PKG-18、PKG-27 | J4 |  |  |  |
 | J4-POSTCAC4F9AD-LAUNCH-RECEIPTS-DOT5 | 复核 cac4f9ad 后买家询盘、商户入口和测试服部署回执 | review | P2 | FRZ-04、PKG-25 | J4 |  |  |  |

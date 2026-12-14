@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：保留旧员工审计的数据库升级前判定（J4-STAFF-AUDIT-UPGRADE-PLAN）</h3>
+      <p>补充只读核验、停升条件和隔离恢复验证步骤；以合成库验证历史审计可能阻止 0900，文件清单通过不再被当作可升级证明。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：金丝雀演练拒绝超过百分之百的错误率上限（J4-CANARY-ERROR-RATE-BOUND）</h3>
+      <p>启动与配置读取统一拒绝不可能的比例。修正配置后可从原阶段继续，不会因错误配置提前放量或误报回滚。未改变毫秒阈值与遥测语义。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记目录价格向报价预填交接时的币种缺口（E1-PREFILL-CURRENCY-INTAKE-DOT5）</h3>
       <p>本地合成目录三种币值预填结果无法区分。仅登记兼容契约，不表示已接通或影响实际报价。</p>
     </article>
