@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "4fd0d7f526bab367076d359394c1c1b4801a31bb9ec976bb59e0ca0558963c0b",
+  "head": "d89da6778bdb5ebb53dd334f32c3342fed64f1cbb1f6e71821ce67dfc28ab1d8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5621,
+  "seq": 5622,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23060,11 +23060,17 @@
       "id": "A3-INDUSTRY-CONFIRM-HTTP",
       "kind": "feature",
       "module": "A3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "在 apps/admin 新增同源 POST /api/onboarding/industry，严格仅接受 sessionId、industryCode、businessType 三项字段（拒绝查询参数、非 application/json 媒体类型 415、超过 4096 字节载荷 413、原型污染键及客户端伪造租户/成员/版本字段 400），由服务端会话读取 MEMBER 身份并复用 @platform/db-repositories/onboarding-industry 的 confirmOnboardingIndustry 事务（不重写 SQL），全部响应设置 Cache-Control: private, no-store。独立锁测覆盖真实开向导、读目录、确认推进到 MARKETS、同会话与换会话续读同一 sessionId、双绑定同版、完成与进入事件各一次、同选重试幂等（含目录升版/旧版退役后不升版）及冲突/失效/事务中止零部分变更与跨租户隔离。",
+          "ts": "2026-12-14T00:30:28.596Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商户经后台提交行业和业务类型并从目标市场续做",
-      "updated_at": "2026-12-13T14:34:57.072Z"
+      "updated_at": "2026-12-14T00:30:28.596Z"
     },
     "A3-INDUSTRY-CONFIRM-HTTP-INTAKE-DOT5": {
       "accept": "A3-01/02/14：对照 #160、#315、#733、实际后台及 RPC 入口、测试锁与在途 PR，区分仓储写入和商户可调用接口。缺口成立时仅登记缺失的 HTTP 适配，不改业务、旧锁或既有任务状态，不真实登录或外发。",

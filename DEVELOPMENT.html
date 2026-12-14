@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-13">2026-12-13</time> · gemini:swarm：新增商户后台确认向导行业与业务类型同源 POST 接口（A3-01/02/14）（A3-INDUSTRY-CONFIRM-HTTP）</h3>
+      <p>在 apps/admin 落地 POST /api/onboarding/industry，服务端会话绑定 MEMBER 身份并复用 confirmOnboardingIndustry 原子绑定租户与向导行业版本、推进至 MARKETS 步骤，保持无参 POST /api/onboarding/session 续读契约不变。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：关闭资料进件或批量复核时恢复键盘焦点（ADM-FACT-DRAWER-FOCUS）</h3>
       <p>使用键盘关闭抽屉后，可从刚才打开它的按钮继续操作。</p>
     </article>
