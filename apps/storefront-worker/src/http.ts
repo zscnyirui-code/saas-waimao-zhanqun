@@ -108,7 +108,7 @@ export function errorResponse(err: unknown): Response {
   return jsonResponse(appErr.status, appErr.toJSON(), { noindex: true })
 }
 
-export async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+export async function readBoundedBytes(request: Request, maxBytes: number): Promise<Uint8Array> {
   const contentLengthHeader = request.headers.get('content-length')
   if (contentLengthHeader !== null) {
     const declaredLength = Number(contentLengthHeader)
@@ -121,7 +121,12 @@ export async function readBoundedBody(request: Request, maxBytes: number): Promi
   if (buffer.byteLength > maxBytes) {
     throw new PayloadTooLargeError(maxBytes)
   }
-  return new TextDecoder().decode(buffer)
+  return new Uint8Array(buffer)
+}
+
+export async function readBoundedBody(request: Request, maxBytes: number): Promise<string> {
+  const bytes = await readBoundedBytes(request, maxBytes)
+  return new TextDecoder().decode(bytes)
 }
 
 export async function parseJsonObjectBody(request: Request, maxBytes: number): Promise<Record<string, unknown>> {
