@@ -120,7 +120,7 @@ describe('H4-CHUNK-REVISION-IDENTITY: distinguish chunk citations across in-plac
       tenantId,
       docId: 'manual-01',
       fileName: 'manual.pdf',
-      visibility: 'MERCHANT_INTERNAL',
+      visibility: 'INTERNAL',
       pages: [{ pageNumber: 2, text: 'Thermal cutoff switch calibration procedure.' }],
     })
     const page2Id = initial[0]?.chunkId ?? ''
@@ -131,7 +131,7 @@ describe('H4-CHUNK-REVISION-IDENTITY: distinguish chunk citations across in-plac
       tenantId,
       docId: 'manual-01',
       fileName: 'manual.pdf',
-      visibility: 'MERCHANT_INTERNAL',
+      visibility: 'INTERNAL',
       pages: [{ pageNumber: 4, text: 'Thermal cutoff switch calibration procedure.' }],
     })
     const page4Id = moved[0]?.chunkId ?? ''
@@ -155,7 +155,7 @@ describe('H4-CHUNK-REVISION-IDENTITY: distinguish chunk citations across in-plac
       tenantId,
       docId: 'manual-01',
       fileName: 'manual.pdf',
-      visibility: 'MERCHANT_INTERNAL',
+      visibility: 'INTERNAL',
       pages: [{ pageNumber: 2, text: 'Thermal cutoff switch calibration procedure v3.' }],
     })
     const recreatedId = recreated[0]?.chunkId ?? ''
