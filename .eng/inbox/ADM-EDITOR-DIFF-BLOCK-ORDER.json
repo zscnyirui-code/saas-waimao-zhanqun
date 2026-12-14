@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-DIFF-BLOCK-ORDER",
+      "title": "后台版本摘要识别顶层区块相对顺序变化，不误报无差异",
+      "kind": "fix",
+      "priority": "P2",
+      "deps": [
+        "C3-PUCK-B",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "module": "C3",
+      "fps": [
+        "C3-08"
+      ],
+      "accept": "仅修 apps/admin/src/server/editor-lifecycle.ts 的只读 describeVersionDiff 比较结果。选定语言两个快照中共同顶层区块的相对顺序变化需在中英文 summaryLines 准确提示，不能误称无差异；仅插入或删除但共有顺序未变不得误报重排。保留原增删改分类、字段提示、根变更和独立语言语义；不改 API 结构、数据库查询、鉴权、锁、保存恢复、发布或 UI。只用合成快照与隔离库独立验收，原冻结不改。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-DIFF-BLOCK-ORDER",
+      "text": "C3-08 按旧稿顶层位置核对新稿中的共有区块，遇到逆序才增加一条双语提示，无新增编号或正文。插槽仍走原字段比较，读权限、查询、历史与冲突卡均未改动。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-DIFF-BLOCK-ORDER",
+      "text": "98cba242 新锁验收原 6 红 8 绿，现 14/14。定向回归：商户后台 217/217，编辑引擎 6/6，15 锁、类型与 Biome 通过。四块子序列全排列对照 4225/4225；离线 Chromium 中英三宽验证两处摘要 6/6。仅合成快照与隔离库，未部署。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-EDITOR-DIFF-BLOCK-ORDER",
+      "title": "版本对比显示顶层区块顺序变化",
+      "summary": "只调换区块顺序时不再误报无差异。仅由增删导致的位置偏移不会误报重排。"
+    }
+  ]
+}

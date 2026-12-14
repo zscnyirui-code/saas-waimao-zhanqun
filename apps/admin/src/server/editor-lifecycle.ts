@@ -161,6 +161,20 @@ function indexBlocks(page: PageData | null): Map<string, AnyBlock> {
   return map
 }
 
+// 只比较仍在顶层的共有区块。插删造成的下标偏移不算重排，插槽内容由父区块的字段差异报告。
+function topLevelOrderChanged(before: PageData | null, after: PageData | null): boolean {
+  if (!before || !after) return false
+  const positions = new Map(before.content.map((block, index) => [block.props.id, index]))
+  let previous = -1
+  for (const block of after.content) {
+    const index = positions.get(block.props.id)
+    if (index === undefined) continue
+    if (index < previous) return true
+    previous = index
+  }
+  return false
+}
+
 export async function describeVersionDiff(
   db: Db,
   session: PageSession,
@@ -221,6 +235,9 @@ export async function describeVersionDiff(
     const rootChanged = !deepEqual(before?.root?.props ?? {}, after?.root?.props ?? {})
     if (rootChanged) {
       summaryLines.push(zh ? '页面基础设置（标题/描述）有变化' : 'Page metadata (title/description) changed')
+    }
+    if (topLevelOrderChanged(before, after)) {
+      summaryLines.push(zh ? '顶层区块的排列顺序已更改' : 'The order of top-level blocks changed')
     }
     if (summaryLines.length === 0) {
       summaryLines.push(zh ? '该语言内容无差异' : 'No differences in this locale')
