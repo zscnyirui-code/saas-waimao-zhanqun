@@ -448,6 +448,29 @@ function renderUtilityMessage(props: Record<string, unknown>, idAttr: string, ct
   return `<section${idAttr} class="block-utility utility-${escapeHtml(kind)}"><div class="container"><h1>${escapeHtml(asString(props.title))}</h1>${text ? `<p>${escapeHtml(text)}</p>` : ''}${search}${actions ? `<div class="utility-actions">${actions}</div>` : ''}</div></section>`
 }
 
+const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/
+const VIMEO_VIDEO_ID_RE = /^\d{6,12}$/
+
+function parseValidVideoEmbed(raw: unknown): { readonly provider: 'youtube' | 'vimeo'; readonly videoId: string } | null {
+  if (!raw || typeof raw !== 'object') return null
+  const rec = raw as Record<string, unknown>
+  const provider = rec.provider
+  const videoId = typeof rec.videoId === 'string' ? rec.videoId.trim() : ''
+  if (provider === 'youtube' && YOUTUBE_VIDEO_ID_RE.test(videoId)) {
+    return { provider: 'youtube', videoId }
+  }
+  if (provider === 'vimeo' && VIMEO_VIDEO_ID_RE.test(videoId)) {
+    return { provider: 'vimeo', videoId }
+  }
+  return null
+}
+
+function renderVideoPlayControls(labelSubject: string): string {
+  const trimmed = labelSubject.trim()
+  const ariaLabel = trimmed ? `Play video: ${trimmed}` : 'Play video'
+  return `<button type="button" class="btn btn-primary video-play-btn" data-video-trigger="true" aria-label="${escapeHtml(ariaLabel)}">Play video</button><p class="video-privacy-note">Video loads only after you press play.</p>`
+}
+
 function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): string {
   return blocks
     .map((raw) => {
@@ -523,9 +546,13 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           ? `<div class="hero-media hero-carousel" data-carousel="true"><div class="carousel-track">${slides}</div><div class="carousel-controls"><button type="button" class="carousel-prev" aria-label="Previous slide">&lsaquo;</button><button type="button" class="carousel-next" aria-label="Next slide">&rsaquo;</button></div></div>`
           : ''
       } else if (media.kind === 'video') {
-        const video = asRecord(media.video)
+        const validEmbed = parseValidVideoEmbed(media.video)
         const poster = renderResolvedImage(media.poster, ctx, { isLcpCandidate: true, className: 'hero-poster', requireAsset: true })
-        mediaHtml = `<div class="hero-media video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${poster}</div>`
+        mediaHtml = validEmbed
+          ? `<div class="hero-media video-placeholder" data-provider="${escapeHtml(validEmbed.provider)}" data-video-id="${escapeHtml(validEmbed.videoId)}">${poster}${renderVideoPlayControls(headline)}</div>`
+          : poster
+            ? `<div class="hero-media">${poster}</div>`
+            : ''
       }
       const actionsHtml =
         props.primaryAction || props.secondaryAction
@@ -595,9 +622,14 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
     }
     case 'Video': {
       const title = asString(props.title, 'Video')
-      const video = asRecord(props.video)
+      const validEmbed = parseValidVideoEmbed(props.video)
       const posterHtml = props.poster ? renderResolvedImage(props.poster, ctx, { className: 'video-poster' }) : ''
-      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2><div class="video-placeholder" data-provider="${escapeHtml(asString(video.provider))}" data-video-id="${escapeHtml(asString(video.videoId))}">${posterHtml}</div></section>`
+      const bodyHtml = validEmbed
+        ? `<div class="video-placeholder" data-provider="${escapeHtml(validEmbed.provider)}" data-video-id="${escapeHtml(validEmbed.videoId)}">${posterHtml}${renderVideoPlayControls(title)}</div>`
+        : posterHtml
+          ? `<div class="video-poster-only">${posterHtml}</div>`
+          : ''
+      return `<section${idAttr} class="block-video container"><h2>${escapeHtml(title)}</h2>${bodyHtml}</section>`
     }
     case 'Faq': {
       const title = asString(props.title)
@@ -1164,11 +1196,14 @@ const BLOCK_CSS: readonly string[] = [
   `.hero-split .hero-media img { border-radius: var(--radius-lg); width: 100%; object-fit: cover; }`,
   `.hero-full-bleed { position: relative; isolation: isolate; color: var(--color-on-primary); background: var(--color-primary); overflow: hidden; }`,
   `.hero-full-bleed .hero-inner { position: static; min-height: 28rem; align-content: center; }`,
-  `.hero-full-bleed .hero-media { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media:not(.video-placeholder) { position: absolute; inset: 0; z-index: -1; }`,
+  `.hero-full-bleed .hero-media.video-placeholder { position: relative; z-index: 1; color: var(--color-text); }`,
   `.hero-full-bleed .hero-media img { width: 100%; height: 100%; object-fit: cover; }`,
   `.hero-full-bleed .hero-copy { position: relative; max-width: 40rem; padding-block: 3rem; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }`,
   `.hero-boxed .hero-inner { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 2rem; }`,
   `.hero-boxed .hero-media img { border-radius: var(--radius-md); width: 100%; }`,
+  `.block-video .video-placeholder, .hero-media.video-placeholder { position: relative; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border); background: var(--color-surface); }`,
+  `.video-placeholder iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; display: block; }`,
   `@media (min-width: 48rem) { .hero-split .hero-inner { grid-template-columns: 1fr 1fr; } .hero-split.align-end .hero-copy { order: 2; } }`,
   // ProductGrid 变体
   `.product-grid-image-top .card { display: flex; flex-direction: column; gap: 0.5rem; }`,
@@ -1333,21 +1368,30 @@ function buildInteractiveJs(flags: InteractiveNeeds): string {
   }
   if (flags.hasVideoTrigger) {
     parts.push(
+      '  function activateVideoTrigger(btn) {',
+      '    var box = btn.closest(".video-placeholder");',
+      '    if (!box || box.querySelector("iframe")) return;',
+      '    var provider = box.getAttribute("data-provider");',
+      '    var vid = box.getAttribute("data-video-id") || "";',
+      '    var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
+      '    if (!src) return;',
+      '    var frame = document.createElement("iframe");',
+      '    frame.src = src;',
+      '    frame.title = btn.getAttribute("aria-label") || "Video player";',
+      '    frame.allow = "autoplay; fullscreen; picture-in-picture";',
+      '    frame.allowFullscreen = true;',
+      '    box.innerHTML = "";',
+      '    box.appendChild(frame);',
+      '    if (typeof frame.focus === "function") frame.focus();',
+      '  }',
       '  document.querySelectorAll("[data-video-trigger]").forEach(function (btn) {',
-      '    btn.addEventListener("click", function () {',
-      '      var box = btn.closest(".video-placeholder");',
-      '      if (!box) return;',
-      '      var provider = box.getAttribute("data-provider");',
-      '      var vid = box.getAttribute("data-video-id") || "";',
-      '      var src = provider === "youtube" ? "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(vid) + "?autoplay=1" : provider === "vimeo" ? "https://player.vimeo.com/video/" + encodeURIComponent(vid) + "?autoplay=1" : "";',
-      '      if (!src) return;',
-      '      var frame = document.createElement("iframe");',
-      '      frame.src = src;',
-      '      frame.title = btn.getAttribute("aria-label") || "Video player";',
-      '      frame.allow = "autoplay; fullscreen; picture-in-picture";',
-      '      frame.allowFullscreen = true;',
-      '      box.innerHTML = "";',
-      '      box.appendChild(frame);',
+      '    btn.addEventListener("click", function () { activateVideoTrigger(btn); });',
+      '    btn.addEventListener("keydown", function (ev) {',
+      '      if (ev.key === "Enter") { ev.preventDefault(); activateVideoTrigger(btn); }',
+      '      else if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); }',
+      '    });',
+      '    btn.addEventListener("keyup", function (ev) {',
+      '      if (ev.key === " " || ev.key === "Spacebar") { ev.preventDefault(); activateVideoTrigger(btn); }',
       '    });',
       '  });',
     )
@@ -1492,6 +1536,12 @@ function detectInteractiveNeeds(settings: SiteSettings, pages: readonly SitePage
       if (blk.type === 'Consult' && props._variant === 'modal') hasDialogFallback = true
       if (blk.type === 'Purchase' && props._variant === 'quick-view') hasDialogFallback = true
       if ((blk.type === 'GlobalTrade' || blk.type === 'Showcase') && props.video) hasVideoTrigger = true
+      if (blk.type === 'Hero' && asRecord(props.media).kind === 'video' && parseValidVideoEmbed(asRecord(props.media).video) !== null) {
+        hasVideoTrigger = true
+      }
+      if (blk.type === 'Video' && parseValidVideoEmbed(props.video) !== null) {
+        hasVideoTrigger = true
+      }
       if (blk.type === 'Showcase' || blk.type === 'Tabs') hasShowcaseControls = true
       if (blk.type === 'InquiryCart') hasCart = true
       if (blk.type === 'Hero' && asRecord(props.media).kind === 'carousel') hasCarousel = true
