@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "629344780d4c84c562dbad71a649ca66c897a975bd7ee02f4fbb3d58170633e8",
+  "head": "500ac66682065a91cd5229dfcf514cb708bfa7a39d9fbae41c50d60eb659636f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6128,
+  "seq": 6134,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35832,6 +35832,37 @@
       "title": "登记全量 PostgreSQL 发布仓储的旧接口合同缺口",
       "updated_at": "2026-12-13T15:53:22.818Z"
     },
+    "C6-PRODUCT-COPY-RELEASE-DOT5": {
+      "accept": "隔离全迁移库，两款相近型号以真实商户草稿接口写读文案，显式本地发布。核对缺简中时回退默认语、补简中后重发前不变、重发后仅该款简中目录和详情及搜索改用译文，旧版保留。商品状态为夹具，不验证审批或真实部署。",
+      "attempts": 0,
+      "created_at": "2026-12-14T20:32:21.573Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PRODUCT-COPY-RELEASE-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B4-07 / C2-05 / C6-01、07。PGlite 全迁移，合成同店 C-12 / C-12P。真实商户文案路由 4 PUT、5 GET；甲未保存简中时接口回空，买家依英文默认语显示。两次 publishReleaseAction 均取得 LIVE 和质检编号；补译前、补译重发前与重发后本地 Worker 共 24 GET，分别核目录卡片与链接、详情和分享标题描述、按路径的搜索标题摘要。重发前八份响应不变，重发后仅甲简中改用译文，回读首版八个存储对象文本一致。",
+          "ts": "2026-12-14T20:32:21.791Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收商户补存单款商品译文后买家目录、详情与搜索随发布切换",
+      "updated_at": "2026-12-14T20:32:21.791Z"
+    },
     "C6-PRODUCT-MAIN-PHOTO": {
       "accept": "Dot2：全迁移隔离库同店两款在架品，商品级 MAIN 关联已确认且实拍另获公开许可。显式发布两版，本地 Worker 核对中英目录与详情各自的公开派生图字节和替代文本。仅甲换图，重发前不变，重发后仅甲变，乙图与旧版字节不变。未获许可不配图。无公开契约先记录阻塞，不拿私有原件或猜图。",
       "attempts": 0,
@@ -38569,6 +38600,35 @@
       "status": "ready",
       "title": "校验公开询盘请求对应的已发布站点",
       "updated_at": "2026-12-14T08:09:04.823Z"
+    },
+    "D1-PUBLIC-OWNER-INBOX-DOT5": {
+      "accept": "全迁移合成库中，同一受信站点两条不同键的普通表单各只返回 accepted:true，店主每次重开收件箱各新增一个 NEW/WEB_FORM 摘要；反序原键原文重试不改变两条记录的编号、状态、渠道或受理时间。不接页面、Worker、正式站点解析、自动分派或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T21:26:54.918Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-PUBLIC-OWNER-INBOX-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "175b0569，D1-06 → D2-01/03。PGlite 全 81 份迁移，预置合成店主和受信站点，未预插询盘。#991 仅写入口立即由 #352 店主端独立事务读回，四次受理、五次开箱，条数 0→1→2→2→2。新验收 1/1，加两条正向对照共 3/3（另 12 未选）；包类型、Biome、锁校验通过。#1120 的同源 Worker 联验另计。",
+          "ts": "2026-12-14T21:26:55.146Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定公开询盘受理后店主收件箱新增与正常重试不重记",
+      "updated_at": "2026-12-14T21:26:55.146Z"
     },
     "D1-QUOTE-ATTRIBUTION-REPLAY-QA": {
       "accept": "D1-05/06/10：本地合成两名买家同款单品询价，经 Worker 显式 JSON 提交，交错同键改值重放，商户 inquiries.list 按原询盘号核对商品、数量、来源、帖子和去查询串及片段的落地路径；每人只收一笔。无外联，不含真实表单、发信或 PG。",
@@ -45578,6 +45638,28 @@
       "status": "ready",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-14T08:30:20.487Z"
+    },
+    "FIX-VERIFY-LOCKED-TESTS-REPORT": {
+      "accept": "1. Vitest 批次非零退出但存在合法 JSON 报告时，仍严格 fail-closed（ok: false），只将真实失败/未执行文件写入 failures 并附批次编号与首个失败断言摘要，已通过文件保留在 executedFiles；2. 非零退出但全部匹配文件通过（如进程崩溃）时仍严格 ok: false 并附批次号、exit 与 stderr 尾部；3. 报告缺失、超时或进程异常时严格 fail-closed（executedFiles 为空），全部文件标未核验并附批次诊断与输出尾部；4. 保留既有锁定测试零改动，新锁测先红后绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T20:49:13.336Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-VERIFY-LOCKED-TESTS-REPORT",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检核实 PR #1163（f98fbfa）在 Core 批次 1292.2s 非零退出时，因 tools/accept/verify-locked-tests.mjs 将 r.status !== 0 与报告缺失合并处理且丢弃 stdout/stderr，导致整批 12 个（或大包 80 个）锁定文件全部被虚标为 vitest 执行失败（exit=1），掩盖真实失败文件与断言（Dot5 在 #1163 评论核实同症）。现已在保持 100% fail-closed 与不改任何既有锁定测试的前提下：1）在 spawnVitestAsync 保留有界 stderr/stdout 尾部片段（4KB）；2）存在有效 report.testResults 且未超时/未出错时，即使 exit 非零仍逐文件核验，只将实际失败（含批次编号 #i/n、包路径与首个失败断言摘要）或 status=missing 文件写入 failures，已通过文件保留在 executedFiles；若所有匹配文件通过但进程非零退出，仍追加批次非零退出失败与 stderr 尾部保持必红；3）报告缺失、超时（支持可选 batchTimeoutMs）或进程异常时严格 fail-closed（executedFiles 为空），全批文件标“未核验”并在末尾保留批次诊断与输出尾部。新增 J2-03 独立锁定测试 tools/accept/tests/fix-verify-locked-tests-report.test.mjs（.eng/test-locks/locks-fix-verify-locked-tests-report-tests.json）已证实先红后绿（5/5 全绿），与 fix-verify-locked-tests-timeout（4/4）、fix-eng19-hardening（14/14）、secret-scan、check-engineering、check-links、check-workflows 全绿（因容器离线未装 node_modules，pnpm lint 与完整 pnpm accept 交由 agents-ci 执行）。因修改受保护路径 tools/accept/，按 §3.17/§3.19 推完最后一个提交后自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-14T20:49:13.502Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告",
+      "updated_at": "2026-12-14T20:49:13.502Z"
     },
     "FIX-VERIFY-LOCKED-TESTS-TIMEOUT": {
       "accept": "1. verifyLockedTestsExecuted 对大包（>80 文件）按批拆片并以有界并发（默认 2，可配置 1..4）真实执行全部锁定测试并汇总每个文件结果；2. 任意测试失败、缺失或跳过仍严格 fail-closed 返回 ok: false；3. tools/accept/run.mjs 的 verify:locked-tests 保留 required: true 且超时预算 >= 35 分钟，.github/workflows/agents-ci.yml timeout-minutes >= 90；4. 新增独立锁定测试在修复前红灯、修复后全绿，现有 eng 与 accept 门禁全绿。",
