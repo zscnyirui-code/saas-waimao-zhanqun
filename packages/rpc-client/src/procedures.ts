@@ -525,6 +525,7 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
     name: 'social.generatePlan',
     permission: 'content_plan.manage',
     mode: 'write',
+    idempotentWrite: true,
     handler: async (ctx, input) => {
       const reader = runtime.catalogFacts.readerForTenant(ctx.tenantId)
       const knownIds = [...(knownFactIdsByTenant.get(ctx.tenantId) ?? [])]

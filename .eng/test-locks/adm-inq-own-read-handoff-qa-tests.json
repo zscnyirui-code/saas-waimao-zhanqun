@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T00:00:16.404Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-inq-own-read-handoff-qa.test.ts",
+      "sha256": "c8c15de85c813cea04fb6579f766f61aaa7e16a951b8448a602f6aa2e1d5697b"
+    }
+  ]
+}

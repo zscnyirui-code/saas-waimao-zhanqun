@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 970 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 986 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 708 |
+| 就绪（ready） | 724 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 708
+## 就绪（ready）· 724
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -54,6 +54,8 @@
 | FIX-D1-ATTRIBUTION-TYPE-IMPORT | 恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3） | fix | P0 | FRZ-08、PKG-12 | D1 |  |  |  |
 | FIX-GITHUB-API-RATELIMIT | 修复 GitHub Actions 速率耗尽风暴、错误掩盖与 Git-v2 兜底读取 | fix | P0 |  |  |  |  |  |
 | FIX-HEALER-STALE-TAKEOVER | 修复 agents-pr-healer 停滞草稿自刷 updated_at 秒摘除及 30 PR 截断漏洞 | fix | P0 |  |  |  |  |  |
+| FIX-INBOX-BLOCKER-OWNER-GUARD | 保留所有者专属阻塞项的销项授权 | fix | P0 |  | J2 |  |  |  |
+| FIX-INBOX-BLOCKER-RESOLVE | 分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突 | fix | P0 |  | J2 |  |  |  |
 | J4-DEPLOY-MIGRATION-PROOF | 测试服部署后离线对账：按目标提交核对迁移回执和完整已应用清单 | infra | P0 | ENG-DEPLOY-RECEIPT、J4-MIGRATION-UPGRADE-PREFLIGHT |  |  |  |  |
 | LAUNCH-REAL-PG-E2E | 测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③） | chain | P0 | FRZ-04 |  |  |  |  |
 | UX-FIX-LOGIN-PRODUCTS-QUOTES | 修复 /login 原型按钮与 /products /quotes 主入口假控件 | fix | P0 | FRZ-04 |  |  |  |  |
@@ -168,8 +170,10 @@
 | ADM-MOBILE-DRAFT-CONSENT | M08 本地草稿修改展会区块可见性后清除先前的预览确认 | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
 | ADM-MOBILE-M06-M13 | 补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
+| ADM-ONBOARDING-CONFIRM-INDUSTRY | 开通向导显式保存已发布行业和业务类型 | feature | P1 | FRZ-09、ADM-UI、PKG-13、PKG-18 | A3 |  |  |  |
 | ADM-ONBOARDING-ERROR-FOCUS | 开通向导点击下一步受阻时定位到站点语言或旧址错误字段 | fix | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
 | ADM-ONBOARDING-INDUSTRY-DIRECTORY | 开通向导首步按需查看已启用且有发布版的行业目录 | feature | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
+| ADM-ONBOARDING-RESUME | 开通向导：显式开始或续读并显示服务端断点 | feature | P1 | FRZ-09、ADM-UI、PKG-13 | A3 |  |  |  |
 | ADM-PROD-ASSET-LINKS | 商户后台：按商品分页读取已关联的媒体与文件 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B4 |  |  |  |
 | ADM-PROD-ATTRIBUTE-ENTRY | 产品桌面工作台直达既有自定义属性页并按固定来源返回 | feature | P1 | FRZ-09、ADM-UI | B6 |  |  |  |
 | ADM-PROD-COPY-GET | 商户后台按商品编号及指定语言读取已存文案 | feature | P1 | FRZ-09、PKG-04、PKG-08、PKG-34 | B4 |  |  |  |
@@ -314,6 +318,7 @@
 | D1-D2-OPEN-WINDOW-RPC-DOT5 | 锁定买家首笔询盘合并边界与新会话的产品归属 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
 | D1-D3-FACT-REFRESH-RPC-DOT5 | 锁定买家询盘在产品规格更正后重新起草的事实版本 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D3 |  |  |  |
 | D1-E1-DRAFT-RETENTION-DOT5 | 锁定关联报价草稿后的询盘留存预览 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-11、PKG-18、PKG-34 | D1 |  |  |  |
+| D1-INQUIRY-FLOW-RECEIPT-UI | 三步询盘仅在服务端回执可核实时显示已送出（Dot3） | fix | P1 | FRZ-05、PKG-14、PKG-16 | D1 |  |  |  |
 | D1-PUBLIC-INQUIRY-INSERT-PG | 为已验证买家表单提供仅写的持久询盘仓储（Dot3） | feature | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-18 | D1 |  |  |  |
 | D1-QUOTE-ATTRIBUTION-REPLAY-QA | 锁定单品询价数量与推广归因从 Worker 到商户收件箱的联合重放 | chain | P1 |  |  |  |  |  |
 | D1-QUOTE-SCOPE-MERGE-QA | 锁定补充询价从单款到多款时商户收件箱的数量归属 | chain | P1 |  |  |  |  |  |
@@ -354,6 +359,7 @@
 | D4-COMPANY-PRETAG-HANDOFF-DOT5 | 锁定已分级企业联系人首次询盘后的公司视图与历史原文 | review | P1 | PKG-10、PKG-13、PKG-14、PKG-32 | D4 |  |  |  |
 | D4-CONTACT-INQUIRY-HISTORY-CURSOR-PG | D4 从可见询盘续读同一联系人的其他可见询盘摘要 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
 | D4-DEAL-DUAL-EDIT-REPLAY-DOT5 | 锁定销售从同一商机快照分别改期和改预计金额后的重放 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
+| D4-DEAL-RESCHEDULE-CALENDAR-DAY | 商机改期按原始日历日比较现值、目标和重试 | fix | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
 | D4-DUE-INFLIGHT-SNAPSHOT-DOT5 | 锁定商机改期过程中旧快照晚到不覆盖新清单 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34、ADM-UI | D4 |  |  |  |
 | D4-DUE-WINDOW-REFILL-DOT5 | 锁定销售清除与恢复跟进日期时到期清单第 50 位的补位 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
 | D4-HISTORY-SPAM-REFILL-QA | D4 联系人最近历史在询盘标垃圾后按可见范围补位 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D4 |  |  |  |
@@ -391,6 +397,7 @@
 | F2-FACT-PLAN-RPC-DOT5 | 锁定内容计划只引用当前已确认的商品事实 | review | P1 | PKG-04、PKG-08、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
 | F2-MEDIA-REPLAN-DOT5 | 锁定商品主图更换后四周排期与补拍清单同步变化 | review | P1 | PKG-08、PKG-12、PKG-13、PKG-33 | F2 |  |  |  |
 | F2-PLAN-FACT-VALIDITY | F2 生成社媒周计划时不再引用当天已失效的事实 | fix | P1 | FRZ-05、PKG-08、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
+| F2-PLAN-RPC-IDEMPOTENCY | F2 社媒周计划带幂等键重试时复用已成功的创建回执 | fix | P1 | FRZ-04、FRZ-05、PKG-12、PKG-13、PKG-15、PKG-27 | F2 |  |  |  |
 | F2-PLAN-TIME-BUDGET-DOT5 | 锁定跨夏令时调频后四周排期与首周双语预算预告 | review | P1 | PKG-04、PKG-05、PKG-08、PKG-12、PKG-13、PKG-15、PKG-33 | F2 |  |  |  |
 | F2-UTM-CUTOVER-WORKER-DOT5 | 验收主域切换后四周社媒计划逐槽直达正确商品并保留追踪 | review | P1 | PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-33 | F2 |  |  |  |
 | F3-PHOTO-DRAFT-REVIEW-DOT5 | 验收营销草稿补齐实拍派生图后仍需商户确认 | review | P1 | PKG-01、PKG-08、PKG-12、PKG-13、PKG-30 | F3 |  |  |  |
@@ -538,14 +545,23 @@
 | ADM-ASSET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-ASSET-DRAG-FEEDBACK | 桌面素材投放区拖入时显示既有拖拽反馈，离开时恢复原选择状态 | fix | P2 | FRZ-09、ADM-UI | B5 |  |  |  |
 | ADM-CRM | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-EDITOR-CREATE-SCOPE | 编辑器新建页面：切页或切换语言后丢弃旧回执，避免误跳转 | fix | P2 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
+| ADM-EDITOR-DIFF-BLOCK-ORDER | 后台版本摘要识别顶层区块相对顺序变化，不误报无差异 | fix | P2 | C3-PUCK-B、FRZ-09、PKG-18 | C3 |  |  |  |
 | ADM-EDITOR-DUPLICATE-PENDING | 编辑器复制页面待回执期间防重复触发与冲突反馈 | fix | P2 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-FACT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-FACT-DRAWER-FOCUS | 资料与事实抽屉关闭后键盘焦点回到本次实际入口 | fix | P2 | FRZ-09、ADM-UI | B2 |  |  |  |
 | ADM-FACT-PENDING-SYNC | 商户事实账本：列出企业数字变动后待同步的草稿页面 | feature | P2 | FRZ-09、ADM-UI | B3 |  |  |  |
+| ADM-FACT-PENDING-TIMEOUT | 待同步页面清单：首批或续查超时后恢复手动重试 | fix | P2 | FRZ-09、ADM-UI | B3 |  |  |  |
+| ADM-FORM-INVENTORY-HANDOFF-QA | 双语询价表单字段盘点：核验已存多页草稿至当前页的跨批读取 | review | P2 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-INQ | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-INQ-OWN-READ-HANDOFF-QA | 本人询盘摘要跨页到原文的后台只读动作隔离库联验 | review | P2 | FRZ-09、PKG-10、PKG-18 | D2 |  |  |  |
 | ADM-INQ-UNCONNECTED-STATES | 桌面询盘总列表尚未读取时不再把筛选、收件箱或导出误报为空 | fix | P2 | FRZ-09、ADM-UI | D2 |  |  |  |
 | ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-MOBILE-SAMPLE-PREVIEW | 手机样品单：编辑后撤下已失效的本地预览摘要 | fix | P2 | FRZ-09、ADM-UI | E1 |  |  |  |
 | ADM-ONBOARDING-STEP-FOCUS | 开通向导前进或返回成功后将键盘焦点移到当前步骤标题 | fix | P2 | FRZ-09、ADM-UI | A3 |  |  |  |
 | ADM-PROD | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-PROD-DETAIL-TABS | 产品详情抽屉依据实际选中分区显示内容，不跨区复用参数面板 | fix | P2 | FRZ-09、ADM-UI | B4 |  |  |  |
+| ADM-PROD-DRAWER-FOCUS | 产品工作台关闭详情或导入抽屉后将键盘焦点还给本次实际入口 | fix | P2 | FRZ-09、ADM-UI | B4 |  |  |  |
 | ADM-QUOTE | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-SET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-UI-BUTTON-PRESSED | 商户后台：登录、语言切换与退出按钮按下态 | fix | P2 | FRZ-09、ADM-UI |  |  |  |  |

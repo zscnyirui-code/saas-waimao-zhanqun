@@ -4,7 +4,7 @@
 // 复用 13 个 Radix 共用原语中的 Breadcrumb、Button、SegmentedControl、MultiSelect、SortableHeader、
 // SkeletonTable、Sheet、DataRow、Stepper 与 UploadDropzone；遵循 MWG tabs / dialog / breadcrumbs / single-line-overflow。
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -44,6 +44,30 @@ function ImportSelection({ copy }: { copy: CatalogCopy['products']['importSheet'
   )
 }
 
+// 新建入口有两个，不能按标题查找。详情和导入各自保留本次打开它的按钮。
+function useDrawerFocus(setOpen: (open: boolean) => void) {
+  const opener = useRef<HTMLButtonElement | null>(null)
+  function openFrom(event: MouseEvent<HTMLButtonElement>) {
+    opener.current = event.currentTarget
+    setOpen(true)
+  }
+
+  function restoreFocus(event: Event) {
+    const button = opener.current
+    if (!button) return
+    // Radix 退出后才回调；若焦点已转到别处，不抢回。
+    const { activeElement, body } = button.ownerDocument
+    if (activeElement && activeElement !== body) return
+    opener.current = null
+    if (!button.isConnected || button.matches(':disabled') || button.closest('[hidden], [inert], [aria-disabled="true"], [aria-hidden="true"]')) return
+    if (button.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return
+    button.focus()
+    if (button.ownerDocument.activeElement === button) event.preventDefault()
+  }
+
+  return { openFrom, restoreFocus }
+}
+
 export function ProductsCatalogWorkbench({
   locale,
   attributeEntry,
@@ -67,6 +91,8 @@ export function ProductsCatalogWorkbench({
   const [detailOpen, setDetailOpen] = useState(false)
   const [detailTab, setDetailTab] = useState<ProductDetailTabKey>('specs')
   const [importOpen, setImportOpen] = useState(false)
+  const detailFocus = useDrawerFocus(setDetailOpen)
+  const importFocus = useDrawerFocus(setImportOpen)
 
   useEffect(() => {
     setViewState(initialState)
@@ -117,10 +143,10 @@ export function ProductsCatalogWorkbench({
               </Link>
             </Button>
           ) : null}
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={() => setImportOpen(true)}>
+          <Button type="button" variant="outline" className="ui-press-outline" onClick={importFocus.openFrom}>
             {p.batchImport}
           </Button>
-          <Button type="button" variant="default" className="ui-press-primary" onClick={() => setDetailOpen(true)}>
+          <Button type="button" variant="default" className="ui-press-primary" onClick={detailFocus.openFrom}>
             {p.createProduct}
           </Button>
         </div>
@@ -186,7 +212,7 @@ export function ProductsCatalogWorkbench({
                       <p className="type-body-strong text-ink">{p.emptyTitle}</p>
                       <p className="type-body text-ink-muted">{p.emptyBody}</p>
                       <div className="pt-2">
-                        <Button type="button" variant="outline" className="ui-press-outline" onClick={() => setDetailOpen(true)}>
+                        <Button type="button" variant="outline" className="ui-press-outline" onClick={detailFocus.openFrom}>
                           {p.createProduct}
                         </Button>
                       </div>
@@ -201,7 +227,7 @@ export function ProductsCatalogWorkbench({
 
       {/* D24 产品详情抽屉 (26:1777) */}
       <Sheet open={detailOpen} onOpenChange={setDetailOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-4xl gap-5 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={detailFocus.restoreFocus} className="w-full max-w-4xl gap-5 p-6">
           <Breadcrumb aria-label={p.detail.title}>
             <BreadcrumbList>
               <BreadcrumbItem>
@@ -241,13 +267,22 @@ export function ProductsCatalogWorkbench({
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-            <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="type-h3 text-ink">{p.detail.paramsTitle}</h3>
-                <span className="type-caption text-brand">{p.detail.addFromLedger}</span>
-              </div>
-              <DataRow label={p.detail.paramsEmptyLabel} value={p.detail.paramsEmptyValue} />
-              <DataRow label={p.detail.factRuleLabel} value={p.detail.factRuleValue} />
+            <section aria-live="polite" aria-atomic="true" className="space-y-3 rounded-[var(--radius-card)] border border-line bg-canvas p-5">
+              {detailTab === 'specs' ? (
+                <>
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="type-h3 text-ink">{p.detail.paramsTitle}</h3>
+                    <span className="type-caption text-brand">{p.detail.addFromLedger}</span>
+                  </div>
+                  <DataRow label={p.detail.paramsEmptyLabel} value={p.detail.paramsEmptyValue} />
+                  <DataRow label={p.detail.factRuleLabel} value={p.detail.factRuleValue} />
+                </>
+              ) : (
+                <>
+                  <h3 className="type-h3 text-ink">{p.detail.tabs[detailTab]}</h3>
+                  <p className="type-body text-ink-muted">{p.detail.sectionUnavailable}</p>
+                </>
+              )}
             </section>
 
             <aside className="space-y-4">
@@ -274,7 +309,7 @@ export function ProductsCatalogWorkbench({
 
       {/* 批量导入抽屉：复用 UploadDropzone */}
       <Sheet open={importOpen} onOpenChange={setImportOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-lg gap-4 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={importFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
           <SheetHeader>
             <SheetTitle className="type-h2 text-ink">{p.importSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{p.importSheet.description}</SheetDescription>

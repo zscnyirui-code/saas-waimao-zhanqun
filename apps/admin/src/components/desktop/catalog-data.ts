@@ -95,6 +95,7 @@ export interface CatalogCopy {
       save: string
       tabsLabel: string
       tabs: Record<ProductDetailTabKey, string>
+      sectionUnavailable: string
       paramsTitle: string
       addFromLedger: string
       paramsEmptyLabel: string
@@ -272,6 +273,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
           seo: 'SEO',
           versions: '版本历史',
         },
+        sectionUnavailable: '此分区尚未接入产品数据。',
         paramsTitle: '参数（事实引用）',
         addFromLedger: '从事实账本添加',
         paramsEmptyLabel: '已绑定事实参数',
@@ -482,6 +484,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
           seo: 'SEO',
           versions: 'History',
         },
+        sectionUnavailable: 'Product data not connected.',
         paramsTitle: 'Specifications (Fact citations)',
         addFromLedger: 'Add from fact ledger',
         paramsEmptyLabel: 'Linked fact parameters',

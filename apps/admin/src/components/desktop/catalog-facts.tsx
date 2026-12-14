@@ -5,7 +5,7 @@
 // 初始渲染 main#main 内零 form/input/textarea/select（UploadDropzone 置于打开后的 Sheet Portal 中）、零额外 fetch、
 // 原样保留 /facts/incoterms 链接、空态文案绝不使用锁测敏感字面量。
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { type MouseEvent, useEffect, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -42,6 +42,30 @@ function IntakeSelection({ copy }: { copy: CatalogCopy['facts']['uploadSheet'] }
   )
 }
 
+// 同一进件抽屉可由工具栏或卡片打开，分别记录两个抽屉本次的真实入口。
+function useDrawerFocus(setOpen: (open: boolean) => void) {
+  const opener = useRef<HTMLButtonElement | null>(null)
+  function openFrom(event: MouseEvent<HTMLButtonElement>) {
+    opener.current = event.currentTarget
+    setOpen(true)
+  }
+
+  function restoreFocus(event: Event) {
+    const button = opener.current
+    if (!button) return
+    // Radix 退出后才回调；若焦点已转到别处，不抢回。
+    const { activeElement, body } = button.ownerDocument
+    if (activeElement && activeElement !== body) return
+    opener.current = null
+    if (!button.isConnected || button.matches(':disabled') || button.closest('[hidden], [inert], [aria-disabled="true"], [aria-hidden="true"]')) return
+    if (button.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return
+    button.focus()
+    if (button.ownerDocument.activeElement === button) event.preventDefault()
+  }
+
+  return { openFrom, restoreFocus }
+}
+
 export function FactsDesktopWorkbench({
   locale,
   incotermsTitle,
@@ -61,6 +85,8 @@ export function FactsDesktopWorkbench({
 
   const [uploadOpen, setUploadOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
+  const uploadFocus = useDrawerFocus(setUploadOpen)
+  const auditFocus = useDrawerFocus(setAuditOpen)
 
   useEffect(() => {
     setViewState(initialState)
@@ -89,10 +115,10 @@ export function FactsDesktopWorkbench({
           <Button asChild variant="outline" className="ui-press-outline">
             <Link href="/facts/incoterms">{incotermsTitle}</Link>
           </Button>
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={() => setUploadOpen(true)}>
+          <Button type="button" variant="outline" className="ui-press-outline" onClick={uploadFocus.openFrom}>
             {f.uploadAction}
           </Button>
-          <Button type="button" variant="default" className="ui-press-primary" onClick={() => setAuditOpen(true)}>
+          <Button type="button" variant="default" className="ui-press-primary" onClick={auditFocus.openFrom}>
             {f.batchAuditAction}
           </Button>
         </div>
@@ -109,7 +135,7 @@ export function FactsDesktopWorkbench({
 
           <button
             type="button"
-            onClick={() => setUploadOpen(true)}
+            onClick={uploadFocus.openFrom}
             className="ui-interactive flex min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-line-strong bg-canvas px-4 py-6 text-center hover:border-brand hover:bg-brand-soft"
           >
             <span className="type-body-strong text-ink">{f.dropTitle}</span>
@@ -210,7 +236,7 @@ export function FactsDesktopWorkbench({
 
       {/* 上传 / 导入资料抽屉（Portal 挂载 UploadDropzone，不向主树初始注入 input） */}
       <Sheet open={uploadOpen} onOpenChange={setUploadOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-lg gap-4 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={uploadFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
           <SheetHeader>
             <SheetTitle className="type-h2 text-ink">{f.uploadSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{f.uploadSheet.description}</SheetDescription>
@@ -222,7 +248,7 @@ export function FactsDesktopWorkbench({
 
       {/* D36 批量复核抽屉 */}
       <Sheet open={auditOpen} onOpenChange={setAuditOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-2xl gap-5 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={auditFocus.restoreFocus} className="w-full max-w-2xl gap-5 p-6">
           <Breadcrumb aria-label={f.auditSheet.title}>
             <BreadcrumbList>
               <BreadcrumbItem>
