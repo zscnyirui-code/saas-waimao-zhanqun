@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "055e8e2e22c67c839bb1fbef17d80f127437b9a125b99432dedf06adc094f6bb",
+  "head": "bba57af087e1b046cfb81953fec0cd25f5b13d211d02dc88274a4dd91330f78c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5664,
+  "seq": 5666,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27434,6 +27434,28 @@
       "status": "ready",
       "title": "SEO 工作台手填 301 草稿阻止多跳成环并预览最终目标",
       "updated_at": "2026-12-13T22:23:59.449Z"
+    },
+    "ADM-SEO-STATE-FRAMES": {
+      "accept": "补齐 Figma 7mr9fvY1SlHWP3QUu2ndvK 页面 139:10226 的 7 个状态画框（seoVerify、seoVerifyFail、seoReceipt、redirect、redirectFail、seoReview、seoSaved），全部真实前置校验（不伪造外部站长已接入）、无原型腔、无障碍 role/aria 齐全、桌面 1440 与手机 390 无横向溢出且触控靶 >=44px、zh-CN/en 双语键一致，独立锁测与既有 SEO/卫生测试全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T02:55:15.461Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SEO-STATE-FRAMES",
+      "kind": "fix",
+      "module": "C9",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "按 Figma 7mr9fvY1SlHWP3QUu2ndvK 页面 139:10226 补齐 SEO 工作台 7 个状态画框（seoVerify、seoVerifyFail、seoReceipt、redirect、redirectFail、seoReview、seoSaved），仅改动 apps/admin/src/app/seo/ 与新锁测 apps/admin/tests/adm-seo-state-frames.test.ts（锁定至 .eng/test-locks/adm-seo-state-frames-tests.json）。外部站长平台未接入时诚实反馈校验失败/未配置原因；无原型腔；无障碍 role=alert/status 与 aria-invalid/aria-describedby 完整；所有按钮与输入框 min-h-11（>=44px）；zh-CN 与 en 双语齐全。vitest（6 文件 85 用例）、typecheck 与 lint 全部通过。",
+          "ts": "2026-12-14T02:55:15.665Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐 SEO 工作台状态画框与校验反馈",
+      "updated_at": "2026-12-14T02:55:15.665Z"
     },
     "ADM-SEO-TABS-KEYBOARD": {
       "accept": "仅 #807 /seo S01–S04 现有横排 tablist：Tab 仅停靠当前项，左右键按界面顺序循环、同步焦点和选中面板，保留上下键默认滚动、Tab 正常离开。中英文及窄屏均可用，原点击、快捷入口和初始 tab 保留，表单编辑不拦截跳键，#840 既有分语种草稿保持。不改业务规则、路由、共享组件、文案或冻结测试，不接外部请求，仅合成本地组件与键盘验收。",
