@@ -1,0 +1,50 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "I6-HOMEPAGE-404-INTAKE-DOT5",
+   "title": "核验已发布站点首页持续缺页时运营巡检是否误报健康",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "PKG-09",
+    "PKG-10",
+    "PKG-12",
+    "PKG-13",
+    "PKG-19"
+   ],
+   "module": "I6",
+   "accept": "本地双合成站点，模拟已绑定版本缺首页；核对首页状态、独立询盘样本、累计 SLO 与调度汇总，保留另一站和恢复对照。仅登记缺口，不改发布或告警分级。"
+  },
+  {
+   "op": "task_add",
+   "id": "I6-HOMEPAGE-404-SLO",
+   "title": "已发布站点的指定首页合成探针收到 404 时计入可用性错误",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "PKG-09",
+    "PKG-10",
+    "PKG-12",
+    "PKG-13",
+    "PKG-19"
+   ],
+   "module": "I6",
+   "accept": "dot3 在 growth-ops 先锁测，dot1 协调巡检。只将已启用且应正常服务的指定首页探针 404 计为失败，保留原状态及询盘采样；甲累计错误率按轮应为 0/2500/3333/2500 bps，乙始终 0。任意访客缺页不算故障，不改告警分级。"
+  },
+  {
+   "op": "task_note",
+   "id": "I6-HOMEPAGE-404-INTAKE-DOT5",
+   "text": "fed408d8，C7-11/I6-02。合成 ACTIVE 目录，publishStaticRelease 绑定甲乙，甲第二版仅联系页和 404 页。合成时钟每 5 分钟跑 SYNTHETIC_STOREFRONT_PROBE，甲首页 GET 及采样 200→404→404→200，联系页、乙站和双方自测询盘始终 200。甲 evaluateTenantSlo 仍全程 0 bps、健康，四轮 unhealthyTenants 均 0。ops-and-slo.ts 仅计 ≥500、408、0。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "I6-HOMEPAGE-404-INTAKE-DOT5",
+   "title": "登记巡检漏计已绑定首页缺页",
+   "summary": "区别 #602 临时 503。仅合成内存静态版本，非编辑器会放行缺页的证据；无外联、真实巡检、部署或修复。"
+  }
+ ]
+}
