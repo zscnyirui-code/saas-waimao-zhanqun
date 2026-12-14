@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1078 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1081 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 80 |
-| 就绪（ready） | 814 |
+| 就绪（ready） | 817 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 814
+## 就绪（ready）· 817
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -319,6 +319,8 @@
 | C3-ROUTE-RETURN-WORKER-QA | 复测商户将地址改回后发布的页面和旧址跳转 | review | P1 | FRZ-05、PKG-09、PKG-14、PKG-22、PKG-25 |  |  |  |  |
 | C4-BATCH-COPY-PUBLISH-QA-DOT5 | 验收多页英文文案整批确认与独立发布 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-36 | C4 |  |  |  |
 | C4-SPEC-LABEL-WORKER-QA-DOT5 | 验收对话补丁改双语规格标签时保留已确认事实且不自动发布 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16 | C4 |  |  |  |
+| C5-BUYER-LOCALE-RETURN | 让买家模板的语言切换器能回到同页默认语种 | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C5 |  |  |  |
+| C5-BUYER-LOCALE-RETURN-INTAKE-DOT5 | 核验买家从繁中工程方案页切回英文时仍停在原语种 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C5 |  |  |  |
 | C5-CASE-SEARCH-HANDOFF-QA-DOT5 | 验收繁中案例调序后，三语静态索引、摘要和详情落点一致 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
 | C5-EDITOR-LOCALE-COVERAGE-DOT5 | 独立验收：同页保存与三语覆盖状态读回 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-04 | C5 |  |  |  |
 | C5-EMPTY-CATALOG-ROLLBACK-QA-DOT5 | 验收空目录建议词和替代选型入口随默认语切换及回滚恢复 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C5 |  |  |  |
@@ -843,6 +845,7 @@
 | I18N-ADMIN-LANGUAGE-ZERO-QUALITY | 后台忽略浏览器明确拒绝的语言偏好（PR #306 补登） | feature | P2 |  |  |  |  |  |
 | I18N-MERCHANT-RPC-ERROR-LOCALE | 商户 RPC 公开错误提示采用有效浏览器语言偏好 | fix | P2 | FRZ-05、FRZ-09、PKG-15 |  |  |  |  |
 | J4-POST141056A1-LAUNCH-RECEIPTS-DOT5 | 复盘 141056a1 后主线的发布、获客询盘与部署证据 | review | P2 | FRZ-04、PKG-25 |  |  |  |  |
+| J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5 | 复盘 6aa4ae3f 后编辑器发布、买家站与测试服回执边界 | review | P2 | FRZ-04、FRZ-05、PKG-18、PKG-27 | J4 |  |  |  |
 | J4-POSTCAC4F9AD-LAUNCH-RECEIPTS-DOT5 | 复核 cac4f9ad 后买家询盘、商户入口和测试服部署回执 | review | P2 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J5-EXPORT-SECOND-READER-QA | 验收同租户导出由独立服务实例按请求号取回与缺件拒绝 | review | P2 | FRZ-04、PKG-17、FIX-M-J5-B、FU-M-J5-B-TAIL |  |  |  |  |
 | J5-RESUME-REPAIR-AUDIT-QA | 验收单系统补恢复重试的执行归属、幂等与审计落库 | review | P2 | FRZ-04、PKG-17、FIX-M-J5-G |  |  |  |  |

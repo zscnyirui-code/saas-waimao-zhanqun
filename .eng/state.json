@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "bd842eb79d1feeaee2ba7e48d5401472c4e8217bb23490af369fbae5b18ae596",
+  "head": "0de45482e985ade4757266b0f523de3b8fbaa784255db3e9d996e50c29ca2b37",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5830,
+  "seq": 5836,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33810,6 +33810,62 @@
       "title": "验收对话补丁改双语规格标签时保留已确认事实且不自动发布",
       "updated_at": "2026-12-13T12:51:30.155Z"
     },
+    "C5-BUYER-LOCALE-RETURN": {
+      "accept": "Dot3，C5-09 R1。先锁测英简繁工厂页与工程方案的真实导航。修正模板重写给默认语目标误加当前语前缀的问题：从简繁切 EN 到对应英文页，与同版 hreflang 一致；默认语改为繁中也可正常往返。保留普通链接的本地化、其他语言、现有 Figma 字体组件与样式。不改表单提交或发布接线。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:23:34.662Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-BUYER-LOCALE-RETURN",
+      "kind": "fix",
+      "module": "C5",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "让买家模板的语言切换器能回到同页默认语种",
+      "updated_at": "2026-12-14T08:23:34.662Z"
+    },
+    "C5-BUYER-LOCALE-RETURN-INTAKE-DOT5": {
+      "accept": "本地编译英简繁买家模板，沿工厂页实际链接进入工程方案，对照 EN 按钮与同版英文替代页。确认无法切回默认语则只登记 Dot3 修复，不提交表单。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:23:34.258Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C5-BUYER-LOCALE-RETURN-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "fed408d8 合成小家电站，本地 Worker 从 /factory 切繁體再进 OEM / ODM，可见「電壓、頻率與區域插頭」。EN 却仍指 /zh-TW/oem-odm；切简体后 EN 也仍指 /zh-CN/oem-odm。同页 hreflang=en 的 /oem-odm 英文正常。均为 200 且与同版编译字节一致。#1007 文案有效，问题在模板链接重写。",
+          "ts": "2026-12-14T08:23:34.464Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验买家从繁中工程方案页切回英文时仍停在原语种",
+      "updated_at": "2026-12-14T08:23:34.464Z"
+    },
     "C5-CASE-SEARCH-HANDOFF-QA-DOT5": {
       "accept": "用合成商户在本地编辑两条案例及详情，显式发布英简繁；仅繁中调序并改一条摘要，发布前保留旧版，重发后从三语站内静态索引的实际路径读取案例页，逐卡跟随同语详情，标题、摘要、顺序与项目正文相符，英简内容不变；不代表实时搜索或真实客户背书。",
       "attempts": 0,
@@ -39188,11 +39244,17 @@
       "id": "E1-OWN-INQUIRY-QUOTE-DRAFT-HTTP",
       "kind": "feature",
       "module": "E1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "依据 #981 登记，只为 #970 仓储接可信当前成员的同源 POST。路径取询盘编号，严格 JSON 只收币种和操作键；会话才提供租户和创建身份，不信任转发头。原仓储保留现任接单、授权、留存和单次审计；同键同内容重试返回原草稿，换内容冲突。成功只返回内部 id/status，错误只返回安全 code，全部私有且不缓存。独立先锁中两模式各 2 项对照通过，9 项因原路由缺失而首红；TR-000291 四组共 61 项通过，类型、Biome、锁校验和 S5 均通过。只隔离测试，未验证真实登录、反代同源、原生多连接或部署；未接 UI、编号、价格、外链、发送或款项。",
+          "ts": "2026-12-14T08:23:34.909Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "为本人接单的询盘提供内部报价草稿接口",
-      "updated_at": "2026-12-14T04:54:07.457Z"
+      "updated_at": "2026-12-14T08:23:34.909Z"
     },
     "E1-PROFORMA-EMPTY-LINES": {
       "accept": "仅在 packages/transactional-docs/src/proforma.ts 的现有离线单据生成入口校验已批准非草稿快照。按 0610 报价发送至少一行的规则，空明细即使合计为零也应抛 AppError(invalid_input)，不可输出正式单据；不得补行或修改报价。保留草稿及未审批预览、既有冷静期 precondition_failed 优先级、明细小计与安全整数总额校验、报价状态与到期边界。以中英文合成输入从 createTransactionalDocsEngine().renderProformaInvoice 锁定 SENT、VIEWED 无明细拒绝、草稿预览及冷静期；有实际明细且单价为零的免费样品仍可生成，正常单据的 HTML、纯文本和摘要保持一致。不改业务审批、HTML 模板、样式、交易或外部服务，不访问核验链接、不发信、不付款、不操作生产。",
@@ -46208,6 +46270,33 @@
       "status": "ready",
       "title": "复核 63592231 后编辑器、导入及测试服部署的业务验收缺口",
       "updated_at": "2026-12-13T15:10:37.176Z"
+    },
+    "J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定 (6aa4ae3f,fed408d8]，逐项核对主线变更、测试锁与分片归并；区分编辑器落库、买家同版读取、询盘与测试服部署回执，列出未验证项和后续验收。只读既有证据，不部署、不改业务。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:23:35.156Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "固定窗口首父 39 笔，含 28 个 PR 与 11 次归并；5 个产品改动、18 项验收、5 项登记或报告。核对 23 份锁与 24 个测试，44 条归并事件一致，末五份分片截点仍在 inbox。#1008 已把显式发布接到数据库，同版本买家读回仍归 #980。沿用 6aa4ae3f 的测试服后台和数据库回执，不认定新版本部署。",
+          "ts": "2026-12-14T08:23:35.358Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "复盘 6aa4ae3f 后编辑器发布、买家站与测试服回执边界",
+      "updated_at": "2026-12-14T08:23:35.358Z"
     },
     "J4-POST6EBAA614-LAUNCH-RECEIPTS-DOT5": {
       "accept": "冻结 6ebaa614 后至 4b5c4741 的主线第一父链，排重锁和测试对象、按同 SHA 核验 push 部署记录。分别列流程改善与尚缺的实际环境链路，不以绿灯推断运行版本或完成率。附可复跑只读脚本。",
