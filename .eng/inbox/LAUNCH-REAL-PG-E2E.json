@@ -3,6 +3,21 @@
   "actor": "gemini:swarm",
   "operations": [
     {
+      "op": "task_add",
+      "id": "LAUNCH-REAL-PG-E2E",
+      "title": "测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③）",
+      "kind": "chain",
+      "priority": "P0",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-14"
+      ],
+      "module": "J4",
+      "fps": [],
+      "accept": "在同一隔离数据库（同时支持 PGlite 与真库 PostgreSQL 18.7 TEST_DB=real）与同版发布指针下，端到端锁测贯通双主链路：1) edge 入口 app_public 只写最小权限核验；2) 商户商品、已确认事实与首页草稿显式发布 V1/V2 上线，买家站 Worker 目录/详情/搜索同版读回及跨租户隔离；3) 买家在 V2 同版站点提交表单询盘与页脚举报直连真库（零写内存 Store、同键幂等、防伪造租户），商户收件箱真库读回、自动分单与受控回复草稿闭环。"
+    },
+    {
       "op": "task_note",
       "id": "LAUNCH-REAL-PG-E2E",
       "text": "完成上线 P0 真库双主链路端到端验收锁测（apps/admin/tests/launch-real-pg-e2e.test.ts，同时支持 PGlite 与隔离 PG 18.7 TEST_DB=real）：在同一隔离数据库与同版发布指针下完整贯通：1) 入口最小权限核验（edge 仅 app_public 只写无 SELECT）；2) 商户商品、已确认事实与首页草稿显式发布 V1/V2 上线，买家站 Worker 目录/详情/搜索同版读回及跨租户隔离；3) 买家在 V2 同版站点提交表单询盘（并发同键幂等、忽略伪造 tenantId）经 edgeDb 直连 acceptPublicInquiryInDb（零写内存 Store），商户收件箱真库读回、自动分单、受控回复草稿幂等保存（未审批零自动外发、跨租户拒绝）及页脚举报 /_api/report 闭环。测试锁清单已锁定 SHA-256。"
