@@ -4,8 +4,17 @@ import { AppError } from '@platform/core'
 import { coreRegistry, type PageData } from '@platform/sitespec'
 import { useTranslations } from 'next-intl'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin } from '@/editor/factual-photo-guard'
 import { applyInlineTextEdit } from '@/editor/inline-edit'
-import { describeMobileSaveState, listBlocks, type MobileSaveStatus, moveBlock, toggleHidden } from '@/editor/mobile-simple'
+import {
+  applyBlockImageEdit,
+  describeMobileSaveState,
+  factualPhotoFieldOf,
+  listBlocks,
+  type MobileSaveStatus,
+  moveBlock,
+  toggleHidden,
+} from '@/editor/mobile-simple'
 import { fieldsForBlock, propLabel } from '@/editor/puck-config'
 import type { EditorLocale } from './demo-page'
 
@@ -21,6 +30,8 @@ type Props = {
   onChange: (page: PageData) => void
   /** 可选保存状态（对齐 Figma 2279:154135 保存中 / 237:52170 已保存），未传时保持静默兼容 */
   saveStatus?: MobileSaveStatus
+  /** 可选素材列表：传入时在实拍位区块展开区启用 mobGuard 主图替换与 AI 素材拦截 */
+  mediaAssets?: readonly EditorMediaAsset[]
   onBackToBlocks?: () => void
   onPreview?: () => void
 }
@@ -39,15 +50,17 @@ const DOT_STYLE: Record<Exclude<MobileSaveStatus['kind'], 'idle'>, string> = {
   error: 'bg-danger',
 }
 
-export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatus, onBackToBlocks, onPreview }: Props) {
+export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatus, mediaAssets, onBackToBlocks, onPreview }: Props) {
   const t = useTranslations('editor')
   const [open, setOpen] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [photoGuardErrors, setPhotoGuardErrors] = useState<Record<string, string>>({})
   const [announce, setAnnounce] = useState('')
   const [pendingMove, setPendingMove] = useState<{ id: string; dir: 'up' | 'down'; target: number } | null>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const rows = listBlocks(page, coreRegistry, locale, requiredBlockIds)
   const saveView = saveStatus && saveStatus.kind !== 'idle' ? describeMobileSaveState(saveStatus, locale) : null
+  const mobGuardCopy = getFactualPhotoGuardCopy(locale, 'mobile')
 
   const run = (fn: () => PageData): void => {
     try {
@@ -62,6 +75,21 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
     setAnnounce('')
     run(() => moveBlock(page, id, dir))
     setPendingMove({ id, dir, target: index + (dir === 'up' ? -1 : 1) })
+  }
+
+  const pickPhotoForBlock = (blockId: string, fieldName: string, asset: EditorMediaAsset): void => {
+    const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset, locale, surface: 'mobile' })
+    if (!decision.allowed) {
+      setPhotoGuardErrors((prev) => ({ ...prev, [blockId]: decision.detail }))
+      return
+    }
+    setPhotoGuardErrors((prev) => {
+      if (!prev[blockId]) return prev
+      const next = { ...prev }
+      delete next[blockId]
+      return next
+    })
+    run(() => applyBlockImageEdit(page, blockId, fieldName, asset, locale))
   }
 
   // onChange 返回不代表父组件接受了移动（例如他人持锁）。只核对本轮实际渲染的顺序。
@@ -144,6 +172,8 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                   ([k, f]) => (f.type === 'text' || f.type === 'textarea') && typeof block.props[k] === 'string' && !k.startsWith('_'),
                 )
               : []
+          const photoField = block ? factualPhotoFieldOf(block) : null
+          const blockGuardError = photoGuardErrors[row.id]
           const expanded = open === row.id
           return (
             <li key={row.id} className="rounded-[var(--radius-card)] border border-line bg-surface p-3 shadow-[var(--shadow-card)]">
@@ -191,7 +221,7 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
               </div>
               {expanded ? (
                 <div id={`edit-${row.id}`} className="mt-3 space-y-3">
-                  {textKeys.length === 0 ? <p className="text-sm text-ink-muted">{t('noEditableText')}</p> : null}
+                  {textKeys.length === 0 && !photoField ? <p className="text-sm text-ink-muted">{t('noEditableText')}</p> : null}
                   {textKeys.map(([key, field]) => {
                     const inputId = `f-${row.id}-${key}`
                     const value = String(block?.props[key] ?? '')
@@ -212,6 +242,55 @@ export function SimpleMode({ page, locale, requiredBlockIds, onChange, saveStatu
                       </div>
                     )
                   })}
+                  {photoField && mediaAssets && mediaAssets.length > 0 ? (
+                    <div
+                      data-mob-guard="true"
+                      data-factual-photo-slot="true"
+                      className="space-y-2.5 rounded-[var(--radius-card)] border border-line bg-canvas p-3"
+                    >
+                      <div className="space-y-0.5">
+                        <h3 className="text-sm font-semibold text-ink">{mobGuardCopy.title}</h3>
+                        <p className="text-xs text-ink-muted">{mobGuardCopy.description}</p>
+                      </div>
+                      <div className="space-y-2">
+                        {mediaAssets.map((asset) => {
+                          const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset, locale, surface: 'mobile' })
+                          const blocked = !decision.allowed
+                          const badge = blocked ? mobGuardCopy.blockedBadge : mobGuardCopy.allowedBadge
+                          const label = isAiOrigin(asset.origin) ? mobGuardCopy.blockedLabel : mobGuardCopy.allowedLabel
+                          return (
+                            <button
+                              key={asset.assetId}
+                              type="button"
+                              data-asset-option={asset.assetId}
+                              data-asset-origin={asset.origin}
+                              data-asset-blocked={blocked ? 'true' : 'false'}
+                              aria-disabled={blocked ? 'true' : undefined}
+                              onClick={() => pickPhotoForBlock(row.id, photoField, asset)}
+                              className="ui-interactive flex min-h-11 w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-3 py-2 text-left text-sm hover:bg-surface-hover"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate font-medium text-ink">{asset.label || asset.alt || asset.assetId.slice(0, 13)}</span>
+                                <span className="block truncate text-xs text-ink-muted">{label}</span>
+                              </span>
+                              <span
+                                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
+                                  blocked ? 'bg-danger-soft text-danger' : 'bg-ok-soft text-ink'
+                                }`}
+                              >
+                                {badge}
+                              </span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                      {blockGuardError ? (
+                        <p role="alert" aria-live="assertive" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-xs text-danger">
+                          {blockGuardError}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
             </li>

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-THEMES-EDITGUARD",
+      "title": "后台主题接入 T03-T10 与编辑器实拍位素材守卫",
+      "kind": "feature",
+      "priority": "P1"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-THEMES-EDITGUARD",
+      "text": "后台主题读写、预览与 /site/theme 页面全面接入 ALL_BUILTIN_THEMES / getBuiltinThemeById（覆盖 T01–T10 全部 14 套内置行业主题并保留原 6 套默认行为）；在不修改已冻结 @platform/sitespec 接口的前提下，在 apps/admin 素材选择器层新增实拍图位识别与素材来源守卫（Figma 116:254 editGuard / mobGuard），桌面端与手机简易模式均生效并在实拍位拦截 AI 合成素材。独立锁定验收测试 apps/admin/tests/adm-themes-and-editguard.test.ts 全绿。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "ADM-THEMES-EDITGUARD",
+      "title": "后台接入 14 套内置行业主题与编辑器实拍位素材守卫",
+      "summary": "后台主题配置与展示支持 T01–T10 全部 14 套内置行业主题；桌面与手机编辑器在产品与工厂实拍位自动识别并拦截 AI 合成素材，给出行内守卫提示。"
+    }
+  ]
+}

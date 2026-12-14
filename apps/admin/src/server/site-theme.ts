@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, siteSettingsSchema, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { PageSession } from './pages.ts'
 
@@ -53,7 +53,7 @@ export async function loadSiteTheme(db: Db, session: PageSession, siteId?: unkno
           )
     const row = result.rows[0]
     const parsed = siteSettingsSchema.safeParse(row?.settings)
-    if (!row || !parsed.success || !BUILTIN_THEMES.some((t) => t.id === parsed.data.theme.id)) {
+    if (!row || !parsed.success || !getBuiltinThemeById(parsed.data.theme.id)) {
       return { ok: false, issues: [m.themeUnavailable] }
     }
     return {
@@ -95,7 +95,7 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
 
     const currentSettings = siteSettingsSchema.safeParse(row.settings)
     if (!currentSettings.success) return { ok: false, issues: [m.themeUnavailable] }
-    const baseTheme = BUILTIN_THEMES.find((t) => t.id === currentSettings.data.theme.id)
+    const baseTheme = getBuiltinThemeById(currentSettings.data.theme.id)
     if (!baseTheme) return { ok: false, issues: [m.themeUnavailable] }
 
     const contrastProblems = checkContrast(applyOverrides(structuredClone(baseTheme.tokens), structuredClone(parsedOverrides.data)))

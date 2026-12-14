@@ -1,7 +1,7 @@
 // 真区块所见即所得画布预览渲染（C3-PUCK-DND-CANVAS）：
 // 挂载当前 Site Theme CSS 变量与容器查询响应式规则，支持 360/768/1280 视口实时预览，
 // 零第三方外链脚本（C1-05），视频仅显示点击加载占位（C1-07），异常属性安全回退到占位视图。
-import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, type BlockDefinition, type Theme, type ThemeOverrides, type ThemeTokens } from '@platform/sitespec'
 import { Component, type CSSProperties, type ErrorInfo, type ReactNode } from 'react'
 import { columnsActiveSlots, columnsGridTemplate, disallowForSlotDepth, MAX_NESTING_DEPTH } from './dnd-guards.ts'
@@ -30,8 +30,8 @@ const SECTION_PADDING: Record<ThemeTokens['spacing']['section'], string> = {
   spacious: '5rem',
 }
 
-export function defaultBaseTheme(): Theme {
-  return BUILTIN_THEMES[0] as Theme
+export function defaultBaseTheme(themeId?: string): Theme {
+  return (themeId ? getBuiltinThemeById(themeId) : undefined) ?? (ALL_BUILTIN_THEMES[0] as Theme)
 }
 
 /** 将 Site Theme tokens + 会话覆盖项映射为与 apps/renderer 完全一致的 CSS 变量集合（不改入参） */

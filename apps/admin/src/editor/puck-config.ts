@@ -6,6 +6,7 @@ import type { Config, Field } from '@puckeditor/core'
 import { createElement, type ReactNode } from 'react'
 import { CanvasRootRender, renderBlockPreview } from './block-preview.tsx'
 import { containerTypesOf } from './dnd-guards.ts'
+import { type EditorMediaAsset, isFactualPhotoSlot } from './factual-photo-guard.ts'
 import {
   type EditorLocale,
   makeArrayField,
@@ -26,6 +27,7 @@ export interface PuckConfigOptions {
   baseTheme?: Theme
   themeOverrides?: ThemeOverrides
   depthByBlockId?: ReadonlyMap<string, number>
+  mediaAssets?: readonly EditorMediaAsset[]
 }
 
 const GROUP_TITLES: Record<BlockGroup, { 'zh-CN': string; en: string }> = {
@@ -114,7 +116,14 @@ function textOrFactSpec(schema: Json): { maxLength?: number } | null {
   return { maxLength: str.maxLength }
 }
 
-function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: EditorLocale, factValues: Readonly<Record<string, string>> | undefined): Field {
+function fieldFor(
+  key: string,
+  schema: Json,
+  def: BlockDefinition,
+  locale: EditorLocale,
+  factValues: Readonly<Record<string, string>> | undefined,
+  mediaAssets: readonly EditorMediaAsset[] | undefined,
+): Field {
   if ((def.slots ?? []).includes(key)) return { type: 'slot' }
   if (Array.isArray(schema.enum)) return { type: 'select', options: schema.enum.map((v: unknown) => ({ label: String(v), value: v })) } as Field
   if (schema.type === 'boolean') {
@@ -142,12 +151,19 @@ function fieldFor(key: string, schema: Json, def: BlockDefinition, locale: Edito
     return isFactRefValue((def.defaults as Record<string, unknown>)[key]) ? (makeFactField(locale, factValues) as unknown as Field) : stringField(tof.maxLength)
   }
 
-  // 复杂字段：保持 platformKind: 'readonly-json' 兼容既有锁测，同时升级交互式编辑 UI
+  // 复杂字段：保持 platformKind: 'readonly-json' 兼容既有锁测，同时升级交互式编辑 UI 与实拍位守卫
+  const factualPhotoSlot = isFactualPhotoSlot({ blockType: def.type, fieldName: key })
   const imgCheck = isImageSchema(schema)
-  if (imgCheck.match) return makeImageField(locale, { allowClear: imgCheck.nullable || !Object.hasOwn(def.defaults, key) }) as unknown as Field
+  if (imgCheck.match) {
+    return makeImageField(locale, {
+      allowClear: imgCheck.nullable || !Object.hasOwn(def.defaults, key),
+      factualPhotoSlot,
+      mediaAssets,
+    }) as unknown as Field
+  }
   if (isLinkSchema(schema)) return makeLinkField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
   if (isButtonSchema(schema)) return makeButtonField(locale, { allowClear: !Object.hasOwn(def.defaults, key) }) as unknown as Field
-  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale) as unknown as Field
+  if (isHeroMediaSchema(schema)) return makeHeroMediaField(locale, { factualPhotoSlot, mediaAssets }) as unknown as Field
   if (isRichTextSchema(schema)) return makeRichTextField(locale, factValues) as unknown as Field
   if (schema.type === 'array' && schema.items) {
     if (schema.items.type === 'string' && Array.isArray(schema.items.enum)) {
@@ -181,12 +197,17 @@ export function propLabel(key: string, locale: EditorLocale): string {
 }
 
 /** 区块的 Puck 字段：id、_v、hidden 永不出现；_variant 只在区块声明了变体时出现（样式网格） */
-export function fieldsForBlock(def: BlockDefinition, locale: EditorLocale, factValues?: Readonly<Record<string, string>>): Record<string, Field> {
+export function fieldsForBlock(
+  def: BlockDefinition,
+  locale: EditorLocale,
+  factValues?: Readonly<Record<string, string>>,
+  mediaAssets?: readonly EditorMediaAsset[],
+): Record<string, Field> {
   const props = (blockPropsJsonSchema(def).properties ?? {}) as Record<string, Json>
   const out: Record<string, Field> = {}
   for (const [key, schema] of Object.entries(props)) {
     if (key === 'id' || key === '_v' || key === 'hidden') continue
-    out[key] = { ...fieldFor(key, schema, def, locale, factValues), label: propLabel(key, locale) } as Field
+    out[key] = { ...fieldFor(key, schema, def, locale, factValues, mediaAssets), label: propLabel(key, locale) } as Field
   }
   if (def.variants && def.variants.length > 0) {
     out._variant = {
@@ -217,7 +238,7 @@ export function buildPuckConfig(registry: BlockRegistry, opts: PuckConfigOptions
     components[def.type] = {
       label: def.label[opts.locale],
       defaultProps: structuredClone(def.defaults),
-      fields: fieldsForBlock(def, opts.locale, opts.factValues),
+      fields: fieldsForBlock(def, opts.locale, opts.factValues, opts.mediaAssets),
       ...(tofFields.size > 0
         ? {
             resolveFields: (data: { props?: Record<string, unknown> }, { fields }: { fields: Record<string, Field> }) => {

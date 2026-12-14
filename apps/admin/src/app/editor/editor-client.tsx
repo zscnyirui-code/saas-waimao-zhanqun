@@ -10,8 +10,10 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
+import { defaultBaseTheme } from '@/editor/block-preview'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
+import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
 import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
@@ -54,6 +56,10 @@ type Props = {
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
   initialPages?: readonly SitePageSummary[]
   factValues?: Readonly<Record<string, string>>
+  /** 当前站点内置主题 ID（支持 ALL_BUILTIN_THEMES 全部 14 套主题） */
+  baseThemeId?: string
+  /** 站点媒体素材清单（用于桌面 editGuard 与手机 mobGuard 实拍位守卫） */
+  mediaAssets?: readonly EditorMediaAsset[]
   /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
   onNavigatePage?: (pageId: string) => void
   /** 版本回滚完成回调（缺省触发当前页刷新以加载回滚后的草稿） */
@@ -106,6 +112,8 @@ export function EditorClient({
   currentRoute = '/',
   initialPages,
   factValues,
+  baseThemeId,
+  mediaAssets,
   onNavigatePage,
   onVersionRestored,
 }: Props) {
@@ -333,16 +341,20 @@ export function EditorClient({
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
 
+  const baseTheme = useMemo(() => defaultBaseTheme(baseThemeId), [baseThemeId])
+
   const config = useMemo(
     () =>
       buildPuckConfig(coreRegistry, {
         locale,
         requiredBlockIds,
         factValues,
+        baseTheme,
         themeOverrides: overrides,
         depthByBlockId: treeMetrics.depthByBlockId,
+        mediaAssets,
       }),
-    [locale, requiredBlockIds, factValues, overrides, treeMetrics.depthByBlockId],
+    [locale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
@@ -886,6 +898,7 @@ export function EditorClient({
           locale={locale}
           requiredBlockIds={requiredBlockIds}
           saveStatus={mobileSaveStatus}
+          mediaAssets={mediaAssets}
           onChange={(p) => replaceData(toPuckData(p))}
         />
       )}
