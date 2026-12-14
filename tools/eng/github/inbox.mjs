@@ -11,6 +11,7 @@ export const INBOX_MAX_OPS = 50
 export const INBOX_FILE_RE = /^\.eng\/inbox\/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.json$/
 
 const TASK_ID_RE = /^[A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+$/
+const BLOCKER_ID_RE = /^B-[A-Za-z0-9][A-Za-z0-9._-]{0,61}$/
 const ACTOR_RE = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const KINDS = new Set(['infra', 'freeze', 'module', 'chain', 'feature', 'fix', 'review', 'ops'])
@@ -29,6 +30,14 @@ export function isInboxPath(p) {
 
 function validateTaskId(id, label, problems) {
   if (typeof id !== 'string' || id.length > 64 || !TASK_ID_RE.test(id)) {
+    problems.push(`${label} 不合法：${String(id ?? '')}`)
+    return false
+  }
+  return true
+}
+
+function validateBlockerId(id, label, problems) {
+  if (typeof id !== 'string' || id.length > 64 || !BLOCKER_ID_RE.test(id)) {
     problems.push(`${label} 不合法：${String(id ?? '')}`)
     return false
   }
@@ -154,6 +163,13 @@ export function validateInboxFile(filePath, rawText, baseTasks = null) {
         if (op.affects !== undefined) {
           if (!Array.isArray(op.affects) || op.affects.length > 30) problems.push(`${prefix}.affects 不合法`)
           else for (const a of op.affects) validateTaskId(a, `${prefix}.affects`, problems)
+        }
+        break
+      }
+      case 'blocker_resolve': {
+        validateBlockerId(op.id, `${prefix}.id`, problems)
+        if (!isNonEmptyStr(op.resolution, 2000)) {
+          problems.push(`${prefix}.resolution 必须为 1..2000 字符的非空字符串`)
         }
         break
       }
@@ -291,6 +307,9 @@ function runOp(runEng, root, htmlPath, actor, op) {
       if (op.needs) args.push('--needs', op.needs)
       if (Array.isArray(op.affects) && op.affects.length) args.push('--affects', op.affects.join(','))
       return runEng(actor, args)
+    }
+    case 'blocker_resolve': {
+      return runEng(actor, ['blocker', 'resolve', op.id, '--resolution', op.resolution])
     }
     case 'changelog': {
       prependDevelopmentHtml(htmlPath ?? path.join(root, 'DEVELOPMENT.html'), actor, op)
