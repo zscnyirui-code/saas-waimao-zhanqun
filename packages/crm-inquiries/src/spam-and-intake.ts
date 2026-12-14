@@ -430,6 +430,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
     const intent = evaluateIntentTier({ ...input, productIds: normalizedProducts }, inferredCompanyDomain, spam)
     const buyerCountry = input.resolvedCountryCode ? input.resolvedCountryCode.trim().toUpperCase() || null : null
     const buyerPhone = input.buyerPhone?.trim() ? input.buyerPhone.trim() : null
+    const companyName = typeof input.companyName === 'string' && input.companyName.trim().length > 0 ? input.companyName.trim() : undefined
     const syntheticProbe = Boolean(input.syntheticProbe)
 
     // D2-07 短时窗口内同一买家换幂等键提交自动合并为同一会话（不建重复联系人）
@@ -444,6 +445,9 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
         else if (requestedQuantity !== undefined) mergeTarget.requestedQuantity = requestedQuantity
         if (!mergeTarget.buyerPhone && buyerPhone) {
           mergeTarget.buyerPhone = buyerPhone
+        }
+        if (!mergeTarget.companyName && companyName !== undefined) {
+          mergeTarget.companyName = companyName
         }
         if (mergeTarget.intentTier === 'NORMAL' && intent.tier === 'HIGH_INTENT') {
           mergeTarget.intentTier = 'HIGH_INTENT'
@@ -497,6 +501,7 @@ export function createSpamAndIntakeHandlers(store: CrmInquiriesStore) {
       buyerName,
       buyerEmail,
       buyerPhone,
+      ...(companyName !== undefined ? { companyName } : {}),
       inferredCompanyDomain,
       buyerCountry,
       message,
