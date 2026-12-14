@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"A2-COMPANY-FIGURES-INTAKE-DOT5","title":"核验已确认员工人数在设置页仍显示空白","kind":"review","priority":"P1","module":"A2","deps":["FRZ-04","FRZ-09","ADM-UI","PKG-18","PKG-30"],"fps":[],"accept":"合成店主及只读成员中英真实设置与 numeric-facts GET，核对无记录、确认零、待确认和确认新值；如证实读回差异仅登记 Dot4 修复，不改权限、原锁、样式或在线数据。"},
+    {"op":"task_note","id":"A2-COMPANY-FIGURES-INTAKE-DOT5","text":"fa189095，隔离 PGlite 80 迁移。合成店主经仓储建稿并确认员工人数，店主与只读成员各中英核对：无记录、已确认 0 且 44 待确认、44 确认替代后，独立 GET /api/company/numeric-facts 共 12 次 200，分别无值、0、44。重开实际设置页主体 12 次，D27 员工人数 / Team Size 都为“—”，页面仅请求更新日志。各轮读前后事实行版本不变；不是已确认数据丢失。仅本地临时 DOM 观测。"},
+    {"op":"task_add","id":"ADM-SETTINGS-COMPANY-NUMBERS","title":"Dot4：公司资料显示已确认的员工人数","kind":"fix","priority":"P1","module":"B3","deps":["FRZ-04","FRZ-09","ADM-UI"],"fps":["B3-01"],"accept":"D27 仅员工人数栏按原权限复用 GET /api/company/numeric-facts 的 employee_count。中英文店主、只读成员区分无值和有效零，待确认沿用旧值，确认后读新值；未读取或失败不报零。合成对照锁测，不改样式、权限及旧锁。与 #1024 同工作台分区协调，不动 D19。"},
+    {"op":"changelog","date":"2026-12-14","task":"A2-COMPANY-FIGURES-INTAKE-DOT5","title":"公司资料页未显示已确认人数","summary":"双语对照复现，登记 Dot4 修复，未改业务或验证线上。"}
+  ]
+}
