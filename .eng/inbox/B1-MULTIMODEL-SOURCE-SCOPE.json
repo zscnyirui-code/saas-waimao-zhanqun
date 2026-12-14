@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B1-MULTIMODEL-SOURCE-SCOPE",
+      "text": "J2-03 TDD 锁定 apps/parser/tests/b1-multimodel-source-scope.test.ts（SHA-256: 54038bba847b444397faaef6539d34d7e48c3407b7930129652477bdbf77db3c，先证多型号第 4–6 行错绑首款及歧义项误绑的 6 项红灯）。更新 apps/parser/src/candidate-facts.ts 中 importExternalSourceToFacts：对包含多款显式型号或含歧义/空 Model 声明的旧站 HTML（LEGACY_WEBSITE）与导出键值文本（SPREADSHEET_EXPORT）按显式 Model 分段归属商品候选事实，正逆序各归本款并保留前导零型号文本、数值单位与行级出处（line:N）；首款前公共参数、多型号并列声明、空白 Model 重置与通用规格段等歧义项不绑定具体型号、不猜测或合并，挂在来源引用下留待人工复核；单款资料、公司级字段（COMPANY）及结构化向导导入语义保持不变（本地内存/沙盒核验）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B1-MULTIMODEL-SOURCE-SCOPE",
+      "title": "外部资料按显式型号分段归属商品候选事实",
+      "summary": "解析器 importExternalSource 支持多款外部 HTML 与导出键值文本按显式 Model 分段归属商品候选事实，歧义项不绑定具体型号留待复核，单款与公司字段保持不变。"
+    }
+  ]
+}
