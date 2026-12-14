@@ -498,7 +498,9 @@
       "kind": "environment",
       "needs": "恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。",
       "opened_at": "2026-12-13T03:37:18.102Z",
-      "status": "open",
+      "resolution": "PR #296（B7-DNT-MERCHANT-HTTP）已于 2026-12-13T03:37:04Z 合入 main，原远端领取回执阻塞已解除。",
+      "resolved_at": "2026-12-14T01:33:41.663Z",
+      "status": "resolved",
       "title": "B7 商户禁译写入：原分支远端领取已确认，本地领取未完成"
     },
     "B-020": {
@@ -510,7 +512,9 @@
       "kind": "environment",
       "needs": "恢复精确 Git 引用核对后先检查同一分支租约和竞争 PR。仅在官方 CLI 同时确认 held、mine 和本地 in_progress 后，由独立工位先锁定验收测试。",
       "opened_at": "2026-12-13T10:05:57.986Z",
-      "status": "open",
+      "resolution": "PR #361（B4-PRODUCT-VARIANT-READ-PG）已于 2026-12-13T10:05:54Z 合入 main，原租约回读阻塞已解除（对齐任务备注核销要求）。",
+      "resolved_at": "2026-12-14T01:33:41.908Z",
+      "status": "resolved",
       "title": "B4-03：单任务租约已写入，CLI 未确认本地领取"
     },
     "B-021": {
@@ -520,7 +524,9 @@
       "kind": "environment",
       "needs": "需确认本任务可新增独立验收锁及其对应测试，恢复时核实原分支、有效领取及原锁测内容后再继续；不可跳过锁测。",
       "opened_at": "2026-12-13T10:57:06.074Z",
-      "status": "open",
+      "resolution": "PR #525（D3-OWN-REPLY-DELIVERY-PG）已于 2026-12-13T10:57:02Z 合入 main，原验收锁保存阻塞已解除。",
+      "resolved_at": "2026-12-14T01:33:42.099Z",
+      "status": "resolved",
       "title": "D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁"
     },
     "B-022": {
@@ -530,7 +536,9 @@
       "kind": "environment",
       "needs": "需允许本任务新增独立验收锁与对应测试，恢复时核对原分支、有效领取及原锁测内容后再继续；不可跳过锁测。",
       "opened_at": "2026-12-13T11:08:27.867Z",
-      "status": "open",
+      "resolution": "PR #524（D5-CHAT-EN-LEAD-VARIANTS）已于 2026-12-13T11:08:23Z 合入 main，原验收锁保存阻塞已解除。",
+      "resolved_at": "2026-12-14T01:33:42.284Z",
+      "status": "resolved",
       "title": "D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁"
     },
     "B-023": {
@@ -544,7 +552,9 @@
       "kind": "owner_approval",
       "needs": "请所有者复核 PR #848（https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/848 ）中 3 份锁定测试更新范围后亲自裁定并由仓库管理员身份合入/放行，或明确指示拆分保留原锁定契约的替代方案。",
       "opened_at": "2026-12-13T18:38:20.718Z",
-      "status": "open",
+      "resolution": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）已由所有者于 2026-12-13T18:54:45Z 复核合入 main，替代冲突 PR #938 完成销项。",
+      "resolved_at": "2026-12-14T01:33:42.467Z",
+      "status": "resolved",
       "title": "PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定"
     }
   },
@@ -7759,7 +7769,7 @@
       }
     }
   },
-  "head": "b8bfeaad06f593495581f6324c8ab7580d64a09eeb67e2990537e66bab7f763c",
+  "head": "12e085e36a5dcae4bfaa8689d2904ad11dc7533ba347cc78cc223a78fe8439a2",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5639,
+  "seq": 5644,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
