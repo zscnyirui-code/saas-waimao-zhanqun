@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复 verify:locked-tests 20 分钟超时阻塞：大包分片有界并发与预算提升（FIX-VERIFY-LOCKED-TESTS-TIMEOUT）</h3>
+      <p>在 verify-locked-tests.mjs 落地 &gt;80 文件分片与 LPT 有界并发（默认 2）执行并打印各包耗时统计，将 run.mjs 的 verify:locked-tests 超时提至 35 分钟、agents-ci.yml 作业超时提至 90 分钟，解除 P0 与主干 PR 的 CI 超时阻塞。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按工作日历为普通工单写入首次响应期限（A7-TICKET-FIRST-DUE-PG）</h3>
+      <p>在 @platform/db-repositories 新增平台侧普通工单（GENERAL/SITE）1 个工作日首次响应期限计算与幂等写库支持，覆盖跨周末、休息日与调休补班并兼容原工单状态 GET 回读。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复 ENG-25 档位 A P0 硬门禁未在 policy() 实际接线问题（FIX-ENG-25-POLICY-GATE）</h3>
+      <p>在 tools/eng/github/cli.mjs 的 policy() 中从基线 HEAD 读取作战令并真实调用 evaluatePolicyPriorityGate，确保 agy1/swarm 在 P0 未清零前无法绕过 P2/P3 硬拦截，新增端到端锁定测试验证防绕过与兼容放行。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：向导导入后保留同文件候选的原始条目位置（B1-WIZARD-ROW-TRACE）</h3>
+      <p>向导结构化导入在候选事实入账、冲突列表、确认回执与 CSV 导出中保留过滤前原始条目引用（entry:N），支持区分同文件同值重复项。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：只读列出本店已有票据引用（A5-INVOICE-REF-READ-PG）</h3>
       <p>新增 @platform/db-repositories/invoice-refs（listMerchantInvoiceRefsInDb），按 wallet.manage 读权限与本店会话稳定排序列出无损最小单位金额、日期与作废状态，剥离存储键与外部编号并区分真空表与读取错误。</p>
     </article>
