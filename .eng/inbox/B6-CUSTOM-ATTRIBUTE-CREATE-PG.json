@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B6-CUSTOM-ATTRIBUTE-CREATE-PG",
+      "text": "完成 B6-07 商户创建本租户自定义属性定义仓储（merchant-custom-attribute.ts）与独立双租户 PGlite 锁测，严格校验 x_ 键、风险下限 MEDIUM/HIGH、值类型约束及 fact.manage 写权限。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B6-CUSTOM-ATTRIBUTE-CREATE-PG",
+      "title": "商户创建本租户自定义属性定义仓储（PostgreSQL）",
+      "summary": "新增 packages/db-repositories/src/merchant-custom-attribute.ts（createCustomAttributeDefInTx）与独立双租户全迁移 PGlite 锁测，支持仅写本租户 custom_attribute_def、校验 x_ 键与 MEDIUM/HIGH 风险下限、unit/enumOptions 约束、重名冲突拒绝、权限与审计落库，且不修改行业包与事实表。"
+    }
+  ]
+}
