@@ -110,6 +110,36 @@ function safePkgTestEnv(pkgDir) {
   return env
 }
 
+function appendTail(prev, chunk, maxChars = 4096) {
+  const next = prev + (typeof chunk === 'string' ? chunk : chunk.toString('utf8'))
+  return next.length > maxChars ? next.slice(-maxChars) : next
+}
+
+function compactSnippet(text, maxLen = 220) {
+  const cleaned = String(text ?? '')
+    .split(/[\r\n]+/)
+    .map((line) => line.replace(/\t+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' | ')
+  if (!cleaned) return ''
+  return cleaned.length > maxLen ? `${cleaned.slice(0, maxLen - 3)}...` : cleaned
+}
+
+function extractFailedAssertionHint(tr) {
+  const assertions = Array.isArray(tr?.assertionResults) ? tr.assertionResults : []
+  const failed =
+    assertions.find((a) => a?.status === 'failed') ??
+    assertions.find((a) => a?.status !== 'passed' && a?.status !== 'pending' && a?.status !== 'skipped')
+  const name = compactSnippet(failed?.fullName || failed?.title || '', 110)
+  const rawMsg = (Array.isArray(failed?.failureMessages) ? failed.failureMessages[0] : '') || tr?.message || ''
+  const firstMsgLine = String(rawMsg).split(/[\r\n]+/).find((line) => line.trim()) ?? ''
+  const msg = compactSnippet(firstMsgLine, 140)
+  if (name && msg) return ` [${name}: ${msg}]`
+  if (name) return ` [${name}]`
+  if (msg) return ` [${msg}]`
+  return ''
+}
+
 function spawnVitestAsync(bin, args, { cwd, env, timeoutMs }) {
   return new Promise((resolve) => {
     let settled = false
@@ -117,6 +147,8 @@ function spawnVitestAsync(bin, args, { cwd, env, timeoutMs }) {
     let exitCode = null
     let spawnErr = null
     let killTimer = null
+    let stdoutTail = ''
+    let stderrTail = ''
 
     const child = spawn(bin, args, {
       cwd,
@@ -125,15 +157,19 @@ function spawnVitestAsync(bin, args, { cwd, env, timeoutMs }) {
     })
 
     // 必须排空输出流防止子进程阻塞在 pipe 缓冲区，仅保留尾部排障片段
-    child.stdout?.on('data', () => {})
-    child.stderr?.on('data', () => {})
+    child.stdout?.on('data', (chunk) => {
+      stdoutTail = appendTail(stdoutTail, chunk)
+    })
+    child.stderr?.on('data', (chunk) => {
+      stderrTail = appendTail(stderrTail, chunk)
+    })
 
     const finish = () => {
       if (settled) return
       settled = true
       clearTimeout(timer)
       if (killTimer) clearTimeout(killTimer)
-      resolve({ status: exitCode, timedOut, error: spawnErr })
+      resolve({ status: exitCode, timedOut, error: spawnErr, stdoutTail, stderrTail })
     }
 
     const timer = setTimeout(() => {
@@ -161,9 +197,15 @@ function spawnVitestAsync(bin, args, { cwd, env, timeoutMs }) {
   })
 }
 
-async function runVitestGroupAsync(root, pkgDir, relPaths, { timeoutMs = DEFAULT_VITEST_BATCH_TIMEOUT_MS } = {}) {
+async function runVitestGroupAsync(
+  root,
+  pkgDir,
+  relPaths,
+  { batchIndex = 0, totalBatches = 1, timeoutMs = DEFAULT_VITEST_BATCH_TIMEOUT_MS } = {},
+) {
   const t0 = Date.now()
   const pkgRel = path.relative(root, pkgDir).split(path.sep).join('/') || '.'
+  const batchTag = `批次 #${batchIndex + 1}/${totalBatches} (${pkgRel})`
   const vitestBin = path.join(root, 'node_modules', '.bin', 'vitest')
   const pkgVitestBin = path.join(pkgDir, 'node_modules', '.bin', 'vitest')
   const bin = fs.existsSync(pkgVitestBin) ? pkgVitestBin : vitestBin
@@ -187,11 +229,24 @@ async function runVitestGroupAsync(root, pkgDir, relPaths, { timeoutMs = DEFAULT
       fs.rmSync(outFile, { force: true })
     } catch {}
   }
-  if (r.timedOut || r.error || r.status !== 0 || !report || !Array.isArray(report.testResults)) {
-    const suffix = r.timedOut ? ', timeout' : r.error ? `, ${r.error.code ?? r.error.message}` : ''
-    for (const rp of relPaths) failures.push(`${rp}：vitest 执行失败（exit=${r.status}${suffix}）`)
+
+  const outputTail = compactSnippet(r.stderrTail || r.stdoutTail, 240)
+  if (r.timedOut || r.error || !report || !Array.isArray(report.testResults)) {
+    const reason = r.timedOut
+      ? 'timeout'
+      : r.error
+        ? (r.error.code ?? r.error.message ?? 'spawn_error')
+        : !report
+          ? '报告缺失或无法解析'
+          : '报告缺少 testResults'
+    for (const rp of relPaths) {
+      failures.push(`${rp}：锁定测试未核验（${batchTag}, exit=${r.status}, ${reason}）`)
+    }
+    const tailPart = outputTail ? `, tail=${outputTail}` : ''
+    failures.push(`[${batchTag}] 批次未核验（exit=${r.status}, ${reason}, 耗时 ${(ms / 1000).toFixed(1)}s${tailPart}）`)
     return { executed, failures, pkgRel, count: relPaths.length, ms }
   }
+
   const byAbs = new Map()
   for (const tr of report.testResults) {
     if (typeof tr?.name === 'string') byAbs.set(path.resolve(tr.name), tr)
@@ -202,11 +257,18 @@ async function runVitestGroupAsync(root, pkgDir, relPaths, { timeoutMs = DEFAULT
     const passedAsserts = Array.isArray(tr?.assertionResults)
       ? tr.assertionResults.filter((a) => a?.status === 'passed').length
       : 0
-    if (!tr || tr.status !== 'passed' || passedAsserts <= 0) {
-      failures.push(`${rp}：锁定测试未被执行、全部跳过或未通过（status=${tr?.status ?? 'missing'}, passed=${passedAsserts}）`)
+    if (!tr) {
+      failures.push(`${rp}：锁定测试未被执行（${batchTag}, exit=${r.status}, status=missing）`)
+    } else if (tr.status !== 'passed' || passedAsserts <= 0) {
+      const hint = extractFailedAssertionHint(tr)
+      failures.push(`${rp}：锁定测试失败（${batchTag}, status=${tr.status}, passed=${passedAsserts}${hint}）`)
     } else {
       executed.push(rp)
     }
+  }
+  if (r.status !== 0 && failures.length === 0) {
+    const tailPart = outputTail ? `, tail=${outputTail}` : ''
+    failures.push(`[${batchTag}] vitest 进程非零退出（exit=${r.status}, 耗时 ${(ms / 1000).toFixed(1)}s${tailPart}）`)
   }
   return { executed, failures, pkgRel, count: relPaths.length, ms }
 }
@@ -225,18 +287,23 @@ function buildVitestBatches(vitestByPkg, batchSize = DEFAULT_VITEST_BATCH_SIZE) 
   return batches
 }
 
-async function runVitestBatchesConcurrently(root, batches, concurrency) {
+async function runVitestBatchesConcurrently(root, batches, concurrency, batchTimeoutMs) {
   if (batches.length === 0) return []
   const results = new Array(batches.length)
   // LPT 调度：大包/大 batch 先启动，缩短尾延迟
   const queue = [...batches].sort((a, b) => b.relPaths.length - a.relPaths.length || a.index - b.index)
   const workerCount = Math.min(concurrency, queue.length)
+  const timeoutOpt = Number.isFinite(batchTimeoutMs) && batchTimeoutMs > 0 ? { timeoutMs: batchTimeoutMs } : {}
   await Promise.all(
     Array.from({ length: workerCount }, async () => {
       while (queue.length > 0) {
         const batch = queue.shift()
         if (!batch) break
-        results[batch.index] = await runVitestGroupAsync(root, batch.pkgDir, batch.relPaths)
+        results[batch.index] = await runVitestGroupAsync(root, batch.pkgDir, batch.relPaths, {
+          batchIndex: batch.index,
+          totalBatches: batches.length,
+          ...timeoutOpt,
+        })
       }
     }),
   )
@@ -249,7 +316,14 @@ async function runVitestBatchesConcurrently(root, batches, concurrency) {
  *   仍校验 tools/ 下的锁定 .test.mjs 真实存在且位于受保护目录内，避免重复跑 140s；所有 packages/ 与 apps/ 的锁定测试一律绕过子包 scripts.test 直接用 vitest 执行。
  * - 大包（>80 文件）自动分片并以有界并发（默认 2）执行，避免 20 分钟超时与单进程内存膨胀。
  */
-export async function verifyLockedTestsExecuted({ root = DEFAULT_ROOT, lockFiles, skipToolsNodeTests = false, concurrency, batchSize = DEFAULT_VITEST_BATCH_SIZE } = {}) {
+export async function verifyLockedTestsExecuted({
+  root = DEFAULT_ROOT,
+  lockFiles,
+  skipToolsNodeTests = false,
+  concurrency,
+  batchSize = DEFAULT_VITEST_BATCH_SIZE,
+  batchTimeoutMs,
+} = {}) {
   const startedAt = Date.now()
   const defaultLockDir = path.join(root, '.eng', 'test-locks')
   if (lockFiles === undefined && !fs.existsSync(defaultLockDir)) {
@@ -286,7 +360,7 @@ export async function verifyLockedTestsExecuted({ root = DEFAULT_ROOT, lockFiles
 
   const effectiveConcurrency = resolveConcurrency(concurrency)
   const batches = buildVitestBatches(vitestByPkg, batchSize)
-  const batchResults = await runVitestBatchesConcurrently(root, batches, effectiveConcurrency)
+  const batchResults = await runVitestBatchesConcurrently(root, batches, effectiveConcurrency, batchTimeoutMs)
   const byPkgMs = new Map()
   for (const res of batchResults) {
     executedFiles.push(...res.executed)
