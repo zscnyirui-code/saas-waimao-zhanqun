@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 990 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 991 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 728 |
+| 就绪（ready） | 729 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 728
+## 就绪（ready）· 729
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -197,6 +197,7 @@
 | ADM-SETTINGS-INQUIRY-PREFS | A6 商户在设置中按需查看本人两类询盘的摘要和免打扰偏好 | feature | P1 | FRZ-09、ADM-UI | A6 |  |  |  |
 | ADM-SETTINGS-LOGO-PREFLIGHT | 商户设置按需预检当前品牌标志的像素尺寸与派生记录 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-SITE-PAGE-SLOT-GUARD | 站点页面管理：防止静态页面槽位的去编辑误开首页 | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
+| ADM-THEMES-EDITGUARD | 后台主题接入 T03-T10 与编辑器实拍位素材守卫 | feature | P1 |  |  |  |  |  |
 | B1-APPLIANCE-CSV-QA-DOT5 | 锁定家电目录 CSV 导入规范化与来源保留 | review | P1 | PKG-01、PKG-07 | B1 |  |  |  |
 | B1-CSV-ENUM-OPTION | 产品表按行业包中英文选项还原灯具安装方式 | fix | P1 | FRZ-05、PKG-01、PKG-07 | B1 |  |  |  |
 | B1-CSV-ENUM-OPTION-INTAKE-DOT5 | 核验并登记商品表安装方式中英文枚举导入缺口 | review | P1 | FRZ-05、PKG-01、PKG-07 | B1 |  |  |  |

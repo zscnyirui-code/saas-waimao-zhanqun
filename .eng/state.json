@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "8603721852ed5e123a8a40dd773b448f064b1f885613b924e499dfbf45fa0575",
+  "head": "de9e2240f3a7bdb8c49bdb50e88fb8cf7e28f6a4b679b0edf3995d81dc046120",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5667,
+  "seq": 5669,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27663,6 +27663,26 @@
       "status": "ready",
       "title": "站点页面管理：防止静态页面槽位的去编辑误开首页",
       "updated_at": "2026-12-13T19:55:01.222Z"
+    },
+    "ADM-THEMES-EDITGUARD": {
+      "attempts": 0,
+      "created_at": "2026-12-14T03:14:18.006Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-THEMES-EDITGUARD",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "后台主题读写、预览与 /site/theme 页面全面接入 ALL_BUILTIN_THEMES / getBuiltinThemeById（覆盖 T01–T10 全部 14 套内置行业主题并保留原 6 套默认行为）；在不修改已冻结 @platform/sitespec 接口的前提下，在 apps/admin 素材选择器层新增实拍图位识别与素材来源守卫（Figma 116:254 editGuard / mobGuard），桌面端与手机简易模式均生效并在实拍位拦截 AI 合成素材。独立锁定验收测试 apps/admin/tests/adm-themes-and-editguard.test.ts 全绿。",
+          "ts": "2026-12-14T03:14:18.155Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "后台主题接入 T03-T10 与编辑器实拍位素材守卫",
+      "updated_at": "2026-12-14T03:14:18.155Z"
     },
     "ADM-UI": {
       "attempts": 1,
