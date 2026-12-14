@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C1-QUICK-VIEW-OPTIONS-QA-DOT5",
+      "title": "验收买家在同页快览两款样品时，起订量与选项互不串用",
+      "kind": "review",
+      "module": "C1",
+      "priority": "P1",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "accept": "本地确认两款合成商品的起订量，编译发布后经 Worker 与离线兼容脚本交替打开快览，核对 SKU、起订量、标题及独立选择；无真实订单、询盘、支付、联网或真机。"
+    },
+    {
+      "op": "task_note",
+      "id": "C1-QUICK-VIEW-OPTIONS-QA-DOT5",
+      "text": "C1-03/05、C7-01：合成商户在本地登记两款灯具并分别确认 MOQ，单次编译发布，Worker 读取页面和同版本摘要脚本均为 200。happy-dom 执行兼容分支，四次交替打开、三次切换同名选项，校验各自标题关联、SKU、240/720 pcs 和重开后的独立选中态。Vitest 新增 1/1，连同产品切换与选项卡回归共 3/3；Worker 类型、Biome、验锁通过。MWG: dialog、declarative-dialog-popover-control。未验证原生 commandfor、键盘焦点或真实浏览器；未下单、发询盘、支付或外联。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C1-QUICK-VIEW-OPTIONS-QA-DOT5",
+      "title": "锁定双样品快览的起订量和独立选项",
+      "summary": "离线验收买家在同页来回查看两款样品，切换一款的表面处理不影响另一款。只新增测试及锁定记录，不修改业务行为。"
+    }
+  ]
+}
