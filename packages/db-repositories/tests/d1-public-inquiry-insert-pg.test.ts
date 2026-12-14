@@ -72,7 +72,7 @@ beforeAll(async () => {
   expect(files.some((f) => f.name === '0500_d1_inquiry_intake.sql')).toBe(true)
   fx = await createTestDb({ files, cache: false })
   edge = createEntryDb(fx.appDriver, 'edge')
-  appUserDb = createEntryDb(fx.appDriver, 'app')
+  appUserDb = createEntryDb(fx.appDriver, 'admin')
   await fx.admin.exec(`
     SET ROLE app_platform;
     INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version) VALUES
