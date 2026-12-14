@@ -2086,6 +2086,7 @@ export function appendBuyerPagesToRelease(
 
   appendBuyerTemplatePages({
     buyerPages: input.buyerPages,
+    assets: input.assets,
     settings: plan.validatedSettings,
     theme: input.theme,
     baseUrl: plan.baseUrl,
