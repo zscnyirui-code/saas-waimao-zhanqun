@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：接通商户显式发布仓储、质检失败报告保留与买家详情/目录/搜索同版本读回（C6-MERCHANT-PUBLISH-PG）</h3>
+      <p>在保持 C3 预检（publishAction）零落库语义与 @platform/db-repositories 公开契约不变的前提下，将后台显式发布（publishReleaseAction / runPublishRelease）接通数据库已保存草稿页与已确认上架商品汇编、#911 publishSiteReleaseInDb（c6_member_publish_release）受控质检推进及同一 releaseId 的静态编译与边缘 Worker 路由切换；质检阻断时保留 FAILED 报告且线上仍为旧版，跨租户完全隔离（PGlite 全迁移 + 本地 builtin 沙盒验证）。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记减少动效时跑马灯控件误导问题（C7-MARQUEE-STATIC-CONTROL-INTAKE-DOT5）</h3>
       <p>三语首屏静止时仍有英文播放开关，仅登记，不启用自动动效。</p>
     </article>

@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "9be1da696e87b34cc674c4a0e9252a24810cfb886de297f183a0a513258e55b3",
+  "head": "0e9168da7c9fa55872bfe85bcab1adb9248f61fabf5057ded8493dc1e66b36bd",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5979,
+  "seq": 5980,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35131,11 +35131,17 @@
       "id": "C6-MERCHANT-PUBLISH-PG",
       "kind": "feature",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 C6-MERCHANT-PUBLISH-PG（C6-01/C6-04/C6-05/C6-07）：1) 保持 C3 预检 publishAction 仅校验不落库、不切版，零改动 @platform/db-repositories 既有契约；2) 新增 apps/admin/src/server/merchant-site-compile.ts 并升级 editor-publish.ts 的 runPublishRelease，从隔离数据库读取已保存草稿页与已确认上架商品（status='ACTIVE' + product_copy + 已确认未过期事实，排除 DRAFT 商品与异租户商品），调用 #911 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行权限校验与数据库质检——质检阻断时在库内保留 FAILED 版本与质检报告并返回 releaseId/qaReportId，不动当前指针与买家内容；通过后读回绑定 qaReportId 并以同一 releaseId 编译静态站点（首页、/products 目录、/products/<slug> 详情与 /search-index.<locale>.json）切换边缘路由；3) 验证口径：全量迁移 PGlite 隔离库 + APP_PROFILE=local 内置 storage/edgeKv 沙盒与 StorefrontWorker 端到端验证通过，未连接真实外部 Cloudflare KV/R2 或生产数据库。",
+          "ts": "2026-12-14T08:51:12.358Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "接通商户显式发布与买家同版读回",
-      "updated_at": "2026-12-14T04:32:15.658Z"
+      "updated_at": "2026-12-14T08:51:12.358Z"
     },
     "C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5": {
       "accept": "核对现有商户预检、受控 PostgreSQL 发布仓储、买家读回与 #927 的证据边界；登记一项明确归属与普通授权合成验收的接线任务。不改源码、预检语义、真实站点或部署。",
