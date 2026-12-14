@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-VERIFY-LOCKED-TESTS-BUDGET",
+      "title": "提升 verify:locked-tests 步骤与单批超时预算，解除 P0 与主干 PR 的 CI 35m/15m 超时阻塞",
+      "kind": "infra",
+      "priority": "P0",
+      "module": "J3",
+      "deps": ["FRZ-05"],
+      "accept": "1. tools/accept/run.mjs 的 verify:locked-tests 保持 required: true，超时预算 >= 60 分钟；2. tools/accept/verify-locked-tests.mjs 导出 DEFAULT_VITEST_BATCH_TIMEOUT_MS >= 25 分钟且显式 batchTimeoutMs 覆盖仍 fail-closed；3. .github/workflows/agents-ci.yml 的 timeout-minutes >= 110；4. 新增 J2-03 独立锁测先红后绿，现有 accept 与 eng 门禁全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-VERIFY-LOCKED-TESTS-BUDGET",
+      "text": "巡检确认仓内锁定清单已增至 985 份 / 1122 个唯一测试文件（apps/admin 306、db-repositories 122），leading-steps (~13-15m) + verify:locked-tests 35m 上限（单批 15m）已在 #1222（LAUNCH-REAL-PG-E2E 两次 50m41s / 49m33s）、#1223（XR-ENG-22 49m21s）、#1215（32m19s / 48m36s / 37m59s）及多个 dot PR 上频繁触发超时假红。在零豁免、零放宽、保持默认并发<=2与 fail-closed 的前提下：1）run.mjs 将 verify:locked-tests step timeoutMs 提至 60m；2）verify-locked-tests.mjs 将 DEFAULT_VITEST_BATCH_TIMEOUT_MS 提至 25m 并导出常量；3）agents-ci.yml 将 timeout-minutes 提至 110。因修改受保护路径 tools/accept/ 与 .github/workflows/，推完最终提交后自贴 agents:manual 交由 agents-automerge 自动合并。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "FIX-VERIFY-LOCKED-TESTS-BUDGET",
+      "title": "提升 verify:locked-tests 步骤（60m）与单批（25m）超时预算，解除 P0 CI 超时阻塞",
+      "summary": "将 tools/accept/run.mjs 的 verify:locked-tests 超时提至 60 分钟、verify-locked-tests.mjs 默认单批超时提至 25 分钟、agents-ci.yml 作业超时提至 110 分钟，并锁定 J2-03 独立验收测试，消除 P0 与交叉评审 PR 的 35m/15m 超时假红。"
+    }
+  ]
+}
