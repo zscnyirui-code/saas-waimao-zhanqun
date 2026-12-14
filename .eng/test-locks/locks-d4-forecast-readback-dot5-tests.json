@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T07:24:16.917Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/d4-forecast-readback-dot5.test.ts",
+      "sha256": "43c854c5ffbc48884b2c8172af0c15f2806bdb76abe01454661d8cb78544d4e7"
+    }
+  ]
+}
