@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1191 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1192 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 922 |
+| 就绪（ready） | 923 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 922
+## 就绪（ready）· 923
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -647,6 +647,7 @@
 | J4-LEGACY-LEASE-AUDIT-INTAKE-DOT5 | 登记 Git-v2 切换遗留任务与工位状态对账 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-LOCAL-CONTROL-HOSTS | 本地联调集群启动时校验四个控制面主机名互不重叠 | fix | P1 | PKG-25、FIX-FRZ-06-B | J4 |  |  |  |
 | J4-MANIFEST-PREFLIGHT-MATRIX-DOT5 | 核对离线候选构建指纹与迁移历史的双向兼容边界 | review | P1 | FRZ-03、FRZ-09 | J4 |  |  |  |
+| J4-MATRIX-ASSET-ISOLATION | 离线默认构建不应把迁移审计包入口源码当作静态资源 | fix | P1 | FIX-M-J4-BOOT-B、PKG-24、FRZ-09 | J4 |  |  |  |
 | J4-OVERRIDE-AUDIT-RETRY-DOT5 | 锁定单店灰度调整与审计同事务回退及恢复重试 | review | P1 | PKG-24、FRZ-04 | J4 |  |  |  |
 | J4-POST074893F5-LAUNCH-RECEIPTS-DOT5 | 复核 074893f5 后主线验收、测试服档位与上线回执界线 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-POST381-LAUNCH-RECEIPTS-DOT5 | J4 上一轮复盘后 21 个实际合入的验收与部署证据 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |

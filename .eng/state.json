@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "e89716ff5f2886b51c8d0451de75d2c0f7e2a5b8f97811bedb40b2d1748bd247",
+  "head": "0490be6a69882ef9d2a4b497ac27b116755645cd7a857754bb21850034a337fa",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6056,
+  "seq": 6058,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -48969,6 +48969,32 @@
       "status": "ready",
       "title": "核对离线候选构建指纹与迁移历史的双向兼容边界",
       "updated_at": "2026-12-13T15:55:11.312Z"
+    },
+    "J4-MATRIX-ASSET-ISOLATION": {
+      "accept": "仅在 migration-auditor 包内保留启动守卫的矩阵惰性加载和异目录运行，避免 Next 默认构建为目录解析生成入口源码静态副本；先锁合成验收，再以隔离后台实编检查 server/assets、static/media 及构建引用。不改 UI、清单规则、其他命名块或部署，不宣称候选整体合格。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:00:10.683Z",
+      "deps": [
+        "FIX-M-J4-BOOT-B",
+        "PKG-24",
+        "FRZ-09"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-MATRIX-ASSET-ISOLATION",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot1",
+          "text": "S2 先锁异目录惰性读取和真实 Next 最小静态路由（基线 1 红 1 绿）；S3 只将矩阵根目录解析改为 import.meta.dirname。迁移审计包 PGlite 14 文件 287/287；TypeScript、Biome 与 15 份涉及本包的测试锁通过。54932659 基线及仅替换该源码的隔离后台以相同依赖运行默认 Next 16.4.6 构建；server 与 static 内逐字相同的包入口副本 2→0，引用对应资源的 JS/JSON 文件 68→0（含 60 份追踪清单）。未放宽 #354，另有 db-repositories 命名块仍受限，#1171 继续保留草稿；不代表可发布或已演练回滚。",
+          "ts": "2026-12-14T14:00:10.906Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "离线默认构建不应把迁移审计包入口源码当作静态资源",
+      "updated_at": "2026-12-14T14:00:10.906Z"
     },
     "J4-MIGRATION-UPGRADE-PREFLIGHT": {
       "accept": "提供 tools/accept/migration-upgrade-preflight.mjs 与运行手册；离线核对已应用迁移名和 SHA-256，复用 loadMigrations 验证目标；只允许顺序追加，删改、倒序、重复或无效证据均非零退出；独立回归 #338、顺序前滚、空清单及异常输入；不连接数据库、不写记录、不执行 SQL 或部署、不改变迁移器。",

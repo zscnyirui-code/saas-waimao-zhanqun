@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：避免后台构建将迁移审计包入口作为资源输出（J4-MATRIX-ASSET-ISOLATION）</h3>
+      <p>保留环境矩阵按需从模块相对目录读取；新增异目录和默认 Next 编译回归。仅解决入口源码副本，不更改部署流程、清单或页面。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot1：预发环境必须明确声明与生产同构（J4-STAGING-PARITY）</h3>
       <p>预发声明缺失或不正确时，启动与配置校验均拒绝放行。修正后重新读取即可恢复；仍须使用合成数据和显式 live 适配器。</p>
     </article>
