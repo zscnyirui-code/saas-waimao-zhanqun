@@ -14,6 +14,12 @@ export * from './local-demo-seed.ts'
 export * from './member-invite.ts'
 export * from './notification-preference.ts'
 export { acceptPublicInquiryInDb, type PublicInquirySubmission, type PublicInquiryTarget } from './public-inquiry-intake.ts'
+export {
+  type ResolvePublicInquiryTargetInput,
+  resolvePublicInquiryTargetInDb,
+  type TrustedPublicReleasePointer,
+  type VerifiedPublicInquiryTarget,
+} from './public-inquiry-target-read.ts'
 export { createTranslationMemoryRepository } from './translation-memory-repo.ts'
 export * from './types.ts'
 

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+      "text": "完成 D1-PUBLIC-INQUIRY-TARGET-READ-PG 公开询盘请求对应的已发布站点内部只读归属校验（J2-03 TDD 先行锁测 .eng/test-locks/d1-public-inquiry-target-read-pg-tests.json，全量 81 迁移隔离 PGlite 沙盒实测）。在 packages/db-repositories/src/public-inquiry-target-read.ts 新增 resolvePublicInquiryTargetInDb（并由 index.ts 导出），仅允许 app_public（edge 入口）在原有最小权限公开事务内核对服务端已规范化主机名与可信发布指针：对齐 public.edge_route 按列授权字段与同租户同站点 LIVE public.site_release（含可选 storagePrefix 核对），按 C7-09 / C8-07 可服务策略仅放行 SUBDOMAIN_ONLY 或 canonical_hostname 为空的 NORMAL 直接承载路由，对缺失路由、跨租户/已替代/未上线版本失配、301 跳转辅域别名、FROZEN/OFFLINE、未规范化主机名、夹带请求正文字段及数据库异常一律失败关闭拒绝，仅返回最小内部归属 { tenantId, siteId }，不改迁移/授权/写入/表单/回执（PGlite 沙盒）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+      "title": "D1-PUBLIC-INQUIRY-TARGET-READ-PG：新增公开询盘请求的可信已发布站点只读归属校验仓储",
+      "summary": "在 @platform/db-repositories 新增 resolvePublicInquiryTargetInDb，基于原有 app_public 最小权限公开事务核对规范化主机名、可信发布指针、edge_route 可服务策略与同租户同站点 LIVE site_release 一致性，仅返回最小 { tenantId, siteId } 归属且对失配/冻结/下线失败关闭（PGlite 沙盒）。"
+    }
+  ]
+}
