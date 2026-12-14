@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "291f32e6879d0f5a073f551a8fdce01f71ed531c5cdb02158c9533679f61aa8f",
+  "head": "2c198a95c118addbbb1369c069097122b15389ad70e224c309c2890e192df328",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5634,
+  "seq": 5635,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38745,12 +38745,18 @@
       "id": "F2-SHOT-LIST",
       "kind": "feature",
       "module": "F2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "接管超 24 小时停滞草稿 PR #188 收尾并基于最新 main 重建：落地拍摄清单游标分页查询 GET /api/merchant/content-plans/[planId]/shot-list 与同源幂等忽略 POST /api/merchant/content-plans/[planId]/shot-list/[itemId]/dismiss 及 apps/admin/src/server/shot-list.ts，使用 MEMBER 事务、FOR SHARE 权限快照与条件更新防并发覆盖，附带基于标准 createTestDb() 的独立锁定测试。",
+          "ts": "2026-12-14T01:08:15.353Z"
+        }
+      ],
       "parent": "M-F2",
       "priority": "P2",
       "status": "ready",
       "title": "商户拍摄清单读取与标记不拍（PR #188 补登）",
-      "updated_at": "2026-12-12T14:51:07.804Z"
+      "updated_at": "2026-12-14T01:08:15.353Z"
     },
     "F2-UTM-CUTOVER-WORKER-DOT5": {
       "accept": "F2-04/06、C8-07、C9-01：两款已确认合成商品按固定详情路由编译，本地 Worker 跟随平台子域旧排期链接至首选域，逐槽核对四项 UTM、型号、规格和无参数 canonical。不发帖、不外联，不声称真实 DNS、自动建页或统计归因。",
