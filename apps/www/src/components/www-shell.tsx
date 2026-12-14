@@ -171,12 +171,12 @@ export function WwwFooter({ locale }: { locale: string }) {
           <h3 className="text-sm font-medium text-white">{copy.footer.colLegal}</h3>
           <ul className="mt-3 space-y-2 text-xs">
             <li>
-              <a href="/help#legal" className="ui-interactive hover:text-white">
+              <a href="/legal/terms" className="ui-interactive hover:text-white">
                 {copy.footer.terms}
               </a>
             </li>
             <li>
-              <a href="/help#legal" className="ui-interactive hover:text-white">
+              <a href="/legal/privacy" className="ui-interactive hover:text-white">
                 {copy.footer.privacy}
               </a>
             </li>
