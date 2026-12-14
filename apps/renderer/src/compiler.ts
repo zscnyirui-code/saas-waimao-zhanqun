@@ -949,6 +949,13 @@ function extractPlainTextFromBlocks(blocks: readonly unknown[], ctx: CompileCont
         if (typeof val === 'string' && val.trim().length > 0) parts.push(val.trim())
       }
       for (const extra of extractRound2PlainText(block)) parts.push(extra)
+      if (block.type === 'OemProcess') {
+        // Index only the two step fields rendered on the page, in display order.
+        for (const rawStep of asArray(props.steps)) {
+          const step = asRecord(rawStep)
+          parts.push(asString(step.title), asString(step.description))
+        }
+      }
       if (block.type === 'VariantSelector') {
         parts.push(asString(props.attributeLabel))
         for (const option of asArray(props.options)) parts.push(asString(asRecord(option).label))
