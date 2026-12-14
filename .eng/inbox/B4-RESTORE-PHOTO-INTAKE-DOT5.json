@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B4-RESTORE-PHOTO-INTAKE-DOT5",
+   "title": "核验旧主图清理后恢复在架商品版本的目录与完整度",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-08",
+    "PKG-30"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "合成在架商品换图留版，对照保留和清理旧主图后的历史恢复，核对目录状态、主图与完整度；不一致仅登记 Dot2 修复，不改业务、原锁或真实素材。"
+  },
+  {
+   "op": "task_add",
+   "id": "B4-RESTORE-PHOTO",
+   "title": "恢复商品历史版本时保持在架状态与主图完整度一致",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-08",
+    "PKG-30"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "dot2：在 catalog-facts 新增独立锁测。换图并清理旧主图后，不能成功恢复成指向缺失主图的在架商品；若拒绝恢复则保留当前商品及其可用主图。保留原图时应正常恢复，两组历史快照均不变。"
+  },
+  {
+   "op": "task_note",
+   "id": "B4-RESTORE-PHOTO-INTAKE-DOT5",
+   "text": "fed408d8（至 d4b47336 相关源码无差异），B4-06/08/13、B5-09。两组内存 PIM 合成商品主图 A 换 B，两版各 100 分。仅一组经 deleteAssetSafely 清理旧图 A，当前 B 仍 100 分。restoreProductVersion(1) 均返回 v1，CSV 均为 ACTIVE、主图 A，两版历史不变。保留 A 时完整度 100、可上架；清理 A 时仅缺 primary_image，75 分、不可上架。不推断保留策略或线上展示。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B4-RESTORE-PHOTO-INTAKE-DOT5",
+   "title": "登记恢复历史版本后在架商品主图已不存在的问题",
+   "summary": "目录在架与完整度不符，已登记给 dot2，尚未修复。"
+  }
+ ]
+}
