@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "786064e6973194475cf684d5e766e599440ec74de1b2276ab05928ef3d9edc96",
+  "head": "4eb93ce2951e2dc4442a7ae625c139454445087468610ca2a8b5b7c0652deb86",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6060,
+  "seq": 6068,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27233,6 +27233,35 @@
       "title": "本人询盘摘要跨页到原文的后台只读动作隔离库联验",
       "updated_at": "2026-12-14T00:43:49.267Z"
     },
+    "ADM-INQ-OWN-STATUS-FILTER": {
+      "accept": "仅桌面 /inquiries 本人分单。双语分段按钮显式选择全部或六个合法状态（含 LOST，不含 SPAM）；复用 #890 在数据库分页前筛选，同态续页，切换或刷新回该筛选首页，换态和退出清旧页、原文及迟到结果。首屏不预读，全部仍只传 {after} 兼容 #869/#903；每次由当前会话取身份，限本人四项摘要每页最多 20 条，不猜总数。独立合成隔离库验分页与改派，保留原权限、移动端与旧锁，不改 HTTP、SQL、写入或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:02:39.000Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-01"
+      ],
+      "id": "ADM-INQ-OWN-STATUS-FILTER",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot4",
+          "text": "基线 54932659。仅本人摘要复用分段控件，读取使用现有会话与仓储，游标不解析。换态可取代在途结果，同态不重复发起。MWG：html、natural-interactions。独立双语锁测从 12 红 2 绿至 14/14；管理端共 181/181；仓储 #890 另 8/8。PGlite 隔离库加载 81 项迁移，仓储测同态续页及改派；原文联验用全部。离线 Chromium 768/1024/1440 中英 6/6，键盘翻页回焦、刷新、换态清原文通过。管理端类型、Biome、12 锁均过。未用真实数据，未部署。",
+          "ts": "2026-12-14T14:02:39.163Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot4：桌面询盘仅看我的按状态筛选与同态分页",
+      "updated_at": "2026-12-14T14:02:39.163Z"
+    },
     "ADM-INQ-REPLY-TEMPLATES": {
       "accept": "仅在 /inquiries 复用现有壳与组件，保留 M02 和升级入口；D33 模板选前只读清单，首屏不预读，用户展开时明确同源 GET /api/replies/templates。按 #293 返回顺序每页最多 50 条，仅显示名称、用途和原语言；仅按 nextCursor 手动翻页，关闭、换会话、拒绝时清空，空与错误分开。中英、键盘、窄屏。隔离合成锁测保留 #568 同名异语言。不读正文、主题或买家，不编辑、套用、起草、通知或发送，不改共享组件、后端、旧锁。",
       "attempts": 0,
@@ -28513,6 +28542,58 @@
       "status": "ready",
       "title": "站点页面管理：防止静态页面槽位的去编辑误开首页",
       "updated_at": "2026-12-13T19:55:01.222Z"
+    },
+    "ADM-SUPPORT-TICKET-PROGRESS": {
+      "accept": "仅在 #1088 有效回执内，商户主动刷新时按原编号调用 #971 同源 GET /api/support/tickets/[ticketId]/status，显示状态、期限和实际首响。空值不推算；暂时失败保留原回执并可重试，旧响应不串到新单。中英文合成锁测验证原号更新、空时间、重试和切单，不重发 POST，不增首屏请求，不改旧锁、权限或接口，不查历史或正文，不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:02:39.512Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "A7-02"
+      ],
+      "id": "ADM-SUPPORT-TICKET-PROGRESS",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot4：从普通工单回执手动刷新本人处理进展",
+      "updated_at": "2026-12-14T14:02:39.512Z"
+    },
+    "ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5": {
+      "accept": "静态核对 A7-02 商户回执、创建和本人状态查询，区分保存、进展与期限。仅为 Dot4 登记回执内主动刷新，不改界面、接口或锁，不实际建单或通知。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:02:39.360Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "54932659 静态核对：settings/support-ticket.tsx:128,175–215 仅提交和显示快照。#956 已保存首条消息；#1150 是独立仓储。#971 已提供本人查询，#987/#1096 只验接口，#1153 管期限。相关 6 份测试与锁相符，未运行或建单。",
+          "ts": "2026-12-14T14:02:39.665Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对商户能否从工单回执按原编号刷新进展",
+      "updated_at": "2026-12-14T14:02:39.665Z"
     },
     "ADM-SUPPORT-TICKET-SUBMIT": {
       "accept": "Dot4：把当前商户工作台到普通工单的入口接入 #956 的同源 POST /api/support/tickets，仅 GENERAL/SITE、主题与第一条正文，使用默认普通优先级；保持现有会话与权限。仅在 201/200 回执包含有效工单 ID 和合法状态时显示已提交；超时、未授权、无效回执不报成功且保留输入，同一操作显式重试使用同一操作键，输入变更按新操作处理。独立先锁隔离验收，覆盖新建、幂等回执与超时/无效回执，不改旧锁、API、计费、附件、读取工单历史或运营回复，不发真实通知、不访问真实商户数据或部署。",
@@ -34459,6 +34540,61 @@
       "status": "ready",
       "title": "验收七天预览到期重开后新品牌样式与双语买家页显式发布一致",
       "updated_at": "2026-12-13T15:16:35.424Z"
+    },
+    "C3-PREVIEW-SITE-LOCALES": {
+      "accept": "Dot4：隔离库合成主站同一首页，真实 previewAction 读取本站已启用语言和默认语言，核对本地发布编译。仅 en 时无语言切换；英简双语且默认 zh-CN 时简中 /、英文 /en，各预览唯一当前语正确。保留主题覆盖、无库演示回退，不改发布、画布或用户设置。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:02:40.013Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "C3-PUCK-C",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PREVIEW-SITE-LOCALES",
+      "kind": "fix",
+      "module": "C3",
+      "notes": [],
+      "parent": "M-C3",
+      "priority": "P1",
+      "status": "ready",
+      "title": "首页整页预览按主站语言列表和默认语言生成切换入口",
+      "updated_at": "2026-12-14T14:02:40.013Z"
+    },
+    "C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5": {
+      "accept": "按 C3-09、C5-09 静审已保存主站首页整页预览与同输入发布的语言入口、默认语言路径差异，排除主题、表单和发布快照；只登记。",
+      "attempts": 0,
+      "created_at": "2026-12-14T14:02:39.862Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "C3-PUCK-C",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "54932659 editor/actions.ts:131–144 沿用 demo-site.ts:133–141 的默认英文和双语。merchant-site-compile.ts:410–416,731–736 读主站；compiler.ts:154–157,1635–1644 据此生成路径，故仅英文预览仍多出简中。#1176 主题、#1132 表单、#1052 发布快照、#605 令牌预览均不同。",
+          "ts": "2026-12-14T14:02:40.165Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对主站首页整页预览的语种入口与默认语言路径",
+      "updated_at": "2026-12-14T14:02:40.165Z"
     },
     "C3-PUCK": {
       "attempts": 1,

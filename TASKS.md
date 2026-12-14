@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1193 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1198 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 924 |
+| 就绪（ready） | 929 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 924
+## 就绪（ready）· 929
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -190,6 +190,7 @@
 | ADM-INQ-DRAWER-FOCUS | 桌面询盘抽屉关闭后回到实际触发按钮 | fix | P1 | FRZ-09、ADM-UI | D2 |  |  |  |
 | ADM-INQ-OWN-ASSIGNED-PAGE | 把商户询盘页的「仅看我的」接到真实分页（Dot4） | feature | P1 | FRZ-09、ADM-UI、PKG-10、PKG-18 | D2 |  |  |  |
 | ADM-INQ-OWN-MESSAGE-PAGE | 商户询盘页按需查看本人接单的询盘原文（Dot4） | feature | P1 | FRZ-09、ADM-UI、PKG-10、PKG-18 | D2 |  |  |  |
+| ADM-INQ-OWN-STATUS-FILTER | Dot4：桌面询盘仅看我的按状态筛选与同态分页 | feature | P1 | FRZ-09、ADM-UI、PKG-10、PKG-18 | D2 |  |  |  |
 | ADM-INQ-REPLY-TEMPLATES | D3 在原询盘页按需查看本商户回复模板清单 | feature | P1 | FRZ-09、ADM-UI | D3 |  |  |  |
 | ADM-INQUIRY-ESCALATION | 商户后台：从询盘页查看和调整本企业未读提醒与未处理升级时限 | feature | P1 | FRZ-09、ADM-UI、PKG-10 | A6 |  |  |  |
 | ADM-INQUIRY-ESCALATION-GET | 商户后台：读取本租户生效的询盘未读提醒和未处理升级时限 | feature | P1 | FRZ-09、PKG-04、PKG-10 | A6 |  |  |  |
@@ -226,6 +227,8 @@
 | ADM-SETTINGS-KYB-STATUS | Dot4：设置页企业验证进度与店主查询结果一致 | fix | P1 | FRZ-04、FRZ-09、ADM-UI | A4 |  |  |  |
 | ADM-SETTINGS-LOGO-PREFLIGHT | 商户设置按需预检当前品牌标志的像素尺寸与派生记录 | feature | P1 | FRZ-09、ADM-UI、PKG-08 | B3 |  |  |  |
 | ADM-SITE-PAGE-SLOT-GUARD | 站点页面管理：防止静态页面槽位的去编辑误开首页 | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
+| ADM-SUPPORT-TICKET-PROGRESS | Dot4：从普通工单回执手动刷新本人处理进展 | feature | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-15、PKG-18 | A7 |  |  |  |
+| ADM-SUPPORT-TICKET-PROGRESS-INTAKE-DOT5 | 核对商户能否从工单回执按原编号刷新进展 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-15、PKG-18 | A7 |  |  |  |
 | ADM-SUPPORT-TICKET-SUBMIT | 商户后台提交普通工单并显示真实回执 | feature | P1 | FRZ-09、ADM-UI、PKG-18 | A7 |  |  |  |
 | ADM-THEMES-EDITGUARD | 后台主题接入 T03-T10 与编辑器实拍位素材守卫 | feature | P1 |  |  |  |  |  |
 | B1-APPLIANCE-CSV-QA-DOT5 | 锁定家电目录 CSV 导入规范化与来源保留 | review | P1 | PKG-01、PKG-07 | B1 |  |  |  |
@@ -344,6 +347,8 @@
 | C3-OEM-DRAFT-REPLACE-QA-DOT5 | 验收商户撤掉从未发布的 OEM 草稿后，同址新页只展示正式流程 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-PHOTO-SLOT-PUBLISH-QA-DOT5 | 验收手机编辑单个实拍图位后的预览和发布 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-PREVIEW-RENEW-BRAND-QA-DOT5 | 验收七天预览到期重开后新品牌样式与双语买家页显式发布一致 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
+| C3-PREVIEW-SITE-LOCALES | 首页整页预览按主站语言列表和默认语言生成切换入口 | fix | P1 | FRZ-04、FRZ-05、C3-PUCK-B、C3-PUCK-C、PKG-16、PKG-18、PKG-31 | C3 |  |  |  |
+| C3-PREVIEW-SITE-LOCALES-INTAKE-DOT5 | 核对主站首页整页预览的语种入口与默认语言路径 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、C3-PUCK-C、PKG-16、PKG-18、PKG-31 | C3 |  |  |  |
 | C3-PUCK-DND-CANVAS | 可视化编辑器组件化拖拽排版画布：真区块所见即所得、嵌套插槽守卫、可视化样式卡片与复杂字段编辑器 | feature | P1 | C3-PUCK、C3-PUCK-C | C3 |  |  |  |
 | C3-ROUTE-RETURN-INTAKE-DOT5 | 核对商户把已发布页面改回原址时买家能否打开 | review | P1 | FRZ-05、PKG-09、PKG-14、PKG-22、PKG-25 | C3 |  |  |  |
 | C3-ROUTE-RETURN-REDIRECT | 页面改回原址后不再被旧 301 规则挡住 | fix | P1 | FRZ-05、PKG-09、PKG-14、PKG-22、PKG-25 | C3 |  |  |  |
