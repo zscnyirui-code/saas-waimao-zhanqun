@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 978 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 979 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 716 |
+| 就绪（ready） | 717 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 716
+## 就绪（ready）· 717
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -551,6 +551,7 @@
 | ADM-INQ-OWN-READ-HANDOFF-QA | 本人询盘摘要跨页到原文的后台只读动作隔离库联验 | review | P2 | FRZ-09、PKG-10、PKG-18 | D2 |  |  |  |
 | ADM-INQ-UNCONNECTED-STATES | 桌面询盘总列表尚未读取时不再把筛选、收件箱或导出误报为空 | fix | P2 | FRZ-09、ADM-UI | D2 |  |  |  |
 | ADM-MKT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-MOBILE-SAMPLE-PREVIEW | 手机样品单：编辑后撤下已失效的本地预览摘要 | fix | P2 | FRZ-09、ADM-UI | E1 |  |  |  |
 | ADM-ONBOARDING-STEP-FOCUS | 开通向导前进或返回成功后将键盘焦点移到当前步骤标题 | fix | P2 | FRZ-09、ADM-UI | A3 |  |  |  |
 | ADM-PROD | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-PROD-DETAIL-TABS | 产品详情抽屉依据实际选中分区显示内容，不跨区复用参数面板 | fix | P2 | FRZ-09、ADM-UI | B4 |  |  |  |
