@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "9be1da696e87b34cc674c4a0e9252a24810cfb886de297f183a0a513258e55b3",
+  "head": "ef57c343531ae644dcca492572efeda2934182d8e38c231669651dcd0956ff2e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5979,
+  "seq": 5988,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31093,11 +31093,17 @@
       "id": "B4-PRICE-CURRENCY-EXPONENT",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已修复 B4-05 目录阶梯起价与区间参考价币种小数位精度偏差（衔接 B4-PRICE-DISPLAY-INTAKE-DOT5）：在 @platform/catalog-facts resolveStorefrontPriceInternal 中改用 @platform/core 的 money / toMajorString / currencyExponent 按 ISO 4217 最小货币单位精度格式化展示金额（如 VND 0 位、USD 2 位、KWD 3 位），不再固定除百；保留币种标识、首档 MOQ、版本快照存储整数、报价预填最小单位整数及到期自动转询价逻辑。（纯后端合成领域数据测试验证）",
+          "ts": "2026-12-14T09:00:27.078Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "目录阶梯起价和区间两端按各币种最小单位展示",
-      "updated_at": "2026-12-14T08:18:14.189Z"
+      "updated_at": "2026-12-14T09:00:27.078Z"
     },
     "B4-PRICE-DISPLAY-INTAKE-DOT5": {
       "accept": "合成三款商品，核对 VND、USD、KWD 从商户价格保存到目录摘要、报价预填和到期询价的金额口径；误差仅登记 Dot2 修复，不改代码或原锁，不发布、不签发或收款。",
@@ -31598,11 +31604,17 @@
       "id": "B4-SHEET-FACT-PRECEDENCE",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已按现代 Web 指南（MWG ID: html）修复 B4-12 产品 HTML 规格书同名参数并列旧父属性与重复展示问题（衔接 B4-SHEET-FACT-INTAKE-DOT5）：在 @platform/catalog-facts generateProductDatasheetHtml 中按属性键汇总当前有效已确认事实（产品级优先于租户级），同名属性优先采用当前有效 CONFIRMED 事实且只渲染一次，未确认候选（DRAFT）或已失效（SUPERSEDED / 过期）事实不抢占；完整保留不同属性键、合法多选（list）参数与其他产品型号规格，不改变全局事实账本规则。（本地合成领域数据与 HTML 解析验证）",
+          "ts": "2026-12-14T09:12:55.435Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "规格书同名参数只采用当前已确认的产品事实",
-      "updated_at": "2026-12-14T08:09:04.288Z"
+      "updated_at": "2026-12-14T09:12:55.435Z"
     },
     "B4-SKU-SELECTOR-RELEASE-DOT5": {
       "accept": "本地两款各两 SKU，逐个确认型号功率事实，显式组装同页两组选项。Worker 读每组独立且仅首项默认；改一组的排序并显式更新区块，重发前旧版不动，重发后默认 SKU 与功率正确且另一组不变。没有浏览器点击、询价外发或自动同步结论。",
@@ -32029,11 +32041,17 @@
       "id": "B6-APPLIANCE-SUCTION-UNIT",
       "kind": "fix",
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已修复清洁电器吸力导入单位识别与换算问题（衔接 B6-APPLIANCE-SUCTION-INTAKE-DOT5）：在 apps/parser table-importer 中针对 appliance/cleaning_appliance 的 suction_power_pa 支持 CSV 与 rows 表头单位识别（Pa / kPa / AW / 无单位），将 kPa 自动乘 1000 换算为标准 Pa、明示 Pa 保持不变、单元格显式单位优先于表头单位、无单位默认沿用 Pa，对非等量纲的 AW（Air Watts）保留原单位 AW（多单位并列歧义值保留原文待人工复核），绝不误标或换算为 Pa；完整保留型号归并、文件 ID、物理行列出处及尘盒容量 L->mL 换算。（纯后端合成数据测试验证）",
+          "ts": "2026-12-14T09:14:05.342Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "清洁电器吸力导入区分 Pa、kPa 与 AW",
-      "updated_at": "2026-12-14T08:19:25.205Z"
+      "updated_at": "2026-12-14T09:14:05.342Z"
     },
     "B6-APPLIANCE-VOLUME-INTAKE-DOT5": {
       "accept": "合成厨房与清洁家电表，核对升和毫升表头、单元格与候选筛选；确认偏差后只发分片，登记给 dot2。",
@@ -34026,11 +34044,17 @@
       "id": "C3-INQUIRY-SETTINGS-PUBLISH",
       "kind": "fix",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已按现代 Web 指南（MWG ID: forms, required-field-feedback）打通 C3 询价表单设置到双语预览与发布快照：在 @platform/editor-engine 记录租户显式 configureInquiryForm 状态并在 renderPreviewByToken 中透传，在 @platform/local-server compileAndPublishTenantSite 与 RPC（editor.configureInquiryForm / editor.getInquiryFormSettings）中接通配置读取，并在 @platform/renderer InquiryForm 编译时按语种应用双语字段标签与 data-success-message、对块既有 extraFields 与配置字段去重合并（首页新增必填 quantity，联系页原可选 quantity 升级必填不重复），始终保留 name/email/message/consent 固定必填，未调用 configureInquiryForm 的租户沿用原模板。（本地合成沙盒集群验证）",
+          "ts": "2026-12-14T09:01:41.265Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让询价表单设置进入双语预览和发布快照",
-      "updated_at": "2026-12-13T14:31:18.767Z"
+      "updated_at": "2026-12-14T09:01:41.265Z"
     },
     "C3-INSERT-SUBTREE-UNIQUE": {
       "accept": "原生 INSERT_BLOCK 在写入前按 SiteSpec 登记插槽核对新子树的区块编号；与当前语言页或新树内其他区块重复时返回 invalid_input，不改变草稿、历史、审计或撤销重做。保留合法嵌套、空插槽、普通字段列表、语言隔离、原有根编号检查、位置边界、权限和锁；不改界面或发布。",
@@ -35131,11 +35155,17 @@
       "id": "C6-MERCHANT-PUBLISH-PG",
       "kind": "feature",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 C6-MERCHANT-PUBLISH-PG（C6-01/C6-04/C6-05/C6-07）：1) 保持 C3 预检 publishAction 仅校验不落库、不切版，零改动 @platform/db-repositories 既有契约；2) 新增 apps/admin/src/server/merchant-site-compile.ts 并升级 editor-publish.ts 的 runPublishRelease，从隔离数据库读取已保存草稿页与已确认上架商品（status='ACTIVE' + product_copy + 已确认未过期事实，排除 DRAFT 商品与异租户商品），调用 #911 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行权限校验与数据库质检——质检阻断时在库内保留 FAILED 版本与质检报告并返回 releaseId/qaReportId，不动当前指针与买家内容；通过后读回绑定 qaReportId 并以同一 releaseId 编译静态站点（首页、/products 目录、/products/<slug> 详情与 /search-index.<locale>.json）切换边缘路由；3) 验证口径：全量迁移 PGlite 隔离库 + APP_PROFILE=local 内置 storage/edgeKv 沙盒与 StorefrontWorker 端到端验证通过，未连接真实外部 Cloudflare KV/R2 或生产数据库。",
+          "ts": "2026-12-14T08:51:12.358Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "接通商户显式发布与买家同版读回",
-      "updated_at": "2026-12-14T04:32:15.658Z"
+      "updated_at": "2026-12-14T08:51:12.358Z"
     },
     "C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5": {
       "accept": "核对现有商户预检、受控 PostgreSQL 发布仓储、买家读回与 #927 的证据边界；登记一项明确归属与普通授权合成验收的接线任务。不改源码、预检语义、真实站点或部署。",
@@ -37471,6 +37501,39 @@
       "status": "ready",
       "title": "锁定买家询盘在产品规格更正后重新起草的事实版本",
       "updated_at": "2026-12-13T09:57:19.141Z"
+    },
+    "D1-D3-MERGED-TERMS-DOT5": {
+      "accept": "合成买家经本地 Worker 联系表单补充后再选不同型号，店主在同一询盘重拟英文回复。单款按本款已确认事实起草，合并后不把两款单价与交期拼成承诺。核对对照单、原文、重试、审计、首响和无外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:54:04.654Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-10",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-D3-MERGED-TERMS-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D1-01/06、D2-07、D3-01/02，581379b4。两位合成买家，4 项事实经 facts.confirm 确认。选品走 JSON，联系补充走 #1009 的 multipart，显式同意、内置验证沙箱。4 次 201、原键重试 2 次 200。店主实际 inquiries.list 与 draftReply：A 单品补充留言后保留 18 USD、12 天；追加 B 后再拟，原 A 条件和 A 价配 B 的 20 天均标出两处待填，核实区逐项保留。另一买家仅选 B，仍读 25 USD、20 天。5 条草拟审计，未首响。沙箱回执尝试 4 次、送达 0，起草未调邮件、模型或网络。新增 1/1，关联 3+17+2 通过，另 6 项未选。类型、Biome、12 锁通过。",
+          "ts": "2026-12-14T08:54:04.838Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定买家同号补选第二款后重新起草不混用单价与交期",
+      "updated_at": "2026-12-14T08:54:04.838Z"
     },
     "D1-E1-DRAFT-RETENTION-DOT5": {
       "accept": "全迁移本地数据库内，同买家两条有效询盘只有实际关联已提交草稿的一条从到期清理预览排除；覆盖回滚、幂等和另一商户的对照。",
@@ -42880,6 +42943,28 @@
       "status": "ready",
       "title": "商户发布走 0440 状态机并在真库可用；本机演示租户种子数据",
       "updated_at": "2026-12-13T22:34:01.858Z"
+    },
+    "FIX-C6-PUBLISH-SPEC-PAGES": {
+      "accept": "site_spec_version.spec.pages 仅写入商户实际保存的页面快照（不混入编译期合成的 auto-404-body 等兜底合规页），同时保留 ACTIVE 上架商品事实供 1013 受控发布质检扫描与静态站点编译切流，使 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 同时全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T10:39:25.983Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-C6-PUBLISH-SPEC-PAGES",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 apps/admin/tests/fix-c6-publish-spec-pages.test.ts（SHA-256: 5dbcc657e6fc58df9b5ec34387377e5afcaeaef55a3ecb07783d5867b21e8ab9，先证旧实现混入 auto-404-body 等 4 个编译兜底页红灯）。更新 apps/admin/src/server/merchant-site-compile.ts 与 apps/admin/src/server/editor-publish.ts：将商户已入库的真实页面草稿快照（authoredSpecPages）与静态编译所需的兜底合规页解耦，site_spec_version.spec.pages 仅保存真实草稿页快照，ACTIVE 上架商品衍生目录/详情页在存在商品时写入 spec.catalogPages 供 1013 c6_member_publish_release 扫描 $fact，静态产物编译继续使用完整 assembled.siteSpec（PGlite 沙盒核验 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 全绿）。",
+          "ts": "2026-12-14T10:39:26.141Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
+      "updated_at": "2026-12-14T10:39:26.141Z"
     },
     "FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
