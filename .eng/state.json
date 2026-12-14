@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "a2c3db265cc4e0a462906214099446a1099ff1ebb8c27762ae198cebfa7ff1ed",
+  "head": "9a5640eedaec8f0e0bff11fc700562864662d822353ab25577ec2a0f3efd9c36",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6121,
+  "seq": 6123,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -38421,6 +38421,26 @@
       "status": "ready",
       "title": "核对未选品联系表单的明填采购数量是否可回读",
       "updated_at": "2026-12-14T13:34:14.688Z"
+    },
+    "D1-FORM-TURNSTILE-WIDGET": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:48:51.574Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-FORM-TURNSTILE-WIDGET",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 renderer CompileInput/CompileContext 增加可选 turnstileSiteKey（商户发布链路由环境变量透传），配置时在 InquiryForm/ContactForm/InquiryCart 渲染 .cf-turnstile 容器并由自托管交互脚本按需懒加载 challenges.cloudflare.com/turnstile/v0/api.js（保持首屏零第三方脚本预算）；缺失 cf-turnstile-response 时前端拦截提示，HTTP 403/429/503 与网络异常全部按 en/zh-CN/zh-TW 本地化；同步放行 storefront-worker 与 site-engine CSP 中的 challenges.cloudflare.com；新增独立锁定测试并验证 launch-readiness 视觉基线全绿。",
+          "ts": "2026-12-14T17:48:51.756Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "买家询盘表单接入 Cloudflare Turnstile 容器、CSP 放行与错误文案本地化",
+      "updated_at": "2026-12-14T17:48:51.756Z"
     },
     "D1-INQUIRY-FLOW-RECEIPT-UI": {
       "accept": "只修已合 #909 的三步 /inquiry 客户端回执分类，不改 Worker、普通联系表单传输 #900、持久化 #853 或验收 #396。以既有 Worker 受理契约为准，合法首次受理与幂等回放、且确有服务端返回的有效询盘编号才显示已送出及纯文本编号。成功状态不保证登记：缺失或异常回执、无法确认的断网须保留原填内容和当前预览，显示无法确认并提示不要重复提交；不能自动重发、自动生成编号、暗示邮件已发或掩盖明确失败。保留原多语、同意、键盘、布局及失败后的可恢复交互。独立事前锁通过实际编译页面在隔离环境注入合成响应，覆盖正常、回放、缺失或错误回执和断网；不更改既有锁或任何共享视觉快照证明。只证明前端如实显示，不报真实 Worker、写库、发信或线上可用。",
