@@ -326,9 +326,7 @@ export function createFactLedgerHandlers(
     }
 
     const sourceRowOrRegion =
-      input.sourceRowOrRegion !== undefined && input.sourceRowOrRegion !== null
-        ? requireNonEmptyString(input.sourceRowOrRegion, 'sourceRowOrRegion')
-        : null
+      input.sourceRowOrRegion !== undefined && input.sourceRowOrRegion !== null ? requireNonEmptyString(input.sourceRowOrRegion, 'sourceRowOrRegion') : null
     const validUntil = input.validUntil !== undefined && input.validUntil !== null ? requireIsoDate(input.validUntil, 'validUntil') : null
     const evidence = validateEvidenceInput(input.evidence)
     const riskLevel = resolveFactRiskLevel(input.subjectType, attributeKey, validatedValue, input.riskLevel)
