@@ -17,7 +17,7 @@ import type { Db } from '../../../packages/db/src/client.ts'
 import { assertDualHealthProbes, assertStorefrontBootEnvironment, runStorefrontBootGuard, startStorefrontServer, verifyDualHealthProbes } from '../src/serve.ts'
 import type { RunningStorefrontServer } from '../src/server-runtime.ts'
 
-const STRONG_STAGING_SECRET = 'staging-launch-p0-hmac-key-material-2026-secure-random-bytes-01'
+const STRONG_STAGING_SECRET = 'test-staging-launch-p0-hmac-key-material-placeholder-01'
 const TENANT_A = '11111111-1111-4111-8111-111111111111'
 const FACT_EFFICACY_V1 = '22222222-2222-4222-8222-222222222201'
 const FACT_EFFICACY_V2 = '22222222-2222-4222-8222-222222222202'
