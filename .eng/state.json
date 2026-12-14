@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "d229bb8679387f42552b1ae020e1169a8c75d646f9502f2401ddf06ab4eb7f97",
+  "head": "2a1ef1193e5663542b91594608f5706435ffed8ead31cce4112bc80fcc97f189",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6137,
+  "seq": 6138,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -55056,11 +55056,17 @@
       "fps": [],
       "id": "XR-ENG-22",
       "kind": "review",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "独立评审结论 CHANGES_REQUESTED。按 ENG-22 §3.20 对照 #349，并在可信主线 1cb2f4bc 核验：原锁指纹 2/2，精确 SHA 决策与主线串行两个定向正向用例各 1/1；隔离台账处理一份普通分片生成两条事件，重跑新增 0。静态发现拒绝隔离与已写事件之间缺少清晰的提交边界，交由总控按受保护路径流程处理。没有在远端构造失败，没有修改测试锁、实现或既有分片。期望后续按分片整体核验，只允许完整成功的分片更新事件和派生台账；拒绝项仅保留可核验的原因。该建议不改变原合并门禁或保护策略。",
+          "ts": "2026-12-14T23:44:19.695Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "交叉评审 ENG-22：分片台账 .eng/inbox/、main 自动归并与事件驱动自动合并（实现分支 agent/gemini-eng-22-automerge-inbox）",
-      "updated_at": "2026-12-13T01:20:59.730Z"
+      "updated_at": "2026-12-14T23:44:19.695Z"
     },
     "XR-ENG-23": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ENG-23-cross-review.md，经 collab.mjs verify-review 通过",
