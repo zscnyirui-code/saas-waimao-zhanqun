@@ -5,6 +5,7 @@ import { requireSession } from '@/server/session'
 import { IndustryDirectory } from './industry-directory'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { OnboardingProgress } from './onboarding-progress'
 import { OnboardingWizard } from './onboarding-wizard'
 
 export const dynamic = 'force-dynamic'
@@ -13,11 +14,16 @@ export const dynamic = 'force-dynamic'
 export default async function OnboardingPage() {
   await requireSession()
   const locale = await getLocale()
+  const language = locale === 'en' ? 'en' : 'zh-CN'
   const copy = locale === 'en' ? en : zhCN
 
   return (
     <AppShell current="/onboarding" title={copy.title}>
-      <OnboardingWizard locale={locale} directory={<IndustryDirectory key={randomUUID()} locale={locale === 'en' ? 'en' : 'zh-CN'} />} />
+      <OnboardingWizard
+        locale={locale}
+        progress={<OnboardingProgress key={randomUUID()} locale={language} />}
+        directory={<IndustryDirectory key={randomUUID()} locale={language} />}
+      />
     </AppShell>
   )
 }

@@ -18,6 +18,31 @@
   "l09": {
     "badge": "步骤 1 · 上传与版面解析免费",
     "title": "选择主营行业品类与目标市场",
+    "resume": {
+      "action": "开始或继续开通",
+      "help": "首次开始会创建开通进度，并记录进入第一步。已有进度时只读取记录，不会提交本页选项或切换步骤。",
+      "loading": "正在核对开通进度…",
+      "ongoing": "进行中",
+      "complete": "已完成",
+      "checkpoint": "已保存的步骤：",
+      "login": "请重新登录后核对开通进度。",
+      "forbidden": "你没有开始或继续开通的权限。",
+      "invalid": "读取开通进度的请求无效。",
+      "unknown": "暂时无法确认进度。请再次点击“开始或继续开通”核对。",
+      "steps": {
+        "INDUSTRY": "行业与业务类型",
+        "MARKETS": "目标市场与语言",
+        "MATERIALS": "上传或导入资料",
+        "LAYOUT_PARSE": "版面解析",
+        "ESTIMATE_TOPUP": "费用预估与充值",
+        "FACTS": "确认事实",
+        "STYLE": "网站风格",
+        "PREVIEW": "网站预览",
+        "NOTIFICATIONS": "通知设置",
+        "PUBLISH": "网站发布",
+        "FOLLOW_UP": "后续任务"
+      }
+    },
     "industryLabel": "主营行业包",
     "industries": {
       "lighting": "灯饰照明全品类（商业 / 工矿 / 户外 / 灯带 / 太阳能）",

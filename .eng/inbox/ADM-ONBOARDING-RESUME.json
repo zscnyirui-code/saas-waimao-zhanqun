@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "actor": "codex:dot4",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ONBOARDING-RESUME",
+      "title": "开通向导：显式开始或续读并显示服务端断点",
+      "kind": "feature",
+      "priority": "P1",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-13"
+      ],
+      "module": "A3",
+      "fps": [
+        "A3-02"
+      ],
+      "accept": "仅 L09 增独立双语入口，明确首次将创建进度和进入记录；只有用户主动开始或继续，才经 #160 原无参无正文同源 POST /api/onboarding/session。按真实回执展示当前步骤和完成状态，区分 INDUSTRY、#931 后的 MARKETS 及已完成，不映射或跳转本地六步，不展示或存储任何身份或会话编号。挂载、目录、上下步不请求，防重复与晚回；失败明确且不自动重试。不调用行业确认、不推进、不重置、不改接口权限或旧锁；仅断网合成响应验收，不操作实际账户或开通。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-RESUME",
+      "text": "按 #160 回执独立展示当前步骤与状态。只在用户操作时请求；在途防重，离开首步或重建视图取消旧请求，结果不明需主动核对。未调用 #931 行业确认。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ONBOARDING-RESUME",
+      "text": "85a0a5d4 独测 42 红、3 绿；本次 45/45，含向导、目录、焦点和组件等合计 142/142。11 锁、类型与 Biome 通过。断网 Chromium 中英三宽 6/6 组核对键盘、防重、异常与迟到回执。仅模拟响应，未触达真实服务。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-ONBOARDING-RESUME",
+      "title": "在开通向导首步查看已保存的进度",
+      "summary": "首次开始会创建记录，已有进度可核对当前步骤，不重置。"
+    }
+  ]
+}
