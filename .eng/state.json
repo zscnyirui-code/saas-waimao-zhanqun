@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "f01824a7565bc4d01b419069b79e52066601f681d29d1fd6a402944cf6bd2da0",
+  "head": "055e8e2e22c67c839bb1fbef17d80f127437b9a125b99432dedf06adc094f6bb",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5662,
+  "seq": 5664,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24822,6 +24822,26 @@
       "status": "ready",
       "title": "桌面素材库未读目录时不再误报零项、空库或零引用",
       "updated_at": "2026-12-13T19:49:06.152Z"
+    },
+    "ADM-CONTENT-F04-STATES": {
+      "attempts": 0,
+      "created_at": "2026-12-14T02:53:41.924Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CONTENT-F04-STATES",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "按 Figma 7mr9fvY1SlHWP3QUu2ndvK [312:169828] 与 [237:120125] 补齐商户内容工作台 6 态画框（CT/D.vsource、CT/D.pack、CT/D.packdone、CT/D.expired、CT/D.private、CT/D.hist 及手机态 CT/M.*）与 F04 询盘通知失败及同号恢复 8 态画框（邮件通知失败、站内通知已进入队列、售前已接手待回复 + 同号通知恢复 5 态：留在队列 / 暂时拒收 / 等待邮件结果 / 邮件已接收 / 原询盘与邮件）。全量真实数据驱动、零假数据与零原型演示文案、复用 Tokens v2 与共用原语、桌面 1440 与手机 390 无溢出、zh-CN/en 双语完备且不破坏既有锁定测试。",
+          "ts": "2026-12-14T02:53:42.177Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "补齐商户内容工作台与 F04 询盘通知恢复状态画框",
+      "updated_at": "2026-12-14T02:53:42.177Z"
     },
     "ADM-CRM": {
       "attempts": 0,
