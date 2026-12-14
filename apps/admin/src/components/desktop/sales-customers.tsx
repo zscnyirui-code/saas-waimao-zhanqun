@@ -59,6 +59,7 @@ export interface SalesCustomersDesktopProps {
   followUpsHref: string
   followUpsLabel: string
   openDealsLabel?: string
+  rescheduleDealsLabel?: string
   items?: readonly DesktopCustomerRow[]
 }
 
@@ -70,6 +71,7 @@ export function SalesCustomersDesktop({
   followUpsHref,
   followUpsLabel,
   openDealsLabel,
+  rescheduleDealsLabel,
   items = [],
 }: SalesCustomersDesktopProps) {
   const copy = getSalesDesktopCopy(locale)
@@ -141,6 +143,13 @@ export function SalesCustomersDesktop({
             <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9">
               <Link href="/customers/open-deals" prefetch={false}>
                 {openDealsLabel}
+              </Link>
+            </Button>
+          )}
+          {rescheduleDealsLabel && (
+            <Button asChild variant="outline" className="min-h-11 w-full sm:w-auto md:min-h-9">
+              <Link href="/customers/reschedule" prefetch={false}>
+                {rescheduleDealsLabel}
               </Link>
             </Button>
           )}
