@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "99867f322eada4953284d0aa064c28cd7f53f616129f229ed6fefb59e7dcc0b4",
+  "head": "7e9c700ca0a6fa4d1ff5aa18fef656e318c77d17c653303b26dd894697223732",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5698,
+  "seq": 5710,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23175,6 +23175,32 @@
       "status": "ready",
       "title": "锁定向导首次选择行业后再次打开与升级差异同版",
       "updated_at": "2026-12-13T14:17:09.433Z"
+    },
+    "A3-PROGRESS-RECEIPT-RETRY-DOT5": {
+      "accept": "全迁移本地 PGlite，合成店主从真实进度组件发起建档，已提交的首份回执丢失后显式重试读同一向导；独立行业确认接口推进后换语言续读目标市场，只有一个会话和三条步骤事件。不含真实外联或界面提交行业。",
+      "attempts": 0,
+      "created_at": "2026-12-14T05:02:27.417Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-PROGRESS-RECEIPT-RETRY-DOT5",
+      "kind": "review",
+      "module": "A3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A3-01/02/14，基线 2fe2f26e。合成店主、PGlite 全 80 迁移，happy-dom 挂载 /onboarding 返回的真实向导与进度按钮；首次中文点击在 session POST 成功提交后由进程内传输夹具丢弃回执，提示未能确认，无自动补发。再次点击返回同编号 INDUSTRY，未重写进度或重复计次。另调 industry POST 确认 lighting，重新挂载英文向导后主动续读同编号 MARKETS；一个向导、三条步骤事件，续读前后行版本一致。不是界面提交行业，也不代表实际登录、浏览器、跨设备或测试服联调。MWG accessibility：核对 alert/status。新增 1/1、相邻 6/6，按名称筛选另 51 项未选；后台类型、Biome 与四份测试锁通过。",
+          "ts": "2026-12-14T05:02:27.592Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户向导首次进度回执丢失后的双语续读",
+      "updated_at": "2026-12-14T05:02:27.592Z"
     },
     "A3-READINESS-CONTACT-VALUE": {
       "attempts": 0,
@@ -24525,6 +24551,33 @@
       "status": "ready",
       "title": "A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准",
       "updated_at": "2026-12-13T05:21:40.707Z"
+    },
+    "A7-RELEASE-FACT-GUIDE-DOT5": {
+      "accept": "全迁移隔离 PGlite 合成店主引用待确认事实，读真实质检报告并按报告代码查询双语帮助；经正常确认后显式重发，新报告通过、唯一 LIVE，原失败报告保留。帮助为合成夹具，调用方显式串接，无自动跳转或实际发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T05:02:27.794Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-RELEASE-FACT-GUIDE-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A7-01 × C6-02/05 × B2-03，2fe2f26e 全 80 迁移隔离 PGlite。合成店主经 publishSiteReleaseInDb 引用待确认产能，首次候选失败；未预置质检结论，按报告 GET 返回的 unconfirmed_fact 逐语种查询帮助 GET，只命中事实指引而非断链指引。查看帮助不改变草稿、站点或版本；单独确认同一事实也不会自动发布。显式重发后报告通过，仅新版本 LIVE，站点指向新版；原失败报告仍可原样回读。合成会话和指南，调用方显式串接；未验证界面跳转、真实资料、浏览器、网络上传或线上发布。新增 1/1，定向回归 8/8，另 20 项未选。后台类型、Biome、4 份清单共 5 个测试文件的锁校验通过。",
+          "ts": "2026-12-14T05:02:27.970Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定站点发布受阻后的双语事实指引与修复复查",
+      "updated_at": "2026-12-14T05:02:27.970Z"
     },
     "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5": {
       "accept": "走本地实际 diagnostics.run RPC，以合成商户记录核对社媒连接到期前后、重连及断开；另一商户连接保持稳定。无需真实 OAuth、社媒发布或外部令牌。",
@@ -28972,6 +29025,32 @@
       "status": "ready",
       "title": "锁定商品确认事实替换时旧发布保留、修复引用后再切换",
       "updated_at": "2026-12-13T06:18:14.235Z"
+    },
+    "B3-AFTERSALES-RECEIPT-DOT5": {
+      "accept": "全迁移 PGlite 合成档案，编辑者一并更新质保与售后。仅本地夹具在提交前中断审计，同店查看者通过实际 GET 仍见旧值。明确重试后新双语原文成对可见，审计一条、样品邻项保持。仅仓储写与本地路由读，不含实际写接口、界面、实库。",
+      "attempts": 0,
+      "created_at": "2026-12-14T05:02:28.181Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B3-AFTERSALES-RECEIPT-DOT5",
+      "kind": "review",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B3-02：全 80 项迁移的隔离 PGlite 中，以 EDITOR 通过 setMerchantCompanyWarrantyAfterSales 修改两条款。仅在夹具内临时约束末次审计，验证写入失败时旧档版本不变且没有审计；解除夹具后同一编辑成功，再次重放 changed:false。四次调用实际 GET /api/company/trade-terms，核对查看者只在成功后读到双语原文，样品、港口、贸易术语和付款方式均不变，最终只留一条字段级审计。Vitest 后台 9/9（含新增 1 例）、仓储 10/10；后台类型、Biome 及五份测试锁通过。",
+          "ts": "2026-12-14T05:02:28.339Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收质保与售后审计失败时整对回滚、重试后商户读回一致",
+      "updated_at": "2026-12-14T05:02:28.339Z"
     },
     "B3-BRAND-FONT-CHOICE-PG": {
       "attempts": 0,
@@ -36147,6 +36226,35 @@
       "title": "D3 询盘草稿将无依据的英文商业承诺替换为明确待填项",
       "updated_at": "2026-12-13T21:59:17.274Z"
     },
+    "D3-E1-DUAL-DRAFT-DOT5": {
+      "accept": "D2-05/09、D3-01/06、E1-01/04：全迁移本地 PGlite，合成销售对本人已分配询盘按两种次序建立手写回复和内部空白报价；重进核对询盘原文、草稿和报价回执，放弃回复并重试，报价同键一份、未编号未签发，首响和待处理状态不变。无发送、付款或真实资料。",
+      "attempts": 0,
+      "created_at": "2026-12-14T05:02:28.520Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-11",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D3-E1-DUAL-DRAFT-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基线 2fe2f26e。隔离 PGlite 从空库执行 80 份迁移至 1012，合成销售分别先存回复、先建报价。经原仓储重进核对原文、恢复手写稿和重放报价回执，再按已读正文放弃回复并重试。每种顺序都只保留一份原报价，行版本未变；询盘仍在待处理清单，逾期计数为 1，未写首次回复时间。新建报价、保存与放弃回复各一条审计。",
+          "ts": "2026-12-14T05:02:28.665Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定同一询盘的手写回复与内部报价草稿独立恢复和放弃",
+      "updated_at": "2026-12-14T05:02:28.665Z"
+    },
     "D3-LATEST-REPLY-HANDOFF-DOT5": {
       "accept": "全迁移 PGlite，经真实询盘仓储、正常分派及销售收件箱；同一合成询盘两次回复。新回复排队时，前一封迟到回执不能覆盖；新回复发出和送达后回读独立发信时刻并保持原始首响。回执为 SQL 夹具，不使用真实邮箱或网络。",
       "attempts": 0,
@@ -42995,6 +43103,32 @@
       "title": "锁定经营助手区分报价草稿预览与逐版待确认卡",
       "updated_at": "2026-12-13T11:56:21.560Z"
     },
+    "I1-KYB-QUEUE-ROLLBACK-DOT5": {
+      "accept": "全迁移 PGlite 两店合成待审案件。运营显式在同一事务写补件、待办和触发审计，提交前中断三者同回滚；换人重试，商户 GET 与租户审计仅见一次结果，另一店不变。不验自动派单、真实身份材料或通知。",
+      "attempts": 0,
+      "created_at": "2026-12-14T05:02:28.842Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I1-KYB-QUEUE-ROLLBACK-DOT5",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基于 2fe2f26e，80 迁移 PGlite。以合成店主会话和 admin 入口调用 7 次商户验证进度 GET、7 次租户审计仓储。ops.asPlatform 中显式写案件和待办，实际触发队列审计。验收新测 1/1，既有两套 12/12，三锁、admin 类型和新增测试 Biome 通过。不含真实资料、审批、筛查、自动派单、界面或外发通知。",
+          "ts": "2026-12-14T05:02:28.989Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对企业验证例外待办与商户补件进度在提交中断后的同步恢复",
+      "updated_at": "2026-12-14T05:02:28.989Z"
+    },
     "I1-TICKET-QUEUE-HANDOFF-DOT5": {
       "accept": "I1-02、A7-02、I3-02：全迁移临时内存 PGlite，两合成商户普通工单由合法运营事务显式入队、接手、等待和办结。队列进度不冒充客服首响；首条员工消息记时，后续转交、补答、原工单再开另起队列后首次响应与旧案结果保持，逐条对账处理人、理由和状态，旁店独立。只核数据库触发器和显式 SQL，不声称接口自动入队、工作日 SLA、外发或真实工单。",
       "attempts": 0,
@@ -43018,6 +43152,33 @@
       "status": "ready",
       "title": "核对普通工单转交与重新入队时的首响和运营审计",
       "updated_at": "2026-12-13T15:56:39.037Z"
+    },
+    "I1-TICKET-REPLY-READBACK-DOT5": {
+      "accept": "全迁移 PGlite 由商户 POST 创建，运营事务显式回复并补答。本人换会话按原编号 GET，核对首响和首条员工消息，重放同请求仍为同单同状态，不增首条消息和创建审计，另一店互不影响。不验界面、工单外发或工作日历。",
+      "attempts": 0,
+      "created_at": "2026-12-14T05:02:29.195Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I1-TICKET-REPLY-READBACK-DOT5",
+      "kind": "review",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "基于 2fe2f26e，以全 80 迁移 PGlite 连接 admin/ops 入口，注入内置本地会话与数据库。真实商户路由 4 次 POST、4 次 GET，运营事务写入两条合成答复，首响由触发器记录。新测 1/1，既有 A7 创建与状态、I1 队列合计 11/11，四锁、admin 类型和新增测试 Biome 通过。不涉及真实登录、客服同步、邮件、工作日历或线上环境。",
+          "ts": "2026-12-14T05:02:29.337Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收商户提交工单后跨会话读回运营首响与同号重放",
+      "updated_at": "2026-12-14T05:02:29.337Z"
     },
     "I18N-ADMIN-LANGUAGE-QUALITY-RANGE": {
       "accept": "后台共用 negotiateAdminLocale 在没有有效显式语言时只采纳解析权重 0<q≤1 的语言项。与 #511 一致，保留合法权重顺序、同权原序、简中兜底和用户已选语言。仅修改共用协商函数，不改界面、文案、RPC 或语言列表。",
