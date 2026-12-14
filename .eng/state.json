@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "6a915bff54d91372b5066c39a6eacbfb77d250703467cdeac2931acba9e2f894",
+  "head": "ef57c343531ae644dcca492572efeda2934182d8e38c231669651dcd0956ff2e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5986,
+  "seq": 5988,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -42943,6 +42943,28 @@
       "status": "ready",
       "title": "商户发布走 0440 状态机并在真库可用；本机演示租户种子数据",
       "updated_at": "2026-12-13T22:34:01.858Z"
+    },
+    "FIX-C6-PUBLISH-SPEC-PAGES": {
+      "accept": "site_spec_version.spec.pages 仅写入商户实际保存的页面快照（不混入编译期合成的 auto-404-body 等兜底合规页），同时保留 ACTIVE 上架商品事实供 1013 受控发布质检扫描与静态站点编译切流，使 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 同时全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T10:39:25.983Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-C6-PUBLISH-SPEC-PAGES",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 apps/admin/tests/fix-c6-publish-spec-pages.test.ts（SHA-256: 5dbcc657e6fc58df9b5ec34387377e5afcaeaef55a3ecb07783d5867b21e8ab9，先证旧实现混入 auto-404-body 等 4 个编译兜底页红灯）。更新 apps/admin/src/server/merchant-site-compile.ts 与 apps/admin/src/server/editor-publish.ts：将商户已入库的真实页面草稿快照（authoredSpecPages）与静态编译所需的兜底合规页解耦，site_spec_version.spec.pages 仅保存真实草稿页快照，ACTIVE 上架商品衍生目录/详情页在存在商品时写入 spec.catalogPages 供 1013 c6_member_publish_release 扫描 $fact，静态产物编译继续使用完整 assembled.siteSpec（PGlite 沙盒核验 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 全绿）。",
+          "ts": "2026-12-14T10:39:26.141Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
+      "updated_at": "2026-12-14T10:39:26.141Z"
     },
     "FIX-CLAIMS-GIT-V2-TIMEOUT": {
       "accept": "1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿",
