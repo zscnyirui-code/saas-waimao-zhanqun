@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A6-ESCALATION-TEAM-REBASE-DOT5",
+      "title": "锁定店主与管理员分改询盘提醒和升级分钟后的重读接续",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A6",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "fps": [],
+      "accept": "真实本地双表单独立修改提醒与升级分钟；已观察的旧表单提示冲突且不提交，重读后显式修改读回 12/45，并核对一条设置和两条按人审计。不涉及真实邮件或调度。"
+    },
+    {
+      "op": "task_note",
+      "id": "A6-ESCALATION-TEAM-REBASE-DOT5",
+      "text": "A6-05 / R-071：PGlite 全部 80 份迁移，同店合成店主与管理员分别挂载中英文询盘设置页正文。实际 GET/POST 由进程内转接；先保存 12/30，旧表单发现变更仅复读，主动重载后再调升级时间，双方均见 12/45。9 次 GET、2 次 POST，仅一条设置及两条按人审计；无通知、投递或费用。新增 Vitest 1/1，邻近选测 7/7，admin 类型、Biome、6 份验锁通过。MWG: forms、accessibility。顺序操作，不证明预读与写入间竞态或调度。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A6-ESCALATION-TEAM-REBASE-DOT5",
+      "title": "两人先后调整询盘提醒与升级时限",
+      "summary": "本地验证管理员先调提醒后，店主旧表单不覆盖；重新读取、调整升级分钟，双方看到同一结果。只加锁测，无业务修改、外发或真实浏览器验证。"
+    }
+  ]
+}
