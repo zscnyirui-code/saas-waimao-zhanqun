@@ -813,6 +813,12 @@ export function createPimProHandlers(
       }
     }
 
+    // B4-06/08/13：历史快照不保留素材。恢复在架版本前，先确认原主图仍在本店。
+    const { status, primaryAssetId } = found.product
+    if (status === 'ACTIVE' && primaryAssetId !== null && !coreBucket.assetsById.has(primaryAssetId)) {
+      throw new AppError('conflict', 'Cannot restore an active product whose primary image is no longer available')
+    }
+
     coreBucket.productsById.set(product.id, cloneProduct(found.product))
     extra.categoryIds = [...found.categoryIds]
     extra.parentAttributes = cloneAttributesRecord(found.parentAttributes)
