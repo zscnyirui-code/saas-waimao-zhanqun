@@ -1,0 +1,37 @@
+{
+  "heading": "Submit support ticket",
+  "hint": "Report a general account question or a website issue at normal priority (target first response within 1 business day). Fields marked * are required.",
+  "categoryLegend": "Category",
+  "categories": {
+    "GENERAL": "General question",
+    "SITE": "Website & publishing"
+  },
+  "subjectLabel": "Subject",
+  "subjectHint": "Briefly summarize the issue (1–200 characters).",
+  "subjectPlaceholder": "e.g., Custom domain SSL status check",
+  "subjectError": "Error: Enter a subject between 1 and 200 characters.",
+  "bodyLabel": "Opening message",
+  "bodyHint": "Include steps or page paths so our support team can investigate (1–8000 characters).",
+  "bodyPlaceholder": "Describe what happened and what you tried...",
+  "bodyError": "Error: Enter an opening message between 1 and 8000 characters.",
+  "submit": "Submit ticket",
+  "submitting": "Submitting ticket...",
+  "retry": "Retry ticket submission",
+  "login": "Your session has expired. Please sign in again. Your draft input is preserved.",
+  "signIn": "Sign in",
+  "forbidden": "Your account does not have permission to submit support tickets. Your input is preserved.",
+  "conflict": "Operation key conflict detected. Review your message and submit again.",
+  "rejected": "The ticket fields did not pass validation. Please check the subject and message.",
+  "unavailable": "Could not confirm a valid ticket receipt. Your input has been preserved and you can retry safely without creating duplicates.",
+  "receiptTitle": "Support ticket submitted",
+  "receiptDedup": "Confirmed existing ticket receipt without creating a duplicate.",
+  "receiptIdLabel": "Ticket ID",
+  "receiptStatusLabel": "Status",
+  "statuses": {
+    "OPEN": "Open (OPEN)",
+    "WAITING_CUSTOMER": "Waiting on merchant (WAITING_CUSTOMER)",
+    "RESOLVED": "Resolved (RESOLVED)",
+    "CLOSED": "Closed (CLOSED)"
+  },
+  "newTicket": "Submit another ticket"
+}
