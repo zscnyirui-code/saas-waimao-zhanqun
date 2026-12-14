@@ -817,6 +817,7 @@ export async function compileAndCutoverStorefrontRelease(params: {
       theme: assembled.theme,
       confirmedFacts,
       assets: assembled.assets,
+      turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || process.env.TURNSTILE_SITE_KEY?.trim() || undefined,
     },
     FULL_BLOCK_REGISTRY,
   )
