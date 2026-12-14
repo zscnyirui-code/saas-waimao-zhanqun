@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A3-PROGRESS-RECEIPT-RETRY-DOT5",
+      "title": "锁定商户向导首次进度回执丢失后的双语续读",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "fps": [],
+      "accept": "全迁移本地 PGlite，合成店主从真实进度组件发起建档，已提交的首份回执丢失后显式重试读同一向导；独立行业确认接口推进后换语言续读目标市场，只有一个会话和三条步骤事件。不含真实外联或界面提交行业。"
+    },
+    {
+      "op": "task_note",
+      "id": "A3-PROGRESS-RECEIPT-RETRY-DOT5",
+      "text": "A3-01/02/14，基线 2fe2f26e。合成店主、PGlite 全 80 迁移，happy-dom 挂载 /onboarding 返回的真实向导与进度按钮；首次中文点击在 session POST 成功提交后由进程内传输夹具丢弃回执，提示未能确认，无自动补发。再次点击返回同编号 INDUSTRY，未重写进度或重复计次。另调 industry POST 确认 lighting，重新挂载英文向导后主动续读同编号 MARKETS；一个向导、三条步骤事件，续读前后行版本一致。不是界面提交行业，也不代表实际登录、浏览器、跨设备或测试服联调。MWG accessibility：核对 alert/status。新增 1/1、相邻 6/6，按名称筛选另 51 项未选；后台类型、Biome 与四份测试锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A3-PROGRESS-RECEIPT-RETRY-DOT5",
+      "title": "向导回执丢失后，切换语言仍可续读进度",
+      "summary": "隔离测试验证首次开通成功但未收到回执时，商户手动重试可找回原记录。经独立接口确认行业后，英文向导显示目标市场，漏斗事件无重复。未改业务代码。"
+    }
+  ]
+}
