@@ -16,7 +16,13 @@ const DAY_MS = 24 * HOUR_MS
 const WHATSAPP_FREE_WINDOW_MS = 24 * HOUR_MS
 
 const MENTION_RE = /(?:^|[^\w.])@([a-zA-Z0-9][a-zA-Z0-9._-]*)/g
-const QUANTITY_WITH_UNIT_RE = /(?<![A-Za-z0-9])(\d[\d,]*)\s*(pcs|pieces|units|unidades|st[uü]ck|stk|sets|قطعة|proyectores|unidades|台|件|套)(?![A-Za-z0-9])/giu
+const GROUP_SEP_CLASS = String.raw`[.,'’\u00A0\u202F\u2009\u2007]`
+const QUANTITY_NUMERAL_SRC = String.raw`(?:\d{1,3}(?:${GROUP_SEP_CLASS}\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`
+const QUANTITY_UNIT_SRC = '(?:pcs|pieces|units|unidades|st[uü]ck|stk|sets|قطعة|proyectores|台|件|套)'
+const QUANTITY_WITH_UNIT_RE = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(?<!\d${GROUP_SEP_CLASS})(${QUANTITY_NUMERAL_SRC})\s*(${QUANTITY_UNIT_SRC})(?![\p{Script=Latin}\p{N}])`,
+  'giu',
+)
 const PLAIN_NUMBER_RE = /(?<![A-Za-z0-9])(\d{2,})(?![A-Za-z0-9])/g
 
 function detectInquiryLocale(message: string): SiteLocale {
