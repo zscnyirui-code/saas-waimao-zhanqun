@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1015 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1016 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 753 |
+| 就绪（ready） | 754 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 753
+## 就绪（ready）· 754
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -149,6 +149,7 @@
 | ADM-EDITOR-RENAME-RECEIPT | 编辑器改路由保留失败输入并按实际回执显示 301 结果 | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
 | ADM-EDITOR-SAVE-FEEDBACK | 编辑器继续修改草稿后不误报当前内容已保存 | fix | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
 | ADM-EDITOR-SAVED-VERSIONS | 商户编辑器：只读展示当前首页已保存的草稿版本列表 | feature | P1 | FRZ-09、ADM-UI、C3-PUCK-B | C3 |  |  |  |
+| ADM-EDITOR-SITE-BASE-THEME | 编辑画布按当前页面所属站点读取已保存基础主题 | fix | P1 | FRZ-09、ADM-UI、PKG-18 | C3 |  |  |  |
 | ADM-EDITOR-STALE-DIFF | 编辑器版本对比仅保留当前选择的差异或错误 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-STALE-PREVIEW | 编辑器当前内容预览不再弹出已过期的结果或错误 | fix | P1 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-STATE-FRAMES | 编辑器补齐 Figma 116:254 状态画框（editConflict / mobSaved / editSave） | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
