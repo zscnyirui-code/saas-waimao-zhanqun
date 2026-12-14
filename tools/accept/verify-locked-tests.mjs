@@ -12,7 +12,7 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const DEFAULT_VITEST_BATCH_SIZE = 80
 const DEFAULT_CONCURRENCY = 2
 const MAX_CONCURRENCY = 4
-const DEFAULT_VITEST_BATCH_TIMEOUT_MS = 15 * 60_000
+export const DEFAULT_VITEST_BATCH_TIMEOUT_MS = 25 * 60_000
 
 function resolveConcurrency(override) {
   const raw = override ?? process.env.ACCEPT_LOCKED_CONCURRENCY
