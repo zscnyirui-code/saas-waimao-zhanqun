@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "56fdfaa04907a2eed44b54a29dee7cbd38ef3ddc05966f12c8a33c04c65ac5fb",
+  "head": "17f06fa9db2bf4bd8aa56bfdfd829d5c4cbb8e88a355b28fe8695f06f9f52ebf",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6090,
+  "seq": 6092,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23109,11 +23109,17 @@
       "id": "A3-FIRST-ROLLBACK-WIZARD",
       "kind": "fix",
       "module": "A3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 packages/orchestration/tests/a3-first-rollback-wizard.test.ts（SHA-256: 881e561aa63f90896527e53d3c9fc06d02de9b84ab86cfe058b08437db66e308，先证首发冒烟回滚后残留 a-v1 且 24h 提醒误跳过的 2 项红灯）。衔接 J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5，在 packages/orchestration/src/index.ts 包装 adapters.edgeKv（putRoute / deleteRoute / reconcileWithTruth）实时同步各租户有效线上路由对应的 publishedReleaseByTenant，首发冒烟失败撤除唯一路由后自动清退残留版本号；在 packages/orchestration/src/onboarding.ts 同步续读与 evaluateOnboardingChurnReminders 的生效版本判定，确保未退订且未完成时保留 24/72 小时各一次提醒资格，重发成功或回滚到原线上版时只认实际生效版本且不再提醒，并完整保持已发提醒次数与退订状态（本地内存/合成集群核验）。",
+          "ts": "2026-12-14T14:07:37.203Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "首发冒烟回滚后，向导不再记为已发布并保留提醒资格",
-      "updated_at": "2026-12-14T08:35:45.403Z"
+      "updated_at": "2026-12-14T14:07:37.203Z"
     },
     "A3-FIRST-STEP-INTAKE-DOT5": {
       "accept": "从新开通页、行业目录和本地运行时对照查看真实 PostgreSQL 断点；核实选择行业及业务类型后的持久化入口，若确缺，仅以窄任务登记供 Dot2 领取，Dot4 接界面，不借内存推进冒称落库。无源码、迁移、旧锁或原状态改动。",
@@ -29152,11 +29158,17 @@
       "id": "B1-MULTIMODEL-SOURCE-SCOPE",
       "kind": "fix",
       "module": "B1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 apps/parser/tests/b1-multimodel-source-scope.test.ts（SHA-256: 54038bba847b444397faaef6539d34d7e48c3407b7930129652477bdbf77db3c，先证多型号第 4–6 行错绑首款及歧义项误绑的 6 项红灯）。更新 apps/parser/src/candidate-facts.ts 中 importExternalSourceToFacts：对包含多款显式型号或含歧义/空 Model 声明的旧站 HTML（LEGACY_WEBSITE）与导出键值文本（SPREADSHEET_EXPORT）按显式 Model 分段归属商品候选事实，正逆序各归本款并保留前导零型号文本、数值单位与行级出处（line:N）；首款前公共参数、多型号并列声明、空白 Model 重置与通用规格段等歧义项不绑定具体型号、不猜测或合并，挂在来源引用下留待人工复核；单款资料、公司级字段（COMPANY）及结构化向导导入语义保持不变（本地内存/沙盒核验）。",
+          "ts": "2026-12-14T14:07:37.493Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "外部资料按显式型号分段归属商品候选事实",
-      "updated_at": "2026-12-14T08:18:13.379Z"
+      "updated_at": "2026-12-14T14:07:37.493Z"
     },
     "B1-OEM-BOOLEAN": {
       "accept": "dot2：独立锁测 CSV、rows 的 oem_odm_supported；支持与不支持分别为真和假，待确认等未决值不得断言为否。保留是/否、Yes/No、1/0，空白或未选列不导入；型号、逐行出处和邻列功率不变，不改旧锁。",
