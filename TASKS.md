@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1192 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1193 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 84 |
-| 就绪（ready） | 923 |
+| 就绪（ready） | 924 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 923
+## 就绪（ready）· 924
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -641,6 +641,7 @@
 | J4-CHANGE-RESTORE-PROOF | 按变更核对已验证的备份与恢复记录 | fix | P1 | FRZ-04、PKG-24 | J4 |  |  |  |
 | J4-DEPLOY-RELEASE-MANIFEST | 测试服恢复准备：离线生成并核对候选后台构建指纹清单 | infra | P1 | FRZ-03、FRZ-09 |  |  |  |  |
 | J4-DUAL-WRITE-PHASE-GUARD | J4 双写阶段保留旧结构，统一两个变更计划校验入口 | fix | P1 | FIX-M-J4、PKG-24 |  |  |  |  |
+| J4-ENV-KEY-DIAGNOSTIC | 启动与治理服务拒绝未知环境键时不回显原值 | fix | P1 | PKG-24、FIX-M-J4-BOOT-B | J4 |  |  |  |
 | J4-FIRST-TEST-DEPLOY-SUCCESS-DOT5 | 核对 63592231 后首次测试服部署成功的版本与健康回执 | review | P1 | FRZ-04、PKG-25 | J4 |  |  |  |
 | J4-FLAG-ROLLBACK-COHORT-DOT5 | 锁定灰度切回后的同批商户和开关覆盖 | review | P1 | PKG-24、FRZ-04 | J4 |  |  |  |
 | J4-LAUNCH-EVIDENCE-WINDOW-DOT5 | 复盘：20 条主线 PR 的上线证据与三条关键路径 | review | P1 |  | J4 |  |  |  |
