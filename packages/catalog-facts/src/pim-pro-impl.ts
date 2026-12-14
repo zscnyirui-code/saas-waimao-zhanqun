@@ -44,6 +44,22 @@ const CONTAINER_MAX_PAYLOAD_KG_20GP = 28_000
 const CONTAINER_MAX_PAYLOAD_KG_40GP = 26_500
 const CONTAINER_MAX_PAYLOAD_KG_40HQ = 26_500
 
+// 按已校验的正数输入的十进制值算整箱数（含指数记法）。不加容差，略超容量时不能进位。
+function wholeCartonCounter(...factors: number[]): (capacity: number) => number {
+  let coefficient = 1n
+  let scale = 0
+  for (const value of factors) {
+    const [decimal = '', exponent = '0'] = value.toString().split('e')
+    const [whole, fraction = ''] = decimal.split('.')
+    coefficient *= BigInt(`${whole}${fraction}`)
+    scale += fraction.length - Number(exponent)
+  }
+  // 每箱消耗量 = coefficient × 10^(-scale)。只在整除后转回件数计算使用的 number。
+  const multiplier = scale > 0 ? 10n ** BigInt(scale) : 1n
+  const divisor = scale < 0 ? coefficient * 10n ** BigInt(-scale) : coefficient
+  return (capacity) => Number((BigInt(capacity) * multiplier) / divisor)
+}
+
 function serializeFactValueForDiff(value: FactValue | undefined): string {
   if (value === undefined) return '__MISSING__'
   switch (value.t) {
@@ -353,10 +369,12 @@ export function createPimProHandlers(
     extra.packaging = clonePackaging(spec)
 
     const cartonCbm = (spec.cartonLengthCm * spec.cartonWidthCm * spec.cartonHeightCm) / 1_000_000
+    const byVolumeCm3 = wholeCartonCounter(spec.cartonLengthCm, spec.cartonWidthCm, spec.cartonHeightCm)
+    const byWeightKg = wholeCartonCounter(spec.cartonGrossWeightKg)
 
     const calcUnits = (usableCbm: number, maxPayloadKg: number): number => {
-      const cartonsByVol = Math.floor(usableCbm / cartonCbm)
-      const cartonsByWeight = Math.floor(maxPayloadKg / spec.cartonGrossWeightKg)
+      const cartonsByVol = byVolumeCm3(usableCbm * 1_000_000)
+      const cartonsByWeight = byWeightKg(maxPayloadKg)
       return Math.max(0, Math.min(cartonsByVol, cartonsByWeight) * spec.pcsPerCarton)
     }
 
@@ -811,6 +829,12 @@ export function createPimProHandlers(
           if (restoredSkus.has(sku)) throw new AppError('conflict', `duplicate variant sku: ${sku}`)
         }
       }
+    }
+
+    // B4-06/08/13：历史快照不保留素材。恢复在架版本前，先确认原主图仍在本店。
+    const { status, primaryAssetId } = found.product
+    if (status === 'ACTIVE' && primaryAssetId !== null && !coreBucket.assetsById.has(primaryAssetId)) {
+      throw new AppError('conflict', 'Cannot restore an active product whose primary image is no longer available')
     }
 
     coreBucket.productsById.set(product.id, cloneProduct(found.product))

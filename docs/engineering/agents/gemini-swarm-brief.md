@@ -2,9 +2,11 @@
 
 本手册用于协调 **三层算力并轨冲刺整体上线**：
 
-1. **云端总控监督工位（`--actor gemini`）**：每 30 分钟巡检、守护自动化底座（`agents-automerge`、`eng-ledger-rollup`、`agents-pr-healer`、`deploy.yml`）、维护受保护路径与清障收口，不抢业务编码主线。
-2. **5 个 GPT Dot（dot1–dot5）**：沿用 [dot-fleet-briefs.md](dot-fleet-briefs.md) 五条工作线在云端连接器中持续产出中小粒度业务切片与先红锁测。
-3. **本地 Mac Gemini App 蜂群（`carbon` 模型，无限 Token）+ 远程服务器独立隔离工作区（`/home/agents/swarm-worktrees/<分支>` + 独立 `test_db`）**：专攻高上下文、真库 PostgreSQL 18.7 / 9 容器 / 真实浏览器端到端闭环、积压交叉评审与超 24h 历史 PR 收尾。
+1. **云端总控监督工位（`--actor gemini`）**：每 30 分钟巡检全编队（`agy1` + `swarm` + `dot1`–`dot5`）、守护自动化底座与受保护路径、清障收口，不抢业务编码主线。
+2. **高难度编程双主力（`P0 > P1 > P2`，P0 未清零前禁止接 P2/P3）**：
+   - **本地 Mac Gemini App 蜂群（`swarm`，`carbon` 模型）+ 远程服务器隔离工作区（`/home/agents/swarm-worktrees/<分支>` + 独立 `test_db`）**：专攻真库 PostgreSQL 18.7 闭环、买家站 `storefront-worker` 持久化、发布原子上传与测试服 Playwright 端到端验收；
+   - **云端并发高难主力（`agy1`，同步切换 `carbon` 蜂群模式，见 [agy1-carbon-swarm-brief.md](agy1-carbon-swarm-brief.md)）**：专攻 `apps/admin` / `apps/ops` 核心操作页接入真实 PostgreSQL API 与跨层高难接口。
+3. **5 个 GPT Dot（dot1–dot5）**：沿用 [dot-fleet-briefs.md](dot-fleet-briefs.md) 收敛至低难度独立修复、验收锁测与历史草稿收尾，不再批量制造非 P0 碎登记 PR。
 
 > **用法**：将下方 **第 1 节完整指令块** 直接复制粘贴给本地 Mac Gemini App（已启用蜂群模式、`carbon` 模型），即可与 5 个 GPT Dot 无缝并行、零撞车冲刺整体上线。
 
@@ -97,16 +99,16 @@
    - 开完正式 PR 后立刻脱手，交给 .github/workflows/agents-automerge.yml 自动双绿合入并归并分片；
    - 每轮新循环先扫自己名下 agent/swarm-* PR：有 agents-pr-healer 诊断评论或冲突就优先修掉重推；同错最多试 2 次，第 3 次仍受阻按 ENG-23 写 .eng/inbox/<ID>-blocked.json + 草稿 PR 并切下一个任务。
 
-【四、冲刺整体上线的 4 条主攻赛道（蜂群子代理编排）】
-请蜂群主协调器将子代理按以下 4 条赛道并行派发，直击 LAUNCH-GAP 最大上线缺口：
+【四、冲刺整体上线的 4 条主攻赛道（蜂群子代理编排 · 严守 P0 > P1 > P2，P0 未清零前禁接 P2/P3）】
+请蜂群主协调器将子代理按以下 4 条赛道并行派发，直击最新 LAUNCH-GAP 最大上线断链（`apps/admin` 后台页面接线已交给 `agy1` 的 `carbon` 蜂群，见 `docs/engineering/agents/agy1-carbon-swarm-brief.md`，避免撞车）：
 
-▶ 赛道 A（主力 2–3 个子代理）：补强 dot2 商户闭环 + 真库 PostgreSQL 持久化打穿
-- 现状：dot2 近期产出偏慢，LAUNCH-GAP-2026-12-13-POSTA5C441EE 指出核心缺口是商户发布仓储（packages/db-repositories/src/site-and-inquiry-repo.ts）与全量迁移不对齐、部分商户/商品/发布路径仍走内存 Store。
-- 首批优先认领（先用 claims list 核对未占用且未被 dot2 领走）：
-  1. C6-PG-PUBLISH-CONTRACT-INTAKE-DOT5 / 商户发布仓储与全量迁移对齐，打通“选行业 → 确认商品 → 编辑器建页 → 真实仓储质检发布 → 买家目录与搜索按发布编号读回”；
-  2. A3-INDUSTRY-CHECKPOINT-PG、A3-INDUSTRY-CONFIRM-HTTP（向导行业确认真库持久化与 HTTP 入口）；
-  3. C3-INQUIRY-SETTINGS-PUBLISH、C6-STALE-TRANSLATION-FINDING-PG、A2-MEMBER-INVITE-ISSUE-PG、B4-RESTORE-SKU 等商户闭环 P1 真库切片；
-  4. 持续从 eng next 认领 A1–A6 / B1–B7 / C1–C6 仍停在内存 Store 的真库替换任务，并用 TEST_DB=real 在隔离 test_db 上逐项实测。
+▶ 赛道 A（主力 2–3 个子代理）：优先清零上线 P0 后端真库与发布闭环
+- 现状：最新差距报告指出三大后端硬断链：① 买家表单进 `storefront-worker/src/api.ts` 后仍走内存 Store，未接真库 `acceptPublicInquiryInDb`；② 后台发布 DB 提交与静态产物上传未闭环；③ 测试服缺 `renderer` + `storefront-worker` 入口。
+- 首批必杀 P0 清单（先用 `claims list` 核对 `held:false`，严禁改领 P2/P3 边角单）：
+  1. **`LAUNCH-P0-INQUIRY-WORKER-PG`**：打通买家站 `storefront-worker` 询盘/举报入口 → 主机名与可信发布版本归属解析 → 真库 `acceptPublicInquiryInDb` 持久化 → 商户收件箱与受控回复闭环；
+  2. **`LAUNCH-P0-PUBLISH-ATOMIC-EDGE`**：打通后台发布 DB 事务与静态产物编译上传原子闭环（默认配置发布目标、上传中断保留旧版 V1 数据库/边缘指向与买家正文一致、重试成功后回执目录与买家正文逐字节一致）；
+  3. **`LAUNCH-P0-TESTSERVER-STOREFRONT`**：补齐测试服 `renderer` + `storefront-worker` 运行入口与健康探针，为同版上线验收铺路；
+  4. **`LAUNCH-REAL-PG-E2E`**：在隔离 `test_db`（PostgreSQL 18.7）跑通商户开通→商品→发布→买家目录与询盘→收件箱→回复双主链端到端验收。
 
 ▶ 赛道 B（2 个子代理）：深度独立交叉评审（清零 18 个就绪 XR-* 与解锁 20 个 passed 任务）
 - 首批 P0（6 项）：XR-ENG-05、XR-ENG-22、XR-ENG-DEPLOY-RECEIPT、XR-FIX-ENG-16、XR-FIX-ENG-19、XR-J4-MIGRATION-UPGRADE-PREFLIGHT；
