@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：落地买家站 Chat 站内 AI 客服区块与三语原生 &lt;dialog&gt; 浮窗（D5-BUYER-CHAT-WIDGET）</h3>
+      <p>新增 ChatLauncher 扩展区块与 buyer-chat-widget 三语（en / zh-CN / zh-TW）悬浮 AI 客服面板，首次打开展示 D5-01 欧盟 AI 法强制披露，对接 POST /_api/chat 四种响应态与显式同意的 POST /_api/inquiry 留资提交；按需独立哈希资源注入，确保未启用 Chat 时既有页面视觉基线零漂移并满足 C7-08 70 KB 脚本预算。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：新增官网 W08 签名短链确认页与 F01 法律文档页（WWW-W08-ACTION-LEGAL）</h3>
+      <p>上线 /action/[token] 一次性签名短链确认页（遵守 GET 不执行原则，覆盖待确认/已执行回执/失效三态）与 /legal/[[...doc]] 法律文档页（覆盖 terms/privacy/dpa/ai/aup 与缺失兜底 6 态），支持中英双语与桌面/移动端自适应。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：运营台新增 O05/O27 租户 360 详情页与 O43 商户支持工单详情页（OPS-O05-O43-DETAILS）</h3>
       <p>在 apps/ops 新增 /tenants/[tenantId] 租户 360 详情页（五维概览、JIT 30 分钟状态机与合规二次确认原生弹窗）、在租户列表补充下钻链接，并新增 /tickets/[ticketId] 商户支持工单详情页（含邮件通知失败站内保底降级态与重试确认），全部支持 zh-CN/en 双语与键盘 Esc 回焦无障碍。</p>
     </article>

@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1026 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1028 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 79 |
-| 就绪（ready） | 763 |
+| 就绪（ready） | 765 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 763
+## 就绪（ready）· 765
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -394,6 +394,7 @@
 | D4-OWN-DEAL-FOLLOWUP-ROUNDTRIP-DOT5 | 独立验收：销售本人商机的跟进日期读取、修改与换负责人 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-34 | D4 |  |  |  |
 | D4-REOPEN-DUE-HANDOFF-DOT5 | 锁定商机成交或流失后退出待跟进、重开后按原日期恢复并可改期 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D4 |  |  |  |
 | D4-TIER-EXPORT-RECONCILE-DOT5 | 锁定采购联系人换岗后企业视图与分级导出名单同步 | review | P1 | PKG-10、PKG-32 | D4 |  |  |  |
+| D5-BUYER-CHAT-WIDGET | 买家站 Chat 站内 AI 客服区块与浮窗（对接 /_api/chat 与 /_api/inquiry，三语与 D5-01 披露） | feature | P1 |  |  |  |  |  |
 | D5-CHAT-EN-HOW-MUCH | 识别英语买家 How much for 批量询价并引导留资 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-EXPLICIT-MODEL-MATCH | D5 客服明确单一型号时不以普通词重合引用其他型号的规格 | fix | P1 | FRZ-05、PKG-10、PKG-14 | D5 |  |  |  |
 | D5-CHAT-HANDOFF-INBOX-ACCEPT-DOT5 | 独立验收：买家聊天显式转询盘与商户收件箱 | review | P1 | PKG-10、PKG-13、PKG-14 | D5 |  |  |  |
@@ -544,6 +545,7 @@
 | WWW-FULL-PAGES-SLICE | 平台官网完整多页切片（/features /pricing /rates /cases /templates /help /status） | feature | P1 | FRZ-04 | I7 |  |  |  |
 | WWW-JOIN-PRECHECK-STATE | 官网开户表单编辑时撤销已过时的本地格式反馈 | fix | P1 | FRZ-09 | I7 |  |  |  |
 | WWW-UI-HERO-FUNNEL | 补齐平台官网 W01 首屏与邀请码开户/登录注册漏斗 | feature | P1 | FRZ-09 |  |  |  |  |
+| WWW-W08-ACTION-LEGAL | 官网 W08 签名短链确认页与 F01 法律文档页（apps/www） | feature | P1 | FRZ-09 | I7 |  |  |  |
 | XR-ENG-21 | 交叉评审 ENG-21（实现分支 claude/project-thread-d2peea） | review | P1 | ENG-21 |  |  |  |  |
 | XR-FIX-C3-PUCK | 交叉评审 FIX-C3-PUCK：插槽必需区块递归收集、textOrFact 实例级 resolveFields、inlineAssets 样式转义与简易模式受控同步 | feature | P1 |  | C3 |  |  |  |
 | XR-FIX-FRZ-07 | 交叉评审 FIX-FRZ-07：FRZ-07 六条中级发现加固、原始证据防伪造门禁与云主机 9/9 实测 | feature | P1 |  |  |  |  |  |

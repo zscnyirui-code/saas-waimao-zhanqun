@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-export type WwwRoutePath = '/' | '/features' | '/pricing' | '/rates' | '/cases' | '/templates' | '/help' | '/status' | '/join'
+export type WwwRoutePath = '/' | '/features' | '/pricing' | '/rates' | '/cases' | '/templates' | '/help' | '/status' | '/join' | '/action' | '/legal'
 
 export interface WwwNavItem {
   href: WwwRoutePath
