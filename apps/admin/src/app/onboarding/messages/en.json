@@ -18,6 +18,31 @@
   "l09": {
     "badge": "Step 1 · Free Upload & Layout Parsing",
     "title": "Choose Industry Pack & Target Markets",
+    "resume": {
+      "action": "Start or resume setup",
+      "help": "Starting for the first time creates a progress record and logs entry into the first step. Otherwise, this only checks your saved progress. It won’t submit your choices or change steps.",
+      "loading": "Checking setup progress…",
+      "ongoing": "In progress",
+      "complete": "Completed",
+      "checkpoint": "Saved step:",
+      "login": "Sign in again to check your progress.",
+      "forbidden": "You do not have permission to start or resume setup.",
+      "invalid": "The request to check setup progress was rejected.",
+      "unknown": "We could not confirm your progress. Select “Start or resume setup” again to check.",
+      "steps": {
+        "INDUSTRY": "Industry and business type",
+        "MARKETS": "Target markets and languages",
+        "MATERIALS": "Upload or import materials",
+        "LAYOUT_PARSE": "Layout analysis",
+        "ESTIMATE_TOPUP": "Cost estimate and top-up",
+        "FACTS": "Review facts",
+        "STYLE": "Site style",
+        "PREVIEW": "Site preview",
+        "NOTIFICATIONS": "Notifications",
+        "PUBLISH": "Publish site",
+        "FOLLOW_UP": "Follow-up tasks"
+      }
+    },
     "industryLabel": "Primary Industry Pack",
     "industries": {
       "lighting": "Commercial & Industrial Lighting (High Bay / Outdoor / Strips / Solar)",

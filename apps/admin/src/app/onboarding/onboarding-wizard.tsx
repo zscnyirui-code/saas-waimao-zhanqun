@@ -18,7 +18,7 @@ type ThemeKey = 'technical' | 'architectural' | 'catalog'
 const STEP_ORDER: readonly StepKey[] = ['industry', 'upload', 'capture', 'theme', 'generate', 'launch']
 const URL_RE = /^https?:\/\/[^\s/$.?#].[^\s]*$/i
 
-export function OnboardingWizard({ locale, directory }: { locale: string; directory?: ReactNode }) {
+export function OnboardingWizard({ locale, directory, progress }: { locale: string; directory?: ReactNode; progress?: ReactNode }) {
   const copy = locale === 'en' ? en : zhCN
   const [stepIndex, setStepIndex] = useState(0)
   const currentStep = STEP_ORDER[stepIndex] ?? 'industry'
@@ -168,6 +168,7 @@ export function OnboardingWizard({ locale, directory }: { locale: string; direct
           <h2 ref={stepHeadingRef} tabIndex={-1} className="type-h2 text-ink">
             {copy.l09.title}
           </h2>
+          {progress}
 
           <div className="space-y-2">
             <p className="text-sm font-medium text-ink">{copy.l09.industryLabel}</p>
