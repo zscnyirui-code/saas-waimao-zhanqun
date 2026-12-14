@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "9a5640eedaec8f0e0bff11fc700562864662d822353ab25577ec2a0f3efd9c36",
+  "head": "2c1efd7d75d3f11685af5f9b378ac5ff05d19bca40526fdb232842102c3b2b4c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6123,
+  "seq": 6124,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -50483,11 +50483,17 @@
       "id": "LAUNCH-P0-ADMIN-CORE-WIRING",
       "kind": "feature",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "查阅现代 Web 指南（MWG guide IDs: html, accessibility, forms, responsive-table, card, breadcrumbs），严格沿用 Tokens v2 语义类与 Radix Sheet / SegmentedControl / SortableHeader / Breadcrumb 共用原语，保持零裸十六进制色值与既有 DOM 锁测边界。J2-03 TDD 先行编写并锁定 apps/admin/tests/launch-p0-admin-core-wiring-api.test.ts 与 apps/admin/tests/launch-p0-admin-core-wiring-ui.test.ts（.eng/test-locks/launch-p0-admin-core-wiring-tests.json，先证 10/10 行为级红灯）。在 DB_ENTRY=admin（仅 app_user/app_auth 角色，全走 db.asTenant 且租户与用户严格取自服务端会话）下打通五大商户后台核心操作页真实 PostgreSQL API 与界面闭环：1）开通向导（/onboarding + GET/POST /api/onboarding/markets）在行业确认后持久化 ISO-2 目标市场与 BCP-47 站点启用语言，同步维护 site_settings_shape 一致性并支持跨会话读回；2）商品与事实账本（/products + /facts + /api/merchant/products* + /api/merchant/facts*）支持商品新建、多语种文案保存、上架状态切换，候选事实录入、人工确认、高风险无核验证据 409 阻断及 UTC 日界到期状态展示；3）站点发布台（/site/releases + GET/POST /api/releases + POST /api/releases/[releaseId]/rollback）支持读取草稿与发布历史、显式触发数据库受控质检发布（阻断时保留 FAILED 版本与 qa_report 且不动线上指针）、展示真实上线版本回执及历史版本受控回滚；4）询盘收件箱与双语受控回复（/inquiries + /api/merchant/inquiries*）支持收件箱加载、VIEWER 联系方式脱敏、认领接单、双语回复草稿保存、未决商业承诺待填项（pending_fields）强制阻断发送，以及填清后按列授权排入 outbound_message（如实展示 QUEUED · SANDBOX_QUEUE 沙盒队列，不虚报外部已送达）；5）报价与收款请求（/quotes + /api/merchant/quotes* + GET/POST /api/payment-requests）支持报价草稿明细创建/更新、数据库重算总额、人工批准签发并在同一事务写入不可变 quote_version、创建里程碑付款计划与收款请求（如实区分 PSP_SANDBOX 测试模式与 OFFLINE_MANUAL 线下人工核销，不虚报真实资金结算）。沙盒 / PGlite 全量迁移库 10/10 验收测试与既有 33 组 539 条后台锁定回归测试全绿。",
+          "ts": "2026-12-14T17:49:21.044Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "商户后台核心操作页（开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价收款）接入真实 PostgreSQL API",
-      "updated_at": "2026-12-14T14:06:25.579Z"
+      "updated_at": "2026-12-14T17:49:21.044Z"
     },
     "LAUNCH-P0-INQUIRY-WORKER-PG": {
       "accept": "由 swarm（carbon 蜂群）主攻：将 storefront-worker/src/api.ts 表单与举报入口接入按主机名与可信发布版本解析的站点归属，并直连真库 acceptPublicInquiryInDb（替换内存 Store）；带跨租户隔离、同键幂等与商户收件箱读回+受控回复真库端到端锁测，PGlite 与隔离 PG 18.7 全绿。",
