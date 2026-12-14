@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B2-CERT-LIVE-WITHDRAW",
+      "text": "完成 B2-10 证书到期巡检自动撤下与双语站点重发闭环：发布器登记 PAGE_VERSION 事实引用并在过期撤下时剥离 CertificateWall 中过期 $fact 项；调度器 CERT_EXPIRY_SWEEP 在检出受影响页面后触发租户站点重发并统计 republishedTenantCount；新增独立锁定验收测试 packages/local-server/tests/b2-cert-live-withdraw.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B2-CERT-LIVE-WITHDRAW",
+      "title": "巡检后自动撤下已发布的过期证书徽章并重发",
+      "summary": "实现证书到期当天巡检自动撤下过期证书徽章并重发至双语买家页（保留有效证书与无关文案、同日复跑幂等）。"
+    }
+  ]
+}
