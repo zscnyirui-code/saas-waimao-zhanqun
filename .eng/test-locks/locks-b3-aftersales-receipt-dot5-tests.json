@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T04:28:16.798Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/b3-aftersales-receipt-dot5.test.ts",
+      "sha256": "22e8606af9d99ff3a8ff2f4ef5ef357f09d3c1ea9377b26f7c815736cf9a774c"
+    }
+  ]
+}
