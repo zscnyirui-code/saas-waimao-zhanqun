@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T06:28:47.451Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/f3-locale-replacement-dot5.test.ts",
+      "sha256": "2c15ea2dc7d92f725ad824b3a362c4cd5a3df5f0d7c2cd625638ec537ff70af3"
+    }
+  ]
+}
