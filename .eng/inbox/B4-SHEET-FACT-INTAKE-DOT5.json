@@ -1,0 +1,48 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "B4-SHEET-FACT-INTAKE-DOT5",
+   "title": "核验产品规格书同一参数的旧父属性与最新确认值是否并列",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-08",
+    "PKG-30"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "合成两款灯具，核对功率更正前后的事实账本与英简 HTML 规格书；如旧属性与当前已确认事实同名并列，只登记 Dot2 修复，不改业务或原锁，不入库或发布。"
+  },
+  {
+   "op": "task_add",
+   "id": "B4-SHEET-FACT-PRECEDENCE",
+   "title": "规格书同名参数只采用当前已确认的产品事实",
+   "kind": "fix",
+   "priority": "P1",
+   "deps": [
+    "FRZ-05",
+    "PKG-08",
+    "PKG-30"
+   ],
+   "module": "B4",
+   "fps": [],
+   "accept": "dot2：在 catalog-facts 新增独立锁测。英简规格书中同款同键单值功率只列当前有效确认值一次，候选不抢占、更正后不并列旧父属性；保留不同键、合法多选及其他型号，不改全局账本规则。"
+  },
+  {
+   "op": "task_note",
+   "id": "B4-SHEET-FACT-INTAKE-DOT5",
+   "text": "fa189095 B4-02/12、B2-03：LP-A 将已确认的 18 W 手动写入父属性 wattage。confirmedFor 结果传给 generateProductDatasheetHtml，初始和起草 24 W 后中英文都列两行 18 W；确认后旧事实 SUPERSEDED，账本只返回 24 W，规格书仍列 18 W 与 24 W。LP-B 始终只列 12 W。仅本地合成数据、领域接口和 HTML，非数据库、实际 PDF 或买家展示。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "B4-SHEET-FACT-INTAKE-DOT5",
+   "title": "登记规格书新旧功率同时出现的问题",
+   "summary": "同款功率更正后旧值仍在，已登记给 dot2，尚未修复。"
+  }
+ ]
+}
