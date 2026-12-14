@@ -263,7 +263,12 @@ function parseCellToFactValue(raw: string, headerUnit: string | null, attr?: Att
   }
   if (attr.valueType === 'boolean') {
     const lower = trimmed.toLowerCase()
-    return { t: 'boolean', b: lower === 'true' || lower === 'yes' || lower === '1' || lower === '是' }
+    const affirmative = lower === 'true' || lower === 'yes' || lower === '1' || lower === '是'
+    if (attr.layer !== 'GLOBAL' || attr.key !== 'oem_odm_supported') return { t: 'boolean', b: affirmative }
+    if (affirmative || trimmed === '支持') return { t: 'boolean', b: true }
+    if (lower === 'false' || lower === 'no' || lower === '0' || lower === '否' || lower === '不支持') return { t: 'boolean', b: false }
+    // 商户选列不代表已确认定制能力。未决答复保留原文供复核。
+    return { t: 'text', text: trimmed }
   }
   if (attr.valueType === 'enum') {
     const lower = trimmed.toLowerCase()

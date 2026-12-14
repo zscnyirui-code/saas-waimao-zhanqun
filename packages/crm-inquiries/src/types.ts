@@ -45,6 +45,8 @@ export interface InquiryRecord {
   readonly buyerName: string
   readonly buyerEmail: string
   readonly buyerPhone: string | null
+  /** D1-12 买家显式填写的公司原名；未填写时不设、不从邮箱域名或正文推断 */
+  readonly companyName?: string
   readonly inferredCompanyDomain: string | null
   /** D1-09 只存国家，绝不存完整 IP */
   readonly buyerCountry: string | null
