@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：买家浏览汇总边界（G1-BUYER-BEACON-INTAKE-DOT5）</h3>
+      <p>仅登记 R1 接线计划，未启用采集。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定按完整选品分派混合品类询盘（D2-CATEGORY-DESK-HANDOFF-DOT5）</h3>
+      <p>分派不受首屏 20 项限制，接单销售可翻页核对实际命中品类、数量与单位。仅本地数据库仓储，非真实买家表单、浏览器或线上投递。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C6-PUBLISH-FACT-EXPIRY-UTC：数据库受控发布质检与编辑器统一 UTC 事实到期日界（C6-PUBLISH-FACT-EXPIRY-UTC）</h3>
+      <p>新增追加迁移 1013_c6_publish_fact_expiry_utc.sql，使 c6_member_publish_release 按 UTC 的 valid_until 当天起拦截过期已确认事实并保留 FAILED 版本与阻断质检报告，消除租户本地时区偏移与 &lt; 边界导致的跨日放行差异（PGlite 全量迁移验证）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记买家站点页脚举报说明不可达（C10-REPORT-ENTRY-INTAKE-DOT5）</h3>
+      <p>中英首页与目录的举报链接均未打开说明页。本次仅登记只读入口修复，未改代码、部署或提交举报。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记带分组符的采购量被摘要截短（D2-GROUPED-QTY-INTAKE-DOT5）</h3>
       <p>仅本地服务核对并登记 Dot3 修复，未验证页面或数据库，未发信、报价。</p>
     </article>

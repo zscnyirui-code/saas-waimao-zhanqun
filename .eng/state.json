@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "d91d52d9905eba93addbe03a515c4af8515c1062736c7d3ac1edf8c057d1ed23",
+  "head": "bd842eb79d1feeaee2ba7e48d5401472c4e8217bb23490af369fbae5b18ae596",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5821,
+  "seq": 5830,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32613,6 +32613,62 @@
       "title": "买家表单链接到本站本语言的隐私政策（PR #324 补登）",
       "updated_at": "2026-12-12T14:51:48.872Z"
     },
+    "C10-REPORT-ENTRY": {
+      "accept": "Dot3，R1，C10-05 受理前入口。先锁测同版英简首页与商品目录，沿真实页脚链接打开本站同语种可读说明页，明确暂未提交、未受理，说明当前可用步骤，能取消返回原页。复用原组件与样式，保留隐私链接。不采集信息、不触发写入或外发，不模拟成功。仅只读导航，不代替 I2-03 处理队列。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:22:49.105Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-REPORT-ENTRY",
+      "kind": "fix",
+      "module": "C10",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "让买家从页脚打开本站同语种的举报说明并能返回",
+      "updated_at": "2026-12-14T08:22:49.105Z"
+    },
+    "C10-REPORT-ENTRY-INTAKE-DOT5": {
+      "accept": "沿中英首页与目录的实际页脚链接，在本地 Worker 对照举报入口和隐私政策。仅登记 Dot3 可读的受理前入口，不提交或声称已入队。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:22:48.800Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-REPORT-ENTRY-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "复核 #435 留待后续的页脚入口。fa189095 本地编译并在内存发布合成站，Worker 依次打开英文与简中首页、商品目录。沿四页实际页脚链接只读访问，隐私政策均为 200 HTML，举报此网站均为 404 JSON，无法读到说明或下一步。#281 为原型，#460、#811 只覆盖仓储；未提交、外发或验证线上。",
+          "ts": "2026-12-14T08:22:48.956Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核买家页脚举报链接能否打开本站说明页",
+      "updated_at": "2026-12-14T08:22:48.956Z"
+    },
     "C2-FACTORY-PRESET-WORKER-QA-DOT5": {
       "accept": "本地实际工厂导航规划和模板生成块显式采用确认事实，发布后 Worker 入口、统计及询盘正确且无无凭证认证墙；确认和重发前旧版不变，显式重新发布才展示新数据，贸易站无工厂入口。",
       "attempts": 0,
@@ -34259,12 +34315,18 @@
       "id": "C6-PUBLISH-FACT-EXPIRY-UTC",
       "kind": "fix",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "新增追加迁移 packages/db/migrations/1013_c6_publish_fact_expiry_utc.sql，将受控发布函数 c6_member_publish_release(uuid, text) 的事实到期判定统一为 f.valid_until <= app_utc_date(now())（UTC valid_until 当天起即阻断），与编辑器及 @platform/core isFactUsable 一致；未改 1012 或任何既有锁测，保持 app_platform 属主、SECURITY DEFINER、search_path=public, pg_temp 与仅授 app_user EXECUTE 不变。独立锁定测试 apps/admin/tests/c6-publish-fact-expiry-utc.test.ts（.eng/test-locks/c6-publish-fact-expiry-utc-tests.json）在 PGlite 全量迁移下覆盖 UTC 昨日/当天/明日/无到期日、跨租户时区（Pacific/Honolulu、Pacific/Kiritimati）与多数据库会话 TimeZone、FAILED 版本与阻断质检留存、原 LIVE 与 edge_route 不变及权限断言（云端沙盒 PGlite 验证，未连真实 PostgreSQL / 生产环境，不宣称 R-106 端到端实现）。",
+          "ts": "2026-12-14T08:22:49.295Z"
+        }
+      ],
       "parent": "M-C6",
       "priority": "P0",
       "status": "ready",
       "title": "让数据库发布质检与编辑器使用同一 UTC 事实到期规则",
-      "updated_at": "2026-12-13T23:09:15.278Z"
+      "updated_at": "2026-12-14T08:22:49.295Z"
     },
     "C6-QA-REPORT-READ": {
       "attempts": 0,
@@ -36493,6 +36555,35 @@
       "status": "in_progress",
       "title": "PostgreSQL 收件箱自动分配（PR #126 补登）",
       "updated_at": "2026-12-10T11:30:29.187Z"
+    },
+    "D2-CATEGORY-DESK-HANDOFF-DOT5": {
+      "accept": "全迁移 PGlite，按真实仓储接单，品类、规则、已选明细为合成夹具。同国两笔询盘仅一笔在第 21 项命中优先品类，分别分给两名销售，按本人清单读回原文、数量及单位。重试不重复分派、审计或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:22:49.485Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-CATEGORY-DESK-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "D2-01/02/04，fa189095，80 份迁移的本地 PGlite。真实 insertInquiryInDb 创建两笔德国询盘；成员、品类、规则及已提交的 inquiry_item 快照为合成夹具，不是选品写入接口。两单前 20 项同为灯板，仅混合单第 21 项有优先级更高的定制灯带（12.500 m）。autoAssignInquiryInDb 将两单交给不同销售，按本人 NEW/DE 清单读回原文及 41 行选品，灯带在第二页。重试后每单仍仅 1 次 ASSIGN 和 1 笔对应审计，未首响、无通知及外发。新增 1/1、关联 40/40，仓储类型检查、Biome、8 项测试锁通过。",
+          "ts": "2026-12-14T08:22:49.640Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定混合品类询盘按完整选品分给专员并读回命中明细",
+      "updated_at": "2026-12-14T08:22:49.640Z"
     },
     "D2-CLOSED-RETURN-ACCEPT-DOT5": {
       "accept": "走 CRM 实际服务，合成客户在成交和流失后一分钟内再次询盘，验证新建并轮换销售、重复键仍归原会话、第三次追加只并入新会话、联系人独立计数两个，核对本地邮件适配器。",
@@ -43259,6 +43350,57 @@
       "status": "completed",
       "title": "sitespec applyPatch/applyGuardedPatch 逐条规模上限：重复 copy 可指数膨胀拖垮进程（site-engine patch-and-seo、domain-health-and-batch-patch 调用）；限制区块数与序列化长度或禁止自包含 copy（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T17:33:48.707Z"
+    },
+    "G1-BUYER-BEACON-INTAKE-DOT5": {
+      "accept": "明确产品允许的第一方匿名汇总边界及同版浏览器到看板接线, 合成模拟许可/拒绝/禁用/自测，未接线只登记, 不联系真实服务、不允许默认启用。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:22:49.832Z",
+      "deps": [
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-25",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-BUYER-BEACON-INTAKE-DOT5",
+      "kind": "review",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "V4.4 C10-02 默认无横幅；G1 模块又要求同意后采集，不据此推定许可。G1-01/02/04/05/08：fa189095 合成站 happy-dom 运行首页脚本，页签切换成功，周报 0→0；手动同域 POST /_api/pageview 后为 1，仅证 growthOps。SiteSpec 只可选 GA4/Meta；未见第一方许可至 Umami 汇总路径，许可、拒绝、禁用、自测均无入口作对照。非回归或部署证据。",
+          "ts": "2026-12-14T08:22:50.137Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对买家页访问汇总的第一方接线",
+      "updated_at": "2026-12-14T08:22:50.137Z"
+    },
+    "G1-BUYER-PAGEVIEW-BEACON": {
+      "accept": "Dot3 仅在产品明确允许的本地第一方通路验证：同版合成普通买家许可后看板应计一次；未许可、拒绝、禁用、自测、商户及爬虫不计。不设标识或 Cookie，不请求第三方；不授权真实采集或上线。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:22:49.987Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-06",
+        "M-C7"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-BUYER-PAGEVIEW-BEACON",
+      "kind": "feature",
+      "module": "G1",
+      "notes": [],
+      "parent": "M-G1",
+      "priority": "P1",
+      "status": "pending",
+      "title": "规划合规的买家页匿名汇总接线",
+      "updated_at": "2026-12-14T08:22:49.987Z"
     },
     "G1-COUNTRY-CODE-SHAPE": {
       "attempts": 0,

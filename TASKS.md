@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1073 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1078 个任务
 
 | 状态 | 数量 |
 |---|---|
-| 等待依赖（pending） | 79 |
-| 就绪（ready） | 810 |
+| 等待依赖（pending） | 80 |
+| 就绪（ready） | 814 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 810
+## 就绪（ready）· 814
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -296,6 +296,8 @@
 | C1-WHATSAPP-FALLBACK-RELEASE-QA-DOT5 | 验收商户更替联系号码时双语买家页保留询盘入口 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C1 |  |  |  |
 | C10-ANALYTICS-REMOVAL-QA-DOT5 | 验收分步停用第三方统计时买家页同意横幅与脚本同步切换 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C10 |  |  |  |
 | C10-CONSENT-RUNTIME-ACCEPT-DOT5 | C10 已编译站点同意或拒绝后的统计脚本独立验收 | review | P1 | FRZ-05、PKG-16、PKG-31 | C10 |  |  |  |
+| C10-REPORT-ENTRY | 让买家从页脚打开本站同语种的举报说明并能返回 | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C10 |  |  |  |
+| C10-REPORT-ENTRY-INTAKE-DOT5 | 复核买家页脚举报链接能否打开本站说明页 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C10 |  |  |  |
 | C2-FACTORY-PRESET-WORKER-QA-DOT5 | 验收制造商采用工厂模板后导航和已确认产线数据随独立发布更新 | review | P1 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C2 |  |  |  |
 | C2-PRODUCT-SLOT-WORKER-DOT5 | 验收商品实拍缺口不冒用图库或生成图，补图重发后买家可见 | review | P1 | FRZ-05、PKG-01、PKG-03、PKG-04、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C2 |  |  |  |
 | C3-ABOUT-COPY-PUBLISH-QA-DOT5 | 验收已发布双语企业介绍复制成展厅页，独立改稿后保留同语联系入口 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C3 |  |  |  |
@@ -379,6 +381,7 @@
 | D1-STOREFRONT-FORM-TRANSPORT | 对齐买家站普通联系表单与 Worker 的安全提交格式（Dot3） | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-14、PKG-15 | D1 |  |  |  |
 | D2-ASSIGNED-INBOX-COUNTRY-PG | D2 本人已分配询盘按买家国家与状态组合分页筛选 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
 | D2-ASSIGNED-INBOX-STATUS-PG | D2 本人已分配询盘按状态有界分页筛选 | feature | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18 | D2 |  |  |  |
+| D2-CATEGORY-DESK-HANDOFF-DOT5 | 锁定混合品类询盘按完整选品分给专员并读回命中明细 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
 | D2-CLOSED-RETURN-ACCEPT-DOT5 | 锁定已成交或流失的客户再次询盘独立分配 | review | P1 | PKG-10 | D2 |  |  |  |
 | D2-D3-BILINGUAL-NOTE-HANDOFF-DOT5 | 锁定买家补充询盘后内部协作备注与双语草拟的交接 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-08、PKG-10、PKG-13、PKG-32 | D3 |  |  |  |
 | D2-D4-RETURN-CASEBOOK-DOT5 | 锁定老买家再次询盘时销售从联系人历史找回原单协作记录 | review | P1 | FRZ-04、FRZ-05、FRZ-09、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
@@ -472,6 +475,7 @@
 | FIX-INBOX-C3-PUCK-DND | 清理 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留、补登变更记录并拦截分片台账越级 task_set passed | fix | P1 |  | J2 |  |  |  |
 | FIX-M-J3-C | FIX-M-J3-B 余项：模型评估未验证时 modelEvalPassed 与 passed 不得为 true（需所有者批准并贴 agents:manual 替换锁定 m-j3 第 6 条）；注入门禁的留出攻击与正常语料由非实现方编写并锁定；正则对改写攻击泛化差，接模型分类器或回放评估；隐藏标签里的中文载荷检出（先由非实现方补锁定测试） | fix | P1 | FIX-M-J3-B |  |  |  |  |
 | FRZ09-UI-SMS-ERROR | 手机短信验证码失效后留在同一验证流程 | fix | P1 | FRZ-09 |  |  |  |  |
+| G1-BUYER-BEACON-INTAKE-DOT5 | 核对买家页访问汇总的第一方接线 | review | P1 | PKG-12、PKG-14、PKG-15、PKG-16、PKG-25、PKG-31 | G1 |  |  |  |
 | G1-PAID-EVENT-REPLAY-DOT5 | 锁定推广浏览重放不虚增商户来源统计 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G1 |  |  |  |
 | G1-PRODUCT-SUCCESSOR-RANK-DOT5 | 锁定旧款下架并关联替代型号后，商品榜不转移历史浏览 | review | P1 | FRZ-04、FRZ-05、PKG-18、PKG-34 | G1 |  |  |  |
 | G1-UTC-LEAP-READBACK-DOT5 | 锁定跨闰月浏览日表的缺日、真零与三十日滚出 | review | P1 | FRZ-04、FRZ-05、PKG-18 | G1 |  |  |  |
@@ -875,7 +879,7 @@
 | M-J4 | 模块 J4 环境与发布（R1，0 个功能点）（等 FIX-M-J4 修完交叉评审发现后再回到 passed） | module | P0 | ENG-05 | J4 |  | TR-000150 |  |
 | M-J5 | 模块 J5 开源组件的选用与治理（R1，15 个功能点）（等 FIX-M-J5 修完交叉评审发现后再回到 passed） | module | P0 | FRZ-06 | J5 |  | TR-000146 |  |
 
-## 等待依赖（pending）· 79
+## 等待依赖（pending）· 80
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -926,6 +930,7 @@
 | ADM-DESK-OPS | 商户后台桌面业务页第 3 组：营销（D12–D15）、钱包与用量（D17/D30）与设置（D18–D20/D27/D28） | feature | P1 | ADM-UI-PRIMITIVES |  |  |  |  |
 | ADM-FACTS-COPY-2FA-UI | 修复 /facts 演示文案并补齐 /settings 两步验证 TOTP 与恢复码交互 UI | feature | P1 | ADM-DESK-OPS、ADM-DESK-CATALOG |  |  |  |  |
 | C1-MOTION | 买家站动效层：Site Motion 变量与 8 个动效预设落 CSS，motion/embla/photoswipe/countup 接入渲染器，减少动态效果兜底；预算按 C7-08 两级（首屏 70 KB + 延迟动效层 120 KB） | feature | P1 | C1-BLK2 | C1 |  |  |  |
+| G1-BUYER-PAGEVIEW-BEACON | 规划合规的买家页匿名汇总接线 | feature | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | G1 |  |  |  |
 | M-A6 | 模块 A6 通知中心（R1，13 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-A2 | A6 |  |  |  |
 | M-D1 | 模块 D1 询盘入口（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-C7 | D1 |  |  |  |
 | M-D2 | 模块 D2 询盘收件箱（R1，12 个功能点） | module | P1 | FRZ-04、FRZ-05、FRZ-06、M-D1 | D2 |  |  |  |
