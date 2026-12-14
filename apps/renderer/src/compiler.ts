@@ -78,6 +78,8 @@ interface CompileContext {
   readonly theme: Theme
   /** 当前页面（当前语言）的规范地址，分享条等区块用 */
   readonly canonicalUrl: string
+  readonly hasPageInquiryForm: boolean
+  inquiryAnchorAssigned: boolean
   readonly inquiryForm?: CompileInquiryFormSettings
   lcpAssigned: boolean
   // Per-page/locale, and absent unless this is an indexable FAQ page.
@@ -460,7 +462,8 @@ function renderBlockList(blocks: readonly unknown[], ctx: CompileContext): strin
 
 function renderBlock(block: ComponentData, ctx: CompileContext): string {
   const props = asRecord(block.props)
-  const idAttr = asString(props.id) ? ` id="${escapeHtml(asString(props.id))}"` : ''
+  const rawId = asString(props.id)
+  const idAttr = rawId && !(ctx.hasPageInquiryForm && rawId === 'inquiry') ? ` id="${escapeHtml(rawId)}"` : ''
 
   switch (block.type) {
     case 'Section': {
@@ -468,7 +471,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const width = asString(props.width, 'container')
       const padding = asString(props.padding, 'normal')
       const anchor = asString(props.anchor)
-      const secId = anchor ? ` id="${escapeHtml(anchor)}"` : idAttr
+      const secId = anchor && !(ctx.hasPageInquiryForm && anchor === 'inquiry') ? ` id="${escapeHtml(anchor)}"` : idAttr
       return `<section${secId} class="block-section bg-${escapeHtml(bg)} width-${escapeHtml(width)} pad-${escapeHtml(padding)}"><div class="container">${renderBlockList(asArray(props.children), ctx)}</div></section>`
     }
     case 'Columns': {
@@ -622,6 +625,11 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
       const submitLabel = asString(props.submitLabel, 'Send Inquiry')
       const successMsg = asString(props.successMessage, 'Thank you.')
       const consentText = asString(props.consentText)
+      const isPrimaryAnchor = !ctx.inquiryAnchorAssigned
+      if (isPrimaryAnchor) {
+        ctx.inquiryAnchorAssigned = true
+      }
+      const sectionIdAttr = isPrimaryAnchor ? ' id="inquiry"' : blockId && blockId !== 'inquiry' ? ` id="${escapeHtml(blockId)}"` : ''
       const inquiryCfg = ctx.inquiryForm
       if (!inquiryCfg) {
         const extraInputs = extraFields
@@ -632,7 +640,7 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
             return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"></div>`
           })
           .join('')
-        return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+        return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(successMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">Name</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">Email</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">Message</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
       }
 
       const isZh = ctx.locale === 'zh-CN' || ctx.locale === 'zh-TW'
@@ -684,14 +692,13 @@ function renderBlock(block: ComponentData, ctx: CompileContext): string {
           return `<div class="form-field"><label for="${escapeHtml(fieldId)}">${escapeHtml(labelText)}</label><input id="${escapeHtml(fieldId)}" name="${escapeHtml(field)}" type="${inputType}"${requiredAttr}></div>`
         })
         .join('')
-
       const nameLabel = resolveFieldLabel('name', 'Name')
       const emailLabel = resolveFieldLabel('email', 'Email')
       const messageLabel = resolveFieldLabel('message', 'Message')
       const configuredSuccess = (isZh ? inquiryCfg.postSubmitMessageZh : inquiryCfg.postSubmitMessageEn).trim()
       const effectiveSuccessMsg = configuredSuccess || successMsg
 
-      return `<section id="inquiry" class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
+      return `<section${sectionIdAttr} class="block-inquiry-form" data-block-id="${escapeHtml(blockId)}"><div class="container"><h2>${escapeHtml(title)}</h2>${intro ? `<p>${escapeHtml(intro)}</p>` : ''}<form method="post" action="/_api/inquiry" data-inquiry-form="true" data-success-message="${escapeHtml(effectiveSuccessMsg)}"><div class="form-field"><label for="${escapeHtml(blockId)}-name">${escapeHtml(nameLabel)}</label><input id="${escapeHtml(blockId)}-name" name="name" type="text" required autocomplete="name"></div><div class="form-field"><label for="${escapeHtml(blockId)}-email">${escapeHtml(emailLabel)}</label><input id="${escapeHtml(blockId)}-email" name="email" type="email" required autocomplete="email"></div>${extraInputs}<div class="form-field"><label for="${escapeHtml(blockId)}-message">${escapeHtml(messageLabel)}</label><textarea id="${escapeHtml(blockId)}-message" name="message" rows="4" required></textarea></div><div class="form-consent"><label><input type="checkbox" name="consent" required> <span>${escapeHtml(consentText)}</span></label></div><button type="submit" class="btn btn-primary">${escapeHtml(submitLabel)}</button><p class="form-status" role="status" aria-live="polite"></p></form></div></section>`
     }
     case 'ContactForm': {
       const blockId = asString(props.id, 'contact-form')
@@ -1662,6 +1669,37 @@ const HOME_LINK_LABEL: Readonly<Record<SiteLocale, string>> = {
   ko: '홈',
 }
 
+const LAYOUT_SLOT_KEYS = ['children', 'first', 'second', 'third', 'items'] as const
+
+function blocksHaveInquiryForm(blocks: readonly unknown[]): boolean {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as ComponentData
+    if (blk.type === 'InquiryForm') return true
+    const props = asRecord(blk.props)
+    for (const slotKey of LAYOUT_SLOT_KEYS) {
+      if (Array.isArray(props[slotKey]) && blocksHaveInquiryForm(props[slotKey] as unknown[])) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function resolveReachableContactInquiryHref(ctx: CompileContext): string | null {
+  const { settings, locale, pagesById } = ctx
+  for (const candidate of pagesById.values()) {
+    if (candidate.type !== 'CONTACT') continue
+    if (!candidate.route || candidate.route.includes(':slug')) continue
+    const doc = asRecord(candidate.document)
+    const localesMap = asRecord(doc.locales)
+    const pageData = (localesMap[locale] ?? localesMap[settings.defaultLocale]) as PageData | undefined
+    if (!pageData || !blocksHaveInquiryForm(asArray(pageData.content))) continue
+    return `${localizedRoute(candidate.route, locale, settings.defaultLocale)}#inquiry`
+  }
+  return null
+}
+
 function renderHeader(ctx: CompileContext, currentRoute: string): string {
   const { settings, locale, theme } = ctx
   const defLoc = settings.defaultLocale
@@ -1690,8 +1728,9 @@ function renderHeader(ctx: CompileContext, currentRoute: string): string {
     langHtml = `<div class="lang-switcher" data-lang-switcher="true">${links}</div>`
   }
 
-  const inquiryBtnHtml = settings.header.inquiryButton.enabled
-    ? `<a class="btn btn-primary" href="#inquiry">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
+  const inquiryHref = settings.header.inquiryButton.enabled ? (ctx.hasPageInquiryForm ? '#inquiry' : resolveReachableContactInquiryHref(ctx)) : null
+  const inquiryBtnHtml = inquiryHref
+    ? `<a class="btn btn-primary" href="${escapeHtml(inquiryHref)}">${escapeHtml(localizeText(settings.header.inquiryButton.label, locale, defLoc, 'Get a Quote'))}</a>`
     : ''
 
   return `<header class="site-header" data-layout="${escapeHtml(theme.layout.header)}"><div class="container header-inner"><a class="brand-link" href="${escapeHtml(homeHref)}"${homeName}>${logoHtml}</a><nav aria-label="Primary navigation"><ul class="nav-list">${navHtml}</ul></nav>${langHtml}${inquiryBtnHtml}</div></header>`
@@ -1917,6 +1956,8 @@ export function compileSinglePageForLocale(
     today: input.today,
     theme: input.theme,
     canonicalUrl,
+    hasPageInquiryForm: blocksHaveInquiryForm(asArray(resolvedPage.content)),
+    inquiryAnchorAssigned: false,
     inquiryForm: input.inquiryForm,
     lcpAssigned: false,
     annotatedFaqQuestions: page.type === 'FAQ' && !plan.siteNoindex && resolvedPage.root.props.noindex !== true ? new Set() : undefined,
@@ -2072,6 +2113,7 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
   const { input, plan, resolvedSettings, locale, route, title, description, mainHtml, extraHeadHtml, extraBodyEndHtml } = options
   const locRoute = localizedRoute(route, locale, resolvedSettings.defaultLocale)
   const canonicalUrl = `${plan.baseUrl}${locRoute}`
+  const shellHasInquiryAnchor = /\bid="inquiry"(?:\s|>)/.test(mainHtml)
   const ctx: CompileContext = {
     settings: resolvedSettings,
     breadcrumbScope: undefined,
@@ -2082,6 +2124,8 @@ export function renderSiteShellDocument(options: SiteShellDocumentOptions): stri
     today: input.today,
     theme: input.theme,
     canonicalUrl,
+    hasPageInquiryForm: shellHasInquiryAnchor,
+    inquiryAnchorAssigned: shellHasInquiryAnchor,
     inquiryForm: input.inquiryForm,
     lcpAssigned: false,
   }

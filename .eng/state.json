@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "1a6f53ae727734b351077e02c6e104bdb06b1704e088c640d05fe0b5803699ba",
+  "head": "ace37f1139e891d237f33d9d2dd7e97aa466f7a34f1457c78012955dd11d46dc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5990,
+  "seq": 6021,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24406,11 +24406,17 @@
       "id": "A6-INBOX-EVENT-KIND-PG",
       "kind": "feature",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#1075，648298dd，A6-01/03/07。商户站内通知 enqueueNotificationInDb 新增可选 eventType，限 core 可通知事件。0154 后显式写入，不由模板或载荷推断，不回填；同人同键重投保留首条类型、已读和版本；旧库与未传参数照旧。仓储新锁先提交 cf898bc3c59beee58dd375e3a7f830a5bf241cb6，S2 原 6 红 3 绿，现 PGlite 和内存 PG 桥各 9/9。#122 两项、PKG34 旧库通知双引擎两项、原 admin 四文件 37 项通过；10 份锁、TS、Biome 通过。另在同基线独立临时副本静态冻结跨线消费测试 SHA256 e0657c56b48abe6daaee7ec2c2c780b906f87048a7e35a2997035ecd6aac8726，清单 2bd3eb7e1a36968e1f9a1a8a68a805dc3240ae19b55147f0b9625f0c17638a1a，不提交 apps/admin。81 迁移合成收件箱经沙盒会话、真正的 GET 与中英 Inbox，原红现 1/1：成功/失败标题不同，摘要通用，已读重投、隔离、未登录与注销、无载荷外露及无站外行。只含仓储参数和写入，未接实际发布生产者、渠道或部署。",
+          "ts": "2026-12-14T11:54:45.898Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot2：站内消息入库可显式保留可通知事件类型",
-      "updated_at": "2026-12-14T08:27:48.109Z"
+      "updated_at": "2026-12-14T11:54:45.898Z"
     },
     "A6-INBOX-HTTP-REPLAY-DOT5": {
       "accept": "合成商户在全迁移离线 PGlite 使用实际站内通知写入、GET 消息和未读查询，标记已读后以相同去重标识重投仍只一条、首次阅读时间保持且不复亮；新通知才复亮，其他合法收件人各自状态不受影响。不外发，不计费，不声称已读写入走 HTTP。",
@@ -24906,12 +24912,17 @@
           "actor": "gemini:swarm",
           "text": "新增 POST /api/support/tickets 真库持久化接口与独立验收测试：同事务写入 ticket（ADMIN/OPEN）、首条 USER ticket_message 与无 PII 审计日志；按 (tenantId, userId, idempotencyKey) 推导确定性 UUIDv5 实现跨会话幂等重放与 409 冲突保护，不占用 external_ref。",
           "ts": "2026-12-14T02:47:03.905Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "完成 A7-02 普通商户工单（GENERAL/SITE）与本人首条消息同事务原子创建及跨会话幂等仓储，并新增独立双租户 PGlite 锁测。",
+          "ts": "2026-12-14T12:05:40.507Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "普通商户工单和本人首条消息一起保存",
-      "updated_at": "2026-12-14T02:47:03.905Z"
+      "updated_at": "2026-12-14T12:05:40.507Z"
     },
     "A7-OWN-TICKET-STATUS-READ-PG": {
       "attempts": 0,
@@ -29022,11 +29033,17 @@
       "id": "B1-OEM-BOOLEAN",
       "kind": "fix",
       "module": "B1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#1081；648298dd（含 #1119）。B1-08/09：仅在商户选列到全局布尔属性 oem_odm_supported 后，支持/不支持分别生成 true/false；保留 是/否、Yes/No、1/0 和 true/false。其他非空答复按去掉首尾空白的原文保留为 text 候选，空白与未选列不导入。S2 先提交 d52eaeda4fd06d4e81c7fc96dafafc5fc97853db，测试与清单 SHA256 61fadf1b5f735a8b81cd43280657483e92587fabb243351549bfcfc22813636b / e384cebac1e34b31a20c3b5d0671134bb0a20dde3b85467088ab3bfa98bcb775。原版 6 红 8 绿，修后 14/14；包含在商品表与候选回归 8 文件 121/121 内，另选原 B1-08/09 三项 3/3。createPlatformBackendRuntime().parser 英文列 CSV 与 rows 各 10 行 5 型号，保留逐行出处和 18 W 换算，筛后各 19 条；不选列仅功率，缺文件标识全丢弃。包装行业对照、TS、Biome、9 份测试锁及 S5 静审通过。仅合成商品表解析，未涉及 A3、HTTP、确认、持久化或发布。",
+          "ts": "2026-12-14T11:50:40.533Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "商品表区分支持定制、不支持和待确认",
-      "updated_at": "2026-12-14T08:28:59.500Z"
+      "updated_at": "2026-12-14T11:50:40.533Z"
     },
     "B1-OEM-BOOLEAN-INTAKE-DOT5": {
       "accept": "合成 CSV 与 rows 经过商户映射、导入及筛选，核对 OEM 定制布尔候选、邻列功率和出处；发现偏差只登记 dot2 修复，不写业务和旧锁，不入库或发布。",
@@ -29273,11 +29290,17 @@
       "id": "B2-CERT-LIVE-WITHDRAW",
       "kind": "fix",
       "module": "B2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 B2-10 证书到期巡检自动撤下与双语站点重发闭环：发布器登记 PAGE_VERSION 事实引用并在过期撤下时剥离 CertificateWall 中过期 $fact 项；调度器 CERT_EXPIRY_SWEEP 在检出受影响页面后触发租户站点重发并统计 republishedTenantCount；新增独立锁定验收测试 packages/local-server/tests/b2-cert-live-withdraw.test.ts。",
+          "ts": "2026-12-14T12:33:30.145Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "巡检后自动撤下已发布的过期证书徽章并重发",
-      "updated_at": "2026-12-13T13:50:37.181Z"
+      "updated_at": "2026-12-14T12:33:30.145Z"
     },
     "B2-CERT-LIVE-WITHDRAW-INTAKE-DOT5": {
       "accept": "B2-10：本地发布两张合成有效证书，跨日执行实际巡检并在到期满 24 小时后复读账本、版本和买家页；若仍展示过期证书，仅分片登记给业务工位，不手动重发，不改代码或真实站点。",
@@ -30599,11 +30622,22 @@
       "id": "B4-CARTON-COUNT",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#1087 · B4-04/13。商户目录 setProductPackagingAndLogistics 原先把外箱换成 m³ 再除，28 / 0.07 略小于 400，恰好满柜时会少计一箱。现在按已校验尺寸与毛重的十进制表示提取系数和指数，按 cm³、kg 分别做整数除法。取两项允许的较小整箱数再乘每箱件数，不加容差，不按展示值取整。保留三柜参数、CBM 展示、可选 HS、历史和恢复逻辑。只涉及进程内 PIM 估算，不涉及实运、报关、数据库或界面。",
+          "ts": "2026-12-14T11:45:05.449Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "云端合成验收，主线 648298dd。S2 首组 7d585594 在原版 3 红 5 绿；仅改用浮点 cm³ 的中间版通过首组，但补充组 74c3088d 仍 3 红 4 绿。最终两组 15/15。20GP 1596→1600 件、40HQ 7992→8000 件；小数换轴均 625 箱，刚超整除点 199 而非 200 箱；8.96 kg 整重 3125 箱，略重 3124。catalog-facts 51 文件 323/323，包 tsc、三文件 Biome、两份新锁与四份旧锁通过。S5 独立有理数对照 1092 组 × 3 柜一致。",
+          "ts": "2026-12-14T11:45:05.678Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "整柜预估在容积整除时不漏掉最后一箱",
-      "updated_at": "2026-12-14T08:29:00.076Z"
+      "updated_at": "2026-12-14T11:45:05.678Z"
     },
     "B4-CARTON-COUNT-INTAKE-DOT5": {
       "accept": "合成商品经现有包装设置和版本读回，以整数立方厘米校对三种柜型的容积与载重上限；有偏差只登记 dot2 修复，不改源码、旧锁或实运参数。",
@@ -31448,11 +31482,22 @@
       "id": "B4-RESTORE-PHOTO",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot2",
+          "text": "#1058 · B4-06/08/13。restoreProductVersion 在 SKU 校验后、回写商品或附属资料之前，按历史在架版本的主图编号检查本店素材是否仍在。已清理则返回 conflict，保留当前在架商品、可用主图与历史。原图仍在可照常恢复。不改草稿、已下架、未指定图片的原有语义，不替换图片、不延长素材留存；不涉及真实文件、HTTP、持久化或站点发布。",
+          "ts": "2026-12-14T11:56:49.234Z"
+        },
+        {
+          "actor": "codex:dot2",
+          "text": "云端合成验收，基线 648298dd。S2 先锁提交 6b1029f7，原版 1 红 1 绿。修复后 2/2：旧主图经公开删除和读取确认不存在后不能恢复，当前版本、两份快照、同店对照及异店同摘要对照不变；留图组正常恢复。catalog-facts 50 文件 310/310（TR-000291），包类型、Biome、8 份新旧测试清单通过；S5 独立静审通过。另与 #1144 候选 ba9b8b35 同源文件三方合并演练无冲突，保留包装计算，隔离目录包 52 文件 325/325、类型通过；非正式合并回执。",
+          "ts": "2026-12-14T11:56:49.400Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "恢复商品历史版本时保持在架状态与主图完整度一致",
-      "updated_at": "2026-12-14T08:26:30.698Z"
+      "updated_at": "2026-12-14T11:56:49.400Z"
     },
     "B4-RESTORE-PHOTO-INTAKE-DOT5": {
       "accept": "合成在架商品换图留版，对照保留和清理旧主图后的历史恢复，核对目录状态、主图与完整度；不一致仅登记 Dot2 修复，不改业务、原锁或真实素材。",
@@ -32123,12 +32168,18 @@
       "kind": "feature",
       "line": 6,
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "完成 B6-07 商户创建本租户自定义属性定义仓储（merchant-custom-attribute.ts）与独立双租户 PGlite 锁测，严格校验 x_ 键、风险下限 MEDIUM/HIGH、值类型约束及 fact.manage 写权限。",
+          "ts": "2026-12-14T12:05:12.197Z"
+        }
+      ],
       "parent": "M-B6",
       "priority": "P2",
       "status": "ready",
       "title": "B6-07 商户创建自定义属性",
-      "updated_at": "2026-12-11T23:27:33.726Z"
+      "updated_at": "2026-12-14T12:05:12.197Z"
     },
     "B6-CUSTOM-FACT-READBACK-DOT5": {
       "accept": "B6-07、B4-02/03、B2-01/03/04：本地全迁移 PGlite 经实际后台 POST 建带单位自定义参数，商品和两变体各自录入确认；只修订一个变体，待确认不替换，确认后替代原记录不影响另两项。另一普通合成业务参数标为 HIGH，仅回读草稿且不进已确认清单。非自动建事实、真实商品或发布。",
@@ -32210,6 +32261,37 @@
       "status": "ready",
       "title": "B6 通用属性材质、起订量与交期风险下限对齐 B2-04",
       "updated_at": "2026-12-13T05:59:34.286Z"
+    },
+    "B6-KITCHEN-VARIANT-REVIEW-DOT5": {
+      "accept": "合成厨房产品表经原解析入口，夹具显式交接货号给商户 RPC。逆序补表分别修订两个货号的不同用途材质，核对确认前后证据、当前值与导出，另一用途和对照商品不变。非自动关联、真实认证或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T11:55:18.799Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B6-KITCHEN-VARIANT-REVIEW-DOT5",
+      "kind": "review",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "581379b4，B6-03/06、B1-09、B4-03、B2-03/05/14。两份合成 CSV 共 13 个单元格经原解析和筛选，按型号分组，夹具明确按同一行的 SKU 把材质交给商户 RPC。两款三货号，主体是中风险文本，食品接触项是高风险清单。补表逆序，DU-A 仅换主体，DU-B 仅换接触清单；两项分别确认、逐次读回，未改的四项不变。导出六项当前、两项被替代，分项核对证据编号。新增 1/1、邻近 17/17、类型、Biome 与六锁通过。仅进程内，不含数据库、真实报告、行号持久化或上线。",
+          "ts": "2026-12-14T11:55:19.040Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收同款不同货号的主体材质与食品接触材质分开更正和确认",
+      "updated_at": "2026-12-14T11:55:19.040Z"
     },
     "B6-PINNED-CONTENT-PILLARS-READ": {
       "attempts": 0,
@@ -32959,11 +33041,17 @@
       "id": "C1-HEADER-INQUIRY-TARGET",
       "kind": "fix",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成买家站页头询盘按钮同语种可达表单目标解析与单页唯一锚点保证（C1-06 / R-028）：开写前查阅本地现代 Web 指南 navbar、accessibility。在 apps/renderer/src/compiler.ts 中递归检测本页（含 Section/Columns/Grid 插槽）是否存在 InquiryForm 并确保每页最多分配唯一 id=\"inquiry\" 锚点；本页含 InquiryForm 时页头按钮保留 #inquiry，本页无表单时动态读取站点 CONTACT 页当前实际路由并生成同语种 <localizedContactRoute>#inquiry（绝不硬编码 /contact，改路由自动同步）；当无可达带表单的 CONTACT 页时不输出死链，按钮禁用时不展示（本地 Storefront Worker 双语端到端测试全绿）。",
+          "ts": "2026-12-14T12:07:08.551Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让无表单页的页头询盘按钮指向同语种可达表单",
-      "updated_at": "2026-12-13T13:03:02.052Z"
+      "updated_at": "2026-12-14T12:07:08.551Z"
     },
     "C1-HEADER-LOGO-HOME-NAME": {
       "attempts": 0,
@@ -34966,6 +35054,37 @@
       "title": "锁定三语买家联系页语言互链与发布档位",
       "updated_at": "2026-12-13T05:44:54.426Z"
     },
+    "C6-COLD-START-CUTOVER-REVIEW-DOT5": {
+      "accept": "对照 C6-01/07 和 #1077 合入代码，区分测试注入与默认启动，核对指针、对象前缀及回执。将正常启动和上传中断验收要求补入原任务；不改实现，不作线上事故判断。",
+      "attempts": 0,
+      "created_at": "2026-12-14T11:49:24.286Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-COLD-START-CUTOVER-REVIEW-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "静态复核 #1077（154d2337，de066e85 相关路径未变）。58de1c63 测试服 deploy 49248142971 健康回执通过（后台 200、DB 正常），非买家验收。#980 在实现前，#680 属另一 RPC；本次未实发或注入故障。",
+          "ts": "2026-12-14T11:49:24.469Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核商户发布冷启动接线与买家版本切换顺序",
+      "updated_at": "2026-12-14T11:49:24.469Z"
+    },
     "C6-EDITOR-LOCALE-SNAPSHOT": {
       "accept": "Dot4 主责 editor-publish.ts，Dot2 协同。C5-01/09、C6-01/07：换语重发后，唯一 LIVE 首页沿用上版已批准且仍启用的其他语言，不夹带未批准稿；保留单语行为和质检，失败不切换，旧版不改。非 #980 商品读回。",
       "attempts": 0,
@@ -35160,12 +35279,17 @@
           "actor": "gemini:agy1",
           "text": "完成 C6-MERCHANT-PUBLISH-PG（C6-01/C6-04/C6-05/C6-07）：1) 保持 C3 预检 publishAction 仅校验不落库、不切版，零改动 @platform/db-repositories 既有契约；2) 新增 apps/admin/src/server/merchant-site-compile.ts 并升级 editor-publish.ts 的 runPublishRelease，从隔离数据库读取已保存草稿页与已确认上架商品（status='ACTIVE' + product_copy + 已确认未过期事实，排除 DRAFT 商品与异租户商品），调用 #911 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行权限校验与数据库质检——质检阻断时在库内保留 FAILED 版本与质检报告并返回 releaseId/qaReportId，不动当前指针与买家内容；通过后读回绑定 qaReportId 并以同一 releaseId 编译静态站点（首页、/products 目录、/products/<slug> 详情与 /search-index.<locale>.json）切换边缘路由；3) 验证口径：全量迁移 PGlite 隔离库 + APP_PROFILE=local 内置 storage/edgeKv 沙盒与 StorefrontWorker 端到端验证通过，未连接真实外部 Cloudflare KV/R2 或生产数据库。",
           "ts": "2026-12-14T08:51:12.358Z"
+        },
+        {
+          "actor": "codex:dot5",
+          "text": "Dot2 续原范围：常规启动未见注册目标，唯一注入在 c6-merchant-publish-pg.test.ts:196。editor-publish.ts:188–242 无目标可跳过编译仍返回成功；有目标也先提交数据库切版（迁移 1013:105）再上传。回执前缀用 editor-随机值，实际对象用 releaseId（edge-serving.ts:146）。请先锁隔离验收：冷启动不注入全局目标，合成授权商户发布 V1；暂时中断存储，V2 应报失败，数据库当前指针、KV 和 V1 不可变产物不动；恢复后显式重试，核对回执、数据库、KV 与买家目录、详情、搜索同属 V2，版本号一致，前缀指向实际产物。缺目标不得报成功。",
+          "ts": "2026-12-14T11:49:24.607Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "接通商户显式发布与买家同版读回",
-      "updated_at": "2026-12-14T08:51:12.358Z"
+      "updated_at": "2026-12-14T11:49:24.607Z"
     },
     "C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5": {
       "accept": "核对现有商户预检、受控 PostgreSQL 发布仓储、买家读回与 #927 的证据边界；登记一项明确归属与普通授权合成验收的接线任务。不改源码、预检语义、真实站点或部署。",
@@ -37541,6 +37665,108 @@
       "title": "锁定买家同号补选第二款后重新起草不混用单价与交期",
       "updated_at": "2026-12-14T08:54:04.838Z"
     },
+    "D1-DETAIL-PRODUCT-CONTEXT": {
+      "accept": "Dot3，D1-01/D2-02。先锁两款相近型号的独立合成询价：从双语商品详情普通表单经同源 Worker，到授权商户按询盘读回对应商品。以服务端核实的同租户、同站、同发布版本映射为准，不信隐藏字段，不从标题或网址猜测；换版复用地址不串款。无商品联系表单不绑商品，保留原同意与验证流程，不改变公开回执，不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T12:33:30.656Z",
+      "deps": [
+        "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+        "PKG-10",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-DETAIL-PRODUCT-CONTEXT",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [],
+      "priority": "P1",
+      "status": "pending",
+      "title": "让商户能识别买家在商品详情页询价的具体商品",
+      "updated_at": "2026-12-14T12:33:30.656Z"
+    },
+    "D1-DETAIL-PRODUCT-INTAKE-DOT5": {
+      "accept": "按 D1-01、D2-02 静态核对上架商品详情的普通询价表单、Worker 与商户读回。仅登记所询商品归属，不改实现或原锁，不提交真实询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-14T12:33:30.351Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-DETAIL-PRODUCT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "c2d782aa 静态核对：商品详情的 product-inquiry 只附加公司、国家；compiler.ts 发 FormData，api.ts 的普通表单仅建 CONTACT_FORM，未带 productIds；spam-and-intake.ts 新询盘按空数组保存。#1014 止于锚点，#1009 是首页，#882 明传 JSON。未实投或部署。",
+          "ts": "2026-12-14T12:33:30.516Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对买家从商品详情询价后商户能否辨认所询商品",
+      "updated_at": "2026-12-14T12:33:30.516Z"
+    },
+    "D1-DURABLE-RECEIPT-CONTRACT": {
+      "accept": "Dot3，D1-06。依赖 #1022 可信站点归属实现、#991 仅写仓储与 #1049 三步反馈。先锁定同版授权沙箱联验：三步页经同源 Worker，落库后才显示授权商户可对应的非识别性凭据，正常重试只记一笔；未确认保留预览，不造编号。保持仅写及既有验证，不披露内部编号、联系人或重复身份，不外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T11:47:22.320Z",
+      "deps": [
+        "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+        "D1-PUBLIC-INQUIRY-INSERT-PG",
+        "D1-INQUIRY-FLOW-RECEIPT-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-DURABLE-RECEIPT-CONTRACT",
+      "kind": "feature",
+      "module": "D1",
+      "notes": [],
+      "priority": "P1",
+      "status": "pending",
+      "title": "联验三步询盘经同源 Worker 落库后的隐私保护回执",
+      "updated_at": "2026-12-14T11:47:22.320Z"
+    },
+    "D1-DURABLE-RECEIPT-CONTRACT-INTAKE-DOT5": {
+      "accept": "核对同源 Worker、三步页与仅写仓储的回执边界，明确哪些证据不能证明已落库。只登记独立契约验收，不代接归属校验或修改权限。",
+      "attempts": 0,
+      "created_at": "2026-12-14T11:47:22.013Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14",
+        "PKG-16",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-DURABLE-RECEIPT-CONTRACT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "90e714c0 静态核对：#1049 三步页需可核对编号与受理状态；同版代码在 dabf3745 模拟回执，三语首次及英文重放 4/4。Worker api.ts:205 仍走 CRM；#991 仅写仓储只确认受理，不能直接满足三步页。#1022 只登记归属，#347 未并，#1105 普通表单、#1112 浮窗不同。未实际提交。",
+          "ts": "2026-12-14T11:47:22.172Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对三步询盘页与持久化受理的回执契约",
+      "updated_at": "2026-12-14T11:47:22.172Z"
+    },
     "D1-E1-DRAFT-RETENTION-DOT5": {
       "accept": "全迁移本地数据库内，同买家两条有效询盘只有实际关联已提交草稿的一条从到期清理预览排除；覆盖回滚、幂等和另一商户的对照。",
       "attempts": 0,
@@ -38303,11 +38529,17 @@
       "id": "D2-INQUIRY-LAST-ACTIVITY-RETENTION",
       "kind": "fix",
       "module": "D2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 packages/crm-inquiries/tests/d2-inquiry-last-activity-retention.test.ts（SHA-256: 4dd8d6ec4ba6ae54f8b168f4f7f90971cc9ba379965a2f898b9b560309351281）与 packages/local-server/tests/d2-inquiry-last-activity-retention.test.ts（SHA-256: 27e4e623e41a7152ee2798b1e2cd07362abd567c63b94986cdd0384b82b24705），先证旧实现首笔满 12 个月即提前清理（0/2/0/1）红灯。按 R-056 与 D2-07/D2-11 在 CrmInquiriesStore 记录 lastBuyerActivityMsById：仅在首笔落库与同会话新幂等键非重放买家补充时刷新最后有效买家往来时间，purgeExpiredInquiries 对普通询盘按最后一次有效买家往来顺延默认 12 个月（UTC 加月钳制）；不改动 createdAtIso 收件时间、10 分钟合并窗口锚点与 2 小时首响 SLA，且幂等重放、收件箱/摘要读取与内部协作备注均不续期。复现并打通 I5-INQUIRY-LAST-ACTIVITY-INTAKE-DOT5 四轮巡检清理与审计计数为 0/1/0/2、三店收件箱 111→101→101→000（本地内存/合成集群核验）。",
+          "ts": "2026-12-14T12:33:30.854Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "按买家最后一次有效补充计算合并询盘保留期",
-      "updated_at": "2026-12-14T08:19:27.428Z"
+      "updated_at": "2026-12-14T12:33:30.854Z"
     },
     "D2-MEMBER-INBOX-ASSIGNED-CURSOR-PG": {
       "accept": "基于已合并 #352 仓储，新增兼容的专用只读查询；现有入口、行为和锁测不变。租户及登录用户来自可信会话，数据库同一查询核实 ACTIVE、inquiry.view/read 与本租户，并始终只读当前用户被分配的有效询盘（不受全店可见开关放宽）。SQL 有界取 20+1，用稳定组合游标及唯一键处理相同收件时间，不在 JS 中截取全量；输出仅 ID、状态、渠道、收件时间及继续游标。独立锁测以全量迁移的隔离 PostgreSQL 验证两销售两租户、同时间跨页无漏重、重派后下一次刷新反映归属、异常游标、无权限与真空区分，以及不读取测试与垃圾询盘。不做 HTTP/界面、通知、生产接入或改权限/既有锁。该库切片完成后 Dot4 可另接询盘页，不等 M-D2 整体上线。",
@@ -38769,6 +39001,58 @@
       "status": "ready",
       "title": "D2 单品询盘摘要优先保留明填数量而非无关裸数字",
       "updated_at": "2026-12-13T22:55:27.228Z"
+    },
+    "D2-ZH-GROUPED-QTY-REGRESSION": {
+      "accept": "新增 CRM Hub 锁测：“请报价1,200件”保留 1,200件；再接“，另需 30 套”两组按序去重；“请报价1200件”保留件，型号 HB200X 不混入数量。保留 #1124 外语分组及 #921 明填回退，不猜单位、不换算、不改原文、明填量或旧锁。与 #1134 表单留存分开。",
+      "attempts": 0,
+      "created_at": "2026-12-14T12:33:31.333Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-13",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [
+        "D2-02"
+      ],
+      "id": "D2-ZH-GROUPED-QTY-REGRESSION",
+      "kind": "fix",
+      "module": "D2",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot3：修复中文紧贴分组数量时询盘摘要截尾或漏项",
+      "updated_at": "2026-12-14T12:33:31.333Z"
+    },
+    "D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5": {
+      "accept": "对照 #1124 前后合成中文原文与数量摘要，核对紧贴、双数量、空格及外语分组。仅登记 Dot3 修复，不改旧锁、原询盘或明填量，不发信。",
+      "attempts": 0,
+      "created_at": "2026-12-14T12:33:31.045Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-13",
+        "PKG-32"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "#1124 已合 21e5407f，0dc3eeb1 归并，原任务仍 ready。离线截取 reply-assistant-impl.ts 原函数，对比 5c39bb95→175b0569 合成文本，无单品明填量：“请报价1,200件”由 1,200件 变 200；同句加“，另需 30 套”由两组变仅 30 套；“请报价1200件”丢件。新边界排斥“价”，裸数回退截尾。空一格再写 1,200件 正常，德西点号、窄空格已修。半角空格分组 1 200 pcs 两版均截尾，是旧问题。未提交真实询盘或跑整链。",
+          "ts": "2026-12-14T12:33:31.189Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核中文询盘紧贴分组数量时摘要丢单位或截尾",
+      "updated_at": "2026-12-14T12:33:31.189Z"
     },
     "D3-BILINGUAL-ATTACHMENT-RECHECK": {
       "accept": "同一询盘多次拟稿，已撤销核实和省略的附件不再出现在双语内容、清单或当次审计 ID 中；历史快照独立，跨租户不可代拟，无自动发送或首响。",
@@ -40341,11 +40625,17 @@
       "id": "D5-CHAT-MODEL-SUFFIX",
       "kind": "fix",
       "module": "D5",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 领取后按 D5-01、D5-03 和已归并的 #1025 推进。范围仅是客服根据合成已发布产品事实回答明确指定单个后缀型号的问题。将同系列两款分开给定，验证无论资料排序如何，只引用明确问到的那款；如果资料只列同系列另一款，则不得把另一款当作所问产品，并沿用无已发布事实时的现有响应。另保留独立对照：未写明后缀的型号、资料没有型号词的普通产品事实、明确比较多款、已覆盖的完整型号和功率边界。复用现有确定性事实匹配，保留披露及既有分流；不修改客服界面、询盘受理或投递，不连接在线模型、不提交客户信息、不建真实商机。验收测试由独立工位先在当前主线建立失败对照，并在实现前以单独提交发布新锁和测试文件。已有测试和锁保持原字节；只改原有后台事实匹配路径里的必要逻辑。实现后重跑相关旧锁、工作区相关包测试和类型检查，由独立工位检查只读预审结果，随后以正式 PR 交同一提交的 agents-policy 与 agents-ci，不人工绕过仓库门禁。",
+          "ts": "2026-12-14T12:33:31.528Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "客服明确单一后缀型号时不混答同系列其他款（Dot3）",
-      "updated_at": "2026-12-14T08:09:05.149Z"
+      "updated_at": "2026-12-14T12:33:31.528Z"
     },
     "D5-CHAT-MODEL-SUFFIX-INTAKE-DOT5": {
       "accept": "用同系列相斥的合成已发布资料验证真实本地 Worker 回答单一明确后缀型号，不得让其他后缀覆盖或混入；记录结果，只登记 Dot3 修复，不改既有锁、做线上外联或建单。",
@@ -42665,6 +42955,32 @@
       "status": "ready",
       "title": "验收主域切换后四周社媒计划逐槽直达正确商品并保留追踪",
       "updated_at": "2026-12-13T15:10:36.890Z"
+    },
+    "F3-LOCALE-REPLACEMENT-DOT5": {
+      "accept": "全迁移本地库用合成待排期稿，授权成员仅替换一语，重开核对旧稿、替代关系、保留语、复核记录及显式登记的事实版本；无真实模型、外联、排期或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T11:54:07.607Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "F3-LOCALE-REPLACEMENT-DOT5",
+      "kind": "review",
+      "module": "F3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "F3-10/15、B2-11。packages/db-repositories/tests/f3-locale-replacement-dot5.test.ts：本地 PGlite 协议桥全 80 迁移。合成同一周预告两条已复核文案，英文写创立年份，中文写团队人数。店主把人数从 120 更正并确认到 180，编辑通过确认事实读取器取值，以成员 SQL 取消并另建中文稿。事务中断则两稿均不变；重提后另调仓储登记 /caption 引用，断开重连核对：旧稿保留 120、原七条复核、取消人和旧来源；新稿指回原帖，引用新版事实，180 人，从待审开始，不继承复核。英文稿与来源未变。复核记录为夹具，事实引用显式写入；不证明自动同步、UI、真实闸门、模型、排期或发布。三文件 4/4，包类型、Biome、六锁通过。",
+          "ts": "2026-12-14T11:54:07.847Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验双语营销计划只换一份文案时的复核记录与事实版本",
+      "updated_at": "2026-12-14T11:54:07.847Z"
     },
     "F3-PHOTO-DRAFT-REVIEW-DOT5": {
       "accept": "F3-05/16、B5-02：同一合成 Instagram 草稿，缺图与待确认同时可见，显式选用两张商户图片的裁切规格只清除缺图项，模拟人工确认后复核通过；核同一事实和素材数量，全程不发帖或连接账号。",
@@ -47205,11 +47521,17 @@
       "id": "I6-HOMEPAGE-404-SLO",
       "kind": "fix",
       "module": "I6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 packages/growth-ops/tests/i6-homepage-404-slo.test.ts（SHA-256: b7eaadbaab77e1a4926b4f8e529e47919d6d47a898c580afb6a6ca26e3fc9c94）与 packages/scheduler/tests/i6-homepage-404-slo.test.ts（SHA-256: f985ad2b0bd7c5155a0fb12e35ed8f0a8b7e1524a16c592c17f2d604f7387357），先证旧实现首页缺页 404 时误判 0 bps / unhealthyTenants=0 红灯。更新 packages/growth-ops/src/ops-and-slo.ts：仅对未紧急冻结、已启用且应正常对外服务的指定首页合成探针（target=HOMEPAGE）返回 404 计入可用性错误样本；巡检保留原 404 状态码与独立 INQUIRY_API 采样，任意访客缺页请求、非首页目标 404/451 与默认 100 bps 告警分级保持不变。复现并打通 I6-HOMEPAGE-404-INTAKE-DOT5 四轮巡检甲累计错误率 0/2500/3333/2500 bps、乙始终 0 bps（本地内存/合成集群核验）。",
+          "ts": "2026-12-14T12:33:31.722Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "已发布站点的指定首页合成探针收到 404 时计入可用性错误",
-      "updated_at": "2026-12-14T08:25:18.888Z"
+      "updated_at": "2026-12-14T12:33:31.722Z"
     },
     "I6-PDF-RECEIPTS-DOT5": {
       "accept": "核对原报告与两份测试锁、#116 头提交、历史 CI 检出、合并和固定主线的已公开非总账对象及任务记录，区分历史一揽子通过、逐例运行与复评签收；只核对证据，不重演、不改状态、门禁或源码。",
@@ -48660,6 +48982,33 @@
       "status": "ready",
       "title": "复核 e05e90aa 后的主线合并、测试锁与部署证据",
       "updated_at": "2026-12-13T10:49:35.085Z"
+    },
+    "J4-POSTFED408D8-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定 (fed408d8,4bb529ed] 第一父链，逐项核对 38 个 PR、测试指纹、台账归并和隔离分片。区分 #1009 表单、#991 写库、#1022 待接线及 fd0d8db1 回执；给出同版商户到买家再回商户的验收缺口，不操作远端主机。",
+      "attempts": 0,
+      "created_at": "2026-12-14T12:01:37.343Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POSTFED408D8-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "固定 (fed408d8,4bb529ed]：47 个第一父提交，9 次归并与 38 个 PR（5 产品、19 验收、14 登记）。24 份新锁和 25 个测试文件两端核对一致。本期 35 份分片已完整归并，#1009 仅笔记入账后隔离，#1039、#1040 留至窗外。计入上期 5 份遗留，逐项对齐 5722–5813 共 92 个事件。#991 两项 PGlite 正向用例与 #1009 Worker 表单分开核实，#1022 仅登记。报告见 docs/engineering/LAUNCH-GAP-2026-12-14-POSTFED408D8.md。",
+          "ts": "2026-12-14T12:01:37.612Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "复核表单接收、询盘写库与测试服版本是否已打通",
+      "updated_at": "2026-12-14T12:01:37.612Z"
     },
     "J4-RECHECK-READBACK-DOT5": {
       "accept": "本地全迁移数据库共享真实健康与发布质检读取入口。候选通过后重检，查询事务短暂故障返回 503 且不回上次通过；健康恢复后可读当前处理中及失败与阻断计数。该版本后续实际通过并绑定后才读通过，老绑定版本不变。不执行真实发布或部署。",
