@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"C6-COLD-START-CUTOVER-REVIEW-DOT5","title":"复核商户发布冷启动接线与买家版本切换顺序","kind":"review","priority":"P1","module":"C6","deps":["FRZ-04","FRZ-05","C3-PUCK-B","PKG-14","PKG-15","PKG-16","PKG-18","PKG-31"],"fps":[],"accept":"对照 C6-01/07 和 #1077 合入代码，区分测试注入与默认启动，核对指针、对象前缀及回执。将正常启动和上传中断验收要求补入原任务；不改实现，不作线上事故判断。"},
+    {"op":"task_note","id":"C6-COLD-START-CUTOVER-REVIEW-DOT5","text":"静态复核 #1077（154d2337，de066e85 相关路径未变）。58de1c63 测试服 deploy 49248142971 健康回执通过（后台 200、DB 正常），非买家验收。#980 在实现前，#680 属另一 RPC；本次未实发或注入故障。"},
+    {"op":"task_note","id":"C6-MERCHANT-PUBLISH-PG","text":"Dot2 续原范围：常规启动未见注册目标，唯一注入在 c6-merchant-publish-pg.test.ts:196。editor-publish.ts:188–242 无目标可跳过编译仍返回成功；有目标也先提交数据库切版（迁移 1013:105）再上传。回执前缀用 editor-随机值，实际对象用 releaseId（edge-serving.ts:146）。请先锁隔离验收：冷启动不注入全局目标，合成授权商户发布 V1；暂时中断存储，V2 应报失败，数据库当前指针、KV 和 V1 不可变产物不动；恢复后显式重试，核对回执、数据库、KV 与买家目录、详情、搜索同属 V2，版本号一致，前缀指向实际产物。缺目标不得报成功。"},
+    {"op":"changelog","date":"2026-12-14","task":"C6-COLD-START-CUTOVER-REVIEW-DOT5","title":"商户发布需核对默认接线及实际版本","summary":"将冷启动与上传中断验收补入原任务，未改实现。"}
+  ]
+}
