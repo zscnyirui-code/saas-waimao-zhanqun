@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "blocker_add",
+      "kind": "ci_failure",
+      "title": "LAUNCH-P0-PUBLISH-ATOMIC-EDGE (PR #1215) 连续 3 次 agents-ci 失败，触发熔断转草稿",
+      "detail": "PR #1215 (branch agent/swarm-b-launch-p0-publish-atomic-edge) 已在 861e7bb542、9d0f7dff3f、25c2163125 连续 3 次触发 agents-ci 失败（最新失败 job: https://github.com/zscnyirui-code/saas-waimao-zhanqun/actions/runs/49393216653/job/152022742750），agents-policy 已通过。因 GitHub MCP 无法直接读取 Actions 日志且自动诊断评论未附具体报错堆栈，按第 3 次失败熔断规则停止盲目重试并转为草稿 PR，释放正式 CI 槽位。",
+      "needs": "请仓库管理员/Master 查看 Actions run 49393216653 (job 152022742750) 的具体失败日志，明确报错原因后解除阻塞并恢复 PR #1215。"
+    }
+  ]
+}
