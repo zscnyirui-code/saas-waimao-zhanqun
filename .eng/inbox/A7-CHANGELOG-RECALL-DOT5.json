@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "A7-CHANGELOG-RECALL-DOT5",
+      "title": "锁定商户刷新已撤回中文更新说明和更正重发后的双语读回",
+      "kind": "review",
+      "priority": "P1",
+      "module": "A7",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-18"
+      ],
+      "fps": [],
+      "accept": "A7-06 本地设置展开后，夹具归档中文说明，刷新撤下原文且保留同语对照；英文同名不变，中文同名更正重发后仅见新版。实际 GET 与商户页面只读核对，不接真实发布、登录或外联。"
+    },
+    {
+      "op": "task_note",
+      "id": "A7-CHANGELOG-RECALL-DOT5",
+      "text": "A7-06（R2）仅验收。PGlite 全部 80 迁移，合成只读商户在设置页主体四次打开、两次点击刷新，经 setLocale 和真实 GET /api/changelog 共六次读取，展开八项核对标题、时间、原文和 aria-expanded。中文归档后保留另一篇；同一行更正重发后按新时间重排，英文同名不变。逐阶段只读快照一致。新测 1/1、四文件定向回归 9/9（23 未选），后台类型、Biome、五锁通过。MWG forms/accessibility。文章变化是夹具，非真实运营、登录、线上浏览或外发。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A7-CHANGELOG-RECALL-DOT5",
+      "title": "设置页更新说明撤回与更正的双语验收",
+      "summary": "验证商户显式刷新后不再看到已撤回的中文旧文，同名英文不受影响。仅新增本地验收及锁，未改业务。"
+    }
+  ]
+}
