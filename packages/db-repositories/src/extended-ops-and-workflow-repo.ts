@@ -2,7 +2,7 @@
 // 运营交付台（onboarding_project / checklist_item / time_entry）、工作流与人工审批（workflow_run / workflow_step / approval_request）、
 // 模型网关准入策略与用量订阅（model_endpoint / model_policy / model_call / usage_record / subscription）。
 
-import { AppError } from '@platform/core'
+import { AppError, NOTIFIABLE_EVENTS } from '@platform/core'
 import type { Db } from '@platform/db'
 import type { ExtendedPgRepositories, PgWorkflowRunRow } from './extended-sql-repos.ts'
 import { assertNonEmptyText, assertUuidInput, insertAuditLog, isValidUuid, toJsonbParam } from './helpers.ts'
@@ -165,6 +165,8 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
     const userId = assertUuidInput(input.userId, 'userId')
     const templateKey = assertNonEmptyText(input.templateKey, 'templateKey')
     const dedupeKey = assertNonEmptyText(input.dedupeKey, 'dedupeKey')
+    const { eventType } = input
+    if (eventType !== undefined && !NOTIFIABLE_EVENTS.includes(eventType)) throw new AppError('invalid_input', '不是可通知的事件类型')
 
     return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
       // 0154 replaces the legacy tenant-wide unique constraint; inspect the same table this transaction writes.
@@ -176,12 +178,14 @@ export function createExtendedOpsAndWorkflowRepositories(db: Db): OpsAndWorkflow
       }
 
       const conflictKey = perRecipient ? 'tenant_id, user_id, dedupe_key' : 'tenant_id, dedupe_key'
+      // 0154 同时新增 event_type 和按收件人去重的约束；旧库不引用新列，重投不改首条记录。
+      const withEvent = perRecipient && eventType !== undefined
       const insertRes = await tx.query<{ id: string }>(
-        `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status)
-         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, ${perRecipient ? "'DELIVERED'" : 'DEFAULT'})
+        `INSERT INTO notification (tenant_id, user_id, channel, template_key, payload, dedupe_key, status${withEvent ? ', event_type' : ''})
+         VALUES ($1::uuid, $2::uuid, $3, $4, $5::jsonb, $6, ${perRecipient ? "'DELIVERED'" : 'DEFAULT'}${withEvent ? ', $7' : ''})
          ON CONFLICT (${conflictKey}) DO NOTHING
          RETURNING id`,
-        [tenantId, userId, input.channel, templateKey, toJsonbParam(input.payload), dedupeKey],
+        [tenantId, userId, input.channel, templateKey, toJsonbParam(input.payload), dedupeKey, ...(withEvent ? [eventType] : [])],
       )
       const inserted = insertRes.rows[0]
       if (inserted) {

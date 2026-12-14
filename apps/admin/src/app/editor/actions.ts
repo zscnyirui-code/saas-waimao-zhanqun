@@ -137,7 +137,8 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     const baseTheme = { id: dbTheme.themeId, ...(overrides ? { overrides } : {}) }
     const settings = { ...input.site.settings, theme: baseTheme }
     const site = { settings, pages }
-    const next = { ...input, site }
+    // 编译器从顶层 theme 取基础色板与布局，再叠加站点设置中的覆盖项。
+    const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
     const page = pages.find((p) => p.id === DEMO_HOME_ID)
     if (!page) return { ok: false, message: 'demo home page missing' }
@@ -166,7 +167,10 @@ export async function publishAction(data: unknown, localeInput: unknown): Promis
 }
 
 /** 正式发布：执行与 publishAction 相同的完整预检，校验通过且 DB 有站点时调用 publishSiteReleaseInDb 落库并切换版本 */
-export async function publishReleaseAction(data: unknown, localeInput: unknown): Promise<PublishReleaseResult> {
+export async function publishReleaseAction(data: unknown, localeInput: unknown, ...rest: [targetInput?: unknown]): Promise<PublishReleaseResult> {
+  if (rest.length > 0) {
+    return runPublishRelease(data, localeInput, { hasExplicitTarget: true, target: rest[0] })
+  }
   return runPublishRelease(data, localeInput)
 }
 

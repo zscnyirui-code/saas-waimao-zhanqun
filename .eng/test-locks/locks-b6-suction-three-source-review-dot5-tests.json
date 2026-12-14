@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T09:22:48.913Z",
+  "files": [
+    {
+      "path": "packages/rpc-client/tests/b6-suction-three-source-review-dot5.test.ts",
+      "sha256": "e85a4d8939d514f82395d506088adacb6c58a30ab6cb72ccd1909809b80a251f"
+    }
+  ]
+}

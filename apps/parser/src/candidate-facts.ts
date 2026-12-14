@@ -147,6 +147,20 @@ function extractLinesFromHtmlOrText(rawHtmlOrText: string): readonly string[] {
     .filter((line) => line.length > 0)
 }
 
+const AMBIGUOUS_MODEL_PLACEHOLDER_RE = /^(?:-|—|n\/?a|tbd|none|unknown|all(?:\s+models)?|multiple|various)$/i
+const SHARED_SECTION_HEADING_RE =
+  /^(?:all\s+models|shared\b.*|common\b.*|general\s+(?:specifications?|parameters?|features?|info(?:rmation)?)|通用(?:参数|规格|特性|说明)|公共(?:参数|规格)|全系列.*)$/i
+
+function isAmbiguousModelValue(rawVal: string): boolean {
+  const trimmed = rawVal.trim()
+  if (!trimmed) return true
+  if (AMBIGUOUS_MODEL_PLACEHOLDER_RE.test(trimmed)) return true
+  if (/[,;，、；|&]/.test(trimmed)) return true
+  if (/\s+\/\s+/.test(trimmed)) return true
+  if (/[0-9][A-Za-z0-9_-]*\/[A-Za-z0-9_-]*[0-9]/.test(trimmed)) return true
+  return false
+}
+
 /** B1-15 五类外部来源共用导入管线：抽取候选事实并记录 URL/文件名与行位置出处 */
 export function importExternalSourceToFacts(input: {
   tenantId: string
@@ -155,37 +169,77 @@ export function importExternalSourceToFacts(input: {
   rawHtmlOrText: string
 }): readonly ExtractedCandidateFact[] {
   const lines = extractLinesFromHtmlOrText(input.rawHtmlOrText)
-  let inferredSubjectRef = input.sourceUrlOrName
+  const unambiguousModels = new Set<string>()
+  let hasAmbiguousOrBlankModelLine = false
+  let firstHeadingToken: string | null = null
 
-  // 先扫描是否出现显式型号或标题
   for (const line of lines) {
+    const emptyKv = /^([^:：]{1,80})[:：]\s*$/.exec(line)
+    if (emptyKv?.[1]) {
+      if (normalizeAttributeKey(emptyKv[1]) === 'model_number') {
+        hasAmbiguousOrBlankModelLine = true
+      }
+      continue
+    }
     const kv = /^([^:：]{1,80})[:：]\s*(.+)$/.exec(line)
     if (kv?.[1] && kv[2]) {
       const key = normalizeAttributeKey(kv[1])
       if (key === 'model_number') {
-        inferredSubjectRef = kv[2].trim()
-        break
+        const val = kv[2].trim()
+        if (isAmbiguousModelValue(val)) {
+          hasAmbiguousOrBlankModelLine = true
+        } else {
+          unambiguousModels.add(val)
+        }
       }
-    } else if (inferredSubjectRef === input.sourceUrlOrName) {
+    } else if (firstHeadingToken === null && !SHARED_SECTION_HEADING_RE.test(line)) {
       const token = line.split(/\s+/)[0]
       if (token && /^[A-Z0-9-]{3,}$/.test(token)) {
-        inferredSubjectRef = token
+        firstHeadingToken = token
       }
     }
   }
 
+  const useSectionedModelScope = unambiguousModels.size >= 2 || (unambiguousModels.size === 1 && hasAmbiguousOrBlankModelLine)
+  const singleDocumentSubjectRef =
+    unambiguousModels.size === 1
+      ? ([...unambiguousModels][0] ?? input.sourceUrlOrName)
+      : hasAmbiguousOrBlankModelLine
+        ? input.sourceUrlOrName
+        : (firstHeadingToken ?? input.sourceUrlOrName)
+
+  let currentSectionModel: string | null = null
   const rawCandidates: Partial<ExtractedCandidateFact>[] = []
   for (let idx = 0; idx < lines.length; idx += 1) {
     const line = lines[idx] ?? ''
+    const emptyKv = /^([^:：]{1,80})[:：]\s*$/.exec(line)
+    if (emptyKv?.[1]) {
+      if (useSectionedModelScope && normalizeAttributeKey(emptyKv[1]) === 'model_number') {
+        currentSectionModel = null
+      }
+      continue
+    }
+
     const kv = /^([^:：]{1,80})[:：]\s*(.+)$/.exec(line)
-    if (!kv?.[1] || !kv[2]) continue
+    if (!kv?.[1] || !kv[2]) {
+      if (useSectionedModelScope && SHARED_SECTION_HEADING_RE.test(line)) {
+        currentSectionModel = null
+      }
+      continue
+    }
 
     const attributeKey = normalizeAttributeKey(kv[1])
     if (!attributeKey) continue
 
+    if (useSectionedModelScope && attributeKey === 'model_number') {
+      const modelText = kv[2].trim()
+      currentSectionModel = isAmbiguousModelValue(modelText) ? null : modelText
+    }
+
     const value = parseExternalValue(attributeKey, kv[2])
     const subjectType: FactSubjectType = input.sourceKind === 'SOCIAL_PROFILE' || COMPANY_ATTRIBUTE_KEYS.has(attributeKey) ? 'COMPANY' : 'PRODUCT'
-    const subjectRef = subjectType === 'COMPANY' ? input.sourceUrlOrName : inferredSubjectRef
+    const productSubjectRef = useSectionedModelScope ? (currentSectionModel ?? input.sourceUrlOrName) : singleDocumentSubjectRef
+    const subjectRef = subjectType === 'COMPANY' ? input.sourceUrlOrName : productSubjectRef
 
     rawCandidates.push({
       id: randomUUID(),
