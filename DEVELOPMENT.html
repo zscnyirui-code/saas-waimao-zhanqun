@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：闰日询盘到期只清一次，次日询盘仍可查（I5-LEAP-INQUIRY-RETENTION-DOT5）</h3>
+      <p>运营在到期前一毫秒、到期时及同刻复跑，清理计数和任务审计均为 0、1、0。两店收件箱与二次验证后的 CSV 同步；乙店重放仍返回原编号，甲店新请求正常入箱。仅本地合成验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：发布审计落库失败后，主站和两条路由仍沿用首版（I3-RELEASE-AUDIT-CUTOVER-DOT5）</h3>
+      <p>第二版写审计时事务被拒绝，首版和两条路由不变，没有残留的规格、候选、报告或发布审计。恢复后用相同输入再发，第二版成为唯一有效版本；商户可按版本查看各自的质检报告，运营核对到两条发布记录及取代关系。仅本地合成验收。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：商户手写回复草稿按灯具规格核对知识来源（H4-VARIANT-DRAFT-PROVENANCE-DOT5）</h3>
+      <p>同系列两款台灯的手写回复草稿按所选规格查询已确认灯头，显式登记引用后，重连核对询盘、草稿和引用来源一一对应。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：D1 公开询盘表单真库只写持久层与幂等去重（D1-PUBLIC-INQUIRY-INSERT-PG）</h3>
+      <p>新增 packages/db-repositories/src/public-inquiry-intake.ts 与全量迁移真库独立验收测试，通过 app_public 列级 INSERT 与 ON CONFLICT DO NOTHING 实现同租户幂等与跨租户隔离，杜绝历史数据与询盘 ID 泄露。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记询盘公司名交接缺口（D1-BUYER-COMPANY-INTAKE-DOT5）</h3>
+      <p>仅本地 JSON 核对并登记 Dot3 修复；不含 HTML、数据库或线上验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记买家站内搜索结果缺口（C7-SEARCH-RESULTS-INTAKE-DOT5）</h3>
+      <p>合成商品的目录筛选和索引正常，搜索页未显示结果。暂用目录筛选，浏览器检索交 Dot3，未修复或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记按商品绑定规格表的空表问题（C7-PRODUCT-SPEC-INTAKE-DOT5）</h3>
+      <p>可暂用逐行引用。本次只登记 Dot3 修复任务，未修改源码或部署。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记同系列不同后缀型号客服混答（D5-CHAT-MODEL-SUFFIX-INTAKE-DOT5）</h3>
       <p>仅本地 Worker 验证，登记 Dot3 修复；未改业务，不代表线上结果。</p>
     </article>

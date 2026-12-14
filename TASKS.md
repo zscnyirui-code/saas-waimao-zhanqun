@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1035 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1044 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 79 |
-| 就绪（ready） | 772 |
+| 就绪（ready） | 781 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 772
+## 就绪（ready）· 781
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -326,6 +326,8 @@
 | C7-MISSING-CONTACT-PATH-QA-DOT5 | 验收买家从多语言缺页找回联系表单 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-MOTION-LOADER-WORKER-QA-DOT5 | 验收减少动画偏好不加载动效包及重发后的延迟加载 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-OFFLINE-RESUME-WORKER-DOT5 | 锁定买家站点临时下线与恢复的 Worker 验收 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
+| C7-PRODUCT-SPEC | 按商品绑定的规格表展示该商品已确认的公开参数 | fix | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
+| C7-PRODUCT-SPEC-INTAKE-DOT5 | 核验按商品绑定的规格表丢失已确认功率 | review | P1 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-PUBLISHED-ASSET-CACHE-DOT5 | 锁定两套主题发布切换的买家静态资源指纹与缓存 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-SEARCH-WORKER-ACCEPT-DOT5 | 独立验收：买家搜索索引、目标页与按语言停止索引 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-14 | C7 |  |  |  |
 | C7-SUBDOMAIN-ROLLBACK-QA-DOT5 | 验收回滚到仅平台子域版时，买家页面与收录指令一同恢复 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-31 | C7 |  |  |  |
@@ -337,6 +339,8 @@
 | C9-LOCALE-SHARE-META-QA-DOT5 | 验收逐页分享摘要撤销后仅该语言恢复站点默认 | review | P1 | FRZ-05、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25、PKG-31 | C9 |  |  |  |
 | C9-PRIMARY-SITEMAP-WORKER-DOT5 | 锁定首选域名、旧链接和站点地图的一致性 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16、PKG-36 | C9 |  |  |  |
 | C9-RENAME-MARKET-RELEASE-QA-DOT5 | 验收英文指南改址并新增简繁版后旧书签与三语入口同步切换 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-05、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C9 |  |  |  |
+| D1-BUYER-COMPANY-CRM | 保留买家明填的公司名供商户按询盘号查阅（Dot3） | fix | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
+| D1-BUYER-COMPANY-INTAKE-DOT5 | 核对买家明填公司名能否随同号询盘交给商户 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-10、PKG-14、PKG-15、PKG-25 | D1 |  |  |  |
 | D1-CART-LINK-HANDOFF-DOT5 | 锁定买家从双语商品链接组建询盘车后的商户收件与摘要 | review | P1 | PKG-08、PKG-09、PKG-10、PKG-13、PKG-14、PKG-16、PKG-32 | D1 |  |  |  |
 | D1-D2-ASSIGN-INBOX-ACCEPT-DOT5 | 独立验收：买家询盘入库、自动分配与商户销售收件箱 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-18、PKG-34 | D2 |  |  |  |
 | D1-D2-CSV-HANDOFF-DOT5 | 锁定买家询盘合并到商户收件箱和导出 | review | P1 | FRZ-04、FRZ-05、PKG-04、PKG-10、PKG-13、PKG-14、PKG-15、PKG-25 | D2 |  |  |  |
@@ -474,6 +478,7 @@
 | H4-CITATION-REVISION-INTAKE-DOT5 | 核对同页改稿后新旧知识引用能否区分 | review | P1 | FRZ-04、PKG-06、PKG-13 | H4 |  |  |  |
 | H4-FACT-REVISION-ACCEPT-DOT5 | 锁定知识检索随已确认参数更正更新 | review | P1 | PKG-04、PKG-06、PKG-08、PKG-13 | H4 |  |  |  |
 | H4-OCR-PAGE-RECOVERY-DOT5 | 验收混合目录缺页重试后商户知识检索补齐原页码且不重复 | review | P1 | PKG-06、PKG-13、PKG-36 | H4 |  |  |  |
+| H4-VARIANT-DRAFT-PROVENANCE-DOT5 | 锁定同系列不同灯头的知识查询与手写回复草稿逐条溯源 | review | P1 | FRZ-04、FRZ-05、PKG-06、PKG-18、PKG-21 | H4 |  |  |  |
 | H7-ASSISTANT-INQUIRY-RPC-DOT5 | 锁定经营助手区分本周归因和当前可见询盘 | review | P1 | PKG-04、PKG-10、PKG-12、PKG-13、PKG-15 | H7 |  |  |  |
 | H7-EDIT-CARD-PREVIEW-DOT5 | 锁定经营助手两份改站提案中仅选定卡片交给编辑器后预览可撤回 | review | P1 | PKG-04、PKG-12、PKG-13、PKG-15、PKG-22、PKG-25 | H7 |  |  |  |
 | H7-QA-FACT-REASONS-DOT5 | 锁定经营助手只解释本轮质检尚未确认的商品规格 | review | P1 | PKG-01、PKG-04、PKG-08、PKG-13、PKG-15、PKG-25 | H7 |  |  |  |
@@ -485,10 +490,12 @@
 | I2-FOOTER-DISMISS-REPLAY-DOT5 | 核对页脚反馈结案后的重复提交与运营审计 | review | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
 | I2-FOOTER-REPORT-INTAKE-PG | 页脚举报入库第一步：在已解析的本站上下文幂等登记一条最小举报 | feature | P1 | FRZ-04、PKG-18 | I2 |  |  |  |
 | I3-BILLING-BUNDLE-AUDIT-DOT5 | 核对两店合成账单导出包与最小审计摘要逐次对应 | review | P1 | PKG-05、PKG-12、PKG-15、PKG-23、PKG-27 | I3 |  |  |  |
+| I3-RELEASE-AUDIT-CUTOVER-DOT5 | 验收发布审计落库失败时，质检、主站和路由不出现部分切换 | review | P1 | FRZ-03、FRZ-04、FRZ-09、PKG-18 | I3 |  |  |  |
 | I3-REVIEW-TICKET-AUDIT-DOT5 | 锁定双商户企业复核的案件审计与运营工单对账 | review | P1 | PKG-04、PKG-12、PKG-27 | I3 |  |  |  |
 | I3-TEMPLATE-DIGEST-READ-DOT5 | 核对同一店主切换两店后的模板审计与平台日摘要 | review | P1 | FRZ-04、PKG-18 | I3 |  |  |  |
 | I4-USAGE-DAY-AUDIT-DOT5 | 核对跨月补录用量的分租户日汇总与运营审计 | review | P1 | FRZ-04、PKG-18、PKG-34 | I4 |  |  |  |
 | I5-DSR-CLOCK-AUDIT-DOT5 | 锁定同一请求人跨商户数据工单的到期时间与完成审计 | review | P1 | PKG-12、PKG-15、PKG-27 | I5 |  |  |  |
+| I5-LEAP-INQUIRY-RETENTION-DOT5 | 验收闰日询盘到期清理后商户收件箱、导出与运营计数一致 | review | P1 | PKG-10、PKG-14、PKG-15、PKG-19、PKG-25 | I5 |  |  |  |
 | I6-DRILL-HISTORY-AUDIT-DOT5 | 锁定季度恢复演练补录顺序、失败留痕与逐笔审计 | review | P1 | FRZ-04、PKG-12 | I6 |  |  |  |
 | I6-PDF-RECEIPTS-DOT5 | 核对 #108 评审后 #116 实际受测版本与主线继承 | review | P1 | XR-FIX-M-I6-C、FRZ-04 | I6 |  |  |  |
 | I6-PROBE-RECOVERY-RPC-DOT5 | 区分买家首页恢复和运营巡检累计错误率 | review | P1 | PKG-09、PKG-12、PKG-19、PKG-27 | I6 |  |  |  |
@@ -722,9 +729,11 @@
 | C6-QA-REPORT-READ | 读取发布版本的已存质检报告（PR #165 补登） | feature | P2 |  | C6 |  |  |  |
 | C7-CERT-SEARCH-REPUBLISH-QA | 验收商户调整双语证书墙后静态搜索与买家正文同步切换 | review | P2 | FRZ-05、PKG-03、PKG-08、PKG-09、PKG-13、PKG-14、PKG-16、PKG-22、PKG-25、PKG-31 |  |  |  |  |
 | C7-SEARCH-CERTIFICATE-WALL | C7 静态站内搜索按证书墙展示顺序收录买家可见的证书文字 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
+| C7-SEARCH-CLIENT | 买家在浏览器内按关键词查找本站已索引商品 | feature | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-SEARCH-EXCERPT-UNICODE | C7 静态搜索摘要截断时保留完整 Unicode 字符边界 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
 | C7-SEARCH-PRICING-CASE-TEXT | C7 静态站内搜索补入公开套餐名和案例摘要 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
 | C7-SEARCH-PRODUCT-TABLE-TEXT | C7 站内静态搜索补入商品对比表与数据表的公开文字 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
+| C7-SEARCH-RESULTS-INTAKE-DOT5 | 核验本地搜索入口查不到已有索引的商品 | review | P2 | FRZ-03、FRZ-04、FRZ-05、PKG-03、PKG-09、PKG-13、PKG-14、PKG-16 | C7 |  |  |  |
 | C7-SEARCH-VARIANT-LABELS | C7 站内静态搜索收录买家可见的商品变体属性与选项标签 | fix | P2 | FRZ-05、PKG-09、PKG-16、PKG-31 | C7 |  |  |  |
 | C8-CUSTOM-DOMAIN-DEFAULT-LIMIT | 对齐站点引擎和数据库的自有域名默认上限 | fix | P2 | PKG-09 | C8 |  |  |  |
 | C8-CUSTOM-DOMAIN-DIAGNOSTIC-SWEEP | C8-08 商户自定义域清退后同步诊断缓存 | fix | P2 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-15 | C8 |  |  |  |
