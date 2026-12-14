@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "d221645b8307a9c68671eb355463a81c9a42ad0a8bd68105662bb277e99ccf27",
+  "head": "f01824a7565bc4d01b419069b79e52066601f681d29d1fd6a402944cf6bd2da0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5661,
+  "seq": 5662,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24435,11 +24435,17 @@
       "id": "A7-MERCHANT-TICKET-CREATE-PG",
       "kind": "feature",
       "module": "A7",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "新增 POST /api/support/tickets 真库持久化接口与独立验收测试：同事务写入 ticket（ADMIN/OPEN）、首条 USER ticket_message 与无 PII 审计日志；按 (tenantId, userId, idempotencyKey) 推导确定性 UUIDv5 实现跨会话幂等重放与 409 冲突保护，不占用 external_ref。",
+          "ts": "2026-12-14T02:47:03.905Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "普通商户工单和本人首条消息一起保存",
-      "updated_at": "2026-12-13T13:25:59.037Z"
+      "updated_at": "2026-12-14T02:47:03.905Z"
     },
     "A7-OWN-TICKET-STATUS-READ-PG": {
       "attempts": 0,
