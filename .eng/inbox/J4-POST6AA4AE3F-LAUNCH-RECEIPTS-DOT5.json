@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5",
+      "title": "复盘 6aa4ae3f 后编辑器发布、买家站与测试服回执边界",
+      "kind": "review",
+      "priority": "P2",
+      "module": "J4",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-27"
+      ],
+      "fps": [],
+      "accept": "固定 (6aa4ae3f,fed408d8]，逐项核对主线变更、测试锁与分片归并；区分编辑器落库、买家同版读取、询盘与测试服部署回执，列出未验证项和后续验收。只读既有证据，不部署、不改业务。"
+    },
+    {
+      "op": "task_note",
+      "id": "J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5",
+      "text": "固定窗口首父 39 笔，含 28 个 PR 与 11 次归并；5 个产品改动、18 项验收、5 项登记或报告。核对 23 份锁与 24 个测试，44 条归并事件一致，末五份分片截点仍在 inbox。#1008 已把显式发布接到数据库，同版本买家读回仍归 #980。沿用 6aa4ae3f 的测试服后台和数据库回执，不认定新版本部署。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "J4-POST6AA4AE3F-LAUNCH-RECEIPTS-DOT5",
+      "title": "复核编辑器落库与买家同版读回的差距",
+      "summary": "区分本地发布动作、页面模拟、数据库指针和买家实际读取；登记与验收分别计数。未发布站点、未改业务、未部署。"
+    }
+  ]
+}
