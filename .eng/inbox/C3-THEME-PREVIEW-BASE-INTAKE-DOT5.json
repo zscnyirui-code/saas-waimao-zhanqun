@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "C3-THEME-PREVIEW-BASE-INTAKE-DOT5",
+      "title": "核对编辑器整页预览与站点已保存主题",
+      "kind": "review",
+      "priority": "P1",
+      "module": "C3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-16",
+        "PKG-18",
+        "C3-PUCK-C"
+      ],
+      "accept": "隔离全迁移库核对机械、家具与灯饰站点在字体预览、保存、重开和恢复后的主题色与页脚布局；只登记预览差异，不改主题、不发布。"
+    },
+    {
+      "op": "task_add",
+      "id": "C3-THEME-PREVIEW-BASE",
+      "title": "整页预览使用站点基础主题而非演示主题",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "C3",
+      "parent": "M-C3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-16",
+        "PKG-18",
+        "C3-PUCK-C"
+      ],
+      "accept": "Dot4，C3-11：按站点原有主题编译预览，不改样式，实测机械、家具与灯饰的 CSS 主色、背景及页脚布局。未保存与保存覆盖生效，恢复回原主题；仅无库或未配置时保留演示回退。不改 #1003 画布或发布。"
+    },
+    {
+      "op": "task_note",
+      "id": "C3-THEME-PREVIEW-BASE-INTAKE-DOT5",
+      "text": "fed408d8 实测，d4b47336 同源。PGlite 80 迁移，模拟连接、店主及界面语言。4 组 16 份 previewAction HTML（非截图）：正文、字体覆盖与灯饰正控正常；机械主色 #38bdf8 居中页脚，家具 #9a3412，未覆盖时预览均为灯饰 #0b4f8a 分栏。家具主色覆盖保存重开生效，恢复后又回灯饰。8 次保存，无外联或发布。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C3-THEME-PREVIEW-BASE-INTAKE-DOT5",
+      "title": "编辑器整页预览核验",
+      "summary": "机械与家具预览套用演示底色。仅登记，未修复。"
+    }
+  ]
+}
