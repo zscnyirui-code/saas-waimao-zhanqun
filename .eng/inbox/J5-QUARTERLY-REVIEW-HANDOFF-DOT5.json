@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J5-QUARTERLY-REVIEW-HANDOFF-DOT5",
+      "title": "验收开源组件季度复查在中断、换班重试与目录重建后的交接",
+      "kind": "review",
+      "priority": "P1",
+      "module": "J5",
+      "deps": [
+        "FRZ-04",
+        "PKG-03",
+        "PKG-17"
+      ],
+      "accept": "全迁移 PGlite 以合成员工复查，在提交前模拟中断，核待办和审计仍旧；重试只新增一笔，重建目录仍保留编号和历史，目标退出到期列表、其他组件不变。不作真实许可或供应商判断。"
+    },
+    {
+      "op": "task_note",
+      "id": "J5-QUARTERLY-REVIEW-HANDOFF-DOT5",
+      "text": "J5-13：80 项迁移的独立 PGlite 库中，用运营入口写入两条过期记录，再令目标审计写入触发 23514。新实例读回，结论、时间、待办和审计均未变化。接班员工重试仅新增本人一条目标审计；重建目录后保留编号和复查结果。新增用例及相关 5 文件共 50/50，包类型、Biome 与新锁校验通过。未连接外部系统或原生 PostgreSQL。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "J5-QUARTERLY-REVIEW-HANDOFF-DOT5",
+      "title": "补充季度复查交接验收",
+      "summary": "锁定审计中断后的回滚与重试，核对其他组件和过往审计未变。仅用合成记录测试，不改业务实现，不代表上游实际检查或自动调度。"
+    }
+  ]
+}
