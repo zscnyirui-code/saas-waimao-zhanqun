@@ -43,6 +43,7 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
+          liveEnabled={true}
         />
       </div>
 

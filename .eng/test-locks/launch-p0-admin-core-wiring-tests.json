@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T15:03:22.037Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/launch-p0-admin-core-wiring-api.test.ts",
+      "sha256": "cc2fa9c042b2e5a904195f6ff32384e49e19e42c8ec47028e228cb0c27fce073"
+    },
+    {
+      "path": "apps/admin/tests/launch-p0-admin-core-wiring-ui.test.ts",
+      "sha256": "4384375b37e9c2439dd511b504f41b8a7d43d77f6bfe9036b3ef788a456131ba"
+    }
+  ]
+}

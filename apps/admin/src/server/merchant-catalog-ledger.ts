@@ -1,0 +1,465 @@
+// Slice 2（B4 商品管理 + B2 事实账本）：
+// 在 DB_ENTRY=admin（仅 app_user 角色）成员事务下，提供商品列表/新建/基础字段与上架状态更新，
+// 以及候选事实新建、人工确认（高风险无通过核验证据或已到期均映射为 409 conflict）与 UTC 日界到期状态计算。
+import { AppError, factValueSchema } from '@platform/core'
+import type { Db } from '@platform/db'
+import { createPgDatabaseRepositories } from '@platform/db-repositories'
+import { z } from 'zod'
+import type { MerchantFactRowView, MerchantFactsSnapshotView } from '@/components/desktop/catalog-facts'
+import type { MerchantProductRowView, MerchantProductsSnapshotView } from '@/components/desktop/catalog-products'
+import { isValidUuid } from '@/server/api-http'
+import { displayFactValue } from '@/server/pages'
+import type { AdminSession } from '@/server/session'
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const ATTRIBUTE_KEY_RE = /^[a-z][a-z0-9_]{1,63}$/
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+export const createProductSchema = z.strictObject({
+  nameZh: z.string().trim().min(1).max(200),
+  slug: z.string().trim().min(1).max(120).regex(SLUG_RE),
+  sku: z.string().trim().min(1).max(120).nullable().optional(),
+  modelNo: z.string().trim().min(1).max(120).nullable().optional(),
+  categoryId: z.string().refine(isValidUuid).nullable().optional(),
+  status: z.enum(['DRAFT', 'ACTIVE']).optional(),
+  priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
+})
+
+export const patchProductBasicSchema = z.strictObject({
+  nameZh: z.string().trim().min(1).max(200).optional(),
+  slug: z.string().trim().min(1).max(120).regex(SLUG_RE).optional(),
+  sku: z.string().trim().min(1).max(120).nullable().optional(),
+  modelNo: z.string().trim().min(1).max(120).nullable().optional(),
+  categoryId: z.string().refine(isValidUuid).nullable().optional(),
+  status: z.enum(['DRAFT', 'ACTIVE', 'DISCONTINUED']).optional(),
+  priceDisplay: z.enum(['AUTO', 'INQUIRY']).optional(),
+  mainAssetId: z.string().refine(isValidUuid).nullable().optional(),
+})
+
+export const createFactDraftSchema = z.strictObject({
+  subjectType: z.enum(['COMPANY', 'PRODUCT', 'BRAND', 'FACTORY']),
+  subjectId: z.string().refine(isValidUuid).nullable(),
+  attributeKey: z.string().regex(ATTRIBUTE_KEY_RE),
+  value: factValueSchema,
+  validUntil: z.string().regex(ISO_DATE_RE).nullable().optional(),
+})
+
+interface ProductSqlRow {
+  id: string
+  category_id: string | null
+  category_name_zh: string | null
+  sku: string | null
+  model_no: string | null
+  name_zh: string
+  slug: string
+  status: string
+  price_display: string
+  confirmed_fact_count: number
+  expired_fact_count: number
+  main_asset_id: string | null
+  locales_with_copy: string[] | null
+  revision_count: number
+  updated_at: Date
+}
+
+function toProductRowView(row: ProductSqlRow): MerchantProductRowView {
+  return {
+    id: row.id,
+    categoryId: row.category_id,
+    categoryNameZh: row.category_name_zh,
+    sku: row.sku,
+    modelNo: row.model_no,
+    nameZh: row.name_zh,
+    slug: row.slug,
+    status: row.status,
+    priceDisplay: row.price_display,
+    confirmedFactCount: Number(row.confirmed_fact_count ?? 0),
+    expiredFactCount: Number(row.expired_fact_count ?? 0),
+    mainAssetId: row.main_asset_id,
+    localesWithCopy: row.locales_with_copy ?? [],
+    revisionCount: Number(row.revision_count ?? 0),
+    updatedAtIso: row.updated_at.toISOString(),
+  }
+}
+
+const PRODUCT_ROW_QUERY = `
+  SELECT p.id,
+         p.category_id,
+         c.name_zh AS category_name_zh,
+         p.sku,
+         p.model_no,
+         p.name_zh,
+         p.slug,
+         p.status,
+         p.price_display,
+         p.updated_at,
+         coalesce((
+           SELECT count(*)::int FROM fact f
+           WHERE f.tenant_id = p.tenant_id
+             AND f.subject_type = 'PRODUCT'
+             AND f.subject_id = p.id
+             AND f.status = 'CONFIRMED'
+             AND (f.valid_until IS NULL OR f.valid_until > (now() AT TIME ZONE 'UTC')::date)
+         ), 0) AS confirmed_fact_count,
+         coalesce((
+           SELECT count(*)::int FROM fact f
+           WHERE f.tenant_id = p.tenant_id
+             AND f.subject_type = 'PRODUCT'
+             AND f.subject_id = p.id
+             AND (f.status = 'EXPIRED' OR (f.status = 'CONFIRMED' AND f.valid_until IS NOT NULL AND f.valid_until <= (now() AT TIME ZONE 'UTC')::date))
+         ), 0) AS expired_fact_count,
+         (
+           SELECT pa.asset_id FROM product_asset pa
+           WHERE pa.product_id = p.id AND pa.variant_id IS NULL AND pa.role = 'MAIN'
+           LIMIT 1
+         ) AS main_asset_id,
+         coalesce((
+           SELECT array_agg(pc.locale ORDER BY pc.locale) FROM product_copy pc
+           WHERE pc.tenant_id = p.tenant_id AND pc.product_id = p.id
+         ), '{}'::text[]) AS locales_with_copy,
+         coalesce((
+           SELECT count(*)::int FROM product_revision pr
+           WHERE pr.tenant_id = p.tenant_id AND pr.product_id = p.id
+         ), 0) AS revision_count
+    FROM product p
+    LEFT JOIN product_category c ON c.tenant_id = p.tenant_id AND c.id = p.category_id
+`
+
+export async function listMerchantProductsSnapshot(db: Db, session: AdminSession): Promise<MerchantProductsSnapshotView> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'read') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to read products')
+
+    const prods = await tx.query<ProductSqlRow>(
+      `${PRODUCT_ROW_QUERY}
+       WHERE p.tenant_id = app_tenant_id()
+       ORDER BY p.sort_order ASC, p.updated_at DESC, p.id ASC`,
+    )
+    const cats = await tx.query<{ id: string; name_zh: string; slug: string }>(
+      `SELECT id, name_zh, slug FROM product_category WHERE tenant_id = app_tenant_id() ORDER BY sort_order ASC, name_zh ASC`,
+    )
+    const assets = await tx.query<{ id: string; storage_key: string }>(
+      `SELECT id, storage_key FROM asset
+        WHERE tenant_id = app_tenant_id() AND origin = 'UPLOADED' AND kind = 'IMAGE'
+        ORDER BY created_at DESC LIMIT 50`,
+    )
+
+    return {
+      products: prods.rows.map(toProductRowView),
+      categories: cats.rows.map((r) => ({ id: r.id, nameZh: r.name_zh, slug: r.slug })),
+      uploadedImageAssets: assets.rows.map((r) => ({ id: r.id, storageKey: r.storage_key })),
+    }
+  })
+}
+
+export async function createMerchantProduct(db: Db, session: AdminSession, input: z.infer<typeof createProductSchema>): Promise<MerchantProductRowView> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to create product')
+
+    if (input.categoryId) {
+      const cat = await tx.query(`SELECT 1 FROM product_category WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [input.categoryId])
+      if (!cat.rows.length) throw new AppError('not_found', 'category not found')
+    }
+
+    let productId = ''
+    try {
+      const ins = await tx.query<{ id: string }>(
+        `INSERT INTO product (tenant_id, category_id, sku, model_no, name_zh, slug, status, price_display)
+         VALUES (app_tenant_id(), $1::uuid, $2, $3, $4, $5, $6, $7)
+         RETURNING id`,
+        [input.categoryId ?? null, input.sku ?? null, input.modelNo ?? null, input.nameZh, input.slug, input.status ?? 'DRAFT', input.priceDisplay ?? 'AUTO'],
+      )
+      productId = ins.rows[0]?.id ?? ''
+    } catch (err) {
+      if ((err as { code?: string } | null)?.code === '23505') {
+        throw new AppError('conflict', 'product slug or sku already exists')
+      }
+      throw err
+    }
+
+    await tx.query(
+      `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+       VALUES (
+         app_tenant_id(),
+         $1::uuid,
+         1,
+         jsonb_build_object('nameZh', $2::text, 'slug', $3::text, 'status', $4::text),
+         'USER',
+         app_user_id()
+       )`,
+      [productId, input.nameZh, input.slug, input.status ?? 'DRAFT'],
+    )
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (app_tenant_id(), 'USER', app_user_id(), 'product.create', 'PRODUCT', $1::uuid, jsonb_build_object('slug', $2::text))`,
+      [productId, input.slug],
+    )
+
+    const readback = await tx.query<ProductSqlRow>(`${PRODUCT_ROW_QUERY} WHERE p.tenant_id = app_tenant_id() AND p.id = $1::uuid`, [productId])
+    const row = readback.rows[0]
+    if (!row) throw new AppError('not_found', 'product not found after create')
+    return toProductRowView(row)
+  })
+}
+
+export async function updateMerchantProductBasic(
+  db: Db,
+  session: AdminSession,
+  productId: string,
+  input: z.infer<typeof patchProductBasicSchema>,
+): Promise<MerchantProductRowView> {
+  return db.asTenant({ ...session, actor: 'MEMBER' }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'product.manage', 'write') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to update product')
+
+    const existingRes = await tx.query<{
+      id: string
+      category_id: string | null
+      sku: string | null
+      model_no: string | null
+      name_zh: string
+      slug: string
+      status: string
+      price_display: string
+    }>(
+      `SELECT id, category_id, sku, model_no, name_zh, slug, status, price_display
+         FROM product
+        WHERE tenant_id = app_tenant_id() AND id = $1::uuid
+        FOR UPDATE`,
+      [productId],
+    )
+    const cur = existingRes.rows[0]
+    if (!cur) throw new AppError('not_found', 'product not found')
+
+    const nextCategoryId = input.categoryId !== undefined ? input.categoryId : cur.category_id
+    if (nextCategoryId) {
+      const cat = await tx.query(`SELECT 1 FROM product_category WHERE tenant_id = app_tenant_id() AND id = $1::uuid`, [nextCategoryId])
+      if (!cat.rows.length) throw new AppError('not_found', 'category not found')
+    }
+
+    const nextNameZh = input.nameZh ?? cur.name_zh
+    const nextSlug = input.slug ?? cur.slug
+    const nextSku = input.sku !== undefined ? input.sku : cur.sku
+    const nextModelNo = input.modelNo !== undefined ? input.modelNo : cur.model_no
+    const nextStatus = input.status ?? cur.status
+    const nextPriceDisplay = input.priceDisplay ?? cur.price_display
+
+    try {
+      await tx.query(
+        `UPDATE product
+            SET category_id = $2::uuid,
+                sku = $3,
+                model_no = $4,
+                name_zh = $5,
+                slug = $6,
+                status = $7,
+                price_display = $8
+          WHERE tenant_id = app_tenant_id() AND id = $1::uuid`,
+        [productId, nextCategoryId, nextSku, nextModelNo, nextNameZh, nextSlug, nextStatus, nextPriceDisplay],
+      )
+    } catch (err) {
+      if ((err as { code?: string } | null)?.code === '23505') {
+        throw new AppError('conflict', 'product slug or sku already exists')
+      }
+      throw err
+    }
+
+    if (input.mainAssetId !== undefined) {
+      await tx.query(`DELETE FROM product_asset WHERE product_id = $1::uuid AND variant_id IS NULL AND role = 'MAIN'`, [productId])
+      if (input.mainAssetId !== null) {
+        const assetCheck = await tx.query(
+          `SELECT 1 FROM asset WHERE tenant_id = app_tenant_id() AND id = $1::uuid AND origin = 'UPLOADED' AND kind = 'IMAGE'`,
+          [input.mainAssetId],
+        )
+        if (!assetCheck.rows.length) throw new AppError('invalid_input', 'main asset must be an uploaded image')
+        await tx.query(
+          `INSERT INTO product_asset (product_id, asset_id, role, variant_id, confirmed_by, confirmed_at)
+           VALUES ($1::uuid, $2::uuid, 'MAIN', NULL, app_user_id(), now())`,
+          [productId, input.mainAssetId],
+        )
+      }
+    }
+
+    const revRes = await tx.query<{ next_rev: number }>(
+      `SELECT (coalesce(max(revision), 0) + 1)::int AS next_rev FROM product_revision WHERE tenant_id = app_tenant_id() AND product_id = $1::uuid`,
+      [productId],
+    )
+    const nextRev = revRes.rows[0]?.next_rev ?? 1
+    await tx.query(
+      `INSERT INTO product_revision (tenant_id, product_id, revision, snapshot, author_type, author_id)
+       VALUES (
+         app_tenant_id(),
+         $1::uuid,
+         $2::int,
+         jsonb_build_object('nameZh', $3::text, 'slug', $4::text, 'status', $5::text, 'modelNo', $6::text),
+         'USER',
+         app_user_id()
+       )`,
+      [productId, nextRev, nextNameZh, nextSlug, nextStatus, nextModelNo],
+    )
+
+    await tx.query(
+      `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, metadata)
+       VALUES (app_tenant_id(), 'USER', app_user_id(), 'product.update', 'PRODUCT', $1::uuid, jsonb_build_object('status', $2::text))`,
+      [productId, nextStatus],
+    )
+
+    const readback = await tx.query<ProductSqlRow>(`${PRODUCT_ROW_QUERY} WHERE p.tenant_id = app_tenant_id() AND p.id = $1::uuid`, [productId])
+    const row = readback.rows[0]
+    if (!row) throw new AppError('not_found', 'product not found')
+    return toProductRowView(row)
+  })
+}
+
+interface FactSqlRow {
+  id: string
+  subject_type: string
+  subject_id: string | null
+  subject_label: string | null
+  attribute_key: string
+  value: unknown
+  risk_level: string
+  status: string
+  valid_until: string | null
+  updated_at: Date
+  utc_today: string
+}
+
+function classifyFactRow(row: FactSqlRow): MerchantFactRowView {
+  const effectiveExpired = row.status === 'EXPIRED' || (row.status === 'CONFIRMED' && row.valid_until !== null && row.valid_until <= row.utc_today)
+  let effectiveStatus: MerchantFactRowView['effectiveStatus'] = 'pending'
+  if (row.status === 'DRAFT') effectiveStatus = 'pending'
+  else if (row.status === 'REJECTED') effectiveStatus = 'rejected'
+  else if (row.status === 'SUPERSEDED') effectiveStatus = 'superseded'
+  else if (effectiveExpired) effectiveStatus = 'expired'
+  else effectiveStatus = 'confirmed'
+
+  return {
+    id: row.id,
+    subjectType: row.subject_type,
+    subjectId: row.subject_id,
+    subjectLabel: row.subject_label,
+    attributeKey: row.attribute_key,
+    valueDisplay: displayFactValue(row.value),
+    riskLevel: row.risk_level,
+    status: row.status,
+    effectiveStatus,
+    effectiveExpired,
+    validUntil: row.valid_until,
+    updatedAtIso: row.updated_at.toISOString(),
+  }
+}
+
+const FACT_ROW_QUERY = `
+  SELECT f.id,
+         f.subject_type,
+         f.subject_id,
+         p.name_zh AS subject_label,
+         f.attribute_key,
+         f.value,
+         f.risk_level,
+         f.status,
+         f.valid_until::text AS valid_until,
+         f.updated_at,
+         (now() AT TIME ZONE 'UTC')::date::text AS utc_today
+    FROM fact f
+    LEFT JOIN product p ON f.subject_type = 'PRODUCT' AND p.tenant_id = f.tenant_id AND p.id = f.subject_id
+`
+
+export async function listMerchantFactsSnapshot(
+  db: Db,
+  session: AdminSession,
+  filter?: { readonly subjectType?: string; readonly subjectId?: string },
+): Promise<MerchantFactsSnapshotView> {
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const perm = await tx.query<{ allowed: boolean }>(`SELECT app_member_can(app_tenant_id(), 'fact.manage', 'read') AS allowed`)
+    if (!perm.rows[0]?.allowed) throw new AppError('forbidden', 'insufficient permission to read fact ledger')
+
+    const todayRes = await tx.query<{ utc_today: string }>(`SELECT (now() AT TIME ZONE 'UTC')::date::text AS utc_today`)
+    const utcToday = todayRes.rows[0]?.utc_today ?? new Date().toISOString().slice(0, 10)
+
+    const params: unknown[] = []
+    const clauses: string[] = ['f.tenant_id = app_tenant_id()']
+    if (filter?.subjectType) {
+      params.push(filter.subjectType)
+      clauses.push(`f.subject_type = $${params.length}`)
+    }
+    if (filter?.subjectId) {
+      params.push(filter.subjectId)
+      clauses.push(`f.subject_id = $${params.length}::uuid`)
+    }
+
+    const res = await tx.query<FactSqlRow>(
+      `${FACT_ROW_QUERY}
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY f.updated_at DESC, f.id ASC`,
+      params,
+    )
+
+    const items = res.rows.map(classifyFactRow)
+    const counts = { pending: 0, confirmed: 0, expired: 0, rejected: 0 }
+    for (const item of items) {
+      if (item.effectiveStatus === 'pending') counts.pending += 1
+      else if (item.effectiveStatus === 'confirmed') counts.confirmed += 1
+      else if (item.effectiveStatus === 'expired') counts.expired += 1
+      else if (item.effectiveStatus === 'rejected') counts.rejected += 1
+    }
+
+    return { utcToday, counts, items }
+  })
+}
+
+export async function createMerchantDraftFact(db: Db, session: AdminSession, input: z.infer<typeof createFactDraftSchema>): Promise<MerchantFactRowView> {
+  if ((input.subjectType === 'COMPANY') !== (input.subjectId === null)) {
+    throw new AppError('invalid_input', 'COMPANY facts require subjectId=null; entity facts require subjectId')
+  }
+
+  const repos = createPgDatabaseRepositories(db)
+  const created = await repos.createDraftFactInDb({
+    tenantId: session.tenantId,
+    userId: session.userId,
+    subjectType: input.subjectType,
+    subjectId: input.subjectId,
+    attributeKey: input.attributeKey,
+    value: input.value,
+    origin: 'OWNER_INPUT',
+    validUntil: input.validUntil ?? null,
+  })
+
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<FactSqlRow>(`${FACT_ROW_QUERY} WHERE f.tenant_id = app_tenant_id() AND f.id = $1::uuid`, [created.id])
+    const row = res.rows[0]
+    if (!row) throw new AppError('not_found', 'created fact not found')
+    return classifyFactRow(row)
+  })
+}
+
+export async function confirmMerchantDraftFact(db: Db, session: AdminSession, factId: string): Promise<MerchantFactRowView> {
+  const repos = createPgDatabaseRepositories(db)
+  try {
+    await repos.confirmFactInDb({
+      tenantId: session.tenantId,
+      factId,
+      actor: { type: 'USER', id: session.userId },
+    })
+  } catch (err) {
+    const pgCode = (err as { code?: string; message?: string } | null)?.code
+    const msg = (err as { message?: string } | null)?.message ?? ''
+    if (pgCode === '23514' || msg.includes('高风险事实') || msg.includes('有效期已过')) {
+      throw new AppError('conflict', msg || 'fact confirmation blocked by evidence or expiry rule')
+    }
+    if (pgCode === '42501') {
+      throw new AppError('forbidden', 'insufficient permission to confirm fact')
+    }
+    throw err
+  }
+
+  return db.asTenant({ ...session, actor: 'MEMBER', readOnly: true }, async (tx) => {
+    const res = await tx.query<FactSqlRow>(`${FACT_ROW_QUERY} WHERE f.tenant_id = app_tenant_id() AND f.id = $1::uuid`, [factId])
+    const row = res.rows[0]
+    if (!row) throw new AppError('not_found', 'confirmed fact not found')
+    return classifyFactRow(row)
+  })
+}
