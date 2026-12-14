@@ -203,6 +203,8 @@
         "rejected": "Rejected"
       },
       "requestJitButton": "Request Controlled Read-Only",
+      "openDetailButton": "Open Tenant 360 Detail",
+      "openDetailHint": "Jump directly to Tenant 360 by tenant ID (directory rows will also drill down once connected).",
       "tableCaption": "Tenant directory records",
       "cols": {
         "tenant": "Tenant",
@@ -755,6 +757,180 @@
         "subtitle": "Role grants, privilege elevations, and offboarding revocations enforce least privilege:",
         "body": "Granting independent-reviewer or high-risk operational roles requires an admin request plus confirmation by a second reviewer, emitting separate request and execution audit events. Staff identity (Logto) is pending connection."
       }
+    },
+    "tenantDetail": {
+      "pageTitle": "Tenant 360 Detail",
+      "backToTenants": "Back to Tenant Directory",
+      "tenantIdLabel": "Tenant ID",
+      "privacyBanner": "Default privacy isolation: viewing Tenant 360 writes an audit entry. Staff cannot view buyer contacts, raw inquiry text, KYB originals, or payout accounts by default.",
+      "overviewTitle": "Tenant Five-Dimension Overview",
+      "cards": {
+        "identity": {
+          "title": "Identity & Storefront Entity",
+          "hint": "Entity name, primary domain, binding status, and signup time (pending connection)"
+        },
+        "trustTier": {
+          "title": "Trust Tier & KYB",
+          "hint": "T0/T1/T2 trust level and business verification decision (pending connection)"
+        },
+        "wallet": {
+          "title": "Wallet & Credits",
+          "hint": "Available balance, held credits, and monthly usage spend (pending connection)"
+        },
+        "modelEligibility": {
+          "title": "Model Eligibility & Routing",
+          "hint": "Eligible model tiers, rate limits, and budget caps (pending connection)"
+        },
+        "riskFlags": {
+          "title": "Risk Flags & Enforcement",
+          "hint": "Risk markers, freeze status, and active appeal windows (pending connection)"
+        }
+      },
+      "complianceTitle": "Compliance Controls & Controlled Temporary Read-Only (JIT)",
+      "complianceSubtitle": "Every write action and temporary read-only request requires a justification and is written to the immutable audit log. Backend APIs are pending connection; no database writes are claimed.",
+      "jit": {
+        "title": "JIT 30-Minute Controlled Read-Only State Machine",
+        "states": {
+          "unrequested": "Unrequested",
+          "pending_approval": "Pending Approval",
+          "authorized": "Authorized (Countdown)"
+        },
+        "unrequestedDesc": "No temporary read-only grant is active. Raw inquiry text, buyer contacts, and verification originals remain isolated.",
+        "pendingDesc": "Temporary read-only request passed validation and awaits independent peer approval (no self-approval). Live approval API is pending connection; nothing has been persisted.",
+        "authorizedDesc": "Temporary read-only session is active with a 30-minute automatic expiry countdown and export disabled. Live data feed is pending connection.",
+        "countdownLabel": "Time Remaining",
+        "exportDisabledNote": "Strict read-only: downloading, exporting, or copying raw buyer contact details is prohibited; every view is audited.",
+        "requestButton": "Request 30m Temporary Read-Only",
+        "revokeButton": "Revoke Early",
+        "pendingSubmitNotice": "Validation passed. Live JIT approval API is pending connection, so this state is preview-only and not persisted.",
+        "revokePendingNotice": "Revocation confirmed. Live JIT revocation API is pending connection; no database change has been persisted.",
+        "modal": {
+          "title": "Request JIT 30-Minute Controlled Read-Only",
+          "subtitle": "Scoped to one tenant and one support ticket. Countdown starts upon approval and expires automatically after 30 minutes.",
+          "auditNotice": "Dual audit notice: request and execution are logged as two separate audit events and require independent peer approval.",
+          "scopeLabel": "Read-only scope",
+          "scopeOptions": {
+            "kyb-summary": "Verification summary (export disabled)",
+            "inquiry-troubleshoot": "Inquiry delivery diagnostics (auto-masked)"
+          },
+          "reasonLabel": "Justification (required)",
+          "reasonPlaceholder": "Describe the ticket-specific troubleshooting goal without pasting buyer PII…",
+          "reasonError": "Enter a justification for independent review and audit logging.",
+          "confirmButton": "Submit JIT Review Request"
+        },
+        "revokeModal": {
+          "title": "Confirm Early Revocation of Temporary Read-Only",
+          "subtitle": "Revoking immediately ends the active 30-minute read-only window and writes an audit event.",
+          "confirmButton": "Confirm Revocation"
+        }
+      },
+      "actions": {
+        "freezeButton": "Freeze / Unfreeze Tenant",
+        "ledgerButton": "Manual Credit / Reversal",
+        "freezeModal": {
+          "title": "Confirm Tenant Freeze / Unfreeze",
+          "subtitle": "High-risk enforcement requires a mandatory reason and dual review (or delayed execution with post-review during solo coverage).",
+          "modeLabel": "Enforcement action",
+          "modeOptions": {
+            "freeze": "Freeze tenant (pause publishing & automation)",
+            "unfreeze": "Unfreeze tenant (restore normal service)"
+          },
+          "reasonLabel": "Reason (required)",
+          "reasonPlaceholder": "Enter the risk or compliance basis to record in the audit log…",
+          "reasonError": "Enter a mandatory reason before submitting.",
+          "confirmButton": "Confirm Action",
+          "pendingNotice": "Confirmation and validation passed. Live tenant freeze/unfreeze API is pending connection; no database write was performed."
+        },
+        "ledgerModal": {
+          "title": "Confirm Wallet Credit Adjustment / Reversal",
+          "subtitle": "Recorded strictly as an adjustment ledger entry without mutating historical entries; requires dual review and audit logging.",
+          "typeLabel": "Adjustment type",
+          "typeOptions": {
+            "credit": "Manual credit / compensation grant",
+            "reversal": "Ledger reversal (verified billing dispute)"
+          },
+          "currencyLabel": "Currency",
+          "amountLabel": "Adjustment amount (positive number)",
+          "amountPlaceholder": "Enter an amount greater than 0, e.g. 50",
+          "amountError": "Enter a valid amount greater than 0.",
+          "reasonLabel": "Reason & linked ticket (required)",
+          "reasonPlaceholder": "Enter the billing dispute ticket ID or compensation basis…",
+          "reasonError": "Enter a mandatory adjustment reason.",
+          "confirmButton": "Confirm Ledger Adjustment",
+          "pendingNotice": "Confirmation and amount validation passed. Live wallet adjustment/reversal API is pending connection; no ledger entry was persisted."
+        }
+      },
+      "activityTitle": "Recent Workflows & Audit Events",
+      "activityCols": {
+        "time": "Time (UTC+8)",
+        "action": "Event / Action",
+        "actor": "Actor",
+        "result": "Status"
+      },
+      "activityEmptyRow": "No live workflow or audit events for this tenant yet (audit and workflow API pending connection)."
+    },
+    "ticketDetail": {
+      "pageTitle": "Merchant Support Ticket Detail",
+      "backToOverview": "Back to Operations Overview",
+      "ticketIdLabel": "Ticket ID",
+      "linkedTenantLabel": "Linked Tenant",
+      "openTenantLink": "Open Tenant 360",
+      "slaBadge": "First response target ≤ 1 business day (UTC+8)",
+      "channelLabel": "Source Channel",
+      "channelValue": "Merchant Console / Chatwoot (pending connection)",
+      "categoryLabel": "Category",
+      "priorityLabel": "Priority",
+      "emailDeliveryLabel": "Email Notification Status",
+      "statusTitle": "Ticket Workflow States",
+      "statusSubtitle": "Covers unclaimed, in-progress, replied, and email-delivery-failed degraded fallback states; all state transitions are audited.",
+      "statuses": {
+        "unassigned": "Unclaimed",
+        "in_progress": "In Progress",
+        "replied": "Replied",
+        "email_failed_degraded": "Email Delivery Failed (Degraded Fallback)"
+      },
+      "emailDeliveryByStatus": {
+        "unassigned": "No email sent yet (pending connection)",
+        "in_progress": "In progress; email sync triggers upon reply (pending connection)",
+        "replied": "Email notification triggered (delivery receipt pending connection)",
+        "email_failed_degraded": "Email delivery failed · Degraded to in-app console fallback"
+      },
+      "degradedAlertTitle": "Email delivery failed: degraded fallback to in-app merchant console is active",
+      "degradedAlertBody": "Outbound email notification to the merchant failed (provider diagnostics pending connection). The reply remains preserved and delivered in the merchant console inbox; verify recipient status or retry email delivery.",
+      "retryEmailButton": "Retry Email Notification",
+      "claimButton": "Claim Ticket",
+      "replySectionTitle": "Reply to Merchant & Email Sync",
+      "replyLabel": "Reply message (required)",
+      "replyPlaceholder": "Enter troubleshooting guidance or resolution steps without copying third-party PII…",
+      "replyError": "Enter a reply message before submitting.",
+      "replySubmitButton": "Submit Reply & Sync Notification",
+      "claimModal": {
+        "title": "Confirm Claiming Support Ticket",
+        "subtitle": "Claiming moves the ticket to In Progress and tracks the first-response SLA clock.",
+        "confirmButton": "Confirm Claim",
+        "pendingNotice": "Claim confirmation passed. Live ticket claim API is pending connection; no database change was persisted."
+      },
+      "replyModal": {
+        "title": "Confirm Sending Ticket Reply",
+        "subtitle": "Sending posts the reply to the merchant console thread and triggers email notification; email failures automatically enter the in-app degraded fallback state.",
+        "previewLabel": "Reply summary to send",
+        "confirmButton": "Confirm Send Reply",
+        "pendingNotice": "Reply validation and confirmation passed. Live ticket reply and email sync API is pending connection; nothing has been persisted."
+      },
+      "retryEmailModal": {
+        "title": "Confirm Retrying Email Notification",
+        "subtitle": "Retries outbound email delivery for the latest reply and logs the retry attempt in the audit trail.",
+        "confirmButton": "Confirm Retry Email",
+        "pendingNotice": "Retry confirmation passed. Live email retry API is pending connection; no outbound message was persisted."
+      },
+      "timelineCaption": "Ticket Transitions & Notification Delivery Log",
+      "timelineCols": {
+        "time": "Time (UTC+8)",
+        "event": "Transition",
+        "channel": "Channel",
+        "status": "Outcome"
+      },
+      "timelineEmptyRow": "No live ticket conversation or delivery logs yet (Chatwoot / email feed pending connection)."
     }
   }
 }
