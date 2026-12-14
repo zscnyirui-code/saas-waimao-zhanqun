@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：清洁电器吸力导入区分 Pa、kPa 与 AW（B6-APPLIANCE-SUCTION-UNIT）</h3>
+      <p>产品表 CSV 与 rows 导入在 cleaning_appliance 下识别 suction_power_pa 带单位表头，kPa 自动换算为 Pa、AW 保留原单位不误标 Pa，并保持单元格单位优先与逐行出处。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：规格书同名参数只采用当前已确认的产品事实（B4-SHEET-FACT-PRECEDENCE）</h3>
       <p>generateProductDatasheetHtml 按属性键去重合并父属性与当前有效已确认事实，避免同名功率重复或更正后残留旧父属性，同时保留候选不抢占、合法多选与不同型号隔离。</p>
     </article>

@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "b6d256b75aac8fc3811f0eeeb9f8f2ec04a4e6fac5a61d1e33be810215e3c561",
+  "head": "6a915bff54d91372b5066c39a6eacbfb77d250703467cdeac2931acba9e2f894",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5985,
+  "seq": 5986,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32041,11 +32041,17 @@
       "id": "B6-APPLIANCE-SUCTION-UNIT",
       "kind": "fix",
       "module": "B6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已修复清洁电器吸力导入单位识别与换算问题（衔接 B6-APPLIANCE-SUCTION-INTAKE-DOT5）：在 apps/parser table-importer 中针对 appliance/cleaning_appliance 的 suction_power_pa 支持 CSV 与 rows 表头单位识别（Pa / kPa / AW / 无单位），将 kPa 自动乘 1000 换算为标准 Pa、明示 Pa 保持不变、单元格显式单位优先于表头单位、无单位默认沿用 Pa，对非等量纲的 AW（Air Watts）保留原单位 AW（多单位并列歧义值保留原文待人工复核），绝不误标或换算为 Pa；完整保留型号归并、文件 ID、物理行列出处及尘盒容量 L->mL 换算。（纯后端合成数据测试验证）",
+          "ts": "2026-12-14T09:14:05.342Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "清洁电器吸力导入区分 Pa、kPa 与 AW",
-      "updated_at": "2026-12-14T08:19:25.205Z"
+      "updated_at": "2026-12-14T09:14:05.342Z"
     },
     "B6-APPLIANCE-VOLUME-INTAKE-DOT5": {
       "accept": "合成厨房与清洁家电表，核对升和毫升表头、单元格与候选筛选；确认偏差后只发分片，登记给 dot2。",
