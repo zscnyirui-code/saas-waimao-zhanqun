@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "2836c7d3ee16bddc1a0fc60ff439ae9886d22d25b3d7bf15a98aa02b4d321906",
+  "head": "8e6268dd1f23e00a16b3669d2c931ef9307208f9294dd8bdde914e0742429ef0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5617,
+  "seq": 5618,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -22706,12 +22706,18 @@
       "id": "A2-MEMBER-INVITE-ISSUE-PG",
       "kind": "feature",
       "module": "A2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "在 @platform/db-repositories 新增 issueMemberInviteInTx / issueMemberInviteInDb 与 DEFAULT_FREE_LIMIT_MEMBERS（10）：以已认证同租户在任 MEMBER 读写事务为唯一入口，锁住 tenant 行串行化核对租户 ONBOARDING/ACTIVE 状态、app_member_can('member.manage','write') 与 canAssignRole（拒绝 OWNER 经邀请分配）、同租户已有在任/停用成员冲突、在任席位上限（tenant.free_limit_members 或默认 10 人），复用 0110_a2_members.sql 既有 168 小时期限与唯一约束写入 32 字节 SHA-256 摘要（明文 43 字符 base64url 令牌仅首次签发返回调用方，绝不落库或打日志）及单条脱敏审计（I3-06：metadata 仅记 role，不写受邀邮箱 PII）。独立锁测基于全量迁移与两组合成租户验证正常签发、并发/顺序重复幂等、换角色或过期未清冲突拒绝、越权/只读/满员/已有成员零写入、降级即时撤权与旁户完全隔离。",
+          "ts": "2026-12-14T00:03:33.653Z"
+        }
+      ],
       "parent": "M-A2",
       "priority": "P1",
       "status": "ready",
       "title": "由获授权的商户成员在 PostgreSQL 签发普通邮箱邀请（Dot2）",
-      "updated_at": "2026-12-13T15:50:17.590Z"
+      "updated_at": "2026-12-14T00:03:33.653Z"
     },
     "A2-MEMBER-TENANT-STATE-PG": {
       "accept": "仅在既有 MEMBER 事务内按当前租户与本人读取，复核成员 ACTIVE，仅返回 ONBOARDING 或 ACTIVE 状态；租户 SUSPENDED/CLOSED 或无成员身份时拒绝，不改变原业务权限、会话或数据。完整迁移合成库覆盖跨租户与生命周期变化，不改 #315 或 RPC。",
