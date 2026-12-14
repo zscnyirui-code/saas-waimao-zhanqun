@@ -136,6 +136,7 @@
 
 | ID | 优先级 | 标题 | 验收条件 |
 |---|---|---|---|
+| ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD | P0 | 编辑器发布准备必须匹配当前页面与已保存草稿版本 | 独立的后台发布输入边界：准备候选之前，在现有可信成员会话与权限内，核对当前授权的站点、页面、语言和预期已保存草稿版本；不可确认、页面不受支持、草稿已更新或跨站时明确拒绝，不改为发布首页或当前最新版本，也不创建候选或改变既有指针。独立先锁合成验收，再覆盖有效当前页、缺失、异站、并发保存、过期版本；对可验证失败不产生数据库发布状态。只修准备边界，不替代 #1052 多语快照、#1046 到期规则、#1050 署名验收或 #980 买家同版发布，不改旧锁、权限、部署或生产。 |
 | ADM-EDITOR-PUBLISH-RELEASE | P0 | 修复后台编辑器发布按钮未真实落库 | 保留 publishAction 预检行为不破坏既有锁定测试；新增 publishReleaseAction 校验通过后调用 publishSiteReleaseInDb 落库并推进 LIVE；编辑器发布按钮接入 publishReleaseAction 并展示双语状态反馈（发布中/发布成功含版本号/质检未通过/冲突/无站点/失败）。 |
 | C6-PUBLISH-FACT-EXPIRY-UTC | P0 | 让数据库发布质检与编辑器使用同一 UTC 事实到期规则 | 用主线 #911 及 #206 复核编辑器和数据库发布对已确认事实采用同一到期日：UTC 的 valid_until 当天起不可用；保留未设置到期日、事实状态与租户隔离规则。只做追加迁移修正受控发布函数，不改已进入测试环境的 1012 或旧锁，不扩授权、角色、search_path、调用范围、审计或发布状态顺序。独立事前锁用隔离合成 PostgreSQL 样例核对昨日、UTC 当天、明日、无到期日及不同时区会话；过期应保留 FAILED 和阻断质检，原现行版本与数据库路由不变；正常候选行为及权限断言保留。与 C6-PUBLISH-EXPIRY-ACCEPT-DOT5 的既有买家回归验收分开。不接发布按钮、产物存储、KV、生产主机、供应商或真实业务数据，不宣称 R-106 端到端已实现。 |
 | DEPLOY-AUTOMERGE-HANDOFF-TEST | P0 | 接通自动合并后主线版本的受控测试服部署触发 | 由总控处理受保护工作流。用离线合成事件证明同一主线 SHA 经同提交双绿后只移交一次测试服部署，重复、失败、非主线、停工均不下发；保留环境保护与位置权限，不提供新凭据、不直推或执行真实部署。 |
@@ -145,7 +146,6 @@
 | FIX-BUYER-PAGES-INQUIRY | P0 | 买家模板接入站点产物、三步询盘与演示站修正（P0-2/P0-3/P1-3） | P0-2/P0-3/P1-3：compileStaticSiteRelease 接入 11 个买家模板（B05–B12、P01–P05）按语言生成路由页（无商户数据的页不造假、按需生成；可收录页入 sitemap，询盘/报价/支付页 noindex；模板内联脚本外置为同源哈希文件以满足 script-src self）；按 Figma 312:119950 BM/T01/en/09–11 实现买家三步询盘（核对→预览→已发送，手机 390px 无溢出、键盘可达、提交到既有 /_api/inquiry）；演示站 Send inquiry 点击区 ≥44px、无 /media 404、面向买家不出现“演示”。不改 builtin-themes.ts 与既有锁定测试。 |
 | FIX-C6-PUBLISH-LOCAL-SEED | P0 | 商户发布走 0440 状态机并在真库可用；本机演示租户种子数据 | publishApprovedSiteReleaseInDb 在全量迁移的真实 PostgreSQL 上按 BUILDING→qa_report RUNNING→PASSED→READY→LIVE 发布，不写 site.status、不放宽 0400/0440；storage_prefix 规范为 releases/<租户>/<段>/；未确认事实阻断；基线 0001–0006 旧测不变。APP_PROFILE=local 下幂等种子建演示租户、OWNER 成员、少量产品与询盘。 |
 | FIX-CLAIMS-GIT-V2-TIMEOUT | P0 | 修复 Git-v2 领取远端核对超时、bridge 写后回读延迟与 checkMany 串行拉取瓶颈 | 1. Git-v2 默认网络超时提升至 >= 30s 且对 ls-remote / fetch 瞬时超时做有界重试、持续失败仍报 claims_unreachable；2. bridge 写入后按有界退避轮询回读解决 GitHub REST 到 Git HTTPS 复制延迟（修复 #361）；3. checkMany 改为单次批量 fetch 并复用本地不可变提交缓存；4. 独立锁定测试与全部既有 claims-git-v2 锁定测试全绿 |
-| FIX-CLAIMS-MAILBOX-TIMEOUT | P0 | 提升 GitHub 连接器 mailbox 与 bridgeWrite 超时窗口 | 1. claims-connector-mailbox.mjs 默认等待窗口 >= 115000ms 且支持有界超时配置与异常权限失败关闭；2. claims-git-v2-bridge.mjs bridgeWrite 默认超时 >= 120000ms（大于 mailbox 窗口）并保持失败关闭；3. 独立锁定测试与全量 eng/gates/lint 通过 |
 
 ### 恢复指令
 

@@ -101,10 +101,19 @@ export function ResponsiveTable({
   )
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+function focusFirstDialogControl(dialog: HTMLDialogElement): void {
+  if (dialog.contains(document.activeElement)) return
+  const preferred = dialog.querySelector<HTMLElement>('[data-safe-cancel], [autofocus]') ?? dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
+  preferred?.focus()
+}
+
 /**
  * 原生 <dialog> 侧滑抽屉（mwg: dialog）：
  * - 不写冗余 role="dialog" 或 aria-modal，交由浏览器原生模态 top-layer、inert 背景与 Esc 关闭；
- * - 使用 dialogRef.showModal()，在不支持 showModal 的轻量 DOM 测试环境平滑降级为 open 属性。
+ * - 使用 dialogRef.showModal()，在不支持原生焦点迁移/回焦的轻量 DOM 环境中平滑降级为自动进焦与回焦触发元素。
  */
 export function OpsDrawerDialog({
   open,
@@ -125,11 +134,18 @@ export function OpsDrawerDialog({
 }) {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const openerRef = useRef<HTMLElement | null>(null)
+  const wasOpenRef = useRef(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) return
+
     if (open) {
+      if (!wasOpenRef.current) {
+        openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      }
+      wasOpenRef.current = true
       if (!dialog.hasAttribute('open')) {
         if (typeof dialog.showModal === 'function') {
           dialog.showModal()
@@ -137,11 +153,22 @@ export function OpsDrawerDialog({
           dialog.setAttribute('open', '')
         }
       }
-    } else if (dialog.hasAttribute('open')) {
-      if (typeof dialog.close === 'function') {
-        dialog.close()
-      } else {
-        dialog.removeAttribute('open')
+      focusFirstDialogControl(dialog)
+    } else {
+      if (dialog.hasAttribute('open')) {
+        if (typeof dialog.close === 'function') {
+          dialog.close()
+        } else {
+          dialog.removeAttribute('open')
+        }
+      }
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false
+        const opener = openerRef.current
+        openerRef.current = null
+        if (opener && document.contains(opener) && document.activeElement !== opener) {
+          opener.focus()
+        }
       }
     }
   }, [open])
@@ -155,6 +182,12 @@ export function OpsDrawerDialog({
       onCancel={(event) => {
         event.preventDefault()
         onClose()
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && open) {
+          event.preventDefault()
+          onClose()
+        }
       }}
       className="ops-drawer fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-md border-l border-line bg-surface p-0 text-ink shadow-[var(--shadow-floating)]"
     >
@@ -181,7 +214,7 @@ export function OpsDrawerDialog({
 /**
  * 原生 <dialog> 居中确认浮层（mwg: dialog）：
  * - 不写冗余 role="dialog" 或 aria-modal，使用浏览器原生模态语义、inert 与 top-layer；
- * - 支持 Esc 关闭；在不支持原生 showModal() 的轻量 DOM 环境中平滑降级并把焦点回焦至触发元素。
+ * - 支持 Esc 关闭；在不支持原生 showModal() 焦点迁移/回焦的轻量 DOM 环境中平滑降级为优先聚焦安全取消按钮并在关闭后回焦触发元素。
  */
 export function OpsModalDialog({
   open,
@@ -221,6 +254,7 @@ export function OpsModalDialog({
           dialog.setAttribute('open', '')
         }
       }
+      focusFirstDialogControl(dialog)
     } else {
       if (dialog.hasAttribute('open')) {
         if (typeof dialog.close === 'function') {
