@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "cd01159de9a08c494e613c8e6dbb4a81880578cb5a2127b9bae58f908b3b1eae",
+  "head": "de2fc223ca5d53d1a34acebde0e457b01d0e33e06ced37c9523c4362f639f22c",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5684,
+  "seq": 5687,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33325,6 +33325,67 @@
       "status": "ready",
       "title": "验收站点回滚后英简同名 PDF 说明书与下载链接一起复原",
       "updated_at": "2026-12-13T13:58:58.167Z"
+    },
+    "C6-MERCHANT-PUBLISH-PG": {
+      "accept": "Dot2 商户后端主责。先锁测：全迁移隔离库中，合成商户重开已保存草稿与已确认商品；C3 预检不发布。获授权成员另行显式发布，走 #911 受控仓储。质检拒绝保留报告，当前指针和买家内容仍为旧版。通过后核对发布编号、质检编号、当前指针及 Worker 的商品详情、目录、搜索均对应同一版本，另一商户内容不变。Dot4 另接界面，不改预检语义。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:32:15.658Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C6-01",
+        "C6-04",
+        "C6-05",
+        "C6-07"
+      ],
+      "id": "C6-MERCHANT-PUBLISH-PG",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "接通商户显式发布与买家同版读回",
+      "updated_at": "2026-12-14T04:32:15.658Z"
+    },
+    "C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5": {
+      "accept": "核对现有商户预检、受控 PostgreSQL 发布仓储、买家读回与 #927 的证据边界；登记一项明确归属与普通授权合成验收的接线任务。不改源码、预检语义、真实站点或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:32:15.497Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "6aa4ae3f 对照 #927 §2 和全态 PR：apps/admin/src/app/editor/actions.ts:154 的 publishAction 只校验；packages/local-server/src/site-publisher.ts:568 写静态快照，不等于 #911 的 publishSiteReleaseInDb。#923 仅登记到期规则。未见显式入口到同版买家读回的接线。",
+          "ts": "2026-12-14T04:32:15.787Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "登记显式商户发布到买家同版本读回的验收缺口",
+      "updated_at": "2026-12-14T04:32:15.787Z"
     },
     "C6-PG-PUBLISH-CONTRACT": {
       "accept": "核实当前支持的发布入口和旧仓储公开合同；若无使用方，按兼容流程退役并更新文档；若保留，接回已有受控发布流程并在完整 PG 迁移的隔离环境核对正常授权发布、质检和审计、既有约束不削弱。不更换登录身份或手动上线。",
