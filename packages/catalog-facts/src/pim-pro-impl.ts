@@ -704,9 +704,40 @@ export function createPimProHandlers(
     const studioBucket = getOrCreateStudioTenant(ctx, product.tenantId)
     const extra = getOrCreateProductExtra(studioBucket, product.id)
 
-    const usableFacts = input.confirmedFacts.filter(
-      (fact) => isFactUsable({ status: fact.status, valid_until: fact.validUntil }, input.today) && (fact.subjectId === null || fact.subjectId === product.id),
-    )
+    // 同款同键以当前有效已确认事实为准（产品级优先于租户级），不重复渲染同名旧父属性，候选（DRAFT）不抢占
+    const companyFactsByKey = new Map<string, FactValue>()
+    const productFactsByKey = new Map<string, FactValue>()
+    for (const fact of input.confirmedFacts) {
+      if (!isFactUsable({ status: fact.status, valid_until: fact.validUntil }, input.today)) {
+        continue
+      }
+      const key = fact.attributeKey.trim()
+      if (!key) continue
+      if (fact.subjectType === 'PRODUCT' && fact.subjectId === product.id) {
+        productFactsByKey.set(key, fact.value)
+      } else if (fact.subjectId === null) {
+        companyFactsByKey.set(key, fact.value)
+      }
+    }
+
+    const effectiveConfirmedByKey = new Map<string, FactValue>(companyFactsByKey)
+    for (const [key, val] of productFactsByKey.entries()) {
+      effectiveConfirmedByKey.set(key, val)
+    }
+
+    const mergedSpecEntries: [string, FactValue][] = []
+    const emittedKeys = new Set<string>()
+    for (const [rawKey, parentVal] of Object.entries(extra.parentAttributes)) {
+      const key = rawKey.trim()
+      if (!key || emittedKeys.has(key)) continue
+      emittedKeys.add(key)
+      mergedSpecEntries.push([key, effectiveConfirmedByKey.get(key) ?? parentVal])
+    }
+    for (const [key, confirmedVal] of effectiveConfirmedByKey.entries()) {
+      if (emittedKeys.has(key)) continue
+      emittedKeys.add(key)
+      mergedSpecEntries.push([key, confirmedVal])
+    }
 
     const copy = extra.localizedCopy[input.locale] ?? extra.localizedCopy.en
     const safeTitle = escapeHtml(copy?.title ?? product.modelCode)
@@ -715,19 +746,12 @@ export function createPimProHandlers(
     const safeUrl = escapeHtml(verificationUrl)
 
     const bulletHtml = (copy?.bulletPoints ?? []).map((bp) => `<li>${escapeHtml(bp)}</li>`).join('')
-    const factRowsHtml = usableFacts
-      .map((fact) => {
-        const formatted = formatFactValue(fact.value, input.locale)
-        return `<tr><th>${escapeHtml(fact.attributeKey)}</th><td>${escapeHtml(formatted)}</td></tr>`
-      })
-      .join('')
-
-    const parentAttrRowsHtml = Object.entries(extra.parentAttributes)
+    const specRowsHtml = mergedSpecEntries
       .map(([key, val]) => `<tr><th>${escapeHtml(key)}</th><td>${escapeHtml(formatFactValue(val, input.locale))}</td></tr>`)
       .join('')
 
     const qrSvg = buildDeterministicVerificationQrSvg(verificationUrl)
-    const html = `<!doctype html><html lang="${escapeHtml(input.locale)}"><head><meta charset="utf-8"/><title>${safeTitle} — Datasheet</title></head><body><header><h1>${safeTitle}</h1><p>Model: ${safeModel}</p></header><section><p>${safeDesc}</p><ul>${bulletHtml}</ul></section><section><table><tbody>${parentAttrRowsHtml}${factRowsHtml}</tbody></table></section><footer><a href="${safeUrl}">${safeUrl}</a><div class="qr-badge">${qrSvg}</div></footer></body></html>`
+    const html = `<!doctype html><html lang="${escapeHtml(input.locale)}"><head><meta charset="utf-8"/><title>${safeTitle} — Datasheet</title></head><body><header><h1>${safeTitle}</h1><p>Model: ${safeModel}</p></header><section><p>${safeDesc}</p><ul>${bulletHtml}</ul></section><section><table><tbody>${specRowsHtml}</tbody></table></section><footer><a href="${safeUrl}">${safeUrl}</a><div class="qr-badge">${qrSvg}</div></footer></body></html>`
 
     return {
       html,
