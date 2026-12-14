@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-INBOX-D1-FORM-TRANSPORT",
+      "title": "清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留、补登变更记录并拦截分片非法 task_set 状态流转",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "J2",
+      "accept": "1. 移除 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 与 .reason.txt；2. 通过 .eng/inbox/FIX-INBOX-D1-FORM-TRANSPORT.json 补登 PR #1009 的 DEVELOPMENT.html 变更记录与备注；3. validateInboxFile 在 PR 门禁拦截违反 TRANSITIONS 状态机的 task_set（含 ready→testing）；4. 锁定新验收测试且全量 eng/gates/ci 门禁通过"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-STOREFRONT-FORM-TRANSPORT",
+      "text": "总控巡检清理（--actor gemini）：PR #1009 已合入 main（581379b），锁定清单 .eng/test-locks/d1-storefront-form-transport-tests.json 有效；原分片因在 ready 状态附带 task_set testing 于 main 归并时被隔离（原 task_note 已入账 seq 5740），本分片已清理 .eng/inbox-rejected/ 残留并补登 DEVELOPMENT.html 变更记录。待按 J2-04 经独立测试证据标为 passed 后登记交叉评审。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-INBOX-D1-FORM-TRANSPORT",
+      "text": "先编写并锁定 tools/eng/tests/fix-inbox-task-set-transition-guard.test.mjs（.eng/test-locks/locks-fix-inbox-task-set-transition-guard-tests.json），再于 tools/eng/github/inbox.mjs 引入 reducer TRANSITIONS 序列模拟守卫（拦截 ready→testing 等非法流转与非空台账下的未知任务 task_set），同时清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json* 并补登 PR #1009 变更记录。"
+    },
+    {
+      "op": "task_add",
+      "id": "XR-FIX-INBOX-D1-FORM-TRANSPORT",
+      "title": "交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport）",
+      "kind": "review",
+      "priority": "P1",
+      "deps": [
+        "FIX-INBOX-D1-FORM-TRANSPORT"
+      ],
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-INBOX-D1-FORM-TRANSPORT-cross-review.md，经 collab.mjs verify-review 通过"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D1-STOREFRONT-FORM-TRANSPORT",
+      "title": "对齐买家站普通联系/询盘表单与 storefront-worker 的安全表单传输格式",
+      "summary": "扩展 storefront-worker POST /_api/inquiry 原生受理渲染器 form[data-inquiry-form] 发出的 multipart/form-data 及 application/x-www-form-urlencoded 表单传输，落实显式字段映射、不可推断同意、重复字段/超限/未知格式/附件拒收及服务端 Turnstile 验证，零改动渲染器视觉基线并保持既有 JSON 契约与全部旧锁全绿（补登 PR #1009）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "FIX-INBOX-D1-FORM-TRANSPORT",
+      "title": "清理被隔离的 D1-STOREFRONT-FORM-TRANSPORT 分片并在 PR 门禁拦截非法 task_set 流转",
+      "summary": "移除 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留并补登 PR #1009 变更记录；在 tools/eng/github/inbox.mjs 的 validateInboxFile 阶段按 reducer TRANSITIONS 校验 task_set 状态流转，在 PR 检查阶段提前拦截 ready→testing 等非法流转。"
+    }
+  ]
+}

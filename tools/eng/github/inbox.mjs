@@ -4,6 +4,7 @@
 import { spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { DONE, TRANSITIONS } from '../lib/reducer.mjs'
 
 export const INBOX_DIR = '.eng/inbox'
 export const INBOX_REJECTED_DIR = '.eng/inbox-rejected'
@@ -102,6 +103,8 @@ export function validateInboxFile(filePath, rawText, baseTasks = null, options =
     return { ok: false, problems, entry: null, addedTasks }
   }
 
+  const simStatus = Object.create(null)
+
   for (let i = 0; i < parsed.operations.length; i++) {
     const op = parsed.operations[i]
     const prefix = `${filePath}#operations[${i}]`
@@ -135,12 +138,22 @@ export function validateInboxFile(filePath, rawText, baseTasks = null, options =
           } else if (Object.hasOwn(addedTasks, op.id)) {
             problems.push(`${prefix}：任务 ${op.id} 在同一分片中重复登记`)
           } else {
+            const deps = Array.isArray(op.deps) ? op.deps : []
+            let initialStatus = 'ready'
+            if (isObj(baseTasks) && deps.length > 0) {
+              const allDone = deps.every((d) => {
+                const st = Object.hasOwn(simStatus, d) ? simStatus[d] : Object.hasOwn(baseTasks, d) ? baseTasks[d]?.status : undefined
+                return DONE.has(st)
+              })
+              if (!allDone) initialStatus = 'pending'
+            }
+            simStatus[op.id] = initialStatus
             addedTasks[op.id] = {
               id: op.id,
               title: typeof op.title === 'string' ? op.title : '',
               kind,
               priority,
-              status: 'ready',
+              status: initialStatus,
               addedInInbox: true,
             }
           }
@@ -156,8 +169,10 @@ export function validateInboxFile(filePath, rawText, baseTasks = null, options =
         const okId = validateTaskId(op.id, `${prefix}.id`, problems)
         const status = op.status
         const isXr = okId && op.id.startsWith('XR-')
+        let statusValid = false
         if (status === 'completed') {
           if (!isXr) problems.push(`${prefix}：非评审任务 ${String(op.id ?? '')} 禁止通过分片台账直接标 completed（需走独立交叉评审）`)
+          else statusValid = true
         } else if (!ALLOWED_TASK_STATUSES.has(status)) {
           problems.push(`${prefix}.status 不允许通过分片台账设置：${String(status ?? '')}`)
         } else if (status === 'passed' && okId) {
@@ -172,7 +187,29 @@ export function validateInboxFile(filePath, rawText, baseTasks = null, options =
               problems.push(
                 `${prefix}：任务 ${op.id} 当前状态不允许通过分片台账直接标为 passed（须先处于 testing 且具备 test run 证据；分片请仅保留 task_add / task_note / changelog）`,
               )
+            } else {
+              statusValid = true
             }
+          } else {
+            statusValid = true
+          }
+        } else {
+          statusValid = true
+        }
+        if (okId && statusValid) {
+          const curStatus = Object.hasOwn(simStatus, op.id)
+            ? simStatus[op.id]
+            : isObj(baseTasks) && Object.hasOwn(baseTasks, op.id) && typeof baseTasks[op.id]?.status === 'string'
+              ? baseTasks[op.id].status
+              : null
+          if (curStatus === null) {
+            if (isObj(baseTasks) && Object.keys(baseTasks).length > 0) {
+              problems.push(`${prefix}：任务 ${op.id} 在台账中不存在，无法设置状态为 ${status}`)
+            }
+          } else if (!Object.hasOwn(TRANSITIONS, curStatus) || !TRANSITIONS[curStatus].includes(status)) {
+            problems.push(`${prefix}：任务 ${op.id} 当前状态为 ${curStatus}，不允许流转到 ${status}（分片请仅保留 task_add / task_note / changelog）`)
+          } else {
+            simStatus[op.id] = status
           }
         }
         if (op.reason !== undefined && !isNonEmptyStr(op.reason, 2000)) problems.push(`${prefix}.reason 不合法`)
