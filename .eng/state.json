@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "7866bc05633727c6e0c8ba074334334fcf6671fe3cad66d742b2fa7d7941ce55",
+  "head": "4a131f5eb02d1a03f53b2687482edc7d3857bf2bc11b35dc681ab346864fbcf1",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5904,
+  "seq": 5926,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24046,6 +24046,38 @@
       "title": "读取本人通知的分渠道送达状态（PR #135 补登）",
       "updated_at": "2026-12-12T14:51:02.506Z"
     },
+    "A6-DEVICE-RECEIPT-RETENTION-DOT5": {
+      "accept": "合成同成员两条已发通知经本人设备 GET 和 DELETE 后补到推送与备用邮件回执；仓储重读保留原编号、首次时间和替代关系，设备仍停用且只记一次审计。不接真实设备或外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:28:58.010Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-DEVICE-RECEIPT-RETENTION-DOT5",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，A6-02/06/14。80 迁移 PGlite，商户用 #166 查看设备、#170 停用。停用前甲通知推送已发，乙通知推送失败且替代邮件已发。停用后先补乙邮件回执，再补甲推送回执。4 次设备 GET、1 次 DELETE，重建 #135 本人仓储逐单读 8 次，核对原通知汇总、推送失败行、替代邮件所指编号和首次发送时刻。设备仍停用，审计仅一次。会话与历史投递、回执均为本地夹具，不接真实设备、渠道、外发或费用。",
+          "ts": "2026-12-14T08:28:58.187Z"
+        },
+        {
+          "actor": "codex:dot5",
+          "text": "新增 apps/admin/tests/a6-device-receipt-retention-dot5.test.ts 1/1，邻近 4 文件选跑 5/5（另 8 未选）；Admin tsc、Biome、新旧 7 锁均通过。",
+          "ts": "2026-12-14T08:28:58.439Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定停用推送设备后原通知和备用邮件的回执历史",
+      "updated_at": "2026-12-14T08:28:58.439Z"
+    },
     "A6-DIGEST-ROUTING-ISOLATION-QA": {
       "accept": "同成员两租户在静默前交错入队；甲在静默中撤销外发，结束后只保留一条中文站内摘要；乙推送失败仅回退一次英文邮件。核对分租户计数、成员隔离和重复刷新，全部渠道为内存替身。",
       "attempts": 0,
@@ -24943,6 +24975,28 @@
       "title": "锁定工单升级时的分租户诊断快照与审计",
       "updated_at": "2026-12-13T08:14:18.227Z"
     },
+    "A7-TICKET-FIRST-DUE-PG": {
+      "accept": "平台侧为 GENERAL/SITE 按指定起算点、时区和工作日历计算一个工作日的期限并写库。合成锁测跨周末、休息日和调休，按原编号 GET 读回；重放、转交和回信不重置期限或实际首响。无日历保留空值，不默认加 24 小时，不猜线上政策或补历史空值。商户不可指定期限，原权限、原锁不变。不含特殊工单及外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:28:59.080Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [
+        "A7-02"
+      ],
+      "id": "A7-TICKET-FIRST-DUE-PG",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot2：按工作日历为普通工单写入首次响应期限",
+      "updated_at": "2026-12-14T08:28:59.080Z"
+    },
     "A7-TICKET-SAVE-INTAKE-DOT5": {
       "accept": "A7-02：比对本地诊断工单、0140 持久化表与 #302 只读草稿；核实普通商户工单写侧入口后仅登记 Dot2/Dot4 独立缺项，保留特殊工单读侧裁决，不改源码、不发送消息。",
       "attempts": 0,
@@ -25026,6 +25080,34 @@
       "status_reason": "待私有暂存服务提供可核验归属和验证结果的截图引用后再解阻；不得用外链或自报元数据代替。",
       "title": "Dot2：普通工单首条消息关联已验证截图",
       "updated_at": "2026-12-14T08:25:15.144Z"
+    },
+    "A7-TICKET-SLA-INTAKE-DOT5": {
+      "accept": "同店两类合成普通工单经本地 POST、重放与状态 GET，对照平台接手及明确赋值，区分首响目标、已存期限和回复时间。若无工作日历计算来源仅登记后续，不判定真实超时。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:28:58.717Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-13",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-TICKET-SLA-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，本地 PGlite 80 迁移，合成同店 GENERAL 和 SITE：#956 各开一次，#971 读进度，平台 SQL 夹具入队接手后两单期限和实际首响仍空。甲单员工回复只记首响；乙单显式给期限只读到期限。同键重放后仍两单，各一条开单消息和创建审计。共 4 POST、8 GET，1/1 通过。0140 要求应用按工作日历计算，未见自动写入；O43 仅示目标，#805/#987 未验工作日历。未验线上时效、界面或外发。",
+          "ts": "2026-12-14T08:28:58.912Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对商户普通工单首响期限的计算与回读来源",
+      "updated_at": "2026-12-14T08:28:58.912Z"
     },
     "A7-WIZARD-HELP-LOCALES-DOT5": {
       "accept": "本地全迁移 PGlite，十一种既存向导步骤通过真实 session POST 与帮助 GET 显式联读 22 份中英文指南、正文及截图引用；替换单步英文指南不影响中文、进度或向导事件，不外发。",
@@ -28802,6 +28884,52 @@
       "title": "外部资料按显式型号分段归属商品候选事实",
       "updated_at": "2026-12-14T08:18:13.379Z"
     },
+    "B1-OEM-BOOLEAN": {
+      "accept": "dot2：独立锁测 CSV、rows 的 oem_odm_supported；支持与不支持分别为真和假，待确认等未决值不得断言为否。保留是/否、Yes/No、1/0，空白或未选列不导入；型号、逐行出处和邻列功率不变，不改旧锁。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:28:59.500Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-OEM-BOOLEAN",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商品表区分支持定制、不支持和待确认",
+      "updated_at": "2026-12-14T08:28:59.500Z"
+    },
+    "B1-OEM-BOOLEAN-INTAKE-DOT5": {
+      "accept": "合成 CSV 与 rows 经过商户映射、导入及筛选，核对 OEM 定制布尔候选、邻列功率和出处；发现偏差只登记 dot2 修复，不写业务和旧锁，不入库或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:28:59.336Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-07"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-OEM-BOOLEAN-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，B1-08/09、B2-01。商业照明 10 个合成型号，CSV 与 rows 各经建议映射→商户选列→importProductTable→filterValidCandidateFacts。「支持 OEM / ODM 定制」列匹配 0.98；支持、不支持、待确认均得到 false（0.95），table-importer.ts:241–243 将肯定词表以外的非空输入都视作否。两路中是/否、Yes/No、1/0、空白正常；不选列时无定制候选。四组相邻功率 0.018–0.027 kW 均为 18–27 W；保留型号与行列出处。仅本地候选，未审批、入账或发布。",
+          "ts": "2026-12-14T08:28:59.682Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对产品表中定制能力的肯定、否定与待确认值",
+      "updated_at": "2026-12-14T08:28:59.682Z"
+    },
     "B1-PARSE-RETRY-QUEUE": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:06.865Z",
@@ -30301,6 +30429,52 @@
       "status": "ready",
       "title": "批量上架沿用单件完整度校验（PR #208 补登）",
       "updated_at": "2026-12-12T14:51:14.506Z"
+    },
+    "B4-CARTON-COUNT": {
+      "accept": "dot2：新增独立锁测，包装入口按现有三柜容积和载重取较小整箱数再乘箱规。整除不漏箱，刚超限不进位，保持载重约束、可选编码、历史和其他商品不变，不改既有参数与锁。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:00.076Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-CARTON-COUNT",
+      "kind": "fix",
+      "module": "B4",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "整柜预估在容积整除时不漏掉最后一箱",
+      "updated_at": "2026-12-14T08:29:00.076Z"
+    },
+    "B4-CARTON-COUNT-INTAKE-DOT5": {
+      "accept": "合成商品经现有包装设置和版本读回，以整数立方厘米校对三种柜型的容积与载重上限；有偏差只登记 dot2 修复，不改源码、旧锁或实运参数。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:28:59.908Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-CARTON-COUNT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，B4-04/13。三款合成商品，setProductPackagingAndLogistics 六次，按整数 cm³ 校对三柜，18 项中 3 项少一箱。A 外箱 50×40×35 cm、4 件、12 kg，20GP 28 m³ 应 1600 件实 1596；B 50×40×34 cm、8 件、16 kg，40HQ 68 m³ 应 8000 实 7992；A 改为高 34 cm 后应 4000 实 3996。pim-pro-impl.ts 先转 m³ 再向下取整，28/0.07 略小于 400。40GP 整除、邻近非整除和载重对照正常，恢复后另存保留前导零编码，另两款不变。仅本地目录估算，非实运或报关。",
+          "ts": "2026-12-14T08:29:00.240Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验外箱体积恰好整除时的整柜预估件数",
+      "updated_at": "2026-12-14T08:29:00.240Z"
     },
     "B4-CATALOG-200-HANDOFF-DOT5": {
       "accept": "B1-08/09、B4-02/09 与 B4 规模验收：合成 200 款乱序灯具 CSV 经真实解析、选列和筛选，按型号显式交接 PIM 与候选事实，限 180 秒内本地完成；仅选定子集批量移类，对照前后目录和事实导出验证 200 款型号、货号、功率、文件来源逐项对应，未选不动，候选不自动确认或上架。不声称 UI 已接通或线上时延。",
@@ -35207,6 +35381,66 @@
       "title": "验收买家在商品目录组合筛选后进入对应型号的规格与询价位置",
       "updated_at": "2026-12-14T08:19:25.758Z"
     },
+    "C7-CATEGORY-MATCH": {
+      "accept": "Dot3，B4-01/02、C2-04、C7-01/03 R1。先锁测 B06 改名重发。父类保留子类灯具，叶类仅对应型号，配件只在所属分支；计数与可见项一致。保留关键词找两件、认证组合、清除、详情及原组件样式。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:00.855Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-CATEGORY-MATCH",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家筛选分类按所属分支匹配，不按商品标题匹配",
+      "updated_at": "2026-12-14T08:29:00.855Z"
+    },
+    "C7-CATEGORY-MATCH-INTAKE-DOT5": {
+      "accept": "显式传入本地三级分类与商品快照，仅改配件名称后再发布。对照父子分类、关键词结果与实际详情，若非该类商品误入则只登记分类修复。不代表商户自动发布或真站验证。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:00.494Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-CATEGORY-MATCH-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf 本地复现，8b5dde6b 同链路未变。三件合成商品，分类路径、计数、链接不变。只把 RF-360 标题从 Reflector 改成 UFO High Bay Reflector。Worker 7 GET 与同版 B06 脚本离线点击：High Bay (2) 由 2 项变 3，子类 UFO High Bay (1) 由 1 变 2。多出的配件仍属 Accessories / Reflectors，详情为直径 360 mm，灯具仍为 150 W。buyer-pages-templates.ts:1450/1495 分类复用全文匹配；#1014 未覆盖标题撞名。",
+          "ts": "2026-12-14T08:29:00.679Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验商品标题含灯具分类名时配件是否混入灯具分类",
+      "updated_at": "2026-12-14T08:29:00.679Z"
+    },
     "C7-CERT-SEARCH-REPUBLISH-QA": {
       "accept": "C1-03、C7-03/10：本地合成商户登记三张有效证书，按语言选取不同展示组合。通过编辑器和发布 RPC 生成两版，Worker 读取两语搜索索引并沿命中地址打开证书墙；草稿不改当前结果，重新发布只更新目标语种，撤下证书不再被该语种收录。不接外网或真实买家。",
       "attempts": 0,
@@ -35270,6 +35504,62 @@
       "status": "ready",
       "title": "验收买家对比表、反序目录与两款详情的起订量同步切换",
       "updated_at": "2026-12-14T04:54:07.160Z"
+    },
+    "C7-DOWNLOAD-FILE": {
+      "accept": "Dot3，C7-01..03、B4-06 R1。先锁测英简 B09，沿下载按钮读回同版已明确提供的公开 /files 配光文件，核对型号、类型和字节。保留 /assets 与常规页面本地化，不把缺失文件伪装成下载，沿用原组件；不扩大文件范围。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:01.501Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-DOWNLOAD-FILE",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "让技术下载页返回同版公开资料而非询价网页",
+      "updated_at": "2026-12-14T08:29:01.501Z"
+    },
+    "C7-DOWNLOAD-FILE-INTAKE-DOT5": {
+      "accept": "英简工厂页进入 B09，沿实际按钮比对显式装包的 /files 与 /assets 附件类型和字节；若编译后误指询价页，则只登记入口修复。不代替自动上传、商户发布或站外下载。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:01.084Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-DOWNLOAD-FILE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf 本地合成站 12 次 Worker GET 均 200。独立模板保留 /files/HB-150W.77dbcc689887efb3.ies，同版显式打包的文件直读字节正确。英简工厂导航进入 B09 后，原下载按钮却指到 /inquiry 与 /zh-CN/inquiry，得到询价 HTML。/assets 对照均取回原字节。#681、#745 是普通 DownloadList，不覆盖 #909 模板编译改写（buyer-site-pages.ts:345,395）。",
+          "ts": "2026-12-14T08:29:01.264Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验买家技术下载按钮能否取回同版配光文件",
+      "updated_at": "2026-12-14T08:29:01.264Z"
     },
     "C7-FREEZE-INBOX-CONTINUITY-DOT5": {
       "accept": "隔离双商户本地集群，正常入箱后通过已授权模拟工单暂停；先前打开的普通联系表单明确失败，不产生新询盘或回执，原收件箱保持，另一商户仍接到新询盘，记录单次处置审计。不验证真实运营、邮件、复核、解冻或外站。",
@@ -37393,6 +37683,35 @@
       "status": "ready",
       "title": "锁定买家补充询盘后内部协作备注与双语草拟的交接",
       "updated_at": "2026-12-13T10:51:26.556Z"
+    },
+    "D2-D3-UNIT-DRAFT-RETURN-DOT5": {
+      "accept": "完整迁移的合成询盘按本人接单读取同品同量、单位不同的清单快照，分别保存同文初稿及按清单手写的复核稿。放弃一单最新稿并重试，重开后按询盘恢复、按稿核对原文，另一单单位及审计不串，零首响零外发。不声称商品行由表单写入或自动生成回复。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:01.763Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D2-D3-UNIT-DRAFT-RETURN-DOT5",
+      "kind": "review",
+      "module": "D3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，D2-02/09、D3-01/06。80 迁移本地 PGlite 协议桥，仓储录入两位合成买家并轮派给同一销售。读取已存清单的 L-7 lamp 24.000 pcs 与 24.000 cartons；同文初稿后按相反顺序另存手稿。两次断开重连、旧保存重试、放弃件装复核稿并重试，件装单回本人初稿，箱装单仍为箱装复核稿。逐稿核原文和审计目标，四次创建、一次放弃，无首响、发件或出站事件。仅商户与清单行为夹具，无真实买家、模型、报价或支付。",
+          "ts": "2026-12-14T08:29:01.951Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定销售放弃一单最新回复后按原单位恢复两单手稿",
+      "updated_at": "2026-12-14T08:29:01.951Z"
     },
     "D2-D4-RETURN-CASEBOOK-DOT5": {
       "accept": "完整迁移的合成销售用实际已分配询盘入口打开新单，再从联系人历史找回旧编号及原备注标签；为新单单独记事，重开后两单原文、时间线、标签、审计及未首响状态各自保留，不出站。不声称页面已接备注或标签 API。",
@@ -44330,6 +44649,34 @@
       "status": "ready",
       "title": "锁定旧款下架并关联替代型号后，商品榜不转移历史浏览",
       "updated_at": "2026-12-14T08:18:14.986Z"
+    },
+    "G1-SOURCE-LOCALE-READBACK-DOT5": {
+      "accept": "合成店主在同一挂载点切换中英文，使用全迁移本地库与真实来源接口，暂存第一次空响应，另次读到已存来源后再送达旧空响应；显示保持新数据并能切回母语。无真实采集、外联或登录。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:29:02.162Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "ADM-UI",
+        "PKG-33"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G1-SOURCE-LOCALE-READBACK-DOT5",
+      "kind": "review",
+      "module": "G1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "G1-05。apps/admin/tests/g1-source-locale-readback-dot5.test.ts：本地 PGlite 全 80 迁移。合成有效店主，在同一 React 根上用后台语言动作和数据页正文中→英→中重渲染，三次真实 GET。先扣住已完成的中文空响应，预置三条合成历史浏览和一条表单开始，再切英文。原请求中止后仍交回旧空响应，页面保留社交媒体 2、自然搜索 1；切回中文次序和数字一致，不补零、不计表单。会话、Next 请求环境与传输延迟用夹具；不是浏览器导航、真实采集或外部分析服务。新测 1/1，关联三文件 27/27，后台类型、Biome、六锁通过。",
+          "ts": "2026-12-14T08:29:02.333Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户流量来源换语言重读后不被旧空响应覆盖",
+      "updated_at": "2026-12-14T08:29:02.333Z"
     },
     "G1-STORED-PAGEVIEWS-HISTORY": {
       "attempts": 0,

@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：流量来源换语言后保留新读数（G1-SOURCE-LOCALE-READBACK-DOT5）</h3>
+      <p>本地数据页切到英文读出两项来源，旧中文空响应晚到不覆盖已显示的记录，切回中文时数字与顺序不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：销售放弃件装复核稿后，箱装询盘保留自己的最新手稿（D2-D3-UNIT-DRAFT-RETURN-DOT5）</h3>
+      <p>新增仓储验收 1/1，相关 4 文件选测 10/10（其余 27 未选）。TS、Biome 和 14 份锁核验通过。非页面、自动写入清单或线上验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记下载按钮误指询价页（C7-DOWNLOAD-FILE-INTAKE-DOT5）</h3>
+      <p>仅复现并登记买家下载链接问题。未改源码、提交表单或部署；不代表自动上传或真实光度验证。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记灯具目录按分类筛选时误收配件（C7-CATEGORY-MATCH-INTAKE-DOT5）</h3>
+      <p>离线复现配件标题含类名后混入父子分类。仅登记，不改业务或部署。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记整柜估算少算整箱（B4-CARTON-COUNT-INTAKE-DOT5）</h3>
+      <p>20GP、40HQ 在整除时各发现少一箱的情形，交 dot2 修复；本次仅核验。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记产品表将支持定制识别为否（B1-OEM-BOOLEAN-INTAKE-DOT5）</h3>
+      <p>明确支持与待确认均被误作否，登记 dot2 修复，本次不改变解析行为。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：普通工单尚无自动首响期限（A7-TICKET-SLA-INTAKE-DOT5）</h3>
+      <p>已区分实际回复与显式期限，登记平台侧工作日历计算任务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：已停用设备的历史回执与备用邮件仍各归原单（A6-DEVICE-RECEIPT-RETENTION-DOT5）</h3>
+      <p>核对商户停用设备前后两条通知的历史保持与分批确认；不改实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记自举官网开户入口交接缺口（I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5）</h3>
       <p>区别 #1009 商户站和 #438、#732 的 apps/www /join 预检。仅本地请求证据，非线上故障结论；未开户、未修复，不改变 M-I7 状态。</p>
     </article>
