@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "03e509a0026db027de84ebc38f5107be89d140336df5b2fad82d5720a390e99d",
+  "head": "a2c3db265cc4e0a462906214099446a1099ff1ebb8c27762ae198cebfa7ff1ed",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6119,
+  "seq": 6121,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45463,6 +45463,26 @@
       "status": "completed",
       "title": "修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T18:54:54.730Z"
+    },
+    "FIX-OPS-DETAIL-RSC-BOUNDARY": {
+      "attempts": 0,
+      "created_at": "2026-12-14T17:47:53.029Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-OPS-DETAIL-RSC-BOUNDARY",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "将 parseJitState 与 parseTicketStatus 抽离至无 'use client' 的 apps/ops/src/components/workbench/detail-state.ts（client 组件保留 re-export 兼容锁定测试），/tenants/[tenantId] 与 /tickets/[ticketId] 服务端页面改从 detail-state 导入；新增锁定验收测试 apps/ops/tests/ops-detail-rsc-boundary.test.ts 并通过生产构建 HTTP 200 实测。",
+          "ts": "2026-12-14T17:47:53.265Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "修复运营台租户/工单详情页 RSC 服务端边界 500",
+      "updated_at": "2026-12-14T17:47:53.265Z"
     },
     "FIX-POLICY-CONCURRENCY": {
       "accept": "1. .github/workflows/agents-policy.yml 按 PR 编号配置 concurrency（cancel-in-progress: true）且保留原有 pull_request_target 最小权限边界；2. 锁定新验收测试并验证与 agents-automerge/agents-pr-healer 完全兼容",
