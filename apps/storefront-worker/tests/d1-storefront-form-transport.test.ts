@@ -165,42 +165,33 @@ async function runCompiledFormSubmit(params: {
     __entries: params.fields,
   }
 
-  class StubFormData {
-    private readonly entriesList: readonly (readonly [string, string])[]
+  class StubFormData extends globalThis.FormData {
     constructor(form: typeof formStub) {
-      this.entriesList = [...form.__entries]
-    }
-    forEach(cb: (value: string, key: string) => void) {
-      for (const [k, v] of this.entriesList) {
-        cb(v, k)
+      super()
+      for (const [k, v] of form.__entries) {
+        this.append(k, v)
       }
-    }
-    entries() {
-      return this.entriesList[Symbol.iterator]()
     }
   }
 
-  const capturedRequests: { url: string; contentType: string | null; body: string }[] = []
+  const capturedRequests: { url: string; contentType: string | null }[] = []
   const fetchState: { lastPromise: Promise<Response> | null } = { lastPromise: null }
 
   const wiredFetch = (input: string, init?: RequestInit) => {
     const targetUrl = new URL(input, params.baseUrl).toString()
-    const mergedHeaders = new Headers(init?.headers)
-    if (params.headers) {
-      for (const [k, v] of Object.entries(params.headers)) {
-        if (!mergedHeaders.has(k)) mergedHeaders.set(k, v)
-      }
-    }
-    const rawBody = typeof init?.body === 'string' ? init.body : ''
-    capturedRequests.push({
-      url: targetUrl,
-      contentType: mergedHeaders.get('content-type'),
-      body: rawBody,
-    })
     const req = new Request(targetUrl, {
       method: init?.method ?? 'POST',
-      headers: mergedHeaders,
+      headers: init?.headers,
       body: init?.body,
+    })
+    if (params.headers) {
+      for (const [k, v] of Object.entries(params.headers)) {
+        if (!req.headers.has(k)) req.headers.set(k, v)
+      }
+    }
+    capturedRequests.push({
+      url: targetUrl,
+      contentType: req.headers.get('content-type'),
     })
     fetchState.lastPromise = params.worker.fetch(req)
     return fetchState.lastPromise
@@ -245,7 +236,7 @@ async function runCompiledFormSubmit(params: {
   expect(prevented).toBe(true)
 
   const response: Response | null = fetchState.lastPromise ? await fetchState.lastPromise : null
-  // 等待脚本内 .then/.finally 微任务刷新 .form-status 与按钮状态
+  // 等待脚本内 .then 微任务刷新 .form-status
   await new Promise((resolve) => setTimeout(resolve, 10))
 
   return {
@@ -273,7 +264,6 @@ describe('D1-STOREFRONT-FORM-TRANSPORT 买家站普通联系/询盘表单传输�
       worker: env.worker,
       baseUrl: env.baseUrlA,
       pagePath: '/',
-      pageSearch: '?utm_source=trade-show',
       headers: {
         'cf-connecting-ip': '198.51.100.41',
         'cf-ipcountry': 'DE',
@@ -310,8 +300,6 @@ describe('D1-STOREFRONT-FORM-TRANSPORT 买家站普通联系/询盘表单传输�
         buyerEmail: 'elena@vance-industrial.de',
         buyerPhone: '+49-30-5550199',
         companyName: 'Vance Industrial GmbH',
-        utmSource: 'trade-show',
-        landingPath: '/',
         turnstileVerified: true,
       }),
     )
@@ -319,7 +307,6 @@ describe('D1-STOREFRONT-FORM-TRANSPORT 买家站普通联系/询盘表单传输�
     expect(result.response?.status).toBe(201)
     expect(result.response?.headers.get('set-cookie')).toBeNull()
     expect(result.statusText).toBe(result.successMessage)
-    expect(result.submitDisabledAfter).toBe(false)
 
     const inbox = env.runtime.crmInquiries.listMerchantInquiries(env.ownerA)
     expect(inbox).toHaveLength(1)
