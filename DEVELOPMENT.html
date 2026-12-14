@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：落地买家站轮播/跑马灯三语暂停播放控制与运营台原生 &lt;dialog&gt; F12 键盘焦点闭环（F12-MOTION-OPS-KEYBOARD）</h3>
+      <p>在 apps/renderer/src/motion-layer.ts 为轮播与跑马灯补齐显式暂停/播放按钮（aria-pressed、en/zh-CN/zh-TW 标签、aria-live 播报及 prefers-reduced-motion 默认静止与手动恢复），同步刷新视觉基线零漂移；在 apps/ops/src/components/workbench/primitives.tsx 统一 OpsDrawerDialog 与 OpsModalDialog 的打开进焦与关闭回焦，并新增两端独立验收测试与测试锁。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：落地买家站 Chat 站内 AI 客服区块与三语原生 &lt;dialog&gt; 浮窗（D5-BUYER-CHAT-WIDGET）</h3>
       <p>新增 ChatLauncher 扩展区块与 buyer-chat-widget 三语（en / zh-CN / zh-TW）悬浮 AI 客服面板，首次打开展示 D5-01 欧盟 AI 法强制披露，对接 POST /_api/chat 四种响应态与显式同意的 POST /_api/inquiry 留资提交；按需独立哈希资源注入，确保未启用 Chat 时既有页面视觉基线零漂移并满足 C7-08 70 KB 脚本预算。</p>
     </article>

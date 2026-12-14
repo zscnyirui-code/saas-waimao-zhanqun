@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "5e8eb27614f31dc5fc9a3a7cc8b163fdc92f689a75055b7fda5d1a3ae452e4be",
+  "head": "1fa675da96382fdee9e568281bb6cfb43894d615dfc71c2b99ff2d02b633c5c0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5745,
+  "seq": 5747,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -39597,6 +39597,26 @@
       "status": "ready",
       "title": "锁定社媒断开只撤待发帖、已发指标仍可查",
       "updated_at": "2026-12-13T10:12:12.096Z"
+    },
+    "F12-MOTION-OPS-KEYBOARD": {
+      "attempts": 0,
+      "created_at": "2026-12-14T08:02:41.458Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "F12-MOTION-OPS-KEYBOARD",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：motion / dialog / accessibility。1) 在 apps/renderer/src/motion-layer.ts 为自动滚动的 [data-carousel] 与 marquee 区域提供显式「暂停/播放」切换按钮，具备 aria-pressed、三语（en / zh-CN / zh-TW）可访问标签与 aria-live=\"polite\" 状态播报，兼容 prefers-reduced-motion: reduce 默认静止与手动恢复，并保持 C7-08 120 KB 延迟动效预算与视觉基线零漂移；2) 在 apps/ops/src/components/workbench/primitives.tsx 统一补齐 OpsDrawerDialog 与 OpsModalDialog 原生 <dialog> 打开自动进焦（确认弹窗优先聚焦安全取消按钮）、Esc/cancel/关闭按钮关闭后回焦触发按钮与零残留模态态；3) 独立验收测试锁定于 .eng/test-locks/f12-motion-and-ops-keyboard-tests.json。",
+          "ts": "2026-12-14T08:02:41.680Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "Renderer 轮播/跑马灯显式播放暂停控制（Figma 12）与运营台 F12 键盘焦点闭环（Figma 14）",
+      "updated_at": "2026-12-14T08:02:41.680Z"
     },
     "F2-CERT-SWEEP-REPLAN-DOT5": {
       "accept": "本地合成双证，经真实到期巡检后重生成两平台计划：先保留未到期来源，全到期时不接受无来源计划，续登记只使用新事实；不发帖或判断旧计划撤销。",
