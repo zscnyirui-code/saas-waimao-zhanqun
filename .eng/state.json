@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "b246c93fa4f6976e7a726cccd3eb7e7aa26221ee8dacdce04ef95bd6ffaa0dde",
+  "head": "a6a0ecede10019449ff6fc6139522780ae926a8176aa4bdbcb9ae0783b627080",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6098,
+  "seq": 6099,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29375,11 +29375,17 @@
       "id": "B1-WIZARD-ROW-TRACE",
       "kind": "fix",
       "module": "B1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 B1-WIZARD-ROW-TRACE（本地内存结构化向导与商户 RPC 沙盒验证，不含真实表格解析、真实数据库或线上发布）：在 @platform/catalog-facts 的 LedgerFactEntry / createCandidateFact / exportFactsCsv 中新增可选 sourceRowOrRegion 字段，并在 @platform/orchestration 的 importExternalMaterialsInWizard 中将过滤前原始条目引用（entry:N）随候选事实入账，确保空白/不合格项被过滤后，同文件材质冲突、同值重复项、确认回执与 CSV 导出均可按事实追溯原文件及过滤前条目位置，不按过滤后序号重编，也不伪造物理工作表行号。遵循 J2-03 先锁定 packages/rpc-client/tests/b1-wizard-row-trace.test.ts SHA-256（红灯验证后转绿）。",
+          "ts": "2026-12-14T15:52:32.604Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "向导导入后保留同文件候选的原始条目位置",
-      "updated_at": "2026-12-14T08:27:48.494Z"
+      "updated_at": "2026-12-14T15:52:32.604Z"
     },
     "B1-WIZARD-ROW-TRACE-INTAKE-DOT5": {
       "accept": "用合成向导条目和分文件对照，核对筛选后材质冲突、确认、重读与导出能否区分同文件内的出处。位置丢失只登记 Dot2 修复，不改源码、原锁或真实数据。",

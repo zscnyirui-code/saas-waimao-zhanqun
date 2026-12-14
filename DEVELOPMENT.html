@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：向导导入后保留同文件候选的原始条目位置（B1-WIZARD-ROW-TRACE）</h3>
+      <p>向导结构化导入在候选事实入账、冲突列表、确认回执与 CSV 导出中保留过滤前原始条目引用（entry:N），支持区分同文件同值重复项。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：只读列出本店已有票据引用（A5-INVOICE-REF-READ-PG）</h3>
       <p>新增 @platform/db-repositories/invoice-refs（listMerchantInvoiceRefsInDb），按 wallet.manage 读权限与本店会话稳定排序列出无损最小单位金额、日期与作废状态，剥离存储键与外部编号并区分真空表与读取错误。</p>
     </article>
