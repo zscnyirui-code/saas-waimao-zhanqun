@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "ef57c343531ae644dcca492572efeda2934182d8e38c231669651dcd0956ff2e",
+  "head": "1a6f53ae727734b351077e02c6e104bdb06b1704e088c640d05fe0b5803699ba",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5988,
+  "seq": 5990,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -37261,11 +37261,17 @@
       "id": "D1-BUYER-COMPANY-CRM",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已打通买家明填公司名保留至商户 inquiries.list（衔接 D1-BUYER-COMPANY-INTAKE-DOT5）：在 @platform/crm-inquiries InquiryRecord 与 submitInquiry 中按询盘编号保留买家显式提交的非空去首尾空白 companyName，未填写时不设、不从邮箱域名或正文推断，保持 inferredCompanyDomain 与意向评分彼此独立，同幂等键重试保持原编号、原公司名与创建时间不变；在 redactInquiryForViewer 中对 VIEWER（redact_contact）同步剥离 companyName，Worker 公开回执不返回公司名。（本地合成集群测试验证）",
+          "ts": "2026-12-14T11:30:08.148Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "保留买家明填的公司名供商户按询盘号查阅（Dot3）",
-      "updated_at": "2026-12-14T08:13:06.417Z"
+      "updated_at": "2026-12-14T11:30:08.148Z"
     },
     "D1-BUYER-COMPANY-INTAKE-DOT5": {
       "accept": "两家合成公司及未填对照经本地 Worker JSON、内存 CRM 和授权店主 inquiries.list 核对原名、域名、意向标志及同键重试。仅登记 Dot3 修复，不改权限，公开回执不得返回公司名。",
@@ -38240,11 +38246,17 @@
       "id": "D2-GROUPED-QTY-SUMMARY",
       "kind": "fix",
       "module": "D2",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "J2-03 TDD 锁定 packages/crm-inquiries/tests/d2-grouped-qty-summary.test.ts（SHA-256: bda3a9fa630370c99137b1cebac15bd1377ae9a4be43debbaf7ccd0aae995fe8，先证 6 项尾数截断红灯）。更新 packages/crm-inquiries/src/reply-assistant-impl.ts 中 QUANTITY_WITH_UNIT_RE：完整匹配带千分/分组符（点号、逗号、窄空格 U+202F、不换行空格、细空格、撇号等）与原单位的数量词，并用负向后行断言禁止从分组符之后截取尾数；不覆盖明填 requestedQuantity、不猜地区格式或换算、不改原文与未首响状态，完整保留 #921 明填优先于裸数字、出现顺序去重及单品/多品回退契约（本地内存/沙盒核验）。",
+          "ts": "2026-12-14T11:28:35.529Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "询盘摘要保留带分组符的完整数量和原单位（Dot3）",
-      "updated_at": "2026-12-14T08:20:23.213Z"
+      "updated_at": "2026-12-14T11:28:35.529Z"
     },
     "D2-INBOX-ARRIVAL-CURSOR-DOT5": {
       "accept": "本地全迁移 PGlite，合成询盘真实入库轮派、两销售各按国家与新单读取 20+1。翻页间重复提交旧单，再来匹配和不匹配的新单。旧游标续读不漏不重复，刷新各 20+2，按原编号核原文；每笔仅分派一次，重放不耗轮次。无真实站点、发信或付款。",
