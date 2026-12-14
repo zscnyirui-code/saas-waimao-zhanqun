@@ -138,7 +138,7 @@ function buildSteps(pkgs, missing) {
   for (const p of pkgs) {
     // 执行包自己 package.json 里的 test 脚本（与 build 步骤同一种做法），脚本里的环境变量前缀照样生效。
     // 以前直接调 node_modules/.bin/vitest run、绕过了脚本，脚本写坏了也照样通过（FRZ-08，PLATFORM_DB_ONLY_RANGE 的编号段写法）
-    if (hasTest(p)) steps.push({ name: `test:${p.short}`, kind: 'test', cwd: p.rel, cmd: '/bin/sh', args: ['-c', p.scripts.test], env: { PATH: scriptPath(p) }, required: true, timeoutMs: 20 * 60_000 })
+    if (hasTest(p)) steps.push({ name: `test:${p.short}`, kind: 'test', cwd: p.rel, cmd: '/bin/sh', args: ['-c', p.scripts.test], env: { PATH: scriptPath(p) }, required: true, timeoutMs: 30 * 60_000 })
   }
   const globTests = (dir) =>
     fs.existsSync(path.join(ROOT, dir))
@@ -158,7 +158,7 @@ function buildSteps(pkgs, missing) {
   steps.push({ name: 'check:links', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/check-links.mjs'], required: true })
   steps.push({ name: 'check:workflows', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/check-workflows.mjs'], required: true })
   if (process.env.ACCEPT_LOCKED_VERIFY_ACTIVE !== '1') {
-    steps.push({ name: 'verify:locked-tests', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/verify-locked-tests.mjs', '--skip-tools-node'], required: true, timeoutMs: 20 * 60_000 })
+    steps.push({ name: 'verify:locked-tests', kind: 'gate', cwd: '.', cmd: node, args: ['tools/accept/verify-locked-tests.mjs', '--skip-tools-node'], required: true, timeoutMs: 35 * 60_000 })
   }
   steps.push({ name: 'eng:verify', kind: 'gate', cwd: '.', cmd: node, args: ['tools/eng/cli.mjs', 'verify'], required: true })
   // 按需的步骤：显式要了才跑，跑了就是必过项。依赖漏洞扫描要联网；退出码 3 表示没能核实（离线），记为 unverified，不算通过

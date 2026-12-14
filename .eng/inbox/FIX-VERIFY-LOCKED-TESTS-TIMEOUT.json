@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-VERIFY-LOCKED-TESTS-TIMEOUT",
+      "title": "优化 verify:locked-tests 分片并发执行与超时预算，解除 CI 20 分钟超时阻塞",
+      "kind": "infra",
+      "priority": "P0",
+      "module": "J3",
+      "deps": ["FRZ-05"],
+      "accept": "1. verifyLockedTestsExecuted 对大包（>80 文件）按批拆片并以有界并发（默认 2，可配置 1..4）真实执行全部锁定测试并汇总每个文件结果；2. 任意测试失败、缺失或跳过仍严格 fail-closed 返回 ok: false；3. tools/accept/run.mjs 的 verify:locked-tests 保留 required: true 且超时预算 >= 35 分钟，.github/workflows/agents-ci.yml timeout-minutes >= 90；4. 新增独立锁定测试在修复前红灯、修复后全绿，现有 eng 与 accept 门禁全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-VERIFY-LOCKED-TESTS-TIMEOUT",
+      "text": "巡检确认仓内锁定清单已增至 966 份 / 1100 个测试文件（apps/admin 296、db-repositories 121），导致 tools/accept/verify-locked-tests.mjs 串行跑 36 个包频繁触发 run.mjs 20 分钟上限（verify:locked-tests timeout 1200.1s），阻塞 P0 PR #1212（LAUNCH-P0-INQUIRY-WORKER-PG）、#1213（LAUNCH-P0-ADMIN-CORE-WIRING）及大批开放 PR。已在保留全部锁测、零豁免与 fail-closed 的前提下：1）在 verify-locked-tests.mjs 对 >80 文件大包分片并以 LPT 有界并发（默认 2）异步执行且输出最慢包耗时统计；2）在 run.mjs 将 test:<pkg> 提至 30m、verify:locked-tests 提至 35m；3）在 agents-ci.yml 将 timeout-minutes 提至 90。新增锁定测试 tools/accept/tests/fix-verify-locked-tests-timeout.test.mjs（.eng/test-locks/locks-fix-verify-locked-tests-timeout-tests.json）已证实先红后绿。因修改受保护路径 tools/accept/ 与 .github/workflows/，按 §3.17/§3.19 自贴 agents:manual 交由 agents-automerge 自动合并。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "FIX-VERIFY-LOCKED-TESTS-TIMEOUT",
+      "title": "修复 verify:locked-tests 20 分钟超时阻塞：大包分片有界并发与预算提升",
+      "summary": "在 verify-locked-tests.mjs 落地 >80 文件分片与 LPT 有界并发（默认 2）执行并打印各包耗时统计，将 run.mjs 的 verify:locked-tests 超时提至 35 分钟、agents-ci.yml 作业超时提至 90 分钟，解除 P0 与主干 PR 的 CI 超时阻塞。"
+    }
+  ]
+}
