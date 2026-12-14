@@ -28,6 +28,7 @@ export async function executeScheduledJob(
       let reminder7DaysCount = 0
       let affectedPageCount = 0
       let cancelledSocialPostCount = 0
+      let republishedTenantCount = 0
 
       for (const tenantId of tenantIds) {
         const res = await runtime.catalogFacts.runCertificateExpirySweep(tenantId, today)
@@ -36,6 +37,16 @@ export async function executeScheduledJob(
         reminder7DaysCount += res.reminder7DaysCertIds.length
         affectedPageCount += res.affectedPageIdsToRepublish.length
         cancelledSocialPostCount += res.cancelledSocialPostIds.length
+        if (res.expiredFactIds.length > 0 && res.affectedPageIdsToRepublish.length > 0 && deps.republishTenantSiteAfterCertExpiry) {
+          const republished = await deps.republishTenantSiteAfterCertExpiry({
+            tenantId,
+            expiredFactIds: res.expiredFactIds,
+            affectedPageIds: res.affectedPageIdsToRepublish,
+          })
+          if (republished) {
+            republishedTenantCount += 1
+          }
+        }
       }
 
       return {
@@ -45,6 +56,7 @@ export async function executeScheduledJob(
         reminder7DaysCount,
         affectedPageCount,
         cancelledSocialPostCount,
+        republishedTenantCount,
       }
     }
 

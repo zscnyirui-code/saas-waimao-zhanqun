@@ -35,6 +35,12 @@ export interface PlatformSchedulerDeps {
   /** 最近成功发布的规范化主机；没有发布信息时沿用默认子域。 */
   readonly getPublishedStorefrontHost?: (tenantId: string) => string | undefined
   readonly getExternalPointedHostnames?: () => readonly string[]
+  /** B2-10 证书到期巡检发现受影响页面后，触发对应租户站点撤下过期证书并重发 */
+  readonly republishTenantSiteAfterCertExpiry?: (params: {
+    readonly tenantId: string
+    readonly expiredFactIds: readonly string[]
+    readonly affectedPageIds: readonly string[]
+  }) => Promise<boolean>
   readonly now?: () => Date
   readonly leaseTtlMs?: number
 }
