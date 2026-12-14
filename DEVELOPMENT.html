@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：保留买家明填公司名供商户按询盘号查阅（D1-BUYER-COMPANY-CRM）</h3>
+      <p>CRM 询盘入库按编号保留买家显式提交的 companyName 供授权成员 inquiries.list 查阅，未填不推断、同键重试保持原值不变，且 VIEWER 脱敏与公开回执不透出公司名。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：询盘摘要保留带分组符的完整数量与原单位（D2-GROUPED-QTY-SUMMARY）</h3>
       <p>修复 CRM Hub summarizeAndDetectInquiryLanguage 对德语点号、西语点号、窄空格 U+202F 等带分组符数量词只截取尾数的问题，原样保留完整分组数词与原单位且不覆盖明填结构化数量。</p>
     </article>
