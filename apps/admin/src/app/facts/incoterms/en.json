@@ -21,6 +21,7 @@
   "signIn": "Sign in",
   "forbidden": "You don’t have permission for this action.",
   "missing": "No company profile was found.",
+  "createProfile": "Go to company profile",
   "failed": "Trade terms are temporarily unavailable.",
   "unknown": "Save result unknown. Reload to check before making any further changes.",
   "conflict": "The company profile changed. Reload before editing again.",

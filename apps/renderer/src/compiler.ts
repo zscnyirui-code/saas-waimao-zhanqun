@@ -1951,6 +1951,14 @@ export function compileSinglePageForLocale(
     chatScriptTag = `\n<script src="/${escapeHtml(plan.chatAssets.jsPath)}" defer></script>`
   }
 
+  const needsFallbackH1 =
+    (page.type === 'CONTACT' || page.type === 'PRIVACY' || page.type === 'TERMS' || page.type === 'NOT_FOUND') &&
+    !/<h1\b/i.test(mainHtml) &&
+    rootTitle.trim().length > 0
+  const effectiveMainHtml = needsFallbackH1
+    ? `<h1 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">${escapeHtml(rootTitle)}</h1>${mainHtml}`
+    : mainHtml
+
   const html = [
     '<!doctype html>',
     `<html lang="${escapeHtml(locale)}"${isRtl(locale) ? ' dir="rtl"' : ''}>`,
@@ -1969,7 +1977,7 @@ export function compileSinglePageForLocale(
     '</head>',
     '<body>',
     headerHtml,
-    `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${mainHtml}</main>`,
+    `<main id="main-content" class="site-main"${ctx.annotatedFaqQuestions?.size ? ' itemscope itemtype="https://schema.org/FAQPage"' : ''}>${effectiveMainHtml}</main>`,
     consentHtml,
     chatWidgetHtml,
     footerHtml + scriptTag + chatScriptTag,
