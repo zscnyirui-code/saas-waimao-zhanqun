@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "de2fc223ca5d53d1a34acebde0e457b01d0e33e06ced37c9523c4362f639f22c",
+  "head": "99867f322eada4953284d0aa064c28cd7f53f616129f229ed6fefb59e7dcc0b4",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5687,
+  "seq": 5698,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29780,6 +29780,31 @@
       "title": "验收阶梯价单档到期阻断及换价后双语发布",
       "updated_at": "2026-12-13T11:23:03.309Z"
     },
+    "B4-LOCALE-REFRESH-DATASHEET-DOT5": {
+      "accept": "同一合成灯具中文名更新，英繁均待更新；商户依次显式采纳按最长词匹配且型号禁译的两种标准译名，每次只清对应标记。读回各版快照及中英 HTML 规格书，核未改语种、历史和型号。仅进程内，无自动翻译、PDF、模型或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:54:06.017Z",
+      "deps": [
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B4-LOCALE-REFRESH-DATASHEET-DOT5",
+      "kind": "review",
+      "module": "B4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B4-07/12/13 与 B7-01/02/03：在进程内 PIM 将 Lp-007 面板灯改为嵌入式面板灯。术语库同时有长短词，按商品快照原文核对两种候选译名及禁译型号，未调用重写。显式逐语保存，待更新语种由英繁两种减至仅繁中，最后清空。四版均核对三语文案、SKU 和型号；共九次生成中英 HTML 规格书，未保存英文前沿用旧稿，繁中保存不影响中英。Vitest 新增 1/1，相关回归 19/19；类型、Biome 与四份测试锁通过。仅合成商品，未接模型、数据库或发布。",
+          "ts": "2026-12-14T04:54:06.225Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收商品中文改名后英繁文案分批采纳与双语规格书逐版读回",
+      "updated_at": "2026-12-14T04:54:06.225Z"
+    },
     "B4-MARKET-CERT-HINTS-READ": {
       "accept": "只读取行业包已有提示，不声称产品取得认证",
       "attempts": 0,
@@ -31227,6 +31252,32 @@
       "status": "ready",
       "title": "验收商品术语更正后旧译文复核与编辑器预览",
       "updated_at": "2026-12-13T11:23:40.969Z"
+    },
+    "B7-TERM-UPGRADE-READBACK-DOT5": {
+      "accept": "隔离旧版 PGlite 先写入合成双语术语再运行当前迁移；编号备注保留，单一语言对更新不影响其余。分页、兼容读取和审计去重；无实际升级、模型或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:54:06.478Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B7-TERM-UPGRADE-READBACK-DOT5",
+      "kind": "review",
+      "module": "B7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B7-01：隔离 PGlite 从 0350 的 34 个迁移起步，旧中文仓储预存 4 条灯具译名，原 migrateUp 在同库追加 46 个迁移至 1012。验证全部 80 个文件已应用，无待执行、修改或缺失；四条 ID、备注及默认 zh-CN 均保留。编辑仅更正简中到英文，查看者沿修改前游标续读；同值重试不新增审计。Vitest 新增 1/1，兼容、写入、分页回归 13/13；类型、Biome、4 份锁校验通过。未连接真实数据库、模型或发布服务，不代表评估集命中率。",
+          "ts": "2026-12-14T04:54:06.671Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收旧版中文商品术语带数据升级后按语言对更正与回读",
+      "updated_at": "2026-12-14T04:54:06.671Z"
     },
     "B7-TM-PG": {
       "attempts": 0,
@@ -33685,6 +33736,38 @@
       "status": "ready",
       "title": "验收商户调整双语证书墙后静态搜索与买家正文同步切换",
       "updated_at": "2026-12-13T20:12:27.127Z"
+    },
+    "C7-COMPARE-CATALOG-CUTOVER-DOT5": {
+      "accept": "本地确认两款合成商品起订量，从 Worker 静态索引进入同页对比表和反序目录，沿目录实际链接核对两款详情。只更正一款并显式换绑，增量编译未发布仍见旧版，发布后索引、表格、目录与该款详情同步，另一款不变。无真实搜索、商户发布接口或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:54:06.946Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-COMPARE-CATALOG-CUTOVER-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C7-01/03/10、C1-03：本地合成商户确认 TL-12、TL-120 的 MOQ 为 500、750 件，首发后更正前者为 200 件并显式换绑。仅对比页与 TL-12 详情增量重编；发布前四份响应仍等于原版，发布后英文静态索引摘要、表头对应值、反序目录与链接详情一致，TL-120 详情字节不变。三轮 Worker 共 12 次 GET 均 200；Vitest 新增 1/1，含关联回归 4/4；Worker 类型、Biome、验锁通过。MWG: responsive-table、html。非商户发布接口、真机搜索、线上部署或自动换绑。",
+          "ts": "2026-12-14T04:54:07.160Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收买家对比表、反序目录与两款详情的起订量同步切换",
+      "updated_at": "2026-12-14T04:54:07.160Z"
     },
     "C7-FREEZE-INBOX-CONTINUITY-DOT5": {
       "accept": "隔离双商户本地集群，正常入箱后通过已授权模拟工单暂停；先前打开的普通联系表单明确失败，不产生新询盘或回执，原收件箱保持，另一商户仍接到新询盘，记录单次处置审计。不验证真实运营、邮件、复核、解冻或外站。",
@@ -37674,6 +37757,26 @@
       "title": "为本人当前接单询盘保存内部报价草稿",
       "updated_at": "2026-12-14T03:56:00.871Z"
     },
+    "E1-OWN-INQUIRY-QUOTE-DRAFT-HTTP": {
+      "accept": "Dot3：只增加后台同源显式 POST，将可信当前成员会话与路径中的询盘 ID、显式币种和同操作键传给 #970 的已导出仓储。不得从调用方接受租户、联系人、创建或接单身份，不绕过当前接单、报价及询盘权限；成功统一返回最小内部 id/status 与私有不缓存回执，重试只返回同一项，冲突及不允许状态按现有安全契约处理。先独立锁隔离验收，再覆盖合法创建、同键重试、错误/改派/跨租户不写与不会误报成功。不得改旧锁、生产、数据模型、有价行项、编号、链接、发送或对外入口。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:54:07.457Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-OWN-INQUIRY-QUOTE-DRAFT-HTTP",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "为本人接单的询盘提供内部报价草稿接口",
+      "updated_at": "2026-12-14T04:54:07.457Z"
+    },
     "E1-PROFORMA-EMPTY-LINES": {
       "accept": "仅在 packages/transactional-docs/src/proforma.ts 的现有离线单据生成入口校验已批准非草稿快照。按 0610 报价发送至少一行的规则，空明细即使合计为零也应抛 AppError(invalid_input)，不可输出正式单据；不得补行或修改报价。保留草稿及未审批预览、既有冷静期 precondition_failed 优先级、明细小计与安全整数总额校验、报价状态与到期边界。以中英文合成输入从 createTransactionalDocsEngine().renderProformaInvoice 锁定 SENT、VIEWED 无明细拒绝、草稿预览及冷静期；有实际明细且单价为零的免费样品仍可生成，正常单据的 HTML、纯文本和摘要保持一致。不改业务审批、HTML 模板、样式、交易或外部服务，不访问核验链接、不发信、不付款、不操作生产。",
       "attempts": 0,
@@ -39111,6 +39214,33 @@
       "status": "ready",
       "title": "锁定社媒断开只撤待发帖、已发指标仍可查",
       "updated_at": "2026-12-13T10:12:12.096Z"
+    },
+    "F2-CERT-SWEEP-REPLAN-DOT5": {
+      "accept": "本地合成双证，经真实到期巡检后重生成两平台计划：先保留未到期来源，全到期时不接受无来源计划，续登记只使用新事实；不发帖或判断旧计划撤销。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:54:07.697Z",
+      "deps": [
+        "PKG-08",
+        "PKG-12",
+        "PKG-19",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "F2-CERT-SWEEP-REPLAN-DOT5",
+      "kind": "review",
+      "module": "F2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "B2-10 × F2-01/04。packages/rpc-client/tests/f2-cert-sweep-replan-dot5.test.ts：本地商户经 certificates.register 登记合成证书，同一内存运行时执行三次 CERT_EXPIRY_SWEEP。两次到期日分别核对巡检前后 facts.list、账本 EXPIRED 及两条 SYSTEM fact.expire，区别于仅按日期过滤。social.generatePlan 不传事实快照；LinkedIn 与 Facebook 每端 2→1→无来源 412 precondition_failed→新证 1，共 8 个独立槽位。Vitest 新增 1/1、含回归 5 文件 12/12，rpc-client 类型检查、Biome 与测试锁通过。未触发外联、邮件、社媒发布或模型调用。",
+          "ts": "2026-12-14T04:54:07.891Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对证书分批到期后双平台新排期仅引用有效来源",
+      "updated_at": "2026-12-14T04:54:07.891Z"
     },
     "F2-FACT-PLAN-RPC-DOT5": {
       "accept": "合成商户经真实本地 RPC 确认和更正公司、产品资料；两平台内容计划只引用当时确认的数据，待确认更正不抢替，确认后更新且不重复。",
@@ -44414,6 +44544,31 @@
       "status": "ready",
       "title": "复核 ab382973 后的主线合并、测试锁与部署证据",
       "updated_at": "2026-12-13T09:45:31.945Z"
+    },
+    "J4-POSTCAC4F9AD-LAUNCH-RECEIPTS-DOT5": {
+      "accept": "固定 (cac4f9ad,6aa4ae3f]，逐笔核对首父分类、锁测和台账归并，复核末段已有部署回执与商户发布、买家询盘证据边界；无评分表不估算，不访问主机或签署 XR。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:54:08.140Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J4-POSTCAC4F9AD-LAUNCH-RECEIPTS-DOT5",
+      "kind": "review",
+      "module": "J4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "仅复盘 (cac4f9ad, 6aa4ae3f]。89 笔首父：46 个 PR、43 次归并；36 锁和 36 测试对齐，逐笔回读 35 项新增、52 条笔记、5 项销项和 33 条日志。末七笔的四个部署作业通过五项回执核对，仅证测试服后台与数据库。三步询盘和普通表单分别核对，不把商户发布预检、草稿读取或沙盒状态当作完整验收。未接触主机、部署、重跑业务或签署 XR。",
+          "ts": "2026-12-14T04:54:08.332Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "复核 cac4f9ad 后买家询盘、商户入口和测试服部署回执",
+      "updated_at": "2026-12-14T04:54:08.332Z"
     },
     "J4-POSTE05E90AA-LAUNCH-RECEIPTS-DOT5": {
       "accept": "固定 (e05e90aa,83c481dc]，按第一父链区分业务、后台、验收和纯登记及报告；逐一核对新增锁、测试散列和 push 回执，按部署、商户、买家三条路径区分已合入与实际环境尚缺证据，给出只读复核命令。",
