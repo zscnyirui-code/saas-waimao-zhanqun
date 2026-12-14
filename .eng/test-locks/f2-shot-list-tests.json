@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T00:25:00.000Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/f2-shot-list.test.ts",
+      "sha256": "21399be4f6d136bc49c821d446e55099b7a954bc95bd674f542635af9efb11db"
+    }
+  ]
+}
