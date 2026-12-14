@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D3-FOLLOWUP-DRAFT-LOCALE-INTAKE-DOT5",
+      "title": "核对报价跟进草稿的买家语言与商户对照",
+      "kind": "review",
+      "priority": "P2",
+      "module": "D3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-10",
+        "PKG-32"
+      ],
+      "accept": "对照 D3-01/03/09、0540 与本地跟进草稿入口，区分阶段修复、双语回复及提醒调度；只登记独立 R2 语言缺口，不发送。"
+    },
+    {
+      "op": "task_add",
+      "id": "D3-FOLLOWUP-DRAFT-LOCALE",
+      "title": "跟进草稿按买家语言起草并附商户语言对照",
+      "kind": "feature",
+      "priority": "P2",
+      "module": "D3",
+      "parent": "M-D3",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-10",
+        "PKG-32"
+      ],
+      "accept": "Dot3 R2：本地按已知买家语言出主题正文，附商户所用语言对照，不以单据语言代替买家语言。锁测英简互换、同批多买家语言不串，3/7/14 天保留原阶段、已回退出及旧调用英文兼容。只出待确认草稿，不接调度、模型或发送。"
+    },
+    {
+      "op": "task_note",
+      "id": "D3-FOLLOWUP-DRAFT-LOCALE-INTAKE-DOT5",
+      "text": "648298dd。V4.4:1130/1132/1138 与 0540:44–49 将 D3-09 归入 FOLLOW_UP。reply-assistant-impl.ts:387–431 不收语言，三阶段均固定英文且无商户对照，未见调用方补译。#845 已区分时点；#914 仅双语回复事实行。核验仅对照源码与原锁，未发信。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D3-FOLLOWUP-DRAFT-LOCALE-INTAKE-DOT5",
+      "title": "登记跟进草稿语言缺口",
+      "summary": "仅 R2 草稿生成范围，非提醒或投递。"
+    }
+  ]
+}
