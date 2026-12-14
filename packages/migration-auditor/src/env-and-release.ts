@@ -204,7 +204,7 @@ function lexSql(sql: string): SqlToken[] {
     if (/\s/.test(c)) {
       i++
     } else if (c === '-' && d === '-') {
-      while (i < n && sql[i] !== '\n') i++
+      while (i < n && sql[i] !== '\n' && sql[i] !== '\r') i++
     } else if (c === '/' && d === '*') {
       let depth = 1
       i += 2
@@ -265,9 +265,13 @@ function lexSql(sql: string): SqlToken[] {
   return out
 }
 
+/** 词法器已略过注释和空白；剩下的分号只分隔语句，不代表提供了动作。 */
+function hasStatement(tokens: readonly SqlToken[]): boolean {
+  return tokens.some((token) => token.kind !== 'punct' || token.text !== ';')
+}
+
 /** 收缩前的正向 SQL 只做词法检查，不执行计划，也不验证回退能力。 */
-function findDestructiveSql(sql: string, phase: 'EXPAND' | 'MIGRATE_DUAL_WRITE'): string[] {
-  const toks = lexSql(sql)
+function findDestructiveSql(toks: readonly SqlToken[], phase: 'EXPAND' | 'MIGRATE_DUAL_WRITE'): string[] {
   const found = new Set<string>()
   const w = (k: number) => (toks[k]?.kind === 'word' ? toks[k]?.text : undefined)
   let onConflict = false
@@ -579,15 +583,16 @@ export function createEnvAndReleaseGovernanceService(opts: {
       }
 
       for (const step of input.steps) {
-        if (!step.sql.trim()) {
+        const forward = lexSql(step.sql)
+        if (!hasStatement(forward)) {
           violations.push(`阶段 ${step.phase} 缺少正向执行 SQL`)
         }
-        if (!step.rollbackSql.trim()) {
+        if (!hasStatement(lexSql(step.rollbackSql))) {
           violations.push(`阶段 ${step.phase} 缺少可回退 rollbackSql`)
         }
 
         if (step.phase === 'EXPAND' || step.phase === 'MIGRATE_DUAL_WRITE') {
-          for (const label of findDestructiveSql(step.sql, step.phase)) violations.push(`${step.phase} 阶段禁止破坏性语句：${label}`)
+          for (const label of findDestructiveSql(forward, step.phase)) violations.push(`${step.phase} 阶段禁止破坏性语句：${label}`)
         }
 
         if (step.phase === 'MIGRATE_DUAL_WRITE' && !step.dualWriteFlagKey?.trim()) {
