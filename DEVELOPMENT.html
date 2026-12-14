@@ -10,6 +10,34 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记目录价格向报价预填交接时的币种缺口（E1-PREFILL-CURRENCY-INTAKE-DOT5）</h3>
+      <p>本地合成目录三种币值预填结果无法区分。仅登记兼容契约，不表示已接通或影响实际报价。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记未选品表单的数量读回缺口（D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5）</h3>
+      <p>单独登记询盘级上下文，不改商品语义，未实施。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记自动商品页配图缺口（C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5）</h3>
+      <p>仅登记，未修复或上线。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：补充手机编辑标题不失焦自动保存的跨层验收（C3-MOBILE-AUTOSAVE-READBACK-DOT5）</h3>
+      <p>合成商户从实际输入到草稿落库、重挂及版本差异，确认最后一次输入只保存一版。仅新增测试与独立锁。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：核对商户询价表单配置持久化（C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5）</h3>
+      <p>只登记重启读回与同版编译缺口，区别于 #1116 本地链、#1122 发布切换。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：询价数量改回选填后的双语发布验收（C3-INQUIRY-RPC-REVISION-DOT5）</h3>
+      <p>合成店主通过本地管理接口两次改动，预览随编辑更新，买家页只在重发后切换。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：清洁电器吸力三份来源的商户选源验收（B6-SUCTION-THREE-SOURCE-REVIEW-DOT5）</h3>
+      <p>等价压力不报冲突，AW 独立保留，确认只替代所选型号。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：已发布站点的指定首页合成探针收到 404 时计入可用性错误（I6-HOMEPAGE-404-SLO）</h3>
       <p>SLO 评估将正常对外服务租户的指定首页合成探针（HOMEPAGE）404 计入可用性错误率，保留原状态码、询盘采样及 100 bps 告警阈值，任意访客缺页与紧急冻结停服不受影响。</p>
     </article>

@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "ace37f1139e891d237f33d9d2dd7e97aa466f7a34f1457c78012955dd11d46dc",
+  "head": "eeec6ab6fa386f00af06284a894f1b823e2e8e41e8284a2fe3f0b6b07167f908",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6021,
+  "seq": 6042,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -32382,6 +32382,42 @@
       "title": "商户录入无线协议和食品接触材质声明时使用内置行业包高风险下限",
       "updated_at": "2026-12-13T07:22:03.608Z"
     },
+    "B6-SUCTION-THREE-SOURCE-REVIEW-DOT5": {
+      "accept": "两款合成清洁电器，确认映射后将 CSV 与表格候选按型号显式传入本地商户 RPC。同款 21 kPa 与 21000 Pa 不冲突，另一份 AW 保留原单位并提示选源；确认前旧值不变，确认后仅替代所选型号，核对未选来源、原文件和导出。不含自动接入、生产库或发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:11.014Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B6-SUCTION-THREE-SOURCE-REVIEW-DOT5",
+      "kind": "review",
+      "module": "B6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "648298dd，#1119 后验收 B1-08/09、B6-01/03、B2-02/03/08/14。两款清洁电器倒序出现在中文 CSV 与英文表格，VC-7 的 21 kPa 与 21000 Pa、VC-70 的 19.5 kPa 与 19500 Pa 均无冲突。第三份 CSV 为 VC-7 提供 120 AW，商户冲突列表仅该型号列出三份候选，原值 18000 Pa 不变。店主明确选 AW 后旧值被替代，VC-70 不变；逐项核对文件摘要、行列出处、导出七行含四份未选草稿及确认审计。",
+          "ts": "2026-12-14T13:34:11.231Z"
+        },
+        {
+          "actor": "codex:dot5",
+          "text": "新增 packages/rpc-client/tests/b6-suction-three-source-review-dot5.test.ts 1/1，关联解析 2/2（2 未选）及商户回归 3/3，RPC 包 tsc、Biome、独立验锁通过。合成文件经本地解析、按型号显式提交至内存 RPC；不证明自动导入、浏览器、生产库或发布，无模型及外发。",
+          "ts": "2026-12-14T13:34:11.430Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验同款吸力三份来源在商户选源前后的读回",
+      "updated_at": "2026-12-14T13:34:11.430Z"
+    },
     "B7-DNT-CASE-TIE": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:25.672Z",
@@ -34116,6 +34152,92 @@
       "title": "验收行内缩短提案的采纳、撤销与双语重发",
       "updated_at": "2026-12-13T11:22:02.867Z"
     },
+    "C3-INQUIRY-RPC-REVISION-DOT5": {
+      "accept": "同一合成店主通过本地管理 RPC 保存并读回数量必填，发布后改为选填并更正双语标签与提示。原预览立即更新，重发前旧页不变，重发后英简首页及联系页各一处数量且固定必填仍在。不提交询盘、不访问外部服务。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:11.689Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-13",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-22",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-INQUIRY-RPC-REVISION-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C3-12、D1-12。648298dd；packages/local-server/tests/c3-inquiry-rpc-revision-dot5.test.ts。同一合成店主的两种语言会话走 editor.configureInquiryForm 与 editor.getInquiryFormSettings。采购数量由必填改为选填并更新双语标签及 data-success-message。原预览立即可见，重发前旧版四页完整不变；两次 site.compileAndPublish 回执对应不同版本，Worker 12 次 GET 核实英简首页和联系页，数量唯一、姓名邮箱留言同意仍必填。新测 1/1，#1116 正向 1/1（另 1 未选），相邻四文件 4/4，包类型、Biome、六锁通过。仅进程内沙箱，未验后台页面、提交表单、实际送达、数据库或部署。",
+          "ts": "2026-12-14T13:34:11.901Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定询价表单经管理 RPC 二次调整后双语预览与重发结果",
+      "updated_at": "2026-12-14T13:34:11.901Z"
+    },
+    "C3-INQUIRY-SETTINGS-PG": {
+      "accept": "Dot2 负责商户仓储和接口，Dot4 接 Admin。锁测合成商户正常保存采购数量必填、英简标签和成功提示，重启进程同库读回；同站同版预览与发布编译 HTML 核对数量唯一、必填和文案一致，固定必填保留，旧版及未配置站点不变。不切版、部署或提交询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:12.583Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "C3-PUCK-B",
+        "PKG-16",
+        "PKG-18",
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-INQUIRY-SETTINGS-PG",
+      "kind": "feature",
+      "module": "C3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "持久化商户询价表单必填设置并供预览和发布编译共用",
+      "updated_at": "2026-12-14T13:34:12.583Z"
+    },
+    "C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5": {
+      "accept": "静态核对 C3-09/12：区分 #1116 本地 RPC、商户后台草稿及站点配置，查明必填数量、双语标签和提示的重启读回及两处编译输入；只登记未覆盖缺口，不改实现或实际发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:12.165Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "C3-PUCK-B",
+        "PKG-16",
+        "PKG-18",
+        "PKG-22"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "648298dd 静态核对：#1116 的 editor-engine/src/engine.ts:403,1290–1313 用租户内存 Map。Admin pages.ts:280–291 已存页草稿，但额外字段无必填位。editor/actions.ts:131–144 和 merchant-site-compile.ts:766–780 未传 inquiryForm；renderer/src/compiler.ts:625–636 仍把已选数量渲染为可选。未实测重启或发布。",
+          "ts": "2026-12-14T13:34:12.382Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核商户后台询价表单必填配置的持久化与预览、发布编译路径",
+      "updated_at": "2026-12-14T13:34:12.382Z"
+    },
     "C3-INQUIRY-SETTINGS-PUBLISH": {
       "accept": "Dot2 牵头，协同 Dot1 发布、Dot3 渲染。先锁测：显式 configureInquiryForm 后，英简首页新增必填 quantity，联系页原可选数量改必填且不重复；标签（Requested units／本次采购数量）及 data-success-message 按语种生效。预览即见，旧版不动，site.compileAndPublish 后 Worker 一致。保留姓名、邮箱、留言及同意必填；未配置沿用原模板。",
       "attempts": 0,
@@ -34170,6 +34292,37 @@
       "status": "ready",
       "title": "C3-01 插入布局前校验新树与当前页面区块编号唯一",
       "updated_at": "2026-12-13T13:07:33.419Z"
+    },
+    "C3-MOBILE-AUTOSAVE-READBACK-DOT5": {
+      "accept": "C3-02/06/08：在 390px 合成商户编辑器连续输入首页标题，保持焦点至实际两秒自动保存。经原保存动作、全迁移本地 PGlite 核对只产生最终稿、版本差异和重挂读回，不触发发布。非真机或线上验证。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:12.848Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "ADM-UI",
+        "C3-PUCK-B",
+        "C3-PUCK-C",
+        "PKG-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C3-MOBILE-AUTOSAVE-READBACK-DOT5",
+      "kind": "review",
+      "module": "C3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "648298dd：happy-dom 390px 挂载真实 EditorClient 与 SimpleMode，合成店主连续修改 Hero 标题。在首轮截止点后仍未触发保存，原 2 秒防抖后仅一次 saveDraftAction；手机已保存、焦点保持且无失焦事件。全 81 迁移 PGlite 经管理入口实际读写，仅第 1、2 版；重挂读回末稿，差异仅 headline。0 条发布记录，0 次外部请求。新增 1/1、邻测正向 6/6，类型与格式通过。替代会话及数据库提供器，省略桌面画布和旁侧面板；不涉及 AI、真浏览器、线上 PostgreSQL、询价配置或部署。",
+          "ts": "2026-12-14T13:34:13.058Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收手机编辑首屏标题不失焦自动保存后重开草稿与版本读回",
+      "updated_at": "2026-12-14T13:34:13.058Z"
     },
     "C3-NESTED-CARDS-RELEASE-QA-DOT5": {
       "accept": "C3-01/02/08/09：英简首页以编辑器正常插入同类双栏 CtaBanner 卡片，新旧节点 ID 独立。简易命令只改英文第二卡标题，撤消重做及预览一致；显式再发布前买家旧版不变，发布后两语各卡只出现一次、循实际链接抵达本语言选型指南和联系页。不实际操作浏览器、提交表单或对外。",
@@ -35381,6 +35534,65 @@
       "title": "登记全量 PostgreSQL 发布仓储的旧接口合同缺口",
       "updated_at": "2026-12-13T15:53:22.818Z"
     },
+    "C6-PRODUCT-MAIN-PHOTO": {
+      "accept": "Dot2：全迁移隔离库同店两款在架品，商品级 MAIN 关联已确认且实拍另获公开许可。显式发布两版，本地 Worker 核对中英目录与详情各自的公开派生图字节和替代文本。仅甲换图，重发前不变，重发后仅甲变，乙图与旧版字节不变。未获许可不配图。无公开契约先记录阻塞，不拿私有原件或猜图。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:13.521Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PRODUCT-MAIN-PHOTO",
+      "kind": "feature",
+      "module": "C6",
+      "notes": [],
+      "parent": "M-C6",
+      "priority": "P1",
+      "status": "ready",
+      "title": "显式发布时为自动生成的商品目录和详情绑定合格主图",
+      "updated_at": "2026-12-14T13:34:13.521Z"
+    },
+    "C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5": {
+      "accept": "按 B4-06、C2-05/07 与 C6 静审商品级已确认且另获公开许可的实拍主图是否用于自动目录和详情；与手动配槽、版本恢复分开，只登记。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:13.320Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-PRODUCT-MAIN-PHOTO-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "175b0569 merchant-site-compile.ts:354–396 不读取图片关联与替代文本，590 主视觉无图，661–666 目录无图字段。#1077 仅绑 MAIN 并非公开许可；#817 商户读取，#677 手动配图，#1149 商品版本恢复。仅静审。",
+          "ts": "2026-12-14T13:34:13.735Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对商户发布时在架商品主图是否进入买家目录与详情",
+      "updated_at": "2026-12-14T13:34:13.735Z"
+    },
     "C6-PUBLISH-EXPIRY-ACCEPT-DOT5": {
       "accept": "真实本地编辑器、发布 RPC 与买家请求；候选证书到期拒绝发布、原指针及两路由的买家内容保持；改用有效证书后可重新发布。",
       "attempts": 0,
@@ -36404,6 +36616,35 @@
       "status": "ready",
       "title": "C7 静态搜索摘要截断时保留完整 Unicode 字符边界",
       "updated_at": "2026-12-13T03:35:42.151Z"
+    },
+    "C7-SEARCH-OEM-PROCESS": {
+      "accept": "只对 OemProcess 按展示顺序提取各步标题和已解析说明；不收 leadTime、步骤号、内部字段或其他区块 steps。保留语言隔离、noindex、220 单位及 16 关键词边界；增量与全量一致，不改变非索引产物。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:14.003Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-09",
+        "PKG-16",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [
+        "C7-10"
+      ],
+      "id": "C7-SEARCH-OEM-PROCESS",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot3",
+          "text": "Dot3 仅补静态搜索索引文本提取，不改变现有 OEM 流程页面。合成编译经实际 Renderer 确认，两步的标题和说明已在正常页面产物出现，旧同语索引只有区块总标题；此处计划复用加载后已经解析的区块数据，不自行读取未展示的字段。独立验收覆盖同语英语和简体的顺序与关键词、隐藏交期、noindex、事实变更时增量和全量一致，以及除原本应更新的页面与索引外的产物不变。保留全局截断、关键词上限和已发布事实筛选。不会改变模板、页面样式、客户端、在线站点、接口或生产部署；新测试先锁定，旧测试与台账不动。",
+          "ts": "2026-12-14T13:34:14.219Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "静态搜索按页面顺序收录已公开的 OEM 步骤标题和说明",
+      "updated_at": "2026-12-14T13:34:14.219Z"
     },
     "C7-SEARCH-PRICING-CASE-TEXT": {
       "accept": "仅修复 apps/renderer/src/compiler.ts 的 extractPlainTextFromBlocks，补入当前语种已渲染的 Pricing.plan.kind=tiers 中各 tier.name，和 CaseStudies.items 各 title 之后的同项 summary；按原区块、条目顺序取词，沿用空白归一、摘要 220 个 UTF-16 单元与完整字符边界、现有关键词和可索引页规则。不泛化 items 的 summary，不额外索引价格、功能、客户、成果、链接等结构字段。独立离线锁测按语种检查 search-index JSON、显式 noindex、变更页增量及全量重建。未重新编译的既存页面需重编或全量重建。不改 HTML、CSS、脚本、查询服务、旧锁、部署或其他工作线。",
@@ -37796,6 +38037,62 @@
       "status": "ready",
       "title": "锁定关联报价草稿后的询盘留存预览",
       "updated_at": "2026-12-13T06:47:03.021Z"
+    },
+    "D1-FORM-QUANTITY-CONTEXT-CRM": {
+      "accept": "Dot3 先锁本地正常 CONTACT_FORM：仅对未选品且明填的有效数量，让授权商户按对应提交读回数值及表单来源。同键重放不重复；新键补充不串值、不追挂后选商品。未填不猜，不推断单位、价格或报价，不改默认收集、原文、单品 requestedQuantity、权限或公开回执。仅内存，无外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:14.903Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-FORM-QUANTITY-CONTEXT-CRM",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "单独保留未选品联系表单的采购数量",
+      "updated_at": "2026-12-14T13:34:14.903Z"
+    },
+    "D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5": {
+      "accept": "对照已合入映射、CRM 与商户读口，核对未选品数量是否只剩意向标识。仅登记独立上下文，不改商品数量、默认收集或权限。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:14.481Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-10",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D1-FORM-QUANTITY-CONTEXT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "D1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "648298dd 静态复核 D1-01/12、C3-12：#1116 支持商户配置 quantity，#1009 锁测的 350 只核到 CRM 入参与意向。普通表单 api.ts:345–363 不带商品；spam-and-intake.ts:428–429,505 仅对单品保留数量，inquiries.list 无独立字段。#713/#847 单品、#1062 来源、#1120 回执、#1132 配置均不同。本次未提交表单，未验 Worker 运行、浏览器或实库。",
+          "ts": "2026-12-14T13:34:14.688Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对未选品联系表单的明填采购数量是否可回读",
+      "updated_at": "2026-12-14T13:34:14.688Z"
     },
     "D1-INQUIRY-FLOW-RECEIPT-UI": {
       "accept": "只修已合 #909 的三步 /inquiry 客户端回执分类，不改 Worker、普通联系表单传输 #900、持久化 #853 或验收 #396。以既有 Worker 受理契约为准，合法首次受理与幂等回放、且确有服务端返回的有效询盘编号才显示已送出及纯文本编号。成功状态不保证登记：缺失或异常回执、无法确认的断网须保留原填内容和当前预览，显示无法确认并提示不要重复提交；不能自动重发、自动生成编号、暗示邮件已发或掩盖明确失败。保留原多语、同意、键盘、布局及失败后的可恢复交互。独立事前锁通过实际编译页面在隔离环境注入合成响应，覆盖正常、回放、缺失或错误回执和断网；不更改既有锁或任何共享视觉快照证明。只证明前端如实显示，不报真实 Worker、写库、发信或线上可用。",
@@ -41156,6 +41453,54 @@
       "status": "ready",
       "title": "商户按询盘和报价编号读取本人未发送草稿",
       "updated_at": "2026-12-14T08:42:20.767Z"
+    },
+    "E1-PREFILL-CURRENCY": {
+      "accept": "Dot2 仅处理 catalog-facts，供 Dot3 后续对接。E1-01/03、B4-05。先锁同型号、同量、同最小单位整数的 VND、USD、KWD 三版；从兼容入口逐行核对当次源币种与整数，后续改价不改旧结果。不得靠解析展示文案、默认币种或自行换汇。保持已过期或无价留空、旧接口与锁不变，保留人工批准，不接真实制单、发送或支付。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:15.596Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-PREFILL-CURRENCY",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "为目录报价预填提供可核对来源币种的兼容契约",
+      "updated_at": "2026-12-14T13:34:15.596Z"
+    },
+    "E1-PREFILL-CURRENCY-INTAKE-DOT5": {
+      "accept": "在本地合成商户目录中，用同一型号、数量、不同币种但相同最小单位整数，核对快照、目录起价及逐版预填。区分未接线的目录契约与真实报价，不制单或签发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T13:34:15.173Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-08",
+        "PKG-30"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-PREFILL-CURRENCY-INTAKE-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "648298dd，同店同型号 50 件，商户依次定阶梯价 VND 12345、USD 123.45、KWD 12.345。三版快照与 #1117 目录起价正确，brand-profile-impl.ts 的预填三次完整 JSON 却相同：单价 12345，无需手填，无币种或版本。#816 只验同币种。#1042 显式指定币种建空白草稿，未消费该预填；无实际错单证据。",
+          "ts": "2026-12-14T13:34:15.382Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "核对同一商品重定价后目录预填能否区分币种",
+      "updated_at": "2026-12-14T13:34:15.382Z"
     },
     "E1-PROFORMA-EMPTY-LINES": {
       "accept": "仅在 packages/transactional-docs/src/proforma.ts 的现有离线单据生成入口校验已批准非草稿快照。按 0610 报价发送至少一行的规则，空明细即使合计为零也应抛 AppError(invalid_input)，不可输出正式单据；不得补行或修改报价。保留草稿及未审批预览、既有冷静期 precondition_failed 优先级、明细小计与安全整数总额校验、报价状态与到期边界。以中英文合成输入从 createTransactionalDocsEngine().renderProformaInvoice 锁定 SENT、VIEWED 无明细拒绝、草稿预览及冷静期；有实际明细且单价为零的免费样品仍可生成，正常单据的 HTML、纯文本和摘要保持一致。不改业务审批、HTML 模板、样式、交易或外部服务，不访问核验链接、不发信、不付款、不操作生产。",
