@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T06:28:58.488Z",
+  "files": [
+    {
+      "path": "packages/rpc-client/tests/b6-kitchen-variant-review-dot5.test.ts",
+      "sha256": "aa7d7adcd575070e95ebd5772434015cb03a85455c52a8282e532fa5506e9b92"
+    }
+  ]
+}
