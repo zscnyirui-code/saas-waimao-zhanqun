@@ -3,15 +3,10 @@
 import { type FormEvent, useEffect, useId, useState } from 'react'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { type JitReadOnlyState, parseJitState } from './detail-state'
 import { type BadgeTone, KpiCard, OpsModalDialog, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
-export type JitReadOnlyState = 'unrequested' | 'pending_approval' | 'authorized'
-
-export function parseJitState(raw: string | string[] | undefined): JitReadOnlyState {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (value === 'pending_approval' || value === 'authorized') return value
-  return 'unrequested'
-}
+export { type JitReadOnlyState, parseJitState }
 
 const JIT_WINDOW_SECONDS = 30 * 60
 
