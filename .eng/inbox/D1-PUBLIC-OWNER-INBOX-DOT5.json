@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "D1-PUBLIC-OWNER-INBOX-DOT5",
+      "title": "锁定公开询盘受理后店主收件箱新增与正常重试不重记",
+      "kind": "review",
+      "priority": "P1",
+      "module": "D1",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18"
+      ],
+      "accept": "全迁移合成库中，同一受信站点两条不同键的普通表单各只返回 accepted:true，店主每次重开收件箱各新增一个 NEW/WEB_FORM 摘要；反序原键原文重试不改变两条记录的编号、状态、渠道或受理时间。不接页面、Worker、正式站点解析、自动分派或外发。"
+    },
+    {
+      "op": "task_note",
+      "id": "D1-PUBLIC-OWNER-INBOX-DOT5",
+      "text": "175b0569，D1-06 → D2-01/03。PGlite 全 81 份迁移，预置合成店主和受信站点，未预插询盘。#991 仅写入口立即由 #352 店主端独立事务读回，四次受理、五次开箱，条数 0→1→2→2→2。新验收 1/1，加两条正向对照共 3/3（另 12 未选）；包类型、Biome、锁校验通过。#1120 的同源 Worker 联验另计。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "D1-PUBLIC-OWNER-INBOX-DOT5",
+      "title": "补验公开询盘受理与店主收件箱衔接",
+      "summary": "同一合成买家分别咨询两款灯具，店主重开收件箱可见两条独立新单，逐笔重试后各自编号和时间不变。仅验证本地仓储，不代表公网表单接通。"
+    }
+  ]
+}
