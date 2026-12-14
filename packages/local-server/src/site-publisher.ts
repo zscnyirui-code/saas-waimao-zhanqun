@@ -582,6 +582,13 @@ export async function compileAndPublishTenantSite(params: {
   const isFrozen = runtime.growthOps.isTenantEmergencyFrozen(ctx.tenantId)
   const servingState = isFrozen ? ('FROZEN_ABUSE' as const) : ('NORMAL' as const)
 
+  let configuredInquiryForm = null
+  try {
+    configuredInquiryForm = editor.getConfiguredInquiryFormSettings?.(ctx) ?? null
+  } catch {
+    configuredInquiryForm = null
+  }
+
   const compiled = renderer.compileStaticSiteRelease({
     tenantId: ctx.tenantId,
     releaseId,
@@ -593,6 +600,7 @@ export async function compileAndPublishTenantSite(params: {
     theme: selectedTheme,
     confirmedFacts,
     assets,
+    ...(configuredInquiryForm ? { inquiryForm: configuredInquiryForm } : {}),
   })
 
   const enrichedFiles = mirrorDefaultLocaleHtmlFiles(compiled.files, defaultLocale, localeSet)

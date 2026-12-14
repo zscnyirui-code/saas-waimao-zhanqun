@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T05:40:14.232Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/e1-own-inquiry-quote-draft-http.test.ts",
+      "sha256": "d05368562d9b824e2e940d6d84ec8d635dee19fbfc1ae40f81bc86d2fc6e5193"
+    }
+  ]
+}
