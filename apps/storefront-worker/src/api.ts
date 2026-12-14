@@ -406,7 +406,7 @@ async function handleFormInquiry(
     )
   }
 
-  if (!verifyResult || verifyResult.verified !== true) {
+  if (verifyResult?.verified !== true) {
     return jsonResponse(
       403,
       {
@@ -422,6 +422,8 @@ async function handleFormInquiry(
     if (honeypotValue) {
       return jsonResponse(202, { accepted: true }, { noindex: true })
     }
+    const rawCountry = extractCountryCode(request)
+    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
     const submission: PublicInquirySubmission = {
       idempotencyKey,
       message: baseMessage,
@@ -430,7 +432,7 @@ async function handleFormInquiry(
       buyerEmail,
       buyerPhone: buyerPhone ?? null,
       buyerCompany: companyName ?? null,
-      buyerCountry: extractCountryCode(request),
+      buyerCountry,
       subject: subject ?? null,
       landingUrl: buildLandingUrl(pgTarget.site.canonicalSiteUrl, landingPath) ?? null,
       utm: utmSource ? { source: utmSource } : undefined,
@@ -557,6 +559,8 @@ async function handleInquiry(
       rawConsent !== null && typeof rawConsent === 'object' && !Array.isArray(rawConsent)
         ? (rawConsent as Record<string, unknown>)
         : { explicit: true, source: 'storefront_json' }
+    const rawCountry = extractCountryCode(request)
+    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
     const submission: PublicInquirySubmission = {
       idempotencyKey,
       message,
@@ -565,7 +569,7 @@ async function handleInquiry(
       buyerEmail,
       buyerPhone: buyerPhone ?? null,
       buyerCompany: companyName ?? null,
-      buyerCountry: extractCountryCode(request),
+      buyerCountry,
       subject: optionalStringField(body, 'subject') ?? null,
       landingUrl: buildLandingUrl(resolvedSite.canonicalSiteUrl, landingPath) ?? null,
       utm: utmSource ? { source: utmSource } : undefined,

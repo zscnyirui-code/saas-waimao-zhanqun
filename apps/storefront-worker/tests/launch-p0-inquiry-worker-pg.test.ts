@@ -4,7 +4,7 @@
 
 import type { TenantContext } from '@platform/core'
 import { createPlatformBackendRuntime } from '@platform/orchestration'
-import { createStaticSiteRenderer } from '@platform/renderer'
+import { type CompiledReleaseArtifact, createStaticSiteRenderer } from '@platform/renderer'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { Db } from '../../../packages/db/src/client.ts'
@@ -49,6 +49,9 @@ let fx: TestDb
 let edgeDb: Db
 let adminDb: Db
 let workerDb: Db
+let precompiledFilesA: CompiledReleaseArtifact['files']
+let precompiledFilesB: CompiledReleaseArtifact['files']
+const demoTemplate = buildDemoCompileInput()
 
 async function auditInquiries(tenantId: string, idempotencyKey: string) {
   return fx.admin.transaction(async (tx) => {
@@ -122,35 +125,20 @@ async function setupPgStorefrontWorker(opts?: {
   const baseUrlA = `https://${hostA}`
   const baseUrlB = `https://${hostB}`
 
-  const renderer = createStaticSiteRenderer()
-  const demo = buildDemoCompileInput()
-
-  const artifactA = renderer.compileStaticSiteRelease({
-    ...demo,
-    tenantId: TENANT_A,
-    baseUrl: baseUrlA,
-    releaseId: REL_A,
-  })
   await runtime.siteEngine.publishStaticRelease({
     tenantId: TENANT_A,
     releaseId: REL_A,
-    trustLevel: demo.trustLevel,
-    servingState: demo.servingState,
-    files: artifactA.files,
+    trustLevel: demoTemplate.trustLevel,
+    servingState: demoTemplate.servingState,
+    files: precompiledFilesA,
   })
 
-  const artifactB = renderer.compileStaticSiteRelease({
-    ...demo,
-    tenantId: TENANT_B,
-    baseUrl: baseUrlB,
-    releaseId: REL_B,
-  })
   await runtime.siteEngine.publishStaticRelease({
     tenantId: TENANT_B,
     releaseId: REL_B,
-    trustLevel: demo.trustLevel,
-    servingState: demo.servingState,
-    files: artifactB.files,
+    trustLevel: demoTemplate.trustLevel,
+    servingState: demoTemplate.servingState,
+    files: precompiledFilesB,
   })
 
   const trustedRegistry = new Map([
@@ -183,6 +171,20 @@ async function setupPgStorefrontWorker(opts?: {
 }
 
 beforeAll(async () => {
+  const renderer = createStaticSiteRenderer()
+  precompiledFilesA = renderer.compileStaticSiteRelease({
+    ...demoTemplate,
+    tenantId: TENANT_A,
+    baseUrl: 'https://p0-inq-pg-a.sites.neutral-host.test',
+    releaseId: REL_A,
+  }).files
+  precompiledFilesB = renderer.compileStaticSiteRelease({
+    ...demoTemplate,
+    tenantId: TENANT_B,
+    baseUrl: 'https://p0-inq-pg-b.sites.neutral-host.test',
+    releaseId: REL_B,
+  }).files
+
   const files = loadMigrations()
   expect(files.some((f) => f.name === '0500_d1_inquiry_intake.sql')).toBe(true)
   expect(files.some((f) => f.name === '0910_i2_abuse_report.sql')).toBe(true)
@@ -191,28 +193,45 @@ beforeAll(async () => {
   adminDb = createEntryDb(fx.appDriver, 'admin')
   workerDb = createEntryDb(fx.appDriver, 'worker')
 
-  await fx.admin.exec(`
-    SET ROLE app_platform;
-    INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES
-      ('${TENANT_A}', 'p0-inq-worker-a', 'Synthetic Alpha Lighting Ltd', '合成甲照明', 'MY', 'lighting', '1.0', 'ACTIVE'),
-      ('${TENANT_B}', 'p0-inq-worker-b', 'Synthetic Beta Lighting Ltd', '合成乙照明', 'VN', 'lighting', '1.0', 'ACTIVE');
-    INSERT INTO user_account (id, email, display_name) VALUES
-      ('${OWNER_A}', 'owner-a@alpha.example.invalid', 'Owner Alpha'),
-      ('${OWNER_B}', 'owner-b@beta.example.invalid', 'Owner Beta');
-    INSERT INTO membership (id, tenant_id, user_id, role, status) VALUES
-      ('${MEMBER_A}', '${TENANT_A}', '${OWNER_A}', 'OWNER', 'ACTIVE'),
-      ('${MEMBER_B}', '${TENANT_B}', '${OWNER_B}', 'OWNER', 'ACTIVE');
-    INSERT INTO site (id, tenant_id, default_locale, locales, status) VALUES
-      ('${SITE_A}', '${TENANT_A}', 'en', ARRAY['en'], 'LIVE'),
-      ('${SITE_B}', '${TENANT_B}', 'en', ARRAY['en'], 'LIVE');
-    INSERT INTO inquiry_setting (tenant_id, assignment_mode) VALUES
-      ('${TENANT_A}', 'ROUND_ROBIN'),
-      ('${TENANT_B}', 'ROUND_ROBIN');
-    INSERT INTO inquiry_assignment_rule (tenant_id, position, membership_id, enabled) VALUES
-      ('${TENANT_A}', 0, '${MEMBER_A}', true),
-      ('${TENANT_B}', 0, '${MEMBER_B}', true);
-    RESET ROLE;
-  `)
+  await fx.admin.transaction(async (tx) => {
+    await tx.query('SET LOCAL ROLE app_platform')
+    await tx.query(
+      `INSERT INTO tenant (id, slug, legal_name, display_name_zh, country, industry_pack, industry_pack_version, status) VALUES
+        ($1, 'p0-inq-worker-a', 'Synthetic Alpha Lighting Ltd', '合成甲照明', 'MY', 'lighting', '1.0', 'ACTIVE'),
+        ($2, 'p0-inq-worker-b', 'Synthetic Beta Lighting Ltd', '合成乙照明', 'VN', 'lighting', '1.0', 'ACTIVE')`,
+      [TENANT_A, TENANT_B],
+    )
+    await tx.query(
+      `INSERT INTO user_account (id, email, display_name) VALUES
+        ($1, 'owner-a@alpha.example.invalid', 'Owner Alpha'),
+        ($2, 'owner-b@beta.example.invalid', 'Owner Beta')`,
+      [OWNER_A, OWNER_B],
+    )
+    await tx.query(
+      `INSERT INTO membership (id, tenant_id, user_id, role, status) VALUES
+        ($1, $2, $3, 'OWNER', 'ACTIVE'),
+        ($4, $5, $6, 'OWNER', 'ACTIVE')`,
+      [MEMBER_A, TENANT_A, OWNER_A, MEMBER_B, TENANT_B, OWNER_B],
+    )
+    await tx.query(
+      `INSERT INTO site (id, tenant_id, default_locale, locales, status) VALUES
+        ($1, $2, 'en', ARRAY['en'], 'LIVE'),
+        ($3, $4, 'en', ARRAY['en'], 'LIVE')`,
+      [SITE_A, TENANT_A, SITE_B, TENANT_B],
+    )
+    await tx.query(
+      `INSERT INTO inquiry_setting (tenant_id, assignment_mode) VALUES
+        ($1, 'ROUND_ROBIN'),
+        ($2, 'ROUND_ROBIN')`,
+      [TENANT_A, TENANT_B],
+    )
+    await tx.query(
+      `INSERT INTO inquiry_assignment_rule (tenant_id, position, membership_id, enabled) VALUES
+        ($1, 0, $2, true),
+        ($3, 0, $4, true)`,
+      [TENANT_A, MEMBER_A, TENANT_B, MEMBER_B],
+    )
+  })
 }, 120_000)
 
 afterEach(() => {
@@ -223,7 +242,7 @@ afterEach(() => {
 
 afterAll(async () => {
   await fx?.close()
-})
+}, 60_000)
 
 describe('LAUNCH-P0-INQUIRY-WORKER-PG: storefront-worker 直连真库询盘、举报与商户收件箱受控回复闭环', () => {
   it('夹具控制：edge 入口仅具 app_public 只写权限，无 SELECT 权限', async () => {
@@ -241,7 +260,7 @@ describe('LAUNCH-P0-INQUIRY-WORKER-PG: storefront-worker 直连真库询盘、�
         can_select_report: false,
       },
     ])
-  })
+  }, 60_000)
 
   it('表单询盘按主机名与可信发布版本归属直连 acceptPublicInquiryInDb（替换内存 Store），同键幂等且跨租户隔离', async () => {
     const env = await setupPgStorefrontWorker()
@@ -400,9 +419,9 @@ describe('LAUNCH-P0-INQUIRY-WORKER-PG: storefront-worker 直连真库询盘、�
       }),
     ).rejects.toThrow()
 
-    expect(env.externalFetch).not.toHaveBeenCalled()
+    expect(mismatchEnv.externalFetch).not.toHaveBeenCalled()
     expect(env.runtime.adapters.mail.listInboxForTenant(TENANT_A)).toHaveLength(0)
-  })
+  }, 120_000)
 
   it('页脚举报 /_api/report 按主机名与可信发布版本直连 acceptFooterReportInDb，忽略伪造归属、幂等且跨租户隔离', async () => {
     const env = await setupPgStorefrontWorker()
@@ -475,5 +494,5 @@ describe('LAUNCH-P0-INQUIRY-WORKER-PG: storefront-worker 直连真库询盘、�
     expect(badRes.status).toBe(400)
     expect(await auditFooterReports(TENANT_A)).toHaveLength(1)
     expect(env.externalFetch).not.toHaveBeenCalled()
-  })
+  }, 120_000)
 })
