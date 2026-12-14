@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：普通商户工单与首条消息同事务原子创建（PostgreSQL）（A7-MERCHANT-TICKET-CREATE-PG）</h3>
+      <p>新增 packages/db-repositories/src/merchant-ticket-create.ts（createMerchantTicketInTx）与独立双租户全迁移 PGlite 锁测，支持 ADMIN 来源 OPEN 工单与 USER 首条消息原子落库、跨会话幂等重放/冲突拒绝、失败回滚、权限与分类校验及脱敏审计。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户创建本租户自定义属性定义仓储（PostgreSQL）（B6-CUSTOM-ATTRIBUTE-CREATE-PG）</h3>
       <p>新增 packages/db-repositories/src/merchant-custom-attribute.ts（createCustomAttributeDefInTx）与独立双租户全迁移 PGlite 锁测，支持仅写本租户 custom_attribute_def、校验 x_ 键与 MEDIUM/HIGH 风险下限、unit/enumOptions 约束、重名冲突拒绝、权限与审计落库，且不修改行业包与事实表。</p>
     </article>
