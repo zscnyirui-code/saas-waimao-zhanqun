@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T09:55:17.747Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/b4-carton-count.test.ts",
+      "sha256": "541e28936e505692f1d08563bcaa366b72cb5be7dc3082492fdb27890fde1888"
+    }
+  ]
+}
