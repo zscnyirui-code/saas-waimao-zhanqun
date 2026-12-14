@@ -10,6 +10,86 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：已发布站点的指定首页合成探针收到 404 时计入可用性错误（I6-HOMEPAGE-404-SLO）</h3>
+      <p>SLO 评估将正常对外服务租户的指定首页合成探针（HOMEPAGE）404 计入可用性错误率，保留原状态码、询盘采样及 100 bps 告警阈值，任意访客缺页与紧急冻结停服不受影响。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：中文询盘数量摘要回归复核（D2-ZH-GROUPED-QTY-REGRESSION-INTAKE-DOT5）</h3>
+      <p>对比合并前后原函数，登记 Dot3 修复，未改业务。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：按买家最后一次有效补充计算合并询盘保留期（D2-INQUIRY-LAST-ACTIVITY-RETENTION）</h3>
+      <p>CRM 合并会话在买家以新幂等键非重放补充需求时刷新最后有效往来时间并以此起算正常询盘保留期（不改收件时间、10 分钟合并窗口与 2 小时首响，重放/读取/内部备注不续期），四轮巡检清理计数对齐 0/1/0/2。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记详情页询价的商品归属缺口（D1-DETAIL-PRODUCT-INTAKE-DOT5）</h3>
+      <p>区分详情商品、普通表单采购量与三步回执，仅登记。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：巡检后自动撤下已发布的过期证书徽章并重发（B2-CERT-LIVE-WITHDRAW）</h3>
+      <p>实现证书到期当天巡检自动撤下过期证书徽章并重发至双语买家页（保留有效证书与无关文案、同日复跑幂等）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C1-HEADER-INQUIRY-TARGET：买家站无表单页的页头询盘按钮指向同语种可达联系页表单</h3>
+      <p>修复静态站点编译器页头询盘按钮在隐私页、条款页等无表单页输出死锚点 #inquiry 的问题：动态解析同语种实际 CONTACT 页路由并拼接 #inquiry，保证单页 #inquiry 锚点唯一、无可达表单不输出死链且禁用时不展示。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：普通商户工单与首条消息同事务原子创建（PostgreSQL）（A7-MERCHANT-TICKET-CREATE-PG）</h3>
+      <p>新增 packages/db-repositories/src/merchant-ticket-create.ts（createMerchantTicketInTx）与独立双租户全迁移 PGlite 锁测，支持 ADMIN 来源 OPEN 工单与 USER 首条消息原子落库、跨会话幂等重放/冲突拒绝、失败回滚、权限与分类校验及脱敏审计。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户创建本租户自定义属性定义仓储（PostgreSQL）（B6-CUSTOM-ATTRIBUTE-CREATE-PG）</h3>
+      <p>新增 packages/db-repositories/src/merchant-custom-attribute.ts（createCustomAttributeDefInTx）与独立双租户全迁移 PGlite 锁测，支持仅写本租户 custom_attribute_def、校验 x_ 键与 MEDIUM/HIGH 风险下限、unit/enumOptions 约束、重名冲突拒绝、权限与审计落库，且不修改行业包与事实表。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：对照买家表单、询盘写入与两次测试服版本回执（J4-POSTFED408D8-LAUNCH-RECEIPTS-DOT5）</h3>
+      <p>区间内 fd0d8db1 早于 #991；窗外 58de1c63 已包含 #991 和 #1077，后台与数据库健康仍不能证明买家同版读回、商户持久收件或回复送达。未触发部署或重算上线比例。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot2：阻止商品恢复到主图已删除的在架版本（B4-RESTORE-PHOTO）</h3>
+      <p>换图后若原图已清理，恢复旧在架版本会提示冲突而不覆盖当前商品。原图仍在则照常恢复。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收厨房商品的主体与食品接触材质分开更正（B6-KITCHEN-VARIANT-REVIEW-DOT5）</h3>
+      <p>逆序补表只更新对应货号、对应用途，另一款商品不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot2：站内通知可按事件类型区分网站已发布和发布失败（A6-INBOX-EVENT-KIND-PG）</h3>
+      <p>写入方提供事件类型后，商户在中英文收件箱能看到对应标题。同一通知重投不会改变原来的类型或已读状态，未提供类型的摘要仍用通用标题。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：双语周预告改稿后核对历史与来源（F3-LOCALE-REPLACEMENT-DOT5）</h3>
+      <p>本地成员事务替换中文稿。重连后原稿留存原复核及旧事实，新稿待审且引用已确认的新事实；英文稿不变。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot2：商品表导入能区分支持定制、不支持和待确认（B1-OEM-BOOLEAN）</h3>
+      <p>选中 OEM/ODM 定制列后，CSV 和逐行导入都会识别“支持”和“不支持”。“待确认”等未决答复保留原文，不再误判为不支持。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：商户发布需核对默认接线及实际版本（C6-COLD-START-CUTOVER-REVIEW-DOT5）</h3>
+      <p>将冷启动与上传中断验收补入原任务，未改实现。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记三步询盘页与持久受理回执差异（D1-DURABLE-RECEIPT-CONTRACT-INTAKE-DOT5）</h3>
+      <p>登记隐私保护契约和沙箱验收要求，不表示已完成持久化接线、商户收件或发信。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot2：修复整柜预估在整除边界少算或多算一箱（B4-CARTON-COUNT）</h3>
+      <p>外箱尺寸和毛重分别按十进制算可装整箱数，恰好满柜不漏箱，稍微超限不进位。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：保留买家明填公司名供商户按询盘号查阅（D1-BUYER-COMPANY-CRM）</h3>
+      <p>CRM 询盘入库按编号保留买家显式提交的 companyName 供授权成员 inquiries.list 查阅，未填不推断、同键重试保持原值不变，且 VIEWER 脱敏与公开回执不透出公司名。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：询盘摘要保留带分组符的完整数量与原单位（D2-GROUPED-QTY-SUMMARY）</h3>
+      <p>修复 CRM Hub summarizeAndDetectInquiryLanguage 对德语点号、西语点号、窄空格 U+202F 等带分组符数量词只截取尾数的问题，原样保留完整分组数词与原单位且不覆盖明填结构化数量。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败（FIX-C6-PUBLISH-SPEC-PAGES）</h3>
+      <p>解耦发布快照落库与静态编译兜底页：site_spec_version.spec.pages 仅保留商户真实保存的页面快照，上架商品事实归入 catalogPages 参与数据库质检，修复主线 test:admin 回归。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：清洁电器吸力导入区分 Pa、kPa 与 AW（B6-APPLIANCE-SUCTION-UNIT）</h3>
       <p>产品表 CSV 与 rows 导入在 cleaning_appliance 下识别 suction_power_pa 带单位表头，kPa 自动换算为 Pa、AW 保留原单位不误标 Pa，并保持单元格单位优先与逐行出处。</p>
     </article>
