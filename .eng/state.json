@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "75508db3d37041d082363e03764caa35ca0778310ddad484b377dbe0dc4b91f6",
+  "head": "b6d256b75aac8fc3811f0eeeb9f8f2ec04a4e6fac5a61d1e33be810215e3c561",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5984,
+  "seq": 5985,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31604,11 +31604,17 @@
       "id": "B4-SHEET-FACT-PRECEDENCE",
       "kind": "fix",
       "module": "B4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已按现代 Web 指南（MWG ID: html）修复 B4-12 产品 HTML 规格书同名参数并列旧父属性与重复展示问题（衔接 B4-SHEET-FACT-INTAKE-DOT5）：在 @platform/catalog-facts generateProductDatasheetHtml 中按属性键汇总当前有效已确认事实（产品级优先于租户级），同名属性优先采用当前有效 CONFIRMED 事实且只渲染一次，未确认候选（DRAFT）或已失效（SUPERSEDED / 过期）事实不抢占；完整保留不同属性键、合法多选（list）参数与其他产品型号规格，不改变全局事实账本规则。（本地合成领域数据与 HTML 解析验证）",
+          "ts": "2026-12-14T09:12:55.435Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "规格书同名参数只采用当前已确认的产品事实",
-      "updated_at": "2026-12-14T08:09:04.288Z"
+      "updated_at": "2026-12-14T09:12:55.435Z"
     },
     "B4-SKU-SELECTOR-RELEASE-DOT5": {
       "accept": "本地两款各两 SKU，逐个确认型号功率事实，显式组装同页两组选项。Worker 读每组独立且仅首项默认；改一组的排序并显式更新区块，重发前旧版不动，重发后默认 SKU 与功率正确且另一组不变。没有浏览器点击、询价外发或自动同步结论。",
