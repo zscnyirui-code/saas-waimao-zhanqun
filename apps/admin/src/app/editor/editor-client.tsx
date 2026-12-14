@@ -155,6 +155,15 @@ export function EditorClient({
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
 
+  // 只在视图提交后更换标记。离开不撤销服务端新建，但切回也不能再消费旧回执。
+  const createScope = useRef<{ pageId: string; locale: EditorLocale } | null>(null)
+  useLayoutEffect(() => {
+    createScope.current = persistedPageId ? { pageId: persistedPageId, locale } : null
+    return () => {
+      createScope.current = null
+    }
+  }, [persistedPageId, locale])
+
   // 复制和随后刷新共用一把本地互斥锁；切页、换语言或卸载即作废，切回也不接旧回执。
   const duplicateScope = useRef<{ pageId: string; locale: EditorLocale; pending: boolean } | null>(null)
   const [duplicating, setDuplicating] = useState(false)
@@ -490,20 +499,24 @@ export function EditorClient({
   }
 
   const handleCreatePage = async (input: { route: string; title: string }): Promise<boolean> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return false
+    const scope = createScope.current
+    if (!scope || scope.pageId !== persistedPageId || scope.locale !== locale || isReadOnlyByLockRef.current) return false
     let res: Awaited<ReturnType<typeof createPageAction>>
     try {
       res = await createPageAction({ route: input.route, pageType: 'CUSTOM', locale, title: input.title })
     } catch {
+      if (scope !== createScope.current) return false
       setLifecycleNotice({
         kind: 'error',
         text: zh ? '无法确认是否已创建页面，请先核对站点页面列表。' : 'Could not confirm creation. Check the site pages before trying again.',
       })
       return false
     }
+    if (scope !== createScope.current) return false
     if (res.ok) {
-      setLifecycleNotice({ kind: 'ok', text: zh ? `已新建页面 ${res.route}` : `Created page ${res.route}` })
       await loadPages()
+      if (scope !== createScope.current) return false
+      setLifecycleNotice({ kind: 'ok', text: zh ? `已新建页面 ${res.route}` : `Created page ${res.route}` })
       handleSelectPage(res.pageId)
     } else {
       setLifecycleNotice({ kind: 'error', text: res.message })
