@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
+      "text": "完成后台发布数据库事务与静态产物编译上传原子闭环：1) 在 merchant-site-compile.ts 补齐冷启动默认发布目标（local/preview 内置运行时与 STOREFRONT_STATIC_ROOT 原子磁盘镜像；staging/production 未配置真实目标或显式禁用时失败关闭，绝不写库或谎报上线成功）；2) 在 editor-publish.ts 预分配候选 releaseId 并严格对齐回执 storagePrefix（releases/<tenantId>/<releaseId>/）、数据库 site_release.storage_prefix、对象存储路径与边缘 KV 指针；3) 在 publishSiteReleaseInDb 增设可选 releaseId 与事务提交前钩子 beforeCommitLive（保持 publishApprovedSiteReleaseInDb 兼容契约不变），并在进入写事务前只读预载已确认事实，实现 V2 上传中途失败整体回滚数据库事务并一致保留 V1、恢复后重试 V2 逐字节一致读回。独立锁测 launch-p0-publish-atomic-edge.test.ts 已锁定 SHA-256。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
+      "title": "打通后台发布 DB 事务与静态产物编译上传原子性闭环",
+      "summary": "补齐后台冷启动默认静态发布目标与缺目标失败关闭门禁，统一发布回执 storagePrefix 与实际编译上传目录，并通过 publishSiteReleaseInDb 事务内 beforeCommitLive 钩子确保静态产物上传中断时整体回滚数据库并一致保留旧版 V1、重试成功后逐字节一致读回新版 V2。"
+    }
+  ]
+}

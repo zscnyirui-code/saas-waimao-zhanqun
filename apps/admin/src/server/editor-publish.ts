@@ -1,12 +1,14 @@
-// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG / ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD）：
+// 编辑器预检与正式发布服务端逻辑（P0-1 / ADM-EDITOR-PUBLISH-RELEASE / C6-MERCHANT-PUBLISH-PG / ADM-EDITOR-PUBLISH-PAGE-REVISION-GUARD / LAUNCH-P0-PUBLISH-ATOMIC-EDGE）：
 // 预检（preflightEditorPublish）只做结构、必需区块、事实绑定与已确认事实校验，不落库、不切版；
 // 发布准备边界（prepareGuardedEditorPublish）：在创建任何数据库发布候选之前，于当前可信成员会话与 site.publish 权限内
 // 只读核对授权站点、页面、启用语种与预期已保存草稿版本（以及画布与该已存草稿版本的一致性）；
 // 不可确认、页面不受支持、草稿并发更新/版本过期或异站时立即拒绝，绝不退回发布首页或当前最新版，也不产生任何数据库发布状态；
-// 正式发布（runPublishRelease）汇总数据库已保存草稿与已确认上架商品（ACTIVE + product_copy + 已确认事实），
-// 经 @platform/db-repositories 的 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行数据库质检与状态机：
+// 正式发布（runPublishRelease）在校验有效发布目标后，预分配候选 releaseId 与严格对齐的 storagePrefix（releases/<tenantId>/<releaseId>/），
+// 经 @platform/db-repositories 的 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行数据库质检并在同一数据库事务提交前（beforeCommitLive）
+// 完成静态站点编译、对象上传与边缘路由切换：
+//   - 缺有效发布目标时失败关闭（不写库、不谎报成功）；
 //   - 质检阻断时在库内保留 FAILED 版本与质检报告，不动当前线上指针与买家站点内容；
-//   - 质检通过推进 LIVE 后，使用同一 releaseId 编译静态站点（含商品目录、商品详情与搜索索引）并切换边缘路由。
+//   - 静态产物上传中断时整体回滚数据库发布事务，保持既有 V1 数据库指针、边缘路由与买家正文一致不变。
 import { randomUUID } from 'node:crypto'
 import { toAppError } from '@platform/core'
 import type { Db } from '@platform/db'
@@ -23,14 +25,27 @@ import {
   assembleMerchantSiteSpecFromDb,
   compileAndCutoverStorefrontRelease,
   configureStorefrontPublishTarget,
+  type DefaultStorefrontPublishBundle,
   getConfiguredStorefrontPublishTarget,
+  getDefaultStorefrontPublishBundle,
+  loadConfirmedFactsForSiteSpec,
+  resetDefaultStorefrontPublishBundle,
+  resolveEffectiveStorefrontPublishTarget,
   type StorefrontPublishTarget,
 } from '@/server/merchant-site-compile'
 import { bindingsOf, loadHomeDraft, missingFactIssues } from '@/server/pages'
 import { readReleaseQaReport } from '@/server/release-qa-report'
 import { type AdminSession, requireSession } from '@/server/session'
 
-export { configureStorefrontPublishTarget, getConfiguredStorefrontPublishTarget, type StorefrontPublishTarget }
+export {
+  configureStorefrontPublishTarget,
+  type DefaultStorefrontPublishBundle,
+  getConfiguredStorefrontPublishTarget,
+  getDefaultStorefrontPublishBundle,
+  resetDefaultStorefrontPublishBundle,
+  resolveEffectiveStorefrontPublishTarget,
+  type StorefrontPublishTarget,
+}
 
 export interface EditorPublishTargetInput {
   readonly siteId?: string | null
@@ -522,6 +537,18 @@ export async function runPublishRelease(
       activeDocument = preflight.page
     }
 
+    const storefrontTarget = resolveEffectiveStorefrontPublishTarget(options?.storefrontTarget)
+    if (!storefrontTarget) {
+      return {
+        ok: false,
+        code: 'failed',
+        message:
+          ui === 'en'
+            ? 'Storefront static publish target is not configured; refusing to mark release live without artifact upload.'
+            : '未配置有效的站点静态产物发布目标，拒绝在未上传静态产物的情况下标记版本上线。',
+      }
+    }
+
     dbRef = db
 
     const assembled = await assembleMerchantSiteSpecFromDb({
@@ -545,7 +572,9 @@ export async function runPublishRelease(
           }),
     })
 
-    const storagePrefix = `releases/${session.tenantId}/editor-${randomUUID()}/`
+    // 预分配候选 releaseId，使数据库 site_release.id、回执 storagePrefix、存储对象路径与边缘 KV 指针严格对齐同一目录
+    const candidateReleaseId = randomUUID()
+    const storagePrefix = `releases/${session.tenantId}/${candidateReleaseId}/`
     const specJson: Record<string, unknown> = {
       schemaVersion: '1.0',
       locale,
@@ -556,11 +585,19 @@ export async function runPublishRelease(
       ...(assembled.generatedCatalogPages.length > 0 ? { catalogPages: assembled.generatedCatalogPages } : {}),
     }
 
-    const storefrontTarget = options?.storefrontTarget !== undefined ? options.storefrontTarget : getConfiguredStorefrontPublishTarget()
-    const checkedAtIso = (storefrontTarget?.now ? storefrontTarget.now() : new Date()).toISOString()
-
+    const checkedAtIso = (storefrontTarget.now ? storefrontTarget.now() : new Date()).toISOString()
     const repos = createPgDatabaseRepositories(db)
+
+    // 在进入发布写事务前预先只读加载已确认事实，避免在 PGlite 单连接事务钩子中产生嵌套连接等待；
+    // 质检阻断仍由数据库受控函数 c6_member_publish_release 判定并落盘保留 FAILED 报告，仅质检通过时才触发 beforeCommitLive 编译上传。
+    const confirmedFacts = await loadConfirmedFactsForSiteSpec({
+      repos,
+      session,
+      siteSpec: assembled.siteSpec,
+    })
+
     const summary = await repos.publishSiteReleaseInDb({
+      releaseId: candidateReleaseId,
       tenantId: session.tenantId,
       userId: session.userId,
       defaultLocale: assembled.defaultLocale,
@@ -568,17 +605,17 @@ export async function runPublishRelease(
       specJson,
       factCheckJson: { ok: true, checkedAt: checkedAtIso, locale },
       storagePrefix,
+      beforeCommitLive: async (liveCandidate) => {
+        await compileAndCutoverStorefrontRelease({
+          target: storefrontTarget,
+          repos,
+          session,
+          releaseId: liveCandidate.releaseId,
+          assembled,
+          confirmedFacts,
+        })
+      },
     })
-
-    if (storefrontTarget) {
-      await compileAndCutoverStorefrontRelease({
-        target: storefrontTarget,
-        repos,
-        session,
-        releaseId: summary.releaseId,
-        assembled,
-      })
-    }
 
     const releaseMeta = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
       const res = await tx.query<{ version: number; qa_report_id: string | null }>(
