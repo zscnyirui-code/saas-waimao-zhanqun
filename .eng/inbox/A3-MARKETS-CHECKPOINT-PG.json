@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A3-MARKETS-CHECKPOINT-PG",
+      "text": "完成 A3-MARKETS-CHECKPOINT-PG（80 迁移 PGlite 沙盒验证，不含前端界面或线上真库）：在 @platform/db-repositories 新增 confirmOnboardingMarkets（packages/db-repositories/src/onboarding-markets.ts），严格按 MEMBER 事务与 fact.manage 写权限校验不重复的 ISO 3166-1 alpha-2 国家代码（拒绝 EU/MEA/NA 等认证区域提示、非规范大小写及附加字段，不推断认证区域）与 SITE_LOCALES 站点语言，在同一事务中保存 onboarding_session.target_markets 与 site_locales、保留既有行业包及版本绑定并推进至 MATERIALS，原子写入 STEP_COMPLETED(MARKETS) 与 STEP_ENTERED(MATERIALS) 各一次；支持跨会话续读、同值重放零重写（包括行业版本后续退役或租户转 ACTIVE），冲突或事务异常零部分变更。遵循 J2-03 先锁定 packages/db-repositories/tests/a3-markets-checkpoint-pg.test.ts SHA-256（6/6 红灯验证后转绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A3-MARKETS-CHECKPOINT-PG",
+      "title": "持久化目标市场与站点语言并续做上传资料",
+      "summary": "在 @platform/db-repositories 新增 confirmOnboardingMarkets，同事务持久化向导目标市场（ISO 3166-1 国家代码）与受支持站点语言，保留行业绑定并推进至 MATERIALS。"
+    }
+  ]
+}
