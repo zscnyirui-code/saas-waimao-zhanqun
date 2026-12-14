@@ -1,6 +1,9 @@
 // LAUNCH-P0-TESTSERVER-STOREFRONT：测试服管理后台（/api/health）与买家站网关（/_api/health + 可选同版买家页）双健康探针校验器。
-// 供部署后冒烟校验与进程外巡检直接调用；任一探针非 200、超时、ok !== true、泄漏 Set-Cookie 或缺失同版标记时一律失败关闭。
+// 供部署后冒烟校验与进程外巡检直接调用；任一探针非 200、超时、ok !== true、泄漏 Set-Cookie 或缺失同版标记/摘要时一律失败关闭。
 
+import { createHash } from 'node:crypto'
+import { request as httpRequest } from 'node:http'
+import { request as httpsRequest } from 'node:https'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { AppError } from '@platform/core'
@@ -12,6 +15,8 @@ export interface BuyerPageSmokeProbeConfig {
   readonly hostHeader: string
   /** 可选：期望在同版 HTML/响应体中出现的版本或已确认事实标记 */
   readonly expectedSubstring?: string
+  /** 可选：期望的同版响应体 SHA-256 摘要（用于标题不变、内容变化时的严格同版校验） */
+  readonly expectedBodySha256?: string
 }
 
 export interface DualHealthProbeOptions {
@@ -49,6 +54,72 @@ async function fetchWithTimeout(fetchImpl: typeof fetch, targetUrl: string, init
   } finally {
     clearTimeout(timer)
   }
+}
+
+/**
+ * Node 22 的 globalThis.fetch（Undici）按 Fetch 规范将 `host` 视为 forbidden header 并静默剥离，
+ * 在测试服未切公网 DNS 前经 127.0.0.1 传买家域名 Host 探测时会误落为 127.0.0.1 导致 404。
+ * 未注入自定义 fetchImpl 时，买家页探针直接使用 node:http / node:https 原生请求保留显式 Host 头。
+ */
+async function fetchBuyerPageWithExplicitHost(targetUrl: string, hostHeader: string, timeoutMs: number): Promise<Response> {
+  const parsed = new URL(targetUrl)
+  const isHttps = parsed.protocol === 'https:'
+  if (!isHttps && parsed.protocol !== 'http:') {
+    throw new AppError('invalid_input', `Unsupported buyer page probe protocol: ${parsed.protocol}`)
+  }
+  const requestFn = isHttps ? httpsRequest : httpRequest
+
+  return new Promise<Response>((resolve, reject) => {
+    let settled = false
+    const finishError = (err: Error) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      reject(err)
+    }
+
+    const req = requestFn(
+      {
+        protocol: parsed.protocol,
+        hostname: parsed.hostname,
+        port: parsed.port ? Number(parsed.port) : isHttps ? 443 : 80,
+        path: `${parsed.pathname}${parsed.search}`,
+        method: 'GET',
+        headers: { host: hostHeader },
+      },
+      (res) => {
+        const chunks: Buffer[] = []
+        res.on('data', (chunk: Buffer | string) => {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+        })
+        res.on('end', () => {
+          if (settled) return
+          settled = true
+          clearTimeout(timer)
+          const headers = new Headers()
+          for (const [key, value] of Object.entries(res.headers)) {
+            if (value === undefined) continue
+            if (Array.isArray(value)) {
+              for (const item of value) headers.append(key, item)
+            } else {
+              headers.set(key, value)
+            }
+          }
+          resolve(new Response(Buffer.concat(chunks), { status: res.statusCode ?? 0, headers }))
+        })
+        res.on('error', finishError)
+      },
+    )
+
+    const timer = setTimeout(() => {
+      const timeoutErr = new Error(`buyer page probe timed out after ${timeoutMs}ms`)
+      req.destroy(timeoutErr)
+      finishError(timeoutErr)
+    }, timeoutMs)
+
+    req.on('error', finishError)
+    req.end()
+  })
 }
 
 export async function verifyDualHealthProbes(opts: DualHealthProbeOptions): Promise<DualHealthProbeResult> {
@@ -141,13 +212,18 @@ export async function verifyDualHealthProbes(opts: DualHealthProbeOptions): Prom
 
   // 3. 可选：同版已发布买家页面可达性与安全头探针
   if (opts.buyerPageProbe) {
-    const { url: pageUrl, hostHeader, expectedSubstring } = opts.buyerPageProbe
+    const { url: pageUrl, hostHeader, expectedSubstring, expectedBodySha256 } = opts.buyerPageProbe
     try {
-      const res = await fetchWithTimeout(fetchImpl, pageUrl, { method: 'GET', headers: { host: hostHeader } }, timeoutMs)
-      const body = await res.text()
+      const res = opts.fetchImpl
+        ? await fetchWithTimeout(opts.fetchImpl, pageUrl, { method: 'GET', headers: { host: hostHeader } }, timeoutMs)
+        : await fetchBuyerPageWithExplicitHost(pageUrl, hostHeader, timeoutMs)
+      const bodyBytes = Buffer.from(await res.arrayBuffer())
+      const body = bodyBytes.toString('utf8')
       const setCookie = res.headers.get('set-cookie')
       const contentType = res.headers.get('content-type') ?? ''
       const nosniff = res.headers.get('x-content-type-options')
+      const expectedShaNormalized = expectedBodySha256?.trim().toLowerCase()
+      const actualSha = expectedShaNormalized ? createHash('sha256').update(bodyBytes).digest('hex') : undefined
       if (res.status !== 200) {
         const reason = `buyer page probe returned HTTP ${res.status}`
         probes.push({ name: 'buyer_page', ok: false, status: res.status, reason })
@@ -166,6 +242,10 @@ export async function verifyDualHealthProbes(opts: DualHealthProbeOptions): Prom
         failures.push(reason)
       } else if (expectedSubstring && !body.includes(expectedSubstring)) {
         const reason = 'buyer page probe body did not contain expected release marker'
+        probes.push({ name: 'buyer_page', ok: false, status: res.status, reason })
+        failures.push(reason)
+      } else if (expectedShaNormalized && actualSha !== expectedShaNormalized) {
+        const reason = 'buyer page probe body sha256 did not match expected release digest'
         probes.push({ name: 'buyer_page', ok: false, status: res.status, reason })
         failures.push(reason)
       } else {
@@ -206,6 +286,7 @@ if (invokedDirectly) {
   const buyerPageUrl = parseFlag(args, '--buyer-page-url')
   const buyerHost = parseFlag(args, '--buyer-host')
   const expectedMarker = parseFlag(args, '--expected-marker')
+  const expectedBodySha256 = parseFlag(args, '--expected-sha256')
   const requireStorefrontDbOk = args.includes('--require-storefront-db')
 
   if (!adminHealthUrl.trim() || !storefrontHealthUrl.trim()) {
@@ -223,6 +304,7 @@ if (invokedDirectly) {
             url: buyerPageUrl,
             hostHeader: buyerHost,
             expectedSubstring: expectedMarker,
+            expectedBodySha256,
           },
         }
       : {}),
