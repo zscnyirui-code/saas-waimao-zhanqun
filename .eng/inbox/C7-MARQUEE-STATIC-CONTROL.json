@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C7-MARQUEE-STATIC-CONTROL",
+      "text": "在 apps/renderer/src/motion-layer.ts 的首屏 MOTION_LOADER_SNIPPET 减弱动效早退分支中，继续保持零延迟动效包加载（满足 C7-08 两级体积预算），将跑马灯容器标记为 data-marquee-paused=\"true\"，隐藏并禁用原本无效的英文 [data-marquee-toggle] 按钮（hidden/disabled/aria-hidden=\"true\"/tabindex=\"-1\"），同时注入 en/zh-CN/zh-TW 三语静态状态提示 <p data-marquee-static-note=\"true\" role=\"status\" aria-live=\"polite\">；不改既有静态 HTML/CSS 与视觉基线。新增独立锁定验收测试 apps/renderer/tests/c7-marquee-static-control.test.ts（SHA-256: 9d2d8f62613f98afb0ff059202f47515fcdd33b8069703e7b73536dadd8d65f2）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C7-MARQUEE-STATIC-CONTROL",
+      "title": "消除减弱动效下静止跑马灯误导性的英文播放开关",
+      "summary": "在 prefers-reduced-motion: reduce 首屏早退逻辑中隐藏并禁用无效英文跑马灯开关，展示三语静态状态提示，同时保持零延迟动效包加载与轮播手动切图。"
+    }
+  ]
+}
