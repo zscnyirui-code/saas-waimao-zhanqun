@@ -283,7 +283,9 @@ function buildPlannedRoutes(buyerPages: BuyerPagesCompileInput | undefined, defa
             ...bankVerify,
             returnToCheckoutHref:
               bankVerify.returnToCheckoutHref ?? localizedRoute(bundle.checkout ? `${baseQuoteRoute}/checkout` : baseQuoteRoute, locale, defaultLocale),
-            reportMismatchHref: bankVerify.reportMismatchHref ?? '/_api/report',
+            reportMismatchHref:
+              bankVerify.reportMismatchHref ??
+              `${localizedRoute('/report-site', locale, defaultLocale)}?from=${encodeURIComponent(localizedRoute(`${baseQuoteRoute}/verify-account`, locale, defaultLocale))}`,
           }).html,
       })
     }
@@ -488,7 +490,7 @@ export function appendBuyerTemplatePages(params: AppendBuyerTemplatePagesParams)
         contactEmail: buyerPages?.contactEmail ?? (typeof settings.contact.email === 'string' ? settings.contact.email : undefined),
         basketCount: buyerPages?.basket?.items.length ?? 0,
         whatsappHref,
-        reportSiteHref: buyerPages?.reportSiteHref ?? '/_api/report',
+        reportSiteHref: buyerPages?.reportSiteHref ?? `${localizedRoute('/report-site', locale, defaultLocale)}?from=${encodeURIComponent(locRoute)}`,
         languageSwitchHrefs,
       }
 

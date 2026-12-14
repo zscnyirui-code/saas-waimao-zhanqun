@@ -612,7 +612,7 @@ export function createReleaseLifecycleAndAiBuilder(deps: ReleaseLifecycleAndAiBu
           ? deriveHtmlRoutesFromFiles(currentLive.record.files).flatMap((route) => {
               const fileKey = route === '/' ? 'index.html' : `${route.slice(1)}/index.html`
               const rawContent = currentLive.record.files[fileKey]?.content ?? ''
-              if (rawContent.includes('data-buyer-page="') || rawContent.includes('data-buyer-inquiry-flow="')) {
+              if (rawContent.includes('data-buyer-page="') || rawContent.includes('data-buyer-inquiry-flow="') || rawContent.includes('data-report-entry="')) {
                 return []
               }
               return [
