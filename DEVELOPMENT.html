@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：商户创建本租户自定义属性定义仓储（PostgreSQL）（B6-CUSTOM-ATTRIBUTE-CREATE-PG）</h3>
+      <p>新增 packages/db-repositories/src/merchant-custom-attribute.ts（createCustomAttributeDefInTx）与独立双租户全迁移 PGlite 锁测，支持仅写本租户 custom_attribute_def、校验 x_ 键与 MEDIUM/HIGH 风险下限、unit/enumOptions 约束、重名冲突拒绝、权限与审计落库，且不修改行业包与事实表。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：对照买家表单、询盘写入与两次测试服版本回执（J4-POSTFED408D8-LAUNCH-RECEIPTS-DOT5）</h3>
       <p>区间内 fd0d8db1 早于 #991；窗外 58de1c63 已包含 #991 和 #1077，后台与数据库健康仍不能证明买家同版读回、商户持久收件或回复送达。未触发部署或重算上线比例。</p>
     </article>
