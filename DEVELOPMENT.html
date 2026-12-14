@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：C1-HEADER-INQUIRY-TARGET：买家站无表单页的页头询盘按钮指向同语种可达联系页表单</h3>
+      <p>修复静态站点编译器页头询盘按钮在隐私页、条款页等无表单页输出死锚点 #inquiry 的问题：动态解析同语种实际 CONTACT 页路由并拼接 #inquiry，保证单页 #inquiry 锚点唯一、无可达表单不输出死链且禁用时不展示。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：普通商户工单与首条消息同事务原子创建（PostgreSQL）（A7-MERCHANT-TICKET-CREATE-PG）</h3>
       <p>新增 packages/db-repositories/src/merchant-ticket-create.ts（createMerchantTicketInTx）与独立双租户全迁移 PGlite 锁测，支持 ADMIN 来源 OPEN 工单与 USER 首条消息原子落库、跨会话幂等重放/冲突拒绝、失败回滚、权限与分类校验及脱敏审计。</p>
     </article>

@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "0f2a92a471ad90d84150ca6c7d38502937edb41d1f9c7d4a0054dc82ee069454",
+  "head": "8a06917de35a49af5eea9028a8c338e8c86df950959bb924703d70e527172d43",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6010,
+  "seq": 6011,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -33035,11 +33035,17 @@
       "id": "C1-HEADER-INQUIRY-TARGET",
       "kind": "fix",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成买家站页头询盘按钮同语种可达表单目标解析与单页唯一锚点保证（C1-06 / R-028）：开写前查阅本地现代 Web 指南 navbar、accessibility。在 apps/renderer/src/compiler.ts 中递归检测本页（含 Section/Columns/Grid 插槽）是否存在 InquiryForm 并确保每页最多分配唯一 id=\"inquiry\" 锚点；本页含 InquiryForm 时页头按钮保留 #inquiry，本页无表单时动态读取站点 CONTACT 页当前实际路由并生成同语种 <localizedContactRoute>#inquiry（绝不硬编码 /contact，改路由自动同步）；当无可达带表单的 CONTACT 页时不输出死链，按钮禁用时不展示（本地 Storefront Worker 双语端到端测试全绿）。",
+          "ts": "2026-12-14T12:07:08.551Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让无表单页的页头询盘按钮指向同语种可达表单",
-      "updated_at": "2026-12-13T13:03:02.052Z"
+      "updated_at": "2026-12-14T12:07:08.551Z"
     },
     "C1-HEADER-LOGO-HOME-NAME": {
       "attempts": 0,
