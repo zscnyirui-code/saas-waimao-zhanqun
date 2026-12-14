@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B4-SHEET-FACT-PRECEDENCE",
+      "text": "已按现代 Web 指南（MWG ID: html）修复 B4-12 产品 HTML 规格书同名参数并列旧父属性与重复展示问题（衔接 B4-SHEET-FACT-INTAKE-DOT5）：在 @platform/catalog-facts generateProductDatasheetHtml 中按属性键汇总当前有效已确认事实（产品级优先于租户级），同名属性优先采用当前有效 CONFIRMED 事实且只渲染一次，未确认候选（DRAFT）或已失效（SUPERSEDED / 过期）事实不抢占；完整保留不同属性键、合法多选（list）参数与其他产品型号规格，不改变全局事实账本规则。（本地合成领域数据与 HTML 解析验证）"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B4-SHEET-FACT-PRECEDENCE",
+      "title": "规格书同名参数只采用当前已确认的产品事实",
+      "summary": "generateProductDatasheetHtml 按属性键去重合并父属性与当前有效已确认事实，避免同名功率重复或更正后残留旧父属性，同时保留候选不抢占、合法多选与不同型号隔离。"
+    }
+  ]
+}
