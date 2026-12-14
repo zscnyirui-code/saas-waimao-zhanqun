@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：持久化目标市场与站点语言并续做上传资料（A3-MARKETS-CHECKPOINT-PG）</h3>
+      <p>在 @platform/db-repositories 新增 confirmOnboardingMarkets，同事务持久化向导目标市场（ISO 3166-1 国家代码）与受支持站点语言，保留行业绑定并推进至 MATERIALS。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复中文紧贴分组数量时询盘摘要截尾或漏项（D2-ZH-GROUPED-QTY-REGRESSION）</h3>
       <p>将 QUANTITY_WITH_UNIT_RE 左边界从泛 Unicode 字母改为仅限制拉丁字母与数字，完整保留“请报价1,200件”“请报价1200件”与多组数量去重，且不混入型号 HB200X。</p>
     </article>

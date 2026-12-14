@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "20db77008202196ac0f45a6a46df9bf2c7056e21b68d90cb43cd30215060defa",
+  "head": "9be2dc8a7c5856ec0226dcd376d043f2712994c501f8f0098d81647c284caaed",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6095,
+  "seq": 6096,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23275,11 +23275,17 @@
       "id": "A3-MARKETS-CHECKPOINT-PG",
       "kind": "feature",
       "module": "A3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "完成 A3-MARKETS-CHECKPOINT-PG（80 迁移 PGlite 沙盒验证，不含前端界面或线上真库）：在 @platform/db-repositories 新增 confirmOnboardingMarkets（packages/db-repositories/src/onboarding-markets.ts），严格按 MEMBER 事务与 fact.manage 写权限校验不重复的 ISO 3166-1 alpha-2 国家代码（拒绝 EU/MEA/NA 等认证区域提示、非规范大小写及附加字段，不推断认证区域）与 SITE_LOCALES 站点语言，在同一事务中保存 onboarding_session.target_markets 与 site_locales、保留既有行业包及版本绑定并推进至 MATERIALS，原子写入 STEP_COMPLETED(MARKETS) 与 STEP_ENTERED(MATERIALS) 各一次；支持跨会话续读、同值重放零重写（包括行业版本后续退役或租户转 ACTIVE），冲突或事务异常零部分变更。遵循 J2-03 先锁定 packages/db-repositories/tests/a3-markets-checkpoint-pg.test.ts SHA-256（6/6 红灯验证后转绿）。",
+          "ts": "2026-12-14T15:00:21.552Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "Dot2：持久化目标市场与站点语言并续做上传资料",
-      "updated_at": "2026-12-14T08:20:22.638Z"
+      "updated_at": "2026-12-14T15:00:21.552Z"
     },
     "A3-MARKETS-INTAKE-DOT5": {
       "accept": "以本地合成店主经真实开通和行业确认接口，从 MARKETS 切换语言及认证区域提示，进入上传、返回、重开，对照同一进度与事件。只登记 Dot2 服务端持久化缺口，不把页面提示视为国家，不更改只读续做、业务或线上数据。",
