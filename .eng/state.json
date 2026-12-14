@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "d26566340b2dcab4f0fa832ff1ec8390433b3428de4a72b1ab5bc4ed382c36fc",
+  "head": "ca18a4440c6eb7215151c3e5fd99419dbc73505b548302fe4bbb47e373ca6b8b",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 6130,
+  "seq": 6132,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45609,6 +45609,28 @@
       "status": "ready",
       "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
       "updated_at": "2026-12-14T08:30:20.487Z"
+    },
+    "FIX-VERIFY-LOCKED-TESTS-REPORT": {
+      "accept": "1. Vitest 批次非零退出但存在合法 JSON 报告时，仍严格 fail-closed（ok: false），只将真实失败/未执行文件写入 failures 并附批次编号与首个失败断言摘要，已通过文件保留在 executedFiles；2. 非零退出但全部匹配文件通过（如进程崩溃）时仍严格 ok: false 并附批次号、exit 与 stderr 尾部；3. 报告缺失、超时或进程异常时严格 fail-closed（executedFiles 为空），全部文件标未核验并附批次诊断与输出尾部；4. 保留既有锁定测试零改动，新锁测先红后绿。",
+      "attempts": 0,
+      "created_at": "2026-12-14T20:49:13.336Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-VERIFY-LOCKED-TESTS-REPORT",
+      "kind": "infra",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检核实 PR #1163（f98fbfa）在 Core 批次 1292.2s 非零退出时，因 tools/accept/verify-locked-tests.mjs 将 r.status !== 0 与报告缺失合并处理且丢弃 stdout/stderr，导致整批 12 个（或大包 80 个）锁定文件全部被虚标为 vitest 执行失败（exit=1），掩盖真实失败文件与断言（Dot5 在 #1163 评论核实同症）。现已在保持 100% fail-closed 与不改任何既有锁定测试的前提下：1）在 spawnVitestAsync 保留有界 stderr/stdout 尾部片段（4KB）；2）存在有效 report.testResults 且未超时/未出错时，即使 exit 非零仍逐文件核验，只将实际失败（含批次编号 #i/n、包路径与首个失败断言摘要）或 status=missing 文件写入 failures，已通过文件保留在 executedFiles；若所有匹配文件通过但进程非零退出，仍追加批次非零退出失败与 stderr 尾部保持必红；3）报告缺失、超时（支持可选 batchTimeoutMs）或进程异常时严格 fail-closed（executedFiles 为空），全批文件标“未核验”并在末尾保留批次诊断与输出尾部。新增 J2-03 独立锁定测试 tools/accept/tests/fix-verify-locked-tests-report.test.mjs（.eng/test-locks/locks-fix-verify-locked-tests-report-tests.json）已证实先红后绿（5/5 全绿），与 fix-verify-locked-tests-timeout（4/4）、fix-eng19-hardening（14/14）、secret-scan、check-engineering、check-links、check-workflows 全绿（因容器离线未装 node_modules，pnpm lint 与完整 pnpm accept 交由 agents-ci 执行）。因修改受保护路径 tools/accept/，按 §3.17/§3.19 推完最后一个提交后自贴 agents:manual 交由 agents-automerge 自动合并。",
+          "ts": "2026-12-14T20:49:13.502Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告",
+      "updated_at": "2026-12-14T20:49:13.502Z"
     },
     "FIX-VERIFY-LOCKED-TESTS-TIMEOUT": {
       "accept": "1. verifyLockedTestsExecuted 对大包（>80 文件）按批拆片并以有界并发（默认 2，可配置 1..4）真实执行全部锁定测试并汇总每个文件结果；2. 任意测试失败、缺失或跳过仍严格 fail-closed 返回 ok: false；3. tools/accept/run.mjs 的 verify:locked-tests 保留 required: true 且超时预算 >= 35 分钟，.github/workflows/agents-ci.yml timeout-minutes >= 90；4. 新增独立锁定测试在修复前红灯、修复后全绿，现有 eng 与 accept 门禁全绿。",

@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：补齐 verify:locked-tests 非零退出实际失败文件与断言详情报告（FIX-VERIFY-LOCKED-TESTS-REPORT）</h3>
+      <p>修复 tools/accept/verify-locked-tests.mjs 在 Vitest 批次非零退出时丢弃 JSON 报告与 stderr 尾部并把整批虚标为全失败的问题，在保持严格 fail-closed 的前提下精准输出批次编号、真实失败/未执行文件、首个失败断言摘要及异常 stderr 尾部，方便 P0 与 Dot PR 快速定位 CI 失败断言。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定商品新译文随显式发布切换的买家读回（C6-PRODUCT-COPY-RELEASE-DOT5）</h3>
       <p>新增正向锁测 1/1，后台类型、Biome 和新旧相关测试锁通过。使用合成会话、商品状态夹具与显式配置的内存发布目标，不验证审批、冷启动、外部搜索或真实部署。</p>
     </article>
