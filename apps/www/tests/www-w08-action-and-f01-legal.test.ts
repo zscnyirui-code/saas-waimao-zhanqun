@@ -66,11 +66,11 @@ describe('W08 签名短链确认页 · A6-08 GET 不执行原则与令牌状态�
   })
 
   it('buildActionLinkSummary 对令牌做脱敏指纹展示，不原样暴露完整长令牌', () => {
-    const rawToken = 'act_live_0123456789abcdef9876543210'
-    const summary = buildActionLinkSummary(rawToken, 'zh-CN', 'POST_CANCEL')
+    const rawSample = 'test-sample-action-token-0123456789'
+    const summary = buildActionLinkSummary(rawSample, 'zh-CN', 'POST_CANCEL')
     expect(summary.expiresInMinutes).toBe(15)
     expect(summary.actionKind).toBe('POST_CANCEL')
-    expect(summary.tokenFingerprint).not.toBe(rawToken)
+    expect(summary.tokenFingerprint).not.toBe(rawSample)
     expect(summary.tokenFingerprint).toContain('…')
   })
 })
@@ -80,7 +80,7 @@ describe('W08 签名短链确认页 · 三态渲染与中英双语（cnlink / cn
     const html = renderToStaticMarkup(
       h(ActionConfirmClient, {
         locale: 'zh-CN',
-        token: 'act_2026_post_cancel_9f8a7b6c',
+        token: 'test-cancel-action-token',
         adminUrl: 'http://localhost:3100',
         initialState: 'valid',
         actionKind: 'POST_CANCEL',
@@ -100,7 +100,7 @@ describe('W08 签名短链确认页 · 三态渲染与中英双语（cnlink / cn
     const html = renderToStaticMarkup(
       h(ActionConfirmClient, {
         locale: 'en',
-        token: 'act_2026_post_confirm_9f8a7b6c',
+        token: 'test-confirm-action-token',
         adminUrl: 'https://admin.example.test',
         initialState: 'valid',
         actionKind: 'POST_CONFIRM',
@@ -121,7 +121,7 @@ describe('W08 签名短链确认页 · 三态渲染与中英双语（cnlink / cn
     const zh = renderToStaticMarkup(
       h(ActionConfirmClient, {
         locale: 'zh-CN',
-        token: 'act_2026_receipt_9f8a7b6c',
+        token: 'test-receipt-action-token',
         adminUrl: 'http://localhost:3100',
         initialState: 'executed',
       }),
@@ -134,7 +134,7 @@ describe('W08 签名短链确认页 · 三态渲染与中英双语（cnlink / cn
     const en = renderToStaticMarkup(
       h(ActionConfirmClient, {
         locale: 'en',
-        token: 'act_2026_receipt_9f8a7b6c',
+        token: 'test-receipt-action-token',
         adminUrl: 'https://admin.example.test',
         initialState: 'executed',
       }),
@@ -149,7 +149,7 @@ describe('W08 签名短链确认页 · 三态渲染与中英双语（cnlink / cn
     const zh = renderToStaticMarkup(
       h(ActionConfirmClient, {
         locale: 'zh-CN',
-        token: 'expired-9f8a7b6c',
+        token: 'expired-test-token',
         adminUrl: 'http://localhost:3100',
         initialState: 'expired',
       }),
@@ -163,7 +163,7 @@ describe('W08 签名短链确认页 · 三态渲染与中英双语（cnlink / cn
     const en = renderToStaticMarkup(
       h(ActionConfirmClient, {
         locale: 'en',
-        token: 'expired-9f8a7b6c',
+        token: 'expired-test-token',
         adminUrl: 'https://admin.example.test',
         initialState: 'expired',
       }),

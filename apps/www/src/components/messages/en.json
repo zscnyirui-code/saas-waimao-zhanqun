@@ -361,7 +361,7 @@
       "fieldAction": "Action type",
       "fieldChannel": "Scope",
       "fieldTarget": "Target reference",
-      "fieldToken": "Link fingerprint",
+      "fieldLinkRef": "Link fingerprint",
       "fieldWindow": "Security window",
       "windowValue": "15 minutes from issue · single-use",
       "actionCancelLabel": "Cancel unpublished scheduled post (POST_CANCEL)",

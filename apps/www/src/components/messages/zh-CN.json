@@ -361,7 +361,7 @@
       "fieldAction": "动作类型",
       "fieldChannel": "关联范围",
       "fieldTarget": "目标对象",
-      "fieldToken": "短链指纹",
+      "fieldLinkRef": "短链指纹",
       "fieldWindow": "安全时效",
       "windowValue": "签发后 15 分钟一次性有效",
       "actionCancelLabel": "撤下尚未发布的待发帖子（POST_CANCEL）",

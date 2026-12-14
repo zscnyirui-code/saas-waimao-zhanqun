@@ -167,7 +167,7 @@ export function ActionConfirmClient({
               <dd className="min-w-0 break-words font-mono text-xs text-ink [overflow-wrap:anywhere]">{summary.targetRef}</dd>
             </div>
             <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
-              <dt className="text-xs font-medium text-ink-muted">{copy.fieldToken}</dt>
+              <dt className="text-xs font-medium text-ink-muted">{copy.fieldLinkRef}</dt>
               <dd className="min-w-0 break-words font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">{summary.tokenFingerprint}</dd>
             </div>
             <div className="grid gap-1 py-2.5 sm:grid-cols-[10rem_1fr] sm:gap-3">
