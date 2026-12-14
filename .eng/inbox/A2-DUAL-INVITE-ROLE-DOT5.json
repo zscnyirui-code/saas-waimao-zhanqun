@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"A2-DUAL-INVITE-ROLE-DOT5","title":"锁定同一协作者在两店独立受邀时的岗位与原邀请归属","kind":"review","priority":"P1","module":"A2","deps":["FRZ-03","FRZ-04","FRZ-05","PKG-04","PKG-18"],"fps":[],"accept":"合成成员在入驻店与营业店分别正常邀请同一邮箱担任编辑和业务，另两名管理者同岗重发；两份待确认回执分别保留七天期限与原邀请人，成员清单和岗位不变，每店一笔签发审计。仅本地仓储，不含入组、页面或发送。"},
+    {"op":"task_note","id":"A2-DUAL-INVITE-ROLE-DOT5","text":"581379b4，A2-01/03/05/09。两店在同一个全量 80 迁移 PGlite 上使用正常成员事务。合成协同人作为入驻店店主、营业店管理员，分别向同一示例邮箱签发编辑和业务邀请。由营业店店主、入驻店管理员按相反顺序重发，读回各自原编号、角色、签发人和七天期限，均未创建新邀请。店主事务内核对每店仍仅有原两名在任成员、独立待确认记录和一条归于原签发人的邀请审计，重发后行版本未动。仅核验 readMemberTenantState 和 issueMemberInviteInDb 的本地仓储行为；不含登录、接受、邮件、前端花名册或线上验收。"},
+    {"op":"task_note","id":"A2-DUAL-INVITE-ROLE-DOT5","text":"新增 packages/db-repositories/tests/a2-dual-invite-role-dot5.test.ts 1/1；相邻租户状态正向选跑 1/1（4 未选）；仓储包 tsc、Biome、新旧共 7 锁通过。"},
+    {"op":"changelog","date":"2026-12-14","task":"A2-DUAL-INVITE-ROLE-DOT5","title":"同一协作者两店受邀，重发保留各店原岗位和期限","summary":"编辑与业务各一份独立待确认邀请，换管理者重发不提前占用在任成员席位、不重写署名。仅加回归验收。"}
+  ]
+}
