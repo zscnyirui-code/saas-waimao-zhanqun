@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "I1-TICKET-REPLY-READBACK-DOT5",
+      "title": "验收商户提交工单后跨会话读回运营首响与同号重放",
+      "kind": "review",
+      "priority": "P1",
+      "module": "I1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "accept": "全迁移 PGlite 由商户 POST 创建，运营事务显式回复并补答。本人换会话按原编号 GET，核对首响和首条员工消息，重放同请求仍为同单同状态，不增首条消息和创建审计，另一店互不影响。不验界面、工单外发或工作日历。"
+    },
+    {
+      "op": "task_note",
+      "id": "I1-TICKET-REPLY-READBACK-DOT5",
+      "text": "基于 2fe2f26e，以全 80 迁移 PGlite 连接 admin/ops 入口，注入内置本地会话与数据库。真实商户路由 4 次 POST、4 次 GET，运营事务写入两条合成答复，首响由触发器记录。新测 1/1，既有 A7 创建与状态、I1 队列合计 11/11，四锁、admin 类型和新增测试 Biome 通过。不涉及真实登录、客服同步、邮件、工作日历或线上环境。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "I1-TICKET-REPLY-READBACK-DOT5",
+      "title": "工单补答后仍能按原编号查到首次答复时间",
+      "summary": "同一成员在两家店用同一请求键提交工单，编号不同。甲店等待回复和办结后各重试一次，查到的首响不变，原单只保留一条开单消息、两条答复和一次创建审计。乙店仍待首次答复。仅本地合成验收。"
+    }
+  ]
+}
