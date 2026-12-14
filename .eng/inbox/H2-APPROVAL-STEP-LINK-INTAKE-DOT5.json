@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "H2-APPROVAL-STEP-LINK-INTAKE-DOT5",
+      "title": "核对资料确认请求与工作流挂起步骤能否直接关联",
+      "kind": "review",
+      "priority": "P1",
+      "module": "H2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "accept": "全迁移本地库以正常资料确认流程重连读回，核对审批请求能否按持久化步骤号定位本次人工等待点。若缺失，登记修复和旧迁移兼容范围；不实际审批或发送。"
+    },
+    {
+      "op": "task_add",
+      "id": "H2-APPROVAL-STEP-LINK",
+      "title": "审批请求持久化所挂的人工步骤编号",
+      "kind": "fix",
+      "priority": "P1",
+      "module": "H2",
+      "parent": "M-H2",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "accept": "Dot2，H2-05/06：0201 起 recordWorkflowStepAndApprovalInDb 在同一事务记录本次 stepId；全迁移库重连按请求关联原人工步骤，非前置校验。保留 0001–0006 兼容、工作流外审批可空与失败回滚。不猜补历史。"
+    },
+    {
+      "op": "task_note",
+      "id": "H2-APPROVAL-STEP-LINK-INTAKE-DOT5",
+      "text": "9c42f4bf 同源本地 PGlite 80 迁移，合成店主。W1 仓储记录校验成功和资料待确认，返回步骤及请求编号。重连只读：运行 WAITING_APPROVAL，请求与人工步骤均 PENDING，批次、店主、运行匹配；approval_request.step_id 为空，不能按此列关联步骤。未执行批准或外联。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "H2-APPROVAL-STEP-LINK-INTAKE-DOT5",
+      "title": "核对资料确认等待点",
+      "summary": "审批在库，未直接关联所挂步骤。仅登记。"
+    }
+  ]
+}
