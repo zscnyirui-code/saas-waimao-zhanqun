@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通买家站 storefront-worker 询盘与页脚举报直连真库及商户收件箱受控回复闭环（LAUNCH-P0-INQUIRY-WORKER-PG）</h3>
+      <p>在 apps/storefront-worker/src/api.ts、index.ts、types.ts 接入 pgEdge 只写真库入口，按主机名与已发布产物解析可信站点归属，表单与 JSON 询盘直连 acceptPublicInquiryInDb、页脚举报 /_api/report 直连 acceptFooterReportInDb，并补齐覆盖 PGlite 与原生 PG 的端到端独立锁测。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：设置页按需显示企业验证进度（ADM-SETTINGS-KYB-STATUS）</h3>
+      <p>进入“企业验证”后才查询当前企业状态。未建档、待提交、审核中、需补件、已通过和未通过分别显示。读取失败不再误报待提交，窄屏可以直接看全步骤。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复 verify:locked-tests 20 分钟超时阻塞：大包分片有界并发与预算提升（FIX-VERIFY-LOCKED-TESTS-TIMEOUT）</h3>
       <p>在 verify-locked-tests.mjs 落地 &gt;80 文件分片与 LPT 有界并发（默认 2）执行并打印各包耗时统计，将 run.mjs 的 verify:locked-tests 超时提至 35 分钟、agents-ci.yml 作业超时提至 90 分钟，解除 P0 与主干 PR 的 CI 超时阻塞。</p>
     </article>
