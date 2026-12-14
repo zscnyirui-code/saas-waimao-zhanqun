@@ -1,7 +1,7 @@
 // PKG-30 内部多租户工作台状态与跨模块共享辅助函数（严格按 tenantId 隔离）
 
 import crypto from 'node:crypto'
-import { type Actor, AppError, type FactValue, type SiteLocale } from '@platform/core'
+import { type Actor, AppError, currencyExponent, type FactValue, isCurrencyCode, money, type SiteLocale, toMajorString } from '@platform/core'
 import type {
   BrandAndCatalogStudioDeps,
   BrandVoiceConfig,
@@ -256,6 +256,15 @@ export function cloneCategoryNode(node: MutableCategoryNode): CategoryNode {
   }
 }
 
+function formatMinorForCurrency(amountMinor: number, rawCurrency: string): string {
+  const normalizedCurrency = rawCurrency.trim().toUpperCase()
+  if (isCurrencyCode(normalizedCurrency) && Number.isSafeInteger(amountMinor)) {
+    return toMajorString(money(amountMinor, normalizedCurrency))
+  }
+  const exp = isCurrencyCode(normalizedCurrency) ? currencyExponent(normalizedCurrency) : 2
+  return (amountMinor / 10 ** exp).toFixed(exp)
+}
+
 export function resolveStorefrontPriceInternal(
   policy: ProductPricePolicy | null,
   todayRaw: string,
@@ -306,7 +315,7 @@ export function resolveStorefrontPriceInternal(
     return {
       effectiveMode: 'TIERED_PUBLIC',
       degradedDueToExpiry: false,
-      displaySummaryEn: `From ${policy.currency} ${(lowestUnit / 100).toFixed(2)} (MOQ ${firstTier.minQty})`,
+      displaySummaryEn: `From ${policy.currency} ${formatMinorForCurrency(lowestUnit, policy.currency)} (MOQ ${firstTier.minQty})`,
       referenceUnitPriceMinorForQuote: matchedUnit,
       matchedTierUnitPriceMinor: matchedUnit,
     }
@@ -318,7 +327,7 @@ export function resolveStorefrontPriceInternal(
   return {
     effectiveMode: 'RANGE_REFERENCE',
     degradedDueToExpiry: false,
-    displaySummaryEn: `${policy.currency} ${(minMinor / 100).toFixed(2)} - ${(maxMinor / 100).toFixed(2)} (Reference)`,
+    displaySummaryEn: `${policy.currency} ${formatMinorForCurrency(minMinor, policy.currency)} - ${formatMinorForCurrency(maxMinor, policy.currency)} (Reference)`,
     referenceUnitPriceMinorForQuote: midpoint,
     matchedTierUnitPriceMinor: null,
   }
