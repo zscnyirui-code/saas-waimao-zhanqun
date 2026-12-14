@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1154 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1156 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 82 |
-| 就绪（ready） | 887 |
+| 就绪（ready） | 889 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 887
+## 就绪（ready）· 889
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -84,6 +84,7 @@
 | A2-VIEWER-LOGO-REFRESH-DOT5 | 锁定只读成员从公司与品牌设置回读店主换标及取消选择 | review | P1 | FRZ-04、FRZ-09、PKG-34 | A2 |  |  |  |
 | A2-WORKSPACE-ROSTER-RPC-DOT5 | 锁定成员邀请和移除后的实际工作区清单 | review | P1 | PKG-04、PKG-13、PKG-15、PKG-27 | A2 |  |  |  |
 | A3-CHURN-PUBLISH-CUTOFF-DOT5 | A3 发布或退订后的两次向导提醒资格独立验收 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-19 | A3 |  |  |  |
+| A3-FIRST-ROLLBACK-WIZARD | 首发冒烟回滚后，向导不再记为已发布并保留提醒资格 | fix | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-16、PKG-19、PKG-25、PKG-31 | A3 |  |  |  |
 | A3-FIRST-STEP-INTAKE-DOT5 | 核对开通向导首步持久化断点并登记行业确认 | review | P1 | FRZ-04、FRZ-09、PKG-13、PKG-18 | A3 |  |  |  |
 | A3-FOLLOWUP-ATTRIBUTE-RETURN-DOT5 | 锁定完成向导后从产品待办补录双语规格并返回 | review | P1 | FRZ-04、FRZ-09、ADM-UI、PKG-01、PKG-18、PKG-30 | A3 |  |  |  |
 | A3-INDUSTRY-CHECKPOINT-PG | 确认行业和业务类型后续做目标市场 | feature | P1 | FRZ-04、FRZ-09、PKG-01、PKG-18 | A3 |  |  |  |
@@ -600,6 +601,7 @@
 | I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5 | 登记自举官网中英开户表单提交后没有可继续的开通入口 | review | P1 | FRZ-05、FRZ-09、PKG-23、PKG-25 | I7 |  |  |  |
 | J3-CERT-SWEEP-HANDOFF-DOT5 | 锁定巡检跨日接手后到期证书只结转一次 | review | P1 | PKG-08、PKG-12、PKG-13、PKG-19 | J3 |  |  |  |
 | J3-FACT-QA-LOCATION-INTAKE-DOT5 | 核对两页各有未确认事实时发布报告能否指明页面和文档位置 | review | P1 | FRZ-03、FRZ-04、FRZ-05、FRZ-09、PKG-18 | J3 |  |  |  |
+| J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5 | 核对首次发布冒烟回滚后的向导版本与两次提醒资格 | review | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-16、PKG-19、PKG-25、PKG-31 | J3 |  |  |  |
 | J3-INQUIRY-SLA-SWEEP-DOT5 | 锁定买家补充询盘后两小时首响巡检仍从原提交计时 | review | P1 | PKG-10、PKG-14、PKG-19、PKG-25 | J3 |  |  |  |
 | J3-OPS-DIGEST-CUTOVER-DOT5 | 锁定运营巡检跨日后摘要只计当日且保留前序故障 | review | P1 | PKG-12、PKG-13、PKG-15、PKG-19、PKG-27 | J3 |  |  |  |
 | J3-SMOKE-ROLLBACK-WORKER-DOT5 | 锁定本地发布冒烟失败后的买家页面自动恢复 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-12、PKG-13、PKG-14、PKG-16、PKG-31 | J3 |  |  |  |

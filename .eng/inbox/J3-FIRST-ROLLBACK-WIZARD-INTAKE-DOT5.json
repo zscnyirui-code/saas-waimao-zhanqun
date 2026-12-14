@@ -1,6 +1,0 @@
-{"schema":1,"actor":"codex:dot5","operations":[
-  {"op":"task_add","id":"J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5","title":"核对首次发布冒烟回滚后的向导版本与两次提醒资格","kind":"review","priority":"P1","deps":["PKG-03","PKG-04","PKG-09","PKG-13","PKG-14","PKG-16","PKG-19","PKG-25","PKG-31"],"module":"J3","accept":"本地三店对照首发回滚、成功与未发布。核对生命周期服务、买家首页、向导续读和 24/72 小时调度资格，再以完整版本重发。只登记差异，不锁定错误行为。"},
-  {"op":"task_add","id":"A3-FIRST-ROLLBACK-WIZARD","title":"首发冒烟回滚后，向导不再记为已发布并保留提醒资格","kind":"fix","priority":"P1","deps":["PKG-03","PKG-04","PKG-09","PKG-13","PKG-14","PKG-16","PKG-19","PKG-25","PKG-31"],"module":"A3","accept":"Dot2 先锁测。首发撤路由后向导续读无已发布版本，未退订且未完成时 24/72 小时各有一次提醒资格。重发成功或回滚到原线上版时只认实际生效版本，不提醒。保持已发次数及退订状态。"},
-  {"op":"task_note","id":"J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5","text":"A3-02/12、C6-09。b1e309b7 与实测 581379b4 的 packages、Worker 和渲染器同树。三家合成店到首发前，A 临时包去掉 index.html，publishWithPrewarmAndAutoRollback 自检回滚，无活动版、路由及历史，Worker 首页 404，但 startOrResumeOnboarding 仍报 a-v1。23/24/24/72/72 小时传入调度计 0/1/0/1/0，A、正常上线 B、未发布 C 分别计 0/0/2；A 重发 a-v2 后首页 200、版本一致。见 orchestration/src/index.ts:443 和 onboarding.ts:394。"},
-  {"op":"changelog","date":"2026-12-14","task":"J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5","title":"登记首次回滚与向导状态不一致","summary":"区别 #567 有旧版和 #784 上传失败。本地 SDK 与提醒资格，不含 site.compileAndPublish，未外发，非编辑器、真库或线上结论。"}
-]}

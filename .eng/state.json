@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "2c11443aea6469b454ca7454c964cf1174e71fde5b1a39804fb04441e494b861",
+  "head": "1e6e431e088b03e84acdb19ec229250a4cb976afc92d29c1feeabec4afa84c1d",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5967,
+  "seq": 5970,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -23088,6 +23088,32 @@
       "status": "ready",
       "title": "A3 发布或退订后的两次向导提醒资格独立验收",
       "updated_at": "2026-12-13T05:34:06.103Z"
+    },
+    "A3-FIRST-ROLLBACK-WIZARD": {
+      "accept": "Dot2 先锁测。首发撤路由后向导续读无已发布版本，未退订且未完成时 24/72 小时各有一次提醒资格。重发成功或回滚到原线上版时只认实际生效版本，不提醒。保持已发次数及退订状态。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:35:45.403Z",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-19",
+        "PKG-25",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A3-FIRST-ROLLBACK-WIZARD",
+      "kind": "fix",
+      "module": "A3",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "首发冒烟回滚后，向导不再记为已发布并保留提醒资格",
+      "updated_at": "2026-12-14T08:35:45.403Z"
     },
     "A3-FIRST-STEP-INTAKE-DOT5": {
       "accept": "从新开通页、行业目录和本地运行时对照查看真实 PostgreSQL 断点；核实选择行业及业务类型后的持久化入口，若确缺，仅以窄任务登记供 Dot2 领取，Dot4 接界面，不借内存推进冒称落库。无源码、迁移、旧锁或原状态改动。",
@@ -47323,6 +47349,38 @@
       "status": "ready",
       "title": "核对两页各有未确认事实时发布报告能否指明页面和文档位置",
       "updated_at": "2026-12-14T08:30:21.886Z"
+    },
+    "J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5": {
+      "accept": "本地三店对照首发回滚、成功与未发布。核对生命周期服务、买家首页、向导续读和 24/72 小时调度资格，再以完整版本重发。只登记差异，不锁定错误行为。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:35:45.173Z",
+      "deps": [
+        "PKG-03",
+        "PKG-04",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16",
+        "PKG-19",
+        "PKG-25",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J3-FIRST-ROLLBACK-WIZARD-INTAKE-DOT5",
+      "kind": "review",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "A3-02/12、C6-09。b1e309b7 与实测 581379b4 的 packages、Worker 和渲染器同树。三家合成店到首发前，A 临时包去掉 index.html，publishWithPrewarmAndAutoRollback 自检回滚，无活动版、路由及历史，Worker 首页 404，但 startOrResumeOnboarding 仍报 a-v1。23/24/24/72/72 小时传入调度计 0/1/0/1/0，A、正常上线 B、未发布 C 分别计 0/0/2；A 重发 a-v2 后首页 200、版本一致。见 orchestration/src/index.ts:443 和 onboarding.ts:394。",
+          "ts": "2026-12-14T08:35:45.588Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对首次发布冒烟回滚后的向导版本与两次提醒资格",
+      "updated_at": "2026-12-14T08:35:45.588Z"
     },
     "J3-INQUIRY-SLA-SWEEP-DOT5": {
       "accept": "隔离本地两个合成商户，补充和重放不改首次提交时间。真实 Ops 巡检在最早询盘的 120 分钟边界前后核对应为 0/1、另一笔到点为 2；商户在 CRM 标记有效跟进后只保留另一待跟进项。核对审计，不接入真实邮件，不清理记录。",
