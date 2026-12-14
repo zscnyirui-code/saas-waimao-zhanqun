@@ -7759,7 +7759,7 @@
       }
     }
   },
-  "head": "d93581b59aa51bf1142fa268011e324c24b25cc36d085bd2ba9a5532c622de14",
+  "head": "a892acc9c425d16346623b5bd7dd6627ce20b983dd310397f1d666dc7cb408a8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22577,7 +22577,7 @@
     }
   },
   "schema": 1,
-  "seq": 5628,
+  "seq": 5631,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34458,6 +34458,30 @@
       "title": "锁定关联报价草稿后的询盘留存预览",
       "updated_at": "2026-12-13T06:47:03.021Z"
     },
+    "D1-INQUIRY-FLOW-RECEIPT-UI": {
+      "accept": "只修已合 #909 的三步 /inquiry 客户端回执分类，不改 Worker、普通联系表单传输 #900、持久化 #853 或验收 #396。以既有 Worker 受理契约为准，合法首次受理与幂等回放、且确有服务端返回的有效询盘编号才显示已送出及纯文本编号。成功状态不保证登记：缺失或异常回执、无法确认的断网须保留原填内容和当前预览，显示无法确认并提示不要重复提交；不能自动重发、自动生成编号、暗示邮件已发或掩盖明确失败。保留原多语、同意、键盘、布局及失败后的可恢复交互。独立事前锁通过实际编译页面在隔离环境注入合成响应，覆盖正常、回放、缺失或错误回执和断网；不更改既有锁或任何共享视觉快照证明。只证明前端如实显示，不报真实 Worker、写库、发信或线上可用。",
+      "attempts": 0,
+      "created_at": "2026-12-14T00:47:54.681Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [
+        "D1-02",
+        "D1-04"
+      ],
+      "id": "D1-INQUIRY-FLOW-RECEIPT-UI",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [],
+      "parent": "M-D1",
+      "priority": "P1",
+      "status": "ready",
+      "title": "三步询盘仅在服务端回执可核实时显示已送出（Dot3）",
+      "updated_at": "2026-12-14T00:47:54.681Z"
+    },
     "D1-INQUIRY-FORM-FIELD-INVENTORY": {
       "attempts": 0,
       "created_at": "2026-12-12T14:51:10.630Z",
@@ -39498,6 +39522,28 @@
       "status": "passed",
       "title": "升级 infra/selfhosted 自托管镜像摘要，修掉 Trivy 报出的有修复版本的严重级漏洞（logto、litellm、lago、novu、chatwoot、trigger.dev、umami 等；按 J5 延迟升级并在所有者云主机验证）",
       "updated_at": "2026-12-09T11:48:21.424Z"
+    },
+    "FIX-INBOX-BLOCKER-RESOLVE": {
+      "accept": "1. validateInboxFile 与 inboxPolicyCheck 校验 op=blocker_resolve（B- 开头合法编号与 1..2000 字符非空 resolution）；2. applyInboxRollup 回放 blocker_resolve 并隔离未知编号至 .eng/inbox-rejected/、重复销项幂等；3. 新锁测与全量 eng 测试通过",
+      "attempts": 0,
+      "created_at": "2026-12-14T00:47:54.918Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-INBOX-BLOCKER-RESOLVE",
+      "kind": "fix",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "在 tools/eng/github/inbox.mjs 新增 blocker_resolve 分片操作（validateInboxFile + runOp），先写并锁定 tools/eng/tests/eng22-inbox-blocker-resolve.test.mjs（.eng/test-locks/locks-eng22-inbox-blocker-resolve-tests.json），解除 PR #938 等阻塞项销项直接改 .eng/events.jsonl / .eng/state.json 必冲突卡点。因改动受保护路径 tools/eng/github/inbox.mjs，按规则 3.17 自贴 agents:manual。",
+          "ts": "2026-12-14T00:47:55.118Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "分片台账 .eng/inbox/ 支持 blocker_resolve 阻塞项销项，避免直接修改全局台账冲突",
+      "updated_at": "2026-12-14T00:47:55.118Z"
     },
     "FIX-INBOX-C3-PUCK-DND": {
       "accept": "1. 移除 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 与 .reason.txt；2. 通过 .eng/inbox/FIX-INBOX-C3-PUCK-DND.json 补登 C3-PUCK-DND-CANVAS 变更记录及验证备注；3. validateInboxFile 在 PR 门禁拦截无法流转的 task_set passed；4. 锁定新验收测试且全量 eng/gates/lint/secret-scan 通过",
