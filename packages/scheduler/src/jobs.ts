@@ -50,11 +50,18 @@ export async function executeScheduledJob(
 
     case 'DANGLING_DOMAIN_SWEEP': {
       const activeTenantIds = new Set<string>()
+      const published = new Set(deps.getLocalPublishedTenantIds?.())
       for (const tenantId of tenantIds) {
+        // 仅无发布回执的旧联调名单允许没有租户记录；交叠时以下方实时状态为准。
+        if (published.has(tenantId)) continue
         const tenant = runtime.tenancy.getTenant(tenantId)
         if (!tenant || tenant.status === 'ACTIVE') {
           activeTenantIds.add(tenantId)
         }
+      }
+      // 清退先于探针运行。发布回执仅是候选，不得靠旧回执保留已消失或停用的租户。
+      for (const tenantId of published) {
+        if (runtime.tenancy.getTenant(tenantId)?.status === 'ACTIVE') activeTenantIds.add(tenantId)
       }
 
       const externalHostnames = deps.getExternalPointedHostnames ? deps.getExternalPointedHostnames() : []
@@ -98,8 +105,9 @@ export async function executeScheduledJob(
       let unhealthyTenants = 0
       let hostLookupFailed = false
       const nowMs = now().getTime()
+      const probeTenantIds = deps.getLocalPublishedTenantIds ? [...new Set([...tenantIds, ...deps.getLocalPublishedTenantIds()])] : tenantIds
 
-      for (const tenantId of tenantIds) {
+      for (const tenantId of probeTenantIds) {
         const tenant = runtime.tenancy.getTenant(tenantId)
         if (tenant?.status !== 'ACTIVE') {
           continue
@@ -188,7 +196,7 @@ export async function executeScheduledJob(
       }
 
       return {
-        checkedTenants: tenantIds.length,
+        checkedTenants: probeTenantIds.length,
         probedTenants,
         unhealthyTenants,
       }

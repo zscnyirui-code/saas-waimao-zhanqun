@@ -31,6 +31,8 @@ export interface DeadLetterEntry {
 
 export interface PlatformSchedulerDeps {
   readonly runtime: PlatformBackendRuntime
+  /** 本地沙盒成功发布的站点，仅供合成探针与孤域清退前的活跃租户保护。 */
+  readonly getLocalPublishedTenantIds?: () => readonly string[]
   readonly getKnownTenantIds: () => readonly string[]
   /** 最近成功发布的规范化主机；没有发布信息时沿用默认子域。 */
   readonly getPublishedStorefrontHost?: (tenantId: string) => string | undefined

@@ -222,8 +222,19 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
     now,
   })
 
+  // Runbook 01 的全量探针只补入本集群成功发布的沙盒站点，不隐式扩大业务作业的租户范围。
+  const includeLocalPublications =
+    deps?.runtime === undefined &&
+    runtime.adapters.profile === 'local' &&
+    process.env.ADAPTER_MODE?.trim() !== 'live' &&
+    runtime.adapters.storage.impl === 'builtin' &&
+    runtime.adapters.edgeKv.impl === 'builtin' &&
+    runtime.adapters.mail.impl === 'sandbox' &&
+    runtime.adapters.mail.sandbox
+
   const scheduler = createPlatformScheduler({
     runtime,
+    getLocalPublishedTenantIds: includeLocalPublications ? () => [...publishedHostByTenant.keys()] : undefined,
     getKnownTenantIds: () => [...trackedTenants],
     getPublishedStorefrontHost: (tenantId) => publishedHostByTenant.get(tenantId),
     now,
