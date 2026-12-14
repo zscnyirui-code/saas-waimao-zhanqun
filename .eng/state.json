@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "38a0536ff9a9759684b6ac8220e969f6d69b2610167008ebcbd25971243eca0a",
+  "head": "921d297096ccd486a11639d5c7f532cac9e0f453b93367d7592bba70ac6c6fa9",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5739,
+  "seq": 5740,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -35610,12 +35610,18 @@
       "id": "D1-STOREFRONT-FORM-TRANSPORT",
       "kind": "fix",
       "module": "D1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：forms（确认渲染器既有 form[data-inquiry-form] 已按标准 POST FormData 传输且不改动静态 HTML/脚本哈希，避免触发 verifyVisualBlockThemeMatrix 视觉基线漂移）。在 apps/storefront-worker/src/api.ts 与 http.ts 扩展 POST /_api/inquiry 原生支持 multipart/form-data 与 application/x-www-form-urlencoded 表单传输：落实显式字段映射（name/email/message/consent 及 phone/company/country/subject/quantity/honeypot/idempotencyKey/landingPath/utmSource）、不可推断同意校验、重复字段/超限/未知格式/非空附件拦截，以及仅信任服务端 runtime.adapters.turnstile.verifyToken（验证不可用保持拒绝），同时完整保留既有 application/json 契约与全部旧锁。独立验收测试锁定于 .eng/test-locks/d1-storefront-form-transport-tests.json。",
+          "ts": "2026-12-14T06:28:45.291Z"
+        }
+      ],
       "parent": "M-D1",
       "priority": "P1",
       "status": "ready",
       "title": "对齐买家站普通联系表单与 Worker 的安全提交格式（Dot3）",
-      "updated_at": "2026-12-13T21:14:32.703Z"
+      "updated_at": "2026-12-14T06:28:45.291Z"
     },
     "D2-ASSIGNED-INBOX-COUNTRY-PG": {
       "accept": "listAssignedMemberInquiryInboxInDb 增加 buyerCountry?: string，用公共 isCountryCode 验证。只读 MEMBER 单条 SQL 按本租户当前接单人、ACTIVE、inquiry.view、非自测非垃圾筛选；单国或与 status 取交集，未知国家的空值不匹配。保留微秒排序、20+1、四字段摘要。未传国家时兼容 #869、#841 的 v1 和 #890 的 v2 原字节；新游标绑定国家与状态组合，最长 160，非法输入或串用返回 invalid_input。独立合成仓储入库锁测，不改旧锁、HTTP 或 UI。",
