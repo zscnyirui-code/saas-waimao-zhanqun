@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "1577cd59e9a4f218b4baf8487eeba5a6e6adebc36fc4ce0718135030f7d1505f",
+  "head": "fb625a2a59c92b3c842144e9c78418b6038d1a3b0ea34c4154105307458b481f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5672,
+  "seq": 5673,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27695,6 +27695,26 @@
       "status": "ready",
       "title": "站点页面管理：防止静态页面槽位的去编辑误开首页",
       "updated_at": "2026-12-13T19:55:01.222Z"
+    },
+    "ADM-SUPPORT-TICKET-SUBMIT": {
+      "accept": "Dot4：把当前商户工作台到普通工单的入口接入 #956 的同源 POST /api/support/tickets，仅 GENERAL/SITE、主题与第一条正文，使用默认普通优先级；保持现有会话与权限。仅在 201/200 回执包含有效工单 ID 和合法状态时显示已提交；超时、未授权、无效回执不报成功且保留输入，同一操作显式重试使用同一操作键，输入变更按新操作处理。独立先锁隔离验收，覆盖新建、幂等回执与超时/无效回执，不改旧锁、API、计费、附件、读取工单历史或运营回复，不发真实通知、不访问真实商户数据或部署。",
+      "attempts": 0,
+      "created_at": "2026-12-14T03:35:15.425Z",
+      "deps": [
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-SUPPORT-TICKET-SUBMIT",
+      "kind": "feature",
+      "module": "A7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台提交普通工单并显示真实回执",
+      "updated_at": "2026-12-14T03:35:15.425Z"
     },
     "ADM-THEMES-EDITGUARD": {
       "attempts": 0,
