@@ -1,0 +1,53 @@
+{
+ "schema": 1,
+ "actor": "codex:dot5",
+ "operations": [
+  {
+   "op": "task_add",
+   "id": "D1-DETAIL-PRODUCT-INTAKE-DOT5",
+   "title": "核对买家从商品详情询价后商户能否辨认所询商品",
+   "kind": "review",
+   "priority": "P1",
+   "deps": [
+    "FRZ-03",
+    "FRZ-04",
+    "FRZ-05",
+    "PKG-10",
+    "PKG-14",
+    "PKG-15",
+    "PKG-16",
+    "PKG-18"
+   ],
+   "module": "D1",
+   "fps": [],
+   "accept": "按 D1-01、D2-02 静态核对上架商品详情的普通询价表单、Worker 与商户读回。仅登记所询商品归属，不改实现或原锁，不提交真实询盘。"
+  },
+  {
+   "op": "task_note",
+   "id": "D1-DETAIL-PRODUCT-INTAKE-DOT5",
+   "text": "c2d782aa 静态核对：商品详情的 product-inquiry 只附加公司、国家；compiler.ts 发 FormData，api.ts 的普通表单仅建 CONTACT_FORM，未带 productIds；spam-and-intake.ts 新询盘按空数组保存。#1014 止于锚点，#1009 是首页，#882 明传 JSON。未实投或部署。"
+  },
+  {
+   "op": "task_add",
+   "id": "D1-DETAIL-PRODUCT-CONTEXT",
+   "title": "让商户能识别买家在商品详情页询价的具体商品",
+   "kind": "fix",
+   "priority": "P1",
+   "module": "D1",
+   "deps": [
+    "D1-PUBLIC-INQUIRY-TARGET-READ-PG",
+    "PKG-10",
+    "PKG-14",
+    "PKG-16"
+   ],
+   "accept": "Dot3，D1-01/D2-02。先锁两款相近型号的独立合成询价：从双语商品详情普通表单经同源 Worker，到授权商户按询盘读回对应商品。以服务端核实的同租户、同站、同发布版本映射为准，不信隐藏字段，不从标题或网址猜测；换版复用地址不串款。无商品联系表单不绑商品，保留原同意与验证流程，不改变公开回执，不外发。"
+  },
+  {
+   "op": "changelog",
+   "date": "2026-12-14",
+   "task": "D1-DETAIL-PRODUCT-INTAKE-DOT5",
+   "title": "登记详情页询价的商品归属缺口",
+   "summary": "区分详情商品、普通表单采购量与三步回执，仅登记。"
+  }
+ ]
+}
