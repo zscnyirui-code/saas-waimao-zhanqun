@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-SUPPORT-TICKET-SUBMIT",
+      "text": "完成 ADM-SUPPORT-TICKET-SUBMIT（A7-02）：1) 现代 Web 指南（MWG）引用：forms、accessible-error-announcement、required-field-feedback（双选项分类采用 fieldset/legend + radio；必填控件初始显式 aria-invalid=\"false\"，错误消息仅在非法时挂入 aria-describedby，提交失败聚焦首个非法控件）；2) 在商户工作台 /settings 帮助与支持区（changelog.tsx）默认折叠挂载 SupportTicketSubmit，不产生额外初始请求与初始表单 DOM，展开后同源 POST /api/support/tickets（仅开放 GENERAL/SITE、主题与首条正文，固定默认 NORMAL 优先级）；3) 严格校验 201/200 回执必须包含合法 UUID 工单号与合法状态（OPEN/WAITING_CUSTOMER/RESOLVED/CLOSED）才展示已提交回执；超时/断网、非法 2xx、401 与 403 VIEWER 均不报成功且完整保留输入；未改输入显式重试复用同一 idempotencyKey，任意输入变更后清空旧键按新操作处理；4) 验证口径：全迁移 PGlite 隔离库 + HappyDOM 双语（zh-CN 390px / en 1440px）与既有 /settings 回归测试全绿，未发真实通知或访问真实数据。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "ADM-SUPPORT-TICKET-SUBMIT",
+      "title": "商户工作台接入普通支持工单同源提交、同操作幂等重试与可信回执展示",
+      "summary": "在商户后台 /settings 帮助与支持区新增折叠式普通工单提交面板（GENERAL / SITE 分类、主题、首条正文与默认 NORMAL 优先级），对接 #956 POST /api/support/tickets，仅在 201/200 返回合法工单 UUID 与状态时显示已提交回执；超时、异常回执与无权限时保留输入并支持同操作键安全幂等重试（PGlite + HappyDOM 验证）。"
+    }
+  ]
+}
