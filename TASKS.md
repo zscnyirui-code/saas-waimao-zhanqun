@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 983 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 984 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 78 |
-| 就绪（ready） | 721 |
+| 就绪（ready） | 722 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 721
+## 就绪（ready）· 722
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -544,6 +544,7 @@
 | ADM-ASSET | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
 | ADM-ASSET-DRAG-FEEDBACK | 桌面素材投放区拖入时显示既有拖拽反馈，离开时恢复原选择状态 | fix | P2 | FRZ-09、ADM-UI | B5 |  |  |  |
 | ADM-CRM | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
+| ADM-EDITOR-CREATE-SCOPE | 编辑器新建页面：切页或切换语言后丢弃旧回执，避免误跳转 | fix | P2 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-EDITOR-DIFF-BLOCK-ORDER | 后台版本摘要识别顶层区块相对顺序变化，不误报无差异 | fix | P2 | C3-PUCK-B、FRZ-09、PKG-18 | C3 |  |  |  |
 | ADM-EDITOR-DUPLICATE-PENDING | 编辑器复制页面待回执期间防重复触发与冲突反馈 | fix | P2 | C3-PUCK-B、C3-PUCK-C | C3 |  |  |  |
 | ADM-FACT | 商户后台业务页面：询盘、客户、报价、产品、事实、素材、营销、钱包、设置（接真实库）（PR #73 补登） | feature | P2 |  |  |  |  |  |
