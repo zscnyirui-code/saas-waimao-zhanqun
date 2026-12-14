@@ -10,6 +10,38 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：登记两页质检报告缺少事实位置（J3-FACT-QA-LOCATION-INTAKE-DOT5）</h3>
+      <p>本地仓储与后台读服务核对，非编辑器或线上实测。区别 #994 通用指引和 #646 译文警告。未改发布逻辑。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：周报按买家每笔独立商品询盘保留来源（G4-RETURNING-BUYER-ATTRIBUTION-DOT5）</h3>
+      <p>本地直访与社媒两笔独立询盘，互换来源补充不改首次归属。旧单滚出七日后收件箱留两单，周报只计社媒新单。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：为 agents-policy 工作流补充按 PR 编号的并发去重（FIX-POLICY-CONCURRENCY）</h3>
+      <p>在 .github/workflows/agents-policy.yml 增加 concurrency（group: agents-policy-${{ github.event.pull_request.number }}, cancel-in-progress: true），避免同一 PR 在开单、贴标、编辑或推送时堆积多个重复排队检查占用 Runner 配额。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：清理被隔离的 D1-STOREFRONT-FORM-TRANSPORT 分片并在 PR 门禁拦截非法 task_set 流转（FIX-INBOX-D1-FORM-TRANSPORT）</h3>
+      <p>移除 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留并补登 PR #1009 变更记录；在 tools/eng/github/inbox.mjs 的 validateInboxFile 阶段按 reducer TRANSITIONS 校验 task_set 状态流转，在 PR 检查阶段提前拦截 ready→testing 等非法流转。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：对齐买家站普通联系/询盘表单与 storefront-worker 的安全表单传输格式（D1-STOREFRONT-FORM-TRANSPORT）</h3>
+      <p>扩展 storefront-worker POST /_api/inquiry 原生受理渲染器 form[data-inquiry-form] 发出的 multipart/form-data 及 application/x-www-form-urlencoded 表单传输，落实显式字段映射、不可推断同意、重复字段/超限/未知格式/附件拒收及服务端 Turnstile 验证，零改动渲染器视觉基线并保持既有 JSON 契约与全部旧锁全绿（补登 PR #1009）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：商机预计值更正后，逐行核对零与未设置（D4-FORECAST-READBACK-DOT5）</h3>
+      <p>新增接口和组件联验 1/1，原有四文件选测 11/11（余 42 未选）。通过后台类型、Biome 与 9 份锁核验。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：验收相同数字、不同起订单位的冲突与确认（B2-MOQ-UNIT-CONSENSUS-DOT5）</h3>
+      <p>商户分别选套或箱，保留独立箱规、另一款和未选来源，已确认的旧件数可追溯。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：同题工单按编号独立读回关闭和重开结果（A7-SAME-SUBJECT-LIFECYCLE-DOT5）</h3>
+      <p>用同题双单核对不同进度与原始消息，不改业务实现。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：流量来源换语言后保留新读数（G1-SOURCE-LOCALE-READBACK-DOT5）</h3>
       <p>本地数据页切到英文读出两项来源，旧中文空响应晚到不覆盖已显示的记录，切回中文时数字与顺序不变。</p>
     </article>

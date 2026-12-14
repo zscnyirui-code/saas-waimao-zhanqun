@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "4a131f5eb02d1a03f53b2687482edc7d3857bf2bc11b35dc681ab346864fbcf1",
+  "head": "71230f31bc64dc9d02bdd5e04e9e8e29dbd877ff844dc79b19ae0dc04b3c87f3",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5926,
+  "seq": 5946,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -24918,6 +24918,38 @@
       "status": "ready",
       "title": "锁定站点发布受阻后的双语事实指引与修复复查",
       "updated_at": "2026-12-14T05:02:27.970Z"
+    },
+    "A7-SAME-SUBJECT-LIFECYCLE-DOT5": {
+      "accept": "同店同人同题提交 GENERAL 与 SITE，各按原编号 GET。通过本人正常数据库事务分单办结、关闭、重开和补充，核对分类、优先级、消息、时间与创建审计各自独立。不声称有关闭接口或真实外发。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:17.559Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "PKG-15",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A7-SAME-SUBJECT-LIFECYCLE-DOT5",
+      "kind": "review",
+      "module": "A7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "b1e309b7，A7-02。80 迁移 PGlite，合成同店同人以相同标题分别提交 GENERAL（默认 NORMAL）和 SITE（HIGH）。#956 两次 POST 取得不同编号；甲办结后关闭，乙直接关闭，再只重开乙追加一条本人说明。每阶段都按两个原编号调用 #971 GET，五轮共十次。甲保留办结及关闭时间；乙清除关闭时间。类别、优先级、原消息和创建审计仍各归原单。状态变更与追加说明仅用 0140 本人事务 SQL 夹具，非 HTTP 写接口。未验界面、实际客服、Chatwoot 或外发。",
+          "ts": "2026-12-14T08:30:17.892Z"
+        },
+        {
+          "actor": "codex:dot5",
+          "text": "新增 apps/admin/tests/a7-same-subject-lifecycle-dot5.test.ts 1/1，提交和查询两文件选跑 3/3（另 7 未选）；Admin tsc、Biome、新旧 6 锁通过。",
+          "ts": "2026-12-14T08:30:18.068Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定商户同题普通工单和网站工单各自的办结、关闭与重开进度",
+      "updated_at": "2026-12-14T08:30:18.068Z"
     },
     "A7-SOCIAL-DIAGNOSTIC-EXPIRY-DOT5": {
       "accept": "走本地实际 diagnostics.run RPC，以合成商户记录核对社媒连接到期前后、重连及断开；另一商户连接保持稳定。无需真实 OAuth、社媒发布或外部令牌。",
@@ -29571,6 +29603,37 @@
       "status": "ready",
       "title": "锁定两款商品冲突规格按来源分别确认与导出",
       "updated_at": "2026-12-13T08:16:45.937Z"
+    },
+    "B2-MOQ-UNIT-CONSENSUS-DOT5": {
+      "accept": "B2-01/03/08/14：本地合成商户已有 20 pcs，向导再录同款 20 sets 与 20 cartons，核对单位冲突、采纳前后列表、导出与审计，只替换所选起订量，箱规、另一款、未选草稿不变；不换算箱规，不发布。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:18.284Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-01",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B2-MOQ-UNIT-CONSENSUS-DOT5",
+      "kind": "review",
+      "module": "B2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "b1e309b7，B2-01/03/08/14。商户 RPC 先确认 A 款 20 pcs、每箱 6 套及 B 款 20 sets。两次均按相同顺序用向导导入 A 款 20 sets 和 20 cartons，出一组冲突，采纳前旧值有效。分别选择第一份、第二份，按所选单位只替换 A 款起订量；未选仍为草稿。逐项核对五条导出、旧新指针、确认人及时点，四条确认审计与链完整性通过。新增 2/2，六个相关套件 19/19，类型、Biome、七锁通过。仅本地结构化行和内存 RPC，非文件解码、数据库或线上验证。",
+          "ts": "2026-12-14T08:30:18.592Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收起订量只改单位时保留已确认箱规和其他商品",
+      "updated_at": "2026-12-14T08:30:18.592Z"
     },
     "B2-MOUNTING-CONSENSUS-DOT5": {
       "accept": "合成中英文原始 CSV 逆序三款商照灯，显式传递真实解析结果和文件号到商户事实 RPC。吸顶明装与 Surface Mounted、导轨式与 Track Mounted 不冲突；吊装与 Recessed 仅对应型号待选。确认后逐款读回并核对六条导出来源和未选草稿，不涉及生产、自动导入或发布。",
@@ -34836,6 +34899,28 @@
       "title": "核对编辑器跨语言发布后的当前首页快照",
       "updated_at": "2026-12-14T08:25:16.860Z"
     },
+    "C6-FACT-QA-LOCATION-PG": {
+      "accept": "Dot2 先锁测再追加迁移。对冻结规格中能定位的同店事实引用，随版保留页、语言和文档内指针。逐项确认后仅新报告收窄，旧报告不变。保留报告读取白名单和到期规则，不返回原始修复链接。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:21.698Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-FACT-QA-LOCATION-PG",
+      "kind": "fix",
+      "module": "C6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "受控发布时将未确认事实阻断项定位到候选页、语言和文档位置",
+      "updated_at": "2026-12-14T08:30:21.698Z"
+    },
     "C6-FACTORY-ROUTE-HANDOFF-DOT5": {
       "accept": "本地生成英简 B07 工厂页，在原址加入商户开放日专页，再撤下专页并按历史编号回滚。增量与全量字节一致，编译未发布前旧版不变，从下载页原导航可读正确内容，规范地址与站点地图始终唯一。",
       "attempts": 0,
@@ -37510,13 +37595,18 @@
           "actor": "gemini",
           "text": "现代 Web 指南：forms（确认渲染器既有 form[data-inquiry-form] 已按标准 POST FormData 传输且不改动静态 HTML/脚本哈希，避免触发 verifyVisualBlockThemeMatrix 视觉基线漂移）。在 apps/storefront-worker/src/api.ts 与 http.ts 扩展 POST /_api/inquiry 原生支持 multipart/form-data 与 application/x-www-form-urlencoded 表单传输：落实显式字段映射（name/email/message/consent 及 phone/company/country/subject/quantity/honeypot/idempotencyKey/landingPath/utmSource）、不可推断同意校验、重复字段/超限/未知格式/非空附件拦截，以及仅信任服务端 runtime.adapters.turnstile.verifyToken（验证不可用保持拒绝），同时完整保留既有 application/json 契约与全部旧锁。独立验收测试锁定于 .eng/test-locks/d1-storefront-form-transport-tests.json。",
           "ts": "2026-12-14T06:28:45.291Z"
+        },
+        {
+          "actor": "gemini",
+          "text": "总控巡检清理（--actor gemini）：PR #1009 已合入 main（581379b），锁定清单 .eng/test-locks/d1-storefront-form-transport-tests.json 有效；原分片因在 ready 状态附带 task_set testing 于 main 归并时被隔离（原 task_note 已入账 seq 5740），本分片已清理 .eng/inbox-rejected/ 残留并补登 DEVELOPMENT.html 变更记录。待按 J2-04 经独立测试证据标为 passed 后登记交叉评审。",
+          "ts": "2026-12-14T08:30:19.716Z"
         }
       ],
       "parent": "M-D1",
       "priority": "P1",
       "status": "ready",
       "title": "对齐买家站普通联系表单与 Worker 的安全提交格式（Dot3）",
-      "updated_at": "2026-12-14T06:28:45.291Z"
+      "updated_at": "2026-12-14T08:30:19.716Z"
     },
     "D2-ASSIGNED-INBOX-COUNTRY-PG": {
       "accept": "listAssignedMemberInquiryInboxInDb 增加 buyerCountry?: string，用公共 isCountryCode 验证。只读 MEMBER 单条 SQL 按本租户当前接单人、ACTIVE、inquiry.view、非自测非垃圾筛选；单国或与 status 取交集，未知国家的空值不匹配。保留微秒排序、20+1、四字段摘要。未传国家时兼容 #869、#841 的 v1 和 #890 的 v2 原字节；新游标绑定国家与状态组合，最长 160，非法输入或串用返回 invalid_input。独立合成仓储入库锁测，不改旧锁、HTTP 或 UI。",
@@ -39303,6 +39393,37 @@
       "status": "ready",
       "title": "锁定销售清除与恢复跟进日期时到期清单第 50 位的补位",
       "updated_at": "2026-12-13T10:22:22.868Z"
+    },
+    "D4-FORECAST-READBACK-DOT5": {
+      "accept": "D4-02：全迁移本地合成商机，实际 OpenDeals 只读组件通过原 GET 逐行展示两个相邻存量 bigint。销售按各自原始基线用独立商机接口清空一笔、另一笔设为零，重试并刷新，核对零与未设、编号、跟进日、币种和两笔审计。只测内部预计值，非报价、收付或页面写入。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:18.820Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-04",
+        "PKG-10",
+        "PKG-18",
+        "PKG-34",
+        "ADM-UI"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "D4-FORECAST-READBACK-DOT5",
+      "kind": "review",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "b1e309b7，80 迁移隔离 PGlite。合成销售会话与两笔同名商机，原装 OpenDeals 在本地 DOM 主动读 3 次，经进程内真实 GET，按编号准确显示相邻的 9007199254740992、9007199254740993 最小单位字符串。独立用 #317 PUT 先把后一项改为 0 JPY，再清空前一项，两项均以原基线重试。刷新时未设置与零分明，两笔跟进日不变；SQL 核对两条审计与行版本，重试无附加写入。组件本身只读，非线上浏览器或真实商户资料，无报价、交易、外联。",
+          "ts": "2026-12-14T08:30:19.314Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定销售更正两笔相邻大额商机后清空与零值的真实刷新",
+      "updated_at": "2026-12-14T08:30:19.314Z"
     },
     "D4-HISTORY-SPAM-REFILL-QA": {
       "accept": "完整迁移合成库，真实只读仓储：同一联系人历史项标为垃圾后，销售和只读成员各自按可见范围补齐最近 20 条；锚点标为垃圾后查不到关联历史，读取不改记录。",
@@ -42913,6 +43034,28 @@
       "title": "清理 .eng/inbox-rejected/C3-PUCK-DND-CANVAS.json 残留、补登变更记录并拦截分片台账越级 task_set passed",
       "updated_at": "2026-12-13T05:27:49.067Z"
     },
+    "FIX-INBOX-D1-FORM-TRANSPORT": {
+      "accept": "1. 移除 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 与 .reason.txt；2. 通过 .eng/inbox/FIX-INBOX-D1-FORM-TRANSPORT.json 补登 PR #1009 的 DEVELOPMENT.html 变更记录与备注；3. validateInboxFile 在 PR 门禁拦截违反 TRANSITIONS 状态机的 task_set（含 ready→testing）；4. 锁定新验收测试且全量 eng/gates/ci 门禁通过",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:19.536Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-INBOX-D1-FORM-TRANSPORT",
+      "kind": "fix",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "先编写并锁定 tools/eng/tests/fix-inbox-task-set-transition-guard.test.mjs（.eng/test-locks/locks-fix-inbox-task-set-transition-guard-tests.json），再于 tools/eng/github/inbox.mjs 引入 reducer TRANSITIONS 序列模拟守卫（拦截 ready→testing 等非法流转与非空台账下的未知任务 task_set），同时清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json* 并补登 PR #1009 变更记录。",
+          "ts": "2026-12-14T08:30:19.908Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留、补登变更记录并拦截分片非法 task_set 状态流转",
+      "updated_at": "2026-12-14T08:30:19.908Z"
+    },
     "FIX-M-I6": {
       "attempts": 2,
       "created_at": "2026-12-03T01:07:35.743Z",
@@ -43603,6 +43746,28 @@
       "status": "completed",
       "title": "修复 XR-FIX-M-J5-F 低级发现：停用结果路径补作废检查（A）、先后判断改用取锁后的 clock_timestamp 或单调序列（B）、补停失败留审计与可区分返回（C）、重放删除复核补删写 provision_run 与审计（F）（先由非实现方补锁定测试）",
       "updated_at": "2026-12-09T18:54:54.730Z"
+    },
+    "FIX-POLICY-CONCURRENCY": {
+      "accept": "1. .github/workflows/agents-policy.yml 按 PR 编号配置 concurrency（cancel-in-progress: true）且保留原有 pull_request_target 最小权限边界；2. 锁定新验收测试并验证与 agents-automerge/agents-pr-healer 完全兼容",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:20.315Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-POLICY-CONCURRENCY",
+      "kind": "fix",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "巡检发现开放 PR 高峰期 agents-policy 因缺乏 concurrency 组而在 opened/labeled/edited/synchronize 连发时于同 PR 堆积 2-3 个排队运行（总排队达 96 个）。先编写并锁定 tools/eng/tests/fix-policy-concurrency.test.mjs（.eng/test-locks/locks-fix-policy-concurrency-tests.json），随后在 .github/workflows/agents-policy.yml 补充与 agents-ci.yml 一致的 per-PR 并发取消策略，并核对 evaluateAutomerge 与 planPrHeal 兼容。",
+          "ts": "2026-12-14T08:30:20.487Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "为 agents-policy.yml 按 PR 编号配置 concurrency 并发去重，消除同 PR 重复排队",
+      "updated_at": "2026-12-14T08:30:20.487Z"
     },
     "FRZ-01": {
       "accept": "根目录 install、typecheck、lint、test 都能跑",
@@ -45293,6 +45458,34 @@
       "title": "锁定周报生成重试期间所有者与登记成员读回同一完整周次",
       "updated_at": "2026-12-14T05:12:12.473Z"
     },
+    "G4-RETURNING-BUYER-ATTRIBUTION-DOT5": {
+      "accept": "同一合成买家在商品询盘中先直访后社媒另起一单，交叉补充不换原来源。用真实本地收件箱和周报 RPC 核对首单滚出七日仅余社媒新单，旧会话仍在。不手写计数，不做真实采集或外联。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:20.902Z",
+      "deps": [
+        "PKG-10",
+        "PKG-12",
+        "PKG-14",
+        "PKG-15",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "G4-RETURNING-BUYER-ATTRIBUTION-DOT5",
+      "kind": "review",
+      "module": "G4",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "G4-01、G3-02、D2-07。packages/local-server/tests/g4-returning-buyer-attribution-dot5.test.ts：合成本地簇同人同商户，两个商品自首次即明确，真实 Worker 提交后按商户 inquiries.list 与 analytics.weeklyDigest 直接读回。直访台灯补交社媒信息仍不归社媒；次日从明确来源帖另询壁灯再直访补充，原始来源及落地页不变。同一联系人两单各两次提交。按 UTC 七日窗口，询盘总数/社媒数依次 1/0、2/1、1/1；旧单同键重放不回流，最终 0/0，收件箱两单保留。内存仓储，非 PG、浏览采集、真实社媒或投递。不涉及 #1062 首次未选商品。新测 1/1，关联四文件 6/6，包类型、Biome、九锁通过。",
+          "ts": "2026-12-14T08:30:21.089Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定同一买家直访与社媒两笔询盘在周报滚动时的来源归属",
+      "updated_at": "2026-12-14T08:30:21.089Z"
+    },
     "G4-WEEKLY-RECIPIENT-ADD-PG": {
       "accept": "只登记同租户有效成员，不发送周报",
       "attempts": 0,
@@ -46827,6 +47020,34 @@
       "status": "ready",
       "title": "锁定巡检跨日接手后到期证书只结转一次",
       "updated_at": "2026-12-13T11:01:13.592Z"
+    },
+    "J3-FACT-QA-LOCATION-INTAKE-DOT5": {
+      "accept": "本地 PGlite 两页两语言各引用一个待确认数字，逐项确认并生成三个独立版本；对照冻结规格、绑定质检和后台读服务的页面、语言、指针及旧报告。只登记定位差异，不改源码或上线。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:21.525Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J3-FACT-QA-LOCATION-INTAKE-DOT5",
+      "kind": "review",
+      "module": "J3",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "8b5dde6b，C6-02/04。实测 581379b4 的 apps/admin 和 packages 同树。80 迁移合成 PGlite，英文首页产能、中文 /about 出口年数各一项待确认。publishSiteReleaseInDb 三次冻结的页与输入一致；逐项确认后阻断数 2→1→0，旧报告复读一致。前三条 unconfirmed_fact 有事实编号但 page_id、locale、pointer 都为空；readReleaseQaReport 返回的语言和指针也为空。见 0440:128、1012:73。",
+          "ts": "2026-12-14T08:30:21.886Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对两页各有未确认事实时发布报告能否指明页面和文档位置",
+      "updated_at": "2026-12-14T08:30:21.886Z"
     },
     "J3-INQUIRY-SLA-SWEEP-DOT5": {
       "accept": "隔离本地两个合成商户，补充和重放不改首次提交时间。真实 Ops 巡检在最早询盘的 120 分钟边界前后核对应为 0/1、另一笔到点为 2；商户在 CRM 标记有效跟进后只保留另一待跟进项。核对审计，不接入真实邮件，不清理记录。",
@@ -51909,6 +52130,24 @@
       "title": "官网 W08 签名短链确认页与 F01 法律文档页（apps/www）",
       "updated_at": "2026-12-14T07:11:54.431Z"
     },
+    "WWW-W08-ACTION-ROUTE-RENDER": {
+      "accept": "修复已合并 #1006 的 /action/[token] 页：服务端不得调用客户端模块的普通导出函数。真实隔离 Next.js 进程中用合成短链确认中英待确认和过期页面实际渲染，检查 HTML 语义和文案而非仅 HTTP 状态。保持 GET 无副作用、确认只显示未接入回执、不改变签名验证、核销、操作执行或既有测试锁；先独立锁定新路由回归。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:22.107Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "A6-08"
+      ],
+      "id": "WWW-W08-ACTION-ROUTE-RENDER",
+      "kind": "fix",
+      "module": "I7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "修复官网 W08 确认页的 Next.js 服务端渲染边界",
+      "updated_at": "2026-12-14T08:30:22.107Z"
+    },
     "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG": {
       "accept": "核对租户边界、管理员权限、参数范围、幂等、相邻偏好保留与审计回滚。验证不触发投递和计费；双驱动内存结果不得当作原生部署。",
       "attempts": 0,
@@ -52752,6 +52991,23 @@
       "title": "交叉评审 FIX-INBOX-C3-PUCK-DND：分片台账越级 task_set passed 拦截与被隔离分片清理（实现分支 agent/gemini-fix-inbox-c3-puck-dnd）",
       "updated_at": "2026-12-13T05:27:49.184Z"
     },
+    "XR-FIX-INBOX-D1-FORM-TRANSPORT": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-INBOX-D1-FORM-TRANSPORT-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:20.082Z",
+      "deps": [
+        "FIX-INBOX-D1-FORM-TRANSPORT"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-INBOX-D1-FORM-TRANSPORT",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "pending",
+      "title": "交叉评审 FIX-INBOX-D1-FORM-TRANSPORT：分片台账 task_set 状态流转守卫与被隔离分片清理（实现分支 agent/gemini-fix-inbox-d1-form-transport）",
+      "updated_at": "2026-12-14T08:30:20.082Z"
+    },
     "XR-FIX-M-I6": {
       "attempts": 1,
       "checkpoint": "CP-000271",
@@ -53225,6 +53481,23 @@
       "status": "completed",
       "title": "交叉评审 FIX-M-J5-G（实现分支 claude/project-thread-du7ewm-j，PR #62）",
       "updated_at": "2026-12-09T18:54:54.637Z"
+    },
+    "XR-FIX-POLICY-CONCURRENCY": {
+      "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FIX-POLICY-CONCURRENCY-cross-review.md，经 collab.mjs verify-review 通过",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:30:20.675Z",
+      "deps": [
+        "FIX-POLICY-CONCURRENCY"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "XR-FIX-POLICY-CONCURRENCY",
+      "kind": "review",
+      "notes": [],
+      "priority": "P1",
+      "status": "pending",
+      "title": "交叉评审 FIX-POLICY-CONCURRENCY：agents-policy.yml 按 PR 并发去重（实现分支 agent/gemini-fix-policy-concurrency）",
+      "updated_at": "2026-12-14T08:30:20.675Z"
     },
     "XR-FRZ-04": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/FRZ-04-cross-review.md，覆盖 J2-04 六维；范围 packages/db/migrations/0007_core_mirror.sql、0945..0970、按段修正及 packages/db/src/{client,connect,driver,entries}.ts（提交 499b7af）；collab.mjs verify-review 通过；高、中级发现开修复任务并重开 FRZ-04",
