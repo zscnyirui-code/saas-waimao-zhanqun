@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "2e012ef13dd4a8b2ec277581128a367c08fbce2d30ea08a578659aebcb849a3d",
+  "head": "75508db3d37041d082363e03764caa35ca0778310ddad484b377dbe0dc4b91f6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5983,
+  "seq": 5984,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34032,11 +34032,17 @@
       "id": "C3-INQUIRY-SETTINGS-PUBLISH",
       "kind": "fix",
       "module": "C3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy1",
+          "text": "已按现代 Web 指南（MWG ID: forms, required-field-feedback）打通 C3 询价表单设置到双语预览与发布快照：在 @platform/editor-engine 记录租户显式 configureInquiryForm 状态并在 renderPreviewByToken 中透传，在 @platform/local-server compileAndPublishTenantSite 与 RPC（editor.configureInquiryForm / editor.getInquiryFormSettings）中接通配置读取，并在 @platform/renderer InquiryForm 编译时按语种应用双语字段标签与 data-success-message、对块既有 extraFields 与配置字段去重合并（首页新增必填 quantity，联系页原可选 quantity 升级必填不重复），始终保留 name/email/message/consent 固定必填，未调用 configureInquiryForm 的租户沿用原模板。（本地合成沙盒集群验证）",
+          "ts": "2026-12-14T09:01:41.265Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "让询价表单设置进入双语预览和发布快照",
-      "updated_at": "2026-12-13T14:31:18.767Z"
+      "updated_at": "2026-12-14T09:01:41.265Z"
     },
     "C3-INSERT-SUBTREE-UNIQUE": {
       "accept": "原生 INSERT_BLOCK 在写入前按 SiteSpec 登记插槽核对新子树的区块编号；与当前语言页或新树内其他区块重复时返回 invalid_input，不改变草稿、历史、审计或撤销重做。保留合法嵌套、空插槽、普通字段列表、语言隔离、原有根编号检查、位置边界、权限和锁；不改界面或发布。",
