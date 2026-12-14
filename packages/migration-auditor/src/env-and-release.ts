@@ -339,6 +339,10 @@ function validateMatrixShape(raw: unknown): EnvironmentMatrixConfig {
     seen.add(env.key)
     if (env.dataPolicy !== 'SYNTHETIC_ONLY' && env.dataPolicy !== 'REAL_TENANT_ISOLATED') invalidMatrix(`${env.key} 的 dataPolicy 未知`)
     if (env.key === 'staging' && env.dataPolicy !== 'SYNTHETIC_ONLY') invalidMatrix('staging 仅允许使用合成数据（SYNTHETIC_ONLY）')
+    // 对象入口也要求显式的配置值，不能从原型或 getter 借来同构声明。
+    if (env.key === 'staging' && Object.getOwnPropertyDescriptor(env, 'parityWithProduction')?.value !== true) {
+      invalidMatrix('staging 必须显式声明与生产同构（parityWithProduction）')
+    }
     if (typeof env.allowSandboxAdapters !== 'boolean') invalidMatrix(`${env.key} 缺少 allowSandboxAdapters`)
     if ((env.key === 'staging' || env.key === 'production') && env.allowSandboxAdapters) invalidMatrix(`${env.key} 不得允许沙盒适配器`)
   }
