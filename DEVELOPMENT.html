@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini：修复中文紧贴分组数量时询盘摘要截尾或漏项（D2-ZH-GROUPED-QTY-REGRESSION）</h3>
+      <p>将 QUANTITY_WITH_UNIT_RE 左边界从泛 Unicode 字母改为仅限制拉丁字母与数字，完整保留“请报价1,200件”“请报价1200件”与多组数量去重，且不混入型号 HB200X。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot4：编辑器整页预览沿用站点基础主题（C3-THEME-PREVIEW-BASE）</h3>
       <p>修复切换站点主题后整页预览仍沿用演示配色和页脚的问题。临时调整和已保存样式均叠加在原基础主题上，清空覆盖后恢复该主题。</p>
     </article>
