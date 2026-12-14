@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B1-WIZARD-ROW-TRACE",
+      "text": "完成 B1-WIZARD-ROW-TRACE（本地内存结构化向导与商户 RPC 沙盒验证，不含真实表格解析、真实数据库或线上发布）：在 @platform/catalog-facts 的 LedgerFactEntry / createCandidateFact / exportFactsCsv 中新增可选 sourceRowOrRegion 字段，并在 @platform/orchestration 的 importExternalMaterialsInWizard 中将过滤前原始条目引用（entry:N）随候选事实入账，确保空白/不合格项被过滤后，同文件材质冲突、同值重复项、确认回执与 CSV 导出均可按事实追溯原文件及过滤前条目位置，不按过滤后序号重编，也不伪造物理工作表行号。遵循 J2-03 先锁定 packages/rpc-client/tests/b1-wizard-row-trace.test.ts SHA-256（红灯验证后转绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B1-WIZARD-ROW-TRACE",
+      "title": "向导导入后保留同文件候选的原始条目位置",
+      "summary": "向导结构化导入在候选事实入账、冲突列表、确认回执与 CSV 导出中保留过滤前原始条目引用（entry:N），支持区分同文件同值重复项。"
+    }
+  ]
+}
