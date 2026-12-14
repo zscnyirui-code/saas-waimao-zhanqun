@@ -116,7 +116,8 @@ function buildClarifyingQuestions(message: string): string[] {
 
 function composeBuyerLocalizedDraft(locale: SiteLocale, buyerName: string, factLines: readonly string[], attachmentLabels: readonly string[]): string {
   const factsBlock = factLines.length > 0 ? `\n${factLines.join('\n')}` : ''
-  const attachBlock = attachmentLabels.length > 0 ? `\nAttachments: ${attachmentLabels.join(', ')}` : ''
+  const attachmentPrefix = locale === 'zh-TW' ? '附件：' : 'Attachments: '
+  const attachBlock = attachmentLabels.length > 0 ? `\n${attachmentPrefix}${attachmentLabels.join(', ')}` : ''
 
   switch (locale) {
     case 'es':
@@ -127,8 +128,9 @@ function composeBuyerLocalizedDraft(locale: SiteLocale, buyerName: string, factL
       return `مرحباً ${buyerName}،\n\nشكراً لاستفساركم. نرفق لكم البيانات والمواصفات المعتمدة لدينا:${factsBlock}${attachBlock}\n\nيسعدنا تزويدكم بعرض السعر الرسمي.`
     case 'fr':
       return `Bonjour ${buyerName},\n\nMerci pour votre demande. Voici nos informations produit vérifiées :${factsBlock}${attachBlock}\n\nCordialement, l'équipe commerciale.`
-    case 'zh-CN':
     case 'zh-TW':
+      return `您好 ${buyerName}：\n\n感謝您的詢問，以下為我們已核實的產品與資質資訊：${factsBlock}${attachBlock}\n\n期待您的進一步確認。`
+    case 'zh-CN':
       return `您好 ${buyerName}：\n\n感谢您的询盘，以下为我们已核实的产品与资质信息：${factsBlock}${attachBlock}\n\n期待您的进一步确认。`
     default:
       return `Dear ${buyerName},\n\nThank you for your inquiry. Please find our verified product and compliance details below:${factsBlock}${attachBlock}\n\nBest regards,\nSales Team`
