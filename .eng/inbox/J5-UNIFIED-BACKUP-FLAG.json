@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "codex:dot1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "J5-UNIFIED-BACKUP-FLAG",
+      "title": "自托管统一备份审计只承认显式布尔启用标记",
+      "kind": "fix",
+      "priority": "P2",
+      "module": "J5",
+      "deps": [
+        "PKG-17"
+      ],
+      "accept": "J5-10、I6-04：自托管九组件清单的 includedInUnifiedBackup 必须为布尔 true。经 JSON 读取的字符串、数字、对象、数组、空值和缺失项均应由 auditSelfHostedSpecs 对应服务报 J5-10，保留布尔 false 及多项违规汇总语义。原始清单、镜像摘要、Compose 与 SBOM 不改；纯合成离线，不证明真实备份或恢复演练。"
+    },
+    {
+      "op": "task_note",
+      "id": "J5-UNIFIED-BACKUP-FLAG",
+      "text": "原清单读取后，字符串“false”会被真值判断计为已纳入备份，生成的 Compose 标签却为 false。仅收紧公共审计条件，保留逐组件、逐规则汇总。独立锁测双入口 30 例初始 18 红 12 绿，修复 d2a96324 后包内离线回归 28 文件 231/231，类型、Biome、27 组锁及包内密钥扫描通过。独立预审另验 306 单项与 18 组混合对照；九组件原清单、镜像序列、Compose 和固定时间 SBOM 摘要不变。仅验证静态声明，未操作容器或真实备份。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "J5-UNIFIED-BACKUP-FLAG",
+      "title": "统一备份审计拒绝非布尔启用标记",
+      "summary": "清单中的字符串“false”等不再被误判为已经纳入统一备份。仅纠正审计结果，未变更自托管服务、部署清单或真实备份配置。"
+    }
+  ]
+}
