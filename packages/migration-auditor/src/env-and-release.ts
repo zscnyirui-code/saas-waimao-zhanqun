@@ -3,7 +3,6 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { AppError } from '@platform/core'
 import type { Db, PlatformCtx, TenantCtx } from '@platform/db'
 
@@ -388,7 +387,8 @@ export function assertBootEnvironmentFromConfig(input: {
 }
 
 // 惰性求值：模块顶层求值会在 Next 构建收集页面数据时抛错（FIX-M-J4-BOOT-B 预审 H1）
-const repoRoot = (): string => resolve(fileURLToPath(new URL('.', import.meta.url)), '../../..')
+// 直接取模块目录，避免 Turbopack 把目录 URL 解析成入口 index.ts 并复制为静态资源。
+const repoRoot = (): string => resolve(import.meta.dirname, '../../..')
 
 /** 创建 M-J4 四套环境拓扑、真库功能开关、数据库三步变更与金丝雀自动回滚治理服务 */
 export function createEnvAndReleaseGovernanceService(opts: {
