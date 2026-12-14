@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-C6-PUBLISH-SPEC-PAGES",
+      "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
+      "kind": "fix",
+      "priority": "P0",
+      "module": "C6",
+      "accept": "site_spec_version.spec.pages 仅写入商户实际保存的页面快照（不混入编译期合成的 auto-404-body 等兜底合规页），同时保留 ACTIVE 上架商品事实供 1013 受控发布质检扫描与静态站点编译切流，使 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 同时全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-C6-PUBLISH-SPEC-PAGES",
+      "text": "J2-03 TDD 锁定 apps/admin/tests/fix-c6-publish-spec-pages.test.ts（SHA-256: 5dbcc657e6fc58df9b5ec34387377e5afcaeaef55a3ecb07783d5867b21e8ab9，先证旧实现混入 auto-404-body 等 4 个编译兜底页红灯）。更新 apps/admin/src/server/merchant-site-compile.ts 与 apps/admin/src/server/editor-publish.ts：将商户已入库的真实页面草稿快照（authoredSpecPages）与静态编译所需的兜底合规页解耦，site_spec_version.spec.pages 仅保存真实草稿页快照，ACTIVE 上架商品衍生目录/详情页在存在商品时写入 spec.catalogPages 供 1013 c6_member_publish_release 扫描 $fact，静态产物编译继续使用完整 assembled.siteSpec（PGlite 沙盒核验 i3-editor-publisher-receipt-dot5 与 c6-merchant-publish-pg 全绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "FIX-C6-PUBLISH-SPEC-PAGES",
+      "title": "修复商户发布落库快照混入编译期兜底 404 页导致 i3 发布回执锁测失败",
+      "summary": "解耦发布快照落库与静态编译兜底页：site_spec_version.spec.pages 仅保留商户真实保存的页面快照，上架商品事实归入 catalogPages 参与数据库质检，修复主线 test:admin 回归。"
+    }
+  ]
+}
