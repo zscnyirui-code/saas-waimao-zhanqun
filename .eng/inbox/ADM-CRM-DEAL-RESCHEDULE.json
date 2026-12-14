@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-CRM-DEAL-RESCHEDULE",
+      "text": "完成本人未关闭商机显式调整跟进日期独立页面（/customers/reschedule），与只读商机列表（/customers/open-deals）和跟进清单严格隔离：开写前查阅本地现代 Web 指南 capture-location-agnostic-data、forms、required-field-feedback、accessible-error-announcement。页面仅显式读取本人未关闭商机日期基线（GET /api/crm/deals/edit-baselines，不保存或触碰预计金额与任何报价记录），明确选择一笔商机后调用 #958 PUT /api/crm/deals/[dealId]/follow-up 提交原始 YYYY-MM-DD 公历日（零时区偏移）；仅在 PUT 200 且再次重读服务端基线核实同一笔商机日期后才显示已保存；409 基线变化或 404 商机转派/关闭时自动重读最新基线并清晰提示、绝不自动覆盖；断网或不确定回执保留当前选择与填写日期（本地 PGlite + HappyDOM zh-CN/en 390px/1440px 实测通过）。"
+    },
+    {
+      "op": "changelog",
+      "title": "ADM-CRM-DEAL-RESCHEDULE：商户后台本人未关闭商机显式调整跟进日期页面与写后基线核实",
+      "summary": "新增 /customers/reschedule 独立路由与中英双语文案，并在 /customers 提供零预取入口链接；按公历原始日期调用 #958 PUT /api/crm/deals/[dealId]/follow-up 并写后重读服务端基线确认，完整覆盖权限拦截、409/404 冲突重读与断网保留输入（PGlite 实测）。",
+      "FP": ["D4-02"],
+      "tests": [
+        "apps/admin/tests/adm-crm-deal-reschedule.test.ts"
+      ]
+    }
+  ]
+}
