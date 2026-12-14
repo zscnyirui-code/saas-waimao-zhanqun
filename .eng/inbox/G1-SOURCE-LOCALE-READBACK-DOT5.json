@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "G1-SOURCE-LOCALE-READBACK-DOT5",
+      "title": "锁定商户流量来源换语言重读后不被旧空响应覆盖",
+      "kind": "review",
+      "priority": "P1",
+      "module": "G1",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "ADM-UI",
+        "PKG-33"
+      ],
+      "accept": "合成店主在同一挂载点切换中英文，使用全迁移本地库与真实来源接口，暂存第一次空响应，另次读到已存来源后再送达旧空响应；显示保持新数据并能切回母语。无真实采集、外联或登录。"
+    },
+    {
+      "op": "task_note",
+      "id": "G1-SOURCE-LOCALE-READBACK-DOT5",
+      "text": "G1-05。apps/admin/tests/g1-source-locale-readback-dot5.test.ts：本地 PGlite 全 80 迁移。合成有效店主，在同一 React 根上用后台语言动作和数据页正文中→英→中重渲染，三次真实 GET。先扣住已完成的中文空响应，预置三条合成历史浏览和一条表单开始，再切英文。原请求中止后仍交回旧空响应，页面保留社交媒体 2、自然搜索 1；切回中文次序和数字一致，不补零、不计表单。会话、Next 请求环境与传输延迟用夹具；不是浏览器导航、真实采集或外部分析服务。新测 1/1，关联三文件 27/27，后台类型、Biome、六锁通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "G1-SOURCE-LOCALE-READBACK-DOT5",
+      "title": "流量来源换语言后保留新读数",
+      "summary": "本地数据页切到英文读出两项来源，旧中文空响应晚到不覆盖已显示的记录，切回中文时数字与顺序不变。"
+    }
+  ]
+}
