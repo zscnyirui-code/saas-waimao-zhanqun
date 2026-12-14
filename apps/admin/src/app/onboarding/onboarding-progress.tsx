@@ -1,43 +1,22 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
+import { type OnboardingCheckpoint, onboardingSessionReceiptSchema, useOnboardingStep1Session } from './onboarding-step1-context'
 
-// Persisted checkpoints (0120) are not indices into the six local wizard screens.
-const checkpoint = z.enum([
-  'INDUSTRY',
-  'MARKETS',
-  'MATERIALS',
-  'LAYOUT_PARSE',
-  'ESTIMATE_TOPUP',
-  'FACTS',
-  'STYLE',
-  'PREVIEW',
-  'NOTIFICATIONS',
-  'PUBLISH',
-  'FOLLOW_UP',
-])
-const receipt = z.strictObject({
-  session: z.strictObject({
-    id: z.guid(),
-    status: z.enum(['IN_PROGRESS', 'COMPLETED']),
-    currentStep: checkpoint,
-    completedSteps: z.array(checkpoint),
-  }),
-})
 type View =
   | { phase: 'idle' | 'loading' }
   | { phase: 'error'; reason: 'login' | 'forbidden' | 'invalid' | 'unknown' }
-  | { phase: 'ready'; complete: boolean; step: z.infer<typeof checkpoint> }
+  | { phase: 'ready'; sessionId: string; complete: boolean; step: OnboardingCheckpoint }
 
 export function OnboardingProgress({ locale }: { locale: 'en' | 'zh-CN' }) {
   const t = (locale === 'en' ? en : zhCN).l09.resume
   const helpId = useId()
   const pending = useRef<AbortController | null>(null)
   const [view, setView] = useState<View>({ phase: 'idle' })
+  const step1Session = useOnboardingStep1Session()
 
   useEffect(() => () => pending.current?.abort(), [])
 
@@ -46,10 +25,12 @@ export function OnboardingProgress({ locale }: { locale: 'en' | 'zh-CN' }) {
     const controller = new AbortController()
     const { signal } = controller
     pending.current = controller
+    step1Session?.setSession(null)
     setView({ phase: 'loading' })
     const timer = setTimeout(() => {
       controller.abort()
       pending.current = null
+      step1Session?.setSession(null)
       setView({ phase: 'error', reason: 'unknown' })
     }, 15000)
     signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
@@ -63,19 +44,35 @@ export function OnboardingProgress({ locale }: { locale: 'en' | 'zh-CN' }) {
       })
       if (signal.aborted) return
       if (response.status === 200) {
-        const { currentStep, status } = receipt.parse(await response.json()).session
-        if (!signal.aborted) setView({ phase: 'ready', complete: status === 'COMPLETED', step: currentStep })
+        const parsedSession = onboardingSessionReceiptSchema.parse(await response.json()).session
+        if (!signal.aborted) {
+          step1Session?.setSession(parsedSession)
+          setView({
+            phase: 'ready',
+            sessionId: parsedSession.id,
+            complete: parsedSession.status === 'COMPLETED',
+            step: parsedSession.currentStep,
+          })
+        }
       } else {
         const reason = response.status === 401 ? 'login' : response.status === 403 ? 'forbidden' : response.status === 400 ? 'invalid' : 'unknown'
+        step1Session?.setSession(null)
         setView({ phase: 'error', reason })
       }
     } catch {
-      if (!signal.aborted) setView({ phase: 'error', reason: 'unknown' })
+      if (!signal.aborted) {
+        step1Session?.setSession(null)
+        setView({ phase: 'error', reason: 'unknown' })
+      }
     } finally {
       clearTimeout(timer)
       if (pending.current === controller) pending.current = null
     }
   }
+
+  const syncedSession = view.phase === 'ready' && step1Session?.session && step1Session.session.id === view.sessionId ? step1Session.session : null
+  const displayComplete = syncedSession ? syncedSession.status === 'COMPLETED' : view.phase === 'ready' ? view.complete : false
+  const displayStep = syncedSession ? syncedSession.currentStep : view.phase === 'ready' ? view.step : 'INDUSTRY'
 
   return (
     <div className="space-y-2 rounded-[var(--radius-control)] bg-canvas p-3 text-sm text-ink">
@@ -96,7 +93,7 @@ export function OnboardingProgress({ locale }: { locale: 'en' | 'zh-CN' }) {
       {view.phase === 'loading' && <p role="status">{t.loading}</p>}
       {view.phase === 'ready' && (
         <p role="status">
-          <strong>{view.complete ? t.complete : t.ongoing}</strong> · {t.checkpoint} {t.steps[view.step]}
+          <strong>{displayComplete ? t.complete : t.ongoing}</strong> · {t.checkpoint} {t.steps[displayStep]}
         </p>
       )}
       {view.phase === 'error' && (
