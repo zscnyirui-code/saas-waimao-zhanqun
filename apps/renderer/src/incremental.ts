@@ -143,6 +143,35 @@ function usableCertificateSnapshot(facts: ReadonlyMap<string, FactRecord>, today
   return canonicalJson(certs)
 }
 
+function findChatLauncherBlockProps(blocks: readonly unknown[]): Record<string, unknown> | null {
+  for (const raw of blocks) {
+    if (!raw || typeof raw !== 'object') continue
+    const blk = raw as { type?: unknown; props?: unknown }
+    const props = blk.props && typeof blk.props === 'object' && !Array.isArray(blk.props) ? (blk.props as Record<string, unknown>) : {}
+    if (blk.type === 'ChatLauncher') return props
+    for (const slotKey of ['children', 'first', 'second', 'third', 'items']) {
+      if (Array.isArray(props[slotKey])) {
+        const nested = findChatLauncherBlockProps(props[slotKey] as unknown[])
+        if (nested) return nested
+      }
+    }
+  }
+  return null
+}
+
+function hasExplicitChatFacts(chatProps: Record<string, unknown> | null): boolean {
+  if (!Array.isArray(chatProps?.publishedFactsSummary)) return false
+  return (chatProps.publishedFactsSummary as unknown[]).some((v) => typeof v === 'string' && v.trim().length > 0)
+}
+
+function usableChatFactsSnapshot(facts: ReadonlyMap<string, FactRecord>, today: string): string {
+  const usable = [...facts.values()]
+    .filter((f) => isFactUsable({ status: f.status, valid_until: f.validUntil }, today))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, 12)
+  return canonicalJson(usable)
+}
+
 function parsePreviousSearchIndex(previousArtifact: CompiledReleaseArtifact, locales: readonly SiteLocale[]): Map<string, SearchIndexDocument> | null {
   const map = new Map<string, SearchIndexDocument>()
   for (const locale of locales) {
@@ -237,8 +266,11 @@ export function compileIncrementalSiteRelease(
     }
   }
 
-  // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更或站内链接目标路由变化
+  // 2. 逐页判定是否发生局部修改、引用事实变更、引用素材变更、客服开关有效态变更或站内链接目标路由变化
+  const prevChatEnabled = previousInput.enableStorefrontChat === true
+  const nextChatEnabled = nextInput.enableStorefrontChat === true
   let certSnapshotChanged: boolean | null = null
+  let chatFactsChanged: boolean | null = null
   const dirtyPageIds = new Set<string>()
   const prevBreadcrumbs = publishedBreadcrumbScopes(previousInput.site.pages, previousInput.site.settings)
   const changedLocales = nextPlan.siteNoindex ? [] : changedBreadcrumbLocales(prevBreadcrumbs, nextPlan.breadcrumbScopes)
@@ -296,6 +328,22 @@ export function compileIncrementalSiteRelease(
       for (const locale of nextPlan.validatedSettings.locales) {
         const rawPageData = localesMap[locale] ?? localesMap[nextPlan.validatedSettings.defaultLocale]
         if (!rawPageData) continue
+        const chatProps = findChatLauncherBlockProps(Array.isArray(rawPageData.content) ? rawPageData.content : [])
+        const prevInjectsChat = prevChatEnabled || chatProps !== null
+        const nextInjectsChat = nextChatEnabled || chatProps !== null
+        if (prevInjectsChat !== nextInjectsChat) {
+          pageDirty = true
+          break
+        }
+        if (nextInjectsChat && !hasExplicitChatFacts(chatProps)) {
+          if (chatFactsChanged === null) {
+            chatFactsChanged = usableChatFactsSnapshot(prevFacts, previousInput.today) !== usableChatFactsSnapshot(nextFacts, nextInput.today)
+          }
+          if (chatFactsChanged) {
+            pageDirty = true
+            break
+          }
+        }
         const expectedFilePath = resolvePageFilePath(page.route, page.type, locale, nextPlan.validatedSettings.defaultLocale)
         if (!previousArtifact.files[expectedFilePath]) {
           pageDirty = true
@@ -398,7 +446,7 @@ export function compileIncrementalSiteRelease(
       motionScriptGzipBytes: nextPlan.motionScriptGzipBytes,
       searchDocumentsCount,
     },
-    mode: 'INCREMENTAL',
+    mode: prevChatEnabled !== nextChatEnabled && reusedPageIds.length === 0 ? 'FULL_REBUILD' : 'INCREMENTAL',
     recompiledPageIds,
     reusedPageIds,
   }
