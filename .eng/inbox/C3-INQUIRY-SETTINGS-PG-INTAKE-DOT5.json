@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "actor": "codex:dot5",
+  "operations": [
+    {"op":"task_add","id":"C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5","kind":"review","priority":"P1","module":"C3","title":"复核商户后台询价表单必填配置的持久化与预览、发布编译路径","accept":"静态核对 C3-09/12：区分 #1116 本地 RPC、商户后台草稿及站点配置，查明必填数量、双语标签和提示的重启读回及两处编译输入；只登记未覆盖缺口，不改实现或实际发布。","deps":["FRZ-03","FRZ-04","FRZ-05","FRZ-09","C3-PUCK-B","PKG-16","PKG-18","PKG-22"]},
+    {"op":"task_note","id":"C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5","text":"648298dd 静态核对：#1116 的 editor-engine/src/engine.ts:403,1290–1313 用租户内存 Map。Admin pages.ts:280–291 已存页草稿，但额外字段无必填位。editor/actions.ts:131–144 和 merchant-site-compile.ts:766–780 未传 inquiryForm；renderer/src/compiler.ts:625–636 仍把已选数量渲染为可选。未实测重启或发布。"},
+    {"op":"task_add","id":"C3-INQUIRY-SETTINGS-PG","title":"持久化商户询价表单必填设置并供预览和发布编译共用","kind":"feature","priority":"P1","module":"C3","accept":"Dot2 负责商户仓储和接口，Dot4 接 Admin。锁测合成商户正常保存采购数量必填、英简标签和成功提示，重启进程同库读回；同站同版预览与发布编译 HTML 核对数量唯一、必填和文案一致，固定必填保留，旧版及未配置站点不变。不切版、部署或提交询盘。","deps":["FRZ-03","FRZ-04","FRZ-05","FRZ-09","C3-PUCK-B","PKG-16","PKG-18","PKG-22"]},
+    {"op":"changelog","date":"2026-12-14","task":"C3-INQUIRY-SETTINGS-PG-INTAKE-DOT5","title":"核对商户询价表单配置持久化","summary":"只登记重启读回与同版编译缺口，区别于 #1116 本地链、#1122 发布切换。"}
+  ]
+}
