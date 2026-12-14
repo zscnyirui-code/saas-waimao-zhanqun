@@ -136,6 +136,7 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
         riskLevel: optStr(input.riskLevel) as FactRiskLevel | undefined,
         sourceKind: (optStr(input.sourceKind) ?? 'MERCHANT_INPUT') as FactSourceKind,
         sourceFileId: optStr(input.sourceFileId) ?? null,
+        sourceRowOrRegion: optStr(input.sourceRowOrRegion) ?? null,
         validUntil: optStr(input.validUntil) ?? null,
         evidence: (input.evidence as FactEvidenceBinding | null | undefined) ?? null,
       })

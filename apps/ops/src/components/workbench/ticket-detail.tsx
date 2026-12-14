@@ -3,9 +3,10 @@
 import { type FormEvent, useEffect, useId, useState } from 'react'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { parseTicketStatus, type SupportTicketStatus } from './detail-state'
 import { type BadgeTone, OpsModalDialog, ResponsiveTable, StatusBadge } from './primitives'
 
-export type SupportTicketStatus = 'unassigned' | 'in_progress' | 'replied' | 'email_failed_degraded'
+export { parseTicketStatus, type SupportTicketStatus }
 
 const TICKET_STATUS_ORDER: readonly SupportTicketStatus[] = ['unassigned', 'in_progress', 'replied', 'email_failed_degraded']
 
@@ -14,12 +15,6 @@ const TICKET_STATUS_TONE: Record<SupportTicketStatus, BadgeTone> = {
   in_progress: 'info',
   replied: 'ok',
   email_failed_degraded: 'danger',
-}
-
-export function parseTicketStatus(raw: string | string[] | undefined): SupportTicketStatus {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (value === 'in_progress' || value === 'replied' || value === 'email_failed_degraded') return value
-  return 'unassigned'
 }
 
 export function TicketDetailWorkbench({
