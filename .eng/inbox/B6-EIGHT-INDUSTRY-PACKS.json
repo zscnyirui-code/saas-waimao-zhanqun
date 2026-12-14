@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:swarm",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "B6-EIGHT-INDUSTRY-PACKS",
+      "title": "补齐 packages/industry-packs 缺失的 8 个外贸行业包并纳入默认注册表",
+      "kind": "feature",
+      "module": "B6",
+      "priority": "P1",
+      "deps": [],
+      "accept": "为 machinery、furniture、textiles、auto_parts、packaging、electronics、building_materials、beauty_personal_care 编写完整真实外贸行业包并在 index.ts 导出注册，使默认注册表完整覆盖 10 个行业，独立锁测、类型检查、lint 及全仓依赖包测试全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "B6-EIGHT-INDUSTRY-PACKS",
+      "text": "在 packages/industry-packs/src/ 新增 machinery-pack.ts、furniture-pack.ts、textiles-pack.ts、auto-parts-pack.ts、packaging-pack.ts、electronics-pack.ts、building-materials-pack.ts、beauty-personal-care-pack.ts，覆盖三层属性、多国认证矩阵、声明合规规则、询价字段、页面预设、中英术语种子与 6 大内容支柱；index.ts 导出 8 个行业包常量与 DEFAULT_INDUSTRY_PACKS 并在 createDefaultIndustryRegistry 中注册全部 10 个行业。既有 LIGHTING_PACK 与 APPLIANCE_PACK 100% 保持原样。独立锁测 packages/industry-packs/tests/eight-industry-packs.test.ts 锁定于 .eng/test-locks/b6-eight-industry-packs-tests.json，packages/industry-packs 全部 58/58 测试通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B6-EIGHT-INDUSTRY-PACKS",
+      "title": "补齐 8 个外贸行业包，默认注册表完整支持 10 大行业",
+      "summary": "新增工业机械、家具、纺织服装、汽车零配件、印刷包装、消费与工控电子、建筑装饰材料、美妆个护 8 个纯数据行业包及独立验收测试，与既有灯饰、小家电构成完整 10 行业体系。"
+    }
+  ]
+}
