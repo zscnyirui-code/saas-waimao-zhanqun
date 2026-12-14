@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "afdc6292d82756dc2f64bfe3b12e07b41ff0b36aac0f8eeac48ce8aab05d7e44",
+  "head": "5620c69a44fa46d4fce2ad3e20e2bea51e9a108216b73fe043b22d0f2992f4c0",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5995,
+  "seq": 5998,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -34977,6 +34977,37 @@
       "title": "锁定三语买家联系页语言互链与发布档位",
       "updated_at": "2026-12-13T05:44:54.426Z"
     },
+    "C6-COLD-START-CUTOVER-REVIEW-DOT5": {
+      "accept": "对照 C6-01/07 和 #1077 合入代码，区分测试注入与默认启动，核对指针、对象前缀及回执。将正常启动和上传中断验收要求补入原任务；不改实现，不作线上事故判断。",
+      "attempts": 0,
+      "created_at": "2026-12-14T11:49:24.286Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "C3-PUCK-B",
+        "PKG-14",
+        "PKG-15",
+        "PKG-16",
+        "PKG-18",
+        "PKG-31"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C6-COLD-START-CUTOVER-REVIEW-DOT5",
+      "kind": "review",
+      "module": "C6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "静态复核 #1077（154d2337，de066e85 相关路径未变）。58de1c63 测试服 deploy 49248142971 健康回执通过（后台 200、DB 正常），非买家验收。#980 在实现前，#680 属另一 RPC；本次未实发或注入故障。",
+          "ts": "2026-12-14T11:49:24.469Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "复核商户发布冷启动接线与买家版本切换顺序",
+      "updated_at": "2026-12-14T11:49:24.469Z"
+    },
     "C6-EDITOR-LOCALE-SNAPSHOT": {
       "accept": "Dot4 主责 editor-publish.ts，Dot2 协同。C5-01/09、C6-01/07：换语重发后，唯一 LIVE 首页沿用上版已批准且仍启用的其他语言，不夹带未批准稿；保留单语行为和质检，失败不切换，旧版不改。非 #980 商品读回。",
       "attempts": 0,
@@ -35171,12 +35202,17 @@
           "actor": "gemini:agy1",
           "text": "完成 C6-MERCHANT-PUBLISH-PG（C6-01/C6-04/C6-05/C6-07）：1) 保持 C3 预检 publishAction 仅校验不落库、不切版，零改动 @platform/db-repositories 既有契约；2) 新增 apps/admin/src/server/merchant-site-compile.ts 并升级 editor-publish.ts 的 runPublishRelease，从隔离数据库读取已保存草稿页与已确认上架商品（status='ACTIVE' + product_copy + 已确认未过期事实，排除 DRAFT 商品与异租户商品），调用 #911 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行权限校验与数据库质检——质检阻断时在库内保留 FAILED 版本与质检报告并返回 releaseId/qaReportId，不动当前指针与买家内容；通过后读回绑定 qaReportId 并以同一 releaseId 编译静态站点（首页、/products 目录、/products/<slug> 详情与 /search-index.<locale>.json）切换边缘路由；3) 验证口径：全量迁移 PGlite 隔离库 + APP_PROFILE=local 内置 storage/edgeKv 沙盒与 StorefrontWorker 端到端验证通过，未连接真实外部 Cloudflare KV/R2 或生产数据库。",
           "ts": "2026-12-14T08:51:12.358Z"
+        },
+        {
+          "actor": "codex:dot5",
+          "text": "Dot2 续原范围：常规启动未见注册目标，唯一注入在 c6-merchant-publish-pg.test.ts:196。editor-publish.ts:188–242 无目标可跳过编译仍返回成功；有目标也先提交数据库切版（迁移 1013:105）再上传。回执前缀用 editor-随机值，实际对象用 releaseId（edge-serving.ts:146）。请先锁隔离验收：冷启动不注入全局目标，合成授权商户发布 V1；暂时中断存储，V2 应报失败，数据库当前指针、KV 和 V1 不可变产物不动；恢复后显式重试，核对回执、数据库、KV 与买家目录、详情、搜索同属 V2，版本号一致，前缀指向实际产物。缺目标不得报成功。",
+          "ts": "2026-12-14T11:49:24.607Z"
         }
       ],
       "priority": "P1",
       "status": "ready",
       "title": "接通商户显式发布与买家同版读回",
-      "updated_at": "2026-12-14T08:51:12.358Z"
+      "updated_at": "2026-12-14T11:49:24.607Z"
     },
     "C6-MERCHANT-PUBLISH-PG-INTAKE-DOT5": {
       "accept": "核对现有商户预检、受控 PostgreSQL 发布仓储、买家读回与 #927 的证据边界；登记一项明确归属与普通授权合成验收的接线任务。不改源码、预检语义、真实站点或部署。",

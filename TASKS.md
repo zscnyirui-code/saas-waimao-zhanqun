@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1166 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1167 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 83 |
-| 就绪（ready） | 898 |
+| 就绪（ready） | 899 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 898
+## 就绪（ready）· 899
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -354,6 +354,7 @@
 | C5-TERMS-PUBLISHED-LINK-QA-DOT5 | C5 买家站条款链接跨语言别名可达验收 | review | P1 | PKG-14、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
 | C5-TRADITIONAL-NAV-ROUNDTRIP-QA-DOT5 | 验收默认繁中站点从首页进入深层指南后切换语言仍在同页 | review | P1 | FRZ-05、PKG-03、PKG-04、PKG-09、PKG-13、PKG-14、PKG-15、PKG-16、PKG-22、PKG-25 | C5 |  |  |  |
 | C5-TRILINGUAL-WORKER-ALTERNATES-DOT5 | 锁定三语买家联系页语言互链与发布档位 | review | P1 | FRZ-05、PKG-03、PKG-09、PKG-14、PKG-16、PKG-31 | C5 |  |  |  |
+| C6-COLD-START-CUTOVER-REVIEW-DOT5 | 复核商户发布冷启动接线与买家版本切换顺序 | review | P1 | FRZ-04、FRZ-05、C3-PUCK-B、PKG-14、PKG-15、PKG-16、PKG-18、PKG-31 | C6 |  |  |  |
 | C6-EDITOR-LOCALE-SNAPSHOT | 编辑器换语发布时保留其他已发布的有效首页语言 | fix | P1 | FRZ-04、FRZ-05、PKG-18、C3-PUCK-B | C6 |  |  |  |
 | C6-EDITOR-LOCALE-SNAPSHOT-INTAKE-DOT5 | 核对编辑器跨语言发布后的当前首页快照 | review | P1 | FRZ-04、FRZ-05、PKG-18、C3-PUCK-B | C6 |  |  |  |
 | C6-FACT-QA-LOCATION-PG | 受控发布时将未确认事实阻断项定位到候选页、语言和文档位置 | fix | P1 | FRZ-03、FRZ-04、FRZ-05、FRZ-09、PKG-18 | C6 |  |  |  |
