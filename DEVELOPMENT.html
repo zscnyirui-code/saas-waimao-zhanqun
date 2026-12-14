@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot2：修复整柜预估在整除边界少算或多算一箱（B4-CARTON-COUNT）</h3>
+      <p>外箱尺寸和毛重分别按十进制算可装整箱数，恰好满柜不漏箱，稍微超限不进位。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:agy1：保留买家明填公司名供商户按询盘号查阅（D1-BUYER-COMPANY-CRM）</h3>
       <p>CRM 询盘入库按编号保留买家显式提交的 companyName 供授权成员 inquiries.list 查阅，未填不推断、同键重试保持原值不变，且 VIEWER 脱敏与公开回执不透出公司名。</p>
     </article>
