@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B4-PRICE-CURRENCY-EXPONENT",
+      "text": "已修复 B4-05 目录阶梯起价与区间参考价币种小数位精度偏差（衔接 B4-PRICE-DISPLAY-INTAKE-DOT5）：在 @platform/catalog-facts resolveStorefrontPriceInternal 中改用 @platform/core 的 money / toMajorString / currencyExponent 按 ISO 4217 最小货币单位精度格式化展示金额（如 VND 0 位、USD 2 位、KWD 3 位），不再固定除百；保留币种标识、首档 MOQ、版本快照存储整数、报价预填最小单位整数及到期自动转询价逻辑。（纯后端合成领域数据测试验证）"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B4-PRICE-CURRENCY-EXPONENT",
+      "title": "目录阶梯起价和区间两端按币种最小单位精度展示",
+      "summary": "resolveStorefrontPriceInternal 接入 @platform/core 币种指数精度格式化 VND/USD/KWD 等阶梯起价与区间上下限，同时保留快照存储、报价预填整数与到期询价降级。"
+    }
+  ]
+}
