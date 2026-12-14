@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "C6-MERCHANT-PUBLISH-PG",
+      "text": "完成 C6-MERCHANT-PUBLISH-PG（C6-01/C6-04/C6-05/C6-07）：1) 保持 C3 预检 publishAction 仅校验不落库、不切版，零改动 @platform/db-repositories 既有契约；2) 新增 apps/admin/src/server/merchant-site-compile.ts 并升级 editor-publish.ts 的 runPublishRelease，从隔离数据库读取已保存草稿页与已确认上架商品（status='ACTIVE' + product_copy + 已确认未过期事实，排除 DRAFT 商品与异租户商品），调用 #911 publishSiteReleaseInDb（1012/1013 c6_member_publish_release）执行权限校验与数据库质检——质检阻断时在库内保留 FAILED 版本与质检报告并返回 releaseId/qaReportId，不动当前指针与买家内容；通过后读回绑定 qaReportId 并以同一 releaseId 编译静态站点（首页、/products 目录、/products/<slug> 详情与 /search-index.<locale>.json）切换边缘路由；3) 验证口径：全量迁移 PGlite 隔离库 + APP_PROFILE=local 内置 storage/edgeKv 沙盒与 StorefrontWorker 端到端验证通过，未连接真实外部 Cloudflare KV/R2 或生产数据库。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "C6-MERCHANT-PUBLISH-PG",
+      "title": "接通商户显式发布仓储、质检失败报告保留与买家详情/目录/搜索同版本读回",
+      "summary": "在保持 C3 预检（publishAction）零落库语义与 @platform/db-repositories 公开契约不变的前提下，将后台显式发布（publishReleaseAction / runPublishRelease）接通数据库已保存草稿页与已确认上架商品汇编、#911 publishSiteReleaseInDb（c6_member_publish_release）受控质检推进及同一 releaseId 的静态编译与边缘 Worker 路由切换；质检阻断时保留 FAILED 报告且线上仍为旧版，跨租户完全隔离（PGlite 全迁移 + 本地 builtin 沙盒验证）。"
+    }
+  ]
+}
