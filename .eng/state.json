@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "7d6841920199d4206ef78415f44a6374a318c7e0debdde5d1de5948b377eee4b",
+  "head": "cd01159de9a08c494e613c8e6dbb4a81880578cb5a2127b9bae58f908b3b1eae",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5680,
+  "seq": 5684,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -31587,6 +31587,37 @@
       "status": "ready",
       "title": "买家站动效层（C1-MOTION 交付）：Site Motion 变量、8 大动效预设、减少动态效果兜底与 C7-08 120KB 延迟预算",
       "updated_at": "2026-12-13T10:34:27.446Z"
+    },
+    "C1-QUICK-VIEW-OPTIONS-QA-DOT5": {
+      "accept": "本地确认两款合成商品的起订量，编译发布后经 Worker 与离线兼容脚本交替打开快览，核对 SKU、起订量、标题及独立选择；无真实订单、询盘、支付、联网或真机。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:29:36.555Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-03",
+        "PKG-04",
+        "PKG-08",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C1-QUICK-VIEW-OPTIONS-QA-DOT5",
+      "kind": "review",
+      "module": "C1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "C1-03/05、C7-01：合成商户在本地登记两款灯具并分别确认 MOQ，单次编译发布，Worker 读取页面和同版本摘要脚本均为 200。happy-dom 执行兼容分支，四次交替打开、三次切换同名选项，校验各自标题关联、SKU、240/720 pcs 和重开后的独立选中态。Vitest 新增 1/1，连同产品切换与选项卡回归共 3/3；Worker 类型、Biome、验锁通过。MWG: dialog、declarative-dialog-popover-control。未验证原生 commandfor、键盘焦点或真实浏览器；未下单、发询盘、支付或外联。",
+          "ts": "2026-12-14T04:29:36.711Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收买家在同页快览两款样品时，起订量与选项互不串用",
+      "updated_at": "2026-12-14T04:29:36.711Z"
     },
     "C1-SITE-ROW-DEFAULT-PG": {
       "accept": "只修既有 ensureSiteRowInDb 的初始写入，依赖数据库默认 DRAFT 状态，兼容初始及完整迁移；保留默认与指定语言、幂等返回原站点、既有状态不改和租户隔离。只在隔离测试库验证；不改变授权、表结构、域名绑定、发布和外部服务。",
@@ -44474,6 +44505,32 @@
       "status": "ready",
       "title": "验收同租户导出由独立服务实例按请求号取回与缺件拒绝",
       "updated_at": "2026-12-13T20:50:48.697Z"
+    },
+    "J5-QUARTERLY-REVIEW-HANDOFF-DOT5": {
+      "accept": "全迁移 PGlite 以合成员工复查，在提交前模拟中断，核待办和审计仍旧；重试只新增一笔，重建目录仍保留编号和历史，目标退出到期列表、其他组件不变。不作真实许可或供应商判断。",
+      "attempts": 0,
+      "created_at": "2026-12-14T04:29:36.880Z",
+      "deps": [
+        "FRZ-04",
+        "PKG-03",
+        "PKG-17"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "J5-QUARTERLY-REVIEW-HANDOFF-DOT5",
+      "kind": "review",
+      "module": "J5",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "J5-13：80 项迁移的独立 PGlite 库中，用运营入口写入两条过期记录，再令目标审计写入触发 23514。新实例读回，结论、时间、待办和审计均未变化。接班员工重试仅新增本人一条目标审计；重建目录后保留编号和复查结果。新增用例及相关 5 文件共 50/50，包类型、Biome 与新锁校验通过。未连接外部系统或原生 PostgreSQL。",
+          "ts": "2026-12-14T04:29:37.017Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "验收开源组件季度复查在中断、换班重试与目录重建后的交接",
+      "updated_at": "2026-12-14T04:29:37.017Z"
     },
     "J5-RESUME-REPAIR-AUDIT-QA": {
       "accept": "J5-08：仅用合成 PGlite 与无外部副作用的适配器，检验单系统 RESUME 补偿步骤重试成功、完成后重投与审计的归属：只操作目标系统，审计关联原请求、系统和成功尝试号，不重复调用或记账，不影响其他系统及租户。",

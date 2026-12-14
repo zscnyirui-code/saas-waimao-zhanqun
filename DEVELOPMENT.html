@@ -10,6 +10,14 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：补充季度复查交接验收（J5-QUARTERLY-REVIEW-HANDOFF-DOT5）</h3>
+      <p>锁定审计中断后的回滚与重试，核对其他组件和过往审计未变。仅用合成记录测试，不改业务实现，不代表上游实际检查或自动调度。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：锁定双样品快览的起订量和独立选项（C1-QUICK-VIEW-OPTIONS-QA-DOT5）</h3>
+      <p>离线验收买家在同页来回查看两款样品，切换一款的表面处理不影响另一款。只新增测试及锁定记录，不修改业务行为。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · codex:dot5：开户中断后重试与店主状态回读（A1-PROVISION-OWNER-RETRY-DOT5）</h3>
       <p>新增隔离数据库验收：开户事务中断不留半份记录，显式重试后店主能重复读取未完成状态和原行业版本，未生成企业验证案件。仅测试与锁定，不改业务行为。</p>
     </article>
