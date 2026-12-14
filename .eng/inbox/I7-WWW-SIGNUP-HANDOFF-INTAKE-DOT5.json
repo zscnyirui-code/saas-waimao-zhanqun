@@ -1,6 +1,0 @@
-{"schema":1,"actor":"codex:dot5","operations":[
-  {"op":"task_add","id":"I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5","title":"登记自举官网中英开户表单提交后没有可继续的开通入口","kind":"review","priority":"P1","deps":["FRZ-05","FRZ-09","PKG-23","PKG-25"],"module":"I7","accept":"本地 WWW 跟随中英文首页的实际注册链接，按返回表单构造合成提交，核对两种语言的响应，区分商户站询盘接口与另一套官网 /join；只登记修复，不创建账号、发信或宣称线上行为。"},
-  {"op":"task_add","id":"I7-WWW-SIGNUP-HANDOFF","title":"自举官网中英开户入口交接到可用流程","kind":"fix","priority":"P1","deps":["FRZ-05","FRZ-09","PKG-23","PKG-25"],"module":"I7","accept":"Dot4 协调官网与本地 WWW。先锁测双语首页至开户入口，沿实际链接和操作验证能继续至受支持流程，不再 405。若只提供预检，双语明示下一步，不声称开户或发信成功。不把注册信息写入商户询盘，不虚记漏斗阶段，保留商户站表单。"},
-  {"op":"task_note","id":"I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5","text":"9c42f4bf，I7-01/02/03（R1）。581379b4 的 apps、packages 与本基线同树。createLocalPlatformCluster：/en、/zh-CN 跟随首页链接到 /signup、/zh-CN/signup，四次 GET 均 200。按 Create Workspace 和提交并开通工作台所在表单的六个字段组装合成 FormData，按表单 POST /_api/inquiry 都返回 405 Method not allowed。local-server/src/cluster.ts:343–380 的 WWW 仅接收访问事件 POST。无外联。"},
-  {"op":"changelog","date":"2026-12-14","task":"I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5","title":"登记自举官网开户入口交接缺口","summary":"区别 #1009 商户站和 #438、#732 的 apps/www /join 预检。仅本地请求证据，非线上故障结论；未开户、未修复，不改变 M-I7 状态。"}
-]}

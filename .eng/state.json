@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "037ee63ecfcbd7a6a9d65dafb63d7e6ec3ae76d0265fd261c3a79c345ff2e320",
+  "head": "7866bc05633727c6e0c8ba074334334fcf6671fe3cad66d742b2fa7d7941ce55",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5879,
+  "seq": 5904,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -22722,6 +22722,39 @@
       "status": "ready",
       "title": "锁定管理员代邀编辑后的商品事实协作与操作归属",
       "updated_at": "2026-12-13T11:47:20.002Z"
+    },
+    "A2-DUAL-INVITE-ROLE-DOT5": {
+      "accept": "合成成员在入驻店与营业店分别正常邀请同一邮箱担任编辑和业务，另两名管理者同岗重发；两份待确认回执分别保留七天期限与原邀请人，成员清单和岗位不变，每店一笔签发审计。仅本地仓储，不含入组、页面或发送。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:47.197Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-04",
+        "PKG-18"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A2-DUAL-INVITE-ROLE-DOT5",
+      "kind": "review",
+      "module": "A2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "581379b4，A2-01/03/05/09。两店在同一个全量 80 迁移 PGlite 上使用正常成员事务。合成协同人作为入驻店店主、营业店管理员，分别向同一示例邮箱签发编辑和业务邀请。由营业店店主、入驻店管理员按相反顺序重发，读回各自原编号、角色、签发人和七天期限，均未创建新邀请。店主事务内核对每店仍仅有原两名在任成员、独立待确认记录和一条归于原签发人的邀请审计，重发后行版本未动。仅核验 readMemberTenantState 和 issueMemberInviteInDb 的本地仓储行为；不含登录、接受、邮件、前端花名册或线上验收。",
+          "ts": "2026-12-14T08:27:47.375Z"
+        },
+        {
+          "actor": "codex:dot5",
+          "text": "新增 packages/db-repositories/tests/a2-dual-invite-role-dot5.test.ts 1/1；相邻租户状态正向选跑 1/1（4 未选）；仓储包 tsc、Biome、新旧共 7 锁通过。",
+          "ts": "2026-12-14T08:27:47.548Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "锁定同一协作者在两店独立受邀时的岗位与原邀请归属",
+      "updated_at": "2026-12-14T08:27:47.548Z"
     },
     "A2-INVITE-SEAT-RETRY-DOT5": {
       "accept": "合成工作区最后一席有两张有效邀请，第一张加入后第二张因名额不足暂不能接受；空出一席后七日内原邀请正常加入，保持角色，活跃人数正确且仅一条加入审计。不发送真实邮件。",
@@ -24219,6 +24252,59 @@
       "status": "ready",
       "title": "核对全渠道失败计数与运营告警缺口并登记后续",
       "updated_at": "2026-12-13T12:43:38.488Z"
+    },
+    "A6-INBOX-EVENT-INTAKE-DOT5": {
+      "accept": "合成发布结果经普通站内入库、同键重投与中英设置页重读，对照显式事件类型行；仅登记类型传递缺口，不改业务、既有摘要或已读状态。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:47.762Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-09",
+        "ADM-UI",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "A6-INBOX-EVENT-INTAKE-DOT5",
+      "kind": "review",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，80 迁移 PGlite。核心目录可通知的 site.published 与 site.publish_failed 合成载荷，经 #122 enqueueNotificationInDb 以对应模板各入站内并同键重投。仓储无事件类型参数，两行 event_type 均空。#120 GET 与 #692 设置页离线工作台中英各重开两次，均仅见“通知 / Notification”；显式写类型的两行夹具能区分网站已发布与发布失败。四行版本、未读均不动。仅本地夹具，无真实发布或投递。",
+          "ts": "2026-12-14T08:27:47.938Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对站内消息中网站发布成功与失败为何都只显示通知",
+      "updated_at": "2026-12-14T08:27:47.938Z"
+    },
+    "A6-INBOX-EVENT-KIND-PG": {
+      "accept": "R1 站内写入支持显式传入核心目录可通知事件类型；0154 后落 event_type。锁测两类经 GET 到中英标题，重投保留原类型、已读与去重语义。兼容旧库和无类型调用；不猜模板、不回填空行、不改摘要通用标题、不暴露载荷。无站外派发或 R2 扩展。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:48.109Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [
+        "A6-01",
+        "A6-03",
+        "A6-07"
+      ],
+      "id": "A6-INBOX-EVENT-KIND-PG",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "Dot2：站内消息入库可显式保留可通知事件类型",
+      "updated_at": "2026-12-14T08:27:48.109Z"
     },
     "A6-INBOX-HTTP-REPLAY-DOT5": {
       "accept": "合成商户在全迁移离线 PGlite 使用实际站内通知写入、GET 消息和未读查询，标记已读后以相同去重标识重投仍只一条、首次阅读时间保持且不复亮；新通知才复亮，其他合法收件人各自状态不受影响。不外发，不计费，不声称已读写入走 HTTP。",
@@ -28833,6 +28919,60 @@
       "title": "开通向导按文本保留公司联系电话和 WhatsApp 的前导零",
       "updated_at": "2026-12-13T08:38:56.563Z"
     },
+    "B1-WIZARD-ROW-TRACE": {
+      "accept": "dot2：独立锁测向导导入，冲突和确认后可按事实追溯原文件及过滤前条目，区分同值重复项；保留主体、文件与确认状态，不按过滤后序号猜测或将条目号当物理行。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:48.494Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-WIZARD-ROW-TRACE",
+      "kind": "fix",
+      "module": "B1",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "向导导入后保留同文件候选的原始条目位置",
+      "updated_at": "2026-12-14T08:27:48.494Z"
+    },
+    "B1-WIZARD-ROW-TRACE-INTAKE-DOT5": {
+      "accept": "用合成向导条目和分文件对照，核对筛选后材质冲突、确认、重读与导出能否区分同文件内的出处。位置丢失只登记 Dot2 修复，不改源码、原锁或真实数据。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:48.323Z",
+      "deps": [
+        "FRZ-05",
+        "PKG-04",
+        "PKG-07",
+        "PKG-08",
+        "PKG-13",
+        "PKG-15",
+        "PKG-27"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "B1-WIZARD-ROW-TRACE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "d4b47336，B1-15/B2-07。合成同款材质 Glass、空、Steel、Glass。onboarding.ts 生成 entry:1/3/4，入账只传文件。商户 facts.listConflicts 三项，两条 Glass 除编号全同。确认 Steel 后读回正确，CSV 一确认两草稿；冲突、回执和导出均无位置。拆三文件可区分出处。只用本地结构化条目及内存 RPC，不含真实表格解析、数据库和发布。",
+          "ts": "2026-12-14T08:27:48.666Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核验同一导出表内材质冲突的原始条目定位能否随商户确认保留",
+      "updated_at": "2026-12-14T08:27:48.666Z"
+    },
     "B2-CERT-EDITOR-EXPIRY-ACCEPT-DOT5": {
       "accept": "两个合成租户共用证书号码，使用真实确认服务，证书到期后保留确认历史、从有效事实和编辑器读回排除；拒绝新保存引用和发布预检，另一租户不受影响。",
       "attempts": 0,
@@ -32835,6 +32975,62 @@
       "title": "买家表单链接到本站本语言的隐私政策（PR #324 补登）",
       "updated_at": "2026-12-12T14:51:48.872Z"
     },
+    "C10-PRIVACY-PANEL": {
+      "accept": "Dot3，C10-06 R2。先锁测英简工厂与下载页的真实页脚链接。已生成 B11 时，两个入口应分别落到同站同语唯一的 #cookies 与 #dsar；未生成时不提供无效锚点。保留普通隐私政策、举报和既有组件样式。不改同意、统计或请求处理，不宣称已受理。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:49.209Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-PRIVACY-PANEL",
+      "kind": "fix",
+      "module": "C10",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "让买家从页脚直达已生成的 Cookie 设置和数据权利区块",
+      "updated_at": "2026-12-14T08:27:49.209Z"
+    },
+    "C10-PRIVACY-PANEL-INTAKE-DOT5": {
+      "accept": "从英简工厂页和下载页沿真实页脚链接核对目标区块，对照隐私政策与站点地图中的隐私中心。仅登记入口修复，不改变同意或提交数据请求。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:48.877Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C10-PRIVACY-PANEL-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C10",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf 本地编译合成站，Worker 19 次 GET 均 200。英简工厂、下载四页的隐私政策正常，但 Cookie 设置与数据权利共八个链接指向各自 /privacy 的 #cookies、#dsar，正文均无目标。站点地图列出的两份 /privacy-center 却各有对应唯一区块及商户名称。#324 管表单链接，#1043 管举报，非本项。",
+          "ts": "2026-12-14T08:27:49.044Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "核验买家页脚的 Cookie 设置与数据权利链接能否定位面板",
+      "updated_at": "2026-12-14T08:27:49.044Z"
+    },
     "C10-REPORT-ENTRY": {
       "accept": "Dot3，R1，C10-05 受理前入口。先锁测同版英简首页与商品目录，沿真实页脚链接打开本站同语种可读说明页，明确暂未提交、未受理，说明当前可用步骤，能取消返回原页。复用原组件与样式，保留隐私链接。不采集信息、不触发写入或外发，不模拟成功。仅只读导航，不代替 I2-03 处理队列。",
       "attempts": 0,
@@ -34893,6 +35089,62 @@
       "status": "ready",
       "title": "锁定买家旧链接随发布历史回滚恢复",
       "updated_at": "2026-12-13T06:07:23.938Z"
+    },
+    "C7-BASKET-ADD": {
+      "accept": "Dot3，D1-02 R2。先锁测本地编译的 B06→B05 实际链接：同站从空车加入两个不同型号，两行均能正确读回；分别编辑数量再返回，条目、数量与计数一致，不重复累加。清单按站点在浏览器本地保存，不把买家选择写进公共制品。复用既有组件样式；本项不改提交、收件或附件。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:49.834Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-BASKET-ADD",
+      "kind": "fix",
+      "module": "C7",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "从目录加入询盘车后保留买家所选型号和每行数量",
+      "updated_at": "2026-12-14T08:27:49.834Z"
+    },
+    "C7-BASKET-ADD-INTAKE-DOT5": {
+      "accept": "沿同站合成目录的两个实际加入链接执行同版脚本，对照空车和明确预置条目；若选中型号未进入清单，仅登记浏览器端选品和数量保留，不提交询盘。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:49.418Z",
+      "deps": [
+        "FRZ-03",
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-09",
+        "PKG-13",
+        "PKG-14",
+        "PKG-16"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "C7-BASKET-ADD-INTAKE-DOT5",
+      "kind": "review",
+      "module": "C7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "581379b4 本地合成 B06 目录可逐一筛出 HB-15、DL-12。沿各自 Add to Basket 链接读取 ?add=型号，离线 DOM 运行同版 B05 脚本后仍提示空车：0 行、0 数量框，与直接打开空车相同。另站编译时预置两行则显示 85、150。#803 手组清单，#1009 普通表单，均非此路径。仅本地 GET，不验证真实浏览器或收件。",
+          "ts": "2026-12-14T08:27:49.585Z"
+        }
+      ],
+      "priority": "P2",
+      "status": "ready",
+      "title": "核验买家从目录加入两个型号后询盘车仍为空",
+      "updated_at": "2026-12-14T08:27:49.585Z"
     },
     "C7-CAROUSEL-CYCLE-DOT5": {
       "accept": "正常本地发布单主题三张合成图。Worker 读取同版首页与脚本；离线 DOM 点击首尾前后按钮往返，仅当前图片激活，沿图片实际路径核摘要与替代文本。不含真机、键盘、性能或外联。",
@@ -39934,6 +40186,32 @@
       "title": "E1 创建报价草稿时拒绝不存在的有效期日历日",
       "updated_at": "2026-12-13T06:07:25.314Z"
     },
+    "E1-QUOTE-INCOTERM-PLACE": {
+      "accept": "Dot3：quotes.createDraft 支持显式可选地点，附属术语，去两端空格后 1–200 字符；未填不推断。锁测两份同为 DAP、地点不同的合成未发草稿和未填对照。改行后各版快照及中英 HTML、纯文本预览保留各自地点，不串单。沿用现有术语码，不改权限、批准、发信或金额。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:50.310Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-15",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [
+        "E1-01",
+        "E1-07"
+      ],
+      "id": "E1-QUOTE-INCOTERM-PLACE",
+      "kind": "feature",
+      "module": "E1",
+      "notes": [],
+      "priority": "P2",
+      "status": "ready",
+      "title": "报价草稿修订和双语预览保留贸易术语指定地点",
+      "updated_at": "2026-12-14T08:27:50.310Z"
+    },
     "E1-QUOTE-INCOTERMS": {
       "accept": "对齐 0350、0610 的 11 项贸易术语。在现有 quotes.createDraft 及中英草稿单据中补齐 FCA/CPT/CIP/DPU/FAS/CFR。按 ICC Incoterms 2020 通用提示卖方出口、买方进口清关与适用进口关税；FAS/CFR 限海运或内河，不计算税额。验证合成未发草稿、双语 HTML/纯文本、原五项及自定义提示不变，未知项仍拒绝且不消耗编号。保留权限、幂等、金额与人工批准，不改档案、自动预填、HTTP 或界面，不发送、不接真实资金或外部服务。",
       "attempts": 0,
@@ -40031,6 +40309,35 @@
       "status": "ready",
       "title": "E1 报价草稿、修订和双语单据逐行保留计量单位",
       "updated_at": "2026-12-13T22:42:30.736Z"
+    },
+    "E1-QUOTE-PLACE-INTAKE-DOT5": {
+      "accept": "按 E1-01/07 与 0610 对照现有草稿 RPC、版本及双语预览，区分术语代码和指定地点。只登记 Dot3 功能缺口，不起草真实报价、不签发或收款。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:50.042Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-03",
+        "PKG-11",
+        "PKG-15",
+        "PKG-28"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "E1-QUOTE-PLACE-INTAKE-DOT5",
+      "kind": "review",
+      "module": "E1",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf 静态核对：E1-01 要求术语与地点，0610_e1_quote.sql:82,118 已有 incoterm_place 与约束，SQL 测试有样例。builtin-procedures.ts:102–115 映射术语码而无地点，trade-payments 创建、修订及版本快照与 proforma.ts:290,352 均无对应地点字段。不是已支持输入丢失。核验 6 份锁 9 项，未运行交易或签发。",
+          "ts": "2026-12-14T08:27:50.481Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对未发报价草稿能否保留贸易术语指定地点",
+      "updated_at": "2026-12-14T08:27:50.481Z"
     },
     "E1-QUOTE-REVISION-LIMIT": {
       "accept": "仅修正 Dot3 所有的 trade-payments 已有 reviseQuote 数字上限，按 0610:74/190 约束修订号不超过 999。保留原租户、权限、状态与行项目校验优先级。合成草稿从 v1 正常修订，998→999 同单号且旧版作废；合法输入请求第 1000 版及重试均在任何变更前返回 invalid_state，不新增报价、不作废最新版本、不改金额、不写成功审计。不改现有状态机、迁移、签名或发送流程，不触发真实链接、客户、收付款、HTTP 或 UI。",
@@ -44752,6 +45059,55 @@
       "title": "锁定资料确认审批在提交前中断后的原子回滚与重试",
       "updated_at": "2026-12-13T11:55:18.717Z"
     },
+    "H2-APPROVAL-STEP-LINK": {
+      "accept": "Dot2，H2-05/06：0201 起 recordWorkflowStepAndApprovalInDb 在同一事务记录本次 stepId；全迁移库重连按请求关联原人工步骤，非前置校验。保留 0001–0006 兼容、工作流外审批可空与失败回滚。不猜补历史。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:50.872Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H2-APPROVAL-STEP-LINK",
+      "kind": "fix",
+      "module": "H2",
+      "notes": [],
+      "parent": "M-H2",
+      "priority": "P1",
+      "status": "ready",
+      "title": "审批请求持久化所挂的人工步骤编号",
+      "updated_at": "2026-12-14T08:27:50.872Z"
+    },
+    "H2-APPROVAL-STEP-LINK-INTAKE-DOT5": {
+      "accept": "全迁移本地库以正常资料确认流程重连读回，核对审批请求能否按持久化步骤号定位本次人工等待点。若缺失，登记修复和旧迁移兼容范围；不实际审批或发送。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:50.702Z",
+      "deps": [
+        "FRZ-04",
+        "FRZ-05",
+        "PKG-18",
+        "PKG-34"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "H2-APPROVAL-STEP-LINK-INTAKE-DOT5",
+      "kind": "review",
+      "module": "H2",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf 同源本地 PGlite 80 迁移，合成店主。W1 仓储记录校验成功和资料待确认，返回步骤及请求编号。重连只读：运行 WAITING_APPROVAL，请求与人工步骤均 PENDING，批次、店主、运行匹配；approval_request.step_id 为空，不能按此列关联步骤。未执行批准或外联。",
+          "ts": "2026-12-14T08:27:51.039Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "核对资料确认请求与工作流挂起步骤能否直接关联",
+      "updated_at": "2026-12-14T08:27:51.039Z"
+    },
     "H2-DRAFT-APPROVAL-REOPEN-DOT5": {
       "accept": "全迁移本地 PGlite，同一合成商户在已接单询盘保存手写稿 A，显式以 A 申请站内审批，再存 B。重开后最近草稿为 B，原审批精确回读 A，重试只保留一次等待及审批，二稿均未发，不假定自动建审批或送信。",
       "attempts": 0,
@@ -44954,11 +45310,17 @@
       "id": "H4-CHUNK-REVISION-IDENTITY",
       "kind": "fix",
       "module": "H4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "在 packages/ai-gateway/src/retrieval.ts 为每份 (tenantId, docId) 文档维护单调递增修订号（r1/r2/...）并写入 chunkId，使同一文档同页同段改稿、换页及删后重摄入均产生独立片段编号，旧编号自动失效且绝不命中新文，不同生成编号保存回读可清晰区分新旧引用，且旁户检索完全隔离。",
+          "ts": "2026-12-14T08:27:51.362Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "区分同页原位改稿前后的知识片段引用",
-      "updated_at": "2026-12-13T13:34:46.494Z"
+      "updated_at": "2026-12-14T08:27:51.362Z"
     },
     "H4-CITATION-REVISION-INTAKE-DOT5": {
       "accept": "H4-02/05/06：用合成操作手册在同一文档、页码和段落原位改写内容，分别检索并按两个生成编号保存和回读片段引用，核对旧引用能否与新版区分；以换页作对照。记录实际范围并将证实的修复项交 Dot2，不调用模型或外部服务。",
@@ -46043,6 +46405,54 @@
       "status": "ready",
       "title": "核对官网访客换渠道回访后运营漏斗的首访归因",
       "updated_at": "2026-12-13T14:29:55.540Z"
+    },
+    "I7-WWW-SIGNUP-HANDOFF": {
+      "accept": "Dot4 协调官网与本地 WWW。先锁测双语首页至开户入口，沿实际链接和操作验证能继续至受支持流程，不再 405。若只提供预检，双语明示下一步，不声称开户或发信成功。不把注册信息写入商户询盘，不虚记漏斗阶段，保留商户站表单。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:51.929Z",
+      "deps": [
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-23",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I7-WWW-SIGNUP-HANDOFF",
+      "kind": "fix",
+      "module": "I7",
+      "notes": [],
+      "priority": "P1",
+      "status": "ready",
+      "title": "自举官网中英开户入口交接到可用流程",
+      "updated_at": "2026-12-14T08:27:51.929Z"
+    },
+    "I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5": {
+      "accept": "本地 WWW 跟随中英文首页的实际注册链接，按返回表单构造合成提交，核对两种语言的响应，区分商户站询盘接口与另一套官网 /join；只登记修复，不创建账号、发信或宣称线上行为。",
+      "attempts": 0,
+      "created_at": "2026-12-14T08:27:51.751Z",
+      "deps": [
+        "FRZ-05",
+        "FRZ-09",
+        "PKG-23",
+        "PKG-25"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "I7-WWW-SIGNUP-HANDOFF-INTAKE-DOT5",
+      "kind": "review",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "codex:dot5",
+          "text": "9c42f4bf，I7-01/02/03（R1）。581379b4 的 apps、packages 与本基线同树。createLocalPlatformCluster：/en、/zh-CN 跟随首页链接到 /signup、/zh-CN/signup，四次 GET 均 200。按 Create Workspace 和提交并开通工作台所在表单的六个字段组装合成 FormData，按表单 POST /_api/inquiry 都返回 405 Method not allowed。local-server/src/cluster.ts:343–380 的 WWW 仅接收访问事件 POST。无外联。",
+          "ts": "2026-12-14T08:27:52.100Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "登记自举官网中英开户表单提交后没有可继续的开通入口",
+      "updated_at": "2026-12-14T08:27:52.100Z"
     },
     "J3-CERT-SWEEP-HANDOFF-DOT5": {
       "accept": "双合成租户真实本地证书登记、引用与到期巡检。内存作业租约跨 UTC 日界，接手前跳过，到期后各到期事实只结转一次；共享页面和帖子去重，重跑不增审计，旁户不变，无真实撤站或重发。",
