@@ -2,7 +2,7 @@
 // 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
 import { AppError, isSiteLocale, toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileSinglePageForLocale, prepareCompilePlan } from '@platform/renderer/compiler'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -66,7 +66,7 @@ function themeViewOf(
   fonts: { heading: string; body: string }
   contrast: ContrastProblem[]
 } | null {
-  const base = BUILTIN_THEMES.find((t) => t.id === themeId) ?? BUILTIN_THEMES[0]
+  const base = getBuiltinThemeById(themeId) ?? ALL_BUILTIN_THEMES[0]
   if (!base) return null
   const { tokens, contrast } = themePreview(base.tokens, overrides)
   const c = tokens.color
