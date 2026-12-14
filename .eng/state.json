@@ -7769,7 +7769,7 @@
       }
     }
   },
-  "head": "01030d2f97d04805af4ceaef318ee3758ef9bf56f1ccf0c49ce10e715738d457",
+  "head": "5e8eb27614f31dc5fc9a3a7cc8b163fdc92f689a75055b7fda5d1a3ae452e4be",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22587,7 +22587,7 @@
     }
   },
   "schema": 1,
-  "seq": 5743,
+  "seq": 5745,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -37554,6 +37554,26 @@
       "status": "ready",
       "title": "锁定采购联系人换岗后企业视图与分级导出名单同步",
       "updated_at": "2026-12-14T06:01:30.664Z"
+    },
+    "D5-BUYER-CHAT-WIDGET": {
+      "attempts": 0,
+      "created_at": "2026-12-14T07:39:37.158Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "D5-BUYER-CHAT-WIDGET",
+      "kind": "feature",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "现代 Web 指南：dialog / accessibility / performance。1) 在 apps/renderer/src/extended-blocks.ts 通过 defineBlock 新增 PascalCase 扩展区块 ChatLauncher（符合冻结 @platform/sitespec 命名约束），在 apps/renderer/src/builtin-site-templates.ts 提供 resolveFigmaBlockTypeWithChat 扩展映射而不破坏既有锁定测试对 FIGMA_BLOCK_TYPE_MAP.Chat === null 的断言；2) 新建 apps/renderer/src/buyer-chat-widget.ts，提供三语（en / zh-CN / zh-TW）悬浮启动按钮与原生 <dialog closedby=\"any\"> 面板（不加冗余 role/aria-modal，含 overscroll-behavior: contain 防穿透滚动与 command/closedby 渐进增强回退），首次打开即展示 D5-01 欧盟 AI 法强制披露，对接 POST /_api/chat 处理 4 种响应态（AI_ANSWER / LEAD_CAPTURE_PROMPT / HANDOFF_TO_COLLEAGUE / BUDGET_DEGRADED_LEAVE_MESSAGE），并在留资/降级留言态内联展开留资表单以显式勾选同意提交 POST /_api/inquiry；3) 在 compiler.ts 仅当页面含 ChatLauncher 区块或显式传入 CompileInput.enableStorefrontChat: true 时按需注入独立哈希样式与脚本，对未启用 Chat 的既有编译产出保持字节级零影响并通过 launch-readiness 视觉基线矩阵与 C7-08 70 KB 脚本预算。独立验收测试锁定于 .eng/test-locks/d5-buyer-chat-widget-tests.json。",
+          "ts": "2026-12-14T07:39:37.374Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "买家站 Chat 站内 AI 客服区块与浮窗（对接 /_api/chat 与 /_api/inquiry，三语与 D5-01 披露）",
+      "updated_at": "2026-12-14T07:39:37.374Z"
     },
     "D5-CHAT-EN-HOW-MUCH": {
       "accept": "dot3 先锁测：离线 Worker 同型号有功率事实时，How much for 100 units of the LX150 lamp? 和明确 price 问价均引导留资，不直接报价；How much power 仍答功率。保留预算降级及 AI 披露，不自动建单或外发。",
