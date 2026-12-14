@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy1",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "A7-TICKET-FIRST-DUE-PG",
+      "text": "完成 A7-TICKET-FIRST-DUE-PG（80 迁移 PGlite 沙盒与合成工作日历验证，不含特殊工单、线上策略猜测或外部渠道派发）：在 @platform/db-repositories 新增 computeOneWorkingDayDueAt 与 assignOrdinaryTicketFirstResponseDueInDb（packages/db-repositories/src/support-ticket-first-due.ts），严格限定 app_platform 平台侧事务与 GENERAL/SITE 普通工单，按显式起算点、IANA 时区与工作日历（跨周末、法定休息日、调休补班日及非工作日开单）计算 1 个工作日的首次响应期限并写入 ticket.first_response_due_at，支持商户按原编号经 GET /api/support/tickets/[ticketId]/status 读回；未传日历时保留空值（不默认加 24 小时、不回填历史空值行），重放、客服转交及多次往来回信均不重置既有期限或首次响应时间，商户端仍禁止指定期限。遵循 J2-03 先锁定 apps/admin/tests/a7-ticket-first-due-pg.test.ts SHA-256（4/4 红灯验证后转绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "A7-TICKET-FIRST-DUE-PG",
+      "title": "按工作日历为普通工单写入首次响应期限",
+      "summary": "在 @platform/db-repositories 新增平台侧普通工单（GENERAL/SITE）1 个工作日首次响应期限计算与幂等写库支持，覆盖跨周末、休息日与调休补班并兼容原工单状态 GET 回读。"
+    }
+  ]
+}
