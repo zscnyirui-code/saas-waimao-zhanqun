@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "SEC-CSP-HEADERS",
+      "title": "为 admin、www、ops 三个 Next 应用补齐 Content-Security-Policy 响应头"
+    },
+    {
+      "op": "task_note",
+      "id": "SEC-CSP-HEADERS",
+      "text": "在 apps/admin/next.config.ts、apps/www/next.config.ts、apps/ops/next.config.ts 统一配置 Content-Security-Policy（default-src 'self'、frame-ancestors 'none'、object-src 'none'、base-uri 'self'、form-action 'self'、禁用 unsafe-eval；admin 允许编辑器预览 frame-src 'self' blob:，www/ops 严格 frame-src 'none'），新增独立锁定测试 apps/ops/tests/sec-csp-headers.test.ts。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "SEC-CSP-HEADERS",
+      "title": "三端 Next 应用补齐 Content-Security-Policy 安全响应头",
+      "summary": "为 admin、www、ops 配置完整 CSP 策略，防止点击劫持、base 标签劫持与插件注入，且兼容 Next.js 水合与编辑器预览。"
+    }
+  ]
+}
