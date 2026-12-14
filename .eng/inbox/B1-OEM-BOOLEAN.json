@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "codex:dot2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "B1-OEM-BOOLEAN",
+      "text": "#1081；648298dd（含 #1119）。B1-08/09：仅在商户选列到全局布尔属性 oem_odm_supported 后，支持/不支持分别生成 true/false；保留 是/否、Yes/No、1/0 和 true/false。其他非空答复按去掉首尾空白的原文保留为 text 候选，空白与未选列不导入。S2 先提交 d52eaeda4fd06d4e81c7fc96dafafc5fc97853db，测试与清单 SHA256 61fadf1b5f735a8b81cd43280657483e92587fabb243351549bfcfc22813636b / e384cebac1e34b31a20c3b5d0671134bb0a20dde3b85467088ab3bfa98bcb775。原版 6 红 8 绿，修后 14/14；包含在商品表与候选回归 8 文件 121/121 内，另选原 B1-08/09 三项 3/3。createPlatformBackendRuntime().parser 英文列 CSV 与 rows 各 10 行 5 型号，保留逐行出处和 18 W 换算，筛后各 19 条；不选列仅功率，缺文件标识全丢弃。包装行业对照、TS、Biome、9 份测试锁及 S5 静审通过。仅合成商品表解析，未涉及 A3、HTTP、确认、持久化或发布。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-14",
+      "task": "B1-OEM-BOOLEAN",
+      "title": "商品表导入能区分支持定制、不支持和待确认",
+      "summary": "选中 OEM/ODM 定制列后，CSV 和逐行导入都会识别“支持”和“不支持”。“待确认”等未决答复保留原文，不再误判为不支持。"
+    }
+  ]
+}
