@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "9f69a49a6e6e0863647bc72d70bebf6073d750ef17247e722342c022326f01fe",
+  "head": "60ff0a90963c69033939f02dbcf209fee27831a4b0ad6ae1d743a0343172c25a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6304,
+  "seq": 6306,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54467,6 +54467,28 @@
       "status": "ready",
       "title": "运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a / P0）",
       "updated_at": "2026-12-15T14:53:22.889Z"
+    },
+    "OPS-ENFORCEMENT-KYB-CONFLICT-UI": {
+      "accept": "在独占路径 apps/ops/src/components/enforcement/**、apps/ops/src/components/workbench/moderation-audit.tsx 与 apps/ops/tests/ops-enforcement-kyb-conflict-ui.test.ts 内交付 UI-OP-06 四级违规处置台与 UI-OP-03 企业验证乐观锁 409 冲突消解器：1) 四级渐进违规处置（L1_WARNING / L2_THROTTLE / L3_SUSPEND / L4_BAN），强制必选结构化 policy_code 与去首尾空白 >= 10 字符商户整改通知说明，L3/L4 高影响处置强制联动既有 <ReviewGate> 双人复核/延时闸门（禁止自审与直通），生效后产出吉隆坡时区 UTC+8 结构化审计回执（含 14 天一次性申诉截止时刻，商户端通知副本零内部 UUID / 员工号 / 审计号泄漏）；2) 企业验证 KYB 乐观锁版本复核携带 expectedVersion 提交，命中 HTTP 409 / 版本不一致时阻断盲目覆盖，并排展示复核员本地旧版快照与服务端最新版本差异表（UTC+8 更新时刻、复核人/状态与变更字段明细），强制执行“按最新版本重新加载并复核”后方可提交新版本；3) 无损挂载至 TrustSafetyWorkbench 与 KybWorkbench，100% 兼容全部既有 apps/ops 测试，满足 Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）与中英双语键集对称零混排。",
+      "attempts": 0,
+      "created_at": "2026-12-15T18:17:23.255Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-ENFORCEMENT-KYB-CONFLICT-UI",
+      "kind": "feature",
+      "module": "I2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：dialog, forms, accessibility, responsive-table。在独占路径 apps/ops/src/components/enforcement/{enforcement-kyb-model.ts,abuse-enforcement-panel.tsx,kyb-conflict-resolver-panel.tsx,messages.zh-CN.json,messages.en.json} 与 apps/ops/src/components/workbench/moderation-audit.tsx 内完成 UI-OP-06 四级违规处置台与 UI-OP-03 企业验证乐观锁 409 版本冲突消解器闭环：1) 建立无 use client 纯状态机模型 enforcement-kyb-model.ts，实现四级渐进违规处置（L1_WARNING / L2_THROTTLE 即时生效、L3_SUSPEND / L4_BAN 强制进入 <ReviewGate> 拦截 reviewMode: NONE 直通与发起人自审）、结构化 8 类 policy_code 必选、去首尾空白 >= 10 字符商户说明校验、商户可见副本内部 UUID/员工号/审计号自动清洗脱敏及吉隆坡 UTC+8 14 天一次性申诉审计回执生成；同时实现 KYB 版本复核状态机（createKybReviewSession、computeKybVersionDiff、submitKybVersionedDecision、reloadLatestKybVersionForReReview），覆盖制裁筛查未接入高风险放行拦截、HTTP 409 版本冲突新旧字段对比、未重载前二次提交 conflict_reload_required 硬阻断与重载后版本递增提交；2) 实现 AbuseEnforcementPanel（复用 PR #1294 原生 <dialog> TOTP 二次验证 <ReviewGate>）与 KybConflictResolverPanel（4 项与 3 项单选采用 fieldset+legend 原生 radio，8 项政策条款采用 select，标识符输入关闭自动纠错，校验失败精准设置 aria-invalid 并聚焦首个错误字段，409 冲突并排差异表采用语义 table + caption + th[scope=col] + tabIndex=0 键盘滚动容器）；3) 无损挂载至 moderation-audit.tsx 的 TrustSafetyWorkbench 与 KybWorkbench，中英双语键集 100% 对称零混排、Tokens v2 零硬编码 hex 色值、全部交互控件 min-h-11（>=44px）。J2-03 独立锁测 ops-enforcement-kyb-conflict-ui.test.ts 8/8 通过，@platform/ops 全量 19 个测试文件 183 条测试 100% 通过。",
+          "ts": "2026-12-15T18:17:23.422Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "运营台四级渐进违规处置台与企业验证乐观锁 409 版本冲突消解器闭环（UI-OP-06 + UI-OP-03 / P1）",
+      "updated_at": "2026-12-15T18:17:23.422Z"
     },
     "OPS-FULL-CONSOLE-SLICE": {
       "accept": "对照 Figma 2:6（05 平台运营台）在 apps/ops 落地全部 12 屏真实业务切片（O01 运营总览含 4 张 KPI 卡与五队列工作台、O02/O05 租户筛选与受控临时只读抽屉、O03 信任安全与 O04 企业验证/高风险收款补件不放行复核台、O05 审计日志双事件提示与空态导出、O29 模型网关、O38 计量成本、O41 合规三辖区计时、O42 平台知识库、O44 可观测性及九大开源组件治理、O40 功能开关与行业包灰度、O39 员工权限），双语成对且严禁伪造假数据，保留 ?state=loading|empty|error 原有三态契约与锁测，1440x900 与 390x844 零溢出零页错。",

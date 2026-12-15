@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1302 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1303 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 97 |
-| 就绪（ready） | 1020 |
+| 就绪（ready） | 1021 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1020
+## 就绪（ready）· 1021
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -752,6 +752,7 @@
 | J5-PARTIAL-RECONCILE-HANDOFF-DOT5 | 核对开户回执中断后八项对账与九项齐备的交接边界 | review | P1 | FRZ-03、FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
 | J5-QUARTERLY-REVIEW-HANDOFF-DOT5 | 验收开源组件季度复查在中断、换班重试与目录重建后的交接 | review | P1 | FRZ-04、PKG-03、PKG-17 | J5 |  |  |  |
 | OPS-APPEAL-REVIEW-WORKBENCH | 运营台申诉复核工作台 O31、原处置人回避拦截与恢复站点回执闭环（UI-OP-07 / P1） | feature | P1 |  | I2 |  |  |  |
+| OPS-ENFORCEMENT-KYB-CONFLICT-UI | 运营台四级渐进违规处置台与企业验证乐观锁 409 版本冲突消解器闭环（UI-OP-06 + UI-OP-03 / P1） | feature | P1 |  | I2 |  |  |  |
 | OPS-FULL-CONSOLE-SLICE | 平台运营台 12 屏真实业务切片（O01–O44 双语工作台与受控抽屉） | feature | P1 | FRZ-04 |  |  |  |  |
 | OPS-NAV-CURRENT-VISIBILITY | 运营台窄屏横向导航只在当前项被裁切时将其显示出来 | fix | P1 | FRZ-09 | I1 |  |  |  |
 | OPS-NAV-FIGMA-ALIGN | 运营台导航 Figma O 编号权威对齐、44px 点击区与仅本机 O00 研发验收页（UI-OP-17） | feature | P1 |  | I1 |  |  |  |

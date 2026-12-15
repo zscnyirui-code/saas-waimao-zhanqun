@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：运营台新增四级渐进违规处置台（联动双人复核闸门）与企业验证乐观锁 409 版本冲突消解器（OPS-ENFORCEMENT-KYB-CONFLICT-UI）</h3>
+      <p>新增 apps/ops/src/components/enforcement/* 并集成至 moderation-audit.tsx：落地 L1-L4 渐进违规处置（结构化 policy_code 必选、&gt;=10 字商户说明校验、L3/L4 联动 &lt;ReviewGate&gt; 防自审二次验证及 UTC+8 脱敏审计回执）与 KYB 乐观锁 409 版本冲突并排差异对比及强制重载重审闭环。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台五队列真实计数、吉隆坡工作时 SLA 计算、工单乐观锁并发领取与不可变结案闭环（UI-OP-05）（OPS-QUEUES-TICKETS-PG）</h3>
       <p>新增 apps/ops/src/components/queues/{queues-tickets-model.ts,five-queues-panel.tsx,messages.zh-CN.json,messages.en.json} 并挂载至 OverviewWorkbench 与 TicketDetailWorkbench：实现五队列诚实计数与 Tab 切换、吉隆坡 UTC+8 工作时跨夜/跨周末 SLA 剩余时长与超时三态、expectedVersion 并发乐观锁防抢单覆盖提示、回复/转交/等待商户补充/必填摘要结案与终态不可重开锁定，以及外部邮件未发出诚实降级与仅邮件通道重试，满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与双语零混排，J2-03 锁测 7/7 与 apps/ops 全量 176/176 测试通过。</p>
     </article>
