@@ -1,0 +1,16 @@
+{
+  "okTitle": "Published successfully · Version v{version} is live",
+  "releaseId": "Release ID: {releaseId}",
+  "storagePrefix": "Artifact path prefix: {storagePrefix}",
+  "staticRootModeWithCount": "Static disk status: Atomically written to static root and route cut over ({count} files)",
+  "staticRootMode": "Static disk status: Atomically written to static root and route cut over",
+  "standardArtifactMode": "Release status: Static artifacts synced and route cut over ({status})",
+  "activeHostname": "Active host: {hostname}",
+  "qaBlockedTitle": "Quality check failed — publish blocked ({issuesSummary})",
+  "conflictTitle": "Publish conflict — refresh the latest draft and try again",
+  "noSiteTitle": "No site available to publish",
+  "forbiddenTitle": "Permission denied for publishing",
+  "failedPreservedVersionTitle": "Publish failed · Version v{version} remains live",
+  "failedPreservedExistingTitle": "Publish failed · Existing live release preserved",
+  "rollbackGuaranteeNote": "Database release transaction and static route pointer rolled back atomically with no partial files exposed. Please retry."
+}

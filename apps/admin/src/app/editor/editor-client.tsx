@@ -42,7 +42,9 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
-import { publishReleaseAction } from './publish-action'
+import { type PublishArtifactMode, publishReleaseAction } from './publish-action'
+import publishEn from './publish-messages/en.json'
+import publishZhCN from './publish-messages/zh-CN.json'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
@@ -80,12 +82,21 @@ type PreviewRequest = {
   result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
 }
 type PublishFeedback =
-  | { kind: 'ok'; version: number; releaseId: string }
+  | {
+      kind: 'ok'
+      version: number
+      releaseId: string
+      status: string
+      storagePrefix: string | null
+      artifactMode?: PublishArtifactMode
+      hostname?: string | null
+      artifactFileCount?: number
+    }
   | { kind: 'validation_failed'; issues: string[] }
   | { kind: 'no_site'; message: string }
   | { kind: 'conflict'; message: string }
   | { kind: 'forbidden'; message: string }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: string; previousVersion?: number | null }
 type Panel = PreviewRequest | { kind: 'publish'; result: PublishFeedback } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 type PagesView = {
@@ -132,6 +143,7 @@ export function EditorClient({
 }: Props) {
   const t = useTranslations('editor')
   const zh = locale !== 'en'
+  const publishCopy = zh ? publishZhCN : publishEn
   const pageSelectId = useId()
   const [mode, setMode] = useState<'visual' | 'simple' | null>(null)
   const [data, setData] = useState<Data>(() => toPuckData(initialPage))
@@ -150,6 +162,7 @@ export function EditorClient({
   // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
   const [manualConflict, setManualConflict] = useState<{ base: number; current: number } | null>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
+  const [lastLiveVersion, setLastLiveVersion] = useState<number | null>(null)
 
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
   const [autosaveState, setAutosaveState] = useState<AutosaveState>({ kind: 'idle', version: persisted?.draftVersion ?? 0 })
@@ -499,7 +512,20 @@ export function EditorClient({
       if (editRef.current === editAtPublishStart) {
         autosaveRef.current?.resetVersion(version)
       }
-      setPanel({ kind: 'publish', result: { kind: 'ok', version: r.version, releaseId: r.releaseId } })
+      setLastLiveVersion(r.version)
+      setPanel({
+        kind: 'publish',
+        result: {
+          kind: 'ok',
+          version: r.version,
+          releaseId: r.releaseId,
+          status: r.status,
+          storagePrefix: r.storagePrefix,
+          artifactMode: r.artifactMode,
+          hostname: r.hostname,
+          artifactFileCount: r.artifactFileCount,
+        },
+      })
     } else if (r.code === 'validation_failed') {
       setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues } })
     } else if (r.code === 'no_site') {
@@ -509,7 +535,7 @@ export function EditorClient({
     } else if (r.code === 'forbidden') {
       setPanel({ kind: 'publish', result: { kind: 'forbidden', message: r.message } })
     } else {
-      setPanel({ kind: 'publish', result: { kind: 'failed', message: r.message } })
+      setPanel({ kind: 'publish', result: { kind: 'failed', message: r.message, previousVersion: lastLiveVersion } })
     }
   }
 
@@ -982,7 +1008,7 @@ export function EditorClient({
         ref={dialogRef}
         aria-labelledby="editor-dialog-title"
         onClose={() => setPanel(null)}
-        className="m-auto h-[85dvh] w-[min(1100px,96vw)] rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-floating)] backdrop:bg-scrim"
+        className="m-auto h-[85dvh] w-[min(1100px,96vw)] overscroll-contain rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-floating)] backdrop:bg-scrim"
       >
         <div className="flex h-full flex-col gap-3">
           <div className="flex items-center justify-between">
@@ -1015,10 +1041,27 @@ export function EditorClient({
                   data-publish-status="ok"
                   className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
                 >
-                  <p className="font-medium">
-                    {zh ? `发布成功 · 版本 v${panel.result.version} 已上线` : `Published successfully · Version v${panel.result.version} is live`}
-                  </p>
-                  <p className="break-all text-xs text-ink-muted">{zh ? `发布编号：${panel.result.releaseId}` : `Release ID: ${panel.result.releaseId}`}</p>
+                  <p className="font-medium">{publishCopy.okTitle.replace('{version}', String(panel.result.version))}</p>
+                  <p className="break-all text-xs text-ink-muted">{publishCopy.releaseId.replace('{releaseId}', panel.result.releaseId)}</p>
+                  {panel.result.storagePrefix ? (
+                    <p data-publish-storage-prefix={panel.result.storagePrefix} className="break-all font-mono text-xs text-ink-muted">
+                      {publishCopy.storagePrefix.replace('{storagePrefix}', panel.result.storagePrefix)}
+                    </p>
+                  ) : null}
+                  {panel.result.artifactMode || panel.result.storagePrefix ? (
+                    <p data-publish-artifact-mode={panel.result.artifactMode ?? 'standard'} className="text-xs text-ink">
+                      {panel.result.artifactMode === 'static_root'
+                        ? typeof panel.result.artifactFileCount === 'number' && panel.result.artifactFileCount > 0
+                          ? publishCopy.staticRootModeWithCount.replace('{count}', String(panel.result.artifactFileCount))
+                          : publishCopy.staticRootMode
+                        : publishCopy.standardArtifactMode.replace('{status}', panel.result.status)}
+                    </p>
+                  ) : null}
+                  {panel.result.hostname ? (
+                    <p data-publish-hostname={panel.result.hostname} className="break-all font-mono text-xs text-ink-muted">
+                      {publishCopy.activeHostname.replace('{hostname}', panel.result.hostname)}
+                    </p>
+                  ) : null}
                 </div>
               ) : panel.result.kind === 'validation_failed' ? (
                 <div
@@ -1027,9 +1070,7 @@ export function EditorClient({
                   className="space-y-2 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3"
                 >
                   <p className="text-sm font-medium text-danger">
-                    {zh
-                      ? `质检未通过，已阻断发布（${t('publishIssues', { count: panel.result.issues.length })}）`
-                      : `Quality check failed — publish blocked (${t('publishIssues', { count: panel.result.issues.length })})`}
+                    {publishCopy.qaBlockedTitle.replace('{issuesSummary}', t('publishIssues', { count: panel.result.issues.length }))}
                   </p>
                   <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
                     {panel.result.issues.map((i) => (
@@ -1045,7 +1086,7 @@ export function EditorClient({
                   data-publish-status="conflict"
                   className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
                 >
-                  <p className="font-medium">{zh ? '发布冲突，请刷新最新草稿后重试' : 'Publish conflict — refresh the latest draft and try again'}</p>
+                  <p className="font-medium">{publishCopy.conflictTitle}</p>
                   <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
                 </div>
               ) : panel.result.kind === 'no_site' ? (
@@ -1054,25 +1095,35 @@ export function EditorClient({
                   data-publish-status="no_site"
                   className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
                 >
-                  <p className="font-medium">{zh ? '当前无可用站点，无法发布' : 'No site available to publish'}</p>
+                  <p className="font-medium">{publishCopy.noSiteTitle}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : panel.result.kind === 'forbidden' ? (
+                <div
+                  role="alert"
+                  data-publish-status="forbidden"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
+                >
+                  <p className="font-medium">{publishCopy.forbiddenTitle}</p>
                   <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
                 </div>
               ) : (
                 <div
                   role="alert"
-                  data-publish-status={panel.result.kind}
-                  className="space-y-1 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
+                  data-publish-status="failed"
+                  className="space-y-1.5 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
                 >
                   <p className="font-medium">
-                    {panel.result.kind === 'forbidden'
-                      ? zh
-                        ? '没有发布权限'
-                        : 'Permission denied for publishing'
-                      : zh
-                        ? '发布失败，请稍后重试'
-                        : 'Publish failed — please try again'}
+                    {typeof panel.result.previousVersion === 'number'
+                      ? publishCopy.failedPreservedVersionTitle.replace('{version}', String(panel.result.previousVersion))
+                      : publishCopy.failedPreservedExistingTitle}
                   </p>
-                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                  <p data-publish-rollback-note="true" className="text-xs text-ink">
+                    {publishCopy.rollbackGuaranteeNote}
+                  </p>
+                  <p data-publish-error-detail="true" className="break-words text-xs text-ink-muted">
+                    {panel.result.message}
+                  </p>
                 </div>
               )}
             </div>
