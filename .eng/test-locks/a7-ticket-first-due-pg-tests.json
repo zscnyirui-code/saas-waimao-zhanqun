@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T10:42:14.684Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/a7-ticket-first-due-pg.test.ts",
+      "sha256": "83bbc0b575b15651697edf693f168dad6abc6a1831d16f2d9a00d87fe5377afd"
+    }
+  ]
+}

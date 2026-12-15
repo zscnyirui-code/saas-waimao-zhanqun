@@ -59,15 +59,22 @@ function toTicketSnapshot(ticket: MutableDsrTicket): ComplianceDsrTicket {
   })
 }
 
-function isProbeFailure(statusCode: number): boolean {
-  return statusCode >= 500 || statusCode === 408 || statusCode === 0
+interface StoredProbeSample extends ProbeSampleInput {
+  readonly countHomepageNotFound: boolean
+}
+
+function isProbeFailure(sample: StoredProbeSample): boolean {
+  if (sample.statusCode >= 500 || sample.statusCode === 408 || sample.statusCode === 0) {
+    return true
+  }
+  return sample.countHomepageNotFound && sample.target === 'HOMEPAGE' && sample.statusCode === 404
 }
 
 /** 创建 I1/I2/I5/I6 运营治理、合规工单与 SLO 探针状态机 */
 export function createOpsAndSloState(deps: { auditLedger: ImmutableAuditLedger; socialAndAnalytics: SocialAndAnalyticsState }): OpsAndSloState {
   const frozenTenants = new Set<string>()
   const complianceTickets = new Map<string, MutableDsrTicket>()
-  const probesByTenant = new Map<string, ProbeSampleInput[]>()
+  const probesByTenant = new Map<string, StoredProbeSample[]>()
 
   return {
     // I1-09 平台员工跨租户访问必须填写工单号与理由，并写入不可篡改审计日志
@@ -205,11 +212,12 @@ export function createOpsAndSloState(deps: { auditLedger: ImmutableAuditLedger; 
       }
 
       const bucket = probesByTenant.get(tenantId)
-      const entry: ProbeSampleInput = {
+      const entry: StoredProbeSample = {
         tenantId,
         target: sample.target,
         statusCode: sample.statusCode,
         latencyMs: sample.latencyMs,
+        countHomepageNotFound: !frozenTenants.has(tenantId),
       }
       if (bucket) {
         bucket.push(entry)
@@ -236,7 +244,7 @@ export function createOpsAndSloState(deps: { auditLedger: ImmutableAuditLedger; 
       let errorCount = 0
       const latencies: number[] = []
       for (const sample of samples) {
-        if (isProbeFailure(sample.statusCode)) {
+        if (isProbeFailure(sample)) {
           errorCount += 1
         }
         latencies.push(sample.latencyMs)

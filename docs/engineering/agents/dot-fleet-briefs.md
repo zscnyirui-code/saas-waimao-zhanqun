@@ -32,8 +32,11 @@
 主会话只调度和裁决，不和子代理抢同一个文件。
 
 【每个任务的固定流程（CLAUDE.md 第 4 节 + ENG-22/23 自动化底座）】
-- 分工总原则（所有者 2026-12-12/13 裁定）：5 个 GPT Dot（dot1–dot5）是业务编码主力；本地 Mac Gemini App 蜂群（`carbon` 模型，分支 `agent/swarm-*`，详见 `docs/engineering/agents/gemini-swarm-brief.md`）在服务器独立隔离工作区与独立测试库并行攻坚重型闭环、真库验收、交叉评审与历史积压，同样严格走 Git-v2 原子领取与 `.eng/inbox/` 分片，与 5 个 Dot 全局互斥不撞单；云端总控监督工位（`--actor gemini`）负责 30 分钟巡检、底座护航、防停工清障与受保护路径收口。
-- 流程：task claim <ID> --agent <dotN> --actor codex:<dotN> → S2 写并锁定验收测试 → S3/S4 实现 → S5 预审 → 跑任务相关测试留证 → 新增 1–2 KB 分片台账 `.eng/inbox/<ID>.json`（不再通过连接器整份上传 2.3MB `.eng/events.jsonl`、1.4MB `.eng/state.json` 或 `DEVELOPMENT.html`）→ 建分支推代码+锁测+分片 → 开正式 PR `[<ID>]` → **立刻脱手切回 main 领下一个任务，不等 CI**。
+- 分工总原则（所有者 2026-12-14 最新裁定，严格按 `P0 > P1 > P2` 优先上线跑通）：
+  - **高难度上线 P0 闭环双主力**：① **云端并发主力 `agy1`（`carbon` 蜂群模式，见 `docs/engineering/agents/agy1-carbon-swarm-brief.md`）** 主攻 `apps/admin` / `apps/ops` 核心页面真库 API 接线与高难跨层切片；② **本地 Mac 蜂群 `swarm`（`carbon` 模型，见 `docs/engineering/agents/gemini-swarm-brief.md`）** 主攻 `storefront-worker` 询盘真库持久化、发布原子上传、测试服买家站入口与真库 Playwright 端到端实测；
+  - **低难度收口与辅助（`dot1`–`dot5`）**：专注低难度独立修复（文案/i18n/样式/单点校验/测试夹具/历史草稿收尾）。**`dot5` 停止批量新建非上线主链的 `*-INTAKE-*` 碎登记 PR**（新发现的边缘问题一律标 `P2`，严禁虚标 `P1`），聚焦 P0 主链端到端锁测与周期性 `LAUNCH-GAP` 复盘；每个 Dot 同时在跑的正式 PR 控制在 **≤ 2 个**，把 CI 队列优先让给 P0 上线主干；
+  - **云端总控监督工位（`--actor gemini`）**：30 分钟全编队巡检（`agy1` + `swarm` + `dot1`–`dot5`）、底座护航、防停工清障与受保护路径收口。
+- 流程：先 `git pull origin main` 并运行 `node tools/eng/cli.mjs --actor codex:<dotN> next` 读取 Git 自动下发的最新作战令 → `task claim <ID> --agent <dotN> --actor codex:<dotN>` → S2 写并锁定验收测试 → S3/S4 实现 → S5 预审 → 跑任务相关测试留证 → 新增 1–2 KB 分片台账 `.eng/inbox/<ID>.json` → 建分支推代码+锁测+分片 → 开正式 PR `[<ID>]` → **立刻脱手切回 main 领下一个任务，不等 CI**。
 - 所有 eng 命令都带 `--actor codex:<dotN>`；若是新任务，本地可先 `task add` + `task claim` 登记远端 Git-v2 租约，然后**不要提交 `.eng/events.jsonl` / `.eng/state.json`**，只提交 `.eng/inbox/<ID>.json`（`schema: 1`，含 `actor` 与 `operations`：`task_add` / `task_note` / `task_set` / `blocker_add` / `changelog`），`agents-policy` 会自动识别新任务，合入 `main` 后由 `eng-ledger-rollup.yml` 自动回放并渲染！
 - 分支名：`agent/<dotN>-<任务编号小写>`，一个任务一个分支、一个 PR；PR 标题写 `[<任务ID>]`。
 - 领取报 `claimed_elsewhere` 就换任务；报 `claims_unreachable` 先重试，不要加 `--no-remote-claim`。放弃时 `task release`。

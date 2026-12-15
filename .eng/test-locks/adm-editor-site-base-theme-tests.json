@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T07:37:28.325Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-editor-site-base-theme.test.ts",
+      "sha256": "fedad0784af6a77d009beee3b02772d78c0b497c2a792afd3485a423141e5a86"
+    }
+  ]
+}

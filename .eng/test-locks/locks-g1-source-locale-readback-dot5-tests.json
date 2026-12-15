@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T06:54:07.374Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/g1-source-locale-readback-dot5.test.ts",
+      "sha256": "e32ed239e94fd2ccc6b975f99129d4901840c0d5708db8c45134bfa008601ce0"
+    }
+  ]
+}

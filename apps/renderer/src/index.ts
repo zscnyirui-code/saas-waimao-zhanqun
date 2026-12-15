@@ -14,6 +14,7 @@ export { type CompileInput, compileStaticSiteRelease, renderSiteShellDocument } 
 export * from './incremental.ts'
 export { MOTION_PRESETS, type MotionPresetId, type MotionPresetSpec } from './motion-layer.ts'
 export { MAX_COMPRESSED_SCRIPT_BYTES, MAX_DEFERRED_MOTION_BYTES } from './perf-audit.ts'
+export * from './release-writer.ts'
 export * from './types.ts'
 
 export function createStaticSiteRenderer(): StaticSiteRenderer {

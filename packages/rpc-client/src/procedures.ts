@@ -136,6 +136,7 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
         riskLevel: optStr(input.riskLevel) as FactRiskLevel | undefined,
         sourceKind: (optStr(input.sourceKind) ?? 'MERCHANT_INPUT') as FactSourceKind,
         sourceFileId: optStr(input.sourceFileId) ?? null,
+        sourceRowOrRegion: optStr(input.sourceRowOrRegion) ?? null,
         validUntil: optStr(input.validUntil) ?? null,
         evidence: (input.evidence as FactEvidenceBinding | null | undefined) ?? null,
       })
@@ -198,15 +199,19 @@ export function mountExtendedDomainProcedures(deps: DomainProceduresMountDeps): 
     name: 'products.upsert',
     permission: 'product.manage',
     mode: 'write',
-    handler: (ctx, input) =>
-      runtime.catalogFacts.upsertProduct({
+    handler: (ctx, input) => {
+      if (input.variants !== undefined && !Array.isArray(input.variants)) {
+        throw new AppError('invalid_input', 'variants must be an array')
+      }
+      return runtime.catalogFacts.upsertProduct({
         tenantId: ctx.tenantId,
         ...(optStr(input.productId) ? { productId: optStr(input.productId) } : {}),
         modelCode: reqStr(input.modelCode, 'modelCode'),
         categoryCode: reqStr(input.categoryCode, 'categoryCode'),
-        variants: Array.isArray(input.variants) ? (input.variants as readonly ProductVariantInput[]) : [],
+        variants: input.variants === undefined ? [] : (input.variants as readonly ProductVariantInput[]),
         ...(input.primaryAssetId !== undefined ? { primaryAssetId: input.primaryAssetId as string | null } : {}),
-      }),
+      })
+    },
   })
 
   addAdmin({
