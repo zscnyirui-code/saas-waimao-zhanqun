@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0e751f84ee3cb29e7e17ed902d2eaec621be6f1f0193407b7563d12a2964d463",
+  "head": "298cec27c78ad846d5bc4d5989d3ab47718c6dc00112e8984dfcbcbac06b7f48",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6183,
+  "seq": 6184,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -51042,11 +51042,17 @@
       "id": "LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
       "kind": "chain",
       "module": "C6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成后台发布数据库事务与静态产物编译上传原子闭环：1) 在 merchant-site-compile.ts 补齐冷启动默认发布目标（local/preview 内置运行时与 STOREFRONT_STATIC_ROOT 原子磁盘镜像；staging/production 未配置真实目标或显式禁用时失败关闭，绝不写库或谎报上线成功）；2) 在 editor-publish.ts 预分配候选 releaseId 并严格对齐回执 storagePrefix（releases/<tenantId>/<releaseId>/）、数据库 site_release.storage_prefix、对象存储路径与边缘 KV 指针；3) 在 publishSiteReleaseInDb 增设可选 releaseId 与事务提交前钩子 beforeCommitLive（保持 publishApprovedSiteReleaseInDb 兼容契约不变），并在进入写事务前只读预载已确认事实，实现 V2 上传中途失败整体回滚数据库事务并一致保留 V1、恢复后重试 V2 逐字节一致读回。独立锁测 launch-p0-publish-atomic-edge.test.ts 已锁定 SHA-256。",
+          "ts": "2026-12-15T06:56:05.816Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "打通后台发布 DB 事务与静态产物编译上传原子性闭环（默认发布目标、失败保留旧版 V1、重试逐字节一致）",
-      "updated_at": "2026-12-14T14:06:25.270Z"
+      "updated_at": "2026-12-15T06:56:05.816Z"
     },
     "LAUNCH-P0-TESTSERVER-STOREFRONT": {
       "accept": "由 swarm（carbon 蜂群）主攻：补齐测试服买家站 renderer 与 storefront-worker 部署/运行入口与双健康探针校验（受保护部署脚本改动留给总控审核/贴标），并在隔离环境验证同版买家页可访、健康检查 200 与 B-017 fail-closed 守卫。",

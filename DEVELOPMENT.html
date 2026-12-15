@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：打通后台发布 DB 事务与静态产物编译上传原子性闭环（LAUNCH-P0-PUBLISH-ATOMIC-EDGE）</h3>
+      <p>补齐后台冷启动默认静态发布目标与缺目标失败关闭门禁，统一发布回执 storagePrefix 与实际编译上传目录，并通过 publishSiteReleaseInDb 事务内 beforeCommitLive 钩子确保静态产物上传中断时整体回滚数据库并一致保留旧版 V1、重试成功后逐字节一致读回新版 V2。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：手机端 M02 真实询盘列表与 M03 询盘详情/双语回复闭环（UI-MB-02）（ADM-MOBILE-INQUIRY-DETAIL）</h3>
       <p>将 /inquiries 移动端接入真实 GET /api/merchant/inquiries（支持筛选、分页、三态与跳转，同时 100% 保留桌面端工作台与既有锁测契约），新增 /inquiries/[inquiryId] 详情页与原生 &lt;dialog&gt; 底部操作弹层，贯通认领、双语草稿生成/保存、RM24 商业条款守卫、批准发送及 403/失败保稿。</p>
     </article>
