@@ -16,7 +16,13 @@ const DAY_MS = 24 * HOUR_MS
 const WHATSAPP_FREE_WINDOW_MS = 24 * HOUR_MS
 
 const MENTION_RE = /(?:^|[^\w.])@([a-zA-Z0-9][a-zA-Z0-9._-]*)/g
-const QUANTITY_WITH_UNIT_RE = /(?<![A-Za-z0-9])(\d[\d,]*)\s*(pcs|pieces|units|unidades|st[uü]ck|stk|sets|قطعة|proyectores|unidades|台|件|套)(?![A-Za-z0-9])/giu
+const GROUP_SEP_CLASS = String.raw`[.,'’\u00A0\u202F\u2009\u2007]`
+const QUANTITY_NUMERAL_SRC = String.raw`(?:\d{1,3}(?:${GROUP_SEP_CLASS}\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`
+const QUANTITY_UNIT_SRC = '(?:pcs|pieces|units|unidades|st[uü]ck|stk|sets|قطعة|proyectores|台|件|套)'
+const QUANTITY_WITH_UNIT_RE = new RegExp(
+  String.raw`(?<![\p{Script=Latin}\p{N}])(?<!\d${GROUP_SEP_CLASS})(${QUANTITY_NUMERAL_SRC})\s*(${QUANTITY_UNIT_SRC})(?![\p{Script=Latin}\p{N}])`,
+  'giu',
+)
 const PLAIN_NUMBER_RE = /(?<![A-Za-z0-9])(\d{2,})(?![A-Za-z0-9])/g
 
 function detectInquiryLocale(message: string): SiteLocale {
@@ -57,7 +63,7 @@ function extractMentionedUserIds(body: string): string[] {
   return [...new Set(mentions)]
 }
 
-function extractMentionedQuantities(message: string): string[] {
+function extractMentionedQuantities(message: string, requestedQuantity?: number): string[] {
   const matches: string[] = []
   for (const match of message.matchAll(QUANTITY_WITH_UNIT_RE)) {
     const full = match[0]?.trim()
@@ -65,6 +71,9 @@ function extractMentionedQuantities(message: string): string[] {
   }
   if (matches.length > 0) {
     return [...new Set(matches)]
+  }
+  if (typeof requestedQuantity === 'number' && Number.isFinite(requestedQuantity) && requestedQuantity > 0) {
+    return [String(requestedQuantity)]
   }
   for (const match of message.matchAll(PLAIN_NUMBER_RE)) {
     const num = match[1]?.trim()
@@ -107,7 +116,8 @@ function buildClarifyingQuestions(message: string): string[] {
 
 function composeBuyerLocalizedDraft(locale: SiteLocale, buyerName: string, factLines: readonly string[], attachmentLabels: readonly string[]): string {
   const factsBlock = factLines.length > 0 ? `\n${factLines.join('\n')}` : ''
-  const attachBlock = attachmentLabels.length > 0 ? `\nAttachments: ${attachmentLabels.join(', ')}` : ''
+  const attachmentPrefix = locale === 'zh-TW' ? '附件：' : 'Attachments: '
+  const attachBlock = attachmentLabels.length > 0 ? `\n${attachmentPrefix}${attachmentLabels.join(', ')}` : ''
 
   switch (locale) {
     case 'es':
@@ -118,8 +128,9 @@ function composeBuyerLocalizedDraft(locale: SiteLocale, buyerName: string, factL
       return `مرحباً ${buyerName}،\n\nشكراً لاستفساركم. نرفق لكم البيانات والمواصفات المعتمدة لدينا:${factsBlock}${attachBlock}\n\nيسعدنا تزويدكم بعرض السعر الرسمي.`
     case 'fr':
       return `Bonjour ${buyerName},\n\nMerci pour votre demande. Voici nos informations produit vérifiées :${factsBlock}${attachBlock}\n\nCordialement, l'équipe commerciale.`
-    case 'zh-CN':
     case 'zh-TW':
+      return `您好 ${buyerName}：\n\n感謝您的詢問，以下為我們已核實的產品與資質資訊：${factsBlock}${attachBlock}\n\n期待您的進一步確認。`
+    case 'zh-CN':
       return `您好 ${buyerName}：\n\n感谢您的询盘，以下为我们已核实的产品与资质信息：${factsBlock}${attachBlock}\n\n期待您的进一步确认。`
     default:
       return `Dear ${buyerName},\n\nThank you for your inquiry. Please find our verified product and compliance details below:${factsBlock}${attachBlock}\n\nBest regards,\nSales Team`
@@ -200,7 +211,9 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
     assertCan({ role: ctx.role, grants: ctx.grants }, 'inquiry.view', 'read')
     const inq = requireTenantInquiry(ctx.tenantId, inquiryId)
     const detectedLocale = detectInquiryLocale(inq.message)
-    const mentionedQuantities = extractMentionedQuantities(inq.message)
+    // 单品明填值优先于正文裸数字，但不能代表合并会话中的多次需求。
+    const requestedQuantity = inq.productIds.length === 1 && inq.mergedSubmissionCount === 1 ? inq.requestedQuantity : undefined
+    const mentionedQuantities = extractMentionedQuantities(inq.message, requestedQuantity)
     const coreRequirements = extractCoreRequirements(inq.message, inq.productIds)
     const suggestedClarifyingQuestions = buildClarifyingQuestions(inq.message)
 
@@ -252,11 +265,11 @@ export function createReplyAssistantHandlers(deps: NotificationsAndCrmProDeps, c
       }))
 
     const buyerLocale = input.targetLocale ?? detectInquiryLocale(inq.message)
-    const factLinesEn = confirmedFacts.map((f) => `- ${f.attributeKey}: ${formatFactValue(f.value, 'en')}`)
+    const buyerFactLines = confirmedFacts.map((f) => `- ${f.attributeKey}: ${formatFactValue(f.value, buyerLocale)}`)
     const factLinesZh = confirmedFacts.map((f) => `- ${f.attributeKey}：${formatFactValue(f.value, 'zh-CN')}`)
     const attachmentLabels = attachedVerifiedItems.map((a) => a.label)
 
-    const buyerDraftText = composeBuyerLocalizedDraft(buyerLocale, inq.buyerName, factLinesEn, attachmentLabels)
+    const buyerDraftText = composeBuyerLocalizedDraft(buyerLocale, inq.buyerName, buyerFactLines, attachmentLabels)
     const zhFactsSummary = factLinesZh.length > 0 ? factLinesZh.join('；') : '无引用事实参数'
     const zhAttachSummary = attachmentLabels.length > 0 ? `已附核实资料：${attachmentLabels.join('、')}` : '未附额外资料'
     const merchantChineseReference = `【中文核对译文（L1人工确认后发送）】尊敬的 ${inq.buyerName}，感谢您的询盘。已引用核实事实：${zhFactsSummary}。${zhAttachSummary}。`

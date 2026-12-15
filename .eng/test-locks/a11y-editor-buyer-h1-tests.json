@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T13:15:39.766Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/a11y-buyer-fallback-h1.test.ts",
+      "sha256": "7937b8d37ecdca0be69846e40d911583dccc288f13509b2fc287f43894084b94"
+    },
+    {
+      "path": "apps/admin/tests/a11y-incoterms-missing-cta.test.ts",
+      "sha256": "2905174c0f4449dc4177c53047704039c17b127b24b537695e37fd30628f55b8"
+    }
+  ]
+}

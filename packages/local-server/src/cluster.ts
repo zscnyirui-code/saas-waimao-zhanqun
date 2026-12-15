@@ -3,7 +3,7 @@
 import { fileURLToPath } from 'node:url'
 import { deriveSigningKey, resolveAppProfile, resolveHmacKeyMaterial } from '@platform/adapters'
 import { createPlatformApiServer, type SessionResolverResult } from '@platform/api-server'
-import { AppError, SITE_LOCALES, type SiteLocale } from '@platform/core'
+import { AppError, SITE_LOCALES, type SiteLocale, type TenantContext } from '@platform/core'
 import {
   createVisualEditorEngine,
   type EditorBlockFieldBinding,
@@ -171,6 +171,8 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   const opsTokens = new Map<string, OpsBearerPrincipal>()
   const trackedTenants = new Set<string>()
   const publishedHostByTenant = new Map<string, string>()
+  const publishedSiteContextByTenant = new Map<string, { readonly ctx: TenantContext; readonly domainHostname: string; readonly industry: string }>()
+  const withdrawnCertFactIdsByTenant = new Map<string, Set<string>>()
   const editorTracker = createTenantEditorTracker()
 
   // 派生前先按档位校验主密钥（注入 runtime 时不会经 createAdapterSuite 校验）
@@ -222,10 +224,49 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
     now,
   })
 
+  // Runbook 01 的全量探针只补入本集群成功发布的沙盒站点，不隐式扩大业务作业的租户范围。
+  const includeLocalPublications =
+    deps?.runtime === undefined &&
+    runtime.adapters.profile === 'local' &&
+    process.env.ADAPTER_MODE?.trim() !== 'live' &&
+    runtime.adapters.storage.impl === 'builtin' &&
+    runtime.adapters.edgeKv.impl === 'builtin' &&
+    runtime.adapters.mail.impl === 'sandbox' &&
+    runtime.adapters.mail.sandbox
+
   const scheduler = createPlatformScheduler({
     runtime,
+    getLocalPublishedTenantIds: includeLocalPublications ? () => [...publishedHostByTenant.keys()] : undefined,
     getKnownTenantIds: () => [...trackedTenants],
     getPublishedStorefrontHost: (tenantId) => publishedHostByTenant.get(tenantId),
+    republishTenantSiteAfterCertExpiry: async ({ tenantId, expiredFactIds }) => {
+      let withdrawn = withdrawnCertFactIdsByTenant.get(tenantId)
+      if (!withdrawn) {
+        withdrawn = new Set<string>()
+        withdrawnCertFactIdsByTenant.set(tenantId, withdrawn)
+      }
+      for (const factId of expiredFactIds) {
+        withdrawn.add(factId.toLowerCase())
+      }
+      const publishedCtx = publishedSiteContextByTenant.get(tenantId)
+      if (!publishedCtx) {
+        return false
+      }
+      const receipt = await compileAndPublishTenantSite({
+        ctx: publishedCtx.ctx,
+        domainHostname: publishedCtx.domainHostname,
+        industry: publishedCtx.industry,
+        reservedControlHosts,
+        runtime,
+        editor,
+        tracker: editorTracker,
+        renderer,
+        now,
+        withdrawnExpiredFactIds: withdrawn,
+      })
+      publishedHostByTenant.set(tenantId, receipt.domainHostname)
+      return true
+    },
     now,
   })
 
@@ -300,6 +341,44 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
   })
 
   apiServer.registerAdminProcedure({
+    name: 'editor.configureInquiryForm',
+    permission: 'page.edit',
+    mode: 'write',
+    handler: (ctx, input) => {
+      if (!Array.isArray(input.fields)) {
+        throw new AppError('invalid_input', 'fields must be an array of InquiryFormFieldConfig')
+      }
+      const fields = input.fields.map((raw, idx) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+          throw new AppError('invalid_input', `fields[${idx}] must be an object`)
+        }
+        const rec = raw as Record<string, unknown>
+        const key = readRequiredString(rec.key, `fields[${idx}].key`)
+        const labelZh = typeof rec.labelZh === 'string' ? rec.labelZh : ''
+        const labelEn = typeof rec.labelEn === 'string' ? rec.labelEn : ''
+        const required = Boolean(rec.required)
+        return { key, labelZh, labelEn, required }
+      })
+      const postSubmitMessageZh = typeof input.postSubmitMessageZh === 'string' ? input.postSubmitMessageZh : ''
+      const postSubmitMessageEn = typeof input.postSubmitMessageEn === 'string' ? input.postSubmitMessageEn : ''
+      return editor.configureInquiryForm(ctx, {
+        fields,
+        postSubmitMessageZh,
+        postSubmitMessageEn,
+      })
+    },
+  })
+
+  apiServer.registerAdminProcedure({
+    name: 'editor.getInquiryFormSettings',
+    permission: 'page.edit',
+    mode: 'read',
+    handler: (ctx) => {
+      return editor.getInquiryFormSettings(ctx)
+    },
+  })
+
+  apiServer.registerAdminProcedure({
     name: 'site.compileAndPublish',
     permission: 'site.publish',
     mode: 'write',
@@ -317,9 +396,11 @@ export function createLocalPlatformClusterImpl(deps?: LocalPlatformClusterDeps):
         tracker: editorTracker,
         renderer,
         now,
+        withdrawnExpiredFactIds: withdrawnCertFactIdsByTenant.get(ctx.tenantId),
       })
       // 仅使用发布完成后的规范化回执；上传中或失败时仍保留上次成功的主机。
       publishedHostByTenant.set(ctx.tenantId, receipt.domainHostname)
+      publishedSiteContextByTenant.set(ctx.tenantId, { ctx, domainHostname: receipt.domainHostname, industry })
       return receipt
     },
   })

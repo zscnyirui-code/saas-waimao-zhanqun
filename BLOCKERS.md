@@ -5,7 +5,7 @@
 <!-- eng:auto:start -->
 ## 阻塞项登记（自动生成）
 
-### 未解决 · 19
+### 未解决 · 16
 
 | 编号 | 类型 | 事项 | 说明 | 需要谁做什么 | 影响的任务 | 登记时间 |
 |---|---|---|---|---|---|---|
@@ -23,13 +23,10 @@
 | B-014 | external_review | 交叉评审没有第二个模型认领：4 个 XR 任务就绪未开始，PKG-01..37 没有登记 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 均为 ready、无人认领。ENG-12、FRZ-08 在交叉评审进流程（19f2005）之前已标 completed，按现行 §4 应停在 passed；PKG-01..37 共 37 个批次任务都没有 XR。Claude 会话调不到 Codex 或 Gemini。核对记录：任务进度/已完成/2026-11-29-进度记录与代码一致性修正.html | 所有者按 docs/engineering/agents/owner-setup.md 开启 ENG-15 流水线（Codex/Gemini Action 在 PR 上评审），或让 Codex、Gemini 会话手动认领这 4 个 XR；再决定 PKG-01..37 是否补登 XR | XR-ENG-12、XR-ENG-13、XR-ENG-15、XR-FRZ-08 | 2026-11-29T19:50:07.477Z |
 | B-016 | owner_approval | docs/ENVIRONMENT.md 记有云主机公网 IP 与 root 密码登录方式 | 2026-11-29 引入的既有内容（约第 120 行），FRZ-07 评审时发现。仓库私有，但地址与登录方式不应留在版本库，移除也不会清掉历史。 | 所有者决定是否移除、是否关闭 root 密码登录与公网 22 端口 |  | 2026-12-03T06:56:38.254Z |
 | B-017 | owner_approval | 未设置 APP_PROFILE 时的默认档位：继续按 local，还是部署入口失败关闭 | XR-FIX-FRZ-06 实测：NODE_ENV=production 且未设 APP_PROFILE 时适配器按 local 处理并用公开签名种子，伪造的收款回调与签名 URL 被接受；后台登录页同样开放并显示 devCode（XR-FRZ-09 L4）。@platform/db 对未设置按线上处理，两处相反。FRZ-09 锁定测试要求未设置时本机登录可用。 | 所有者裁定；不回复则按评审建议执行：Workers、local-server 集群与后台生产构建在 NODE_ENV=production 且未设 APP_PROFILE 时拒绝启动，单测与开发服务仍默认 local | FIX-FRZ-06-B、FRZ-06 | 2026-12-03T09:15:00.023Z |
-| B-019 | environment | B7 商户禁译写入：原分支远端领取已确认，本地领取未完成 | 2026-12-13 UTC，#296 原分支首次领取时，远端接受了单任务租约，但连接器邮箱未及时返回确认；本地未取得任务锁。第二次用同一工位、同一分支按官方流程恢复，Git fetch 在 12 秒时超时，未进入续期写入。两次后停止重试，保留原草稿。 | 恢复前先核对最新 main、停工标记、开放 PR 和远端单任务归属。原租约可能仍有效，不抢占或手改台账；若其他工位已持有则让出。Git 读取和连接器回执恢复稳定后，由原工位按仓库流程核对领取，确认远端 held=true、mine=true 且本地 in_progress 并持有有效锁，再继续。 | B7-DNT-MERCHANT-HTTP | 2026-12-13T03:37:18.102Z |
-| B-020 | environment | B4-03：单任务租约已写入，CLI 未确认本地领取 | 2026-12-13 02:09 UTC，Git v2 连接器返回 written（d8cffcdfea50），写后核对报 claims_unreachable。远端显示该分支租约有效至 08:09:16 UTC；本地仍 ready、attempts=0，无任务锁。未开工、未补签测试。 | 恢复精确 Git 引用核对后先检查同一分支租约和竞争 PR。仅在官方 CLI 同时确认 held、mine 和本地 in_progress 后，由独立工位先锁定验收测试。 | B4-PRODUCT-VARIANT-READ-PG | 2026-12-13T10:05:57.986Z |
-| B-021 | environment | D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁 | 独立先红验收已在本地锁定。GitHub 连接审批将必需的新验收锁误判为额外结果分片，未批准写入。测试和锁均未提交，原登记分片未修改，未开始实现。 | 需确认本任务可新增独立验收锁及其对应测试，恢复时核实原分支、有效领取及原锁测内容后再继续；不可跳过锁测。 |  | 2026-12-13T10:57:06.074Z |
-| B-022 | environment | D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁 | 首红验收已在本地独立锁定。GitHub 连接未批准写入本任务的新验收锁，测试和锁均未提交，原登记分片保持不变。未开始实现，也未修改任何既有锁。 | 需允许本任务新增独立验收锁与对应测试，恢复时核对原分支、有效领取及原锁测内容后再继续；不可跳过锁测。 |  | 2026-12-13T11:08:27.867Z |
-| B-023 | owner_approval | PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定 | PR #848（agent/gemini-ux-fix-login-products-quotes）虽已通过 agents-ci 且已贴 agents:manual，但同时修改了 3 份既有锁定测试（apps/admin/tests/frz09-ui-sms-error.test.ts、adm-prod-pack-preview.test.ts、adm-quote-dispute-evidence.test.ts）及对应 .eng/test-locks/*.json 清单，被 agents-policy 依据规则 3.17（lockedChangeProblems：贴标签也不放行）强制拦截。由于 P0-1 移除 /login 原型按钮与 P0-3 升级 /products、/quotes 主路由交互与原锁定断言存在直接契约冲突，非所有者严禁修改锁定测试或削弱门禁策略。 | 请所有者复核 PR #848（https://github.com/zscnyirui-code/saas-waimao-zhanqun/pull/848 ）中 3 份锁定测试更新范围后亲自裁定并由仓库管理员身份合入/放行，或明确指示拆分保留原锁定契约的替代方案。 | FRZ09-UI-SMS-ERROR、ADM-PROD-PACK-PREVIEW、ADM-QUOTE-DISPUTE-EVIDENCE | 2026-12-13T18:38:20.718Z |
+| B-024 | owner_approval | 测试服挂载 waimao-storefront.service 触发锁定测试与 deploy-init 门禁待所有者裁定 | PR #1218（LAUNCH-P0-TESTSERVER-STOREFRONT）已合入 renderer release-writer 与 storefront-worker server-runtime/boot-guard/health-probe 运行入口，并依规未改动受保护路径 infra/deploy/。总控核查挂载链路发现两项须所有者拍板的红线：1）既有锁定测试 tools/accept/tests/fix-eng16-deploy-hardening.test.mjs（.eng/test-locks/locks-fix-eng-16-tests.json）与 tools/accept/tests/eng-deploy-workflow-receipt.test.mjs 分别将 deploy.sh sudo 白名单锁死为仅 waimao-stack.service / waimao-admin.service / journalctl，并锁死 5 行部署回执；2）修改 infra/deploy/server-init.sh 增加 waimao-storefront.service 与买家站 nginx 路由须提升 INIT_VERSION（4→5，由锁定测试 deploy-admin-profile.test.mjs 强制），将暂停 deploy.yml 自动部署直至所有者在 Actions 运行 deploy-init。 | 请所有者确认并处理：1）是否授权调整并重锁 fix-eng16-deploy-hardening.test.mjs（及按需调整 eng-deploy-workflow-receipt.test.mjs）以放行 waimao-storefront.service；2）确认测试服买家站点 nginx 暴露方式（独立端口或按 Host 路由，且不加后台 auth_basic）；3）待挂载 PR 合入后在 GitHub Actions 运行一次 deploy-init（输入 init）升级服务器至 INIT_VERSION=5。 | LAUNCH-P0-TESTSERVER-STOREFRONT | 2026-12-15T02:38:25.595Z |
+| B-025 | owner_approval | 远端 eng-claim-v2 有一条已合并任务引用树异常导致 eng next 报 claims_corrupt | 巡检执行 node tools/eng/cli.mjs next --actor gemini 报 claims_corrupt（单任务领取引用不是限定的单记录对象；未写入）。逐条核查远端全部 951 条 refs/heads/eng-claim-v2/* 后确认仅 1 条异常：refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4（对应已在 PR #955 合并的 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG，提交 1a390bd8 父提交为 eng-claim-v2-active 整仓合并提交 60b978a8，tree 含 .agents/.claude/.eng 等 32 项而非单一 lease.json），其余 950 条均正常。 | 请所有者核实后在 GitHub 远端清理或重置已合并任务 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG 的异常引用 refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4，并检查 eng-claim-v2-active 锚点（60b978a8）避免连接器后续再产生带整仓目录的租约提交。 | XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG | 2026-12-15T05:56:26.044Z |
 
-### 已解决 · 4
+### 已解决 · 9
 
 | 编号 | 类型 | 事项 | 解决方式 | 解决时间 |
 |---|---|---|---|---|
@@ -37,4 +34,9 @@
 | B-004 | owner_approval | 九个自托管开源系统在本机无法拉起验证 | 2026-12-02 已在所有者提供的 31 GiB Linux 云主机安装官方 Docker 29.10.1 + Compose v5.8.1（仅绑本地回环，不开放公网端口），拉起 selfhosted-stack.json 中全部 9 个官方 @sha256 自托管开源容器（logto、litellm、lago、novu、chatwoot、trigger_dev、umami、langfuse、hyperswitch）并通过真实 HTTP API 完成每个系统建租户、做业务动作、按租户删除与对照租户隔离实测（证据 TR-000151，报告 infra/selfhosted/verification-report.json）；本机 16 GB 开发档位继续使用 builtin 退路实现。 | 2026-12-02T16:58:01.085Z |
 | B-015 | owner_approval | FRZ-07 自托管九系统验证需在所有者云主机重跑（XR-FRZ-07 六条中级） |  | 2026-12-09T11:48:01.863Z |
 | B-018 | owner_approval | PR 门禁可被绕过（XR-ENG-19 高 2）：修复前“检查全绿即自合并”不安全，测试服务器会执行任何合并进 main 的代码 |  | 2026-12-09T14:06:40.888Z |
+| B-019 | environment | B7 商户禁译写入：原分支远端领取已确认，本地领取未完成 | PR #296（B7-DNT-MERCHANT-HTTP）已于 2026-12-13T03:37:04Z 合入 main，原远端领取回执阻塞已解除。 | 2026-12-14T01:33:41.663Z |
+| B-020 | environment | B4-03：单任务租约已写入，CLI 未确认本地领取 | PR #361（B4-PRODUCT-VARIANT-READ-PG）已于 2026-12-13T10:05:54Z 合入 main，原租约回读阻塞已解除（对齐任务备注核销要求）。 | 2026-12-14T01:33:41.908Z |
+| B-021 | environment | D3-OWN-REPLY-DELIVERY-PG：#525 原分支无法保存新验收锁 | PR #525（D3-OWN-REPLY-DELIVERY-PG）已于 2026-12-13T10:57:02Z 合入 main，原验收锁保存阻塞已解除。 | 2026-12-14T01:33:42.099Z |
+| B-022 | environment | D5-CHAT-EN-LEAD-VARIANTS：#524 原分支无法保存新验收锁 | PR #524（D5-CHAT-EN-LEAD-VARIANTS）已于 2026-12-13T11:08:23Z 合入 main，原验收锁保存阻塞已解除。 | 2026-12-14T01:33:42.284Z |
+| B-023 | owner_approval | PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）修改 3 份锁定测试与清单，触及只读红线待所有者裁定 | PR #848（UX-FIX-LOGIN-PRODUCTS-QUOTES）已由所有者于 2026-12-13T18:54:45Z 复核合入 main，替代冲突 PR #938 完成销项。 | 2026-12-14T01:33:42.467Z |
 <!-- eng:auto:end -->

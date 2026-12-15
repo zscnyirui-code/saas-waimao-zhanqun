@@ -21,6 +21,7 @@ import { loadConfig } from '../conductor/config.mjs'
 import { buildTaskPrompt } from '../conductor/prompt.mjs'
 import { implementerOfReview } from '../conductor/routing.mjs'
 import { redact, reviewedTaskOf, scrubModelText } from '../conductor/safety.mjs'
+import { DIRECTIVE_REL_PATH, evaluatePolicyPriorityGate } from '../lib/directive.mjs'
 import {
   DEPLOY_WORKFLOW_FILE,
   evaluateAutomerge,
@@ -31,7 +32,7 @@ import {
   REQUIRED_CHECK_WORKFLOWS,
   selectCatchupPrNumbersFromGraphql,
 } from './automerge.mjs'
-import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicy } from './claims-git-v2-policy.mjs'
+import { createPolicyClaimGetter, readGitClaimLeaseFromGit, readGitClaimPolicyWithXr } from './claims-git-v2-policy.mjs'
 import {
   effectiveDraftActivityAt,
   extractWorkflowRunPrNumbers,
@@ -40,7 +41,7 @@ import {
   shouldFetchCommentsForHeal,
   shouldInspectDraftActivity,
 } from './healer.mjs'
-import { applyInboxRollup, inboxPolicyCheck } from './inbox.mjs'
+import { hardenedApplyInboxRollup, hardenedInboxPolicyCheck } from './inbox.mjs'
 import { resolvePrMergeDiff } from './merge-diff.mjs'
 import {
   changeFindings,
@@ -481,12 +482,16 @@ async function policy() {
   const mergedTree = mergeDiff.mergedTree
   const locks = lockState('HEAD')
   const r = roster()
-  // 从基线 HEAD 读取任务台账，供 M2 核验标题任务存在且未完成
+  // 从基线 HEAD 读取任务台账与权威阻塞分类，供 M2 与分片销项权限核验（绝不采信 PR 合并树里的分类篡改）
   let stateTasks = null
+  let stateBlockers = null
   try {
     const rawState = gitRaw(['show', 'HEAD:.eng/state.json'])
     const parsedState = JSON.parse(rawState)
     if (parsedState && typeof parsedState.tasks === 'object' && parsedState.tasks !== null) stateTasks = parsedState.tasks
+    if (parsedState && typeof parsedState.blockers === 'object' && parsedState.blockers !== null && !Array.isArray(parsedState.blockers)) {
+      stateBlockers = parsedState.blockers
+    }
   } catch {}
   // 3.18：本 PR 里 task add 登记的新任务也算（仍要本分支在 eng-claims 上领取），登记和实现可以同一个 PR，不必等所有者
   try {
@@ -494,7 +499,7 @@ async function policy() {
     stateTasks = effectiveStateTasks(stateTasks, merged?.tasks)
   } catch {}
   // ENG-22：分片台账（.eng/inbox/*.json）严格校验（只允许新增合法 JSON）；新登记的任务也合入 stateTasks 供 3.16/3.18 核验
-  const inboxCheck = inboxPolicyCheck({
+  const inboxCheck = hardenedInboxPolicyCheck({
     files,
     readMergedFile: (p) => {
       try {
@@ -504,6 +509,7 @@ async function policy() {
       }
     },
     baseTasks: stateTasks,
+    baseBlockers: stateBlockers,
   })
   if (Object.keys(inboxCheck.addedTasks).length > 0) {
     stateTasks = effectiveStateTasks(stateTasks, inboxCheck.addedTasks)
@@ -529,7 +535,9 @@ async function policy() {
         log(`Git-v2 读取异常（${stage} ${clean(endpoint, 120)}）：${clean(error?.message ?? String(error), 200)}`)
       },
     })
-    const claimPolicy = await readGitClaimPolicy(titleTaskIds(title), headRef, claimGetter)
+    const claimPolicy = await readGitClaimPolicyWithXr(titleTaskIds(title), headRef, claimGetter, Date.now(), {
+      allowExpiredSameBranch: true,
+    })
     const claims = claimPolicy.mode === 'legacy' ? await remoteClaims() : claimPolicy.claims
     problems.push(...claimPolicy.problems)
     const pulls = titleTaskIds(title).some((id) => id.startsWith('XR-')) ? await allPulls() : []
@@ -554,6 +562,33 @@ async function policy() {
     // 3.17：标签放行也不能改锁定的测试与已有的锁定清单
     if (typeof manualBy === 'string' && owners.includes(manualBy))
       problems.push(...lockedChangeProblems({ files, lockedPaths: locks.lockedPaths, lockManifests: locks.manifests }))
+    // ENG-25 档位 A 硬门禁：从基线 HEAD 读取作战令（不采信 PR 分支改动），在 P0 白名单清零前硬拦截 agy1 / swarm 的 P2/P3 PR
+    let directive = null
+    try {
+      const parsedDirective = JSON.parse(gitRaw(['show', `HEAD:${DIRECTIVE_REL_PATH}`]))
+      if (
+        parsedDirective &&
+        typeof parsedDirective === 'object' &&
+        !Array.isArray(parsedDirective) &&
+        typeof parsedDirective.version === 'string' &&
+        parsedDirective.version.trim() &&
+        parsedDirective.roles &&
+        typeof parsedDirective.roles === 'object' &&
+        !Array.isArray(parsedDirective.roles)
+      ) {
+        directive = parsedDirective
+      }
+    } catch {}
+    problems.push(
+      ...evaluatePolicyPriorityGate({
+        directive,
+        headRef,
+        taskIds: titleTaskIds(title),
+        stateTasks,
+        manualBy,
+        owners,
+      }),
+    )
     policyReport(
       problems,
       [],
@@ -876,7 +911,7 @@ async function workPrompt() {
 // ---------------------------------------------------------------- inbox-rollup & automerge（ENG-22）
 
 async function inboxRollup() {
-  const res = applyInboxRollup({
+  const res = hardenedApplyInboxRollup({
     root: ROOT,
     runEng: (actor, args) => eng(actor, args, { untrusted: true }),
   })
@@ -904,8 +939,8 @@ async function rawCheckRunsForCommit(sha, filter = 'all', cache) {
   return runs
 }
 
-async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
-  const matching = rawRuns.filter((c) => c?.name === spec.name)
+async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache, { matchAnyJobName = false } = {}) {
+  const matching = matchAnyJobName ? rawRuns.filter((c) => Boolean(c)) : rawRuns.filter((c) => c?.name === spec.name)
   if (matching.length === 0) return []
   const out = []
   for (const c of matching) {
@@ -930,8 +965,8 @@ async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
   return out
 }
 
-const isHealFailureCandidate = (c, specName, headSha) =>
-  c?.name === specName && c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
+const isHealFailureStatus = (c, headSha) =>
+  c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
 
 function readWorkflowRunContext() {
   const eventName = process.env.GITHUB_EVENT_NAME ?? ''
@@ -1170,13 +1205,23 @@ async function heal() {
     let ciRuns = []
     if (/^[0-9a-f]{40}$/.test(headSha)) {
       const rawRuns = await rawCheckRunsForCommit(headSha, 'latest', checkRunsCache)
-      const failedPolicyRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.policy.name, headSha))
-      const failedCiRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.ci.name, headSha))
+      const failedAny = rawRuns.filter((c) => isHealFailureStatus(c, headSha))
+      const failedPolicyRaw = failedAny.filter((c) => c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name)
+      const failedOtherRaw = failedAny.filter((c) => c?.name !== REQUIRED_CHECK_WORKFLOWS.policy.name)
       if (failedPolicyRaw.length > 0) {
-        policyRuns = await authenticRunsForSpec(failedPolicyRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+        const policyCandidates = rawRuns.filter(
+          (c) => c?.head_sha === headSha && c?.status === 'completed' && c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name,
+        )
+        policyRuns = await authenticRunsForSpec(policyCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
       }
-      if (failedCiRaw.length > 0) {
-        ciRuns = await authenticRunsForSpec(failedCiRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
+      if (failedOtherRaw.length > 0) {
+        const ciNames = new Set([REQUIRED_CHECK_WORKFLOWS.ci.name, ...failedOtherRaw.map((c) => c?.name).filter(Boolean)])
+        const ciCandidates = rawRuns.filter(
+          (c) => c?.head_sha === headSha && c?.status === 'completed' && (c?.name ? ciNames.has(c.name) : isHealFailureStatus(c, headSha)),
+        )
+        ciRuns = await authenticRunsForSpec(ciCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache, {
+          matchAnyJobName: true,
+        })
       }
     }
     let rawComments = null

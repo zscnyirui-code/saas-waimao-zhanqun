@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { AppError } from '@platform/core'
 import type { Db } from '@platform/db'
 import { type EnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { applyOverrides, checkContrast, siteSettingsSchema, type ThemeOverrides, themeOverridesSchema } from '@platform/sitespec'
 import type { PageSession } from './pages.ts'
 
@@ -22,7 +22,41 @@ export type SaveThemeResult = { ok: true; updatedAt: string } | { ok: false; con
 
 const REV_SQL = `to_char(updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`
 const ctxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const })
+const readOnlyCtxOf = (s: PageSession) => ({ tenantId: s.tenantId, userId: s.userId, actor: 'MEMBER' as const, readOnly: true as const })
 const isUuid = (s: unknown): s is string => typeof s === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(s)
+
+const loadedPageSiteSettings = new WeakMap<object, { readonly siteId: string; readonly settings: unknown }>()
+
+/** 校验站点设置中的基础主题 ID，仅返回已注册的内置主题 ID；无配置、结构非法或未知主题一律返回 undefined */
+export function resolveValidatedBaseThemeId(settings: unknown): string | undefined {
+  const parsed = siteSettingsSchema.safeParse(settings)
+  if (!parsed.success) return undefined
+  const builtin = getBuiltinThemeById(parsed.data.theme.id)
+  return builtin ? builtin.id : undefined
+}
+
+/** 记录授权页面读取事务内已按明确站点作用域关联到的站点设置，不改变页面读取返回对象结构 */
+export function recordLoadedPageSiteSettings(loaded: object, siteId: unknown, settings: unknown): void {
+  if (!isUuid(siteId)) return
+  loadedPageSiteSettings.set(loaded, { siteId, settings })
+}
+
+/** 按可信会话与授权页面所属的明确 siteId 只读解析画布初始基础主题 ID；无法确认站点时绝不回退到首站 */
+export async function resolveInitialCanvasBaseThemeId(db: Db, session: PageSession, loaded: { readonly siteId: string }): Promise<string | undefined> {
+  if (!isUuid(loaded.siteId)) return undefined
+  const recorded = loadedPageSiteSettings.get(loaded)
+  if (recorded && recorded.siteId === loaded.siteId) {
+    return resolveValidatedBaseThemeId(recorded.settings)
+  }
+  try {
+    return await db.asTenant(readOnlyCtxOf(session), async (tx) => {
+      const res = await tx.query<{ settings: unknown }>(`SELECT settings FROM site WHERE id = $1 AND tenant_id = $2`, [loaded.siteId, session.tenantId])
+      return resolveValidatedBaseThemeId(res.rows[0]?.settings)
+    })
+  } catch {
+    return undefined
+  }
+}
 
 /** 规范化待存覆盖项：去掉 undefined 字段与空分组；保留显式设置的值 */
 function normalizeOverrides(input: ThemeOverrides = {}): ThemeOverrides {
@@ -53,7 +87,7 @@ export async function loadSiteTheme(db: Db, session: PageSession, siteId?: unkno
           )
     const row = result.rows[0]
     const parsed = siteSettingsSchema.safeParse(row?.settings)
-    if (!row || !parsed.success || !BUILTIN_THEMES.some((t) => t.id === parsed.data.theme.id)) {
+    if (!row || !parsed.success || !getBuiltinThemeById(parsed.data.theme.id)) {
       return { ok: false, issues: [m.themeUnavailable] }
     }
     return {
@@ -95,7 +129,7 @@ export async function saveThemeOverrides(db: Db, session: PageSession, input: Sa
 
     const currentSettings = siteSettingsSchema.safeParse(row.settings)
     if (!currentSettings.success) return { ok: false, issues: [m.themeUnavailable] }
-    const baseTheme = BUILTIN_THEMES.find((t) => t.id === currentSettings.data.theme.id)
+    const baseTheme = getBuiltinThemeById(currentSettings.data.theme.id)
     if (!baseTheme) return { ok: false, issues: [m.themeUnavailable] }
 
     const contrastProblems = checkContrast(applyOverrides(structuredClone(baseTheme.tokens), structuredClone(parsedOverrides.data)))

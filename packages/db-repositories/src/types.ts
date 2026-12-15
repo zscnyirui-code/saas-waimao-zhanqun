@@ -81,9 +81,23 @@ export interface PgDatabaseRepositories {
   factReaderForTenant(tenantId: string, userId?: string): FactReader
   factUsageRecorderForTenant(tenantId: string, userId?: string): FactUsageRecorder
 
+  /** C6 成员发起的站点发布（全量迁移走 1012 受控状态机 BUILDING→质检→READY→LIVE，0001–0006 基线保持兼容） */
+  publishSiteReleaseInDb(input: {
+    readonly releaseId?: string
+    readonly tenantId: string
+    readonly userId: string
+    readonly defaultLocale: string
+    readonly locales: readonly string[]
+    readonly specJson: Record<string, unknown>
+    readonly factCheckJson: Record<string, unknown>
+    readonly storagePrefix: string
+    /** 可选：质检通过推进 LIVE 后、数据库事务提交前执行的静态编译上传与边缘切流钩子；抛错将整体回滚发布事务 */
+    readonly beforeCommitLive?: (summary: PgSiteReleaseSummary) => Promise<void>
+  }): Promise<PgSiteReleaseSummary>
+
   /**
-   * @deprecated 仅为兼容 0001–0006 基线测试保留。完整迁移不支持此入口，
-   * 应用和工作进程不得接入。发布路径与质检要求见本包 README.md。
+   * @deprecated 仅为兼容 0001–0006 基线测试保留。应用和工作进程请改用 publishSiteReleaseInDb，
+   * 不得直接接入旧名入口。发布路径与质检要求见本包 README.md。
    */
   publishApprovedSiteReleaseInDb(input: {
     readonly tenantId: string

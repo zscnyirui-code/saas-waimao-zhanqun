@@ -248,6 +248,36 @@ function runMigrations(secrets) {
   return false
 }
 
+// ---------- 本机演示租户种子（P1-1） ----------
+function runLocalDemoSeed(secrets) {
+  const script = path.join(ROOT, 'packages', 'db-repositories', 'scripts', 'seed-local-demo.ts')
+  const s = svc('seed', 'job')
+  if (!fs.existsSync(script)) { s.status = 'skipped'; s.detail = '没有本机演示种子脚本'; return true }
+  const env = {
+    ...process.env,
+    APP_PROFILE: 'local',
+    DB_ENTRY: 'worker',
+    DATABASE_URL: `postgres://app_login_worker:${encodeURIComponent(secrets.pg_worker_password)}@127.0.0.1:${PGPORT}/${DB_NAME}`,
+  }
+  for (const k of ['DATABASE_OWNER_URL', 'PLATFORM_DB_ONLY_RANGE', 'PGPASSWORD']) delete env[k]
+  const r = spawnSync(process.execPath, [script, '--json'], { cwd: ROOT, env, encoding: 'utf8' })
+  for (const l of (r.stderr || '').split('\n').filter(Boolean).slice(-20)) log('seed', l)
+  s.started_at = now()
+  let out = null
+  try { out = JSON.parse((r.stdout || '').trim().split('\n').pop()) } catch {}
+  if (r.status === 0 && out?.ok) {
+    s.status = out.seeded ? 'done' : 'skipped'
+    s.detail = out.seeded
+      ? `演示租户 ${out.tenantId} 就绪（成员 ${out.members?.length ?? 0}，新增产品 ${out.productsInserted ?? 0}，新增询盘 ${out.inquiriesInserted ?? 0}）`
+      : `已跳过：${out.skippedReason ?? 'profile'}`
+    log('seed', s.detail)
+    return true
+  }
+  s.status = 'failed'; s.detail = `演示种子失败：${out?.error ?? `退出码 ${r.status}`}`
+  log('seed', s.detail)
+  return false
+}
+
 // ---------- 应用进程 ----------
 function loadApps() {
   try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')).apps || [] } catch { return [] }
@@ -337,6 +367,10 @@ async function main() {
   heartbeat()
   const migOk = pgOk ? runMigrations(secrets) : false
   heartbeat()
+  if (pgOk && migOk) {
+    runLocalDemoSeed(secrets)
+    heartbeat()
+  }
   for (const def of loadApps()) {
     if (ONLY.length && !ONLY.includes(def.name)) continue
     if ((def.needs_db || def.db) && !(pgOk && migOk)) { const s = svc(def.name, 'app', { port: def.port }); s.status = 'skipped'; s.detail = '数据库未就绪'; continue }

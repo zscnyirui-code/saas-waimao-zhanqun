@@ -71,4 +71,7 @@ export interface CreatePlatformApiServerDeps {
   readonly resolveOpsStaffSession?: (
     bearerToken: string,
   ) => Promise<{ readonly staffId: string; readonly staffRole: StaffRole } | null> | { readonly staffId: string; readonly staffRole: StaffRole } | null
+  /** B-017 启动档位守卫可选环境映射（未提供时默认读取 process.env） */
+  readonly env?: Readonly<Record<string, string | undefined>>
+  readonly nodeEnv?: string | undefined
 }

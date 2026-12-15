@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T11:11:20.311Z",
+  "files": [
+    {
+      "path": "apps/ops/tests/ops-platform-core-pg-wiring.test.ts",
+      "sha256": "e0a30c2b261c02d03da77c07b13b2171d7f7ff29ae4eb4aebbc704633890624c"
+    }
+  ]
+}

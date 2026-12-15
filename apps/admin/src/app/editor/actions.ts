@@ -1,8 +1,8 @@
 'use server'
 // 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
-import { AppError, isSiteLocale, toAppError } from '@platform/core'
+import { AppError, isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
-import { BUILTIN_THEMES } from '@platform/renderer/builtin-themes'
+import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileSinglePageForLocale, prepareCompilePlan } from '@platform/renderer/compiler'
 import { buildDemoCompileInput } from '@platform/renderer/demo-site'
 import { FULL_BLOCK_REGISTRY } from '@platform/renderer/extended-blocks'
@@ -12,12 +12,13 @@ import { getLocale } from 'next-intl/server'
 import { z } from 'zod'
 import { reviewAiProposal, validateInstruction } from '@/editor/ai-edit'
 import { inlineAssets } from '@/editor/inline-assets'
-import { assertFactBindingsUnchanged, assertRequiredBlocksKept, type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
+import { type FactBinding, fromPuckData, toPuckData } from '@/editor/puck-data'
 import { applyThemeEdit, themePreview } from '@/editor/theme-edit'
 import { walkAll } from '@/editor/tree'
 import { type AiFallbackReason, proposeEditorAiEdit } from '@/server/ai-proposer'
 import { getDb } from '@/server/db'
-import { createHomeDraft, loadHomeDraft, missingFactIssues, type SaveDraftResult, saveDraft } from '@/server/pages'
+import { type PublishReleaseResult, preflightEditorPublish, runPublishRelease } from '@/server/editor-publish'
+import { createHomeDraft, loadHomeDraft, type SaveDraftResult, saveDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
 import { loadSiteTheme, saveThemeOverrides } from '@/server/site-theme'
 import { DEMO_HOME_ID, demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
@@ -66,7 +67,7 @@ function themeViewOf(
   fonts: { heading: string; body: string }
   contrast: ContrastProblem[]
 } | null {
-  const base = BUILTIN_THEMES.find((t) => t.id === themeId) ?? BUILTIN_THEMES[0]
+  const base = getBuiltinThemeById(themeId) ?? ALL_BUILTIN_THEMES[0]
   if (!base) return null
   const { tokens, contrast } = themePreview(base.tokens, overrides)
   const c = tokens.color
@@ -113,14 +114,42 @@ async function resolveTenantTheme(session: { tenantId: string; userId: string })
   return { persisted: false, themeId: fallbackThemeId, overrides: {}, canEdit: false }
 }
 
-/** 预览：优先使用库里站点主题（theme.id 与已保存覆盖项）；若传入当前未保存的 overridesInput 则先校验再套用 */
+async function resolveTenantSiteLocales(
+  session: { tenantId: string; userId: string },
+  activeLocale: EditorLocale,
+): Promise<{ defaultLocale: SiteLocale; locales: SiteLocale[] } | null> {
+  try {
+    const db = await getDb()
+    const row = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ default_locale: unknown; locales: unknown }>(
+        `SELECT default_locale, locales FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
+        [session.tenantId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row) return null
+    const defaultLocale: SiteLocale = isSiteLocale(row.default_locale) ? row.default_locale : activeLocale
+    const localeSet = new Set<SiteLocale>([defaultLocale, activeLocale])
+    if (Array.isArray(row.locales)) {
+      for (const rawLoc of row.locales) {
+        if (isSiteLocale(rawLoc)) localeSet.add(rawLoc)
+      }
+    }
+    return { defaultLocale, locales: [...localeSet] }
+  } catch {
+    // 无库或未配置主站时回退到演示双语设置
+    return null
+  }
+}
+
+/** 预览：优先使用库里站点主题（theme.id 与已保存覆盖项）及主站语言配置；若传入当前未保存的 overridesInput 则先校验再套用 */
 export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, coreRegistry)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
-    const dbTheme = await resolveTenantTheme(session)
+    const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
     let overrides: ThemeOverrides | undefined = Object.keys(dbTheme.overrides).length > 0 ? dbTheme.overrides : undefined
     if (overridesInput !== undefined && overridesInput !== null) {
       const o = themeOverridesSchema.safeParse(overridesInput)
@@ -131,12 +160,21 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     const pages = input.site.pages.map((p) => {
       if (p.id !== DEMO_HOME_ID) return p
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
-      return { ...p, document: { ...doc, locales: { ...doc.locales, [locale]: parsed.page } } }
+      const nextLocales: Record<string, PageData> = { ...doc.locales, [locale]: parsed.page }
+      if (siteLocales && !nextLocales[siteLocales.defaultLocale]) {
+        nextLocales[siteLocales.defaultLocale] = parsed.page
+      }
+      return { ...p, document: { ...doc, locales: nextLocales } }
     })
     const baseTheme = { id: dbTheme.themeId, ...(overrides ? { overrides } : {}) }
-    const settings = { ...input.site.settings, theme: baseTheme }
+    const settings = {
+      ...input.site.settings,
+      ...(siteLocales ? { defaultLocale: siteLocales.defaultLocale, locales: siteLocales.locales } : {}),
+      theme: baseTheme,
+    }
     const site = { settings, pages }
-    const next = { ...input, site }
+    // 编译器从顶层 theme 取基础色板与布局，再叠加站点设置中的覆盖项。
+    const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme }
     const plan = prepareCompilePlan(next, FULL_BLOCK_REGISTRY)
     const page = pages.find((p) => p.id === DEMO_HOME_ID)
     if (!page) return { ok: false, message: 'demo home page missing' }
@@ -150,51 +188,26 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
   }
 }
 
-/** 发布校验的依据由服务端决定：库里有首页且该语言有数据就用库里的旧数据、绑定与事实；只有无站点、数据库不可用时才按演示页 */
+export type { PublishReleaseResult }
+
+/** 发布校验（预检）的依据由服务端决定：库里有首页且该语言有数据就用库里的旧数据、绑定与事实；不写发布版本表 */
 export async function publishAction(data: unknown, localeInput: unknown): Promise<PublishResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
-    const parsed = fromPuckData(data, coreRegistry)
-    if (!parsed.ok) return { ok: false, issues: parsed.issues }
-    let before = demoHomePage(locale)
-    let bindings: FactBinding[] = []
-    const issues: string[] = []
-    let db: Awaited<ReturnType<typeof getDb>> | null = null
-    try {
-      db = await getDb()
-    } catch {
-      db = null
-    }
-    if (db) {
-      const r = await loadHomeDraft(db, session, locale)
-      if (r.status !== 'no_site') {
-        if (r.status !== 'ok' || !r.page) return { ok: false, issues: ['page not found'] }
-        before = r.page
-        bindings = r.factBindings
-        const ui = await uiLocaleOf()
-        issues.push(
-          ...(await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER' }, (tx) =>
-            missingFactIssues(tx, session.tenantId, parsed.page, ui),
-          )),
-        )
-      }
-    }
-    try {
-      assertRequiredBlocksKept(before, parsed.page, requiredBlockIdsOf(before))
-    } catch (e) {
-      issues.push(toAppError(e).message)
-    }
-    try {
-      // 演示页没有事实绑定；有绑定时由页面事实账本给出，这里同样兜底
-      assertFactBindingsUnchanged(before, parsed.page, bindings)
-    } catch (e) {
-      issues.push(toAppError(e).message)
-    }
-    return issues.length > 0 ? { ok: false, issues } : { ok: true }
+    const res = await preflightEditorPublish(session, data, locale)
+    return res.ok ? { ok: true } : { ok: false, issues: res.issues }
   } catch (e) {
     return { ok: false, issues: [toAppError(e).message] }
   }
+}
+
+/** 正式发布：执行与 publishAction 相同的完整预检，校验通过且 DB 有站点时调用 publishSiteReleaseInDb 落库并切换版本 */
+export async function publishReleaseAction(data: unknown, localeInput: unknown, ...rest: [targetInput?: unknown]): Promise<PublishReleaseResult> {
+  if (rest.length > 0) {
+    return runPublishRelease(data, localeInput, { hasExplicitTarget: true, target: rest[0] })
+  }
+  return runPublishRelease(data, localeInput)
 }
 
 export type SaveActionResult = SaveDraftResult | { ok: false; issues: string[] }

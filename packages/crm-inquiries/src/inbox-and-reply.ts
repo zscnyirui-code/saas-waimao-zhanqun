@@ -3,6 +3,7 @@
 import { redactPiiText } from '@platform/ai-gateway'
 import type { FactRecord, TenantContext } from '@platform/core'
 import { AppError, assertCan, assertTransition, formatFactValue, inquiryMachine, isFactUsable } from '@platform/core'
+import { markPendingTerms } from './draft-commercial-terms.ts'
 import { upsertContact } from './spam-and-intake.ts'
 import { actorFromContext, type CrmInquiriesStore, cloneContact, cloneInquiry, type MutableInquiry, recordAudit, requireNonEmptyString } from './store.ts'
 import type { ContactRecord, InquiryRecord, InquiryStatus } from './types.ts'
@@ -12,11 +13,12 @@ const SPAM_RETENTION_DAYS = 30
 const DEFAULT_RETENTION_MONTHS = 12
 const DEFAULT_SLA_MINUTES = 120
 
-/** D2-08 只读角色（VIEWER）对买家联系方式脱敏：隐藏邮箱域名与完整电话号码 */
+/** D2-08 只读角色（VIEWER）对买家联系方式脱敏：隐藏邮箱域名、完整电话号码与买家公司标识 */
 function redactInquiryForViewer(inq: InquiryRecord): InquiryRecord {
   const redactedMessage = redactPiiText(inq.message).text
+  const { companyName: _redactedCompanyName, ...rest } = inq
   return {
-    ...inq,
+    ...rest,
     buyerEmail: '***@***.***',
     buyerPhone: inq.buyerPhone !== null ? '***-****-****' : null,
     inferredCompanyDomain: null,
@@ -162,13 +164,16 @@ export function createInboxAndReplyHandlers(store: CrmInquiriesStore) {
       if (inq.status === 'SPAM' || inq.quarantinedAsSpam) {
         if (nowMs - createdMs >= spamCutoffMs) {
           store.inquiriesById.delete(id)
+          store.lastBuyerActivityMsById.delete(id)
           removedIds.add(id)
           deletedSpam += 1
         }
       } else {
-        const expireAtMs = addMonthsUtc(createdMs, retentionMonths)
+        const lastActivityMs = store.lastBuyerActivityMsById.get(id) ?? createdMs
+        const expireAtMs = addMonthsUtc(lastActivityMs, retentionMonths)
         if (nowMs >= expireAtMs) {
           store.inquiriesById.delete(id)
+          store.lastBuyerActivityMsById.delete(id)
           removedIds.add(id)
           deletedExpiredNormal += 1
         }
@@ -274,7 +279,7 @@ export function createInboxAndReplyHandlers(store: CrmInquiriesStore) {
     }
 
     const factLines = confirmedFacts.map((fact) => `- ${fact.attributeKey}: ${formatFactValue(fact.value, 'en')}`)
-    const sections = [`Dear ${inq.buyerName},`, '', templateBody]
+    const sections = [`Dear ${inq.buyerName},`, '', markPendingTerms(templateBody, inq.productIds, confirmedFacts)]
     if (factLines.length > 0) {
       sections.push('', 'Verified product & company facts:', ...factLines)
     }

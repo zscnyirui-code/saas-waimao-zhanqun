@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
-import { SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
+import { type MerchantQuotesSnapshotView, SalesQuotesDesktop } from '@/components/desktop/sales-quotes'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
+import { listMerchantQuotesAndPayments } from '@/server/merchant-quotes-payments'
 import { requireSession } from '@/server/session'
 import { DisputeEvidence } from './dispute-evidence'
 import en from './messages/en.json'
@@ -11,14 +14,23 @@ export const dynamic = 'force-dynamic'
 
 /** 报价与收款主页面：直接承载完整交互桌面工作台，并在下方原样挂载既有 DisputeEvidence 只读争议举证队列 */
 export default async function QuotesPage() {
-  await requireSession()
+  const session = await requireSession()
   const [locale, t] = await Promise.all([getLocale(), getTranslations()])
   const title = t('nav.quotes')
+
+  let initialSnapshot: MerchantQuotesSnapshotView | null = null
+  if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+    try {
+      initialSnapshot = await listMerchantQuotesAndPayments(await getDb(), session)
+    } catch {
+      initialSnapshot = null
+    }
+  }
 
   return (
     <AppShell current="/quotes" title={title}>
       <div className="space-y-6">
-        <SalesQuotesDesktop locale={locale} title={title} showBreadcrumb={false} />
+        <SalesQuotesDesktop locale={locale} title={title} showBreadcrumb={false} liveEnabled={true} initialSnapshot={initialSnapshot} />
         <section
           data-dispute-evidence-section=""
           className="mx-auto max-w-[1128px] rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"

@@ -1,9 +1,14 @@
-// 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
+// 同域 /_api/* 买家侧 REST 接口（健康检查、询盘提交、页脚举报、DSAR、邮件订阅、水单凭证、无 Cookie 统计、AI 客服对话、报价只读查看、形式发票验真）。
 
+import { createHash, randomUUID } from 'node:crypto'
 import { AppError } from '@platform/core'
 import type { InquirySubmissionInput } from '@platform/crm-inquiries'
 import type { PlatformBackendRuntime } from '@platform/orchestration'
-import { jsonResponse, parseJsonObjectBody } from './http.ts'
+import { renderBuyerReportFormHtml } from '@platform/renderer/buyer-report-entry'
+import { acceptFooterReportInDb } from '../../../packages/db-repositories/src/footer-report-intake.ts'
+import { acceptPublicInquiryInDb, type PublicInquirySubmission } from '../../../packages/db-repositories/src/public-inquiry-intake.ts'
+import { buildSafeResponseHeaders, jsonResponse, normalizeHostname, parseJsonObjectBody, readBoundedBytes } from './http.ts'
+import type { ResolvedPublishedSiteTarget, StorefrontPgEdgeConfig } from './types.ts'
 
 const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
   'CONTACT_FORM',
@@ -13,6 +18,157 @@ const VALID_ENTRY_KINDS = new Set<InquirySubmissionInput['entryKind']>([
   'INQUIRY_CART',
   'AI_CHAT_HANDOFF',
 ])
+
+const MAX_FORM_FIELDS = 32
+const MAX_FORM_SCALAR_CHARS = 512
+const MAX_FORM_MESSAGE_CHARS = 10_000
+const MAX_FORM_TOKEN_CHARS = 4096
+const EXPLICIT_CONSENT_VALUES = new Set(['on', 'true', '1'])
+const BASIC_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const POSITIVE_NUMBER_RE = /^\d+(?:\.\d+)?$/
+const VALID_DSAR_REQUEST_TYPES = new Set(['ACCESS', 'RECTIFICATION', 'ERASURE', 'PORTABILITY'])
+const ISO2_COUNTRY_RE = /^[A-Z]{2}$/
+const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9_.:-]{16,128}$/
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const CURRENCY_RE = /^[A-Z]{3}$/
+const SHA256_HEX_RE = /^[0-9a-f]{64}$/
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const ALLOWED_SLIP_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'application/pdf'])
+const MAX_SLIP_SIZE_BYTES = 10_485_760
+
+function readPgErrorCode(err: unknown): string | undefined {
+  if (typeof err !== 'object' || err === null) return undefined
+  const code = (err as { code?: unknown }).code
+  if (typeof code === 'string') return code
+  const cause = (err as { cause?: unknown }).cause
+  if (typeof cause === 'object' && cause !== null) {
+    const causeCode = (cause as { code?: unknown }).code
+    if (typeof causeCode === 'string') return causeCode
+  }
+  return undefined
+}
+
+function parsePositiveInt(raw: unknown, field: string, max?: number): number {
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' && /^\d+$/.test(raw.trim()) ? Number(raw.trim()) : Number.NaN
+  if (!Number.isSafeInteger(num) || num <= 0 || (max !== undefined && num > max)) {
+    throw new AppError('validation_failed', `${field} must be a positive integer`)
+  }
+  return num
+}
+
+function extractMediaType(contentType: string | null): string {
+  if (!contentType) return ''
+  return contentType.split(';', 1)[0]?.trim().toLowerCase() ?? ''
+}
+
+function decodeFormComponent(raw: string): string {
+  try {
+    return decodeURIComponent(raw.replace(/\+/g, ' '))
+  } catch {
+    throw new AppError('invalid_input', 'Malformed URL-encoded form field')
+  }
+}
+
+function enforceFormFieldLength(key: string, value: string): void {
+  const limit =
+    key === 'message' ? MAX_FORM_MESSAGE_CHARS : key === 'cf-turnstile-response' || key === 'turnstileToken' ? MAX_FORM_TOKEN_CHARS : MAX_FORM_SCALAR_CHARS
+  if (value.length > limit) {
+    throw new AppError('invalid_input', `Form field ${key} exceeds maximum length`)
+  }
+}
+
+async function parseFormFields(
+  request: Request,
+  mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
+  maxBytes: number,
+): Promise<ReadonlyMap<string, string>> {
+  const bytes = await readBoundedBytes(request, maxBytes)
+  if (bytes.byteLength === 0) {
+    throw new AppError('invalid_input', 'Request body must not be empty')
+  }
+
+  const fields = new Map<string, string>()
+
+  if (mediaType === 'application/x-www-form-urlencoded') {
+    const rawText = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    if (!rawText.trim()) {
+      throw new AppError('invalid_input', 'Request body must not be empty')
+    }
+    const pairs = rawText.split('&')
+    if (pairs.length > MAX_FORM_FIELDS) {
+      throw new AppError('invalid_input', 'Too many form fields')
+    }
+    for (const pair of pairs) {
+      if (pair.length === 0) continue
+      const eqIdx = pair.indexOf('=')
+      const rawKey = eqIdx >= 0 ? pair.slice(0, eqIdx) : pair
+      const rawVal = eqIdx >= 0 ? pair.slice(eqIdx + 1) : ''
+      const key = decodeFormComponent(rawKey)
+      const val = decodeFormComponent(rawVal)
+      if (!key) {
+        throw new AppError('invalid_input', 'Empty form field name is not allowed')
+      }
+      if (fields.has(key)) {
+        throw new AppError('invalid_input', `Duplicate form field: ${key}`)
+      }
+      enforceFormFieldLength(key, val)
+      fields.set(key, val)
+    }
+    return fields
+  }
+
+  const contentType = request.headers.get('content-type') ?? ''
+  let formData: FormData
+  try {
+    formData = await new Request('https://local.invalid/', {
+      method: 'POST',
+      headers: { 'content-type': contentType },
+      body: bytes,
+    }).formData()
+  } catch {
+    throw new AppError('invalid_input', 'Malformed multipart/form-data body')
+  }
+
+  let count = 0
+  for (const [key, value] of formData.entries()) {
+    count += 1
+    if (count > MAX_FORM_FIELDS) {
+      throw new AppError('invalid_input', 'Too many form fields')
+    }
+    if (!key) {
+      throw new AppError('invalid_input', 'Empty form field name is not allowed')
+    }
+    if (fields.has(key)) {
+      throw new AppError('invalid_input', `Duplicate form field: ${key}`)
+    }
+    if (typeof value !== 'string') {
+      const hasFileContent = value.size > 0 || (typeof value.name === 'string' && value.name.length > 0)
+      if (hasFileContent || key !== 'attachment') {
+        throw new AppError('invalid_input', 'File attachments are not supported on plain contact forms')
+      }
+      continue
+    }
+    enforceFormFieldLength(key, value)
+    fields.set(key, value)
+  }
+
+  return fields
+}
+
+function optionalFormString(fields: ReadonlyMap<string, string>, key: string): string | undefined {
+  const raw = fields.get(key)
+  if (raw === undefined) return undefined
+  const trimmed = raw.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
+
+function requireFormString(fields: ReadonlyMap<string, string>, key: string): string {
+  const val = optionalFormString(fields, key)
+  if (!val) {
+    throw new AppError('validation_failed', `${key} must be a non-empty string`)
+  }
+  return val
+}
 
 function requireStringField(body: Record<string, unknown>, field: string): string {
   const value = body[field]
@@ -79,8 +235,293 @@ async function resolveTenantIdByHost(runtime: PlatformBackendRuntime, hostname: 
   return pointer.tenantId
 }
 
-async function handleInquiry(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
-  const tenantId = await resolveTenantIdByHost(runtime, hostname)
+/**
+ * 按主机名与可信发布版本解析站点归属（仅信任 edgeKv + 已发布产物 + 可选真库映射，绝不采信买家载荷中的 tenantId/siteId/targetUrl）。
+ */
+async function resolvePublishedSiteByHost(
+  runtime: PlatformBackendRuntime,
+  hostname: string,
+  pgEdge: StorefrontPgEdgeConfig,
+): Promise<ResolvedPublishedSiteTarget> {
+  const normalizedRequestHost = normalizeHostname(hostname)
+  if (!normalizedRequestHost) {
+    throw new AppError('not_found', 'Unknown storefront host')
+  }
+
+  const pointer = await runtime.adapters.edgeKv.resolveHost(normalizedRequestHost)
+  if (!pointer?.tenantId || !pointer.releaseId || !pointer.storagePrefix) {
+    throw new AppError('not_found', 'Unknown storefront host')
+  }
+
+  const pointerHost = normalizeHostname(pointer.hostname || normalizedRequestHost)
+  if (!pointerHost || pointerHost !== normalizedRequestHost) {
+    throw new AppError('not_found', 'Unknown storefront host')
+  }
+
+  const cleanPrefix = pointer.storagePrefix.replace(/\/+$/, '')
+  if (!cleanPrefix.startsWith(`releases/${pointer.tenantId}/`)) {
+    throw new AppError('not_found', 'Untrusted release prefix for storefront host')
+  }
+
+  const liveIndex = await runtime.adapters.storage.getObject({
+    tenantId: pointer.tenantId,
+    path: `${cleanPrefix}/index.html`,
+  })
+  if (!liveIndex) {
+    throw new AppError('not_found', 'Published storefront release is not live')
+  }
+
+  const defaultTarget: ResolvedPublishedSiteTarget = {
+    tenantId: pointer.tenantId,
+    siteId: null,
+    releaseId: pointer.releaseId,
+    canonicalSiteUrl: `https://${pointerHost}/`,
+  }
+
+  if (!pgEdge.resolveSiteTarget) {
+    return defaultTarget
+  }
+
+  const resolved = await pgEdge.resolveSiteTarget({ hostname: pointerHost, pointer })
+  if (!resolved) {
+    throw new AppError('not_found', 'Published storefront site target not found')
+  }
+  if (resolved.tenantId !== pointer.tenantId || resolved.releaseId !== pointer.releaseId) {
+    throw new AppError('not_found', 'Storefront site ownership mismatch with published release')
+  }
+
+  return {
+    tenantId: resolved.tenantId,
+    siteId: resolved.siteId ?? null,
+    releaseId: resolved.releaseId,
+    canonicalSiteUrl: resolved.canonicalSiteUrl || defaultTarget.canonicalSiteUrl,
+  }
+}
+
+function buildLandingUrl(canonicalSiteUrl: string, landingPath?: string): string | undefined {
+  if (!landingPath) return undefined
+  if (landingPath.startsWith('/')) {
+    return `${canonicalSiteUrl.replace(/\/+$/, '')}${landingPath}`
+  }
+  return undefined
+}
+
+async function submitAndRespondInquiry(runtime: PlatformBackendRuntime, tenantId: string, input: InquirySubmissionInput): Promise<Response> {
+  const result = await runtime.crmInquiries.submitInquiry(input)
+  // 只计创建此编号的调用。并发补充可能在首次回执前就改变合并次数，不能按快照次数判断。
+  const { inquiry } = result
+  if (
+    result.created &&
+    !result.deduplicated &&
+    inquiry.tenantId === tenantId &&
+    !inquiry.syntheticProbe &&
+    !inquiry.quarantinedAsSpam &&
+    inquiry.status !== 'SPAM'
+  ) {
+    try {
+      runtime.growthOps.recordAttributedInquiry({
+        tenantId: inquiry.tenantId,
+        socialPostId: inquiry.sourceSocialPostId ?? undefined,
+        createdAtIso: inquiry.createdAtIso,
+      })
+    } catch {
+      // 统计不可用不应让已成功受理的询盘变成失败回执。
+    }
+  }
+  return jsonResponse(
+    result.deduplicated ? 200 : 201,
+    {
+      inquiryId: result.inquiry.id,
+      deduplicated: result.deduplicated,
+      status: result.inquiry.status,
+      intentTier: result.inquiry.intentTier,
+    },
+    { noindex: true },
+  )
+}
+
+async function handleFormInquiry(
+  request: Request,
+  tenantId: string,
+  runtime: PlatformBackendRuntime,
+  mediaType: 'application/x-www-form-urlencoded' | 'multipart/form-data',
+  maxBytes: number,
+  pgTarget?: { readonly pgEdge: StorefrontPgEdgeConfig; readonly site: ResolvedPublishedSiteTarget },
+): Promise<Response> {
+  const fields = await parseFormFields(request, mediaType, maxBytes)
+
+  // 语义别名重复检测（防同一语义字段被拆成不同键绕过重复字段检查）
+  if (fields.has('cf-turnstile-response') && fields.has('turnstileToken')) {
+    throw new AppError('invalid_input', 'Duplicate Turnstile token field')
+  }
+  if (fields.has('honeypot') && fields.has('honeypotValue')) {
+    throw new AppError('invalid_input', 'Duplicate honeypot field')
+  }
+
+  // 同意不可推断：必须显式提供且为勾选确认值
+  const rawConsent = fields.get('consent')?.trim().toLowerCase()
+  if (!rawConsent || !EXPLICIT_CONSENT_VALUES.has(rawConsent)) {
+    throw new AppError('validation_failed', 'Explicit consent is required')
+  }
+
+  const buyerName = requireFormString(fields, 'name')
+  const buyerEmail = requireFormString(fields, 'email')
+  if (!BASIC_EMAIL_RE.test(buyerEmail)) {
+    throw new AppError('validation_failed', 'email must be a valid email address')
+  }
+  const baseMessage = requireFormString(fields, 'message')
+  const subject = optionalFormString(fields, 'subject')
+  const message = subject ? `Subject: ${subject}\n\n${baseMessage}` : baseMessage
+
+  const buyerPhone = optionalFormString(fields, 'phone')
+  const companyName = optionalFormString(fields, 'company')
+  const honeypotValue = optionalFormString(fields, 'honeypot') ?? optionalFormString(fields, 'honeypotValue')
+  const landingPath = optionalFormString(fields, 'landingPath')
+  const utmSource = optionalFormString(fields, 'utmSource')
+  const idempotencyKey = optionalFormString(fields, 'idempotencyKey') ?? `form-${randomUUID()}`
+
+  let requestedQuantity: number | undefined
+  const rawQuantity = optionalFormString(fields, 'quantity')
+  if (rawQuantity !== undefined) {
+    if (!POSITIVE_NUMBER_RE.test(rawQuantity)) {
+      throw new AppError('validation_failed', 'quantity must be a positive finite number')
+    }
+    const parsedQuantity = Number(rawQuantity)
+    if (!Number.isFinite(parsedQuantity) || parsedQuantity <= 0) {
+      throw new AppError('validation_failed', 'quantity must be a positive finite number')
+    }
+    requestedQuantity = parsedQuantity
+  }
+
+  // D1-04：表单传输只信任服务端 Turnstile 验证结果，绝不采信客户端 turnstileVerified 声明；验证不可用时保持拒绝
+  const turnstileToken = optionalFormString(fields, 'cf-turnstile-response') ?? optionalFormString(fields, 'turnstileToken')
+  if (!turnstileToken) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
+  }
+
+  const verifier = runtime.adapters?.turnstile
+  if (!verifier || typeof verifier.verifyToken !== 'function') {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Turnstile verification unavailable',
+      },
+      { noindex: true },
+    )
+  }
+
+  let verifyResult: { verified: boolean }
+  try {
+    verifyResult = await verifier.verifyToken({
+      tenantId,
+      token: turnstileToken,
+      remoteAction: 'inquiry_form',
+    })
+  } catch {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Turnstile verification unavailable',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (verifyResult?.verified !== true) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Turnstile verification failed',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (pgTarget) {
+    // 蜜罐触发时静默吞掉机器人请求，不污染真库并维持非识别回执
+    if (honeypotValue) {
+      return jsonResponse(202, { accepted: true }, { noindex: true })
+    }
+    const rawCountry = extractCountryCode(request)
+    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const submission: PublicInquirySubmission = {
+      idempotencyKey,
+      message: baseMessage,
+      consent: { explicit: true, source: 'storefront_form', value: rawConsent },
+      buyerName,
+      buyerEmail,
+      buyerPhone: buyerPhone ?? null,
+      buyerCompany: companyName ?? null,
+      buyerCountry,
+      subject: subject ?? null,
+      landingUrl: buildLandingUrl(pgTarget.site.canonicalSiteUrl, landingPath) ?? null,
+      utm: utmSource ? { source: utmSource } : undefined,
+      intakeSignals:
+        requestedQuantity !== undefined
+          ? { entryKind: 'CONTACT_FORM', requestedQuantity, releaseId: pgTarget.site.releaseId }
+          : { entryKind: 'CONTACT_FORM', releaseId: pgTarget.site.releaseId },
+    }
+    const receipt = await acceptPublicInquiryInDb(pgTarget.pgEdge.edgeDb, { tenantId: pgTarget.site.tenantId, siteId: pgTarget.site.siteId }, submission)
+    return jsonResponse(202, receipt, { noindex: true })
+  }
+
+  const input: InquirySubmissionInput = {
+    tenantId,
+    idempotencyKey,
+    entryKind: 'CONTACT_FORM',
+    buyerName,
+    buyerEmail,
+    buyerPhone,
+    companyName,
+    message,
+    requestedQuantity,
+    turnstileVerified: true,
+    honeypotValue,
+    sourceIpForRateLimit: extractClientIpForRateLimit(request),
+    resolvedCountryCode: extractCountryCode(request),
+    utmSource,
+    landingPath,
+  }
+
+  return submitAndRespondInquiry(runtime, tenantId, input)
+}
+
+async function handleInquiry(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  const resolvedSite = pgEdge ? await resolvePublishedSiteByHost(runtime, hostname, pgEdge) : null
+  const tenantId = resolvedSite ? resolvedSite.tenantId : await resolveTenantIdByHost(runtime, hostname)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    return handleFormInquiry(request, tenantId, runtime, mediaType, maxJsonBodyBytes, pgEdge && resolvedSite ? { pgEdge, site: resolvedSite } : undefined)
+  }
+
+  if (mediaType !== 'application/json') {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for inquiry submission',
+      },
+      { noindex: true },
+    )
+  }
+
   const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
 
   // D1-04：Turnstile 未通过的请求在网关直接拦截，不落库（亦完全忽略请求体伪造的 tenantId）
@@ -128,59 +569,511 @@ async function handleInquiry(request: Request, hostname: string, runtime: Platfo
     throw new AppError('invalid_input', 'syntheticProbe must be a boolean')
   }
 
+  const idempotencyKey = requireStringField(body, 'idempotencyKey')
+  const buyerName = requireStringField(body, 'buyerName')
+  const buyerEmail = requireStringField(body, 'buyerEmail')
+  const buyerPhone = optionalStringField(body, 'buyerPhone')
+  const companyName = optionalStringField(body, 'companyName')
+  const message = requireStringField(body, 'message')
+  const honeypotValue = optionalStringField(body, 'honeypotValue')
+  const utmSource = optionalStringField(body, 'utmSource')
+  const sourceSocialPostId = optionalStringField(body, 'sourceSocialPostId')
+  const landingPath = optionalStringField(body, 'landingPath')
+
+  if (pgEdge && resolvedSite) {
+    if (honeypotValue) {
+      return jsonResponse(202, { accepted: true }, { noindex: true })
+    }
+    const rawConsent = body.consent
+    const consent: Record<string, unknown> =
+      rawConsent !== null && typeof rawConsent === 'object' && !Array.isArray(rawConsent)
+        ? (rawConsent as Record<string, unknown>)
+        : { explicit: true, source: 'storefront_json' }
+    const rawCountry = extractCountryCode(request)
+    const buyerCountry = rawCountry && /^[A-Z]{2}$/.test(rawCountry) ? rawCountry : null
+    const submission: PublicInquirySubmission = {
+      idempotencyKey,
+      message,
+      consent,
+      buyerName,
+      buyerEmail,
+      buyerPhone: buyerPhone ?? null,
+      buyerCompany: companyName ?? null,
+      buyerCountry,
+      subject: optionalStringField(body, 'subject') ?? null,
+      landingUrl: buildLandingUrl(resolvedSite.canonicalSiteUrl, landingPath) ?? null,
+      utm: utmSource ? { source: utmSource } : undefined,
+      viewedProductIds: productIds,
+      sourcePostId: sourceSocialPostId ?? null,
+      isTest: body.syntheticProbe === true,
+      intakeSignals:
+        requestedQuantity !== undefined
+          ? { entryKind, requestedQuantity, releaseId: resolvedSite.releaseId }
+          : { entryKind, releaseId: resolvedSite.releaseId },
+    }
+    const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: resolvedSite.tenantId, siteId: resolvedSite.siteId }, submission)
+    return jsonResponse(202, receipt, { noindex: true })
+  }
+
   const input: InquirySubmissionInput = {
     tenantId,
-    idempotencyKey: requireStringField(body, 'idempotencyKey'),
+    idempotencyKey,
     entryKind,
-    buyerName: requireStringField(body, 'buyerName'),
-    buyerEmail: requireStringField(body, 'buyerEmail'),
-    buyerPhone: optionalStringField(body, 'buyerPhone'),
-    companyName: optionalStringField(body, 'companyName'),
-    message: requireStringField(body, 'message'),
+    buyerName,
+    buyerEmail,
+    buyerPhone,
+    companyName,
+    message,
     productIds,
     requestedQuantity,
     turnstileVerified: true,
-    honeypotValue: optionalStringField(body, 'honeypotValue'),
+    honeypotValue,
     hasValidMxRecord: body.hasValidMxRecord,
     sourceIpForRateLimit: extractClientIpForRateLimit(request),
     resolvedCountryCode: extractCountryCode(request),
-    utmSource: optionalStringField(body, 'utmSource'),
-    sourceSocialPostId: optionalStringField(body, 'sourceSocialPostId'),
-    landingPath: optionalStringField(body, 'landingPath'),
+    utmSource,
+    sourceSocialPostId,
+    landingPath,
     syntheticProbe: body.syntheticProbe,
   }
 
-  const result = await runtime.crmInquiries.submitInquiry(input)
-  // 只计创建此编号的调用。并发补充可能在首次回执前就改变合并次数，不能按快照次数判断。
-  const { inquiry } = result
-  if (
-    result.created &&
-    !result.deduplicated &&
-    inquiry.tenantId === tenantId &&
-    !inquiry.syntheticProbe &&
-    !inquiry.quarantinedAsSpam &&
-    inquiry.status !== 'SPAM'
-  ) {
-    try {
-      runtime.growthOps.recordAttributedInquiry({
-        tenantId: inquiry.tenantId,
-        socialPostId: inquiry.sourceSocialPostId ?? undefined,
-        createdAtIso: inquiry.createdAtIso,
-      })
-    } catch {
-      // 统计不可用不应让已成功受理的询盘变成失败回执。
+  return submitAndRespondInquiry(runtime, tenantId, input)
+}
+
+async function handleFooterReport(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Footer report persistence is not configured',
+      },
+      { noindex: true },
+    )
+  }
+
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  let category: string
+  let submissionId: string
+
+  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    const fields = await parseFormFields(request, mediaType, maxJsonBodyBytes)
+    category = requireFormString(fields, 'category')
+    submissionId = requireFormString(fields, 'submissionId')
+  } else if (mediaType === 'application/json') {
+    const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+    category = requireStringField(body, 'category')
+    submissionId = requireStringField(body, 'submissionId')
+  } else {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for footer report submission',
+      },
+      { noindex: true },
+    )
+  }
+
+  // 严格仅传入可信主机解析得到的 tenantId/canonicalSiteUrl 与白名单字段，忽略载荷中任何伪造租户或目标站点
+  const receipt = await acceptFooterReportInDb(pgEdge.edgeDb, { tenantId: site.tenantId, canonicalSiteUrl: site.canonicalSiteUrl }, { category, submissionId })
+  return jsonResponse(202, receipt, { noindex: true })
+}
+
+async function handleFooterReportFormPage(
+  method: string,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  let canonicalSiteUrl: string
+  if (pgEdge) {
+    const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+    canonicalSiteUrl = site.canonicalSiteUrl
+  } else {
+    await resolveTenantIdByHost(runtime, hostname)
+    canonicalSiteUrl = `https://${normalizeHostname(hostname)}/`
+  }
+
+  const html = renderBuyerReportFormHtml({
+    canonicalSiteUrl,
+    submissionId: randomUUID(),
+  })
+  const headers = buildSafeResponseHeaders(undefined, {
+    contentType: 'text/html; charset=utf-8',
+    noindex: true,
+    cacheControl: 'no-store',
+  })
+  return new Response(method === 'HEAD' ? null : html, { status: 200, headers })
+}
+
+async function handleDsarRequest(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'DSAR persistence is not configured',
+      },
+      { noindex: true },
+    )
+  }
+
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  let requestType: string
+  let requesterEmail: string
+  let idempotencyKey: string
+  let jurisdiction: string | undefined
+  let requesterName: string | undefined
+  let details: string | undefined
+
+  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    const fields = await parseFormFields(request, mediaType, maxJsonBodyBytes)
+    requestType = requireFormString(fields, 'requestType').toUpperCase()
+    requesterEmail = requireFormString(fields, 'requesterEmail')
+    idempotencyKey = requireFormString(fields, 'idempotencyKey')
+    jurisdiction = optionalFormString(fields, 'jurisdiction')?.toUpperCase()
+    requesterName = optionalFormString(fields, 'requesterName')
+    details = optionalFormString(fields, 'details')
+  } else if (mediaType === 'application/json') {
+    const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+    requestType = requireStringField(body, 'requestType').toUpperCase()
+    requesterEmail = requireStringField(body, 'requesterEmail')
+    idempotencyKey = requireStringField(body, 'idempotencyKey')
+    jurisdiction = optionalStringField(body, 'jurisdiction')?.toUpperCase()
+    requesterName = optionalStringField(body, 'requesterName')
+    details = optionalStringField(body, 'details')
+  } else {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for DSAR submission',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (!VALID_DSAR_REQUEST_TYPES.has(requestType)) {
+    throw new AppError('validation_failed', 'Unsupported DSAR requestType')
+  }
+  if (!BASIC_EMAIL_RE.test(requesterEmail) || requesterEmail.length > 320) {
+    throw new AppError('validation_failed', 'requesterEmail must be a valid email address')
+  }
+  if (!IDEMPOTENCY_KEY_RE.test(idempotencyKey)) {
+    throw new AppError('validation_failed', 'idempotencyKey must be 16-128 characters of [A-Za-z0-9_.:-]')
+  }
+  if (jurisdiction !== undefined && !ISO2_COUNTRY_RE.test(jurisdiction)) {
+    throw new AppError('validation_failed', 'jurisdiction must be an ISO-3166 alpha-2 code')
+  }
+  if (requesterName !== undefined && requesterName.length > 200) {
+    throw new AppError('validation_failed', 'requesterName exceeds 200 characters')
+  }
+  if (details !== undefined && details.length > 5000) {
+    throw new AppError('validation_failed', 'details exceeds 5000 characters')
+  }
+
+  try {
+    await pgEdge.edgeDb.asPublic({ tenantId: site.tenantId }, async (tx) => {
+      await tx.query(
+        `INSERT INTO public.data_subject_request (
+           tenant_id,
+           request_type,
+           subject_kind,
+           jurisdiction,
+           requester_name,
+           requester_email,
+           details,
+           idempotency_key
+         ) VALUES ($1, $2, 'BUYER', $3, $4, $5, $6, $7)`,
+        [site.tenantId, requestType, jurisdiction ?? null, requesterName ?? null, requesterEmail, details ?? null, idempotencyKey],
+      )
+    })
+  } catch (err) {
+    if (readPgErrorCode(err) !== '23505') {
+      throw err
     }
   }
-  return jsonResponse(
-    result.deduplicated ? 200 : 201,
-    {
-      inquiryId: result.inquiry.id,
-      deduplicated: result.deduplicated,
-      status: result.inquiry.status,
-      intentTier: result.inquiry.intentTier,
-    },
-    { noindex: true },
-  )
+
+  return jsonResponse(202, { accepted: true }, { noindex: true })
+}
+
+async function handleSubscribe(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Subscription persistence is not configured',
+      },
+      { noindex: true },
+    )
+  }
+
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  let email: string
+  let consentValue: string | boolean
+  let buyerName: string | undefined
+  let landingPath: string | undefined
+  let utmSource: string | undefined
+  let providedKey: string | undefined
+
+  if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    const fields = await parseFormFields(request, mediaType, maxJsonBodyBytes)
+    email = requireFormString(fields, 'email')
+    const rawConsent = fields.get('marketing_consent')?.trim().toLowerCase()
+    if (!rawConsent || !EXPLICIT_CONSENT_VALUES.has(rawConsent)) {
+      throw new AppError('validation_failed', 'Explicit marketing_consent is required')
+    }
+    consentValue = rawConsent
+    buyerName = optionalFormString(fields, 'name')
+    landingPath = optionalFormString(fields, 'landingPath')
+    utmSource = optionalFormString(fields, 'utmSource')
+    providedKey = optionalFormString(fields, 'idempotencyKey')
+  } else if (mediaType === 'application/json') {
+    const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+    email = requireStringField(body, 'email')
+    const rawConsent = body.marketing_consent ?? body.marketingConsent
+    const consentOk = rawConsent === true || (typeof rawConsent === 'string' && EXPLICIT_CONSENT_VALUES.has(rawConsent.trim().toLowerCase()))
+    if (!consentOk) {
+      throw new AppError('validation_failed', 'Explicit marketing_consent is required')
+    }
+    consentValue = rawConsent === true ? true : String(rawConsent).trim().toLowerCase()
+    buyerName = optionalStringField(body, 'name') ?? optionalStringField(body, 'buyerName')
+    landingPath = optionalStringField(body, 'landingPath')
+    utmSource = optionalStringField(body, 'utmSource')
+    providedKey = optionalStringField(body, 'idempotencyKey')
+  } else {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for subscription submission',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (!BASIC_EMAIL_RE.test(email) || email.length > 320) {
+    throw new AppError('validation_failed', 'email must be a valid email address')
+  }
+
+  let idempotencyKey: string
+  if (providedKey !== undefined) {
+    if (!IDEMPOTENCY_KEY_RE.test(providedKey)) {
+      throw new AppError('validation_failed', 'idempotencyKey must be 16-128 characters of [A-Za-z0-9_.:-]')
+    }
+    idempotencyKey = providedKey
+  } else {
+    const emailDigest = createHash('sha256').update(`${site.tenantId}:${email.toLowerCase()}`).digest('hex').slice(0, 32)
+    idempotencyKey = `sub-${emailDigest}`
+  }
+
+  const rawCountry = extractCountryCode(request)
+  const buyerCountry = rawCountry && ISO2_COUNTRY_RE.test(rawCountry) ? rawCountry : null
+
+  const submission: PublicInquirySubmission = {
+    idempotencyKey,
+    message: 'Newsletter subscription request',
+    consent: { explicit: true, marketing: true, source: 'storefront_subscribe', value: consentValue },
+    buyerName: buyerName ?? null,
+    buyerEmail: email,
+    buyerCountry,
+    subject: 'Newsletter Subscription',
+    landingUrl: buildLandingUrl(site.canonicalSiteUrl, landingPath) ?? null,
+    utm: utmSource ? { source: utmSource } : undefined,
+    intakeSignals: { entryKind: 'SUBSCRIBE', marketingConsent: true, releaseId: site.releaseId },
+  }
+
+  const receipt = await acceptPublicInquiryInDb(pgEdge.edgeDb, { tenantId: site.tenantId, siteId: site.siteId }, submission)
+  return jsonResponse(202, receipt, { noindex: true })
+}
+
+async function handleWireSlipSubmission(
+  request: Request,
+  hostname: string,
+  runtime: PlatformBackendRuntime,
+  maxJsonBodyBytes: number,
+  pgEdge?: StorefrontPgEdgeConfig,
+): Promise<Response> {
+  if (!pgEdge) {
+    return jsonResponse(
+      503,
+      {
+        code: 'service_unavailable',
+        message: 'Wire transfer slip persistence is not configured',
+      },
+      { noindex: true },
+    )
+  }
+
+  const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
+  const mediaType = extractMediaType(request.headers.get('content-type'))
+
+  let buyerQuoteCode: string | undefined
+  let paymentRequestId: string
+  let currency: string
+  let amountMinor: number
+  let slipStorageKey: string
+  let slipSha256: string
+  let slipMimeType: string
+  let slipSizeBytes: number
+  let payerReference: string | undefined
+  let paidOn: string | undefined
+
+  if (mediaType === 'application/json') {
+    const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
+    buyerQuoteCode = optionalStringField(body, 'buyerToken')
+    paymentRequestId = requireStringField(body, 'paymentRequestId')
+    currency = requireStringField(body, 'currency').toUpperCase()
+    amountMinor = parsePositiveInt(body.amountMinor, 'amountMinor')
+    slipStorageKey = requireStringField(body, 'slipStorageKey')
+    slipSha256 = requireStringField(body, 'slipSha256').toLowerCase()
+    slipMimeType = requireStringField(body, 'slipMimeType').toLowerCase()
+    slipSizeBytes = parsePositiveInt(body.slipSizeBytes, 'slipSizeBytes', MAX_SLIP_SIZE_BYTES)
+    payerReference = optionalStringField(body, 'payerReference')
+    paidOn = optionalStringField(body, 'paidOn')
+  } else if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
+    const fields = await parseFormFields(request, mediaType, maxJsonBodyBytes)
+    buyerQuoteCode = optionalFormString(fields, 'buyerToken')
+    paymentRequestId = requireFormString(fields, 'paymentRequestId')
+    currency = requireFormString(fields, 'currency').toUpperCase()
+    amountMinor = parsePositiveInt(fields.get('amountMinor'), 'amountMinor')
+    slipStorageKey = requireFormString(fields, 'slipStorageKey')
+    slipSha256 = requireFormString(fields, 'slipSha256').toLowerCase()
+    slipMimeType = requireFormString(fields, 'slipMimeType').toLowerCase()
+    slipSizeBytes = parsePositiveInt(fields.get('slipSizeBytes'), 'slipSizeBytes', MAX_SLIP_SIZE_BYTES)
+    payerReference = optionalFormString(fields, 'payerReference')
+    paidOn = optionalFormString(fields, 'paidOn')
+  } else {
+    return jsonResponse(
+      415,
+      {
+        code: 'invalid_input',
+        message: 'Unsupported Content-Type for wire slip submission',
+      },
+      { noindex: true },
+    )
+  }
+
+  if (!buyerQuoteCode || buyerQuoteCode.length < 20 || buyerQuoteCode.length > 256) {
+    return jsonResponse(
+      403,
+      {
+        code: 'forbidden',
+        message: 'Valid buyer quote token is required',
+      },
+      { noindex: true },
+    )
+  }
+  if (!UUID_RE.test(paymentRequestId)) {
+    throw new AppError('validation_failed', 'paymentRequestId must be a valid UUID')
+  }
+  if (!CURRENCY_RE.test(currency)) {
+    throw new AppError('validation_failed', 'currency must be a 3-letter ISO-4217 code')
+  }
+  if (slipStorageKey.length > 1024) {
+    throw new AppError('validation_failed', 'slipStorageKey exceeds 1024 characters')
+  }
+  if (!SHA256_HEX_RE.test(slipSha256)) {
+    throw new AppError('validation_failed', 'slipSha256 must be a 64-character lowercase hex digest')
+  }
+  if (!ALLOWED_SLIP_MIME_TYPES.has(slipMimeType)) {
+    throw new AppError('validation_failed', 'Unsupported slipMimeType')
+  }
+  if (payerReference !== undefined && payerReference.length > 140) {
+    throw new AppError('validation_failed', 'payerReference exceeds 140 characters')
+  }
+  if (paidOn !== undefined && !ISO_DATE_RE.test(paidOn)) {
+    throw new AppError('validation_failed', 'paidOn must match YYYY-MM-DD')
+  }
+
+  try {
+    await pgEdge.edgeDb.asPublic({ tenantId: site.tenantId }, async (tx) => {
+      await tx.query("SELECT set_config('app.buyer_token', $1, true)", [buyerQuoteCode])
+      await tx.query(
+        `INSERT INTO public.bank_transfer_claim (
+           tenant_id,
+           payment_request_id,
+           currency,
+           amount_minor,
+           payer_reference,
+           paid_on,
+           slip_storage_key,
+           slip_sha256,
+           slip_mime_type,
+           slip_size_bytes
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        [
+          site.tenantId,
+          paymentRequestId,
+          currency,
+          amountMinor,
+          payerReference ?? null,
+          paidOn ?? null,
+          slipStorageKey,
+          slipSha256,
+          slipMimeType,
+          slipSizeBytes,
+        ],
+      )
+    })
+  } catch (err) {
+    const pgCode = readPgErrorCode(err)
+    if (pgCode === '23505') {
+      return jsonResponse(202, { accepted: true }, { noindex: true })
+    }
+    if (pgCode === '42501') {
+      return jsonResponse(
+        403,
+        {
+          code: 'forbidden',
+          message: 'Wire transfer claim rejected for payment request',
+        },
+        { noindex: true },
+      )
+    }
+    if (pgCode === '23503') {
+      return jsonResponse(
+        404,
+        {
+          code: 'not_found',
+          message: 'Payment request not found',
+        },
+        { noindex: true },
+      )
+    }
+    if (pgCode === '22007' || pgCode === '22008') {
+      throw new AppError('validation_failed', 'paidOn must be a valid calendar date')
+    }
+    throw err
+  }
+
+  return jsonResponse(202, { accepted: true }, { noindex: true })
 }
 
 async function handlePageview(request: Request, hostname: string, runtime: PlatformBackendRuntime, maxJsonBodyBytes: number): Promise<Response> {
@@ -266,8 +1159,9 @@ export async function handleApiRequest(ctx: {
   readonly hostname: string
   readonly runtime: PlatformBackendRuntime
   readonly maxJsonBodyBytes: number
+  readonly pgEdge?: StorefrontPgEdgeConfig
 }): Promise<Response> {
-  const { request, url, hostname, runtime, maxJsonBodyBytes } = ctx
+  const { request, url, hostname, runtime, maxJsonBodyBytes, pgEdge } = ctx
   const method = request.method.toUpperCase()
   const pathname = url.pathname
 
@@ -282,7 +1176,38 @@ export async function handleApiRequest(ctx: {
     if (method !== 'POST') {
       return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
     }
-    return handleInquiry(request, hostname, runtime, maxJsonBodyBytes)
+    return handleInquiry(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === '/_api/report') {
+    if (method === 'GET' || method === 'HEAD') {
+      return handleFooterReportFormPage(method, hostname, runtime, pgEdge)
+    }
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    return handleFooterReport(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === '/_api/dsar') {
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    return handleDsarRequest(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === '/_api/subscribe') {
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    return handleSubscribe(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
+  }
+
+  if (pathname === '/_api/payments/wire-slip') {
+    if (method !== 'POST') {
+      return jsonResponse(405, { code: 'invalid_input', message: 'Method not allowed' }, { noindex: true })
+    }
+    return handleWireSlipSubmission(request, hostname, runtime, maxJsonBodyBytes, pgEdge)
   }
 
   if (pathname === '/_api/pageview') {

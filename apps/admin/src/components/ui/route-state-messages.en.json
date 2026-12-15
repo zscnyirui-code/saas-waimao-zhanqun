@@ -1,0 +1,40 @@
+{
+  "loadingLabel": "Loading page content",
+  "errorBadge": "Unable to load",
+  "retry": "Reload",
+  "backHome": "Back to Home",
+  "referenceCode": "Reference",
+  "errorHint": "Check your connection and try reloading. If the issue persists, return to Home to continue other tasks.",
+  "sections": {
+    "site-pages": {
+      "loadingTitle": "Loading site pages",
+      "errorTitle": "Could not load site pages",
+      "errorDescription": "Failed to fetch the page list and publish status. Select Reload to try again."
+    },
+    "marketing": {
+      "loadingTitle": "Loading marketing workspace",
+      "errorTitle": "Could not load marketing workspace",
+      "errorDescription": "Failed to fetch marketing accounts, content plans, or grant status. Select Reload to try again."
+    },
+    "wallet": {
+      "loadingTitle": "Loading wallet and usage",
+      "errorTitle": "Could not load wallet and billing",
+      "errorDescription": "Failed to fetch wallet balance, usage ledger, or invoice status. Select Reload to try again."
+    },
+    "settings": {
+      "loadingTitle": "Loading account and team settings",
+      "errorTitle": "Could not load settings",
+      "errorDescription": "Failed to fetch team access, verification status, or notification preferences. Select Reload to try again."
+    },
+    "live-chat": {
+      "loadingTitle": "Loading live chat workspace",
+      "errorTitle": "Could not load live chat",
+      "errorDescription": "Failed to fetch active conversations or chat settings. Select Reload to try again."
+    },
+    "automation": {
+      "loadingTitle": "Loading automation and approvals",
+      "errorTitle": "Could not load automation workspace",
+      "errorDescription": "Failed to fetch standing grants, workflow runs, or approval queues. Select Reload to try again."
+    }
+  }
+}

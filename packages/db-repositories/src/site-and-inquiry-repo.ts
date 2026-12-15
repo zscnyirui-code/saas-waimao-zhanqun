@@ -37,117 +37,298 @@ async function linkNewInquiryContact(tx: Tx, tenantId: string, inquiryId: string
   if (link.rowCount !== 1) throw new AppError('internal', 'failed to link the new inquiry contact')
 }
 
+const C6_CHECKER_VERSION = 'c6-db-fact-check/1.0'
+const STORAGE_SEGMENT_RE = /^[A-Za-z0-9._-]+$/
+
+function normalizeFullSchemaStoragePrefix(tenantId: string, rawPrefix: string): string {
+  const requiredPrefix = `releases/${tenantId}/`
+  if (!rawPrefix.startsWith(requiredPrefix)) {
+    throw new AppError('invalid_input', 'storagePrefix must be under releases/<tenantId>/<segment>/')
+  }
+  const rest = rawPrefix.slice(requiredPrefix.length)
+  const segment = rest.endsWith('/') ? rest.slice(0, -1) : rest
+  if (!segment || segment === '.' || segment === '..' || segment.includes('/') || !STORAGE_SEGMENT_RE.test(segment)) {
+    throw new AppError('invalid_input', 'storagePrefix must contain a single valid release segment under releases/<tenantId>/')
+  }
+  return `${requiredPrefix}${segment}/`
+}
+
+function isPgInsufficientPrivilege(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false
+  const e = err as { code?: unknown; cause?: unknown }
+  if (e.code === '42501') return true
+  if (e.cause && typeof e.cause === 'object' && (e.cause as { code?: unknown }).code === '42501') return true
+  return false
+}
+
+type PublishTransactionOutcome =
+  | { readonly ok: true; readonly summary: PgSiteReleaseSummary }
+  | { readonly ok: false; readonly releaseId: string; readonly qaReportId: string; readonly blockingCount: number }
+
 export function createSiteAndInquiryRepositories(
   db: Db,
-): Pick<PgDatabaseRepositories, 'publishApprovedSiteReleaseInDb' | 'insertInquiryInDb' | 'listTenantInquiriesFromDb'> {
-  const publishApprovedSiteReleaseInDb: PgDatabaseRepositories['publishApprovedSiteReleaseInDb'] = async (input) => {
+): Pick<PgDatabaseRepositories, 'publishSiteReleaseInDb' | 'publishApprovedSiteReleaseInDb' | 'insertInquiryInDb' | 'listTenantInquiriesFromDb'> {
+  const publishSiteReleaseInDb: PgDatabaseRepositories['publishSiteReleaseInDb'] = async (input) => {
+    const requestedReleaseId = input.releaseId !== undefined ? assertUuidInput(input.releaseId, 'releaseId') : null
     const tenantId = assertUuidInput(input.tenantId, 'tenantId')
     const userId = assertUuidInput(input.userId, 'userId')
     const defaultLocale = assertNonEmptyText(input.defaultLocale, 'defaultLocale')
-    const storagePrefix = assertNonEmptyText(input.storagePrefix, 'storagePrefix')
+    const rawStoragePrefix = assertNonEmptyText(input.storagePrefix, 'storagePrefix')
     const locales = [...input.locales]
     const schemaVersion =
       typeof input.specJson.schemaVersion === 'string' && input.specJson.schemaVersion.trim().length > 0 ? input.specJson.schemaVersion.trim() : '1.0'
 
-    return db.asTenant({ tenantId, userId, actor: userId ? 'MEMBER' : 'SYSTEM' }, async (tx) => {
-      const siteRes = await tx.query<{ id: string }>(
-        `INSERT INTO site (tenant_id, default_locale, locales, status)
-         VALUES ($1::uuid, $2, $3::text[], 'DRAFT')
-         ON CONFLICT (tenant_id) DO UPDATE
-           SET default_locale = EXCLUDED.default_locale,
-               locales = EXCLUDED.locales
-         RETURNING id`,
-        [tenantId, defaultLocale, locales],
-      )
-      const siteId = siteRes.rows[0]?.id
-      if (!siteId) {
-        throw new AppError('internal', 'failed to initialize site record')
-      }
+    let outcome: PublishTransactionOutcome
+    try {
+      outcome = await db.asTenant({ tenantId, userId, actor: 'MEMBER' }, async (tx): Promise<PublishTransactionOutcome> => {
+        const fnRes = await tx.query<{ has_fn: boolean }>(`SELECT to_regprocedure('public.c6_member_publish_release(uuid,text)') IS NOT NULL AS has_fn`)
 
-      const verRes = await tx.query<{ next_version: number }>(
-        `SELECT (coalesce(max(version), 0) + 1)::int AS next_version
-         FROM site_spec_version
-         WHERE site_id = $1::uuid`,
-        [siteId],
-      )
-      const nextVersion = verRes.rows[0]?.next_version ?? 1
+        if (!fnRes.rows[0]?.has_fn) {
+          // 0001–0006 基线兼容路径：保持原有前缀与写入逻辑，满足历史锁定基线测试。
+          const storagePrefix = rawStoragePrefix
+          const siteRes = await tx.query<{ id: string }>(
+            `INSERT INTO site (tenant_id, default_locale, locales, status)
+             VALUES ($1::uuid, $2, $3::text[], 'DRAFT')
+             ON CONFLICT (tenant_id) DO UPDATE
+               SET default_locale = EXCLUDED.default_locale,
+                   locales = EXCLUDED.locales
+             RETURNING id`,
+            [tenantId, defaultLocale, locales],
+          )
+          const siteId = siteRes.rows[0]?.id
+          if (!siteId) {
+            throw new AppError('internal', 'failed to initialize site record')
+          }
 
-      const specRes = await tx.query<{ id: string }>(
-        `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
-         VALUES ($1::uuid, $2::uuid, $3::int, $4, $5::jsonb, 'OWNER', $6::uuid, 'APPROVED')
-         RETURNING id`,
-        [tenantId, siteId, nextVersion, schemaVersion, toJsonbParam(input.specJson), userId],
-      )
-      const specVersionId = specRes.rows[0]?.id
-      if (!specVersionId) {
-        throw new AppError('internal', 'failed to insert approved site_spec_version')
-      }
+          const verRes = await tx.query<{ next_version: number }>(
+            `SELECT (coalesce(max(version), 0) + 1)::int AS next_version
+             FROM site_spec_version
+             WHERE site_id = $1::uuid`,
+            [siteId],
+          )
+          const nextVersion = verRes.rows[0]?.next_version ?? 1
 
-      const readyReleaseRes = await tx.query<{ id: string }>(
-        `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
-         VALUES ($1::uuid, $2::uuid, $3::uuid, 'READY', $4, $5::jsonb, $6::uuid, now())
-         RETURNING id`,
-        [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
-      )
-      const releaseId = readyReleaseRes.rows[0]?.id
-      if (!releaseId) {
-        throw new AppError('internal', 'failed to create site_release')
-      }
+          const specRes = await tx.query<{ id: string }>(
+            `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
+             VALUES ($1::uuid, $2::uuid, $3::int, $4, $5::jsonb, 'OWNER', $6::uuid, 'APPROVED')
+             RETURNING id`,
+            [tenantId, siteId, nextVersion, schemaVersion, toJsonbParam(input.specJson), userId],
+          )
+          const specVersionId = specRes.rows[0]?.id
+          if (!specVersionId) {
+            throw new AppError('internal', 'failed to insert approved site_spec_version')
+          }
 
-      await tx.query(
-        `UPDATE site_release
-         SET status = 'SUPERSEDED'
-         WHERE site_id = $1::uuid AND status = 'LIVE'`,
-        [siteId],
-      )
+          const readyReleaseRes = requestedReleaseId
+            ? await tx.query<{ id: string }>(
+                `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'READY', $5, $6::jsonb, $7::uuid, now())
+                 RETURNING id`,
+                [requestedReleaseId, tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+              )
+            : await tx.query<{ id: string }>(
+                `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by, published_at)
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, 'READY', $4, $5::jsonb, $6::uuid, now())
+                 RETURNING id`,
+                [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+              )
+          const releaseId = readyReleaseRes.rows[0]?.id
+          if (!releaseId) {
+            throw new AppError('internal', 'failed to create site_release')
+          }
 
-      const liveReleaseRes = await tx.query<{
-        id: string
-        status: PgSiteReleaseSummary['status']
-        storage_prefix: string | null
-      }>(
-        `UPDATE site_release
-         SET status = 'LIVE'
-         WHERE id = $1::uuid
-         RETURNING id, status, storage_prefix`,
-        [releaseId],
-      )
-      const liveRow = liveReleaseRes.rows[0]
-      if (!liveRow) {
-        throw new AppError('internal', 'failed to promote site_release to LIVE')
-      }
+          await tx.query(
+            `UPDATE site_release
+             SET status = 'SUPERSEDED'
+             WHERE site_id = $1::uuid AND status = 'LIVE'`,
+            [siteId],
+          )
 
-      await tx.query(
-        `UPDATE site
-         SET current_release_id = $2::uuid,
-             status = 'LIVE'
-         WHERE id = $1::uuid`,
-        [siteId, liveRow.id],
-      )
+          const liveReleaseRes = await tx.query<{
+            id: string
+            status: PgSiteReleaseSummary['status']
+            storage_prefix: string | null
+          }>(
+            `UPDATE site_release
+             SET status = 'LIVE'
+             WHERE id = $1::uuid
+             RETURNING id, status, storage_prefix`,
+            [releaseId],
+          )
+          const liveRow = liveReleaseRes.rows[0]
+          if (!liveRow) {
+            throw new AppError('internal', 'failed to promote site_release to LIVE')
+          }
 
-      await insertAuditLog(tx, {
-        tenantId,
-        actor: { type: 'USER', id: userId },
-        action: 'release.publish',
-        targetType: 'SITE_RELEASE',
-        targetId: liveRow.id,
-        metadata: {
+          await tx.query(
+            `UPDATE site
+             SET current_release_id = $2::uuid,
+                 status = 'LIVE'
+             WHERE id = $1::uuid`,
+            [siteId, liveRow.id],
+          )
+
+          await insertAuditLog(tx, {
+            tenantId,
+            actor: { type: 'USER', id: userId },
+            action: 'release.publish',
+            targetType: 'SITE_RELEASE',
+            targetId: liveRow.id,
+            metadata: {
+              siteId,
+              specVersionId,
+              version: nextVersion,
+              storagePrefix,
+            },
+          })
+
+          const baselineSummary: PgSiteReleaseSummary = {
+            siteId,
+            specVersionId,
+            releaseId: liveRow.id,
+            status: liveRow.status,
+            storagePrefix: liveRow.storage_prefix,
+          }
+          if (input.beforeCommitLive) {
+            await input.beforeCommitLive(baselineSummary)
+          }
+
+          return {
+            ok: true,
+            summary: baselineSummary,
+          }
+        }
+
+        // 全量迁移受控发布路径（1012_c6_member_publish_release.sql）：
+        // 先校验前缀再写库，不写 site.status，也不覆盖已有站点 locales。
+        const storagePrefix = normalizeFullSchemaStoragePrefix(tenantId, rawStoragePrefix)
+
+        await tx.query(
+          `INSERT INTO site (tenant_id, default_locale, locales)
+           VALUES ($1::uuid, $2, $3::text[])
+           ON CONFLICT (tenant_id) DO NOTHING`,
+          [tenantId, defaultLocale, locales],
+        )
+        const siteRes = await tx.query<{ id: string }>(`SELECT id FROM site WHERE tenant_id = $1::uuid`, [tenantId])
+        const siteId = siteRes.rows[0]?.id
+        if (!siteId) {
+          throw new AppError('internal', 'failed to resolve site record')
+        }
+
+        const verRes = await tx.query<{ next_version: number }>(
+          `SELECT (coalesce(max(version), 0) + 1)::int AS next_version
+           FROM site_spec_version
+           WHERE site_id = $1::uuid`,
+          [siteId],
+        )
+        const nextVersion = verRes.rows[0]?.next_version ?? 1
+
+        const specRes = await tx.query<{ id: string }>(
+          `INSERT INTO site_spec_version (tenant_id, site_id, version, schema_version, spec, author_type, author_id, status)
+           VALUES ($1::uuid, $2::uuid, $3::int, $4, $5::jsonb, 'OWNER', $6::uuid, 'APPROVED')
+           RETURNING id`,
+          [tenantId, siteId, nextVersion, schemaVersion, toJsonbParam(input.specJson), userId],
+        )
+        const specVersionId = specRes.rows[0]?.id
+        if (!specVersionId) {
+          throw new AppError('internal', 'failed to insert approved site_spec_version')
+        }
+
+        const buildingReleaseRes = requestedReleaseId
+          ? await tx.query<{ id: string }>(
+              `INSERT INTO site_release (id, tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, $4::uuid, 'BUILDING', $5, $6::jsonb, $7::uuid)
+               RETURNING id`,
+              [requestedReleaseId, tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+            )
+          : await tx.query<{ id: string }>(
+              `INSERT INTO site_release (tenant_id, site_id, spec_version_id, status, storage_prefix, fact_check, published_by)
+               VALUES ($1::uuid, $2::uuid, $3::uuid, 'BUILDING', $4, $5::jsonb, $6::uuid)
+               RETURNING id`,
+              [tenantId, siteId, specVersionId, storagePrefix, toJsonbParam(input.factCheckJson), userId],
+            )
+        const releaseId = buildingReleaseRes.rows[0]?.id
+        if (!releaseId) {
+          throw new AppError('internal', 'failed to create BUILDING site_release candidate')
+        }
+
+        const promoteRes = await tx.query<{
+          release_status: PgSiteReleaseSummary['status']
+          qa_report_id: string
+          qa_status: string
+          blocking_count: number
+          superseded_release_id: string | null
+        }>(
+          `SELECT release_status, qa_report_id, qa_status, blocking_count, superseded_release_id
+           FROM public.c6_member_publish_release($1::uuid, $2)`,
+          [releaseId, C6_CHECKER_VERSION],
+        )
+        const promoted = promoteRes.rows[0]
+        if (!promoted) {
+          throw new AppError('internal', 'c6_member_publish_release returned no rows')
+        }
+
+        if (promoted.release_status === 'FAILED' || promoted.qa_status !== 'PASSED') {
+          // 质检阻断时保留 FAILED 版本与质检报告：正常返回让事务提交，在事务外抛 validation_failed。
+          return {
+            ok: false,
+            releaseId,
+            qaReportId: promoted.qa_report_id,
+            blockingCount: Number(promoted.blocking_count ?? 0),
+          }
+        }
+
+        await insertAuditLog(tx, {
+          tenantId,
+          actor: { type: 'USER', id: userId },
+          action: 'release.publish',
+          targetType: 'SITE_RELEASE',
+          targetId: releaseId,
+          metadata: {
+            siteId,
+            specVersionId,
+            version: nextVersion,
+            storagePrefix,
+            qaReportId: promoted.qa_report_id,
+            supersededReleaseId: promoted.superseded_release_id,
+          },
+        })
+
+        const liveSummary: PgSiteReleaseSummary = {
           siteId,
           specVersionId,
-          version: nextVersion,
+          releaseId,
+          status: promoted.release_status,
           storagePrefix,
-        },
-      })
+        }
+        if (input.beforeCommitLive) {
+          await input.beforeCommitLive(liveSummary)
+        }
 
-      return {
-        siteId,
-        specVersionId,
-        releaseId: liveRow.id,
-        status: liveRow.status,
-        storagePrefix: liveRow.storage_prefix,
+        return {
+          ok: true,
+          summary: liveSummary,
+        }
+      })
+    } catch (err) {
+      if (isPgInsufficientPrivilege(err)) {
+        throw new AppError('forbidden', 'insufficient privilege to publish site release')
       }
-    })
+      throw err
+    }
+
+    if (!outcome.ok) {
+      throw new AppError('validation_failed', 'site release blocked by QA findings', {
+        releaseId: outcome.releaseId,
+        qaReportId: outcome.qaReportId,
+        blockingCount: outcome.blockingCount,
+      })
+    }
+
+    return outcome.summary
   }
+
+  const publishApprovedSiteReleaseInDb: PgDatabaseRepositories['publishApprovedSiteReleaseInDb'] = publishSiteReleaseInDb
 
   const insertInquiryInDb: PgDatabaseRepositories['insertInquiryInDb'] = async (input) => {
     const tenantId = assertUuidInput(input.tenantId, 'tenantId')
@@ -211,6 +392,7 @@ export function createSiteAndInquiryRepositories(
   }
 
   return {
+    publishSiteReleaseInDb,
     publishApprovedSiteReleaseInDb,
     insertInquiryInDb,
     listTenantInquiriesFromDb,

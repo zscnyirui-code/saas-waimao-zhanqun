@@ -203,6 +203,8 @@
         "rejected": "未通过"
       },
       "requestJitButton": "申请受控临时只读",
+      "openDetailButton": "进入租户 360 详情",
+      "openDetailHint": "可按租户号直接打开 360 详情页（接入租户目录后点击行内名称也可下钻）。",
       "tableCaption": "租户台账列表",
       "cols": {
         "tenant": "租户",
@@ -755,6 +757,180 @@
         "subtitle": "平台员工角色授予、提权与离职回收均遵循最小权限与双人复核：",
         "body": "任何新增独立复核员或高危角色授权均须由管理员发起并经第二位复核人确认，同步记录申请与执行两条审计事件。当前员工目录与 2FA 身份源（Logto）待接入。"
       }
+    },
+    "tenantDetail": {
+      "pageTitle": "租户 360 详情",
+      "backToTenants": "返回租户管理",
+      "tenantIdLabel": "租户编号",
+      "privacyBanner": "默认隐私隔离：访问租户 360 详情会写入审计日志；运营员工默认不可见商户买家联系方式、询盘原文、企业验证证照原件与支付账户。",
+      "overviewTitle": "租户五维概览",
+      "cards": {
+        "identity": {
+          "title": "身份与站点主体",
+          "hint": "主体名称、主域名、绑定状态与注册时间（数据源待接入）"
+        },
+        "trustTier": {
+          "title": "信任等级与 KYB",
+          "hint": "T0/T1/T2 信任分级与企业验证复核结论（数据源待接入）"
+        },
+        "wallet": {
+          "title": "钱包与额度",
+          "hint": "可用余额、冻结额度与本月按量消耗（数据源待接入）"
+        },
+        "modelEligibility": {
+          "title": "模型资格与路由",
+          "hint": "可用模型档位、速率上限与预算阈值（数据源待接入）"
+        },
+        "riskFlags": {
+          "title": "风险标记与处置状态",
+          "hint": "风控标记、冻结状态与申诉窗口（数据源待接入）"
+        }
+      },
+      "complianceTitle": "合规操作与受控临时只读（JIT）",
+      "complianceSubtitle": "所有写操作与临时只读访问均须填写原因并写入不可篡改审计日志；当前后端接口待接入，操作不会伪造落库成功。",
+      "jit": {
+        "title": "JIT 30 分钟受控临时只读状态机",
+        "states": {
+          "unrequested": "未申请",
+          "pending_approval": "审批中",
+          "authorized": "已授权（倒计时）"
+        },
+        "unrequestedDesc": "当前未开启临时只读授权，商户询盘原文、买家联系方式与验证文件原件保持隔离。",
+        "pendingDesc": "临时只读申请已通过表单校验，等待独立复核员审批（不能审批自己）；实时审批接口待接入，尚未落库写成功。",
+        "authorizedDesc": "临时只读视图已进入 30 分钟倒计时窗口，到期自动回收且禁止导出原文；实时数据拉取接口待接入。",
+        "countdownLabel": "剩余有效时间",
+        "exportDisabledNote": "严格只读：禁止下载、导出或复制买家原始联系信息，浏览记录持续写入审计日志。",
+        "requestButton": "申请 30 分钟临时只读",
+        "revokeButton": "提前撤销临时只读",
+        "pendingSubmitNotice": "表单校验已通过；JIT 审批接口待接入，本次仅展示审批中状态，未伪造已落库写成功。",
+        "revokePendingNotice": "撤销请求已确认；JIT 回收接口待接入，本次未伪造已落库写成功。",
+        "modal": {
+          "title": "申请 JIT 30 分钟受控临时只读",
+          "subtitle": "仅限单租户、单工单排障，批准后开始 30 分钟倒计时，到期自动失效。",
+          "auditNotice": "双审计提示：申请与执行分离为两条审计事件，且必须由第二位独立复核员审批。",
+          "scopeLabel": "只读范围",
+          "scopeOptions": {
+            "kyb-summary": "企业验证文件摘要（禁止导出）",
+            "inquiry-troubleshoot": "询盘投递排障视图（自动脱敏）"
+          },
+          "reasonLabel": "申请理由（必填）",
+          "reasonPlaceholder": "请填写与当前工单相关的排查目的，切勿填入买家隐私原文…",
+          "reasonError": "请填写必填的申请理由以供独立复核与审计留痕。",
+          "confirmButton": "提交 JIT 复核申请"
+        },
+        "revokeModal": {
+          "title": "确认提前撤销临时只读授权",
+          "subtitle": "撤销后将立即结束当前 30 分钟受控只读窗口并写入审计日志。",
+          "confirmButton": "确认撤销授权"
+        }
+      },
+      "actions": {
+        "freezeButton": "冻结 / 解冻租户",
+        "ledgerButton": "人工补账 / 冲正",
+        "freezeModal": {
+          "title": "租户冻结 / 解冻二次确认",
+          "subtitle": "高危处置动作须填写原因并走双人复核（单人值守时延时生效并事后复查）。",
+          "modeLabel": "处置动作",
+          "modeOptions": {
+            "freeze": "冻结租户（暂停发布与自动化）",
+            "unfreeze": "解冻租户（恢复正常服务）"
+          },
+          "reasonLabel": "处置原因（必填）",
+          "reasonPlaceholder": "请输入风控或合规处置依据（将写入审计日志）…",
+          "reasonError": "请填写必填的处置原因，未填原因不可提交。",
+          "confirmButton": "确认提交处置",
+          "pendingNotice": "二次确认与表单校验已通过；租户冻结/解冻后端接口待接入，本次未伪造已落库写成功。"
+        },
+        "ledgerModal": {
+          "title": "钱包人工补账 / 冲正二次确认",
+          "subtitle": "仅通过账务调整分录记录，不允许直接覆盖历史流水；须双人复核并留痕。",
+          "typeLabel": "账务调整类型",
+          "typeOptions": {
+            "credit": "人工补账 / 发放补偿额度",
+            "reversal": "冲正流水（账单争议核实后冲回）"
+          },
+          "currencyLabel": "币种",
+          "amountLabel": "调整金额（正数）",
+          "amountPlaceholder": "请输入大于 0 的金额，例如 50",
+          "amountError": "请输入大于 0 的有效金额。",
+          "reasonLabel": "调整原因与关联工单（必填）",
+          "reasonPlaceholder": "请填写账单争议单号或补偿依据…",
+          "reasonError": "请填写必填的账务调整原因。",
+          "confirmButton": "确认提交账务调整",
+          "pendingNotice": "二次确认与金额校验已通过；钱包补账/冲正后端接口待接入，本次未伪造已落库写成功。"
+        }
+      },
+      "activityTitle": "近期工作流与审计记录",
+      "activityCols": {
+        "time": "时间（UTC+8）",
+        "action": "事件 / 动作",
+        "actor": "操作人",
+        "result": "状态"
+      },
+      "activityEmptyRow": "暂无该租户的实时工作流与审计事件（审计与事件接口待接入）。"
+    },
+    "ticketDetail": {
+      "pageTitle": "商户支持工单详情",
+      "backToOverview": "返回运营总览",
+      "ticketIdLabel": "工单编号",
+      "linkedTenantLabel": "关联租户",
+      "openTenantLink": "查看租户 360",
+      "slaBadge": "首次响应目标 ≤ 1 个工作日（UTC+8）",
+      "channelLabel": "来源渠道",
+      "channelValue": "商户后台 / Chatwoot（待接入）",
+      "categoryLabel": "工单分类",
+      "priorityLabel": "优先级",
+      "emailDeliveryLabel": "邮件通知投递状态",
+      "statusTitle": "工单状态流",
+      "statusSubtitle": "覆盖待领取、处理中、已答复及邮件通知失败保底降级态；所有状态变更均需写入审计日志。",
+      "statuses": {
+        "unassigned": "待领取",
+        "in_progress": "处理中",
+        "replied": "已答复",
+        "email_failed_degraded": "邮件通知失败（保底降级）"
+      },
+      "emailDeliveryByStatus": {
+        "unassigned": "尚未发送邮件通知（待接入）",
+        "in_progress": "处理中，待答复后触发邮件同步（待接入）",
+        "replied": "已触发邮件通知同步（投递回执待接入）",
+        "email_failed_degraded": "邮件通知失败 · 已降级为站内消息保底送达"
+      },
+      "degradedAlertTitle": "邮件通知失败：已启用商户后台站内消息保底降级态",
+      "degradedAlertBody": "向商户邮箱同步工单答复失败（具体通道错误待接入）。系统已保留工单答复记录并通过商户后台站内消息保底展示，请核查邮箱投递状态或发起邮件重发。",
+      "retryEmailButton": "重试邮件通知",
+      "claimButton": "领取工单",
+      "replySectionTitle": "答复商户与邮件同步",
+      "replyLabel": "答复内容（必填）",
+      "replyPlaceholder": "请输入面向商户的排查结论或下一步指引，请勿复制第三方隐私原文…",
+      "replyError": "请填写答复内容后再提交。",
+      "replySubmitButton": "提交答复并同步通知",
+      "claimModal": {
+        "title": "确认领取当前支持工单",
+        "subtitle": "领取后工单将进入“处理中”状态并计入首次响应 SLA 计时。",
+        "confirmButton": "确认领取工单",
+        "pendingNotice": "领取确认已通过；工单领取后端接口待接入，本次未伪造已落库写成功。"
+      },
+      "replyModal": {
+        "title": "确认发送工单答复",
+        "subtitle": "发送后将写入商户后台工单会话并触发邮件通知；如邮件投递失败将自动转入站内保底降级态。",
+        "previewLabel": "即将发送的答复摘要",
+        "confirmButton": "确认发送答复",
+        "pendingNotice": "答复校验与二次确认已通过；工单答复与邮件同步接口待接入，本次未伪造已落库写成功。"
+      },
+      "retryEmailModal": {
+        "title": "确认重试邮件通知",
+        "subtitle": "将重新向商户联系人邮箱投递当前工单最新答复，并在审计日志记录重试动作。",
+        "confirmButton": "确认重发邮件",
+        "pendingNotice": "重试请求已确认；邮件通知重发后端接口待接入，本次未伪造已落库写成功。"
+      },
+      "timelineCaption": "工单流转与通知投递记录",
+      "timelineCols": {
+        "time": "时间（UTC+8）",
+        "event": "流转节点",
+        "channel": "通知通道",
+        "status": "结果"
+      },
+      "timelineEmptyRow": "暂无实时工单会话与投递日志（Chatwoot / 邮件事件源待接入）。"
     }
   }
 }

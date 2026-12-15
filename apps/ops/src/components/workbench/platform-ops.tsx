@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useId, useState } from 'react'
+import { type FormEvent, useId, useRef, useState } from 'react'
 import { KpiCard, OpsDrawerDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
 
 const OSS_COMPONENTS = ['Logto', 'LiteLLM', 'Lago', 'Novu', 'Chatwoot', 'Umami', 'Langfuse', 'Hyperswitch', 'Trigger.dev'] as const
@@ -143,6 +143,7 @@ export function ModelGatewayWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={mg.drawer.title}
         subtitle={mg.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <ol className="list-decimal space-y-3 pl-5 text-sm leading-6 text-ink">
           <li>{mg.drawer.step1}</li>
@@ -236,6 +237,7 @@ export function MeteringWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={mt.drawer.title}
         subtitle={mt.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <ul className="list-disc space-y-3 pl-5 text-sm leading-6 text-ink">
           <li>{mt.drawer.rule1}</li>
@@ -345,6 +347,7 @@ export function ComplianceWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={cp.drawer.title}
         subtitle={cp.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <div className="space-y-3 text-sm leading-6 text-ink">
           <p>{cp.drawer.body1}</p>
@@ -374,12 +377,25 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
   const entryId = useId()
   const sourceId = useId()
   const cycleId = useId()
+  const errorId = useId()
+  const entryInputRef = useRef<HTMLInputElement>(null)
+  const sourceInputRef = useRef<HTMLInputElement>(null)
+  const entryInvalid = validationError && entryName.trim() === ''
+  const sourceInvalid = validationError && sourceRef.trim() === ''
+
+  function clearStaleFeedback(nextName: string, nextSource: string) {
+    if (nextName === entryName && nextSource === sourceRef) return
+    setSubmitNotice('')
+    if (nextName.trim() && nextSource.trim()) setValidationError(false)
+  }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (entryName.trim() === '' || sourceRef.trim() === '') {
       setValidationError(true)
       setSubmitNotice('')
+      if (entryName.trim() === '') entryInputRef.current?.focus()
+      else sourceInputRef.current?.focus()
       return
     }
     setValidationError(false)
@@ -479,11 +495,17 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               {kb.drawer.entryLabel}
             </label>
             <input
+              ref={entryInputRef}
               id={entryId}
               type="text"
               required
               value={entryName}
-              onChange={(e) => setEntryName(e.target.value)}
+              aria-invalid={entryInvalid}
+              aria-describedby={entryInvalid ? errorId : undefined}
+              onChange={(e) => {
+                setEntryName(e.target.value)
+                clearStaleFeedback(e.target.value, sourceRef)
+              }}
               placeholder={kb.drawer.entryPlaceholder}
               className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
@@ -493,11 +515,17 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               {kb.drawer.sourceLabel}
             </label>
             <input
+              ref={sourceInputRef}
               id={sourceId}
               type="text"
               required
               value={sourceRef}
-              onChange={(e) => setSourceRef(e.target.value)}
+              aria-invalid={sourceInvalid}
+              aria-describedby={sourceInvalid ? errorId : undefined}
+              onChange={(e) => {
+                setSourceRef(e.target.value)
+                clearStaleFeedback(entryName, e.target.value)
+              }}
               placeholder={kb.drawer.sourcePlaceholder}
               className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
@@ -520,7 +548,7 @@ export function KnowledgeWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             </select>
           </div>
           {validationError ? (
-            <p role="alert" className="text-xs text-danger">
+            <p id={errorId} role="alert" className="text-xs text-danger">
               {kb.drawer.validationError}
             </p>
           ) : null}
@@ -641,6 +669,7 @@ export function ObservabilityWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={ob.drawer.title}
         subtitle={ob.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <p className="text-sm leading-6 text-ink">{ob.drawer.body}</p>
       </OpsDrawerDialog>
@@ -771,6 +800,7 @@ export function FeatureFlagsWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={ff.drawer.title}
         subtitle={ff.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <ul className="list-disc space-y-3 pl-5 text-sm leading-6 text-ink">
           <li>{ff.drawer.rule1}</li>
@@ -893,6 +923,7 @@ export function StaffWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         title={st.drawer.title}
         subtitle={st.drawer.subtitle}
         closeLabel={wb.common.close}
+        lightDismiss
       >
         <p className="text-sm leading-6 text-ink">{st.drawer.body}</p>
       </OpsDrawerDialog>

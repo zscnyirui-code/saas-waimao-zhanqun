@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T05:56:54.640Z",
+  "files": [
+    {
+      "path": "apps/www/tests/www-status-incidents.test.ts",
+      "sha256": "0ffcb8e42c693eec9896bd476fd5187c262982316adb233ffdbdf891cf5f31ab"
+    }
+  ]
+}

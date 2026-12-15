@@ -33,6 +33,7 @@ export interface LifecyclePanelProps {
   hideLockBanner?: boolean
   onSelectPage?: (pageId: string) => void
   onCreatePage?: (input: { route: string; title: string }) => Promise<boolean>
+  duplicating?: boolean
   onDuplicatePage?: (sourcePageId: string, newRoute: string) => void
   onRenameRoute?: (pageId: string, newRoute: string) => Promise<LifecyclePanelProps['notice']>
   onDeletePage?: (pageId: string) => void
@@ -158,6 +159,7 @@ export function LifecyclePanel({
   hideLockBanner = false,
   onSelectPage,
   onCreatePage,
+  duplicating = false,
   onDuplicatePage,
   onRenameRoute,
   onDeletePage,
@@ -304,7 +306,7 @@ export function LifecyclePanel({
                     <button
                       type="button"
                       className={BTN}
-                      disabled={isReadOnlyByLock}
+                      disabled={isReadOnlyByLock || duplicating}
                       onClick={() => {
                         const base = p.route === '/' ? '/home' : p.route
                         onDuplicatePage(p.pageId, `${base}-copy`)

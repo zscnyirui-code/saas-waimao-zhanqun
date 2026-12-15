@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T08:25:21.432Z",
+  "files": [
+    {
+      "path": "packages/catalog-facts/tests/b4-price-currency-exponent.test.ts",
+      "sha256": "63ea8951f86fe2d38100cad10df9811230db8e6e277adb5a8f764064cba6ac4a"
+    }
+  ]
+}

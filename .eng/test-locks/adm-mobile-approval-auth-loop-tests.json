@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T09:39:28.147Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-mobile-approval-auth-loop.test.ts",
+      "sha256": "22fdd32ba32afdcce1bd1bb37410a84d26cdf2c08bfe41b38255ff40752156bb"
+    }
+  ]
+}

@@ -74,7 +74,39 @@ function extractQueryTerms(text: string): string[] {
   return [...new Set(rawTerms.filter((t) => !STOPWORDS.has(t) && (t.length >= 2 || /^\d+$/.test(t))))]
 }
 
+// 此处保留复合编号内的连接符，避免把 LX15-B 的一段当作独立 LX15。
+function catalogTokens(text: string): string[] {
+  return text.toLowerCase().match(/[a-z0-9]+(?:[-_./:+\u2010\u2011][a-z0-9]+)*/g) ?? []
+}
+
+function explicitSingleModel(text: string): string | undefined {
+  const model = /(?:^|[\s('"])model\s+(?:\(\s*)?([a-z]+\d+(?:[-\u2010\u2011][a-z0-9]+)*)\b/.exec(text.toLowerCase())?.[1]
+  if (!model) return undefined
+
+  // 按不同编号计数，不把 this model 或重复同一编号当作多款；并列型号仍走通用匹配。
+  const tokens = catalogTokens(text)
+  const codes = new Set(tokens.filter((token, i) => /\d/.test(token) && (/^[a-z]/.test(token) || tokens[i - 1] === 'model')))
+  return codes.size === 1 && codes.has(model) ? model : undefined
+}
+
 function findMatchingPublishedFacts(visitorMessage: string, publishedFactsSummary: readonly string[]): string[] {
+  const model = explicitSingleModel(visitorMessage)
+  if (model) {
+    const series = /^([a-z]+\d+)[-\u2010\u2011]/.exec(model)?.[1]
+    if (!series) return publishedFactsSummary.filter((fact) => catalogTokens(fact).includes(model))
+
+    // 后缀款只在整份资料都没有型号时沿用系列说明；有型号时不能退回普通词匹配。
+    const exact: string[] = []
+    let hasModel = false
+    for (const fact of publishedFactsSummary) {
+      const tokens = catalogTokens(fact)
+      if (tokens.some((token) => /^[a-z]+\d/.test(token))) hasModel = true
+      // 一条摘要同时写了同系列的其他款，不能把整段当成所问款的规格。
+      if (tokens.includes(model) && !tokens.some((token) => token !== model && token.startsWith(series))) exact.push(fact)
+    }
+    if (hasModel) return exact
+  }
+
   const queryTerms = extractQueryTerms(visitorMessage)
   if (queryTerms.length === 0) return []
 

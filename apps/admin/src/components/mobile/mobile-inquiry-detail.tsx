@@ -1,0 +1,863 @@
+'use client'
+
+import Link from 'next/link'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import en from './mobile-inquiries-messages.en.json'
+import zhCN from './mobile-inquiries-messages.zh-CN.json'
+
+type ReplyTone = 'SHORT' | 'DETAILED' | 'FOLLOW_UP'
+
+interface PendingField {
+  readonly key: string
+  readonly kind: 'PRICE' | 'LEAD_TIME' | 'CERTIFICATION' | 'OTHER'
+  readonly label: string
+}
+
+interface OutboundMessageItem {
+  readonly id: string
+  readonly kind: string
+  readonly status: string
+  readonly toEmail: string
+  readonly subject: string
+  readonly createdAtIso: string
+  readonly deliveryEnvironment: string
+}
+
+interface InquiryDetailPayload {
+  readonly inquiry: {
+    readonly id: string
+    readonly buyerName: string | null
+    readonly buyerCompany: string | null
+    readonly buyerCountry: string | null
+    readonly buyerEmail: string | null
+    readonly buyerPhone: string | null
+    readonly channel: string
+    readonly status: string
+    readonly assigneeId: string | null
+    readonly message: string
+    readonly receivedAtIso: string
+    readonly piiRedacted: boolean
+  }
+  readonly draft: {
+    readonly id: string
+    readonly status: string
+    readonly tone: string | null
+    readonly language: string
+    readonly subject: string | null
+    readonly body: string
+    readonly translation: string | null
+    readonly translationLocale: string | null
+    readonly pendingFields: readonly PendingField[]
+    readonly sentVia: string | null
+    readonly sentAtIso: string | null
+  } | null
+  readonly outboundMessages: readonly OutboundMessageItem[]
+}
+
+export interface MobileInquiryDetailProps {
+  inquiryId: string
+  locale: string
+}
+
+const TONE_KEYS: readonly ReplyTone[] = ['SHORT', 'DETAILED', 'FOLLOW_UP']
+const LANGUAGE_OPTIONS = [
+  { value: 'en', label: 'English (en)' },
+  { value: 'es', label: 'Español (es)' },
+  { value: 'de', label: 'Deutsch (de)' },
+  { value: 'fr', label: 'Français (fr)' },
+  { value: 'ar', label: 'العربية (ar)' },
+] as const
+
+function formatTimestamp(iso: string): string {
+  return iso.length >= 16 ? iso.slice(0, 16).replace('T', ' ') : iso
+}
+
+function normalizeTone(raw: string | null | undefined): ReplyTone {
+  if (raw === 'SHORT' || raw === 'FOLLOW_UP') return raw
+  return 'DETAILED'
+}
+
+/**
+ * 手机端 M03 询盘详情、OS04 原生 <dialog> 底部操作弹层与受控双语回复工作台（UI-MB-02）：
+ * - 复用真实 GET /api/merchant/inquiries/[id]、POST .../assign、PUT .../reply-draft、POST .../reply-send
+ * - 只读角色（piiRedacted）或 403 隐藏发送与认领按钮并完整保留已输入草稿
+ * - 待确认商业承诺项（pendingFields）未清零时禁用发送并展示 RM24 拦截提示
+ * - 发送失败（409/500/断网）完整保留草稿并通过 role="alert" 诚实提示
+ */
+export function MobileInquiryDetail({ inquiryId, locale }: MobileInquiryDetailProps) {
+  const allCopy = locale === 'en' ? en : zhCN
+  const copy = allCopy.detail
+  const statusMap = allCopy.list.status as Record<string, string>
+  const sheetTitleId = useId()
+  const sheetDescId = useId()
+  const replyErrorId = useId()
+
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'forbidden' | 'not-found' | 'error'>('loading')
+  const [detail, setDetail] = useState<InquiryDetailPayload | null>(null)
+
+  const [tone, setTone] = useState<ReplyTone>('DETAILED')
+  const [replyLang, setReplyLang] = useState('en')
+  const [draftId, setDraftId] = useState<string | null>(null)
+  const [draftStatus, setDraftStatus] = useState<string | null>(null)
+  const [draftSubject, setDraftSubject] = useState('')
+  const [draftBody, setDraftBody] = useState('')
+  const [draftTranslation, setDraftTranslation] = useState('')
+  const [pendingFields, setPendingFields] = useState<readonly PendingField[]>([])
+
+  const [busyAction, setBusyAction] = useState<string | null>(null)
+  const [replyForbidden, setReplyForbidden] = useState(false)
+  const [replyError, setReplyError] = useState<string | null>(null)
+  const [invalidField, setInvalidField] = useState<'subject' | 'body' | null>(null)
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [sendReceipt, setSendReceipt] = useState<{ status: string; deliveryEnvironment: string; toEmail: string } | null>(null)
+
+  const dialogRef = useRef<HTMLDialogElement | null>(null)
+  const sheetTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const subjectRef = useRef<HTMLInputElement | null>(null)
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null)
+  const reqSeqRef = useRef(0)
+
+  const loadDetail = useCallback(async () => {
+    reqSeqRef.current += 1
+    const seq = reqSeqRef.current
+    setLoadState('loading')
+    setReplyError(null)
+
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(inquiryId)}`, {
+        method: 'GET',
+        mode: 'same-origin',
+        cache: 'no-store',
+      })
+      if (seq !== reqSeqRef.current) return
+      if (res.status === 403) {
+        setDetail(null)
+        setLoadState('forbidden')
+        return
+      }
+      if (res.status === 404) {
+        setDetail(null)
+        setLoadState('not-found')
+        return
+      }
+      if (!res.ok) {
+        setDetail(null)
+        setLoadState('error')
+        return
+      }
+      const data = (await res.json()) as InquiryDetailPayload
+      if (seq !== reqSeqRef.current) return
+      if (!data?.inquiry?.id) {
+        setDetail(null)
+        setLoadState('error')
+        return
+      }
+      setDetail(data)
+      setReplyForbidden(false)
+      if (data.draft) {
+        setDraftId(data.draft.id)
+        setDraftStatus(data.draft.status)
+        setTone(normalizeTone(data.draft.tone))
+        setReplyLang(data.draft.language || 'en')
+        setDraftSubject(data.draft.subject ?? '')
+        setDraftBody(data.draft.body ?? '')
+        setDraftTranslation(data.draft.translation ?? '')
+        setPendingFields(Array.isArray(data.draft.pendingFields) ? data.draft.pendingFields : [])
+      } else {
+        setDraftId(null)
+        setDraftStatus(null)
+        setDraftSubject('')
+        setDraftBody('')
+        setDraftTranslation('')
+        setPendingFields([])
+      }
+      setLoadState('loaded')
+    } catch {
+      if (seq !== reqSeqRef.current) return
+      setDetail(null)
+      setLoadState('error')
+    }
+  }, [inquiryId])
+
+  useEffect(() => {
+    if (!locale) return
+    void loadDetail()
+  }, [loadDetail, locale])
+
+  function openSheet() {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal()
+    } else {
+      dialog.setAttribute('open', '')
+    }
+  }
+
+  function closeSheet() {
+    const dialog = dialogRef.current
+    if (!dialog) return
+    if (typeof dialog.close === 'function') {
+      if (dialog.open) dialog.close()
+    } else {
+      dialog.removeAttribute('open')
+    }
+    sheetTriggerRef.current?.focus()
+  }
+
+  async function handleAssignSelf() {
+    if (!detail || busyAction) return
+    setBusyAction('assign')
+    setReplyError(null)
+    setStatusMessage(null)
+
+    try {
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/assign`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (res.status === 403) {
+        setReplyForbidden(true)
+        setReplyError(copy.errorReplyForbidden)
+        closeSheet()
+        return
+      }
+      if (!res.ok) {
+        setReplyError(copy.errorAssignGeneric)
+        closeSheet()
+        return
+      }
+      const data = (await res.json()) as { inquiry?: { assigneeId?: string; status?: string } }
+      setDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              inquiry: {
+                ...prev.inquiry,
+                assigneeId: data.inquiry?.assigneeId ?? prev.inquiry.assigneeId,
+                status: data.inquiry?.status ?? prev.inquiry.status,
+              },
+            }
+          : prev,
+      )
+      setStatusMessage(copy.assignSelfSuccess)
+      closeSheet()
+    } catch {
+      setReplyError(copy.errorAssignGeneric)
+      closeSheet()
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  async function persistDraft(params: { subject: string; body: string; translation: string; nextPending: readonly PendingField[]; actionTag: string }) {
+    if (!detail || busyAction) return
+    setBusyAction(params.actionTag)
+    setReplyError(null)
+    setStatusMessage(null)
+    setInvalidField(null)
+
+    try {
+      const trimmedTranslation = params.translation.trim()
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/reply-draft`, {
+        method: 'PUT',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          language: replyLang,
+          tone,
+          subject: params.subject.trim(),
+          body: params.body.trim(),
+          translation: trimmedTranslation ? trimmedTranslation : null,
+          translationLocale: trimmedTranslation ? 'zh-CN' : null,
+          pendingFields: params.nextPending,
+        }),
+      })
+      if (res.status === 403) {
+        setReplyForbidden(true)
+        setReplyError(copy.errorReplyForbidden)
+        return
+      }
+      if (!res.ok) {
+        setReplyError(copy.errorReplyGeneric)
+        return
+      }
+      const saved = (await res.json()) as {
+        draft?: {
+          id: string
+          status: string
+          subject: string | null
+          body: string
+          translation: string | null
+          pendingFields: PendingField[]
+        }
+      }
+      if (saved.draft) {
+        setDraftId(saved.draft.id)
+        setDraftStatus(saved.draft.status)
+        setDraftSubject(saved.draft.subject ?? params.subject)
+        setDraftBody(saved.draft.body ?? params.body)
+        setDraftTranslation(saved.draft.translation ?? params.translation)
+        setPendingFields(Array.isArray(saved.draft.pendingFields) ? saved.draft.pendingFields : params.nextPending)
+        setStatusMessage(copy.draftSavedStatus)
+      }
+    } catch {
+      setReplyError(copy.errorReplyGeneric)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  async function handleGenerateDraft() {
+    if (!detail) return
+    const buyer = detail.inquiry.buyerName ?? copy.buyerFallback
+    const nextSubject = draftSubject.trim() || copy.defaultDraftSubject.replace('{buyer}', buyer)
+    const nextBody = draftBody.trim() || copy.defaultDraftBody
+    const nextTranslation = draftTranslation.trim() || copy.defaultDraftTranslation
+    const nextPending: readonly PendingField[] =
+      pendingFields.length > 0 ? pendingFields : [{ key: 'unit_price', kind: 'PRICE', label: copy.defaultPendingPriceLabel }]
+
+    setDraftSubject(nextSubject)
+    setDraftBody(nextBody)
+    setDraftTranslation(nextTranslation)
+    setPendingFields(nextPending)
+
+    await persistDraft({
+      subject: nextSubject,
+      body: nextBody,
+      translation: nextTranslation,
+      nextPending,
+      actionTag: 'generate',
+    })
+  }
+
+  async function handleSaveDraft() {
+    if (!draftSubject.trim()) {
+      setInvalidField('subject')
+      setReplyError(copy.validationSubjectRequired)
+      subjectRef.current?.focus()
+      return
+    }
+    if (!draftBody.trim()) {
+      setInvalidField('body')
+      setReplyError(copy.validationBodyRequired)
+      bodyRef.current?.focus()
+      return
+    }
+    await persistDraft({
+      subject: draftSubject,
+      body: draftBody,
+      translation: draftTranslation,
+      nextPending: pendingFields,
+      actionTag: 'save',
+    })
+  }
+
+  async function handleClearPendingFields() {
+    if (!draftSubject.trim() || !draftBody.trim()) {
+      await handleSaveDraft()
+      return
+    }
+    await persistDraft({
+      subject: draftSubject,
+      body: draftBody,
+      translation: draftTranslation,
+      nextPending: [],
+      actionTag: 'clear-pending',
+    })
+  }
+
+  async function handleSendReply() {
+    if (!detail || !draftId || pendingFields.length > 0 || busyAction || replyForbidden) return
+    if (!draftSubject.trim()) {
+      setInvalidField('subject')
+      setReplyError(copy.validationSubjectRequired)
+      subjectRef.current?.focus()
+      return
+    }
+    if (!draftBody.trim()) {
+      setInvalidField('body')
+      setReplyError(copy.validationBodyRequired)
+      bodyRef.current?.focus()
+      return
+    }
+
+    setBusyAction('send')
+    setReplyError(null)
+    setStatusMessage(null)
+
+    try {
+      const idempotencyKey = `mob-reply-${draftId.replace(/[^A-Za-z0-9]/g, '').slice(0, 24)}`
+      const res = await fetch(`/api/merchant/inquiries/${encodeURIComponent(detail.inquiry.id)}/reply-send`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draftId, idempotencyKey }),
+      })
+      if (res.status === 403) {
+        setReplyForbidden(true)
+        setReplyError(copy.errorReplyForbidden)
+        return
+      }
+      if (res.status === 409) {
+        setReplyError(copy.errorReplyBlocked)
+        return
+      }
+      if (!res.ok) {
+        setReplyError(copy.errorReplyGeneric)
+        return
+      }
+      const sent = (await res.json()) as {
+        outboundMessage?: { id: string; status: string; deliveryEnvironment: string; toEmail: string }
+        draft?: { id: string; status: string }
+      }
+      if (sent.outboundMessage) {
+        const out = sent.outboundMessage
+        setSendReceipt({ status: out.status, deliveryEnvironment: out.deliveryEnvironment, toEmail: out.toEmail })
+        setDraftStatus(sent.draft?.status ?? 'SENT')
+        setDetail((prev) =>
+          prev
+            ? {
+                ...prev,
+                inquiry: {
+                  ...prev.inquiry,
+                  status: prev.inquiry.status === 'NEW' ? 'IN_PROGRESS' : prev.inquiry.status,
+                },
+                outboundMessages: [
+                  {
+                    id: out.id,
+                    kind: 'REPLY',
+                    status: out.status,
+                    toEmail: out.toEmail,
+                    subject: draftSubject.trim(),
+                    createdAtIso: new Date().toISOString(),
+                    deliveryEnvironment: out.deliveryEnvironment,
+                  },
+                  ...prev.outboundMessages,
+                ],
+              }
+            : prev,
+        )
+      }
+    } catch {
+      setReplyError(copy.errorReplyGeneric)
+    } finally {
+      setBusyAction(null)
+    }
+  }
+
+  const isReadOnly = detail?.inquiry.piiRedacted === true
+  const canMutate = Boolean(detail && !isReadOnly && !replyForbidden)
+  const buyerTitle = detail?.inquiry.buyerName ?? copy.buyerFallback
+  const statusLabel = detail ? (statusMap[detail.inquiry.status] ?? detail.inquiry.status) : ''
+
+  return (
+    <div data-mobile-inquiry-detail="" className="mx-auto max-w-2xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/inquiries"
+          className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-hover"
+        >
+          ‹ {copy.backToList}
+        </Link>
+
+        {detail ? (
+          <button
+            ref={sheetTriggerRef}
+            type="button"
+            data-action="open-actions-sheet"
+            onClick={openSheet}
+            className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+          >
+            {copy.moreActions}
+          </button>
+        ) : null}
+      </div>
+
+      {loadState === 'loading' ? (
+        <section data-detail-state="loading" aria-busy="true" className="space-y-3">
+          <h1 className="text-xl font-bold text-ink">{copy.pageTitle}</h1>
+          <div className="flex items-center gap-2 text-xs text-ink-muted">
+            <progress aria-label={copy.loadingLabel} className="h-2 w-24 accent-brand" />
+            <span>{copy.loadingLabel}</span>
+          </div>
+          <div className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="h-4 w-2/3 rounded bg-surface-muted motion-safe:animate-pulse" />
+            <div className="mt-3 h-3 w-full rounded bg-surface-muted motion-safe:animate-pulse" />
+            <div className="mt-2 h-3 w-5/6 rounded bg-surface-muted motion-safe:animate-pulse" />
+          </div>
+        </section>
+      ) : null}
+
+      {loadState === 'forbidden' || loadState === 'not-found' || loadState === 'error' ? (
+        <section
+          data-detail-state={loadState}
+          className="space-y-4 rounded-[var(--radius-card)] border border-danger/25 bg-surface p-5 shadow-[var(--shadow-card)]"
+        >
+          <h1 className="text-xl font-bold text-ink">{copy.pageTitle}</h1>
+          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger">
+            {loadState === 'forbidden' ? copy.forbiddenMessage : loadState === 'not-found' ? copy.notFoundMessage : copy.errorMessage}
+          </p>
+          {loadState === 'error' ? (
+            <button
+              type="button"
+              data-action="detail-retry"
+              onClick={() => void loadDetail()}
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+            >
+              {copy.reloadAction}
+            </button>
+          ) : null}
+        </section>
+      ) : null}
+
+      {loadState === 'loaded' && detail ? (
+        <div data-detail-state="loaded" className="space-y-4">
+          <header className="space-y-2 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h1 className="min-w-0 flex-1 break-words text-xl font-bold text-ink">{buyerTitle}</h1>
+              <span className="inline-flex shrink-0 rounded-[var(--radius-pill)] bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand">{statusLabel}</span>
+            </div>
+            <p className="text-xs text-ink-muted">
+              <time dateTime={detail.inquiry.receivedAtIso}>{formatTimestamp(detail.inquiry.receivedAtIso)}</time>
+              {' · '}
+              {detail.inquiry.channel}
+            </p>
+          </header>
+
+          {statusMessage ? (
+            <p role="status" className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink">
+              {statusMessage}
+            </p>
+          ) : null}
+
+          {detail.inquiry.status === 'NEW' && !detail.inquiry.assigneeId ? (
+            <section className="rounded-[var(--radius-card)] border border-warn/30 bg-surface p-4 shadow-[var(--shadow-card)]">
+              <p className="text-sm text-warn">{copy.escalationNotice}</p>
+            </section>
+          ) : null}
+
+          {isReadOnly ? (
+            <section data-readonly-notice="true" className="rounded-[var(--radius-card)] border border-line bg-surface-muted p-4">
+              <p className="text-sm text-ink-muted">{copy.readonlyNotice}</p>
+            </section>
+          ) : null}
+
+          {/* 买家资料卡 */}
+          <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-semibold text-ink">{copy.buyerInfoTitle}</h2>
+            <dl className="divide-y divide-line text-sm">
+              <div className="flex flex-wrap justify-between gap-2 py-2">
+                <dt className="text-ink-muted">{copy.fields.company}</dt>
+                <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.buyerCompany ?? '—'}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-2">
+                <dt className="text-ink-muted">{copy.fields.country}</dt>
+                <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.buyerCountry ?? '—'}</dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-2">
+                <dt className="text-ink-muted">{copy.fields.email}</dt>
+                <dd className="min-w-0 break-all font-medium text-ink">
+                  {detail.inquiry.piiRedacted ? copy.redactedValue : (detail.inquiry.buyerEmail ?? '—')}
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-2">
+                <dt className="text-ink-muted">{copy.fields.phone}</dt>
+                <dd className="min-w-0 break-all font-medium text-ink">
+                  {detail.inquiry.piiRedacted ? copy.redactedValue : (detail.inquiry.buyerPhone ?? '—')}
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-2">
+                <dt className="text-ink-muted">{copy.fields.assignee}</dt>
+                <dd className="min-w-0 break-words font-medium text-ink">{detail.inquiry.assigneeId ? copy.assignedValue : copy.unassignedValue}</dd>
+              </div>
+            </dl>
+          </section>
+
+          {/* 会话时间线 + RM16 发信队列明细（只读） */}
+          <section className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+            <h2 className="text-base font-semibold text-ink">{copy.timelineTitle}</h2>
+            <ol className="space-y-3">
+              <li className="rounded-[var(--radius-control)] border border-line bg-canvas p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                  <span className="font-medium text-ink">{copy.originalMessageLabel}</span>
+                  <time dateTime={detail.inquiry.receivedAtIso}>{formatTimestamp(detail.inquiry.receivedAtIso)}</time>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap break-words text-sm text-ink">{detail.inquiry.message}</p>
+              </li>
+
+              {detail.outboundMessages.map((msg) => (
+                <li key={msg.id} className="rounded-[var(--radius-control)] border border-line bg-surface-muted p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                    <span className="font-medium text-ink">
+                      {copy.outboundTitle} · {msg.status}
+                    </span>
+                    <time dateTime={msg.createdAtIso}>{formatTimestamp(msg.createdAtIso)}</time>
+                  </div>
+                  <p className="mt-1 break-words text-sm font-medium text-ink">{msg.subject}</p>
+                  <p className="mt-1 break-all text-xs text-ink-muted">
+                    {msg.toEmail} · {msg.deliveryEnvironment}
+                  </p>
+                  <p className="mt-1.5 text-xs text-ink-muted">{copy.outboundSandboxNote}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* 双语回复草稿与批准发送区 */}
+          {!isReadOnly ? (
+            <section className="space-y-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[var(--shadow-card)]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold text-ink">{copy.replySectionTitle}</h2>
+                {draftStatus ? (
+                  <span className="inline-flex rounded-[var(--radius-pill)] bg-surface-muted px-2.5 py-0.5 text-xs text-ink-muted">{draftStatus}</span>
+                ) : null}
+              </div>
+
+              {replyError ? (
+                <p
+                  id={replyErrorId}
+                  data-reply-error="true"
+                  role="alert"
+                  className="rounded-[var(--radius-control)] bg-danger-soft px-3.5 py-3 text-sm text-danger"
+                >
+                  {replyError}
+                </p>
+              ) : null}
+
+              {sendReceipt ? (
+                <p
+                  data-send-receipt="true"
+                  role="status"
+                  className="rounded-[var(--radius-control)] border border-brand/25 bg-brand-soft px-3.5 py-3 text-sm text-ink"
+                >
+                  {copy.sendReceiptPrefix} ({sendReceipt.status} · {sendReceipt.toEmail}) {copy.sendReceiptSuffix}
+                </p>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label htmlFor="m-reply-tone" className="block text-sm font-medium text-ink">
+                    {copy.toneLabel}
+                  </label>
+                  <select
+                    id="m-reply-tone"
+                    name="tone"
+                    value={tone}
+                    onChange={(e) => setTone(normalizeTone(e.target.value))}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    {TONE_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {copy.tones[key]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="m-reply-lang" className="block text-sm font-medium text-ink">
+                    {copy.languageLabel}
+                  </label>
+                  <select
+                    id="m-reply-lang"
+                    name="language"
+                    value={replyLang}
+                    onChange={(e) => setReplyLang(e.target.value)}
+                    className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink"
+                  >
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="m-reply-subject" className="block text-sm font-medium text-ink">
+                  {copy.subjectLabel}
+                </label>
+                <input
+                  ref={subjectRef}
+                  id="m-reply-subject"
+                  name="subject"
+                  type="text"
+                  value={draftSubject}
+                  aria-invalid={invalidField === 'subject' ? 'true' : undefined}
+                  aria-describedby={invalidField === 'subject' && replyError ? replyErrorId : undefined}
+                  onChange={(e) => {
+                    setDraftSubject(e.target.value)
+                    if (invalidField === 'subject') setInvalidField(null)
+                  }}
+                  className="min-h-11 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-base text-ink aria-[invalid=true]:border-danger"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="m-reply-body" className="block text-sm font-medium text-ink">
+                  {copy.bodyLabel}
+                </label>
+                <textarea
+                  ref={bodyRef}
+                  id="m-reply-body"
+                  name="body"
+                  rows={5}
+                  value={draftBody}
+                  aria-invalid={invalidField === 'body' ? 'true' : undefined}
+                  aria-describedby={invalidField === 'body' && replyError ? replyErrorId : undefined}
+                  onChange={(e) => {
+                    setDraftBody(e.target.value)
+                    if (invalidField === 'body') setInvalidField(null)
+                  }}
+                  className="w-full rounded-[var(--radius-control)] border border-line-strong bg-surface p-3 text-base text-ink aria-[invalid=true]:border-danger"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="m-reply-translation" className="block text-sm font-medium text-ink">
+                  {copy.translationLabel}
+                </label>
+                <textarea
+                  id="m-reply-translation"
+                  name="translation"
+                  rows={3}
+                  value={draftTranslation}
+                  onChange={(e) => setDraftTranslation(e.target.value)}
+                  className="w-full rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-base text-ink"
+                />
+              </div>
+
+              {pendingFields.length > 0 ? (
+                <div className="space-y-2 rounded-[var(--radius-control)] border border-warn/30 bg-canvas p-3.5">
+                  <p className="text-sm font-semibold text-warn">{copy.pendingTitle}</p>
+                  <p className="text-xs text-ink-muted">{copy.pendingHint}</p>
+                  <ul className="list-disc space-y-1 ps-5 text-xs text-ink">
+                    {pendingFields.map((pf) => (
+                      <li key={pf.key}>
+                        {pf.label} ({pf.kind})
+                      </li>
+                    ))}
+                  </ul>
+                  {canMutate ? (
+                    <button
+                      type="button"
+                      data-action="clear-pending-fields"
+                      disabled={busyAction !== null}
+                      onClick={() => void handleClearPendingFields()}
+                      className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
+                    >
+                      {copy.clearPendingAction}
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {canMutate ? (
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
+                  <button
+                    type="button"
+                    data-action="generate-draft"
+                    disabled={busyAction !== null}
+                    onClick={() => void handleGenerateDraft()}
+                    className="ui-interactive ui-press-outline inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
+                  >
+                    {copy.generateDraftAction}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="save-draft"
+                    disabled={busyAction !== null}
+                    onClick={() => void handleSaveDraft()}
+                    className="ui-interactive ui-press-outline inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover disabled:opacity-60"
+                  >
+                    {copy.saveDraftAction}
+                  </button>
+                  <button
+                    type="button"
+                    data-action="send-reply"
+                    disabled={busyAction !== null || !draftId || pendingFields.length > 0}
+                    onClick={() => void handleSendReply()}
+                    className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
+                  >
+                    {busyAction === 'send' ? copy.sendingLabel : copy.sendReplyAction}
+                  </button>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {/* 原生 <dialog> 底部操作弹层（OS04 分给自己 + 刷新 + 提醒设置；不加冗余 role="dialog" / aria-modal） */}
+          <dialog
+            ref={dialogRef}
+            data-mobile-actions-sheet=""
+            aria-labelledby={sheetTitleId}
+            aria-describedby={sheetDescId}
+            className="m-auto w-[min(100%,28rem)] rounded-[var(--radius-card)] border border-line bg-surface p-5 text-ink shadow-[var(--shadow-floating)] overscroll-contain backdrop:bg-scrim backdrop:overflow-hidden backdrop:overscroll-contain max-sm:mb-0 max-sm:mt-auto max-sm:w-full max-sm:rounded-b-none max-sm:rounded-t-2xl"
+          >
+            <div className="space-y-4">
+              <div className="space-y-1">
+                <h2 id={sheetTitleId} className="text-base font-semibold text-ink">
+                  {copy.sheetTitle}
+                </h2>
+                <p id={sheetDescId} className="text-xs text-ink-muted">
+                  {copy.sheetDescription}
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                {canMutate ? (
+                  <button
+                    type="button"
+                    data-action="assign-self"
+                    disabled={busyAction !== null}
+                    onClick={() => void handleAssignSelf()}
+                    className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
+                  >
+                    {copy.assignSelfAction}
+                  </button>
+                ) : null}
+
+                <p className="rounded-[var(--radius-control)] bg-surface-muted px-3 py-2 text-xs text-ink-muted">{copy.transferColleagueNote}</p>
+
+                <button
+                  type="button"
+                  data-action="sheet-refresh-detail"
+                  onClick={() => {
+                    closeSheet()
+                    void loadDetail()
+                  }}
+                  className="ui-interactive ui-press-outline inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                >
+                  {copy.refreshDetailAction}
+                </button>
+
+                <Link
+                  href="/inquiries/escalation"
+                  className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                >
+                  {copy.escalationSettingsLink}
+                </Link>
+
+                <button
+                  type="button"
+                  data-action="close-actions-sheet"
+                  onClick={closeSheet}
+                  className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] border border-line bg-canvas px-4 text-sm font-medium text-ink-muted hover:bg-surface-hover hover:text-ink"
+                >
+                  {copy.closeSheetAction}
+                </button>
+              </div>
+            </div>
+          </dialog>
+        </div>
+      ) : null}
+    </div>
+  )
+}
