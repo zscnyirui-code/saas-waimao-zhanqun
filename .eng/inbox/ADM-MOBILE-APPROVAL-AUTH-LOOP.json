@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-APPROVAL-AUTH-LOOP",
+      "text": "现代 Web 指南：form-factor-adaptation, accessibility, forms。在独占路径 apps/admin/src/app/mobile/** 与 apps/admin/src/components/mobile/**（未触碰 mobile-home-worklist.tsx 主体）内完成 UI-MB-03..05 闭环：1) 新增 mobile-auth-guard.ts（sanitizeMobileReturnPath / buildMobileLoginRedirectUrl / requireMobileSession，携带安全编码的 next 与 returnTo 回跳参数并拦截开放重定向）与 mobile-auth-loop.tsx（401 会话过期 role=alert + aria-live=assertive 双语提示条与原生 dialog ActionSheet 重登弹层，完整保留在途审批列表与已填退回备注现场）；2) 新增 mobile-approval-workbench.tsx 与 /mobile/approvals、/mobile 路由页，接通 GET/PATCH /api/merchant/quotes、POST /api/merchant/quotes/[quoteId]/send、GET /api/merchant/facts、POST /api/merchant/facts/[factId]/confirm、GET/POST /api/releases 与 GET /api/releases/[releaseId]/qa-report，实现待审事实依据展示、空价行阻断、同步互斥锁幂等防连点、站点质检预检/受控发布（含 422 阻断保留线上版本）与暂停自动化二次确认诚实回执；3) 390x844 视口零横向溢出（min-w-0 + overflow-wrap:anywhere）、全量交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值；4) J2-03 测试先行一次锁定 apps/admin/tests/adm-mobile-approval-auth-loop.test.ts（8/8 通过），@platform/admin 全套 adm-*/移动端/UI/认证/路由回归测试 100% 通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-MOBILE-APPROVAL-AUTH-LOOP",
+      "title": "打通商户移动工作台审批流、站点状态快捷动作与登录过期闭环",
+      "summary": "新增 /mobile/approvals 与 /mobile 移动工作台及双语重登闭环组件，接通真实报价审批签发/退回、发布前事实确认、站点质检预检/受控发布与自动化安全暂停确认，支持未登录安全回跳与 401 现场保留提示，全面满足 390x844 零溢出与 >=44px 触控规范。"
+    }
+  ]
+}
