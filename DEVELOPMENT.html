@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：客户工作台接入 CRM 随访与商机基线实时概览、详情深链与原生 dialog 隐私导出删除二次确认（ADM-CUSTOMERS-CRM-LIVE）</h3>
+      <p>为 /customers 客户工作台新增受控实时模式直连 due-followups 与 edit-baselines 接口，完整覆盖加载骨架、BigInt 精确汇总、空态与 401/403/500 重试闭环，并在客户详情抽屉补齐四类 CRM 子专页深链及基于原生 &lt;dialog&gt; 的结构化隐私导出与确认词匹配隐私删除审计回执。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（ADM-ASSETS-STORAGE-LIVE）</h3>
       <p>在 /assets 与 AssetsDesktopWorkbench 中实装受控实时存储用量直连（GET /api/merchant/assets/storage-usage 三态闭环）、JPG/PNG/WebP/PDF/MP4 与大小预检、SHA-256 及同名同大小去重定位、仅重试失败项、对象存储未接入诚实本地预检降级，以及五类素材分组筛选与文件名/大小/时间排序。</p>
     </article>

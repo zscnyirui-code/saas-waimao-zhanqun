@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "8126b52e688be75e07afdeacc044af4767a0fd0497841fffbeb9ee95efe7ae38",
+  "head": "561ef17787d523c0d95f4fdb33dd06d4e787459d3d74750438e9ed99e3cf48de",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6293,
+  "seq": 6295,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -25922,6 +25922,28 @@
       "status": "ready",
       "title": "客户页按需查看本人未关闭商机、跟进日和内部预计金额",
       "updated_at": "2026-12-13T20:46:54.732Z"
+    },
+    "ADM-CUSTOMERS-CRM-LIVE": {
+      "accept": "在独占路径 apps/admin/src/components/desktop/sales-customers.tsx、apps/admin/src/app/customers/page.tsx、apps/admin/src/app/customers/customers-crm-model.ts 与 apps/admin/tests/adm-customers-crm-live.test.ts 内交付 UI-DK-03 客户工作台实时闭环：新增受控实时模式 liveCrm（/customers/page.tsx 默认开启，直接挂载工作台的既有锁测默认 false 确保 100% 零破坏所有 adm-crm-* 与 adm-desk-sales 锁测），直连 GET /api/crm/deals/due-followups 与 GET /api/crm/deals/edit-baselines（cache: 'no-store'）完成加载骨架、BigInt 精确汇总、空态及 401/403/500 诚实告警与一键重试；客户详情抽屉补齐 /customers/follow-ups、/customers/open-deals、/customers/import、/customers/reschedule 深链入口，并提供原生 <dialog> 隐私数据导出（结构化 JSON 预览与导出回执）与需精确匹配确认词的隐私删除拦截（后端未接删除接口时诚实降级并记录审计回执，绝不伪造永久擦除数据库）；Tokens v2 零硬编码色值、全控件 min-h-11、390px/1440px 零溢出、中英双语零混排。",
+      "attempts": 0,
+      "created_at": "2026-12-15T17:25:58.283Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-CUSTOMERS-CRM-LIVE",
+      "kind": "feature",
+      "module": "D4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：dialog, forms, accessibility。在独占路径 apps/admin/src/components/desktop/sales-customers.tsx、apps/admin/src/app/customers/page.tsx、apps/admin/src/app/customers/customers-crm-model.ts 与 apps/admin/tests/adm-customers-crm-live.test.ts 内完成 UI-DK-03 客户工作台闭环：1) 建立纯领域模块 customers-crm-model.ts，严格校验 GET /api/crm/deals/due-followups 与 GET /api/crm/deals/edit-baselines 响应，采用 BigInt 精确按币种汇总预计金额（零浮点精度损耗与假汇率折算），并提供零混排零内部代号的对称双语字典；2) 在 SalesCustomersDesktop 新增受控实时模式 liveCrm（customers/page.tsx 默认开启并启用路由级入口守卫，直接挂载组件的既有锁测默认 false），使用 AbortController 与序号防竞态并发请求双接口（cache: 'no-store'），完整覆盖加载骨架屏、就绪汇总与派生商机跟进行、诚实空态、401 登录跳转/403 无权提示/500 服务暂不可用告警及一键重试恢复，100% 兼容全部既有 adm-crm-* 与 adm-desk-sales 锁测；3) 客户详情抽屉内置 /customers/follow-ups、/customers/open-deals、/customers/import、/customers/reschedule 快捷深链入口；4) 隐私数据导出与隐私删除申请均采用遵循 MWG dialog 的原生 <dialog> + showModal()（无冗余 role/aria-modal，Esc 仅关模态框并保留父级详情抽屉且精准归焦触发按钮）：导出弹窗展示脱敏结构化 JSON 预览并在确认后登记可核验导出回执；删除弹窗强制要求精确输入目标客户名称（空值/大小写不符/首尾空白均拦截零触发并设置 aria-invalid 与 role=alert 提示），后端联系人擦除接口未接入时诚实展示降级说明并记录 PENDING_BACKEND_ERASURE 审计回执，绝不伪造已永久擦除数据库；5) 全交互控件满足 min-h-11（>=44px）、Tokens v2 零硬编码色值。J2-03 先红后锁再绿：adm-customers-crm-live.test.ts（0/5 红基线 -> 一次锁定 -> 5/5 全绿，verify-tests ok:true）。",
+          "ts": "2026-12-15T17:25:58.501Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "客户工作台直连 CRM 随访与商机基线 API、详情抽屉与隐私导出删除确认闭环（UI-DK-03 / P1）",
+      "updated_at": "2026-12-15T17:25:58.501Z"
     },
     "ADM-DELIVERY-RECEIPTS": {
       "accept": "站点发布台交付冒烟核验三态（核验中/通过/失败自动退回 vN 且线上 LIVE 版本回读不变）、诚实 TLS/域名证书状态、多语覆盖摘要与复制 DNS/预览地址确定性回执；历史版本 >=44px 查看质检报告原生 <dialog> 抽屉接入 GET /api/releases/[releaseId]/qa-report；新增 /mobile/qa-archive 390px 单列零横向溢出手机发布检查与历史质检归档页（含 loading.tsx/error.tsx）；J2-03 锁测与全套门禁通过。",
