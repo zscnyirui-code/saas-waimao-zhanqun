@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-UI-MOUNT-CLOSEOUT",
+      "title": "未挂载 UI 组件收口：编辑器区块属性面板、手机询盘更多底部弹层与内容工作台入口",
+      "kind": "feature",
+      "priority": "P1"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-UI-MOUNT-CLOSEOUT",
+      "text": "处理遗漏核查报告 §2-1 的三处已合入未挂载收口：1) editor-client.tsx 以默认折叠按钮（>=44px）挂载 #1269 EditorBlockPropsWorkbench；2) mobile-inquiry-detail.tsx 挂载 #1256 MobileInquiryMoreSheet（OG10），保留原有 OS04 弹层零破坏并诚实降级未接入的导出/标记垃圾接口；3) app-shell.tsx 顶栏挂载 /content 内容工作台入口，不修改被 FRZ-09 锁定的 14 项 DESKTOP_NAV。已查本地 modern-web-guidance：dialog、navigation-drawer、accessibility、form-factor-adaptation。J2-03 锁测 .eng/test-locks/adm-ui-mount-closeout-tests.json。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-UI-MOUNT-CLOSEOUT",
+      "title": "未挂载 UI 组件收口（编辑器属性面板 / OG10 底部弹层 / 内容工作台入口）",
+      "summary": "将已合入的 EditorBlockPropsWorkbench 挂入 /editor 折叠工作区、MobileInquiryMoreSheet 挂入 /inquiries/[inquiryId]、/content 入口挂入 AppShell 顶栏。"
+    }
+  ]
+}

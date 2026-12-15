@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
+import { getLocale, getTranslations } from 'next-intl/server'
 import type { ReactNode } from 'react'
 import { signOut } from '@/app/login/actions'
 import { Button } from '@/components/ui/button'
@@ -15,10 +15,11 @@ import { NavIcon } from './nav-icons'
 
 /** 后台的外壳：桌面端深色左侧导航（与 Figma AppSidebar 一致），手机端底部五个入口（与 Figma TabBar 一致）；语言切换在页头。 */
 export async function AppShell({ current, title, children }: { current: string; title: string; children: ReactNode }) {
-  const t = await getTranslations()
+  const [t, locale] = await Promise.all([getTranslations(), getLocale()])
   // 外部系统都走内置或沙盒实现时（本机档位），页头挂“沙盒”标识，免得把假实现当成真的（共用规范：沙盒不写成真实集成）
   const sandbox = isLocalProfile()
   const isCurrent = (href: string): boolean => isCurrentPath(current, href)
+  const contentEntryLabel = locale === 'en' ? 'Content' : '内容工作台'
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
@@ -57,9 +58,17 @@ export async function AppShell({ current, title, children }: { current: string; 
             <CommandPalette items={DESKTOP_NAV} current={current} />
             <QuickShareDialog current={current} pageTitle={title} />
             <Link
+              href="/content"
+              data-nav-content-entry="true"
+              aria-current={isCurrent('/content') ? 'page' : undefined}
+              className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
+            >
+              {contentEntryLabel}
+            </Link>
+            <Link
               href="/editor"
               aria-current={isCurrent('/editor') ? 'page' : undefined}
-              className="ui-interactive hidden min-h-10 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
+              className="ui-interactive hidden min-h-11 items-center rounded-[var(--radius-control)] border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-hover hover:text-ink aria-[current=page]:border-brand aria-[current=page]:text-brand sm:inline-flex"
             >
               {t('editor.entry')}
             </Link>
