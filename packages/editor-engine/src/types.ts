@@ -288,6 +288,7 @@ export interface VisualEditorEngine {
   updateGlobalThemeOverrides(ctx: TenantContext, overrides: ThemeOverrides): SiteSettings
   configureInquiryForm(ctx: TenantContext, settings: InquiryFormSettings): InquiryFormSettings
   getInquiryFormSettings(ctx: TenantContext): InquiryFormSettings
+  getConfiguredInquiryFormSettings?(ctx: TenantContext): InquiryFormSettings | null
   lintPageRealtime(
     ctx: TenantContext,
     input: {

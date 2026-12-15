@@ -609,13 +609,18 @@ export function createReleaseLifecycleAndAiBuilder(deps: ReleaseLifecycleAndAiBu
       const effectiveLivePages: readonly { readonly route: string; readonly contentFingerprint: string }[] =
         input.livePages ??
         (currentLive
-          ? deriveHtmlRoutesFromFiles(currentLive.record.files).map((route) => {
+          ? deriveHtmlRoutesFromFiles(currentLive.record.files).flatMap((route) => {
               const fileKey = route === '/' ? 'index.html' : `${route.slice(1)}/index.html`
               const rawContent = currentLive.record.files[fileKey]?.content ?? ''
-              return {
-                route,
-                contentFingerprint: createHash('sha256').update(rawContent, 'utf8').digest('hex'),
+              if (rawContent.includes('data-buyer-page="') || rawContent.includes('data-buyer-inquiry-flow="')) {
+                return []
               }
+              return [
+                {
+                  route,
+                  contentFingerprint: createHash('sha256').update(rawContent, 'utf8').digest('hex'),
+                },
+              ]
             })
           : [])
 

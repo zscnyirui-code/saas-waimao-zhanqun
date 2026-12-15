@@ -65,8 +65,9 @@ export async function PUT(request: Request, context: { params: Promise<{ dealId:
       const { rows: allowed } = await tx.query("SELECT 1 WHERE app_member_can($1::uuid,'inquiry.reply','write')", [session.tenantId])
       if (!allowed.length) return failure('forbidden')
       const scope = [session.tenantId, dealId, member.id]
+      // Format the SQL DATE without shifting it through the session's time zone.
       const { rows } = await tx.query<{ stage: string; date: string | null }>(
-        "SELECT stage,to_char(next_follow_up_on,'YYYY-MM-DD') AS date FROM deal WHERE tenant_id=$1 AND id=$2 AND owner_membership_id=$3 FOR UPDATE",
+        "SELECT stage,to_char(next_follow_up_on::timestamp without time zone,'YYYY-MM-DD') AS date FROM deal WHERE tenant_id=$1 AND id=$2 AND owner_membership_id=$3 FOR UPDATE",
         scope,
       )
       const deal = rows[0]

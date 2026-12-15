@@ -4,7 +4,7 @@
 // 复用 UploadDropzone、Button、SegmentedControl、SortableHeader、SkeletonCard、SkeletonTable、Breadcrumb、Sheet、DataRow；
 // 诚实展示 0 B 存储用量并保留 /assets/usage 逻辑字节数明细入口。
 import Link from 'next/link'
-import { useEffect, useId, useRef, useState } from 'react'
+import { type DragEvent, useEffect, useId, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -12,7 +12,7 @@ import { SegmentedControl, SegmentedControlItem } from '@/components/ui/segmente
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { SkeletonCard, SkeletonTable } from '@/components/ui/skeleton'
 import { SortableHeader, type SortDirection } from '@/components/ui/sortable-header'
-import { UploadDropzone, type UploadDropzoneState } from '@/components/ui/upload-dropzone'
+import { UploadDropzone } from '@/components/ui/upload-dropzone'
 import {
   ASSET_FILTER_KEYS,
   ASSET_SORT_KEYS,
@@ -51,7 +51,7 @@ export function AssetsDesktopWorkbench({
   const [sortColumn, setSortColumn] = useState<AssetSortKey | null>(null)
   const [sortDir, setSortDir] = useState<SortDirection>('none')
 
-  const [uploadState, setUploadState] = useState<UploadDropzoneState>('default')
+  const [draggingFiles, setDraggingFiles] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState(0)
   const [detailOpen, setDetailOpen] = useState(false)
   const [folderOpen, setFolderOpen] = useState(false)
@@ -61,6 +61,10 @@ export function AssetsDesktopWorkbench({
   useEffect(() => {
     setViewState(initialState)
   }, [initialState])
+
+  const showFileDrag = (event: DragEvent<HTMLFieldSetElement>) => {
+    if (event.dataTransfer?.types?.includes('Files')) setDraggingFiles(true)
+  }
 
   const handleSort = (column: AssetSortKey) => {
     if (sortColumn !== column) {
@@ -98,18 +102,26 @@ export function AssetsDesktopWorkbench({
       </header>
 
       {/* D11 上传投放区 — 复用 UploadDropzone 原语 */}
-      <UploadDropzone
-        inputRef={pickerRef}
-        state={uploadState}
-        title={a.dropTitle}
-        hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}
-        accept="image/*,video/*,.pdf"
-        multiple
-        onFilesSelected={(files) => {
-          setSelectedFiles(files.length)
-          setUploadState('done')
+      <fieldset
+        aria-label={a.uploadAsset}
+        onDragEnter={showFileDrag}
+        onDragOver={showFileDrag}
+        onDragLeave={({ currentTarget, relatedTarget }) => {
+          if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) return
+          setDraggingFiles(false)
         }}
-      />
+        onDrop={() => setDraggingFiles(false)}
+      >
+        <UploadDropzone
+          inputRef={pickerRef}
+          state={draggingFiles ? 'dragover' : selectedFiles > 0 ? 'done' : 'default'}
+          title={a.dropTitle}
+          hint={selectedFiles > 0 ? `${a.selectedHint} (${selectedFiles})` : a.dropHint}
+          accept="image/*,video/*,.pdf"
+          multiple
+          onFilesSelected={(files) => setSelectedFiles(files.length)}
+        />
+      </fieldset>
 
       {/* D11 筛选胶囊与网格/列表切换工具栏 (8:1302) */}
       <div role="toolbar" aria-label={a.toolbarLabel} className="flex flex-wrap items-center justify-between gap-3">

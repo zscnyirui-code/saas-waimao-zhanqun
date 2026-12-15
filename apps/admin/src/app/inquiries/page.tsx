@@ -11,6 +11,7 @@ import { requireSession } from '@/server/session'
 import { readAssignedAction } from './assigned-action'
 import en from './escalation/en.json'
 import zhCN from './escalation/zh-CN.json'
+import { readMessageAction } from './message-action'
 import { ReplyTemplates } from './reply-templates'
 
 export const dynamic = 'force-dynamic'
@@ -37,10 +38,12 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
         <SalesInquiriesDesktop
           key={randomUUID()}
           readAssignedAction={readAssignedAction}
+          readMessageAction={readMessageAction}
           locale={locale}
           initialState={parseDesktopViewState(params.state)}
           escalationHref="/inquiries/escalation"
           escalationLabel={escalationLabel}
+          liveEnabled={true}
         />
       </div>
 

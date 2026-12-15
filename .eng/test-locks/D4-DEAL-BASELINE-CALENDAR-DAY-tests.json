@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-13T21:02:20.361Z",
+  "files": [
+    {
+      "path": "packages/db-repositories/tests/d4-deal-baseline-calendar-day.test.ts",
+      "sha256": "b4b25f4d1a3280803142117e0da10b3d2f5287def224a7edfeee9e995274ac30"
+    }
+  ]
+}

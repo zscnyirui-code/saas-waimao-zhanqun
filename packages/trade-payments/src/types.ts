@@ -5,7 +5,7 @@ import type { AuditSink, TenantContext } from '@platform/core'
 
 export type QuoteStatus = 'DRAFT' | 'SENT' | 'VIEWED' | 'ACCEPTED' | 'EXPIRED' | 'SUPERSEDED' | 'CONVERTED_TO_ORDER'
 export type PaymentRequestStatus = 'PENDING' | 'PROCESSING' | 'SUCCEEDED' | 'FAILED' | 'EXPIRED' | 'REFUNDED' | 'DISPUTED'
-export type IncotermCode = 'EXW' | 'FOB' | 'CIF' | 'DDP' | 'DAP'
+export type IncotermCode = 'EXW' | 'FCA' | 'CPT' | 'CIP' | 'DAP' | 'DPU' | 'DDP' | 'FAS' | 'FOB' | 'CFR' | 'CIF'
 
 export interface QuoteLineItem {
   readonly sku: string
@@ -13,6 +13,7 @@ export interface QuoteLineItem {
   readonly quantity: number
   readonly unitPriceMinor: number
   readonly sourceFactId?: string | null
+  readonly unit?: string | null
 }
 
 export interface LockedPayoutAccount {

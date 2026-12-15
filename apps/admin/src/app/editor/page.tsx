@@ -8,9 +8,11 @@ import { getDb } from '@/server/db'
 import { listSitePages, type SitePageSummary } from '@/server/editor-lifecycle'
 import { type LoadHomeResult, loadHomeDraft } from '@/server/pages'
 import { requireSession } from '@/server/session'
+import { recordLoadedPageSiteSettings, resolveInitialCanvasBaseThemeId } from '@/server/site-theme'
 import { CreateHome } from './create-home'
 import { demoHomePage, type EditorLocale, requiredBlockIdsOf } from './demo-page'
 import { EditorClient } from './editor-client'
+import { FormInventory } from './form-inventory'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
 import { SavedVersions } from './saved-versions'
@@ -44,8 +46,18 @@ async function loadPageDraftById(
   locale: EditorLocale,
 ): Promise<Extract<LoadHomeResult, { status: 'ok' }> | null> {
   return db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
-    const res = await tx.query<{ id: string; site_id: string; route: string; draft_version: number; draft_data: PageDoc }>(
-      `SELECT id, site_id, route, draft_version, draft_data FROM page WHERE id = $1 AND tenant_id = $2`,
+    const res = await tx.query<{
+      id: string
+      site_id: string
+      route: string
+      draft_version: number
+      draft_data: PageDoc
+      site_settings?: unknown
+    }>(
+      `SELECT id, site_id, route, draft_version, draft_data,
+              (SELECT s.settings FROM site s WHERE s.id = page.site_id AND s.tenant_id = page.tenant_id) AS site_settings
+         FROM page
+        WHERE id = $1 AND tenant_id = $2`,
       [pageId, session.tenantId],
     )
     const row = res.rows[0]
@@ -62,7 +74,7 @@ async function loadPageDraftById(
         for (const f of facts.rows) factValues[f.id] = formatFactValue(f.value)
       }
     }
-    return {
+    const out = {
       status: 'ok' as const,
       pageId: row.id,
       siteId: row.site_id,
@@ -72,6 +84,8 @@ async function loadPageDraftById(
       factBindings: [],
       factValues,
     }
+    recordLoadedPageSiteSettings(out, row.site_id, row.site_settings)
+    return out
   })
 }
 
@@ -83,9 +97,10 @@ export default async function EditorPage(props?: EditorPageProps) {
   const rawPageId = typeof resolvedParams?.pageId === 'string' ? resolvedParams.pageId.trim() : undefined
   const requestedPageId = rawPageId && UUID_RE.test(rawPageId) ? rawPageId : undefined
 
-  // 数据库不可用（连不上、查询失败）或没有站点：退回本机演示模式
+  // 数据库不可用（连不上、查询失败）或没有站点：退回离线草稿（示例首页，修改不保存）
   let loaded: LoadHomeResult | { status: 'missing' } | null = null
   let initialPages: SitePageSummary[] | undefined
+  let initialBaseThemeId: string | undefined
   try {
     const db = await getDb()
     if (requestedPageId) {
@@ -95,6 +110,7 @@ export default async function EditorPage(props?: EditorPageProps) {
       loaded = await loadHomeDraft(db, session, locale)
     }
     if (loaded?.status === 'ok' && loaded.page) {
+      initialBaseThemeId = await resolveInitialCanvasBaseThemeId(db, session, loaded)
       try {
         initialPages = await listSitePages(db, session)
       } catch {
@@ -118,10 +134,11 @@ export default async function EditorPage(props?: EditorPageProps) {
         initialPage={loaded.page}
         locale={locale}
         requiredBlockIds={requiredBlockIdsOf(loaded.page)}
-        persisted={{ pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
+        persisted={{ siteId: loaded.siteId, pageId: loaded.pageId, draftVersion: loaded.draftVersion }}
         currentRoute={loaded.route}
         initialPages={initialPages}
         factValues={loaded.factValues}
+        {...(initialBaseThemeId ? { baseThemeId: initialBaseThemeId } : {})}
       />
     )
   } else if (loaded?.status === 'no_page') {
@@ -146,6 +163,7 @@ export default async function EditorPage(props?: EditorPageProps) {
         // 历史仅属于本次服务端加载。刷新或切换成员、页面、语言时丢弃旧结果，不把会话标识传给客户端。
         <SavedVersions key={randomUUID()} pageId={loaded.pageId} locale={locale} copy={locale === 'en' ? en : zhCN} />
       ) : null}
+      {loaded?.status === 'ok' && loaded.page ? <FormInventory key={randomUUID()} siteId={loaded.siteId} pageId={loaded.pageId} locale={locale} /> : null}
       {body}
     </AppShell>
   )

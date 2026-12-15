@@ -30,7 +30,7 @@ export async function listOwnDealEditBaselinesInDb(
       // Match the follow-up and forecast PUT permissions in the same snapshot as the page.
       // A permitted member with no matching deals gets one NULL row; denial gets no rows.
       const { rows } = await tx.query<BaselineRow>(
-        `SELECT d.id, to_char(d.next_follow_up_on, 'YYYY-MM-DD') AS day, d.amount_minor::text AS amount, d.currency
+        `SELECT d.id, to_char(d.next_follow_up_on::timestamp, 'YYYY-MM-DD') AS day, d.amount_minor::text AS amount, d.currency
            FROM tenant t
            JOIN membership m ON m.tenant_id = t.id AND m.user_id = $2 AND m.status = 'ACTIVE'
            LEFT JOIN deal d ON d.tenant_id = t.id AND d.owner_membership_id = m.id

@@ -4,7 +4,8 @@
 //    升级图片（assetId/alt 预览与编辑）、链接（安全协议校验）、按钮、主视觉媒体、枚举多选与列表数组（增删与上下排序）。
 import { ICONS, INQUIRY_FIELDS, idSchema, isSafeUrl, type Link } from '@platform/sitespec'
 import type { CustomField } from '@puckeditor/core'
-import type { CSSProperties, ReactElement } from 'react'
+import { type CSSProperties, type ReactElement, useState } from 'react'
+import { type EditorMediaAsset, evaluateFactualPhotoSelection, getFactualPhotoGuardCopy, isAiOrigin } from './factual-photo-guard.ts'
 
 export type EditorLocale = 'zh-CN' | 'en'
 export type PlatformKind = 'fact' | 'readonly-json'
@@ -28,7 +29,7 @@ const TEXT = {
     altText: '替代文字 (Alt)',
     clear: '清除',
     addImage: '设置图片',
-    samplePreset: '选用演示图',
+    samplePreset: '使用示例图片',
     linkKind: '链接目标',
     kindInquiry: '跳转询盘表单',
     kindUrl: '外部链接 (https/mailto/tel)',
@@ -77,7 +78,7 @@ const TEXT = {
     altText: 'Alt text',
     clear: 'Clear',
     addImage: 'Add image',
-    samplePreset: 'Use sample image',
+    samplePreset: 'Use example image',
     linkKind: 'Link target',
     kindInquiry: 'Jump to inquiry form',
     kindUrl: 'External URL (https/mailto/tel)',
@@ -326,6 +327,8 @@ function ImageEditorBody({
   allowClear,
   readOnly,
   idPrefix,
+  factualPhotoSlot = false,
+  mediaAssets,
 }: {
   value: unknown
   onChange: (next: unknown) => void
@@ -333,26 +336,137 @@ function ImageEditorBody({
   allowClear: boolean
   readOnly?: boolean
   idPrefix: string
+  factualPhotoSlot?: boolean
+  mediaAssets?: readonly EditorMediaAsset[]
 }): ReactElement {
   const t = TEXT[locale]
+  const guardCopy = getFactualPhotoGuardCopy(locale, 'desktop')
+  const [guardError, setGuardError] = useState<string | null>(null)
   const img = value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as { assetId?: unknown; alt?: unknown }) : null
   const assetId = typeof img?.assetId === 'string' ? img.assetId : ''
   const alt = typeof img?.alt === 'string' ? img.alt : ''
   const assetInvalid = assetId !== '' && !idSchema.safeParse(assetId).success
 
+  const selectAsset = (asset: EditorMediaAsset): void => {
+    const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'desktop' })
+    if (!decision.allowed) {
+      setGuardError(decision.detail)
+      return
+    }
+    setGuardError(null)
+    onChange({ assetId: asset.assetId, alt: asset.alt ?? alt })
+  }
+
+  const handleManualAssetId = (nextRaw: string): void => {
+    const nextId = nextRaw.trim()
+    if (factualPhotoSlot && mediaAssets && nextId !== '') {
+      const matched = mediaAssets.find((a) => a.assetId === nextId)
+      if (matched) {
+        const decision = evaluateFactualPhotoSelection({ factualPhotoSlot: true, asset: matched, locale, surface: 'desktop' })
+        if (!decision.allowed) {
+          setGuardError(decision.detail)
+          return
+        }
+      }
+    }
+    setGuardError(null)
+    onChange({ assetId: nextId, alt })
+  }
+
+  const guardPanel = factualPhotoSlot ? (
+    <div
+      data-edit-guard="true"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        padding: 8,
+        borderRadius: 6,
+        border: '1px solid #e2e8f0',
+        background: '#f8fafc',
+      }}
+    >
+      <div style={{ fontWeight: 600, fontSize: 12, color: '#0f172a' }}>{guardCopy.title}</div>
+      <div style={{ fontSize: 12, color: '#475569' }}>{guardCopy.description}</div>
+      {mediaAssets && mediaAssets.length > 0 ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {mediaAssets.map((asset) => {
+            const decision = evaluateFactualPhotoSelection({ factualPhotoSlot, asset, locale, surface: 'desktop' })
+            const blocked = !decision.allowed
+            const badgeText = blocked ? guardCopy.blockedBadge : guardCopy.allowedBadge
+            const sourceLabel = isAiOrigin(asset.origin) ? guardCopy.blockedLabel : guardCopy.allowedLabel
+            return (
+              <button
+                key={asset.assetId}
+                type="button"
+                disabled={readOnly}
+                data-asset-option={asset.assetId}
+                data-asset-origin={asset.origin}
+                data-asset-blocked={blocked ? 'true' : 'false'}
+                aria-disabled={blocked ? 'true' : undefined}
+                onClick={() => selectAsset(asset)}
+                style={{
+                  ...btnStyle,
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  textAlign: 'left',
+                  padding: '6px 8px',
+                  borderColor: blocked ? '#fecaca' : asset.assetId === assetId ? '#2563eb' : '#cbd5e1',
+                  background: blocked ? '#fef2f2' : '#ffffff',
+                }}
+              >
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span style={{ display: 'block', fontWeight: 500, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {asset.label || asset.alt || asset.assetId.slice(0, 13)}
+                  </span>
+                  <span style={{ display: 'block', fontSize: 11, color: '#64748b' }}>{sourceLabel}</span>
+                </span>
+                <span
+                  style={{
+                    flexShrink: 0,
+                    padding: '2px 6px',
+                    borderRadius: 999,
+                    fontSize: 11,
+                    fontWeight: 600,
+                    background: blocked ? '#fee2e2' : '#dcfce7',
+                    color: blocked ? '#b91c1c' : '#166534',
+                  }}
+                >
+                  {badgeText}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+      {guardError ? (
+        <span id={`${idPrefix}-guard-error`} role="alert" aria-live="assertive" style={{ color: '#dc2626', fontSize: 12, fontWeight: 500 }}>
+          {guardError}
+        </span>
+      ) : null}
+    </div>
+  ) : null
+
   if (!img) {
     return (
-      <div style={{ ...cardStyle, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ color: '#94a3b8' }}>{t.empty}</span>
-        <button type="button" disabled={readOnly} style={btnSoftStyle} onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: '' })}>
-          {t.addImage}
-        </button>
+      <div style={cardStyle}>
+        {guardPanel}
+        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+          <span style={{ color: '#94a3b8' }}>{t.empty}</span>
+          <button type="button" disabled={readOnly} style={btnSoftStyle} onClick={() => onChange({ assetId: SAMPLE_ASSET_ID, alt: '' })}>
+            {t.addImage}
+          </button>
+        </div>
       </div>
     )
   }
 
   return (
     <div style={cardStyle}>
+      {guardPanel}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div
           aria-hidden="true"
@@ -392,10 +506,11 @@ function ImageEditorBody({
           spellCheck={false}
           autoComplete="off"
           disabled={readOnly}
-          aria-invalid={assetInvalid || undefined}
-          style={{ ...inputStyle, borderColor: assetInvalid ? '#dc2626' : '#e2e8f0' }}
+          aria-invalid={assetInvalid || Boolean(guardError) || undefined}
+          aria-describedby={guardError ? `${idPrefix}-guard-error` : undefined}
+          style={{ ...inputStyle, borderColor: assetInvalid || guardError ? '#dc2626' : '#e2e8f0' }}
           value={assetId}
-          onChange={(e) => onChange({ assetId: e.target.value.trim(), alt })}
+          onChange={(e) => handleManualAssetId(e.target.value)}
         />
       </label>
       {assetInvalid ? (
@@ -419,14 +534,27 @@ function ImageEditorBody({
   )
 }
 
-export function makeImageField(locale: EditorLocale, opts: { allowClear?: boolean } = {}): PlatformField {
+export function makeImageField(
+  locale: EditorLocale,
+  opts: { allowClear?: boolean; factualPhotoSlot?: boolean; mediaAssets?: readonly EditorMediaAsset[] } = {},
+): PlatformField {
+  const factualPhotoSlot = opts.factualPhotoSlot === true
   return {
     type: 'custom',
     platformKind: 'readonly-json',
     editorKind: 'image',
     render: ({ value, onChange, name, id, readOnly }) => (
-      <div data-field={name} data-kind="readonly-json" data-editor-kind="image">
-        <ImageEditorBody value={value} onChange={onChange} locale={locale} allowClear={opts.allowClear ?? true} readOnly={readOnly} idPrefix={id || name} />
+      <div data-field={name} data-kind="readonly-json" data-editor-kind="image" data-factual-photo-slot={factualPhotoSlot ? 'true' : 'false'}>
+        <ImageEditorBody
+          value={value}
+          onChange={onChange}
+          locale={locale}
+          allowClear={opts.allowClear ?? true}
+          readOnly={readOnly}
+          idPrefix={id || name}
+          factualPhotoSlot={factualPhotoSlot}
+          mediaAssets={opts.mediaAssets}
+        />
       </div>
     ),
   }
@@ -621,8 +749,9 @@ export function makeButtonField(locale: EditorLocale, opts: { allowClear?: boole
 
 // ---------------------------------------------------------------- Hero Media 编辑器
 
-export function makeHeroMediaField(locale: EditorLocale): PlatformField {
+export function makeHeroMediaField(locale: EditorLocale, opts: { factualPhotoSlot?: boolean; mediaAssets?: readonly EditorMediaAsset[] } = {}): PlatformField {
   const t = TEXT[locale]
+  const factualPhotoSlot = opts.factualPhotoSlot === true
   return {
     type: 'custom',
     platformKind: 'readonly-json',
@@ -650,7 +779,13 @@ export function makeHeroMediaField(locale: EditorLocale): PlatformField {
       }
 
       return (
-        <div data-field={name} data-kind="readonly-json" data-editor-kind="media" style={cardStyle}>
+        <div
+          data-field={name}
+          data-kind="readonly-json"
+          data-editor-kind="media"
+          data-factual-photo-slot={factualPhotoSlot ? 'true' : 'false'}
+          style={cardStyle}
+        >
           <label htmlFor={`${id || name}-mkind`} style={labelStyle}>
             <span>{t.mediaKind}</span>
             <select id={`${id || name}-mkind`} disabled={readOnly} style={inputStyle} value={kind} onChange={(e) => switchKind(e.target.value)}>
@@ -668,6 +803,8 @@ export function makeHeroMediaField(locale: EditorLocale): PlatformField {
               allowClear={false}
               readOnly={readOnly}
               idPrefix={`${id || name}-img`}
+              factualPhotoSlot={factualPhotoSlot}
+              mediaAssets={opts.mediaAssets}
             />
           ) : null}
           {kind === 'carousel' && Array.isArray(m.images) ? (
@@ -716,6 +853,8 @@ export function makeHeroMediaField(locale: EditorLocale): PlatformField {
                     allowClear={false}
                     readOnly={readOnly}
                     idPrefix={`${id || name}-slide-${idx}`}
+                    factualPhotoSlot={factualPhotoSlot}
+                    mediaAssets={opts.mediaAssets}
                   />
                 </div>
               ))}
@@ -773,6 +912,8 @@ export function makeHeroMediaField(locale: EditorLocale): PlatformField {
                 allowClear={false}
                 readOnly={readOnly}
                 idPrefix={`${id || name}-poster`}
+                factualPhotoSlot={factualPhotoSlot}
+                mediaAssets={opts.mediaAssets}
               />
             </div>
           ) : null}

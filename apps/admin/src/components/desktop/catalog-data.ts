@@ -95,6 +95,7 @@ export interface CatalogCopy {
       save: string
       tabsLabel: string
       tabs: Record<ProductDetailTabKey, string>
+      sectionUnavailable: string
       paramsTitle: string
       addFromLedger: string
       paramsEmptyLabel: string
@@ -272,6 +273,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
           seo: 'SEO',
           versions: '版本历史',
         },
+        sectionUnavailable: '此分区尚未接入产品数据。',
         paramsTitle: '参数（事实引用）',
         addFromLedger: '从事实账本添加',
         paramsEmptyLabel: '已绑定事实参数',
@@ -307,7 +309,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       intakeTitle: '资料进件',
       intakeAllLabel: '进件队列未接入',
       dropTitle: '本地选取资料预览（进件服务未接入）',
-      dropHint: '支持 PDF、Excel、图片等格式；当前仅演示文件选取，不触发上传或解析',
+      dropHint: '支持 PDF、Excel、图片等格式；进件与解析服务待接入，当前仅支持本地预览文件信息',
       queueEmptyTitle: '进件队列未接入',
       queueEmptyBody: '当前工作台暂未连接资料进件与自动解析服务，选择本地文件不会触发上传、解析或复核。',
       ledgerTitle: '候选事实 · 数据源未接入',
@@ -482,6 +484,7 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
           seo: 'SEO',
           versions: 'History',
         },
+        sectionUnavailable: 'Product data not connected.',
         paramsTitle: 'Specifications (Fact citations)',
         addFromLedger: 'Add from fact ledger',
         paramsEmptyLabel: 'Linked fact parameters',
@@ -517,7 +520,8 @@ export const CATALOG_COPY: Record<CatalogLocale, CatalogCopy> = {
       intakeTitle: 'Document intake',
       intakeAllLabel: 'Intake queue not connected',
       dropTitle: 'Preview local file selection (intake not connected)',
-      dropHint: 'Supports PDF, Excel, and image formats; local selection only without upload or parsing',
+      dropHint:
+        'Supports PDF, Excel, and image formats; document intake and parsing services are pending connection, so only local file metadata preview is available',
       queueEmptyTitle: 'Intake queue not connected',
       queueEmptyBody: 'Document intake and automated extraction are not connected yet; selecting local files does not upload, parse, or queue them for review.',
       ledgerTitle: 'Candidate facts · Not connected',

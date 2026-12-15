@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T04:44:21.006Z",
+  "files": [
+    {
+      "path": "apps/renderer/tests/c1-buyer-zhtw-coverage.test.ts",
+      "sha256": "c77832984ce1e75e81f85da9a60d46786477eb6550a1e69b2b303ceee146ebc9"
+    }
+  ]
+}

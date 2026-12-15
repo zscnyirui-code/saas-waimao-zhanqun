@@ -1,11 +1,11 @@
 'use client'
 
 // Figma 7mr9fvY1SlHWP3QUu2ndvK [2:2] · D10 资料与事实 (8:971) + D36 事实账本批量核验与术语库 (46:4703)。
-// 与 adm-fact-pending-sync / adm-fact-dnt-inventory / adm-fact-pending-session / adm-fact-incoterms 全部锁测兼容：
-// 初始渲染 main#main 内零 form/input/textarea/select（UploadDropzone 置于打开后的 Sheet Portal 中）、零额外 fetch、
-// 原样保留 /facts/incoterms 链接、空态文案绝不使用锁测敏感字面量。
+// 与 adm-fact-pending-sync / adm-fact-dnt-inventory / adm-fact-pending-session / adm-fact-incoterms / adm-fact-unconnected-states 全部锁测兼容：
+// 初始渲染 main#main 内零 form/input/textarea/select（新建候选事实与 UploadDropzone 均置于打开后的 Sheet Portal 中）、零自动 fetch、
+// 零 <li><bdi>、原样保留 /facts/incoterms 链接与 D36 顶栏徽标结构，空态文案绝不使用锁测敏感字面量。
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { type MouseEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
@@ -27,7 +27,6 @@ import {
   normalizeCatalogLocale,
 } from './catalog-data'
 
-// 仅统计本次本地选择。关闭时随原生选择器卸载，避免下次打开时沿用旧计数。
 function IntakeSelection({ copy }: { copy: CatalogCopy['facts']['uploadSheet'] }) {
   const [count, setCount] = useState(0)
   return (
@@ -42,29 +41,168 @@ function IntakeSelection({ copy }: { copy: CatalogCopy['facts']['uploadSheet'] }
   )
 }
 
+function useDrawerFocus(setOpen: (open: boolean) => void) {
+  const opener = useRef<HTMLButtonElement | null>(null)
+  function openFrom(event: MouseEvent<HTMLButtonElement>) {
+    opener.current = event.currentTarget
+    setOpen(true)
+  }
+
+  function restoreFocus(event: Event) {
+    const button = opener.current
+    if (!button) return
+    const { activeElement, body } = button.ownerDocument
+    if (activeElement && activeElement !== body) return
+    opener.current = null
+    if (!button.isConnected || button.matches(':disabled') || button.closest('[hidden], [inert], [aria-disabled="true"], [aria-hidden="true"]')) return
+    if (button.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) === false) return
+    button.focus()
+    if (button.ownerDocument.activeElement === button) event.preventDefault()
+  }
+
+  return { openFrom, restoreFocus }
+}
+
+export interface MerchantFactRowView {
+  readonly id: string
+  readonly subjectType: string
+  readonly subjectId: string | null
+  readonly subjectLabel: string | null
+  readonly attributeKey: string
+  readonly valueDisplay: string
+  readonly riskLevel: string
+  readonly status: string
+  readonly effectiveStatus: 'pending' | 'confirmed' | 'expired' | 'rejected' | 'superseded'
+  readonly effectiveExpired: boolean
+  readonly validUntil: string | null
+  readonly updatedAtIso: string
+}
+
+export interface MerchantFactsSnapshotView {
+  readonly utcToday: string
+  readonly counts: {
+    readonly pending: number
+    readonly confirmed: number
+    readonly expired: number
+    readonly rejected: number
+  }
+  readonly items: readonly MerchantFactRowView[]
+}
+
+const LIVE_FACT_COPY = {
+  'zh-CN': {
+    loadLedger: '读取事实账本',
+    openCreate: '新建候选事实',
+    confirmAction: '人工确认',
+    statusConfirmed: '已确认有效',
+    statusPending: '候选待确认',
+    statusExpired: 'UTC 已到期不可对外使用',
+    statusRejected: '已驳回',
+    createSheetTitle: '录入企业或产品候选事实',
+    createSheetDesc: '新录入条目统一以候选状态（DRAFT）保存，经有权限成员人工确认后方可被页面与商品详情引用。',
+    attrKeyLabel: '属性键（小写英文与下划线，例如 workshop_summary）',
+    textValueLabel: '事实文本内容',
+    validUntilLabel: '有效截止日期（UTC YYYY-MM-DD，可选）',
+    submitDraft: '保存为候选事实',
+    submitting: '正在保存…',
+    errorHighRisk: '高风险事实需先具备通过一致性核验的证据文件或证书，当前无法直接确认。',
+    errorGeneric: '操作未完成，请核对属性键格式或权限。',
+  },
+  en: {
+    loadLedger: 'Load ledger',
+    openCreate: 'New candidate fact',
+    confirmAction: 'Confirm fact',
+    statusConfirmed: 'Confirmed active',
+    statusPending: 'Candidate draft',
+    statusExpired: 'UTC expired (blocked for storefront)',
+    statusRejected: 'Rejected',
+    createSheetTitle: 'Add Company or Product Candidate Fact',
+    createSheetDesc: 'Entries are saved as candidate drafts and require explicit human confirmation before storefront usage.',
+    attrKeyLabel: 'Attribute key (lowercase snake_case, e.g. workshop_summary)',
+    textValueLabel: 'Fact text value',
+    validUntilLabel: 'Valid until date (UTC YYYY-MM-DD, optional)',
+    submitDraft: 'Save candidate fact',
+    submitting: 'Saving…',
+    errorHighRisk: 'High-risk facts require verified supporting evidence before confirmation.',
+    errorGeneric: 'Could not complete fact operation. Verify key format and permissions.',
+  },
+} as const
+
 export function FactsDesktopWorkbench({
   locale,
   incotermsTitle,
   initialState = 'empty',
+  liveEnabled = false,
+  initialSnapshot = null,
 }: {
   locale: string
   incotermsTitle: string
   initialState?: CatalogViewState
+  liveEnabled?: boolean
+  initialSnapshot?: MerchantFactsSnapshotView | null
 }) {
-  const copy = CATALOG_COPY[normalizeCatalogLocale(locale)]
+  const normLocale = normalizeCatalogLocale(locale)
+  const copy = CATALOG_COPY[normLocale]
   const f = copy.facts
+  const lt = LIVE_FACT_COPY[normLocale]
 
   const [viewState, setViewState] = useState<CatalogViewState>(initialState)
   const [statusTab, setStatusTab] = useState<FactStatusKey>('pending')
   const [sortColumn, setSortColumn] = useState<FactSortKey | null>(null)
   const [sortDir, setSortDir] = useState<SortDirection>('none')
 
+  const [snapshot, setSnapshot] = useState<MerchantFactsSnapshotView | null>(initialSnapshot)
+  const [liveBusy, setLiveBusy] = useState(false)
+  const [liveError, setLiveError] = useState<string | null>(null)
+
   const [uploadOpen, setUploadOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [attrKey, setAttrKey] = useState('')
+  const [textVal, setTextVal] = useState('')
+  const [validUntil, setValidUntil] = useState('')
+
+  const uploadFocus = useDrawerFocus(setUploadOpen)
+  const auditFocus = useDrawerFocus(setAuditOpen)
+  const createFocus = useDrawerFocus(setCreateOpen)
 
   useEffect(() => {
     setViewState(initialState)
   }, [initialState])
+
+  useEffect(() => {
+    if (initialSnapshot !== null) {
+      setSnapshot(initialSnapshot)
+    }
+  }, [initialSnapshot])
+
+  const filteredItems = useMemo(() => {
+    if (!snapshot) return []
+    const list = snapshot.items.filter((item) => item.effectiveStatus === statusTab)
+    if (sortColumn && sortDir !== 'none') {
+      const factor = sortDir === 'asc' ? 1 : -1
+      list.sort((a, b) => {
+        const av =
+          sortColumn === 'fact'
+            ? a.attributeKey
+            : sortColumn === 'value'
+              ? a.valueDisplay
+              : sortColumn === 'confidence'
+                ? a.riskLevel
+                : (a.subjectLabel ?? a.subjectType)
+        const bv =
+          sortColumn === 'fact'
+            ? b.attributeKey
+            : sortColumn === 'value'
+              ? b.valueDisplay
+              : sortColumn === 'confidence'
+                ? b.riskLevel
+                : (b.subjectLabel ?? b.subjectType)
+        return av.localeCompare(bv) * factor
+      })
+    }
+    return list
+  }, [snapshot, statusTab, sortColumn, sortDir])
 
   const handleSort = (column: FactSortKey) => {
     if (sortColumn !== column) {
@@ -75,6 +213,121 @@ export function FactsDesktopWorkbench({
     const next = cycleSortDirection(sortDir)
     setSortDir(next)
     if (next === 'none') setSortColumn(null)
+  }
+
+  function recomputeCounts(items: readonly MerchantFactRowView[]) {
+    const counts = { pending: 0, confirmed: 0, expired: 0, rejected: 0 }
+    for (const item of items) {
+      if (item.effectiveStatus === 'pending') counts.pending += 1
+      else if (item.effectiveStatus === 'confirmed') counts.confirmed += 1
+      else if (item.effectiveStatus === 'expired') counts.expired += 1
+      else if (item.effectiveStatus === 'rejected') counts.rejected += 1
+    }
+    return counts
+  }
+
+  async function handleLoadLedger() {
+    if (!liveEnabled || liveBusy) return
+    setLiveBusy(true)
+    setLiveError(null)
+    try {
+      const res = await fetch('/api/merchant/facts', { method: 'GET', mode: 'same-origin', cache: 'no-store' })
+      if (!res.ok) {
+        setLiveError(lt.errorGeneric)
+        return
+      }
+      const data = (await res.json()) as MerchantFactsSnapshotView
+      setSnapshot(data)
+    } catch {
+      setLiveError(lt.errorGeneric)
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
+  async function handleCreateDraft() {
+    if (!liveEnabled || liveBusy) return
+    const key = attrKey.trim()
+    const val = textVal.trim()
+    if (!key || !val) {
+      setLiveError(lt.errorGeneric)
+      return
+    }
+    setLiveBusy(true)
+    setLiveError(null)
+    try {
+      const res = await fetch('/api/merchant/facts', {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subjectType: 'COMPANY',
+          subjectId: null,
+          attributeKey: key,
+          value: { t: 'text', text: val },
+          validUntil: validUntil.trim() || null,
+        }),
+      })
+      if (!res.ok) {
+        setLiveError(lt.errorGeneric)
+        return
+      }
+      const created = (await res.json()) as { fact: MerchantFactRowView }
+      setSnapshot((prev) => {
+        const nextItems = [created.fact, ...(prev?.items ?? [])]
+        return {
+          utcToday: prev?.utcToday ?? new Date().toISOString().slice(0, 10),
+          items: nextItems,
+          counts: recomputeCounts(nextItems),
+        }
+      })
+      setStatusTab('pending')
+      setAttrKey('')
+      setTextVal('')
+      setValidUntil('')
+      setCreateOpen(false)
+    } catch {
+      setLiveError(lt.errorGeneric)
+    } finally {
+      setLiveBusy(false)
+    }
+  }
+
+  async function handleConfirmFact(factId: string) {
+    if (!liveEnabled || liveBusy) return
+    setLiveBusy(true)
+    setLiveError(null)
+    try {
+      const res = await fetch(`/api/merchant/facts/${factId}/confirm`, {
+        method: 'POST',
+        mode: 'same-origin',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      })
+      if (res.status === 409) {
+        setLiveError(lt.errorHighRisk)
+        return
+      }
+      if (!res.ok) {
+        setLiveError(lt.errorGeneric)
+        return
+      }
+      const confirmed = (await res.json()) as { fact: MerchantFactRowView }
+      setSnapshot((prev) => {
+        const nextItems = (prev?.items ?? []).map((item) => (item.id === confirmed.fact.id ? confirmed.fact : item))
+        return {
+          utcToday: prev?.utcToday ?? new Date().toISOString().slice(0, 10),
+          items: nextItems,
+          counts: recomputeCounts(nextItems),
+        }
+      })
+    } catch {
+      setLiveError(lt.errorGeneric)
+    } finally {
+      setLiveBusy(false)
+    }
   }
 
   return (
@@ -89,10 +342,34 @@ export function FactsDesktopWorkbench({
           <Button asChild variant="outline" className="ui-press-outline">
             <Link href="/facts/incoterms">{incotermsTitle}</Link>
           </Button>
-          <Button type="button" variant="outline" className="ui-press-outline" onClick={() => setUploadOpen(true)}>
+          {liveEnabled ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                data-fact-live-action="refresh"
+                className="ui-press-outline"
+                disabled={liveBusy}
+                onClick={() => void handleLoadLedger()}
+              >
+                {lt.loadLedger}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                data-fact-live-action="open-create"
+                className="ui-press-outline"
+                disabled={liveBusy}
+                onClick={createFocus.openFrom}
+              >
+                {lt.openCreate}
+              </Button>
+            </>
+          ) : null}
+          <Button type="button" variant="outline" className="ui-press-outline" onClick={uploadFocus.openFrom}>
             {f.uploadAction}
           </Button>
-          <Button type="button" variant="default" className="ui-press-primary" onClick={() => setAuditOpen(true)}>
+          <Button type="button" variant="default" className="ui-press-primary" onClick={auditFocus.openFrom}>
             {f.batchAuditAction}
           </Button>
         </div>
@@ -109,7 +386,7 @@ export function FactsDesktopWorkbench({
 
           <button
             type="button"
-            onClick={() => setUploadOpen(true)}
+            onClick={uploadFocus.openFrom}
             className="ui-interactive flex min-h-24 w-full flex-col items-center justify-center gap-1.5 rounded-[var(--radius-control)] border border-dashed border-line-strong bg-canvas px-4 py-6 text-center hover:border-brand hover:bg-brand-soft"
           >
             <span className="type-body-strong text-ink">{f.dropTitle}</span>
@@ -140,6 +417,12 @@ export function FactsDesktopWorkbench({
             </SegmentedControl>
           </div>
 
+          {liveError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] border border-danger bg-danger-soft px-3 py-2 text-xs text-danger">
+              {liveError}
+            </p>
+          ) : null}
+
           {viewState === 'loading' ? (
             <SkeletonTable rows={4} columns={4} label={copy.common.loadingLabel} />
           ) : viewState === 'error' ? (
@@ -167,15 +450,65 @@ export function FactsDesktopWorkbench({
                     </th>
                   </tr>
                 </thead>
-                <tbody>
-                  <tr>
-                    <td colSpan={FACT_SORT_KEYS.length + 1} className="px-5 py-10 text-center">
-                      <div className="mx-auto max-w-md space-y-1.5">
-                        <p className="type-body-strong text-ink">{f.tableEmptyTitle}</p>
-                        <p className="type-body text-ink-muted">{f.tableEmptyBody}</p>
-                      </div>
-                    </td>
-                  </tr>
+                <tbody className="divide-y divide-line">
+                  {filteredItems.length === 0 ? (
+                    <tr>
+                      <td colSpan={FACT_SORT_KEYS.length + 1} className="px-5 py-10 text-center">
+                        <div className="mx-auto max-w-md space-y-1.5">
+                          <p className="type-body-strong text-ink">{f.tableEmptyTitle}</p>
+                          <p className="type-body text-ink-muted">{f.tableEmptyBody}</p>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredItems.map((row) => (
+                      <tr key={row.id} className="hover:bg-surface-hover">
+                        <td className="px-3 py-3 text-xs font-mono text-ink">{row.attributeKey}</td>
+                        <td className="px-3 py-3 text-sm text-ink">{row.valueDisplay}</td>
+                        <td className="px-3 py-3 text-xs text-ink-muted">
+                          <span>{row.riskLevel}</span>
+                          {row.validUntil ? <span className="ml-2 tabular-nums">UTC {row.validUntil}</span> : null}
+                        </td>
+                        <td className="px-3 py-3 text-xs">
+                          <span
+                            data-fact-effective-status={row.effectiveStatus}
+                            className={`inline-flex rounded-[var(--radius-pill)] px-2.5 py-0.5 font-medium ${
+                              row.effectiveStatus === 'confirmed'
+                                ? 'bg-ok-soft text-ok'
+                                : row.effectiveStatus === 'expired'
+                                  ? 'bg-danger-soft text-danger'
+                                  : 'bg-warn-soft text-warn'
+                            }`}
+                          >
+                            {row.effectiveStatus === 'confirmed'
+                              ? lt.statusConfirmed
+                              : row.effectiveStatus === 'expired'
+                                ? lt.statusExpired
+                                : row.effectiveStatus === 'rejected'
+                                  ? lt.statusRejected
+                                  : lt.statusPending}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          {row.status === 'DRAFT' ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              data-fact-live-action="confirm"
+                              data-fact-id={row.id}
+                              disabled={liveBusy}
+                              onClick={() => void handleConfirmFact(row.id)}
+                            >
+                              {lt.confirmAction}
+                            </Button>
+                          ) : (
+                            <span className="text-xs text-ink-muted">{row.subjectLabel ?? row.subjectType}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -208,9 +541,63 @@ export function FactsDesktopWorkbench({
         <DataRow label={f.auditRuleLabel} value={f.auditRuleValue} />
       </section>
 
+      {/* 新建候选事实抽屉（仅在 createOpen=true 时于 Portal 内挂载 input，确保初始 main#main 零表单元素） */}
+      <Sheet open={createOpen} onOpenChange={setCreateOpen}>
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={createFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
+          <SheetHeader>
+            <SheetTitle className="type-h2 text-ink">{lt.createSheetTitle}</SheetTitle>
+            <SheetDescription className="type-body text-ink-muted">{lt.createSheetDesc}</SheetDescription>
+          </SheetHeader>
+          {createOpen ? (
+            <div className="space-y-3">
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.attrKeyLabel}</span>
+                <input
+                  type="text"
+                  data-fact-field="attributeKey"
+                  value={attrKey}
+                  onChange={(e) => setAttrKey(e.target.value)}
+                  className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.textValueLabel}</span>
+                <input
+                  type="text"
+                  data-fact-field="textValue"
+                  value={textVal}
+                  onChange={(e) => setTextVal(e.target.value)}
+                  className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium text-ink">
+                <span>{lt.validUntilLabel}</span>
+                <input
+                  type="text"
+                  data-fact-field="validUntil"
+                  placeholder="2027-12-31"
+                  value={validUntil}
+                  onChange={(e) => setValidUntil(e.target.value)}
+                  className="min-h-10 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-sm text-ink"
+                />
+              </label>
+              <Button
+                type="button"
+                data-fact-live-action="submit-draft"
+                disabled={liveBusy}
+                onClick={() => void handleCreateDraft()}
+                className="min-h-11 w-full"
+              >
+                {liveBusy ? lt.submitting : lt.submitDraft}
+              </Button>
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+
       {/* 上传 / 导入资料抽屉（Portal 挂载 UploadDropzone，不向主树初始注入 input） */}
       <Sheet open={uploadOpen} onOpenChange={setUploadOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-lg gap-4 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={uploadFocus.restoreFocus} className="w-full max-w-lg gap-4 p-6">
           <SheetHeader>
             <SheetTitle className="type-h2 text-ink">{f.uploadSheet.title}</SheetTitle>
             <SheetDescription className="type-body text-ink-muted">{f.uploadSheet.description}</SheetDescription>
@@ -222,7 +609,7 @@ export function FactsDesktopWorkbench({
 
       {/* D36 批量复核抽屉 */}
       <Sheet open={auditOpen} onOpenChange={setAuditOpen}>
-        <SheetContent side="right" closeLabel={copy.common.close} className="w-full max-w-2xl gap-5 p-6">
+        <SheetContent side="right" closeLabel={copy.common.close} onCloseAutoFocus={auditFocus.restoreFocus} className="w-full max-w-2xl gap-5 p-6">
           <Breadcrumb aria-label={f.auditSheet.title}>
             <BreadcrumbList>
               <BreadcrumbItem>

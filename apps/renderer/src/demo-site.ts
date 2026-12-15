@@ -46,7 +46,7 @@ function inquiryForm(id: string, title: string, submitLabel: string, successMess
 
 const EN: Readonly<Record<keyof typeof PAGE_IDS, PageData>> = {
   HOME: {
-    root: { props: { title: 'Home', description: 'Demo storefront rendered locally. Sample content only.' } },
+    root: { props: { title: 'Home', description: 'Commercial LED lighting manufacturer for global B2B projects.' } },
     content: [
       {
         type: 'Hero',
@@ -54,40 +54,45 @@ const EN: Readonly<Record<keyof typeof PAGE_IDS, PageData>> = {
           id: 'demo-home-hero',
           _v: 1,
           headline: 'Demo storefront (sample content)',
-          subheadline: 'This site is generated from built-in demo data to show that the buyer site starts locally.',
+          subheadline: 'Explore commercial LED lighting solutions or send a direct project inquiry.',
           media: { kind: 'none' },
           align: 'start',
         },
       },
       inquiryForm(
         'demo-home-inquiry',
-        'Send a test inquiry',
+        'Send an inquiry',
         'Send inquiry',
-        'Thank you. This is a demo site.',
+        'Thank you. Your inquiry has been received.',
         'By submitting this form you agree that we process your contact details to reply.',
       ),
     ],
   },
   CONTACT: {
-    root: { props: { title: 'Contact', description: 'Contact form of the demo storefront.' } },
+    root: { props: { title: 'Contact', description: 'Contact our export sales team for quotations and technical support.' } },
     content: [
       inquiryForm(
         'demo-contact-inquiry',
         'Contact us',
         'Submit inquiry',
-        'Thank you. This is a demo site.',
+        'Thank you. Your inquiry has been received.',
         'By submitting this form you agree that we process your contact details to reply.',
       ),
     ],
   },
-  PRIVACY: richText('demo-privacy', 'Privacy Policy', 'Demo privacy policy.', 'Demo content: business contact details are only used to answer inquiries.'),
-  TERMS: richText('demo-terms', 'Terms of Service', 'Demo terms of service.', 'Demo content: quotations are subject to written confirmation.'),
+  PRIVACY: richText(
+    'demo-privacy',
+    'Privacy Policy',
+    'How business contact details are handled for trade inquiries.',
+    'Demo content: business contact details are only used to answer inquiries.',
+  ),
+  TERMS: richText('demo-terms', 'Terms of Service', 'General trade quotation and supply terms.', 'Commercial quotations are subject to written confirmation.'),
   NOT_FOUND: richText('demo-404', 'Page not found', 'The requested page could not be found.', 'The page you requested could not be found.', true),
 }
 
 const ZH: Readonly<Record<keyof typeof PAGE_IDS, PageData>> = {
   HOME: {
-    root: { props: { title: '首页', description: '本机渲染的演示站点，内容仅为示例。' } },
+    root: { props: { title: '首页', description: '面向全球工程项目的商用 LED 照明制造商。' } },
     content: [
       {
         type: 'Hero',
@@ -95,20 +100,20 @@ const ZH: Readonly<Record<keyof typeof PAGE_IDS, PageData>> = {
           id: 'demo-home-hero',
           _v: 1,
           headline: '演示站点（示例内容）',
-          subheadline: '本站由内置演示数据生成，用来说明买家站点能在本机启动。',
+          subheadline: '浏览商用 LED 照明方案，或直接提交项目询盘。',
           media: { kind: 'none' },
           align: 'start',
         },
       },
-      inquiryForm('demo-home-inquiry', '发一条测试询盘', '发送询盘', '谢谢。这是演示站点。', '提交即表示同意我们为回复询盘处理你的联系方式。'),
+      inquiryForm('demo-home-inquiry', '发送询盘', '发送询盘', '感谢联系，我们已收到您的询盘。', '提交即表示同意我们为回复询盘处理你的联系方式。'),
     ],
   },
   CONTACT: {
-    root: { props: { title: '联系我们', description: '演示站点的联系表单。' } },
-    content: [inquiryForm('demo-contact-inquiry', '联系我们', '提交询盘', '谢谢。这是演示站点。', '提交即表示同意我们为回复询盘处理你的联系方式。')],
+    root: { props: { title: '联系我们', description: '联系外贸销售团队获取报价与技术支持。' } },
+    content: [inquiryForm('demo-contact-inquiry', '联系我们', '提交询盘', '感谢联系，我们已收到您的询盘。', '提交即表示同意我们为回复询盘处理你的联系方式。')],
   },
-  PRIVACY: richText('demo-privacy', '隐私政策', '演示隐私政策。', '演示内容：商务联系方式只用于回复询盘。'),
-  TERMS: richText('demo-terms', '服务条款', '演示服务条款。', '演示内容：报价以书面确认为准。'),
+  PRIVACY: richText('demo-privacy', '隐私政策', '外贸询盘与商务联系方式处理说明。', '演示内容：商务联系方式只用于回复询盘。'),
+  TERMS: richText('demo-terms', '服务条款', '外贸报价与供货通用条款。', '商业报价以书面确认为准。'),
   NOT_FOUND: richText('demo-404', '页面不存在', '找不到你要的页面。', '找不到你要的页面。', true),
 }
 
@@ -139,14 +144,14 @@ export function buildDemoSiteSpec(): SiteSpec {
     footer: {
       columns: [],
       legal: { privacyPageId: PAGE_IDS.PRIVACY, termsPageId: PAGE_IDS.TERMS },
-      copyright: { en: 'Demo content. All rights reserved.', 'zh-CN': '演示内容，保留所有权利。' },
+      copyright: { en: 'Northlight Lighting. All rights reserved.', 'zh-CN': '诺光照明。保留所有权利。' },
       social: [],
       aiNotice: false,
     },
     contact: { email: 'export@demo.example' },
     seo: {
-      titleTemplate: { en: '%s · Demo Lighting Co.', 'zh-CN': '%s · 演示灯饰公司' },
-      defaultDescription: { en: 'Demo storefront rendered locally.', 'zh-CN': '本机渲染的演示站点。' },
+      titleTemplate: { en: '%s · Northlight Lighting', 'zh-CN': '%s · 诺光照明' },
+      defaultDescription: { en: 'Commercial LED lighting supplier for global projects.', 'zh-CN': '面向全球工程项目的商用 LED 照明供应商。' },
     },
     analytics: {},
   }

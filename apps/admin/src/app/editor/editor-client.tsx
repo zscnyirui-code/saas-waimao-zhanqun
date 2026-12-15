@@ -6,19 +6,24 @@ import '@puckeditor/core/puck.css'
 import { coreRegistry, type PageData, type ThemeOverrides } from '@platform/sitespec'
 import { type Data, Puck } from '@puckeditor/core'
 import { useTranslations } from 'next-intl'
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { AUTOSAVE_DEBOUNCE_MS, type AutosaveController, type AutosaveState, createAutosaveController } from '@/editor/autosave'
+import { defaultBaseTheme } from '@/editor/block-preview'
 import { MAX_NESTING_DEPTH, MAX_TOTAL_BLOCKS, measurePageTree, validateCanvasTransition } from '@/editor/dnd-guards'
 import { createEditorOverrides } from '@/editor/editor-overrides'
+import type { EditorMediaAsset } from '@/editor/factual-photo-guard'
+import type { MobileSaveStatus } from '@/editor/mobile-simple'
 import { buildPuckConfig } from '@/editor/puck-config'
 import { toPuckData } from '@/editor/puck-data'
 import { PUCK_DICTIONARY_ZH } from '@/editor/puck-dictionary'
 import { deepEqual } from '@/editor/tree'
 import type { EditLockStatus, SitePageSummary } from '@/server/editor-lifecycle'
-import { previewAction, publishAction, saveDraftAction } from './actions'
+import { previewAction, saveDraftAction } from './actions'
 import { AiPanel } from './ai-panel'
 import type { EditorLocale } from './demo-page'
+import { EditConflictCard } from './edit-conflict-card'
 import {
   acquireLockAction,
   createPageAction,
@@ -35,6 +40,7 @@ import {
 } from './lifecycle-actions'
 import { LifecyclePanel, type VersionEntry } from './lifecycle-panel'
 import { LocaleCoverage } from './locale-coverage'
+import { publishReleaseAction } from './publish-action'
 import { SimpleMode } from './simple-mode'
 import { ThemePanel } from './theme-panel'
 
@@ -44,13 +50,17 @@ type Props = {
   initialPage: PageData
   locale: EditorLocale
   requiredBlockIds: readonly string[]
-  /** 入库模式：页面号与当前草稿版本；缺省为本机演示 */
-  persisted?: { pageId: string; draftVersion: number }
+  /** 入库模式：所属站点号、页面号与当前草稿版本；缺省为离线草稿（不保存） */
+  persisted?: { siteId?: string; pageId: string; draftVersion: number }
   /** 当前页面路由（用于顶栏页选占位展示） */
   currentRoute?: string
   /** 服务端预加载的站点页面摘要（可选，挂载后仍会通过 listPagesAction 刷新） */
   initialPages?: readonly SitePageSummary[]
   factValues?: Readonly<Record<string, string>>
+  /** 当前站点内置主题 ID（支持 ALL_BUILTIN_THEMES 全部 14 套主题） */
+  baseThemeId?: string
+  /** 站点媒体素材清单（用于桌面 editGuard 与手机 mobGuard 实拍位守卫） */
+  mediaAssets?: readonly EditorMediaAsset[]
   /** 切换页面回调（缺省走浏览器导航至 /editor?pageId=...） */
   onNavigatePage?: (pageId: string) => void
   /** 版本回滚完成回调（缺省触发当前页刷新以加载回滚后的草稿） */
@@ -65,7 +75,14 @@ type PreviewRequest = {
   overrides: ThemeOverrides
   result?: { kind: 'preview'; html: string } | { kind: 'previewError'; message: string }
 }
-type Panel = PreviewRequest | { kind: 'publish'; issues: string[] } | null
+type PublishFeedback =
+  | { kind: 'ok'; version: number; releaseId: string }
+  | { kind: 'validation_failed'; issues: string[] }
+  | { kind: 'no_site'; message: string }
+  | { kind: 'conflict'; message: string }
+  | { kind: 'forbidden'; message: string }
+  | { kind: 'failed'; message: string }
+type Panel = PreviewRequest | { kind: 'publish'; result: PublishFeedback } | null
 type LifecycleNotice = { kind: 'ok' | 'error'; text: string } | null
 type PagesView = {
   pageId: string | undefined
@@ -103,6 +120,8 @@ export function EditorClient({
   currentRoute = '/',
   initialPages,
   factValues,
+  baseThemeId,
+  mediaAssets,
   onNavigatePage,
   onVersionRestored,
 }: Props) {
@@ -122,6 +141,8 @@ export function EditorClient({
   // 服务端版本供下次显式保存使用；成功提示只属于发起保存时的本地编辑序号。
   const [edit, setEdit] = useState(0)
   const [saveNote, setSaveNote] = useState<SaveNote>(null)
+  // 手动保存返回的版本冲突（基于的版本 / 服务器当前版本）；成功保存或回滚后清除
+  const [manualConflict, setManualConflict] = useState<{ base: number; current: number } | null>(null)
   const [guardNote, setGuardNote] = useState<string | null>(null)
 
   // C3-06 自动保存 / C3-07 编辑锁 / C3-08 版本历史差异与回滚 / C3-10 多页管理
@@ -149,6 +170,26 @@ export function EditorClient({
   isReadOnlyByLockRef.current = isReadOnlyByLock
   const persistedPageId = persisted?.pageId
   const initialDraftVersion = persisted?.draftVersion ?? 0
+
+  // 只在视图提交后更换标记。离开不撤销服务端新建，但切回也不能再消费旧回执。
+  const createScope = useRef<{ pageId: string; locale: EditorLocale } | null>(null)
+  useLayoutEffect(() => {
+    createScope.current = persistedPageId ? { pageId: persistedPageId, locale } : null
+    return () => {
+      createScope.current = null
+    }
+  }, [persistedPageId, locale])
+
+  // 复制和随后刷新共用一把本地互斥锁；切页、换语言或卸载即作废，切回也不接旧回执。
+  const duplicateScope = useRef<{ pageId: string; locale: EditorLocale; pending: boolean } | null>(null)
+  const [duplicating, setDuplicating] = useState(false)
+  useLayoutEffect(() => {
+    duplicateScope.current = persistedPageId ? { pageId: persistedPageId, locale, pending: false } : null
+    setDuplicating(false)
+    return () => {
+      duplicateScope.current = null
+    }
+  }, [persistedPageId, locale])
 
   // 预览只属于发起它的这次输入；切走即丢弃，切回也不接收旧回包。等值的主题重载不算更改。
   if (
@@ -234,7 +275,11 @@ export function EditorClient({
           void loadVersions(persistedPageId)
           return { ok: true, draftVersion: r.draftVersion }
         }
-        if ('conflict' in r) return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        if ('conflict' in r) {
+          // 读取真实版本记录，供冲突卡片做只读比较
+          void loadVersions(persistedPageId)
+          return { ok: false, conflict: true, currentVersion: r.currentVersion }
+        }
         return { ok: false, issues: r.issues }
       },
       onStateChange: (next) => setAutosaveState(next),
@@ -304,16 +349,20 @@ export function EditorClient({
 
   const treeMetrics = useMemo(() => measurePageTree(data, { requiredBlockIds }), [data, requiredBlockIds])
 
+  const baseTheme = useMemo(() => defaultBaseTheme(baseThemeId), [baseThemeId])
+
   const config = useMemo(
     () =>
       buildPuckConfig(coreRegistry, {
         locale,
         requiredBlockIds,
         factValues,
+        baseTheme,
         themeOverrides: overrides,
         depthByBlockId: treeMetrics.depthByBlockId,
+        mediaAssets,
       }),
-    [locale, requiredBlockIds, factValues, overrides, treeMetrics.depthByBlockId],
+    [locale, requiredBlockIds, factValues, baseTheme, overrides, treeMetrics.depthByBlockId, mediaAssets],
   )
 
   const editorOverrides = useMemo(
@@ -405,9 +454,28 @@ export function EditorClient({
     if (isReadOnlyByLockRef.current) return
     setBusyKind('publish')
     setBusy(true)
-    const r = await publishAction(d, locale).catch((e: unknown) => ({ ok: false as const, issues: [String(e)] }))
+    const publishTarget = persisted
+      ? { siteId: persisted.siteId ?? null, pageId: persisted.pageId, expectedDraftVersion: version }
+      : { siteId: null, pageId: null, expectedDraftVersion: null }
+    const r = await publishReleaseAction(d, locale, publishTarget).catch((e: unknown) => ({
+      ok: false as const,
+      code: 'failed' as const,
+      message: String(e),
+    }))
     setBusy(false)
-    setPanel({ kind: 'publish', issues: r.ok ? [] : r.issues })
+    if (r.ok) {
+      setPanel({ kind: 'publish', result: { kind: 'ok', version: r.version, releaseId: r.releaseId } })
+    } else if (r.code === 'validation_failed') {
+      setPanel({ kind: 'publish', result: { kind: 'validation_failed', issues: r.issues } })
+    } else if (r.code === 'no_site') {
+      setPanel({ kind: 'publish', result: { kind: 'no_site', message: r.message } })
+    } else if (r.code === 'conflict') {
+      setPanel({ kind: 'publish', result: { kind: 'conflict', message: r.message } })
+    } else if (r.code === 'forbidden') {
+      setPanel({ kind: 'publish', result: { kind: 'forbidden', message: r.message } })
+    } else {
+      setPanel({ kind: 'publish', result: { kind: 'failed', message: r.message } })
+    }
   }
 
   const doSave = async (d: Data): Promise<void> => {
@@ -421,6 +489,7 @@ export function EditorClient({
     setBusy(false)
     if (r.ok) {
       setVersion(r.draftVersion)
+      setManualConflict(null)
       setSaveNote({ kind: 'ok', edit: editAtStart, text: t('saved', { version: r.draftVersion }) })
       autosaveRef.current?.resetVersion(r.draftVersion)
       if (editRef.current > editAtStart) {
@@ -428,7 +497,10 @@ export function EditorClient({
       }
       void loadVersions(persisted.pageId)
     } else if ('conflict' in r) {
+      setManualConflict({ base: version, current: r.currentVersion })
       setSaveNote({ kind: 'conflict', text: t('saveConflict', { version: r.currentVersion }) })
+      // 读取真实版本记录，供冲突卡片做只读比较
+      void loadVersions(persisted.pageId)
     } else {
       setSaveNote({ kind: 'error', text: t('saveFailed', { message: r.issues.join('; ') }) })
     }
@@ -466,20 +538,24 @@ export function EditorClient({
   }
 
   const handleCreatePage = async (input: { route: string; title: string }): Promise<boolean> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return false
+    const scope = createScope.current
+    if (!scope || scope.pageId !== persistedPageId || scope.locale !== locale || isReadOnlyByLockRef.current) return false
     let res: Awaited<ReturnType<typeof createPageAction>>
     try {
       res = await createPageAction({ route: input.route, pageType: 'CUSTOM', locale, title: input.title })
     } catch {
+      if (scope !== createScope.current) return false
       setLifecycleNotice({
         kind: 'error',
         text: zh ? '无法确认是否已创建页面，请先核对站点页面列表。' : 'Could not confirm creation. Check the site pages before trying again.',
       })
       return false
     }
+    if (scope !== createScope.current) return false
     if (res.ok) {
-      setLifecycleNotice({ kind: 'ok', text: zh ? `已新建页面 ${res.route}` : `Created page ${res.route}` })
       await loadPages()
+      if (scope !== createScope.current) return false
+      setLifecycleNotice({ kind: 'ok', text: zh ? `已新建页面 ${res.route}` : `Created page ${res.route}` })
       handleSelectPage(res.pageId)
     } else {
       setLifecycleNotice({ kind: 'error', text: res.message })
@@ -488,14 +564,49 @@ export function EditorClient({
   }
 
   const handleDuplicatePage = async (sourcePageId: string, newRoute: string): Promise<void> => {
-    if (!persistedPageId || isReadOnlyByLockRef.current) return
-    const res = await duplicatePageAction(sourcePageId, newRoute).catch((e: unknown) => ({ ok: false as const, message: String(e) }))
-    if (res.ok) {
-      setLifecycleNotice({ kind: 'ok', text: zh ? `已复制生成新页面 ${res.route}` : `Duplicated page to ${res.route}` })
+    const scope = duplicateScope.current
+    if (!scope || scope.pending || isReadOnlyByLockRef.current) return
+    scope.pending = true
+    setDuplicating(true)
+    setLifecycleNotice(null)
+    try {
+      let res: Awaited<ReturnType<typeof duplicatePageAction>> | null
+      try {
+        res = await duplicatePageAction(sourcePageId, newRoute)
+      } catch {
+        res = null
+      }
+      if (scope !== duplicateScope.current) return
+      if (res?.ok === false) {
+        setLifecycleNotice({
+          kind: 'error',
+          text: zh ? '复制失败，请核对页面路径和编辑权限。' : 'Could not duplicate the page. Check the path and your edit permissions.',
+        })
+        return
+      }
+      if (
+        res?.ok !== true ||
+        res.route !== newRoute ||
+        res.draftVersion !== 1 ||
+        !z.uuidv4().safeParse(res.pageId).success ||
+        res.pageId === scope.pageId ||
+        pages.some((p) => p.pageId === res.pageId)
+      ) {
+        setLifecycleNotice({
+          kind: 'error',
+          text: zh ? '复制结果尚不确定，请先核对站点页面列表。' : 'Could not confirm duplication. Check the site pages before trying again.',
+        })
+        return
+      }
       await loadPages()
+      if (scope !== duplicateScope.current) return
+      setLifecycleNotice({ kind: 'ok', text: zh ? `已复制生成新页面 ${res.route}` : `Duplicated page to ${res.route}` })
       handleSelectPage(res.pageId)
-    } else {
-      setLifecycleNotice({ kind: 'error', text: res.message })
+    } finally {
+      if (scope === duplicateScope.current) {
+        scope.pending = false
+        setDuplicating(false)
+      }
     }
   }
 
@@ -560,6 +671,7 @@ export function EditorClient({
       setVersion(res.draftVersion)
       autosaveRef.current?.resetVersion(res.draftVersion)
       setComparison(null)
+      setManualConflict(null)
       setLifecycleNotice({
         kind: 'ok',
         text: zh ? `已将第 ${res.restoredFrom} 版恢复为新草稿（第 ${res.draftVersion} 版）` : `Restored v${res.restoredFrom} as new draft v${res.draftVersion}`,
@@ -579,8 +691,8 @@ export function EditorClient({
 
   const autosaveLabel = !persisted
     ? zh
-      ? '本地演示模式'
-      : 'Local demo'
+      ? '离线草稿 · 修改不会保存'
+      : 'Offline draft · changes are not saved'
     : autosaveState.kind === 'saving'
       ? zh
         ? '正在自动保存…'
@@ -606,6 +718,15 @@ export function EditorClient({
                 : `Draft v${version}`
 
   const autosaveIsAlert = autosaveState.kind === 'conflict' || autosaveState.kind === 'error'
+  const conflict = manualConflict ?? (autosaveState.kind === 'conflict' ? { base: autosaveState.version, current: autosaveState.currentVersion } : null)
+  const conflictComparison = conflict && comparison?.fromVersion === conflict.base && comparison.toVersion === conflict.current ? comparison : null
+  const mobileSaveStatus: MobileSaveStatus | undefined = !persisted
+    ? undefined
+    : autosaveState.kind === 'saving'
+      ? { kind: 'saving' }
+      : autosaveState.kind === 'saved'
+        ? { kind: 'saved', savedAt: autosaveState.savedAt, version: autosaveState.version }
+        : undefined
 
   const actions = (d: Data) => (
     <>
@@ -713,7 +834,7 @@ export function EditorClient({
 
         {busy ? (
           <p role="status" className="text-sm font-medium text-info">
-            {busyKind === 'publish' ? t('publishBusy') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
+            {busyKind === 'publish' ? (zh ? '正在发布…' : 'Publishing…') : busyKind === 'save' ? t('saveBusy') : t('previewBusy')}
           </p>
         ) : null}
 
@@ -727,6 +848,21 @@ export function EditorClient({
           <p role={saveNote.kind === 'ok' ? 'status' : 'alert'} className={`text-sm font-medium ${saveNote.kind === 'ok' ? 'text-ok' : 'text-danger'}`}>
             {saveNote.text}
           </p>
+        ) : null}
+
+        {persisted && conflict ? (
+          <EditConflictCard
+            locale={locale}
+            baseVersion={conflict.base}
+            currentVersion={conflict.current}
+            versions={versions}
+            canCompare={versions[0]?.version === conflict.current && versions.some((v) => v.version === conflict.base)}
+            comparing={conflictComparison !== null && conflictComparison.result === undefined}
+            diff={conflictComparison?.result?.ok ? conflictComparison.result.diff : null}
+            diffError={conflictComparison?.result?.ok === false ? conflictComparison.result.message : null}
+            onCompare={() => void handleCompareVersion(conflict.base, conflict.current)}
+            onOpenLatest={() => navigateToEditorPage(persisted.pageId)}
+          />
         ) : null}
       </div>
 
@@ -749,6 +885,7 @@ export function EditorClient({
           hideLockBanner
           onSelectPage={handleSelectPage}
           onCreatePage={handleCreatePage}
+          duplicating={duplicating}
           onDuplicatePage={(sourceId, route) => void handleDuplicatePage(sourceId, route)}
           onRenameRoute={handleRenameRoute}
           onDeletePage={(pageId) => void handleDeletePage(pageId)}
@@ -783,7 +920,14 @@ export function EditorClient({
           />
         </div>
       ) : (
-        <SimpleMode page={data as unknown as PageData} locale={locale} requiredBlockIds={requiredBlockIds} onChange={(p) => replaceData(toPuckData(p))} />
+        <SimpleMode
+          page={data as unknown as PageData}
+          locale={locale}
+          requiredBlockIds={requiredBlockIds}
+          saveStatus={mobileSaveStatus}
+          mediaAssets={mediaAssets}
+          onChange={(p) => replaceData(toPuckData(p))}
+        />
       )}
 
       <dialog
@@ -816,20 +960,74 @@ export function EditorClient({
             </p>
           ) : null}
           {panel?.kind === 'publish' ? (
-            panel.issues.length === 0 ? (
-              <p role="status" className="text-sm font-medium text-ok">
-                {t('publishOk')}
-              </p>
-            ) : (
-              <div role="alert">
-                <p className="text-sm font-medium text-danger">{t('publishIssues', { count: panel.issues.length })}</p>
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-                  {panel.issues.map((i) => (
-                    <li key={i}>{i}</li>
-                  ))}
-                </ul>
-              </div>
-            )
+            <div className="min-w-0 flex-1 overflow-y-auto">
+              {panel.result.kind === 'ok' ? (
+                <div
+                  role="status"
+                  data-publish-status="ok"
+                  className="space-y-1.5 rounded-[var(--radius-control)] border border-ok/25 bg-ok-soft p-3 text-sm text-ok"
+                >
+                  <p className="font-medium">
+                    {zh ? `发布成功 · 版本 v${panel.result.version} 已上线` : `Published successfully · Version v${panel.result.version} is live`}
+                  </p>
+                  <p className="break-all text-xs text-ink-muted">{zh ? `发布编号：${panel.result.releaseId}` : `Release ID: ${panel.result.releaseId}`}</p>
+                </div>
+              ) : panel.result.kind === 'validation_failed' ? (
+                <div
+                  role="alert"
+                  data-publish-status="validation_failed"
+                  className="space-y-2 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3"
+                >
+                  <p className="text-sm font-medium text-danger">
+                    {zh
+                      ? `质检未通过，已阻断发布（${t('publishIssues', { count: panel.result.issues.length })}）`
+                      : `Quality check failed — publish blocked (${t('publishIssues', { count: panel.result.issues.length })})`}
+                  </p>
+                  <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+                    {panel.result.issues.map((i) => (
+                      <li key={i} className="break-words">
+                        {i}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : panel.result.kind === 'conflict' ? (
+                <div
+                  role="alert"
+                  data-publish-status="conflict"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{zh ? '发布冲突，请刷新最新草稿后重试' : 'Publish conflict — refresh the latest draft and try again'}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : panel.result.kind === 'no_site' ? (
+                <div
+                  role="alert"
+                  data-publish-status="no_site"
+                  className="space-y-1 rounded-[var(--radius-control)] border border-warn/25 bg-warn-soft p-3 text-sm text-warn"
+                >
+                  <p className="font-medium">{zh ? '当前无可用站点，无法发布' : 'No site available to publish'}</p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              ) : (
+                <div
+                  role="alert"
+                  data-publish-status={panel.result.kind}
+                  className="space-y-1 rounded-[var(--radius-control)] border border-danger/25 bg-danger-soft p-3 text-sm text-danger"
+                >
+                  <p className="font-medium">
+                    {panel.result.kind === 'forbidden'
+                      ? zh
+                        ? '没有发布权限'
+                        : 'Permission denied for publishing'
+                      : zh
+                        ? '发布失败，请稍后重试'
+                        : 'Publish failed — please try again'}
+                  </p>
+                  <p className="break-words text-xs text-ink-muted">{panel.result.message}</p>
+                </div>
+              )}
+            </div>
           ) : null}
         </div>
       </dialog>

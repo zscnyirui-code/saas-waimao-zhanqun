@@ -62,6 +62,11 @@ export function PendingSyncPages() {
     }
     const controller = new AbortController()
     const { signal } = controller
+    // 每批共用一个等待期限，收到响应头后不重新计时。超时只允许手动重试原批次。
+    const timeout = window.setTimeout(() => {
+      controller.abort()
+      setView({ phase: 'failure', pages, nextCursor })
+    }, 30_000)
     async function read() {
       try {
         const search = nextCursor ? `?after=${encodeURIComponent(nextCursor)}` : ''
@@ -79,18 +84,24 @@ export function PendingSyncPages() {
           return
         }
         if (!response.ok) throw new Error('unavailable')
-        const batch = batchSchema.parse(await response.json())
+        const payload = await response.json()
         if (signal.aborted) return
+        const batch = batchSchema.parse(payload)
         // #222 按扫描过的草稿推进，空批不代表结束。同一游标不能原地反复翻页。
         if (batch.nextCursor && batch.nextCursor === nextCursor) throw new Error('invalid cursor')
         if (!batch.nextCursor) finish()
         setView({ phase: 'ready', pages: [...pages, ...batch.pages], nextCursor: batch.nextCursor })
       } catch {
         if (!signal.aborted) setView({ phase: 'failure', pages, nextCursor })
+      } finally {
+        window.clearTimeout(timeout)
       }
     }
     void read()
-    return () => controller.abort()
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
   }, [loading, pages, nextCursor])
 
   const error = phase === 'failure' || phase === 'login' || phase === 'forbidden'

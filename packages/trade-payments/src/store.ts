@@ -141,6 +141,7 @@ export function cloneQuoteLine(line: QuoteLineItem): QuoteLineItem {
     quantity: line.quantity,
     unitPriceMinor: line.unitPriceMinor,
     ...(line.sourceFactId !== undefined ? { sourceFactId: line.sourceFactId } : {}),
+    ...(line.unit !== undefined ? { unit: line.unit } : {}),
   }
 }
 
