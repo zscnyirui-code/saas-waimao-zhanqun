@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-OVERLAY-CONFIRM-DIALOG",
+      "title": "商户后台共用高危确认对话框原语与未保存离页/401守卫（UI-OV-01）",
+      "priority": "P0",
+      "kind": "feature",
+      "module": "I3",
+      "deps": [
+        "ADM-UI-PRIMITIVES"
+      ],
+      "accept": "交付原生 <dialog> 共用原语 ui/dialog.tsx、高危确认对话框 ui/confirm-dialog.tsx（支持 default/danger、不可逆摘要清单、可选 confirmPhrase 精确匹配禁用确认、未确认绝不触发 onConfirm、异步防重入与 role=alert 错误回显、>=44px 触控目标与中英双语）、未保存离页与 401 会话过期安全守卫 ui/use-unsaved-leave-guard.ts（严防开放重定向）并导出至 ui/index.ts。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-OVERLAY-CONFIRM-DIALOG",
+      "text": "现代 Web 指南：dialog, accessibility, animate-element-entry-exit, light-dismiss-a-dialog（严格基于原生 <dialog> + showModal()，不加冗余 role=dialog / aria-modal，配置 aria-labelledby / aria-describedby、1440px 居中 / 390px 底部全宽、Tokens v2 --shadow-floating / --color-scrim、motion-safe 动效、pointerdown/pointerup 遮罩轻触回退、提交中拦截 cancel 阻止 Esc 误关及关闭精准归焦触发器）。J2-03 先锁后测（.eng/test-locks/adm-overlay-confirm-dialog-tests.json，红基线 0/7 -> 实现后 7/7；含全部 adm-ui-* 与 ux-hygiene-guard 回归共 7 文件 77/77 通过）：验证未确认 onConfirm===0 且零 fetch、confirmPhrase 大小写/首尾空格不匹配时按钮持续 disabled、Esc/取消精准归焦触发器、异步提交中防重入并拦截 Esc 且失败展示 role=alert、sanitizeNextPath/buildSessionExpiredLoginUrl 拒绝 https:// / http:// / // / /\\ / javascript: / data: / /login 循环全部外部开放重定向。本 PR 严格按目录隔离仅交付 ui 基础原语，不触碰业务页面以避免合并冲突。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-OVERLAY-CONFIRM-DIALOG",
+      "title": "交付商户后台共用高危确认对话框原语与未保存离页/401安全守卫",
+      "summary": "新增 apps/admin/src/components/ui/{dialog.tsx,confirm-dialog.tsx,confirm-dialog-messages.{zh-CN,en}.json,use-unsaved-leave-guard.ts} 并导出至 ui/index.ts；实现原生 <dialog> 响应式模态、danger 确认词精确校验、异步防重入与 role=alert 错误回显、beforeunload/站内离页状态机及 401 防开放重定向 /login?next= 校验；7 份 UI 与卫生锁测 77/77、tsc、biome、next build、pnpm lint、secret-scan 全绿。"
+    }
+  ]
+}
