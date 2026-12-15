@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "title": "页面编辑器未保存离开守卫与共用确认弹窗接线（UI-OV-01）",
+      "priority": "P1",
+      "kind": "feature",
+      "module": "C3",
+      "deps": [
+        "ADM-OVERLAY-CONFIRM-DIALOG"
+      ],
+      "accept": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，当画布/草稿存在未保存修改时挂载 beforeunload 守卫并在点击返回站点页链接（min-h-11 >=44px）时弹出高危确认弹窗（取消与 Esc 保留编辑内容并精准归焦触发链接，确认后释放编辑锁并离开；保存草稿/自动保存/发布成功后立即清除脏标记，干净态直接放行零弹窗），且 100% 兼容既有全部编辑器锁测。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "text": "现代 Web 指南：dialog, forms, accessibility（复用共用原生 <dialog> ConfirmDialog 置于预览 <dialog> 之后以零退化兼容 adm-editor-stale-preview，触发链接 min-h-11 44px，Esc 与取消精准归焦触发器）。J2-03 先锁后测（.eng/test-locks/adm-editor-unsaved-leave-guard-tests.json，红基线 0/4 -> 实现后 4/4；19 份编辑器/确认弹窗/审计/卫生全套回归共 212/212 通过）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 生产构建）1440x900 与 390x844 双视口实测 /editor：均 HTTP 200、0 console_errors、0 page_errors、零横向溢出（1440/1440 与 390/390）、离开链接实测高度 44px；1440px 干净态点击直跳 /site/pages；390px 改写内容进入脏态后点击离开弹 ConfirmDialog（无溢出）-> Esc 关闭归焦触发链接且停留在 /editor -> 再次确认成功跳转 /site/pages。说明：主 Publish、主 Send Quote 与主 Rollback 按钮若升级为二步 ConfirmDialog 确认，需所有者批准同步更新 4 份既有锁测清单（adm-editor-publish-release-tests.json、adm-editor-publish-page-revision-guard-tests.json、adm-quote-price-source-guard-tests.json、launch-p0-admin-core-wiring-tests.json），本单严格不触碰任何既有锁测。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-EDITOR-UNSAVED-LEAVE-GUARD",
+      "title": "页面编辑器接入未保存离开守卫与共用 ConfirmDialog 确认闭环",
+      "summary": "在 apps/admin/src/app/editor/editor-client.tsx 接入共用 useUnsavedLeaveGuard 与 ConfirmDialog，追踪画布脏标记并在自动保存、手动保存与发布成功后及时清除；顶栏新增 min-h-11「返回站点页 / Back to site pages」受控离开入口，干净态直行、脏态拦截 beforeunload 并弹出中英文确认弹窗（取消/Esc 保稿归焦、确认释放编辑锁并离开）；19 份测试 212/212、Playwright 双视口零报错与全门禁全绿。"
+    }
+  ]
+}
