@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "actor": "gemini",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "FIX-LOCKED-TESTS-CI-STABILITY",
+      "title": "将 CI 锁定测试分片内并发降为 1 并补齐 GitHub 失败摘要与注解诊断",
+      "kind": "fix",
+      "priority": "P0",
+      "deps": [],
+      "accept": "1. .github/workflows/agents-ci.yml 的 locked-tests 分片作业显式配置 ACCEPT_LOCKED_CONCURRENCY: '1'，保持三片并行、accept-core timeout-minutes >= 110 与 agents-ci 汇总门禁不变；2. tools/accept/verify-locked-tests.mjs 保持本地默认并发 2 不变，导出 formatLockedTestsFailureDiagnostics 与 runVerifyLockedTestsCli，在 CLI 失败退出时写入脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error file= 注解、通过时不输出错误注解；3. 新增并锁定 tools/accept/tests/fix-locked-tests-ci-stability.test.mjs，门禁与相关工具测试全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "FIX-LOCKED-TESTS-CI-STABILITY",
+      "text": "2026-12-15 巡检核实：agents-ci.yml 中 locked-tests (1)/(2) 稳定全绿而 locked-tests (3) 在多个无关 PR（#930 文档 3 连挂、#1215、#1236、#1237 文档、#1238）高频假红，且 verify-locked-tests.mjs 失败详情仅输出 stderr 而未写 GITHUB_STEP_SUMMARY 与 ::error 注解，导致无原文下载权限时无法在 Check Runs API 定位具体失败用例。已按 J2-03 先锁定 fix-locked-tests-ci-stability.test.mjs 再收敛 CI 分片内并发至 1 并补齐脱敏失败诊断；改受保护路径按规程贴 agents:manual 交 agents-automerge 归并。"
+    },
+    {
+      "op": "blocker_add",
+      "kind": "owner_approval",
+      "title": "远端 eng-claim-v2 有一条已合并任务引用树异常导致 eng next 报 claims_corrupt",
+      "detail": "巡检执行 node tools/eng/cli.mjs next --actor gemini 报 claims_corrupt（单任务领取引用不是限定的单记录对象；未写入）。逐条核查远端全部 951 条 refs/heads/eng-claim-v2/* 后确认仅 1 条异常：refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4（对应已在 PR #955 合并的 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG，提交 1a390bd8 父提交为 eng-claim-v2-active 整仓合并提交 60b978a8，tree 含 .agents/.claude/.eng 等 32 项而非单一 lease.json），其余 950 条均正常。",
+      "needs": "请所有者核实后在 GitHub 远端清理或重置已合并任务 XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG 的异常引用 refs/heads/eng-claim-v2/07c6d32b3ec9c3472a0419f03a5fa1bbac3e3c63880e31751eb3ef3fe159a1d4，并检查 eng-claim-v2-active 锚点（60b978a8）避免连接器后续再产生带整仓目录的租约提交。",
+      "affects": [
+        "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG"
+      ]
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "FIX-LOCKED-TESTS-CI-STABILITY",
+      "title": "稳定 CI 锁定测试分片并发并补齐 GitHub 失败摘要与注解诊断",
+      "summary": "在 .github/workflows/agents-ci.yml 的 locked-tests 分片配置 ACCEPT_LOCKED_CONCURRENCY=1 消除并发假红，在 tools/accept/verify-locked-tests.mjs 增加脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error 失败注解并新增 J2-03 锁定测试 fix-locked-tests-ci-stability.test.mjs，同时经 blocker_add 登记远端异常租约引用引起的 eng next claims_corrupt 阻塞。"
+    }
+  ]
+}

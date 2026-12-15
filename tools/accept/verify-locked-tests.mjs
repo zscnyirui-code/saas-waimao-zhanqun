@@ -410,24 +410,133 @@ export async function verifyLockedTestsExecuted({
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-if (isMain) {
-  const skipToolsNodeTests = process.argv.includes('--skip-tools-node')
-  const shardFlagIdx = process.argv.indexOf('--shard')
-  const shardOpt = shardFlagIdx >= 0 ? parseShardSpec(process.argv[shardFlagIdx + 1]) : { shardIndex: 1, shardTotal: 1 }
-  const res = await verifyLockedTestsExecuted({ skipToolsNodeTests, ...shardOpt })
+const FAILURE_SECRET_PATTERNS = [
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,
+  /\bgh[pousr]_[A-Za-z0-9_]{12,}/g,
+  /\bgithub_pat_[A-Za-z0-9_]{16,}/g,
+  /\bsk-[A-Za-z0-9_-]{12,}/g,
+  /\bAIza[A-Za-z0-9_-]{16,}/g,
+  /\bfigd_[A-Za-z0-9_-]{12,}/g,
+  /\bAKIA[0-9A-Z]{16}\b/g,
+]
+
+function sanitizeDiagnosticText(input) {
+  let out = String(input ?? '')
+  for (const re of FAILURE_SECRET_PATTERNS) {
+    out = out.replace(re, '[REDACTED]')
+  }
+  let cleaned = ''
+  for (const ch of out) {
+    const code = ch.codePointAt(0) ?? 0
+    if ((code >= 0x00 && code <= 0x1f && code !== 0x0a && code !== 0x0d) || (code >= 0x7f && code <= 0x9f)) {
+      cleaned += ' '
+    } else {
+      cleaned += ch
+    }
+  }
+  return cleaned.trim()
+}
+
+function escapeWorkflowData(text) {
+  return String(text ?? '')
+    .replaceAll('%', '%25')
+    .replaceAll('\r', '%0D')
+    .replaceAll('\n', '%0A')
+}
+
+function escapeWorkflowProp(text) {
+  return escapeWorkflowData(text).replaceAll(':', '%3A').replaceAll(',', '%2C')
+}
+
+const FAILURE_PATH_RE = /^([A-Za-z0-9._/-]+\.(?:test|spec)\.[cm]?[jt]sx?)：([\s\S]*)$/
+
+export function formatLockedTestsFailureDiagnostics(
+  failures,
+  { shard = '1/1', checkedFiles = 0, maxAnnotations = 10, maxSummaryItems = 30 } = {},
+) {
+  const list = Array.isArray(failures) ? failures : []
+  const sanitized = list.map((item) => sanitizeDiagnosticText(item))
+  const summarySlice = sanitized.slice(0, Math.max(1, maxSummaryItems))
+  const lines = [
+    `### 锁定测试执行核验失败（分片 ${sanitizeDiagnosticText(shard)}）`,
+    '',
+    `- 核验锁定文件数：${Number(checkedFiles) || 0}`,
+    `- 失败条目数：${list.length}`,
+    '',
+    ...summarySlice.map((entry) => `- \`${entry.replaceAll('`', "'").replace(/\r?\n+/g, ' ').slice(0, 500)}\``),
+  ]
+  if (list.length > summarySlice.length) {
+    lines.push('', `- …… 还有 ${list.length - summarySlice.length} 项未展示（完整列表见步骤 stderr 日志）`)
+  }
+  const annotations = []
+  const cap = Math.max(0, maxAnnotations)
+  for (const entry of sanitized.slice(0, cap)) {
+    const matched = FAILURE_PATH_RE.exec(entry)
+    const file = matched?.[1]
+    const validRel = Boolean(file && !file.startsWith('/') && !file.includes('..'))
+    if (validRel && matched) {
+      const msg = (matched[2] || entry).slice(0, 600)
+      annotations.push(`::error file=${escapeWorkflowProp(file)}::${escapeWorkflowData(msg)}`)
+    } else {
+      annotations.push(`::error::${escapeWorkflowData(entry.slice(0, 600))}`)
+    }
+  }
+  return {
+    summaryMarkdown: `${lines.join('\n')}\n`,
+    annotations,
+  }
+}
+
+export async function runVerifyLockedTestsCli({
+  argv = process.argv.slice(2),
+  root = DEFAULT_ROOT,
+  env = process.env,
+  writeStdout = (s) => process.stdout.write(s),
+  writeStderr = (s) => process.stderr.write(s),
+} = {}) {
+  const skipToolsNodeTests = argv.includes('--skip-tools-node')
+  const shardFlagIdx = argv.indexOf('--shard')
+  const shardOpt = shardFlagIdx >= 0 ? parseShardSpec(argv[shardFlagIdx + 1]) : { shardIndex: 1, shardTotal: 1 }
+  const res = await verifyLockedTestsExecuted({
+    root,
+    skipToolsNodeTests,
+    concurrency: env.ACCEPT_LOCKED_CONCURRENCY,
+    ...shardOpt,
+  })
   const s = res.stats
   if (s && s.batches > 0) {
     const top = s.byPackage
       .slice(0, 5)
       .map((p) => `${p.pkg}:${(p.ms / 1000).toFixed(1)}s(${p.files}f/${p.batches}b)`)
       .join(', ')
-    process.stdout.write(`锁定测试分片统计（分片 ${s.shard}）：总耗时 ${(s.ms / 1000).toFixed(1)}s，并发=${s.concurrency}，批数=${s.batches}/${s.totalBatches}${top ? `，最慢包=[${top}]` : ''}\n`)
+    writeStdout(
+      `锁定测试分片统计（分片 ${s.shard}）：总耗时 ${(s.ms / 1000).toFixed(1)}s，并发=${s.concurrency}，批数=${s.batches}/${s.totalBatches}${top ? `，最慢包=[${top}]` : ''}\n`,
+    )
   }
   if (!res.ok) {
-    process.stderr.write(`锁定测试执行核验失败（分片 ${shardOpt.shardIndex}/${shardOpt.shardTotal}，检查 ${res.checkedFiles} 个文件，失败 ${res.failures.length} 项）：\n`)
-    for (const f of res.failures) process.stderr.write(`  ✗ ${f}\n`)
-    process.exit(1)
+    writeStderr(`锁定测试执行核验失败（分片 ${shardOpt.shardIndex}/${shardOpt.shardTotal}，检查 ${res.checkedFiles} 个文件，失败 ${res.failures.length} 项）：\n`)
+    for (const f of res.failures) writeStderr(`  ✗ ${f}\n`)
+    const diag = formatLockedTestsFailureDiagnostics(res.failures, {
+      shard: `${shardOpt.shardIndex}/${shardOpt.shardTotal}`,
+      checkedFiles: res.checkedFiles,
+    })
+    const summaryPath = typeof env.GITHUB_STEP_SUMMARY === 'string' ? env.GITHUB_STEP_SUMMARY.trim() : ''
+    if (summaryPath) {
+      fs.appendFileSync(summaryPath, diag.summaryMarkdown, 'utf8')
+    }
+    if (env.GITHUB_ACTIONS === 'true') {
+      for (const ann of diag.annotations) writeStdout(`${ann}\n`)
+    }
+    return 1
   }
-  process.stdout.write(`锁定测试执行核验通过（分片 ${shardOpt.shardIndex}/${shardOpt.shardTotal}）：本分片共 ${res.executedFiles.length} 个（全仓 ${res.checkedFiles} 个）锁定测试文件全部真实执行并通过\n`)
+  writeStdout(
+    `锁定测试执行核验通过（分片 ${shardOpt.shardIndex}/${shardOpt.shardTotal}）：本分片共 ${res.executedFiles.length} 个（全仓 ${res.checkedFiles} 个）锁定测试文件全部真实执行并通过\n`,
+  )
+  return 0
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+if (isMain) {
+  const code = await runVerifyLockedTestsCli()
+  if (code !== 0) process.exit(code)
 }
