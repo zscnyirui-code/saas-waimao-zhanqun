@@ -455,5 +455,18 @@
         }
       }
     }
+  },
+  "states": {
+    "loadingLabel": "页面加载中",
+    "notFoundEyebrow": "404 · 页面不存在",
+    "notFoundTitle": "未找到您访问的页面",
+    "notFoundBody": "该链接可能已失效或地址输入有误。您可以返回平台官网首页，或查阅公开帮助文档。",
+    "notFoundCtaHome": "返回官网首页",
+    "notFoundCtaHelp": "查看帮助文档",
+    "errorEyebrow": "页面加载异常",
+    "errorTitle": "当前页面暂时无法显示",
+    "errorBody": "发生临时异常，您的数据未受影响。请重试当前页面或返回官网首页。",
+    "errorRetry": "重新加载",
+    "errorCtaHome": "返回官网首页"
   }
 }

@@ -28,7 +28,7 @@ export function WwwMobileDrawer({
   drawerLabel,
 }: {
   items: readonly WwwNavItem[]
-  activePath: WwwRoutePath
+  activePath?: WwwRoutePath
   brandName: string
   homeLabel: string
   loginHref: string
@@ -40,6 +40,7 @@ export function WwwMobileDrawer({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
+  const closeButtonRef = useRef<HTMLButtonElement>(null)
   const [isOpen, setIsOpen] = useState(false)
 
   const closeDrawer = useCallback(() => {
@@ -52,6 +53,7 @@ export function WwwMobileDrawer({
     if (!dialog || dialog.open) return
     dialog.showModal()
     setIsOpen(true)
+    closeButtonRef.current?.focus()
   }, [])
 
   useEffect(() => {
@@ -116,6 +118,7 @@ export function WwwMobileDrawer({
               <span className="truncate">{brandName}</span>
             </a>
             <button
+              ref={closeButtonRef}
               type="button"
               onClick={closeDrawer}
               aria-label={closeMenuLabel}

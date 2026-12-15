@@ -455,5 +455,18 @@
         }
       }
     }
+  },
+  "states": {
+    "loadingLabel": "Loading page",
+    "notFoundEyebrow": "404 · Page Not Found",
+    "notFoundTitle": "We could not find this page",
+    "notFoundBody": "The link may have expired or the address may be mistyped. Return to the platform home page or browse our public help docs.",
+    "notFoundCtaHome": "Back to home",
+    "notFoundCtaHelp": "View help docs",
+    "errorEyebrow": "Unexpected Error",
+    "errorTitle": "This page could not be displayed right now",
+    "errorBody": "A temporary issue occurred and no account changes were made. Please retry or return to the home page.",
+    "errorRetry": "Try again",
+    "errorCtaHome": "Back to home"
   }
 }
