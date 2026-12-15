@@ -10,6 +10,22 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：完成 LAUNCH-P0-PUBLISH-ATOMIC-EDGE 独立交叉评审（APPROVED）（XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE）</h3>
+      <p>异体工位 agy2 按 J2-04 六维独立复核 PR #1215 后台发布 DB 事务与静态产物编译上传原子性闭环，锁测指纹、实跑验证与类型检查全绿，无高/中危缺陷，记录 3 项低危非阻断建议并给出 APPROVED 结论。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：独立交叉评审 LAUNCH-P0-INQUIRY-WORKER-PG（CHANGES_REQUESTED：拦截 JSON 真库分支 Turnstile/同意绕过与冻结站点写入漏洞）（XR-LAUNCH-P0-INQUIRY-WORKER-PG）</h3>
+      <p>由异体工位 agy2 按 J2-04 六维完成 PR #1212 独立交叉评审并落盘 LAUNCH-P0-INQUIRY-WORKER-PG-cross-review.md：确认表单与页脚举报 app_public RLS 隔离及锁测全绿，但实测检出 /_api/inquiry JSON 真库路径绕过服务端 Turnstile 校验、伪造 consent 同意记录、放行未鉴权 is_test 标记以及 resolvePublishedSiteByHost 未拦截 FROZEN_ABUSE/OFFLINE 站点写入等高/中危缺陷，给出 CHANGES_REQUESTED 及精确修复指引。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：[RENDERER-BUYER-RTL-THEME-QA] 买家站多行业主题、阿拉伯语 RTL 镜像排版与零死链全链路回归锁测（RENDERER-BUYER-RTL-THEME-QA）</h3>
+      <p>新增 @platform/launch-readiness 买家站 RTL CSS 逻辑属性与 LTR 令牌双向隔离、17 套多行业主题 WCAG 2.2 AA 对比度数学核验及五大买家页面切片（首页/产品列表/产品详情/询盘抽屉与流程/合规页）跨语种零死链回归审计器，并完成 apps/renderer/tests/buyer-rtl-theme-qa.test.ts J2-03 锁定验收测试（正向全绿 + 反向故障注入拦截）。</p>
+    </article>
+    <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：站点可视化编辑器区块属性面板、事实选择器强制绑定与多语双视口实时预览对比闭环（ADM-EDITOR-BLOCK-PROPS-I18N-UI）</h3>
+      <p>在 apps/admin/src/components/editor/ 交付区块属性受控编辑面板、$fact 事实强制绑定守卫与选择器及 Desktop 1440px / Mobile 390px 多语种（含 ar RTL 与双语并排对比）实时预览组件体系，拦截手填未核实数值/证书声明，严格执行 B2-10 已确认未过期事实绑定与缺译诚实标注，新增 J2-03 独立锁定验收测试 9/9 与全套本地门禁 100% 通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：打通营销官网套餐对比、透明费率、无虚构案例展示与入驻向导参数交接闭环（WWW-MARKETING-SIGNUP-PLANS-UI）</h3>
       <p>在 apps/www 中打通 /pricing 三档预设对比矩阵与预算周期键盘切换、/rates 资金不经手与 PSP 直连费率边界披露、/cases 无虚构行业架构能力核验矩阵及 /join 白名单参数预填与摘要交接闭环，补齐 J2-03 锁测并通过双视口双语实测。</p>
     </article>
