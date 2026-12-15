@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "6c2f4801e2a69ef2e6dbe0085c6af83d41ca77629cf68400a8894d5d22aee6a8",
+  "head": "2d599a979f074dac53b6e9f1a0bfe1c16c50f9833991f186efbd7358a3bc15bc",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6157,
+  "seq": 6158,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54783,11 +54783,17 @@
       "id": "XR-A6-INQUIRY-ESCALATION-THRESHOLDS-PG",
       "kind": "review",
       "module": "A6",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 A6-INQUIRY-ESCALATION-THRESHOLDS-PG 独立交叉评审（docs/engineering/reviews/A6-INQUIRY-ESCALATION-THRESHOLDS-PG-cross-review.md），六维必查项全部核验通过，结论 APPROVED。确认仅持久化租户级两项时限且不触发投递与计费，并已标明 TR-000288/TR-000289 为双驱动进程内结果、不可替代原生 PostgreSQL 部署证据。",
+          "ts": "2026-12-15T04:41:07.830Z"
+        }
+      ],
       "priority": "P2",
       "status": "ready",
       "title": "独立交叉评审：询盘提醒与升级时限（实现分支 agent/xyz-a6-inquiry-escalation-thresholds）",
-      "updated_at": "2026-12-12T23:05:01.531Z"
+      "updated_at": "2026-12-15T04:41:07.830Z"
     },
     "XR-ADM-UI": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/ADM-UI-cross-review.md 并经 verify-review",
