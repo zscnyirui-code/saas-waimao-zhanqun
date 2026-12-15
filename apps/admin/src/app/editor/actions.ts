@@ -1,6 +1,6 @@
 'use server'
 // 编辑器的服务端动作：预览用发布用的同一个渲染器编译当前数据；发布第一刀只校验、不入库。
-import { AppError, isSiteLocale, toAppError } from '@platform/core'
+import { AppError, isSiteLocale, type SiteLocale, toAppError } from '@platform/core'
 import { isEnabledAdminLocale, MESSAGES } from '@platform/i18n'
 import { ALL_BUILTIN_THEMES, getBuiltinThemeById } from '@platform/renderer/builtin-themes'
 import { compileSinglePageForLocale, prepareCompilePlan } from '@platform/renderer/compiler'
@@ -114,14 +114,42 @@ async function resolveTenantTheme(session: { tenantId: string; userId: string })
   return { persisted: false, themeId: fallbackThemeId, overrides: {}, canEdit: false }
 }
 
-/** 预览：优先使用库里站点主题（theme.id 与已保存覆盖项）；若传入当前未保存的 overridesInput 则先校验再套用 */
+async function resolveTenantSiteLocales(
+  session: { tenantId: string; userId: string },
+  activeLocale: EditorLocale,
+): Promise<{ defaultLocale: SiteLocale; locales: SiteLocale[] } | null> {
+  try {
+    const db = await getDb()
+    const row = await db.asTenant({ tenantId: session.tenantId, userId: session.userId, actor: 'MEMBER', readOnly: true }, async (tx) => {
+      const res = await tx.query<{ default_locale: unknown; locales: unknown }>(
+        `SELECT default_locale, locales FROM site WHERE tenant_id = $1 ORDER BY created_at LIMIT 1`,
+        [session.tenantId],
+      )
+      return res.rows[0] ?? null
+    })
+    if (!row) return null
+    const defaultLocale: SiteLocale = isSiteLocale(row.default_locale) ? row.default_locale : activeLocale
+    const localeSet = new Set<SiteLocale>([defaultLocale, activeLocale])
+    if (Array.isArray(row.locales)) {
+      for (const rawLoc of row.locales) {
+        if (isSiteLocale(rawLoc)) localeSet.add(rawLoc)
+      }
+    }
+    return { defaultLocale, locales: [...localeSet] }
+  } catch {
+    // 无库或未配置主站时回退到演示双语设置
+    return null
+  }
+}
+
+/** 预览：优先使用库里站点主题（theme.id 与已保存覆盖项）及主站语言配置；若传入当前未保存的 overridesInput 则先校验再套用 */
 export async function previewAction(data: unknown, localeInput: unknown, overridesInput?: unknown): Promise<PreviewResult> {
   const session = await requireSession()
   const locale = asLocale(localeInput)
   try {
     const parsed = fromPuckData(data, coreRegistry)
     if (!parsed.ok) return { ok: false, message: parsed.issues.join('; ') }
-    const dbTheme = await resolveTenantTheme(session)
+    const [dbTheme, siteLocales] = await Promise.all([resolveTenantTheme(session), resolveTenantSiteLocales(session, locale)])
     let overrides: ThemeOverrides | undefined = Object.keys(dbTheme.overrides).length > 0 ? dbTheme.overrides : undefined
     if (overridesInput !== undefined && overridesInput !== null) {
       const o = themeOverridesSchema.safeParse(overridesInput)
@@ -132,10 +160,18 @@ export async function previewAction(data: unknown, localeInput: unknown, overrid
     const pages = input.site.pages.map((p) => {
       if (p.id !== DEMO_HOME_ID) return p
       const doc = p.document as { schemaVersion: number; locales: Record<string, PageData> }
-      return { ...p, document: { ...doc, locales: { ...doc.locales, [locale]: parsed.page } } }
+      const nextLocales: Record<string, PageData> = { ...doc.locales, [locale]: parsed.page }
+      if (siteLocales && !nextLocales[siteLocales.defaultLocale]) {
+        nextLocales[siteLocales.defaultLocale] = parsed.page
+      }
+      return { ...p, document: { ...doc, locales: nextLocales } }
     })
     const baseTheme = { id: dbTheme.themeId, ...(overrides ? { overrides } : {}) }
-    const settings = { ...input.site.settings, theme: baseTheme }
+    const settings = {
+      ...input.site.settings,
+      ...(siteLocales ? { defaultLocale: siteLocales.defaultLocale, locales: siteLocales.locales } : {}),
+      theme: baseTheme,
+    }
     const site = { settings, pages }
     // 编译器从顶层 theme 取基础色板与布局，再叠加站点设置中的覆盖项。
     const next = { ...input, site, theme: getBuiltinThemeById(settings.theme.id) ?? input.theme }
