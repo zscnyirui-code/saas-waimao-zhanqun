@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "374b7069b7887cba113cfdc92c1e48b1814bd41594921dca4fc8def5ab51f6e9",
+  "head": "0fa721b8dd53b8b37bbde5ae9924556896733da7dbd4b7310bc50361412d384e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6214,
+  "seq": 6216,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -43965,6 +43965,28 @@
       "status": "ready",
       "title": "新增无限额度 UI 前端总攻工位 agy2 的作战令、上岗手册与 ENG-25 档位 A 门禁路由",
       "updated_at": "2026-12-15T04:38:47.909Z"
+    },
+    "ENG-27-DIRECTIVE-MULTI-AI-ROUTING": {
+      "accept": "修复 tools/eng/lib/directive.mjs 中 agy3..agyN 被误识别为 agy1 以及 agent/swarm2-* 漏判为 general 绕过 P0 门禁的缺陷，支持任意扩容 Gemini carbon 蜂群与 Claude 工位精准路由及门禁保护，100% 兼容既有 ENG-25 锁定测试。",
+      "attempts": 0,
+      "created_at": "2026-12-15T09:00:04.479Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ENG-27-DIRECTIVE-MULTI-AI-ROUTING",
+      "kind": "infra",
+      "module": "J2",
+      "notes": [
+        {
+          "actor": "gemini",
+          "text": "J2-03 先锁后测（.eng/test-locks/directive-multi-ai-routing-tests.json，红基线 0/2 -> 实现后 2/2 全绿），连同既有 eng25 全部 4 份锁测共 11/11 全绿，verify-tests 零篡改。",
+          "ts": "2026-12-15T09:00:04.711Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "升级 directive.mjs 角色路由与档位 A 门禁以支持多路扩容 agy3..N / swarm2+ / claude 无限并发蜂群",
+      "updated_at": "2026-12-15T09:00:04.711Z"
     },
     "ENG-CONNECTOR-INBOX-DOCS": {
       "accept": "Gemini 总控仅修订两个入口的普通流程。要求核实 Git-v2 租约、只新增分片不传六份全局文件、正式 PR 即转下一项，同一 SHA 双绿由工作流自动合并。受保护改动末次提交后贴 agents:manual，草稿限阻塞或暂缓。保留 #321 专段原文，不改工具和门禁。",
