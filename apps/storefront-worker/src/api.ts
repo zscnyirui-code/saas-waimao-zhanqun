@@ -934,7 +934,7 @@ async function handleWireSlipSubmission(
   const site = await resolvePublishedSiteByHost(runtime, hostname, pgEdge)
   const mediaType = extractMediaType(request.headers.get('content-type'))
 
-  let buyerToken: string | undefined
+  let buyerQuoteCode: string | undefined
   let paymentRequestId: string
   let currency: string
   let amountMinor: number
@@ -947,7 +947,7 @@ async function handleWireSlipSubmission(
 
   if (mediaType === 'application/json') {
     const body = await parseJsonObjectBody(request, maxJsonBodyBytes)
-    buyerToken = optionalStringField(body, 'buyerToken')
+    buyerQuoteCode = optionalStringField(body, 'buyerToken')
     paymentRequestId = requireStringField(body, 'paymentRequestId')
     currency = requireStringField(body, 'currency').toUpperCase()
     amountMinor = parsePositiveInt(body.amountMinor, 'amountMinor')
@@ -959,7 +959,7 @@ async function handleWireSlipSubmission(
     paidOn = optionalStringField(body, 'paidOn')
   } else if (mediaType === 'application/x-www-form-urlencoded' || mediaType === 'multipart/form-data') {
     const fields = await parseFormFields(request, mediaType, maxJsonBodyBytes)
-    buyerToken = optionalFormString(fields, 'buyerToken')
+    buyerQuoteCode = optionalFormString(fields, 'buyerToken')
     paymentRequestId = requireFormString(fields, 'paymentRequestId')
     currency = requireFormString(fields, 'currency').toUpperCase()
     amountMinor = parsePositiveInt(fields.get('amountMinor'), 'amountMinor')
@@ -980,7 +980,7 @@ async function handleWireSlipSubmission(
     )
   }
 
-  if (!buyerToken || buyerToken.length < 20 || buyerToken.length > 256) {
+  if (!buyerQuoteCode || buyerQuoteCode.length < 20 || buyerQuoteCode.length > 256) {
     return jsonResponse(
       403,
       {
@@ -1014,7 +1014,7 @@ async function handleWireSlipSubmission(
 
   try {
     await pgEdge.edgeDb.asPublic({ tenantId: site.tenantId }, async (tx) => {
-      await tx.query("SELECT set_config('app.buyer_token', $1, true)", [buyerToken])
+      await tx.query("SELECT set_config('app.buyer_token', $1, true)", [buyerQuoteCode])
       await tx.query(
         `INSERT INTO public.bank_transfer_claim (
            tenant_id,

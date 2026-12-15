@@ -68,7 +68,7 @@ async function seedPendingPaymentRequest(params: {
     )
   })
 
-  await adminDb.asTenant({ tenantId: params.tenantId, userId: params.ownerId }, async (tx) => {
+  await adminDb.asTenant({ tenantId: params.tenantId, actor: 'MEMBER', userId: params.ownerId }, async (tx) => {
     await tx.query(
       `INSERT INTO quote (id, tenant_id, kind, currency, created_by)
        VALUES ($1, $2, 'PROFORMA', 'USD', $3)`,
@@ -89,9 +89,9 @@ async function seedPendingPaymentRequest(params: {
       [params.ownerId, params.buyerToken, params.tenantId, params.quoteId],
     )
     await tx.query(
-      `INSERT INTO quote_version (tenant_id, quote_id, kind, number, revision, currency, total_minor, approved_by, document)
-       VALUES ($1, $2, 'PROFORMA', 'PI-2026-0001', 1, 'USD', 450000, $3, '{}'::jsonb)`,
-      [params.tenantId, params.quoteId, params.ownerId],
+      `INSERT INTO quote_version (tenant_id, quote_id, document)
+       VALUES ($1, $2, '{"seller": "Synthetic Co"}'::jsonb)`,
+      [params.tenantId, params.quoteId],
     )
     await tx.query(
       `INSERT INTO payment_plan (id, tenant_id, quote_id, currency, total_minor, milestones, created_by)
@@ -203,9 +203,9 @@ beforeAll(async () => {
       [OWNER_A, OWNER_B],
     )
     await tx.query(
-      `INSERT INTO membership (id, tenant_id, user_id, role, status) VALUES
-        ($1, $2, $3, 'OWNER', 'ACTIVE'),
-        ($4, $5, $6, 'OWNER', 'ACTIVE')`,
+      `INSERT INTO membership (id, tenant_id, user_id, role) VALUES
+        ($1, $2, $3, 'OWNER'),
+        ($4, $5, $6, 'OWNER')`,
       [MEMBER_A, TENANT_A, OWNER_A, MEMBER_B, TENANT_B, OWNER_B],
     )
     await tx.query(

@@ -4,7 +4,7 @@
   "files": [
     {
       "path": "apps/storefront-worker/tests/buyer-worker-public-endpoints-pg.test.ts",
-      "sha256": "083526983b106501854502e2d03905ca1f1183324b6bc370eaff548ba8c3bf79"
+      "sha256": "a29f1301174cda575affbe44532ac38279c57707bb01486be9f6a3978e340ef5"
     }
   ]
 }
