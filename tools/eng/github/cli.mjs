@@ -939,8 +939,8 @@ async function rawCheckRunsForCommit(sha, filter = 'all', cache) {
   return runs
 }
 
-async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
-  const matching = rawRuns.filter((c) => c?.name === spec.name)
+async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache, { matchAnyJobName = false } = {}) {
+  const matching = matchAnyJobName ? rawRuns.filter((c) => Boolean(c)) : rawRuns.filter((c) => c?.name === spec.name)
   if (matching.length === 0) return []
   const out = []
   for (const c of matching) {
@@ -965,8 +965,8 @@ async function authenticRunsForSpec(rawRuns, prNumber, spec, suitesCache) {
   return out
 }
 
-const isHealFailureCandidate = (c, specName, headSha) =>
-  c?.name === specName && c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
+const isHealFailureStatus = (c, headSha) =>
+  c?.head_sha === headSha && c?.status === 'completed' && (c?.conclusion === 'failure' || c?.conclusion === 'timed_out')
 
 function readWorkflowRunContext() {
   const eventName = process.env.GITHUB_EVENT_NAME ?? ''
@@ -1205,13 +1205,23 @@ async function heal() {
     let ciRuns = []
     if (/^[0-9a-f]{40}$/.test(headSha)) {
       const rawRuns = await rawCheckRunsForCommit(headSha, 'latest', checkRunsCache)
-      const failedPolicyRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.policy.name, headSha))
-      const failedCiRaw = rawRuns.filter((c) => isHealFailureCandidate(c, REQUIRED_CHECK_WORKFLOWS.ci.name, headSha))
+      const failedAny = rawRuns.filter((c) => isHealFailureStatus(c, headSha))
+      const failedPolicyRaw = failedAny.filter((c) => c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name)
+      const failedOtherRaw = failedAny.filter((c) => c?.name !== REQUIRED_CHECK_WORKFLOWS.policy.name)
       if (failedPolicyRaw.length > 0) {
-        policyRuns = await authenticRunsForSpec(failedPolicyRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
+        const policyCandidates = rawRuns.filter(
+          (c) => c?.head_sha === headSha && c?.status === 'completed' && c?.name === REQUIRED_CHECK_WORKFLOWS.policy.name,
+        )
+        policyRuns = await authenticRunsForSpec(policyCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.policy, suitesCache)
       }
-      if (failedCiRaw.length > 0) {
-        ciRuns = await authenticRunsForSpec(failedCiRaw, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache)
+      if (failedOtherRaw.length > 0) {
+        const ciNames = new Set([REQUIRED_CHECK_WORKFLOWS.ci.name, ...failedOtherRaw.map((c) => c?.name).filter(Boolean)])
+        const ciCandidates = rawRuns.filter(
+          (c) => c?.head_sha === headSha && c?.status === 'completed' && (c?.name ? ciNames.has(c.name) : isHealFailureStatus(c, headSha)),
+        )
+        ciRuns = await authenticRunsForSpec(ciCandidates, pr.number, REQUIRED_CHECK_WORKFLOWS.ci, suitesCache, {
+          matchAnyJobName: true,
+        })
       }
     }
     let rawComments = null
