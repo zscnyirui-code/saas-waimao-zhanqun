@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "b957da21402025ccfc443cacac661a850603ff7288a582c048fcd0f1d28ba373",
+  "head": "6c2f4801e2a69ef2e6dbe0085c6af83d41ca77629cf68400a8894d5d22aee6a8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6156,
+  "seq": 6157,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54822,12 +54822,18 @@
       "id": "XR-C1-BLK2",
       "kind": "review",
       "module": "C1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成 C1-BLK2 六维独立交叉评审（docs/engineering/reviews/C1-BLK2-cross-review.md），核查首批与第二轮区块渲染、表单无障碍 DOM 标签唯一性及多语言搜索路由锁测。结论：APPROVED，无高中级缺陷。",
+          "ts": "2026-12-15T04:39:45.807Z"
+        }
+      ],
       "parent": "M-C1",
       "priority": "P2",
       "status": "ready",
       "title": "独立复核买家站首批区块（PR #113 补登）",
-      "updated_at": "2026-12-12T14:50:52.262Z"
+      "updated_at": "2026-12-15T04:39:45.807Z"
     },
     "XR-C1-VAR": {
       "accept": "按 docs/engineering/templates/cross-review.md 写 docs/engineering/reviews/C1-VAR-cross-review.md，覆盖 J2-04 六维；范围 packages/sitespec/src/{page,validate,migrate,block,json-schema}.ts、apps/renderer/src/compiler.ts、editor-engine、guards；collab.mjs verify-review 通过；高、中级发现重开 C1-VAR",
