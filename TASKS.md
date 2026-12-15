@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1286 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1287 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 97 |
-| 就绪（ready） | 1004 |
+| 就绪（ready） | 1005 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1004
+## 就绪（ready）· 1005
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -239,6 +239,7 @@
 | ADM-MOBILE-DRAFT-CONSENT | M08 本地草稿修改展会区块可见性后清除先前的预览确认 | fix | P1 | FRZ-09、ADM-UI | C3 |  |  |  |
 | ADM-MOBILE-M06-M13 | 补齐手机后台 M06 更多分组卡片、M10–M13 页面与 M02 三态 | feature | P1 | FRZ-09 |  |  |  |  |
 | ADM-MOBILE-SEO-ONBOARDING | 商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片 | feature | P1 | FRZ-09 | ADM |  |  |  |
+| ADM-NOTIFICATION-DRAWER | 商户后台通知中心抽屉与顶栏未读铃铛（UI-OV-03 / OG01） | feature | P1 |  | A6 |  |  |  |
 | ADM-ONBOARDING-CONFIRM-INDUSTRY | 开通向导显式保存已发布行业和业务类型 | feature | P1 | FRZ-09、ADM-UI、PKG-13、PKG-18 | A3 |  |  |  |
 | ADM-ONBOARDING-ERROR-FOCUS | 开通向导点击下一步受阻时定位到站点语言或旧址错误字段 | fix | P1 | FRZ-09、ADM-UI | A3 |  |  |  |
 | ADM-ONBOARDING-INDUSTRY-DIRECTORY | 开通向导首步按需查看已启用且有发布版的行业目录 | feature | P1 | FRZ-09、ADM-UI | A3 |  |  |  |

@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "0f9cd13e9caf40d2f446e3bf4773c84286f938c605d75800a058d7598b82a5e1",
+  "head": "d7a425e09724e3ac3a05a701364936528ff03b56b20a6251324c924d54281985",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6274,
+  "seq": 6276,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27978,6 +27978,28 @@
       "status": "ready",
       "title": "商户后台 SEO 工作台 + 开通向导 + 数据概览升级 + 手机核心页切片",
       "updated_at": "2026-12-13T15:53:22.327Z"
+    },
+    "ADM-NOTIFICATION-DRAWER": {
+      "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。",
+      "attempts": 0,
+      "created_at": "2026-12-15T13:10:45.061Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-NOTIFICATION-DRAWER",
+      "kind": "feature",
+      "module": "A6",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG ID）：dialog, navigation-drawer, tabs, accessibility（原生 <dialog> + showModal() 不加冗余 role=dialog/aria-modal；遮罩点击与 Esc 关闭精准归焦顶栏铃铛；role=tablist 非纯色下划线激活态及 ArrowLeft/ArrowRight/Home/End 焦点跟随切换；tabpanel 关联 aria-labelledby 与加载态 aria-busy；交互控件满足 min-h-11 >=44px 触控尺寸且按钮按压态不污染既有契约）。纯函数逻辑（formatUnreadBadge、buildBellAriaLabel、分类映射过滤、已读响应分级对账）抽离至无 use client 的 notification-drawer-model.ts；针对当前服务端仅提供 GET /api/notifications、写入接口 POST /api/notifications/read 尚未落地的现状，在模型与组件中诚实区分 200/204 服务端确认已读（立即扣减未读数并重读 GET /api/notifications 保持一致）与 404/405/501 接口待接入提示（保留服务端未读态，绝不伪造已读）。J2-03 测试先行（.eng/test-locks/adm-notification-drawer-tests.json，红基线 0/8 -> 实现后 8/8 通过）；全量 AppShell 关联回归 58 份测试文件 935/935 全部通过。",
+          "ts": "2026-12-15T13:10:45.283Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台通知中心抽屉与顶栏未读铃铛（UI-OV-03 / OG01）",
+      "updated_at": "2026-12-15T13:10:45.283Z"
     },
     "ADM-NOTIFY-PREFS-EDIT-UI": {
       "accept": "在 apps/admin/src/app/settings/inquiry-preferences.tsx 按需折叠挂载 NotifyPrefsEditor（100% 保留既有 adm-settings-inquiry-prefs 锁测与 PGlite 回归），接入真实 GET /api/notifications/preferences/effective 与 POST /api/notifications/quiet-hours（设置与 {startHour:null,endHour:null} 清除），支持跨夜“次日/Next day”标注、startHour===endHour 前端校验报错并聚焦、保存后回读 effective 回执、失败保留草稿 + role=alert、未保存 beforeunload 守卫，以及 14 项 NOTIFIABLE_EVENTS 渠道矩阵（诚实标注按事件渠道保存待接入与 WhatsApp 等 R2 渠道未开放）。",

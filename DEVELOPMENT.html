@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台顶栏新增未读铃铛与右侧原生 dialog 通知中心抽屉（ADM-NOTIFICATION-DRAWER）</h3>
+      <p>新增 apps/admin/src/components/ui/notification-drawer.tsx、notification-drawer-model.ts 及中英双语字典，并在 app-shell.tsx 顶栏无损挂载 NotificationDrawer：支持未读角标（0 隐藏 / 1..99 / 99+ 且未读取前不伪造 0）与动态 aria-label、/api/notifications 加载/空态/出错重试三态、四分类 role=tablist 键盘方向键切换、单条/全部已读服务端对账与回读同步、点击直达业务来源页及 Esc 关闭归焦。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：商户后台收款请求列表、状态筛选与无障碍详情抽屉闭环（ADM-PAYMENTS-LIST-DRAWER-UI）</h3>
       <p>新增 /payments 收款请求工作台与无障碍详情抽屉、创建收款请求弹窗及路由三态边界，直连 /api/payment-requests 列表读写与单笔实时状态核验，覆盖全部 7 种状态筛选、BigInt 精确金额展示、诚实沙盒/线下水单非托管标识与中英双语零混排切换，并通过 J2-03 锁测、@platform/admin 331 文件全量测试与 1440x900/390x844 双视口零溢出核验。</p>
     </article>
