@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useRef, useState } from 'react'
 import { type JoinInput, type JoinValidationResult, validateJoinInput } from './join-validation'
 import en from './messages/en.json'
 import zhCN from './messages/zh-CN.json'
@@ -10,12 +10,16 @@ const inputClass =
 
 /**
  * 官网 /join 凭邀请码开户与登录漏斗（Figma 2:5 · 237:73937）：
- * 按 mwg: accessible-error-announcement 初始 aria-invalid="false"，交互提交后才展示字段校验错误；
- * 不发送真实验证邮件、不伪造已注册账号，并提供直达商户后台登录页入口。
+ * 按 mwg: forms / accessible-error-announcement 初始 aria-invalid="false"，交互提交后才展示字段校验错误，
+ * 并在提交失败时自动将焦点移至首个错误字段；不发送真实验证邮件、不伪造已注册账号。
  */
 export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: string }) {
   const copy = (locale === 'en' ? en : zhCN).join
   const loginHref = `${adminUrl.replace(/\/$/, '')}/login`
+
+  const companyRef = useRef<HTMLInputElement>(null)
+  const emailRef = useRef<HTMLInputElement>(null)
+  const inviteRef = useRef<HTMLInputElement>(null)
 
   const [input, setInput] = useState<JoinInput>({ company: '', email: '', inviteCode: '' })
   const [result, setResult] = useState<JoinValidationResult | null>(null)
@@ -32,7 +36,13 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    setResult(validateJoinInput(input))
+    const next = validateJoinInput(input)
+    setResult(next)
+    if (!next.ok) {
+      if (next.errors.company) companyRef.current?.focus()
+      else if (next.errors.email) emailRef.current?.focus()
+      else if (next.errors.inviteCode) inviteRef.current?.focus()
+    }
   }
 
   const companyInvalid = result?.errors.company ?? false
@@ -66,10 +76,13 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
               {copy.companyHint}
             </p>
             <input
+              ref={companyRef}
               id="join-company"
               name="company"
               type="text"
+              required
               autoComplete="organization"
+              enterKeyHint="next"
               placeholder={copy.companyPlaceholder}
               value={input.company}
               onChange={(e) => editField('company', e.target.value)}
@@ -92,11 +105,16 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
               {copy.emailHint}
             </p>
             <input
+              ref={emailRef}
               id="join-email"
               name="email"
               type="email"
+              required
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
               spellCheck={false}
+              enterKeyHint="next"
               placeholder={copy.emailPlaceholder}
               value={input.email}
               onChange={(e) => editField('email', e.target.value)}
@@ -119,11 +137,16 @@ export function JoinFunnel({ locale, adminUrl }: { locale: string; adminUrl: str
               {copy.inviteHint}
             </p>
             <input
+              ref={inviteRef}
               id="join-invite"
               name="inviteCode"
               type="text"
+              required
               autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
               spellCheck={false}
+              enterKeyHint="done"
               placeholder={copy.invitePlaceholder}
               value={input.inviteCode}
               onChange={(e) => editField('inviteCode', e.target.value)}
