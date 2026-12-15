@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "b10ca8fe72cedcb728d97314cc0f4d69f27bd05410c9db6e62a538e2f64366f5",
+  "head": "665dd391faac2b8935ff16fbac20c1e1cf2f6cdb9efacafa47d226d9d4ec0c5a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6256,
+  "seq": 6257,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54241,11 +54241,17 @@
       "id": "OPS-PLATFORM-CORE-PG-WIRING",
       "kind": "feature",
       "module": "J1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "现代 Web 指南：forms, security, accessibility, dialog。基于 DB_ENTRY=ops（app_platform / app_auth）实现 packages/db-repositories/src/ops-platform-wiring.ts 与 apps/ops 真库平台员工会话 UUID 校验（彻底消除非 UUID staffId 假绿）、租户台账读取与双人复核状态冻结/站点应急下线开关（级联更新 edge_route）、页脚举报工单（SITE_FOOTER）分拣处置与不可篡改审计日志（audit_log）落库查询；本地 PGlite J2-03 锁测、ops 全量单测、typecheck、next build、biome、gate:secrets 与 gate:license 全绿。",
+          "ts": "2026-12-15T12:06:25.503Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0）",
-      "updated_at": "2026-12-15T09:08:09.739Z"
+      "updated_at": "2026-12-15T12:06:25.503Z"
     },
     "OPS-STAFF-AUTH-2FA": {
       "attempts": 0,

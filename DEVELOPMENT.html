@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：平台运营台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与不可篡改审计（OPS-PLATFORM-CORE-PG-WIRING）</h3>
+      <p>新增 packages/db-repositories/src/ops-platform-wiring.ts 并打通 apps/ops 服务端加载器、同源守卫 API 路由（/api/ops/session、/api/ops/tenants、/api/ops/tenants/[tenantId]、/api/ops/tenants/[tenantId]/status、/api/ops/reports、/api/ops/reports/[reportId]/resolve、/api/ops/audit）、登录动作与工作台组件，实现真实 UUID 平台员工会话校验、高危冻结双人复核（R-044）、站点应急下线开关（同步 edge_route）、页脚举报处置闭环与不可篡改审计日志留痕。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm：FIX-ENG-19 独立交叉评审通过（XR-FIX-ENG-19）</h3>
       <p>输出 docs/engineering/reviews/FIX-ENG-19-cross-review.md，核验真实合并树防交叉合并、包管理器与 .env* 配置保护、锁定测试直跑核验及 XR 白名单防同 agent 自审均达标，结论 APPROVED。</p>
     </article>
