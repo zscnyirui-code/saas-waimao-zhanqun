@@ -1,8 +1,13 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { AbuseEnforcementPanel } from '../enforcement/abuse-enforcement-panel'
+import type { KybCaseVersionSnapshot } from '../enforcement/enforcement-kyb-model'
+import { KybConflictResolverPanel } from '../enforcement/kyb-conflict-resolver-panel'
 import { type OpsAbuseReportRecord, OpsClientApiError, type OpsLiveSectionData, submitOpsReportResolutionClientRequest } from './ops-live-client'
 import { KpiCard, OpsDrawerDialog, OpsModalDialog, type OpsWorkbenchCopy, PolicyNotice, ResponsiveTable, StatusBadge } from './primitives'
+
+const FALLBACK_OPS_STAFF_ID = 'e1000000-0000-4000-8000-000000000001'
 
 export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
   const ts = wb.trustSafety
@@ -67,6 +72,8 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
 
   const selectedReport = isLive ? (filteredReports.find((item) => item.id === selectedReportId) ?? filteredReports[0] ?? null) : null
   const canMutateSelected = Boolean(selectedReport && selectedReport.status !== 'ACTIONED' && selectedReport.status !== 'DISMISSED')
+  const currentStaffId = liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID
+  const currentStaffDisplayName = liveData?.staff?.displayName
 
   const liveRows = isLive
     ? filteredReports.map((item) => {
@@ -80,7 +87,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               type="button"
               onClick={() => setSelectedReportId(item.id)}
               aria-pressed={isSelected}
-              className="ui-interactive text-left font-medium text-brand underline-offset-2 hover:underline"
+              className="ui-interactive inline-flex min-h-11 items-center text-left font-medium text-brand underline-offset-2 hover:underline"
             >
               {`${item.id.slice(0, 8)} · ${item.source}`}
             </button>,
@@ -165,7 +172,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               id={catId}
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(ts.categoryOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -183,7 +190,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               id={prioId}
               value={priority}
               onChange={(e) => setPriority(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(ts.priorityOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -203,7 +210,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={ts.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
@@ -226,7 +233,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                   setPriority('all')
                   setQuery('')
                 }}
-                className="ui-interactive inline-flex min-h-8 items-center rounded-[var(--radius-control)] border border-line px-2.5 text-xs text-ink hover:bg-surface-hover"
+                className="ui-interactive inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line px-3 text-xs text-ink hover:bg-surface-hover"
               >
                 {wb.common.resetFilters}
               </button>
@@ -256,9 +263,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
           </div>
           {isLive && selectedReport ? (
             <div className="rounded-[var(--radius-control)] border border-line bg-canvas p-3 text-xs text-ink">
-              <p className="font-medium">
-                {`${selectedReport.id.slice(0, 8)} · ${selectedReport.source} · ${selectedReport.category} (${selectedReport.status})`}
-              </p>
+              <p className="font-medium">{`${selectedReport.id.slice(0, 8)} · ${selectedReport.source} · ${selectedReport.category} (${selectedReport.status})`}</p>
               <p className="mt-1 break-all text-ink-muted">{selectedReport.targetUrl}</p>
               {selectedReport.resolutionNote ? <p className="mt-1 text-ink-muted">{selectedReport.resolutionNote}</p> : null}
             </div>
@@ -269,7 +274,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                 type="button"
                 disabled={!canMutateSelected}
                 onClick={() => openResolveModal('ACTIONED', true)}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {ts.actions.takedown}
               </button>
@@ -277,7 +282,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                 type="button"
                 disabled={!canMutateSelected}
                 onClick={() => openResolveModal('IN_REVIEW', false)}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {ts.actions.requestSupplement}
               </button>
@@ -285,7 +290,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                 type="button"
                 disabled={!canMutateSelected}
                 onClick={() => openResolveModal('DISMISSED', false)}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {ts.actions.dismiss}
               </button>
@@ -293,7 +298,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                 type="button"
                 disabled={!canMutateSelected}
                 onClick={() => openResolveModal('ACTIONED', false)}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {ts.actions.escalate}
               </button>
@@ -313,7 +318,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                   type="button"
                   aria-disabled="true"
                   onClick={() => setActionHint(ts.actions.disabledHint)}
-                  className="inline-flex min-h-10 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 text-xs font-medium text-ink-muted"
+                  className="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-3 text-xs font-medium text-ink-muted"
                 >
                   {label}
                 </button>
@@ -330,6 +335,16 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
           </p>
         </aside>
       </div>
+
+      <AbuseEnforcementPanel
+        locale={locale}
+        currentStaffId={currentStaffId}
+        currentStaffDisplayName={currentStaffDisplayName}
+        defaultTenantTarget={selectedReport?.tenantSlug ?? selectedReport?.tenantId ?? ''}
+        defaultTenantDisplayName={selectedReport?.tenantLegalName ?? null}
+        linkedReportId={selectedReport?.id ?? null}
+        isLiveConnected={isLive}
+      />
 
       {isLive ? (
         <OpsModalDialog
@@ -355,7 +370,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                 aria-describedby={resolveError ? resolveErrorId : undefined}
                 value={resolveReason}
                 onChange={(e) => setResolveReason(e.target.value)}
-                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
               />
             </div>
 
@@ -371,7 +386,7 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                   required
                   value={resolutionNote}
                   onChange={(e) => setResolutionNote(e.target.value)}
-                  className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+                  className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
                 />
               </div>
             ) : null}
@@ -406,14 +421,14 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
                 // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe cancel button in confirmation modal
                 autoFocus
                 onClick={() => setResolveModalOpen(false)}
-                className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
               >
                 {wb.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
+                className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-50"
               >
                 {isEn ? 'Confirm disposition' : '确认提交处置'}
               </button>
@@ -425,8 +440,23 @@ export function TrustSafetyWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: O
   )
 }
 
-export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
+export function KybWorkbench({
+  wb,
+  locale,
+  initialKybCase = null,
+  serverKybCase = null,
+  screeningProviderConnected = true,
+  liveData,
+}: {
+  wb: OpsWorkbenchCopy
+  locale?: string
+  initialKybCase?: KybCaseVersionSnapshot | null
+  serverKybCase?: KybCaseVersionSnapshot | null
+  screeningProviderConnected?: boolean
+  liveData?: OpsLiveSectionData
+}) {
   const kyb = wb.kyb
+  const resolvedLocale = locale ?? (wb.common.pendingBadge === 'Pending connection' ? 'en' : 'zh-CN')
   const [queueFilter, setQueueFilter] = useState('all')
   const [screeningFilter, setScreeningFilter] = useState('all')
   const [checklistOpen, setChecklistOpen] = useState(false)
@@ -457,7 +487,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
             type="button"
             data-ops-drawer-trigger="kyb-checklist"
             onClick={() => setChecklistOpen(true)}
-            className="ui-interactive ui-press-outline inline-flex min-h-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive ui-press-outline inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
           >
             {kyb.checklistButton}
           </button>
@@ -474,7 +504,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={queueId}
               value={queueFilter}
               onChange={(e) => setQueueFilter(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kyb.queueOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -492,7 +522,7 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
               id={screeningId}
               value={screeningFilter}
               onChange={(e) => setScreeningFilter(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(kyb.screeningOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -508,6 +538,16 @@ export function KybWorkbench({ wb }: { wb: OpsWorkbenchCopy }) {
         caption={kyb.tableCaption}
         columns={[kyb.cols.ticket, kyb.cols.entity, kyb.cols.trigger, kyb.cols.screening, kyb.cols.sla, kyb.cols.status]}
         emptyMessage={kyb.emptyRow}
+      />
+
+      <KybConflictResolverPanel
+        locale={resolvedLocale}
+        currentStaffId={liveData?.staff?.staffId ?? FALLBACK_OPS_STAFF_ID}
+        currentStaffDisplayName={liveData?.staff?.displayName}
+        initialCase={initialKybCase}
+        serverCase={serverKybCase}
+        screeningProviderConnected={screeningProviderConnected}
+        isLiveConnected={Boolean(liveData?.connected)}
       />
 
       <OpsDrawerDialog
@@ -597,7 +637,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
               id={timeId}
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(au.timeOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -617,7 +657,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
               value={actor}
               onChange={(e) => setActor(e.target.value)}
               placeholder={au.actorPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
 
@@ -629,7 +669,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
               id={eventTypeId}
               value={eventType}
               onChange={(e) => setEventType(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(au.eventTypeOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -649,7 +689,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
               value={requestId}
               onChange={(e) => setRequestId(e.target.value)}
               placeholder={au.requestIdPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
         </div>
@@ -671,8 +711,8 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
               }
               className={
                 isLive && filteredLogs.length > 0
-                  ? 'ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
-                  : 'inline-flex min-h-10 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted'
+                  ? 'ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover'
+                  : 'inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-muted px-4 text-sm font-medium text-ink-muted'
               }
             >
               {au.exportButton}
@@ -681,7 +721,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
               type="button"
               data-ops-drawer-trigger="audit-export-scope"
               onClick={() => setScopeOpen(true)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
             >
               {au.exportScopeButton}
             </button>
@@ -694,7 +734,7 @@ export function AuditWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWork
                   setEventType('all')
                   setRequestId('')
                 }}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] px-3 text-xs font-medium text-brand hover:text-brand-strong"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-3 text-xs font-medium text-brand hover:text-brand-strong"
               >
                 {wb.common.resetFilters}
               </button>
