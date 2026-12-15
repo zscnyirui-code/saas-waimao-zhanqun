@@ -12,6 +12,7 @@ import zhCN from './messages/zh-CN.json'
 import { OnboardingIndustryConfirm } from './onboarding-industry-confirm'
 import { OnboardingMarketsConfirm } from './onboarding-markets-confirm'
 import { OnboardingStep1Provider } from './onboarding-step1-context'
+import { ParseProgressDisclosure } from './parse-progress'
 
 type StepKey = 'industry' | 'upload' | 'capture' | 'theme' | 'generate' | 'launch'
 type IndustryKey = 'lighting' | 'appliances'
@@ -586,6 +587,8 @@ export function OnboardingWizard({ locale, directory, progress }: { locale: stri
             </label>
           </section>
         ) : null}
+
+        <ParseProgressDisclosure locale={uiLanguage} />
 
         {/* Bottom Step Controls */}
         <footer className="flex flex-wrap items-center justify-between gap-3">

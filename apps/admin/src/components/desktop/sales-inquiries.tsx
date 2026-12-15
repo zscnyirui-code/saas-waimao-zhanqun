@@ -18,10 +18,60 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { SkeletonCard } from '@/components/ui/skeleton'
 import { Textarea } from '@/components/ui/textarea'
 import { AssignedInquiries, useAssignedInquiries } from './assigned-inquiries'
+import { getInquiryNotificationCopy, INQUIRY_NOTIFICATION_STATES, type InquiryNotificationState } from './inquiries-notification-messages'
+import { type InquiryNotificationRecoveryData, InquiryNotificationRecoveryPanel } from './inquiries-notification-recovery'
 import { getSalesDesktopCopy } from './sales-messages'
 import { type DesktopInquiryRow, type DesktopViewState, filterInquiryRows, type InquiryStatusFilter } from './sales-view-state'
 
 type InfoDrawerMode = 'export' | 'manual' | 'sources' | null
+
+const F04_MOUNT_COPY = {
+  'zh-CN': {
+    summaryTitle: '询盘通知失败与同号恢复状态',
+    summaryHint: '按需展开查看邮件退回、站内排队、售前接手与同号重试恢复边界，不触发额外网络请求。',
+    expandLabel: '展开查看',
+    collapseLabel: '收起',
+    stateGroupLabel: '通知与恢复状态切换',
+    pendingCode: '待选择询盘',
+    pendingBuyer: '未选择买家',
+    pendingChannel: '站内收件箱',
+    switchedToInApp: '已切换为站内通知队列视图；实际投递结果以服务端回执为准。',
+    openedFollowup: '已切换至售前接手待回复视图；核对认证与交期前不会自动对外投递。',
+    viewedOriginal: '已切换至原询盘与通知核对视图；保持原询盘编号与首响记录不变。',
+    retryPending: '已进入重试结果核对态；请等待通知服务返回，勿重复提交。',
+    viewedLog: '已切换至通知服务已接收记录视图；是否已读与回复状态仍分开追踪。',
+  },
+  en: {
+    summaryTitle: 'Inquiry Notification Failure & Recovery Status',
+    summaryHint: 'Expand on demand to inspect bounced email, in-app queue, presales handoff, and same-ID retry boundaries without extra network requests.',
+    expandLabel: 'Expand',
+    collapseLabel: 'Collapse',
+    stateGroupLabel: 'Notification recovery states',
+    pendingCode: 'No inquiry selected',
+    pendingBuyer: 'No buyer selected',
+    pendingChannel: 'Inbox',
+    switchedToInApp: 'Switched to the in-app notification queue view; delivery follows server verification.',
+    openedFollowup: 'Switched to presales handoff view; verify certifications and lead time before replying.',
+    viewedOriginal: 'Switched to original inquiry with notification view; inquiry ID and first-response record remain intact.',
+    retryPending: 'Switched to retry verification status; wait for notification service confirmation before retrying.',
+    viewedLog: 'Switched to notification accepted log view; read state and buyer reply remain tracked separately.',
+  },
+} as const
+
+function buildNotificationRecoveryData(selected: DesktopInquiryRow | null, state: InquiryNotificationState, locale: string): InquiryNotificationRecoveryData {
+  const c = F04_MOUNT_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  return {
+    inquiryCode: selected?.id ?? c.pendingCode,
+    state,
+    buyerName: selected?.buyerName ?? c.pendingBuyer,
+    buyerEmail: selected?.email ?? '—',
+    channelLabel: selected?.channel ?? c.pendingChannel,
+    assignedTeam: selected?.owner,
+    requestedItems: [],
+    buyerNote: selected?.summary ?? null,
+    attachments: [],
+  }
+}
 
 const STATUS_KEYS: readonly InquiryStatusFilter[] = ['all', 'new', 'processing', 'quoted', 'negotiating', 'won', 'spam']
 
@@ -182,6 +232,11 @@ export function SalesInquiriesDesktop({
   const [pendingFields, setPendingFields] = useState<readonly LivePendingField[]>([])
   const [deliveryEnv, setDeliveryEnv] = useState<string | null>(null)
   const [studioError, setStudioError] = useState<string | null>(null)
+  const [recoveryOpen, setRecoveryOpen] = useState(false)
+  const [recoveryState, setRecoveryState] = useState<InquiryNotificationState>('email_failed')
+  const [recoveryFeedback, setRecoveryFeedback] = useState<string | null>(null)
+  const nt = F04_MOUNT_COPY[locale === 'en' ? 'en' : 'zh-CN']
+  const notificationCopy = getInquiryNotificationCopy(locale)
 
   useEffect(() => {
     setViewState(initialState)
@@ -607,6 +662,91 @@ export function SalesInquiriesDesktop({
           {buyerInfo}
         </section>
       ) : null}
+
+      {/* 按需折叠挂载 F04 询盘通知失败与同号恢复 8 态面板（mwg: accordion / content-first-noise-reduction） */}
+      <details
+        data-f04-notification-disclosure=""
+        open={recoveryOpen}
+        onToggle={(event) => setRecoveryOpen(event.currentTarget.open)}
+        className="rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]"
+      >
+        <summary className="ui-interactive flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-ink hover:bg-surface-hover sm:px-5">
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="type-body-strong block text-ink [overflow-wrap:anywhere]">{nt.summaryTitle}</span>
+            <span className="type-caption block text-ink-muted [overflow-wrap:anywhere]">{nt.summaryHint}</span>
+          </span>
+          <span className="type-caption shrink-0 rounded-[var(--radius-pill)] border border-line bg-surface-muted px-2.5 py-1 font-medium text-ink-muted">
+            {recoveryOpen ? nt.collapseLabel : nt.expandLabel}
+          </span>
+        </summary>
+        {recoveryOpen ? (
+          <div data-f04-notification-body="" className="space-y-4 border-t border-line p-4 sm:p-5">
+            <fieldset className="flex flex-wrap items-center gap-2 border-0 p-0">
+              <legend className="sr-only">{nt.stateGroupLabel}</legend>
+              {INQUIRY_NOTIFICATION_STATES.map((st) => {
+                const active = recoveryState === st
+                return (
+                  <button
+                    key={st}
+                    type="button"
+                    data-f04-state-option={st}
+                    aria-pressed={active}
+                    onClick={() => {
+                      setRecoveryState(st)
+                      setRecoveryFeedback(null)
+                    }}
+                    className={`ui-interactive inline-flex min-h-11 max-w-full items-center rounded-[var(--radius-pill)] border px-3 py-1.5 text-left type-caption font-medium whitespace-normal ${
+                      active ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-canvas text-ink-muted hover:bg-surface-hover hover:text-ink'
+                    }`}
+                  >
+                    {notificationCopy.states[st].title}
+                  </button>
+                )
+              })}
+            </fieldset>
+
+            <InquiryNotificationRecoveryPanel
+              locale={locale}
+              data={buildNotificationRecoveryData(selected, recoveryState, locale)}
+              onSwitchToInApp={() => {
+                setRecoveryState('in_app_queued')
+                setRecoveryFeedback(nt.switchedToInApp)
+              }}
+              onOpenFollowup={() => {
+                setRecoveryState('presales_assigned')
+                setRecoveryFeedback(nt.openedFollowup)
+              }}
+              onViewOriginal={() => {
+                setRecoveryState('recovery_original_with_email')
+                setRecoveryFeedback(nt.viewedOriginal)
+              }}
+              onRetryEmail={() => {
+                setRecoveryState('recovery_waiting')
+                setRecoveryFeedback(nt.retryPending)
+              }}
+              onViewNotificationLog={() => {
+                setRecoveryState('recovery_accepted')
+                setRecoveryFeedback(nt.viewedLog)
+              }}
+              onBackToList={() => {
+                setRecoveryOpen(false)
+                setRecoveryFeedback(null)
+              }}
+            />
+
+            {recoveryFeedback ? (
+              <p
+                role="status"
+                aria-live="polite"
+                data-f04-feedback=""
+                className="type-caption rounded-[var(--radius-control)] border border-line bg-canvas px-3.5 py-2.5 text-ink-muted"
+              >
+                {recoveryFeedback}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </details>
 
       {/* D33 询盘详情与双语回复工作台抽屉（通过 Portal 挂载到 document.body，不污染主区 DOM） */}
       <Sheet open={studioOpen} onOpenChange={setStudioOpen}>
