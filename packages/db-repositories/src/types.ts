@@ -83,6 +83,7 @@ export interface PgDatabaseRepositories {
 
   /** C6 成员发起的站点发布（全量迁移走 1012 受控状态机 BUILDING→质检→READY→LIVE，0001–0006 基线保持兼容） */
   publishSiteReleaseInDb(input: {
+    readonly releaseId?: string
     readonly tenantId: string
     readonly userId: string
     readonly defaultLocale: string
@@ -90,6 +91,8 @@ export interface PgDatabaseRepositories {
     readonly specJson: Record<string, unknown>
     readonly factCheckJson: Record<string, unknown>
     readonly storagePrefix: string
+    /** 可选：质检通过推进 LIVE 后、数据库事务提交前执行的静态编译上传与边缘切流钩子；抛错将整体回滚发布事务 */
+    readonly beforeCommitLive?: (summary: PgSiteReleaseSummary) => Promise<void>
   }): Promise<PgSiteReleaseSummary>
 
   /**

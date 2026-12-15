@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Admin</title>
+  <rect width="32" height="32" rx="8" fill="#4f46e5" />
+  <rect x="8" y="9" width="7" height="14" rx="2" fill="#ffffff" />
+  <rect x="17" y="9" width="7" height="6" rx="2" fill="#ffffff" fill-opacity="0.85" />
+  <rect x="17" y="17" width="7" height="6" rx="2" fill="#ffffff" fill-opacity="0.6" />
+</svg>

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-14T12:06:40.486Z",
+  "files": [
+    {
+      "path": "packages/crm-inquiries/tests/d3-bilingual-traditional-zh.test.ts",
+      "sha256": "344a8dd6ceb7dc40fb0f619bc138dd8901ef3d2ae95efa1e4a920a4043d5b986"
+    }
+  ]
+}

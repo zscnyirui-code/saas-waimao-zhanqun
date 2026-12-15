@@ -6,6 +6,7 @@ import * as cp from './lib/checkpoint.mjs'
 import * as claims from './lib/claims.mjs'
 import * as gitClaims from './lib/claims-git-v2.mjs'
 import { bridgeOpenPrs } from './lib/claims-git-v2-bridge.mjs'
+import { detectWorkerRole, directiveSummaryData, evaluateClaimPriorityNotice, formatDirectiveBanner, loadLaunchDirective } from './lib/directive.mjs'
 import { gitSummary } from './lib/git.mjs'
 import { deriveStateReadOnly } from './lib/readonly.mjs'
 import * as rec from './lib/records.mjs'
@@ -109,7 +110,7 @@ async function dispatch(ctx, pos, o, rest) {
           ? `Git：${s.git.branch ?? '游离'} @ ${(s.git.head ?? '').slice(0, 10) || '无提交'}，未提交文件 ${s.git.changed_count}`
           : 'Git：不是仓库',
       )
-      return { data: s, text: L.join('\n') }
+      return applyDirectiveToOutput(ctx, o, { data: s, text: L.join('\n'), compact: true, branch: s.git.branch ?? '' })
     }
     case 'task': {
       sub(['add', 'list', 'show', 'set', 'claim', 'release', 'block', 'unblock', 'note', 'dep'])
@@ -378,7 +379,7 @@ async function dispatch(ctx, pos, o, rest) {
     }
     case 'recover': {
       const r = recover(ctx, o)
-      return { data: r, text: reportText(ctx, r) }
+      return applyDirectiveToOutput(ctx, o, { data: r, text: reportText(ctx, r), compact: false })
     }
     case 'render': {
       const r = render(ctx)
@@ -472,6 +473,32 @@ async function dispatch(ctx, pos, o, rest) {
 }
 
 /**
+ * 读取仓库内 Git 自动下发的作战令（docs/engineering/agents/launch-directive.json），注入到 CLI 文本与 JSON 输出。
+ * 仓库内无该文件时原样返回（保证既有隔离测试 100% 向后兼容）。
+ */
+function applyDirectiveToOutput(ctx, o, { data, text, task = null, compact = false, branch = '' } = {}) {
+  const directive = loadLaunchDirective(ctx.root)
+  if (!directive) return { data, text }
+  const currentBranch = branch || claims.currentBranch(ctx) || ''
+  const role = detectWorkerRole({ agent: o?.agent, actor: o?.actor ?? ctx.actor, branch: currentBranch })
+  const banner = formatDirectiveBanner(directive, { role, compact })
+  const summary = directiveSummaryData(directive, role)
+  if (task) {
+    let openP0Tasks = []
+    try {
+      openP0Tasks = Object.values(loadState(ctx).tasks ?? {})
+    } catch {}
+    const notice = evaluateClaimPriorityNotice(directive, { role, task, openP0Tasks })
+    const nextData = data && typeof data === 'object' ? { ...data, directive: { ...summary, priority_warning: notice.warn ? notice.text : null } } : data
+    const parts = [text, ...(notice.warn ? ['', notice.text] : []), ...(banner ? ['', banner] : [])]
+    return { data: nextData, text: parts.join('\n') }
+  }
+  const nextData = data && typeof data === 'object' ? { ...data, directive: summary } : data
+  const nextText = banner ? `${banner}\n\n${text}` : text
+  return { data: nextData, text: nextText }
+}
+
+/**
  * task claim：先在 eng-claims 分支上抢跨分支领取锁（原子：推送只能快进），抢到了再做本地认领（§5.1）。
  * 本地认领失败时撤掉刚抢到的远端领取。没有远端或 ENG_CLAIMS=off 时与原来一样只做本地认领。
  */
@@ -500,7 +527,13 @@ async function taskClaimWithRemote(ctx, id, o) {
         throw error
       }
       r.remote_claim = acquired.created ? acquired : gitClaims.change(ctx, cfg, id, 'renew', { ttl })
-      return { data: r, text: `${taskLine(r.task)}；已登记 Git 单任务领取` }
+      return applyDirectiveToOutput(ctx, o, {
+        data: r,
+        text: `${taskLine(r.task)}；已登记 Git 单任务领取`,
+        task: r.task,
+        compact: true,
+        branch,
+      })
     })
   }
   const cfg = claims.claimsConfig(ctx)
@@ -539,7 +572,13 @@ async function taskClaimWithRemote(ctx, id, o) {
   }
   if (remote) r.remote_claim = { branch: cfg.branch, claim: remote.claim, renewed: remote.renewed, took_over: remote.took_over }
   const tail = remote ? `；已在 ${cfg.branch} 登记领取（${claims.expiresAt(remote.claim)} 前有效）。马上提交、推送并开标题含 [${id}] 的草稿 PR` : ''
-  return { data: r, text: `${taskLine(r.task)}${r.renewed ? '（已续期）' : ''}${tail}` }
+  return applyDirectiveToOutput(ctx, o, {
+    data: r,
+    text: `${taskLine(r.task)}${r.renewed ? '（已续期）' : ''}${tail}`,
+    task: r.task,
+    compact: true,
+    branch: branch ?? '',
+  })
 }
 
 /** next：本地就绪列表再去掉 eng-claims 上别的分支领着的、以及已有别人开着 PR 的任务（§4.2、§5.1） */
@@ -558,7 +597,12 @@ async function nextWithRemote(ctx, o) {
       !p.prs.some(pr => pr.head !== branch && claims.titleMentions(pr.title, t.id))
     r.ready = r.ready.filter(keep).slice(0, limit)
     r.resumable = r.resumable.filter(keep).slice(0, limit)
-    return { data: r, text: [...r.resumable, ...r.ready].map(taskLine).join('\n') || '没有可领取任务。' }
+    return applyDirectiveToOutput(ctx, o, {
+      data: r,
+      text: [...r.resumable, ...r.ready].map(taskLine).join('\n') || '没有可领取任务。',
+      compact: false,
+      branch,
+    })
   }
   const cfg = claims.claimsConfig(ctx)
   const remoteOn = cfg.enabled && !o.local
@@ -581,7 +625,7 @@ async function nextWithRemote(ctx, o) {
   }
   if (r.resumable.length) L.push('可接续（中断或失败）：', ...r.resumable.map((t) => `  ${taskLine(t)}`))
   L.push('就绪：', ...(r.ready.length ? r.ready.map((t) => `  ${taskLine(t)}`) : ['  无']))
-  return { data: r, text: L.join('\n') }
+  return applyDirectiveToOutput(ctx, o, { data: r, text: L.join('\n'), compact: false })
 }
 
 const RENEWAL_TEXT = {

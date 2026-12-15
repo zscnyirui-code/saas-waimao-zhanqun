@@ -128,6 +128,7 @@ export function WwwPricingPage({
             <p className="mt-1.5 text-xs text-ink-muted">{copy.unitsNote}</p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full min-w-[480px] border-collapse text-left text-sm">
+                <caption className="sr-only">{copy.unitsHeading}</caption>
                 <thead>
                   <tr className="border-b border-line text-xs text-ink-muted">
                     <th scope="col" className="py-2.5 pr-4 font-medium">

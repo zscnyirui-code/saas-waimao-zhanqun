@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MOBILE-HOME-WIRE",
+      "title": "商户首页实时待办计数、网站发布状态与单卡故障隔离（UI-MB-01）",
+      "priority": "P0",
+      "kind": "feature",
+      "module": "I3",
+      "deps": [
+        "ADM-UI-SHELL"
+      ],
+      "accept": "在 apps/admin/src/app/page.tsx 挂载 MobileHomeWorklist，复用真实同源 /api/merchant/inquiries、/api/merchant/quotes、/api/merchant/facts 与 /api/releases 接口呈现待办计数与网站发布状态（线上版本/最近发布时间/草稿页数，入口 /site/releases），单卡 500 严格隔离仅该卡显示 — 与单卡重试（绝不报 0），严格区分零值/未读取/失败，营销卡诚实引导 /marketing/accounts；加载骨架支持 motion-reduce:animate-none，全控件 min-h-11（>=44px），中英双语，1440px/390px 零横向溢出且 100% 兼容既有首页锁测。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-HOME-WIRE",
+      "text": "现代 Web 指南：accessibility, css-layout, spinner（骨架屏使用 aria-busy=true、原生 sr-only <progress> 与 motion-reduce:animate-none；每卡独立 AbortController + 请求序号防并发陈旧回包）。J2-03 先锁后测（.eng/test-locks/adm-mobile-home-wire-tests.json，红基线 0/5 -> 实现后 5/5；9 份首页/移动/外壳/卫生回归共 116/116 通过，adm-home-unconnected-states 21/21 零退化）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 生产构建）1440x900 与 390x844 双视口实测 /：首屏零横向溢出（1440/1440 与 390/390）、5 张工作台卡全部就位、最小触控高度 44px；注入 /api/merchant/quotes 500 时仅报价卡显示 — + role=alert + 单卡重试按钮，同时询盘=2、事实=0、网站=v4、营销=— 均正常无溢出；点击报价卡单卡重试恢复 quotes=1 并清除告警，全程 0 pageerror。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-MOBILE-HOME-WIRE",
+      "title": "商户首页接入实时待办、网站发布状态与单卡故障隔离",
+      "summary": "新增 apps/admin/src/components/mobile/mobile-home-worklist.tsx 及中英文双语字典并在 app/page.tsx 无损挂载，按需并行读取 /api/merchant/{inquiries,quotes,facts} 与 /api/releases，实现单卡 500 故障隔离（仅失败卡显示 — 与单卡重试、绝不显示为 0）、真实零值与未读取区分、未连接社媒诚实引导 /marketing/accounts、无障碍骨架屏与 >=44px 触控目标；9 份测试 116/116、Playwright 双视口与全门禁全绿。"
+    }
+  ]
+}

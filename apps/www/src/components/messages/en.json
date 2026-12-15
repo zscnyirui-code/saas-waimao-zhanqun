@@ -103,7 +103,11 @@
     "submitButton": "Validate invite and continue",
     "signInButton": "Already have an account? Sign in to Merchant Admin",
     "backHome": "Back to home",
-    "precheckReady": "Form format verified. Once onboarding services are connected, invitation verification will guide you into Merchant Admin. No email is sent and no account is created here."
+    "precheckReady": "Form format verified. Once onboarding services are connected, invitation verification will guide you into Merchant Admin. No email is sent and no account is created here.",
+    "handoffTitle": "Next step: continue in Merchant Console",
+    "handoffBody": "Only format pre-check completed on this page. No account was created, no email was sent, and nothing was written to buyer inquiries. Continue below with your invite code and campaign attribution (your email is never added to the URL).",
+    "handoffContinue": "Continue to Merchant Console",
+    "handoffUnsafeNotice": "Merchant Console destination is currently unavailable. Please retry later or return home."
   },
   "pages": {
     "features": {
@@ -455,5 +459,18 @@
         }
       }
     }
+  },
+  "states": {
+    "loadingLabel": "Loading page",
+    "notFoundEyebrow": "404 · Page Not Found",
+    "notFoundTitle": "We could not find this page",
+    "notFoundBody": "The link may have expired or the address may be mistyped. Return to the platform home page or browse our public help docs.",
+    "notFoundCtaHome": "Back to home",
+    "notFoundCtaHelp": "View help docs",
+    "errorEyebrow": "Unexpected Error",
+    "errorTitle": "This page could not be displayed right now",
+    "errorBody": "A temporary issue occurred and no account changes were made. Please retry or return to the home page.",
+    "errorRetry": "Try again",
+    "errorCtaHome": "Back to home"
   }
 }
