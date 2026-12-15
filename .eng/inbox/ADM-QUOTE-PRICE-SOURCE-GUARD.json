@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-QUOTE-PRICE-SOURCE-GUARD",
+      "title": "报价草稿价格来源守卫（F04）与移除硬编码贸易条款（UI-DX-13）",
+      "priority": "P0",
+      "kind": "fix",
+      "module": "E1",
+      "deps": [
+        "LAUNCH-P0-ADMIN-CORE-WIRING",
+        "ADM-DESK-SALES"
+      ],
+      "acceptance": "彻底移除 sales-quotes.tsx 中单价默认 '0'、数量默认 '1' 及硬编码 'USD'/'FOB'/'Shenzhen'/'21 days'/付款条件；单价为空或选择保留空价草稿时提交 unitPriceMinor: null 并在行内展示「价格来源待定 / Price source pending」且禁用发送；币种、贸易术语、装运港/地点、付款条件、交期改为表单字段，按需从 /api/company/trade-terms 与 /api/merchant/company/trade-terms/incoterms 读取企业档案，无档案诚实留空并提供 /facts/incoterms 入口；403 显示 denied 态禁止发送并保留草稿，保存失败保留全部输入。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-QUOTE-PRICE-SOURCE-GUARD",
+      "text": "现代 Web 指南：accessibility（aria-invalid、aria-describedby、role=alert/status、44px 触控目标）、forms（移除硬编码静默回退、无权/保存失败保稿、数量与价格前置校验）、accessible-error-announcement（初始 aria-invalid=\"false\"，提交失败仅在错误字段置 \"true\" 并自动聚焦）。改动仅限 apps/admin/src/components/desktop/{quote-price-guard.ts,sales-quotes.tsx}（零改动 server/**、sales-inquiries/catalog-products/ops-settings-workbench/app-shell/旧锁）。J2-03 先锁后测：红基线 0/4 -> 实现后新锁测 4/4 + launch-p0-admin-core-wiring-ui 5/5 + adm-desk-sales 10/10 + adm-quote-dispute-evidence 21/21 + adm-quote-dispute-view-refresh 2/2 + ux-hygiene-guard 7/7 共 6 文件 49/49 全绿。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local，1440x900 与 390x844）实测 /quotes：HTTP 200、0 pageerror、0 横向溢出（1440/1440 与 390/390）、打开 D23 抽屉零额外请求、全条款字段初始为空、切至「保留空价草稿」行内标「Price source pending」且发送按钮 disabled、空数量拦截并聚焦 quantity 输入框全通。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-QUOTE-PRICE-SOURCE-GUARD",
+      "title": "报价编辑器补齐价格来源守卫并移除硬编码贸易条款",
+      "summary": "移除报价草稿单价静默填 0、数量默认 1 及深圳/21天/美元等硬编码条款；支持按需读取企业贸易条款档案、保留空价草稿提交 null、空单价阻断发送以及 403/保存失败完整保稿。"
+    }
+  ]
+}
