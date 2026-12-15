@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-14">2026-12-14</time> · gemini:swarm-d：补齐真库 PostgreSQL 18.7 双主链路端到端验收锁测（LAUNCH-REAL-PG-E2E）</h3>
+      <p>新增 apps/admin/tests/launch-real-pg-e2e.test.ts 及独立 SHA-256 锁清单，覆盖商户建站发布 V1/V2 -&gt; 买家同版读回 -&gt; storefront-worker 表单询盘/举报直连真库 -&gt; 商户收件箱、自动分单与受控回复草稿完整端到端闭环。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：登记测试服挂载 storefront-worker 阻塞项（锁定测试与 deploy-init）（LAUNCH-P0-TESTSERVER-STOREFRONT）</h3>
       <p>总控巡检核对 #1218 后续挂载条件，因涉及锁定测试 fix-eng16-deploy-hardening.test.mjs 白名单及 server-init.sh INIT_VERSION 升级需所有者运行 deploy-init，按规程通过 .eng/inbox/ 登记 owner_approval 阻塞项汇总所有者。</p>
     </article>
