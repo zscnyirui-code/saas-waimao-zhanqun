@@ -66,7 +66,7 @@ export function createEditorOverrides(opts: EditorOverridesOptions): Partial<Ove
             position: 'relative',
             width: '100%',
             height: '100%',
-            outline: isSelected ? '2px solid #4f46e5' : hover ? '1px dashed #4f46e5' : undefined,
+            outline: isSelected ? '2px solid var(--color-brand)' : hover ? '1px dashed var(--color-brand)' : undefined,
             outlineOffset: -1,
           }}
         >
@@ -83,8 +83,8 @@ export function createEditorOverrides(opts: EditorOverridesOptions): Partial<Ove
                 gap: 6,
                 padding: '2px 8px',
                 borderRadius: '0 0 4px 0',
-                background: '#4f46e5',
-                color: '#ffffff',
+                background: 'var(--color-brand)',
+                color: 'var(--color-surface)',
                 fontSize: 12,
                 fontWeight: 400,
                 lineHeight: 1.5,
