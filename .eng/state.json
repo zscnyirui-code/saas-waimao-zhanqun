@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "ab7c13ae45a33ee16d9bbc51ceef05a2542384146be29e6914c995d80c38b1e6",
+  "head": "345a5c930cde1470758d52c074abd9e8124fa9c25e59cad268f92dc99d03bf4e",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6284,
+  "seq": 6286,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27731,6 +27731,28 @@
       "status": "ready",
       "title": "商户询价表单：核对保存草稿、盘点与本地编译预览字段一致",
       "updated_at": "2026-12-13T06:07:22.263Z"
+    },
+    "ADM-KYB-SUBMIT-PAGE": {
+      "accept": "新增 /settings/kyb 独立路由（page.tsx、loading.tsx、error.tsx、kyb-workbench.tsx、kyb-model.ts、messages.zh-CN.json、messages.en.json），挂载直连 GET /api/merchant/kyb/status（no-store）覆盖加载骨架、401/403/500 诚实告警与一键重试；完整呈现 T0/T1/T2 信任等级进阶与五态审核状态矩阵（未提交/审核中/需补件/已通过/已驳回）；实现企业材料预检与补件表单（法定全称、信用代码/注册号、注册国家/地区、法定代表人/受益人声明、PDF/JPG/PNG <=10MB 营业执照附件校验与 role=alert 错误汇总）；外部筛查通道未接入（B-011）时诚实降级保存本地预检草稿绝不伪造官方筛查通过，接入提交回调时防连点并展示回执；通过态深链引导至 /site/domains；全控件 min-h-11、Tokens v2 零硬编码色值、中英双语零混排且 J2-03 独立锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T14:57:54.524Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-KYB-SUBMIT-PAGE",
+      "kind": "feature",
+      "module": "A4",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（MWG）：forms, accessibility, accessible-error-announcement。在独占路径 apps/admin/src/app/settings/kyb/** 与 apps/admin/tests/adm-kyb-submit-page.test.ts 内完成 UI-AU-11 企业验证 KYB 专页闭环：1) 建立 /settings/kyb 独立路由（page.tsx 会话守卫与作用域 key 隔离、loading.tsx 骨架、error.tsx 防泄密错误恢复边界、kyb-model.ts 纯领域模型、kyb-workbench.tsx 客户端工作台及 messages.{zh-CN,en}.json 对称双语字典）；2) 挂载与手动刷新直连真实 GET /api/merchant/kyb/status（cache: 'no-store'），区分加载骨架屏、401 登录过期（含 /login 入口）、403 无权操作与 500 暂不可用告警及一键重试；3) 渲染 T0 -> T1 -> T2 信任等级进阶阶梯与五态审核矩阵（NOT_SUBMITTED / IN_REVIEW / NEEDS_INFO / APPROVED / REJECTED），兼容 NEEDS_INFO / NEEDS_MORE_INFO / ACTION_REQUIRED 高亮运营补件说明与已提交项对照（服务端未返回单项结论时诚实标注未提供单项进度，绝不臆测），APPROVED（T1）态提供前往 /site/domains 绑定自定义域名深链；4) 实装企业材料预检与提交/补件表单（企业法定全称、注册国家/地区、18/15 位信用代码或国际注册号联动校验、法定代表人姓名、受益人合规声明复选框、PDF/JPG/PNG 且 <=10MB 营业执照附件校验），严格遵循 MWG accessible-error-announcement（未交互前显式 aria-invalid=\"false\" 且不挂载错误描述 ID，提交失败聚焦 role=\"alert\" 错误汇总并按需绑定 aria-describedby，单字段失焦经页面唯一 aria-live=\"polite\" 播报）；5) 外部筛查服务未接入（B-011）时诚实展示降级横幅并暂存本地预检草稿（保持 T0 / 原状态不变，绝不伪造已通过官方筛查），传入真实 onSubmitMaterials 回调时支持同步防连点锁与正式提交回执；6) 全交互控件 min-h-11（>=44px）、Tokens v2 语义令牌零硬编码色值、min-w-0 与 [overflow-wrap:anywhere] 防溢出。J2-03 先红后锁再绿：adm-kyb-submit-page.test.ts（0/6 红基线 -> 一次锁定 -> 6/6 全绿，verify-tests ok:true）。",
+          "ts": "2026-12-15T14:57:54.764Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台企业验证 KYB 专页、T0/T1 进度清单与材料提交补件闭环（UI-AU-11 / P1）",
+      "updated_at": "2026-12-15T14:57:54.764Z"
     },
     "ADM-MKT": {
       "attempts": 0,

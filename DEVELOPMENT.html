@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增商户后台 /settings/kyb 企业验证专页、T0/T1 信任阶梯与材料预检补件闭环（ADM-KYB-SUBMIT-PAGE）</h3>
+      <p>交付 /settings/kyb 独立双语路由与工作台，直连 GET /api/merchant/kyb/status 呈现 T0/T1/T2 信任进阶、五态审核矩阵、补件对照与 T1 跳转 /site/domains 深链，并提供遵循无障碍错误播报规范的企业资质与营业执照附件预检表单及 B-011 未接入诚实草稿降级。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台双人复核、单人值守延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a）（OPS-DUAL-REVIEW-GATE）</h3>
       <p>新增 apps/ops/src/components/review-gate/{review-gate-model.ts,review-gate.tsx,messages.zh-CN.json,messages.en.json} 并在 TenantDetailWorkbench 高危合规区完成挂载：实现双人复核与单人值守延时倒计时（到点自动转入待事后复查）、发起人自审界面与模型双层拦截、原生 &lt;dialog&gt; 6 位 TOTP 二次验证、排程撤销终态、“站点目前仍在线”提示及吉隆坡时区（UTC+8）审计回执卡片，全面满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与中英双语零混排，J2-03 锁测 7/7 与 apps/ops 全量 169/169 测试全部通过。</p>
     </article>
