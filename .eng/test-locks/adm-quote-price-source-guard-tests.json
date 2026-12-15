@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T05:19:42.240Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-quote-price-source-guard.test.ts",
+      "sha256": "bec650ad6766161fda05c7f21ce0d014c1ba9b2ac354e901f243b6d484c2655d"
+    }
+  ]
+}

@@ -1,56 +1,158 @@
 {
   "schema": 1,
-  "version": "2026-12-14-p0-launch",
-  "effective_at": "2026-12-14T12:30:00Z",
-  "priority_rule": "优先上线跑通：严格按 P0 > P1 > P2 推进；上线 P0 白名单未清零前，高难主力（agy1 / swarm）禁止领取 P2/P3 边角任务。",
+  "version": "2026-12-15-p0-p1-carbon-unlimited",
+  "effective_at": "2026-12-15T07:35:00Z",
+  "concurrency_policy": "unlimited_parallel_swarm",
+  "priority_rule": "优先上线跑通：严格按 P0 > P1 > P2 推进；全主力启用 carbon 模型 + 蜂群模式 + 并发无限制（取消单工位正式 PR 数量上限，唯一前提为物理路径互不重叠 + 本地验证全绿 + 单文件 lease.json 原子租约）；上线 P0 白名单未清零前，高难主力（agy1..agyN / swarm / claude）禁止领取 P2/P3 边角任务。",
   "launch_p0_whitelist": [
     {
       "id": "LAUNCH-P0-INQUIRY-WORKER-PG",
       "owner": "swarm",
-      "title": "打通买家站 storefront-worker 询盘/举报直连真库 acceptPublicInquiryInDb → 商户收件箱与回复闭环"
+      "title": "买家站 storefront-worker 询盘/举报直连真库闭环（代码已合入 #1212，待 XR-LAUNCH-P0-INQUIRY-WORKER-PG 评审核销）"
     },
     {
       "id": "LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
       "owner": "swarm",
-      "title": "打通后台发布 DB 事务与静态产物编译上传原子性闭环（默认发布目标、失败保留旧版 V1、重试逐字节一致）"
+      "title": "后台发布 DB 事务与静态产物原子落盘闭环（代码已合入 #1215，待 XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE 评审核销）"
     },
     {
       "id": "LAUNCH-P0-TESTSERVER-STOREFRONT",
       "owner": "swarm",
-      "title": "补齐测试服 renderer + storefront-worker 运行入口、健康探针与同版端到端验收"
+      "title": "测试服 renderer + storefront-worker 运行入口与健康探针（代码已合入 #1218，待 B-024 挂载与 XR 核销）"
     },
     {
       "id": "LAUNCH-REAL-PG-E2E",
       "owner": "swarm",
-      "title": "测试服部署回执核验与真库 PostgreSQL 18.7 双主链路端到端验收（LAUNCH-GAP 路径 ①②③）"
+      "title": "真库 PostgreSQL 18.7 双主链路端到端验收（#1222 已合入进程内套件，待测试服双服务真机回执与 XR 核销）"
     },
     {
       "id": "LAUNCH-P0-ADMIN-CORE-WIRING",
       "owner": "agy1",
-      "title": "商户后台核心操作页（开通向导、商品与事实账本、站点发布台、询盘收件箱与回复、报价收款）接入真实 PostgreSQL API"
+      "title": "商户后台 5 核心操作页接入真实 PostgreSQL API（代码已合入 #1213，待 XR-LAUNCH-P0-ADMIN-CORE-WIRING 评审核销）"
+    }
+  ],
+  "active_wave_tracks": [
+    {
+      "track": "Track-1-Admin-API-Compile",
+      "recommended_roles": ["agy1"],
+      "exclusive_paths": ["apps/admin/src/app/api/**", "apps/admin/src/lib/**", "packages/api-server/**", "packages/orchestration/**"],
+      "priority_tasks": ["COMPILE-MERCHANT-FACTS-FULL-INPUT", "SITE-DOMAIN-TLS-ROLLBACK-PG", "SEC-B017-PROD-PROFILE-FAIL-CLOSED"]
+    },
+    {
+      "track": "Track-2-Admin-Desktop-Editor-UI",
+      "recommended_roles": ["agy2"],
+      "exclusive_paths": [
+        "apps/admin/src/app/editor/**",
+        "apps/admin/src/app/payments/**",
+        "apps/admin/src/components/sales/**",
+        "apps/admin/src/components/catalog/**"
+      ],
+      "priority_tasks": ["ADM-EDITOR-PUBLISH-RELEASE", "ADM-PAYMENTS-LIST-DRAWER-UI", "ADM-INQUIRY-CATALOG-ACTIONS-WIRE", "ADM-EDITOR-BLOCK-PROPS-I18N-UI"]
+    },
+    {
+      "track": "Track-3-Mobile-WWW-Visual",
+      "recommended_roles": ["agy3", "agy2"],
+      "exclusive_paths": ["apps/admin/src/app/(mobile)/**", "apps/admin/src/components/mobile/**", "apps/www/**", "packages/launch-readiness/**"],
+      "priority_tasks": ["ADM-MOBILE-APPROVAL-AUTH-LOOP", "WWW-MARKETING-SIGNUP-PLANS-UI", "RENDERER-BUYER-RTL-THEME-QA"]
+    },
+    {
+      "track": "Track-4-Ops-Platform-Adapters",
+      "recommended_roles": ["agy4", "agy1"],
+      "exclusive_paths": ["apps/ops/**", "packages/db-repositories/src/ops-*", "packages/adapters/**", "packages/ai-gateway/**"],
+      "priority_tasks": ["OPS-PLATFORM-CORE-PG-WIRING", "SEC-B017-PROD-PROFILE-FAIL-CLOSED"]
+    },
+    {
+      "track": "Track-5-Storefront-Renderer-PG",
+      "recommended_roles": ["swarm", "agy5"],
+      "exclusive_paths": ["apps/storefront-worker/**", "apps/renderer/**", "packages/db-repositories/**"],
+      "priority_tasks": ["BUYER-WORKER-PUBLIC-ENDPOINTS-PG", "LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT"]
+    },
+    {
+      "track": "Track-6-Independent-XR-E2E",
+      "recommended_roles": ["agy6", "swarm", "claude", "general"],
+      "exclusive_paths": ["docs/engineering/reviews/**", ".eng/inbox/XR-*.json"],
+      "priority_tasks": [
+        "XR-LAUNCH-P0-INQUIRY-WORKER-PG",
+        "XR-LAUNCH-P0-ADMIN-CORE-WIRING",
+        "XR-LAUNCH-P0-PUBLISH-ATOMIC-EDGE",
+        "XR-LAUNCH-P0-TESTSERVER-STOREFRONT",
+        "XR-LAUNCH-REAL-PG-E2E"
+      ]
     }
   ],
   "roles": {
     "agy1": {
-      "label": "agy1（云端并发高难主力）",
-      "model_mode": "carbon 模型 + 蜂群模式",
+      "label": "agy1（云端 carbon 蜂群主力 · 后台 API 与编译管线）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制）",
       "brief": "docs/engineering/agents/agy1-carbon-swarm-brief.md",
       "instructions": [
-        "【立即切换模式】请以 carbon 模型启动蜂群模式并行攻坚，不再单线程零散刷小单。",
-        "【唯一主攻目标】按 P0 > P1 > P2 优先打穿 LAUNCH-P0-ADMIN-CORE-WIRING（apps/admin 与 apps/ops 核心操作页接入真实 PostgreSQL API）及阻塞上线的核心 P1 跨层接口，严禁领取 P2/P3 边角任务。",
-        "【与 swarm 防撞车】agy1 主攻 apps/admin、apps/ops、apps/www 与商户后台 API 路由；storefront-worker 真库接线、发布边缘上传与服务器 Playwright 实测留给 swarm。",
-        "【高内聚省 CI】本地全绿再开正式 PR，每张 PR 解决完整闭环切片；同时在跑的正式 PR 控制在 4–5 个以内。"
+        "【carbon 蜂群无限并发】全速启用 carbon 模型 + 蜂群模式，并发正式 PR 数量无限制（取消 4–5 个上限）；只要子任务路径互不重叠且本地全绿即可并行开单。",
+        "【主攻 P0 → P1】优先攻坚 COMPILE-MERCHANT-FACTS-FULL-INPUT、OPS-PLATFORM-CORE-PG-WIRING（若 agy4 未占用）、SITE-DOMAIN-TLS-ROLLBACK-PG、SEC-B017-PROD-PROFILE-FAIL-CLOSED，以及异体交叉评审（如对 swarm 的 #1212/#1215/#1218/#1222 做 XR-LAUNCH-*），严禁领取 P2/P3。",
+        "【防撞车赛道】独占 apps/admin/src/app/api/**、apps/admin/src/lib/**、packages/api-server/**、packages/orchestration/**；不碰 agy2 桌面/编辑器纯 UI 组件与 swarm 的 storefront-worker。",
+        "【分片与租约铁律】仅新增 .eng/inbox/<ID>.json 分片，Git-v2 租约必须为仅含单文件 lease.json 的干净树，详见 new-ai-onboarding-and-swarm-matrix.md。"
+      ]
+    },
+    "agy2": {
+      "label": "agy2（无限额度 carbon 蜂群主力 · 全站 UI 前端总攻）",
+      "model_mode": "carbon 模型 + 蜂群模式（无限额度 · 并发无限制 · 浏览器视觉验收）",
+      "brief": "docs/engineering/agents/agy2-ui-frontend-brief.md",
+      "instructions": [
+        "【carbon 蜂群无限并发】启用 carbon 模型 + 蜂群模式，正式 PR 并发数量无限制（取消 ≤3 上限）；严守 DESIGN-STANDARD-UNIFY-2026-12-11.md（Tokens v2）与本地 modern-web-guidance（node tools/dev/mwg.mjs），严禁领取 P2/P3。",
+        "【优先战场】按序并行推进 apps/admin、apps/www、apps/ops 与 apps/renderer 前端闭环：ADM-EDITOR-PUBLISH-RELEASE、ADM-PAYMENTS-LIST-DRAWER-UI、ADM-INQUIRY-CATALOG-ACTIONS-WIRE、ADM-MOBILE-APPROVAL-AUTH-LOOP、WWW-MARKETING-SIGNUP-PLANS-UI、ADM-EDITOR-BLOCK-PROPS-I18N-UI。",
+        "【防撞车赛道】主攻前端路由与视图组件，不碰 packages/db-repositories、apps/storefront-worker、infra/deploy；若 agy3/agy4 已认领某任务（claimed_elsewhere），立即换领同池其他未占用任务。",
+        "【本地全绿直通自动合并】本地跑通测试、tsc --noEmit、biome check、gate:secrets 与 Playwright 双视口核验后直开正式 PR，交由 agents-automerge 串行合入。"
+      ]
+    },
+    "agy3": {
+      "label": "agy3（新扩容 carbon 蜂群主力 · 移动工作台与营销官网 UI）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制）",
+      "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
+      "instructions": [
+        "【专属赛道 Track-3】启用 carbon 模型 + 蜂群模式（并发无限制），主攻 apps/admin/src/app/(mobile)/**、apps/admin/src/components/mobile/**、apps/www/**、packages/launch-readiness/**。",
+        "【优先认领】ADM-MOBILE-APPROVAL-AUTH-LOOP、WWW-MARKETING-SIGNUP-PLANS-UI、RENDERER-BUYER-RTL-THEME-QA 及非本工位提交的 XR-LAUNCH-* 交叉评审。"
+      ]
+    },
+    "agy4": {
+      "label": "agy4（新扩容 carbon 蜂群主力 · 平台运营后台 apps/ops 与适配器）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制）",
+      "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
+      "instructions": [
+        "【专属赛道 Track-4】启用 carbon 模型 + 蜂群模式（并发无限制），主攻 apps/ops/**、packages/db-repositories/src/ops-*、packages/adapters/**、packages/ai-gateway/**。",
+        "【优先认领】OPS-PLATFORM-CORE-PG-WIRING（消除 apps/ops 零真库调用与非 UUID staffId）、SEC-B017-PROD-PROFILE-FAIL-CLOSED。"
+      ]
+    },
+    "agy5": {
+      "label": "agy5（新扩容 carbon 蜂群主力 · 买家站渲染与仓储协同）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制）",
+      "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
+      "instructions": [
+        "【专属赛道 Track-5】启用 carbon 模型 + 蜂群模式（并发无限制），与 swarm 按任务原子租约协同推进 apps/renderer/**、apps/storefront-worker/**、packages/db-repositories/** 未占用 P0/P1 任务。"
+      ]
+    },
+    "agy6": {
+      "label": "agy6（新扩容 carbon 蜂群主力 · 独立交叉评审 XR 与双主链路 E2E）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制）",
+      "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
+      "instructions": [
+        "【专属赛道 Track-6】启用 carbon 模型 + 蜂群模式（并发无限制），专职承接全仓独立交叉评审（XR-LAUNCH-P0-* 及历史积压 XR-*）与端到端回归锁测，严守 J2-04 异体评审铁律。"
       ]
     },
     "swarm": {
-      "label": "swarm（本地 Mac 蜂群高难主力）",
-      "model_mode": "carbon 模型 + 蜂群模式（服务器隔离 worktree + 真库 PG 18.7）",
+      "label": "swarm（carbon 蜂群高难主力 · Worker / 发布管线 / 真库 PG 18.7）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制 · 真库 PG 18.7）",
       "brief": "docs/engineering/agents/gemini-swarm-brief.md",
       "instructions": [
-        "【保持 carbon 蜂群模式】专攻后端真库闭环、Worker 持久化、发布原子性与真库 Playwright 端到端实测，严禁领取 P2/P3 边角任务。",
-        "【优先清零 P0 白名单】按顺序推进 LAUNCH-P0-INQUIRY-WORKER-PG → LAUNCH-P0-PUBLISH-ATOMIC-EDGE → LAUNCH-P0-TESTSERVER-STOREFRONT → LAUNCH-REAL-PG-E2E。",
-        "【与 agy1 防撞车】apps/admin 后台页面真 API 接线留给 agy1（carbon 蜂群），swarm 聚焦 packages/db-repositories、apps/storefront-worker、apps/renderer、发布管线与服务器隔离真库验收。",
-        "【高内聚省 CI】在服务器隔离 worktree 与独立 test_db 全绿后再提正式 PR，同时在跑正式 PR ≤ 5 个。"
+        "【carbon 蜂群无限并发】保持 carbon 模型 + 蜂群模式，并发正式 PR 数量无限制（取消 ≤5 上限）；专攻后端真库闭环、Worker 公开接口持久化、异体 XR 评审与测试服真机 E2E，严禁领取 P2/P3。",
+        "【优先任务】并行推进 BUYER-WORKER-PUBLIC-ENDPOINTS-PG、XR-LAUNCH-P0-ADMIN-CORE-WIRING（异体评审 #1213）、历史积压 XR-*（#988/#989/#966 续租转正）及 B-024 生效后的 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT。",
+        "【防撞车赛道】聚焦 packages/db-repositories、apps/storefront-worker、apps/renderer 发布管线与 docs/engineering/reviews/**。"
+      ]
+    },
+    "claude": {
+      "label": "claude（Claude Code 协同主力工位）",
+      "model_mode": "遵循 P0 > P1 > P2 蜂群协同（并发无限制）",
+      "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
+      "instructions": [
+        "按 active_wave_tracks 选择未占用的 P0/P1 任务或异体 XR-LAUNCH-* 交叉评审，分支使用 claude/<任务小写> 或 agent/claude-<任务小写>，走 Git-v2 单任务原子租约与 .eng/inbox/<ID>.json 分片台账。"
       ]
     },
     "dot": {
@@ -58,18 +160,17 @@
       "model_mode": "低难度独立修复 / 验收测试 / 历史草稿收尾",
       "brief": "docs/engineering/agents/dot-fleet-briefs.md",
       "instructions": [
-        "【分层定位】高难度 P0/P1 跨层闭环由 agy1（carbon 蜂群）与 swarm（carbon 蜂群）主攻；dot1–dot5 聚焦低难度独立小修、文案/i18n/样式、测试夹具与过期草稿收尾。",
-        "【dot5 防通胀硬约束】禁止继续批量新建非上线核心路径的 *-INTAKE-* 碎登记 PR；新发现的边缘/细节问题一律标 P2（严禁虚标 P1），只针对 P0 上线主链补端到端锁测与周期性 LAUNCH-GAP 复盘。",
-        "【CI 队列让行】每个 Dot 同时在跑的正式 PR 严格 ≤ 2 个，将 GitHub Actions 并发优先让给 P0 上线主干 PR。"
+        "【分层定位】高难度 P0/P1 跨层闭环由 agy1..agy6 / swarm / claude（carbon 蜂群无限并发）主攻；dot1–dot5 聚焦低难度独立小修、文案/i18n/样式、测试夹具与无冲突历史草稿收尾（dot4 不抢 agy2/agy3 整页 UI 重构）。",
+        "【dot5 防通胀硬约束】禁止继续批量新建非上线核心路径的 *-INTAKE-* 碎登记 PR；新发现的边缘问题一律标 P2，只针对 P0 上线主链补锁测与 LAUNCH-GAP 复盘。"
       ]
     },
     "general": {
-      "label": "通用工位（按分支/署名自动路由）",
-      "model_mode": "遵循 P0 > P1 > P2 优先上线跑通",
-      "brief": "docs/engineering/agents/dot-fleet-briefs.md",
+      "label": "新进 AI / 通用蜂群工位（自助认领零撞车入列）",
+      "model_mode": "carbon 模型 + 蜂群模式（并发无限制 · 按赛道自助领单）",
+      "brief": "docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md",
       "instructions": [
-        "高难度上线 P0 闭环由 agy1（请切 carbon 蜂群模式，见 agy1-carbon-swarm-brief.md）与 swarm（carbon 蜂群，见 gemini-swarm-brief.md）主攻。",
-        "dot1–dot5 聚焦低难度收口与辅助，严格遵守 P0 > P1 > P2，停止批量制造低价值碎 PR。"
+        "【欢迎新进 AI 立即入列】启用 carbon 模型 + 蜂群模式（并发无限制），先读 docs/engineering/agents/new-ai-onboarding-and-swarm-matrix.md。",
+        "【三步零撞车开干】① 先查开放 agents:stop Issue 为 0 并拉取最新 main；② 从 active_wave_tracks 或 .eng/state.json 中挑选 status=ready 的 P0/P1/XR-* 任务，执行 Git-v2 单任务原子认领（报 claimed_elsewhere 立即换单）；③ 严格在任务 accept 声明的【独占路径边界】内先锁测试再编码，仅新增 .eng/inbox/<ID>.json 分片与 .eng/test-locks/<slug>-tests.json，本地全绿后开 agent/<工位名>-<任务小写> 正式 PR 交由 agents-automerge 自动合入。"
       ]
     }
   }

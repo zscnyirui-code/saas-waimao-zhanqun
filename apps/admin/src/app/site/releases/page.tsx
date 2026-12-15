@@ -2,19 +2,32 @@ import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { AppShell } from '@/components/app-shell'
 import { Button } from '@/components/ui/button'
+import { hasConfiguredDatabaseUrl, isValidUuid } from '@/server/api-http'
+import { getDb } from '@/server/db'
 import { requireSession } from '@/server/session'
+import { listSiteReleasesSnapshot } from '@/server/site-releases'
 import en from '../messages/en.json'
 import zhCN from '../messages/zh-CN.json'
+import { SiteReleasesConsole, type SiteReleasesSnapshotView } from './site-releases-console'
 
 export const dynamic = 'force-dynamic'
 
 const QA_KEYS = ['facts', 'seo', 'compliance', 'performance'] as const
 
 export default async function SiteReleasesPage() {
-  await requireSession()
+  const session = await requireSession()
   const [locale, navT] = await Promise.all([getLocale(), getTranslations('nav')])
   const copy = (locale === 'en' ? en : zhCN).releases
   const title = navT('siteReleases')
+
+  let initialSnapshot: SiteReleasesSnapshotView | null = null
+  if (hasConfiguredDatabaseUrl() && isValidUuid(session.tenantId) && isValidUuid(session.userId)) {
+    try {
+      initialSnapshot = await listSiteReleasesSnapshot(await getDb(), session)
+    } catch {
+      initialSnapshot = null
+    }
+  }
 
   return (
     <AppShell current="/site/releases" title={title}>
@@ -54,42 +67,7 @@ export default async function SiteReleasesPage() {
           </div>
         </section>
 
-        <section
-          aria-labelledby="release-history-heading"
-          className="space-y-3 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]"
-        >
-          <h2 id="release-history-heading" className="type-h2 text-ink">
-            {copy.historyTitle}
-          </h2>
-          <div className="overflow-x-auto rounded-[var(--radius-control)] border border-line">
-            <table className="w-full min-w-[480px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-line bg-surface-muted text-xs font-medium text-ink-muted">
-                  <th scope="col" className="px-4 py-3">
-                    {copy.cols.version}
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    {copy.cols.scope}
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    {copy.cols.qa}
-                  </th>
-                  <th scope="col" className="px-4 py-3">
-                    {copy.cols.time}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td colSpan={4} className="px-5 py-8 text-center">
-                    <p className="text-sm font-medium text-ink">{copy.emptyTitle}</p>
-                    <p className="mt-1 text-xs text-ink-muted">{copy.emptyBody}</p>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+        <SiteReleasesConsole locale={locale} initialSnapshot={initialSnapshot} />
       </div>
     </AppShell>
   )

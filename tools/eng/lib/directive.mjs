@@ -24,7 +24,7 @@ export function loadLaunchDirective(root) {
 }
 
 /**
- * 根据 --agent、--actor 与当前 Git 分支名识别工位角色：agy1 | swarm | dot | general。
+ * 根据 --agent、--actor 与当前 Git 分支名识别工位角色：agy1 | agy2 | swarm | dot | general。
  */
 export function detectWorkerRole({ agent = '', actor = '', branch = '' } = {}) {
   const tokens = [agent, actor, branch]
@@ -32,16 +32,23 @@ export function detectWorkerRole({ agent = '', actor = '', branch = '' } = {}) {
     .filter(Boolean)
     .join(' ')
   if (!tokens) return 'general'
-  if (/\bagy\d*\b|\/agy\d*[-_]|[:/-]agy\d*\b/.test(tokens)) return 'agy1'
-  if (/\bswarm\b|\/swarm[-_]|[:/-]swarm/.test(tokens)) return 'swarm'
+  const agyExpanded = /(?:\b|[/:_-])agy([2-9]|[1-9]\d+)(?:\b|[-_])/.exec(tokens)
+  if (agyExpanded) return `agy${agyExpanded[1]}`
+  if (/\bagy1?\b|\/agy1?[-_]|[:/-]agy1?\b/.test(tokens)) return 'agy1'
+  if (/\bswarm\d*\b|\/swarm\d*[-_]|[:/-]swarm\d*/.test(tokens)) return 'swarm'
   if (/\bdot[1-5]\b|\/dot[1-5][-_]|[:/-]dot[1-5]\b|\bcodex\b/.test(tokens)) return 'dot'
+  if (/(?:^|\s)claude\/|\bclaude(?:[-_](?!0zpn2c)|\b)/.test(tokens)) return 'claude'
   return 'general'
+}
+
+function isHighDifficultyRole(role) {
+  return role === 'swarm' || role === 'claude' || /^agy\d+$/.test(String(role ?? ''))
 }
 
 function roleWhitelist(directive, role) {
   const list = Array.isArray(directive?.launch_p0_whitelist) ? directive.launch_p0_whitelist : []
-  if (role === 'agy1' || role === 'swarm') {
-    const owned = list.filter((item) => isObj(item) && (item.owner === role || item.owner === 'both'))
+  if (isHighDifficultyRole(role)) {
+    const owned = list.filter((item) => isObj(item) && (item.owner === role || item.owner === 'both' || (/^agy\d+$/.test(role) && item.owner === 'agy1')))
     if (owned.length > 0) return owned
   }
   return list.filter((item) => isObj(item) && typeof item.id === 'string')
@@ -78,11 +85,11 @@ export function formatDirectiveBanner(directive, { role = 'general', compact = f
 }
 
 /**
- * 在 task claim 时检查高难主力（agy1 / swarm）是否偏离了 P0 上线主线，返回非阻断纠偏提示。
+ * 在 task claim 时检查高难主力（agy1 / agy2 / swarm）是否偏离了 P0 上线主线，返回非阻断纠偏提示。
  */
 export function evaluateClaimPriorityNotice(directive, { role = 'general', task = null, openP0Tasks = [] } = {}) {
   if (!isObj(directive) || !isObj(task)) return { warn: false, text: '' }
-  if (role !== 'agy1' && role !== 'swarm') return { warn: false, text: '' }
+  if (!isHighDifficultyRole(role)) return { warn: false, text: '' }
   const prio = String(task.priority ?? 'P2').toUpperCase()
   if (prio === 'P0') return { warn: false, text: '' }
 
@@ -121,7 +128,7 @@ const DONE_TASK_STATUSES = new Set(['completed', 'passed'])
 
 /**
  * agents-policy 硬门禁（纯函数）：
- * 当本工位（agy1 / swarm）的上线 P0 白名单仍有未完成任务时，直接拦截其提交的 P2/P3 低难度 PR，
+ * 当本工位（agy1 / agy2 / swarm）的上线 P0 白名单仍有未完成任务时，直接拦截其提交的 P2/P3 低难度 PR，
  * 并在拦截原因中附带最新作战令（要求 agy1 切换 carbon 蜂群模式、给出待清零的 P0 白名单 ID）。
  * dot1-dot5、XR-*、P0/P1、有效 agents:manual 特批以及白名单清零后一律放行。
  */
@@ -129,7 +136,7 @@ export function evaluatePolicyPriorityGate({ directive, headRef = '', taskIds = 
   if (!isObj(directive) || !isObj(stateTasks)) return []
   if (typeof manualBy === 'string' && Array.isArray(owners) && owners.includes(manualBy)) return []
   const role = detectWorkerRole({ branch: headRef })
-  if (role !== 'agy1' && role !== 'swarm') return []
+  if (!isHighDifficultyRole(role)) return []
 
   const whitelist = roleWhitelist(directive, role)
   const openP0Ids = whitelist
@@ -143,7 +150,8 @@ export function evaluatePolicyPriorityGate({ directive, headRef = '', taskIds = 
 
   const roleCfg = isObj(directive.roles?.[role]) ? directive.roles[role] : null
   const briefHint = roleCfg?.brief ? `，详见 ${roleCfg.brief}` : ''
-  const modeHint = role === 'agy1' ? '请立即切换为 carbon 模型并启动蜂群模式' : '请保持 carbon 蜂群模式'
+  const modeHint =
+    role === 'agy1' ? '请立即切换为 carbon 模型并启动蜂群模式' : role === 'agy2' ? '请聚焦 P0/P1 全站 UI 前端与浏览器视觉验收' : '请保持 carbon 蜂群模式'
   const problems = []
   for (const id of Array.isArray(taskIds) ? taskIds : []) {
     if (typeof id !== 'string' || !id || id.startsWith('XR-')) continue

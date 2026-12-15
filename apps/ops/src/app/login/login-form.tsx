@@ -1,7 +1,10 @@
 'use client'
 
-import { useActionState, useId } from 'react'
+import { type FormEvent, useActionState, useEffect, useId, useRef, useState } from 'react'
 import { type OpsLoginFormState, signInOpsStaffAction } from './actions'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TOTP_RE = /^\d{6}$/
 
 const COPY = {
   'zh-CN': {
@@ -36,37 +39,86 @@ const COPY = {
   },
 } as const
 
-export function OpsLoginForm({
-  locale,
-  nextPath,
-  localDevTotpHint,
-}: {
-  locale: string
-  nextPath: string
-  localDevTotpHint: string | null
-}) {
+type LoginErrorCode = NonNullable<OpsLoginFormState['errorCode']>
+
+export function OpsLoginForm({ locale, nextPath, localDevTotpHint }: { locale: string; nextPath: string; localDevTotpHint: string | null }) {
   const c = locale === 'en' ? COPY.en : COPY['zh-CN']
   const [state, action, pending] = useActionState<OpsLoginFormState, FormData>(signInOpsStaffAction, {})
+  const [email, setEmail] = useState('')
+  const [totp, setTotp] = useState('')
+  const [clientError, setClientError] = useState<LoginErrorCode | null>(null)
+  const [dismissedServerState, setDismissedServerState] = useState<OpsLoginFormState | null>(null)
+
   const emailId = useId()
   const totpId = useId()
   const totpHintId = useId()
+  const errorId = useId()
 
-  const errorMessage = state.errorCode ? c[state.errorCode] : null
+  const emailRef = useRef<HTMLInputElement>(null)
+  const totpRef = useRef<HTMLInputElement>(null)
+  const alertRef = useRef<HTMLDivElement>(null)
+
+  const activeServerError = state === dismissedServerState ? null : (state.errorCode ?? null)
+  const activeError: LoginErrorCode | null = clientError ?? activeServerError
+  const errorMessage = activeError ? c[activeError] : null
+
+  const emailInvalid = activeError === 'invalid_email'
+  const totpInvalid = activeError === 'invalid_totp' || activeError === 'totp_mismatch'
+
+  useEffect(() => {
+    if (!state.errorCode) return
+    if (state.errorCode === 'invalid_email') {
+      emailRef.current?.focus()
+    } else if (state.errorCode === 'invalid_totp' || state.errorCode === 'totp_mismatch') {
+      totpRef.current?.focus()
+    } else {
+      alertRef.current?.focus()
+    }
+  }, [state])
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const normalizedEmail = email.trim().toLowerCase()
+    const normalizedTotp = totp.trim()
+
+    if (normalizedEmail.length === 0 || normalizedEmail.length > 254 || !EMAIL_RE.test(normalizedEmail)) {
+      event.preventDefault()
+      setClientError('invalid_email')
+      setDismissedServerState(state)
+      emailRef.current?.focus()
+      return
+    }
+    if (!TOTP_RE.test(normalizedTotp)) {
+      event.preventDefault()
+      setClientError('invalid_totp')
+      setDismissedServerState(state)
+      totpRef.current?.focus()
+      return
+    }
+    setClientError(null)
+    setDismissedServerState(null)
+  }
 
   return (
     <section className="mx-auto w-full max-w-md rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-[var(--shadow-card)]">
       <div className="space-y-1.5">
-        <h1 className="text-xl font-semibold text-ink">{c.heading}</h1>
+        <h1 className="type-h2 text-ink">{c.heading}</h1>
         <p className="text-sm text-ink-muted">{c.subtitle}</p>
       </div>
 
       {errorMessage ? (
-        <div role="alert" className="mt-4 rounded-[var(--radius-control)] border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
+        <div
+          ref={alertRef}
+          id={errorId}
+          tabIndex={-1}
+          role="alert"
+          data-ops-login-error={activeError ?? undefined}
+          className="mt-4 rounded-[var(--radius-control)] border border-danger/30 bg-danger-soft px-3 py-2 text-sm text-danger"
+        >
           {errorMessage}
         </div>
       ) : null}
 
-      <form action={action} className="mt-5 space-y-4">
+      <form action={action} onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
         <input type="hidden" name="next" value={nextPath} />
 
         <div className="space-y-1.5">
@@ -74,13 +126,28 @@ export function OpsLoginForm({
             {c.emailLabel}
           </label>
           <input
+            ref={emailRef}
             id={emailId}
             name="email"
             type="email"
             required
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value)
+              if (emailInvalid) {
+                setClientError(null)
+                setDismissedServerState(state)
+              }
+            }}
             autoComplete="username"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
+            aria-invalid={emailInvalid ? 'true' : 'false'}
+            aria-describedby={emailInvalid ? errorId : undefined}
             placeholder={c.emailPlaceholder}
-            className="w-full min-h-11 rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink"
+            className="ui-interactive w-full min-h-11 rounded-[var(--radius-control)] border border-line bg-canvas px-3 text-sm text-ink placeholder:text-ink-subtle"
           />
         </div>
 
@@ -89,16 +156,29 @@ export function OpsLoginForm({
             {c.totpLabel}
           </label>
           <input
+            ref={totpRef}
             id={totpId}
             name="totp"
             type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
             pattern="[0-9]{6}"
             maxLength={6}
             required
-            aria-describedby={totpHintId}
-            className="w-full min-h-11 rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm tracking-widest text-ink"
+            value={totp}
+            onChange={(e) => {
+              setTotp(e.target.value)
+              if (totpInvalid) {
+                setClientError(null)
+                setDismissedServerState(state)
+              }
+            }}
+            aria-invalid={totpInvalid ? 'true' : 'false'}
+            aria-describedby={totpInvalid ? `${totpHintId} ${errorId}` : totpHintId}
+            className="ui-interactive w-full min-h-11 rounded-[var(--radius-control)] border border-line bg-canvas px-3 font-mono text-sm tracking-widest text-ink"
           />
           <p id={totpHintId} className="text-xs text-ink-muted">
             {c.totpHint}
@@ -115,7 +195,7 @@ export function OpsLoginForm({
         <button
           type="submit"
           disabled={pending}
-          className="ui-interactive inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-white hover:opacity-95 disabled:opacity-60"
+          className="ui-interactive ui-press-primary inline-flex min-h-11 w-full items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong disabled:opacity-60"
         >
           {pending ? c.submitting : c.submit}
         </button>

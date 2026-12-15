@@ -103,7 +103,11 @@
     "submitButton": "校验邀请码并继续",
     "signInButton": "已有账号，前往商户后台登录",
     "backHome": "返回首页",
-    "precheckReady": "表单格式核验通过：正式开通服务接入后将校验邀请码并引导进入商户后台，当前不会发送验证邮件或创建账号。"
+    "precheckReady": "表单格式核验通过：正式开通服务接入后将校验邀请码并引导进入商户后台，当前不会发送验证邮件或创建账号。",
+    "handoffTitle": "下一步：前往商户工作台继续",
+    "handoffBody": "本页仅完成格式预检，未创建账号、未发送验证邮件，也不会写入商户询盘。点击下方按钮携带邀请码与来源参数前往商户工作台登录（链接不含您的邮箱明文）。",
+    "handoffContinue": "继续前往商户工作台",
+    "handoffUnsafeNotice": "工作台入口地址暂不可用，请稍后重试或返回首页。"
   },
   "pages": {
     "features": {
@@ -455,5 +459,18 @@
         }
       }
     }
+  },
+  "states": {
+    "loadingLabel": "页面加载中",
+    "notFoundEyebrow": "404 · 页面不存在",
+    "notFoundTitle": "未找到您访问的页面",
+    "notFoundBody": "该链接可能已失效或地址输入有误。您可以返回平台官网首页，或查阅公开帮助文档。",
+    "notFoundCtaHome": "返回官网首页",
+    "notFoundCtaHelp": "查看帮助文档",
+    "errorEyebrow": "页面加载异常",
+    "errorTitle": "当前页面暂时无法显示",
+    "errorBody": "发生临时异常，您的数据未受影响。请重试当前页面或返回官网首页。",
+    "errorRetry": "重新加载",
+    "errorCtaHome": "返回官网首页"
   }
 }
