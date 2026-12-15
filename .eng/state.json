@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "2b452a37b71f6ce97dfc169b7a2977856bea9939b6ec773fc7cd3b49492cb97c",
+  "head": "0e751f84ee3cb29e7e17ed902d2eaec621be6f1f0193407b7563d12a2964d463",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6181,
+  "seq": 6183,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27589,6 +27589,28 @@
       "status": "ready",
       "title": "M08 本地草稿修改展会区块可见性后清除先前的预览确认",
       "updated_at": "2026-12-13T17:30:11.902Z"
+    },
+    "ADM-MOBILE-INQUIRY-DETAIL": {
+      "accept": "M02 复用真实 GET /api/merchant/inquiries（支持分类筛选 Tab、分页、加载/空/出错三态与手动刷新、失败或 403 不伪造 0 条、卡片跳转 /inquiries/[id] 且 100% 兼容既有 /inquiries 锁测）；新增 M03 /inquiries/[inquiryId] 详情页复用 GET 详情、POST .../assign（原生 <dialog> 底部操作弹层分给自己）、PUT .../reply-draft（生成/保存双语草稿与 RM24 待确认商业条款拦截）、POST .../reply-send（诚实 SANDBOX_QUEUE 回执、403 隐藏发送保稿、失败保留草稿并 role=alert）；中英双语零泄漏、Tokens v2、>=44px 触控目标、390px/1440px Playwright 实测零报错零溢出。",
+      "attempts": 0,
+      "created_at": "2026-12-15T06:43:48.498Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-MOBILE-INQUIRY-DETAIL",
+      "kind": "feature",
+      "module": "D2",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：accessibility、forms、dialog、css-layout。严格目录隔离：仅改 apps/admin/src/app/inquiries/page.tsx（保留桌面 SalesInquiriesDesktop、ReplyTemplates、/inquiries/escalation 与 md:hidden），新增 apps/admin/src/app/inquiries/[inquiryId]/page.tsx、apps/admin/src/components/mobile/mobile-inquiries-live.tsx、mobile-inquiry-detail.tsx、mobile-inquiries-messages.{zh-CN,en}.json（零硬编码十六进制色值、全控件 min-h-11 >=44px、原生 <dialog> 不加冗余 role/aria-modal）。J2-03 先锁后测：apps/admin/tests/adm-mobile-inquiry-detail.test.ts（8/8 通过）+ 全部 17 份既有 mobile/desk-sales/inq/ux-hygiene 回归测试合计 18 文件 266/266 通过；verify-tests ok、tsc --noEmit 0 错、biome check 0 错 0 警、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。真实 Chromium Playwright（/usr/bin/google-chrome，next start APP_PROFILE=local，390x844 与 1440x900 双视口）：390px 端到端走通 /inquiries 读取列表 -> 点卡进 /inquiries/[id] -> 原生 <dialog> 底部弹层分给自己 -> 生成双语草稿（待确认项禁用发送）-> 确认商业条款 -> 批准发送并获 QUEUED 诚实回执，390/390 与 1440/1440 零横向溢出、0 pageerror、最小触控高度 44px。",
+          "ts": "2026-12-15T06:43:48.754Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "手机端 M02 真实询盘列表与 M03 询盘详情/双语回复/原生弹层认领（UI-MB-02）",
+      "updated_at": "2026-12-15T06:43:48.754Z"
     },
     "ADM-MOBILE-M06-M13": {
       "accept": "按 Figma 2:3 落地 M06 更多分组卡片（身份/经营/账户）、M10 客户、M11 产品、M12 素材、M13 数据移动视图与 M02 询盘加载/空/出错三态，保留既有无障碍外壳测试与双语成对文案，不造假业务数据。",
