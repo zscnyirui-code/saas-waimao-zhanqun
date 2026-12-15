@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini：稳定 CI 锁定测试分片并发并补齐 GitHub 失败摘要与注解诊断（FIX-LOCKED-TESTS-CI-STABILITY）</h3>
+      <p>在 .github/workflows/agents-ci.yml 的 locked-tests 分片配置 ACCEPT_LOCKED_CONCURRENCY=1 消除并发假红，在 tools/accept/verify-locked-tests.mjs 增加脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error 失败注解并新增 J2-03 锁定测试 fix-locked-tests-ci-stability.test.mjs，同时经 blocker_add 登记远端异常租约引用引起的 eng next claims_corrupt 阻塞。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：平台运营台上线前无障碍、错误聚焦、唯一页面标题与双视口 Playwright 实测打磨（OPS-LAUNCH-POLISH）</h3>
       <p>补齐 apps/ops /login 表单无障碍校验、错误聚焦与邮箱保留，修复 O02/O42/O05/O43 全部表单错误聚焦、ResponsiveTable 键盘横滚（tabIndex=0）、OpsShell 跳至正文焦点目标（main tabIndex=-1）、只读抽屉遮罩轻触关闭、全站 5 类路由唯一 generateMetadata 标题及 /icon.svg / /robots.txt 静态资源（消除 /favicon.ico 404 console.error）；1440x900 与 390x844 双视口 Playwright 实测零报错零溢出。</p>
     </article>
