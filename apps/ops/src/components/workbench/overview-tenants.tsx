@@ -1,6 +1,8 @@
 'use client'
 
 import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { FiveQueuesPanel } from '../queues/five-queues-panel'
+import type { OpsTicketRecord } from '../queues/queues-tickets-model'
 import {
   createClientIdempotencyKey,
   OpsClientApiError,
@@ -14,7 +16,19 @@ type OverviewQueueId = 'kyb' | 'trust-safety' | 'billing-dispute' | 'high-risk-p
 
 const OVERVIEW_QUEUE_ORDER: readonly OverviewQueueId[] = ['kyb', 'trust-safety', 'billing-dispute', 'high-risk-payout', 'compliance-dsar']
 
-export function OverviewWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsWorkbenchCopy; locale?: string; liveData?: OpsLiveSectionData }) {
+export function OverviewWorkbench({
+  wb,
+  locale = 'zh-CN',
+  liveData,
+  queueItems,
+  nowMs,
+}: {
+  wb: OpsWorkbenchCopy
+  locale?: string
+  liveData?: OpsLiveSectionData
+  queueItems?: readonly OpsTicketRecord[]
+  nowMs?: number
+}) {
   const [activeQueue, setActiveQueue] = useState<OverviewQueueId>('kyb')
   const ov = wb.overview
   const currentQueue = ov.queues[activeQueue]
@@ -82,7 +96,7 @@ export function OverviewWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
                 data-ops-queue-tab={queueId}
                 aria-pressed={isSelected}
                 onClick={() => setActiveQueue(queueId)}
-                className={`ui-interactive flex min-w-0 flex-col items-start gap-2 rounded-[var(--radius-card)] border p-3.5 text-left shadow-[var(--shadow-card)] ${
+                className={`ui-interactive flex min-h-11 min-w-0 flex-col items-start gap-2 rounded-[var(--radius-card)] border p-3.5 text-left shadow-[var(--shadow-card)] ${
                   isSelected ? 'border-brand bg-brand-soft/60 text-ink' : 'border-line bg-surface text-ink hover:bg-surface-hover'
                 }`}
               >
@@ -111,7 +125,7 @@ export function OverviewWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
             </div>
             <a
               href={currentQueue.href}
-              className="ui-interactive inline-flex min-h-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.openModule}
             </a>
@@ -124,6 +138,8 @@ export function OverviewWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
             rows={liveQueueRows}
           />
         </div>
+
+        <FiveQueuesPanel locale={locale} isLiveConnected={isLive} items={queueItems} liveReports={liveData?.reports} nowMs={nowMs} />
       </section>
 
       <section aria-labelledby="ops-overview-alerts" className="rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[var(--shadow-card)]">
@@ -136,7 +152,7 @@ export function OverviewWorkbench({ wb, locale = 'zh-CN', liveData }: { wb: OpsW
           </div>
           <a
             href="/observability"
-            className="ui-interactive inline-flex min-h-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+            className="ui-interactive inline-flex min-h-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surface-hover"
           >
             {ov.alertsLink}
           </a>
@@ -285,7 +301,7 @@ export function TenantsWorkbench({
                   setEmergencyNotice('')
                   setEmergencyModalOpen(true)
                 }}
-                className="ui-interactive ui-press-outline inline-flex min-h-8 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-2.5 text-xs font-medium text-danger hover:bg-danger-soft"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-danger/40 bg-surface px-3 text-xs font-medium text-danger hover:bg-danger-soft"
               >
                 {isOffline ? (isEn ? 'Restore site' : '恢复上线') : isEn ? 'Emergency offline' : '应急下线'}
               </button>
@@ -375,7 +391,7 @@ export function TenantsWorkbench({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={tn.searchPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
 
@@ -387,7 +403,7 @@ export function TenantsWorkbench({
               id={statusId}
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(tn.statusOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -405,7 +421,7 @@ export function TenantsWorkbench({
               id={trustId}
               value={trust}
               onChange={(e) => setTrust(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(tn.trustOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -424,7 +440,7 @@ export function TenantsWorkbench({
                 setSubmitMessage('')
                 setDrawerOpen(true)
               }}
-              className="ui-interactive ui-press-primary inline-flex min-h-10 flex-1 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3.5 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 flex-1 items-center justify-center rounded-[var(--radius-control)] bg-brand px-3.5 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {tn.requestJitButton}
             </button>
@@ -436,7 +452,7 @@ export function TenantsWorkbench({
                   setStatus('all')
                   setTrust('all')
                 }}
-                className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
               >
                 {wb.common.resetFilters}
               </button>
@@ -458,7 +474,7 @@ export function TenantsWorkbench({
               data-ops-tenant-drilldown=""
               href={`/tenants/${encodeURIComponent(drilldownTarget)}`}
               title={tn.openDetailHint}
-              className="ui-interactive inline-flex min-h-8 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-xs font-medium text-ink hover:bg-surface-hover"
             >
               {tn.openDetailButton}
             </a>
@@ -496,7 +512,7 @@ export function TenantsWorkbench({
               value={targetRef}
               onChange={(e) => setTargetRef(e.target.value)}
               placeholder={tn.drawer.targetPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
           </div>
 
@@ -509,7 +525,7 @@ export function TenantsWorkbench({
               name="scope"
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(tn.drawer.scopeOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -528,7 +544,7 @@ export function TenantsWorkbench({
               name="duration"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink"
             >
               {Object.entries(tn.drawer.durationOptions).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -556,7 +572,7 @@ export function TenantsWorkbench({
                 if (reasonError && e.target.value.trim() !== '') setReasonError(false)
               }}
               placeholder={tn.drawer.reasonPlaceholder}
-              className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+              className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
             />
             {reasonError ? (
               <p id={reasonErrorId} role="alert" className="mt-1 text-xs text-danger">
@@ -575,13 +591,13 @@ export function TenantsWorkbench({
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
-              className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+              className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
             >
               {wb.common.cancel}
             </button>
             <button
               type="submit"
-              className="ui-interactive ui-press-primary inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
+              className="ui-interactive ui-press-primary inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-brand px-4 text-sm font-medium text-on-brand hover:bg-brand-strong"
             >
               {tn.drawer.submitButton}
             </button>
@@ -631,7 +647,7 @@ export function TenantsWorkbench({
                   if (emergencyReasonError && e.target.value.trim().length >= 4) setEmergencyReasonError(false)
                 }}
                 placeholder={tn.drawer.reasonPlaceholder}
-                className="ui-interactive mt-1 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
+                className="ui-interactive mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-line bg-canvas px-3 py-2 text-sm text-ink placeholder:text-ink-subtle"
               />
               {emergencyReasonError ? (
                 <p id={emergencyReasonErrorId} role="alert" className="mt-1 text-xs text-danger">
@@ -653,14 +669,14 @@ export function TenantsWorkbench({
                 // biome-ignore lint/a11y/noAutofocus: mwg dialog rule requires autofocus on safe cancel button in destructive modal
                 autoFocus
                 onClick={() => setEmergencyModalOpen(false)}
-                className="ui-interactive ui-press-outline inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
+                className="ui-interactive ui-press-outline inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 text-sm font-medium text-ink hover:bg-surface-hover"
               >
                 {wb.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={emergencySubmitting}
-                className="ui-interactive inline-flex min-h-10 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-white hover:opacity-95 disabled:opacity-50"
+                className="ui-interactive inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] bg-danger px-4 text-sm font-medium text-on-brand hover:opacity-95 disabled:opacity-50"
               >
                 {emergencyTenant?.siteStatus === 'OFFLINE' ? (isEn ? 'Confirm restore' : '确认恢复上线') : isEn ? 'Confirm takedown' : '确认应急下线'}
               </button>

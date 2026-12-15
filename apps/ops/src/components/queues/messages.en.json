@@ -1,0 +1,139 @@
+{
+  "fiveQueues": {
+    "sectionTitle": "Five-Queue Live Counts & Kuala Lumpur Business-Hours Deadlines",
+    "sectionSubtitle": "Remaining handling time is calculated in Kuala Lumpur business hours (Mon–Fri 09:00–18:00, UTC+8). Unconnected feeds honestly show a dash and an empty queue.",
+    "pendingSourceBadge": "Pending connection",
+    "liveSourceBadge": "Live count",
+    "emptyDisconnected": "No live items in this queue yet (queue data source pending connection).",
+    "emptyConnected": "No open items require attention in this queue.",
+    "unassignedOwner": "Unclaimed",
+    "openTicketAction": "Open ticket",
+    "tabs": {
+      "kyb_verification": {
+        "label": "Business Verification Queue",
+        "targetHint": "Target response <= 4 business hours",
+        "policy": "Reviews automated entity-screening exceptions and verification documents while keeping payout links held.",
+        "href": "/kyb"
+      },
+      "abuse_risk": {
+        "label": "Abuse & Risk Queue",
+        "targetHint": "Target response <= 1 business day",
+        "policy": "Aggregates storefront footer reports, prohibited claims, and risk flags for triage and enforcement.",
+        "href": "/trust-safety"
+      },
+      "merchant_support": {
+        "label": "Merchant Support Tickets",
+        "targetHint": "First response <= 1 business day",
+        "policy": "Supports optimistic-lock claiming, merchant replies, peer handoffs, waiting-on-merchant holds, and immutable resolution.",
+        "href": "/tenants"
+      },
+      "chargeback_dispute": {
+        "label": "Chargeback Dispute Queue",
+        "targetHint": "Evidence review <= 2 business days",
+        "policy": "Tracks payment dispute deadlines and delivery proof checks before submission cutoffs.",
+        "href": "/metering"
+      },
+      "privacy_compliance": {
+        "label": "Privacy & Compliance Requests",
+        "targetHint": "Initial review <= 3 business days",
+        "policy": "Tracks data-subject access, rectification, and erasure requests with verified identity and tenant scope.",
+        "href": "/compliance"
+      }
+    },
+    "cols": {
+      "ticketId": "Ticket",
+      "subject": "Subject",
+      "createdAt": "Queued At (UTC+8)",
+      "sla": "Business-Hours Deadline",
+      "assignee": "Assignee"
+    }
+  },
+  "sla": {
+    "states": {
+      "normal": "On Track",
+      "expiring_soon": "Expiring Soon",
+      "overdue": "Overdue"
+    },
+    "remainingHoursMinutes": "{hours}h {minutes}m business time left",
+    "remainingMinutesOnly": "{minutes}m business time left",
+    "expiringSoonMinutes": "Expiring soon · {minutes}m business time left",
+    "overdueHoursMinutes": "Overdue by {hours}h {minutes}m",
+    "overdueMinutesOnly": "Overdue by {minutes}m",
+    "overdueBoundary": "Deadline reached",
+    "dueAtPrefix": "Due:",
+    "scheduleHint": "Clock window: Kuala Lumpur Mon–Fri 09:00–18:00 (UTC+8)",
+    "pendingSla": "Business-hours clock pending load"
+  },
+  "disposition": {
+    "panelTitle": "Optimistic-Lock Claim & Ticket Disposition",
+    "panelSubtitle": "Claiming submits the read version to prevent overwriting another agent. Resolving requires a summary and permanently locks the ticket.",
+    "versionLabel": "Optimistic-lock version",
+    "assigneeLabel": "Current assignee",
+    "unassignedValue": "Unclaimed",
+    "defaultHolderFallback": "another on-duty staff member",
+    "defaultCurrentStaff": "Current on-duty staff",
+    "claimButton": "Claim Ticket (Versioned)",
+    "claimedBySelfBadge": "Assigned to you",
+    "claimSuccessNotice": "Ticket claimed with optimistic-lock version increment.",
+    "claimConflictTemplate": "This ticket was already claimed by {holder}; keeping the original assignee.",
+    "lifecycleStatuses": {
+      "unassigned": "Unclaimed",
+      "in_progress": "In Progress",
+      "replied": "Replied to Merchant",
+      "waiting_merchant": "Waiting on Merchant",
+      "resolved": "Resolved (Immutable)"
+    },
+    "modesLegend": "Select ticket disposition action",
+    "modes": {
+      "reply": "Reply to Merchant",
+      "transfer": "Transfer to Colleague",
+      "waiting_merchant": "Wait on Merchant",
+      "resolve": "Resolve Ticket"
+    },
+    "replyForm": {
+      "label": "Reply to merchant (required)",
+      "placeholder": "Enter troubleshooting findings or guidance without pasting third-party personal data…",
+      "errorRequired": "Enter a reply message before submitting.",
+      "submitButton": "Send Reply & Record Notification",
+      "successNotice": "Reply recorded in the merchant console thread."
+    },
+    "transferForm": {
+      "targetLabel": "Recipient colleague ID or name (required)",
+      "targetPlaceholder": "Enter recipient staff identifier or display name…",
+      "targetError": "Enter the recipient colleague before transferring.",
+      "reasonLabel": "Transfer reason (required, at least 4 characters)",
+      "reasonPlaceholder": "Explain the technical or operational handoff context (minimum 4 characters)…",
+      "reasonError": "Enter a transfer reason of at least 4 characters.",
+      "submitButton": "Confirm Transfer",
+      "successTemplate": "Ticket transferred to {target} and logged in the audit trail."
+    },
+    "waitingForm": {
+      "noteLabel": "Supplement request note (optional)",
+      "notePlaceholder": "Describe the DNS record, screenshot, or verification proof needed from the merchant…",
+      "submitButton": "Mark Waiting on Merchant",
+      "successNotice": "Ticket marked as waiting on merchant response."
+    },
+    "resolveForm": {
+      "summaryLabel": "Resolution summary (required, at least 4 characters)",
+      "summaryPlaceholder": "Summarize the root cause and final outcome (minimum 4 characters; cannot be reopened once resolved)…",
+      "summaryError": "Resolving requires a resolution summary of at least 4 characters.",
+      "submitButton": "Confirm Resolution",
+      "successNotice": "Ticket resolved and permanently locked."
+    },
+    "closedBanner": {
+      "title": "This ticket is resolved and permanently immutable",
+      "body": "Resolved tickets cannot be reopened, replied to, or transferred. Ask the merchant to open a new ticket for follow-up issues.",
+      "summaryLabel": "Resolution summary",
+      "reopenDisabledButton": "Reopen Ticket (Locked)",
+      "immutableErrorAlert": "This ticket is permanently resolved and cannot be reopened, replied to, or transferred."
+    },
+    "emailDegraded": {
+      "title": "In-app notification recorded; external email was not sent.",
+      "unconfiguredBody": "External email credentials are not configured yet. The update is safely delivered in the merchant in-app inbox; you can retry email delivery alone once configured.",
+      "failedBody": "Outbound email delivery failed. The update is safely delivered in the merchant in-app inbox; verify provider health and retry email delivery only.",
+      "retryOnlyButton": "Retry Email Notification Only",
+      "retrySuccessNotice": "External email notification sent on retry without duplicating the ticket thread.",
+      "retryStillDegradedNotice": "Email-only retry executed: In-app notification recorded; external email was not sent. (Retry attempt {count})."
+    }
+  }
+}
