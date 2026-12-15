@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台双人复核、单人值守延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a）（OPS-DUAL-REVIEW-GATE）</h3>
+      <p>新增 apps/ops/src/components/review-gate/{review-gate-model.ts,review-gate.tsx,messages.zh-CN.json,messages.en.json} 并在 TenantDetailWorkbench 高危合规区完成挂载：实现双人复核与单人值守延时倒计时（到点自动转入待事后复查）、发起人自审界面与模型双层拦截、原生 &lt;dialog&gt; 6 位 TOTP 二次验证、排程撤销终态、“站点目前仍在线”提示及吉隆坡时区（UTC+8）审计回执卡片，全面满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与中英双语零混排，J2-03 锁测 7/7 与 apps/ops 全量 169/169 测试全部通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：修复官网未知状态事件详情流式 200 假 404 并收口 apps/www 组件 Tokens v2 色值令牌（WWW-STATUS-404-CODE）</h3>
       <p>新增 Next.js 16 请求边界守卫 apps/www/src/proxy.ts 与 status-incidents 静态白名单校验，在保留根级 loading.tsx 无障碍骨架的前提下使未知或畸形 /status/incidents/:id 严格返回真实 HTTP 404 状态码、X-Robots-Tag: noindex 与中英双语 404 页面；将 loading.tsx、www-shell.tsx、www-mobile-drawer.tsx、www-features-page.tsx 等组件硬编码 hex 色值统一迁移至 Tokens v2 语义令牌（www-landing.tsx 首屏同步绑定 var(--color-sidebar) 并兼容既有锁测）；新增 J2-03 独立锁测 12/12 与官网全量锁测 100% 通过。</p>
     </article>

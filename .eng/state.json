@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "594a2bbcd7209034fa1dbe6bc65cd33229156904b6d1f5bccf5d7ac299c2555d",
+  "head": "ab7c13ae45a33ee16d9bbc51ceef05a2542384146be29e6914c995d80c38b1e6",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6282,
+  "seq": 6284,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54282,6 +54282,28 @@
       "status_reason": "等 FIX-M-J5 修完交叉评审发现后再回到 passed",
       "title": "模块 J5 开源组件的选用与治理（R1，15 个功能点）",
       "updated_at": "2026-12-03T00:53:07.422Z"
+    },
+    "OPS-DUAL-REVIEW-GATE": {
+      "accept": "提供通用 <ReviewGate> 组件与纯状态机模型（apps/ops/src/components/review-gate/*）：强制拦截高危无复核（high_risk_review_required）、单人值守延时非未来时刻（effective_at_must_be_future）、发起人自审（self_review_forbidden）、非 6 位纯数字 TOTP（invalid_totp_code）与短于 4 字理由（reason_too_short）；支持待复核/延时期间展示“站点目前仍在线，复核生效后才变更状态”提示、延时倒计时到点转入待事后复查（POST_REVIEW_REQUIRED）、排程撤销终态（REVOKED）、原生 <dialog> 6 位 TOTP 二次验证弹层及吉隆坡时区（UTC+8）执行回执卡片；无缝挂载至 TenantDetailWorkbench 并与真库治理提交通道兼容；Tokens v2 零硬编码 hex 色值、全交互控件 min-h-11（>=44px）、中英双语零混排且无内部编号泄漏；J2-03 测试先行一次锁定与全套门禁通过。",
+      "attempts": 0,
+      "created_at": "2026-12-15T14:53:22.730Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "OPS-DUAL-REVIEW-GATE",
+      "kind": "feature",
+      "module": "I1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "完成 UI-OP-02a（Figma O16 / O16.2 / O16.3 / O34.4–O34.6 / O31.1）运营台双人复核、单人值守延时生效、自审拦截与事后复查通用闸门。现代 Web 指南（MWG）：dialog、forms、accessibility（使用原生 <dialog> showModal()/close() 管理 TOTP 二次验证与撤销确认模态层，不写冗余 role/aria-modal，Esc 关闭精准回焦触发按钮且危险操作默认聚焦安全取消按钮；2 选 1 复核模式采用 fieldset+legend 原生 radio 零点击扫描，6 位 TOTP 采用单框 input[type=text][inputmode=numeric][autocomplete=one-time-code] 禁用自动纠错，表单校验失败设置 aria-invalid 并路由焦点至首个错误控件，全部交互触控目标 >=44px min-h-11）。交付内容：① 新增纯状态机 apps/ops/src/components/review-gate/review-gate-model.ts，严格守卫高危必复核、延时必未来、防自审、6 位 TOTP、≥4 字理由、延时成熟转事后复查、撤销终态防重入与吉隆坡 UTC+8 确定性时间格式化；② 新增通用组件 apps/ops/src/components/review-gate/review-gate.tsx 与对称中英双语文案 messages.{zh-CN,en}.json（零硬编码 hex 色值、零内部编号泄漏、英文模式防中文混排）；③ 无缝接入 apps/ops/src/components/workbench/tenant-detail.tsx，对接真库 pendingActions 与 REQUEST_FREEZE / APPROVE_FREEZE 提交通道且 100% 兼容既有锁测。J2-03 测试先行一次锁定（.eng/test-locks/ops-dual-review-gate-tests.json，红基线 -> 7/7 绿），apps/ops 全量 17 个测试文件 169 条测试 100% 通过。",
+          "ts": "2026-12-15T14:53:22.889Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "ready",
+      "title": "运营台双人复核、延时生效、自审拦截与事后复查通用闸门 ReviewGate（UI-OP-02a / P0）",
+      "updated_at": "2026-12-15T14:53:22.889Z"
     },
     "OPS-FULL-CONSOLE-SLICE": {
       "accept": "对照 Figma 2:6（05 平台运营台）在 apps/ops 落地全部 12 屏真实业务切片（O01 运营总览含 4 张 KPI 卡与五队列工作台、O02/O05 租户筛选与受控临时只读抽屉、O03 信任安全与 O04 企业验证/高风险收款补件不放行复核台、O05 审计日志双事件提示与空态导出、O29 模型网关、O38 计量成本、O41 合规三辖区计时、O42 平台知识库、O44 可观测性及九大开源组件治理、O40 功能开关与行业包灰度、O39 员工权限），双语成对且严禁伪造假数据，保留 ?state=loading|empty|error 原有三态契约与锁测，1440x900 与 390x844 零溢出零页错。",
