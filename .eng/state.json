@@ -7781,7 +7781,7 @@
       }
     }
   },
-  "head": "9ed0b78874abc37ce6077f6400f97340e3bad3b462e8db7cac820676ea842f99",
+  "head": "d4b5734073ab486c8bd719cbcb9fb11685b584f973c0fff2c0b88a018f3447ca",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22599,7 +22599,7 @@
     }
   },
   "schema": 1,
-  "seq": 6162,
+  "seq": 6164,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -54718,6 +54718,31 @@
       "status": "ready",
       "title": "官网开户表单编辑时撤销已过时的本地格式反馈",
       "updated_at": "2026-12-13T13:37:35.966Z"
+    },
+    "WWW-LAUNCH-POLISH": {
+      "accept": "补齐符合 RFC 9116 的 /.well-known/security.txt（纯文本、无秘密/无虚构邮箱）、/join 提交失败聚焦首个错误字段与独立页面 metadata、跳过导航 main#main tabindex=-1、页脚 h2 标题层级、价格/价目表 caption、抽屉打开聚焦关闭按钮、站点 icon.svg 及全站 loading/not-found/error 三态边界；Playwright 1440x900 与 390x844 双视口全站零 console.error / pageerror / 404 / 横向溢出。",
+      "attempts": 0,
+      "created_at": "2026-12-15T05:16:19.924Z",
+      "deps": [
+        "WWW-FULL-PAGES-SLICE",
+        "WWW-W08-ACTION-LEGAL"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "WWW-LAUNCH-POLISH",
+      "kind": "feature",
+      "module": "I7",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：accessibility, forms, dialog, navigation-drawer, css-layout（离线检索并核对 legacy-scan 0 findings）。已按 J2-03 先锁后测（.eng/test-locks/www-launch-polish-tests.json，红基线 0/15 -> 实现后 15/15；全量 @platform/www 10 文件 156/156 通过）。真实 Chrome Playwright（/usr/bin/google-chrome 158.0.8127.36）1440x900 与 390x844 双视口实测全部 18 个 HTML 路由（/、/features、/pricing、/rates、/cases、/templates、/help、/status、/join、/legal/terms|privacy|dpa|ai|aup|nonexistent、/action/test-token 及 ?state=executed|expired）与 /.well-known/security.txt（200 text/plain; charset=utf-8，RFC 9116 合法 Contact/Expires/Preferred-Languages/Canonical/Policy，无虚构邮箱与秘密）：0 console.error、0 pageerror、0 404、0 横向溢出（1440/390 scrollWidth===clientWidth）、0 跳级标题；交互实测通过：Tab+Enter 跳过导航焦点落至 main#main、中英切换（zh-CN <-> en 无中文残留）、/join 校验失败依次聚焦 #join-company -> #join-email -> #join-invite、390px 原生 dialog 抽屉打开聚焦关闭按钮且 Esc/按钮关闭正确归焦触发器、404 路由由 Tokens v2 双语 WwwShell 兜底。",
+          "ts": "2026-12-15T05:16:20.231Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "pending",
+      "title": "官网（apps/www）上线前体验打磨、RFC 9116 security.txt 与 Playwright 双视口验收",
+      "updated_at": "2026-12-15T05:16:20.231Z"
     },
     "WWW-UI-HERO-FUNNEL": {
       "accept": "按 Figma 2:5（W01 15:2 / cnjoin 237:73937）补齐 apps/www 官网深色顶栏与 Hero（48/700、32/700）、示例行业（标明非客户背书）、四项核心能力、三步上线、底部 CTA/Footer 以及 /join 凭邀请码开户与登录漏斗（带无障碍校验与双语成对文案，不发真验证码、不触碰 globals.css）。",
