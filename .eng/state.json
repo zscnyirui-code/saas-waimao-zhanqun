@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "561ef17787d523c0d95f4fdb33dd06d4e787459d3d74750438e9ed99e3cf48de",
+  "head": "e5db0cbcbf659e4f294e164bdee8df4d7e15eb1db50d30abdbb812a5d08c3815",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6295,
+  "seq": 6296,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -45335,6 +45335,22 @@
       "status": "ready",
       "title": "恢复询盘归因类型导入，解除 CRM 主线类型检查回归（Dot3）",
       "updated_at": "2026-12-13T19:22:06.524Z"
+    },
+    "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT": {
+      "accept": "仅处理 #1267 的公开买家询盘服务端核验和同意事项：各受支持的提交格式统一依据可信服务端核验结果和有效的明确同意，不能用客户端自述替代；核验或同意无法确认时不受理、不写入，也不返回成功。沿用既有站点范围和权限接口，不修改 D1-PUBLIC-INQUIRY-TARGET-READ-PG 负责的站点可用性和归属解析，也不改表单组件、数据库权限、已锁定测试和回执字段。保留正常匿名回执和同一合法提交的幂等性。仅在无凭据、无外部网络的隔离环境，以合成合法提交与正常重试做正向验收，并通过防御性代码评审确认默认拒绝的控制流；不复现问题、不使用攻击载荷、不接真实用户或服务器、不部署。",
+      "attempts": 0,
+      "created_at": "2026-12-15T17:45:21.155Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-D1-PUBLIC-INQUIRY-VERIFICATION-CONSENT",
+      "kind": "fix",
+      "module": "D1",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "收紧公开询盘的服务端核验与明确同意要求",
+      "updated_at": "2026-12-15T17:45:21.155Z"
     },
     "FIX-DB-ENTRY": {
       "accept": "connectFromEnv 按 DB_ENTRY 建 Db 并带 entry；非 worker/all 入口调 SYSTEM、BUYER 会话或 asSystem 在发 SQL 前被拒；不新增包主入口的建库导出；锁定测试 fix-db-entry.test.ts",
