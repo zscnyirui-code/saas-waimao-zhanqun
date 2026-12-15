@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（ADM-ASSETS-STORAGE-LIVE）</h3>
+      <p>在 /assets 与 AssetsDesktopWorkbench 中实装受控实时存储用量直连（GET /api/merchant/assets/storage-usage 三态闭环）、JPG/PNG/WebP/PDF/MP4 与大小预检、SHA-256 及同名同大小去重定位、仅重试失败项、对象存储未接入诚实本地预检降级，以及五类素材分组筛选与文件名/大小/时间排序。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：新增运营台逐次申请临时只读访问完整 9 态状态机、范围隔离与水印留痕闭环（UI-OP-02b）（OPS-JIT-TENANT-ACCESS）</h3>
       <p>新增 apps/ops/src/components/jit-access/{jit-access-model.ts,jit-access-panel.tsx,messages.zh-CN.json,messages.en.json} 并集成至 TenantDetailWorkbench：落地单一范围必选、≥4 字理由与 15/30/60 分钟限时申请，完整覆盖 SELF/MFA_FAILED/WAIT/ACT/REV/CANCEL/SCOPE/STALE/STOP 9 态状态机、无授权读取 403 jit_access_required 硬拦截、跨范围读取 403 scope_mismatch 硬拦截、倒计时归零或工单关闭自动失效 STALE、可见员工与审计号水印摘要及逐次只读审计日志追加，满足 Tokens v2 零硬编码 hex、min-h-11 触控目标与中英双语零混排，J2-03 锁测 6/6 与 apps/ops 全量 175/175 测试全部通过。</p>
     </article>
