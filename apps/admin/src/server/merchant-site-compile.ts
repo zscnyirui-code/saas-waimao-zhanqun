@@ -652,14 +652,23 @@ function normalizeBlockItemForCompile(item: PageData['content'][number]): PageDa
   if (!item || typeof item !== 'object' || typeof item.type !== 'string') return item
   const def = FULL_BLOCK_REGISTRY.get(item.type)
   const rawProps = item.props && typeof item.props === 'object' ? (item.props as Record<string, unknown>) : {}
-  const version = typeof rawProps._v === 'number' ? rawProps._v : (def?.version ?? 1)
-  const parsed = def ? def.props.safeParse(rawProps) : null
-  const mergedProps = parsed?.success ? { ...rawProps, ...(parsed.data as Record<string, unknown>) } : { ...rawProps }
+  const { id, _v, _variant, ...rest } = rawProps
+  const version = typeof _v === 'number' ? _v : (def?.version ?? 1)
+  const parsed = def ? def.props.safeParse(rest) : null
+  const normalizedRest: Record<string, unknown> = parsed?.success ? { ...(parsed.data as Record<string, unknown>) } : { ...rest }
+  for (const slot of def?.slots ?? []) {
+    const children = normalizedRest[slot]
+    if (Array.isArray(children)) {
+      normalizedRest[slot] = children.map((child) => normalizeBlockItemForCompile(child as PageData['content'][number]))
+    }
+  }
   return {
     ...item,
     props: {
-      ...mergedProps,
+      ...normalizedRest,
+      ...(id !== undefined ? { id } : {}),
       _v: version,
+      ...(_variant !== undefined ? { _variant } : {}),
     } as PageData['content'][number]['props'],
   }
 }
