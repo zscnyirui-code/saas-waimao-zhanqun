@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T11:34:04.724Z",
+  "files": [
+    {
+      "path": "packages/adapters/tests/sec-b017-prod-profile-fail-closed.test.ts",
+      "sha256": "d04a65304c06d78bf9e2b40af7172cfcb1df3d77981717cf0a5dec4a79884f45"
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { OpsShell } from '@/components/ops-shell'
 import { OpsRoutePanel } from '@/components/ops-tristate'
 import { parseExplicitOpsViewState } from '@/components/ops-view-state'
 import { OpsConsoleWorkbench } from '@/components/ops-workbench'
+import { loadOpsLiveSectionData } from '@/server/ops-workbench-loader'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +50,9 @@ export default async function OpsSectionPage({
   if (coreItem && coreItem.slug !== 'overview') {
     const copy = locale === 'en' ? en : zhCN
     const explicitState = parseExplicitOpsViewState(query.state)
+    const liveData = explicitState ? undefined : await loadOpsLiveSectionData(coreItem.slug)
+    const staffStatusLabel =
+      liveData?.connected && liveData.staff ? `${liveData.staff.email ?? liveData.staff.displayName} · ${liveData.staff.opsRole}` : undefined
 
     return (
       <OpsShell
@@ -57,11 +61,12 @@ export default async function OpsSectionPage({
         title={copy.sections[coreItem.slug].title}
         skipToContentLabel={t('common.skipToContent')}
         languageSwitcher={<LanguageSwitcher />}
+        staffStatusLabel={staffStatusLabel}
       >
         {explicitState ? (
           <OpsRoutePanel section={coreItem.slug} locale={locale} initialState={explicitState} />
         ) : (
-          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} />
+          <OpsConsoleWorkbench section={coreItem.slug} locale={locale} liveData={liveData} />
         )}
       </OpsShell>
     )

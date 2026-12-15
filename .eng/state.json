@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c4016176fb13725c87e71684e480d252ce013fa21cb9b0f7d19507424d6a6571",
+  "head": "32aa344e42f301c96c5acb2fc40e58b1938373e6b8c7cc48de9a71167581ffc7",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6247,
+  "seq": 6259,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27707,11 +27707,17 @@
       "id": "ADM-MOBILE-APPROVAL-AUTH-LOOP",
       "kind": "feature",
       "module": "I3",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：form-factor-adaptation, accessibility, forms。在独占路径 apps/admin/src/app/mobile/** 与 apps/admin/src/components/mobile/**（未触碰 mobile-home-worklist.tsx 主体）内完成 UI-MB-03..05 闭环：1) 新增 mobile-auth-guard.ts（sanitizeMobileReturnPath / buildMobileLoginRedirectUrl / requireMobileSession，携带安全编码的 next 与 returnTo 回跳参数并拦截开放重定向）与 mobile-auth-loop.tsx（401 会话过期 role=alert + aria-live=assertive 双语提示条与原生 dialog ActionSheet 重登弹层，完整保留在途审批列表与已填退回备注现场）；2) 新增 mobile-approval-workbench.tsx 与 /mobile/approvals、/mobile 路由页，接通 GET/PATCH /api/merchant/quotes、POST /api/merchant/quotes/[quoteId]/send、GET /api/merchant/facts、POST /api/merchant/facts/[factId]/confirm、GET/POST /api/releases 与 GET /api/releases/[releaseId]/qa-report，实现待审事实依据展示、空价行阻断、同步互斥锁幂等防连点、站点质检预检/受控发布（含 422 阻断保留线上版本）与暂停自动化二次确认诚实回执；3) 390x844 视口零横向溢出（min-w-0 + overflow-wrap:anywhere）、全量交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值；4) J2-03 测试先行一次锁定 apps/admin/tests/adm-mobile-approval-auth-loop.test.ts（8/8 通过），@platform/admin 全套 adm-*/移动端/UI/认证/路由回归测试 100% 通过。",
+          "ts": "2026-12-15T11:55:46.584Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "商户移动工作台审批流、站点状态快捷动作与登录态闭环（UI-MB-03..05 / P0）",
-      "updated_at": "2026-12-15T09:08:09.550Z"
+      "updated_at": "2026-12-15T11:55:46.584Z"
     },
     "ADM-MOBILE-BOTTOM-SHEETS": {
       "attempts": 0,
@@ -33558,11 +33564,17 @@
       "id": "BUYER-WORKER-PUBLIC-ENDPOINTS-PG",
       "kind": "feature",
       "module": "C10",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "完成买家端公开接口真库持久化与页脚举报入口闭环：新增 apps/renderer/src/buyer-report-entry.ts 静态表单生成器并接入 GET/HEAD /_api/report 消除 405；在 apps/storefront-worker/src/api.ts 补齐 POST /_api/dsar（data_subject_request）、POST /_api/subscribe（显式 marketing_consent 校验并落库 inquiry）与 POST /_api/payments/wire-slip（凭买家报价令牌 RLS 校验写入 bank_transfer_claim 且不改写 payment_request.status），均按可信主机映射隔离租户、支持同键幂等重放，并新增独立真库锁测锁定 SHA-256。",
+          "ts": "2026-12-15T12:03:05.087Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "买家站 Worker 补齐 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库落表并修复页脚举报 GET 405（UI-BY-01..04 / P0）",
-      "updated_at": "2026-12-15T09:08:09.927Z"
+      "updated_at": "2026-12-15T12:03:05.087Z"
     },
     "C1-ARTICLE-BODY-STATIC-RENDER": {
       "attempts": 0,
@@ -38465,6 +38477,30 @@
       "title": "商户静态站点编译输入补齐真库分类、已确认证书、下载附件与 FAQ 完整映射（P0）",
       "updated_at": "2026-12-15T09:08:10.116Z"
     },
+    "CT-BRAND-PROFILE-VISIBILITY": {
+      "accept": "新增 /content/brand 路由及配套 loading.tsx（RouteSkeleton）/ error.tsx（RouteError），纯增量不改任何既有文件；针对企业与品牌 7 类核心字段提供显式公开范围开关（public vs private），设为 private 的字段从买家站关于我们页与页脚公开预览中彻底剔除，未确认数字事实诚实展示 — 不伪造默认值；接线真实品牌接口（color-contrast / logo-preflight / numeric-facts / story/edit-baseline / PUT brand/fonts）支持单接口失败降级与重试，低对比度（< 4.5:1）禁用提交并给出无障碍比值提示；完整支持 idle / review_pending / brand_saved / brand_denied（含原因保留输入重编）/ write_unconnected（PATCH /api/company/profile 404 诚实提示不伪造成功并保留输入）；全控件 min-h-11、Tokens v2、中英单语纯净零混排与 J2-03 锁测全绿。",
+      "attempts": 0,
+      "created_at": "2026-12-15T12:08:57.754Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [
+        "B3-03"
+      ],
+      "id": "CT-BRAND-PROFILE-VISIBILITY",
+      "kind": "feature",
+      "module": "B3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南（离线 mwg.mjs）：forms、contrast-color、color、accessibility。纯增量目录隔离：仅新增 apps/admin/src/app/content/brand/{page.tsx,loading.tsx,error.tsx,brand-visibility-model.ts,brand-profile-workbench.tsx,messages/brand.zh-CN.json,messages/brand.en.json}、apps/admin/tests/ct-brand-profile-visibility.test.ts、.eng/test-locks/ct-brand-profile-visibility-tests.json 与 .eng/inbox/CT-BRAND-PROFILE-VISIBILITY.json，零修改既有文件。严守 RSC 边界（brand-visibility-model.ts 不含 'use client' 且零硬编码色值）。J2-03 测试先行先锁后写实现：ct-brand-profile-visibility.test.ts（7/7）+ ux-hygiene-guard.test.ts（7/7）+ ct-workbench-shell.test.ts（4/4）共 18/18 全绿；全仓锁测 verify-tests 100% 通过、@platform/admin typecheck 0 错、pnpm lint 与 pnpm format:check 0 错 0 警、pnpm gate:secrets 0 泄漏、validateInboxFile ok:true 且 status:ready。",
+          "ts": "2026-12-15T12:08:58.000Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "企业与品牌档案、公开范围与品牌变更复核工作台（UI-CT-04a / P1）",
+      "updated_at": "2026-12-15T12:08:58.000Z"
+    },
     "CT-WORKBENCH-SHELL": {
       "accept": "新增 /content 路由及配套 loading.tsx/error.tsx（纯增量不改 desktop-nav/app-shell/catalog-products），呈现产品目录（/products）、品牌与主题档案（/site/theme，辅以 /facts）、素材库（/assets）、页面草稿与编辑器（/editor，辅以 /site/pages）4 张入口卡；汇总接口未接入时严禁显示假数字 0，诚实展示「— · 未读取 / Not connected」；1440px 2x2 网格、390px 单列无溢出、全链接 >=44px、Tokens v2 与中英双语零泄漏；J2-03 锁测、ux-hygiene-guard、next build 与双视口 Playwright 全绿。",
       "attempts": 0,
@@ -42260,6 +42296,26 @@
       "title": "归档第三轮前端 UI 审计报告、Figma 逐帧覆盖表与 UI 移交单",
       "updated_at": "2026-12-15T04:44:00.901Z"
     },
+    "DOCS-UI-GAP-AUDIT": {
+      "attempts": 0,
+      "created_at": "2026-12-15T12:05:48.825Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "DOCS-UI-GAP-AUDIT",
+      "kind": "ops",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "新增 docs/engineering/frontend-ui-gap-audit-2026-12-15.md：以 main @ e47a22a6 为基线，只读源码核查。结论：P0 剩 19 行（🟡2 + 未开工17，纯前端仅 OV-01/DK-09 收尾与 BY-04）；#1269 编辑器属性面板、mobile-action-sheets、/content 导航入口未挂载；DS-02 原语页面引用数为 0；8 处写死 disabled / 本地状态按钮；admin 编辑器 82 处硬编码色值、55 处 size=sm 低于 44px；已合入的 agy2 任务在台账中仍为 ready/pending，需补登 task_set。同步在 #1237 README §0.2 补登 #1266/#1269/#1270/#1272 并链接报告。纯文档，无 HTML/CSS/JS 改动，未查 mwg。",
+          "ts": "2026-12-15T12:05:48.994Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "前端 UI 遗漏核查报告（对照 #1237 197 WP 与 main 源码）",
+      "updated_at": "2026-12-15T12:05:48.994Z"
+    },
     "DOCS-UI-LAUNCH-REQUIREMENTS": {
       "accept": "产出 docs/engineering/UI-LAUNCH-REQUIREMENTS-2026-12-15.md 全站 UI 上线需求基线（23 个 P0 工作包与路径映射），供全编队前端与跨层接线对齐验收。",
       "attempts": 0,
@@ -45629,6 +45685,22 @@
       "status": "ready",
       "title": "清理 .eng/inbox-rejected/D1-STOREFRONT-FORM-TRANSPORT.json 残留、补登变更记录并拦截分片非法 task_set 状态流转",
       "updated_at": "2026-12-14T08:30:19.908Z"
+    },
+    "FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY": {
+      "accept": "【赛道 Track-5 · 独占路径边界：apps/storefront-worker/src/server-runtime.ts、apps/storefront-worker/tests/fix-launch-p0-testserver-storefront-b017.test.ts、.eng/test-locks/locks-fix-launch-p0-testserver-storefront-b017-tests.json】修复 XR-LAUNCH-P0-TESTSERVER-STOREFRONT 发现项：1）M1（apps/storefront-worker/src/server-runtime.ts:165-186）：消除 createStaticRootStorefrontRuntime 覆写全局 process.env.APP_PROFILE='local' 且漏传 signingSecret 导致的公开开发种子（local-dev-hmac-seed / local-trade-hmac-seed）回退与 APP_PROFILE=production ADR-0003 沙盒绕过（参数注入 env/signingSecret 时底层支付回调与令牌验签须严格使用该密钥，拒绝公开种子签名；APP_PROFILE=production 时不得静默放行沙盒 Turnstile 或未持久化内存接口）；2）L1..L3（server-runtime.ts:31,260-295,374-377,414-418,435-464）：拒绝 // 协议相对请求行并将超界端口/畸形 Host URL 归类为 HTTP 400、/_api/health 控制面域名统一用 normalizeHostname 剥离尾点、connectEdgeDbFromEnv 自建连接池在 close()/启动失败时调用 edgeDb.close()；新增独立 J2-03 锁测（严禁改动既有锁测 launch-p0-testserver-storefront.test.ts）。",
+      "attempts": 0,
+      "created_at": "2026-12-15T11:47:10.272Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY",
+      "kind": "fix",
+      "module": "J4",
+      "notes": [],
+      "priority": "P0",
+      "status": "ready",
+      "title": "修复 storefront-worker server-runtime B-017 签名密钥透传与 production 沙盒绕过（XR #1218 M1 + L1..L3）",
+      "updated_at": "2026-12-15T11:47:10.272Z"
     },
     "FIX-LOCKED-TESTS-CI-STABILITY": {
       "accept": "1. .github/workflows/agents-ci.yml 的 locked-tests 分片作业显式配置 ACCEPT_LOCKED_CONCURRENCY: '1'，保持三片并行、accept-core timeout-minutes >= 110 与 agents-ci 汇总门禁不变；2. tools/accept/verify-locked-tests.mjs 保持本地默认并发 2 不变，导出 formatLockedTestsFailureDiagnostics 与 runVerifyLockedTestsCli，在 CLI 失败退出时写入脱敏有界的 GITHUB_STEP_SUMMARY 与 ::error file= 注解、通过时不输出错误注解；3. 新增并锁定 tools/accept/tests/fix-locked-tests-ci-stability.test.mjs，门禁与相关工具测试全绿。",
@@ -54193,11 +54265,17 @@
       "id": "OPS-PLATFORM-CORE-PG-WIRING",
       "kind": "feature",
       "module": "J1",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "现代 Web 指南：forms, security, accessibility, dialog。基于 DB_ENTRY=ops（app_platform / app_auth）实现 packages/db-repositories/src/ops-platform-wiring.ts 与 apps/ops 真库平台员工会话 UUID 校验（彻底消除非 UUID staffId 假绿）、租户台账读取与双人复核状态冻结/站点应急下线开关（级联更新 edge_route）、页脚举报工单（SITE_FOOTER）分拣处置与不可篡改审计日志（audit_log）落库查询；本地 PGlite J2-03 锁测、ops 全量单测、typecheck、next build、biome、gate:secrets 与 gate:license 全绿。",
+          "ts": "2026-12-15T12:06:25.503Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "平台运营后台 apps/ops 接入 app_platform 真库会话、租户治理、举报工单与应急下线开关（UI-OP-01..04 / P0）",
-      "updated_at": "2026-12-15T09:08:09.739Z"
+      "updated_at": "2026-12-15T12:06:25.503Z"
     },
     "OPS-STAFF-AUTH-2FA": {
       "attempts": 0,
@@ -55340,11 +55418,17 @@
       "id": "SEC-B017-PROD-PROFILE-FAIL-CLOSED",
       "kind": "fix",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "工位子代理 agy2-w5 严格在 Track-1/4 独占路径边界（packages/adapters/src/**、packages/api-server/src/**、apps/ops/src/lib/**）内对齐 storefront-worker 已落地的 B-017 失败关闭启动守卫：1）packages/adapters 新增 src/boot-guard.ts（导出 b017ProductionProfileProblem / assertAdaptersBootEnvironment / runAdaptersBootGuard，惰性绑定 infra/environments/environments.json 唯一真源）、在 resolveAppProfile 补齐 B-017 指引与非法原值脱敏、并在 createAdapterSuite 支持显式 env/nodeEnv 失败关闭校验；2）packages/api-server 新增 src/boot-guard.ts（导出 resolveApiServerProfile / assertApiServerBootEnvironment / runApiServerBootGuard）并在 createPlatformApiServer 启动首行强制校验运行档位（拦截预构建 runtime 在 NODE_ENV=production 未设或非法 APP_PROFILE 下静默放行）；3）apps/ops/src/lib 新增 boot-guard.ts 与 index.ts（导出 OPS_APP_PROFILES / opsProductionProfileProblem / resolveOpsAppProfile / assertOpsBootEnvironment / runOpsBootGuard，支持 Node 与 Edge 全运行时失败关闭及脱敏日志退出）；4）单测与开发态 NODE_ENV!=production 未设 APP_PROFILE 仍保持默认 local，零破坏 FRZ-09 既有锁测。J2-03 先行锁测 packages/adapters/tests/sec-b017-prod-profile-fail-closed.test.ts（红基线 36/36 failed -> 实现后 36/36 passed，锁清单 .eng/test-locks/sec-b017-prod-profile-fail-closed-tests.json）；三包全量测试 50 文件 1,225/1,225 全绿（外加 rpc-client 85/85、local-server 37/37、storefront-worker FRZ-09 11/11 回归全绿），typecheck、biome check、pnpm lint 与 secret-scan 全部通过。",
+          "ts": "2026-12-15T12:04:40.833Z"
+        }
+      ],
       "priority": "P1",
       "status": "ready",
       "title": "全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1）",
-      "updated_at": "2026-12-15T09:08:10.488Z"
+      "updated_at": "2026-12-15T12:04:40.833Z"
     },
     "SEC-CSP-HEADERS": {
       "attempts": 0,
@@ -56342,11 +56426,17 @@
       "fps": [],
       "id": "XR-FIX-ENG-19",
       "kind": "feature",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:swarm",
+          "text": "独立交叉评审 FIX-ENG-19（merge-diff.mjs、plan.mjs、verify-locked-tests.mjs、run.mjs、CODEOWNERS）完成，全部 H1/H2/M1/M2/L1 加固项均已闭环且无高中危缺陷，结论 APPROVED。",
+          "ts": "2026-12-15T12:05:50.374Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "交叉评审 FIX-ENG-19：真实合并树防交叉合并、包管理器配置保护、锁定测试直接执行门禁与 XR 路径/身份加固",
-      "updated_at": "2026-12-09T14:06:41.188Z"
+      "updated_at": "2026-12-15T12:05:50.374Z"
     },
     "XR-FIX-FRZ-06": {
       "attempts": 1,
@@ -57507,11 +57597,17 @@
       "id": "XR-LAUNCH-P0-TESTSERVER-STOREFRONT",
       "kind": "review",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由异体工位 gemini:agy4（w3）按 J2-04 六维独立复核 PR #1218（LAUNCH-P0-TESTSERVER-STOREFRONT）：锁测指纹与 242+385 条关联测试实测通过，软链穿越防护与 pgEdge app_public 探库达标；实测发现 server-runtime.ts:165-186 覆写全局 process.env.APP_PROFILE='local' 且未透传 opts.signingSecret/env.PLATFORM_SIGNING_SECRET，导致参数注入配置时支付回调/交易验签静默退回公开种子 local-dev-hmac-seed 并在 production 绕过 ADR-0003 沙盒禁令（M1），另附 L1..L3 边界问题 3 项，裁定 CHANGES_REQUESTED 并登记 P0 修复单 FIX-LAUNCH-P0-TESTSERVER-STOREFRONT-B017-KEY。",
+          "ts": "2026-12-15T11:47:10.463Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：测试服买家站运行入口、B-017 启动守卫与双端健康探针（评审 #1218，禁 swarm 自审）",
-      "updated_at": "2026-12-15T09:08:08.595Z"
+      "updated_at": "2026-12-15T11:47:10.463Z"
     },
     "XR-LAUNCH-REAL-PG-E2E": {
       "accept": "【独占路径边界：docs/engineering/reviews/LAUNCH-REAL-PG-E2E-cross-review.md】由非 swarm 异体工位按 J2-04 六维模板独立复核 #1222 app_public 最小权限、跨租户隔离与双主链路断言真实性，collab.mjs verify-review 通过。",
@@ -57523,11 +57619,17 @@
       "id": "XR-LAUNCH-REAL-PG-E2E",
       "kind": "review",
       "module": "J4",
-      "notes": [],
+      "notes": [
+        {
+          "actor": "gemini:agy4",
+          "text": "由非 swarm 异体工位 gemini:agy4 完成 PR #1222（LAUNCH-REAL-PG-E2E，0a43568b）J2-04 六维独立交叉评审与本地实测（vitest 1/1 通过、typecheck 零错误、SHA-256 锁清单核验通过）：确认 edgeDb（app_public）列级只写无 SELECT 最小权限、Tenant A/B 发布与询盘/举报防伪造跨租户隔离、零写内存 Store 与未审批零外发断言均真实有效，记录 3 项低危非阻塞观察及待 B-024 生效后的 LAUNCH-TESTSERVER-DUAL-E2E-RECEIPT 真机双服务衔接边界，结论 APPROVED。",
+          "ts": "2026-12-15T11:54:56.673Z"
+        }
+      ],
       "priority": "P0",
       "status": "ready",
       "title": "独立交叉评审：真库 PostgreSQL 双主链路端到端验收套件（评审 #1222，禁 swarm 自审）",
-      "updated_at": "2026-12-15T09:08:08.789Z"
+      "updated_at": "2026-12-15T11:54:56.673Z"
     },
     "XR-M-I6": {
       "attempts": 1,
