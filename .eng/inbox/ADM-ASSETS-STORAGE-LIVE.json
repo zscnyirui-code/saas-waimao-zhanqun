@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-ASSETS-STORAGE-LIVE",
+      "title": "素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环（UI-CT-05a / P1）",
+      "kind": "feature",
+      "priority": "P1",
+      "module": "B5",
+      "deps": [],
+      "accept": "/assets 路由默认开启受控实时存储模式 liveStorage（直接挂载 <AssetsDesktopWorkbench /> 的既有离线锁测保持默认 false 以 100% 兼容全部 adm-asset-* 锁测），挂载与手动刷新直连 GET /api/merchant/assets/storage-usage（cache: 'no-store'），真实展示已用存储字节数、素材数量及加载/401/403/500 失败重试三态（失败诚实告警绝不伪造 0 B）；客户端文件选择与拖拽上传执行格式白名单（JPG/PNG/WebP/PDF/MP4）、单文件大小上限校验及内容指纹（SHA-256）/同名同大小双重去重检测（命中重复提示“已存在相同素材，无需重复上传”并提供一键定位）；上传队列展示单项进度、失败原因与“仅重试失败项”操作，外部对象存储凭据未配置（B-006）时诚实降级提示“对象存储未接入，当前仅完成本地预检，尚未写入云端”且绝不伪造云端 URL；支持素材五类分组筛选（全部/产品图/工厂实景/认证文档/视频）、文件名/大小/时间排序及详情抽屉来源标注，全交互控件 min-h-11、Tokens v2 零硬编码色值、中英双语零混排且 J2-03 独立锁测全绿。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-ASSETS-STORAGE-LIVE",
+      "text": "现代 Web 指南（MWG）：forms, accessibility。在独占路径 apps/admin/src/components/desktop/catalog-assets.tsx、apps/admin/src/app/assets/** 与 apps/admin/tests/adm-assets-storage-live.test.ts 内完成 UI-CT-05a 素材工作台闭环：1) 新增受控实时模式 liveStorage（apps/admin/src/app/assets/page.tsx 对真实 UUID 会话默认开启，直接挂载组件的既有离线锁测保持默认 false，100% 零破坏全部 adm-asset-* 与 adm-desk-catalog 锁测）；2) 挂载与刷新直连 GET /api/merchant/assets/storage-usage（cache: 'no-store'），基于 BigInt 安全解析十进制字节串并呈现加载态、成功态（总存储字节、原图/派生字节与素材数量）及 401/403/500 诚实告警与一键重试（失败绝不伪造 0 B 且不泄露后端内部错误）；3) 实装客户端文件选择与拖拽上传预检（JPG/PNG/WebP/PDF/MP4 格式白名单与单文件大小上限拦截）及 SHA-256 内容指纹 + 同名同大小双重去重拦截（命中重复提示“已存在相同素材，无需重复上传”，不发重复请求并提供一键切换筛选定位高亮原素材）；4) 上传队列通过原生 <progress> 展示单项进度与失败原因，“仅重试失败项”仅重传失败条目；外部对象存储未接入（B-006）时诚实降级展示“对象存储未接入，当前仅完成本地预检，尚未写入云端”，绝不伪造已上传文案或云端 URL；5) 支持五类素材分组筛选（全部/产品图/工厂实景/认证文档/视频）、按文件名/大小/时间升序降序排序及详情抽屉来源标记展示；6) 全交互控件 min-h-11（>=44px）、Tokens v2 零硬编码色值、中英双语零混排且零内部代号泄漏。J2-03 先红后锁再绿：adm-assets-storage-live.test.ts（0/7 红基线 -> 一次锁定 -> 7/7 全绿，既有素材与目录锁测 96/96 全绿，合计 103/103 全绿）。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-ASSETS-STORAGE-LIVE",
+      "title": "素材工作台直连存储用量 API、上传预检去重、失败重试与分组筛选闭环",
+      "summary": "在 /assets 与 AssetsDesktopWorkbench 中实装受控实时存储用量直连（GET /api/merchant/assets/storage-usage 三态闭环）、JPG/PNG/WebP/PDF/MP4 与大小预检、SHA-256 及同名同大小去重定位、仅重试失败项、对象存储未接入诚实本地预检降级，以及五类素材分组筛选与文件名/大小/时间排序。"
+    }
+  ]
+}

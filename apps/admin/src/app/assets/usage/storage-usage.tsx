@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { DataRow } from '@/components/ui/data-row'
 import type zhCN from './zh-CN.json'
 
-// #457 的字节数可能超过 bigint；仅显示完整原串，不在浏览器求和或换算。
+// PR 457 的字节数可能超过 bigint；仅显示完整原串，不在浏览器求和或换算。
 const bytes = z.string().regex(/^(0|[1-9][0-9]*)$/)
 const usage = z.strictObject({ assetBytes: bytes, renditionBytes: bytes, totalBytes: bytes })
 type Result = z.infer<typeof usage> | 'loading' | 'login' | 'forbidden' | 'unavailable'
