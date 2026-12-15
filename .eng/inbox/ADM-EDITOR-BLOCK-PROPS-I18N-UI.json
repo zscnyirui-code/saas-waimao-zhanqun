@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_note",
+      "id": "ADM-EDITOR-BLOCK-PROPS-I18N-UI",
+      "text": "现代 Web 指南（MWG）：forms、tabs、accessibility、accessible-error-announcement、form-factor-adaptation（显式 <label htmlFor> 与 input/textarea id 一一绑定，仅在校验违规时挂载 aria-invalid=\"true\"、aria-describedby 与 role=\"alert\" 错误元素并在提交失败时将焦点路由至首个违规字段；横向 role=\"tablist\" 支持 ArrowLeft/ArrowRight/Home/End 漫游 tabIndex 与非纯色底边激活标识；全部交互控件满足 min-h-11 >=44px 触控尺寸；RTL 语种自动挂载 dir=\"rtl\" 与 CSS 逻辑对齐）。在独占目录 apps/admin/src/components/editor/ 交付完整编辑器区块属性、$fact 事实账本绑定选择器与多语双视口实时预览组件体系（fact-guard.ts、fact-binding-picker.tsx、block-props-panel.tsx、i18n-viewport-preview.tsx、editor-block-props-workbench.tsx、index.ts 及成对中英单语文案 JSON）：确定性拦截未确认硬编码客观数值与认证证书声明，严格遵循 B2-10 UTC 日界仅允许 confirmed 且未过期事实绑定为标准 { $fact } 引用，支持 Desktop 1440px / Mobile 390px 视口切换以及 en / zh-CN / zh-TW / ar（RTL）单语与双语并排对比实时解析预览、缺译与失效事实诚实标注。J2-03 测试先行锁测（.eng/test-locks/adm-editor-block-props-i18n-ui-tests.json，红基线 -> 9/9 全绿；连同编辑器与 UX 卫生相近回归共 6 个测试文件 56/56 通过）；typecheck、verify-tests（全仓锁测零破坏）、biome lint、format:check、gate:secrets 与 validateInboxFile 全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-EDITOR-BLOCK-PROPS-I18N-UI",
+      "title": "站点可视化编辑器区块属性面板、事实选择器强制绑定与多语双视口实时预览对比闭环",
+      "summary": "在 apps/admin/src/components/editor/ 交付区块属性受控编辑面板、$fact 事实强制绑定守卫与选择器及 Desktop 1440px / Mobile 390px 多语种（含 ar RTL 与双语并排对比）实时预览组件体系，拦截手填未核实数值/证书声明，严格执行 B2-10 已确认未过期事实绑定与缺译诚实标注，新增 J2-03 独立锁定验收测试 9/9 与全套本地门禁 100% 通过。"
+    }
+  ]
+}
