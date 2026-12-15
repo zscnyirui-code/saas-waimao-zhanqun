@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "05eaadfce2782003cff84f2429c5bde485cb1e9a95d428b376e65a9f8c0f26b4",
+  "head": "2a74c23475e3a92a7d107ee0a23b937d77f8215363864bf82b1eb1cad2a3d47f",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6193,
+  "seq": 6195,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27189,6 +27189,28 @@
       "status": "ready",
       "title": "双语询价表单字段盘点：核验已存多页草稿至当前页的跨批读取",
       "updated_at": "2026-12-14T00:56:10.280Z"
+    },
+    "ADM-GLOBAL-OVERLAYS-CMDK": {
+      "accept": "新增原生 <dialog> 驱动的 CommandPalette（Cmd+K / Ctrl+K 快捷键且不劫持输入框/IME、中英关键词实时过滤 DESKTOP_NAV 全部真实路由、上下键选择与 Enter 跳转、Esc/关闭归焦）与 QuickShareDialog（复制当前页面链接、按钮外 role=status 成败反馈不禁用按钮、移动端底部弹层形态、关闭归焦），在 AppShell 轻量挂载触发入口（>=44px 触控目标、零外部依赖/零网络请求/零本地存储），并通过 1440x900 与 390x844 Playwright 实测。",
+      "attempts": 0,
+      "created_at": "2026-12-15T07:47:02.124Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-GLOBAL-OVERLAYS-CMDK",
+      "kind": "feature",
+      "module": "B1",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, accessibility, copy-button（严格遵循原生 <dialog> + showModal() 不加冗余 role=dialog/aria-modal、按钮外 role=status 复制播报与 VoiceOver 去重、不禁用复制按钮、type=text 规避 Chrome input[type=search] 吞首按 Esc 问题）。J2-03 先锁后测（.eng/test-locks/adm-global-overlays-cmdk-tests.json，红基线 0/8 -> 实现后 8/8；全量外壳/移动/卫生回归 12 文件 180/180 通过）。真实 Chromium Playwright（/usr/bin/google-chrome，APP_PROFILE=local 登录真实会话）1440x900 与 390x844 双视口实测通过：桌面 1440px 下 Ctrl+K 呼出并自动聚焦搜索框、输入 releases 实时命中 /site/releases、首按 Esc 立即关闭并精准归焦触发器（height=44px）、输入 wallet 回车跳转 /wallet、快捷分享弹层展示链接并支持 Esc 归焦；移动 390px 下 /、/site/releases、/wallet 全部零横向溢出（390/390）、双触发按钮均 >=44x44、命令面板与底部快捷分享弹层开闭归焦无溢出，0 pageerror。",
+          "ts": "2026-12-15T07:47:02.387Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "商户后台全局弹层（原生 dialog ⌘K 命令面板与快捷分享弹层）",
+      "updated_at": "2026-12-15T07:47:02.387Z"
     },
     "ADM-HOME-UNCONNECTED-STATES": {
       "accept": "D01/M01 现有商户首页的自动化、网站、最新询盘三处在未获取业务数据时，复用中英文资源明确尚未接入，不断言未开启、未发布或零询盘，也不以成功图标暗示已核实。保留收件箱入口、原待办与技术自检；数据库连通及不可用两种情况下均不推断业务状态。不新增接口、查询或全局资源，不改既有锁。",
