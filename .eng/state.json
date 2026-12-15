@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "b0c27bf64bf3ffe82ccbce77ecb4c46f2b4cf2a99f69f302ddb865fe05733ca7",
+  "head": "449e39816fa506a88783d0be5f0b4a4dd10e727d03ef8db9c2cbd8444d7112d8",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6173,
+  "seq": 6175,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -27798,6 +27798,30 @@
       "status": "ready",
       "title": "开通向导前进或返回成功后将键盘焦点移到当前步骤标题",
       "updated_at": "2026-12-13T23:18:45.407Z"
+    },
+    "ADM-OVERLAY-CONFIRM-DIALOG": {
+      "accept": "交付原生 <dialog> 共用原语 ui/dialog.tsx、高危确认对话框 ui/confirm-dialog.tsx（支持 default/danger、不可逆摘要清单、可选 confirmPhrase 精确匹配禁用确认、未确认绝不触发 onConfirm、异步防重入与 role=alert 错误回显、>=44px 触控目标与中英双语）、未保存离页与 401 会话过期安全守卫 ui/use-unsaved-leave-guard.ts（严防开放重定向）并导出至 ui/index.ts。",
+      "attempts": 0,
+      "created_at": "2026-12-15T06:23:00.894Z",
+      "deps": [
+        "ADM-UI-PRIMITIVES"
+      ],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-OVERLAY-CONFIRM-DIALOG",
+      "kind": "feature",
+      "module": "I3",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "现代 Web 指南：dialog, accessibility, animate-element-entry-exit, light-dismiss-a-dialog（严格基于原生 <dialog> + showModal()，不加冗余 role=dialog / aria-modal，配置 aria-labelledby / aria-describedby、1440px 居中 / 390px 底部全宽、Tokens v2 --shadow-floating / --color-scrim、motion-safe 动效、pointerdown/pointerup 遮罩轻触回退、提交中拦截 cancel 阻止 Esc 误关及关闭精准归焦触发器）。J2-03 先锁后测（.eng/test-locks/adm-overlay-confirm-dialog-tests.json，红基线 0/7 -> 实现后 7/7；含全部 adm-ui-* 与 ux-hygiene-guard 回归共 7 文件 77/77 通过）：验证未确认 onConfirm===0 且零 fetch、confirmPhrase 大小写/首尾空格不匹配时按钮持续 disabled、Esc/取消精准归焦触发器、异步提交中防重入并拦截 Esc 且失败展示 role=alert、sanitizeNextPath/buildSessionExpiredLoginUrl 拒绝 https:// / http:// / // / /\\ / javascript: / data: / /login 循环全部外部开放重定向。本 PR 严格按目录隔离仅交付 ui 基础原语，不触碰业务页面以避免合并冲突。",
+          "ts": "2026-12-15T06:23:01.176Z"
+        }
+      ],
+      "priority": "P0",
+      "status": "pending",
+      "title": "商户后台共用高危确认对话框原语与未保存离页/401守卫（UI-OV-01）",
+      "updated_at": "2026-12-15T06:23:01.176Z"
     },
     "ADM-PROD": {
       "attempts": 0,
