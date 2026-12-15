@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：编辑器 Tokens v2 变量统一与 Button &gt;=44px 触控目标修复（ADM-TOKENS-A11Y-FIX）</h3>
+      <p>清理 Puck 编辑器 5 个覆写文件的 82 处硬编码色值，并为 Button sm/default/icon 补齐 &gt;=44px 触控目标。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy4：站点编辑器顶栏发布按钮直连 #1215 publishSiteReleaseInDb 与 STOREFRONT_STATIC_ROOT 原子静态落盘管线闭环（ADM-EDITOR-PUBLISH-RELEASE）</h3>
       <p>在 apps/admin/src/app/editor/** 与 apps/admin/src/app/api/editor/** 将编辑器顶栏发布动作与同源发布接口直连 #1215 受控发布状态机及 STOREFRONT_STATIC_ROOT 原子静态落盘（含 objects/、routes/ 与 .manifest.json 清单写入、中断回滚补偿与宿主机路径脱敏），并在 EditorClient 提供双语真实落盘版本/路径/域名回执与失败保留旧版提示，新增 J2-03 独立锁测 4/4 及关联回归 483/483 全部通过。</p>
     </article>

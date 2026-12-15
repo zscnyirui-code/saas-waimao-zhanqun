@@ -7793,7 +7793,7 @@
       }
     }
   },
-  "head": "c83a3e164de518b872abcde9db0750c7a053e773ecfce872f16c0c0954a4d573",
+  "head": "cc31afc7e3bfdab1182381877aeb5a0d0a59f1ecad6f9b0ddb3067a9ae56f51a",
   "requirements": {
     "A1-01": {
       "code": [
@@ -22611,7 +22611,7 @@
     }
   },
   "schema": 1,
-  "seq": 6263,
+  "seq": 6265,
   "tasks": {
     "A1-HOME-FACT-REENTRY-DOT5": {
       "accept": "全迁移本地库，同一合成商户走登录动作、真实首页待办和 /facts；已存草稿绑定企业数字，候选未确认时完整扫描为空。经本人仓储确认替代、退出重登后，首批 50 份无命中不得报全部为空；点继续检查后只列末尾受影响草稿一次、版本正确，读取不改历史或发布。不代表首页计数已接通、自动重绑或真实认证。",
@@ -29234,6 +29234,26 @@
       "status": "ready",
       "title": "后台主题接入 T03-T10 与编辑器实拍位素材守卫",
       "updated_at": "2026-12-14T03:14:18.155Z"
+    },
+    "ADM-TOKENS-A11Y-FIX": {
+      "attempts": 0,
+      "created_at": "2026-12-15T12:32:19.814Z",
+      "deps": [],
+      "evidence": [],
+      "fps": [],
+      "id": "ADM-TOKENS-A11Y-FIX",
+      "kind": "fix",
+      "notes": [
+        {
+          "actor": "gemini:agy2",
+          "text": "处理遗漏核查报告（#1277）§5 的两项设计规范违规：1) 将 apps/admin/src/editor/{fields,block-preview,editor-overrides,placeholder,variant-picker}.tsx 中的 82 处硬编码 hex 色值统一迁移为 globals.css Tokens v2 CSS 变量（variant-picker 使用 var(--color-brand, #4f46e5) 保持与 c3-puck-dnd-canvas 锁测兼容）；2) 将共享 Button 原语（components/ui/button.tsx）sm / default / icon 统一升级为 >=44px（min-h-11 / size-11），一次性消除全站 55 处小号按钮触控不达标。核验 apps/www/src/app/status/incidents/[id]/page.tsx 已配置 dynamicParams=false 与 generateStaticParams。已查本地 modern-web-guidance：color、accessibility、form-factor-adaptation。J2-03 锁测 .eng/test-locks/adm-tokens-a11y-fix-tests.json。",
+          "ts": "2026-12-15T12:32:19.984Z"
+        }
+      ],
+      "priority": "P1",
+      "status": "ready",
+      "title": "编辑器 Tokens v2 色值变量统一、Button 触控目标 >=44px 与官网事件详情 404 状态码核验",
+      "updated_at": "2026-12-15T12:32:19.984Z"
     },
     "ADM-UI": {
       "attempts": 1,
