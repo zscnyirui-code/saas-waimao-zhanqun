@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-NOTIFICATION-DRAWER",
+      "title": "商户后台通知中心抽屉与顶栏未读铃铛（UI-OV-03 / OG01）",
+      "priority": "P1",
+      "kind": "feature",
+      "module": "A6",
+      "deps": [],
+      "accept": "在 AppShell 顶栏无损挂载 >=44px 未读铃铛触发器与右侧原生 <dialog> 通知中心抽屉（OG01）：未读取前不伪造 0 或虚假红点，读取后支持 0（隐藏角标）/ 1..99 / >99（99+）与动态 aria-label；打开抽屉请求 /api/notifications 覆盖加载骨架（aria-busy）、空态引导、出错 role=alert 重试三态；提供全部/询盘与报价/站点与发布/系统与合规 role=tablist 分类过滤与左右方向键/Home/End 切换；单条与全部标记已读仅在服务端确认后扣减未读计数并重新读取同步，404/405 未接入或异常时不伪造已读；支持直达来源业务页与 Esc 关闭精准归焦。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-NOTIFICATION-DRAWER",
+      "text": "现代 Web 指南（MWG ID）：dialog, navigation-drawer, tabs, accessibility（原生 <dialog> + showModal() 不加冗余 role=dialog/aria-modal；遮罩点击与 Esc 关闭精准归焦顶栏铃铛；role=tablist 非纯色下划线激活态及 ArrowLeft/ArrowRight/Home/End 焦点跟随切换；tabpanel 关联 aria-labelledby 与加载态 aria-busy；交互控件满足 min-h-11 >=44px 触控尺寸且按钮按压态不污染既有契约）。纯函数逻辑（formatUnreadBadge、buildBellAriaLabel、分类映射过滤、已读响应分级对账）抽离至无 use client 的 notification-drawer-model.ts；针对当前服务端仅提供 GET /api/notifications、写入接口 POST /api/notifications/read 尚未落地的现状，在模型与组件中诚实区分 200/204 服务端确认已读（立即扣减未读数并重读 GET /api/notifications 保持一致）与 404/405/501 接口待接入提示（保留服务端未读态，绝不伪造已读）。J2-03 测试先行（.eng/test-locks/adm-notification-drawer-tests.json，红基线 0/8 -> 实现后 8/8 通过）；全量 AppShell 关联回归 58 份测试文件 935/935 全部通过。"
+    },
+    {
+      "op": "changelog",
+      "date": "2026-12-15",
+      "task": "ADM-NOTIFICATION-DRAWER",
+      "title": "商户后台顶栏新增未读铃铛与右侧原生 dialog 通知中心抽屉",
+      "summary": "新增 apps/admin/src/components/ui/notification-drawer.tsx、notification-drawer-model.ts 及中英双语字典，并在 app-shell.tsx 顶栏无损挂载 NotificationDrawer：支持未读角标（0 隐藏 / 1..99 / 99+ 且未读取前不伪造 0）与动态 aria-label、/api/notifications 加载/空态/出错重试三态、四分类 role=tablist 键盘方向键切换、单条/全部已读服务端对账与回读同步、点击直达业务来源页及 Esc 关闭归焦。"
+    }
+  ]
+}
