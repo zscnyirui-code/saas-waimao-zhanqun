@@ -10,6 +10,10 @@
     <h1>开发记录</h1>
     <h2>变更记录</h2>
     <article>
+      <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:agy2：全入口 NODE_ENV=production 未显式设置 APP_PROFILE 失败关闭启动守卫（B-017 / P1）（SEC-B017-PROD-PROFILE-FAIL-CLOSED）</h3>
+      <p>在 @platform/adapters、@platform/api-server 与 apps/ops/src/lib 全入口统一对齐 storefront-worker 的 B-017 失败关闭启动守卫（生产态漏设/空白/非法 APP_PROFILE 拒绝启动且脱敏报错，非生产态保持默认 local 零破坏 FRZ-09），新增 J2-03 锁定验收测试 36/36 通过。</p>
+    </article>
+    <article>
       <h3><time datetime="2026-12-15">2026-12-15</time> · gemini:swarm：打通买家端公开接口 /_api/dsar、/_api/subscribe、/_api/payments/wire-slip 真库持久化并补齐 GET /_api/report 表单页（BUYER-WORKER-PUBLIC-ENDPOINTS-PG）</h3>
       <p>新增 apps/renderer/src/buyer-report-entry.ts 与 storefront-worker 四个买家公开端点真库接线（GET/HEAD /_api/report 消除 405，POST /_api/dsar 落库 data_subject_request，POST /_api/subscribe 落库 inquiry，POST /_api/payments/wire-slip 凭买家令牌落库 bank_transfer_claim），保持渲染器视觉基线零漂移并补齐独立锁测。</p>
     </article>
