@@ -23,7 +23,7 @@ import { createSiteEngine } from '@platform/site-engine'
 import { connectFromEnv } from '../../../packages/db/src/connect.ts'
 import { coreRegistry } from '../../../packages/sitespec/src/index.ts'
 import { runStorefrontBootGuard } from './boot-guard.ts'
-import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, SECURITY_HEADERS } from './http.ts'
+import { DEFAULT_MAX_JSON_BODY_BYTES, jsonResponse, normalizeHostname, SECURITY_HEADERS } from './http.ts'
 import { createStorefrontWorker } from './index.ts'
 import type { StorefrontPgEdgeConfig, StorefrontWorkerApp } from './types.ts'
 
@@ -171,17 +171,27 @@ export async function createStaticRootStorefrontRuntime(opts: StaticRootStorefro
   const siteSigningKey = masterKey === undefined ? undefined : deriveSigningKey(masterKey, 'site')
 
   const prevProfile = process.env.APP_PROFILE
+  const prevSigningSecret = process.env.PLATFORM_SIGNING_SECRET
   let baseRuntime: PlatformBackendRuntime
   try {
-    // 底层进程内编排底座使用内置组件承载对象与路由接口，所有实际文件与路由指针均由磁盘存储层覆盖
-    process.env.APP_PROFILE = 'local'
+    // 严格按有效档位与显式注入签名密钥装配底层运行时：
+    //   - production 档位绝不覆写为 local，直接触发 ADR-0003 沙盒禁令失败关闭；
+    //   - staging/local 档位透传参数注入的 PLATFORM_SIGNING_SECRET，杜绝静默退回公开开发种子。
+    process.env.APP_PROFILE = effectiveKeyProfile
+    if (rawSecret !== undefined) {
+      process.env.PLATFORM_SIGNING_SECRET = rawSecret
+    } else if (opts.env !== undefined) {
+      delete process.env.PLATFORM_SIGNING_SECRET
+    }
     baseRuntime = createPlatformBackendRuntime({ now: opts.now })
   } finally {
     if (prevProfile === undefined) delete process.env.APP_PROFILE
     else process.env.APP_PROFILE = prevProfile
+    if (prevSigningSecret === undefined) delete process.env.PLATFORM_SIGNING_SECRET
+    else process.env.PLATFORM_SIGNING_SECRET = prevSigningSecret
   }
 
-  const localSuite = createAdapterSuite({ profile: 'local' })
+  const localSuite = createAdapterSuite({ profile: effectiveKeyProfile, signingSecret: rawSecret })
   const diskStorage = createReadOnlyDiskStorage(localSuite.storage, resolvedRoot)
   const diskEdgeKv = createReadOnlyDiskEdgeKv(localSuite.edgeKv, resolvedRoot)
 
@@ -266,6 +276,18 @@ function extractValidatedHostHeader(req: IncomingMessage): string {
   if (!trimmed || trimmed.length > 260 || !VALID_HOST_HEADER_RE.test(trimmed)) {
     throw Object.assign(new Error('Malformed Host header'), { status: 400 })
   }
+  const portMatch = trimmed.match(/:(\d+)$/)
+  if (portMatch) {
+    const portNum = Number(portMatch[1])
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+      throw Object.assign(new Error('Malformed Host header port'), { status: 400 })
+    }
+  }
+  try {
+    new URL(`https://${trimmed}/`)
+  } catch {
+    throw Object.assign(new Error('Malformed Host header'), { status: 400 })
+  }
   return trimmed
 }
 
@@ -287,10 +309,15 @@ async function toLiveFetchRequest(req: IncomingMessage, maxBodyBytes: number): P
   }
   const body = await readBoundedIncomingBody(req, maxBodyBytes)
   const rawUrl = req.url ?? '/'
-  if (!rawUrl.startsWith('/')) {
+  if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
     throw Object.assign(new Error('Request target must be origin-form path'), { status: 400 })
   }
-  const target = new URL(rawUrl, `https://${hostHeader}`)
+  let target: URL
+  try {
+    target = new URL(rawUrl, `https://${hostHeader}`)
+  } catch {
+    throw Object.assign(new Error('Malformed request target or Host header'), { status: 400 })
+  }
   return new Request(`https://${hostHeader}${target.pathname}${target.search}`, {
     method: req.method ?? 'GET',
     headers,
@@ -371,9 +398,10 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     }))
 
   let pgEdge = opts?.pgEdge
+  let ownedEdgeDb: Awaited<ReturnType<typeof connectFromEnv>> | undefined
   if (!pgEdge && opts?.connectEdgeDbFromEnv) {
-    const edgeDb = await connectFromEnv({ entry: 'edge', env: env as NodeJS.ProcessEnv })
-    pgEdge = { edgeDb }
+    ownedEdgeDb = await connectFromEnv({ entry: 'edge', env: env as NodeJS.ProcessEnv })
+    pgEdge = { edgeDb: ownedEdgeDb }
   }
 
   const nowFn = opts?.now
@@ -411,8 +439,8 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
       .then((request) => {
         const pathname = new URL(request.url).pathname
         if (pathname === '/_api/health') {
-          const reqHost = request.headers.get('host')?.split(':', 1)[0]?.trim().toLowerCase() ?? ''
-          if (reqHost === adminControlPlaneDomain.toLowerCase()) {
+          const reqHost = normalizeHostname(request.headers.get('host'))
+          if (reqHost && reqHost === normalizeHostname(adminControlPlaneDomain)) {
             return worker.fetch(request)
           }
           return handleHealthWithOptionalDb(request)
@@ -441,13 +469,20 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
   })
 
   const bindHost = opts?.host ?? '127.0.0.1'
-  await new Promise<void>((resolve, reject) => {
-    server.once('error', reject)
-    server.listen(opts?.port ?? 0, bindHost, () => {
-      server.off('error', reject)
-      resolve()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      server.once('error', reject)
+      server.listen(opts?.port ?? 0, bindHost, () => {
+        server.off('error', reject)
+        resolve()
+      })
     })
-  })
+  } catch (err) {
+    if (ownedEdgeDb) {
+      await ownedEdgeDb.close().catch(() => {})
+    }
+    throw err
+  }
   const { port } = server.address() as AddressInfo
   const urlHost = bindHost.includes(':') ? `[${bindHost}]` : bindHost
 
@@ -456,10 +491,17 @@ export async function startStorefrontServer(opts?: StartStorefrontServerOptions)
     port,
     profile,
     worker,
-    close: () =>
-      new Promise<void>((resolve, reject) => {
-        server.close((err) => (err ? reject(err) : resolve()))
-        server.closeAllConnections()
-      }),
+    close: async () => {
+      try {
+        await new Promise<void>((resolve, reject) => {
+          server.close((err) => (err ? reject(err) : resolve()))
+          server.closeAllConnections()
+        })
+      } finally {
+        if (ownedEdgeDb) {
+          await ownedEdgeDb.close()
+        }
+      }
+    },
   }
 }
