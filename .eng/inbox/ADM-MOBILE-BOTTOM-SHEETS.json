@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "actor": "gemini:agy2",
+  "operations": [
+    {
+      "op": "task_add",
+      "id": "ADM-MOBILE-BOTTOM-SHEETS",
+      "title": "手机底部操作弹层原语 ActionSheet 与 OG08/OG09/OG10 业务弹层（UI-OV-05）",
+      "priority": "P1",
+      "kind": "feature",
+      "module": "C5",
+      "deps": [
+        "ADM-UI",
+        "ADM-MOBILE-M06-M13"
+      ],
+      "acceptance": "在 apps/admin/src/components/ui/action-sheet.tsx 新增原生 <dialog> 底部弹层原语（装饰性拖拽手柄 aria-hidden=true、>=44px 关闭/取消/选项按钮、danger 危险项样式、env(safe-area-inset-bottom) 安全区留白、reduced-motion 无滑动动画、打开进焦关闭精准归焦触发器）；在 apps/admin/src/components/mobile/mobile-action-sheets.tsx 新增 OG08 充值金额档位、OG09 分享（剪贴板回执/navigator.share 检测/二维码诚实说明）与 OG10 询盘更多操作（分配/标为垃圾/导出/复制链接）三枚双语组件，零既有文件改动。"
+    },
+    {
+      "op": "task_note",
+      "id": "ADM-MOBILE-BOTTOM-SHEETS",
+      "text": "现代 Web 指南：dialog（原生 <dialog> + showModal()、无冗余 role=dialog/aria-modal、pointerdown+pointerup 遮罩轻触关闭）、navigation-drawer（底部滑入与 reduced-motion 禁用动效）、copy-button（剪贴板写入回执置按钮外 role=status 且不禁用复制按钮、VoiceOver 重复播报去重）、accessibility（装饰手柄 aria-hidden=true、全按钮 min-h-11 >=44px、打开进焦关闭精确归焦触发按钮）。纯新增 7 文件零既有文件改动（零触碰 components/ui/index.ts、sheet.tsx、app/inquiries/**、全局台账与旧锁）。J2-03 先锁后测：红基线 0/5 -> 实现后新锁测 5/5 + adm-ui-shell 21/21 + adm-mobile-m06-m13 7/7 + ux-hygiene-guard 7/7 共 4 文件 40/40 全绿；verify-tests ok、biome check 0 错 0 警、tsc --noEmit 0 错、APP_PROFILE=local next build 通过、pnpm lint 通过、pnpm gate:secrets 0 泄漏。"
+    },
+    {
+      "op": "changelog",
+      "task": "ADM-MOBILE-BOTTOM-SHEETS",
+      "title": "新增手机底部弹层原语 ActionSheet 与充值/分享/询盘更多三枚弹层",
+      "summary": "基于原生 <dialog> 实现安全区自适应、44px 触控与焦点归位底部弹层 ActionSheet，并提供 OG08 充值金额档位、OG09 快捷分享（含 navigator.share 检测）与 OG10 询盘更多操作双语组件。"
+    }
+  ]
+}

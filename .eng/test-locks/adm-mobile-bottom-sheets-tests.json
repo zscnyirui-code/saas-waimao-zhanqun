@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "created_at": "2026-12-15T05:46:23.402Z",
+  "files": [
+    {
+      "path": "apps/admin/tests/adm-mobile-bottom-sheets.test.ts",
+      "sha256": "eff216dfd7e77a6f67985ae2421c5481f4bcf6e7cf9aa23f0fc2ad9ef230b649"
+    }
+  ]
+}
