@@ -2,12 +2,12 @@
 
 > 本文件由 `node tools/eng/cli.mjs render` 生成，不要手工编辑；要改任务用 `eng task …` 命令。
 
-项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1310 个任务
+项目：外贸 AI 建站与经营平台 · 阶段：foundation · 需求基线：V4.4 · 共 1311 个任务
 
 | 状态 | 数量 |
 |---|---|
 | 等待依赖（pending） | 97 |
-| 就绪（ready） | 1028 |
+| 就绪（ready） | 1029 |
 | 进行中（in_progress） | 9 |
 | 已中断（interrupted） | 0 |
 | 待审查（under_review） | 0 |
@@ -38,7 +38,7 @@
 | A6-MAIL-SUBJECT-LOCALE | 邮件通知使用已渲染的本地化标题（PR #220 补登） | feature | P2 |  | A6 | dot-native-a6-mail-subject | TR-000285 |  |
 | B2-FACT-USAGE-SQL | 记录报价、回复、帖子对事实的引用（PR #125 补登） | feature | P2 |  | B2 | codex-b2 | TR-000277 |  |
 
-## 就绪（ready）· 1028
+## 就绪（ready）· 1029
 
 | ID | 标题 | 类型 | 优先级 | 依赖 | 模块 | 认领者 | 证据 | 检查点 |
 |---|---|---|---|---|---|---|---|---|
@@ -175,6 +175,7 @@
 | A7-FIRST-RELEASE-RETRY-DOT5 | 锁定商户首发上传中断后的自助指引和重试恢复 | review | P1 | PKG-09、PKG-13、PKG-14、PKG-15、PKG-25 | A7 |  |  |  |
 | A7-FORM-PROBE-RETRY-DOT5 | 锁定一键诊断表单暂时失败后的指引和重试恢复 | review | P1 | PKG-10、PKG-13、PKG-15 | A7 |  |  |  |
 | A7-MERCHANT-TICKET-CREATE-PG | 普通商户工单和本人首条消息一起保存 | feature | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
+| A7-OWN-TICKET-LIST-READ-PG | 商户按当前身份查看本人已提交的普通工单列表 | feature | P1 |  | A7 |  |  |  |
 | A7-PLATFORM-DOMAIN-DIAGNOSTIC-FIX | A7-03 平台子域的默认诊断与点名诊断均以本租户已挂接路由为准 | fix | P1 | PKG-03、PKG-04、PKG-09、PKG-13、PKG-15 | A7 |  |  |  |
 | A7-RELEASE-FACT-GUIDE-DOT5 | 锁定站点发布受阻后的双语事实指引与修复复查 | review | P1 | FRZ-03、FRZ-04、FRZ-09、PKG-18 | A7 |  |  |  |
 | A7-SAME-SUBJECT-LIFECYCLE-DOT5 | 锁定商户同题普通工单和网站工单各自的办结、关闭与重开进度 | review | P1 | FRZ-04、FRZ-09、PKG-15、PKG-18 | A7 |  |  |  |
